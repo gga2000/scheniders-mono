@@ -60,7 +60,7 @@ export function BillingSettings() {
         return (
             <div className="flex items-center justify-center py-20 text-muted-foreground">
                 <Loader2 className="w-5 h-5 animate-spin me-2" />
-                {t("billing.loading")}
+                <bdi>{t("billing.loading")}</bdi>
             </div>
         );
     }
@@ -178,11 +178,11 @@ export function BillingSettings() {
                             )}
                             {plan && !exempt && (
                                 <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
-                                    {t("billing.wallet.pays", {
+                                    <bdi>{t("billing.wallet.pays", {
                                         amount: formatIQD(plan.order_price_iqd),
                                         wa: formatIQD(plan.whatsapp_message_price_iqd),
                                         waOffer: formatIQD(plan.whatsapp_marketing_price_iqd),
-                                    })}
+                                    })}</bdi>
                                 </p>
                             )}
                         </div>

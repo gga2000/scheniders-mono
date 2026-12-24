@@ -73,7 +73,7 @@ export function TimeAnalysis({ data }: TimeAnalysisProps) {
                     </div>
                     {peakHour.count > 0 && (
                         <p className="mt-4 border-t border-[var(--card-border)] pt-3 text-left text-[13px] text-foreground" dir={dir}>
-                            <span className="font-semibold">{t("reports.time.peak", { hour: peakHour.hour })}</span>
+                            <span className="font-semibold"><bdi>{t("reports.time.peak", { hour: peakHour.hour })}</bdi></span>
                             {" · "}
                             <bdi className="text-muted">{t("reports.time.received", { count: peakHour.count })}</bdi>
                         </p>

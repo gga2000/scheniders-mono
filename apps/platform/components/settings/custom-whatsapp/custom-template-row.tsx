@@ -135,7 +135,7 @@ export function CustomTemplateRow({ purpose, slot, priceIqd, canEdit, onWrite }:
                             onClick={() => write(onWrite)}
                             className="rounded-xl bg-foreground px-4 py-2 text-xs font-semibold text-background transition-opacity hover:opacity-90"
                         >
-                            {t(refused ? "customWa.writeAgain" : live ? "customWa.writeNew" : "customWa.write", { price })}
+                            <bdi>{t(refused ? "customWa.writeAgain" : live ? "customWa.writeNew" : "customWa.write", { price })}</bdi>
                         </button>
                     )}
                 </div>

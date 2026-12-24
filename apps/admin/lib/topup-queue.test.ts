@@ -437,10 +437,9 @@ describe("the receipt steps' bodies", () => {
   });
 
   it("takes a transfer number as typed, empty to clear it, for the database to clean", () => {
-    expect(transferNoSchema.safeParse({ transfer_no: "٤٤٥ ٥٦٦", request_id: PRESS }).success).toBe(true);
-    expect(transferNoSchema.safeParse({ transfer_no: "", request_id: PRESS }).success).toBe(true);
-    expect(transferNoSchema.safeParse({ transfer_no: "1".repeat(81), request_id: PRESS }).success).toBe(false);
-    expect(transferNoSchema.safeParse({ transfer_no: 445566, request_id: PRESS }).success).toBe(false);
-    expect(transferNoSchema.safeParse({ transfer_no: "445566" }).success).toBe(false);
+    expect(transferNoSchema.safeParse({ transfer_no: "٤٤٥ ٥٦٦" }).success).toBe(true);
+    expect(transferNoSchema.safeParse({ transfer_no: "" }).success).toBe(true);
+    expect(transferNoSchema.safeParse({ transfer_no: "1".repeat(81) }).success).toBe(false);
+    expect(transferNoSchema.safeParse({ transfer_no: 445566 }).success).toBe(false);
   });
 });

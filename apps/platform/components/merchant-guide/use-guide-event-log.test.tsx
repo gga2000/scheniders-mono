@@ -13,7 +13,7 @@ vi.mock("@/lib/report-error", () => ({ reportError }));
 vi.mock("@/lib/supabase", () => ({
     supabase: {
         from: () => ({
-            select: () => ({ eq: () => ({ eq: () => Promise.resolve({ data: state.recorded.map((event) => ({ event })), error: null }) }) }),
+            select: () => ({ eq: () => ({ eq: () => Promise.resolve({ data: state.recorded.map((event) => ({ event, created_at: "2026-12-16T05:00:00Z" })), error: null }) }) }),
             upsert: (rows: unknown, options: unknown) => {
                 state.upserts.push({ rows, options });
                 return Promise.resolve({ error: state.failWrite ? new Error("no") : null });

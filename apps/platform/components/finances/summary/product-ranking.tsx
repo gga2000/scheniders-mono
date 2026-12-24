@@ -115,7 +115,7 @@ export function ProductRanking({ rows }: ProductRankingProps) {
                                     onClick={() => setAll((v) => !v)}
                                     className="text-[13px] font-medium text-foreground underline decoration-foreground/30 underline-offset-4 hover:decoration-current"
                                 >
-                                    {all ? t("fin.products.showLess") : t("fin.products.showAll", { n: formatWhole(rows.length) })}
+                                    <bdi>{all ? t("fin.products.showLess") : t("fin.products.showAll", { n: formatWhole(rows.length) })}</bdi>
                                 </button>
                             ) : <span />}
                             {rows.length >= SERVER_LIMIT && <span className="text-[12.5px] text-muted" dir={dir}>{t("fin.products.top")}</span>}

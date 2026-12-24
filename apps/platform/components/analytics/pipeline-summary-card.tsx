@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { PipelineSummary } from "@/types/expense";
 import { formatIQD } from "@/lib/utils";
+import { useLanguage } from "@/hooks/use-language";
 
 // Shared components
 import { StatusBox } from "./shared/StatusBox";
@@ -22,6 +23,7 @@ interface PipelineSummaryCardProps {
 }
 
 export function PipelineSummaryCard({ pipeline }: PipelineSummaryCardProps) {
+    const { t } = useLanguage();
     const {
         orderCount,
         confirmedCount,
@@ -30,41 +32,21 @@ export function PipelineSummaryCard({ pipeline }: PipelineSummaryCardProps) {
         projectedProfit,
         projectedProfitMargin,
         estimatedCosts,
+        costParts,
     } = pipeline;
 
-    const estimatedDeliveryFees = orderCount * 5000;
-    const revenueAfterDelivery = potentialRevenue - estimatedDeliveryFees;
+    const revenueAfterDelivery = potentialRevenue - costParts.delivery;
     // estimatedCosts already includes delivery, so gross profit = revenue - all costs
     const estimatedGrossProfit = potentialRevenue - estimatedCosts;
     const isProjectedProfitable = projectedProfit >= 0;
+    const share = (amount: number) => (potentialRevenue > 0 ? (amount / potentialRevenue) * 100 : 0);
 
-    // Estimated cost breakdown
     const costs = [
-        {
-            label: "Estimated Product Cost",
-            amount: estimatedCosts * 0.65, // Approximate 65% product cost
-            percentage: 65,
-            color: "#F59E0B",
-        },
-        {
-            label: "Estimated Delivery",
-            amount: estimatedDeliveryFees,
-            percentage: (estimatedDeliveryFees / potentialRevenue) * 100,
-            color: "#3B82F6",
-        },
-        {
-            label: "Estimated Packaging",
-            amount: estimatedCosts * 0.20,
-            percentage: 20,
-            color: "#8B5CF6",
-        },
-        {
-            label: "Estimated Other Costs",
-            amount: estimatedCosts * 0.15,
-            percentage: 15,
-            color: "#94A3B8",
-        },
-    ];
+        { label: t("finadv.cost.product"), amount: costParts.product, color: "#F59E0B" },
+        { label: t("finadv.cost.delivery"), amount: costParts.delivery, color: "#3B82F6" },
+        { label: t("finadv.cost.packaging"), amount: costParts.packaging, color: "#8B5CF6" },
+        { label: t("finadv.cost.samplesSweets"), amount: costParts.extras, color: "#94A3B8" },
+    ].map((cost) => ({ ...cost, percentage: share(cost.amount) }));
 
     return (
         <div className="h-full p-6 bg-[var(--card-bg)] rounded-2xl border border-[var(--card-border)] backdrop-blur-sm">
@@ -75,27 +57,27 @@ export function PipelineSummaryCard({ pipeline }: PipelineSummaryCardProps) {
                         <Target className="w-5 h-5" />
                     </div>
                     <div>
-                        <h3 className="font-semibold text-foreground">Pipeline</h3>
-                        <p className="text-xs text-muted">Orders awaiting delivery</p>
+                        <h3 className="font-semibold text-foreground">{t("finadv.pipe.title")}</h3>
+                        <p className="text-xs text-muted">{t("finadv.pipe.sub")}</p>
                     </div>
                 </div>
                 <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-[var(--background)] border border-[var(--card-border)] text-muted text-sm font-medium">
                     <Package className="w-4 h-4" />
-                    <span className="tabular-nums">{orderCount} orders</span>
+                    <span className="tabular-nums"><bdi>{t("finadv.orders", { count: orderCount })}</bdi></span>
                 </div>
             </div>
 
             {/* Status Grid */}
             <div className="grid grid-cols-2 gap-3 mb-5">
                 <StatusBox
-                    label="Confirmed"
+                    label={t("dashboard.pipeline.confirmed")}
                     count={confirmedCount}
                     total={orderCount}
                     colorTheme="amber"
                     delay={0}
                 />
                 <StatusBox
-                    label="In Transit"
+                    label={t("dashboard.pipeline.inTransit")}
                     count={inTransitCount}
                     total={orderCount}
                     colorTheme="blue"
@@ -108,20 +90,20 @@ export function PipelineSummaryCard({ pipeline }: PipelineSummaryCardProps) {
                 {/* Potential Revenue */}
                 <FinancialMetricRow
                     icon={DollarSign}
-                    label="Potential Revenue"
+                    label={t("finadv.pipe.sales")}
                     amount={potentialRevenue}
                     colorTheme="blue"
-                    subtitle="If all orders deliver"
+                    subtitle={t("finadv.pipe.ifAll")}
                     delay={0.1}
                 />
 
                 {/* Revenue After Delivery */}
                 <FinancialMetricRow
                     icon={Minus}
-                    label="Revenue After Delivery"
+                    label={t("finadv.afterDelivery")}
                     amount={revenueAfterDelivery}
                     colorTheme="amber"
-                    subtitle={`Estimated ${formatIQD(estimatedDeliveryFees)} delivery fees`}
+                    subtitle={t("finadv.minusDelivery", { amount: formatIQD(costParts.delivery) })}
                     delay={0.12}
                 />
 
@@ -131,12 +113,12 @@ export function PipelineSummaryCard({ pipeline }: PipelineSummaryCardProps) {
                 {/* Projected Gross Profit */}
                 <FinancialMetricRow
                     icon={DollarSign}
-                    label="Projected Gross Profit"
+                    label={t("finadv.pipe.gross")}
                     amount={estimatedGrossProfit}
                     colorTheme={estimatedGrossProfit >= 0 ? "emerald" : "rose"}
-                    subtitle="After operational costs"
+                    subtitle={t("finadv.afterOps")}
                     showPercentage
-                    percentageValue={(estimatedGrossProfit / potentialRevenue) * 100}
+                    percentageValue={share(estimatedGrossProfit)}
                     delay={0.2}
                 />
             </div>
@@ -148,11 +130,11 @@ export function PipelineSummaryCard({ pipeline }: PipelineSummaryCardProps) {
 
             {/* Primary Result */}
             <PrimaryResultCard
-                title="Projected Profit"
+                title={t("finadv.pipe.net")}
                 amount={projectedProfit}
                 margin={projectedProfitMargin}
                 isPositive={isProjectedProfitable}
-                description="If all orders deliver"
+                description={t("finadv.pipe.ifAll")}
             />
         </div>
     );

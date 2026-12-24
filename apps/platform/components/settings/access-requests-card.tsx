@@ -99,11 +99,11 @@ export function AccessRequestsCard() {
                 <span className="ml-auto text-[11px] font-medium text-muted-foreground uppercase tracking-wide">{t("team.access.badge")}</span>
             </div>
             <p className="text-sm text-muted-foreground mb-5">
-                {t("team.access.desc")}
+                <bdi>{t("team.access.desc")}</bdi>
             </p>
 
             {requests.length === 0 ? (
-                <p className="text-sm text-muted-foreground py-2">{t("team.access.none")}</p>
+                <p className="text-sm text-muted-foreground py-2"><bdi>{t("team.access.none")}</bdi></p>
             ) : (
                 <div className="space-y-2.5">
                     {requests.map((r) => (

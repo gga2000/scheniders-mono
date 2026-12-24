@@ -89,13 +89,13 @@ export function CustomerBlacklist() {
         add.mutate({ phone: phone.trim(), reason: reason.trim() });
     };
 
-    if (list.isLoading) return <div className="text-sm text-muted-foreground">{t("common.loading")}</div>;
+    if (list.isLoading) return <div className="text-sm text-muted-foreground"><bdi>{t("common.loading")}</bdi></div>;
 
     return (
         <div className="space-y-6">
             <div>
                 <h2 className="text-2xl font-bold tracking-tight text-foreground">{t("settings.blacklist.title")}</h2>
-                <p className="text-sm text-muted-foreground">{t("settings.blacklist.subtitle")}</p>
+                <p className="text-sm text-muted-foreground"><bdi>{t("settings.blacklist.subtitle")}</bdi></p>
             </div>
 
             {canBlock && (
@@ -162,10 +162,10 @@ export function CustomerBlacklist() {
 
             <div className="pastel-card p-6">
                 <div className="flex items-center justify-between mb-4">
-                    <h3 className="text-base font-semibold text-foreground">
+                    <h3 className="flex items-center gap-2 text-base font-semibold text-foreground">
                         {t("settings.blacklist.list")}
                         {entries.length > 0 && (
-                            <span className="ml-2 text-xs font-semibold text-rose-700 bg-(--pastel-pink) px-2 py-0.5 rounded-full">
+                            <span className="text-xs font-semibold text-rose-700 bg-(--pastel-pink) px-2 py-0.5 rounded-full">
                                 {entries.length}
                             </span>
                         )}
@@ -180,7 +180,7 @@ export function CustomerBlacklist() {
                             <ShieldBan className="h-8 w-8 text-green-600" />
                         </div>
                         <p className="font-semibold text-foreground">{t("settings.blacklist.empty")}</p>
-                        <p className="text-sm text-muted-foreground mt-1">{t("settings.blacklist.emptyHint")}</p>
+                        <p className="text-sm text-muted-foreground mt-1"><bdi>{t("settings.blacklist.emptyHint")}</bdi></p>
                     </div>
                 ) : (
                     <div className="space-y-2">

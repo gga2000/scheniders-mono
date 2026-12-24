@@ -275,7 +275,11 @@ function TrialsView({ langSwitch }: { langSwitch: ReactNode }) {
         <div>
           <h1 className="text-[22px] font-semibold text-foreground">{t("Trials", "التجارب")}</h1>
           <p className="text-[13px] text-foreground/70">
-            {isLoading ? t("Loading...", "دا نحمّل...") : trialsLine(summary, lang)}
+            {isLoading
+              ? t("Loading...", "دا نحمّل...")
+              : data
+                ? trialsLine(data.summary, lang)
+                : t("Could not count the shops on trial.", "ما كدرنا نحسب المتاجر اللي بالتجربة.")}
           </p>
           <StaleLine read={pageRead} what={t("the trials", "التجارب")} className="mt-2" />
         </div>

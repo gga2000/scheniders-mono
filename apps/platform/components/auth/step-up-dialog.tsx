@@ -185,7 +185,7 @@ export function StepUpDialog({
                         ) : noProof ? (
                             <button type="button" onClick={() => sendLink(known.email ?? "")} disabled={busy} className={PRIMARY}>
                                 <Mail className="h-4 w-4" aria-hidden />
-                                {busy ? t("stepup.sending") : t("stepup.sendLink", { email: known.email })}
+                                <bdi>{busy ? t("stepup.sending") : t("stepup.sendLink", { email: known.email })}</bdi>
                             </button>
                         ) : (
                             <div className="flex flex-col gap-1">

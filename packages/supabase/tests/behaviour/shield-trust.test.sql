@@ -311,6 +311,38 @@ SELECT pg_temp.check(pg_temp.same_customer_trust('00000000-0000-4000-8000-000000
 SELECT pg_temp.check(NOT EXISTS (SELECT 1 FROM public.shield_customer_trust() t WHERE t.phone LIKE '780%'),
                      'a burst of brand-new phones is left out');
 
+-- The order window's lookup, as the API calls it: the same trust, and in a
+-- burst hour the brand-new phones wait while older ones still answer.
+GRANT USAGE ON SCHEMA public TO service_role;
+GRANT EXECUTE ON FUNCTION public.shield_lookup(text[]), public.shield_customer_trust() TO service_role;
+CREATE TEMP TABLE looked (who text, phone text, trust integer, stores integer);
+GRANT ALL ON looked TO service_role;
+GRANT SELECT ON test_phone TO service_role;
+BEGIN;
+SET LOCAL ROLE service_role;
+SELECT set_config('test.tenant', '00000000-0000-4000-8000-0000000000f0', true);
+INSERT INTO looked SELECT 'v', l.phone, l.trust, l.stores
+  FROM public.shield_lookup((SELECT array_agg(norm) FROM test_phone)) l;
+INSERT INTO looked SELECT 'v list', t.phone, t.trust FROM public.shield_customer_trust() t;
+SELECT set_config('test.tenant', '00000000-0000-4000-8000-0000000000b0', true);
+INSERT INTO looked SELECT 'burst', l.phone, l.trust
+  FROM public.shield_lookup(ARRAY['7800000001', '7800000002', '7700000001', '7700000002']) l;
+COMMIT;
+SELECT pg_temp.check((SELECT count(*) FROM looked WHERE who = 'v') >= 100, 'the lookup answers for v''s customers');
+SELECT pg_temp.check(NOT EXISTS (
+    SELECT 1 FROM looked l
+      JOIN pg_temp.trust_ref('00000000-0000-4000-8000-0000000000f0', (SELECT array_agg(norm) FROM test_phone)) r USING (phone)
+     WHERE l.who = 'v' AND l.trust IS DISTINCT FROM r.trust), 'the lookup gives the reference trust');
+SELECT pg_temp.check((SELECT count(*) FROM looked WHERE who = 'v' AND stores >= 2) >= 5, 'the lookup reads other stores');
+SELECT pg_temp.check(EXISTS (SELECT 1 FROM looked WHERE who = 'v list'), 'the list answers the service role');
+SELECT pg_temp.check((SELECT array_agg(phone ORDER BY phone) FROM looked WHERE who = 'burst') = ARRAY['7700000001', '7700000002'],
+                     'in a burst hour brand-new phones wait, older ones answer');
+-- One order fewer than a burst: the same phones answer.
+DELETE FROM public.orders WHERE tenant_id = '00000000-0000-4000-8000-0000000000b0' AND phone = '7800000501';
+SELECT set_config('test.tenant', '00000000-0000-4000-8000-0000000000b0', false);
+SELECT pg_temp.check((SELECT count(*) FROM public.shield_lookup(ARRAY['7800000001', '7700000001'])) = 2,
+                     '500 new phones in an hour are not a burst');
+
 -- No pepper: no keys, every phone new, as before.
 DELETE FROM vault.decrypted_secrets;
 SELECT pg_temp.check(shield.phone_key('7700000001') IS NULL, 'no pepper, no key');

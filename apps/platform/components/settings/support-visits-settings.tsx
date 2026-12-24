@@ -47,12 +47,12 @@ export function SupportVisitsSettings() {
         <div className="space-y-6">
             <div>
                 <h2 className="text-2xl font-bold tracking-tight text-foreground">{t("support.visits.title")}</h2>
-                <p className="text-muted">{t("support.visits.subtitle")}</p>
+                <p className="text-muted"><bdi>{t("support.visits.subtitle")}</bdi></p>
             </div>
 
             <div className="pastel-card max-w-2xl p-6">
                 {!isAdmin ? (
-                    <p className="text-sm text-muted">{t("support.visits.adminsOnly")}</p>
+                    <p className="text-sm text-muted"><bdi>{t("support.visits.adminsOnly")}</bdi></p>
                 ) : visits.isLoading ? (
                     <div className="space-y-3">
                         {[0, 1, 2].map((i) => (
@@ -60,11 +60,11 @@ export function SupportVisitsSettings() {
                         ))}
                     </div>
                 ) : visits.isError ? (
-                    <p className="text-sm text-muted">{t("common.loadFailedHint")}</p>
+                    <p className="text-sm text-muted"><bdi>{t("common.loadFailedHint")}</bdi></p>
                 ) : (visits.data ?? []).length === 0 ? (
                     <div className="flex items-center gap-3 text-sm text-muted">
                         <ShieldCheck className="h-5 w-5 shrink-0 text-green-700" />
-                        {t("support.visits.empty")}
+                        <bdi>{t("support.visits.empty")}</bdi>
                     </div>
                 ) : (
                     <ul className="divide-y divide-[var(--card-border)]">
@@ -81,7 +81,7 @@ export function SupportVisitsSettings() {
                                         {visit.staff ?? t("support.visits.team")}
                                     </p>
                                 </div>
-                                <span className="shrink-0 text-xs tabular-nums text-muted">{formatDate(visit.at)}</span>
+                                <span className="shrink-0 text-xs tabular-nums text-muted"><bdi>{formatDate(visit.at)}</bdi></span>
                             </li>
                         ))}
                     </ul>

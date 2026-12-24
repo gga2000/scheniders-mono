@@ -12,6 +12,9 @@ import { cn } from "@/lib/utils";
 type TicketsQuery = Pick<ReturnType<typeof usePrimeTickets>, "data" | "isPending" | "isError">;
 
 const TICKET_FILTERS = ["open", "closed"] as const;
+/** Prime's subject for a parcel paid with the wrong amount. */
+const AMOUNT_SUBJECT = "SHIPMENT_AMT_WRONG";
+
 type TicketFilter = (typeof TICKET_FILTERS)[number];
 
 const field =
@@ -376,7 +379,9 @@ function PrimeNewTicket({
     const write = usePrimeTicketWrite();
     const explain = useExplain();
     const ids = { subject: useId(), message: useId() };
-    const [subject, setSubject] = useState("");
+    // A drafted message is about a payment's amounts, so Prime's amount subject is picked ahead; the shop can change it.
+    const [picked, setSubject] = useState<string | null>(null);
+    const subject = picked ?? (draft && subjects.some((s) => s.code === AMOUNT_SUBJECT) ? AMOUNT_SUBJECT : "");
     const [text, setText] = useState(draft);
     const [busy, setBusy] = useState(false);
     const [problem, setProblem] = useState<string | null>(null);
@@ -437,7 +442,7 @@ function PrimeNewTicket({
             </div>
             <label htmlFor={ids.message} className="flex flex-col gap-1.5 text-xs text-muted">
                 {t("prime.page.firstMessage")}
-                <textarea id={ids.message} dir="auto" rows={4} maxLength={1000} value={text} onChange={(e) => setText(e.target.value)} className={cn(field, "py-2.5")} />
+                <textarea id={ids.message} dir="auto" rows={4} maxLength={1000} value={text} onChange={(e) => setText(e.target.value)} className={cn(field, "field-sizing-content max-h-80 min-h-28 py-2.5")} />
             </label>
             {problem && (
                 <p role="alert" dir={dir} className="text-left text-xs font-semibold text-[#B42318] dark:text-rose-300">

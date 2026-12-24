@@ -33,7 +33,7 @@ export function CODAgingBuckets({ buckets, oldestStuckDays }: Props) {
         >
             {totalCount === 0 ? (
                 <div className="py-8 text-center text-sm text-muted">
-                    {t("finances.cash.agingEmpty")}
+                    <bdi>{t("finances.cash.agingEmpty")}</bdi>
                 </div>
             ) : (
                 <div className="space-y-2.5">
@@ -56,7 +56,7 @@ export function CODAgingBuckets({ buckets, oldestStuckDays }: Props) {
                                     </div>
                                     <div className="flex items-baseline gap-3 shrink-0 tabular-nums">
                                         <span className="text-[12px] text-muted">
-                                            {t("finances.cash.ordersCount", { count: b.count })}
+                                            <bdi>{t("finances.cash.ordersCount", { count: b.count })}</bdi>
                                         </span>
                                         <FinanceValue
                                             value={b.value}
@@ -75,8 +75,8 @@ export function CODAgingBuckets({ buckets, oldestStuckDays }: Props) {
                                     />
                                 </div>
                                 <div className="flex items-center justify-between mt-1 text-[10px] text-muted">
-                                    <span>{t("finances.cash.pctOrders", { pct: pctCount.toFixed(0) })}</span>
-                                    <span>{t("finances.cash.pctValue", { pct: pctValue.toFixed(0) })}</span>
+                                    <span><bdi>{t("finances.cash.pctOrders", { pct: pctCount.toFixed(0) })}</bdi></span>
+                                    <span><bdi>{t("finances.cash.pctValue", { pct: pctValue.toFixed(0) })}</bdi></span>
                                 </div>
                             </motion.div>
                         );
@@ -100,7 +100,7 @@ function MiniStat({ label, value, warning }: { label: string; value: string; war
         <div>
             <div className="text-[10px] uppercase tracking-wider text-muted font-semibold">{label}</div>
             <div className={cn("text-sm font-bold tabular-nums mt-0.5", warning ? "text-rose-600 dark:text-rose-400" : "text-foreground")}>
-                {value}
+                <bdi>{value}</bdi>
             </div>
         </div>
     );
@@ -111,7 +111,7 @@ function calcAvgHold(buckets: AgingBucket[], unit: string): string {
     if (total === 0) return "—";
     const midpoints: Record<string, number> = { fresh: 1.5, aging: 5.5, stale: 11, stuck: 20 };
     const weighted = buckets.reduce((s, b) => s + b.count * (midpoints[b.id] || 0), 0);
-    return `${(weighted / total).toFixed(1)}${unit}`;
+    return `${(weighted / total).toFixed(1)} ${unit}`;
 }
 
 function formatAbbrev(n: number): string {

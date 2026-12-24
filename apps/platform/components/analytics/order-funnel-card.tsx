@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { FunnelSummary } from "@/types/expense";
 import { cn } from "@/lib/utils";
+import { useLanguage } from "@/hooks/use-language";
 
 // Shared components
 import { StatusBox } from "./shared/StatusBox";
@@ -24,6 +25,7 @@ interface OrderFunnelCardProps {
 }
 
 export function OrderFunnelCard({ funnel }: OrderFunnelCardProps) {
+    const { t } = useLanguage();
     const [isExpanded, setIsExpanded] = useState(false);
 
     const {
@@ -38,6 +40,7 @@ export function OrderFunnelCard({ funnel }: OrderFunnelCardProps) {
         deliveredRevenue,
     } = funnel;
 
+    const shareOfSales = (amount: number) => (totalRevenue > 0 ? (amount / totalRevenue) * 100 : 0);
     const isGoodConfirmationRate = confirmationRate >= 70;
     const isGoodDeliveryRate = deliveryRate >= 50;
 
@@ -50,41 +53,41 @@ export function OrderFunnelCard({ funnel }: OrderFunnelCardProps) {
                         <ListChecks className="w-5 h-5" />
                     </div>
                     <div>
-                        <h3 className="font-semibold text-foreground">Order Funnel</h3>
-                        <p className="text-xs text-muted">Complete order lifecycle</p>
+                        <h3 className="font-semibold text-foreground">{t("finadv.funnel.title")}</h3>
+                        <p className="text-xs text-muted">{t("finadv.funnel.sub")}</p>
                     </div>
                 </div>
                 <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-[var(--background)] border border-[var(--card-border)] text-muted text-sm font-medium">
                     <Package className="w-4 h-4" />
-                    <span className="tabular-nums">{totalOrders} orders</span>
+                    <span className="tabular-nums"><bdi>{t("finadv.orders", { count: totalOrders })}</bdi></span>
                 </div>
             </div>
 
             {/* Status Grid - 4 columns */}
             <div className="grid grid-cols-4 gap-2 mb-5">
                 <StatusBox
-                    label="Pending"
+                    label={t("dashboard.mobile.pending")}
                     count={pendingCount}
                     total={totalOrders}
                     colorTheme="slate"
                     delay={0}
                 />
                 <StatusBox
-                    label="Confirmed"
+                    label={t("dashboard.pipeline.confirmed")}
                     count={confirmedCount}
                     total={totalOrders}
                     colorTheme="amber"
                     delay={0.05}
                 />
                 <StatusBox
-                    label="In Transit"
+                    label={t("dashboard.pipeline.inTransit")}
                     count={inTransitCount}
                     total={totalOrders}
                     colorTheme="blue"
                     delay={0.1}
                 />
                 <StatusBox
-                    label="Delivered"
+                    label={t("dashboard.pipeline.delivered")}
                     count={deliveredCount}
                     total={totalOrders}
                     colorTheme="emerald"
@@ -96,18 +99,18 @@ export function OrderFunnelCard({ funnel }: OrderFunnelCardProps) {
             <div className="space-y-2 mb-4">
                 <FinancialMetricRow
                     icon={DollarSign}
-                    label="Total Revenue"
+                    label={t("finadv.funnel.allSales")}
                     amount={totalRevenue}
                     colorTheme="blue"
-                    subtitle="All positive orders"
+                    subtitle={t("finadv.funnel.allSales.sub")}
                     delay={0.2}
                 />
                 <FinancialMetricRow
                     icon={DollarSign}
-                    label="Delivered Revenue"
+                    label={t("finadv.funnel.deliveredSales")}
                     amount={deliveredRevenue}
                     colorTheme="green"
-                    subtitle="Completed + delivered only"
+                    subtitle={t("finadv.funnel.deliveredSales.sub")}
                     delay={0.25}
                 />
             </div>
@@ -132,7 +135,7 @@ export function OrderFunnelCard({ funnel }: OrderFunnelCardProps) {
                                 isGoodConfirmationRate ? "text-emerald-500" : "text-rose-500"
                             )}
                         />
-                        <span className="text-sm font-medium text-foreground">Confirmation</span>
+                        <span className="text-sm font-medium text-foreground">{t("finadv.funnel.confirmRate")}</span>
                     </div>
                     <span
                         className={cn(
@@ -164,7 +167,7 @@ export function OrderFunnelCard({ funnel }: OrderFunnelCardProps) {
                                 isGoodDeliveryRate ? "text-emerald-500" : "text-rose-500"
                             )}
                         />
-                        <span className="text-sm font-medium text-foreground">Delivery</span>
+                        <span className="text-sm font-medium text-foreground">{t("finadv.funnel.deliverRate")}</span>
                     </div>
                     <span
                         className={cn(
@@ -183,7 +186,7 @@ export function OrderFunnelCard({ funnel }: OrderFunnelCardProps) {
             <ExpandToggle
                 isExpanded={isExpanded}
                 onToggle={() => setIsExpanded(!isExpanded)}
-                label="Revenue by Stage"
+                label={t(isExpanded ? "finadv.funnel.hide" : "finadv.funnel.show")}
             />
 
             {/* Collapsible Details */}
@@ -198,22 +201,16 @@ export function OrderFunnelCard({ funnel }: OrderFunnelCardProps) {
                     >
                         <div className="space-y-1.5 pt-3 pb-2">
                             <CostBreakdownItem
-                                label="Pending Revenue"
+                                label={t("finadv.funnel.notYet")}
                                 amount={totalRevenue - deliveredRevenue}
-                                percentage={((totalRevenue - deliveredRevenue) / totalRevenue) * 100}
+                                percentage={shareOfSales(totalRevenue - deliveredRevenue)}
                                 color="#94A3B8"
                             />
                             <CostBreakdownItem
-                                label="Delivered Revenue"
+                                label={t("finadv.funnel.deliveredSales")}
                                 amount={deliveredRevenue}
-                                percentage={(deliveredRevenue / totalRevenue) * 100}
+                                percentage={shareOfSales(deliveredRevenue)}
                                 color="#10B981"
-                            />
-                            <CostBreakdownItem
-                                label="Conversion Gap"
-                                amount={totalRevenue - deliveredRevenue}
-                                percentage={100 - deliveryRate}
-                                color="#F43F5E"
                             />
                         </div>
                     </motion.div>
@@ -227,11 +224,11 @@ export function OrderFunnelCard({ funnel }: OrderFunnelCardProps) {
 
             {/* Primary Result */}
             <PrimaryResultCard
-                title="Delivery Rate"
+                title={t("finadv.funnel.rate")}
                 amount={deliveryRate}
                 valueText={`${deliveryRate.toFixed(1)}%`}
                 isPositive={isGoodDeliveryRate}
-                description={`${deliveredCount} of ${totalOrders} orders delivered`}
+                description={t("finadv.funnel.rate.sub", { done: deliveredCount, total: totalOrders })}
             />
         </div>
     );

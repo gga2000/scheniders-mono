@@ -54,8 +54,8 @@ export function PlanChangeDialog({ plan, mode, onClose }: { plan: string | null;
         <Dialog open={plan !== null} onOpenChange={(open) => !open && close()}>
             <DialogContent className="max-w-md" data-testid="plan-change-dialog">
                 <DialogHeader>
-                    <DialogTitle>{t("plans.dialog.title", { plan: name })}</DialogTitle>
-                    <DialogDescription className="sr-only">{t("plans.dialog.title", { plan: name })}</DialogDescription>
+                    <DialogTitle><bdi>{t("plans.dialog.title", { plan: name })}</bdi></DialogTitle>
+                    <DialogDescription className="sr-only"><bdi>{t("plans.dialog.title", { plan: name })}</bdi></DialogDescription>
                 </DialogHeader>
 
                 <div className="space-y-4 py-2">
@@ -65,7 +65,7 @@ export function PlanChangeDialog({ plan, mode, onClose }: { plan: string | null;
                             {t("plans.dialog.loading")}
                         </p>
                     ) : quote.isError ? (
-                        <Warning>{t("plans.dialog.error")}</Warning>
+                        <Warning><bdi>{t("plans.dialog.error")}</bdi></Warning>
                     ) : shownRefusal?.error === "too_many_members" && plan && shownRefusal.seats_used !== undefined && shownRefusal.seat_limit !== undefined ? (
                         // A plan with fewer seats: the numbers, then pick who stops; the quote is asked again.
                         <>
@@ -143,12 +143,12 @@ function QuoteBody({ quote, mode }: { quote: PlanQuote; mode: PlanMode }) {
                 ))}
             </div>
             <ul className="space-y-1 rounded-xl border border-(--card-border) bg-muted/20 p-3 text-xs text-muted-foreground">
-                <li>{t("plans.dialog.fee", { amount: formatIQD(quote.order_fee_iqd) })}</li>
-                {quote.seat_limit !== null && <li>{t("plans.dialog.seats", { used: quote.seats_used, limit: quote.seat_limit })}</li>}
-                {quote.charge_now_iqd > 0 && <li>{t("plans.dialog.balance", { amount: formatIQD(quote.balance_iqd) })}</li>}
+                <li><bdi>{t("plans.dialog.fee", { amount: formatIQD(quote.order_fee_iqd) })}</bdi></li>
+                {quote.seat_limit !== null && <li><bdi>{t("plans.dialog.seats", { used: quote.seats_used, limit: quote.seat_limit })}</bdi></li>}
+                {quote.charge_now_iqd > 0 && <li><bdi>{t("plans.dialog.balance", { amount: formatIQD(quote.balance_iqd) })}</bdi></li>}
             </ul>
             {!quote.balance_ok && (
-                <Warning>{t("plans.dialog.short", { amount: formatIQD(quote.charge_now_iqd - quote.balance_iqd) })}</Warning>
+                <Warning><bdi>{t("plans.dialog.short", { amount: formatIQD(quote.charge_now_iqd - quote.balance_iqd) })}</bdi></Warning>
             )}
         </>
     );

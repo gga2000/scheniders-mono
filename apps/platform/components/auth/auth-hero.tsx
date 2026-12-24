@@ -37,7 +37,7 @@ export function AuthHero({ variant, footer }: { variant: "signup" | "login"; foo
                     {variant === "signup" && (
                         <span className="inline-flex items-center gap-2 rounded-full border border-white/15 px-3 py-1.5 text-[12px] font-medium text-[#F4EFE9]">
                             <span className="h-1.5 w-1.5 rounded-full bg-[#E5243B]" aria-hidden />
-                            {t("signup.hero.badge", { count: TRIAL_DAYS })}
+                            <bdi>{t("signup.hero.badge", { count: TRIAL_DAYS })}</bdi>
                         </span>
                     )}
                 </div>

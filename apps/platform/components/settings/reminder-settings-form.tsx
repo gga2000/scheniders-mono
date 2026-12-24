@@ -24,7 +24,7 @@ export function ReminderSettingsForm() {
     const [edited, setDraft] = useState<ReminderSettings | null>(null);
     const draft: ReminderSettings = edited ?? settings ?? { enabled: true, window: DEFAULT_FOLLOW_UP_WINDOW };
 
-    if (isLoading) return <div className="text-sm text-muted">{t("common.loading")}</div>;
+    if (isLoading) return <div className="text-sm text-muted"><bdi>{t("common.loading")}</bdi></div>;
 
     const invalid = draft.window.end_hour <= draft.window.start_hour;
 
@@ -41,10 +41,10 @@ export function ReminderSettingsForm() {
     return (
         <div className="space-y-4">
             <div className="flex items-center justify-between gap-4">
-                <Label htmlFor="reminder-enabled" className="flex flex-col gap-1">
+                <Label htmlFor="reminder-enabled" className="flex flex-col gap-1 text-foreground">
                     <span>{t("settings.reminder.auto")}</span>
                     <span className="text-xs font-normal text-muted-foreground">
-                        {t("settings.reminder.hint", { count: delayHours ?? REMINDER_DELAY_HOURS })}
+                        <bdi>{t("settings.reminder.hint", { count: delayHours ?? REMINDER_DELAY_HOURS })}</bdi>
                     </span>
                 </Label>
                 <Switch
@@ -56,7 +56,7 @@ export function ReminderSettingsForm() {
 
             {draft.enabled && (
                 <div className="flex flex-wrap items-center gap-3">
-                    <Label htmlFor="reminder-start">{t("settings.reminder.between")}</Label>
+                    <Label htmlFor="reminder-start" className="text-foreground">{t("settings.reminder.between")}</Label>
                     <select
                         id="reminder-start"
                         className={selectClass}
@@ -67,7 +67,7 @@ export function ReminderSettingsForm() {
                             <option key={h} value={h}>{pad(h)}</option>
                         ))}
                     </select>
-                    <Label htmlFor="reminder-end">{t("settings.reminder.and")}</Label>
+                    <Label htmlFor="reminder-end" className="text-foreground">{t("settings.reminder.and")}</Label>
                     <select
                         id="reminder-end"
                         className={selectClass}
@@ -78,11 +78,11 @@ export function ReminderSettingsForm() {
                             <option key={h} value={h}>{pad(h === 24 ? 0 : h)}{h === 24 ? ` (${t("settings.reminder.midnight")})` : ""}</option>
                         ))}
                     </select>
-                    {invalid && <span className="text-xs text-rose-600">{t("settings.reminder.invalid")}</span>}
+                    {invalid && <span className="text-xs text-rose-600"><bdi>{t("settings.reminder.invalid")}</bdi></span>}
                 </div>
             )}
 
-            <Button onClick={handleSave} disabled={isSaving || invalid} size="sm">
+            <Button onClick={handleSave} disabled={isSaving || invalid} size="sm" className="bg-(--ink) bg-none text-white shadow-none before:hidden hover:opacity-90 hover:shadow-none">
                 {isSaving ? t("common.saving") : <><Save className="h-4 w-4 mr-2" /> {t("settings.reminder.save")}</>}
             </Button>
         </div>

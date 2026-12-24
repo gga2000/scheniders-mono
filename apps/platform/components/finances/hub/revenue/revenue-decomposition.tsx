@@ -27,7 +27,7 @@ export function RevenueDecomposition({ data }: Props) {
         >
             {noPrev ? (
                 <div className="py-10 text-center text-sm text-muted">
-                    {t("finances.decomp.enable")}
+                    <bdi>{t("finances.decomp.enable")}</bdi>
                 </div>
             ) : (
                 <>
@@ -139,7 +139,7 @@ function EffectCard({ icon: Icon, label, sublabel, value, tone }: EffectCardProp
                     abbreviate
                     className={cn("text-lg font-bold tabular-nums", tone === "emerald" ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400")}
                 />
-                <div className="text-[10.5px] text-muted truncate">{sublabel}</div>
+                <div className="text-[10.5px] text-muted truncate"><bdi>{sublabel}</bdi></div>
             </div>
         </div>
     );

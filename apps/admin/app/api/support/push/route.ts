@@ -1,12 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/admin-supabase";
 import { requireAdminPermission } from "@/lib/api-auth";
+import { logAdminAction } from "@/lib/activity-logger";
 import { StaffPushRemoveSchema, StaffPushSubscriptionSchema } from "@/lib/support";
 
 /**
  * "Phone alerts" for support: stores this device's push subscription for the
  * signed-in staff member. The `send-staff-push` edge function delivers to it
  * when a merchant writes. The owner is always the session's admin, never the body.
+ * Logged: a device keeps getting shop names and messages after its sign-in ends.
  */
 export async function POST(request: NextRequest) {
   const admin = await requireAdminPermission(request, "handle_support");
@@ -32,6 +34,7 @@ export async function POST(request: NextRequest) {
     console.error("Support phone alerts on error:", error);
     return NextResponse.json({ error: "Failed to turn on phone alerts for this device" }, { status: 500 });
   }
+  await logAdminAction(admin, "alert_device_added", { details: { device: userAgent } });
   return NextResponse.json({ success: true });
 }
 

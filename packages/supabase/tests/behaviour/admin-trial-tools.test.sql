@@ -261,6 +261,25 @@ BEGIN
 END $$;
 
 -- =============================================================================
+-- 1b. A shop that never touched delivery prices still gets yes-or-no steps:
+-- one null here made the whole Trials page fail to load (24 Dec 2026).
+-- =============================================================================
+DO $$
+DECLARE
+    _config jsonb;
+    _track jsonb;
+BEGIN
+    FOREACH _config IN ARRAY ARRAY[NULL, '{}', '{"commerce": {}}', '{"commerce": {"shipping": {}}}']::jsonb[] LOOP
+        INSERT INTO public.tenants (business_name, plan, status, is_demo, is_prospect, trial_ends_at, store_config_v2, created_at)
+        VALUES ('bare trial', 'starter', 'trial', false, false, now() + interval '3 days', _config, now() - interval '196 days');
+        _track := pg_temp.track(pg_temp.svc('SELECT public.admin_trial_tracks()'), 'bare trial');
+        PERFORM pg_temp.check('tracks: every step is true or false with settings ' || coalesce(_config::text, 'null'),
+            (SELECT count(*) = 6 AND bool_and(jsonb_typeof(s -> 'done') = 'boolean') FROM jsonb_array_elements(_track -> 'steps') s));
+        DELETE FROM public.tenants WHERE business_name = 'bare trial';
+    END LOOP;
+END $$;
+
+-- =============================================================================
 -- 2. admin_trial_numbers and admin_set_exit_reason
 -- =============================================================================
 INSERT INTO public.tenants (business_name, plan, status, is_demo, is_prospect, trial_ends_at, created_at) VALUES
@@ -269,6 +288,8 @@ INSERT INTO public.tenants (business_name, plan, status, is_demo, is_prospect, t
     ('N ending',    'starter',  'trial',     false, false, now() + interval '2 days',  now()),
     ('N paid',      'starter',  'trial',     false, false, now() - interval '1 day',   now()),
     ('N ended',     'starter',  'trial',     false, false, now() - interval '1 hour',  now()),
+    -- Staff opened it for free: it never paid, but it is open, so it did not leave.
+    ('N free',      'starter',  'active',    false, false, now() - interval '9 days',  now()),
     ('N left',      'starter',  'trial',     false, false, now() + interval '5 days',  now()),
     ('N cancelled', 'starter',  'cancelled', false, false, now() + interval '5 days',  now()),
     ('N demo',      'starter',  'trial',     true,  false, now() + interval '10 days', now()),
@@ -386,11 +407,11 @@ BEGIN
     _d := pg_temp.svc('SELECT public.admin_trial_numbers()');
     PERFORM pg_temp.check('numbers: no month means this month', _m = _d);
     PERFORM pg_temp.check('numbers: month label', _m ->> 'month' = to_char(_today, 'YYYY-MM'));
-    PERFORM pg_temp.check('numbers: started 6 (demo, prospect, internal never)', (_m ->> 'started')::int = 6);
+    PERFORM pg_temp.check('numbers: started 7 (demo, prospect, internal never)', (_m ->> 'started')::int = 7);
     PERFORM pg_temp.check('numbers: paid 1 (a paid plan month, not a top-up)', (_m ->> 'paid')::int = 1);
-    PERFORM pg_temp.check('numbers: lost 3 (trial ended, exit reason, cancelled; paid never)', (_m ->> 'lost')::int = 3);
+    PERFORM pg_temp.check('numbers: lost 3 (trial ended, exit reason, cancelled; paid or open for free never)', (_m ->> 'lost')::int = 3);
     PERFORM pg_temp.check('numbers: lost with no order 2', (_m ->> 'lost_no_order')::int = 2);
-    PERFORM pg_temp.check('numbers: running 2', (_m ->> 'running')::int = 2);
+    PERFORM pg_temp.check('numbers: running 3 (the free shop is open and has not paid yet)', (_m ->> 'running')::int = 3);
     PERFORM pg_temp.check('numbers: ending in 3 days 1', (_m ->> 'ending_in_3_days')::int = 1);
     PERFORM pg_temp.check('numbers: reasons written this month (not the demo one, not 70 days ago)',
         _m -> 'reasons' = '{"other": 1, "no_answer": 1, "too_hard": 1}'::jsonb);
@@ -409,9 +430,9 @@ BEGIN
                          AND (o = 1 OR (e ->> 'week_start')::date = (_w -> (o::int - 2) ->> 'week_start')::date + 7))
            FROM jsonb_array_elements(_w) WITH ORDINALITY x(e, o))
         AND (_w -> 7 ->> 'week_start')::date BETWEEN _today - 6 AND _today);
-    PERFORM pg_temp.check('numbers: this week started 6 and paid 1; earlier weeks none',
-        (_w -> 7 ->> 'started')::int = 6 AND (_w -> 7 ->> 'paid')::int = 1
-        AND (SELECT sum((e ->> 'started')::int) FROM jsonb_array_elements(_w) e) = 6);
+    PERFORM pg_temp.check('numbers: this week started 7 and paid 1; earlier weeks none',
+        (_w -> 7 ->> 'started')::int = 7 AND (_w -> 7 ->> 'paid')::int = 1
+        AND (SELECT sum((e ->> 'started')::int) FROM jsonb_array_elements(_w) e) = 7);
 
     -- The month 70 days ago: the five real "O" shops; its reasons are the old one.
     _p := pg_temp.svc(format('SELECT public.admin_trial_numbers(%L::date)', _old));
@@ -526,8 +547,8 @@ END $$;
 -- =============================================================================
 INSERT INTO auth.users (id, email)
 SELECT gen_random_uuid(), e FROM unnest(ARRAY[
-    'r1-owner', 'r1-old-owner', 'r1-admin', 'r1b-owner', 'r3a-owner', 'r3b-owner', 'r3c-owner', 'r3d-owner',
-    'r6-owner', 'r8-owner', 'r8old-owner', 'rtwo-owner', 'rpaid-owner', 'rnoowner-admin', 'rdemo-owner',
+    'r1-owner', 'r1-old-owner', 'r1-employee', 'r1b-owner', 'r3a-owner', 'r3b-owner', 'r3c-owner', 'r3d-owner',
+    'r6-owner', 'r8-owner', 'r8old-owner', 'rtwo-owner', 'rpaid-owner', 'rnoowner-employee', 'rdemo-owner',
     'ractive-owner', 'rlogged-owner']) e;
 
 INSERT INTO public.tenants (business_name, status, is_demo, trial_ends_at, created_at) VALUES
@@ -548,24 +569,25 @@ INSERT INTO public.tenants (business_name, status, is_demo, trial_ends_at, creat
     ('Rlogged',  'trial',  false, pg_temp.noon() + interval '5 days',  pg_temp.noon() - interval '1 hour');
 
 INSERT INTO public.tenant_members (tenant_id, user_id, role, status, joined_at) VALUES
-    -- R1: a suspended owner who joined first and an admin; the active owner gets it.
-    (pg_temp.id('R1'), pg_temp.u('r1-old-owner'), 'owner', 'suspended', now() - interval '2 hours'),
-    (pg_temp.id('R1'), pg_temp.u('r1-admin'), 'admin', 'active', now() - interval '2 hours'),
-    (pg_temp.id('R1'), pg_temp.u('r1-owner'), 'owner', 'active', now() - interval '1 hour'),
-    (pg_temp.id('R1b'), pg_temp.u('r1b-owner'), 'owner', 'active', NULL),
-    (pg_temp.id('R3a'), pg_temp.u('r3a-owner'), 'owner', 'active', NULL),
-    (pg_temp.id('R3b'), pg_temp.u('r3b-owner'), 'owner', 'active', NULL),
-    (pg_temp.id('R3c'), pg_temp.u('r3c-owner'), 'owner', 'active', NULL),
-    (pg_temp.id('R3d'), pg_temp.u('r3d-owner'), 'owner', 'active', NULL),
-    (pg_temp.id('R6'), pg_temp.u('r6-owner'), 'owner', 'active', NULL),
-    (pg_temp.id('R8'), pg_temp.u('r8-owner'), 'owner', 'active', NULL),
-    (pg_temp.id('R8old'), pg_temp.u('r8old-owner'), 'owner', 'active', NULL),
-    (pg_temp.id('Rtwo'), pg_temp.u('rtwo-owner'), 'owner', 'active', NULL),
-    (pg_temp.id('Rpaid'), pg_temp.u('rpaid-owner'), 'owner', 'active', NULL),
-    (pg_temp.id('Rnoowner'), pg_temp.u('rnoowner-admin'), 'admin', 'active', NULL),
-    (pg_temp.id('Rdemo'), pg_temp.u('rdemo-owner'), 'owner', 'active', NULL),
-    (pg_temp.id('Ractive'), pg_temp.u('ractive-owner'), 'owner', 'active', NULL),
-    (pg_temp.id('Rlogged'), pg_temp.u('rlogged-owner'), 'owner', 'active', NULL);
+    -- R1: a suspended owner who joined first and an employee; the active owner gets it.
+    -- An owner's role is 'admin', as sign-up writes it.
+    (pg_temp.id('R1'), pg_temp.u('r1-old-owner'), 'admin', 'suspended', now() - interval '2 hours'),
+    (pg_temp.id('R1'), pg_temp.u('r1-employee'), 'employee', 'active', now() - interval '2 hours'),
+    (pg_temp.id('R1'), pg_temp.u('r1-owner'), 'admin', 'active', now() - interval '1 hour'),
+    (pg_temp.id('R1b'), pg_temp.u('r1b-owner'), 'admin', 'active', NULL),
+    (pg_temp.id('R3a'), pg_temp.u('r3a-owner'), 'admin', 'active', NULL),
+    (pg_temp.id('R3b'), pg_temp.u('r3b-owner'), 'admin', 'active', NULL),
+    (pg_temp.id('R3c'), pg_temp.u('r3c-owner'), 'admin', 'active', NULL),
+    (pg_temp.id('R3d'), pg_temp.u('r3d-owner'), 'admin', 'active', NULL),
+    (pg_temp.id('R6'), pg_temp.u('r6-owner'), 'admin', 'active', NULL),
+    (pg_temp.id('R8'), pg_temp.u('r8-owner'), 'admin', 'active', NULL),
+    (pg_temp.id('R8old'), pg_temp.u('r8old-owner'), 'admin', 'active', NULL),
+    (pg_temp.id('Rtwo'), pg_temp.u('rtwo-owner'), 'admin', 'active', NULL),
+    (pg_temp.id('Rpaid'), pg_temp.u('rpaid-owner'), 'admin', 'active', NULL),
+    (pg_temp.id('Rnoowner'), pg_temp.u('rnoowner-employee'), 'employee', 'active', NULL),
+    (pg_temp.id('Rdemo'), pg_temp.u('rdemo-owner'), 'admin', 'active', NULL),
+    (pg_temp.id('Ractive'), pg_temp.u('ractive-owner'), 'admin', 'active', NULL),
+    (pg_temp.id('Rlogged'), pg_temp.u('rlogged-owner'), 'admin', 'active', NULL);
 
 INSERT INTO public.products (tenant_id, is_supply) VALUES
     (pg_temp.id('R3b'), false),
@@ -639,7 +661,7 @@ BEGIN
                          AND n.priority = CASE WHEN n.payload ->> 'reminder' IN ('day6_ends_tomorrow', 'day8_locked')
                                                THEN 'high' ELSE 'normal' END
                          AND n.recipient_id = (SELECT m.user_id FROM public.tenant_members m
-                                                WHERE m.tenant_id = n.tenant_id AND m.role = 'owner' AND m.status = 'active'))
+                                                WHERE m.tenant_id = n.tenant_id AND m.role = 'admin' AND m.status = 'active'))
            FROM public.notifications n)
         AND (SELECT recipient_id FROM public.notifications WHERE tenant_id = pg_temp.id('R1')) = pg_temp.u('r1-owner'));
     PERFORM pg_temp.check('send: the log points at its bell row, on the Baghdad day',
