@@ -11,13 +11,15 @@ import { useSalaries, type OrderAttributionMode, type EmployeePeriodOverrides, t
 import { useSalaryConfig } from "@/hooks/use-salary-config";
 import { useSalaryDeductions } from "@/hooks/use-salary-deductions";
 import type { PayrollWriteResult } from "@/hooks/payroll-query-keys";
-import { usePayroll } from "@/hooks/use-payroll";
+import { PAYROLL_ORDERS_CHANGED, usePayroll } from "@/hooks/use-payroll";
 import { useAuth } from "@/hooks/use-auth";
+import { useStoreName } from "@/hooks/use-store-name";
 import { toast } from "@/hooks/use-toast";
 import { generatePayslipPDF } from "@/lib/payroll-pdf-generator";
 import { downloadPayslipBlob, fetchPayslipBlob } from "@/lib/payslip-download";
 import { readHiddenMembers, writeHiddenMembers } from "@/lib/hidden-payroll-members";
 import { exportCurrentPeriodCSV } from "@/lib/payroll-csv-export";
+import { payrollTotals } from "@/lib/payroll-totals";
 import { generatePayrollSummaryPDF, downloadSummaryBlob } from "@/lib/payroll-summary-pdf";
 
 import { SalaryOverviewCards } from "./salary-overview-cards";
@@ -53,7 +55,8 @@ export function SalariesTab() {
 }
 
 function SalariesTool() {
-    const { user } = useAuth();
+    const { user, tenantId } = useAuth();
+    const { data: storeName } = useStoreName(tenantId);
     const { t } = useLanguage();
     const [periodMode, setPeriodMode] = useState<PeriodMode>("since_last");
     const [customStart, setCustomStart] = useState(thirtyDaysAgo);
@@ -111,13 +114,18 @@ function SalariesTool() {
         };
     }, [periodMode, customStart, customEnd]);
 
-    const { employeePayrollData, isLoading, totalDue, totalProjected, inTransitOrderCount, totalPendingAdvances, totalPendingPenalties, periodBreakdown, failed: salariesFailed, refresh: refreshSalaries } = useSalaries(periodStart, periodEnd, attributionMode, periodOverrides, periodMode);
+    const { employeePayrollData, isLoading, totalPendingAdvances, totalPendingPenalties, periodBreakdown, failed: salariesFailed, refresh: refreshSalaries } = useSalaries(periodStart, periodEnd, attributionMode, periodOverrides, periodMode);
+
+    const shownMembers = useMemo(
+        () => (showHidden ? employeePayrollData : employeePayrollData.filter(d => !hiddenEmployeeIds.has(d.employee.id))),
+        [employeePayrollData, showHidden, hiddenEmployeeIds],
+    );
+    const totals = useMemo(() => payrollTotals(shownMembers), [shownMembers]);
+    // "Since last payroll" has no single period: count the orders on the cards, not the fetch window.
+    const overviewBreakdown = periodMode === "since_last" ? totals.breakdown : periodBreakdown;
 
     const effectiveEmployeeData = useMemo(() => {
-        let list = [...employeePayrollData];
-        if (!showHidden) {
-            list = list.filter(d => !hiddenEmployeeIds.has(d.employee.id));
-        }
+        let list = [...shownMembers];
         if (search.trim()) {
             const q = search.toLowerCase();
             list = list.filter(d => {
@@ -139,7 +147,7 @@ function SalariesTool() {
             return na.localeCompare(nb);
         });
         return list;
-    }, [employeePayrollData, search, sortBy, showHidden, hiddenEmployeeIds]);
+    }, [shownMembers, search, sortBy]);
 
     // Build employee name map for history/deductions tabs
     const employeeNames = useMemo(() => {
@@ -215,6 +223,7 @@ function SalariesTool() {
                 absence_days: calc.absenceDays,
                 absence_deduction: calc.absenceDeduction,
                 gross_salary: calc.grossSalary,
+                carried_in: calc.carriedIn,
                 net_salary: calc.netSalary,
                 status: "paid",
                 paid_at: new Date().toISOString(),
@@ -259,7 +268,8 @@ function SalariesTool() {
             if (error) {
                 toast({
                     title: t("payroll.toast.failed"),
-                    description: errorCode === "23P01" ? t("payroll.toast.overlap") : error,
+                    description: errorCode === "23P01" ? t("payroll.toast.overlap")
+                        : errorCode === PAYROLL_ORDERS_CHANGED ? t("payroll.toast.ordersChanged") : error,
                     variant: "error",
                 });
             } else {
@@ -368,13 +378,13 @@ function SalariesTool() {
             )}
 
             <SalaryOverviewCards
-                totalDue={totalDue}
-                employeeCount={effectiveEmployeeData.length}
+                totalDue={totals.totalDue}
+                employeeCount={shownMembers.length}
                 totalPendingAdvances={totalPendingAdvances}
                 totalPendingPenalties={totalPendingPenalties}
-                breakdown={periodBreakdown}
-                projectedTotal={totalProjected}
-                inTransitOrders={inTransitOrderCount}
+                breakdown={overviewBreakdown}
+                projectedTotal={totals.totalProjected}
+                inTransitOrders={totals.inTransitOrders}
                 onAdvancesClick={() => setActiveSubTab("advances")}
                 onPenaltiesClick={() => setActiveSubTab("penalties")}
             />
@@ -389,7 +399,7 @@ function SalariesTool() {
                 exportDisabled={effectiveEmployeeData.length === 0}
                 onExportCsv={() => exportCurrentPeriodCSV(effectiveEmployeeData, periodStart, periodEnd)}
                 onExportPdf={async () => {
-                    const blob = await generatePayrollSummaryPDF(effectiveEmployeeData, periodStart, periodEnd, undefined, periodBreakdown);
+                    const blob = await generatePayrollSummaryPDF(effectiveEmployeeData, periodStart, periodEnd, storeName ?? "", overviewBreakdown);
                     downloadSummaryBlob(blob, periodStart, periodEnd);
                 }}
                 hiddenCount={hiddenEmployeeIds.size}

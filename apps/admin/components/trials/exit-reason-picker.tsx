@@ -49,7 +49,7 @@ export function ExitReasonPicker({
         throw failureOf(
           answer.status,
           answer.data,
-          "Failed to save the reason",
+          t("Failed to save the reason", "السبب ما انحفظ"),
         );
     },
     onSuccess: () => {

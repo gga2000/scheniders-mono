@@ -1,6 +1,6 @@
 import { CleanedRecord } from "@/hooks/use-data-importer";
 import { Download, RefreshCw } from "lucide-react";
-import * as xlsx from 'xlsx';
+import { baghdadDayKey } from "@/lib/order-window";
 
 interface ExportStepProps {
     data: CleanedRecord[];
@@ -9,7 +9,7 @@ interface ExportStepProps {
 
 export function ExportStep({ data, onReset }: ExportStepProps) {
 
-    const handleExport = () => {
+    const handleExport = async () => {
         // Map our cleaned internal records to a flat Excel-friendly format
         // We ensure this is pristine and matches the Supabase Orders/Customers expectation
         const exportData = data.map(record => ({
@@ -25,6 +25,7 @@ export function ExportStep({ data, onReset }: ExportStepProps) {
             "Review Reasons": record.review_reasons.join(", ")
         }));
 
+        const xlsx = await import('xlsx');
         const worksheet = xlsx.utils.json_to_sheet(exportData);
 
         // Set column widths
@@ -44,7 +45,7 @@ export function ExportStep({ data, onReset }: ExportStepProps) {
         xlsx.utils.book_append_sheet(workbook, worksheet, "Cleaned Customers");
 
         // Generate and download
-        xlsx.writeFile(workbook, `Cleaned_Customers_${new Date().toISOString().split('T')[0]}.xlsx`);
+        xlsx.writeFile(workbook, `Cleaned_Customers_${baghdadDayKey()}.xlsx`);
     };
 
     const readyCount = data.filter(d => !d.needs_review).length;

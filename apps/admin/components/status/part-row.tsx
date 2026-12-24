@@ -42,6 +42,11 @@ function rowTone(state: PartState | null): Tone {
 export const ROW_GRID =
   "grid grid-cols-[40px_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2.5 @min-[780px]:grid-cols-[40px_minmax(160px,250px)_minmax(0,1fr)_136px_minmax(120px,160px)]";
 
+/** A part's row on the page, for the band's links to it. */
+export function partRowId(part: Part): string {
+  return `part-${part}`;
+}
+
 /** One part of Fermi: what it is, its last 24 hours, its state now and the one fact behind it. */
 export function PartRow({ part, row, labels, nowMs }: { part: Part; row: BoardPart | null; labels: string[]; nowMs: number }) {
   const lang = useConsoleLang();
@@ -56,7 +61,7 @@ export function PartRow({ part, row, labels, nowMs }: { part: Part; row: BoardPa
       <ToneChip tone="grey">{ar ? "ما انفحص بعد" : "Not checked yet"}</ToneChip>
     ) : (
       <ToneChip tone={STATE_TONE[row.state]} title={row.fact}>
-        {detail ? stateWord(row.state, detail, lang) : stateWord(row.state, { code: "check_failed" }, lang)}
+        <span className="name-dir">{detail ? stateWord(row.state, detail, lang) : stateWord(row.state, { code: "check_failed" }, lang)}</span>
       </ToneChip>
     );
   // A row stored before its detail changed shape still says what it saw, in English.
@@ -71,7 +76,7 @@ export function PartRow({ part, row, labels, nowMs }: { part: Part; row: BoardPa
   return (
     <StripCard tone={tone} as="li" innerClassName={ROW_GRID}>
       <IconTile icon={PART_ICON[part]} tone={state === "off" ? "grey" : tone} />
-      <div className="min-w-0">
+      <div id={partRowId(part)} className="min-w-0 scroll-mt-24">
         <p className="truncate text-[15px] font-semibold text-foreground" title={name}>
           {name}
         </p>

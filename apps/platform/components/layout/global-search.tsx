@@ -1,5 +1,6 @@
 "use client";
 
+import { ThumbImg } from "@scheniders/ui/thumb-img";
 import { useState, useEffect, useId, useMemo, useRef } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
@@ -614,7 +615,7 @@ export function TopBar({ onMenuClick, isMobile }: TopBarProps) {
                                     aria-label={t("header.account")}
                                 >
                                     {profile?.avatar_url ? (
-                                        <img src={profile.avatar_url} alt={profile.display_name || "User"} className="w-full h-full object-cover" />
+                                        <ThumbImg size={36} src={profile.avatar_url} alt={profile.display_name || "User"} className="w-full h-full object-cover" />
                                     ) : (
                                         <span>{(profile?.display_name || user?.email || "U")?.charAt(0).toUpperCase()}</span>
                                     )}

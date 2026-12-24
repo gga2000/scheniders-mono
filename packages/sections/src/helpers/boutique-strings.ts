@@ -11,7 +11,7 @@ import type { LocaleCode } from "@scheniders/shared";
 
 const STRINGS = {
   left_in_size: { ar: "باقي {count} من هذا الاختيار", en: "{count} left in this choice", ku: "{count} ماوە لەم هەڵبژاردنە" },
-  unavailable: { ar: "{label} غير متوفر", en: "{label} is not available", ku: "{label} بەردەست نییە" },
+  unavailable: { ar: "{label} مو متوفر", en: "{label} is not available", ku: "{label} بەردەست نییە" },
   size_guide: { ar: "دليل المقاسات", en: "Size guide", ku: "ڕێبەری قەبارە" },
   story: { ar: "القصة {n} من {total}", en: "Story {n} of {total}", ku: "چیرۆکی {n} لە {total}" },
   prev: { ar: "السابق", en: "Previous", ku: "پێشوو" },

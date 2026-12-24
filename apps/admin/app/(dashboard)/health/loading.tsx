@@ -1,12 +1,10 @@
-import { Loader2 } from "lucide-react";
+import { PageHead, SkeletonRows } from "@/components/shared/kit";
 import { NumberCell, NumberStrip } from "@/components/shared/number-strip";
 
 export default function HealthLoading() {
   return (
     <div className="p-4 md:p-6 space-y-6">
-      <div className="space-y-2">
-        <div className="h-8 w-40 rounded-lg bg-foreground/5 animate-pulse" />
-      </div>
+      <PageHead title="Shops at risk" />
       <div className="h-12 rounded-xl bg-foreground/5 animate-pulse" />
       <NumberStrip columns={4} label="Shop health numbers">
         {/* The two cells with a note keep its line, as the page draws them while it reads. */}
@@ -19,8 +17,8 @@ export default function HealthLoading() {
           <NumberCell key={label} label={label} value="..." note={note} />
         ))}
       </NumberStrip>
-      <div className="pastel-card p-6 h-64 flex items-center justify-center">
-        <Loader2 className="w-6 h-6 animate-spin text-foreground/20" />
+      <div className="pastel-card p-4">
+        <SkeletonRows count={4} />
       </div>
     </div>
   );

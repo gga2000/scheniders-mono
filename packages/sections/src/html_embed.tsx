@@ -64,7 +64,7 @@ const definition: SectionDefinition<Props> = {
   name: { en: "Custom HTML", ar: "HTML مخصّص" },
   description: {
     en: "Embed any HTML snippet (YouTube, Twitter, custom widgets) inside a sandboxed iframe.",
-    ar: "أضف أي مقطع HTML (يوتيوب، تويتر، أدوات مخصّصة) داخل إطار آمن.",
+    ar: "ضيف أي كود HTML (يوتيوب، تويتر، أدوات مخصّصة) داخل إطار آمن.",
   },
   thumbnail: "/sections/html_embed.svg",
   // EC6: deliberately NOT allowed on cart/checkout/checkout_success — a

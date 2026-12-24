@@ -103,6 +103,6 @@ describe("describeDiffPath settings", () => {
 
     it("spells out language keys", () => {
         const parts = describeDiffPath(["pages", "0", "sections", "s-1", "base", "title_i18n", "en"], [config], "ar");
-        expect(parts.at(-1)).toBe("الإنجليزية");
+        expect(parts.at(-1)).toBe("الإنكليزية");
     });
 });

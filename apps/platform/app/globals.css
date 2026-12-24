@@ -2550,7 +2550,7 @@ html:lang(ar) :is(.customers-page, .customer-modal-surface) :is(.uppercase, [cla
 
 /* On the till, toasts rise at the bottom centre like the "added" note, so they
    never cover the header's shift, goal and money chips. */
-body:has(.till-screen) .toast-viewport {
+html[data-screen="till"] .toast-viewport {
   /* Toast cards hang down from the viewport's top edge, so place that edge
      one card height above the bottom of the screen. */
   top: calc(100vh - 6.5rem);
@@ -2559,7 +2559,7 @@ body:has(.till-screen) .toast-viewport {
   transform: translateX(-50%);
 }
 /* Over product photos the frosted card goes see-through; make it solid. */
-body:has(.till-screen) .toast-card {
+html[data-screen="till"] .toast-card {
   background: var(--card-bg);
   backdrop-filter: none;
   border-color: var(--card-border);

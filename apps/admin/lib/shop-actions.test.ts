@@ -75,6 +75,8 @@ describe("More", () => {
   it("shows support staff only what their login may do", () => {
     expect(moreActions(shop(), as("support_staff"))).toEqual(["note"]);
     expect(moreActions(shop({ status: "trial", locked: true }), as("support_staff"))).toEqual(["orders", "note"]);
+    // An unpaid month's lock takes more orders from a super admin only.
+    expect(moreActions(shop({ locked: true, ordersNeedAdmin: true }), as("support_staff"))).toEqual(["note"]);
   });
 });
 

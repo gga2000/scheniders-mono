@@ -1,9 +1,10 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { planSwitchesSchema, type PlanSwitches } from "@scheniders/shared/plan-features";
+import type { PlanSwitches } from "@scheniders/shared/plan-features";
 import { useAuth } from "@/components/auth/auth-provider";
 import { useTenant } from "@/hooks/use-tenant";
+import { planSwitchesKey, readPlanSwitches } from "@/lib/frame-reads";
 import { supabase } from "@/lib/supabase";
 
 /**
@@ -19,14 +20,10 @@ export function usePlanSwitches() {
     const { tenantId } = useAuth();
     const { data: tenant } = useTenant();
     return useQuery<PlanSwitches>({
-        queryKey: ["plan-switches", tenantId, tenant?.plan ?? null, tenant?.status ?? null, tenant?.is_demo ?? null],
+        queryKey: planSwitchesKey(tenantId, tenant),
         enabled: !!tenantId && !!tenant,
         staleTime: 5 * 60_000,
         refetchOnWindowFocus: true,
-        queryFn: async () => {
-            const { data, error } = await supabase.rpc("my_plan_switches", { p_tenant_id: tenantId ?? "" });
-            if (error) throw error;
-            return planSwitchesSchema.parse(data);
-        },
+        queryFn: () => readPlanSwitches(supabase, tenantId ?? ""),
     });
 }

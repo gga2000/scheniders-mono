@@ -55,7 +55,7 @@ const defaultProps: Props = {
   image_url: undefined,
   secondary_cta_kind: "none",
   secondary_cta_value: "",
-  secondary_cta_label_i18n: { en: "Chat on WhatsApp", ar: "تواصل عبر واتساب" },
+  secondary_cta_label_i18n: { en: "Chat on WhatsApp", ar: "راسلنا واتساب" },
   eyebrow_i18n: { en: "New season", ar: "موسم جديد" },
 };
 
@@ -231,7 +231,7 @@ const def: SectionDefinition<Props> = {
   name: { en: "Image hero", ar: "غلاف مع صورة" },
   description: {
     en: "Big image hero with overlay headline, sub-line, and a primary CTA.",
-    ar: "غلاف رئيسي بصورة كبيرة وعنوان جريء ودعوة لاتخاذ إجراء.",
+    ar: "غلاف رئيسي بصورة كبيرة وعنوان واضح وزر.",
   },
   thumbnail: "/sections/hero_image.svg",
   valid_on: ["home"],

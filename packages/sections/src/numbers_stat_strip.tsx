@@ -200,7 +200,7 @@ const definition: SectionDefinition<Props> = {
   name: { en: "Numbers strip", ar: "شريط الأرقام" },
   description: {
     en: "3-4 big numbers with localised labels.",
-    ar: "3-4 أرقام كبيرة مع تسميات مترجمة.",
+    ar: "3 أو 4 أرقام كبيرة، ويا وصف لكل رقم.",
   },
   thumbnail: "/sections/numbers_stat_strip.svg",
   // The product page carries its own facts as numbers (the one-product

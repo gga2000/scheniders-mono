@@ -454,7 +454,7 @@ describe("SectionEditPanel — copy a store was seeded with", () => {
         for (const chip of SEEDED_ORDER_FORM_COPY.trust_chips.slice(1)) {
             expect(screen.queryByDisplayValue(chip.label_i18n.ar)).toBeNull();
         }
-        fireEvent.change(screen.getByDisplayValue("اختر الكمية"), { target: { value: "شكد قطعة تريد؟" } });
+        fireEvent.change(screen.getByDisplayValue("اختار الكمية"), { target: { value: "شكد قطعة تريد؟" } });
         const next = onChange.mock.calls[0][0] as SectionInstance;
         expect(next.base.trust_chips).toEqual([SEEDED_ORDER_FORM_COPY.trust_chips[0]]);
     });

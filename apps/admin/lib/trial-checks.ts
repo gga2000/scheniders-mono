@@ -362,22 +362,30 @@ export function storeName(store: Pick<TrialCheckStore, "business_name" | "displa
   return store.display_id ? `#${store.display_id} ${store.business_name}` : store.business_name;
 }
 
+/** A match in parts, so the page can set the store's name apart from its number and keep each in its own direction. */
+export function matchParts(match: TrialCheckMatch, lang: ConsoleLang = "en"): { lead: string; name: string; number: string | null; status: string | null } {
+  const ar = lang === "ar";
+  const lead =
+    match.source === "customer_overlap"
+      ? ar
+        ? `${match.shared.matched} من أول ${match.shared.customers} زبون وصلتلهم طلبات، وصلتلهم طلبات هم من`
+        : `${match.shared.matched} of the first ${match.shared.customers} delivered customers also got deliveries from`
+      : ar
+        ? `${MATCH_WHAT_AR[match.source]} يطابق`
+        : `${MATCH_WHAT[match.source]} matches`;
+  return {
+    lead,
+    name: match.store ? match.store.business_name : storeName(null, lang),
+    number: match.store?.display_id ? `#${match.store.display_id}` : null,
+    status: match.store ? `(${storeStatusWord(match.store.status, lang)})` : null,
+  };
+}
+
 /**
  * "Team member email matches #100123 Al Noor (cancelled)", or for shared
  * customers "9 of the first 30 delivered customers also got deliveries from #100123 Al Noor (trial)".
  */
 export function matchLine(match: TrialCheckMatch, lang: ConsoleLang = "en"): string {
-  const status = match.store ? ` (${storeStatusWord(match.store.status, lang)})` : "";
-  if (lang === "ar") {
-    if (match.source === "customer_overlap") {
-      const { matched, customers } = match.shared;
-      return `${matched} من أول ${customers} زبون وصلتلهم طلبات، وصلتلهم طلبات هم من ${storeName(match.store, "ar")}${status}`;
-    }
-    return `${MATCH_WHAT_AR[match.source]} يطابق ${storeName(match.store, "ar")}${status}`;
-  }
-  if (match.source === "customer_overlap") {
-    const { matched, customers } = match.shared;
-    return `${matched} of the first ${customers} delivered customers also got deliveries from ${storeName(match.store)}${status}`;
-  }
-  return `${MATCH_WHAT[match.source]} matches ${storeName(match.store)}${status}`;
+  const { lead, status } = matchParts(match, lang);
+  return [lead, storeName(match.store, lang), status].filter(Boolean).join(" ");
 }

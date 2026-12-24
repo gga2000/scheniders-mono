@@ -251,8 +251,8 @@ describe("changeTitle", () => {
   it("names a logged call by its outcome, in the Support page's words", () => {
     const task = "7a1d0b63-8f4f-4d2b-8e3f-2b3c4d5e6f70";
     expect(changeTitle("support_task_logged", { task_id: null, call_id: "c1", outcome: "no_answer" })).toBe("Called the shop: No answer");
-    expect(changeTitle("support_task_logged", { task_id: task, outcome: "done" })).toBe("Called the shop for a support task: Done");
-    expect(changeTitle("support_task_logged", { task_id: task, outcome: "later" })).toBe("Called the shop for a support task: Later");
+    expect(changeTitle("support_task_logged", { task_id: task, outcome: "done" })).toBe("Called the shop for a support task: Answered");
+    expect(changeTitle("support_task_logged", { task_id: task, outcome: "later" })).toBe("Called the shop for a support task: Call later");
     expect(changeTitle("support_task_logged", { task_id: task })).toBe("Support task noted");
   });
 
@@ -346,6 +346,20 @@ describe("Arabic words (shop window)", () => {
     ]);
     const [fees] = groupOrderFees(entries.filter((e) => e.orderFee));
     expect(entryWords(fees, "ar")).toMatchObject({ title: "رسوم الطلبات", detail: "طلب" });
+  });
+
+  it("carries how a logged call ended, so its row shows a phone", () => {
+    const at = "2026-11-16T09:00:00Z";
+    const entries = toTimelineEntries({
+      wallet: [],
+      logs: [
+        log({ id: "c1", action: "support_task_logged", details: { outcome: "no_answer" }, created_at: at }),
+        log({ id: "c2", action: "extend_trial", details: { days: 7, outcome: "done" }, created_at: at }),
+      ],
+      notes: [],
+      names,
+    });
+    expect(entries.map((e) => [e.id, e.call])).toEqual([["log-c1", "no_answer"], ["log-c2", undefined]]);
   });
 
   it("says a step in Arabic with Iraqi counting", () => {

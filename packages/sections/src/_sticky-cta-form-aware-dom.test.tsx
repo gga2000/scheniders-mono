@@ -86,6 +86,18 @@ afterEach(() => {
 });
 
 describe("form-aware sticky bar", () => {
+  it("a slow phone hands over several reports at once: the newest one counts", () => {
+    vi.stubGlobal("IntersectionObserver", class {
+      constructor(private readonly cb: (entries: { isIntersecting: boolean }[]) => void) {}
+      observe() {
+        this.cb([{ isIntersecting: false }, { isIntersecting: true }]);
+      }
+      disconnect() {}
+    });
+    const { q } = mount();
+    expect(q("[data-sticky-style]").hasAttribute("inert")).toBe(true);
+  });
+
   it("untouched: «اطلب الآن», and a tap focuses the phone", () => {
     const { q, primary } = mount();
     expect(primary().dataset.stickyPrimary).toBe("untouched");

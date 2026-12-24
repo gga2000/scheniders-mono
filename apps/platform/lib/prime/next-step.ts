@@ -1,14 +1,15 @@
 import type { PrimeShipmentView } from "@/lib/prime/chip-state";
 import type { PrimeWorkKind } from "@/lib/prime/work";
 
-/** What the shop does next about a parcel; `letback` stops the calls and lets Prime bring it back. */
-export type PrimeNextAction = "resend" | "call" | "whatsapp" | "ask" | "letback";
+/** What the shop does next about a parcel; `letback` stops the calls and lets Prime bring it back; `close` marks our order delivered; `fix` opens the order to put its price or pieces right. */
+export type PrimeNextAction = "resend" | "call" | "whatsapp" | "ask" | "letback" | "close" | "fix";
 
 /** Why that step, one line under the row (`prime.next.<why>`). */
 export type PrimeNextWhy =
     | "twice"
     | "refused"
     | "address"
+    | "addressIn"
     | "phoneOff"
     | "messaged"
     | "noAnswer"
@@ -24,6 +25,8 @@ export type PrimeNextWhy =
     | "late"
     | "stuck"
     | "notPicked"
+    | "settled"
+    | "amountDiffers"
     | "ask";
 
 export interface PrimeNextStep {
@@ -83,16 +86,19 @@ const ASK_PRIME: Partial<Record<PrimeWorkKind, PrimeNextWhy>> = {
 
 /**
  * The one step that fits the parcel best and why (delivery page idea w1).
+ * A new address the customer just sent comes first: the parcel can go out with it.
  * A step that cannot be done (no phone, Prime takes no resend) falls back to
  * sending again, then to asking Prime.
  */
 export function primeNextStep(
     kind: PrimeWorkKind,
     view: PrimeShipmentView,
-    { canResend, hasPhone, today }: { canResend: boolean; hasPhone: boolean; today: string },
+    { canResend, hasPhone, today, newAddress = false, amountAgrees = false }: { canResend: boolean; hasPhone: boolean; today: string; newAddress?: boolean; amountAgrees?: boolean },
 ): PrimeNextStep {
+    if (kind === "settle") return amountAgrees ? { action: "close", why: "settled" } : { action: "fix", why: "amountDiffers" };
     const askWhy = ASK_PRIME[kind];
     if (askWhy) return { action: "ask", why: askWhy };
+    if (newAddress) return { action: canResend ? "resend" : "ask", why: "addressIn" };
     const step = stepForReason(kind, view, today);
     const possible = step !== null && (step.action === "resend" ? canResend : step.action === "call" || step.action === "whatsapp" ? hasPhone : true);
     if (step && possible) return step;

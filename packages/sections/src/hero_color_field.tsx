@@ -101,7 +101,7 @@ const definition: SectionDefinition<Props> = {
   name: { en: "Colour field hero", ar: "افتتاحية بلون المنتج" },
   description: {
     en: "A full block of colour with your product floating in it. Swipe to the next product and the colour follows.",
-    ar: "مساحة لون كاملة ومنتجك طاير بنصها. تسحبين للمنتج اللي بعده ويتغير اللون وياه.",
+    ar: "مساحة لون كاملة ومنتجك طاير بنصها. الزبون يسحب للمنتج اللي بعده ويتغير اللون وياه.",
   },
   thumbnail: "/sections/hero_color_field.svg",
   valid_on: ["home"],

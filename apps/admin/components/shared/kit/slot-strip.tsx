@@ -32,9 +32,9 @@ export interface Slot {
  */
 export function SlotStrip({ slots, summary, className }: { slots: Slot[]; summary: string; className?: string }) {
   return (
-    <div role="img" aria-label={summary} className={cn("flex h-7 items-stretch gap-[2px]", className)}>
+    <div role="img" aria-label={summary} className={cn("flex h-7 min-w-0 items-stretch", slots.length > 48 ? "gap-px" : "gap-[2px]", className)}>
       {slots.map((slot, i) => (
-        <span key={i} title={`${slot.label}: ${WORD[slot.state]}`} className={cn("min-w-[2px] flex-1 rounded-[2px]", SLOT[slot.state])} />
+        <span key={i} title={`${slot.label}: ${WORD[slot.state]}`} className={cn("min-w-px flex-1 rounded-[2px]", SLOT[slot.state])} />
       ))}
     </div>
   );

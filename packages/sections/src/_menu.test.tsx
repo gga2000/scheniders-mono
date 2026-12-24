@@ -167,7 +167,7 @@ describe("delivery_when", () => {
 
   it("says the day and the window the way people say them", () => {
     expect(deliveryDayLabel({ offset: 0, weekday: "sun" }, "ar")).toBe("اليوم");
-    expect(deliveryDayLabel({ offset: 1, weekday: "mon" }, "ar")).toBe("باچر");
+    expect(deliveryDayLabel({ offset: 1, weekday: "mon" }, "ar")).toBe("باجر");
     expect(deliveryDayLabel({ offset: 2, weekday: "tue" }, "ar")).toBe("الثلاثاء");
     expect(deliveryTimeLabel({ from: "17:00", to: "20:00" }, "ar")).toBe("5 إلى 8 المسا");
     expect(deliveryTimeLabel({ from: "10:00", to: "13:00" }, "ar")).toBe("10 إلى 1 الظهر");

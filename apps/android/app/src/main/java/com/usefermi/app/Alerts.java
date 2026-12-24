@@ -13,7 +13,10 @@ import android.net.Uri;
 import android.os.Build;
 import android.service.notification.StatusBarNotification;
 
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Comparator;
+import java.util.List;
 import java.util.Map;
 
 import androidx.annotation.Nullable;
@@ -69,6 +72,12 @@ final class Alerts {
 
     /** Each order has one card: its tag is the order id, its id is always this. */
     private static final int CARD_ID = 1;
+
+    /**
+     * Android drops an app's notifications past about 50, without a sound or an
+     * error. The oldest cards leave first, so a new order always rings.
+     */
+    private static final int MAX_CARDS = 40;
 
     /** The card's four steps: New, Confirmed, Courier, Delivered. */
     private static final int STEPS = 4;
@@ -286,7 +295,25 @@ final class Alerts {
                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
     }
 
+    /** Takes the oldest cards out of the shade until one more fits; a «يحتاجك» note stays. */
+    private static void makeRoom(Context context, String tag) {
+        NotificationManager manager = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
+        List<StatusBarNotification> cards = new ArrayList<>();
+        for (StatusBarNotification shown : manager.getActiveNotifications()) {
+            // No tag: the courier bar, or a group header Android made itself.
+            if (shown.getId() != CARD_ID || shown.getTag() == null) continue;
+            // The same card again takes no new place.
+            if (shown.getTag().equals(tag)) return;
+            if (!shown.getTag().startsWith(KIND_NEEDS_YOU)) cards.add(shown);
+        }
+        cards.sort(Comparator.comparingLong(StatusBarNotification::getPostTime));
+        for (int i = 0; i <= cards.size() - MAX_CARDS; i++) {
+            manager.cancel(cards.get(i).getTag(), CARD_ID);
+        }
+    }
+
     private static void post(Context context, String tag, int id, Notification notification) {
+        makeRoom(context, tag);
         try {
             NotificationManagerCompat.from(context).notify(tag, id, notification);
         } catch (SecurityException e) {

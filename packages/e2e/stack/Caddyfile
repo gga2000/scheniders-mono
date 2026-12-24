@@ -1,0 +1,26 @@
+{
+	admin off
+	auto_https off
+}
+:54321 {
+	handle_path /rest/v1/* {
+		reverse_proxy localhost:54323
+	}
+	handle_path /auth/v1/* {
+		reverse_proxy localhost:54324
+	}
+	handle_path /storage/v1/* {
+		reverse_proxy localhost:54325
+	}
+	# up.sh waits on this: the API has read the schema and answers through the gateway.
+	handle /ready {
+		rewrite * /plan_limits?limit=1
+		reverse_proxy localhost:54323
+	}
+	# Vercel's bot check asks here for its verdict (OVERRIDE_BOTID_SERVER_URL).
+	handle /bot-protection/* {
+		header Content-Type application/json
+		respond `{"isBot":false,"isVerifiedBot":false,"bypassed":false}`
+	}
+	respond 404
+}

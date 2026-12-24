@@ -1,5 +1,6 @@
 "use client";
 
+import { ThumbImg } from "@scheniders/ui/thumb-img";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
 import type { LastActor } from "@/hooks/use-last-actors";
@@ -69,7 +70,8 @@ export function LastActorBadge({ actor, size = "xs", showLabel = false }: LastAc
       onBlur={() => setOpen(false)}
     >
       {actor.avatar_url ? (
-        <img
+        <ThumbImg
+          size={24}
           src={actor.avatar_url}
           alt=""
           className={cn(
@@ -89,7 +91,7 @@ export function LastActorBadge({ actor, size = "xs", showLabel = false }: LastAc
         </div>
       )}
       {showLabel && (
-        <span className="text-xs font-semibold text-foreground/70 truncate max-w-[80px]" title={actor.display_name}>
+        <span className="text-xs font-semibold text-foreground/70 name-dir truncate max-w-[80px]" title={actor.display_name}>
           {actor.display_name}
         </span>
       )}
@@ -98,7 +100,8 @@ export function LastActorBadge({ actor, size = "xs", showLabel = false }: LastAc
         <div className="absolute top-full left-0 mt-1.5 z-50 w-48 p-2.5 rounded-xl bg-[var(--card-bg)] border border-[var(--card-border)] shadow-2xl animate-in fade-in slide-in-from-top-2 duration-150">
           <div className="flex items-center gap-2">
             {actor.avatar_url ? (
-              <img
+              <ThumbImg
+                size={28}
                 src={actor.avatar_url}
                 alt=""
                 className="w-7 h-7 rounded-full object-cover shrink-0"
@@ -109,7 +112,7 @@ export function LastActorBadge({ actor, size = "xs", showLabel = false }: LastAc
               </div>
             )}
             <div className="min-w-0">
-              <p className="text-xs font-bold text-foreground truncate leading-tight" title={actor.display_name}>
+              <p className="text-xs font-bold text-foreground name-dir truncate leading-tight" title={actor.display_name}>
                 {actor.display_name}
               </p>
               {/* A staff row with no name is named by its email (round 24 UX new 4): say it once. */}

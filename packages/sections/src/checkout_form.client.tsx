@@ -177,6 +177,13 @@ const STRINGS = {
     ar: "خلصت مرات استعمال هذا الكود، وشلناه من سلتك. أكّد الطلب مرة ثانية حتى يكمل بدون خصم.",
     ku: "ئەم کۆدی داشکاندنە هیچ جارێکی بەکارهێنانی نەماوە، بۆیە لە سەبەتەکەت لامانبرد. دووبارە پشتڕاستی بکەرەوە بۆ تەواوکردنی داواکارییەکە بەبێ داشکاندن.",
   },
+  /** The points could not pay for the discount any more (spent on another
+   *  order): they come off, the total above is the new one. */
+  errPointsChanged: {
+    en: "Your points changed and no longer cover this discount, so we took it off. Check the new total and confirm again.",
+    ar: "نقاطك تغيّرت وما تكفي للخصم، فانشال الخصم. راجع المجموع الجديد وأكّد الطلب مرة ثانية.",
+    ku: "خاڵەکانت گۆڕان و بەشی ئەم داشکاندنە ناکەن، بۆیە لامانبرد. کۆی نوێ ببینە و دووبارە پشتڕاستی بکەرەوە.",
+  },
   /** errReview for a store that names its submit (`submit_label_i18n`):
    *  the message quotes the button the shopper will tap again. */
   errReviewAction: {
@@ -655,6 +662,7 @@ export function CheckoutFormRender({
         error?: string;
         issues?: CheckoutIssue[];
         couponRefused?: unknown;
+        pointsRefused?: unknown;
       } | null;
       // The discount code was refused (submitCheckout's couponRefused): take
       // it off the cart, keep everything else, and let the next tap place the
@@ -665,6 +673,13 @@ export function CheckoutFormRender({
         setCoupon(null);
         idempotencyKeyRef.current = null;
         setErrorLines([s(couponRefused === "used_by_phone" ? "errCouponUsedByPhone" : "errCouponUsedUp")]);
+        setStatus("error");
+        return;
+      }
+      if (data?.pointsRefused === true) {
+        setRedeemPoints(0);
+        idempotencyKeyRef.current = null;
+        setErrorLines([s("errPointsChanged")]);
         setStatus("error");
         return;
       }

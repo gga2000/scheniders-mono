@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { createElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 /*
@@ -82,6 +82,25 @@ describe("the Merchants plan chip", () => {
     expect(url).toBe(`/api/merchants/${SHOP}`);
     expect(init.method).toBe("PATCH");
     expect(JSON.parse(init.body)).toEqual({ plan: "internal", reason: "Our own test shop" });
+  });
+
+  it("offers Start, Team, Business and Internal, never Custom, and says when the new price starts", async () => {
+    send.mockResolvedValue(new Response(JSON.stringify({ success: true }), { status: 200 }));
+    const { getByRole } = screen;
+    open();
+    fireEvent.click(getByRole("button", { name: "Cancel" }));
+    fireEvent.click(getByRole("button", { name: /Start/ }));
+    const offered = within(getByRole("dialog")).getAllByRole("button").map((b) => b.textContent);
+    expect(offered).toEqual(["Start", "Team", "Business", "Internal (no billing)"]);
+
+    fireEvent.click(getByRole("button", { name: "Business" }));
+    expect(getByRole("dialog").textContent).toContain(
+      "Kut Perfumes moves from Start to Business now. Nothing is charged and nothing is refunded. The new plan's price starts with the next charge.",
+    );
+    fireEvent.change(getByRole("textbox", { name: "Reason" }), { target: { value: "Owner asked for it" } });
+    fireEvent.click(getByRole("button", { name: "Move to Business" }));
+    await waitFor(() => expect(send).toHaveBeenCalledTimes(1));
+    expect(JSON.parse(send.mock.calls[0][1].body)).toEqual({ plan: "professional", reason: "Owner asked for it" });
   });
 
   it("says the server's refusal in the menu and keeps the chip on the old plan", async () => {

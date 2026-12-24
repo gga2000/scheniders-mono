@@ -17,19 +17,19 @@ import {
   type CallBackPick,
   type MyRecentCall,
 } from "@/lib/shop-window-facts";
-import type { CallOutcome } from "@/lib/support";
+import { CALL_OUTCOME_LABELS, CALL_OUTCOME_LABELS_AR, type CallOutcome } from "@/lib/support";
 import { cn } from "@/lib/utils";
 import { ConfirmButton, ErrorLine, PanelFields, PanelTitle, useWriteFailed } from "@/components/merchants/detail/action-ui";
 
-const OUTCOMES: ReadonlyArray<{ value: CallOutcome; en: string; ar: string; icon: typeof PhoneCall }> = [
-  { value: "done", en: "Answered", ar: "رد", icon: PhoneCall },
-  { value: "no_answer", en: "No answer", ar: "ما رد", icon: PhoneMissed },
-  { value: "later", en: "Call later", ar: "نتصل بعدين", icon: PhoneOff },
+const OUTCOMES: ReadonlyArray<{ value: CallOutcome; icon: typeof PhoneCall }> = [
+  { value: "done", icon: PhoneCall },
+  { value: "no_answer", icon: PhoneMissed },
+  { value: "later", icon: PhoneOff },
 ];
 
 const PICKS: ReadonlyArray<{ value: CallBackPick; en: string; ar: string }> = [
   { value: "hour", en: "In an hour", ar: "بعد ساعة" },
-  { value: "tomorrow", en: "Tomorrow 10:00", ar: "باجر 10:00" },
+  { value: "tomorrow", en: "Tomorrow 10:00", ar: "باچر 10:00" },
   { value: "two_days", en: "In 2 days", ar: "بعد يومين" },
 ];
 
@@ -106,8 +106,8 @@ export function LogCallForm({ shopId, shopName, recent, promised, now, onDone }:
         <div className="mb-3 flex items-center gap-2 rounded-xl bg-foreground/[0.04] px-3 py-2">
           <p className="min-w-0 flex-1 text-[13px] text-foreground/75">
             {t(
-              `You logged "${OUTCOMES.find((o) => o.value === recent.outcome)?.en}" ${formatWhen(recent.created_at, now)}.`,
-              `سجّلت «${OUTCOMES.find((o) => o.value === recent.outcome)?.ar}» ${formatWhen(recent.created_at, now, lang)}.`,
+              `You logged "${CALL_OUTCOME_LABELS[recent.outcome]}" ${formatWhen(recent.created_at, now)}.`,
+              `سجّلت «${CALL_OUTCOME_LABELS_AR[recent.outcome]}» ${formatWhen(recent.created_at, now, lang)}.`,
             )}{" "}
             <span className="text-foreground/60">{t(`${editLeft} min left to change it.`, `باقي ${minutesAr(editLeft)} تكدر تعدّله.`)}</span>
           </p>
@@ -123,7 +123,7 @@ export function LogCallForm({ shopId, shopName, recent, promised, now, onDone }:
       )}
 
       <div className="mb-2.5 grid grid-cols-3 gap-1.5" role="radiogroup" aria-label={t("How the call went", "شلون صار الاتصال")}>
-        {OUTCOMES.map(({ value, en, ar, icon: Icon }) => (
+        {OUTCOMES.map(({ value, icon: Icon }) => (
           <button
             key={value}
             type="button"
@@ -138,7 +138,7 @@ export function LogCallForm({ shopId, shopName, recent, promised, now, onDone }:
             )}
           >
             <Icon className="h-4 w-4" aria-hidden />
-            {t(en, ar)}
+            {t(CALL_OUTCOME_LABELS[value], CALL_OUTCOME_LABELS_AR[value])}
           </button>
         ))}
       </div>
@@ -209,7 +209,7 @@ export function LogCallForm({ shopId, shopName, recent, promised, now, onDone }:
         rows={3}
         placeholder={t("What did they say? (optional)", "شنو كال؟ (اختياري)")}
         aria-label={t("Call note", "ملاحظة الاتصال")}
-        className="mb-3 w-full resize-none rounded-lg border border-[var(--card-border)] bg-transparent px-3 py-2 text-[13px] text-foreground outline-none placeholder:text-foreground/45 focus:border-foreground/40"
+        className="mb-3 w-full resize-none rounded-lg border border-[var(--card-border)] bg-transparent px-3 py-2 text-[13px] text-foreground outline-none placeholder:text-foreground/60 focus:border-foreground/40"
       />
       {promised && !editing && outcome !== "later" && outcome !== null && (
         <p className="mb-2 text-[13px] text-foreground/70">

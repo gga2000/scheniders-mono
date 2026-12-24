@@ -21,6 +21,8 @@
 --     * a red part sends one push to the super admins with a device, and no
 --       other; again within the hour sends nothing; after an hour, once more;
 --     * a part back from red sends "working again" once;
+--     * a stop in orders is over when an order comes, not when the part
+--       stops being red: no "working again" before that, one after it;
 --     * a part off on purpose is recorded as off whatever the check said,
 --       and never sends.
 --   Board:
@@ -30,7 +32,8 @@
 --     * support staff are refused; a super admin's switch is kept and logged.
 --   Morning brief:
 --     * one line with yesterday's numbers, once a Baghdad day; scheduled
---       at 06:00 UTC (9:00 AM Baghdad).
+--       at 06:00 UTC (9:00 AM Baghdad);
+--     * a whole day with no order is named, never "All parts running".
 --
 -- Runs in CI through run.sh. DO NOT RUN AGAINST PRODUCTION.
 -- RESULT: one row, 'ALL ASSERTIONS PASSED', or an error that lists every
@@ -79,7 +82,10 @@ INSERT INTO public.tenants (id, business_name, slug, plan, is_demo, is_prospect,
     ('00000000-0000-4000-8000-000000000001', 'Real shop', 'real', 'starter', false, false, '2026-12-16 23:00:00+03', '2026-12-15 10:00:00+03'),
     ('00000000-0000-4000-8000-000000000002', 'Our shop', 'ours', 'internal', false, false, NULL, '2026-11-01 10:00:00+03'),
     ('00000000-0000-4000-8000-000000000003', 'Demo', 'demo-shop', 'starter', true, false, NULL, '2026-11-01 10:00:00+03'),
-    ('00000000-0000-4000-8000-000000000004', 'Lead store', 'lead', 'starter', false, true, NULL, '2026-12-15 11:00:00+03');
+    ('00000000-0000-4000-8000-000000000004', 'Lead store', 'lead', 'starter', false, true, NULL, '2026-12-15 11:00:00+03'),
+    ('00000000-0000-4000-8000-000000000005', 'Paid early', 'paid-early', 'starter', false, false, '2026-12-16 20:00:00+03', '2026-12-09 10:00:00+03');
+-- Its trial date is today, but it already pays: no trial ends.
+UPDATE public.tenants SET status = 'trial' WHERE slug IN ('real', 'demo-shop', 'lead');
 
 INSERT INTO public.orders (tenant_id, created_at, price, is_test, deleted_at, status) VALUES
     -- Counted: last hour (2), earlier today (1), same hour 7 and 14 days ago (3), yesterday (2).
@@ -113,10 +119,30 @@ INSERT INTO public.notification_deliveries (channel, status, created_at) VALUES
     ('in_app', 'sent', '2026-12-16 11:59:00+03'),
     ('push', 'sent', '2026-12-16 08:00:00+03');
 
-INSERT INTO public.wallet_topup_requests (amount_iqd, outcome, decided_at, created_at) VALUES
-    (25000, NULL, NULL, '2026-12-16 09:30:00+03'),
-    (10000, NULL, NULL, '2026-12-16 11:00:00+03'),
-    (50000, 'approved', '2026-12-15 13:00:00+03', '2026-12-15 12:00:00+03');
+-- Sales are what was delivered yesterday, whenever it was ordered: 40,000 from
+-- the 2nd, not the return, not the cancelled order, not the practice one.
+INSERT INTO public.orders (tenant_id, created_at, price, status, is_return, guide_practice, delivered_at) VALUES
+    ('00000000-0000-4000-8000-000000000001', '2026-11-20 12:00:00+03', 40000, 'delivered', NULL, NULL, '2026-12-15 18:00:00+03'),
+    ('00000000-0000-4000-8000-000000000001', '2026-11-20 12:00:00+03', -34750, 'completed', true, NULL, '2026-12-15 18:00:00+03'),
+    ('00000000-0000-4000-8000-000000000001', '2026-11-20 12:00:00+03', 70000, 'cancelled', NULL, NULL, NULL),
+    ('00000000-0000-4000-8000-000000000001', '2026-11-20 12:00:00+03', 60000, 'delivered', NULL, true, '2026-12-15 18:00:00+03'),
+    ('00000000-0000-4000-8000-000000000001', '2026-11-20 12:00:00+03', 80000, 'delivered', NULL, NULL, '2026-12-16 00:10:00+03');
+
+INSERT INTO public.wallet_topup_requests (id, tenant_id, amount_iqd, outcome, decided_at, created_at) VALUES
+    (gen_random_uuid(), '00000000-0000-4000-8000-000000000001', 25000, NULL, NULL, '2026-12-16 09:30:00+03'),
+    (gen_random_uuid(), '00000000-0000-4000-8000-000000000001', 10000, NULL, NULL, '2026-12-16 11:00:00+03'),
+    ('20000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000001', 50000, 'approved', '2026-12-15 13:00:00+03', '2026-12-15 12:00:00+03');
+-- Money in yesterday, as the Today tab counts it: the approved receipt, cash a
+-- super admin added and a card payment (62,000). Not the 40,000 added by
+-- mistake and taken back, the demo store's, or this morning's.
+INSERT INTO public.wallet_transactions (id, tenant_id, type, amount_iqd, payment_method, reference_id, created_at) VALUES
+    (gen_random_uuid(), '00000000-0000-4000-8000-000000000001', 'topup', 50000, 'zain_cash', 'topup_request:20000000-0000-4000-8000-000000000001', '2026-12-15 13:00:00+03'),
+    (gen_random_uuid(), '00000000-0000-4000-8000-000000000002', 'topup', 5000, 'manual', 'admin_topup:cash', '2026-12-15 14:00:00+03'),
+    (gen_random_uuid(), '00000000-0000-4000-8000-000000000002', 'topup', 7000, 'qi_card', 'qi_payment:card', '2026-12-15 23:59:00+03'),
+    ('20000000-0000-4000-8000-000000000002', '00000000-0000-4000-8000-000000000002', 'topup', 40000, 'manual', 'admin_topup:mistake', '2026-12-15 15:00:00+03'),
+    (gen_random_uuid(), '00000000-0000-4000-8000-000000000002', 'adjustment', -40000, 'manual', 'take_back:20000000-0000-4000-8000-000000000002', '2026-12-15 15:05:00+03'),
+    (gen_random_uuid(), '00000000-0000-4000-8000-000000000003', 'topup', 9000, 'manual', 'admin_topup:demo', '2026-12-15 15:00:00+03'),
+    (gen_random_uuid(), '00000000-0000-4000-8000-000000000001', 'topup', 3000, 'manual', 'admin_topup:today', '2026-12-16 08:00:00+03');
 
 INSERT INTO public.admin_users (user_id, email, admin_role, is_active) VALUES
     ('10000000-0000-4000-8000-000000000001', 'boss@example.com', 'super_admin', true),
@@ -258,9 +284,12 @@ SELECT pg_temp.check('switch: and back on, logged',
     AND EXISTS (SELECT 1 FROM public.admin_activity_logs WHERE action = 'status_part_on'));
 
 -- Morning brief -----------------------------------------------------------------
+-- The demo store's own receipt waits on nobody.
+INSERT INTO public.wallet_topup_requests (tenant_id, amount_iqd, created_at)
+VALUES ('00000000-0000-4000-8000-000000000003', 10000, '2026-12-16 11:00:00+03');
 SELECT set_config('tt.brief', COALESCE(public.system_morning_brief('2026-12-16 09:00:00+03'), ''), true);
 SELECT pg_temp.check('brief: yesterday''s numbers',
-    current_setting('tt.brief') LIKE 'Yesterday: 1 new shop, 2 orders, 25,000 IQD sales, 50,000 IQD added to wallets.%');
+    current_setting('tt.brief') LIKE 'Yesterday: 1 new shop, 2 orders, 40,000 IQD sales, 62,000 IQD added to wallets.%');
 SELECT pg_temp.check('brief: today''s trials and receipts',
     current_setting('tt.brief') LIKE '%Today: 1 trial ends, 2 receipts waiting.%');
 SELECT pg_temp.check('brief: names the part that is down',
@@ -268,6 +297,21 @@ SELECT pg_temp.check('brief: names the part that is down',
 SELECT pg_temp.check('brief: sent as a push',
     EXISTS (SELECT 1 FROM public.test_net_sent() WHERE body ->> 'tag' = 'morning-brief' AND body ->> 'title' = 'Good morning'));
 SELECT pg_temp.check('brief: once a day', public.system_morning_brief('2026-12-16 09:30:00+03') IS NULL);
+
+-- A stop in orders: the busy hour passes, a day passes, then an order comes.
+SELECT public.system_record_checks('[{"part":"orders","state":"down","fact":"no order","detail":{"code":"orders_stopped","minutes":95}}]'::jsonb, '2026-12-18 14:00:00+03');
+SELECT public.system_record_checks('[{"part":"orders","state":"ok","fact":"last order 3 h ago","detail":{"code":"orders_ok","minutes":155}}]'::jsonb, '2026-12-18 15:00:00+03');
+SELECT public.system_record_checks('[{"part":"orders","state":"warn","fact":"no order since Fri 18 Dec","detail":{"code":"orders_quiet","minutes":1535}}]'::jsonb, '2026-12-19 14:00:00+03');
+SELECT pg_temp.check('orders stop: no "working again" while no order came',
+    NOT EXISTS (SELECT 1 FROM public.system_alerts WHERE part = 'orders' AND kind = 'back'));
+SELECT pg_temp.check('orders stop: the brief names it instead of "All parts running"',
+    public.system_morning_brief('2026-12-19 14:05:00+03') LIKE '%No order since Fri 18 Dec.');
+SELECT pg_temp.check('orders stop: an order after a quiet hour sends one "working again"',
+    public.system_record_checks('[{"part":"orders","state":"ok","fact":"last order 2 min ago","detail":{"code":"orders_ok","minutes":2}}]'::jsonb, '2026-12-19 16:00:00+03')
+        = '[{"part":"orders","kind":"back"}]'::jsonb);
+SELECT pg_temp.check('orders stop: and only one',
+    public.system_record_checks('[{"part":"orders","state":"ok","fact":"last order 7 min ago","detail":{"code":"orders_ok","minutes":7}}]'::jsonb, '2026-12-19 16:05:00+03')
+        = '[]'::jsonb);
 
 RESET ROLE;
 

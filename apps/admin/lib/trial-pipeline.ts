@@ -105,7 +105,7 @@ export const TRIAL_FILTER_LABEL_AR: Record<TrialFilter, string> = {
   all: "الكل",
   day_1: "اليوم 1",
   day_3: "اليوم 3",
-  last_day: "تخلص اليوم أو باجر",
+  last_day: "تخلص اليوم أو باچر",
   locked: "مقفول",
   paused: "متوقف مؤقتاً",
   not_called: "محد اتصل بيه",
@@ -153,7 +153,7 @@ const CHECK_WORDS_AR: Record<NonNullable<TrialFollowUp["trial_check_decision"]>,
 const OUTCOME_WORDS_AR: Record<NonNullable<TrialFollowUp["last_call"]>["outcome"], string> = {
   done: "",
   no_answer: "، ما رد",
-  later: "، اتصل بعدين",
+  later: "، نتصل بعدين",
 };
 
 /** The follow-up line in Arabic: the same facts, in the same order. */

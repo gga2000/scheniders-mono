@@ -59,7 +59,7 @@ export function InfoTip({ text, textDir, align = "start", className, testId }: I
         >
             <button
                 type="button"
-                className="inline-flex size-5 items-center justify-center rounded-full text-muted transition-colors hover:text-foreground"
+                className="inline-flex size-5 items-center justify-center rounded-full text-muted transition-colors hover:text-foreground max-md:relative max-md:before:absolute max-md:before:-inset-3 max-md:before:content-['']"
                 aria-label={t("fin.info")}
                 aria-expanded={open}
                 aria-describedby={panelId}

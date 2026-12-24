@@ -96,8 +96,8 @@ describe("Prime lines in the feed", () => {
             notice("prime.ticket_reply", { customer: "حيدر", ticket: 901, preview: "الزبون لا يرد" }, { entity_type: "order", entity_id: "o1", entity_label: "#1261103001" }),
             notice("prime.ticket_reply", { customer: null, ticket: 902, preview: null }, { entity_type: "order", entity_id: "o2", entity_label: "#1261103002" }),
         ]);
-        expect(screen.getByText("برايم ردّت على تذكرة حيدر: الزبون لا يرد")).toBeTruthy();
-        expect(screen.getByText("برايم ردّت على تذكرة #1261103002")).toBeTruthy();
+        expect(screen.getByText("برايم رد على تذكرة حيدر: الزبون لا يرد")).toBeTruthy();
+        expect(screen.getByText("برايم رد على تذكرة #1261103002")).toBeTruthy();
     });
 
     it("shows a payment and the day's money only when money is revealed", () => {

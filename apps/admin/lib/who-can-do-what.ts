@@ -27,6 +27,7 @@ export const ACTION_WORDS: Record<AdminAction, { label: string; group: ActionGro
   pause_whatsapp: { label: "Pause a shop's WhatsApp", group: "Shops" },
   link_prime: { label: "Link Prime", group: "Shops" },
   override_prime_link: { label: "Link Prime without the code", group: "Shops" },
+  set_up_shops: { label: "Set a new shop up on the phone", group: "Shops" },
   import_products: { label: "Import products", group: "Shops" },
   delete_shops: { label: "Delete a shop for good", group: "Shops" },
   change_owner_login: { label: "Change an owner's phone or login email", group: "Shops" },

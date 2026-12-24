@@ -82,7 +82,7 @@ describe("express «الوصول المتوقع»", () => {
   });
 
   it("without a store-wide time, counts the rates' times as before", () => {
-    expect(arrival(RATES)).toBe("باچر، الأربعاء، 4 تشرين الثاني");
+    expect(arrival(RATES)).toBe("باجر، الأربعاء، 4 تشرين الثاني");
     expect(arrival(RATES, "BA")).toBe("اليوم، الثلاثاء، 3 تشرين الثاني");
   });
 

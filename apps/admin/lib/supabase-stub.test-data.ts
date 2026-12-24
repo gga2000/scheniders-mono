@@ -1,8 +1,8 @@
 /*
  * A stand-in for the Supabase client in route tests. It behaves like the API
  * where that matters for these routes: a read answers with at most 1,000 rows
- * and says nothing when it cut the list; eq(), match(), in(), gt(), gte(), lt(),
- * lte() and or() filter (or() also answers the API's parse error for a filter
+ * and says nothing when it cut the list; eq(), match(), in(), like(), gt(), gte(),
+ * lt(), lte() and or() filter (or() also answers the API's parse error for a filter
  * it cannot read); order() sorts before range() cuts, and a counted read
  * whose range starts past the last row is refused (PGRST103), as PostgREST
  * answers 416; and a function call goes to the handler registered for it. So a wrong date window or a wrong sort
@@ -70,6 +70,13 @@ export function supabaseStub() {
       in: (column: string, values: unknown[]) => {
         rows = rows.filter((row) => values.includes(fieldOf(row, column)));
         return note("in", column, values);
+      },
+      like: (column: string, pattern: string) => {
+        rows = rows.filter((row) => {
+          const value = fieldOf(row, column);
+          return typeof value === "string" && likePattern(pattern, false).test(value);
+        });
+        return note("like", column, pattern);
       },
       // match({ a: 1, "tenants.b": 2 }) is eq() on each column, as in the API.
       match: (query: Record<string, unknown>) => {

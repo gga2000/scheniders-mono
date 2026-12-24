@@ -4,10 +4,11 @@
  * "Actions" column counts the same rows (admin_team_counts).
  */
 
-import { formatDayTime } from "@/lib/format";
+import { roleLabel } from "@/lib/admin-access";
+import { formatCount, formatDayTime, formatIQD } from "@/lib/format";
 import { changeTitle } from "@/lib/shop-timeline";
 import { wordList } from "@/lib/word-list";
-import type { AdminRole } from "@/types/admin";
+import { planLabel, statusLabel, type AdminRole } from "@/types/admin";
 import { LEAD_STATUS_CONFIG, type StaffAction } from "@/types/leads";
 
 /**
@@ -44,6 +45,8 @@ const TEAM_WORDS: Record<string, string> = {
   bulk_leads: "Changed several leads at once",
   export_data: "Downloaded a list",
   approve_topup_request: "Approved a payment",
+  reject_topup_request: "Refused a receipt",
+  support_reply: "Answered a chat",
   update_settings: "Changed console settings",
   grant_admin_access: "Gave a colleague console access",
   remove_admin_access: "Took away a colleague's console access",
@@ -67,6 +70,11 @@ const TEAM_WORDS: Record<string, string> = {
   staff_task_done: "Finished a task",
   staff_task_reopened: "Opened a task again",
   staff_task_cancelled: "Took a task back",
+  staff_repeat_added: "Added a task that repeats",
+  staff_repeat_ended: "Stopped a task that repeats",
+  setup_call_started: "Started a set-up call",
+  setup_call_finished: "Finished a set-up call",
+  setup_delivery_prices: "Set a new shop's delivery prices",
   status_part_on: "Watched a part again on System status",
   status_test_alert: "Sent a test status alert",
   support_view_end: "Stopped looking as the merchant",
@@ -277,20 +285,74 @@ const TIMESTAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/;
  */
 const SOURCE_WORDS: ReadonlyMap<string, string | null> = new Map([
   ["single", null],
-  ["bulk", "several shops at once"],
+  ["bulk", "Several shops at once"],
   // The shop paid its locked month on its lock screen, which turned renewal
   // back on (pay_billing_lock); the row's reason already says so.
   ["shop_paid", null],
 ]);
 
-/** A plain value in words: a time on the console's clock, not the database's. */
-function valueText(value: string | number | boolean): string {
-  if (typeof value === "string" && TIMESTAMP.test(value) && !Number.isNaN(Date.parse(value))) return formatDayTime(value);
-  return String(value);
+/**
+ * The log's keys in the console's words. An empty word means the value says it
+ * alone ("25,000 IQD"). A key without one is printed as written, spaces for
+ * its underscores.
+ */
+const KEY_WORDS: Readonly<Record<string, string>> = {
+  amount: "",
+  amount_iqd: "",
+  credited_iqd: "Added",
+  refunded_iqd: "Refunded",
+  previous_balance: "Balance before",
+  previous_balance_iqd: "Balance before",
+  new_balance: "Balance after",
+  new_balance_iqd: "Balance after",
+  prime_login: "Prime number",
+  target_email: "Colleague",
+  admin_role: "Role",
+  merchant_name: "Lead",
+  receipt_no: "Receipt",
+  transfer_no: "Transfer number",
+  call_back_at: "Call back",
+  paused_until: "Paused until",
+  current_period_end: "Month ends",
+  previous_period_end: "Month ended before",
+};
+/** Whole dinars. */
+const MONEY_KEYS = new Set(["amount", "amount_iqd", "credited_iqd", "refunded_iqd", "previous_balance", "previous_balance_iqd", "new_balance", "new_balance_iqd"]);
+/** Numbers that name a thing: no thousands separator. */
+const NUMBER_NAMES = new Set(["shop_number", "receipt_no", "transfer_no"]);
+const PLAN_KEYS_OF_LOG = new Set(["plan", "previous_plan"]);
+const PLAN_STEPS = new Set(["plan_change", "change_plan"]);
+/** Values staff wrote as codes, by their key. */
+const VALUE_WORDS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+  setting: { payment_details: "payment details", seed_automation: "demo orders", industries: "industries" },
+  outcome: { answered: "answered", no_answer: "no answer", later: "call later", approved: "approved", rejected: "refused" },
+  method: { qi_card: "Qi Card", zain_cash: "Zain Cash" },
+};
+
+/** A plain value in words: money with its unit, a plan, a role or a status by its name, a time on the console's clock. */
+function valueText(action: string, key: string, value: string | number | boolean): string {
+  if (typeof value === "boolean") return value ? "yes" : "no";
+  if (typeof value === "number") {
+    if (MONEY_KEYS.has(key)) return formatIQD(value);
+    return NUMBER_NAMES.has(key) ? String(value) : formatCount(value);
+  }
+  if (TIMESTAMP.test(value) && !Number.isNaN(Date.parse(value))) return formatDayTime(value);
+  if (PLAN_KEYS_OF_LOG.has(key) || (PLAN_STEPS.has(action) && (key === "from" || key === "to"))) return planLabel(value);
+  if (key === "admin_role") return roleLabel(value);
+  if (key === "status" || key === "previous_status") return statusLabel(value);
+  return VALUE_WORDS[key]?.[value] ?? value;
+}
+
+/** "Balance before: 159,500 IQD", or the value alone where it needs no word. */
+function detailText(action: string, key: string, value: string | number | boolean): string {
+  const spaced = key.replace(/_/g, " ");
+  const word = KEY_WORDS[key] ?? spaced.charAt(0).toUpperCase() + spaced.slice(1);
+  const text = valueText(action, key, value);
+  return word ? `${word}: ${text}` : text;
 }
 
 /**
- * Up to two of the row's plain values, "rows: 40 | kind: leads", for the
+ * Up to two of the row's plain values, "Rows: 40 · Kind: leads", for the
  * Activity log and Home's Recent Activity. Ids (session_id, industry_id, an
  * owner move's from and to), lists and empty values are left out, and so is
  * what the step's own words already say (a lead's name, the days given, the
@@ -307,10 +369,10 @@ export function staffLogSummary(action: string, details: Record<string, unknown>
     .flatMap(([key, value]) => {
       const source = key === "source" && typeof value === "string" ? SOURCE_WORDS.get(value) : undefined;
       if (source !== undefined) return source ? [source] : [];
-      return [`${key.replace(/_/g, " ")}: ${valueText(value)}`];
+      return [detailText(action, key, value)];
     })
     .slice(0, 2);
-  return parts.length > 0 ? parts.join(" | ") : null;
+  return parts.length > 0 ? parts.join(" \u00b7 ") : null;
 }
 
 /** Task steps, whose title is between the two people the task names. */

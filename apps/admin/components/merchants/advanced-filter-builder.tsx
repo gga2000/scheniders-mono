@@ -43,10 +43,10 @@ const FIELDS = [
   { id: "city", label: "City", labelAr: "المدينة", type: "string" },
   { id: "balance", label: "Balance (IQD)", labelAr: "الرصيد (IQD)", type: "number" },
   { id: "orders", label: "Orders", labelAr: "الطلبات", type: "number" },
-  { id: "health", label: "Health Score", labelAr: "درجة الصحة", type: "number" },
+  { id: "health", label: "Health score", labelAr: "درجة الصحة", type: "number" },
   { id: "revenue", label: "Revenue/mo", labelAr: "الإيراد/شهر", type: "number" },
-  { id: "last_active_at", label: "Last Active", labelAr: "آخر نشاط", type: "date" },
-  { id: "created_at", label: "Created Date", labelAr: "تاريخ الانضمام", type: "date" },
+  { id: "last_active_at", label: "Last active", labelAr: "آخر نشاط", type: "date" },
+  { id: "created_at", label: "Created date", labelAr: "تاريخ الانضمام", type: "date" },
   { id: "tags", label: "Tags", labelAr: "الوسوم", type: "array" },
 ] as const;
 
@@ -183,7 +183,7 @@ export function AdvancedFilterBuilder({ applied, onClose, onApply }: AdvancedFil
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={onClose}
-            className="fixed inset-0 bg-black/20 backdrop-blur-sm z-[200]"
+            className="fixed inset-0 !m-0 bg-black/20 backdrop-blur-sm z-[200]"
           />
 
           {/* Modal */}
@@ -198,7 +198,7 @@ export function AdvancedFilterBuilder({ applied, onClose, onApply }: AdvancedFil
             <div className="flex items-center justify-between px-5 py-4 border-b border-[var(--card-border)]">
               <div className="flex items-center gap-2">
                 <Filter className="w-4 h-4 text-foreground/50" />
-                <h2 className="text-sm font-bold text-foreground">{t("Advanced Filters", "فلاتر متقدمة")}</h2>
+                <h2 className="text-sm font-bold text-foreground">{t("Advanced filters", "فلاتر متقدمة")}</h2>
               </div>
               <button onClick={onClose} className="p-1 rounded-lg hover:bg-foreground/5 transition-colors">
                 <X className="w-4 h-4 text-foreground/50" />
@@ -292,7 +292,7 @@ export function AdvancedFilterBuilder({ applied, onClose, onApply }: AdvancedFil
                   onClick={handleApply}
                   className="px-4 py-2 text-xs font-bold rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 transition-all"
                 >
-                  {t("Apply Filters", "طبّق الفلاتر")}
+                  {t("Apply filters", "طبّق الفلاتر")}
                 </button>
               </div>
             </div>

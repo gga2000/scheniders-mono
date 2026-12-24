@@ -19,7 +19,7 @@ export function MerchantsLangSwitch({ lang, onChange }: { lang: ConsoleLang; onC
     <div
       role="group"
       aria-label={lang === "ar" ? "لغة الصفحة" : "Page language"}
-      className="flex items-center gap-1 p-1 rounded-xl bg-white/60 backdrop-blur-md border border-[var(--card-border)] shadow-sm"
+      className="flex items-center gap-1 p-1 rounded-xl bg-[var(--card-bg)] border border-[var(--card-border)] shadow-sm"
     >
       <Languages className="w-4 h-4 mx-1.5 text-foreground/60" aria-hidden />
       {CHOICES.map((choice) => (

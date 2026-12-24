@@ -87,12 +87,12 @@ export async function isActiveAdmin(service: ServiceClient, tenantId: string, us
 
 /** The browser then shows "Confirm it's you" (components/auth/step-up-dialog.tsx) and asks again with the token. */
 export function adminStepUpRequired(): NextResponse {
-    return NextResponse.json({ error: "قبل ما تخلّي أحد مسؤول بالمتجر، لازم نتأكد انه انت.", code: STEP_UP_REQUIRED }, { status: 403 });
+    return NextResponse.json({ error: "قبل ما تخلّي أحد مدير بالمتجر، لازم نتأكد إنه انت.", code: STEP_UP_REQUIRED }, { status: 403 });
 }
 
 /** The same dialog, asked before an admin is demoted or removed. */
 export function adminLossStepUpRequired(): NextResponse {
-    return NextResponse.json({ error: "قبل ما تشيل صلاحية المسؤول من أحد، لازم نتأكد انه انت.", code: STEP_UP_REQUIRED }, { status: 403 });
+    return NextResponse.json({ error: "قبل ما تشيل صلاحية المدير من أحد، لازم نتأكد إنه انت.", code: STEP_UP_REQUIRED }, { status: 403 });
 }
 
 export interface AdminGrant {

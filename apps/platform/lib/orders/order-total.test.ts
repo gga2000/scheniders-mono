@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { discountForTotal, linesForTotal } from "./order-total";
+import { discountForTotal, doorPricePatch, linesForTotal, orderDiscount, pricePatch } from "./order-total";
 
 const sum = (lines: { price: number; quantity: number }[]) => lines.reduce((s, l) => s + l.price * l.quantity, 0);
 
@@ -34,5 +34,37 @@ describe("linesForTotal", () => {
     it("changes nothing when the total is not higher", () => {
         const lines = [{ price: 10_000, quantity: 1 }];
         expect(linesForTotal(lines, 9_000)).toEqual(lines);
+    });
+});
+
+describe("orderDiscount and pricePatch (audit OR-8)", () => {
+    const items = [{ price: 25_000, quantity: 2 }];
+
+    it("reads the discount from the price, so a price the courier changed is kept", () => {
+        expect(orderDiscount({ items, price: 45_000, discount_amount: 0 })).toBe(5_000);
+        expect(orderDiscount({ items, price: 60_000, discount_amount: 0 })).toBe(0);
+        expect(orderDiscount({ items: [], price: 45_000, discount_amount: 3_000 })).toBe(3_000);
+    });
+
+    it("records what a new price takes off the lines, except on a refund or replacement", () => {
+        expect(pricePatch({ items, discount_amount: 0 }, 42_000)).toEqual({ price: 42_000, discount_amount: 8_000 });
+        // Sold for more: the lines carry the new price, so no later edit or split loses it.
+        expect(pricePatch({ items, discount_amount: 2_000 }, 60_000)).toEqual({ price: 60_000, discount_amount: 0, items: [{ price: 30_000, quantity: 2 }] });
+        expect(pricePatch({ items, is_return: true }, -42_000)).toEqual({ price: -42_000 });
+    });
+});
+
+describe("doorPricePatch (audit OR-5)", () => {
+    const order = { items: [{ price: 40_000, quantity: 1 }], price: 40_000, delivery_fee: 5_000, discount_amount: 0, payment_status: "cod" };
+
+    it("takes the delivery fee off the cash", () => {
+        expect(doorPricePatch(order, 40_000)).toEqual({ price: 35_000, discount_amount: 5_000 });
+    });
+
+    it("answers null when the cash says nothing about the price", () => {
+        expect(doorPricePatch({ ...order, payment_status: "prepaid" }, 5_000)).toBeNull();
+        expect(doorPricePatch({ ...order, is_gift: true, payer: "sender" }, 5_000)).toBeNull();
+        expect(doorPricePatch({ ...order, is_return: true }, 5_000)).toBeNull();
+        expect(doorPricePatch(order, 3_000)).toBeNull();
     });
 });

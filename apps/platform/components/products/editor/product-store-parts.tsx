@@ -1,5 +1,6 @@
 "use client";
 
+import { ThumbImg } from "@scheniders/ui/thumb-img";
 import { useEffect, useState } from "react";
 import { Plus } from "lucide-react";
 import { partsForCategory, showsForCategory, withBuiltIns, type PagePart, type PartValue } from "@scheniders/shared";
@@ -15,7 +16,7 @@ import { useScopeCategories } from "../page-parts/use-scope-categories";
 import { BareChapters } from "./editor-chapter";
 import { CardTitle, ChangedDot, EditCue, editorCard } from "./editor-card";
 import type { useMoreRows } from "./more-options";
-import { RichTextEditor } from "./rich-text-editor";
+import { LazyPart } from "@/components/layout/lazy-part";
 import { NoteCardsTab } from "./note-cards-tab";
 import { ProductAttributesSection, attributeLabel } from "./product-attributes-section";
 import { VariantOptionsBuilder } from "./variant-options-builder";
@@ -24,6 +25,8 @@ import { VariantChangesDialog } from "./variant-changes-dialog";
 import { CustomPartFields, customPartMeta, customPartPreview, isEmptyValue } from "./custom-part-fields";
 import { PartMenu } from "./part-menu";
 import type { SpecChanges } from "./use-spec-changes";
+
+const loadTextEditor = () => import("./rich-text-editor").then((m) => m.RichTextEditor);
 
 /** The built-in parts' row ids: the page opens them on a refused save and decides which start open. */
 export const PART = {
@@ -154,12 +157,18 @@ export function ProductStoreParts({ editor, productId, specs, rows, readOnly, ch
             p,
             null,
             descText ? lines(descText, "line-clamp-2") : muted(t("productEditor.parts.empty")),
-            <RichTextEditor
-                labelledBy={`${rowOf(p)}-title`}
-                value={f.description}
-                onChange={(html) => updateField("description", html)}
-                placeholder={t("products.ed.descriptionPh")}
-                editable={!readOnly}
+            <LazyPart
+                load={loadTextEditor}
+                when
+                props={{
+                    labelledBy: `${rowOf(p)}-title`,
+                    value: f.description,
+                    onChange: (html: string) => updateField("description", html),
+                    placeholder: t("products.ed.descriptionPh"),
+                    editable: !readOnly,
+                }}
+                // The editor's own waiting box, so nothing moves when it arrives.
+                fallback={<div className="w-full min-h-[250px] bg-[var(--card-bg)] border border-[var(--card-border)] rounded-xl animate-pulse" />}
             />,
             !!descText,
             dirty("description"),
@@ -210,7 +219,7 @@ export function ProductStoreParts({ editor, productId, specs, rows, readOnly, ch
                             {photos.length > 0 && (
                                 <span className="flex shrink-0 ps-2">
                                     {photos.map((c, i) => (
-                                        <img key={i} src={c.image_url} alt="" className="-ms-2 h-10 w-10 rounded-full border-2 border-[var(--card-bg)] object-cover" />
+                                        <ThumbImg size={40} key={i} src={c.image_url} alt="" className="-ms-2 h-10 w-10 rounded-full border-2 border-[var(--card-bg)] object-cover" />
                                     ))}
                                 </span>
                             )}

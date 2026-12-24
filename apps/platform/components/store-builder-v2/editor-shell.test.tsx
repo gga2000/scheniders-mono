@@ -139,6 +139,8 @@ function getBridgeSpies(): MockBridgeSpies {
 }
 
 import { EditorShell } from "./editor-shell";
+// The shell downloads the settings screens on demand; read here once so no test waits for them.
+import "./system-screen-router";
 import { useGuideSetup } from "@/components/merchant-guide/guide-setup-store";
 
 /* ─────────────────────────────────────────────────────────────────── */
@@ -1072,7 +1074,7 @@ describe("EditorShell", () => {
             await act(async () => {
                 await new Promise((r) => setTimeout(r, 30));
             });
-            expect(screen.getByTestId(c.shows)).toBeTruthy();
+            expect(await screen.findByTestId(c.shows)).toBeTruthy();
             expect(screen.queryByTestId("editor-shell-main")).toBeNull();
             unmount();
         }

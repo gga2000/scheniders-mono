@@ -16,9 +16,9 @@ const STRINGS = {
   pick_age: { ar: "حرّك الشريط حتى نرتبلك اللي يناسبه", en: "Slide to see what fits", ku: "بیجووڵێنە بۆ ئەوەی گونجاو ببینیت" },
   for_age: { ar: "لعمر {age}", en: "For {age}", ku: "بۆ {age}" },
   all: { ar: "الكل", en: "All", ku: "هەموو" },
-  fit_count: { ar: "{n} حاجة تناسب عمر {age}", en: "{n} things for {age}", ku: "{n} شت بۆ تەمەنی {age}" },
-  fit_one: { ar: "حاجة وحدة تناسب عمر {age}", en: "1 thing for {age}", ku: "1 شت بۆ تەمەنی {age}" },
-  count_all: { ar: "{n} حاجة بالمتجر", en: "{n} things in the store", ku: "{n} شت لە فرۆشگا" },
+  fit_count: { ar: "{n} من المنتجات تناسب عمر {age}", en: "{n} things for {age}", ku: "{n} شت بۆ تەمەنی {age}" },
+  fit_one: { ar: "منتج واحد يناسب عمر {age}", en: "1 thing for {age}", ku: "1 شت بۆ تەمەنی {age}" },
+  count_all: { ar: "عدد المنتجات بالمتجر: {n}", en: "{n} things in the store", ku: "{n} شت لە فرۆشگا" },
   none_for_age: { ar: "ماكو شي لهذا العمر بهالقسم.", en: "Nothing for this age here.", ku: "هیچ شتێک بۆ ئەم تەمەنە لێرە نییە." },
   suits: { ar: "يناسب من {from} إلى {to}.", en: "Suits {from} to {to}.", ku: "گونجاوە لە {from} بۆ {to}." },
   suits_one: { ar: "يناسب عمر {age}.", en: "Suits {age}.", ku: "گونجاوە بۆ {age}." },
@@ -39,7 +39,7 @@ const STRINGS = {
   added: { ar: "انضافت للسلة", en: "Added to cart", ku: "زیادکرا" },
   open_name: { ar: "شوف {name}", en: "See {name}", ku: "{name} ببینە" },
   sold_out: { ar: "خلصت", en: "Sold out", ku: "نەماوە" },
-  close: { ar: "سكّر", en: "Close", ku: "دابخە" },
+  close: { ar: "إغلاق", en: "Close", ku: "دابخە" },
   full_page: { ar: "كل التفاصيل", en: "All the details", ku: "هەموو وردەکارییەکان" },
 } as const;
 

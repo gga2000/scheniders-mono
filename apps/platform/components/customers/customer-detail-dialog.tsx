@@ -1,5 +1,6 @@
 "use client";
 
+import { ThumbImg } from "@scheniders/ui/thumb-img";
 import { useEffect, useState } from "react";
 import { Dialog, DialogClose, DialogTitle, SheetContent } from "@scheniders/ui/dialog";
 import { useRouter } from "next/navigation";
@@ -165,7 +166,7 @@ function ItemThumb({ url, name }: { url?: string; name?: string }) {
             </div>
         );
     }
-    return <img src={url} alt={name || ""} loading="lazy" onError={() => setErr(true)} className="w-11 h-11 rounded-lg object-cover border border-(--card-border) shrink-0" />;
+    return <ThumbImg size={44} src={url} alt={name || ""} loading="lazy" onError={() => setErr(true)} className="w-11 h-11 rounded-lg object-cover border border-(--card-border) shrink-0" />;
 }
 
 const IDENTITY_META: Record<IdentityEvent["type"], { icon: typeof User; cls: string; label: string }> = {

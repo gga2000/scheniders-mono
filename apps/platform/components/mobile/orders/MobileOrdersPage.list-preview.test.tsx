@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, cleanup } from "@testing-library/react";
+import { act, render, screen, cleanup } from "@testing-library/react";
 import type { Order } from "@/lib/supabase";
 
 /**
@@ -20,7 +20,11 @@ vi.mock("./MobileOrdersList", () => ({
 }));
 vi.mock("./MobileSearchModal", () => ({ MobileSearchModal: () => null }));
 vi.mock("./MobileFilterModal", () => ({ MobileFilterModal: () => null }));
-vi.mock("@/components/orders/order-details-modal", () => ({ OrderDetailsModal: () => null }));
+vi.mock("@/components/orders/order-details-modal", () => ({
+    OrderDetailsModal: ({ order, onClose }: { order: Order; onClose: () => void }) => (
+        <button type="button" data-testid="details" onClick={onClose}>{order.id}</button>
+    ),
+}));
 vi.mock("@/components/orders/whatsapp-template-panel", () => ({ WhatsAppTemplatePanel: () => null }));
 vi.mock("@/components/orders/sticky-filter-bar", () => ({ StickyFilterBar: () => null }));
 vi.mock("@/components/orders/ad-channel-filter", () => ({ AdChannelFilter: () => null }));
@@ -38,6 +42,7 @@ vi.mock("@/hooks/use-stock-shortfall-guard", () => ({
 vi.mock("@/components/orders/stock-shortfall-dialog", () => ({ StockShortfallDialog: () => null }));
 vi.mock("@/components/orders/stock-today-dialog", () => ({ StockTodayDialog: () => null }));
 
+import { useOrderStore } from "@/store/use-order-store";
 import { MobileOrdersPage } from "./MobileOrdersPage";
 
 const o = (id: string, at: string, extra: Partial<Order> = {}) =>
@@ -75,7 +80,7 @@ function context(over: Record<string, unknown>): Record<string, unknown> {
     };
 }
 
-const badge = () => screen.getByTitle("Clear search and filters").textContent;
+const badge = () => screen.getByTitle("orders.mobile.clear").textContent;
 
 beforeEach(() => {
     H.ctx = context({});
@@ -118,5 +123,19 @@ describe("MobileOrdersPage list preview", () => {
         expect(screen.getByTestId("list").closest("[inert]")).toBeNull();
         expect(screen.queryByTestId("order-list-preview-strip")).toBeNull();
         expect(badge()).toBe("2");
+    });
+});
+
+describe("MobileOrdersPage open order", () => {
+    // A tapped phone alert is /orders?order=<id>: OrderSearchParamSync opens it
+    // through the store. The page kept its own copy, so on a phone nothing opened.
+    it("shows the order opened from a link, and closing it closes it for good", () => {
+        render(<MobileOrdersPage />);
+        expect(screen.queryByTestId("details")).toBeNull();
+        act(() => useOrderStore.getState().openOrderDetails(o("tapped", "2026-12-24T07:00:00.000Z")));
+        expect(screen.getByTestId("details").textContent).toBe("tapped");
+        act(() => screen.getByTestId("details").click());
+        expect(screen.queryByTestId("details")).toBeNull();
+        expect(useOrderStore.getState().isModalOpen).toBe(false);
     });
 });

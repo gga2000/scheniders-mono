@@ -28,6 +28,14 @@ const testAnswerSchema = z.object({ sent: z.boolean() });
  * the page ticks every 30 seconds so "4 min ago" stays true between reads.
  * Arabic first (q9), with the same عربي / EN choice as Merchants.
  */
+/** The pages of one shop, one lead and one person, which carry their list's title in the menu. */
+const ONE_PAGE: Readonly<Record<string, string>> = {
+  "/merchants/[id]": "One shop's page",
+  "/merchants/[id]/import": "Import into one shop",
+  "/leads/[id]": "One lead's page",
+  "/team/[id]": "One person's page",
+};
+
 export default function StatusPage() {
   const [lang, setLang] = useMerchantsLang();
   const can = useCan();
@@ -95,8 +103,7 @@ export default function StatusPage() {
     const menu = menuPages("super_admin").map(({ href, label }) => ({ href, label }));
     // A page of one shop or one lead counts apart from its list.
     const labelOf = (page: string) => {
-      const title = pageTitle(page);
-      return title && page.includes("[id]") ? `${title}, one item` : title;
+      return ONE_PAGE[page] ?? pageTitle(page);
     };
     return summarisePageOpens(opens.data, menu, dayOf(nowMs), labelOf);
   }, [opens.data, nowMs]);

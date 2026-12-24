@@ -135,7 +135,7 @@ export function DeleteShopDialog({ shopId, shopName, open, onClose }: DeleteShop
             <StaleLine read={preview} what={t("what the delete takes", "شنو ينحذف")} className="mb-3" />
 
             <div className="mb-3 rounded-xl border border-[var(--card-border)] px-3.5 py-3">
-              <p className={cn("mb-2 text-[13px] font-semibold uppercase tracking-wide text-foreground/60", lang === "ar" && "tracking-normal")}>
+              <p className={cn("mb-2 text-[13px] font-semibold text-foreground/60", lang === "ar" && "tracking-normal")}>
                 {t("What goes", "شنو ينحذف")}
               </p>
               <div className="grid grid-cols-3 gap-x-4 gap-y-1.5 text-[13px] text-foreground">

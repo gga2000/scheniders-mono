@@ -9,6 +9,7 @@ import { useLeaveGuard } from "@/hooks/use-leave-guard";
 import { useSupportNeedsUs, useSupportStartConversation } from "@/hooks/use-support-cases";
 import { LoadError } from "@/components/shared/load-error";
 import { StaleLine } from "@/components/shared/stale-line";
+import { SHOPS_AR, countAr } from "@/lib/format";
 import { useConsoleLang, useT } from "@/lib/console-lang";
 import {
   SHOP_PROBLEM_LABELS,
@@ -80,7 +81,7 @@ export function SupportNeedsUs({ onOpenCase }: SupportNeedsUsProps) {
       <p className="text-sm text-foreground-muted">
         {t(
           `${list.length} shop${list.length === 1 ? "" : "s"} with something wrong. Write first, before they have to ask.`,
-          `${list.length} متجر بيهم مشكلة. اكتبلهم أول، قبل لا يحتاجون يسألون.`,
+          list.length === 1 ? "متجر واحد بيه مشكلة. اكتبله أول، قبل لا يحتاج يسأل." : `${countAr(list.length, SHOPS_AR)} بيها مشكلة. اكتبلهم أول، قبل لا يحتاجون يسألون.`,
         )}
       </p>
       <ul className="space-y-3">
@@ -121,17 +122,20 @@ function ShopRow({ shop, now, onOpenCase }: { shop: NeedsUsShop; now: number; on
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
           <p className="flex flex-wrap items-baseline gap-x-2 text-sm font-semibold text-foreground">
-            <span dir="auto">{shop.business_name}</span>
+            <span className="name-dir">{shop.business_name}</span>
             {shop.display_id !== null && <span className="text-xs font-medium text-foreground/70">#{shop.display_id}</span>}
           </p>
-          <p className="mt-0.5 flex items-center gap-1 text-xs text-foreground-muted">
-            <UserRound className="h-3 w-3" />
-            {shop.owner_name ? <span dir="auto">{shop.owner_name}</span> : t("No active member", "ماكو عضو فعّال")}
-            <span className="text-foreground/70">·</span>
-            {shop.last_contact_at
-              ? t(`We last wrote ${formatAgo(shop.last_contact_at, now)}`, `آخر مرة كتبنا ${formatAgo(shop.last_contact_at, now, "ar")}`)
-              : t("We never wrote to them", "ما كتبنالهم أبد")}
-          </p>
+          <div className="mt-0.5 flex flex-wrap items-center gap-x-3 text-xs text-foreground/70">
+            <span className="flex items-center gap-1">
+              <UserRound className="h-3 w-3" />
+              <span className="name-dir">{shop.owner_name ?? t("No active member", "ماكو عضو فعّال")}</span>
+            </span>
+            <span className="name-dir">
+              {shop.last_contact_at
+                ? t(`We last wrote ${formatAgo(shop.last_contact_at, now)}`, `آخر مرة كتبنا ${formatAgo(shop.last_contact_at, now, "ar")}`)
+                : t("We never wrote to them", "ما كتبنالهم أبد")}
+            </span>
+          </div>
         </div>
         <div className="flex shrink-0 items-center gap-2">
           {openCase && (
@@ -143,6 +147,9 @@ function ShopRow({ shop, now, onOpenCase }: { shop: NeedsUsShop; now: number; on
               <MessageSquareText className="h-3.5 w-3.5" />
               {openCase.status === "waiting_us" ? t("Waiting on us", "ينتظرنا") : t("Open conversation", "افتح المحادثة")}
             </button>
+          )}
+          {!openCase && shop.owner_name === null && (
+            <span className="name-dir py-1.5 text-xs text-foreground/70">{t("No active member to write to", "ماكو عضو فعّال نكتبله")}</span>
           )}
           {!openCase && draft === null && shop.owner_name !== null && (
             <button
@@ -163,17 +170,17 @@ function ShopRow({ shop, now, onOpenCase }: { shop: NeedsUsShop; now: number; on
           return (
             <li
               key={p.code}
-              className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2.5 py-1 text-xs font-semibold text-[var(--ink-amber)]"
+              className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/15 px-2.5 py-1 text-xs font-semibold text-[var(--ink-amber)]"
             >
               <AlertTriangle className="h-3 w-3" />
-              {(lang === "ar" ? SHOP_PROBLEM_LABELS_AR : SHOP_PROBLEM_LABELS)[p.code]}
+              <span className="name-dir">{(lang === "ar" ? SHOP_PROBLEM_LABELS_AR : SHOP_PROBLEM_LABELS)[p.code]}</span>
               {detail && (
-                <span dir="auto" className="max-w-[260px] truncate font-medium text-[var(--ink-amber)]">
-                  · {detail}
+                <span className="name-dir max-w-[320px] truncate font-medium" title={detail}>
+                  {detail}
                 </span>
               )}
               {p.since && p.code !== "trial_ending" && (
-                <span className="font-medium text-[var(--ink-amber)]">· {formatAgo(p.since, now, lang)}</span>
+                <span className="name-dir font-normal">{formatAgo(p.since, now, lang)}</span>
               )}
             </li>
           );
@@ -183,13 +190,12 @@ function ShopRow({ shop, now, onOpenCase }: { shop: NeedsUsShop; now: number; on
       {draft !== null && (
         <div className="mt-3 space-y-2">
           <textarea
-            dir="auto"
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
             rows={3}
             maxLength={4000}
             aria-label={t(`First message to ${shop.business_name}`, `أول رسالة لـ ${shop.business_name}`)}
-            className="w-full resize-none rounded-lg border border-[var(--card-border)] bg-[var(--background)] px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-foreground/20"
+            className="name-dir w-full resize-none rounded-lg border border-[var(--card-border)] bg-[var(--background)] px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-foreground/20"
           />
           <div className="flex items-center justify-between gap-2">
             <p className="text-xs text-foreground/70">
@@ -210,7 +216,7 @@ function ShopRow({ shop, now, onOpenCase }: { shop: NeedsUsShop; now: number; on
                 type="button"
                 onClick={send}
                 disabled={draft.trim() === "" || start.isPending}
-                className="inline-flex items-center gap-1.5 rounded-full bg-[var(--primary)] px-3.5 py-1.5 text-xs font-semibold text-[var(--primary-fg)] transition-opacity disabled:opacity-40"
+                className="inline-flex items-center gap-1.5 rounded-full bg-[var(--primary)] px-3.5 py-1.5 text-xs font-semibold text-[var(--primary-fg)] transition-colors disabled:cursor-not-allowed disabled:bg-[#e4e1db] disabled:text-[#5f5b55] dark:disabled:bg-[#3a3a3a] dark:disabled:text-[#b5b5b5]"
               >
                 {start.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
                 {t("Send", "دز")}
