@@ -7,6 +7,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./helpers/icon-names": "./src/helpers/icon-names.ts",
+    "./helpers/early-form": "./src/helpers/early-form.ts",
     "./helpers/format": "./src/helpers/format.ts",
     "./helpers/product-tint": "./src/helpers/product-tint.ts",
     "./helpers/primitives": "./src/helpers/primitives.tsx",
