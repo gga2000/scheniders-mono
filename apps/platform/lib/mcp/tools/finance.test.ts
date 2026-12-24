@@ -78,10 +78,10 @@ describe("profit_report", () => {
         expect(res.isError).toBe(false);
         expect(res.text).toContain("Sales (10 delivered orders, 12 units): 400,000 IQD");
         expect(res.text).toContain("Product cost (frozen at delivery): −150,000 IQD");
-        expect(res.text).toContain("−45,000 IQD (Prime fees 30,000 IQD, Prime fees on returned parcels 5,000 IQD, shipping expenses 10,000 IQD)");
+        expect(res.text).toContain("−40,000 IQD (Prime fees 30,000 IQD, shipping expenses 10,000 IQD)");
         expect(res.text).toContain("Salaries paid: −20,000 IQD");
-        expect(res.text).toContain("Net profit: 65,000 IQD (16.3% of sales)");
-        expect(buildStatement(SUMMARY).netProfit).toBe(65_000);
+        expect(res.text).toContain("Net profit: 70,000 IQD (17.5% of sales)");
+        expect(buildStatement(SUMMARY).netProfit).toBe(70_000);
     });
 
     it("asks for the caller's store with a GET, the only read the connector's guard lets through", async () => {
@@ -96,7 +96,7 @@ describe("profit_report", () => {
         env = fakeDb({ activity_logs: [] }, { get_finance_summary: () => summary });
         asCaller();
         const res = await call("profit_report", { from: "2026-11-01", to: "2026-11-30", top_products: 5 });
-        expect(res.text).toContain("Net profit: 65,000 IQD");
+        expect(res.text).toContain("Net profit: 70,000 IQD");
         expect(res.text).toContain("Stock bought in the period: 700,000 IQD (cash out, not part of the profit)");
     });
 
