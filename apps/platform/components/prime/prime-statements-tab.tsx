@@ -1,9 +1,12 @@
 "use client";
 
+import { CheckCircle2, Clock3, FileCheck2 } from "lucide-react";
 import { PlanGate } from "@/components/plans/plan-gate";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { usePrimeHome } from "@/hooks/use-prime-home";
 import { usePrimeStatements, type PrimeStatementEntryView } from "@/hooks/use-prime-statements";
+import { formatBaghdadShortDate } from "@/lib/customer-format";
+import { primeMoneyPlace } from "@/lib/prime/money-state";
 import { primeWhen } from "@/lib/prime/when";
 import { cn } from "@/lib/utils";
 import { PrimeMonthReport } from "./prime-month-report";
@@ -24,6 +27,22 @@ function usePaymentChip(entry: PrimeStatementEntryView): { label: string; tone: 
     if (!entry.check) return null;
     const off = entry.check.different + entry.check.unknown;
     return off > 0 ? { label: t("prime.cash.chipDiff", { count: off }), tone: "different" } : { label: t("prime.cash.chipMatch"), tone: "match" };
+}
+
+/** Whether the payment's money arrived, in one quiet line; only money still out asks for the eye. */
+function PaymentMoney({ entry }: { entry: PrimeStatementEntryView }) {
+    const { t, language } = useLanguage();
+    const dir = useTextDir();
+    const place = primeMoneyPlace(entry);
+    const Icon = place === "out" ? Clock3 : CheckCircle2;
+    return (
+        <span dir={dir} data-payment-money={place} className={cn("flex items-center gap-1.5 text-left text-xs", place === "out" ? "font-semibold text-[#8A4B00] dark:text-amber-200" : "text-muted")}>
+            <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            {entry.received
+                ? t("prime.received.done", { day: formatBaghdadShortDate(`${entry.received.on}T12:00:00+03:00`, language), method: t(`prime.received.method.${entry.received.method}`) })
+                : t(place === "prime" ? "prime.received.listPrime" : "prime.received.listOut")}
+        </span>
+    );
 }
 
 function PaymentButton({ entry, current, onSelect }: { entry: PrimeStatementEntryView; current: boolean; onSelect: (id: number) => void }) {
@@ -57,6 +76,7 @@ function PaymentButton({ entry, current, onSelect }: { entry: PrimeStatementEntr
                     </>
                 )}
             </span>
+            <PaymentMoney entry={entry} />
         </button>
     );
 }
@@ -70,10 +90,13 @@ function PaymentButton({ entry, current, onSelect }: { entry: PrimeStatementEntr
 export function PrimeStatementsTab({
     selected,
     onSelect,
+    onReview,
     onAskPrime,
 }: {
     selected: number | null;
     onSelect: (id: number) => void;
+    /** Starts the one-by-one review of the statements nobody approved. */
+    onReview: () => void;
     onAskPrime: (orderId: string, draft: string, label: string) => void;
 }) {
     const { t } = useLanguage();
@@ -82,6 +105,7 @@ export function PrimeStatementsTab({
     const home = usePrimeHome(true);
     const entries = list.data?.connected ? list.data.statements : [];
     const current = selected ?? entries[0]?.id ?? null;
+    const waiting = entries.filter((entry) => entry.approval === null).length;
 
     if (list.isPending) return <div className="h-64 animate-pulse rounded-[22px] bg-[var(--card-bg)]" aria-busy="true" />;
     if (list.isError) return <p className="rounded-[22px] border border-[var(--card-border)] bg-[var(--card-bg)] p-6 text-sm text-muted">{t("orders.prime.unreachable")}</p>;
@@ -96,6 +120,17 @@ export function PrimeStatementsTab({
     return (
         <div className="grid grid-cols-[340px_minmax(0,1fr)] items-start gap-[18px]">
             <aside className="flex flex-col gap-2.5">
+                {waiting > 1 && (
+                    <button
+                        type="button"
+                        data-prime-review
+                        onClick={onReview}
+                        className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-[var(--ink)] px-5 text-sm font-semibold text-white transition-opacity hover:opacity-90 dark:bg-white dark:text-[var(--ink)]"
+                    >
+                        <FileCheck2 className="h-4 w-4" aria-hidden="true" />
+                        {t("prime.money.review", { count: waiting })}
+                    </button>
+                )}
                 <nav aria-label={t("prime.page.tabStatements")} className="flex flex-col gap-2.5">
                     {entries.map((entry) => (
                         <PaymentButton key={entry.id} entry={entry} current={entry.id === current} onSelect={onSelect} />
@@ -114,10 +149,10 @@ export function PrimeStatementsTab({
                 )}
                 {/* The month's report is a Team tool (prime.reports); the statements themselves stay open. */}
                 <PlanGate feature="prime.reports" variant="row">
-                    <PrimeMonthReport />
+                    <PrimeMonthReport payments={entries} />
                 </PlanGate>
             </aside>
-            <PrimePaymentDetail paymentId={current} onAskPrime={onAskPrime} />
+            <PrimePaymentDetail paymentId={current} entry={entries.find((entry) => entry.id === current) ?? null} onAskPrime={onAskPrime} />
         </div>
     );
 }
