@@ -37,10 +37,6 @@ export const furniturePack: ContentPack = {
             en: "Ask about any piece before you order, and you pay in cash when it arrives.",
         },
     },
-    founder: {
-        quote_i18n: { ar: "نريد كل قطعة تطلع من عدنا تفرّح بيت.", en: "We want every piece we send to make a home happier." },
-        role_i18n: { ar: "المؤسِّس", en: "Founder" },
-    },
     pillars: [
         {
             title_i18n: { ar: "الدفع عند الاستلام", en: "Cash on delivery" },
@@ -75,7 +71,7 @@ export const furniturePack: ContentPack = {
         {
             q_i18n: { ar: "أكدر أدفع عند الاستلام؟", en: "Can I pay on delivery?" },
             a_i18n: {
-                ar: "نعم، تدفع كاش للمندوب لما توصلك القطعة.",
+                ar: "إي، تدفع كاش للمندوب لما توصلك القطعة.",
                 en: "Yes, you pay the courier in cash when the piece arrives.",
             },
         },
@@ -91,7 +87,7 @@ export const furniturePack: ContentPack = {
         {
             q_i18n: { ar: "شلون أتابع طلبي؟", en: "How do I track my order?" },
             a_i18n: {
-                ar: "من صفحة تتبع الطلب برقم هاتفك ورقم الطلب.",
+                ar: "من صفحة تتبع الطلب برقم موبايلك ورقم الطلب.",
                 en: "From the order tracking page, with your phone number and order number.",
             },
         },
@@ -143,7 +139,7 @@ export const furniturePack: ContentPack = {
         {
             slug: "living-room",
             title_i18n: { ar: "غرفة الكعدة", en: "Living room" },
-            sub_i18n: { ar: "كنبات، كراسي، طاولات", en: "Sofas, chairs, tables" },
+            sub_i18n: { ar: "قنفات، كراسي، ميوز", en: "Sofas, chairs, tables" },
             cta_label_i18n: { ar: "شوف الغرفة", en: "See the room" },
         },
         {

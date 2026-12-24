@@ -123,7 +123,6 @@ export interface ContentPack {
     story: { title_i18n: I18nString; body_i18n: I18nString };
     /** The short version (about_block / about_spotlight). */
     about: { title_i18n: I18nString; body_i18n: I18nString };
-    founder: { quote_i18n: I18nString; role_i18n: I18nString };
     /** Exactly three promises (pillars_grid / feature_grid). */
     pillars: [PackPillar, PackPillar, PackPillar];
     /** Four short trust labels (trust_strip / trust_badge_row / marquee). */

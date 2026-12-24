@@ -17,7 +17,7 @@ import { shopHasFeature } from "@/lib/plan-gate";
 import { sendStaffAlertMessage } from "@/lib/interakt";
 import { WHATSAPP_TEMPLATES } from "@scheniders/shared/whatsapp-templates";
 import type { Order } from "@/types/order";
-import { normalizeIraqiMobile } from "@scheniders/shared";
+import { maskIraqiMobile, normalizeIraqiMobile } from "@scheniders/shared";
 
 export const STAFF_ALERT_SETTINGS_KEY = "staff_alert_numbers";
 
@@ -128,15 +128,15 @@ export async function sendNewOrderAlertToStaff(
                     recipient_type: "staff",
                     payload: { source: "staff-alert", error: r.error, response: r.raw, statusCode: r.statusCode },
                 });
-                if (logError) console.warn(`[staff-alerts] could not log the send to ${phone}:`, logError.message);
+                if (logError) console.warn(`[staff-alerts] could not log the send to ${maskIraqiMobile(phone) ?? "unknown"}:`, logError.message);
                 if (r.success) result.succeeded++;
                 else {
                     result.failed++;
-                    console.warn(`[staff-alerts] send failed to ${phone}:`, r.error);
+                    console.warn(`[staff-alerts] send failed to ${maskIraqiMobile(phone) ?? "unknown"}:`, r.error);
                 }
             } catch (err) {
                 result.failed++;
-                console.warn(`[staff-alerts] send threw for ${phone}:`, err);
+                console.warn(`[staff-alerts] send threw for ${maskIraqiMobile(phone) ?? "unknown"}:`, err);
             }
         }),
     );

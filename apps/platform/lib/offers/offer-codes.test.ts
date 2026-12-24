@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { offerCodesTranslations } from "@/lib/i18n-offer-codes";
+import { ar, en } from "@/lib/i18n-offer-codes";
 import { CODE_PATTERN, cleanCode, codeLines, codeLink, codeState, commissionOf, commissionOk, dealFigures, giveDraft, giveOk, partnerTotals, randomCodes, sortPartners, statementText, type Balance, type CodeRow, type CodeStat, type Partner } from "./offer-codes";
 
 const NOW = Date.parse("2026-12-24T12:00:00Z");
@@ -68,7 +68,7 @@ describe("what a partner earns", () => {
 });
 
 it("writes a statement with the partner's own numbers only", () => {
-    const words = offerCodesTranslations("en");
+    const words = en;
     const t = (key: string, vars?: Record<string, string | number>) => Object.entries(vars ?? {}).reduce((s, [k, v]) => s.replace(`{${k}}`, String(v)), words[key]);
     const order = { order_id: "o", order_no: "4261", placed_at: "2026-12-01T00:00:00Z", delivered_at: "2026-12-04T00:00:00Z", code_id: "c1", outcome: "delivered" as const, own_order: false, base: 20_000, commission: 2000 };
     const text = statementText(t, { name: "Sara" }, balance({ delivered: 1, open: 6, earned: 2000, owed: 2000 }), [order, { ...order, order_no: "4262", outcome: "open" }], String, (iso) => iso.slice(0, 10));
@@ -79,6 +79,6 @@ it("writes a statement with the partner's own numbers only", () => {
 
 it("says everything in both languages", () => {
     // Arabic has more plural forms.
-    const keys = (l: "ar" | "en") => Object.keys(offerCodesTranslations(l)).filter((k) => !/\.(one|two|few|many|zero)$/.test(k)).sort();
-    expect(keys("ar")).toEqual(keys("en"));
+    const keys = (words: Record<string, string>) => Object.keys(words).filter((k) => !/\.(one|two|few|many|zero)$/.test(k)).sort();
+    expect(keys(ar)).toEqual(keys(en));
 });

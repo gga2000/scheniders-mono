@@ -94,11 +94,11 @@ export function NewsletterInlineRender({
           </Sticker>
         </div>
         <div className="max-w-xl">
-          <ScribbleHeading color="lilac" className="mb-bk-2xs">
+          <ScribbleHeading color="lilac" tone="inherit" className="mb-bk-2xs">
             {heading}
           </ScribbleHeading>
           {body && (
-            <p className="font-body text-sm sm:text-base text-bk-ink-soft mb-bk-sm">
+            <p className="font-body text-sm sm:text-base mb-bk-sm">
               {body}
             </p>
           )}
@@ -165,7 +165,7 @@ export function NewsletterInlineRender({
           {/* The footer's sign-up lines: the route sends no email, so the
               success line never points at an inbox. */}
           {status === "ok" && (
-            <p className="mt-bk-xs font-label font-bold text-sm text-bk-ink">
+            <p className="mt-bk-xs font-label font-bold text-sm">
               {chromeString("newsletter_success", locale)}
             </p>
           )}

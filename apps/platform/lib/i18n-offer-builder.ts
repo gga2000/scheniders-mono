@@ -1,9 +1,8 @@
 // Offer builder strings (/offers/builder): the sentence, its parts, the
 // phone preview and the kept line. Merged into the offers strings.
 // Arabic is Iraqi dialect. The kept line never names the per-order fee.
-import type { Locale } from "@/lib/i18n";
 
-const en: Record<string, string> = {
+export const en: Record<string, string> = {
     "ob.summary": "The offer",
     "ob.hint.percent": "Off each piece's price",
     "ob.hint.amount": "A fixed amount off each piece",
@@ -203,7 +202,7 @@ const en: Record<string, string> = {
     "ob.phone.discount": "Offer",
 };
 
-const ar: Record<string, string> = {
+export const ar: Record<string, string> = {
     "ob.summary": "العرض",
     "ob.hint.percent": "ينزل من سعر كل قطعة",
     "ob.hint.amount": "مبلغ ثابت ينزل من كل قطعة",
@@ -402,7 +401,3 @@ const ar: Record<string, string> = {
     "ob.phone.offGovs": "{reward} لطلبات {names}",
     "ob.phone.discount": "خصم العرض",
 };
-
-export function offerBuilderTranslations(locale: Locale): Record<string, string> {
-    return locale === "ar" ? ar : en;
-}

@@ -29,6 +29,7 @@ import {
     formatTook,
     guideStage,
     guideStageLabel,
+    readGuideDebugOpen,
     stepTimes,
 } from "@/lib/merchant-guide/debug";
 import { guideHiddenOn } from "@/lib/merchant-guide/steps";
@@ -60,15 +61,6 @@ interface PageError {
 }
 
 const OPEN_EVENT = "fermi-guide-debug";
-
-function readOpen(): boolean {
-    try {
-        return window.localStorage.getItem(GUIDE_DEBUG_STORAGE_KEY) === "1";
-    } catch {
-        // Storage blocked (private mode, policy): the panel opens from the address only.
-        return false;
-    }
-}
 
 function writeOpen(open: boolean): void {
     try {
@@ -135,7 +127,7 @@ export function GuideDebugPanel() {
         if (asked === "1") writeOpen(true);
         if (asked === "0") writeOpen(false);
     }, [asked]);
-    const stored = useSyncExternalStore(subscribeOpen, readOpen, () => false);
+    const stored = useSyncExternalStore(subscribeOpen, readGuideDebugOpen, () => false);
     const on = asked === "1" || (stored && asked !== "0");
 
     if (!on) return null;

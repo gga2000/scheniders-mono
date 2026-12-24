@@ -84,7 +84,7 @@ export function PnLWaterfall({ data }: PnLWaterfallProps) {
                 </p>
             )}
             <div className="space-y-2">
-                {steps.map((s, i) => {
+                {steps.map((s) => {
                     const barPct = (Math.abs(s.value) / maxAbs) * 100;
                     const toneClass = toneFor(s);
                     const toneBar = toneBarFor(s);
@@ -94,7 +94,6 @@ export function PnLWaterfall({ data }: PnLWaterfallProps) {
                             key={s.id}
                             initial={{ opacity: 0, x: -8 }}
                             animate={{ opacity: 1, x: 0 }}
-                            transition={{ delay: i * 0.03 }}
                             className="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1 sm:flex"
                         >
                             <div className={cn("sm:w-44 sm:shrink-0 text-[13px] font-medium", toneClass)}>

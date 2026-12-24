@@ -14,6 +14,7 @@ import { whatsappOrderLink } from "./whatsapp";
 import { isBoxProduct } from "./box";
 import { cardName } from "./product-name";
 import { useCart } from "./cart-store";
+import { useEarlyTap } from "./use-early-tap";
 
 type Tint = "mint" | "lilac" | "butter" | "sky" | "pink" | "cream";
 
@@ -115,6 +116,7 @@ export function SchneidersProductCard({
     setJustAdded(true);
     window.setTimeout(() => setJustAdded(false), 1500);
   }
+  const earlyTap = useEarlyTap(quickAdd);
 
   return (
     <article className={cn("bento-card bg-bk-surface-alt p-4 relative flex flex-col", className)}>
@@ -220,6 +222,7 @@ export function SchneidersProductCard({
           type="button"
           onClick={quickAdd}
           disabled={!inStock}
+          {...earlyTap}
           aria-label={
             justAdded
               ? t

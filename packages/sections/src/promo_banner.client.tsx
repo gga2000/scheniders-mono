@@ -68,7 +68,7 @@ export function PromoBanner({
       <BentoCard bg={props.bg} size="md" className="p-bk-lg sm:p-bk-xl relative overflow-hidden">
         <div className="absolute -top-2 -right-2">
           <Sticker bg="white" rotate={6} size="xs">
-            ✱ promo
+            {locale !== "en" ? "عرض" : "Offer"}
           </Sticker>
         </div>
         <div className="grid grid-cols-1 lg:grid-cols-[1fr_auto] items-center gap-bk-sm">
@@ -77,7 +77,7 @@ export function PromoBanner({
               {heading}
             </h2>
             {body && (
-              <p className="mt-bk-2xs font-body text-sm sm:text-base text-bk-ink-soft">
+              <p className="mt-bk-2xs font-body text-sm sm:text-base">
                 {body}
               </p>
             )}

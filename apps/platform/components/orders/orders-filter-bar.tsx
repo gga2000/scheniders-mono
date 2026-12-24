@@ -487,7 +487,7 @@ export function OrdersFilterBar({
                                     </button>
                                     <button
                                         onClick={bulkActions.deliver}
-                                        className="px-3 py-1.5 rounded-lg bg-[var(--pastel-purple)] text-purple-900 text-sm font-medium hover:bg-[var(--pastel-purple-light)] transition-all whitespace-nowrap"
+                                        className="px-3 py-1.5 rounded-lg bg-[var(--pastel-mint)] text-teal-900 text-sm font-medium hover:opacity-80 transition-all whitespace-nowrap"
                                     >
                                         {t("orders.bulk.deliver")}
                                     </button>
@@ -521,19 +521,19 @@ export function OrdersFilterBar({
                                     {/* Status Change Buttons */}
                                     <button
                                         onClick={bulkActions.setNew}
-                                        className="px-3 py-1.5 rounded-lg bg-blue-100 text-blue-700 text-sm font-medium hover:bg-blue-200 transition-all whitespace-nowrap"
+                                        className="px-3 py-1.5 rounded-lg bg-orange-200 text-orange-900 text-sm font-medium hover:opacity-80 transition-all whitespace-nowrap"
                                     >
                                         {t("orders.bulk.new")}
                                     </button>
                                     <button
                                         onClick={bulkActions.contacted}
-                                        className="px-3 py-1.5 rounded-lg bg-amber-100 text-amber-700 text-sm font-medium hover:bg-amber-200 transition-all whitespace-nowrap"
+                                        className="px-3 py-1.5 rounded-lg bg-[var(--pastel-yellow)] text-amber-900 text-sm font-medium hover:opacity-80 transition-all whitespace-nowrap"
                                     >
                                         {t("orders.bulk.contacted")}
                                     </button>
                                     <button
                                         onClick={bulkActions.inTransit}
-                                        className="px-3 py-1.5 rounded-lg bg-orange-100 text-orange-700 text-sm font-medium hover:bg-orange-200 transition-all whitespace-nowrap"
+                                        className="px-3 py-1.5 rounded-lg bg-blue-200 text-blue-900 text-sm font-medium hover:opacity-80 transition-all whitespace-nowrap"
                                     >
                                         {t("orders.bulk.inTransit")}
                                     </button>
@@ -545,7 +545,7 @@ export function OrdersFilterBar({
                                     </button>
                                     <button
                                         onClick={bulkActions.suspend}
-                                        className="px-3 py-1.5 rounded-lg bg-orange-100 text-orange-700 text-sm font-medium hover:bg-orange-200 transition-all whitespace-nowrap"
+                                        className="px-3 py-1.5 rounded-lg bg-indigo-200 text-indigo-900 text-sm font-medium hover:opacity-80 transition-all whitespace-nowrap"
                                     >
                                         {t("orders.bulk.suspended")}
                                     </button>

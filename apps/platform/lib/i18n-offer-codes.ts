@@ -1,9 +1,8 @@
 // Codes, links and partners strings (/offers/codes, /offers/partners).
 // Merged into the offers strings. Arabic is Iraqi dialect. "What stays with
 // you" never names the per-order charge.
-import type { Locale } from "@/lib/i18n";
 
-const en: Record<string, string> = {
+export const en: Record<string, string> = {
     "offers.cd.link": "Codes and links",
     "offers.cd.title": "Codes and links",
     "offers.cd.subtitle": "A code opens an offer for whoever has it. Every link counts its own visitors and orders.",
@@ -186,7 +185,7 @@ const en: Record<string, string> = {
     "offers.pt.pf.other": "Other",
 };
 
-const ar: Record<string, string> = {
+export const ar: Record<string, string> = {
     "offers.cd.link": "الأكواد والروابط",
     "offers.cd.title": "الأكواد والروابط",
     "offers.cd.subtitle": "الكود يفتح عرض لكل من عنده إياه. وكل رابط يحسب زواره وطلباته وحده.",
@@ -374,7 +373,3 @@ const ar: Record<string, string> = {
     "offers.pt.pf.telegram": "تليگرام",
     "offers.pt.pf.other": "غيرها",
 };
-
-export function offerCodesTranslations(locale: Locale): Record<string, string> {
-    return locale === "ar" ? ar : en;
-}

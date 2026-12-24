@@ -6,7 +6,10 @@ import { useTenantPresence } from "@/hooks/chat/use-tenant-presence";
 import { useConversations } from "@/hooks/chat/use-conversations";
 import { useFaviconBadge } from "@/hooks/chat/use-favicon-badge";
 import { useChatStore } from "@/store/use-chat-store";
-import { ChatSheet } from "@/components/chat/chat-sheet";
+import { loadChatSheet } from "@/components/chat/load-chat-sheet";
+import { LazyPart } from "@/components/layout/lazy-part";
+
+const NO_PROPS = {};
 
 /**
  * Mounts the chat drawer once and runs the side-effect hooks that keep the
@@ -48,5 +51,7 @@ export function ChatRuntime() {
     );
     useFaviconBadge(totalUnread);
 
-    return <ChatSheet />;
+    const isOpen = useChatStore((s) => s.isOpen);
+    const close = useChatStore((s) => s.close);
+    return <LazyPart load={loadChatSheet} when={isOpen} props={NO_PROPS} onFail={close} />;
 }
