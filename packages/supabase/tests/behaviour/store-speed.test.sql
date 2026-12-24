@@ -4,6 +4,8 @@ DO $$
 DECLARE
   _n integer;
 BEGIN
+  -- As the storefront's server calls it.
+  SET LOCAL ROLE service_role;
   PERFORM public.record_store_speed('product', 'android', '{"ready": 3200, "first_view": 1400, "early_tap": 0}', 'a');
   PERFORM public.record_store_speed('product', 'android', '{"ready": 3200, "first_view": 1500, "early_tap": 1}', 'a');
   SELECT loads INTO _n FROM public.store_speed_daily WHERE measure = 'ready' AND step = 3200;
@@ -23,6 +25,7 @@ BEGIN
   EXCEPTION WHEN check_violation THEN NULL;
   END;
 
+  RESET ROLE;
   ASSERT (SELECT count(*) FROM cron.job WHERE jobname = 'prune-store-speed') = 1, 'old days are cleaned up';
 
   FOR _n IN 1..2 LOOP
