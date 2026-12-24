@@ -54,6 +54,17 @@ describe("useRefundAnalytics", () => {
         expect(r.reasons[0].reason).toBe(UNSPECIFIED_REASON);
     });
 
+    it("keeps a paid refund in the month it was paid when it is edited later (audit OR-12)", () => {
+        const [paid] = run([refund({ id: "noted", refund_paid_at: "2026-10-10T10:00:00.000Z", updated_at: "2026-12-05T10:00:00.000Z" })]).orders;
+        expect(paid.refunded_at).toBe("2026-10-10T10:00:00.000Z");
+        expect(run([refund({ id: "old", refund_paid_at: "2026-09-10T10:00:00.000Z", updated_at: "2026-10-05T10:00:00.000Z" })]).totalCount).toBe(0);
+    });
+
+    it("counts a refund on its way with the courier as pending (audit OR-12)", () => {
+        const r = run([refund({ id: "road", status: "in_transit", price: -7000 })]);
+        expect(r).toMatchObject({ pendingReturns: 1, pendingReturnsValue: 7000, totalCount: 0 });
+    });
+
     it("ignores refunds paid outside the period", () => {
         const r = run([refund({ id: "old", updated_at: "2026-09-20T10:00:00.000Z" })]);
         expect(r.totalCount).toBe(0);

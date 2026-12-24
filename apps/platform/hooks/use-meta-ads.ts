@@ -6,7 +6,7 @@ import { z } from "zod";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/components/auth/auth-provider";
 import { useSideReadsHeld } from "@/lib/first-load-hold";
-import { addDaysToDayKey, baghdadDayKey, baghdadDayStart } from "@/lib/order-window";
+import { addDaysToDayKey, baghdadDayKey, baghdadDayStart, firstNonNullWithin } from "@/lib/order-window";
 import {
     attributionCoverage,
     matchOrdersToCampaigns,
@@ -22,6 +22,7 @@ import {
 import { groupAdsByAdset, type AdInsightDay } from "@/lib/ads-creatives";
 import { adIdOf, linkHealth, type KnownMetaIds, type LinkHealth } from "@/lib/ads-insights";
 import { authedFetch } from "@/lib/authed-fetch";
+import { fetchAllPages } from "@/lib/repositories/fetch-all-pages";
 
 const tokenHealthSchema = z
     .object({ isValid: z.boolean(), expiresAt: z.string().nullable(), hasAdsRead: z.boolean() })
@@ -94,53 +95,95 @@ export interface MetaAdsReport {
     byAd: Record<string, { orders: number; delivered: number }>;
 }
 
-/** Supabase returns at most 1000 rows per request; walk the pages. */
-const PAGE = 1000;
-
-/** Real customer orders only: a return, a replacement or a test order was never bought through an ad. */
+/**
+ * Real customer orders only, as the orders bar counts them: a return, a
+ * replacement or a test order was never bought through an ad. The reads below
+ * also leave out a trashed order, an unfinished checkout and stock taken in
+ * person, which are not orders.
+ */
 function realOrders<T extends { or: (filters: string) => T }>(query: T): T {
     return query.or("is_return.is.null,is_return.eq.false").or("is_replacement.is.null,is_replacement.eq.false").or("is_test.is.null,is_test.eq.false");
 }
 
+/** The instants a run of Baghdad days starts and ends at (end exclusive). */
+function rangeInstants(range: DayRange): { start: string; end: string } {
+    return {
+        start: new Date(baghdadDayStart(range.since)).toISOString(),
+        end: new Date(baghdadDayStart(addDaysToDayKey(range.until, 1))).toISOString(),
+    };
+}
+
 async function fetchOrdersPlaced(tenantId: string, range: DayRange): Promise<AdsOrderRow[]> {
-    const rows: AdsOrderRow[] = [];
-    for (let from = 0; ; from += PAGE) {
-        const { data, error } = await realOrders(
+    const { start, end } = rangeInstants(range);
+    return fetchAllPages<AdsOrderRow>((from, to) =>
+        realOrders(
             supabase
                 .from("orders")
                 .select("created_at, status, ad_channel, attribution")
                 .eq("tenant_id", tenantId)
-                .gte("created_at", new Date(baghdadDayStart(range.since)).toISOString())
-                .lt("created_at", new Date(baghdadDayStart(addDaysToDayKey(range.until, 1))).toISOString()),
-        ).range(from, from + PAGE - 1);
-        if (error) throw new Error(error.message);
-        rows.push(...(data ?? []));
-        if ((data?.length ?? 0) < PAGE) return rows;
-    }
+                .is("deleted_at", null)
+                .is("take_kind", null)
+                .neq("status", "pending_checkout")
+                .gte("created_at", start)
+                .lt("created_at", end),
+        )
+            .order("id")
+            .range(from, to),
+    );
 }
 
 interface DeliveredRow {
-    delivered_at: string;
+    delivered_at: string | null;
+    completed_at: string | null;
     ad_channel: string | null;
     attribution: unknown;
 }
 
+/** Delivered orders on the day Finances counts them: the delivery, else the completion. */
 async function fetchDelivered(tenantId: string, range: DayRange): Promise<DeliveredRow[]> {
-    const rows: DeliveredRow[] = [];
-    for (let from = 0; ; from += PAGE) {
-        const { data, error } = await realOrders(
+    const { start, end } = rangeInstants(range);
+    return fetchAllPages<DeliveredRow>((from, to) =>
+        realOrders(
             supabase
                 .from("orders")
-                .select("delivered_at, ad_channel, attribution")
+                .select("delivered_at, completed_at, ad_channel, attribution")
                 .eq("tenant_id", tenantId)
+                .is("deleted_at", null)
+                .is("take_kind", null)
                 .in("status", ["delivered", "completed"])
-                .gte("delivered_at", new Date(baghdadDayStart(range.since)).toISOString())
-                .lt("delivered_at", new Date(baghdadDayStart(addDaysToDayKey(range.until, 1))).toISOString()),
-        ).range(from, from + PAGE - 1);
-        if (error) throw new Error(error.message);
-        for (const r of data ?? []) if (r.delivered_at) rows.push({ ...r, delivered_at: r.delivered_at });
-        if ((data?.length ?? 0) < PAGE) return rows;
-    }
+                .or(firstNonNullWithin(["delivered_at", "completed_at"], start, end)),
+        )
+            .order("id")
+            .range(from, to),
+    );
+}
+
+async function fetchSpendDays(tenantId: string, range: DayRange) {
+    return fetchAllPages((from, to) =>
+        supabase
+            .from("ad_spend_daily")
+            .select("spend_date, campaign_id, campaign_name, spend_usd, spend_iqd, impressions, clicks, results")
+            .eq("tenant_id", tenantId)
+            .gte("spend_date", range.since)
+            .lte("spend_date", range.until)
+            .order("spend_date")
+            .order("campaign_id")
+            .range(from, to),
+    );
+}
+
+async function fetchAdIds(tenantId: string, range: DayRange) {
+    return fetchAllPages((from, to) =>
+        supabase
+            .from("ad_insights_daily")
+            .select("ad_id, adset_id, campaign_id")
+            .eq("tenant_id", tenantId)
+            .gte("spend_date", range.since)
+            .lte("spend_date", range.until)
+            .order("spend_date")
+            .order("ad_id")
+            .range(from, to),
+    );
 }
 
 function countByDay(stamps: readonly string[]): Map<string, number> {
@@ -158,28 +201,14 @@ function countByDay(stamps: readonly string[]): Map<string, number> {
  */
 async function fetchReport(tenantId: string, range: DayRange): Promise<MetaAdsReport> {
     const [spend, ads, placed, delivered] = await Promise.all([
-        supabase
-            .from("ad_spend_daily")
-            .select("spend_date, campaign_id, campaign_name, spend_usd, spend_iqd, impressions, clicks, results")
-            .eq("tenant_id", tenantId)
-            .gte("spend_date", range.since)
-            .lte("spend_date", range.until)
-            .limit(10000),
-        supabase
-            .from("ad_insights_daily")
-            .select("ad_id, adset_id, campaign_id")
-            .eq("tenant_id", tenantId)
-            .gte("spend_date", range.since)
-            .lte("spend_date", range.until)
-            .limit(10000),
+        fetchSpendDays(tenantId, range),
+        fetchAdIds(tenantId, range),
         fetchOrdersPlaced(tenantId, range),
         fetchDelivered(tenantId, range),
     ]);
-    if (spend.error) throw new Error(spend.error.message);
-    if (ads.error) throw new Error(ads.error.message);
     const linkedIds: Record<string, string> = {};
     const known = { ads: new Set<string>(), adsets: new Set<string>(), campaigns: new Set<string>() };
-    for (const a of ads.data ?? []) {
+    for (const a of ads) {
         linkedIds[a.ad_id] = a.campaign_id;
         known.ads.add(a.ad_id);
         known.campaigns.add(a.campaign_id);
@@ -188,7 +217,7 @@ async function fetchReport(tenantId: string, range: DayRange): Promise<MetaAdsRe
             known.adsets.add(a.adset_id);
         }
     }
-    for (const r of spend.data ?? []) known.campaigns.add(r.campaign_id);
+    for (const r of spend) known.campaigns.add(r.campaign_id);
 
     const byAd: Record<string, { orders: number; delivered: number }> = {};
     const credit = (attribution: unknown, field: "orders" | "delivered") => {
@@ -209,7 +238,7 @@ async function fetchReport(tenantId: string, range: DayRange): Promise<MetaAdsRe
         known, links: linkHealth(placed, known), byAd,
     };
 
-    for (const r of spend.data ?? []) {
+    for (const r of spend) {
         const usd = Number(r.spend_usd);
         report.spendUsd += usd;
         report.spendIqd += Number(r.spend_iqd);
@@ -242,7 +271,7 @@ async function fetchReport(tenantId: string, range: DayRange): Promise<MetaAdsRe
         range,
         spendByDay,
         countByDay(placed.map((o) => o.created_at)),
-        countByDay(delivered.map((o) => o.delivered_at)),
+        countByDay(delivered.flatMap((o) => o.delivered_at ?? o.completed_at ?? [])),
     );
     return report;
 }
@@ -343,7 +372,12 @@ export function useMetaAdsSyncNow() {
             const parsed = z.object({ success: z.boolean(), error: z.string().optional() }).parse(body);
             if (!parsed.success) throw new Error(parsed.error ?? "Sync failed");
         },
-        onSettled: () => qc.invalidateQueries({ queryKey: ["meta-ads"] }),
+        // The sync also posts the spend as expenses, so the profit beside it is read again too.
+        onSettled: () =>
+            Promise.all([
+                qc.invalidateQueries({ queryKey: ["meta-ads"] }),
+                qc.invalidateQueries({ queryKey: ["finance-summary"] }),
+            ]),
     });
 }
 
@@ -360,9 +394,8 @@ export function useMetaAdsAutoRefresh(enabled: boolean) {
 
 
 async function fetchAdInsightDays(tenantId: string, range: DayRange): Promise<AdInsightDay[]> {
-    const rows: AdInsightDay[] = [];
-    for (let from = 0; ; from += PAGE) {
-        const { data, error } = await supabase
+    const rows = await fetchAllPages((from, to) =>
+        supabase
             .from("ad_insights_daily")
             .select("spend_date, ad_id, ad_name, adset_id, adset_name, campaign_id, spend_iqd, impressions, clicks, results, frequency")
             .eq("tenant_id", tenantId)
@@ -370,19 +403,15 @@ async function fetchAdInsightDays(tenantId: string, range: DayRange): Promise<Ad
             .lte("spend_date", range.until)
             .order("spend_date")
             .order("ad_id")
-            .range(from, from + PAGE - 1);
-        if (error) throw new Error(error.message);
-        rows.push(
-            ...(data ?? []).map((r) => ({
-                ...r,
-                spend_iqd: Number(r.spend_iqd),
-                impressions: Number(r.impressions),
-                clicks: Number(r.clicks),
-                frequency: Number(r.frequency),
-            })),
-        );
-        if ((data?.length ?? 0) < PAGE) return rows;
-    }
+            .range(from, to),
+    );
+    return rows.map((r) => ({
+        ...r,
+        spend_iqd: Number(r.spend_iqd),
+        impressions: Number(r.impressions),
+        clicks: Number(r.clicks),
+        frequency: Number(r.frequency),
+    }));
 }
 
 /** Ad sets and ads for the range, grouped by campaign id. Fatigue needs 6+ days of history in the range. */

@@ -513,6 +513,9 @@ export function EmployeePayrollCard({
                                     type="positive"
                                 />
                             )}
+                            {calculation.lateOrders > 0 && perOrderBonus > 0 && (
+                                <p className="py-[3px] text-[11px] text-muted">{t("payroll.card.lateOrders", { count: calculation.lateOrders })}</p>
+                            )}
                             {notCounted > 0 && perOrderBonus > 0 && (
                                 <button
                                     type="button"
@@ -623,7 +626,7 @@ export function EmployeePayrollCard({
                                             {t("payroll.card.paid")}
                                         </span>
                                         <span className="text-xs text-muted tabular-nums">
-                                            <bdi>{fd(overlappingPayroll.paid_at, true)}</bdi> · <bdi>{formatIqdNumber(overlappingPayroll.net_salary)} {iqd}</bdi>
+                                            <bdi>{fd(overlappingPayroll.paid_at, true)}</bdi> · <bdi>{formatIqdNumber(overlappingPayroll.amount_paid ?? overlappingPayroll.net_salary)} {iqd}</bdi>
                                         </span>
                                     </div>
                                     <p className="text-xs text-muted mt-1 tabular-nums">
@@ -857,7 +860,7 @@ export function EmployeePayrollCard({
                                                     <p className="text-xs text-muted italic mt-0.5">&ldquo;{p.notes}&rdquo;</p>
                                                 )}
                                             </div>
-                                            <p className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 tabular-nums shrink-0">{formatIqdNumber(p.net_salary)} {iqd}</p>
+                                            <p className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 tabular-nums shrink-0">{formatIqdNumber(p.amount_paid ?? p.net_salary)} {iqd}</p>
                                         </div>
                                     ))}
                                 </div>

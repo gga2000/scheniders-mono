@@ -30,6 +30,7 @@ const VISITOR_FUNCTIONS: Record<string, string> = {};
 /** Owner-rights functions a member may call that need no caller check. */
 const NO_CALLER_CHECK: Record<string, string> = {
     shield_reasons_that_count: "sorts the reason words it is given; reads no shop's rows",
+    require_plan_feature: "asks plan_opens(), which checks the shop is the caller's (plan-server-lock suite, check 7); returns no rows",
 };
 /** Writable links with no same-shop guard. `table.column` -> why it is safe. */
 const UNGUARDED_LINKS: Record<string, string> = {

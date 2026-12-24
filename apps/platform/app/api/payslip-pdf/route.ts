@@ -5,6 +5,8 @@ import { buildPayslipHTML } from "@/lib/payslip-html";
 import { payslipRequestSchema } from "@/lib/payslip-schema";
 import { withFailureReport } from "@/lib/job-monitor";
 import { billingLockRefusal } from "@/lib/billing/lock-refusal";
+import { createSupabaseServiceClient } from "@/lib/supabase-server";
+import { SHOP_IDENTITY_COLUMNS, shopIdentityFromRow, type ShopIdentityRow } from "@scheniders/shared";
 import { consumeRateLimit, rateLimitHeaders } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
@@ -51,7 +53,13 @@ async function handlePOST(req: NextRequest) {
             );
         }
 
-        const html = buildPayslipHTML(data);
+        const { data: tenant, error: tenantError } = await createSupabaseServiceClient()
+            .from("tenants")
+            .select(SHOP_IDENTITY_COLUMNS)
+            .eq("id", auth.tenantId)
+            .maybeSingle();
+        if (tenantError) throw new Error(tenantError.message);
+        const html = buildPayslipHTML(data, shopIdentityFromRow(tenant as ShopIdentityRow | null).name);
 
         const pdf = await renderPdf(html, async (page) => {
             // Let webfont shaping settle before printing (Google Fonts → Almarai/Markazi/Manrope).

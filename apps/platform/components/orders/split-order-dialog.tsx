@@ -14,6 +14,7 @@ import { toast } from "@/hooks/use-toast";
 import { orderItemLabel } from "@/lib/orders/item-label";
 import { moveOnePiece } from "@/lib/orders/split-lines";
 import { keptDiscount } from "@/lib/orders/line-shares";
+import { orderDiscount } from "@/lib/orders/order-total";
 import { computeCodAmount } from "@/lib/order-money";
 import { useTextDir } from "@/hooks/use-language";
 
@@ -44,7 +45,10 @@ export function SplitOrderDialog({ order, open, onClose, onConfirm }: SplitOrder
         }
     }, [open, order.items]);
 
-    const globalDiscount = order.discount_amount || 0;
+    // What is off the lines is read from the order's price, as split_order_atomic
+    // does, so a price the courier changed is shared too (audit OR-8).
+    const initialTotal = calculateTotal(order.items || []);
+    const globalDiscount = orderDiscount(order);
     const deliveryFee = order.delivery_fee || 0;
 
     // One click moves one piece. Lines match on product, size and price, so
@@ -65,7 +69,6 @@ export function SplitOrderDialog({ order, open, onClose, onConfirm }: SplitOrder
     // The order discount spreads over the lines by price, rounded the way
     // split_order_atomic rounds it, so these are the amounts the split saves
     // (many-item board, idea 16).
-    const initialTotal = calculateTotal(order.items || []);
     const keptOff = keptDiscount(globalDiscount, keptTotal, initialTotal);
     const newPrice = keptTotal - keptOff;
     const returnPrice = returnedTotal - (globalDiscount - keptOff);

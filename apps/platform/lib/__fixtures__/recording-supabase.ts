@@ -62,6 +62,18 @@ export function queriesOn(target: string): RecordedQuery[] {
     return recorded.filter((q) => q.target === target);
 }
 
+/** The API hands out at most this many rows for one request (`max_rows` in packages/supabase/config.toml). */
+const MAX_ROWS = 1000;
+
+/** The part of `rows` the API would answer `query` with: its `range` (or `limit`), never past 1,000 rows. */
+export function apiPage<Row>(query: RecordedQuery, rows: readonly Row[]): Row[] {
+    const range = query.ops.find((o) => o.op === "range")?.args;
+    const limit = query.ops.find((o) => o.op === "limit")?.args[0];
+    const from = range ? Number(range[0]) : 0;
+    const asked = range ? Number(range[1]) - from + 1 : limit === undefined ? MAX_ROWS : Number(limit);
+    return rows.slice(from, from + Math.min(asked, MAX_ROWS));
+}
+
 const CHAIN_OPS = [
     "select", "insert", "update", "upsert", "delete",
     "eq", "neq", "is", "in", "or", "not", "gte", "lte", "gt", "lt", "like", "ilike",

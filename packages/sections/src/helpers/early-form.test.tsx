@@ -77,6 +77,15 @@ describe("input before the page's scripts run", () => {
     expect(document.querySelector("form")?.hasAttribute("data-early-submit")).toBe(false);
   });
 
+  it("orders once when the tap itself wakes the form and React handles it", async () => {
+    host.innerHTML = renderToString(<Form />);
+    await act(async () => {
+      hydrateRoot(host, <Form />);
+      tapOrder();
+    });
+    expect(onOrder).toHaveBeenCalledTimes(1);
+  });
+
   it("does not order when the shopper only typed", async () => {
     host.innerHTML = renderToString(<Form />);
     type("input", "Ali");

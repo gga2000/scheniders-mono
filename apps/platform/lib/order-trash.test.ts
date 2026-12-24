@@ -3,7 +3,7 @@ import { canMoveToTrash, TRASHABLE_ORDERS_FILTER } from "./order-trash";
 
 describe("canMoveToTrash (board O1)", () => {
     it("keeps shipped orders out of the trash", () => {
-        for (const status of ["in_transit", "delivered", "completed"]) {
+        for (const status of ["in_transit", "delivered", "completed", "refund_delivered"]) {
             expect(canMoveToTrash({ status })).toBe(false);
         }
     });
@@ -19,6 +19,6 @@ describe("canMoveToTrash (board O1)", () => {
     });
 
     it("gives the route the same rule as a PostgREST filter", () => {
-        expect(TRASHABLE_ORDERS_FILTER).toBe("status.not.in.(in_transit,delivered,completed),guide_practice.is.true");
+        expect(TRASHABLE_ORDERS_FILTER).toBe("status.not.in.(in_transit,delivered,completed,refund_delivered),guide_practice.is.true");
     });
 });

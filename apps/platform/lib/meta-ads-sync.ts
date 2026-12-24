@@ -1,6 +1,7 @@
 import type { createSupabaseServiceClient } from "@/lib/supabase-server";
 import { fetchAdInsights, fetchCampaignInsights, MetaAdsError } from "@/lib/meta-ads";
 import { linkToken } from "@/lib/meta-ads-partner";
+import { fetchAllPages } from "@/lib/repositories/fetch-all-pages";
 import { META_EXPENSE_CATEGORY, META_EXPENSE_SOURCE, planMetaExpenses } from "@/lib/meta-ads-expenses";
 
 /** Meta revises recent days (late conversions, refunds), so re-pull a rolling window. */
@@ -38,17 +39,29 @@ type ServiceDb = ReturnType<typeof createSupabaseServiceClient>;
  */
 async function postAdSpendExpenses(db: ServiceDb, tenantId: string, since: string, until: string): Promise<void> {
     const [spend, manual, auto] = await Promise.all([
-        db.from("ad_spend_daily").select("spend_date, spend_iqd").eq("tenant_id", tenantId).gte("spend_date", since).lte("spend_date", until),
+        // A first connect holds 90 days of every campaign: past 1,000 rows, a day left out would post too little.
+        fetchAllPages(async (from, to) => {
+            const page = await db
+                .from("ad_spend_daily")
+                .select("spend_date, spend_iqd")
+                .eq("tenant_id", tenantId)
+                .gte("spend_date", since)
+                .lte("spend_date", until)
+                .order("spend_date")
+                .order("campaign_id")
+                .range(from, to);
+            if (page.error) throw new Error(page.error.message);
+            return page;
+        }),
         db.from("expenses").select("expense_date").eq("tenant_id", tenantId).eq("category", META_EXPENSE_CATEGORY).is("source", null).gte("expense_date", since).lte("expense_date", until),
         db.from("expenses").select("id, external_key, amount").eq("tenant_id", tenantId).eq("source", META_EXPENSE_SOURCE).gte("expense_date", since).lte("expense_date", until),
     ]);
-    if (spend.error) throw new Error(spend.error.message);
     if (manual.error) throw new Error(manual.error.message);
     if (auto.error) throw new Error(auto.error.message);
 
     const planned = planMetaExpenses(
         tenantId,
-        spend.data.map((r) => ({ spendDate: r.spend_date, spendIqd: Number(r.spend_iqd) })),
+        spend.map((r) => ({ spendDate: r.spend_date, spendIqd: Number(r.spend_iqd) })),
         new Set(manual.data.map((r) => r.expense_date)),
     );
     const existing = new Map(auto.data.map((r) => [r.external_key, r]));

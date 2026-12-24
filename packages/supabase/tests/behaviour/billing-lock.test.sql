@@ -1465,3 +1465,20 @@ SELECT pg_temp.check(
 SELECT pg_temp.check(pg_temp.raises($$SELECT public.admin_add_lock_orders(gen_random_uuid(), 5, 'customer asked', '20000000-0000-4000-8000-0000000000fe')$$)
   LIKE '%not an active staff member%', 'service_role: support staff cannot add lock orders');
 ROLLBACK;
+
+-- 24. The shop reads the fee its orders really pay (money audit B14): the one
+-- in force when its month started, not the list's after a price change.
+SELECT set_config('test.role', '', false);
+INSERT INTO public.tenants (id, plan, status) VALUES ('20000000-0000-4000-8000-000000390001', 'starter', 'active');
+INSERT INTO public.wallet (tenant_id, balance_iqd) VALUES ('20000000-0000-4000-8000-000000390001', 5000);
+INSERT INTO public.subscriptions (tenant_id, plan, status, current_period_start, current_period_end, created_at) VALUES
+  ('20000000-0000-4000-8000-000000390001', 'starter', 'active', now() - interval '10 days', now() + interval '20 days', now());
+INSERT INTO public.plan_price_history (plan, base_price_iqd, order_price_iqd, valid_from) VALUES
+  ('starter', 9000, 55, now() - interval '100 days'), ('starter', 9000, 70, now() - interval '1 day');
+UPDATE public.plan_limits SET order_price_iqd = 70 WHERE plan = 'starter';
+SELECT set_config('test.uid', '30000000-0000-4000-8000-000000000001', false),
+       set_config('test.member_of', '20000000-0000-4000-8000-000000390001', false),
+       set_config('test.admin_of', '20000000-0000-4000-8000-000000390001', false);
+SELECT pg_temp.check(
+  (SELECT (s->>'order_fee_iqd')::numeric = 55 FROM public.billing_lock_status('20000000-0000-4000-8000-000000390001') s),
+  'the lock status says this month''s order fee, 55, not the new 70');

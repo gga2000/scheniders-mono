@@ -42,8 +42,8 @@ const MONTH_SHORT_EN = [
     "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
 ];
 const MONTH_SHORT_AR = [
-    "يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو",
-    "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر",
+    "كانون الثاني", "شباط", "آذار", "نيسان", "أيار", "حزيران",
+    "تموز", "آب", "أيلول", "تشرين الأول", "تشرين الثاني", "كانون الأول",
 ];
 const MONTH_SHORT_KU = [
     "ڕێ", "شو", "ئاد", "نی", "ئاد", "حو",
@@ -104,29 +104,29 @@ const LOCALE_NAME_EN: Record<LocaleCode, string> = {
 
 /** Page names as they follow "On"/«على صفحة»/«لەسەر پەڕەی» (so no
  *  "page" word of their own in Arabic or Kurdish). */
-const PAGE_LABELS: Record<PageId, Record<LocaleCode, string>> = {
+export const VARIANT_PAGE_LABELS: Record<PageId, Record<LocaleCode, string>> = {
     home: { en: "Home", ar: "الرئيسية", ku: "ماڵەوە" },
-    category: { en: "Category", ar: "الفئة", ku: "پۆل" },
+    category: { en: "Category", ar: "التصنيف", ku: "پۆل" },
     product: { en: "Product", ar: "المنتج", ku: "بەرهەم" },
     search: { en: "Search", ar: "البحث", ku: "گەڕان" },
     cart: { en: "Cart", ar: "السلة", ku: "سەبەتە" },
     checkout: { en: "Checkout", ar: "إتمام الطلب", ku: "پارەدان" },
     checkout_success: { en: "Order success", ar: "تأكيد الطلب", ku: "پشتڕاستکردنەوەی داواکاری" },
     track: { en: "Order tracking", ar: "تتبع الطلب", ku: "بەدواداچوونی داواکاری" },
-    about: { en: "About", ar: "من نحن", ku: "دەربارە" },
+    about: { en: "About", ar: "منو إحنا", ku: "دەربارە" },
     faq: { en: "FAQ", ar: "الأسئلة الشائعة", ku: "پرسیارە باوەکان" },
-    contact: { en: "Contact", ar: "تواصل معنا", ku: "پەیوەندی" },
+    contact: { en: "Contact", ar: "راسلنا", ku: "پەیوەندی" },
     policy_shipping: { en: "Shipping", ar: "سياسة التوصيل", ku: "سیاسەتی گەیاندن" },
     policy_returns: { en: "Returns", ar: "سياسة الإرجاع", ku: "سیاسەتی گەڕاندنەوە" },
     policy_privacy: { en: "Privacy", ar: "سياسة الخصوصية", ku: "سیاسەتی تایبەتمەندێتی" },
     policy_terms: { en: "Terms", ar: "الشروط والأحكام", ku: "مەرجەکان" },
-    not_found: { en: "404", ar: "غير موجودة", ku: "نەدۆزراوە" },
+    not_found: { en: "404", ar: "مو موجودة", ku: "نەدۆزراوە" },
 };
 
 const DEVICE_LABELS: Record<"mobile" | "tablet" | "desktop", Record<LocaleCode, string>> = {
-    mobile: { en: "phones", ar: "الهواتف", ku: "مۆبایلەکان" },
-    tablet: { en: "tablets", ar: "اللوحات", ku: "تابلێتەکان" },
-    desktop: { en: "desktops", ar: "أجهزة الكمبيوتر", ku: "کۆمپیوتەرەکان" },
+    mobile: { en: "phones", ar: "الموبايلات", ku: "مۆبایلەکان" },
+    tablet: { en: "tablets", ar: "التابلتات", ku: "تابلێتەکان" },
+    desktop: { en: "desktops", ar: "الكمبيوترات", ku: "کۆمپیوتەرەکان" },
 };
 
 /* ─────────────────────────────────────────────────────────────────── */
@@ -182,7 +182,7 @@ function summarizeOne(
             const names = c.values.map((code) => governorateName(code, locale));
             const joined = joinList(names, locale);
             return locale === "ar"
-                ? `في ${joined}`
+                ? `ب${joined}`
                 : locale === "ku"
                   ? `لە ${joined}`
                   : `In ${joined}`;
@@ -196,7 +196,7 @@ function summarizeOne(
             );
             const joined = joinList(langs, locale);
             return locale === "ar"
-                ? `عند العرض بـ${joined}`
+                ? `لما يفتحون المتجر بـ${joined}`
                 : locale === "ku"
                   ? `کاتێک بە ${joined} پیشاندەدرێت`
                   : `When viewing in ${joined}`;
@@ -223,7 +223,7 @@ function summarizeOne(
         }
         case "page": {
             if (c.values.length === 0) return "";
-            const names = c.values.map((p) => PAGE_LABELS[p]?.[locale] ?? PAGE_LABELS[p]?.en ?? p);
+            const names = c.values.map((p) => VARIANT_PAGE_LABELS[p]?.[locale] ?? VARIANT_PAGE_LABELS[p]?.en ?? p);
             const joined = joinList(names, locale);
             return locale === "ar"
                 ? `على صفحة ${joined}`
@@ -239,7 +239,7 @@ function summarizeOne(
                   : `For ${c.product_ids.length} product${c.product_ids.length === 1 ? "" : "s"}`;
         case "category":
             return locale === "ar"
-                ? `لـ ${c.category_ids.length} فئة`
+                ? `لـ ${c.category_ids.length} تصنيف`
                 : locale === "ku"
                   ? `بۆ ${c.category_ids.length} پۆل`
                   : `For ${c.category_ids.length} categor${c.category_ids.length === 1 ? "y" : "ies"}`;
@@ -262,7 +262,7 @@ export function summarizeVariantConditions(
 ): string {
     if (!conditions || conditions.length === 0) {
         return locale === "ar"
-            ? "تظهر دائماً"
+            ? "تطلع دايماً"
             : locale === "ku"
               ? "هەمیشە پیشاندەدرێت"
               : "Always shown";
