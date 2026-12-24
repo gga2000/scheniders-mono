@@ -257,7 +257,7 @@ export function SiteHeaderRender({
                     className="absolute right-0 top-0 inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-bold tabular-nums"
                     style={{
                       backgroundColor: "var(--bk-primary, #ffd84a)",
-                      color: "var(--bk-ink, #1a1a1a)",
+                      color: "var(--bk-ink-on-primary, var(--bk-ink, #1a1a1a))",
                     }}
                   >
                     {count}

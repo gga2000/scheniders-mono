@@ -64,8 +64,8 @@ function HeroVideo({
 
   // A background film has to be a file the page can paint behind its own
   // headline. A YouTube or Vimeo link is a player with its own chrome and
-  // cannot be one, so anything that is not a direct file falls back to the
-  // gradient rather than rendering an embed nobody asked for.
+  // cannot be one, so anything that is not a direct file falls back to a
+  // plain dark panel rather than rendering an embed nobody asked for.
   const parsed = parseVideoUrl(props.video_url);
   const film = parsed?.provider === "file" ? parsed : null;
 
@@ -83,7 +83,8 @@ function HeroVideo({
             poster={props.poster_url}
           />
         ) : (
-          <div className="absolute inset-0 bg-gradient-to-br from-bk-ink via-bk-decor-b/60 to-bk-primary/60" />
+          // Always a dark ground, whatever the kit: the words over it are white.
+          <div className="absolute inset-0" style={{ backgroundColor: "var(--bk-on-decor, #1a1a1a)" }} />
         )}
         <div
           className="absolute inset-0"
