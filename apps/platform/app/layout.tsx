@@ -9,6 +9,7 @@ import { ChatRuntime } from "@/components/chat/chat-runtime";
 import { SupportViewBanner } from "@/components/support/support-view-banner";
 import { SupportHost } from "@/components/support/support-host";
 import { UpgradePanelHost } from "@/components/plans/upgrade-panel-host";
+import { DayBriefHost } from "@/components/day-brief/day-brief-host";
 import { MerchantGuideHost } from "@/components/merchant-guide/merchant-guide-host";
 import { PWAProvider } from "@/components/pwa/pwa-provider";
 import { AuthProvider } from "@/components/auth/auth-provider";
@@ -130,6 +131,8 @@ export default function RootLayout({
                           <Suspense fallback={null}>
                             <MerchantGuideHost />
                           </Suspense>
+                          {/* The card on the first open of the day. */}
+                          <DayBriefHost />
                         </DashboardLayout>
                         {/* Inside the language provider so toast chrome
                             (the close button's name) follows the app language. */}
