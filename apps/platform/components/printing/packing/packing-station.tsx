@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import QRCode from "qrcode";
-import { AlertTriangle, Ban, Check, Gift, Package, PackageCheck, PackageOpen, ScanLine, Smartphone, Truck, Undo2, X } from "lucide-react";
+import { AlertTriangle, Ban, Check, Gift, Hash, Package, PackageCheck, PackageOpen, ScanLine, Smartphone, Truck, Undo2, X } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@scheniders/ui/dialog";
 import { Popover, PopoverContent, PopoverTrigger } from "@scheniders/ui/popover";
 import { ProductThumb } from "@/components/products/product-thumb";
@@ -12,12 +12,13 @@ import { useAuth } from "@/components/auth/auth-provider";
 import { useTenantMembers } from "@/hooks/chat/use-tenant-members";
 import { useLanguage } from "@/hooks/use-language";
 import { useOrderPackActions } from "@/hooks/use-order-packs";
+import { useSerialActions, useSerialProducts } from "@/hooks/use-order-serials";
 import { usePackBarcodes } from "@/hooks/use-pack-barcodes";
 import { usePackPairing } from "@/hooks/use-pack-pairing";
 import { usePackingStation, type OpenParcel, type PackNotice } from "@/hooks/use-packing-station";
 import { labelReceiptNumber } from "@/lib/dispatch-label";
 import { PACK_REASONS, type OrderPack, type PackReason } from "@/lib/packing/order-packs";
-import type { BarcodeBook, PackLine } from "@/lib/packing/pack-scan";
+import { serialsLeft, serialTarget, type BarcodeBook, type PackLine } from "@/lib/packing/pack-scan";
 import { primeOnFirstGesture } from "@/lib/returns/sounds";
 import { cn } from "@/lib/utils";
 import type { Order } from "@/lib/supabase";
@@ -39,8 +40,9 @@ const NO_BARCODES: BarcodeBook = new Map();
 
 /**
  * The packing station: scan a parcel's label, see what goes in it, confirm
- * each product (its barcode, or a tap on its photo when it has none), and the
- * parcel is saved as packed with who and when. Nothing here ships: the desk's
+ * each product (its barcode, or a tap on its photo when it has none), scan the
+ * serial number of each piece the shop tracks that way, and the parcel is
+ * saved as packed with who and when. Nothing here ships: the desk's
  * own buttons do that, and the one-click run works as before.
  */
 export function PackingStation({ open, onOpenChange, run, orders, packs, onDeskChanged, onShipPacked }: PackingStationProps) {
@@ -49,7 +51,9 @@ export function PackingStation({ open, onOpenChange, run, orders, packs, onDeskC
     const members = useTenantMembers();
     const actions = useOrderPackActions();
     const barcodes = usePackBarcodes(open);
-    const station = usePackingStation({ orders, packs, barcodes: barcodes.data ?? NO_BARCODES, actions, onDeskChanged });
+    const serialProducts = useSerialProducts(open).tracked;
+    const serialActions = useSerialActions();
+    const station = usePackingStation({ orders, packs, barcodes: barcodes.data ?? NO_BARCODES, actions, serialProducts, serialActions, onDeskChanged });
     const pairing = usePackPairing(open, station.scan);
 
     const [code, setCode] = useState("");
@@ -86,6 +90,14 @@ export function PackingStation({ open, onOpenChange, run, orders, packs, onDeskC
         userId !== null && userId === user?.id
             ? t("packing.station.you")
             : (members.data?.find((m) => m.user_id === userId)?.display_name ?? t("packing.station.someone"));
+
+    // The piece whose serial number comes next: the box and the line say so.
+    const serialLine = station.parcel ? serialTarget(station.parcel.lines, station.parcel.confirmed, station.parcel.serials) : null;
+    const nextPiece = serialLine ? serialLine.quantity - serialsLeft(serialLine, station.parcel?.serials ?? new Map()) + 1 : 0;
+    const inputHint =
+        serialLine && station.parcel?.confirmed.has(serialLine.key)
+            ? t("packing.station.inputSerial", { piece: nextPiece, total: serialLine.quantity })
+            : t(station.parcel ? "packing.station.inputProduct" : "packing.station.inputLabel");
 
     const submit = (event: React.FormEvent) => {
         event.preventDefault();
@@ -159,8 +171,8 @@ export function PackingStation({ open, onOpenChange, run, orders, packs, onDeskC
                                         value={code}
                                         onChange={(e) => setCode(e.target.value)}
                                         data-testid="pack-scan-input"
-                                        placeholder={t(station.parcel ? "packing.station.inputProduct" : "packing.station.inputLabel")}
-                                        aria-label={t(station.parcel ? "packing.station.inputProduct" : "packing.station.inputLabel")}
+                                        placeholder={inputHint}
+                                        aria-label={inputHint}
                                         autoComplete="off"
                                         dir="auto"
                                         className="h-11 w-full rounded-xl border border-[var(--card-border)] bg-[var(--background)] pl-9 pr-3 font-mono text-sm text-foreground outline-none focus:border-[var(--foreground)]"
@@ -174,7 +186,16 @@ export function PackingStation({ open, onOpenChange, run, orders, packs, onDeskC
                             {station.notice && <NoticeBand notice={station.notice} busy={station.busy} onUndo={(id) => void station.undo(id)} onClose={station.clearNotice} />}
 
                             {station.parcel ? (
-                                <ParcelStage parcel={station.parcel} busy={station.busy} onTap={station.tapLine} onLeave={station.leave} onCannot={(reason, note) => void station.cannotPack(reason, note)} />
+                                <ParcelStage
+                                    parcel={station.parcel}
+                                    busy={station.busy}
+                                    onTap={station.tapLine}
+                                    onLeave={station.leave}
+                                    onCannot={(reason, note) => void station.cannotPack(reason, note)}
+                                    onDropSerial={station.dropSerial}
+                                    onAnswerSerial={station.answerSerial}
+                                    onWithoutSerials={station.packWithoutSerials}
+                                />
                             ) : allDone ? (
                                 <div className="grid flex-1 place-items-center rounded-2xl border border-emerald-200 bg-emerald-50 p-10 text-center dark:border-emerald-900 dark:bg-emerald-950/30">
                                     <div>
@@ -259,7 +280,9 @@ function NoticeBand({ notice, busy, onUndo, onClose }: { notice: PackNotice; bus
                     ? { tone: "bad" as const, Icon: Ban, title: t("packing.notice.goneTitle"), body: `${who} · ${t("packing.notice.goneBody")}` }
                     : notice.kind === "notFound"
                       ? { tone: "warn" as const, Icon: AlertTriangle, title: t("packing.notice.notFound", { code: notice.code }), body: "" }
-                      : { tone: "bad" as const, Icon: AlertTriangle, title: t("packing.notice.failed"), body: notice.message };
+                      : notice.kind === "serialTwice"
+                        ? { tone: "bad" as const, Icon: AlertTriangle, title: t("packing.notice.serialTwice"), body: notice.code }
+                        : { tone: "bad" as const, Icon: AlertTriangle, title: t("packing.notice.failed"), body: notice.message };
     return (
         <div role="status" data-testid={`pack-notice-${notice.kind}`} className={cn("flex items-center gap-3 rounded-2xl border px-4 py-3", NOTICE_TONE[view.tone])}>
             <view.Icon className="h-6 w-6 shrink-0" />
@@ -279,13 +302,26 @@ function NoticeBand({ notice, busy, onUndo, onClose }: { notice: PackNotice; bus
     );
 }
 
-function ParcelStage({ parcel, busy, onTap, onLeave, onCannot }: { parcel: OpenParcel; busy: boolean; onTap: (key: string) => void; onLeave: () => void; onCannot: (reason: PackReason, note: string) => void }) {
+interface ParcelStageProps {
+    parcel: OpenParcel;
+    busy: boolean;
+    onTap: (key: string) => void;
+    onLeave: () => void;
+    onCannot: (reason: PackReason, note: string) => void;
+    onDropSerial: (lineKey: string, serial: string) => void;
+    onAnswerSerial: (keep: boolean) => void;
+    onWithoutSerials: () => void;
+}
+
+function ParcelStage({ parcel, busy, onTap, onLeave, onCannot, onDropSerial, onAnswerSerial, onWithoutSerials }: ParcelStageProps) {
     const { t } = useLanguage();
     const [reasonOpen, setReasonOpen] = useState(false);
     const [reason, setReason] = useState<PackReason>("out_of_stock");
     const [note, setNote] = useState("");
-    const { order, lines, confirmed } = parcel;
+    const { order, lines, confirmed, serials, serialAsk } = parcel;
     const left = lines.filter((line) => !confirmed.has(line.key)).length;
+    // Every product is right and only numbers are missing: a piece whose number is lost must not stop the parcel.
+    const onlySerialsLeft = left === 0;
 
     return (
         <section data-testid="pack-parcel" className="flex flex-col gap-4 rounded-2xl border border-[var(--foreground)] p-5">
@@ -298,12 +334,38 @@ function ParcelStage({ parcel, busy, onTap, onLeave, onCannot }: { parcel: OpenP
                         <span className="truncate">{order.city}</span>
                     </p>
                 </div>
-                <bdi className="rounded-full bg-[var(--background)] px-3 py-1 text-sm font-semibold text-foreground">{t("packing.station.linesLeft", { count: left })}</bdi>
+                <bdi className="rounded-full bg-[var(--background)] px-3 py-1 text-sm font-semibold text-foreground">{onlySerialsLeft ? t("packing.station.serialsLeft", { count: lines.reduce((sum, line) => sum + serialsLeft(line, serials), 0) }) : t("packing.station.linesLeft", { count: left })}</bdi>
             </div>
+
+            {serialAsk && (
+                <div role="alert" data-testid="pack-serial-ask" className={cn("flex flex-wrap items-center gap-3 rounded-2xl border px-4 py-3", NOTICE_TONE.warn)}>
+                    <AlertTriangle className="h-6 w-6 shrink-0" />
+                    <div className="min-w-0 flex-1">
+                        <p dir="auto" className="text-left text-base font-bold">{t("packing.serial.askTitle", { serial: serialAsk.serial })}</p>
+                        <p dir="auto" className="text-left text-sm opacity-80">
+                            {t("packing.serial.askBody", { customer: serialAsk.elsewhere.customerName, id: labelReceiptNumber(serialAsk.elsewhere.orderId) })}
+                        </p>
+                    </div>
+                    <button type="button" onClick={() => onAnswerSerial(false)} className="h-9 rounded-xl bg-[var(--ink)] px-4 text-sm font-semibold text-white">
+                        {t("packing.serial.askOther")}
+                    </button>
+                    <button type="button" onClick={() => onAnswerSerial(true)} className="h-9 rounded-xl border border-current/30 px-3 text-sm font-semibold">
+                        {t("packing.serial.askKeep")}
+                    </button>
+                </div>
+            )}
 
             <ul className="grid grid-cols-[repeat(auto-fill,minmax(230px,1fr))] gap-3">
                 {lines.map((line) => (
-                    <LineCard key={line.key} line={line} done={confirmed.has(line.key)} busy={busy} onTap={() => onTap(line.key)} />
+                    <LineCard
+                        key={line.key}
+                        line={line}
+                        confirmed={confirmed.has(line.key)}
+                        serials={serials.get(line.key) ?? []}
+                        busy={busy}
+                        onTap={() => onTap(line.key)}
+                        onDropSerial={(serial) => onDropSerial(line.key, serial)}
+                    />
                 ))}
             </ul>
 
@@ -357,19 +419,42 @@ function ParcelStage({ parcel, busy, onTap, onLeave, onCannot }: { parcel: OpenP
                     >
                         <Ban className="h-4 w-4" /> {t("packing.station.cannot")}
                     </button>
+                    {onlySerialsLeft && (
+                        <button
+                            type="button"
+                            disabled={busy}
+                            onClick={onWithoutSerials}
+                            data-testid="pack-without-serials"
+                            className="flex h-9 items-center gap-1.5 rounded-xl border border-[var(--card-border)] px-3 text-sm font-semibold text-foreground hover:bg-[var(--background)] disabled:opacity-50"
+                        >
+                            <Check className="h-4 w-4" /> {t("packing.serial.without")}
+                        </button>
+                    )}
                 </div>
             )}
         </section>
     );
 }
 
-function LineCard({ line, done, busy, onTap }: { line: PackLine; done: boolean; busy: boolean; onTap: () => void }) {
+interface LineCardProps {
+    line: PackLine;
+    /** The product is the right one; with a tracked product its numbers may still be missing. */
+    confirmed: boolean;
+    serials: readonly string[];
+    busy: boolean;
+    onTap: () => void;
+    onDropSerial: (serial: string) => void;
+}
+
+function LineCard({ line, confirmed, serials, busy, onTap, onDropSerial }: LineCardProps) {
     const { t } = useLanguage();
+    const awaitsSerial = confirmed && line.serials && serials.length < line.quantity;
+    const done = confirmed && !awaitsSerial;
     return (
-        <li className={cn("flex flex-col overflow-hidden rounded-2xl border", done ? "border-emerald-600" : "border-[var(--card-border)]")}>
+        <li className={cn("flex flex-col overflow-hidden rounded-2xl border", done ? "border-emerald-600" : awaitsSerial ? "border-[var(--foreground)]" : "border-[var(--card-border)]")}>
             <button
                 type="button"
-                disabled={done || busy}
+                disabled={confirmed || busy}
                 onClick={onTap}
                 data-testid="pack-line"
                 aria-label={t("packing.station.tapProduct")}
@@ -404,9 +489,28 @@ function LineCard({ line, done, busy, onTap }: { line: PackLine; done: boolean; 
                         )}
                     </div>
                 )}
-                <p className={cn("text-xs", done ? "font-semibold text-emerald-700 dark:text-emerald-300" : "text-muted")}>
-                    {done ? t("packing.station.lineOk") : t(line.barcode ? "packing.station.scanProduct" : "packing.station.tapProduct")}
-                </p>
+                {serials.length > 0 && (
+                    <ul className="flex flex-wrap gap-1">
+                        {serials.map((serial) => (
+                            <li key={serial} data-testid="pack-serial" className="flex max-w-full items-center gap-1 rounded-lg bg-[var(--background)] py-0.5 pl-2 pr-0.5 font-mono text-xs font-semibold text-foreground">
+                                <bdi className="truncate">{serial}</bdi>
+                                <button type="button" disabled={busy} onClick={() => onDropSerial(serial)} aria-label={t("packing.serial.drop", { serial })} className="grid h-5 w-5 shrink-0 place-items-center rounded-md text-muted hover:text-foreground">
+                                    <X className="h-3 w-3" />
+                                </button>
+                            </li>
+                        ))}
+                    </ul>
+                )}
+                {awaitsSerial ? (
+                    <p data-testid="pack-serial-next" className="flex items-center gap-1.5 text-sm font-bold text-foreground">
+                        <Hash className="h-4 w-4 shrink-0" aria-hidden />
+                        <bdi>{line.quantity > 1 ? t("packing.serial.next", { piece: serials.length + 1, total: line.quantity }) : t("packing.serial.nextOne")}</bdi>
+                    </p>
+                ) : (
+                    <p className={cn("text-xs", done ? "font-semibold text-emerald-700 dark:text-emerald-300" : "text-muted")}>
+                        {done ? t("packing.station.lineOk") : t(line.barcode ? "packing.station.scanProduct" : "packing.station.tapProduct")}
+                    </p>
+                )}
             </div>
         </li>
     );

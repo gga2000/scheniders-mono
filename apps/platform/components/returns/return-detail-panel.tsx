@@ -1,7 +1,7 @@
 "use client";
 
 import { useLineAmount } from "@/hooks/use-line-amount";
-import { useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import QRCode from "qrcode";
 import { ExternalLink, Ban, ShieldAlert } from "lucide-react";
@@ -25,6 +25,9 @@ import { usePlanFeature } from "@/hooks/use-plan-feature";
 import { useUpgradeStore } from "@/store/use-upgrade-store";
 import { PlanTabLock } from "@/components/plans/plan-gate";
 import { ReturnReasonPicker } from "@/components/returns/return-reason-picker";
+import { ReturnSerials } from "@/components/serials/return-serials";
+import { useOrderSerials } from "@/hooks/use-order-serials";
+import { serialsByLine } from "@/lib/serials/serials";
 
 const DESTS: { key: ReturnDestination; label: string }[] = [
     { key: "restock", label: "intake.dest.restock" },
@@ -69,6 +72,9 @@ export function ReturnDetailPanel({
     const reasonLabel = picked ?? courierReason ?? defaultReasonLabel ?? "";
     const [orderDest, setOrderDest] = useState<ReturnDestination>("restock");
     const items = useMemo<OrderItem[]>(() => order.items || [], [order]);
+    // The numbers its pieces went out with (many-item board, idea 20); most orders have none.
+    const { data: serialRows } = useOrderSerials(order);
+    const lineSerials = useMemo(() => serialsByLine(items, serialRows ?? []).byLine, [items, serialRows]);
     const [perItem, setPerItem] = useState<Record<number, ReturnDestination>>({});
     const [qrMode, setQrMode] = useState<"order" | "phone">("order");
     const [orderQr, setOrderQr] = useState<string>("");
@@ -186,7 +192,8 @@ export function ReturnDetailPanel({
                             const back = backCount(it, backCounts[idx]);
                             const short = Math.max(0, Math.round(it.quantity)) - back;
                             return (
-                            <div key={idx} data-testid="return-line" className={cn("flex items-center justify-between gap-2 border rounded-xl px-3 py-1.5", short > 0 ? "border-rose-300 bg-rose-50/50 dark:border-rose-500/40 dark:bg-rose-500/10" : "border-[var(--card-border)]")}>
+                            <Fragment key={idx}>
+                            <div data-testid="return-line" className={cn("flex items-center justify-between gap-2 border rounded-xl px-3 py-1.5", short > 0 ? "border-rose-300 bg-rose-50/50 dark:border-rose-500/40 dark:bg-rose-500/10" : "border-[var(--card-border)]")}>
                                 <span className="flex min-w-0 flex-1 items-center gap-2">
                                     <span className="text-sm truncate">
                                         {it.name}{it.variant_name ? ` · ${it.variant_name}` : ""} {amount.qty(it)}
@@ -212,6 +219,8 @@ export function ReturnDetailPanel({
                                     {DESTS.map((d) => <option key={d.key} value={d.key}>{t(d.label)}</option>)}
                                 </select>
                             </div>
+                            {lineSerials[idx].length > 0 && <ReturnSerials serials={lineSerials[idx]} />}
+                            </Fragment>
                             );
                         })}
                         {missing > 0 && (
