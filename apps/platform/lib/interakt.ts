@@ -295,7 +295,7 @@ function getOrderHelpers(order: Order, overridePhone?: string) {
     const address = shopperText(addressParts.join(" - "), ADDRESS_MAX) || "غير محدد";
     // A template variable may not be empty; a name that was only digits or
     // symbols cleans down to nothing.
-    const customerName = shopperName(order.customer_name ?? "") || "عميلنا العزيز";
+    const customerName = shopperName(order.customer_name ?? "") || "زبوننا العزيز";
 
     const displayPhone = formatPhoneForDisplay(targetPhone);
 
@@ -912,7 +912,7 @@ function buildStaffAlertBody(order: Order, staffPhone: string): InteraktTemplate
             name: WHATSAPP_TEMPLATES.staffAlert.name,
             languageCode: WHATSAPP_TEMPLATES.staffAlert.language,
             bodyValues: [
-                customerName || "عميل",         // {{1}} customer name
+                customerName || "زبون",         // {{1}} customer name
                 itemsList,                       // {{2}} products
                 order.order_id,                  // {{3}} order id
                 governorate,                     // {{4}} governorate

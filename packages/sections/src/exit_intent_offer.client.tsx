@@ -154,7 +154,7 @@ export function ExitIntentOfferRender({
               <span className="ml-2 font-label font-bold text-xs text-bk-ink-faint normal-case">
                 {copied
                   ? locale !== "en"
-                    ? "تم النسخ"
+                    ? "انتسخ"
                     : "Copied"
                   : locale !== "en"
                     ? "اضغط للنسخ"

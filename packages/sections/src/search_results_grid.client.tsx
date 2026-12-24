@@ -35,7 +35,7 @@ import type { Props } from "./search_results_grid";
 import { withCurrentSearchCopy } from "./search_results_grid.copy";
 
 const STRINGS = {
-  searchLabel: { en: "Search products", ar: "ابحث عن منتج", ku: "بۆ بەرهەم بگەڕێ" },
+  searchLabel: { en: "Search products", ar: "دوّر على منتج", ku: "بۆ بەرهەم بگەڕێ" },
   searchButton: { en: "Search", ar: "بحث", ku: "گەڕان" },
   searchedFor: { en: "You searched for", ar: "دوّرت على", ku: "گەڕایت بۆ" },
   allProducts: { en: "All products", ar: "شوف كل المنتجات", ku: "هەموو بەرهەمەکان" },
@@ -85,7 +85,7 @@ function resultsLine(count: number, query: string, locale: LocaleCode): string {
         })
       : formatCount(count, locale, {
           one: "نتيجة واحدة لـ",
-          two: "نتيجتان لـ",
+          two: "نتيجتين لـ",
           few: "{count} نتائج لـ",
           many: "{count} نتيجة لـ",
           other: "{count} نتيجة لـ",

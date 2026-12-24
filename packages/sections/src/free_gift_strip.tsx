@@ -26,13 +26,13 @@ export type Props = z.infer<typeof schema>;
 const defaultProps: Props = {
   heading_i18n: {
     en: "Spend {remaining} more to unlock a free gift",
-    ar: "أضف بقيمة {remaining} لتفتح هدية مجانية",
+    ar: "ضيف بقيمة {remaining} حتى تاخذ هدية مجانية",
   },
   threshold_iqd: 75_000,
   gift_image_url: undefined,
   unlocked_label_i18n: {
     en: "Free gift unlocked — added at checkout",
-    ar: "تم فتح الهدية المجانية — ستُضاف عند الدفع",
+    ar: "صارت إلك هدية مجانية، تنضاف لما تكمّل طلبك",
   },
 };
 
@@ -42,7 +42,7 @@ const definition: SectionDefinition<Props> = {
   name: { en: "Free gift strip", ar: "شريط الهدية المجانية" },
   description: {
     en: "Cart progress bar toward a free-gift spending threshold.",
-    ar: "شريط تقدّم في السلة نحو حدّ إنفاق يفتح هدية مجانية.",
+    ar: "شريط بالسلة يبيّن شكد باقي للزبون حتى ياخذ هدية مجانية.",
   },
   thumbnail: "/sections/free_gift_strip.svg",
   valid_on: ["cart", "checkout"],

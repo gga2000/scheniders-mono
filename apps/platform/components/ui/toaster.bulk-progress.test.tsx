@@ -31,14 +31,14 @@ describe("Toaster — bulk progress messages", () => {
         render(<Toaster />);
         act(() => {
             toast({
-                title: "2 of 12 orders were not updated",
-                description: "2 orders changed by someone else — reload and try again. Affected: #1001, #1002",
+                title: "طلبين من 12 ما تحدّثوا",
+                description: "غيّرها أحد قبلك: 2. حدّث الصفحة وجرّب مرة ثانية. الطلبات: #1001, #1002",
                 variant: "warning",
                 action: { label: "Retry 2", onClick: retry },
             });
         });
-        expect(screen.getByText("2 of 12 orders were not updated")).toBeTruthy();
-        expect(screen.getByText(/Affected: #1001, #1002/)).toBeTruthy();
+        expect(screen.getByText("طلبين من 12 ما تحدّثوا")).toBeTruthy();
+        expect(screen.getByText(/الطلبات: #1001, #1002/)).toBeTruthy();
         fireEvent.click(screen.getByText("Retry 2"));
         expect(retry).toHaveBeenCalledTimes(1);
     });

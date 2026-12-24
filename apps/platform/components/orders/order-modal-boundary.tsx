@@ -41,10 +41,12 @@ export class OrderModalBoundary extends Component<Props, State> {
             extra: { componentStack: errorInfo.componentStack },
         });
 
-        toast.error(
-            "This dialog could not be opened",
-            "The error has been reported. Your orders are unaffected.",
-        );
+        // A class component above the language hook: the page's lang says which words to use.
+        if (document.documentElement.lang === "en") {
+            toast.error("This window did not open", "We got the error report. Your orders are fine.");
+        } else {
+            toast.error("ما انفتحت هاي النافذة", "وصلنا الخلل. طلباتك ما بيها شي.");
+        }
 
         // Drop the modal rather than leaving an empty shell over the page.
         this.props.onClose?.();

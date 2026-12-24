@@ -4,7 +4,7 @@ import { describe, it, expect, afterEach, vi, beforeEach } from "vitest";
 import { render, screen, cleanup, fireEvent, within } from "@testing-library/react";
 import { LanguageProvider } from "@/components/providers/language-provider";
 import type { PlanLimitsData, SubscriptionData, WalletTransaction } from "@/hooks/use-billing";
-import type { TenantSummary } from "@/hooks/use-tenant";
+import type { TenantRow } from "@/lib/frame-reads";
 import type { TopupPaymentDetails, TopupRequest } from "@/hooks/use-wallet-topup";
 import type { QiSavedCard } from "@/hooks/use-qi-topup";
 import { hasRoomForTopup, receiptProblem } from "@/hooks/use-wallet-topup";
@@ -13,7 +13,7 @@ import type { AddonChangeResult, AddonKind, PlanChangeResult } from "@/hooks/use
 import type { WhatsAppUsage } from "@/hooks/use-whatsapp-usage";
 
 const state: {
-    tenant: TenantSummary;
+    tenant: TenantRow;
     balance: number;
     transactions: WalletTransaction[];
     trialOrders: number;
@@ -207,7 +207,7 @@ vi.mock("next/navigation", () => ({
 
 const { BillingSettings } = await import("./billing-settings");
 
-function tenant(status: string, trialEndsAt: string | null): TenantSummary {
+function tenant(status: string, trialEndsAt: string | null): TenantRow {
     return { id: "t1", slug: "shop", status, trial_ends_at: trialEndsAt, plan: "starter", restrictions: null, display_id: 1, is_demo: false, created_at: "2026-01-01T00:00:00Z", business_types: [] };
 }
 
@@ -300,7 +300,7 @@ describe("BillingSettings", () => {
         const card = screen.getByTestId("billing-plan-card").textContent ?? "";
         expect(card).toContain("التجربة خلصت");
         expect(card).toContain("خلصت");
-        expect(card).not.toContain("تنتهي اليوم");
+        expect(card).not.toContain("تخلص اليوم");
     });
 
     it("a paying shop under 3 days of its own spend is told calmly how long the wallet lasts", () => {
@@ -361,7 +361,7 @@ describe("BillingSettings", () => {
         show();
         const note = screen.getByTestId("wallet-runway");
         expect(note.textContent).toContain("نفد رصيد المحفظة");
-        expect(note.textContent).toContain("الطلبات تستمر كالمعتاد");
+        expect(note.textContent).toContain("الطلبات تمشي عادي");
     });
 
     it("a locked shop gets no wallet note: the lock screen already says what to pay", () => {
@@ -381,7 +381,7 @@ describe("BillingSettings", () => {
             tx({ type: "topup", amount_iqd: 25_000, payment_method: "zain_cash", description: "Top-up by Zain Cash" }),
         ];
         show();
-        expect(screen.getByText("طلب مُسلَّم #4370")).toBeTruthy();
+        expect(screen.getByText("طلب واصل #4370")).toBeTruthy();
         expect(screen.getByText("رسالة واتساب، طلب #4371")).toBeTruthy();
         expect(screen.getByText("واتساب تأكيد، طلب #4372")).toBeTruthy();
         expect(screen.getByText("واتساب تذكير أو عرض، طلب #4373")).toBeTruthy();
@@ -394,7 +394,7 @@ describe("BillingSettings", () => {
         fireEvent.click(screen.getByText("شحن المحفظة"));
         expect(screen.getByTestId("topup-number").textContent).toBe("07701234567");
         fireEvent.click(screen.getByText("كي كارد"));
-        expect(screen.getByText("رقم الدفع غير متوفر بعد. تواصل مع الدعم.")).toBeTruthy();
+        expect(screen.getByText("رقم الدفع بعده مو جاهز. تواصل ويا الدعم.")).toBeTruthy();
         expect((screen.getByText("إرسال للمراجعة").closest("button") as HTMLButtonElement).disabled).toBe(true);
     });
 
@@ -484,7 +484,7 @@ describe("BillingSettings", () => {
         state.requests = [request({ id: "r2", amount_iqd: 10_000, outcome: "approved", decided_at: "2026-11-08T11:00:00Z", credited_iqd: 9000, receipt_no: 3 })];
         show();
         const row = screen.getByTestId("topup-request-r2");
-        expect(row.textContent).toMatch(/أرسلت \u206710,000 د.ع\u2069، ووصلنا \u20679,000 د.ع\u2069/);
+        expect(row.textContent).toMatch(/حوّلت \u206710,000 د.ع\u2069، ووصلنا \u20679,000 د.ع\u2069/);
         expect(within(row).getByText("طباعة الوصل")).toBeTruthy();
     });
 
@@ -577,7 +577,7 @@ describe("BillingSettings plans (Fermi B1)", () => {
         expect(team).toContain("الأكثر اختياراً");
         expect(team).toMatch(/\u206725,000 د.ع\u2069 بالشهر/);
         expect(team).toContain("+ 55 دينار على كل طلب واصل، والراجع ببلاش");
-        expect(team).toContain("رسائل الواتساب من محفظتك");
+        expect(team).toContain("رسائل واتساب من محفظتك");
         expect(screen.getByTestId("plan-option-starter").textContent).not.toContain("الأكثر اختياراً");
         expect(screen.getByTestId("plan-option-starter").textContent).toContain("باقتك الحالية");
         expect(screen.getByTestId("plan-option-professional").textContent).toContain("+ 40 دينار على كل طلب واصل");
@@ -640,8 +640,8 @@ describe("BillingSettings plans (Fermi B1)", () => {
         state.sub = { ...state.sub, plan: "growth", pending_plan: "starter", plan_change_at: state.sub.current_period_end };
         show();
         expect(screen.getByTestId("plan-pending").textContent).toContain("تصير باقتك البداية");
-        expect(screen.getByTestId("plan-option-starter").textContent).toContain("تبدأ");
-        expect(screen.getByText("ابقَ على الفريق")).toBeTruthy();
+        expect(screen.getByTestId("plan-option-starter").textContent).toContain("تبدي");
+        expect(screen.getByText("ابقى على الفريق")).toBeTruthy();
     });
 
     it("staff who are not the admin see the plans and cannot change them", () => {
@@ -785,7 +785,7 @@ describe("BillingSettings plans (Fermi B1)", () => {
         expect(balance.className).not.toMatch(/green/);
         const debt = screen.getByTestId("wallet-debt").textContent ?? "";
         expect(debt).toContain("عليك ⁧3,450 د.ع⁩");
-        expect(debt).toContain("من أجور الطلبات الواصلة ورسائل واتساب. تنقص تلقائياً من أول شحن.");
+        expect(debt).toContain("من أجور الطلبات الواصلة ورسائل واتساب. تنخصم تلقائياً من أول شحن.");
         cleanup();
         state.balance = 0;
         state.lock = { ...LOCK, balance_iqd: 0 };
@@ -807,7 +807,7 @@ describe("BillingSettings plans (Fermi B1)", () => {
             tx({ amount_iqd: -2500, description: "Add-on extra_member x2 (rest of this month)" }),
         ];
         show();
-        expect(screen.getByText("رجعنا رسم الطلب #4370")).toBeTruthy();
+        expect(screen.getByText("رجّعنا رسم الطلب #4370")).toBeTruthy();
         expect(screen.getByText("ترقية إلى الفريق (باقي الشهر)")).toBeTruthy();
         expect(screen.getByText("أعضاء إضافيين بالفريق +2 (باقي الشهر)")).toBeTruthy();
     });
@@ -846,7 +846,7 @@ describe("BillingSettings WhatsApp messages (Fermi B2)", () => {
         const card = screen.getByTestId("whatsapp-usage-card").textContent ?? "";
         expect(card).toContain("تأكيد الطلب");
         expect(card).toContain("تذكير");
-        expect(card).toContain("كل رسالة تنقص من محفظتك لما توصل للزبون");
+        expect(card).toContain("كل رسالة تنخصم من محفظتك لما توصل للزبون");
         expect(screen.queryByTestId("whatsapp-trial-counter")).toBeNull();
         expect(card).not.toContain("رصيدك ما يكفي لرسالة");
     });

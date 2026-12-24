@@ -15,7 +15,7 @@ export const REFERRAL_NOT_ELIGIBLE_HINT = "REFERRAL_NOT_ELIGIBLE";
 
 /** The shopper's line (formal Arabic, like the rest of the checkout). */
 export const REFERRAL_NOT_ELIGIBLE_MESSAGE =
-  "رمز الصديق يُطبَّق على أول طلب من هذا الرقم فقط، وقد سُجّل طلب آخر بنفس الرقم. احذف رمز الصديق لإكمال الطلب بدون خصم.";
+  "رمز الصديق ينفع بس لأول طلب من هذا الرقم، واكو طلب ثاني انسجّل بنفس الرقم. شيل رمز الصديق حتى تكمّل الطلب بدون خصم.";
 
 /** Whether a create_storefront_order error is the referral's refusal. */
 export function referralRefused(error: { hint?: string | null } | null | undefined): boolean {

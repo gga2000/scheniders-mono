@@ -127,6 +127,26 @@ describe("syncPrimeTenant", () => {
         expect(orderUpdate.payload).not.toHaveProperty("status");
     });
 
+    it("delivers a refund Prime closed in part, and flags a sale delivered in part", async () => {
+        const answer = [{ caseid: 52176640, shipmentStatus: "PART_DELIVERED", stepCode: "PART_SUCC", receiptAmtIqd: -29_750 }];
+        const base = row();
+        const refund = { ...base, orders: { ...base.orders, is_return: true, price: -34_750, delivery_fee: 5_000, payment_status: "cod" } };
+        const done = fakeDb([refund]);
+        expect(await syncPrimeTenant(done.db, client(answer), "t1", steps)).toMatchObject({ delivered: 1, flagged: 0 });
+        expect(updatesOf(done.calls, "orders")[0].payload).toMatchObject({ status: "refund_delivered", last_status_changed_by_name: "Prime" });
+
+        const sale = { ...base, orders: { ...base.orders, price: 40_000, delivery_fee: 0, payment_status: "cod" } };
+        const flagged = fakeDb([sale]);
+        expect(await syncPrimeTenant(flagged.db, client([{ ...answer[0], receiptAmtIqd: 20_000 }]), "t1", steps)).toMatchObject({ delivered: 0, flagged: 1 });
+        expect(updatesOf(flagged.calls, "orders")[0].payload).toEqual({ needs_attention: true, attention_reasons: ["delivery_partial_delivery"] });
+    });
+
+    it("leaves an order alone when Prime has nothing new to say about it", async () => {
+        const { db, calls } = fakeDb([row({ shipment_status: "PART_DELIVERED", step_code: "PART_SUCC" })]);
+        await syncPrimeTenant(db, client([{ caseid: 52176640, shipmentStatus: "PART_DELIVERED", stepCode: "PART_SUCC", receiptAmtIqd: 40_000 }]), "t1", steps);
+        expect(updatesOf(calls, "orders")).toEqual([]);
+    });
+
     it("marks what Prime delivered to be announced, and writes no line itself", async () => {
         const { db, calls } = fakeDb([row()]);
         await syncPrimeTenant(db, client([{ caseid: 52176640, shipmentStatus: "DELIVERED", stepCode: "DLEIVERD" }]), "t1", steps);

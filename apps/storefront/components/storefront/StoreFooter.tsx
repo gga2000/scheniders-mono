@@ -32,7 +32,7 @@ export function StoreFooter({ tenant }: { tenant: Tenant }) {
         </div>
 
         <div>
-          <h4 className="font-semibold mb-3">تواصل معنا</h4>
+          <h4 className="font-semibold mb-3">تواصل ويانا</h4>
           <ul className="space-y-2 text-sm">
             {tenant.contact_phone && <li>📞 {tenant.contact_phone}</li>}
             {tenant.contact_email && <li>✉️ {tenant.contact_email}</li>}
@@ -78,7 +78,7 @@ export function StoreFooter({ tenant }: { tenant: Tenant }) {
         </div>
       </div>
       <div className="border-t border-zinc-800 py-4 text-center text-xs text-zinc-500">
-        مدعوم بواسطة <span className="text-brand-primary">Scheniders</span>
+        يشتغل بنظام <span className="text-brand-primary">Scheniders</span>
       </div>
     </footer>
   );

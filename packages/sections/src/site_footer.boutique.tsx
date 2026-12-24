@@ -37,7 +37,7 @@ import { chromeString } from "./helpers/chrome-strings";
 
 /** Chrome strings for the boutique footer (every entry carries ku). */
 const STRINGS = {
-  reachUs: { en: "Talk to us", ar: "تحب تحچي ويانا؟", ku: "دەتەوێت قسە لەگەڵمان بکەیت؟" },
+  reachUs: { en: "Talk to us", ar: "تحب تحجي ويانا؟", ku: "دەتەوێت قسە لەگەڵمان بکەیت؟" },
   whatsapp: { en: "WhatsApp", ar: "واتساب", ku: "واتسئاپ" },
   call: { en: "Call us", ar: "اتصل بينا", ku: "پەیوەندیمان پێوە بکە" },
   address: { en: "Address", ar: "العنوان", ku: "ناونیشان" },

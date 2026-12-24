@@ -13,7 +13,7 @@ import { GuideCoachCard } from "./guide-coach-card";
 import { GuidePill } from "./guide-pill";
 import { GuideSpotlight } from "./guide-spotlight";
 import type { GuideTrackStep } from "./guide-track";
-import type { GuideTourRecord } from "./use-merchant-guide-data";
+import type { GuideTourRecord } from "@/lib/merchant-guide/progress";
 import { useGuideVoice } from "./use-guide-voice";
 import { useMissingAfterGrace } from "./use-missing-after-grace";
 import { useFirstTargetBox } from "./use-target-rect";

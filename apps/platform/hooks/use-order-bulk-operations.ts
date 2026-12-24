@@ -104,7 +104,7 @@ export function useOrderBulkOperations() {
                     variant: "success",
                 });
             } else {
-                const summary = summarizeBulkFailures(result.failures, orders, result.attempted, "updated");
+                const summary = summarizeBulkFailures(result.failures, orders, result.attempted, t);
                 toast({
                     title: summary.title,
                     description: summary.description,
@@ -180,7 +180,7 @@ export function useOrderBulkOperations() {
                     variant: "success",
                 });
             } else {
-                const summary = summarizeBulkFailures(result.failures, orders, result.attempted, "updated");
+                const summary = summarizeBulkFailures(result.failures, orders, result.attempted, t);
                 toast({
                     title: summary.title,
                     description: [summary.description, skippedNote].filter(Boolean).join(". "),
@@ -572,12 +572,12 @@ export function useOrderBulkOperations() {
         // name is for orders that left in an export file.
         await markCourier([...movedIds], courier);
         toast({
-            title: `${moved.count} orders moved to In Transit`,
-            description: "Click undo to restore previous statuses",
+            title: t("toast.statusUpdatedDescCount", { count: moved.count, status: getStatusLabel("in_transit") }),
+            description: t("bulkFail.undoHint"),
             variant: "success",
             duration: 20000,
             action: {
-                label: "Undo",
+                label: t("toast.undo"),
                 onClick: async () => {
                     const byStatus = new Map<Order["status"], string[]>();
                     previousStatuses.forEach(({ id, status }) => {
@@ -594,7 +594,7 @@ export function useOrderBulkOperations() {
                     }
                     await markCourier([...movedIds], "");
                     if (restored === movedIds.size) {
-                        toast.success("Undone", `${restored} orders restored to their previous statuses`);
+                        toast.success(t("toast.ordersRestored"), t("toast.ordersRestoredDesc"));
                     }
                 }
             }

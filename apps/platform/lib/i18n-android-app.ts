@@ -66,7 +66,7 @@ export const en: Record<string, string> = {
 export const ar: Record<string, string> = {
     "androidApp.card.title": "تطبيق Fermi للأندرويد",
     "androidApp.card.body": "كل طلب جديد يرن على موبايلك بصوته الخاص، وبطاقته تتبع الطلب لحد ما يوصل.",
-    "androidApp.card.scan": "صوّر الرمز بكامرة موبايلك",
+    "androidApp.card.scan": "صوّر الرمز بكاميرا موبايلك",
     "androidApp.card.qrLabel": "رمز يفتح تنزيل تطبيق Fermi",
     "androidApp.card.openLink": "افتح صفحة التنزيل",
 
@@ -80,9 +80,9 @@ export const ar: Record<string, string> = {
     "androidApp.ring.desc": "الكل بالفريق يرنلهم. هذا يطفيه عندك بس.",
     "androidApp.ring.failed": "ما كدرنا نحفظ. جرّب مرة ثانية.",
     "androidApp.ring.test": "جرّب الرنة",
-    "androidApp.ring.testSent": "انبعثت. موبايلك يرن خلال ثواني.",
+    "androidApp.ring.testSent": "اندزت. موبايلك يرن خلال ثواني.",
     "androidApp.ring.testNotReady": "هذا الموبايل بعده ما يكدر يرن. سدّ Fermi وافتحه مرة ثانية.",
-    "androidApp.ring.testFailed": "ما كدرنا نبعث التجربة. جرّب مرة ثانية.",
+    "androidApp.ring.testFailed": "ما كدرنا ندز التجربة. جرّب مرة ثانية.",
 
     "androidApp.page.title": "خلّي الطلبات ترن على موبايلك",
     "androidApp.page.lede": "تطبيق Fermi يرن بصوته الخاص لكل طلب جديد، وبعدين يبيّن كل خطوة على نفس البطاقة: تأكّد، عند المندوب، وصل.",
@@ -105,14 +105,14 @@ export const ar: Record<string, string> = {
 
     "androidApp.play.lockOrdersLeft": "متجرك بعده يستقبل طلبات (باقي {count} طلب).",
     "androidApp.play.lockOrdersLeft.one": "متجرك بعده يستقبل طلبات (باقي طلب واحد).",
-    "androidApp.play.lockPaused": "متجرك وقف يستقبل طلبات جديدة.",
+    "androidApp.play.lockPaused": "متجرك وكف وما يستقبل طلبات جديدة.",
     "androidApp.play.previousStoreHelp": "راسلنا من زر الدعم ونرجعلك بيانات متجرك السابق.",
     "androidApp.play.planUnpaid": "الاشتراك الشهري ما اندفع.",
     "androidApp.play.walletEmptyBody": "رسائل واتساب واكفة لأن رصيد المحفظة خلص. الطلبات تستمر كالمعتاد.",
     "androidApp.play.suspendedBody": "حسابك وكف لأن الرصيد ما يكفي.",
     "androidApp.play.renewalShort": "باقتك تتجدد {date} وسعرها {price}. محفظتك ناقصها {short}",
-    "androidApp.play.customWaHint": "فيرمي يدز هالرسائل لزباينك بالواتساب.",
-    "androidApp.play.teamFull": "فريقك تِرس بهاي الباقة. احذف عضو أو ألغِ دعوة معلّقة.",
+    "androidApp.play.customWaHint": "فيرمي يدز هالرسائل لزباينك على واتساب.",
+    "androidApp.play.teamFull": "فريقك مليان بهاي الباقة. احذف عضو أو ألغي دعوة معلّقة.",
     "androidApp.play.branchLimit": "ما بقى مكان لفرع كاشير بباقتك.",
     "androidApp.play.branchLimitStarter": "باقة البداية ما بيها كاشير.",
     "androidApp.play.open": "افتح",

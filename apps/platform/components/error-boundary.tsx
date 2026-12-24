@@ -4,6 +4,12 @@ import React, { Component, ReactNode } from "react";
 import { reportError } from "@/lib/report-error";
 import { AlertTriangle, RefreshCw, Home } from "lucide-react";
 
+/** This also renders when the providers themselves broke, so it reads the page's language, not the context. */
+const TEXT = {
+    ar: { title: "صار خلل", body: "صار خلل وما كدرنا نكمل. حمّل الصفحة من جديد، أو ارجع للطلبات.", reload: "حمّل الصفحة من جديد", home: "ارجع للطلبات" },
+    en: { title: "Something went wrong", body: "Something broke and we could not go on. Reload the page, or go back to your orders.", reload: "Reload the page", home: "Back to orders" },
+} as const;
+
 interface Props {
     children: ReactNode;
     fallback?: ReactNode;
@@ -72,6 +78,7 @@ export class ErrorBoundary extends Component<Props, State> {
             }
 
             // Default fallback UI
+            const text = TEXT[document.documentElement.lang === "en" ? "en" : "ar"];
             return (
                 <div className="min-h-screen flex items-center justify-center bg-[var(--background)] p-6">
                     <div className="max-w-md w-full bg-[var(--card-bg)] rounded-2xl shadow-xl border border-[var(--card-border)] p-8 text-center">
@@ -80,12 +87,11 @@ export class ErrorBoundary extends Component<Props, State> {
                         </div>
 
                         <h2 className="text-xl font-bold text-foreground mb-2">
-                            Something went wrong
+                            {text.title}
                         </h2>
 
                         <p className="text-muted mb-6">
-                            An unexpected error occurred. Please try reloading the page
-                            or return to the home screen.
+                            {text.body}
                         </p>
 
                         {process.env.NODE_ENV === "development" && this.state.error && (
@@ -102,7 +108,7 @@ export class ErrorBoundary extends Component<Props, State> {
                                 className="flex items-center gap-2 px-4 py-3 bg-[var(--ink)] text-white rounded-xl font-medium hover:opacity-90 transition-all"
                             >
                                 <RefreshCw className="w-4 h-4" />
-                                Reload Page
+                                {text.reload}
                             </button>
 
                             <button
@@ -110,7 +116,7 @@ export class ErrorBoundary extends Component<Props, State> {
                                 className="flex items-center gap-2 px-4 py-3 bg-[var(--card-border)] text-foreground rounded-xl font-medium hover:bg-[var(--background)] transition-all"
                             >
                                 <Home className="w-4 h-4" />
-                                Go Home
+                                {text.home}
                             </button>
                         </div>
                     </div>

@@ -57,7 +57,7 @@ export function VariantSelect({
           borderRadius: "var(--bk-radius-input, 0.75rem)",
         }}
       >
-        <option value="">{t ? "اختر الخيار" : "Choose an option"}</option>
+        <option value="">{t ? "اختار الخيار" : "Choose an option"}</option>
         {variants.map((v) => (
           // Units held by unpaid orders are not for sale: the same count
           // the buy buttons use to say a variant is sold out.

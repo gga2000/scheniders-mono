@@ -46,7 +46,7 @@ export function whatsappInviteUrl(phone07: string, storeName: string, link: stri
 
 export const TEAM_LIMIT_CODE = "team_limit";
 export const TEAM_LIMIT_MESSAGE =
-    "وصل فريقك للحد المسموح بباقتك. احذف عضواً أو دعوة معلّقة، أو رقِّ الباقة حتى تضيف شخصاً جديداً.";
+    "فريقك وصل حد باقتك. احذف عضو أو ألغي دعوة معلّقة، أو رقّي الباقة حتى تضيف شخص جديد.";
 
 /** A write the seat guard refused (PT402, hint TEAM_LIMIT). */
 export function isTeamLimitError(error: { code?: string; hint?: string } | null | undefined): boolean {
@@ -64,10 +64,10 @@ export function teamLimitResponse(): NextResponse {
 export type InviteRefusal = "not_found" | "used" | "revoked" | "expired";
 
 export const INVITE_REFUSAL_MESSAGE: Record<InviteRefusal, string> = {
-    not_found: "رابط الدعوة غير صحيح. اطلب رابطاً جديداً من صاحب المتجر.",
-    used: "هذا الرابط مستخدم من قبل. اطلب رابطاً جديداً من صاحب المتجر.",
+    not_found: "رابط الدعوة مو صحيح. اطلب رابط جديد من صاحب المتجر.",
+    used: "هذا الرابط مستعمل من قبل. اطلب رابط جديد من صاحب المتجر.",
     revoked: "صاحب المتجر ألغى هاي الدعوة.",
-    expired: "انتهت صلاحية الرابط (7 أيام). اطلب رابطاً جديداً من صاحب المتجر.",
+    expired: "هذا الرابط خلص وقته (يشتغل 7 أيام). اطلب رابط جديد من صاحب المتجر.",
 };
 
 export function isInviteRefusal(value: unknown): value is InviteRefusal {
