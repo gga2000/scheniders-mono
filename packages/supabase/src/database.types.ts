@@ -10323,6 +10323,8 @@ export type Database = {
         }
         Returns: number
       }
+      auth_invite_link_is_fresh: { Args: { p_token_hash: string }; Returns: boolean }
+      auth_mailbox_proven: { Args: { p_user_id: string }; Returns: boolean }
       book_slot: {
         Args: {
           _booking: Json
