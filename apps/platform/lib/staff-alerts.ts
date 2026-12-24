@@ -41,33 +41,27 @@ export function iraqMobileE164(raw: string | null | undefined): string | null {
 /**
  * Load the staff alert settings (allowlist + toggle) for a specific tenant.
  * Returns a safe default (disabled, empty) if the row is missing or malformed.
+ * A failed read throws: "could not tell" must not look like "alerts are off".
  */
 export async function getStaffAlertSettings(
     tenantId: string | null,
 ): Promise<StaffAlertSettings> {
     if (!tenantId) return { enabled: false, numbers: [] };
-    try {
-        const supabase = createSupabaseServiceClient();
-        const { data } = await supabase
-            .from("app_settings")
-            .select("value")
-            .eq("key", STAFF_ALERT_SETTINGS_KEY)
-            .eq("tenant_id", tenantId)
-            .maybeSingle();
+    const { data, error } = await createSupabaseServiceClient()
+        .from("app_settings")
+        .select("value")
+        .eq("key", STAFF_ALERT_SETTINGS_KEY)
+        .eq("tenant_id", tenantId)
+        .maybeSingle();
+    if (error) throw error;
 
-        const raw = data?.value as Partial<StaffAlertSettings> | undefined;
-        const enabled = raw?.enabled === true;
-        const numbers = Array.isArray(raw?.numbers) ? (raw!.numbers as StaffNumberEntry[]) : [];
-
+    const raw = data?.value as Partial<StaffAlertSettings> | undefined;
+    const numbers = Array.isArray(raw?.numbers) ? raw.numbers : [];
+    return {
+        enabled: raw?.enabled === true,
         // Defensive: only keep entries with a valid Iraqi number.
-        const cleaned = numbers
-            .filter((n): n is StaffNumberEntry => !!n && typeof n.phone === "string")
-            .filter((n) => iraqMobileE164(n.phone) !== null);
-
-        return { enabled, numbers: cleaned };
-    } catch {
-        return { enabled: false, numbers: [] };
-    }
+        numbers: numbers.filter((n) => !!n && typeof n.phone === "string" && iraqMobileE164(n.phone) !== null),
+    };
 }
 
 export interface FanoutResult {
@@ -93,7 +87,13 @@ export async function sendNewOrderAlertToStaff(
 
     if (!tenantId) return result;
 
-    const settings = await getStaffAlertSettings(tenantId);
+    let settings: StaffAlertSettings;
+    try {
+        settings = await getStaffAlertSettings(tenantId);
+    } catch (err) {
+        console.error(`[staff-alerts] order ${order.order_id}: not sent, the shop's numbers could not be read:`, err);
+        return result;
+    }
     if (!settings.enabled || settings.numbers.length === 0) return result;
 
     // Staff alerts are a Team tool (bots.staff): a shop on Start keeps its

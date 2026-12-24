@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useElementSize } from "@/hooks/use-element-size";
+import { useElementSize } from "@scheniders/ui/use-element-size";
 import { squarify } from "./chart-geometry";
 import { formatShare } from "@/lib/utils";
 import { CountUp } from "./count-up";

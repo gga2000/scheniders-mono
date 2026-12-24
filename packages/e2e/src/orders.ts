@@ -1,7 +1,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { db, rows } from "./backend";
 import { uniquePhone, type Product, type Shop } from "./shop";
-import { expect } from "./test";
+import { expect, type } from "./test";
 
 export interface OrderRow {
     id: string;
@@ -18,6 +18,14 @@ export interface OrderRow {
     printed_at: string | null;
 }
 const COLUMNS = "id, order_id, status, price, delivery_fee, discount_amount, customer_name, phone, billing_phase, print_count, printed_at";
+
+/** Fills the store's order form as a shopper in Baghdad does. */
+export async function fillOrder(page: Page, phone: string): Promise<void> {
+    await type(page.getByLabel("رقم الموبايل (يفضّل عليه واتساب)"), phone);
+    await type(page.getByLabel("اسمك"), "علي حسن");
+    await page.getByLabel("المحافظة").selectOption("بغداد");
+    await type(page.getByLabel("المنطقة والشارع"), "المنصور، شارع 14 رمضان");
+}
 
 export const ordersOf = (shop: Shop): Promise<OrderRow[]> =>
     rows(db.from("orders").select(COLUMNS).eq("tenant_id", shop.id).order("created_at").returns<OrderRow[]>());

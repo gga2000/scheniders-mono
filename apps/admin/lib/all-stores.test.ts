@@ -13,24 +13,11 @@ describe("All stores words", () => {
     expect(governorateName(null, "en")).toBe("No governorate");
   });
 
-  it("writes every status in words, the Arabic ones as the shop's Orders page does", () => {
-    expect(Object.fromEntries(ORDER_STATUSES.map((status) => [status, statusWords(status, "en")]))).toEqual({
-      new: "New",
-      contacted: "Contacted",
-      confirmed: "Confirmed",
-      cancelled: "Cancelled",
-      in_transit: "With courier",
-      rejected: "Refused",
-      delivered: "Delivered",
-      completed: "Completed",
-      no_response: "No answer",
-      return_pending: "Coming back",
-      suspended: "On hold",
-      pending_checkout: "Abandoned",
-      refund_delivered: "Refunded",
-      refund_failed: "Refund failed",
-    });
-    for (const status of ORDER_STATUSES) expect(statusWords(status, "ar")).toBe(ORDER_STATUS_WORDS.ar[status]);
+  it("writes every status as the shop's Orders page does", () => {
+    for (const status of ORDER_STATUSES) {
+      expect(statusWords(status, "en")).toBe(ORDER_STATUS_WORDS.en[status]);
+      expect(statusWords(status, "ar")).toBe(ORDER_STATUS_WORDS.ar[status]);
+    }
     expect(statusWords("not_a_status", "ar")).toBe("not_a_status");
   });
 

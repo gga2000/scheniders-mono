@@ -45,6 +45,11 @@ const LOCKED = {
 };
 
 const show = () => render(<BillingLockGate><p>page</p></BillingLockGate>);
+/** The lock screen's code downloads when a locked shop needs it. */
+const showLocked = async () => {
+    show();
+    await screen.findByTestId("billing-lock-screen");
+};
 
 beforeEach(() => {
     state.pathname = "/products";
@@ -56,8 +61,8 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("BillingLockGate", () => {
-    it("shows the lock screen on a page a locked shop cannot use", () => {
-        show();
+    it("shows the lock screen on a page a locked shop cannot use", async () => {
+        await showLocked();
         expect(screen.getByTestId("billing-lock-screen")).toBeTruthy();
         expect(screen.queryByText("page")).toBeNull();
     });
@@ -68,14 +73,14 @@ describe("BillingLockGate", () => {
         expect(screen.getByText("page")).toBeTruthy();
     });
 
-    it("keeps only the billing section of settings open", () => {
+    it("keeps only the billing section of settings open", async () => {
         state.pathname = "/settings";
         state.section = "billing";
         show();
         expect(screen.getByText("page")).toBeTruthy();
         cleanup();
         state.section = "team";
-        show();
+        await showLocked();
         expect(screen.getByTestId("billing-lock-screen")).toBeTruthy();
     });
 
@@ -90,17 +95,17 @@ describe("BillingLockGate", () => {
         expect(screen.getByText("page")).toBeTruthy();
     });
 
-    it("opens the support chat with the lock attached", () => {
-        show();
+    it("opens the support chat with the lock attached", async () => {
+        await showLocked();
         fireEvent.click(screen.getByText("support.contactButton"));
         const support = useSupportStore.getState();
         expect(support.isOpen).toBe(true);
         expect(support.errorPrefill?.errorCode).toBe("billing.lock.titleTrial");
     });
 
-    it("a trial withheld for an earlier store asks kindly and offers the old data back (Fermi B5)", () => {
+    it("a trial withheld for an earlier store asks kindly and offers the old data back (Fermi B5)", async () => {
         state.lock = { ...LOCKED, previous_store: true };
-        show();
+        await showLocked();
         expect(screen.getByText("billing.lock.titlePreviousStore")).toBeTruthy();
         expect(screen.getByTestId("billing-lock-previous-store").textContent).toBe("billing.lock.previousStoreHelp");
         expect(screen.queryByText("billing.lock.titleTrial")).toBeNull();
@@ -108,31 +113,31 @@ describe("BillingLockGate", () => {
         expect(useSupportStore.getState().errorPrefill?.errorCode).toBe("billing.lock.titlePreviousStore");
     });
 
-    it("an ordinary ended trial says nothing about other stores", () => {
-        show();
+    it("an ordinary ended trial says nothing about other stores", async () => {
+        await showLocked();
         expect(screen.getByText("billing.lock.titleTrial")).toBeTruthy();
         expect(screen.queryByTestId("billing-lock-previous-store")).toBeNull();
     });
 
     // Fermi B12 item 2: the lock screen carries the trial report under its card.
-    it("puts the trial report under the lock card, with the lock's reason", () => {
-        show();
+    it("puts the trial report under the lock card, with the lock's reason", async () => {
+        await showLocked();
         expect(screen.getByTestId("trial-report-slot").textContent).toBe("lock:trial_ended");
         cleanup();
         state.lock = { ...LOCKED, reason: "unpaid" };
-        show();
+        await showLocked();
         expect(screen.getByTestId("trial-report-slot").textContent).toBe("lock:unpaid");
     });
 
     // Google Play's copy of the app (1.6): the lock and the plan, with no way to pay and no word on where.
-    it("in the Google Play app shows the lock with nothing that pays or changes plan", () => {
-        show();
+    it("in the Google Play app shows the lock with nothing that pays or changes plan", async () => {
+        await showLocked();
         expect(screen.getByText("billing.lock.changePlan")).toBeTruthy();
         expect(screen.getByText("billing.lock.topUp")).toBeTruthy();
         cleanup();
         state.playApp = true;
         state.lock = { ...LOCKED, previous_store: true };
-        show();
+        await showLocked();
         expect(screen.getByTestId("billing-lock-screen")).toBeTruthy();
         expect(screen.queryByText("billing.lock.changePlan")).toBeNull();
         expect(screen.queryByText("billing.lock.topUp")).toBeNull();

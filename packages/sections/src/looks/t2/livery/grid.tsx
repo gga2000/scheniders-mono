@@ -1,0 +1,100 @@
+// Livery's shelf: wide painted panels between pairs of tall ones, each a
+// soft colour with the photo large on it, the price on a number plate, and
+// two racing stripes running off the wide panels.
+
+import type { LookCardProps, LookGrid } from "../../types";
+import { formatPrice, formatPercent } from "../../../helpers/format";
+import { StoreLink } from "../../../helpers/store-context";
+import { readingTextClass } from "../../../helpers/reading";
+import { cn } from "../../../helpers/utils";
+import { AddButton } from "../add.lazy";
+import { cardFacts, flow, t2String, toAddItem, WIDE_BOX } from "../kit";
+import { Pic } from "../pic";
+import { PricePlate } from "./plate";
+import { Paint } from "../paint";
+import { LIVERY_PARTS } from "./css";
+
+function LiveryCard({ product, locale, index, priority, lowStockThreshold }: LookCardProps) {
+  const f = cardFacts(product, lowStockThreshold);
+  const lead = index % 8 === 0;
+  const wide = lead || index % 8 === 5;
+  const add = !f.soldOut && !f.needsChoice && (
+    <AddButton
+      item={toAddItem(product)}
+      locale={locale}
+      label={wide}
+      className={cn("rounded-[14px] bg-bk-primary font-bk-body font-bold text-bk-on-primary", wide ? "h-14 px-7 text-[17px]" : "h-11 w-11")}
+      stepperClassName={cn("rounded-[14px] bg-bk-primary text-bk-on-primary", wide ? "h-14 min-w-[132px]" : "h-11")}
+    />
+  );
+  return (
+    <article className={cn("group relative flex flex-col overflow-hidden rounded-[26px] bg-bk-surface-alt", wide && "col-span-2", lead && "lg:row-span-2 lg:min-h-[520px]")}>
+      <Paint look="livery" css={LIVERY_PARTS} />
+      {wide && <span aria-hidden="true" className="lv-stripes absolute -inset-y-1/4 end-[4%] w-[15%]" />}
+      <div className={cn("relative", wide ? "mb-4 me-[27%] ms-4 mt-5 aspect-square lg:mb-4 lg:me-[24%] lg:ms-6 lg:mt-6 lg:aspect-auto lg:min-h-72 lg:flex-1" : "mx-2 mb-3 mt-11 aspect-[6/5] lg:m-7 lg:mt-14 lg:aspect-auto lg:min-h-[190px] lg:flex-1")}>
+        <Pic
+          src={product.image_url}
+          alt=""
+          priority={priority}
+          sizes={wide ? "(max-width:1024px) 90vw, 45vw" : "(max-width:1024px) 45vw, 22vw"}
+          className={cn("transition-transform duration-500 group-hover:-translate-x-2 motion-reduce:transition-none", index > 1 && "lv-pass", f.soldOut && "opacity-40 grayscale")}
+        />
+      </div>
+      {!wide && add && <span className="absolute start-2.5 top-2.5 z-10">{add}</span>}
+      <div className={cn("relative mt-auto p-4 pt-0", wide && "p-5 pt-0 lg:p-10 lg:pt-0")}>
+        <h3 className={cn("line-clamp-2 font-bk-display text-[17px] font-bold leading-[1.35] text-bk-ink lg:text-[21px]", wide && "text-[34px] font-black leading-[1.15] lg:text-[36px]", lead && "lg:text-[60px]", readingTextClass(locale))}>
+          <StoreLink href={f.href} className="after:absolute after:inset-0 after:content-['']">
+            {f.name}
+          </StoreLink>
+        </h3>
+        {f.off !== null && (
+          <p className={cn("mt-1 font-bk-body text-[13px] tabular-nums text-bk-ink-soft", readingTextClass(locale))}>
+            <s>
+              <bdi>{formatPrice(product.compare_at_price ?? 0, locale)}</bdi>
+            </s>{" "}
+            <bdi className="font-bold text-bk-ink">{formatPercent(f.off, locale)}</bdi>
+          </p>
+        )}
+        {(f.soldOut || f.low) && <p className="mt-1 font-bk-body text-[13px] font-bold text-bk-ink">{f.soldOut ? t2String("sold_out", locale) : t2String("left", locale, { n: f.left })}</p>}
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+          <PricePlate price={product.price} locale={locale} big={wide} />
+          {wide && add && <span className="relative z-10">{add}</span>}
+        </div>
+      </div>
+    </article>
+  );
+}
+
+export const liveryGrid: LookGrid = {
+  Card: LiveryCard,
+  gridClassName: "-mx-1.5 grid grid-flow-dense grid-cols-2 gap-2.5 lg:mx-0 lg:grid-cols-4 lg:gap-4",
+  boxClassName: WIDE_BOX,
+  moreClassName: "w-full justify-between font-bk-display lg:w-auto lg:min-w-[420px] min-h-[68px] rounded-[20px] bg-bk-primary px-6 text-[21px] font-black text-bk-on-primary lg:min-h-20",
+  Heading: ({ heading, subheading, locale }) => (
+    <div className={cn("mb-6 mt-10 lg:mb-10 lg:mt-20", flow(locale))}>
+      {heading && (
+        <h2 data-i18n-field="heading_i18n" className="text-balance font-bk-display text-[clamp(48px,14.5vw,128px)] font-black leading-[1.08] text-bk-ink">
+          {heading}
+        </h2>
+      )}
+      {subheading && (
+        <p data-i18n-field="subheading_i18n" className="mt-2 font-bk-body text-[16px] text-bk-ink">
+          {subheading}
+        </p>
+      )}
+    </div>
+  ),
+  CategoryHead: ({ ctx }) => {
+    const { locale } = ctx.runtime;
+    return (
+      <div className={cn("relative mb-6 overflow-hidden px-4 pb-6 pt-12 lg:px-10 lg:pb-10 lg:pt-20", flow(locale))}>
+        <Paint look="livery" css={LIVERY_PARTS} />
+        <span aria-hidden="true" className="lv-stripes lv-in absolute -inset-y-1/2 end-[14%] w-[88px] [--from:-300%] lg:w-[190px]" />
+        <h1 className="relative font-bk-display text-[clamp(64px,20vw,200px)] font-black leading-[1.08] text-bk-ink">
+          {ctx.category?.name}
+        </h1>
+        {ctx.category?.description && <p className="relative mt-3 max-w-prose font-bk-body text-[16px] leading-relaxed text-bk-ink">{ctx.category.description}</p>}
+      </div>
+    );
+  },
+};
