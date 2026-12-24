@@ -69,7 +69,7 @@ export const ORDER_FAQ: PackFaqItem[] = [
 ];
 
 export const MAY_LIKE: I18nString = { ar: "ممكن يعجبك", en: "You may also like", ku: "لەوانەیە بەدڵت بێت" };
-export const ADD_TO_CART: I18nString = { ar: "أضف للسلة", en: "Add to cart", ku: "بخە ناو سەبەتە" };
+export const ADD_TO_CART: I18nString = { ar: "ضيف للسلة", en: "Add to cart", ku: "بخە ناو سەبەتە" };
 
 /** What happens after an order in every store on the platform. */
 export const ORDER_STEPS: { title_i18n: I18nString; body_i18n: I18nString }[] = [

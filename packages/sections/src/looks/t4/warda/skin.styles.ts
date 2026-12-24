@@ -1,14 +1,20 @@
+import { PDP } from "../shell/product-page.styles";
+
 // Photos keep their own coloured ground, so nothing frames them; the gift
 // button is the ribbon.
 const S = "[data-store-root]:has(.t4w-head)";
 
 export const WARDA_SKIN_CSS = `
+${S}{--t4-head:700}
+${S} [data-brand-story=plain]>div:has(>img){aspect-ratio:1;background:none;overflow:visible}
+${S} [data-brand-story=plain]>div:has(>img)>img{object-fit:contain;filter:drop-shadow(0 1.4rem 1.2rem color-mix(in srgb,var(--bk-ink) 32%,transparent))}
 ${S}{--t4-photo:.75}
 ${S} .bento-card{box-shadow:none!important}
 ${S} [data-section-type=pdp_gallery] section{padding:0}
 ${S} [data-section-type=pdp_gallery] .bento-card{border:0!important;border-radius:0!important}
 ${S} [data-section-type=pdp_gallery] .bento-card img{object-fit:cover!important}
 ${S} [data-section-type=pdp_add_to_cart] :is(button,div){border-radius:0!important}
+${S} [data-catalog-rail] button{border-radius:0!important}
 ${S} [data-section-type=pdp_info_block] h1{font-weight:700;font-size:clamp(2.3rem,10.5vw,3.75rem);line-height:1.45}
 ${S} [data-gift-teaser]{padding:3.5rem 0 0!important}
 ${S} [data-gift-teaser]>div{border-radius:0!important;max-width:none!important;min-height:21rem!important;padding:3rem 1.25rem!important;background:var(--bk-accent)!important;color:var(--bk-on-accent)!important}
@@ -19,4 +25,13 @@ ${S} [data-gift-teaser] [data-gc=float]{width:min(56vw,21rem)!important;height:m
 ${S} [data-gift-teaser] [data-gc=float]>span:first-child{border-radius:0!important}
 ${S} [data-gift-cta] button{border-radius:0!important;background:var(--bk-secondary)!important;color:var(--bk-on-secondary)!important}
 @media (min-width:900px){${S} [data-gift-teaser]>div{min-height:27rem!important;padding:5rem max(2.5rem,calc((100% - 72rem)/2))!important}${S} [data-gift-teaser] [data-gc=float]{inset-inline-end:max(4rem,calc((100% - 66rem)/2))!important}}
+/* a wide screen sets it like a card: the name, the flowers, the order */
+@media (min-width:1200px){
+${S}${PDP}{grid-template-columns:[full-start] minmax(2.5rem,1fr) [name-start] minmax(0,21rem) [name-end] 3.5rem [photo-start] minmax(0,36rem) [photo-end] 3.5rem [side-start] minmax(0,21rem) [side-end] minmax(2.5rem,1fr) [full-end]}
+${S}${PDP}:is(:lang(ar),:lang(ckb),:lang(ku)){grid-template-columns:[full-start] minmax(2.5rem,1fr) [side-start] minmax(0,21rem) [side-end] 3.5rem [photo-start] minmax(0,36rem) [photo-end] 3.5rem [name-start] minmax(0,21rem) [name-end] minmax(2.5rem,1fr) [full-end]}
+${S}${PDP}>div:has(>[data-section-type=pdp_info_block]){grid-column:name;grid-row:2/span 60;align-self:center;padding:0}
+${S}${PDP}>div:has(>[data-section-type=pdp_gallery]){grid-row:2/span 60;padding-block:1rem 0}
+${S}${PDP}>div:has(>[data-section-type=pdp_variants]){padding-top:clamp(2rem,22svh,13rem)}
+${S} [data-section-type=pdp_info_block] h1{font-size:4.75rem;line-height:1.35}
+}
 `;

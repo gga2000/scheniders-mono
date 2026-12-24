@@ -1,10 +1,8 @@
 "use client";
 
 import { useId, useMemo, useState } from "react";
-import { pixelContentsFromItems, type LocaleCode } from "@scheniders/shared";
-import { useCart } from "../../../helpers/cart-store";
+import type { LocaleCode } from "@scheniders/shared";
 import { formatPrice } from "../../../helpers/format";
-import { trackPixel } from "../../../helpers/pixels";
 import { MaterialIcon } from "../../../helpers/primitives";
 import { readsRtl } from "../../../helpers/reading";
 import { cn } from "../../../helpers/utils";
@@ -12,6 +10,7 @@ import { LookStyle } from "../shell/look-style";
 import { Photo } from "../shell/photo";
 import { Price } from "../shell/price";
 import { t4String } from "../shell/strings";
+import { useAddAll } from "../shell/use-add-all";
 import { BASKET_LIST_CSS } from "./basket-list.styles";
 import { amountIn, matchLine, splitList, type ListItem } from "./match-list";
 
@@ -36,7 +35,7 @@ export function BasketListClient({
   const [draft, setDraft] = useState("");
   const [added, setAdded] = useState(false);
   const inputId = useId();
-  const addItem = useCart((s) => s.addItem);
+  const addAll = useAddAll();
 
   const rows = useMemo(
     () => lines.map((line) => ({ line, item: matchLine(line, items), qty: amountIn(line) })),
@@ -56,22 +55,7 @@ export function BasketListClient({
   };
 
   const buyAll = () => {
-    for (const { item, qty } of buying) {
-      addItem({
-        product_id: item.id,
-        variant_id: null,
-        name: item.name,
-        variant_name: null,
-        price: item.price,
-        quantity: qty,
-        image_url: item.image,
-        base_price: item.price,
-      });
-    }
-    trackPixel(
-      "AddToCart",
-      pixelContentsFromItems(buying.map(({ item, qty }) => ({ product_id: item.id, price: item.price, quantity: qty }))),
-    );
+    addAll(buying);
     // What could not be added stays on the paper.
     setLines(rows.filter((r) => !buying.some((b) => b.item === r.item)).map((r) => r.line));
     setAdded(true);

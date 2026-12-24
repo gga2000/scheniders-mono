@@ -18,12 +18,12 @@ export function Price({
   const was = compareAt != null && discountPercent(price, compareAt) !== null ? formatPriceParts(compareAt, locale) : null;
   return (
     <span className={className} data-t4-price>
-      <bdi className="tabular-nums">
+      <bdi>
         {now.amount} <small>{now.currency}</small>
       </bdi>
       {was && (
         <s>
-          <bdi className="tabular-nums">{was.amount}</bdi>
+          <bdi>{was.amount}</bdi>
         </s>
       )}
     </span>

@@ -24,6 +24,16 @@ export interface T4Look {
     /** Extra sections: a cart bar while browsing, a gift button on the product page … */
     browseExtras?: (s: SectionFactory) => SectionInstance[];
     productExtras?: (s: SectionFactory) => SectionInstance[];
+    /** How the product's own words are drawn on its page (product_story). */
+    story_style: "wall" | "syrup" | "packet" | "tags" | "notebook";
+    /** The look's own sections after the product's story. */
+    productAfter?: (s: SectionFactory) => SectionInstance[];
+    /** The photo on the page about the shop. */
+    aboutPhoto: string;
+    /** The heading over the related products. */
+    related?: I18nString;
+    /** How many of them: one full row of the look's grid on a computer. */
+    relatedCount?: number;
     productPhoto?: "square" | "portrait";
     showSearch?: boolean;
 }
@@ -111,9 +121,20 @@ export function buildT4(look: T4Look): StoreTemplate {
                     column: true,
                     items: POLICIES.map((p) => ({ title_i18n: p.title_i18n, body_i18n: p.body_i18n })),
                 }),
-                grid({ query: { sort: "newest", limit: 4, sold_out_last: true, same_category: true }, heading_i18n: MAY_LIKE }),
+                s("product_story", { story_style: look.story_style }),
+                ...(look.productAfter?.(s) ?? []),
+                grid({
+                    query: {
+                        sort: "newest",
+                        limit: look.relatedCount ?? 4,
+                        sold_out_last: true,
+                        same_category: true,
+                        fill_from_all: true,
+                    },
+                    heading_i18n: look.related ?? MAY_LIKE,
+                }),
             ],
-            ...storyPages(s, pack, { link: { label_i18n: look.shopLabel, href: "/products" }, faq: [...FAQ, ...ORDER_FAQ] }),
+            ...storyPages(s, pack, { link: { label_i18n: look.shopLabel, href: "/products" }, faq: [...FAQ, ...ORDER_FAQ], photo: look.aboutPhoto }),
             ...commercePages(s, { lookId: look.id, trust: TRUST }),
             cart: [s("cart_line_items", { style: "soft" }), s("cart_summary", { style: "soft" }), trust(), s("sticky_cta_bar", { style: "soft" })],
             checkout: [s("checkout_form", { style: "soft" }), s("checkout_order_summary", { style: "soft" }), trust()],

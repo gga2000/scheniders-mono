@@ -6,7 +6,18 @@ import { lookExampleImage, type LookExample } from "./types";
 type Feature = [arTitle: string, arBody: string, enTitle: string, enBody: string];
 type Row = [name: string, ar: string, en: string, price: number, descAr: string, descEn: string, features?: Feature[]];
 
-function set(templateId: string, rows: Row[]): LookExample[] {
+/** Width and height, cm, of the home pieces that stand on the floor: they
+ *  are drawn against a wall. */
+const HOME_SIZES: Record<string, [width: number, height: number]> = {
+  armchair: [82, 74],
+  "coffee-table": [90, 32],
+  "floor-lamp": [45, 150],
+  bed: [180, 85],
+  "dining-table": [130, 75],
+  chair: [48, 78],
+};
+
+function set(templateId: string, rows: Row[], sizes: Record<string, [number, number]> = {}): LookExample[] {
   return rows.map(([photo, ar, en, price, descAr, descEn, features = []]) => ({
     slug: `${templateId.slice(3)}-${photo}`,
     name_i18n: { ar, en },
@@ -17,6 +28,7 @@ function set(templateId: string, rows: Row[]): LookExample[] {
       body_i18n: { ar: ab, en: eb },
     })),
     image_url: lookExampleImage(templateId, photo),
+    ...(sizes[photo] ? { dimensions: { width_cm: sizes[photo][0], depth_cm: null, height_cm: sizes[photo][1] } } : {}),
   }));
 }
 
@@ -30,7 +42,7 @@ export const T4_EXAMPLES: Record<string, LookExample[]> = {
     ["dining-table", "طاولة طعام مدورة", "Round dining table", 420000, "للأربعة مرتاحين ولستة إذا إجوا الخطار. رجل وحدة بالنص، فما أحد ينحصر.", "Comfortable for four and six when guests come. One leg in the middle, so no one gets the corner."],
     ["chair", "كرسي طعام مقوّس", "Curved dining chair", 95000, "ظهر خشب محني قطعة وحدة، خفيف وتشيله بإيد وحدة.", "A back bent from one piece of wood, light enough to lift with one hand."],
     ["pendant", "ثريا خيزران", "Rattan pendant", 62000, "منسوجة باليد، ومن تشتغل ترسم ظلها على الحايط.", "Woven by hand; when it is on, it draws its shadow on the wall."],
-  ]),
+  ], HOME_SIZES),
   t4_siniya: set("t4_siniya", [
     ["baklava", "بقلاوة بالفستق", "Pistachio baklava", 18000, "ورق رفيع، فستق خشن، وشيرة على كدّها. الصينية كيلو.", "Thin sheets, coarse pistachio and just enough syrup. The tray is one kilo.", [["كيلو", "تكفي ثمانية تقريباً.", "One kilo", "Enough for about eight."]]],
     ["kunafa", "كنافة ناعمة", "Fine kunafa", 15000, "وجه برتقالي وحواف مقرمشة. سخّنها دقيقتين قبل التقديم.", "Orange on top and crisp at the edges. Warm it for two minutes before serving."],

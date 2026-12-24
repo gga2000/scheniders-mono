@@ -1,7 +1,7 @@
 // Store template — Sella («سلة»), grocery.
 // The shopper writes their list on paper and every line finds its product;
-// the categories are shelves with yellow price labels, and the page ends in
-// a till receipt.
+// the categories are shelves with yellow price labels, a dish brings its
+// ingredients with it, and the page ends in a till receipt.
 
 import { buildT4 } from "./build";
 import { foodPack } from "../content-packs/food";
@@ -44,13 +44,18 @@ export const sellaTemplate = buildT4({
             ku: "بازاڕی گەڕەک، بەڵام لە مۆبایلەکەت. لیستەکەت بنووسە، ئێمە ئامادەی دەکەین، و کاتێک دەگات بە کاش پارە بدە.",
         },
     },
+    aboutPhoto: "/example-products/looks/t4_sella/crates.webp",
     shopLabel: { ar: "شوف كل المنتجات", en: "See all products", ku: "هەموو بەرهەمەکان ببینە" },
     showSearch: true,
+    story_style: "packet",
+    relatedCount: 5,
+    productAfter: (s) => [s("dish_basket")],
     browseExtras: (s) => [s("cart_bar")],
     home: (s, grid) => [
         s("basket_list"),
         s("market_shelves"),
-        grid({ heading_i18n: { ar: "وصل للسوق", en: "New in the market", ku: "نوێ لە بازاڕ" } }),
+        s("dish_basket"),
+        grid({ heading_i18n: { ar: "وصل للسوق", en: "New in the market", ku: "نوێ لە بازاڕ" }, query: { sort: "newest", limit: 6, sold_out_last: true } }),
         s("cart_bar"),
     ],
 });

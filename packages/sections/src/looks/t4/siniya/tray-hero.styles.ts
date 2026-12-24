@@ -11,7 +11,7 @@ export const TRAY_HERO_CSS = `
 [data-bk-motion=reduce] .t4th-spin{animation:none}
 @keyframes t4th-spin{to{rotate:-100deg}}
 @media (min-width:900px){
-.t4th{min-height:calc(100svh - 4.75rem);text-align:start;display:grid;align-items:center}
+.t4th{min-height:calc(100svh - 4.75rem);text-align:var(--t4-side,start);display:grid;align-items:center}
 .t4th-words{padding:3rem 5vw 0;width:48%}
 .t4th h1{font-size:clamp(5rem,9.4vw,11rem)}
 .t4th-words p{font-size:1.4rem;max-width:28rem}

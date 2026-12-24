@@ -719,6 +719,7 @@ export const ARABIC_GOOGLE_FONTS: readonly string[] = [
     "Noto Sans Arabic",
     "Changa",
     "El Messiri",
+    "Estedad",
     "Amiri",
     "Rubik",
 ];

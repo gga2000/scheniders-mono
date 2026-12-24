@@ -69,6 +69,7 @@ function toProduct(e: LookExample, tenantId: string, locale: LocaleCode, order: 
     image_url: e.image_url,
     gallery_urls: e.gallery_urls ?? [],
     ...exampleOptions(e, locale),
+    dimensions: e.dimensions ?? null,
     feature_cards: e.features.map((f) => ({
       title: pick(f.title_i18n, locale),
       body: pick(f.body_i18n, locale),

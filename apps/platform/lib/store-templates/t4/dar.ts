@@ -1,7 +1,8 @@
 // Store template — Dar («دار»), home and furniture.
 // The shop is a house: scrolling opens a door from one room into the next,
-// the pieces hang on one continuous wall with no gaps and no corners, and
-// the order's steps are walked on a drawn floor plan.
+// the pieces hang on one continuous wall with no gaps and no corners, a
+// drawn wall answers «will it fit?» in centimetres, and the order's steps
+// are walked on a floor plan.
 
 import { buildT4 } from "./build";
 import { furniturePack } from "../content-packs/furniture";
@@ -44,15 +45,20 @@ export const darTemplate = buildT4({
             ku: "پارچە بۆ ماڵ هەڵدەبژێرین و وەک خۆیان وێنەیان دەگرین. پێش داواکردن دەربارەی قەبارە و ڕەنگ بپرسە، و کاتێک دەگات بە کاش پارە بدە.",
         },
     },
+    aboutPhoto: "/example-products/looks/t4_dar/room-living.webp",
     shopLabel: { ar: "شوف كل القطع", en: "See every piece", ku: "هەموو پارچەکان ببینە" },
     productPhoto: "portrait",
+    story_style: "wall",
+    relatedCount: 3,
+    productAfter: (s) => [s("room_fit", { paint: "dark" })],
     home: (s, grid) => [
         s("room_walk"),
         grid({
-            heading_i18n: { ar: "على الحايط هسه", en: "On the wall now", ku: "ئێستا لەسەر دیوارەکە" },
+            heading_i18n: { ar: "كل قطعة إلها مكان", en: "A place for every piece", ku: "هەر پارچەیەک جێی خۆی هەیە" },
             see_all_href: "/products",
             see_all_label_i18n: { ar: "شوف كل القطع", en: "See every piece", ku: "هەموو پارچەکان ببینە" },
         }),
+        s("room_fit"),
         s("floor_plan_steps"),
     ],
 });

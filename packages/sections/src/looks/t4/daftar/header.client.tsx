@@ -5,6 +5,7 @@ import { chromeString } from "../../../helpers/chrome-strings";
 import { MaterialIcon } from "../../../helpers/primitives";
 import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
+import { BASE_CSS } from "../shell/base.styles";
 import { Logo } from "../shell/logo";
 import { LookStyle } from "../shell/look-style";
 import { MENU_CSS } from "../shell/menu.styles";
@@ -20,6 +21,7 @@ export function DaftarHeader(props: LookHeaderProps) {
   const chrome = useChrome(props);
   return (
     <>
+      <LookStyle id="base" css={BASE_CSS} />
       <LookStyle id="menu" css={MENU_CSS} />
       <LookStyle id="product-page" css={PRODUCT_PAGE_CSS} />
       <LookStyle id="daftar" css={DAFTAR_CSS + DAFTAR_SKIN_CSS} />

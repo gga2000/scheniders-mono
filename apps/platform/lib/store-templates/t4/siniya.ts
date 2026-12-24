@@ -1,7 +1,7 @@
 // Store template — Siniya («صينية»), sweets and food.
 // A tray larger than the screen turns as the shopper scrolls, syrup runs
-// down from the header, and every sweet is a plate with its price on a
-// paper flag.
+// down from the header, every sweet is a plate with its price on a paper
+// flag, and the shopper lays the plates out on a table before ordering.
 
 import { buildT4 } from "./build";
 import { foodPack } from "../content-packs/food";
@@ -44,7 +44,10 @@ export const siniyaTemplate = buildT4({
             ku: "فرۆشگایەکی شیرینی کە سینیی پڕی خۆش دەوێت. ئەوەی حەزت لێیە هەڵبژێرە، بۆ بڕی زیاتر پرسیارمان لێ بکە، و کاتێک دەگات بە کاش پارە بدە.",
         },
     },
+    aboutPhoto: "/example-products/looks/t4_siniya/kleicha.webp",
     shopLabel: { ar: "شوف كل الحلويات", en: "See all the sweets", ku: "هەموو شیرینییەکان ببینە" },
+    story_style: "syrup",
+    productAfter: (s) => [s("guest_table")],
     browseExtras: (s) => [s("cart_bar")],
     home: (s, grid) => [
         s("sweet_tray_hero"),
@@ -53,20 +56,8 @@ export const siniyaTemplate = buildT4({
             heading_i18n: { ar: "شنو تشتهي؟", en: "What do you fancy?", ku: "حەزت لە چییە؟" },
         }),
         s("drip_band"),
-        s("drip_band", {
-            heading_i18n: { ar: "علبة للخطار", en: "A box for guests", ku: "قوتوویەک بۆ میوان" },
-            body_i18n: {
-                ar: "رايح عزيمة أو عندك مناسبة؟ راسلنا بالعدد ونرتبها وياك.",
-                en: "Going to a dinner or hosting one? Message us with the number and we plan it with you.",
-                ku: "بۆ میوانداری یان بۆنە؟ ژمارەکەمان بۆ بنێرە و لەگەڵت ڕێکی دەخەین.",
-            },
-            image_url: "/example-products/looks/t4_siniya/box.webp",
-            tone: "accent",
-            edge: "scallop",
-            photo_side: "end",
-            cta_label_i18n: { ar: "شوف كل الحلويات", en: "See all the sweets", ku: "هەموو شیرینییەکان ببینە" },
-        }),
-        s("order_timeline", { tone: "light", heading_i18n: { ar: "شلون توصلك؟", en: "How it reaches you", ku: "چۆن دەگاتە لات؟" }, kicker_i18n: undefined }),
+        s("guest_table"),
+        s("doily_steps"),
         s("cart_bar"),
     ],
 });

@@ -5,9 +5,12 @@
 export const SQUARES =
   "linear-gradient(var(--bk-surface-alt) 1px,transparent 1px) 0 0/1.5rem 1.5rem,linear-gradient(90deg,var(--bk-surface-alt) 1px,transparent 1px) 0 0/1.5rem 1.5rem";
 
+/** The torn ends of a strip of tape. */
+export const TORN = "polygon(0 0,3% 25%,0 50%,3% 75%,0 100%,100% 100%,97% 75%,100% 50%,97% 25%,100% 0)";
+
 /** A strip of paper tape. */
 export const TAPE_CSS = `
-.t4n-tape{position:absolute;z-index:1;width:5.5rem;height:1.6rem;background:color-mix(in srgb,var(--bk-accent) 82%,transparent);clip-path:polygon(0 0,3% 25%,0 50%,3% 75%,0 100%,100% 100%,97% 75%,100% 50%,97% 25%,100% 0);pointer-events:none}
+.t4n-tape{position:absolute;z-index:1;width:5.5rem;height:1.6rem;background:color-mix(in srgb,var(--bk-accent) 82%,transparent);clip-path:${TORN};pointer-events:none}
 `;
 
 export const DAFTAR_CSS = `${TAPE_CSS}
@@ -33,7 +36,7 @@ export const DAFTAR_CSS = `${TAPE_CSS}
 .t4n-menu .t4-menu-photo{border-radius:.25rem}
 
 .t4n-grid{display:grid;grid-template-columns:1fr 1fr;gap:1.6rem .8rem;padding-bottom:3rem}
-.t4n-card{position:relative;display:flex;flex-direction:column;height:100%;background:repeating-linear-gradient(transparent 0 calc(1.9rem - 1px),var(--bk-surface-alt) calc(1.9rem - 1px) 1.9rem) 0 100%/100% auto,var(--bk-surface);color:var(--bk-ink);box-shadow:0 0 0 1px var(--bk-surface-alt),0 .6rem 1rem -.6rem color-mix(in srgb,var(--bk-ink) 45%,transparent);transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+.t4n-card{position:relative;display:flex;flex-direction:column;height:100%;background:repeating-linear-gradient(transparent 0 calc(1.9rem - 1px),var(--bk-surface-alt) calc(1.9rem - 1px) 1.9rem) 0 100%/100% 5.7rem no-repeat,var(--bk-surface);color:var(--bk-ink);box-shadow:0 0 0 1px var(--bk-surface-alt),0 .6rem 1rem -.6rem color-mix(in srgb,var(--bk-ink) 45%,transparent);transition:transform .35s cubic-bezier(.2,.8,.2,1)}
 .t4n-grid>*:nth-child(3n+2) .t4n-card{transform:rotate(.9deg)}
 .t4n-grid>*:nth-child(3n) .t4n-card{transform:rotate(-.8deg)}
 .t4n-card:hover{transform:rotate(0) translateY(-.4rem)!important}
@@ -47,6 +50,8 @@ export const DAFTAR_CSS = `${TAPE_CSS}
 .t4n-price{font-family:var(--bk-font-display);font-weight:700;font-size:1.2rem;line-height:1.3}
 .t4n-price small{font-size:.65em;font-weight:500}
 .t4n-price s{display:block;font-size:.75em;font-weight:500;opacity:.75}
+/* photos on white paper sink into the page: no box around the thing */
+.t4n-shot img{mix-blend-mode:multiply;filter:brightness(1.07)}
 .t4n-act{position:relative;z-index:1}
 .t4n-act [data-catalog-add],.t4n-act [data-catalog-stepper],.t4n-act [data-catalog-stepper] button{border-radius:.3rem}
 .t4n-act>a{display:inline-flex;align-items:center;min-height:2.75rem;padding-inline:.8rem;border-radius:.3rem;background:var(--bk-primary);color:var(--bk-on-primary);font-weight:700}
@@ -66,11 +71,12 @@ export const DAFTAR_CSS = `${TAPE_CSS}
 .t4n-label dd{flex:1;border-bottom:1.5px dotted var(--bk-ink);font-family:var(--bk-font-display);font-weight:700;font-size:1.15rem;line-height:1.6;padding-inline:.25rem}
 .t4n-label div:first-child dd{font-size:1.9rem;line-height:1.4}
 .t4n-foot-tag{margin-top:1.5rem;font-size:1.0625rem;line-height:1.7}
-.t4n-foot-cols{display:grid;grid-template-columns:1fr 1fr;gap:1.5rem 1rem;margin-top:1.75rem}
+.t4n-foot-cols{columns:2;column-gap:1rem;margin-top:1.5rem}
+.t4n-foot-cols>*{break-inside:avoid;padding-bottom:1.25rem}
 .t4n-foot-cols h3{font-family:var(--bk-font-display);font-weight:700;font-size:1.2rem;color:var(--bk-accent)}
 .t4n-foot-cols a,.t4n-foot-wa{display:inline-flex;align-items:center;min-height:2.75rem}
 .t4n-foot a:hover{text-decoration:underline;text-underline-offset:.35em}
-.t4n-foot-rights{margin-top:1.5rem;font-size:.875rem}
-@media (min-width:900px){.t4n-foot{padding-block:5rem 2rem;padding-inline-start:6rem}.t4n-foot::before{width:3.25rem}.t4n-foot-top{display:grid;grid-template-columns:minmax(0,30rem) 1fr;gap:4rem;align-items:start}.t4n-foot-cols{grid-template-columns:repeat(3,1fr);margin-top:0}}
+.t4n-foot-rights{margin-top:.75rem;font-size:.875rem}
+@media (min-width:900px){.t4n-foot{padding-block:5rem 2rem;padding-inline-start:6rem}.t4n-foot::before{width:3.25rem}.t4n-foot-top{display:grid;grid-template-columns:minmax(0,30rem) 1fr;gap:4rem;align-items:start}.t4n-foot-cols{display:grid;grid-template-columns:repeat(3,1fr);margin-top:0}}
 @media (prefers-reduced-motion:reduce){.t4n-card,.t4n-tabs a,.t4n-cart b{transition:none}}
 `;

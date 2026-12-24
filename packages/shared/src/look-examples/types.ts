@@ -1,4 +1,5 @@
 import type { ExampleProduct } from "../example-products";
+import type { PieceSize } from "../piece-size";
 import type { I18nString } from "../types/store-config-v2";
 
 /**
@@ -14,6 +15,8 @@ export interface LookExample extends Omit<ExampleProduct, "features" | "gallery_
   colours?: { label_i18n: I18nString; hex: string }[];
   /** Sizes as the shop writes them ("M", "40"). */
   sizes?: string[];
+  /** The piece's outer size seen from the front, for looks that draw it. */
+  dimensions?: PieceSize;
 }
 
 export const lookExampleImage = (templateId: string, name: string) =>

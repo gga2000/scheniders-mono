@@ -1,7 +1,7 @@
 import { TAPE_CSS } from "./styles";
 
 export const NOTE_CSS = `${TAPE_CSS}
-.t4nn{--r:2.35rem;position:relative;background:repeating-linear-gradient(transparent 0 calc(var(--r) - 1px),color-mix(in srgb,var(--bk-primary) 26%,var(--bk-surface)) calc(var(--r) - 1px) var(--r)),var(--bk-surface);color:var(--bk-ink);padding-block:calc(var(--r)*2);overflow:hidden}
+.t4nn{--r:2.35rem;position:relative;background:repeating-linear-gradient(transparent 0 calc(var(--r) - 1px),color-mix(in srgb,var(--bk-primary) 26%,var(--bk-surface)) calc(var(--r) - 1px) var(--r)),var(--bk-surface);color:var(--bk-ink);padding-block:calc(var(--r)*2) var(--r);overflow:hidden}
 .t4nn::before{content:"";position:absolute;inset-block:0;inset-inline-start:3.4rem;width:3px;border-inline:1px solid var(--bk-secondary)}
 .t4nn-in{position:relative;max-width:70rem;margin-inline:auto;padding-inline:4.4rem 1rem}
 .t4nn-photo{position:relative;height:calc(var(--r)*8);margin-bottom:calc(var(--r)*1);rotate:1.6deg;max-width:24rem;border:.5rem solid var(--bk-surface);box-shadow:0 0 0 1px var(--bk-surface-alt),0 1.1rem 1.6rem -.9rem color-mix(in srgb,var(--bk-ink) 60%,transparent)}

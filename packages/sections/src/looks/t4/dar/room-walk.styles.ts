@@ -2,7 +2,8 @@ export const ROOM_WALK_CSS = `
 .t4rw{position:relative}
 .t4rw-stage{position:sticky;top:0;height:100svh;overflow:hidden;background:var(--bk-surface-alt)}
 .t4rw-room{position:absolute;inset:0;color:var(--bk-ink);--p:0}
-.t4rw-room[data-wall=dark]{color:var(--bk-on-secondary)}
+.t4rw-room{background:var(--bk-surface-alt)}
+.t4rw-room[data-wall=dark]{background:var(--bk-secondary);color:var(--bk-on-secondary)}
 .t4rw-room+.t4rw-room{clip-path:inset(calc((1 - var(--h))*74%) calc((1 - var(--w))*62%) calc((1 - var(--h))*26%) calc((1 - var(--w))*38%))}
 .t4rw-room>picture,.t4rw-room>picture img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .t4rw-room>picture{transform:scale(calc(1 + var(--z,0)*.22));transform-origin:38% 70%;will-change:transform}

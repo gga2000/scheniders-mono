@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200" role="img" aria-label="Try the pen section preview">
+  <rect x="0" y="0" width="320" height="200" rx="0" fill="#2333b8"/>
+  <rect x="196" y="18" width="96" height="14" rx="3" fill="#fbfcfe"/>
+  <g transform="rotate(-1.5 160 110)"><rect x="28" y="48" width="264" height="110" rx="0" fill="#fbfcfe"/><rect x="28" y="48" width="264" height="9" rx="0" fill="#d9301f"/><rect x="28" y="74" width="264" height="1" rx="0" fill="#b9c3ea"/><rect x="28" y="92" width="264" height="1" rx="0" fill="#b9c3ea"/><rect x="28" y="110" width="264" height="1" rx="0" fill="#b9c3ea"/><rect x="28" y="128" width="264" height="1" rx="0" fill="#b9c3ea"/><rect x="28" y="146" width="264" height="1" rx="0" fill="#b9c3ea"/><path d="M52 104c4-34 26-30 22 0s-18 20-8-4 32-40 30-6-20 28-10 2 32-40 30-6-20 28-10 2 34-36 34-6 30 0 44-6 40-8 62-2" fill="none" stroke="#2333b8" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <rect x="28" y="172" width="60" height="14" rx="3" fill="#ffc91f"/>
+  <rect x="96" y="172" width="60" height="14" rx="3" fill="#4a58c9"/>
+  <rect x="164" y="172" width="60" height="14" rx="3" fill="#4a58c9"/>
+  <circle cx="250" cy="179" r="7" fill="#d9301f"/>
+  <circle cx="272" cy="179" r="7" fill="#ffc91f"/>
+</svg>

@@ -68,6 +68,11 @@ const schema = z.object({
        * product when the product has no category. `.catch` like above.
        */
       same_category: z.boolean().optional().catch(undefined),
+      /**
+       * With `same_category` and a `limit`: when the category has fewer
+       * than that, the row is finished with the shop's other products.
+       */
+      fill_from_all: z.boolean().optional().catch(undefined),
     })
     .optional(),
   manual_product_ids: z.array(z.string()).optional(),
@@ -282,7 +287,17 @@ export function selectProducts(
     const merged = [...pinned, ...fill];
     return (props.query?.sold_out_last ? soldOutLast(merged) : merged).slice(0, limit);
   }
-  return selectAuto(sameCategoryPool(ctx, props.query), props.query, ctx.product?.id);
+  const own = selectAuto(sameCategoryPool(ctx, props.query), props.query, ctx.product?.id);
+  const limit = props.query?.limit;
+  if (!props.query?.fill_from_all || limit === undefined || own.length >= limit) return own;
+  const ownIds = new Set(own.map((p) => p.id));
+  const others = selectAuto(
+    ctx.products.filter((p) => !ownIds.has(p.id)),
+    props.query,
+    ctx.product?.id,
+  );
+  const row = [...own, ...others].slice(0, limit);
+  return props.query.sold_out_last ? soldOutLast(row) : row;
 }
 
 /** The products sharing a category with the viewed one, when asked for and known. */

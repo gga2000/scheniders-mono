@@ -464,10 +464,16 @@ export function GiftFlowClient({
   // A new gift starts a new card; the same gift reopened keeps what was typed.
   const lastItem = useRef<string | null>(null);
   useEffect(() => {
-    if (!productId || productId === lastItem.current) return;
+    if (!productId) return;
+    // Words written on the page's own card come with the gift.
+    const draft = useGiftFlow.getState().draft;
+    if (productId === lastItem.current) {
+      if (draft) setForm((f) => ({ ...f, message: draft }));
+      return;
+    }
     lastItem.current = productId;
     triggerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    setForm((f) => ({ ...emptyForm(payers[0] ?? "recipient"), from: f.from, fromPhone: f.fromPhone }));
+    setForm((f) => ({ ...emptyForm(payers[0] ?? "recipient"), message: draft, from: f.from, fromPhone: f.fromPhone }));
     setStep(0);
     setError("");
     setStatus("idle");

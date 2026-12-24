@@ -29,6 +29,8 @@ const SAME_THING = [
   ["جاي", "شاي", "چاي", "tea"],
   ["طماطة", "طماطم", "بندورة", "tomato"],
   ["خضرة", "خضروات", "كرفس", "معدنوس", "herbs"],
+  ["عدس", "lentils"],
+  ["خيار", "cucumbers", "cucumber"],
   ["بيض", "بيضة", "egg", "eggs"],
 ].map((names) => names.flatMap((name) => searchTokens(name)));
 

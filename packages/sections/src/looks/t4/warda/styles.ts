@@ -59,13 +59,14 @@ export const WARDA_CSS = `${MOODS_CSS}
 .t4w-foot-in{max-width:72rem;margin-inline:auto;text-align:center}
 .t4w-foot-name{font-family:var(--bk-font-display);font-weight:700;font-size:clamp(3.2rem,16vw,8.5rem);line-height:1.4;color:var(--bk-surface);text-wrap:balance}
 .t4w-foot-tag{font-size:1.125rem;line-height:1.8}
-.t4w-foot-cols{display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;text-align:start;margin-top:2.25rem}
+.t4w-foot-cols{columns:2;column-gap:1.5rem;text-align:var(--t4-side,start);margin-top:2.25rem}
+.t4w-foot-cols>*{break-inside:avoid;padding-bottom:1.25rem}
 .t4w-foot-cols h3{font-family:var(--bk-font-display);font-weight:700;font-size:1.3rem;line-height:1.7;color:var(--bk-surface)}
 .t4w-foot a{display:inline-flex;align-items:center;min-height:2.75rem}
 .t4w-foot a:hover{text-decoration:underline;text-underline-offset:.4em}
 .t4w-foot-contact{display:grid;align-content:start;justify-items:start}
 .t4w-foot-contact p{line-height:1.8}
-.t4w-foot-rights{margin-top:2rem;font-size:.875rem}
-@media (min-width:900px){.t4w-foot{margin-top:6rem}.t4w-foot-cols{grid-template-columns:repeat(4,1fr)}}
+.t4w-foot-rights{margin-top:1rem;font-size:.875rem}
+@media (min-width:900px){.t4w-foot{margin-top:6rem}.t4w-foot-cols{display:grid;grid-template-columns:repeat(auto-fit,12rem);justify-content:center;column-gap:3.5rem}}
 @media (prefers-reduced-motion:reduce){.t4w-head,.t4w-tag,.t4w-shot img,.t4w-cart b{transition:none}}
 `;

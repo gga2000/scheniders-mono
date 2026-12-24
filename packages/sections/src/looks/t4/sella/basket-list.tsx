@@ -15,13 +15,8 @@ import { resolveI18n } from "@scheniders/shared";
 import { i18nStringOptional, i18nStringSchema } from "../../../_schema";
 import { registerSection } from "../../../_registry";
 import type { SectionDefinition, SectionRenderContext } from "../../../_types";
-import { isBoxProduct } from "../../../helpers/box";
-import { liveProducts, toTile } from "../shell/product-tile";
 import { BasketListClient } from "./basket-list.lazy";
-import type { ListItem } from "./match-list";
-
-/** Enough for a neighbourhood shop, small enough for the page. */
-const MAX_ITEMS = 400;
+import { listItems } from "./list-items";
 
 const schema = z.object({
   heading_i18n: i18nStringSchema,
@@ -49,10 +44,7 @@ export function plainWord(name: string): string {
 
 function BasketListRender({ props, ctx }: { props: Props; ctx: SectionRenderContext }) {
   const locale = ctx.runtime.locale;
-  const items = liveProducts(ctx.products)
-    .filter((p) => !isBoxProduct(p))
-    .slice(0, MAX_ITEMS)
-    .map((p): ListItem => ({ ...toTile(p), words: [p.name, p.display_name ?? "", p.brand ?? ""].join(" ") }));
+  const items = listItems(ctx.products);
   const tries = [...new Set(items.filter((i) => i.left > 0 && !i.byVariant).map((i) => plainWord(i.name)))];
   return (
     <BasketListClient

@@ -28,7 +28,7 @@ export const SINIYA_CSS = `
 .t4s-menu .t4-menu-cats a{font-weight:800}
 .t4s-menu .t4-menu-photo{width:4rem;height:4rem}
 
-.t4s-grid{display:grid;grid-template-columns:1fr 1fr;gap:2.25rem .9rem;padding-bottom:2.75rem}
+.t4s-grid{display:grid;grid-template-columns:1fr 1fr;gap:1.9rem .9rem;padding-bottom:2.75rem}
 .t4s-grid>*:nth-child(even){transform:translateY(2.75rem)}
 .t4s-card{display:flex;flex-direction:column;align-items:center;text-align:center;color:var(--bk-ink)}
 .t4s-plate{position:relative;width:100%;aspect-ratio:1}
@@ -43,13 +43,14 @@ export const SINIYA_CSS = `
 .t4s-ltr .t4s-flag [data-t4-price]{padding:.5rem 1.05rem .42rem .45rem;clip-path:polygon(0 0,100% 0,calc(100% - .6rem) 50%,100% 100%,0 100%)}
 .t4s-flag small{font-size:.65em;font-weight:600}
 .t4s-flag s{font-size:.75em;font-weight:600;opacity:.8}
-.t4s-name{margin-top:.9rem;font-family:var(--bk-font-display);font-weight:700;font-size:1.2rem;line-height:1.35;text-wrap:balance}
+.t4s-name{margin-top:1.75rem;font-family:var(--bk-font-display);font-weight:700;font-size:1.2rem;line-height:1.35;text-wrap:balance}
 .t4s-name a::after{content:"";position:absolute;inset:0}
-.t4s-act{margin-top:.6rem;position:relative;z-index:1}
-.t4s-act [data-catalog-add]{width:3rem;height:3rem}
+.t4s-act{position:absolute;z-index:1;bottom:-1.35rem;inset-inline:0;display:flex;justify-content:center;pointer-events:none}
+.t4s-act>*{pointer-events:auto}
+.t4s-act [data-catalog-add]{width:3rem;height:3rem;box-shadow:0 0 0 .3rem var(--bk-surface)}
 .t4s-act>a{display:inline-flex;align-items:center;min-height:2.75rem;padding-inline:1.25rem;border-radius:99px;background:var(--bk-primary);color:var(--bk-on-primary);font-weight:700}
 .t4s-gone .t4s-disc{filter:saturate(.25) opacity(.6)}
-.t4s-act-out{display:inline-flex;align-items:center;min-height:2.75rem;font-weight:700}
+.t4s-act-out{inset-inline:auto;left:50%;translate:-50% 0;align-items:center;min-height:2.5rem;padding-inline:1.1rem;border-radius:99px;background:var(--bk-surface-alt);font-weight:700}
 .t4s-heading{padding:3.25rem 0 2.75rem;text-align:center}
 .t4s-heading :is(h1,h2){font-family:var(--bk-font-display);font-weight:800;font-size:clamp(3rem,14vw,6.5rem);line-height:1.08;text-wrap:balance}
 .t4s-heading p{margin-top:.6rem;font-size:1.0625rem;line-height:1.75;max-width:32rem;margin-inline:auto}

@@ -1,6 +1,9 @@
+import { useId } from "react";
+
 /** A small house drawn from above: the street, the front door, and the way
  *  to the living room, with a mark at each step of the order. */
 export function HousePlan({ steps }: { steps: number }) {
+  const walked = useId();
   const marks = [
     { x: 74, y: 392 },
     { x: 268, y: 392 },
@@ -11,6 +14,12 @@ export function HousePlan({ steps }: { steps: number }) {
   const route = "M74 392H250Q268 392 268 374V262Q268 236 244 224L150 168";
   return (
     <svg className="t4ps-plan" viewBox="0 0 440 430" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+      {/* the rooms in the colours of the walk: living, bedroom, dining */}
+      <g stroke="none">
+        <path className="t4ps-living" d="M44 38H232V238H44Z" />
+        <path className="t4ps-bed" d="M232 38H396V204H232Z" />
+        <path className="t4ps-dine" d="M44 238H232V322H44Z" />
+      </g>
       {/* outer walls, two lines thick, with the front door left open */}
       <path d="M240 330H36V30H404V330H298M240 322H44V38H396V322H298M240 330v-8M298 330v-8" />
       <path d="M298 322A56 56 0 0 0 242 266M242 266v56" strokeWidth="1" />
@@ -27,8 +36,10 @@ export function HousePlan({ steps }: { steps: number }) {
       <path d="M372 214v104M378 226h12v18h-12zM56 252v60h70v-22H78v-38zM60 292h12v12H60z" />
       {/* the street */}
       <path d="M0 372h440M0 418h440" strokeWidth="1" />
-      <path className="t4ps-route" d={route} />
-      <path className="t4ps-hide" d={route} pathLength="1" />
+      <mask id={walked} maskUnits="userSpaceOnUse" x="0" y="0" width="440" height="430">
+        <path className="t4ps-walked" d={route} pathLength="1" stroke="white" strokeWidth="9" />
+      </mask>
+      <path className="t4ps-route" d={route} mask={`url(#${walked})`} />
       {shown.map((m, i) => (
         <g key={`${m.x}-${m.y}`}>
           <circle className="t4ps-dot" cx={m.x} cy={m.y} r="14" />

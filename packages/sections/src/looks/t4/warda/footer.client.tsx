@@ -31,21 +31,27 @@ export function WardaFooter(props: LookFooterProps) {
               </ul>
             </div>
           ))}
-          <div className="t4w-foot-contact">
-            {f.phone && (
-              <a href={f.phone.href}>
-                <bdi className="tabular-nums">{f.phone.text}</bdi>
-              </a>
-            )}
-            {f.whatsappHref && (
-              <a href={f.whatsappHref} target="_blank" rel="noopener noreferrer">
-                {t4String("whatsapp", f.locale)}
-              </a>
-            )}
-            {f.address.map((line) => (
-              <p key={line}>{line}</p>
-            ))}
-          </div>
+          {(f.phone || f.whatsappHref || f.address.length > 0) && (
+            <div className="t4w-foot-contact">
+              {f.phone && (
+                <a href={f.phone.href}>
+                  <bdi className="tabular-nums">{f.phone.text}</bdi>
+                </a>
+              )}
+              {f.whatsappHref && (
+                <a
+                  href={f.whatsappHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  {t4String("whatsapp", f.locale)}
+                </a>
+              )}
+              {f.address.map((line) => (
+                <p key={line}>{line}</p>
+              ))}
+            </div>
+          )}
         </div>
         <FooterExtras data={f} />
         <p className="t4w-foot-rights">{f.rights}</p>

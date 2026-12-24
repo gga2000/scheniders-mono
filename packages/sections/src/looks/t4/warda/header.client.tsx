@@ -4,6 +4,7 @@ import type { LookHeaderProps } from "../../types";
 import { chromeString } from "../../../helpers/chrome-strings";
 import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
+import { BASE_CSS } from "../shell/base.styles";
 import { Logo } from "../shell/logo";
 import { LookStyle } from "../shell/look-style";
 import { MENU_CSS } from "../shell/menu.styles";
@@ -22,6 +23,7 @@ export function WardaHeader(props: LookHeaderProps) {
   const mood = useMood((s) => s.mood);
   return (
     <>
+      <LookStyle id="base" css={BASE_CSS} />
       <LookStyle id="menu" css={MENU_CSS} />
       <LookStyle id="product-page" css={PRODUCT_PAGE_CSS} />
       <LookStyle id="warda" css={WARDA_CSS + WARDA_SKIN_CSS} />

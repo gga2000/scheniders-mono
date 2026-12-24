@@ -19,11 +19,11 @@ export function SiniyaCard({ product, locale, priority }: LookCardProps) {
         <div className="t4s-flag">
           <Price price={t.price} compareAt={t.compareAt} locale={locale} />
         </div>
+        <CardAction product={product} tile={t} locale={locale} className="t4s-act" />
       </div>
       <h3 className="t4s-name">
         <StoreLink href={t.href}>{t.name}</StoreLink>
       </h3>
-      <CardAction product={product} tile={t} locale={locale} className="t4s-act" />
     </article>
   );
 }

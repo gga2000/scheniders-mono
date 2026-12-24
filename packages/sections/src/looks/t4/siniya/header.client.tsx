@@ -4,6 +4,7 @@ import type { LookHeaderProps } from "../../types";
 import { chromeString } from "../../../helpers/chrome-strings";
 import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
+import { BASE_CSS } from "../shell/base.styles";
 import { Logo } from "../shell/logo";
 import { LookStyle } from "../shell/look-style";
 import { MENU_CSS } from "../shell/menu.styles";
@@ -19,6 +20,7 @@ export function SiniyaHeader(props: LookHeaderProps) {
   const chrome = useChrome(props);
   return (
     <>
+      <LookStyle id="base" css={BASE_CSS} />
       <LookStyle id="menu" css={MENU_CSS} />
       <LookStyle id="product-page" css={PRODUCT_PAGE_CSS} />
       <LookStyle id="siniya" css={SINIYA_CSS + SINIYA_SKIN_CSS} />
