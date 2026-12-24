@@ -23,6 +23,7 @@ describe("Interakt inbound payload", () => {
         expect(extractResponseText(p.data)).toBe("إلغاء");
         expect(matchResponse("إلغاء")).toBe("cancelled");
         expect(matchResponse("إلغاء الطلب")).toBe("cancelled");
+        expect(matchResponse("الغاء تأكيد الطلب")).toBe("cancelled");
         expect(extractPhone(p.data)).toBeNull();
     });
 
