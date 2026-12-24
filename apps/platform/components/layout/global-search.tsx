@@ -1,22 +1,23 @@
 "use client";
 
 import { ThumbImg } from "@scheniders/ui/thumb-img";
-import { Fragment, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { Fragment, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { usePathname, useRouter } from "next/navigation";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useAuth } from "@/components/auth/auth-provider";
 import { useLanguage } from "@/components/providers/language-provider";
-import { motion, AnimatePresence } from "framer-motion";
+import { AnimatePresence, motion, PresenceContext } from "framer-motion";
 import { useTheme } from "next-themes";
 import { normalizeIraqiMobile } from "@scheniders/shared";
 import { EASE_OUT, MOTION } from "@scheniders/ui/motion";
+import { Skeleton } from "@scheniders/ui/skeletons";
 import {
     Search,
     X,
     MoreHorizontal,
     Settings as SettingsIcon,
     LogOut,
-    Loader2,
     Menu,
     RotateCw,
 } from "lucide-react";
@@ -32,8 +33,8 @@ import { MAX_SEARCH_RESULTS } from "@/lib/order-server-search";
 import { formatPhoneGrouped } from "@/lib/order-utils";
 import { useOrderStore, type NewOrderCustomer } from "@/store/use-order-store";
 import { useSearchRecents } from "@/store/use-search-recents";
+import { FermiName } from "./fermi-logo";
 import { QuickFindRow } from "./quick-find-row";
-import { SearchPreview } from "./search/search-preview";
 import { SearchResultRow } from "./search/search-result-row";
 import { entryRow, foundResults, resultRow, type SearchCategory, type SearchGroup, type SearchRow } from "./search/search-rows";
 import { ThemeToggle } from "./theme-toggle";
@@ -260,19 +261,53 @@ export function GlobalSearch({ onOpenChange }: { onOpenChange?: (open: boolean) 
         }
     };
 
-    const showsPreview = wide && activeRow !== undefined;
+    const showsPreview = wide && (activeRow !== undefined || loading);
+    const openPanel = isOpen && (typed !== "" || rows.length > 0);
+    // Wide: the bar becomes the head of the window, so it moves there instead of jumping.
+    const barRef = useRef<HTMLDivElement>(null);
+    const inWindow = wide && openPanel;
+    useGlide(barRef, inWindow);
 
     return (
-        // Wide: the box is measured from the whole top bar, not from the search field, so the preview has room.
+        // Wide: the window is measured from the whole top bar, not from the search field, so the preview has room.
         <div ref={containerRef} className={cn("w-full max-w-2xl", !wide && "relative")}>
+            <AnimatePresence>
+                {openPanel && (
+                    <motion.div
+                        aria-hidden
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        // Leaving, it no longer catches the click meant for the page.
+                        exit={{ opacity: 0, pointerEvents: "none", transition: { duration: MOTION.exit } }}
+                        transition={{ duration: MOTION.base }}
+                        onMouseDown={() => setIsOpen(false)}
+                        // The page behind steps back. Fixed to the top bar (its glass holds fixed parts inside it),
+                        // which is as wide as the page but for the sidebar's gutter in browsers that measure from the row.
+                        className="fixed -top-[50vh] right-0 h-[calc(100dvh+50vh)] bg-[#1d1715]/40"
+                        style={{ zIndex: "var(--z-header-overlay)", left: "calc(-1 * var(--app-sidebar-gutter, 0px))" }}
+                    />
+                )}
+            </AnimatePresence>
+
+            {/* Keeps the bar's place while the bar is in the window. */}
+            {inWindow && <div aria-hidden className="h-[54px]" />}
             {/* Search Bar */}
-            <div className={cn(
-                "@container/search flex items-center gap-3 max-xl:gap-2 bg-(--card-bg) rounded-full border border-(--card-border) px-4 max-xl:px-2.5 py-2.5 transition-all",
-                isOpen && "ring-2 ring-(--pastel-yellow) border-transparent shadow-lg"
-            )}>
+            <div
+                ref={barRef}
+                onPointerEnter={loadPreview}
+                className={cn(
+                    // No fade of its own: inside the window it has no colour, and a fading one would show past the edges.
+                    "@container/search flex items-center gap-3 rounded-full border px-4 transition-none! max-xl:gap-2 max-xl:px-2.5",
+                    inWindow
+                        ? cn("absolute inset-x-0 top-2 mx-auto h-[68px] border-transparent !px-6", WINDOW_WIDTH)
+                        : "border-(--card-border) bg-(--card-bg) py-2.5",
+                    isOpen && !inWindow && "relative shadow-lg",
+                )}
+                style={openPanel ? { zIndex: "calc(var(--z-header-overlay) + 2)" } : undefined}
+            >
                 {/* Search Icon */}
-                <div className="w-8 h-8 rounded-full bg-(--ink) flex items-center justify-center shrink-0">
-                    <Search className="w-4 h-4 text-white" />
+                <div className={cn("flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-white", isOpen ? "bg-[#d91f36]" : "bg-(--ink)")}>
+                    <Search className="h-4 w-4" />
                 </div>
 
                 {/* Input */}
@@ -281,7 +316,10 @@ export function GlobalSearch({ onOpenChange }: { onOpenChange?: (open: boolean) 
                     type="text"
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
-                    onFocus={() => setIsOpen(true)}
+                    onFocus={() => {
+                        loadPreview();
+                        setIsOpen(true);
+                    }}
                     onKeyDown={handleInputKeyDown}
                     role="combobox"
                     aria-label={t("search.placeholder")}
@@ -294,7 +332,10 @@ export function GlobalSearch({ onOpenChange }: { onOpenChange?: (open: boolean) 
                     // w-0 + flex-1: the input takes the space left over. Its intrinsic width
                     // would otherwise set the bar's minimum and, at 1280px, push the bar
                     // under the header actions.
-                    className="flex-1 w-0 min-w-0 bg-transparent text-foreground placeholder:text-[var(--foreground-muted)] outline-none! text-sm"
+                    className={cn(
+                        "w-0 min-w-0 flex-1 bg-transparent text-foreground caret-[#d91f36] outline-none! placeholder:text-[var(--foreground-muted)]",
+                        inWindow ? "text-xl font-semibold placeholder:font-normal" : "text-sm",
+                    )}
                 />
 
                 {/* Clear Button */}
@@ -304,32 +345,33 @@ export function GlobalSearch({ onOpenChange }: { onOpenChange?: (open: boolean) 
                             setQuery("");
                             inputRef.current?.focus();
                         }}
-                        className="p-1 hover:bg-background rounded-full transition-colors"
+                        className="rounded-full p-1.5 transition-colors hover:bg-background"
                     >
-                        <X className="w-4 h-4 text-muted" />
+                        <X className="h-4 w-4 text-muted" />
                     </button>
                 )}
                 {!query && !isOpen && !hasOwnPalette && <OpenKey />}
             </div>
 
-            {/* Search Results Dropdown */}
+            {/* The window */}
             <AnimatePresence>
-                {isOpen && (typed || rows.length > 0) && (
+                {openPanel && (
                     <motion.div
-                        initial={{ opacity: 0, y: -8, scale: 0.985 }}
+                        initial={{ opacity: 0, y: -8, scale: 0.98 }}
                         animate={{ opacity: 1, y: 0, scale: 1 }}
                         exit={{ opacity: 0, y: -8, transition: { duration: MOTION.exit } }}
                         transition={{ duration: MOTION.base, ease: EASE_OUT }}
                         className={cn(
-                            "absolute top-full mt-2 origin-top bg-(--card-bg) rounded-2xl border border-(--card-border) shadow-xl overflow-hidden",
-                            wide ? "inset-x-0 mx-auto w-[min(60rem,calc(100%-3rem))]" : "left-0 right-0",
+                            "absolute origin-top overflow-hidden bg-(--card-bg) shadow-2xl shadow-black/25 dark:border dark:border-(--card-border)",
+                            wide ? cn("inset-x-0 top-2 mx-auto rounded-[30px] pt-[68px]", WINDOW_WIDTH) : "left-0 right-0 top-full mt-2 rounded-3xl",
                         )}
-                        style={{ zIndex: "var(--z-header-overlay)" }}
+                        style={{ zIndex: "calc(var(--z-header-overlay) + 1)" }}
                     >
+                        {/* The marks that slide inside are not part of the window's leaving: it would wait for them for good. */}
+                        <PresenceContext.Provider value={null}>
                         {/* Where to search: in the results box, not the bar, so the bar is all
                             typing space even with the sidebar open (critic r18, Ali's yes 26 Nov). */}
-                        {typed && <div className="flex items-center gap-1 px-4 pt-3 pb-2 border-b border-(--card-border)" data-search-scopes>
-                            <span className="text-xs text-muted font-medium me-1">{t("search.in")}</span>
+                        {typed && <div className="flex items-center gap-1 px-4 pb-1 max-xl:pt-3" data-search-scopes>
                             {categories.map((cat) => (
                                 <button
                                     key={cat.id}
@@ -339,28 +381,30 @@ export function GlobalSearch({ onOpenChange }: { onOpenChange?: (open: boolean) 
                                         setCategory(cat.id);
                                         inputRef.current?.focus();
                                     }}
-                                    className={cn(
-                                        "px-3 py-1.5 rounded-full text-xs font-medium transition-all",
-                                        category === cat.id
-                                            ? "bg-(--ink) text-white"
-                                            : "bg-background text-muted hover:text-foreground border border-(--card-border)"
-                                    )}
+                                    className={cn("relative isolate rounded-full px-4 py-2 text-[13px] font-semibold", category === cat.id ? "text-foreground" : "text-muted hover:text-foreground")}
                                 >
+                                    {category === cat.id && (
+                                        <motion.span layoutId={`${listId}-scope`} aria-hidden transition={{ duration: MOTION.base, ease: EASE_OUT }} className="absolute inset-0 -z-10 rounded-full bg-background" />
+                                    )}
                                     {cat.label}
                                 </button>
                             ))}
-                            {loading && rows.length > 0 && <Loader2 className="ms-auto h-4 w-4 animate-spin text-muted" aria-hidden />}
                         </div>}
+                        {/* A thin line runs while an answer is on its way; the rows stay where they are. */}
+                        <div className="relative h-0.5 overflow-hidden" aria-hidden>
+                            {loading && <div className="motion-sweep absolute inset-0 -translate-x-full"><div className="mx-auto h-full w-2/5 rounded-full bg-[#d91f36]" /></div>}
+                        </div>
                         {/* One height while wide, so the box does not jump between searches or between long and short previews. */}
-                        <div className={cn(wide && "grid h-[min(30rem,60vh)]", showsPreview && "grid-cols-[minmax(0,1fr)_23rem]")}>
-                            <div className={cn("overflow-y-auto", wide ? rows.length === 0 && "grid items-center" : "max-h-[60vh]")}>
+                        <div className={cn(wide && "grid h-[min(35rem,68vh)]", showsPreview && "grid-cols-[minmax(0,1fr)_26rem]")}>
+                            <motion.div layoutScroll className={cn("overflow-y-auto", wide ? rows.length === 0 && !loading && "grid items-center" : "max-h-[60vh]")}>
                                 {rows.length > 0 && (
-                                    <div id={listId} role="listbox" aria-label={t("search.placeholder")} className="py-2">
+                                    <div id={listId} role="listbox" aria-label={t("search.placeholder")} className="px-2.5 pb-3">
                                         {rows.map((row, index) => {
                                             const active = index === activeIndex;
                                             const rowProps = {
                                                 id: `${listId}-${row.key}`,
                                                 active,
+                                                pillId: `${listId}-pill`,
                                                 query: typed,
                                                 onClick: () => openRow(row),
                                                 // Not onMouseEnter: a list that scrolls under a resting mouse must not steal the row.
@@ -369,7 +413,7 @@ export function GlobalSearch({ onOpenChange }: { onOpenChange?: (open: boolean) 
                                             return (
                                                 <Fragment key={row.key}>
                                                     {row.group !== rows[index - 1]?.group && category === "all" && (
-                                                        <p role="presentation" className="px-4 pt-2.5 pb-1 text-xs font-medium text-muted-foreground"><bdi>{t(GROUP_LABEL[row.group])}</bdi></p>
+                                                        <p role="presentation" className="px-3 pb-1.5 pt-3.5 text-xs font-semibold text-muted-foreground"><bdi>{t(GROUP_LABEL[row.group])}</bdi></p>
                                                     )}
                                                     {"entry" in row
                                                         ? <QuickFindRow entry={row.entry} {...rowProps} />
@@ -382,40 +426,26 @@ export function GlobalSearch({ onOpenChange }: { onOpenChange?: (open: boolean) 
                                 {/* Under any pages found: what became of the orders, customers and products. */}
                                 {!typed || results.length > 0 ? null : orderSearch.failure ? (
                                     <div className="py-8 text-center">
-                                        <p className="text-rose-600 text-sm">
+                                        <p className="text-sm font-medium text-[#c9252f] dark:text-rose-300">
                                             <bdi>{t(orderSearch.failure === "network" ? "orders.ui.searchFailedOffline" : "orders.ui.searchFailedServer")}</bdi>
                                         </p>
                                         <button
                                             type="button"
                                             onClick={orderSearch.retry}
-                                            className="mt-2 inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-semibold text-foreground hover:bg-[var(--background)]"
+                                            className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-background px-4 py-2 text-sm font-semibold text-foreground"
                                         >
-                                            <RotateCw className="w-3.5 h-3.5" aria-hidden /> {t("orders.ui.tryAgain")}
+                                            <RotateCw className="h-3.5 w-3.5" aria-hidden /> {t("orders.ui.tryAgain")}
                                         </button>
                                     </div>
                                 ) : loading ? (
-                                    <div className="py-8 text-center" aria-busy="true">
-                                        <Loader2 className="w-6 h-6 text-muted mx-auto mb-2 animate-spin" />
-                                    </div>
+                                    <WaitingRows />
                                 ) : rows.length === 0 ? (
-                                    <div className="py-8 text-center">
-                                        <Search className="w-8 h-8 text-muted mx-auto mb-2" />
-                                        <p className="text-muted text-sm"><bdi>{t("search.noResults")} «<bdi>{query}</bdi>»</bdi></p>
-                                        {meant && (
-                                            <button
-                                                type="button"
-                                                onClick={() => takeMeant(meant)}
-                                                className="mt-3 rounded-full border border-(--card-border) bg-background px-3.5 py-1.5 text-sm font-semibold text-foreground"
-                                            >
-                                                <bdi>{t("search.didYouMean", { text: meant })}</bdi>
-                                            </button>
-                                        )}
-                                    </div>
+                                    <SearchEmpty query={typed} meant={meant} onUseMeant={takeMeant} />
                                 ) : null}
-                            </div>
+                            </motion.div>
                             {showsPreview && (
-                                <div className="overflow-y-auto border-s border-(--card-border)" data-search-preview>
-                                    <SearchPreview
+                                <div className="overflow-y-auto p-2.5 pt-1" data-search-preview>
+                                    {activeRow ? <SearchPreview
                                         row={activeRow}
                                         places={places}
                                         actions={{
@@ -423,24 +453,65 @@ export function GlobalSearch({ onOpenChange }: { onOpenChange?: (open: boolean) 
                                                 remember(activeRow);
                                                 go(href);
                                             },
+                                            openRow: () => openRow(activeRow),
                                             openEntry,
                                             newOrderFor: canCreateOrder ? newOrderFor : undefined,
                                             canEditProducts: places.some((entry) => entry.id === "new-product"),
                                         }}
-                                    />
+                                    /> : <Skeleton className="h-52 w-full rounded-[22px]" />}
                                 </div>
                             )}
                         </div>
 
                         {/* Keyboard Hint */}
-                        <div className="px-4 py-2 bg-background border-t border-(--card-border) flex items-center justify-between text-xs text-muted">
+                        <div className="flex items-center gap-5 border-t border-(--card-border) px-5 py-2.5 text-xs text-muted">
                             {/* One isolated phrase per hint, key inside it: in Arabic it reads «اضغط ↵ للاختيار» from the right. */}
                             <KeyHint text={t("search.hint.select")} keyLabel="↵" />
                             <KeyHint text={t("search.hint.close")} keyLabel="esc" />
+                            <FermiName className="ms-auto h-4 text-muted opacity-60" />
                         </div>
+                        </PresenceContext.Provider>
                     </motion.div>
                 )}
             </AnimatePresence>
+        </div>
+    );
+}
+
+const WINDOW_WIDTH = "w-[min(66rem,calc(100%-2rem))]";
+
+const loadPreview = () => void import("./search/search-preview");
+// Loaded when the search is about to open: they carry the display font, and the bar is on every page.
+const SearchPreview = dynamic(() => import("./search/search-preview").then((m) => m.SearchPreview), { ssr: false });
+const SearchEmpty = dynamic(() => import("./search/search-empty").then((m) => m.SearchEmpty), { ssr: false });
+
+/** Slides an element from where it was to where a change of `moved` put it. */
+function useGlide(ref: React.RefObject<HTMLElement | null>, moved: boolean) {
+    const last = useRef<{ moved: boolean; left: number } | null>(null);
+    useLayoutEffect(() => {
+        const el = ref.current;
+        if (!el) return;
+        const left = el.getBoundingClientRect().left;
+        const from = last.current;
+        last.current = { moved, left };
+        if (!from || from.moved === moved || from.left === left || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+        el.animate([{ transform: `translateX(${from.left - left}px)` }, { transform: "none" }], { duration: MOTION.base * 1000, easing: `cubic-bezier(${EASE_OUT.join(",")})` });
+    });
+}
+
+/** The shape of the rows to come. */
+function WaitingRows() {
+    return (
+        <div aria-busy="true" className="space-y-1 px-2.5 pt-4">
+            {["w-40", "w-52", "w-36", "w-44"].map((width) => (
+                <div key={width} className="flex items-center gap-3 px-3 py-2">
+                    <Skeleton className="h-11 w-11 rounded-xl" />
+                    <div className="space-y-2">
+                        <Skeleton className={cn("h-3.5", width)} />
+                        <Skeleton className="h-3 w-28" />
+                    </div>
+                </div>
+            ))}
         </div>
     );
 }

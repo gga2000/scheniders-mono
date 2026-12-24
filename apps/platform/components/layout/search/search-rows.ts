@@ -5,6 +5,7 @@ import { foldDigits } from "@/lib/order-server-search";
 import type { ProductSearchMatch } from "@/lib/repositories/product-repository";
 import type { QuickFindEntry } from "@/lib/quick-find";
 import type { Order } from "@/types/order";
+import { getAvailableStock } from "@/types/product";
 
 export type SearchCategory = "all" | "orders" | "customers" | "products";
 
@@ -33,8 +34,8 @@ export function orderResult(order: Order): SearchResult {
     return {
         type: "order",
         id: order.id,
-        title: `#${getBaseOrderId(order.order_id)} - ${order.customer_name ?? ""}`,
-        subtitle: formatPhoneGrouped(order.phone),
+        title: order.customer_name || `#${getBaseOrderId(order.order_id)}`,
+        subtitle: `#${getBaseOrderId(order.order_id)}  ·  ${formatPhoneGrouped(order.phone)}`,
         // What the customer pays, delivery included, as the order card lists it.
         meta: formatIQD(orderListTotal(order)),
         // The orders page honours ?search= and ranks the exact order
@@ -42,6 +43,12 @@ export function orderResult(order: Order): SearchResult {
         href: `/orders?search=${encodeURIComponent(order.order_id)}`,
         order,
     };
+}
+
+/** Pieces free to sell, or null when a count would mislead: sold by weight, it is in steps. */
+export function stockShown(product: ProductSearchMatch): number | null {
+    const { stock_quantity, reserved_quantity = 0, sell_unit } = product;
+    return stock_quantity === undefined || sell_unit ? null : getAvailableStock({ stock_quantity, reserved_quantity });
 }
 
 interface Found {
@@ -95,7 +102,8 @@ export function foundResults({ query, orders, products, category, t, limit }: Fo
                 type: "product",
                 id: product.id,
                 title: product.name,
-                subtitle: formatIQD(product.price),
+                subtitle: "",
+                meta: formatIQD(product.price),
                 href: `/products?search=${encodeURIComponent(product.name)}`,
                 product,
             });

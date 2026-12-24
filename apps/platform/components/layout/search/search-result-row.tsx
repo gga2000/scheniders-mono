@@ -1,72 +1,79 @@
 "use client";
 
-import { ChevronRight, Hash, Phone, ShoppingBag, User } from "lucide-react";
+import { ShoppingBag } from "lucide-react";
 import { ThumbImg } from "@scheniders/ui/thumb-img";
 import { OrderPlacementBadge } from "@/components/orders/order-placement-badge";
+import { useLanguage } from "@/components/providers/language-provider";
 import { useStatusLabel } from "@/hooks/use-status-label";
 import { getStatusBadgeStyle } from "@/lib/order-format-utils";
 import { OrderStatusIcon } from "@/lib/order-status-icons";
 import { cn } from "@/lib/utils";
 import type { Order } from "@/types/order";
+import { formatStockCount } from "@/types/product";
 import { Marked } from "./marked";
-import type { SearchResult } from "./search-rows";
-
-const LOOK = {
-    order: { icon: Hash, tile: "bg-[var(--pastel-yellow)] text-amber-900" },
-    customer: { icon: User, tile: "bg-[var(--pastel-green)] text-green-900" },
-    product: { icon: ShoppingBag, tile: "bg-[var(--pastel-mint)] text-teal-900" },
-};
+import { initialOf, personField } from "./search-look";
+import { QUIET, SearchRowShell, type SearchRowProps } from "./search-row-shell";
+import { stockShown, type SearchResult } from "./search-rows";
 
 export function SearchStatusBadge({ order }: { order: Pick<Order, "status" | "is_return"> }) {
     const statusLabel = useStatusLabel();
     return (
-        <span className={cn("inline-flex shrink-0 items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold", getStatusBadgeStyle(order.status))}>
-            <OrderStatusIcon status={order.status} isReturn={order.is_return} className="h-2.5 w-2.5" />
+        <span className={cn("inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold", getStatusBadgeStyle(order.status))}>
+            <OrderStatusIcon status={order.status} isReturn={order.is_return} className="h-3 w-3" />
             {statusLabel(order.status, order.is_return)}
         </span>
     );
 }
 
-/** An order, a customer or a product the search found. `recent`: opened earlier, so what may have changed since is left out. */
-export function SearchResultRow({ result, query, active, recent, ...row }: {
-    result: SearchResult;
-    query: string;
-    active: boolean;
-    recent: boolean;
-} & Pick<React.ComponentProps<"button">, "id" | "onClick" | "onMouseMove">) {
-    const { icon: Icon, tile } = LOOK[result.type];
-    const photo = result.type === "product" ? result.product.image_url : undefined;
+/** A product's photo, or a bag where it has none. `more`: how many other products are with it. */
+export function ProductPhoto({ src, size, more = 0, className }: { src?: string; size: number; more?: number; className?: string }) {
     return (
-        <button
-            type="button"
-            role="option"
-            aria-selected={active}
-            tabIndex={-1}
-            {...row}
-            className={cn("w-full flex items-center gap-3 px-4 py-2.5 text-left", active && "bg-background")}
-        >
-            {photo ? (
-                <ThumbImg size={40} src={photo} alt="" className="h-10 w-10 shrink-0 rounded-xl object-cover" />
+        <span className={cn("relative shrink-0", className)} style={{ width: size, height: size }}>
+            {src ? (
+                <ThumbImg size={size} src={src} alt="" className="h-full w-full rounded-xl object-cover" />
             ) : (
-                <span className={cn("w-10 h-10 rounded-xl flex items-center justify-center shrink-0", tile)}>
-                    <Icon className="w-5 h-5" />
-                </span>
+                <span className="flex h-full w-full items-center justify-center rounded-xl bg-[#e8cfa6] text-[#1d1715]"><ShoppingBag className="h-5 w-5" /></span>
             )}
-            <span className="flex-1 min-w-0">
-                <span className="block font-semibold text-foreground truncate"><Marked text={result.title} query={query} /></span>
-                <span className="text-sm text-muted truncate flex items-center gap-2">
-                    {result.type !== "product" && <Phone className="w-3 h-3 shrink-0" />}
-                    <span><Marked text={result.subtitle} query={result.type === "product" ? "" : query} /></span>
-                    {result.type === "order" && !recent && (
-                        <>
-                            <SearchStatusBadge order={result.order} />
-                            <OrderPlacementBadge order={result.order} />
-                        </>
-                    )}
+            {more > 0 && (
+                <span className="absolute -bottom-1 -right-1 rounded-full bg-[#d91f36] px-1.5 text-[10px] font-bold leading-4 text-white ring-2 ring-(--card-bg) group-aria-selected/row:ring-[#1d1715] dark:group-aria-selected/row:ring-white">+{more}</span>
+            )}
+        </span>
+    );
+}
+
+/** An order, a customer or a product the search found. `recent`: opened earlier, so what may have changed since is left out. */
+export function SearchResultRow({ result, recent, query, ...shell }: SearchRowProps & { result: SearchResult; recent: boolean }) {
+    const { t } = useLanguage();
+    const person = result.type === "customer" ? personField(result.id) : null;
+    const stock = result.type === "product" && !recent ? stockShown(result.product) : null;
+    return (
+        <SearchRowShell {...shell} className="py-2">
+            {person ? (
+                <span aria-hidden className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-lg font-bold" style={{ background: person.sky, color: person.ink }}>{initialOf(result.title)}</span>
+            ) : result.type === "order" ? (
+                <ProductPhoto size={44} src={result.order.items?.find((item) => item.image_url)?.image_url} more={(result.order.items?.length ?? 1) - 1} />
+            ) : (
+                <ProductPhoto size={44} src={result.type === "product" ? result.product.image_url : undefined} />
+            )}
+            <span className="min-w-0 flex-1">
+                <span className="block truncate text-[15px] font-semibold"><bdi><Marked text={result.title} query={query} /></bdi></span>
+                <span className={cn("block truncate text-[13px] tabular-nums", QUIET)}>
+                    {result.type === "product"
+                        ? stock !== null && <bdi>{t("search.available")}: {formatStockCount(stock)}</bdi>
+                        : <Marked text={result.subtitle} query={query} />}
                 </span>
             </span>
-            {result.meta && !recent && <span className="shrink-0 text-sm font-medium text-foreground tabular-nums">{result.meta}</span>}
-            <ChevronRight className={cn("w-4 h-4 shrink-0 text-muted-foreground", !active && "opacity-0")} />
-        </button>
+            {result.meta && (!recent || result.type === "product") && (
+                <span className="flex shrink-0 flex-col items-end gap-1">
+                    <span className={cn("text-sm tabular-nums", result.type === "customer" ? QUIET : "font-bold")}>{result.meta}</span>
+                    {result.type === "order" && (
+                        <span className="flex items-center gap-1">
+                            <OrderPlacementBadge order={result.order} />
+                            <SearchStatusBadge order={result.order} />
+                        </span>
+                    )}
+                </span>
+            )}
+        </SearchRowShell>
     );
 }

@@ -94,13 +94,13 @@ describe("GlobalSearch without an order book", () => {
         type("ahmed");
 
         // Orders from earlier months, which the today-window never held.
-        await waitFor(() => expect(row("#LF-3 - Ahmed Kareem")).toBeTruthy(), { timeout: 2000 });
+        await waitFor(() => expect(row("Ahmed Kareem#LF-3")).toBeTruthy(), { timeout: 2000 });
         expect(H.search).toHaveBeenCalledWith("tenant-1", "ahmed", 8);
 
         // Customers: one row per phone among the matches, with its match count.
         // ("All" lists orders first, so with 3 orders + 2 customers + 1 product
         // everything fits in the 8 rows.)
-        const customers = rowTexts().filter((text) => /^Ahmed (Ali|Kareem)/.test(text));
+        const customers = rowTexts().filter((text) => text.includes("search.customerOrders"));
         expect(customers).toHaveLength(2);
         // Through the dictionary, so Arabic gets its plural («طلبان»), not "2 orders".
         expect(screen.getByText("search.customerOrders:2")).toBeTruthy();
@@ -128,7 +128,7 @@ describe("GlobalSearch without an order book", () => {
         renderSearch();
         type("3879");
 
-        await waitFor(() => expect(row("#LF-3879 - Zainab")).toBeTruthy(), { timeout: 2000 });
+        await waitFor(() => expect(row("Zainab#LF-3879")).toBeTruthy(), { timeout: 2000 });
         expect(rowTexts()).toHaveLength(1);
     });
 });
@@ -197,7 +197,7 @@ describe("GlobalSearch as a way around the app", () => {
     it("Enter pressed before the answer opens the order that was typed, never the previous one", async () => {
         renderSearch();
         type("ahmed");
-        await waitFor(() => expect(row("#LF-3 - Ahmed Kareem")).toBeTruthy(), { timeout: 2000 });
+        await waitFor(() => expect(row("Ahmed Kareem#LF-3")).toBeTruthy(), { timeout: 2000 });
         H.search.mockResolvedValue([match("9", "07709998888", "Sara", "2026-10-01T10:00:00Z")]);
         H.searchByName.mockResolvedValue([]);
         type("LF-9");
@@ -258,13 +258,21 @@ describe("GlobalSearch, the clever rows", () => {
         expect((box() as HTMLInputElement).value).toBe("احمد");
     });
 
+    it("is gone once closed, not left lying over the page", async () => {
+        renderSearch();
+        type("ahmed");
+        await found("#LF-3");
+        fireEvent.keyDown(document, { key: "Escape" });
+        await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull(), { timeout: 2000 });
+    });
+
     it("remembers what was opened, for this store and person only", async () => {
         renderSearch();
         type("ahmed");
         await found("#LF-3");
         fireEvent.click(screen.getAllByRole("option")[2]);
         fireEvent.focus(box());
-        expect(rowTexts()[0]).toContain("#LF-3 - Ahmed Kareem");
+        expect(rowTexts()[0]).toContain("Ahmed Kareem#LF-3");
         // Its status may have changed since: not claimed from memory.
         expect(rowTexts()[0]).not.toContain("delivered");
         act(() => useSearchRecents.setState({ owner: "tenant-2:user-1" }));
