@@ -431,6 +431,8 @@ export function useOrderCrud({ orders = [] }: UseOrderCrudOptions = {}) {
                 ...cleanOrderData,
                 last_status_changed_by_name: changedBy,
                 last_status_changed_by_avatar: changedByAvatar || undefined,
+                custom_created_at,
+                idempotency_key: cleanOrderData.idempotency_key ?? crypto.randomUUID(),
             };
 
             // Start order creation instantly for optimal perceived performance

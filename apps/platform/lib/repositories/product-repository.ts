@@ -1,3 +1,4 @@
+import { insertOnce } from "@/lib/insert-once";
 import { supabase } from "@/lib/supabase";
 import { withRetry, NonRetryableError } from "./with-retry";
 import type { Product, ProductSupplier, ProductVariant, ProductPriceHistory } from "@/types/product";
@@ -391,20 +392,11 @@ export const productRepository = {
 
     /** Insert a new product. Returns the created product. */
     async create(productData: NewProduct, tenantId: string | null): Promise<Product> {
-        return withRetry('productRepository.create', async () => {
-            // Strip computed/joined fields that have no column on `products`.
-            // NOTE: `sku` is a real, writable column (used by LightFunnels order
-            // matching) — it must stay in the payload, not be stripped here.
-            const { variants: _variants, times_sold: _ts, total_revenue: _tr, times_sold_30d: _ts30, revenue_30d: _r30, profit_margin: _pm, average_order_value: _aov, ...data } = productData as Record<string, unknown>;
-            const { data: newProduct, error } = await supabase
-                .from("products")
-                .insert([{ ...data, is_archived: false, tenant_id: tenantId }])
-                .select(PRODUCT_READ_COLUMNS)
-                .single();
-
-            if (error) throw error;
-            return newProduct;
-        }, WRITE_ONCE);
+        // Strip computed/joined fields that have no column on `products`.
+        // NOTE: `sku` is a real, writable column (used by LightFunnels order
+        // matching) — it must stay in the payload, not be stripped here.
+        const { variants: _variants, times_sold: _ts, total_revenue: _tr, times_sold_30d: _ts30, revenue_30d: _r30, profit_margin: _pm, average_order_value: _aov, ...data } = productData as Record<string, unknown>;
+        return insertOnce<Product>("products", { ...data, is_archived: false, tenant_id: tenantId }, PRODUCT_READ_COLUMNS);
     },
 
     /**
@@ -639,16 +631,7 @@ export const productRepository = {
 
     /** Add a variant to a product. */
     async addVariant(productId: string, data: Partial<ProductVariant>, tenantId: string | null): Promise<ProductVariant> {
-        return withRetry('productRepository.addVariant', async () => {
-            const { data: newVariant, error } = await supabase
-                .from("product_variants")
-                .insert([{ product_id: productId, ...data, tenant_id: tenantId }])
-                .select(VARIANT_READ_COLUMNS)
-                .single();
-
-            if (error) throw error;
-            return newVariant;
-        }, WRITE_ONCE);
+        return insertOnce<ProductVariant>("product_variants", { product_id: productId, ...data, tenant_id: tenantId }, VARIANT_READ_COLUMNS);
     },
 
     /** Update a variant. */

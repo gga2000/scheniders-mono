@@ -368,7 +368,7 @@ export const VirtualTableRow = memo(function VirtualTableRow({
             </div>
 
             {/* Date - Recency + M-D + Time */}
-            <div role="cell" className={`px-3 ${cellPy} h-full flex items-center border-r border-gray-100/60`}>
+            <div role="cell" data-date-cell className={`px-3 ${cellPy} h-full flex items-center border-r border-gray-100/60`}>
                 <div className="flex flex-col items-start leading-tight">
                     <span className="text-[11px] text-muted font-medium">{getOrderAge(order.created_at, language)}</span>
                     <span className="text-xs text-gray-700 font-mono">{formatDateShort(order.created_at)}</span>
