@@ -3,8 +3,12 @@
 // the kit's radius token cannot reach, quiet card edges, calm naskh titles,
 // and a product page whose photo hangs from the header's rail.
 
+import { afterPage, pageParts } from "../page-parts";
+
 const PHOTO = '[data-section-type="pdp_gallery"]';
-const page = `[data-store-root]:has(>div>${PHOTO})`;
+const HAS_PHOTO = `:has(${PHOTO})`;
+const page = `[data-store-root]${HAS_PHOTO}`;
+const parts = pageParts(HAS_PHOTO);
 /** The product page's sections that stand beside the photo. */
 const BESIDE = ["pdp_info_block", "pdp_variants", "pdp_add_to_cart", "pdp_direct_order", "piece_words", "product_attributes", "accordion_richtext"]
   .map((t) => `>[data-section-type="${t}"]`)
@@ -34,17 +38,17 @@ export const SKIN_CSS = `
 [data-store-root] [data-pdp-info-plain] h1{font-size:clamp(29px,3vw,44px);line-height:1.55}
 [data-store-root] [data-pdp-info-plain] h1+div>bdi{font-family:var(--bk-font-body);font-size:21px;font-weight:500}
 /* The page's lazy wrapper would keep the buy bar inside its own section. */
-${page}>div:has(>[data-section-type="pdp_add_to_cart"]){content-visibility:visible!important}
+${parts}:has(>[data-section-type="pdp_add_to_cart"]){content-visibility:visible!important}
 .ra-header [role="group"]{background:none!important}
 @media (min-width:1024px){
 [data-section-type="pdp_add_to_cart"] .fixed{display:none}
 ${page}{--edge:max(2rem,calc((100vw - 82rem)/2 + 2rem));--photo:min(50vw - 3rem,41rem)}
-${page}>div:has(>${PHOTO}){width:var(--photo)}
-${page}>div:has(>${PHOTO}) ${"section>div"}{padding-inline:0}
-${page}>div:is(:has(${BESIDE})) section{padding-inline:0}
-${page}>div:is(:has(${BESIDE})) section>div{max-width:none;margin-inline:0}
-${page}>div:has(>[data-section-type="pdp_info_block"]) section{padding-top:4.5rem}
-${page}>div:not(:has(>${PHOTO})):not(:has(${BESIDE})){clear:both}
+${parts}:has(>${PHOTO}){width:var(--photo)}
+${parts}:has(>${PHOTO}) ${"section>div"}{padding-inline:0}
+${parts}:is(:has(${BESIDE})) section{padding-inline:0}
+${parts}:is(:has(${BESIDE})) section>div{max-width:none;margin-inline:0}
+${parts}:has(>[data-section-type="pdp_info_block"]) section{padding-top:4.5rem}
+${parts}:not(:has(>${PHOTO})):not(:has(${BESIDE})),${afterPage(HAS_PHOTO)}{clear:both}
 }
 `;
 
@@ -52,8 +56,8 @@ ${page}>div:not(:has(>${PHOTO})):not(:has(${BESIDE})){clear:both}
 export function columnsCss(rtl: boolean): string {
   const [photo, words] = rtl ? ["right", "left"] : ["left", "right"];
   return `@media (min-width:1024px){
-${page}>div:has(>${PHOTO}){float:${photo};margin-${photo}:var(--edge);margin-bottom:4rem}
-${page}>div:is(:has(${BESIDE})){margin-${words}:var(--edge);margin-${photo}:calc(var(--edge) + var(--photo) + 5rem)}
+${parts}:has(>${PHOTO}){float:${photo};margin-${photo}:var(--edge);margin-bottom:4rem}
+${parts}:is(:has(${BESIDE})){margin-${words}:var(--edge);margin-${photo}:calc(var(--edge) + var(--photo) + 5rem)}
 }
 ${
     rtl

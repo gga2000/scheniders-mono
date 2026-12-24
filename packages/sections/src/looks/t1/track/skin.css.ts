@@ -11,6 +11,8 @@
 // The header hoists this sheet, so it exists only in a store that wears the
 // look. No behaviour, only dress.
 
+import { pageParts } from "../page-parts";
+
 /** Sections that stand on the off-white. */
 const PANEL = [
   "pdp_info_block", "pdp_variants", "pdp_add_to_cart", "piece_words", "product_attributes", "accordion_richtext",
@@ -23,8 +25,12 @@ const BUY = ["pdp_info_block", "pdp_variants", "pdp_add_to_cart", "piece_words",
 
 const types = (list: string[]) => `:is(${list.map((t) => `[data-section-type=${t}]`).join(",")})`;
 const ROOT = "[data-store-root]";
-const PDP = `${ROOT}:has(>div>[data-section-type=pdp_gallery])`;
-const CALM_PAGE = `${ROOT}:has(>div>${types(PANEL_PAGE)})`;
+const HAS_PHOTO = ":has([data-section-type=pdp_gallery])";
+const PDP = `${ROOT}${HAS_PHOTO}`;
+const PDP_PARTS = pageParts(HAS_PHOTO);
+const PDP_PARTS_RTL = pageParts(`${HAS_PHOTO}:has(.tk-top[data-rtl])`);
+const CALM = `:has(${types(PANEL_PAGE)})`;
+const CALM_PAGE = `${ROOT}${CALM}`;
 
 const PANEL_VARS = `--bk-surface:var(--tk-paint);--bk-surface-alt:color-mix(in srgb,var(--tk-paint) 93%,var(--tk-dark));--bk-ink:var(--tk-dark);--bk-primary:var(--tk-dark);--bk-on-primary:var(--tk-paint);--bk-primary-hover:color-mix(in srgb,var(--tk-dark) 88%,var(--tk-paint));--bk-primary-active:color-mix(in srgb,var(--tk-dark) 80%,var(--tk-paint));--bk-primary-soft:color-mix(in srgb,var(--tk-dark) 9%,var(--tk-paint));--bk-primary-disabled:color-mix(in srgb,var(--tk-dark) 45%,var(--tk-paint));--bk-ink-soft:color-mix(in srgb,var(--tk-dark) 78%,var(--tk-paint));--bk-ink-faint:color-mix(in srgb,var(--tk-dark) 62%,var(--tk-paint));--bk-divider:color-mix(in srgb,var(--tk-dark) 24%,var(--tk-paint));--bk-focus-ring:var(--tk-dark);--bk-accent:color-mix(in srgb,var(--tk-dark) 9%,var(--tk-paint));--bk-on-accent:var(--tk-dark);--bk-success:#1b6534;--bk-danger:#b3170f;color:var(--tk-dark);background:var(--tk-paint)`;
 
@@ -35,7 +41,7 @@ ${ROOT} ::selection{background:var(--tk-dark);color:var(--tk-paint)}
 ${ROOT} ${types(PANEL)}{${PANEL_VARS}}
 ${ROOT}>aside{background:var(--tk-dark)!important}
 ${CALM_PAGE}{background:var(--tk-paint)!important}
-${CALM_PAGE}>div:has(>[data-section-type=product_grid]){background:var(--tk-ground);border-top:4px solid var(--tk-ground)}
+${pageParts(CALM)}:has(>[data-section-type=product_grid]){background:var(--tk-ground);border-top:4px solid var(--tk-ground)}
 ${CALM_PAGE} [data-section-type=trust_strip]{${PANEL_VARS}}
 ${ROOT} [class*="tracking-"]:is(:lang(ar),:lang(ku),:lang(ckb),:lang(ar) *){letter-spacing:0}
 [data-section-type=announcement_bar] .animate-marquee{align-items:center}
@@ -48,18 +54,18 @@ ${ROOT} [class*="tracking-"]:is(:lang(ar),:lang(ku),:lang(ckb),:lang(ar) *){lett
 [data-section-type=pdp_gallery] .bento-card img[src*="t1_track%2Fp"]{object-fit:contain!important;padding:6%}
 [data-section-type=pdp_gallery] section>.flex{gap:0!important;padding:0!important}
 [data-section-type=pdp_gallery] section>div:nth-child(n+2):not(.bento-card){max-width:none!important}
-${PDP}>div:has(>[data-section-type=pdp_gallery]){border-bottom:4px solid var(--tk-paint)}
-${PDP}>div:has(>${types(BUY)}){background:var(--tk-paint)}
+${PDP_PARTS}:has(>[data-section-type=pdp_gallery]){border-bottom:4px solid var(--tk-paint)}
+${PDP_PARTS}:has(>${types(BUY)}){background:var(--tk-paint)}
 /* The page's lazy wrapper boxes in whatever it holds, so the buy bar fixed to
    the bottom of the screen would only show inside its own section. */
-${PDP}>div:has(>[data-section-type=pdp_add_to_cart]){content-visibility:visible!important}
+${PDP_PARTS}:has(>[data-section-type=pdp_add_to_cart]){content-visibility:visible!important}
 [data-section-type=pdp_info_block] h1{font-size:30px;line-height:1.45}
 [data-section-type=pdp_info_block] h1+div bdi:first-child{font-size:24px;font-weight:700}
 [data-axis-value]{border-width:2px!important;border-color:var(--bk-ink)!important;font-family:var(--bk-font-display);font-weight:800!important;font-size:17px!important;min-width:48px!important}
 [data-axis-value]:disabled{border-color:var(--bk-divider)!important;color:var(--bk-ink-faint)!important;opacity:1!important}
 [data-axes-stock]:empty{display:none}
 [data-section-type=pdp_add_to_cart] .fixed{border-top:4px solid var(--tk-dark)!important;background:var(--tk-paint)!important}
-${PDP}>div:has(>${types(BUY)})+div:has(>[data-section-type=product_grid]){border-top:0}
+${PDP_PARTS}:has(>${types(BUY)})+div:has(>[data-section-type=product_grid]){border-top:0}
 .tk-top{--ln:4px;--paint:var(--bk-ink);position:relative;z-index:40;background:var(--bk-surface);color:var(--paint);border-bottom:var(--ln) solid var(--paint);padding-top:env(safe-area-inset-top,0px)}
 .tk-bar{position:relative;z-index:10;display:flex;align-items:center;justify-content:space-between;gap:12px;height:60px;padding-inline:16px 6px;background:var(--bk-surface)}
 .tk-brand{display:flex;min-width:0;min-height:44px;align-items:center;gap:10px;font-family:var(--bk-font-display);font-weight:900;font-size:26px;line-height:1.3}
@@ -97,11 +103,11 @@ ${PDP}>div:has(>${types(BUY)})+div:has(>[data-section-type=product_grid]){border
 @media (min-width:1024px){
 [data-section-type=pdp_add_to_cart] .fixed{display:none}
 ${PDP}{background:var(--tk-paint);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:repeat(8,auto) minmax(0,1fr);grid-auto-flow:dense}
-${PDP}>*{grid-column:1/-1;min-width:0}
-${PDP}>div:has(>[data-section-type=pdp_gallery]){grid-column:1;grid-row:auto/span 8;background:var(--tk-ground);border-bottom:0;border-inline-end:6px solid var(--tk-paint)}
-${PDP}>div:has(>${types(BUY)}){grid-column:2}
-${PDP}:has(.tk-top[data-rtl])>div:has(>[data-section-type=pdp_gallery]){grid-column:2;border-inline-end:0}
-${PDP}:has(.tk-top[data-rtl])>div:has(>${types(BUY)}){grid-column:1}
+${PDP}>*,${PDP}>main>*{grid-column:1/-1;min-width:0}
+${PDP_PARTS}:has(>[data-section-type=pdp_gallery]){grid-column:1;grid-row:auto/span 8;background:var(--tk-ground);border-bottom:0;border-inline-end:6px solid var(--tk-paint)}
+${PDP_PARTS}:has(>${types(BUY)}){grid-column:2}
+${PDP_PARTS_RTL}:has(>[data-section-type=pdp_gallery]){grid-column:2;border-inline-end:0}
+${PDP_PARTS_RTL}:has(>${types(BUY)}){grid-column:1}
 [data-section-type=pdp_gallery]{position:sticky!important;top:82px}
 [data-section-type=pdp_info_block]{padding-top:28px}
 [data-section-type=pdp_info_block] h1{font-size:48px;line-height:1.4}

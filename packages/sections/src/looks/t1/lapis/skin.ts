@@ -6,6 +6,7 @@
 // the few `!important`.
 
 import { WELL_CSS } from "./well";
+import { afterPage } from "../page-parts";
 
 const ROOT = "[data-store-root]";
 const FIELDS = `${ROOT} :is(input:not([type=radio],[type=checkbox],[type=range],[type=hidden]),select,textarea)`;
@@ -111,7 +112,7 @@ ${BUY}{width:calc(var(--lz-box)*.37);margin-left:var(--lz-side)}
 ${ROOT}:has([data-reads=ltr]) div:has(>[data-section-type=pdp_gallery]){float:left;margin:0 0 0 var(--lz-side)}
 ${ROOT}:has([data-reads=ltr]) div:has(>[data-section-type=pdp_gallery]) .snap-x{direction:ltr}
 ${ROOT}:has([data-reads=ltr]) div:has(>[data-section-type=pdp_gallery])~div:has(>:is([data-section-type^=pdp_],[data-section-type=trust_strip],[data-section-type=piece_facts],[data-section-type=accordion_richtext],[data-section-type=product_attributes])){margin:0 var(--lz-side) 0 auto}
-${PHOTOS}~div:not(:has(>:is([data-section-type^=pdp_],[data-section-type=trust_strip],[data-section-type=piece_facts],[data-section-type=accordion_richtext],[data-section-type=product_attributes]))),${PHOTOS}~aside{clear:both}
+${PHOTOS}~div:not(:has(>:is([data-section-type^=pdp_],[data-section-type=trust_strip],[data-section-type=piece_facts],[data-section-type=accordion_richtext],[data-section-type=product_attributes]))),${afterPage(":has([data-section-type=pdp_gallery])")}{clear:both}
 ${BUY} section{max-width:none;padding-inline:0}
 ${BUY} section>*{max-width:none}
 ${BUY} [data-trust-style=soft] ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}

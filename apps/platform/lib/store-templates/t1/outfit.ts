@@ -143,7 +143,7 @@ const outfit: StoreTemplate = {
             }),
             // The same builder, opened on this piece: the rest of its outfit.
             s("outfit_builder", {
-                heading_i18n: { ar: "كمّل الطقم وياها", en: "Finish the outfit around it", ku: "جلەکەی لەگەڵ تەواو بکە" },
+                heading_i18n: { ar: "كمّل الطقم وياها", en: "Finish the outfit", ku: "جلەکەی لەگەڵ تەواو بکە" },
             }),
         ],
         ...commerce,
