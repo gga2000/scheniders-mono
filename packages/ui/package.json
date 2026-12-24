@@ -30,6 +30,8 @@
     "./google-mark": "./src/google-mark.tsx",
     "./thumb-img": "./src/thumb-img.tsx",
     "./drawn-tick": "./src/drawn-tick.tsx",
+    "./hill-chart": "./src/hill-chart.tsx",
+    "./use-element-size": "./src/use-element-size.ts",
     "./motion": "./src/motion.ts",
     "./rail-stack": "./src/rail-stack.tsx",
     "./styles": "./src/styles/index.css"

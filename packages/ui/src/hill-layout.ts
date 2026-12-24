@@ -1,0 +1,114 @@
+/**
+ * Geometry of the hill chart (hill-chart.tsx). Pure, no DOM: given the points
+ * and the box, where each one sits, which side its words go, and which words
+ * fit without touching.
+ */
+
+export interface HillPoint {
+    /** What the point is: "Sat", "10:00", «أول طلب». */
+    label: string;
+    value: number;
+    /** The value as written; the plain number when left out. */
+    text?: string;
+}
+
+export interface PlacedPoint {
+    x: number;
+    y: number;
+    text: string;
+    /** Words above the line (a top or a slope) or inside the hill (a dip). */
+    above: boolean;
+    /** Has room for its words. */
+    named: boolean;
+    /** Centre of the words: the point's own x, moved in at the two edges. */
+    textX: number;
+}
+
+export interface HillLayout {
+    points: PlacedPoint[];
+    /** The ridge, running flat to both edges. */
+    line: string;
+    /** The hill under it, closed along the bottom. */
+    hill: string;
+    /** A narrow box: smaller words and less margin. */
+    compact: boolean;
+    /** Points stand far enough apart for a dot each. */
+    dotted: boolean;
+}
+
+const COMPACT_BELOW = 560;
+const EDGE = 8;
+
+export const hillText = (p: HillPoint): string => p.text ?? p.value.toLocaleString("en-US");
+
+export function layoutHill(points: readonly HillPoint[], width: number, height: number, first: readonly number[] = []): HillLayout {
+    const n = points.length;
+    const compact = width < COMPACT_BELOW;
+    const side = compact ? 28 : 64;
+    const top = compact ? 58 : 78;
+    const base = height - (compact ? 50 : 64);
+    // From zero: the hill is filled, so its height is the amount.
+    const max = Math.max(0, ...points.map((p) => p.value));
+    const x = (i: number) => (n > 1 ? side + (i * (width - 2 * side)) / (n - 1) : width / 2);
+    const y = (v: number) => (max > 0 ? base - (Math.max(0, v) / max) * (base - top) : base);
+
+    const placed = points.map((p, i): PlacedPoint => {
+        const around = [points[i - 1], points[i + 1]].filter((q) => q !== undefined);
+        const near = around.reduce((sum, q) => sum + q.value, 0) / (around.length || 1);
+        const text = hillText(p);
+        const half = halfWidth(text, p.label, compact);
+        return {
+            x: x(i),
+            y: y(p.value),
+            text,
+            above: around.length === 0 || p.value >= near,
+            named: false,
+            textX: Math.min(Math.max(x(i), half + EDGE), width - half - EDGE),
+        };
+    });
+
+    // The asked-for points, then the top, the latest and the biggest turns take
+    // their words first; the rest only where nothing is in the way.
+    const turn = (i: number) => {
+        const before = points[i - 1]?.value ?? points[i].value;
+        const after = points[i + 1]?.value ?? points[i].value;
+        return Math.abs(2 * points[i].value - before - after);
+    };
+    const best = points.findIndex((p) => p.value === max);
+    const byTurn = points.map((_, i) => i).sort((a, b) => turn(b) - turn(a));
+    const taken: { from: number; to: number; above: boolean }[] = [];
+    for (const i of new Set([...first, best, n - 1, ...byTurn])) {
+        const p = placed[i];
+        if (!p) continue;
+        const half = halfWidth(p.text, points[i].label, compact);
+        const box = { from: p.textX - half, to: p.textX + half, above: p.above };
+        if (taken.some((t) => t.above === box.above && t.from < box.to && box.from < t.to)) continue;
+        taken.push(box);
+        p.named = true;
+    }
+
+    const line = ridge(placed, width);
+    return {
+        points: placed,
+        line,
+        hill: line && `${line}L${width},${height}L0,${height}Z`,
+        compact,
+        dotted: n < 2 || (width - 2 * side) / (n - 1) >= 20,
+    };
+}
+
+/** Half the room a point's words need, from their length. */
+function halfWidth(text: string, label: string, compact: boolean): number {
+    return Math.max(text.length * (compact ? 11 : 15), label.length * (compact ? 6.5 : 7.5)) / 2 + 5;
+}
+
+/** Flat at every point, so a top is a round top and never overshoots its value. */
+function ridge(points: readonly PlacedPoint[], width: number): string {
+    if (points.length === 0) return "";
+    let d = `M0,${points[0].y}L${points[0].x},${points[0].y}`;
+    for (let i = 1; i < points.length; i++) {
+        const a = points[i - 1], b = points[i], mid = (a.x + b.x) / 2;
+        d += `C${mid},${a.y} ${mid},${b.y} ${b.x},${b.y}`;
+    }
+    return `${d}L${width},${points[points.length - 1].y}`;
+}
