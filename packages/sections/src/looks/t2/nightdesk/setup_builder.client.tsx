@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { pixelContentsFromItems, type LocaleCode } from "@scheniders/shared";
 import { useCart } from "../../../helpers/cart-store";
-import { formatPieces, formatPrice, formatPriceParts } from "../../../helpers/format";
+import { formatPieces, formatPriceParts } from "../../../helpers/format";
 import { trackPixel } from "../../../helpers/pixels";
 import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
@@ -69,13 +69,12 @@ export function SetupBuilderClient({ parts, heading, sub, cta, locale }: { parts
             )}
           </div>
         </div>
-        <ul className={cn("grid grid-cols-2 gap-[3px]", parts.length === 4 ? "lg:grid-cols-4" : "lg:grid-cols-3")}>
+        <ul className={cn("grid grid-cols-2 gap-[3px]", parts.length === 2 ? "lg:grid-cols-2" : parts.length === 4 ? "lg:grid-cols-4" : "lg:grid-cols-3")}>
           {shown.map(({ part, item, on }, i) => (
-            <li key={part.key} className={cn("relative aspect-square overflow-hidden bg-bk-surface-alt lg:aspect-[4/3]", i === parts.length - 1 && parts.length % 2 === 1 && "col-span-2 aspect-[2/1] lg:col-span-1 lg:aspect-[4/3]")}>
-              <div key={item.id} className={cn("absolute inset-0 transition-[filter,opacity] duration-500 motion-reduce:transition-none motion-safe:animate-[nd-on_.7s_linear_both]", !on && "opacity-25 grayscale")}>
+            <li key={part.key} className={cn("relative bg-bk-surface-alt", i === parts.length - 1 && parts.length % 2 === 1 && "col-span-2 lg:col-span-1")}>
+              <div key={item.id} className={cn("relative aspect-[6/5] overflow-hidden transition-[filter,opacity] duration-500 motion-reduce:transition-none motion-safe:animate-[nd-on_.7s_linear_both]", !on && "opacity-25 grayscale")}>
                 <Pic src={item.image_url} alt={item.title} mode="fill" sizes="(max-width:1024px) 50vw, 33vw" />
               </div>
-              <div className="nd-shade absolute inset-0" aria-hidden="true" />
               {part.options.length > 1 && (
                 <button
                   type="button"
@@ -92,11 +91,11 @@ export function SetupBuilderClient({ parts, heading, sub, cta, locale }: { parts
                   </span>
                 </button>
               )}
-              <div className="pointer-events-none absolute inset-x-0 bottom-0 p-3.5 pe-14 lg:p-6 lg:pe-16">
-                <p className="font-bk-display text-[24px] font-bold leading-[1.25] text-bk-ink lg:text-[36px]">{part.label}</p>
+              <div className="pointer-events-none relative px-3.5 pb-4 pt-3 lg:p-6">
+                <p className="pe-10 font-bk-display text-[23px] font-bold leading-[1.3] text-bk-ink lg:text-[36px]">{part.label}</p>
                 <p className="truncate font-bk-body text-[12.5px] text-bk-ink-soft lg:text-[15px]">{item.title}</p>
-                <p className={cn("font-bk-display text-[16px] font-semibold tabular-nums text-bk-ink", !on && "line-through opacity-50")}>
-                  <bdi>{formatPrice(item.price, locale)}</bdi>
+                <p className={cn("whitespace-nowrap pe-9 font-bk-display text-[16px] font-semibold tabular-nums text-bk-ink lg:text-[24px]", !on && "line-through opacity-50")}>
+                  <bdi>{formatPriceParts(item.price, locale).amount}</bdi>
                 </p>
               </div>
               <button
@@ -108,7 +107,7 @@ export function SetupBuilderClient({ parts, heading, sub, cta, locale }: { parts
                   setOut((s) => ({ ...s, [part.key]: on }));
                   setDone(false);
                 }}
-                className="absolute bottom-0 end-0 grid h-14 w-14 place-items-center"
+                className="absolute inset-0 flex items-end justify-end p-3.5 lg:p-6"
               >
                 <span className={cn("grid h-7 w-7 place-items-center transition-colors motion-reduce:transition-none", on ? "bg-bk-primary text-bk-on-primary" : "border-2 border-bk-ink/60 text-bk-ink")}>
                   <T2Icon name={on ? "check" : "plus"} className="h-4 w-4" />

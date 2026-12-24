@@ -13,7 +13,6 @@
 
 import type { StoreTemplate } from "../types";
 import { makeSectionFactory } from "../common";
-import { trustIcon } from "../content-packs";
 import { generalPack } from "../content-packs/general";
 import { PROMISES, lookPages, lookProducts, quietPromoBar } from "./pages";
 import { num, t, text, tradePack } from "./trade";
@@ -95,7 +94,7 @@ export const enamelTemplate: StoreTemplate = {
                 see_all_label_i18n: { ar: "شوف الكل", en: "See all", ku: "هەمووی ببینە" },
             }),
             s("fit_finder"),
-            PROMISES(s, pack, trustIcon),
+            PROMISES(s, pack, "sign"),
         ],
         facts: "plate",
         specsHeading: { ar: "مواصفاته", en: "Specifications", ku: "تایبەتمەندییەکان" },

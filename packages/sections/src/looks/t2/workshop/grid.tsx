@@ -11,7 +11,6 @@ import { Pic } from "../pic";
 import { Paint } from "../paint";
 import { WORKSHOP_PARTS } from "./css";
 
-const TILT = ["-rotate-[1.4deg]", "rotate-[1deg]", "rotate-[0.6deg]", "-rotate-[0.8deg]"];
 
 function WorkshopCard({ product, locale, index, priority, lowStockThreshold }: LookCardProps) {
   const f = cardFacts(product, lowStockThreshold);
@@ -25,7 +24,7 @@ function WorkshopCard({ product, locale, index, priority, lowStockThreshold }: L
           <Pic src={product.image_url} alt="" priority={priority} sizes="(max-width:1024px) 48vw, 24vw" className={cn(f.soldOut && "opacity-40 grayscale")} />
         </div>
       </div>
-      <div className={cn("ws-tag relative -mt-1 flex flex-1 flex-col px-3.5 pb-3.5 pt-7 text-center lg:px-5 lg:pb-5", TILT[index % 4])}>
+      <div className={cn("ws-tag relative -mt-1 flex flex-1 flex-col px-3.5 pb-3.5 pt-7 text-center lg:px-5 lg:pb-5")}>
         <h3 className="line-clamp-2 font-bk-body text-[15px] font-bold leading-[1.6] text-bk-ink lg:text-[17px]">
           <StoreLink href={f.href} className="after:absolute after:inset-0 after:content-['']">
             {f.name}
@@ -67,6 +66,7 @@ export const workshopGrid: LookGrid = {
   Card: WorkshopCard,
   gridClassName: "ws-board -mx-4 grid grid-cols-2 gap-y-4 px-1.5 pb-10 pt-2 lg:mx-0 lg:grid-cols-4 lg:gap-y-8 lg:px-4 lg:pb-14 lg:pt-6",
   boxClassName: WIDE_BOX,
+  moreClassName: "w-full justify-between font-bk-display lg:w-auto lg:min-w-[420px] min-h-[68px] bg-bk-ink px-6 text-[21px] font-black text-bk-primary lg:min-h-20",
   Heading: ({ heading, subheading, locale }) => (
     <div className={cn("mb-5 mt-12 lg:mb-8 lg:mt-20", flow(locale))}>
       {heading && (

@@ -25,10 +25,11 @@ import { VoltFooter, VoltHeader } from "./volt/chrome.lazy";
 import { voltGrid } from "./volt/grid";
 import bentoLinks from "./volt/bento_links";
 import deviceStage from "./volt/device_stage";
+import shopPromises from "./shop_promises";
 import specCompare from "./volt/spec_compare";
 
 export const t2Looks: LookPack = {
-  sections: lookSections(productFacts, deviceStage, bentoLinks, specCompare, sceneHero, setupBuilder, enamelHero, counterShelf, fitFinder, carPicker, carCheck, routeList, pegboardHero, jobPicker),
+  sections: lookSections(productFacts, shopPromises, deviceStage, bentoLinks, specCompare, sceneHero, setupBuilder, enamelHero, counterShelf, fitFinder, carPicker, carCheck, routeList, pegboardHero, jobPicker),
   grids: { [VOLT_ID]: voltGrid, [NIGHTDESK_ID]: nightGrid, [ENAMEL_ID]: enamelGrid, [LIVERY_ID]: liveryGrid, [WORKSHOP_ID]: workshopGrid },
   headers: { [VOLT_ID]: VoltHeader, [NIGHTDESK_ID]: NightHeader, [ENAMEL_ID]: EnamelHeader, [LIVERY_ID]: LiveryHeader, [WORKSHOP_ID]: WorkshopHeader },
   footers: { [VOLT_ID]: VoltFooter, [NIGHTDESK_ID]: NightFooter, [ENAMEL_ID]: EnamelFooter, [LIVERY_ID]: LiveryFooter, [WORKSHOP_ID]: WorkshopFooter },

@@ -63,12 +63,12 @@ export function SpecCompareClient({
   return (
     <section className={cn("px-2 py-1.5 lg:px-4 lg:py-2", flow(locale))}>
       <div className="mx-auto max-w-[92rem] overflow-hidden rounded-[28px] bg-bk-surface-alt lg:grid lg:grid-cols-[1fr_1.7fr]">
-        <div className="p-5 pb-2 pt-7 lg:p-12">
-          <h2 data-i18n-field="heading_i18n" className="text-balance font-bk-display text-[34px] font-bold leading-[1.25] lg:text-[60px]">
+        <div className="p-5 pb-2 pt-7 lg:flex lg:flex-col lg:justify-between lg:bg-bk-ink lg:p-12 lg:text-bk-surface">
+          <h2 data-i18n-field="heading_i18n" className="text-balance font-bk-display text-[34px] font-bold leading-[1.25] lg:text-[84px]">
             {heading}
           </h2>
           {sub && (
-            <p data-i18n-field="subheading_i18n" className="mt-1 font-bk-body text-[15px] text-bk-ink-soft lg:text-lg">
+            <p data-i18n-field="subheading_i18n" className="mt-1 font-bk-body text-[15px] text-bk-ink-soft lg:text-[22px] lg:text-bk-surface">
               {sub}
             </p>
           )}

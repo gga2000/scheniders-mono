@@ -15,7 +15,6 @@
 
 import type { StoreTemplate } from "../types";
 import { makeSectionFactory } from "../common";
-import { trustIcon } from "../content-packs";
 import { electronicsPack } from "../content-packs/electronics";
 import { PROMISES, lookPages, lookProducts, quietPromoBar } from "./pages";
 import { num, t, text, tradePack } from "./trade";
@@ -95,9 +94,9 @@ export const nightdeskTemplate: StoreTemplate = {
                 items: [
                     part("الكيسة", "PC", "gaming-pcs"),
                     part("الشاشة", "Screen", "monitors"),
-                    part("الكيبورد", "Keyboard", "keyboards"),
                     part("الماوس", "Mouse", "mice"),
                     part("السماعة", "Headset", "headsets"),
+                    part("الكيبورد", "Keyboard", "keyboards"),
                     part("الكرسي", "Chair", "chairs"),
                 ],
             }),
@@ -106,7 +105,7 @@ export const nightdeskTemplate: StoreTemplate = {
                 see_all_href: "/products",
                 see_all_label_i18n: { ar: "شوف الكل", en: "See all", ku: "هەمووی ببینە" },
             }),
-            PROMISES(s, pack, trustIcon),
+            PROMISES(s, pack, "lines"),
         ],
         facts: "rows",
         specsHeading: { ar: "المواصفات", en: "Specifications", ku: "تایبەتمەندییەکان" },

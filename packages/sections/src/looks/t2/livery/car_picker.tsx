@@ -50,11 +50,11 @@ function CarPicker({ props, ctx }: { props: Props; ctx: SectionRenderContext }) 
   return (
     <section className={cn("relative -mt-16 overflow-hidden bg-bk-surface lg:-mt-20", flow(locale))}>
       <Paint look="livery" css={LIVERY_PARTS} />
-      <div className="relative h-[min(82svh,760px)] min-h-[520px] lg:h-[min(96svh,1000px)]">
+      <div className="relative h-[min(82svh,760px)] min-h-[520px] lg:h-[min(86svh,900px)]">
         {!road && <span aria-hidden="true" className="lv-stripes lv-in absolute inset-0 [--from:-40%]" />}
         <div className={cn("absolute", road ? "lv-zoom inset-0" : "inset-x-8 bottom-28 top-52 lg:inset-x-[22%] lg:bottom-52 lg:top-72")}>
           <Pic src={road || product} alt="" mode={road ? "fill" : "cut"} priority sizes="100vw" className={cn(road && "object-[42%_100%] lg:object-[50%_78%]", wide && "lg:hidden")} />
-          {wide && <Pic src={wide} alt="" mode="fill" sizes="100vw" className="hidden object-bottom lg:block" />}
+          {wide && <Pic src={wide} alt="" mode="fill" sizes="100vw" className="hidden origin-bottom-left scale-[1.45] object-bottom lg:block" />}
         </div>
         {headline && (
           <h1
@@ -66,7 +66,7 @@ function CarPicker({ props, ctx }: { props: Props; ctx: SectionRenderContext }) 
         )}
       </div>
       <div className="relative mx-auto -mt-16 max-w-[96rem] px-4 pb-2 lg:-mt-24 lg:px-10">
-        <div className="lg:max-w-3xl">
+        <div className="lg:ml-auto lg:max-w-3xl">
         <CarPlate
           cars={props.cars}
           locale={locale}

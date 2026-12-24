@@ -71,6 +71,7 @@ export const enamelGrid: LookGrid = {
   Card: EnamelCard,
   gridClassName: "-mx-4 grid grid-cols-2 gap-px lg:mx-0 lg:grid-cols-4",
   boxClassName: WIDE_BOX,
+  moreClassName: "en-plate min-h-16 px-10 font-bk-display text-[22px] font-bold text-bk-primary",
   Heading: ({ heading, subheading, locale }) => (
     <div className={cn("mb-7 mt-10 px-5 text-center lg:mb-12 lg:mt-20", flow(locale))}>
       {heading && (

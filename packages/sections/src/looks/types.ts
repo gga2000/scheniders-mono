@@ -42,6 +42,8 @@ export interface LookGrid {
   Heading?: ComponentType<{ heading: string; subheading: string; eyebrow: string; locale: LocaleCode }>;
   /** Replaces the name band at the top of a category page. */
   CategoryHead?: ComponentType<{ ctx: SectionRenderContext; count: number }>;
+  /** The "see all" link under the cards, drawn whole by these classes. */
+  moreClassName?: string;
 }
 
 export interface LookHeaderProps {

@@ -51,12 +51,14 @@ export function resolveParts(props: Props, ctx: SectionRenderContext): Part[] {
       : [];
   const own = () => ctx.categories.flatMap((c) => part(c.id, c.name, inCategory(c.id))).slice(0, 6);
   if (props.items.length === 0) return own();
+  // The example set ends with the desk's main parts, so the shelf below can
+  // open on something else: the builder reads it from the end.
   const examples = pool.length > 0 && pool.every((p) => p.id.startsWith(EXAMPLE_PRODUCT_ID_PREFIX));
   const parts = props.items.flatMap((it, i) => {
     const slug = it.href?.match(/^\/categories\/([^/?#]+)/)?.[1];
     const cat = slug ? ctx.categories.find((c) => (c.slug ?? c.id) === decodeURIComponent(slug)) : undefined;
     const label = resolveI18n(it.label_i18n, locale).trim() || cat?.name || "";
-    return part(`${i}`, label, examples ? pool.slice(i, i + 1) : cat ? inCategory(cat.id) : []);
+    return part(`${i}`, label, examples ? pool.slice(-1 - i, pool.length - i) : cat ? inCategory(cat.id) : []);
   });
   return parts.length > 1 ? parts : own();
 }

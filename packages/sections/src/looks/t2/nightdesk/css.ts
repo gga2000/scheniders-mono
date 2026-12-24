@@ -22,6 +22,7 @@ export const NIGHT_PARTS = `
 
 /** The rest of the page, only in a store that wears this look. */
 export const NIGHT_CSS = `
+[data-store-root]{--t2-corner:0px}
 [data-store-root]{background:var(--bk-surface);color-scheme:dark}
 [data-section-type="pdp_gallery"] section{padding:0}
 [data-section-type="pdp_gallery"] section>div{max-width:none;border-radius:0}

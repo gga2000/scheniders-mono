@@ -48,12 +48,12 @@ function RouteList({ props, ctx }: { props: Props; ctx: SectionRenderContext }) 
                 {heading}
               </h2>
             )}
-            <ul className="mt-2 lg:columns-2 lg:gap-x-16">
+            <ul className="mt-2 lg:grid lg:grid-cols-2 lg:gap-x-16">
               {doors.map((d) => (
-                <li key={d.key} className="break-inside-avoid border-b-2 border-current/20 last:border-b-0">
+                <li key={d.key} className="border-b-2 border-current/20 last:border-b-0 lg:[&:first-child:nth-last-child(odd)]:col-span-2 lg:[&:nth-last-child(2)]:border-b-0">
                   <StoreLink href={d.href} className="group flex min-h-[92px] items-center gap-4 py-2 lg:min-h-[128px]">
                     <span className="min-w-0 flex-1">
-                      <span className="block font-bk-display text-[clamp(38px,11.5vw,76px)] font-black leading-[1.15]">{d.label}</span>
+                      <span className={cn("block font-bk-display font-black leading-[1.15] [overflow-wrap:anywhere]", d.label.length > 7 || locale === "en" ? "text-[clamp(28px,8.4vw,60px)]" : "text-[clamp(38px,11.5vw,76px)]")}>{d.label}</span>
                       {d.count !== null && (
                         <span className="block font-bk-body text-[14px] font-medium tabular-nums opacity-80">{formatPieces(d.count, locale)}</span>
                       )}

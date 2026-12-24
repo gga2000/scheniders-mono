@@ -13,7 +13,6 @@
 
 import type { StoreTemplate } from "../types";
 import { makeSectionFactory } from "../common";
-import { trustIcon } from "../content-packs";
 import { generalPack } from "../content-packs/general";
 import { PROMISES, lookPages, lookProducts, quietPromoBar } from "./pages";
 import { num, t, text, tradePack } from "./trade";
@@ -103,7 +102,7 @@ export const liveryTemplate: StoreTemplate = {
                 see_all_label_i18n: { ar: "شوف الكل", en: "See all", ku: "هەمووی ببینە" },
             }),
             s("route_list", { items: pack.categories.map((c) => ({ label_i18n: c.name_i18n, href: `/categories/${c.slug}`, image_url: "" })) }),
-            PROMISES(s, pack, trustIcon),
+            PROMISES(s, pack, "band"),
         ],
         facts: "tiles",
         specsHeading: { ar: "المواصفات", en: "Specifications", ku: "تایبەتمەندییەکان" },

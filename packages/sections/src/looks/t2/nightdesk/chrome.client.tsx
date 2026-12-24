@@ -98,26 +98,20 @@ export function NightFooter({ props, ctx }: LookFooterProps) {
   const f = shopFacts(props, ctx);
   const { locale } = f;
   return (
-    <footer className={cn("relative mt-16 overflow-hidden text-bk-ink", flow(locale))}>
-      <div
-        aria-hidden="true"
-        className="absolute inset-0"
-        style={{ background: "radial-gradient(90% 70% at 88% 100%, color-mix(in srgb, var(--bk-primary) 34%, transparent), transparent 70%)" }}
-      />
-      <div className="relative mx-auto flex max-w-[96rem] gap-6 px-5 pb-10 pt-4 lg:gap-14 lg:px-10 lg:pb-16">
-        <span aria-hidden="true" className="nd-beam nd-grow w-[3px] shrink-0 rounded-full" />
+    <footer className={cn("relative mt-16 overflow-hidden bg-bk-primary text-bk-on-primary", flow(locale))}>
+      <div className="relative mx-auto flex max-w-[96rem] gap-6 px-5 pb-10 pt-14 lg:gap-14 lg:px-10 lg:pb-16">
         <div className="min-w-0 flex-1">
-          <p translate="no" className="break-words font-bk-display text-[clamp(52px,17vw,180px)] font-bold leading-[1.15]">
+          <p translate="no" className="break-words font-bk-display text-[clamp(52px,17vw,180px)] font-bold leading-[1.1]">
             {f.name}
           </p>
           {f.tagline && (
-            <p data-i18n-field="tagline_i18n" className="mt-2 max-w-md font-bk-body text-[17px] leading-relaxed text-bk-ink-soft">
+            <p data-i18n-field="tagline_i18n" className="mt-2 max-w-md font-bk-body text-[17px] leading-relaxed opacity-80">
               {f.tagline}
             </p>
           )}
           <p className="mt-6 flex flex-wrap gap-x-8 gap-y-1">
             {f.whatsapp && (
-              <a href={f.whatsapp} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-12 items-center border-b-2 border-bk-primary font-bk-display text-[24px] font-semibold">
+              <a href={f.whatsapp} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-12 items-center border-b-2 border-current font-bk-display text-[24px] font-semibold">
                 {t2String("whatsapp", locale)}
               </a>
             )}
@@ -130,18 +124,18 @@ export function NightFooter({ props, ctx }: LookFooterProps) {
           <div className="mt-10 grid grid-cols-2 gap-x-6 gap-y-8 lg:grid-cols-4">
             {f.columns.map((c) => (
               <nav key={c.heading} aria-label={c.heading}>
-                <p className="font-bk-body text-[13px] text-bk-ink-soft">{c.heading}</p>
+                <p className="font-bk-body text-[13px] opacity-80">{c.heading}</p>
                 {c.links.map((l) => (
-                  <StoreLink key={l.href} href={l.href} className="flex min-h-11 items-center font-bk-body text-[15px] transition-colors hover:text-bk-primary">
+                  <StoreLink key={l.href} href={l.href} className="flex min-h-11 items-center font-bk-body text-[15px] hover:underline">
                     {l.label}
                   </StoreLink>
                 ))}
               </nav>
             ))}
-            <FactLines facts={f} className="font-bk-body text-sm leading-relaxed text-bk-ink-soft" linkClassName="border border-bk-ink/25" />
+            <FactLines facts={f} className="font-bk-body text-sm leading-relaxed opacity-80" linkClassName="border border-current" />
           </div>
           <Newsletter props={props} ctx={ctx} />
-          <p className="mt-10 flex flex-wrap justify-between gap-2 font-bk-body text-[13px] text-bk-ink-soft">
+          <p className="mt-10 flex flex-wrap justify-between gap-2 font-bk-body text-[13px] opacity-80">
             <span>{f.rights}</span>
             {f.cod && <span>{t2String("cod", locale)}</span>}
           </p>

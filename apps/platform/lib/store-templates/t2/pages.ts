@@ -86,8 +86,11 @@ export function lookPages(
     };
 }
 
-export const PROMISES = (s: SectionFactory, pack: ContentPack, icon: (l: I18nString) => unknown) =>
-    s("trust_strip", { style: "soft", wide: "row", pills: pack.trust.map((label_i18n) => ({ label_i18n, icon: icon(label_i18n) })) });
+/** Paying on delivery is what an Iraqi shopper looks for first. */
+const cashFirst = (trust: ContentPack["trust"]) => [...trust].sort((a, b) => Number(b.en === "Cash on delivery") - Number(a.en === "Cash on delivery"));
+
+export const PROMISES = (s: SectionFactory, pack: ContentPack, style: "tiles" | "lines" | "sign" | "band" | "cells") =>
+    s("shop_promises", { style, promises: cashFirst(pack.trust).map((label_i18n) => ({ label_i18n })) });
 
 /** No strip above the header: these looks open on their own first screen,
  *  and the same promises sit in the page. The merchant can switch it on. */

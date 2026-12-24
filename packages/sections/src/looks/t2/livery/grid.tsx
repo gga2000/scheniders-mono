@@ -30,7 +30,7 @@ function LiveryCard({ product, locale, index, priority, lowStockThreshold }: Loo
     <article className={cn("group relative flex flex-col overflow-hidden rounded-[26px] bg-bk-surface-alt", wide && "col-span-2", lead && "lg:row-span-2 lg:min-h-[520px]")}>
       <Paint look="livery" css={LIVERY_PARTS} />
       {wide && <span aria-hidden="true" className="lv-stripes absolute -bottom-1/4 -top-1/4 -end-[7%] w-[34%]" />}
-      <div className={cn("relative", wide ? "mb-4 me-[27%] ms-4 mt-5 aspect-square lg:mb-8 lg:me-[27%] lg:ms-8 lg:mt-8 lg:aspect-auto lg:min-h-44 lg:flex-1" : "m-4 mt-12 aspect-[6/5] lg:m-7 lg:mt-14 lg:aspect-[4/3]")}>
+      <div className={cn("relative", wide ? "mb-4 me-[27%] ms-4 mt-5 aspect-square lg:mb-4 lg:me-[24%] lg:ms-6 lg:mt-6 lg:aspect-auto lg:min-h-72 lg:flex-1" : "mx-2 mb-3 mt-11 aspect-[6/5] lg:m-7 lg:mt-14 lg:aspect-auto lg:min-h-[190px] lg:flex-1")}>
         <Pic
           src={product.image_url}
           alt=""
@@ -68,6 +68,7 @@ export const liveryGrid: LookGrid = {
   Card: LiveryCard,
   gridClassName: "-mx-1.5 grid grid-flow-dense grid-cols-2 gap-2.5 lg:mx-0 lg:grid-cols-4 lg:gap-4",
   boxClassName: WIDE_BOX,
+  moreClassName: "w-full justify-between font-bk-display lg:w-auto lg:min-w-[420px] min-h-[68px] rounded-[20px] bg-bk-primary px-6 text-[21px] font-black text-bk-on-primary lg:min-h-20",
   Heading: ({ heading, subheading, locale }) => (
     <div className={cn("mb-6 mt-10 lg:mb-10 lg:mt-20", flow(locale))}>
       {heading && (

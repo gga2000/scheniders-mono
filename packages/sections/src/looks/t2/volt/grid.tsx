@@ -21,7 +21,9 @@ function VoltCard({ product, locale, index, priority, lowStockThreshold }: LookC
     <article
       className={cn(
         "volt-rise group relative flex flex-col overflow-hidden rounded-[24px] bg-bk-surface-alt",
-        wide && "col-span-2 min-h-[212px] lg:row-span-2 lg:min-h-[480px]",
+        // With fewer than four tiles left to sit beside it, a wide tile takes one
+        // row, so the last row has no hole.
+        wide && "col-span-2 min-h-[248px] lg:row-span-2 lg:min-h-[480px] lg:[&:nth-last-child(-n+4)]:row-span-1 lg:[&:nth-last-child(-n+4)]:min-h-[420px]",
       )}
     >
       <Paint look="volt" css={VOLT_PARTS} />
@@ -32,8 +34,8 @@ function VoltCard({ product, locale, index, priority, lowStockThreshold }: LookC
           priority={priority}
           sizes={wide ? "(max-width:1024px) 60vw, 46vw" : "(max-width:1024px) 48vw, 23vw"}
           className={cn(
-            "p-5 transition-transform duration-500 group-hover:scale-105 motion-reduce:transition-none",
-            wide && "p-3 lg:p-16",
+            "p-2.5 transition-transform lg:p-4 duration-500 group-hover:scale-105 motion-reduce:transition-none",
+            wide && "p-1.5 lg:p-10",
             f.soldOut && "opacity-40 grayscale",
           )}
         />
@@ -97,6 +99,7 @@ export const voltGrid: LookGrid = {
   Card: VoltCard,
   gridClassName: "grid grid-flow-dense grid-cols-2 gap-1.5 lg:grid-cols-4 lg:gap-2",
   boxClassName: `-mx-2 lg:mx-0 ${WIDE_BOX}`,
+  moreClassName: "w-full justify-between font-bk-display lg:w-auto lg:min-w-[420px] min-h-[68px] rounded-[24px] bg-bk-ink px-6 text-[20px] font-bold text-bk-surface lg:min-h-20",
   Heading: ({ heading, subheading, locale }) => (
     <div className={cn("mb-4 mt-6 lg:mb-8 lg:mt-14", flow(locale))}>
       {heading && (

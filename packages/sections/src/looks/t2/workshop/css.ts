@@ -23,6 +23,8 @@ export const WORKSHOP_PARTS = `
 
 /** The rest of the page, only in a store that wears this look. */
 export const WORKSHOP_CSS = `
+[data-store-root]{--t2-corner:4px}
+:has(>[data-section-type="shop_promises"]:last-child)+[data-section-type="site_footer"]>footer{margin-top:0}
 [data-store-root]{background:var(--bk-surface)}
 [data-pdp-info-plain] h1{font-size:clamp(32px,9.5vw,58px);line-height:1.4;font-weight:900}
 [data-pdp-info-plain] h1+div>bdi{font-size:clamp(28px,7.5vw,42px);font-weight:900;background:var(--bk-primary);color:var(--bk-on-primary);padding:2px 14px}

@@ -36,15 +36,15 @@ export function DeviceStageClient({ slides, cta, locale }: { slides: StageSlide[
                 mode={s.scene ? "fill" : "cut"}
                 priority={i === 0}
                 sizes="(max-width:1024px) 100vw, 55vw"
-                className={cn(s.scene ? "object-[50%_70%]" : "translate-y-[14%] scale-110 p-8 lg:translate-y-0 lg:scale-100 lg:p-14", i === 0 && "volt-photo")}
+                className={cn(s.scene ? "object-[50%_70%]" : "translate-y-[8%] scale-125 p-4 lg:translate-y-0 lg:scale-100 lg:p-14", i === 0 && "volt-photo")}
               />
             </div>
             {/* On a phone the line sits on the photo; on a computer it has a tile of its own. */}
             <div className="pointer-events-none row-start-1 px-5 pt-6 max-lg:relative max-lg:col-start-1 lg:col-start-1 lg:flex lg:flex-col lg:justify-between lg:rounded-[28px] lg:bg-bk-surface-alt lg:p-10">
-              <h2 className={cn("max-w-[9ch] text-balance font-bk-display text-[clamp(44px,14.5vw,68px)] font-bold leading-[1.12] lg:text-[clamp(64px,7vw,120px)]", i === 0 && "volt-in", s.title.length > 18 && "text-[clamp(34px,10vw,48px)] lg:text-[clamp(48px,5vw,84px)]")}>
+              <h2 className={cn("text-balance lg:max-w-[9ch] font-bk-display text-[clamp(44px,14.5vw,68px)] font-bold leading-[1.12] lg:text-[clamp(72px,9.6vw,164px)]", i === 0 && "volt-in", s.title.length > 18 && "text-[clamp(34px,10vw,48px)] lg:text-[clamp(48px,5vw,84px)]")}>
                 {s.title}
               </h2>
-              {s.title !== s.name && <p className="mt-2 font-bk-body text-[15px] font-medium lg:text-xl">{s.name}</p>}
+              {s.title !== s.name && <p className="mt-2 hidden font-bk-body text-xl font-medium lg:block">{s.name}</p>}
             </div>
             <div className="col-start-1 row-start-2 overflow-hidden rounded-[28px] bg-bk-ink text-bk-surface">
               {s.specs.length > 0 && (
@@ -60,10 +60,11 @@ export function DeviceStageClient({ slides, cta, locale }: { slides: StageSlide[
                 </dl>
               )}
               <StoreLink href={s.href} className="flex items-center justify-between gap-3 p-2.5 ps-5 lg:p-4 lg:ps-7">
-                <span className="font-bk-display text-[26px] font-bold leading-none tabular-nums lg:text-[40px]">
+                <span className="min-w-0 font-bk-display text-[26px] font-bold leading-none tabular-nums lg:text-[40px]">
+                  {s.title !== s.name && <span className="mb-1.5 line-clamp-1 font-bk-body text-[13px] font-medium leading-[1.5] text-bk-surface/75 lg:hidden">{s.name}</span>}
                   <bdi>{s.amount}</bdi> <span className="font-bk-body text-[13px] font-medium text-bk-surface/60">{s.currency}</span>
                 </span>
-                <span className="inline-flex min-h-[52px] items-center gap-3 rounded-[20px] bg-bk-primary px-6 font-bk-body text-base font-bold text-bk-on-primary">
+                <span className="inline-flex min-h-[52px] shrink-0 items-center gap-3 rounded-[20px] bg-bk-primary px-6 font-bk-body text-base font-bold text-bk-on-primary">
                   {cta}
                   <T2Icon name={locale === "en" ? "forward" : "back"} className="h-4 w-4" />
                 </span>

@@ -23,6 +23,8 @@ export const ENAMEL_PARTS = `
 
 /** The rest of the page, only in a store that wears this look. */
 export const ENAMEL_CSS = `
+[data-store-root]{--t2-corner:999px}
+:has(>[data-section-type="shop_promises"]:last-child)+[data-section-type="site_footer"]>footer{margin-top:0}
 [data-store-root]{background:var(--bk-surface)}
 [data-pdp-info-plain] h1{font-size:clamp(34px,10vw,60px);line-height:1.3;font-weight:700;color:var(--bk-primary)}
 [data-pdp-info-plain] h1+div>bdi{font-size:clamp(26px,7vw,38px);font-weight:700}

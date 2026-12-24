@@ -19,6 +19,7 @@ export const VOLT_PARTS = `
 
 /** The rest of the page, only in a store that wears this look. */
 export const VOLT_CSS = `
+[data-store-root]{--t2-corner:20px}
 [data-store-root]{background:var(--bk-surface)}
 [data-section-type="pdp_gallery"] section{padding:0 8px}
 [data-section-type="pdp_gallery"] section>div{max-width:none}

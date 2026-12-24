@@ -29,10 +29,10 @@ const defaultProps: Props = { heading_i18n: undefined, items: [] };
 
 /** Where each tile sits: phone (2 columns) then computer (4 columns). */
 const SPOTS = [
-  "row-span-2 min-h-[300px] lg:min-h-[520px]",
-  "min-h-[147px]",
-  "min-h-[147px]",
-  "col-span-2 min-h-[150px] lg:col-span-1 lg:row-span-2",
+  "row-span-2 min-h-[342px] lg:min-h-[520px]",
+  "min-h-[168px]",
+  "min-h-[168px]",
+  "col-span-2 min-h-[176px] lg:col-span-1 lg:row-span-2",
   "min-h-[170px]",
   "min-h-[170px]",
   "min-h-[150px]",
@@ -53,7 +53,7 @@ function BentoLinks({ props, ctx }: { props: Props; ctx: SectionRenderContext })
             {heading}
           </h2>
         )}
-        <ul className="grid grid-flow-dense grid-cols-2 gap-1.5 lg:grid-cols-4 lg:gap-2">
+        <ul className={cn("grid grid-flow-dense grid-cols-2 gap-1.5 lg:gap-2", doors.length === 2 ? "lg:grid-cols-2" : doors.length === 3 ? "lg:grid-cols-3" : "lg:grid-cols-4")}>
           {doors.map((d, i) => {
             const wide = i === 3;
             const last = i === doors.length - 1 && i > 3 && (doors.length - 4) % 2 === 1;
@@ -82,8 +82,8 @@ function BentoLinks({ props, ctx }: { props: Props; ctx: SectionRenderContext })
                       i === 0
                         ? "inset-x-2 bottom-20 top-3 lg:bottom-32 lg:top-8"
                         : wide || last
-                          ? "-bottom-4 end-2 top-2 w-[46%] lg:inset-x-6 lg:bottom-4 lg:top-[30%] lg:w-auto"
-                          : cn("-bottom-3 end-0 h-[74%] w-[72%]", doors.length <= 4 && "lg:inset-x-6 lg:bottom-4 lg:top-[30%] lg:h-auto lg:w-auto"),
+                          ? "-bottom-8 -top-2 end-3 w-[58%] lg:inset-x-6 lg:bottom-4 lg:top-[30%] lg:w-auto"
+                          : cn("-bottom-5 -end-2 h-[88%] w-[80%]", doors.length <= 4 && "lg:inset-x-6 lg:bottom-4 lg:top-[30%] lg:h-auto lg:w-auto"),
                     )}
                   >
                     <Pic src={d.image} alt="" sizes={i === 0 ? "(max-width:1024px) 50vw, 25vw" : "(max-width:1024px) 40vw, 22vw"} />

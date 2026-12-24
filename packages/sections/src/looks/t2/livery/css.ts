@@ -22,6 +22,8 @@ export const LIVERY_PARTS = `
 
 /** The rest of the page, only in a store that wears this look. */
 export const LIVERY_CSS = `
+[data-store-root]{--t2-corner:16px}
+:has(>[data-section-type="shop_promises"]:last-child)+[data-section-type="site_footer"]>footer{margin-top:0}
 [data-store-root]{background:var(--bk-surface)}
 [data-pdp-info-plain] h1{font-size:clamp(36px,11vw,68px);line-height:1.12;font-weight:900}
 [data-pdp-info-plain] h1+div>bdi{font-size:clamp(28px,7.5vw,42px);font-weight:900}

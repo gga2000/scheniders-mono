@@ -11,7 +11,6 @@
 
 import type { StoreTemplate } from "../types";
 import { makeSectionFactory } from "../common";
-import { trustIcon } from "../content-packs";
 import { generalPack } from "../content-packs/general";
 import { PROMISES, lookPages, lookProducts, quietPromoBar } from "./pages";
 import { num, t, text, tradePack } from "./trade";
@@ -99,7 +98,7 @@ export const workshopTemplate: StoreTemplate = {
                 see_all_href: "/products",
                 see_all_label_i18n: { ar: "شوف الكل", en: "See all", ku: "هەمووی ببینە" },
             }),
-            PROMISES(s, pack, trustIcon),
+            PROMISES(s, pack, "cells"),
         ],
         facts: "plate",
         specsHeading: { ar: "المواصفات", en: "Specifications", ku: "تایبەتمەندییەکان" },

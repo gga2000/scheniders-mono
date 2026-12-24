@@ -16,7 +16,6 @@
 import type { StoreTemplate } from "../types";
 import { makeSectionFactory } from "../common";
 import { electronicsPack } from "../content-packs/electronics";
-import { trustIcon } from "../content-packs";
 import { PROMISES, lookPages, lookProducts, quietPromoBar } from "./pages";
 
 export const VOLT_ID = "t2_volt";
@@ -79,7 +78,7 @@ export const voltTemplate: StoreTemplate = {
                 see_all_label_i18n: { ar: "شوف الكل", en: "See all", ku: "هەمووی ببینە" },
             }),
             s("spec_compare"),
-            PROMISES(s, pack, trustIcon),
+            PROMISES(s, pack, "tiles"),
         ],
         facts: "tiles",
         specsHeading: { ar: "المواصفات", en: "Specifications", ku: "تایبەتمەندییەکان" },

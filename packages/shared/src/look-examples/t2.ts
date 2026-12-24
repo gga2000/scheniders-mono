@@ -89,40 +89,10 @@ const VOLT = set("t2_volt", "volt", [
 
 const NIGHTDESK = set("t2_nightdesk", "desk", [
   {
-    photo: "tower", ar: "كيسة كيمنك جاهزة", en: "Ready gaming PC", price: 1_450_000,
-    descAr: "مجمّعة وجاهزة: توصلها بالكهرباء وتبدي تلعب.",
-    descEn: "Built and ready: plug it in and start playing.",
-    facts: [["المعالج", "8 أنوية", "Processor", "8 cores"], ["الرام", "32 كيكا", "Memory", "32 GB"], ["الخزن", "1 تيرا", "Storage", "1 TB"]],
-  },
-  {
-    photo: "monitor", ar: "شاشة منحنية 34 إنج", en: "Curved monitor, 34 in", price: 485_000,
-    descAr: "شاشة عريضة ومنحنية تملي نظرك.",
-    descEn: "A wide curved screen that fills your view.",
-    facts: [["الحجم", "34 إنج", "Size", "34 in"], ["السرعة", "165 هرتز", "Refresh", "165 Hz"], ["الدقة", "3440 × 1440", "Resolution", "3440 × 1440"]],
-  },
-  {
-    photo: "keyboard", ar: "كيبورد ميكانيك", en: "Mechanical keyboard", price: 89_000,
-    descAr: "ضغطته واضحة وصوته هادي، وإضاءته حمرة.",
-    descEn: "A clear press, a quiet sound and red light.",
-    facts: [["الأزرار", "ميكانيك حمر", "Switches", "Red mechanical"], ["الحجم", "كامل", "Size", "Full"], ["الواير", "ينفصل", "Cable", "Detachable"]],
-  },
-  {
-    photo: "mouse", ar: "ماوس خفيف", en: "Light mouse", price: 49_000,
-    descAr: "وزنه ما ينحس، وحركته دقيقة.",
-    descEn: "Barely there in the hand, and exact.",
-    facts: [["الوزن", "61 غرام", "Weight", "61 g"], ["الدقة", "26000 DPI", "Sensor", "26,000 DPI"], ["الأزرار", "6", "Buttons", "6"]],
-  },
-  {
-    photo: "headset", ar: "سماعة كيمنك ويا مايك", en: "Gaming headset with mic", price: 75_000,
-    descAr: "تسمع الخطوات من وين جاية، وربعك يسمعوك واضح.",
-    descEn: "Hear where the steps come from, and be heard clearly.",
-    facts: [["الصوت", "7.1", "Sound", "7.1"], ["المايك", "ينفصل", "Mic", "Detachable"], ["الوزن", "310 غرام", "Weight", "310 g"]],
-  },
-  {
-    photo: "chair", ar: "كرسي كيمنك", en: "Gaming chair", price: 320_000,
-    descAr: "يسند ظهرك وركبتك، ويرجع وراك لما تريد ترتاح.",
-    descEn: "Supports your back and neck, and leans back to rest.",
-    facts: [["يرجع", "155 درجة", "Recline", "155°"], ["يتحمّل", "150 كيلو", "Holds", "150 kg"], ["المساند", "تتحرك", "Armrests", "Adjustable"]],
+    photo: "mic", ar: "مايك بث", en: "Streaming microphone", price: 95_000,
+    descAr: "صوت نظيف للبث والتسجيل، تشبكه بالكمبيوتر مباشرة.",
+    descEn: "Clean sound for streaming and recording, straight into the computer.",
+    facts: [["الربط", "USB-C", "Connection", "USB-C"], ["الالتقاط", "من كدّام", "Pickup", "Front"]],
   },
   {
     photo: "controller", ar: "يدّة لاسلكية", en: "Wireless controller", price: 68_000,
@@ -131,10 +101,40 @@ const NIGHTDESK = set("t2_nightdesk", "desk", [
     facts: [["البطارية", "30 ساعة", "Battery", "30 hours"], ["الربط", "بلوتوث", "Connection", "Bluetooth"]],
   },
   {
-    photo: "mic", ar: "مايك بث", en: "Streaming microphone", price: 95_000,
-    descAr: "صوت نظيف للبث والتسجيل، تشبكه بالكمبيوتر مباشرة.",
-    descEn: "Clean sound for streaming and recording, straight into the computer.",
-    facts: [["الربط", "USB-C", "Connection", "USB-C"], ["الالتقاط", "من كدّام", "Pickup", "Front"]],
+    photo: "chair", ar: "كرسي كيمنك", en: "Gaming chair", price: 320_000,
+    descAr: "يسند ظهرك وركبتك، ويرجع وراك لما تريد ترتاح.",
+    descEn: "Supports your back and neck, and leans back to rest.",
+    facts: [["يرجع", "155 درجة", "Recline", "155°"], ["يتحمّل", "150 كيلو", "Holds", "150 kg"], ["المساند", "تتحرك", "Armrests", "Adjustable"]],
+  },
+  {
+    photo: "keyboard", ar: "كيبورد ميكانيك", en: "Mechanical keyboard", price: 89_000,
+    descAr: "ضغطته واضحة وصوته هادي، وإضاءته حمرة.",
+    descEn: "A clear press, a quiet sound and red light.",
+    facts: [["الأزرار", "ميكانيك حمر", "Switches", "Red mechanical"], ["الحجم", "كامل", "Size", "Full"], ["الواير", "ينفصل", "Cable", "Detachable"]],
+  },
+  {
+    photo: "headset", ar: "سماعة كيمنك ويا مايك", en: "Gaming headset with mic", price: 75_000,
+    descAr: "تسمع الخطوات من وين جاية، وربعك يسمعوك واضح.",
+    descEn: "Hear where the steps come from, and be heard clearly.",
+    facts: [["الصوت", "7.1", "Sound", "7.1"], ["المايك", "ينفصل", "Mic", "Detachable"], ["الوزن", "310 غرام", "Weight", "310 g"]],
+  },
+  {
+    photo: "mouse", ar: "ماوس خفيف", en: "Light mouse", price: 49_000,
+    descAr: "وزنه ما ينحس، وحركته دقيقة.",
+    descEn: "Barely there in the hand, and exact.",
+    facts: [["الوزن", "61 غرام", "Weight", "61 g"], ["الدقة", "26000 DPI", "Sensor", "26,000 DPI"], ["الأزرار", "6", "Buttons", "6"]],
+  },
+  {
+    photo: "monitor", ar: "شاشة منحنية 34 إنج", en: "Curved monitor, 34 in", price: 485_000,
+    descAr: "شاشة عريضة ومنحنية تملي نظرك.",
+    descEn: "A wide curved screen that fills your view.",
+    facts: [["الحجم", "34 إنج", "Size", "34 in"], ["السرعة", "165 هرتز", "Refresh", "165 Hz"], ["الدقة", "3440 × 1440", "Resolution", "3440 × 1440"]],
+  },
+  {
+    photo: "tower", ar: "كيسة كيمنك جاهزة", en: "Ready gaming PC", price: 1_450_000,
+    descAr: "مجمّعة وجاهزة: توصلها بالكهرباء وتبدي تلعب.",
+    descEn: "Built and ready: plug it in and start playing.",
+    facts: [["المعالج", "8 أنوية", "Processor", "8 cores"], ["الرام", "32 كيكا", "Memory", "32 GB"], ["الخزن", "1 تيرا", "Storage", "1 TB"]],
   },
 ]);
 

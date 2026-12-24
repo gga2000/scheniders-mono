@@ -69,10 +69,10 @@ function PegboardHero({ props, ctx }: { props: Props; ctx: SectionRenderContext 
   const sub = resolveI18n(props.sub_i18n, locale).trim();
   const cta = resolveI18n(props.cta_label_i18n, locale).trim();
   return (
-    <section className={cn("ws-board overflow-hidden", flow(locale))}>
+    <section className={cn("overflow-hidden bg-bk-surface", flow(locale))}>
       <Paint look="workshop" css={WORKSHOP_PARTS} />
       <div className="mx-auto max-w-[96rem] lg:flex lg:min-h-[min(860px,calc(100svh_-_100px))] lg:items-center lg:gap-10 lg:px-10">
-        <div className="px-4 pt-7 lg:w-[42%] lg:shrink-0 lg:px-0 lg:pt-0">
+        <div className="px-4 pt-9 lg:w-[40%] lg:shrink-0 lg:px-0 lg:pt-0">
           {headline && (
             <h1 data-i18n-field="headline_i18n" className="text-balance font-bk-display text-[clamp(52px,15.8vw,132px)] font-black leading-[1.34] text-bk-ink lg:text-[clamp(72px,7.4vw,124px)]">
               {headline}
@@ -95,7 +95,7 @@ function PegboardHero({ props, ctx }: { props: Props; ctx: SectionRenderContext 
           )}
         </div>
         {tools.length > 2 ? (
-          <div className="relative mt-4 aspect-[9/10] [direction:ltr] lg:mt-0 lg:aspect-square lg:flex-1">
+          <div className="ws-board relative mt-7 aspect-[9/10] [direction:ltr] lg:mt-0 lg:aspect-auto lg:h-[min(860px,calc(100svh_-_100px))] lg:flex-1">
             {tools.map((p, i) => {
               const s = spots[i];
               return (

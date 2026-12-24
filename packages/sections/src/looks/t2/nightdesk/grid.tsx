@@ -73,6 +73,7 @@ export const nightGrid: LookGrid = {
   Card: NightCard,
   gridClassName: "-mx-4 grid grid-flow-dense grid-cols-2 gap-[3px] lg:mx-0 lg:grid-cols-4",
   boxClassName: WIDE_BOX,
+  moreClassName: "w-full justify-between font-bk-display lg:w-auto lg:min-w-[420px] min-h-16 border-b-2 border-bk-primary px-1 text-[24px] font-bold text-bk-ink lg:text-[32px]",
   Heading: ({ heading, subheading, locale }) => (
     <div className={cn("mb-6 mt-10 flex gap-4 px-5 lg:mb-10 lg:mt-20 lg:px-0", flow(locale))}>
       <span aria-hidden="true" className="nd-beam nd-grow w-[3px] shrink-0 rounded-full" />

@@ -64,21 +64,21 @@ export function JobPickerClient({ jobs, heading, locale }: { jobs: Job[]; headin
             ))}
           </div>
         </div>
-        <div id={`${id}-panel`} role="tabpanel" aria-labelledby={`${id}-tab-${at}`} className="mt-3 px-4 lg:mt-0 lg:flex-1 lg:px-0">
-          <ul key={job.key} className="bg-bk-surface-alt text-bk-ink motion-safe:animate-[bk-drawer-fade_200ms_ease-out_both]">
+        <div id={`${id}-panel`} role="tabpanel" aria-labelledby={`${id}-tab-${at}`} className="mt-3 px-4 lg:mt-0 lg:flex lg:flex-1 lg:flex-col lg:px-0">
+          <ul key={job.key} className="lg:grid lg:flex-1 lg:auto-rows-fr bg-bk-surface-alt text-bk-ink motion-safe:animate-[bk-drawer-fade_200ms_ease-out_both]">
             {job.rows.map((r) => {
               const price = formatPriceParts(r.item.price, locale);
               return (
                 <li key={r.item.id} className="group relative flex items-center gap-3 border-b-2 border-bk-ink/15 p-3 last:border-b-0 lg:gap-6 lg:p-5">
-                  <span className="relative h-[84px] w-[84px] shrink-0 lg:h-[128px] lg:w-[128px]">
-                    <Pic src={r.item.image_url} alt="" sizes="128px" />
+                  <span className="relative h-[84px] w-[84px] shrink-0 lg:h-[190px] lg:w-[190px]">
+                    <Pic src={r.item.image_url} alt="" sizes="(max-width:1024px) 84px, 190px" />
                   </span>
                   <span className="min-w-0 flex-1">
-                    <StoreLink href={r.href} className="line-clamp-2 font-bk-body text-[16px] font-bold leading-[1.55] after:absolute after:inset-0 after:content-[''] lg:text-[21px]">
+                    <StoreLink href={r.href} className="line-clamp-2 font-bk-body text-[16px] font-bold leading-[1.55] after:absolute after:inset-0 after:content-[''] lg:text-[26px]">
                       {r.name}
                     </StoreLink>
                     {r.facts.length > 0 && <span className="block truncate font-bk-body text-[13px] text-bk-ink-soft lg:text-[15px]">{r.facts.join("، ")}</span>}
-                    <span className="block whitespace-nowrap font-bk-display text-[19px] font-black leading-[1.7] tabular-nums lg:text-[26px]">
+                    <span className="block whitespace-nowrap font-bk-display text-[19px] font-black leading-[1.7] tabular-nums lg:text-[34px]">
                       <bdi>{price.amount}</bdi> <span className="font-bk-body text-[11px] font-medium">{price.currency}</span>
                     </span>
                   </span>
