@@ -36,6 +36,10 @@ interface EarlyFormRecord {
   submits: { form: HTMLFormElement; event: Event }[];
   /** By button id: the tap that waits, false once the button is alive. */
   taps: Record<string, Event | false>;
+  /** When the first form or add button came alive, ms since the page opened. */
+  aliveAt?: number;
+  /** The shopper typed or tapped before that. */
+  early?: boolean;
 }
 
 declare global {
@@ -107,11 +111,13 @@ export function takeEarlyInput(form: HTMLFormElement): { fields: EarlyField[]; s
   const record = window.__earlyForm;
   if (!record || record.live.includes(form)) return { fields: [], submitted: false };
   record.live.push(form);
+  record.aliveAt ??= performance.now();
   const fields = record.fields.filter((field) => field.form === form);
   record.fields = record.fields.filter((field) => field.form !== form);
   const submits = record.submits.filter((submit) => submit.form === form);
   record.submits = record.submits.filter((submit) => submit.form !== form);
   form.removeAttribute(EARLY_SUBMIT_ATTR);
+  if (submits.length > 0 || fields.length > 0) record.early = true;
   return { fields, submitted: submits.length > 0 && submits.every((submit) => wasMissed(submit.event)) };
 }
 
@@ -122,7 +128,9 @@ export function takeEarlyTap(id: string): boolean {
   if (!record) return false;
   const tap = record.taps[id];
   record.taps[id] = false;
+  record.aliveAt ??= performance.now();
   if (!tap) return false;
+  record.early = true;
   document.querySelector(`[${EARLY_TAP_ATTR}="${id}"]`)?.removeAttribute(EARLY_TAPPED_ATTR);
   return wasMissed(tap);
 }

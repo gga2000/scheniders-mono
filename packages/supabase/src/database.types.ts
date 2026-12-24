@@ -8473,6 +8473,33 @@ export type Database = {
           },
         ]
       }
+      store_speed_daily: {
+        Row: {
+          day: string
+          loads: number
+          measure: string
+          page: string
+          phone: string
+          step: number
+        }
+        Insert: {
+          day: string
+          loads?: number
+          measure: string
+          page: string
+          phone: string
+          step: number
+        }
+        Update: {
+          day?: string
+          loads?: number
+          measure?: string
+          page?: string
+          phone?: string
+          step?: number
+        }
+        Relationships: []
+      }
       store_visual_baselines: {
         Row: {
           breakpoint: string
@@ -11434,6 +11461,15 @@ export type Database = {
           _until: string
         }
         Returns: number
+      }
+      record_store_speed: {
+        Args: {
+          _ip_key?: string
+          _page: string
+          _phone: string
+          _steps: Json
+        }
+        Returns: string
       }
       record_storefront_beacon: {
         Args: {
