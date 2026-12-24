@@ -50,6 +50,8 @@ const ROW = {
 
 /** What the queue read answers; a test changes it as the server would. */
 let queue: (typeof ROW)[];
+/** What was read off the receipts; off, as it is until Ali turns it on. */
+let reads: { mode: string; has_key: boolean; reads: unknown[] };
 /** The answer to each step's POST, by the step's last path part. */
 let answers: Record<string, () => Response>;
 
@@ -62,12 +64,14 @@ const posts = (step: string) =>
 beforeEach(() => {
   queue = [{ ...ROW }];
   answers = {};
+  reads = { mode: "off", has_key: true, reads: [] };
   send.mockImplementation((url: string, init?: RequestInit) => {
     if (init?.method === "POST") {
       const step = url.split("/").pop() ?? "";
       const answer = answers[step];
       return Promise.resolve(answer ? answer() : json({ error: "not in this test" }, 500));
     }
+    if (url === "/api/receipt-reads") return Promise.resolve(json(reads));
     return Promise.resolve(json({ requests: queue }));
   });
 });
@@ -392,5 +396,71 @@ describe("a login that cannot check receipts", () => {
     expect(screen.queryByLabelText("Add a note for the team")).toBeNull();
     expect(screen.queryByTestId("receipt-ask-shop")).toBeNull();
     expect(screen.getByText("Your login can see receipts but not decide them.")).toBeTruthy();
+  });
+});
+
+describe("a receipt that reads itself (admin app round 2)", () => {
+  const READ = {
+    id: ROW.id,
+    tenant_id: ROW.tenant_id,
+    display_id: 100095,
+    business_name: "Kut Perfumes",
+    method: "qi_card",
+    asked_iqd: 9000,
+    sent_at: ROW.created_at,
+    state: "read",
+    app: "qi_card",
+    amount_iqd: 900,
+    transfer_no: "TX000001",
+    paid_on: "2026-11-29",
+    to_account: "6330 **** 9012",
+    doubt: "المبلغ بخط ثاني",
+    checks: { amount: false, number: true, day: true, account: true, real: false },
+    credited_at: null as string | null,
+    receipt_url: null,
+    receipt_kind: "image",
+  };
+
+  it("shows what was read beside the photo, and which checks failed", async () => {
+    reads = { mode: "read", has_key: true, reads: [READ] };
+    drawTab();
+    const box = await screen.findByTestId("receipt-read");
+    expect(box.textContent).toContain("900 IQD");
+    expect(box.textContent).toContain("Another amount");
+    expect(box.textContent).toContain("To our account");
+    expect(box.textContent).toContain(READ.doubt);
+    expect(screen.queryByTestId("second-look")).toBeNull();
+  });
+
+  it("takes money back only with a reason the shop can read", async () => {
+    queue = [];
+    reads = { mode: "credit", has_key: true, reads: [{ ...READ, credited_at: "2026-11-29T07:02:00Z" }] };
+    answers = { [ROW.id]: () => json({ success: true }) };
+    drawTab();
+    fireEvent.click(await screen.findByRole("button", { name: "Something is wrong" }));
+    const take = screen.getByRole("button", { name: "Take back 9,000 IQD" }) as HTMLButtonElement;
+    expect(take.disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText("Reason"), { target: { value: "The money never arrived" } });
+    fireEvent.click(take);
+    await waitFor(() => expect(posts(ROW.id)).toEqual([{ ok: false, reason: "The money never arrived" }]));
+  });
+
+  it("gives the switch to super admins only, and none without a key", async () => {
+    drawTab();
+    await screen.findByTestId("payments-list");
+    expect(screen.queryByTestId("receipt-reader-switch")).toBeNull();
+    cleanup();
+    auth.role = "super_admin";
+    reads = { mode: "off", has_key: false, reads: [] };
+    drawTab();
+    const box = await screen.findByTestId("receipt-reader-switch");
+    expect(box.textContent).toContain("Needs the Claude key first");
+    expect(within(box).queryAllByRole("button")).toHaveLength(0);
+  });
+
+  it("says so when the receipts added by themselves could not be read", async () => {
+    reads = { mode: "nonsense", has_key: true, reads: [] };
+    render(createElement(QueryClientProvider, { client: new QueryClient({ defaultOptions: { queries: { retry: false } } }) }, createElement(ReceiptsTab)));
+    expect(await screen.findByText(/the receipts added by themselves/)).toBeTruthy();
   });
 });

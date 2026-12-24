@@ -75,6 +75,9 @@ const TEAM_WORDS: Record<string, string> = {
   setup_call_started: "Started a set-up call",
   setup_call_finished: "Finished a set-up call",
   money_day_closed: "Closed the day's money",
+  receipt_reader_set: "Changed how receipts are read",
+  receipt_added_by_itself: "A receipt was added by itself",
+  receipt_second_look: "Looked again at a receipt added by itself",
   setup_delivery_prices: "Set a new shop's delivery prices",
   status_part_on: "Watched a part again on System status",
   status_test_alert: "Sent a test status alert",
@@ -305,6 +308,8 @@ const KEY_WORDS: Readonly<Record<string, string>> = {
   credited_iqd: "Added",
   apps_iqd: "Qi and Zain Cash",
   ours_iqd: "Approved here",
+  mode: "",
+  ok: "The money arrived",
   refunded_iqd: "Refunded",
   previous_balance: "Balance before",
   previous_balance_iqd: "Balance before",
@@ -332,6 +337,7 @@ const VALUE_WORDS: Readonly<Record<string, Readonly<Record<string, string>>>> = 
   setting: { payment_details: "payment details", seed_automation: "demo orders", industries: "industries" },
   outcome: { answered: "answered", no_answer: "no answer", later: "call later", approved: "approved", rejected: "refused" },
   method: { qi_card: "Qi Card", zain_cash: "Zain Cash" },
+  mode: { off: "off", read: "read only", credit: "read and add" },
 };
 
 /** A plain value in words: money with its unit, a plan, a role or a status by its name, a time on the console's clock. */

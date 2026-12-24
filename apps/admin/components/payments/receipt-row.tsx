@@ -5,6 +5,7 @@ import { AlertTriangle, Lock } from "lucide-react";
 import { formatIQD, formatWhen } from "@/lib/format";
 import { billingLine, lockedChip, topupWarnings, type TopupQueueItem } from "@/lib/topup-queue";
 import { ReceiptFile } from "@/components/payments/receipt-file";
+import { ReceiptReadFacts } from "@/components/payments/receipt-read-facts";
 import { ReceiptDecision } from "@/components/payments/receipt-decision";
 import { ReceiptWaitChip } from "@/components/payments/receipt-wait-chip";
 import { ReceiptClaim } from "@/components/payments/receipt-claim";
@@ -12,6 +13,7 @@ import { ReceiptNotes } from "@/components/payments/receipt-notes";
 import { ReceiptTransferNumber } from "@/components/payments/receipt-transfer-number";
 import { ReceiptAskShop } from "@/components/payments/receipt-ask-shop";
 import { useConsoleLang, useT } from "@/lib/console-lang";
+import type { ReceiptRead } from "@/lib/receipt-reads";
 
 const METHOD_LABEL: Record<TopupQueueItem["method"], string> = { zain_cash: "Zain Cash", qi_card: "Qi Card" };
 
@@ -25,10 +27,12 @@ interface ReceiptRowProps {
   myId: string | null;
   /** The page's live tick. */
   now: number;
+  /** What was read off the photo, when the reader is on. */
+  read?: ReceiptRead;
 }
 
 /** One receipt to check: the file, the shop and its billing, who is checking it, the team's notes and the decision. */
-export function ReceiptRow({ row, canDecide, canAddMore, myId, now }: ReceiptRowProps) {
+export function ReceiptRow({ row, canDecide, canAddMore, myId, now, read }: ReceiptRowProps) {
   const t = useT();
   const lang = useConsoleLang();
   const locked = lockedChip(row, lang);
@@ -64,13 +68,14 @@ export function ReceiptRow({ row, canDecide, canAddMore, myId, now }: ReceiptRow
               <span className="name-dir">{w}</span>
             </p>
           ))}
+          {read && <ReceiptReadFacts read={read} />}
           <ReceiptClaim row={row} myId={myId} canClaim={canDecide} now={now} />
         </div>
         <ReceiptDecision row={row} canDecide={canDecide} canAddMore={canAddMore} />
       </div>
       <div className="grid gap-4 border-t border-[var(--card-border)] pt-3 md:grid-cols-[1fr_1fr_1.3fr]">
         <ReceiptNotes row={row} canWrite={canDecide} now={now} />
-        <ReceiptTransferNumber row={row} canWrite={canDecide} now={now} />
+        <ReceiptTransferNumber key={row.transfer_no ?? "none"} row={row} canWrite={canDecide} now={now} />
         {canDecide && <ReceiptAskShop row={row} />}
       </div>
     </div>

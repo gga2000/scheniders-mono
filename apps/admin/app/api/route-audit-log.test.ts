@@ -25,6 +25,8 @@ const LOGGED_READS = new Set(["export/route.ts GET"]);
 const LOGGED_IN_SQL: Record<string, string> = {
   "wallet-topup-requests/[id]/transfer-number/route.ts POST": "admin_topup_set_transfer_no",
   "money-desk/close/route.ts POST": "admin_money_close_save",
+  "receipt-reads/route.ts PUT": "admin_receipt_reader_set",
+  "receipt-reads/[id]/route.ts POST": "admin_receipt_second_look",
   "staff-tasks/route.ts POST": "admin_staff_task_add",
   "staff-tasks/[id]/route.ts PATCH": "admin_staff_task_done",
   "staff-tasks/[id]/route.ts DELETE": "admin_staff_task_cancel",

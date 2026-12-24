@@ -78,6 +78,8 @@ const GUARDS: Record<string, AdminAction | typeof ANY_ADMIN> = {
   "plans/tries/route.ts DELETE": "update_settings",
   "plans/undo/route.ts POST": "update_settings",
   "prime-link-requests/[id]/route.ts POST": "link_prime",
+  "receipt-reads/[id]/route.ts POST": "check_payments",
+  "receipt-reads/route.ts PUT": "top_up_wallet",
   "seed-automation/route.ts POST": "update_settings",
   "setup/[id]/delivery-prices/route.ts POST": "set_up_shops",
   "setup/[id]/step/route.ts POST": "set_up_shops",

@@ -7,6 +7,7 @@ import { PlansSample } from "./plans-sample";
 import { StatusSample } from "./status-sample";
 import { SetupSample } from "@/components/setup/setup-sample";
 import { CloseDaySample } from "@/components/payments/close-day-sample";
+import { ReceiptReadsSample } from "@/components/payments/receipt-reads-sample";
 import { MyWorkSample } from "@/components/my-work/my-work-sample";
 import { WhoCanDoWhatSample } from "@/components/team/who-can-do-what-sample";
 import { StaffTextsSample, TrialToolsSample } from "./trial-tools-sample";
@@ -62,6 +63,13 @@ export const PREVIEW_SCREENS: readonly PreviewScreen[] = [
     page: "/payments",
     note: "Payments, Today tab: type what the Qi and Zain Cash apps say beside our receipts. Yesterday is 25,000 apart; press the days at the top.",
     render: () => <CloseDaySample />,
+  },
+  {
+    key: "receipt-reads",
+    title: "Receipts read themselves",
+    page: "/payments",
+    note: "Payments, Receipts tab: one receipt was added by itself and waits for a second look; the other has two red checks, so a person decides. The buttons save nothing here.",
+    render: () => <ReceiptReadsSample />,
   },
   {
     key: "who-can-do-what",

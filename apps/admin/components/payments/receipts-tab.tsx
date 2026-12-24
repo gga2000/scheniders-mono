@@ -3,11 +3,13 @@
 import { Check } from "lucide-react";
 import { useAdminAuth } from "@/hooks/use-admin-auth";
 import { useReceiptsQueue } from "@/hooks/use-receipts-queue";
+import { useReceiptReads } from "@/hooks/use-receipt-reads";
 import { useLiveTick } from "@/hooks/use-live-tick";
 import { hasPermission } from "@/lib/admin-permissions";
 import { EmptyState } from "@/components/shared/kit";
 import { LoadError } from "@/components/shared/load-error";
 import { StaleLine } from "@/components/shared/stale-line";
+import { ReceiptReadsTop } from "@/components/payments/receipt-reads-top";
 import { ReceiptRow } from "@/components/payments/receipt-row";
 import { useT } from "@/lib/console-lang";
 
@@ -27,6 +29,8 @@ export function ReceiptsTab() {
   const canAddMore = role ? hasPermission(role, "top_up_wallet") : false;
   const now = useLiveTick(30_000);
   const pageRead = useReceiptsQueue();
+  const reads = useReceiptReads(canDecide);
+  const readOf = new Map(reads.data?.reads.map((read) => [read.id, read]));
   const { data, error, isLoading, isError, isFetching, refetch } = pageRead;
 
   if (isError && !data) {
@@ -42,13 +46,18 @@ export function ReceiptsTab() {
         )}
       </p>
       <StaleLine read={pageRead} what={t("the payments", "الدفعات")} kept="list" />
+      {reads.data ? (
+        <ReceiptReadsTop reads={reads.data} canSwitch={canAddMore} now={now} />
+      ) : (
+        reads.isError && <LoadError compact what={t("the receipts added by themselves", "الوصولات اللي انضافت وحدها")} onRetry={() => reads.refetch()} retrying={reads.isFetching} error={reads.error} />
+      )}
 
       {isLoading ? (
         <ReceiptsSkeleton />
       ) : data && data.length > 0 ? (
         <div className="space-y-3" data-testid="payments-list">
           {data.map((row) => (
-            <ReceiptRow key={row.id} row={row} canDecide={canDecide} canAddMore={canAddMore} myId={user?.id ?? null} now={now} />
+            <ReceiptRow key={row.id} row={row} canDecide={canDecide} canAddMore={canAddMore} myId={user?.id ?? null} now={now} read={readOf.get(row.id)} />
           ))}
         </div>
       ) : (

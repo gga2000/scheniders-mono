@@ -6,7 +6,7 @@ import type { TopupQueueItem } from "@/lib/topup-queue";
 import { useT } from "@/lib/console-lang";
 
 /** The receipt the shop uploaded: a photo to open full size, or a PDF to open. */
-export function ReceiptFile({ row }: { row: TopupQueueItem }) {
+export function ReceiptFile({ row }: { row: Pick<TopupQueueItem, "receipt_url" | "receipt_kind" | "business_name"> }) {
   const t = useT();
   if (!row.receipt_url) {
     return <div className="flex h-48 w-36 items-center justify-center rounded-xl bg-foreground/5 text-xs text-foreground/70">{t("No file", "ماكو ملف")}</div>;

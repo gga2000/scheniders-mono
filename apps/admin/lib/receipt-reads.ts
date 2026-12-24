@@ -1,0 +1,105 @@
+import { z } from "zod";
+import type { ConsoleLang } from "@/lib/console-lang";
+import { REJECT_REASON_MAX, TOPUP_QUEUE_KEY, receiptKind } from "@/lib/topup-queue";
+import { STAFF_REASON_MIN, STAFF_REASON_TOO_SHORT, staffReasonLetters } from "@/lib/billing-lock-tools";
+
+/**
+ * A receipt that reads itself (admin app round 2, Ali's yes 24 Dec 2026):
+ * Claude reads the photo, the database checks what was read
+ * (20261224190200_receipt_reads_itself.sql), and staff see both beside the
+ * photo. Switched on for adding, a receipt that passes everything is credited
+ * at once and waits here for a second person's look.
+ */
+
+/** Under the queue's own key: whatever reads the receipts again reads this too. */
+export const RECEIPT_READS_KEY = [...TOPUP_QUEUE_KEY, "reads"] as const;
+
+export const READER_MODES = ["off", "read", "credit"] as const;
+export type ReaderMode = (typeof READER_MODES)[number];
+export const readerModeSchema = z.object({ mode: z.enum(READER_MODES) });
+
+/** The most a receipt may be for to be added by itself (receipt_read_save holds the rule). */
+export const SELF_ADD_MAX_IQD = 100_000;
+
+export const CHECK_KEYS = ["amount", "number", "day", "account", "real"] as const;
+export type CheckKey = (typeof CHECK_KEYS)[number];
+
+const readRowSchema = z.object({
+  id: z.string().uuid(),
+  tenant_id: z.string().uuid(),
+  display_id: z.number().int().nullable(),
+  business_name: z.string().nullable(),
+  method: z.enum(["zain_cash", "qi_card"]),
+  asked_iqd: z.number().int(),
+  receipt_path: z.string(),
+  sent_at: z.string(),
+  state: z.enum(["reading", "read", "failed"]),
+  app: z.enum(["qi_card", "zain_cash", "other"]).nullable(),
+  amount_iqd: z.number().nullable(),
+  transfer_no: z.string().nullable(),
+  paid_on: z.string().nullable(),
+  to_account: z.string().nullable(),
+  doubt: z.string().nullable(),
+  checks: z.record(z.enum(CHECK_KEYS), z.boolean()).nullable(),
+  /** Added by itself then; it waits for a second look. */
+  credited_at: z.string().nullable(),
+});
+/** admin_receipt_reads()'s answer. */
+export const receiptReadsRowsSchema = z.object({ mode: z.enum(READER_MODES), reads: z.array(readRowSchema) });
+
+const receiptReadSchema = readRowSchema
+  .omit({ receipt_path: true })
+  .extend({ receipt_url: z.string().nullable(), receipt_kind: z.enum(["image", "pdf"]) });
+export type ReceiptRead = z.infer<typeof receiptReadSchema>;
+
+/** What the page receives. `has_key`: the server holds a Claude key, so turning it on does something. */
+export const receiptReadsSchema = z.object({ mode: z.enum(READER_MODES), has_key: z.boolean(), reads: z.array(receiptReadSchema) });
+export type ReceiptReads = z.infer<typeof receiptReadsSchema>;
+
+/** Each row without its storage path, with a short-lived link. */
+export function withLinks(rows: z.infer<typeof readRowSchema>[], urlByPath: ReadonlyMap<string | null, string>): ReceiptRead[] {
+  return rows.map(({ receipt_path, ...row }) => ({
+    ...row,
+    receipt_url: urlByPath.get(receipt_path) ?? null,
+    receipt_kind: receiptKind(receipt_path),
+  }));
+}
+
+/** The second look: it is fine, or the money goes back with a reason the shop reads. */
+export const secondLookSchema = z.discriminatedUnion("ok", [
+  z.object({ ok: z.literal(true) }),
+  z.object({
+    ok: z.literal(false),
+    reason: z
+      .string()
+      .trim()
+      .max(REJECT_REASON_MAX)
+      .refine((reason) => staffReasonLetters(reason) >= STAFF_REASON_MIN, STAFF_REASON_TOO_SHORT),
+  }),
+]);
+export type SecondLook = z.infer<typeof secondLookSchema>;
+
+const CHECK_WORDS: Record<CheckKey, { good: [string, string]; bad: [string, string] }> = {
+  amount: { good: ["Same amount", "نفس المبلغ"], bad: ["Another amount", "المبلغ يختلف"] },
+  number: { good: ["Number is new", "الرقم جديد"], bad: ["Number or photo used before, or not readable", "الرقم أو الصورة مستعملة من قبل، أو ما تنقري"] },
+  day: { good: ["Paid today or yesterday", "تحول اليوم أو البارحة"], bad: ["Another day", "بيوم ثاني"] },
+  account: { good: ["To our account", "على حسابنا"], bad: ["Not our account", "مو على حسابنا"] },
+  real: { good: ["Looks real", "يبين حقيقي"], bad: ["Look at the photo yourself", "شوف الصورة بنفسك"] },
+};
+
+export function checkLines(checks: NonNullable<ReceiptRead["checks"]>, lang: ConsoleLang): { key: CheckKey; ok: boolean; text: string }[] {
+  return CHECK_KEYS.map((key) => {
+    const ok = checks[key] === true;
+    return { key, ok, text: CHECK_WORDS[key][ok ? "good" : "bad"][lang === "ar" ? 1 : 0] };
+  });
+}
+
+/** The database's refusals of a second look, as HTTP answers. */
+export function secondLookRefusal(error: { code?: string; message?: string } | null): { status: number; error: string } | null {
+  if (error?.code === "42501") return { status: 403, error: "Your login cannot check receipts" };
+  if (error?.code !== "P0001") return null;
+  if (error.message === "second_look_done") return { status: 409, error: "Someone already looked at this receipt" };
+  if (error.message === "second_look_not_found") return { status: 404, error: "This receipt was not added by itself" };
+  if (error.message === "second_look_needs_reason") return { status: 400, error: STAFF_REASON_TOO_SHORT };
+  return null;
+}
