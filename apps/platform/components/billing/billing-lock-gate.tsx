@@ -6,7 +6,15 @@ import { useTenant } from "@/hooks/use-tenant";
 import { useBillingLock, type BillingLock } from "@/hooks/use-billing-lock";
 import { isBillingExempt } from "@/lib/billing-exempt";
 import { isOpenWhileLocked } from "@/lib/billing/lock-routes";
-import { BillingLockScreen } from "./billing-lock-screen";
+import { PageSkeleton } from "@scheniders/ui/skeletons";
+import { LazyPart } from "@/components/layout/lazy-part";
+
+const loadLockScreen = () => import("./billing-lock-screen").then((m) => m.BillingLockScreen);
+
+/** The lock screen, downloaded by a locked shop only. */
+function LockScreen({ lock }: { lock: BillingLock }) {
+    return <LazyPart load={loadLockScreen} when props={{ lock }} fallback={<PageSkeleton />} />;
+}
 
 /**
  * Shows the lock screen instead of a page a billing-locked shop may not use.
@@ -25,16 +33,16 @@ export function BillingLockGate({ children }: { children: React.ReactNode }) {
     // for a locked shop only, so no other page reads the query string.
     if (pathname === "/settings") {
         return (
-            <Suspense fallback={<BillingLockScreen lock={lock} />}>
+            <Suspense fallback={<LockScreen lock={lock} />}>
                 <SettingsSectionGate lock={lock}>{children}</SettingsSectionGate>
             </Suspense>
         );
     }
     if (isOpenWhileLocked(pathname, null)) return <>{children}</>;
-    return <BillingLockScreen lock={lock} />;
+    return <LockScreen lock={lock} />;
 }
 
 function SettingsSectionGate({ lock, children }: { lock: BillingLock; children: React.ReactNode }) {
     const section = useSearchParams().get("section");
-    return isOpenWhileLocked("/settings", section) ? <>{children}</> : <BillingLockScreen lock={lock} />;
+    return isOpenWhileLocked("/settings", section) ? <>{children}</> : <LockScreen lock={lock} />;
 }
