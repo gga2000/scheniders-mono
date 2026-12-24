@@ -82,7 +82,6 @@ export async function getTelegramLinkStatusAction(
 export async function generateTelegramLinkCodeAction(
     targetUserProfileId: string,
     tenantId: string,
-    createdByUserProfileId?: string,
     accessToken?: string,
 ): Promise<{ success: boolean; code?: string; expires_at?: string; error?: string }> {
     const auth = await requireTenantAdminFor(accessToken, tenantId);
@@ -118,7 +117,7 @@ export async function generateTelegramLinkCodeAction(
                 code,
                 user_profile_id: targetUserProfileId,
                 tenant_id: tenantId,
-                created_by: createdByUserProfileId || null,
+                created_by: auth.userId,
             })
             .select("code, expires_at")
             .maybeSingle();

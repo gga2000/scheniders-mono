@@ -1,8 +1,9 @@
 "use client";
 
-import React, { useRef, memo, useCallback, useEffect, useState } from "react";
+import React, { useRef, memo, useCallback, useEffect, useMemo, useState } from "react";
 import { useWindowVirtualizer } from "@tanstack/react-virtual";
 import { useDocumentOffsetTop } from "@/hooks/use-document-offset-top";
+import { useRowShift } from "@/hooks/use-row-shift";
 import { Order, MessageTemplate } from "@/lib/supabase";
 import { SwipeableOrderCard } from "@/components/orders/swipeable-order-card";
 import type { DuplicateWindowAlert } from "@/lib/duplicate-window";
@@ -187,6 +188,11 @@ export const VirtualizedOrderList = memo(function VirtualizedOrderList({
 
     const items = virtualizer.getVirtualItems();
 
+    // An order arriving, leaving or moving slides its neighbours. Not in the
+    // grid, where a card changes rows and there is no straight path to take.
+    const orderIds = useMemo(() => orders.map((order) => order.id), [orders]);
+    const rowShift = useRowShift(orderIds, !gridMode);
+
     // Memoize callbacks to prevent re-renders
     const handleStatusUpdate = useCallback(onStatusUpdate, [onStatusUpdate]);
     const handleViewDetails = useCallback(onViewDetails, [onViewDetails]);
@@ -258,6 +264,7 @@ export const VirtualizedOrderList = memo(function VirtualizedOrderList({
 
             {/* Spacer div that reserves height for all virtual items */}
             <div
+                data-rows-shifting={rowShift.shifting ? "" : undefined}
                 style={{
                     height: `${virtualizer.getTotalSize()}px`,
                     width: "100%",
@@ -275,6 +282,7 @@ export const VirtualizedOrderList = memo(function VirtualizedOrderList({
                             key={virtualRow.key}
                             data-index={virtualRow.index}
                             data-order-row={rowOrders[0].id}
+                            data-row-new={rowShift.added.includes(rowOrders[0].id) ? "" : undefined}
                             ref={virtualizer.measureElement}
                             style={{
                                 position: "absolute",

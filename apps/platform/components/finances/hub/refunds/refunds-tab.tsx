@@ -213,7 +213,7 @@ function RefundReasons({ rows, totalValue }: { rows: ReturnType<typeof useRefund
                 <div className="py-10 text-center text-sm text-muted"><bdi>{t("finances.refundsTab.noRefunds")}</bdi></div>
             ) : (
                 <div className="space-y-2">
-                    {rows.slice(0, 6).map((r, i) => {
+                    {rows.slice(0, 6).map((r) => {
                         const absTotal = Math.abs(totalValue);
                         const pct = absTotal > 0 ? (Math.abs(r.value) / absTotal) * 100 : 0;
                         const pctLabel = pct >= 1 ? `${pct.toFixed(0)}%` : pct > 0 ? "<1%" : "—";
@@ -222,7 +222,6 @@ function RefundReasons({ rows, totalValue }: { rows: ReturnType<typeof useRefund
                                 key={r.reason}
                                 initial={{ opacity: 0, x: -6 }}
                                 animate={{ opacity: 1, x: 0 }}
-                                transition={{ delay: i * 0.04 }}
                                 className="relative rounded-lg border border-[var(--card-border)] bg-[var(--background)]/40 overflow-hidden"
                             >
                                 <div className="absolute inset-y-0 left-0 bg-amber-500/10" style={{ width: `${pct}%` }} />
@@ -268,7 +267,6 @@ function TopRefundedProducts({ rows }: { rows: ReturnType<typeof useRefundAnalyt
                             key={p.name}
                             initial={{ opacity: 0, y: 4 }}
                             animate={{ opacity: 1, y: 0 }}
-                            transition={{ delay: i * 0.03 }}
                             className="flex items-center justify-between gap-3 rounded-lg border border-[var(--card-border)] bg-[var(--background)]/40 px-3 py-2"
                         >
                             <div className="flex items-center gap-3 min-w-0 flex-1">

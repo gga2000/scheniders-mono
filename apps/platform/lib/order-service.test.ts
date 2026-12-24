@@ -56,3 +56,17 @@ describe("createOrderForTenant follow-up work", () => {
         expect(H.alert).not.toHaveBeenCalled();
     });
 });
+
+describe("amounts that pay money out (security audit 24 Dec 2026, C-01)", () => {
+    it.each([
+        ["a refund with no original", { is_return: true, price: -5_000_000 }],
+        ["a replacement with no original", { is_replacement: true }],
+        ["a negative price", { price: -5000 }],
+        ["a negative delivery fee", { delivery_fee: -5000 }],
+    ])("refuses %s", async (_name, over) => {
+        resetRecording();
+        const input = { customer_name: "علي", phone: "07701234567", items: [], price: 25000, ...over } as unknown as Parameters<typeof createOrderForTenant>[0];
+        expect((await createOrderForTenant(input, "t1")).success).toBe(false);
+        expect(queriesOn("create_order_atomic")).toEqual([]);
+    });
+});

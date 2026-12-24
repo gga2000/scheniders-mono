@@ -6,6 +6,8 @@ import { z } from "zod";
 import { useAuth } from "@/components/auth/auth-provider";
 import { primeShipmentsKey } from "@/hooks/use-prime-shipments";
 import { supabase } from "@/lib/supabase";
+import { primeMonthRates, type PrimeMonthGroup } from "@/lib/prime/months";
+import { primeProductReturns, type PrimeProductGroup } from "@/lib/prime/returns-products";
 import type { PrimeAreaNorm } from "@/lib/prime/work";
 import { primeReturnsSummary, type PrimeReturnsGroup, type PrimeReturnsSummary } from "@/lib/prime/returns";
 
@@ -66,4 +68,68 @@ export function usePrimeAreaNorms(enabled: boolean): ReadonlyMap<string, PrimeAr
         () => new Map((summary?.areas ?? []).flatMap((a) => (a.governorate ? [[a.governorate, { delivered: a.parcels - a.returned, days: a.days }] as const] : []))),
         [summary],
     );
+}
+
+const productSchema = z
+    .object({
+        product_id: z.string(),
+        product_name: z.string().nullable(),
+        image_url: z.string().nullable(),
+        shipment_status: z.string().nullable(),
+        step_code: z.string().nullable(),
+        cancelled: z.boolean(),
+        reason: z.string().nullable(),
+        parcels: z.coerce.number(),
+    })
+    .transform(
+        (r): PrimeProductGroup => ({
+            productId: r.product_id,
+            name: r.product_name,
+            imageUrl: r.image_url,
+            shipmentStatus: r.shipment_status,
+            stepCode: r.step_code,
+            cancelled: r.cancelled,
+            reason: r.reason,
+            parcels: r.parcels,
+        }),
+    );
+
+/** Which products come back with Prime over the last 30 days (prime_returns_products), against the store's own rate. */
+export function usePrimeProductReturns(storeRate: number | null) {
+    const { session, clientReady, tenantId } = useAuth();
+    const query = useQuery({
+        queryKey: [...primeShipmentsKey(tenantId), "returns-products"],
+        enabled: !!session && clientReady && !!tenantId,
+        staleTime: 5 * 60_000,
+        queryFn: async () => {
+            if (!tenantId) throw new Error("No active tenant");
+            const { data, error } = await supabase.rpc("prime_returns_products", { p_tenant_id: tenantId });
+            if (error) throw error;
+            return z.array(productSchema).parse(data ?? []);
+        },
+    });
+    const products = useMemo(() => (query.data ? primeProductReturns(query.data, storeRate) : []), [query.data, storeRate]);
+    return { products, isPending: query.isPending, isError: query.isError };
+}
+
+const monthSchema = z
+    .object({ month: z.string(), shipment_status: z.string().nullable(), step_code: z.string().nullable(), cancelled: z.boolean(), parcels: z.coerce.number() })
+    .transform((r): PrimeMonthGroup => ({ month: r.month, shipmentStatus: r.shipment_status, stepCode: r.step_code, cancelled: r.cancelled, parcels: r.parcels }));
+
+/** The share Prime delivered in each of the last six months (prime_month_groups). */
+export function usePrimeMonthRates() {
+    const { session, clientReady, tenantId } = useAuth();
+    const query = useQuery({
+        queryKey: [...primeShipmentsKey(tenantId), "months"],
+        enabled: !!session && clientReady && !!tenantId,
+        staleTime: 5 * 60_000,
+        queryFn: async () => {
+            if (!tenantId) throw new Error("No active tenant");
+            const { data, error } = await supabase.rpc("prime_month_groups", { p_tenant_id: tenantId });
+            if (error) throw error;
+            return z.array(monthSchema).parse(data ?? []);
+        },
+    });
+    const months = useMemo(() => (query.data ? primeMonthRates(query.data, query.dataUpdatedAt) : []), [query.data, query.dataUpdatedAt]);
+    return { months, isPending: query.isPending, isError: query.isError };
 }

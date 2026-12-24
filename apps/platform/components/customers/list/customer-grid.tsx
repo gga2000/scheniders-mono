@@ -13,15 +13,11 @@ interface CustomerGridProps {
     onToggleSelect?: (phone: string) => void;
 }
 
-const containerVariants = {
-    hidden: {},
-    visible: { transition: { staggerChildren: 0.03 } },
-};
-
+// Cards that join or leave the page fade; the first ones are simply there.
 const itemVariants = {
-    hidden: { opacity: 0, y: 16 },
-    visible: { opacity: 1, y: 0, transition: { duration: 0.4, ease: [0.25, 0.46, 0.45, 0.94] } },
-    exit: { opacity: 0, scale: 0.95, transition: { duration: 0.2 } },
+    hidden: { opacity: 0 },
+    visible: { opacity: 1 },
+    exit: { opacity: 0 },
 };
 
 const GRID = "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4";
@@ -88,26 +84,32 @@ export function CustomerGrid({ customers, onCustomerClick, selectedPhones, onTog
     }
 
     return (
+<<<<<<< HEAD
         <motion.div
             ref={gridRef}
             className={GRID}
             variants={containerVariants}
             initial="hidden"
             animate="visible"
+=======
+        <div
+            className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4"
+>>>>>>> origin/main
         >
-            <AnimatePresence mode="popLayout">
-                {customers.map((customer, index) => (
+            <AnimatePresence mode="popLayout" initial={false}>
+                {customers.map((customer) => (
                     <motion.div
                         key={customer.phone}
                         variants={itemVariants}
+                        initial="hidden"
+                        animate="visible"
                         exit="exit"
                         layout
-                        style={{ animationDelay: `${Math.min(index * 0.03, 0.5)}s` }}
                     >
                         {card(customer)}
                     </motion.div>
                 ))}
             </AnimatePresence>
-        </motion.div>
+        </div>
     );
 }

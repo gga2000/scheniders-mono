@@ -114,10 +114,10 @@ export function BatchAnalytics({ batches, summary, loading, error, onRefresh }: 
                 <ul>
                     {batches.slice(0, RECENT_BATCHES).map((batch) => (
                         <li key={batch.id} className="flex items-center gap-4 border-b border-[var(--card-border)] py-3 last:border-b-0" data-batch-row>
-                            <div className="min-w-0 flex-1 text-left" dir={dir}>
-                                <p className="truncate text-[14px] font-medium text-foreground">
-                                    {runTitle(batch, t, language)}
-                                    <span className="ms-2 text-[12px] font-normal text-muted">{t(`reports.batch.status.${batch.status}`, batch.status)}</span>
+                            <div className="min-w-0 flex-1 text-left">
+                                <p className="flex items-baseline gap-2 text-[14px] font-medium text-foreground">
+                                    <bdi className="truncate">{runTitle(batch, t, language)}</bdi>
+                                    <span className="shrink-0 text-[12px] font-normal text-muted">{t(`reports.batch.status.${batch.status}`, batch.status)}</span>
                                 </p>
                                 <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[12px] text-muted">
                                     <bdi>{t("reports.batch.ordersCount", { count: batch.orderCount })}</bdi>

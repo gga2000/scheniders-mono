@@ -22,14 +22,14 @@ import type { ContentPack } from "./store-templates/content-packs/types";
  * The longest each kind of field may be, in characters: about twice what the
  * prompt asks for, so a good reply is never thrown away for a few words, and
  * small enough that one reply cannot run to pages (audit round 4, N-01).
- * The longest valid reply is 7,660 characters in each language.
+ * The longest valid reply is 7,360 characters in each language.
  */
 export const STORE_COPY_MAX_CHARS = {
     /** 1–4 words: the button, a trust badge, the eyebrow over the bestsellers. */
     label: 60,
     /** The hero headline and the short titles. */
     title: 100,
-    /** One sentence: a sub line, the founder's rule, a pillar, an FAQ question, the tagline. */
+    /** One sentence: a sub line, a pillar, an FAQ question, the tagline. */
     sentence: 300,
     /** One or two sentences: the home page's about, an FAQ answer. */
     paragraph: 600,
@@ -53,7 +53,6 @@ export const storeCopySchema = z.object({
     hero: z.object({ headline: copyI18nSchema("title"), sub: copyI18nSchema("sentence"), cta: copyI18nSchema("label") }),
     story: z.object({ title: copyI18nSchema("title"), body: copyI18nSchema("story") }),
     about: z.object({ title: copyI18nSchema("title"), body: copyI18nSchema("paragraph") }),
-    founder: z.object({ quote: copyI18nSchema("sentence") }),
     pillars: z.array(z.object({ title: copyI18nSchema("title"), body: copyI18nSchema("sentence") })).length(3),
     trust: z.array(copyI18nSchema("label")).length(4),
     faq: z.array(z.object({ q: copyI18nSchema("sentence"), a: copyI18nSchema("paragraph") })).length(3),
@@ -111,14 +110,13 @@ export const STORE_COPY_SCHEMA = {
         hero: pair({ headline: "title", sub: "sentence", cta: "label" }),
         story: pair({ title: "title", body: "story" }),
         about: pair({ title: "title", body: "paragraph" }),
-        founder: pair({ quote: "sentence" }),
         pillars: exactly(3, pair({ title: "title", body: "sentence" })),
         trust: exactly(4, i18nSchema("label")),
         faq: exactly(3, pair({ q: "sentence", a: "paragraph" })),
         bestsellers: pair({ eyebrow: "label", heading: "title", sub: "sentence" }),
         tagline: i18nSchema("sentence"),
     },
-    required: ["hero", "story", "about", "founder", "pillars", "trust", "faq", "bestsellers", "tagline"],
+    required: ["hero", "story", "about", "pillars", "trust", "faq", "bestsellers", "tagline"],
     additionalProperties: false,
 } as const;
 
@@ -138,18 +136,17 @@ export function buildStoreCopyMessages(input: StoreCopyInput): Array<{ role: "us
         "- hero: the first thing on the home page. headline is short (2–5 words), sub is one sentence, cta is 1–3 words on a button.",
         "- story: the 'who we are' on the about page. title short; body 2–4 sentences.",
         "- about: the shorter version on the home page. body 1–2 sentences.",
-        "- founder: one sentence in the owner's own voice, a rule they hold themselves to.",
         "- pillars: exactly 3 reasons to buy here. title 2–4 words, body one sentence each. Make them specific to this trade, not interchangeable.",
         "- trust: exactly 4 very short labels for a badge row (2–4 words each).",
         "- faq: exactly 3 questions a real customer would ask about THIS trade, with useful answers.",
-        "- bestsellers: the heading over the best-selling products grid — eyebrow (1–3 words), heading, one-sentence sub.",
+        "- bestsellers: the heading over the products grid on the home page — eyebrow (1–3 words), heading, one-sentence sub. The store is new and has sold nothing yet, so never call the products best-selling, most ordered, popular or loved by customers.",
         "- tagline: one line for the footer.",
         "Keep every field inside the length its description gives.",
         "",
         "Hard rules — breaking any of these makes the copy unusable:",
-        "1. Invent NO facts. No delivery times, no prices, no discounts, no percentages, no years in business, no number of customers, no awards, no city names unless the merchant gave one, no brand names they did not mention.",
+        "1. Invent NO facts. No delivery times, no prices, no discounts, no percentages, no years in business, no number of customers, no awards, no city names unless the merchant gave one, no brand names they did not mention. Do not say the products are original, authentic, sealed, inspected, tested, fresh, handmade or from authorised suppliers unless the merchant said so.",
         "2. Promise NO service. No delivery time or speed (not even 'fast' or 'same day'), no reply speed (not even 'we answer fast'), no checking or trying the order at the door before paying, no return or exchange window, no free delivery, no warranty, no guarantees. The merchant sets those in their settings, and the store says them from there, only once they are set.",
-        "3. Write NO customer testimonials or quotes from anyone but the owner.",
+        "3. Write NO testimonials and NO quotes: not from customers, the press or the owner.",
         "4. Never write a digit next to money, a time period, or a percent sign. Talk about value in words without a number, and never about speed.",
         "5. Say only what follows from what the merchant told you. If they gave you little, write warmly and generally rather than filling the gap with invention.",
         "",
@@ -230,7 +227,6 @@ export function applyStoreCopy(pack: ContentPack, copy: StoreCopy): ContentPack 
         hero: { headline_i18n: copy.hero.headline, sub_i18n: copy.hero.sub, cta_label_i18n: copy.hero.cta },
         story: { title_i18n: copy.story.title, body_i18n: copy.story.body },
         about: { title_i18n: copy.about.title, body_i18n: copy.about.body },
-        founder: { quote_i18n: copy.founder.quote, role_i18n: pack.founder.role_i18n },
         pillars: [p1, p2, p3],
         // The about page's second pillar set follows the same voice.
         pillars_about: [p1, p2, p3],

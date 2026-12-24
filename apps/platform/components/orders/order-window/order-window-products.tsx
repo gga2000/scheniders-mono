@@ -26,6 +26,8 @@ import { stockLineKey } from "@/lib/orders/short-lines";
 import { ShortLineMenu } from "./short-line-menu";
 import { LineNoteButton, LineNoteField, LineNoteText, useOpenNotes } from "./line-note";
 import { useLineProfits } from "@/hooks/use-line-profits";
+import { useOrderLineSerials } from "@/hooks/use-order-line-serials";
+import { LineSerials } from "@/components/serials/line-serials";
 import { LINE_TABLE_FROM, totalPieces } from "@/lib/orders/fold-lines";
 
 /** A product photo opened large, so the piece can be checked against the shelf. */
@@ -51,6 +53,8 @@ export function OrderWindowProducts({ m, onZoom }: { m: OrderDetailsView; onZoom
     // While editing, the raw stored lines: every action addresses a line by its
     // index there. Read-only, lines stored once per unit show as one line × N.
     const items = isEditing ? currentItems() : mergeOrderItems(order.items);
+    // The serial number of each piece (idea 20), read beside the saved lines; editing the order hides it.
+    const lineSerials = useOrderLineSerials(order, items);
     // The short line of a many-line order, with its three ways out (ideas 8 and 9).
     // Stock is read against the saved order; an edit in progress is not checked.
     const { short, stock } = useShortLines(order.status, order.items);
@@ -205,6 +209,15 @@ export function OrderWindowProducts({ m, onZoom }: { m: OrderDetailsView; onZoom
                             {isEditing
                                 ? notes.isOpen(index, item.note) && <LineNoteField note={item.note ?? ""} onChange={(note) => handleItemNote(index, note)} />
                                 : <LineNoteText note={item.note} />}
+                            {!isEditing && (
+                                <LineSerials
+                                    view={lineSerials.views[index]}
+                                    quantity={item.quantity}
+                                    canWrite={lineSerials.canWrite}
+                                    onAdd={(raw, sure) => lineSerials.add(item, raw, sure)}
+                                    onDrop={(serial) => lineSerials.drop(item, serial)}
+                                />
+                            )}
                         </div>
                         {isEditing && (
                             <div className={cn("flex shrink-0 items-center rounded-xl border border-[var(--ow-line)]", dense ? "h-8" : "h-9")}>

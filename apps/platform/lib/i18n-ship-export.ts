@@ -1,9 +1,8 @@
 // "Export for shipping" strings (Fermi B4): the export window on the orders
 // page, its courier layouts, the move-to-transit prompt and the "with courier"
 // chip on an order. Merged into lib/i18n-en.ts and lib/i18n-ar.ts.
-import type { Locale } from "@/lib/i18n";
 
-const en: Record<string, string> = {
+export const en: Record<string, string> = {
     "shipExport.open": "Export for shipping",
     "shipExport.title": "Export for shipping",
     "shipExport.description": "Pick the courier, check the orders, then download the file.",
@@ -141,7 +140,7 @@ const en: Record<string, string> = {
     "orders.card.withCourierTip": "Sent to {courier} in an export file",
 };
 
-const ar: Record<string, string> = {
+export const ar: Record<string, string> = {
     "shipExport.open": "صدّر للشحن",
     "shipExport.title": "صدّر للشحن",
     "shipExport.description": "اختار شركة التوصيل، راجع الطلبات، وبعدها نزّل الملف.",
@@ -310,7 +309,3 @@ const ar: Record<string, string> = {
     "orders.card.withCourier": "مع {courier}",
     "orders.card.withCourierTip": "انرسل لـ {courier} بملف تصدير",
 };
-
-export function shipExportTranslations(locale: Locale): Record<string, string> {
-    return locale === "ar" ? ar : en;
-}

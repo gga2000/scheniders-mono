@@ -36,6 +36,7 @@ const UNGUARDED_LINKS: Record<string, string> = {
     "post_purchase_offers.offer_product_id": "its own trigger checks the products are this shop's",
     "offers.group_id": "tg_offer_scope_guard checks the group is this shop's",
     "order_packs.order_id": "its own trigger refuses another shop's order (order_pack_wrong_shop)",
+    "order_serials.order_id": "its own trigger refuses another shop's order (order_serial_wrong_shop), and shops cannot update a row",
 };
 /** Files that lock their tables in a loop, which this parser cannot read. File -> the line that must stay. */
 const LOCKED_IN_A_LOOP: Record<string, string> = {

@@ -13,46 +13,39 @@ export const perfumePack: ContentPack = {
     id: "perfume",
     name_i18n: { ar: "عطور", en: "Perfume" },
     description_i18n: {
-        ar: "عطور أصلية ومختومة، والدفع عند الاستلام.",
-        en: "Authentic, sealed perfumes, cash on delivery.",
+        ar: "عطور بصورها ونوتاتها، والدفع عند الاستلام.",
+        en: "Perfumes with their photos and notes, cash on delivery.",
     },
     match: [/perfume|fragrance|scent|عطر|عطور/i],
 
     hero: {
         headline_i18n: { ar: "يا هلا ومرحبا!", en: "Welcome!" },
         sub_i18n: {
-            ar: "مستعد تجرب روائح عطرية من افخم الماركات العالمية؟",
-            en: "Ready to try fragrances from the world's finest houses?",
+            ar: "اختار العطر اللي يشبهك، يوصل لبابك وتدفع لما تستلم.",
+            en: "Pick the perfume that suits you, delivered to your door and paid on arrival.",
         },
         cta_label_i18n: { ar: "مجموعتنا", en: "Our collection" },
     },
     story: {
         title_i18n: { ar: "قصتنا", en: "Our story" },
         body_i18n: {
-            ar: "متجر عطور عراقي، نختار عطورنا بأنفسنا ونجرّبها قبل ما نعرضها. كل عطر أصلي ومختوم، الدفع عند الاستلام، والتوصيل لكل المحافظات.",
-            en: "An Iraqi perfume store. We choose our perfumes ourselves and wear them before we list them. Every bottle is authentic and sealed, cash on delivery, to every governorate.",
+            ar: "متجر عطور عراقي. اسألنا عن أي عطر قبل ما تطلب، والدفع عند الاستلام، والتوصيل لكل المحافظات.",
+            en: "An Iraqi perfume store. Ask us about any perfume before you order. Cash on delivery, to every governorate.",
         },
     },
     about: {
         title_i18n: { ar: "منو احنا", en: "Who we are" },
         body_i18n: {
-            ar: "متجر عطور عراقي. نختار عطورنا بأنفسنا ونجرّب كل عطر قبل ما نعرضه. كل قنينة أصلية ومختومة، والتوصيل لكل المحافظات.",
-            en: "An Iraqi perfume store. We choose our perfumes ourselves and wear-test each one before we list it. Every bottle is authentic and sealed. Delivery to every governorate.",
+            ar: "متجر عطور عراقي. اختار عطرك على راحتك، ونوصله لبابك بأي محافظة.",
+            en: "An Iraqi perfume store. Take your time choosing, and we deliver to your door in any governorate.",
         },
-    },
-    founder: {
-        quote_i18n: {
-            ar: "نجرّب كل عطر بأنفسنا — العطر اللي ما يثبت طول اليوم ما ينعرض عدنا.",
-            en: "We wear-test every perfume ourselves — a scent that fades through the day never makes our shelf.",
-        },
-        role_i18n: { ar: "المؤسِّس", en: "Founder" },
     },
     pillars: [
         {
-            title_i18n: { ar: "عطور أصلية", en: "Authentic perfumes" },
+            title_i18n: { ar: "اسألنا قبل ما تطلب", en: "Ask us before you order" },
             body_i18n: {
-                ar: "كل عطر أصلي ويوصلك مختوم.",
-                en: "Every perfume is authentic and arrives sealed.",
+                ar: "محتار بين عطرين؟ راسلنا ونساعدك تختار.",
+                en: "Torn between two perfumes? Message us and we help you choose.",
             },
         },
         {
@@ -71,7 +64,7 @@ export const perfumePack: ContentPack = {
         },
     ],
     trust: [
-        { ar: "عطور أصلية", en: "Authentic perfumes" },
+        { ar: "اسألنا قبل ما تطلب", en: "Ask us before you order" },
         { ar: "توصيل لكل المحافظات", en: "Delivery to every governorate" },
         { ar: "افتح وتأكد قبل ما تدفع", en: "Check before you pay" },
         { ar: "الدفع عند الاستلام", en: "Cash on delivery" },
@@ -80,7 +73,7 @@ export const perfumePack: ContentPack = {
         {
             q_i18n: { ar: "أكدر أدفع عند الاستلام؟", en: "Can I pay on delivery?" },
             a_i18n: {
-                ar: "نعم — الدفع كاش عند الاستلام، وما تدفع شي مقدماً.",
+                ar: "إي، الدفع كاش عند الاستلام، وما تدفع شي مقدماً.",
                 en: "Yes — payment is cash on delivery, with nothing paid up front.",
             },
         },
@@ -90,16 +83,16 @@ export const perfumePack: ContentPack = {
             a_i18n: {},
         },
         {
-            q_i18n: { ar: "العطور أصلية؟", en: "Are the perfumes authentic?" },
+            q_i18n: { ar: "شلون أختار عطري؟", en: "How do I choose my perfume?" },
             a_i18n: {
-                ar: "كل عطر أصلي ويوصلك مختوم.",
-                en: "Every perfume is authentic and arrives sealed.",
+                ar: "كلنا شنو تحب على واتساب، ونرشّحلك عطر يناسبك.",
+                en: "Tell us what you like on WhatsApp and we suggest one that suits you.",
             },
         },
     ],
     faq_orders: [
         {
-            q_i18n: { ar: "كيف ألغي طلبي؟", en: "How do I cancel an order?" },
+            q_i18n: { ar: "شلون ألغي طلبي؟", en: "How do I cancel an order?" },
             a_i18n: {
                 ar: "تريد تلغي طلبك؟ راسلنا على واتساب بأسرع وقت.",
                 en: "Want to cancel your order? Message us on WhatsApp as soon as you can.",
@@ -113,7 +106,7 @@ export const perfumePack: ContentPack = {
         {
             q_i18n: { ar: "شلون أتابع طلبي؟", en: "How do I track my order?" },
             a_i18n: {
-                ar: "من صفحة تتبع الطلب برقم هاتفك ورقم الطلب، أو راسلنا على واتساب.",
+                ar: "من صفحة تتبع الطلب برقم موبايلك ورقم الطلب، أو راسلنا على واتساب.",
                 en: "From the order-tracking page with your phone and order number, or message us on WhatsApp.",
             },
         },
@@ -158,22 +151,22 @@ export const perfumePack: ContentPack = {
     ],
     pdp: {
         urgency_i18n: {
-            ar: "هذا العطر عليه طلب كبير — باقي {count} قطع فقط",
-            en: "This perfume is in high demand — only {count} left",
+            ar: "باقي {count} بس",
+            en: "Only {count} left",
         },
         feature_title_i18n: { ar: "شنو يميز هذا العطر؟", en: "What makes this scent special?" },
     },
     bestsellers: {
-        eyebrow_i18n: { ar: "الأكثر مبيعاً", en: "Best sellers" },
-        heading_i18n: { ar: "أكثر العطور مبيعاً", en: "Our best-selling perfumes" },
+        eyebrow_i18n: { ar: "من متجرنا", en: "From our store" },
+        heading_i18n: { ar: "عطورنا", en: "Our perfumes" },
         sub_i18n: {
-            ar: "العطور اللي حبوها زبائننا أكثر شي",
-            en: "The perfumes our customers loved most",
+            ar: "اختار عطرك وادفع لما يوصلك",
+            en: "Pick your perfume and pay when it arrives",
         },
     },
     spotlights: [
         { slug: "picked", name_i18n: { ar: "عطور مختارة", en: "Curated perfumes" } },
-        { slug: "topsellers", name_i18n: { ar: "الاكثر مبيعاً", en: "Best sellers" } },
+        { slug: "topsellers", name_i18n: { ar: "الأكثر مبيعاً", en: "Best sellers" } },
     ],
     collections: [
         {
@@ -192,17 +185,17 @@ export const perfumePack: ContentPack = {
             slug: "occasions",
             title_i18n: { ar: "عطور للمناسبات", en: "Perfumes for occasions" },
             sub_i18n: { ar: "للمناسبات الخاصة", en: "For special occasions" },
-            cta_label_i18n: { ar: "تألق هسة", en: "Shine now" },
+            cta_label_i18n: { ar: "تألق هسه", en: "Shine now" },
         },
     ],
     tagline_i18n: {
-        ar: "عطور أصلية بأسعار عادلة",
-        en: "Authentic perfumes at fair prices",
+        ar: "عطور تشبهك، تدفع لما تستلم",
+        en: "Perfumes that suit you, paid on delivery",
     },
     testimonials: [],
     categories: [
         { slug: "picked", name_i18n: { ar: "عطور مختارة", en: "Curated perfumes" } },
-        { slug: "topsellers", name_i18n: { ar: "الاكثر مبيعاً", en: "Best sellers" } },
+        { slug: "topsellers", name_i18n: { ar: "الأكثر مبيعاً", en: "Best sellers" } },
         { slug: "work", name_i18n: { ar: "عطور للدوام", en: "Perfumes for work" } },
         { slug: "outings", name_i18n: { ar: "عطور للطلعات", en: "Perfumes for outings" } },
         { slug: "occasions", name_i18n: { ar: "عطور للمناسبات", en: "Perfumes for occasions" } },

@@ -2,57 +2,61 @@
 // the app loads only the language in use (components/providers/language-provider.tsx).
 
 import { orderStatusTranslations } from "@/lib/order-status-labels";
-import { teamTranslations } from "@/lib/i18n-team";
-import { orderHistoryTranslations } from "@/lib/i18n-order-history";
-import { orderWhatsAppTranslations } from "@/lib/i18n-order-whatsapp";
-import { autoSendTranslations } from "@/lib/i18n-auto-send";
-import { shieldTranslations } from "@/lib/i18n-shield";
-import { stepUpTranslations } from "@/lib/i18n-step-up";
-import { tillTranslations } from "@/lib/i18n-till";
-import { guideTranslations } from "@/lib/i18n-guide";
-import { computerSetupTranslations } from "@/lib/i18n-computer-setup";
-import { androidAppTranslations } from "@/lib/i18n-android-app";
-import { manyItemsTranslations } from "@/lib/i18n-many-items";
-import { financeSummaryTranslations } from "@/lib/i18n-finance-summary";
-import { financeAdvancedTranslations } from "@/lib/i18n-finance-advanced";
-import { reportsSummaryTranslations } from "@/lib/i18n-reports-summary";
-import { adsTranslations } from "@/lib/i18n-ads";
-import { planTranslations } from "@/lib/i18n-plans";
-import { planGateTranslations } from "@/lib/i18n-plan-gates";
-import { whatsappTranslations } from "@/lib/i18n-whatsapp";
-import { shipExportTranslations } from "@/lib/i18n-ship-export";
-import { bookingsTranslations } from "@/lib/i18n-bookings";
-import { notificationCenterTranslations } from "@/lib/i18n-notification-center";
-import { offersTranslations } from "@/lib/i18n-offers";
-import { packingTranslations } from "@/lib/i18n-packing";
-import { productEditorTranslations } from "@/lib/i18n-product-editor";
+import { en as teamEn } from "@/lib/i18n-team";
+import { en as orderHistoryEn } from "@/lib/i18n-order-history";
+import { en as orderWhatsAppEn } from "@/lib/i18n-order-whatsapp";
+import { en as autoSendEn } from "@/lib/i18n-auto-send";
+import { en as shieldEn } from "@/lib/i18n-shield";
+import { en as stepUpEn } from "@/lib/i18n-step-up";
+import { en as tillEn } from "@/lib/i18n-till";
+import { en as guideEn } from "@/lib/i18n-guide";
+import { en as computerSetupEn } from "@/lib/i18n-computer-setup";
+import { en as androidAppEn } from "@/lib/i18n-android-app";
+import { en as manyItemsEn } from "@/lib/i18n-many-items";
+import { en as financeSummaryEn } from "@/lib/i18n-finance-summary";
+import { en as financeAdvancedEn } from "@/lib/i18n-finance-advanced";
+import { en as reportsSummaryEn } from "@/lib/i18n-reports-summary";
+import { en as adsEn } from "@/lib/i18n-ads";
+import { en as planEn } from "@/lib/i18n-plans";
+import { en as planGateEn } from "@/lib/i18n-plan-gates";
+import { en as whatsappEn } from "@/lib/i18n-whatsapp";
+import { en as shipExportEn } from "@/lib/i18n-ship-export";
+import { en as bookingsEn } from "@/lib/i18n-bookings";
+import { en as notificationCenterEn } from "@/lib/i18n-notification-center";
+import { en as offersEn } from "@/lib/i18n-offers";
+import { en as offerBuilderEn } from "@/lib/i18n-offer-builder";
+import { en as offerResultsEn } from "@/lib/i18n-offer-results";
+import { en as packingEn } from "@/lib/i18n-packing";
+import { en as productEditorEn } from "@/lib/i18n-product-editor";
 
 export const en: Record<string, string> = {
     ...orderStatusTranslations("en"),
-    ...teamTranslations("en"),
-    ...orderHistoryTranslations("en"),
-    ...orderWhatsAppTranslations("en"),
-    ...autoSendTranslations("en"),
-    ...shieldTranslations("en"),
-    ...stepUpTranslations("en"),
-    ...tillTranslations("en"),
-    ...guideTranslations("en"),
-    ...computerSetupTranslations("en"),
-    ...androidAppTranslations("en"),
-    ...manyItemsTranslations("en"),
-    ...financeSummaryTranslations("en"),
-    ...financeAdvancedTranslations("en"),
-    ...reportsSummaryTranslations("en"),
-    ...adsTranslations("en"),
-    ...planTranslations("en"),
-    ...planGateTranslations("en"),
-    ...whatsappTranslations("en"),
-    ...shipExportTranslations("en"),
-    ...bookingsTranslations("en"),
-    ...notificationCenterTranslations("en"),
-    ...offersTranslations("en"),
-    ...packingTranslations("en"),
-    ...productEditorTranslations("en"),
+    ...teamEn,
+    ...orderHistoryEn,
+    ...orderWhatsAppEn,
+    ...autoSendEn,
+    ...shieldEn,
+    ...stepUpEn,
+    ...tillEn,
+    ...guideEn,
+    ...computerSetupEn,
+    ...androidAppEn,
+    ...manyItemsEn,
+    ...financeSummaryEn,
+    ...financeAdvancedEn,
+    ...reportsSummaryEn,
+    ...adsEn,
+    ...planEn,
+    ...planGateEn,
+    ...whatsappEn,
+    ...shipExportEn,
+    ...bookingsEn,
+    ...notificationCenterEn,
+    ...offersEn,
+    ...offerBuilderEn,
+    ...offerResultsEn,
+    ...packingEn,
+    ...productEditorEn,
     // ── Navigation ──
     "nav.dashboard": "Dashboard",
     "nav.orders": "Orders",
@@ -231,12 +235,12 @@ export const en: Record<string, string> = {
     "finances.pnl.title": "Profit & Loss",
     "finances.pnl.subtitle": "Flow from revenue to net profit",
     "finances.pnl.gross": "Gross Revenue",
-    "finances.pnl.inTransit": "− In transit / unconfirmed",
+    "finances.pnl.inTransit": "In transit / unconfirmed",
     "finances.pnl.delivered": "Delivered Revenue",
-    "finances.pnl.cogs": "− COGS",
+    "finances.pnl.cogs": "COGS",
     "finances.pnl.grossProfit": "Gross Profit",
-    "finances.pnl.refunds": "− Refunds / Returns",
-    "finances.pnl.expenses": "− Expenses",
+    "finances.pnl.refunds": "Refunds / Returns",
+    "finances.pnl.expenses": "Expenses",
     "finances.pnl.netProfit": "Net Profit",
     "finances.pnl.netMargin": "Net Margin",
     "finances.pnl.cogsRatio": "COGS Ratio",
@@ -5966,6 +5970,74 @@ export const en: Record<string, string> = {
     "prime.notBack.askAll": "One ticket for all",
     "prime.notBack.arrived": "It arrived, take it in",
     "prime.notBack.primeSaysBack": "Prime says you have it",
+    "prime.turn.waiting": "Waiting on Prime",
+    "prime.tickets.unread": "New answer",
+    "prime.facts.place": "Where it is",
+    "prime.facts.since": "Last move",
+    "prime.facts.cash": "Amount",
+    "prime.facts.city": "Governorate",
+    "prime.returns.earlierLook": "Back to the earlier look",
+    "prime.returns.newLook": "Open the new look",
+    "prime.desk.delivered": "Reach the customer · last 30 days",
+    "prime.desk.better": "{n} points better than the 30 days before",
+    "prime.desk.worse": "{n} points lower than the 30 days before",
+    "prime.desk.map": "Map of delivery by governorate",
+    "prime.desk.arrives": "Arrives",
+    "prime.desk.parcels": "{count} parcels",
+    "prime.desk.areaReturned": "{returned} of {total} came back",
+    "prime.desk.areaDays": "{n} days to deliver on average",
+    "prime.desk.legend.good": "93% and up",
+    "prime.desk.legend.ok": "85 to 93%",
+    "prime.desk.legend.warn": "80 to 85%",
+    "prime.desk.legend.bad": "80% and under",
+    "prime.desk.legend.little": "Few parcels",
+    "prime.products.title": "Which product comes back most",
+    "prime.products.product": "Product",
+    "prime.products.finished": "Went out",
+    "prime.products.returned": "Came back",
+    "prime.products.reason": "Main reason",
+    "prime.products.high": "Comes back a lot",
+    "prime.months.title": "Share delivered, last six months",
+    "prime.months.delivered": "Delivered",
+    "prime.months.returned": "Came back",
+    "prime.months.hint": "{delivered} delivered, {returned} came back",
+    "prime.dayClose.title": "Close the day",
+    "prime.dayClose.handed": "Handed over",
+    "prime.dayClose.delivered": "Delivered",
+    "prime.dayClose.back": "Came back",
+    "prime.dayClose.left": "Left to do",
+    "prime.dayClose.cash": "Cash today {amount} IQD",
+    "prime.dayClose.copy": "Copy",
+    "prime.dayClose.copied": "The day's summary is copied",
+    "prime.pickup.title": "Call Prime's driver",
+    "prime.pickup.none": "No parcels are waiting for the driver.",
+    "prime.pickup.waiting": "{count} parcels wait for the driver · {cash} IQD",
+    "prime.pickup.waiting.one": "1 parcel waits for the driver · {cash} IQD",
+    "prime.pickup.open": "Prime numbers and message",
+    "prime.pickup.intro": "A ready message with today's numbers. Send it by WhatsApp or copy it.",
+    "prime.pickup.message": "Message",
+    "prime.pickup.template": "Hello, {count} parcels are ready for pickup, {cash} IQD in total. Please send the driver today. {shop}",
+    "prime.pickup.numbers": "Prime numbers",
+    "prime.pickup.edit": "Edit",
+    "prime.pickup.noNumbers": "No numbers yet. Press Edit and add the branch or the driver.",
+    "prime.pickup.noNumbersMember": "No numbers yet. A store admin can add them.",
+    "prime.pickup.whatsapp": "Send on WhatsApp",
+    "prime.pickup.copy": "Copy the message",
+    "prime.pickup.copied": "Message copied",
+    "prime.pickup.name.branch": "Branch",
+    "prime.pickup.name.driver": "Pickup driver",
+    "prime.pickup.name.accounts": "Accounts",
+    "prime.pickup.contactName": "Name",
+    "prime.pickup.contactPhone": "Phone",
+    "prime.pickup.remove": "Remove the number",
+    "prime.pickup.add": "Add a number",
+    "prime.pickup.wording": "The message's wording every time",
+    "prime.pickup.wordingHint": "{count} is the parcels, {cash} the amount, {shop} your store's name. They fill in by themselves.",
+    "prime.pickup.badNumber": "A name or a number is not right. Check them and try again.",
+    "prime.pickup.saveFailed": "We could not save the numbers. Try again.",
+    "prime.pickup.saved": "Numbers saved",
+    "prime.pickup.save": "Save",
+    "prime.pickup.saving": "Saving…",
     "prime.turn.shop": "Your turn",
     "prime.turn.prime": "Waiting on Prime for {count} days",
     "prime.nudge.button": "Remind Prime",

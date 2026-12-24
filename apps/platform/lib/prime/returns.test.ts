@@ -49,7 +49,7 @@ describe("primeReturnsSummary", () => {
             NOW,
         );
         expect(reasons).toEqual([
-            { reason: "رفض العميل", parcels: 11 },
+            { reason: "رفض الطلب", parcels: 11 },
             { reason: "الهاتف مغلق", parcels: 3 },
             { reason: null, parcels: 4 },
         ]);

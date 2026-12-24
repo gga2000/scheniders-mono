@@ -1,35 +1,18 @@
 import { NextRequest, NextResponse } from "next/server";
-import puppeteer from "puppeteer-core";
 import { ACCOUNT_CHECK_FAILED, requireAdminOverUser } from "@/lib/auth/require-action-caller";
-import { isAllowedPdfRequest } from "@/lib/pdf-request-allowlist";
+import { renderPdf } from "@/lib/pdf-browser";
 import { buildPayslipHTML } from "@/lib/payslip-html";
 import { payslipRequestSchema } from "@/lib/payslip-schema";
 import { withFailureReport } from "@/lib/job-monitor";
 import { billingLockRefusal } from "@/lib/billing/lock-refusal";
+import { consumeRateLimit, rateLimitHeaders } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
-const IS_DEV = process.env.NODE_ENV === "development";
-
-const LOCAL_CHROME_PATHS = [
-    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
-    "/Applications/Chromium.app/Contents/MacOS/Chromium",
-    "/Applications/Google Chrome Canary.app/Contents/MacOS/Google Chrome Canary",
-    "/Applications/Brave Browser.app/Contents/MacOS/Brave Browser",
-];
-
-async function getLocalChromePath(): Promise<string> {
-    const fs = await import("fs");
-    for (const p of LOCAL_CHROME_PATHS) {
-        // p is an absolute Mac path outside the repo. Without the ignore hint the
-        // file tracer cannot tell what p is and packs the whole merchant app
-        // (about 25 MB) into this route's function on every deploy.
-        if (fs.existsSync(/* turbopackIgnore: true */ p)) return p;
-    }
-    throw new Error("No local Chrome/Chromium found. Install Google Chrome for local PDF generation.");
-}
+/** Payslips one store may render in an hour: a big team, printed twice. */
+const PAYSLIPS_PER_HOUR = 120;
 
 async function handlePOST(req: NextRequest) {
     try {
@@ -53,58 +36,44 @@ async function handlePOST(req: NextRequest) {
         const locked = await billingLockRefusal(auth.tenantId);
         if (locked) return locked;
 
-        const html = buildPayslipHTML(data);
-
-        let browser;
-        if (IS_DEV) {
-            const executablePath = await getLocalChromePath();
-            browser = await puppeteer.launch({
-                executablePath,
-                headless: true,
-                args: ["--no-sandbox", "--disable-setuid-sandbox"],
-            });
-        } else {
-            const chromium = (await import("@sparticuz/chromium")).default;
-            browser = await puppeteer.launch({
-                args: chromium.args,
-                executablePath: await chromium.executablePath(),
-                headless: true,
-            });
+        // Each render starts a whole Chrome, and anyone who signs up is the
+        // admin of a store: capped per store like the labels, closed when the
+        // limiter is down.
+        const meter = await consumeRateLimit(`payslip-pdf:${auth.tenantId}`, PAYSLIPS_PER_HOUR, 3600);
+        if (meter.error) {
+            console.error(`[payslip-pdf] rate limiter unavailable: ${meter.error}`);
+            return NextResponse.json({ error: "Busy right now. Try again in a minute." }, { status: 503 });
+        }
+        if (!meter.allowed) {
+            return NextResponse.json(
+                { error: `Too many requests. Try again in ${meter.retryAfterSeconds}s.` },
+                { status: 429, headers: rateLimitHeaders(meter, PAYSLIPS_PER_HOUR) },
+            );
         }
 
-        try {
-            const page = await browser.newPage();
-            await page.setRequestInterception(true);
-            page.on("request", (request) => {
-                if (isAllowedPdfRequest(request.url())) void request.continue();
-                else void request.abort("blockedbyclient");
-            });
-            await page.setContent(html, { waitUntil: ["networkidle0", "load", "domcontentloaded"] });
-            // Let webfont shaping settle before printing (Google Fonts → Almarai/Markazi/Manrope).
-            await page.evaluateHandle("document.fonts.ready");
-            await new Promise(r => setTimeout(r, 250));
+        const html = buildPayslipHTML(data);
 
-            const pdf = await page.pdf({
+        const pdf = await renderPdf(html, async (page) => {
+            // Let webfont shaping settle before printing (Google Fonts → Almarai/Markazi/Manrope).
+            await new Promise(r => setTimeout(r, 250));
+            return page.pdf({
                 format: "A4",
                 printBackground: true,
                 preferCSSPageSize: true,
                 margin: { top: 0, right: 0, bottom: 0, left: 0 },
             });
+        });
 
-            return new NextResponse(new Uint8Array(pdf), {
-                status: 200,
-                headers: {
-                    "Content-Type": "application/pdf",
-                    "Cache-Control": "no-store",
-                },
-            });
-        } finally {
-            await browser.close();
-        }
+        return new NextResponse(new Uint8Array(pdf), {
+            status: 200,
+            headers: {
+                "Content-Type": "application/pdf",
+                "Cache-Control": "no-store",
+            },
+        });
     } catch (err) {
-        const message = err instanceof Error ? err.message : "Failed to generate payslip PDF";
         console.error("[payslip-pdf]", err);
-        return NextResponse.json({ error: message }, { status: 500 });
+        return NextResponse.json({ error: "Failed to generate payslip PDF" }, { status: 500 });
     }
 }
 

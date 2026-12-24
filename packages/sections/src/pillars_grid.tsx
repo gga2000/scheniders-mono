@@ -90,7 +90,7 @@ const defaultProps: Props = {
       title_i18n: { en: "Service you can rely on", ar: "خدمة تعتمد عليها" },
       body_i18n: {
         en: "From the moment you order to the moment it arrives, our team follows up with you, and we deliver all over Iraq.",
-        ar: "من لحظة الطلب إلى لحظة الاستلام، فريقنا يتابع معك، ونوصل لكل محافظات العراق.",
+        ar: "من لحظة ما تطلب لحد ما تستلم، فريقنا يتابع وياك، ونوصل لكل محافظات العراق.",
       },
     },
   ],
