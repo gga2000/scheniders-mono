@@ -152,8 +152,8 @@ describe("approvePrimePayment", () => {
 
     it("approves again a payment approved here that still holds an open parcel (audit OR-2)", async () => {
         useRows([row({ status: "completed" }), row({ caseId: 2, orderId: "o2", status: "in_transit" })]);
-        const { db, rpc } = fakeDb({ delivery_imports: APPROVED_HERE, user_profiles: { display_name: "علي" } }, { rpc: { data: { completed: 1 }, error: null } });
-        expect(await approvePrimePayment(db, primeClient(), "t1", connection, 88014, "user-1")).toEqual({ kind: "approved", completed: 1 });
+        const { db, rpc } = fakeDb({ delivery_imports: APPROVED_HERE, user_profiles: { display_name: "علي" } }, { rpc: { data: { completed: 1, import_id: "imp-1" }, error: null } });
+        expect(await approvePrimePayment(db, primeClient(), "t1", connection, 88014, "user-1")).toEqual({ kind: "approved", completed: 1, importId: "imp-1" });
         expect(rpc).toHaveBeenCalledTimes(1);
     });
 
