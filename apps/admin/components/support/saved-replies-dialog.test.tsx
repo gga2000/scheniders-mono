@@ -50,7 +50,7 @@ describe("SavedRepliesDialog: a saved reply being written", () => {
     fireEvent.click(screen.getByLabelText("Edit Ask order number"));
     expect(leaving()).toBe(false);
 
-    fireEvent.change(screen.getByLabelText("Button name"), { target: { value: "Order number" } });
+    fireEvent.change(screen.getByLabelText("Name in the menu"), { target: { value: "Order number" } });
     expect(leaving()).toBe(true);
   });
 });

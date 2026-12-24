@@ -6,7 +6,7 @@
 // the read failed and Try again; the error page is for a lead never read.
 import { createElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { Lead } from "@/types/leads";
 import { LoadFailure } from "@/lib/load-failure";
@@ -119,5 +119,46 @@ describe("the lead page's sales estimate", () => {
     expect(screen.getByText("Their sales, estimated")).toBeTruthy();
     expect(screen.getByText("~1,200,000 IQD in sales a month")).toBeTruthy();
     expect(document.body.textContent).not.toMatch(/revenue/i);
+  });
+});
+
+// Ali's board, idea 4: contact, next step and last touches first; the score once, folded.
+describe("the lead page's first screen", () => {
+  const show4 = () =>
+    show({
+      data: {
+        lead: { ...lead, page_phone: "07701234567", platform_url: "https://instagram.com/kawkab" },
+        activities: [
+          { id: "a1", activity_type: "status_change", title: "Status changed", description: null, metadata: { from: "new", to: "contacted" }, created_at: "2026-11-20T09:00:00Z", created_by_user: { display_name: "Noor", email: "n@b.co" } },
+        ],
+        follow_ups: [{ id: "f1", title: "Send the price", scheduled_at: "2099-01-05T08:00:00Z", description: null, is_completed: false }],
+        social_links: [],
+        competitors: [],
+      },
+    });
+
+  it("reaches the lead by phone, WhatsApp and their page, and names the next step and the last touches", () => {
+    show4();
+    expect(screen.getByRole("link", { name: /^Call/ }).getAttribute("href")).toBe("tel:07701234567");
+    expect(screen.getByRole("link", { name: "WhatsApp" }).getAttribute("href")).toBe("https://wa.me/9647701234567");
+    expect(screen.getByRole("link", { name: "Instagram page" }).getAttribute("href")).toBe("https://instagram.com/kawkab");
+    expect(screen.getByText("Send the price")).toBeTruthy();
+    expect(screen.getByText("New to Contacted")).toBeTruthy();
+    expect(screen.getByText("Added to the leads")).toBeTruthy();
+  });
+
+  it("shows the score once, and opens what it is made of in place", () => {
+    show4();
+    expect(screen.getAllByText(/score/i)).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: /Score 40/ }));
+    expect(screen.getByText("What the score is made of")).toBeTruthy();
+    expect(screen.getByText("Responsiveness")).toBeTruthy();
+  });
+
+  it("keeps every other step and tab", () => {
+    show4();
+    for (const name of ["Build store", "Edit", "Add note", "Overview", "Activity", "Follow-ups", "Social", "Competitors", "Store"]) {
+      expect(screen.getByRole("button", { name })).toBeTruthy();
+    }
   });
 });

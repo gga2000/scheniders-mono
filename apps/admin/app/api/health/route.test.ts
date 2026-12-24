@@ -89,7 +89,7 @@ describe("GET /api/health", () => {
       ["b", 7],
       ["c", 5],
     ]);
-    expect(body.riskIndicators[1].reasons).toEqual(["Wallet under 5,000 IQD", "No orders in 30 days"]);
+    expect(body.riskIndicators[1].reasons).toEqual(["wallet_low", "no_orders"]);
     expect(stub.tablesRead()).not.toContain("usage_tracking");
     expect(body.lowBalanceWallets).toEqual([
       { tenant_id: "c", business_name: "Shop c", balance_iqd: 0, threshold_iqd: 5_000 },
@@ -119,10 +119,33 @@ describe("GET /api/health", () => {
 
     // a: locked 3 (enough alone). c: low balance 3 + no orders 2 + locked 3.
     expect(body.riskIndicators.map((risk: Row) => [risk.tenant_id, risk.risk_score, risk.reasons])).toEqual([
-      ["c", 8, ["Wallet under 5,000 IQD", "No orders in 30 days", "Locked: trial ended, not paid"]],
-      ["b", 7, ["Wallet under 5,000 IQD", "No orders in 30 days", "On hold"]],
-      ["a", 3, ["Locked: month not paid"]],
+      ["c", 8, ["wallet_low", "no_orders", "locked_trial"]],
+      ["b", 7, ["wallet_low", "no_orders", "on_hold"]],
+      ["a", 3, ["locked_unpaid"]],
     ]);
+  });
+
+  it("names the owner's phone, the alert amount and today's last call, on the Baghdad day, in one read", async () => {
+    stub.state.tables.tenants = [
+      shop("b", { display_id: 100_200, contact_phone: " 07701234567 ", staff_health_parts: NO_ORDERS }),
+      shop("c", { contact_phone: "  ", staff_health_parts: NO_ORDERS }),
+    ];
+    const rang = (id: string, tenant_id: string, admin_name: string, outcome: string, created_at: string) => ({ id, tenant_id, admin_name, outcome, created_at });
+    stub.state.tables.support_calls = [
+      rang("1", "b", "Noor", "no_answer", "2026-11-16T06:00:00Z"),
+      rang("2", "b", "Karrar", "done", "2026-11-16T08:00:00Z"),
+      // 23:59 the evening before in Baghdad: not today.
+      rang("3", "c", "Noor", "done", "2026-11-15T20:59:00Z"),
+    ];
+    const [b, c] = (await (await call()).json()).riskIndicators;
+    expect(b).toMatchObject({ display_id: 100_200, owner_phone: "07701234567", threshold_iqd: 5_000 });
+    expect(b.called_today).toEqual({ by: "Karrar", outcome: "done", at: "2026-11-16T08:00:00Z" });
+    expect(c).toMatchObject({ owner_phone: null, called_today: null });
+    expect(stub.callsTo("support_calls.gte")).toContainEqual(["created_at", "2026-11-16T00:00:00+03:00"]);
+
+    // 00:30 in Baghdad on the 17th, still the 16th in UTC: yesterday's marks are gone.
+    vi.setSystemTime(new Date("2026-11-16T21:30:00Z"));
+    expect((await (await call()).json()).riskIndicators[0].called_today).toBeNull();
   });
 
   it("answers 500, not an empty list, when the locked shops read fails", async () => {
@@ -130,7 +153,7 @@ describe("GET /api/health", () => {
     expect((await call()).status).toBe(500);
   });
 
-  it.each(["tenants", "wallet", "admin_order_facts"])(
+  it.each(["tenants", "wallet", "admin_order_facts", "support_calls"])(
     "answers 500, not zeros, when the %s read fails",
     async (table) => {
       stub.state.failing.add(table);

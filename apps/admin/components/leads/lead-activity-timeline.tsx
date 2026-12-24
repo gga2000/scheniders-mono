@@ -27,7 +27,7 @@ import { formatWhen } from "@/lib/format";
 
 // ── Activity Type Config ────────────────────────────────────────────────
 
-const ACTIVITY_TYPE_CONFIG: Record<
+export const ACTIVITY_TYPE_CONFIG: Record<
   LeadActivityType,
   { icon: typeof StickyNote; color: string; bg: string }
 > = {
@@ -64,12 +64,12 @@ const DONE: Partial<Record<LeadActivityType, string>> = {
   meeting: "Met",
 };
 
-function activityTitle(activity: LeadActivity): string {
+export function activityTitle(activity: LeadActivity): string {
   return / added$/.test(activity.title) ? (DONE[activity.activity_type] ?? activity.title) : activity.title;
 }
 
 /** A stage by its name on the board, not its word in the database. */
-function stageName(stage: unknown): string {
+export function stageName(stage: unknown): string {
   const key = String(stage);
   return key in LEAD_STATUS_CONFIG ? LEAD_STATUS_CONFIG[key as keyof typeof LEAD_STATUS_CONFIG].label : key;
 }
