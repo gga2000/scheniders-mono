@@ -114,7 +114,7 @@ export function CatalogCard({
               style={
                 soldOut
                   ? { backgroundColor: "var(--bk-ink, #0e1420)", color: "var(--bk-surface-alt, #ffffff)" }
-                  : { backgroundColor: "var(--bk-surface-alt, #ffffff)", color: "var(--bk-danger, #b54708)" }
+                  : { backgroundColor: "var(--bk-surface-alt, #ffffff)", color: "var(--bk-danger-text, #b54708)" }
               }
             >
               {soldOut ? souqString("sold_out", locale) : souqString("left", locale, { count: left })}

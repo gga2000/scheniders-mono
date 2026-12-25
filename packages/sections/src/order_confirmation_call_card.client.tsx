@@ -456,7 +456,7 @@ export function CallCard({
                 data-testid="call-card-backup-error"
                 role="alert"
                 className="mt-bk-2xs font-body text-sm font-bold"
-                style={{ color: "var(--bk-danger, #e2574c)" }}
+                style={{ color: "var(--bk-danger-text, #e2574c)" }}
               >
                 {t(BACKUP_ERROR_COPY[backupErr])}
               </p>
