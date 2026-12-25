@@ -1,7 +1,9 @@
 "use client";
 
 import { ArrowLeft, ArrowRight, Check, Loader2, WandSparkles } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
+import { useAuth } from "@/components/auth/auth-provider";
 import { ThumbImg } from "@scheniders/ui/thumb-img";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { usePhotoBackground } from "@/hooks/use-photo-background";
@@ -10,10 +12,14 @@ import { useProductImagesQuery } from "@/hooks/use-product-images-query";
 import { toast } from "@/hooks/use-toast";
 import type { PhotoEditOffer } from "@/lib/product-photos/edits";
 import { SET_LOOKS } from "@/lib/product-photos/looks";
+import { checkPhotoAt } from "@/lib/product-photos/photo-check";
+import { FIRST_SHOP_LOOK, shopStyle } from "@/lib/product-photos/shop-look";
 import { priceOf } from "@/lib/product-photos/photo-sets";
 import { cn, formatIQD } from "@/lib/utils";
 import { BackgroundPicker } from "./background-picker";
 import { MakeChoice, type ToMake } from "./make-choice";
+import { FlawNote } from "./flaw-note";
+import { PlacePicture } from "./place-picture";
 import { ProCost } from "./pro-cost";
 import { SetFooter } from "./set-footer";
 
@@ -29,15 +35,17 @@ interface MakePageProps {
     onStarting: (starting: boolean) => void;
     /** They are being made: nothing is left to do here. */
     onStarted: () => void;
+    /** Choose the look of the shop, which the place in a set is in. */
+    onLook: () => void;
     onBack: () => void;
 }
 
 /** Out of a product's photo: one clean photo or a set of four, on which background, and one button (Ali's pick, 25 Dec 2026). */
-export function MakePage({ productId, name, photo, edits, open, onStarting, onStarted, onBack }: MakePageProps) {
+export function MakePage({ productId, name, photo, edits, open, onStarting, onStarted, onLook, onBack }: MakePageProps) {
     const { t, language } = useLanguage();
     const dir = useTextDir();
     const [what, setWhat] = useState<ToMake>("clean");
-    const [background, setBackground] = usePhotoBackground();
+    const [background, setBackground] = usePhotoBackground(edits.offer.shopLook);
     const [side, setSide] = useState<string | null>(null);
     const [starting, setStarting] = useState(false);
     // The same sitting when the button is tapped again after a lost answer.
@@ -45,7 +53,10 @@ export function MakePage({ productId, name, photo, edits, open, onStarting, onSt
     const { data: images } = useProductImagesQuery(productId);
     // Only the merchant's own can show the AI a side that is really there.
     const others = [...new Set(images?.map((image) => image.image_url))].filter((url) => url !== photo && !url.includes("/ai-"));
-    const Back = language === "ar" ? ArrowRight : ArrowLeft;
+    const [Back, Forward] = language === "ar" ? [ArrowRight, ArrowLeft] : [ArrowLeft, ArrowRight];
+    const { tenantId } = useAuth();
+    const look = edits.offer.shopLook ?? FIRST_SHOP_LOOK;
+    const { data: flaw } = useQuery({ queryKey: ["photo-flaw", photo], queryFn: () => checkPhotoAt(photo), staleTime: Infinity });
 
     const start = () =>
         what === "clean"
@@ -85,8 +96,21 @@ export function MakePage({ productId, name, photo, edits, open, onStarting, onSt
                 <ThumbImg src={photo} size={64} alt="" className="h-16 w-16 shrink-0 rounded-2xl object-cover" />
             </header>
 
+            {flaw && <FlawNote flaw={flaw} />}
             <MakeChoice offer={edits.offer} value={what} onChange={setWhat} />
             <BackgroundPicker value={background} onChange={setBackground} />
+            {what === "set" && (
+                <button type="button" onClick={onLook} className="flex w-full items-center gap-3 rounded-3xl bg-[var(--card-bg)] p-3 text-start active:bg-foreground/5">
+                    <span className="block w-16 shrink-0">
+                        <PlacePicture place={look.place} words={null} style={shopStyle(tenantId ?? "", look.turn)} small />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                        <b className="block text-base text-foreground">{t("photos.shopLook.title")}</b>
+                        <span className="block truncate text-sm text-[var(--foreground-muted)]">{look.words ?? t(edits.offer.shopLook ? "photos.shopLook.change" : "photos.shopLook.choose")}</span>
+                    </span>
+                    <Forward className="h-5 w-5 shrink-0 text-[var(--foreground-muted)]" aria-hidden />
+                </button>
+            )}
             {what === "set" && images && others.length === 0 && <p className="px-1 text-sm leading-relaxed text-[var(--foreground-muted)]">{t("photos.set.sideNone")}</p>}
             {what === "set" && others.length > 0 && (
                 <section className="space-y-3 rounded-[28px] bg-[#ffd29a] p-4 text-[#1d1715]">

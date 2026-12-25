@@ -11,8 +11,8 @@ import { LightSweep } from "./light-sweep";
 interface ProTileProps {
     tile: PhotoTile;
     picked: boolean;
-    /** What a picked photo is going to stand on: it shows around it already. */
-    background: PhotoBackground;
+    /** What a picked photo is going to stand on: it shows around it already. Null for a place. */
+    background: PhotoBackground | null;
     /** Picks it. Where a new one is on its way or waits for a choice, opens that. */
     onTap: () => void;
 }
@@ -23,7 +23,7 @@ export function ProTile({ tile: { product, photo, state, from }, picked, backgro
     return (
         <button type="button" onClick={onTap} aria-pressed={state ? undefined : picked} className="flex w-full flex-1 flex-col gap-1.5">
             <span
-                style={picked ? { backgroundColor: BACKGROUND_COLOR[background] } : undefined}
+                style={picked && background ? { backgroundColor: BACKGROUND_COLOR[background] } : undefined}
                 className={cn("relative block aspect-square overflow-hidden rounded-2xl bg-foreground/8", picked && "ring-[3px] ring-[#d91f36]")}
             >
                 <ThumbImg

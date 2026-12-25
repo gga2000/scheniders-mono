@@ -213,6 +213,50 @@ test("the button on the product's own page makes the photo, the bell says when i
     await expect.poll(() => mainPhoto(product.id)).toContain("/ai-");
 });
 
+test("the whole shop gets photos in the place the merchant wrote once, with the full price first", async ({ people }) => {
+    const shop = await openShop();
+    const products = [await photographed(shop, "عطر العود"), await photographed(shop, "عطر المسك"), await photographed(shop, "عطر الورد")];
+    const page = await people.merchantOnPhone(shop.owner);
+    await openPhotos(page);
+
+    await page.getByRole("button", { name: "سوّي هواية سوا" }).click();
+    await page.getByRole("button", { name: "الكل (3)" }).click();
+    await page.getByRole("radio", { name: "بستايل متجرك" }).click();
+    await page.getByRole("button", { name: "اختار ستايلك" }).click();
+    await page.getByRole("radio", { name: "وردي" }).click();
+    await page.getByRole("radio", { name: "اكتبه بنفسك" }).click();
+    await page.getByLabel("شلون تتخيل المكان؟").fill("على طاولة خشب يم الشباك");
+    await page.getByRole("button", { name: "خلّيه لكل صوري الجديدة" }).click();
+    await expect(page.getByTestId("pro-photos")).toBeVisible();
+    expect(await rows(db.from("photo_shop_looks").select("background, place, words").eq("tenant_id", shop.id))).toEqual([{ background: "rose", place: "words", words: "على طاولة خشب يم الشباك" }]);
+
+    // Back from choosing the look, the products are picked as before.
+    await expect(page.getByTestId("many-price")).toContainText("3 مجانية");
+    await page.getByRole("button", { name: "سوّي 3 صور" }).click();
+    await expect(page.getByTestId("ready-card")).toContainText("صور 3 منتجات جاهزة", { timeout: 40_000 });
+    for (const { id, photo } of products) {
+        expect(await rows(db.from("product_photo_edits").select("status, look, background").eq("product_id", id))).toEqual([{ status: "ready", look: "auto", background: "rose" }]);
+        expect(await mainPhoto(id)).toBe(photo);
+    }
+});
+
+test("what is wrong with a new photo goes with the next try", async ({ people }) => {
+    const shop = await openShop();
+    const product = await photographed(shop, "عطر النعناع");
+    const page = await people.merchantOnPhone(shop.owner);
+    await openPhotos(page);
+    await nextRow(page, product.name, "make").getByRole("button", { name: product.name }).first().click();
+    await page.getByRole("button", { name: "سوّي الصورة" }).click();
+    await page.getByRole("button", { name: "ابدأ الاختيار" }).click({ timeout: 30_000 });
+    await page.getByRole("button", { name: /^جرّب مرة ثانية/ }).click();
+    await page.getByRole("button", { name: "الكتابة غلط" }).click();
+    await page.getByTestId("pro-sheet").getByRole("button", { name: "سوّيها" }).click();
+    await expect.poll(async () => rows(db.from("product_photo_edits").select("fix, status").eq("product_id", product.id).order("created_at")), { timeout: 30_000 }).toEqual([
+        { fix: null, status: "ready" },
+        { fix: "writing", status: "ready" },
+    ]);
+});
+
 test("on a computer the photos of all products are used together, but for the ones taken off", async ({ people }) => {
     const shop = await openShop();
     const oud = await photographed(shop, "عطر العود");

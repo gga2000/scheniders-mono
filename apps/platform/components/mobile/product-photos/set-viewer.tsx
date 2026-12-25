@@ -3,10 +3,12 @@
 import { Check, X } from "lucide-react";
 import { useState } from "react";
 import { useLanguage } from "@/hooks/use-language";
+import type { PhotoFix } from "@/lib/product-photos/edits";
 import type { PhotoSet, SetPhoto } from "@/lib/product-photos/photo-sets";
 import { cn } from "@/lib/utils";
 import { CompareStage, type StagePicture } from "./compare-stage";
 import { CompareThumbs } from "./compare-thumbs";
+import { FixSheet } from "./fix-sheet";
 
 const MINE = "mine";
 
@@ -17,7 +19,7 @@ interface SetViewerProps {
     ticked: ReadonlySet<string>;
     busy: boolean;
     onTick: (id: string) => void;
-    onAgain: (photo: SetPhoto) => void;
+    onAgain: (photo: SetPhoto, fix: PhotoFix | null) => void;
     onClose: () => void;
 }
 
@@ -26,6 +28,7 @@ export function SetViewer({ set, first, ticked, busy, onTick, onAgain, onClose }
     const { t } = useLanguage();
     const [shown, setShown] = useState(first);
     const [last, setLast] = useState(first);
+    const [wrong, setWrong] = useState(false);
     const nameOf = ({ look, words }: SetPhoto) => words ?? t(`photos.look.${look}`);
     const photo = set.photos.find(({ id }) => id === last);
     if (!photo?.url) return null;
@@ -68,10 +71,11 @@ export function SetViewer({ set, first, ticked, busy, onTick, onAgain, onClose }
                     {on && <Check className="h-5 w-5 text-[#d91f36]" strokeWidth={3} aria-hidden />}
                     {t(on ? "photos.set.chosen" : "photos.set.choose")}
                 </button>
-                <button type="button" disabled={busy} onClick={() => onAgain(photo)} className="h-12 w-full rounded-2xl border border-foreground/20 text-base font-bold text-foreground active:bg-foreground/5 disabled:opacity-50">
+                <button type="button" disabled={busy} onClick={() => setWrong(true)} className="h-12 w-full rounded-2xl border border-foreground/20 text-base font-bold text-foreground active:bg-foreground/5 disabled:opacity-50">
                     {t("photos.set.again")}
                 </button>
             </footer>
+            {wrong && <FixSheet photo={{ ...photo, url: photo.url }} original={set.original} busy={busy} onMake={(fix) => onAgain(photo, fix)} onClose={() => setWrong(false)} />}
         </div>
     );
 }

@@ -6,8 +6,12 @@ import { z } from "zod";
  * ai/look-prompt.ts, the merchant's words for them in lib/i18n-product-photos.
  */
 
+/** The plain colours a product can stand on. */
+export const PHOTO_BACKGROUNDS = ["studio", "white", "sand", "sage", "rose", "sky"] as const;
+export type PhotoBackground = (typeof PHOTO_BACKGROUNDS)[number];
+
 /** Places. `auto` is the one the AI finds fitting for the product. */
-export const SCENES = ["auto", "stone", "black", "oud", "water", "gift", "eid", "floating", "garden", "cafe", "street", "kitchen", "desk"] as const;
+export const SCENES = ["auto", "stone", "black", "oud", "water", "gift", "eid", "floating", "garden", "cafe", "street", "kitchen", "desk", "ramadan", "newroz", "winter"] as const;
 /** Sides, on the shop's plain background. */
 export const ANGLES = ["side", "above", "close", "back"] as const;
 export const PHOTO_LOOKS = ["clean", ...SCENES, ...ANGLES, "words"] as const;
@@ -21,6 +25,7 @@ export const SET_LOOKS = ["clean", "auto", "side", "close"] as const satisfies r
 /** The scenes a merchant can choose from: the fitting one is in every set already. */
 export const SCENES_TO_PICK = SCENES.filter((scene) => scene !== "auto");
 
+export const isScene = (look: string): look is Scene => (SCENES as readonly string[]).includes(look);
 export const isAngle = (look: PhotoLook): look is Angle => (ANGLES as readonly string[]).includes(look);
 
 export const WORDS_MIN = 2;

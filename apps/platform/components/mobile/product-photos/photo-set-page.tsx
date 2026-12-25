@@ -51,7 +51,7 @@ export function PhotoSetPage({ product, set, edits, used, onUsed, onNext, onMore
                     <Back className="h-6 w-6" aria-hidden />
                 </button>
                 <div className="min-w-0 flex-1">
-                    <h1 className="text-2xl font-bold leading-tight text-foreground">{t("photos.set.title")}</h1>
+                    <h1 className="text-2xl font-bold leading-tight text-foreground">{t(set.photos.length === 1 ? "photos.set.titleOne" : "photos.set.title")}</h1>
                     <p className="truncate text-sm text-[var(--foreground-muted)]">{product.name}</p>
                 </div>
                 {onNext && (

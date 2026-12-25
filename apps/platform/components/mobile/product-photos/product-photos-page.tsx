@@ -15,6 +15,8 @@ import { useProductPhotoQueue } from "@/hooks/use-product-photo-queue";
 import { toast } from "@/hooks/use-toast";
 import { PERMISSIONS } from "@/lib/permissions";
 import { nextToChoose, openedAs, toChoose, type ToChoose } from "@/lib/product-photos/next-steps";
+import { seasonNow } from "@/lib/product-photos/seasons";
+import { checkPhoto } from "@/lib/product-photos/photo-check";
 import { takeSharedPhotos } from "@/lib/product-photos/shared-files";
 import type { ShelfProduct } from "@/lib/product-photos/shelf";
 import { photoFromFile } from "@/lib/product-photos/shrink";
@@ -24,16 +26,20 @@ import { MakePage } from "./make-page";
 import type { PreviewPhoto } from "./photo-previews";
 import { PhotosHome } from "./photos-home";
 import { PhotoSetPage } from "./photo-set-page";
-import { ProPhotos } from "./pro-photos";
+import { NOTHING_CHOSEN, ProPhotos, type ManyDraft } from "./pro-photos";
 import { ReviewPhotos } from "./review-photos";
 import { ShelfCamera } from "./shelf-camera";
+import { ShopLookPage } from "./shop-look-page";
 
 const PAGE = "/products/photos";
 
-/** `make` asks for new photos of a product, `compare` and `set` choose from them, `review` chooses for many products at once. */
-type Step = "camera" | "add" | "pro" | "make" | "compare" | "set" | "review";
+/**
+ * `make` asks for new photos of a product, `pro` and `season` of many, `look` chooses the shop's own look;
+ * `compare` and `set` choose from the new ones, `review` for many products at once.
+ */
+type Step = "camera" | "add" | "pro" | "season" | "look" | "make" | "compare" | "set" | "review";
 /** Steps that scroll as the page itself: they start at the top, and so does the home after them. */
-const TALL: ReadonlySet<string | null> = new Set(["add", "pro", "make", "set", "review"]);
+const TALL: ReadonlySet<string | null> = new Set(["add", "pro", "season", "look", "make", "set", "review"]);
 const startsAtTop = (step: string | null) => TALL.has(step);
 
 const addressOf = (step: Step, productId?: string) => `${PAGE}?${new URLSearchParams({ step, ...(productId ? { p: productId } : {}) })}`;
@@ -63,6 +69,9 @@ function goHome(): void {
 
 const chooseStep = (kind: ToChoose["kind"]): Step => (kind === "set" ? "set" : "compare");
 
+/** More than this are chosen from on one page on a phone, too. */
+const ONE_BY_ONE = 5;
+
 /** Product photos taken with the phone, or already on it, put on their products (Ali's picks B and C, 24 Dec 2026). */
 export function ProductPhotosPage() {
     const { t } = useLanguage();
@@ -80,6 +89,9 @@ export function ProductPhotosPage() {
     const [preparing, setPreparing] = useState(false);
     /** New photos are being asked for: their page stays until that is answered, though the list knows of them already. */
     const [starting, setStarting] = useState(false);
+    /** What is chosen for many products: it waits while the shop's look is chosen. */
+    const [many, setMany] = useState<ManyDraft>(NOTHING_CHOSEN);
+    const [season] = useState(() => seasonNow(Date.now()));
     /** The new photos put on their products since the choosing began. */
     const [used, setUsed] = useState<readonly string[]>([]);
 
@@ -102,8 +114,9 @@ export function ProductPhotosPage() {
     useEffect(() => {
         if (!arriving) return;
         const [first] = toChoose(edits);
-        const step = first && (computer ? "review" : chooseStep(first.kind));
-        window.history.replaceState(null, "", step ? addressOf(step, computer ? undefined : first.productId) : PAGE);
+        const together = computer || toChoose(edits).length > ONE_BY_ONE;
+        const step = first && (together ? "review" : chooseStep(first.kind));
+        window.history.replaceState(null, "", step ? addressOf(step, together ? undefined : first.productId) : PAGE);
     }, [arriving, edits, computer]);
 
     // Choosing a product starts at the photos, and ends where the page says how the sending goes. Closing the camera keeps the place in the list.
@@ -123,7 +136,8 @@ export function ProductPhotosPage() {
             for (const file of files) {
                 try {
                     const blob = await photoFromFile(file);
-                    setPicked((prev) => [...prev, { id: crypto.randomUUID(), blob }]);
+                    const flaw = await checkPhoto(blob);
+                    setPicked((prev) => [...prev, { id: crypto.randomUUID(), blob, flaw }]);
                 } catch {
                     unreadable += 1;
                 }
@@ -198,7 +212,7 @@ export function ProductPhotosPage() {
         );
     }
     if (step === "ready" && editsLoading) return <PhotosSkeleton />;
-    if (step === "pro" || step === "make" || step === "compare" || step === "set" || step === "review") {
+    if (step === "pro" || step === "season" || step === "look" || step === "make" || step === "compare" || step === "set" || step === "review") {
         if (editsLoading) return <PhotosSkeleton />;
         const product = shelf.products.find((p) => p.id === productId) ?? null;
         const leave = () => {
@@ -211,14 +225,30 @@ export function ProductPhotosPage() {
             goOn("pro");
         };
         const opened = edits && product && !starting ? openedAs(product.id, edits) : null;
-        if (edits && step === "pro") {
-            return <ProPhotos products={shelf.products} edits={edits} open={open} onBack={goHome} onCompare={(id) => goOn("compare", id)} onStarted={goHome} onShoot={computer ? goHome : () => goOn("camera")} />;
+        if (edits && step === "look") return <ShopLookPage edits={edits} onSaved={goHome} onBack={goHome} />;
+        if (edits && (step === "pro" || (step === "season" && season))) {
+            return (
+                <ProPhotos
+                    key={step}
+                    products={shelf.products}
+                    edits={edits}
+                    season={step === "season" ? season : null}
+                    draft={many}
+                    onDraft={setMany}
+                    open={open}
+                    onBack={goHome}
+                    onLook={() => go("look")}
+                    onCompare={(id) => goOn(chooseStep(openedAs(id, edits) ?? "one"), id)}
+                    onStarted={goHome}
+                    onShoot={computer ? goHome : () => goOn("camera")}
+                />
+            );
         }
         if (edits && step === "review") {
             return <ReviewPhotos products={shelf.products} edits={edits} onLook={({ set, productId: id }) => go(set ? "set" : "compare", id)} onBack={goHome} />;
         }
         if (edits && step === "make" && opened === null && product?.imageUrl) {
-            return <MakePage key={product.id} productId={product.id} name={product.name} photo={product.imageUrl} edits={edits} open={open} onStarting={setStarting} onStarted={leave} onBack={leave} />;
+            return <MakePage key={product.id} productId={product.id} name={product.name} photo={product.imageUrl} edits={edits} open={open} onStarting={setStarting} onStarted={leave} onLook={() => go("look")} onBack={leave} />;
         }
         if (edits && product && (step === "set" || (step === "make" && opened === "set"))) {
             const set = edits.sets.find((one) => one.productId === product.id) ?? null;
@@ -295,10 +325,19 @@ export function ProductPhotosPage() {
             computer={computer}
             over={over}
             editsLoading={editsLoading}
-            onMany={() => go("pro")}
+            onMany={() => {
+                setMany(NOTHING_CHOSEN);
+                go("pro");
+            }}
+            season={season}
+            onSeason={() => {
+                setMany(NOTHING_CHOSEN);
+                go("season");
+            }}
+            onLook={() => go("look")}
             onMake={(product) => go("make", product.id)}
             onOpen={(product) => go(chooseStep((edits && openedAs(product.id, edits)) ?? "one"), product.id)}
-            onChoose={(first) => (computer ? go("review") : go(chooseStep(first.kind), first.productId))}
+            onChoose={(first) => (computer || (edits && toChoose(edits).length > ONE_BY_ONE) ? go("review") : go(chooseStep(first.kind), first.productId))}
         />
     );
 }

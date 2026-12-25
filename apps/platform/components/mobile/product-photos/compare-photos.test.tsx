@@ -35,7 +35,7 @@ const tryOf = (product: string): ReadyTry => {
         words: null,
         side_url: null,
         set_id: null,
-        in_set: false,
+        in_set: false, season_ends: null,
     };
 };
 const groupOf = (product: string, over: Partial<PhotoGroup> = {}): PhotoGroup => {
@@ -71,10 +71,12 @@ function Shop({ first, freeLeft, onSet }: { first: PhotoGroup[]; freeLeft: numbe
     const [groups, setGroups] = useState(first);
     const without = (key: string) => setGroups((list) => list.filter((group) => group.key !== key));
     const edits: PhotoEdits = {
-        offer: { on: true, freeLeft, planPhotos: 0, packLeft: 0, packs: [], feeIqd: 100, lookFeeIqd: 250, setFeeIqd: 500, triesEach: 3 },
+        offer: { on: true, freeLeft, planPhotos: 0, packLeft: 0, packs: [], feeIqd: 100, lookFeeIqd: 250, setFeeIqd: 500, triesEach: 3, shopLook: null },
         groups,
         sets: [],
         startSet: vi.fn(),
+        startMany: vi.fn(),
+        saveLook: vi.fn(),
         keepSet: vi.fn(),
         buyPack: async () => undefined,
         dropSet: vi.fn(),
@@ -181,9 +183,10 @@ describe("looking through the new photos", () => {
         fireEvent.click(button(/جرّب مرة ثانية.*باقيلك مرتين/));
         const sheet = within(screen.getByTestId("pro-sheet"));
         fireEvent.click(sheet.getByRole("radio", { name: "أبيض" }));
+        fireEvent.click(sheet.getByRole("button", { name: "الكتابة غلط" }));
         fireEvent.click(sheet.getByRole("button", { name: "سوّيها" }));
         await waitFor(() => expect(screen.queryByTestId("pro-sheet")).toBeNull());
-        expect(start.mock.calls).toEqual([[[{ productId: "rose", photo: "https://shop.test/rose.jpg" }], "white"]]);
+        expect(start.mock.calls).toEqual([[[{ productId: "rose", photo: "https://shop.test/rose.jpg" }], "white", "writing"]]);
     });
 
     it("tries a failed one again as it was", async () => {

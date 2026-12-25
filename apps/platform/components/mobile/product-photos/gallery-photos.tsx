@@ -9,6 +9,7 @@ import { useLanguage, useTextDir } from "@/hooks/use-language";
 import type { PhotoBackground } from "@/lib/product-photos/edits";
 import type { ShelfProduct } from "@/lib/product-photos/shelf";
 import { BackgroundPicker } from "./background-picker";
+import { FlawNote } from "./flaw-note";
 import { PhotoPreviews, type PreviewPhoto } from "./photo-previews";
 import { ProCost } from "./pro-cost";
 import { SetFooter } from "./set-footer";
@@ -40,7 +41,8 @@ export function GalleryPhotos({ photos, preparing, products, startWith, edits, o
     const list = useMemo(() => [...products].sort((a, b) => Number(b.id === startWith) - Number(a.id === startWith)), [products, startWith]);
     const [saving, setSaving] = useState(false);
     const [pro, setPro] = useState(false);
-    const [background, setBackground] = usePhotoBackground();
+    const [background, setBackground] = usePhotoBackground(edits?.offer.shopLook);
+    const flaw = photos.find((photo) => photo.flaw)?.flaw;
     const picker = useRef<HTMLInputElement>(null);
     const Back = language === "ar" ? ArrowRight : ArrowLeft;
 
@@ -62,6 +64,7 @@ export function GalleryPhotos({ photos, preparing, products, startWith, edits, o
 
             <div className="space-y-3">
                 <PhotoPreviews photos={pro ? photos.map((photo) => ({ ...photo, pro: { background } })) : photos} removeKey="photos.add.remove" onRemove={onRemove} className="grid grid-cols-4 gap-2" />
+                {flaw && <FlawNote flaw={flaw} />}
                 {preparing && (
                     <p role="status" className="flex items-center gap-2 px-1 text-base text-[var(--foreground-muted)]">
                         <Loader2 className="h-5 w-5 animate-spin" aria-hidden />

@@ -8,6 +8,7 @@ import { usePhotosInUse, type PhotoEdits } from "@/hooks/use-photo-edits";
 import { useProductSalesQuery } from "@/hooks/use-product-sales-query";
 import { nextSteps, toChoose, type ToChoose } from "@/lib/product-photos/next-steps";
 import type { PhotoQueue, WaitingPhoto } from "@/lib/product-photos/queue";
+import type { SeasonNow } from "@/lib/product-photos/seasons";
 import type { ShelfProduct } from "@/lib/product-photos/shelf";
 import { cn } from "@/lib/utils";
 import { DISPLAY } from "./display-font";
@@ -18,7 +19,9 @@ import { PhoneInvite } from "./phone-invite";
 import { PhotoDrop } from "./photo-drop";
 import { ProStayed } from "./pro-stayed";
 import { ReadyCard } from "./ready-card";
+import { SeasonCard } from "./season-card";
 import { SetFooter } from "./set-footer";
+import { ShopLookCard } from "./shop-look-card";
 import { ShelfList } from "./shelf-list";
 import { WaitingLine } from "./waiting-line";
 
@@ -40,6 +43,11 @@ interface PhotosHomeProps {
     editsLoading: boolean;
     /** Make many at one go. */
     onMany: () => void;
+    /** The season to offer photos for. */
+    season: SeasonNow | null;
+    onSeason: () => void;
+    /** Choose the look of the shop. */
+    onLook: () => void;
     onMake: (product: ShelfProduct) => void;
     /** A product's new photos, finished or not. */
     onOpen: (product: ShelfProduct) => void;
@@ -48,7 +56,7 @@ interface PhotosHomeProps {
 }
 
 /** What is left to shoot, and the two ways to do it: walk the shelf, or use photos already on the device. */
-export function PhotosHome({ products, queue, waiting, edits, onWalk, onShoot, onFiles, computer, over, editsLoading, onMany, onMake, onOpen, onChoose }: PhotosHomeProps) {
+export function PhotosHome({ products, queue, waiting, edits, onWalk, onShoot, onFiles, computer, over, editsLoading, onMany, season, onSeason, onLook, onMake, onOpen, onChoose }: PhotosHomeProps) {
     const { t } = useLanguage();
     const picker = useRef<HTMLInputElement>(null);
     const pickFor = useRef<string | undefined>(undefined);
@@ -99,9 +107,11 @@ export function PhotosHome({ products, queue, waiting, edits, onWalk, onShoot, o
     const professional = edits && canMake && (
         <>
             <ExampleCard offer={edits.offer} onMany={onMany} />
+            <ShopLookCard look={edits.offer.shopLook} onOpen={onLook} />
             <PackCard edits={edits} />
         </>
     );
+    const seasonal = edits && canMake && season && !inUseLoading && <SeasonCard now={season} inUse={inUse.filter((row) => row.season_ends === season.ends).length} onOpen={onSeason} />;
     const addTo = computer ? ({ id }: ShelfProduct) => choose(id) : onShoot;
     const list = ordering ? (
         <div aria-hidden className="h-96 animate-pulse rounded-3xl bg-foreground/8" />
@@ -147,6 +157,7 @@ export function PhotosHome({ products, queue, waiting, edits, onWalk, onShoot, o
                     {list}
                     <div className="space-y-5 max-lg:order-first">
                         {progress}
+                        {seasonal}
                         {professional}
                     </div>
                 </div>
@@ -159,6 +170,7 @@ export function PhotosHome({ products, queue, waiting, edits, onWalk, onShoot, o
             {ready}
             {progress}
             {sending}
+            {seasonal}
             {list}
             {professional}
             <SetFooter>

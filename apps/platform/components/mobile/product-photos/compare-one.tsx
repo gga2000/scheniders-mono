@@ -9,7 +9,7 @@ import type { PhotoEdits } from "@/hooks/use-photo-edits";
 import { toast } from "@/hooks/use-toast";
 import { PhotoEditRefused } from "@/lib/product-photos/edit-calls";
 import type { PhotoGroup, ReadyTry } from "@/lib/product-photos/edit-groups";
-import type { PhotoBackground, PhotoEditOffer } from "@/lib/product-photos/edits";
+import type { PhotoBackground, PhotoEditOffer, PhotoFix } from "@/lib/product-photos/edits";
 import { cn, formatIQD } from "@/lib/utils";
 import { CompareStage, type StagePicture } from "./compare-stage";
 import { CompareThumbs } from "./compare-thumbs";
@@ -76,10 +76,10 @@ export function CompareOne({ group, offer, others, start, keep, onDeciding, onUs
     const making = others.filter((other) => other.state === "working");
     const busy = keeping || used !== null;
 
-    const again = async (background: PhotoBackground) => {
+    const again = async (background: PhotoBackground, fix: PhotoFix | null = null) => {
         setStarting(true);
         try {
-            const refusals = await start([{ productId: group.productId, photo: group.replaces }], background);
+            const refusals = await start([{ productId: group.productId, photo: group.replaces }], background, ...(fix ? [fix] : []));
             if (refusals.length > 0) toast.error(t(`photos.pro.refused.${refusals[0]}`));
             setSheetOpen(false);
         } catch (error) {
@@ -235,7 +235,8 @@ export function CompareOne({ group, offer, others, start, keep, onDeciding, onUs
                     open={others.filter((other) => other.state !== "failed").length}
                     chosen={group.background}
                     busy={starting}
-                    onMake={(background) => void again(background)}
+                    again
+                    onMake={(background, fix) => void again(background, fix)}
                     onClose={() => setSheetOpen(false)}
                 />
             )}

@@ -1,21 +1,25 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { useState, type ComponentProps } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LanguageProvider } from "@/components/providers/language-provider";
 import type { PhotoEdits } from "@/hooks/use-photo-edits";
 import type { PhotoTry } from "@/lib/product-photos/edit-groups";
 import type { ShelfProduct } from "@/lib/product-photos/shelf";
-import { ProPhotos } from "./pro-photos";
+import { NOTHING_CHOSEN, ProPhotos } from "./pro-photos";
 
 /** Picking the shop's photos, starting them together, and taking one back. */
 
 const toast = vi.hoisted(() => Object.assign(vi.fn(), { error: vi.fn(), success: vi.fn() }));
 vi.mock("@/hooks/use-toast", () => ({ toast }));
 const inUse = vi.hoisted(() => ({ photos: [] as unknown[] }));
+const sales = vi.hoisted(() => new Map<string, { timesSold: number }>());
+vi.mock("@/hooks/use-product-sales-query", () => ({ useProductSalesQuery: () => ({ sales, loaded: true, unavailable: false }) }));
+vi.mock("@/components/auth/auth-provider", () => ({ useAuth: () => ({ tenantId: "shop" }) }));
 vi.mock("@/hooks/use-photo-edits", () => ({ usePhotosInUse: () => ({ photos: inUse.photos, loading: false }) }));
 
 const product = (number: number): ShelfProduct => ({ id: `p${number}`, name: `عطر ${number}`, imageUrl: `https://shop.test/p${number}.jpg`, barcode: null, sizeBarcodes: [], hasSizes: false, photos: 1, searchText: `عطر ${number}` });
 const shelf = (count: number) => Array.from({ length: count }, (_, i) => product(i + 1));
-const own = (number: number) => ({ productId: `p${number}`, photo: `https://shop.test/p${number}.jpg` });
+const own = (number: number) => ({ productId: `p${number}`, photoUrl: `https://shop.test/p${number}.jpg` });
 /** The photo of the first product, professional since yesterday. */
 const kept: PhotoTry = {
     id: "kept",
@@ -34,27 +38,40 @@ const kept: PhotoTry = {
     words: null,
     side_url: null,
     set_id: null,
-    in_set: false,
+    in_set: false, season_ends: null,
 };
 
-const start = vi.fn<PhotoEdits["start"]>(async () => []);
+const startMany = vi.fn<PhotoEdits["startMany"]>(async () => []);
 const keep = vi.fn<PhotoEdits["keep"]>(async () => undefined);
 const restore = vi.fn<PhotoEdits["restore"]>(async () => undefined);
 const onCompare = vi.fn();
 const onStarted = vi.fn();
 
-const open = (count: number, groups: PhotoEdits["groups"] = []) =>
-    render(
-        <LanguageProvider>
+type Season = ComponentProps<typeof ProPhotos>["season"];
+
+/** The page keeps what is chosen. */
+function Page({ count, groups, season }: { count: number; groups: PhotoEdits["groups"]; season: Season }) {
+    const [draft, setDraft] = useState(NOTHING_CHOSEN);
+    return (
             <ProPhotos
+                season={season}
+                draft={draft}
+                onDraft={setDraft}
+                onLook={vi.fn()}
                 products={shelf(count)}
-                edits={{ offer: { on: true, freeLeft: 20, planPhotos: 0, packLeft: 0, packs: [], feeIqd: 100, lookFeeIqd: 250, setFeeIqd: 500, triesEach: 3 }, groups, sets: [], startSet: vi.fn(), keepSet: vi.fn(), buyPack: vi.fn(), dropSet: vi.fn(), start, keep, turnDown: vi.fn(), restore }}
+                edits={{ offer: { on: true, freeLeft: 20, planPhotos: 0, packLeft: 0, packs: [], feeIqd: 100, lookFeeIqd: 250, setFeeIqd: 500, triesEach: 3, shopLook: null }, groups, sets: [], startSet: vi.fn(), keepSet: vi.fn(), buyPack: vi.fn(), startMany, saveLook: vi.fn(), dropSet: vi.fn(), start: vi.fn(), keep, turnDown: vi.fn(), restore }}
                 open={0}
                 onBack={vi.fn()}
                 onCompare={onCompare}
                 onStarted={onStarted}
                 onShoot={vi.fn()}
             />
+    );
+}
+const open = (count: number, groups: PhotoEdits["groups"] = [], season: Season = null) =>
+    render(
+        <LanguageProvider>
+            <Page count={count} groups={groups} season={season} />
         </LanguageProvider>,
     );
 const button = (name: string | RegExp) => screen.getByRole<HTMLButtonElement>("button", { name });
@@ -69,21 +86,40 @@ afterEach(() => {
     vi.clearAllMocks();
     localStorage.clear();
     inUse.photos = [];
+    sales.clear();
 });
 
 describe("picking photos to make professional", () => {
-    it("takes twelve at once and says why not a thirteenth", () => {
-        open(14);
+    it("takes the whole shop at once, and tells the full price first", () => {
+        open(30);
         expect(button("اختار صور").disabled).toBe(true);
-        fireEvent.click(button("أول 12"));
-        expect(button("سوّي 12 صورة").disabled).toBe(false);
-        fireEvent.click(button("عطر 13"));
-        expect(picked()).toBe(12);
+        fireEvent.click(button("الكل (30)"));
+        expect(button("سوّي 30 صورة").disabled).toBe(false);
+        // Twenty are free, ten cost 100 each.
+        expect(screen.getByTestId("many-price").textContent).toContain("1,000");
+        fireEvent.click(screen.getByRole("radio", { name: "بستايل متجرك" }));
+        expect(picked()).toBe(30);
+        expect(screen.getByTestId("many-price").textContent).toContain("2,500");
+    });
+
+    it("takes a hundred at most, and says why not one more", () => {
+        open(102);
+        fireEvent.click(button("أول 100"));
+        fireEvent.change(screen.getByRole("searchbox"), { target: { value: "عطر 101" } });
+        fireEvent.click(button("عطر 101"));
         expect(toast).toHaveBeenCalledTimes(1);
-        fireEvent.click(button("عطر 1"));
-        fireEvent.click(button("عطر 13"));
-        expect(picked()).toBe(12);
-        expect(toast).toHaveBeenCalledTimes(1);
+        expect(button("سوّي 100 صورة").disabled).toBe(false);
+    });
+
+    it("begins a season with the best sellers, and stands them in until its last day", async () => {
+        sales.set("p3", { timesSold: 9 });
+        sales.set("p2", { timesSold: 1 });
+        open(4, [], { season: "winter", inDays: 0, ends: "2027-03-01" });
+        expect(picked()).toBe(2);
+        expect(screen.getByText(/1\/3/)).toBeTruthy();
+        fireEvent.click(button("سوّي الصورتين"));
+        await waitFor(() => expect(onStarted).toHaveBeenCalledOnce());
+        expect(startMany.mock.calls[0][0]).toMatchObject({ season: "winter", photos: [own(3), own(2)] });
     });
 
     it("starts the picked ones on one background, and goes to look at them", async () => {
@@ -93,14 +129,14 @@ describe("picking photos to make professional", () => {
         fireEvent.click(screen.getByRole("radio", { name: "رملي" }));
         fireEvent.click(button("سوّي الصورتين"));
         await waitFor(() => expect(onStarted).toHaveBeenCalledOnce());
-        expect(start.mock.calls).toEqual([[[own(1), own(3)], "sand"]]);
+        expect(startMany.mock.calls).toEqual([[{ photos: [own(1), own(3)], background: "sand", look: "clean" }]]);
     });
 
     it("keeps the picks when no answer came", async () => {
         vi.spyOn(console, "error").mockImplementationOnce(() => undefined);
-        start.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+        startMany.mockRejectedValueOnce(new TypeError("Failed to fetch"));
         open(3);
-        fireEvent.click(button("كلها"));
+        fireEvent.click(button(/^الكل/));
         fireEvent.click(button("سوّي 3 صور"));
         await waitFor(() => expect(toast.error.mock.calls).toEqual([["ما وصلنا جواب. اختيارك باقي، جرّب مرة ثانية."]]));
         expect(picked()).toBe(3);
@@ -109,24 +145,24 @@ describe("picking photos to make professional", () => {
 
     it("tells how many stayed as they are and why, and goes on with the rest", async () => {
         open(3);
-        start.mockResolvedValueOnce(["tries"]);
-        fireEvent.click(button("كلها"));
+        startMany.mockResolvedValueOnce(["tries"]);
+        fireEvent.click(button(/^الكل/));
         fireEvent.click(button("سوّي 3 صور"));
         await waitFor(() => expect(onStarted).toHaveBeenCalledTimes(1));
         expect(toast.error.mock.calls).toEqual([["صورة وحدة بقت مثل ما هي", "خلصت المرات لهاي الصورة هذا الشهر."]]);
 
-        start.mockResolvedValueOnce(["busy", "busy", "busy"]);
+        startMany.mockResolvedValueOnce(["busy", "busy", "busy"]);
         fireEvent.click(button("سوّي 3 صور"));
         await waitFor(() => expect(toast.error).toHaveBeenLastCalledWith("3 صور بقت مثل ما هي", "وصلنا لحد اليوم. جرّب باجر."));
         expect(onStarted).toHaveBeenCalledTimes(1);
     });
 
     it("opens a new photo that waits for a choice instead of picking it", () => {
-        const waiting = { key: "p2 photo", newest: "try", productId: "p2", original: own(2).photo, replaces: own(2).photo, state: "ready", ready: [], working: false, failure: null, background: "sand", triesLeft: 2, since: 0 } as const;
+        const waiting = { key: "p2 photo", newest: "try", productId: "p2", original: own(2).photoUrl, replaces: own(2).photoUrl, state: "ready", ready: [], working: false, failure: null, background: "sand", triesLeft: 2, since: 0 } as const;
         open(3, [waiting]);
         fireEvent.click(button(/عطر 2/));
         expect(onCompare.mock.calls).toEqual([["p2"]]);
-        fireEvent.click(button("كلها"));
+        fireEvent.click(button(/^الكل/));
         expect(picked()).toBe(2);
     });
 

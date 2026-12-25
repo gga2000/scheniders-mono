@@ -7,9 +7,11 @@ import type { NewPhoto, PhotoEdits } from "@/hooks/use-photo-edits";
 import { usePlayApp } from "@/hooks/use-play-app";
 import { toast } from "@/hooks/use-toast";
 import { PhotoEditRefused } from "@/lib/product-photos/edit-calls";
+import type { PhotoFix } from "@/lib/product-photos/edits";
 import type { PhotoLook } from "@/lib/product-photos/looks";
 import { priceOf, type PhotoSet, type SetPhoto } from "@/lib/product-photos/photo-sets";
-import { formatIQD } from "@/lib/utils";
+import { seasonOf, shownDay } from "@/lib/product-photos/seasons";
+import { cn, formatIQD } from "@/lib/utils";
 import { AddLookSheet } from "./add-look-sheet";
 import { PackSheet } from "./pack-sheet";
 import { SetFooter } from "./set-footer";
@@ -48,8 +50,9 @@ export function SetOpen({ set, edits: { offer, startSet, keepSet, buyPack, dropS
         setTicked(next);
     };
 
-    const make = async (look: PhotoLook, words: string | null, inSet: boolean): Promise<boolean> => {
+    const make = async (look: PhotoLook, words: string | null, inSet: boolean, fix: PhotoFix | null = null): Promise<boolean> => {
         setStarting(true);
+        const season = set.seasonEnds === null ? null : seasonOf(look);
         const photo: NewPhoto = {
             productId: set.productId,
             photoUrl: set.replaces,
@@ -58,6 +61,8 @@ export function SetOpen({ set, edits: { offer, startSet, keepSet, buyPack, dropS
             setId: set.id,
             inSet,
             ...(words ? { words } : {}),
+            ...(fix ? { fix } : {}),
+            ...(season ? { season } : {}),
             ...(set.side && look !== "clean" ? { sideUrl: set.side } : {}),
         };
         try {
@@ -72,7 +77,9 @@ export function SetOpen({ set, edits: { offer, startSet, keepSet, buyPack, dropS
             setStarting(false);
         }
     };
-    const again = ({ look, words, inSet }: SetPhoto) => make(look, words, inSet);
+    const again = ({ look, words, inSet }: SetPhoto, fix: PhotoFix | null = null) => make(look, words, inSet, fix);
+    /** The season of the photos that stand in for the main one. */
+    const season = set.seasonEnds !== null && chosen.some(({ look }) => seasonOf(look) !== null) ? set.seasonEnds : null;
 
     const use = async () => {
         setSaving(true);
@@ -107,7 +114,7 @@ export function SetOpen({ set, edits: { offer, startSet, keepSet, buyPack, dropS
                 <b className="block text-lg leading-snug text-foreground">{set.ready > 0 ? t("photos.set.pick") : set.working > 0 ? t("photos.set.working", { count: set.working }) : t("photos.pro.failed", { count: set.photos.length })}</b>
                 <span className="block text-sm leading-relaxed text-[var(--foreground-muted)]">{t(set.ready > 0 ? "photos.set.pickIntro" : "photos.set.leave")}</span>
             </p>
-            <ul className="grid grid-cols-2 gap-3">
+            <ul className={cn("grid gap-3", set.photos.length === 1 ? "mx-auto max-w-sm" : "grid-cols-2")}>
                 {set.photos.map((photo) => (
                     <li key={photo.id}>
                         <SetTile
@@ -141,7 +148,7 @@ export function SetOpen({ set, edits: { offer, startSet, keepSet, buyPack, dropS
                     <p className="text-center text-[13px] leading-relaxed text-[var(--foreground-muted)]">
                         {price.pack > 0 && `${t("photos.pack.takes", { count: price.pack, left: offer.packLeft - price.pack })} `}
                         {price.iqd > 0 && `${t("photos.compare.fee", { fee: formatIQD(price.iqd) })} `}
-                        {t(chosen.some(({ look }) => look === "clean") ? "photos.set.goes" : "photos.compare.safe")}
+                        {season ? t("photos.season.goes", { date: shownDay(season) }) : t(chosen.some(({ look }) => look === "clean") ? "photos.set.goes" : "photos.compare.safe")}
                     </p>
                     {cheaper && (
                         <button type="button" onClick={() => setBuying(true)} className="block h-11 w-full rounded-2xl text-base font-bold text-foreground underline underline-offset-4 active:bg-foreground/5">
@@ -159,8 +166,8 @@ export function SetOpen({ set, edits: { offer, startSet, keepSet, buyPack, dropS
                     ticked={ticked}
                     busy={starting}
                     onTick={toggle}
-                    onAgain={async (photo) => {
-                        if (await again(photo)) setViewed(null);
+                    onAgain={async (photo, fix) => {
+                        if (await again(photo, fix)) setViewed(null);
                     }}
                     onClose={() => setViewed(null)}
                 />

@@ -16,9 +16,9 @@ vi.mock("@/hooks/use-play-app", () => ({ usePlayApp: () => false }));
 const at = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
 const row = (id: string, product: string, over: Partial<PhotoTry> = {}): PhotoTry => ({
     id, product_id: product, source_url: `https://shop.test/${product}.jpg`, replaces_url: `https://shop.test/${product}.jpg`, background: "studio", status: "ready", result_url: `https://shop.test/${id}.jpg`, failure: null,
-    created_at: at(3), finished_at: at(2), kept_at: null, price_iqd: 0, look: "clean", words: null, side_url: null, set_id: null, in_set: false, ...over,
+    created_at: at(3), finished_at: at(2), kept_at: null, price_iqd: 0, look: "clean", words: null, side_url: null, set_id: null, in_set: false, season_ends: null, ...over,
 });
-const inSet = { set_id: "s1", in_set: true, created_at: at(1), finished_at: at(0) } as const;
+const inSet = { set_id: "s1", in_set: true, season_ends: null, created_at: at(1), finished_at: at(0) } as const;
 const tries = [row("old", "rose", { created_at: at(5) }), row("new", "rose"), row("a", "oud", inSet), row("b", "oud", { ...inSet, look: "oud" })];
 const product = (id: string, name: string): ShelfProduct => ({ id, name, imageUrl: `https://shop.test/${id}.jpg`, barcode: null, sizeBarcodes: [], hasSizes: false, photos: 1, searchText: name });
 
@@ -27,9 +27,9 @@ const keepSet = vi.fn<PhotoEdits["keepSet"]>(async () => 0);
 const onBack = vi.fn();
 const open = () => {
     const edits: PhotoEdits = {
-        offer: { on: true, freeLeft: 1, planPhotos: 0, packLeft: 0, packs: [], feeIqd: 100, lookFeeIqd: 250, setFeeIqd: 500, triesEach: 3 },
+        offer: { on: true, freeLeft: 1, planPhotos: 0, packLeft: 0, packs: [], feeIqd: 100, lookFeeIqd: 250, setFeeIqd: 500, triesEach: 3, shopLook: null },
         groups: groupTries(tries, Date.now(), 3), sets: groupSets(tries, Date.now()),
-        startSet: vi.fn(), keepSet, buyPack: vi.fn(), dropSet: vi.fn(), start: vi.fn(), keep, turnDown: vi.fn(), restore: vi.fn(),
+        startSet: vi.fn(), keepSet, buyPack: vi.fn(), startMany: vi.fn(), saveLook: vi.fn(), dropSet: vi.fn(), start: vi.fn(), keep, turnDown: vi.fn(), restore: vi.fn(),
     };
     render(<LanguageProvider><ReviewPhotos products={[product("rose", "عطر الورد"), product("oud", "عطر العود")]} edits={edits} onLook={vi.fn()} onBack={onBack} /></LanguageProvider>);
 };

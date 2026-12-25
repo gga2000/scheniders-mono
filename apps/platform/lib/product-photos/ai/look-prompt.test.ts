@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { PHOTO_LOOKS, type PhotoLook } from "../looks";
 import { isOnPlain, lookPrompt, sampleImage, type LookRequest } from "./look-prompt";
 
-const ask = (look: LookRequest["look"], over: Partial<LookRequest> = {}) => lookPrompt({ look, words: null, hasSide: false, background: "studio", ...over });
+const ask = (look: LookRequest["look"], over: Partial<LookRequest> = {}) => lookPrompt({ look, words: null, hasSide: false, background: "studio", style: null, fix: null, ...over });
 const others = PHOTO_LOOKS.filter((look): look is Exclude<PhotoLook, "clean"> => look !== "clean");
 
 describe("what the AI is asked for a photo of a set", () => {
