@@ -353,7 +353,7 @@ export function DomainDialog({ tenantId, slug, onClose, locale }: DomainDialogPr
                                 onClick={() => addDomain.mutate(domainInput)}
                                 disabled={!domainInput.trim() || addDomain.isPending}
                                 className={cn(
-                                    "flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-primary text-white text-xs font-medium",
+                                    "flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-primary text-primary-foreground text-xs font-medium",
                                     "hover:bg-primary/90 transition-colors disabled:opacity-50"
                                 )}
                             >

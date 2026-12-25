@@ -40,7 +40,7 @@ export function BasicsList({ status, loadFailed, onRetry }: { status: Foundation
                                 <span
                                     className={cn(
                                         "grid h-[22px] w-[22px] shrink-0 place-items-center rounded-full border-[1.5px] transition-colors duration-300",
-                                        ok ? "border-[#1E1E1E] bg-[#1E1E1E] dark:border-[#E5243B] dark:bg-[#E5243B]" : isNext ? "border-foreground" : "border-border",
+                                        ok ? "border-[#1E1E1E] bg-[#1E1E1E] dark:border-primary dark:bg-primary" : isNext ? "border-foreground" : "border-border",
                                         status === null && "animate-pulse",
                                     )}
                                 >

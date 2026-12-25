@@ -115,7 +115,7 @@ export function AdsTable({ report, adsets, runningSince, known, limit, onSeeAll 
                             onClick={() => setChosen(l)}
                             className={cn(
                                 "rounded-lg px-3 py-1.5 font-medium transition-colors",
-                                l === level ? "bg-stone-900 text-stone-50 dark:bg-[#dcfb3a] dark:text-stone-900" : "text-muted hover:text-foreground",
+                                l === level ? "bg-stone-900 text-stone-50 dark:bg-primary dark:text-primary-foreground" : "text-muted hover:text-foreground",
                             )}
                             data-testid={`ads-level-${l}`}
                         >

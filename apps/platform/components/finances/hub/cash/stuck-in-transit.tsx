@@ -7,7 +7,7 @@ import { AlertOctagon, ExternalLink, Phone, MapPin } from "lucide-react";
 import { SectionCard } from "../primitives/section-card";
 import { FinanceValue } from "../primitives/finance-value";
 import { useLanguage } from "@/hooks/use-language";
-import { cn } from "@/lib/utils";
+import { cn, formatCount } from "@/lib/utils";
 import type { StuckOrder } from "@/hooks/use-cash-position";
 
 interface Props {
@@ -27,10 +27,9 @@ export function StuckInTransit({ orders }: Props) {
             subtitle={
                 orders.length === 0
                     ? t("finances.cash.stuckClean")
-                    : t("finances.cash.stuckSub", { count: orders.length, value: formatAbbrev(totalValue) })
+                    : t("finances.cash.stuckSub", { count: orders.length, value: formatCount(totalValue) })
             }
             icon={AlertOctagon}
-            accent={orders.length > 0 ? "rose" : "emerald"}
             action={
                 orders.length > 5 ? (
                     <button
@@ -90,7 +89,6 @@ export function StuckInTransit({ orders }: Props) {
                                 <FinanceValue
                                     value={o.price}
                                     currency="IQD"
-                                    abbreviate
                                     className="text-[13px] text-foreground"
                                 />
                             </div>
@@ -119,11 +117,4 @@ function AgePill({ days, unit }: { days: number; unit: string }) {
             <bdi>{days} {unit}</bdi>
         </div>
     );
-}
-
-function formatAbbrev(n: number): string {
-    const abs = Math.abs(n);
-    if (abs >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
-    if (abs >= 1_000) return `${(n / 1_000).toFixed(0)}K`;
-    return `${n}`;
 }
