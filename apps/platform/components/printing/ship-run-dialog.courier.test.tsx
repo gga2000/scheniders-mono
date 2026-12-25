@@ -37,7 +37,8 @@ function renderDialog(props: { primeLinked?: boolean; withPrime: boolean; onCour
             primeLinked={props.primeLinked ?? false}
             withPrime={props.withPrime}
             courierChoice={props.onCourier ? { courier: props.withPrime ? "prime" : "other", onChange: props.onCourier } : undefined}
-            onShip={() => {}}
+            onShip={async () => true}
+            onShipped={() => {}}
         />,
     );
 }
