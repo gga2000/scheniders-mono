@@ -1,3 +1,4 @@
+import { AT_ONCE } from "./liquid";
 import { arch, clamp, ease, GLAD, OPEN, SHUT, type Move, type Stage } from "./stage";
 
 const { sin, cos, PI, abs, exp, hypot, sign } = Math;
@@ -21,6 +22,8 @@ export const ACTS = {
             const [starts, lands] = [0.1, 0.4];
             const after = t - lands;
             if (t < starts) {
+                // From above the room, wherever he was: the panel may open again while he leaves.
+                on.body({}, AT_ONCE);
                 for (let i = 0; i < 9; i++) on.jump(i, { y: -330, r: i < 4 ? 32 : 0 });
                 return;
             }
@@ -44,8 +47,9 @@ export const ACTS = {
         },
     },
 
-    /** The panel closes: he ducks and is gone, up to his button in the top bar (components/helper/bimo-mark.tsx). */
+    /** The panel closes: he ducks and is gone, up to his button in the top bar (components/helper/bimo-mark.tsx). Only `enter` brings him back. */
     leave: {
+        hold: Infinity,
         play(on, t) {
             const flies = clamp((t - 0.09) / 0.2);
             on.look(0, -0.3);

@@ -62,7 +62,7 @@ describe("Bimo's face", () => {
         });
     });
 
-    it.each(EVERY_ACT)("comes through %s in one piece, and is himself again after it", (act) => {
+    it.each(EVERY_ACT.filter((act) => act !== "leave"))("comes through %s in one piece, and is himself again after it", (act) => {
         const face = awake();
         face.do(act);
         const { lasts = 6 } = ACTS[act] as { lasts?: number };
@@ -85,6 +85,23 @@ describe("Bimo's face", () => {
         face.step(1);
         expect(Math.abs(middle(face).y)).toBeLessThan(25);
         expect(open(face)).toBeGreaterThan(65);
+    });
+
+    it("is gone once he left, whatever the conversation does, and lands in his place when he is called again", () => {
+        const face = awake();
+        face.do("leave");
+        face.step(0.4);
+        expect(middle(face).y).toBeLessThan(-400);
+        face.go("made");
+        face.step(2);
+        expect(middle(face).y).toBeLessThan(-400);
+        face.do("enter");
+        const lowest = Math.max(...film(face, 0.7, () => middle(face).y));
+        expect(lowest).toBeGreaterThan(40);
+        expect(lowest).toBeLessThan(80);
+        face.go("idle");
+        face.step(2);
+        expect(Math.abs(middle(face).y)).toBeLessThan(25);
     });
 
     it("looks the same on a slow screen as on a fast one", () => {

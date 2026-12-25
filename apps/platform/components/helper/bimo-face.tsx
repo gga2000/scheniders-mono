@@ -84,7 +84,9 @@ export function BimoFace({ mood, words, decided }: { mood: Mood; words: string; 
     const faceRef = useRef<Pick<Face, "go" | "do" | "notice" | "hear"> | null>(null);
     const { language } = useLanguage();
     const still = useReducedMotion() ?? false;
+    /** False while the panel slides away. Opened again before it is gone, it is the same panel, and true again. */
     const present = useIsPresent();
+    const wasPresent = useRef(true);
     /** The mood now, for a drawing that starts later: it must not start again on every mood. */
     const moodRef = useRef({ mood, decided });
 
@@ -170,7 +172,9 @@ export function BimoFace({ mood, words, decided }: { mood: Mood; words: string; 
     }, [mood, still]);
 
     useEffect(() => {
-        if (!present) faceRef.current?.do("leave");
+        if (wasPresent.current === present) return;
+        wasPresent.current = present;
+        faceRef.current?.do(present ? "enter" : "leave");
     }, [present]);
 
     return (
