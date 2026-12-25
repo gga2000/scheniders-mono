@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { SectionInstance, StoreConfigV2 } from "@scheniders/shared";
+import { emptyStoreConfigV2, type SectionInstance, type StoreConfigV2 } from "@scheniders/shared";
 import type { Product, ProductVariant } from "@/lib/types";
 
 const product = (id: string, extra: Partial<Product> = {}) => ({ id, name: id, slug: id, price: 40_000, image_url: `/${id}.jpg`, ...extra }) as Product;
@@ -27,7 +27,7 @@ vi.mock("@/lib/queries", () => ({
   listProducts: (tenant: string, opts?: object) => listProducts(tenant, opts),
   listProductsByKeys: (tenant: string, keys: readonly string[], opts?: object) => listProductsByKeys(tenant, keys, opts),
   listProductsInCategory: async () => [product("p2"), product("p1")],
-  storeProductCount: async () => 2,
+  storeProductCount: async () => 0,
 }));
 vi.mock("@/lib/offer-gate", () => ({ storeOffersOn: async () => reads.offersOn }));
 vi.mock("@/lib/store-offers", () => ({
@@ -102,20 +102,28 @@ describe("loadPickedProducts", () => {
 });
 
 describe("menuCovers", () => {
-  const header = (base: Record<string, unknown>) => ({ globals: { header: { id: "h", type: "site_header", enabled: true, base } } }) as unknown as StoreConfigV2;
+  const store = (base: Record<string, unknown>, template?: StoreConfigV2["template"]): StoreConfigV2 => ({
+    ...emptyStoreConfigV2(),
+    globals: { header: { id: "h", type: "site_header", enabled: true, base } },
+    template,
+  });
 
   it("reads the categories' covers only for a header a look draws", async () => {
-    expect(await menuCovers("t1", header({ look_id: "t2_volt" }))).toEqual({ c1: { count: 2, image: "/p1.jpg" } });
-    expect(await menuCovers("t1", header({}))).toBeUndefined();
-    expect(await menuCovers("t1", {} as StoreConfigV2)).toBeUndefined();
+    expect(await menuCovers("t1", store({ look_id: "t2_volt" }))).toEqual({ c1: { count: 2, image: "/p1.jpg" } });
+    expect(await menuCovers("t1", store({}))).toBeUndefined();
+    expect(await menuCovers("t1", emptyStoreConfigV2())).toBeUndefined();
     expect(listCategoryCovers).toHaveBeenCalledTimes(1);
   });
 
-  it("counts a new store's examples in their categories, the store's own photo first", async () => {
-    const template = { direction_id: "t9_humra", pack_id: "beauty", version: 1, applied_at: "2026-12-25", source: "signup" } as const;
-    const covers = await menuCovers("t1", { ...header({ look_id: "t9_humra" }), template });
-    expect(covers?.c1.image).toBe("/p1.jpg");
-    expect(covers?.c1.count).toBeGreaterThan(2);
-    expect(covers?.c2).toEqual({ count: 3, image: expect.stringContaining("/t9_humra/") });
+  it("counts a new store's examples in the categories they stand in", async () => {
+    const template = { direction_id: "t9_humra", pack_id: "beauty", version: 1, applied_at: "2026-12-25", source: "signup" as const };
+    const covers = await menuCovers("t1", store({ look_id: "t9_humra" }, template));
+    expect(covers?.c1).toEqual({ count: 4, image: "/p1.jpg" });
+    expect(covers?.c2).toEqual({ count: 3, image: expect.stringContaining("/looks/t9_humra/") });
+  });
+
+  it("counts the examples the editor's canvas shows, before the store has them", async () => {
+    const example = product("example", { category_id: "c9" });
+    expect(await menuCovers("t1", store({ look_id: "t9_humra" }), [example])).toMatchObject({ c9: { count: 1, image: "/example.jpg" } });
   });
 });

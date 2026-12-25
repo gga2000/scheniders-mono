@@ -87,7 +87,7 @@ import { PreviewBrandSurface } from "@/components/preview-brand-surface";
 import { PreviewSettingSpot } from "@/components/preview-setting-spot";
 import { PreviewSectionPictures } from "@/components/preview-section-pictures";
 import { PreviewExamplesBar } from "@/components/preview-examples-bar";
-import { exampleMaxDiscount, exampleProducts, examplesToShow, onTheirShelves } from "@/lib/example-products";
+import { exampleMaxDiscount, exampleProducts, examplesToShow, placeExamples } from "@/lib/example-products";
 import { sampleProducts } from "@/lib/section-picture-samples";
 import { getTemplate } from "@/templates/registry";
 import type { Product, Category } from "@/lib/types";
@@ -517,7 +517,7 @@ export default async function PreviewPage({
   const [adProducts, questions, categoryCovers] = await Promise.all([
     pageId === "home" && finding.adsShelf ? adShelfProducts(tenant.id, finding.pinnedAdProducts) : [],
     finding.questions && product ? listProductQuestions(tenant.id, product.id) : undefined,
-    menuCovers(tenant.id, v2),
+    menuCovers(tenant.id, v2, examples),
   ]);
 
   // The page as the merchant built it. The live renderer shows it as the
@@ -556,7 +556,7 @@ export default async function PreviewPage({
     categories,
     product,
     category,
-    category_product_ids: onTheirShelves(categoryProductIds, examples),
+    category_product_ids: placeExamples(categoryProductIds, examples),
     category_covers: categoryCovers,
     max_discount_percent: (ownCount === 0 && examples.length > 0 ? exampleMaxDiscount(examples) : maxDiscountPct) ?? undefined,
     public_stats: publicStats ?? undefined,

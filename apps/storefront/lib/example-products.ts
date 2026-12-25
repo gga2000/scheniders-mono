@@ -23,7 +23,10 @@ import {
 } from "@scheniders/shared";
 import { listCategories, storeProductCount } from "@/lib/queries";
 import type { Category, Product } from "@/lib/types";
+import type { SectionRenderContext } from "@scheniders/sections";
 import type { Product as SectionProduct } from "@scheniders/sections/types";
+
+type CategoryCovers = NonNullable<SectionRenderContext["category_covers"]>;
 
 /** Examples fill the store up to this many products. */
 export const EXAMPLE_TOP_UP = 4;
@@ -210,14 +213,25 @@ export async function liveStoreExamples(
   return examplesToShow(cfg, count, tenant.id, cfg.default_locale ?? "ar", { live: true, categories });
 }
 
-/** The products placed in each category, with the examples in theirs: what the
- *  list's chips and a page's category parts count. */
-export function onTheirShelves(placed: Record<string, string[]>, examples: readonly Product[]): Record<string, string[]> {
-  const shelves = { ...placed };
+/** Which products each category holds, with the examples standing in it: an
+ *  example has no row in the placement table the list is read from. */
+export function placeExamples(placed: Record<string, string[]>, examples: readonly Product[]): Record<string, string[]> {
+  const all = { ...placed };
   for (const { id, category_id } of examples) {
-    if (category_id) shelves[category_id] = [...(shelves[category_id] ?? []), id];
+    if (category_id) all[category_id] = [...(all[category_id] ?? []), id];
   }
-  return shelves;
+  return all;
+}
+
+/** The same for what the menu says of each category. */
+export function coverExamples(covers: CategoryCovers, examples: readonly Product[]): CategoryCovers {
+  const all = { ...covers };
+  for (const { category_id, image_url } of examples) {
+    if (!category_id) continue;
+    const { count, image } = all[category_id] ?? { count: 0, image: null };
+    all[category_id] = { count: count + 1, image: image ?? image_url };
+  }
+  return all;
 }
 
 /** The biggest discount among the examples, worked out as the live store

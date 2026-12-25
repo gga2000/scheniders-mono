@@ -15,7 +15,7 @@ import {
   examplesToShow,
   isExampleProduct,
   liveStoreExamples,
-  onTheirShelves,
+  placeExamples,
 } from "./example-products";
 
 const LIVE = { live: true, categories: [] };
@@ -131,14 +131,14 @@ describe("example products", () => {
     ]);
   });
 
-  it("counts them in those categories, after the store's own products", async () => {
+  it("counts them in those categories, after the store's own products", () => {
     const examples = [
       { id: "example-1", category_id: "c1" },
       { id: "example-2", category_id: null },
       { id: "example-3", category_id: "c2" },
     ] as Product[];
     const placed = { c1: ["own"] };
-    expect(onTheirShelves(placed, examples)).toEqual({ c1: ["own", "example-1"], c2: ["example-3"] });
+    expect(placeExamples(placed, examples)).toEqual({ c1: ["own", "example-1"], c2: ["example-3"] });
     expect(placed).toEqual({ c1: ["own"] });
   });
 });

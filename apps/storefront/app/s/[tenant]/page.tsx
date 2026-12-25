@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { isBuilderConfig } from "@scheniders/shared";
 import { getTenantBySlug, getTenantByCustomDomain } from "@/lib/tenant";
-import { liveStoreExamples, onTheirShelves } from "@/lib/example-products";
+import { liveStoreExamples, placeExamples } from "@/lib/example-products";
 import {
   getProductBySlug,
   listProducts,
@@ -183,7 +183,7 @@ export default async function StorefrontHome({
       products_partial: productsPartial,
       picked_products: await loadPickedProducts(tenant.id, homePage.sections, products),
       categories,
-      category_product_ids: onTheirShelves(categoryProductIds, examples),
+      category_product_ids: placeExamples(categoryProductIds, examples),
       max_discount_percent: maxDiscountPct ?? undefined,
       public_stats: publicStats ?? undefined,
     };
