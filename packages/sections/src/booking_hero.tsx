@@ -86,7 +86,7 @@ function BookingHeroRender({ props, ctx }: { props: Props; ctx: SectionRenderCon
           <span
             key={i}
             data-booking-rise
-            className={cn("inline-block [unicode-bidi:plaintext]", w.on && "text-bk-primary")}
+            className={cn("inline-block [unicode-bidi:plaintext]", w.on && "text-bk-primary-display")}
             style={{ "--bk-bk-d": `${i * 90 + 150}ms` } as CSSProperties}
           >
             {w.word}

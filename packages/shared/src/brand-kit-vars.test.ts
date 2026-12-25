@@ -11,6 +11,7 @@ import {
   BRAND_KIT_FONT_WEIGHTS,
   buildBrandKitFontsUrl,
   buildBrandKitVars,
+  brandKitContrast,
   hexContrast,
   fontStack,
 } from "./brand-kit-vars";
@@ -61,7 +62,9 @@ describe("buildBrandKitVars — default snapshot", () => {
         "--bk-primary": "#ff5a8a",
         "--bk-primary-active": "#d64e76",
         "--bk-primary-disabled": "rgb(255 90 138 / 0.4)",
+        "--bk-primary-display": "#e6537e",
         "--bk-primary-hover": "#e8547f",
+        "--bk-primary-on-ink": "#ff5a8a",
         "--bk-primary-soft": "rgb(255 90 138 / 0.12)",
         "--bk-primary-text": "#1a1a1a",
         "--bk-radius-card": "16px",
@@ -112,6 +115,17 @@ describe("buildBrandKitVars — color derivations", () => {
     expect(v["--bk-on-primary"]).toBe("#141619");
     expect(v["--bk-on-accent"]).toBe("#141619");
     expect(v["--bk-on-secondary"]).toBe("#141619");
+  });
+
+  it("a main colour neither of the kit's own reads on gets plain white or black (a red shop on pale blue: 3.98:1)", () => {
+    const k = cloneKit();
+    k.colors = { ...k.colors, surface: "#b9dcf2", surface_alt: "#e9f4fb", ink: "#0f2547" };
+    for (const [primary, words] of [["#c81e1e", "#ffffff"], ["#7b7b7b", "#000000"], ["#12284c", "#b9dcf2"]]) {
+      k.colors.primary = primary;
+      const v = buildBrandKitVars(k) as Record<string, string>;
+      expect(v["--bk-on-primary"], primary).toBe(words);
+      expect(hexContrast(primary, words)).toBeGreaterThanOrEqual(4.5);
+    }
   });
 
   it("trims a padded hex before emitting it", () => {
@@ -481,6 +495,21 @@ describe("text on coloured blocks, and the main colour as text", () => {
     expect(green["--bk-primary-text"]).toBe("#1f4d3a");
   });
 
+  it("keeps the main colour's hue in a headline, only as deep as large letters need", () => {
+    const yellow = withColors({ primary: "#f7db17", surface: "#fdf8ef", surface_alt: "#f8efdf", ink: "#483b36" });
+    const words = String(yellow["--bk-primary-display"]);
+    expect(words).not.toBe(yellow["--bk-ink"]);
+    expect(hexContrast(words, "#fdf8ef")).toBeGreaterThanOrEqual(3);
+    const green = withColors({ primary: "#1f4d3a", surface: "#fbfaf7", surface_alt: "#e9e7e1", ink: "#15171a" });
+    expect(green["--bk-primary-display"]).toBe("#1f4d3a");
+  });
+
+  it("on a bar filled with ink, words take the main colour only when it reads there", () => {
+    const kit = { surface: "#ebe5d8", surface_alt: "#fcfaf4", ink: "#17140e" };
+    expect(withColors({ ...kit, primary: "#ffc21a" })["--bk-primary-on-ink"]).toBe("#ffc21a");
+    expect(withColors({ ...kit, primary: "#1b2a5b" })["--bk-primary-on-ink"]).toBe("#ebe5d8");
+  });
+
   it("keeps a status colour that reads, and darkens one that does not without losing its hue", () => {
     const mint = withColors({ success: "#3ecf8e", danger: "#e2574c", surface: "#fdf8ef", surface_alt: "#f8efdf", ink: "#483b36" });
     for (const name of ["--bk-success-text", "--bk-danger-text"] as const) {
@@ -493,5 +522,21 @@ describe("text on coloured blocks, and the main colour as text", () => {
     const deep = withColors({ success: "#1f5d3a", danger: "#8f1d14", surface: "#ffffff", surface_alt: "#fafafa", ink: "#111111" });
     expect(deep["--bk-success-text"]).toBe("#1f5d3a");
     expect(deep["--bk-danger-text"]).toBe("#8f1d14");
+  });
+});
+
+describe("brandKitContrast — a button stands out from the page by its look, not by its brightness alone", () => {
+  const from = (primary: string, surface: string) =>
+    brandKitContrast({ colors: { ...EMPTY_BRAND_KIT.colors, primary, surface } }).primaryFromSurface;
+
+  it("a yellow on cream is far from its page though both are bright; a cream on cream is not", () => {
+    expect(hexContrast("#f7db17", "#fdf8ef")).toBeLessThan(1.5);
+    expect(from("#f7db17", "#fdf8ef")).toBeGreaterThan(0.15);
+    expect(from("#f5efe0", "#fdf8ef")).toBeLessThan(0.05);
+  });
+
+  it("runs from 0 for the page's own colour to 1 for black on white", () => {
+    expect(from("#fdf8ef", "#fdf8ef")).toBe(0);
+    expect(from("#000000", "#ffffff")).toBeCloseTo(1, 2);
   });
 });

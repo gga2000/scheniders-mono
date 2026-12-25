@@ -377,6 +377,13 @@ describe("useIframeBridge", () => {
         expect(rects[1].section_id).toBe("b");
     });
 
+    it("moves the selected section's ring with its new rect", () => {
+        mount();
+        sendFromPreview({ type: "rect_update", section_id: "a", rect: { x: 0, y: 0, width: 10, height: 20 } });
+        sendFromPreview({ type: "all_rects", rects: [{ section_id: "a", rect: { x: 0, y: 0, width: 10, height: 90 } }, { section_id: "b", rect: { x: 0, y: 90, width: 10, height: 5 } }] });
+        expect(harnessRef.current!.api.state.rect_updates).toEqual({ a: { top: 0, left: 0, width: 10, height: 90 } });
+    });
+
     it("notifies context-menu subscribers on `section_context_menu`", () => {
         mount();
         const cb = vi.fn();

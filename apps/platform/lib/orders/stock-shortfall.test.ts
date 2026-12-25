@@ -45,6 +45,13 @@ describe("findStockShortfalls", () => {
         expect(findStockShortfalls([order({ items: [{ name: "x", quantity: 99, price: 1 }] })], [product({})])).toEqual([]);
     });
 
+    it("says when a line's product or size was removed from the shop", () => {
+        const line = (over: object) => [order({ items: [{ name: "Fusion", quantity: 2, price: 1, product_id: "fusion", ...over }] })];
+        expect(findStockShortfalls(line({ variant_id: "old", variant_name: "50ml" }), [product({ variants: [] })])).toMatchObject([{ key: "old:gone", need: 2, gone: true }]);
+        expect(findStockShortfalls(line({ product_id: "removed" }), [product({})])).toMatchObject([{ key: "removed:gone", gone: true }]);
+        expect(findStockShortfalls(line({ product_id: "removed" }), [])).toEqual([]);
+    });
+
     it("checks a variant line against the variant's stock", () => {
         const p = product({ variants: [{ id: "v50", product_id: "fusion", name: "50ml", stock_quantity: 1, reserved_quantity: 1 } as never] });
         const got = findStockShortfalls([order({ items: [{ name: "Fusion", quantity: 1, price: 1, product_id: "fusion", variant_id: "v50" }] })], [p]);

@@ -5,8 +5,6 @@ import { getTenantBySlug, getTenantByCustomDomain } from "@/lib/tenant";
 import { liveStoreExamples } from "@/lib/example-products";
 import {
   getProductBySlug,
-  getProductImages,
-  getProductVariants,
   listProducts,
   listCategories,
   listCategoryProductIds,
@@ -14,6 +12,7 @@ import {
   getMaxDiscountPercent,
 } from "@/lib/queries";
 import { optionalPart } from "@/lib/catalog-lookup";
+import { loadPickedProducts } from "@/lib/page-data";
 import { getTemplate } from "@/templates/registry";
 import type { TemplateName } from "@/lib/types";
 import { buildRuntimeContext, pageSeo, pickV2Page } from "@/lib/storefront-runtime";
@@ -95,23 +94,7 @@ async function singleProductHome(tenantParam: string, tenant: Tenant) {
   if (!v2 || !productId || !page) return null;
   const product = await getProductBySlug(tenant.id, productId);
   if (!product) return null;
-  const [images, variants, categories] = await Promise.all([
-    getProductImages(tenant.id, product.id),
-    getProductVariants(tenant.id, product.id),
-    listCategories(tenant.id),
-  ]);
-  return (
-    <V2ProductPage
-      tenantParam={tenantParam}
-      tenant={tenant}
-      product={product}
-      v2={v2}
-      page={page}
-      images={images.length > 0 ? images : product.image_url ? [product.image_url] : []}
-      variants={variants}
-      categories={categories}
-    />
-  );
+  return <V2ProductPage tenantParam={tenantParam} tenant={tenant} product={product} v2={v2} page={page} />;
 }
 
 export default async function StorefrontHome({
@@ -197,6 +180,7 @@ export default async function StorefrontHome({
       tenant,
       products,
       products_partial: productsPartial,
+      picked_products: await loadPickedProducts(tenant.id, homePage.sections, products),
       categories,
       category_product_ids: categoryProductIds,
       max_discount_percent: maxDiscountPct ?? undefined,

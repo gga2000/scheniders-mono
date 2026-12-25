@@ -137,6 +137,7 @@ function MenuListRender({ props, ctx }: { props: Props; ctx: SectionRenderContex
 
 const definition: SectionDefinition<Props> = {
   type: "menu_list",
+  anchor: "menu",
   category: "products",
   name: { en: "Menu", ar: "المنيو" },
   description: {

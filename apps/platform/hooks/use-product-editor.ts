@@ -14,7 +14,7 @@ import { photoEditKeys } from "@/hooks/use-photo-edits";
 import { toast } from "@/hooks/use-toast";
 import { makePhotosPath } from "@/lib/product-photos/links";
 import type { Product, VariantOptionType, OptionValueMetadata, CostBreakdown } from "@/types/product";
-import { cleanOccasions, isCanonicalSlug, isPieceCheckWay, parsePartValues, parseProductClip, slugify, productSoldBy, type PartValues, type PieceCheckWay, type ProductClip, type SellUnit } from "@scheniders/shared";
+import { cleanOccasions, isCanonicalSlug, isPieceCheckWay, parsePartValues, parseProductClip, readDimensions, slugify, productSoldBy, writeDimensions, type PartValues, type PieceCheckWay, type ProductClip, type SellUnit, type WrittenSize } from "@scheniders/shared";
 import { useProductsCrud } from "@/hooks/use-products-crud";
 import { useAutoSave } from "@/hooks/use-auto-save";
 import { productRepository } from "@/lib/repositories/product-repository";
@@ -129,8 +129,9 @@ export interface ProductEditorFormData {
 
     // Physical fields
     weight: number | null;
-    dimensions_length: number | null;
+    /** The piece's own size in cm, as a shopper sees it from the front (products.dimensions_json). */
     dimensions_width: number | null;
+    dimensions_depth: number | null;
     dimensions_height: number | null;
 
     // Digital fields
@@ -325,8 +326,8 @@ export const DEFAULT_FORM_DATA: ProductEditorFormData = {
     variants: [],
     product_type: "physical",
     weight: null,
-    dimensions_length: null,
     dimensions_width: null,
+    dimensions_depth: null,
     dimensions_height: null,
     download_url: "",
     file_size: "",
@@ -347,6 +348,7 @@ export const DEFAULT_FORM_DATA: ProductEditorFormData = {
 
 /** A saved product as the editor's form holds it. Sizes come in the merchant's order (bySizeOrder), as in the stock count and the order picker. */
 export function productToFormData(product: Product): ProductEditorFormData {
+    const size = readDimensions(product.dimensions_json);
     return {
         name: product.name,
         short_name: product.short_name || "",
@@ -404,9 +406,9 @@ export function productToFormData(product: Product): ProductEditorFormData {
         })),
         product_type: product.product_type || "physical",
         weight: product.weight ?? null,
-        dimensions_length: product.dimensions_json?.length ?? null,
-        dimensions_width: product.dimensions_json?.width ?? null,
-        dimensions_height: product.dimensions_json?.height ?? null,
+        dimensions_width: size.width_cm,
+        dimensions_depth: size.depth_cm,
+        dimensions_height: size.height_cm,
         download_url: product.download_url || "",
         file_size: product.file_size || "",
         license_key_pattern: product.license_key_pattern || "",
@@ -464,6 +466,13 @@ export function madeToOrderColumns(f: Pick<ProductEditorFormData, "made_to_order
     const ok = f.made_to_order && lo !== null && hi !== null && lo <= hi;
     return { made_to_order: f.made_to_order, lead_days_min: ok ? lo : null, lead_days_max: ok ? hi : null };
 }
+
+/** The size the form holds, side by side. */
+export const formSize = (f: Pick<ProductEditorFormData, "dimensions_width" | "dimensions_depth" | "dimensions_height">): WrittenSize => ({
+    width_cm: f.dimensions_width,
+    depth_cm: f.dimensions_depth,
+    height_cm: f.dimensions_height,
+});
 
 /** The gift columns as saved: known occasion ids only, once each. */
 export function giftColumns(f: Pick<ProductEditorFormData, "occasions" | "gift_addon">): { occasions: string[]; gift_addon: boolean } {
@@ -1053,7 +1062,10 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
             }
         }
 
-        // Validate tiered pricing (no overlapping ranges)
+        // Validate tiered pricing: each range runs upwards, and none overlap.
+        if (formData.tiered_prices.some((tp) => tp.max_quantity !== null && tp.max_quantity < tp.min_quantity)) {
+            return refuse("tiers", t("products.ed.err.tiers"));
+        }
         if (formData.tiered_prices.length > 1) {
             const sorted = [...formData.tiered_prices].sort((a, b) => a.min_quantity - b.min_quantity);
             for (let i = 1; i < sorted.length; i++) {
@@ -1133,9 +1145,7 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
                     status: formData.status,
                     product_type: formData.product_type,
                     weight: formData.weight,
-                    dimensions_json: (formData.dimensions_length || formData.dimensions_width || formData.dimensions_height)
-                        ? { length: formData.dimensions_length, width: formData.dimensions_width, height: formData.dimensions_height }
-                        : null,
+                    dimensions_json: writeDimensions(formSize(formData)),
                     download_url: formData.download_url || undefined,
                     file_size: formData.file_size || undefined,
                     license_key_pattern: formData.license_key_pattern || undefined,
@@ -1283,9 +1293,7 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
                     status: formData.status,
                     product_type: formData.product_type,
                     weight: formData.weight,
-                    dimensions_json: (formData.dimensions_length || formData.dimensions_width || formData.dimensions_height)
-                        ? { length: formData.dimensions_length, width: formData.dimensions_width, height: formData.dimensions_height }
-                        : null,
+                    dimensions_json: writeDimensions(formSize(formData)),
                     download_url: formData.download_url || undefined,
                     file_size: formData.file_size || undefined,
                     license_key_pattern: formData.license_key_pattern || undefined,
@@ -1460,9 +1468,7 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
                 status: "active" as const,
                 product_type: formData.product_type,
                 weight: formData.weight,
-                dimensions_json: (formData.dimensions_length || formData.dimensions_width || formData.dimensions_height)
-                    ? { length: formData.dimensions_length, width: formData.dimensions_width, height: formData.dimensions_height }
-                    : null,
+                dimensions_json: writeDimensions(formSize(formData)),
                 download_url: formData.download_url || undefined,
                 file_size: formData.file_size || undefined,
                 license_key_pattern: formData.license_key_pattern || undefined,

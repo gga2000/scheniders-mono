@@ -84,7 +84,7 @@ export const enamelTemplate: StoreTemplate = {
         home: [
             s("enamel_hero", {
                 headline_i18n: { ...pack.hero.headline_i18n, ku: "ماڵەکەت شایستەیە" },
-                items: pack.categories.map((c) => ({ label_i18n: c.name_i18n, href: `/categories/${c.slug}`, image_url: "" })),
+                items: pack.categories.map((c) => ({ label_i18n: c.name_i18n, href: `/categories/${c.slug}` })),
             }),
             s("counter_shelf"),
             lookProducts(s, ENAMEL_ID, {
