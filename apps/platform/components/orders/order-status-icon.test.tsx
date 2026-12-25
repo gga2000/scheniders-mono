@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, expect, it } from "vitest";
-import { OrderStatusIcon } from "./order-status-icons";
+import { OrderStatusIcon } from "./order-status-icon";
 
 afterEach(cleanup);
 const icon = (view: HTMLElement) => view.querySelector("svg");

@@ -10,7 +10,7 @@ import { PresenceAvatarGroup } from "../presence-avatar-group";
 import { AbandonedCartBadge } from "../abandoned-cart-badge";
 import type { OrderDetailsView } from "../order-details/use-order-details-model";
 import { OW_BTN, OW_ICON_BTN } from "./ui";
-import { OrderStatusIcon } from "@/lib/order-status-icons";
+import { OrderStatusIcon } from "@/components/orders/order-status-icon";
 
 /**
  * Each importance in the colour of its mark on the order card (amber «مهم»,

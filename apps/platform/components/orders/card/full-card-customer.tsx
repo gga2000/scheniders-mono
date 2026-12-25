@@ -29,7 +29,7 @@ import { GuaranteeChip } from "./guarantee-chip";
 import { CustomerOrdersChip } from "./customer-orders-chip";
 import { RefundOrderChip, RefundOfLink, OriginalRefundChip } from "../refund-chips";
 import type { OrderCardModel } from "./use-order-card-model";
-import { OrderStatusIcon } from "@/lib/order-status-icons";
+import { OrderStatusIcon } from "@/components/orders/order-status-icon";
 import { usePlanFeature } from "@/hooks/use-plan-feature";
 
 /** One section of the full order card; see FullOrderCard in ../order-card.tsx. */

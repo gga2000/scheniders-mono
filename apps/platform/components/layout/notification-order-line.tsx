@@ -17,7 +17,7 @@ import { getStatusBadgeStyle } from "@/lib/order-format-utils";
 import { editChanges, offerAddOn, SHOPPER_ACTOR, STOREFRONT_ACTOR, type EditChange } from "@/lib/order-edit";
 import { cn, formatIQD, formatIQDChange } from "@/lib/utils";
 import type { Order } from "@/lib/supabase";
-import { OrderStatusIcon } from "@/lib/order-status-icons";
+import { OrderStatusIcon } from "@/components/orders/order-status-icon";
 
 /** Prime lines about one parcel, and how each reads (a colour per outcome). */
 const PRIME_LINES = {

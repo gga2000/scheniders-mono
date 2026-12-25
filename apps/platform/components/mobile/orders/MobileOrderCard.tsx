@@ -36,7 +36,7 @@ import { guideConfirmTarget } from "@/lib/merchant-guide/first-order";
 import { orderListTotal } from "@/lib/order-money";
 import { deliveryNote } from "@/lib/orders/delivery-note";
 import { DeliveryNoteLine } from "@/components/orders/card/delivery-note-line";
-import { OrderStatusIcon } from "@/lib/order-status-icons";
+import { OrderStatusIcon } from "@/components/orders/order-status-icon";
 
 interface MobileOrderCardProps {
     order: Order;

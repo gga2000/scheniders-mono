@@ -18,7 +18,7 @@ import { OrderIdChip } from "./order-id-chip";
 import { useOrderCardModel, type OrderCardProps } from "./use-order-card-model";
 import { deliveryNoteText } from "./delivery-note-line";
 import { orderItemLabel } from "@/lib/orders/item-label";
-import { OrderStatusIcon } from "@/lib/order-status-icons";
+import { OrderStatusIcon } from "@/components/orders/order-status-icon";
 
 /** Compact level 2 as a list: one dense row with only the essentials. */
 export function UltraCompactCard(props: OrderCardProps) {

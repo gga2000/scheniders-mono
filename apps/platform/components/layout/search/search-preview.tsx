@@ -14,7 +14,7 @@ import { toast } from "@/hooks/use-toast";
 import { savedName } from "@/lib/greeting-name";
 import { openWhatsAppChat } from "@/lib/open-whatsapp-chat";
 import { orderListTotal } from "@/lib/order-money";
-import { OrderStatusIcon } from "@/lib/order-status-icons";
+import { OrderStatusIcon } from "@/components/orders/order-status-icon";
 import { formatPhoneGrouped } from "@/lib/order-utils";
 import type { QuickFindEntry } from "@/lib/quick-find";
 import { formatRelativeTime } from "@/lib/relative-time";

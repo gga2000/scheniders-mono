@@ -7,7 +7,7 @@ import {
     DropdownMenuItem,
     DropdownMenuTrigger,
 } from '@scheniders/ui/dropdown-menu';
-import { OrderStatusIcon } from "@/lib/order-status-icons";
+import { OrderStatusIcon } from "@/components/orders/order-status-icon";
 import { cn } from '@/lib/utils';
 import { TABLE_STATUS_OPTIONS } from './status-options';
 import type { OrderStatus } from '@/lib/supabase';
