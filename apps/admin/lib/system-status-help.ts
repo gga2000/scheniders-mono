@@ -1,6 +1,13 @@
 import type { ConsoleLang } from "@/lib/console-lang";
 import { LIST_PAGES, listNames, type CheckDetail } from "@/lib/system-status";
 
+/** One step in words; a name to look for on another site stands between backticks. */
+export interface HelpStep {
+  say: string;
+  /** What the words end on: the names to fill in over there, each one whole. */
+  names?: readonly string[];
+}
+
 /**
  * What a red or amber part means for shops and staff, and the next step, for
  * its row on «System status». Each line is true of what the check really saw
@@ -9,8 +16,8 @@ import { LIST_PAGES, listNames, type CheckDetail } from "@/lib/system-status";
  */
 export interface PartHelp {
   means: string;
-  /** The next step, or the steps in their order; a name to look for on another site stands between backticks. Empty: nothing for this person to do now. */
-  todo: readonly string[];
+  /** The next step, or the steps in their order. Empty: nothing for this person to do now. */
+  todo: readonly HelpStep[];
   /** Where the step is done; null when it is not a page of ours. */
   link: { href: string; label: string; newTab: boolean } | null;
 }
@@ -33,20 +40,22 @@ export function partHelp(detail: CheckDetail, { lang, superAdmin, demoStore }: H
   const page = (href: string, label: string) => ({ href, label, newTab: false });
 
   // A red part rings every super admin's phone; staff only need the words for a merchant who asks.
-  const red = (means: string, todo: string | readonly string[], link: PartHelp["link"] = null): PartHelp =>
+  const red = (means: string, todo: string | readonly HelpStep[], link: PartHelp["link"] = null): PartHelp =>
     superAdmin
-      ? { means, todo: typeof todo === "string" ? [todo] : todo, link }
+      ? { means, todo: typeof todo === "string" ? [{ say: todo }] : todo, link }
       : {
           means,
           todo: [
-            t(
-              "The super admins get an alert on the phone for this. If a merchant asks, say we are working on it.",
-              "السوبر أدمن يوصلهم تنبيه عالموبايل. إذا سألك تاجر، كله دا نشتغل عليها.",
-            ),
+            {
+              say: t(
+                "The super admins get an alert on the phone for this. If a merchant asks, say we are working on it.",
+                "السوبر أدمن يوصلهم تنبيه عالموبايل. إذا سألك تاجر، كله دا نشتغل عليها.",
+              ),
+            },
           ],
           link: null,
         };
-  const amber = (means: string, todo: string): PartHelp => ({ means, todo: superAdmin ? [todo] : [], link: null });
+  const amber = (means: string, todo: string): PartHelp => ({ means, todo: superAdmin ? [{ say: todo }] : [], link: null });
 
   const tryAnOrder = t(
     "Try an order in the demo store. If it does not go through, take back the last update: Vercel, Instant Rollback.",
@@ -68,7 +77,7 @@ export function partHelp(detail: CheckDetail, { lang, superAdmin, demoStore }: H
           "It can be the ads or quiet days. If ordering itself broke, Store pages would be red too.",
           "يمكن الإعلانات أو أيام هادية. لو الطلب نفسه عطلان، «صفحات المتاجر» هم تصير حمرة.",
         ),
-        todo: [t("To be sure, try an order in the demo store from your phone.", "حتى تتأكد، جرّب طلب بالمتجر التجريبي من موبايلك.")],
+        todo: [{ say: t("To be sure, try an order in the demo store from your phone.", "حتى تتأكد، جرّب طلب بالمتجر التجريبي من موبايلك.") }],
         link: demoLink,
       };
     case "store_failed":
@@ -104,13 +113,18 @@ export function partHelp(detail: CheckDetail, { lang, superAdmin, demoStore }: H
       return red(
         t("New parcels do not reach Prime, and statuses and payments are not read back.", "الطرود الجديدة ما توصل لبرايم، والحالات والدفعات ما تنقري."),
         [
-          t("Ask Prime for new login keys.", "اطلب من برايم مفاتيح دخول جديدة."),
-          // The names lib/env.ts of the merchant app reads them by.
-          t(
-            "Put them in Vercel, project `scheniders-platform`: `PRIME_SYSTEM_CODE`, `PRIME_PASSWORD`, `PRIME_INITIAL_TOKEN`.",
-            "حطها بـ Vercel، بمشروع `scheniders-platform`: `PRIME_SYSTEM_CODE`، `PRIME_PASSWORD`، `PRIME_INITIAL_TOKEN`.",
-          ),
-          t("The app's next update brings the link back. If none is due today, ask for one.", "الربط يرجع ويا التحديث الجاي للتطبيق. إذا ماكو تحديث اليوم، اطلب واحد."),
+          { say: t("Ask Prime for new login keys.", "اطلب من برايم مفاتيح دخول جديدة.") },
+          {
+            say: t("Put them in Vercel, project `scheniders-platform`, under these names:", "حطها بـ Vercel، بمشروع `scheniders-platform`، بهالأسماء:"),
+            // The names lib/env.ts of the merchant app reads them by.
+            names: ["PRIME_SYSTEM_CODE", "PRIME_PASSWORD", "PRIME_INITIAL_TOKEN"],
+          },
+          {
+            say: t(
+              "The app's next update brings the link back. If none is due today, ask for one.",
+              "الربط يرجع ويا التحديث الجاي للتطبيق. إذا ماكو تحديث اليوم، اطلب واحد.",
+            ),
+          },
         ],
         { href: VERCEL_KEYS_URL, label: t("Open Vercel", "افتح Vercel"), newTab: true },
       );
@@ -154,7 +168,7 @@ export function partHelp(detail: CheckDetail, { lang, superAdmin, demoStore }: H
     case "receipts_long":
       return {
         means: t("Shops paid, and the money is not in their wallets yet.", "متاجر دفعت، والفلوس بعدها ما وصلت لمحافظها."),
-        todo: [t("Check the receipts, the oldest first.", "افحص الوصولات، الأقدم أول.")],
+        todo: [{ say: t("Check the receipts, the oldest first.", "افحص الوصولات، الأقدم أول.") }],
         link: page("/payments", t("Open the receipts", "افتح الوصولات")),
       };
     case "phone_failing":

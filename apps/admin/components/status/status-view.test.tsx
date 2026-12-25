@@ -59,9 +59,10 @@ describe("a part that stopped", () => {
 
   it("numbers the steps when there is more than one, and names where each new key goes", () => {
     draw();
-    const steps = within(row("Prime courier link").getByTestId("part-help")).getAllByRole("listitem");
-    expect(steps.map((step) => step.textContent?.slice(0, 2))).toEqual(["1.", "2.", "3."]);
-    expect(steps[1]?.textContent).toContain("PRIME_SYSTEM_CODE, PRIME_PASSWORD, PRIME_INITIAL_TOKEN");
+    const steps = Array.from(row("Prime courier link").getByTestId("part-help").querySelectorAll("ol > li"), (step) => step.textContent ?? "");
+    expect(steps.map((step) => step.slice(0, 2))).toEqual(["1.", "2.", "3."]);
+    const names = within(row("Prime courier link").getByTestId("part-help").querySelector("ol ul") as HTMLElement).getAllByRole("listitem");
+    expect(names.map((name) => name.textContent)).toEqual(["PRIME_SYSTEM_CODE", "PRIME_PASSWORD", "PRIME_INITIAL_TOKEN"]);
     expect(within(row("Receipts queue").getByTestId("part-help")).queryByRole("listitem")).toBeNull();
   });
 

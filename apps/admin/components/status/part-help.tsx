@@ -4,19 +4,33 @@ import Link from "next/link";
 import { ArrowRight, ExternalLink } from "lucide-react";
 import { QUIET_BUTTON } from "@/components/shared/kit";
 import { useT } from "@/lib/console-lang";
-import type { PartHelp } from "@/lib/system-status-help";
+import type { HelpStep, PartHelp } from "@/lib/system-status-help";
 import { cn } from "@/lib/utils";
 
-/** A step's words, each name to look for on another site whole and ready to copy. */
-function StepWords({ step }: { step: string }) {
-  return step.split("`").map((piece, i) =>
-    i % 2 === 0 ? (
-      piece
-    ) : (
-      <code key={i} dir="ltr" className="whitespace-nowrap rounded-md bg-foreground/[0.06] px-1.5 py-0.5 font-mono text-xs font-medium">
-        {piece}
-      </code>
-    ),
+/** A name to look for on another site, whole and ready to copy. */
+function FarName({ name }: { name: string }) {
+  return (
+    <code dir="ltr" className="whitespace-nowrap rounded-md bg-foreground/[0.06] px-1.5 py-0.5 font-mono text-xs font-medium">
+      {name}
+    </code>
+  );
+}
+
+/** A step's words; the names it ends on stand on their own line, so none hangs on a comma. */
+function StepWords({ step }: { step: HelpStep }) {
+  return (
+    <div className="min-w-0 text-sm font-semibold leading-6 text-foreground">
+      <p className="text-pretty">{step.say.split("`").map((piece, i) => (i % 2 === 0 ? piece : <FarName key={i} name={piece} />))}</p>
+      {step.names && (
+        <ul className="my-1 flex flex-wrap gap-1.5">
+          {step.names.map((name) => (
+            <li key={name} className="flex">
+              <FarName name={name} />
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }
 
@@ -48,17 +62,13 @@ export function PartHelpLine({ help, said = [] }: { help: PartHelp; /** What wen
           <div className="min-w-0">
             <p className="text-xs text-foreground/70">{t("What to do", "شنو تسوي")}</p>
             {help.todo.length === 1 ? (
-              <p className="mt-0.5 text-pretty text-sm font-semibold text-foreground">
-                <StepWords step={help.todo[0] ?? ""} />
-              </p>
+              help.todo.map((step) => <StepWords key={step.say} step={step} />)
             ) : (
               <ol className="space-y-1">
                 {help.todo.map((step, i) => (
-                  <li key={step} className="flex gap-2 text-sm font-semibold text-foreground">
-                    <span className="shrink-0 leading-6 tabular-nums text-foreground/70">{i + 1}.</span>
-                    <p className="min-w-0 text-pretty leading-6">
-                      <StepWords step={step} />
-                    </p>
+                  <li key={step.say} className="flex gap-2">
+                    <span className="shrink-0 text-sm font-semibold leading-6 tabular-nums text-foreground/70">{i + 1}.</span>
+                    <StepWords step={step} />
                   </li>
                 ))}
               </ol>
