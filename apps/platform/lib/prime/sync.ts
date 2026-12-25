@@ -9,7 +9,9 @@ import {
     type PrimeOrderAction,
     clearPrimeAttention,
     PRIME_CANCEL_BY_HAND,
+    PRIME_ROAD_REASONS,
     PRIME_SETTLED_REASONS,
+    primeOnTheRoad,
     primeParcelUnwanted,
     primeStatusAction,
     type PrimeAttentionReason,
@@ -266,6 +268,9 @@ async function applyInfo(
         patch = await deliveredPatch(client, row, status);
     } else if (result.kind === "flagged") {
         patch = { needs_attention: true, attention_reasons: withPrimeAttention(order.attention_reasons, result.reason) };
+    } else if (primeOnTheRoad(status, step)) {
+        // The driver went out again: «call the customer» or «coming back» is no longer true.
+        patch = withoutAttention(order.attention_reasons, PRIME_ROAD_REASONS);
     }
     if (patch) {
         const { data: written, error } = await db

@@ -6,8 +6,8 @@
 // the icon that stands for its kind.
 
 import {
-    AtSign, Bell, Layers, LifeBuoy, MessageSquareWarning, Package, PackageX, Plus, RefreshCw, Star, TimerReset, Truck,
-    Users, Wallet, type LucideIcon,
+    AtSign, Bell, Layers, LifeBuoy, MessageSquareWarning, Package, PackageX, Plus, RefreshCw, ShoppingCart, Star, TimerReset,
+    Truck, Users, Wallet, type LucideIcon,
 } from "lucide-react";
 import { format, formatDistanceToNowStrict } from "date-fns";
 import { enUS as enLocale } from "date-fns/locale";
@@ -68,7 +68,7 @@ export function useNotificationWords() {
         /** Who to name under a line: the shopper for their own add-on, the source for a new order. */
         behind: (n: FeedNotification): string => {
             if (isShopperEdit(n)) return t("notifications.actorStoreCustomer");
-            return n.type === "order.created" && n.order ? orderSource(n) : actorName(n);
+            return (n.type === "order.created" || n.type === "order.lead") && n.order ? orderSource(n) : actorName(n);
         },
         // Strict, not the fuzzy form: "منذ 13 ساعة" instead of "منذ 13 ساعة تقريباً".
         // The row has 384px to hold a name and a time, and the approximation wrapped
@@ -105,6 +105,7 @@ const TYPE_LOOK: Partial<Record<string, Look>> = {
     "order.shopper_request": [MessageSquareWarning, "text-rose-500"],
     "order.sla_breached": [TimerReset, "text-rose-500"],
     "order.status_changed": [RefreshCw, "text-amber-500"],
+    "order.lead": [ShoppingCart, "text-muted-foreground"],
     "order.created": [Plus, "text-emerald-500"],
     "order.updated": [Package, "text-blue-500"],
     "order.bulk_status_changed": [Layers, "text-violet-500"],

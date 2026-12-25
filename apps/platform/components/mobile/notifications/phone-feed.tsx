@@ -106,7 +106,9 @@ function Line({ group, opening, onOpen }: { group: FeedGroup; opening: boolean; 
                     </h4>
                 )}
                 <div className="mt-1 flex flex-col gap-1 empty:hidden">
-                    {isOrderLine(n) ? (n.type === "order.created" ? <OrderContents order={n.order} /> : <OrderLineWhat n={n} />) : from && to && <StatusMove from={from} to={to} />}
+                    {isOrderLine(n) ? <OrderLineWhat n={n} /> : from && to && <StatusMove from={from} to={to} />}
+                    {/* An order that just came in, or one its shopper left half way, says what is in it. */}
+                    {isOrderLine(n) && (n.type === "order.created" || n.type === "order.lead") && <OrderContents order={n.order} />}
                 </div>
                 <p className="mt-1 truncate text-[13.5px] leading-5 text-(--foreground-muted)">
                     {n.order?.city && <><bdi>{n.order.city}</bdi> · </>}

@@ -66,4 +66,4 @@ Always into a new, empty Supabase project, never over the live one: the script r
 1. Staff console, WhatsApp: are sends failing, and with which answer?
 2. Interakt answers "wallet" or 403: the account, not our code.
 3. Off switch: Vercel setting `INTERAKT_SENDER_TENANT_IDS` lists the shops allowed to send on the shared number.
-4. Interakt must call `https://app.usefermi.com/api/webhooks/interakt`.
+4. Interakt must call `https://app.usefermi.com/api/webhooks/interakt/<the shop's tenant id>`. The address without the id refuses Interakt's signature (401).

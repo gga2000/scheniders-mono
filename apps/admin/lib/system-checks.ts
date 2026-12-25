@@ -13,9 +13,11 @@ import {
   judgeReceipts,
   judgeStore,
   judgeWhatsapp,
+  rehearsalSchema,
   signalsSchema,
   STORE_HARD_MS,
   type CheckDetail,
+  type CheckoutFault,
   type Judged,
   type ListTry,
   type Part,
@@ -103,6 +105,29 @@ async function storeTries(slug: string | null, fetcher: typeof fetch): Promise<S
   return [first, await openStoreOnce(url, fetcher)];
 }
 
+/**
+ * Whether the demo store can take an order now. Two halves: the database
+ * places one and takes it back (system_rehearse_order), and the store's order
+ * route answers its warm-up, so its code and settings loaded. The route is not
+ * posted to: only a person's browser may (BotID). Asked twice before it is
+ * called broken, so a restart is not an alarm.
+ */
+export async function checkoutFault(db: Db, slug: string | null, fetcher: typeof fetch): Promise<CheckoutFault> {
+  if (!slug) return null;
+  const once = async (): Promise<CheckoutFault> => {
+    const [rehearsal, route] = await Promise.all([
+      db.rpc("system_rehearse_order"),
+      openStoreOnce(`https://${storeAddress(slug)}/api/checkout/orders`, fetcher),
+    ]);
+    if (rehearsal.error) return rehearsal.error.message;
+    const answer = rehearsalSchema.parse(rehearsal.data);
+    if (answer && !answer.ok) return answer.error ?? "the order was refused";
+    if (route.status === null) return "the order route does not answer";
+    return route.status < 400 ? null : `the order route answers error ${route.status}`;
+  };
+  return (await once()) === null ? null : once();
+}
+
 /** The newest refused send and the newest good one, as /api/whatsapp-health reads them. */
 async function whatsappSends(db: Db, nowMs: number): Promise<{ refusedAt: string | null; sentAt: string | null }> {
   const since = new Date(nowMs - 3 * 24 * 60 * 60 * 1000).toISOString();
@@ -159,7 +184,7 @@ export async function runSystemChecks(db: Db, nowMs: number, fetcher: typeof fet
 
   return Promise.all([
     guarded("orders", async () => judgeOrders(signals.orders, nowMs)),
-    guarded("store", async () => judgeStore(await storeTries(signals.demo_store_slug, fetcher))),
+    guarded("store", async () => judgeStore(...(await Promise.all([storeTries(signals.demo_store_slug, fetcher), checkoutFault(db, signals.demo_store_slug, fetcher)])))),
     guarded("prime", async () => judgePrime(signals.prime, nowMs)),
     guarded("hourly_jobs", async () => {
       const { jobs } = await checkHourlyJobs(db, nowMs);

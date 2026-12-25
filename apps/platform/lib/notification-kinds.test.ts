@@ -29,6 +29,8 @@ describe("notification kinds", () => {
 
     it("sorts every line the shops have written into one kind", () => {
         expect(notificationKind("order.created", "orders")).toBe("new_orders");
+        // An unfinished checkout never counts as a new order (R3-L5).
+        expect(notificationKind("order.lead", "orders")).toBe("other");
         expect(notificationKind("customer.cart_recovered", "customer")).toBe("new_orders");
         expect(notificationKind("order.status_changed", "orders")).toBe("changes");
         expect(notificationKind("order.bulk_status_changed", "orders")).toBe("changes");
