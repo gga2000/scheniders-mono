@@ -67,6 +67,16 @@ SELECT pg_temp.check(pg_temp.ids(public.my_price_lists(:a)->'retail') = '312', '
 SELECT pg_temp.check(public.my_price_lists(:a)->'retail'->'items'->1->>'price_iqd' IS NULL, 'a retail price is not kept');
 SELECT pg_temp.check(pg_temp.save(:a, 'retail', 'menu', jsonb_build_array(pg_temp.p(2))) = :'code', 'the link never changes on a save');
 SELECT pg_temp.check(public.my_price_lists(:a)->'retail'->>'look' = 'menu' AND pg_temp.ids(public.my_price_lists(:a)->'retail') = '2', 'a save replaces the list');
+DO $$
+DECLARE v_look text;
+BEGIN
+  FOREACH v_look IN ARRAY ARRAY['shanasheel', 'menu', 'poster', 'hills', 'kashi', 'stamps', 'magazine', 'bow', 'led', 'sadu', 'daftar', 'velvet', 'sufra', 'nights', 'brand', 'gallery'] LOOP
+    PERFORM pg_temp.save('40000000-0000-4000-8000-00000000000a', 'retail', v_look, '[]');
+    PERFORM pg_temp.check(public.my_price_lists('40000000-0000-4000-8000-00000000000a')->'retail'->>'look' = v_look, 'a list can wear ' || v_look);
+  END LOOP;
+END $$;
+SELECT pg_temp.check(pg_temp.try(format('SELECT pg_temp.save(%L, %L, %L, %L)', :a, 'retail', 'neon', '[]')) = '23514', 'and none the store cannot draw');
+SELECT pg_temp.save(:a, 'retail', 'menu', jsonb_build_array(pg_temp.p(2)));
 
 SELECT pg_temp.check(pg_temp.try(format('SELECT public.save_price_list(%L, %L, %L, %L, NULL)', :a, 'wholesale', 'menu', jsonb_build_array(pg_temp.p(1)))) = '23514', 'wholesale needs a price');
 SELECT pg_temp.check(pg_temp.try(format('SELECT public.save_price_list(%L, %L, %L, %L, NULL)', :a, 'wholesale', 'menu', jsonb_build_array(pg_temp.p(1, '{"price_iqd": 0, "min_pieces": 6}')))) = '23514', 'a wholesale price is above 0');
