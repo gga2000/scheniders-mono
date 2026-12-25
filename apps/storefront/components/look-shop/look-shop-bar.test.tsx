@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import React, { act } from "react";
 import { createRoot } from "react-dom/client";
 import type { CartItem } from "@scheniders/shared";
+import { lookShopPageShown, pageShownIn } from "@scheniders/shared/look-shop";
 import { useCart } from "@/lib/cart-store";
 
 const pathname = vi.hoisted(() => ({ current: "/" }));
@@ -66,6 +67,7 @@ beforeEach(() => {
 afterEach(() => {
   while (mounted.length) mounted.pop()?.();
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 describe("the line over a preview shop", () => {
@@ -80,6 +82,20 @@ describe("the line over a preview shop", () => {
     expect(el.querySelector("[data-look-strip]")).toBeNull();
   });
 
+  it("tells the merchant app around it which page shows, and nobody else", async () => {
+    const said = vi.spyOn(window.parent, "postMessage").mockImplementation(() => {});
+    const framedBy = vi.spyOn(document, "referrer", "get").mockReturnValue("https://app.usefermi.com/store/looks");
+    await open("/products/volt-phone", PREVIEW, true);
+    expect(said.mock.calls).toEqual([[lookShopPageShown("/products/volt-phone"), "https://app.usefermi.com"]]);
+
+    said.mockClear();
+    framedBy.mockReturnValue("https://another.example/");
+    await open("/", PREVIEW, true);
+    framedBy.mockReturnValue("https://app.usefermi.com/");
+    await open("/", PREVIEW, false);
+    expect(said).not.toHaveBeenCalled();
+  });
+
   it("lets the visitor walk the shop and holds back links that leave it", async () => {
     const el = await open();
     expect(follows(el, "#inside")).toBe(true);
@@ -87,6 +103,13 @@ describe("the line over a preview shop", () => {
     expect(follows(el, "#whatsapp")).toBe(false);
     expect(el.querySelector("[role=status]")?.textContent).toContain("متجر للعرض");
   });
+});
+
+it("the merchant app reads a page only from such a message", () => {
+  expect(pageShownIn(lookShopPageShown("/checkout"))).toBe("/checkout");
+  for (const other of [null, "look_shop_page", { type: "resize", path: "/" }, { type: "look_shop_page" }, { type: "look_shop_page", path: 3 }]) {
+    expect(pageShownIn(other)).toBeNull();
+  }
 });
 
 describe("the line over a merchant's own shop in a look", () => {

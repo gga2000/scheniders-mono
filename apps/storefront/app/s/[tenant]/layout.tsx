@@ -287,7 +287,7 @@ export default async function TenantLayout({ params, children }: Props) {
       {tenant.tried_look && (
         <TriedShopBar
           lookName={lookNameOf(tenant.tried_look)}
-          chooseHref={lookChoiceUrl(tenant.tried_look)}
+          chooseHref={lookChoiceUrl(tenant.tried_look, "mine")}
           framed={framed}
           sampleCart={sampleCartOf(await listProducts(tenant.id, { limit: 12 }))}
         />

@@ -99,6 +99,7 @@ describe("telling a preview shop from a real one", () => {
 
   it("leads back to where the merchant app offers the look", () => {
     expect(lookChoiceUrl("t2_volt")).toMatch(/\/store\/looks\?look=t2_volt$/);
+    expect(lookChoiceUrl("t2_volt", "mine")).toMatch(/\/store\/looks\?look=t2_volt&shop=mine$/);
   });
 });
 

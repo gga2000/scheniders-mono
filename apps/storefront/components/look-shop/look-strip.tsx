@@ -1,10 +1,22 @@
 "use client";
 
 import { ArrowLeft, Store } from "lucide-react";
-import { useSyncExternalStore } from "react";
+import { usePathname } from "next/navigation";
+import { useEffect, useSyncExternalStore } from "react";
+import { lookShopPageShown } from "@scheniders/shared/look-shop";
+import { platformTargetOrigin } from "@/lib/preview-origin";
 
 const noSubscription = () => () => {};
 const insideFrame = () => window.self !== window.top;
+
+/** Tells the merchant app around the frame which page of the shop shows. */
+function useSayPage(inFrame: boolean): void {
+  const path = usePathname();
+  useEffect(() => {
+    const merchantApp = inFrame ? platformTargetOrigin() : null;
+    if (merchantApp) window.parent.postMessage(lookShopPageShown(path), merchantApp);
+  }, [inFrame, path]);
+}
 
 /**
  * The line over a shop that is only being looked at: what it is, and the way
@@ -25,6 +37,7 @@ export function LookStrip({
   framed: boolean;
 }): React.ReactElement | null {
   const inFrame = useSyncExternalStore(noSubscription, insideFrame, () => framed);
+  useSayPage(inFrame);
   if (inFrame) return null;
   return (
     <div

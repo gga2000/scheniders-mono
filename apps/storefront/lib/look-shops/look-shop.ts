@@ -86,10 +86,12 @@ type CategoryRow = Pick<
   "id" | "tenant_id" | "name" | "slug" | "description" | "image_url" | "parent_id" | "display_order"
 >;
 
-/** Where the merchant app offers this look (its "change your look" page). */
-export function lookChoiceUrl(lookId: string): string {
+/** Where the merchant app offers this look (its "change your look" page): on
+ *  its preview shop, or on the merchant's own shop when that is what they were
+ *  walking in. */
+export function lookChoiceUrl(lookId: string, shop: "preview" | "mine" = "preview"): string {
   const platform = process.env.NEXT_PUBLIC_PLATFORM_ORIGIN ?? "https://app.usefermi.com";
-  return `${platform}/store/looks?look=${encodeURIComponent(lookId)}`;
+  return `${platform}/store/looks?look=${encodeURIComponent(lookId)}${shop === "mine" ? "&shop=mine" : ""}`;
 }
 
 /** Two goods for a cart nobody has filled yet, in a shop that is only being

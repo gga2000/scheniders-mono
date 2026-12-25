@@ -43,6 +43,18 @@ export function shopOfTriedSlug(slug: string): string | null {
   return slug.startsWith(TRIED_SHOP_SLUG_PREFIX) ? slug.slice(TRIED_SHOP_SLUG_PREFIX.length) || null : null;
 }
 
+const PAGE_SHOWN = "look_shop_page";
+
+/** What a preview shop, or a shop trying a look on, says to the merchant app
+ *  around its frame when a page of it shows: that app cannot see inside. */
+export const lookShopPageShown = (path: string) => ({ type: PAGE_SHOWN, path });
+
+/** The page such a message names, or null for any other message. */
+export function pageShownIn(message: unknown): string | null {
+  if (typeof message !== "object" || message === null || !("type" in message) || message.type !== PAGE_SHOWN) return null;
+  return "path" in message && typeof message.path === "string" ? message.path : null;
+}
+
 /** One example product by the set it comes from: "t2_volt/volt-phone", or
  *  "fashion/fashion-1" for a trade's own four. */
 export type LookShopGood = `${string}/${string}`;
