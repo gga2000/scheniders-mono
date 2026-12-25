@@ -111,6 +111,8 @@ export default async function StoreV2Page({
         typeof sp.section === "string" ? sp.section : null;
     const initialFieldKey =
         initialSectionId && typeof sp.field === "string" ? sp.field : null;
+    // "See its page in the store editor" from a product's own editor.
+    const initialProductId = typeof sp.product === "string" ? sp.product : null;
     const rawTab = typeof sp.tab === "string" ? sp.tab : undefined;
     const initialInspectorTab =
         rawTab && (DEEP_LINK_TABS as readonly string[]).includes(rawTab)
@@ -256,6 +258,7 @@ export default async function StoreV2Page({
             initialWelcome={initialWelcome}
             initialSectionId={initialSectionId}
             initialFieldKey={initialFieldKey}
+            initialProductId={initialProductId}
             initialInspectorTab={initialInspectorTab}
             initialOpenPicker={initialOpenPicker}
         />

@@ -127,6 +127,7 @@ const definition: SectionDefinition<Props> = {
     en: "The product against a tiled wall at its real size, beside a door if it is tall. Needs the size on the product.",
     ar: "المنتج كدام حايط كاشي بحجمه الحقيقي، ويمه باب إذا طويل. يحتاج قياس المنتج.",
   },
+  showsWhen: { en: "Shows on products that have a photo and a height.", ar: "يظهر بالمنتجات اللي عليها صورة وارتفاع.", at: "products", waitsFor: "product" },
   thumbnail: "/sections/product_size.svg",
   valid_on: ["product"],
   schema,

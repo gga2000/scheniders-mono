@@ -216,6 +216,8 @@ export const STRINGS = {
         row_expand: { en: "Expand section", ar: "توسيع القسم", ku: "بەشەکە بکەرەوە" },
         row_hide: { en: "Hide section", ar: "إخفاء القسم", ku: "بەشەکە بشارەوە" },
         row_show: { en: "Show section", ar: "إظهار القسم", ku: "بەشەکە پیشانبدە" },
+        // In a row, for a section that is on but that the store leaves out
+        row_not_showing: { en: "Not showing in the store", ar: "ما مبين بالمتجر", ku: "لە فرۆشگا دەرناکەوێت" },
         row_more: { en: "More section options", ar: "خيارات إضافية للقسم", ku: "هەڵبژاردنی زیاتری بەش" },
         row_collapse_label: { en: "Collapse", ar: "طي", ku: "داخستن" },
         row_edit_label: { en: "Edit", ar: "تعديل", ku: "دەستکاری" },
@@ -251,6 +253,15 @@ export const STRINGS = {
         group_essentials: { en: "Essentials", ar: "الأساسيات", ku: "بنەڕەتییەکان" },
         group_style: { en: "Style", ar: "التصميم", ku: "شێواز" },
         group_logic: { en: "Wiring", ar: "الإعدادات", ku: "ڕێکخستن" },
+        // The note above the settings of a section the store leaves out
+        not_showing_title: { en: "This section isn’t showing in your store", ar: "هذا القسم ما مبين بالمتجر هسه", ku: "ئەم بەشە ئێستا لە فرۆشگاکەت دەرناکەوێت" },
+        not_showing_product: { en: "This section isn’t on this product", ar: "هذا القسم ما يظهر بهذا المنتج", ku: "ئەم بەشە لەم بەرهەمەدا دەرناکەوێت" },
+        not_showing_moment: { en: "This section shows by itself at its moment", ar: "هذا القسم يظهر وحده بوقته", ku: "ئەم بەشە لە کاتی خۆیدا دەردەکەوێت" },
+        // tFormat: {fields} is one or more setting names
+        not_showing_unfinished: { en: "Still needed: {fields}. Fill it in and the section comes back.", ar: "باقيله: {fields}. كمّله ويرجع القسم يظهر.", ku: "هێشتا پێویستە: {fields}. پڕی بکەرەوە و بەشەکە دەگەڕێتەوە." },
+        not_showing_nothing: { en: "It has nothing to show yet.", ar: "ماكو شي يعرضه هسه.", ku: "هێشتا هیچی نییە پیشانی بدات." },
+        not_showing_open_products: { en: "Open products", ar: "افتح المنتجات", ku: "بەرهەمەکان بکەرەوە" },
+        not_showing_open_categories: { en: "Open categories", ar: "افتح التصنيفات", ku: "پۆلەکان بکەرەوە" },
     },
 
     /* ── Section picker (modal "Add a section") ────────────────── */
@@ -1015,6 +1026,9 @@ export const STRINGS = {
         use_default: { en: "Use default", ar: "استعمل الافتراضي", ku: "بنەڕەت بەکاربهێنە" },
         add: { en: "Add", ar: "إضافة", ku: "زیادکردن" },
         no_items: { en: "No items yet", ar: "ماكو عناصر بعد", ku: "هێشتا هیچ بڕگەیەک نییە" },
+        // tFormat: {count} {max} — a list that takes only so many items.
+        count_of: { en: "{count} of {max}", ar: "{count} من {max}", ku: "{count} لە {max}" },
+        list_full: { en: "That is the most this section shows. Remove one to add another.", ar: "هذا أكثر عدد يعرضه القسم. شيل واحد حتى تضيف غيره.", ku: "ئەمە زۆرترین ژمارەیە کە ئەم بەشە پیشانی دەدات. یەکێک لاببە بۆ زیادکردنی یەکێکی تر." },
         // tFormat: {n}
         item_n: { en: "Item {n}", ar: "عنصر {n}", ku: "بڕگە {n}" },
         move_up: { en: "Move up", ar: "طلّع لفوق", ku: "بردنە سەرەوە" },
@@ -1157,6 +1171,15 @@ export const STRINGS = {
         back_to_canvas: { en: "Back to editor", ar: "ارجع للمحرر", ku: "گەڕانەوە بۆ دەستکاریکەر" },
         zoom_group: { en: "Canvas zoom", ar: "تكبير المعاينة", ku: "زووم" },
         zoom_fit: { en: "Fit", ar: "ملاءمة", ku: "گونجاندن" },
+    },
+
+    /* ── Which product or category the canvas shows ───────────── */
+    canvas_subject: {
+        product_label: { en: "Shown with", ar: "مبينة بمنتج", ku: "نیشاندراو بە" },
+        category_label: { en: "Showing", ar: "دا تشوف", ku: "نیشاندراو" },
+        product_pick: { en: "See the page with another product", ar: "شوف الصفحة بمنتج ثاني", ku: "پەڕەکە بە بەرهەمێکی تر ببینە" },
+        category_pick: { en: "See the page of another category", ar: "شوف صفحة تصنيف ثاني", ku: "پەڕەی پۆلێکی تر ببینە" },
+        all_products: { en: "All products", ar: "كل المنتجات", ku: "هەموو بەرهەمەکان" },
     },
 
     /* ── Draft crash-recovery banner ──────────────────────────── */

@@ -68,10 +68,13 @@ export interface PreviewOverlayProps {
     contextMenu?: PreviewOverlayContextMenu | null;
     onContextMenuClose?: () => void;
     onContextMenuAction?: (action: LivePreviewContextMenuAction) => void;
+    /** Ids of the page's own sections in their order on the page, switched-off
+     *  ones included: the places a new section can go are counted in it. */
+    page_section_ids?: readonly string[];
     /**
      * Click a Notion-style `+` between sections. `insertAt` is the index the
-     * new section should land at (0 = before the first, length = after last).
-     * Derived from `bridge.state.all_rects`.
+     * new section should land at in `page_section_ids` (0 = before the first,
+     * length = after last).
      */
     onAddAt?: (insertAt: number) => void;
     /** Current bottom spacing (px) of the selected section — seeds the drag. */
@@ -110,6 +113,7 @@ export function PreviewOverlay(props: PreviewOverlayProps): ReactElement | null 
         contextMenu,
         onContextMenuClose,
         onContextMenuAction,
+        page_section_ids,
         onAddAt,
         selectedSpacingBottomPx,
         onSpacingPreview,
@@ -174,28 +178,34 @@ export function PreviewOverlay(props: PreviewOverlayProps): ReactElement | null 
         ? scaleRect(selected_rect_raw)
         : null;
 
-    // Insert-`+` gap slots derived from every section's rect (document order):
-    // one above each section, plus one below the last. Coords are iframe-local,
-    // which map directly to this container (positioned at the iframe bounds).
+    // Insert-`+` gap slots derived from the sections' rects (document order):
+    // one above each of the page's sections, plus one below the last. The top
+    // bar, header and footer are measured too, but nothing can be added around
+    // them, and a switched-off section isn't drawn: so a gap's place is looked
+    // up in the page's own order, not counted from the rects. Coords are
+    // iframe-local, which map directly to this container (positioned at the
+    // iframe bounds).
     const insert_gaps = useMemo<{ top: number; left: number; width: number; insertAt: number }[]>(() => {
-        if (!onAddAt) return [];
-        const rects = state.all_rects;
-        if (rects.length === 0) return [];
-        const gaps = rects.map((r, i) => ({
-            top: r.rect.top * zoom,
-            left: r.rect.left * zoom,
-            width: r.rect.width * zoom,
-            insertAt: i,
-        }));
-        const last = rects[rects.length - 1].rect;
-        gaps.push({
-            top: (last.top + last.height) * zoom,
-            left: last.left * zoom,
-            width: last.width * zoom,
-            insertAt: rects.length,
+        if (!onAddAt || !page_section_ids) return [];
+        const drawn = state.all_rects.flatMap(({ section_id, rect }) => {
+            const index = page_section_ids.indexOf(section_id);
+            return index < 0 ? [] : [{ rect, index }];
         });
-        return gaps;
-    }, [state.all_rects, onAddAt, zoom]);
+        const last = drawn.at(-1);
+        if (!last) return [];
+        const gap = (rect: PreviewRect, top: number, insertAt: number) => ({
+            top: top * zoom,
+            left: rect.left * zoom,
+            width: rect.width * zoom,
+            insertAt,
+        });
+        return [
+            // A section that draws nothing has its top where the next one starts:
+            // one `+` there is enough.
+            ...drawn.filter(({ rect }) => rect.height >= 1).map(({ rect, index }) => gap(rect, rect.top, index)),
+            gap(last.rect, last.rect.top + last.rect.height, last.index + 1),
+        ];
+    }, [state.all_rects, page_section_ids, onAddAt, zoom]);
 
     const handleEdit = useCallback(() => {
         if (selected_section_id) onEditRequest(selected_section_id);

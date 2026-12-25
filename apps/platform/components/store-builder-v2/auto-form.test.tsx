@@ -113,6 +113,34 @@ describe("AutoForm", () => {
         expect(onChange).toHaveBeenCalledWith({ limit: 1 });
     });
 
+    it("a number outside the range waits, and settles on the nearest one the section takes", () => {
+        const schema = z.object({ count: z.number().int().min(10).max(20) });
+        const onChange = vi.fn();
+        render(<AutoForm schema={schema} value={{ count: 12 }} onChange={onChange} />);
+        const input = screen.getByTestId("auto-form-root.count-input") as HTMLInputElement;
+        // On the way to "15": 1 alone is not a count this section takes.
+        fireEvent.change(input, { target: { value: "1" } });
+        expect(onChange).not.toHaveBeenCalled();
+        expect(input.value).toBe("1");
+        fireEvent.change(input, { target: { value: "15" } });
+        expect(onChange).toHaveBeenLastCalledWith({ count: 15 });
+        fireEvent.change(input, { target: { value: "99" } });
+        expect(onChange).toHaveBeenCalledTimes(1);
+        fireEvent.blur(input);
+        expect(onChange).toHaveBeenLastCalledWith({ count: 20 });
+        fireEvent.change(input, { target: { value: "11.6" } });
+        fireEvent.blur(input);
+        expect(onChange).toHaveBeenLastCalledWith({ count: 12 });
+    });
+
+    it("emptying a product a section requires keeps the section's props valid", () => {
+        const schema = z.object({ product_id: z.string() });
+        const onChange = vi.fn();
+        render(<AutoForm schema={schema} value={{ product_id: "gone" }} onChange={onChange} />);
+        fireEvent.click(screen.getByRole("button", { name: "Clear" }));
+        expect(onChange).toHaveBeenLastCalledWith({ product_id: "" });
+    });
+
     it("shows an unset on/off setting as a switch that is off, not an add button", () => {
         render(
             <AutoForm
@@ -325,6 +353,26 @@ describe("AutoForm", () => {
         rerender(<AutoForm schema={schema} value={current} onChange={onChange} />);
         fireEvent.click(screen.getByTestId("auto-form-root.tags-item-1-remove"));
         expect(current.tags.length).toBe(1);
+    });
+
+    it("a list stops at the most and the fewest items its section takes", () => {
+        const schema = z.object({ tags: z.array(z.string()).min(1).max(2) });
+        const { rerender } = render(<AutoForm schema={schema} value={{ tags: ["a", "b"] }} onChange={() => {}} />);
+        const button = (name: string) => screen.getByTestId(`auto-form-root.tags-${name}`) as HTMLButtonElement;
+        expect(button("add").disabled).toBe(true);
+        expect(button("item-0-duplicate").disabled).toBe(true);
+        expect(button("item-0-remove").disabled).toBe(false);
+        expect(screen.getByTestId("auto-form-root.tags-full").textContent).toContain("Remove one");
+        expect(screen.getByTestId("auto-form-root.tags-array").textContent).toContain("2 of 2");
+
+        rerender(
+            <QueryClientProvider client={new QueryClient()}>
+                <AutoForm schema={schema} value={{ tags: ["a"] }} onChange={() => {}} />
+            </QueryClientProvider>,
+        );
+        expect(button("add").disabled).toBe(false);
+        expect(button("item-0-remove").disabled).toBe(true);
+        expect(screen.queryByTestId("auto-form-root.tags-full")).toBeNull();
     });
 
     it("I18nString object renders <I18nStringInput />", () => {

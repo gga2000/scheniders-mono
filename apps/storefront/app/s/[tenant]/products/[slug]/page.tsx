@@ -98,6 +98,12 @@ export default async function ProductPage({ params }: Props) {
     );
   }
 
+  const v2 = tenant.store_config_v2 ?? null;
+  const v2Page = pickV2Page(v2, "product");
+  if (v2 && v2Page) {
+    return <V2ProductPage tenantParam={tenantParam} tenant={tenant} product={product} v2={v2} page={v2Page} />;
+  }
+
   const [images, variants, categories, offersOn] = await Promise.all([
     getProductImages(tenant.id, product.id),
     getProductVariants(tenant.id, product.id),
@@ -109,23 +115,6 @@ export default async function ProductPage({ params }: Props) {
   const shown = offersOn ? product : { ...product, order_bumps: [], order_bump_products: [] };
 
   const allImages = images.length > 0 ? images : product.image_url ? [product.image_url] : [];
-
-  const v2 = tenant.store_config_v2 ?? null;
-  const v2Page = pickV2Page(v2, "product");
-  if (v2 && v2Page) {
-    return (
-      <V2ProductPage
-        tenantParam={tenantParam}
-        tenant={tenant}
-        product={shown}
-        v2={v2}
-        page={v2Page}
-        images={allImages}
-        variants={variants}
-        categories={categories}
-      />
-    );
-  }
 
   const whatsappNumber = tenant.store_config?.contact?.whatsapp_number;
   const template = tenant.store_config?.template ?? "schneiders";

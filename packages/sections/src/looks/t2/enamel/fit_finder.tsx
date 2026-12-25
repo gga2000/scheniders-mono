@@ -58,6 +58,7 @@ const definition: SectionDefinition<Props> = {
     en: "The shopper sets the width of the space and sees what fits. Needs the size on at least three products.",
     ar: "الزبون يحدد عرض المكان ويشوف شنو يدخل بيه. يحتاج القياسات على 3 منتجات أو أكثر.",
   },
+  showsWhen: { en: "Needs 3 products with a photo, a width and a height.", ar: "يحتاج 3 منتجات عليها صورة وعرض وارتفاع.", at: "products" },
   thumbnail: "/sections/fit_finder.svg",
   valid_on: ["home", "category"],
   schema,

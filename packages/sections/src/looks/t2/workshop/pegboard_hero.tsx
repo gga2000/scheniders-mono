@@ -141,6 +141,7 @@ const definition: SectionDefinition<Props> = {
     en: "Five of your products hanging large on a workshop board, with one line and one button.",
     ar: "خمس منتجات من متجرك معلّقة على لوح الورشة، ويمها جملة وزر.",
   },
+  showsWhen: { en: "Needs a product with a photo, or a headline.", ar: "يحتاج منتج عليه صورة، أو جملة.", at: "products" },
   thumbnail: "/sections/pegboard_hero.svg",
   valid_on: ["home"],
   schema,

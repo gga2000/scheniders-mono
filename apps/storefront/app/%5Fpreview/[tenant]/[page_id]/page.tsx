@@ -11,8 +11,11 @@
 //     &breakpoint=mobile|tablet|desktop
 //     &locale=ar|en|ku
 //     &governorate=...           (optional)
-//     &product_slug=...          (when page_id=product)
-//     &category_slug=...         (when page_id=category)
+//     &product_slug=...          (when page_id=product; the slug or the id;
+//                                 left out = the store's first product)
+//     &category_slug=...         (when page_id=category; empty = all the
+//                                 products; left out = the first category
+//                                 that holds any)
 //     &order=...                 (when page_id=checkout_success)
 //
 // Behavior:
@@ -68,6 +71,7 @@ import {
   storeProductCount,
 } from "@/lib/queries";
 import { optionalPart } from "@/lib/catalog-lookup";
+import { loadCategoryProducts, loadProductPage, loadThankYouProducts, menuCovers } from "@/lib/page-data";
 import { StoreBaseProvider } from "@/lib/store-context";
 import { pickV2Page } from "@/lib/storefront-runtime";
 // Import from the barrel (not RenderSection directly) so the section
@@ -380,28 +384,24 @@ export default async function PreviewPage({
 
   switch (pageId) {
     case "product": {
-      if (productSlug) {
-        const p = await getProductBySlug(tenant.id, productSlug);
-        if (p) product = p;
+      // The page a shopper gets for this product, or for the store's first
+      // when the editor named none (or one that is no longer for sale).
+      const named = productSlug ? await getProductBySlug(tenant.id, productSlug) : null;
+      const [first] = named ? [] : await listProducts(tenant.id, { limit: 1 });
+      const chosen = named ?? (first ? await getProductBySlug(tenant.id, first.id) : null);
+      if (chosen) {
+        const shown = await loadProductPage(tenant.id, chosen);
+        product = shown.product;
+        products = shown.related;
       }
-      if (!product) {
-        // Fall back to first available product so editor sees something.
-        const list = await listProducts(tenant.id, { limit: 1 });
-        if (list.length) product = list[0];
-      }
-      products = product ? [product] : [];
       break;
     }
     case "category": {
-      if (categorySlug) {
-        const c = await getCategoryBySlug(tenant.id, categorySlug);
-        if (c) category = c;
-      }
-      products = await listProducts(tenant.id, {
-        limit: 24,
-        categoryId: category?.id,
-        withAttributes: true,
-      });
+      if (categorySlug === undefined) category = categories.find((c) => (categoryProductIds[c.id]?.length ?? 0) > 0);
+      else if (categorySlug) category = (await getCategoryBySlug(tenant.id, categorySlug)) ?? undefined;
+      products = category
+        ? await loadCategoryProducts(tenant.id, category.id)
+        : await listProducts(tenant.id, { limit: 24, withAttributes: true });
       break;
     }
     case "home":
@@ -417,6 +417,9 @@ export default async function PreviewPage({
       // Mirrors the live about route, which loads products only for the finder.
       products = await listProducts(tenant.id, { limit: 48, withAttributes: true });
       break;
+    case "checkout_success":
+      products = await loadThankYouProducts(tenant.id);
+      break;
     default:
       products = [];
       break;
@@ -425,8 +428,8 @@ export default async function PreviewPage({
   if (examples.length > 0) {
     if (pageId === "product") {
       if (!product) product = examples.find((p) => p.slug === productSlug) ?? examples[0];
-      products = [...(product ? [product] : []), ...examples.filter((e) => e !== product)];
-    } else if (pageId === "home" || pageId === "search" || pageId === "about" || pageId === "category") {
+      products = [...products, ...examples.filter((e) => e !== product)];
+    } else if (pageId === "home" || pageId === "search" || pageId === "about" || (pageId === "category" && !category)) {
       products = [...products, ...examples];
     }
   }
@@ -524,9 +527,10 @@ export default async function PreviewPage({
   // different on every phone, so the canvas shows a few of the shop's
   // products where a shopper's own would stand.
   const finding = findingSettings(v2.commerce);
-  const [adProducts, questions] = await Promise.all([
+  const [adProducts, questions, categoryCovers] = await Promise.all([
     pageId === "home" && finding.adsShelf ? adShelfProducts(tenant.id, finding.pinnedAdProducts) : [],
     finding.questions && product ? listProductQuestions(tenant.id, product.id) : undefined,
+    menuCovers(tenant.id, v2.globals),
   ]);
 
   // The page as the merchant built it. The live renderer shows it as the
@@ -580,9 +584,10 @@ export default async function PreviewPage({
             product,
             category,
             category_product_ids: categoryProductIds,
+            category_covers: categoryCovers,
             max_discount_percent: (ownCount === 0 && examples.length > 0 ? exampleMaxDiscount(examples) : maxDiscountPct) ?? undefined,
             public_stats: publicStats ?? undefined,
-            finding: { ads: adProducts, seen: products.filter((p) => p !== product).slice(0, 4), questions },
+            finding: { ads: adProducts, seen: products.filter((p) => p.id !== product?.id).slice(0, 4), questions },
           }}
         />
       </PreviewBrandSurface>

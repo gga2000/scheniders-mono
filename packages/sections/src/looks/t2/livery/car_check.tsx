@@ -67,6 +67,7 @@ const definition: SectionDefinition<Props> = {
     en: "The shopper's car on a plate, and a WhatsApp question about this product. Needs a WhatsApp number.",
     ar: "سيارة الزبون على رقم، وسؤال على واتساب عن هذا المنتج. يحتاج رقم واتساب.",
   },
+  showsWhen: { en: "Needs the store's WhatsApp number.", ar: "يحتاج رقم واتساب المتجر." },
   thumbnail: "/sections/car_check.svg",
   valid_on: ["product"],
   schema,

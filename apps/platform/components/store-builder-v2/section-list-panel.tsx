@@ -71,6 +71,8 @@ import { toast } from "@/hooks/use-toast";
 import { STRINGS, t, tFormat } from "@/lib/editor-i18n";
 import { useResolvedEditorLocale } from "@/lib/editor-locale-context";
 import { useEditorMode } from "@/lib/editor-mode-context";
+import { useSectionNotShowing } from "@/lib/editor-preview-context";
+import { needsMerchant } from "@/lib/section-showing";
 import { SectionEditPanel } from "./section-edit-panel";
 import { SavePresetDialog } from "./save-preset-dialog";
 import { PageTemplateEmptyState } from "./page-template-empty-state";
@@ -236,6 +238,8 @@ function SectionRow({
     const categoryLabel = manifest ? sectionCategoryLabel(manifest.category, locale) : "—";
     const name = manifest ? sectionDisplayName(manifest, locale) : section.type;
     const displayLabel = section.label?.trim() ? section.label : name;
+    const notShowing = useSectionNotShowing(section.id);
+    const missing = notShowing !== undefined && needsMerchant(notShowing);
 
     const [menuOpen, setMenuOpen] = useState<boolean>(false);
     const menuRef = useRef<HTMLDivElement | null>(null);
@@ -352,10 +356,13 @@ function SectionRow({
                         {displayLabel}
                     </span>
                     <span
-                        className="mt-0.5 block truncate text-[10px] font-medium uppercase tracking-wide text-muted-foreground"
+                        className={cn(
+                            "mt-0.5 block truncate text-[10px] font-medium uppercase tracking-wide",
+                            missing ? "text-amber-700 dark:text-amber-400" : "text-muted-foreground",
+                        )}
                         data-testid={`section-row-${section.id}-category`}
                     >
-                        {categoryLabel}
+                        {missing ? t(STRINGS.section_list.row_not_showing, locale) : categoryLabel}
                     </span>
                 </div>
 

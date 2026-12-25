@@ -4,7 +4,6 @@ import {
   resolveSchneidersConfig,
   EMPTY_BRAND_KIT,
   buildBrandKitFontsUrl,
-  buildBrandKitVars,
   sanitizeCustomCss,
   resolveVisitorLocale,
   LOCALE_COOKIE,
@@ -13,6 +12,7 @@ import type { BrandKit, StoreConfigV2 } from "@scheniders/shared";
 import { resolveStoreTenant, requireStoreTenant } from "@/lib/route-guards";
 import { getRequestOrigin, htmlLangFor, ogLocaleFor, getStorefrontBase, storeDisplayName, storeOgImage } from "@/lib/seo";
 import { StoreBaseProvider } from "@/lib/store-context";
+import { storeRootProps } from "@/lib/store-root";
 import { isAddressLinkPath } from "@scheniders/shared/address-link";
 import { resolveV2PageMetadata } from "@/lib/storefront-runtime";
 import { BrokenImageGuard } from "@/components/broken-image-guard";
@@ -173,13 +173,7 @@ export default async function TenantLayout({ params, children }: Props) {
   };
 
   const brandKit: BrandKit = v2?.brand_kit ?? derivedBrandKit;
-  // Locale-aware: Arabic/Kurdish visitors get the kit's Arabic font
-  // pairing as the MAIN font vars ([D3]).
-  const bkVars = buildBrandKitVars(brandKit, { locale: currentLocale });
-  const bkMotion: "auto" | "reduce" = brandKit.motion?.enabled === false ? "reduce" : "auto";
-  // Calm kits (no rotation) drop the Candy uppercase treatment — see
-  // `.bk-caps` in globals.css.
-  const bkExpressive = brandKit.shape?.rotation_intensity !== "none";
+  const root = storeRootProps(brandKit, currentLocale);
   const bkFontsUrl = buildBrandKitFontsUrl(brandKit);
 
   // Schneiders-specific CSS vars (accent pair + wedge intensity) emitted on
@@ -270,36 +264,8 @@ export default async function TenantLayout({ params, children }: Props) {
         />
       )}
       <div
-        data-store-root=""
-        data-bk-motion={bkMotion}
-        data-bk-expressive={bkExpressive ? "true" : "false"}
-        style={{
-          ...brandVars,
-          ...schnVars,
-          ...bkVars,
-          // Cascade the brand-kit body font to ALL inherited text in the
-          // tenant subtree (not only primitives that read the var explicitly),
-          // so plain prose/labels render in DM Sans / the tenant body face
-          // rather than system-ui.
-          // EC14: 'Noto Sans Arabic' last so Arabic/Kurdish glyphs render in a
-          // real Arabic face when --bk-font-body is unset (Latin brand fonts
-          // carry no Arabic). --bk-font-body already includes it via fontStack.
-          fontFamily:
-            "var(--bk-font-body, var(--font-dm-sans), 'DM Sans', 'Noto Sans Arabic', sans-serif)",
-          // Same reasoning for colour: components that inherit rather than
-          // pin a token (headings inside filled cards, plain prose) need the
-          // subtree's default text colour to be the kit's ink. Without this a
-          // dark kit inherits the browser default black onto a near-black
-          // ground.
-          color: "var(--bk-ink, #1a1a1a)",
-          // The page ground. Nothing else paints it: `body` in globals.css
-          // sets a font but no background, so a dark kit rendered its
-          // sections onto the browser's white — every gap between sections,
-          // and every section that doesn't pin its own surface, stayed white.
-          // minHeight keeps the ground covering short pages.
-          backgroundColor: "var(--bk-surface, #fff7ed)",
-          minHeight: "100vh",
-        }}
+        {...root}
+        style={{ ...brandVars, ...schnVars, ...root.style }}
       >
         {/* The language switcher lives inside the global `site_header`
             section (P1-6) — it reads `store_config_v2.enabled_locales` off

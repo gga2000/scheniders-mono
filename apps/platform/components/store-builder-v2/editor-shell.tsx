@@ -53,6 +53,7 @@ import {
     type PreviewAsState,
 } from "./preview-as-controls";
 import { BREAKPOINT_WIDTH_PX, PreviewFrame } from "./preview-frame";
+import { CanvasSubjectPicker } from "./canvas-subject";
 import { SectionPicker } from "./section-picker";
 import { sectionTypesInUse } from "./setting-plan";
 import { PageTemplatePicker } from "./page-template-picker";
@@ -68,6 +69,7 @@ import { useGuideSetup, useGuideSetupActive } from "@/components/merchant-guide/
 import { EditorLinkTargetsProvider } from "@/lib/editor-link-targets-context";
 import { EditorStoreLocalesProvider } from "@/lib/editor-store-locales-context";
 import { EditorPolicyProvider, type EditorPolicyContextValue } from "@/lib/editor-policy-context";
+import { EditorPreviewProvider } from "@/lib/editor-preview-context";
 import { useUserPreferences, PREFERENCE_KEYS } from "@/hooks/use-user-preferences";
 import { STRINGS, t, tFormat } from "@/lib/editor-i18n";
 import { PublishConfirmSheet } from "./publish-confirm-sheet";
@@ -107,6 +109,8 @@ import {
 import {
     DEV_PREVIEW_TOKEN,
     buildPreviewUrl,
+    canvasPageKey,
+    type CanvasSubject,
     deepCloneJson,
     generateSectionId,
     originOf,
@@ -191,6 +195,8 @@ export interface EditorShellProps {
     initialSectionId?: string | null;
     /** With `initialSectionId`: the field to bring into view (health fixes). */
     initialFieldKey?: string | null;
+    /** The product the canvas shows on the product page (from its editor). */
+    initialProductId?: string | null;
     /**
      * Deep-link the Inspector rail to a specific tab on mount (e.g. the
      * Command Center "SEO" tile opens the per-page SEO tab). Defaults to
@@ -231,6 +237,7 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
         initialPageId,
         initialSectionId,
         initialFieldKey,
+        initialProductId,
         initialInspectorTab,
         initialWelcome,
         initialOpenPicker,
@@ -769,20 +776,24 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
     // mount) we just record it — the iframe is already on that URL, so
     // navigating would be a wasted reload. Only subsequent changes fire
     // `page_id_change`.
-    const last_pushed_page_ref = useRef<PageId | null>(null);
+    const [canvas_subject, set_canvas_subject] = useState<CanvasSubject>(
+        initialProductId ? { product: initialProductId } : {},
+    );
+    const canvas_page = canvasPageKey(builder.active_page, canvas_subject);
+    const last_pushed_page_ref = useRef<string | null>(null);
     useEffect(() => {
         if (last_pushed_page_ref.current === null) {
-            last_pushed_page_ref.current = builder.active_page;
+            last_pushed_page_ref.current = canvas_page;
             return;
         }
-        if (last_pushed_page_ref.current === builder.active_page) return;
+        if (last_pushed_page_ref.current === canvas_page) return;
         // Wait for `ready` WITHOUT advancing the ref — otherwise a page switch
         // during the ~1s before the bridge is ready would strand the iframe on
         // the old page (the ref would already match `active_page`, so the
         // ready-triggered re-run would skip the navigation). This effect
         // re-runs when `ready` flips because `bridge_ready` is in its deps.
         if (!bridge_ready) return;
-        last_pushed_page_ref.current = builder.active_page;
+        last_pushed_page_ref.current = canvas_page;
         // Build the URL inline (rather than reading `previewUrlRef`) so
         // we never race the ref-sync effect, which commits in its own
         // declaration order.
@@ -793,9 +804,12 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
             builder.active_breakpoint,
             builder.active_locale,
             activePreviewToken,
+            canvas_subject,
         );
         postPageIdChange(nextUrl);
     }, [
+        canvas_page,
+        canvas_subject,
         builder.active_page,
         builder.active_breakpoint,
         builder.active_locale,
@@ -898,6 +912,8 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
         () => activePageSections(builder.config, editTarget),
         [builder.config, editTarget],
     );
+    const activeSectionIds = useMemo(() => activeSections.map((s) => s.id), [activeSections]);
+    const onProductPage = editTarget.kind === "system" && editTarget.page_id === "product";
 
     // A system page the store fills by itself while it has no sections (a
     // policy page, the thank-you page): the preview shows those sections as
@@ -1421,6 +1437,7 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
                       builder.active_breakpoint,
                       builder.active_locale,
                       activePreviewToken,
+                      canvas_subject,
                   )
                 : "",
         [
@@ -1431,6 +1448,7 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
             builder.active_breakpoint,
             builder.active_locale,
             activePreviewToken,
+            canvas_subject,
         ],
     );
 
@@ -1468,6 +1486,7 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
                 bp,
                 builder.active_locale,
                 activePreviewToken,
+                canvas_subject,
             ),
         [
             storefrontUrl,
@@ -1475,6 +1494,7 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
             builder.active_page,
             builder.active_locale,
             activePreviewToken,
+            canvas_subject,
         ],
     );
     const [preview_modal_open, set_preview_modal_open] = useState(false);
@@ -1781,6 +1801,7 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
                 enabledLocales={builder.config.enabled_locales}
             >
             <EditorPolicyProvider value={policyContext}>
+            <EditorPreviewProvider sections={activeSections} onProductPage={onProductPage} rects={bridge.state.all_rects}>
             <DndContext
                 sensors={dnd_sensors}
                 onDragStart={handleDndDragStart}
@@ -1944,6 +1965,7 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
                     {tenant.business_name}
                 </span>
             </DndContext>
+            </EditorPreviewProvider>
             </EditorPolicyProvider>
             </EditorStoreLocalesProvider>
 </EditorLinkTargetsProvider>
@@ -1961,6 +1983,7 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
                 enabledLocales={builder.config.enabled_locales}
             >
         <EditorPolicyProvider value={policyContext}>
+        <EditorPreviewProvider sections={activeSections} onProductPage={onProductPage} rects={bridge.state.all_rects}>
         <DndContext
             sensors={dnd_sensors}
             onDragStart={handleDndDragStart}
@@ -2164,6 +2187,11 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
                                         </button>
                                     ))}
                                 </div>
+                                <CanvasSubjectPicker
+                                    page={builder.active_page}
+                                    value={canvas_subject}
+                                    onChange={set_canvas_subject}
+                                />
                                 {/* Click-to-edit overlay — positioned over the
                                     iframe via bounds relative to the canvas
                                     (preview_container_ref). Rings + section
@@ -2183,6 +2211,7 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
                                     onContextMenuAction={
                                         handlePreviewContextMenuAction
                                     }
+                                    page_section_ids={activeSectionIds}
                                     onAddAt={(insertAt) => {
                                         set_picker_insert_at(insertAt);
                                         set_picker_open(true);
@@ -2438,6 +2467,7 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
             </span>
         </div>
         </DndContext>
+        </EditorPreviewProvider>
         </EditorPolicyProvider>
         </EditorStoreLocalesProvider>
 </EditorLinkTargetsProvider>

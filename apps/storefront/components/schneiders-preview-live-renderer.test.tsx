@@ -224,6 +224,26 @@ describe("SchneidersPreviewLiveRenderer", () => {
     expect(ids).toEqual(["__default_promo_bar__", "hdr", "s1", "s2", "__default_footer__"]);
   });
 
+  it("boxes the page as the store does: the header and footer outside <main>, each section in its own wrapper", () => {
+    act(() => {
+      root.render(
+        <SchneidersPreviewLiveRenderer
+          initialPageConfig={INITIAL_PAGE}
+          initialRuntime={INITIAL_RUNTIME}
+          renderCtx={RENDER_CTX}
+          initialGlobals={{ header: makeSection("hdr", "site_header") }}
+        />,
+      );
+    });
+    // The looks and globals.css place a page's sections by `main > div`.
+    const placed = Array.from(container.querySelectorAll("main.contents > div > [data-section-id]"));
+    expect(placed.map((n) => n.getAttribute("data-section-id"))).toEqual(["s1", "s2"]);
+    expect(placed[0].parentElement).not.toBe(placed[1].parentElement);
+    expect(container.querySelector("main [data-section-type='site_header']")).toBeNull();
+    // `:lang()` picks the reading side of those layouts.
+    expect(document.documentElement.lang).toBe("en");
+  });
+
   it("tells the page's sections what else is on the page, as the live page does", () => {
     act(() => {
       root.render(

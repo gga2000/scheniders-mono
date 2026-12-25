@@ -201,6 +201,9 @@ const INLINE_EDIT_AFFORDANCE_CSS = `
 }
 `;
 
+/** The shortest time between two rounds of rects sent without being asked. */
+const RECTS_INTERVAL_MS = 200;
+
 export function SchneidersPreviewBridge(): null {
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -470,6 +473,29 @@ export function SchneidersPreviewBridge(): null {
       });
     }
 
+    function postAllRects(): void {
+      const rects = Array.from(document.querySelectorAll<HTMLElement>("[data-section-id]")).flatMap((n) => {
+        const id = n.dataset.sectionId;
+        return id ? [{ section_id: id, rect: rectToJSON(n.getBoundingClientRect()) }] : [];
+      });
+      post({ source: "schn-preview", type: "all_rects", rects });
+    }
+
+    // The page grows and shrinks after the editor asked for the rects: photos
+    // arrive, a section opens, the frame is loaded again. The editor hears the
+    // new places by itself, a few times a second at most.
+    let rectsTimer: ReturnType<typeof setTimeout> | null = null;
+    const pageSize =
+      typeof ResizeObserver === "undefined"
+        ? null
+        : new ResizeObserver(() => {
+            rectsTimer ??= setTimeout(() => {
+              rectsTimer = null;
+              postAllRects();
+            }, RECTS_INTERVAL_MS);
+          });
+    pageSize?.observe(document.body);
+
     /* ───── Inbound: editor → preview ───── */
 
     function onMessage(e: MessageEvent): void {
@@ -520,27 +546,9 @@ export function SchneidersPreviewBridge(): null {
           applySelected(next);
           break;
         }
-        case "request_all_rects": {
-          const nodes = Array.from(
-            document.querySelectorAll("[data-section-id]"),
-          ) as HTMLElement[];
-          const rects = nodes
-            .map((n) => {
-              const id = n.dataset.sectionId;
-              return id
-                ? {
-                    section_id: id,
-                    rect: rectToJSON(n.getBoundingClientRect()),
-                  }
-                : null;
-            })
-            .filter(
-              (r): r is { section_id: string; rect: DOMRectInit } =>
-                r !== null,
-            );
-          post({ source: "schn-preview", type: "all_rects", rects });
+        case "request_all_rects":
+          postAllRects();
           break;
-        }
         case "ping":
           post({ source: "schn-preview", type: "pong" });
           break;
@@ -567,6 +575,8 @@ export function SchneidersPreviewBridge(): null {
       }
       inlineCleanup?.();
       if (debounceTimer) clearTimeout(debounceTimer);
+      pageSize?.disconnect();
+      if (rectsTimer) clearTimeout(rectsTimer);
       styleEl.remove();
       document.removeEventListener("click", onClickCapture, true);
       document.removeEventListener("auxclick", onAuxClick, true);

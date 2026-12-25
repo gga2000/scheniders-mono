@@ -89,6 +89,7 @@ const definition: SectionDefinition<Props> = {
     en: "A wall of parts the shopper swaps or leaves out, with one total and one button.",
     ar: "قطع يبدّلها الزبون أو يشيلها، ويا مجموع واحد وزر واحد.",
   },
+  showsWhen: { en: "Needs 2 parts, each a category with products sold without a choice of colour or size.", ar: "يحتاج قطعتين، وكل قطعة تصنيف بيه منتجات تنباع بدون اختيار لون أو قياس.", at: "categories" },
   thumbnail: "/sections/setup_builder.svg",
   valid_on: ["home", "category"],
   schema,

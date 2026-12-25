@@ -894,6 +894,40 @@ export const listCategoryProductIds = cache(
 );
 
 /**
+ * What a header's menu says about each category: how many products it holds,
+ * and the photo of the first that has one. Read from the whole store, not the
+ * page's own products, so the menu is the same on every page. The menu is
+ * enrichment: a failed read leaves the categories out of it.
+ */
+export const listCategoryCovers = cache(
+  (tenantId: string): Promise<Record<string, { count: number; image: string | null }>> =>
+    publicCache(["listCategoryCovers", tenantId], async (supabase) => {
+      const { data, error } = await supabase
+        .from("product_categories")
+        .select("category_id, products!inner(image_url, display_order)")
+        .eq("tenant_id", tenantId)
+        .eq("products.status", "active")
+        .eq("products.is_visible", true)
+        .eq("products.is_archived", false)
+        .not("products.is_supply", "is", true)
+        .order("products(display_order)", { ascending: true });
+
+      if (error) {
+        console.error("[queries.listCategoryCovers]", error);
+        return {};
+      }
+
+      const covers: Record<string, { count: number; image: string | null }> = {};
+      for (const row of data ?? []) {
+        const cover = (covers[row.category_id] ??= { count: 0, image: null });
+        cover.count += 1;
+        cover.image ??= row.products.image_url;
+      }
+      return covers;
+    }),
+);
+
+/**
  * Best discount in the WHOLE catalogue, as a whole percent.
  *
  * The hero's "up to N% off" is a claim about everything the shop sells,

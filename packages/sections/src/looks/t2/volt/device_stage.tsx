@@ -81,6 +81,7 @@ const definition: SectionDefinition<Props> = {
     en: "One big device at a time with its numbers and price; swipe for the next.",
     ar: "جهاز واحد كبير ويا أرقامه وسعره، واسحب للي بعده.",
   },
+  showsWhen: { en: "Needs a product with a photo.", ar: "يحتاج منتج عليه صورة.", at: "products" },
   thumbnail: "/sections/device_stage.svg",
   valid_on: ["home"],
   schema,

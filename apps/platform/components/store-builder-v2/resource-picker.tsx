@@ -14,7 +14,7 @@ import { useMemo, useState, type ReactElement } from "react";
 import Image from "next/image";
 import { ArrowDown, ArrowUp, ChevronDown, GripVertical, Search, X } from "lucide-react";
 import { resolveI18n, type LocaleCode } from "@scheniders/shared";
-import { STRINGS, t as tx } from "@/lib/editor-i18n";
+import { STRINGS, t as tx, tFormat } from "@/lib/editor-i18n";
 import {
     LINK_PAGES,
     buildHref,
@@ -39,27 +39,31 @@ function Label({ children }: { children: React.ReactNode }) {
     return <span className="mb-1 block text-left! text-xs font-medium text-muted-foreground">{children}</span>;
 }
 
-/** Thumbnail + name row, shared by both entity pickers. */
-function ResourceRow({
+/** Thumbnail + name row, shared by the entity pickers. */
+export function ResourceRow({
     image,
     name,
     note,
     muted,
+    small = false,
 }: {
     image?: string | null;
     name: string;
     note?: string;
     muted?: boolean;
+    /** In a pill: a smaller photo, and no empty square without one. */
+    small?: boolean;
 }) {
+    const box = small ? "h-5 w-5 rounded-full" : "h-7 w-7 rounded";
     return (
-        <span className="flex min-w-0 items-center gap-2">
+        <span className={cn("flex min-w-0 items-center", small ? "gap-1.5" : "gap-2")}>
             {image ? (
                 // unoptimized: a product or category image can be any URL a
                 // merchant saved, not only hosts in images.remotePatterns, and
                 // an optimized <Image> refuses the rest.
-                <Image src={image} alt="" width={28} height={28} unoptimized className="h-7 w-7 shrink-0 rounded object-cover" />
+                <Image src={image} alt="" width={28} height={28} unoptimized className={cn("shrink-0 object-cover", box)} />
             ) : (
-                <span className="h-7 w-7 shrink-0 rounded bg-muted" />
+                !small && <span className={cn("shrink-0 bg-muted", box)} />
             )}
             <span className={cn("min-w-0 truncate", muted && "text-muted-foreground")}>{name}</span>
             {note && <span className="shrink-0 text-xs text-muted-foreground">· {note}</span>}
@@ -75,7 +79,7 @@ interface Choice {
 }
 
 /** Searchable dropdown over a list of choices. */
-function ChoiceList({
+export function ChoiceList({
     choices,
     onPick,
     locale,
@@ -140,8 +144,13 @@ function toProductChoices(products: BuilderProduct[], locale: LocaleCode): Choic
     }));
 }
 
-function toCategoryChoices(categories: BuilderCategory[]): Choice[] {
-    return categories.map((c) => ({ id: c.id, name: c.name, image_url: c.image_url }));
+function toCategoryChoices(categories: BuilderCategory[], locale: LocaleCode): Choice[] {
+    return categories.map((c) => ({
+        id: c.id,
+        name: c.name,
+        image_url: c.image_url,
+        note: c.in_store ? undefined : tx(STRINGS.picker.hidden_product, locale),
+    }));
 }
 
 /* ─────────────────────────────────────────────────────────────────── */
@@ -226,6 +235,7 @@ export function MultiPicker({
     value,
     onChange,
     choices,
+    max,
     placeholder,
     locale,
     testId,
@@ -234,12 +244,15 @@ export function MultiPicker({
     value: string[] | undefined;
     onChange: (next: string[]) => void;
     choices: Choice[];
+    /** The most the section takes. */
+    max?: number;
     placeholder: string;
     locale: LocaleCode;
     testId?: string;
 }): ReactElement {
     const [open, setOpen] = useState(false);
     const ids = value ?? [];
+    const full = max !== undefined && ids.length >= max;
     const selectedSet = useMemo(() => new Set(ids), [ids]);
 
     // Order matters: these lists drive display order on the storefront.
@@ -253,7 +266,10 @@ export function MultiPicker({
 
     return (
         <div className="space-y-1">
-            <Label>{label}</Label>
+            <Label>
+                {label}
+                {max !== undefined && ` (${tFormat(STRINGS.auto_form.count_of, locale, { count: ids.length, max })})`}
+            </Label>
             <ul className="space-y-1">
                 {ids.length === 0 && (
                     <li className="rounded-lg border border-dashed border-border px-3 py-2 text-sm text-muted-foreground">
@@ -306,16 +322,22 @@ export function MultiPicker({
                 })}
             </ul>
             <div className="relative">
-                <button
-                    type="button"
-                    data-testid={testId}
-                    onClick={() => setOpen((o) => !o)}
-                    aria-expanded={open}
-                    className="mt-1 inline-flex items-center gap-1 rounded-md bg-muted/60 px-2 py-1 text-xs font-semibold hover:bg-muted"
-                >
-                    {placeholder}
-                </button>
-                {open && (
+                {full ? (
+                    <p className="pt-1 text-left! text-[11px] leading-relaxed text-muted-foreground">
+                        {tx(STRINGS.auto_form.list_full, locale)}
+                    </p>
+                ) : (
+                    <button
+                        type="button"
+                        data-testid={testId}
+                        onClick={() => setOpen((o) => !o)}
+                        aria-expanded={open}
+                        className="mt-1 inline-flex items-center gap-1 rounded-md bg-muted/60 px-2 py-1 text-xs font-semibold hover:bg-muted"
+                    >
+                        {placeholder}
+                    </button>
+                )}
+                {open && !full && (
                     <div className="absolute z-20 mt-1 w-full">
                         <ChoiceList
                             choices={choices}
@@ -342,6 +364,7 @@ export function ProductPickerField(props: {
     value: unknown;
     onChange: (next: unknown) => void;
     multiple: boolean;
+    max?: number;
     locale: LocaleCode;
     testId?: string;
 }): ReactElement {
@@ -355,6 +378,7 @@ export function ProductPickerField(props: {
                 value={Array.isArray(props.value) ? (props.value as string[]) : []}
                 onChange={props.onChange}
                 choices={choices}
+                max={props.max}
                 placeholder={tx(STRINGS.picker.choose_products, props.locale)}
                 locale={props.locale}
                 testId={props.testId}
@@ -379,13 +403,14 @@ export function CategoryPickerField(props: {
     value: unknown;
     onChange: (next: unknown) => void;
     multiple: boolean;
+    max?: number;
     /** `slug` fields store the slug; id fields store the id. */
     stores: "id" | "slug";
     locale: LocaleCode;
     testId?: string;
 }): ReactElement {
     const { data: categories = [] } = useBuilderCategories();
-    const choices = useMemo(() => toCategoryChoices(categories), [categories]);
+    const choices = useMemo(() => toCategoryChoices(categories, props.locale), [categories, props.locale]);
 
     if (props.multiple) {
         const stored = Array.isArray(props.value) ? (props.value as string[]) : [];
@@ -408,6 +433,7 @@ export function CategoryPickerField(props: {
                     )
                 }
                 choices={choices}
+                max={props.max}
                 placeholder={tx(STRINGS.picker.choose_categories, props.locale)}
                 locale={props.locale}
                 testId={props.testId}
@@ -439,6 +465,7 @@ export function AttributePickerField(props: {
     value: unknown;
     onChange: (next: unknown) => void;
     multiple: boolean;
+    max?: number;
     locale: LocaleCode;
     testId?: string;
 }): ReactElement {
@@ -465,6 +492,7 @@ export function AttributePickerField(props: {
                 value={Array.isArray(props.value) ? (props.value as string[]) : []}
                 onChange={props.onChange}
                 choices={choices}
+                max={props.max}
                 placeholder={tx(STRINGS.picker.choose_attributes, props.locale)}
                 locale={props.locale}
                 testId={props.testId}

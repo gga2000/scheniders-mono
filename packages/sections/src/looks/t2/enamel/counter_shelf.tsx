@@ -178,6 +178,7 @@ const definition: SectionDefinition<Props> = {
     en: "Your appliances side by side at their real height, from the size on each product.",
     ar: "أجهزتك وحدة يم الثانية بطولها الحقيقي، من قياسات كل منتج.",
   },
+  showsWhen: { en: "Needs 3 products with a photo.", ar: "يحتاج 3 منتجات عليها صور.", at: "products" },
   thumbnail: "/sections/counter_shelf.svg",
   valid_on: ["home"],
   schema,

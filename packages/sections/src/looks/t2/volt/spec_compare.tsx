@@ -82,6 +82,7 @@ const definition: SectionDefinition<Props> = {
     en: "The shopper puts two products side by side and every fact lines up.",
     ar: "الزبون يحط منتجين جنب بعض وكل معلومة تجي قبال الثانية.",
   },
+  showsWhen: { en: "Needs 2 products with a photo and details.", ar: "يحتاج منتجين عليهم صورة ومواصفات.", at: "products" },
   thumbnail: "/sections/spec_compare.svg",
   valid_on: ["home", "category", "product"],
   schema,

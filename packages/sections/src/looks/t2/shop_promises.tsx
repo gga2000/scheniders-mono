@@ -118,6 +118,7 @@ const definition: SectionDefinition<Props> = {
     en: "Your payment, delivery and contact lines in large type with a drawing each, set five ways.",
     ar: "سطور الدفع والتوصيل والتواصل بخط كبير ويا كل سطر رسمة، بخمس أشكال.",
   },
+  showsWhen: { en: "Needs at least one line with words in it.", ar: "يحتاج سطر واحد مكتوب عالأقل." },
   thumbnail: "/sections/shop_promises.svg",
   valid_on: ["home", "product", "category", "cart", "about"],
   schema,

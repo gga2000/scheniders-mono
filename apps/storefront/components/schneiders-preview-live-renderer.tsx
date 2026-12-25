@@ -34,6 +34,7 @@ import { RenderSection, isAutoSection, pageRuntime, withDefaultSections, withFin
 import type { SectionRenderContext } from "@scheniders/sections";
 import { isAllowedParentOrigin, isSafePreviewNavUrl } from "@/lib/preview-origin";
 import { globalSlotInstance, type GlobalSlot } from "@/lib/global-slots";
+import { HtmlLang } from "@/components/html-lang";
 
 export interface SchneidersPreviewLiveRendererProps {
   /** Server-rendered initial config (used until the parent sends an update). */
@@ -188,10 +189,19 @@ export function SchneidersPreviewLiveRenderer({
     />
   );
 
+  // Boxed as the live page boxes them (v2-page and RenderPage): the page's
+  // sections in a <main> that draws no box, each in a wrapper of its own.
+  // The looks lay a page out by those wrappers, so without them the canvas
+  // shows a product page in one column that shoppers see in two.
   return (
     <>
+      <HtmlLang lang={runtime.locale} />
       {chrome(TOP_SLOTS).map((instance) => render(instance, runtime, false))}
-      {pageSections.map((instance) => render(instance, sectionRuntime, pageIsEmpty || isAutoSection(instance)))}
+      <main id="main" className="contents">
+        {pageSections.map((instance) => (
+          <div key={instance.id}>{render(instance, sectionRuntime, pageIsEmpty || isAutoSection(instance))}</div>
+        ))}
+      </main>
       {chrome(BOTTOM_SLOTS).map((instance) => render(instance, runtime, false))}
     </>
   );

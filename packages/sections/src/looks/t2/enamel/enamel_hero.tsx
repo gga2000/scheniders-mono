@@ -114,6 +114,7 @@ const definition: SectionDefinition<Props> = {
     en: "One photo of the room, a big enamel plate with your line, and your sections on small plates.",
     ar: "صورة للمكان، ولوحة كبيرة عليها جملتك، وأقسامك على لوحات صغيرة.",
   },
+  showsWhen: { en: "Needs a photo of the place, a headline, or a product with a photo.", ar: "يحتاج صورة للمكان، أو جملة، أو منتج عليه صورة." },
   thumbnail: "/sections/enamel_hero.svg",
   valid_on: ["home"],
   schema,

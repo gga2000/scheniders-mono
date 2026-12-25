@@ -18,14 +18,14 @@ vi.mock("@/hooks/use-builder-resources", () => ({
     }),
     useBuilderCategories: () => ({
         data: [
-            { id: "c1", name: "بن", slug: "beans", image_url: null },
-            { id: "c2", name: "بلا رابط", slug: null, image_url: null },
+            { id: "c1", name: "بن", slug: "beans", image_url: null, in_store: true },
+            { id: "c2", name: "بلا رابط", slug: null, image_url: null, in_store: true },
         ],
     }),
     useBuilderAttributes: () => ({ data: [] }),
 }));
 
-import { LinkPickerField } from "./resource-picker";
+import { LinkPickerField, ProductPickerField } from "./resource-picker";
 
 afterEach(cleanup);
 
@@ -153,5 +153,26 @@ describe("LinkPickerField — what a stored link shows", () => {
         const select = control() as HTMLSelectElement;
         expect(select.value).toBe("discontinued-blend");
         expect(select.selectedOptions[0]?.textContent).toContain("discontinued-blend");
+    });
+});
+
+describe("ProductPickerField — several products", () => {
+    const field = (value: string[], max?: number) =>
+        render(<ProductPickerField label="Products" value={value} onChange={() => {}} multiple max={max} locale="en" testId="pick" />);
+
+    it("stops offering more once the section has all it shows", () => {
+        field(["p1", "p2"], 2);
+        expect(screen.getByText(/2 of 2/)).toBeTruthy();
+        expect(screen.queryByTestId("pick")).toBeNull();
+        expect(screen.getByText(/Remove one/)).toBeTruthy();
+    });
+
+    it("keeps offering below the limit, and without one", () => {
+        field(["p1"], 2);
+        expect(screen.getByTestId("pick")).toBeTruthy();
+        cleanup();
+        field(["p1", "p2", "p3"]);
+        expect(screen.getByTestId("pick")).toBeTruthy();
+        expect(screen.queryByText(/ of /)).toBeNull();
     });
 });

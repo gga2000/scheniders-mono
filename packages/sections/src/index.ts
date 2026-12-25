@@ -141,6 +141,7 @@ export {
 } from "./_registry";
 export type {
   SectionDefinition,
+  SectionNeeds,
   SectionRenderContext,
   AnySectionDefinition,
 } from "./_types";
@@ -268,4 +269,5 @@ export const BUILTIN_SECTIONS = [
 ];
 
 export { RenderSection, RenderPage, pageRuntime } from "./RenderSection";
+export { parseSectionProps } from "./_parse-props";
 export { setFunnelSink, type FunnelEvent, type FunnelEventType } from "./helpers/pixels";

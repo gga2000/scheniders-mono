@@ -94,6 +94,7 @@ const definition: SectionDefinition<Props> = {
     en: "Jobs as big tabs, and a quick order list of the tools for each one.",
     ar: "الشغل كأزرار كبيرة، وتحتها قائمة طلب سريعة بعدّة كل شغل.",
   },
+  showsWhen: { en: "Needs 2 jobs, each with products in its category.", ar: "يحتاج شغلين، وبتصنيف كل شغل منتجات.", at: "categories" },
   thumbnail: "/sections/job_picker.svg",
   valid_on: ["home"],
   schema,

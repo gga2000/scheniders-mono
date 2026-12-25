@@ -17,6 +17,7 @@ import { FunnelBeacon } from "./funnel-beacon";
 import { SeenRecorder } from "./seen-recorder";
 import { SpeedBeacon } from "./speed-beacon";
 import { findingFor } from "@/lib/finding";
+import { menuCovers } from "@/lib/page-data";
 import { speedPageOf } from "@/lib/store-speed";
 import { SectionReveal } from "./section-reveal";
 import { PoweredByFermi } from "./powered-by-fermi";
@@ -137,9 +138,8 @@ export async function V2Page({
   // client section's `ctx` is serialised into the RSC payload, so handing it
   // the whole row would ship the entire page tree to the browser on every
   // request. `toSectionTenant` keeps exactly the fields sections read.
-  const sectionCtx: Omit<SectionRenderContext, "runtime"> = {
-    ...renderCtx,
-    finding: await findingFor({
+  const [finding, category_covers] = await Promise.all([
+    findingFor({
       tenantId: renderCtx.tenant.id,
       v2,
       page,
@@ -147,6 +147,12 @@ export async function V2Page({
       productId: runtime.product_id,
       seenCookie: c.get(SEEN_COOKIE)?.value,
     }),
+    menuCovers(renderCtx.tenant.id, v2.globals),
+  ]);
+  const sectionCtx: Omit<SectionRenderContext, "runtime"> = {
+    ...renderCtx,
+    finding,
+    category_covers,
     tenant: toSectionTenant(renderCtx.tenant, v2.brand_kit?.identity),
     // Published guides, resolved once here rather than at each of the ~19
     // routes. Summaries only, for the same reason the tenant is pruned: a

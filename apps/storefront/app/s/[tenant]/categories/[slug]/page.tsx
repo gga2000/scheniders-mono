@@ -1,11 +1,7 @@
 import type { Metadata } from "next";
 import { resolveStoreTenant, requireCategory } from "@/lib/route-guards";
-import {
-  getCategoryBySlug,
-  listCategories,
-  listProducts,
-  listProductsInCategory,
-} from "@/lib/queries";
+import { getCategoryBySlug, listCategories } from "@/lib/queries";
+import { loadCategoryProducts } from "@/lib/page-data";
 import { StoreHeader } from "@/components/storefront/StoreHeader";
 import { StoreFooter } from "@/components/storefront/StoreFooter";
 import { ProductCard } from "@/components/storefront/ProductCard";
@@ -44,19 +40,10 @@ export default async function CategoryPage({ params }: Props) {
   // the merchant's redirect (N3) — so here it is a cached, narrowed read.
   const { tenant, category } = await requireCategory(tenantParam, slug);
 
-  // Fetch both membership sources: the product_categories junction (multi-category)
-  // and the legacy products.category_id primary-category filter. Stores that never
-  // populated the junction table still get their full legacy list.
-  const [junctionProducts, legacyProducts, categories] = await Promise.all([
-    listProductsInCategory(tenant.id, category.id, { withAttributes: true }),
-    listProducts(tenant.id, { categoryId: category.id, withAttributes: true }),
+  const [products, categories] = await Promise.all([
+    loadCategoryProducts(tenant.id, category.id),
     listCategories(tenant.id),
   ]);
-  const seen = new Set(junctionProducts.map((p) => p.id));
-  const products = [
-    ...junctionProducts,
-    ...legacyProducts.filter((p) => !seen.has(p.id)),
-  ];
 
   const v2 = tenant.store_config_v2 ?? null;
   const v2Page = pickV2Page(v2, "category");

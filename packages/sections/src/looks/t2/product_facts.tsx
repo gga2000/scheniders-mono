@@ -94,6 +94,7 @@ const definition: SectionDefinition<Props> = {
     en: "The product's description, then its facts as tiles, a list or a maker's plate.",
     ar: "وصف المنتج، وبعده مواصفاته كمربعات أو قائمة أو لوحة مصنع.",
   },
+  showsWhen: { en: "Shows on products that have a description, details or notes.", ar: "يظهر بالمنتجات اللي عليها وصف أو مواصفات أو ملاحظات.", at: "products", waitsFor: "product" },
   thumbnail: "/sections/product_facts.svg",
   valid_on: ["product"],
   schema,

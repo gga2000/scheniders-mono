@@ -110,6 +110,7 @@ const definition: SectionDefinition<Props> = {
     en: "The shop's sections as tiles of different sizes, each with a product photo.",
     ar: "أقسام المتجر كمربعات بأحجام مختلفة، وبكل واحد صورة منتج.",
   },
+  showsWhen: { en: "Needs 2 categories with products in them.", ar: "يحتاج تصنيفين بيهم منتجات.", at: "categories" },
   thumbnail: "/sections/bento_links.svg",
   valid_on: ["home", "category", "search"],
   schema,

@@ -87,6 +87,7 @@ const definition: SectionDefinition<Props> = {
     en: "Your sections in very large type on a road sign, each with its number of products.",
     ar: "أقسامك بخط كبير على لوحة طريق، ويم كل قسم عدد منتجاته.",
   },
+  showsWhen: { en: "Needs 2 categories with products in them.", ar: "يحتاج تصنيفين بيهم منتجات.", at: "categories" },
   thumbnail: "/sections/route_list.svg",
   valid_on: ["home"],
   schema,
