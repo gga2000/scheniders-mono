@@ -1,4 +1,4 @@
-import { usePaintFirstOrders } from "./first-orders";
+import { usePaintFirstText } from "@/hooks/use-first-text";
 import { OrderRowsSkeleton, SKELETON_BLOCK, SKELETON_LINE } from "./order-rows-skeleton";
 
 /**
@@ -8,7 +8,7 @@ import { OrderRowsSkeleton, SKELETON_BLOCK, SKELETON_LINE } from "./order-rows-s
  * The card outlines hold the first orders as soon as they are read.
  */
 export function OrdersPageSkeleton() {
-    usePaintFirstOrders();
+    usePaintFirstText();
     const block = SKELETON_BLOCK;
     return (
         <div className="min-h-screen p-4 md:p-6 lg:p-8" aria-busy="true">

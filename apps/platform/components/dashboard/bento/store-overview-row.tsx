@@ -3,6 +3,7 @@
 import { useId, useMemo } from "react";
 import { RollingNumber } from "@scheniders/ui/rolling-number";
 import { useLanguage } from "@/hooks/use-language";
+import { useFirstTextWasShown } from "@/hooks/use-first-text";
 import { useStoreOverview } from "@/hooks/use-store-overview";
 import { useFinancialVisibility } from "@/components/providers/financial-visibility-provider";
 import { WidgetLoadError, WidgetPending } from "@/components/dashboard/widget-query-state";
@@ -78,7 +79,7 @@ const PERIOD: Record<Exclude<DateRangeKey, "all">, string> = {
     "30d": "dashboard.pipeline.period.30d",
 };
 
-function MetricCard({ metric, moneyOn, range, period }: { metric: OverviewMetric; moneyOn: boolean; range: DateRangeKey; period: string }) {
+function MetricCard({ metric, moneyOn, range, period, alreadyRead }: { metric: OverviewMetric; moneyOn: boolean; range: DateRangeKey; period: string; alreadyRead: boolean }) {
     const { t } = useLanguage();
     const hidden = MONEY.has(metric.key) && !moneyOn;
     const label = t(`dashboard.overview.${metric.key}`);
@@ -93,7 +94,7 @@ function MetricCard({ metric, moneyOn, range, period }: { metric: OverviewMetric
             <div className="flex items-end justify-between gap-3">
                 <div className="min-w-0">
                     <p className="m-0 -mb-1.5 truncate pb-1.5 text-[28px] font-semibold leading-none tracking-[-0.03em] text-foreground">
-                        {hidden ? FINANCIAL_MASK : <RollingNumber from={0} value={metric.value} format={FORMAT[metric.key]} />}
+                        {hidden ? FINANCIAL_MASK : <RollingNumber from={alreadyRead ? undefined : 0} value={metric.value} format={FORMAT[metric.key]} />}
                     </p>
                     {/* A money delta would leak the hidden figure, so it hides with it (COR-D7). */}
                     <p className="m-0 mt-2 flex min-h-[18px] items-center gap-1.5 text-[12px] text-[var(--foreground-muted)]">
@@ -117,6 +118,7 @@ export function StoreOverviewRow({ range }: { range: DateRangeKey }) {
     const { t, language } = useLanguage();
     const { revealed, canReveal } = useFinancialVisibility();
     const query = useStoreOverview();
+    const alreadyRead = useFirstTextWasShown("home");
     const metrics = useMemo(() => (query.data ? storeOverviewMetrics(query.data, range) : null), [query.data, range]);
     const start = query.data ? storeLogStart(query.data) : null;
     // «الكل» is every day since the log's first visit or order, at most the 60 it keeps.
@@ -142,7 +144,7 @@ export function StoreOverviewRow({ range }: { range: DateRangeKey }) {
     return (
         <section aria-label={t("dashboard.overview.title")} className={GRID}>
             {metrics.map((metric) => (
-                <MetricCard key={metric.key} metric={metric} moneyOn={revealed && canReveal} range={range} period={period} />
+                <MetricCard key={metric.key} metric={metric} moneyOn={revealed && canReveal} range={range} period={period} alreadyRead={alreadyRead} />
             ))}
         </section>
     );
