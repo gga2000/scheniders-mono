@@ -1,0 +1,8 @@
+/* The orders wall: what moves on it besides the map's light, the number and the hill. */
+@media (prefers-reduced-motion: no-preference) {
+    .wall-newest { animation: wall-newest var(--motion-spread) var(--motion-ease-out); }
+    .country-name { animation: motion-fade-in var(--motion-slow) var(--motion-ease-out) 120ms backwards; }
+    .country-name[data-out] { animation: wall-name-out var(--motion-slow) var(--motion-ease-move) forwards; }
+}
+@keyframes wall-newest { from { opacity: 0; transform: translateY(40%); } }
+@keyframes wall-name-out { to { opacity: 0; } }

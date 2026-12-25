@@ -7423,6 +7423,11 @@ export const en: Record<string, string> = {
     "toast.statusUpdatedDescCount": "{count} orders marked as {status}",
 
     // ── Map ──
+    "wall.open": "Show it on the shop screen",
+    "wall.empty": "Today's first order lights up its governorate here.",
+    "wall.week": "Orders in the last 7 days",
+    "wall.full": "Full screen",
+    "wall.small": "Leave full screen",
     "map.title": "Governorate Map",
     "map.description": "Order distribution across Iraqi governorates",
     "map.orders": "orders",

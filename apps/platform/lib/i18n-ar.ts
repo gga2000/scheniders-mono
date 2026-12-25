@@ -8355,6 +8355,11 @@ export const ar: Record<string, string> = {
     "toast.statusUpdatedDescCount.many": "{count} طلب صار {status}",
 
     // ── Map ──
+    "wall.open": "اعرضها على شاشة المحل",
+    "wall.empty": "أول طلب اليوم يضوّي محافظته هنا.",
+    "wall.week": "الطلبات بآخر 7 أيام",
+    "wall.full": "شاشة كاملة",
+    "wall.small": "اطلع من الشاشة الكاملة",
     "map.title": "خريطة المحافظات",
     "map.description": "توزيع الطلبات على المحافظات العراقية",
     "map.orders": "طلب",
