@@ -88,6 +88,13 @@ describe("primeWork", () => {
         expect(primeNextStep("settle", parts.a, can).action).toBe("fix");
     });
 
+    it("lists an order opened again after Prime closed its parcel", () => {
+        expect(primeWork(data({ a: view({ status: "DELIVERED", stepCode: "DLEIVERD", statusChangedAt: ago(10) }) }), fast)).toMatchObject([{ orderId: "a", kind: "settle" }]);
+        const deleted = { a: view({ cancelledAt: ago(3) }) };
+        expect(primeWork(data(deleted), fast)).toMatchObject([{ orderId: "a", kind: "cancelled_by_prime" }]);
+        expect(primeWork(data(deleted, { status: "confirmed" }), fast)).toEqual([]);
+    });
+
     it("counts a resend as a new trip and leaves closed orders alone", () => {
         expect(primeWork(data({ a: view({ sentAt: ago(6), resentAt: ago(1) }) }), fast)).toEqual([]);
         expect(primeWork(data({ a: view({ sentAt: ago(6) }) }, { status: "completed" }), fast)).toEqual([]);
