@@ -7,9 +7,10 @@ import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
 import { AddButton } from "../add.lazy";
 import { cardFacts, flow, t2String, toAddItem, WIDE_BOX } from "../kit";
-import { LiftFilter, Pic } from "../pic";
+import { LiftFilter } from "../pic";
 import { Paint } from "../paint";
 import { WORKSHOP_PARTS } from "./css";
+import { Hung } from "./hung";
 
 function WorkshopCard({ product, locale, index, priority, lowStockThreshold }: LookCardProps) {
   const f = cardFacts(product, lowStockThreshold);
@@ -21,7 +22,7 @@ function WorkshopCard({ product, locale, index, priority, lowStockThreshold }: L
       <span aria-hidden="true" className="ws-hook mx-auto block" />
       <div className="relative -mt-2.5 aspect-square">
         <div className="ws-nudge absolute inset-0">
-          <Pic src={product.image_url} alt="" mode="lift" priority={priority} sizes="(max-width:1024px) 48vw, 24vw" className={cn(f.soldOut && "opacity-40 grayscale")} />
+          <Hung src={product.image_url} priority={priority} sizes="(max-width:1024px) 48vw, 24vw" className={cn(f.soldOut && "opacity-40 grayscale")} />
         </div>
       </div>
       <div className={cn("ws-tag relative -mt-1 flex flex-1 flex-col px-3.5 pb-3.5 pt-7 text-center lg:px-5 lg:pb-5")}>

@@ -7,7 +7,7 @@ import { readsRtl } from "../../../helpers/reading";
 import { cn } from "../../../helpers/utils";
 import { T2Icon } from "../icons";
 import { flow, t2String } from "../kit";
-import { Pic } from "../pic";
+import { isCutOut, Pic } from "../pic";
 
 export interface FitItem {
   id: string;
@@ -87,7 +87,7 @@ export function FitFinderClient({ items, locale, heading, sub }: { items: FitIte
                 key={shown.id}
                 href={shown.href}
                 aria-label={shown.name}
-                className="absolute inset-x-0 bottom-0 mx-auto block mix-blend-multiply motion-safe:animate-[en-stand_.35s_ease-out_both]"
+                className={cn("absolute inset-x-0 bottom-0 mx-auto block motion-safe:animate-[en-stand_.35s_ease-out_both]", isCutOut(shown.image) && "mix-blend-multiply")}
                 style={{ width: cm(shown.width), height: cm(shown.height) }}
               >
                 <Pic src={shown.image} alt="" sizes="360px" className="object-bottom" />
@@ -111,7 +111,7 @@ export function FitFinderClient({ items, locale, heading, sub }: { items: FitIte
                     onClick={() => setPicked(i.id)}
                     className={cn("relative block h-[72px] w-[72px] rounded-full bg-bk-surface lg:h-16 lg:w-16", i.id === shown.id ? "shadow-[inset_0_0_0_3px_var(--bk-primary)]" : "shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--bk-ink)_25%,transparent)]")}
                   >
-                    <span className="absolute inset-[15px]">
+                    <span className={cn("absolute", isCutOut(i.image) ? "inset-[15px]" : "inset-[6px] overflow-hidden rounded-full")}>
                       <Pic src={i.image} alt="" sizes="72px" />
                     </span>
                   </button>

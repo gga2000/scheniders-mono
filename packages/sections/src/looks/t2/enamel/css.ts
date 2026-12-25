@@ -1,7 +1,7 @@
 // Enamel's page-wide skin: the awning edge, the checkered floor and the
 // enamel plate, the three things this shop is made of.
 
-import { PRODUCT_PAGE_CSS } from "../page-skin";
+import { CUT_OUT, PRODUCT_PAGE_CSS } from "../page-skin";
 
 /** The drawings; every section that uses one carries them (see paint.tsx). */
 export const ENAMEL_PARTS = `
@@ -37,7 +37,7 @@ export const ENAMEL_CSS = `
 [data-section-type="pdp_gallery"] section{padding-inline:0}
 [data-store-root] :is([data-section-type="cart_line_items"],[data-section-type="checkout_form"],[data-section-type="pdp_gallery"],[data-section-type="order_tracker"],[data-section-type="policy_content"]){padding-top:22px}
 [data-section-type="pdp_gallery"] section *:not(button,button *){background-color:transparent;border-radius:0;box-shadow:none}
-[data-section-type="pdp_gallery"] img{mix-blend-mode:multiply;padding:7%}
+[data-section-type="pdp_gallery"] img${CUT_OUT}{mix-blend-mode:multiply;padding:7%}
 :is([data-section-type="cart_line_items"],[data-section-type="cart_summary"],[data-section-type="checkout_form"],[data-section-type="checkout_order_summary"]) :not(h1,h2,[class*="material"]){font-family:var(--bk-font-body)!important}
 [data-section-type="accordion_richtext"] button{font-family:var(--bk-font-body)!important}
 [data-section-type="pdp_add_to_cart"] section button[type=button].w-full{min-height:62px;font-size:19px;border-radius:999px!important;box-shadow:inset 0 0 0 4px var(--bk-primary),inset 0 0 0 5.5px color-mix(in srgb,var(--bk-surface) 70%,transparent)}

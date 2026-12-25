@@ -14,6 +14,8 @@ interface SummaryCardProps {
     footer?: ReactNode;
     className?: string;
     testId?: string;
+    /** Where a «دليلك» tour stop points (data-guide). */
+    guide?: string;
     /** Lets a link elsewhere on the page scroll to this card. */
     id?: string;
 }
@@ -44,13 +46,14 @@ export function SummaryPanel({ children, testId }: { children: ReactNode; testId
 }
 
 /** A white card of the summary page: a plain title (its explanation behind an info icon), then the content. */
-export function SummaryCard({ title, sub, textDir, action, children, footer, className, testId, id }: SummaryCardProps) {
+export function SummaryCard({ title, sub, textDir, action, children, footer, className, testId, guide, id }: SummaryCardProps) {
     const inPanel = useContext(InPanel);
     return (
         <section
             id={id}
             className={cn("flex scroll-mt-6 flex-col p-5 lg:p-6", !inPanel && "rounded-2xl border border-[var(--card-border)] bg-[var(--card-bg)]", className)}
             data-testid={testId}
+            data-guide={guide}
         >
             <header className="mb-4 flex items-start justify-between gap-4">
                 <div className="min-w-0">

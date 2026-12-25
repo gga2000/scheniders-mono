@@ -5,7 +5,7 @@ import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
 import { T2Icon } from "../icons";
 import { flow, t2String } from "../kit";
-import { Pic } from "../pic";
+import { isCutOut, Pic } from "../pic";
 import { useSnap } from "../use-snap";
 
 export interface StageSlide {
@@ -27,26 +27,30 @@ export function DeviceStageClient({ slides, cta, locale }: { slides: StageSlide[
   return (
     <section className={cn("relative px-2 lg:px-4", flow(locale))}>
       <div ref={ref} className="volt-track mx-auto flex max-w-[92rem] snap-x snap-mandatory gap-1.5 overflow-x-auto lg:gap-2">
-        {slides.map((s, i) => (
-          <article key={s.id} className="grid h-[min(calc(100svh_-_80px),780px)] min-h-[560px] w-full shrink-0 snap-center grid-rows-[1fr_auto] gap-1.5 lg:h-[min(calc(100svh_-_96px),820px)] lg:grid-cols-[5fr_6fr] lg:gap-2">
-            <div className="relative col-start-1 row-start-1 overflow-hidden rounded-[28px] bg-bk-surface-alt lg:col-start-2 lg:row-span-2">
+        {slides.map((s, i) => {
+          // A cut-out leaves room for the line; a shop's own photo fills its
+          // tile, so on a phone the line takes a tile above it.
+          const own = !s.scene && !isCutOut(s.image);
+          return (
+          <article key={s.id} className={cn("grid h-[min(calc(100svh_-_80px),780px)] min-h-[560px] w-full shrink-0 snap-center gap-1.5 lg:h-[min(calc(100svh_-_96px),820px)] lg:grid-cols-[5fr_6fr] lg:grid-rows-[1fr_auto] lg:gap-2", own ? "grid-rows-[auto_1fr_auto]" : "grid-rows-[1fr_auto]")}>
+            <div className={cn("relative col-start-1 overflow-hidden rounded-[28px] bg-bk-surface-alt lg:col-start-2 lg:row-span-2 lg:row-start-1", own ? "row-start-2" : "row-start-1")}>
               <Pic
                 src={s.image}
                 alt={s.name}
                 mode={s.scene ? "fill" : "cut"}
                 priority={i === 0}
                 sizes="(max-width:1024px) 100vw, 55vw"
-                className={cn(s.scene ? "object-[50%_70%]" : "translate-y-[8%] scale-125 p-4 lg:translate-y-0 lg:scale-100 lg:p-14", i === 0 && "volt-photo")}
+                className={cn(s.scene ? "object-[50%_70%]" : !own && "translate-y-[8%] scale-125 p-4 lg:translate-y-0 lg:scale-100 lg:p-14", i === 0 && "volt-photo")}
               />
             </div>
-            {/* On a phone the line sits on the photo; on a computer it has a tile of its own. */}
-            <div className="pointer-events-none row-start-1 px-5 pt-6 max-lg:relative max-lg:col-start-1 lg:col-start-1 lg:flex lg:flex-col lg:justify-between lg:rounded-[28px] lg:bg-bk-surface-alt lg:p-10">
+            {/* On a phone the line sits on a cut-out; on a computer it always has a tile of its own. */}
+            <div className={cn("pointer-events-none row-start-1 px-5 pt-6 max-lg:relative max-lg:col-start-1 lg:col-start-1", own && "rounded-[28px] bg-bk-surface-alt pb-5", "lg:flex lg:flex-col lg:justify-between lg:rounded-[28px] lg:bg-bk-surface-alt lg:p-10")}>
               <h2 className={cn("text-balance lg:max-w-[9ch] font-bk-display text-[clamp(44px,14.5vw,68px)] font-bold leading-[1.12] lg:text-[clamp(72px,9.6vw,164px)]", i === 0 && "volt-in", s.title.length > 18 && "text-[clamp(34px,10vw,48px)] lg:text-[clamp(48px,5vw,84px)]")}>
                 {s.title}
               </h2>
               {s.title !== s.name && <p className="mt-2 hidden font-bk-body text-xl font-medium lg:block">{s.name}</p>}
             </div>
-            <div className="col-start-1 row-start-2 overflow-hidden rounded-[28px] bg-bk-ink text-bk-surface">
+            <div className={cn("col-start-1 overflow-hidden rounded-[28px] bg-bk-ink text-bk-surface lg:row-start-2", own ? "row-start-3" : "row-start-2")}>
               {s.specs.length > 0 && (
                 <dl className="flex divide-x divide-bk-surface/15 border-b border-bk-surface/15 [&>div:first-child]:border-s-0">
                   {s.specs.map((x) => (
@@ -71,7 +75,8 @@ export function DeviceStageClient({ slides, cta, locale }: { slides: StageSlide[
               </StoreLink>
             </div>
           </article>
-        ))}
+          );
+        })}
       </div>
       {many && (
         <div className="mx-auto mt-1 flex max-w-[92rem] items-center justify-center">

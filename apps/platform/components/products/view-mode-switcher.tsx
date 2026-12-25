@@ -47,14 +47,14 @@ export function ViewModeSwitcher({ canSeeHeatmap }: ViewModeSwitcherProps) {
     const activeMore = more.find((v) => v.mode === viewMode);
 
     return (
-        <div className="flex items-center bg-[var(--background)] rounded-xl p-1 border border-[var(--card-border)]">
+        <div className="flex h-10 items-center bg-[var(--background)] rounded-xl p-1 border border-[var(--card-border)]">
             {PRIMARY.map(({ mode, icon: Icon, label }) => (
                 <button
                     key={mode}
                     type="button"
                     onClick={() => setViewMode(mode)}
                     className={cn(
-                        "relative p-2 rounded-lg transition-all before:absolute before:-inset-1.5 before:content-['']",
+                        "relative flex h-full w-8 items-center justify-center rounded-lg transition-all before:absolute before:-inset-1.5 before:content-['']",
                         viewMode === mode ? "bg-[var(--ink)] text-white" : "text-muted hover:text-foreground"
                     )}
                     title={t(label)}
@@ -69,7 +69,7 @@ export function ViewModeSwitcher({ canSeeHeatmap }: ViewModeSwitcherProps) {
                     <button
                         type="button"
                         className={cn(
-                            "flex items-center gap-1.5 px-2.5 py-2 rounded-lg text-sm transition-all",
+                            "flex items-center gap-1.5 h-full px-2.5 rounded-lg text-sm transition-all",
                             activeMore ? "bg-[var(--ink)] text-white" : "text-muted hover:text-foreground"
                         )}
                     >

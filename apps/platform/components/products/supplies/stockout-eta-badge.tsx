@@ -65,7 +65,7 @@ export function StockoutEtaBadge({
         <span
             className={cn(
                 "inline-flex items-center gap-1 rounded-full ring-1 font-medium",
-                big ? "px-2 py-0.5 text-xs" : "px-1.5 py-0.5 text-[10px]",
+                big ? "px-2 py-0.5 text-xs" : "px-1.5 py-0.5 text-[11px]",
                 tone,
                 className
             )}

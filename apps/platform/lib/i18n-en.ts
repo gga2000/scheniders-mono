@@ -32,6 +32,7 @@ import { en as offerResultsEn } from "@/lib/i18n-offer-results.en";
 import { en as offerCodesEn } from "@/lib/i18n-offer-codes.en";
 import { en as orderCodesEn } from "@/lib/i18n-order-codes.en";
 import { en as packingEn } from "@/lib/i18n-packing.en";
+import { en as productPhotosEn } from "@/lib/i18n-product-photos.en";
 import { en as productEditorEn } from "@/lib/i18n-product-editor.en";
 import { en as goalsEn } from "@/lib/i18n-goals.en";
 
@@ -67,6 +68,7 @@ export const en: Record<string, string> = {
     ...offerCodesEn,
     ...orderCodesEn,
     ...packingEn,
+    ...productPhotosEn,
     ...productEditorEn,
     ...goalsEn,
     // ── Navigation ──
@@ -3770,7 +3772,7 @@ export const en: Record<string, string> = {
     // Analytics
     // Keyboard shortcuts
 
-    "products.searchPlaceholder": "Search products...",
+    "products.searchPlaceholder": "Search products",
     "products.selection.selectAll": "Select All",
     "products.selection.selectOne": "Select {name}",
     "products.selection.deselectOne": "Deselect {name}",
@@ -4242,8 +4244,8 @@ export const en: Record<string, string> = {
     "supplies.subtitle": "Packaging, bottles and printed material, deducted automatically by each product's recipe.",
     "supplies.section.supplies": "Supplies",
     "supplies.section.suppliers": "Suppliers",
-    "supplies.search.suppliers": "Search suppliers…  ( / )",
-    "supplies.search.supplies": "Search supplies…  ( / )",
+    "supplies.search.suppliers": "Search suppliers",
+    "supplies.search.supplies": "Search supplies",
     "supplies.sort.label": "Sort supplies",
     "supplies.sort.updated": "Recently updated",
     "supplies.sort.nameAsc": "Name A–Z",
@@ -4295,7 +4297,7 @@ export const en: Record<string, string> = {
     "products.newCategory.placeholder": "Category name",
     "products.newCategory.created": "Created \"{name}\"",
     "products.newCategory.error": "Failed to create category",
-    "products.category.searchPlaceholder": "Search categories...",
+    "products.category.searchPlaceholder": "Search categories",
     "products.category.uncategorized": "Uncategorized",
     "products.category.create": "Create \"{name}\"",
     "products.category.empty": "No categories yet",
@@ -4313,12 +4315,14 @@ export const en: Record<string, string> = {
     "products.views.kanban.overstock": "Overstock",
     "products.views.kanban.value": "Stock at selling price",
     "products.views.kanban.daysSupply": "~{count} days of stock",
+    "products.views.kanban.overYear": "Over a year of stock",
     "products.views.kanban.noSales": "No sales",
-    "products.views.kanban.units": "units",
-    "products.views.heatmap.title": "Margin Heatmap",
+    "products.views.kanban.left": "{n} left",
+    "products.views.kanban.empty": "No products",
+    "products.views.heatmap.emptyLow": "No products under a 15% margin",
     "products.views.heatmap.avgMargin": "Avg margin",
-    "products.views.heatmap.belowThreshold": "below 10%",
-    "products.views.heatmap.negative": "negative",
+    "products.views.heatmap.belowThreshold": "{n} below 10%",
+    "products.views.heatmap.negative": "{n} at a loss",
     "products.views.heatmap.noCost": "No cost data",
     "products.views.heatmap.sortByMargin": "Sort by margin",
     "products.views.heatmap.sortByRevenue": "Sort by revenue",
@@ -5764,6 +5768,8 @@ export const en: Record<string, string> = {
     "settings.biz.save": "Save changes",
     "settings.biz.planName": "{plan} plan",
     "settings.biz.trialLeft": "{count} days left in trial",
+    "settings.biz.trialLeft.zero": "Trial ends today",
+    "settings.biz.trialLeft.one": "1 day left in trial",
     "settings.biz.slug": "Store link",
     "settings.biz.info": "Business info",
     "settings.biz.name": "Business name",
@@ -7316,7 +7322,7 @@ export const en: Record<string, string> = {
 
     // ── Categories V2 ──
     "categories.new": "New category",
-    "categories.search.placeholder": "Search categories, slugs, SKUs…",
+    "categories.search.placeholder": "Search categories, slugs, SKUs",
     "categories.product": "product",
     "categories.products": "products",
     "categories.scheduled": "Scheduled",

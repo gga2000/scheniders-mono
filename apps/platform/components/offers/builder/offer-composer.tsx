@@ -211,7 +211,7 @@ export function OfferComposer({ draft, onChange, products, names, groups, readOn
                                         ? "border-[var(--ink)] bg-[var(--card-bg)] shadow-[0_10px_24px_-18px_rgba(30,30,30,0.6)] dark:border-[#EFFF00]"
                                         : open
                                           ? "border-transparent hover:bg-[var(--card-bg)]"
-                                          : "cursor-default border-transparent opacity-45",
+                                          : "cursor-default border-transparent",
                                 )}
                                 data-testid={`ob-rail-${st}`}
                                 aria-current={here ? "step" : undefined}
@@ -399,7 +399,7 @@ function RewardStep({ draft, set, deliveryFee, typical }: { draft: OfferDraft; s
                                     </span>
                                 ) : (
                                     k === recommended && (
-                                        <span className="rounded-full bg-[#EFFF00] px-2 py-0.5 text-[10px] font-bold text-[#1E1E1E]" data-testid="ob-recommended">
+                                        <span className="rounded-full bg-[#EFFF00] px-2 py-0.5 text-[11px] font-bold text-[#1E1E1E]" data-testid="ob-recommended">
                                             {t("ob.g.recommended")}
                                         </span>
                                     )
