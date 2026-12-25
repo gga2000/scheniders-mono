@@ -197,6 +197,8 @@ export async function answerQuestion(options: {
                 // The person left: nobody would see what the rest finds.
                 signal.throwIfAborted();
                 used.push(call.name);
+                const doing = tools.find((tool) => tool.name === call.name)?.doing;
+                if (doing && ask.doing) emit({ type: "doing", what: doing });
                 const { text, failed } =
                     i < MAX_CALLS_PER_ROUND
                         ? await runTool(tools, ctx, call.name, call.input)

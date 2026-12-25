@@ -377,7 +377,7 @@ html.dark[data-screen="orders"] span.font-mono.tabular-nums[class*="dark:text-re
 /* stock tiles neutral, colour in the number only */
 html.dark[data-screen="orders"] [role=dialog] [class*="rounded-xl"][class*="border"]:is([class*="emerald"],[class*="red"]):not(button):not(#a):not(#b){background:#242320!important;border-color:#34322e!important}
 /* every toggle uses the selected recipe */
-html.dark[data-screen="orders"] [role=dialog] button.rounded-full[class*="bg-foreground"]:not([class*="dark:bg-"]):not(#a):not(#b),html.dark[data-screen="orders"] [role=dialog] button.rounded-full[class*="bg-[var(--ink)]"]:not(#a){background:color-mix(in srgb, var(--primary) 12%, transparent)!important;color:var(--primary)!important;box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--primary) 40%, transparent)!important}
+html.dark[data-screen="orders"] [role=dialog] button.rounded-full:is([class^="bg-foreground"],[class*=" bg-foreground"]):not([class*="dark:bg-"]):not(#a):not(#b),html.dark[data-screen="orders"] [role=dialog] button.rounded-full[class*="bg-[var(--ink)]"]:not(#a){background:color-mix(in srgb, var(--primary) 12%, transparent)!important;color:var(--primary)!important;box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--primary) 40%, transparent)!important}
 html.dark[data-screen="orders"] [role=dialog] button.w-7.h-7.rounded-lg[class*="bg-[var(--ink)]"]:not(#a):not(#b){background:color-mix(in srgb, var(--primary) 12%, transparent)!important;color:var(--primary)!important;box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--primary) 40%, transparent)!important}
 html.dark[data-screen="orders"] [role=dialog] button.w-7.h-7.rounded-lg[class*="bg-[var(--ink)]"] svg{color:var(--primary)!important}
 /* selected cards: crisp hairline, no olive wash */
