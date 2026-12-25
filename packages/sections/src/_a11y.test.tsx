@@ -89,7 +89,7 @@ const storeConfig: Pick<StoreConfigV2, "commerce" | "enabled_locales"> = {
   },
 };
 
-const category: Category = { id: "c1", name: "عطور", slug: "perfume", name_ar: null, name_en: null, display_order: 0, is_visible: true } as Category;
+const category: Category = { id: "c1", name: "عطور", slug: "perfume", name_ar: null, name_en: null, display_order: 0, is_visible: true, image_url: "https://cdn.example.com/c.jpg" } as Category;
 
 const ctx: SectionRenderContext = {
   tenant: { ...fixtureTenant, store_config_v2: storeConfig },
@@ -158,11 +158,42 @@ const RECORDS: Record<string, Record<string, unknown>> = {
 async function violations(root: Element = document.body): Promise<string[]> {
   const result = await axe.run(root, {
     runOnly: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"],
-    rules: { "color-contrast": { enabled: false }, "target-size": { enabled: false } },
+    rules: { "color-contrast": { enabled: false }, "target-size": { enabled: false }, "image-redundant-alt": { enabled: true } },
     resultTypes: ["violations"],
     iframes: false,
   });
-  return result.violations.flatMap((v) => v.nodes.map((n) => `${v.id}: ${n.html.slice(0, 200)}`));
+  return [
+    ...result.violations.flatMap((v) => v.nodes.map((n) => `${v.id}: ${n.html.slice(0, 200)}`)),
+    ...namesReadTwice(root),
+    ...stripsReadTwice(root),
+    ...refusedFieldsWithoutReason(root),
+  ];
+}
+
+const plain = (s: string | null) => (s ?? "").replace(/\s+/g, " ").trim();
+
+/** A link or button whose photo is named with words already written inside it reads those words twice. */
+function namesReadTwice(root: Element): string[] {
+  return [...root.querySelectorAll("a, button")]
+    .filter((control) => !control.hasAttribute("aria-label") && !control.hasAttribute("aria-labelledby"))
+    .flatMap((control) => [...control.querySelectorAll("img")]
+      .filter((img) => plain(img.alt) !== "" && plain(control.textContent).includes(plain(img.alt)))
+      .map((img) => `photo name read twice: ${img.alt}`));
+}
+
+/** A moving strip draws its words again to close the loop; only the first copy is for reading. */
+function stripsReadTwice(root: Element): string[] {
+  return [...root.querySelectorAll(".animate-marquee")].flatMap((strip) => {
+    const words = [...strip.children].filter((copy) => copy.getAttribute("aria-hidden") !== "true").map((copy) => plain(copy.textContent));
+    return words.filter((word, i) => word !== "" && words.indexOf(word) !== i).map((word) => `strip read twice: ${word}`);
+  });
+}
+
+/** A refused field has to carry its reason, or a shopper who comes back to it hears only "invalid". */
+function refusedFieldsWithoutReason(root: Element): string[] {
+  return [...root.querySelectorAll('input[aria-invalid="true"], select[aria-invalid="true"], textarea[aria-invalid="true"]')]
+    .filter((field) => !(field.getAttribute("aria-describedby") ?? "").split(" ").some((id) => id && plain(document.getElementById(id)?.textContent ?? "") !== ""))
+    .map((field) => `refused with no reason tied to it: ${field.getAttribute("name")}`);
 }
 
 async function show(section: AnySectionDefinition, props: unknown, over: Partial<SectionRenderContext> = {}) {
@@ -240,6 +271,19 @@ describe("states a shopper brings about", () => {
     const root = await show(section, props);
     refuse(root);
     await waitFor(() => expect(phone(root)?.getAttribute("aria-invalid")).toBe("true"));
+    expect(await violations(root)).toEqual([]);
+  });
+
+  it("checkout says why under every field it refused", async () => {
+    const root = await show(checkout_form as AnySectionDefinition, checkout_form.defaultProps);
+    const form = phone(root)?.form;
+    if (!form) throw new Error("no order form");
+    // The browser refuses each empty field in turn. Not through a submit:
+    // jsdom answers `:invalid`, which the form asks for, by refusing again.
+    form.querySelector = () => null;
+    for (const field of form.querySelectorAll(":required")) fireEvent.invalid(field);
+    const refused = [...root.querySelectorAll('[aria-invalid="true"]')].map((field) => field.getAttribute("name"));
+    expect(refused).toEqual(["name", "phone", "governorate", "city", "address"]);
     expect(await violations(root)).toEqual([]);
   });
 

@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 import { withSentryConfig } from "@sentry/nextjs/config";
 import { withBotId } from "botid/next/config";
+import { LINK_PREVIEW_BOTS } from "./lib/link-preview-bots";
 import { SAFE_PARENT_ORIGINS } from "./lib/preview-origin";
 
 // Only the store itself and the merchant admin's store-builder preview may
@@ -28,6 +29,8 @@ const ADDRESS_LINK_HEADERS = [
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  // Readers that never run a page: their tags must be in the <head> they get.
+  htmlLimitedBots: LINK_PREVIEW_BOTS,
   async headers() {
     return [
       { source: "/:path*", headers: SECURITY_HEADERS },

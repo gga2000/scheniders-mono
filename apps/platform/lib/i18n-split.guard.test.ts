@@ -21,7 +21,9 @@ import { ar } from "@/lib/i18n-ar";
  *   back the texts of every page (216 KB zipped).
  */
 /** Server code, and the file a production build replaces. */
-const WHOLE_ARABIC = new Set(["app/api/telegram/webhook/route.ts", "lib/page-texts.ts"]);
+const WHOLE_ARABIC = new Set([
+    // Server only: words the page's first text for /api/boot.
+    path.join("lib", "boot", "first-page.ts"),"app/api/telegram/webhook/route.ts", "lib/page-texts.ts"]);
 /** Server code that needs a name in both languages. server-client-boundary.guard.test.ts fails if browser code reaches one. */
 const BOTH_ON_THE_SERVER = new Set(["lib/helper/topics.ts"]);
 const PLURAL = /\.(zero|one|two|few|many)$/;

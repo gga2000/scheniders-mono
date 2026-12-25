@@ -38,6 +38,7 @@ import { withCurrentSearchCopy } from "./search_results_grid.copy";
 const STRINGS = {
   searchLabel: { en: "Search products", ar: "دوّر على منتج", ku: "بۆ بەرهەم بگەڕێ" },
   searchButton: { en: "Search", ar: "بحث", ku: "گەڕان" },
+  results: { en: "Results", ar: "النتائج", ku: "ئەنجامەکان" },
   searchedFor: { en: "You searched for", ar: "دوّرت على", ku: "گەڕایت بۆ" },
   allProducts: { en: "All products", ar: "شوف كل المنتجات", ku: "هەموو بەرهەمەکان" },
   helpTitle: {
@@ -282,6 +283,7 @@ export function SearchResultsGridRender({
           {heading}
         </p>
       )}
+      <h2 className="sr-only">{resolveI18n(STRINGS.results, locale)}</h2>
       <div
         className={`grid ${mobileCols} ${desktopCols} gap-bk-sm sm:gap-bk-md`}
       >
