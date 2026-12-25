@@ -51,6 +51,8 @@ import { usePlanFeature } from "@/hooks/use-plan-feature";
 import { useUpgradeStore } from "@/store/use-upgrade-store";
 import { PlanLockedRow } from "@/components/plans/plan-gate";
 import { PlanBadge } from "@/components/plans/plan-badge";
+import { SectionPictures } from "./section-pictures";
+import type { StorePreviewSource } from "./setting-customer-view";
 import { isPagePart, sectionNeedsLibrary, START_SECTION_TYPES } from "./setting-plan";
 
 /* ─────────────────────────────────────────────────────────────────── */
@@ -66,6 +68,9 @@ export interface SectionPickerProps {
     pageLabel?: string;
     /** Storefront origin used to resolve thumbnail paths. */
     storefrontUrl?: string;
+    /** The shop's preview, for pictures in its own look. Omitted: the
+     *  library's drawings. */
+    preview?: StorePreviewSource;
     /** Called with the freshly-built instance when a valid card is clicked. */
     onAdd: (instance: SectionInstance) => void;
     /** Override the manifest for tests / future codegen integration. */
@@ -153,6 +158,7 @@ export function SectionPicker(props: SectionPickerProps): React.ReactElement | n
         pageId,
         pageLabel,
         storefrontUrl,
+        preview,
         onAdd,
         manifestOverride,
         presets,
@@ -298,7 +304,7 @@ export function SectionPicker(props: SectionPickerProps): React.ReactElement | n
 
             {/* Card — full-screen on mobile, centered modal on desktop */}
             <div
-                className="relative z-10 flex h-full max-h-screen w-full flex-col overflow-hidden border-(--card-border) bg-(--card-bg) shadow-[0_30px_80px_-20px_rgba(0,0,0,0.45)] lg:h-auto lg:max-h-[85vh] lg:max-w-4xl lg:rounded-2xl lg:border"
+                className="relative z-10 flex h-full max-h-screen w-full flex-col overflow-hidden border-(--card-border) bg-(--card-bg) shadow-[0_30px_80px_-20px_rgba(0,0,0,0.45)] lg:h-auto lg:max-h-[85vh] lg:max-w-5xl lg:rounded-2xl lg:border"
                 onClick={(e) => e.stopPropagation()}
             >
                 {/* Header */}
@@ -400,18 +406,17 @@ export function SectionPicker(props: SectionPickerProps): React.ReactElement | n
 
                 {/* Grid body */}
                 <div className="flex-1 overflow-y-auto p-4">
-                    {filtered.length === 0 ? (
-                        <div
-                            data-testid="section-picker-empty"
-                            className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-(--card-border) px-4 py-12 text-center"
-                        >
-                            <p className="text-sm text-foreground/80">
-                                {t(STRINGS.section_picker.empty_search, locale)}
-                            </p>
-                        </div>
-                    ) : (
-                        <>
-                        {!library && (
+                    <SectionPictures source={preview} locale={locale} page_id={pageId} watch={filtered}>
+                        {filtered.length === 0 ? (
+                            <div
+                                data-testid="section-picker-empty"
+                                className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-(--card-border) px-4 py-12 text-center"
+                            >
+                                <p className="text-sm text-foreground/80">
+                                    {t(STRINGS.section_picker.empty_search, locale)}
+                                </p>
+                            </div>
+                        ) : !library ? (
                             <PlanLockedRow
                                 feature="store.sections"
                                 body={tPlan("gate.store.sections.row", {
@@ -420,7 +425,7 @@ export function SectionPicker(props: SectionPickerProps): React.ReactElement | n
                                 })}
                                 className="mb-4"
                             />
-                        )}
+                        ) : null}
                         {/* B4: recently-used shelf — only unfiltered view,
                             only types valid on THIS page. */}
                         {!query && category === "all" && (() => {
@@ -493,8 +498,7 @@ export function SectionPicker(props: SectionPickerProps): React.ReactElement | n
                                 );
                             })}
                         </div>
-                        </>
-                    )}
+                    </SectionPictures>
                 </div>
                 </>
                 ) : (
@@ -749,6 +753,7 @@ function SectionCard({
     testIdPrefix?: string;
 }): React.ReactElement {
     const src = buildThumbnailSrc(entry.thumbnail, storefrontUrl);
+    const pictureId = `${testIdPrefix}-${entry.type}`;
     const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
         // Prefix keeps dnd ids unique when the recents shelf repeats a card.
         id: `${testIdPrefix}-drag-${entry.type}`,
@@ -788,20 +793,27 @@ function SectionCard({
             className={cn(
                 "group relative flex flex-col overflow-hidden rounded-xl border border-(--card-border) bg-(--card-bg) text-left shadow-(--card-shadow) transition-all duration-150",
                 valid
-                    ? "cursor-pointer hover:-translate-y-0.5 hover:border-(--border-hover) hover:shadow-(--card-shadow-hover)"
+                    ? "cursor-pointer hover:border-(--border-hover) hover:shadow-(--card-shadow-hover)"
                     : "cursor-not-allowed opacity-50",
                 isDragging && "opacity-70 outline-2 outline-primary/50",
             )}
         >
-            <div className="aspect-[16/10] w-full overflow-hidden border-b border-(--card-border) bg-muted/30">
-                {/* Storefront serves a real SVG; if anything fails we hide the broken img frame. */}
+            {/* The real section is drawn over this spot (SectionPictures); the
+                library's drawing shows until then, and where it cannot be. */}
+            <div
+                data-section-picture-of={entry.type}
+                data-picture-id={pictureId}
+                data-dim={!valid}
+                className="aspect-[4/3] w-full overflow-hidden border-b border-(--card-border) bg-muted/30"
+            >
                 <img
                     src={src}
                     alt=""
                     aria-hidden="true"
-                    className="h-full w-full object-cover"
+                    // The drawings' own paper colour, above and below them.
+                    className="h-full w-full bg-[#fff7ed] object-contain"
                     onError={(e) => {
-                        (e.currentTarget as HTMLImageElement).style.visibility = "hidden";
+                        e.currentTarget.style.visibility = "hidden";
                     }}
                 />
             </div>
@@ -822,23 +834,26 @@ function SectionCard({
                 <p className="line-clamp-2 text-xs text-muted-foreground">
                     {sectionDisplayDescription(entry, locale)}
                 </p>
-                <div className="mt-1">
-                    {locked ? (
+                {locked ? (
+                    <div className="mt-1">
                         <PlanBadge plan="growth" />
-                    ) : valid ? (
-                        <span
-                            className="inline-flex h-6 items-center gap-1 rounded-full bg-primary px-2.5 text-[11px] font-semibold text-primary-foreground opacity-0 shadow-(--card-shadow) transition-opacity group-hover:opacity-100"
-                            data-testid={`${testIdPrefix}-${entry.type}-add`}
-                        >
-                            <Plus className="h-3 w-3" aria-hidden="true" />
-                            {t(STRINGS.section_picker.add_chip, locale)}
-                        </span>
-                    ) : (
+                    </div>
+                ) : valid ? (
+                    // Over the picture, above the page that draws it.
+                    <span
+                        className="absolute right-2 top-2 z-10 inline-flex h-7 items-center gap-1 rounded-full bg-primary px-3 text-[11px] font-semibold text-primary-foreground opacity-0 shadow-(--card-shadow) transition-opacity group-hover:opacity-100"
+                        data-testid={`${testIdPrefix}-${entry.type}-add`}
+                    >
+                        <Plus className="h-3 w-3" aria-hidden="true" />
+                        {t(STRINGS.section_picker.add_chip, locale)}
+                    </span>
+                ) : (
+                    <div className="mt-1">
                         <span className="inline-flex h-6 items-center rounded-full bg-black/5 px-2.5 text-[11px] font-medium text-muted-foreground">
                             {t(STRINGS.section_picker.not_for_page, locale)}
                         </span>
-                    )}
-                </div>
+                    </div>
+                )}
             </div>
         </button>
     );

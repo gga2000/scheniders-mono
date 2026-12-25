@@ -31,7 +31,7 @@ import { LIST_COLUMN, LIST_ROW } from "./product-list-columns";
 import { ProductScoreBreakdown } from "./product-score-breakdown";
 import { ProductStateChip } from "./product-state-chip";
 import { FillerBadge } from "./filler-badge";
-import { CategoryCombobox } from "./category-combobox";
+import { CardCategoryPicker } from "./products-parts";
 import { useCategoriesQuery } from "@/hooks/use-categories-query";
 import { useUpdateProductMutation } from "@/hooks/use-products-query";
 import { readProductState } from "@/lib/products/product-state";
@@ -204,7 +204,7 @@ export const ProductListRow = React.memo(function ProductListRow({
                         onPointerDown={(e) => e.stopPropagation()}
                         onClick={(e) => e.stopPropagation()}
                     >
-                                <CategoryCombobox
+                                <CardCategoryPicker
                                     variant="anchored"
                                     open={categoryPickerOpen}
                                     onOpenChange={setCategoryPickerOpen}

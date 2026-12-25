@@ -55,11 +55,13 @@ vi.mock("@scheniders/sections", async (importOriginal) => ({
     instance,
     runtime,
     standIn = false,
+    whenEmpty,
   }: {
     instance: SectionInstance;
     runtime: RuntimeContext;
     renderCtx: unknown;
     standIn?: boolean;
+    whenEmpty?: unknown;
   }) => {
     renderSectionCalls.push({ instance, runtime, standIn });
     return React.createElement(
@@ -69,6 +71,7 @@ vi.mock("@scheniders/sections", async (importOriginal) => ({
         "data-section-id": instance.id,
         "data-section-type": instance.type,
         "data-stand-in": standIn ? "true" : "false",
+        "data-keeps-place": whenEmpty ? "true" : "false",
         "data-locale": runtime.locale,
         "data-breakpoint": runtime.breakpoint,
       },
@@ -298,6 +301,23 @@ describe("SchneidersPreviewLiveRenderer", () => {
     expect(nodes.length).toBe(3);
     expect(nodes[0].getAttribute("data-section-id")).toBe("new1");
     expect(nodes[2].getAttribute("data-section-id")).toBe("new3");
+  });
+
+  it("keeps the place of the sections a merchant fills in, and of no other", () => {
+    act(() => {
+      root.render(
+        <SchneidersPreviewLiveRenderer
+          initialPageConfig={{
+            page_id: "home",
+            sections: ["founder_note", "faq_accordion"].map((type) => ({ id: type, type, enabled: true, base: {} })),
+          }}
+          initialRuntime={INITIAL_RUNTIME}
+          renderCtx={RENDER_CTX}
+        />,
+      );
+    });
+    const kept = Array.from(container.querySelectorAll('[data-keeps-place="true"]')).map((n) => n.getAttribute("data-section-id"));
+    expect(kept).toEqual(["founder_note"]);
   });
 
   it("shows the built policy on a policy page with no sections, as the store does, until the merchant adds one", () => {

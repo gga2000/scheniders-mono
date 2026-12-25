@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
+import { orderWriteErrorMessage } from "@/lib/order-status-guard";
 import { getDeletedOrders, restoreDeletedOrder, type DeletedOrderRow } from "@/app/actions/deleted-orders";
 import { useLanguage } from "@/hooks/use-language";
 import { usePermission } from "@/hooks/use-permission";
@@ -48,7 +49,7 @@ export default function TrashPage() {
             toast.success(t("orders.trash.restored"));
             setOrders(prev => prev.filter(o => o.id !== orderId));
         } else {
-            toast.error(t("orders.trash.restoreFailed"), result.takenBack ? t("orders.status.secondRefund") : result.error);
+            toast.error(t("orders.trash.restoreFailed"), result.takenBack ? t("orders.status.secondRefund") : orderWriteErrorMessage(new Error(result.error), t));
         }
         setRestoringId(null);
     };

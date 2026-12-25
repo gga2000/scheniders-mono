@@ -16,7 +16,8 @@ describe("page-templates", () => {
         for (const t of PAGE_TEMPLATES) {
             expect(t.id).toMatch(/^[a-z0-9_]+$/);
             expect(t.name_i18n.en).toBeTruthy();
-            expect(t.description_i18n.en).toBeTruthy();
+            expect(t.name_i18n.ar).toBeTruthy();
+            expect(t.name_i18n.ku).toBeTruthy();
             expect(t.sections.length).toBeGreaterThan(0);
             // Every section in every template references a real registered
             // section type — otherwise the editor can't render it.

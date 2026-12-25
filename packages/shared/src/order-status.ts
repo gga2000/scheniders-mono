@@ -98,7 +98,7 @@ export type TimelineStage = (typeof TIMELINE_STAGES)[number];
 /* Shipped defaults — Iraqi dialect, naming only channels used         */
 /* ─────────────────────────────────────────────────────────────────── */
 
-const ar = (s: string, en: string): I18nString => ({ ar: s, en });
+const say = (ar: string, en: string, ku: string): I18nString => ({ ar, en, ku });
 
 export const DEFAULT_NARRATIVES: Readonly<Record<CustomerOrderStage, Required<Pick<OrderStatusNarrative, "title_i18n" | "body_i18n">> & OrderStatusNarrative>> = {
   // The same promise as the thank-you page: the shop gets in touch on the
@@ -107,74 +107,100 @@ export const DEFAULT_NARRATIVES: Readonly<Record<CustomerOrderStage, Required<Pi
   // awaiting_confirmation, which names WhatsApp only when the send log
   // shows the confirmation went out (CONFIRMATION_SENT below).
   placed: {
-    title_i18n: ar("طلبك وصلنا", "We have your order"),
-    body_i18n: ar(
+    title_i18n: say("طلبك وصلنا", "We have your order", "داواکارییەکەتمان پێگەیشت"),
+    body_i18n: say(
       "فريقنا راح يتواصل وياك على رقمك حتى يأكد الطلب والعنوان.",
       "Our team will contact you on your number to confirm the order and address.",
+      "تیمەکەمان لەسەر ژمارەکەت پەیوەندیت پێوە دەکات بۆ پشتڕاستکردنەوەی داواکاری و ناونیشان.",
     ),
-    next_i18n: ar(
+    next_i18n: say(
       "ما تواصلنا وياك بعد؟ اتصل بينا على {contact}.",
       "Haven't heard from us? Call us on {contact}.",
+      "هێشتا پەیوەندیمان پێوە نەکردوویت؟ پەیوەندیمان پێوە بکە لەسەر {contact}.",
     ),
-    cta: { kind: "phone", label_i18n: ar("اتصل بينا", "Call us") },
+    cta: { kind: "phone", label_i18n: say("اتصل بينا", "Call us", "پەیوەندیمان پێوە بکە") },
   },
   awaiting_confirmation: {
-    title_i18n: ar("ننتظر تأكيدك", "Waiting for your confirmation"),
-    body_i18n: ar(
+    title_i18n: say("ننتظر تأكيدك", "Waiting for your confirmation", "چاوەڕێی پشتڕاستکردنەوەی تۆین"),
+    body_i18n: say(
       "تواصلنا وياك على رقمك حتى نأكد الطلب. ردّ علينا حتى نكمل.",
       "We contacted you on your number to confirm the order. Get back to us so we can continue.",
+      "لەسەر ژمارەکەت پەیوەندیمان پێوە کردیت بۆ پشتڕاستکردنەوەی داواکاری. وەڵاممان بدەرەوە تا بەردەوام بین.",
     ),
-    next_i18n: ar("ما وصلك شي منّا؟ تواصل ويانا على {contact}.", "Nothing from us? Reach us on {contact}."),
-    cta: { kind: "whatsapp", label_i18n: ar("راسلنا واتساب", "Message us on WhatsApp") },
+    next_i18n: say(
+      "ما وصلك شي منّا؟ تواصل ويانا على {contact}.",
+      "Nothing from us? Reach us on {contact}.",
+      "هیچت لە ئێمەوە پێنەگەیشت؟ پەیوەندیمان پێوە بکە لەسەر {contact}.",
+    ),
+    cta: { kind: "whatsapp", label_i18n: say("راسلنا واتساب", "Message us on WhatsApp", "لە واتسئاپ نامەمان بۆ بنێرە") },
   },
   confirmed: {
-    title_i18n: ar("طلبك مؤكد ✓", "Order confirmed ✓"),
-    body_i18n: ar("قيد التحضير. راح نسلّمه للمندوب قريباً.", "Being prepared. It goes to the courier soon."),
+    title_i18n: say("طلبك مؤكد", "Order confirmed", "داواکارییەکەت پشتڕاستکرایەوە"),
+    body_i18n: say(
+      "قيد التحضير. راح نسلّمه للمندوب قريباً.",
+      "Being prepared. It goes to the courier soon.",
+      "ئامادە دەکرێت. بەم زووانە دەیدەینە دەستی گەیەنەر.",
+    ),
   },
   shipped: {
-    title_i18n: ar("طلبك بالطريق", "On its way"),
-    body_i18n: ar(
+    title_i18n: say("طلبك بالطريق", "On its way", "داواکارییەکەت لە ڕێگایە"),
+    body_i18n: say(
       "المندوب راح يتصل بيك قبل ما يوصل. خلي الموبايل قريب منك.",
       "The courier will call before arriving. Keep your phone close.",
+      "گەیەنەر پێش گەیشتن پەیوەندیت پێوە دەکات. با مۆبایلەکەت لە نزیکت بێت.",
     ),
-    next_i18n: ar("تدفع نقداً عند الاستلام.", "You pay cash on delivery."),
+    next_i18n: say("تدفع نقداً عند الاستلام.", "You pay cash on delivery.", "لە کاتی وەرگرتن بە نەقد پارە دەدەیت."),
   },
   delivered: {
-    title_i18n: ar("تم التسليم. شكراً!", "Delivered. Thank you!"),
-    body_i18n: ar("نتمنى يعجبك. رأيك يهمنا.", "We hope you love it. Your opinion matters to us."),
-    cta: { kind: "review", label_i18n: ar("قيّم طلبك", "Rate your order") },
+    title_i18n: say("تم التسليم. شكراً!", "Delivered. Thank you!", "گەیەندرا. سوپاس!"),
+    body_i18n: say(
+      "نتمنى يعجبك. رأيك يهمنا.",
+      "We hope you love it. Your opinion matters to us.",
+      "هیوادارین بەدڵت بێت. ڕای تۆ بۆ ئێمە گرنگە.",
+    ),
+    cta: { kind: "review", label_i18n: say("قيّم طلبك", "Rate your order", "داواکارییەکەت هەڵبسەنگێنە") },
   },
   // Moved here by staff after unanswered calls, or by the 48h job after a
   // bot WhatsApp nobody answered: "we couldn't reach you" is true of both.
   no_response: {
-    title_i18n: ar("ما كدرنا نوصلك", "We couldn't reach you"),
-    body_i18n: ar(
+    title_i18n: say("ما كدرنا نوصلك", "We couldn't reach you", "نەمانتوانی پەیوەندیت پێوە بکەین"),
+    body_i18n: say(
       "طلبك محفوظ. راجعنا حتى نكمله.",
       "Your order is saved. Get back to us so we can complete it.",
+      "داواکارییەکەت پارێزراوە. پەیوەندیمان پێوە بکە تا تەواوی بکەین.",
     ),
-    cta: { kind: "whatsapp", label_i18n: ar("راسلنا واتساب", "Reach us on WhatsApp") },
+    cta: { kind: "whatsapp", label_i18n: say("راسلنا واتساب", "Reach us on WhatsApp", "لە واتسئاپ نامەمان بۆ بنێرە") },
   },
   on_hold: {
-    title_i18n: ar("طلبك موقّف هسه", "Your order is on hold"),
-    body_i18n: ar("تواصل ويانا حتى نشوف شنو صار.", "Get in touch and we'll sort it out."),
-    cta: { kind: "whatsapp", label_i18n: ar("تواصل ويانا", "Contact us") },
+    title_i18n: say("طلبك موقّف هسه", "Your order is on hold", "داواکارییەکەت ئێستا ڕاگیراوە"),
+    body_i18n: say(
+      "تواصل ويانا حتى نشوف شنو صار.",
+      "Get in touch and we'll sort it out.",
+      "پەیوەندیمان پێوە بکە تا بزانین چی ڕوویداوە.",
+    ),
+    cta: { kind: "whatsapp", label_i18n: say("تواصل ويانا", "Contact us", "پەیوەندیمان پێوە بکە") },
   },
   cancelled: {
-    title_i18n: ar("تم إلغاء الطلب", "Order cancelled"),
-    body_i18n: ar("إذا كان بالغلط أو تريد تعيده، احنا هنا.", "If that was a mistake or you'd like to reorder, we're here."),
-    cta: { kind: "reorder", label_i18n: ar("اطلب من جديد", "Order again") },
+    title_i18n: say("تم إلغاء الطلب", "Order cancelled", "داواکارییەکە هەڵوەشێنرایەوە"),
+    body_i18n: say(
+      "إذا كان بالغلط أو تريد تعيده، احنا هنا.",
+      "If that was a mistake or you'd like to reorder, we're here.",
+      "ئەگەر بە هەڵە بووە یان دەتەوێت دووبارە داوای بکەیت، ئێمە لێرەین.",
+    ),
+    cta: { kind: "reorder", label_i18n: say("اطلب من جديد", "Order again", "دووبارە داوا بکە") },
   },
   returning: {
-    title_i18n: ar("الطلب راجع إلنا", "Coming back to us"),
-    body_i18n: ar(
+    title_i18n: say("الطلب راجع إلنا", "Coming back to us", "داواکارییەکە دەگەڕێتەوە بۆ لامان"),
+    body_i18n: say(
       "الطلب ما انستلم. إذا بعدك تريده، راجعنا ونرتّب توصيل ثاني.",
       "It wasn't received. If you still want it, get back to us and we'll arrange another delivery.",
+      "داواکارییەکە وەرنەگیرا. ئەگەر هێشتا دەتەوێت، پەیوەندیمان پێوە بکە تا گەیاندنێکی تر ڕێکبخەین.",
     ),
-    cta: { kind: "whatsapp", label_i18n: ar("أريد توصيل ثاني", "Redeliver, please") },
+    cta: { kind: "whatsapp", label_i18n: say("أريد توصيل ثاني", "Redeliver, please", "گەیاندنێکی ترم دەوێت") },
   },
   refunded: {
-    title_i18n: ar("تم إرجاع المبلغ", "Refund completed"),
-    body_i18n: ar("شكراً لصبرك.", "Thank you for your patience."),
+    title_i18n: say("تم إرجاع المبلغ", "Refund completed", "پارەکە گەڕێنرایەوە"),
+    body_i18n: say("شكراً لصبرك.", "Thank you for your patience.", "سوپاس بۆ ئارامگرتنت."),
   },
 };
 
@@ -182,19 +208,24 @@ export const DEFAULT_NARRATIVES: Readonly<Record<CustomerOrderStage, Required<Pi
  *  platform's send log shows went out: it says so, and offers to confirm on
  *  WhatsApp. Over DEFAULT_NARRATIVES, under the merchant's own lines. */
 const CONFIRMATION_SENT: Pick<OrderStatusNarrative, "body_i18n" | "next_i18n" | "cta"> = {
-  body_i18n: ar(
+  body_i18n: say(
     "دزينالك رسالة على واتساب. أكّد الطلب حتى نكمل.",
     "We sent you a WhatsApp message. Confirm the order so we can continue.",
+    "لە واتسئاپ نامەیەکمان بۆ ناردیت. داواکارییەکە پشتڕاست بکەرەوە تا بەردەوام بین.",
   ),
-  next_i18n: ar("ما لكيت الرسالة؟ تواصل ويانا على {contact}.", "Can't find the message? Reach us on {contact}."),
-  cta: { kind: "whatsapp", label_i18n: ar("أكّد على واتساب", "Confirm on WhatsApp") },
+  next_i18n: say(
+    "ما لكيت الرسالة؟ تواصل ويانا على {contact}.",
+    "Can't find the message? Reach us on {contact}.",
+    "نامەکەت نەدۆزییەوە؟ پەیوەندیمان پێوە بکە لەسەر {contact}.",
+  ),
+  cta: { kind: "whatsapp", label_i18n: say("أكّد على واتساب", "Confirm on WhatsApp", "لە واتسئاپ پشتڕاستی بکەرەوە") },
 };
 
 type NarrativeCta = NonNullable<OrderStatusNarrative["cta"]>;
 
 /** A shipped WhatsApp button in a store without WhatsApp: the same ask, as
  *  a call to the store's number. */
-const CALL_US_CTA: NarrativeCta = { kind: "phone", label_i18n: ar("اتصل بينا", "Call us") };
+const CALL_US_CTA: NarrativeCta = { kind: "phone", label_i18n: say("اتصل بينا", "Call us", "پەیوەندیمان پێوە بکە") };
 
 /* ─────────────────────────────────────────────────────────────────── */
 /* Resolution                                                           */

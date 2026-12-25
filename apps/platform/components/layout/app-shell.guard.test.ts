@@ -24,6 +24,9 @@ const ON_DEMAND = /^import (?!type)[^;]*from "[^"]*\/(chat-sheet|support-sheet|u
 
 /** Parts of single pages that load the same way: what they import must not come back statically. */
 const ON_DEMAND_PER_PAGE: [string, RegExp][] = [
+    // On nearly every page through PlanGate: the locked card and the cap card take their button from upgrade-actions.
+    ["components/plans/plan-locked-card.tsx", /from "\.\/upgrade-panel"/],
+    ["components/plans/product-cap-card.tsx", /from "\.\/upgrade-panel"/],
     ["app/orders/page.tsx", /stock-today-dialog"/],
     ["components/mobile/orders/MobileOrdersPage.tsx", /stock-today-dialog"/],
     ["components/orders/page/orders-page-list.tsx", /first-run\/previews"/],
