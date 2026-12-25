@@ -23,6 +23,7 @@ import { offeredPrice, orderMessageText } from "@/lib/whatsapp-message-text";
 import type { MessageTemplate, Order } from "@/lib/supabase";
 import { useRecordContact } from "@/hooks/use-record-contact";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
+import { useErrorText } from "@/hooks/use-error-text";
 import { useOrderPageUrl } from "@/hooks/use-order-page-url";
 import { useOrderWhatsApp } from "@/hooks/use-order-whatsapp";
 import { useWaAutoSend } from "@/hooks/use-wa-auto-send";
@@ -87,6 +88,7 @@ function PanelBody({
     first,
 }: WhatsAppTemplatePanelProps & { targets: Order[]; first: Order }) {
     const { t } = useLanguage();
+    const errorText = useErrorText();
     const dir = useTextDir();
     const people = useWaPeople(first);
     const text = useWaText(people);
@@ -220,7 +222,7 @@ function PanelBody({
                 setError(words);
                 toast.warning(t("orders.tpl.limitReachedTitle"), words);
             } else if (successCount === 0) {
-                setError(lastError);
+                setError(errorText(lastError));
                 toast.error(t("orders.tpl.sendErrorTitle"), lastError);
             } else {
                 if (failed > 0) toast.warning(t("orders.tpl.bulkPartialTitle"), t("orders.tpl.bulkPartial", { ok: successCount, failed }));

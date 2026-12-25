@@ -259,7 +259,7 @@ html.dark[data-screen="orders"] [role=dialog] button[class*="bg-[var(--button-su
 html.dark[data-screen="orders"] [role=dialog] button[class*="bg-[var(--button-success)]"].px-6 svg{color:#11110f!important}
 /* toolbar fits in every view mode at 1440 */
 html.dark[data-screen="orders"] div.flex.items-start.justify-between.overflow-x-auto.flex-nowrap:has(> .orders-toolbar-group){gap:4px!important}
-html.dark[data-screen="orders"] .orders-toolbar-group:not(#z){padding-inline:10px!important}
+@media (max-width:1279.98px),(min-width:1440px){html.dark[data-screen="orders"] .orders-toolbar-group:not(#z){padding-inline:10px!important}}
 html.dark[data-screen="orders"] .orders-toolbar-group button[class*="p-2.5"]:not(#z){padding:8px!important}
 html.dark[data-screen="orders"] .orders-toolbar-group [class*="gap-2"]:not(#z){gap:4px}
 /* --- i27 --- */
