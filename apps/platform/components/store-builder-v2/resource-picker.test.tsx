@@ -9,7 +9,7 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { useState } from "react";
 import { render, screen, fireEvent, cleanup } from "@testing-library/react";
-import type { CustomPage } from "@scheniders/shared";
+import type { CustomPage, SectionInstance } from "@scheniders/shared";
 import { EditorLinkTargetsProvider } from "@/lib/editor-link-targets-context";
 
 vi.mock("@/hooks/use-builder-resources", () => ({
@@ -18,14 +18,14 @@ vi.mock("@/hooks/use-builder-resources", () => ({
     }),
     useBuilderCategories: () => ({
         data: [
-            { id: "c1", name: "بن", slug: "beans", image_url: null },
-            { id: "c2", name: "بلا رابط", slug: null, image_url: null },
+            { id: "c1", name: "بن", slug: "beans", image_url: null, in_store: true },
+            { id: "c2", name: "بلا رابط", slug: null, image_url: null, in_store: true },
         ],
     }),
     useBuilderAttributes: () => ({ data: [] }),
 }));
 
-import { LinkPickerField } from "./resource-picker";
+import { LinkPickerField, ProductPickerField } from "./resource-picker";
 
 afterEach(cleanup);
 
@@ -34,10 +34,10 @@ const CUSTOM_PAGES: CustomPage[] = [
 ];
 
 /** A parent that stores what the picker writes, like the section editor does. */
-function Harness({ initial, onWrite }: { initial: string; onWrite: (v: unknown) => void }) {
+function Harness({ initial, onWrite, sections, only }: { initial: string; onWrite: (v: unknown) => void; sections?: SectionInstance[]; only?: "category" }) {
     const [value, setValue] = useState<unknown>(initial);
     return (
-        <EditorLinkTargetsProvider customPages={CUSTOM_PAGES}>
+        <EditorLinkTargetsProvider customPages={CUSTOM_PAGES} sections={sections} locale="en">
             <LinkPickerField
                 label="Button link"
                 value={value}
@@ -45,6 +45,7 @@ function Harness({ initial, onWrite }: { initial: string; onWrite: (v: unknown) 
                     onWrite(next);
                     setValue(next);
                 }}
+                only={only}
                 locale="en"
                 testId="link"
             />
@@ -52,9 +53,9 @@ function Harness({ initial, onWrite }: { initial: string; onWrite: (v: unknown) 
     );
 }
 
-function setup(initial: string) {
+function setup(initial: string, more: { sections?: SectionInstance[]; only?: "category" } = {}) {
     const onWrite = vi.fn();
-    render(<Harness initial={initial} onWrite={onWrite} />);
+    render(<Harness initial={initial} onWrite={onWrite} {...more} />);
     return { onWrite };
 }
 
@@ -153,5 +154,67 @@ describe("LinkPickerField — what a stored link shows", () => {
         const select = control() as HTMLSelectElement;
         expect(select.value).toBe("discontinued-blend");
         expect(select.selectedOptions[0]?.textContent).toContain("discontinued-blend");
+    });
+});
+
+describe("LinkPickerField — a section of the same page", () => {
+    const section = (type: string, over: Partial<SectionInstance> = {}): SectionInstance => ({ id: type, type, enabled: true, base: {}, ...over });
+    const names = () => [...(control() as HTMLSelectElement).options].map((o) => o.textContent);
+
+    it("offers the sections of the page a link can go down to, by name", () => {
+        const { onWrite } = setup("", { sections: [section("faq_accordion"), section("menu_list"), section("setup_builder", { label: "My desk" }), section("age_picker", { enabled: false })] });
+        kind("Further down this page");
+        expect(names().slice(1)).toEqual(["Menu", "My desk"]);
+        fireEvent.change(control(), { target: { value: "menu" } });
+        expect(onWrite).toHaveBeenLastCalledWith("#menu");
+    });
+
+    it("is no choice on a page with none of them", () => {
+        setup("", { sections: [section("faq_accordion")] });
+        expect(screen.queryByRole("button", { name: "Further down this page" })).toBeNull();
+    });
+
+    it("shows where a template's own link goes, and when that is not on the page", () => {
+        setup("#setup", { sections: [section("setup_builder")] });
+        expect((control() as HTMLSelectElement).selectedOptions[0]?.textContent).toBe("Build a setup");
+        cleanup();
+        setup("#setup");
+        expect((control() as HTMLSelectElement).selectedOptions[0]?.textContent).toContain("Not on this page");
+    });
+});
+
+describe("LinkPickerField — a link the section follows to one kind of place", () => {
+    it("asks for the category alone", () => {
+        const { onWrite } = setup("", { only: "category" });
+        expect(screen.queryByRole("button")).toBeNull();
+        fireEvent.change(control(), { target: { value: "beans" } });
+        expect(onWrite).toHaveBeenLastCalledWith("/categories/beans");
+    });
+
+    it("shows nothing chosen for a link the section can't use", () => {
+        setup("/products", { only: "category" });
+        expect((control() as HTMLSelectElement).value).toBe("");
+        expect(screen.queryByText("/products")).toBeNull();
+    });
+});
+
+describe("ProductPickerField — several products", () => {
+    const field = (value: string[], max?: number) =>
+        render(<ProductPickerField label="Products" value={value} onChange={() => {}} multiple max={max} locale="en" testId="pick" />);
+
+    it("stops offering more once the section has all it shows", () => {
+        field(["p1", "p2"], 2);
+        expect(screen.getByText(/2 of 2/)).toBeTruthy();
+        expect(screen.queryByTestId("pick")).toBeNull();
+        expect(screen.getByText(/Remove one/)).toBeTruthy();
+    });
+
+    it("keeps offering below the limit, and without one", () => {
+        field(["p1"], 2);
+        expect(screen.getByTestId("pick")).toBeTruthy();
+        cleanup();
+        field(["p1", "p2", "p3"]);
+        expect(screen.getByTestId("pick")).toBeTruthy();
+        expect(screen.queryByText(/ of /)).toBeNull();
     });
 });

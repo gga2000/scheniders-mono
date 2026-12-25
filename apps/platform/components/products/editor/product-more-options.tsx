@@ -3,7 +3,8 @@
 import dynamic from "next/dynamic";
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import { Plus } from "lucide-react";
-import type { ProductEditorFormData, useProductEditor } from "@/hooks/use-product-editor";
+import { pieceSizeNamed } from "@scheniders/shared";
+import { formSize, type ProductEditorFormData, type useProductEditor } from "@/hooks/use-product-editor";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { cn, formatCount, formatIQD } from "@/lib/utils";
 import { TagInput } from "../tags/tag-input";
@@ -73,6 +74,8 @@ interface ProductMoreOptionsProps {
     recipeUses: number | null;
     rows: ReturnType<typeof useMoreRows>;
     readOnly: boolean;
+    /** The size has its own part on the page (the shop's look draws it): only the weight is asked here. */
+    asksSize?: boolean;
 }
 
 interface OptionRow {
@@ -89,8 +92,8 @@ interface OptionRow {
  * 8 Dec): only the ones the product uses show, each saying what it holds;
  * «ضيف خيار» lists the rest. 56 products use none of most of these (6 Dec).
  */
-export function ProductMoreOptions({ editor, mode, productId, recipeUses, rows, readOnly }: ProductMoreOptionsProps) {
-    const { t } = useLanguage();
+export function ProductMoreOptions({ editor, mode, productId, recipeUses, rows, readOnly, asksSize = false }: ProductMoreOptionsProps) {
+    const { t, language } = useLanguage();
     const textDir = useTextDir();
     const { formData: f, updateField, showCost, canEditSuppliers } = editor;
     const none = t("products.ed.more.none");
@@ -102,6 +105,12 @@ export function ProductMoreOptions({ editor, mode, productId, recipeUses, rows, 
     const sellable = !f.is_supply;
     const physical = f.product_type === "physical";
     const stocked = f.product_type !== "digital" && f.product_type !== "service";
+    // Asked beside the specs where the look draws it; a supply has no store page to ask it on.
+    const sizeHere = !asksSize || f.is_supply;
+    const shipping = [
+        f.weight ? t("products.ed.more.weight", { n: formatCount(f.weight) }) : null,
+        sizeHere ? pieceSizeNamed(formSize(f), language) : null,
+    ].filter(Boolean);
 
     const list: (OptionRow | false)[] = [
         {
@@ -215,10 +224,10 @@ export function ProductMoreOptions({ editor, mode, productId, recipeUses, rows, 
         },
         stocked && physical && {
             id: "more-shipping",
-            label: t("products.ed.sec.shipping"),
-            value: f.weight ? t("products.ed.more.weight", { n: formatCount(f.weight) }) : none,
-            set: !!f.weight,
-            body: <PhysicalFieldsSection formData={f} updateField={updateField} />,
+            label: t(sizeHere ? "products.ed.sec.shipping" : "products.ed.weight"),
+            value: shipping.length > 0 ? shipping.join(" · ") : none,
+            set: shipping.length > 0,
+            body: <PhysicalFieldsSection formData={f} updateField={updateField} withSize={sizeHere} />,
         },
         stocked && sellable && physical && {
             id: "more-mto",

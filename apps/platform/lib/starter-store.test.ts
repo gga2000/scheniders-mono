@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
+import { CAR_FIT_KEY } from "@scheniders/shared";
 import { runHealthChecks } from "@scheniders/shared/health-rules";
 import { policyReviewState } from "@scheniders/shared/policy-pages";
+import { ATTRIBUTE_TEMPLATES } from "./business-types";
 import { buildStarterStoreConfigV2, recommendedTemplateForVertical, STARTER_TEMPLATES, STARTER_VERTICALS, starterTaxonomy } from "./starter-store";
-import { getStoreTemplate } from "./store-templates";
+import { getStoreTemplate, STORE_TEMPLATES } from "./store-templates";
+import { CONTENT_PACKS } from "./store-templates/content-packs";
 
 const FIRST = STARTER_TEMPLATES[0];
 
@@ -331,5 +334,44 @@ describe("buildStarterStoreConfigV2 — content packs (W6.1)", () => {
         expect(t.categories.map((c) => c.slug)).toContain("work");
         expect(t.attribute_defs.map((a) => a.key)).toContain("scent_family");
         expect(starterTaxonomy(undefined).pack.id).toBe("general");
+    });
+
+    // The car store reads one list of cars, wherever the shop got its details from.
+    it("seeds the cars a part fits as the same detail the product page offers", () => {
+        const seeded = starterTaxonomy("general", "t2_livery").attribute_defs.find((d) => d.key === CAR_FIT_KEY);
+        const offered = ATTRIBUTE_TEMPLATES.flatMap((t) => t.attributes).find((d) => d.key === CAR_FIT_KEY);
+        expect(seeded).toMatchObject({ kind: "text", name_i18n: { ar: "يركب على" } });
+        expect(offered).toMatchObject({ kind: "text", name_i18n: { ar: "يركب على" } });
+    });
+
+    // A template may word a trade's pack its own way (a tools shop's sections
+    // are not a general shop's): the rows seeded have to follow it, or its
+    // tiles open "page not found".
+    it.each(STARTER_TEMPLATES.map((t) => t.id))("%s links only to categories the store is seeded with", (templateId) => {
+        for (const { id: packId } of CONTENT_PACKS) {
+            const seeded = new Set(starterTaxonomy(packId, templateId).categories.map((c) => c.slug));
+            const config = JSON.stringify(buildStarterStoreConfigV2({ templateId, packId, businessName: "x" }));
+            const linked = [...config.matchAll(/"\/categories\/([^"/?#]+)"/g)].map((m) => decodeURIComponent(m[1]));
+            expect(linked.filter((slug) => !seeded.has(slug)), packId).toEqual([]);
+        }
+    });
+});
+
+describe("the store check on a store as its template ships it", () => {
+    // What the template itself answers for. The rest (a pixel, a logo, page
+    // titles, policies to read) is the merchant's to do.
+    const TEMPLATES_OWN = [
+        "home_has_hero",
+        "home_has_product_grid",
+        "brand_colors_readable",
+        "every_section_enabled_has_content",
+        "contact_phone_set",
+        "contact_page_populated",
+    ];
+
+    it.each(STORE_TEMPLATES.map((t) => t.id))("%s: nothing of the template's own is called a problem", (templateId) => {
+        const cfg = buildStarterStoreConfigV2({ templateId, businessName: "متجر" });
+        const { checks } = runHealthChecks(cfg, { whatsapp: "07712345678", phone: "07712345678" });
+        expect(checks.filter((c) => TEMPLATES_OWN.includes(c.id) && c.status !== "pass").map((c) => `${c.id}: ${c.message}`)).toEqual([]);
     });
 });

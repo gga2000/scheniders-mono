@@ -14,6 +14,7 @@ import { matchesAllTokens, resolveI18n, searchTokens, type LocaleCode } from "@s
 import { i18nStringOptional, i18nStringSchema, urlString } from "../../../_schema";
 import { registerSection } from "../../../_registry";
 import type { SectionDefinition, SectionRenderContext } from "../../../_types";
+import { picksFrom } from "../../../helpers/picked-products";
 import { chooseProducts, slim, wideOf } from "../shared";
 import type { Routine } from "./routine_switch.client";
 import { RoutineSwitchClient } from "./routine_switch.lazy";
@@ -132,6 +133,7 @@ const definition: SectionDefinition<Props> = {
   valid_on: ["home"],
   schema,
   defaultProps,
+  picks: (raw) => [...picksFrom("morning_steps", "product_id")(raw), ...picksFrom("evening_steps", "product_id")(raw)],
   render: RoutineSwitchRender,
 };
 

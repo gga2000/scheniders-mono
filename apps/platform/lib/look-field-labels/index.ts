@@ -12,4 +12,5 @@ import type { LookLabels } from "./types";
 const PACKS: LookLabels[] = [T1_LABELS, T2_LABELS, T3_LABELS, T4_LABELS, T5_LABELS, T6_LABELS];
 
 export const LOOK_FIELD_LABELS: LookLabels["fields"] = Object.assign({}, ...PACKS.map((p) => p.fields));
+export const LOOK_SECTION_FIELDS: NonNullable<LookLabels["sections"]> = Object.assign({}, ...PACKS.map((p) => p.sections));
 export const LOOK_ENUM_LABELS: LookLabels["options"] = Object.assign({}, ...PACKS.map((p) => p.options));

@@ -38,7 +38,7 @@ function SetTotal({ count, total, done, onAdd, cta, locale, className }: { count
       </p>
       {done ? (
         <StoreLink href="/cart" className={cn(button, "border-2 border-bk-primary text-bk-ink")}>
-          <T2Icon name="check" className="h-4 w-4 text-bk-primary" />
+          <T2Icon name="check" className="h-4 w-4 text-bk-primary-text" />
           {say("done", locale)}
         </StoreLink>
       ) : (

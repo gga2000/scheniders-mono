@@ -20,6 +20,8 @@
 import type { LocaleCode } from "@scheniders/shared";
 import { promiseNote, type PromiseField, type PromiseNote } from "@scheniders/sections/helpers/promise-fields";
 import { STRINGS, t, type EditorString } from "@/lib/editor-i18n";
+import { LOOK_SECTION_FIELDS } from "@/lib/look-field-labels";
+import type { SectionFieldWords } from "@/lib/look-field-labels/types";
 import { CATALOGUE_ENUM_LABELS, CATALOGUE_FIELD_LABELS } from "@/lib/section-field-labels";
 
 function normalizeKey(key: string): string {
@@ -124,6 +126,7 @@ const GENERIC_FIELD_HELP: Record<string, EditorString> = {
     image_alt: { en: "Describe the image in a few words — helps Google find you.", ar: "اوصف الصورة بكلمات قليلة، حتى كوكل يلكاك.", ku: "بە چەند وشەیەک وێنەکە وەسف بکە — یارمەتی گووگڵ دەدات بتدۆزێتەوە." },
     manual_skus: { en: "Comma-separated product codes from your Products page.", ar: "أكواد المنتجات من صفحة المنتجات، بيناتها فواصل.", ku: "کۆدی بەرهەمەکان بە کۆما جیاکراوە لە پەڕەی بەرهەمەکان." },
     analytics_tag: { en: "Optional — a name for tracking clicks on this section.", ar: "اختياري — اسم لتتبّع النقرات على هذا القسم.", ku: "ئارەزوومەندانە — ناوێک بۆ شوێنکەوتنی کلیکەکان لەم بەشە." },
+    show_price_breaks: { en: "For products with “Volume pricing” in their editor: the prices show as cards to pick from.", ar: "للمنتجات اللي بيها «سعر حسب الكمية» بصفحة تعديلها: أسعارها تطلع كبطاقات يختار منها الزبون.", ku: "بۆ ئەو بەرهەمانەی «نرخ بەپێی بڕ»یان هەیە: نرخەکانیان وەک کارتی هەڵبژاردن دەردەکەون." },
     limit: { en: "Maximum number of products shown in this section.", ar: "أقصى عدد منتجات يطلع بهذا القسم.", ku: "زۆرترین ژمارەی بەرهەم کە لەم بەشەدا دەردەکەوێت." },
     overlay_opacity: { en: "Higher = darker image, easier-to-read text.", ar: "أعلى = صورة أغمق ونص أوضح.", ku: "بەرزتر = وێنەی تاریکتر و دەقی ڕوونتر." },
     countdown_to_iso: { en: "Date and time the countdown reaches zero.", ar: "التاريخ والوقت اللي يوصل بيه العدّاد للصفر.", ku: "بەروار و کاتی گەیشتنی ژمێرەر بە سفر." },
@@ -209,10 +212,8 @@ export function resolvePromiseNote(
 
 /* ── Per-section overrides (labels that need section context) ─────── */
 
-const SECTION_FIELD_META: Record<
-    string,
-    Record<string, { label?: EditorString; help?: EditorString }>
-> = {
+const SECTION_FIELD_META: Record<string, Record<string, SectionFieldWords>> = {
+    ...LOOK_SECTION_FIELDS,
     // Generic labels cover the common catalog; a section gets its own
     // entry where its field needs saying in its own words.
     delivery_promise: {

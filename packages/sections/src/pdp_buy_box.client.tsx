@@ -303,7 +303,7 @@ export function PdpBuyBoxRender({
             )}
           </div>
           {savings && (
-            <p className="font-label font-bold text-xs uppercase tracking-[0.2em] text-bk-primary">
+            <p className="font-label font-bold text-xs uppercase tracking-[0.2em] text-bk-primary-text">
               {t ? `وفّر ${savings}` : `Save ${savings}`}
             </p>
           )}

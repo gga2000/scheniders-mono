@@ -44,6 +44,7 @@
     "./same-origin": "./src/same-origin.ts",
     "./service-promises": "./src/service-promises.ts",
     "./road-notice": "./src/road-notice.ts",
+    "./car-fit": "./src/car-fit.ts",
     "./focus-trap": "./src/focus-trap.ts",
     "./supabase-fetch": "./src/supabase-fetch.ts"
   },
