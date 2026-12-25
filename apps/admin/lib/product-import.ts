@@ -1,5 +1,7 @@
 import { z } from "zod";
 import { slugify } from "@scheniders/shared";
+import { toLatinDigits } from "@scheniders/shared/phone";
+import { readAmount, type CellNumber } from "@/lib/read-amount";
 
 /**
  * Product import for the setup service (Fermi B12 item 7): a shop's products
@@ -125,38 +127,9 @@ export function guessMapping(headers: readonly string[]): ColumnMapping {
   });
 }
 
-/** A cell read as a number: absent (empty), the number, or not a number. */
-export type CellNumber = { kind: "empty" } | { kind: "number"; value: number } | { kind: "bad" };
-
-const ARABIC_DIGITS = /[٠-٩۰-۹]/g;
-
-function westernDigits(text: string): string {
-  return text.replace(ARABIC_DIGITS, (d) => {
-    const code = d.charCodeAt(0);
-    return String(code >= 0x06f0 ? code - 0x06f0 : code - 0x0660);
-  });
-}
-
-/**
- * An amount in Iraqi dinars, as merchants write it: "35,000", "35.000",
- * "٣٥٬٠٠٠", "35000 د.ع", "IQD 35000". Whole dinars: a fraction is rounded.
- */
-export function readAmount(cell: string): CellNumber {
-  const text = westernDigits(cell)
-    .replace(/٬/g, ",")
-    .replace(/٫/g, ".")
-    .replace(/iqd|د\.?\s?ع|دينار|ع\.?\s?د/gi, "")
-    .replace(/[\s ,]/g, "");
-  if (text === "") return { kind: "empty" };
-  // Dots every three digits are thousands, never a fraction of a dinar.
-  const plain = /^\d{1,3}(\.\d{3})+$/.test(text) ? text.replace(/\./g, "") : text;
-  if (!/^\d+(\.\d+)?$/.test(plain)) return { kind: "bad" };
-  return { kind: "number", value: Math.round(Number(plain)) };
-}
-
 /** A count of pieces: a whole number, 0 or more. */
 export function readCount(cell: string): CellNumber {
-  const text = westernDigits(cell).replace(/[\s ,]/g, "");
+  const text = toLatinDigits(cell).replace(/[\s,]/g, "");
   if (text === "") return { kind: "empty" };
   if (!/^\d+(\.0+)?$/.test(text)) return { kind: "bad" };
   return { kind: "number", value: Number.parseInt(text, 10) };

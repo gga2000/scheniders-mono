@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { MessageCircle } from "lucide-react";
+import { FIELD } from "@/components/shared/kit";
 import { cn } from "@/lib/utils";
 import { useSaveOnce } from "@/hooks/use-ask-ids";
 import { answerLostWords } from "@/lib/answer-lost";
@@ -88,7 +89,7 @@ export function MoneyReminder({ row }: { row: NeedsMoneyShop }) {
         dir="rtl"
         lang="ar"
         aria-label={t("Message to the shop", "رسالة للمتجر")}
-        className="w-full resize-y rounded-xl bg-white/80 px-3 py-1.5 text-sm leading-relaxed ring-1 ring-foreground/10 outline-none focus:ring-foreground/30 dark:bg-white/10"
+        className={cn(FIELD, "w-full resize-y px-3 py-1.5 text-sm leading-relaxed")}
       />
       {message ? (
         <a

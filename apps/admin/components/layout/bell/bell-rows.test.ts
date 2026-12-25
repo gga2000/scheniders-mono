@@ -55,6 +55,22 @@ describe("the bell's rows", () => {
     expect(one(rows, "chats").title).toMatch(/^محادثة/);
   });
 
+  it("tell about the receipts that were added by themselves and wait for a second look", () => {
+    const work = {
+      calls: { count: 0, late: 0, unowned: 0, items: [] },
+      receipts: { count: 3, mine: 0, again: 2, items: [] },
+      tasks: { open: [], done: [], team: {} },
+    };
+    expect(one(rowsFor("support_staff", { work }), "second-looks")).toMatchObject({
+      title: "2 receipts added automatically",
+      count: 2,
+      mine: true,
+      href: "/payments?tab=receipts",
+    });
+    expect(one(rowsFor("support_staff", { work }, "ar"), "second-looks").title).toBe("وصلين انضافوا وحدهم");
+    expect(rowsFor("support_staff", { work: { ...work, receipts: { ...work.receipts, again: 0 } } })).toEqual([]);
+  });
+
   it("count each piece of work, and one for an alarm however many shops it names", () => {
     const rows = rowsFor("super_admin", { chats: 4, billing: { ...noBilling, renewalsMissed: missed(14) } });
     expect(one(rows, "chats").count).toBe(4);

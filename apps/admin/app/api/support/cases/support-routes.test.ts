@@ -956,7 +956,7 @@ describe("support shop call with no task", () => {
       { data: { display_name: "Noor", email: null }, error: null },
       { data: logged, error: null },
     );
-    const res = await call("support", { tenantId: TENANT, outcome: "no_answer", note: "  التجربة تخلص باچر ", p_admin_id: "x" });
+    const res = await call("support", { tenantId: TENANT, outcome: "no_answer", note: "  التجربة تخلص باجر ", p_admin_id: "x" });
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ success: true, call: logged });
     expect(rpcCall()?.args).toEqual([
@@ -966,7 +966,7 @@ describe("support shop call with no task", () => {
         p_admin_id: SUPPORT_ID,
         p_admin_name: "Noor",
         p_outcome: "no_answer",
-        p_note: "التجربة تخلص باچر",
+        p_note: "التجربة تخلص باجر",
         p_actor_email: "agent@example.com",
         p_request_id: SEND_ID,
       },
