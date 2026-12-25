@@ -30,7 +30,7 @@ import { EXPRESS_GUTTER } from "./gutter";
 import { HeroStage } from "./hero-stage";
 import { IdentityLabel, displayNameOf } from "./identity-label";
 import type { ExpressModel } from "./model";
-import { OfferCards } from "./offer-cards";
+import { OfferCards } from "./offer-cards.client";
 import { OfferClock } from "./offer-clock";
 import { OrderLine } from "./order-line";
 import { phoneDigits, phoneIssue } from "./phone";
@@ -325,7 +325,7 @@ export function PdpExpress({ model: m }: { model: ExpressModel }) {
               )
             : props.show_description &&
               product.description && (
-                <DescriptionBlock text={product.description} title={product.description_title || resolveI18n(props.description_title_i18n, locale)} locale={locale} chapter={chapter} />
+                <DescriptionBlock text={product.description} rich={product.description_rich} title={product.description_title || resolveI18n(props.description_title_i18n, locale)} locale={locale} chapter={chapter} />
               ),
           partsAt(product.page_parts, "top"),
           partsAt(product.page_parts, "description"),

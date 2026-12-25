@@ -16,7 +16,7 @@ describe("rich text", () => {
   it("reads headings, paragraphs, lists, bold words and links", () => {
     expect(readRichText(DRILL)).toEqual([
       { kind: "heading", runs: [{ text: "دريل دقاق" }] },
-      { kind: "text", runs: [{ text: "يثقب " }, { text: "الحديد", marks: ["strong"] }, { text: " والخشب" }] },
+      { kind: "text", align: "right", runs: [{ text: "يثقب " }, { text: "الحديد", marks: ["strong"] }, { text: " والخشب" }] },
       { kind: "list", ordered: false, items: [[{ text: "سرعتين" }], [{ text: "ويا جنطة & 4 بريمات" }]] },
       { kind: "text", runs: [{ text: "شوف " }, { text: "الدليل", href: "https://example.com/a?b=1&c=2" }] },
     ]);
@@ -27,6 +27,11 @@ describe("rich text", () => {
     expect(richTextToPlain("<ol><li><p>أول</p></li><li><p>ثاني</p></li></ol>")).toBe("1. أول\n2. ثاني");
     expect(richTextToPlain("<p>سطر<br>ثاني</p>")).toBe("سطر\nثاني");
     expect(richTextToPlain("<p></p>")).toBe("");
+  });
+
+  it("keeps the words of the editor's other blocks: a quote, a code line, a rule", () => {
+    expect(richTextToPlain("<blockquote><p>قول</p></blockquote><hr><pre><code>A-100</code></pre>")).toBe("قول\n\nA-100");
+    expect(isRichText("<pre><code>A-100</code></pre>")).toBe(true);
   });
 
   it("starts a new list after the words between two lists", () => {

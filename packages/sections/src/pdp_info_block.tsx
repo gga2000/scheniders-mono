@@ -33,10 +33,11 @@ const schema = z.object({
    *  how wide it is (`--name-ems`), for a look that sizes it by its length.
    *  Absent = the original block, byte-identical. */
   layout: z.enum(["calm"]).optional().catch(undefined),
-  /** "plain": the calm catalogue header (Souq). The name as a plain title,
-   *  a flat sale tag, the price with the old one struck beside it and the
-   *  saving, the stock words, in one column that starts on the reader's
-   *  side. Absent: the Candy Bento header, unchanged. */
+  /** "plain": the calm catalogue header (Souq). The name as a plain title
+   *  over the product's short description, a flat sale tag, the price with
+   *  the old one struck beside it and the saving, the making time or the
+   *  stock words, in one column that starts on the reader's side. Absent:
+   *  the Candy Bento header, unchanged. */
   look: z.enum(["plain"]).optional().catch(undefined),
 });
 
@@ -127,6 +128,7 @@ function PdpInfoBlockRender({
     const saving = onSale
       ? formatSavings(product.compare_at_price ?? 0, product.price, locale)
       : null;
+    const lead = leadTimeLine(product, locale);
     // The document is LTR in every locale: the column takes the reader's
     // direction, so the price starts on the right in Arabic. The title is
     // aligned by the page's language, not its own words, so an English
@@ -153,6 +155,11 @@ function PdpInfoBlockRender({
           >
             {product.name}
           </h1>
+          {product.short_description && (
+            <p data-pdp-short className={cn("whitespace-pre-line font-bk-body text-[15px] leading-relaxed text-bk-ink-soft", rtl ? "text-right" : "text-left")}>
+              {product.short_description}
+            </p>
+          )}
           <div className="flex flex-wrap items-baseline gap-x-bk-sm gap-y-1">
             <bdi className="font-bk-display text-3xl font-black tabular-nums text-bk-ink">
               {formatPrice(product.price, locale)}
@@ -168,7 +175,12 @@ function PdpInfoBlockRender({
               </span>
             )}
           </div>
-          {props.show_stock_urgency && lowStock != null && (
+          {lead && (
+            <p data-pdp-lead className="font-bk-body text-[15px] font-bold text-bk-ink">
+              {lead}
+            </p>
+          )}
+          {props.show_stock_urgency && lowStock != null && !lead && (
             <p className="font-bk-body text-sm font-bold" style={{ color: "var(--bk-danger, #b54708)" }}>
               {locale !== "en" ? `باقي ${lowStock} بس` : `Only ${lowStock} left`}
             </p>

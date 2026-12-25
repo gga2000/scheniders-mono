@@ -3,7 +3,7 @@
 import { ThumbImg } from "@scheniders/ui/thumb-img";
 import { useEffect, useState } from "react";
 import { Plus } from "lucide-react";
-import { partsForCategory, showsForCategory, withBuiltIns, type PagePart, type PartValue } from "@scheniders/shared";
+import { partsForCategory, plainTextToRich, richTextToPlain, showsForCategory, withBuiltIns, type PagePart, type PartValue } from "@scheniders/shared";
 import type { useProductEditor } from "@/hooks/use-product-editor";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { useAttributeDefsQuery } from "@/hooks/use-product-attributes-query";
@@ -40,9 +40,9 @@ const BUILT_IN_ROW: Record<string, string> = { description: PART.description, ca
 /** A part's row id: the built-ins keep theirs, the owner's own parts go by their id. */
 const rowOf = (p: PagePart) => BUILT_IN_ROW[p.kind] ?? `part-${p.id}`;
 
-/** Text the shopper reads, without the editor's tags. */
+/** Text the shopper reads, on one line and without the editor's tags. */
 export function plainText(html: string): string {
-    return html.replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim();
+    return richTextToPlain(html).replace(/\s+/g, " ").trim();
 }
 
 interface ProductStorePartsProps {
@@ -162,7 +162,8 @@ export function ProductStoreParts({ editor, productId, specs, rows, readOnly, ch
                 when
                 props={{
                     labelledBy: `${rowOf(p)}-title`,
-                    value: f.description,
+                    // Typed before the editor existed, or imported: its lines stay lines.
+                    value: plainTextToRich(f.description),
                     onChange: (html: string) => updateField("description", html),
                     placeholder: t("products.ed.descriptionPh"),
                     editable: !readOnly,

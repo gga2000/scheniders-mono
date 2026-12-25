@@ -5,8 +5,9 @@
 // before it, imported or written by a tool are plain text. The store never
 // puts either into the page as markup: it reads the few things the editor
 // can make (paragraphs, headings, lists, bold, italic, underline, strike,
-// links) into plain data, and draws that as text. Everything else in the
-// markup is dropped and its words kept, so nothing in it can ever run.
+// links, a side to lean to) into plain data, and draws that as text.
+// Everything else in the markup is dropped and its words kept, so nothing in
+// it can ever run.
 // =====================================================================
 
 export type RichMark = "strong" | "em" | "u" | "s";
@@ -18,13 +19,16 @@ export interface RichRun {
   href?: string;
 }
 
+/** The side a paragraph leans to, when the merchant picked one. */
+export type RichAlign = "left" | "center" | "right";
+
 export type RichBlock =
-  | { kind: "heading" | "text"; runs: RichRun[] }
+  | { kind: "heading" | "text"; runs: RichRun[]; align?: RichAlign }
   | { kind: "list"; ordered: boolean; items: RichRun[][] };
 
 /** The tags the editor writes: text holding none of them is plain text, and
  *  stays exactly as it was typed ("size < 40", its own line breaks). */
-const EDITOR_TAG = /<\/?(?:p|br|h[1-6]|ul|ol|li|strong|b|em|i|u|s|a)(?:\s[^>]*)?\/?>/i;
+const EDITOR_TAG = /<\/?(?:p|br|h[1-6]|ul|ol|li|blockquote|pre|hr|strong|b|em|i|u|s|a|code)(?:\s[^>]*)?\/?>/i;
 
 export function isRichText(value: string): boolean {
   return EDITOR_TAG.test(value);
@@ -50,6 +54,9 @@ function safeHref(attributes: string): string | undefined {
   return /^(?:https?:\/\/|\/(?!\/)|tel:|mailto:)/i.test(href) ? href : undefined;
 }
 
+const alignOf = (attributes: string): RichAlign | undefined =>
+  attributes.match(/text-align:\s*(left|center|right)/i)?.[1].toLowerCase() as RichAlign | undefined;
+
 /** Runs without the empty space around the block, or none at all. */
 function trimRuns(runs: RichRun[]): RichRun[] {
   const kept = runs.filter((r) => r.text !== "");
@@ -73,29 +80,30 @@ export function readRichText(value: string): RichBlock[] {
 
   const blocks: RichBlock[] = [];
   const marks: RichMark[] = [];
-  const lists: { ordered: boolean }[] = [];
+  // The lists open around the words, outermost first ("true" = numbered).
+  const lists: boolean[] = [];
+  let listStarted = false;
   let href: string | undefined;
   let runs: RichRun[] = [];
-  let kind: "heading" | "text" = "text";
+  let next: { kind: "heading" | "text"; align?: RichAlign } = { kind: "text" };
 
+  // The words read so far become a block of their own.
   const close = () => {
     const words = trimRuns(runs);
+    const { kind, align } = next;
     runs = [];
-    const heading = kind;
-    kind = "text";
+    next = { kind: "text" };
     if (words.length === 0) return;
-    const list = lists.at(-1);
-    if (!list) {
-      blocks.push({ kind: heading, runs: words });
+    if (lists.length === 0) {
+      blocks.push({ kind, runs: words, ...(align ? { align } : {}) });
       return;
     }
     // A list inside a list carries on as one list: a phone has no room for two.
     const open = blocks.at(-1);
-    if (open?.kind === "list" && openList) open.items.push(words);
-    else blocks.push({ kind: "list", ordered: lists[0].ordered, items: [words] });
-    openList = true;
+    if (listStarted && open?.kind === "list") open.items.push(words);
+    else blocks.push({ kind: "list", ordered: lists[0], items: [words] });
+    listStarted = true;
   };
-  let openList = false;
 
   const source = value.replace(/<!--[\s\S]*?-->/g, "").replace(/<(script|style)\b[\s\S]*?<\/\1\s*>/gi, "");
   for (const [, slash, tag, attributes, text] of source.matchAll(/<(\/?)([a-z][a-z0-9]*)\b((?:"[^"]*"|'[^']*'|[^>"'])*)>|([^<]+|<)/gi)) {
@@ -115,12 +123,12 @@ export function readRichText(value: string): RichBlock[] {
       runs.push({ text: "\n" });
     } else if (name === "ul" || name === "ol") {
       close();
-      if (opens) lists.push({ ordered: name === "ol" });
+      if (opens) lists.push(name === "ol");
       else lists.pop();
-      if (lists.length === 0) openList = false;
-    } else if (/^(?:p|div|li|blockquote|h[1-6])$/.test(name)) {
+      if (lists.length === 0) listStarted = false;
+    } else if (/^(?:p|div|li|blockquote|pre|hr|h[1-6])$/.test(name)) {
       close();
-      if (opens && /^h[1-6]$/.test(name)) kind = "heading";
+      if (opens) next = { kind: /^h[1-6]$/.test(name) ? "heading" : "text", align: alignOf(attributes) };
     }
   }
   close();

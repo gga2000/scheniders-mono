@@ -20,6 +20,9 @@ const schema = z.object({
   sticky_on_mobile: z.boolean(),
   /** Per-section WhatsApp number override (empty = store-wide number). */
   whatsapp_override: z.string().optional(),
+  /** The product's quantity prices as cards to pick from, above the
+   *  quantity. Off: the price still drops with the quantity, unannounced. */
+  show_price_breaks: z.boolean().optional().catch(undefined),
 });
 
 export type Props = z.infer<typeof schema>;

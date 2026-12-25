@@ -19,7 +19,10 @@ import {
   pieceSizeFromDimensions,
   pieceSizeFromMeta,
   productClipUrl,
+  isRichText,
+  readRichText,
   resolveProductAttributes,
+  richTextToPlain,
   showsForCategory,
   storePageParts,
 } from "@scheniders/shared";
@@ -407,7 +410,7 @@ async function withPageParts(supabase: PublicClient, tenantId: string, product: 
   return {
     ...base,
     // Off the page, still in Google and link previews: the page part goes, not the words.
-    ...(page.hidden.includes("description") ? { description: null, meta_description: product.description } : {}),
+    ...(page.hidden.includes("description") ? { description: null, description_rich: undefined, meta_description: product.description } : {}),
     ...(page.hidden.includes("cards") ? { feature_cards: [] } : {}),
     ...(page.hidden.includes("specs") ? { attributes: undefined } : {}),
     ...(page.names.description ? { description_title: page.names.description } : {}),
@@ -666,7 +669,7 @@ function productBySlug(tenantId: string, key: string): Promise<Product | null> {
         const withReviews = await withVariantFlags(
           supabase,
           tenantId,
-          await withReviewStats(supabase, [normalizeProduct(row)]),
+          await withReviewStats(supabase, [{ ...normalizeProduct(row), ...shapedDescription(row.description) }]),
         );
         const withAttrs = await withAttributes(supabase, tenantId, withReviews);
         const withTiers = (await withPriceTiers(supabase, tenantId, withAttrs))[0] ?? null;
@@ -1149,6 +1152,12 @@ function coerceFeatureCards(
   });
 }
 
+/** The headings, lists and bold words of a description, for the product's own
+ *  page alone: everywhere else shows the words. */
+function shapedDescription(value: unknown): Pick<Product, "description_rich"> {
+  return typeof value === "string" && isRichText(value) ? { description_rich: readRichText(value) } : {};
+}
+
 function normalizeProduct(row: Record<string, unknown>): Product {
   // What every section shows and sells against: the merchant's out-of-stock
   // switch or storefront stock, else the real count — never closed by it
@@ -1161,6 +1170,8 @@ function normalizeProduct(row: Record<string, unknown>): Product {
     ...r,
     // Use website_price if set, else fall back to internal price
     price: r.website_price ?? r.price,
+    // The editor saves markup, and every reader here prints text.
+    description: r.description && richTextToPlain(r.description),
     gallery_urls: coerceGalleryUrls(row.gallery_urls),
     feature_cards: coerceFeatureCards(row.feature_cards),
     gender: coerceGender(row.gender),

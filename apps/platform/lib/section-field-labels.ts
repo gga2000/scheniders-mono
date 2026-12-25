@@ -340,6 +340,7 @@ export const CATALOGUE_FIELD_LABELS: Record<string, EditorString> = {
     governorates_covered: { en: "Governorates covered", ar: "المحافظات المشمولة", ku: "پارێزگا گیراوەکان" },
     inspection_text: { en: "Inspection note", ar: "ملاحظة الفحص", ku: "تێبینی پشکنین" },
     show_quantity_picker: { en: "Show quantity", ar: "إظهار الكمية", ku: "بڕ پیشان بدە" },
+    show_price_breaks: { en: "Show quantity prices", ar: "إظهار سعر الكمية", ku: "نرخی بڕ پیشان بدە" },
     sticky_on_mobile: { en: "Pin to the bottom on phones", ar: "تثبيت أسفل الشاشة بالموبايل", ku: "لە مۆبایل لە خوارەوە جێگیر بکە" },
     show_zoom: { en: "Allow zoom", ar: "السماح بالتكبير", ku: "ڕێگەدان بە گەورەکردن" },
     aspect: { en: "Photo shape", ar: "شكل الصورة", ku: "شێوەی وێنە" },

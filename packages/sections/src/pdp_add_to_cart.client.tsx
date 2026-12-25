@@ -19,7 +19,7 @@ import { trackPixel } from "./helpers/pixels";
 import { AddToCartButton } from "./helpers/add-to-cart-button";
 import { ChunkyLink, MaterialIcon, WhatsAppIcon } from "./helpers/primitives";
 import { boxBuilderPath, isBoxProduct } from "./helpers/box";
-import { useCart } from "./helpers/cart-store";
+import { MAX_LINE_QUANTITY, useCart } from "./helpers/cart-store";
 import { menuString } from "./helpers/menu-strings";
 import { useStoreBase } from "./helpers/store-context";
 import { VariantSelect } from "./helpers/variant-select";
@@ -28,6 +28,7 @@ import { whatsappOrderLink, resolveTenantWhatsapp } from "./helpers/whatsapp";
 import { readsRtl } from "./helpers/reading";
 import { useReserveBottom } from "./helpers/reserve-bottom";
 import { cn } from "./helpers/utils";
+import { OfferCards } from "./pdp_express/offer-cards.lazy";
 import type { ClientSectionContext } from "./_types";
 import type { Props } from "./pdp_add_to_cart";
 
@@ -160,6 +161,16 @@ export function PdpAddToCartRender({
           onChange={chosen.select}
           locale={locale}
           basePrice={product.price}
+        />
+      )}
+      {props.show_price_breaks && product.price_tiers && product.price_tiers.length > 0 && (
+        <OfferCards
+          product={product}
+          basePrice={basePrice}
+          maxQty={needsVariant ? MAX_LINE_QUANTITY : Math.min(MAX_LINE_QUANTITY, stockLeftFor(product, chosenVariant))}
+          qty={qty}
+          setQty={setQty}
+          locale={locale}
         />
       )}
       {props.show_quantity_picker && (
