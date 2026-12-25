@@ -1,50 +1,149 @@
 "use client";
 
-import { useEffect, useRef, type MouseEvent, type ReactNode } from "react";
+import Image from "next/image";
+import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from "react";
+import type { LocaleCode } from "@scheniders/shared";
+import { Fit, hangs, posterLines } from "../../../helpers/fit";
+import { glide } from "../../../helpers/glide";
+import { isOptimizableImageHost } from "../../../helpers/image";
+import { readsRtl } from "../../../helpers/reading";
+import { StoreLink } from "../../../helpers/store-context";
+import { cn } from "../../../helpers/utils";
+import { isCutOut } from "../cutout";
+import { Money } from "../pick.client";
+import type { Piece } from "../piece";
+import { BoxLabel } from "./box-label.client";
+import { boxTone } from "./box-parts";
 
-const COMPUTER = "(min-width: 1024px)";
+/** Letters in one line of the title: one line where the screen is short or
+ *  wide, a stack of short lines on a tall phone. */
+const LONG_LINE = 15;
+const SHORT_LINE = 7;
 
-/**
- * The stack is native <details>, one open at a time, so it opens without
- * this code. This keeps the tapped box under the shopper's finger when the
- * box above it closes, keeps one box open on a computer (its contents fill
- * the other half of the section), and fetches the closed boxes' photos once
- * the page is quiet so a lid never lifts on an empty box.
- */
-export function StackKeeper({ className, children }: { className?: string; children: ReactNode }) {
-  const root = useRef<HTMLDivElement>(null);
+/** How far each closed box is pushed out of the tower's line (px). */
+const PUSH = [7, -6, 4, -9, 3];
 
+/** A box keeps its name through a move, so the browser carries it across. */
+const boxName = (i: number) => ({ viewTransitionName: `t1b-${i}` }) as CSSProperties;
+
+export function BoxStackClient({ boxes, heading, hint, cta, locale }: { boxes: Piece[]; heading: string; hint: string; cta: string; locale: LocaleCode }) {
+  const root = useRef<HTMLElement>(null);
+  // Which box stands where: the first is open, the others are the tower.
+  const [order, setOrder] = useState(() => boxes.map((_, i) => i));
+  const [near, setNear] = useState(false);
+  const [open, ...tower] = order;
+
+  // What is in the closed boxes loads once the first screen is done, so no
+  // box opens on nothing.
   useEffect(() => {
-    const load = () => {
-      root.current?.querySelectorAll<HTMLImageElement>('img[loading="lazy"]').forEach((img) => {
-        img.loading = "eager";
-      });
-    };
-    const timer = window.setTimeout(load, 2500);
-    return () => window.clearTimeout(timer);
+    const id = window.setTimeout(() => setNear(true), 1500);
+    return () => window.clearTimeout(id);
   }, []);
 
-  const onClick = (e: MouseEvent<HTMLDivElement>) => {
-    const box = e.target instanceof Element ? e.target.closest("summary")?.parentElement : null;
-    if (!(box instanceof HTMLDetailsElement)) return;
-    if (box.open) {
-      if (window.matchMedia(COMPUTER).matches) e.preventDefault();
-      return;
-    }
-    const before = box.getBoundingClientRect().top;
-    box.addEventListener(
-      "toggle",
-      () => {
-        const moved = box.getBoundingClientRect().top - before;
-        if (Math.abs(moved) > 1) window.scrollBy({ top: moved, behavior: "instant" });
-      },
-      { once: true },
-    );
+  // The open box may have scrolled away under the tower.
+  const show = () => {
+    const box = root.current;
+    if (!box || box.getBoundingClientRect().top >= -80) return;
+    box.scrollIntoView({ block: "start", behavior: typeof document.startViewTransition === "function" ? "instant" : "smooth" });
   };
 
+  // The box comes forward and the open one goes back in its place.
+  const pull = (at: number) => (e: MouseEvent) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+    e.preventDefault();
+    glide(() => setOrder((o) => o.map((i, k) => (k === 0 ? o[at] : k === at ? o[0] : i))), show);
+  };
+
+  const long = posterLines(heading, LONG_LINE, 2);
+  const short = posterLines(heading, SHORT_LINE, 3);
+
   return (
-    <div ref={root} className={className} onClickCapture={onClick}>
-      {children}
-    </div>
+    <section
+      ref={root}
+      data-box-stack={boxes.length}
+      aria-label={heading || undefined}
+      className={cn("t1b-stack font-bk-body", readsRtl(locale) ? "[direction:rtl]" : "[direction:ltr]")}
+      style={{ "--n": tower.length, "--long": long.length, "--short": short.length } as CSSProperties}
+    >
+      <div className="t1b-stage">
+        {heading && (
+          <h1 className="t1b-title font-bk-display">
+            <span className="t1b-title-long">
+              {long.map((line, i) => (
+                <Fit key={i} text={line} field={long.length === 1 ? "heading_i18n" : undefined} />
+              ))}
+            </span>
+            <span className="t1b-title-short">
+              {short.map((line, i) => (
+                <Fit key={i} text={line} ghost className={i > 0 && hangs(short[i - 1]) ? "fit-marked" : undefined} />
+              ))}
+            </span>
+          </h1>
+        )}
+        <div className="t1b-in">
+          <span key={open} aria-hidden="true" className="t1b-paper">
+            <i />
+          </span>
+          {boxes.map(
+            (p, i) =>
+              p.image && (
+                // The label below names the same link.
+                <StoreLink
+                  key={p.id}
+                  href={p.href}
+                  tabIndex={-1}
+                  aria-hidden="true"
+                  data-pair
+                  data-on={i === open || undefined}
+                  data-cut={isCutOut(p.image) || undefined}
+                  className="t1b-pair"
+                >
+                  <span>
+                    <Image
+                      src={p.image}
+                      alt=""
+                      fill
+                      loading={i === 0 || near ? "eager" : "lazy"}
+                      fetchPriority={i === 0 ? "high" : undefined}
+                      sizes="(min-width: 1024px) 48vw, 100vw"
+                      unoptimized={!isOptimizableImageHost(p.image)}
+                    />
+                  </span>
+                </StoreLink>
+              ),
+          )}
+          <i key={`lid-${open}`} aria-hidden="true" className="t1b-lid t1b-off" data-tone={boxTone(open)} />
+        </div>
+        <div className="t1b-front t1b-open" data-tone={boxTone(open)} style={boxName(open)}>
+          <BoxLabel key={boxes[open].id} piece={boxes[open]} cta={cta} locale={locale} />
+        </div>
+      </div>
+      {tower.length > 0 && (
+        <div className="t1b-tower">
+          {hint && (
+            <p data-i18n-field="hint_i18n" className="t1b-hint">
+              {hint}
+            </p>
+          )}
+          <ul>
+            {tower.map((i, at) => (
+              <li key={at} style={{ "--at": at, "--push": `${PUSH[at % PUSH.length]}px` } as CSSProperties}>
+                <StoreLink href={boxes[i].href} onClick={pull(at + 1)} data-box={boxes[i].id} data-tone={boxTone(i)} className="t1b-box" style={boxName(i)}>
+                  <span className="t1b-lid" />
+                  <span className="t1b-front">
+                    <span className="t1b-tag">
+                      <span data-i18n-field className="t1b-tag-name">
+                        {boxes[i].name}
+                      </span>
+                      <Money amount={boxes[i].price} locale={locale} className="t1b-tag-price font-bk-display" />
+                    </span>
+                  </span>
+                </StoreLink>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </section>
   );
 }

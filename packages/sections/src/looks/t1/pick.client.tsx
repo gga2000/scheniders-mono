@@ -13,7 +13,7 @@ import { useCart } from "../../helpers/cart-store";
 import { chromeString } from "../../helpers/chrome-strings";
 import { formatPriceParts } from "../../helpers/format";
 import { isOptimizableImageHost } from "../../helpers/image";
-import { chosenVariant, valueAvailable } from "../../helpers/kids-items";
+import { chosenVariant, valueAvailable, type KidsOption } from "../../helpers/kids-items";
 import { trackPixel } from "../../helpers/pixels";
 import { MaterialIcon } from "../../helpers/primitives";
 import { readsRtl } from "../../helpers/reading";
@@ -113,14 +113,16 @@ const startChoice = (p: Piece): Choice =>
   Object.fromEntries(p.options.flatMap((o) => (o.values.length === 1 ? [[o.name, o.values[0]]] : [])));
 
 /** The choices for one or more pieces, and putting them in the bag. `made`
- *  holds what the shopper has already chosen on the page. */
-export function usePicks(pieces: Piece[], made: Choice[] = []) {
+ *  holds what the shopper has already chosen on the page. `answerAdds`: off
+ *  where the choices are in sight before anyone asked to buy, so that looking
+ *  at a size never puts it in the bag. */
+export function usePicks(pieces: Piece[], made: Choice[] = [], answerAdds = true) {
   const addItem = useCart((s) => s.addItem);
   const [choices, setChoices] = useState<Choice[]>(() => pieces.map((p, i) => ({ ...startChoice(p), ...made[i] })));
   // One piece with one question open: its answer adds the piece.
   const [asking] = useState(() => {
     const open = pieces.flatMap((p, i) => p.options.filter((o) => o.values.length > 1 && !made[i]?.[o.name]));
-    return pieces.length === 1 && open.length === 1 ? open[0].name : null;
+    return answerAdds && pieces.length === 1 && open.length === 1 ? open[0].name : null;
   });
   const [nudge, setNudge] = useState(false);
   const [added, setAdded] = useState(false);
@@ -179,10 +181,39 @@ export function usePicks(pieces: Piece[], made: Choice[] = []) {
 }
 export type Picks = ReturnType<typeof usePicks>;
 
+/** One question about a piece: its real values, what is gone struck through. */
+export function Options({ piece, at = 0, option, picks }: { piece: Piece; at?: number; option: KidsOption; picks: Picks }) {
+  const choice = picks.choices[at] ?? {};
+  return (
+    <div
+      role="group"
+      aria-label={`${option.name}: ${piece.name}`}
+      className="t1-opts"
+      data-wide={!option.isSize || undefined}
+      data-want={(picks.wanted?.i === at && picks.wanted.o.name === option.name) || undefined}
+    >
+      {option.values.map((v) => (
+        <button
+          key={v}
+          type="button"
+          aria-pressed={choice[option.name] === v}
+          disabled={!valueAvailable(piece, choice, option.name, v)}
+          data-value={v}
+          onClick={() => picks.choose(at, option.name, v)}
+          className="t1-opt"
+        >
+          {piece.hexes[v] && !option.isSize && <i aria-hidden="true" style={{ backgroundColor: piece.hexes[v] }} />}
+          <bdi>{v}</bdi>
+        </button>
+      ))}
+    </div>
+  );
+}
+
 /** What stands in the sheet: each piece with its real choices, then the button. */
 export function PickBody({ pieces, picks, locale }: { pieces: Piece[]; picks: Picks; locale: LocaleCode }) {
   const alone = pieces.length === 1;
-  const { added, gap, wanted } = picks;
+  const { added, gap } = picks;
   return (
     <div data-pick-sheet data-rtl={readsRtl(locale) || undefined} className={cn("font-bk-body", readsRtl(locale) ? "[direction:rtl]" : "[direction:ltr]")}>
       <PickStyle />
@@ -214,28 +245,7 @@ export function PickBody({ pieces, picks, locale }: { pieces: Piece[]; picks: Pi
                   .map((o) => (
                     <div key={o.name}>
                       {alone && <p className="t1-asks-name">{o.name}</p>}
-                      <div
-                        role="group"
-                        aria-label={`${o.name}: ${p.name}`}
-                        className="t1-opts"
-                        data-wide={!o.isSize || undefined}
-                        data-want={(wanted?.i === i && wanted.o.name === o.name) || undefined}
-                      >
-                        {o.values.map((v) => (
-                          <button
-                            key={v}
-                            type="button"
-                            aria-pressed={picks.choices[i]?.[o.name] === v}
-                            disabled={!valueAvailable(p, picks.choices[i] ?? {}, o.name, v)}
-                            data-value={v}
-                            onClick={() => picks.choose(i, o.name, v)}
-                            className="t1-opt"
-                          >
-                            {p.hexes[v] && !o.isSize && <i aria-hidden="true" style={{ backgroundColor: p.hexes[v] }} />}
-                            <bdi>{v}</bdi>
-                          </button>
-                        ))}
-                      </div>
+                      <Options piece={p} at={i} option={o} picks={picks} />
                     </div>
                   ))}
             </div>

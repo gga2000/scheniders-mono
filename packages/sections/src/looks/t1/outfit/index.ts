@@ -1,7 +1,6 @@
 import type { LookPack } from "../../types";
 import { outfitGrid } from "./card";
-import { OutfitFooter } from "./footer.lazy";
-import { OutfitHeader } from "./header.lazy";
+import { OutfitFooter, OutfitHeader } from "./shop.lazy";
 import { OutfitOrders } from "./orders";
 
 export const outfitLook: LookPack = {

@@ -68,6 +68,7 @@ export function posterLines(text: string, perLine: number, most = 3): string[] {
 /** Letters that say part of what they are under the line: by their dots, or
  *  by the bowl they end a word with. */
 const BELOW = /[بپجچيیېێإڕgjpqy]|[حخعغى](?=\s|$)/;
+export const hangs = (line: string): boolean => BELOW.test(line);
 
 /** Marks that stand over their letters: under another line they need room. */
 const OVER = /[\u064B-\u0652\u0670]/;
@@ -78,7 +79,7 @@ const OVER = /[\u064B-\u0652\u0670]/;
 export function Poster({ text, perLine, most }: { text: string; perLine: number; most?: number }) {
   const lines = posterLines(text, perLine, most);
   return (
-    <span className="block" data-hangs={BELOW.test(lines.at(-1) ?? "") || undefined} style={{ "--stack": Math.max(lines.length, 1) } as CSSProperties}>
+    <span className="block" data-hangs={hangs(lines.at(-1) ?? "") || undefined} style={{ "--stack": Math.max(lines.length, 1) } as CSSProperties}>
       {lines.map((line, i) => (
         <Fragment key={i}>
           {i > 0 && " "}

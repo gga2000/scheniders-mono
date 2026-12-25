@@ -2,8 +2,7 @@
 
 import type { LookPack } from "../../types";
 import { BoxCard, BoxCategoryHead, BoxHeading } from "./card";
-import { BoxesFooter } from "./footer.lazy";
-import { BoxesHeader } from "./header.lazy";
+import { BoxesFooter, BoxesHeader } from "./shop.lazy";
 
 export const boxesLook: LookPack = {
   grids: {

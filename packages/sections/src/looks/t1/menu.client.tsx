@@ -3,8 +3,8 @@
 // The page the menu button opens, shared by the five looks. On a phone it
 // fills the screen: the departments in poster type beside a column of their
 // photos, then the shop's own links, the languages and WhatsApp. On a computer
-// it hangs from the header, the photos in a row. Each look paints it
-// (`.t1-menu`) and brings `FIT_CSS` with its own styles.
+// it hangs from the header, the photos in a row. shop.css.ts paints it with
+// the look's colours; the look brings `FIT_CSS` with its own styles.
 
 import Image from "next/image";
 import { useLayoutEffect, type CSSProperties, type RefObject } from "react";
@@ -14,11 +14,11 @@ import { isOptimizableImageHost } from "../../helpers/image";
 import { LOCALE_LABELS, switchLocale } from "../../helpers/locale-switch";
 import { WhatsAppIcon } from "../../helpers/primitives";
 import { StoreLink } from "../../helpers/store-context";
-import { cn } from "../../helpers/utils";
 import { whatsappDigits } from "../../helpers/whatsapp";
 import type { DrawerCategory } from "../../site_header.drawer";
 import { MenuCloseForReader, type NavLink } from "../../site_header.menu";
 import { Fit, posterLines } from "../../helpers/fit";
+import { kitWord } from "./words";
 
 const MENU_CSS = `
 .t1-menu{position:absolute;inset-inline:0;top:100%;z-index:20;height:calc(100dvh - var(--t1-menu-top));overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column}
@@ -60,12 +60,10 @@ interface LookMenuProps {
   locale: LocaleCode;
   locales: readonly LocaleCode[];
   whatsapp?: string | null;
-  whatsappLabel: string;
-  className?: string;
 }
 
 /** Drawn inside the header while it is open. */
-export function LookMenu({ id, onClose, sheetRef, departments, links, locale, locales, whatsapp, whatsappLabel, className }: LookMenuProps) {
+export function LookMenu({ id, onClose, sheetRef, departments, links, locale, locales, whatsapp }: LookMenuProps) {
   // The promo bar over the header scrolls away, so where the header ends on
   // the screen is only known when the menu opens. The page is locked from then.
   useLayoutEffect(() => {
@@ -81,7 +79,7 @@ export function LookMenu({ id, onClose, sheetRef, departments, links, locale, lo
         {MENU_CSS}
       </style>
       <div aria-hidden="true" onClick={onClose} className="t1-menu-scrim" />
-      <div id={id} ref={sheetRef} role="dialog" aria-modal="true" aria-label={chromeString("menu", locale)} className={cn("t1-menu", className)}>
+      <div id={id} ref={sheetRef} role="dialog" aria-modal="true" aria-label={chromeString("menu", locale)} className="t1-menu">
         {departments.length > 0 && (
           <ul className="t1-menu-rooms" style={{ "--n": departments.length } as CSSProperties}>
             {departments.map((c, i) => {
@@ -119,7 +117,7 @@ export function LookMenu({ id, onClose, sheetRef, departments, links, locale, lo
             {whatsapp && (
               <a href={`https://wa.me/${whatsappDigits(whatsapp)}`} target="_blank" rel="noopener noreferrer">
                 <WhatsAppIcon className="size-6" shadow={false} />
-                {whatsappLabel}
+                {kitWord("message_us", locale)}
               </a>
             )}
             {others.map((l) => (

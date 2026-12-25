@@ -16,18 +16,25 @@ export interface Piece extends KidsItem {
   onPage: boolean;
 }
 
-/** Only a piece that can be bought today: not a box, not a sold-out one. */
-export function toPiece(p: Product): Piece | null {
-  if (p.is_archived || p.box_slots) return null;
+/** Any product as a piece, a sold-out one too (`soldOut` says so). */
+export function asPiece(p: Product): Piece {
   const item = toKidsItem(p);
   const onPage = p.sold_by_variant === true && item.variants.length === 0;
   const { colour, size } = productAxes(p);
-  if (onPage ? (size ?? colour)?.values.every((v) => !v.available) : item.soldOut) return null;
   return {
     ...item,
+    // Without its variants the listing still says which values are left.
+    soldOut: onPage ? ((size ?? colour)?.values.every((v) => !v.available) ?? false) : item.soldOut,
     image: p.image_url ?? "",
     sizes: (size?.values ?? []).filter((s) => s.available).map((s) => s.label),
     hexes: Object.fromEntries((colour?.values ?? []).map((c) => [c.label, c.hex])),
     onPage,
   };
+}
+
+/** Only a piece that can be bought today: not a box, not a sold-out one. */
+export function toPiece(p: Product): Piece | null {
+  if (p.is_archived || p.box_slots) return null;
+  const piece = asPiece(p);
+  return piece.soldOut ? null : piece;
 }

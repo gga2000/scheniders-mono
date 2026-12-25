@@ -19,6 +19,7 @@ import { i18nStringOptional } from "../../../_schema";
 import { registerSection } from "../../../_registry";
 import type { SectionDefinition, SectionRenderContext } from "../../../_types";
 import { OutfitBuilderClient } from "./outfit_builder.lazy";
+import { kitWord } from "../words";
 import { MAX_STRIPS, resolveStrips } from "./pieces";
 import { outfitString } from "./strings";
 import { OutfitStyle } from "./skin";
@@ -66,7 +67,7 @@ function OutfitBuilderRender({ props, ctx }: { props: Props; ctx: SectionRenderC
         heading={still && swipeLine ? outfitString(single ? "one" : "together", locale) : heading}
         // The home page opens on it, so its line is that page's title.
         lead={ctx.runtime.page_id === "home"}
-        addLabel={single && outfitLabel ? outfitString("add_one", locale) : addLabel}
+        addLabel={single && outfitLabel ? kitWord("add_one", locale) : addLabel}
         showShuffle={props.show_shuffle}
         locale={locale}
       />

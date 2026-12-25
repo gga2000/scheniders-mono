@@ -1,5 +1,5 @@
-// The words around choosing a piece and adding it to the bag, the same in the
-// five looks.
+// The words the five looks share: around choosing a piece and adding it to the
+// bag, and in the shop's footer.
 
 import type { LocaleCode } from "@scheniders/shared";
 
@@ -21,6 +21,9 @@ const WORDS = {
   photo: { ar: "الصورة {n}", en: "Photo {n}", ku: "وێنەی {n}" },
   about: { ar: "عن القطعة", en: "About the piece", ku: "دەربارەی پارچەکە" },
   whatsapp: { ar: "اطلبها بالواتساب", en: "Order it on WhatsApp", ku: "لە واتسئاپ داوای بکە" },
+  message_us: { ar: "راسلنا واتساب", en: "Message us on WhatsApp", ku: "لە واتسئاپ نامەمان بۆ بنێرە" },
+  call: { ar: "اتصل بينا", en: "Call us", ku: "پەیوەندیمان پێوە بکە" },
+  licence: { ar: "رقم الإجازة", en: "Trade licence", ku: "ژمارەی مۆڵەت" },
   cod: { ar: "الدفع عند الاستلام، وتوصيل لكل المحافظات", en: "Cash on delivery, to every governorate", ku: "پارەدان لە کاتی وەرگرتن، گەیاندن بۆ هەموو پارێزگاکان" },
 } as const;
 
