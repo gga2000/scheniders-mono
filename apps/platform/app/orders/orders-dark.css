@@ -78,8 +78,8 @@ html.dark[data-screen="orders"] .orders-page [role="table"] [class*="font-mono"]
 /* --- i15 --- */
 /* i15 order window (dialog) + menus: no light pastel surfaces in dark */
 html.dark[data-screen="orders"] [role="dialog"]{--background:#1b1a18;--card-bg:#242320}
-html.dark[data-screen="orders"] [role="dialog"] button.bg-white,html.dark[data-screen="orders"] [role="dialog"] div.bg-white[class*="px-2"]{background:#2d2c29!important;border-color:#3a3833!important;color:#e8e6e1!important}
-html.dark[data-screen="orders"] [role="dialog"] button.bg-white:hover{background:#353430!important}
+html.dark[data-screen="orders"] [role="dialog"] button.bg-white:not(:where(.light *)),html.dark[data-screen="orders"] [role="dialog"] div.bg-white[class*="px-2"]:not(:where(.light *)){background:#2d2c29!important;border-color:#3a3833!important;color:#e8e6e1!important}
+html.dark[data-screen="orders"] [role="dialog"] button.bg-white:not(:where(.light *)):hover{background:#353430!important}
 html.dark[data-screen="orders"] [role="dialog"] button[class*="bg-blue-50"]{background:rgba(163,176,236,.12)!important;color:#a3b0ec!important;border-color:rgba(163,176,236,.25)!important}
 html.dark[data-screen="orders"] [role="dialog"] button[class*="bg-pink-100"]{background:rgba(230,148,187,.12)!important;color:#ebb0cb!important}
 html.dark[data-screen="orders"] [role="dialog"] button[class*="bg-blue-100"]{background:rgba(163,176,236,.12)!important;color:#a3b0ec!important}
@@ -179,7 +179,7 @@ html.dark[data-screen="orders"] div.rounded-full.shadow-sm[class*="bg-[var(--pas
 html.dark[data-screen="orders"] div.rounded-full.shadow-sm[class*="bg-[var(--pastel-green)]"]{background:rgba(140,213,155,.14)!important;color:#8cd59b!important;box-shadow:none!important}
 html.dark[data-screen="orders"] div.rounded-full.shadow-sm[class*="bg-[var(--pastel-blue)]"],html.dark[data-screen="orders"] div.rounded-full.shadow-sm.bg-blue-200{background:rgba(163,176,236,.14)!important;color:#a3b0ec!important;box-shadow:none!important}
 html.dark[data-screen="orders"] div.rounded-full.shadow-sm.bg-red-200,html.dark[data-screen="orders"] div.rounded-full.shadow-sm[class*="bg-[var(--pastel-red)]"]{background:rgba(235,130,123,.14)!important;color:#eb827b!important;box-shadow:none!important}
-html.dark[data-screen="orders"] button.rounded-full.bg-foreground[class*="text-[var(--card-bg)]"]{background:#2d2c29!important;color:#f0eee9!important;box-shadow:inset 0 0 0 1px #3a3833}
+html.dark[data-screen="orders"] button.rounded-full.bg-foreground[class*="text-[var(--card-bg)]"]:not([class*="dark:bg-"]){background:#2d2c29!important;color:#f0eee9!important;box-shadow:inset 0 0 0 1px #3a3833}
 /* dialogs: solid white pills/buttons become raised graphite */
 /* (the date picker brings its own dark look: the rules for windows below leave it alone) */
 html.dark[data-screen="orders"] [role=dialog] .bg-foreground:not([class*="dark:bg-"]):not(#z),html.dark[data-screen="orders"] [role=dialog] [class*="bg-white"]:not([class*="dark:bg"]):not(img):not(#z):not(:where(.orders-date-popover *,.light *)){background:#2d2c29!important;color:#f0eee9!important;box-shadow:inset 0 0 0 1px #3a3833!important}
@@ -574,7 +574,7 @@ html.dark[data-screen="orders"] button.rounded-xl.bg-orange-500 svg:not(#a){colo
 
 /* --- build 4: live critic round 34 --- */
 /* Bell panel filter tabs: the active one uses the selected recipe. */
-html.dark[data-screen="orders"] div.z-50 button.rounded-full.bg-foreground:not(#a):not(#b){background:color-mix(in srgb, var(--primary) 12%, transparent)!important;color:var(--primary)!important;border:1px solid color-mix(in srgb, var(--primary) 40%, transparent)!important;box-shadow:none!important}
+html.dark[data-screen="orders"] div.z-50 button.rounded-full.bg-foreground:not([class*="dark:bg-"]):not(#a):not(#b){background:color-mix(in srgb, var(--primary) 12%, transparent)!important;color:var(--primary)!important;border:1px solid color-mix(in srgb, var(--primary) 40%, transparent)!important;box-shadow:none!important}
 /* Duplicate bar: its cancel is a quiet button, not brand yellow; the
    abandoned badge is the same neutral as the abandoned filter chip. */
 html.dark[data-screen="orders"] button.rounded-lg.border[class*="border-amber-300"][class*="text-amber-800"]:not(#a):not(#b){border-color:#3a3833!important;color:#cfcac2!important;background:transparent!important}

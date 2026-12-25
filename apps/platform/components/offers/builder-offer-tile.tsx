@@ -67,7 +67,7 @@ export function BuilderOfferTile({ row, products, groups, orders, now }: Props) 
                     live ? "bg-[#EFFF00] text-[#121212]" : "bg-[var(--background-soft)] text-foreground",
                 )}
             >
-                <span className="grid h-8 w-8 place-items-center rounded-full bg-[#121212]/[0.07] [&_svg]:h-4 [&_svg]:w-4">{icon}</span>
+                <span className={cn("grid h-8 w-8 place-items-center rounded-full bg-[#121212]/[0.07] [&_svg]:h-4 [&_svg]:w-4", !live && "dark:bg-white/10")}>{icon}</span>
                 <span className={cn("max-w-full font-black leading-none tracking-[-0.03em] tabular-nums", figure.big.length > 6 ? "text-[17px]" : "text-[24px]")} dir="auto">
                     {figure.big}
                 </span>

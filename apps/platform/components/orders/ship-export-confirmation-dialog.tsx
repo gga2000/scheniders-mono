@@ -292,12 +292,12 @@ export function ShipExportConfirmationDialog({
                 <DialogHeader>
                     <DialogTitle className={cn(
                         "flex items-center justify-end gap-2 pr-10",
-                        isUnsafeTab ? "text-amber-700" : "text-slate-800 dark:text-foreground"
+                        isUnsafeTab ? "text-amber-700" : "text-slate-800"
                     )}>
                         {t("shipExport.title")}
                         <div className={cn(
                             "p-2 rounded-xl",
-                            isUnsafeTab ? "bg-amber-100" : "bg-slate-100 dark:bg-white/10"
+                            isUnsafeTab ? "bg-amber-100" : "bg-slate-100"
                         )}>
                             <Truck className="h-5 w-5" />
                         </div>
@@ -421,26 +421,26 @@ export function ShipExportConfirmationDialog({
                         "p-4 rounded-xl border space-y-3",
                         isUnsafeTab
                             ? "bg-amber-50/80 border-amber-200"
-                            : "bg-slate-50 border-slate-200 dark:border-white/10 dark:bg-white/5"
+                            : "bg-slate-50 border-slate-200"
                     )}>
                         <div className="flex flex-row-reverse justify-between items-center">
-                            <span className="text-sm text-gray-600 dark:text-muted-foreground">{t("shipExport.from")}</span>
+                            <span className="text-sm text-gray-600">{t("shipExport.from")}</span>
                             <span className={cn(
                                 "text-sm font-semibold px-2.5 py-1 rounded-lg",
                                 isUnsafeTab
                                     ? "bg-amber-200/80 text-amber-800"
-                                    : "bg-slate-200 text-slate-700 dark:bg-white/10 dark:text-foreground"
+                                    : "bg-slate-200 text-slate-700"
                             )}>
                                 {tabLabel}
                             </span>
                         </div>
                         <div className="flex flex-row-reverse justify-between items-center">
-                            <span className="text-sm text-gray-600 dark:text-muted-foreground">{t("shipExport.count")}</span>
+                            <span className="text-sm text-gray-600">{t("shipExport.count")}</span>
                             <span
                                 data-testid="ship-export-count"
                                 className={cn(
                                     "text-lg font-bold tabular-nums",
-                                    exportCount > 30 ? "text-amber-700" : "text-slate-800 dark:text-foreground"
+                                    exportCount > 30 ? "text-amber-700" : "text-slate-800"
                                 )}
                             >
                                 {exportCount}
@@ -462,7 +462,7 @@ export function ShipExportConfirmationDialog({
                         {/* Status breakdown for mixed statuses */}
                         {statusBreakdown.length > 1 && (
                             <div className="pt-2 border-t border-gray-200/60">
-                                <p className="text-xs text-gray-500 dark:text-muted-foreground mb-1.5 text-right">{t("shipExport.statusBreakdown")}</p>
+                                <p className="text-xs text-gray-500 mb-1.5 text-right">{t("shipExport.statusBreakdown")}</p>
                                 <div className="flex flex-wrap justify-end gap-1.5">
                                     {statusBreakdown.map(([status, count]) => (
                                         <span
@@ -649,12 +649,12 @@ export function ShipExportConfirmationDialog({
                     )}
 
                     {/* Order preview list */}
-                    <div className="max-h-40 overflow-y-auto p-3 bg-gray-50 rounded-xl border border-gray-100 dark:border-white/10 dark:bg-white/5">
+                    <div className="max-h-40 overflow-y-auto p-3 bg-gray-50 rounded-xl border border-gray-100">
                         <ul className="space-y-1.5">
                             {orders.slice(0, 50).map(order => (
                                 <li
                                     key={order.id}
-                                    className="text-sm text-gray-700 flex flex-row-reverse justify-between items-center bg-white/70 px-2.5 py-1.5 rounded-lg border border-gray-100/50 dark:border-white/10 dark:bg-white/5 dark:text-foreground"
+                                    className="text-sm text-gray-700 flex flex-row-reverse justify-between items-center bg-white/70 px-2.5 py-1.5 rounded-lg border border-gray-100/50"
                                 >
                                     <span className="font-medium truncate max-w-[200px]">{order.customer_name}</span>
                                     <div className="flex flex-row-reverse items-center gap-2">
@@ -664,7 +664,7 @@ export function ShipExportConfirmationDialog({
                                         )}>
                                             {statusLabel(order.status)}
                                         </span>
-                                        <span className="text-gray-500 font-mono text-xs font-bold px-1.5 py-0.5 bg-gray-100 rounded-md dark:bg-white/10 dark:text-muted-foreground">
+                                        <span className="text-gray-500 font-mono text-xs font-bold px-1.5 py-0.5 bg-gray-100 rounded-md">
                                             #{getBaseOrderId(order.order_id)}
                                         </span>
                                     </div>
@@ -695,7 +695,7 @@ export function ShipExportConfirmationDialog({
                             blocked
                                 ? isUnsafeTab
                                     ? "bg-red-200 text-red-400 cursor-not-allowed"
-                                    : "bg-slate-200 text-slate-400 cursor-not-allowed dark:bg-white/10 dark:text-muted-foreground"
+                                    : "bg-slate-200 text-slate-400 cursor-not-allowed"
                                 : isUnsafeTab
                                     ? "bg-red-600 text-white hover:bg-red-700 shadow-lg shadow-red-600/20"
                                     : "bg-slate-800 text-white hover:bg-slate-700 shadow-lg shadow-slate-900/20"
