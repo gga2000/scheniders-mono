@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 import { useLanguage } from "@/hooks/use-language";
 import { toast } from "@/hooks/use-toast";
 import { formatPhoneDisplay, toIraqE164 } from "@/lib/customer-format";
+import { fillName, greetingName, savedName } from "@/lib/greeting-name";
 import { MessageTextarea } from "@/components/customers/message-textarea";
 
 // An Iraqi mobile in E.164 (9647XXXXXXXXX). Phones are normalized first, so a number
@@ -28,10 +29,9 @@ interface BroadcastModalProps {
     canCopyNumbers: boolean;
 }
 
-/** "{name}" in the message becomes the customer's first name, or nothing when no order carried a name. */
+/** "{name}" in the message becomes the customer's first name. Without one the gap closes: «هلا {name}، وصلتنا» is «هلا، وصلتنا». */
 function personalise(message: string, name: string): string {
-    const first = name.trim().split(/\s+/)[0] ?? "";
-    return message.replaceAll("{name}", first);
+    return fillName(message, greetingName(name));
 }
 
 /**
@@ -136,7 +136,7 @@ export function BroadcastModal({ isOpen, onClose, recipients, canCopyNumbers }: 
                                 return (
                                     <li key={r.phone} className="flex items-center gap-3 px-5 py-2">
                                         <div className="min-w-0 flex-1">
-                                            <p className="text-sm font-semibold text-foreground truncate">{r.name || formatPhoneDisplay(r.phone)}</p>
+                                            <p className="text-sm font-semibold text-foreground truncate">{savedName(r.name) || formatPhoneDisplay(r.phone)}</p>
                                             <p className="text-xs text-muted-foreground tabular-nums">{formatPhoneDisplay(r.phone)}</p>
                                         </div>
                                         <a

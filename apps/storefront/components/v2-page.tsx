@@ -1,18 +1,22 @@
 import type { ReactNode } from "react";
 import { cookies, headers } from "next/headers";
-import { RenderPage, toSectionTenant } from "@scheniders/sections";
+import { RenderPage, toSectionTenant, withFindingSections } from "@scheniders/sections";
 import {
   assignAbArm,
   evaluateSegments,
   resolveVisitorLocale,
   LOCALE_COOKIE,
+  SEEN_COOKIE,
+  findingSettings,
   listArticleSummaries,
 } from "@scheniders/shared";
 import { StorefrontGlobals } from "./storefront-globals";
 import { ExperimentBeacon } from "./experiment-beacon";
 import { CartSignal } from "./cart-signal";
 import { FunnelBeacon } from "./funnel-beacon";
+import { SeenRecorder } from "./seen-recorder";
 import { SpeedBeacon } from "./speed-beacon";
+import { findingFor } from "@/lib/finding";
 import { speedPageOf } from "@/lib/store-speed";
 import { SectionReveal } from "./section-reveal";
 import { PoweredByFermi } from "./powered-by-fermi";
@@ -45,7 +49,7 @@ import type { SectionRenderContext } from "@scheniders/sections";
  *  (the catalogue page's h1, the 404 fallback copy). */
 export async function V2Page({
   v2,
-  page,
+  page: builtPage,
   runtime,
   renderCtx,
   lead,
@@ -57,6 +61,7 @@ export async function V2Page({
   lead?: (runtime: RuntimeContext) => ReactNode;
 }) {
   const c = await cookies();
+  const page = withFindingSections(builtPage, findingSettings(v2.commerce));
 
   // Read the stable visitor key written by middleware. Falls back to "anon"
   // when the cookie is absent (e.g. bot traffic that bypassed the middleware
@@ -134,6 +139,14 @@ export async function V2Page({
   // request. `toSectionTenant` keeps exactly the fields sections read.
   const sectionCtx: Omit<SectionRenderContext, "runtime"> = {
     ...renderCtx,
+    finding: await findingFor({
+      tenantId: renderCtx.tenant.id,
+      v2,
+      page,
+      products: renderCtx.products,
+      productId: runtime.product_id,
+      seenCookie: c.get(SEEN_COOKIE)?.value,
+    }),
     tenant: toSectionTenant(renderCtx.tenant, v2.brand_kit?.identity),
     // Published guides, resolved once here rather than at each of the ~19
     // routes. Summaries only, for the same reason the tenant is pruned: a
@@ -176,6 +189,7 @@ export async function V2Page({
             pageId={String(runtime.page_id)}
             productId={runtime.product_id}
           />
+          {runtime.product_id ? <SeenRecorder productId={runtime.product_id} /> : null}
           <SpeedBeacon page={speedPageOf(String(runtime.page_id))} />
         </>
       )}
