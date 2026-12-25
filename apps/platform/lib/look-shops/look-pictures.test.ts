@@ -19,7 +19,7 @@ function webpSize(file: string): { width: number; height: number; bytes: number 
 }
 
 it("no picture and no colour is left from a look that is gone", () => {
-    const wanted = WALL_LOOKS.flatMap((look) => [look.picture, look.long_picture]).map((path) => path.replace("/looks/", ""));
+    const wanted = WALL_LOOKS.flatMap((look) => [look.picture, look.long_picture, look.wide_picture]).map((path) => path.replace("/looks/", ""));
     expect(readdirSync(PICTURES).sort()).toEqual(wanted.sort());
     expect(Object.keys(grounds).sort()).toEqual(WALL_LOOKS.map((look) => look.id).sort());
 });
@@ -34,6 +34,12 @@ describe.each(WALL_LOOKS.map((look) => [look.id, look] as const))("%s", (id, loo
         // Eight or more of the first load at once, on any connection.
         expect(top.bytes).toBeLessThan(60_000);
         expect(long.bytes).toBeLessThan(260_000);
+    });
+
+    it("has its first screen on a computer", () => {
+        const wide = webpSize(`${id}-wide.webp`);
+        expect([wide.width, wide.height]).toEqual([960, 600]);
+        expect(wide.bytes).toBeLessThan(80_000);
     });
 
     it("has a colour to stand on", () => {

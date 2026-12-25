@@ -39,6 +39,8 @@ export interface WallLook extends ListedLook {
     picture: string;
     /** The same picture, further down the page. */
     long_picture: string;
+    /** Its first screen on a computer. */
+    wide_picture: string;
 }
 
 const GROUNDS: Readonly<Record<string, string>> = grounds;
@@ -48,6 +50,7 @@ export const WALL_LOOKS: readonly WallLook[] = (looks as ListedLook[]).map((look
     ground: GROUNDS[look.id] ?? "#f5efe4",
     picture: `/looks/${look.id}-top.webp`,
     long_picture: `/looks/${look.id}.webp`,
+    wide_picture: `/looks/${look.id}-wide.webp`,
 }));
 
 /** The groups that have looks, in the wall's order. */

@@ -9,9 +9,10 @@
 // shop needs no database and no key. A storefront that already runs can be
 // used instead: LOOK_PICTURES_PORT=3001 node scripts/look-pictures.mjs ...
 //
-// Each look gets two files in apps/platform/public/looks:
+// Each look gets three files in apps/platform/public/looks:
 //   <look id>.webp        its home page on a phone, long, for the glide
 //   <look id>-top.webp    the first screen of the same picture, for the wall
+//   <look id>-wide.webp   its first screen on a computer
 // and the colour most of that first screen has, in
 // apps/platform/lib/look-shops/grounds.json: it holds the picture's place
 // until it comes, and stands behind the look's phone.
@@ -34,6 +35,8 @@ const sharp = createRequire(createRequire(join(STORE, "package.json")).resolve("
 const CLOUD_CHROMIUM = "/opt/pw-browsers/chromium";
 
 const PHONE = { width: 390, height: 844 };
+const COMPUTER = { width: 1280, height: 800 };
+const WIDE_WIDTH = 960;
 /** Twice the widest card on the wall. */
 const PICTURE_WIDTH = 560;
 /** The first screen, in the shape of a card on the wall. */
@@ -138,15 +141,16 @@ async function standAt(y) {
             el.style.setProperty("visibility", "hidden", "important");
         }
     }
-    // A photo past the edge of a row that slides sideways is not in the picture.
+    // A photo past the edge of a row that slides sideways is not in the picture,
+    // nor is one the browser itself has not asked for (cut away by its scene).
     const missing = () =>
         [...document.images].filter((img) => {
             const box = img.getBoundingClientRect();
-            return !img.complete && box.width > 0 && box.left < innerWidth && box.right > 0 && box.top < innerHeight && box.bottom > 0;
+            return img.currentSrc && !img.complete && box.width > 0 && box.left < innerWidth && box.right > 0 && box.top < innerHeight && box.bottom > 0;
         });
     for (let i = 0; i < 50 && missing().length > 0; i++) await wait(100);
     await wait(450);
-    return { stoodAt: scrollY, missing: missing().map((img) => img.currentSrc || img.src) };
+    return { stoodAt: scrollY, missing: missing().map((img) => img.currentSrc) };
 }
 
 /** The colour most of a picture has: the fullest of 512 boxes of colours, at
@@ -166,16 +170,15 @@ async function groundOf(picture) {
 
 const grounds = existsSync(GROUNDS) ? JSON.parse(readFileSync(GROUNDS, "utf8")) : {};
 
-async function takePictures(browser, port, look) {
+/** Opens the look's preview shop in a window of its own and hands the page to
+ *  `take`. Fails when the page or one of its photos did. */
+async function visit(browser, port, look, window, take) {
     const context = await browser.newContext({
-        viewport: PHONE,
-        deviceScaleFactor: PICTURE_WIDTH / PHONE.width,
-        isMobile: true,
-        hasTouch: true,
         locale: "ar-IQ",
         timezoneId: "Asia/Baghdad",
         // Parts show at rest, not halfway through coming in.
         reducedMotion: "reduce",
+        ...window,
     });
     try {
         const page = await context.newPage();
@@ -186,6 +189,18 @@ async function takePictures(browser, port, look) {
         // The line over a preview shop is not part of the look.
         await page.locator("[data-look-strip]").waitFor({ state: "attached" });
         await page.addStyleTag({ content: "nextjs-portal,[data-look-strip]{display:none!important}" });
+        const taken = await take(page, problems);
+        if (problems.size > 0) throw new Error([...problems].join("\n  "));
+        return taken;
+    } finally {
+        await context.close();
+    }
+}
+
+/** The home page on a phone, as one long picture. */
+function onPhone(browser, port, look) {
+    const window = { viewport: PHONE, deviceScaleFactor: PICTURE_WIDTH / PHONE.width, isMobile: true, hasTouch: true };
+    return visit(browser, port, look, window, async (page, problems) => {
         const { height, starts } = await page.evaluate(walkDown, { step: PHONE.height / 2, from: LONG_FROM, to: LONG_TO });
         // Screen by screen: a part that is pinned, opens or turns while the
         // shopper scrolls only looks like itself where they would see it.
@@ -197,24 +212,35 @@ async function takePictures(browser, port, look) {
             const clip = { x: 0, y: y - stoodAt, width: PHONE.width, height: next - y };
             screens.push({ input: await page.screenshot({ animations: "disabled", clip }), left: 0, top: px(y) });
         }
-        if (problems.size > 0) throw new Error([...problems].join("\n  "));
-        const picture = await sharp({ create: { width: PICTURE_WIDTH, height: px(height), channels: 3, background: "#fff" } })
+        return sharp({ create: { width: PICTURE_WIDTH, height: px(height), channels: 3, background: "#fff" } })
             .composite(screens)
             .png({ compressionLevel: 1 })
             .toBuffer();
-        const long = join(OUT, `${look}.webp`);
-        const top = join(OUT, `${look}-top.webp`);
-        const firstScreen = await sharp(picture).extract({ left: 0, top: 0, width: PICTURE_WIDTH, height: px(TOP_HEIGHT) }).png().toBuffer();
-        await Promise.all([
-            sharp(picture).webp({ quality: 72, effort: 6, smartSubsample: true }).toFile(long),
-            sharp(firstScreen).webp({ quality: 76, effort: 6, smartSubsample: true }).toFile(top),
-        ]);
-        grounds[look] = await groundOf(sharp(firstScreen));
-        const kb = (file) => Math.round(statSync(file).size / 1024);
-        console.log(`${look}  ${height} px  top ${kb(top)} KB  long ${kb(long)} KB`);
-    } finally {
-        await context.close();
-    }
+    });
+}
+
+/** Its first screen on a computer. */
+function onComputer(browser, port, look) {
+    return visit(browser, port, look, { viewport: COMPUTER, deviceScaleFactor: WIDE_WIDTH / COMPUTER.width }, async (page, problems) => {
+        const { missing } = await page.evaluate(standAt, 0);
+        for (const src of missing) problems.add(`never loaded: ${src}`);
+        return page.screenshot({ animations: "disabled" });
+    });
+}
+
+async function takePictures(browser, port, look) {
+    const picture = await onPhone(browser, port, look);
+    const computer = await onComputer(browser, port, look);
+    const file = (kind) => join(OUT, `${look}${kind}.webp`);
+    const firstScreen = await sharp(picture).extract({ left: 0, top: 0, width: PICTURE_WIDTH, height: px(TOP_HEIGHT) }).png().toBuffer();
+    await Promise.all([
+        sharp(picture).webp({ quality: 72, effort: 6, smartSubsample: true }).toFile(file("")),
+        sharp(firstScreen).webp({ quality: 76, effort: 6, smartSubsample: true }).toFile(file("-top")),
+        sharp(computer).webp({ quality: 72, effort: 6, smartSubsample: true }).toFile(file("-wide")),
+    ]);
+    grounds[look] = await groundOf(sharp(firstScreen));
+    const sizes = ["-top", "", "-wide"].map((kind) => `${Math.round(statSync(file(kind)).size / 1024)} KB`);
+    console.log(`${look}  top, long, wide: ${sizes.join(", ")}`);
 }
 
 mkdirSync(OUT, { recursive: true });
