@@ -367,10 +367,13 @@ export function useTillRefundRule(sessionId: string) {
 export function useTillRefund() {
     const qc = useQueryClient();
     return useMutation({
-        mutationFn: async ({ approvalId, ...refund }: Omit<TillRefundInput, "requestId">): Promise<TillRefundResult> =>
+        // `left` is what the till showed as still returnable for the picked
+        // lines. The same pieces asked again after the list moved on are a new
+        // refund, never the answer to the first one.
+        mutationFn: async ({ approvalId, left, ...refund }: Omit<TillRefundInput, "requestId"> & { left: number[] }): Promise<TillRefundResult> =>
             saveOnce(
                 "till-refund",
-                refund,
+                { ...refund, left },
                 async (requestId) => refundTillSaleAction({ ...refund, approvalId, requestId }, await freshAccessToken()),
                 (saved) => saved.success,
             ),

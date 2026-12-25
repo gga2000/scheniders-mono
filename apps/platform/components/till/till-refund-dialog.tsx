@@ -47,12 +47,14 @@ export function TillRefundDialog({ sessionId, sale, rule, managers, onLocked, on
     const [condition, setCondition] = useState<TillRefundInput["condition"] | null>(null);
     const [reason, setReason] = useState("");
     const [askManager, setAskManager] = useState(false);
-    // The rule may have changed since it was read: then the server asks for the PIN.
-    const [serverAsked, setServerAsked] = useState(false);
+    // The rule may have changed since it was read: then the server asks for the
+    // PIN, and says what it priced these pieces at (the OK must cover that).
+    const [serverAsked, setServerAsked] = useState<{ pieces: string; amount: number | null } | null>(null);
 
     const lines = state.data?.lines ?? [];
     const preview = previewRefund(lines, Object.entries(picked).map(([index, quantity]) => ({ index: Number(index), quantity })), 0);
-    const amount = preview.customerReceives;
+    const pieces = JSON.stringify(preview.lines.map((l) => [l.index, l.quantity]));
+    const amount = (serverAsked?.pieces === pieces ? serverAsked.amount : null) ?? preview.customerReceives;
     const pinReason = refundPinReason(rule, sale.created_at) ?? (serverAsked ? "always" : null);
     const ready = preview.lines.length > 0 && condition !== null && !refund.isPending;
     const nothingLeft = state.isSuccess && lines.every((l) => l.remainingQuantity === 0);
@@ -64,6 +66,7 @@ export function TillRefundDialog({ sessionId, sale, rule, managers, onLocked, on
                 sessionId,
                 orderId: sale.id,
                 lines: preview.lines.map((l) => ({ index: l.index, quantity: l.quantity })),
+                left: preview.lines.map((l) => lines.find((line) => line.index === l.index)?.remainingQuantity ?? 0),
                 condition,
                 reason: reason.trim() || null,
                 approvalId,
@@ -81,7 +84,7 @@ export function TillRefundDialog({ sessionId, sale, rule, managers, onLocked, on
                     }
                     if (r.error === "locked") return onLocked();
                     if (r.error === "needs_manager") {
-                        setServerAsked(true);
+                        setServerAsked({ pieces, amount: r.amount ?? null });
                         setAskManager(true);
                         return;
                     }
@@ -191,9 +194,9 @@ export function TillRefundDialog({ sessionId, sale, rule, managers, onLocked, on
                                 </section>
 
                                 {pinReason && (
-                                    <p className="flex items-center gap-1.5 text-sm font-semibold text-amber-800 dark:text-amber-300" dir="auto">
+                                    <p className="flex items-center gap-1.5 text-sm font-semibold text-amber-800 dark:text-amber-300">
                                         <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
-                                        {t(pinReason === "late" ? "till.refund.late" : "till.refund.needsPin")}
+                                        <span className="text-left" dir="auto">{t(pinReason === "late" ? "till.refund.late" : "till.refund.needsPin")}</span>
                                     </p>
                                 )}
                             </>

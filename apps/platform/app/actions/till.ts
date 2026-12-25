@@ -20,7 +20,8 @@ export type TillRefundInput = z.infer<typeof refundInputSchema>;
 export type TillRefundError = "locked" | "not_allowed" | "needs_manager" | "sale_not_found" | "too_many" | "failed";
 export type TillRefundResult =
     | { success: true; orderNumber: string; amount: number }
-    | { success: false; error: TillRefundError };
+    /** With needs_manager, `amount` is what the manager's OK must cover, as the server priced it. */
+    | { success: false; error: TillRefundError; amount?: number };
 
 const refundedSchema = z.object({ order_id: z.string(), amount: z.number() });
 
@@ -39,8 +40,9 @@ const REFUSALS: ReadonlyArray<readonly [string, TillRefundError]> = [
  * the cashier may refund, the manager's OK, and prices the pieces itself.
  */
 export async function refundTillSaleAction(input: TillRefundInput, accessToken: string): Promise<TillRefundResult> {
+    // Not "not_allowed": that tells a cashier they may not refund, and this is a sign-in that ran out.
     const resolved = await resolveCaller(accessToken);
-    if ("error" in resolved) return { success: false, error: "not_allowed" };
+    if ("error" in resolved) return { success: false, error: "failed" };
 
     const parsed = refundInputSchema.safeParse(input);
     if (!parsed.success) return { success: false, error: "failed" };
@@ -58,6 +60,12 @@ export async function refundTillSaleAction(input: TillRefundInput, accessToken: 
     });
     if (error) {
         const refusal = REFUSALS.find(([words]) => error.message.includes(words));
+        if (refusal?.[1] === "needs_manager") {
+            const amount = Number(error.details);
+            return Number.isSafeInteger(amount) && amount > 0
+                ? { success: false, error: "needs_manager", amount }
+                : { success: false, error: "needs_manager" };
+        }
         if (refusal) return { success: false, error: refusal[1] };
         reportOrderError(error, { operation: "tillRefund", tenantId: resolved.caller.tenantId });
         return { success: false, error: "failed" };

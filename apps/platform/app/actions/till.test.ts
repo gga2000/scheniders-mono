@@ -37,7 +37,7 @@ describe("refundTillSaleAction", () => {
 
     it("refuses without a signed-in person, and bad input, before the database", async () => {
         vi.mocked(resolveCaller).mockResolvedValueOnce({ error: "Unauthorized" });
-        expect(await refundTillSaleAction(input, "")).toEqual({ success: false, error: "not_allowed" });
+        expect(await refundTillSaleAction(input, "")).toEqual({ success: false, error: "failed" });
         expect(await refundTillSaleAction({ ...input, lines: [{ index: 0, quantity: -1 }] }, "token")).toEqual({ success: false, error: "failed" });
         expect(rpc).not.toHaveBeenCalled();
     });
@@ -52,6 +52,13 @@ describe("refundTillSaleAction", () => {
         rpc.mockResolvedValue({ data: null, error: { message } });
         expect(await refundTillSaleAction(input, "token")).toEqual({ success: false, error });
         expect(reportOrderError).not.toHaveBeenCalled();
+    });
+
+    it("passes on what the manager's OK must cover, as the server priced it", async () => {
+        rpc.mockResolvedValue({ data: null, error: { message: "needs_manager", details: "22222" } });
+        expect(await refundTillSaleAction(input, "token")).toEqual({ success: false, error: "needs_manager", amount: 22222 });
+        rpc.mockResolvedValue({ data: null, error: { message: "needs_manager", details: "not a number" } });
+        expect(await refundTillSaleAction(input, "token")).toEqual({ success: false, error: "needs_manager" });
     });
 
     it("reports anything else", async () => {

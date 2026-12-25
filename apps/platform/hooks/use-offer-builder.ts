@@ -7,7 +7,10 @@
 // writes. The database guards the rest (tg_offer_scope_guard: products and
 // group of this shop; tg_offer_cost_guard: a price below cost needs a fresh
 // confirmation, chosen products need a saved cost); offerSaveRefusal reads
-// those errors. The store reads live offers through its own 60 s cache.
+// those errors. For a member who may not see costs the guard compares with
+// the cost rounded up to a coarse step (cost_for_loss_check), so it can ask
+// early and never tells the cost. The store reads live offers through its
+// own 60 s cache.
 // =====================================================================
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
