@@ -13,6 +13,7 @@ import { ar as tillAr } from "@/lib/i18n-till";
 import { ar as guideAr } from "@/lib/i18n-guide";
 import { ar as computerSetupAr } from "@/lib/i18n-computer-setup";
 import { ar as androidAppAr } from "@/lib/i18n-android-app";
+import { ar as helperAr } from "@/lib/i18n-helper";
 import { ar as manyItemsAr } from "@/lib/i18n-many-items";
 import { ar as winBackAr } from "@/lib/i18n-win-back";
 import { ar as connectionAr } from "@/lib/i18n-connection";
@@ -25,8 +26,10 @@ import { ar as planGateAr } from "@/lib/i18n-plan-gates";
 import { ar as whatsappAr } from "@/lib/i18n-whatsapp";
 import { ar as shipExportAr } from "@/lib/i18n-ship-export";
 import { ar as bookingsAr } from "@/lib/i18n-bookings";
+import { ar as shopperMessagesAr } from "@/lib/i18n-shopper-messages";
 import { ar as dayBriefAr } from "@/lib/i18n-day-brief";
 import { ar as notificationCenterAr } from "@/lib/i18n-notification-center";
+import { ar as shopperOrderPageAr } from "@/lib/i18n-shopper-order-page";
 import { ar as offersAr } from "@/lib/i18n-offers";
 import { ar as offerBuilderAr } from "@/lib/i18n-offer-builder";
 import { ar as offerResultsAr } from "@/lib/i18n-offer-results";
@@ -35,6 +38,7 @@ import { ar as orderCodesAr } from "@/lib/i18n-order-codes";
 import { ar as packingAr } from "@/lib/i18n-packing";
 import { ar as productPhotosAr } from "@/lib/i18n-product-photos";
 import { ar as productEditorAr } from "@/lib/i18n-product-editor";
+import { ar as goalsAr } from "@/lib/i18n-goals";
 
 export const ar: Record<string, string> = {
     ...orderStatusTranslations("ar"),
@@ -49,6 +53,7 @@ export const ar: Record<string, string> = {
     ...guideAr,
     ...computerSetupAr,
     ...androidAppAr,
+    ...helperAr,
     ...manyItemsAr,
     ...winBackAr,
     ...connectionAr,
@@ -61,8 +66,10 @@ export const ar: Record<string, string> = {
     ...whatsappAr,
     ...shipExportAr,
     ...bookingsAr,
+    ...shopperMessagesAr,
     ...dayBriefAr,
     ...notificationCenterAr,
+    ...shopperOrderPageAr,
     ...offersAr,
     ...offerBuilderAr,
     ...offerResultsAr,
@@ -71,6 +78,7 @@ export const ar: Record<string, string> = {
     ...packingAr,
     ...productPhotosAr,
     ...productEditorAr,
+    ...goalsAr,
     // ── Navigation ──
     "nav.dashboard": "لوحة التحكم",
     "nav.orders": "الطلبات",

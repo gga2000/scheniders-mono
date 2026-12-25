@@ -32,7 +32,7 @@ export function WhatsAppChatPreview({
     emptyText: string;
 }) {
     const text = content.trim()
-        ? fillMessageTemplate(content, SETTINGS_SAMPLE_ORDER, { discountPercent: SETTINGS_SAMPLE_DISCOUNT_PERCENT, customPrice: null })
+        ? fillMessageTemplate(content, SETTINGS_SAMPLE_ORDER, { discountPercent: SETTINGS_SAMPLE_DISCOUNT_PERCENT, customPrice: null, orderLink: "usefermi.com/my-order" })
         : "";
     return (
         <div aria-hidden className="overflow-hidden rounded-[26px] border-[7px] border-neutral-900 bg-[#EFE7DD]">

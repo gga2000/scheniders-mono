@@ -149,7 +149,11 @@ describe("search_results_grid — server-side filtering", () => {
     expect(html).toContain("دوّرت على: &quot;zzz&quot;");
     // One way on that always works, and only one "nothing found" card.
     expect(html).toContain('href="/s/acme/products"');
-    expect(html).not.toContain("عطر الورد");
+    // Nothing here is close to it, so the products below are not called a match.
+    expect(html).toContain("من منتجاتنا");
+    expect(html).not.toContain("قريب منه عدنا");
+    // And the shopper can leave what they want with the store.
+    expect(html).toContain("دز طلبي");
   });
 });
 

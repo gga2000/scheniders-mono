@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { BellRing, ChevronDown, Check, MessageSquareText, RotateCw, Route } from "lucide-react";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
+import { fillName, savedName } from "@/lib/greeting-name";
 import { openWhatsAppChat } from "@/lib/open-whatsapp-chat";
 import { primeChipState } from "@/lib/prime/chip-state";
 import { usePrimeQueueEntry } from "@/hooks/use-prime-queues";
@@ -66,7 +67,7 @@ function PrimeBandFor({ m }: { m: OrderCardModel }) {
     const togglePanel = (focus: PrimePanelFocus) => setPanel((open) => (open === focus ? null : focus));
 
     const remind = () =>
-        openWhatsAppChat(order.phone, t("orders.prime.band.remindText", { name: order.customer_name, order: order.order_id }), t, () =>
+        openWhatsAppChat(order.phone, fillName(t("orders.prime.band.remindText", { order: order.order_id }), savedName(order.customer_name)), t, () =>
             onContactRecorded?.(order.id),
         );
 

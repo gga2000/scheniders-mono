@@ -19,6 +19,9 @@ const statement = vi.hoisted(() => ({ data: null as unknown }));
 vi.mock("@/hooks/use-prime-statements", () => ({
     usePrimeStatement: () => ({ isPending: false, isError: false, data: statement.data }),
     usePrimeStatementAction: () => ({ mutateAsync, isPending: false }),
+    usePrimeStatements: () => ({
+        data: { success: true, connected: true, latest: null, statements: [[88014, 20, 1_607_000], [88000, 12, 900_000], [87990, 5, 1_200_000]].map(([id, day, amount]) => ({ id, amount, at: `2026-12-${String(day).padStart(2, "0")}T12:00:00Z` })) },
+    }),
     usePrimeApprovalUndo: () => ({ mutateAsync: undoAsync, isPending: false }),
 }));
 vi.mock("@/components/auth/auth-provider", () => ({ useAuth: () => ({ tenantId: "t1" }) }));
@@ -30,6 +33,7 @@ vi.mock("@/lib/print-html", () => ({ printHtmlDocument: (html: string) => printH
 const downloadCsv = vi.fn();
 vi.mock("@/lib/export-utils", () => ({ downloadCsv: (...args: unknown[]) => downloadCsv(...args) }));
 
+import { useMoneyWin } from "@/components/celebrations/money-win-store";
 import { PrimePaymentDetail } from "./prime-payment-detail";
 
 const row = (name: string, over: Partial<PrimeStatementRowView> = {}, ours: Partial<NonNullable<PrimeStatementRowView["ours"]>> = {}): PrimeStatementRowView => ({
@@ -69,6 +73,7 @@ function show(approval: { at: string; source: "app" | "pdf"; importId: string; c
 afterEach(() => {
     cleanup();
     vi.clearAllMocks();
+    useMoneyWin.getState().clear();
 });
 
 describe("PrimePaymentDetail", () => {
@@ -141,6 +146,20 @@ describe("PrimePaymentDetail", () => {
         show();
         fireEvent.click(screen.getByRole("button", { name: "Cash" }));
         await waitFor(() => expect(mutateAsync).toHaveBeenCalledWith({ action: "received", id: 88014, on: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/), method: "cash" }));
+        await waitFor(() => expect(useMoneyWin.getState().waiting).toMatchObject({ amount: ENTRY.amount, hill: { highlight: 2, of: "payments" } }));
+    });
+
+    it("celebrates nothing when the tick was refused or taken back", async () => {
+        mutateAsync.mockResolvedValue({ success: false, reason: "future_day" });
+        show();
+        fireEvent.click(screen.getByRole("button", { name: "Cash" }));
+        await waitFor(() => expect(toast.error).toHaveBeenCalled());
+        cleanup();
+        mutateAsync.mockResolvedValue({ success: true, outcome: { kind: "not_received" } });
+        show(null, { received: { on: "2026-12-20", method: "qi", by: "Ali" } });
+        fireEvent.click(screen.getByRole("button", { name: "Remove the tick" }));
+        await waitFor(() => expect(mutateAsync).toHaveBeenCalledWith({ action: "not_received", id: 88014 }));
+        expect(useMoneyWin.getState().waiting).toBeNull();
     });
 
     it("says when and how the money came, and lets the tick be taken back", async () => {

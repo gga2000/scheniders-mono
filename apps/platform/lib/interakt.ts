@@ -13,6 +13,7 @@ import { allowlistIncludes, parseTenantAllowlist } from "@/lib/tenant-allowlist"
 import { env, providerBaseUrls } from "./env";
 import type { Order } from "@/types/order";
 import { formatPhoneForDisplay } from "@/lib/order-utils";
+import { isNoName } from "@/lib/greeting-name";
 import { mergeOrderItems } from "@/lib/merge-order-items";
 import { computeCodAmount, isPrepaid } from "@/lib/order-money";
 import { discountedPriceText, offeredPrice, offerTotal } from "@/lib/whatsapp-message-text";
@@ -346,8 +347,10 @@ export function shopperText(value: string, max: number): string {
  * A shopper's name for a template variable: shopperText without any digits,
  * so a "name" like «اتصل 07701234567» cannot carry a phone number to every
  * customer the store messages. Addresses keep their digits (house numbers).
+ * "" for a stand-in («بدون اسم»), so the caller's own word goes instead.
  */
 export function shopperName(value: string): string {
+    if (isNoName(value)) return "";
     return shopperText(value.normalize("NFKC").replace(/\p{N}/gu, " "), NAME_MAX);
 }
 
