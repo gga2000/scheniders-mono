@@ -32,8 +32,8 @@ export function ReceiptWaitChip({ createdAt, now, lateOnly = false }: { createdA
       )}
       data-testid="receipt-wait"
     >
-      <Clock className="h-3 w-3" />
-      {wait.label}
+      {!lateOnly && <Clock className="h-3 w-3" aria-hidden="true" />}
+      <span className="name-dir">{wait.label}</span>
     </span>
   );
 }

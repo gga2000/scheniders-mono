@@ -19,26 +19,26 @@ export type TodoEntry =
   | { key: string; kind: "shop"; shop: MyWorkShop };
 
 /**
- * The order of the list: tasks from Ali, then late calls, chats waiting,
- * receipts, calls on time today, and shops in trouble last (they wait days,
- * not minutes).
+ * The order of the list: tasks from Ali, then everything late (calls, chats,
+ * receipts), so "start with those" is the top of the list; then chats and
+ * receipts that are not late, today's calls, and shops in trouble last (they
+ * wait days, not minutes).
  */
-export function todoEntries(work: MyWork): TodoEntry[] {
+export function todoEntries(work: MyWork, nowMs: number): TodoEntry[] {
   const callOf = (task: StaffTask) => work.calls.items.find((call) => call.tenant_id === task.tenant_id) ?? null;
-  const callEntry = (call: MyWorkCall) => ({
+  const tasks = work.tasks.open.map((task): TodoEntry => ({ key: `task:${task.id}`, kind: "task", task, call: callOf(task) }));
+  const calls = work.calls.items.map((call): TodoEntry => ({
     key: `call:${call.id}`,
-    kind: "call" as const,
+    kind: "call",
     call,
     task: work.tasks.open.find((task) => task.tenant_id === call.tenant_id) ?? null,
-  });
-  return [
-    ...work.tasks.open.map((task) => ({ key: `task:${task.id}`, kind: "task" as const, task, call: callOf(task) })),
-    ...work.calls.items.filter((call) => call.late).map(callEntry),
-    ...work.chats.items.map((chat) => ({ key: `chat:${chat.id}`, kind: "chat" as const, chat })),
-    ...work.receipts.items.map((receipt) => ({ key: `receipt:${receipt.id}`, kind: "receipt" as const, receipt })),
-    ...work.calls.items.filter((call) => !call.late).map(callEntry),
-    ...work.shops.items.map((shop) => ({ key: `shop:${shop.tenant_id}`, kind: "shop" as const, shop })),
-  ];
+  }));
+  const chats = work.chats.items.map((chat): TodoEntry => ({ key: `chat:${chat.id}`, kind: "chat", chat }));
+  const receipts = work.receipts.items.map((receipt): TodoEntry => ({ key: `receipt:${receipt.id}`, kind: "receipt", receipt }));
+  const shops = work.shops.items.map((shop): TodoEntry => ({ key: `shop:${shop.tenant_id}`, kind: "shop", shop }));
+  const late = (entry: TodoEntry) => isLate(entry, nowMs);
+  const onTime = (entry: TodoEntry) => !late(entry);
+  return [...tasks, ...[...calls, ...chats, ...receipts].filter(late), ...chats.filter(onTime), ...receipts.filter(onTime), ...calls.filter(onTime), ...shops];
 }
 
 /**
@@ -47,7 +47,8 @@ export function todoEntries(work: MyWork): TodoEntry[] {
  * welcome calls have pages of their own.
  */
 export function todoShopIds(work: MyWork): string[] {
-  const ids = todoEntries(work).flatMap((entry) => {
+  // Any moment will do: only chats and receipts move as the clock runs, and they are not in it.
+  const ids = todoEntries(work, Date.parse(work.now)).flatMap((entry) => {
     if (entry.kind === "call") return entry.call.kind === "welcome_call" ? [] : [entry.call.tenant_id];
     if (entry.kind === "shop") return [entry.shop.tenant_id];
     if (entry.kind === "task") return entry.task.tenant_id ? [entry.task.tenant_id] : [];
@@ -58,13 +59,11 @@ export function todoShopIds(work: MyWork): string[] {
 
 export type TodoGroupKey = "task" | "late" | "chat" | "receipt" | "call" | "shop";
 
-const groupOf = (entry: TodoEntry): TodoGroupKey => (entry.kind === "call" && entry.call.late ? "late" : entry.kind);
-
-/** The list cut into its kinds, in the list's order, so each kind has its own heading. */
-export function todoGroups(entries: TodoEntry[]): Array<{ key: TodoGroupKey; entries: TodoEntry[] }> {
+/** The list cut into what is late and its kinds, in the list's order, so each has its own heading. A late task stays with the tasks. */
+export function todoGroups(entries: TodoEntry[], nowMs: number): Array<{ key: TodoGroupKey; entries: TodoEntry[] }> {
   const groups: Array<{ key: TodoGroupKey; entries: TodoEntry[] }> = [];
   for (const entry of entries) {
-    const key = groupOf(entry);
+    const key = entry.kind !== "task" && isLate(entry, nowMs) ? "late" : entry.kind;
     const last = groups.at(-1);
     if (last?.key === key) last.entries.push(entry);
     else groups.push({ key, entries: [entry] });
@@ -72,8 +71,8 @@ export function todoGroups(entries: TodoEntry[]): Array<{ key: TodoGroupKey; ent
   return groups;
 }
 
-/** What is red on the list: a task or a call past its time, a chat or a receipt that waited too long, a shop that cannot sell. */
-export function isRed(entry: TodoEntry, nowMs: number): boolean {
+/** Past its time: a task or a call after its hour, a chat or a receipt that waited too long. A shop in trouble is never late. */
+export function isLate(entry: TodoEntry, nowMs: number): boolean {
   switch (entry.kind) {
     case "task":
       return entry.task.late;
@@ -85,15 +84,17 @@ export function isRed(entry: TodoEntry, nowMs: number): boolean {
       // One added by itself: the shop has its money, nobody waits.
       return !entry.receipt.second_look && isLateWait(supportWaitMinutes(Date.parse(entry.receipt.created_at), nowMs));
     case "shop":
-      return isShopStopped(entry.shop);
+      return false;
   }
 }
 
-/** How many are late: each one is red on the list, so the band and the rows never disagree. A stopped shop is trouble, not late. */
+/** What is red on the list: what is late, and a shop that cannot sell. */
+export const isRed = (entry: TodoEntry, nowMs: number): boolean => (entry.kind === "shop" ? isShopStopped(entry.shop) : isLate(entry, nowMs));
+
+/** How many are late: each one wears the red label on the list, so the band and the rows never disagree. */
 export function lateCount(work: MyWork, nowMs: number): number {
-  const lateRows = todoEntries(work).filter((entry) => entry.kind !== "call" && entry.kind !== "shop" && isRed(entry, nowMs)).length;
   // The list shows the first calls only; their count is of all of them.
-  return work.calls.late + lateRows;
+  return work.calls.late + todoEntries(work, nowMs).filter((entry) => entry.kind !== "call" && isLate(entry, nowMs)).length;
 }
 
 /** Steps done and work open, tasks from Ali included. */

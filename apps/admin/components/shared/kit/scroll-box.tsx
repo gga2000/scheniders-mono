@@ -17,9 +17,10 @@ function rowsBelow(box: HTMLElement): number {
 
 /**
  * A list that scrolls inside its card, once the card (a flex column) can grow
- * no further. While rows hide under its edge the last one fades out and a
- * small button says how many are left, so a cut row never looks like the end
- * of the list.
+ * no further. While rows hide under its edge the last one fades out behind a
+ * small button that says how many are left, so a cut row never looks like the
+ * end of the list. The fade is short: over a row still to be used, it would
+ * make its button look switched off.
  */
 export function ScrollBox({ className, children }: { className?: string; children: ReactNode }) {
   const t = useT();
@@ -47,7 +48,7 @@ export function ScrollBox({ className, children }: { className?: string; childre
   return (
     <div className="relative flex min-h-0 flex-col">
       {/* The rows themselves fade: a cover drawn over them let a hair of text through at the card's edge. */}
-      <div ref={box} className={cn("min-h-0 overflow-y-auto", below > 0 && "[mask-image:linear-gradient(to_top,transparent_32px,black_92px)]", className)}>
+      <div ref={box} className={cn("min-h-0 overflow-y-auto", below > 0 && "[mask-image:linear-gradient(to_top,transparent_40px,black_68px)]", className)}>
         <div>{children}</div>
       </div>
       {below > 0 && (

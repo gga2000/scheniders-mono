@@ -7,6 +7,7 @@ import { useConsoleLang, useT } from "@/lib/console-lang";
 import { formatWhen } from "@/lib/format";
 import { repeatWords, type StaffRepeat } from "@/lib/staff-repeats";
 import { cn } from "@/lib/utils";
+import { ROW_QUIET } from "./row-buttons";
 
 /** The tasks that repeat, for a super admin on My work: who, how often, when it was last done, and Stop. */
 export function RepeatsPanel({
@@ -54,8 +55,9 @@ export function RepeatsPanel({
                     onClick={() => (sure ? onStop(r.id) : setAsking(r.id))}
                     onBlur={() => setAsking(null)}
                     className={cn(
-                      "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition-colors disabled:opacity-50",
-                      sure ? "border-red-600 bg-red-600 text-white hover:bg-red-700" : "border-[var(--card-border)] text-foreground/80 hover:bg-foreground/5",
+                      ROW_QUIET,
+                      "shrink-0 disabled:opacity-50",
+                      sure && "border-red-600 bg-red-600 text-white hover:bg-red-700 dark:bg-red-600 dark:text-white dark:hover:bg-red-700",
                     )}
                   >
                     {stoppingId === r.id && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />}

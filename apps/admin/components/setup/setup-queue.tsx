@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { ChevronDown } from "lucide-react";
-import { ScrollBox } from "@/components/shared/kit";
+import { ScrollBox } from "@/components/shared/kit/scroll-box";
 import { useConsoleLang, useT } from "@/lib/console-lang";
 import { formatAgo } from "@/lib/format";
 import { SETUP_STEPS, type SetupQueueRow, type SetupStepKey } from "@/lib/shop-setup";

@@ -18,6 +18,7 @@ import {
   type MyRecentCall,
 } from "@/lib/shop-window-facts";
 import { CALL_OUTCOME_LABELS, CALL_OUTCOME_LABELS_AR, stoppedRenewalWords, type CallOutcome } from "@/lib/support";
+import { DayTimeBoxes } from "@/components/shared/day-time-boxes";
 import { FIELD } from "@/components/shared/kit";
 import { cn } from "@/lib/utils";
 import { ConfirmButton, ErrorLine, PanelFields, PanelTitle, useStillDrawn, useWriteFailed } from "@/components/merchants/detail/action-ui";
@@ -100,7 +101,9 @@ export function LogCallForm({ shopId, shopName, recent, promised, renewalTopic, 
       ? t("Pick what happened first", "اختار شنو صار أول")
       : outcome === "later" && callBackAt === null
         ? t("Pick when to call back", "اختار شوكت نرجع نتصل")
-        : null;
+        : callBackAt !== null && Date.parse(callBackAt) <= now.getTime()
+          ? t("Pick a later time", "اختار وكت بعد هسه")
+          : null;
   const ready = missing === null;
 
   const touched = outcome !== null || note.trim() !== "";
@@ -243,14 +246,9 @@ export function LogCallForm({ shopId, shopName, recent, promised, renewalTopic, 
             </button>
           </div>
           {pick === "own" && (
-            <input
-              type="datetime-local"
-              value={own}
-              min={isoToBaghdadInput(now)}
-              onChange={(e) => setOwn(e.target.value)}
-              aria-label={t("Call back on, Baghdad time", "نتصل بـ، بتوقيت بغداد")}
-              className={cn(FIELD, "mb-2 w-full px-3 py-2 text-[13px] tabular-nums")}
-            />
+            <div className="mb-2">
+              <DayTimeBoxes label={t("Call back on, Baghdad time", "نتصل بـ، بتوقيت بغداد")} value={own} min={isoToBaghdadInput(now)} onChange={setOwn} />
+            </div>
           )}
           {callBackAt ? (
             <p className="flex items-center gap-1.5 text-[13px] font-semibold text-[var(--ink-blue)]">

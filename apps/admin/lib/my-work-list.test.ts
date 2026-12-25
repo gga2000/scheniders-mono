@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { MyWork, MyWorkCall, MyWorkShop } from "./my-work";
-import { dayCounts, doneSteps, freeToTake, isRed, isShopStopped, lateCount, todoEntries, todoGroups, todoShopIds } from "./my-work-list";
+import { dayCounts, doneSteps, freeToTake, isLate, isRed, isShopStopped, lateCount, todoEntries, todoGroups, todoShopIds } from "./my-work-list";
 import type { StaffTask } from "./staff-tasks";
 
 /* My work as one list: its order, what the shop window pages through, and the counts that must add up. */
@@ -8,6 +8,7 @@ import type { StaffTask } from "./staff-tasks";
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const NOOR = id(1);
 const AT = "2026-12-16T08:00:00.000Z";
+const NOW = Date.parse(AT);
 
 const task = (n: number, over: Partial<StaffTask> = {}): StaffTask => ({
   id: id(n), title: `Task ${n}`, note: null, from_id: id(9), from_name: "Ali", tenant_id: null, business_name: null, display_id: null,
@@ -45,8 +46,8 @@ const full = work({
 });
 
 describe("the list", () => {
-  it("runs tasks, late calls, chats, receipts, calls on time, then shops, each kind under its own heading", () => {
-    expect(todoGroups(todoEntries(full)).map((group) => [group.key, group.entries.length])).toEqual([
+  it("runs tasks, what is late, chats, receipts, calls on time, then shops, each under its own heading", () => {
+    expect(todoGroups(todoEntries(full, NOW), NOW).map((group) => [group.key, group.entries.length])).toEqual([
       ["task", 2], ["late", 1], ["chat", 1], ["receipt", 1], ["call", 2], ["shop", 2],
     ]);
   });
@@ -63,7 +64,6 @@ describe("the list", () => {
 });
 
 describe("what is late", () => {
-  const NOW = Date.parse(AT);
   const ago = (minutes: number) => new Date(NOW - minutes * 60_000).toISOString();
   const chats = { count: 2, items: [{ ...chat, waiting_since: ago(14) }, { ...chat, id: id(22), waiting_since: ago(15) }] };
   const receipts = {
@@ -75,9 +75,25 @@ describe("what is late", () => {
 
   it("counts each late row once: tasks, calls, chats from 15 minutes, receipts someone waits for", () => {
     const day = work({ ...full, chats, receipts, tasks: { open: [task(51, { late: true }), task(52)], done: [], team: {} } });
+    const keys = (wanted: typeof isRed) => todoEntries(day, NOW).filter((entry) => wanted(entry, NOW)).map((entry) => entry.key);
     expect(lateCount(day, NOW)).toBe(4);
-    expect(todoEntries(day).filter((entry) => isRed(entry, NOW)).map((entry) => entry.key)).toEqual([
-      `task:${id(51)}`, `call:${id(12)}`, `chat:${id(22)}`, `receipt:${id(31)}`, `shop:${id(112)}`,
+    expect(keys(isLate)).toEqual([`task:${id(51)}`, `call:${id(12)}`, `chat:${id(22)}`, `receipt:${id(31)}`]);
+    // A shop that cannot sell is red too, and never "late".
+    expect(keys(isRed)).toEqual([...keys(isLate), `shop:${id(112)}`]);
+  });
+
+  it("stands together right after the tasks, and a chat joins it the minute it is late", () => {
+    const day = work({ ...full, chats, receipts });
+    const at = (nowMs: number) =>
+      todoGroups(todoEntries(day, nowMs), nowMs).map((group) => [group.key, group.entries.map((entry) => entry.key)] as const);
+    expect(at(NOW).slice(1, 4)).toEqual([
+      ["late", [`call:${id(12)}`, `chat:${id(22)}`, `receipt:${id(31)}`]],
+      ["chat", [`chat:${id(21)}`]],
+      ["receipt", [`receipt:${id(32)}`]],
+    ]);
+    expect(at(NOW + 60_000).slice(1, 3)).toEqual([
+      ["late", [`call:${id(12)}`, `chat:${id(21)}`, `chat:${id(22)}`, `receipt:${id(31)}`]],
+      ["receipt", [`receipt:${id(32)}`]],
     ]);
   });
 
@@ -88,7 +104,7 @@ describe("what is late", () => {
 
 describe("a task and a call of the same shop", () => {
   it("know each other, and nothing else does", () => {
-    const pairs = todoEntries(full).flatMap((entry) =>
+    const pairs = todoEntries(full, NOW).flatMap((entry) =>
       entry.kind === "task" ? [[entry.task.id, entry.call?.id ?? null]] : entry.kind === "call" ? [[entry.call.id, entry.task?.id ?? null]] : [],
     );
     expect(pairs).toEqual([[id(51), id(11)], [id(52), null], [id(12), null], [id(11), id(51)], [id(13), null]]);

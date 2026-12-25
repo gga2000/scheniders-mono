@@ -39,12 +39,13 @@ export function TaskRow({
       highlight
       mark={<TickBox done={false} busy={ticking} onTick={onTickTask && (() => onTickTask(task.id, true))} />}
       title={
-        <span className="flex min-w-0 items-start gap-x-2 gap-y-1 max-sm:flex-wrap">
+        // The mark over the words, so they and the line under them start on one edge.
+        <span className="grid min-w-0 justify-items-start gap-1">
           <span className="inline-flex h-6 shrink-0 items-center gap-1 rounded-full bg-amber-400 px-2 text-xs font-bold text-amber-950">
             <Flag className="h-3 w-3" aria-hidden="true" />
             <span className="name-dir">{t(`From ${task.from_name}`, `من ${task.from_name}`)}</span>
           </span>
-          <span className="name-dir line-clamp-2 min-w-0 whitespace-normal leading-6 max-sm:line-clamp-3 max-sm:basis-full" title={task.title}>
+          <span className="name-dir line-clamp-2 min-w-0 whitespace-normal max-sm:line-clamp-3" title={task.title}>
             {task.title}
           </span>
         </span>

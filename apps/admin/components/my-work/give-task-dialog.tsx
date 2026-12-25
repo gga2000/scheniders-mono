@@ -5,19 +5,20 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Flag, Loader2 } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@scheniders/ui/dialog";
-import { FilterSelect } from "@/components/all-stores/parts";
 import { ErrorLine } from "@/components/merchants/detail/action-ui";
-import { MAIN_BUTTON } from "@/components/shared/kit";
+import { DayTimeBoxes } from "@/components/shared/day-time-boxes";
+import { FIELD, MAIN_BUTTON } from "@/components/shared/kit";
 import { ShopPicker, type PickedShop } from "@/components/shared/shop-picker";
 import { MY_WORK_KEY } from "@/hooks/use-my-work";
 import { useConsoleLang, useT } from "@/lib/console-lang";
 import { formatDueTime } from "@/lib/format";
 import { sendStep } from "@/lib/send-json";
-import { baghdadInputToIso, callBackPicks, isoToBaghdadInput } from "@/lib/shop-window-facts";
+import { baghdadInputToIso, callBackPicks, halfHours, isoToBaghdadInput } from "@/lib/shop-window-facts";
 import { repeatWords, WEEK_ORDER, WEEKDAYS, type AddRepeat, type RepeatEvery } from "@/lib/staff-repeats";
 import { TASK_NOTE_MAX, TASK_TITLE_MAX, type GiveTask } from "@/lib/staff-tasks";
 import { cn } from "@/lib/utils";
 import { PickChip, PickRow } from "./pick-chip";
+import { PickSelect } from "./pick-select";
 
 type When = "none" | "hour" | "tomorrow" | "own";
 
@@ -96,9 +97,13 @@ function GiveTaskForm({ firstPerson, people, onDone }: { firstPerson: string; pe
   const missing =
     title.trim() === ""
       ? t("Write the task first", "اكتب الشغلة أول")
-      : (repeat ? at === "" : when === "own" && dueAt === null)
-        ? t("Pick the time first", "اختار الوكت أول")
-        : null;
+      : repeat || when !== "own"
+        ? null
+        : dueAt === null
+          ? t("Pick the time first", "اختار الوكت أول")
+          : Date.parse(dueAt) <= now.getTime()
+            ? t("Pick a later time", "اختار وكت بعد هسه")
+            : null;
 
   const give = useMutation({
     mutationFn: (send: { url: "/api/staff-tasks"; body: GiveTask } | { url: "/api/staff-repeats"; body: AddRepeat }) =>
@@ -110,8 +115,7 @@ function GiveTaskForm({ firstPerson, people, onDone }: { firstPerson: string; pe
     },
   });
 
-  const field =
-    "w-full rounded-xl border border-[var(--card-border)] bg-transparent px-3 py-2.5 text-[14px] font-normal text-foreground outline-none placeholder:text-foreground/60 focus:border-foreground/40";
+  const field = cn(FIELD, "w-full px-3 py-2.5 text-[14px] font-normal");
 
   return (
     <form
@@ -170,19 +174,27 @@ function GiveTaskForm({ firstPerson, people, onDone }: { firstPerson: string; pe
                   </PickChip>
                 ))}
               {every === "month" && (
-                <FilterSelect label={t("Day of the month", "يوم بالشهر")} value={String(monthday)} onChange={(day) => setMonthday(Number(day))}>
+                <PickSelect label={t("Day of the month", "يوم بالشهر")} value={String(monthday)} onChange={(day) => setMonthday(Number(day))}>
                   {Array.from({ length: 31 }, (_, d) => d + 1).map((d) => (
                     <option key={d} value={d}>{d === 31 ? t("Last day", "آخر يوم") : t(`Day ${d}`, `يوم ${d}`)}</option>
                   ))}
-                </FilterSelect>
+                </PickSelect>
               )}
-              <input type="time" value={at} onChange={(e) => setAt(e.target.value)} aria-label={t("Time, Baghdad", "الوكت، بتوقيت بغداد")} className={cn(field, "h-9 w-auto rounded-lg py-0 text-xs font-semibold tabular-nums")} />
+              <PickSelect label={t("Time, Baghdad", "الوكت، بتوقيت بغداد")} value={at} onChange={setAt}>
+                {halfHours(at).map((time) => (
+                  <option key={time} value={time}>{time}</option>
+                ))}
+              </PickSelect>
             </PickRow>
-            {at !== "" && <p className="text-[13px] text-foreground/70">{t(`${repeatWords(repeat, lang)}, until you stop it.`, `${repeatWords(repeat, lang)}، لحد ما توكفها.`)}</p>}
+            <p className="text-pretty text-[13px] text-foreground/70">
+              {t(
+                `${repeatWords(repeat, lang)}, until you stop it. If it is about one shop, write its name in the task.`,
+                `${repeatWords(repeat, lang)}، لحد ما توكفها. إذا هي لمتجر واحد، اكتب اسمه بالشغلة.`,
+              )}
+            </p>
           </div>
         ) : (
           <div className="grid gap-4">
-            {/* A task that comes back has no shop: it is about the work, not one merchant. */}
             <div className="grid gap-1.5">
               <span className="text-[13px] font-semibold text-foreground/80">{t("Shop (optional)", "المتجر (اختياري)")}</span>
               <ShopPicker look="field" clearLabel={t("No shop", "بلا متجر")} picked={shop} onPick={setShop} onClear={() => setShop(null)} />
@@ -205,14 +217,7 @@ function GiveTaskForm({ firstPerson, people, onDone }: { firstPerson: string; pe
                 </PickChip>
               </PickRow>
               {when === "own" && (
-                <input
-                  type="datetime-local"
-                  value={own}
-                  min={isoToBaghdadInput(now)}
-                  onChange={(e) => setOwn(e.target.value)}
-                  aria-label={t("By, Baghdad time", "لحد، بتوقيت بغداد")}
-                  className={cn(field, "tabular-nums")}
-                />
+                <DayTimeBoxes label={t("By, Baghdad time", "لحد، بتوقيت بغداد")} value={own} min={isoToBaghdadInput(now)} onChange={setOwn} />
               )}
               {dueAt && (
                 <p className="text-[13px] text-foreground/70">

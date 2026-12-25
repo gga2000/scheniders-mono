@@ -2,18 +2,19 @@
 
 import Link from "next/link";
 import { Fragment, type ReactNode } from "react";
-import { AlertTriangle, CircleCheck, FileText, Flag, MessageSquare, Phone, type LucideIcon } from "lucide-react";
-import { EmptyState, ScrollBox } from "@/components/shared/kit";
+import { AlertTriangle, CircleCheck, Flag, MessageSquare, Phone, ReceiptText, type LucideIcon } from "lucide-react";
+import { EmptyState } from "@/components/shared/kit";
+import { ScrollBox } from "@/components/shared/kit/scroll-box";
 import { useT } from "@/lib/console-lang";
 import { CALLS_AR, countAr } from "@/lib/format";
 import type { MyWork } from "@/lib/my-work";
-import { isRed, todoEntries, todoGroups, type TodoEntry, type TodoGroupKey } from "@/lib/my-work-list";
+import { todoEntries, todoGroups, type TodoGroupKey } from "@/lib/my-work-list";
 import { cn } from "@/lib/utils";
 import { EntryRow } from "./entry-row";
 
 const GROUPS: Record<TodoGroupKey, { en: string; ar: string }> = {
   task: { en: "Tasks for you", ar: "شغلات إلك" },
-  late: { en: "Late calls", ar: "اتصالات متأخرة" },
+  late: { en: "Late", ar: "متأخرات" },
   chat: { en: "Chats waiting", ar: "محادثات تنتظر" },
   receipt: { en: "Receipts to check", ar: "وصولات للفحص" },
   call: { en: "Calls today", ar: "اتصالات اليوم" },
@@ -21,11 +22,12 @@ const GROUPS: Record<TodoGroupKey, { en: string; ar: string }> = {
 };
 
 /**
- * Everything that waits on one person, most urgent first. Red means late, or
- * a shop that cannot sell, and nothing else is red (isRed): on a row, and as
- * the dot of the count its row belongs to. Headings and counts stay grey.
- * Beside the team the card grows with its list up to the height its place on
- * the page gives it and scrolls from there; on a phone the page itself scrolls.
+ * Everything that waits on one person, most urgent first: what is late stands
+ * together under one heading, right after the tasks. Red means late, or a shop
+ * that cannot sell, and nothing else is red (isRed); headings and counts stay
+ * grey. Beside the team the card grows with its list up to the height its
+ * place on the page gives it and scrolls from there; on a phone the page
+ * itself scrolls.
  */
 export function TodoList({
   work,
@@ -42,11 +44,10 @@ export function TodoList({
 }) {
   const t = useT();
   const { calls, chats, receipts, shops, tasks } = work;
-  const entries = todoEntries(work);
-  const groups = todoGroups(entries);
-  const red = (kind: TodoEntry["kind"]) => entries.some((entry) => entry.kind === kind && isRed(entry, now.getTime()));
+  const entries = todoEntries(work, now.getTime());
+  const groups = todoGroups(entries, now.getTime());
   // Calls of shops nobody looks after stand right under the person's own.
-  const lastCalls = groups.findLastIndex((group) => group.key === "late" || group.key === "call");
+  const lastCalls = groups.findLastIndex((group) => group.entries.some((entry) => entry.kind === "call"));
   const unowned = calls.unowned > 0 && (
     <p className="name-dir rounded-xl bg-foreground/[0.04] px-3 py-2 text-[13px] text-foreground/70">
       {t(
@@ -65,12 +66,12 @@ export function TodoList({
     <section aria-label={t("My list today", "شغلي اليوم")} className="pastel-card flex min-h-0 min-w-0 flex-col overflow-hidden p-0">
       <header className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-[var(--card-border)] px-3 py-3.5 sm:px-4">
         <h2 className="text-[15px] font-semibold text-foreground">{t("My list today", "شغلي اليوم")}</h2>
-        <div className="flex gap-1.5 max-sm:grid max-sm:w-full max-sm:grid-cols-5 sm:ms-auto">
-          <CountChip icon={Flag} count={tasks.open.length} red={red("task")} label={t("Tasks", "شغلات")} />
-          <CountLink href="/support?view=today" icon={Phone} count={calls.count} red={red("call")} label={t("Calls", "اتصالات")} />
-          <CountLink href="/support" icon={MessageSquare} count={chats.count} red={red("chat")} label={t("Chats", "محادثات")} />
-          <CountLink href="/payments?tab=receipts" icon={FileText} count={receipts.count} red={red("receipt")} label={t("Receipts", "وصولات")} />
-          <CountLink href="/support?view=needs" icon={AlertTriangle} count={shops.count} red={red("shop")} label={t("Shops in trouble", "متاجر بيها مشكلة")} />
+        <div className="flex gap-1.5 max-sm:grid max-sm:w-full max-sm:grid-cols-5 max-sm:gap-1 sm:ms-auto">
+          <CountChip icon={Flag} count={tasks.open.length} label={t("Tasks", "شغلات")} />
+          <CountLink href="/support?view=today" icon={Phone} count={calls.count} label={t("Calls", "اتصالات")} />
+          <CountLink href="/support" icon={MessageSquare} count={chats.count} label={t("Chats", "محادثات")} />
+          <CountLink href="/payments?tab=receipts" icon={ReceiptText} count={receipts.count} label={t("Receipts", "وصولات")} />
+          <CountLink href="/support?view=needs" icon={AlertTriangle} count={shops.count} label={t("Shops in trouble", "متاجر بيها مشكلة")} short={t("Shops", "متاجر")} />
         </div>
       </header>
 
@@ -131,32 +132,26 @@ function GroupHead({ count, children }: { count: number; children: ReactNode }) 
 interface CountProps {
   icon: LucideIcon;
   count: number;
-  /** A red row stands among them: the icon carries a red dot. */
-  red: boolean;
   label: string;
+  /** The word a phone's narrow tile has room for. */
+  short?: string;
 }
 
-/** How many of one kind are on the list. On a phone the icon speaks for the word, as on the team's card, so all five stand on one line. */
-function CountChip({ icon: Icon, count, red, label }: CountProps) {
-  const t = useT();
+/** How many of one kind are on the list: a chip, and on a phone a small tile, the word under its count, so all five stand on one line. */
+function CountChip({ icon: Icon, count, label, short = label }: CountProps) {
   return (
     <span
       title={label}
       className={cn(
-        "inline-flex h-7 items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-foreground/5 px-2.5 text-xs max-sm:h-9 max-sm:w-full",
+        "inline-flex h-7 items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-foreground/5 px-2.5 text-xs",
+        "max-sm:grid max-sm:h-12 max-sm:w-full max-sm:grid-cols-[auto_auto] max-sm:content-center max-sm:gap-x-1.5 max-sm:gap-y-0.5 max-sm:rounded-xl max-sm:px-0",
         count === 0 ? "text-foreground/70" : "font-semibold text-foreground",
       )}
     >
-      <span className="relative">
-        <Icon className="h-3.5 w-3.5" aria-hidden="true" />
-        {red && (
-          <span className="absolute -right-1 -top-1 h-2 w-2 rounded-full bg-red-500 dark:bg-red-400">
-            <span className="sr-only">{t("some need you first", "بيها مستعجل")}</span>
-          </span>
-        )}
-      </span>
-      <span className="max-sm:sr-only">{label}</span>
-      <span className="tabular-nums">{count}</span>
+      <Icon className="h-3.5 w-3.5 max-sm:self-center max-sm:justify-self-end" aria-hidden="true" />
+      <span className="max-sm:hidden">{label}</span>
+      <span className="tabular-nums max-sm:justify-self-start">{count}</span>
+      <span className="col-span-2 text-center font-normal text-foreground/70 sm:hidden">{short}</span>
     </span>
   );
 }
@@ -164,7 +159,7 @@ function CountChip({ icon: Icon, count, red, label }: CountProps) {
 /** The same chip, for a kind that has a page of its own to open. */
 function CountLink({ href, ...chip }: CountProps & { href: string }) {
   return (
-    <Link href={href} className="rounded-full transition-opacity hover:opacity-80">
+    <Link href={href} className="rounded-full transition-opacity hover:opacity-80 max-sm:rounded-xl">
       <CountChip {...chip} />
     </Link>
   );

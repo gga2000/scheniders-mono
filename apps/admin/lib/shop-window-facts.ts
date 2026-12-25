@@ -133,6 +133,11 @@ export function isoToBaghdadInput(at: Date): string {
   return new Date(at.getTime() + BAGHDAD_OFFSET_MS).toISOString().slice(0, 16);
 }
 
+const HALF_HOURS = Array.from({ length: 48 }, (_, i) => `${String(Math.floor(i / 2)).padStart(2, "0")}:${i % 2 === 0 ? "00" : "30"}`);
+
+/** The times to pick from, every half hour on the 24-hour clock; a time between two of them keeps its place on the list. */
+export const halfHours = (picked: string): string[] => (picked === "" || HALF_HOURS.includes(picked) ? HALF_HOURS : [...HALF_HOURS, picked].sort());
+
 /** Baghdad's 10:00 on the day `days` after today, as an instant. */
 function baghdadMorning(now: Date, days: number): Date {
   const wall = new Date(now.getTime() + BAGHDAD_OFFSET_MS);

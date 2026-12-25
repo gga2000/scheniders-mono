@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ConsoleLangProvider } from "@/lib/console-lang";
 
-/* Giving a task, with the shop it is about: the row in My work then opens that shop. */
+/* Giving a task, with the shop it is about (the row in My work then opens that shop) and its time, on the 24-hour clock. */
 
 const sendStep = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/send-json", () => ({ sendStep }));
@@ -61,10 +61,42 @@ describe("the shop on a task", () => {
     write("Check yesterday's receipts");
     fireEvent.click(screen.getByRole("button", { name: "Every day" }));
     expect(screen.queryByRole("combobox", { name: "Shop name or number" })).toBeNull();
+    expect(screen.getByText("Every day at 10:00, until you stop it. If it is about one shop, write its name in the task.")).toBeTruthy();
     give();
     await waitFor(() => expect(sendStep).toHaveBeenCalled());
     expect(sent()[0]).toBe("/api/staff-repeats");
     expect(sent()[1]).not.toHaveProperty("tenant_id");
+  });
+});
+
+describe("its time", () => {
+  const pick = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
+
+  it("is picked from a list on the 24-hour clock, for a task that repeats", async () => {
+    write("Check yesterday's receipts");
+    fireEvent.click(screen.getByRole("button", { name: "Every week" }));
+    const times = [...(screen.getByLabelText("Time, Baghdad") as HTMLSelectElement).options].map((option) => option.value);
+    expect(times).toHaveLength(48);
+    expect([times[0], times[1], times.at(-1)]).toEqual(["00:00", "00:30", "23:30"]);
+    pick("Time, Baghdad", "14:30");
+    expect(screen.getByText(/^Every Sunday at 14:30, until you stop it\./)).toBeTruthy();
+    give();
+    await waitFor(() => expect(sendStep).toHaveBeenCalled());
+    expect(sent()[1]).toMatchObject({ every: "week", weekday: 0, at: "14:30" });
+  });
+
+  it("is Baghdad's day and time for one task, never one that has passed", async () => {
+    write("Tidy the inbox");
+    fireEvent.click(screen.getByRole("button", { name: "Pick a time" }));
+    pick("Day", "2099-05-04");
+    pick("Time, Baghdad", "16:00");
+    give();
+    await waitFor(() => expect(sendStep).toHaveBeenCalled());
+    expect(sent()[1]).toMatchObject({ due_at: "2099-05-04T13:00:00.000Z" });
+    pick("Day", "2020-05-04");
+    expect(screen.getByRole("button", { name: "Pick a later time" })).toHaveProperty("disabled", true);
+    pick("Day", "");
+    expect(screen.getByRole("button", { name: "Pick the time first" })).toHaveProperty("disabled", true);
   });
 });
 

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { AlertTriangle, FileText, MessageSquare, Phone, PhoneCall, ScanText } from "lucide-react";
+import { AlertTriangle, MessageSquare, Phone, PhoneCall, ReceiptText, ScanText } from "lucide-react";
 import { ReceiptWaitChip } from "@/components/payments/receipt-wait-chip";
 import { ChatWaitChip } from "@/components/support/chat-wait-chip";
 import { useConsoleLang, useT, type ConsoleLang } from "@/lib/console-lang";
@@ -183,7 +183,7 @@ function ReceiptRow({ receipt, now, red }: { receipt: MyWorkReceipt; now: Date; 
   const app = APP_NAME[receipt.method];
   return (
     <TodoLine
-      mark={<KindMark icon={receipt.second_look ? ScanText : FileText} tone={red ? "red" : "grey"} />}
+      mark={<KindMark icon={receipt.second_look ? ScanText : ReceiptText} tone={red ? "red" : "grey"} />}
       title={
         <>
           <ShopName name={receipt.business_name} number={receipt.display_id} />
@@ -209,7 +209,7 @@ function ReceiptRow({ receipt, now, red }: { receipt: MyWorkReceipt; now: Date; 
       action={
         <Link href="/payments?tab=receipts" className={ROW_MAIN}>
           {/* Not a tick: on Payments a tick says yes to the money, this only opens the receipt. */}
-          <FileText className="h-4 w-4" aria-hidden="true" />
+          <ReceiptText className="h-4 w-4" aria-hidden="true" />
           {t("Check", "افحص")}
         </Link>
       }

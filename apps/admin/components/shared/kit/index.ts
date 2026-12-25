@@ -6,6 +6,9 @@
  * tables (SlotStrip, HourBars, MeterRow), colour only where action is needed
  * (TONE), three motions only (LiveDot, CountUp, new cards), text never under
  * 13 px, no emojis.
+ *
+ * Nearly every page loads this file whole, so a part that only a page or two
+ * use is imported from its own file instead: ./scroll-box.
  */
 export { TONE, type Tone } from "./tone";
 export { useReducedMotion } from "./reduced-motion";
@@ -23,7 +26,6 @@ export { HourBars } from "./hour-bars";
 export { PageHead } from "./page-head";
 export { Segmented } from "./segmented";
 export { SkeletonRows } from "./skeleton-rows";
-export { ScrollBox } from "./scroll-box";
 export { ChartTooltip } from "./chart-tooltip";
 export { TABLE_HEAD } from "./table-head";
 export { FIELD } from "./field";
