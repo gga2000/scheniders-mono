@@ -59,7 +59,7 @@ export function LapisHeader({ props, ctx, categories }: LookHeaderProps) {
       <style href="bk-t1_lapis" precedence="bk-sections">
         {SKIN_CSS}
       </style>
-      <div className="mx-auto grid h-16 max-w-[76rem] grid-cols-[1fr_auto_1fr] items-center gap-2 px-2.5 md:h-[4.75rem] md:px-8">
+      <div className="mx-auto grid h-16 max-w-[calc(var(--look-room,72rem)+4rem)] grid-cols-[1fr_auto_1fr] items-center gap-2 px-2.5 md:h-[4.75rem] md:px-8">
         <div className="flex items-center gap-1">
           <button
             ref={toggleRef}

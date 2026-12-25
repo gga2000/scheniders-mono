@@ -103,7 +103,7 @@ const LapisCategoryHead: LookGrid["CategoryHead"] = ({ ctx, count }) => {
 export const lapisGrid: LookGrid = {
   Card: LapisCard,
   gridClassName: "lz-grid",
-  boxClassName: "mx-auto max-w-[72rem]",
+  boxClassName: "mx-auto max-w-[var(--look-room,72rem)]",
   Heading: LapisHeading,
   CategoryHead: LapisCategoryHead,
 };

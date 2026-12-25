@@ -44,7 +44,7 @@ export const GRID_CSS = `
 .tk-card-price{font-size:17px}
 .tk-sizes>li{font-size:16px;line-height:28px}
 .tk-gridbox [data-catalog-grid]>.mb-bk-md{padding-inline:40px}
-.tk-word{--word-max:176px;padding-inline:40px}
+.tk-word{--word-max:176px;padding-inline:40px;font-size:min(var(--word-max),calc((100cqw - 96px)/(var(--len)*.68)))}
 .tk-word-sub{padding:0 40px 24px;font-size:18px}
 .tk-crumb{padding-inline:40px}
 }

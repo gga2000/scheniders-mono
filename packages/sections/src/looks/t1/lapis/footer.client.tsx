@@ -39,7 +39,7 @@ export function LapisFooter({ props, ctx }: LookFooterProps) {
   return (
     <footer data-footer-layout="t1_lapis" className={cn("lz-footer text-bk-ink", readsRtl(locale) && "[direction:rtl]")}>
       {/* The space at the foot keeps the last line clear of a sticky bar. */}
-      <div className="mx-auto max-w-[72rem] px-5 pb-[calc(6.5rem+env(safe-area-inset-bottom,0px))] pt-14 md:px-8 md:pb-14 md:pt-20 xl:px-0">
+      <div className="mx-auto max-w-[var(--look-room,72rem)] px-5 pb-[calc(6.5rem+env(safe-area-inset-bottom,0px))] pt-14 md:px-8 md:pb-14 md:pt-20 xl:px-0">
         <div className="grid gap-y-12 lg:grid-cols-[5fr_7fr] lg:gap-x-16">
           <div>
             {logo && (
