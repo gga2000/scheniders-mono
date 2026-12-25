@@ -4,6 +4,7 @@ import { shopIdentityFromRow } from "@scheniders/shared";
 import { balooArabic } from "@/app/fonts/baloo";
 import { WidgetBoundary } from "@/components/dashboard/widget-boundary";
 import { RecentOrdersFeed } from "@/components/dashboard/widgets/recent-orders-feed";
+import { GoalSlot } from "@/components/goals/goal-slot";
 import { useStorefrontUrlState } from "@/hooks/use-storefront-url";
 import type { RecentOrderDisplayRow } from "@/lib/analytics/dashboard-metrics-schema";
 import { NO_ORDER_DAY, shopDay } from "@/lib/first-days";
@@ -45,6 +46,7 @@ export function FirstDaysHome({
                     <TodayStep className={cn("min-h-[340px] xl:col-span-7", TILE_H)} />
                     <MyShop name={name} url={url} className={cn("h-[560px] xl:col-span-5", TILE_H)} />
                 </div>
+                <WidgetBoundary label="goal"><GoalSlot ask={orders > 0} /></WidgetBoundary>
                 {orders > 0 && (
                     <WidgetBoundary label="recent-orders-feed">
                         <RecentOrdersFeed orders={recentOrders} updatedAt={updatedAt} onOrderClick={onOrder} />

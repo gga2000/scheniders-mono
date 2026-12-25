@@ -28,6 +28,7 @@ vi.mock("@/hooks/use-storefront-url", () => ({ useStorefrontUrlState: (slug: str
 vi.mock("@/components/shared/live-shop-phone", () => ({ LiveShopPhone: ({ url }: { url: string | null }) => <div data-testid="shop">{url}</div> }));
 vi.mock("@/hooks/use-support", () => ({ useSupportThread: () => ({ data: { whatsapp: support.whatsapp } }) }));
 vi.mock("@/store/use-support-store", () => ({ useSupportStore: (pick: (s: { open: () => void }) => unknown) => pick({ open: support.open }) }));
+vi.mock("@/components/goals/goal-slot", () => ({ GoalSlot: ({ ask }: { ask: boolean }) => <div data-testid="goal">{ask ? "asks" : "waits"}</div> }));
 vi.mock("@/components/dashboard/widgets/recent-orders-feed", () => ({ RecentOrdersFeed: () => <div data-testid="feed" /> }));
 vi.mock("@/lib/draw-story", () => ({ drawStory, loadStoryPhoto: async () => null }));
 
@@ -108,6 +109,14 @@ describe("Home in a shop's first days", () => {
         show({ day: 3, orders: 1 });
         expect(screen.queryByTestId("first-days-first-customer")).toBeNull();
         expect(screen.getByTestId("feed")).toBeTruthy();
+    });
+
+    it("asks for a daily goal only once a first order has come", () => {
+        show();
+        expect(screen.getByTestId("goal").textContent).toBe("waits");
+        cleanup();
+        show({ orders: 1 });
+        expect(screen.getByTestId("goal").textContent).toBe("asks");
     });
 
     it("keeps the guide's practice orders apart, and clears them", async () => {
