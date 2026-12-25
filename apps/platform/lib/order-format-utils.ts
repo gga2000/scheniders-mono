@@ -419,11 +419,11 @@ export const getStatusColor = (status: Order["status"], isReturn: boolean = fals
 export const getStatusBadgeStyle = (status: Order["status"]) => {
     switch (status) {
         case "new": return "bg-orange-200 text-orange-900";
-        case "contacted": return "bg-[var(--pastel-yellow)] text-amber-900";
-        case "confirmed": return "bg-[var(--pastel-green)] text-green-900";
+        case "contacted": return "bg-[var(--pastel-yellow)] text-amber-900 dark:bg-amber-200";
+        case "confirmed": return "bg-[var(--pastel-green)] text-green-900 dark:bg-green-200";
         case "cancelled": return "bg-red-200 text-red-900";
         case "in_transit": return "bg-blue-200 text-blue-900";
-        case "delivered": return "bg-[var(--pastel-mint)] text-teal-900";
+        case "delivered": return "bg-[var(--pastel-mint)] text-teal-900 dark:bg-teal-200";
         case "rejected": return "bg-rose-100 text-rose-700 border border-rose-200";
         case "completed": return "bg-emerald-200 text-emerald-900 ring-2 ring-emerald-400/50 shadow-[0_0_10px_rgba(16,185,129,0.3)]";
         case "no_response": return "bg-slate-200 text-slate-600 dark:bg-slate-400/20 dark:text-slate-300";
