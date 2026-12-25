@@ -17,7 +17,8 @@ import { makePowder } from "./powder";
 /** Where the speaker and the knob are in the photo, in parts of its width. A
  *  phone gets a tall photo as high as the stage; a computer a wide one with
  *  the speaker in the half the words leave free, turned round for a page
- *  that reads from the left. */
+ *  that reads from the left. On a narrow one (an iPad on its side) the stage
+ *  is only as high as leaves 18rem beside the knob for the product. */
 const CSS = `
 .loud{--high:max(33rem,min(100svh - 2.25rem,205vw));--w:max(100vw,calc(var(--high)/1.2289));--cone-x:50%;--cone-y:calc(var(--high) - var(--w)*.68505);--knob-x:calc(50% - var(--w)*.0006);--knob-y:calc(var(--high) - var(--w)*.30366);--r:calc(var(--w)*.098);--cone:calc(var(--w)*.4234);--photo-h:calc(var(--w)*1.2289);--photo-x:calc(50% - var(--w)/2);height:var(--high)}
 .loud-photo{left:var(--photo-x);bottom:0;width:var(--w);height:var(--photo-h)}
@@ -32,7 +33,7 @@ const CSS = `
 @media (max-width:1023px) and (max-height:600px){.loud-hear{margin-top:-1.1rem}}
 @keyframes loud-shake{from{translate:-1.5px 1px}to{translate:1.5px -1px}}
 @media (min-width:1024px){
-.loud{--high:max(34rem,min(100svh - 2.25rem,60rem));--w:max(106vw,calc(var(--high)*2.459));--cone-x:25%;--cone-y:calc(var(--high) - var(--w)*.20293);--knob-x:calc(25% + var(--w)*.24382);--knob-y:calc(var(--high) - var(--w)*.0854);--r:calc(var(--w)*.0616);--cone:calc(var(--w)*.2681);--photo-h:calc(var(--w)*.40667);--photo-x:calc(25% - var(--w)*.32139);--side:max(3rem,calc(50% - 43rem));--free:calc(75% - var(--w)*.24382 - var(--r)*1.5 - var(--side))}
+.loud{--high:max(34rem,min(100svh - 2.25rem,60rem,(75vw - 21rem)*1.21));--w:max(106vw,calc(var(--high)*2.459));--cone-x:25%;--cone-y:calc(var(--high) - var(--w)*.20293);--knob-x:calc(25% + var(--w)*.24382);--knob-y:calc(var(--high) - var(--w)*.0854);--r:calc(var(--w)*.0616);--cone:calc(var(--w)*.2681);--photo-h:calc(var(--w)*.40667);--photo-x:calc(25% - var(--w)*.32139);--side:max(3rem,calc(50% - 43rem));--free:calc(75% - var(--w)*.24382 - var(--r)*1.5 - var(--side))}
 .loud[data-turned]{--cone-x:75%;--knob-x:calc(75% - var(--w)*.24382);--photo-x:calc(75% - var(--w)*.67861)}
 .loud[data-turned] :is(.loud-photo,.loud-cone){scale:-1 1}
 }

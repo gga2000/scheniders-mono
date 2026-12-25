@@ -12,7 +12,8 @@ import { makeLever } from "./lever";
 import { NIGHT_CSS } from "./night";
 
 /** Everything stands round the hub the lever turns on: the photo is placed so
- *  that its hub is there, and so are the lever and the words beside it. */
+ *  that its hub is there, and so are the lever and the words beside it. On an
+ *  upright iPad the stage is lower than the screen, or those words run out. */
 const CSS = `${NIGHT_CSS}
 .fuse{--high:max(33rem,min(100svh - 2.25rem,54rem));--w:max(100vw,calc(var(--high)/1.1517));--hub-x:50%;--hub-y:calc(var(--high) - var(--w)*.4653);--r:calc(var(--w)*.0415);--beside:calc(var(--w)*.208);height:var(--high)}
 .fuse-photo{left:calc(var(--hub-x) - var(--w)*.5);top:calc(var(--hub-y) - var(--w)*.68637);width:var(--w);height:calc(var(--w)*1.1517)}
@@ -29,7 +30,7 @@ const CSS = `${NIGHT_CSS}
 @keyframes fuse-word{from{opacity:0;scale:.55}30%{opacity:1}}
 @keyframes fuse-pull{to{translate:calc(var(--on)*.7rem) 0}}
 @media (min-width:1024px){
-.fuse{--high:max(34rem,min(100svh - 2.25rem,60rem));--w:max(126vw,calc(var(--high)*3.2));--hub-x:27%;--hub-y:calc(var(--high)*.6);--r:calc(var(--w)*.0162);--beside:calc(var(--w)*.083);--side:max(3rem,calc(50% - 43rem))}
+.fuse{--high:max(34rem,min(100svh - 2.25rem,60rem,68vw));--w:max(126vw,calc(var(--high)*3.2));--hub-x:27%;--hub-y:calc(var(--high)*.6);--r:calc(var(--w)*.0162);--beside:calc(var(--w)*.083);--side:max(3rem,calc(50% - 43rem))}
 .fuse[data-turned]{--hub-x:73%}
 .fuse-photo{left:calc(var(--hub-x) - var(--w)*.3851);top:calc(var(--hub-y) - var(--w)*.2277);height:calc(var(--w)*.40667)}
 .fuse[data-turned] .fuse-photo{left:calc(var(--hub-x) - var(--w)*.6149);scale:-1 1}
@@ -71,7 +72,7 @@ export function PowerBackClient({
   const size = (text: string) =>
     ({
       "--phone": titleType(text, { wide: "89vw", high: "(var(--hub-y) - var(--w)*.4 - 4.7rem)", leading: 1.12 }, RUBIK),
-      "--wide": titleType(text, { wide: "min(46vw,48rem)", high: "min(27rem,46svh)", leading: 1.12 }, RUBIK),
+      "--wide": titleType(text, { wide: "min(46vw,48rem)", high: "min(27rem,var(--high)*.48)", leading: 1.12 }, RUBIK),
     }) as CSSProperties;
   const word = "col-start-1 row-start-1 block text-balance font-bk-display text-[length:var(--phone)] font-black leading-[1.12] lg:text-[length:var(--wide)]";
   const side = (at: 1 | -1) => ({ left: `calc(var(--hub-x) + ${at}*var(--beside))` });
@@ -118,13 +119,13 @@ export function PowerBackClient({
 
         <h1
           aria-live="polite"
-          className={cn("pointer-events-none absolute inset-x-0 top-[3.9rem] grid h-[calc(var(--hub-y)-var(--w)*.4-3.9rem)] place-items-center text-center lg:top-24 lg:h-[46svh] lg:w-1/2 lg:content-center", rtl ? "lg:left-auto lg:right-[var(--side)] lg:justify-items-end lg:text-right" : "lg:left-[var(--side)] lg:right-auto lg:justify-items-start lg:text-left")}
+          className={cn("pointer-events-none absolute inset-x-0 top-[3.9rem] grid h-[calc(var(--hub-y)-var(--w)*.4-3.9rem)] place-items-center text-center lg:top-24 lg:h-[calc(var(--high)*.48)] lg:w-1/2 lg:content-center", rtl ? "lg:left-auto lg:right-[var(--side)] lg:justify-items-end lg:text-right" : "lg:left-[var(--side)] lg:right-auto lg:justify-items-start lg:text-left")}
         >
           <span dir="auto" aria-hidden={lit} className={cn(word, "transition-opacity duration-200", lit && "opacity-0")} style={size(dark)}>{dark}</span>
           <span dir="auto" aria-hidden={!lit} className={cn(word, "fuse-word", !lit && "opacity-0")} style={size(back)}>{back}</span>
         </h1>
 
-        <div className={cn("pointer-events-none absolute inset-x-4 bottom-5 grid place-items-center lg:inset-x-auto lg:bottom-[max(4rem,14svh)]", rtl ? "lg:right-[var(--side)] lg:justify-items-end" : "lg:left-[var(--side)] lg:justify-items-start")}>
+        <div className={cn("pointer-events-none absolute inset-x-4 bottom-5 grid place-items-center lg:inset-x-auto lg:bottom-[max(4rem,calc(var(--high)*.146))]", rtl ? "lg:right-[var(--side)] lg:justify-items-end" : "lg:left-[var(--side)] lg:justify-items-start")}>
           {hint && (
             <span aria-hidden="true" className={cn("col-start-1 row-start-1 flex min-h-14 items-center gap-2 text-lg font-bold transition-opacity duration-200 lg:text-3xl", rtl && "flex-row-reverse", lit && "opacity-0")}>
               {hint}

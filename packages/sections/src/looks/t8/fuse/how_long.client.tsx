@@ -21,7 +21,7 @@ const SPOTS: Record<Device, { tall: Spot; wide: Spot; icon: string }> = {
   fan: { tall: [11, 62, 29, 14, 12, 78.5], wide: [23, 61, 10, 17, 23, 79.5], icon: "mode_fan" },
   router: { tall: [29, 66.5, 20, 10, 33.5, 78.5], wide: [40.7, 66, 8, 12, 40.7, 79.5], icon: "wifi" },
   lamp: { tall: [59, 61, 44, 20, 59, 78.5], wide: [64, 62, 14, 21, 64, 79.5], icon: "lightbulb" },
-  fridge: { tall: [92, 68, 27, 26, 89.5, 78.5], wide: [84, 68, 11, 28, 84, 79.5], icon: "kitchen" },
+  fridge: { tall: [92, 72, 28, 29, 89.5, 78.5], wide: [84, 72, 11.5, 32, 84, 79.5], icon: "kitchen" },
 };
 
 const CSS = `
@@ -85,7 +85,9 @@ export function HowLongClient({ heading, body, note, devices, batteries, locale 
               );
             })}
           </div>
-          <div className={cn("relative px-5 pt-12 lg:mx-auto lg:max-w-[92rem] lg:px-12 lg:pt-20", rtl ? "text-right" : "text-left")}>
+          {/* On a computer these words share their row with the TV, and a light may be lit
+              behind them: a click goes through, and a dark edge keeps them readable. */}
+          <div className={cn("pointer-events-none relative px-5 pt-12 [text-shadow:0_0_.25rem_#05070e,0_0_.9rem_#05070e] lg:mx-auto lg:max-w-[92rem] lg:px-12 lg:pt-20", rtl ? "text-right" : "text-left")}>
             <h2
               className={cn("font-bk-display text-[length:var(--phone)] font-black leading-[1.15] lg:max-w-[44%] lg:text-[length:var(--wide)] lg:leading-[1.2]", rtl && "lg:ml-auto")}
               style={{ "--phone": titleType(heading, { wide: "88vw", high: "calc(var(--h)*.2)", leading: 1.15 }, RUBIK), "--wide": titleType(heading, { wide: "min(36vw,40rem)", high: "calc(var(--h)*.36)", leading: 1.2 }, RUBIK) } as CSSProperties}

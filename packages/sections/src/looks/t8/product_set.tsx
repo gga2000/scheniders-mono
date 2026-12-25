@@ -64,7 +64,7 @@ const TILES = `
 /** On a computer the whole frame stands on the first screen, under the menu,
  *  and starts where the menu does. */
 const ROOM = `
-@media (min-width:1024px){.set-photo{--frame:max(33rem,min(100svh - 11.25rem,58rem));position:sticky;top:1.5rem;flex:none;width:min(54%,calc(var(--frame)*var(--wide)))}}
+@media (min-width:1024px){.set-photo{--frame:max(33rem,min(100svh - 11.25rem,58rem,62vw));position:sticky;top:1.5rem;flex:none;width:min(54%,calc(var(--frame)*var(--wide)))}}
 @media (min-width:1024px) and (max-height:700px){[data-product-set] h1{--most:3.4rem;--tall:8.4rem}}
 `;
 
