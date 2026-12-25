@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { SAVE_BAR, SAVE_BAR_QUIET, SAVE_BAR_SAVE } from "@/components/products/editor/product-save-bar";
+import { SAVE_BAR, SAVE_BAR_QUIET, SAVE_BAR_SAVE } from "@/components/products/editor/save-bar-look";
 import { useLanguage } from "@/hooks/use-language";
 import { useProductSheet } from "@/hooks/use-product-sheet";
 

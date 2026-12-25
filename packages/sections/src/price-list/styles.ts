@@ -1,3 +1,5 @@
+import { LATTICE } from "./lattice";
+
 // The three looks of the price list, as text: the page and the merchant app
 // put it in a <style>, and the picture carries it inside itself while it is
 // turned into a file (apps/platform/lib/element-picture.ts). Every size is in
@@ -5,6 +7,9 @@
 //
 // The faces come from fonts.ts as CSS variables. Rows run the reading way by
 // the `direction` of .pl, never by the document's.
+
+/** A drawing as a background a style can hold. */
+const svgUrl = (svg: string): string => `url("data:image/svg+xml,${svg.replace(/[<>#%]/g, encodeURIComponent)}")`;
 
 const SHARED = `
 .pl-pic,.pl-pic *{box-sizing:border-box;margin:0}
@@ -97,12 +102,9 @@ const MENU = `
 .pl-menu.pl-pic .pl-qr{width:104px;height:104px}
 `;
 
-/** The lattice behind «الشناشيل», the carved window of an old Baghdad house. */
-const LATTICE = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='66' height='66' fill='none' stroke='%236b2535' stroke-width='3'%3E%3Cpath d='M33 3 42 24 63 33 42 42 33 63 24 42 3 33 24 24Z'/%3E%3Cpath d='M0 0l24 24M66 0 42 24M0 66l24-24M66 66 42 42'/%3E%3C/svg%3E")`;
-
 /** «الشناشيل»: every product in its own arched window. */
 const SHANASHEEL = `
-.pl-shanasheel{background:#611c2b ${LATTICE} 50% 0/66px 66px;color:#f6e3c5;font-family:var(--pl-beiruti),var(--pl-beiruti-latin),"Noto Sans Arabic",sans-serif}
+.pl-shanasheel{background:#611c2b ${svgUrl(`<svg xmlns='http://www.w3.org/2000/svg' width='66' height='66'>${LATTICE}</svg>`)} 50% 0/66px 66px;color:#f6e3c5;font-family:var(--pl-beiruti),var(--pl-beiruti-latin),"Noto Sans Arabic",sans-serif}
 .pl-shanasheel .pl-top{text-align:center;display:flex;flex-direction:column;align-items:center}
 .pl-shanasheel .pl-shop{font-family:var(--pl-rakkas),var(--pl-rakkas-latin),serif;font-weight:400;color:#ffd29a}
 .pl-shanasheel .pl-sub{font-weight:600;word-spacing:.1em}
