@@ -90,10 +90,11 @@ export const SADU_CSS = `
 .pl-sadu.pl-phone .pl-link{display:grid;grid-template:1fr auto/126px 1fr;column-gap:12px;min-height:126px}
 .pl-sadu.pl-phone .pl-photo{grid-row:1/3;width:126px;height:126px;padding:5px}
 .pl-sadu.pl-phone .pl-who{align-self:end}
-.pl-sadu.pl-phone .pl-price{padding-bottom:12px}
+.pl-sadu.pl-phone .pl-price{padding-bottom:12px;min-height:48px;align-content:center}
 .pl-sadu.pl-phone .pl-name{font-size:20px}
 .pl-sadu.pl-phone .pl-detail{font-size:14.5px}
-.pl-sadu.pl-phone .pl-price{--most:32px;--room:212px}
+.pl-sadu.pl-phone .pl-price{--most:32px;--room:124px}
+.pl-sadu.pl-phone:has(.pl-lock) .pl-price{--room:106px}
 .pl-sadu.pl-phone .pl-price .pl-was{display:block;margin:0;font-size:16px;line-height:1}
 .pl-sadu .pl-add{position:absolute;bottom:18px;inset-inline-end:14px}
 .pl-sadu .pl-step{background:${CREAM};color:${BLACK};border-radius:0}

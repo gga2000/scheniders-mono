@@ -46,6 +46,7 @@ export const VELVET_CSS = `
 .pl-velvet.pl-phone .pl-line{gap:14px;margin-bottom:30px;padding-bottom:4px}
 .pl-velvet.pl-phone .pl-item{position:relative;flex:0 0 174px;min-width:0}
 .pl-velvet.pl-phone .pl-item:nth-child(2){margin-top:52px;margin-bottom:-52px}
+.pl-velvet.pl-phone .pl-line:has(+[data-of="1"]) .pl-item:nth-child(2){margin-bottom:0}
 .pl-velvet.pl-phone .pl-part:last-of-type{padding-bottom:60px}
 .pl-velvet.pl-phone .pl-photo{width:174px;height:174px;padding:8px}
 .pl-velvet.pl-phone .pl-name{font-size:18px;margin-top:12px}
@@ -67,7 +68,8 @@ export const VELVET_CSS = `
 .pl-velvet.pl-pic .pl-sub{font-size:32px;gap:30px}
 .pl-velvet.pl-pic .pl-list{flex:1;min-height:0;display:flex;flex-direction:column;padding:26px 56px 56px;--d:212px;--room:224px}
 .pl-velvet.pl-pic .pl-line{flex:1 1 0;min-height:0;gap:20px}
-.pl-velvet.pl-pic .pl-item{flex:0 0 227px;min-width:0}
+.pl-velvet.pl-pic .pl-item{flex:0 0 227px;min-width:0;display:flex;flex-direction:column;padding-bottom:12px}
+.pl-velvet.pl-pic .pl-item>*{flex:none}
 .pl-velvet.pl-pic .pl-item:nth-child(even){padding-top:38px}
 .pl-velvet.pl-pic .pl-line[data-of="3"]{--d:232px;--room:296px}
 .pl-velvet.pl-pic .pl-line[data-of="3"] .pl-item{flex-basis:300px}
@@ -78,7 +80,7 @@ export const VELVET_CSS = `
 .pl-velvet.pl-pic[data-count="2"] .pl-line .pl-item{flex-basis:450px}
 .pl-velvet.pl-pic[data-count="1"] .pl-line{--d:580px;--room:756px}
 .pl-velvet.pl-pic[data-count="1"] .pl-line .pl-item{flex-basis:760px}
-.pl-velvet.pl-pic .pl-photo{width:var(--d);height:var(--d);padding:14px}
+.pl-velvet.pl-pic .pl-item .pl-photo{flex:0 1 var(--d);min-height:0;aspect-ratio:1;margin:0;align-self:center;padding:14px}
 .pl-velvet.pl-pic .pl-name{font-size:30px;margin-top:12px;line-height:1.25}
 .pl-velvet.pl-pic .pl-detail{font-size:23px}
 .pl-velvet.pl-pic .pl-price{--most:46px;margin-top:6px}

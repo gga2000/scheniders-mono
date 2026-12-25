@@ -72,6 +72,7 @@ export const BRAND_CSS = `${TONES}
 .pl-brand.pl-pic .pl-line[data-of="1"]:nth-child(even) .pl-item{grid-template-columns:1fr var(--side,270px)}
 .pl-brand.pl-pic .pl-line[data-of="1"] .pl-who{padding:32px 40px 0}
 .pl-brand.pl-pic .pl-line[data-of="1"] .pl-price{display:flex;align-items:baseline;gap:.25em;padding:0 40px 26px;--most:96px;--room:calc(998px - var(--side,270px))}
+.pl-brand.pl-pic .pl-line[data-of="1"] .pl-price:has(.pl-was){--room:calc(778px - var(--side,270px))}
 .pl-brand.pl-pic .pl-line[data-of="1"] .pl-name{font-size:42px}
 .pl-brand.pl-pic .pl-line[data-of="1"] .pl-detail{font-size:28px}
 .pl-brand.pl-pic .pl-line[data-of="1"] .pl-price .pl-was{order:0;font-size:40px}

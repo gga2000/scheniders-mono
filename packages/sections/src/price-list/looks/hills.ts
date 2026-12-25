@@ -89,6 +89,7 @@ export const HILLS_CSS = `
 .pl-hills.pl-phone .pl-part:last-of-type .pl-line:last-child::before{bottom:-200vh}
 ${strip(PHONE)}
 .pl-hills.pl-phone .pl-item{padding:0 8px}
+.pl-hills.pl-phone .pl-item:first-child,.pl-hills.pl-phone .pl-line:has(+[data-of="1"]) .pl-item{padding-bottom:58px}
 .pl-hills.pl-phone .pl-photo{width:134px;height:134px;margin-top:calc(var(--y) - 67px);box-shadow:0 0 0 6px #fff}
 .pl-hills.pl-phone .pl-name{font-size:19px;margin-top:14px}
 .pl-hills.pl-phone .pl-detail{font-size:15px}

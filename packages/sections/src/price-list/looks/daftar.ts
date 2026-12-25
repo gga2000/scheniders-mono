@@ -62,7 +62,8 @@ ${printed(".pl-sub .pl-day", LIST_STRINGS.labelDate)}
 .pl-daftar.pl-phone .pl-photo::before{top:-9px;width:52px;height:19px}
 .pl-daftar.pl-phone .pl-name{font-size:19px}
 .pl-daftar.pl-phone .pl-detail{font-size:14px}
-.pl-daftar.pl-phone .pl-price{--most:27px;--room:190px;justify-self:start}
+.pl-daftar.pl-phone .pl-price{--most:27px;--room:124px;justify-self:start;justify-content:center;min-height:50px}
+.pl-daftar.pl-phone:has(.pl-lock) .pl-price{--room:106px}
 .pl-daftar.pl-phone .pl-price>span{padding-inline:.42em}
 .pl-daftar.pl-phone .pl-price .pl-was{font-size:15px}
 .pl-daftar .pl-add{position:absolute;bottom:22px;inset-inline-end:20px}

@@ -65,8 +65,10 @@ export const GALLERY_CSS = `${FRAMES.map(([wood, shape, width], tone) => `
 .pl-gallery.pl-pic .pl-logo~.pl-shop{margin-inline-end:150px}
 .pl-gallery.pl-pic .pl-sub{font-size:36px;gap:34px;margin-top:4px}
 .pl-gallery.pl-pic .pl-list{position:relative;flex:1;min-height:0;display:flex;flex-direction:column;padding:0 60px 128px}
-.pl-gallery.pl-pic .pl-line{flex:1 1 0;min-height:0;gap:26px;justify-content:space-between}
-.pl-gallery.pl-pic .pl-item{flex:0 1 var(--room)}
+.pl-gallery.pl-pic .pl-line{flex:1 1 0;min-height:0;gap:26px;padding-top:18px;align-items:stretch;justify-content:space-between}
+.pl-gallery.pl-pic .pl-item{flex:0 1 var(--room);display:flex;flex-direction:column;justify-content:flex-end}
+.pl-gallery.pl-pic .pl-item>*{flex:none}
+.pl-gallery.pl-pic .pl-item .pl-photo{flex:0 1 auto;min-height:0}
 .pl-gallery.pl-pic .pl-line:not([data-of="4"]){--mat:18px;--thick:9px}
 .pl-gallery.pl-pic .pl-line[data-of="3"]{--room:264px}
 .pl-gallery.pl-pic .pl-line[data-of="2"]{--room:264px;justify-content:space-evenly}
