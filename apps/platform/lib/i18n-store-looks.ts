@@ -30,6 +30,7 @@ export const ar: Record<string, string> = {
     "looks.group.fashion": "ملابس",
     "looks.group.beauty": "جمال وعطور",
     "looks.group.devices": "أجهزة",
+    "looks.group.road": "سيارات وسفر",
     "looks.group.home": "بيت",
     "looks.group.kids": "أطفال",
     "looks.group.food": "أكل",

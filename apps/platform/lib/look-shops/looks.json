@@ -364,32 +364,6 @@
   "product_path": "/products/home-fridge"
  },
  {
-  "id": "t2_livery",
-  "name_i18n": {
-   "ar": "طريق",
-   "en": "Livery"
-  },
-  "made_for_i18n": {
-   "ar": "ملحقات سيارات",
-   "en": "Car accessories"
-  },
-  "description_i18n": {
-   "ar": "لإكسسوارات السيارات: سما مفتوحة، والزبون يكتب سيارته على رقم ويسألك شنو يركب عليها، والأقسام على لوحة طريق.",
-   "en": "For car accessories: open sky, a number plate the shopper writes their car on, and sections on a road sign."
-  },
-  "group": "devices",
-  "suits": [
-   "car"
-  ],
-  "orders": "cart",
-  "colors": [
-   "#123a78",
-   "#ff6a13",
-   "#ffd9bf"
-  ],
-  "product_path": "/products/road-roofbox"
- },
- {
   "id": "t2_workshop",
   "name_i18n": {
    "ar": "ورشة",
@@ -414,6 +388,132 @@
    "#ffe08a"
   ],
   "product_path": "/products/shop-drill"
+ },
+ {
+  "id": "t6_hawa",
+  "name_i18n": {
+   "en": "Hawa",
+   "ar": "هوا"
+  },
+  "made_for_i18n": {
+   "ar": "بايسكلات وسكوترات",
+   "en": "Bikes and scooters"
+  },
+  "description_i18n": {
+   "en": "For bikes and scooters: the shopper holds a button and rides along a lime wall while the products pass, then rolls a wheel to find the size for their height.",
+   "ar": "للبايسكلات والسكوترات: الزبون يدوس الزر ويمشي يم حايط ليموني والمنتجات تمر گدامه، وبعدها يدحرج العجلة حتى يلگي قياسه على طوله."
+  },
+  "group": "road",
+  "suits": [],
+  "orders": "cart",
+  "colors": [
+   "#11140a",
+   "#23281a",
+   "#c2d300"
+  ],
+  "product_path": "/products/hawa-ebike"
+ },
+ {
+  "id": "t6_kashta",
+  "name_i18n": {
+   "en": "Kashta",
+   "ar": "كشتة"
+  },
+  "made_for_i18n": {
+   "ar": "عدة السفرات والبر",
+   "en": "Camping trips"
+  },
+  "description_i18n": {
+   "en": "For camping and trips: one desert camp from sunset to morning that moves with the scroll, and a packing list that lights a lantern.",
+   "ar": "لعدة السفرات والبر: مخيم واحد من المغرب للصبح يمشي ويا النزول، وقائمة أغراض تضوي الفانوس."
+  },
+  "group": "road",
+  "suits": [],
+  "orders": "cart",
+  "colors": [
+   "#101a52",
+   "#2a1533",
+   "#ff9a3d"
+  ],
+  "product_path": "/products/kashta-tent"
+ },
+ {
+  "id": "t2_livery",
+  "name_i18n": {
+   "ar": "طريق",
+   "en": "Livery"
+  },
+  "made_for_i18n": {
+   "ar": "ملحقات سيارات",
+   "en": "Car accessories"
+  },
+  "description_i18n": {
+   "ar": "لإكسسوارات السيارات: سما مفتوحة، والزبون يكتب سيارته على رقم ويسألك شنو يركب عليها، والأقسام على لوحة طريق.",
+   "en": "For car accessories: open sky, a number plate the shopper writes their car on, and sections on a road sign."
+  },
+  "group": "road",
+  "suits": [
+   "car"
+  ],
+  "orders": "cart",
+  "colors": [
+   "#123a78",
+   "#ff6a13",
+   "#ffd9bf"
+  ],
+  "product_path": "/products/road-roofbox"
+ },
+ {
+  "id": "t6_ghurza",
+  "name_i18n": {
+   "en": "Ghurza",
+   "ar": "غرزة"
+  },
+  "made_for_i18n": {
+   "ar": "شغل إيد",
+   "en": "Handmade"
+  },
+  "description_i18n": {
+   "en": "For handmade things: the shopper types a name and sees it sewn in a hoop, picks yarn colours and sees them knitted, and every product hangs in a wooden hoop.",
+   "ar": "لشغل الإيد: الزبون يكتب اسم ويشوفه مطرّز بالطارة، ويختار ألوان الخيط ويشوفها محبوكة، وكل منتج معلّگ بطارة خشب."
+  },
+  "group": "home",
+  "suits": [
+   "gifts"
+  ],
+  "orders": "cart",
+  "colors": [
+   "#c8321d",
+   "#06303b",
+   "#02c5ba"
+  ],
+  "product_path": "/products/ghurza-bag"
+ },
+ {
+  "id": "t6_sandana",
+  "name_i18n": {
+   "en": "Sandana",
+   "ar": "سندانة"
+  },
+  "made_for_i18n": {
+   "ar": "زرع وسنادين",
+   "en": "Plants and pots"
+  },
+  "description_i18n": {
+   "en": "For plants: the shopper waters a pot and the plant really grows until it flowers, the products stand along one sunny pink wall, and the light changes to where the plant will live.",
+   "ar": "للزرع: الزبون يسقي السندانة والنبتة تكبر گدامه لحد ما تفتح، والمنتجات واگفة على حايط وردي بالشمس، والضوه يتغير حسب المكان اللي يخليها بيه."
+  },
+  "group": "home",
+  "suits": [
+   "home"
+  ],
+  "orders": "cart",
+  "colors": [
+   "#c01c58",
+   "#43081f",
+   "#ee5a8b"
+  ],
+  "product_path": "/products/sandana-monstera"
  },
  {
   "id": "t4_dar",
@@ -625,6 +725,32 @@
    "#fff0b8"
   ],
   "product_path": "/products/kids-1"
+ },
+ {
+  "id": "t6_sangeen",
+  "name_i18n": {
+   "en": "Sangeen",
+   "ar": "سنكين"
+  },
+  "made_for_i18n": {
+   "ar": "چاي وگهوة",
+   "en": "Tea and coffee"
+  },
+  "description_i18n": {
+   "en": "For tea and coffee: slide one glass from light to strong and the photo, the page's colours and the products follow, then tap the glasses to see how much to brew.",
+   "ar": "للچاي والگهوة: اسحب الاستكان من الخفيف للسنكين والصورة وألوان المتجر والمنتجات تتغير وياه، ودوس على الاستكانات تعرف شكد تخدّر."
+  },
+  "group": "food",
+  "suits": [
+   "food"
+  ],
+  "orders": "cart",
+  "colors": [
+   "#a83a08",
+   "#3a0b02",
+   "#ffb45c"
+  ],
+  "product_path": "/products/sangeen-ceylon"
  },
  {
   "id": "t4_siniya",

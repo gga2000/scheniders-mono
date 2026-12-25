@@ -63,6 +63,8 @@ export const PLACES: Readonly<Record<string, Place>> = {
     sweet_tray_hero: opening({ title: "heading_i18n", lead: "subheading_i18n", ...CTA }),
     basket_list: opening({ title: "heading_i18n" }),
     book_world: opening({ title: "heading_i18n", lead: "subheading_i18n" }),
+    hold_ride: opening({ title: "heading_i18n", lead: "body_i18n" }),
+    camp_hours: opening({ title: "heading_i18n" }),
     /** One photo with its words is one story; more of them stay together. */
     hero_stories: opening({}, { rows: { field: "slides", item: { kicker: "kicker_i18n", title: "headline_i18n", photo: "image_url", words: "cta_label_i18n", link: "href" } } }),
 
@@ -78,6 +80,9 @@ export const PLACES: Readonly<Record<string, Place>> = {
     routine_switch: works({ title: "morning_heading_i18n", lead: "morning_sub_i18n" }),
     shop_the_look: works({ title: "title_i18n", photo: "image_url" }),
     size_lanes: works({ title: "heading_i18n", lead: "sub_i18n" }),
+    stitch_name: works({ title: "heading_i18n" }),
+    tea_strength: works({ title: "heading_i18n" }),
+    water_grow: works({ title: "heading_i18n", lead: "body_i18n", ...CTA }),
 
     // ── A photo with a few lines about the shop ─────────────────────
     about_block: { role: "story", slots: { kicker: "eyebrow_i18n", title: "title_i18n", body: "body_i18n", photo: "image_url" } },

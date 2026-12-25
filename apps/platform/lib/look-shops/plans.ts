@@ -21,7 +21,7 @@ import type { BusinessTypeId } from "@/lib/business-types";
 import { PACK_STARTER_PHOTOS } from "@/lib/store-templates/pack-starter-photos";
 
 /** The wall's groups, in the order it shows them. */
-export const LOOK_GROUPS = ["fashion", "beauty", "devices", "home", "kids", "food", "booking", "any"] as const;
+export const LOOK_GROUPS = ["fashion", "beauty", "devices", "road", "home", "kids", "food", "booking", "any"] as const;
 export type LookGroup = (typeof LOOK_GROUPS)[number];
 
 export interface LookPlan {
@@ -61,6 +61,72 @@ const PERFUME_SHELVES: LookPlan["shelves"] = {
 };
 
 export const LOOK_PLANS: Record<string, LookPlan> = {
+    t6_sangeen: {
+        made_for_i18n: { ar: "چاي وگهوة", en: "Tea and coffee" },
+        group: "food",
+        suits: ["food"],
+        pack: "coffee",
+        shop_name: "سنكين",
+        shelves: {
+            "single-origin": goods("t6_sangeen", "sangeen-ceylon"),
+            blends: goods("t6_sangeen", "sangeen-greentea", "sangeen-cardamom", "sangeen-loomi", "sangeen-chamomile"),
+            espresso: goods("t6_sangeen", "sangeen-espresso"),
+            turkish: goods("t6_sangeen", "sangeen-turkish"),
+            equipment: goods("t6_sangeen", "sangeen-istikan"),
+        },
+    },
+    t6_ghurza: {
+        made_for_i18n: { ar: "شغل إيد", en: "Handmade" },
+        group: "home",
+        suits: ["gifts"],
+        pack: "general",
+        shop_name: "غرزة",
+        shelves: {
+            new: goods("t6_ghurza", "ghurza-bag", "ghurza-bear", "ghurza-cushion", "ghurza-scarf"),
+            bestsellers: goods("t6_ghurza", "ghurza-mugs", "ghurza-basket", "ghurza-bag"),
+            gifts: goods("t6_ghurza", "ghurza-bear", "ghurza-bracelet", "ghurza-mugs", "ghurza-cushion"),
+            essentials: goods("t6_ghurza", "ghurza-basket", "ghurza-macrame", "ghurza-scarf"),
+        },
+    },
+    t6_sandana: {
+        made_for_i18n: { ar: "زرع وسنادين", en: "Plants and pots" },
+        group: "home",
+        suits: ["home"],
+        pack: "general",
+        shop_name: "سندانة",
+        shelves: {
+            new: goods("t6_sandana", "sandana-monstera", "sandana-olive", "sandana-jasmine"),
+            bestsellers: goods("t6_sandana", "sandana-snake", "sandana-pothos", "sandana-monstera"),
+            gifts: goods("t6_sandana", "sandana-cactus", "sandana-jasmine", "sandana-pots"),
+            essentials: goods("t6_sandana", "sandana-pots", "sandana-can"),
+        },
+    },
+    t6_hawa: {
+        made_for_i18n: { ar: "بايسكلات وسكوترات", en: "Bikes and scooters" },
+        group: "road",
+        suits: [],
+        pack: "general",
+        shop_name: "هوا",
+        shelves: {
+            new: goods("t6_hawa", "hawa-ebike", "hawa-scooter", "hawa-city", "hawa-kids"),
+            bestsellers: goods("t6_hawa", "hawa-scooter", "hawa-kids", "hawa-helmet"),
+            gifts: goods("t6_hawa", "hawa-kids", "hawa-gloves", "hawa-helmet"),
+            essentials: goods("t6_hawa", "hawa-helmet", "hawa-lock", "hawa-light", "hawa-gloves"),
+        },
+    },
+    t6_kashta: {
+        made_for_i18n: { ar: "عدة السفرات والبر", en: "Camping trips" },
+        group: "road",
+        suits: [],
+        pack: "general",
+        shop_name: "كشتة",
+        shelves: {
+            new: goods("t6_kashta", "kashta-tent", "kashta-chair", "kashta-cooler", "kashta-bag"),
+            bestsellers: goods("t6_kashta", "kashta-grill", "kashta-kettle", "kashta-lantern"),
+            gifts: goods("t6_kashta", "kashta-lantern", "kashta-thermos", "kashta-chair"),
+            essentials: goods("t6_kashta", "kashta-kettle", "kashta-thermos", "kashta-cooler", "kashta-bag"),
+        },
+    },
     t1_outfit: {
         made_for_i18n: { ar: "ملابس", en: "Clothes" },
         group: "fashion",
@@ -190,7 +256,7 @@ export const LOOK_PLANS: Record<string, LookPlan> = {
     },
     t2_livery: {
         made_for_i18n: { ar: "ملحقات سيارات", en: "Car accessories" },
-        group: "devices",
+        group: "road",
         suits: ["car"],
         pack: "general",
         shop_name: "طريق",

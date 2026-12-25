@@ -57,9 +57,10 @@
 .looks-chip {
   flex: none;
   min-height: 44px;
-  padding: 0 18px;
+  padding: 0 15px;
   border-radius: 14px;
   background: var(--looks-sand);
+  font-size: 15px;
   font-weight: 500;
 }
 .looks-chip[aria-pressed="true"] { background: var(--looks-pick); color: var(--looks-on-pick); }

@@ -126,5 +126,25 @@
  "t4_warda": {
   "en": "Warda",
   "ar": "وردة"
+ },
+ "t6_ghurza": {
+  "en": "Ghurza",
+  "ar": "غرزة"
+ },
+ "t6_hawa": {
+  "en": "Hawa",
+  "ar": "هوا"
+ },
+ "t6_kashta": {
+  "en": "Kashta",
+  "ar": "كشتة"
+ },
+ "t6_sandana": {
+  "en": "Sandana",
+  "ar": "سندانة"
+ },
+ "t6_sangeen": {
+  "en": "Sangeen",
+  "ar": "سنكين"
  }
 }

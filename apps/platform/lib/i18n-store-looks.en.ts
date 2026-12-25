@@ -30,6 +30,7 @@ export const en: Record<string, string> = {
     "looks.group.fashion": "Clothing",
     "looks.group.beauty": "Beauty and perfume",
     "looks.group.devices": "Devices",
+    "looks.group.road": "Cars and trips",
     "looks.group.home": "Home",
     "looks.group.kids": "Kids",
     "looks.group.food": "Food",
