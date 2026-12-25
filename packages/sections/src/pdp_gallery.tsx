@@ -44,8 +44,10 @@ const schema = z.object({
   /** "plain": the calm catalogue gallery (Souq). No stickers on the photo
    *  (the plain product header says the saving and the stock), quiet
    *  thumbnails kept to the photo's column, and the thumbnails and the
-   *  carousel start on the reader's side. Absent: unchanged. */
-  look: z.enum(["plain"]).optional().catch(undefined),
+   *  carousel start on the reader's side. "stage": as calm, and with the
+   *  photos one above the other they slide through one frame, whole, with
+   *  their own ground carried on to its edges. Absent: unchanged. */
+  look: z.enum(["plain", "stage"]).optional().catch(undefined),
   /** A product with no photo shows the first letter of its name in the
    *  photo's place. Absent: nothing is drawn there, as always. */
   letter_without_photo: z.boolean().optional(),

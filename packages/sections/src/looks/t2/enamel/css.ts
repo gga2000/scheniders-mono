@@ -32,18 +32,21 @@ export const ENAMEL_PARTS = `
 
 /** The rest of the page, only in a store that wears this look. */
 export const ENAMEL_CSS = `
-[data-store-root]{--t2-corner:999px}
+[data-store-root]{--t2-corner:999px;--t2-button:999px;--t2-pick:999px;--t2-card:24px;--t2-tile:transparent;--t2-edge:var(--bk-primary);--t2-picked:var(--bk-primary);--t2-on-picked:var(--bk-on-primary);--t2-stage:26px;--t2-thumb:14px;--t2-top:8rem}
 :has(>[data-section-type="shop_promises"]:last-child)+[data-section-type="site_footer"]>footer{margin-top:0}
 [data-store-root]{background:var(--bk-surface)}
 [data-pdp-info-plain] h1{font-size:clamp(34px,10vw,60px);line-height:1.3;font-weight:700;color:var(--bk-primary-text)}
 [data-pdp-info-plain] h1+div>bdi{font-size:clamp(26px,7vw,38px);font-weight:700}
-[data-section-type="pdp_gallery"] section{padding-inline:0}
+[data-section-type="pdp_gallery"] section{padding-inline:16px}
 [data-store-root] :is([data-section-type="cart_line_items"],[data-section-type="checkout_form"],[data-section-type="pdp_gallery"],[data-section-type="order_tracker"],[data-section-type="policy_content"]){padding-top:22px}
-[data-section-type="pdp_gallery"] section *:not(button,button *){background-color:transparent;border-radius:0;box-shadow:none}
-[data-section-type="pdp_gallery"] img${CUT_OUT}{mix-blend-mode:multiply;padding:7%}
+[data-gallery-stage]{background-color:transparent}
+[data-section-type="pdp_gallery"] img${CUT_OUT}{mix-blend-mode:multiply;padding:4%}
+/* A shop's own photo is a plate of its own: the double rim goes round it, and slides with it. */
+[data-gallery-stage]>div>div:has(img:not(${CUT_OUT})){border-radius:var(--t2-stage)}
+[data-gallery-stage]>div>div:has(img:not(${CUT_OUT}))::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 4px var(--bk-primary),inset 0 0 0 6.5px var(--bk-surface);pointer-events:none}
 :is([data-section-type="cart_line_items"],[data-section-type="cart_summary"],[data-section-type="checkout_form"],[data-section-type="checkout_order_summary"]) :not(h1,h2,[class*="material"]){font-family:var(--bk-font-body)!important}
 [data-section-type="accordion_richtext"] button{font-family:var(--bk-font-body)!important}
-[data-section-type="pdp_add_to_cart"] section button[type=button].w-full{min-height:62px;font-size:19px;border-radius:999px!important;box-shadow:inset 0 0 0 4px var(--bk-primary),inset 0 0 0 5.5px color-mix(in srgb,var(--bk-surface) 70%,transparent)}
+:is([data-buy-button],[data-buy-bar]) button{box-shadow:inset 0 0 0 4px var(--bk-primary),inset 0 0 0 5.5px color-mix(in srgb,var(--bk-on-primary) 70%,transparent)}
 ${PRODUCT_PAGE_CSS}
 :is([data-section-type="checkout_form"],[data-section-type="order_tracker"]) :is(input:not([type=radio],[type=checkbox]),select,textarea){background-color:color-mix(in srgb,var(--bk-surface) 40%,white)!important}
 `;

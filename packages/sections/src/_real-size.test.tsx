@@ -14,7 +14,7 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import type { SectionDefinition, SectionRenderContext } from "./_types";
 import { StoreBaseProvider } from "./helpers/store-context";
 import { useVariantStore } from "./helpers/variant-store";
-import { meltMask } from "./helpers/whole-photo";
+import { freeEdges, meltMask } from "./helpers/whole-photo";
 import { fixtureTenant } from "./_pdp-fixtures";
 import counter_shelf from "./looks/t2/enamel/counter_shelf";
 import fit_finder from "./looks/t2/enamel/fit_finder";
@@ -130,12 +130,20 @@ describe("the kitchen", () => {
 });
 
 describe("a shop's own photo", () => {
-  it("melts at its two free edges, and covers a box of its own shape", () => {
-    expect(meltMask(1, 1)).toBeNull();
-    expect(meltMask(1, 1.04)).toBeNull();
+  it("covers a box of its own shape, and shows whole in any other", () => {
+    expect(freeEdges(1, 1)).toBeNull();
+    expect(freeEdges(1, 1.04)).toBeNull();
+    // How much may be cut is the caller's to say.
+    expect(freeEdges(0.75, 1)).toMatchObject({ axis: "x", bar: 0.125 });
+    expect(freeEdges(0.75, 1, 0.3)).toBeNull();
+    // Not measured yet.
+    expect(freeEdges(Number.NaN, 1)).toBeNull();
+  });
+
+  it("melts at its two free edges, where its own ground carries on", () => {
     // A square photo in a box three times as tall: a third of it, in the middle.
-    expect(meltMask(1, 1 / 3)).toBe("linear-gradient(to bottom,transparent 33.3%,#000 36.7%,#000 63.3%,transparent 66.7%)");
+    expect(meltMask(freeEdges(1, 1 / 3)!)).toBe("linear-gradient(to bottom,transparent 33.3%,#000 35%,#000 65%,transparent 66.7%)");
     // A tall photo in a wide box melts at its sides.
-    expect(meltMask(0.5, 1)).toMatch(/^linear-gradient\(to right,transparent 25%/);
+    expect(meltMask(freeEdges(0.5, 1)!)).toMatch(/^linear-gradient\(to right,transparent 25%/);
   });
 });

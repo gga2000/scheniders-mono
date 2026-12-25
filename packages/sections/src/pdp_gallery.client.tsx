@@ -27,9 +27,9 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { LocaleCode } from "@scheniders/shared";
-import { BentoCard, MaterialIcon, Sticker } from "./helpers/primitives";
+import { BentoCard, Sticker } from "./helpers/primitives";
 import { productTint } from "./helpers/product-tint";
 import { useVariantStore } from "./helpers/variant-store";
 import { formatCount, formatPrice } from "./helpers/format";
@@ -40,8 +40,10 @@ import { cn } from "./helpers/utils";
 import { ClipStage } from "./helpers/clip-mark";
 import { NameLetter } from "./helpers/name-letter";
 import { readsRtl } from "./helpers/reading";
-import type { ClientSectionContext, SectionRenderContext } from "./_types";
+import type { ClientSectionContext } from "./_types";
 import type { Props } from "./pdp_gallery";
+import { gatherImages, label, Wipe, WipeStyle, ZoomDialog } from "./pdp_gallery.parts";
+import { GalleryStage } from "./pdp_gallery.stage.lazy";
 
 const CAROUSEL_TRACK =
   "flex gap-bk-sm overflow-x-auto px-4 snap-x snap-mandatory [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden";
@@ -51,27 +53,6 @@ const THUMB_RAIL =
 
 /** Tiles shown before the grid collapses the rest behind "+N". */
 const GRID_VISIBLE = 6;
-
-/* ─── Localised labels (ar / en; ku follows ar like the rest of the
-   storefront's fallback chain) ─────────────────────────────────────── */
-
-const LABELS = {
-  zoom_image: { ar: "تكبير الصورة", en: "Zoom image" },
-  view_image: { ar: "عرض الصورة {n}", en: "View image {n}" },
-  zoomed_image_of: {
-    ar: "صورة مكبّرة لـ {name}",
-    en: "Zoomed image of {name}",
-  },
-  save: { ar: "وفّر ", en: "Save " },
-  sold_out: { ar: "نفد المخزون", en: "Sold Out" },
-} as const;
-
-type LabelKey = keyof typeof LABELS;
-
-function label(key: LabelKey, locale: LocaleCode): string {
-  const entry = LABELS[key];
-  return locale === "en" ? entry.en : entry.ar;
-}
 
 const LOW_STOCK_FORMS: Record<"ar" | "en", CountForms> = {
   ar: {
@@ -168,139 +149,6 @@ function FramedImage({
   );
 }
 
-/* ─── Zoom dialog ───────────────────────────────────────────────────── */
-
-/**
- * Native `<dialog>` zoom: `showModal()` gives focus trapping + Escape;
- * a click on the backdrop (the dialog element itself) closes; the page
- * scroll is locked while open. The image is laid out at twice the
- * viewport's smaller side inside a pan area that allows both scrolling
- * and pinch-zoom, so a phone can actually inspect the product.
- */
-function ZoomDialog({
-  src,
-  alt,
-  open,
-  onClose,
-  closeLabel,
-}: {
-  src: string;
-  alt: string;
-  open: boolean;
-  onClose: () => void;
-  closeLabel: string;
-}) {
-  const ref = useRef<HTMLDialogElement>(null);
-
-  useEffect(() => {
-    const dialog = ref.current;
-    if (!dialog) return;
-    if (open) {
-      if (!dialog.open) dialog.showModal();
-      const prev = document.documentElement.style.overflow;
-      document.documentElement.style.overflow = "hidden";
-      return () => {
-        document.documentElement.style.overflow = prev;
-      };
-    }
-    if (dialog.open) dialog.close();
-    return undefined;
-  }, [open]);
-
-  return (
-    <dialog
-      ref={ref}
-      aria-label={alt}
-      onClose={onClose}
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-      className="m-0 h-dvh max-h-none w-screen max-w-none bg-transparent p-0 backdrop:bg-bk-ink/85"
-    >
-      {open && (
-        <div className="relative h-full w-full">
-          <div
-            className="h-full w-full overflow-auto overscroll-contain"
-            style={{ touchAction: "pan-x pan-y pinch-zoom" }}
-          >
-            <Image
-              src={src}
-              alt={alt}
-              width={1600}
-              height={1600}
-              sizes="200vw"
-              unoptimized={!isOptimizableImageHost(src)}
-              className="block h-auto max-w-none"
-              style={{ width: "200vmin" }}
-            />
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label={closeLabel}
-            className="absolute end-3 top-3 inline-flex h-11 w-11 items-center justify-center rounded-full shadow-md focus-visible:outline-none focus-visible:ring-2 ring-bk-focus"
-            style={{
-              backgroundColor: "var(--bk-surface, #ffffff)",
-              color: "var(--bk-ink, #1a1a1a)",
-            }}
-          >
-            <MaterialIcon name="close" />
-          </button>
-        </div>
-      )}
-    </dialog>
-  );
-}
-
-/* ─── Data ──────────────────────────────────────────────────────────── */
-
-function gatherImages(product: SectionRenderContext["product"]): string[] {
-  if (!product) return [];
-  const primary = product.image_url ? [product.image_url] : [];
-  const rest = Array.isArray(product.images) ? product.images : [];
-  // products.gallery_urls (jsonb import-time gallery) — typed string[], but
-  // guard element shape anyway: builder previews may feed looser data.
-  const gallery = Array.isArray(product.gallery_urls)
-    ? product.gallery_urls.filter((u): u is string => typeof u === "string")
-    : [];
-  // Dedupe while preserving order.
-  const seen = new Set<string>();
-  const all: string[] = [];
-  for (const url of [...primary, ...rest, ...gallery]) {
-    if (!url || seen.has(url)) continue;
-    seen.add(url);
-    all.push(url);
-  }
-  return all;
-}
-
-/* ─── Colour wipe ───────────────────────────────────────────────────── */
-
-/** A newly picked colour paints itself up from the foot of the photo; with
- *  reduced motion it fades in instead. */
-const WIPE_CSS = `
-@keyframes bk-colour-wipe{from{clip-path:circle(0% at 50% 100%)}to{clip-path:circle(150% at 50% 100%)}}
-@keyframes bk-colour-fade{from{opacity:0}to{opacity:1}}
-.bk-colour-wipe{animation:bk-colour-wipe .7s cubic-bezier(.2,.8,.2,1) both}
-@media (prefers-reduced-motion:reduce){.bk-colour-wipe{animation:bk-colour-fade .2s ease both}}
-`;
-
-/** Wraps the lead photo so the wipe can run on it; any other photo renders
- *  as it always has. Keyed by the photo at the call site, so a new colour
- *  restarts the wipe. */
-function Wipe({ on, auto, children }: { on: boolean; auto: boolean; children: ReactNode }) {
-  if (!on) return <>{children}</>;
-  return <span className={cn(auto ? "block" : "absolute inset-0 block", "bk-colour-wipe")}>{children}</span>;
-}
-
-function WipeStyle() {
-  return (
-    <style href="bk-colour-wipe" precedence="bk-sections">
-      {WIPE_CSS}
-    </style>
-  );
-}
-
 /* ─── Render ────────────────────────────────────────────────────────── */
 
 export function PdpGalleryRender({
@@ -345,9 +193,14 @@ export function PdpGalleryRender({
     (product.stock_quantity ?? 0) - (product.reserved_quantity ?? 0);
   const aspectClass = ASPECT_CLASS[props.aspect];
   const stage = props.stage_tint ? { backgroundColor: productTint(product) } : undefined;
+  if (props.look === "stage" && props.layout === "stacked") {
+    return (
+      <GalleryStage props={props} product={product} images={images} lead={lead ?? null} inStock={stockLeft > 0} locale={locale} />
+    );
+  }
   // The plain look reads from the reader's side: the document is LTR in
   // every locale, so the rows take a right-to-left direction in Arabic.
-  const plain = props.look === "plain";
+  const plain = props.look !== undefined;
   const readingDir = plain && readsRtl(locale) ? "[direction:rtl]" : undefined;
   // Overlay stickers for the main (stacked) image: a "Save X" sale flag, a
   // low-stock urgency flag, or a sold-out flag.

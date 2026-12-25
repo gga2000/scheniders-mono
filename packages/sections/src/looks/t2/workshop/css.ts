@@ -25,23 +25,24 @@ export const WORKSHOP_PARTS = `
 
 /** The rest of the page, only in a store that wears this look. */
 export const WORKSHOP_CSS = `
-[data-store-root]{--t2-corner:4px}
+[data-store-root]{--t2-corner:4px;--t2-button:4px;--t2-pick:4px;--t2-card:4px;--t2-tile:var(--bk-surface-alt);--t2-edge:var(--bk-ink);--t2-picked:var(--bk-primary);--t2-picked-edge:var(--bk-ink);--t2-on-picked:var(--bk-on-primary);--t2-stage:3px;--t2-thumb:3px;--t2-top:7.5rem}
 :has(>[data-section-type="shop_promises"]:last-child)+[data-section-type="site_footer"]>footer{margin-top:0}
 [data-store-root]{background:var(--bk-surface)}
 [data-pdp-info-plain] h1{font-size:clamp(32px,9.5vw,58px);line-height:1.4;font-weight:900}
 [data-pdp-info-plain] h1+div>bdi{font-size:clamp(28px,7.5vw,42px);font-weight:900;line-height:1.5;background:var(--bk-primary);color:var(--bk-on-primary);padding:4px 14px}
 /* This title font's equal-width digits stand far apart. */
 [data-store-root] .tabular-nums{font-variant-numeric:normal}
-[data-section-type="pdp_gallery"] section{padding-inline:0}
-[data-section-type="pdp_gallery"] section *:not(button,button *){background-color:transparent!important;border-color:transparent!important;border-radius:0;box-shadow:none!important}
-/* Off its white ground and solid, so the board never shows through (LiftFilter). */
-[data-section-type="pdp_gallery"] img${CUT_OUT}{filter:url(#t2-lift)}
-/* A shop's own photo hangs there as a print on paper. */
-[data-section-type="pdp_gallery"] section img:not(${CUT_OUT}),[data-section-type="pdp_gallery"] section video{padding:2.5%;background-color:color-mix(in srgb,var(--bk-surface-alt) 30%,white)!important}
 [data-section-type="pdp_gallery"]{background-color:var(--bk-surface);background-image:radial-gradient(circle at 50% 45%,color-mix(in srgb,var(--bk-ink) 62%,var(--bk-surface)) 0 2.4px,transparent 3px);background-size:28px 28px}
+[data-section-type="pdp_gallery"] section{position:relative;padding:28px 14px 20px}
+/* A shop's own photo hangs there as a print on paper, from one hook. */
+[data-gallery-stage]{padding:10px;background-color:var(--bk-surface-alt);box-shadow:0 1px 1px rgb(0 0 0/.22),0 18px 26px -16px rgb(0 0 0/.55)}
+[data-section-type="pdp_gallery"] section::before{content:"";position:absolute;z-index:1;top:16px;left:50%;width:11px;height:20px;margin-left:-5.5px;border-radius:2px 2px 6px 6px;background:linear-gradient(90deg,var(--bk-ink),color-mix(in srgb,var(--bk-ink) 55%,var(--bk-surface)) 45%,var(--bk-ink));box-shadow:0 3px 3px rgb(0 0 0/.3)}
+/* Our cut-outs hang bare: off their white ground and solid, so the board never shows through (LiftFilter). */
+[data-gallery-stage]:has(img${CUT_OUT}){background-color:transparent;box-shadow:none}
+[data-section-type="pdp_gallery"] img${CUT_OUT}{filter:url(#t2-lift)}
 /* Safety yellow is a ground, never ink, on these light pages. */
 :is([data-section-type="cart_line_items"],[data-section-type="cart_summary"],[data-section-type="checkout_form"],[data-section-type="checkout_order_summary"],[data-section-type="order_tracker"],[data-section-type="pdp_variants"],[data-section-type="pdp_info_block"]) .text-bk-primary{color:var(--bk-ink)}
 [data-facts="plate"]{border-radius:4px}
-[data-section-type="pdp_add_to_cart"] section button[type=button].w-full{min-height:64px;font-size:19px;font-weight:900;border-radius:4px!important}
+[data-buy-button] button{border:2px solid var(--bk-ink)!important}
 ${PRODUCT_PAGE_CSS}
 `;

@@ -97,7 +97,7 @@ export const liveryTemplate: StoreTemplate = {
         ],
         facts: "tiles",
         specsHeading: { ar: "المواصفات", en: "Specifications", ku: "تایبەتمەندییەکان" },
-        productExtra: [s("car_check")],
+        productAsk: [s("car_check")],
         related: { ar: "للطريق هم", en: "Also for the road", ku: "ئەمانەش بۆ ڕێگا" },
         relatedCount: 5,
     }),

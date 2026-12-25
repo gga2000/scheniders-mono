@@ -1,29 +1,79 @@
-// The product page of the t2 looks on a computer: the photo stays put on the
-// reader's first side while the name, the choice, the button and the facts
-// run beside it. Phones keep the single column. Same technique as the cart
-// and checkout grid in the storefront's globals.css: the page's <main> draws
-// no box, so the store root is the grid. The WhatsApp button
-// is a clear outline under the main one, and the list's sort and filter
-// buttons take the look's own corners (`--t2-corner`).
+// The product page of the t2 looks, and the shared pages' buttons and fields.
+//
+// On a phone it is one column. On a computer the photo stays put on the
+// reader's first side, as tall as the window leaves room for, while the name,
+// the choice, the button and the facts run beside it. Same technique as the
+// cart and checkout grid in the storefront's globals.css: the page's <main>
+// draws no box, so the store root is the grid.
+//
+// What the shopper picks (a size, a colour, how many) is one tile everywhere.
+// A look says only what its tile is made of, on the store root:
+//   --t2-corner     the clear buttons (WhatsApp, sort, filter)
+//   --t2-button     the main button, and the quantity beside it
+//   --t2-pick       a tile; --t2-card: a wide tile (prices by quantity)
+//   --t2-tile, --t2-edge        a tile's ground and its line
+//   --t2-picked, --t2-on-picked a picked tile's ground and its words
+//   --t2-stage, --t2-thumb      the photo's frame and the small photos
+//   --t2-top        what the header covers of a computer's window
 
 const PDP = '[data-store-root]:has([data-section-type="product_facts"])';
+const ARABIC = ":is(:lang(ar),:lang(ckb),:lang(ku))";
 /** The box around one section of the page. */
 const boxOf = (type: string) => `div:has(>[data-section-type="${type}"])`;
-const BUY = ["pdp_info_block", "pdp_variants", "pdp_add_to_cart", "product_facts"];
+/** Beside the photo on a computer, in the order the merchant keeps them. */
+const BUY = ["pdp_info_block", "pdp_variants", "pdp_add_to_cart", "product_facts", "car_check"];
+const BUY_BOXES = BUY.map((t) => `${PDP} ${boxOf(t)}`).join(",");
+/** A list of questions right under one of them goes on in the column; one a
+ *  merchant keeps further down stays where it stands. */
+const LIST_UNDER = BUY.map((t) => `${PDP} ${boxOf(t)}+${boxOf("accordion_richtext")}`).join(",");
+const LAST_BOX = `${PDP} :is(${BUY.map(boxOf).join(",")}):not(:has(~div>:is(${BUY.map((t) => `[data-section-type="${t}"]`).join(",")})))`;
 
-/** A tall photo spreads its spare height evenly over the rows beside it, so
- *  the facts, last in the column, take nearly all of them. */
-const FACTS_ROWS = 24;
+/** A tall photo spreads its spare height evenly over the rows beside it: the
+ *  last box in the column takes nearly all of them, so the others stay close. */
+const LAST_ROWS = 60;
 
 /** Our own cut-out example photos in a page's CSS, plain or through the image
  *  optimizer (see `isCutOut` in pic.tsx). */
 export const CUT_OUT = ':is([src*="looks%2Ft2_"],[src*="looks/t2_"])';
 
+const TILES = ':is([data-section-type="pdp_variants"] [data-axis-value],[data-buy-cluster] [data-layer="offer-cards"] label)';
+const PICKED = ':is([data-section-type="pdp_variants"] [data-axis-value][aria-pressed="true"],[data-buy-cluster] [data-layer="offer-cards"] label:has(input:checked))';
+
 export const PRODUCT_PAGE_CSS = `
 [data-section-type="pdp_info_block"]>section{padding-bottom:0}
-[data-section-type="pdp_variants"]>section{padding-block:.75rem 0}
-:is([data-section-type="pdp_add_to_cart"]>section,[data-section-type="cart_summary"]) a[href^="https://wa.me"]{min-height:60px}
-:is([data-section-type="pdp_add_to_cart"]>section,[data-section-type="cart_summary"],[data-section-type="sticky_cta_bar"]) a[href^="https://wa.me"]{background-color:transparent!important;color:var(--bk-ink)!important;border:2px solid var(--bk-ink)!important;border-radius:var(--t2-corner)!important;box-shadow:none!important}
+[data-section-type="pdp_variants"]>section{padding-block:1.25rem 0}
+[data-section-type="pdp_add_to_cart"]>section{padding-block:1.5rem 1rem}
+${TILES}{background-color:var(--t2-tile)!important;border:2px solid var(--t2-edge)!important;color:var(--bk-ink)!important;box-shadow:none!important}
+${PICKED}{background-color:var(--t2-picked)!important;border-color:var(--t2-picked-edge,var(--t2-picked))!important;color:var(--t2-on-picked)!important}
+[data-section-type="pdp_variants"] [role="group"]>p{margin-bottom:10px;font-size:16px}
+[data-section-type="pdp_variants"] [data-axis-value]{height:auto;min-height:52px;min-width:68px;padding-inline:18px;border-radius:var(--t2-pick)!important;font-size:16px;font-weight:700}
+[data-section-type="pdp_variants"] [data-axis-value]>span[aria-hidden]{width:24px;height:24px;margin-inline-start:-4px;box-shadow:0 0 0 2px #fff,0 0 0 3px rgb(0 0 0/.28)!important}
+[data-axes-stock]:empty{display:none}
+[data-buy-cluster]{flex-flow:row wrap;gap:12px 10px}
+[data-buy-cluster]>*{flex:1 0 100%}
+[data-buy-cluster] [data-layer="offer-cards"]{margin-bottom:6px}
+[data-buy-cluster] [data-layer="offer-cards"] legend{font-size:20px}
+[data-buy-cluster] [data-layer="offer-cards"] label{border-radius:var(--t2-card)!important;padding-inline:16px}
+[data-buy-cluster] [data-layer="offer-cards"] label>span[aria-hidden]{border:2px solid color-mix(in srgb,currentColor 38%,transparent)}
+[data-buy-cluster] [data-layer="offer-cards"] label:has(input:checked)>span[aria-hidden]{border-color:transparent;background-color:var(--t2-on-picked);color:var(--t2-picked)}
+[data-buy-quantity]{flex:0 0 auto}
+[data-buy-quantity]>span{display:none}
+[data-buy-quantity]>div{height:100%;min-height:60px;border:2px solid var(--t2-edge)!important;border-radius:var(--t2-button)!important;background-color:var(--t2-tile)!important;box-shadow:none!important}
+[data-buy-quantity] button{width:46px;height:100%}
+[data-buy-button]{flex:1 1 11rem}
+[data-buy-button] button{height:100%;min-height:60px;padding-block:12px;font-size:18px;border-radius:var(--t2-button)!important}
+[data-buy-bar]{border-top:0!important;background-color:var(--bk-surface)!important;box-shadow:0 -14px 34px -18px rgb(0 0 0/.45)!important;-webkit-backdrop-filter:none;backdrop-filter:none;padding-bottom:max(10px,env(safe-area-inset-bottom))}
+[data-buy-bar] button{min-height:52px;font-size:16px;border-radius:var(--t2-button)!important}
+[data-bar-product]>:first-child>span:first-child:has(img){border-radius:var(--t2-thumb);background-color:var(--bk-surface-alt)}
+[data-store-root]${ARABIC} :is([data-buy-cluster],[data-buy-button] button,[data-buy-bar] button,[data-buy-cluster]>a){flex-direction:row-reverse}
+:is([data-buy-cluster],[data-section-type="cart_summary"]) a[href^="https://wa.me"]{min-height:56px}
+:is([data-buy-cluster],[data-section-type="cart_summary"],[data-section-type="sticky_cta_bar"]) a[href^="https://wa.me"]{background-color:transparent!important;color:var(--bk-ink)!important;border:2px solid var(--bk-ink)!important;border-radius:var(--t2-corner)!important;box-shadow:none!important}
+[data-buy-cluster] a[href^="https://wa.me"] svg{filter:none}
+[data-gallery-stage]{max-width:none;border-radius:var(--t2-stage)}
+[data-gallery-stage] canvas:has(~img${CUT_OUT}){display:none}
+[data-gallery-stage] img${CUT_OUT}{-webkit-mask-image:none!important;mask-image:none!important;object-fit:contain}
+[data-gallery-thumbs]{max-width:none;margin-top:10px;gap:8px}
+[data-gallery-thumbs]>button{border-radius:var(--t2-thumb);background-color:var(--bk-surface-alt)}
 :is([data-catalog-filter-open],[data-catalog-sort]){min-height:48px;padding-inline:16px;font-weight:700;color:var(--bk-ink)!important;background-color:transparent!important;border:2px solid var(--bk-ink)!important;border-radius:var(--t2-corner)!important}
 [data-catalog-sort] option{color:var(--bk-ink);background-color:var(--bk-surface)}
 [data-catalog-rail] button{min-height:48px;padding-inline:20px;font-size:16px;font-weight:700;border-width:2px;border-radius:var(--t2-corner)!important}
@@ -32,15 +82,18 @@ export const PRODUCT_PAGE_CSS = `
 [data-section-id="__catalog_all_products__"] [data-catalog-width]>div:first-child{margin-top:0}
 @media (min-width:1024px){
 ${PDP}{display:grid;grid-auto-flow:row dense;align-content:start;grid-template-columns:[full-start] minmax(1rem,1fr) [photo-start] minmax(0,52rem) [photo-end] 2.5rem [buy-start] minmax(0,32rem) [buy-end] minmax(1rem,1fr) [full-end]}
-${PDP}:is(:lang(ar),:lang(ckb),:lang(ku)){grid-template-columns:[full-start] minmax(1rem,1fr) [buy-start] minmax(0,32rem) [buy-end] 2.5rem [photo-start] minmax(0,52rem) [photo-end] minmax(1rem,1fr) [full-end]}
+${PDP}${ARABIC}{grid-template-columns:[full-start] minmax(1rem,1fr) [buy-start] minmax(0,32rem) [buy-end] 2.5rem [photo-start] minmax(0,52rem) [photo-end] minmax(1rem,1fr) [full-end]}
 ${PDP}>*,${PDP}>:where(main)>*{grid-column:full;min-width:0}
-${PDP} ${boxOf("pdp_gallery")}{grid-column:photo;grid-row:span ${BUY.length - 1 + FACTS_ROWS}}
-${PDP} [data-section-type="pdp_gallery"]{position:sticky!important;top:5.5rem}
+${PDP} ${boxOf("pdp_gallery")}{grid-column:photo;grid-row:span ${BUY.length + LAST_ROWS}}
+${PDP} [data-section-type="pdp_gallery"]{position:sticky!important;top:var(--t2-top);--small:0rem}
+${PDP} [data-section-type="pdp_gallery"]:has([data-gallery-thumbs]){--small:6rem}
 ${PDP} [data-section-type="pdp_gallery"] section{padding-inline:0}
 ${PDP} [data-section-type="pdp_gallery"] section>div{max-width:none}
-${BUY.map((t) => `${PDP} ${boxOf(t)}`).join(",")}{grid-column:buy}
-${PDP} ${boxOf("product_facts")}{grid-row:span ${FACTS_ROWS}}
-${BUY.map((t) => `${PDP} [data-section-type="${t}"]>section`).join(",")}{padding-inline:0}
+${PDP} [data-gallery-stage]{aspect-ratio:auto;height:clamp(22rem,calc(100dvh - var(--t2-top) - var(--small) - 1.5rem),52rem)}
+${BUY_BOXES},${LIST_UNDER}{grid-column:buy}
+${LAST_BOX},${LIST_UNDER}{grid-row:span ${LAST_ROWS}}
+:is(${BUY_BOXES},${LIST_UNDER})>*>section{padding-inline:0}
+:is(${LIST_UNDER})>*>section{max-width:none}
 }
 :is([data-section-type="checkout_form"],[data-section-type="order_tracker"]) :is(input:not([type=radio],[type=checkbox]),select,textarea){background-color:var(--bk-surface-alt)!important;box-shadow:0 0 0 1.5px color-mix(in srgb,var(--bk-ink) 22%,transparent)}
 :is([data-section-type="checkout_form"],[data-section-type="order_tracker"]) :is(input:not([type=radio],[type=checkbox]),select,textarea):focus{box-shadow:0 0 0 2.5px var(--bk-ink)}

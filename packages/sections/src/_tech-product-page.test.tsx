@@ -9,14 +9,16 @@
 // =====================================================================
 
 import { createElement } from "react";
-import { afterEach, describe, expect, it } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { SectionDefinition, SectionRenderContext } from "./_types";
 import { StoreBaseProvider } from "./helpers/store-context";
 import { useCart } from "./helpers/cart-store";
+import { useVariantStore } from "./helpers/variant-store";
 import product_facts from "./looks/t2/product_facts";
 import pdp_add_to_cart from "./pdp_add_to_cart";
 import pdp_info_block from "./pdp_info_block";
+import pdp_variants from "./pdp_variants";
 import { fixtureTenant } from "./_pdp-fixtures";
 import type { Product } from "./types";
 
@@ -34,6 +36,7 @@ const DRILL: Product = {
 afterEach(() => {
   cleanup();
   useCart.getState().clearCart();
+  useVariantStore.setState({ selected: {}, picks: {}, preview: {}, pickers: {} });
 });
 
 function draw<P>(def: SectionDefinition<P>, over: Partial<Product>, props: Partial<NoInfer<P>> = {}) {
@@ -146,5 +149,81 @@ describe("the button", () => {
     draw(pdp_add_to_cart, { price_tiers });
     await Promise.resolve();
     expect(screen.queryByRole("radio")).toBeNull();
+  });
+});
+
+describe("the add button", () => {
+  const SIZES: Partial<Product> = {
+    options: [
+      { name: "اللون", option_type: "color", values: ["أصفر"] },
+      { name: "المقاس", option_type: "size", values: ["10 ملم", "13 ملم"] },
+    ],
+    variants: ["10 ملم", "13 ملم"].map((size) => ({
+      id: size,
+      name: `أصفر / ${size}`,
+      price: 60000,
+      stock_quantity: 5,
+      reserved_quantity: 0,
+      option_values: { اللون: "أصفر", المقاس: size },
+      image_url: `https://shop.supabase.co/${size}.jpg`,
+    })) as Product["variants"],
+  };
+  const buttons = (name: string | RegExp) => screen.getAllByRole("button", { name, hidden: true });
+
+  it("names the option still to be picked, one after the other, and goes to it", () => {
+    draw(pdp_variants, SIZES, { layout: "axes" });
+    draw(pdp_add_to_cart, SIZES);
+    fireEvent.click(buttons("اختار اللون")[0]!);
+    expect(document.activeElement?.getAttribute("data-axis-value")).toBe("أصفر");
+    fireEvent.click(screen.getByRole("button", { name: "أصفر" }));
+    // The colour has its pick: the button goes on to the size.
+    fireEvent.click(buttons("اختار المقاس")[0]!);
+    expect(document.activeElement?.getAttribute("data-axis-value")).toBe("10 ملم");
+    expect(useCart.getState().items).toHaveLength(0);
+    fireEvent.click(screen.getByRole("button", { name: "13 ملم" }));
+    fireEvent.click(buttons(/أضف للسلة/)[0]!);
+    expect(useCart.getState().items[0]?.variant_id).toBe("13 ملم");
+  });
+
+  it("says the product went in, for a moment, and keeps the way to the cart beside it", () => {
+    vi.useFakeTimers();
+    draw(pdp_add_to_cart, {});
+    expect(screen.queryByRole("link", { name: /شوف السلة/ })).toBeNull();
+    fireEvent.click(buttons(/أضف للسلة/)[0]!);
+    expect(buttons(/انضاف للسلة/)).not.toHaveLength(0);
+    act(() => vi.advanceTimersByTime(2000));
+    expect(screen.queryAllByRole("button", { name: /انضاف للسلة/, hidden: true })).toHaveLength(0);
+    expect(screen.getByRole("link", { name: "شوف السلة (1)" }).getAttribute("href")).toBe("/cart");
+    vi.useRealTimers();
+  });
+
+  it("makes room for the pinned bar inside the store's own page, whose colour it is", () => {
+    vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(72);
+    const root = document.body.appendChild(document.createElement("div"));
+    root.dataset.storeRoot = "";
+    const ctx = { tenant: fixtureTenant, products: [], categories: [], product: DRILL, runtime: { page_id: "product", breakpoint: "mobile", locale: "ar", audience_segments: [], ab_test_arms: {}, now: new Date("2026-12-25T00:00:00Z") } } as unknown as SectionRenderContext;
+    const { unmount } = render(<StoreBaseProvider base="">{createElement(pdp_add_to_cart.render, { props: pdp_add_to_cart.defaultProps, ctx })}</StoreBaseProvider>, { container: root });
+    expect(root.style.paddingBottom).toBe("72px");
+    expect(document.body.style.paddingBottom).toBe("");
+    unmount();
+    expect(root.style.paddingBottom).toBe("");
+    root.remove();
+    vi.restoreAllMocks();
+  });
+
+  it("shows the product in the pinned bar when the merchant asks for it: the photo and price of the size picked", () => {
+    const bar = (page: Element) => page.querySelector("[data-bar-product]");
+    expect(bar(draw(pdp_add_to_cart, {}))).toBeNull();
+    cleanup();
+    draw(pdp_variants, SIZES, { layout: "axes" });
+    const page = draw(pdp_add_to_cart, SIZES, { bar_shows_product: true });
+    expect(bar(page)?.textContent).toContain("دريل دقاق");
+    expect(bar(page)?.querySelector("img")?.getAttribute("src")).toBe("https://shop.supabase.co/drill.jpg");
+    fireEvent.click(screen.getByRole("button", { name: "أصفر" }));
+    fireEvent.click(screen.getByRole("button", { name: "10 ملم" }));
+    expect(bar(page)?.textContent).toContain("60,000");
+    expect(bar(page)?.querySelector("img")?.getAttribute("src")).toBe("https://shop.supabase.co/10 ملم.jpg");
+    fireEvent.click(buttons(/أضف للسلة/)[0]!);
+    expect(bar(page)?.querySelector("a")?.textContent).toContain("شوف السلة (1)");
   });
 });

@@ -21,14 +21,13 @@ export const VOLT_PARTS = `
 
 /** The rest of the page, only in a store that wears this look. */
 export const VOLT_CSS = `
-[data-store-root]{--t2-corner:20px}
+[data-store-root]{--t2-corner:20px;--t2-button:22px;--t2-pick:18px;--t2-card:22px;--t2-tile:var(--bk-surface-alt);--t2-edge:color-mix(in srgb,var(--bk-ink) 9%,transparent);--t2-picked:var(--bk-ink);--t2-on-picked:var(--bk-surface);--t2-stage:28px;--t2-thumb:16px;--t2-top:5.25rem}
 [data-store-root]{background:var(--bk-surface)}
 [data-section-type="pdp_gallery"] section{padding:0 8px}
 [data-section-type="pdp_gallery"] section>div{max-width:none}
 [data-pdp-info-plain] h1{font-size:clamp(28px,8vw,44px);line-height:1.3;font-weight:700}
 [data-pdp-info-plain] h1+div{margin-top:.5rem}
 [data-pdp-info-plain] h1+div>bdi{font-size:clamp(34px,9vw,52px);font-weight:700}
-[data-section-type="pdp_add_to_cart"] section button[type=button].w-full{min-height:64px;border-radius:22px;font-size:18px}
 [data-section-type="trust_strip"] li,[data-section-type="cart_line_items"] article{border-radius:20px}
 ${PRODUCT_PAGE_CSS}
 `;

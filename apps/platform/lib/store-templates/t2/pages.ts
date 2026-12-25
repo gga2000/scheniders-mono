@@ -38,7 +38,9 @@ export function lookPages(
         /** How the product page draws its facts. */
         facts: "tiles" | "rows" | "plate";
         specsHeading: I18nString;
-        /** Between the button and the related products. */
+        /** Asked beside the photo, right under the facts. */
+        productAsk?: SectionInstance[];
+        /** Across the page, above the related products. */
         productExtra?: SectionInstance[];
         related: I18nString;
         /** How many related products fill whole rows of the look's grid. */
@@ -57,7 +59,7 @@ export function lookPages(
                 show_thumbnails: true,
                 aspect: "square",
                 stage_tint: false,
-                look: "plain",
+                look: "stage",
                 ...opts.gallery,
             }),
             s("pdp_info_block", { show_stock_urgency: false, show_5_star_rating: false, show_sku: false, look: "plain" }),
@@ -67,18 +69,22 @@ export function lookPages(
                 show_quantity_picker: true,
                 show_price_breaks: true,
                 sticky_on_mobile: true,
+                bar_shows_product: true,
             }),
             s("product_facts", { style: opts.facts, heading_i18n: opts.specsHeading }),
-            ...(opts.productExtra ?? []),
-            lookProducts(s, lookId, {
-                query: { sort: "bestsellers", limit: opts.relatedCount ?? 4, exclude_out_of_stock: true },
-                heading_i18n: opts.related,
-            }),
+            ...(opts.productAsk ?? []),
+            // Beside the photo too, not at the end of the page: paying on
+            // delivery and sending it back are part of the decision.
             s("accordion_richtext", {
                 layout: "quiet",
                 heading_i18n: undefined,
                 column: true,
                 items: pack.pdp_policies.map((p) => ({ title_i18n: p.title_i18n, body_i18n: p.body_i18n })),
+            }),
+            ...(opts.productExtra ?? []),
+            lookProducts(s, lookId, {
+                query: { sort: "bestsellers", limit: opts.relatedCount ?? 4, exclude_out_of_stock: true },
+                heading_i18n: opts.related,
             }),
         ],
         ...commercePages(s, { lookId, trust: [...pack.trust] }),
