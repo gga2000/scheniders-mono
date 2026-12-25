@@ -15,6 +15,7 @@ import { useBulkTakeIn, type TakeInResult } from "@/hooks/use-bulk-take-in";
 import { usePrimeQueues } from "@/hooks/use-prime-queues";
 import { usePrimeOpenReturns } from "@/hooks/use-prime-open-returns";
 import { useReturnsToday } from "@/hooks/use-returns-today";
+import { useUnpackedReturns } from "@/hooks/use-unpacked-returns";
 import { useOrderReasons } from "@/hooks/use-order-reasons";
 import { usePlanFeature } from "@/hooks/use-plan-feature";
 import { orderRepository } from "@/lib/repositories/order-repository";
@@ -23,6 +24,7 @@ import { courierReturnReason } from "@/lib/returns/courier-reason";
 import { returnLanes, ageTone } from "@/lib/returns/lanes";
 import { takeInTargets } from "@/lib/returns/take-in-targets";
 import type { TodayReturn } from "@/lib/returns/today";
+import type { UnpackedParcel } from "@/lib/returns/unpacked";
 import { isAfterSaleRefusal, type ReturnDestination, type ReturnItemDestination } from "@/lib/returns/process-return";
 import { primeTrack } from "@/lib/prime/track";
 import { extractScannedOrderId } from "@/lib/scan-utils";
@@ -35,6 +37,7 @@ import { useAfterSaleIntake } from "@/hooks/use-after-sale-intake";
 import { ReturnReasonPicker } from "@/components/returns/return-reason-picker";
 import { ReturnsLane } from "./returns-lane";
 import { ReturnsTodayLane } from "./returns-today-lane";
+import { ReturnUnpack } from "./unpack/return-unpack";
 
 const FAST_KEY = "returns:fastIntake";
 /** How long the fast intake's undo strip stays after a scan (board idea b3). */
@@ -44,6 +47,9 @@ interface FastDone {
     orderId: string;
     orderNumber: string;
 }
+
+const unpackedParcel = (order: Order, destinations: ReturnItemDestination[]): UnpackedParcel =>
+    ({ orderId: order.id, orderNumber: order.order_id, items: order.items ?? [], destinations });
 
 /**
  * The returns page (board layout A, Ali 19 Dec): three lanes, «بالطريق»,
@@ -69,6 +75,8 @@ export function ReturnsPage({ initialOrder = "" }: { /** An order number to star
     const processReturn = useProcessReturn();
     const undoReturn = useUndoReturn();
     const bulk = useBulkTakeIn();
+    const unpacked = useUnpackedReturns();
+    const { add: unpack } = unpacked;
     const { reasons } = useOrderReasons("reject", { enabledOnly: true });
     const reasonOptions = useMemo(() => reasons.map((r) => r.label_ar), [reasons]);
     const dayCardAllowed = usePlanFeature("orders.pro").allowed;
@@ -149,6 +157,7 @@ export function ReturnsPage({ initialOrder = "" }: { /** An order number to star
             fastChain.current = fastChain.current.then(async () => {
                 const result = await bulk.run([{ order, reasonLabel }], changedBy);
                 if (result.done.length > 0) {
+                    unpack(result.done.map((d) => unpackedParcel(d.order, d.destinations)));
                     markProcessed(item.orderId);
                     setFastDone({ orderId: order.id, orderNumber: order.order_id });
                 } else {
@@ -158,7 +167,7 @@ export function ReturnsPage({ initialOrder = "" }: { /** An order number to star
                 }
             });
         }
-    }, [fastQueue, session.items, reasonFor, bulk, changedBy, markProcessed, t]);
+    }, [fastQueue, session.items, reasonFor, bulk, changedBy, markProcessed, unpack, t]);
 
     useEffect(() => {
         if (!fastDone) return;
@@ -183,6 +192,7 @@ export function ReturnsPage({ initialOrder = "" }: { /** An order number to star
             { orderId: current.order!.id, tenantId, reasonLabel, changedByName: changedBy.name, changedByAvatar: changedBy.avatar, destinations },
             {
                 onSuccess: () => {
+                    unpack([unpackedParcel(current.order!, destinations)]);
                     toast.success(t("intake.toast.processed", { order: current.order!.order_id }));
                     finishLook(current);
                 },
@@ -214,6 +224,7 @@ export function ReturnsPage({ initialOrder = "" }: { /** An order number to star
         setUndoingId(orderId);
         undoReturn.mutate(orderId, {
             onSuccess: () => {
+                unpacked.remove(orderId);
                 toast.success(t("returnsPage.undone", { order: orderNumber }));
                 const scanned = session.items.find((i) => i.order?.id === orderId);
                 if (scanned) session.removeItem(scanned.key);
@@ -253,6 +264,7 @@ export function ReturnsPage({ initialOrder = "" }: { /** An order number to star
             // The next lot is asked again: this reason was about these parcels.
             setTickedReason("");
             setHandedReason("");
+            unpack(result.done.map((d) => unpackedParcel(d.order, d.destinations)));
             report(result, noReason);
         } catch {
             toast.error(t("intake.toast.processFailed"));
@@ -462,6 +474,16 @@ export function ReturnsPage({ initialOrder = "" }: { /** An order number to star
                     undoingId={undoingId}
                     showDayCard={dayCardAllowed}
                     stillOpen={stillOpen}
+                    unpacking={unpacked.batch && (
+                        <ReturnUnpack
+                            key={unpacked.batch.id}
+                            parcels={unpacked.batch.parcels}
+                            totals={unpacked.totals}
+                            waiting={look !== null}
+                            onStart={unpacked.started}
+                            onDone={unpacked.done}
+                        />
+                    )}
                 />
             </div>
 
