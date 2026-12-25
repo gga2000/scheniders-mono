@@ -16,9 +16,10 @@ import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
 import { T2Icon } from "../icons";
 import { flow, productHref, showable } from "../kit";
-import { LiftFilter, Pic } from "../pic";
+import { LiftFilter } from "../pic";
 import { Paint } from "../paint";
 import { WORKSHOP_PARTS } from "./css";
+import { Hung } from "./hung";
 
 const schema = z.object({
   headline_i18n: i18nStringOptional,
@@ -113,7 +114,7 @@ function PegboardHero({ props, ctx }: { props: Props; ctx: SectionRenderContext 
                   className="ws-swing absolute block aspect-square"
                   style={{ left: s.left, top: s.top, width: s.width, animationDelay: s.wait, ["--sw" as string]: s.sw }}
                 >
-                  <Pic src={p.image_url} alt="" mode="lift" priority={i < 2} sizes="(max-width:1024px) 68vw, 38vw" />
+                  <Hung src={p.image_url} priority={i < 2} sizes="(max-width:1024px) 68vw, 38vw" />
                   <span aria-hidden="true" className="ws-hook absolute left-1/2 top-[3%] -translate-x-1/2" />
                 </StoreLink>
               );
@@ -122,7 +123,7 @@ function PegboardHero({ props, ctx }: { props: Props; ctx: SectionRenderContext 
         ) : (
           tools[0] && (
             <StoreLink href={productHref(tools[0])} aria-label={cardName(tools[0])} className="ws-swing relative mx-8 mt-4 block aspect-square lg:mx-0 lg:mt-0 lg:flex-1">
-              <Pic src={tools[0].image_url} alt="" mode="lift" priority sizes="(max-width:1024px) 90vw, 55vw" />
+              <Hung src={tools[0].image_url} priority sizes="(max-width:1024px) 90vw, 55vw" />
               <span aria-hidden="true" className="ws-hook absolute left-1/2 top-[2%] -translate-x-1/2" />
             </StoreLink>
           )

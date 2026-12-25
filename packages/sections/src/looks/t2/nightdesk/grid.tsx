@@ -9,7 +9,7 @@ import { readingTextClass } from "../../../helpers/reading";
 import { cn } from "../../../helpers/utils";
 import { AddButton } from "../add.lazy";
 import { cardFacts, flow, t2String, toAddItem, WIDE_BOX } from "../kit";
-import { Pic } from "../pic";
+import { isCutOut, Pic } from "../pic";
 import { Paint } from "../paint";
 import { NIGHT_PARTS } from "./css";
 
@@ -17,8 +17,10 @@ function NightCard({ product, locale, index, priority, lowStockThreshold }: Look
   const f = cardFacts(product, lowStockThreshold);
   const price = formatPriceParts(product.price, locale);
   const wide = index % 7 === 0;
+  // The odd one out on a phone takes the row.
+  const odd = index % 7 % 2 === 1;
   return (
-    <article className={cn("group relative overflow-hidden bg-bk-surface-alt", wide ? "col-span-2 aspect-[10/9] lg:row-span-2 lg:aspect-auto" : "aspect-[3/4] lg:aspect-[4/5]")}>
+    <article className={cn("group relative overflow-hidden bg-bk-surface-alt", wide ? "col-span-2 aspect-[10/9] lg:row-span-2 lg:aspect-auto" : "aspect-[3/4] lg:aspect-[4/5]", odd && "max-lg:last:col-span-2 max-lg:last:aspect-[10/9]")}>
       <Paint look="nightdesk" css={NIGHT_PARTS} />
       <div className={cn("absolute inset-0", index > 1 && "nd-lit")}>
         <Pic
@@ -30,7 +32,7 @@ function NightCard({ product, locale, index, priority, lowStockThreshold }: Look
           className={cn("object-[50%_30%] transition-transform duration-700 group-hover:scale-105 motion-reduce:transition-none", f.soldOut && "opacity-40 grayscale")}
         />
       </div>
-      <div className="nd-shade absolute inset-0" aria-hidden="true" />
+      <div className={cn(isCutOut(product.image_url) ? "nd-shade" : "nd-shade-own", "absolute inset-0")} aria-hidden="true" />
       <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 p-3.5 lg:p-6">
         <div className="min-w-0">
           <h3 className={cn("line-clamp-2 font-bk-body text-[14px] font-medium leading-[1.5] text-bk-ink", wide && "font-bk-display text-[30px] font-bold leading-[1.2] lg:text-[52px]", readingTextClass(locale))}>
@@ -99,7 +101,7 @@ export const nightGrid: LookGrid = {
       <div className={cn("relative mb-6 flex h-[46svh] min-h-72 items-end overflow-hidden", flow(locale))}>
         <Paint look="nightdesk" css={NIGHT_PARTS} />
         <Pic src={lead} alt="" mode="fill" priority sizes="100vw" className="nd-on" />
-        <div className="nd-shade absolute inset-0" aria-hidden="true" />
+        <div className={cn(isCutOut(lead) ? "nd-shade" : "nd-shade-own", "absolute inset-0")} aria-hidden="true" />
         <div className="relative p-5 lg:p-10">
           <h1 className="font-bk-display text-[56px] font-bold leading-[1.15] text-bk-ink lg:text-[120px]">
             {ctx.category?.name} <bdi className="align-top font-bk-body text-[16px] font-medium tabular-nums text-bk-primary">{count}</bdi>

@@ -7,6 +7,9 @@ import { PRODUCT_PAGE_CSS } from "../page-skin";
 export const NIGHT_PARTS = `
 .nd-beam{background:var(--bk-primary);box-shadow:0 0 28px 3px color-mix(in srgb,var(--bk-primary) 62%,transparent)}
 .nd-shade{background:linear-gradient(to top,var(--bk-surface) 0%,color-mix(in srgb,var(--bk-surface) 55%,transparent) 26%,transparent 52%)}
+/* Over a photo that was not taken in the dark: words stay readable on white too. */
+.nd-shade-own{background:linear-gradient(to top,var(--bk-surface) 0%,color-mix(in srgb,var(--bk-surface) 91%,transparent) 26%,color-mix(in srgb,var(--bk-surface) 36%,transparent) 40%,transparent 56%)}
+.nd-shade-top{background:linear-gradient(to bottom,color-mix(in srgb,var(--bk-surface) 88%,transparent) 0%,color-mix(in srgb,var(--bk-surface) 62%,transparent) 42%,transparent 72%)}
 @keyframes nd-on{0%{opacity:0}8%{opacity:.55}13%{opacity:.08}24%{opacity:.8}30%{opacity:.35}52%{opacity:1}100%{opacity:1}}
 @keyframes nd-up{from{opacity:0;transform:translateY(26px)}to{opacity:1;transform:none}}
 @keyframes nd-grow{from{transform:scaleY(0)}to{transform:none}}
