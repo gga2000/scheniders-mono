@@ -294,7 +294,7 @@ export function PerfumeBottleClient({
 
         {drops.length > 0 && (
           <div className="absolute left-[11.6%] top-[53.2%] w-[77.6%]">
-            {dropsHeading && <h2 className="text-center font-bk-display font-extrabold leading-none" style={{ fontSize: "calc(var(--u)*.5)" }}>{dropsHeading}</h2>}
+            {dropsHeading && <h2 className="text-balance text-center font-bk-display font-extrabold leading-none" style={{ fontSize: `calc(var(--u)*${Math.max(0.38, Math.min(0.5, 5.5 / emWidth(dropsHeading))).toFixed(3)})` }}>{dropsHeading}</h2>}
             <div className={cn("mt-[4.5%] flex flex-wrap justify-center gap-y-[calc(var(--u)*.22)]", rtl && "[direction:rtl]")}>
               {drops.map((d) => (
                 <button
@@ -307,7 +307,7 @@ export function PerfumeBottleClient({
                   <span className="pb-drop relative block aspect-square w-[82%]">
                     <Image src={d.image} alt="" fill sizes="110px" className="drop-shadow-[0_.35rem_.5rem_rgb(90_38_0/.4)]" />
                   </span>
-                  <span className="mt-[calc(var(--u)*.06)] font-bk-display font-extrabold leading-none" style={{ fontSize: "calc(var(--u)*.38)" }}>{d.label}</span>
+                  <span className="mt-[calc(var(--u)*.06)] font-bk-display font-extrabold leading-none" style={{ fontSize: `calc(var(--u)*${Math.min(0.38, 1.4 / emWidth(d.label)).toFixed(3)})` }}>{d.label}</span>
                 </button>
               ))}
             </div>
