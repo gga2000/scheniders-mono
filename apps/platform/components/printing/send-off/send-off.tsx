@@ -13,7 +13,11 @@ import { MOST_BOXES, VanScene } from "./van-scene";
  * took the last orders off it: the parcels go into the van and it leaves. It
  * sits in the page and holds nothing up; new orders simply replace it.
  */
-export function SendOff({ count }: { count: number }) {
+export function SendOff({ count, waiting = false }: {
+    count: number;
+    /** The ship window still covers it: nothing to see yet, only its room. */
+    waiting?: boolean;
+}) {
     const { t } = useLanguage();
     const scene = useRef<SVGSVGElement>(null);
     const boxes = Math.min(MOST_BOXES, count);
@@ -21,16 +25,17 @@ export function SendOff({ count }: { count: number }) {
     const [away, setAway] = useState(false);
 
     useEffect(() => {
+        if (waiting) return;
         if (!scene.current || isStill()) {
             setLoaded(boxes);
             setAway(true);
             return;
         }
         return playSendOff(scene.current, { onBox: setLoaded, onAway: () => setAway(true) });
-    }, [boxes]);
+    }, [boxes, waiting]);
 
     return (
-        <div data-send-off="" className="px-6 pb-10 pt-6 text-center">
+        <div data-send-off="" className={cn("px-6 pb-10 pt-6 text-center", waiting && "invisible")}>
             <VanScene ref={scene} boxes={boxes} />
             <p className="mt-6 flex items-baseline justify-center gap-2 text-foreground">
                 <RollingNumber value={Math.round((count * loaded) / boxes)} duration={0.5} className="text-5xl font-black tracking-tight" />

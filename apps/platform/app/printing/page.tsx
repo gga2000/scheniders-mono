@@ -78,6 +78,12 @@ export default function PrintingPage() {
     const [focusId, setFocusId] = useState<string | null>(null);
     const [reprintOpen, setReprintOpen] = useState(false);
     const [shipOpen, setShipOpen] = useState(false);
+    // Counts the opens: each one is a fresh window, its switches at their defaults.
+    const [shipVisit, setShipVisit] = useState(0);
+    const openShip = () => {
+        setShipVisit((visits) => visits + 1);
+        setShipOpen(true);
+    };
     const [busyRunId, setBusyRunId] = useState<string | null>(null);
     const [pullOpen, setPullOpen] = useState(false);
     const [packOpen, setPackOpen] = useState(false);
@@ -102,7 +108,7 @@ export default function PrintingPage() {
     const shipPacked = () => {
         setTick(selected.filter((o) => !packedIds.has(o.id)).map((o) => o.id), false);
         setPackOpen(false);
-        setShipOpen(true);
+        openShip();
     };
 
     const groupLabel = (g: PackGroup<Order>) =>
@@ -195,12 +201,13 @@ export default function PrintingPage() {
     // Orders that left the desk during this visit. When a run empties it, the desk shows them leaving.
     const [sentOut, setSentOut] = useState<ReadonlySet<string>>(new Set());
     const shipRun = async (list: Order[], options: { moveToTransit: boolean }) => {
-        const moved: string[] = [];
-        if (!(await run.ship(list, { ...options, onMoved: (ids) => moved.push(...ids) }))) return;
-        setSentOut((sent) => new Set([...sent, ...moved]));
+        const shipped = await run.ship(list, { ...options, onMoved: (ids) => setSentOut((sent) => new Set([...sent, ...ids])) });
+        if (shipped) void refreshQueue();
+        return shipped;
+    };
+    const closeShipped = () => {
         setShipOpen(false);
         setTicks(new Map());
-        await refreshQueue();
     };
 
     // The ship dialog's breakdown: the packing groups of the ticked orders only.
@@ -304,7 +311,7 @@ export default function PrintingPage() {
                                     onSelectAll={() => setTick(selectable.map((o) => o.id), !allSelected)}
                                 />
                                 {orders.length === 0 && sentOut.size > 0 ? (
-                                    <SendOff count={sentOut.size} />
+                                    <SendOff count={sentOut.size} waiting={shipOpen} />
                                 ) : visible.length === 0 ? (
                                     <div className="p-12 text-center">
                                         <p className="font-medium text-foreground">
@@ -368,7 +375,7 @@ export default function PrintingPage() {
                                 shipping={run.shipping}
                                 primeLinked={prime.connected}
                                 withPrime={withPrime}
-                                onShip={() => setShipOpen(true)}
+                                onShip={openShip}
                                 onPrint={startPrint}
                                 primeMoney={prime.connected ? primeRunMoney(selected.filter((o) => !o.is_test).map((o) => ({ id: o.id, cash: doorCash(o) })), primeDesk.rows) : undefined}
                                 primeProgress={run.primeProgress}
@@ -393,8 +400,7 @@ export default function PrintingPage() {
             </div>
 
             <ShipRunDialog
-                // A fresh dialog on every open: its switches start from their defaults.
-                key={shipOpen ? "open" : "closed"}
+                key={shipVisit}
                 open={shipOpen}
                 onOpenChange={setShipOpen}
                 orders={selected}
@@ -404,6 +410,7 @@ export default function PrintingPage() {
                 onRemove={(ids) => setTick(ids, false)}
                 packedIds={packingUsed ? packedIds : undefined}
                 shipping={run.shipping}
+                labelsFile={run.labelsFile}
                 primeLinked={prime.connected}
                 withPrime={withPrime}
                 courierChoice={
@@ -412,7 +419,8 @@ export default function PrintingPage() {
                         : undefined
                 }
                 primeProgress={run.primeProgress}
-                onShip={(list, options) => void shipRun(list, options)}
+                onShip={shipRun}
+                onShipped={closeShipped}
             />
 
             <PullListDialog
