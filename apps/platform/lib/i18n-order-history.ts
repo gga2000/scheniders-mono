@@ -109,6 +109,9 @@ export const ar: Record<string, string> = {
     "orders.history.payment.checked": "تأكّدنا من الدفع",
     "orders.history.payment.unchecked": "انلغى التحقق من الدفع",
 
+    "orders.history.repeatStopped": "فيرمي وقّف طلب مكرر",
+    "orders.history.repeatStopped.body": "الزبون دز نفس الطلب مرة ثانية، وبقى طلب واحد.",
+
     "orders.history.refund": "الاسترجاع {status}",
     "orders.history.refund.pending": "معلّق",
     "orders.history.refund.refunded": "مدفوع",

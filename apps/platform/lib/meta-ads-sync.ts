@@ -1,5 +1,6 @@
 import type { createSupabaseServiceClient } from "@/lib/supabase-server";
 import { fetchAdInsights, fetchCampaignInsights, MetaAdsError } from "@/lib/meta-ads";
+import { syncAdProducts } from "@/lib/meta-ads-products";
 import { linkToken } from "@/lib/meta-ads-partner";
 import { fetchAllPages } from "@/lib/repositories/fetch-all-pages";
 import { META_EXPENSE_CATEGORY, META_EXPENSE_SOURCE, planMetaExpenses } from "@/lib/meta-ads-expenses";
@@ -161,6 +162,14 @@ export async function syncMetaAdsForTenant(
         }
 
         await postAdSpendExpenses(db, conn.tenant_id, since, until);
+
+        // The store's ads shelf is extra: when it fails, the money numbers
+        // above are still in and the sync still counts as good.
+        try {
+            await syncAdProducts(db, { tenantId: conn.tenant_id, adAccountId: conn.ad_account_id, accessToken, now });
+        } catch (e) {
+            console.error(`[meta-ads-sync] ad products for ${conn.tenant_id}:`, e);
+        }
 
         await db
             .from("meta_ads_connections")

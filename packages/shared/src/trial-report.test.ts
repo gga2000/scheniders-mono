@@ -31,6 +31,18 @@ const facts = (extra: Partial<TrialReportFacts> = {}): TrialReportFacts => ({
     shield_flagged: 3,
     whatsapp_utility: 40,
     whatsapp_marketing: 5,
+    by_day: [
+        { day: "2026-11-12", orders: 1 },
+        { day: "2026-11-13", orders: 3 },
+        { day: "2026-11-14", orders: 5 },
+        { day: "2026-11-15", orders: 8 },
+        { day: "2026-11-16", orders: 6 },
+    ],
+    customers: 19,
+    repeats_stopped: 1,
+    visitors: 240,
+    products: 12,
+    extra_days: null,
     prices: { plan_month_iqd: 9_000, per_delivered_iqd: 55, whatsapp_utility_iqd: 30, whatsapp_marketing_iqd: 80 },
     ...extra,
 });

@@ -56,7 +56,8 @@ function setup(reads: Record<string, string>[], answer?: Partial<Linked>) {
         recordPrimeRun: vi.fn<(orders: Order[]) => Promise<boolean>>(async () => true),
     };
     const send = vi.fn(async (ids: string[]) => ({ connected: true, sent: ids.map((orderId) => ({ orderId, caseId: 1 })), skipped: [], failed: [], ...answer }));
-    const bulkUpdateStatus = vi.fn(async (ids: string[]) => ({ count: ids.length }));
+    const bulkUpdateStatus = vi.fn(async (ids: string[]) => ({ count: ids.length, succeededIds: ids }));
+    const onMoved = vi.fn<(ids: string[]) => void>();
     const { result } = renderHook(() =>
         useDispatchRun({
             printing: printing as unknown as RunOptions["printing"],
@@ -69,11 +70,11 @@ function setup(reads: Record<string, string>[], answer?: Partial<Linked>) {
     const ship = async (orders: Order[]) => {
         let done = false;
         await act(async () => {
-            done = await result.current.ship(orders, { moveToTransit: true });
+            done = await result.current.ship(orders, { moveToTransit: true, onMoved });
         });
         return done;
     };
-    return { ship, printing, send, bulkUpdateStatus };
+    return { ship, printing, send, bulkUpdateStatus, onMoved };
 }
 
 const idsOf = (orders: Order[]) => orders.map((o) => o.id);
@@ -112,6 +113,14 @@ describe("orders that must not ship", () => {
         await run.ship([order("1"), order("2")]);
         expect(run.send).toHaveBeenCalledWith(["1", "2"], expect.any(Function));
         expect(run.bulkUpdateStatus).toHaveBeenCalledWith(["1"], "in_transit");
+    });
+
+    it("the desk is told only about the orders that really moved", async () => {
+        const run = setup([{ "1": "confirmed", "2": "confirmed", "3": "confirmed" }, { "1": "confirmed", "2": "cancelled", "3": "confirmed" }], {});
+        // Order 3 was edited by someone else in the same second, so its move was refused.
+        run.bulkUpdateStatus.mockResolvedValueOnce({ count: 1, succeededIds: ["1"] });
+        expect(await run.ship([order("1"), order("2"), order("3")])).toBe(true);
+        expect(run.onMoved.mock.calls).toEqual([[["1"]]]);
     });
 
     it("a refund ships from return_pending, not from confirmed", async () => {

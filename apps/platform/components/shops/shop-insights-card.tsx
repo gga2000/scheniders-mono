@@ -25,7 +25,7 @@ export function ShopInsightsCard({ shops }: { shops: Shop[] }) {
                     <h2 className="text-lg font-bold text-foreground">{t("till.insights.title")}</h2>
                     <p className="text-left text-sm text-muted" dir="auto">{t("till.insights.subtitle")}</p>
                 </div>
-                <div className="flex gap-1 rounded-full border border-[var(--card-border)] p-1" role="radiogroup" aria-label={t("till.insights.range")}>
+                <div className="flex gap-1 rounded-full border border-[var(--card-border)] p-1 [--pick-bg:var(--ink)] dark:[--pick-bg:#E5243B] [--pick-radius:999px]" role="radiogroup" data-slide-pick="" aria-label={t("till.insights.range")}>
                     {RANGES.map((d) => (
                         <button
                             key={d}

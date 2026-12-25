@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { quoteDelivery, summarizeDelivery } from "./delivery-summary";
-import { computeDeliveryFee, FLAT_DELIVERY_FEE_IQD, FREE_DELIVERY_THRESHOLD_IQD } from "./delivery";
+import { computeDeliveryFee, FLAT_DELIVERY_FEE_IQD } from "./delivery";
 import { IRAQ_GOVERNORATES } from "./governorates";
 import type { GovernorateShippingConfig } from "./types/store-config-v2";
 
@@ -11,7 +11,7 @@ describe("summarizeDelivery", () => {
     expect(summarizeDelivery(undefined, SMALL)).toEqual({
       kind: "legacy",
       fee: { min: FLAT_DELIVERY_FEE_IQD, max: FLAT_DELIVERY_FEE_IQD },
-      free_threshold_iqd: FREE_DELIVERY_THRESHOLD_IQD,
+      free_threshold_iqd: null,
       eta_hours: null,
     });
   });
@@ -158,21 +158,22 @@ describe("quoteDelivery: the delivery line before and after a governorate is cho
   };
   const BIG = { subtotalIqd: 128_500, itemCount: 2 };
 
-  it("states the fee every governorate pays, not the platform's free delivery over 75,000", () => {
+  it("states the fee every governorate pays, however big the basket", () => {
     expect(quoteDelivery({ shipping: OWN_RATE_EVERYWHERE }, BIG, null)).toEqual({ known: true, fee_iqd: 5000 });
   });
 
   it("says free only when every governorate is free for this basket", () => {
-    expect(quoteDelivery(undefined, BIG, null)).toEqual({ known: true, fee_iqd: 0 });
+    expect(quoteDelivery({ shipping: { default_rate: { fee_iqd: 5000, free_threshold_iqd: 75_000 } } }, BIG, null)).toEqual({ known: true, fee_iqd: 0 });
+    expect(quoteDelivery(undefined, BIG, null)).toEqual({ known: true, fee_iqd: FLAT_DELIVERY_FEE_IQD });
     expect(quoteDelivery({ shipping: { default_rate: { fee_iqd: 0 } } }, SMALL, undefined)).toEqual({ known: true, fee_iqd: 0 });
     expect(quoteDelivery(undefined, SMALL, null)).toEqual({ known: true, fee_iqd: FLAT_DELIVERY_FEE_IQD });
   });
 
   it("gives the range, and no fee, while governorates pay differently and none is chosen", () => {
-    // Baghdad pays its own 3,000; the rest fall to the platform's fee, free over 75,000.
+    // Baghdad pays its own 3,000; the rest fall to the platform's fee.
     expect(quoteDelivery({ shipping: { rates: { BG: { fee_iqd: 3000 } } } }, BIG, null)).toEqual({
       known: false,
-      range: { min: 0, max: 3000 },
+      range: { min: 3000, max: FLAT_DELIVERY_FEE_IQD },
     });
     expect(quoteDelivery({ shipping: { default_rate: { fee_iqd: 6000 }, rates: { BG: { fee_iqd: 4000 } } } }, SMALL, null)).toEqual({
       known: false,
@@ -184,7 +185,7 @@ describe("quoteDelivery: the delivery line before and after a governorate is cho
     const shipping: GovernorateShippingConfig = { default_rate: { fee_iqd: 6000 }, rates: { BG: { fee_iqd: 4000 } } };
     expect(quoteDelivery({ shipping }, SMALL, "BG")).toEqual({ known: true, fee_iqd: 4000 });
     expect(quoteDelivery({ shipping }, SMALL, "BA")).toEqual({ known: true, fee_iqd: 6000 });
-    expect(quoteDelivery({ shipping: { rates: { BG: { fee_iqd: 3000 } } } }, BIG, "BA")).toEqual({ known: true, fee_iqd: 0 });
+    expect(quoteDelivery({ shipping: { rates: { BG: { fee_iqd: 3000 } } } }, BIG, "BA")).toEqual({ known: true, fee_iqd: FLAT_DELIVERY_FEE_IQD });
   });
 
   it("takes the store-wide delivery time out of the fee: the fee is the rates' alone", () => {

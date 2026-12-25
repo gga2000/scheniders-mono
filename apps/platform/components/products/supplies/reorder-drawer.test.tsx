@@ -40,7 +40,7 @@ afterEach(() => {
     draftBySupplier = new Map();
 });
 
-const supply = (id: string, name: string): Product =>
+const supply = (id: string, name: string, supplier = "Acme"): Product =>
     ({
         id,
         name,
@@ -51,16 +51,16 @@ const supply = (id: string, name: string): Product =>
         reorder_point: 10,
         times_sold_30d: 30,
         cost: 300,
-        suppliers: [{ supplier_name: "Acme", is_primary: true, unit_cost: 300, lead_time_days: 7, minimum_order_quantity: 1 }],
+        suppliers: [{ supplier_name: supplier, is_primary: true, unit_cost: 300, lead_time_days: 7, minimum_order_quantity: 1 }],
     }) as unknown as Product;
 
-const renderDrawer = () =>
+const renderDrawer = (supplies = [supply("s1", "Glass bottle"), supply("s2", "Box")]) =>
     render(
         <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
             <ReorderDrawer
                 open
                 onClose={vi.fn()}
-                supplies={[supply("s1", "Glass bottle"), supply("s2", "Box")]}
+                supplies={supplies}
                 snoozedIds={new Set()}
                 onSnooze={vi.fn()}
                 onUnsnooze={vi.fn()}
@@ -103,5 +103,27 @@ describe("ReorderDrawer with a supplier draft", () => {
         await waitFor(() => expect(createPurchaseOrder).toHaveBeenCalledTimes(1));
         const { lines } = createPurchaseOrder.mock.calls[0][0] as { lines: { productId: string }[] };
         expect(lines.map((l) => l.productId).sort()).toEqual(["s1", "s2"]);
+    });
+});
+
+describe("ReorderDrawer: order all", () => {
+    it("makes one draft per supplier from one button", async () => {
+        createPurchaseOrder.mockResolvedValue({ id: "po", poNumber: "PO" });
+        renderDrawer([supply("s1", "Glass bottle"), supply("s2", "Box", "Baghdad Print")]);
+
+        fireEvent.click(await screen.findByText(/supplies\.ro\.orderAll/));
+        await waitFor(() => expect(createPurchaseOrder).toHaveBeenCalledTimes(2));
+        expect(createPurchaseOrder.mock.calls.map(([order]) => (order as { supplierName: string }).supplierName).sort()).toEqual(["Acme", "Baghdad Print"]);
+    });
+
+    it("skips a supplier whose supplies are all on a draft already", async () => {
+        draftBySupply = new Map([["s1", { id: "po1", number: "PO-1", quantity: 500, unitCost: 250 }]]);
+        draftBySupplier = new Map([["acme", { id: "po1", number: "PO-1" }]]);
+        createPurchaseOrder.mockResolvedValue({ id: "po", poNumber: "PO" });
+        renderDrawer([supply("s1", "Glass bottle"), supply("s2", "Box", "Baghdad Print")]);
+
+        fireEvent.click(await screen.findByText(/supplies\.ro\.orderAll/));
+        await waitFor(() => expect(createPurchaseOrder).toHaveBeenCalled());
+        expect(createPurchaseOrder.mock.calls.map(([order]) => (order as { supplierName: string }).supplierName)).toEqual(["Baghdad Print"]);
     });
 });

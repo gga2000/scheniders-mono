@@ -14,6 +14,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/hooks/use-auth";
+import { fetchAllPages } from "@/lib/repositories/fetch-all-pages";
 import {
     builderOfferSchema,
     productGroupSchema,
@@ -77,9 +78,9 @@ export function useBuilderOfferOrders({ enabled = true }: { enabled?: boolean } 
         enabled: enabled && !!tenantId,
         queryFn: async (): Promise<ReadonlyMap<string, number>> => {
             const since = new Date(Date.now() - 30 * 86_400_000).toISOString();
-            const { data, error } = await supabase.from("order_offers").select("offer_id, order_id").eq("tenant_id", tenantId!).gte("created_at", since);
-            if (error) throw error;
-            const rows = z.array(z.object({ offer_id: z.string(), order_id: z.string() })).parse(data ?? []);
+            const rows = await fetchAllPages((from, to) =>
+                supabase.from("order_offers").select("offer_id, order_id").eq("tenant_id", tenantId!).gte("created_at", since).order("id").range(from, to),
+            );
             const orders = new Map<string, Set<string>>();
             for (const r of rows) orders.set(r.offer_id, (orders.get(r.offer_id) ?? new Set<string>()).add(r.order_id));
             return new Map([...orders].map(([id, set]) => [id, set.size]));

@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200" role="img" aria-label="Length guide section preview">
+  <rect width="320" height="200" fill="#dcddc6"/>
+  <rect y="36" width="320" height="4" fill="#8f8b74"/>
+  <path d="M48 44h12l12 6 8 42h-9l-5-20 6 68h-36l6-68-5 20h-9l8-42z" fill="#3b421c"/>
+  <rect x="42" y="176" width="24" height="8" fill="#2c3115"/>
+  <path d="M118 44h12l12 6 8 42h-9l-5-20 6 74h-36l6-74-5 20h-9l8-42z" fill="#3b421c"/>
+  <rect x="112" y="176" width="24" height="8" fill="#2c3115"/>
+  <path d="M188 44h12l12 6 8 42h-9l-5-20 6 80h-36l6-80-5 20h-9l8-42z" fill="#3b421c"/>
+  <rect x="182" y="176" width="24" height="8" fill="#2c3115"/>
+  <path d="M258 44h12l12 6 8 42h-9l-5-20 6 86h-36l6-86-5 20h-9l8-42z" fill="#3b421c"/>
+  <rect x="252" y="176" width="24" height="8" fill="#2c3115"/>
+</svg>

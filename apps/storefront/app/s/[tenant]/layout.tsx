@@ -23,6 +23,8 @@ import { offerStripFor } from "@/lib/offer-strip";
 import { SchneidersAnalyticsPixels } from "@/components/schneiders/analytics-pixels";
 import { visitorExternalIdHash } from "@/lib/capi-context";
 import { SchneidersNewsletterPopup } from "@/components/schneiders/newsletter-popup";
+import { OrderBar } from "@/components/order-page/order-bar";
+import { orderPageGrants } from "@/lib/order-page";
 import type { Tenant } from "@/lib/types";
 import { isQuietViewRequest } from "@/lib/draft-view";
 
@@ -224,6 +226,8 @@ export default async function TenantLayout({ params, children }: Props) {
   // The code or link this shopper came with ("Sara's discount is on").
   const offerStrip = merchantView ? null : await offerStripFor(tenant.id, currentLocale);
   const visitorExternalId = merchantView ? null : await visitorExternalIdHash(tenant.id);
+  // Read from the cookie alone: a browser with no order here costs nothing.
+  const holdsOrder = !merchantView && (await orderPageGrants(tenant.id)).length > 0;
 
   return (
     <StoreBaseProvider base={storeBase}>
@@ -301,6 +305,7 @@ export default async function TenantLayout({ params, children }: Props) {
             section (P1-6) — it reads `store_config_v2.enabled_locales` off
             the tenant in the section ctx and `runtime.locale`, so nothing
             floats over page content any more. */}
+        {holdsOrder && <OrderBar tenantId={tenant.id} locale={currentLocale} />}
         <OfferKeyStrip strip={offerStrip} />
         {children}
       </div>

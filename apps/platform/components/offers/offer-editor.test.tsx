@@ -193,24 +193,15 @@ describe("OfferEditor", () => {
         expect(getByRole("alert").textContent).toContain("offers.ed.dates.ended");
     });
 
-    it("starts a new offer from a recipe: the form add-on is 10% off", () => {
-        const { getByTestId, queryByTestId } = open({ kind: "new", type: null });
-        expect(queryByTestId("offers-type-form")).toBeNull();
-        fireEvent.click(getByTestId("offers-recipe-form"));
+    it("starts the form add-on at 10% off when it was picked that way", () => {
+        const { getByTestId } = open({ kind: "new", type: "form", start: "ten_percent" });
         expect(getByTestId("offers-type-form").getAttribute("aria-checked")).toBe("true");
         expect((getByTestId("offers-percent") as HTMLInputElement).value).toBe("10");
     });
 
-    it("the last-chance recipe turns the last chance on", () => {
-        const { getByTestId } = open({ kind: "new", type: null });
-        fireEvent.click(getByTestId("offers-recipe-after_last"));
+    it("starts with the last chance on when it was picked that way", () => {
+        const { getByTestId } = open({ kind: "new", type: "after", start: "last_chance" });
         expect(getByTestId("offers-type-after").getAttribute("aria-checked")).toBe("true");
         expect(getByTestId("offers-last-price")).toBeTruthy();
-    });
-
-    it("starts from scratch with the kind picker", () => {
-        const { getByTestId } = open({ kind: "new", type: null });
-        fireEvent.click(getByTestId("offers-recipe-scratch"));
-        expect(getByTestId("offers-type-after").getAttribute("aria-checked")).toBe("false");
     });
 });

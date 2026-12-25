@@ -17,6 +17,9 @@ const debouncedLocalStorage: StateStorage = {
 export type CategoryViewMode = "tree" | "grid";
 export type CategorySortBy = "manual" | "name" | "products" | "revenue" | "updated";
 
+/** The two gaps the top line counts: left out of the store's menu, or with no product. */
+export type CategoryGap = "all" | "hidden" | "empty";
+
 export interface CategoryFilterState {
   searchQuery: string;
   statuses: CategoryStatus[];
@@ -25,6 +28,7 @@ export interface CategoryFilterState {
   parent: "all" | "top-level" | "sub";
   /** Which audience a category serves. "all" shows both sets together. */
   scope: "all" | "internal" | "website" | "both";
+  gap: CategoryGap;
 }
 
 export const defaultCategoryFilterState: CategoryFilterState = {
@@ -34,6 +38,7 @@ export const defaultCategoryFilterState: CategoryFilterState = {
   hasRules: "all",
   parent: "all",
   scope: "all",
+  gap: "all",
 };
 
 interface CategoryStoreState {
@@ -57,6 +62,8 @@ interface CategoryStoreState {
   isSelected: (id: string) => boolean;
 
   setFilter: <K extends keyof CategoryFilterState>(k: K, v: CategoryFilterState[K]) => void;
+  /** Show exactly the categories the top line counted: every other filter is cleared. */
+  showGap: (gap: CategoryGap) => void;
   resetFilters: () => void;
 
   setDraftEdit: (id: string, patch: Record<string, unknown>) => void;
@@ -99,6 +106,7 @@ export const useCategoryStore = create<CategoryStoreState>()(
 
       setFilter: (k, v) =>
         set((s) => ({ filters: { ...s.filters, [k]: v } })),
+      showGap: (gap) => set({ filters: { ...defaultCategoryFilterState, gap } }),
       resetFilters: () => set({ filters: defaultCategoryFilterState }),
 
       setDraftEdit: (id, patch) =>
@@ -123,8 +131,14 @@ export const useCategoryStore = create<CategoryStoreState>()(
         viewMode: s.viewMode,
         sortBy: s.sortBy,
         expandedIds: s.expandedIds,
-        filters: s.filters,
+        // A gap is looked at once, not kept: the next visit opens on every category.
+        filters: { ...s.filters, gap: "all" },
       }),
+      merge: (persisted, current) => {
+        const saved = (persisted ?? {}) as Partial<CategoryStoreState>;
+        // Filters saved before a new one existed still get its default.
+        return { ...current, ...saved, filters: { ...current.filters, ...saved.filters } };
+      },
     },
   ),
 );

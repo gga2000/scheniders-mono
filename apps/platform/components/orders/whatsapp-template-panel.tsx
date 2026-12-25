@@ -5,8 +5,9 @@ import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "@/hooks/use-toast";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@scheniders/ui/dialog";
 import { AlertTriangle, Bell, Bot, Check, Clock, Copy, Gift, Info, Loader2, MessageCircle, Phone, Send, Users, X } from "lucide-react";
-import { cn, formatIQD, generateWhatsAppLink } from "@/lib/utils";
-import { fillMessageTemplate } from "@/lib/fill-message-template";
+import { cn, formatIQD } from "@/lib/utils";
+import { openWhatsAppChat } from "@/lib/open-whatsapp-chat";
+import { fillMessageTemplate, usesOrderLink } from "@/lib/fill-message-template";
 import { formatPhoneGrouped, validatePhoneDetailed } from "@/lib/order-utils";
 import { isWhatsAppSlot } from "@/lib/whatsapp-contact";
 import {
@@ -22,6 +23,7 @@ import { offeredPrice, orderMessageText } from "@/lib/whatsapp-message-text";
 import type { MessageTemplate, Order } from "@/lib/supabase";
 import { useRecordContact } from "@/hooks/use-record-contact";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
+import { useOrderPageUrl } from "@/hooks/use-order-page-url";
 import { useOrderWhatsApp } from "@/hooks/use-order-whatsapp";
 import { useWaAutoSend } from "@/hooks/use-wa-auto-send";
 import { useAutoSendStatus } from "@/hooks/use-auto-send-status";
@@ -155,11 +157,16 @@ function PanelBody({
 
     // The shop's own saved text for this message, when it has one; else an empty chat.
     const saved = templates.find((tpl) => tpl.template_type === step) ?? null;
-    const handleOpenChat = () => {
-        const prefill = saved
-            ? fillMessageTemplate(saved.content_ar || saved.content, first, { discountPercent, customPrice: custom })
-            : "";
-        window.open(generateWhatsAppLink(phone, prefill), "_blank");
+    const pageUrl = useOrderPageUrl();
+    const handleOpenChat = async () => {
+        const wording = saved ? saved.content_ar || saved.content : "";
+        const orderLink = usesOrderLink(wording) ? await pageUrl(first.id) : "";
+        if (orderLink === null) {
+            toast.error(t("orders.pageLink.failed"));
+            return;
+        }
+        const prefill = wording ? fillMessageTemplate(wording, first, { discountPercent, customPrice: custom, orderLink }) : "";
+        openWhatsAppChat(phone, prefill, t);
         if (prefill) {
             onContactSent?.(first.id, (first.contact_count || 0) + 1);
             recordContact(first.id, step);
@@ -481,7 +488,7 @@ function PanelBody({
                             <>
                                 <button
                                     type="button"
-                                    onClick={handleOpenChat}
+                                    onClick={() => void handleOpenChat()}
                                     className="flex h-12 shrink-0 items-center gap-2 rounded-full border border-(--card-border) bg-(--card-bg) px-4 text-[14px] font-bold text-foreground transition-colors hover:bg-black/[0.03] dark:hover:bg-white/5"
                                 >
                                     <WhatsAppGlyph className="h-4 w-4 text-[#008069] dark:text-[#25d366]" />

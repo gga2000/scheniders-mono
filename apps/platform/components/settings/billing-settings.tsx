@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
 import { Loader2, Plus, Wallet } from "lucide-react";
 import { cn, formatIQD } from "@/lib/utils";
@@ -9,7 +10,7 @@ import { useBilling, useTrialOrderCount } from "@/hooks/use-billing";
 import { useBillingLock } from "@/hooks/use-billing-lock";
 import { useTenant } from "@/hooks/use-tenant";
 import { usePlayApp } from "@/hooks/use-play-app";
-import { suggestedTopup, useWalletTopup, type TopupRequest } from "@/hooks/use-wallet-topup";
+import { followedTopup, suggestedTopup, useTopupAccepted, useWalletTopup, type TopupRequest } from "@/hooks/use-wallet-topup";
 import { toast } from "@/hooks/use-toast";
 import { supabase } from "@/lib/supabase";
 import { printHtmlDocument } from "@/lib/print-html";
@@ -24,7 +25,6 @@ import { PlanPicker, type PlanMode } from "./billing/plan-picker";
 import { PlanChangeDialog } from "./billing/plan-change-dialog";
 import { AddonsCard } from "./billing/addons-card";
 import { hasPassed } from "./billing/billing-format";
-import { TopupForm } from "./billing/topup-form";
 import { WalletRunwayNote } from "./billing/wallet-runway-note";
 import { QiAutoRefill } from "./billing/qi-auto-refill";
 import { QiReturnCheck } from "./billing/qi-return-check";
@@ -32,6 +32,10 @@ import { TopupRequests } from "./billing/topup-requests";
 import { WalletHistory } from "./billing/wallet-history";
 import { MonthlyInvoices } from "./billing/monthly-invoices";
 import { WhatsAppUsageCard } from "./billing/whatsapp-usage-card";
+
+// Only a shop that is paying renders them.
+const TopupForm = dynamic(() => import("./billing/topup-form").then((mod) => mod.TopupForm), { ssr: false });
+const PaymentTrack = dynamic(() => import("./billing/payment-track").then((mod) => mod.PaymentTrack), { ssr: false });
 
 export function BillingSettings() {
     const { t } = useLanguage();
@@ -55,6 +59,14 @@ export function BillingSettings() {
     // The lock read also says who may pay and change plans (the shop's admins)
     // and what the next payment takes, add-ons included.
     const { data: lock } = useBillingLock();
+    // The receipt the shop is waiting on, up to the moment its money arrives
+    // while the page is open: a locked shop sees itself open again.
+    const [arrived, setArrived] = useState<{ id: string; wasLocked: boolean } | null>(null);
+    const locked = lock?.locked ?? false;
+    useTopupAccepted(requests, (id) => setArrived({ id, wasLocked: locked }));
+    const waitingOn = followedTopup(requests);
+    const followed = waitingOn ?? requests.find((r) => r.id === arrived?.id) ?? null;
+    const opensShop = waitingOn ? locked : !!arrived?.wasLocked && !locked;
 
     if (isLoading || tenantLoading) {
         return (
@@ -196,14 +208,12 @@ export function BillingSettings() {
 
                         {!exempt && !playApp && <QiAutoRefill />}
 
+                        {!showTopUp && followed && !playApp && (
+                            <PaymentTrack request={followed} opensShop={opensShop} details={paymentDetails} onSendAgain={() => setShowTopUp(true)} />
+                        )}
+
                         {playApp ? null : showTopUp ? (
-                            <TopupForm
-                                suggestion={suggestion}
-                                onDone={() => {
-                                    setShowTopUp(false);
-                                    refetch();
-                                }}
-                            />
+                            <TopupForm suggestion={suggestion} onSent={() => setShowTopUp(false)} onCancel={() => setShowTopUp(false)} />
                         ) : (
                             <button
                                 type="button"

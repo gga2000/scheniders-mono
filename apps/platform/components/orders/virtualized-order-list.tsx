@@ -285,6 +285,7 @@ export const VirtualizedOrderList = memo(function VirtualizedOrderList({
                             key={virtualRow.key}
                             data-index={virtualRow.index}
                             data-order-row={rowOrders[0].id}
+                            data-order-grid={gridMode ? rowOrders.map((order) => order.id).join(" ") : undefined}
                             data-row-new={rowShift.added.includes(rowOrders[0].id) ? "" : undefined}
                             ref={virtualizer.measureElement}
                             style={{

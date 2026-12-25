@@ -7,6 +7,7 @@ import { AlertTriangle, Ban, Check, Gift, Hash, Package, PackageCheck, PackageOp
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@scheniders/ui/dialog";
 import { Popover, PopoverContent, PopoverTrigger } from "@scheniders/ui/popover";
 import { ProductThumb } from "@/components/products/product-thumb";
+import { ShopperRequestChip } from "@/components/orders/card/shopper-request-chip";
 import { DeskChip } from "@/components/printing/desk-chip";
 import { useAuth } from "@/components/auth/auth-provider";
 import { useTenantMembers } from "@/hooks/chat/use-tenant-members";
@@ -328,6 +329,7 @@ function ParcelStage({ parcel, busy, onTap, onLeave, onCannot, onDropSerial, onA
             <div className="flex flex-wrap items-end justify-between gap-3">
                 <div className="min-w-0">
                     <p className="truncate text-2xl font-bold tracking-tight text-foreground">{order.customer_name}</p>
+                    <ShopperRequestChip request={order.shopper_request} className="mt-1" />
                     <p className="mt-0.5 flex items-center gap-1.5 text-sm text-muted">
                         <span className="font-mono tabular-nums">{labelReceiptNumber(order.order_id)}</span>
                         <span aria-hidden>·</span>

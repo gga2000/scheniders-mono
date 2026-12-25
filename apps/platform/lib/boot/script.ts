@@ -1,5 +1,5 @@
 import { BOOT_GLOBAL } from "@/lib/boot/schema";
-import { BOOT_ORDERS_GLOBAL } from "@/lib/boot/orders";
+import { BOOT_ORDERS_GLOBAL, BOOT_ORDERS_MAX_AGE_MS, NARROWED, PAINT_ORDERS_GLOBAL } from "@/lib/boot/orders";
 import { BOOT_REPORT_GLOBAL } from "@/lib/boot/report";
 import { BOOK_INDEX_KEY, BOOK_MAX_AGE_MS } from "@/lib/orders/persisted-book";
 import { FINANCE_PERIOD_STORAGE_KEY } from "@/lib/finance/period";
@@ -21,10 +21,21 @@ const SIGNED_OUT_PAGES = /^\/(login|forgot-password|reset-password|signup|join\/
  * work out, so none is asked for. On /reports it asks for the report's orders
  * (lib/boot/report.ts), which every tab opens on.
  *
+ * The list's answer brings its top as ready text. While the page still shows
+ * grey outlines, the script writes that text into them (as text, never as
+ * HTML), so the first orders are read seconds before the page's code is in.
+ * Only where the page will show the same orders in the same places: a wide
+ * screen, Arabic, full cards, no Prime queue.
+ *
  * It never fails the page: a failed or timed-out request resolves to status 0,
  * and the app then reads as it always did.
+ *
+ * The root layout runs it as `<script async type="module">`, which the browser
+ * runs without waiting for the stylesheets above it. A module is strict code,
+ * so the script says "use strict" itself and reads the same under test.
  */
 export const BOOT_SCRIPT = `(function () {
+  "use strict";
   var path = location.pathname;
   if (${SIGNED_OUT_PAGES}.test(path)) return;
   var q = new URLSearchParams({ path: path });
@@ -48,6 +59,14 @@ export const BOOT_SCRIPT = `(function () {
   window[${JSON.stringify(BOOT_GLOBAL)}] = ask("/api/boot?" + q.toString());
   if (path === "/reports") window[${JSON.stringify(BOOT_REPORT_GLOBAL)}] = ask("/api/boot/report");
   if (path !== "/orders" || location.search) return;
+  function status(f) {
+    for (var k in f) if (!/^(dateFrom|dateTo|status|riskLevel|adChannel|adCampaign|offerCode|searchQuery)$/.test(k) && f[k] != null && f[k] !== "") return ${JSON.stringify(NARROWED)};
+    return String(f.status || "").slice(0, 40);
+  }
+  function plainCards() {
+    var look = (JSON.parse(localStorage.getItem("orders-ui-store") || "{}").state) || {};
+    return innerWidth >= 768 && localStorage.getItem("schneiders_language") !== "en" && !look.primeQueue && !look.compactView && look.viewMode !== "table" && look.viewMode !== "kanban";
+  }
   try {
     var saved = [], held = JSON.parse(localStorage.getItem(${JSON.stringify(BOOK_INDEX_KEY)}) || "{}"), day = 864e5, zone = 108e5;
     var today = new Date(Date.now() + zone).toISOString().slice(0, 10);
@@ -55,7 +74,7 @@ export const BOOT_SCRIPT = `(function () {
       var m = /^schneiders_prefs_(.+)_orderFilters$/.exec(localStorage.key(i) || "");
       if (!m || m[1] === "anonymous") continue;
       var f = JSON.parse(localStorage.getItem(m[0]) || "{}");
-      saved.push([m[1], String(f.dateFrom || "").slice(0, 10), String(f.dateTo || "").slice(0, 10)]);
+      saved.push([m[1], String(f.dateFrom || "").slice(0, 10), String(f.dateTo || "").slice(0, 10), status(f)]);
     }
     var opens = saved.length ? saved : [["", today, today]];
     for (var book in held) {
@@ -66,6 +85,28 @@ export const BOOT_SCRIPT = `(function () {
         if (book.indexOf("orders-book:" + opens[j][0]) === 0 && book.slice(-key.length - 1) === ":" + key) return;
       }
     }
-    window[${JSON.stringify(BOOT_ORDERS_GLOBAL)}] = ask("/api/boot/orders?filters=" + encodeURIComponent(JSON.stringify(saved)));
+    var list = window[${JSON.stringify(BOOT_ORDERS_GLOBAL)}] = ask("/api/boot/orders?filters=" + encodeURIComponent(JSON.stringify(saved)));
+    if (!plainCards()) return;
+    var first = null, at = 0, user = null, shop = null;
+    function draw() {
+      if (!first) return;
+      var mine = Date.now() - at < ${BOOT_ORDERS_MAX_AGE_MS} && (!user || user === first.userId) && (!shop || shop === first.tenantId);
+      var cards = document.querySelectorAll("[data-first-order]");
+      for (var c = 0; c < cards.length; c++) {
+        var row = mine ? first.first[c] : null, lines = cards[c].querySelectorAll("[data-line]");
+        for (var l = 0; l < lines.length; l++) {
+          var text = row ? String(row[lines[l].getAttribute("data-line")] || "") : "";
+          if (lines[l].textContent !== text) lines[l].textContent = text;
+        }
+        cards[c].toggleAttribute("data-filled", !!row);
+      }
+    }
+    var paint = window[${JSON.stringify(PAINT_ORDERS_GLOBAL)}] = function (userId, tenantId) { user = userId; shop = tenantId; draw(); };
+    list.then(function (answer) {
+      if (window[${JSON.stringify(PAINT_ORDERS_GLOBAL)}] !== paint || !answer.body || !answer.body.first) return;
+      first = answer.body; at = answer.at;
+      if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", draw);
+      draw();
+    });
   } catch (e) { /* storage blocked or unreadable: the page reads its list itself */ }
 })();`;

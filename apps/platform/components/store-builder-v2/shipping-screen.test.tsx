@@ -81,7 +81,8 @@ describe("ShippingScreen — choosing an answer", () => {
         // The figures in that warning are the ones computeDeliveryFee actually
         // falls back to, so the warning cannot drift from the behaviour.
         expect(computeDeliveryFee(30_000, 1, {})).toBe(5000);
-        expect(computeDeliveryFee(75_000, 1, {})).toBe(0);
+        expect(computeDeliveryFee(75_000, 1, {})).toBe(5000);
+        expect(computeDeliveryFee(500_000, 3, {})).toBe(5000);
     });
 
     it("free delivery writes a zero fee and nothing else", () => {
@@ -164,8 +165,8 @@ describe("ShippingScreen — editing rates", () => {
 
     it("never saves per-governorate fees without the fee for the other governorates", () => {
         // Emptying the box to type a new fee: meanwhile the store keeps its
-        // fee, so no governorate falls to the platform's 5,000, free over
-        // 75,000, which the cart would have to state.
+        // fee, so no governorate falls to the platform's 5,000, which the
+        // cart would have to state.
         const { builder, setConfig, config } = makeBuilder({
             default_rate: { fee_iqd: 5000 },
             rates: { BA: { fee_iqd: 6000 } },

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200" role="img" aria-label="Turning tray section preview">
+  <rect x="0" y="0" width="320" height="200" rx="0" fill="#c8d68f"/>
+  <rect x="180" y="48" width="116" height="22" rx="6" fill="#3b1224"/>
+  <rect x="210" y="80" width="86" height="22" rx="6" fill="#3b1224"/>
+  <circle cx="90" cy="130" r="104" fill="#b56a35"/>
+  <circle cx="90" cy="130" r="88" fill="#e0a445"/>
+  <circle cx="90" cy="130" r="62" fill="#c98a33"/>
+  <circle cx="90" cy="130" r="30" fill="#3b1224"/>
+  <circle cx="165.0" cy="130.0" r="8" fill="#7f9a3a"/>
+  <circle cx="154.95185936872042" cy="167.50007952719523" r="8" fill="#7f9a3a"/>
+  <circle cx="127.49984094544092" cy="194.95199711376574" r="8" fill="#7f9a3a"/>
+  <circle cx="89.99972450961727" cy="204.99999999949404" r="8" fill="#7f9a3a"/>
+  <circle cx="52.49968189155648" cy="194.95172162279874" r="8" fill="#7f9a3a"/>
+  <circle cx="25.047865142065305" cy="167.49960236318068" r="8" fill="#7f9a3a"/>
+  <circle cx="15.000000002023867" cy="129.99944901923453" r="8" fill="#7f9a3a"/>
+  <circle cx="25.048416123999274" cy="92.49944331081414" r="8" fill="#7f9a3a"/>
+  <circle cx="52.50063621958553" cy="65.04772739877274" r="8" fill="#7f9a3a"/>
+  <circle cx="90.00082647114822" cy="55.0000000045537" r="8" fill="#7f9a3a"/>
+  <circle cx="127.50079526942224" cy="65.04855387167368" r="8" fill="#7f9a3a"/>
+  <circle cx="154.95241034364352" cy="92.50087480285771" r="8" fill="#7f9a3a"/>
+</svg>

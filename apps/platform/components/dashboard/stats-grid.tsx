@@ -1,6 +1,6 @@
 "use client";
 
-import type { WorkQueueCounts } from "@/lib/analytics/dashboard-work-queue";
+import type { WaitingOrders } from "@/lib/analytics/dashboard-work-queue";
 import {
     Clock,
     Package,
@@ -10,8 +10,8 @@ import { useLanguage } from "@/hooks/use-language";
 import { formatCount } from "@/lib/utils";
 
 interface StatsGridProps {
-    /** Server counts across the whole book (get_orders_aggregates), not the loaded window. */
-    stats: WorkQueueCounts;
+    /** Server counts across the whole book, not the loaded window. */
+    stats: WaitingOrders;
     /**
      * Orders refused at the door in the dashboard's period, by the Orders list's
      * day rule; null while they load. The two work queues are «now», every date.
