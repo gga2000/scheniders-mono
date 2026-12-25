@@ -1,0 +1,9 @@
+/* A shop comes up from behind the hill it will stand on, stretched, and settles
+   on its feet. The distances are in the drawing's own units: a whole shop and a
+   little more, about the middle of its foot. */
+@keyframes stage-rise {
+  from { transform: translateY(350px) scaleY(1.12); animation-timing-function: var(--motion-ease-out); }
+  55% { transform: translateY(0) scaleY(1.07); animation-timing-function: ease-in-out; }
+  76% { transform: scaleY(0.95); animation-timing-function: ease-in-out; }
+}
+.stage-rise { transform-origin: 130px 280px; animation: stage-rise 760ms backwards; }
