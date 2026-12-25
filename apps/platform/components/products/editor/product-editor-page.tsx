@@ -193,6 +193,7 @@ export function ProductEditorPage({ product, mode, defaultIsSupply = false, read
         price: "product-price",
         compareAt: "product-price",
         cost: "product-price",
+        floor: "product-price",
         stock: "product-stock",
         alert: "product-stock",
         storeShows: "product-stock",
@@ -243,6 +244,7 @@ export function ProductEditorPage({ product, mode, defaultIsSupply = false, read
                 onRestore={archived ? () => updateField("status", "active") : undefined}
                 visible={formData.is_supply || archived ? undefined : { on: shownInStore, onChange: setShownInStore }}
                 storeUrl={storeUrl}
+                reportUrl={productId && !formData.is_supply ? `/products/${productId}/report` : undefined}
                 readOnly={readOnly}
             />
 
@@ -323,9 +325,10 @@ export function ProductEditorPage({ product, mode, defaultIsSupply = false, read
                                 profitAmount={editor.profitAmount}
                                 discountPercentage={editor.discountPercentage}
                                 showCost={editor.showCost}
+                                showFloor={editor.canSetFloor}
                                 priceError={refusedWith("price")}
                                 onWebsitePrice={guideFocus ? undefined : () => revealRow(MORE_ROW.storePrice, "product-website-price")}
-                                changed={anyChanged("price", "compare_at_price", "cost")}
+                                changed={anyChanged("price", "compare_at_price", "cost", "floor_price")}
                                 shortPrice={priceToCheck ? { asked: priceAsked, onKeep: () => setSmallPriceOk(formData.price) } : null}
                                 sellUnit={formData.product_type === "physical" && !formData.is_supply ? {
                                     lockedReason: formData.variants.length > 0

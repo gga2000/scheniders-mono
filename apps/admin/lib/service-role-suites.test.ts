@@ -32,6 +32,8 @@ const MERCHANT_APP = new Set([
   "merge_orders_atomic", "split_order_atomic", "payroll_order_facts", "run_payroll", "void_payroll", "get_product_sales", "price_test_report",
   // Called by a signed-in member, as the authenticated role in win-back-desk.test.sql.
   "win_back_today", "win_back_mark", "win_back_undo", "win_back_save_message",
+  // Called by a signed-in member; tried in product-tools, store-publish and store-sync-rev.test.sql.
+  "cost_rises", "keep_prices_after_cost_rise", "product_report", "save_product_sheet", "set_product_prices", "swap_product_main_photo", "publish_store_config_v2",
   // No app role may call these: another function or pg_cron does (cash-on-the-road, payroll, public-stats and win-back-desk.test.sql).
   "cash_on_the_road_core", "payroll_settled_orders", "refresh_tenant_public_stats", "win_back_allowed",
 ]);
