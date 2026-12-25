@@ -29,6 +29,7 @@ import { ar as shipExportAr } from "@/lib/i18n-ship-export";
 import { ar as bookingsAr } from "@/lib/i18n-bookings";
 import { ar as dayBriefAr } from "@/lib/i18n-day-brief";
 import { ar as notificationCenterAr } from "@/lib/i18n-notification-center";
+import { ar as shopperOrderPageAr } from "@/lib/i18n-shopper-order-page";
 import { ar as offersAr } from "@/lib/i18n-offers";
 import { ar as offerBuilderAr } from "@/lib/i18n-offer-builder";
 import { ar as offerResultsAr } from "@/lib/i18n-offer-results";
@@ -67,6 +68,7 @@ export const ar: Record<string, string> = {
     ...bookingsAr,
     ...dayBriefAr,
     ...notificationCenterAr,
+    ...shopperOrderPageAr,
     ...offersAr,
     ...offerBuilderAr,
     ...offerResultsAr,
