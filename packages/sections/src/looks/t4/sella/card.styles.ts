@@ -9,7 +9,7 @@ export const SELLA_CARD_CSS = `
 .t4m-card h3 a::after{content:"";position:absolute;inset:0}
 .t4m-price{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 .35rem;padding-inline:.2rem;font-family:var(--bk-font-display);font-weight:900;font-size:min(1.6rem,14cqw);line-height:1.35}
 .t4m-price small{font-size:.5em;font-weight:600}
-.t4m-price s{font-size:.6em;font-weight:500;opacity:.7}
+.t4m-price s{font-size:.6em;font-weight:500}
 .t4m-act{--bk-primary:var(--bk-surface);--bk-on-primary:var(--bk-ink);position:absolute;z-index:1;bottom:.5rem;inset-inline-end:.5rem;filter:drop-shadow(0 .15rem .4rem rgb(0 0 0/.32))}
 .t4m-act>a{display:inline-flex;align-items:center;min-height:2.75rem;padding-inline:1rem;border-radius:9rem;background:var(--bk-surface);color:var(--bk-ink);font-weight:700}
 .t4m-act-out{border-radius:9rem;background:var(--bk-surface);color:var(--bk-ink);padding:.45rem .9rem;font-weight:700;font-size:.9375rem}

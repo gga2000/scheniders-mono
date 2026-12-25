@@ -1,8 +1,11 @@
 import { titleSize } from "../shell/title-size";
 
+// The paper goes a little into the shade towards its foot, where the names and
+// prices under the gifts are written small and white.
 export const GIFT_BUDGET_CSS = `
 .t4gb{position:relative;isolation:isolate;overflow:hidden;background:#de2d0b;color:white;padding:clamp(2.75rem,8svh,4.5rem) 1.1rem 2.5rem;min-height:calc(100svh - 4rem);display:grid;grid-template-columns:minmax(0,1fr);align-content:center}
 .t4gb-paper{position:absolute;inset:0;z-index:-1}
+.t4gb-paper::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 30%,rgb(0 0 0/.25) 58%)}
 .t4gb-wide{display:none}
 .t4gb-in{width:100%;max-width:max(88rem,78vw);margin-inline:auto}
 .t4gb h2{font-family:var(--bk-font-display);font-weight:900;font-size:${titleSize("clamp(2.4rem,11vw,4rem)", "91vw")};line-height:1.25}

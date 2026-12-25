@@ -1,7 +1,8 @@
 import { titleSize } from "../shell/title-size";
 
 // One photo, one line of words on its calm side and one field. The list
-// appears only once something is written. On a short phone the photo hangs a
+// appears only once something is written. Its shadow stays short, or it would
+// darken the ground of the suggestions under it. On a short phone the photo hangs a
 // little lower, so the fruit stays under the words; from a small tablet on,
 // and on a phone held sideways, the wide photo and centred words take over.
 export const BASKET_LIST_CSS = `
@@ -10,7 +11,7 @@ export const BASKET_LIST_CSS = `
 .t4bl-photo img{object-position:50% 100%}
 .t4bl-photo .t4bl-wide{display:none}
 .t4bl h1{font-family:var(--bk-font-display);font-weight:900;font-size:${titleSize("clamp(3.1rem,min(19vw,10.5svh),6.5rem)", "89vw", 3)};line-height:1.06;text-wrap:balance}
-.t4bl-sheet{margin-top:1.5rem;border-radius:1.9rem;background:var(--bk-surface);color:var(--bk-ink);box-shadow:0 1.2rem 2.5rem -1rem rgb(60 13 0/.55)}
+.t4bl-sheet{margin-top:1.5rem;border-radius:1.9rem;background:var(--bk-surface);color:var(--bk-ink);box-shadow:0 1rem 1.6rem -1.2rem rgb(60 13 0/.55)}
 .t4bl-new{display:flex;align-items:center;gap:.25rem;min-height:3.8rem;padding-inline:1.35rem .45rem}
 .t4bl-new input{flex:1;min-width:0;min-height:3.8rem;background:none;border:0;outline:0;font-size:1.0625rem;font-weight:500;color:inherit}
 .t4bl-new input::placeholder{color:var(--bk-ink-soft)}

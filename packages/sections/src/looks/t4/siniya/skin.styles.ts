@@ -16,6 +16,7 @@ ${S} [data-brand-story=plain]>div:has(>img){aspect-ratio:1;border-radius:50%!imp
 ${S} [data-brand-story=plain]>div:has(>img)>img{scale:1.045}
 ${S} .bento-card,${S} [data-section-type]:not(:where([data-section-type=order_tracker])) :is(button,select){border-color:transparent!important}
 ${S}>main>:first-child:not(:empty,.sr-only,:has([data-section-type])){padding-top:3.75rem}
+${S} [data-section-type=sticky_cta_bar] a.text-bk-success{color:color-mix(in srgb,var(--bk-success-text) 62%,var(--bk-ink))}
 ${S}${ORDER} button.bg-bk-surface,${S}${ORDER_SHEET} button.bg-bk-surface{background-color:var(--bk-surface-alt)}
 ${S} [data-section-type=pdp_gallery] section{padding:4.25rem 1.25rem .5rem}
 ${S} [data-section-type=pdp_gallery] .bento-card{border-radius:50%!important;border:0!important;aspect-ratio:1!important;box-shadow:0 2.2rem 2.6rem -1.8rem color-mix(in srgb,var(--bk-ink) 70%,transparent)!important}
