@@ -105,6 +105,9 @@ export const en: Record<string, string> = {
     "orders.history.payment.checked": "Payment checked",
     "orders.history.payment.unchecked": "Payment check removed",
 
+    "orders.history.repeatStopped": "Fermi stopped a repeat of this order",
+    "orders.history.repeatStopped.body": "The customer sent the same order again. It stayed one order.",
+
     "orders.history.refund": "Refund {status}",
     "orders.history.refund.pending": "pending",
     "orders.history.refund.refunded": "paid",

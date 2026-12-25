@@ -5,12 +5,14 @@ import {
     FIRST_ORDER_LATER_MS,
     FIRST_ORDER_PLACES,
     FIRST_ORDER_STOPS,
-    STATUS_WALK,
+    ORDER_WALK,
+    orderWalkNameKey,
     dispatchPlace,
     firstOrderDoneCount,
     firstOrderView,
     guideConfirmTarget,
     nextFirstOrderStop,
+    storeOrderId,
     storeOrderPlaced,
     withNewerRows,
     type FirstOrderFacts,
@@ -49,6 +51,8 @@ describe("nextFirstOrderStop", () => {
     it("ticks the store order only for an order from the store, not a practice order", () => {
         expect(storeOrderPlaced(fresh)).toBe(false);
         expect(storeOrderPlaced(ordered)).toBe(true);
+        expect(storeOrderId(fresh)).toBeNull();
+        expect(storeOrderId(ordered)).toBe("s");
     });
 
     it("ticks WhatsApp from the shop: auto-send on", () => {
@@ -128,9 +132,13 @@ describe("phase 2 words", () => {
         }
         // The menu walk to a stop's page lights the sidebar item that opens it.
         for (const place of Object.values(FIRST_ORDER_PLACES)) expect(place.path).toBe(`/${place.menu}`);
-        for (const status of STATUS_WALK) {
-            expect(translations.ar).toHaveProperty(`guide.fo.status.${status}`);
-            expect(translations.ar).toHaveProperty(`orders.status.${status}`);
+        for (const locale of ["ar", "en"] as const) {
+            for (const stop of ORDER_WALK) {
+                expect(translations[locale]).toHaveProperty([`guide.fo.walk.${stop}`]);
+                expect(translations[locale]).toHaveProperty([orderWalkNameKey(stop)]);
+                // The last stop has nowhere to go: its button is the card's own Next.
+                if (stop !== "completed") expect(translations[locale]).toHaveProperty([`guide.fo.walk.${stop}.go`]);
+            }
         }
     });
 });

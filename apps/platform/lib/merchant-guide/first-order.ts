@@ -126,8 +126,17 @@ export const FIRST_ORDER_LATER_MS = 24 * 3_600_000;
 /** Statuses at or past confirmation, for a practice order. */
 const CONFIRMED_OR_PAST = new Set(["confirmed", "in_transit", "delivered", "completed"]);
 
-/** The status walk on the statuses stop, left to right as the tabs read. */
-export const STATUS_WALK = ["new", "contacted", "confirmed", "in_transit", "delivered", "completed"] as const;
+/**
+ * An order's walk on the statuses stop, left to right as the tabs read. Each
+ * one is an order status, except "packed": the work between two of them.
+ */
+export const ORDER_WALK = ["new", "confirmed", "packed", "in_transit", "delivered", "completed"] as const;
+export type OrderWalkStop = (typeof ORDER_WALK)[number];
+
+/** Its name as the Orders page writes it. */
+export function orderWalkNameKey(stop: OrderWalkStop): string {
+    return stop === "packed" ? "guide.fo.walk.packedName" : `orders.status.${stop}`;
+}
 
 export const FIRST_ORDER_PLACES: Record<
     FirstOrderStop,
@@ -215,9 +224,13 @@ export function practicePrinted(orders: readonly PracticeOrder[]): boolean {
     return orders.some((o) => (o.print_count ?? 0) > 0);
 }
 
-/** The merchant's own order from their store has arrived. */
+/** The merchant's own order from their store, or null until it arrives. */
+export function storeOrderId(orders: readonly PracticeOrder[]): string | null {
+    return orders.find((o) => o.source === "storefront")?.id ?? null;
+}
+
 export function storeOrderPlaced(orders: readonly PracticeOrder[]): boolean {
-    return orders.some((o) => o.source === "storefront");
+    return storeOrderId(orders) !== null;
 }
 
 function stopDone(stop: FirstOrderStop, record: FirstOrderRecord, orders: readonly PracticeOrder[], facts: FirstOrderFacts): boolean {
