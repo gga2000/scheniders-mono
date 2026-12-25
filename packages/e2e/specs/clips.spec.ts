@@ -43,7 +43,8 @@ async function watchPlays(page: Page): Promise<() => Promise<{ started: string[]
 /** Brings the first card with a clip to the middle of the screen. */
 async function lookAtCards(page: Page): Promise<void> {
     const marks = page.locator("[data-clip]");
-    await expect(marks.first()).toBeAttached();
+    // The cards arrive hidden and are shown a moment later; the page cannot scroll to a hidden one.
+    await expect(marks.first()).toBeVisible();
     await marks.first().evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
 }
 
@@ -82,9 +83,9 @@ test("a tap on the photo opens the product in the templates with their own cards
         // One with a clip on its photo, and one without.
         for (const name of ["عطر الورد", "عطر بلا مقطع"]) {
             const photo = page.locator("article").filter({ hasText: name }).locator("img").first();
-            // To the middle of the screen, clear of the store's floating top bar.
-            await photo.evaluate((img) => img.scrollIntoView({ block: "center", behavior: "instant" }));
             const opens = () => photo.evaluate((img) => {
+                // To the middle of the screen, clear of the store's floating top bar. On every try: a card still hidden cannot be scrolled to.
+                img.scrollIntoView({ block: "center", behavior: "instant" });
                 const box = img.getBoundingClientRect();
                 const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
                 return hit?.closest("a")?.getAttribute("href") ?? `nothing: the tap lands on <${hit?.tagName.toLowerCase() ?? "no element"}>`;
