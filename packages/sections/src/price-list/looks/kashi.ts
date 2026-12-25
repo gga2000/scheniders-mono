@@ -63,7 +63,7 @@ export const KASHI_CSS = `
 .pl-kashi.pl-phone{--d:195px;--shade:74px}
 .pl-kashi.pl-phone .pl-top{padding:34px 34px 30px;border-bottom:4px solid #f8f3e4}
 .pl-kashi.pl-phone .pl-top::before{inset:10px;border-width:22px}
-.pl-kashi.pl-phone .pl-logo{width:60px;height:60px;margin-bottom:6px}
+.pl-kashi.pl-phone .pl-logo{width:60px;height:60px;margin-bottom:12px}
 .pl-kashi.pl-phone .pl-sub{font-size:17px;margin-top:6px;gap:14px}
 .pl-kashi.pl-phone .pl-lock{font-size:14.5px;margin-top:6px}
 .pl-kashi.pl-phone .pl-list{border-bottom:4px solid #f8f3e4}

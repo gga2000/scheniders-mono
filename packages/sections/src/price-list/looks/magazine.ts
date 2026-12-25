@@ -27,7 +27,7 @@ export const MAGAZINE_CSS = `
 .pl-magazine .pl-from{font-weight:600;letter-spacing:0;font-size:.36em}
 .pl-magazine .pl-out .pl-photo img{filter:grayscale(1);opacity:.5}
 .pl-magazine.pl-phone .pl-top{padding:22px 20px 0}
-.pl-magazine.pl-phone .pl-logo{width:46px;height:46px;margin-bottom:6px}
+.pl-magazine.pl-phone .pl-logo{width:46px;height:46px;margin-bottom:14px}
 .pl-magazine.pl-phone .pl-sub{font-size:16px;margin-top:14px;padding:7px 0;border-width:3px 0 1px}
 .pl-magazine.pl-phone .pl-part{padding:22px 20px 0}
 .pl-magazine.pl-phone .pl-group{font-size:34px;font-weight:900;line-height:1.15;margin-bottom:16px;letter-spacing:-.02em}
