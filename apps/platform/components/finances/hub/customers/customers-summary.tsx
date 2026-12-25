@@ -23,9 +23,8 @@ export function CustomersSummary({ data }: Props) {
             title={t("finances.cust.title")}
             subtitle={t("finances.cust.sub", { count: data.total_customers, new: data.new_customers, returning: data.returning_customers })}
             icon={Users}
-            accent="violet"
         >
-            <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
+            <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3">
                 <StatTile
                     icon={Users}
                     label={t("finances.cust.active")}
@@ -52,7 +51,7 @@ export function CustomersSummary({ data }: Props) {
                     icon={Crown}
                     label={t("finances.cust.ltv")}
                     value={
-                        <FinanceValue value={data.avg_ltv} abbreviate className="text-xl font-bold tabular-nums" />
+                        <FinanceValue value={data.avg_ltv} className="text-xl font-bold tabular-nums" />
                     }
                     sublabel={
                         data.median_ltv > 0 ? (
@@ -60,7 +59,6 @@ export function CustomersSummary({ data }: Props) {
                                 {t("finances.cust.median")}{" "}
                                 <FinanceValue
                                     value={data.median_ltv}
-                                    abbreviate
                                     className="tabular-nums"
                                 />
                             </>
@@ -68,16 +66,16 @@ export function CustomersSummary({ data }: Props) {
                             t("finances.cust.customersCount", { count: data.total_customers })
                         )
                     }
-                    tone="violet"
+                    tone="slate"
                 />
                 <StatTile
                     icon={ShoppingBag}
                     label={t("finances.cust.aov")}
                     value={
-                        <FinanceValue value={data.avg_aov} abbreviate className="text-xl font-bold tabular-nums" />
+                        <FinanceValue value={data.avg_aov} className="text-xl font-bold tabular-nums" />
                     }
                     sublabel={t("finances.cust.newRevenue", { pct: data.new_revenue_share_pct.toFixed(0) })}
-                    tone="cyan"
+                    tone="slate"
                 />
                 <StatTile
                     icon={PieChart}
@@ -104,7 +102,7 @@ interface StatTileProps {
     label: string;
     value: React.ReactNode;
     sublabel?: React.ReactNode;
-    tone: "emerald" | "amber" | "rose" | "violet" | "cyan" | "slate";
+    tone: "emerald" | "amber" | "rose" | "slate";
 }
 
 const toneMap: Record<StatTileProps["tone"], { ring: string; iconBg: string; valueClr: string }> = {
@@ -122,16 +120,6 @@ const toneMap: Record<StatTileProps["tone"], { ring: string; iconBg: string; val
         ring: "border-rose-500/30",
         iconBg: "bg-rose-500/10 text-rose-600 dark:text-rose-400",
         valueClr: "text-rose-700 dark:text-rose-300",
-    },
-    violet: {
-        ring: "border-violet-500/30",
-        iconBg: "bg-violet-500/10 text-violet-600 dark:text-violet-400",
-        valueClr: "text-foreground",
-    },
-    cyan: {
-        ring: "border-cyan-500/30",
-        iconBg: "bg-cyan-500/10 text-cyan-600 dark:text-cyan-400",
-        valueClr: "text-foreground",
     },
     slate: {
         ring: "border-[var(--card-border)]",

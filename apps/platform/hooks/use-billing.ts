@@ -1,6 +1,6 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { sideRead } from "@/lib/side-read";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/components/auth/auth-provider";
@@ -95,6 +95,7 @@ export function usePlanLimitsList() {
 
 export function useBilling() {
     const { tenantId } = useAuth();
+    const queryClient = useQueryClient();
 
     const wallet = useQuery({
         queryKey: ["wallet", tenantId],
@@ -128,36 +129,18 @@ export function useBilling() {
 
     const planLimits = usePlanLimitsList();
 
-    const transactions = useQuery({
-        queryKey: ["wallet_transactions", tenantId],
-        queryFn: async () => {
-            const { data, error } = await supabase
-                .from("wallet_transactions")
-                // Every column, so the gift columns come along once they exist
-                // and the read keeps working before they do (naming a missing
-                // column fails the whole read).
-                .select("*")
-                .eq("tenant_id", tenantId!)
-                .order("created_at", { ascending: false })
-                .limit(50);
-            if (error) throw error;
-            return data as WalletTransaction[];
-        },
-        enabled: !!tenantId,
-    });
-
     const isLoading = wallet.isLoading || subscription.isLoading || planLimits.isLoading;
 
     return {
         wallet: wallet.data ?? null,
         subscription: subscription.data ?? null,
         allPlans: planLimits.data ?? [],
-        transactions: transactions.data ?? [],
         isLoading,
         refetch: () => {
             wallet.refetch();
             subscription.refetch();
-            transactions.refetch();
+            // The wallet history card reads its months itself (use-wallet-month).
+            void queryClient.invalidateQueries({ queryKey: ["wallet_transactions", tenantId] });
         },
     };
 }

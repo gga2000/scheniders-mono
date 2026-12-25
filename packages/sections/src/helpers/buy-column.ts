@@ -12,11 +12,14 @@
 
 import type { RuntimeContext } from "@scheniders/shared";
 
-/** Class for the list's `<Section>`, which pads 1rem each side. Where the
- *  page's sections are not known, today's width (`max-w-2xl`). */
+/** Class for the list's `<Section>`. The widths count 1rem of padding each
+ *  side, so the column keeps that on a computer too: the section's own gutter
+ *  there is measured on the whole page, and on a wide screen it is wider than
+ *  the column itself. Where the page's sections are not known, today's width
+ *  (`max-w-2xl`). */
 export function narrowColumnClass(runtime: Pick<RuntimeContext, "page_id" | "page_section_types">): string {
   const types = runtime.page_section_types;
   const plainBuyColumn = runtime.page_id === "product" && types !== undefined && !types.includes("pdp_express");
   // 38rem = the buy column's 36rem of content + the section's own padding.
-  return plainBuyColumn ? "mx-auto max-w-[38rem]" : "mx-auto max-w-2xl";
+  return plainBuyColumn ? "mx-auto max-w-[38rem] lg:px-4" : "mx-auto max-w-2xl lg:px-4";
 }

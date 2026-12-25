@@ -92,16 +92,16 @@ export function SetupAccount(props: SetupAccountProps) {
                                 onClick={() => onSelect(a.id)}
                                 className={cn(
                                     "flex items-center gap-4 rounded-2xl border p-4 text-left transition-colors",
-                                    on ? "border-stone-900 ring-1 ring-stone-900 dark:border-[#dcfb3a] dark:ring-[#dcfb3a]" : "border-[var(--card-border)] hover:border-stone-400",
+                                    on ? "border-stone-900 ring-1 ring-stone-900 dark:border-primary dark:ring-primary" : "border-[var(--card-border)] hover:border-stone-400",
                                     !ok && "cursor-not-allowed opacity-60 hover:border-[var(--card-border)]",
                                 )}
                                 data-account={a.id}
                             >
                                 <span
-                                    className={cn("flex size-5 shrink-0 items-center justify-center rounded-full border-2", on ? "border-stone-900 dark:border-[#dcfb3a]" : "border-stone-300")}
+                                    className={cn("flex size-5 shrink-0 items-center justify-center rounded-full border-2", on ? "border-stone-900 dark:border-primary" : "border-stone-300")}
                                     aria-hidden="true"
                                 >
-                                    {on && <span className="size-2.5 rounded-full bg-stone-900 dark:bg-[#dcfb3a]" />}
+                                    {on && <span className="size-2.5 rounded-full bg-stone-900 dark:bg-primary" />}
                                 </span>
                                 <span className="min-w-0 flex-1">
                                     <span className="block truncate text-[14.5px] font-semibold" dir="auto">{a.name}</span>

@@ -14,11 +14,12 @@ import { useAuth } from "@/hooks/use-auth";
 import { useNavSections } from "@/hooks/use-nav-sections";
 import { usePrefetchProducts } from "@/hooks/use-products-query";
 import { useLanguage } from "@/hooks/use-language";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { type NavItem } from "@/lib/nav-sections";
 import { canAccessRoute } from "@/lib/route-permissions";
 import { FermiMark, FermiName } from "./fermi-logo";
 import { NotificationCenter } from "@/components/ui/notification-center";
+import { useGuideSetup } from "@/components/merchant-guide/guide-setup-store";
 import { useSettingsAttention } from "@/hooks/use-settings-attention";
 import { useScrollEdgeFade } from "@/hooks/use-scroll-edge-fade";
 import { QuietLink } from "./quiet-link";
@@ -70,6 +71,13 @@ export function Sidebar({ collapsed, setCollapsed }: SidebarProps) {
     // that hides links fades out, so a link cut in half at the edge reads as
     // "more this way", not as a broken stray mark. Desktop (xl) keeps its look.
     const { ref: navScrollRef, edges: navEdges } = useScrollEdgeFade();
+
+    // The setup guide draws its button inside this bar, above the bell.
+    const setGuideSlot = useGuideSetup((s) => s.setSideSlot);
+    const setGuideFolded = useGuideSetup((s) => s.setSideFolded);
+    useEffect(() => {
+        setGuideFolded(collapsed);
+    }, [collapsed, setGuideFolded]);
 
     // Handle logout
     const handleLogout = async () => {
@@ -387,6 +395,9 @@ export function Sidebar({ collapsed, setCollapsed }: SidebarProps) {
                             )}
                         </AnimatePresence>
                     </div>
+
+                    {/* The setup guide's button lands here (merchant-guide/guide-side-button.tsx). */}
+                    <div ref={setGuideSlot} className={cn("mb-1.5 flex empty:hidden", collapsed ? "justify-center" : "mx-1")} />
 
                     {/* Action Group: Notifications · Settings · Logout */}
                     {!showLogoutConfirm ? (
