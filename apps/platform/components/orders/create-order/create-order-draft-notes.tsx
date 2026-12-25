@@ -1,6 +1,6 @@
 "use client";
 
-import { FileClock, History } from "lucide-react";
+import { FileClock, History, Link2 } from "lucide-react";
 import { useTenantMembers } from "@/hooks/chat/use-tenant-members";
 import { formatRelativeTime } from "@/lib/relative-time";
 import type { SavedOrderDraft } from "@/lib/orders/order-drafts";
@@ -9,11 +9,22 @@ import type { CreateOrderModel } from "./use-create-order-model";
 
 /**
  * The line at the top of a blank New order that says where the form came
- * from: an order put back from this device, a saved draft being continued,
- * or (nothing typed yet) the merchant's own last draft, one click away.
+ * from: a basket opened again, an order put back from this device, a saved
+ * draft being continued, or (nothing typed yet) the merchant's own last
+ * draft, one click away.
  */
 export function CreateOrderDraftNotes({ m }: { m: CreateOrderModel }) {
-    const { t, restored, openedDraft, lastOwnDraft, handleStartFresh, resumeSavedDraft } = m;
+    const { t, basketOpened, restored, openedDraft, lastOwnDraft, handleStartFresh, resumeSavedDraft } = m;
+    if (basketOpened) {
+        return (
+            <DraftNote
+                icon={<Link2 className="w-4 h-4 text-blue-600 shrink-0" />}
+                text={t("orders.baskets.editing")}
+                action={t("orders.baskets.editingNew")}
+                onAction={handleStartFresh}
+            />
+        );
+    }
     if (restored) {
         return (
             <DraftNote

@@ -55,3 +55,15 @@ export function basketState(row: Pick<BasketRow, "ordered_at" | "expires_at" | "
 export function basketsListedSince(now: number): string {
     return new Date(now - BASKET_LIST_DAYS * 86_400_000).toISOString();
 }
+
+type Translate = (key: string, vars?: Record<string, string | number>) => string;
+
+/** «قبل 4 دقايق». */
+export function basketAgo(iso: string, now: number, t: Translate): string {
+    const minutes = Math.floor(Math.max(0, now - Date.parse(iso)) / 60_000);
+    if (minutes < 1) return t("orders.baskets.ago.now");
+    if (minutes < 60) return t("orders.baskets.ago.minutes", { count: minutes });
+    const hours = Math.floor(minutes / 60);
+    if (hours < 24) return t("orders.baskets.ago.hours", { count: hours });
+    return t("orders.baskets.ago.days", { count: Math.floor(hours / 24) });
+}

@@ -33,6 +33,8 @@ import { ScreenshotOrderSchema } from "@/lib/orders/screenshot-order";
 import { readPhoneMessage } from "@/lib/orders/read-phone-message";
 import { clearCreateOrderDraft, clearCreateOrderDraftIf, createOrderDraftKey, draftHasContent, readCreateOrderDraft, writeCreateOrderDraft, type CreateOrderDraft } from "@/lib/orders/create-order-draft";
 import { isOrderDraftsFull, type SavedOrderDraft } from "@/lib/orders/order-drafts";
+import type { SentBasket } from "@/lib/orders/basket-list";
+import { basketIdOfKey, basketOrderKey } from "@scheniders/shared/basket-link";
 import { useOrderDraftActions, useOrderDrafts } from "@/hooks/use-order-drafts";
 import { useStoreShipping } from "@/hooks/use-store-shipping";
 import { shopDeliveryFee } from "@/lib/orders/shop-delivery-fee";
@@ -139,6 +141,12 @@ function draftFingerprint(draft: CreateOrderDraft): string {
             : value);
 }
 
+/** A basket this form was just sent as, and how its chat went: it opened, the browser kept its tab shut, or there is no phone to open one for. */
+export interface SentBasketCard {
+    basket: SentBasket;
+    chat: "opened" | "blocked" | "none";
+}
+
 /** State, data and handlers of CreateOrderModal; the component and its sections render from this. */
 export function useCreateOrderModel(props: CreateOrderModalProps) {
     const {
@@ -185,10 +193,18 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
     }, [formData]);
     const [errors, setErrors] = useState<ValidationErrors>({});
     const [isCreating, setIsCreating] = useState(false);
+    /** «دزها سلة للزبون» is saving this form as a basket. */
+    const [sendingBasket, setSendingBasket] = useState(false);
+    /** While the form is on its way to the server it neither closes nor turns into another order. */
+    const busy = isCreating || sendingBasket;
+    /** The basket just sent, shown over the window. */
+    const [sentBasket, setSentBasket] = useState<SentBasketCard | null>(null);
+    /** Whether the form shows a basket opened from the «السلال» list. */
+    const [basketOpened, setBasketOpened] = useState(false);
     const { products } = useProductsCrud();
-    // Set when the items need more than is free to sell. Creating again with
+    // Set when the items need more than is free to sell. Pressing again with
     // the same items goes ahead (a warning, not a block); changing them asks again.
-    const [stockWarning, setStockWarning] = useState<{ items: string; shortfalls: StockShortfall[] } | null>(null);
+    const [stockWarning, setStockWarning] = useState<{ items: string; shortfalls: StockShortfall[]; asked: "order" | "basket" } | null>(null);
     const [showProductPicker, setShowProductPicker] = useState(false);
     const [discount, setDiscount] = useState(0);
     const [orderIdStatus, setOrderIdStatus] = useState<"idle" | "checking" | "available" | "exists">("idle");
@@ -480,6 +496,8 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
     const resetForm = () => {
         idempotencyKeyRef.current = crypto.randomUUID();
         setSavedEarlier(null);
+        setSentBasket(null);
+        setBasketOpened(false);
         draftIdRef.current = crypto.randomUUID();
         setFormDraftId(draftIdRef.current);
         draftMayBeSaved.current = false;
@@ -524,10 +542,10 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
         onClose();
     };
 
-    /** The X, a click outside, Esc: a blank New order with anything typed goes to the saved drafts. */
+    /** The X, a click outside, Esc: a blank New order with anything typed goes to the saved drafts, unless a basket just sent holds it. */
     const handleClose = () => {
-        if (isCreating) return;
-        if (keepsDraft && hasTyped) {
+        if (busy) return;
+        if (keepsDraft && hasTyped && !sentBasket) {
             const draft = currentDraft();
             if (draftFingerprint(draft) !== draftAsOpened.current) keepSavedDraft(draft, true);
             // Only the customer it was started for, and nothing typed: no order to bring back.
@@ -538,7 +556,7 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
 
     /** «احفظه مسودة»: save the order on purpose and close. */
     const handleSaveDraft = () => {
-        if (isCreating || !keepsDraft || !hasTyped) return;
+        if (busy || !keepsDraft || !hasTyped) return;
         keepSavedDraft(currentDraft(), true);
         closeDialog();
     };
@@ -548,7 +566,7 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
      * can bring it back (as a new saved draft, so it never races the delete).
      */
     const handleCancel = () => {
-        if (isCreating) return;
+        if (busy) return;
         const dropped = keepsDraft && hasTyped ? currentDraft() : null;
         discardDraft();
         closeDialog();
@@ -560,13 +578,13 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
     };
 
     /**
-     * «كمّل» in the dialog's drafts list: the form switches to that draft.
-     * What is typed here goes to the saved drafts first (unless it is a draft
-     * that was opened and not changed); when that save fails the form stays
-     * as it is, so nothing typed is lost. Resolves to whether it switched.
+     * Empties the form for another order to take its place. What is typed here
+     * goes to the saved drafts first (unless it was opened and not changed);
+     * when that save fails the form stays as it is, so nothing typed is lost.
+     * Resolves to whether the form is free.
      */
-    const switchToSavedDraft = async (saved: SavedOrderDraft): Promise<boolean> => {
-        if (isCreating || !keepsDraft) return false;
+    const makeRoom = async (): Promise<boolean> => {
+        if (busy || !keepsDraft) return false;
         if (hasTyped) {
             const draft = currentDraft();
             if (draftFingerprint(draft) !== draftAsOpened.current) {
@@ -581,7 +599,25 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
             }
         }
         resetForm();
+        return true;
+    };
+
+    /** «كمّل» in the dialog's drafts list: the form switches to that draft. Resolves to whether it switched. */
+    const switchToSavedDraft = async (saved: SavedOrderDraft): Promise<boolean> => {
+        if (!(await makeRoom())) return false;
         resumeSavedDraft(saved);
+        return true;
+    };
+
+    /**
+     * A basket pressed in the «السلال» list: the form as it was sent, so it
+     * can be changed and sent again under the same link, or made an order
+     * here, which closes the basket. Resolves to whether it opened.
+     */
+    const openBasket = async (id: string, form: CreateOrderDraft): Promise<boolean> => {
+        if (!(await makeRoom())) return false;
+        applyDraft({ ...form, idempotencyKey: basketOrderKey(id) });
+        setBasketOpened(true);
         return true;
     };
 
@@ -686,9 +722,13 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
     };
 
     // «مسح» starts the order over: what was said about the old fields (a fill's
-    // phone line, a create's errors, the low-stock note, the fill light) goes too.
+    // phone line, a create's errors, the low-stock note, the fill light) goes too,
+    // and its key: the next order typed here is not the one that was cleared.
     const handleClearFields = () => {
         discardDraft();
+        idempotencyKeyRef.current = crypto.randomUUID();
+        setSavedEarlier(null);
+        setBasketOpened(false);
         setErrors({});
         setStockWarning(null);
         setEditingPriceIndex(null);
@@ -948,6 +988,38 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
         onFailure: (failure) => toast.error(t(failure === "blocked" ? "voice.blocked" : "voice.failed")),
     });
 
+    /** What stops the order's products: there are none, or one was typed and not picked from the shop's list. */
+    const wrongItems = (): string | undefined => {
+        if (formData.items.length === 0) return t("orders.create.errNoItems");
+        return formData.items.some(item => !item.product_id) ? t("orders.create.errItemNotPicked") : undefined;
+    };
+
+    const showErrors = (found: ValidationErrors) => {
+        setErrors(found);
+
+        // Scroll to the first error and put the cursor in it.
+        setTimeout(() => {
+            const firstErrorField = document.querySelector<HTMLElement>('.field-error, [data-error="true"]');
+            if (!firstErrorField) return;
+            firstErrorField.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            // The governorate marks the box around its button, not the button itself.
+            const control = 'input, select, textarea, button';
+            const target = firstErrorField.matches(control) ? firstErrorField : firstErrorField.querySelector<HTMLElement>(control);
+            target?.focus({ preventScroll: true });
+        }, 100);
+    };
+
+    /** Warns once when the stock does not cover the items; true when it just did. */
+    const warnsOfStock = (asked: "order" | "basket"): boolean => {
+        const stockItems = formData.items.filter(item => item.name.trim());
+        const itemsKey = JSON.stringify(stockItems.map(i => [i.product_id, i.variant_id, !!i.is_open_box, i.quantity]));
+        if (stockWarning?.items === itemsKey) return false;
+        const shortfalls = findStockShortfalls([{ status: "new", items: stockItems }], products);
+        if (shortfalls.length === 0) return false;
+        setStockWarning({ items: itemsKey, shortfalls, asked });
+        return true;
+    };
+
     /** Create the order; `andNew` keeps the window open on an empty form for the next one. */
     const handleCreate = async (andNew = false) => {
         setCreateAndNew(andNew);
@@ -968,11 +1040,6 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
         const isTake = orderType === "take";
         if (isTake) {
             if (takeKind !== "sample" && !takenBy.trim()) newErrors.taken_by = t("orders.create.errTakenBy");
-            if (formData.items.length === 0) {
-                newErrors.items = t("orders.create.errNoItems");
-            } else if (formData.items.some(item => !item.product_id)) {
-                newErrors.items = t("orders.create.errItemNotPicked");
-            }
         } else if (!formData.customer_name.trim()) {
             newErrors.customer_name = t("orders.create.errName");
         }
@@ -991,11 +1058,8 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
             // For shop orders, validate phone only if provided
             newErrors.phone = t("orders.create.errPhoneInvalid");
         }
-        if (!isTake && formData.items.length === 0) {
-            newErrors.items = t("orders.create.errNoItems");
-        } else if (!isTake && formData.items.some(item => !item.product_id)) {
-            newErrors.items = t("orders.create.errItemNotPicked");
-        }
+        const items = wrongItems();
+        if (items) newErrors.items = items;
 
         if (orderType === "delivery") {
             if (!formData.city) {
@@ -1007,30 +1071,12 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
         }
 
         if (Object.keys(newErrors).length > 0) {
-            setErrors(newErrors);
-
-            // Scroll to the first error and put the cursor in it.
-            setTimeout(() => {
-                const firstErrorField = document.querySelector<HTMLElement>('.field-error, [data-error="true"]');
-                if (!firstErrorField) return;
-                firstErrorField.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                // The governorate marks the box around its button, not the button itself.
-                const control = 'input, select, textarea, button';
-                const target = firstErrorField.matches(control) ? firstErrorField : firstErrorField.querySelector<HTMLElement>(control);
-                target?.focus({ preventScroll: true });
-            }, 100);
+            showErrors(newErrors);
             return;
         }
-
-        const stockItems = formData.items.filter(item => item.name.trim());
-        const itemsKey = JSON.stringify(stockItems.map(i => [i.product_id, i.variant_id, !!i.is_open_box, i.quantity]));
-        if (stockWarning?.items !== itemsKey) {
-            const shortfalls = findStockShortfalls([{ status: "new", items: stockItems }], products);
-            if (shortfalls.length > 0) {
-                setStockWarning({ items: itemsKey, shortfalls });
-                setCreateAndNew(false);
-                return;
-            }
+        if (warnsOfStock("order")) {
+            setCreateAndNew(false);
+            return;
         }
 
         setIsCreating(true);
@@ -1142,18 +1188,57 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
         }
     };
 
-    /** The order the earlier press saved. What is typed here goes to the drafts, as on any close. */
-    const openSavedEarlier = () => {
-        if (!savedEarlier) return;
-        const { id } = savedEarlier;
+    /** Leaves for an order already made. What is typed here goes to the drafts, as on any close. */
+    const viewOrder = (id: string) => {
         handleClose();
         router.push(`/orders?order=${id}`);
+    };
+
+    /** The order the earlier press saved. */
+    const openSavedEarlier = () => {
+        if (savedEarlier) viewOrder(savedEarlier.id);
     };
 
     /** The form as it is now becomes an order of its own, next to the one already saved. */
     const saveAsNewOrder = () => {
         idempotencyKeyRef.current = crypto.randomUUID();
         return handleCreate();
+    };
+
+    /**
+     * «دزها سلة للزبون»: this form as a basket its customer orders from a link
+     * (lib/orders/basket-links.ts). The address is the customer's to write;
+     * the name and the phone may wait for them too. `send` saves it and opens
+     * the chat, starting inside the click; null when it was not sent, and the
+     * form stays as it is.
+     */
+    const sendAsBasket = async (send: (id: string, form: CreateOrderDraft) => Promise<SentBasketCard | null>) => {
+        if (busy) return;
+        const phone = normalizeIraqiPhone(formData.phone);
+        const items = wrongItems();
+        const found: ValidationErrors = {
+            ...(phone.trim() && !validatePhoneDetailed(phone).isValid ? { phone: t("orders.create.errPhoneInvalid") } : {}),
+            ...(items ? { items } : {}),
+        };
+        if (Object.keys(found).length > 0) {
+            showErrors(found);
+            return;
+        }
+        if (warnsOfStock("basket")) return;
+
+        const id = basketIdOfKey(idempotencyKeyRef.current) ?? idempotencyKeyRef.current;
+        setErrors({});
+        setSendingBasket(true);
+        try {
+            const card = await send(id, currentDraft());
+            if (!card) return;
+            // The basket holds this order now: its drafts go, and an order made from this form closes the basket.
+            idempotencyKeyRef.current = basketOrderKey(id);
+            discardDraft();
+            setSentBasket(card);
+        } finally {
+            setSendingBasket(false);
+        }
     };
 
     // Keep ref in sync for keyboard shortcut
@@ -1163,14 +1248,14 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
     useEffect(() => {
         if (!open) return;
         const handler = (e: KeyboardEvent) => {
-            if ((e.metaKey || e.ctrlKey) && e.key === 'Enter' && !isCreating) {
+            if ((e.metaKey || e.ctrlKey) && e.key === 'Enter' && !busy && !sentBasket) {
                 e.preventDefault();
                 handleCreateRef.current?.();
             }
         };
         window.addEventListener('keydown', handler);
         return () => window.removeEventListener('keydown', handler);
-    }, [open, isCreating]);
+    }, [open, busy, sentBasket]);
 
     const actualDeliveryFee = orderType === "shop" ? 0 : (includeDeliveryFee ? deliveryFee : 0);
     const total = Math.max(0, subtotal - discount + actualDeliveryFee);
@@ -1206,9 +1291,16 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
         setErrors,
         isCreating,
         setIsCreating,
+        busy,
+        sendingBasket,
+        sentBasket,
+        sendAsBasket,
+        basketOpened,
+        openBasket,
         products,
         stockWarning,
         savedEarlier,
+        viewOrder,
         openSavedEarlier,
         saveAsNewOrder,
         setStockWarning,

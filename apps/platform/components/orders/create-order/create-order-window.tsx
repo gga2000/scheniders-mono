@@ -15,6 +15,8 @@ import { CreateOrderWindowCustomer } from "./create-order-window-customer";
 import { CreateOrderWindowSource } from "./create-order-window-source";
 import { CreateOrderTakeSection } from "./create-order-take-section";
 import { CreateOrderDraftNotes } from "./create-order-draft-notes";
+import { CreateOrderBasketButton } from "./create-order-basket-button";
+import { CreateOrderSentBasket } from "./create-order-sent-basket";
 import { FillMark } from "./fill-effect";
 import { CreateOrderSavedEarlier } from "./create-order-saved-earlier";
 
@@ -33,7 +35,7 @@ export function CreateOrderWindow({ m }: { m: CreateOrderModel }) {
     const dir = useTextDir();
     const {
         t, language, orderType, formData, updateField, limitBlocked, limitWarning, postponeTo, stockWarning,
-        isCreating, createAndNew, handleCreate, handleCancel, handleClose, handleSaveDraft, canSaveDraft, hasTyped, total,
+        isCreating, busy, sentBasket, createAndNew, handleCreate, handleCancel, handleClose, handleSaveDraft, canSaveDraft, hasTyped, total,
     } = m;
     const isTake = orderType === "take";
 
@@ -110,7 +112,7 @@ export function CreateOrderWindow({ m }: { m: CreateOrderModel }) {
             <CreateOrderSavedEarlier m={m} />
             {stockWarning && (
                 <div role="alert" className="mx-6 mb-2 mt-1 shrink-0 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
-                    <p className="font-bold">{t("orders.create.lowStock")}</p>
+                    <p className="font-bold">{t(stockWarning.asked === "basket" ? "orders.baskets.lowStock" : "orders.create.lowStock")}</p>
                     <ul className="mt-1 space-y-0.5">
                         {stockWarning.shortfalls.map(s => (
                             <li key={s.key}>
@@ -122,9 +124,10 @@ export function CreateOrderWindow({ m }: { m: CreateOrderModel }) {
                 </div>
             )}
 
-            <footer className="flex shrink-0 items-center justify-between gap-3 border-t border-[var(--card-border)] bg-[var(--ow-tint)] px-6 py-3">
+            {/* On an iPad held upright the two halves do not fit side by side: the create buttons get the lower row. */}
+            <footer className="flex shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-2.5 border-t border-[var(--card-border)] bg-[var(--ow-tint)] px-6 py-3">
                 <div className="flex items-center gap-2">
-                    <button type="button" onClick={handleCancel} disabled={isCreating} className={cn(OW_BTN, "h-11 rounded-[13px] px-4 text-sm")}>
+                    <button type="button" onClick={handleCancel} disabled={busy} className={cn(OW_BTN, "h-11 rounded-[13px] px-4 text-sm")}>
                         <X className="h-4 w-4" />
                         {t("common.cancel")}
                     </button>
@@ -133,7 +136,7 @@ export function CreateOrderWindow({ m }: { m: CreateOrderModel }) {
                         <button
                             type="button"
                             onClick={handleSaveDraft}
-                            disabled={isCreating || !hasTyped}
+                            disabled={busy || !hasTyped}
                             title={t("orders.drafts.saveTip")}
                             className={cn(OW_BTN, "h-11 rounded-[13px] border-blue-200 bg-blue-50 px-4 text-sm text-blue-700 hover:bg-blue-100 dark:border-blue-900 dark:bg-blue-950/40 dark:text-blue-300")}
                         >
@@ -141,17 +144,18 @@ export function CreateOrderWindow({ m }: { m: CreateOrderModel }) {
                             {t("orders.drafts.saveButton")}
                         </button>
                     )}
+                    {orderType === "delivery" && <CreateOrderBasketButton m={m} />}
                 </div>
 
-                <div className="flex items-center gap-3">
-                    <div className="mr-1 flex flex-col items-end">
+                <div className="ml-auto flex items-center gap-3">
+                    <div className="mr-1 flex flex-col items-end whitespace-nowrap">
                         <span className="text-[11.5px] text-muted">{t("orders.create.total")}</span>
                         <span className="text-[22px] font-extrabold leading-tight tabular-nums text-foreground" data-create-order-footer-total="">{formatIQD(total)}</span>
                     </div>
                     <button
                         type="button"
                         onClick={() => handleCreate(true)}
-                        disabled={isCreating || !!limitBlocked}
+                        disabled={busy || !!limitBlocked}
                         className={cn(OW_BTN, "h-11 rounded-[13px] px-4 text-sm")}
                     >
                         {isCreating && createAndNew ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-gray-400/30 border-t-gray-500" /> : <RefreshCw className="h-4 w-4" />}
@@ -160,7 +164,7 @@ export function CreateOrderWindow({ m }: { m: CreateOrderModel }) {
                     <button
                         type="button"
                         onClick={() => handleCreate()}
-                        disabled={isCreating || !!limitBlocked}
+                        disabled={busy || !!limitBlocked}
                         className="inline-flex h-11 items-center gap-2 rounded-[13px] bg-[var(--button-success)] px-6 text-[15px] font-bold text-white shadow-md transition-colors hover:bg-[var(--button-success-hover)] disabled:opacity-50"
                     >
                         {isCreating && !createAndNew ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" /> : <Save className="h-4 w-4" />}
@@ -168,6 +172,7 @@ export function CreateOrderWindow({ m }: { m: CreateOrderModel }) {
                     </button>
                 </div>
             </footer>
+            {sentBasket && <CreateOrderSentBasket m={m} card={sentBasket} />}
         </DialogWindowContent>
     );
 }
