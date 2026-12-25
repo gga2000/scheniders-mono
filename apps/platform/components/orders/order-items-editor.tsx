@@ -3,8 +3,7 @@
 import { ThumbImg } from "@scheniders/ui/thumb-img";
 import { useLanguage } from "@/hooks/use-language";
 import type { Order, OrderItem } from "@/types/order";
-import { formatIQD } from "@/lib/utils";
-import { cn } from "@/lib/utils";
+import { cn, formatIQD, formatIQDChange } from "@/lib/utils";
 import { Package, Sparkles, X } from "lucide-react";
 import { DiscountBadge } from "./discount-badge";
 import { DiscountPresetSelector } from "./discount-preset-selector";
@@ -12,6 +11,7 @@ import { mergeOrderItems } from "@/lib/merge-order-items";
 import { orderItemLabel } from "@/lib/orders/item-label";
 import { offerMarkOf, isOfferLine } from "@scheniders/shared";
 import { computeRefundPayout, orderReceipt, refundFeeOverItems } from "@/lib/order-money";
+import { CreditWaitingLine } from "@/components/customers/credit/credit-waiting-line";
 
 interface OrderItemsEditorProps {
     isEditing: boolean;
@@ -20,6 +20,8 @@ interface OrderItemsEditorProps {
     // silencing them.
     order: Order;
     formData: Partial<Order>;
+    /** The customer's sorry credit inside the order's discount (useOrderDetailsForm). */
+    credit: number;
     updateFormData: (key: string, value: unknown) => void;
     handleAddItem: () => void;
     handleUpdateItemQuantity: (index: number, newQuantity: number) => void;
@@ -30,6 +32,7 @@ export function OrderItemsEditor({
     isEditing,
     order,
     formData,
+    credit,
     updateFormData,
     handleAddItem,
     handleUpdateItemQuantity,
@@ -69,6 +72,17 @@ export function OrderItemsEditor({
      * line and the total adds it, the same sum the card's courier collects.
      */
     const receipt = orderReceipt(order);
+
+    const discount = Math.max(0, Number(displayValue("discount_amount")) || 0);
+    const creditInIt = Math.min(credit, discount);
+    /** The shop's own discount. The customer's credit is beside it on its own line, and stays whatever this becomes. */
+    const shopDiscount = discount - creditInIt;
+    const setShopDiscount = (amount: number) => {
+        const subtotal = currentItems().reduce((sum, item) => sum + (item.price * item.quantity), 0);
+        const next = Math.min(subtotal, amount + credit);
+        updateFormData("discount_amount", next);
+        updateFormData("price", subtotal - next);
+    };
 
     const toggleOpenBox = (index: number) => {
         const items = [...currentItems()];
@@ -177,16 +191,7 @@ export function OrderItemsEditor({
                 {/* Discount Preset Selector (Edit Mode Only) */}
                 {isEditing && (
                     <div className="px-4 py-3">
-                        <DiscountPresetSelector
-                            items={currentItems()}
-                            currentDiscount={(displayValue("discount_amount") as number) || 0}
-                            onDiscountChange={(val) => {
-                                const items = currentItems();
-                                const subtotal = items.reduce((sum, item) => sum + (item.price * item.quantity), 0);
-                                updateFormData("discount_amount", val);
-                                updateFormData("price", Math.max(0, subtotal - val));
-                            }}
-                        />
+                        <DiscountPresetSelector items={currentItems()} currentDiscount={shopDiscount} onDiscountChange={setShopDiscount} />
                     </div>
                 )}
                 {/* Discount Row */}
@@ -195,22 +200,16 @@ export function OrderItemsEditor({
                     {isEditing ? (
                         <input
                             type="number"
-                            value={(displayValue("discount_amount") as number) || 0}
-                            onChange={(e) => {
-                                const newDiscount = Number(e.target.value) || 0;
-                                const items = currentItems();
-                                const subtotal = items.reduce((sum, item) => sum + (item.price * item.quantity), 0);
-                                updateFormData("discount_amount", newDiscount);
-                                updateFormData("price", Math.max(0, subtotal - newDiscount));
-                            }}
+                            value={shopDiscount}
+                            onChange={(e) => setShopDiscount(Number(e.target.value) || 0)}
                             className="w-24 px-2 py-1 text-right bg-[var(--background)] border border-[var(--card-border)] rounded-lg text-foreground font-mono text-sm focus:outline-none focus:ring-2 focus:ring-[var(--card-border)]"
                             placeholder="0"
                         />
                     ) : (
-                        order.discount_amount ? (
+                        shopDiscount > 0 ? (
                             <DiscountBadge
-                                price={Number(order.price)}
-                                discountAmount={order.discount_amount}
+                                price={Number(order.price) + creditInIt}
+                                discountAmount={shopDiscount}
                                 className="text-xs px-2.5 py-1"
                             />
                         ) : (
@@ -218,6 +217,12 @@ export function OrderItemsEditor({
                         )
                     )}
                 </div>
+                {creditInIt > 0 && (
+                    <div className="flex items-center justify-between px-4 py-2" data-credit-row>
+                        <span className="text-sm text-muted">{t("credit.title")}</span>
+                        <span className="font-mono text-sm text-foreground">{formatIQDChange(-creditInIt)}</span>
+                    </div>
+                )}
                 {/* A refund keeps its pickup fee: named here, so the total equals the banner's
                     payout instead of the items alone (critic r18: −39,750 above, −44,750 here). */}
                 {!isEditing && refundFeeKept > 0 && (
@@ -259,6 +264,11 @@ export function OrderItemsEditor({
                         </span>
                     )}
                 </div>
+                {!isEditing && (
+                    <div className="bg-[var(--background)] px-4 pb-3 empty:hidden">
+                        <CreditWaitingLine order={order} credit={credit} />
+                    </div>
+                )}
                 {!isEditing && refundFeeOver > 0 && (
                     <p className="px-4 pb-3 -mt-1.5 bg-[var(--background)] text-xs text-muted" data-refund-fee-over>
                         {t("orderDetail.returnFeeOver", { amount: formatIQD(refundFeeOver) })}

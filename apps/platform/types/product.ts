@@ -22,6 +22,11 @@ export interface Product {
      *  printing, labels, WhatsApp templates). `name` stays the customer-facing
      *  marketing title on the storefront. Falls back to `name` when empty. */
     short_name?: string | null;
+    /** The short name the store's cards show; empty = `name`. */
+    display_name?: string | null;
+    brand?: string | null;
+    /** Volume in ml, for perfume and the like. */
+    size_ml?: number | null;
     description?: string;
     sku?: string | null;
     lightfunnels_aliases?: string[];
@@ -47,6 +52,8 @@ export interface Product {
     unit_step?: number | null;
     /** Every piece sold gets its serial number written on the order (lib/serials/serials.ts). */
     track_serials?: boolean;
+    /** 'sticker' | 'box': how a buyer checks a piece came from the shop (@scheniders/shared piece-check). */
+    check_by?: string | null;
     status: 'draft' | 'active' | 'archived';
     product_type: 'physical' | 'digital' | 'service' | 'bundle';
     // Physical product fields

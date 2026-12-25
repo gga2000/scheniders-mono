@@ -22,6 +22,10 @@ vi.mock("@/hooks/use-order-drafts", () => ({
     useOrderDrafts: () => ({ data: [] }),
     useOrderDraftActions: () => ({ save: async () => undefined, remove: async () => undefined }),
 }));
+const waiting = vi.hoisted(() => ({ credit: 0 }));
+vi.mock("@/hooks/use-customer-credit", () => ({
+    useCreditCard: (phone: string, enabled: boolean) => ({ data: enabled && phone.replace(/\D/g, "").endsWith("7701234567") ? { left_iqd: waiting.credit } : undefined }),
+}));
 vi.mock("@/app/actions/orders", () => ({ checkOrderLimitsAction: vi.fn(async () => ({ success: true })) }));
 const toasts = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), warning: vi.fn() }));
 vi.mock("@/hooks/use-toast", () => ({ toast: toasts }));
@@ -553,5 +557,55 @@ describe("the delivery a typed order carries", () => {
         act(() => m.current.handleClearFields());
         expect(m.current.deliveryFee).toBe(8000);
         expect(m.current.includeDeliveryFee).toBe(false);
+    });
+});
+
+/** Sorry credit waiting on the typed number comes off by itself, apart from the discount staff give. */
+describe("sorry credit in the New order form", () => {
+    afterEach(() => { waiting.credit = 0; });
+
+    const order = {
+        customer_name: "Ali",
+        phone: "07701234567",
+        items: [{ product_id: "p1", name: "Shirt", price: 20000, quantity: 1 }],
+    };
+    const open = (initialData = order) => {
+        const onCreate = vi.fn<(order: CreateOrderInput) => Promise<{ success: boolean }>>(async () => ({ success: true }));
+        const { result } = renderHook(() => useCreateOrderModel({ open: true, onClose: vi.fn(), onCreate, initialData }));
+        act(() => result.current.handleOrderTypeChange("shop"));
+        return { result, onCreate };
+    };
+
+    it("takes it off after the discount and tells the server how much of it was credit", async () => {
+        waiting.credit = 5000;
+        const { result, onCreate } = open();
+        act(() => result.current.setDiscount(2000));
+        expect(result.current.total).toBe(13000);
+        await act(async () => { await result.current.handleCreate(); });
+        expect(onCreate.mock.calls[0]?.[0]).toMatchObject({ price: 13000, discount_amount: 7000, credit_iqd: 5000 });
+    });
+
+    it("never takes more than the products", () => {
+        waiting.credit = 50000;
+        const { result } = open();
+        expect(result.current.credit.applied).toBe(20000);
+        expect(result.current.total).toBe(0);
+    });
+
+    it("leaves it on the number when staff say so, for that number only", async () => {
+        waiting.credit = 5000;
+        const { result, onCreate } = open();
+        act(() => result.current.credit.toggle());
+        expect(result.current.credit).toMatchObject({ left: 5000, applied: 0, skipped: true });
+        await act(async () => { await result.current.handleCreate(); });
+        expect(onCreate.mock.calls[0]?.[0]).toMatchObject({ price: 20000, discount_amount: 0 });
+        expect(onCreate.mock.calls[0]?.[0].credit_iqd).toBeUndefined();
+    });
+
+    it("changes nothing for a number with none", async () => {
+        const { result, onCreate } = open({ ...order, phone: "07809999999" });
+        await act(async () => { await result.current.handleCreate(); });
+        expect(onCreate.mock.calls[0]?.[0]).toMatchObject({ price: 20000, discount_amount: 0 });
+        expect(onCreate.mock.calls[0]?.[0].credit_iqd).toBeUndefined();
     });
 });

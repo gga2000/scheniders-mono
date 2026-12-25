@@ -50,6 +50,8 @@ export const en: Record<string, string> = {
     "productEditor.field.description": "Description",
     "productEditor.field.cards": "Note cards",
     "productEditor.field.sizes": "Sizes and colours",
+    "productEditor.field.serials": "Serial number",
+    "productEditor.field.pieceCheck": "Original check",
     "productEditor.field.more": "More options",
 
     // Product card.

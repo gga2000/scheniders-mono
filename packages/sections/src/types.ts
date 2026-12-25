@@ -207,7 +207,8 @@ export interface VariantSummary {
    *  add it to the cart. The checkout re-reads it tenant-scoped. */
   id?: string;
   name?: string | null;
-  /** What it sells at: its own price, else the product's. */
+  /** Its own price. Absent when it sells at the product's, so whatever moves
+   *  the product's price for this shopper (a price test) moves it too. */
   price?: number;
   option_values: Record<string, string> | null;
   /** Units the storefront sells against (real stock, or the keep-selling

@@ -6,7 +6,7 @@ import { PrimeQueueFacts } from "./prime-queue-facts";
 
 const entry: { value: PrimeQueueEntry | null } = { value: null };
 vi.mock("@/hooks/use-language", () => ({ useLanguage: () => ({ t: (key: string) => key }), useTextDir: () => "rtl" }));
-vi.mock("@/lib/prime/when", () => ({ primeWhen: () => "today" }));
+vi.mock("@/lib/prime/when", async (original) => ({ ...(await original<typeof import("@/lib/prime/when")>()), primeWhen: () => "today" }));
 
 const view = {
     caseId: 1, status: "ONWAY", stepCode: "RTN_WITHAGENT", stepName: "With the driver", sentAt: "2026-11-05T00:00:00Z", statusChangedAt: "2026-11-05T00:00:00Z",

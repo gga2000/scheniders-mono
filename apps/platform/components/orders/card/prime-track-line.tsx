@@ -53,7 +53,7 @@ export function PrimeTrackLine({ track, branchName }: { track: PrimeTrack; branc
                         aria-current={current ? "step" : undefined}
                         className={cn(
                             "relative flex min-w-0 flex-col items-center gap-1.5 text-center text-[11px] font-semibold",
-                            reached ? "text-foreground" : "text-[#8A8A8A] dark:text-white/40",
+                            reached ? "text-foreground" : "text-[#8A8A8A] dark:text-white/55",
                         )}
                     >
                         {i > 0 && (

@@ -1,17 +1,20 @@
 "use client";
 
-import { SELL_UNITS, UNIT_STEPS, formatAmount, type SellUnit } from "@scheniders/shared";
+import { SELL_UNITS, UNIT_STEPS, formatAmount, type PieceCheckWay, type SellUnit } from "@scheniders/shared";
 import { Switch } from "@scheniders/ui/switch";
 import type { ProductEditorFormData } from "@/hooks/use-product-editor";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { rescaleForUnit } from "@/lib/products/sell-unit-edit";
 import { cn } from "@/lib/utils";
+import { PieceCheckFields } from "./piece-check-fields";
 
 interface SellUnitFieldsProps {
     formData: ProductEditorFormData;
     updateField: <K extends keyof ProductEditorFormData>(field: K, value: ProductEditorFormData[K]) => void;
     /** Why the unit cannot change now (sizes, or pieces held by open orders); null = free. */
     lockedReason: string | null;
+    /** The product whose stickers can be printed: saved, with its check by sticker. */
+    stickersFor?: string;
 }
 
 const chip = (on: boolean) =>
@@ -27,9 +30,10 @@ const chip = (on: boolean) =>
  * litre with the smallest amount the shop sells (many-item board, idea 18).
  * Picking one keeps the kilo price and the kilos on the shelf as typed;
  * the stored numbers are whole steps (lib/products/sell-unit-edit.ts). By the
- * piece, a phone or device can also ask for each piece's serial number.
+ * piece, a phone or device can also ask for each piece's serial number, and
+ * its buyer can check by that number that it came from the shop.
  */
-export function SellUnitFields({ formData, updateField, lockedReason }: SellUnitFieldsProps) {
+export function SellUnitFields({ formData, updateField, lockedReason, stickersFor }: SellUnitFieldsProps) {
     const { t, language } = useLanguage();
     const textDir = useTextDir();
     const lang = language === "ar" ? "ar" : "en";
@@ -43,6 +47,16 @@ export function SellUnitFields({ formData, updateField, lockedReason }: SellUnit
         for (const key of Object.keys(scaled) as (keyof typeof scaled)[]) {
             if (scaled[key] !== formData[key]) updateField(key, scaled[key]);
         }
+    };
+
+    // The check reads the serial number: neither switch can say yes to a check without one.
+    const trackSerials = (next: boolean) => {
+        updateField("track_serials", next);
+        if (!next) updateField("check_by", null);
+    };
+    const setCheck = (next: PieceCheckWay | null) => {
+        updateField("check_by", next);
+        if (next) updateField("track_serials", true);
     };
 
     return (
@@ -72,13 +86,16 @@ export function SellUnitFields({ formData, updateField, lockedReason }: SellUnit
                 {lockedReason ?? (unit ? t("sellUnit.hint", { step: formatAmount(step ?? 1, unit, lang), unit: t(`sellUnit.${unit}`) }) : t("sellUnit.pieceHint"))}
             </p>
             {!unit && (
-                <div className="mt-3 flex items-start justify-between gap-3 border-t border-[var(--card-border)] pt-3">
-                    <label htmlFor="product-track-serials" dir={textDir} className="min-w-0 cursor-pointer text-left">
-                        <span className="block text-[13px] font-semibold text-foreground">{t("serials.track")}</span>
-                        <span className="mt-0.5 block text-xs text-muted">{t("serials.trackHint")}</span>
-                    </label>
-                    <Switch id="product-track-serials" checked={formData.track_serials} onCheckedChange={(next) => updateField("track_serials", next)} />
-                </div>
+                <>
+                    <div className="mt-3 flex items-start justify-between gap-3 border-t border-[var(--card-border)] pt-3">
+                        <label htmlFor="product-track-serials" dir={textDir} className="min-w-0 cursor-pointer text-left">
+                            <span className="block text-[13px] font-semibold text-foreground">{t("serials.track")}</span>
+                            <span className="mt-0.5 block text-xs text-muted">{t("serials.trackHint")}</span>
+                        </label>
+                        <Switch id="product-track-serials" checked={formData.track_serials} onCheckedChange={trackSerials} />
+                    </div>
+                    <PieceCheckFields value={formData.check_by} onChange={setCheck} stickersFor={stickersFor} productName={formData.name} />
+                </>
             )}
         </div>
     );

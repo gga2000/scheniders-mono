@@ -12,7 +12,7 @@ import { SERIAL_PRODUCTS_KEY } from "@/hooks/use-order-serials";
 import { guideShopKey } from "@/components/merchant-guide/use-merchant-guide-data";
 import { toast } from "@/hooks/use-toast";
 import type { Product, VariantOptionType, OptionValueMetadata, CostBreakdown } from "@/types/product";
-import { cleanOccasions, isCanonicalSlug, parsePartValues, parseProductClip, readDimensions, slugify, productSoldBy, writeDimensions, type PartValues, type ProductClip, type SellUnit, type WrittenSize } from "@scheniders/shared";
+import { cleanOccasions, isCanonicalSlug, isPieceCheckWay, parsePartValues, parseProductClip, readDimensions, slugify, productSoldBy, writeDimensions, type PartValues, type PieceCheckWay, type ProductClip, type SellUnit, type WrittenSize } from "@scheniders/shared";
 import { useProductsCrud } from "@/hooks/use-products-crud";
 import { useAutoSave } from "@/hooks/use-auto-save";
 import { productRepository } from "@/lib/repositories/product-repository";
@@ -82,6 +82,8 @@ export interface ProductEditorFormData {
     unit_step: number | null;
     /** Every piece takes its serial number at packing; pieces only. */
     track_serials: boolean;
+    /** How a buyer checks a piece came from the shop: a Fermi sticker, or the number on its box; null = no check. Needs track_serials. */
+    check_by: PieceCheckWay | null;
     tag_color: string;
 
     // Barcode
@@ -296,6 +298,7 @@ export const DEFAULT_FORM_DATA: ProductEditorFormData = {
     sell_unit: null,
     unit_step: null,
     track_serials: false,
+    check_by: null,
     tag_color: "#22c55e",
     barcode: "",
     cost_breakdown_json: null,
@@ -364,6 +367,7 @@ export function productToFormData(product: Product): ProductEditorFormData {
         sell_unit: productSoldBy(product)?.unit ?? null,
         unit_step: productSoldBy(product)?.step ?? null,
         track_serials: product.track_serials ?? false,
+        check_by: isPieceCheckWay(product.check_by) ? product.check_by : null,
         tag_color: product.tag_color || "#22c55e",
         barcode: product.barcode || "",
         cost_breakdown_json: product.cost_breakdown_json ?? null,
@@ -476,6 +480,12 @@ export function giftColumns(f: Pick<ProductEditorFormData, "occasions" | "gift_a
 /** The label columns as saved: known warning keys once each (at most three) and a known rule, else the shop's. */
 export function labelColumns(f: Pick<ProductEditorFormData, "label_warnings" | "label_rule">): { label_warnings: string[] | null; label_rule: string | null } {
     return { label_warnings: productLabelWarnings(f.label_warnings), label_rule: productLabelRule(f.label_rule) };
+}
+
+/** Numbers go on pieces only, and a buyer can check only a piece that has one. */
+export function serialColumns(f: Pick<ProductEditorFormData, "track_serials" | "check_by" | "sell_unit">): { track_serials: boolean; check_by: PieceCheckWay | null } {
+    const track = f.track_serials && !f.sell_unit;
+    return { track_serials: track, check_by: track ? f.check_by : null };
 }
 
 /**
@@ -1116,7 +1126,7 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
                     is_filler: formData.is_filler,
                     sell_unit: formData.sell_unit,
                     unit_step: formData.unit_step,
-                    track_serials: formData.track_serials && !formData.sell_unit,
+                    ...serialColumns(formData),
                     slug: formData.slug || undefined,
                     is_visible: formData.is_visible,
                     display_order: formData.display_order,
@@ -1255,7 +1265,7 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
                     is_filler: formData.is_filler,
                     sell_unit: formData.sell_unit,
                     unit_step: formData.unit_step,
-                    track_serials: formData.track_serials && !formData.sell_unit,
+                    ...serialColumns(formData),
                     slug: formData.slug || undefined,
                     is_visible: formData.is_visible,
                     display_order: formData.display_order,
@@ -1429,7 +1439,7 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
                 is_filler: formData.is_filler,
                 sell_unit: formData.sell_unit,
                 unit_step: formData.unit_step,
-                track_serials: formData.track_serials && !formData.sell_unit,
+                ...serialColumns(formData),
                 slug: formData.slug ? uniqueCopyValue(formData.slug, new Set(catalogue.flatMap((p) => (p.slug ? [p.slug] : [])))) : undefined,
                 is_visible: false,
                 display_order: formData.display_order,

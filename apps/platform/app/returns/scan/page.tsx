@@ -16,7 +16,7 @@ const overlay: React.CSSProperties = {
     justifyContent: "center", background: "rgba(0,0,0,0.7)", zIndex: 3,
 };
 
-const WARNINGS = new Set(["duplicate", "not_found", "anomaly", "pack_wrong", "pack_gone", "pack_already", "pack_serial_twice", "pack_serial_ask"]);
+const WARNINGS = new Set(["duplicate", "not_found", "anomaly", "pack_wrong", "pack_gone", "pack_already", "pack_serial_twice", "pack_serial_ask", "pack_not_sticker", "pack_which"]);
 
 /** The laptop answers every scan; these mean it was not added. */
 function isWarning(result: string): boolean {
@@ -30,6 +30,9 @@ const PACK_ACK_KEY: Record<string, string> = {
     pack_serial: "packing.phone.ack.serial",
     pack_serial_twice: "packing.phone.ack.serialTwice",
     pack_serial_ask: "packing.phone.ack.serialAsk",
+    pack_sticker: "packing.phone.ack.sticker",
+    pack_not_sticker: "packing.phone.ack.notSticker",
+    pack_which: "packing.phone.ack.which",
     pack_done: "packing.phone.ack.done",
     pack_wrong: "packing.phone.ack.wrong",
     pack_gone: "packing.phone.ack.gone",

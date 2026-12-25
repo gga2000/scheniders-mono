@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { cleanSerial, needsSerials, serialKey, serialsByLine, type OrderSerial } from "./serials";
+import { cleanSerial, needsSerials, serialKey, serialsByLine, stickerCodeOf, typedOnArabicKeys, type OrderSerial } from "./serials";
 
 const row = (product_id: string, serial: string, variant_id: string | null = null): OrderSerial => ({
     order_id: "o1", product_id, variant_id, serial, added_at: "2026-12-24T10:00:00Z",
@@ -25,10 +25,30 @@ describe("cleanSerial", () => {
     it("keeps the number as written, with plain digits", () => {
         expect(cleanSerial(" SN-٧٧٤١-A ")).toBe("SN-7741-A");
     });
+    it("reads a Fermi sticker's link as its code", () => {
+        expect(cleanSerial("https://rafidain.usefermi.com/check/K7M2QX94TB")).toBe("K7M2QX94TB");
+    });
     it("refuses nothing, only separators, and too long", () => {
         expect(cleanSerial("  ")).toBeNull();
         expect(cleanSerial("--- .")).toBeNull();
         expect(cleanSerial("9".repeat(65))).toBeNull();
+    });
+});
+
+describe("stickerCodeOf", () => {
+    it("reads a sticker's link, and its code typed by hand", () => {
+        for (const scan of ["https://rafidain.usefermi.com/check/K7M2QX94TB", "K7M2QX94TB", " k7m2 qx94 tb ", "k٧m٢-qx94tb"]) expect(stickerCodeOf(scan), scan).toBe("K7M2QX94TB");
+    });
+    it("leaves a box number, an order number and a link to elsewhere alone", () => {
+        for (const scan of ["352099001761481", "4261224001", "https://brand.com/K7M2QX94TB", ""]) expect(stickerCodeOf(scan), scan).toBeNull();
+    });
+});
+
+describe("typedOnArabicKeys", () => {
+    it("sees a link scanned with the keyboard on Arabic, not a number in Arabic digits", () => {
+        expect(typedOnArabicKeys("اففحس://قشبهيشهى.عسثبثقةه.ؤخة/ؤاثؤن/")).toBe(true);
+        expect(typedOnArabicKeys("٣٥٢٠٩٩٠٠١٧٦١٤٨١")).toBe(false);
+        expect(typedOnArabicKeys("SN-7741")).toBe(false);
     });
 });
 

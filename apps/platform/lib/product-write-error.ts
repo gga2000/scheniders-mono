@@ -31,6 +31,8 @@ export function productWriteErrorKey(err: unknown): string {
         // The recipe guards (guard_bom_supply_is_supply) say which rule broke.
         if (code === PG_FOREIGN_KEY_VIOLATION && typeof message === "string" && /used in recipes/i.test(message)) return "products.errors.supplyInRecipe";
         if (code === PG_CHECK_VIOLATION && typeof message === "string" && /is not a supply/i.test(message)) return "products.errors.recipeNotSupply";
+        // guard_product_delete_checked: a deleted product would turn its buyers' pieces into unknown ones.
+        if (code === PG_FOREIGN_KEY_VIOLATION && typeof message === "string" && /can check their pieces/i.test(message)) return "pieceCheck.deleteRefused";
         if (code === PG_FOREIGN_KEY_VIOLATION) return "products.errors.inUse";
         if (code === PRICE_MOVED) return "products.errors.priceMoved";
         if (typeof message === "string" && /tenant is paused/i.test(message)) return "products.errors.storePaused";
