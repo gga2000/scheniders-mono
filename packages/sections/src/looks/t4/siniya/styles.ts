@@ -27,7 +27,7 @@ export const SINIYA_CSS = `
 .t4s-cart[data-bump]{transform:scale(1.18) rotate(-14deg)}
 .t4s-links{display:none}
 @media (min-width:900px){.t4s-bar{height:4.75rem;padding-inline:2.5rem}.t4s-mark{--t4-bar:44rem;font-size:2rem}.t4s-start{display:flex;align-items:center;gap:1.5rem}.t4s-links{display:flex;gap:1.5rem;font-weight:600}.t4s-links a{display:inline-flex;align-items:center;min-height:2.75rem;white-space:nowrap}.t4s-links a:hover{color:var(--bk-secondary)}.t4s-head::after{-webkit-mask-size:19rem auto;mask-size:19rem auto;height:5.4rem}}
-.t4s-menu{background:var(--bk-primary);color:var(--bk-surface-alt)}
+.t4s-menu{--t4-menu-on:var(--bk-surface-alt);--t4-menu-on-ink:var(--bk-primary);background:var(--bk-primary);color:var(--bk-surface-alt)}
 .t4s-menu .t4-menu-name{color:var(--bk-secondary)}
 .t4s-menu .t4-menu-cats a{font-weight:800}
 .t4s-menu .t4-menu-photo{width:4rem;height:4rem}

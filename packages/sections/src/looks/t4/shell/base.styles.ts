@@ -11,17 +11,17 @@ export const LONE_CHILD = ":not(:has(>:nth-child(2)))";
  *  storefront's, drawn without sections. Added to a selector on the root. */
 export const ORDER = ">main>[data-order-page]";
 export const ORDER_SHEET = `${ORDER}~dialog`;
-const STEP = "[data-section-type=order_tracker] ol>li";
 const CART_LINE = "[data-section-type=cart_line_items] li>div:has(>div>[data-cart-line-name])";
-/** Whatever is filled with the shop's green: the WhatsApp button, a step the
- *  parcel has passed. The server writes an inline style without the space. */
+/** Whatever is filled with the shop's green: the WhatsApp button. The server
+ *  writes an inline style without the space. */
 const ON_GREEN = ':is([style*="background-color:var(--bk-success"],[style*="background-color: var(--bk-success"])';
 
 // `data-own-focus`: the line or box around that field lights up instead.
 // The body grows by a floating bar's height and is not the shop's colour, so
 // the page's own colour is let down past its end.
 // The order form's fields are paler than any page colour, so they read as
-// empty places to write in.
+// empty places to write in. The order bar at the phone's edge is part of the
+// page, not of the form, and keeps the page's colour.
 // Grounds here run edge to edge and join (syrup into a cloth, a wall into a
 // floor), so sections don't float in one by one: that opens seams.
 // A name in the other language still sits on the page's own side: the page
@@ -41,8 +41,6 @@ const ON_GREEN = ':is([style*="background-color:var(--bk-success"],[style*="back
 // and `--t4-face` how wide its face is set. At the foot it is as large as
 // the look likes (`--t4-foot`), as long as its longest word fits, and the
 // mark under a Kurdish ڕ stays clear of the line below it.
-// The steps of a parcel on its way read from the page's own side, their discs
-// in one line, and a step still to come is an empty ring.
 // The green of these looks is deep, and the shop's dark ink can't be read on
 // it, so a label there takes the ink only while it reads.
 // Whatever the store says above the header (an order on its way, a late road,
@@ -66,7 +64,7 @@ ${T4_ROOT} [data-sentence]{line-height:1.25}
 ${T4_ROOT} [data-marked]{line-height:var(--t4-marked,1.25)}
 ${T4_ROOT} ::selection{background:var(--bk-primary);color:var(--bk-on-primary)}
 ${T4_ROOT} :is(a,button,input,select,textarea,summary):focus-visible:not([data-own-focus]){outline:2.5px solid currentColor;outline-offset:3px}
-${T4_ROOT} [data-section-type=checkout_form] .bg-bk-surface{background-color:color-mix(in srgb,var(--bk-surface) 18%,white)}
+${T4_ROOT} [data-section-type=checkout_form] .bg-bk-surface:not([data-order-bar]){background-color:color-mix(in srgb,var(--bk-surface) 18%,white)}
 ${T4_ROOT} :is([data-brand-story=plain],[data-section-type=faq_contact_split],[data-section-type=policy_content],[data-section-type=order_tracker]) h1{font-weight:var(--t4-head,800);font-size:clamp(2.7rem,12vw,5.25rem);line-height:1.25}
 ${T4_ROOT} [data-section-type=faq_contact_split] h1+p{margin-top:1.25rem;font-size:1.0625rem;line-height:1.75}
 ${T4_ROOT} [data-section-type=faq_contact_split] summary{min-height:4.25rem}
@@ -74,18 +72,11 @@ ${T4_ROOT} [data-section-type=faq_contact_split] summary>span:first-child{font-s
 ${T4_ROOT} [data-section-type=faq_contact_split] section{padding-block:2rem}
 ${T4_ROOT} [data-brand-story=plain]{gap:2.25rem;padding-block:2rem}
 ${T4_ROOT} [data-brand-story=plain] a{border-radius:var(--bk-radius-input)}
-${T4_ROOT} [data-section-type=order_tracker] section>div{padding:1.75rem 0 1rem;background:none!important;border:0!important;box-shadow:none!important}
-${T4_ROOT} [data-section-type=order_tracker] section>div>div:first-child{align-items:stretch}
+${T4_ROOT} [data-section-type=order_tracker] section>div{padding:1.75rem 0 1rem}
 ${T4_ROOT} [data-section-type=order_tracker] h1+p{max-width:none;line-height:1.75}
 ${T4_ROOT} [data-section-type=cart_line_items] h1{font-weight:var(--t4-head,800);font-size:clamp(2.3rem,10vw,4rem);line-height:1.3}
 @media (max-width:639px){${T4_ROOT}:has([data-section-type=sticky_cta_bar] a[href$="/checkout"]) [data-section-type=cart_summary] a[href$="/checkout"]{display:none}}
 ${T4_ROOT} [data-section-type=order_tracker] input{background-color:color-mix(in srgb,var(--bk-surface) 18%,white)!important;border:1px solid color-mix(in srgb,var(--bk-ink) 28%,transparent)!important}
-${T4_ROOT} [data-section-type=order_tracker] button{border-color:transparent!important}
-${T4_ROOT} [data-section-type=order_tracker] [data-stage]>div:first-child{border-color:var(--bk-divider)!important}
-${T4_ROOT}${RTL} ${STEP}{flex-direction:row-reverse}
-${T4_ROOT}${RTL} ${STEP}>[aria-hidden]{left:auto!important;right:18px}
-${T4_ROOT} ${STEP}[aria-current]>.z-10{margin-inline:-4px}
-${T4_ROOT} ${STEP}>.z-10:has(+.text-bk-ink-faint){color:transparent!important;border-color:var(--bk-ink-faint)!important}
 ${T4_ROOT} ${ON_GREEN}{color:var(--bk-ink-on-success)!important}
 ${T4_ROOT} [data-brand-story=plain] p{font-size:1.1875rem;line-height:1.95;color:var(--bk-ink)}
 @media (min-width:900px){${T4_ROOT} [data-brand-story=plain]{max-width:72rem;column-gap:5rem;padding-block:3.5rem}${T4_ROOT} [data-section-type=faq_contact_split] section{max-width:56rem;padding-block:4.5rem}}

@@ -29,7 +29,7 @@ export const WARDA_CSS = `${MOODS_CSS}
 .t4w-cart[data-bump] b{transform:scale(1.35)}
 .t4w-links{display:none}
 @media (min-width:900px){.t4w-bar{height:5rem;padding-inline:2.5rem}.t4w-mark{--t4-bar:44rem;font-size:2.35rem}.t4w-links{display:flex;gap:1.75rem;font-weight:500}.t4w-links a{display:inline-flex;align-items:center;min-height:2.75rem;white-space:nowrap}.t4w-links a:hover{text-decoration:underline;text-underline-offset:.4em}}
-.t4w-menu{background:var(--bk-primary);color:var(--bk-on-primary)}
+.t4w-menu{--t4-menu-on:var(--bk-on-primary);--t4-menu-on-ink:var(--bk-primary);background:var(--bk-primary);color:var(--bk-on-primary)}
 .t4w-menu .t4-menu-cats a{font-size:clamp(2.3rem,11vw,4rem);line-height:1.5}
 
 .t4w-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.75rem .75rem;padding-bottom:3rem}
