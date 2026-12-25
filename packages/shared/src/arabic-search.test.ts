@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { matchesAllTokens, normalizeArabic, searchTokens } from "./arabic-search";
+import { matchesAllTokens, normalizeArabic, searchTokens, wordLikeness } from "./arabic-search";
 
 describe("normalizeArabic", () => {
   it("folds every alef form to the bare alef", () => {
@@ -85,5 +85,17 @@ describe("matchesAllTokens", () => {
 
   it("an empty query matches everything", () => {
     expect(matchesAllTokens("anything", [])).toBe(true);
+  });
+});
+
+describe("wordLikeness", () => {
+  it("sees one name spelled with and without its long vowels", () => {
+    expect(wordLikeness("بيرسيفيرون", "برسفرون")).toBeGreaterThan(0.85);
+    expect(wordLikeness("إنفوي", "انفوي")).toBe(1);
+  });
+  it("keeps short words and different words apart", () => {
+    expect(wordLikeness("عود", "عيد")).toBeLessThan(0.5);
+    expect(wordLikeness("ساعة", "عطر")).toBeLessThan(0.5);
+    expect(wordLikeness("", "")).toBe(0);
   });
 });

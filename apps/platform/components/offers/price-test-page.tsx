@@ -8,9 +8,11 @@ import { useLanguage } from "@/hooks/use-language";
 import { usePermission } from "@/hooks/use-permission";
 import { usePriceTestReport, usePriceTests } from "@/hooks/use-price-tests";
 import { useProductsCrud } from "@/hooks/use-products-crud";
+import { storePrice } from "@/lib/offers/offers-view";
 import { PERMISSIONS } from "@/lib/permissions";
 import { cn, formatCount, formatIQD } from "@/lib/utils";
 import { CARD, Pill, ProductThumb } from "./offers-ui";
+import { PriceTestAnswer } from "./price-test-answer";
 
 /**
  * Price test («اختبار السعر»): one product sold at two or more prices at the
@@ -81,6 +83,9 @@ export function PriceTestPage() {
                                     </button>
                                 ))}
                             </div>
+                        )}
+                        {test?.status === "stopped" && test.stopped_at && (
+                            <PriceTestAnswer analysis={analysis} priceNow={product ? storePrice(product) : null} stoppedAt={test.stopped_at} />
                         )}
                         <Verdict analysis={analysis} running={report.data.test.status === "running"} />
                         <div

@@ -48,6 +48,8 @@ import { useShopChargesDelivery } from "@/hooks/use-shop-delivery-habit";
 import { usePlanFeature } from "@/hooks/use-plan-feature";
 import { useUpgradeStore } from "@/store/use-upgrade-store";
 import { orderListTotal } from "@/lib/order-money";
+import { expectMove, forgetMove } from "@/components/orders/flight/order-flight";
+import { resolveStatusForOrder } from "@/lib/order-status-machine";
 import type { VirtualizedOrderList } from "@/components/orders/virtualized-order-list";
 
 /** All state, data and handlers of the orders page; app/orders/page.tsx and its sections render from this. */
@@ -807,11 +809,14 @@ export function useOrdersPageModel() {
         setLoadingId(orderId);
         // The status before the change, so the success toast can undo it (a
         // swipe on mobile commits with no other acknowledgement).
-        const previousStatus = orders.find((o) => o.id === orderId)?.status;
+        const order = orders.find((o) => o.id === orderId);
+        const previousStatus = order?.status;
+        if (order) expectMove(order, resolveStatusForOrder(order, status));
         try {
             // updateOrderStatus tells staff about its own failures; only the
             // success is announced here, so a failure is one message.
             const result = await updateOrderStatus(orderId, status, reason, reasonId);
+            if (result && !result.success) forgetMove(orderId);
             if (result?.success || result === undefined) {
                 toast.success(t("toast.statusUpdated"), {
                     description: t("toast.statusUpdatedDesc").replace("{status}", t(`orders.status.${status}`)),
@@ -913,6 +918,8 @@ export function useOrdersPageModel() {
         if (holdStatusChange(orderId, status, () => { void updateOrderStatus(orderId, status, reason); })) {
             return { success: false };
         }
+        const order = orders.find((o) => o.id === orderId);
+        if (order) expectMove(order, resolveStatusForOrder(order, status));
         return updateOrderStatus(orderId, status, reason);
     };
 

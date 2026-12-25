@@ -9,6 +9,7 @@ import { CancellationReasonDialog } from "../cancellation-reason-dialog";
 import { OrderHistory } from "../order-history/order-history";
 import { OrderGiftBlock } from "../order-gift-block";
 import { RefundBanner } from "../refund-banner";
+import { ShopperRequests } from "../shopper-requests";
 import { ReplacementBanner } from "../replacement-banner";
 import { PrimeEditReview } from "../order-details/prime-edit-review";
 import type { OrderDetailsView } from "../order-details/use-order-details-model";
@@ -21,6 +22,7 @@ import { OrderWindowDelivery } from "./order-window-delivery";
 import { OrderWindowRail } from "./order-window-rail";
 import { OrderWindowRailEdit } from "./order-window-rail-edit";
 import { OrderWindowFooter } from "./order-window-footer";
+import { GrowFromCard } from "./grow-from-card";
 import { OW_CARD, OW_OVERLAY, OW_WINDOW_FRAME, OW_WINDOW_VARS } from "./ui";
 
 /**
@@ -62,6 +64,7 @@ export function OrderWindow({ m }: { m: OrderDetailsView }) {
                 isEditing && "h-[844px]",
             )}
         >
+            <GrowFromCard orderId={order.id} />
             <OrderWindowHeader m={m} />
             <DialogDescription className="sr-only">{t("orders.ui.detailsFor", { id: order.order_id })}</DialogDescription>
             <OrderWindowStatus m={m} />
@@ -87,6 +90,7 @@ export function OrderWindow({ m }: { m: OrderDetailsView }) {
             ) : (
                 <div className="grid min-h-0 flex-1 grid-cols-1 gap-[18px] overflow-y-auto bg-[var(--ow-body)] px-6 py-3.5 min-[1140px]:grid-cols-[minmax(0,1fr)_440px] min-[1140px]:overflow-hidden">
                     <div className={cn("flex flex-col gap-3", COLUMN)}>
+                        <ShopperRequests order={order} onCancel={() => setCloseDialog({ status: "cancelled", open: true })} />
                         <RefundBanner order={order} />
                         <ReplacementBanner order={order} />
                         <OrderWindowProducts m={m} onZoom={setZoomed} />

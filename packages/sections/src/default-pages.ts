@@ -28,8 +28,10 @@
 // where the merchant changes them.
 // =====================================================================
 
-import type { PageConfig, PageId, SectionInstance } from "@scheniders/shared";
+import type { FindingSettings, PageConfig, PageId, SectionInstance } from "@scheniders/shared";
 import { policyKindForPage, withBuiltPolicy } from "@scheniders/shared/policy-pages";
+import { getSection } from "./_registry";
+import ad_products from "./ad_products";
 import cart_line_items from "./cart_line_items";
 import cart_summary from "./cart_summary";
 import checkout_form from "./checkout_form";
@@ -41,6 +43,8 @@ import order_tracker from "./order_tracker";
 import post_purchase_offer from "./post_purchase_offer";
 import pdp_buy_box from "./pdp_buy_box";
 import pdp_gallery from "./pdp_gallery";
+import product_questions from "./product_questions";
+import seen_lately from "./seen_lately";
 
 interface DefaultSection {
   readonly type: string;
@@ -100,6 +104,61 @@ export function withOfferSection(page: PageConfig): PageConfig {
     enabled: true,
     base: post_purchase_offer.defaultProps,
   });
+  return { ...page, sections };
+}
+
+/** The id of a section the store placed by itself starts with this. The
+ *  editor preview shows it as a stand-in: it has no entry in the config. */
+const AUTO_ID = "auto-";
+
+export const isAutoSection = (instance: SectionInstance): boolean => instance.id.startsWith(AUTO_ID);
+
+/**
+ * The page with the finding sections the merchant's switches ask for, where
+ * he did not place them: the ads shelf and the products seen lately under the
+ * home page's opening, the questions and the products seen lately at the end
+ * of a product page (questions before the related products), the products
+ * seen lately under the search results. A section he placed, shown or
+ * switched off, stays as he left it. Each draws nothing without something to
+ * show.
+ */
+export function withFindingSections(
+  page: PageConfig,
+  settings: Pick<FindingSettings, "adsShelf" | "seenLately" | "questions">,
+): PageConfig {
+  // An empty page is the merchant's to start; the store does not open it with a shelf.
+  if (!Array.isArray(page.sections) || page.sections.length === 0) return page;
+  const sections = [...page.sections];
+  const place = (def: DefaultSection, at: number): void => {
+    if (page.sections.some((s) => s.type === def.type)) return;
+    sections.splice(at, 0, {
+      id: `${AUTO_ID}${page.page_id}-${def.type}`,
+      type: def.type,
+      enabled: true,
+      base: def.defaultProps,
+    });
+  };
+  // Overlays (sticky bars) close the page; content goes above them.
+  const end = (): number => {
+    let at = sections.length;
+    while (at > 0 && getSection(sections[at - 1].type)?.overlay) at--;
+    return at;
+  };
+
+  if (page.page_id === "home") {
+    const opening = sections.findIndex((s) => s.enabled && getSection(s.type)?.category === "hero");
+    const at = (opening < 0 ? 0 : opening) + 1;
+    if (settings.seenLately) place(seen_lately, at);
+    if (settings.adsShelf) place(ad_products, at);
+  } else if (page.page_id === "product") {
+    if (settings.questions) {
+      const related = sections.findIndex((s) => s.type === "pdp_related_products");
+      place(product_questions, related < 0 ? end() : related);
+    }
+    if (settings.seenLately) place(seen_lately, end());
+  } else if (page.page_id === "search") {
+    if (settings.seenLately) place(seen_lately, end());
+  }
   return { ...page, sections };
 }
 

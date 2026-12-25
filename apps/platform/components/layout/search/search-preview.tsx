@@ -11,6 +11,7 @@ import { useLanguage } from "@/components/providers/language-provider";
 import { orderKeys } from "@/hooks/use-orders-query";
 import { useStatusLabel } from "@/hooks/use-status-label";
 import { toast } from "@/hooks/use-toast";
+import { savedName } from "@/lib/greeting-name";
 import { openWhatsAppChat } from "@/lib/open-whatsapp-chat";
 import { orderListTotal } from "@/lib/order-money";
 import { OrderStatusIcon } from "@/lib/order-status-icons";
@@ -277,7 +278,7 @@ function CustomerPreview({ result, recent, actions }: { result: Extract<SearchRe
                 {newOrderFor && (
                     <PreviewButton
                         icon={Plus}
-                        onClick={() => newOrderFor({ phone: result.id, customer_name: last.customer_name || undefined, city: last.city, address_details: last.address_details })}
+                        onClick={() => newOrderFor({ phone: result.id, customer_name: savedName(last.customer_name) || undefined, city: last.city, address_details: last.address_details })}
                     >
                         {t("search.newOrderForCustomer")}
                     </PreviewButton>

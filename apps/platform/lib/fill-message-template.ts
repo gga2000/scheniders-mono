@@ -13,6 +13,8 @@ export interface FillTemplateOptions {
     discountPercent: number;
     /** A price the merchant typed for the offer; null = work it out from the percent. */
     customPrice: number | null;
+    /** The customer's own order page, made only for a text that uses {order_link}. */
+    orderLink?: string;
 }
 
 /** The placeholders a template may use, in the order Settings offers them. */
@@ -25,12 +27,16 @@ export const TEMPLATE_VARIABLES = [
     "address",
     "phone",
     "order_id",
+    "order_link",
 ] as const;
+
+/** The text needs the customer's order page link, which has to be made first. */
+export const usesOrderLink = (content: string): boolean => content.includes("{order_link}");
 
 /** The extra placeholders an offer template may use. */
 export const OFFER_TEMPLATE_VARIABLES = ["original_price", "discounted_price", "discount_percent"] as const;
 
-export function fillMessageTemplate(content: string, order: Order, { discountPercent, customPrice }: FillTemplateOptions): string {
+export function fillMessageTemplate(content: string, order: Order, { discountPercent, customPrice, orderLink = "" }: FillTemplateOptions): string {
     const items = mergeOrderItems(order.items);
     const productDisplay =
         items.length === 0 ? "المنتج" : items.length === 1 ? items[0].name : items.map((item) => item.name).join(" + ");
@@ -64,6 +70,7 @@ export function fillMessageTemplate(content: string, order: Order, { discountPer
 
     const filled = content
         .replace(/\{customer_name\}/g, order.customer_name || "")
+        .replace(/\{order_link\}/g, orderLink)
         .replace(/\{order_id\}/g, order.order_id || "")
         .replace(/\{sequence_number\}/g, order.sequence_number?.toString() || getBaseOrderId(order.order_id))
         .replace(/\{product\}/g, productDisplay)

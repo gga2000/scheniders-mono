@@ -67,6 +67,10 @@ export function useDescribeNotification(): (n: DescribableNotification) => strin
                         { count, status: to ? orderStatusLabel(to) : "" },
                     );
                 }
+                case "order.shopper_request": {
+                    const request = payloadText(n, "request");
+                    return t("notifications.msgShopperRequest", { ref, request: request ? t(`orders.shopperRequest.title.${request}`) : "" });
+                }
                 case "order.sla_breached": {
                     const count = typeof n.payload.count === "number" ? n.payload.count : 0;
                     const hours = typeof n.payload.hours === "number" ? n.payload.hours : 2;
@@ -157,6 +161,10 @@ export function useDescribeNotification(): (n: DescribableNotification) => strin
                     return t("notifications.msgReview",
                         "New {rating}★ review on {ref}", { rating: rating ?? "?", ref });
                 }
+                case "customer.question_asked":
+                    return t("notifications.msgQuestion", { ref, preview: payloadText(n, "preview") ?? "" });
+                case "customer.wish_left":
+                    return t("notifications.msgWish", { preview: payloadText(n, "preview") ?? "" });
                 case "customer.cart_recovered": {
                     // Since 7 Dec only real comebacks are written, with the buyer's name.
                     const name = payloadText(n, "customer");

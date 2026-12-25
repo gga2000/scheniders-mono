@@ -122,7 +122,7 @@ export function OrderWindowDiscount({ subtotal, delivery, discount, rule, onRule
 
             {boxOpen && (
                 <div className="flex flex-wrap items-center gap-2">
-                    <div role="group" aria-label={t("orderWindow.discount.other")} className="inline-flex h-9 items-center rounded-xl border border-[var(--ow-line)] p-0.5">
+                    <div role="group" aria-label={t("orderWindow.discount.other")} data-slide-pick="" className="inline-flex h-9 items-center rounded-xl border border-[var(--ow-line)] p-0.5 [--pick-bg:var(--ow-on)] [--pick-radius:10px]">
                         {CUSTOM_MODES.map((option) => (
                             <button
                                 key={option}

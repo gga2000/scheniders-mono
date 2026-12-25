@@ -7,12 +7,17 @@
 // Any later change settles a pop at once (the cleanup): a fall — a direct
 // order retiring the line — leaves it settled, and another add re-pops it
 // for a full CART_BUMP_MS.
+// When a copy of the photo is on its way to the cart (cart-flight), the badge
+// pops as it lands.
 
 import { useEffect, useRef, useState } from "react";
 import { useCart } from "./cart-store";
 
 /** How long the badge stays popped. */
 export const CART_BUMP_MS = 300;
+
+/** When the last flight lands (performance.now()). Here, not in cart-flight, so the header does not load the flight. */
+export const cartFlight = { landsAt: 0 };
 
 export function useCartBump(): boolean {
   const count = useCart((s) => s.getItemCount());
@@ -22,10 +27,13 @@ export function useCartBump(): boolean {
     const was = prev.current;
     prev.current = { count, loaded: useCart.persist.hasHydrated() };
     if (!was.loaded || count <= was.count) return;
-    setBumped(true);
-    const handle = setTimeout(() => setBumped(false), CART_BUMP_MS);
+    const wait = Math.max(0, cartFlight.landsAt - performance.now());
+    if (wait === 0) setBumped(true);
+    const pop = wait === 0 ? undefined : setTimeout(() => setBumped(true), wait);
+    const settle = setTimeout(() => setBumped(false), wait + CART_BUMP_MS);
     return () => {
-      clearTimeout(handle);
+      clearTimeout(pop);
+      clearTimeout(settle);
       setBumped(false);
     };
   }, [count]);

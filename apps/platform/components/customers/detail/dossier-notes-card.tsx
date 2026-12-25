@@ -1,6 +1,5 @@
 "use client";
 
-import { motion } from "framer-motion";
 import { StickyNote, Plus, Trash2 } from "lucide-react";
 import { useLanguage } from "@/hooks/use-language";
 import { formatBaghdadDate } from "@/lib/customer-format";
@@ -79,12 +78,9 @@ export function DossierNotesCard({ notes, onAddNote }: DossierNotesCardProps) {
                 className="space-y-2.5 max-h-[240px] overflow-y-auto pr-2"
                 style={{ scrollbarWidth: "thin", scrollbarColor: "var(--card-border) transparent" }}
             >
-                {entries.map((entry, i) => (
-                    <motion.div
+                {entries.map((entry) => (
+                    <div
                         key={entry.id}
-                        initial={{ opacity: 0, x: -8 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        transition={{ delay: i * 0.05 }}
                         className="group/note bg-muted/30 px-4 py-3 rounded-xl relative"
                     >
                         <div className="flex items-start justify-between gap-3 mb-2">
@@ -103,7 +99,7 @@ export function DossierNotesCard({ notes, onAddNote }: DossierNotesCardProps) {
                         <p dir="auto" className="text-sm text-foreground font-medium leading-relaxed whitespace-pre-wrap wrap-break-word text-left">
                             {entry.note}
                         </p>
-                    </motion.div>
+                    </div>
                 ))}
             </div>
 

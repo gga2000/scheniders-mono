@@ -39,6 +39,8 @@ import {
     TrendingUp,
 } from "lucide-react";
 import { DensityToggle } from "@/components/products/density-toggle";
+import { ProductSortSelect } from "@/components/products/product-sort-select";
+import { useBorderBoxHeight } from "@/hooks/use-border-box-height";
 import { ViewModeSwitcher } from "@/components/products/view-mode-switcher";
 import { formatCount, formatIQD, maskIQD } from "@/lib/utils";
 import { cn } from "@/lib/utils";
@@ -51,7 +53,8 @@ import { ProductCapCard } from "@/components/plans/product-cap-card";
 import { parseFilterParam } from "@/lib/product-filter-param";
 import { useLinkedProductSearch } from "@/hooks/use-linked-product-search";
 import { hasStockWithoutCost } from "@/lib/products/missing-cost";
-import { AdvancedFilters, EMPTY_ADVANCED_FILTERS, FilterValues } from "@/components/products/advanced-filters";
+import { sortProducts } from "@/lib/products/sort-products";
+import { AdvancedFilters, EMPTY_ADVANCED_FILTERS, FilterValues, NO_CATEGORY } from "@/components/products/advanced-filters";
 import { ActiveFilterPills } from "@/components/products/active-filter-pills";
 import { FilterBottomSheet } from "@/components/products/filter-bottom-sheet";
 import { ProductDeleteDialog } from "@/components/products/product-delete-dialog";
@@ -174,6 +177,7 @@ function ProductsContent() {
     const viewMode = storedViewMode === "heatmap" && (!canManageProducts || !analyticsPro.allowed) ? "grid" : storedViewMode;
     const setViewMode = useProductStore((s) => s.setViewMode);
     const sortBy = useProductStore((s) => s.sortBy);
+    const sortReversed = useProductStore((s) => s.sortReversed);
     const showInsights = useProductStore((s) => s.showInsights);
     const setShowInsights = useProductStore((s) => s.setShowInsights);
     const setSortBy = useProductStore((s) => s.setSortBy);
@@ -202,7 +206,9 @@ function ProductsContent() {
     const [isMobileFilterOpen, setIsMobileFilterOpen] = useState(false);
     const [isFilterStuck, setIsFilterStuck] = useState(false);
     const filterSentinelRef = useRef<HTMLDivElement>(null);
+    const { ref: toolbarRef, height: toolbarHeight } = useBorderBoxHeight<HTMLDivElement>();
     const urlSyncInitialized = useRef(false);
+    const writtenFilterParams = useRef(new Set<string>());
 
     useEffect(() => {
         const el = filterSentinelRef.current;
@@ -233,16 +239,21 @@ function ProductsContent() {
         staleTime: 60 * 1000,
     });
 
-    // URL → state hydrate (once on mount): ?view=<mode> and ?filters=<base64 json>
+    // URL → state: ?view=<mode> once on mount, ?filters=<base64 json> on mount
+    // and again when a link inside the page (Categories: "no category") brings
+    // new ones. Values this page wrote itself are skipped, so a slow URL update
+    // never undoes a newer filter.
     useEffect(() => {
-        if (urlSyncInitialized.current || !searchParams) return;
-        urlSyncInitialized.current = true;
-        const viewParam = searchParams.get("view");
-        const validViews: readonly ViewMode[] = ["grid", "list", "category", "kanban", "heatmap"];
-        const requestedView = validViews.find((view) => view === viewParam);
-        if (requestedView) setViewMode(requestedView);
+        if (!searchParams) return;
+        if (!urlSyncInitialized.current) {
+            urlSyncInitialized.current = true;
+            const viewParam = searchParams.get("view");
+            const validViews: readonly ViewMode[] = ["grid", "list", "category", "kanban", "heatmap"];
+            const requestedView = validViews.find((view) => view === viewParam);
+            if (requestedView) setViewMode(requestedView);
+        }
         const filterParam = searchParams.get("filters");
-        if (filterParam) {
+        if (filterParam && !writtenFilterParams.current.has(filterParam)) {
             const decoded = parseFilterParam(filterParam);
             if (decoded) setAdvancedFilters(decoded);
         }
@@ -259,7 +270,9 @@ function ProductsContent() {
             params.delete("view");
         }
         if (advancedFilters) {
-            params.set("filters", btoa(JSON.stringify(advancedFilters)));
+            const encoded = btoa(JSON.stringify(advancedFilters));
+            writtenFilterParams.current.add(encoded);
+            params.set("filters", encoded);
         } else {
             params.delete("filters");
         }
@@ -325,7 +338,10 @@ function ProductsContent() {
             if (!advancedFilters.showArchived) {
                 result = result.filter((p) => !p.is_archived);
             }
-            if (advancedFilters.categoryId) {
+            if (advancedFilters.categoryId === NO_CATEGORY) {
+                const curated = new Set((categoryMemberships ?? []).map((m) => m.product_id));
+                result = result.filter((p) => !p.category_id && !curated.has(p.id));
+            } else if (advancedFilters.categoryId) {
                 const categoryId = advancedFilters.categoryId;
                 const curated = curatedIdsByCategory.get(categoryId);
                 result = result.filter((p) => p.category_id === categoryId || !!curated?.has(p.id));
@@ -359,34 +375,15 @@ function ProductsContent() {
 
         // Collapse filler unless asked for — or unless a search is running, in
         // which case hiding a name the user just typed would be a lie. The "no
-        // cost yet" filter is a to-do list (the Finances page counts filler too),
-        // so it shows every product it matched.
-        result = applyFillerVisibility(result, { showFiller, searching: !!searchQuery || !!advancedFilters?.missingCost });
+        // cost yet" and "no category" filters are to-do lists (the page that
+        // links to them counts filler too), so they show every product they matched.
+        const isTodo = !!advancedFilters?.missingCost || advancedFilters?.categoryId === NO_CATEGORY;
+        result = applyFillerVisibility(result, { showFiller, searching: !!searchQuery || isTodo });
 
-        // Sort
-        result = [...result].sort((a, b) => {
-            switch (sortBy) {
-                case "revenue":
-                    return (b.total_revenue || 0) - (a.total_revenue || 0);
-                case "price":
-                    return b.price - a.price;
-                case "stock":
-                    return b.stock_quantity - a.stock_quantity;
-                case "lowStock":
-                    return a.stock_quantity - b.stock_quantity;
-                case "newest":
-                    return (b.created_at ?? "").localeCompare(a.created_at ?? "");
-                case "name":
-                    return a.name.localeCompare(b.name, language);
-                case "displayOrder":
-                    return (a.display_order || 0) - (b.display_order || 0);
-                default: // "sales"
-                    return (b.times_sold || 0) - (a.times_sold || 0);
-            }
-        });
-
-        return result;
-    }, [products, searchQuery, sortBy, advancedFilters, tagMemberIds, showFiller, curatedIdsByCategory, language]);
+        // Margin is cost: someone who can't see cost never gets a list ordered by it.
+        const by = sortBy === "margin" && !canSeeCost ? "sales" : sortBy;
+        return sortProducts(result, { by, reversed: sortReversed, locale: language });
+    }, [products, searchQuery, sortBy, sortReversed, canSeeCost, advancedFilters, tagMemberIds, showFiller, curatedIdsByCategory, categoryMemberships, language]);
 
     // A selection never outlives what is on screen: bulk price, archive and
     // delete act on the selected ids, so one hidden by a search or filter
@@ -827,7 +824,8 @@ function ProductsContent() {
         <PageTransition>
             <div className={cn("bidi-text min-h-screen p-6 md:p-8", selectedIds.size > 0 && "pb-32 md:pb-32")}>
                 <div className="space-y-6">
-                    {/* Page Header */}
+                    {/* Page Header: the other tabs carry their own (ProductsTabHeader). */}
+                    {activeTab === "products" && (
                     <div
                         className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 lg:gap-6 flex-wrap"
                     >
@@ -837,7 +835,7 @@ function ProductsContent() {
                                 <span className="truncate">{t("products.title")}</span>
                             </h1>
                             <div className="flex items-center gap-1.5 flex-wrap">
-                                {activeTab === "products" && filteredProducts.length > 0 && (
+                                {filteredProducts.length > 0 && (
                                     <button
                                         type="button"
                                         onClick={handleSelectAll}
@@ -978,6 +976,7 @@ function ProductsContent() {
                             )}
                         </div>
                     </div>
+                    )}
 
                     {/* Mobile Tabs */}
                     <div className="md:hidden flex bg-[var(--background)] p-1 rounded-2xl border border-[var(--card-border)] w-fit max-w-full overflow-x-auto scrollbar-hide">
@@ -1048,7 +1047,7 @@ function ProductsContent() {
                             <div ref={filterSentinelRef} aria-hidden className="h-px -mb-6" />
 
                             {/* Filters & Search Bar — sticky primary toolbar (constant height, no layout shift) */}
-                            <div className="sticky top-0 z-(--z-page-sticky) mb-3 pt-3 pb-3 bg-background/85 backdrop-blur-md rounded-b-2xl">
+                            <div ref={toolbarRef} className="sticky top-0 z-(--z-page-sticky) mb-3 pt-3 pb-3 bg-background/85 backdrop-blur-md rounded-b-2xl">
                             <div
                                 className={cn(
                                     "pastel-card px-5 py-3 transition-shadow duration-200",
@@ -1105,25 +1104,7 @@ function ProductsContent() {
                                         {/* Density + Group-by-category — card grid only */}
                                         {viewMode === "grid" && <DensityToggle />}
 
-                                        {/* Sort Dropdown */}
-                                        <div className="relative">
-                                            <select
-                                                aria-label={t("products.variants.sortBy")}
-                                                value={sortBy}
-                                                onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
-                                                className="block h-10 appearance-none pl-4 pr-10 text-sm bg-[var(--background)] border border-[var(--card-border)] rounded-xl text-foreground focus:outline-none focus:ring-2 focus:ring-[var(--pastel-yellow)] transition-all cursor-pointer"
-                                            >
-                                                <option value="sales">{t("products.bestSelling")}</option>
-                                                <option value="revenue">{t("products.highestRevenue")}</option>
-                                                <option value="price">{t("products.highestPrice")}</option>
-                                                <option value="stock">{t("products.highestStock")}</option>
-                                                <option value="lowStock">{t("products.lowestStock")}</option>
-                                                <option value="newest">{t("products.newestFirst")}</option>
-                                                <option value="name">{t("products.sortByName")}</option>
-                                                <option value="displayOrder">{t("products.customOrder")}</option>
-                                            </select>
-                                            <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted pointer-events-none" />
-                                        </div>
+                                        <ProductSortSelect canSeeCost={canSeeCost} />
                                     </div>
                                 </div>
                             </div>
@@ -1226,6 +1207,7 @@ function ProductsContent() {
                                     onDelete={canManageProducts ? handleDeleteProduct : undefined}
                                     onVisibilityToggle={handleVisibilityToggle}
                                     onReorder={sortBy === "displayOrder" && canEditProducts ? handleReorder : undefined}
+                                    stickyTop={toolbarHeight}
                                 />
                             ) : viewMode === "category" ? (
                                 <CategoryGroupedView

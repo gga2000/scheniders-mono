@@ -174,6 +174,7 @@ export const STRINGS = {
         setting_delivery_times: { en: "Delivery times", ar: "مواعيد التوصيل", ku: "کاتەکانی گەیاندن" },
         setting_kids_sizes: { en: "Sizes & gift wrap", ar: "القياسات والتغليف", ku: "قەبارە و پێچانەوە" },
         setting_booking: { en: "Bookings & hours", ar: "الحجوزات وأوقات الدوام", ku: "کاتگرتن و کاتی کارکردن" },
+        setting_finding: { en: "Helping shoppers", ar: "مساعدة الزبون", ku: "یارمەتیدانی کڕیار" },
         setting_single_product: { en: "One-product home", ar: "واجهة منتج واحد", ku: "سەرەکی یەک بەرهەم" },
         setting_template_updates: { en: "Template updates", ar: "تحديثات القالب", ku: "نوێکارییەکانی ڕووکار" },
         setting_custom_pages: { en: "Custom pages", ar: "صفحات مخصّصة", ku: "پەڕە تایبەتەکان" },
@@ -796,6 +797,12 @@ export const STRINGS = {
         },
         days_ahead: { en: "Days shoppers can choose", ar: "كم يوم قدّام يكدر يختار الزبون", ku: "چەند ڕۆژ کڕیار دەتوانێت هەڵبژێرێت" },
         days_ahead_hint: { en: "Counting today. From 1 to 14.", ar: "ويا اليوم. من 1 إلى 14.", ku: "لەگەڵ ئەمڕۆ. لە ١ تا ١٤." },
+        door_check: { en: "Shoppers may open the box before they pay", ar: "الزبون يفتح العلبة ويتأكد قبل ما يدفع", ku: "کڕیار دەتوانێت پێش پارەدان قوتووەکە بکاتەوە" },
+        door_check_hint: {
+            en: "Your store says so, and it shows on the shopper's door card. Turn it on only if your courier allows it.",
+            ar: "متجرك يكتبها، وتطلع بكارت الباب مال الزبون. شغّلها بس إذا شركة التوصيل تقبل.",
+            ku: "فرۆشگاکەت دەینووسێت و لە کارتی دەرگای کڕیاردا دەردەکەوێت. تەنها ئەگەر گەیاندنەکەت ڕێگەی پێبدات چالاکی بکە.",
+        },
         closed: { en: "Closed on", ar: "أيام العطلة", ku: "داخراوین لە" },
         closed_hint: { en: "Holidays and days off: no delivery is offered on these dates.", ar: "العطل والأيام اللي ما تشتغل بيها: ما ينعرض توصيل بهاي التواريخ.", ku: "پشووەکان: لەم ڕێکەوتانەدا گەیاندن نییە." },
         add_closed: { en: "Add date", ar: "ضيف تاريخ", ku: "ڕێکەوت زیاد بکە" },
@@ -907,6 +914,43 @@ export const STRINGS = {
         threshold: { en: "Spend at least (IQD)", ar: "أقل مبلغ للطلب (د.ع)", ku: "لانیکەم بخەرجێنە (دینار)" },
         threshold_hint: { en: "Item subtotal, before delivery. The gift itself never counts toward it.", ar: "مجموع المنتجات قبل التوصيل. الهدية نفسها ما تنحسب.", ku: "کۆی کاڵاکان پێش گەیاندن." },
         incomplete: { en: "Not live yet — the store will not promise a gift until all three are set.", ar: "بعدها مو شغّالة. المتجر ما يعرض الهدية حتى تكمّل الحقول الثلاثة.", ku: "هێشتا کارا نییە — فرۆشگا بەڵێنی دیاری نادات هەتا هەرسێکیان دانەنرێن." },
+    },
+    finding: {
+        intro: {
+            en: "Small parts that help a shopper reach the product they want, and ask you about it.",
+            ar: "أجزاء صغيرة توصّل الزبون للمنتج اللي يريده، وتخلّيه يسألك عنه.",
+            ku: "بەشی بچووک کە یارمەتی کڕیار دەدەن بگاتە بەرهەمەکە و پرسیارت لێ بکات.",
+        },
+        ads: { en: "Saw it in an ad?", ar: "شفته بالإعلان؟", ku: "لە ڕیکلامدا بینیت؟" },
+        ads_hint: {
+            en: "Your home page shows the products in the Meta ads you're running now. They come in by themselves if your ads are linked, and leave when the ad stops.",
+            ar: "الصفحة الرئيسية تعرض المنتجات اللي إعلانات ميتا مالتها شغالة هسه. تنزل وحدها إذا إعلاناتك مربوطة، وتروح من يوكف الإعلان.",
+            ku: "پەڕەی سەرەکی ئەو بەرهەمانە پیشان دەدات کە ئێستا ڕیکلامی مێتایان هەیە.",
+        },
+        ads_pick: { en: "Add products yourself", ar: "ضيف منتجات بيدك", ku: "خۆت بەرهەم زیاد بکە" },
+        ads_pick_hint: {
+            en: "For TikTok or any other ad. They show first, up to {max}, until you take them out.",
+            ar: "لإعلانات تيك توك أو غيرها. تطلع بالأول، لحد {max}، وتبقى لحد ما تشيلها.",
+            ku: "بۆ ڕیکلامی تیکتۆک یان هی تر. سەرەتا دەردەکەون، تا {max}.",
+        },
+        seen: { en: "What they saw lately", ar: "شفتها قبل شوية", ku: "ئەوانەی پێش کەمێک بینیویەتی" },
+        seen_hint: {
+            en: "A shopper finds the last products they opened without searching. The list stays on their phone and they can clear it.",
+            ar: "الزبون يلكى آخر منتجات فتحها بدون ما يدوّر. القائمة تبقى بموبايله ويكدر يمسحها.",
+            ku: "کڕیار دوایین بەرهەمەکان دەبینێتەوە بەبێ گەڕان. لیستەکە لە مۆبایلەکەی دەمێنێتەوە.",
+        },
+        wishes: { en: "Didn't find it", ar: "ما لكيته", ku: "نەیدۆزییەوە" },
+        wishes_hint: {
+            en: "When a search finds nothing, the shopper sees what is close to it and can write what they want. You see it under Store, Questions & requests.",
+            ar: "إذا البحث ما لكى شي، الزبون يشوف القريب منه ويكدر يكتب شنو يريد. يوصلك بالمتجر، الأسئلة والطلبات.",
+            ku: "کاتێک گەڕان هیچ نادۆزێتەوە، کڕیار دەتوانێت بنووسێت چی دەوێت.",
+        },
+        questions: { en: "Product questions", ar: "أسئلة عن المنتج", ku: "پرسیار دەربارەی بەرهەم" },
+        questions_hint: {
+            en: "Shoppers ask on the product page and you answer from Store, Questions & requests. Switch it on if somebody answers every day.",
+            ar: "الزبون يسأل بصفحة المنتج وتجاوبه من المتجر، الأسئلة والطلبات. شغّله إذا أكو أحد يجاوب كل يوم.",
+            ku: "کڕیار لە پەڕەی بەرهەم پرسیار دەکات و تۆ وەڵام دەدەیتەوە. ئەگەر کەسێک هەموو ڕۆژ وەڵام دەداتەوە پێی بکە.",
+        },
     },
     single_product: {
         intro: {
@@ -1912,7 +1956,7 @@ export const STRINGS = {
         ship_default_fee: { en: "Default fee", ar: "الأجرة الافتراضية", ku: "کرێی بنەڕەتی" },
         ship_override_col: { en: "Governorate", ar: "المحافظة", ku: "پارێزگا" },
         ship_override_placeholder: { en: "default", ar: "الافتراضي", ku: "بنەڕەت" },
-        ship_unset_warning: { en: "Delivery fees are not set. Until they are, the platform charges a flat 5,000 IQD and waives it above 75,000 — figures you did not choose. Pick an option below.", ar: "أجور التوصيل مو محددة. لحد ما تحددها، المنصة تحسب 5,000 د.ع ثابتة وتعفيها فوق 75,000 — أرقام انت ما اخترتها. اختار وحدة جوّه.", ku: "کرێی گەیاندن دیاری نەکراوە. تاکو دیاری دەکەیت، پلاتفۆرمەکە 5,000 IQD وەردەگرێت و لەسەروو 75,000 چاوپۆشی دەکات — ژمارەی تۆ هەڵنەبژاردوون. خوارەوە هەڵبژێرە." },
+        ship_unset_warning: { en: "Delivery fees are not set. Until they are, the platform charges a flat 5,000 IQD everywhere, a figure you did not choose. Pick an option below.", ar: "أجور التوصيل مو محددة. لحد ما تحددها، المنصة تحسب 5,000 د.ع ثابتة لكل المحافظات، رقم انت ما اخترته. اختار وحدة جوّه.", ku: "کرێی گەیاندن دیاری نەکراوە. تاکو دیاری دەکەیت، پلاتفۆرمەکە 5,000 IQD بۆ هەموو پارێزگاکان وەردەگرێت، ژمارەیەک کە تۆ هەڵتنەبژاردووە. خوارەوە هەڵبژێرە." },
         ship_preview_heading: { en: "What a customer pays", ar: "اللي يدفعه الزبون", ku: "ئەوەی کڕیار دەیدات" },
         ship_preview_free: { en: "Free", ar: "مجاني", ku: "بەخۆڕایی" },
         ship_preview_free_everywhere: { en: "Delivery is free to every governorate, whatever the basket.", ar: "التوصيل مجاني لكل المحافظات مهما كانت قيمة السلة.", ku: "گەیاندن بۆ هەموو پارێزگاکان بەخۆڕاییە، بەهەر بڕێکی سەبەتە." },
@@ -2233,12 +2277,11 @@ export const STRINGS = {
             ku: "کڕیاران ئەم پەڕەیە دەبینن کە لە کرێی گەیاندن و پارەدان لە کاتی وەرگرتن و ژمارەکانی پەیوەندیت نووسراوە. کاتێک دەیانگۆڕیت خۆی نوێ دەبێتەوە.",
         },
         // Shipping page, while some governorate has no fee of the shop's.
-        // tFormat: {fee} {free}, the platform's flat fee and the order total
-        // it is free from (FLAT_DELIVERY_FEE_IQD, FREE_DELIVERY_THRESHOLD_IQD).
+        // tFormat: {fee}, the platform's flat fee (FLAT_DELIVERY_FEE_IQD).
         default_fees: {
-            en: "Where you have not set a delivery fee, this page states the platform's defaults, the ones the checkout applies there: delivery costs {fee} IQD, and it is free on orders of {free} IQD or more. Set your own under «Delivery fees».",
-            ar: "المحافظات اللي ما حددت إلها أجرة توصيل، هاي الصفحة تكتب إلها أجور المنصة الافتراضية، وهي نفسها اللي تنحسب على الزبون بالسلة: أجرة التوصيل {fee} د.ع، ويصير مجاني إذا مجموع الطلب {free} د.ع أو أكثر. حدد أجورك من «أجور التوصيل».",
-            ku: "بۆ ئەو پارێزگایانەی کرێی گەیاندنت بۆ دیاری نەکردوون، ئەم پەڕەیە کرێ بنەڕەتییەکانی پلاتفۆرمەکە دەنووسێت، هەمان ئەوانەی لە سەبەتەکەدا لە کڕیار وەردەگیرێن: کرێی گەیاندن {fee} د.ع، و بەخۆڕاییە ئەگەر کۆی داواکاری {free} د.ع یان زیاتر بێت. کرێکانی خۆت لە «کرێی گەیاندن» دیاری بکە.",
+            en: "Where you have not set a delivery fee, this page states the platform's default, the one the checkout applies there: delivery costs {fee} IQD. Set your own under «Delivery fees».",
+            ar: "المحافظات اللي ما حددت إلها أجرة توصيل، هاي الصفحة تكتب إلها أجرة المنصة الافتراضية، وهي نفسها اللي تنحسب على الزبون بالسلة: أجرة التوصيل {fee} د.ع. حدد أجورك من «أجور التوصيل».",
+            ku: "بۆ ئەو پارێزگایانەی کرێی گەیاندنت بۆ دیاری نەکردوون، ئەم پەڕەیە کرێی بنەڕەتیی پلاتفۆرمەکە دەنووسێت، هەمان ئەوەی لە سەبەتەکەدا لە کڕیار وەردەگیرێت: کرێی گەیاندن {fee} د.ع. کرێکانی خۆت لە «کرێی گەیاندن» دیاری بکە.",
         },
         returns_no_window: {
             en: "This page names no return window. If you take orders back, write your own text and say for how long.",

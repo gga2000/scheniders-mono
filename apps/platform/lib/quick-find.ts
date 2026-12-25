@@ -1,5 +1,5 @@
 import type { ComponentType } from "react";
-import { Languages, Moon, Paintbrush, Plus, Settings, ShoppingCart, Star, Tag, UserPlus } from "lucide-react";
+import { Languages, MessageCircleQuestion, Moon, Paintbrush, Plus, Settings, ShoppingCart, Star, Tag, UserPlus } from "lucide-react";
 import { normalizeArabic } from "@scheniders/shared/arabic-search";
 import type { NAV_SECTIONS } from "@/lib/nav-sections";
 import { ORDER_STATUSES, type OrderStatusKey } from "@/lib/order-status-labels";
@@ -44,6 +44,7 @@ const PAGE_KEYWORDS: Readonly<Record<string, readonly string[]>> = {
     "/dashboard": ["dashboard", "home", "الرئيسية", "احصائيات"],
     "/orders": ["orders", "طلبيات"],
     "/customers": ["customers", "clients", "زباين", "زبائن", "زبون"],
+    "/customers/win-back": ["win back", "quiet customers", "whatsapp", "رجع زباين", "زباين ساكتين", "واتساب"],
     "/bookings": ["bookings", "appointments", "حجز", "مواعيد"],
     "/products": ["products", "stock", "inventory", "مخزون", "بضاعة", "ستوك"],
     "/products?tab=categories": ["categories", "اقسام"],
@@ -71,6 +72,7 @@ const PAGE_KEYWORDS: Readonly<Record<string, readonly string[]>> = {
 const STORE_PAGES: readonly QuickFindEntry[] = [
     { id: "/store/edit", kind: "page", label: "nav.storeEditor", parent: "nav.store", href: "/store/edit", icon: Paintbrush, keywords: ["editor", "design", "تصميم", "تعديل المتجر"] },
     { id: "/store/reviews", kind: "page", label: "nav.reviews", parent: "nav.store", href: "/store/reviews", icon: Star, keywords: ["reviews", "ratings", "تقييم"] },
+    { id: "/store/questions", kind: "page", label: "nav.shopperMessages", parent: "nav.store", href: "/store/questions", icon: MessageCircleQuestion, keywords: ["questions", "requests", "سؤال", "اسئلة", "ما لكوه"] },
     { id: "/store/recovery", kind: "page", label: "nav.recovery", parent: "nav.store", href: "/store/recovery", icon: ShoppingCart, keywords: ["abandoned", "cart", "recovery", "سلة", "سلات"] },
 ];
 
