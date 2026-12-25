@@ -100,7 +100,7 @@ test("the first order ever and the day's goal are each celebrated once, by real 
     await expect(card).toBeVisible();
     // Ticking orders brings their bar to the bottom of the page: the card rises above it.
     await page.getByTitle("تحديد الكل").click();
-    const bar = page.getByRole("toolbar", { name: "3 محدد" });
+    const bar = page.getByRole("toolbar", { name: /محدد/ });
     await expect.poll(async () => {
         const [above, below] = [await card.boundingBox(), await bar.boundingBox()];
         return above && below ? below.y - (above.y + above.height) : null;

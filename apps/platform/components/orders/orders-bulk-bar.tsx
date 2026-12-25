@@ -88,10 +88,11 @@ export function OrdersBulkBar({ selectedCount, actions, onSendTemplate, onClear,
     }, [open, setBottomInset]);
 
     return (
-        // As wide as the page beside the sidebar, so the bar is centred on the orders.
+        // As wide as the page beside the sidebar, so the bar is centred on the orders. A menu or
+        // window that takes the page's scrollbar away leaves its width empty here: the bar stays put.
         <div
             ref={place}
-            className="@container pointer-events-none fixed inset-x-0 bottom-5 z-40 flex justify-center pl-[calc(var(--app-sidebar-gutter,0px)+0.75rem)] pr-3 max-md:bottom-24"
+            className="@container pointer-events-none fixed inset-x-0 bottom-5 z-40 flex justify-center pl-[calc(var(--app-sidebar-gutter,0px)+0.75rem)] pr-[calc(var(--removed-body-scroll-bar-size,0px)+0.75rem)] max-md:bottom-24"
         >
             <AnimatePresence>
                 {open && (
