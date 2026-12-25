@@ -78,11 +78,12 @@ export function ProductEditorPage({ product, mode, defaultIsSupply = false, read
     // show (name, photo, price, stock), and the guide follows what is typed.
     const guideStep = useGuideSetup((s) => s.step);
     const setProductDraft = useGuideSetup((s) => s.setProductDraft);
-    const guideFocus = mode === "create" && guideStep === "product" && !formData.is_supply;
+    const guideFollows = guideStep === "product" && !formData.is_supply;
+    const guideFocus = guideFollows && mode === "create";
     const { name: draftName, image_url: draftImage, price: draftPrice, stock_quantity: draftStock } = formData;
     useEffect(() => {
-        setProductDraft(guideFocus ? { name: draftName, imageUrl: draftImage, price: draftPrice, stock: draftStock } : null);
-    }, [guideFocus, draftName, draftImage, draftPrice, draftStock, setProductDraft]);
+        setProductDraft(guideFollows ? { name: draftName, imageUrl: draftImage, price: draftPrice, stock: draftStock } : null);
+    }, [guideFollows, draftName, draftImage, draftPrice, draftStock, setProductDraft]);
     useEffect(() => () => setProductDraft(null), [setProductDraft]);
 
     // A refused save opens the folded row that holds the field, then focuses it,
@@ -231,7 +232,7 @@ export function ProductEditorPage({ product, mode, defaultIsSupply = false, read
     };
 
     return (
-        <div className="min-h-screen bg-[var(--background)] [&_:focus-visible]:outline-[color:var(--foreground)]!">
+        <div className="bidi-text min-h-screen bg-[var(--background)] [&_:focus-visible]:outline-[color:var(--foreground)]!">
             <ProductEditorHeader
                 productName={formData.name}
                 mode={mode}

@@ -62,7 +62,7 @@ export function DensityToggle() {
             <DropdownMenu.Trigger asChild>
                 <button
                     type="button"
-                    className="flex items-center gap-2 px-3 py-2 text-sm bg-[var(--background)] border border-[var(--card-border)] rounded-xl text-foreground hover:bg-[var(--card-bg)] transition-colors"
+                    className="flex h-10 items-center gap-2 px-3 text-sm bg-[var(--background)] border border-[var(--card-border)] rounded-xl text-foreground hover:bg-[var(--card-bg)] transition-colors"
                 >
                     <SlidersHorizontal className="w-4 h-4 text-muted" />
                     <span>{t(current.labelKey)}</span>

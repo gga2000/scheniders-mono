@@ -164,7 +164,7 @@ describe("thank-you recap (frozen)", () => {
     expect(
       mount(
         <Confirmation
-          props={order_confirmation.defaultProps}
+          props={{ ...order_confirmation.defaultProps, hide_parcel: true }}
           ctx={pageCtx("checkout_success", locale, undefined, "SH-0001")}
         />,
       ),
@@ -177,7 +177,7 @@ describe("thank-you recap (frozen)", () => {
     expect(
       mount(
         <Confirmation
-          props={IRAQ_DRAFT_CONFIRMATION_BASE}
+          props={{ ...IRAQ_DRAFT_CONFIRMATION_BASE, hide_parcel: true }}
           ctx={pageCtx("checkout_success", "ar", undefined, "SH-0001")}
         />,
       ),

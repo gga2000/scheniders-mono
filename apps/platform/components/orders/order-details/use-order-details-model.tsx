@@ -23,6 +23,7 @@ import { usePermission } from "@/hooks/use-permission";
 import { PERMISSIONS } from "@/lib/permissions";
 import { useStatusLabel } from "@/hooks/use-status-label";
 import { useRecordContact } from "@/hooks/use-record-contact";
+import { useKeptOrderEdit } from "@/hooks/use-kept-order-edit";
 import { usePrimeEditReview } from "./use-prime-edit-review";
 import { authedFetch } from "@/lib/authed-fetch";
 import { useCloseOrder } from "@/hooks/use-close-order";
@@ -90,6 +91,9 @@ export function useOrderDetailsModel(props: OrderDetailsModalProps) {
         isSaving,
         formData,
         setFormData,
+        baseline,
+        savedFields,
+        startEditing,
         handleEdit,
         handleCancel,
         handleSave,
@@ -120,6 +124,8 @@ export function useOrderDetailsModel(props: OrderDetailsModalProps) {
         // The wide window shows the rule and lets it follow the products; the phone sheet keeps the stored amount.
         discountFollowsItems: !isMobile,
     });
+
+    const { hasUnsavedEdits, broughtBack } = useKeptOrderEdit({ order, open, isEditing, changes, baseline, discountRule, savedFields, startEditing });
 
     const primeEdit = usePrimeEditReview({ order, formData: changes, isEditing, handleSave });
 
@@ -188,15 +194,6 @@ export function useOrderDetailsModel(props: OrderDetailsModalProps) {
         }
         handleStatusChangeForm(newStatus, setOrder);
     };
-
-    // What the form held when editing began, so the window can say that
-    // something is waiting to be saved. Set and cleared while rendering, the
-    // React way to follow a value without an effect.
-    const [editSeed, setEditSeed] = useState<Partial<Order> | null>(null);
-    if (isEditing && editSeed === null) setEditSeed(formData);
-    if (!isEditing && editSeed !== null) setEditSeed(null);
-    const hasUnsavedEdits = editSeed !== null
-        && (Object.keys(formData) as (keyof Order)[]).some((key) => JSON.stringify(formData[key]) !== JSON.stringify(editSeed[key]));
 
     // Quick action buttons config - Complete status list
     const quickActions = [
@@ -479,6 +476,7 @@ export function useOrderDetailsModel(props: OrderDetailsModalProps) {
         setCloseDialog,
         closeOrder,
         hasUnsavedEdits,
+        broughtBack,
         pager,
         quickActions,
         showCreateOrderModal,

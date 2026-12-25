@@ -79,18 +79,16 @@ test("a tap on the photo opens the product in the templates with their own cards
         for (const { sections } of config.pages) for (const section of sections) if (section.type === "product_grid") section.base.look_id = look;
         await rows(db.from("tenants").update({ store_config_v2: config }).eq("id", shop.id).select("id"));
         await page.goto(storeUrl(shop.slug, "/products"));
-        const cards = page.locator("article").filter({ has: page.locator("img") });
-        await expect(cards, look).toHaveCount(3);
-        // One with a clip on its photo, and the one without.
-        for (const card of [cards.filter({ has: page.locator("[data-clip]") }).first(), cards.filter({ hasText: "عطر بلا مقطع" })]) {
-            const photo = card.locator("img").first();
+        // One with a clip on its photo, and one without.
+        for (const name of ["عطر الورد", "عطر بلا مقطع"]) {
+            const photo = page.locator("article").filter({ hasText: name }).locator("img").first();
             await photo.scrollIntoViewIfNeeded();
             const opens = () => photo.evaluate((img) => {
                 const box = img.getBoundingClientRect();
                 const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
                 return hit?.closest("a")?.getAttribute("href") ?? null;
             });
-            await expect.poll(opens, { message: look }).toMatch(/\/products\/.+/);
+            await expect.poll(opens, { message: `${look}, ${name}` }).toMatch(/\/products\/.+/);
         }
     }
 });

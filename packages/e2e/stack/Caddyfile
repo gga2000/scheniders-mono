@@ -19,20 +19,18 @@
 	handle_path /auth/v1/* {
 		import backend 54324
 	}
-	# Live's gateway lets a page upload; the storage server alone does not.
-	@storage-preflight {
-		method OPTIONS
-		path /storage/v1/*
-	}
-	handle @storage-preflight {
-		header Access-Control-Allow-Origin *
-		header Access-Control-Allow-Methods "GET, POST, PUT, DELETE, HEAD"
-		header Access-Control-Allow-Headers "authorization, apikey, cache-control, content-type, x-client-info, x-upsert"
-		respond 204
-	}
+	# Storage says nothing about other origins itself; the hosted gateway does it, so a browser can upload.
 	handle_path /storage/v1/* {
-		header >Access-Control-Allow-Origin *
-		import backend 54325
+		header Access-Control-Allow-Origin *
+		@preflight method OPTIONS
+		handle @preflight {
+			header Access-Control-Allow-Methods "GET, POST, PUT, DELETE, OPTIONS"
+			header Access-Control-Allow-Headers "authorization, apikey, cache-control, content-type, x-client-info, x-upsert"
+			respond 204
+		}
+		handle {
+			import backend 54325
+		}
 	}
 	# up.sh waits on this: the API has read the schema and answers through the gateway.
 	handle /ready {

@@ -157,6 +157,14 @@ const serverSafeStorage = createJSONStorage<CartState>(() => {
   };
 });
 
+const addListeners = new Set<(item: CartItem) => void>();
+
+/** Calls `listener` each time a shopper puts something in the cart, just before the cart changes. */
+export function onCartAdd(listener: (item: CartItem) => void): () => void {
+  addListeners.add(listener);
+  return () => addListeners.delete(listener);
+}
+
 /**
  * Reads the saved cart in, unless that has happened. Every change to the cart
  * does this first: a button can answer a tap before <CartHydrator> has run, and
@@ -180,7 +188,8 @@ export const useCart = create<CartState>()(
         couponCode: null,
         coupon: null,
         setCoupon: (coupon) => set({ coupon, couponCode: coupon?.code ?? null }),
-        addItem: (item) =>
+        addItem: (item) => {
+          addListeners.forEach((listener) => listener(item));
           set((state) => {
             const existing = state.items.find((i) =>
               sameLine(i, item.product_id, item.variant_id, item.line_key),
@@ -198,7 +207,8 @@ export const useCart = create<CartState>()(
             return {
               items: [...state.items, item.quantity > MAX_LINE_QUANTITY ? repriced(item, item.quantity) : item],
             };
-          }),
+          });
+        },
         removeItem: (productId, variantId, lineKey) =>
           set((state) => ({
             items: state.items.filter((i) => !sameLine(i, productId, variantId, lineKey)),
