@@ -5,11 +5,9 @@ import { AnimatePresence, motion } from "framer-motion";
 import { useShallow } from "zustand/react/shallow";
 import { balooArabic } from "@/app/fonts/baloo";
 import { PhonePullRefresh } from "@/components/mobile/shell/phone-pull-refresh";
-import { OrderDetailsModal } from "@/components/orders/order-details-modal";
 import { OrderListPreviewStrip } from "@/components/orders/order-list-preview-strip";
 import { OrdersBlacklistNote } from "@/components/orders/orders-blacklist-note";
 import { StockTodayDialog } from "@/components/orders/stock-today-on-demand";
-import { WhatsAppTemplatePanel } from "@/components/orders/whatsapp-template-panel";
 import { useOrdersContext } from "@/components/providers/orders-provider";
 import { useOpening } from "@/hooks/use-first-text";
 import { useTextDir } from "@/hooks/use-language";
@@ -30,6 +28,7 @@ import { OrdersHeader } from "./orders-header";
 import { dropAll } from "./orders-narrowing";
 import { OrdersOutline } from "./orders-outline";
 import { OrdersTools } from "./orders-tools";
+import { OpenOrderWindow, TemplatesWindow, useOrdersWindows } from "./orders-windows";
 import { PhoneStatusDialogs } from "./phone-status-dialogs";
 import { RunFinish } from "./run/run-finish";
 import { RunProgress } from "./run/run-progress";
@@ -38,6 +37,7 @@ import { usePhoneOrdersList } from "./use-phone-orders-list";
 import { usePhoneStatusChanges } from "./use-phone-status-changes";
 
 export function MobileOrdersPage() {
+    useOrdersWindows();
     const dir = useTextDir();
     const { can } = usePermission();
     const {
@@ -172,7 +172,7 @@ export function MobileOrdersPage() {
             {/* The open order: one opened from the list or a link, or the one a run is at. */}
             <AnimatePresence>
                 {openOrder && (
-                    <OrderDetailsModal
+                    <OpenOrderWindow
                         key="open-order"
                         order={openOrder}
                         open
@@ -198,7 +198,7 @@ export function MobileOrdersPage() {
 
             {/* WhatsApp Template Panel */}
             {orderForTemplate && (
-                <WhatsAppTemplatePanel
+                <TemplatesWindow
                     order={orderForTemplate}
                     open={templatePanelOpen}
                     onClose={() => {

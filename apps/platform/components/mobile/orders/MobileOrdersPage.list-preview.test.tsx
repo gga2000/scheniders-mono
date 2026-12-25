@@ -37,6 +37,7 @@ vi.mock("@/components/orders/order-details-modal", () => ({
     ),
 }));
 vi.mock("@/components/orders/whatsapp-template-panel", () => ({ WhatsAppTemplatePanel: () => null }));
+vi.mock("@/hooks/use-warm-when-quiet", () => ({ useWarmWhenQuiet: () => {} }));
 vi.mock("@/hooks/use-stuck-in-transit", () => ({ useStuckInTransit: () => H.stuck }));
 vi.mock("@/hooks/use-prime-queues", () => ({ usePrimeQueues: () => H.prime, usePrimeQueuePending: () => H.queuePending }));
 vi.mock("@/hooks/use-shop-delivery-habit", () => ({ useShopChargesDelivery: () => false }));
@@ -239,22 +240,22 @@ describe("MobileOrdersPage without orders", () => {
 describe("MobileOrdersPage open order", () => {
     // A tapped phone alert is /orders?order=<id>: OrderSearchParamSync opens it
     // through the store. The page kept its own copy, so on a phone nothing opened.
-    it("shows the order opened from a link, and closing it closes it for good", () => {
+    it("shows the order opened from a link, and closing it closes it for good", async () => {
         render(<MobileOrdersPage />);
         expect(screen.queryByTestId("details")).toBeNull();
         act(() => useOrderStore.getState().openOrderDetails(o("tapped", "2026-12-24T07:00:00.000Z")));
-        expect(screen.getByTestId("details").textContent).toBe("tapped");
+        expect((await screen.findByTestId("details")).textContent).toBe("tapped");
         act(() => screen.getByTestId("details").click());
         expect(screen.queryByTestId("details")).toBeNull();
         expect(useOrderStore.getState().isModalOpen).toBe(false);
     });
 
-    it("offers the bin only to who may delete orders", () => {
+    it("offers the bin only to who may delete orders", async () => {
         for (const mayDelete of [true, false]) {
             H.mayDelete = mayDelete;
             render(<MobileOrdersPage />);
             act(() => useOrderStore.getState().openOrderDetails(o("tapped", "2026-12-24T07:00:00.000Z")));
-            expect(screen.getByTestId("details").dataset.canDelete).toBe(String(mayDelete));
+            expect((await screen.findByTestId("details")).dataset.canDelete).toBe(String(mayDelete));
             act(() => screen.getByTestId("details").click());
             cleanup();
         }
