@@ -13,7 +13,7 @@ import { AuthCardShell } from "@/components/auth/auth-card-shell";
 import { AuthHero } from "@/components/auth/auth-hero";
 import { ComputerSignInSlot } from "@/components/auth/computer-sign-in-slot";
 import { GoogleMark } from "@scheniders/ui/google-mark";
-import { LinkUsedNotice } from "@/components/auth/link-used-notice";
+import { EmailLinkNotice, readEmailLinkOutcome, type EmailLinkOutcome } from "@/components/auth/email-link-notice";
 import { ResendConfirmLink } from "@/components/auth/resend-confirm-link";
 import { emailProblem, loginErrorKey } from "@/lib/login-errors";
 import { devicePasskeyAvailable, registerPasskey, signInWithPasskey } from "@/lib/passkey-client";
@@ -64,12 +64,12 @@ function readReturnTo(): string {
 }
 
 /**
- * ?link=used: an email link that no longer works sent the owner here, most
- * often a sign-up link opened again on a second device. Login then says so and
- * does not carry a browser still signed in to some account into that account.
+ * ?link=…: an email link that signed nobody in sent the owner here, most often
+ * a confirm link opened on a second device. Login then says what became of it
+ * and does not carry a browser still signed in to some account into that account.
  */
-function readLinkUsed(): boolean {
-    return new URLSearchParams(window.location.search).get("link") === "used";
+function readEmailLink(): EmailLinkOutcome | null {
+    return readEmailLinkOutcome(window.location.search);
 }
 
 /** The address does not change while the page is open, so there is nothing to subscribe to. */
@@ -200,12 +200,12 @@ function LoginForm() {
     const passwordRef = useRef<HTMLInputElement>(null);
     const captcha = useAuthCaptcha();
 
-    const linkUsed = useSyncExternalStore(noSubscription, readLinkUsed, () => false);
+    const emailLink = useSyncExternalStore(noSubscription, readEmailLink, () => null);
 
-    // Redirect if already logged in, except after a dead email link: there the
+    // Redirect if already logged in, except after an email link: there the
     // owner picks between the account this browser holds and another one.
     useEffect(() => {
-        if (user && !authLoading && !holdRedirect.current && !readLinkUsed()) {
+        if (user && !authLoading && !holdRedirect.current && readEmailLink() === null) {
             router.push(readReturnTo());
         }
     }, [user, authLoading, router]);
@@ -369,7 +369,7 @@ function LoginForm() {
             </h1>
             <p dir={dir} className="mt-2 text-left text-[15px] text-[#8A847A]">{t("login.subtitle")}</p>
 
-            {linkUsed && <LinkUsedNotice onContinue={() => router.push(readReturnTo())} />}
+            {emailLink && <EmailLinkNotice link={emailLink} onContinue={() => router.push(readReturnTo())} />}
 
             {/* Tablet widths have no side panel: the scan code sits here instead. */}
             <div className="mt-6 empty:hidden">
@@ -405,7 +405,7 @@ function LoginForm() {
                 )}
             </AnimatePresence>
 
-            {(unconfirmed || (linkUsed && !user)) && (
+            {(unconfirmed || (emailLink === "used" && !user)) && (
                 <ResendConfirmLink email={email} checkEmail={checkEmail} captcha={captcha} />
             )}
 

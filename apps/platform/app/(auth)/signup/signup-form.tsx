@@ -42,13 +42,16 @@ import { BUSINESS_TYPES, type BusinessTypeId } from "@/lib/business-types";
 import { SIGNUP_STEPS, type SignupStep } from "@/lib/signup-draft";
 import type { SignupHandover } from "@/lib/signup-handover";
 import { forgetWaitingSignup, keepWaitingSignup, readWaitingSignup } from "@/lib/signup-waiting";
+import { useSecondsUntil } from "@/hooks/use-seconds-until";
 import type { SignupDraft } from "@/hooks/use-signup-draft";
 import { WaitingShopCard, type NewShop } from "@/components/auth/waiting-shop";
 import { useViewport } from "@/hooks/use-viewport";
 import { FIRST_PAGE } from "@/lib/first-page";
+import { takeShopOpening } from "@/lib/shop-opening";
 import { sendSignupConfirmMail } from "@/lib/signup-confirm-mail";
 import { supabase } from "@/lib/supabase";
 import { AuthCaptcha, useAuthCaptcha } from "@/components/auth/auth-captcha";
+import { EnterNewShop } from "@/components/auth/enter-new-shop";
 import { SignupPhoneCheck, useSignupPhoneCodeSwitch } from "@/components/auth/signup-phone-check";
 import {
     SignupDetailsFix,
@@ -165,7 +168,6 @@ function isConfirmedAnswer(body: unknown): boolean {
 /** Something, an @, a dot and something: the server checks the rest. */
 const EMAIL_SHAPE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-/** What is wrong with a field, right under it. */
 /** One line under the last button: pressing it agrees to the two pages, which open beside the form so nothing typed is lost. */
 function TermsLine({ dir }: { dir: "rtl" | "ltr" }) {
     const { t, language } = useLanguage();
@@ -184,6 +186,7 @@ function TermsLine({ dir }: { dir: "rtl" | "ltr" }) {
     );
 }
 
+/** What is wrong with a field, right under it. */
 function FieldError({ id, message, dir }: { id: string; message: string | null; dir: "rtl" | "ltr" }) {
     if (!message) return null;
     return (
@@ -229,7 +232,9 @@ export function SignupForm({ handover, draft, onShopReady }: {
     /** The field that stops the form; `message` is null where the field shows its own reason. */
     const [fieldError, setFieldError] = useState<{ field: SignupField; message: string | null } | null>(null);
     const [success, setSuccess] = useState<string | null>(null);
-    /** The address the confirm link went to; the form is replaced by "check your email". */
+    /** The new shop's name once its owner is signed in: the film plays over this page, and then their shop opens. */
+    const [opening, setOpening] = useState<string | null>(null);
+    /** The address the confirm link went to, when the owner has to press it first; the form is replaced by "check your email". */
     const [sentTo, setSentTo] = useState<string | null>(null);
     /**
      * Lets this page ask whether the new account's email is confirmed yet: the
@@ -245,14 +250,7 @@ export function SignupForm({ handover, draft, onShopReady }: {
     const [fixing, setFixing] = useState(false);
     /** When the next confirm link can go out, and the seconds left until then. */
     const [resendAt, setResendAt] = useState(0);
-    const [resendIn, setResendIn] = useState(0);
-    useEffect(() => {
-        const tick = () => setResendIn(Math.max(0, Math.ceil((resendAt - Date.now()) / 1000)));
-        tick();
-        if (resendAt <= Date.now()) return;
-        const timer = setInterval(tick, 1000);
-        return () => clearInterval(timer);
-    }, [resendAt]);
+    const resendIn = useSecondsUntil(resendAt);
     const captcha = useAuthCaptcha();
     // While the console's switch is on, the owner proves their WhatsApp number with a code (B11).
     const phoneCode = useSignupPhoneCodeSwitch();
@@ -284,6 +282,11 @@ export function SignupForm({ handover, draft, onShopReady }: {
         if (early.phone !== null) setContactPhone(toLatinDigits(early.phone));
         if (early.city !== null) setCity(early.city);
     }, [setBusinessName]);
+
+    // Refreshed while the new shop was opening: its owner is signed in already.
+    useEffect(() => {
+        if (takeShopOpening()) router.replace(FIRST_PAGE);
+    }, [router]);
 
     // A refresh brings "check your email" back. Read after the first render: the server HTML carries the form.
     useEffect(() => {
@@ -689,6 +692,13 @@ export function SignupForm({ handover, draft, onShopReady }: {
                 reportError(pixelError, { tags: { feature: "fermi-pixel" } }),
             );
 
+            // The answer signed the new owner in: into the shop, and the email is confirmed from there.
+            if (data.signed_in === true) {
+                setOpening(businessName.trim());
+                return;
+            }
+
+            // The shop is made but its door did not open: the owner presses the mailed link first.
             // UX2-18: if this browser still holds a session for a DIFFERENT
             // account, it must be cleared before signing in as the new one.
             // supabase-js reports a missing session as success, so an error
@@ -701,7 +711,10 @@ export function SignupForm({ handover, draft, onShopReady }: {
                 return;
             }
             const address = email.trim();
-            const sent = await sendConfirmMail(address);
+            // The server mailed the link already, unless it says that it could not.
+            const mailed = data.mail_sent === true;
+            if (mailed) setResendAt(Date.now() + RESEND_AFTER_MS);
+            const sent = mailed || (await sendConfirmMail(address));
             setSentTo(address);
             // As the server saved them: the email in small letters, the mobile as 07XXXXXXXXX.
             const details = { email: address.toLowerCase(), phone: normalizeIraqiMobile(contactPhone) };
@@ -768,6 +781,7 @@ export function SignupForm({ handover, draft, onShopReady }: {
     return (
         // On a wide screen the questions share one height, so the bar over them does not jump from one to the next.
         <div className={asking ? "lg:min-h-[min(720px,calc(100vh-6rem))]" : undefined}>
+            {opening !== null && <EnterNewShop shopName={opening} />}
             {asking && <StepBar step={step} onBack={() => openStep(step === "account" ? "shop" : "sells")} />}
             <h1 dir={dir} className={`${asking ? "mt-5 " : ""}text-left font-[family-name:var(--font-fermi-display),var(--font-geist-sans)] text-[34px] sm:text-[40px] font-bold leading-[1.15] tracking-tight text-[#1E1E1E]`}>
                 {t(asking ? `signup.step.${step}` : "signup.title")}

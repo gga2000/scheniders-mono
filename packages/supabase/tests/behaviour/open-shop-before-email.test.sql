@@ -34,7 +34,7 @@ BEGIN
        OR has_table_privilege('authenticated', 'public.unproven_email_links', 'INSERT') THEN
         RAISE EXCEPTION 'a browser can reach the mailed links';
     END IF;
-    FOREACH fn IN ARRAY ARRAY['auth_open_unproven_account(uuid)', 'auth_close_unproven_account(uuid)', 'auth_prove_email_by_link(text)', 'auth_claim_unproven_account(uuid, uuid)', 'auth_mailbox_proven(uuid)'] LOOP
+    FOREACH fn IN ARRAY ARRAY['auth_open_unproven_account(uuid)', 'auth_close_unproven_account(uuid, boolean)', 'auth_prove_email_by_link(text)', 'auth_claim_unproven_account(uuid, uuid)', 'auth_mailbox_proven(uuid)'] LOOP
         IF has_function_privilege('anon', 'public.' || fn, 'EXECUTE') OR has_function_privilege('authenticated', 'public.' || fn, 'EXECUTE') THEN
             RAISE EXCEPTION 'a browser can call %', fn;
         END IF;
@@ -97,7 +97,7 @@ BEGIN
     -- On the phone, then again on the computer.
     IF public.auth_prove_email_by_link('link-one') <> jsonb_build_object('link', 'proven', 'user_id', owner) THEN RAISE EXCEPTION 'a second press is refused'; END IF;
     -- The door has nothing left to do for it.
-    IF public.auth_open_unproven_account(owner) OR public.auth_close_unproven_account(owner) THEN RAISE EXCEPTION 'a proven account is still handled as unproven'; END IF;
+    IF public.auth_open_unproven_account(owner) OR public.auth_close_unproven_account(owner, false) THEN RAISE EXCEPTION 'a proven account is still handled as unproven'; END IF;
     RESET ROLE;
     IF (SELECT raw_app_meta_data FROM auth.users WHERE id = owner) <> '{"provider": "email", "signup_wait": "t1", "mailbox_proven": "new@shop.iq"}' THEN RAISE EXCEPTION 'the mark was not cleared cleanly'; END IF;
     IF (SELECT encrypted_password FROM auth.users WHERE id = owner) <> 'hash' THEN RAISE EXCEPTION 'the password changed'; END IF;
@@ -110,20 +110,21 @@ DECLARE
     owner constant uuid := 'a0000000-0000-4000-8000-000000000002';
 BEGIN
     SET LOCAL ROLE service_role;
-    IF NOT public.auth_close_unproven_account(owner) THEN RAISE EXCEPTION 'the account could not be closed'; END IF;
+    IF NOT public.auth_close_unproven_account(owner, false) THEN RAISE EXCEPTION 'the account could not be closed'; END IF;
     RESET ROLE;
     IF (SELECT email_confirmed_at FROM auth.users WHERE id = owner) IS NOT NULL THEN RAISE EXCEPTION 'the auth server would mail nothing'; END IF;
     PERFORM pg_temp.mailed(owner, 'link-two-a');
     SET LOCAL ROLE service_role;
     PERFORM public.auth_open_unproven_account(owner);
-    PERFORM public.auth_close_unproven_account(owner);
+    PERFORM public.auth_close_unproven_account(owner, false);
     RESET ROLE;
+    IF (SELECT confirmation_sent_at FROM auth.users WHERE id = owner) IS NULL THEN RAISE EXCEPTION 'one address can be mailed again without a pause'; END IF;
     PERFORM pg_temp.mailed(owner, 'link-two-b');
     SET LOCAL ROLE service_role;
     PERFORM public.auth_open_unproven_account(owner);
     IF public.auth_prove_email_by_link('link-two-a') ->> 'user_id' IS DISTINCT FROM owner::text THEN RAISE EXCEPTION 'the first of two mails stopped working'; END IF;
     IF public.auth_prove_email_by_link('link-two-b') ->> 'user_id' IS DISTINCT FROM owner::text THEN RAISE EXCEPTION 'the second of two mails does not work'; END IF;
-    IF public.auth_close_unproven_account('a0000000-0000-4000-8000-000000000003') OR public.auth_close_unproven_account('a0000000-0000-4000-8000-000000000008') THEN
+    IF public.auth_close_unproven_account('a0000000-0000-4000-8000-000000000003', true) OR public.auth_close_unproven_account('a0000000-0000-4000-8000-000000000008', true) THEN
         RAISE EXCEPTION 'an account without the mark was closed';
     END IF;
     RESET ROLE;
@@ -136,13 +137,18 @@ DO $closed$
 DECLARE
     owner constant uuid := 'a0000000-0000-4000-8000-000000000006';
 BEGIN
-    -- The owner fixes a mistyped address: the link mailed to the old one is dead.
+    -- The owner fixes a mistyped address: the new one is mailed without the
+    -- pause, and the link mailed to the old one is dead.
+    SET LOCAL ROLE service_role;
+    PERFORM public.auth_close_unproven_account(owner, true);
+    RESET ROLE;
+    IF (SELECT confirmation_sent_at FROM auth.users WHERE id = owner) IS NOT NULL THEN RAISE EXCEPTION 'the fixed address waits for the pause of the old one'; END IF;
     UPDATE auth.users SET email = 'typo@gmail.com' WHERE id = owner;
     PERFORM pg_temp.mailed(owner, 'link-right');
     SET LOCAL ROLE service_role;
     PERFORM public.auth_open_unproven_account(owner);
     IF public.auth_prove_email_by_link('link-typo') <> '{"link": "stale"}' THEN RAISE EXCEPTION 'a link mailed to the mistyped address works'; END IF;
-    PERFORM public.auth_close_unproven_account(owner);
+    PERFORM public.auth_close_unproven_account(owner, false);
     IF public.auth_prove_email_by_link('link-right') ->> 'user_id' IS DISTINCT FROM owner::text THEN RAISE EXCEPTION 'the new link does not work'; END IF;
     IF NOT public.auth_mailbox_proven(owner) THEN RAISE EXCEPTION 'the fixed address does not count'; END IF;
     RESET ROLE;

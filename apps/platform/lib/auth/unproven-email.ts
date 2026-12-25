@@ -33,8 +33,8 @@ export async function openUnprovenAccount(db: ServiceClient, userId: string): Pr
     return z.boolean().parse(data);
 }
 
-async function closeUnprovenAccount(db: ServiceClient, userId: string): Promise<boolean> {
-    const { data, error } = await db.rpc("auth_close_unproven_account", { p_user_id: userId });
+async function closeUnprovenAccount(db: ServiceClient, userId: string, newAddress: boolean): Promise<boolean> {
+    const { data, error } = await db.rpc("auth_close_unproven_account", { p_user_id: userId, p_new_address: newAddress });
     if (error) throw new Error(`Unproven account not closed: ${error.message}`);
     return z.boolean().parse(data);
 }
@@ -43,13 +43,14 @@ async function closeUnprovenAccount(db: ServiceClient, userId: string): Promise<
  * Runs `mail` while the auth server holds the account unconfirmed, the only
  * way it mails a confirm link, then opens the account again whatever came of
  * it. Null, with nothing mailed, when the email was proven in the meantime.
+ * The auth server's minute between two mails does not hold for a `newAddress`.
  */
-async function mailWhileClosed<T>(db: ServiceClient, userId: string, mail: () => Promise<T>): Promise<T | null> {
-    if (!(await closeUnprovenAccount(db, userId))) return null;
+async function mailWhileClosed<T>(db: ServiceClient, account: { userId: string; newAddress: boolean }, mail: () => Promise<T>): Promise<T | null> {
+    if (!(await closeUnprovenAccount(db, account.userId, account.newAddress))) return null;
     try {
         return await mail();
     } finally {
-        await openUnprovenAccount(db, userId);
+        await openUnprovenAccount(db, account.userId);
     }
 }
 
@@ -74,7 +75,7 @@ export type MailAgain = { sent: true } | { sent: false; proven: true } | { sent:
 
 /** Mails the confirm link again. The ones mailed before keep working. */
 export async function mailConfirmLinkAgain(db: ServiceClient, account: { userId: string; email: string }, redirectTo: string): Promise<MailAgain> {
-    const answer = await mailWhileClosed(db, account.userId, () =>
+    const answer = await mailWhileClosed(db, { userId: account.userId, newAddress: false }, () =>
         db.auth.resend({ type: "signup", email: account.email, options: { emailRedirectTo: redirectTo } }),
     );
     if (answer === null) return { sent: false, proven: true };
@@ -83,13 +84,13 @@ export async function mailConfirmLinkAgain(db: ServiceClient, account: { userId:
     return waitSeconds === null ? { sent: false, error: new Error(`Confirm mail not sent: ${answer.error.message}`) } : { sent: false, waitSeconds };
 }
 
-/** Moves an unproven account to another address and mails that one its link; links mailed to the old address stop working. */
+/** Moves an unproven account to another address and mails that one its link, at once; links mailed to the old address stop working. */
 export async function changeUnprovenEmail(
     db: ServiceClient,
-    account: { userId: string; tenantId: string; from: string; to: string },
+    account: { userId: string; from: string; to: string },
     redirectTo: string,
 ): Promise<EmailChange> {
-    const change = await mailWhileClosed(db, account.userId, () => changeSignupEmail(db, account, redirectTo));
+    const change = await mailWhileClosed(db, { userId: account.userId, newAddress: true }, () => changeSignupEmail(db, account, redirectTo));
     return change ?? { ok: false, confirmed: true };
 }
 

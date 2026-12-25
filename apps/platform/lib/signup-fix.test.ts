@@ -49,19 +49,34 @@ describe("storeConfigsWithPhone", () => {
     });
 });
 
-/** A service client that records every write, in order. */
-function fakeDb(options: { resendError?: { status?: number; code?: string; message: string } | null; failAuthTo?: string; confirmedMeanwhile?: boolean } = {}) {
+/** A service client that records every write, in order. `runs`: the shops the owner runs. */
+function fakeDb(
+    options: {
+        resendError?: { status?: number; code?: string; message: string } | null;
+        failAuthTo?: string;
+        confirmedMeanwhile?: boolean;
+        runs?: string[];
+    } = {},
+) {
     const writes: string[] = [];
+    const runs = options.runs ?? ["t1"];
     const table = (name: string) => ({
         insert: (row: Record<string, unknown>) => {
             writes.push(`${name}.insert ${JSON.stringify(row)}`);
             return Promise.resolve({ error: null });
         },
+        select: () => ({ eq: () => ({ eq: () => ({ eq: () => Promise.resolve({ data: runs.map((tenant_id) => ({ tenant_id })), error: null }) }) }) }),
         update: (row: Record<string, unknown>) => ({
             eq: () => {
                 writes.push(`${name}.update ${JSON.stringify(row)}`);
                 return Promise.resolve({ error: null });
             },
+            in: (_column: string, ids: string[]) => ({
+                eq: (column: string, value: string) => {
+                    writes.push(`${name}.update ${JSON.stringify(row)} of ${ids.join()} where ${column} is ${value}`);
+                    return Promise.resolve({ error: null });
+                },
+            }),
         }),
         delete: () => ({
             eq: () => ({
@@ -99,7 +114,7 @@ function fakeDb(options: { resendError?: { status?: number; code?: string; messa
     return { db: db as unknown as ServiceClient, writes };
 }
 
-const ACCOUNT = { userId: "u1", tenantId: "t1", from: "shop@gmial.com", to: "shop@gmail.com" };
+const ACCOUNT = { userId: "u1", from: "shop@gmial.com", to: "shop@gmail.com" };
 
 describe("changeSignupEmail", () => {
     it("moves the account, its profile and its store, then mails the new address", async () => {
@@ -109,9 +124,15 @@ describe("changeSignupEmail", () => {
             'auth_contact_writes.insert {"user_id":"u1","kind":"email"}',
             "auth.email shop@gmail.com",
             'user_profiles.update {"email":"shop@gmail.com"}',
-            'tenants.update {"contact_email":"shop@gmail.com"}',
+            'tenants.update {"contact_email":"shop@gmail.com"} of t1 where contact_email is shop@gmial.com',
             "resend shop@gmail.com",
         ]);
+    });
+
+    it("touches no shop when the account runs none", async () => {
+        const { db, writes } = fakeDb({ runs: [] });
+        expect(await changeSignupEmail(db, ACCOUNT, "https://app.test/cb")).toEqual({ ok: true });
+        expect(writes.filter((write) => write.startsWith("tenants"))).toEqual([]);
     });
 
     it("puts everything back and says how long to wait when the auth server pauses the mail", async () => {
@@ -123,7 +144,7 @@ describe("changeSignupEmail", () => {
             'auth_contact_writes.insert {"user_id":"u1","kind":"email"}',
             "auth.email shop@gmial.com",
             'user_profiles.update {"email":"shop@gmial.com"}',
-            'tenants.update {"contact_email":"shop@gmial.com"}',
+            'tenants.update {"contact_email":"shop@gmial.com"} of t1 where contact_email is shop@gmail.com',
         ]);
     });
 
@@ -134,7 +155,7 @@ describe("changeSignupEmail", () => {
             'auth_contact_writes.insert {"user_id":"u1","kind":"email"}',
             "auth.email shop@gmial.com",
             'user_profiles.update {"email":"shop@gmial.com"}',
-            'tenants.update {"contact_email":"shop@gmial.com"}',
+            'tenants.update {"contact_email":"shop@gmial.com"} of t1 where contact_email is shop@gmail.com',
         ]);
         expect(db.auth.admin.updateUserById).toHaveBeenCalledWith("u1", { email: ACCOUNT.to, app_metadata: { signup_email_moved: true } });
     });

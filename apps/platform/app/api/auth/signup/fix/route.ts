@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { normalizeIraqiMobile } from "@scheniders/shared";
+import { isEmailUnproven } from "@/lib/email-unproven";
 import { confirmMailReturn } from "@/lib/first-page";
 import { withFailureReport } from "@/lib/job-monitor";
 import { reportOrderError } from "@/lib/order-telemetry";
@@ -89,8 +90,10 @@ async function handlePOST(request: NextRequest): Promise<NextResponse> {
     const user = found.user;
     if (!signupWaitTicketMatches(ticket, user.app_metadata?.signup_wait)) return refuse(404, "unknown");
     if (!signupWaitOpen(user.created_at)) return refuse(410, "expired");
-    // A confirmed account is its owner's to change from Settings, signed in.
-    if (user.email_confirmed_at) return refuse(409, "confirmed");
+    // An account its owner can already enter is theirs to change signed in. The
+    // mark says so too, in the moment a mail goes out and the auth server holds
+    // the account unconfirmed (lib/auth/unproven-email.ts).
+    if (user.email_confirmed_at || isEmailUnproven(user)) return refuse(409, "confirmed");
 
     // The store sign-up made with this account: the owner cannot have switched stores before signing in once.
     const { data: profile, error: profileError } = await db
@@ -110,7 +113,7 @@ async function handlePOST(request: NextRequest): Promise<NextResponse> {
         if (await emailInUse(db, email, userId)) return refuse(409, "email_taken");
         const change = await changeSignupEmail(
             db,
-            { userId, tenantId, from: currentEmail, to: email },
+            { userId, from: currentEmail, to: email },
             confirmMailReturn(request.nextUrl.origin),
         );
         if (!change.ok) {

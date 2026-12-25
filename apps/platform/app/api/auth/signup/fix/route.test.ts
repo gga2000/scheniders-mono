@@ -107,7 +107,7 @@ describe("POST /api/auth/signup/fix", () => {
         expect(await res.json()).toEqual({ success: true, data: { email: "shop@gmail.com", contact_phone: "07801111111" } });
         expect(changeSignupEmail).toHaveBeenCalledWith(
             expect.anything(),
-            { userId: USER, tenantId: "t1", from: "shop@gmial.com", to: "shop@gmail.com" },
+            { userId: USER, from: "shop@gmial.com", to: "shop@gmail.com" },
             "https://app.test/api/auth/callback?next=/orders",
         );
     });
@@ -125,6 +125,15 @@ describe("POST /api/auth/signup/fix", () => {
         expect(res.status).toBe(409);
         expect((await res.json()).code).toBe("confirmed");
         expect(changeSignupEmail).not.toHaveBeenCalled();
+    });
+
+    it("refuses an account its owner is already in, also while a mail goes out and it reads as unconfirmed", async () => {
+        getUserById.mockResolvedValue(account({ app_metadata: { signup_wait: hash, email_unproven: true } }));
+        const res = await POST(request({ email: "shop@gmail.com", contact_phone: "07802222222" }));
+        expect(res.status).toBe(409);
+        expect((await res.json()).code).toBe("confirmed");
+        expect(changeSignupEmail).not.toHaveBeenCalled();
+        expect(tenantUpdates).toEqual([]);
     });
 
     it("refuses after the sign-up page's time has run out", async () => {

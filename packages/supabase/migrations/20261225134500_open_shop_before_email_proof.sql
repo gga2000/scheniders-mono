@@ -97,7 +97,10 @@ $$;
 -- right before asking it for another one, with auth_open_unproven_account
 -- right after. If the second call never comes, open sessions go on and a new
 -- sign-in asks for the mailed link, as for any unconfirmed account.
-create or replace function public.auth_close_unproven_account(p_user_id uuid)
+-- p_new_address: the account moves to an address that has had no mail yet, so
+-- the auth server's pause between two mails (a minute, counted per account)
+-- starts over, and a typo noticed right after sign-up is mended at once.
+create or replace function public.auth_close_unproven_account(p_user_id uuid, p_new_address boolean)
 returns boolean
 language plpgsql
 security definer
@@ -106,6 +109,7 @@ as $$
 begin
     update auth.users u
        set email_confirmed_at = null,
+           confirmation_sent_at = case when p_new_address then null else u.confirmation_sent_at end,
            updated_at = now()
      where u.id = p_user_id
        and u.raw_app_meta_data ->> 'email_unproven' = 'true'
@@ -231,12 +235,12 @@ as $$
 $$;
 
 revoke all on function public.auth_open_unproven_account(uuid) from public, anon, authenticated;
-revoke all on function public.auth_close_unproven_account(uuid) from public, anon, authenticated;
+revoke all on function public.auth_close_unproven_account(uuid, boolean) from public, anon, authenticated;
 revoke all on function public.auth_prove_email_by_link(text) from public, anon, authenticated;
 revoke all on function public.auth_claim_unproven_account(uuid, uuid) from public, anon, authenticated;
 revoke all on function public.auth_mailbox_proven(uuid) from public, anon, authenticated;
 grant execute on function public.auth_open_unproven_account(uuid) to service_role;
-grant execute on function public.auth_close_unproven_account(uuid) to service_role;
+grant execute on function public.auth_close_unproven_account(uuid, boolean) to service_role;
 grant execute on function public.auth_prove_email_by_link(text) to service_role;
 grant execute on function public.auth_claim_unproven_account(uuid, uuid) to service_role;
 grant execute on function public.auth_mailbox_proven(uuid) to service_role;

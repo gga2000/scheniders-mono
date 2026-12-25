@@ -11947,7 +11947,7 @@ export type Database = {
         Returns: boolean
       }
       auth_close_unproven_account: {
-        Args: { p_user_id: string }
+        Args: { p_new_address: boolean; p_user_id: string }
         Returns: boolean
       }
       auth_invite_link_is_fresh: { Args: { p_token_hash: string }; Returns: boolean }

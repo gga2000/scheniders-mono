@@ -8,6 +8,7 @@ import { ar as orderWhatsAppAr } from "@/lib/i18n-order-whatsapp";
 import { ar as autoSendAr } from "@/lib/i18n-auto-send";
 import { ar as errorAr } from "@/lib/i18n-errors";
 import { ar as shieldAr } from "@/lib/i18n-shield";
+import { ar as confirmEmailAr } from "@/lib/i18n-confirm-email";
 import { ar as stepUpAr } from "@/lib/i18n-step-up";
 import { ar as tillAr } from "@/lib/i18n-till";
 import { ar as firstDaysAr } from "@/lib/i18n-first-days";
@@ -59,6 +60,7 @@ export const ar: Record<string, string> = {
     ...errorAr,
     ...shieldAr,
     ...stepUpAr,
+    ...confirmEmailAr,
     ...tillAr,
     ...firstDaysAr,
     ...stayingAr,
@@ -8943,6 +8945,7 @@ export const ar: Record<string, string> = {
     "signup.look.addressFree": "الرابط متاح",
     "signup.look.addressChange": "غيّره",
     "signup.shop.title": "محلك جاهز",
+    "signup.shop.opening": "دا نفتح محلك…",
     "signup.shop.open": "افتح محلك",
     "signup.wait.phoneTitle": "فتحت الإيميل على موبايلك؟",
     "signup.wait.phoneBody": "اضغط زر التأكيد هناك، وهاي الصفحة تكمّل وحدها.",

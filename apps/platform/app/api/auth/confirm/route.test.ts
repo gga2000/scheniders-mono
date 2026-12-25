@@ -209,7 +209,7 @@ describe("auth confirm (email link) route", () => {
 
         it("never hands a link mailed to an address the shop has left, or an old one, to the auth server", async () => {
             pressed = { data: { link: "stale" } };
-            expect((await press()).headers.get("location")).toBe("https://app.test/login?link=used");
+            expect((await press()).headers.get("location")).toBe("https://app.test/login?link=old");
             expect(verifyOtp).not.toHaveBeenCalled();
         });
 

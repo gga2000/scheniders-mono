@@ -8,6 +8,7 @@ import { en as orderWhatsAppEn } from "@/lib/i18n-order-whatsapp.en";
 import { en as autoSendEn } from "@/lib/i18n-auto-send.en";
 import { en as errorEn } from "@/lib/i18n-errors.en";
 import { en as shieldEn } from "@/lib/i18n-shield.en";
+import { en as confirmEmailEn } from "@/lib/i18n-confirm-email.en";
 import { en as stepUpEn } from "@/lib/i18n-step-up.en";
 import { en as tillEn } from "@/lib/i18n-till.en";
 import { en as firstDaysEn } from "@/lib/i18n-first-days.en";
@@ -59,6 +60,7 @@ export const en: Record<string, string> = {
     ...errorEn,
     ...shieldEn,
     ...stepUpEn,
+    ...confirmEmailEn,
     ...tillEn,
     ...firstDaysEn,
     ...stayingEn,
@@ -7997,6 +7999,7 @@ export const en: Record<string, string> = {
     "signup.look.addressFree": "Link is free",
     "signup.look.addressChange": "Change it",
     "signup.shop.title": "Your shop is ready",
+    "signup.shop.opening": "Opening your shop…",
     "signup.shop.open": "Open your shop",
     "signup.wait.phoneTitle": "Opened the email on your phone?",
     "signup.wait.phoneBody": "Tap the confirm button there, and this page carries on by itself.",

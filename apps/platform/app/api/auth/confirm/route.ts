@@ -74,7 +74,7 @@ async function answerConfirmLink(request: NextRequest, origin: string, tokenHash
         return null;
     });
     if (!pressed || pressed.link === 'unknown') return null;
-    if (pressed.link === 'stale') return NextResponse.redirect(`${origin}/login?link=used`);
+    if (pressed.link === 'stale') return NextResponse.redirect(`${origin}/login?link=old`);
 
     // On the browser the owner is signed in on, the app opens and says so.
     const page = new URL(next, origin);
