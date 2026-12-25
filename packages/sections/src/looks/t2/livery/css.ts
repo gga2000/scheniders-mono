@@ -46,7 +46,7 @@ const WALL = wallCss(".lv-wall", LIVERY_WALL, {
     lying: `${LARGE}
 & .lv-photo{aspect-ratio:1;margin-block:20px 16px;margin-inline:16px 27%}
 & .lv-words{padding:0 20px 20px}
-& .lv-name{font-size:34px;font-size:clamp(28px,9.2cqi,66px)}
+& .lv-name{max-width:86%;text-wrap:balance;font-size:34px;font-size:clamp(28px,9.2cqi,66px)}
 & .lv-coin{font-size:13px}
 & .lv-amount{padding-block:10px;font-size:28px}
 & .lv-add,& .lv-step{height:56px;font-size:17px}
@@ -66,7 +66,7 @@ const WALL = wallCss(".lv-wall", LIVERY_WALL, {
     big: `&{min-height:520px}${LARGE}
 & .lv-photo{flex:1;aspect-ratio:auto;min-height:360px;margin-block:24px 18px;margin-inline:24px 24%}
 & .lv-words{flex:none;padding:0 36px 36px}
-& .lv-name{font-size:56px;font-size:clamp(36px,8cqi,64px)}
+& .lv-name{max-width:88%;text-wrap:balance;font-size:56px;font-size:clamp(36px,8cqi,64px)}
 & .lv-coin{padding-inline:12px;font-size:16px}
 & .lv-amount{padding:12px 16px;font-size:42px}
 & .lv-add,& .lv-step{height:60px;font-size:19px}
@@ -104,7 +104,7 @@ ${WALL}${moreTileCss(".lv-wall", { ground: "var(--bk-primary)", ink: "var(--bk-o
 
 /** The rest of the page, only in a store that wears this look. */
 export const LIVERY_CSS = `
-[data-store-root]{--t2-corner:16px;--t2-button:16px;--t2-pick:12px;--t2-card:16px;--t2-tile:var(--bk-surface-alt);--t2-edge:var(--bk-ink);--t2-picked:var(--bk-primary);--t2-picked-edge:var(--bk-ink);--t2-on-picked:var(--bk-on-primary);--t2-stage:28px;--t2-thumb:14px;--t2-bar:80px;--t2-gap:20px}
+[data-store-root]{--bk-letter:var(--bk-primary);--bk-letter-weight:900;--t2-letter-ground:color-mix(in srgb,var(--bk-surface) 72%,var(--bk-surface-alt));--t2-corner:16px;--t2-button:16px;--t2-pick:12px;--t2-card:16px;--t2-tile:var(--bk-surface-alt);--t2-edge:var(--bk-ink);--t2-picked:var(--bk-primary);--t2-picked-edge:var(--bk-ink);--t2-on-picked:var(--bk-on-primary);--t2-stage:28px;--t2-thumb:14px;--t2-bar:80px;--t2-gap:20px}
 :has(>[data-section-type="shop_promises"]:last-child)+[data-section-type="site_footer"]>footer{margin-top:0}
 [data-store-root]{background:var(--bk-surface)}
 [data-pdp-info-plain] h1{font-size:clamp(36px,11vw,68px);line-height:1.12;font-weight:900}

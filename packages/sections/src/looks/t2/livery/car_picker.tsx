@@ -15,10 +15,11 @@ import { i18nStringOptional } from "../../../_schema";
 import { registerSection } from "../../../_registry";
 import type { SectionDefinition, SectionRenderContext } from "../../../_types";
 import { cardName } from "../../../helpers/product-name";
+import { readsRtl } from "../../../helpers/reading";
 import { cn } from "../../../helpers/utils";
 import { resolveTenantWhatsapp, whatsappDigits } from "../../../helpers/whatsapp";
 import { LIVERY_ID } from "../ids";
-import { flow, productHref, showable, starterPhoto } from "../kit";
+import { flow, longLine, productHref, showable, starterPhoto } from "../kit";
 import { Paint } from "../paint";
 import { Pic } from "../pic";
 import type { FitProduct } from "./car.client";
@@ -59,24 +60,29 @@ function CarPicker({ props, ctx }: { props: Props; ctx: SectionRenderContext }) 
   return (
     <section className={cn("relative -mt-16 overflow-hidden bg-bk-surface lg:-mt-20", flow(locale))}>
       <Paint look="livery" css={LIVERY_PARTS} />
-      <div className={cn("relative h-[min(82svh,760px)] min-h-[520px] lg:h-[min(86svh,900px)]", product && "mx-auto flex max-w-[96rem] flex-col lg:block")}>
+      {/* A long line makes the window taller, so the car search under it never covers a word. */}
+      <div className={cn("relative min-h-[max(520px,min(82svh,760px))] lg:min-h-[max(440px,min(86svh,900px))]", product && "mx-auto flex max-w-[96rem] flex-col lg:block")}>
         {!road && <span aria-hidden="true" className="lv-stripes lv-in absolute -inset-y-1/4 left-[40%] w-[20%] [--from:-200%] lg:left-[26%] lg:w-[16%]" />}
         {road && (
+          // The starter car stands clear of the line: on the other side in a language read from the left.
+          <div className={cn("absolute inset-0", !props.image_url.trim() && !readsRtl(locale) && "-scale-x-100")}>
           <div className="lv-zoom absolute inset-0">
             <Pic src={road} alt="" mode="fill" priority sizes="100vw" className={cn("object-[42%_100%] lg:object-[50%_78%]", wide && "lg:hidden")} />
             {wide && <Pic src={wide} alt="" mode="fill" sizes="100vw" className="hidden origin-bottom-left scale-[1.45] object-bottom lg:block" />}
+          </div>
           </div>
         )}
         {headline && (
           <h1
             data-i18n-field="headline_i18n"
-            className={cn("lv-in relative mx-auto max-w-[96rem] text-balance px-4 pt-20 font-bk-display text-[clamp(74px,23.6vw,300px)] font-black leading-[0.98] text-bk-ink lg:px-10 lg:pt-24 lg:text-[clamp(140px,16.5vw,290px)]", product && "w-full lg:mx-0 lg:w-[60%] lg:pt-32 lg:text-[clamp(110px,11.5vw,184px)]")}
+            className={cn("lv-in relative mx-auto max-w-[96rem] text-balance px-4 pb-20 pt-20 font-bk-display text-[length:max(40px,var(--k)*clamp(64px,min(23.6vw,min(82svh,760px)*0.235_-_2.55rem),300px))] font-black leading-[0.98] text-bk-ink lg:px-10 lg:pb-28 lg:pt-24 lg:text-[length:max(56px,var(--k)*clamp(110px,min(16.5vw,43svh_-_6.6rem),290px))]", product && "w-full pb-0 lg:mx-0 lg:w-[60%] lg:pt-32 lg:text-[length:max(52px,var(--k)*clamp(96px,min(11.5vw,38svh_-_6.6rem),184px))]")}
+            style={longLine(headline, 14)}
           >
             {headline}
           </h1>
         )}
         {product && (
-          <div className="lv-in relative mx-4 mb-24 mt-5 min-h-0 flex-1 overflow-hidden rounded-[28px] bg-bk-surface-alt lg:absolute lg:bottom-10 lg:end-10 lg:top-28 lg:m-0 lg:w-[38%] lg:rounded-[36px]">
+          <div className="lv-in relative mx-4 mb-24 mt-5 min-h-[220px] flex-1 overflow-hidden rounded-[28px] bg-bk-surface-alt lg:absolute lg:bottom-10 lg:end-10 lg:top-28 lg:m-0 lg:w-[38%] lg:rounded-[36px]">
             <Pic src={product} alt="" priority sizes="(max-width:1024px) 100vw, 40vw" className="p-6 lg:p-10" />
           </div>
         )}

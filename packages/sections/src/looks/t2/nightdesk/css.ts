@@ -37,6 +37,7 @@ const BESIDE = `${LARGE}
 &{background:var(--bk-surface)}
 & .nd-photo{inset-inline-start:auto;-webkit-mask-image:linear-gradient(to var(--to),transparent 8%,#000 56%);mask-image:linear-gradient(to var(--to),transparent 8%,#000 56%)}
 & .nd-dark{display:none}
+& [data-name-letter]{bottom:0;inset-inline-start:26%}
 & .nd-words{inset-inline-end:auto;top:0;flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:20px}
 & .nd-name{-webkit-line-clamp:4}`;
 
@@ -75,6 +76,8 @@ export const NIGHT_PARTS = `
 .nd-shade{background:linear-gradient(to top,var(--bk-surface) 0%,color-mix(in srgb,var(--bk-surface) 55%,transparent) 26%,transparent 52%)}
 /* Over a photo that was not taken in the dark: words stay readable on white too. */
 .nd-shade-own{background:linear-gradient(to top,var(--bk-surface) 0%,color-mix(in srgb,var(--bk-surface) 94%,transparent) 20%,color-mix(in srgb,var(--bk-surface) 84%,transparent) 33%,color-mix(in srgb,var(--bk-surface) 58%,transparent) 44%,color-mix(in srgb,var(--bk-surface) 30%,transparent) 54%,color-mix(in srgb,var(--bk-surface) 11%,transparent) 64%,transparent 76%)}
+/* A product without a photo: its letter stands clear of the words. */
+.nd-photo [data-name-letter]{bottom:30%}
 .nd-shade-top{background:linear-gradient(to bottom,color-mix(in srgb,var(--bk-surface) 88%,transparent) 0%,color-mix(in srgb,var(--bk-surface) 62%,transparent) 42%,transparent 72%)}
 @keyframes nd-on{0%{opacity:0}8%{opacity:.55}13%{opacity:.08}24%{opacity:.8}30%{opacity:.35}52%{opacity:1}100%{opacity:1}}
 @keyframes nd-up{from{opacity:0;transform:translateY(26px)}to{opacity:1;transform:none}}
@@ -91,7 +94,7 @@ ${WALL}${moreTileCss(".nd-wall", { ground: "color-mix(in srgb,var(--bk-ink) 8%,v
 
 /** The rest of the page, only in a store that wears this look. */
 export const NIGHT_CSS = `
-[data-store-root]{--t2-corner:0px;--t2-button:0px;--t2-pick:0px;--t2-card:0px;--t2-tile:transparent;--t2-edge:color-mix(in srgb,var(--bk-ink) 32%,transparent);--t2-picked:var(--bk-ink);--t2-on-picked:var(--bk-surface);--t2-stage:0px;--t2-thumb:0px;--t2-bar:80px;--t2-gap:0px}
+[data-store-root]{--bk-letter:color-mix(in srgb,var(--bk-primary) 70%,transparent);--bk-letter-weight:700;--t2-letter-ground:none;--t2-corner:0px;--t2-button:0px;--t2-pick:0px;--t2-card:0px;--t2-tile:transparent;--t2-edge:color-mix(in srgb,var(--bk-ink) 32%,transparent);--t2-picked:var(--bk-ink);--t2-on-picked:var(--bk-surface);--t2-stage:0px;--t2-thumb:0px;--t2-bar:80px;--t2-gap:0px}
 [data-store-root]{background:var(--bk-surface);color-scheme:dark}
 /* A main colour as dark as the room (black, navy): its buttons keep an edge of light. */
 [data-store-root] :is(a,button).bg-bk-primary{outline:1.5px solid var(--bk-primary-text);outline-offset:-1.5px}

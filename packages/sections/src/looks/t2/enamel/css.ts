@@ -38,7 +38,7 @@ ${moreTileCss(".en-cupboards", { ground: "none", ink: "var(--bk-ink)", number: "
 
 /** The rest of the page, only in a store that wears this look. */
 export const ENAMEL_CSS = `
-[data-store-root]{--t2-corner:999px;--t2-button:999px;--t2-pick:999px;--t2-card:24px;--t2-tile:transparent;--t2-edge:var(--bk-primary);--t2-picked:var(--bk-primary);--t2-on-picked:var(--bk-on-primary);--t2-stage:26px;--t2-thumb:14px;--t2-bar:96px;--t2-gap:24px}
+[data-store-root]{--bk-letter:var(--bk-primary);--bk-letter-weight:700;--t2-letter-ground:var(--bk-surface-alt);--t2-corner:999px;--t2-button:999px;--t2-pick:999px;--t2-card:24px;--t2-tile:transparent;--t2-edge:var(--bk-primary);--t2-picked:var(--bk-primary);--t2-on-picked:var(--bk-on-primary);--t2-stage:26px;--t2-thumb:14px;--t2-bar:96px;--t2-gap:24px}
 :has(>[data-section-type="shop_promises"]:last-child)+[data-section-type="site_footer"]>footer{margin-top:0}
 [data-store-root]{background:var(--bk-surface)}
 /* This title font has a narrow space: «ضيف للسلة» read as one word. */

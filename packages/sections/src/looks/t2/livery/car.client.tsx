@@ -206,7 +206,7 @@ export function CarHome({
   );
   return (
     <div className={flow(locale)}>
-      <div className="space-y-2.5 lg:ml-auto lg:max-w-3xl">
+      <div className="space-y-2.5 lg:me-auto lg:max-w-3xl">
         <Plate own={own} first locale={locale} nameRef={nameRef} />
         <div className={cn("grid gap-2.5", search && "sm:grid-cols-2")}>
           {!typed || found.length > 0 ? (

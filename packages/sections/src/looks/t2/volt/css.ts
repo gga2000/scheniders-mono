@@ -82,7 +82,7 @@ ${WALL}${moreTileCss(".volt-wall", { ground: "var(--bk-ink)", ink: "var(--bk-sur
 
 /** The rest of the page, only in a store that wears this look. */
 export const VOLT_CSS = `
-[data-store-root]{--t2-corner:20px;--t2-button:22px;--t2-pick:18px;--t2-card:22px;--t2-tile:var(--bk-surface-alt);--t2-edge:color-mix(in srgb,var(--bk-ink) 9%,transparent);--t2-picked:var(--bk-ink);--t2-on-picked:var(--bk-surface);--t2-stage:28px;--t2-thumb:16px;--t2-bar:70px;--t2-gap:0px}
+[data-store-root]{--bk-letter:color-mix(in srgb,var(--bk-primary) 46%,var(--bk-surface-alt));--bk-letter-weight:700;--t2-letter-ground:color-mix(in srgb,var(--bk-primary) 12%,var(--bk-surface-alt));--t2-corner:20px;--t2-button:22px;--t2-pick:18px;--t2-card:22px;--t2-tile:var(--bk-surface-alt);--t2-edge:color-mix(in srgb,var(--bk-ink) 9%,transparent);--t2-picked:var(--bk-ink);--t2-on-picked:var(--bk-surface);--t2-stage:28px;--t2-thumb:16px;--t2-bar:70px;--t2-gap:0px}
 [data-store-root]{background:var(--bk-surface)}
 [data-section-type="pdp_gallery"] section{padding:0 8px}
 [data-section-type="pdp_gallery"] section>div{max-width:none}

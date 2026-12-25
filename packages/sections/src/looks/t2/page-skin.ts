@@ -16,6 +16,8 @@
 //   --t2-stage, --t2-thumb      the photo's frame and the small photos
 //   --t2-bar, --t2-gap          what the header covers of a computer's window,
 //                               and the room between it and the photo
+//   --t2-letter-ground, --bk-letter   the first letter of a product that has
+//                                     no photo, and the ground it stands on
 
 const PDP = '[data-store-root]:has([data-section-type="product_facts"])';
 const ARABIC = ":is(:lang(ar),:lang(ckb),:lang(ku))";
@@ -41,6 +43,7 @@ const TILES = ':is([data-section-type="pdp_variants"] [data-axis-value],[data-bu
 const PICKED = ':is([data-section-type="pdp_variants"] [data-axis-value][aria-pressed="true"],[data-buy-cluster] [data-layer="offer-cards"] label:has(input:checked))';
 
 export const PRODUCT_PAGE_CSS = `
+[data-name-letter]{background:var(--t2-letter-ground)}
 [data-section-type="pdp_info_block"]>section{padding-bottom:0}
 [data-section-type="pdp_variants"]>section{padding-block:1.25rem 0}
 [data-section-type="pdp_add_to_cart"]>section{padding-block:1.75rem 1rem}

@@ -17,7 +17,7 @@ import { cn } from "../../../helpers/utils";
 import { WholePhoto } from "../../../helpers/whole-photo";
 import { doorPicks, doorSchema, resolveDoors } from "../doors";
 import { ENAMEL_ID } from "../ids";
-import { flow, showable, starterPhoto } from "../kit";
+import { flow, longLine, showable, starterPhoto } from "../kit";
 import { isCutOut, Pic } from "../pic";
 import { Paint } from "../paint";
 import { ENAMEL_PARTS } from "./css";
@@ -44,11 +44,12 @@ const defaultProps: Props = {
 
 /** One pane of the window. Our cut-out examples stand in it; a shop's own
  *  photo, with its own ground, is an enamel panel that fills it. */
-function Pane({ src, first }: { src: string; first: boolean }) {
-  const sizes = first ? "(max-width:1024px) 100vw, 34vw" : "34vw";
+function Pane({ src, nth }: { src: string; nth: number }) {
+  const first = nth === 0;
+  const sizes = first ? "(max-width:768px) 100vw, (max-width:1024px) 50vw, 34vw" : "(max-width:1024px) 50vw, 34vw";
   const cut = isCutOut(src);
   return (
-    <div className={cn("flex-1", cut ? "relative overflow-hidden bg-bk-surface-alt shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--bk-ink)_16%,transparent)]" : "en-panel !rounded-[20px]", !first && "hidden lg:block")}>
+    <div className={cn("flex-1", cut ? "relative overflow-hidden bg-bk-surface-alt shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--bk-ink)_16%,transparent)]" : "en-panel !rounded-[20px]", nth === 1 && "hidden md:block", nth > 1 && "hidden lg:block")}>
       {cut ? <Pic src={src} alt="" priority={first} sizes={sizes} className="p-6" /> : <WholePhoto src={src} alt="" priority={first} sizes={sizes} near={0.2} />}
     </div>
   );
@@ -67,22 +68,23 @@ function EnamelHero({ props, ctx }: { props: Props; ctx: SectionRenderContext })
   return (
     <section className={cn("relative bg-bk-surface-alt pb-12 lg:pb-16", flow(locale))}>
       <Paint look="enamel" css={ENAMEL_PARTS} />
-      <div className={cn("relative overflow-hidden", room ? "h-[62svh] max-h-[640px] min-h-[380px] lg:h-[66svh] lg:max-h-[760px]" : "h-[56svh] max-h-[640px] min-h-[340px]")}>
+      <div className={cn("relative overflow-hidden", room ? "h-[62svh] max-h-[640px] min-h-[380px] lg:h-[min(66svh,100svh-18.5rem)] lg:max-h-[760px] lg:min-h-[250px]" : "h-[56svh] max-h-[640px] min-h-[340px] lg:h-[min(56svh,100svh-18.5rem)] lg:min-h-[250px]")}>
         {room ? (
           <Pic src={room} alt="" mode="fill" priority sizes="100vw" className="object-[12%_60%] lg:object-[50%_70%]" />
         ) : (
           <div className="flex h-full gap-2.5 bg-bk-surface p-2.5 pt-7 lg:gap-4 lg:p-4 lg:pt-9">
             {panes.map((p, i) => (
-              <Pane key={p.id} src={p.image_url ?? ""} first={i === 0} />
+              <Pane key={p.id} src={p.image_url ?? ""} nth={i} />
             ))}
           </div>
         )}
       </div>
-      <div className="relative -mt-24 px-5 text-center lg:-mt-32">
+      <div className="relative -mt-24 px-5 text-center lg:-mt-28">
         {headline && (
           <h1
             data-i18n-field="headline_i18n"
-            className="en-plate en-swing mx-auto w-fit max-w-full text-balance !rounded-[120px] px-9 py-7 font-bk-display text-[clamp(44px,13.5vw,120px)] font-bold leading-[1.4] text-bk-primary-text lg:!rounded-[200px] lg:px-28 lg:py-8"
+            className="en-plate en-swing mx-auto w-fit max-w-full text-balance !rounded-[120px] px-9 py-7 font-bk-display text-[length:max(30px,var(--k)*clamp(44px,13.5vw,120px))] font-bold leading-[1.4] text-bk-primary-text lg:text-[length:max(44px,var(--k)*clamp(72px,17svh,120px))] lg:!rounded-[200px] lg:px-28 lg:py-8"
+            style={longLine(headline, 22)}
           >
             {headline}
           </h1>

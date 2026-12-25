@@ -2,6 +2,7 @@
 // short shopper lines, stock and price reading, and the starter photo rule.
 // Server-safe: no hooks, no "use client".
 
+import type { CSSProperties } from "react";
 import { CAR_FIT_KEY, EXAMPLE_PRODUCT_ID_PREFIX, resolveI18n, type LocaleCode, type ResolvedProductAttribute } from "@scheniders/shared";
 import type { Product } from "../../types";
 import { editorialUnitsLeft } from "../../helpers/editorial-card";
@@ -191,6 +192,11 @@ const fits = (ems: number, size: string): { fontSize: string } => ({ fontSize: `
 export const wholeWords = (title: string, size: string) => fits(Math.max(...title.trim().split(/\s+/).map(nameWidth)), size);
 /** `size`, or less when the whole title needs the room to stand on one line. */
 export const oneLine = (title: string, size: string) => fits(nameWidth(title), size);
+
+/** An opening line covers about the same part of the screen however long the
+ *  merchant writes it: past `roomy` letters its sizes are multiplied by `--k`. */
+export const longLine = (line: string, roomy: number): CSSProperties =>
+  ({ "--k": Math.min(1, Math.sqrt(roomy / Math.max(1, line.trim().length))).toFixed(3) }) as CSSProperties;
 
 /** On a computer the look's grids run wider than the shared content box. */
 export const WIDE_BOX = "lg:relative lg:left-1/2 lg:w-[min(92rem,calc(100vw_-_2rem))] lg:-translate-x-1/2";

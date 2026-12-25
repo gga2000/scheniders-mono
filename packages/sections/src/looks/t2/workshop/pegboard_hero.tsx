@@ -16,7 +16,7 @@ import { cardName } from "../../../helpers/product-name";
 import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
 import { T2Icon } from "../icons";
-import { flow, productHref, showable } from "../kit";
+import { flow, longLine, productHref, showable } from "../kit";
 import { LiftFilter } from "../pic";
 import { Paint } from "../paint";
 import { WORKSHOP_PARTS } from "./css";
@@ -81,7 +81,7 @@ function PegboardHero({ props, ctx }: { props: Props; ctx: SectionRenderContext 
       <div className="relative mx-auto max-w-[96rem] lg:flex lg:min-h-[min(860px,calc(100svh_-_100px))] lg:items-center lg:justify-between lg:gap-10 lg:px-10">
         <div className="px-4 pt-9 lg:w-[40%] lg:shrink-0 lg:px-0 lg:pt-0">
           {headline && (
-            <h1 data-i18n-field="headline_i18n" className="text-balance font-bk-display text-[clamp(52px,15.8vw,132px)] font-black leading-[1.34] text-bk-ink lg:text-[clamp(72px,7.4vw,124px)]">
+            <h1 data-i18n-field="headline_i18n" className="text-balance font-bk-display text-[length:max(34px,var(--k)*clamp(52px,15.8vw,132px))] font-black leading-[1.34] text-bk-ink lg:text-[length:max(44px,var(--k)*clamp(64px,min(7.4vw,14.5svh),124px))]" style={longLine(headline, 24)}>
               {headline}
             </h1>
           )}
@@ -102,7 +102,7 @@ function PegboardHero({ props, ctx }: { props: Props; ctx: SectionRenderContext 
           )}
         </div>
         {tools.length > 2 ? (
-          <div className="relative mt-7 aspect-[9/10] [direction:ltr] lg:mt-0 lg:h-[min(860px,calc(100svh_-_100px))] lg:shrink-0">
+          <div className="relative mt-7 aspect-[9/10] [direction:ltr] lg:mt-0 lg:h-[min(860px,calc(100svh_-_100px),62vw)] lg:shrink-0">
             <span aria-hidden="true" className="ws-board absolute inset-0 lg:hidden" />
             {tools.map((p, i) => {
               const s = spots[i];

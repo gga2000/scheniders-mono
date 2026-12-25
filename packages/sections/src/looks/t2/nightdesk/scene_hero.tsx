@@ -17,7 +17,7 @@ import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
 import { T2Icon } from "../icons";
 import { NIGHTDESK_ID } from "../ids";
-import { flow, showable, starterPhoto } from "../kit";
+import { flow, longLine, showable, starterPhoto } from "../kit";
 import { isCutOut, Pic } from "../pic";
 import { Paint } from "../paint";
 import { NIGHT_PARTS } from "./css";
@@ -62,7 +62,7 @@ function SceneHero({ props, ctx }: { props: Props; ctx: SectionRenderContext }) 
     </>
   );
   return (
-    <section className={cn("relative -mt-16 h-[100svh] max-h-[1000px] min-h-[600px] overflow-hidden bg-bk-surface lg:-mt-20", flow(locale))}>
+    <section className={cn("relative -mt-16 min-h-[max(600px,min(100svh,1000px))] overflow-hidden bg-bk-surface lg:-mt-20 lg:min-h-[max(540px,min(100svh,1000px))]", flow(locale))}>
       <Paint look="nightdesk" css={NIGHT_PARTS} />
       {!beside && (
         <>
@@ -73,10 +73,10 @@ function SceneHero({ props, ctx }: { props: Props; ctx: SectionRenderContext }) 
           <div className="nd-shade absolute inset-x-0 bottom-0 h-3/5" aria-hidden="true" />
         </>
       )}
-      <div className={cn("relative mx-auto flex h-full max-w-[96rem] flex-col px-5 pb-8 pt-28 lg:px-10 lg:pb-14 lg:pt-32", beside ? "lg:pe-[52%]" : "justify-between")}>
+      <div className={cn("relative mx-auto flex min-h-[inherit] max-w-[96rem] flex-col px-5 pb-8 pt-28 lg:px-10 lg:pb-14 lg:pt-32", beside ? "lg:pe-[52%]" : "justify-between")}>
         <div className="nd-up">
           {headline && (
-            <h1 data-i18n-field="headline_i18n" className={cn("max-w-[8ch] text-balance font-bk-display text-[clamp(72px,23vw,240px)] font-bold leading-[1.02] text-bk-ink lg:text-[clamp(120px,15vw,230px)]", beside && "lg:text-[clamp(96px,11vw,176px)]")}>
+            <h1 data-i18n-field="headline_i18n" className={cn("max-w-[8ch] text-balance font-bk-display text-[length:max(40px,var(--k)*clamp(64px,min(23vw,11.5svh),240px))] font-bold leading-[1.02] text-bk-ink lg:text-[length:max(56px,var(--k)*clamp(110px,min(15vw,24svh),230px))]", beside && "lg:text-[length:max(52px,var(--k)*clamp(92px,min(11vw,17.5svh),176px))]")} style={longLine(headline, 18)}>
               {headline}
             </h1>
           )}
@@ -87,7 +87,7 @@ function SceneHero({ props, ctx }: { props: Props; ctx: SectionRenderContext }) 
           )}
         </div>
         {beside && (
-          <div className="relative -mx-5 -mb-8 mt-7 min-h-0 flex-1 lg:absolute lg:bottom-0 lg:end-0 lg:top-20 lg:m-0 lg:w-[50%]">
+          <div className="relative -mx-5 -mb-8 mt-7 min-h-[280px] flex-1 lg:absolute lg:bottom-0 lg:end-0 lg:top-20 lg:m-0 lg:w-[50%]">
             <span aria-hidden="true" className="nd-beam absolute inset-x-0 top-0 z-[1] h-[3px] lg:inset-y-0 lg:end-auto lg:start-0 lg:h-auto lg:w-[3px]" />
             <div className="nd-on absolute inset-0 overflow-hidden">
               <Pic src={photo} alt="" mode="fill" priority sizes="(max-width:1024px) 100vw, 50vw" />
