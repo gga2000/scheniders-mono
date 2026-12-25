@@ -39,7 +39,7 @@ function cheaper(price: number, share: number): number {
 
 const percentOff = (price: number, basePrice: number) => (basePrice > 0 && price > 0 && price < basePrice ? Math.round(((basePrice - price) / basePrice) * 100) : 0);
 
-const INPUT = "w-full min-w-0 bg-transparent text-left text-[15px] tabular-nums text-foreground placeholder:text-[13px] placeholder:text-muted focus:outline-none";
+const INPUT = "w-full min-w-0 bg-transparent text-left text-[15px] tabular-nums text-foreground placeholder:text-[13px] placeholder:text-muted-foreground focus:outline-none";
 
 interface AmountProps {
     label: string;

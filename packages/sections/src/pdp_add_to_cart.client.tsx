@@ -284,9 +284,11 @@ export function PdpAddToCartRender({
                   "Out of stock"
                 )
               ) : (
-                <>
+                // One line in its own reading direction: loose in the button, the
+                // price came before the words in Arabic.
+                <span className="[unicode-bidi:plaintext]">
                   {primaryLabel} — <bdi>{formatPrice(unitPrice * qty, locale)}</bdi>
-                </>
+                </span>
               )}
             </AddToCartButton>
           </div>

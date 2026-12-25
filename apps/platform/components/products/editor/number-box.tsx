@@ -72,7 +72,7 @@ export function NumberBox({ value, onChange, min, max, unit, label, id, placehol
                         setTyped({ text: next, held });
                         if (held !== value) onChange(held);
                     }}
-                    className="w-full min-w-0 bg-transparent text-left text-[15px] tabular-nums text-foreground placeholder:text-[13px] placeholder:text-muted focus:outline-none"
+                    className="w-full min-w-0 bg-transparent text-left text-[15px] tabular-nums text-foreground placeholder:text-[13px] placeholder:text-muted-foreground focus:outline-none"
                 />
                 {unit && <span className="max-w-[60%] shrink-0 truncate text-[13px] text-muted">{unit}</span>}
             </div>

@@ -95,6 +95,29 @@ describe("the words and facts", () => {
     expect([...page.querySelectorAll("th")].map((c) => c.textContent)).toEqual(["البريمة", "العمق"]);
   });
 
+  it("keeps a note's photo on a product without facts, and reads a short card without one as a fact", () => {
+    const page = draw(product_facts, {
+      feature_cards: [
+        { title: "التركيب", body: "نوصله ونركّبه بنفس اليوم.", image_url: "https://shop.supabase.co/fit.jpg" },
+        { title: "الضمان", body: "سنة ويا الصيانة." },
+        { title: "البطارية", body: "5000 ملي أمبير" },
+        { title: "شنطة هدية", body: "", image_url: "https://shop.supabase.co/bag.jpg" },
+      ],
+    });
+    expect([...page.querySelectorAll("dt")].map((d) => d.textContent)).toEqual(["البطارية"]);
+    expect([...page.querySelectorAll("li h3")].map((h) => h.textContent)).toEqual(["التركيب", "الضمان", "شنطة هدية"]);
+    expect([...page.querySelectorAll("li img")].map((i) => decodeURIComponent(i.getAttribute("src") ?? ""))).toEqual([expect.stringContaining("fit.jpg"), expect.stringContaining("bag.jpg")]);
+  });
+
+  it("leaves out a brand filed under «other»", () => {
+    const def = { id: "d", key: "brand", name_i18n: { ar: "الماركة", en: "Brand" } };
+    const brand = (value: string, ar: string, en: string) => ({ kind: "enum", def, option: { value, label_i18n: { ar, en } } }) as unknown as NonNullable<Product["attributes"]>[number];
+    expect(draw(product_facts, { attributes: [brand("other", "غيرها", "Other")] }).innerHTML).toBe("");
+    cleanup();
+    // The same handle for an answer that says something stays.
+    expect(draw(product_facts, { attributes: [brand("other", "باقي المحافظات", "Other governorates")] }).textContent).toContain("باقي المحافظات");
+  });
+
   it("shows a product that has only the shop's own parts, and nothing for one with none", () => {
     expect(draw(product_facts, { page_parts: [{ id: "a", kind: "fixed", name: "الضمان", text: "سنة", at: "end" }] }).textContent).toContain("سنة");
     cleanup();
@@ -110,6 +133,11 @@ describe("the button", () => {
     fireEvent.click(await screen.findByRole("radio", { name: /3 قطع/ }));
     fireEvent.click(screen.getAllByRole("button", { name: /ضيف للسلة|أضف للسلة/ })[0]);
     expect(useCart.getState().items[0]).toMatchObject({ quantity: 3, price: 40000 });
+  });
+
+  it("says what the bar does before its price, whichever way the shopper reads", () => {
+    const bar = draw(pdp_add_to_cart, {}).querySelector(".fixed button > .\\[unicode-bidi\\:plaintext\\]");
+    expect(bar?.textContent).toMatch(/^\D+ — 50,000/);
   });
 
   it("draws no price cards without quantity prices, or while the switch is off", async () => {

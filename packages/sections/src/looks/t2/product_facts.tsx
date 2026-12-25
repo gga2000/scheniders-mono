@@ -159,7 +159,7 @@ function ProductFacts({ props, ctx }: { props: Props; ctx: SectionRenderContext 
   const specs = factsOf(p, ctx.runtime);
   const wide = props.style === "tiles" ? wideTiles(specs) : [];
   const said = new Set(specs.map((s) => s.key));
-  const notes = (p.feature_cards ?? []).filter((f) => f.title.trim() && f.body.trim() && !said.has(f.title.trim()));
+  const notes = (p.feature_cards ?? []).filter((f) => f.title.trim() && !said.has(f.title.trim()));
   const text = props.show_description ? (p.description?.trim() ?? "") : "";
   if (specs.length === 0 && notes.length === 0 && !text && !p.page_parts?.length) return null;
 
@@ -204,7 +204,7 @@ function ProductFacts({ props, ctx }: { props: Props; ctx: SectionRenderContext 
           <Chapter title={p.feature_cards_title ?? ""}>
             <ul className="space-y-6">
               {notes.map((n) => (
-                <li key={n.title} className="flex items-start gap-4">
+                <li key={n.title} className={cn("flex gap-4", n.body.trim() ? "items-start" : "items-center")}>
                   {n.image_url && (
                     <span className="relative block size-24 shrink-0 overflow-hidden rounded-bk-card bg-bk-surface-alt">
                       <Pic src={n.image_url} alt="" sizes="96px" mode="fill" />
@@ -212,7 +212,7 @@ function ProductFacts({ props, ctx }: { props: Props; ctx: SectionRenderContext 
                   )}
                   <div className="min-w-0 flex-1">
                     <h3 className="font-bk-display text-[18px] font-bold leading-snug">{n.title}</h3>
-                    <p className="mt-1 whitespace-pre-line font-bk-body text-[15px] leading-[1.9]">{n.body}</p>
+                    {n.body.trim() && <p className="mt-1 whitespace-pre-line font-bk-body text-[15px] leading-[1.9]">{n.body}</p>}
                   </div>
                 </li>
               ))}
