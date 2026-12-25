@@ -19,9 +19,9 @@ vi.mock("@/lib/orders/window-read", () => ({
 
 import { baghdadDayKey, windowCacheKey, windowFromDateFilter } from "@/lib/order-window";
 import { BOOK_INDEX_KEY } from "@/lib/orders/persisted-book";
-import { BOOT_ORDERS_GLOBAL, bootOrdersWindow } from "./orders";
+import { BOOT_ORDERS_GLOBAL, BOOT_ORDERS_MAX_AGE_MS, NARROWED, bootOrdersWindow, openingView } from "./orders";
 import { readBootOrders } from "./orders-read";
-import { BOOT_ORDERS_MAX_AGE_MS, takeBootOrders } from "./orders-take";
+import { takeBootOrders } from "./orders-take";
 import { BOOT_SCRIPT } from "./script";
 
 const NOW = Date.parse("2026-12-24T22:30:00Z"); // 25 December in Baghdad
@@ -36,16 +36,25 @@ beforeEach(() => {
 afterEach(() => { delete window[BOOT_ORDERS_GLOBAL]; });
 
 describe("the window it reads", () => {
+    const windowOf = (saved: string | null, userId: string) => {
+        const view = openingView(saved, userId, NOW);
+        return view && bootOrdersWindow(view);
+    };
+
     it("is the user's own saved filter, else today in Baghdad", () => {
-        const saved = JSON.stringify([["u-1", "2026-12-20", "2026-12-22"], ["u-2", "2026-12-01", "2026-12-01"]]);
-        expect(bootOrdersWindow(saved, "u-1", NOW)).toMatchObject({ fromDay: "2026-12-20", toDay: "2026-12-22" });
-        expect(bootOrdersWindow(saved, "u-3", NOW)).toMatchObject({ fromDay: "2026-12-25", toDay: "2026-12-25" });
-        expect(bootOrdersWindow(null, "u-1", NOW)).toMatchObject({ fromDay: "2026-12-25" });
+        const saved = JSON.stringify([["u-1", "2026-12-20", "2026-12-22", "new"], ["u-2", "2026-12-01", "2026-12-01", ""]]);
+        expect(windowOf(saved, "u-1")).toMatchObject({ fromDay: "2026-12-20", toDay: "2026-12-22" });
+        expect(windowOf(saved, "u-3")).toMatchObject({ fromDay: "2026-12-25", toDay: "2026-12-25" });
+        expect(windowOf(null, "u-1")).toMatchObject({ fromDay: "2026-12-25" });
+    });
+
+    it("still reads a request that does not name a status", () => {
+        expect(windowOf('[["u-1","2026-12-20","2026-12-22"]]', "u-1")).toMatchObject({ fromDay: "2026-12-20", toDay: "2026-12-22" });
     });
 
     it("is none for a wide or open window, or a request that is not one", () => {
-        for (const saved of ['[["u-1","2026-11-01","2026-12-22"]]', '[["u-1","",""]]', "not json", '[["u-1","x","y"]]', "{}"]) {
-            expect(bootOrdersWindow(saved, "u-1", NOW)).toBeNull();
+        for (const saved of ['[["u-1","2026-11-01","2026-12-22",""]]', '[["u-1","","",""]]', "not json", '[["u-1","x","y",""]]', "{}"]) {
+            expect(windowOf(saved, "u-1")).toBeNull();
         }
     });
 });
@@ -111,11 +120,16 @@ describe("asking for it from the page head", () => {
     const today = baghdadDayKey();
     const book = (user: string, from: string, to: string) => `orders-book:${user}:t-1:${windowCacheKey(windowFromDateFilter(from, to))}`;
 
-    it("sends each user's saved dates, on /orders alone", () => {
-        localStorage.setItem("schneiders_prefs_u-1_orderFilters", JSON.stringify({ status: "new", dateFrom: "2026-12-20", dateTo: "2026-12-21" }));
-        expect(asked(ORDERS)).toEqual([["u-1", "2026-12-20", "2026-12-21"]]);
+    it("sends each user's saved dates and status, on /orders alone", () => {
+        localStorage.setItem("schneiders_prefs_u-1_orderFilters", JSON.stringify({ status: "new", dateFrom: "2026-12-20", dateTo: "2026-12-21", searchQuery: "x" }));
+        expect(asked(ORDERS)).toEqual([["u-1", "2026-12-20", "2026-12-21", "new"]]);
         expect(asked("https://app.example/dashboard")).toBeNull();
         expect(asked(`${ORDERS}?status=new`)).toBeNull();
+    });
+
+    it("says when the saved filter narrows by more than dates and status", () => {
+        localStorage.setItem("schneiders_prefs_u-1_orderFilters", JSON.stringify({ status: "new", dateFrom: "2026-12-20", dateTo: "2026-12-21", city: "بغداد" }));
+        expect(asked(ORDERS)).toEqual([["u-1", "2026-12-20", "2026-12-21", NARROWED]]);
     });
 
     it("is not asked for while this device holds a fresh copy of the same list", () => {

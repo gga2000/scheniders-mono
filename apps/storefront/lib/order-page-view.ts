@@ -26,6 +26,19 @@ export interface OrderPageRequest {
   created_at: string;
 }
 
+export interface OrderPageMoney {
+  delivery_fee: number;
+  discount: number;
+  /** Lines less the discount, plus this, plus delivery, is the total. Below 0
+   *  for an old piece given back, or a price the shop lowered by hand. */
+  adjustment: number;
+  total: number;
+  /** What the courier collects at the door: 0 on a paid order. */
+  collect: number;
+  /** What the courier hands back, when a replacement costs less. */
+  pay: number;
+}
+
 export interface OrderPageOrder {
   id: string;
   number: string;
@@ -38,14 +51,18 @@ export interface OrderPageOrder {
   /** Null at "view". */
   address: { governorate: string; city: string; details: string } | null;
   lines: OrderPageLine[];
-  delivery_fee: number;
-  discount: number;
-  /** What the courier collects at the door. */
-  total: number;
+  is_gift: boolean;
+  is_replacement: boolean;
+  /** The money is already with the shop. */
+  paid: boolean;
+  /** Null (and every line's price 0) on a gift opened at "view". */
+  money: OrderPageMoney | null;
   self_confirmed_at: string | null;
   can: {
     confirm: boolean;
     edit: boolean;
+    /** Swap or add a piece. */
+    pieces: boolean;
     phone: boolean;
     /** "now": cancels it. "ask": the shop already confirmed, so it is asked. */
     cancel: "now" | "ask" | null;

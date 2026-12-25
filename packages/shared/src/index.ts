@@ -55,3 +55,4 @@ export * from "./schedule-time";
 export * from "./util/sanitize-css";
 export * from "./video-embed";
 export * from "./article-date";
+export * from "./order-money";

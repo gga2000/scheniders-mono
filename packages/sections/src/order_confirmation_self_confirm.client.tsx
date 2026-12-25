@@ -19,6 +19,7 @@ const STRINGS = {
   phone: { ar: "رقمك", en: "Your number", ku: "ژمارەکەت" },
   address: { ar: "عنوانك", en: "Your address", ku: "ناونیشانەکەت" },
   pay: { ar: "تدفع عند الباب", en: "You pay at the door", ku: "لەبەر دەرگا پارە دەدەیت" },
+  total: { ar: "المجموع", en: "Total", ku: "کۆی گشتی" },
   confirm: { ar: "معلوماتي صحيحة، أكّد", en: "My details are right, confirm", ku: "زانیارییەکانم ڕاستن، دڵنیای دەکەمەوە" },
   edit: { ar: "أعدّل معلوماتي", en: "Change my details", ku: "زانیارییەکانم دەگۆڕم" },
   mayCall: { ar: "إذا احتجنا شي، نتصل بيك.", en: "If we need anything, we call you.", ku: "ئەگەر پێویستمان بە شتێک بوو، پەیوەندیت پێوە دەکەین." },
@@ -32,7 +33,8 @@ interface OwnOrder {
   id: string;
   phone: string;
   address: { governorate: string; city: string; details: string } | null;
-  total: number;
+  is_gift: boolean;
+  money: { total: number; collect: number } | null;
   self_confirmed_at: string | null;
   can: { confirm: boolean; edit: boolean };
 }
@@ -108,6 +110,8 @@ export function SelfConfirmStep({ tenantId, orderId, locale }: { tenantId: strin
   const address = order.address
     ? shopperAddressLine(order.address.governorate ? governorateLabel(order.address.governorate, locale) : "", order.address.city, order.address.details)
     : "";
+  // A gift is paid by its sender's transfer or by the one receiving it.
+  const pays = order.money !== null && order.money.collect > 0 && !order.is_gift;
   return (
     <section data-self-confirm="open" className="mt-bk-md rounded-bk-card border-bk border-bk-ink bg-bk-surface p-4 text-bk-ink">
       <h2 className={cn("text-balance font-display text-xl font-black", side)}>{t(STRINGS.title)}</h2>
@@ -121,8 +125,8 @@ export function SelfConfirmStep({ tenantId, orderId, locale }: { tenantId: strin
           <dd className="font-body text-base font-bold">{address}</dd>
         </div>
         <div className={cn("flex items-baseline justify-between gap-3 py-3", row)}>
-          <dt className="font-body text-[13px] text-bk-ink-soft">{t(STRINGS.pay)}</dt>
-          <dd className="font-display text-xl font-black tabular-nums"><bdi>{formatPrice(order.total, locale)}</bdi></dd>
+          <dt className="font-body text-[13px] text-bk-ink-soft">{t(pays ? STRINGS.pay : STRINGS.total)}</dt>
+          <dd className="font-display text-xl font-black tabular-nums"><bdi>{formatPrice(order.money ? (pays ? order.money.collect : order.money.total) : 0, locale)}</bdi></dd>
         </div>
       </dl>
       <button type="button" onClick={() => void confirm()} disabled={busy} aria-busy={busy || undefined} className={cn(SOFT_PRIMARY, "mt-3")}>
