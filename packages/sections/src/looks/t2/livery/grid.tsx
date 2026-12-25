@@ -10,6 +10,7 @@ import { StoreLink } from "../../../helpers/store-context";
 import { readingTextClass } from "../../../helpers/reading";
 import { cn } from "../../../helpers/utils";
 import { AddButton } from "../add.lazy";
+import { T2Icon } from "../icons";
 import { cardFacts, flow, t2String, TITLE_BOX, toAddItem, WIDE_BOX, wholeWords } from "../kit";
 import { Paint } from "../paint";
 import { isCutOut, PhotoLink, Pic } from "../pic";
@@ -18,6 +19,9 @@ import { wallSizes } from "../wall";
 import { LIVERY_PARTS, LIVERY_WALL } from "./css";
 import { carFitLine } from "./fits";
 import { PricePlate } from "./plate";
+
+/** A square on a small panel; the wall opens it with its word on a large one. */
+const ADD = "lv-add inline-flex h-11 w-11 shrink-0 items-center justify-center gap-1.5 rounded-[14px] font-bk-body font-bold [&>span]:hidden";
 
 function LiveryCard({ product, locale, index, priority, lowStockThreshold }: LookCardProps) {
   const f = cardFacts(product, lowStockThreshold);
@@ -65,16 +69,23 @@ function LiveryCard({ product, locale, index, priority, lowStockThreshold }: Loo
         {(f.soldOut || f.low) && <p className="mt-1 font-bk-body text-[13px] font-bold text-bk-ink">{f.soldOut ? t2String("sold_out", locale) : t2String("left", locale, { n: f.left })}</p>}
         <div className="lv-foot mt-auto flex flex-wrap items-center justify-between gap-x-2 gap-y-3 pt-3">
           <PricePlate price={product.price} locale={locale} />
-          {!f.soldOut && !f.needsChoice && (
+          {!f.soldOut && (
             // On a small panel it stands in the photo's corner.
-            <span className="lv-put absolute start-2.5 top-2.5 z-10">
-              <AddButton
-                item={toAddItem(product)}
-                locale={locale}
-                label
-                className="lv-add h-11 w-11 rounded-[14px] bg-bk-primary font-bk-body font-bold text-bk-on-primary [&>span]:hidden"
-                stepperClassName="lv-step h-11 rounded-[14px] bg-bk-primary text-bk-on-primary"
-              />
+            <span className={cn("lv-put absolute start-2.5 top-2.5 z-10", f.needsChoice && "pointer-events-none")}>
+              {f.needsChoice ? (
+                <span aria-hidden="true" className={cn(ADD, "bg-bk-ink text-bk-surface-alt")}>
+                  <T2Icon name={locale === "en" ? "forward" : "back"} className="h-4 w-4" />
+                  <span>{t2String("options", locale)}</span>
+                </span>
+              ) : (
+                <AddButton
+                  item={toAddItem(product)}
+                  locale={locale}
+                  label
+                  className={cn(ADD, "bg-bk-primary text-bk-on-primary")}
+                  stepperClassName="lv-step h-11 rounded-[14px] bg-bk-primary text-bk-on-primary"
+                />
+              )}
             </span>
           )}
         </div>
