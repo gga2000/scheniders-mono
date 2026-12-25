@@ -192,13 +192,16 @@ const FEATURES_PAGE = "/features/index.html";
 
 /**
  * "1" when the hub's live preview asked for a page view that tracks nothing,
- * on a customer's address link (its URL holds the link's secret, and a pixel
- * would send that URL to an ad network), and in a preview shop, whose
- * visitors are merchants looking at a store look.
+ * and on every page walked to inside such a frame, whose links carry no flag:
+ * only our own app may frame a store (next.config.ts), so whoever looks at a
+ * framed one is its merchant. Also on a customer's address link (its URL holds
+ * the link's secret, and a pixel would send that URL to an ad network), and in
+ * a preview shop, whose visitors are merchants looking at a store look.
  */
 function quietFlag(request: NextRequest, storeKey: string | null): string {
   return isLookShop(storeKey) ||
     request.nextUrl.searchParams.get(QUIET_VIEW_PARAM) === "1" ||
+    request.headers.get("sec-fetch-dest") === "iframe" ||
     isAddressLinkPath(request.nextUrl.pathname)
     ? "1"
     : "0";
