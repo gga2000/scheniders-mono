@@ -47,4 +47,24 @@ describe("the guide's button", () => {
         fireEvent.mouseDown(document.body);
         expect(screen.queryByRole("dialog")).toBeNull();
     });
+
+    it("reaches under its button on a short window, only as far as the list needs", () => {
+        // The button ends 473 px down; the list is 530 px tall, so 73 px do not fit above it.
+        vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 433, 40, 40));
+        vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockReturnValue(530);
+        useGuideSetup.setState({ sideSlot: slot });
+        const open = (windowHeight: number) => {
+            vi.stubGlobal("innerHeight", windowHeight);
+            render(<LanguageProvider><GuideList items={ITEMS} left={0} onPick={() => {}} onHide={() => {}} /></LanguageProvider>);
+            fireEvent.click(screen.getByTestId("merchant-guide-list"));
+            const { bottom, maxHeight } = screen.getByRole("dialog").style;
+            cleanup();
+            return { bottom, maxHeight };
+        };
+        expect(open(650)).toEqual({ bottom: "-73px", maxHeight: "530px" });
+        // Shorter still: down to 16 px from the window's edge, and the list scrolls.
+        expect(open(530)).toEqual({ bottom: "-41px", maxHeight: "498px" });
+        vi.restoreAllMocks();
+        vi.unstubAllGlobals();
+    });
 });

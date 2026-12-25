@@ -3,7 +3,7 @@
 // «دليلك» — the guide's home after the basics (the side bar, or the corner where there is none): the optional
 // phases with their minutes and ticks. Picking one starts it on its page.
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Check, ChevronRight, Compass, EyeOff, Flame, X } from "lucide-react";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { cn } from "@/lib/utils";
@@ -17,6 +17,9 @@ export interface GuideListItem {
     minutes: number;
     done: boolean;
 }
+
+/** Kept free between the list and the window's edges. */
+const EDGE = 16;
 
 export function GuideList({
     items,
@@ -41,7 +44,21 @@ export function GuideList({
     const bottom = useGuidePillBottom();
     const inSideBar = useGuideSetup((s) => s.sideSlot !== null);
     const ref = useRef<HTMLDivElement>(null);
+    const panelRef = useRef<HTMLDivElement>(null);
+    /** Beside the side bar: how far the list reaches under its button, and its tallest. */
+    const [place, setPlace] = useState({ lower: 0, tallest: 0 });
     const done = items.filter((i) => i.done).length;
+
+    // The list grows up from its button. On a short window that is not room
+    // enough for the last phases, so it also goes under the button.
+    useLayoutEffect(() => {
+        const panel = panelRef.current;
+        if (!open || !inSideBar || !panel || !ref.current) return;
+        const { bottom: button } = ref.current.getBoundingClientRect();
+        const under = Math.max(0, window.innerHeight - EDGE - button);
+        const lower = Math.min(under, Math.max(0, panel.scrollHeight - (button - EDGE)));
+        setPlace({ lower, tallest: button + lower - EDGE });
+    }, [open, inSideBar]);
 
     useEffect(() => {
         if (!open) return;
@@ -54,8 +71,10 @@ export function GuideList({
 
     const panel = (
         <div
+            ref={panelRef}
             role="dialog"
             aria-label={t("guide.name")}
+            style={inSideBar && place.tallest > 0 ? { bottom: -place.lower, maxHeight: place.tallest } : undefined}
             className={cn(
                 "merchant-guide-card absolute grid max-h-[calc(100dvh-200px)] w-[min(340px,calc(100vw-32px))] gap-1 overflow-y-auto overscroll-contain rounded-2xl bg-neutral-900 p-3 text-white shadow-[0_18px_40px_-16px_rgba(0,0,0,0.6)]",
                 inSideBar ? "bottom-0 left-[calc(100%+24px)]" : "bottom-[calc(100%+10px)] left-0",

@@ -672,7 +672,7 @@ export function EmployeePayrollCard({
                 </div>
 
                 {/* ── F. Action buttons + Details toggle ── */}
-                <div className="px-4 py-3 border-t border-[var(--card-border)] flex max-xl:flex-wrap gap-2">
+                <div className="px-4 py-3 border-t border-[var(--card-border)] flex flex-wrap gap-2">
                     <button
                         onClick={() => setAdvanceOpen(true)}
                         className="flex-1 flex items-center justify-center gap-1.5 px-2 py-1.5 rounded-xl text-xs font-medium border border-[var(--card-border)] bg-[var(--background)] text-foreground hover:border-[var(--ink)]/30 transition-colors"

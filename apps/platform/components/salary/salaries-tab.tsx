@@ -37,6 +37,8 @@ import type { EmployeePayrollData } from "@/types/salary";
 import { useLanguage } from "@/hooks/use-language";
 import { formatIqdNumber } from "@scheniders/shared";
 
+/** A computer shows three cards a row while each keeps the 352 px its buttons need: a small screen with the side bar open shows two. */
+const CARD_GRID = "grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-[repeat(auto-fill,minmax(max(22rem,calc((100%-2rem)/3)),1fr))]";
 
 function today() {
     return format(new Date(), "yyyy-MM-dd");
@@ -455,7 +457,7 @@ function SalariesTool() {
                     {salariesFailed ? (
                         <p role="alert" className="py-12 text-center text-sm text-rose-600"><bdi>{t("payroll.loadFailed")}</bdi></p>
                     ) : isLoading ? (
-                        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+                        <div className={CARD_GRID}>
                             {[1, 2, 3].map(i => (
                                 <div key={i} className="h-64 skeleton rounded-2xl" />
                             ))}
@@ -475,7 +477,7 @@ function SalariesTool() {
                                 </p>
                             )}
                             {cards.length > 0 && (
-                                <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2 xl:grid-cols-3">{cards.map(cardOf)}</div>
+                                <div className={cn(CARD_GRID, "items-start")}>{cards.map(cardOf)}</div>
                             )}
                             {folded.length > 0 && <QuietMembers members={folded} renderCard={cardOf} />}
                             {/* Unhide chips — shown when showHidden is on */}
