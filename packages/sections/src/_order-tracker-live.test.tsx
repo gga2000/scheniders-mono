@@ -89,6 +89,23 @@ describe("a phone's answer", () => {
   });
 });
 
+describe("an order found by its number", () => {
+  it.each([
+    ["shipped", "افتح صفحة طلبك"],
+    ["no_response", "راسلنا"],
+  ])("has one filled button when %s: %s", async (at, words) => {
+    const order = { order_number: "4261225001", status: "active", stage: at };
+    lookup.mockResolvedValueOnce(new Response(JSON.stringify(order), { status: 200 }));
+    await open();
+    await find(PHONE, order.order_number);
+    expect(stage()).toBe(at);
+    const filled = Array.from(document.querySelectorAll("article a, button:not(form *)")).filter((el) =>
+      el.classList.contains("bg-bk-primary"),
+    );
+    expect(filled.map((el) => el.textContent)).toEqual([expect.stringContaining(words)]);
+  });
+});
+
 describe("keeping itself up to date", () => {
   it("does not say so while the signal is lost, and asks at once when it is back", async () => {
     lookup.mockResolvedValueOnce(list(row("shipped", "22")));

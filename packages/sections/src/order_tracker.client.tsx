@@ -56,7 +56,7 @@ import { readCustomerMemory } from "./helpers/customer-memory";
 import { EarlyForm } from "./helpers/early-form-element";
 import { formatPieces } from "./helpers/format";
 import { readingRowClass, readingTextClass, readsRtl } from "./helpers/reading";
-import { SOFT_CARD, SOFT_LABEL, SOFT_PRIMARY, SoftPrimaryBody, SoftWhatsappLink } from "./helpers/soft-commerce";
+import { SOFT_CARD, SOFT_LABEL, SOFT_PRIMARY, SOFT_QUIET, SoftPrimaryBody, SoftWhatsappLink } from "./helpers/soft-commerce";
 import { OpenOrderPage } from "./order_tracker_open_page.client";
 import { RoadNotice } from "./helpers/road-notice";
 import { clockText, dateText } from "./helpers/store-date";
@@ -644,6 +644,10 @@ export function OrderTrackerRender({
   const labelCls = cn(SOFT_LABEL, readingTextClass(locale));
   const loading = status === "loading";
 
+  /** The panel's own button is the page's main one: the order waits for it. */
+  const asksShopper = (order: OrderResult, { stage, cta }: ResolvedNarrative): boolean =>
+    TONE[stage] === "attention" && cta != null && ctaHref(cta, order, whatsapp, phone_number, locale) !== null;
+
   const pickOrder = (rowKey: string) => {
     setSelected(rowKey);
     const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -742,7 +746,7 @@ export function OrderTrackerRender({
                     setNumberOpen(false);
                     void search({ phone, orderNumber: null });
                   }}
-                  className={QUIET_BUTTON}
+                  className={SOFT_QUIET}
                 >
                   <bdi>{resolveI18n(STRINGS.phoneAlone, locale)}</bdi>
                 </button>
@@ -798,6 +802,7 @@ export function OrderTrackerRender({
             {result.kind === "single" && query?.orderNumber && (
               <OpenOrderPage
                 locale={locale}
+                quiet={asksShopper(shown, narrative(shown))}
                 letIn={async () => {
                   const outcome = await requestLookup(tenantId, query, true);
                   return outcome.ok ? null : lookupErrorText(outcome.error, locale);
@@ -989,10 +994,6 @@ export function safeLinkTarget(value: string | null | undefined): string | null 
   return /^https?:\/\//i.test(v) ? v : null;
 }
 
-/** The quieter of the page's two buttons: a line, no fill. */
-const QUIET_BUTTON =
-  "flex min-h-[52px] w-full items-center justify-center gap-2 rounded-bk-input border-bk border-bk-ink bg-bk-surface px-5 font-bk-body text-base font-bold text-bk-ink transition-transform duration-bk-fast active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bk-focus motion-reduce:transition-none";
-
 /** The stage's one button, wearing the mark of what it opens. */
 function StageAction({
   cta,
@@ -1013,7 +1014,7 @@ function StageAction({
     ) : cta.kind === "phone" ? (
       <MaterialIcon name="call" className="!text-xl" />
     ) : null;
-  const className = loud ? SOFT_PRIMARY : cn(QUIET_BUTTON, readingRowClass(locale));
+  const className = loud ? SOFT_PRIMARY : cn(SOFT_QUIET, readingRowClass(locale));
   const body = loud ? (
     <SoftPrimaryBody label={cta.label} rtl={rtl} mark={mark} />
   ) : (

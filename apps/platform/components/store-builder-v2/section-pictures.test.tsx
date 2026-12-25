@@ -72,8 +72,8 @@ describe("SectionPictures", () => {
         expect(frame().style.opacity).toBe("1");
         const [message, to] = post.mock.calls[0] as unknown as [{ items: Record<string, unknown>[] }, string];
         expect(to).toBe("http://localhost:3001");
-        // Whole pixels inside the card's lines, in the page's own scale (390 px shown at 780).
-        const box = { x: 5.5, y: 10.5, w: 119.5, h: 89, r: 5.5 };
+        // The pixels painted inside the card's lines, in the page's own scale (390 px shown at 780).
+        const box = { x: 5, y: 10, w: 120.5, h: 90, r: 5.5 };
         expect(message.items).toEqual([
             { id: "here", page: "home", section: expect.objectContaining({ type: "cta_banner" }) as object, ...box },
             {
@@ -81,7 +81,7 @@ describe("SectionPictures", () => {
                 page: "product",
                 section: expect.objectContaining({ type: "pdp_buy_box" }) as object,
                 ...box,
-                h: 89.5,
+                h: 90.5,
                 faint_on: "rgb(1, 2, 3)",
             },
         ]);

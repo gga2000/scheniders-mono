@@ -95,21 +95,28 @@ const Picture = memo(function Picture({
     return () => measure.disconnect();
   }, []);
 
+  // Drawn in whole pixels, then brought to its exact spot by a transform. The
+  // editor enlarges this page, and the browser rounds edges before it does: a
+  // line of the drawing underneath would show beside the picture.
+  const width = Math.max(1, Math.round(w));
+  const depth = Math.max(1, Math.round(h));
   // As wide as the spot, or smaller when the section is tall, so more of it
   // shows; a low one sits in the middle.
   const shown = Math.min(height, SHOWN_HEIGHT);
-  const scale = Math.min(w / PHONE_WIDTH, shown > 0 ? Math.max(h / shown, (w / PHONE_WIDTH) * 0.62) : 1);
-  const left = (w - PHONE_WIDTH * scale) / 2;
-  const top = Math.max(0, (h - height * scale) / 2);
+  const scale = Math.min(width / PHONE_WIDTH, shown > 0 ? Math.max(depth / shown, (width / PHONE_WIDTH) * 0.62) : 1);
+  const left = (width - PHONE_WIDTH * scale) / 2;
+  const top = Math.max(0, (depth - height * scale) / 2);
   return (
     <div
       data-section-picture={id}
       style={{
         position: "absolute",
-        left: x,
-        top: y,
-        width: w,
-        height: h,
+        left: 0,
+        top: 0,
+        width,
+        height: depth,
+        transform: `translate(${x}px, ${y}px) scale(${w / width}, ${h / depth})`,
+        transformOrigin: "0 0",
         overflow: "hidden",
         borderRadius: `${r}px ${r}px 0 0`,
         contain: "strict",

@@ -86,11 +86,19 @@ describe("PreviewSectionPictures", () => {
     wait(100);
     ask([item("b", "home", { x: 40 }), ...["c", "d", "e", "f"].map((id) => item(id))]);
     expect(drawn()).toHaveLength(1);
-    expect(host.querySelector<HTMLElement>('[data-section-picture="b"]')?.style.left).toBe("40px");
+    expect(host.querySelector<HTMLElement>('[data-section-picture="b"]')?.style.transform).toContain("translate(40px, 0px)");
     wait(60);
     expect(drawn()).toHaveLength(4);
     wait(60);
     expect(drawn()).toHaveLength(5);
+  });
+
+  it("draws in whole pixels and still ends exactly where the card does", () => {
+    ask([item("hero", "home", { x: 5.2, w: 119.6, h: 90.4 })]);
+    wait(100);
+    const { width, height, transform } = host.querySelector<HTMLElement>("[data-section-picture]")!.style;
+    expect([width, height]).toEqual(["120px", "90px"]);
+    expect(transform).toBe(`translate(5.2px, 0px) scale(${119.6 / 120}, ${90.4 / 90})`);
   });
 
   it("leaves out only the section that cannot be drawn", () => {

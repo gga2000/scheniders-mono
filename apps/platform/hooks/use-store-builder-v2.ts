@@ -1114,7 +1114,12 @@ export function useStoreBuilderV2(
         setHistoryTick((t) => t + 1);
     }, [flushPendingHistory]);
 
-    const can_undo = useMemo(() => pastRef.current.length > 0, [historyTick]);
+    // An edit still in the history debounce counts: `undo` takes it in first.
+    const can_undo = useMemo(
+        () => pastRef.current.length > 0 || (!skipHistoryRef.current && serializedConfig !== lastSnapshotRef.current),
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- history lives in refs; historyTick is the change signal
+        [historyTick, serializedConfig],
+    );
     const can_redo = useMemo(() => futureRef.current.length > 0, [historyTick]);
     /**
      * The label for the action the next undo would revert is the

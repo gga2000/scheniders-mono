@@ -72,6 +72,10 @@ function stagger(index: number): React.CSSProperties {
 const ROW_ENTER =
   "motion-safe:animate-[bk-drawer-row_420ms_cubic-bezier(0.2,0.7,0.2,1)_both]";
 
+/** The two actions at the menu's end. */
+const ACTION_PILL =
+  "flex min-h-14 items-center justify-center gap-2 rounded-bk-pill px-3 py-1.5 text-center font-bk-body font-bold leading-tight transition-opacity duration-bk-fast motion-reduce:transition-none";
+
 export function MenuDrawer({
   id,
   open,
@@ -150,6 +154,8 @@ export function MenuDrawer({
   /** Row direction: Arabic starts at the right edge. */
   const flow = rtl ? "flex-row-reverse" : "flex-row";
   const align = rtl ? "text-right" : "text-left";
+  // «شوێن داواکارییەکەت بکەوە» is three lines at the usual size.
+  const pillText = locale === "ku" ? "text-sm" : "text-base";
   let row = 0;
 
   return (
@@ -304,7 +310,7 @@ export function MenuDrawer({
                 href="/track"
                 onClick={onClose}
                 data-drawer-track=""
-                className={cn("flex h-14 items-center justify-center gap-2 rounded-bk-pill px-3 text-center border border-bk-ink/20 font-bk-body text-base font-bold leading-tight text-bk-ink transition-opacity duration-bk-fast active:opacity-70 motion-reduce:transition-none", flow)}
+                className={cn(ACTION_PILL, "border border-bk-ink/20 text-bk-ink active:opacity-70", pillText, flow)}
               >
                 <MaterialIcon name="local_shipping" className="text-xl" />
                 {say("track")}
@@ -315,7 +321,7 @@ export function MenuDrawer({
                   target="_blank"
                   rel="noopener noreferrer"
                   data-drawer-whatsapp=""
-                  className={cn("flex h-14 items-center justify-center gap-2 rounded-bk-pill px-3 text-center bg-bk-ink font-bk-body text-base font-bold leading-tight text-bk-surface transition-opacity duration-bk-fast active:opacity-80 motion-reduce:transition-none", flow)}
+                  className={cn(ACTION_PILL, "bg-bk-ink text-bk-surface active:opacity-80", pillText, flow)}
                 >
                   <MaterialIcon name="chat" className="text-xl" />
                   {say("whatsapp")}

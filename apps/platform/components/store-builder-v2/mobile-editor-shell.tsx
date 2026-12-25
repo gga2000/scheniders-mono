@@ -48,6 +48,7 @@ import type {
     Category as SectionCategory,
 } from "@scheniders/sections";
 import type { UseStoreBuilderV2Return } from "@/hooks/use-store-builder-v2";
+import type { EditorHistory } from "@/hooks/use-undo-after-typing";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { SectionListPanel } from "./section-list-panel";
 import { PageTree, getSettingLabel, type SettingsSectionId } from "./page-tree";
@@ -76,6 +77,7 @@ export interface MobileEditorShellProps {
         business_name: string;
     };
     builder: UseStoreBuilderV2Return;
+    history: EditorHistory;
     activeSections: SectionInstance[];
     sectionCounts: Partial<Record<PageId, number>>;
     onSectionsChange: (next: SectionInstance[]) => void;
@@ -131,6 +133,7 @@ export function MobileEditorShell(props: MobileEditorShellProps): React.ReactEle
     const {
         tenant,
         builder,
+        history,
         activeSections,
         sectionCounts,
         onSectionsChange,
@@ -488,11 +491,11 @@ export function MobileEditorShell(props: MobileEditorShellProps): React.ReactEle
                             <button
                                 type="button"
                                 data-testid="mobile-editor-undo"
-                                disabled={!builder.can_undo}
-                                onClick={() => builder.undo()}
+                                disabled={!history.can_undo}
+                                onClick={() => history.undo()}
                                 className={cn(
                                     "inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-md border border-(--card-border) text-sm font-medium",
-                                    builder.can_undo
+                                    history.can_undo
                                         ? "text-foreground hover:bg-muted/40"
                                         : "cursor-not-allowed text-muted-foreground/50",
                                 )}
@@ -503,11 +506,11 @@ export function MobileEditorShell(props: MobileEditorShellProps): React.ReactEle
                             <button
                                 type="button"
                                 data-testid="mobile-editor-redo"
-                                disabled={!builder.can_redo}
-                                onClick={() => builder.redo()}
+                                disabled={!history.can_redo}
+                                onClick={() => history.redo()}
                                 className={cn(
                                     "inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-md border border-(--card-border) text-sm font-medium",
-                                    builder.can_redo
+                                    history.can_redo
                                         ? "text-foreground hover:bg-muted/40"
                                         : "cursor-not-allowed text-muted-foreground/50",
                                 )}

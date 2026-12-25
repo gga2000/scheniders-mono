@@ -1001,12 +1001,13 @@ describe("EditorShell", () => {
         cfg.pages[home].sections = [{ id: "h1", type: "faq_accordion", enabled: true, base }];
         const line = { section_id: "h1", field_path: "heading_i18n" };
         const patchField = vi.fn();
+        const undo = vi.fn();
         const shell = (page: PageId): React.ReactElement => (
             <EditorShell
                 tenant={TENANT}
                 initialConfig={cfg}
                 hasPublished
-                builderOverride={makeBuilder({ config: cfg, patchField, active_page: page })}
+                builderOverride={makeBuilder({ config: cfg, patchField, undo, active_page: page })}
                 storefrontUrlOverride="http://localhost:3001/s/test-store"
                 initialSystemScreen={null}
             />
@@ -1056,6 +1057,22 @@ describe("EditorShell", () => {
             getBridgeSpies().state = { ready: true, inline_editing: true, unsent_words: false };
             rerender(shell("home"));
             expect(closing()).toBe(false);
+        });
+
+        it("are what the undo arrow takes back, also when it is pressed before they arrive", () => {
+            setViewportWidth(1440);
+            const { rerender } = render(shell("home"));
+            const arrow = (): HTMLButtonElement => screen.getByTestId<HTMLButtonElement>("undo-button");
+            expect(arrow().disabled).toBe(true);
+
+            getBridgeSpies().state = { ready: true, inline_editing: true, unsent_words: true };
+            rerender(shell("home"));
+            fireEvent.click(arrow());
+            expect(undo).not.toHaveBeenCalled();
+
+            getBridgeSpies().state = { ready: true, inline_editing: false, unsent_words: false };
+            rerender(shell("home"));
+            expect(undo).toHaveBeenCalledTimes(1);
         });
     });
 

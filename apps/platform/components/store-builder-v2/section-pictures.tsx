@@ -37,9 +37,17 @@ interface Spot {
     faint_on?: string;
 }
 
-/** Where the pictures go, in whole pixels inside each card's own lines. */
+/** The pixel of the screen an edge is painted on. */
+const painted = (edge: number): number => {
+    const dots = window.devicePixelRatio || 1;
+    return Math.round(edge * dots) / dots;
+};
+
+/** Where the pictures go: on the very pixels inside each card's own lines, or
+ *  a line of the drawing underneath would show beside them. */
 function readSpots(root: HTMLElement, page_id: PageId): Spot[] {
-    const origin = root.getBoundingClientRect();
+    const at = root.getBoundingClientRect();
+    const origin = { left: painted(at.left), top: painted(at.top) };
     return Array.from(root.querySelectorAll<HTMLElement>("[data-section-picture-of]")).flatMap((el) => {
         const type = el.dataset.sectionPictureOf ?? "";
         const entry = SECTIONS_MANIFEST.find((e) => e.type === type);
@@ -48,8 +56,8 @@ function readSpots(root: HTMLElement, page_id: PageId): Spot[] {
         if (!entry || !id || !card) return [];
         const box = el.getBoundingClientRect();
         const cardStyle = getComputedStyle(card);
-        const x = Math.ceil(box.left - origin.left);
-        const y = Math.ceil(box.top - origin.top);
+        const x = painted(box.left) - origin.left;
+        const y = painted(box.top) - origin.top;
         const line = parseFloat(getComputedStyle(el).borderBottomWidth) || 0;
         return [
             {
@@ -58,8 +66,8 @@ function readSpots(root: HTMLElement, page_id: PageId): Spot[] {
                 page: entry.valid_on.includes(page_id) ? page_id : entry.valid_on[0],
                 x,
                 y,
-                w: Math.floor(box.right - origin.left) - x,
-                h: Math.floor(box.bottom - origin.top - line) - y,
+                w: painted(box.right) - origin.left - x,
+                h: painted(box.bottom) - line - origin.top - y,
                 r: Math.max(0, (parseFloat(cardStyle.borderTopLeftRadius) || 0) - 1),
                 ...(el.dataset.dim === "true" ? { faint_on: cardStyle.backgroundColor } : {}),
             },

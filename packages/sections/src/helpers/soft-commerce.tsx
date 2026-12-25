@@ -35,6 +35,10 @@ export const SOFT_LABEL = "mb-1 block font-bk-body text-[13px] font-bold text-bk
 export const SOFT_PRIMARY =
   "flex min-h-[60px] w-full items-center justify-center gap-3 rounded-bk-input bg-bk-primary px-5 text-bk-on-primary shadow-bk-button transition-[transform,background-color,box-shadow] duration-bk-fast hover:bg-bk-primary-hover active:scale-[0.97] active:bg-bk-primary-active active:shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bk-focus focus-visible:ring-offset-2 focus-visible:ring-offset-bk-surface disabled:cursor-not-allowed disabled:bg-bk-primary-disabled disabled:shadow-none motion-reduce:transition-none";
 
+/** The quieter action beside it: a line, no fill. */
+export const SOFT_QUIET =
+  "flex min-h-[52px] w-full items-center justify-center gap-2 rounded-bk-input border-bk border-bk-ink bg-bk-surface px-5 font-bk-body text-base font-bold text-bk-ink transition-transform duration-bk-fast active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bk-focus motion-reduce:transition-none";
+
 /** The order action's content: the label at 19px/900, an optional small
  *  line under it, and the arrow chip on the reading end. */
 export function SoftPrimaryBody({
