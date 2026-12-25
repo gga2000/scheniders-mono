@@ -69,6 +69,7 @@ export function OrderPressBody({
   discClass,
   discTint,
   centered = false,
+  labelClass,
 }: {
   press: OrderPress;
   /** What the button showed when it was tapped; it leaves as the first words come in. */
@@ -83,6 +84,8 @@ export function OrderPressBody({
   discTint?: string;
   /** The label stood alone in the middle, with no arrow beside it: as much room on its other side keeps the words there. */
   centered?: boolean;
+  /** For a narrow button whose label stood alone: gives the leaving label back the room the disc took, so it does not break into two lines on its way out. */
+  labelClass?: string;
 }) {
   const placed = press.stage === "placed";
   // What it said before stays in the same place, so each line leaves as the next one comes in.
@@ -115,7 +118,7 @@ export function OrderPressBody({
         data-order-press={press.stage}
       >
         {/* The label keeps its room after it left. It alone sets the height, whatever is said over it: the button never jumps. */}
-        <span className="bk-press-line bk-press-left" aria-hidden="true">
+        <span className={cn("bk-press-line bk-press-left", labelClass)} aria-hidden="true">
           {typeof from === "string" ? <span className={cn("block text-center", textClass)}>{from}</span> : from}
         </span>
         {said.map((words, i) => {

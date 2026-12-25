@@ -230,7 +230,18 @@ export function OrderBar({
             readingRowClass(locale),
           )}
         >
-          {press ? <OrderPressBody press={press} from={words} rtl={rtl} textClass={LABEL} {...CHUNKY_PRESS} /> : words}
+          {press ? (
+            <OrderPressBody
+              press={press}
+              from={words}
+              rtl={rtl}
+              textClass={LABEL}
+              labelClass={rtl ? "-ml-8" : "-mr-8"}
+              {...CHUNKY_PRESS}
+            />
+          ) : (
+            words
+          )}
         </button>
       </div>
     </div>
