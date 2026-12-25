@@ -5,6 +5,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 import { useAuth } from "@/components/auth/auth-provider";
 import { photoShelfKey } from "@/hooks/use-photo-shelf";
+import { photoEditKeys } from "@/hooks/use-photos-offered";
 import { productImageKeys } from "@/hooks/use-product-images-query";
 import { refreshProductRows } from "@/hooks/use-products-query";
 import { resendUntilAnswered } from "@/lib/connection";
@@ -17,12 +18,6 @@ import type { ShopLook } from "@/lib/product-photos/shop-look";
 import { fetchAllPages } from "@/lib/repositories/fetch-all-pages";
 import { saveOnce } from "@/lib/save-once";
 import { supabase } from "@/lib/supabase";
-
-export const photoEditKeys = {
-    offer: (tenantId: string | null) => ["photo-edits", tenantId, "offer"] as const,
-    tries: (tenantId: string | null) => ["photo-edits", tenantId, "tries"] as const,
-    inUse: (tenantId: string | null) => ["photo-edits", tenantId, "in-use"] as const,
-};
 
 /** How often to look while a photo is being made. Hidden pages do not look. */
 const LOOK_EVERY_MS = 4_000;
@@ -68,13 +63,6 @@ export interface PhotoEdits {
     turnDown: (group: PhotoGroup) => Promise<void>;
     /** Bring the merchant's own photo back in the place of a new one. */
     restore: (one: PhotoTry) => Promise<void>;
-}
-
-/** Whether professional photos are offered to this shop, for the pages that only lead to them. */
-export function usePhotosOffered(enabled: boolean): boolean {
-    const { tenantId, clientReady } = useAuth();
-    const { data } = useQuery({ queryKey: photoEditKeys.offer(tenantId), enabled: enabled && clientReady && tenantId !== null, queryFn: loadPhotoEditOffer, staleTime: 5 * 60_000 });
-    return data?.offer.on ?? false;
 }
 
 /**

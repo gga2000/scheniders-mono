@@ -7,7 +7,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { useProductEditor, type EditorInvalidField, type EditorRefusal } from "@/hooks/use-product-editor";
 import { useSupplyRecipeUses } from "@/hooks/use-supply-recipe-uses";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
-import { usePhotosOffered } from "@/hooks/use-photo-edits";
+import { usePhotosOffered } from "@/hooks/use-photos-offered";
 import { useTenant } from "@/hooks/use-tenant";
 import { useStorefrontUrl } from "@/hooks/use-storefront-url";
 import { useStoreLooks } from "@/hooks/use-store-looks";
