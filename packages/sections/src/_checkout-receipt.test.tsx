@@ -6,7 +6,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, waitFor } from "@testing-library/react";
-import type { CartItem } from "@scheniders/shared";
+import { creditCookieValue, type CartItem } from "@scheniders/shared";
 import { StoreBaseProvider } from "./helpers/store-context";
 import { useCart } from "./helpers/cart-store";
 import checkout_form from "./checkout_form";
@@ -95,6 +95,7 @@ beforeEach(() => {
         new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
       if (url.includes("/api/loyalty/balance")) return json({ balance: 40 });
       if (url.includes("/api/referral/validate")) return json({ valid: true, friend_discount_pct: 10 });
+      if (url === "/api/credit") return json({ left: 3_000, samePhone: true });
       if (url !== "/api/checkout/orders" || init?.method !== "POST") return json({});
       orders.push(JSON.parse(String(init.body)) as Record<string, unknown>);
       const answer = answers.shift() ?? { status: 200, body: { success: true, order_number: "4261225001", total: 55_000 } };
@@ -107,6 +108,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
   vi.useRealTimers();
   useCart.setState({ items: [], coupon: null, couponCode: null, governorate: null });
+  document.cookie = "sb_credit=; max-age=0; path=/";
 });
 
 describe("one total on the checkout page", () => {
@@ -130,6 +132,24 @@ describe("one total on the checkout page", () => {
     expect(bar().textContent).toContain("50,000");
     expect($('[data-receipt-line="referral"]').textContent).toContain("خصم رمز صديقك−5,000");
     expect($("[data-checkout-style=soft] dl, [data-receipt-line=delivery]").closest("section")?.textContent).toContain("المجموع50,000");
+  });
+
+  it("counts the shop's credit beside a friend's code, and still does once the order is in", async () => {
+    document.cookie = `sb_credit=${creditCookieValue(fixtureTenant.id, "0123456789abcdef0123")}; path=/`;
+    await open();
+    set('input[name="referral_code"]', "AB3K7M");
+    await wait(700);
+    const shown = () => {
+      // 50,000, a tenth off, 5,000 delivery, 3,000 credit.
+      expect(bar().textContent).toContain("47,000");
+      expect(receipt()).toContain("خصم رمز صديقك−5,000");
+      expect(receipt()).toContain("رصيدك من المتجر−3,000");
+      expect(receipt()).toContain("المجموع47,000");
+    };
+    shown();
+    await send();
+    await waitFor(() => expect(useCart.getState().items).toEqual([]));
+    shown();
   });
 
   it("takes the server's total and fee once the shopper was told them", async () => {

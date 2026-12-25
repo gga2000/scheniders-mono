@@ -96,6 +96,8 @@ import { EmptyCartState } from "./helpers/empty-cart";
 import { useStoreBase } from "./helpers/store-context";
 import { whatsappCartLink } from "./helpers/whatsapp";
 import { useLoyaltyBalance } from "./helpers/loyalty-balance";
+import { SorryCreditLine } from "./helpers/sorry-credit-line";
+import { useSorryCredit } from "./helpers/use-sorry-credit";
 import { formatPrice } from "./helpers/format";
 import { returnWindowLabel } from "./helpers/promise-settings";
 import type { ClientSectionContext } from "./_types";
@@ -561,13 +563,17 @@ export function CheckoutFormRender({
     cfg: loyaltyCfg,
   });
   const pointsDiscount = pointsRedemption.discount_iqd;
-  const discountAmount = stackDiscounts(subtotal, [
+  // The shop's sorry credit goes last, as the server takes it.
+  const sorryCredit = useSorryCredit(tenantId, form.phone);
+  const { applied: discounts, total: discountAmount } = stackDiscounts(subtotal, [
     offerApplied,
     couponApplied,
     bundleApplied,
     referralAmount,
     pointsDiscount,
-  ]).total;
+    sorryCredit.applies,
+  ]);
+  const creditApplied = discounts[5] ?? 0;
   // Credited by the database on delivery, never at placement, on the order's
   // price — which is stored net of every discount (loyalty_order_changed).
   const pointsToEarn = computePointsEarned(subtotal - discountAmount, loyaltyCfg);
@@ -579,14 +585,14 @@ export function CheckoutFormRender({
   // an offer or a code changed since it loaded): once told, the shopper
   // agrees to the server's total with the next tap.
   const { agreed, setAgreed } = useAgreedTotal(
-    JSON.stringify([items, form.governorate_code, redeemPoints, normalizeReferralCode(referralCode)]),
+    JSON.stringify([items, form.governorate_code, redeemPoints, normalizeReferralCode(referralCode), creditApplied]),
   );
   const payTotal = agreed ? agreed.total : total;
   const deliveryFee = agreed ? agreed.deliveryFee : delivery.known ? delivery.fee_iqd : null;
   // The receipt beside the form shows the same rows and the same total.
   useEffect(() => {
-    useCheckoutReceipt.setState({ referral: referralAmount, points: pointsDiscount, agreed });
-  }, [referralAmount, pointsDiscount, agreed]);
+    useCheckoutReceipt.setState({ referral: referralAmount, points: pointsDiscount, credit: creditApplied, agreed });
+  }, [referralAmount, pointsDiscount, creditApplied, agreed]);
   useEffect(() => {
     // Back from the thank-you page: the order is placed and the cart empty.
     const onReturn = (e: PageTransitionEvent) => {
@@ -860,6 +866,7 @@ export function CheckoutFormRender({
           subtotal,
           // The receipt's delivery line, as the server recorded it.
           delivery_fee: data.deliveryFee ?? null,
+          credit: data.credit ?? null,
           total: data.total ?? subtotal,
           ts: Date.now(),
         }),
@@ -1548,6 +1555,8 @@ export function CheckoutFormRender({
                 </div>
               </div>
             )}
+
+            <SorryCreditLine credit={sorryCredit} used={creditApplied} locale={locale} />
 
             {/* Primary CTA with running total. Stays focusable while pending
                 (aria-busy/aria-disabled) so focus isn't dropped mid-submit. */}

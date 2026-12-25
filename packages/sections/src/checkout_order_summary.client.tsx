@@ -59,7 +59,7 @@ export function CheckoutOrderSummaryRender({
   const cartItems = useCart((s) => s.items);
   const cartLoaded = useCartHydrated();
   // What only the order form knows, so both name one total (checkout-receipt).
-  const { placed, agreed, referral: referralAmount, points: pointsAmount } = useCheckoutReceipt();
+  const { placed, agreed, referral: referralAmount, points: pointsAmount, credit: creditAmount } = useCheckoutReceipt();
   const items = placed ?? cartItems;
   const subtotal = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
   const governorate = useCart((s) => s.governorate);
@@ -103,7 +103,7 @@ export function CheckoutOrderSummaryRender({
   const discountAmount = couponApplied + bundleApplied;
   const total = agreed
     ? agreed.total
-    : subtotal - offerAmount - discountAmount - referralAmount - pointsAmount + (delivery.known ? delivery.fee_iqd : 0);
+    : subtotal - offerAmount - discountAmount - referralAmount - pointsAmount - creditAmount + (delivery.known ? delivery.fee_iqd : 0);
   /** The default style's chrome: Arabic in every locale but English. */
   const chrome: LocaleCode = t ? "ar" : "en";
 
@@ -129,6 +129,7 @@ export function CheckoutOrderSummaryRender({
         discountCode={discount?.code ?? null}
         referralAmount={referralAmount}
         pointsAmount={pointsAmount}
+        creditAmount={creditAmount}
         total={total}
       />
     );
@@ -279,6 +280,14 @@ export function CheckoutOrderSummaryRender({
                 </dd>
               </div>
             )}
+            {creditAmount > 0 && (
+              <div className={line} data-sorry-credit>
+                <dt className="text-bk-ink-soft">{cs("credit", chrome)}</dt>
+                <dd className="font-display font-black text-bk-success">
+                  <bdi>−{formatPrice(creditAmount, locale)}</bdi>
+                </dd>
+              </div>
+            )}
             <div
               className={cn(line, "pt-bk-xs")}
               style={{ borderTop: DASHED_DIVIDER }}
@@ -329,6 +338,7 @@ function SoftOrderSummary({
   discountCode,
   referralAmount,
   pointsAmount,
+  creditAmount,
   total,
 }: {
   locale: LocaleCode;
@@ -345,6 +355,7 @@ function SoftOrderSummary({
   discountCode: string | null;
   referralAmount: number;
   pointsAmount: number;
+  creditAmount: number;
   total: number;
 }) {
   const rtl = readsRtl(locale);
@@ -443,6 +454,9 @@ function SoftOrderSummary({
                 label={cs("yourPoints", locale)}
                 value={<bdi>−{formatPrice(pointsAmount, locale)}</bdi>}
               />
+            )}
+            {creditAmount > 0 && (
+              <ReceiptRow rtl={rtl} label={cs("credit", locale)} value={<bdi>−{formatPrice(creditAmount, locale)}</bdi>} />
             )}
           </div>
           <ReceiptRow

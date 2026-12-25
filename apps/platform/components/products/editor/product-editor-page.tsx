@@ -331,6 +331,7 @@ export function ProductEditorPage({ product, mode, defaultIsSupply = false, read
                                 changed={anyChanged("price", "compare_at_price", "cost", "floor_price")}
                                 shortPrice={priceToCheck ? { asked: priceAsked, onKeep: () => setSmallPriceOk(formData.price) } : null}
                                 sellUnit={formData.product_type === "physical" && !formData.is_supply ? {
+                                    stickersFor: product?.check_by === "sticker" ? productId : undefined,
                                     lockedReason: formData.variants.length > 0
                                         ? t("sellUnit.lockedSizes")
                                         : (product?.reserved_quantity ?? 0) > 0 ? t("sellUnit.lockedReserved") : null,
