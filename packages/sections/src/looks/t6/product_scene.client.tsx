@@ -19,6 +19,7 @@ export function SceneGallery({
   photos,
   variantPhotos,
   photoClassName,
+  stillClassName,
   thumbClassName,
   lift,
   clip,
@@ -29,6 +30,8 @@ export function SceneGallery({
   photos: string[];
   variantPhotos: Record<string, string>;
   photoClassName: string;
+  /** How tall the photo stands on a computer. */
+  stillClassName: string;
   thumbClassName: string;
   /** The buying sheet covers the photo's foot on a phone. */
   lift: boolean;
@@ -54,7 +57,7 @@ export function SceneGallery({
   };
 
   return (
-    <div className="relative [direction:ltr] lg:sticky lg:top-0 lg:h-[min(100svh,64rem)] lg:self-start">
+    <div className={cn("relative [direction:ltr] lg:sticky lg:top-0 lg:self-start", stillClassName)}>
       <div
         ref={trackRef}
         onScroll={(e) => {

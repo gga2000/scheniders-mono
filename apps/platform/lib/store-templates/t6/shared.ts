@@ -25,7 +25,6 @@ export function sceneProduct(
         s("accordion_richtext", {
             layout: "quiet",
             heading_i18n: undefined,
-            column: true,
             items: pack.pdp_policies.map((p) => ({ title_i18n: p.title_i18n, body_i18n: p.body_i18n })),
         }),
         lookGrid(s, opts.lookId, {
@@ -37,7 +36,7 @@ export function sceneProduct(
 }
 
 /** What any shop here does, and nothing about where its stock comes from. */
-const PLAIN_TRUST: I18nString[] = [
+const PLAIN_TRUST: ContentPack["trust"] = [
     { ar: "الدفع عند الاستلام", en: "Cash on delivery" },
     { ar: "نأكد الطلب وياك", en: "We confirm your order" },
     { ar: "توصيل لكل المحافظات", en: "Delivery to every governorate" },

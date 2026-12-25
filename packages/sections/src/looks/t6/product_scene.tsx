@@ -44,14 +44,19 @@ const defaultProps: Props = {
   low_stock_threshold: 3,
 };
 
-/** The shape of each scene: its photo on a phone, the sheet's shoulders,
- *  the small photos' corners, and how its name is set. */
-const SCENES: Record<Props["scene"], { photo: string; sheet: string; thumb: string; name: string }> = {
-  tea: { photo: "aspect-[4/5]", sheet: "rounded-t-[2rem]", thumb: "rounded-2xl", name: "font-black" },
-  thread: { photo: "aspect-[4/5]", sheet: "rounded-t-[2rem]", thumb: "rounded-full", name: "font-extrabold" },
-  garden: { photo: "aspect-[4/5]", sheet: "rounded-t-[2.5rem]", thumb: "rounded-2xl", name: "font-bold" },
-  ride: { photo: "aspect-[4/3.4]", sheet: "", thumb: "", name: "font-black" },
-  camp: { photo: "aspect-[4/5]", sheet: "rounded-t-[1.5rem]", thumb: "rounded-xl", name: "font-black" },
+/** Half the window, edge to edge, from top to bottom. */
+const TALL = { sides: "lg:grid-cols-[1.1fr_1fr]", still: "lg:h-[min(100svh,64rem)]" };
+
+/** The shape of each scene: its photo on a phone, the sheet's shoulders, the
+ *  small photos' corners, how its name is set, and on a computer how the two
+ *  sides share the window and how tall the still photo is. A bike is longer
+ *  than it is tall, so its photo stays wide there. */
+const SCENES: Record<Props["scene"], { photo: string; sheet: string; thumb: string; name: string; sides: string; still: string }> = {
+  tea: { ...TALL, photo: "aspect-[4/5]", sheet: "rounded-t-[2rem]", thumb: "rounded-2xl", name: "font-black" },
+  thread: { ...TALL, photo: "aspect-[4/5]", sheet: "rounded-t-[2rem]", thumb: "rounded-full", name: "font-extrabold" },
+  garden: { ...TALL, photo: "aspect-[4/5]", sheet: "rounded-t-[2.5rem]", thumb: "rounded-2xl", name: "font-bold" },
+  ride: { photo: "aspect-[4/3.4]", sheet: "", thumb: "", name: "font-black", sides: "lg:grid-cols-[1.4fr_1fr]", still: "lg:aspect-[4/3.4] lg:max-h-[100svh]" },
+  camp: { ...TALL, photo: "aspect-[4/5]", sheet: "rounded-t-[1.5rem]", thumb: "rounded-xl", name: "font-black" },
 };
 
 /** The shared buy box with its hard outlines off: the counter is a soft
@@ -79,13 +84,14 @@ function ProductSceneRender({ props, ctx }: { props: Props; ctx: SectionRenderCo
   return (
     <section data-product-scene={props.scene} className="bg-bk-surface text-bk-ink">
       <style href="bk-product-scene" precedence="bk-sections">{CSS}</style>
-      <div className={cn("lg:grid lg:grid-cols-[1.1fr_1fr]", rtl && "lg:[direction:rtl]")}>
+      <div className={cn("lg:grid", scene.sides, rtl && "lg:[direction:rtl]")}>
         <SceneGallery
           productId={p.id}
           name={p.name}
           photos={photos}
           variantPhotos={Object.fromEntries((p.variants ?? []).flatMap((v) => (v.image_url ? [[v.id, v.image_url]] : [])))}
           photoClassName={scene.photo}
+          stillClassName={scene.still}
           thumbClassName={scene.thumb}
           lift={scene.sheet !== ""}
           clip={isBuyable(p) ? p.clip : undefined}

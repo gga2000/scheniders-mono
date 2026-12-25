@@ -5,8 +5,9 @@
 
 import { cn } from "../../../helpers/utils";
 import type { LookFooterProps, LookHeaderProps } from "../../types";
-import { CartButton, LookFooterFrame, MenuButton, NavRow, SearchButton, Wordmark, useLookHeader } from "../../t3/chrome.client";
+import { CartButton, LookFooterFrame, MenuButton, NavRow, SearchButton, useLookHeader } from "../../t3/chrome.client";
 import { say } from "../../t3/shared";
+import { ShopName } from "../shop-name";
 import { skinOf } from "../skin";
 import { PHOTOS } from "./wall";
 
@@ -29,7 +30,7 @@ export function SandanaHeader(p: LookHeaderProps) {
           <MenuButton h={h} className="lg:hidden" />
           <NavRow h={h} className="[direction:ltr] lg:-mx-3" linkClassName="text-base font-semibold" />
         </div>
-        <Wordmark h={h} className="max-w-[52vw] text-[1.7rem] font-bold [direction:ltr] lg:text-4xl" />
+        <ShopName h={h} className="text-[1.7rem] font-bold lg:text-4xl" />
         <div className="flex items-center justify-end">
           {p.props.show_search && <SearchButton locale={h.locale} className="hidden sm:flex" />}
           {p.props.show_cart && <CartButton locale={h.locale} badgeClassName={h.isHome ? "bg-[#fff4ea] text-[#43081f]" : undefined} />}
