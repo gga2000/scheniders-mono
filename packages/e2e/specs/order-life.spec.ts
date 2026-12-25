@@ -217,7 +217,7 @@ test("the shipping desk prints the label and remembers it", async ({ people }) =
     await expect(label.locator("body")).toContainText("حيدر جواد");
     await expect(label.locator("body")).toContainText(order.order_id);
     await expect(label.locator("body")).toContainText("55,000");
-    await page.getByRole("button", { name: "طباعة مباشرة" }).click();
+    await page.getByRole("button", { name: "اطبع", exact: true }).click();
     await expect.poll(async () => (await orderById(order.id)).print_count).toBe(1);
     expect((await orderById(order.id)).printed_at).not.toBeNull();
 });

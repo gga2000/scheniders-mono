@@ -5576,6 +5576,7 @@ export const ar: Record<string, string> = {
     "printing.previewNext": "الملصق التالي",
     "printing.previewPrev": "الملصق السابق",
     "printing.previewTitle": "ملصق {name}",
+    "printing.print": "اطبع",
     "printing.printDirect": "طباعة مباشرة",
     "printing.reprintAll": "اطبع الكل على كل حال",
     "printing.reprintNewOnly": "اطبع الجديد بس (عبّر المطبوع)",

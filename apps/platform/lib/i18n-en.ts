@@ -4979,6 +4979,7 @@ export const en: Record<string, string> = {
     "printing.previewNext": "Next label",
     "printing.previewPrev": "Previous label",
     "printing.previewTitle": "Label for {name}",
+    "printing.print": "Print",
     "printing.printDirect": "Print directly",
     "printing.reprintAll": "Print all anyway",
     "printing.reprintNewOnly": "Print new only (skip reprints)",
