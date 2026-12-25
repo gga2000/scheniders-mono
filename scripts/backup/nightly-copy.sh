@@ -20,7 +20,18 @@ export AWS_REQUEST_CHECKSUM_CALCULATION=when_required AWS_RESPONSE_CHECKSUM_VALI
 
 here=$(cd "$(dirname "$0")" && pwd)
 work=$(mktemp -d)
-trap 'rm -rf "$work"' EXIT
+# The admin app's System status page reads this, and also warns when no night has
+# reported for 30 hours (apps/admin/lib/hourly-jobs.ts). `step` is one of the
+# fixed texts below, so nothing private goes with it.
+report() { # the script's exit code
+  local ok=true
+  [ "$1" = 0 ] || ok=false
+  jq -n --argjson ok $ok --arg step "$step" '{_job: "outside-copy", _ok: $ok, _message: "Failed at: \($step)", _every_seconds: 86400}' |
+    curl -fsS --retry 3 --max-time 30 -o /dev/null -H "apikey: $SUPABASE_BACKUP_KEY" -H "Content-Type: application/json" \
+      -d @- "$SUPABASE_URL/rest/v1/rpc/record_cron_run" || echo "The admin app could not be told how this night went." >&2
+}
+step="start"
+trap 'code=$?; trap - ERR; report "$code"; rm -rf "$work"; exit "$code"' EXIT
 # dump.log holds only what the copying tools say. check.log can quote rows, so it is never shown.
 trap 'echo "Failed at: $step" >&2; grep -shE "(error|ERROR|FATAL):" "$work/dump.log" | head -5 >&2 || true' ERR
 store() { aws --endpoint-url "$COPY_ENDPOINT" "$@"; }

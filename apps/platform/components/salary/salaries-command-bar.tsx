@@ -2,7 +2,9 @@
 
 import { CheckCircle, RefreshCw, Settings2 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Money, formatWhole } from "@/components/finances/summary/money";
 import { InfoTip } from "@/components/finances/summary/info-tip";
+import { APP_HEADER_SLIDE, useAppHeaderOffset } from "@/hooks/use-app-header-offset";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import type { OrderAttributionMode, PeriodMode } from "@/hooks/use-salaries";
 
@@ -19,10 +21,12 @@ interface SalariesCommandBarProps {
     onOpenRoleDefaults: () => void;
     /** Members with something left to pay in this period; Pay all is off at 0. */
     payableCount: number;
+    /** What Pay all hands over, all together. */
+    payableTotal: number;
     onPayAll: () => void;
 }
 
-const segment = "flex rounded-xl border border-[var(--card-border)] bg-[var(--card-bg)] p-0.5 [--pick-bg:var(--ink)] [--pick-radius:8px]";
+const segment = "flex rounded-xl border border-[var(--card-border)] bg-[var(--background)] p-0.5 [--pick-bg:var(--ink)] [--pick-radius:8px]";
 const segmentButton = (active: boolean) =>
     cn(
         "h-8 px-3 rounded-lg text-[13px] font-medium transition-colors whitespace-nowrap",
@@ -31,9 +35,9 @@ const segmentButton = (active: boolean) =>
 const dateInput =
     "h-9 px-3 rounded-xl border border-[var(--card-border)] bg-[var(--card-bg)] text-[13px] tabular-nums text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink)]/30";
 const iconButton =
-    "inline-flex h-9 w-9 items-center justify-center rounded-xl text-muted hover:bg-[var(--card-bg)] hover:text-foreground transition-colors";
+    "inline-flex h-9 w-9 items-center justify-center rounded-xl text-muted hover:bg-[var(--background)] hover:text-foreground transition-colors";
 
-/** /salaries top row: which period is paid, how orders are counted, and the page actions. */
+/** /salaries top row, kept on top while the page scrolls (not on a phone, where it is several lines tall): which period is paid, how orders are counted, and the page actions. */
 export function SalariesCommandBar({
     periodMode,
     onPeriodModeChange,
@@ -46,13 +50,18 @@ export function SalariesCommandBar({
     onRefresh,
     onOpenRoleDefaults,
     payableCount,
+    payableTotal,
     onPayAll,
 }: SalariesCommandBarProps) {
     const { t } = useLanguage();
     const textDir = useTextDir();
+    const headerOffset = useAppHeaderOffset();
 
     return (
-        <div className="flex flex-wrap items-center gap-3">
+        <div
+            style={{ top: headerOffset + 8 }}
+            className={cn("flex flex-wrap items-center gap-3 rounded-2xl border border-[var(--card-border)] bg-[var(--card-bg)] px-4 py-3 shadow-sm md:sticky md:z-20", APP_HEADER_SLIDE)}
+        >
             <div data-slide-pick="" className={segment} role="group" aria-label={t("payroll.period.label")}>
                 <button type="button" aria-pressed={periodMode === "since_last"} onClick={() => onPeriodModeChange("since_last")} className={segmentButton(periodMode === "since_last")}>
                     {t("payroll.period.sinceLast")}
@@ -95,6 +104,13 @@ export function SalariesCommandBar({
                 </button>
             </div>
 
+            {payableCount > 0 && (
+                <div className="text-right leading-tight">
+                    <div className="text-[12px] text-muted"><bdi>{t("payroll.payableNow", { n: formatWhole(payableCount), count: payableCount })}</bdi></div>
+                    <Money value={payableTotal} className="text-[17px] font-bold text-foreground" />
+                </div>
+            )}
+
             <button
                 type="button"
                 onClick={onPayAll}
@@ -103,9 +119,6 @@ export function SalariesCommandBar({
             >
                 <CheckCircle className="w-4 h-4" aria-hidden="true" />
                 {t("payroll.payAll")}
-                {payableCount > 0 && (
-                    <span className="rounded-md bg-white/15 px-1.5 text-xs tabular-nums">{payableCount.toLocaleString("en-US")}</span>
-                )}
             </button>
         </div>
     );

@@ -9,6 +9,7 @@ import { LookStyle } from "../shell/look-style";
 import { Photo } from "../shell/photo";
 import { Price } from "../shell/price";
 import type { ProductTile } from "../shell/product-tile";
+import { Title } from "../shell/title";
 import { STAGE_CSS } from "./bouquet-stage.styles";
 import { useMood, type Mood } from "./mood-store";
 
@@ -48,9 +49,7 @@ export function BouquetStageClient({ bouquets, cta, locale }: { bouquets: Bouque
     <section className={cn("t4bs", readsRtl(locale) && "[direction:rtl]")} data-mood={now.mood}>
       <LookStyle id="bouquet-stage" css={STAGE_CSS} />
       <div className="t4bs-stage">
-        <h1 key={at} className="t4bs-word" style={{ "--n": Math.max(4, [...now.word].length) } as React.CSSProperties} data-i18n-field="word_i18n">
-          {now.word}
-        </h1>
+        <Title key={at} as="h1" className="t4bs-word" text={now.word} field="word_i18n" />
         {bouquets.map((b, i) =>
           b.image && (i === at || all) ? (
             <div key={b.occasion} className="t4bs-flowers" data-on={i === at || undefined}>

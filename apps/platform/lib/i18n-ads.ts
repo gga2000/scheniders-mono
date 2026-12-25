@@ -57,7 +57,7 @@ export const ar: Record<string, string> = {
     "adsPage.alert.tokenMissingAdsRead": "الرمز المحفوظ ما يكدر يقرا الإعلانات (يحتاج صلاحية ads_read).",
     "adsPage.alert.tokenExpiring": "الرمز المحفوظ ينتهي {date}. اربط برمز جديد قبلها.",
     "adsPage.alert.reconnect": "اربط من جديد",
-    "adsPage.alert.syncFailed": "آخر مزامنة ما نجحت: {error}",
+    "adsPage.alert.syncFailed": "آخر مزامنة ما نجحت. {error}",
     "adsPage.alert.retry": "جرّب مرة ثانية",
     "adsPage.openAdsManager": "افتح مدير الإعلانات",
     "adsPage.adsManager": "مدير الإعلانات",

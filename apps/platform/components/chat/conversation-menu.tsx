@@ -56,10 +56,8 @@ export function ConversationMenu({
             });
         } catch (err) {
             toast({
-                title: isArchived
-                    ? t("chat.unarchive", "Unarchive")
-                    : t("chat.archive", "Archive"),
-                description: err instanceof Error ? err.message : String(err),
+                title: t(isArchived ? "chatFail.unarchive" : "chatFail.archive"),
+                description: err instanceof Error ? err.message : t("common.loadFailedHint"),
                 variant: "error",
             });
         }
@@ -99,10 +97,8 @@ export function ConversationMenu({
         } catch (err) {
             setConfirmPending(false);
             toast({
-                title: confirmKind === "delete"
-                    ? t("chat.delete", "Delete")
-                    : t("chat.leave", "Leave"),
-                description: err instanceof Error ? err.message : String(err),
+                title: t(confirmKind === "delete" ? "chatFail.delete" : "chatFail.leave"),
+                description: err instanceof Error ? err.message : t("common.loadFailedHint"),
                 variant: "error",
             });
         }
@@ -114,7 +110,7 @@ export function ConversationMenu({
                 <PopoverTrigger asChild>
                     <button
                         type="button"
-                        aria-label="More options"
+                        aria-label={t("chatFail.moreOptions")}
                         onClick={(e) => {
                             e.stopPropagation();
                         }}

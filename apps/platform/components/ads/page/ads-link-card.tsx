@@ -87,7 +87,7 @@ export function AdsLinkCard({ links, adsManagerHref, compact = false }: AdsLinkC
             <ol className="mt-5 grid gap-3 md:grid-cols-3">
                 {(["step1", "step2", "step3"] as const).map((step, i) => (
                     <li key={step} className="flex items-start gap-3 rounded-xl border border-[var(--card-border)] p-3.5">
-                        <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-stone-900 text-[12px] font-semibold text-stone-50 dark:bg-[#dcfb3a] dark:text-stone-900">
+                        <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-stone-900 text-[12px] font-semibold text-stone-50 dark:bg-primary dark:text-primary-foreground">
                             {i + 1}
                         </span>
                         <span className="text-left text-[13px] leading-relaxed" dir={dir}>{t(`adsPage.link.${step}`)}</span>

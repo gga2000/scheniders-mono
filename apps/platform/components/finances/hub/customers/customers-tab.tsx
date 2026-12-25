@@ -16,9 +16,10 @@ import { FinanceValue } from "../primitives/finance-value";
 import { CustomersSummary } from "./customers-summary";
 import { CustomersLtvDistribution } from "./customers-ltv-distribution";
 import { CustomersAcquisitionMix } from "./customers-acquisition-mix";
-import { cn } from "@/lib/utils";
+import { cn, formatIQD } from "@/lib/utils";
 import { useLanguage } from "@/hooks/use-language";
 import type { CustomerSummary, DormantCustomer } from "@/hooks/use-finance-customers";
+import { useErrorText } from "@/hooks/use-error-text";
 
 interface Props {
     orders: Order[];
@@ -29,6 +30,7 @@ interface Props {
 
 export function CustomersFinanceTab({ orders, period, granularity }: Props) {
     const { t } = useLanguage();
+    const readable = useErrorText();
     // Lifetime figures come from the customer aggregates; the period's orders only split its revenue.
     const { aggregates, loading, error } = useFinanceCustomerAggregates();
     const data = useFinanceCustomers(
@@ -42,7 +44,7 @@ export function CustomersFinanceTab({ orders, period, granularity }: Props) {
         return (
             <div className="rounded-2xl border border-rose-500/30 bg-rose-500/5 p-6 max-w-md mx-auto text-center">
                 <h2 className="text-lg font-bold text-rose-700 dark:text-rose-300 mb-1">{t("finances.loadError")}</h2>
-                <p className="text-sm text-muted">{error}</p>
+                <p className="text-sm text-muted">{readable(error)}</p>
             </div>
         );
     }
@@ -87,7 +89,6 @@ function TopSpendersTable({ rows }: { rows: CustomerSummary[] }) {
             title={t("finances.cust.top.title")}
             subtitle={rows.length === 0 ? t("finances.cust.top.emptySub") : t("finances.cust.top.sub", { count: rows.length })}
             icon={Crown}
-            accent="amber"
             action={
                 <div className="relative">
                     <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted" />
@@ -138,11 +139,10 @@ function TopSpendersTable({ rows }: { rows: CustomerSummary[] }) {
                                 <div className="text-right">
                                     <FinanceValue
                                         value={c.revenue}
-                                        abbreviate
                                         className="text-[13px] font-semibold text-amber-700 dark:text-amber-400 tabular-nums block"
                                     />
                                     <div className="text-[10px] text-muted tabular-nums">
-                                        <bdi>{t("finances.cust.aovShort", { value: Math.round(c.aov / 1000) })}</bdi>
+                                        <bdi>{t("finances.cust.aovShort", { value: formatIQD(c.aov) })}</bdi>
                                     </div>
                                 </div>
                                 <Link
@@ -171,10 +171,9 @@ function DormantHighValueTable({ rows }: { rows: DormantCustomer[] }) {
             subtitle={
                 rows.length === 0
                     ? t("finances.cust.dormant.emptySub")
-                    : t("finances.cust.dormant.sub", { count: rows.length, value: Math.round(totalRevenue / 1000) })
+                    : t("finances.cust.dormant.sub", { count: rows.length, value: formatIQD(totalRevenue) })
             }
             icon={AlarmClock}
-            accent="rose"
         >
             {rows.length === 0 ? (
                 <div className="py-12 text-center text-sm text-muted">
@@ -205,7 +204,6 @@ function DormantHighValueTable({ rows }: { rows: DormantCustomer[] }) {
                                 <div className="text-right">
                                     <FinanceValue
                                         value={c.revenue}
-                                        abbreviate
                                         className="text-[13px] font-semibold text-foreground tabular-nums block"
                                     />
                                     <div className={cn(

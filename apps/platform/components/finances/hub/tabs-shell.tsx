@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import { useLanguage } from "@/hooks/use-language";
 import { motion } from "framer-motion";
 import {
@@ -84,9 +85,16 @@ export function TabsShell({ activeTab, onChange }: TabsShellProps) {
     const group = GROUPS.find((g) => g.tabs.includes(activeTab)) ?? GROUPS[0];
     const subTabs = group.tabs.map((id) => TABS.find((t) => t.id === id)).filter((t): t is Tab => !!t);
 
+    // The bar scrolls sideways on tablets and phones: the open tab is brought into view, not left half cut.
+    const bar = useRef<HTMLDivElement>(null);
+    useEffect(() => {
+        const open = bar.current?.querySelector<HTMLElement>("[aria-selected=true]");
+        if (bar.current && open) bar.current.scrollLeft = open.offsetLeft - (bar.current.clientWidth - open.offsetWidth) / 2;
+    }, [group.id]);
+
     return (
         <div>
-            <div role="tablist" className="relative flex items-center gap-0.5 border-b border-[var(--card-border)] overflow-x-auto scrollbar-hide">
+            <div ref={bar} role="tablist" className="relative flex items-center gap-0.5 border-b border-[var(--card-border)] overflow-x-auto scrollbar-hide">
                 {GROUPS.map((g) => {
                     const active = g.id === group.id;
                     const Icon = g.icon;
@@ -129,8 +137,8 @@ export function TabsShell({ activeTab, onChange }: TabsShellProps) {
                                 className={cn(
                                     "flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[13px] font-medium whitespace-nowrap border transition-colors",
                                     active
-                                        ? "bg-[var(--ink)] text-white border-[var(--ink)]"
-                                        : "text-muted border-[var(--card-border)] hover:text-foreground hover:border-[var(--ink)]"
+                                        ? "bg-[var(--ink)] text-white border-[var(--ink)] dark:border-transparent dark:bg-[#dcfb3a] dark:text-stone-900"
+                                        : "text-muted border-[var(--card-border)] hover:text-foreground hover:border-[var(--ink)] dark:hover:border-stone-500"
                                 )}
                             >
                                 <Icon className="w-3.5 h-3.5" />

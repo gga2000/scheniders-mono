@@ -1,6 +1,8 @@
+import { titleSize } from "../shell/title-size";
+
 export const RIBBON_CSS = `
 .t4rs{position:relative;color:var(--bk-ink);padding:3.5rem 0 4rem;overflow:hidden}
-.t4rs>h2{font-family:var(--bk-font-display);font-weight:700;font-size:clamp(2.9rem,13.5vw,6.5rem);line-height:1.3;text-align:center;padding-inline:1rem;text-wrap:balance}
+.t4rs>h2{font-family:var(--bk-font-display);font-weight:700;font-size:${titleSize("clamp(2.9rem,13.5vw,6.5rem)", "89vw")};line-height:1.3;text-align:center;padding-inline:1rem;text-wrap:balance}
 .t4rs-run{position:relative;max-width:58rem;margin:1rem auto 0}
 .t4rs-bow{position:absolute;z-index:1;top:0;left:50%;translate:-50% 0;width:11rem;height:auto;overflow:visible}
 .t4rs-silk{position:absolute;top:3.5rem;left:0;width:100%;height:calc(100% - 3.5rem);overflow:visible}

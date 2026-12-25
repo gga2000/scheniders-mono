@@ -59,7 +59,7 @@ export function AdsHeader(props: AdsHeaderProps) {
                     onClick={() => props.onCompareChange(!props.compare)}
                     aria-pressed={props.compare}
                     title={t("adsPage.compare.hint")}
-                    className={cn(BUTTON, props.compare && "border-stone-900 bg-stone-900 text-stone-50 hover:border-stone-900 dark:border-[#dcfb3a] dark:bg-[#dcfb3a] dark:text-stone-900")}
+                    className={cn(BUTTON, props.compare && "border-stone-900 bg-stone-900 text-stone-50 hover:border-stone-900 dark:border-primary dark:bg-primary dark:text-primary-foreground")}
                     data-testid="ads-compare"
                 >
                     <ArrowLeftRight className="size-4" aria-hidden="true" />

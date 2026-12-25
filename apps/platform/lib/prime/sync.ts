@@ -6,6 +6,7 @@ import { PRIME_INFO_BATCH, type PrimeClient, type PrimeShipmentInfo } from "@/li
 import { primeDeliveredAsAsked } from "@/lib/prime/delivered-amount";
 import { noticeDelivered, noticeParcelFlag, type PrimeNoticeOrder } from "@/lib/prime/notify";
 import {
+    type PrimeOrderAction,
     clearPrimeAttention,
     PRIME_CANCEL_BY_HAND,
     PRIME_SETTLED_REASONS,
@@ -103,6 +104,7 @@ export async function syncPrimeTenant(
     const cancelsSettled = await settleRefusedCancels(db, client, tenantId, stepNames, now);
     const takenInMoved = await readTakenInReturns(db, client, tenantId, since, stepNames, now);
     const deliveryReversed = await readDeliveredOrders(db, client, tenantId, since, stepNames, now);
+    await readReturningSales(db, client, tenantId, since, stepNames, now);
     return { ...read, cleared, cancelsSettled, takenInMoved, deliveryReversed };
 }
 
@@ -124,6 +126,7 @@ export async function syncPrimeCases(
     const counts = await readAndApply(db, client, tenantId, rows, stepNames, now);
     await readTakenInReturns(db, client, tenantId, since, stepNames, now, caseIds);
     await readDeliveredOrders(db, client, tenantId, since, stepNames, now, caseIds);
+    await readReturningSales(db, client, tenantId, since, stepNames, now, caseIds);
     return counts;
 }
 
@@ -518,25 +521,43 @@ type DeliveredRow = {
  * undone by a read. The order is written first, so a write lost to a person's
  * change is tried again next run.
  */
-async function readDeliveredOrders(
-    db: ServiceDb,
-    client: PrimeClient,
-    tenantId: string,
-    since: string,
-    stepNames: Map<string, string>,
-    now: string,
-    caseIds?: readonly number[],
+function readDeliveredOrders(...args: ReadArgs): Promise<number> {
+    return readAgainst({ status: "delivered", contradicts: (a) => a.kind === "flag" && REVERSED_REASONS.has(a.reason), notice: "delivery_returning" }, ...args);
+}
+
+/**
+ * A sale staff set to "coming back" while its parcel is still out: read until
+ * the piece is taken in, so the returns list knows where it is. When Prime
+ * delivers it after all the order is flagged; the read never moves it.
+ */
+function readReturningSales(...args: ReadArgs): Promise<number> {
+    return readAgainst({ status: "return_pending", contradicts: (a) => a.kind === "deliver", notice: null }, ...args);
+}
+
+type ReadArgs = [db: ServiceDb, client: PrimeClient, tenantId: string, since: string, stepNames: Map<string, string>, now: string, caseIds?: readonly number[]];
+
+/** Reads the unpaid parcels of sales in one status, and flags "wrong status" where Prime says the opposite. */
+async function readAgainst(
+    { status: orderStatus, contradicts, notice }: {
+        status: Order["status"];
+        contradicts: (action: PrimeOrderAction) => boolean;
+        /** What the store is told, beside the flag on the order. */
+        notice: PrimeAttentionReason | null;
+    },
+    ...[db, client, tenantId, since, stepNames, now, caseIds]: ReadArgs
 ): Promise<number> {
     const rows = await allRows<DeliveredRow>((from, to) => {
-        const query = db
+        let query = db
             .from("prime_shipments")
             .select("id, case_id, shipment_status, step_code, orders!inner(id, order_id, customer_name, city, version, attention_reasons)")
             .eq("tenant_id", tenantId)
             .eq("orders.tenant_id", tenantId)
-            .eq("orders.status", "delivered")
+            .eq("orders.status", orderStatus)
             .is("cancelled_at", null)
             .is("payment_id", null)
             .gte("sent_at", since);
+        // A refund waits in "return_pending" to be handed over: its own read moves it.
+        if (orderStatus === "return_pending") query = query.not("orders.is_return", "is", true).not("orders.is_replacement", "is", true);
         return (caseIds ? query.in("case_id", [...caseIds]) : query).order("id").range(from, to);
     });
 
@@ -551,13 +572,11 @@ async function readDeliveredOrders(
             const step = info.stepCode ?? null;
             if (status === row.shipment_status && step === row.step_code) continue;
 
-            const action = primeStatusAction(status, step);
-            const comingBack = action.kind === "flag" && REVERSED_REASONS.has(action.reason);
-            const patch = comingBack ? withAttention(row.orders.attention_reasons, "delivery_wrong_status") : null;
+            const patch = contradicts(primeStatusAction(status, step)) ? withAttention(row.orders.attention_reasons, "delivery_wrong_status") : null;
             if (patch) {
                 if (!(await writeOrder(db, tenantId, row.orders, patch))) continue;
                 reversed += 1;
-                await noticeParcelFlag(db, tenantId, noticeOrder(row), "delivery_returning");
+                if (notice) await noticeParcelFlag(db, tenantId, noticeOrder(row), notice);
             }
             const { error } = await db
                 .from("prime_shipments")

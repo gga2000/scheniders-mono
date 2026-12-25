@@ -139,4 +139,16 @@ describe("prime-sync cron", () => {
         // A different failure is news again.
         expect(captureException).toHaveBeenCalledTimes(4);
     });
+
+    it("a status read that failed keeps the old time, so the store still shows as late", async () => {
+        const { syncPrimeTenant } = await import("@/lib/prime/sync");
+        const late = stores().slice(0, 2).map((s) => ({ ...s, last_synced_at: new Date(clock - 60 * 60_000).toISOString() }));
+        respond((q) => (q.target === "prime_connections" ? { data: late, error: null } : { data: null, error: null }));
+        vi.mocked(syncPrimeTenant).mockRejectedValueOnce(new Error("Prime is down"));
+        await GET(cronRequest());
+        const stamps = queriesOn("prime_connections").flatMap((q) => q.ops.filter((o) => o.op === "update").map((o) => o.args[0]));
+        expect(stamps).toHaveLength(2);
+        expect(stamps[0]).not.toHaveProperty("last_synced_at");
+        expect(stamps[1]).toHaveProperty("last_synced_at");
+    });
 });

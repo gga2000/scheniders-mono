@@ -21,7 +21,7 @@ vi.mock("@/lib/tenant", () => ({ canCreateOrder: vi.fn() }));
 vi.mock("@/lib/order-service", () => ({ trackOrderUsage: vi.fn(async () => undefined) }));
 vi.mock("@/lib/order-telemetry", () => ({ reportOrderError: vi.fn() }));
 
-import { createAfterSaleOrderAction, receiveAfterSaleItemAction } from "@/app/actions/after-sale";
+import { createAfterSaleOrderAction, receiveAfterSaleItemAction, undoReceiveAfterSaleItemAction } from "@/app/actions/after-sale";
 import { canCreateOrder } from "@/lib/tenant";
 import { trackOrderUsage } from "@/lib/order-service";
 import { resolveCaller } from "@/lib/auth/resolve-order-caller";
@@ -219,5 +219,30 @@ describe("receiveAfterSaleItemAction", () => {
         rpc.mockResolvedValue({ data: null, error: { message: "this line was already received" } });
         const result = await receiveAfterSaleItemAction({ itemId: ITEM, condition: "sealed" }, "token");
         expect(result).toEqual({ success: false, error: "this line was already received" });
+    });
+});
+
+describe("undoReceiveAfterSaleItemAction", () => {
+    const ITEM = "33333333-3333-4333-8333-333333333333";
+
+    it("puts a line back in waiting in the caller's own tenant, signed by them", async () => {
+        asRole("employee");
+        rpc.mockResolvedValue({ data: {}, error: null });
+        expect(await undoReceiveAfterSaleItemAction({ itemId: ITEM }, "token")).toEqual({ success: true });
+        expect(memberHasPermission).toHaveBeenCalledWith(expect.anything(), "orders.edit");
+        expect(rpc).toHaveBeenCalledWith("undo_receive_after_sale_item", { _tenant_id: "tenant-a", _item_id: ITEM, _undone_by: "Ali" });
+    });
+
+    it.each(["viewer", "employee"] as const)("refuses a %s who may not change orders", async (role) => {
+        asRole(role);
+        if (role === "employee") vi.mocked(memberHasPermission).mockResolvedValueOnce(false);
+        expect((await undoReceiveAfterSaleItemAction({ itemId: ITEM }, "token")).success).toBe(false);
+        expect(rpc).not.toHaveBeenCalled();
+    });
+
+    it("passes a database refusal back", async () => {
+        asRole("admin");
+        rpc.mockResolvedValue({ data: null, error: { message: "this line is not received" } });
+        expect(await undoReceiveAfterSaleItemAction({ itemId: ITEM }, "token")).toEqual({ success: false, error: "this line is not received" });
     });
 });

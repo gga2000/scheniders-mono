@@ -248,3 +248,39 @@ BEGIN
   PERFORM * FROM public.sweep_abandoned_carts();
 END $$;
 ROLLBACK;
+
+-- A checkout left within a day of an order is that order's leftover, unless
+-- the order was cancelled or refused: that shopper has none, and is a lead.
+INSERT INTO public.orders (order_id, customer_name, phone, price, status, source, tenant_id)
+SELECT s, 'x', '0770888000' || n, 1, s, 'storefront', '10000000-0000-4000-8000-00000000000a'
+  FROM unnest(ARRAY['new', 'delivered', 'cancelled', 'rejected']) WITH ORDINALITY v(s, n);
+INSERT INTO public.orders (order_id, customer_name, phone, price, status, source, tenant_id)
+SELECT 'after ' || order_id, 'x', '+964' || substr(phone, 2), 1, 'pending_checkout', 'storefront', tenant_id FROM public.orders WHERE phone LIKE '0770888000%';
+SELECT pg_temp.check((SELECT string_agg(order_id, ', ' ORDER BY order_id) = 'after cancelled, after rejected' FROM public.orders WHERE order_id LIKE 'after %' AND deleted_at IS NULL),
+  'only the shopper whose order fell through is a lead');
+SELECT pg_temp.check((SELECT bool_and(abandoned_cart_outcome = 'already_ordered') FROM public.orders WHERE order_id LIKE 'after %' AND deleted_at IS NOT NULL), 'the others are closed as ordered');
+
+-- A card staff already called is never swept; the same order sent twice is one order.
+INSERT INTO public.orders (order_id, customer_name, phone, price, status, source, tenant_id, created_at)
+VALUES ('called', 'x', '07709999998', 1, 'pending_checkout', 'storefront', '10000000-0000-4000-8000-00000000000a', now() - interval '3 days');
+UPDATE public.orders SET source = 'manual', contact_count = 1 WHERE order_id = 'called';
+SELECT count(*) FROM public.sweep_abandoned_carts();
+SELECT pg_temp.check((SELECT deleted_at IS NULL FROM public.orders WHERE order_id = 'called'), 'the sweep keeps a card staff already called');
+DO $$
+DECLARE
+  a constant uuid := '10000000-0000-4000-8000-00000000000a';
+  b constant uuid := '10000000-0000-4000-8000-00000000000b';
+  d constant jsonb := '{"customer_name": "x", "phone": "07705550001", "price": 1000, "status": "new", "source": "storefront", "items": [], "idempotency_key": "k1"}';
+  one jsonb; two jsonb; theirs jsonb;
+BEGIN
+  one := public.create_order_atomic(d, a);
+  two := public.create_order_atomic(d, a);
+  PERFORM pg_temp.check(one ->> 'id' = two ->> 'id' AND (two ->> 'idempotent_replay')::boolean, 'the same key twice is one order');
+  theirs := public.create_order_atomic(d, b);
+  PERFORM pg_temp.check(theirs ->> 'id' <> one ->> 'id', 'and another shop may use the same key');
+  BEGIN
+    PERFORM public.create_order_atomic(d - 'idempotency_key' || jsonb_build_object('original_order_id', theirs ->> 'id'), a);
+    RAISE EXCEPTION 'FAIL another shop''s order was taken as the original';
+  EXCEPTION WHEN foreign_key_violation THEN NULL;
+  END;
+END $$;

@@ -40,7 +40,7 @@ const PaymentTrack = dynamic(() => import("./billing/payment-track").then((mod) 
 export function BillingSettings() {
     const { t } = useLanguage();
     const { data: tenant, isLoading: tenantLoading } = useTenant();
-    const { wallet, subscription, allPlans, transactions, isLoading, refetch } = useBilling();
+    const { wallet, subscription, allPlans, isLoading, refetch } = useBilling();
     const { requests, paymentDetails } = useWalletTopup();
     const { refresh: refreshQiCard } = useQiSavedCard();
     const inTrial = tenant?.status === "trial";
@@ -217,7 +217,7 @@ export function BillingSettings() {
                             <button
                                 type="button"
                                 onClick={() => setShowTopUp(true)}
-                                className="flex w-full items-center justify-center gap-2 rounded-xl border-2 border-dashed border-green-300 py-2.5 text-sm font-medium text-green-700 transition-colors hover:bg-green-50 dark:hover:bg-green-950/20"
+                                className="flex w-full items-center justify-center gap-2 rounded-xl border-2 border-dashed border-green-300 py-2.5 text-sm font-medium text-green-700 transition-colors hover:bg-green-50 dark:border-green-400/40 dark:text-green-400 dark:hover:bg-green-400/10"
                             >
                                 <Plus className="w-4 h-4" />
                                 {t("billing.wallet.topUp")}
@@ -251,7 +251,7 @@ export function BillingSettings() {
                 onPrintReceipt={printReceipt}
             />
             {!exempt && tenant && <MonthlyInvoices tenantId={tenant.id} displayId={tenant.display_id} legalName={legalName} createdAt={tenant.created_at} />}
-            <WalletHistory transactions={transactions} />
+            {tenant && <WalletHistory tenantId={tenant.id} createdAt={tenant.created_at} />}
         </div>
     );
 }

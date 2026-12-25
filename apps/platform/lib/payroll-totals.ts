@@ -11,6 +11,11 @@ export interface PayrollTotals {
     breakdown: OrderBreakdown;
 }
 
+/** Whether a member has money to be handed over now: what "Pay all" pays. */
+export function isPayable(row: Pick<EmployeePayrollData, "calculation" | "overlappingPayroll">): boolean {
+    return row.calculation.netSalary > 0 && !row.overlappingPayroll?.fullyCovered;
+}
+
 /** Totals for the members on screen: the same people "Pay all" would pay, without the hidden ones. */
 export function payrollTotals(rows: readonly EmployeePayrollData[]): PayrollTotals {
     const unpaid = rows.filter((row) => !row.overlappingPayroll?.fullyCovered);

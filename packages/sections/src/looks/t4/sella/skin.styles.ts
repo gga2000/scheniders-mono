@@ -1,5 +1,6 @@
 import { RTL } from "../shell/base.styles";
 import { PDP, photoToEdge } from "../shell/product-page.styles";
+import { titleSize } from "../shell/title-size";
 
 // The header floats over whatever comes first, so the page's ground shows
 // around it. On a product's page its photo fills the top of the screen; the
@@ -17,7 +18,7 @@ ${LIST} .t4m-heading::before{content:"";position:absolute;z-index:-1;inset:-12re
 ${S} [data-catalog-sort]{border-inline-end-width:.8rem!important}
 ${S} [data-catalog-rail] button{border-radius:9rem!important;border-color:transparent!important;font-size:1rem}
 ${S} :is([data-catalog-rail] button[aria-pressed=false],[data-catalog-sort],[data-catalog-filter-open]){border-color:transparent!important;background-color:var(--bk-surface-alt)!important;color:var(--bk-ink)!important}
-@media (min-width:900px){${LIST} .t4m-heading{margin-bottom:2.5rem;padding:2rem 0 3rem}${LIST} .t4m-heading::before{border-radius:0 0 3rem 3rem}${LIST} .t4m-heading h1,${LIST} .t4m-heading h2{font-size:clamp(5rem,8vw,8.5rem)}}
+@media (min-width:900px){${LIST} .t4m-heading{margin-bottom:2.5rem;padding:2rem 0 3rem}${LIST} .t4m-heading::before{border-radius:0 0 3rem 3rem}${LIST} .t4m-heading h1,${LIST} .t4m-heading h2{font-size:${titleSize("clamp(5rem,8vw,8.5rem)", "90vw", 2)}}}
 `;
 
 // The cart and the order form: what is bought stands on the page itself with

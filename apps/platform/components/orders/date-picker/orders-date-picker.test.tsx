@@ -28,12 +28,18 @@ vi.mock("@/lib/supabase", () => ({ supabase: { rpc: (name: string, args: { _from
 
 import { OrdersDatePicker } from "./orders-date-picker";
 
-function view(dateFrom: string, dateTo: string) {
+/** jsdom has no matchMedia: the window is as wide as each test says. */
+function windowWidth(px: number) {
+    vi.stubGlobal("innerWidth", px);
+    vi.stubGlobal("matchMedia", (media: string) => ({ media, matches: px >= Number(/min-width: (\d+)px/.exec(media)?.[1] ?? Infinity) }));
+}
+
+function view(dateFrom: string, dateTo: string, props?: { inPopover?: boolean }) {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     return render(
         <QueryClientProvider client={client}>
             <LanguageProvider>
-                <OrdersDatePicker dateFrom={dateFrom} dateTo={dateTo} preset={null} onDateChange={() => {}} />
+                <OrdersDatePicker dateFrom={dateFrom} dateTo={dateTo} preset={null} onDateChange={() => {}} {...props} />
             </LanguageProvider>
         </QueryClientProvider>,
     );
@@ -45,10 +51,12 @@ describe("OrdersDatePicker counts the days ahead (E-04)", () => {
         vi.setSystemTime(new Date("2026-11-29T09:00:00.000Z"));
         localStorage.setItem("schneiders_language", "en");
         localStorage.setItem("ordersDatePickerWide", "1");
+        windowWidth(1440);
         rpc.mockClear();
     });
     afterEach(() => {
         cleanup();
+        vi.unstubAllGlobals();
         vi.useRealTimers();
     });
 
@@ -68,5 +76,49 @@ describe("OrdersDatePicker counts the days ahead (E-04)", () => {
         await waitFor(() => expect(container.querySelector('[data-day="2026-11-30"] [data-count-bar]')).not.toBeNull());
         expect(container.querySelector('[data-day="2026-11-29"] [data-count-bar]')).not.toBeNull();
         expect(container.querySelector('[data-day="2026-11-27"] [data-count-bar]')).toBeNull();
+    });
+});
+
+describe("OrdersDatePicker fits the window it opens in", () => {
+    /** The panel is 640 px wide and its host starts 900 px from the left. */
+    beforeEach(() => {
+        localStorage.setItem("schneiders_language", "en");
+        vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(640);
+        vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(new DOMRect(900, 100, 0, 0));
+    });
+    afterEach(() => {
+        cleanup();
+        vi.restoreAllMocks();
+        vi.unstubAllGlobals();
+        localStorage.clear();
+    });
+    const panel = (container: HTMLElement) => container.firstElementChild as HTMLElement;
+
+    it("opens two months for whoever chose them, where they fit", () => {
+        localStorage.setItem("ordersDatePickerWide", "1");
+        windowWidth(1440);
+        view("2026-11-29", "2026-11-29");
+        expect(screen.getByRole("button", { name: "Collapse" })).toBeTruthy();
+    });
+
+    it("opens one month on an upright tablet, with no button for two", () => {
+        localStorage.setItem("ordersDatePickerWide", "1");
+        windowWidth(820);
+        const { container } = view("2026-11-29", "2026-11-29");
+        expect(container.querySelectorAll("[data-day$='-15']")).toHaveLength(1);
+        expect(screen.queryByRole("button", { name: /Expand|Collapse/ })).toBeNull();
+    });
+
+    it("moves left of a button near the right edge", () => {
+        windowWidth(1280);
+        const { container } = view("2026-11-29", "2026-11-29");
+        // 1280 - 16 - 640 = 624 instead of 900.
+        expect(panel(container).style.transform).toBe("translate(-276px, 0px)");
+    });
+
+    it("leaves the placing to a popover, which is not placed yet when the panel measures", () => {
+        windowWidth(1280);
+        const { container } = view("2026-11-29", "2026-11-29", { inPopover: true });
+        expect(panel(container).style.transform).toBe("");
     });
 });
