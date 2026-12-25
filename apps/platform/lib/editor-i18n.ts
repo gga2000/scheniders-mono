@@ -860,6 +860,7 @@ export const STRINGS = {
         stage_on_hold: { en: "On hold", ar: "متوقف مؤقتاً", ku: "ڕاگیراوە" },
         stage_cancelled: { en: "Cancelled", ar: "ملغي", ku: "هەڵوەشێنرایەوە" },
         stage_returning: { en: "Coming back to you", ar: "قيد الإرجاع", ku: "دەگەڕێتەوە" },
+        stage_pickup: { en: "Collecting a return", ar: "المندوب ياخذ إرجاع من الزبون", ku: "وەرگرتنەوەی گەڕاوە لە کڕیار" },
         stage_refunded: { en: "Refunded", ar: "تم استرداد المبلغ", ku: "پارە گەڕێنرایەوە" },
     },
     delivery_times: {
