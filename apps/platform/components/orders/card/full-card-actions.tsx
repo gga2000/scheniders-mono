@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { Order } from "@/lib/supabase";
 import { copyOrderToClipboard, cn } from "@/lib/utils";
 import { validatePhoneDetailed } from "@/lib/order-utils";
-import { MessageCircle, Edit, XCircle, Ban, ShieldCheck, PhoneCall, CheckCircle, Truck, Pin, Copy, CopyPlus, MoreVertical, Camera, Scissors } from "lucide-react";
+import { MessageCircle, Edit, Ban, ShieldCheck, Pin, Copy, CopyPlus, MoreVertical, Camera, Scissors } from "lucide-react";
 import type { OrderCardModel } from "./use-order-card-model";
 import { PrimeTrackToggle } from "./prime-track-toggle";
 import { UndoStatusButton } from "./undo-status-button";
@@ -290,9 +290,9 @@ export function FullCardActions({ m, footer }: { m: OrderCardModel; footer?: Rea
                 {/* Undo Status Button - Only for terminal/advanced statuses */}
                 <UndoStatusButton order={order} disabled={isLoading} onStatusUpdate={onStatusUpdate} className={fill} />
 
-                {/* Quick Status Actions. The one that moves the order to its next
-                    stage carries data-next-step="<target status>", so dark mode can colour it
-                    and quiet the rest (orders-dark.css). */}
+                {/* Quick Status Actions, each with the picture of the status it gives. The one that
+                    moves the order to its next stage carries data-next-step="<target status>", so
+                    dark mode can colour it and quiet the rest (orders-dark.css). */}
                 {order.status !== "completed" && order.status !== "rejected" && order.status !== "cancelled" && order.status !== "no_response" && (
                     <>
                         {/* Contacted - Pastel Yellow */}
@@ -307,7 +307,7 @@ export function FullCardActions({ m, footer }: { m: OrderCardModel; footer?: Rea
                                 className={cn(NEXT, "h-10 rounded-xl bg-[var(--pastel-yellow)] text-amber-800 hover:bg-[var(--pastel-yellow-dark)] transition-all flex items-center justify-center disabled:opacity-50")}
                                 title={t("orders.tip.markContacted")}
                             >
-                                <PhoneCall className="w-4 h-4 shrink-0" />
+                                <OrderStatusIcon status="contacted" className="w-4 h-4" />
                                 <NextWord step="contacted" t={t} />
                             </button>
                         )}
@@ -325,7 +325,7 @@ export function FullCardActions({ m, footer }: { m: OrderCardModel; footer?: Rea
                                 className={cn(order.status === "contacted" ? NEXT : fill, "h-10 rounded-xl bg-[var(--pastel-green)] text-green-800 hover:bg-[var(--pastel-green-dark)] transition-all flex items-center justify-center disabled:opacity-50")}
                                 title={t("orders.tip.markConfirmed")}
                             >
-                                <CheckCircle className="w-4 h-4 shrink-0" />
+                                <OrderStatusIcon status="confirmed" className="w-4 h-4" />
                                 {order.status === "contacted" && <NextWord step="confirmed" t={t} />}
                             </button>
                         )}
@@ -342,7 +342,7 @@ export function FullCardActions({ m, footer }: { m: OrderCardModel; footer?: Rea
                                 className={cn(NEXT, "h-10 rounded-xl bg-blue-100 text-blue-800 hover:bg-blue-200 transition-all flex items-center justify-center disabled:opacity-50")}
                                 title={t("orders.tip.markInTransit")}
                             >
-                                <Truck className="w-4 h-4 shrink-0" />
+                                <OrderStatusIcon status="in_transit" className="w-4 h-4" />
                                 <NextWord step="in_transit" t={t} />
                             </button>
                         )}
@@ -359,7 +359,7 @@ export function FullCardActions({ m, footer }: { m: OrderCardModel; footer?: Rea
                                 className={cn(NEXT, "h-10 rounded-xl bg-[var(--pastel-mint)] text-teal-800 hover:bg-[var(--pastel-mint-dark)] transition-all flex items-center justify-center disabled:opacity-50")}
                                 title={t("orders.tip.markDelivered")}
                             >
-                                <CheckCircle className="w-4 h-4 shrink-0" />
+                                <OrderStatusIcon status="delivered" className="w-4 h-4" />
                                 <NextWord step="delivered" t={t} />
                             </button>
                         )}
@@ -379,7 +379,7 @@ export function FullCardActions({ m, footer }: { m: OrderCardModel; footer?: Rea
                                 className={cn(fill, "h-10 rounded-xl bg-[var(--pastel-pink)] text-rose-800 hover:bg-[var(--pastel-pink-dark)] transition-all flex items-center justify-center disabled:opacity-50")}
                                 title={t("orders.tip.markRejected")}
                             >
-                                <XCircle className="w-4 h-4" />
+                                <OrderStatusIcon status="rejected" className="w-4 h-4" />
                             </button>
                         )}
 
@@ -395,7 +395,7 @@ export function FullCardActions({ m, footer }: { m: OrderCardModel; footer?: Rea
                                 className={cn(NEXT, "h-10 rounded-xl bg-emerald-100 text-emerald-700 hover:bg-emerald-200 ring-2 ring-emerald-300/50 transition-all flex items-center justify-center disabled:opacity-50 shadow-[0_0_8px_rgba(16,185,129,0.3)]")}
                                 title={t("orders.card.markComplete")}
                             >
-                                <CheckCircle className="w-4 h-4 shrink-0" />
+                                <OrderStatusIcon status="completed" className="w-4 h-4" />
                                 <NextWord step="completed" t={t} />
                             </button>
                         )}
@@ -411,7 +411,6 @@ export function FullCardActions({ m, footer }: { m: OrderCardModel; footer?: Rea
                                 className={cn(fill, "h-10 rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200 transition-all flex items-center justify-center disabled:opacity-50")}
                                 title={t("orders.status.no_response")}
                             >
-                                {/* The status's own picture; a plain phone is «تم الاتصال». */}
                                 <OrderStatusIcon status="no_response" className="w-4 h-4" />
                             </button>
                         )}
@@ -430,7 +429,7 @@ export function FullCardActions({ m, footer }: { m: OrderCardModel; footer?: Rea
                                 className={cn(fill, "h-10 rounded-xl bg-[var(--pastel-pink-light)] border border-[var(--pastel-pink)] text-rose-700 hover:bg-[var(--pastel-pink)] transition-all flex items-center justify-center disabled:opacity-50")}
                                 title={t("orders.tip.cancelOrder")}
                             >
-                                <Ban className="w-4 h-4" />
+                                <OrderStatusIcon status="cancelled" className="w-4 h-4" />
                             </button>
                         )}
 
@@ -447,8 +446,8 @@ export function FullCardActions({ m, footer }: { m: OrderCardModel; footer?: Rea
                                     className={cn(NEXT, "h-10 rounded-xl bg-emerald-100 text-emerald-700 hover:bg-emerald-200 ring-2 ring-emerald-300/50 transition-all flex items-center justify-center disabled:opacity-50")}
                                     title={t("orders.card.refundDelivered")}
                                 >
-                                    <CheckCircle className="w-4 h-4 shrink-0" />
-                                <NextWord step="refund_delivered" t={t} />
+                                    <OrderStatusIcon status="refund_delivered" className="w-4 h-4" />
+                                    <NextWord step="refund_delivered" t={t} />
                                 </button>
                                 <button
                                     onClick={(e) => {
@@ -459,7 +458,7 @@ export function FullCardActions({ m, footer }: { m: OrderCardModel; footer?: Rea
                                     className={cn(fill, "h-10 rounded-xl bg-red-100 text-red-700 hover:bg-red-200 ring-2 ring-red-300/50 transition-all flex items-center justify-center disabled:opacity-50")}
                                     title={t("orders.card.refundFailed")}
                                 >
-                                    <XCircle className="w-4 h-4" />
+                                    <OrderStatusIcon status="refund_failed" className="w-4 h-4" />
                                 </button>
                             </>
                         )}
