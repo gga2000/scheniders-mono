@@ -58,6 +58,14 @@ describe("a part that stopped", () => {
     expect(row("Orders coming in").queryByText("What to do")).toBeNull();
   });
 
+  it("says short that a store takes no order, and why under what it means", () => {
+    draw({ answer: withPart("store", "down", { code: "store_no_checkout", error: "P0001 boom" }) });
+    const store = row("Store pages");
+    expect(store.getByText("opens but takes no order")).toBeTruthy();
+    expect(within(store.getByTestId("part-help")).getByText("The fault: P0001 boom")).toBeTruthy();
+    expect(store.getByRole("link", { name: "Open the demo store" }).getAttribute("target")).toBe("_blank");
+  });
+
   it("opens the receipts from the receipts row", () => {
     draw();
     expect(row("Receipts queue").getByRole("link", { name: "Open the receipts" }).getAttribute("href")).toBe("/payments");

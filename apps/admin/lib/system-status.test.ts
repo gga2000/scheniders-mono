@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { pageKey } from "./page-opens";
 import {
   baghdadHour,
+  checkoutFaultWords,
   factLine,
   judgeJobs,
   judgeLists,
@@ -15,6 +16,7 @@ import {
   PART_WORDS,
   routeFault,
   stateWord,
+  storedFact,
   type CheckDetail,
   type Signals,
 } from "./system-status";
@@ -98,12 +100,16 @@ describe("store pages", () => {
   it("is red at any hour when the store opens but takes no order", () => {
     const judged = judgeStore([{ status: 200, ms: 400 }], "P0001 boom");
     expect(judged).toMatchObject({ state: "down", detail: { code: "store_no_checkout" } });
-    expect(factLine(judged.detail, "en")).toBe("opens but takes no order: P0001 boom");
-    // Arabic says our own words in Arabic, and the database's as they came.
-    const arabic = (error: string) => factLine({ code: "store_no_checkout", error }, "ar");
-    expect(arabic("P0001 boom")).toBe("تفتح بس ما تاخذ طلب: P0001 boom");
-    expect(arabic(routeFault(null))).toBe("تفتح بس ما تاخذ طلب: مسار الطلب ما يجاوب");
-    expect(arabic(routeFault(500))).toBe("تفتح بس ما تاخذ طلب: مسار الطلب يرجع خطأ 500");
+    expect(factLine(judged.detail, "en")).toBe("opens but takes no order");
+    // The phone alert has no row under it, so it carries the reason.
+    expect(storedFact(judged.detail)).toBe("opens but takes no order: P0001 boom");
+  });
+
+  it("says why an order failed: our own words in Arabic, the database's as they came", () => {
+    expect(checkoutFaultWords("P0001 boom", "ar")).toBe("P0001 boom");
+    expect(checkoutFaultWords(routeFault(null), "ar")).toBe("مسار الطلب ما يجاوب");
+    expect(checkoutFaultWords(routeFault(500), "ar")).toBe("مسار الطلب يرجع خطأ 500");
+    expect(checkoutFaultWords(routeFault(500), "en")).toBe("the order route answers error 500");
   });
 
   it("has nothing to check with no demo store", () => {

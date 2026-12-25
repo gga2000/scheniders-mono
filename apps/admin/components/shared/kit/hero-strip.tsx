@@ -78,7 +78,7 @@ export function HeroCell({
         </div>
       )}
       {children}
-      {note && <p className={cn("mt-1 text-xs", NOTE_TONE[noteTone])}>{note}</p>}
+      {note && <p className={cn("mt-1 text-pretty text-xs", NOTE_TONE[noteTone])}>{note}</p>}
     </div>
   );
 }

@@ -3,7 +3,6 @@ import type { ZodType } from "zod";
 import type { createAdminClient } from "@/lib/admin-supabase";
 import { checkHourlyJobs } from "@/lib/hourly-check";
 import {
-  factLine,
   judgeJobs,
   judgeLists,
   judgeOrders,
@@ -15,6 +14,7 @@ import {
   rehearsalSchema,
   routeFault,
   signalsSchema,
+  storedFact,
   STORE_HARD_MS,
   type CheckDetail,
   type CheckoutFault,
@@ -157,7 +157,7 @@ async function whatsappSends(db: Db, nowMs: number): Promise<{ refusedAt: string
 }
 
 function row(part: Part, judged: Judged): CheckRow {
-  return { part, state: judged.state, fact: factLine(judged.detail, "en"), detail: judged.detail };
+  return { part, state: judged.state, fact: storedFact(judged.detail), detail: judged.detail };
 }
 
 /** A check that threw: the part is unknown for this round, and the page says the check itself failed. */

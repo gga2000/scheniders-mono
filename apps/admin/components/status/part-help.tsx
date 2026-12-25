@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
  * team, the next step, and the button that opens the place it is done. On a
  * wide card it starts under the part's name.
  */
-export function PartHelpLine({ help, more = [] }: { help: PartHelp; /** What each stopped job said, one line each. */ more?: string[] }) {
+export function PartHelpLine({ help, said = [] }: { help: PartHelp; /** What went wrong word for word: a line for each stopped job, or the order's own fault. */ said?: string[] }) {
   const t = useT();
   const { link } = help;
   const Icon = link?.newTab ? ExternalLink : ArrowRight;
@@ -24,7 +24,7 @@ export function PartHelpLine({ help, more = [] }: { help: PartHelp; /** What eac
       <div className="min-w-0">
         <p className="text-xs text-foreground/70">{t("What it means", "شنو يعني")}</p>
         <p className="mt-0.5 text-pretty text-sm text-foreground">{help.means}</p>
-        {more.map((line) => (
+        {said.map((line) => (
           <p key={line} className="mt-1 break-words text-xs text-foreground/80">
             {line}
           </p>

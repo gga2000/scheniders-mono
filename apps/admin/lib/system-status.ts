@@ -357,8 +357,9 @@ function noOrderFor(minutes: number, nowMs: number, lang: ConsoleLang): string {
   return lang === "ar" ? `ماكو طلب من ${hoursAr(hours)}` : `no order for ${hours} h`;
 }
 
-/** routeFault in Arabic. What the database answered stays in its own words: the fix is found by them. */
-function checkoutFaultAr(error: string): string {
+/** Why the demo store took no order. What the database answered stays in its own words: the fix is found by them. */
+export function checkoutFaultWords(error: string, lang: ConsoleLang): string {
+  if (lang === "en") return error;
   if (error === routeFault(null)) return "مسار الطلب ما يجاوب";
   const status = Number(/\d+$/.exec(error)?.[0]);
   return error === routeFault(status) ? `مسار الطلب يرجع خطأ ${status}` : error;
@@ -388,7 +389,7 @@ export function factLine(detail: CheckDetail, lang: ConsoleLang, nowMs: number =
     case "store_failed":
       return detail.status === null ? (ar ? "ما تجاوب" : "does not answer") : ar ? `ترجع خطأ ${detail.status}` : `answers error ${detail.status}`;
     case "store_no_checkout":
-      return ar ? `تفتح بس ما تاخذ طلب: ${checkoutFaultAr(detail.error)}` : `opens but takes no order: ${detail.error}`;
+      return ar ? "تفتح بس ما تاخذ طلب" : "opens but takes no order";
     case "store_no_demo":
       return ar ? "ماكو متجر تجريبي نفتحه" : "no demo store to open";
     case "prime_ok":
@@ -447,6 +448,12 @@ export function factLine(detail: CheckDetail, lang: ConsoleLang, nowMs: number =
     case "check_failed":
       return ar ? "الفحص نفسه ما اشتغل" : "the check itself could not run";
   }
+}
+
+/** The fact as a check stores it and the phone alert says it: in English, and with why the store took no order. */
+export function storedFact(detail: CheckDetail): string {
+  const fact = factLine(detail, "en");
+  return detail.code === "store_no_checkout" ? `${fact}: ${detail.error}` : fact;
 }
 
 /** Which tone a state draws in. */

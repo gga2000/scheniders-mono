@@ -14,7 +14,7 @@ import {
 import { IconTile, SlotStrip, StripCard, ToneChip, type Tone } from "@/components/shared/kit";
 import { useConsoleLang } from "@/lib/console-lang";
 import { spanWords } from "@/lib/format";
-import { factLine, PART_WORDS, STATE_TONE, stateWord, type Part, type PartState } from "@/lib/system-status";
+import { checkoutFaultWords, factLine, PART_WORDS, STATE_TONE, stateWord, type Part, type PartState } from "@/lib/system-status";
 import { readDetail, slotState, type BoardPart } from "@/lib/system-status-board";
 import { partHelp } from "@/lib/system-status-help";
 import { cn } from "@/lib/utils";
@@ -79,6 +79,9 @@ export function PartRow({ part, row, labels, nowMs, help }: { part: Part; row: B
       </ToneChip>
     );
   const next = detail && (state === "down" || state === "warn") ? partHelp(detail, { lang, superAdmin: help.superAdmin, demoStore: help.demoStore }) : null;
+  // What went wrong word for word, small under what it means: whoever fixes it starts there.
+  const said =
+    part === "hourly_jobs" ? help.jobLines : detail?.code === "store_no_checkout" ? [`${ar ? "الخلل" : "The fault"}: ${checkoutFaultWords(detail.error, lang)}`] : [];
   // A row stored before its detail changed shape still says what it saw, in English.
   const fact = row === null ? (ar ? "أول فحص خلال 5 دقايق" : "first check within 5 min") : detail ? factLine(detail, lang, nowMs) : row.fact;
 
@@ -118,7 +121,7 @@ export function PartRow({ part, row, labels, nowMs, help }: { part: Part; row: B
       >
         {fact}
       </p>
-      {next && <PartHelpLine help={next} more={part === "hourly_jobs" ? help.jobLines : []} />}
+      {next && <PartHelpLine help={next} said={said} />}
     </StripCard>
   );
 }
