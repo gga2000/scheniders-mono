@@ -3,13 +3,10 @@
 
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { t1Looks } from "./looks/t1";
-import { t2Looks } from "./looks/t2";
-import { t3Looks } from "./looks/t3";
-import { t4Looks } from "./looks/t4";
+import { PACKS } from "./looks";
 import type { Product } from "./types";
 
-const grids = [t1Looks, t2Looks, t3Looks, t4Looks].flatMap((pack) => Object.entries(pack.grids ?? {}));
+const grids = PACKS.flatMap((pack) => Object.entries(pack.grids ?? {}));
 
 const product: Product = {
   id: "p1",

@@ -74,7 +74,7 @@ test("clips play inside the cards, one at a time, and only after the page is the
 // These templates draw their own card, where the name's link does not always reach the photo.
 test("a tap on the photo opens the product in the templates with their own cards", async ({ people }) => {
     const page = await people.shopper();
-    for (const look of ["t2_volt", "t2_nightdesk", "t2_enamel", "t2_livery", "t2_workshop"]) {
+    for (const look of ["t1_track", "t2_volt", "t2_nightdesk", "t2_enamel", "t2_livery", "t2_workshop"]) {
         const { shop } = await shopWithClips();
         const [{ store_config_v2: config }] = await rows(db.from("tenants").select("store_config_v2").eq("id", shop.id));
         for (const { sections } of config.pages) for (const section of sections) if (section.type === "product_grid") section.base.look_id = look;
