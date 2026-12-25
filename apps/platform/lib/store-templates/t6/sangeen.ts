@@ -26,7 +26,7 @@ const SHELF_SUB = { ar: "من البابونج للاسبريسو.", en: "From c
 
 const MORE = { ar: "من نفس الرف", en: "From the same shelf", ku: "لە هەمان ڕەف" };
 
-const adapt = shopWords({
+const words = shopWords({
     shelf: SHELF,
     shelfSub: SHELF_SUB,
     more: MORE,
@@ -35,6 +35,29 @@ const adapt = shopWords({
         ar: "متجر عراقي للچاي والگهوة. نرتبها من الخفيف للسنكين حتى تلگه اللي يعجبك بسرعة. نأكد كل طلب وياك قبل ما يطلع، والدفع عند الاستلام.",
         en: "An Iraqi tea and coffee shop. We line everything up from light to strong so you find yours fast. We confirm every order with you before it leaves, and you pay on delivery.",
     },
+});
+// The coffee trade's pack speaks of beans and roasts alone; this shop pours
+// tea first. Paying on delivery stays in the pack's own words.
+const adapt = (from: ContentPack): ContentPack => ({
+    ...words(from),
+    hero: { ...from.hero, cta_label_i18n: { ar: "شوف الچاي والگهوة", en: "See the tea and coffee" } },
+    faq: [
+        {
+            q_i18n: { ar: "شنو الفرق بين الخفيف والسنكين؟", en: "What is the difference between light and strong tea?" },
+            a_i18n: {
+                ar: "الخفيف لونه ذهبي وطعمه ناعم، والسنكين غامق وقوي. كل ما تزيد الچاي أو تطوّل التخدير يصير أغمق.",
+                en: "Light tea is golden and soft, strong tea is dark and bold. More tea or a longer brew makes it darker.",
+            },
+        },
+        {
+            q_i18n: { ar: "الگهوة حب لو مطحونة؟", en: "Is the coffee whole bean or ground?" },
+            a_i18n: {
+                ar: "اسألنا قبل ما تطلب، وگلّنا على شنو تسويها: دلة لو مكينة.",
+                en: "Ask us before you order, and tell us what you make it with: a pot or a machine.",
+            },
+        },
+        ...coffeePack.faq.slice(2),
+    ],
 });
 const pack: ContentPack = adapt(coffeePack);
 

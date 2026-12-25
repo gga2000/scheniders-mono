@@ -11,9 +11,11 @@ import { ShopName } from "../shop-name";
 import { findingCss } from "../finding";
 import { skinOf } from "../skin";
 
-// The tile that opens the rest of the list is round, like the hoops.
+// The tile that opens the rest of the list is round, like the hoops, whose
+// clasps stand above their pictures and keep clear of the filters.
 const SKIN = `${skinOf("999px", 800)}${findingCss({ photo: "1", corner: "50%", weight: 800, centred: true })}
 [data-store-root] [data-load-more]{align-self:start;height:auto;min-height:0!important;aspect-ratio:1;border-radius:50%!important}
+[data-store-root] [data-catalog-rail]{margin-bottom:1.5rem}
 `;
 
 export function GhurzaHeader(p: LookHeaderProps) {
@@ -42,7 +44,7 @@ export function GhurzaFooter(p: LookFooterProps) {
     <LookFooterFrame
       p={p}
       className="bg-bk-secondary text-bk-on-secondary"
-      nameClassName="text-6xl font-extrabold lg:text-8xl"
+      nameClassName="text-6xl font-extrabold leading-[1.3] lg:text-8xl lg:leading-[1.3]"
       buttonClassName="bg-[#02c5ba] text-[#06303b]"
       ask={say(p.ctx.runtime.locale, "اسألنا واتساب", "Ask us on WhatsApp")}
     />

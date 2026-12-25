@@ -3,6 +3,7 @@
 // Hawa's header and footer. On the home page the bar is on the lime wall
 // itself, in black; everywhere else it is the asphalt, in lime.
 
+import { readsRtl } from "../../../helpers/reading";
 import { cn } from "../../../helpers/utils";
 import type { LookFooterProps, LookHeaderProps } from "../../types";
 import { CartButton, LookFooterFrame, MenuButton, NavRow, SearchButton, useLookHeader } from "../../t3/chrome.client";
@@ -56,7 +57,7 @@ export function HawaFooter(p: LookFooterProps) {
     <LookFooterFrame
       p={p}
       className="bg-[#11140a] text-[#f4f7dc]"
-      nameClassName="text-6xl font-black text-[#dbe93a] [transform:skewX(-9deg)] lg:text-8xl"
+      nameClassName={cn("pb-1 text-6xl font-black leading-[1.45] text-[#dbe93a] [transform:skewX(-9deg)] lg:pb-4 lg:text-8xl lg:leading-[1.45]", readsRtl(p.ctx.runtime.locale) ? "origin-top-right" : "origin-bottom-left")}
       buttonClassName="bg-[#dbe93a] text-[#11140a]"
       ask={say(p.ctx.runtime.locale, "اسألنا واتساب", "Ask us on WhatsApp")}
     />

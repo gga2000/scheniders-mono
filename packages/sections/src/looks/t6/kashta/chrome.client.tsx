@@ -52,7 +52,7 @@ export function KashtaFooter(p: LookFooterProps) {
     <LookFooterFrame
       p={p}
       className="bg-[#0a0f33] text-[#fff1df]"
-      nameClassName="text-7xl font-black lg:text-9xl"
+      nameClassName="text-7xl font-black leading-[1.1] lg:text-9xl lg:leading-[1.1]"
       buttonClassName="bg-[#ff9a3d] text-[#2a1533]"
       ask={say(p.ctx.runtime.locale, "اسألنا واتساب", "Ask us on WhatsApp")}
     />

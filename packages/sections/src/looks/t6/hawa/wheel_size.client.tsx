@@ -63,7 +63,7 @@ export function WheelSizeClient({
         <div className="absolute inset-x-0 bottom-0 h-[var(--ground)] bg-[length:100%_100%]" style={{ backgroundImage: `url(${PHOTOS}/floor.webp)` }} />
 
         <div className={cn("relative px-5 pt-12 lg:px-16 lg:pt-20", rtl ? "text-right" : "text-left")}>
-          <h2 className={cn("font-bk-display text-[2.6rem] font-black leading-[1.15] lg:text-[5rem]", LEAN, rtl ? "origin-right" : "origin-left")}>{heading}</h2>
+          <h2 className={cn("font-bk-display text-[2.6rem] font-black leading-[1.15] lg:text-[5rem]", LEAN, rtl ? "origin-top-right" : "origin-bottom-left")}>{heading}</h2>
           <p aria-hidden="true" className={cn("mt-1 flex items-baseline gap-3 font-bk-display font-black leading-none tabular-nums", LEAN, rtl && "flex-row-reverse")}>
             <span className="text-[min(7.4rem,30cqw)] lg:text-[clamp(10rem,16.7cqw,17rem)]">{cm}</span>
             <span className="text-3xl lg:text-6xl">{say(locale, "سم", "cm")}</span>

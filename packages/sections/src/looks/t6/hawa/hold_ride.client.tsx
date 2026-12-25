@@ -107,7 +107,7 @@ export function HoldRideClient({
               <Poster product={p} locale={locale} near={i < 2} />
             ) : (
               <div className={cn("flex h-full w-[var(--across)] flex-col justify-center", rtl ? "items-end text-right" : "items-start text-left")}>
-                {i === 0 ? <h1 className={cn("mb-[.24em] font-bk-display font-black leading-[1.16]", LEAN, rtl && "[direction:rtl]")} style={{ fontSize: `min(11rem, ${largestType(heading, { wide: "var(--across)", high: "var(--words)", leading: 1.16, stretch: rtl ? 1.2 : 1.34 })})` }}>{heading}</h1> : <p aria-hidden="true" className={cn("font-bk-display text-7xl font-black", LEAN)}>{heading}</p>}
+                {i === 0 ? <h1 className={cn("mb-[.24em] font-bk-display font-black leading-[1.16]", LEAN, rtl ? "origin-top-right [direction:rtl]" : "origin-bottom-left")} style={{ fontSize: `min(11rem, ${largestType(heading, { wide: "var(--across)", high: "var(--words)", leading: 1.16, stretch: rtl ? 1.2 : 1.34 })})` }}>{heading}</h1> : <p aria-hidden="true" className={cn("font-bk-display text-7xl font-black", LEAN)}>{heading}</p>}
                 {line && <p className="ride-line text-lg font-semibold lg:text-2xl">{line}</p>}
               </div>
             )}

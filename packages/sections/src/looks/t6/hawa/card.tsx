@@ -46,7 +46,7 @@ function HawaHeading({ heading, subheading, locale }: { heading: string; subhead
   const rtl = readsRtl(locale);
   return (
     <div className={cn("mb-8 px-5 lg:mb-14 lg:px-16", rtl ? "text-right" : "text-left")}>
-      <h2 className={cn("font-bk-display text-[2.9rem] font-black leading-[1.35] text-[#dbe93a] lg:text-[6rem] lg:leading-[1.45]", LEAN, rtl ? "origin-right" : "origin-left")}>{heading}</h2>
+      <h2 className={cn("font-bk-display text-[2.9rem] font-black leading-[1.35] text-[#dbe93a] lg:text-[6rem] lg:leading-[1.45]", LEAN, rtl ? "origin-top-right" : "origin-bottom-left")}>{heading}</h2>
       {subheading && <p className="mt-1 text-lg lg:mt-4 lg:text-2xl">{subheading}</p>}
     </div>
   );

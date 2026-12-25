@@ -42,7 +42,7 @@ export function SangeenFooter(p: LookFooterProps) {
     <LookFooterFrame
       p={p}
       className="bg-bk-secondary text-bk-on-secondary"
-      nameClassName="text-6xl font-black lg:text-8xl"
+      nameClassName="text-6xl font-black leading-[1.3] lg:text-8xl lg:leading-[1.3]"
       buttonClassName="bg-[#ffb45c] text-[#3a0b02]"
       ask={say(p.ctx.runtime.locale, "اسألنا واتساب", "Ask us on WhatsApp")}
     />

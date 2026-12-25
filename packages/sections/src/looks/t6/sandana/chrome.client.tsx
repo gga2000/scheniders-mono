@@ -50,7 +50,7 @@ export function SandanaFooter(p: LookFooterProps) {
     <LookFooterFrame
       p={p}
       className="bg-bk-secondary text-bk-on-secondary"
-      nameClassName="text-6xl font-bold lg:text-8xl"
+      nameClassName="text-6xl font-bold leading-[1.3] lg:text-8xl lg:leading-[1.3]"
       buttonClassName="bg-[#fff4ea] text-[#43081f]"
       ask={say(p.ctx.runtime.locale, "اسألنا واتساب", "Ask us on WhatsApp")}
     />
