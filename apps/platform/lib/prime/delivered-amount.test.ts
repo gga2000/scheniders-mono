@@ -73,6 +73,11 @@ describe("closePrimeDelivered", () => {
         expect(writes[0].filters).toEqual([["tenant_id", "t1"], ["id", "o1"], ["version", 3]]);
     });
 
+    it("closes an order opened again after a plain delivery", async () => {
+        const { db } = fakeDb(row({ shipment_status: "DELIVERED" }));
+        expect(await closePrimeDelivered(db, prime, "t1", "o1", "u1")).toMatchObject({ ok: true });
+    });
+
     it("refuses while the money differs, once closed, on a parcel still out, and on a lost race", async () => {
         const refused = async (r: unknown, written = 1) => {
             const { db, writes } = fakeDb(r, written);
