@@ -123,7 +123,7 @@ export const SETTINGS_SEARCH: readonly SettingsSearchEntry[] = [
     { focus: "custom-whatsapp", section: "messages", label: "customWa.title", keywords: ["custom", "own wording", "interakt", "خاصة", "بكلامك", "رسالتك", "تأكيد", "خصم"] },
     { focus: "delivery-fees", section: "delivery-fees", label: "settings.orders.fees", keywords: ["delivery", "fee", "price", "shipping", "free delivery", "توصيل", "دلفري", "اجور", "سعر التوصيل", "اسعار التوصيل", "شحن", "مجاني"] },
     { focus: "blacklist", section: "blacklist", label: "settings.nav.blacklist", keywords: ["block", "ban", "blacklist", "fraud", "حظر", "بلوك", "سوداء", "محظور"] },
-    { focus: "waseet", section: "waseet", label: "waseet.title", keywords: ["waseet", "alwaseet", "courier", "sync", "الوسيط", "مندوب", "مزامنة", "شركة توصيل"] },
+    { focus: "waseet", section: "waseet", label: "settings.nav.waseet", keywords: ["waseet", "alwaseet", "courier", "sync", "الوسيط", "مندوب", "مزامنة", "شركة توصيل"] },
     { focus: "label-fragile", section: "label", label: "settings.print.fragileWarning", keywords: ["fragile", "glass", "warning", "cool", "label", "كسر", "زجاج", "تحذير", "بارد", "ملصق"] },
     { focus: "label-packing-slip", section: "label", label: "settings.print.packingSlip", keywords: ["packing", "slip", "pieces", "tick", "تعبئة", "قطع", "ورقة"] },
     { focus: "label-shop-line", section: "label", label: "settings.print.shopLine", keywords: ["shop", "support", "number", "label", "رقم", "دعم", "محل", "ملصق"] },

@@ -29,6 +29,8 @@ describe("quick find", () => {
                 expect(ar(key), key).not.toBe(key);
                 expect(en(key), key).not.toBe(key);
             }
+            // The place a row is in says something the row does not.
+            if (entry.parent) for (const t of [ar, en]) expect(t(entry.parent), entry.id).not.toBe(t(entry.label));
         }
         expect(new Set(all.map((e) => e.id)).size).toBe(all.length);
         const pages = all.filter((e) => e.kind === "page").map((e) => e.href);
