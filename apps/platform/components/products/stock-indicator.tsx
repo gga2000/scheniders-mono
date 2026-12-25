@@ -3,6 +3,7 @@
 import { cn } from "@/lib/utils";
 import { AlertTriangle, CheckCircle, XCircle } from "lucide-react";
 import { StockStatus, formatStockCount } from "@/lib/supabase";
+import { stockLabelKey } from "@/lib/products/stock-label";
 import { useLanguage } from "@/hooks/use-language";
 import { Tooltip } from "@/components/ui/tooltip";
 
@@ -24,7 +25,6 @@ const statusConfig: Record<StockStatus, {
     bg: string;
     text: string;
     icon: React.ElementType;
-    key: string;
     progressColor: string;
     pattern: string; // text pattern for accessibility (not color-only)
 }> = {
@@ -32,7 +32,6 @@ const statusConfig: Record<StockStatus, {
         bg: "bg-emerald-500/10",
         text: "text-emerald-700 dark:text-emerald-300",
         icon: CheckCircle,
-        key: "products.stock.inStock",
         progressColor: "bg-green-400",
         pattern: "●",
     },
@@ -40,7 +39,6 @@ const statusConfig: Record<StockStatus, {
         bg: "bg-amber-500/10",
         text: "text-amber-700 dark:text-amber-300",
         icon: AlertTriangle,
-        key: "products.stock.lowStock",
         progressColor: "bg-amber-400",
         pattern: "▲",
     },
@@ -48,7 +46,6 @@ const statusConfig: Record<StockStatus, {
         bg: "bg-rose-500/10",
         text: "text-rose-700 dark:text-rose-300",
         icon: XCircle,
-        key: "products.stock.outOfStock",
         progressColor: "bg-red-400",
         pattern: "✕",
     },
@@ -92,9 +89,7 @@ export function StockIndicator({
 }: StockIndicatorProps) {
     const { t } = useLanguage();
     const config = statusConfig[status];
-    // Confirmed orders beyond the shelf: say so, with the count Orders shows ("−55").
-    const oversold = quantity !== undefined && quantity < 0;
-    const labelKey = oversold ? "products.stock.oversold" : config.key;
+    const labelKey = stockLabelKey(status, quantity);
     const shownQuantity = quantity === undefined ? undefined : (formatQuantity?.(quantity) ?? formatStockCount(quantity));
     const sizeStyles = sizeConfig[size];
     const Icon = config.icon;

@@ -9,9 +9,12 @@ import { ordersAggregatesKey, ordersAggregatesParams, readOrdersAggregates } fro
 import { financeSummaryKey, readFinanceSummary } from "@/lib/finance/summary-read";
 import { readCashOnTheRoad, type CashOnTheRoad } from "@/lib/finance/cash-on-the-road";
 import { openingSummaryDays, parseStoredPeriod } from "@/lib/finance/period";
+import {
+    categoryListKey, productListKey, productSalesKey, readCategories, readProductSales, readProductsForFirstLoad,
+} from "@/lib/products/list-read";
 import { readShopDay, shopDayKey } from "@/lib/goals/shop-day";
 import { readProfileRow, readTenantAccess } from "@/lib/session-context";
-import { firstOfPage, type FirstCustomer, type FirstHome } from "@/lib/boot/first-page";
+import { firstOfPage } from "@/lib/boot/first-page";
 import { readFrame } from "@/lib/boot/frame";
 import { BootSessionSchema, bootDashboardRange, type BootPayload, type BootRequest, type BootSession } from "@/lib/boot/schema";
 
@@ -23,7 +26,7 @@ export interface BootUser {
 }
 
 /** What the server answers: the first load, and the page's top as text for its loading outlines, which the head script alone reads. */
-export type BootAnswer = BootPayload & { first: FirstCustomer[] | FirstHome | [] };
+export type BootAnswer = BootPayload & { first: ReturnType<typeof firstOfPage> };
 
 /**
  * The reads a page opens with, under the keys its hooks use, for `tenantId`:
@@ -83,6 +86,13 @@ async function readPageQueries(client: SupabaseClient, userId: string, tenantId:
                 queryFn: ({ pageParam }) => readCustomersPage(client, CUSTOMERS_PAGE_LIMIT, OPENING_CUSTOMER_FILTERS, pageParam),
             }),
             queryClient.prefetchQuery({ queryKey: customerStatsKey(tenantId), queryFn: () => readCustomerStats(client) }),
+        );
+    } else if (request.path === "/products" && !request.linked) {
+        reads.push(
+            queryClient.prefetchQuery({ queryKey: productListKey(tenantId), queryFn: () => readProductsForFirstLoad(client, tenantId) }),
+            // Sales decide the order the page opens on.
+            queryClient.prefetchQuery({ queryKey: productSalesKey(tenantId), queryFn: () => readProductSales(client, tenantId) }),
+            queryClient.prefetchQuery({ queryKey: categoryListKey({}, tenantId), queryFn: () => readCategories(client, tenantId) }),
         );
     }
     await Promise.all(reads);

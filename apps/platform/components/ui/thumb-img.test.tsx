@@ -5,7 +5,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import fs from "node:fs";
 import path from "node:path";
-import { ThumbImg, isOptimizableImage } from "@scheniders/ui/thumb-img";
+import { isOptimizableImage } from "@scheniders/ui/optimizable-image";
+import { ThumbImg } from "@scheniders/ui/thumb-img";
 
 const UPLOAD = "https://sduvpgqwhxragxtxztur.supabase.co/storage/v1/object/public/product-images/products/a.webp";
 const picture = () => screen.getByAltText("photo") as HTMLImageElement;
