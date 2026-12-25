@@ -48,6 +48,7 @@ export const foamTemplate = buildT4({
     aboutPhoto: photo("towel"),
     productAfter: (s) => [s("big_facts")],
     catalogLine: { ar: "", en: "", ku: "" },
+    quantityPrices: true,
     browseExtras: (s) => [s("cart_bar")],
     home: (s, grid) => [
         s("foam_shave"),

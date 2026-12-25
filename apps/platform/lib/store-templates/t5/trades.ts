@@ -1,17 +1,25 @@
 // The categories and product facts a t5 shop opens with. No content pack
-// exists for these five trades, so a general shop gets them from here; a shop
-// that sells something else keeps its own pack.
+// exists for these five trades, so a general shop gets them from here, and so
+// does the nearest kind of shop in the first setup: watches and glasses are
+// often opened as fashion, a shaving kit as beauty. A shop that sells
+// something else keeps its own pack.
 
+import { beautyPack } from "../content-packs/beauty";
+import { fashionPack } from "../content-packs/fashion";
 import { generalPack } from "../content-packs/general";
 import type { ContentPack, PackAttribute } from "../content-packs/types";
 import { num, text, tradeCategories } from "../t2/trade";
 
 type Trade = (pack: ContentPack) => ContentPack;
 
+/** `nearest` is that kind of shop. Its categories and its way of speaking go
+ *  too: the beauty pack talks to women, and nobody shaves with its words. */
 const tradeOf =
-    (categories: Parameters<typeof tradeCategories>[0], attributes: PackAttribute[]): Trade =>
-    (pack) =>
-        pack.id === generalPack.id ? { ...pack, ...tradeCategories(categories), attributes } : pack;
+    (categories: Parameters<typeof tradeCategories>[0], attributes: PackAttribute[], nearest?: ContentPack): Trade =>
+    (pack) => {
+        if (pack.id !== generalPack.id && pack.id !== nearest?.id) return pack;
+        return { ...generalPack, id: pack.id, name_i18n: pack.name_i18n, ...tradeCategories(categories), attributes };
+    };
 
 export const watches = tradeOf(
     [
@@ -27,6 +35,7 @@ export const watches = tradeOf(
         text("strap", "السير", "Strap", 3),
         text("movement", "الحركة", "Movement", 4),
     ],
+    fashionPack,
 );
 
 export const eyewear = tradeOf(
@@ -42,6 +51,7 @@ export const eyewear = tradeOf(
         text("frame", "الإطار", "Frame", 2),
         text("lens", "العدسة", "Lens", 3),
     ],
+    fashionPack,
 );
 
 export const pets = tradeOf(
@@ -87,4 +97,5 @@ export const grooming = tradeOf(
         text("scent", "الريحة", "Scent", 2),
         text("material", "المادة", "Material", 3),
     ],
+    beautyPack,
 );

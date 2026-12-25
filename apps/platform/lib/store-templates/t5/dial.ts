@@ -50,6 +50,7 @@ export const dialTemplate = buildT4({
     productPhoto: "portrait",
     productAfter: (s) => [s("big_facts"), s("wrist_ring")],
     catalogLine: { ar: "", en: "", ku: "" },
+    quantityPrices: true,
     browseExtras: (s) => [s("cart_bar")],
     home: (s, grid) => [
         s("crown_dial"),

@@ -32,6 +32,8 @@ export interface T4Look {
     catalogLine?: I18nString;
     /** The product fact its cards show, by its key. */
     cardFact?: string;
+    /** A product cheaper by the pair or more shows its prices as cards. */
+    quantityPrices?: boolean;
     /** How the product's own words are drawn on its page (piece_story); left
      *  out, the look tells them itself in `productAfter`. */
     story_style?: "wall" | "syrup" | "panel" | "tags" | "page";
@@ -128,6 +130,7 @@ export function buildT4(look: T4Look): StoreTemplate {
                     primary_label_i18n: ADD_TO_CART,
                     whatsapp_label_i18n: ORDER_WHATSAPP,
                     show_quantity_picker: true,
+                    ...(look.quantityPrices ? { show_price_breaks: true } : {}),
                     sticky_on_mobile: true,
                 }),
                 ...(look.productExtras?.(s) ?? []),

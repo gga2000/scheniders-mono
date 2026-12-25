@@ -53,6 +53,7 @@ export const pawTemplate = buildT4({
     aboutPhoto: photo("cat"),
     productAfter: (s) => [s("big_facts"), s("feed_days")],
     catalogLine: { ar: "", en: "", ku: "" },
+    quantityPrices: true,
     browseExtras: (s) => [s("cart_bar")],
     home: (s, grid) => [
         s("stroke_pet"),
