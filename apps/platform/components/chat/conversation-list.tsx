@@ -34,6 +34,8 @@ import { orderListTotal } from "@/lib/order-money";
 import { getStatusBadgeStyle } from "@/lib/order-format-utils";
 import { PIPELINE_STAGE_REGISTRY, PIPELINE_STAGE_IDS } from "@/lib/order-pipeline";
 import type { PipelineStageId } from "@/lib/order-pipeline";
+import { toast } from "@/hooks/use-toast";
+import { ReadFailed } from "@/components/ui/read-failed";
 
 type SectionIcon = typeof Hash;
 
@@ -412,8 +414,8 @@ const FILTER_CHIPS: { key: ConvFilter; labelKey: string; fallback: string }[] = 
 
 export function ConversationList() {
     const { user } = useAuth();
-    const { data: conversations = [], isLoading } = useConversations();
-    const { data: archivedConversations = [] } = useArchivedConversations();
+    const { data: conversations = [], isLoading, isLoadingError, refetch } = useConversations();
+    const { data: archivedConversations = [], isLoadingError: archivedFailed, refetch: refetchArchived } = useArchivedConversations();
     const { data: members = [] } = useTenantMembers();
     const { mentions } = useMentionNotifications();
     const startDm = useStartDm();
@@ -510,6 +512,8 @@ export function ConversationList() {
         try {
             const convId = await startDm.mutateAsync(userId);
             setActiveConversation(convId);
+        } catch {
+            toast.error(t("chatFail.open"));
         } finally {
             setStartingId(null);
         }
@@ -575,7 +579,7 @@ export function ConversationList() {
                         {totalUnread > 0 && (
                             <button
                                 type="button"
-                                onClick={() => markAllRead.mutate()}
+                                onClick={() => markAllRead.mutate(undefined, { onError: () => toast.error(t("notifications.markReadFailed")) })}
                                 disabled={markAllRead.isPending}
                                 aria-label={t("chat.markAllRead", "Mark all read")}
                                 title={t("chat.markAllRead", "Mark all read")}
@@ -660,6 +664,10 @@ export function ConversationList() {
                             />
                         ))}
                     </div>
+                ) : isLoadingError ? (
+                    <ReadFailed onRetry={() => void refetch()} />
+                ) : filter === "archived" && archivedFailed ? (
+                    <ReadFailed onRetry={() => void refetchArchived()} />
                 ) : filter === "archived" ? (
                     /* Archived filter: replace live sections with a flat archived list */
                     <div className="py-1">

@@ -18,6 +18,7 @@ import { useRecentOrderLines } from "@/hooks/use-recent-order-lines";
 import { foldUnitsSold, sortByRecentSales } from "@/lib/product-recent-sales";
 import { pickedLine, sellableVariants } from "@/lib/orders/order-catalogue";
 import { matchRange } from "@/lib/products/search-highlight";
+import { ReadFailed } from "@/components/ui/read-failed";
 
 interface ProductPickerProps {
     open: boolean;
@@ -36,7 +37,7 @@ interface SelectedLine {
 const lineKey = (productId: string, variantId?: string | null) => (variantId ? `${productId}:${variantId}` : productId);
 
 export function ProductPicker({ open, onClose, onSelect }: ProductPickerProps) {
-    const { products, loading } = useProductsCrud();
+    const { products, loading, error: productsError, refetch } = useProductsCrud();
     const { data: recentLines } = useRecentOrderLines(open);
     const [search, setSearch] = useState("");
     const [selectedLines, setSelectedLines] = useState<Map<string, SelectedLine>>(new Map());
@@ -442,6 +443,8 @@ export function ProductPicker({ open, onClose, onSelect }: ProductPickerProps) {
                             <div className="flex items-center justify-center py-12">
                                 <div className="w-6 h-6 border-2 border-gray-200 border-t-green-500 rounded-full animate-spin" />
                             </div>
+                        ) : productsError && products.length === 0 ? (
+                            <ReadFailed onRetry={refetch} />
                         ) : totalShown === 0 ? (
                             <div className="text-center py-12 text-muted">
                                 <Package className="w-10 h-10 mx-auto mb-2 opacity-40" />
