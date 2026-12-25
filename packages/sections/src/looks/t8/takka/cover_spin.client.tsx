@@ -233,7 +233,7 @@ function LockScreen({ shop, locale }: { shop: string; locale: LocaleCode }) {
   const now = useNow();
   const day = now ? new Intl.DateTimeFormat(locale === "en" ? "en-GB" : "ar-IQ-u-nu-latn", { weekday: "long", day: "numeric", month: "long" }).format(now) : "";
   return (
-    <span className="absolute inset-[3.4cqw] flex flex-col items-center overflow-hidden rounded-[15.6cqw] bg-[linear-gradient(165deg,var(--tk-light),var(--tk-deep)_78%)] text-white ring-[2.6cqw] ring-inset ring-[#0d0a0c]">
+    <span className="absolute inset-[3.4cqw] flex flex-col items-center overflow-hidden rounded-[15.6cqw] bg-[linear-gradient(165deg,var(--tk-light),var(--tk-deep)_78%)] text-[#fff5f9] ring-[2.6cqw] ring-inset ring-[#0d0a0c]">
       <span className="mt-[7cqw] h-[7.4cqw] w-[26cqw] rounded-full bg-[#0d0a0c]" />
       <span className="mt-[13cqw] text-[6.4cqw] font-semibold leading-none">{day}</span>
       <span className="font-bk-display text-[29cqw] font-extrabold leading-[1.1] tabular-nums [direction:ltr]">{clock(now)}</span>

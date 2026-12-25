@@ -82,7 +82,7 @@ export function SoundUpClient({ heading, bands, sound, button, locale }: { headi
   }, [drum, playing, seen, level]);
 
   return (
-    <section data-sound-up="" className="bg-[#7d0402] text-white">
+    <section data-sound-up="" className="bg-[#7d0402] text-[#fff4ef]">
       <style href="bk-sound-up" precedence="bk-sections">{CSS}</style>
       <div ref={stage} data-level={level} data-turned={rtl ? undefined : ""} className="loud relative select-none overflow-hidden">
         <div className="loud-shake absolute inset-0">

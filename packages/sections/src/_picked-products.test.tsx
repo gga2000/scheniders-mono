@@ -94,7 +94,10 @@ function withPicks(type: string, path: string): Record<string, unknown> {
 }
 
 /** The button that opens the part of the section the picker fills. */
-const OPENED_BY: Record<string, string> = { "routine_switch evening_steps[].product_id": "المسا" };
+const OPENED_BY: Record<string, string> = {
+  "routine_switch evening_steps[].product_id": "المسا",
+  "laptop_open folders[].product_ids": "دراسة",
+};
 
 const drawn = (type: string, props: unknown, ctx: SectionRenderContext): string =>
   render(createElement(getSection(type)!.render as React.ComponentType<{ props: unknown; ctx: SectionRenderContext }>, { props, ctx })).container.innerHTML;

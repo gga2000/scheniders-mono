@@ -53,7 +53,7 @@ export function LaptopOpenClient({ heading, body, line, folders, shop, locale }:
   useEffect(() => pad.start(2900), [pad]);
 
   return (
-    <section data-laptop-open="" className="bg-[#00115a] text-white" style={{ "--at": rtl ? "33%" : "67%" } as CSSProperties}>
+    <section data-laptop-open="" className="bg-[#00115a] text-[#f7f9ff]" style={{ "--at": rtl ? "33%" : "67%" } as CSSProperties}>
       <style href="bk-laptop-open" precedence="bk-sections">{CSS}</style>
       <div className="lap relative overflow-hidden">
         <div className="lap-room absolute">
@@ -86,7 +86,7 @@ export function LaptopOpenClient({ heading, body, line, folders, shop, locale }:
             onPointerCancel={pad.onPointerUp}
             className="lap-pad absolute flex touch-none cursor-pointer select-none items-center justify-center"
           >
-            {!used && <span className="lap-hint text-[.95rem] font-bold text-white opacity-0 [text-shadow:0_0_12px_#001a8a] lg:text-lg">{say(locale, "حرّك إصبعك هنا", "Slide your finger here")}</span>}
+            {!used && <span className="lap-hint text-[.95rem] font-bold text-[#f7f9ff] opacity-0 [text-shadow:0_0_12px_#001a8a] lg:text-lg">{say(locale, "حرّك إصبعك هنا", "Slide your finger here")}</span>}
           </div>
         </div>
 
@@ -97,7 +97,7 @@ export function LaptopOpenClient({ heading, body, line, folders, shop, locale }:
           >
             {heading}
           </h1>
-          {body && <p className={cn("mx-auto mt-2 max-w-[21rem] text-pretty text-[1.05rem] font-medium leading-snug text-white/90 [@media(max-height:600px)]:hidden lg:mt-6 lg:max-w-[30rem] lg:text-2xl lg:leading-snug lg:[@media(max-height:600px)]:block", rtl ? "lg:mr-0" : "lg:ml-0")}>{body}</p>}
+          {body && <p className={cn("mx-auto mt-2 max-w-[21rem] text-pretty text-[1.05rem] font-medium leading-snug text-[#f7f9ff]/90 [@media(max-height:600px)]:hidden lg:mt-6 lg:max-w-[30rem] lg:text-2xl lg:leading-snug lg:[@media(max-height:600px)]:block", rtl ? "lg:mr-0" : "lg:ml-0")}>{body}</p>}
         </div>
       </div>
     </section>
@@ -108,7 +108,7 @@ function Arrow({ ref }: { ref: React.Ref<HTMLSpanElement> }) {
   return (
     <span ref={ref} className="lap-arrow absolute left-1/2 top-[62%] block drop-shadow-[0_6px_10px_rgb(0_10_80/.45)]">
       <svg viewBox="0 0 40 52" className="block w-full">
-        <path d="M3 3 L3 41 L12.5 32.5 L18.6 47.6 L26.4 44.4 L20.2 29.6 L33 28.6 Z" fill="#fff" stroke="#0a1fb0" strokeWidth="3" strokeLinejoin="round" />
+        <path d="M3 3 L3 41 L12.5 32.5 L18.6 47.6 L26.4 44.4 L20.2 29.6 L33 28.6 Z" fill="#f7f9ff" stroke="#0a1fb0" strokeWidth="3" strokeLinejoin="round" />
       </svg>
     </span>
   );

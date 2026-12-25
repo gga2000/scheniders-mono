@@ -18,7 +18,7 @@ export function Led({ children, className, style }: { children: string; classNam
   return (
     <span
       dir="auto"
-      className={cn("led block whitespace-nowrap font-semibold leading-none text-[#a8ffd3] [text-shadow:0_0_.35em_rgb(60_255_160/.75)]", className)}
+      className={cn("block whitespace-nowrap font-semibold leading-none text-[#a8ffd3] [text-shadow:0_0_.35em_rgb(60_255_160/.75)]", className)}
       style={{ fontFamily: KURDISH.test(children) ? "var(--bk-font-display)" : '"Dugma Screen", var(--bk-font-display)', ...style }}
     >
       {children}

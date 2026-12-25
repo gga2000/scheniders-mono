@@ -14,6 +14,7 @@ import { resolveI18n } from "@scheniders/shared";
 import { i18nStringOptional, i18nStringSchema } from "../../../_schema";
 import { registerSection } from "../../../_registry";
 import type { SectionDefinition, SectionRenderContext } from "../../../_types";
+import { picksFrom } from "../../../helpers/picked-products";
 import { bandsOf, KINDS } from "./loudness";
 import { SoundUpClient } from "./sound_up.lazy";
 
@@ -25,7 +26,7 @@ const schema = z.object({
         /** How loud, and the words that find its product. */
         kind: z.enum(KINDS),
         word_i18n: i18nStringSchema,
-        product_ids: z.array(z.string()).max(1),
+        product_ids: z.array(z.string()).max(6),
       }),
     )
     .min(2)
@@ -77,6 +78,7 @@ const definition: SectionDefinition<Props> = {
   valid_on: ["home"],
   schema,
   defaultProps,
+  picks: picksFrom("bands", "product_ids"),
   render: SoundUpRender,
 };
 

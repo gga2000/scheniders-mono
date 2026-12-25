@@ -22,7 +22,7 @@ function TakkaCard({ product, locale, priority, lowStockThreshold }: LookCardPro
           />
           <CardClip product={product} locale={locale} />
         </StoreLink>
-        <div className="absolute start-2.5 top-2.5 z-[1] rounded-[1.6rem] bg-[#160c12] p-1.5 text-white shadow-[0_2px_10px_rgb(30_0_15/.35)] [--bk-on-primary:#fff] [--bk-primary:#3a2733] lg:start-3.5 lg:top-3.5">
+        <div className="absolute start-2.5 top-2.5 z-[1] rounded-[1.6rem] bg-[#160c12] p-1.5 text-[#fff5f9] shadow-[0_2px_10px_rgb(30_0_15/.35)] [--bk-on-primary:#fff] [--bk-primary:#3a2733] lg:start-3.5 lg:top-3.5">
           <CardBuy product={product} locale={locale} onPhoto />
         </div>
       </div>

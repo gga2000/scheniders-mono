@@ -60,7 +60,7 @@ const CSS = `${BOX_CSS}
 `;
 
 /** The bigger the sum, the deeper its paper. */
-const PAPER = ["#ffffff", "#c9f3dd", "#8fe3ba"] as const;
+const PAPER = ["#f6fffb", "#c9f3dd", "#8fe3ba"] as const;
 
 export function FeedNoteClient({ heading, screen, notes, locale }: { heading: string; screen: string; notes: { sum: number; products: SlimProduct[] }[]; locale: LocaleCode }) {
   const rtl = readsRtl(locale);
@@ -145,7 +145,7 @@ export function FeedNoteClient({ heading, screen, notes, locale }: { heading: st
   const got = tray === null ? null : notes[tray];
 
   return (
-    <section data-feed-note="" className="overflow-hidden text-white">
+    <section data-feed-note="" className="overflow-hidden text-[#f6fffb]">
       <style href="bk-feed-note" precedence="bk-sections">{CSS}</style>
       <div ref={stage} data-two={notes.length === 2 ? "" : undefined} data-turned={rtl ? undefined : ""} className="feed relative overflow-hidden">
         <div className="feed-m absolute">

@@ -12,6 +12,7 @@ import { resolveI18n } from "@scheniders/shared";
 import { i18nStringSchema } from "../../../_schema";
 import { registerSection } from "../../../_registry";
 import type { SectionDefinition, SectionRenderContext } from "../../../_types";
+import { picksFrom } from "../../../helpers/picked-products";
 import { slim } from "../../t3/shared";
 import { findFor } from "../../t6/find";
 import { QuietStreetClient } from "./quiet_street.lazy";
@@ -21,7 +22,7 @@ const schema = z.object({
   quiet_heading_i18n: i18nStringSchema,
   /** The words on the switch. */
   switch_label_i18n: i18nStringSchema,
-  product_ids: z.array(z.string()).max(3),
+  product_ids: z.array(z.string()).max(6),
 });
 
 export type Props = z.infer<typeof schema>;
@@ -61,6 +62,7 @@ const definition: SectionDefinition<Props> = {
   valid_on: ["home", "category", "about"],
   schema,
   defaultProps,
+  picks: picksFrom("product_ids"),
   render: QuietStreetRender,
 };
 

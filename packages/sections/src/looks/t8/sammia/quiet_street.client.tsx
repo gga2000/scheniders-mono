@@ -45,7 +45,7 @@ export function QuietStreetClient({ loud, hush, label, products, locale }: { lou
     }) as CSSProperties;
   const word = cn("street-word col-start-1 row-start-1 text-balance font-bk-display text-[length:clamp(3rem,var(--phone),7rem)] font-black leading-[1.15] lg:text-[length:var(--wide)]");
   return (
-    <section data-quiet-street="" className="bg-[#3a0201] text-white">
+    <section data-quiet-street="" className="bg-[#3a0201] text-[#fff4ef]">
       <style href="bk-quiet-street" precedence="bk-sections">{CSS}</style>
       <div data-quiet={quiet ? "" : undefined} className="street relative flex h-[max(38rem,min(100svh,58rem))] flex-col overflow-hidden lg:h-[max(36rem,min(100svh,60rem))]">
         <div aria-hidden="true" className="street-loud absolute -inset-1">

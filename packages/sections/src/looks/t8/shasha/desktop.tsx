@@ -51,7 +51,7 @@ export function Desktop({ shop, line, folders, locale }: { shop: string; line: s
               <button type="button" onClick={() => setOpen(f)} className="desk-folder flex w-[20cqw] flex-col items-center gap-[1.6cqw]" style={{ "--i": i } as React.CSSProperties}>
                 <span aria-hidden="true" className="desk-shape relative block h-[12.6cqw] w-[16.5cqw]">
                   <span className="absolute left-0 top-0 h-1/2 w-[46%] rounded-t-[1.6cqw] bg-[#1a35d8]" />
-                  <span className="absolute inset-x-0 bottom-0 top-[13%] flex items-center justify-center rounded-[1.9cqw] rounded-tl-none bg-[linear-gradient(170deg,#3a5bff,#1228c4)] text-white shadow-[0_1.4cqw_3cqw_-1.2cqw_rgb(10_26_140/.7)]">
+                  <span className="absolute inset-x-0 bottom-0 top-[13%] flex items-center justify-center rounded-[1.9cqw] rounded-tl-none bg-[linear-gradient(170deg,#3a5bff,#1228c4)] text-[#f7f9ff] shadow-[0_1.4cqw_3cqw_-1.2cqw_rgb(10_26_140/.7)]">
                     <MaterialIcon name={ICONS[f.kind]} className="!text-[7cqw]" />
                   </span>
                 </span>
@@ -102,7 +102,7 @@ function Alone({ product: p, locale }: { product: SlimProduct; locale: LocaleCod
       <span className="flex min-w-0 flex-1 flex-col justify-center gap-[1cqw]">
         <span className="line-clamp-2 text-[4.7cqw] font-bold leading-tight lg:text-[4cqw]">{p.name}</span>
         <LookPrice product={{ price: p.price, compare_at_price: null }} locale={locale} className="font-bk-display text-[7.4cqw] font-black leading-tight lg:text-[6.4cqw]" />
-        <span className="mt-[1cqw] flex min-h-[9cqw] w-fit items-center rounded-full bg-[#0b21b8] px-[5cqw] text-[4cqw] font-bold text-white lg:text-[3.2cqw]">{say(locale, "شوفه", "See it")}</span>
+        <span className="mt-[1cqw] flex min-h-[9cqw] w-fit items-center rounded-full bg-[#0b21b8] px-[5cqw] text-[4cqw] font-bold text-[#f7f9ff] lg:text-[3.2cqw]">{say(locale, "شوفه", "See it")}</span>
       </span>
     </StoreLink>
   );

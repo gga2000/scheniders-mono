@@ -13,9 +13,11 @@ import { resolveI18n } from "@scheniders/shared";
 import { i18nStringOptional, i18nStringSchema } from "../../../_schema";
 import { registerSection } from "../../../_registry";
 import type { SectionDefinition, SectionRenderContext } from "../../../_types";
-import { slim } from "../../t3/shared";
+import { pickedProducts, picksFrom } from "../../../helpers/picked-products";
+import { slim, type SlimProduct } from "../../t3/shared";
 import { findFor } from "../../t6/find";
 import { HowLongClient } from "./how_long.lazy";
+import { sameSize } from "./sizes";
 
 export const DEVICES = ["fan", "router", "lamp", "tv", "fridge"] as const;
 export type Device = (typeof DEVICES)[number];
@@ -37,7 +39,7 @@ const schema = z.object({
         /** Energy in watt-hours, and the most it feeds at once in watts. */
         wh: z.number().int().min(1).max(50000),
         max_watts: z.number().int().min(1).max(20000),
-        product_ids: z.array(z.string()).max(1),
+        product_ids: z.array(z.string()).max(6),
       }),
     )
     .min(1)
@@ -68,8 +70,17 @@ const defaultProps: Props = {
 const WORDS: Record<(typeof KINDS)[number], readonly string[]> = {
   bank: ["باور بانك", "باوربانك", "باور بنك", "power bank", "powerbank"],
   station: ["محطة طاقة", "محطة", "power station", "ecoflow", "jackery", "bluetti"],
-  battery: ["انفرتر", "إنفرتر", "ليثيوم", "يو بي اس", "بطارية", "inverter", "ups", "lithium", "battery"],
+  battery: ["انفرتر", "إنفرتر", "ليثيوم", "بطارية", "inverter", "lithium", "battery"],
 };
+
+/** The product a battery is: the merchant's pick, else one of its kind whose
+ *  name states the same size, or the hours said would not be its hours. */
+function productOf({ kind, name_i18n, product_ids }: Props["batteries"][number], ctx: SectionRenderContext): SlimProduct | null {
+  const words = Object.values(name_i18n).filter((name) => typeof name === "string");
+  const same = findFor(ctx, { ids: [], words: WORDS[kind], limit: ctx.products.length, least: 1 });
+  const found = pickedProducts(product_ids, ctx)[0] ?? (same.sure ? same.products.find((p) => words.some((name) => sameSize(p.name, name))) : undefined);
+  return found ? slim(found) : null;
+}
 
 function HowLongRender({ props, ctx }: { props: Props; ctx: SectionRenderContext }) {
   const locale = ctx.runtime.locale;
@@ -79,10 +90,7 @@ function HowLongRender({ props, ctx }: { props: Props; ctx: SectionRenderContext
       body={resolveI18n(props.body_i18n, locale)}
       note={resolveI18n(props.note_i18n, locale)}
       devices={props.devices.map((d) => ({ device: d.device, name: resolveI18n(d.name_i18n, locale), watts: d.watts }))}
-      batteries={props.batteries.map((b) => {
-        const found = findFor(ctx, { ids: b.product_ids, words: WORDS[b.kind], limit: 1, least: 1 });
-        return { name: resolveI18n(b.name_i18n, locale), wh: b.wh, max_watts: b.max_watts, product: found.sure && found.products[0] ? slim(found.products[0]) : null };
-      })}
+      batteries={props.batteries.map((b) => ({ name: resolveI18n(b.name_i18n, locale), wh: b.wh, max_watts: b.max_watts, product: productOf(b, ctx) }))}
       locale={locale}
     />
   );
@@ -100,6 +108,7 @@ const definition: SectionDefinition<Props> = {
   valid_on: ["home", "category", "about", "faq"],
   schema,
   defaultProps,
+  picks: picksFrom("batteries", "product_ids"),
   render: HowLongRender,
 };
 

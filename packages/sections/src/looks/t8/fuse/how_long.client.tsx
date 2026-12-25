@@ -6,7 +6,7 @@ import { MaterialIcon } from "../../../helpers/primitives";
 import { readsRtl } from "../../../helpers/reading";
 import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
-import { ScenePhoto, say, type SlimProduct } from "../../t3/shared";
+import { LookPrice, ScenePhoto, say, type SlimProduct } from "../../t3/shared";
 import { RUBIK, titleType } from "../title";
 import type { Device } from "./how_long";
 import { hoursOf, hoursText, type Store } from "./hours";
@@ -117,7 +117,15 @@ function BatteryRow({ battery: b, watts, locale }: { battery: Battery; watts: nu
     <>
       <span aria-hidden="true" className="room-fill absolute inset-y-0 start-0 bg-[#ffcb1f]" style={{ width: `${hours === null ? 0 : Math.max(5, Math.min(100, (hours / FULL) * 100))}%` }} />
       <span className="absolute inset-0 flex items-center justify-between gap-3 px-4 mix-blend-difference lg:px-6">
-        <span className="text-[1rem] font-bold leading-tight text-[#ffcb1f] lg:text-xl">{b.name}</span>
+        <span className="min-w-0 text-[#ffcb1f]">
+          <span className="line-clamp-1 text-[1rem] font-bold leading-snug lg:line-clamp-2 lg:text-lg lg:leading-tight">{b.name}</span>
+          {b.product && (
+            <>
+              <span className="sr-only">{b.product.name}</span>
+              <LookPrice product={{ price: b.product.price, compare_at_price: null }} locale={locale} className="text-[.95rem] font-medium leading-snug lg:text-lg" />
+            </>
+          )}
+        </span>
         <span className="shrink-0 font-bk-display text-[1.45rem] font-black leading-none text-[#ffcb1f] lg:text-[2rem]">
           {hours !== null ? hoursText(hours, locale) : watts > 0 ? say(locale, "ما تكفي", "Too small") : ""}
         </span>

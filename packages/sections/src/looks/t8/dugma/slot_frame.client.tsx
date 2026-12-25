@@ -43,7 +43,7 @@ export function SlotFrame(p: FrameProps) {
                 <span className={cn("absolute -inset-[23%] transition-opacity duration-bk-base", i !== g.at && "opacity-0")}>
                   <FillPhoto src="/example-products/looks/t8_dugma/key-lit.webp" sizes="120px" />
                 </span>
-                <span className={cn("absolute inset-0 grid place-items-center", i === g.at ? "text-[#00513a]" : "text-white")}>{i + 1}</span>
+                <span className={cn("absolute inset-0 grid place-items-center", i === g.at ? "text-[#00513a]" : "text-[#f6fffb]")}>{i + 1}</span>
               </button>
             ))}
         </div>

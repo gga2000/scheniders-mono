@@ -100,7 +100,7 @@ const TILE_OF: Record<string, string> = {
   iPhone: "bg-[var(--tk-ink,#3d0620)] text-[var(--tk-light,#ff9dc0)]",
   Galaxy: "bg-[#fff5f9] text-[var(--tk-ink,#3d0620)]",
 };
-const tileOf = (maker: string) => TILE_OF[maker] ?? "bg-[var(--tk-deep,#c9376f)] text-white";
+const tileOf = (maker: string) => TILE_OF[maker] ?? "bg-[var(--tk-deep,#c9376f)] text-[#fff5f9]";
 
 function Home({ apps, other, ask, away, onOpen, locale }: { apps: PhoneApp[]; other: string; ask: string; away: boolean; onOpen: (app: PhoneApp, from: string) => void; locale: LocaleCode }) {
   const rtl = readsRtl(locale);

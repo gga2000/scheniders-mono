@@ -13,6 +13,7 @@ import { resolveI18n } from "@scheniders/shared";
 import { i18nStringOptional, i18nStringSchema } from "../../../_schema";
 import { registerSection } from "../../../_registry";
 import type { SectionDefinition, SectionRenderContext } from "../../../_types";
+import { picksFrom } from "../../../helpers/picked-products";
 import { foldersOf, KINDS } from "./folders";
 import { LaptopOpenClient } from "./laptop_open.lazy";
 
@@ -74,6 +75,7 @@ const definition: SectionDefinition<Props> = {
   valid_on: ["home"],
   schema,
   defaultProps,
+  picks: picksFrom("folders", "product_ids"),
   render: LaptopOpenRender,
 };
 

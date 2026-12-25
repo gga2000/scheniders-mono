@@ -15,6 +15,7 @@ import { resolveI18n } from "@scheniders/shared";
 import { i18nStringOptional, i18nStringSchema, urlString } from "../../../_schema";
 import { registerSection } from "../../../_registry";
 import type { SectionDefinition, SectionRenderContext } from "../../../_types";
+import { picksFrom } from "../../../helpers/picked-products";
 import { slim } from "../../t3/shared";
 import { findFor } from "../../t6/find";
 import type { Cover } from "./cover_spin.client";
@@ -27,7 +28,7 @@ const cover = z.object({
   /** The back of the phone in this cover, cut out of its photo. */
   image_url: urlString,
   tone: z.enum(TONES),
-  product_ids: z.array(z.string()).max(1),
+  product_ids: z.array(z.string()).max(6),
 });
 
 const schema = z.object({
@@ -102,6 +103,7 @@ const definition: SectionDefinition<Props> = {
   valid_on: ["home"],
   schema,
   defaultProps,
+  picks: picksFrom("covers", "product_ids"),
   render: CoverSpinRender,
 };
 

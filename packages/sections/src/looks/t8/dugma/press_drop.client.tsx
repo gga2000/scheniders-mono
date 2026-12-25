@@ -135,7 +135,7 @@ export function PressDropClient({ heading, screen, products, button, locale }: {
   const amount = got ? price(got) : "";
 
   return (
-    <section data-press-drop="" className="text-white">
+    <section data-press-drop="" className="text-[#f6fffb]">
       <style href="bk-press-drop" precedence="bk-sections">{CSS}</style>
       <div ref={stage} className="vend relative overflow-hidden">
         <div className="vend-m absolute" data-thud={thud ? "" : undefined} onAnimationEnd={(e) => e.animationName === "vend-thud" && setThud(false)}>
@@ -160,7 +160,7 @@ export function PressDropClient({ heading, screen, products, button, locale }: {
                 <button key={slot} type="button" onClick={() => press(slot)} aria-label={`${CODES[slot]}: ${p.name}, ${price(p)}`} className={cn(`vend-slot dug-shade at-${slot} cursor-pointer`, !onPhone(slot) && "hidden lg:block")}>
                   {!gone && <ProductBox key={turns[slot]} product={p} sizes={BOX_PHOTO} className={turns[slot] > 0 ? "vend-up" : undefined} />}
                   <span className="absolute left-1/2 top-full flex h-[1.35rem] items-stretch [transform:translate3d(-50%,-62%,2px)] overflow-hidden whitespace-nowrap rounded-[.3rem] bg-[#f6fffb] text-[.75rem] font-extrabold leading-none text-[#00513a] shadow-[0_2px_6px_rgb(0_40_28/.35)] [direction:ltr] lg:h-8 lg:rounded-[.45rem] lg:text-lg">
-                    <span className="flex items-center bg-[#00684a] px-1.5 text-white lg:px-2">{CODES[slot]}</span>
+                    <span className="flex items-center bg-[#00684a] px-1.5 text-[#f6fffb] lg:px-2">{CODES[slot]}</span>
                     <span className="flex items-center px-1.5 tabular-nums lg:px-2">{price(p)}</span>
                   </span>
                 </button>
@@ -200,7 +200,7 @@ export function PressDropClient({ heading, screen, products, button, locale }: {
               <span className="vend-lit pointer-events-none absolute">
                 <FillPhoto src="/example-products/looks/t8_dugma/key-lit.webp" sizes="140px" />
               </span>
-              <span className="vend-code absolute inset-0 grid place-items-center text-white transition-colors duration-100 [text-shadow:0_1px_2px_rgb(0_40_28/.6)] [[data-lit]>&]:text-[#00513a] [[data-lit]>&]:[text-shadow:none]">{code}</span>
+              <span className="vend-code absolute inset-0 grid place-items-center text-[#f6fffb] transition-colors duration-100 [text-shadow:0_1px_2px_rgb(0_40_28/.6)] [[data-lit]>&]:text-[#00513a] [[data-lit]>&]:[text-shadow:none]">{code}</span>
             </button>
           ))}
 
@@ -246,7 +246,7 @@ function Words({ product: p, slot, locale }: { product: SlimProduct; slot: numbe
   const add = useAddProducts();
   const [added, setAdded] = useState(false);
   const rtl = readsRtl(locale);
-  const round = cn("flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#00684a] text-white shadow-[inset_0_2px_3px_rgb(255_255_255/.35),0_4px_10px_rgb(0_60_40/.35)] lg:h-14 lg:w-14", PRESSABLE);
+  const round = cn("flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#00684a] text-[#f6fffb] shadow-[inset_0_2px_3px_rgb(255_255_255/.35),0_4px_10px_rgb(0_60_40/.35)] lg:h-14 lg:w-14", PRESSABLE);
   return (
     <div className={cn(`vend-words at-${slot} absolute left-[var(--from)] right-[var(--to)] top-[calc(var(--w)*(var(--trayy)+.012))] ml-[var(--push)] lg:w-fit lg:max-w-[calc(var(--w)*.25)] flex h-[calc(var(--w)*(var(--trayh)-.024))] items-center gap-2 text-[#00452f] lg:gap-5`, rtl && "[direction:rtl]")}>
       <StoreLink href={p.href} className="min-w-0 flex-1 text-start">
