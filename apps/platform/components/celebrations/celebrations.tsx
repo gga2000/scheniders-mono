@@ -1,0 +1,68 @@
+"use client";
+
+import { useCallback, useEffect, useReducer, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import { MOTION, SPRING_MOVE } from "@scheniders/ui/motion";
+import { useAuth } from "@/components/auth/auth-provider";
+import { useShopDay } from "@/hooks/use-shop-day";
+import { nextWin, readSeenWins, rememberWin, type Win } from "@/lib/goals/wins";
+import { FirstOrderMoment } from "./first-order-moment";
+import { GoalMoment } from "./goal-moment";
+import { MoneyMoment } from "./money-moment";
+import { useMoneyWin, type MoneyWin } from "./money-win-store";
+import { useQuietMoment } from "./use-quiet-moment";
+
+/** Long enough to read it twice. The first order ever stays until it is closed or opened. */
+const STAYS_MS = 9_000;
+
+/**
+ * Shows a win in the corner, one at a time and once on each device, when the
+ * person is between things: never over an open window and never while typing.
+ */
+export function Celebrations() {
+    const { tenantId } = useAuth();
+    const { data: day } = useShopDay();
+    const [shown, setShown] = useState<Win | MoneyWin | null>(null);
+    const { waiting: money, clear: clearMoney } = useMoneyWin();
+    const [, lookAgain] = useReducer((n: number) => n + 1, 0);
+    const next = () => money ?? (tenantId && day ? nextWin(day, readSeenWins(tenantId)) : null);
+    useQuietMoment(next() !== null && shown === null, money !== null, () => {
+        const win = next();
+        // Home's own goal band may have celebrated it since this last rendered.
+        if (!tenantId || !win) return lookAgain();
+        if (win.kind === "money") clearMoney();
+        else rememberWin(tenantId, win);
+        setShown(win);
+    });
+
+    const close = useCallback(() => setShown(null), []);
+    const [held, setHeld] = useState(false);
+    useEffect(() => {
+        if (!shown || shown.kind === "first" || held) return;
+        const timer = setTimeout(close, STAYS_MS);
+        return () => clearTimeout(timer);
+    }, [shown, held, close]);
+
+    return (
+        <AnimatePresence>
+            {shown && (
+                <motion.aside
+                    key={shown.kind}
+                    role="status"
+                    data-testid={`win-${shown.kind}`}
+                    initial={{ opacity: 0, y: 60, scale: 0.94 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: 24, transition: { duration: MOTION.exit } }}
+                    transition={SPRING_MOVE}
+                    onPointerEnter={() => setHeld(true)}
+                    onPointerLeave={() => setHeld(false)}
+                    className="fixed bottom-6 right-6 z-[45] origin-bottom-right"
+                >
+                    {shown.kind === "first" && <FirstOrderMoment order={shown.order} onClose={close} />}
+                    {shown.kind === "goal" && <GoalMoment win={shown} onClose={close} />}
+                    {shown.kind === "money" && <MoneyMoment win={shown} onClose={close} />}
+                </motion.aside>
+            )}
+        </AnimatePresence>
+    );
+}

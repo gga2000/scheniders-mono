@@ -174,6 +174,7 @@ export const STRINGS = {
         setting_delivery_times: { en: "Delivery times", ar: "مواعيد التوصيل", ku: "کاتەکانی گەیاندن" },
         setting_kids_sizes: { en: "Sizes & gift wrap", ar: "القياسات والتغليف", ku: "قەبارە و پێچانەوە" },
         setting_booking: { en: "Bookings & hours", ar: "الحجوزات وأوقات الدوام", ku: "کاتگرتن و کاتی کارکردن" },
+        setting_finding: { en: "Helping shoppers", ar: "مساعدة الزبون", ku: "یارمەتیدانی کڕیار" },
         setting_single_product: { en: "One-product home", ar: "واجهة منتج واحد", ku: "سەرەکی یەک بەرهەم" },
         setting_template_updates: { en: "Template updates", ar: "تحديثات القالب", ku: "نوێکارییەکانی ڕووکار" },
         setting_custom_pages: { en: "Custom pages", ar: "صفحات مخصّصة", ku: "پەڕە تایبەتەکان" },
@@ -913,6 +914,43 @@ export const STRINGS = {
         threshold: { en: "Spend at least (IQD)", ar: "أقل مبلغ للطلب (د.ع)", ku: "لانیکەم بخەرجێنە (دینار)" },
         threshold_hint: { en: "Item subtotal, before delivery. The gift itself never counts toward it.", ar: "مجموع المنتجات قبل التوصيل. الهدية نفسها ما تنحسب.", ku: "کۆی کاڵاکان پێش گەیاندن." },
         incomplete: { en: "Not live yet — the store will not promise a gift until all three are set.", ar: "بعدها مو شغّالة. المتجر ما يعرض الهدية حتى تكمّل الحقول الثلاثة.", ku: "هێشتا کارا نییە — فرۆشگا بەڵێنی دیاری نادات هەتا هەرسێکیان دانەنرێن." },
+    },
+    finding: {
+        intro: {
+            en: "Small parts that help a shopper reach the product they want, and ask you about it.",
+            ar: "أجزاء صغيرة توصّل الزبون للمنتج اللي يريده، وتخلّيه يسألك عنه.",
+            ku: "بەشی بچووک کە یارمەتی کڕیار دەدەن بگاتە بەرهەمەکە و پرسیارت لێ بکات.",
+        },
+        ads: { en: "Saw it in an ad?", ar: "شفته بالإعلان؟", ku: "لە ڕیکلامدا بینیت؟" },
+        ads_hint: {
+            en: "Your home page shows the products in the Meta ads you're running now. They come in by themselves if your ads are linked, and leave when the ad stops.",
+            ar: "الصفحة الرئيسية تعرض المنتجات اللي إعلانات ميتا مالتها شغالة هسه. تنزل وحدها إذا إعلاناتك مربوطة، وتروح من يوكف الإعلان.",
+            ku: "پەڕەی سەرەکی ئەو بەرهەمانە پیشان دەدات کە ئێستا ڕیکلامی مێتایان هەیە.",
+        },
+        ads_pick: { en: "Add products yourself", ar: "ضيف منتجات بيدك", ku: "خۆت بەرهەم زیاد بکە" },
+        ads_pick_hint: {
+            en: "For TikTok or any other ad. They show first, up to {max}, until you take them out.",
+            ar: "لإعلانات تيك توك أو غيرها. تطلع بالأول، لحد {max}، وتبقى لحد ما تشيلها.",
+            ku: "بۆ ڕیکلامی تیکتۆک یان هی تر. سەرەتا دەردەکەون، تا {max}.",
+        },
+        seen: { en: "What they saw lately", ar: "شفتها قبل شوية", ku: "ئەوانەی پێش کەمێک بینیویەتی" },
+        seen_hint: {
+            en: "A shopper finds the last products they opened without searching. The list stays on their phone and they can clear it.",
+            ar: "الزبون يلكى آخر منتجات فتحها بدون ما يدوّر. القائمة تبقى بموبايله ويكدر يمسحها.",
+            ku: "کڕیار دوایین بەرهەمەکان دەبینێتەوە بەبێ گەڕان. لیستەکە لە مۆبایلەکەی دەمێنێتەوە.",
+        },
+        wishes: { en: "Didn't find it", ar: "ما لكيته", ku: "نەیدۆزییەوە" },
+        wishes_hint: {
+            en: "When a search finds nothing, the shopper sees what is close to it and can write what they want. You see it under Store, Questions & requests.",
+            ar: "إذا البحث ما لكى شي، الزبون يشوف القريب منه ويكدر يكتب شنو يريد. يوصلك بالمتجر، الأسئلة والطلبات.",
+            ku: "کاتێک گەڕان هیچ نادۆزێتەوە، کڕیار دەتوانێت بنووسێت چی دەوێت.",
+        },
+        questions: { en: "Product questions", ar: "أسئلة عن المنتج", ku: "پرسیار دەربارەی بەرهەم" },
+        questions_hint: {
+            en: "Shoppers ask on the product page and you answer from Store, Questions & requests. Switch it on if somebody answers every day.",
+            ar: "الزبون يسأل بصفحة المنتج وتجاوبه من المتجر، الأسئلة والطلبات. شغّله إذا أكو أحد يجاوب كل يوم.",
+            ku: "کڕیار لە پەڕەی بەرهەم پرسیار دەکات و تۆ وەڵام دەدەیتەوە. ئەگەر کەسێک هەموو ڕۆژ وەڵام دەداتەوە پێی بکە.",
+        },
     },
     single_product: {
         intro: {

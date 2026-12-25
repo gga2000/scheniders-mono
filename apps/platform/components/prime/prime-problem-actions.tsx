@@ -6,6 +6,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@scheniders/ui/popover"
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { usePrimeProblemMark } from "@/hooks/use-prime-shipments";
 import { toast } from "@/hooks/use-toast";
+import { fillName, savedName } from "@/lib/greeting-name";
 import { openWhatsAppChat } from "@/lib/open-whatsapp-chat";
 import type { PrimeShipmentView } from "@/lib/prime/chip-state";
 import type { PrimeProblem } from "@/lib/prime/problems";
@@ -64,7 +65,7 @@ export function PrimeProblemActions({
     onAskPrime: () => void;
 }) {
     const { t } = useLanguage();
-    const whatsapp = () => openWhatsAppChat(order.phone, t(PRIME_WHATSAPP_TEXT[problem.kind], { name: order.customer_name, order: order.order_id }), t);
+    const whatsapp = () => openWhatsAppChat(order.phone, fillName(t(PRIME_WHATSAPP_TEXT[problem.kind], { order: order.order_id }), savedName(order.customer_name)), t);
     return (
         <div className="flex flex-wrap items-center justify-end gap-2" onClick={(e) => e.stopPropagation()}>
             {order.phone && (
