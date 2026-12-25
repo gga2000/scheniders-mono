@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { EditTarget, StoreConfigV2 } from "@scheniders/shared";
-import { inlineEditTarget } from "./inline-edit-target";
+import { formFieldOf, inlineEditTarget } from "./inline-edit-target";
 
 const config = {
     globals: { header: { id: "head", type: "header", enabled: true, base: { cta_i18n: { ar: "هلا" } } } },
@@ -54,5 +54,15 @@ describe("inlineEditTarget", () => {
         expect(inlineEditTarget(config, home, "hero", "plain")).toBeNull();
         expect(inlineEditTarget(config, home, "hero", "items.4.label_i18n")).toBeNull();
         expect(inlineEditTarget(config, home, "gone", "title_i18n")).toBeNull();
+    });
+});
+
+describe("formFieldOf", () => {
+    it("names the form field of a tapped line, and the list for a line of its item", () => {
+        expect(formFieldOf("title_i18n")).toBe("title_i18n");
+        expect(formFieldOf("contact.title_i18n")).toBe("title_i18n");
+        expect(formFieldOf("items[3].label_i18n")).toBe("items");
+        expect(formFieldOf("columns[0].links[2].label_i18n")).toBe("columns");
+        expect(formFieldOf("")).toBeNull();
     });
 });

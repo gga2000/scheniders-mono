@@ -19,7 +19,7 @@
 // (`flex-row-reverse`, `text-right`), as the rest of the header does.
 // =====================================================================
 
-import { useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import Image from "next/image";
 import type { LocaleCode } from "@scheniders/shared";
 import { cn } from "./helpers/utils";
@@ -101,6 +101,14 @@ export function MenuDrawer({
   const [draft, setDraft] = useState("");
   const [entries, setEntries] = useState<SearchEntry[] | null>(null);
   const asked = useRef(false);
+  // The bar stays above the sheet, and stands lower while the store's top
+  // strip is on screen: the first row starts under wherever it is. The page
+  // cannot scroll while the menu is open, so one look is enough.
+  const [barBottom, setBarBottom] = useState(0);
+  useLayoutEffect(() => {
+    const header = open ? sheetRef.current?.closest("header") : null;
+    if (header) setBarBottom(Math.round(header.getBoundingClientRect().bottom));
+  }, [open, sheetRef]);
   if (!open) return null;
 
   /** The store's product list, asked for once, when the box is first used.
@@ -137,12 +145,13 @@ export function MenuDrawer({
       className={cn(
         "fixed inset-0 z-10 flex flex-col overflow-y-auto overscroll-contain bg-bk-surface text-bk-ink",
         // Space for the bar that stays above the sheet (wordmark + close).
-        "pb-[max(1.25rem,env(safe-area-inset-bottom,0px))] pt-[calc(4.5rem+env(safe-area-inset-top,0px))]",
+        "pb-[max(1.25rem,env(safe-area-inset-bottom,0px))] pt-[max(calc(4.5rem+env(safe-area-inset-top,0px)),calc(var(--menu-bar)+0.5rem))]",
         // Circular reveal from the menu chip's corner; a plain fade when
         // the shopper asked for less motion.
         "motion-safe:animate-[bk-drawer-open_520ms_cubic-bezier(0.2,0.7,0.2,1)_both]",
         "motion-reduce:animate-[bk-drawer-fade_160ms_ease-out_both]",
       )}
+      style={{ "--menu-bar": `${barBottom}px` } as React.CSSProperties}
     >
       <div className="mx-auto flex w-full max-w-md flex-1 flex-col gap-7 px-5">
         {showSearch && (
@@ -169,7 +178,7 @@ export function MenuDrawer({
                 enterKeyHint="search"
                 placeholder={copy("search", locale)}
                 aria-label={copy("search", locale)}
-                className={cn("min-w-0 flex-1 bg-transparent font-bk-body text-base text-bk-ink outline-none placeholder:text-bk-ink-soft", align)}
+                className={cn("min-w-0 flex-1 bg-transparent font-bk-body text-base text-bk-ink outline-none placeholder:text-bk-ink-soft [&::-webkit-search-cancel-button]:grayscale", align)}
               />
             </label>
           </form>

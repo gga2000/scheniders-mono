@@ -6,8 +6,8 @@
 // it says in each language. Null means it cannot be typed on the page: a
 // list of paragraphs, a text the merchant shows to one audience only (the
 // page shows the variant's words, the edit would change the others), or a
-// header or footer the shop has not made its own yet. The tap still selects
-// the section, and its form edits all of those.
+// header or footer the shop has not made its own yet. The tap opens the
+// section's form at that field instead, which edits all of those.
 // =====================================================================
 
 import {
@@ -82,4 +82,12 @@ export function inlineEditTarget(
         path: [...found.path, "base", ...field],
         values: { ...(text as Partial<Record<LocaleCode, string>> | undefined) },
     };
+}
+
+/** The form field that holds a tapped line; for a line of a list's item, the list. */
+export function formFieldOf(fieldPath: string): string | null {
+    const path = parsePathSegments(fieldPath);
+    const item = path.findIndex((key) => typeof key === "number");
+    const key = item > 0 ? path[item - 1] : path.at(-1);
+    return typeof key === "string" ? key : null;
 }

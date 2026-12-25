@@ -72,7 +72,7 @@ import { useUserPreferences, PREFERENCE_KEYS } from "@/hooks/use-user-preference
 import { STRINGS, t, tFormat } from "@/lib/editor-i18n";
 import { PublishConfirmSheet } from "./publish-confirm-sheet";
 import { runHealthChecks, blockingChecks } from "@scheniders/shared/health-rules";
-import { inlineEditTarget } from "@/lib/inline-edit-target";
+import { formFieldOf, inlineEditTarget } from "@/lib/inline-edit-target";
 import {
     SUPPORTED_LOCALES,
     activePageSections,
@@ -1223,9 +1223,16 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
     // with its texts, and what is typed comes back with its language.
     const { onTextTapped, openInlineEdit, onInlineEditCommit } = bridge;
     useEffect(() => {
-        return onTextTapped(({ section_id, field_path }) => {
-            const line = inlineEditTarget(builder.config, editTarget, section_id, field_path);
-            if (!line) return;
+        return onTextTapped(({ section_id, field_path, typable }) => {
+            const line = typable ? inlineEditTarget(builder.config, editTarget, section_id, field_path) : null;
+            if (!line) {
+                // Not a line to type on the page (inlineEditTarget says
+                // when), so the tap opens its field in the form.
+                set_inspector_tab("blocks");
+                handleEditSection(section_id);
+                set_focus_field(formFieldOf(field_path));
+                return;
+            }
             const locale = builder.active_locale;
             const others = SUPPORTED_LOCALES.filter(
                 (l) =>
@@ -1244,7 +1251,7 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
                 },
             });
         });
-    }, [onTextTapped, openInlineEdit, builder.config, builder.active_locale, editTarget]);
+    }, [onTextTapped, openInlineEdit, handleEditSection, builder.config, builder.active_locale, editTarget]);
 
     useEffect(() => {
         return onInlineEditCommit((e) => {

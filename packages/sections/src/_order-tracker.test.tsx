@@ -94,6 +94,17 @@ describe("OrderStatusPanel", () => {
     expect(html).toMatch(/https:\/\/wa\.me\/\d+\?text=4260910007/);
   });
 
+  it("shows the day and the pieces for an order a phone alone found, and sends words instead of its dots", () => {
+    const row = { ...ROWS[0], stage: "awaiting_confirmation" };
+    const html = panel("awaiting_confirmation", { order: phoneOrderAsResult(row), row });
+    expect(html).toContain("تاريخ الطلب");
+    expect(html).toContain("30 أكتوبر");
+    expect(html).toContain("قطعتين");
+    expect(html).not.toContain("رقم الطلب");
+    expect(html).not.toContain("•");
+    expect(html).toContain(`?text=${encodeURIComponent("هلا، أسأل عن طلبي")}`);
+  });
+
   it("links 'rate your order' to the ordered product's reviews", () => {
     expect(panel("delivered")).toContain("/products/%D9%81%D9%8A%D9%88%D8%AC%D9%86#reviews");
   });
@@ -226,8 +237,8 @@ describe("safeLinkTarget", () => {
 });
 
 const ROWS: [PhoneOrder, PhoneOrder] = [
-  { order_number: "•••0012", stage: "shipped", placed_at: "2026-10-30T09:00:00+00:00", item_count: 2 },
-  { order_number: "•••1003", stage: "delivered", placed_at: "2026-10-01T09:00:00+00:00", item_count: 1 },
+  { order_number: "•••", stage: "shipped", placed_at: "2026-10-30T09:00:00+00:00", item_count: 2 },
+  { order_number: "•••", stage: "delivered", placed_at: "2026-10-01T09:00:00+00:00", item_count: 1 },
 ];
 
 describe("phone-only lookup", () => {
@@ -251,7 +262,7 @@ describe("phone-only lookup", () => {
 
   it("finds the order whose stage moved between two answers", () => {
     const after = { kind: "list" as const, orders: [{ ...ROWS[0], stage: "delivered" }, ROWS[1]] as [PhoneOrder, PhoneOrder] };
-    expect(firstStageChange({ kind: "list", orders: ROWS }, after)?.order_number).toBe("•••0012");
+    expect(firstStageChange({ kind: "list", orders: ROWS }, after)?.stage).toBe("delivered");
     expect(firstStageChange({ kind: "list", orders: ROWS }, { kind: "list", orders: ROWS })).toBeNull();
   });
 
@@ -262,7 +273,7 @@ describe("phone-only lookup", () => {
     expect(firstStageChange({ kind: "list", orders: twin }, after)?.stage).toBe("confirmed");
   });
 
-  it("lists number, day, piece count and stage — and never a name", () => {
+  it("lists day, piece count and stage — and never a name or the dots of a hidden number", () => {
     const html = renderToStaticMarkup(
       React.createElement(PhoneOrderList, {
         orders: ROWS,
@@ -272,7 +283,7 @@ describe("phone-only lookup", () => {
         titleOf: (row) => orderNarrative(phoneOrderAsResult(row), "ar", null, { call: null, whatsapp: null }).title,
       }),
     );
-    expect(html).toContain("•••0012");
+    expect(html).not.toContain("•");
     expect(html).toContain("قطعتين");
     expect(html).toContain("قطعة وحدة");
     expect(html).toContain("30 أكتوبر");

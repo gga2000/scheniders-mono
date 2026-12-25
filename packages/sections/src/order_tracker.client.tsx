@@ -11,8 +11,8 @@
 // number is optional.
 //   - phone + number: one order, and (both matching) the customer's name
 //     and governorate.
-//   - phone alone: the phone's latest orders (at most five), MASKED: number,
-//     stage, date, piece count. No name, no address, no product. A phone is
+//   - phone alone: the phone's latest orders (at most five): stage, date,
+//     piece count. No number, no name, no address, no product. A phone is
 //     weaker proof than phone + number, so it unlocks less.
 //   - number alone is never accepted: numbers are sequential, so it would
 //     let anyone walk every order's status.
@@ -31,7 +31,7 @@
 
 "use client";
 
-import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import {
   TIMELINE_STAGES,
   governorateLabel,
@@ -115,11 +115,20 @@ const STRINGS = {
   askUs: { en: "Ask us on WhatsApp", ar: "اسألنا على واتساب", ku: "لە واتسئاپ لێمان بپرسە" },
   live: { en: "Updates by itself", ar: "تتحدّث وحدها", ku: "خۆی نوێ دەبێتەوە" },
   updated: { en: "Updated {time}", ar: "آخر تحديث {time}", ku: "دوایین نوێکردنەوە {time}" },
+  /** Stands where the number would for an order found by phone alone. */
+  placedOn: { en: "Ordered on", ar: "تاريخ الطلب", ku: "بەرواری داواکاری" },
   changed: {
     en: "Your order {number} changed: {title}",
     ar: "تغيّرت حالة طلبك {number}: {title}",
     ku: "دۆخی داواکاری {number} گۆڕا: {title}",
   },
+  changedOne: {
+    en: "Your order changed: {title}",
+    ar: "تغيّرت حالة طلبك: {title}",
+    ku: "دۆخی داواکارییەکەت گۆڕا: {title}",
+  },
+  /** The WhatsApp message when there is no number to send. */
+  askAbout: { en: "Hi, I'm asking about my order", ar: "هلا، أسأل عن طلبي", ku: "سڵاو، دەربارەی داواکارییەکەم دەپرسم" },
   find: { en: "Find order", ar: "دوّر على طلبك", ku: "داواکاری بدۆزەرەوە" },
   searching: { en: "Searching…", ar: "دا ندوّر…", ku: "گەڕان…" },
   order: { en: "Order", ar: "رقم الطلب", ku: "داواکاری" },
@@ -184,8 +193,8 @@ export interface OrderResult {
 
 /** One row of a phone-only lookup: masked, nothing that names the buyer. */
 export interface PhoneOrder {
-  /** Masked (only the tail): a full number plus the phone is the loyalty
-   *  proof, so a phone alone never gets one back. */
+  /** Dots, never a digit: a number plus the phone is the loyalty proof, so
+   *  a phone alone never gets one back (MASKED_ORDER_NUMBER in the route). */
   order_number: string;
   stage: string;
   /** ISO timestamp the order was placed. */
@@ -217,6 +226,11 @@ export function phoneOrderAsResult(row: PhoneOrder): OrderResult {
     stage: row.stage,
     ...(row.confirmation_sent !== undefined ? { confirmation_sent: row.confirmation_sent } : {}),
   };
+}
+
+/** The number a shopper may read: null for the dots a phone alone gets. */
+function readableNumber(orderNumber: string): string | null {
+  return orderNumber.startsWith("•") ? null : orderNumber;
 }
 
 /** A list row's identity. The number is masked, so two orders can share
@@ -510,10 +524,12 @@ export function OrderTrackerRender({
       const changed = before ? firstStageChange(before, outcome.result) : null;
       if (changed) {
         const title = orderNarrative(changed, locale, narratives, { call: phone_number, whatsapp }).title;
+        const number = readableNumber(changed.order_number);
         setAnnouncement(
-          resolveI18n(STRINGS.changed, locale)
-            .replace("{number}", changed.order_number)
-            .replace("{title}", title),
+          (number
+            ? resolveI18n(STRINGS.changed, locale).replace("{number}", number)
+            : resolveI18n(STRINGS.changedOne, locale)
+          ).replace("{title}", title),
         );
       }
       setResult(outcome.result);
@@ -694,7 +710,7 @@ export function OrderTrackerRender({
               locale={locale}
               whatsapp={whatsapp}
               phone={phone_number}
-              facts={shownRow ? <RowFacts row={shownRow} locale={locale} /> : undefined}
+              row={shownRow}
             />
             {updatedAt !== null && (
               <p
@@ -801,7 +817,7 @@ export function PhoneOrderList({
                 type="button"
                 onClick={() => onSelect(key)}
                 aria-pressed={current}
-                data-tracker-order={row.order_number}
+                data-tracker-order=""
                 className={cn(
                   "flex min-h-16 w-full items-center gap-3 rounded-bk-input border-bk px-3 py-2 transition-[transform,border-color,background-color] duration-bk-fast active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bk-focus motion-reduce:transition-none",
                   current ? "border-bk-ink bg-bk-surface-alt" : "border-bk-divider bg-bk-surface",
@@ -823,7 +839,6 @@ export function PhoneOrderList({
                     <RowFacts row={row} locale={locale} />
                   </span>
                 </span>
-                <bdi className="shrink-0 font-bk-body text-sm tabular-nums text-bk-ink-soft">{row.order_number}</bdi>
               </button>
             </li>
           );
@@ -842,12 +857,13 @@ function ctaHref(
   order: OrderResult,
   whatsapp: string | null,
   phone: string | null,
+  locale: LocaleCode,
 ): string | null {
   switch (cta.kind) {
     case "whatsapp": {
       if (!whatsapp) return null;
-      const msg = encodeURIComponent(`${order.order_number}`);
-      return `https://wa.me/${whatsappDigits(whatsapp)}?text=${msg}`;
+      const msg = readableNumber(order.order_number) ?? resolveI18n(STRINGS.askAbout, locale);
+      return `https://wa.me/${whatsappDigits(whatsapp)}?text=${encodeURIComponent(msg)}`;
     }
     case "phone":
       return phone ? `tel:${phone.replace(/\s+/g, "")}` : null;
@@ -883,7 +899,7 @@ export function OrderStatusPanel({
   locale,
   whatsapp,
   phone,
-  facts,
+  row = null,
 }: {
   order: OrderResult;
   narrative: ResolvedNarrative;
@@ -891,19 +907,23 @@ export function OrderStatusPanel({
   locale: LocaleCode;
   whatsapp: string | null;
   phone: string | null;
-  /** The line beside the number: the day and pieces of a phone's order. */
-  facts?: ReactNode;
+  /** The order as a phone alone finds it: its day and pieces, no number. */
+  row?: PhoneOrder | null;
 }) {
   const rtl = readsRtl(locale);
   const stage = narrative.stage;
   const tone = toneFor(stage);
   const onPath = narrative.timeline_index >= 0;
-  const href = narrative.cta ? ctaHref(narrative.cta, order, whatsapp, phone) : null;
+  const href = narrative.cta ? ctaHref(narrative.cta, order, whatsapp, phone, locale) : null;
   const external = href?.startsWith("http") || href?.startsWith("tel:");
   const reached = onPath ? narrative.timeline_index : reachedBeforeLeaving(stage);
   const buyer = order.customer_name
     ? `${order.customer_name}${order.governorate ? ` — ${governorateLabel(order.governorate, locale)}` : ""}`
     : null;
+  const number = readableNumber(order.order_number);
+  const day = row ? placedDay(row.placed_at, locale) : null;
+  const named = number ? { label: STRINGS.order, value: number } : day ? { label: STRINGS.placedOn, value: day } : null;
+  const beside = buyer ?? (row ? formatPieces(row.item_count, locale) : null);
 
   return (
     <article
@@ -945,21 +965,19 @@ export function OrderStatusPanel({
             {tone === "attention" ? <SoftPrimaryBody label={narrative.cta.label} rtl={rtl} /> : narrative.cta.label}
           </a>
         )}
-        <dl
-          className={cn("flex items-end justify-between gap-4 font-bk-body", readingRowClass(locale))}
-        >
-          <div className={readingTextClass(locale)}>
-            <dt className="text-xs text-bk-ink-soft">{resolveI18n(STRINGS.order, locale)}</dt>
-            <dd className="font-bk-display text-lg font-black tabular-nums">
-              <bdi>{order.order_number}</bdi>
-            </dd>
-          </div>
-          {(buyer || facts) && (
-            <dd className={cn("text-sm tabular-nums text-bk-ink-soft", rtl ? "text-left" : "text-right")}>
-              {buyer ? <bdi>{buyer}</bdi> : facts}
-            </dd>
+        <div className={cn("flex items-end justify-between gap-4 font-bk-body", readingRowClass(locale))}>
+          {named && (
+            <p className={readingTextClass(locale)}>
+              <span className="block text-xs text-bk-ink-soft">{resolveI18n(named.label, locale)}</span>
+              <bdi className="font-bk-display text-lg font-black tabular-nums">{named.value}</bdi>
+            </p>
           )}
-        </dl>
+          {beside && (
+            <bdi className={cn("text-sm tabular-nums text-bk-ink-soft", rtl ? "text-left" : "text-right")}>
+              {beside}
+            </bdi>
+          )}
+        </div>
       </div>
     </article>
   );

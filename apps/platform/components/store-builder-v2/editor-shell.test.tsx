@@ -913,6 +913,54 @@ describe("EditorShell", () => {
         expect(bridge.scrollToSection).not.toHaveBeenCalled();
     });
 
+    it("opens the field in the form for a tapped line that cannot be typed on the page", async () => {
+        setViewportWidth(1440);
+        const scrolled: HTMLElement[] = [];
+        Element.prototype.scrollIntoView = function (this: HTMLElement) {
+            scrolled.push(this);
+        };
+        const cfg = emptyStoreConfigV2();
+        const home = cfg.pages.find((p) => p.page_id === "home");
+        if (!home) throw new Error("no home page");
+        home.sections = [
+            { id: "h1", type: "faq_accordion", enabled: true, base: { heading_i18n: { en: "Questions" }, items: [] } },
+            { id: "h2", type: "promo_banner", enabled: true, base: {} },
+        ];
+        render(
+            <EditorShell
+                tenant={TENANT}
+                initialConfig={cfg}
+                hasPublished
+                builderOverride={makeBuilder({ config: cfg })}
+                storefrontUrlOverride="http://localhost:3001/s/test-store"
+                initialSystemScreen={null}
+            />,
+        );
+        const spies = getBridgeSpies();
+        const tap = async (typable: boolean): Promise<void> => {
+            const heard = spies.onTextTapped.mock.calls.at(-1)?.[0] as (e: {
+                section_id: string;
+                field_path: string;
+                typable: boolean;
+            }) => void;
+            act(() => heard({ section_id: "h1", field_path: "heading_i18n", typable }));
+            await act(async () => {
+                await new Promise((r) => setTimeout(r, 50));
+            });
+        };
+        // Another tab is open: the tap brings the form back.
+        fireEvent.click(screen.getByTestId("inspector-tab-health"));
+
+        await tap(true);
+        expect(spies.openInlineEdit).toHaveBeenCalledTimes(1);
+        expect(screen.queryByTestId("section-edit-panel-base")).toBeNull();
+
+        await tap(false);
+        expect(spies.openInlineEdit).toHaveBeenCalledTimes(1);
+        expect(screen.getByTestId("section-edit-panel-base")).toBeTruthy();
+        expect(scrolled.some((el) => /^auto-form-(?:\w+\.)*heading_i18n(?:-|$)/.test(el.dataset.testid ?? ""))).toBe(true);
+    });
+
     it("opens the footer's form at its layout from each store-health fix that names the footer", async () => {
         // The store has a number and the default footer, whose lockup shows
         // none, so store health asks for a footer layout with a phone line.

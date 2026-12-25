@@ -437,7 +437,13 @@ describe("SchneidersPreviewBridge", () => {
     tapOn(field);
 
     expect(posted("text_tapped")).toEqual([
-      { source: "schn-preview", type: "text_tapped", section_id: "tap-sec", field_path: "headline.title" },
+      {
+        source: "schn-preview",
+        type: "text_tapped",
+        section_id: "tap-sec",
+        field_path: "headline.title",
+        typable: true,
+      },
     ]);
     expect(posted("section_clicked")).toHaveLength(1);
     // Nothing opens until the editor says the line can be typed.
@@ -507,14 +513,19 @@ describe("SchneidersPreviewBridge", () => {
     }
   });
 
-  it("leaves a line alone when its words are split over several parts", () => {
+  it("names a line whose words are split over several parts as one that cannot be typed", () => {
     mountBridge();
     const field = makeField(makeSection("split-sec"), "headline.title", "كلمة ");
     field.appendChild(document.createElement("b")).textContent = "ملونة";
     parentPostMessage.mockClear();
     tapOn(field);
-    expect(posted("text_tapped")).toHaveLength(0);
+    expect(posted("text_tapped")).toEqual([
+      expect.objectContaining({ section_id: "split-sec", field_path: "headline.title", typable: false }),
+    ]);
     expect(posted("section_clicked")).toHaveLength(1);
+    // An answer all the same opens nothing: there is no line to type on.
+    openLine("split-sec", { ar: "كلمة ملونة" });
+    expect(field.hasAttribute("contenteditable")).toBe(false);
   });
 
   it("responds to request_all_rects with every section rect", () => {

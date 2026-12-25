@@ -5,10 +5,12 @@
 // finds the line; the editor holds the texts, so the two talk:
 //
 //   1. a tap on a marked line   → `text_tapped`       (preview → editor)
+//      `typable: false` when its words cannot be typed over where they
+//      stand (a discount worked out from the prices, an icon among them).
 //   2. the texts of that line   → `inline_edit_open`  (editor → preview)
 //      in every language the shop has. No answer = this line cannot be
-//      typed here (a list, a text shown to one audience only); the tap has
-//      selected its section, whose form edits it.
+//      typed here (that, a list, a text shown to one audience only); the
+//      editor opens its section's form at that field instead.
 //   3. typing                   → `inline_edit_commit` with its language
 //   4. done                     → `inline_edit_end`
 //
@@ -32,7 +34,7 @@ export interface InlineEditOpen {
 }
 
 export type InlineEditMessage =
-  | { source: "schn-preview"; type: "text_tapped"; section_id: string; field_path: string }
+  | { source: "schn-preview"; type: "text_tapped"; section_id: string; field_path: string; typable: boolean }
   | { source: "schn-preview"; type: "inline_edit_begin"; section_id: string }
   | {
       source: "schn-preview";
@@ -323,10 +325,15 @@ export function createInlineTextEditor(post: (msg: InlineEditMessage) => void): 
     const line = lineAt(target);
     if (!line || onInnerControl(target, line.el)) return false;
     const words = wordsOf(line.el);
-    if (!words) return false;
-    tapped = { sectionId, field: line.field, ...words, x, y };
-    post({ source: "schn-preview", type: "text_tapped", section_id: sectionId, field_path: line.field });
-    return true;
+    tapped = words && { sectionId, field: line.field, ...words, x, y };
+    post({
+      source: "schn-preview",
+      type: "text_tapped",
+      section_id: sectionId,
+      field_path: line.field,
+      typable: words !== null,
+    });
+    return words !== null;
   };
 
   const open = (msg: InlineEditOpen): void => {

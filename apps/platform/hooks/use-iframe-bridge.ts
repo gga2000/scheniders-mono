@@ -73,17 +73,23 @@ export interface BridgeClickEvent {
 export interface BridgeTextTapEvent {
     section_id: string;
     field_path: string;
+    /** False when the words cannot be typed over where they stand. */
+    typable: boolean;
 }
 
 /** Words typed on the page itself, in one language. */
-export interface BridgeInlineEditEvent extends BridgeTextTapEvent {
+export interface BridgeInlineEditEvent {
+    section_id: string;
+    field_path: string;
     locale: LocaleCode;
     value: string;
 }
 
 /** The answer to a tapped line: its texts, for the preview to open it. Pairs
  *  with `InlineEditOpen` in apps/storefront/lib/inline-text-edit.ts. */
-export interface InlineEditOpen extends BridgeTextTapEvent {
+export interface InlineEditOpen {
+    section_id: string;
+    field_path: string;
     locale: LocaleCode;
     locales: LocaleCode[];
     values: Partial<Record<LocaleCode, string>>;
@@ -536,7 +542,7 @@ export function useIframeBridge(
                 case "text_tapped": {
                     const d = data as unknown as BridgeTextTapEvent;
                     for (const cb of text_tap_subs_ref.current) {
-                        cb({ section_id: d.section_id, field_path: d.field_path });
+                        cb({ section_id: d.section_id, field_path: d.field_path, typable: d.typable !== false });
                     }
                     break;
                 }
