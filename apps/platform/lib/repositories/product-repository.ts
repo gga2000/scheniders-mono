@@ -7,7 +7,7 @@ import type { Json } from "@scheniders/supabase";
 import { fetchAllPages } from "./fetch-all-pages";
 import type { CostRise, PriceRaise } from "@/lib/products/cost-rise";
 import type { SheetRow } from "@/lib/products/sheet-model";
-import { withSizeStock } from "@/lib/products/size-stock";
+import { costMaps, readProducts, withCosts, type ProductCostRow } from "@/lib/products/list-read";
 import { PRODUCT_DETAIL_COLUMNS, PRODUCT_READ_COLUMNS, PRODUCT_WITH_VARIANTS_COLUMNS, VARIANT_READ_COLUMNS, SUPPLIER_READ_COLUMNS } from "./product-columns";
 
 /**
@@ -80,34 +80,6 @@ const INSUFFICIENT_PRIVILEGE = "42501";
 
 function assertChanged(operation: string, rows: unknown[] | null, expected: number): void {
     if ((rows?.length ?? 0) < expected) throw new ProductWriteDeniedError(operation);
-}
-
-type ProductCostRow = { product_id: string; variant_id: string | null; cost: number | null; cost_breakdown_json: Json | null };
-
-function costMaps(rows: ProductCostRow[]) {
-    const productCost = new Map<string, { cost: number | null; cost_breakdown_json: Json | null }>();
-    const variantCost = new Map<string, number | null>();
-    for (const row of rows) {
-        if (row.variant_id) variantCost.set(row.variant_id, row.cost);
-        else productCost.set(row.product_id, { cost: row.cost, cost_breakdown_json: row.cost_breakdown_json });
-    }
-    return { productCost, variantCost };
-}
-
-/** Joins the cost rows (what this member may see) onto product rows, and reads a sized product's stock from its sizes. */
-function withCosts(rows: Product[], costs: ProductCostRow[]): Product[] {
-    const { productCost, variantCost } = costMaps(costs);
-    return rows.map((product) =>
-        withSizeStock({
-            ...product,
-            cost: productCost.get(product.id)?.cost ?? null,
-            cost_breakdown_json: productCost.get(product.id)?.cost_breakdown_json ?? null,
-            variants: (product.variants ?? []).map((variant) => ({
-                ...variant,
-                cost: variantCost.get(variant.id) ?? null,
-            })),
-        } as Product),
-    );
 }
 
 /** Rows of per-product history the editor loads (newest first). */
@@ -197,33 +169,11 @@ export const productRepository = {
         // a single 15 s budget over all of them aborts a large store mid-download
         // while the requests keep running. A failed read is retried by the
         // query layer, page by page being the unit of work.
-        return (async () => {
-            const _t = performance.now();
-            diag.log(`[Diag:ProductRepo] findAll query START`);
-
-            // Cost is not a readable column: product_costs returns it, and only
-            // what this member may see (everything for admins, supplies only
-            // for other editors, nothing otherwise).
-            // Every read is paged: the API silently stops at 1000 rows.
-            const [data, costs] = await Promise.all([
-                fetchAllPages<Product>((from, to) =>
-                    supabase
-                        .from("products")
-                        .select(PRODUCT_WITH_VARIANTS_COLUMNS)
-                        .eq("tenant_id", tenantId)
-                        .order("created_at", { ascending: false })
-                        .order("id")
-                        .range(from, to),
-                ),
-                fetchAllPages<ProductCostRow>((from, to) =>
-                    // The functions have no ORDER BY: a stable order keeps pages from skipping or repeating rows.
-                    supabase.rpc("product_costs", { p_tenant_id: tenantId }).order("product_id").order("variant_id").range(from, to),
-                ),
-            ]);
-
-            diag.log(`[Diag:ProductRepo] findAll query DONE took=${(performance.now() - _t).toFixed(1)}ms rows=${data.length}`);
-            return withCosts(data, costs);
-        })();
+        const _t = performance.now();
+        diag.log(`[Diag:ProductRepo] findAll query START`);
+        const products = await readProducts(supabase, tenantId);
+        diag.log(`[Diag:ProductRepo] findAll query DONE took=${(performance.now() - _t).toFixed(1)}ms rows=${products.length}`);
+        return products;
     },
 
     /**

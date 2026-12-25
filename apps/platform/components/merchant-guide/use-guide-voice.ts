@@ -35,6 +35,8 @@ export function useGuideVoice(
     text: string,
     locale: GuideLocale,
     soundOn: boolean,
+    /** Something stands in front of the caption (the finish card's opening film): the line waits until it can be seen. */
+    waiting = false,
 ): GuideVoice {
     const words = text.split(/\s+/).filter(Boolean);
     const total = words.length;
@@ -43,6 +45,7 @@ export function useGuideVoice(
     const [take, setTake] = useState(0);
 
     useEffect(() => {
+        if (waiting) return;
         let cancelled = false;
         let timer: ReturnType<typeof setInterval> | undefined;
         let audio: HTMLAudioElement | undefined;
@@ -102,7 +105,7 @@ export function useGuideVoice(
                 audio.src = "";
             }
         };
-    }, [line, total, locale, soundOn, take]);
+    }, [line, total, locale, soundOn, take, waiting]);
 
     const replay = useCallback(() => setTake((n) => n + 1), []);
     return { words, lit, speaking, replay };
