@@ -10,9 +10,9 @@ import { StoreLink } from "../../../helpers/store-context";
 import { cn, PRESSABLE } from "../../../helpers/utils";
 import { FillPhoto, LookPrice, say, ScenePhoto, type SlimProduct } from "../../t3/shared";
 import { useAddProducts } from "../../t3/use-add";
-import { largestType } from "../../t6/type-size";
 import { loadPhoto } from "../gl";
 import { drawingIn } from "../stage";
+import { titleSize } from "../title-size";
 import { braidOf, type Braid } from "./braid";
 
 const PHOTOS = "/example-products/looks/t9_khusla";
@@ -116,7 +116,7 @@ export function BraidSetClient({ heading, hint, button, places, locale }: { head
 
       <div className={cn("relative flex min-h-[54rem] flex-col px-4 pb-10 pt-14 lg:min-h-0 lg:px-16 lg:pb-14 lg:pt-14", rtl ? "items-end text-right" : "items-start text-left", "lg:items-center lg:text-center")}>
         <div className="w-[62%] lg:w-full">
-          <h2 data-i18n-field="heading_i18n" className="text-balance font-bk-display font-black leading-[1.25] [--high:9rem] [--wide:56vw] lg:[--high:8rem] lg:[--wide:60vw]" style={{ fontSize: largestType(heading, { wide: "var(--wide)", high: "var(--high)", leading: 1.25, stretch: 0.95 }) }}>
+          <h2 data-i18n-field="heading_i18n" className="text-balance font-bk-display font-black leading-[1.25] [--high:9rem] [--wide:56vw] lg:[--high:8rem] lg:[--wide:60vw]" style={{ fontSize: titleSize(heading, "vazirmatn", 1.25) }}>
             {heading}
           </h2>
           {hint && <p data-i18n-field="body_i18n" className="text-xl font-bold leading-snug lg:text-3xl">{hint}</p>}

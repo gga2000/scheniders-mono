@@ -7,10 +7,10 @@ import { readingTextClass, readsRtl } from "../../../helpers/reading";
 import { StoreLink } from "../../../helpers/store-context";
 import { cn, PRESSABLE } from "../../../helpers/utils";
 import { FillPhoto, LookPrice, ScenePhoto, type SlimProduct } from "../../t3/shared";
-import { largestType } from "../../t6/type-size";
 import { holdable } from "../drag";
 import { loadPhoto, quiet } from "../gl";
 import { drawingIn, useWide } from "../stage";
+import { titleSize } from "../title-size";
 import { EnamelStyle } from "./enamel";
 import { lidOnPot, type Lid } from "./lid";
 import { steamOver } from "./steam";
@@ -190,7 +190,7 @@ export function PotLidClient({
     nextUp.current = true;
     lid.current?.shut();
   };
-  const size = (words: string) => ({ fontSize: largestType(words, { wide: "var(--wide)", high: "var(--high)", leading: 1.22, stretch: 1.04 }) });
+  const size = (words: string) => ({ fontSize: titleSize(words, "changa", 1.22) });
   const beside = cn("lg:inset-x-auto lg:right-[4.5vw] lg:w-[47vw]", rtl ? "lg:text-right" : "lg:text-left");
 
   return (

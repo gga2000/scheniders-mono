@@ -12,6 +12,7 @@ import { largestType } from "../../t6/type-size";
 import { holdable } from "../drag";
 import { loadPhoto, quiet } from "../gl";
 import { drawingIn, titleFont } from "../stage";
+import { titleSize } from "../title-size";
 import { zipSlider, type Sides, type Slider, type SliderPlan } from "./slider";
 import { halves, zipOpening, type Zip } from "./zip";
 
@@ -202,7 +203,7 @@ export function ZipOpenClient({ word, button, things, locale }: { word: string; 
             <StoreLink key={thing.id} href={thing.href} className={cn("zip-new flex max-w-full flex-col items-center", rtl ? "lg:items-end" : "lg:items-start")}>
               <span
                 className={cn("max-w-full text-balance break-words font-bk-display font-extrabold leading-[1.3]", rtl && "[direction:rtl]")}
-                style={{ fontSize: `min(${largestType(thing.name, { wide: "var(--wide)", high: "var(--high)", leading: 1.3, stretch: 1.03 })},var(--most))` }}
+                style={{ fontSize: `min(${titleSize(thing.name, "almarai", 1.3)},var(--most))` }}
               >
                 {thing.name}
               </span>

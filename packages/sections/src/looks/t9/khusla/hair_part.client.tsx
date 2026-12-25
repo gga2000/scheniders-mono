@@ -8,10 +8,10 @@ import { readsRtl } from "../../../helpers/reading";
 import { StoreLink } from "../../../helpers/store-context";
 import { cn, PRESSABLE } from "../../../helpers/utils";
 import { FillPhoto, LookPrice, ScenePhoto, type SlimProduct } from "../../t3/shared";
-import { largestType } from "../../t6/type-size";
 import { holdable } from "../drag";
 import { loadPhoto } from "../gl";
 import { drawingIn } from "../stage";
+import { titleSize } from "../title-size";
 import { combOver, type Comb } from "./comb";
 import { hairCurtain, type Curl, type Hair } from "./hair";
 
@@ -112,7 +112,7 @@ export function HairPartClient({
     worn.current = kind;
     hair.current?.curl(kind);
   };
-  const size = { fontSize: largestType(word, { wide: "var(--wide)", high: "var(--high)", leading: 1.3, stretch: 0.95 }) };
+  const size = { fontSize: titleSize(word, "vazirmatn", 1.3) };
   const title = "pointer-events-none absolute inset-x-0 top-[18%] text-balance px-[12vw] text-center font-bk-display font-black leading-[1.3] [--high:26svh] [--wide:63vw] lg:top-[12%] lg:px-[26vw] lg:[--high:34svh] lg:[--wide:40vw]";
 
   return (

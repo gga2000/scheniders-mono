@@ -9,8 +9,8 @@ import { StoreLink } from "../../../helpers/store-context";
 import { cn, PRESSABLE } from "../../../helpers/utils";
 import { FillPhoto, LookPrice, say, type SlimProduct } from "../../t3/shared";
 import { useAddProducts } from "../../t3/use-add";
-import { largestType } from "../../t6/type-size";
 import { FITS, packed } from "./packing";
+import { titleSize } from "../title-size";
 
 const PHOTOS = "/example-products/looks/t9_qardeela";
 
@@ -126,7 +126,7 @@ export function GiftBoxClient({ heading, hint, button, things, locale }: { headi
 function Title({ heading, hint }: { heading: string; hint: string }) {
   return (
     <>
-      <h2 data-i18n-field="heading_i18n" className="text-balance font-bk-display font-black leading-[1.2] [--high:7.5rem] [--wide:88vw] lg:[--high:13rem] lg:[--wide:42vw]" style={{ fontSize: largestType(heading, { wide: "var(--wide)", high: "var(--high)", leading: 1.2, stretch: 1 }) }}>
+      <h2 data-i18n-field="heading_i18n" className="text-balance font-bk-display font-black leading-[1.2] [--high:7.5rem] [--wide:88vw] lg:[--high:13rem] lg:[--wide:42vw]" style={{ fontSize: titleSize(heading, "mada", 1.2) }}>
         {heading}
       </h2>
       {hint && <p data-i18n-field="body_i18n" className="mt-1 text-lg font-bold lg:mt-3 lg:text-3xl">{hint}</p>}

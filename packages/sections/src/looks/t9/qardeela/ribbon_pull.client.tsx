@@ -9,10 +9,10 @@ import { readsRtl } from "../../../helpers/reading";
 import { StoreLink } from "../../../helpers/store-context";
 import { cn, PRESSABLE } from "../../../helpers/utils";
 import { FillPhoto, LookPrice, ScenePhoto, type SlimProduct } from "../../t3/shared";
-import { largestType } from "../../t6/type-size";
 import { holdable } from "../drag";
 import { quiet } from "../gl";
 import { useWide } from "../stage";
+import { titleSize } from "../title-size";
 import { bowFilm, type Bow } from "./bow";
 
 const PHOTOS = "/example-products/looks/t9_qardeela";
@@ -58,8 +58,8 @@ const CSS = `
 .gift-lid{left:12.187%;top:44.167%;width:26.719%;height:12.222%}
 .gift-film{right:auto;width:60%;-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent);mask-image:linear-gradient(90deg,#000 88%,transparent)}
 .gift-grip{left:10%;top:32%;width:32%;height:62%}
-.gift-says,.gift-front{width:auto;height:auto}
-.gift-front{--wide:44vw;--high:calc(var(--h)*.4)}
+.gift-says{height:auto}
+.gift-front{width:auto;height:auto;--wide:44vw;--high:calc(var(--h)*.4)}
 }
 @media (prefers-reduced-motion:reduce){
 .gift-tied,.gift-word{transition:none}
@@ -159,7 +159,7 @@ export function RibbonPullClient({ heading, another, gifts, locale }: { heading:
     );
   };
 
-  const size = (words: string, leading: number) => ({ fontSize: `min(${largestType(words, { wide: "var(--wide)", high: "var(--high)", leading, stretch: 1 })},var(--most,99rem))` });
+  const size = (words: string, leading: number) => ({ fontSize: `min(${titleSize(words, "mada", leading)},var(--most,99rem))` });
   const solid = cn("flex min-h-14 items-center justify-center gap-2 rounded-full bg-[#fdf6dc] px-4 text-lg font-bold leading-tight text-[#06351f] lg:min-h-16 lg:px-11 lg:text-xl", PRESSABLE);
   const give = giftString("give_it", locale);
 
