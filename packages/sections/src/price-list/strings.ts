@@ -3,8 +3,13 @@ import type { LocaleCode } from "@scheniders/shared";
 // The words of the shop's price list: the page its link opens and its picture.
 export const LIST_STRINGS = {
   title: { en: "Price list", ar: "قائمة الأسعار", ku: "لیستی نرخەکان" },
+  todayPlain: { en: "Prices today", ar: "أسعار اليوم", ku: "نرخەکانی ئەمڕۆ" },
   today: { en: "Prices today, {day}", ar: "أسعار اليوم، {day}", ku: "نرخەکانی ئەمڕۆ، {day}" },
   dated: { en: "Prices on {day}, in Iraqi dinars", ar: "أسعار {day}، بالدينار العراقي", ku: "نرخەکانی {day}، بە دیناری عێراقی" },
+  /** What a school notebook's label asks for. */
+  labelName: { en: "Name", ar: "الاسم", ku: "ناو" },
+  labelSubject: { en: "Subject", ar: "المادة", ku: "بابەت" },
+  labelDate: { en: "Date", ar: "التاريخ", ku: "بەروار" },
   wholesale: { en: "Wholesale prices", ar: "أسعار الجملة", ku: "نرخی کۆ" },
   wholesaleDated: { en: "Wholesale prices on {day}, in Iraqi dinars", ar: "أسعار الجملة {day}، بالدينار العراقي", ku: "نرخی کۆی {day}، بە دیناری عێراقی" },
   onlyHolders: { en: "Only people with this link see these prices", ar: "هاي الأسعار بس للي عنده هذا الرابط", ku: "ئەم نرخانە تەنها بۆ ئەوانەیە کە ئەم لینکەیان هەیە" },
@@ -19,7 +24,7 @@ export const LIST_STRINGS = {
   order: { en: "Order {count}", ar: "اطلب {count}", ku: "داوا بکە {count}" },
   orderPlain: { en: "Order", ar: "اطلب", ku: "داوا بکە" },
   short: { en: "{count} more {name} for the wholesale price", ar: "باقي {count} من {name} حتى يوصل سعر الجملة", ku: "{count} ی تر لە {name} بۆ نرخی کۆ" },
-  sendOrder: { en: "Send the order on WhatsApp", ar: "دز الطلب على واتساب", ku: "داواکارییەکە بە واتساپ بنێرە" },
+  sendOrder: { en: "Send on WhatsApp", ar: "دز الطلب على واتساب", ku: "بە واتساپ بنێرە" },
   empty: { en: "No products on this list yet", ar: "ماكو منتجات بهذي القائمة هسه", ku: "هێشتا هیچ بەرهەمێک لەم لیستەدا نییە" },
   send: { en: "{shop}'s prices today", ar: "هاي أسعار {shop} اليوم", ku: "نرخەکانی ئەمڕۆی {shop}" },
   sendWholesale: { en: "{shop}'s wholesale prices", ar: "أسعار الجملة من {shop}", ku: "نرخی کۆی {shop}" },
