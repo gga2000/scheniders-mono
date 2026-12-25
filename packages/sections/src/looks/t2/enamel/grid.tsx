@@ -76,7 +76,7 @@ export const enamelGrid: LookGrid = {
   boxClassName: WIDE_BOX,
   moreClassName: "en-plate min-h-16 px-10 font-bk-display text-[22px] font-bold text-bk-primary-text",
   Heading: ({ heading, subheading, locale }) => (
-    <div className={cn("mb-7 mt-10 px-5 text-center lg:mb-12 lg:mt-20", flow(locale))}>
+    <div className={cn(flow(locale), "mb-7 mt-10 px-5 text-center lg:mb-12 lg:mt-20")}>
       {heading && (
         <h2 data-i18n-field="heading_i18n" className="text-balance font-bk-display text-[40px] font-bold leading-[1.4] text-bk-primary-text lg:text-[68px]">
           {heading}
@@ -92,7 +92,7 @@ export const enamelGrid: LookGrid = {
   CategoryHead: ({ ctx }) => {
     const { locale } = ctx.runtime;
     return (
-      <div className={cn("-mx-4 mb-6 overflow-hidden text-center lg:mx-0", flow(locale))}>
+      <div className={cn(flow(locale), "-mx-4 mb-6 overflow-hidden text-center lg:mx-0")}>
         <Paint look="enamel" css={ENAMEL_PARTS} />
         <div className="en-wall px-5 pb-12 pt-14 [--tile:48px] lg:pb-20 lg:pt-20 lg:[--tile:72px]">
         <h1 className="en-plate en-swing mx-auto w-fit max-w-full px-12 py-3 font-bk-display text-[40px] font-bold leading-[1.5] text-bk-primary-text lg:px-20 lg:text-[80px]">{ctx.category?.name}</h1>

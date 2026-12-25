@@ -20,6 +20,7 @@ import { useOrderCrud } from "@/hooks/use-order-crud";
 import { useStartOrderConversation } from "@/hooks/chat/use-conversations";
 import { useChatStore } from "@/store/use-chat-store";
 import { ORDER_STATUS_ICONS } from "@/lib/order-status-icons";
+import { offersStatus } from "@/lib/orders/offered-status";
 import { usePermission } from "@/hooks/use-permission";
 import { PERMISSIONS } from "@/lib/permissions";
 import { useStatusLabel } from "@/hooks/use-status-label";
@@ -316,7 +317,7 @@ export function useOrderDetailsModel(props: OrderDetailsModalProps) {
             hoverColor: "hover:bg-purple-200",
             borderColor: "border-purple-200",
         },
-    ];
+    ].filter((action) => offersStatus(action.status, order?.status));
 
     // Reorder functionality
     const [showCreateOrderModal, setShowCreateOrderModal] = useState(false);
@@ -614,7 +615,7 @@ export function buildOrderDetailsActions(m: OrderDetailsModel, order: Order) {
             textColor: "text-amber-900",
             hoverColor: "hover:bg-[var(--pastel-yellow-dark)]",
         },
-    ];
+    ].filter((action) => offersStatus(action.status, order.status));
 
     const row1Group2 = [
         {

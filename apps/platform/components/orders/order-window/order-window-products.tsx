@@ -1,8 +1,9 @@
 "use client";
 
-import { ThumbImg } from "@scheniders/ui/thumb-img";
+import { useState } from "react";
 import { useLineAmount } from "@/hooks/use-line-amount";
-import { Banknote, Minus, Package, Plus, Trash2, ZoomIn } from "lucide-react";
+import { useProductPhotos } from "@/hooks/use-product-photos";
+import { Banknote, Minus, Package, Plus, Trash2 } from "lucide-react";
 import type { OrderItem } from "@/types/order";
 import { cn, formatIQD, formatIQDChange } from "@/lib/utils";
 import { useTextDir } from "@/hooks/use-language";
@@ -15,6 +16,7 @@ import { QuickAddRow } from "../quick-add-row";
 import type { OrderDetailsView } from "../order-details/use-order-details-model";
 import { OrderWindowTotal } from "./order-window-total";
 import { OrderWindowDiscount } from "./order-window-discount";
+import { OrderWindowPhoto } from "./order-window-photo";
 import { editAt, SectionTitle } from "./order-window-section";
 import { OrderWindowPayment, paymentLine } from "./order-window-payment";
 import { OW_CARD, OW_CHIP_BTN } from "./ui";
@@ -33,6 +35,7 @@ import { useLineFloors } from "@/hooks/use-floor-prices";
 import { floorRoom } from "@/lib/orders/floor-room";
 import { LineFloor } from "./line-floor";
 import { LINE_TABLE_FROM, totalPieces } from "@/lib/orders/fold-lines";
+import { linePhoto } from "@/lib/orders/line-photo";
 
 /** A product photo opened large, so the piece can be checked against the shelf. */
 export interface ZoomedImage {
@@ -42,6 +45,8 @@ export interface ZoomedImage {
 
 /** Before the parcel leaves, the customer may still ask for less. */
 const BARGAIN_STATUSES: ReadonlySet<string> = new Set(["new", "contacted", "no_response"]);
+
+const NO_DEAD_PHOTOS: ReadonlySet<string> = new Set();
 
 const itemsSubtotal = (items: OrderItem[]) => items.reduce((sum, item) => sum + item.price * item.quantity, 0);
 
@@ -60,6 +65,9 @@ export function OrderWindowProducts({ m, onZoom }: { m: OrderDetailsView; onZoom
     // While editing, the raw stored lines: every action addresses a line by its
     // index there. Read-only, lines stored once per unit show as one line × N.
     const items = isEditing ? currentItems() : mergeOrderItems(order.items);
+    // A line that kept no photo, or whose link is dead, shows its product's own, as on the card.
+    const [deadPhotos, setDeadPhotos] = useState(NO_DEAD_PHOTOS);
+    const photos = useProductPhotos(items.some((line) => !linePhoto(line, undefined, deadPhotos)));
     // The serial number of each piece (idea 20), read beside the saved lines; editing the order hides it.
     const lineSerials = useOrderLineSerials(order, items);
     // The short line of a many-line order, with its three ways out (ideas 8 and 9).
@@ -114,7 +122,6 @@ export function OrderWindowProducts({ m, onZoom }: { m: OrderDetailsView; onZoom
     };
 
     const row = "flex items-center justify-between gap-3 px-[18px] py-1.5 text-[13px]";
-    const photo = "h-14 w-14 shrink-0 rounded-[13px]";
 
     return (
         <section
@@ -149,25 +156,13 @@ export function OrderWindowProducts({ m, onZoom }: { m: OrderDetailsView; onZoom
                 {items.length === 0 && <div className="p-6 text-center text-sm text-muted">{t("orderDetail.noItems")}</div>}
                 {items.map((item, index) => (
                     <div key={index} className={cn("flex items-center px-[18px]", dense ? "gap-3 py-1.5" : "gap-3.5 py-2.5")} data-order-line="">
-                        {item.image_url ? (
-                            // The photo opens large: the way to tell two bottles apart before packing.
-                            <button
-                                type="button"
-                                onClick={() => onZoom({ src: item.image_url as string, label: orderItemLabel(item) })}
-                                className={cn(dense ? "h-10 w-10 shrink-0 rounded-[10px]" : photo, "group relative cursor-zoom-in")}
-                                title={t("orderWindow.items.zoom")}
-                                aria-label={`${t("orderWindow.items.zoom")}: ${orderItemLabel(item)}`}
-                            >
-                                <ThumbImg size={56} loading="lazy" decoding="async" src={item.image_url} alt="" className={cn("h-full w-full object-cover", dense ? "rounded-[10px]" : "rounded-[13px]")} />
-                                <span aria-hidden="true" className="absolute -bottom-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full border border-[var(--card-border)] bg-[var(--card-bg)] text-muted transition-colors group-hover:text-foreground">
-                                    <ZoomIn className="h-3 w-3" />
-                                </span>
-                            </button>
-                        ) : (
-                            <div className={cn(dense ? "h-10 w-10 shrink-0 rounded-[10px]" : photo, "flex items-center justify-center bg-[var(--background)]")}>
-                                <Package className={dense ? "h-4 w-4 text-muted" : "h-6 w-6 text-muted"} />
-                            </div>
-                        )}
+                        <OrderWindowPhoto
+                            src={linePhoto(item, photos, deadPhotos)}
+                            label={orderItemLabel(item)}
+                            dense={dense}
+                            onZoom={(src) => onZoom({ src, label: orderItemLabel(item) })}
+                            onDead={(src) => setDeadPhotos((dead) => new Set(dead).add(src))}
+                        />
                         <div className="min-w-0 flex-1">
                             <div className="flex items-center gap-2">
                                 <p className={cn("truncate font-bold text-foreground", dense ? "text-[13.5px]" : "text-[15px]")}>{orderItemLabel(item)}</p>

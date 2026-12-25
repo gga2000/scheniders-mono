@@ -17,6 +17,7 @@ const bkPalette: Record<string, AlphaColorValue> = {
         "on-primary": bk("bk-on-primary"),
         "on-secondary": bk("bk-on-secondary"),
         "on-accent": bk("bk-on-accent"),
+        "ink-on-success": bk("bk-ink-on-success"),
         "primary-hover": bk("bk-primary-hover"),
         "primary-active": bk("bk-primary-active"),
         "primary-soft": bk("bk-primary-soft"),

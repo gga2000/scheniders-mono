@@ -1,0 +1,67 @@
+import type { Locator, Page } from "@playwright/test";
+import { db, PLATFORM_URL, rows } from "../src/backend";
+import { cardOf, expectStatus, haveOrder, type OrderRow } from "../src/orders";
+import { addProduct, openShop } from "../src/shop";
+import { expect, test, type People } from "../src/test";
+
+/** A shop's Orders page with some new orders on it, newest first. */
+async function ordersPage(people: People, count: number): Promise<{ page: Page; orders: OrderRow[] }> {
+    const shop = await openShop();
+    const product = await addProduct(shop, { stock: 50 });
+    const orders: OrderRow[] = [];
+    for (let i = 0; i < count; i++) orders.unshift(await haveOrder(shop, product, { status: "new" }));
+    const page = await people.merchant(shop.owner);
+    await page.goto("/orders");
+    await expect(cardOf(page, orders[0]!)).toBeVisible();
+    return { page, orders };
+}
+
+const notices = (page: Page): Locator => page.locator(".toast-card");
+
+test("the menu of a card low on the screen opens where it can be read", async ({ people }) => {
+    const { page, orders } = await ordersPage(people, 5);
+    const dots = cardOf(page, orders[3]!).getByTitle("إجراءات ثانية");
+    // The card's buttons stand on the last line of the screen.
+    await dots.evaluate((button) => window.scrollBy({ top: button.getBoundingClientRect().bottom - window.innerHeight + 4, behavior: "instant" }));
+    await dots.click();
+    const menu = page.getByRole("menu");
+    await expect(menu.getByRole("menuitem")).not.toHaveCount(0);
+    await expect(menu).toBeInViewport({ ratio: 1 });
+});
+
+test("cancelling an order says so once, and its undo brings the order back", async ({ people }) => {
+    const { page, orders } = await ordersPage(people, 1);
+    const [order] = orders;
+    await cardOf(page, order!).getByTitle("إلغاء الطلب").click();
+    await page.getByRole("radio", { name: "الزبون لغى" }).click();
+    await page.getByRole("button", { name: "تأكيد الإلغاء" }).click();
+    await expectStatus(order!.id, "cancelled");
+    await expect(notices(page).filter({ hasText: "الزبون لغى" })).toBeVisible();
+    await expect(notices(page)).toHaveCount(1);
+
+    await notices(page).getByRole("button", { name: "تراجع" }).click();
+    await expectStatus(order!.id, "new");
+});
+
+test("a notice never lies over the close button of an open window", async ({ people }) => {
+    const { page, orders } = await ordersPage(people, 1);
+    await cardOf(page, orders[0]!).getByTitle("تعديل الطلب").click();
+    const window = page.getByRole("dialog");
+    await window.getByRole("button", { name: "تم الاتصال" }).click();
+    await expectStatus(orders[0]!.id, "contacted");
+    await expect(notices(page)).toBeVisible();
+    await window.getByRole("button", { name: "إغلاق" }).click({ timeout: 2_000 });
+    await expect(window).toBeHidden();
+});
+
+test("a line that kept no photo shows its product's, on the card and in the order window", async ({ people }) => {
+    const shop = await openShop();
+    const product = await addProduct(shop);
+    await rows(db.from("products").update({ image_url: `${PLATFORM_URL}/onboarding/products/perfume.webp` }).eq("id", product.id).select("id"));
+    const order = await haveOrder(shop, product, { status: "new" });
+    const page = await people.merchant(shop.owner);
+    await page.goto("/orders");
+    await expect(cardOf(page, order).locator('img[src*="perfume.webp"]')).toBeVisible();
+    await cardOf(page, order).getByTitle("تعديل الطلب").click();
+    await expect(page.getByRole("dialog").getByRole("button", { name: `كبّر الصورة: ${product.name}` })).toBeVisible();
+});

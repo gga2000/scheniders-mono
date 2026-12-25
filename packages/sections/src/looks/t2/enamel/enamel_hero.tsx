@@ -92,7 +92,7 @@ function EnamelHero({ props, ctx }: { props: Props; ctx: SectionRenderContext })
         )}
       </div>
       {doors.length > 1 && (
-        <ul className="mt-9 flex snap-x gap-2.5 overflow-x-auto px-5 pb-2 [scrollbar-width:none] lg:flex-wrap lg:justify-center lg:overflow-visible">
+        <ul className="mt-9 flex snap-x gap-2.5 overflow-x-auto scroll-px-5 px-5 pb-2 [scrollbar-width:none] lg:flex-wrap lg:justify-center lg:overflow-visible">
           {doors.map((d) => (
             <li key={d.key} className="shrink-0 snap-start">
               <StoreLink href={d.href} className="en-plate inline-flex min-h-[52px] items-center px-7 font-bk-display text-[20px] font-semibold text-bk-primary-text transition-transform hover:-translate-y-0.5 motion-reduce:transition-none lg:px-9 lg:text-[24px]">

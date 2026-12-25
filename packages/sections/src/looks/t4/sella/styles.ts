@@ -1,8 +1,12 @@
 // «سلة»: the market in full colour. Everything edible is photographed on
 // its own colour in hard sunlight; around the photos there is only a pale
 // ground, one heavy round face and large prices.
-import { SELLA_CARD_CSS } from "./card.styles";
+import { SELLA_CARD_CSS, sellaAcross } from "./card.styles";
+import { LONE_CHILD } from "../shell/base.styles";
 import { titleSize } from "../shell/title-size";
+
+// A list with one product has it lying across, or half a phone is empty.
+const LONE = `.t4m-grid${LONE_CHILD}`;
 
 export const SELLA_CSS = `${SELLA_CARD_CSS}
 [data-store-root]{--t4-face:1.02}
@@ -26,6 +30,7 @@ export const SELLA_CSS = `${SELLA_CARD_CSS}
 .t4m-heading :is(h1,h2){font-family:var(--bk-font-display);font-weight:900;font-size:${titleSize("clamp(2.9rem,13.5vw,5.5rem)", "89vw")};line-height:1.12;text-wrap:balance}
 .t4m-heading p{margin-top:.4rem;font-size:1.0625rem;line-height:1.7;max-width:34rem}
 @media (min-width:900px){.t4m-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:2.75rem 1.5rem;padding-bottom:6rem}.t4m-heading{padding:5.5rem 0 2.25rem}.t4m-card h3{font-size:1.125rem}.t4m-grid .t4m-price{font-size:1.9rem}}
+${LONE}{grid-template-columns:minmax(0,46rem)}${sellaAcross(LONE)}
 
 .t4m-foot{position:relative;overflow:clip;border-radius:2.25rem 2.25rem 0 0;background:var(--bk-ink);color:var(--bk-surface);padding:3rem 1.25rem calc(1.5rem + env(safe-area-inset-bottom,0px))}
 .t4m-foot-in{max-width:84rem;margin-inline:auto}

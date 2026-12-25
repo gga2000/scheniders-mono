@@ -235,7 +235,8 @@ function CategorySpotlightPair({
           className={cn(
             // Mobile: one row that snaps, with the next card peeking so the
             // third door is discoverable without three screens of stack.
-            "-mx-4 flex snap-x snap-mandatory gap-bk-sm overflow-x-auto px-4 pb-2",
+            // It rests on the page's side margin, not flush with the glass.
+            "-mx-4 flex snap-x snap-mandatory gap-bk-sm overflow-x-auto scroll-px-4 px-4 pb-2",
             "[&>*]:w-[86%] [&>*]:shrink-0 [&>*]:snap-start",
             // From `sm` it is a plain grid again; nothing scrolls.
             "sm:mx-0 sm:grid sm:gap-bk-md sm:overflow-visible sm:px-0 sm:pb-0",

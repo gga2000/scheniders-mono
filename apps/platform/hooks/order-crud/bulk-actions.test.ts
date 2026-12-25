@@ -22,10 +22,11 @@ import { createBulkActions } from "./bulk-actions";
 
 const order = (id: string, over: Partial<Order>) => ({ id, order_id: id, version: 1, status: "in_transit", ...over }) as unknown as Order;
 
-const actions = (orders: Order[], queryClient = new QueryClient()) => createBulkActions({
+const actions = (orders: Order[], queryClient = new QueryClient(), realReason = (error: unknown) => error) => createBulkActions({
     orders, tenantId: "t1", session: null,
     authRef: { current: { user: null, profile: null, session: null } },
     tRef: { current: (k: string) => k },
+    realReason,
     queryClient,
     catchUpRef: { current: new Map() },
     optimisticUpdate: (update) => queryClient.setQueryData<Order[]>(["orders", "list"], (old) => old && update(old)),
@@ -41,6 +42,12 @@ beforeEach(() => {
 const calls = () => H.bulk.mock.calls.map(([ids, status, , , , , hooks]) => ({ ids, status, keepReason: hooks.keepReason }));
 
 describe("bulkUpdateStatus", () => {
+    it("gives each failure its real reason", async () => {
+        H.bulk.mockResolvedValue({ successfulOperations: [], failedOperations: [{ id: "a", error: "raw" }] });
+        const result = await actions([order("a", {})], new QueryClient(), (error) => `real: ${String(error)}`).bulkUpdateStatus(["a"], "confirmed");
+        expect(result.failures).toEqual([{ id: "a", error: "real: raw" }]);
+    });
+
     it("closes a refund as refund_delivered next to delivered sales", async () => {
         const result = await actions([order("sale", {}), order("rtn", { is_return: true })]).bulkUpdateStatus(["sale", "rtn"], "delivered");
         expect(calls()).toEqual([

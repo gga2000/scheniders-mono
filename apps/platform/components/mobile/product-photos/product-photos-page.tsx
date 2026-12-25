@@ -1,32 +1,40 @@
 "use client";
 
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/components/auth/auth-provider";
 import { QuietLink } from "@/components/layout/quiet-link";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
+import { useDroppedPhotos } from "@/hooks/use-dropped-photos";
+import { useComputer } from "@/hooks/use-phone-screen";
 import { usePermission } from "@/hooks/use-permission";
 import { usePhotoEdits, type PhotoEdits } from "@/hooks/use-photo-edits";
 import { photoShelfKey, usePhotoShelf } from "@/hooks/use-photo-shelf";
 import { useProductPhotoQueue } from "@/hooks/use-product-photo-queue";
 import { toast } from "@/hooks/use-toast";
 import { PERMISSIONS } from "@/lib/permissions";
+import { nextToChoose, openedAs, toChoose, type ToChoose } from "@/lib/product-photos/next-steps";
 import { takeSharedPhotos } from "@/lib/product-photos/shared-files";
 import type { ShelfProduct } from "@/lib/product-photos/shelf";
 import { photoFromFile } from "@/lib/product-photos/shrink";
 import { ComparePhotos } from "./compare-photos";
 import { GalleryPhotos } from "./gallery-photos";
+import { MakePage } from "./make-page";
 import type { PreviewPhoto } from "./photo-previews";
 import { PhotosHome } from "./photos-home";
+import { PhotoSetPage } from "./photo-set-page";
 import { ProPhotos } from "./pro-photos";
+import { ReviewPhotos } from "./review-photos";
 import { ShelfCamera } from "./shelf-camera";
 
 const PAGE = "/products/photos";
 
-type Step = "camera" | "add" | "pro" | "compare";
+/** `make` asks for new photos of a product, `compare` and `set` choose from them, `review` chooses for many products at once. */
+type Step = "camera" | "add" | "pro" | "make" | "compare" | "set" | "review";
 /** Steps that scroll as the page itself: they start at the top, and so does the home after them. */
-const startsAtTop = (step: string | null) => step === "add" || step === "pro";
+const TALL: ReadonlySet<string | null> = new Set(["add", "pro", "make", "set", "review"]);
+const startsAtTop = (step: string | null) => TALL.has(step);
 
 const addressOf = (step: Step, productId?: string) => `${PAGE}?${new URLSearchParams({ step, ...(productId ? { p: productId } : {}) })}`;
 
@@ -53,31 +61,50 @@ function goHome(): void {
     else window.history.replaceState(null, "", PAGE);
 }
 
+const chooseStep = (kind: ToChoose["kind"]): Step => (kind === "set" ? "set" : "compare");
+
 /** Product photos taken with the phone, or already on it, put on their products (Ali's picks B and C, 24 Dec 2026). */
 export function ProductPhotosPage() {
     const { t } = useLanguage();
     const params = useSearchParams();
+    const router = useRouter();
     const { can, isLoading } = usePermission();
     const { tenantId } = useAuth();
     const queryClient = useQueryClient();
     const allowed = can(PERMISSIONS.EDIT_PRODUCTS);
-    const shelf = usePhotoShelf(allowed);
+    const computer = useComputer() ?? false;
+    const shelf = usePhotoShelf(allowed, computer);
     const { queue, waiting } = useProductPhotoQueue(allowed);
     const { edits: allEdits, loading: editsLoading } = usePhotoEdits(allowed);
     const [picked, setPicked] = useState<PreviewPhoto[]>([]);
     const [preparing, setPreparing] = useState(false);
+    /** New photos are being asked for: their page stays until that is answered, though the list knows of them already. */
+    const [starting, setStarting] = useState(false);
+    /** The new photos put on their products since the choosing began. */
+    const [used, setUsed] = useState<readonly string[]>([]);
 
     const step = params.get("step");
     const shared = params.get("shared");
     const productId = params.get("p");
+    /** Came from the product's own page, and goes back there. */
+    const fromProduct = params.get("from") === "product";
 
     // A product put away since has no name or photo here to show beside its new one.
     const edits = useMemo<PhotoEdits | null>(() => {
         const onShelf = new Set(shelf.products.map((p) => p.id));
-        return allEdits && { ...allEdits, groups: allEdits.groups.filter((group) => onShelf.has(group.productId)) };
+        return allEdits && { ...allEdits, groups: allEdits.groups.filter((group) => onShelf.has(group.productId)), sets: allEdits.sets.filter((set) => onShelf.has(set.productId)) };
     }, [allEdits, shelf.products]);
     /** New photos not decided yet, those only asked for on this phone too: they may take the free places first. */
-    const open = waiting.filter((photo) => photo.pro && !photo.pro.refused).length + (edits?.groups.filter((group) => group.state !== "failed").length ?? 0);
+    const open = waiting.filter((photo) => photo.pro && !photo.pro.refused).length + (edits?.groups.filter((group) => group.state !== "failed").length ?? 0) + (edits?.sets.reduce((sum, set) => sum + set.ready + set.working, 0) ?? 0);
+
+    // A message that photos are ready leads to whatever waits first.
+    const arriving = step === "ready" && edits !== null;
+    useEffect(() => {
+        if (!arriving) return;
+        const [first] = toChoose(edits);
+        const step = first && (computer ? "review" : chooseStep(first.kind));
+        window.history.replaceState(null, "", step ? addressOf(step, computer ? undefined : first.productId) : PAGE);
+    }, [arriving, edits, computer]);
 
     // Choosing a product starts at the photos, and ends where the page says how the sending goes. Closing the camera keeps the place in the list.
     const stepBefore = useRef(step);
@@ -133,6 +160,17 @@ export function ProductPhotosPage() {
         );
     }, [shared, allowed, prepare, t]);
 
+    /** Photos chosen or dropped: with their product when it was chosen first. */
+    const addFiles = (files: File[], productId?: string) => {
+        if (files.length === 0) return;
+        if (step !== "add") {
+            setPicked([]);
+            go("add", productId);
+        }
+        void prepare(files);
+    };
+    const over = useDroppedPhotos(computer && allowed && !shelf.failed && shelf.products.length > 0 && (step === null || step === "add"), addFiles);
+
     if (isLoading || (allowed && shelf.loading)) return <PhotosSkeleton />;
     if (!allowed) return <Notice text={t("photos.notAllowed")} />;
     if (shelf.failed) {
@@ -159,12 +197,61 @@ export function ProductPhotosPage() {
             />
         );
     }
-    if (step === "pro" || step === "compare") {
+    if (step === "ready" && editsLoading) return <PhotosSkeleton />;
+    if (step === "pro" || step === "make" || step === "compare" || step === "set" || step === "review") {
         if (editsLoading) return <PhotosSkeleton />;
+        const product = shelf.products.find((p) => p.id === productId) ?? null;
+        const leave = () => {
+            setUsed([]);
+            if (fromProduct && product) router.replace(`/products/${product.id}/edit`);
+            else goHome();
+        };
+        const more = () => {
+            setUsed([]);
+            goOn("pro");
+        };
+        const opened = edits && product && !starting ? openedAs(product.id, edits) : null;
         if (edits && step === "pro") {
-            return <ProPhotos products={shelf.products} edits={edits} open={open} onBack={goHome} onCompare={(id) => goOn("compare", id)} onShoot={() => goOn("camera")} />;
+            return <ProPhotos products={shelf.products} edits={edits} open={open} onBack={goHome} onCompare={(id) => goOn("compare", id)} onStarted={goHome} onShoot={computer ? goHome : () => goOn("camera")} />;
         }
-        if (edits) return <ComparePhotos products={shelf.products} edits={edits} startWith={productId} onClose={goHome} onMore={() => goOn("pro")} />;
+        if (edits && step === "review") {
+            return <ReviewPhotos products={shelf.products} edits={edits} onLook={({ set, productId: id }) => go(set ? "set" : "compare", id)} onBack={goHome} />;
+        }
+        if (edits && step === "make" && opened === null && product?.imageUrl) {
+            return <MakePage key={product.id} productId={product.id} name={product.name} photo={product.imageUrl} edits={edits} open={open} onStarting={setStarting} onStarted={leave} onBack={leave} />;
+        }
+        if (edits && product && (step === "set" || (step === "make" && opened === "set"))) {
+            const set = edits.sets.find((one) => one.productId === product.id) ?? null;
+            const next = set && nextToChoose(toChoose(edits), set.id);
+            return (
+                <PhotoSetPage
+                    key={product.id}
+                    product={product}
+                    set={set}
+                    edits={edits}
+                    used={used}
+                    onUsed={(urls) => setUsed((known) => [...known, ...urls])}
+                    onNext={next && (() => goOn(chooseStep(next.kind), next.productId))}
+                    onMore={more}
+                    onBack={leave}
+                />
+            );
+        }
+        if (edits && (step === "compare" || opened === "one")) {
+            const set = toChoose(edits).find(({ kind }) => kind === "set");
+            return (
+                <ComparePhotos
+                    products={shelf.products}
+                    edits={edits}
+                    startWith={productId}
+                    used={used}
+                    onUsed={(url) => setUsed((known) => [...known, url])}
+                    onSet={set ? () => goOn("set", set.productId) : null}
+                    onClose={leave}
+                    onMore={more}
+                />
+            );
+        }
     }
     if (step === "add") {
         return (
@@ -172,6 +259,7 @@ export function ProductPhotosPage() {
                 photos={picked}
                 preparing={preparing}
                 products={shelf.products}
+                startWith={shelf.products.find((p) => p.id === productId)?.id ?? null}
                 edits={edits}
                 open={open}
                 onAdd={(files) => void prepare(files)}
@@ -203,14 +291,14 @@ export function ProductPhotosPage() {
             edits={edits}
             onWalk={() => go("camera")}
             onShoot={(product) => go("camera", product.id)}
-            onFiles={(files) => {
-                if (files.length === 0) return;
-                setPicked([]);
-                void prepare(files);
-                go("add");
-            }}
-            onPro={() => go("pro")}
-            onCompare={() => go("compare")}
+            onFiles={addFiles}
+            computer={computer}
+            over={over}
+            editsLoading={editsLoading}
+            onMany={() => go("pro")}
+            onMake={(product) => go("make", product.id)}
+            onOpen={(product) => go(chooseStep((edits && openedAs(product.id, edits)) ?? "one"), product.id)}
+            onChoose={(first) => (computer ? go("review") : go(chooseStep(first.kind), first.productId))}
         />
     );
 }

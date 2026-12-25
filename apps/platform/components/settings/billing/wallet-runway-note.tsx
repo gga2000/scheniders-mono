@@ -29,7 +29,7 @@ export function WalletRunwayNote({
             data-testid="wallet-runway"
         >
             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-(--pastel-blue)">
-                <Wallet className="h-4 w-4 text-sky-700 dark:text-sky-300" />
+                <Wallet className="h-4 w-4 text-sky-700" />
             </div>
             <div className="min-w-0 flex-1">
                 <p className="text-sm font-medium text-sky-900 dark:text-sky-200">

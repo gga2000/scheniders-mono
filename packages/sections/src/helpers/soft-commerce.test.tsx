@@ -29,6 +29,15 @@ describe("soft commerce", () => {
     expect(en).toContain("animate-spin");
   });
 
+  it("answers in the same row once the order is on its way", () => {
+    const html = renderToStaticMarkup(
+      <SoftPrimaryBody label="ثبّت طلبي" rtl press={{ stage: "sending", says: "دا نأكد طلبك…" }} />,
+    );
+    expect(html).toContain("دا نأكد طلبك…");
+    expect(html).toContain('data-order-press="sending"');
+    expect(html).not.toContain(">arrow_back<");
+  });
+
   it("the merchant label carries its editor field on the label, not the button", () => {
     const html = renderToStaticMarkup(<SoftPrimaryBody label="كمّل طلبك" labelField="checkout_label_i18n" rtl />);
     expect(html).toContain('<bdi class="font-bk-display text-[19px] font-black" data-i18n-field="checkout_label_i18n">');
