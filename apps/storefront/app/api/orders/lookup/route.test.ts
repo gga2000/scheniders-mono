@@ -387,4 +387,48 @@ describe("POST /api/orders/lookup", () => {
       },
     );
   });
+
+  // The lookup functions name a stage as a sale's, so a return on its way
+  // read "your order is on its way, you pay cash".
+  describe("a return, and the cash at the door", () => {
+    const RETURN = "RTN-4260910007-1";
+    const sale = (over: Row = {}) => orderRow({ status: "in_transit", price: 20000, delivery_fee: 5000, payment_status: "pending", ...over });
+    const refund = (over: Row = {}) =>
+      orderRow({ id: "33333333-3333-4333-8333-333333333333", order_id: RETURN, status: "in_transit", is_return: true, price: -20000, delivery_fee: 5000, ...over });
+    const ask = async (order: Row) => {
+      const number = String(order.order_id);
+      install({ orders: [order] });
+      rpc.mockResolvedValue({ data: [{ ...ROW, order_number: number }], error: null });
+      return (await POST(req({ tenant_id: TENANT, order_number: number, phone: "07701234567" }))).json();
+    };
+
+    it("says the courier comes for the piece, and hands the money over", async () => {
+      expect(await ask(refund())).toMatchObject({ stage: "pickup", door_cash: "pay", is_return: true });
+      expect(await ask(refund({ status: "return_pending" }))).toMatchObject({ stage: "pickup" });
+      expect(await ask(refund({ status: "refund_delivered" }))).toMatchObject({ stage: "refunded" });
+    });
+
+    it("leaves a sale the lookup's stage, and says which way its cash goes, never how much", async () => {
+      const cod = await ask(sale());
+      expect(cod).toMatchObject({ stage: "shipped", door_cash: "collect" });
+      expect(cod).not.toHaveProperty("is_return");
+      expect(JSON.stringify(cod)).not.toMatch(/20000|25000|5000/);
+      expect(await ask(sale({ payment_status: "prepaid" }))).toMatchObject({ stage: "shipped", door_cash: "none" });
+      expect(await ask(sale({ is_gift: true, payer: "sender" }))).toMatchObject({ door_cash: "none" });
+    });
+
+    it("tells a phone's return from its sale", async () => {
+      install({ orders: [sale(), refund()] });
+      const row = { stage: "shipped", placed_at: "2026-10-30T10:00:00+00:00", item_count: 1 };
+      rpc.mockResolvedValue({ data: [{ ...row, order_number: RETURN }, { ...row, order_number: "4260910007" }], error: null });
+      const body = (await (await POST(req({ tenant_id: TENANT, phone: "07701234567" }))).json()) as { orders: Record<string, unknown>[] };
+      expect(body.orders.map((o) => [o.stage, o.door_cash])).toEqual([["pickup", "pay"], ["shipped", "collect"]]);
+      // Nothing more leaves for a phone alone.
+      expect(Object.keys(body.orders[0] ?? {}).sort()).toEqual(["confirmation_sent", "door_cash", "is_return", "item_count", "order_number", "placed_at", "stage"]);
+    });
+
+    it("never reads another tenant's order of the same number", async () => {
+      expect(await ask(refund({ tenant_id: OTHER_TENANT }))).toMatchObject({ stage: "shipped" });
+    });
+  });
 });

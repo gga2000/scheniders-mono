@@ -6,15 +6,16 @@ import {
   TIMELINE_STAGES,
   coerceStage,
   resolveNarrative,
+  stageForReturn,
   stageForStatus,
   type ResolvedNarrative,
   type TrackerChannels,
 } from "./order-status";
 
 /** A store's ways in, as the tracker reads them. */
-const NO_CHANNEL: TrackerChannels = { call: null, whatsapp: null, confirmationSent: false };
-const CALL_ONLY: TrackerChannels = { call: "07701234567", whatsapp: null, confirmationSent: false };
-const BOTH: TrackerChannels = { call: "07701234567", whatsapp: "07701234567", confirmationSent: false };
+const NO_CHANNEL: TrackerChannels = { call: null, whatsapp: null, confirmationSent: false, doorCash: "collect" };
+const CALL_ONLY: TrackerChannels = { ...NO_CHANNEL, call: "07701234567" };
+const BOTH: TrackerChannels = { ...CALL_ONLY, whatsapp: "07701234567" };
 
 const words = (r: ResolvedNarrative): string => [r.title, r.body, r.next ?? ""].join("\n");
 
@@ -62,6 +63,24 @@ describe("stageForStatus", () => {
     // return_pending is the single largest bucket in production; the copy
     // must invite a redelivery, not close the door.
     expect(stageForStatus("return_pending")).toBe("returning");
+  });
+});
+
+describe("stageForReturn", () => {
+  it("never tells the customer of a return that a parcel is on its way to them", () => {
+    for (const s of PRODUCTION_STATUSES) {
+      expect(["pickup", "refunded", "no_response", "on_hold", "cancelled"], s).toContain(stageForReturn(s));
+    }
+  });
+
+  it("sends the courier for the piece until the money is back", () => {
+    for (const s of ["new", "contacted", "confirmed", "return_pending", "in_transit"]) expect(stageForReturn(s), s).toBe("pickup");
+    expect(stageForReturn("refund_delivered")).toBe("refunded");
+  });
+
+  it("asks for the customer when the courier could not complete it", () => {
+    expect(stageForReturn("rejected")).toBe("no_response");
+    expect(stageForReturn("refund_failed")).toBe("no_response");
   });
 });
 
@@ -199,7 +218,7 @@ describe("resolveNarrative names a channel only when the shop used it", () => {
     expect(
       resolveNarrative("awaiting_confirmation", "ar", undefined, { ...CALL_ONLY, confirmationSent: true }).cta,
     ).toEqual({ kind: "phone", label: "اتصل بينا", value: null });
-    for (const stage of ["awaiting_confirmation", "no_response", "on_hold", "returning"] as const) {
+    for (const stage of ["awaiting_confirmation", "no_response", "on_hold", "returning", "pickup"] as const) {
       expect(resolveNarrative(stage, "ar", undefined, NO_CHANNEL).cta, stage).toBeNull();
     }
   });
@@ -222,6 +241,29 @@ describe("resolveNarrative names a channel only when the shop used it", () => {
     for (const confirmationSent of [false, true]) {
       expect(resolveNarrative("awaiting_confirmation", "ar", own, { ...BOTH, confirmationSent }).body).toBe("ننتظر ردّك.");
     }
+  });
+});
+
+describe("resolveNarrative speaks of cash only when it changes hands", () => {
+  const next = (stage: "shipped" | "pickup", doorCash: TrackerChannels["doorCash"]) =>
+    resolveNarrative(stage, "ar", undefined, { ...BOTH, doorCash }).next;
+
+  it("asks for cash on an order the courier collects it for, and not on a paid one", () => {
+    expect(next("shipped", "collect")).toBe("تدفع نقداً عند الاستلام.");
+    expect(next("shipped", "none")).toBeNull();
+    // A replacement cheaper than the piece it replaces: the courier pays.
+    expect(next("shipped", "pay")).toBeNull();
+  });
+
+  it("promises a return its money at the door only when the courier carries it", () => {
+    expect(next("pickup", "pay")).toBe("من ياخذه يسلّمك فلوس الإرجاع نقداً.");
+    expect(next("pickup", "none")).toBeNull();
+    expect(next("pickup", "collect")).toBeNull();
+  });
+
+  it("keeps a merchant's own line", () => {
+    const own = { shipped: { next_i18n: { ar: "المندوب مالتنا اسمه علي." } } };
+    expect(resolveNarrative("shipped", "ar", own, { ...BOTH, doorCash: "none" }).next).toBe("المندوب مالتنا اسمه علي.");
   });
 });
 
