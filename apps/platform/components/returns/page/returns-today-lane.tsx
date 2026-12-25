@@ -115,7 +115,7 @@ export function ReturnsTodayLane({
                 )}
 
                 {showDayCard && today.length > 0 && (
-                    <div data-day-card className="rounded-xl bg-[var(--ink)] p-3 text-white">
+                    <div data-day-card className="rounded-xl bg-[var(--ink)] p-3 text-white dark:ring-1 dark:ring-white/10">
                         <div dir={dir} className="mb-2 text-start text-xs font-bold text-white/70">{t("returnsPage.day.title")}</div>
                         <div className="grid grid-cols-4 gap-2 text-center">
                             {([

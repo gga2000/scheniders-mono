@@ -138,7 +138,7 @@ export function PrimeStatementsTab({
                     ))}
                 </nav>
                 {home.summary && (
-                    <div className="mt-1.5 flex flex-col gap-1.5 rounded-2xl bg-[var(--ink)] p-4 text-white">
+                    <div className="mt-1.5 flex flex-col gap-1.5 rounded-2xl bg-[var(--ink)] p-4 text-white dark:ring-1 dark:ring-white/10">
                         <span dir={dir} className="text-left text-xs text-white/70">
                             {t("prime.cash.owedTitle")}
                         </span>

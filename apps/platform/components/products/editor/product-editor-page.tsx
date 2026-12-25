@@ -271,7 +271,7 @@ export function ProductEditorPage({ product, mode, defaultIsSupply = false, read
                                 <button
                                     type="button"
                                     onClick={editor.handleRestoreDraft}
-                                    className="h-9 rounded-xl bg-neutral-900 px-4 text-sm font-semibold text-white transition-opacity hover:opacity-90"
+                                    className="h-9 rounded-xl bg-neutral-900 px-4 text-sm font-semibold text-white transition-opacity hover:opacity-90 dark:bg-primary dark:text-primary-foreground"
                                 >
                                     {t("products.ed.restoreDraft")}
                                 </button>

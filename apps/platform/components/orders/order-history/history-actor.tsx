@@ -25,7 +25,7 @@ export function useActorName(): (actor: string | null, kind: ActorKind) => strin
 }
 
 const TONE: Record<ActorKind, string> = {
-    staff: "bg-[var(--ink)] text-[var(--ink-contrast)]",
+    staff: "bg-[var(--ink)] text-[var(--ink-contrast)] dark:bg-white/15",
     claude: "bg-[var(--pastel-purple)] text-violet-900 dark:bg-violet-400/20 dark:text-violet-200",
     automation: "bg-[var(--card-border)] text-[var(--foreground-muted)]",
     customer: "bg-[var(--pastel-green)] text-emerald-900 dark:bg-emerald-400/20 dark:text-emerald-200",

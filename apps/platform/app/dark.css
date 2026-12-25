@@ -69,6 +69,41 @@
   &[class*="hover:bg-"]:hover { background-color: var(--color-rose-700); }
 }
 
+/* Lines drawn in ink: the tab you are on, the picked card, the field you type in, a slider. In dark mode ink is the page itself,
+   so they vanished. Here they are white like the main button. A place with a `dark:` line of its own, or on a fill that stays bright, keeps it. */
+.dark {
+  :is([class~="border-[var(--ink)]"], [class~="border-(--ink)"]):not([class*="dark:border-"], [class~="bg-[#EFFF00]"], [class~="bg-[var(--pastel-yellow)]"]),
+  :is([class~="hover:border-[var(--ink)]"], [class~="hover:border-(--ink)"]):not([class*="dark:hover:border-"]):hover,
+  :is([class~="focus:border-[var(--ink)]"], [class~="focus:border-(--ink)"]):not([class*="dark:focus:border-"]):focus,
+  [class~="focus-within:border-[var(--ink)]"]:not([class*="dark:focus-within:border-"]):focus-within {
+    border-color: var(--primary);
+  }
+
+  [class~="border-[var(--ink)]/40"]:not([class*="dark:border-"]),
+  [class*="hover:border-[var(--ink)]/"]:not([class*="dark:hover:border-"]):hover {
+    border-color: color-mix(in oklab, var(--primary) 40%, transparent);
+  }
+
+  [class~="ring-[var(--ink)]"]:not([class*="dark:ring-"], [class~="bg-[#EFFF00]"]) {
+    --tw-ring-color: var(--primary);
+  }
+
+  [class~="ring-[var(--ink)]/30"]:not([class*="dark:ring-"]),
+  :is([class*="focus:ring-[var(--ink)]"], [class*="focus:ring-(--ink)"]):focus,
+  [class*="focus-visible:ring-[var(--ink)]"]:focus-visible,
+  [class*="focus-within:ring-[var(--ink)]"]:not([class*="dark:focus-within:ring-"]):focus-within {
+    --tw-ring-color: color-mix(in oklab, var(--primary) 30%, transparent);
+  }
+
+  [class~="focus-visible:outline-[var(--ink)]"]:focus-visible {
+    outline-color: var(--primary);
+  }
+
+  [class~="accent-[var(--ink)]"] {
+    accent-color: var(--primary);
+  }
+}
+
 /* The grey hint in an empty field was 2.5:1. */
 .dark [class~="placeholder:text-zinc-500"]::placeholder {
   color: var(--foreground-subtle);

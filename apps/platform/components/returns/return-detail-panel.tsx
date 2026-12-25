@@ -182,7 +182,7 @@ export function ReturnDetailPanel({
                     {(canBlock || blacklisted) && (
                         <button type="button" onClick={pro ? handleBlacklist : () => showUpgrade("orders.pro")} disabled={blacklisting || blacklisted || !order.phone}
                             className={cn("inline-flex items-center gap-1 text-xs px-2 py-1 rounded-lg border",
-                                blacklisted ? "bg-gray-900 text-white border-gray-900" : "border-rose-200 text-rose-600 hover:bg-rose-50")}>
+                                blacklisted ? "bg-gray-900 text-white border-gray-900 dark:border-white/20" : "border-rose-200 text-rose-600 hover:bg-rose-50")}>
                             {blacklisted ? <><Ban className="w-3.5 h-3.5" /> {t("intake.detail.blacklisted")}</> : <><ShieldAlert className="w-3.5 h-3.5" /> {t("intake.detail.blacklist")}<PlanTabLock feature="orders.pro" className="size-4" /></>}
                         </button>
                     )}

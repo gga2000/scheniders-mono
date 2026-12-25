@@ -649,14 +649,10 @@ body {
   border-color: #3F3F3F !important;
 }
 
-/* Active tab → accent (only buttons whose background IS --ink, not those that just hover-border it) */
-.dark button[class*="bg-[var(--ink)]"][class*="rounded-lg"] {
-  background: var(--primary) !important;
-  color: var(--primary-fg) !important;
-}
-
-/* Add Expense button (same precise targeting) */
-.dark button[class*="bg-[var(--ink)]"][class*="rounded-xl"] {
+/* Main buttons and switched-on options: ink with white words in light mode. In dark mode ink is the page itself,
+   so they turn around, white with ink words, and so do links drawn as buttons. One with a dark fill of its own keeps it. */
+.dark button[class*="bg-[var(--ink)]"]:is([class*="rounded-lg"], [class*="rounded-xl"]),
+.dark :is(a, button):is([class~="bg-[var(--ink)]"], [class~="bg-(--ink)"]):is([class~="text-white"], [class~="text-[var(--ink-contrast)]"], [class~="text-(--ink-contrast)"]):not([class*="dark:bg-"]) {
   background: var(--primary) !important;
   color: var(--primary-fg) !important;
 }

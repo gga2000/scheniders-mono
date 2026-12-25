@@ -182,8 +182,8 @@ html.dark[data-screen="orders"] div.rounded-full.shadow-sm.bg-red-200,html.dark[
 html.dark[data-screen="orders"] button.rounded-full.bg-foreground[class*="text-[var(--card-bg)]"]{background:#2d2c29!important;color:#f0eee9!important;box-shadow:inset 0 0 0 1px #3a3833}
 /* dialogs: solid white pills/buttons become raised graphite */
 /* (the date picker brings its own dark look: the rules for windows below leave it alone) */
-html.dark[data-screen="orders"] [role=dialog] .bg-foreground:not(#z),html.dark[data-screen="orders"] [role=dialog] [class*="bg-white"]:not([class*="dark:bg"]):not(img):not(#z):not(:where(.orders-date-popover *)){background:#2d2c29!important;color:#f0eee9!important;box-shadow:inset 0 0 0 1px #3a3833!important}
-html.dark[data-screen="orders"] [role=dialog] .bg-foreground svg{color:var(--primary)!important}
+html.dark[data-screen="orders"] [role=dialog] .bg-foreground:not([class*="dark:bg-"]):not(#z),html.dark[data-screen="orders"] [role=dialog] [class*="bg-white"]:not([class*="dark:bg"]):not(img):not(#z):not(:where(.orders-date-popover *,.light *)){background:#2d2c29!important;color:#f0eee9!important;box-shadow:inset 0 0 0 1px #3a3833!important}
+html.dark[data-screen="orders"] [role=dialog] .bg-foreground:not([class*="dark:bg-"]) svg{color:var(--primary)!important}
 /* order window status chips: one neutral surface, colour lives in text/icon only; current status = yellow ring */
 html.dark[data-screen="orders"] [role=dialog] button.rounded-lg.text-xs.px-3[class*="py-1.5"]:not(#z){background:#242320!important;border:1px solid #34322e!important;box-shadow:none!important}
 html.dark[data-screen="orders"] [role=dialog] button.rounded-lg.text-xs.px-3[class*="py-1.5"]:not(#z):hover{background:#2d2c29!important}
@@ -287,7 +287,7 @@ html.dark[data-screen="orders"] div.z-50.rounded-md.border.text-popover-foregrou
 /* empty chips: count decides, whatever the status */
 /* yellow back to its role */
 html.dark[data-screen="orders"] svg.lucide-star[class*="text-[#E5243B]"]{color:#c9c6bf!important;fill:#c9c6bf!important;filter:none!important}
-html.dark[data-screen="orders"] [role=dialog] button[class*="pin"] svg,html.dark[data-screen="orders"] [role=dialog] .bg-foreground svg{color:#f0eee9!important}
+html.dark[data-screen="orders"] [role=dialog] button[class*="pin"] svg,html.dark[data-screen="orders"] [role=dialog] .bg-foreground:not([class*="dark:bg-"]) svg{color:#f0eee9!important}
 html.dark[data-screen="orders"] .orders-card-surface:has(input[type=checkbox]:checked):not(#a):not(#b){border:1px solid #3a3935!important;background:#2a2926!important}
 /* KPI pills: equal-lightness tints */
 html.dark[data-screen="orders"] span.font-mono.tabular-nums[class*="dark:text-emerald-400"]{color:#8cd59b!important}
@@ -320,8 +320,8 @@ html.dark[data-screen="orders"] span.rounded-lg.border.bg-amber-100.text-amber-8
 html.dark[data-screen="orders"] span.rounded.border[class*="text-[#B4533F]"]:not(#z){color:#d9d6cf!important;border-color:#3a3833!important;background:#242320!important}
 html.dark[data-screen="orders"] span.rounded.border[class*="text-[#B4533F]"] svg{color:#f2ad73!important}
 /* one selected token: yellow tint + yellow text (stock "all", date quick pick) */
-html.dark[data-screen="orders"] [role=dialog] button.rounded-full.bg-foreground:not(#a):not(#b){background:color-mix(in srgb, var(--primary) 12%, transparent)!important;color:var(--primary)!important;box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--primary) 35%, transparent)!important}
-html.dark[data-screen="orders"] [role=dialog] button.rounded-full.bg-foreground *{color:var(--primary)!important}
+html.dark[data-screen="orders"] [role=dialog] button.rounded-full.bg-foreground:not([class*="dark:bg-"]):not(#a):not(#b){background:color-mix(in srgb, var(--primary) 12%, transparent)!important;color:var(--primary)!important;box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--primary) 35%, transparent)!important}
+html.dark[data-screen="orders"] [role=dialog] button.rounded-full.bg-foreground:not([class*="dark:bg-"]) *{color:var(--primary)!important}
 /* bell feed icons neutral */
 html.dark[data-screen="orders"] div[class*="group/row"] svg{color:#a8a59e!important}
 /* toolbar + filter panel: fill not border */
@@ -377,7 +377,7 @@ html.dark[data-screen="orders"] span.font-mono.tabular-nums[class*="dark:text-re
 /* stock tiles neutral, colour in the number only */
 html.dark[data-screen="orders"] [role=dialog] [class*="rounded-xl"][class*="border"]:is([class*="emerald"],[class*="red"]):not(button):not(#a):not(#b){background:#242320!important;border-color:#34322e!important}
 /* every toggle uses the selected recipe */
-html.dark[data-screen="orders"] [role=dialog] button.rounded-full[class*="bg-foreground"]:not(#a):not(#b),html.dark[data-screen="orders"] [role=dialog] button.rounded-full[class*="bg-[var(--ink)]"]:not(#a){background:color-mix(in srgb, var(--primary) 12%, transparent)!important;color:var(--primary)!important;box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--primary) 40%, transparent)!important}
+html.dark[data-screen="orders"] [role=dialog] button.rounded-full[class*="bg-foreground"]:not([class*="dark:bg-"]):not(#a):not(#b),html.dark[data-screen="orders"] [role=dialog] button.rounded-full[class*="bg-[var(--ink)]"]:not(#a){background:color-mix(in srgb, var(--primary) 12%, transparent)!important;color:var(--primary)!important;box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--primary) 40%, transparent)!important}
 html.dark[data-screen="orders"] [role=dialog] button.w-7.h-7.rounded-lg[class*="bg-[var(--ink)]"]:not(#a):not(#b){background:color-mix(in srgb, var(--primary) 12%, transparent)!important;color:var(--primary)!important;box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--primary) 40%, transparent)!important}
 html.dark[data-screen="orders"] [role=dialog] button.w-7.h-7.rounded-lg[class*="bg-[var(--ink)]"] svg{color:var(--primary)!important}
 /* selected cards: crisp hairline, no olive wash */
@@ -502,8 +502,8 @@ html.dark[data-screen="orders"] [data-orders-table] > div[data-table-head] > div
 /* --- i38 --- */
 /* R31: row actions: neutral outline, colour on the icon only */
 html.dark[data-screen="orders"] .orders-card-surface div[class*="md:min-w-[280px]"] button:not(#a):not(#b):not(#c){border-color:#3a3833!important}
-/* edit window header buttons: outlined, never solid white */
-html.dark[data-screen="orders"] [role=dialog] button.rounded-full:is([class*="bg-white"],[class*="bg-foreground"],[class*="bg-(--ink)"],[class*="bg-gray-900"]):not(#a):not(#b){background:transparent!important;border:1px solid #3a3833!important;color:#eb827b!important}
+/* edit window header, block or unblock the customer: outlined, never solid */
+html.dark[data-screen="orders"] [role=dialog] button.rounded-full[class*="bg-gray-900"]:not(#a):not(#b){background:transparent!important;border:1px solid #3a3833!important;color:#eb827b!important}
 /* stock tiles: lighter still */
 html.dark[data-screen="orders"] [role=dialog] [class*="rounded-xl"][class*="border"][class*="emerald"]:not(button):not(#z):not(#y):not(#x){background:color-mix(in oklab,#8cd59b 6%,#242320)!important;border-color:color-mix(in oklab,#8cd59b 20%,transparent)!important}
 html.dark[data-screen="orders"] [role=dialog] [class*="rounded-xl"][class*="border"][class*="red"]:not(button):not(#z):not(#y):not(#x){background:color-mix(in oklab,#eb827b 6%,#242320)!important;border-color:color-mix(in oklab,#eb827b 22%,transparent)!important}

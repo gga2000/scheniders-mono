@@ -77,7 +77,7 @@ export function OrderWindowStatus({ m }: { m: OrderDetailsView }) {
             {STATUS_PATH.map((status, i) => (
                 <Fragment key={status}>
                     {i > 0 && (
-                        <span aria-hidden="true" className={cn("h-0.5 w-4 shrink-0 rounded-full", pathIndex >= i ? "bg-foreground" : "bg-[var(--card-border)]")} />
+                        <span aria-hidden="true" className={cn("h-0.5 w-4 shrink-0 rounded-full", pathIndex >= i ? "bg-foreground dark:bg-foreground" : "bg-[var(--card-border)]")} />
                     )}
                     {pill(status)}
                 </Fragment>

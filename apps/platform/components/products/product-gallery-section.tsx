@@ -587,7 +587,7 @@ function SortableImageItem({
                     with a white edge inside, so it shows on any photo. */}
                 <span
                     aria-hidden
-                    className={`pointer-events-none absolute inset-0 rounded-xl group-focus-visible:shadow-[inset_0_0_0_3px_var(--foreground),inset_0_0_0_5px_white] ${altOpen ? "shadow-[inset_0_0_0_2px_var(--ink)]" : swapped ? "shadow-[inset_0_0_0_2px_var(--nav-accent)]" : ""}`}
+                    className={`pointer-events-none absolute inset-0 rounded-xl group-focus-visible:shadow-[inset_0_0_0_3px_var(--foreground),inset_0_0_0_5px_white] ${altOpen ? "shadow-[inset_0_0_0_2px_var(--ink)] dark:shadow-[inset_0_0_0_2px_var(--primary)]" : swapped ? "shadow-[inset_0_0_0_2px_var(--nav-accent)]" : ""}`}
                 />
                 {/* Two quiet corners, so the photo still shows between them: take it out, and a menu for the
                     rest (worded, not an icon to guess). */}

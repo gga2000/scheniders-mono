@@ -462,7 +462,7 @@ function RewardStep({ draft, set, deliveryFee, typical }: { draft: OfferDraft; s
                     <p className="flex-1 text-left text-sm" dir={dir}>
                         {t("ob.feeZero")}
                     </p>
-                    <Link href={settingsHref("delivery-fees")} className="shrink-0 rounded-full bg-[#121212] px-3 py-1.5 text-xs font-bold text-white">
+                    <Link href={settingsHref("delivery-fees")} className="shrink-0 rounded-full bg-[#121212] px-3 py-1.5 text-xs font-bold text-white dark:bg-primary dark:text-primary-foreground">
                         {t("ob.feeZeroCta")}
                     </Link>
                 </div>
