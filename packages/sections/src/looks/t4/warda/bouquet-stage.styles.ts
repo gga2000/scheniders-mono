@@ -7,8 +7,8 @@ import { MOODS_CSS, SATIN } from "./styles";
 export const STAGE_CSS = `${MOODS_CSS}
 .t4bs{position:relative;background:var(--g);color:var(--i);transition:background-color .7s ease,color .5s ease;overflow:hidden}
 .t4bs-stage{--h:clamp(25rem,calc(100svh - 17.5rem),44rem);--room:88vw;position:relative;height:var(--h);overflow:hidden}
-.t4bs-word{position:absolute;inset-inline:0;top:-.5rem;text-align:center;font-family:var(--bk-font-display);font-weight:700;font-size:min(35vw,var(--h)*.2 + 1.9rem,var(--room)/(var(--len)*var(--t4-face)));line-height:1.45;white-space:nowrap;animation:t4bs-word .8s cubic-bezier(.2,.8,.2,1)}
-.t4bs-word[data-sentence]{white-space:normal;text-wrap:balance;font-size:max(1.75rem,var(--room)/(var(--two)*var(--t4-face)));line-height:1.3;padding-top:1.5rem}
+.t4bs-word{position:absolute;inset-inline:0;top:-.5rem;text-align:center;font-family:var(--bk-font-display);font-weight:700;font-size:min(35vw,var(--h)*.2 + 1.9rem,var(--room)/(var(--len)*var(--t4-face,1)));line-height:1.45;--t4-marked:1.45;white-space:nowrap;animation:t4bs-word .8s cubic-bezier(.2,.8,.2,1)}
+.t4bs-word[data-sentence]{white-space:normal;text-wrap:balance;font-size:max(1.75rem,var(--room)/(var(--two)*var(--t4-face,1)));--t4-marked:1.3;padding-top:1.5rem}
 .t4bs-flowers{position:absolute;inset:18% -4% -1.5rem;transform:translateY(108%);transition:transform .55s cubic-bezier(.6,0,.8,.3);pointer-events:none}
 .t4bs-flowers[data-on]{transform:none;transition:transform 1s .18s cubic-bezier(.16,1,.3,1)}
 .t4bs-flowers img{filter:drop-shadow(0 1.5rem 1.5rem rgb(0 0 0/.18))}
@@ -27,13 +27,14 @@ export const STAGE_CSS = `${MOODS_CSS}
 .t4bs-gifts li:nth-child(2) a{animation-delay:.06s}
 .t4bs-gifts li:nth-child(n+3) a{animation-delay:.12s}
 .t4bs-thumb{position:relative;width:4rem;height:5rem;flex:none;overflow:hidden}
-.t4bs-gifts b{display:block;font-weight:600;line-height:1.5}
+.t4bs-thumb:has([data-name-letter]){background:var(--bk-accent)}
+.t4bs-thumb+span>b{display:block;font-weight:600;line-height:1.5}
 .t4bs-gifts [data-t4-price]{color:var(--bk-primary);font-weight:700;font-size:.95rem}
 .t4bs-gifts small{font-size:.75em;font-weight:500}
 .t4bs-gifts s{font-size:.8em;margin-inline-start:.4rem}
 @keyframes t4bs-word{from{opacity:0;transform:translateY(18%)}}
 @keyframes t4bs-gift{from{opacity:0;transform:translateX(-1.5rem)}}
 @media (min-width:900px){.t4bs-stage{--h:clamp(24rem,calc(100svh - 17rem),58rem)}.t4bs-ribbon button{font-size:1.5rem;padding-inline:2rem;min-height:4.25rem}.t4bs-ribbon button::after{inset-inline:2rem}.t4bs-under{display:flex;align-items:center;justify-content:space-between;gap:3rem;max-width:76rem;margin-inline:auto;padding:1.75rem 2rem;min-height:9rem}.t4bs-line{font-size:1.2rem;flex-direction:column;align-items:flex-start;gap:.25rem}.t4bs-gifts{margin:0;padding:0}}
-@media (min-width:900px) and (orientation:landscape){.t4bs-stage{--pad:max(2.5rem,calc((100vw - 84rem)/2));--room:calc(71vw - min(29vw,var(--h)*.42) - var(--pad) - 1.5rem)}.t4bs-word{font-size:min(21vw,var(--room)/(var(--len)*var(--t4-face)),25rem,46svh);top:50%;translate:0 -54%;text-align:var(--t4-side,start);padding-inline:var(--pad)}.t4bs-word[data-sentence]{inset-inline-end:auto;width:calc(var(--room) + var(--pad)*2);padding-top:0}.t4bs-flowers{inset:2% auto -3rem;inset-inline-end:0;width:58%}}
+@media (min-width:900px) and (orientation:landscape){.t4bs-stage{--pad:max(2.5rem,calc((100vw - 84rem)/2));--room:calc(71vw - min(29vw,var(--h)*.42) - var(--pad) - 1.5rem)}.t4bs-word{font-size:min(21vw,var(--room)/(var(--len)*var(--t4-face,1)),25rem,46svh);top:50%;translate:0 -54%;text-align:var(--t4-side,start);padding-inline:var(--pad)}.t4bs-word[data-sentence]{inset-inline-end:auto;width:calc(var(--room) + var(--pad)*2);padding-top:0}.t4bs-flowers{inset:2% auto -3rem;inset-inline-end:0;width:58%}}
 @media (prefers-reduced-motion:reduce){.t4bs,.t4bs-flowers,.t4bs-flowers[data-on],.t4bs-ribbon button::after{transition:none}.t4bs-word,.t4bs-gifts a{animation:none}}
 `;

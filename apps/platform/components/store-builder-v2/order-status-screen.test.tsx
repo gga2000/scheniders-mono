@@ -62,6 +62,14 @@ describe("OrderStatusScreen", () => {
         expect(screen.queryByTestId("order-status-preview-no_response-sent")).toBeNull();
     });
 
+    it("previews what the customer of a usual order reads about cash: paid at the door, or handed back there", () => {
+        const { builder } = makeBuilder();
+        render(<OrderStatusScreen builder={builder} channels={BOTH} onClose={() => {}} />);
+        expect(screen.getByTestId("order-status-preview-shipped").textContent).toContain("You pay cash on delivery.");
+        expect(screen.getByTestId("order-status-stage-pickup").textContent).toContain("Collecting a return");
+        expect(screen.getByTestId("order-status-preview-pickup").textContent).toContain("hands you your refund in cash");
+    });
+
     it("shows a merchant's own line once, when it is what both orders read", () => {
         const { builder } = makeBuilder({
             order_status_narratives: {

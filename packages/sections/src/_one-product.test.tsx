@@ -256,6 +256,22 @@ describe("pdp_direct_order express offer cards", () => {
     expect(en.getAllByRole("radio")[0].closest("label")?.className).not.toContain("flex-row-reverse");
   });
 
+  it("counts the pieces the way each language does, number first", () => {
+    const pair = { ...tiered, price_tiers: [{ min_quantity: 2, max_quantity: null, price: 15000 }] };
+    const lineOf = (locale: "ar" | "en" | "ku") => {
+      const view = mount(<Order props={props} ctx={inLocale(pair, locale)} />);
+      const line = view.getAllByRole("radio")[1].closest("label")?.querySelector(".font-bk-display");
+      const read = { words: line?.textContent, className: line?.className };
+      cleanup();
+      return read;
+    };
+    expect(lineOf("ar").words).toBe("قطعتين");
+    expect(lineOf("en").words).toBe("2 pieces");
+    // «2 دانە» in a page that lays out left to right: without its own reading
+    // direction the 2 lands after the word.
+    expect(lineOf("ku")).toEqual({ words: "2 دانە", className: expect.stringContaining("[unicode-bidi:plaintext]") });
+  });
+
   it("draws nothing for a product without price breaks", () => {
     const view = mount(<Order props={props} ctx={productCtx(plainProduct)} />);
     expect(view.container.querySelector('[data-layer="offer-cards"]')).toBeNull();

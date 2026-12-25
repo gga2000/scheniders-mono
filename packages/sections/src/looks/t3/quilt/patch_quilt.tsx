@@ -11,6 +11,7 @@ import { resolveI18n } from "@scheniders/shared";
 import { i18nStringOptional, i18nStringSchema, urlString } from "../../../_schema";
 import { registerSection } from "../../../_registry";
 import type { SectionDefinition, SectionRenderContext } from "../../../_types";
+import { picksFrom } from "../../../helpers/picked-products";
 import { cardName } from "../../../helpers/product-name";
 import { readsRtl } from "../../../helpers/reading";
 import { StoreLink } from "../../../helpers/store-context";
@@ -104,6 +105,7 @@ const definition: SectionDefinition<Props> = {
   valid_on: ["home"],
   schema,
   defaultProps,
+  picks: picksFrom("product_ids"),
   render: PatchQuiltRender,
 };
 

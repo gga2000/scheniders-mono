@@ -2,16 +2,19 @@
 
 import { useState } from "react";
 import { TrendingUp } from "lucide-react";
+import { LazyPart, warmPart } from "@/components/layout/lazy-part";
 import { useLanguage } from "@/hooks/use-language";
 import { useCostRises } from "@/hooks/use-cost-rises";
 import type { Product } from "@/lib/supabase";
-import { CostRiseDialog } from "./cost-rise-dialog";
+
+const loadDialog = () => import("./cost-rise-dialog").then((m) => m.CostRiseDialog);
 
 /** One quiet row above the products: whose cost went up while the price stayed. Nothing when there are none. */
 export function CostRiseStrip({ products }: { products: readonly Product[] }) {
     const { t } = useLanguage();
     const rises = useCostRises(products);
     const [open, setOpen] = useState(false);
+    const close = () => setOpen(false);
     if (rises.length === 0) return null;
     return (
         <>
@@ -22,6 +25,7 @@ export function CostRiseStrip({ products }: { products: readonly Product[] }) {
                 </p>
                 <button
                     type="button"
+                    onPointerEnter={() => warmPart(loadDialog)}
                     onClick={() => setOpen(true)}
                     className="shrink-0 rounded-lg px-2.5 py-1.5 text-xs font-bold text-foreground hover:bg-[var(--background)]"
                     data-testid="cost-rise-open"
@@ -29,7 +33,7 @@ export function CostRiseStrip({ products }: { products: readonly Product[] }) {
                     {t("costRise.open")}
                 </button>
             </section>
-            {open && <CostRiseDialog rows={rises} onClose={() => setOpen(false)} />}
+            {open && <LazyPart load={loadDialog} when props={{ rows: rises, onClose: close }} onFail={close} />}
         </>
     );
 }

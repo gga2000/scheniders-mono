@@ -204,7 +204,7 @@ export function WaseetSettingsPanel() {
                     <button
                         onClick={handleTestConnection}
                         disabled={testingConnection}
-                        className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-gray-200 hover:bg-gray-50 transition-colors disabled:opacity-50"
+                        className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-gray-200 hover:bg-gray-50 dark:border-white/15 dark:hover:bg-white/10 transition-colors disabled:opacity-50"
                     >
                         {testingConnection ? (
                             <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -217,7 +217,7 @@ export function WaseetSettingsPanel() {
             </div>
 
             {/* Auto-Sync Toggle */}
-            <div className="flex items-center justify-between p-3 rounded-xl bg-gray-50 border border-gray-200">
+            <div className="flex items-center justify-between p-3 rounded-xl bg-gray-50 border border-gray-200 dark:border-white/10 dark:bg-white/5">
                 <div>
                     <div className="text-sm font-semibold">{t("waseet.autoSync")}</div>
                     <div className="text-xs text-muted-foreground"><bdi>{t("waseet.autoSyncDesc")}</bdi></div>
@@ -266,7 +266,7 @@ export function WaseetSettingsPanel() {
                 ) : (
                     <div className="space-y-2 max-h-[400px] overflow-y-auto">
                         {mappings.map((row) => (
-                            <div key={row.governorate_code} className="flex items-center gap-2 p-2 rounded-lg bg-gray-50 border border-gray-100">
+                            <div key={row.governorate_code} className="flex items-center gap-2 p-2 rounded-lg bg-gray-50 border border-gray-100 dark:border-white/10 dark:bg-white/5">
                                 {/* Our governorate */}
                                 <div className="w-24 shrink-0">
                                     <span className="text-xs font-bold">{row.governorate_name_ar}</span>
@@ -279,7 +279,7 @@ export function WaseetSettingsPanel() {
                                 <select
                                     value={row.waseet_city_id || ""}
                                     onChange={(e) => handleCityChange(row.governorate_code, Number(e.target.value))}
-                                    className="flex-1 text-xs px-2 py-1.5 rounded-lg border border-gray-200 bg-white"
+                                    className="flex-1 text-xs px-2 py-1.5 rounded-lg border border-gray-200 bg-white dark:border-white/15 dark:bg-[#1A1A1A]"
                                 >
                                     <option value="">{t("waseet.selectCity")}</option>
                                     {waseetCities.map(city => (
@@ -292,7 +292,7 @@ export function WaseetSettingsPanel() {
                                     value={row.waseet_default_region_id || ""}
                                     onChange={(e) => handleRegionChange(row.governorate_code, Number(e.target.value))}
                                     disabled={!row.regions.length}
-                                    className="flex-1 text-xs px-2 py-1.5 rounded-lg border border-gray-200 bg-white disabled:opacity-50"
+                                    className="flex-1 text-xs px-2 py-1.5 rounded-lg border border-gray-200 bg-white dark:border-white/15 dark:bg-[#1A1A1A] disabled:opacity-50"
                                 >
                                     <option value="">{t("waseet.selectRegion")}</option>
                                     {row.regions.map(region => (
@@ -337,17 +337,17 @@ export function WaseetSettingsPanel() {
 
             {/* Default Package Size */}
             {packageSizes.length > 0 && (
-                <div className="flex items-center justify-between p-3 rounded-xl bg-gray-50 border border-gray-200">
+                <div className="flex items-center justify-between p-3 rounded-xl bg-gray-50 border border-gray-200 dark:border-white/10 dark:bg-white/5">
                     <div>
                         <div className="text-sm font-semibold flex items-center gap-1.5">
-                            <Settings2 className="h-4 w-4 text-gray-500" />
+                            <Settings2 className="h-4 w-4 text-gray-500 dark:text-gray-400" />
                             {t("waseet.defaultPackageSize")}
                         </div>
                     </div>
                     <select
                         value={defaultPackageSize?.id || ""}
                         onChange={(e) => handlePackageSizeChange(e.target.value)}
-                        className="text-xs px-3 py-1.5 rounded-lg border border-gray-200 bg-white"
+                        className="text-xs px-3 py-1.5 rounded-lg border border-gray-200 bg-white dark:border-white/15 dark:bg-[#1A1A1A]"
                     >
                         <option value="">{t("waseet.selectSize")}</option>
                         {packageSizes.map(size => (

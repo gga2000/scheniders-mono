@@ -2,7 +2,7 @@
  * The motion system for framer-motion: the same timings (in seconds) and curves
  * as styles/motion.css, which explains when to use each.
  */
-export const MOTION = { fast: 0.12, base: 0.2, slow: 0.32, exit: 0.14, roll: 0.9 } as const;
+export const MOTION = { fast: 0.12, base: 0.2, slow: 0.32, exit: 0.14, roll: 0.9, spread: 0.56 } as const;
 
 type Curve = [number, number, number, number];
 /** Arrives quickly, lands softly. */

@@ -23,6 +23,7 @@ import { serialsLeft, serialTarget, stickerConfirms, type BarcodeBook, type Pack
 import { primeOnFirstGesture } from "@/lib/returns/sounds";
 import { cn } from "@/lib/utils";
 import type { Order } from "@/lib/supabase";
+import { PackingBox } from "./packing-box";
 
 interface PackingStationProps {
     open: boolean;
@@ -114,7 +115,7 @@ export function PackingStation({ open, onOpenChange, run, orders, packs, onDeskC
             <DialogContent flush hideCloseButton className="bidi-text gap-0 md:h-[min(88vh,820px)] md:max-w-[1120px]" onClick={refocus}>
                 <div className="flex h-full min-h-0 flex-col">
                     <header className="flex items-center gap-4 border-b border-[var(--card-border)] px-6 py-4">
-                        <div className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-[var(--ink)] text-white">
+                        <div className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-[var(--ink)] text-white dark:bg-white/10">
                             <PackageCheck className="h-5 w-5" />
                         </div>
                         <div className="min-w-0">
@@ -226,7 +227,7 @@ export function PackingStation({ open, onOpenChange, run, orders, packs, onDeskC
                                     const order = byId.get(pack.orderId);
                                     if (!order) return null;
                                     return (
-                                        <li key={pack.orderId} className="flex items-center gap-2 rounded-xl border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2">
+                                        <li key={pack.orderId} data-pack-row={pack.orderId} className="flex items-center gap-2 rounded-xl border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2">
                                             <span className={cn("grid h-6 w-6 shrink-0 place-items-center rounded-full text-white", pack.state === "packed" ? "bg-emerald-600" : "bg-amber-600")}>
                                                 {pack.state === "packed" ? <Check className="h-3.5 w-3.5" /> : <Ban className="h-3.5 w-3.5" />}
                                             </span>
@@ -251,6 +252,7 @@ export function PackingStation({ open, onOpenChange, run, orders, packs, onDeskC
                                     );
                                 })}
                             </ul>
+                            <PackingBox parcel={station.parcel} packedId={station.notice?.kind === "packed" ? station.notice.order.id : null} />
                         </aside>
                     </div>
                 </div>
@@ -343,8 +345,9 @@ function ParcelStage({ parcel, busy, onTap, onLeave, onCannot, onDropSerial, onA
     const [note, setNote] = useState("");
     const { order, lines, confirmed, serials, serialAsk } = parcel;
     const left = lines.filter((line) => !confirmed.has(line.key)).length;
-    // Every product is right and only numbers are missing: a piece whose number is lost must not stop the parcel.
-    const onlySerialsLeft = left === 0;
+    const numbersLeft = lines.reduce((sum, line) => sum + serialsLeft(line, serials), 0);
+    // Nothing is missing: the parcel is being saved, or its save failed and waits for another try.
+    const complete = left === 0 && numbersLeft === 0;
 
     return (
         <section data-testid="pack-parcel" className="flex flex-col gap-4 rounded-2xl border border-[var(--foreground)] p-5">
@@ -358,7 +361,7 @@ function ParcelStage({ parcel, busy, onTap, onLeave, onCannot, onDropSerial, onA
                         <span className="truncate">{order.city}</span>
                     </p>
                 </div>
-                <bdi className="rounded-full bg-[var(--background)] px-3 py-1 text-sm font-semibold text-foreground">{onlySerialsLeft ? t("packing.station.serialsLeft", { count: lines.reduce((sum, line) => sum + serialsLeft(line, serials), 0) }) : t("packing.station.linesLeft", { count: left })}</bdi>
+                {!complete && <bdi className="rounded-full bg-[var(--background)] px-3 py-1 text-sm font-semibold text-foreground">{left === 0 ? t("packing.station.serialsLeft", { count: numbersLeft }) : t("packing.station.linesLeft", { count: left })}</bdi>}
             </div>
 
             {serialAsk && (
@@ -443,7 +446,8 @@ function ParcelStage({ parcel, busy, onTap, onLeave, onCannot, onDropSerial, onA
                     >
                         <Ban className="h-4 w-4" /> {t("packing.station.cannot")}
                     </button>
-                    {onlySerialsLeft && (
+                    {/* Every product is right and only numbers are missing: a piece whose number is lost must not stop the parcel. */}
+                    {left === 0 && !(complete && busy) && (
                         <button
                             type="button"
                             disabled={busy}
@@ -451,7 +455,7 @@ function ParcelStage({ parcel, busy, onTap, onLeave, onCannot, onDropSerial, onA
                             data-testid="pack-without-serials"
                             className="flex h-9 items-center gap-1.5 rounded-xl border border-[var(--card-border)] px-3 text-sm font-semibold text-foreground hover:bg-[var(--background)] disabled:opacity-50"
                         >
-                            <Check className="h-4 w-4" /> {t("packing.serial.without")}
+                            <Check className="h-4 w-4" /> {t(complete ? "packing.station.saveAgain" : "packing.serial.without")}
                         </button>
                     )}
                 </div>
@@ -486,6 +490,7 @@ function LineCard({ line, confirmed, serials, busy, onTap, onDropSerial }: LineC
                 disabled={confirmed || busy}
                 onClick={onTap}
                 data-testid="pack-line"
+                data-pack-line={line.key}
                 aria-label={t("packing.station.tapProduct")}
                 className="relative grid aspect-square w-full place-items-center bg-[var(--background)] text-muted disabled:cursor-default"
             >

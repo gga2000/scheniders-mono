@@ -3,7 +3,7 @@
  * Base types come from @scheniders/shared; storefront extends them.
  */
 
-import type { LiveOffers, BaseTenant, BaseProduct, BaseProductVariant, PlacedPart, StoreConfig, StoreConfigV2, PriceTier, OrderBumpOffer, ResolvedProductAttribute, PieceSize, GiftOccasionId, ShownClip } from "@scheniders/shared";
+import type { LiveOffers, BaseTenant, BaseProduct, BaseProductVariant, PlacedPart, StoreConfig, StoreConfigV2, PriceTier, OrderBumpOffer, ResolvedProductAttribute, PieceSize, GiftOccasionId, RichBlock, ShownClip } from "@scheniders/shared";
 import type { ProductOptionSummary, VariantSummary } from "@scheniders/sections";
 
 // Re-export shared types used directly
@@ -44,7 +44,10 @@ export interface Product extends BaseProduct {
    *  Populated on the PDP; see `withAttributes` in lib/queries.ts. */
   attributes?: ResolvedProductAttribute[];
   tenant_id: string;
+  /** In plain words: the editor's markup never leaves lib/queries. */
   description: string | null;
+  /** The same description as the merchant shaped it (headings, lists, bold), on the product's own page. */
+  description_rich?: RichBlock[];
   compare_at_price: number | null;
   image_url: string | null;
   sku: string | null;

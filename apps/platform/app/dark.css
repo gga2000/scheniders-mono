@@ -1,0 +1,119 @@
+/* Dark mode for the whole merchant app. Light mode never takes a colour from here. */
+
+@plugin "./dark-tints.mjs";
+
+.dark {
+  /* The faintest text. The shared #6B6B6B was 2.7:1 on a card, this is 4.6:1. */
+  --foreground-subtle: #929292;
+
+  /* The last piece of the dashboard's order strip: as a line colour it was black on black. */
+  --dark-stage-other: #D4D4D4;
+
+  /* The pale pastels sit under the theme's own (white and gray) text: rows, the marked line of a menu.
+     As page-white tints they hid it. Each is as strong as gray text on it allows (4.5:1). */
+  --pastel-yellow-light: color-mix(in oklab, var(--color-amber-500) 12%, var(--card-bg));
+  --pastel-pink-light: color-mix(in oklab, var(--color-pink-500) 16%, var(--card-bg));
+  --pastel-green-light: color-mix(in oklab, var(--color-green-500) 12%, var(--card-bg));
+  --pastel-mint-light: color-mix(in oklab, var(--color-teal-500) 12%, var(--card-bg));
+  --pastel-purple-light: color-mix(in oklab, var(--color-purple-500) 17%, var(--card-bg));
+  --pastel-blue-light: color-mix(in oklab, var(--color-blue-500) 16%, var(--card-bg));
+
+  /* Slate and gray are blue: on this theme's charcoal their dark steps are odd patches.
+     Here they are the theme's own surfaces and lines. */
+  --color-slate-950: var(--background);
+  --color-slate-900: var(--background-soft);
+  --color-slate-800: var(--card-bg-hover);
+  --color-slate-700: var(--card-border);
+  --color-slate-600: var(--border-hover);
+  --color-gray-950: var(--background);
+  --color-gray-900: var(--background-soft);
+  --color-gray-800: var(--card-bg-hover);
+  --color-gray-700: var(--card-border);
+  --color-gray-600: var(--border-hover);
+}
+
+/* A part that stays on paper (class "light", the light colours in both modes) keeps the fonts of its page. */
+:is(.light, .dark) .light {
+  --font-sans: inherit;
+  --font-mono: inherit;
+}
+
+/* The gap between a ring and its box is white by itself. Here it is the page, unless the box names another colour. */
+@layer base {
+  .dark [class*="ring-offset-"] { --tw-ring-offset-color: var(--background); }
+}
+
+/* A trend pill's arrow takes the pill's colour, not its tile's. So does the bin that asks for a second press. */
+.dark [class*="pastel-card-"] :is(.rounded-full, .text-rose-600) > svg {
+  color: inherit !important;
+}
+
+/* The icon squares and tracks of the three tiles that had no rule for them. */
+.dark :is(.pastel-card-blue, .pastel-card-mint, .pastel-card-purple) div[class*="bg-white/"] {
+  background: rgba(255, 255, 255, 0.08) !important;
+}
+
+/* White is 2:1 on these two fills. A place with its own `dark:` look keeps it, and Orders has its own rules. */
+.dark :is(.bg-amber-500, .bg-orange-500).text-white:not([class*="dark:"], .orders-page *) {
+  color: #161513;
+}
+
+/* White on these two reds is 3.8:1, one step darker it is 4.6:1. */
+.dark .bg-red-500.text-white:not([class*="dark:bg-"]) {
+  background-color: var(--color-red-600);
+  &[class*="hover:bg-"]:hover { background-color: var(--color-red-700); }
+}
+
+.dark .bg-rose-500.text-white:not([class*="dark:bg-"]) {
+  background-color: var(--color-rose-600);
+  &[class*="hover:bg-"]:hover { background-color: var(--color-rose-700); }
+}
+
+/* Lines drawn in ink: the tab you are on, the picked card, the field you type in, a slider. In dark mode ink is the page itself,
+   so they vanished. Here they are white like the main button. A place with a `dark:` line of its own, or on a fill that stays bright, keeps it. */
+.dark {
+  :is([class~="border-[var(--ink)]"], [class~="border-(--ink)"]):not([class*="dark:border-"], [class~="bg-[#EFFF00]"], [class~="bg-[var(--pastel-yellow)]"]),
+  :is([class~="hover:border-[var(--ink)]"], [class~="hover:border-(--ink)"]):not([class*="dark:hover:border-"]):hover,
+  :is([class~="focus:border-[var(--ink)]"], [class~="focus:border-(--ink)"]):not([class*="dark:focus:border-"]):focus,
+  [class~="focus-within:border-[var(--ink)]"]:not([class*="dark:focus-within:border-"]):focus-within {
+    border-color: var(--primary);
+  }
+
+  [class~="border-[var(--ink)]/40"]:not([class*="dark:border-"]),
+  [class*="hover:border-[var(--ink)]/"]:not([class*="dark:hover:border-"]):hover {
+    border-color: color-mix(in oklab, var(--primary) 40%, transparent);
+  }
+
+  [class~="ring-[var(--ink)]"]:not([class*="dark:ring-"], [class~="bg-[#EFFF00]"]) {
+    --tw-ring-color: var(--primary);
+  }
+
+  [class~="ring-[var(--ink)]/30"]:not([class*="dark:ring-"]),
+  :is([class*="focus:ring-[var(--ink)]"], [class*="focus:ring-(--ink)"]):focus,
+  [class*="focus-visible:ring-[var(--ink)]"]:focus-visible,
+  [class*="focus-within:ring-[var(--ink)]"]:not([class*="dark:focus-within:ring-"]):focus-within {
+    --tw-ring-color: color-mix(in oklab, var(--primary) 30%, transparent);
+  }
+
+  [class~="focus-visible:outline-[var(--ink)]"]:focus-visible {
+    outline-color: var(--primary);
+  }
+
+  [class~="accent-[var(--ink)]"] {
+    accent-color: var(--primary);
+  }
+}
+
+/* The grey hint in an empty field was 2.5:1. */
+.dark [class~="placeholder:text-zinc-500"]::placeholder {
+  color: var(--foreground-subtle);
+}
+
+/* Under the mouse: rows and quiet buttons that turn page-white in light mode hid their own white words.
+   A light button that stays light carries dark text and is left alone. */
+.dark :is([class~="hover:bg-white"], [class~="hover:bg-white/50"], [class~="hover:bg-white/60"], [class~="hover:bg-white/70"], [class~="hover:bg-white/80"],
+  [class*="hover:bg-gray-50"], [class*="hover:bg-gray-1"], [class~="hover:bg-gray-200"], [class*="hover:bg-slate-50"], [class*="hover:bg-slate-1"], [class~="hover:bg-slate-200"],
+  [class*="hover:bg-stone-50"], [class*="hover:bg-stone-1"], [class*="hover:bg-neutral-50"], [class*="hover:bg-neutral-1"], [class*="hover:bg-zinc-50"], [class*="hover:bg-zinc-1"]
+):not([class~="bg-white"], [class*="dark:hover:bg-"], [class*="text-gray-"], [class*="text-slate-"], [class*="text-stone-"], [class*="text-neutral-"], [class*="text-zinc-"], [class*="text-black"], [class*="text-[#"], [class*="text-[var(--ink)]"]):hover {
+  background-color: rgba(255, 255, 255, 0.08);
+}

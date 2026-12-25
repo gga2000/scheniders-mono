@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useCallback } from "react";
+import { useMemo, useState, useCallback, type CSSProperties } from "react";
 import { FinancialValue } from "@/components/ui/financial-value";
 import { motion, AnimatePresence } from "framer-motion";
 import { MapPin, Expand, ArrowUpDown, X, AlertTriangle, TrendingUp } from "lucide-react";
@@ -59,13 +59,24 @@ function countOrDash(n: number): string {
   return n > 0 ? formatCount(n) : "-";
 }
 
-function getHeatColor(count: number, max: number, scale: ColorScale): string {
-  if (count === 0) return scale[0];
-  if (max <= 0) return scale[1];
+/** A count's place on the scale: 0 for none, then 1 to 6. */
+function heatStep(count: number, max: number): number {
+  if (count === 0) return 0;
+  if (max <= 0) return 1;
   const logRatio = Math.log(count + 1) / Math.log(max + 1);
-  const idx = Math.min(Math.ceil(logRatio * (scale.length - 2)), scale.length - 2);
-  return scale[idx + 1];
+  return Math.min(Math.ceil(logRatio * 5), 5) + 1;
 }
+
+/** On a dark page the scale runs the other way, from the card's grey up to the status colour. */
+const DARK_STRENGTH = [0, 22, 34, 46, 58, 72, 88] as const;
+function darkHeat(scale: ColorScale, step: number): string {
+  return step === 0 ? "#3A3A3A" : `color-mix(in oklab, ${scale[5]} ${DARK_STRENGTH[step]}%, #2A2A2A)`;
+}
+/** The top of these scales is too bright for a white number. */
+const BRIGHT_AT_THE_TOP = new Set<SortKey>(["confirmed", "delivered", "completed", "new", "cancelled", "no_response", "suspended"]);
+
+/** Both themes' colour as variables: the class picks the one that applies. */
+const heatVars = (light: string, dark: string) => ({ "--heat": light, "--heat-dark": dark }) as CSSProperties;
 
 function getTextColor(count: number, max: number): string {
   if (count === 0) return "#94a3b8";
@@ -167,6 +178,8 @@ export function IraqMap({ orders, className, periodLabel }: IraqMapProps) {
         {IRAQ_GOVERNORATE_PATHS.map(path => {
           const stats = metricsMap.get(path.code);
           const count = stats ? (stats[colorByStatus] as number) : 0;
+          const step = heatStep(count, maxCount);
+          const darkInk = step > 4 && BRIGHT_AT_THE_TOP.has(colorByStatus) ? "#161513" : "#ffffff";
           const isHovered = hoveredGov === path.code;
           const isSelected = selectedGov === path.code;
 
@@ -175,11 +188,12 @@ export function IraqMap({ orders, className, periodLabel }: IraqMapProps) {
               {/* #9 — transition on fill for smooth color changes */}
               <path
                 d={path.d}
-                fill={getHeatColor(count, maxCount, activeScale)}
-                stroke={isSelected ? "#1e293b" : isHovered ? "#475569" : "#cbd5e1"}
                 strokeWidth={isSelected ? 2.5 : isHovered ? 2 : 1}
-                className="cursor-pointer"
-                style={{ transition: "fill 0.4s ease, stroke 0.2s ease, stroke-width 0.2s ease" }}
+                className={cn(
+                  "cursor-pointer fill-(--heat) dark:fill-(--heat-dark)",
+                  isSelected ? "stroke-[#1e293b] dark:stroke-white" : isHovered ? "stroke-[#475569] dark:stroke-[#d6d3d1]" : "stroke-[#cbd5e1] dark:stroke-[#1a1a1a]",
+                )}
+                style={{ ...heatVars(activeScale[step], darkHeat(activeScale, step)), transition: "fill 0.4s ease, stroke 0.2s ease, stroke-width 0.2s ease" }}
                 onMouseEnter={(e) => {
                   setHoveredGov(path.code);
                   if (stats) {
@@ -222,11 +236,10 @@ export function IraqMap({ orders, className, periodLabel }: IraqMapProps) {
                     y={large ? path.labelY - 6 : path.labelY}
                     textAnchor="middle"
                     dominantBaseline="central"
-                    fill={getTextColor(count, maxCount)}
                     fontSize={large ? 14 : 12}
                     fontWeight="bold"
-                    className="pointer-events-none select-none"
-                    style={{ textShadow: "0 1px 3px rgba(0,0,0,0.25)" }}
+                    className="pointer-events-none select-none fill-(--heat) dark:fill-(--heat-dark)"
+                    style={{ ...heatVars(getTextColor(count, maxCount), darkInk), textShadow: "0 1px 3px rgba(0,0,0,0.25)" }}
                   >
                     {formatCount(count)}
                   </text>
@@ -236,11 +249,10 @@ export function IraqMap({ orders, className, periodLabel }: IraqMapProps) {
                       y={path.labelY + 10}
                       textAnchor="middle"
                       dominantBaseline="central"
-                      fill={getTextColor(count, maxCount)}
                       fontSize={8}
                       fontWeight="500"
-                      className="pointer-events-none select-none"
-                      style={{ textShadow: "0 1px 2px rgba(0,0,0,0.2)", opacity: 0.9 }}
+                      className="pointer-events-none select-none fill-(--heat) dark:fill-(--heat-dark)"
+                      style={{ ...heatVars(getTextColor(count, maxCount), darkInk), textShadow: "0 1px 2px rgba(0,0,0,0.2)", opacity: 0.9 }}
                     >
                       {stats ? (isRTL ? stats.nameAr : stats.nameEn) : ""}
                     </text>
@@ -319,7 +331,7 @@ export function IraqMap({ orders, className, periodLabel }: IraqMapProps) {
           <div className="flex items-center gap-1 justify-center">
             <span className="text-[10px] text-muted">{t("map.less")}</span>
             {activeScale.map((c, i) => (
-              <div key={i} className="w-3 h-2 rounded-sm" style={{ backgroundColor: c, transition: "background-color 0.4s ease" }} />
+              <div key={i} className="w-3 h-2 rounded-sm bg-(--heat) dark:bg-(--heat-dark)" style={{ ...heatVars(c, darkHeat(activeScale, i)), transition: "background-color 0.4s ease" }} />
             ))}
             <span className="text-[10px] text-muted">{t("map.more")}</span>
           </div>
@@ -346,7 +358,7 @@ export function IraqMap({ orders, className, periodLabel }: IraqMapProps) {
               className={cn(
                 "px-3 py-1.5 rounded-lg text-xs font-medium transition-all",
                 colorByStatus === "total"
-                  ? "bg-slate-800 text-white"
+                  ? "bg-slate-800 text-white dark:bg-primary dark:text-primary-foreground"
                   : "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300"
               )}
             >
@@ -359,7 +371,7 @@ export function IraqMap({ orders, className, periodLabel }: IraqMapProps) {
                 className={cn(
                   "px-3 py-1.5 rounded-lg text-xs font-medium transition-all flex items-center gap-1.5",
                   colorByStatus === s.key
-                    ? "bg-slate-800 text-white"
+                    ? "bg-slate-800 text-white dark:bg-primary dark:text-primary-foreground"
                     : "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300"
                 )}
               >
@@ -392,7 +404,7 @@ export function IraqMap({ orders, className, periodLabel }: IraqMapProps) {
               <div className="flex items-center gap-1 mt-3 justify-center">
                 <span className="text-[10px] text-muted">{t("map.less")}</span>
                 {activeScale.map((c, i) => (
-                  <div key={i} className="w-4 h-3 rounded-sm" style={{ backgroundColor: c, transition: "background-color 0.4s ease" }} />
+                  <div key={i} className="w-4 h-3 rounded-sm bg-(--heat) dark:bg-(--heat-dark)" style={{ ...heatVars(c, darkHeat(activeScale, i)), transition: "background-color 0.4s ease" }} />
                 ))}
                 <span className="text-[10px] text-muted">{t("map.more")}</span>
               </div>

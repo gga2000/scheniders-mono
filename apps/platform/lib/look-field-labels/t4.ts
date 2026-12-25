@@ -30,6 +30,7 @@ export const T4_LABELS: LookLabels = {
         moon_url: { en: "What rises behind it", ar: "الصورة اللي تطلع من وراها", ku: "ئەوەی لە پشتییەوە هەڵدێت" },
         start_budget: { en: "Amount at the start", ar: "المبلغ بالبداية", ku: "بڕی پارە لە سەرەتادا" },
         max_gifts: { en: "Gifts shown", ar: "عدد الهدايا", ku: "ژمارەی دیاری" },
+        letter_without_photo: { en: "No photo: show the first letter", ar: "إذا ماكو صورة، يطلع أول حرف من الاسم", ku: "ئەگەر وێنە نەبوو، یەکەم پیتی ناو دەردەکەوێت" },
     },
     options: {
         drip: { en: "Dripping", ar: "تقطر", ku: "دڵۆپاو" },

@@ -2,7 +2,7 @@
 // @vitest-environment jsdom
 
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render as rtlRender, screen, fireEvent, cleanup } from "@testing-library/react";
+import { render as rtlRender, screen, fireEvent, cleanup, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 /**
@@ -35,6 +35,7 @@ vi.mock("@/hooks/use-toast", () => ({
 }));
 
 import { AutoForm } from "./auto-form";
+import { EditorShippedSettingsProvider } from "@/lib/editor-shipped-settings-context";
 import { getManifestEntry } from "@/lib/sections-manifest";
 import { DELIVERY_TIME_LABEL, DOOR_CHECK_LABELS } from "@scheniders/shared/service-promises";
 
@@ -111,6 +112,34 @@ describe("AutoForm", () => {
         ) as HTMLInputElement;
         fireEvent.change(input, { target: { value: "" } });
         expect(onChange).toHaveBeenCalledWith({ limit: 1 });
+    });
+
+    it("a number outside the range waits, and settles on the nearest one the section takes", () => {
+        const schema = z.object({ count: z.number().int().min(10).max(20) });
+        const onChange = vi.fn();
+        render(<AutoForm schema={schema} value={{ count: 12 }} onChange={onChange} />);
+        const input = screen.getByTestId("auto-form-root.count-input") as HTMLInputElement;
+        // On the way to "15": 1 alone is not a count this section takes.
+        fireEvent.change(input, { target: { value: "1" } });
+        expect(onChange).not.toHaveBeenCalled();
+        expect(input.value).toBe("1");
+        fireEvent.change(input, { target: { value: "15" } });
+        expect(onChange).toHaveBeenLastCalledWith({ count: 15 });
+        fireEvent.change(input, { target: { value: "99" } });
+        expect(onChange).toHaveBeenCalledTimes(1);
+        fireEvent.blur(input);
+        expect(onChange).toHaveBeenLastCalledWith({ count: 20 });
+        fireEvent.change(input, { target: { value: "11.6" } });
+        fireEvent.blur(input);
+        expect(onChange).toHaveBeenLastCalledWith({ count: 12 });
+    });
+
+    it("emptying a product a section requires keeps the section's props valid", () => {
+        const schema = z.object({ product_id: z.string() });
+        const onChange = vi.fn();
+        render(<AutoForm schema={schema} value={{ product_id: "gone" }} onChange={onChange} />);
+        fireEvent.click(screen.getByRole("button", { name: "Clear" }));
+        expect(onChange).toHaveBeenLastCalledWith({ product_id: "" });
     });
 
     it("shows an unset on/off setting as a switch that is off, not an add button", () => {
@@ -202,6 +231,42 @@ describe("AutoForm", () => {
         );
         fireEvent.click(screen.getByTestId("auto-form-reset-default"));
         expect(onChange).toHaveBeenCalledWith(defaults);
+    });
+
+    it("Reset keeps the store's look, which is no setting of the section", () => {
+        const entry = getManifestEntry("product_grid");
+        if (!entry) throw new Error("no product_grid");
+        const onChange = vi.fn();
+        render(<AutoForm schema={entry.schema} value={{ mode: "manual", look_id: "t2_volt" }} sectionType="product_grid" onChange={onChange} />);
+        fireEvent.click(screen.getByTestId("auto-form-reset-default"));
+        const back: unknown = onChange.mock.calls[0]?.[0];
+        expect(back).toEqual({ ...(entry.defaultProps as Record<string, unknown>), look_id: "t2_volt" });
+        // Back at the default, with only the look on top: nothing to reset.
+        cleanup();
+        render(<AutoForm schema={entry.schema} value={back} sectionType="product_grid" onChange={onChange} />);
+        expect(screen.queryByTestId("auto-form-reset-default")).toBeNull();
+    });
+
+    it("Reset puts back what the store's template ships for this section", async () => {
+        const entry = getManifestEntry("product_grid");
+        if (!entry) throw new Error("no product_grid");
+        const shipped = { mode: "auto", catalog_controls: true, look_id: "t2_volt" };
+        const instance = { id: "grid-1", type: "product_grid", enabled: true, base: { mode: "auto", look_id: "t2_volt" } };
+        const onChange = vi.fn();
+        const ask = vi.fn(async (id: string) => (id === "grid-1" ? shipped : null));
+        const form = (section: typeof instance) => (
+            <EditorShippedSettingsProvider value={ask}>
+                <AutoForm schema={entry.schema} value={section.base} sectionType="product_grid" sectionInstance={section} onChange={onChange} />
+            </EditorShippedSettingsProvider>
+        );
+        render(form(instance));
+        fireEvent.click(screen.getByTestId("auto-form-reset-default"));
+        await waitFor(() => expect(onChange).toHaveBeenCalledWith(shipped));
+        // A section the template doesn't place goes back to its own defaults.
+        cleanup();
+        render(form({ ...instance, id: "added" }));
+        fireEvent.click(screen.getByTestId("auto-form-reset-default"));
+        await waitFor(() => expect(onChange).toHaveBeenLastCalledWith({ ...(entry.defaultProps as Record<string, unknown>), look_id: "t2_volt" }));
     });
 
     it("hides Reset to default when props already equal the default (C2)", () => {
@@ -327,6 +392,26 @@ describe("AutoForm", () => {
         expect(current.tags.length).toBe(1);
     });
 
+    it("a list stops at the most and the fewest items its section takes", () => {
+        const schema = z.object({ tags: z.array(z.string()).min(1).max(2) });
+        const { rerender } = render(<AutoForm schema={schema} value={{ tags: ["a", "b"] }} onChange={() => {}} />);
+        const button = (name: string) => screen.getByTestId(`auto-form-root.tags-${name}`) as HTMLButtonElement;
+        expect(button("add").disabled).toBe(true);
+        expect(button("item-0-duplicate").disabled).toBe(true);
+        expect(button("item-0-remove").disabled).toBe(false);
+        expect(screen.getByTestId("auto-form-root.tags-full").textContent).toContain("Remove one");
+        expect(screen.getByTestId("auto-form-root.tags-array").textContent).toContain("2 of 2");
+
+        rerender(
+            <QueryClientProvider client={new QueryClient()}>
+                <AutoForm schema={schema} value={{ tags: ["a"] }} onChange={() => {}} />
+            </QueryClientProvider>,
+        );
+        expect(button("add").disabled).toBe(false);
+        expect(button("item-0-remove").disabled).toBe(true);
+        expect(screen.queryByTestId("auto-form-root.tags-full")).toBeNull();
+    });
+
     it("I18nString object renders <I18nStringInput />", () => {
         const i18nSchema = z
             .object({
@@ -400,6 +485,23 @@ describe("AutoForm", () => {
         expect(screen.getByTestId("auto-form-root.image_url-preview")).toBeTruthy();
         expect(screen.getByTestId("auto-form-root.image_url-upload")).toBeTruthy();
         expect(screen.getByTestId("auto-form-root.image_url-url")).toBeTruthy();
+    });
+
+    it("takes a photo the merchant uploaded out again, also where the section always has the field", () => {
+        // An upload's address means nothing to a merchant, so its link box
+        // is hidden and could not be emptied.
+        const upload = "https://x.supabase.co/storage/v1/object/public/tenant-assets/t/section-1.jpg";
+        const onChange = vi.fn();
+        render(
+            <AutoForm
+                schema={z.object({ image_url: z.string().describe("image") })}
+                value={{ image_url: upload }}
+                onChange={onChange}
+            />,
+        );
+        expect(screen.queryByTestId("auto-form-root.image_url-url")).toBeNull();
+        fireEvent.click(screen.getByTestId("auto-form-root.image_url-remove"));
+        expect(onChange).toHaveBeenCalledWith({ image_url: "" });
     });
 
     it("optional field unset shows Set affordance", () => {

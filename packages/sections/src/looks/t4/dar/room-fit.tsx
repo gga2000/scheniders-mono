@@ -71,6 +71,7 @@ const definition: SectionDefinition<Props> = {
   valid_on: ["home", "product"],
   schema,
   defaultProps,
+  drawsSize: true,
   render: RoomFitRender,
 };
 

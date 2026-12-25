@@ -298,7 +298,7 @@ export function PrimeProblemsTab({
               >
                 <PhoneCall className="h-3.5 w-3.5" aria-hidden="true" />
                 {t("prime.calls.button")}
-                <span className="tabular-nums opacity-70">{calls.length}</span>
+                <span className="tabular-nums opacity-70 dark:opacity-100">{calls.length}</span>
               </button>
             )}
             <WhatsAppChip />
@@ -367,7 +367,7 @@ export function PrimeProblemsTab({
                   >
                     {t(`prime.problems.kind.${kind}`)}
                     {count !== null && (
-                      <span className="tabular-nums opacity-70">{count}</span>
+                      <span className="tabular-nums opacity-70 dark:opacity-100">{count}</span>
                     )}
                   </button>
                 );
@@ -712,7 +712,7 @@ function ProblemRow({
       ? t("orders.prime.band.editRefused")
       : view.cancelRefusedAt !== null
         ? t("orders.prime.cancelRefused")
-        : (view.stepName ?? view.status);
+        : (view.stepName ?? t("orders.prime.band.sentTitle"));
   // Prime's step name often repeats the kind tag («مؤجل» twice): say it once.
   const what = step === t(`prime.problems.kind.${problem.kind}`) ? null : step;
   const cash = data.cash.get(problem.orderId);
@@ -803,7 +803,7 @@ function ProblemRow({
           <span className="flex items-center gap-1.5 font-mono text-xs text-muted">
             <bdi>#{order.order_id}</bdi>
             {view.caseId > 0 && (
-              <span className="text-[11px] opacity-70">
+              <span className="text-[11px] opacity-70 dark:opacity-100">
                 · {t("prime.row.case", { id: view.caseId })}
               </span>
             )}

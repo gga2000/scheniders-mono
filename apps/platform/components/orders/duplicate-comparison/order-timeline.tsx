@@ -79,7 +79,7 @@ export function OrderTimeline({
                       "absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full flex items-center justify-center",
                       shown
                         ? "bg-emerald-500 text-white"
-                        : "bg-gray-300 text-gray-600 dark:bg-[#444] dark:text-[#999]",
+                        : "bg-gray-300 text-gray-600 dark:bg-[#444] dark:text-[#D4D4D4]",
                     )}
                   >
                     {shown ? <Eye className="w-2.5 h-2.5" /> : <EyeOff className="w-2.5 h-2.5" />}

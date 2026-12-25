@@ -442,6 +442,7 @@ const defaultProps: Props = {
 
 const definition: SectionDefinition<Props> = {
   type: "pdp_direct_order",
+  anchor: "direct-order",
   category: "page",
   name: { en: "Direct order form", ar: "نموذج الطلب المباشر" },
   description: {

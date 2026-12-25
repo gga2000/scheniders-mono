@@ -35,7 +35,7 @@ export function NightHeader({ props, ctx, categories }: LookHeaderProps) {
           </button>
           <nav aria-label={t2String("menu", locale)} className="hidden gap-8 lg:flex">
             {bar.links.map((l) => (
-              <StoreLink key={l.href + l.label} href={l.href} className={cn(WORD, "whitespace-nowrap transition-colors hover:text-bk-primary")}>
+              <StoreLink key={l.href + l.label} href={l.href} className={cn(WORD, "whitespace-nowrap transition-colors hover:text-bk-primary-text")}>
                 {l.label}
               </StoreLink>
             ))}
@@ -56,7 +56,7 @@ export function NightHeader({ props, ctx, categories }: LookHeaderProps) {
           {props.show_cart && (
             <StoreLink href="/cart" className={cn(WORD, "gap-2")}>
               {t2String("cart", locale)}
-              {bar.count > 0 && <bdi className="font-bk-display text-[19px] font-bold tabular-nums text-bk-primary">{bar.count}</bdi>}
+              {bar.count > 0 && <bdi className="font-bk-display text-[19px] font-bold tabular-nums text-bk-primary-text">{bar.count}</bdi>}
             </StoreLink>
           )}
         </div>
@@ -105,7 +105,7 @@ export function NightFooter({ props, ctx }: LookFooterProps) {
             {f.name}
           </p>
           {f.tagline && (
-            <p data-i18n-field="tagline_i18n" className="mt-2 max-w-md font-bk-body text-[17px] leading-relaxed opacity-80">
+            <p data-i18n-field="tagline_i18n" className="mt-2 max-w-md font-bk-body text-[17px] leading-relaxed">
               {f.tagline}
             </p>
           )}
@@ -124,7 +124,7 @@ export function NightFooter({ props, ctx }: LookFooterProps) {
           <div className="mt-10 grid grid-cols-2 gap-x-6 gap-y-8 lg:grid-cols-4">
             {f.columns.map((c) => (
               <nav key={c.heading} aria-label={c.heading}>
-                <p className="font-bk-body text-[13px] opacity-80">{c.heading}</p>
+                <p className="font-bk-body text-[13px]">{c.heading}</p>
                 {c.links.map((l) => (
                   <StoreLink key={l.href} href={l.href} className="flex min-h-11 items-center font-bk-body text-[15px] hover:underline">
                     {l.label}
@@ -132,10 +132,10 @@ export function NightFooter({ props, ctx }: LookFooterProps) {
                 ))}
               </nav>
             ))}
-            <FactLines facts={f} className="font-bk-body text-sm leading-relaxed opacity-80" linkClassName="border border-current" />
+            <FactLines facts={f} className="font-bk-body text-sm leading-relaxed" linkClassName="border border-current" />
           </div>
           <Newsletter props={props} ctx={ctx} />
-          <p className="mt-10 flex flex-wrap justify-between gap-2 font-bk-body text-[13px] opacity-80">
+          <p className="mt-10 flex flex-wrap justify-between gap-2 font-bk-body text-[13px]">
             <span>{f.rights}</span>
             {f.cod && <span>{t2String("cod", locale)}</span>}
           </p>

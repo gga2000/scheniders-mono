@@ -30,7 +30,7 @@ function EnamelCard({ product, locale, priority, lowStockThreshold }: LookCardPr
         <CardClip product={product} locale={locale} />
       </div>
       <div className="h-3 bg-bk-surface-alt shadow-[0_5px_7px_-2px_rgb(0_0_0/0.22)]" aria-hidden="true" />
-      <p className="en-plate relative z-[1] mx-auto -mt-1.5 whitespace-nowrap px-5 py-2 font-bk-display text-[19px] font-bold leading-[1.35] tabular-nums text-bk-primary lg:px-7 lg:text-[26px]">
+      <p className="en-plate relative z-[1] mx-auto -mt-1.5 whitespace-nowrap px-5 py-2 font-bk-display text-[19px] font-bold leading-[1.35] tabular-nums text-bk-primary-text lg:px-7 lg:text-[26px]">
         <bdi>{price.amount}</bdi> <span className="font-bk-body text-[11px] font-medium">{price.currency}</span>
       </p>
       <div className="flex flex-1 flex-col items-center px-3 pb-5 pt-2.5 text-center">
@@ -39,7 +39,7 @@ function EnamelCard({ product, locale, priority, lowStockThreshold }: LookCardPr
             <s>
               <bdi>{formatPrice(product.compare_at_price ?? 0, locale)}</bdi>
             </s>{" "}
-            <bdi className="font-bold text-bk-primary">{formatPercent(f.off, locale)}</bdi>
+            <bdi className="font-bold text-bk-primary-text">{formatPercent(f.off, locale)}</bdi>
           </p>
         )}
         <h3 className="line-clamp-2 font-bk-body text-[15px] font-semibold leading-[1.6] text-bk-ink lg:text-[17px]">
@@ -48,7 +48,7 @@ function EnamelCard({ product, locale, priority, lowStockThreshold }: LookCardPr
           </StoreLink>
         </h3>
         {(f.soldOut || f.low) && (
-          <p className="font-bk-body text-[12.5px] font-bold text-bk-primary">{f.soldOut ? t2String("sold_out", locale) : t2String("left", locale, { n: f.left })}</p>
+          <p className="font-bk-body text-[12.5px] font-bold text-bk-primary-text">{f.soldOut ? t2String("sold_out", locale) : t2String("left", locale, { n: f.left })}</p>
         )}
         <span className="relative z-10 mt-auto pt-3">
           {f.soldOut || f.needsChoice ? (
@@ -74,11 +74,11 @@ export const enamelGrid: LookGrid = {
   Card: EnamelCard,
   gridClassName: "-mx-4 grid grid-cols-2 gap-px lg:mx-0 lg:grid-cols-4",
   boxClassName: WIDE_BOX,
-  moreClassName: "en-plate min-h-16 px-10 font-bk-display text-[22px] font-bold text-bk-primary",
+  moreClassName: "en-plate min-h-16 px-10 font-bk-display text-[22px] font-bold text-bk-primary-text",
   Heading: ({ heading, subheading, locale }) => (
-    <div className={cn("mb-7 mt-10 px-5 text-center lg:mb-12 lg:mt-20", flow(locale))}>
+    <div className={cn(flow(locale), "mb-7 mt-10 px-5 text-center lg:mb-12 lg:mt-20")}>
       {heading && (
-        <h2 data-i18n-field="heading_i18n" className="text-balance font-bk-display text-[40px] font-bold leading-[1.4] text-bk-primary lg:text-[68px]">
+        <h2 data-i18n-field="heading_i18n" className="text-balance font-bk-display text-[40px] font-bold leading-[1.4] text-bk-primary-text lg:text-[68px]">
           {heading}
         </h2>
       )}
@@ -92,10 +92,10 @@ export const enamelGrid: LookGrid = {
   CategoryHead: ({ ctx }) => {
     const { locale } = ctx.runtime;
     return (
-      <div className={cn("-mx-4 mb-6 overflow-hidden text-center lg:mx-0", flow(locale))}>
+      <div className={cn(flow(locale), "-mx-4 mb-6 overflow-hidden text-center lg:mx-0")}>
         <Paint look="enamel" css={ENAMEL_PARTS} />
         <div className="en-wall px-5 pb-12 pt-14 [--tile:48px] lg:pb-20 lg:pt-20 lg:[--tile:72px]">
-        <h1 className="en-plate en-swing mx-auto w-fit max-w-full px-12 py-3 font-bk-display text-[40px] font-bold leading-[1.5] text-bk-primary lg:px-20 lg:text-[80px]">{ctx.category?.name}</h1>
+        <h1 className="en-plate en-swing mx-auto w-fit max-w-full px-12 py-3 font-bk-display text-[40px] font-bold leading-[1.5] text-bk-primary-text lg:px-20 lg:text-[80px]">{ctx.category?.name}</h1>
         {ctx.category?.description && <p className="mx-auto mt-5 max-w-prose font-bk-body text-[16px] leading-relaxed text-bk-ink">{ctx.category.description}</p>}
         </div>
         <div className="en-floor h-[44px] border-t-[3px] border-bk-primary" aria-hidden="true" />

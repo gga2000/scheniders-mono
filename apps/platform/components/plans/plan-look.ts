@@ -16,7 +16,7 @@ export const PLAN_INK_MUTED = "text-stone-400";
 /** The upgrade button on the ink surface: an accent fill. */
 export const PLAN_BUTTON_ON_INK =
     "bg-(--nav-accent) text-(--nav-accent-fg) transition-[filter] hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--nav-accent)";
-/** The upgrade button on a light surface: ink with accent words. A link with it also takes data-plan-button (app/globals.css keeps its look in dark). */
+/** The upgrade button on a light surface: ink with accent words. */
 export const PLAN_BUTTON = "bg-(--ink) text-(--nav-accent) transition-colors hover:bg-(--ink-hover) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ink)";
 /** The quiet second button on a soft card (Home's .pastel-card-yellow / -pink). */
 export const PLAN_BUTTON_SOFT = "bg-white/85 text-foreground transition-colors hover:bg-white dark:bg-white/10 dark:hover:bg-white/15";

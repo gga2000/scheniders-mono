@@ -29,8 +29,10 @@ export interface CheckoutReceipt {
   agreed: { total: number; deliveryFee: number } | null;
   /** The lines of the order just placed. */
   placed: CartItem[] | null;
+  /** Its number, for the order button. */
+  number: string;
 }
 
-export const EMPTY_RECEIPT: CheckoutReceipt = { referral: 0, points: 0, credit: 0, agreed: null, placed: null };
+export const EMPTY_RECEIPT: CheckoutReceipt = { referral: 0, points: 0, credit: 0, agreed: null, placed: null, number: "" };
 
 export const useCheckoutReceipt = create<CheckoutReceipt>()(() => EMPTY_RECEIPT);

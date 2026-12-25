@@ -14,7 +14,7 @@
 // Under every step: «تريد نساعدك بالإعداد؟», our team calls and sets it up.
 // =====================================================================
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useState, type CSSProperties } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import {
@@ -168,10 +168,10 @@ export function OnboardingWizard({
             ? industries.find((i) => i.id === vertical)?.name ?? vertical
             : undefined;
         // Niche → content pack: the words, the starter categories and the
-        // attributes; the template is only the look.
+        // attributes, as the chosen template words them.
         const signupPackId = vertical && vertical === signupIndustryId ? packIdFor(businessTypes) : undefined;
         const pack = resolveContentPack(signupPackId ?? industryName);
-        const taxonomy = starterTaxonomy(pack.id);
+        const taxonomy = starterTaxonomy(pack.id, templateId);
         // The pack's attributes, then the ready sets for what the store sells
         // (a key both name is written once).
         const attributeDefs = mergeAttributeSets(
@@ -371,7 +371,7 @@ function StepHeader({ step, isAr, t }: { step: Step; isAr: boolean; t: TFn }) {
                             {label}
                         </span>
                         {i < steps.length - 1 && (
-                            <span className="mx-1 text-muted-foreground/50">{isAr ? "←" : "→"}</span>
+                            <span className="mx-1 text-muted-foreground/50 dark:text-muted-foreground">{isAr ? "←" : "→"}</span>
                         )}
                     </li>
                 );
@@ -424,8 +424,8 @@ function IntentStep({
                                 )}
                             >
                                 <span
-                                    className="flex h-9 w-9 items-center justify-center rounded-lg"
-                                    style={{ backgroundColor: `${color}18`, color }}
+                                    className="flex h-9 w-9 items-center justify-center rounded-lg bg-(--trade-soft) text-(--trade) dark:bg-[color-mix(in_oklab,var(--trade)_30%,transparent)] dark:text-[color-mix(in_oklab,var(--trade)_45%,white)]"
+                                    style={{ "--trade": color, "--trade-soft": `${color}18` } as CSSProperties}
                                 >
                                     <Icon className="h-4.5 w-4.5" />
                                 </span>

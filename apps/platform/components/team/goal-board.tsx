@@ -172,7 +172,7 @@ function GoalLine({ row, onDelete }: { row: GoalRow; onDelete: () => void }) {
                     type="button"
                     onClick={() => setConfirming(true)}
                     aria-label={t("team.goals.delete")}
-                    className="justify-self-end p-2 rounded-lg text-[#6F6F6F] hover:text-rose-600 hover:bg-[#F5F2EC] dark:hover:bg-white/5 transition-colors"
+                    className="justify-self-end p-2 rounded-lg text-[#6F6F6F] dark:text-gray-400 hover:text-rose-600 hover:bg-[#F5F2EC] dark:hover:bg-white/5 transition-colors"
                 >
                     <Trash2 className="w-4 h-4" aria-hidden="true" />
                 </button>
@@ -233,7 +233,7 @@ export function GoalBoard({ rows, employees, loading, goalsFailed, progressFaile
                         <div key={period}>
                             <h3 className="flex items-baseline gap-2 border-b border-[#F0ECE4] dark:border-white/5 pb-2 text-sm font-semibold text-[#1E1E1E] dark:text-white">
                                 {t(PERIOD_KEYS[period])}
-                                <span className="text-xs font-medium text-[#6F6F6F]">{t(`team.goals.window.${period}`)}</span>
+                                <span className="text-xs font-medium text-[#6F6F6F] dark:text-gray-400">{t(`team.goals.window.${period}`)}</span>
                             </h3>
                             <ul className="divide-y divide-[#F0ECE4] dark:divide-white/5">
                                 {group.map((row) => <GoalLine key={row.goal.id} row={row} onDelete={() => onDelete(row.goal.id)} />)}

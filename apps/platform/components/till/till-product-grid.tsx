@@ -474,7 +474,7 @@ function StockTag({ product }: { product: TillProduct }) {
         <span
             className={cn(
                 "shrink-0 rounded-full text-xs tabular-nums",
-                out ? "bg-[#FDE7EA] px-2 py-0.5 font-bold text-[#991B1B]" : low ? "bg-[#FEF3C7] px-2 py-0.5 font-bold text-[#92400E]" : "font-medium text-muted",
+                out ? "bg-[#FDE7EA] px-2 py-0.5 font-bold text-[#991B1B] dark:bg-rose-500/15 dark:text-rose-300" : low ? "bg-[#FEF3C7] px-2 py-0.5 font-bold text-[#92400E] dark:bg-amber-500/15 dark:text-amber-300" : "font-medium text-muted",
             )}
         >
             <bdi>{allInCart ? t("till.sell.allInCart") : out ? t("till.sell.out") : t("till.sell.left", { n: product.available })}</bdi>
