@@ -308,7 +308,8 @@
        "aspect": "square",
        "low_stock_threshold": 5,
        "stage_tint": false,
-       "look": "plain"
+       "look": "stage",
+       "letter_without_photo": true
       }
      },
      {
@@ -352,7 +353,8 @@
        },
        "show_quantity_picker": true,
        "sticky_on_mobile": true,
-       "show_price_breaks": true
+       "show_price_breaks": true,
+       "bar_shows_product": true
       }
      },
      {
@@ -371,31 +373,6 @@
      },
      {
       "id": "product-6",
-      "type": "product_grid",
-      "enabled": true,
-      "base": {
-       "mode": "auto",
-       "query": {
-        "sort": "bestsellers",
-        "limit": 5,
-        "exclude_out_of_stock": true
-       },
-       "manual_product_ids": [],
-       "pinned_product_ids": [],
-       "heading_i18n": {
-        "ar": "يكمّل المكتب",
-        "en": "Goes on the same desk",
-        "ku": "مێزەکە تەواو دەکات"
-       },
-       "enable_filters": false,
-       "scribble_color": "butter",
-       "card_style": "catalog",
-       "look_id": "t2_nightdesk",
-       "low_stock_threshold": 3
-      }
-     },
-     {
-      "id": "product-7",
       "type": "accordion_richtext",
       "enabled": true,
       "base": {
@@ -438,6 +415,31 @@
        ],
        "layout": "quiet",
        "column": true
+      }
+     },
+     {
+      "id": "product-7",
+      "type": "product_grid",
+      "enabled": true,
+      "base": {
+       "mode": "auto",
+       "query": {
+        "sort": "bestsellers",
+        "limit": 5,
+        "exclude_out_of_stock": true
+       },
+       "manual_product_ids": [],
+       "pinned_product_ids": [],
+       "heading_i18n": {
+        "ar": "يكمّل المكتب",
+        "en": "Goes on the same desk",
+        "ku": "مێزەکە تەواو دەکات"
+       },
+       "enable_filters": false,
+       "scribble_color": "butter",
+       "card_style": "catalog",
+       "look_id": "t2_nightdesk",
+       "low_stock_threshold": 3
       }
      }
     ]

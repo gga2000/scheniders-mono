@@ -16,8 +16,9 @@
 import type { StoreTemplate } from "../types";
 import { makeSectionFactory } from "../common";
 import { electronicsPack } from "../content-packs/electronics";
+import { NIGHTDESK_DETAILS, t } from "./details";
 import { PROMISES, lookPages, lookProducts, quietPromoBar } from "./pages";
-import { num, t, text, tradePack } from "./trade";
+import { tradePack } from "./trade";
 
 export const NIGHTDESK_ID = "t2_nightdesk";
 const s = makeSectionFactory(NIGHTDESK_ID);
@@ -41,15 +42,7 @@ const adaptPack = tradePack({
         ["chairs", "كراسي", "Chairs"],
         ["controllers", "يدّات", "Controllers"],
     ],
-    attributes: [
-        text("cpu", "المعالج", "Processor", 1),
-        num("ram_gb", "الرام", "Memory", "كيكا", "GB", 256, 2),
-        num("storage_gb", "الخزن", "Storage", "كيكا", "GB", 8000, 3),
-        num("screen_in", "حجم الشاشة", "Screen size", "إنج", "in", 65, 4),
-        num("refresh_hz", "سرعة الشاشة", "Refresh rate", "هرتز", "Hz", 540, 5),
-        num("weight_g", "الوزن", "Weight", "غرام", "g", 40000, 6),
-        text("connection", "الربط", "Connection", 7),
-    ],
+    attributes: NIGHTDESK_DETAILS,
 });
 const pack = adaptPack(electronicsPack);
 

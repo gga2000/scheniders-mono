@@ -3816,6 +3816,8 @@ export const en: Record<string, string> = {
     "attributes.value.noTaxonomy": "You haven't defined any attributes yet.",
     "attributes.value.defineThem": "Define them",
     "attributes.value.manage": "Edit the specs list",
+    "attributes.look.offer": "Your store's look has a place for these too. Tap the ones you need:",
+    "attributes.look.failed": "It wasn't added. Try again.",
     "attributes.cars.all": "All cars",
     "attributes.cars.from": "From",
     "attributes.cars.to": "To",

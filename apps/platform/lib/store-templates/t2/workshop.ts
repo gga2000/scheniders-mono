@@ -12,8 +12,9 @@
 import type { StoreTemplate } from "../types";
 import { makeSectionFactory } from "../common";
 import { generalPack } from "../content-packs/general";
+import { WORKSHOP_DETAILS, t } from "./details";
 import { PROMISES, lookPages, lookProducts, quietPromoBar } from "./pages";
-import { num, t, text, tradePack } from "./trade";
+import { tradePack } from "./trade";
 
 export const WORKSHOP_ID = "t2_workshop";
 const s = makeSectionFactory(WORKSHOP_ID);
@@ -37,13 +38,7 @@ const adaptPack = tradePack({
         ["plumbing", "صحيات", "Plumbing"],
         ["paint", "أصباغ", "Paint"],
     ],
-    attributes: [
-        num("power_w", "القوة", "Power", "واط", "W", 5000, 1),
-        num("voltage_v", "الفولتية", "Voltage", "فولت", "V", 400, 2),
-        text("size", "القياس", "Size", 3),
-        text("material", "المادة", "Material", 4),
-        text("pieces", "القطع", "Pieces", 5),
-    ],
+    attributes: WORKSHOP_DETAILS,
 });
 const pack = adaptPack(generalPack);
 

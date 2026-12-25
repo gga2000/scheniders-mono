@@ -275,7 +275,8 @@
        "aspect": "square",
        "low_stock_threshold": 5,
        "stage_tint": false,
-       "look": "plain"
+       "look": "stage",
+       "letter_without_photo": true
       }
      },
      {
@@ -319,7 +320,8 @@
        },
        "show_quantity_picker": true,
        "sticky_on_mobile": true,
-       "show_price_breaks": true
+       "show_price_breaks": true,
+       "bar_shows_product": true
       }
      },
      {
@@ -338,49 +340,6 @@
      },
      {
       "id": "product-6",
-      "type": "spec_compare",
-      "enabled": true,
-      "base": {
-       "heading_i18n": {
-        "ar": "قارنه ويا غيره",
-        "en": "Compare it",
-        "ku": "بەراوردی بکە"
-       },
-       "subheading_i18n": {
-        "ar": "حطهم جنب بعض وشوف الفرق",
-        "en": "Put them side by side and see",
-        "ku": "بیانخە تەنیشت یەک و جیاوازییەکە ببینە"
-       },
-       "product_ids": []
-      }
-     },
-     {
-      "id": "product-7",
-      "type": "product_grid",
-      "enabled": true,
-      "base": {
-       "mode": "auto",
-       "query": {
-        "sort": "bestsellers",
-        "limit": 5,
-        "exclude_out_of_stock": true
-       },
-       "manual_product_ids": [],
-       "pinned_product_ids": [],
-       "heading_i18n": {
-        "ar": "هم شوف",
-        "en": "Also look at",
-        "ku": "ئەمانەش ببینە"
-       },
-       "enable_filters": false,
-       "scribble_color": "butter",
-       "card_style": "catalog",
-       "look_id": "t2_volt",
-       "low_stock_threshold": 3
-      }
-     },
-     {
-      "id": "product-8",
       "type": "accordion_richtext",
       "enabled": true,
       "base": {
@@ -423,6 +382,49 @@
        ],
        "layout": "quiet",
        "column": true
+      }
+     },
+     {
+      "id": "product-7",
+      "type": "spec_compare",
+      "enabled": true,
+      "base": {
+       "heading_i18n": {
+        "ar": "قارنه ويا غيره",
+        "en": "Compare it",
+        "ku": "بەراوردی بکە"
+       },
+       "subheading_i18n": {
+        "ar": "حطهم جنب بعض وشوف الفرق",
+        "en": "Put them side by side and see",
+        "ku": "بیانخە تەنیشت یەک و جیاوازییەکە ببینە"
+       },
+       "product_ids": []
+      }
+     },
+     {
+      "id": "product-8",
+      "type": "product_grid",
+      "enabled": true,
+      "base": {
+       "mode": "auto",
+       "query": {
+        "sort": "bestsellers",
+        "limit": 5,
+        "exclude_out_of_stock": true
+       },
+       "manual_product_ids": [],
+       "pinned_product_ids": [],
+       "heading_i18n": {
+        "ar": "هم شوف",
+        "en": "Also look at",
+        "ku": "ئەمانەش ببینە"
+       },
+       "enable_filters": false,
+       "scribble_color": "butter",
+       "card_style": "catalog",
+       "look_id": "t2_volt",
+       "low_stock_threshold": 3
       }
      }
     ]

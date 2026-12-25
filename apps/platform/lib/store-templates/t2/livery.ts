@@ -12,12 +12,12 @@
 // to the merchant, who answers it.
 // =====================================================================
 
-import { CAR_FIT_KEY } from "@scheniders/shared";
 import type { StoreTemplate } from "../types";
 import { makeSectionFactory } from "../common";
 import { generalPack } from "../content-packs/general";
+import { LIVERY_DETAILS, t } from "./details";
 import { PROMISES, lookPages, lookProducts, quietPromoBar } from "./pages";
-import { num, t, text, tradePack } from "./trade";
+import { tradePack } from "./trade";
 
 export const LIVERY_ID = "t2_livery";
 const s = makeSectionFactory(LIVERY_ID);
@@ -41,13 +41,7 @@ const adaptPack = tradePack({
         ["tyres", "تايرات", "Tyres"],
         ["cleaning", "تنظيف", "Cleaning"],
     ],
-    attributes: [
-        text(CAR_FIT_KEY, "يركب على", "Fits", 1),
-        num("voltage_v", "الكهرباء", "Voltage", "فولت", "V", 240, 2),
-        num("power_w", "القوة", "Power", "واط", "W", 2000, 3),
-        text("material", "المادة", "Material", 4),
-        text("pieces", "القطع", "Pieces", 5),
-    ],
+    attributes: LIVERY_DETAILS,
 });
 const pack = adaptPack(generalPack);
 

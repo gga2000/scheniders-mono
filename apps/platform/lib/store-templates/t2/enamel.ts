@@ -14,8 +14,9 @@
 import type { StoreTemplate } from "../types";
 import { makeSectionFactory } from "../common";
 import { generalPack } from "../content-packs/general";
+import { ENAMEL_DETAILS, t } from "./details";
 import { PROMISES, lookPages, lookProducts, quietPromoBar } from "./pages";
-import { num, t, text, tradePack } from "./trade";
+import { tradePack } from "./trade";
 
 export const ENAMEL_ID = "t2_enamel";
 const s = makeSectionFactory(ENAMEL_ID);
@@ -38,13 +39,7 @@ const adaptPack = tradePack({
         ["cleaning", "تنظيف", "Cleaning"],
         ["cooling", "تبريد وتدفئة", "Cooling and heating"],
     ],
-    attributes: [
-        num("capacity_l", "السعة", "Capacity", "لتر", "L", 1000, 1),
-        num("load_kg", "تشيل", "Load", "كيلو", "kg", 30, 2),
-        num("power_w", "القوة", "Power", "واط", "W", 5000, 3),
-        num("noise_db", "الصوت", "Noise", "ديسيبل", "dB", 100, 4),
-        text("warranty", "الكفالة", "Warranty", 5),
-    ],
+    attributes: ENAMEL_DETAILS,
 });
 const pack = adaptPack(generalPack);
 

@@ -4263,6 +4263,8 @@ export const ar: Record<string, string> = {
     "attributes.value.noTaxonomy": "لحد هسه ما عرّفت أي خاصية.",
     "attributes.value.defineThem": "عرّفها",
     "attributes.value.manage": "عدّل قائمة المواصفات",
+    "attributes.look.offer": "شكل متجرك بيه مكان لهاي التفاصيل هم. اضغط على اللي تحتاجه:",
+    "attributes.look.failed": "ما انضاف. جرّب مرة ثانية.",
     "attributes.cars.all": "كل السيارات",
     "attributes.cars.from": "من",
     "attributes.cars.to": "لحد",

@@ -17,6 +17,7 @@ const notes = {
 const watts = { id: "def-watts", key: "watts", kind: "range", name_i18n: { en: "Power" }, unit_i18n: { en: "W" }, range_min: 1, range_max: 3000 };
 const cars = { id: "def-cars", key: "fits_car", kind: "text", name_i18n: { en: "Fits these cars" } };
 vi.mock("@/hooks/use-product-attributes-query", () => ({ useAttributeDefsQuery: () => ({ data: [notes, watts, cars], refetch: vi.fn() }) }));
+vi.mock("@/hooks/use-store-looks", () => ({ useStoreLooks: () => [] }));
 
 afterEach(cleanup);
 
