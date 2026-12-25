@@ -11,6 +11,8 @@ import { formatOrderNamedDateTime } from "@/lib/order-format-utils";
 import { isWhatsAppSlot, type WhatsAppSlot } from "@/lib/whatsapp-contact";
 import { cn } from "@/lib/utils";
 import { AfterSaleLossChip } from "../after-sale-loss-chip";
+import { SelfConfirmedChip } from "../card/self-confirmed-chip";
+import { OrderPageLink } from "../order-page-link";
 import type { OrderDetailsView } from "../order-details/use-order-details-model";
 import { OrderWindowCode } from "./order-window-code";
 import { OrderWindowSource } from "./order-window-source";
@@ -140,6 +142,7 @@ export function OrderWindowRail({ m }: { m: OrderDetailsView }) {
                             {t("orderWindow.block")}
                         </button>
                     ) : null}
+                    <SelfConfirmedChip order={order} />
                     <AfterSaleLossChip phone={order.phone} />
                 </div>
                 <div
@@ -153,6 +156,7 @@ export function OrderWindowRail({ m }: { m: OrderDetailsView }) {
                     {phoneRow("primary", order.phone)}
                     {phoneRow("secondary", order.secondary_phone)}
                 </div>
+                <OrderPageLink order={order} />
             </section>
 
             {/* Address */}
