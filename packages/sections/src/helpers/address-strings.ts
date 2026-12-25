@@ -19,6 +19,8 @@ export const ADDRESS_STRINGS = {
   whereIs: { en: "Which governorate is {area} in?", ar: "{area} بأي محافظة؟", ku: "{area} لە کام پارێزگایە؟" },
   where: { en: "Which governorate?", ar: "بأي محافظة؟", ku: "لە کام پارێزگایە؟" },
   inSeveral: { en: "There is more than one. Pick it once.", ar: "موجود بأكثر من وحدة، اختار مرة وحدة.", ku: "لە زیاتر لە یەکێکدا هەیە، یەک جار هەڵیبژێرە." },
+  /** Our list has one, and there may be others. */
+  mayBeSeveral: { en: "Pick it so the order goes to the right city.", ar: "اختارها حتى نوصّل الطلب صح.", ku: "هەڵیبژێرە تا داواکارییەکە بە دروستی بگات." },
   other: { en: "Another", ar: "غيرها", ku: "هی تر" },
   pick: { en: "Choose the governorate", ar: "اختار المحافظة", ku: "پارێزگا هەڵبژێرە" },
   /** What an order cannot go without. */

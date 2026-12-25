@@ -12773,18 +12773,15 @@ export type Database = {
       }
       inv_phase: { Args: { p_status: string }; Returns: string }
       iraq_find_address: {
-        Args: {
-          p_governorate_code?: string
-          p_street?: string
-          p_text: string
-        }
+        Args: { p_street?: string; p_text: string }
         Returns: {
+          aside: boolean
           chars: number
+          common: boolean
           confidence: string
           district: string
           first_word: number
           governorate_code: string
-          in_street: boolean
           place: string
           words: number
         }[]

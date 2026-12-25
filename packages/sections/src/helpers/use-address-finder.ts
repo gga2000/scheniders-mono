@@ -4,9 +4,10 @@
 // The address box, from what the shopper types to where it is
 // =====================================================================
 // One text, written like telling a driver. The governorate it names is read
-// in the browser, so it shows on the weakest connection; the area is asked of
-// our Iraq places list when the shopper pauses. What is found goes into the
-// form's own governorate, so its delivery fee and day follow the text.
+// in the browser, so it shows on the weakest connection. When it names none,
+// its area is asked of our Iraq places list as the shopper pauses. What is
+// found goes into the form's own governorate, so its delivery fee and day
+// follow the text.
 //
 // It never stands between a shopper and their order: an area that is in
 // several governorates is asked about once, and when nothing is recognised or
@@ -71,7 +72,7 @@ interface Picked {
 
 interface Asking {
   reading: AddressReading;
-  /** The lookup's body, also its key; null when the text names no place. */
+  /** The lookup's body, also its key; null when there is nothing to ask. */
   query: string | null;
 }
 
@@ -81,7 +82,7 @@ function askingOf(reader: Reader, text: string, picked: Picked | null): Asking {
   const held = picked && picked.code !== said && reader.readAddress(picked.text).governorate === said ? picked.code : null;
   const reading = held ? { ...own, governorate: held, governorateName: resolveGovernorate(held)?.name ?? "", maybe: null } : own;
   const { where, street, governorate } = reading;
-  return { reading, query: where ? JSON.stringify({ where, street, governorate }) : null };
+  return { reading, query: where && !governorate ? JSON.stringify({ where, street }) : null };
 }
 
 /** One shopper's text grows and shrinks at its end: what was found in the shorter text is still in the longer one. */
@@ -127,6 +128,8 @@ export function useAddressFinder({ text, governorate, setGovernorate }: {
   const [picked, setPicked] = useState<Picked | null>(null);
   const [awake, setAwake] = useState(false);
   const [left, setLeft] = useState(false);
+  // What was written at the last pause: the card's words do not change with every letter.
+  const [rested, setRested] = useState("");
   // What this box put in the form. Any other governorate there came from
   // elsewhere (the shopper's last order, a draft): it settles an area that is
   // in several governorates, and it comes back when the text is wiped.
@@ -180,9 +183,12 @@ export function useAddressFinder({ text, governorate, setGovernorate }: {
   let answer: AddressAnswer | null = null;
   if (asking && reader && reader !== "failed") {
     const before = last && goesOn(last.where, where) ? last.places : null;
-    if (places !== undefined) answer = reader.settleAddress(asking.reading, places ?? [], known);
-    // Asked and not answered yet: what is already sure, and what was found so far.
-    else if (before || known || asking.reading.governorate) answer = reader.settleAddress(asking.reading, before ?? [], known);
+    if (asking.reading.governorate) {
+      const { where: area, street, landmark } = reader.readAddress(goesOn(rested, text) ? rested : "");
+      answer = reader.settleAddress({ ...asking.reading, where: area, street, landmark }, [], known);
+    } else if (places !== undefined) answer = reader.settleAddress(asking.reading, places ?? [], known);
+    // Asked and not answered yet: what was found so far.
+    else if (before || known) answer = reader.settleAddress(asking.reading, before ?? [], known);
   } else if (typed) {
     // Not read, or not yet: only what somebody chose.
     const sure = picked?.code ?? (reader === "failed" ? remembered : known);
@@ -196,10 +202,13 @@ export function useAddressFinder({ text, governorate, setGovernorate }: {
 
   const unanswered = query !== null && places === undefined;
   useEffect(() => {
-    if (!unanswered || query === null) return;
-    const timer = window.setTimeout(() => void ask(query, where), PAUSE_MS);
+    if (!typed) return;
+    const timer = window.setTimeout(() => {
+      setRested(text);
+      if (unanswered && query !== null) void ask(query, where);
+    }, PAUSE_MS);
     return () => window.clearTimeout(timer);
-  }, [unanswered, query, where, ask]);
+  }, [typed, text, unanswered, query, where, ask]);
 
   // Null: the form keeps what it has.
   let settled: GovernorateCode | "" | null = null;
@@ -226,6 +235,7 @@ export function useAddressFinder({ text, governorate, setGovernorate }: {
     leave: () => {
       if (!typed) return;
       setLeft(true);
+      setRested(text);
       // Also once more for an address the list did not answer about.
       if (query !== null && !places) void ask(query, where);
     },

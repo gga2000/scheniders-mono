@@ -12,17 +12,18 @@ const place = (governorate_code: string, name: string, chars: number, confidence
   place: name,
   district: null,
   confidence,
-  in_street: false,
+  aside: false,
   first_word: 1,
   words: name.split(" ").length,
   chars,
+  common: false,
 });
 
 let host: HTMLDivElement;
 let root: Root;
 let form: { governorate: string; settle: () => Promise<SettledAddress>; fill: (text: string, governorate: string) => void };
 /** What the places list was asked, and what it answers by the area's name. */
-let asked: { where: string; street: string; governorate: string | null }[];
+let asked: { where: string; street: string }[];
 let places: Record<string, FoundPlace[] | "down">;
 let promises: PromiseSettings;
 /** What was brought on the screen, by its words. */
@@ -122,14 +123,14 @@ afterEach(async () => {
 });
 
 describe("the address box", () => {
-  it("shows the governorate the text names before the places list answers, then the area", async () => {
+  it("shows the governorate the text names at once, the area when they pause, and asks no list", async () => {
     await open();
     await type("بغداد، الكرادة، قرب ساحة الحرية");
     expect(read()).toContain("بغداد");
     expect(read()).not.toContain("الكرادة");
     expect(form.governorate).toBe("BG");
     await pause();
-    expect(asked).toEqual([{ where: "الكرادة", street: "", governorate: "BG" }]);
+    expect(asked).toEqual([]);
     expect(read()).toContain("بغداد، الكرادة");
     expect(read()).toContain("قرب ساحة الحرية");
     expect(read()).toContain("يوصلك باجر، السبت 26 كانون الأول");
@@ -160,7 +161,7 @@ describe("the address box", () => {
     await pause();
     await type("الكرادة قرب ساحة الحرية");
     await pause();
-    expect(asked).toEqual([{ where: "الكرادة", street: "", governorate: null }]);
+    expect(asked).toEqual([{ where: "الكرادة", street: "" }]);
     expect(read()).toContain("بغداد، الكرادة");
     expect(form.governorate).toBe("BG");
   });
@@ -182,6 +183,18 @@ describe("the address box", () => {
     await pause();
     expect(read()).toContain("كركوك، حي العسكري");
     expect(form.governorate).toBe("KI");
+  });
+
+  it("asks about a common name even when the list knows only one place called so", async () => {
+    places["حي الأمل"] = [{ ...place("KRB", "حي الأمل", 3), common: true }];
+    await open();
+    await type("حي الأمل قرب المدرسة");
+    await pause();
+    expect(read()).toContain("حي الأمل بأي محافظة؟");
+    expect(read()).toContain("اختارها حتى نوصّل الطلب صح.");
+    expect(read()).not.toContain("موجود بأكثر من وحدة");
+    expect([...host.querySelectorAll("button")].map((b) => b.textContent)).toEqual(["كربلاء"]);
+    expect(await form.settle()).toEqual({ governorate: "", tellsMore: true });
   });
 
   it("waits until the shopper is done to say it knows nothing, then offers the whole list", async () => {

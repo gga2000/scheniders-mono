@@ -197,7 +197,8 @@ function Understood({ finder, locale, day, someoneElse, governorateField, govern
     card = (
       <PlaceCard
         large
-        title={[name, place].filter(Boolean).join(readsRtl(locale) ? "، " : ", ")}
+        // «بغداد الجديدة» says «بغداد» itself.
+        title={place?.startsWith(`${name} `) ? place : [name, place].filter(Boolean).join(readsRtl(locale) ? "، " : ", ")}
         sub={landmark}
         change={
           <GovernorateList {...list} value={governorate} className={CHANGE_LINK}>
@@ -212,8 +213,9 @@ function Understood({ finder, locale, day, someoneElse, governorateField, govern
     );
   } else {
     const area = shown.state === "ask" ? shown.word : null;
+    const several = shown.state === "ask" && shown.options.length > 1;
     card = (
-      <PlaceCard large title={area ? say("whereIs").replace("{area}", () => area) : say("where")} sub={area ? say("inSeveral") : null} locale={locale}>
+      <PlaceCard large title={area ? say("whereIs").replace("{area}", () => area) : say("where")} sub={area ? say(several ? "inSeveral" : "mayBeSeveral") : null} locale={locale}>
         {wrong}
         {shown.state === "ask" ? (
           <div className={cn("mt-3 flex flex-wrap gap-2", readingRowClass(locale))}>
