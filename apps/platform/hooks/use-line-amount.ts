@@ -5,7 +5,7 @@ import { useLanguage } from "@/hooks/use-language";
 import { formatIQD } from "@/lib/utils";
 
 type Line = UnitLine & { quantity: number; price?: number | null };
-type ProductUnit = { sell_unit?: string | null; unit_step?: number | null };
+export type ProductUnit = { sell_unit?: string | null; unit_step?: number | null };
 
 /**
  * How amounts and prices read (many-item board, idea 18): «×3» and the piece
