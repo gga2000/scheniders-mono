@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useCallback } from "react";
+import { useMemo, useState, useCallback, type ReactNode } from "react";
 import { FinancialValue } from "@/components/ui/financial-value";
 import { motion, AnimatePresence } from "framer-motion";
 import { MapPin, Expand, ArrowUpDown, X, AlertTriangle, TrendingUp } from "lucide-react";
@@ -15,7 +15,6 @@ import {
   DialogDescription,
 } from "@scheniders/ui/dialog";
 import { cn, formatCount, formatShare } from "@/lib/utils";
-import { PeriodTag } from "@/components/dashboard/period-tag";
 
 // Statuses to show in expanded breakdown
 const DISPLAY_STATUSES: { key: keyof GovernorateStats; i18nKey: string; color: string }[] = [
@@ -84,11 +83,11 @@ function deliverySuccessRate(stats: GovernorateStats): number | null {
 interface IraqMapProps {
   orders: GovernorateOrder[];
   className?: string;
-  /** The dashboard period the orders cover; Orders passes none (its list is the window). */
-  periodLabel?: string;
+  /** Another card in place of the small one, over the same figures; `open` opens the big map. */
+  card?: (map: { governorates: GovernorateStats[]; unknownCount: number; open: () => void }) => ReactNode;
 }
 
-export function IraqMap({ orders, className, periodLabel }: IraqMapProps) {
+export function IraqMap({ orders, className, card }: IraqMapProps) {
   const [isExpanded, setIsExpanded] = useState(false);
   const [selectedGov, setSelectedGov] = useState<string | null>(null);
   const [hoveredGov, setHoveredGov] = useState<string | null>(null);
@@ -262,7 +261,7 @@ export function IraqMap({ orders, className, periodLabel }: IraqMapProps) {
   return (
     <>
       {/* Compact Card View */}
-      <div
+      {card ? card({ governorates: metrics, unknownCount, open: () => setIsExpanded(true) }) : <div
         className={cn(
           "pastel-card p-5 h-full flex flex-col cursor-pointer group relative overflow-hidden",
           className
@@ -273,7 +272,7 @@ export function IraqMap({ orders, className, periodLabel }: IraqMapProps) {
           <div className="flex items-center gap-2">
             <MapPin className="w-4 h-4 text-rose-500" />
             <h3 className="text-sm font-semibold text-foreground">
-              {t("map.title")}<PeriodTag label={periodLabel} />
+              {t("map.title")}
             </h3>
           </div>
           <div className="flex items-center gap-2">
@@ -324,7 +323,7 @@ export function IraqMap({ orders, className, periodLabel }: IraqMapProps) {
             <span className="text-[10px] text-muted">{t("map.more")}</span>
           </div>
         </div>
-      </div>
+      </div>}
 
       {/* Expanded Dialog View */}
       <Dialog open={isExpanded} onOpenChange={setIsExpanded}>

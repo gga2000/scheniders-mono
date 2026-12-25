@@ -37,4 +37,11 @@ describe("rolling number", () => {
         expect(ones.start).toBe(7.4);
         expect(ones.end).toBeCloseTo(9);
     });
+
+    it("settles a wheel that stands a hair past its digit, instead of turning it all the way round", () => {
+        const [, tens] = wheelTurns("62", "63", true, [2.1, 6.02]);
+        expect(tens.end).toBeCloseTo(6);
+        const [, falling] = wheelTurns("63", "62", false, [2.9, 5.98]);
+        expect(falling.end).toBeCloseTo(6);
+    });
 });

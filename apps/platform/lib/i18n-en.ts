@@ -7431,6 +7431,16 @@ export const en: Record<string, string> = {
     "map.deliveryRate": "Delivery Success Rate",
     "map.unknown": "No governorate",
     "map.withoutGovernorate": "{count} without a governorate",
+    "map.live.today": "Orders today",
+    "map.live.7d": "Orders, last 7 days",
+    "map.live.30d": "Orders, last 30 days",
+    "map.live.all": "All orders",
+    "map.live.newest": "Newest orders",
+    "map.live.everywhere": "From all over Iraq",
+    "map.live.places": "From {count} governorates",
+    "map.live.places.one": "From 1 governorate",
+    "map.live.empty": "{count} governorates with no orders",
+    "map.live.empty.one": "1 governorate with no orders",
 
     // ── Products — Grid Density & Grouping ──
     "products.density.title": "Density",
