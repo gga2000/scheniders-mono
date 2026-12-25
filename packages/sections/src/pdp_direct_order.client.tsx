@@ -96,6 +96,7 @@ import {
   type OrderKey,
 } from "./helpers/order-submission";
 import { EARLY_FORM } from "./helpers/early-form";
+import { inEditorPreview } from "./helpers/editor-preview";
 import { useEarlyFormInput } from "./helpers/use-early-form-input";
 import { ORDER_ENDPOINT, postOrderWithResubmit, readPlacedOrder, warmOrderRoute } from "./helpers/submit-order";
 import { RoadNotice } from "./helpers/road-notice";
@@ -161,7 +162,7 @@ export const STRINGS = {
     ar: "أقرب نقطة دالة، الشارع، رقم الدار…",
     ku: "نزیکترین شوێنی ناسراو، شەقام، ژمارەی خانوو…",
   },
-  required: { en: "This field is required.", ar: "لازم تعبّي هذا الحقل.", ku: "ئەم خانەیە پێویستە." },
+  required: { en: "This field is required.", ar: "لازم تعبّي هاي الخانة.", ku: "ئەم خانەیە پێویستە." },
   phoneInvalid: {
     en: "Enter a valid Iraqi mobile number, e.g. 0770 123 4567.",
     // The example number sits in an LTR isolate, or the Arabic line shows it as «4567 123 0770».
@@ -731,7 +732,7 @@ export function PdpDirectOrderRender({
       ? resolveI18n(props.capture_consent_i18n, locale) || s("captureConsent")
       : null;
   useEffect(() => {
-    if (!captureConsent || !interacted) return;
+    if (!captureConsent || !interacted || inEditorPreview()) return;
     if (status !== "idle" && status !== "error") return;
     const recoveryPhone = normalizeIraqiMobile(form.phone);
     if (!recoveryPhone) return;

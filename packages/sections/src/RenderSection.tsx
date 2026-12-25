@@ -98,6 +98,7 @@ function RenderSectionImpl({
       data-section-type={instance.type}
       data-section-enabled={instance.enabled ? "true" : "false"}
       data-section-overlay={def.overlay ? "true" : undefined}
+      data-section-fixed-part={def.fixedPart ? "true" : undefined}
       data-section-chrome={stickyChrome ? "true" : undefined}
       style={wrapperStyle}
     >
@@ -191,11 +192,13 @@ export function RenderPage({ page, runtime, renderCtx }: RenderPageProps) {
         // their layout/paint cost until they near the viewport. SSR
         // emits the full HTML either way — this is purely a paint-side
         // optimization and keeps SEO crawlers happy.
-        // Overlay sections (fixed bars, modals) are never lazy-wrapped:
+        // Overlay sections (fixed bars, modals), and sections with a part
+        // fixed to the screen, are never lazy-wrapped:
         // `content-visibility: auto` implies containment, which would turn
         // the wrapper into the containing block for `position: fixed` and
         // pin the overlay inside the section box instead of the viewport.
-        if (idx < EAGER_SECTION_COUNT || getSection(s.type)?.overlay) {
+        const def = getSection(s.type);
+        if (idx < EAGER_SECTION_COUNT || def?.overlay || def?.fixedPart) {
           return <div key={s.id}>{node}</div>;
         }
         return (

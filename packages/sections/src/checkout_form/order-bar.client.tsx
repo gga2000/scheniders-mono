@@ -31,8 +31,8 @@ const KEYBOARD_SHARE = 0.8;
 
 const STRINGS = {
   withDelivery: { en: "Delivery included", ar: "ويا التوصيل", ku: "لەگەڵ گەیاندن" },
-  freeDelivery: { en: "Free delivery", ar: "التوصيل مجاني", ku: "گەیاندنی بێبەرامبەر" },
-  plusDelivery: { en: "Plus delivery", ar: "وفوكاه التوصيل", ku: "گەیاندنی لەسەرە" },
+  freeDelivery: { en: "Free delivery", ar: "التوصيل مجاني", ku: "گەیاندنی بەخۆڕایی" },
+  beforeDelivery: { en: "Before delivery", ar: "بدون التوصيل", ku: "بەبێ گەیاندن" },
   region: { en: "Your order", ar: "طلبك", ku: "داواکارییەکەت" },
 } as const;
 
@@ -57,9 +57,11 @@ export function OrderBar({
   items,
   total,
   delivery,
+  deliveryTime,
   label,
   busyLabel,
   busy,
+  soft,
   locale,
 }: {
   formId: string;
@@ -69,9 +71,14 @@ export function OrderBar({
   items: readonly CartItem[];
   total: number;
   delivery: "free" | "included" | "unknown";
+  /** A store with a delivery schedule needs a time picked, and the chips are
+   *  no form field: the form says how that stands. */
+  deliveryTime: "none" | "missing" | "picked";
   label: string;
   busyLabel: string;
   busy: boolean;
+  /** Without it the store's own buttons wear an ink outline, so this one does. */
+  soft: boolean;
   locale: LocaleCode;
 }) {
   const rtl = readsRtl(locale);
@@ -84,16 +91,24 @@ export function OrderBar({
   // Read from the form itself, after every render of it: which fields are
   // needed depends on the store, and some fill themselves in.
   useEffect(() => {
-    const needed = Array.from(formRef.current?.querySelectorAll<Field>("[required]") ?? []);
-    const left = needed.filter((f) => f.value.trim() === "").length;
-    setFields((was) => (was.needed === needed.length && was.left === left ? was : { needed: needed.length, left }));
+    const inputs = Array.from(formRef.current?.querySelectorAll<Field>("[required]") ?? []);
+    const needed = inputs.length + (deliveryTime === "none" ? 0 : 1);
+    const left = inputs.filter((f) => f.value.trim() === "").length + (deliveryTime === "missing" ? 1 : 0);
+    setFields((was) => (was.needed === needed && was.left === left ? was : { needed, left }));
   });
 
   useEffect(() => {
     const own = ownButtonRef.current;
     // Without an observer the bar stays away and the form's button serves.
     if (!own || typeof IntersectionObserver === "undefined") return;
-    const observer = new IntersectionObserver(([entry]) => setOwnButtonSeen(entry.isIntersecting), { threshold: 0.5 });
+    // Under the header that stays on top, the button is not in reach either.
+    const header = document.querySelector<HTMLElement>("[data-section-type=site_header]")?.offsetHeight ?? 0;
+    // On a slow phone several reports arrive in one call, oldest first; only
+    // the last says where the button is now.
+    const observer = new IntersectionObserver((entries) => setOwnButtonSeen(entries.at(-1)?.isIntersecting ?? false), {
+      rootMargin: `-${header}px 0px 0px 0px`,
+      threshold: 0.5,
+    });
     observer.observe(own);
     return () => observer.disconnect();
   }, [ownButtonRef]);
@@ -102,9 +117,15 @@ export function OrderBar({
     const view = window.visualViewport;
     if (!view) return;
     let tallest = view.height;
+    let width = window.innerWidth;
     const measure = () => {
       // A pinch zoom shrinks the visible area too, and is no keyboard.
       const height = view.height * view.scale;
+      // A phone turned on its side is shorter, and is none either.
+      if (window.innerWidth !== width) {
+        width = window.innerWidth;
+        tallest = 0;
+      }
       tallest = Math.max(tallest, height);
       setKeyboard(height < tallest * KEYBOARD_SHARE);
     };
@@ -114,7 +135,8 @@ export function OrderBar({
 
   const shown = !ownButtonSeen && !keyboard;
   const done = fields.needed === 0 ? 1 : (fields.needed - fields.left) / fields.needed;
-  const photos = items.slice(0, PHOTOS);
+  const pictured = items.filter((i) => i.image_url).slice(0, PHOTOS);
+  const photos = pictured.length > 0 ? pictured : items.slice(0, 1);
   const pieces = items.reduce((n, i) => n + i.quantity, 0);
 
   return (
@@ -125,7 +147,8 @@ export function OrderBar({
       data-order-bar={shown ? "shown" : "hidden"}
       inert={!shown}
       className={cn(
-        "fixed inset-x-0 bottom-0 z-40 bg-bk-surface pb-[env(safe-area-inset-bottom,0px)] text-bk-ink shadow-[0_-10px_30px_-12px_color-mix(in_srgb,var(--bk-ink)_25%,transparent)] transition-transform duration-bk-base ease-out motion-reduce:transition-none lg:hidden",
+        // Under the header's menu, over the page.
+        "fixed inset-x-0 bottom-0 z-30 bg-bk-surface pb-[env(safe-area-inset-bottom,0px)] text-bk-ink shadow-[0_-10px_30px_-12px_color-mix(in_srgb,var(--bk-ink)_25%,transparent)] transition-transform duration-bk-base ease-out motion-reduce:transition-none lg:hidden",
         !shown && "translate-y-[calc(100%+2rem)]",
       )}
     >
@@ -139,14 +162,15 @@ export function OrderBar({
           style={{ transform: `scaleX(${done})` }}
         />
       </div>
-      <div className={cn("mx-auto flex max-w-2xl items-center gap-3 px-4 py-2.5", readingRowClass(locale))}>
+      <div className={cn("mx-auto flex max-w-2xl items-center gap-3 px-4 py-1.5", readingRowClass(locale))}>
         <span aria-hidden="true" className={cn("relative flex shrink-0", readingRowClass(locale))}>
           {photos.map((item, i) => (
             <span
-              key={`${item.product_id}:${item.variant_id ?? ""}`}
+              key={`${item.product_id}:${item.variant_id ?? ""}:${item.line_key ?? ""}`}
               className={cn(
                 "relative flex h-12 w-12 items-center justify-center overflow-hidden rounded-bk-input border-2 border-bk-surface bg-bk-surface-alt text-bk-ink-faint",
-                i > 0 && (rtl ? "-mr-7" : "-ml-7"),
+                // On the narrowest phones the button's words need the room.
+                i > 0 && cn("max-[379px]:hidden", rtl ? "-mr-7" : "-ml-7"),
               )}
               style={{ zIndex: PHOTOS - i }}
             >
@@ -180,7 +204,7 @@ export function OrderBar({
           <bdi className="whitespace-nowrap font-bk-display text-lg font-black tabular-nums">{formatPrice(total, locale)}</bdi>
           <span className="font-bk-body text-xs text-bk-ink-soft">
             {resolveI18n(
-              delivery === "free" ? STRINGS.freeDelivery : delivery === "included" ? STRINGS.withDelivery : STRINGS.plusDelivery,
+              delivery === "free" ? STRINGS.freeDelivery : delivery === "included" ? STRINGS.withDelivery : STRINGS.beforeDelivery,
               locale,
             )}
           </span>
@@ -192,14 +216,15 @@ export function OrderBar({
           aria-busy={busy || undefined}
           aria-disabled={busy || undefined}
           className={cn(
-            "flex min-h-[54px] min-w-0 flex-1 items-center justify-center gap-2 rounded-bk-input bg-bk-primary px-3 text-bk-on-primary transition-transform duration-bk-fast active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bk-focus focus-visible:ring-offset-2 focus-visible:ring-offset-bk-surface motion-reduce:transition-none",
+            !soft && "border-bk border-bk-ink",
+            "flex min-h-[54px] min-w-0 flex-1 items-center justify-center gap-2 rounded-bk-input bg-bk-primary px-3 py-1 text-bk-on-primary transition-transform duration-bk-fast active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bk-focus focus-visible:ring-offset-2 focus-visible:ring-offset-bk-surface motion-reduce:transition-none",
             readingRowClass(locale),
           )}
         >
           <span className="flex min-w-0 flex-col items-center leading-tight">
-            <span className="line-clamp-2 text-center font-bk-display text-base font-black">{busy ? busyLabel : label}</span>
+            <bdi className="text-center text-balance font-bk-display text-base font-black">{busy ? busyLabel : label}</bdi>
             {!busy && fields.left > 0 && (
-              <span className="font-bk-body text-xs font-bold tabular-nums">{fieldsLeft(fields.left, locale)}</span>
+              <bdi className="font-bk-body text-xs font-bold tabular-nums">{fieldsLeft(fields.left, locale)}</bdi>
             )}
           </span>
           {busy && <MaterialIcon name="progress_activity" className="animate-spin text-xl motion-reduce:animate-none" />}

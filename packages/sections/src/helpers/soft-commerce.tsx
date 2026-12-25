@@ -121,7 +121,7 @@ export function ReceiptRow({
   value: ReactNode;
   strong?: boolean;
   /** Names the line for the editor, which points at it (preview-setting-spot). */
-  line?: "delivery" | "discount";
+  line?: "delivery" | "discount" | "referral" | "points";
 }) {
   return (
     <div

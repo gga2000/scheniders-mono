@@ -3,7 +3,7 @@
 // =====================================================================
 // Sticky bottom CTA bar (mobile only). Renders a primary action button
 // plus an optional secondary kind (WhatsApp, call, or none). When
-// `show_total` is enabled and the bar is on the cart/checkout page,
+// `show_total` is enabled and the bar is on the cart page,
 // the live cart subtotal is read from `useCart()`. With
 // `show_product_price` on a product page, the product's own price sits
 // beside the primary button and the bar steps aside while the in-page
@@ -212,6 +212,9 @@ export function StickyCtaBarRender({
     return null;
   })();
 
+  // The checkout form keeps its own order button at the bottom of the screen
+  // (checkout_form/order-bar); a second bar would cover it.
+  if (ctx.runtime.page_id === "checkout") return null;
   if (!primaryLabel) return null;
   if (primaryKind === "link" && !props.primary_href) return null;
   // The bar is there for its buttons: with the order button waiting and no

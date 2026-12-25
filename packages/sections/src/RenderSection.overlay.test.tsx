@@ -18,6 +18,7 @@ import trust_strip from "./trust_strip";
 import sticky_cta_bar from "./sticky_cta_bar";
 import exit_intent_offer from "./exit_intent_offer";
 import countdown_announcement from "./countdown_announcement";
+import checkout_form from "./checkout_form";
 
 const runtime = {
   page_id: "product" as const,
@@ -68,6 +69,23 @@ describe("overlay sections bypass the lazy boundary", () => {
     // storefront reveal script uses to skip it.
     expect(html).not.toContain('data-lazy-for="bar"');
     expect(html).toMatch(/data-section-id="bar"[^>]*data-section-overlay="true"/);
+  });
+});
+
+describe("a section with a part fixed to the screen", () => {
+  it("renders the checkout form outside LazySection, and still as a block of the page", () => {
+    const html = renderPage([
+      section("a", "trust_strip", trust_strip.defaultProps),
+      section("b", "trust_strip", trust_strip.defaultProps),
+      section("c", "trust_strip", trust_strip.defaultProps),
+      section("form", "checkout_form", checkout_form.defaultProps),
+    ]);
+    expect(html).toContain('data-lazy-for="c"');
+    expect(html).not.toContain('data-lazy-for="form"');
+    // The storefront's scroll reveal skips the marker; "where shoppers stop"
+    // leaves out overlays, and this is none.
+    expect(html).toMatch(/data-section-id="form"[^>]*data-section-fixed-part="true"/);
+    expect(html).not.toMatch(/data-section-id="form"[^>]*data-section-overlay/);
   });
 });
 

@@ -141,6 +141,11 @@ export interface SectionDefinition<Props> {
    *  transform — both create a containing block that re-anchors `fixed`
    *  descendants to the section box (the bar then renders off-screen). */
   overlay?: boolean;
+  /** The section sits in the page like any other, but one part of it is
+   *  fixed to the screen (the checkout form's order bar). It is kept clear
+   *  of the same two containing blocks as an overlay, and still counts as a
+   *  block of the page. */
+  fixedPart?: boolean;
   /**
    * The section anchors itself to the top of the viewport (a sticky site
    * header). RenderSection must lift the sticky onto the SECTION WRAPPER

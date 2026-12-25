@@ -4,10 +4,17 @@ import { createRoot } from "react-dom/client";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { OrderBar } from "./order-bar.client";
 
-let see: (visible: boolean) => void;
+let see: (...visible: boolean[]) => void;
+let margin: string | undefined;
 const onSubmit = vi.fn();
 
-function Page({ delivery = "unknown" }: { delivery?: "free" | "included" | "unknown" }) {
+function Page({
+  delivery = "unknown",
+  deliveryTime = "none",
+}: {
+  delivery?: "free" | "included" | "unknown";
+  deliveryTime?: "none" | "missing" | "picked";
+}) {
   const formRef = useRef<HTMLFormElement>(null);
   const own = useRef<HTMLDivElement>(null);
   const [name, setName] = useState("");
@@ -33,9 +40,11 @@ function Page({ delivery = "unknown" }: { delivery?: "free" | "included" | "unkn
         items={[{ product_id: "p", name: "خير فيوجن", price: 36_750, base_price: 36_750, quantity: 2, image_url: null } as never]}
         total={73_500}
         delivery={delivery}
+        deliveryTime={deliveryTime}
         label="ثبّت طلبي"
         busyLabel="..."
         busy={false}
+        soft
         locale="ar"
       />
     </>
@@ -57,8 +66,9 @@ beforeEach(async () => {
   vi.stubGlobal(
     "IntersectionObserver",
     class {
-      constructor(cb: (entries: { isIntersecting: boolean }[]) => void) {
-        see = (isIntersecting) => cb([{ isIntersecting }]);
+      constructor(cb: (entries: { isIntersecting: boolean }[]) => void, options?: { rootMargin?: string }) {
+        see = (...seen) => cb(seen.map((isIntersecting) => ({ isIntersecting })));
+        margin = options?.rootMargin;
       }
       observe() {}
       disconnect() {}
@@ -77,6 +87,23 @@ describe("OrderBar", () => {
     expect(bar().dataset.orderBar).toBe("hidden");
   });
 
+  it("goes by the last report when a slow phone hands over several at once", async () => {
+    await act(async () => see(false, true));
+    expect(bar().dataset.orderBar).toBe("hidden");
+    await act(async () => see(true, false));
+    expect(bar().dataset.orderBar).toBe("shown");
+  });
+
+  it("does not call the form's button seen while it is under the header", async () => {
+    const header = document.body.appendChild(document.createElement("header"));
+    header.dataset.sectionType = "site_header";
+    Object.defineProperty(header, "offsetHeight", { value: 64 });
+    const root = createRoot(document.querySelector("main")!.appendChild(document.createElement("div")));
+    await act(async () => root.render(<Page />));
+    expect(margin).toBe("-64px 0px 0px 0px");
+    await act(async () => root.unmount());
+  });
+
   it("counts the needed fields as they are filled", async () => {
     expect(bar().textContent).toContain("باقي خانتين");
     await type("name", "زينب");
@@ -84,9 +111,19 @@ describe("OrderBar", () => {
     expect(document.querySelector<HTMLElement>("[data-order-bar-progress]")!.style.transform).toBe("scaleX(0.5)");
   });
 
+  it("counts a delivery time that still has to be picked", async () => {
+    const root = createRoot(document.querySelector("main")!.appendChild(document.createElement("div")));
+    await act(async () => root.render(<Page deliveryTime="missing" />));
+    const last = () => [...document.querySelectorAll<HTMLElement>("[data-order-bar]")].at(-1)!;
+    expect(last().textContent).toContain("باقي 3 خانات");
+    await act(async () => root.render(<Page deliveryTime="picked" />));
+    expect(last().textContent).toContain("باقي خانتين");
+    await act(async () => root.unmount());
+  });
+
   it("never lets the total pass for the whole price before delivery is known", () => {
     expect(bar().textContent).toContain("73,500");
-    expect(bar().textContent).toContain("وفوكاه التوصيل");
+    expect(bar().textContent).toContain("بدون التوصيل");
   });
 
   it("sends the page's own form", () => {

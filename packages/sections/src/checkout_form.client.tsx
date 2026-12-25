@@ -89,6 +89,9 @@ import {
 import { FIELD_BORDER, cn } from "./helpers/utils";
 import { cs } from "./cart_checkout.strings";
 import { useCart, useCartHydrated } from "./helpers/cart-store";
+import { EMPTY_RECEIPT, useCheckoutReceipt } from "./helpers/checkout-receipt";
+import { inEditorPreview } from "./helpers/editor-preview";
+import { showField } from "./helpers/show-field";
 import { EmptyCartState } from "./helpers/empty-cart";
 import { useStoreBase } from "./helpers/store-context";
 import { whatsappCartLink } from "./helpers/whatsapp";
@@ -107,7 +110,7 @@ const STRINGS = {
   deliveryDetails: { en: "Delivery details", ar: "تفاصيل التوصيل", ku: "زانیاری گەیاندن" },
   fullName: { en: "Full name", ar: "الاسم الكامل", ku: "ناوی تەواو" },
   phone: { en: "Phone number", ar: "رقم الموبايل", ku: "ژمارەی مۆبایل" },
-  required: { en: "This field is required.", ar: "لازم تعبّي هذا الحقل.", ku: "ئەم خانەیە پێویستە." },
+  required: { en: "This field is required.", ar: "لازم تعبّي هاي الخانة.", ku: "ئەم خانەیە پێویستە." },
   phoneInvalid: {
     en: "Enter a valid Iraqi mobile number, e.g. 0770 123 4567.",
     // The example number sits in an LTR isolate, or the Arabic line shows it as «4567 123 0770».
@@ -150,6 +153,8 @@ const STRINGS = {
   referralIneligible: { en: "This code can't be used with this number.", ar: "هذا الرمز ما ينفع مع هذا الرقم.", ku: "ئەم کۆدە لەگەڵ ئەم ژمارەیەدا کار ناکات." },
   enterPoints: { en: "Enter points to redeem", ar: "اكتب عدد النقاط", ku: "ژمارەی خاڵەکان بنووسە" },
   placeOrder: { en: "Place order", ar: "أكّد الطلب", ku: "داواکاری پشتڕاست بکەرەوە" },
+  /** The bottom bar has half the width: Sorani's full label does not fit it. */
+  placeOrderShort: { en: "Place order", ar: "أكّد الطلب", ku: "پشتڕاستی بکەرەوە" },
   placingOrder: { en: "Placing your order…", ar: "دا نأكد طلبك…", ku: "داواکارییەکەت پشتڕاست دەکرێتەوە…" },
   finePrint: {
     en: "By placing this order, you agree to pay cash on delivery. No hidden fees.",
@@ -274,9 +279,13 @@ export function CheckoutFormRender({
   // One name for the order action (F12): the merchant's label when set.
   const namedSubmit = resolveI18n(props.submit_label_i18n, locale);
   const submitLabel = namedSubmit || s("placeOrder");
-  const items = useCart((st) => st.items);
+  const cartItems = useCart((st) => st.items);
   const cartLoaded = useCartHydrated();
-  const subtotal = useCart((st) => st.getTotal());
+  // The cart empties with the order; the page keeps showing what was ordered
+  // until the thank-you page opens (helpers/checkout-receipt).
+  const placed = useCheckoutReceipt((st) => st.placed);
+  const items = placed ?? cartItems;
+  const subtotal = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
   const clearCart = useCart((st) => st.clearCart);
   const removeItem = useCart((st) => st.removeItem);
   const updatePrice = useCart((st) => st.updatePrice);
@@ -301,6 +310,7 @@ export function CheckoutFormRender({
   const [status, setStatus] = useState<"idle" | "submitting" | "ok" | "duplicate" | "error">(
     "idle",
   );
+  const submitting = status === "submitting" || placed !== null;
   // EC24: specific, actionable error lines (which items changed and how)
   // instead of a generic "something went wrong" dead-end.
   const [errorLines, setErrorLines] = useState<string[]>([]);
@@ -454,7 +464,7 @@ export function CheckoutFormRender({
   // becomes an abandoned-checkout card for staff if they don't complete. Debounced; best-effort (keepalive) — failures are ignored,
   // and placing the order marks the cart recovered server-side.
   useEffect(() => {
-    if (items.length === 0) return;
+    if (cartItems.length === 0 || inEditorPreview()) return;
     const recoveryPhone = normalizeIraqiMobile(form.phone);
     if (!recoveryPhone) return;
     const handle = setTimeout(() => {
@@ -465,7 +475,7 @@ export function CheckoutFormRender({
         body: JSON.stringify({
           tenant_id: tenantId,
           phone: recoveryPhone,
-          items: items.map((i) => ({
+          items: cartItems.map((i) => ({
             product_id: i.product_id,
             variant_id: i.variant_id ?? null,
             name: i.name,
@@ -482,7 +492,7 @@ export function CheckoutFormRender({
       });
     }, 1500);
     return () => clearTimeout(handle);
-  }, [items, form.phone, form.governorate_code, form.customer_name, form.address_details, tenantId, locale]);
+  }, [cartItems, form.phone, form.governorate_code, form.customer_name, form.address_details, tenantId, locale]);
 
   // Pixel InitiateCheckout once the cart is on the checkout form (fires once).
   const initiateCheckoutFired = useRef(false);
@@ -571,6 +581,22 @@ export function CheckoutFormRender({
     JSON.stringify([items, form.governorate_code, redeemPoints, normalizeReferralCode(referralCode)]),
   );
   const payTotal = agreed ? agreed.total : total;
+  const deliveryFee = agreed ? agreed.deliveryFee : delivery.known ? delivery.fee_iqd : null;
+  // The receipt beside the form shows the same rows and the same total.
+  useEffect(() => {
+    useCheckoutReceipt.setState({ referral: referralAmount, points: pointsDiscount, agreed });
+  }, [referralAmount, pointsDiscount, agreed]);
+  useEffect(() => {
+    // Back from the thank-you page: the order is placed and the cart empty.
+    const onReturn = (e: PageTransitionEvent) => {
+      if (e.persisted) useCheckoutReceipt.setState({ placed: null });
+    };
+    window.addEventListener("pageshow", onReturn);
+    return () => {
+      window.removeEventListener("pageshow", onReturn);
+      useCheckoutReceipt.setState(EMPTY_RECEIPT);
+    };
+  }, []);
   // The window the policy pages name, by the same rule (returnWindowDays).
   const returnsLabel = returnWindowLabel(commerce, locale);
   // The line under the payment block is a door-check slot (doorCheckSlot):
@@ -637,20 +663,26 @@ export function CheckoutFormRender({
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (items.length === 0 || status === "submitting") return;
-    if (!validatePhone()) {
-      e.currentTarget.querySelector<HTMLInputElement>('input[name="phone"]')?.focus();
+    // Sent already, or placed and on the way to the thank-you page.
+    if (items.length === 0 || submitting) return;
+    // Spaces alone pass the browser's own check.
+    const blank = Array.from(e.currentTarget.querySelectorAll<HTMLInputElement>("[required]")).filter((f) => f.value.trim() === "");
+    if (blank.length > 0) {
+      setMissing(new Set(blank.map((f) => f.name)));
+      showField(blank[0]);
       return;
     }
-    const badField = form.customer_name.trim() === "" ? "customer_name" : form.notes.length > NOTES_MAX_LENGTH ? "notes" : null;
-    if (badField) {
-      setErrorLines([orderFieldMessage(badField, locale)]);
+    if (!validatePhone()) {
+      showField(e.currentTarget.querySelector<HTMLInputElement>('input[name="phone"]'));
+      return;
+    }
+    if (form.notes.length > NOTES_MAX_LENGTH) {
+      setErrorLines([orderFieldMessage("notes", locale)]);
       setStatus("error");
       return;
     }
     if (needsDelivery && !deliveryPick) {
       setDeliveryMissing(true);
-      setErrorLines([s("errDeliveryWhen")]);
       document.getElementById(deliveryHeadingId)?.scrollIntoView({ block: "center" });
       return;
     }
@@ -836,6 +868,7 @@ export function CheckoutFormRender({
     }
     // The order is placed: settle the cart and keys now, before anything
     // async, so nothing later (a slow hash below) can leave them half-done.
+    useCheckoutReceipt.setState({ placed: items });
     clearCart();
     // EC17: order placed — retire the key so a future order isn't deduped
     // against this one.
@@ -887,7 +920,7 @@ export function CheckoutFormRender({
       if (!field.validity.valueMissing) return;
       e.preventDefault();
       setMissing((seen) => new Set(seen).add(name));
-      if (field.form?.querySelector("[name]:invalid") === field) field.focus();
+      if (field.form?.querySelector("[name]:invalid") === field) showField(field);
     },
   });
   const fieldStyle = (name: string, value: string): React.CSSProperties | undefined =>
@@ -906,7 +939,7 @@ export function CheckoutFormRender({
   const rowCls = readingRowClass(locale);
 
   const steps = [s("stepCart"), s("stepDetails"), s("stepConfirm")];
-  const submitting = status === "submitting";
+  const busyLabel = placed ? s("orderReceived") : s("placingOrder");
   // A pill is a label like any trust row's (shownLabel): a door-check pill
   // only while the door check is on, the delivery-time label as the shop's
   // delivery time, any other as written. A pill with no words shows
@@ -1042,7 +1075,7 @@ export function CheckoutFormRender({
               >
                 <span className={cn("inline-flex items-center gap-1.5", rowCls)}>
                   <MaterialIcon name="waving_hand" className="text-sm" />
-                  {s("welcomeBack")}
+                  <bdi className={readingTextClass(locale)}>{s("welcomeBack")}</bdi>
                 </span>
                 <button
                   type="button"
@@ -1276,6 +1309,11 @@ export function CheckoutFormRender({
                   labelledBy={deliveryHeadingId}
                   invalid={deliveryMissing && !deliveryPick}
                 />
+                {deliveryMissing && !deliveryPick && (
+                  <span role="alert" className={cn("mt-bk-2xs block font-label font-bold text-xs text-bk-danger", readingTextClass(locale))}>
+                    <bdi>{s("errDeliveryWhen")}</bdi>
+                  </span>
+                )}
               </div>
             )}
 
@@ -1524,7 +1562,7 @@ export function CheckoutFormRender({
                 }
               >
                 <SoftPrimaryBody
-                  label={submitting ? s("placingOrder") : submitLabel}
+                  label={submitting ? busyLabel : submitLabel}
                   labelField={namedSubmit ? "submit_label_i18n" : undefined}
                   sub={
                     !submitting && items.length > 0 && delivery.known ? (
@@ -1556,7 +1594,7 @@ export function CheckoutFormRender({
                     name="progress_activity"
                     className="animate-spin motion-reduce:animate-none"
                   />
-                  {s("placingOrder")}
+                  {busyLabel}
                 </>
               ) : (
                 <span className={cn("inline-flex items-center gap-2", readingRowClass(locale))}>
@@ -1650,10 +1688,12 @@ export function CheckoutFormRender({
           ownButtonRef={ownButtonRef}
           items={items}
           total={payTotal}
-          delivery={!delivery.known ? "unknown" : delivery.fee_iqd === 0 ? "free" : "included"}
-          label={submitLabel}
-          busyLabel={s("placingOrder")}
+          delivery={deliveryFee === null ? "unknown" : deliveryFee === 0 ? "free" : "included"}
+          deliveryTime={!needsDelivery ? "none" : deliveryPick ? "picked" : "missing"}
+          label={namedSubmit || s("placeOrderShort")}
+          busyLabel={busyLabel}
           busy={submitting}
+          soft={soft}
           locale={locale}
         />
       )}
