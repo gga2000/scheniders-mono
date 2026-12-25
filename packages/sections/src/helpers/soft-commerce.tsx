@@ -14,6 +14,7 @@
 
 import type { ReactNode } from "react";
 import { MaterialIcon, WhatsAppIcon } from "./primitives";
+import { OrderPressBody, type OrderPress } from "./order-press";
 import { cn } from "./utils";
 
 /** The receipt card: a hairline on the page surface, no fill, no shadow. */
@@ -40,7 +41,8 @@ export const SOFT_QUIET =
   "flex min-h-[52px] w-full items-center justify-center gap-2 rounded-bk-input border-bk border-bk-ink bg-bk-surface px-5 font-bk-body text-base font-bold text-bk-ink transition-transform duration-bk-fast active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bk-focus motion-reduce:transition-none";
 
 /** The order action's content: the label at 19px/900, an optional small
- *  line under it, and the arrow chip on the reading end. */
+ *  line under it, and the arrow chip on the reading end. `press` is the
+ *  order on its way (helpers/order-press): the same row, answering. */
 export function SoftPrimaryBody({
   label,
   labelField,
@@ -48,6 +50,7 @@ export function SoftPrimaryBody({
   mark,
   rtl,
   busy = false,
+  press = null,
 }: {
   label: string;
   /** `data-i18n-field` for a merchant label (on the label, not the button,
@@ -58,29 +61,46 @@ export function SoftPrimaryBody({
   mark?: ReactNode;
   rtl: boolean;
   busy?: boolean;
+  press?: OrderPress | null;
 }) {
+  const words = (
+    <span className="flex min-w-0 flex-col items-center leading-tight">
+      <bdi className="font-bk-display text-[19px] font-black" data-i18n-field={labelField}>
+        {label}
+      </bdi>
+      {sub ? <span className="font-bk-body text-[13px] font-bold tabular-nums text-bk-on-primary/80">{sub}</span> : null}
+    </span>
+  );
   return (
     <span className={cn("flex w-full items-center justify-center gap-3", rtl && "flex-row-reverse")}>
-      <span className="flex min-w-0 flex-col items-center leading-tight">
-        <bdi className="font-bk-display text-[19px] font-black" data-i18n-field={labelField}>
-          {label}
-        </bdi>
-        {sub ? <span className="font-bk-body text-[13px] font-bold tabular-nums text-bk-on-primary/80">{sub}</span> : null}
-      </span>
-      <span
-        aria-hidden="true"
-        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-bk-pill bg-bk-on-primary/15"
-      >
-        {(!busy && mark) || (
-          <MaterialIcon
-            name={busy ? "progress_activity" : rtl ? "arrow_back" : "arrow_forward"}
-            className={cn("text-xl", busy && "animate-spin motion-reduce:animate-none")}
-          />
-        )}
-      </span>
+      {press ? (
+        <OrderPressBody press={press} from={words} rtl={rtl} {...SOFT_PRESS} />
+      ) : (
+        <>
+          {words}
+          <span
+            aria-hidden="true"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-bk-pill bg-bk-on-primary/15"
+          >
+            {(!busy && mark) || (
+              <MaterialIcon
+                name={busy ? "progress_activity" : rtl ? "arrow_back" : "arrow_forward"}
+                className={cn("text-xl", busy && "animate-spin motion-reduce:animate-none")}
+              />
+            )}
+          </span>
+        </>
+      )}
     </span>
   );
 }
+
+/** How the soft order button and the express one answer: their own label and arrow chip. */
+export const SOFT_PRESS = {
+  textClass: "font-bk-display text-[19px] font-black leading-tight",
+  discClass: "h-9 w-9 rounded-bk-pill",
+  discTint: "bg-bk-on-primary/15",
+};
 
 /** Ordering on WhatsApp instead: the express page's soft green tile, as a
  *  full-width row. Green is the glyph only; the label is ink. */
