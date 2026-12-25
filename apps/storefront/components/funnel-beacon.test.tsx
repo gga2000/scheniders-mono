@@ -56,6 +56,16 @@ afterEach(() => {
 });
 
 describe("FunnelBeacon", () => {
+  it("counts nothing when Fermi shows the shop in a frame: that is the merchant, not a shopper", () => {
+    vi.spyOn(window, "top", "get").mockReturnValue({} as Window & typeof globalThis);
+    mount({ pageId: "home" });
+    act(() => {
+      vi.advanceTimersByTime(5000);
+    });
+    expect(fetchMock).not.toHaveBeenCalled();
+    vi.restoreAllMocks();
+  });
+
   it("sends a page view and a product view for a product page, in one batch", () => {
     mount({ pageId: "product", productId: PRODUCT });
     expect(fetchMock).not.toHaveBeenCalled();

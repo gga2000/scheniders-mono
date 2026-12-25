@@ -103,6 +103,12 @@ function contrastRatio(a: Rgb, b: Rgb): number {
   return (hi + 0.05) / (lo + 0.05);
 }
 
+/** WCAG 2.x contrast ratio between two `#rrggbb` colours; null when either is not one. */
+export function hexContrast(a: string, b: string): number | null {
+  const [ra, rb] = [parseHex(a), parseHex(b)];
+  return ra && rb ? contrastRatio(ra, rb) : null;
+}
+
 /**
  * How readable the kit is on the storefront's page colour: body text
  * (`ink`) and the main colour (`primary`, used for buttons, prices and

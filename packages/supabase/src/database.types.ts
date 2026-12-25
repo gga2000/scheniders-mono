@@ -4574,6 +4574,54 @@ export type Database = {
           },
         ]
       }
+      order_events: {
+        Row: {
+          actor_id: string | null
+          actor_name: string
+          created_at: string
+          data: Json
+          id: string
+          kind: string
+          order_id: string
+          tenant_id: string
+        }
+        Insert: {
+          actor_id?: string | null
+          actor_name: string
+          created_at?: string
+          data?: Json
+          id?: string
+          kind: string
+          order_id: string
+          tenant_id: string
+        }
+        Update: {
+          actor_id?: string | null
+          actor_name?: string
+          created_at?: string
+          data?: Json
+          id?: string
+          kind?: string
+          order_id?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "order_events_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "order_events_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       order_generation_config: {
         Row: {
           enabled: boolean
@@ -11547,6 +11595,17 @@ export type Database = {
           has_duplicates: boolean
           order_id: string
           previous_order: Json
+        }[]
+      }
+      fermi_caught: {
+        Args: { p_from: string; p_tenant_id: string }
+        Returns: {
+          at: string
+          customer_name: string
+          id: string
+          kind: string
+          order_id: string
+          total: number
         }[]
       }
       finance_order_costs: {
