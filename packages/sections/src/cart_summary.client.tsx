@@ -17,7 +17,7 @@
 import { applyStoreCode, removeStoreCode } from "./helpers/store-code";
 import { codeOfferOn, liveOffersOf } from "./helpers/offer-basket";
 import { useState, type ReactNode } from "react";
-import { computeDiscount, findingSettings, formatHours, resolveI18n, summarizeDelivery } from "@scheniders/shared";
+import { computeDiscount, formatHours, resolveI18n, summarizeDelivery } from "@scheniders/shared";
 import type { DeliveryQuote, LocaleCode } from "@scheniders/shared";
 import { basketTotals } from "./helpers/cart-totals";
 import { GroupPart, StartTogether } from "./group-basket/cart-cards";
@@ -54,9 +54,12 @@ const DASHED_DIVIDER =
 export function CartSummaryRender({
   props,
   ctx,
+  groupBasket,
 }: {
   props: Props;
   ctx: ClientSectionContext;
+  /** Whether the shop lets several people fill one basket. */
+  groupBasket: boolean;
 }) {
   const locale = ctx.runtime.locale;
   const t = locale !== "en";
@@ -112,7 +115,7 @@ export function CartSummaryRender({
   // the products. A bill of zeros and a dead button under it only confuse.
   if (cartLoaded && empty) return null;
   const together =
-    cartLoaded && findingSettings(commerce).groupBasket ? (
+    cartLoaded && groupBasket ? (
       <div className="mt-bk-md">
         <StartTogether tenantId={tenantId} locale={locale} framed={framed} />
       </div>

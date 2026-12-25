@@ -1,9 +1,8 @@
 import type { ReactNode } from "react";
 import { cookies, headers } from "next/headers";
-import { headerOverHero, RenderPage, toSectionTenant, withFindingSections } from "@scheniders/sections";
+import { RenderPage, toSectionTenant, withFindingSections } from "@scheniders/sections";
 import { ClipPlayerLoader } from "@scheniders/sections/helpers/clip-player-loader";
 import { GroupLayer } from "@scheniders/sections/group-basket/layer";
-import { EmptyCartOffer } from "@scheniders/sections/helpers/empty-cart";
 import { resolveTenantWhatsapp } from "@scheniders/sections/helpers/whatsapp";
 import { resolveGovernorate } from "@scheniders/shared/governorates";
 import {
@@ -17,6 +16,8 @@ import {
   listArticleSummaries,
 } from "@scheniders/shared";
 import { StorefrontGlobals } from "./storefront-globals";
+import { headerOverHero } from "@scheniders/sections/looks";
+import { EmptyCartOffer } from "./empty-cart-offer.lazy";
 import { ExperimentBeacon } from "./experiment-beacon";
 import { CartSignal } from "./cart-signal";
 import { RoadNotice } from "@scheniders/sections/helpers/road-notice";

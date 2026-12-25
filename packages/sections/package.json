@@ -71,6 +71,7 @@
     "./helpers/when-idle": "./src/helpers/when-idle.ts",
     "./looks/unread-settings": "./src/looks/unread-settings.ts",
     "./piece-check/strings": "./src/piece-check/strings.ts",
+    "./looks": "./src/looks/index.ts",
     "./price-list": "./src/price-list/index.ts",
     "./price-list/store": "./src/price-list/store.ts",
     "./price-list/cover": "./src/price-list/cover.ts",

@@ -7,7 +7,7 @@ import type { SectionTenant } from "@scheniders/sections";
 import { readingRowClass, readingTextClass } from "@scheniders/sections/helpers/reading";
 import { cn } from "@scheniders/sections/helpers/utils";
 import type { LastOrder } from "@/lib/reorder";
-import { ReorderOpener } from "./reorder-opener";
+import { ReorderOpener } from "./reorder-opener.lazy";
 import { R } from "./strings";
 
 /** «هلا زينب، نوّرتنا»: a phone that ordered here before sees its last order, and one button that orders it again. */

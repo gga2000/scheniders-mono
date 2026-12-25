@@ -270,6 +270,5 @@ export const BUILTIN_SECTIONS = [
 ];
 
 export { RenderSection, RenderPage, pageRuntime } from "./RenderSection";
-export { headerOverHero } from "./looks";
 export { parseSectionProps } from "./_parse-props";
 export { setFunnelSink, type FunnelEvent, type FunnelEventType } from "./helpers/pixels";
