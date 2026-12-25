@@ -1,0 +1,19 @@
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import type { LookHeaderState } from "../t3/chrome.client";
+import { ShopName } from "./shop-name";
+
+const draw = (wordmark: string) => renderToStaticMarkup(<ShopName h={{ wordmark, logoUrl: null, isHome: true, rtl: true, locale: "ar" } as unknown as LookHeaderState} />);
+const share = (html: string) => Number(html.match(/rem, ([\d.]+)vw/)?.[1]);
+
+describe("the shop's name in the bar", () => {
+  it("is set smaller the longer it is", () => {
+    expect(share(draw("هوا"))).toBeGreaterThan(share(draw("متجر أبو علي")));
+    expect(share(draw("متجر أبو علي"))).toBeGreaterThan(share(draw("بايسكلات الكرادة للدراجات الهوائية")));
+  });
+
+  it("an Arabic name is cut at its end, an English one as it was", () => {
+    expect(draw("بايسكلات الكرادة")).toContain("[&amp;&gt;span]:[direction:rtl]");
+    expect(draw("Karrada Bikes")).not.toContain("[direction:rtl]");
+  });
+});

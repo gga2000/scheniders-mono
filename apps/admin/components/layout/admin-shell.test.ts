@@ -25,10 +25,7 @@ vi.mock("./admin-sidebar", () => ({
   AdminSidebar: ({ onSignOut }: { onSignOut: () => void }) => createElement("button", { type: "button", onClick: onSignOut }, "Sign out"),
 }));
 vi.mock("./admin-topbar", () => ({ AdminTopbar: Nothing }));
-vi.mock("@/components/shared/command-palette", () => ({
-  CommandPalette: Nothing,
-  useCommandPalette: () => ({ isOpen: false, open: vi.fn(), close: vi.fn() }),
-}));
+vi.mock("@/components/shared/command-palette", () => ({ CommandPalette: Nothing }));
 vi.mock("@/components/merchants/watchlist-sync", () => ({ WatchlistSync: Nothing }));
 
 const { AdminShell } = await import("./admin-shell");

@@ -44,6 +44,9 @@ import { ar as productClipAr } from "@/lib/i18n-product-clip";
 import { ar as goalsAr } from "@/lib/i18n-goals";
 import { ar as productToolsAr } from "@/lib/i18n-product-tools";
 import { ar as stockTabAr } from "@/lib/i18n-stock-tab";
+import { ar as creditAr } from "@/lib/i18n-credit";
+import { ar as pieceCheckAr } from "@/lib/i18n-piece-check";
+import { ar as priceListAr } from "@/lib/i18n-price-list";
 
 export const ar: Record<string, string> = {
     ...orderStatusTranslations("ar"),
@@ -89,6 +92,9 @@ export const ar: Record<string, string> = {
     ...goalsAr,
     ...productToolsAr,
     ...stockTabAr,
+    ...creditAr,
+    ...pieceCheckAr,
+    ...priceListAr,
     // ── Navigation ──
     "nav.dashboard": "لوحة التحكم",
     "nav.orders": "الطلبات",
@@ -526,18 +532,12 @@ export const ar: Record<string, string> = {
 
     // ── أدوات لوحة التحكم ──
     // بطاقات الإحصائيات
-    "dashboard.stats.urgent": "عاجل",
     "dashboard.stats.pendingReview": "بانتظار المراجعة",
     "dashboard.stats.waitingWhatsApp": "بانتظار رسالة واتساب",
-    "dashboard.stats.awaitingContact": "بانتظار التواصل",
-    "dashboard.stats.ready": "جاهز",
     "dashboard.stats.toBePacked": "جاهز للتغليف",
     "dashboard.stats.boxesNeeded": "صناديق جاهزة للتغليف",
-    "dashboard.stats.readyToPack": "جاهز للتغليف",
-    "dashboard.stats.review": "مراجعة",
     "dashboard.stats.flaggedFake": "مرفوض عند التوصيل",
     "dashboard.stats.reviewBeforeBlocking": "الزبون رفض الطلبية عند الباب",
-    "dashboard.stats.needsReview": "رفض عند الباب",
 
     // شريط اليوم
     "dashboard.today": "اليوم",
@@ -756,6 +756,12 @@ export const ar: Record<string, string> = {
     "dashboard.overview.epc": "المبيعات لكل زائر",
     "dashboard.overview.vsYesterday": "مقارنة بأمس",
     "dashboard.overview.today": "اليوم",
+    "dashboard.quiet.nextOrder": "يفتح ويا الطلب الجاي",
+    "dashboard.quiet.products": "يفتح ويا أول طلب «{status}» بهاي الفترة",
+    "dashboard.quiet.stageTimes": "ماكو طلبات ينحسب وقتها بهاي الفترة بعد",
+    "dashboard.quiet.months": "يفتح لما يخلص أول شهر بيه طلبات",
+    "dashboard.quiet.month": "ماكو طلبات هالشهر بعد",
+    "dashboard.quiet.rejection": "يفتح لما مدينة توصل {count} طلبات وبيها رفض",
     "dashboard.stats.now": "هسه",
     "dashboard.overview.vsPrev7": "مقارنة بالـ 7 أيام قبلها",
     "dashboard.overview.vsPrev30": "مقارنة بالـ 30 يوم قبلها",
@@ -1424,11 +1430,12 @@ export const ar: Record<string, string> = {
     "returnsPage.lookTitle": "شوف الطرد",
     "returnsPage.fast": "استلام سريع",
     "returnsPage.fastTip": "كل مسحة ترجع للرف بسبب برايم فوراً. الطرد الغريب أو اللي بلا سبب يوقف حتى تشوفه.",
+    "returnsPage.fastTipNoPrime": "كل مسحة ترجع للرف فوراً بالسبب اللي تختاره يمّها. الطرد الغريب يوقف حتى تشوفه.",
     "returnsPage.fastDone": "#{order} رجع للرف",
     "returnsPage.fastFailed": "#{order}: ما رجع. افحصه بإيدك.",
     "returnsPage.undo": "تراجع",
     "returnsPage.undone": "#{order}: تراجعنا، رجع لمكانه",
-    "returnsPage.fallbackReason": "السبب إذا برايم ما انطى سبب:",
+    "returnsPage.bulk.noReason": "{count} بلا سبب من برايم:",
     "returnsPage.ticked": "{count} محددة",
     "returnsPage.bulk.shelf": "كلهن للرف",
     "returnsPage.bulk.openBox": "كلهن مفتوح",
@@ -1447,6 +1454,7 @@ export const ar: Record<string, string> = {
     "orders.card.attn.whatsapp_wallet_empty": "رصيد واتساب منتهي",
     "orders.card.attn.whatsapp_invalid_number": "رقم مو صحيح",
     "orders.card.attn.whatsapp_rate_limited": "حد الإرسال",
+    "orders.card.attn.whatsapp_confirmation_not_queued": "ما انرسلت: ما دخلت بالدور",
     "orders.card.attn.whatsapp_network_error": "ما انرسلت: انكطع الاتصال",
     "orders.card.attn.whatsapp_config_error": "ما انرسلت: راجع ربط واتساب",
     "orders.card.attn.deliveryReview": "مراجعة توصيل",
@@ -1465,6 +1473,10 @@ export const ar: Record<string, string> = {
     "orders.card.waN.few": "واتساب · اندزت {count} رسائل",
     "orders.card.waN.many": "واتساب · اندزت {count} رسالة",
     "orders.card.undoStatus": "تراجع عن تغيير الحالة",
+    "orders.card.undoStatusNone": "ماكو حالة قبلها نرجع الها",
+    "orders.card.undoStatusNoneDesc": "اختار الحالة من القائمة.",
+    "orders.card.undoStatusFailed": "ما كدرنا نرجّع الحالة",
+    "orders.card.undoStatusFailedDesc": "جرّب مرة ثانية.",
     "orders.card.markComplete": "تحويل إلى مكتمل",
     // The order card's next-step button shows its word when the dock has room (Minors #3 round 2).
     "orders.card.next.contacted": "اتصلت",
@@ -1557,8 +1569,6 @@ export const ar: Record<string, string> = {
     "orders.ui.clone": "تكرار الطلب",
     "orders.ui.share": "مشاركة",
     "orders.ui.selectedCount": "{count} محدد",
-    "orders.ui.reject": "رفض",
-    "orders.ui.hideQuickActions": "إخفاء الإجراءات السريعة",
     "orders.ui.searchFailedOffline": "البحث ما اشتغل. تأكد من الإنترنت وجرّب مرة ثانية.",
     "orders.ui.searchFailedServer": "البحث ما اشتغل بسبب خطأ من عدنا. جرّب مرة ثانية.",
     "orders.ui.searchingFor": "دا ندوّر بكل الطلبات على «{query}»…",
@@ -2251,8 +2261,7 @@ export const ar: Record<string, string> = {
     "orders.showingOf": "عرض {shown} من {total} طلب",
     "orders.total": "المجموع:",
     "orders.bulk.confirm": "تأكيد",
-    "orders.bulk.deliver": "توصيل",
-    "orders.bulk.reject": "رفض",
+    "orders.bulk.changeStatus": "غيّر الحالة",
     "orders.bulk.archive": "أرشفة",
     "orders.bulk.delete": "حذف",
     "orders.bulk.sendTemplate": "إرسال رسالة واتساب",
@@ -2596,8 +2605,12 @@ export const ar: Record<string, string> = {
     "intake.toast.bulkDone.many": "رجع {count} طلب للرف",
     "intake.toast.bulkFailed": "{numbers}: ما رجعت. افتحها وحدة وحدة.",
     "intake.toast.bulkNoReason": "{numbers}: ما بيها سبب من برايم. اختار سبب افتراضي أو افحصها وحدة وحدة.",
+    "returnsPage.bulkNoReason": "{numbers}: ما بيها سبب من برايم. اختار السبب أول.",
     "intake.toast.afterSaleSkipped": "{numbers}: هذا استرجاع أو استبدال، ما لمسناه. استلم القطعة من «ما بعد البيع».",
     "intake.afterSale.scanHint": "هذا طلب استرجاع أو استبدال. استلم القطعة من هنا، والطلب نفسه يبقى مثل ما هو.",
+    "intake.afterSale.shared": "هذا الرقم على أكثر من طلب بعده مفتوح. هذا #{id}: إذا مو هو اللي وصل، تخطّاه.",
+    "intake.afterSale.oldPiece": "رجعت القطعة القديمة",
+    "intake.afterSale.refused": "رجع الطرد كله، الزبون رفضه",
     "intake.afterSale.noneWaiting": "ماكو قطعة تنتظر على هذا الطلب. ماكو شي تستلمه.",
     "intake.toast.blacklistFailed": "ما كدرنا نحظر الزبون. ما تغيّر شي. جرّب مرة ثانية.",
     "intake.customerLosses": "هذا الزبون رجّع {count} منتج تالف أو ما رجّعه باستبدالات أو استرجاعات قبل.",
@@ -2678,6 +2691,7 @@ export const ar: Record<string, string> = {
     "orders.editConflict.title": "الطلب تغيّر وانت دتعدّل",
     "orders.editConflict.by": "{name} غيّر نفس الشي اللي غيّرته. بعده ما انحفظ شي.",
     "orders.editConflict.unknown": "واحد ثاني غيّر نفس الشي اللي غيّرته. بعده ما انحفظ شي.",
+    "orders.editConflict.left": "الطلب صار «{status}» وانت دتعدّل، واللي غيّرته يخص الطرد نفسه. بعده ما انحفظ شي.",
     "orders.editConflict.now": "هسه",
     "orders.editConflict.yours": "تعديلك",
     "orders.editConflict.otherField": "تفصيل ثاني",

@@ -1,5 +1,6 @@
 import { isTrialOrdersUsed } from "@/lib/billing/trial-orders";
 import { isConnectionFailure } from "@/lib/connection";
+import { isCreditChanged } from "@/lib/customer-credit";
 
 /**
  * A delivered order that has an exchange or return cannot be moved to
@@ -63,6 +64,7 @@ export function orderWriteErrorMessage(error: unknown, t: (key: string) => strin
     }
     if (isSecondRefundViolation(error)) return t("orders.status.secondRefund");
     if (isTrialOrdersUsed(error)) return t("orders.limit.trial_orders_used");
+    if (isCreditChanged(error)) return t("credit.error.changed");
     if (error instanceof Error && error.message === "CONFLICT_DETECTED") return t("orders.error.conflict");
     // No answer: the browser's own words for it are English and say nothing useful.
     if (isConnectionFailure(error)) return t("connection.noAnswer");

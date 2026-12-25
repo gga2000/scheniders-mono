@@ -12,6 +12,9 @@ import type { Order, OrderItem } from "@/types/order";
  * product the shop gave no barcode, by tapping its photo. A code that is a
  * barcode but not one of the parcel's is a wrong product. A product the shop
  * tracks by serial number then takes one number per piece before it closes.
+ * When that number is a Fermi sticker, the sticker also says which product the
+ * piece is, and no other code may stand in for it: the buyer who scans it
+ * would read that the shop never sold the piece.
  */
 
 /** Product id (or `product:variant`) to its barcode, for the products that have one. */
@@ -36,6 +39,8 @@ export interface PackLine {
     variantId: string | null;
     /** Every piece takes its serial number (lib/serials/serials.ts). */
     serials: boolean;
+    /** That number is the code of the Fermi sticker on the piece. */
+    sticker: boolean;
 }
 
 type LineItem = Pick<OrderItem, "name" | "quantity" | "product_id" | "variant_id" | "variant_name" | "image_url" | "is_open_box" | "gift_wrap" | "unit" | "unit_step">;
@@ -47,7 +52,12 @@ function barcodeOf(item: LineItem, book: BarcodeBook): string | null {
 }
 
 /** The lines a packer confirms for this order, in the order they are written on it. */
-export function packLines(order: Pick<Order, "items">, book: BarcodeBook, tracked: ReadonlySet<string> = new Set()): PackLine[] {
+export function packLines(
+    order: Pick<Order, "items">,
+    book: BarcodeBook,
+    tracked: ReadonlySet<string> = new Set(),
+    stickers: ReadonlySet<string> = new Set(),
+): PackLine[] {
     return mergeOrderItems(order.items as LineItem[]).map((item, index) => ({
         key: `${index}:${item.product_id ?? item.name}:${item.variant_id ?? ""}`,
         name: item.name,
@@ -60,6 +70,7 @@ export function packLines(order: Pick<Order, "items">, book: BarcodeBook, tracke
         productId: item.product_id ?? null,
         variantId: item.variant_id ?? null,
         serials: needsSerials(item, tracked),
+        sticker: needsSerials(item, stickers),
     }));
 }
 
@@ -91,6 +102,22 @@ export function serialTarget(lines: readonly PackLine[], confirmed: ReadonlySet<
     return short.length === 1 && short[0].barcode === null ? short[0] : null;
 }
 
+/** A sticker is made per product, not per size: it confirms its line unless the size still has to be checked. */
+export function stickerConfirms(line: PackLine): boolean {
+    return line.sticker && line.variantId === null;
+}
+
+/**
+ * The line a sticker of this product goes on: the one still short of numbers.
+ * "which" when two of them wait (two sizes, or a new and an open box) and none
+ * is confirmed yet; null when the parcel has no piece of the product left to
+ * take it.
+ */
+export function stickerTarget(lines: readonly PackLine[], confirmed: ReadonlySet<string>, serials: ParcelSerials, productId: string): PackLine | "which" | null {
+    const short = lines.filter((line) => line.productId === productId && serialsLeft(line, serials) > 0);
+    return short.find((line) => confirmed.has(line.key)) ?? (short.length > 1 ? "which" : (short[0] ?? null));
+}
+
 /** Whether this number is already on a piece of the open parcel. */
 export function serialTaken(serial: string, serials: ParcelSerials): boolean {
     const key = serialKey(serial);
@@ -110,9 +137,9 @@ export function serialWrites(lines: readonly PackLine[], serials: ParcelSerials)
     return [...out.values()];
 }
 
-/** How a finished parcel was confirmed: all by barcode, or at least one line by its photo. */
+/** How a finished parcel was confirmed: every line by a scan (its barcode or sticker), or at least one by its photo. */
 export function packVerifiedBy(lines: readonly PackLine[], tapped: ReadonlySet<string>): "barcode" | "photo" {
-    return lines.every((line) => line.barcode !== null && !tapped.has(line.key)) ? "barcode" : "photo";
+    return lines.every((line) => (line.barcode !== null || stickerConfirms(line)) && !tapped.has(line.key)) ? "barcode" : "photo";
 }
 
 type RefOrder = Pick<Order, "id" | "order_id" | "sequence_number">;

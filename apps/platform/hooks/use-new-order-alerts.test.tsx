@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { afterEach, describe, it, expect, vi, beforeEach } from "vitest";
 import { createElement, type ReactNode } from "react";
 import { renderHook } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -119,6 +119,10 @@ beforeEach(() => {
     });
 });
 
+afterEach(() => {
+    vi.useRealTimers();
+});
+
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 describe("useNewOrderAlerts", () => {
@@ -192,19 +196,31 @@ describe("useNewOrderAlerts", () => {
         expect(H.notify).not.toHaveBeenCalled();
     });
 
-    it("orders that land together refresh the shop's day once, push or no push", () => {
+    it("orders that land together refresh the shop's day and Home once, push or no push", () => {
         vi.useFakeTimers();
         H.subscribed = true;
         const { unmount } = open();
         for (const id of ["LF-1005", "LF-1006", "LF-1007"]) H.handlers[0]({ new: { order_id: id, status: "new" } });
         H.handlers[0]({ new: { order_id: "LF-1008", status: "pending_checkout" } });
         vi.advanceTimersByTime(5_000);
-        expect(refreshed.mock.calls).toEqual([[{ queryKey: ["shop-day", "tenant-1"] }]]);
+        expect(refreshed.mock.calls).toEqual([
+            [{ queryKey: ["shop-day", "tenant-1"] }],
+            [{ queryKey: ["dashboard-metrics"], refetchType: "active" }],
+        ]);
         H.handlers[0]({ new: { order_id: "LF-1009", status: "new" } });
         unmount();
         vi.advanceTimersByTime(5_000);
-        expect(refreshed).toHaveBeenCalledTimes(1);
-        vi.useRealTimers();
+        expect(refreshed).toHaveBeenCalledTimes(2);
+    });
+
+    it("in a tab nobody looks at, Home is marked old and read later", () => {
+        vi.useFakeTimers();
+        const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(true);
+        open();
+        H.handlers[0]({ new: { order_id: "LF-1010", status: "new" } });
+        vi.advanceTimersByTime(5_000);
+        expect(refreshed).toHaveBeenCalledWith({ queryKey: ["dashboard-metrics"], refetchType: "none" });
+        hidden.mockRestore();
     });
 
     it("opens no channel before a tenant is active, and closes it on unmount", () => {
@@ -243,7 +259,7 @@ describe("useNewOrderAlerts after a dropped connection", () => {
         expect(H.queries).toHaveLength(1);
     });
 
-    it("reads the shop's day again once the connection is back, push or no push", () => {
+    it("reads the shop's day and Home again once the connection is back, push or no push", () => {
         vi.useFakeTimers();
         H.subscribed = true;
         open();
@@ -253,8 +269,7 @@ describe("useNewOrderAlerts after a dropped connection", () => {
         H.status("CLOSED");
         H.status("SUBSCRIBED");
         vi.advanceTimersByTime(5_000);
-        expect(refreshed).toHaveBeenCalledTimes(1);
-        vi.useRealTimers();
+        expect(refreshed.mock.calls.map(([asked]) => asked?.queryKey?.[0])).toEqual(["shop-day", "dashboard-metrics"]);
     });
 
     it("gathers many missed orders into one pop-up", async () => {

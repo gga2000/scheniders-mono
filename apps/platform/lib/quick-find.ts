@@ -52,6 +52,7 @@ const PAGE_KEYWORDS: Readonly<Record<string, readonly string[]>> = {
     "/products?tab=categories": ["categories", "قسم", "اقسام"],
     "/products?tab=parts": ["page parts"],
     "/products?tab=attributes": ["attributes", "sizes", "colors", "قياسات", "الوان"],
+    "/products/price-list": ["price list", "wholesale", "prices", "اسعار", "جملة", "مفرد"],
     "/products?tab=supplies": ["supplies", "packaging", "تغليف", "اكياس"],
     "/offers": ["offers", "discount", "deal", "bundle", "خصم", "تخفيض", "تنزيلات", "حزمة"],
     "/printing": ["printing", "printer", "labels", "stickers", "ship", "طباعة", "اطبع", "طابعة", "وصل", "وصولات", "ملصق", "لاصق", "ليبل", "ستيكر", "اشحن"],
