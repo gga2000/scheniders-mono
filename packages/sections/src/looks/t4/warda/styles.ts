@@ -35,6 +35,8 @@ export const WARDA_CSS = `${MOODS_CSS}
 .t4w-grid>*:nth-child(even){transform:translateY(3rem)}
 .t4w-card{position:relative;color:var(--bk-ink)}
 .t4w-shot{position:relative;aspect-ratio:2/3;overflow:hidden;background:var(--bk-surface-alt)}
+.t4w-shot:has([data-name-letter]){background:var(--bk-accent)}
+.t4w-shot [data-name-letter]{top:24%}
 .t4w-shot img{transition:transform 1.2s cubic-bezier(.2,.7,.2,1)}
 .t4w-card:hover .t4w-shot img{transform:scale(1.04)}
 .t4w-tag{position:absolute;z-index:1;top:0;inset-inline-end:1.35rem;padding-top:1.5rem;transform-origin:50% 0;transform:rotate(5deg);transition:transform .9s cubic-bezier(.3,1.7,.5,1);pointer-events:none}

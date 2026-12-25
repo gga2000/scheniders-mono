@@ -22,6 +22,7 @@ export const BASKET_LIST_CSS = `
 .t4bl-line{display:flex;align-items:center;gap:.7rem;min-height:3.9rem;padding-inline-end:.75rem;animation:t4bl-in .35s cubic-bezier(.2,.8,.2,1)}
 .t4bl-line button{display:grid;place-items:center;width:2.25rem;height:2.75rem;flex:none;color:var(--bk-ink-soft)}
 .t4bl-thumb{position:relative;width:3.1rem;height:3.1rem;flex:none;border-radius:.9rem;overflow:hidden}
+.t4bl-thumb:has([data-name-letter]){background:var(--bk-surface-alt)}
 .t4bl-what{flex:1;min-width:0;font-weight:600;line-height:1.4}
 .t4bl-what small{font-weight:500}
 .t4bl-line [data-t4-price]{font-family:var(--bk-font-display);font-weight:800;font-size:1.15rem;white-space:nowrap}

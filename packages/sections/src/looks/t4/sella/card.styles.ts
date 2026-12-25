@@ -2,7 +2,7 @@
  *  on it, the name and a large price under it. The same card everywhere. */
 export const SELLA_CARD_CSS = `
 .t4m-card{container-type:inline-size;position:relative;display:flex;flex-direction:column;height:100%}
-.t4m-shot{position:relative;aspect-ratio:1;border-radius:1.35rem;overflow:hidden;background:var(--bk-surface-alt)}
+.t4m-shot{position:relative;aspect-ratio:1;border-radius:1.35rem;overflow:hidden;background:var(--bk-surface-alt);--bk-letter:color-mix(in srgb,var(--bk-accent) 60%,transparent)}
 .t4m-shot img{transition:transform .5s cubic-bezier(.2,.8,.2,1)}
 .t4m-card:hover .t4m-shot img{transform:scale(1.045)}
 .t4m-card h3{font-weight:500;font-size:1rem;line-height:1.5;margin-top:.7rem;padding-inline:.2rem;flex:1}

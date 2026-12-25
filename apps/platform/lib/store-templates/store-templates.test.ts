@@ -11,6 +11,8 @@ import {
     getStoreTemplate,
     storeTemplateSections,
 } from "./index";
+import { resolveContentPack } from "./content-packs";
+import { packForTemplate } from "./types";
 import { ORIGINAL_ID } from "./scheniders-original";
 
 const RADIUS = ["none", "soft", "round", "pill"];
@@ -35,6 +37,16 @@ describe("store templates", () => {
     it("every look brings its own example products", () => {
         const bare = LOOK_TEMPLATES.filter((tpl) => lookExamplesFor(tpl.id).length === 0);
         expect(bare.map((tpl) => tpl.id)).toEqual([]);
+    });
+
+    // A look's rooms, aisles and pages are its categories: an example in one
+    // the shop is not started with would leave them empty.
+    it("every example stands in a category its look starts a shop with", () => {
+        for (const tpl of LOOK_TEMPLATES) {
+            const starts = new Set(packForTemplate(tpl, resolveContentPack("general")).categories.map((c) => c.slug));
+            const stray = lookExamplesFor(tpl.id).filter((e) => e.category && !starts.has(e.category));
+            expect(stray.map((e) => e.slug), tpl.id).toEqual([]);
+        }
     });
 
     it("every referenced section type exists in the manifest", () => {

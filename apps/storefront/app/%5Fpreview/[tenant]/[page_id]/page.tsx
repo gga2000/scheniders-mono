@@ -376,7 +376,7 @@ export default async function PreviewPage({
   // sees what the pages look like filled in (the live store shows them too,
   // marked as examples; see lib/example-products).
   const ownCount = await storeProductCount(tenant.id);
-  const examples = examplesToShow(v2, ownCount, tenant.id, locale, { live: false });
+  const examples = examplesToShow(v2, ownCount, tenant.id, locale, { live: false, categories });
 
   switch (pageId) {
     case "product": {

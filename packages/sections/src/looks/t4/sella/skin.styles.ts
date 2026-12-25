@@ -54,7 +54,7 @@ ${S} [data-section-type=checkout_form] fieldset>div{background:none;border:2px s
 `;
 
 export const SELLA_SKIN_CSS = `
-${S}{--t4-head:900;--t4-corner:1.35rem;--bk-radius-input:1.55rem!important;--bk-radius-card:1.9rem!important}
+${S}{--t4-head:900;--t4-marked:1.35;--t4-corner:1.35rem;--bk-radius-input:1.55rem!important;--bk-radius-card:1.9rem!important}
 ${S} [data-section-type=site_header]{background:none!important}
 ${S} .bento-card,${S} main button{box-shadow:none!important}
 ${S} [data-lazy]:has(>[data-section-type=dish_basket]){content-visibility:visible!important}
@@ -63,12 +63,13 @@ ${CART_CSS}${LIST_CSS}${S} [data-brand-story=plain]>div:has(>img){border-radius:
 ${S} [data-section-type=pdp_gallery] section{padding:0}
 ${S} [data-section-type=pdp_gallery] .bento-card{border:0!important;border-radius:0 0 2.25rem 2.25rem!important;background:none!important}
 ${S} [data-section-type=pdp_gallery] .bento-card img{object-fit:cover!important}
+${S} [data-section-type=pdp_gallery]{--t4-blank:var(--bk-secondary);--bk-letter:var(--bk-accent)}
 ${S} [data-section-type=pdp_info_block] h1{font-weight:900;--t4-name:clamp(2.4rem,11vw,3.5rem);line-height:1.2}
 ${S} [data-section-type=pdp_info_block] bdi{font-family:var(--bk-font-display);font-weight:900}
 ${S} [data-section-type=pdp_add_to_cart] button{border-color:transparent!important}
 ${S} [data-section-type=pdp_add_to_cart] section>div>div>div>div{border:0!important;box-shadow:none!important}
 ${S} .p-label{font-size:13.2px;letter-spacing:0}
-@media (max-width:1023px){${S}:has([data-section-type=pdp_info_block]) :is(div:has(>[data-section-type=pdp_gallery])){margin-top:-4.2rem}}
+@media (max-width:1023px){${S}:has([data-section-type=pdp_info_block]) :is(div:has(>[data-section-type=pdp_gallery] .bento-card)){margin-top:-4.2rem}${S} [data-section-type=pdp_gallery] [data-name-letter]{top:3.5rem}}
 @media (min-width:1024px){
 ${photoToEdge(S)}
 ${S}${PDP}>main>div:has(>[data-section-type=pdp_gallery]){margin-top:-5.25rem}

@@ -79,7 +79,7 @@ function MarketAislesRender({ props, ctx }: { props: Props; ctx: SectionRenderCo
           )}
           <div className="t4ai-goods">
             <StoreLink href={href} className="t4ai-name">
-              {name && <Title text={name} />}
+              <Title text={name} />
               <span>
                 {chromeString("see_all", locale)}
                 <MaterialIcon name={rtl ? "arrow_back" : "arrow_forward"} className="text-xl" />

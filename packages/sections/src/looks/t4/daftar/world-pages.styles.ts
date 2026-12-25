@@ -9,7 +9,7 @@ export const WORLD_PAGES_CSS = `
 .t4wp[data-rtl]{--way:1}
 .t4wp-stage{position:sticky;top:var(--head);height:calc(100svh - var(--head));overflow:hidden;perspective:240vw;perspective-origin:50% 50%;background:color-mix(in srgb,var(--bk-surface) 60%,black)}
 .t4wp-half,.t4wp-leaf{position:absolute;inset-inline:0;height:50%}
-.t4wp-half{overflow:hidden}
+.t4wp-half{overflow:hidden;isolation:isolate}
 .t4wp-half:first-child{top:0}
 .t4wp-leaf,.t4wp-half:last-child:not(:first-child){top:50%}
 .t4wp-leaf{transform-style:preserve-3d;transform-origin:50% 0;transform:rotateX(calc(var(--t,0)*180deg));will-change:transform}
