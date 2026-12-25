@@ -100,3 +100,15 @@ export function storefrontAssetUrl(src: string, rootDomain: string): string {
   const scheme = isLocal(rootDomain) ? "http" : "https";
   return `${scheme}://${rootDomain}${src}`;
 }
+
+/**
+ * A store's address for a frame in this app. The one looking is the merchant,
+ * not a shopper: `sb_quiet=1` makes the storefront skip ad pixels, funnel page
+ * views and test exposures, so opening the page never inflates the store's
+ * numbers. Takes an absolute address, as buildStorefrontUrl returns.
+ */
+export function quietUrl(url: string): string {
+  const u = new URL(url);
+  u.searchParams.set("sb_quiet", "1");
+  return u.toString();
+}

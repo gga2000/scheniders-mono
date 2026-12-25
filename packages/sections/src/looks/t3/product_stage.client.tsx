@@ -11,11 +11,12 @@ import { cn } from "../../helpers/utils";
 import { useVariantStore } from "../../helpers/variant-store";
 import type { Product } from "../../types";
 import type { Scene } from "./product_stage";
-import { FillPhoto, say } from "./shared";
+import { FillPhoto, NameLetter, say } from "./shared";
 
 /** The box around the photos: its edge, its shape, and the small photos'.
  *  In the sunny scene each photo is a print of its own and the next one
- *  looks in from the side. */
+ *  looks in from the side. The words lie under the print, where the wall is
+ *  light, so a product without a photo keeps an empty one. */
 const FRAME: Record<Scene, { wrap: string; box: string; slide?: string; thumb: string; row?: string }> = {
   sky: { wrap: "", box: "aspect-[10/11] lg:aspect-[5/6] lg:rounded-3xl", thumb: "rounded-xl" },
   sunlit: {
@@ -67,7 +68,8 @@ export function StageGallery({
     if (lead) trackRef.current?.scrollTo({ left: 0, behavior: "smooth" });
   }, [lead]);
 
-  if (list.length === 0) return null;
+  const slides: (string | null)[] = list.length > 0 ? list : frame.slide ? [null] : [];
+  if (slides.length === 0) return null;
   const go = (i: number) => {
     const el = trackRef.current;
     el?.scrollTo({ left: strideOf(el) * i * (rtl ? -1 : 1), behavior: "smooth" });
@@ -83,15 +85,21 @@ export function StageGallery({
         }}
         className={cn("hide-scrollbar relative flex snap-x snap-mandatory overflow-x-auto", frame.box, rtl && "[direction:rtl]")}
       >
-        {list.map((src, i) => (
-          <div key={src} className={cn("relative shrink-0 snap-center overflow-hidden", frame.slide ?? "h-full w-full")}>
-            <FillPhoto
-              src={src}
-              alt={i === 0 ? name : ""}
-              priority={i === 0}
-              sizes="(min-width:1024px) 700px, 100vw"
-            />
-            {src === photos[0] && <ClipStage product={{ clip }} locale={locale} />}
+        {slides.map((src, i) => (
+          <div key={src ?? "no-photo"} className={cn("relative shrink-0 snap-center overflow-hidden", frame.slide ?? "h-full w-full")}>
+            {src === null ? (
+              <NameLetter name={name} />
+            ) : (
+              <>
+                <FillPhoto
+                  src={src}
+                  alt={i === 0 ? name : ""}
+                  priority={i === 0}
+                  sizes="(min-width:1024px) 700px, 100vw"
+                />
+                {src === photos[0] && <ClipStage product={{ clip }} locale={locale} />}
+              </>
+            )}
           </div>
         ))}
       </div>

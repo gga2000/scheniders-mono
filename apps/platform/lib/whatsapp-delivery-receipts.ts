@@ -1,6 +1,9 @@
 import { scopeAllows, type InteraktScope } from "@/lib/interakt-scope";
 import { createSupabaseServiceClient } from "@/lib/supabase-server";
+import { WHATSAPP_UNSENT_STATUSES } from "@/lib/orders/whatsapp-unsent";
+import { flagOrderForWhatsAppFailure } from "@/lib/whatsapp-error-handler";
 import { writeOrReport } from "@/lib/write-or-report";
+import { whatsappPurposeOf } from "@scheniders/shared/whatsapp-templates";
 
 /**
  * Recording Interakt delivery receipts against the message they belong to.
@@ -40,6 +43,7 @@ type ReceiptPayload = {
     data?: {
         message?: {
             id?: unknown;
+            channel_failure_reason?: unknown;
             meta_data?: { source_data?: { callback_data?: unknown } };
             context?: { callback_data?: unknown };
         };
@@ -57,6 +61,43 @@ const asString = (value: unknown): string | null =>
 
 export function extractReceiptMessageId(payload: ReceiptPayload): string | null {
     return asString(payload?.data?.message?.id);
+}
+
+/** The messages that ask the customer for a yes (never a staff alert or a delivery update). */
+function isAskingMessage(templateName: string | null): boolean {
+    return ["confirmation", "reminder", "discount"].includes(whatsappPurposeOf(templateName));
+}
+
+/**
+ * Interakt took the message and WhatsApp did not deliver it. While the order
+ * still waits for the customer, mark it like a send that was refused, so it
+ * shows under «واتساب ما انرسل» instead of waiting for an answer that cannot
+ * come. A newer message to the customer decides on its own receipt.
+ */
+async function flagUndelivered(
+    db: ReturnType<typeof createSupabaseServiceClient>,
+    failed: { messageId: string; tenantId: string; orderUuid: string; reason: string; phone: string },
+): Promise<void> {
+    const [order, sends] = await Promise.all([
+        db.from("orders").select("order_id, status").eq("id", failed.orderUuid).eq("tenant_id", failed.tenantId).maybeSingle(),
+        db
+            .from("whatsapp_logs")
+            .select("interakt_message_id, template_name")
+            .eq("tenant_id", failed.tenantId)
+            .eq("order_uuid", failed.orderUuid)
+            .eq("direction", "outbound")
+            .eq("status", "sent")
+            .order("created_at", { ascending: false })
+            .limit(20),
+    ]);
+    if (order.error || sends.error) {
+        console.error(`[Interakt Webhook] Undelivered message ${failed.messageId} not marked on its order: ${(order.error ?? sends.error)?.message}`);
+        return;
+    }
+    if (!order.data || !(WHATSAPP_UNSENT_STATUSES as readonly string[]).includes(order.data.status)) return;
+    const newest = sends.data.find((row) => isAskingMessage(row.template_name));
+    if (newest?.interakt_message_id !== failed.messageId) return;
+    await flagOrderForWhatsAppFailure(failed.orderUuid, { success: false, error: failed.reason }, order.data.order_id, failed.phone);
 }
 
 /**
@@ -140,6 +181,16 @@ export async function recordWhatsAppDeliveryReceipt(
             interakt_message_id: messageId,
             payload: payload as unknown as Record<string, unknown>,
         }), `"${status}" receipt of message ${messageId ?? "unknown"}`);
+
+        if (status === "failed" && messageId && origin?.tenant_id && origin.order_uuid && isAskingMessage(origin.template_name)) {
+            await flagUndelivered(supabaseAdmin, {
+                messageId,
+                tenantId: origin.tenant_id,
+                orderUuid: origin.order_uuid,
+                reason: asString(payload?.data?.message?.channel_failure_reason) ?? "Message not delivered",
+                phone,
+            });
+        }
     } catch (err) {
         console.warn("[Interakt Webhook] Failed to record delivery receipt:", err);
     }

@@ -9,6 +9,7 @@ import {
     BUSINESS_TYPE_IDS,
     BUSINESS_TYPES,
     attributeTemplatesFor,
+    businessTypesOfIndustry,
     examplePlaceholder,
     industryIdFor,
     mergeAttributeSets,
@@ -55,6 +56,15 @@ describe("business types («شنو تبيع؟»)", () => {
         expect(industryIdFor(["clothing"], INDUSTRIES)).toBe("ind-0");
         expect(industryIdFor(["car"], INDUSTRIES)).toBe("ind-10");
         expect(industryIdFor([], INDUSTRIES)).toBeNull();
+    });
+
+    it("a row of the wizard says back what its shops sell, in either language", () => {
+        for (const type of BUSINESS_TYPES) {
+            const row = INDUSTRIES.find((i) => i.id === industryIdFor([type.id], INDUSTRIES));
+            expect(row && businessTypesOfIndustry(row), type.id).toContain(type.id);
+        }
+        expect(businessTypesOfIndustry({ name: "Unnamed", name_ar: "أزياء وملابس" })).toEqual(["clothing"]);
+        expect(businessTypesOfIndustry({ name: "Unnamed", name_ar: null })).toEqual([]);
     });
 
     it("the first trade ticked picks the pack; unknown values are ignored", () => {
