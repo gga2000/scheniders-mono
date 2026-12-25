@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { GoalHeaderButton } from "@/components/goals/goal-header-button";
 import { GoalSlot } from "@/components/goals/goal-slot";
 import { RecordsHeaderButton } from "@/components/goals/records-header-button";
-import { ShopRoadSlot } from "@/components/road/shop-road-slot";
+import { ShopRoadHost } from "@/components/road/shop-road-host";
 import { StatsGrid } from "@/components/dashboard/stats-grid";
 import { LazyPart } from "@/components/layout/lazy-part";
 import { WindowLoading } from "@/components/layout/window-loading";
@@ -302,7 +302,7 @@ export default function Home() {
           <div className="flex items-center justify-between gap-4">
             <div className="@container/head flex min-w-0 flex-1 items-center gap-2">
               {greeting}
-              <ShopRoadSlot />
+              <ShopRoadHost />
             </div>
             <div className="flex items-center gap-3">
               <button type="button" onClick={() => setAllNumbers(true)} data-testid="home-all-numbers" className={HEADER_BUTTON}>
@@ -342,7 +342,7 @@ export default function Home() {
             <div className="grid grid-cols-[auto_minmax(52px,1fr)] items-center gap-x-3">
               <div className="col-span-2 @min-[600px]/head:col-span-1">{greeting}</div>
               <div className="col-start-2 row-start-2 -mb-1 mt-1 @min-[600px]/head:row-start-1 @min-[600px]/head:-mt-1">
-                <ShopRoadSlot />
+                <ShopRoadHost />
               </div>
               <p className="text-muted col-start-1 row-start-2 mt-2 text-lg @min-[600px]/head:col-span-2">
                 {t("dashboard.subtitle")}
