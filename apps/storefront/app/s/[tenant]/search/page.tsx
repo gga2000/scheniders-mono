@@ -11,7 +11,7 @@ import { V2Page } from "@/components/v2-page";
 import { SchneidersPageShell } from "@/components/schneiders/page-shell";
 import { PageHeader } from "@/components/schneiders/content-page";
 import { SchneidersSearchView } from "@/components/schneiders/search-view";
-import { storeDisplayName } from "@/lib/seo";
+import { NOINDEX_FOLLOW, storeDisplayName } from "@/lib/seo";
 
 interface Props {
   params: Promise<{ tenant: string }>;
@@ -39,9 +39,9 @@ export async function generateMetadata({
       : "بحث";
   return {
     title: tenant ? `${pageName} — ${storeDisplayName(tenant)}` : pageName,
-    // Result pages for arbitrary queries are not landing pages.
-    ...(query ? { robots: { index: false, follow: true } } : {}),
     ...resolveV2PageMetadata(v2, "search", locale),
+    // Search is a tool, not a landing page, with a query or without one.
+    ...NOINDEX_FOLLOW,
   };
 }
 
