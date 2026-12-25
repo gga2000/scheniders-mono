@@ -86,7 +86,7 @@ export const NIGHTS_CSS = `${OVER}
 .pl-nights.pl-phone .pl-none{padding:44px 22px;font-size:19px}
 .pl-nights.pl-pic{--cord:3px;--rim:6px;--cap:37px;--glass:184px;--fall:50px;--sky:740px 280px;display:flex;flex-direction:column}
 .pl-nights.pl-pic::before,.pl-nights.pl-pic::after{content:"";position:absolute;left:0;right:0;bottom:0}
-.pl-nights.pl-pic::before{height:252px;background:${svgUrl(SKYLINE)} 50% 0/896px 252px repeat-x}
+.pl-nights.pl-pic::before{bottom:-14px;height:232px;background:${svgUrl(SKYLINE)} 50% 0/825px 232px repeat-x}
 .pl-nights.pl-pic::after{height:34px;background:${RIVER}}
 .pl-nights.pl-pic .pl-top{flex:none;position:relative;z-index:1;height:246px;padding:0 290px;display:flex;flex-direction:column;justify-content:center}
 .pl-nights.pl-pic .pl-top::before{content:"";position:absolute;z-index:-1;inset-block:0;inset-inline-start:0;width:270px;background:${svgUrl(STARS)} 0 0/var(--sky)}

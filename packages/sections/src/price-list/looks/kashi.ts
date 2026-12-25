@@ -40,7 +40,8 @@ export const KASHI_CSS = `
 .pl-kashi{--digit:.572;background:#153f8c;color:#f8f3e4;font-family:var(--pl-messiri),var(--pl-messiri-latin),"Noto Sans Arabic",sans-serif}
 .pl-kashi .pl-shop,.pl-kashi .pl-group{font-family:var(--pl-katibeh),var(--pl-katibeh-latin),"Noto Naskh Arabic",serif;font-weight:400;line-height:1.05}
 .pl-kashi .pl-shop{font-size:var(--pl-shop);padding-top:.16em}
-.pl-kashi[data-name=latin] .pl-shop{font-family:var(--pl-messiri),var(--pl-messiri-latin),serif;font-weight:700;padding:0}
+.pl-kashi[data-lines="1"] .pl-shop{line-height:.8;padding-top:.3em}
+.pl-kashi[data-name=latin] .pl-shop{font-family:var(--pl-messiri),var(--pl-messiri-latin),serif;font-weight:700;line-height:1.05;padding:0}
 .pl-kashi .pl-top{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:${svgUrl(SHADE)} 50% 0/var(--shade) var(--shade)}
 .pl-kashi .pl-top::before{content:"";position:absolute;border:solid transparent;border-image:${FRAME} 30 stretch}
 .pl-kashi .pl-sub{display:flex;font-weight:600;color:#f7c35c}
@@ -57,7 +58,7 @@ export const KASHI_CSS = `
 .pl-kashi .pl-name{font-weight:700;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;text-wrap:balance}
 .pl-kashi .pl-detail{line-height:1.3;color:#0c6f73}
 .pl-kashi .pl-price{--room:calc(var(--d)*.66);position:relative;justify-self:center;text-align:center;font-weight:700;line-height:1;color:#0d2a63;padding-bottom:calc(var(--d)*.28)}
-.pl-kashi .pl-price .pl-was{position:absolute;left:0;right:0;margin:0;bottom:calc(var(--d)*.175);font-weight:500;color:#a4502f;opacity:1}
+.pl-kashi .pl-price .pl-was{position:absolute;left:0;right:0;margin:0;bottom:calc(var(--d)*.175);font-weight:500;text-align:center;color:#a4502f;opacity:1}
 .pl-kashi .pl-out .pl-photo img{filter:grayscale(1);opacity:.6}
 .pl-kashi.pl-phone{--d:195px;--shade:74px}
 .pl-kashi.pl-phone .pl-top{padding:34px 34px 30px;border-bottom:4px solid #f8f3e4}
@@ -89,6 +90,7 @@ export const KASHI_CSS = `
 .pl-kashi.pl-pic .pl-logo{position:absolute;inset-inline-start:52px;top:50%;width:96px;height:96px;transform:translateY(-50%)}
 .pl-kashi.pl-pic .pl-logo~*{margin-inline-start:112px}
 .pl-kashi.pl-pic .pl-sub{font-size:36px;gap:26px;margin-top:10px}
+.pl-kashi.pl-pic[data-lines="2"][data-name="arabic"] .pl-sub{margin-top:-6px}
 .pl-kashi.pl-pic .pl-list{flex:none}
 .pl-kashi.pl-pic[data-count="1"] .pl-list{padding:270px 0;background-position:0 270px}
 .pl-kashi.pl-pic .pl-line[data-of="1"]:nth-child(even){justify-content:flex-end}

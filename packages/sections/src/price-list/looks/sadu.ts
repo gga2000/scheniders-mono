@@ -107,7 +107,7 @@ export const SADU_CSS = `
 .pl-sadu.pl-pic .pl-top{flex:none}
 .pl-sadu.pl-pic .pl-top::before{height:65px}
 .pl-sadu.pl-pic .pl-top::after{height:65px}
-.pl-sadu.pl-pic .pl-shop{padding:12px 240px 0}
+.pl-sadu.pl-pic .pl-shop{padding:18px 240px 0}
 .pl-sadu.pl-pic .pl-sub{font-size:36px;gap:26px;padding-bottom:10px}
 .pl-sadu.pl-pic .pl-list{flex:1;min-height:0;display:flex;flex-direction:column}
 .pl-sadu.pl-pic .pl-line{flex:1 1 0;min-height:0;display:grid;grid-template:minmax(0,1fr) 25px/repeat(2,minmax(0,1fr))}

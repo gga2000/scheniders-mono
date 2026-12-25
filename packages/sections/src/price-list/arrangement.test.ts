@@ -21,27 +21,38 @@ describe("the rows of a look", () => {
 });
 
 describe("shopName", () => {
-  const size = (name: string, room: Parameters<typeof shopName>[1], logo: string | null = null) =>
-    parseInt(String((shopName({ name, logo }, room, [0.5, 0.6]).style as Record<string, string>)["--pl-shop"]), 10);
+  const drawn = (name: string, room: Parameters<typeof shopName>[1], logo: string | null = null) => {
+    const { style, "data-lines": lines } = shopName({ name, logo }, room, [0.5, 0.6]);
+    return { size: parseInt((style as Record<string, string>)["--pl-shop"], 10), lines };
+  };
 
   it("writes a short name at the look's largest size, and a longer one as large as its line lets it", () => {
-    expect(size("وردة", [68, 330])).toBe(68);
-    expect(size("ورد", [500, 300])).toBe(200);
+    expect(drawn("وردة", [68, 330])).toEqual({ size: 68, lines: 1 });
+    // Three letters no other one joins, each as wide as a letter goes by: 300 / (3 x 1 x 0.5).
+    expect(drawn("ورد", [500, 300])).toEqual({ size: 200, lines: 1 });
+  });
+
+  it("knows a wide letter from a thin one, and a letter that ends its word", () => {
+    const size = (name: string) => drawn(name, [500, 300]).size;
+    expect(size("سسسس")).toBeLessThan(size("لللل"));
+    expect(size("تتتت")).toBeLessThan(size("تتتا"));
+    expect(size("MOW")).toBeLessThan(size("ill"));
   });
 
   it("breaks a long name where its two lines come out most even", () => {
-    // «معرض النور للمفروشات» is the longer line, 20 letters of half an em each.
-    expect(size("معرض النور للمفروشات والأجهزة المنزلية", [68, 330])).toBe(33);
+    const longerLine = drawn("معرض النور للمفروشات", [68, 330, 1]);
+    expect(longerLine.lines).toBe(1);
+    expect(drawn("معرض النور للمفروشات والأجهزة المنزلية", [68, 330])).toEqual({ size: longerLine.size, lines: 2 });
   });
 
   it("goes to two lines only when that makes the name larger", () => {
-    expect(size("عطور الرافدين", [150, 540, 118])).toBe(118);
-    expect(size("عطور الرافدين", [150, 540, 60])).toBe(83);
+    expect(drawn("عطور الرافدين", [150, 540, 118])).toEqual({ size: 118, lines: 2 });
+    expect(drawn("عطور الرافدين", [150, 540, 60])).toEqual({ size: 82, lines: 1 });
   });
 
   it("makes room for the logo", () => {
-    expect(size("عطور الرافدين", [56, 288, 46, 172], "logo.webp")).toBe(43);
-    expect(size("عطور الرافدين", [56, 288, 46, 172])).toBe(46);
+    expect(drawn("عطور الرافدين", [56, 288, 46, 172], "logo.webp")).toEqual({ size: 45, lines: 2 });
+    expect(drawn("عطور الرافدين", [56, 288, 46, 172])).toEqual({ size: 46, lines: 2 });
   });
 
   it("knows a name in English letters, which the faces letter differently", () => {

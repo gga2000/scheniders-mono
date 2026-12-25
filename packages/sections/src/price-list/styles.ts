@@ -59,6 +59,7 @@ const SHARED = `
 .pl-detail{display:block;white-space:nowrap}
 .pl-phone .pl-detail{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;white-space:normal;text-wrap:balance}
 .pl-shop{unicode-bidi:plaintext;text-wrap:balance}
+[data-lines="1"] .pl-shop{white-space:nowrap}
 .pl-logo{flex:none;border-radius:50%;object-fit:contain;background:#fffdf8}
 .pl-letter{display:grid;place-items:center;width:100%;height:100%;font-size:3.2em;opacity:.55}
 .pl-out .pl-price{text-decoration:line-through}
