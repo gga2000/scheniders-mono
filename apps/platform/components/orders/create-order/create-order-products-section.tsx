@@ -1,6 +1,8 @@
 "use client";
 
 import { Input } from "@scheniders/ui/input";
+import { governorateLabel } from "@scheniders/shared";
+import { arabicTo } from "@/lib/arabic-to";
 import { formatIQD, formatIQDChange, cn } from "@/lib/utils";
 import { toWholeIqd } from "@/lib/order-money";
 import { Package, Trash2, Truck, Pencil } from "lucide-react";
@@ -8,22 +10,25 @@ import { DiscountPresetSelector } from "../discount-preset-selector";
 import { QuickAddRow } from "../quick-add-row";
 import type { CreateOrderModel } from "./use-create-order-model";
 import { describedByError, FieldError } from "./field-error";
+import { CreateOrderDeliveryStop } from "./create-order-delivery-stop";
+import { CreateOrderTotalInput } from "./create-order-total-input";
 import { PrimeFeeLine } from "./prime-fee-line";
 import { FillMark } from "./fill-effect";
 
 /** One section of CreateOrderModal. */
 export function CreateOrderProductsSection({ m }: { m: CreateOrderModel }) {
-    const { t, orderType, formData, errors, setShowProductPicker, handleProductSelect, discount, setDiscount, deliveryFee, setDeliveryFee, includeDeliveryFee, setIncludeDeliveryFee, editingPriceIndex, setEditingPriceIndex, updateItem, removeItem, subtotal, actualDeliveryFee, total, credit } = m;
+    const { t, orderType, formData, errors, setShowProductPicker, handleProductSelect, discount, setDiscount, deliveryFee, setDeliveryFee, includeDeliveryFee, setIncludeDeliveryFee, editingPriceIndex, setEditingPriceIndex, updateItem, removeItem, subtotal, total, agreeTotal, credit, language } = m;
+    const place = formData.city ? governorateLabel(formData.city, language) : "";
     return (
         <>
             {/* Products — Card */}
-            <div className="rounded-xl border border-[var(--card-border)] bg-white overflow-hidden">
+            <div className="rounded-xl border border-[var(--card-border)] bg-(--card-bg) overflow-hidden">
                 <div className="flex items-center justify-between px-4 py-2.5 bg-gray-50/80 dark:bg-white/5 border-b border-[var(--card-border)]">
                     <div className="flex items-center gap-2">
                         <Package className="h-3.5 w-3.5 text-gray-500" />
                         <span className="text-xs font-semibold text-foreground">{t("orders.create.products")}</span>
                         {formData.items.length > 0 && (
-                            <span className="text-[11px] font-medium text-gray-400 bg-gray-100 px-1.5 py-0.5 rounded-full">{formData.items.length}</span>
+                            <span className="text-[11px] font-medium text-gray-400 bg-gray-100 dark:bg-white/10 dark:text-muted-foreground px-1.5 py-0.5 rounded-full">{formData.items.length}</span>
                         )}
                     </div>
                     <button
@@ -59,13 +64,14 @@ export function CreateOrderProductsSection({ m }: { m: CreateOrderModel }) {
                             {formData.items.map((item, index) => (
                                 <div
                                     key={index}
-                                    className="flex items-center gap-2.5 p-2.5 bg-[var(--background)] border border-[var(--card-border)] rounded-lg"
+                                    className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 p-2.5 bg-[var(--background)] border border-[var(--card-border)] rounded-lg"
                                 >
                                     <div className="w-8 h-8 rounded-lg bg-purple-50 flex items-center justify-center shrink-0">
                                         <Package className="w-4 h-4 text-purple-500" />
                                     </div>
 
-                                    <div className="flex-1 min-w-0">
+                                    {/* Wide enough for the name: on a phone the count and the price go under it. */}
+                                    <div className="flex-1 min-w-36">
                                         <div className="flex items-center gap-1.5">
                                             <p className="font-medium text-xs text-foreground truncate">{item.name}</p>
                                             <button
@@ -107,8 +113,8 @@ export function CreateOrderProductsSection({ m }: { m: CreateOrderModel }) {
                                         )}
                                     </div>
 
-                                    <div className="flex items-center gap-1.5">
-                                        <div className="flex items-center bg-white border border-[var(--card-border)] rounded-md">
+                                    <div className="ml-auto flex items-center gap-1.5">
+                                        <div className="flex items-center bg-(--card-bg) border border-[var(--card-border)] rounded-md">
                                             <button
                                                 type="button"
                                                 onClick={() => updateItem(index, "quantity", Math.max(1, item.quantity - 1))}
@@ -201,7 +207,9 @@ export function CreateOrderProductsSection({ m }: { m: CreateOrderModel }) {
                                             className="w-3.5 h-3.5 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
                                         />
                                         <Truck className="w-3 h-3 text-blue-500" />
-                                        <span className="text-xs text-blue-700">{t("orders.create.typeDelivery")}</span>
+                                        <span className="text-xs text-blue-700">
+                                            {includeDeliveryFee && place ? t("orders.create.deliveryTo", { place: language === "ar" ? arabicTo(place) : place }) : t("orders.create.typeDelivery")}
+                                        </span>
                                     </label>
                                     {includeDeliveryFee && (
                                         <Input
@@ -215,21 +223,13 @@ export function CreateOrderProductsSection({ m }: { m: CreateOrderModel }) {
                                 </div>
                             )}
 
+                            <CreateOrderDeliveryStop m={m} className="block px-2.5 text-xs" />
+
                             {/* Total */}
                             <div className="flex items-center justify-between pt-2 border-t border-[var(--card-border)]">
                                 <span className="text-xs font-bold text-foreground">{t("orders.create.grandTotal")}</span>
                                 <div className="flex items-center gap-1.5">
-                                    <Input
-                                        type="number"
-                                        min="0"
-                                        value={total}
-                                        onChange={(e) => {
-                                            const newTotal = toWholeIqd(e.target.value);
-                                            const newDiscount = Math.max(0, Math.round(subtotal + actualDeliveryFee - credit.applied - newTotal));
-                                            setDiscount(newDiscount);
-                                        }}
-                                        className="w-24 h-7 rounded-md border-[var(--card-border)] bg-white text-xs font-mono text-right font-bold text-green-700"
-                                    />
+                                    <CreateOrderTotalInput total={total} onTotal={agreeTotal} label={t("orders.create.grandTotal")} />
                                     <span className="text-[11px] text-muted">{t("common.iqd")}</span>
                                 </div>
                             </div>

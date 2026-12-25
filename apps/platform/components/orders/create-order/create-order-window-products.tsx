@@ -8,8 +8,8 @@ import { governorateLabel } from "@scheniders/shared";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { toWholeIqd } from "@/lib/order-money";
 import { orderItemLabel } from "@/lib/orders/item-label";
-import { discountForRule, inferDiscountRule, NO_DISCOUNT, type DiscountRule } from "@/lib/orders/discount-rule";
-import { discountForTotal, linesForTotal } from "@/lib/orders/order-total";
+import { discountForRule, inferDiscountRule, type DiscountRule } from "@/lib/orders/discount-rule";
+import { arabicTo } from "@/lib/arabic-to";
 import { cn, formatIQD, formatIQDChange } from "@/lib/utils";
 import { QuickAddRow } from "../quick-add-row";
 import { OrderWindowDiscount } from "../order-window/order-window-discount";
@@ -19,6 +19,7 @@ import { SectionTitle } from "../order-window/order-window-section";
 import { OW_CARD, OW_CHIP_BTN, OW_FIELD } from "../order-window/ui";
 import type { CreateOrderModel } from "./use-create-order-model";
 import { describedByError, FieldError } from "./field-error";
+import { CreateOrderDeliveryStop } from "./create-order-delivery-stop";
 import { PrimeFeeLine } from "./prime-fee-line";
 import { FillMark } from "./fill-effect";
 import { LineFloor } from "../order-window/line-floor";
@@ -41,8 +42,8 @@ export function CreateOrderWindowProducts({ m }: { m: CreateOrderModel }) {
     const amount = useLineAmount();
     const {
         t, orderType, formData, errors, updateField, setShowProductPicker, handleProductSelect, updateItem, removeItem,
-        editingPriceIndex, setEditingPriceIndex, discount, setDiscount, shopFee, deliveryFee, setDeliveryFee,
-        includeDeliveryFee, setIncludeDeliveryFee, subtotal, actualDeliveryFee, total, prepaidHeard, confirmPrepaidHeard, setFormData, joinedAt, setItemNote, credit,
+        editingPriceIndex, setEditingPriceIndex, discount, setDiscount, shopFee, deliveryFee, setDeliveryFee, shopAddsDelivery, agreeTotal,
+        includeDeliveryFee, setIncludeDeliveryFee, subtotal, actualDeliveryFee, total, prepaidHeard, confirmPrepaidHeard, joinedAt, setItemNote, credit,
     } = m;
     const items = formData.items;
     const isTake = orderType === "take";
@@ -63,19 +64,8 @@ export function CreateOrderWindowProducts({ m }: { m: CreateOrderModel }) {
         setRule(next);
         setDiscount(discountForRule(next, subtotal, actualDeliveryFee));
     };
-    /** The total typed by hand: lower is a discount, higher raises the product prices (lib/orders/order-total). */
-    const setOrderTotal = (typed: number) => {
-        // The customer's credit comes off on top of what is agreed here.
-        const wanted = typed + credit.applied;
-        const products = wanted - actualDeliveryFee;
-        if (products > subtotal) {
-            setFormData((f) => ({ ...f, items: linesForTotal(f.items, products) }));
-            setRule(NO_DISCOUNT);
-            setDiscount(0);
-        } else {
-            applyRule({ kind: "amount", amount: discountForTotal(wanted, subtotal, actualDeliveryFee) });
-        }
-    };
+    const setOrderTotal = (typed: number) => setRule({ kind: "amount", amount: agreeTotal(typed) });
+    const place = formData.city ? governorateLabel(formData.city, language) : "";
 
     // A rule that follows the order (a percent, "round the total") moves with each added line.
     const followRule = (nextSubtotal: number) => {
@@ -284,7 +274,7 @@ export function CreateOrderWindowProducts({ m }: { m: CreateOrderModel }) {
                                         className={cn(OW_CHIP_BTN, "h-6 rounded-[7px] px-2 text-[11.5px]", includeDeliveryFee && "border-sky-300 bg-sky-50 text-sky-800 hover:bg-sky-50 dark:border-sky-400/40 dark:bg-sky-400/10 dark:text-sky-200")}
                                     >
                                         <Truck className="h-3 w-3" />
-                                        {t("orderDetail.deliveryFee")}
+                                        {includeDeliveryFee && place ? t("orders.create.deliveryTo", { place: language === "ar" ? arabicTo(place) : place }) : t("orderDetail.deliveryFee")}
                                     </button>
                                     {includeDeliveryFee ? (
                                         <input
@@ -295,13 +285,14 @@ export function CreateOrderWindowProducts({ m }: { m: CreateOrderModel }) {
                                             aria-label={t("orderDetail.deliveryFee")}
                                             className={cn(OW_FIELD, "h-6 w-20 rounded-[7px] px-2 text-right text-[11.5px] tabular-nums")}
                                         />
-                                    ) : formData.city && shopFee > 0 ? (
+                                    ) : place && shopFee > 0 && shopAddsDelivery ? (
                                         <bdi dir={dir} data-delivery-not-added="">
-                                            {t("orders.create.deliveryNotAdded", { place: governorateLabel(formData.city, language), fee: formatIQD(shopFee) })}
+                                            {t("orders.create.deliveryNotAdded", { place, fee: formatIQD(shopFee) })}
                                         </bdi>
                                     ) : null}
                                 </span>
                             )}
+                            <CreateOrderDeliveryStop m={m} />
                         </div>
                         <PrimeFeeLine m={m} />
                     </div>

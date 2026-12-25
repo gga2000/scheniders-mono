@@ -1,6 +1,6 @@
 // Small helpers on the Orders page: the line for orders waiting from before
-// today, the label printed from an order's card, and the owner's own test
-// order. Arabic is Iraqi dialect.
+// today, the label printed from an order's card, the owner's own test order,
+// and delivery no longer added to typed orders. Arabic is Iraqi dialect.
 
 export const ar: Record<string, string> = {
     "orders.waiting.line": "{count} طلب ينتظرك من قبل اليوم",
@@ -31,4 +31,10 @@ export const ar: Record<string, string> = {
     "orders.ownTest.madeRealBody": "هسه ينحسب بالمبيعات وتكدر تشحنه.",
     "orders.ownTest.failed": "ما كدرنا نغيّره",
     "orders.ownTest.failedBody": "جرّب مرة ثانية.",
+    "orders.stopDelivery.press": "أسعاري شاملة التوصيل، طفّيه لكل الطلبات",
+    "orders.stopDelivery.done": "طفّينا إضافة التوصيل لكل الطلبات",
+    "orders.stopDelivery.doneBody": "ترجّعها من الإعدادات، أجور التوصيل.",
+    "orders.stopDelivery.undo": "رجّعها",
+    "orders.stopDelivery.failed": "ما كدرنا نطفّيه",
+    "orders.stopDelivery.failedBody": "جرّب مرة ثانية.",
 };

@@ -26,4 +26,10 @@ export const en: Record<string, string> = {
     "orders.ownTest.madeRealBody": "It counts in your sales, and you can ship it.",
     "orders.ownTest.failed": "Could not change it",
     "orders.ownTest.failedBody": "Try again.",
+    "orders.stopDelivery.press": "My prices include delivery, stop adding it to every order",
+    "orders.stopDelivery.done": "Delivery is no longer added to every order",
+    "orders.stopDelivery.doneBody": "Turn it back on in Settings, Delivery fees.",
+    "orders.stopDelivery.undo": "Turn back on",
+    "orders.stopDelivery.failed": "Could not stop it",
+    "orders.stopDelivery.failedBody": "Try again.",
 };

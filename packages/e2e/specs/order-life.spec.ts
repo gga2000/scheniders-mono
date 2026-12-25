@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { db, rows } from "../src/backend";
 import { cardOf, expectStatus, haveOrder, orderById, ordersOf, setStatus, stockOf } from "../src/orders";
-import { addProduct, balanceOf, openPaidShop, openShop, uniquePhone } from "../src/shop";
+import { addProduct, balanceOf, openPaidShop, openShop, setDeliveryFee, uniquePhone } from "../src/shop";
 import { expect, test, type, type People } from "../src/test";
 import type { Download, Page } from "@playwright/test";
 
@@ -35,6 +35,55 @@ test("a new order is entered by hand", async ({ people }) => {
     expect(others).toHaveLength(0);
     // The merchant already spoke to the customer, so an order typed in is a confirmed one.
     expect(order).toMatchObject({ status: "confirmed", price: 23_000, discount_amount: 2_000, customer_name: "سارة محمود" });
+});
+
+test("a typed order starts with the shop's delivery price on it, until the shop stops that for every order", async ({ people }) => {
+    const shop = await openShop();
+    await setDeliveryFee(shop, 7_000);
+    await addProduct(shop, { name: "عطر الورد", price: 25_000 });
+    const page = await people.merchant(shop.owner);
+    await page.goto("/orders");
+    const form = page.getByRole("dialog", { name: "طلب جديد" });
+    const delivery = form.getByRole("button", { name: /^(التوصيل لبغداد|أجور التوصيل)$/ });
+    const startOrder = async (customer: string) => {
+        await page.getByRole("button", { name: "طلب جديد" }).first().click();
+        await type(form.getByLabel("رقم الموبايل"), uniquePhone());
+        await type(form.getByLabel("اسم الزبون"), customer);
+        await form.getByRole("button", { name: "اختار المحافظة" }).click();
+        await page.getByRole("option", { name: "بغداد" }).click();
+        await type(form.getByLabel("العنوان الكامل"), "المنصور، شارع 14 رمضان");
+        await form.getByRole("button", { name: "إضافة منتج" }).click();
+        const picker = page.getByRole("dialog", { name: "اختار المنتجات" });
+        await picker.getByRole("button", { name: "ضيف عطر الورد" }).click();
+        await picker.getByRole("button", { name: "إضافة (1)" }).click();
+    };
+    const save = async (customer: string) => {
+        await form.getByRole("button", { name: "إنشاء الطلب" }).click();
+        await expect(form).toBeHidden();
+        return (await ordersOf(shop)).find((order) => order.customer_name === customer);
+    };
+
+    await startOrder("سارة محمود");
+    await expect(delivery).toHaveAttribute("aria-pressed", "true");
+    await expect(form.getByText(/المندوب يستلم .*32,000/)).toBeVisible();
+    expect(await save("سارة محمود")).toMatchObject({ price: 25_000, delivery_fee: 7_000 });
+
+    await startOrder("نور علي");
+    await delivery.click();
+    await form.getByRole("button", { name: "أسعاري شاملة التوصيل، طفّيه لكل الطلبات" }).click();
+    await expect(page.getByText("طفّينا إضافة التوصيل لكل الطلبات", { exact: true })).toBeVisible();
+    expect(await save("نور علي")).toMatchObject({ price: 25_000, delivery_fee: 0 });
+
+    await page.reload();
+    await startOrder("حيدر جواد");
+    await expect(delivery).toHaveAttribute("aria-pressed", "false");
+    expect(await save("حيدر جواد")).toMatchObject({ price: 25_000, delivery_fee: 0 });
+
+    await page.goto("/settings?section=delivery-fees");
+    const always = page.getByRole("switch", { name: /التوصيل على الطلبات اللي تكتبها/ });
+    await expect(always).not.toBeChecked();
+    await always.click();
+    await expect(always).toBeChecked();
 });
 
 test("confirm, dispatch, deliver: the stock leaves once and the wallet pays one fee", async ({ people }) => {
