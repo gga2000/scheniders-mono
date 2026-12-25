@@ -4,7 +4,7 @@
 // halved corners, the page's own type, and the product page as one open box.
 // Corners follow the merchant's kit: half of whatever radius it holds.
 
-import { afterPage, pageParts } from "../page-parts";
+import { afterPage, pageParts, roomCss } from "../page-parts";
 
 const PDP = (type: string, when = "") => `${pageParts(when)}:has(> [data-section-type=${type}])`;
 /** The store read right to left. */
@@ -16,6 +16,7 @@ const FRONT = ["pdp_info_block", "pdp_variants", "pdp_add_to_cart"];
 const front = (tail = "") => FRONT.map((t) => PDP(t) + tail).join(",");
 
 export const BOXES_SKIN_CSS = `
+${roomCss(72, 104)}
 [data-store-root]{--bx-card:calc(var(--bk-radius-card)/2);--bx-input:calc(var(--bk-radius-input)/2)}
 [data-store-root] .schn-section{--bk-radius-card:var(--bx-card);--bk-radius-input:var(--bx-input);--bk-radius-pill:var(--bx-input)}
 [data-store-root] .schn-section .rounded-full{border-radius:var(--bx-input)}
@@ -84,10 +85,10 @@ ${PDP("pdp_add_to_cart")}>*>section>div{border-bottom-width:7px;border-radius:0 
 [data-section-type=checkout_form] :is(input,select,textarea){border-color:color-mix(in srgb,var(--bk-ink) 55%,transparent)}
 @media(min-width:1024px){
 [data-section-type=pdp_add_to_cart] .fixed{display:none}
-${PDP("pdp_gallery")}{float:left;width:50%;padding:30px 0 56px max(32px,calc(50vw - 36rem))}
-${front()}{margin-left:50%;padding-left:28px;padding-right:max(32px,calc(50vw - 36rem))}
-${PDP("pdp_gallery", RTL)}{float:right;padding:30px max(32px,calc(50vw - 36rem)) 56px 0}
-${FRONT.map((t) => PDP(t, RTL)).join(",")}{margin:0 50% 0 0;padding:0 28px 0 max(32px,calc(50vw - 36rem))}
+${PDP("pdp_gallery")}{float:left;width:50%;padding:30px 0 56px max(32px,calc(50vw - var(--look-room)/2))}
+${front()}{margin-left:50%;padding-left:28px;padding-right:max(32px,calc(50vw - var(--look-room)/2))}
+${PDP("pdp_gallery", RTL)}{float:right;padding:30px max(32px,calc(50vw - var(--look-room)/2)) 56px 0}
+${FRONT.map((t) => PDP(t, RTL)).join(",")}{margin:0 50% 0 0;padding:0 28px 0 max(32px,calc(50vw - var(--look-room)/2))}
 [data-section-type=pdp_gallery]>section{max-width:none;padding:0}
 /* Beside the label there is room for the whole box under the piece. */
 [data-section-type=pdp_gallery]>section::after{height:116px;border-radius:2px 2px 3px 3px;background:linear-gradient(color-mix(in srgb,var(--bk-primary) 86%,var(--bk-surface)) 26px,color-mix(in srgb,var(--bk-primary) 70%,black) 26px,var(--bk-primary) 34px);box-shadow:0 20px 18px -16px rgb(0 0 0/.55)}
@@ -100,8 +101,8 @@ ${PDP("pdp_info_block")} h1{font-size:44px;line-height:1.35}
 ${PDP("pdp_info_block")} h1+div bdi:first-child{font-size:42px}
 ${PDP("pdp_variants")}>*>section>div{padding-block:10px 4px}
 ${PDP("pdp_add_to_cart")}>*>section>div{border-bottom-width:9px;padding-bottom:28px}
-${BESIDE.map((t) => `${PDP("pdp_add_to_cart")} ~ div:has(> [data-section-type=${t}])`).join(",")}{margin-left:50%;padding-right:max(32px,calc(50vw - 36rem));padding-left:28px}
-${BESIDE.map((t) => `${PDP("pdp_add_to_cart", RTL)} ~ div:has(> [data-section-type=${t}])`).join(",")}{margin:0 50% 0 0;padding:0 28px 0 max(32px,calc(50vw - 36rem))}
+${BESIDE.map((t) => `${PDP("pdp_add_to_cart")} ~ div:has(> [data-section-type=${t}])`).join(",")}{margin-left:50%;padding-right:max(32px,calc(50vw - var(--look-room)/2));padding-left:28px}
+${BESIDE.map((t) => `${PDP("pdp_add_to_cart", RTL)} ~ div:has(> [data-section-type=${t}])`).join(",")}{margin:0 50% 0 0;padding:0 28px 0 max(32px,calc(50vw - var(--look-room)/2))}
 ${BESIDE.map((t) => `${PDP("pdp_add_to_cart")} ~ div>[data-section-type=${t}]>*`).join(",")}{max-width:none;padding-inline:0}
 ${BESIDE.map((t) => `${PDP("pdp_add_to_cart")} ~ div>[data-section-type=${t}]>*>*`).join(",")}{max-width:none}
 ${PDP("pdp_add_to_cart")} ~ div:has(> [data-section-type=product_grid]),${afterPage(":has([data-section-type=pdp_gallery])")}{clear:both}

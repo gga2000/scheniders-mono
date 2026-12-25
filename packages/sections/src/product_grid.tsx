@@ -8,7 +8,7 @@
 // =====================================================================
 
 import { z } from "zod";
-import { resolveI18n } from "@scheniders/shared";
+import { findingSettings, resolveI18n } from "@scheniders/shared";
 import type { LocaleCode } from "@scheniders/shared";
 import {
   BentoCard,
@@ -29,7 +29,7 @@ import { EditorialCard } from "./helpers/editorial-card";
 import { ShowroomCard, ProductList } from "./helpers/showroom-card";
 import { lookGrid } from "./looks";
 import { ProductRow } from "./product_grid.row";
-import { resolveTenantWhatsapp } from "./helpers/whatsapp";
+import { resolveTenantWhatsapp, whatsappDigits } from "./helpers/whatsapp";
 import { chromeString } from "./helpers/chrome-strings";
 import { isBuyable } from "./helpers/stock";
 import { formatCount } from "./helpers/format";
@@ -68,6 +68,11 @@ const schema = z.object({
        * product when the product has no category. `.catch` like above.
        */
       same_category: z.boolean().optional().catch(undefined),
+      /**
+       * With `same_category` and a `limit`: when the category has fewer
+       * than that, the row is finished with the shop's other products.
+       */
+      fill_from_all: z.boolean().optional().catch(undefined),
     })
     .optional(),
   manual_product_ids: z.array(z.string()).optional(),
@@ -282,7 +287,17 @@ export function selectProducts(
     const merged = [...pinned, ...fill];
     return (props.query?.sold_out_last ? soldOutLast(merged) : merged).slice(0, limit);
   }
-  return selectAuto(sameCategoryPool(ctx, props.query), props.query, ctx.product?.id);
+  const own = selectAuto(sameCategoryPool(ctx, props.query), props.query, ctx.product?.id);
+  const limit = props.query?.limit;
+  if (!props.query?.fill_from_all || limit === undefined || own.length >= limit) return own;
+  const ownIds = new Set(own.map((p) => p.id));
+  const others = selectAuto(
+    ctx.products.filter((p) => !ownIds.has(p.id)),
+    props.query,
+    ctx.product?.id,
+  );
+  const row = [...own, ...others].slice(0, limit);
+  return props.query.sold_out_last ? soldOutLast(row) : row;
 }
 
 /** The products sharing a category with the viewed one, when asked for and known. */
@@ -542,6 +557,14 @@ function ProductGridRender({
       ),
     );
 
+    // Only a grid that holds the whole store can say the store lacks something.
+    const wholeStore = !category && ctx.products_partial !== true && pillItems.length === ctx.products.length;
+    const phone = resolveTenantWhatsapp(ctx.tenant);
+    const wish =
+      wholeStore && findingSettings(ctx.tenant.store_config_v2?.commerce).wishes
+        ? { tenantId: ctx.tenant.id, whatsapp: phone ? whatsappDigits(phone) : null }
+        : undefined;
+
     const content = (
       <>
         {category && look?.CategoryHead ? (
@@ -689,6 +712,9 @@ function ProductGridRender({
               stockChip={props.catalog_stock_chip === true}
               stickyRail={props.catalog_sticky_rail === true}
               partial={!category && ctx.products_partial === true}
+              oneCategory={Boolean(category)}
+              initialQuery={ctx.runtime.search_query}
+              wish={wish}
               toolbar={props.catalog_toolbar !== false}
               gridClassName={showroomCards || look ? pillGridCls : undefined}
             />

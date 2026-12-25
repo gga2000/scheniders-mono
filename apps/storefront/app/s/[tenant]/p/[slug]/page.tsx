@@ -8,6 +8,7 @@ import { buildRuntimeContext, pickCustomPage } from "@/lib/storefront-runtime";
 import { resolveI18n } from "@scheniders/shared";
 import { JsonLd } from "@/components/json-ld";
 import { articleJsonLd, getStorefrontBase, storeDisplayName } from "@/lib/seo";
+import { storePageMetadata, storeTitle } from "@/lib/share-card";
 import type { PageConfig, PageId } from "@scheniders/shared";
 import { V2Page } from "@/components/v2-page";
 import { pageNeedsProductAttributes } from "@scheniders/sections";
@@ -34,22 +35,21 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const tenant = await resolveTenant(tenantParam);
   const v2 = tenant?.store_config_v2 ?? null;
   const page = pickCustomPage(v2, slug);
-  if (!page) return {};
+  if (!tenant || !page) return {};
   const locale = v2?.default_locale ?? "ar";
   const meta = page.meta;
-  const title =
-    resolveI18n(meta?.title, locale).trim() ||
-    resolveI18n(page.title, locale).trim() ||
-    undefined;
-  const description = resolveI18n(meta?.description, locale).trim() || undefined;
-  const ogImage = meta?.og_image_url;
+  const title = resolveI18n(meta?.title, locale).trim() || resolveI18n(page.title, locale).trim();
+  const metadata = await storePageMetadata({
+    tenant,
+    tenantParam,
+    path: `/p/${encodeURIComponent(page.slug)}`,
+    title: title || storeTitle(tenant),
+    description: resolveI18n(meta?.description, locale),
+    picture: meta?.og_image_url,
+  });
   return {
-    ...(title ? { title } : {}),
-    ...(description ? { description } : {}),
+    ...metadata,
     ...(meta?.noindex ? { robots: { index: false, follow: false } } : {}),
-    ...(ogImage
-      ? { openGraph: { images: [{ url: ogImage }] }, twitter: { images: [ogImage] } }
-      : {}),
   };
 }
 

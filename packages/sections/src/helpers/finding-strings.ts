@@ -21,7 +21,7 @@ const STRINGS = {
 
   ask: { en: "Ask about this product", ar: "اسأل عن المنتج", ku: "دەربارەی بەرهەمەکە بپرسە" },
   askField: { en: "Your question", ar: "سؤالك", ku: "پرسیارەکەت" },
-  askExample: { en: "Example: how long does it last?", ar: "مثل: شكد يثبت؟", ku: "نموونە: چەند دەمێنێتەوە؟" },
+  askExample: { en: "Example: how big is it?", ar: "مثل: شكد حجمه؟", ku: "نموونە: قەبارەی چەندە؟" },
   askPhone: { en: "Your number, if you want the answer there", ar: "رقمك إذا تريد الجواب يوصلك", ku: "ژمارەکەت ئەگەر دەتەوێت وەڵامەکەت پێ بگات" },
   phonePrivate: { en: "Nobody sees your number but the store.", ar: "رقمك ما يظهر لأحد، بس المتجر يشوفه.", ku: "ژمارەکەت تەنها فرۆشگا دەیبینێت." },
   askSend: { en: "Send the question", ar: "دز السؤال", ku: "پرسیارەکە بنێرە" },

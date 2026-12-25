@@ -34,3 +34,12 @@ function wideSnapshot(): boolean {
 export function useLgWindow(): boolean | null {
     return useSyncExternalStore<boolean | null>(subscribe, wideSnapshot, () => null);
 }
+
+function xlSnapshot(): boolean {
+    return window.matchMedia("(min-width: 1280px)").matches;
+}
+
+/** Whether the window is at least Tailwind's `xl` (1280px) wide. Null on the server. */
+export function useXlWindow(): boolean | null {
+    return useSyncExternalStore<boolean | null>(subscribe, xlSnapshot, () => null);
+}

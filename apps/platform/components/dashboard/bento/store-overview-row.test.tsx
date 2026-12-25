@@ -17,6 +17,10 @@ vi.mock("@/hooks/use-store-overview", () => ({
     useStoreOverview: () => ({ data, isError: false, refetch: vi.fn() }),
 }));
 
+vi.mock("@scheniders/ui/rolling-number", () => ({
+    RollingNumber: ({ value, from }: { value: number; from?: number }) => <span data-counts-from={from ?? "itself"}>{value}</span>,
+}));
+
 const renderRow = () => {
     localStorage.setItem("schneiders_language", "ar");
     return render(<LanguageProvider><StoreOverviewRow range="7d" /></LanguageProvider>);
@@ -42,5 +46,16 @@ describe("store overview cards", () => {
         renderRow();
         expect(hovers()["المبيعات لكل زائر"]).toBe("مبيعات الموقع مقسومة على زوار الموقع.");
         expect(document.body.textContent).not.toContain("الربح لكل زائر");
+    });
+
+    it("counts up from 0, unless the loading outlines already showed the figures", () => {
+        const countsFrom = () => new Set([...document.querySelectorAll("[data-counts-from]")].map((el) => el.getAttribute("data-counts-from")));
+        renderRow();
+        expect(countsFrom()).toEqual(new Set(["0"]));
+        cleanup();
+        document.body.innerHTML = '<div data-first="home" data-filled=""></div>';
+        renderRow();
+        expect(countsFrom()).toEqual(new Set(["itself"]));
+        document.body.innerHTML = "";
     });
 });

@@ -1,5 +1,7 @@
 "use client";
 
+import { PERMISSIONS } from "@/lib/permissions";
+import { usePermission } from "@/hooks/use-permission";
 import { AnimatePresence } from "framer-motion";
 import dynamic from "next/dynamic";
 import { useOrdersContext } from "@/components/providers/orders-provider";
@@ -119,6 +121,7 @@ export function OrderDialogs({
         getDuplicateWindowAlert,
         isBlacklisted,
     } = useOrdersContext();
+    const { can } = usePermission();
     // Cancel and reject: the write, the "our fault" mark and the Undo toast.
     const closeOrder = useCloseOrder(onStatusUpdate);
 
@@ -195,7 +198,7 @@ export function OrderDialogs({
                 }}
                 onUpdate={updateOrder}
                 onStatusUpdate={updateOrderStatus}
-                onDelete={deleteOrder}
+                onDelete={can(PERMISSIONS.DELETE_ORDERS) ? deleteOrder : undefined}
                 checkOrderIdExists={checkOrderIdExists}
                 onOpenTemplatePanel={(o) => {
                     setOrderForTemplate(o);

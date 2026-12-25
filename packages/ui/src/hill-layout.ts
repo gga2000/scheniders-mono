@@ -36,12 +36,23 @@ export interface HillLayout {
     dotted: boolean;
 }
 
+export interface HillFit {
+    /**
+     * How many equal places the hill has, from the left, with every point in the
+     * middle of its own: so links laid over it line up, and points still to come
+     * have their room.
+     */
+    places?: number;
+}
+
 const COMPACT_BELOW = 560;
 const EDGE = 8;
+/** The box was measured in whole pixels, rounded down: the hill runs this far past it, or a line of sky shows under it and beside it. */
+const PAST = 2;
 
 export const hillText = (p: HillPoint): string => p.text ?? p.value.toLocaleString("en-US");
 
-export function layoutHill(points: readonly HillPoint[], width: number, height: number, first: readonly number[] = []): HillLayout {
+export function layoutHill(points: readonly HillPoint[], width: number, height: number, first: readonly number[] = [], { places }: HillFit = {}): HillLayout {
     const n = points.length;
     const compact = width < COMPACT_BELOW;
     const side = compact ? 28 : 64;
@@ -49,7 +60,8 @@ export function layoutHill(points: readonly HillPoint[], width: number, height: 
     const base = height - (compact ? 50 : 64);
     // From zero: the hill is filled, so its height is the amount.
     const max = Math.max(0, ...points.map((p) => p.value));
-    const x = (i: number) => (n > 1 ? side + (i * (width - 2 * side)) / (n - 1) : width / 2);
+    const step = places ? width / places : (width - 2 * side) / Math.max(1, n - 1);
+    const x = (i: number) => (places ? (i + 0.5) * step : n > 1 ? side + i * step : width / 2);
     const y = (v: number) => (max > 0 ? base - (Math.max(0, v) / max) * (base - top) : base);
 
     const placed = points.map((p, i): PlacedPoint => {
@@ -88,12 +100,13 @@ export function layoutHill(points: readonly HillPoint[], width: number, height: 
     }
 
     const line = ridge(placed, width);
+    const end = placed.at(-1);
     return {
         points: placed,
         line,
-        hill: line && `${line}L${width},${height}L0,${height}Z`,
+        hill: end ? `${line}L${width + PAST},${end.y}L${width + PAST},${height + PAST}L0,${height + PAST}Z` : "",
         compact,
-        dotted: n < 2 || (width - 2 * side) / (n - 1) >= 20,
+        dotted: n < 2 || step >= 20,
     };
 }
 

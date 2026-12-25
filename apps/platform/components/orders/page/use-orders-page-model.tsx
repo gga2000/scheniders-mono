@@ -200,10 +200,9 @@ export function useOrdersPageModel() {
         setFilters(prev => ({
             ...prev,
             status: ordersDrillRequest.status as OrderFilters['status'],
-            dateFrom: undefined,
-            dateTo: undefined,
+            ...(ordersDrillRequest.keepDates ? {} : { dateFrom: undefined, dateTo: undefined }),
         }));
-        useOrderStore.getState().setDatePreset(null);
+        if (!ordersDrillRequest.keepDates) useOrderStore.getState().setDatePreset(null);
     }, [filtersSettled, ordersDrillRequest, setFilters]);
 
     // Products for Excel import matching, and the oversold count on Stock today.
@@ -940,7 +939,8 @@ export function useOrdersPageModel() {
     const guardedBulkActions = {
         ...bulkActions,
         archive: teamBulk(bulkActions.archive),
-        remove: teamBulk(bulkActions.remove),
+        // Only who may delete orders sees the button; the server and the database refuse the rest.
+        remove: can(PERMISSIONS.DELETE_ORDERS) ? teamBulk(bulkActions.remove) : undefined,
         reschedule: teamBulk(async () => bulkActions.reschedule()),
         confirm: async () => {
             const ids = Array.from(useOrderStore.getState().selectedOrders);

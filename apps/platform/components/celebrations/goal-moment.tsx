@@ -13,7 +13,7 @@ import type { Win } from "@/lib/goals/wins";
 import { cn } from "@/lib/utils";
 import { WinCard } from "./win-card";
 
-const { sky, mark } = HILL_TONES.red;
+const { sky, hill, mark } = HILL_TONES.red;
 
 /** The day's goal is reached: the last order closes the ring over the hill of the day. */
 export function GoalMoment({ win, onClose }: { win: Extract<Win, { kind: "goal" }>; onClose: () => void }) {
@@ -22,7 +22,7 @@ export function GoalMoment({ win, onClose }: { win: Extract<Win, { kind: "goal" 
     const { points } = dayHill(win.day.hours, baghdadHour(new Date(win.at)), (h) => hourWords(t, h));
     const yesterday = win.day.before[win.day.before.length - 1];
     return (
-        <WinCard colour={sky} onClose={onClose} className="w-[440px]">
+        <WinCard colour={sky} ground={hill} onClose={onClose} className="w-[440px]">
             <div className="flex items-center gap-5 px-7 pt-7">
                 <GoalRing value={win.goal} from={win.goal - 1} goal={win.goal} size={112} colour={mark} track="#ffffff40">
                     <RollingNumber value={win.goal} from={win.goal - 1} className={cn("text-[36px] font-bold leading-none", NUMBER_FACE)} />

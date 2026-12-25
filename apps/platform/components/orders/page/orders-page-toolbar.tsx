@@ -1,5 +1,6 @@
 "use client";
 
+import { useAuth } from "@/hooks/use-auth";
 import { ordersDateLabel } from "@/lib/orders-date-label";
 import { createPortal } from "react-dom";
 import Link from "next/link";
@@ -33,6 +34,7 @@ export function OrdersPageToolbar({ m }: { m: OrdersPageModel }) {
     const { sidebarExpanded, setIsReturnsOpen, setIsStockTodayOpen, setIsScannerOpen, showSubFilters, toggleSubFilters, showAdChannels, toggleAdChannels, showAdsChips, toggleAdsChips, showPipeline, togglePipeline, filters, setFilters, clearFilters, filterPresets, saveFilterPreset, loadFilterPreset, deleteFilterPreset, archivedOrders, fetchArchivedOrders, undoLastAction, canUndo, statusCounts, attentionCounts, oversoldCount, isMobile, t, language, datePreset, viewMode, setViewMode, compactView, setCompactView, compactGrid, setCompactGrid, showSearchBar, setShowSearchBar, analyticsLevel, setAnalyticsLevel, toolbarCollapsed, toggleToolbarCollapse, setSoundEnabled, showFilters, setShowFilters, groupBy, setGroupBy, filterDuplicatesOnly, setFilterDuplicatesOnly, filterDueToday, setFilterDueToday, activePresetId, setActivePresetId, setIsCreateModalOpen, setIsExportModalOpen, can, showDatePicker, setShowDatePicker, datePickerPos, selectedOrders, showArchived, setShowArchived, isHeaderAnimating, setIsHeaderAnimating, notificationsEnabled, setNotificationsEnabled, dateButtonRef, datePickerRef, toolbarScrollRef, toolbarFade, filteredOrders, flaggedCount, dueTodayCount, totalRiskCount, countVis, previewing, listCountShown, openScanner, openReturns, openCreateModal, selectAll, isBulkProcessing, setShipConfirmOpen, setShipConfirmKey, guardedBulkActions, showMapPanel, setShowMapPanel, hasActiveFilters, dangerBandCounts, dangerListTotal, dangerReady, dangerFailed, retryDanger } = m;
     // The shop's "export orders" switch per person (Settings › Team).
     const canExport = can(PERMISSIONS.EXPORT_DATA);
+    const { user } = useAuth();
     const [cardLook, setCardLook] = useCardLook();
     const showDangerPanel = useOrderStore((s) => s.showDangerPanel);
     const setShowDangerPanel = useOrderStore((s) => s.setShowDangerPanel);
@@ -214,6 +216,7 @@ export function OrdersPageToolbar({ m }: { m: OrdersPageModel }) {
                                                     const preset = saveFilterPreset(name);
                                                     setActivePresetId(preset.id);
                                                 }}
+                                                canDelete={(preset) => can(PERMISSIONS.EDIT_ORDERS) || (!!user && preset.created_by === user.id)}
                                                 onDelete={(presetId) => {
                                                     deleteFilterPreset(presetId);
                                                     if (activePresetId === presetId) {

@@ -189,6 +189,7 @@ interface SettingsNode {
 // Primary settings — always visible at the top of the Settings group.
 const PRIMARY_SETTINGS: SettingsNode[] = [
     { id: "brand_kit", icon: Palette, labelKey: "setting_brand_kit", label: "Style & branding" },
+    { id: "delivery_times", icon: Clock, labelKey: "setting_delivery_times", label: "Delivery times" },
     { id: "health", icon: Heart, labelKey: "setting_health", label: "Store health" },
     { id: "i18n", icon: Languages, labelKey: "setting_i18n", label: "Languages" },
 ];
@@ -206,7 +207,6 @@ const ADVANCED_SETTINGS: SettingsNode[] = [
     { id: "loyalty", icon: Award, labelKey: "setting_loyalty", label: "Loyalty points" },
     { id: "order_status", icon: MessageSquareText, labelKey: "setting_order_status", label: "Order tracking messages" },
     { id: "free_gift", icon: Gift, labelKey: "setting_free_gift", label: "Free gift" },
-    { id: "delivery_times", icon: Clock, labelKey: "setting_delivery_times", label: "Delivery times" },
     { id: "kids_sizes", icon: Ruler, labelKey: "setting_kids_sizes", label: "Sizes & gift wrap" },
     { id: "booking", icon: CalendarClock, labelKey: "setting_booking", label: "Bookings & hours" },
     { id: "finding", icon: SearchCheck, labelKey: "setting_finding", label: "Helping shoppers" },

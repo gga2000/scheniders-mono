@@ -8,6 +8,8 @@ import { normalizeIraqiMobile } from "@scheniders/shared";
 import type { LocaleCode } from "@scheniders/shared";
 import { findingString, type FindingString } from "./finding-strings";
 import { readingRowClass, readingTextClass } from "./reading";
+import { EARLY_FORM } from "./early-form";
+import { useEarlyFormInput } from "./use-early-form-input";
 import { cn, FIELD_BORDER, PRESSABLE } from "./utils";
 
 export interface FindingSent {
@@ -47,11 +49,22 @@ export function FindingForm({
   const id = useId();
   // Read when sent, not kept in state: words typed before the page's scripts
   // are ready count too.
+  const formRef = useRef<HTMLFormElement>(null);
   const textRef = useRef<HTMLTextAreaElement>(null);
   const phoneRef = useRef<HTMLInputElement>(null);
+  // A search box that answers letter by letter changes the text to start
+  // from. The field follows it until the shopper writes in it.
+  const startedFrom = useRef(initialText);
+  useEffect(() => {
+    if (textRef.current?.value === startedFrom.current) textRef.current.value = initialText;
+    startedFrom.current = initialText;
+  }, [initialText]);
   // Until the scripts are ready a press would reload the page and lose the text.
   const [ready, setReady] = useState(false);
   useEffect(() => setReady(true), []);
+  // Tells the page this form is awake, or it takes every press for one that
+  // still waits and leaves the button dim.
+  useEarlyFormInput(formRef);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<{ field: "text" | "phone" | "form"; key: FindingString } | null>(null);
 
@@ -97,7 +110,7 @@ export function FindingForm({
     ) : null;
 
   return (
-    <form onSubmit={send} noValidate className="flex flex-col gap-3">
+    <form ref={formRef} {...EARLY_FORM} suppressHydrationWarning onSubmit={send} noValidate className="flex flex-col gap-3">
       <div>
         <label htmlFor={`${id}-text`} className={label}>{findingString(words.text, locale)}</label>
         <textarea

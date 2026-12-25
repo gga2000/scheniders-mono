@@ -14,7 +14,7 @@
 // is a hairline outline.
 // =====================================================================
 
-import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { resolveI18n } from "@scheniders/shared";
 import type { LocaleCode } from "@scheniders/shared";
@@ -27,6 +27,7 @@ import { formatCount, formatPrice } from "./format";
 import { cn, PRESSABLE } from "./utils";
 import { MaterialIcon } from "./primitives";
 import { useCatalogQuery } from "./catalog-query";
+import { SearchWish } from "./search-wish.lazy";
 import { StoreLink } from "./store-context";
 import { readsRtl } from "./reading";
 
@@ -50,6 +51,13 @@ const T = {
     ar: "ما لكينا منتج بهذا الاسم. جرّب كلمة أقصر.",
     en: "Nothing by that name. Try a shorter word.",
   },
+  /** A sample or one category cannot say what the store lacks. */
+  no_match_here: {
+    ar: "ما لكيناه هنا، يمكن موجود بباقي المتجر.",
+    en: "Not here. It may be in the rest of the store.",
+  },
+  all_products: { ar: "شوف كل المنتجات", en: "All products" },
+  ask_us: { ar: "اسألنا", en: "Ask us" },
   price: { ar: "السعر", en: "Price" },
   empty: { ar: "ما لكينا منتجات بهذا الفلتر.", en: "No products match this filter." },
   /** Progress under the reveal control: "12 من 43". */
@@ -186,6 +194,9 @@ export function CatalogGrid({
   stockChip = false,
   stickyRail = false,
   partial = false,
+  oneCategory = false,
+  initialQuery = "",
+  wish,
   toolbar = true,
   gridClassName = CATALOG_GRID,
 }: {
@@ -218,6 +229,17 @@ export function CatalogGrid({
    * describes the sample.
    */
   partial?: boolean;
+  /** The items are one category's: a search with no match here offers the
+   *  rest of the store. */
+  oneCategory?: boolean;
+  /** What the /search page was asked for, so its first paint already answers
+   *  it instead of showing the whole catalogue until the scripts are ready. */
+  initialQuery?: string;
+  /**
+   * The shop takes requests, and the items are the whole store: a search it
+   * cannot answer offers what is close and a place to say what is wanted.
+   */
+  wish?: { tenantId: string; whatsapp: string | null };
   /** Draw the chips, sort and filter controls. Off, the grid still answers
    *  the page's search and need tiles (Beauty), with nothing of its own. */
   toolbar?: boolean;
@@ -236,10 +258,12 @@ export function CatalogGrid({
   const [categoryHandle, setCategoryHandle] = useState<string | null>(null);
   const [sort, setSort] = useState<CatalogSort>("bestsellers");
   const [price, setPrice] = useState<"under" | "over" | null>(null);
-  const [localQuery, setLocalQuery] = useState("");
+  const [localQuery, setLocalQuery] = useState(initialQuery);
   const pageQuery = useCatalogQuery((st) => st.query);
   const setPageQuery = useCatalogQuery((st) => st.setQuery);
-  const query = queryFromPage ? pageQuery : localQuery;
+  // In page mode the local text is only the first paint's; the effect below
+  // hands it to the page.
+  const query = queryFromPage ? pageQuery || localQuery : localQuery;
   const setQuery = queryFromPage ? setPageQuery : setLocalQuery;
   const [inStockOnly, setInStockOnly] = useState(false);
   const [selectedFacets, setSelectedFacets] = useState<ReadonlySet<FacetId>>(
@@ -307,10 +331,10 @@ export function CatalogGrid({
     if (s && (SORTS as readonly string[]).includes(s)) setSort(s);
     if (pr === "under" || pr === "over") setPrice(pr);
     const search = q.get("q");
-    if (search) {
-      if (queryFromPage) useCatalogQuery.getState().setQuery(search);
-      else setLocalQuery(search);
-    }
+    if (queryFromPage) {
+      if (search) useCatalogQuery.getState().setQuery(search);
+      setLocalQuery("");
+    } else if (search) setLocalQuery(search);
     if (q.get("stock") === "1") setInStockOnly(true);
     const attrs = q.getAll("attr");
     if (attrs.length > 0) setSelectedFacets(new Set(attrs));
@@ -450,8 +474,15 @@ export function CatalogGrid({
     inStockOnly ||
     need !== null ||
     selectedFacets.size > 0;
+  const words = query.trim();
   const searchAllHref =
-    partial && query.trim() ? `/search?q=${encodeURIComponent(query.trim())}` : null;
+    (partial || oneCategory) && words ? `/search?q=${encodeURIComponent(words)}` : null;
+  // Nothing in the whole store goes by that name, whatever the filters say.
+  const missing =
+    wish !== undefined &&
+    words !== "" &&
+    visible.length === 0 &&
+    filterByQuery(allProducts, words, locale).length === 0;
 
   const clearAll = () => {
     setCategoryHandle(null);
@@ -465,8 +496,13 @@ export function CatalogGrid({
   // Computer screens (lg): the category chips leave the top of the page for
   // a panel at the reading side's start (right in Arabic) that stays in
   // view, and the cards take the rest. Only for the catalogue's own grid,
-  // and only when there are categories to list.
-  const sidePanel = toolbar && chips.length > 0 && gridClassName === CATALOG_GRID;
+  // and only when the store has categories to list, whatever the search
+  // leaves of them: the search box must not move while the shopper types.
+  const hasCategories = useMemo(
+    () => categories.some((c) => applyCatalog(allProducts, { categoryProductIds, categoryId: c.id }).length > 0),
+    [categories, allProducts, categoryProductIds],
+  );
+  const sidePanel = toolbar && hasCategories && gridClassName === CATALOG_GRID;
   const cardsGrid = sidePanel ? CATALOG_GRID_PANEL : gridClassName;
   const moreSpan = sidePanel
     ? [MORE_SPAN_LG3[(3 - (page.length % 3)) % 3], MORE_SPAN_XL4[(4 - (page.length % 4)) % 4]]
@@ -492,7 +528,7 @@ export function CatalogGrid({
       {toolbar && (
       <div data-catalog-tools="" className={cn("mb-bk-md flex flex-col gap-3", sidePanel && "lg:contents")}>
         {showSearch && !queryFromPage && (
-          <div className={cn("relative", sidePanel && "lg:col-start-2 lg:mb-3")}>
+          <div className={cn("relative", sidePanel && "lg:col-start-2", sidePanel && (missing ? "lg:mb-bk-md" : "lg:mb-3"))}>
             {/* The glyph is what makes an empty rounded box read as a search
                 field rather than a blank input. Faint on purpose: the
                 perfumes are the content. */}
@@ -539,15 +575,16 @@ export function CatalogGrid({
             )}
           </div>
         )}
-        <div className={cn("flex flex-wrap items-center justify-between gap-3", sidePanel && "lg:col-start-2 lg:mb-bk-md")}>
-          {searchAllHref ? (
+        {/* No count, order or chips over a search that found nothing. */}
+        <div className={cn("flex flex-wrap items-center justify-between gap-3", sidePanel && "lg:col-start-2 lg:mb-bk-md", missing && "hidden")}>
+          {partial && searchAllHref ? (
             <StoreLink
               href={searchAllHref}
               data-catalog-search-all
               className={cn("inline-flex min-h-11 items-center font-body text-sm font-bold underline underline-offset-4", PRESSABLE)}
               style={{ color: "var(--bk-ink, #1a1a1a)" }}
             >
-              {t("search_all", locale).replace("{q}", query.trim())}
+              {t("search_all", locale).replace("{q}", words)}
             </StoreLink>
           ) : (
             <span
@@ -630,6 +667,7 @@ export function CatalogGrid({
             // count at the end, staying in view under the store header.
             sidePanel &&
               "lg:sticky lg:top-28 lg:col-start-1 lg:row-span-6 lg:row-start-1 lg:flex-col lg:flex-nowrap lg:self-start lg:overflow-visible lg:py-0 lg:[&>button]:w-full lg:[&>button]:justify-between",
+            missing && "hidden",
           )}
           style={stickyRail ? { backgroundColor: "var(--bk-surface, #ffffff)" } : undefined}
         >
@@ -660,7 +698,7 @@ export function CatalogGrid({
           ))}
         </div>
 
-        {filtered && (
+        {filtered && !missing && (
           <div className={cn("flex flex-wrap items-center gap-2", main)}>
             <button
               type="button"
@@ -819,25 +857,65 @@ export function CatalogGrid({
       </div>
       )}
 
-      {page.length === 0 ? (
+      {missing ? (
+        // Drawn for the LTR document, where its rows turn by themselves. The
+        // wait for its code shows the answer, and keeps the search box (and
+        // the keyboard) where they are. Beside the side panel's place it
+        // starts where the search box does, not in the middle.
+        <div className={cn("[direction:ltr]", main, sidePanel && (readsRtl(locale) ? "lg:[&>*]:mr-0" : "lg:[&>*]:ml-0"))}>
+          <Suspense fallback={<p className="py-bk-lg text-center font-body text-sm text-bk-ink-soft">{t("no_match", locale)}</p>}>
+            <SearchWish
+              query={words}
+              products={allProducts}
+              emptyMessage={t("no_match", locale)}
+              allProducts={{ label: t("all_products", locale), onPress: clearAll }}
+              whatsapp={wish.whatsapp ? { href: `https://wa.me/${wish.whatsapp}`, label: t("ask_us", locale) } : null}
+              tenantId={wish.tenantId}
+              locale={locale}
+            />
+          </Suspense>
+        </div>
+      ) : page.length === 0 ? (
         <div data-catalog-empty className={cn("flex flex-col items-center gap-3 py-bk-lg text-center", main)}>
           <p
             className="font-body text-sm"
             style={{ color: "var(--bk-ink-soft, rgb(26 26 26 / 0.7))" }}
           >
-            {t(query.trim() ? "no_match" : "empty", locale)}
+            {t(searchAllHref ? "no_match_here" : words ? "no_match" : "empty", locale)}
           </p>
-          {filtered && (
-            <button
-              type="button"
-              data-catalog-clear-all
-              onClick={clearAll}
-              className={cn("min-h-11 px-5 font-display text-sm font-bold", PRESSABLE)}
+          {searchAllHref && (
+            <StoreLink
+              href={searchAllHref}
+              data-catalog-empty-search-all
+              className={cn("inline-flex min-h-11 items-center px-5 font-display text-sm font-bold", PRESSABLE)}
               style={{
                 backgroundColor: "var(--bk-ink, #1a1a1a)",
                 color: "var(--bk-surface, #ffffff)",
                 borderRadius: "var(--bk-radius-pill, 9999px)",
               }}
+            >
+              {t("search_all", locale).replace("{q}", words)}
+            </StoreLink>
+          )}
+          {filtered && (
+            <button
+              type="button"
+              data-catalog-clear-all
+              onClick={clearAll}
+              className={cn(
+                "min-h-11 px-5 font-display text-sm font-bold",
+                searchAllHref && "underline underline-offset-4",
+                PRESSABLE,
+              )}
+              style={
+                searchAllHref
+                  ? { color: "var(--bk-ink, #1a1a1a)" }
+                  : {
+                      backgroundColor: "var(--bk-ink, #1a1a1a)",
+                      color: "var(--bk-surface, #ffffff)",
+                      borderRadius: "var(--bk-radius-pill, 9999px)",
+                    }
+              }
             >
               {t("clear_all", locale)}
             </button>

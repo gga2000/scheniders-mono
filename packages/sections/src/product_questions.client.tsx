@@ -89,64 +89,70 @@ export function ProductQuestionsClient({
   return (
     <Section density="dense" data-product-questions>
       <ShelfHeading title={title} locale={locale} />
-      {shown.length > 0 ? (
-        <ul className="flex flex-col gap-2.5">
-          {shown.map((q) => (
-            <li key={q.id} className={cn("p-4", side)} style={CARD_STYLE}>
-              <p className="whitespace-pre-line font-bk-body text-[15px] font-bold leading-snug text-bk-ink">{q.question}</p>
-              <p className="mt-2.5 font-bk-body text-xs font-bold text-bk-ink-soft">{findingString("storeAnswer", locale)}</p>
-              <p className="mt-0.5 whitespace-pre-line font-bk-body text-[15px] leading-relaxed text-bk-ink">{q.answer}</p>
-            </li>
-          ))}
-        </ul>
-      ) : waiting.length === 0 ? (
-        <p className={cn("font-bk-body text-sm text-bk-ink-soft", side)}>{findingString("noQuestions", locale)}</p>
-      ) : null}
-      {!all && questions.length > SHOWN_AT_FIRST ? (
-        <button
-          type="button"
-          onClick={() => setAll(true)}
-          className={cn("mt-1 block min-h-11 w-full font-bk-body text-sm font-bold text-bk-ink underline underline-offset-4", side)}
-        >
-          {findingString("moreQuestions", locale)}
-        </button>
-      ) : null}
+      {/* On a computer the answers and the form stand side by side. While
+          there is nothing to read yet the form stays by the line that asks. */}
+      <div className={cn("lg:flex lg:items-start lg:gap-6", readingRowClass(locale))}>
+        <div className={cn("min-w-0", shown.length + waiting.length > 0 && "lg:flex-1")}>
+          {shown.length > 0 ? (
+            <ul className="flex flex-col gap-2.5">
+              {shown.map((q) => (
+                <li key={q.id} className={cn("p-4", side)} style={CARD_STYLE}>
+                  <p className="whitespace-pre-line font-bk-body text-[15px] font-bold leading-snug text-bk-ink">{q.question}</p>
+                  <p className="mt-2.5 font-bk-body text-xs font-bold text-bk-ink-soft">{findingString("storeAnswer", locale)}</p>
+                  <p className="mt-0.5 whitespace-pre-line font-bk-body text-[15px] leading-relaxed text-bk-ink">{q.answer}</p>
+                </li>
+              ))}
+            </ul>
+          ) : waiting.length === 0 ? (
+            <p className={cn("font-bk-body text-sm text-bk-ink-soft lg:pt-3.5", side)}>{findingString("noQuestions", locale)}</p>
+          ) : null}
+          {!all && questions.length > SHOWN_AT_FIRST ? (
+            <button
+              type="button"
+              onClick={() => setAll(true)}
+              className={cn("mt-1 block min-h-11 w-full font-bk-body text-sm font-bold text-bk-ink underline underline-offset-4", side)}
+            >
+              {findingString("moreQuestions", locale)}
+            </button>
+          ) : null}
 
-      <div role="status">
-        {waiting.map((w) => (
-          <div key={w.id} className={cn("mt-2.5 p-4", side)} style={{ ...CARD_STYLE, backgroundColor: "var(--bk-surface-alt, #f7f4ee)" }}>
-            <p className="whitespace-pre-line font-bk-body text-[15px] font-bold leading-snug text-bk-ink">{w.text}</p>
-            <p className={cn("mt-2 flex items-center gap-1.5 font-bk-body text-sm text-bk-ink-soft", readingRowClass(locale))}>
-              <MaterialIcon name="schedule" className="text-base" />
-              <span>{findingString("askPending", locale)}</span>
-            </p>
+          <div role="status">
+            {waiting.map((w) => (
+              <div key={w.id} className={cn("mt-2.5 p-4", side)} style={{ ...CARD_STYLE, backgroundColor: "var(--bk-surface-alt, #f7f4ee)" }}>
+                <p className="whitespace-pre-line font-bk-body text-[15px] font-bold leading-snug text-bk-ink">{w.text}</p>
+                <p className={cn("mt-2 flex items-center gap-1.5 font-bk-body text-sm text-bk-ink-soft", readingRowClass(locale))}>
+                  <MaterialIcon name="schedule" className="text-base" />
+                  <span className="[unicode-bidi:plaintext]">{findingString("askPending", locale)}</span>
+                </p>
+              </div>
+            ))}
           </div>
-        ))}
-      </div>
-
-      {/* The browser's own fold: it opens on the first press, before the
-          page's scripts are ready on a slow line. A sent question starts a
-          new, closed one. */}
-      <details key={sentCount} className="group mt-3">
-        <summary
-          className={cn("flex min-h-12 w-full cursor-pointer list-none items-center justify-center gap-2 px-4 py-3 font-bk-body text-base font-bold text-bk-ink group-open:hidden [&::-webkit-details-marker]:hidden", readingRowClass(locale), PRESSABLE)}
-          style={{ border: "1.5px solid var(--bk-ink, #1a1a1a)", borderRadius: "var(--bk-radius-input, 0.75rem)" }}
-        >
-          <MaterialIcon name="forum" className="text-xl" />
-          <span>{findingString("ask", locale)}</span>
-        </summary>
-        <div className="p-4" style={CARD_STYLE}>
-          <FindingForm
-            endpoint="/api/questions"
-            payload={{ tenant_id: tenantId, product_id: productId }}
-            textName="question"
-            maxLength={400}
-            words={{ text: "askField", example: "askExample", phone: "askPhone", phoneNote: "phonePrivate", send: "askSend" }}
-            locale={locale}
-            onSent={onSent}
-          />
         </div>
-      </details>
+
+        {/* The browser's own fold: it opens on the first press, before the
+            page's scripts are ready on a slow line. A sent question starts a
+            new, closed one. */}
+        <details key={sentCount} className="group mt-3 lg:mt-0 lg:w-[22rem] lg:shrink-0">
+          <summary
+            className={cn("flex min-h-12 w-full cursor-pointer list-none items-center justify-center gap-2 px-4 py-3 font-bk-body text-base font-bold text-bk-ink group-open:hidden [&::-webkit-details-marker]:hidden", readingRowClass(locale), PRESSABLE)}
+            style={{ border: "1.5px solid var(--bk-ink, #1a1a1a)", borderRadius: "var(--bk-radius-input, 0.75rem)" }}
+          >
+            <MaterialIcon name="forum" className="text-xl" />
+            <span>{findingString("ask", locale)}</span>
+          </summary>
+          <div className="p-4" style={CARD_STYLE}>
+            <FindingForm
+              endpoint="/api/questions"
+              payload={{ tenant_id: tenantId, product_id: productId }}
+              textName="question"
+              maxLength={400}
+              words={{ text: "askField", example: "askExample", phone: "askPhone", phoneNote: "phonePrivate", send: "askSend" }}
+              locale={locale}
+              onSent={onSent}
+            />
+          </div>
+        </details>
+      </div>
     </Section>
   );
 }

@@ -5,16 +5,18 @@ import { governorateLabel, resolveI18n, type I18nString, type LocaleCode, type R
 import { shopperAddressLine } from "@scheniders/shared/order-page";
 import { formatPrice } from "@scheniders/sections/helpers/format";
 import { MaterialIcon } from "@scheniders/sections/helpers/primitives";
+import { RoadNotice } from "@scheniders/sections/helpers/road-notice";
 import { readingRowClass, readingTextClass, readsRtl } from "@scheniders/sections/helpers/reading";
 import { ReceiptRow, SOFT_RECEIPT, SoftWhatsappLink } from "@scheniders/sections/helpers/soft-commerce";
 import { cn } from "@scheniders/sections/helpers/utils";
+import type { PromiseSettings } from "@scheniders/shared/service-promises";
 import type { NotHomeDetails } from "@scheniders/shared/order-page";
 import type { OrderPageAction } from "@/lib/order-page-actions";
 import type { OrderPageData, OrderPageError, OrderPageOrder } from "@/lib/order-page-view";
 import { CancelForm, NotHomeForm, ProblemForm } from "./ask-forms";
 import { AddressForm, PhoneForm } from "./contact-forms";
 import { DoorCard } from "./door-card";
-import { Journey } from "./journey";
+import { Journey, stillComing } from "./journey";
 import { Actions, SubmitRow, type Say } from "./parts";
 import { AddForm, ExchangeForm, SwapForm } from "./piece-forms";
 import { LineImage } from "./product-picker";
@@ -80,6 +82,7 @@ export function OrderPage({
   initial,
   narratives,
   whatsapp,
+  road,
 }: {
   tenantId: string;
   locale: LocaleCode;
@@ -87,6 +90,8 @@ export function OrderPage({
   /** The shop's own words for where each order is, by order id at load. */
   narratives: Record<OrderPageOrder["stage"], Pick<ResolvedNarrative, "title" | "body">>;
   whatsapp: string | null;
+  /** The road notices in force, when there are any. */
+  road: PromiseSettings;
 }) {
   const [orderId, setOrderId] = useState(initial.orders[0]?.id ?? "");
   const [panel, setPanel] = useState<Panel | null>(null);
@@ -183,6 +188,10 @@ export function OrderPage({
             </div>
           ) : null}
         </section>
+
+        {stillComing(order.stage) ? (
+          <RoadNotice settings={road} governorate={order.address?.governorate} locale={locale} ordered className="rounded-bk-card" />
+        ) : null}
 
         {notice ? (
           <p role="status" className={cn("flex items-center justify-center gap-2 rounded-bk-input bg-bk-success/15 px-4 py-3 font-bk-body text-sm font-bold", readingRowClass(locale))}>

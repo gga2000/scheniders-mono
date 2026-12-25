@@ -5,7 +5,7 @@ import type { Product } from "@/lib/supabase";
 const mutateAsync = vi.fn();
 
 vi.mock("@/hooks/use-products-query", () => ({
-    useUpdateProductMutation: () => ({ mutateAsync, isPending: false }),
+    useChangePriceMutation: () => ({ mutateAsync, isPending: false }),
 }));
 vi.mock("@/hooks/use-toast", () => ({
     toast: { success: vi.fn(), error: vi.fn() },
@@ -17,11 +17,10 @@ const product = {
     id: "p1",
     name: "Oud",
     price: 25000,
-    updated_at: "2026-10-31T10:00:00Z",
 } as Product;
 
 beforeEach(() => {
-    mutateAsync.mockResolvedValue({ id: "p1" });
+    mutateAsync.mockResolvedValue(undefined);
 });
 afterEach(() => {
     cleanup();
@@ -29,18 +28,25 @@ afterEach(() => {
 });
 
 describe("PriceQuickEdit", () => {
-    it("saves against the loaded updated_at", async () => {
+    it("saves against the price on the screen", async () => {
         const onClose = vi.fn();
         render(<PriceQuickEdit product={product} onClose={onClose} />);
         fireEvent.change(screen.getByRole("textbox"), { target: { value: "30,000" } });
         fireEvent.submit(screen.getByRole("textbox").closest("form") as HTMLFormElement);
 
         await waitFor(() => expect(onClose).toHaveBeenCalled());
-        expect(mutateAsync).toHaveBeenCalledWith({
-            id: "p1",
-            data: { price: 30000 },
-            expectedUpdatedAt: "2026-10-31T10:00:00Z",
-        });
+        expect(mutateAsync).toHaveBeenCalledWith({ id: "p1", from: 25000, price: 30000, clearCompareAt: false, withSizes: false });
+    });
+
+    it("moves the sizes that share the price", async () => {
+        const onClose = vi.fn();
+        const shirt = { ...product, variants: [{ id: "s", price: 25000 }, { id: "m", price: null }] } as Product;
+        render(<PriceQuickEdit product={shirt} onClose={onClose} />);
+        fireEvent.change(screen.getByRole("textbox"), { target: { value: "30000" } });
+        fireEvent.submit(screen.getByRole("textbox").closest("form") as HTMLFormElement);
+
+        await waitFor(() => expect(onClose).toHaveBeenCalled());
+        expect(mutateAsync).toHaveBeenCalledWith(expect.objectContaining({ price: 30000, withSizes: true }));
     });
 
     it("does not write when the price is unchanged", async () => {
@@ -76,7 +82,7 @@ describe("PriceQuickEdit", () => {
 
         await waitFor(() => expect(onClose).toHaveBeenCalled());
         expect(mutateAsync).toHaveBeenCalledWith(
-            expect.objectContaining({ data: { price: 30000, compare_at_price: null } }),
+            expect.objectContaining({ price: 30000, clearCompareAt: true }),
         );
     });
 
@@ -88,6 +94,6 @@ describe("PriceQuickEdit", () => {
         fireEvent.submit(screen.getByRole("textbox").closest("form") as HTMLFormElement);
 
         await waitFor(() => expect(onClose).toHaveBeenCalled());
-        expect(mutateAsync).toHaveBeenCalledWith(expect.objectContaining({ data: { price: 30000 } }));
+        expect(mutateAsync).toHaveBeenCalledWith(expect.objectContaining({ price: 30000, clearCompareAt: false }));
     });
 });

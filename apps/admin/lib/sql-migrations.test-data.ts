@@ -10,24 +10,26 @@ import path from "node:path";
 const MIGRATIONS_DIR = path.resolve(__dirname, "../../../packages/supabase/migrations");
 
 /**
- * The newest definition of public.<fn>, header to body end. A migration that
- * changes a function's arguments drops it and uses plain CREATE FUNCTION, so
- * both forms count.
+ * The newest definition of every function in public, by name: header to body
+ * end. A migration that changes a function's arguments drops it and uses plain
+ * CREATE FUNCTION, so both forms count.
  */
-export function newestDefinition(fn: string): string {
-  const head = new RegExp(`CREATE\\s+(?:OR\\s+REPLACE\\s+)?FUNCTION\\s+public\\.${fn}\\s*\\(`, "gi");
-  let latest = "";
+export function newestDefinitions(): Map<string, string> {
+  const latest = new Map<string, string>();
   for (const file of readdirSync(MIGRATIONS_DIR).filter((name) => /^\d{14}_.*\.sql$/.test(name)).sort()) {
     const sql = readFileSync(path.join(MIGRATIONS_DIR, file), "utf8");
-    for (const match of sql.matchAll(head)) {
+    for (const match of sql.matchAll(/CREATE\s+(?:OR\s+REPLACE\s+)?FUNCTION\s+public\.(\w+)\s*\(/gi)) {
       const tag = /\$[A-Za-z_]*\$/.exec(sql.slice(match.index));
       if (!tag) continue;
       const open = match.index + tag.index + tag[0].length;
-      latest = sql.slice(match.index, sql.indexOf(tag[0], open));
+      latest.set(match[1].toLowerCase(), sql.slice(match.index, sql.indexOf(tag[0], open)));
     }
   }
   return latest;
 }
+
+/** The newest definition of public.<fn>; empty when there is none. */
+export const newestDefinition = (fn: string): string => newestDefinitions().get(fn) ?? "";
 
 /**
  * The values the newest `add constraint <name> check (<column> in (...))`

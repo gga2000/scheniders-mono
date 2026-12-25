@@ -10,7 +10,7 @@ import { canMoveToTrash } from "@/lib/order-trash";
 
 /** One section of OrderDetailsModal. */
 export function OrderDetailsFooterSection({ m }: { m: OrderDetailsView }) {
-    const { onClose, onDelete, order, isSendingTemplate, t, isEditing, isSaving, handleCancel, primeEdit, formData, showDeleteConfirm, deleteCountdown, isDeleting, handleDeleteClick, handleDeleteConfirm, handleCancelDelete, setShowSplitDialog, handleWhatsApp, handleSendTemplate } = m;
+    const { closeByButton, onDelete, order, isSendingTemplate, t, isEditing, isSaving, handleCancel, primeEdit, formData, showDeleteConfirm, deleteCountdown, isDeleting, handleDeleteClick, handleDeleteConfirm, handleCancelDelete, setShowSplitDialog, handleWhatsApp, handleSendTemplate } = m;
     return (
         <>
             <DialogFooter>
@@ -117,7 +117,7 @@ export function OrderDetailsFooterSection({ m }: { m: OrderDetailsView }) {
                                         </button>
                                     )}
                                     <button
-                                        onClick={onClose}
+                                        onClick={closeByButton}
                                         className="flex items-center gap-2 px-4 py-3 rounded-xl bg-[var(--background)] border border-[var(--card-border)] text-foreground hover:bg-[var(--card-border)] transition-all font-medium ml-auto"
                                     >
                                         {t("orderDetail.close")}
