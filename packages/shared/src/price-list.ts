@@ -15,8 +15,8 @@ import { codeFromTenantCookie, tenantCodeCookieValue } from "./tenant-code-cooki
 export const PRICE_LIST_KINDS = ["retail", "wholesale"] as const;
 export type PriceListKind = (typeof PRICE_LIST_KINDS)[number];
 
-/** «الشناشيل», «المنيو» and «الملصق». */
-export const PRICE_LIST_LOOKS = ["shanasheel", "menu", "poster"] as const;
+/** The looks a shop picks from; the first is what a new list opens in. */
+export const PRICE_LIST_LOOKS = ["shanasheel", "menu", "poster", "hills", "kashi", "stamps", "magazine", "bow", "led", "sadu", "daftar", "velvet", "sufra", "nights", "brand", "gallery"] as const;
 export type PriceListLook = (typeof PRICE_LIST_LOOKS)[number];
 
 /** The most products one list holds (save_price_list). */

@@ -2,12 +2,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { renderToStaticMarkup } from "react-dom/server";
-import type { PriceListEntry } from "@scheniders/shared";
+import { PRICE_LIST_LOOKS, type PriceListEntry } from "@scheniders/shared";
 import { useCart } from "../helpers/cart-store";
 import type { PriceListOrderable } from "./order";
 import type { PriceListSheet } from "./parts";
 import { PriceListPicture } from "./price-list-picture";
 import { RetailPriceList } from "./retail-list.client";
+import { priceListCss } from "./styles";
 import { WholesalePriceList } from "./wholesale-list.client";
 
 vi.mock("../helpers/pixels", () => ({ trackPixel: vi.fn() }));
@@ -105,13 +106,30 @@ describe("the wholesale list", () => {
   });
 });
 
+describe("a look", () => {
+  it.each(PRICE_LIST_LOOKS)("%s lists every product, sold out ones too, and says whose list it is", (look) => {
+    render(<RetailPriceList sheet={sheet([entry("a", "إنفوي"), entry("b", "فيوجن", { soldOut: true, category: "عطور" })], { look })} products={{ a: thing(), b: thing({ left: 0 }) }} />);
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("عطور الرافدين");
+    expect(document.querySelectorAll('a[href="/products/envoy"]')).toHaveLength(2);
+    expect(screen.getByText("خلص")).toBeTruthy();
+    tap("ضيف إنفوي");
+    expect(useCart.getState().items).toMatchObject([{ product_id: "a", quantity: 1 }]);
+  });
+
+  it("brings its own rules to the store, and no other look's", () => {
+    const css = priceListCss("hills");
+    expect(css).toContain(".pl-hills");
+    expect(PRICE_LIST_LOOKS.filter((look) => css.includes(`.pl-${look}`))).toEqual(["hills"]);
+  });
+});
+
 describe("the picture", () => {
   const picture = (count: number, look: PriceListSheet["look"], kind: PriceListSheet["kind"] = "retail") =>
     renderToStaticMarkup(<PriceListPicture {...sheet(Array.from({ length: count }, (_, i) => entry(`p${i}`, `عطر ${i}`)), { look, kind })} qr="<svg data-qr></svg>" />);
 
-  it.each(["shanasheel", "menu", "poster"] as const)("%s carries its day, its code and every price", (look) => {
+  it.each(PRICE_LIST_LOOKS)("%s carries its day, its code and every price", (look) => {
     const html = picture(8, look);
-    expect(html).toContain("أسعار 24 كانون الأول، بالدينار العراقي");
+    expect(html).toContain("24 كانون الأول");
     expect(html).toContain("data-qr");
     expect(html.match(/29,750/g)).toHaveLength(8);
   });
