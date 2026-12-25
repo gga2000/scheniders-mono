@@ -13,3 +13,6 @@ export const PHONE_LOOK = {
 export const INK_EDGE = "dark:ring-1 dark:ring-white/10";
 
 export const PHONE_DISPLAY = "font-[family-name:var(--font-fermi-display),var(--font-geist-sans)]";
+
+/** Digits in the display face; the element, or a parent, must carry `balooDigits.variable`. */
+export const BIG_DIGITS = "font-[family-name:var(--font-fermi-digits),var(--font-geist-sans)] tabular-nums";

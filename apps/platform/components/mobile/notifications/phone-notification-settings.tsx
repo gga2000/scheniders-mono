@@ -1,8 +1,8 @@
 "use client";
 
 import { BellRing, Monitor, Moon, Smartphone, TriangleAlert, type LucideIcon } from "lucide-react";
-import { Switch } from "@scheniders/ui/switch";
 import { QuietLink } from "@/components/layout/quiet-link";
+import { BigSwitch } from "@/components/mobile/shell/big-switch";
 import { PhoneSheet } from "@/components/mobile/shell/phone-sheet";
 import { useAppRinging } from "@/hooks/use-app-ringing";
 import { useLanguage } from "@/hooks/use-language";
@@ -159,15 +159,6 @@ function Hour({ label, minutes, disabled, onPick }: { label: string; minutes: nu
                 }}
                 className="block h-8 w-full appearance-none bg-transparent text-center text-[17px] font-bold tabular-nums text-foreground outline-none [&::-webkit-calendar-picker-indicator]:hidden"
             />
-        </label>
-    );
-}
-
-/** A switch the size of a thumb: the space around it flips it too. The shared one only slides left to right. */
-function BigSwitch({ label, on, disabled, onFlip }: { label: string; on: boolean; disabled: boolean; onFlip: (on: boolean) => void }) {
-    return (
-        <label dir="ltr" className="grid h-14 w-16 shrink-0 place-items-center">
-            <Switch aria-label={label} checked={on} disabled={disabled} onCheckedChange={onFlip} className="scale-[1.18]" />
         </label>
     );
 }

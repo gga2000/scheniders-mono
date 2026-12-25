@@ -4,6 +4,7 @@ import { Package, Sparkles } from "lucide-react";
 import { ThumbImg } from "@scheniders/ui/thumb-img";
 import { isOfferLine, offerMarkOf } from "@scheniders/shared";
 import { CreditWaitingLine } from "@/components/customers/credit/credit-waiting-line";
+import { BIG_DIGITS } from "@/components/mobile/shell/phone-look";
 import type { OrderDetailsView } from "@/components/orders/order-details/use-order-details-model";
 import { LineNoteText } from "@/components/orders/order-window/line-note";
 import type { ZoomedImage } from "@/components/orders/order-window/photo-zoom";
@@ -20,7 +21,7 @@ import { orderItemLabel } from "@/lib/orders/item-label";
 import { stockLineKey } from "@/lib/orders/short-lines";
 import { cn, formatIQD, formatIQDChange } from "@/lib/utils";
 import type { OrderItem } from "@/types/order";
-import { BIG_DIGITS, OrderSection } from "./parts";
+import { OrderSection } from "./parts";
 
 /** Where an offer line came from, and the offer's name when it has one. */
 function OfferTag({ item }: { item: OrderItem }) {
@@ -100,7 +101,7 @@ export function OrderProducts({ m, onZoom }: { m: OrderDetailsView; onZoom: (ima
                             <LinePhoto item={item} label={label} onZoom={onZoom} />
                             <div className="min-w-0 flex-1 self-center">
                                 <div className="flex items-start justify-between gap-3">
-                                    <p dir="auto" className="line-clamp-2 min-w-0 text-start text-[17px] font-bold leading-snug text-foreground">{label}</p>
+                                    <p dir="auto" className="text-page-side line-clamp-2 min-w-0 text-[17px] font-bold leading-snug text-foreground">{label}</p>
                                     <bdi className="shrink-0 text-[17px] font-extrabold tabular-nums leading-snug text-foreground">{formatIQD(item.price * item.quantity)}</bdi>
                                 </div>
                                 {(many || item.is_open_box || isOfferLine(item) || shortLine) && (

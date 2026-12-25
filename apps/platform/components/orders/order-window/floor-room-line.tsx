@@ -12,7 +12,7 @@ export function FloorRoomLine({ room }: { room: number | null }) {
         <bdi
             dir={dir}
             data-testid="floor-room"
-            className={cn("w-fit text-left text-xs font-semibold tabular-nums", room < 0 ? "text-red-700 dark:text-red-300" : "text-violet-800 dark:text-violet-200")}
+            className={cn("w-fit text-left text-xs font-semibold tabular-nums max-md:text-start max-md:text-[14px]", room < 0 ? "text-red-700 dark:text-red-300" : "text-violet-800 dark:text-violet-200")}
         >
             {room < 0
                 ? t("floor.under", { amount: formatIQD(-room) })

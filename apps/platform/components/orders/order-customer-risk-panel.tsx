@@ -1,27 +1,12 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
 import { AlertTriangle, Ban, Clock, Crown, Loader2, RotateCw, ShieldCheck, ShoppingBag, Sparkles } from "lucide-react";
-import { supabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
+import { useCustomerRecord } from "@/hooks/use-customer-record";
 import { useLanguage } from "@/hooks/use-language";
 import {
     statusFlags, codRiskKey, VALUE_META, RISK_META, type StatusFlag, type ValueTier, type RiskLevel,
 } from "@/lib/customer-reliability";
-
-interface ReliabilityRow {
-    total_orders: number;
-    completed_count: number;
-    cancelled_count: number;
-    no_response_count: number;
-    rejected_count: number;
-    returned_count: number;
-    refund_count: number;
-    recent_severe_count: number;
-    is_blacklisted: boolean;
-    value_tier: ValueTier;
-    risk_level: RiskLevel;
-}
 
 /*
  * This panel sits in the Orders page's create-order modal, and the Orders page
@@ -51,10 +36,6 @@ const FLAG_LOOK: Record<StatusFlag["key"], string> = {
     refund: "bg-purple-50 text-purple-700 dark:bg-purple-500/15 dark:text-purple-300",
 };
 
-function normDigits(raw: string): string {
-    return (raw || "").replace(/\D/g, "").replace(/^(964|0)/, "");
-}
-
 /**
  * COD-risk pre-flight for the order-creation modal: the customer's two-axis
  * VALUE + RISK (same SQL helpers as the customers console, via get_customer_reliability),
@@ -63,31 +44,17 @@ function normDigits(raw: string): string {
  */
 export function OrderCustomerRiskPanel({ phone }: { phone: string }) {
     const { t } = useLanguage();
-    const norm = normDigits(phone);
-    const enabled = norm.length >= 9;
-
-    const { data, isPending, isLoadingError, refetch } = useQuery({
-        queryKey: ["order-customer-reliability", norm],
-        enabled,
-        staleTime: 60 * 1000,
-        queryFn: async (): Promise<ReliabilityRow | null> => {
-            const { data, error } = await supabase.rpc("get_customer_reliability", { p_phone: norm });
-            if (error) throw error;
-            const rows = (data as ReliabilityRow[]) ?? [];
-            return rows[0] ?? null;
-        },
-    });
-
-    if (!enabled) return null;
+    const customer = useCustomerRecord(phone);
+    if (customer.state === "waiting") return null;
 
     // A check that failed is not a new customer: this panel is what warns
     // before cash-on-delivery goes to someone who refuses parcels.
-    if (isLoadingError) {
+    if (customer.state === "failed") {
         return (
             <div role="alert" className="flex items-center gap-2 mt-1 text-[11px] font-medium text-amber-700 dark:text-amber-300">
                 <AlertTriangle className="w-3 h-3 shrink-0" />
                 {t("orders.cod.checkFailed")}
-                <button type="button" onClick={() => void refetch()} className="inline-flex items-center gap-1 font-bold underline">
+                <button type="button" onClick={customer.retry} className="inline-flex items-center gap-1 font-bold underline">
                     <RotateCw className="w-3 h-3" />
                     {t("orders.ui.tryAgain")}
                 </button>
@@ -95,7 +62,7 @@ export function OrderCustomerRiskPanel({ phone }: { phone: string }) {
         );
     }
 
-    if (isPending) {
+    if (customer.state === "checking") {
         return (
             <div className="flex items-center gap-2 mt-1 text-[11px] text-muted-foreground">
                 <Loader2 className="w-3 h-3 animate-spin" />
@@ -105,7 +72,7 @@ export function OrderCustomerRiskPanel({ phone }: { phone: string }) {
     }
 
     // No prior orders → genuinely a new customer; keep it quiet, not alarming.
-    if (!data || data.total_orders === 0) {
+    if (customer.state === "new") {
         return (
             <div className="flex items-center gap-2 mt-1 text-[11px] text-muted-foreground">
                 <ShoppingBag className="w-3 h-3" />
@@ -114,7 +81,7 @@ export function OrderCustomerRiskPanel({ phone }: { phone: string }) {
         );
     }
 
-    const success = data.total_orders > 0 ? Math.round((data.completed_count / data.total_orders) * 100) : 0;
+    const { record: data, receivedPercent: success } = customer;
     const flags = statusFlags(data);
     const danger = data.risk_level === "high" || data.risk_level === "blocked";
     const valueLook = VALUE_LOOK[data.value_tier];

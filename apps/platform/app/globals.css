@@ -15,6 +15,13 @@
   }
 }
 
+/* For a `dir="auto"` name: it reads, and is cut, the way its own letters run, but
+   stands on the page's side. Chrome knows the value under its -webkit- name. */
+@utility text-page-side {
+  text-align: -webkit-match-parent;
+  text-align: match-parent;
+}
+
 /* Performance: Inform browser to optimize font rendering */
 body {
   text-rendering: optimizeLegibility;
@@ -1860,149 +1867,6 @@ html:lang(ar) :is(.customers-page, .customer-modal-surface) :is(.uppercase, [cla
 }
 
 /* ============================================
-   Create Order Modal — Dark Mode Overrides
-   ============================================ */
-
-/* Order type toggle buttons */
-.dark .create-order-modal button[class*="border-green-500"] {
-  border-color: rgba(0, 255, 100, 0.5) !important;
-  background: rgba(0, 255, 100, 0.1) !important;
-  color: #66FFAA !important;
-}
-
-.dark .create-order-modal button[class*="border-amber-500"] {
-  border-color: rgba(233, 185, 73, 0.5) !important;
-  background: rgba(233, 185, 73, 0.1) !important;
-  color: #E9B949 !important;
-}
-
-.dark .create-order-modal button[class*="border-gray-200"] {
-  border-color: #3F3F3F !important;
-  background: #2A2A2A !important;
-  color: #A1A1A1 !important;
-}
-
-.dark .create-order-modal button[class*="border-gray-200"]:hover {
-  border-color: #555 !important;
-  color: #D4D4D4 !important;
-}
-
-/* Shop order notice */
-.dark .create-order-modal p[class*="bg-amber-50"] {
-  background: rgba(233, 185, 73, 0.06) !important;
-  color: #E9B949 !important;
-}
-
-/* Header icon */
-.dark .create-order-modal div[class*="bg-"][class*="pastel-green"] {
-  background: rgba(0, 255, 100, 0.15) !important;
-}
-
-.dark .create-order-modal div[class*="bg-"][class*="pastel-green"] svg {
-  color: #66FFAA !important;
-}
-
-/* Source selector buttons */
-.dark .create-order-modal button[class*="bg-"][class*="pastel-green-light"] {
-  background: rgba(0, 255, 100, 0.12) !important;
-  border-color: rgba(0, 255, 100, 0.3) !important;
-}
-
-.dark .create-order-modal button[class*="bg-white"][class*="border-"][class*="card-border"] {
-  background: #2A2A2A !important;
-}
-
-.dark .create-order-modal button[class*="bg-white"][class*="border-"][class*="card-border"]:hover {
-  background: #3F3F3F !important;
-}
-
-/* Order ID — error & success states */
-.dark .create-order-modal input[class*="border-red-300"] {
-  border-color: rgba(255, 80, 100, 0.5) !important;
-  background: rgba(255, 80, 100, 0.08) !important;
-}
-
-.dark .create-order-modal input[class*="border-green-300"] {
-  border-color: rgba(0, 255, 100, 0.5) !important;
-  background: rgba(0, 255, 100, 0.08) !important;
-}
-
-/* Error text */
-.dark .create-order-modal p[class*="text-red-500"][class*="bg-red-50"] {
-  background: rgba(255, 80, 100, 0.08) !important;
-  color: #FF8899 !important;
-}
-
-/* Product item icon */
-.dark .create-order-modal div[class*="bg-purple-100"] {
-  background: rgba(147, 51, 234, 0.15) !important;
-}
-
-.dark .create-order-modal div[class*="bg-purple-100"] svg {
-  color: #C084FC !important;
-}
-
-/* Product item quantity controls — white bg */
-.dark .create-order-modal div[class*="bg-white"][class*="border"][class*="rounded-lg"] {
-  background: #2A2A2A !important;
-  border-color: #3F3F3F !important;
-}
-
-.dark .create-order-modal button[class*="text-gray-500"][class*="hover:text-gray-700"]:hover {
-  color: white !important;
-}
-
-/* Remove item button */
-.dark .create-order-modal button[class*="bg-red-100"] {
-  background: rgba(255, 80, 100, 0.15) !important;
-  color: #FF8899 !important;
-}
-
-/* Add product button */
-.dark .create-order-modal button[class*="bg-green-50"] {
-  background: rgba(0, 255, 100, 0.1) !important;
-  color: #66FFAA !important;
-  border-color: rgba(0, 255, 100, 0.2) !important;
-}
-
-/* Discount input */
-.dark .create-order-modal input[class*="bg-white"] {
-  background: #1E1E1E !important;
-  border-color: #3F3F3F !important;
-  color: white !important;
-}
-
-/* Delivery fee area */
-.dark .create-order-modal div[class*="bg-blue-50"] {
-  background: rgba(0, 150, 255, 0.06) !important;
-  border-color: rgba(0, 150, 255, 0.15) !important;
-}
-
-.dark .create-order-modal span[class*="text-blue-800"] {
-  color: #66BBFF !important;
-}
-
-.dark .create-order-modal p[class*="text-blue-600"] {
-  color: rgba(0, 150, 255, 0.6) !important;
-}
-
-.dark .create-order-modal input[class*="border-blue-200"] {
-  background: #1E1E1E !important;
-  border-color: rgba(0, 150, 255, 0.3) !important;
-  color: white !important;
-}
-
-/* Total — green text */
-.dark .create-order-modal span[class*="text-green-700"] {
-  color: #66FFAA !important;
-}
-
-/* Empty products placeholder */
-.dark .create-order-modal div[class*="border-dashed"] {
-  border-color: #3F3F3F !important;
-}
-
-/* ============================================
    Product Picker — Dark Mode Overrides
    ============================================ */
 
@@ -3292,27 +3156,3 @@ html[lang="ar"] .till-screen .tracking-wide {
   mask-image: linear-gradient(to right, transparent var(--fill-wipe), #000 calc(var(--fill-wipe) + 35%));
 }
 
-/* «احجي الطلب» floating at the bottom of New Order while the merchant scrolls
-   down (create-order-voice-float.tsx). */
-.voice-float {
-  opacity: 0;
-  transform: translateY(10px) scale(0.96);
-  pointer-events: none;
-  background: #fff;
-  border-color: var(--card-border);
-  box-shadow: 0 12px 32px -12px rgb(17 24 39 / 0.35), 0 2px 6px rgb(17 24 39 / 0.08);
-  transition: opacity 180ms ease, transform 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-.voice-float[data-shown="true"] {
-  opacity: 1;
-  transform: none;
-  pointer-events: auto;
-}
-.dark .voice-float {
-  background: #1e1e1e;
-  border-color: #3f3f3f;
-  box-shadow: 0 12px 32px -12px rgb(0 0 0 / 0.7);
-}
-@media (prefers-reduced-motion: reduce) {
-  .voice-float { transition: opacity 120ms ease; transform: none; }
-}

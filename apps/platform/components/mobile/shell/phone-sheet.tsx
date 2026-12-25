@@ -26,6 +26,10 @@ interface PhoneSheetProps {
     bodyClassName?: string;
     /** The part that scrolls. */
     bodyRef?: Ref<HTMLDivElement>;
+    /** Stays under the body, down to the phone's own bottom edge: what finishes the sheet. */
+    footer?: ReactNode;
+    /** Where the focus goes once the sheet is gone; without it, back to what opened the sheet. */
+    onCloseAutoFocus?: (event: Event) => void;
     children: ReactNode;
     "data-testid"?: string;
 }
@@ -35,14 +39,14 @@ interface PhoneSheetProps {
  * the page or over another sheet; the grip, the dim behind it and the X all
  * close it. Nothing in it is mounted while it is closed.
  */
-export function PhoneSheet({ open, onClose, title, beside, actions, pinned, className, bodyClassName, bodyRef, children, "data-testid": testId }: PhoneSheetProps) {
+export function PhoneSheet({ open, onClose, title, beside, actions, pinned, className, bodyClassName, bodyRef, footer, onCloseAutoFocus, children, "data-testid": testId }: PhoneSheetProps) {
     const { t } = useLanguage();
     const dir = useTextDir();
     return (
         <Dialog open={open} onOpenChange={(next) => { if (!next) onClose(); }}>
             <AnimatePresence>
                 {open && (
-                    <BottomSheetContent flush onClose={onClose} aria-describedby={undefined} data-testid={testId} className={cn(balooArabic.variable, "max-h-[92dvh]", className)}>
+                    <BottomSheetContent flush onClose={onClose} onCloseAutoFocus={onCloseAutoFocus} aria-describedby={undefined} data-testid={testId} className={cn(balooArabic.variable, "max-h-[92dvh]", className)}>
                         <BottomSheetGrip className="shrink-0 px-5 pb-3 pt-3">
                             <span aria-hidden="true" className="mx-auto block h-1.5 w-10 rounded-full bg-foreground/15" />
                             <div dir={dir} className="mt-3 flex items-center gap-2">
@@ -61,10 +65,11 @@ export function PhoneSheet({ open, onClose, title, beside, actions, pinned, clas
                             ref={bodyRef}
                             dir={dir}
                             className={cn("min-h-0 flex-1 overflow-y-auto overscroll-contain px-4", bodyClassName)}
-                            style={{ paddingBottom: "max(1.25rem, env(safe-area-inset-bottom))" }}
+                            style={{ paddingBottom: footer ? "1.25rem" : "max(1.25rem, env(safe-area-inset-bottom))" }}
                         >
                             {children}
                         </div>
+                        {footer && <div dir={dir} className="shrink-0">{footer}</div>}
                     </BottomSheetContent>
                 )}
             </AnimatePresence>

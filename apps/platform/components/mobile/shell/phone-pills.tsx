@@ -29,18 +29,20 @@ interface PhonePillsProps {
      * first text, as the entry `tab-<id>` (lib/boot/first-phone.ts).
      */
     opening?: boolean;
+    /** What the row lies on: the grey page, or a white sheet. */
+    on?: "page" | "sheet";
     className?: string;
     "data-testid"?: string;
     "data-guide"?: string;
 }
 
 const LIT = "bg-foreground text-background";
-const UNLIT = "bg-[var(--card-bg)] text-foreground";
+const UNLIT = { page: "bg-[var(--card-bg)] text-foreground", sheet: "bg-foreground/[0.06] text-foreground" };
 /** While the page opens: lit or not as the first text says, whatever the pill is so far. */
 const FIRST_LOOK = "data-[filled=on]:bg-foreground data-[filled=on]:text-background data-[filled=off]:bg-[var(--card-bg)] data-[filled=off]:text-foreground";
 
 /** What picks a phone's list: one row of pills under the thumb, swiped sideways. */
-export function PhonePills({ pills, opening = false, className, ...marks }: PhonePillsProps) {
+export function PhonePills({ pills, opening = false, on = "page", className, ...marks }: PhonePillsProps) {
     // The picked one is brought to the middle, so the ones beside it can be reached.
     const row = useRef<HTMLDivElement>(null);
     const picked = pills.find((pill) => pill.on)?.id;
@@ -66,7 +68,7 @@ export function PhonePills({ pills, opening = false, className, ...marks }: Phon
                     className={cn(
                         "flex h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-full pe-4 text-[15px] font-bold transition-colors duration-150 active:scale-[0.97]",
                         pill.icon ? "ps-1.5" : "ps-4",
-                        pill.on ? LIT : UNLIT,
+                        pill.on ? LIT : UNLIT[on],
                         opening && FIRST_LOOK,
                         opening && pill.unsure && "not-data-filled:hidden",
                     )}

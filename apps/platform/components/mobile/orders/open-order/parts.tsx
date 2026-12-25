@@ -4,9 +4,6 @@ import type { ComponentPropsWithoutRef, ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { PHONE_DISPLAY } from "@/components/mobile/shell/phone-look";
 
-/** Digits in the display face; the element needs `balooDigits.variable` on a parent. */
-export const BIG_DIGITS = "font-[family-name:var(--font-fermi-digits),var(--font-geist-sans)] tabular-nums";
-
 interface OrderSectionProps extends Omit<ComponentPropsWithoutRef<"section">, "title"> {
     title?: ReactNode;
     /** At the end of the title's line: a count, a button. */

@@ -24,5 +24,5 @@ interface PhoneLineProps {
 
 /** One line of a phone page's first text. What the answer leaves empty takes no room. */
 export function PhoneLine({ field, bar, className, colour }: PhoneLineProps) {
-    return <FirstLine as="span" dir="auto" field={field} colour={colour} className={cn("text-start", bar ? cn(BAR, bar, "in-data-filled:empty:hidden") : "empty:hidden", className)} />;
+    return <FirstLine as="span" dir="auto" field={field} colour={colour} className={cn("text-page-side", bar ? cn(BAR, bar, "in-data-filled:empty:hidden") : "empty:hidden", className)} />;
 }

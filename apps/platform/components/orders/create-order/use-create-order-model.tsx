@@ -76,6 +76,10 @@ export const ORDER_SOURCES = [
 export type OrderType = "delivery" | "shop" | "take";
 export type TakePricing = "free" | "set";
 
+/** What a stock warning was about: with the same lines and counts the next press of create goes ahead. */
+export const stockKeyOf = (items: readonly OrderItem[]): string =>
+    JSON.stringify(items.filter((item) => item.name.trim()).map((item) => [item.product_id, item.variant_id, !!item.is_open_box, item.quantity]));
+
 /** What a reader («احجي الطلب», a chat screenshot) gives the form. */
 interface OrderFill {
     customer_name: string;
@@ -1032,7 +1036,7 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
         }
 
         const stockItems = formData.items.filter(item => item.name.trim());
-        const itemsKey = JSON.stringify(stockItems.map(i => [i.product_id, i.variant_id, !!i.is_open_box, i.quantity]));
+        const itemsKey = stockKeyOf(formData.items);
         if (stockWarning?.items !== itemsKey) {
             const shortfalls = findStockShortfalls([{ status: "new", items: stockItems }], products);
             if (shortfalls.length > 0) {
@@ -1277,7 +1281,6 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
         handleCancel,
         handleSaveDraft,
         canSaveDraft: keepsDraft,
-        userId: user?.id ?? null,
         hasTyped,
         handleStartFresh,
         restored,

@@ -6,7 +6,8 @@ import { ArrowLeft, ArrowRight, Check, Loader2, Phone, Trash2, type LucideIcon }
 import { DEFAULT_TRANSITION } from "@scheniders/ui/motion";
 import { WhatsAppGlyph } from "@/components/orders/auto-send/whatsapp-glyph";
 import type { OrderDetailsView, OrderSheetRun } from "@/components/orders/order-details/use-order-details-model";
-import { PHONE_DISPLAY, PHONE_LOOK } from "@/components/mobile/shell/phone-look";
+import { DOCK_GOLD, DOCK_QUIET, goldStyle, PhoneDock } from "@/components/mobile/shell/phone-dock";
+import { PHONE_DISPLAY } from "@/components/mobile/shell/phone-look";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { validatePhoneDetailed } from "@/lib/order-utils";
 import { callOutcomesOf, phoneDockOf } from "@/lib/orders/phone-dock";
@@ -22,12 +23,9 @@ const STEP_KEYS: Partial<Record<Order["status"], string>> = {
     completed: "phone.orders.step.completed",
 };
 
-const GOLD = "flex min-h-[62px] min-w-0 flex-1 items-center justify-center gap-2.5 rounded-[22px] px-4 text-[19px] font-extrabold active:scale-[0.99] disabled:opacity-60 [&_svg]:h-[22px] [&_svg]:w-[22px]";
-const QUIET = "flex min-h-[54px] min-w-0 flex-1 items-center justify-center gap-2 rounded-[18px] bg-white/12 px-3 text-[16px] font-bold text-white active:scale-[0.98] disabled:opacity-50 [&_svg]:h-5 [&_svg]:w-5";
 const ROUND = "grid h-[62px] w-[62px] shrink-0 place-items-center rounded-[22px] bg-white/12 text-white active:scale-95 [&_svg]:h-6 [&_svg]:w-6";
 const SMALL_ROUND = "grid h-11 w-11 place-items-center rounded-full bg-white/12 text-white active:scale-95 [&_svg]:h-5 [&_svg]:w-5";
 const TEXT = "mt-1 flex min-h-[48px] min-w-0 flex-1 items-center justify-center px-2 text-[16px] font-bold text-white/80 active:text-white";
-const goldStyle = { background: PHONE_LOOK.gold, color: PHONE_LOOK.ink };
 
 interface OrderDockProps {
     m: OrderDetailsView;
@@ -87,8 +85,8 @@ export function OrderDock({ m, run, arriving = false }: OrderDockProps) {
                 {title(t("orderDetail.deleteOrderTitle"))}
                 <p className="px-1 pb-3 text-[15px] leading-relaxed text-white/75">{t("orderDetail.deleteOrderMsg").replace("{id}", getBaseOrderId(order.order_id))}</p>
                 <div className="flex gap-2">
-                    <button type="button" onClick={handleCancelDelete} className={QUIET}>{t("orderDetail.cancel")}</button>
-                    <button type="button" onClick={() => void handleDeleteConfirm()} disabled={deleteCountdown > 0 || isDeleting} className={cn(QUIET, "bg-red-600 tabular-nums")}>
+                    <button type="button" onClick={handleCancelDelete} className={DOCK_QUIET}>{t("orderDetail.cancel")}</button>
+                    <button type="button" onClick={() => void handleDeleteConfirm()} disabled={deleteCountdown > 0 || isDeleting} className={cn(DOCK_QUIET, "bg-red-600 tabular-nums")}>
                         <Trash2 />
                         {deleteCountdown > 0 ? t("orderDetail.waitDelete").replace("{n}", String(deleteCountdown)) : isDeleting ? t("orderDetail.deleting") : t("orderDetail.permanentDelete")}
                     </button>
@@ -99,8 +97,8 @@ export function OrderDock({ m, run, arriving = false }: OrderDockProps) {
         face = "edit";
         body = (
             <div className="flex gap-2">
-                <button type="button" onClick={handleCancel} disabled={isSaving} className={cn(QUIET, "min-h-[62px] flex-none rounded-[22px] px-6 text-[17px]")}>{t("orderDetail.cancel")}</button>
-                <button type="button" onClick={primeEdit.requestSave} disabled={isSaving} className={GOLD} style={goldStyle} data-testid="phone-order-save">
+                <button type="button" onClick={handleCancel} disabled={isSaving} className={cn(DOCK_QUIET, "min-h-[62px] flex-none rounded-[22px] px-6 text-[17px]")}>{t("orderDetail.cancel")}</button>
+                <button type="button" onClick={primeEdit.requestSave} disabled={isSaving} className={DOCK_GOLD} style={goldStyle} data-testid="phone-order-save">
                     {isSaving ? <Loader2 className="animate-spin" /> : <Check />}
                     {isSaving ? t("orderDetail.saving") : t("orderDetail.saveChanges")}
                 </button>
@@ -119,14 +117,14 @@ export function OrderDock({ m, run, arriving = false }: OrderDockProps) {
                     </span>,
                 )}
                 <div className="flex">
-                    <button type="button" onClick={() => handleStatusChange(main)} disabled={isUpdatingStatus} className={GOLD} style={goldStyle} data-testid="phone-order-step">
+                    <button type="button" onClick={() => handleStatusChange(main)} disabled={isUpdatingStatus} className={DOCK_GOLD} style={goldStyle} data-testid="phone-order-step">
                         {spinnerOr(Check)}
                         {t("phone.orders.step.confirmed")}
                     </button>
                 </div>
                 <div className="mt-2 flex gap-2">
                     {others.map((status) => (
-                        <button key={status} type="button" onClick={() => handleStatusChange(status)} disabled={isUpdatingStatus} data-outcome={status} className={QUIET}>
+                        <button key={status} type="button" onClick={() => handleStatusChange(status)} disabled={isUpdatingStatus} data-outcome={status} className={DOCK_QUIET}>
                             {t(`phone.order.outcome.${status}`)}
                         </button>
                     ))}
@@ -138,7 +136,7 @@ export function OrderDock({ m, run, arriving = false }: OrderDockProps) {
         body = (
             <>
                 <div className="flex gap-2">
-                    <a href={`tel:${order.phone}`} onClick={() => setCalledId(order.id)} className={GOLD} style={goldStyle} data-testid="phone-order-call">
+                    <a href={`tel:${order.phone}`} onClick={() => setCalledId(order.id)} className={DOCK_GOLD} style={goldStyle} data-testid="phone-order-call">
                         <Phone />
                         {t("phone.orders.call")}
                     </a>
@@ -158,7 +156,7 @@ export function OrderDock({ m, run, arriving = false }: OrderDockProps) {
         face = "step";
         body = (
             <div className="flex gap-2">
-                <button type="button" onClick={() => handleStatusChange(status)} disabled={isUpdatingStatus} className={GOLD} style={goldStyle} data-testid="phone-order-step">
+                <button type="button" onClick={() => handleStatusChange(status)} disabled={isUpdatingStatus} className={DOCK_GOLD} style={goldStyle} data-testid="phone-order-step">
                     {isUpdatingStatus && <Loader2 className="animate-spin" />}
                     {key ? t(key) : orderStatusLabel(status, isReturn)}
                     {!isUpdatingStatus && <Arrow />}
@@ -173,11 +171,11 @@ export function OrderDock({ m, run, arriving = false }: OrderDockProps) {
             <>
                 {title(t("phone.order.refundAsk"))}
                 <div className="flex gap-2">
-                    <button type="button" onClick={() => handleStatusChange("refund_delivered")} disabled={isUpdatingStatus} className={GOLD} style={goldStyle} data-testid="phone-order-step">
+                    <button type="button" onClick={() => handleStatusChange("refund_delivered")} disabled={isUpdatingStatus} className={DOCK_GOLD} style={goldStyle} data-testid="phone-order-step">
                         {spinnerOr(Check)}
                         {t("orderDetail.refundDelivered")}
                     </button>
-                    <button type="button" onClick={() => handleStatusChange("refund_failed")} disabled={isUpdatingStatus} className={cn(QUIET, "min-h-[62px] flex-none rounded-[22px] px-5")}>{t("orderDetail.refundFailed")}</button>
+                    <button type="button" onClick={() => handleStatusChange("refund_failed")} disabled={isUpdatingStatus} className={cn(DOCK_QUIET, "min-h-[62px] flex-none rounded-[22px] px-5")}>{t("orderDetail.refundFailed")}</button>
                 </div>
             </>
         );
@@ -185,20 +183,14 @@ export function OrderDock({ m, run, arriving = false }: OrderDockProps) {
         face = "rest";
         body = (
             <div className="flex gap-2">
-                {canCall && callLink(cn(QUIET, "min-h-[58px] rounded-[20px]"), <><Phone />{t("phone.orders.call")}</>)}
-                <button type="button" onClick={handleWhatsApp} className={cn(QUIET, "min-h-[58px] rounded-[20px]")}><WhatsAppGlyph />{t("orderDetail.whatsApp")}</button>
+                {canCall && callLink(cn(DOCK_QUIET, "min-h-[58px] rounded-[20px]"), <><Phone />{t("phone.orders.call")}</>)}
+                <button type="button" onClick={handleWhatsApp} className={cn(DOCK_QUIET, "min-h-[58px] rounded-[20px]")}><WhatsAppGlyph />{t("orderDetail.whatsApp")}</button>
             </div>
         );
     }
 
     return (
-        <div
-            dir={dir}
-            data-testid="phone-order-dock"
-            data-face={face}
-            className="relative z-10 -mt-7 shrink-0 rounded-t-[28px] px-3 pt-3.5"
-            style={{ background: PHONE_LOOK.ink, paddingBottom: "max(0.875rem, env(safe-area-inset-bottom))" }}
-        >
+        <PhoneDock dir={dir} data-testid="phone-order-dock" data-face={face} className="-mt-7">
             {/* The first face comes up with the sheet; only a change of face moves by itself. */}
             <AnimatePresence initial={false}>
                 <motion.div key={`${order.id}-${face}`} inert={arriving} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={DEFAULT_TRANSITION}>
@@ -207,6 +199,6 @@ export function OrderDock({ m, run, arriving = false }: OrderDockProps) {
                     {face !== "call" && face !== "edit" && face !== "delete" && next && <div className="flex">{next}</div>}
                 </motion.div>
             </AnimatePresence>
-        </div>
+        </PhoneDock>
     );
 }

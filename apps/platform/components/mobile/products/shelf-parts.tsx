@@ -24,8 +24,7 @@ export const SHELF = {
     /** Between two rows. */
     line: "border-t border-(--card-border)/60",
     opens: "flex min-w-0 flex-1 items-center gap-3 active:opacity-70",
-    // The start of a name stands beside the photo, in whichever language it is.
-    name: "line-clamp-2 whitespace-normal text-[16px] font-bold leading-snug text-foreground rtl:text-right",
+    name: "text-page-side line-clamp-2 whitespace-normal text-[16px] font-bold leading-snug text-foreground",
     price: "tabular-nums",
     stock: "grid h-12 min-w-16 shrink-0 place-content-center justify-items-center gap-1 rounded-2xl px-3",
     count: "text-[20px] font-extrabold leading-none tabular-nums",

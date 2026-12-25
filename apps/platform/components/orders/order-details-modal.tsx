@@ -63,7 +63,7 @@ export function OrderDetailsModal(props: OrderDetailsModalProps) {
             )}
 
             {/* Product Picker Modal - Outside Dialog for proper z-index */}
-            <ProductPicker open={showProductPicker} onClose={() => setShowProductPicker(false)} onSelect={handleProductSelect} />
+            <ProductPicker open={showProductPicker} onClose={() => setShowProductPicker(false)} onPick={(lines) => lines.forEach((line) => handleProductSelect(line))} />
 
             {/* Create Order Modal for Reorder */}
             {showCreateOrderModal && (

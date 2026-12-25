@@ -103,7 +103,7 @@ export function PhoneOrderSheet({ m, run }: PhoneOrderSheetProps) {
                                 <span className={cn(PHONE_DISPLAY, "block truncate text-[21px] font-bold leading-tight text-white")}>{t("orderWindow.editing")}</span>
                             ) : scrolled ? (
                                 <>
-                                    <span dir="auto" className={cn(PHONE_DISPLAY, "block truncate text-start text-[18px] font-bold leading-tight text-white")}>{order.customer_name}</span>
+                                    <span dir="auto" className={cn(PHONE_DISPLAY, "text-page-side block truncate text-[18px] font-bold leading-tight text-white")}>{order.customer_name}</span>
                                     <bdi className="block text-[15px] font-bold tabular-nums text-white/70">{formatIQD(orderListTotal(order))}</bdi>
                                 </>
                             ) : (

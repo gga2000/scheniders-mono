@@ -79,8 +79,8 @@ export function OrderCustomer({ m }: { m: OrderDetailsView }) {
         >
             <div className="flex items-start gap-3">
                 <div className="min-w-0 flex-1 pt-0.5">
-                    <p dir="auto" className="text-start text-[18px] font-bold leading-snug text-foreground">{order.city || t("orderDetail.noAddress")}</p>
-                    {details && <p dir="auto" className="mt-0.5 text-start text-[16px] leading-relaxed text-foreground">{details}</p>}
+                    <p dir="auto" className="text-page-side text-[18px] font-bold leading-snug text-foreground">{order.city || t("orderDetail.noAddress")}</p>
+                    {details && <p dir="auto" className="text-page-side mt-0.5 text-[16px] leading-relaxed text-foreground">{details}</p>}
                     {area && (
                         <p className="mt-1.5 flex items-center gap-1.5 text-[14px] text-[var(--foreground-muted)]">
                             <span aria-hidden="true" className="flex h-4 w-4 shrink-0 items-center justify-center rounded bg-[#315EA8]">

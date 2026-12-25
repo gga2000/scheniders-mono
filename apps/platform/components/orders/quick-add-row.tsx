@@ -1,14 +1,10 @@
 "use client";
 
 import { ThumbImg } from "@scheniders/ui/thumb-img";
-import { useMemo } from "react";
 import { Layers, Package, Plus, Zap } from "lucide-react";
 import { cn, formatIQD } from "@/lib/utils";
 import { useLanguage } from "@/hooks/use-language";
-import { useProductsCrud } from "@/hooks/use-products-crud";
-import { useRecentOrderLines } from "@/hooks/use-recent-order-lines";
-import { foldUnitsSold, topSellers } from "@/lib/product-recent-sales";
-import { pickedLine, plainLineIndex, sellableVariants } from "@/lib/orders/order-catalogue";
+import { useQuickAdd } from "@/hooks/use-quick-add";
 import type { OrderItem, PickedOrderLine } from "@/types/order";
 
 /** How many products the row offers: four sit on one line of the order window's products card. */
@@ -34,16 +30,7 @@ interface QuickAddRowProps {
  */
 export function QuickAddRow({ items, onAdd, onQuantity, onBrowse, className }: QuickAddRowProps) {
     const { t } = useLanguage();
-    const { products } = useProductsCrud();
-    const { data: recentLines } = useRecentOrderLines(true);
-
-    const top = useMemo(() => {
-        if (!recentLines) return [];
-        // Sales are attributed across everything on sale, as the list does, then the everyday stock is offered.
-        const active = products.filter((product) => !product.is_archived && !product.is_supply);
-        return topSellers(active.filter((product) => !product.is_filler), foldUnitsSold(recentLines, active), QUICK_ADD_LIMIT);
-    }, [products, recentLines]);
-
+    const top = useQuickAdd({ items, onAdd, onQuantity, onBrowse, limit: QUICK_ADD_LIMIT });
     if (top.length === 0) return null;
 
     return (
@@ -53,20 +40,7 @@ export function QuickAddRow({ items, onAdd, onQuantity, onBrowse, className }: Q
                 {t("orders.quickAdd.title")}
             </span>
 
-            {top.map((product) => {
-                const label = product.short_name?.trim() || product.name;
-                const inOrder = items.reduce((sum, item) => sum + (item.product_id === product.id ? Number(item.quantity) || 0 : 0), 0);
-                // A size has to be chosen, which one press cannot do: the list opens instead.
-                const sized = sellableVariants(product).length > 0;
-                const add = () => {
-                    if (sized) {
-                        onBrowse();
-                        return;
-                    }
-                    const index = plainLineIndex(items, product.id);
-                    if (index >= 0) onQuantity(index, (Number(items[index].quantity) || 0) + 1);
-                    else onAdd(pickedLine(product, null, 1, false));
-                };
+            {top.map(({ product, label, inOrder, sized, add }) => {
                 return (
                     <button
                         key={product.id}

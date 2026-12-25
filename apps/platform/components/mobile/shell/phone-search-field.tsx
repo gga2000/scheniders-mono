@@ -13,11 +13,13 @@ interface PhoneSearchFieldProps {
     onFocus?: () => void;
     onBlur?: () => void;
     inputRef?: Ref<HTMLInputElement>;
+    /** What it lies on: the grey page, or a white sheet. */
+    on?: "page" | "sheet";
     className?: string;
 }
 
 /** The search of a phone page: typed in place, with an X once there is something to wipe. The keyboard's own search key closes the keyboard. */
-export function PhoneSearchField({ value, onChange, placeholder, clearLabel, onFocus, onBlur, inputRef, className }: PhoneSearchFieldProps) {
+export function PhoneSearchField({ value, onChange, placeholder, clearLabel, onFocus, onBlur, inputRef, on = "page", className }: PhoneSearchFieldProps) {
     return (
         <form
             role="search"
@@ -27,7 +29,7 @@ export function PhoneSearchField({ value, onChange, placeholder, clearLabel, onF
             }}
             className={cn("min-w-0 flex-1", className)}
         >
-            <label className="flex h-12 items-center gap-2.5 rounded-full bg-[var(--card-bg)] ps-4 pe-1 text-[var(--foreground-muted)]">
+            <label className={cn("flex h-12 items-center gap-2.5 rounded-full ps-4 pe-1 text-[var(--foreground-muted)]", on === "sheet" ? "bg-foreground/[0.06]" : "bg-[var(--card-bg)]")}>
                 <Search className="h-5 w-5 shrink-0" aria-hidden="true" />
                 <input
                     ref={inputRef}

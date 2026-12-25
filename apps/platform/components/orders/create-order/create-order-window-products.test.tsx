@@ -27,6 +27,7 @@ vi.mock("./prime-fee-line", () => ({ PrimeFeeLine: () => null }));
 
 import { CreateOrderWindowProducts } from "./create-order-window-products";
 import { useCreateOrderModel } from "./use-create-order-model";
+import { useCreateOrderMoney } from "./use-create-order-money";
 
 afterEach(cleanup);
 
@@ -35,7 +36,7 @@ function Products({ city }: { city: string }) {
         open: true, onClose: () => undefined, onCreate: vi.fn(),
         initialData: { customer_name: "زينب", city, items: [{ product_id: "p1", name: "عطر", price: 25000, quantity: 1 }] },
     });
-    return <CreateOrderWindowProducts m={m} />;
+    return <CreateOrderWindowProducts m={m} money={useCreateOrderMoney(m)} />;
 }
 
 const note = () => document.querySelector("[data-delivery-not-added]");

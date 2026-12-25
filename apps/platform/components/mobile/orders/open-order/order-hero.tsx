@@ -4,12 +4,11 @@ import { ChevronDown, Loader2 } from "lucide-react";
 import { OrderMarks } from "@/components/mobile/orders/order-marks";
 import { AbandonedCartBadge } from "@/components/orders/abandoned-cart-badge";
 import type { OrderDetailsView } from "@/components/orders/order-details/use-order-details-model";
-import { PHONE_DISPLAY } from "@/components/mobile/shell/phone-look";
+import { BIG_DIGITS, PHONE_DISPLAY } from "@/components/mobile/shell/phone-look";
 import { orderListTotal } from "@/lib/order-money";
 import { OrderStatusIcon } from "@/lib/order-status-icons";
 import { OPEN_ORDER_PLACE, type PhoneMark } from "@/lib/orders/phone-marks";
 import { cn } from "@/lib/utils";
-import { BIG_DIGITS } from "./parts";
 
 /** Who, how much and where the order stands: the ink top of an open order. */
 export function OrderHero({ m, marks, onOpenStatus }: { m: OrderDetailsView; marks: readonly PhoneMark[]; onOpenStatus: () => void }) {
@@ -23,7 +22,7 @@ export function OrderHero({ m, marks, onOpenStatus }: { m: OrderDetailsView; mar
 
     return (
         <div className="px-5 pb-6 pt-1 text-white">
-            <p dir="auto" className={cn(PHONE_DISPLAY, "text-start text-[30px] font-bold leading-[1.15] tracking-normal")}>{order.customer_name}</p>
+            <p dir="auto" className={cn(PHONE_DISPLAY, "text-page-side text-[30px] font-bold leading-[1.15] tracking-normal")}>{order.customer_name}</p>
             <div className="mt-2 flex flex-wrap items-end gap-x-3 gap-y-1">
                 <p className="flex items-baseline gap-1.5">
                     <bdi dir="ltr" className={cn(BIG_DIGITS, "text-[46px] font-extrabold leading-[0.95] tracking-tight")}>{orderListTotal(order).toLocaleString("en-US")}</bdi>
