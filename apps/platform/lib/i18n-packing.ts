@@ -67,6 +67,7 @@ export const ar: Record<string, string> = {
     "packing.station.tapProduct": "اضغط على الصورة إذا هذا هو المنتج",
     "packing.station.lineOk": "المنتج صح",
     "packing.station.cannot": "ما أكدر أغلّفه",
+    "packing.station.saveAgain": "احفظه مرة ثانية",
     "packing.station.leave": "رجّعه بلا تغليف",
     "packing.station.notePlaceholder": "ليش (اختياري)",
     "packing.station.cannotSave": "حفظ",

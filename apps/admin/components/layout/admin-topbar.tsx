@@ -1,6 +1,5 @@
 "use client";
 
-import { flushSync } from "react-dom";
 import { spreadTheme } from "@scheniders/ui/spread-theme";
 import { SunMoon } from "@scheniders/ui/sun-moon";
 import { ThumbImg } from "@scheniders/ui/thumb-img";
@@ -70,7 +69,7 @@ export function AdminTopbar({ user, onMenuClick, isMobile, onOpenCommandPalette,
         <FrameLangSwitch />
         <NotificationBell />
         <button
-          onClick={(e) => spreadTheme(e.currentTarget, nextTheme, () => flushSync(() => setTheme(nextTheme)))}
+          onClick={(e) => spreadTheme(e.currentTarget, nextTheme, () => setTheme(nextTheme))}
           className="w-9 h-9 flex items-center justify-center rounded-xl text-foreground/70 hover:text-foreground hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
           aria-label={t("Toggle theme", "بدّل الفاتح والغامق")}
         >

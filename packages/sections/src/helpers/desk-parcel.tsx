@@ -4,7 +4,8 @@
 // ./parcel describes the shut box and where each part comes from. These rules only
 // say how it stands while open: every flap where its closing starts, and no tape,
 // roll or label yet. Shutting it takes them away, so the same closing plays from
-// here; with motion off the box is simply open or shut.
+// here; with motion off the box is simply open or shut. A new box fades in, after
+// --p-wait where one is set around it.
 
 import type { ReactNode } from "react";
 import { Parcel } from "./parcel";
@@ -25,7 +26,7 @@ export function DeskParcel({ orderNumber, shut, children }: { orderNumber: strin
 const CSS = `
 .bk-parcel:is([data-parcel=open],[data-parcel=shut]) .bk-parcel-box{animation:none}
 .bk-parcel:is([data-parcel=open],[data-parcel=shut]) .p-label{font-size:13px}
-.bk-parcel[data-parcel=open] .bk-parcel-view{animation:p-fade .2s linear backwards}
+.bk-parcel[data-parcel=open] .bk-parcel-view{animation:p-fade .2s linear var(--p-wait,0s) backwards}
 .bk-parcel[data-parcel=open] :is(.p-flap,.p-tape,.p-tape-end,.p-label,.p-roll,.p-roll-turn,.p-roll i){animation:none}
 .bk-parcel[data-parcel=open] :is(.p-tape,.p-tape-end,.p-label){visibility:hidden}
 .bk-parcel[data-parcel=open] .p-flap::after{animation:none;opacity:.3}

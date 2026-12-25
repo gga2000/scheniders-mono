@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { flushSync } from "react-dom";
 import { useTheme } from "next-themes";
 import { spreadTheme } from "@scheniders/ui/spread-theme";
 import { SunMoon } from "@scheniders/ui/sun-moon";
@@ -27,7 +26,7 @@ export function ThemeToggle() {
 
     return (
         <button
-            onClick={(e) => spreadTheme(e.currentTarget, next, () => flushSync(() => setTheme(next)))}
+            onClick={(e) => spreadTheme(e.currentTarget, next, () => setTheme(next))}
             className="relative w-10 h-10 rounded-full bg-[var(--card-bg)] border border-[var(--card-border)] flex items-center justify-center text-muted hover:text-foreground hover:border-[var(--foreground-muted)] transition-all overflow-hidden"
             title={label}
             aria-label={label}

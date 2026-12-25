@@ -100,11 +100,11 @@ export function OrderPressBody({
         {lines.map((line, i) =>
           i < lines.length - 1 ? (
             <span key={i} className="bk-press-line bk-press-left" aria-hidden="true">
-              {typeof line === "string" ? <span className={textClass}>{line}</span> : line}
+              {typeof line === "string" ? <Words textClass={textClass} onItsWay>{line}</Words> : line}
             </span>
           ) : (
             <span key={i} className={cn("bk-press-line", placed && "text-bk-ink-on-success")}>
-              <span className={cn("block", textClass)}>{line}</span>
+              <Words textClass={textClass} onItsWay={!placed}>{line}</Words>
               {placed && press.number && <OrderNumber {...press.number} rtl={rtl} />}
             </span>
           ),
@@ -132,6 +132,19 @@ export function OrderPressBody({
       />
       {placed && <span ref={green} aria-hidden="true" className="absolute inset-0 -z-10 bg-bk-success" />}
     </>
+  );
+}
+
+/**
+ * What the button says. <bdi>: the page is left to right, and the words end in
+ * "…" or "!". On its way they are a little smaller than the button's own label,
+ * so they stay on one line beside two more buttons on a phone.
+ */
+function Words({ textClass, onItsWay, children }: { textClass?: string; onItsWay: boolean; children: ReactNode }) {
+  return (
+    <bdi className={cn("block text-balance", textClass)}>
+      <span className={onItsWay ? "text-[0.88em]" : undefined}>{children}</span>
+    </bdi>
   );
 }
 

@@ -90,7 +90,8 @@ function fly(item: CartItem): void {
       { transform: `scale(${tile * 0.6}) rotate(${lean}deg)`, clipPath: shut, opacity: 1, offset: 0.9 },
       { transform: `scale(${tile * 0.28}) rotate(${lean}deg)`, clipPath: shut, opacity: 0 },
     ],
-    { duration: ms, fill: "forwards" },
+    // Filled at both ends: the browser may start it a frame late, and until then the copy must not show at full size.
+    { duration: ms, fill: "both" },
   );
 
   shade.animate(
@@ -100,7 +101,7 @@ function fly(item: CartItem): void {
       { transform: "scale(.2)", opacity: 0, offset: 0.92 },
       { transform: "scale(.2)", opacity: 0 },
     ],
-    { duration: ms, fill: "forwards" },
+    { duration: ms, fill: "both" },
   );
 
   inAir += 1;

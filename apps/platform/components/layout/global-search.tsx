@@ -10,6 +10,7 @@ import { AnimatePresence, motion, PresenceContext } from "framer-motion";
 import { useTheme } from "next-themes";
 import { EASE_OUT, MOTION } from "@scheniders/ui/motion";
 import { Skeleton } from "@scheniders/ui/skeletons";
+import { spreadTheme } from "@scheniders/ui/spread-theme";
 import {
     Search,
     X,
@@ -215,7 +216,11 @@ export function GlobalSearch({ onOpenChange }: { onOpenChange?: (open: boolean) 
     };
     const openEntry = ({ command, href }: QuickFindEntry) => {
         switch (command?.do) {
-            case "theme": setTheme(resolvedTheme === "dark" ? "light" : "dark"); return close();
+            case "theme": {
+                const next = resolvedTheme === "dark" ? "light" : "dark";
+                if (inputRef.current) spreadTheme(inputRef.current, next, () => setTheme(next));
+                return close();
+            }
             case "language": setLanguage(language === "ar" ? "en" : "ar"); return close();
             case "help": useSupportStore.getState().open(); return close();
             case "orderFor": return newOrderFor({ phone: command.phone });

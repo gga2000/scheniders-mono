@@ -50,7 +50,10 @@ function Station({ open, packed = null }: { open: OpenParcel | null; packed?: st
         </>
     );
 }
-const box = () => document.querySelector("[data-parcel]")!;
+/** The boxes from back to front of the page: one on its way to the list comes first, the one being packed last. */
+const boxes = () => [...document.querySelectorAll("[data-parcel]")].map((one) => one.getAttribute("data-parcel"));
+const box = () => [...document.querySelectorAll("[data-parcel]")].at(-1)!;
+const tick = () => document.querySelector("[data-testid=tick]");
 const pieces = () => [...document.querySelectorAll("[data-piece]")];
 const thrown = () => running.filter((animation) => animation.element.hasAttribute("data-piece"));
 
@@ -107,18 +110,22 @@ describe("the packing station's box", () => {
         expect(pieces()).toHaveLength(0);
     });
 
-    it("shuts when the parcel is saved and the last piece is in, goes to its row, and leaves the next box", async () => {
+    it("shuts when the parcel is saved and the last piece is in, then goes to its row while the next box takes its place", async () => {
         const { rerender } = render(<Station open={parcel("01", [line("a")])} />);
         rerender(<Station open={parcel("01", [line("a")], ["a"])} />);
         rerender(<Station open={null} packed="01" />);
-        expect(box().getAttribute("data-parcel")).toBe("open");
+        expect(boxes()).toEqual(["open"]);
         await settle();
-        expect(box().getAttribute("data-parcel")).toBe("shut");
-        expect(box().textContent).toBe("4261225001");
+        expect(boxes()).toEqual(["shut"]);
+        const shut = box();
+        expect(shut.textContent).toBe("4261225001");
         await settle();
-        expect(running.map((animation) => animation.element)).toContain(document.querySelector("[data-testid=tick]"));
+        expect(boxes()).toEqual(["shut", "open"]);
+        // The same box, not a new drawing of it that would shut all over again.
+        expect(document.querySelector("[data-parcel=shut]")).toBe(shut);
+        expect(running.map((animation) => animation.element)).toContain(tick());
         await settle();
-        expect(box().getAttribute("data-parcel")).toBe("open");
+        expect(boxes()).toEqual(["open"]);
         expect(pieces()).toHaveLength(0);
     });
 
@@ -127,13 +134,38 @@ describe("the packing station's box", () => {
         rerender(<Station open={parcel("01", [line("a")], ["a"])} />);
         rerender(<Station open={null} packed="01" />);
         await settle();
-        expect(box().getAttribute("data-parcel")).toBe("shut");
+        expect(boxes()).toEqual(["shut"]);
         rerender(<Station open={parcel("02", lines)} packed="01" />);
-        expect(box().getAttribute("data-parcel")).toBe("open");
+        expect(boxes()).toEqual(["open"]);
         expect(pieces()).toHaveLength(0);
         await settle();
-        // The old one's way to the list is off.
+        // Still being shut, the old one's way to the list is off.
         expect(running).toHaveLength(0);
+    });
+
+    it("lets a box that is on its way arrive when the next label comes", async () => {
+        const { rerender } = render(<Station open={parcel("01", [line("a")])} />);
+        rerender(<Station open={parcel("01", [line("a")], ["a"])} />);
+        rerender(<Station open={null} packed="01" />);
+        await settle();
+        await settle();
+        rerender(<Station open={parcel("02", lines, ["a"])} packed="01" />);
+        expect(boxes()).toEqual(["shut", "open"]);
+        expect(box().querySelectorAll("[data-piece]")).toHaveLength(1);
+        await settle();
+        expect(boxes()).toEqual(["open"]);
+    });
+
+    it("fades a box away that has no row to go to, because its parcel was undone meanwhile", async () => {
+        const { rerender } = render(<Station open={parcel("01", [line("a")])} />);
+        rerender(<Station open={parcel("01", [line("a")], ["a"])} />);
+        rerender(<Station open={null} packed="01" />);
+        await settle();
+        tick()?.parentElement?.remove();
+        await settle();
+        expect(boxes()).toEqual(["shut", "open"]);
+        await settle();
+        expect(boxes()).toEqual(["open"]);
     });
 
     it("is empty again when the parcel is left or set aside", async () => {

@@ -323,8 +323,9 @@ function ParcelStage({ parcel, busy, onTap, onLeave, onCannot, onDropSerial, onA
     const [note, setNote] = useState("");
     const { order, lines, confirmed, serials, serialAsk } = parcel;
     const left = lines.filter((line) => !confirmed.has(line.key)).length;
-    // Every product is right and only numbers are missing: a piece whose number is lost must not stop the parcel.
-    const onlySerialsLeft = left === 0;
+    const numbersLeft = lines.reduce((sum, line) => sum + serialsLeft(line, serials), 0);
+    // Nothing is missing: the parcel is being saved, or its save failed and waits for another try.
+    const complete = left === 0 && numbersLeft === 0;
 
     return (
         <section data-testid="pack-parcel" className="flex flex-col gap-4 rounded-2xl border border-[var(--foreground)] p-5">
@@ -338,7 +339,7 @@ function ParcelStage({ parcel, busy, onTap, onLeave, onCannot, onDropSerial, onA
                         <span className="truncate">{order.city}</span>
                     </p>
                 </div>
-                <bdi className="rounded-full bg-[var(--background)] px-3 py-1 text-sm font-semibold text-foreground">{onlySerialsLeft ? t("packing.station.serialsLeft", { count: lines.reduce((sum, line) => sum + serialsLeft(line, serials), 0) }) : t("packing.station.linesLeft", { count: left })}</bdi>
+                {!complete && <bdi className="rounded-full bg-[var(--background)] px-3 py-1 text-sm font-semibold text-foreground">{left === 0 ? t("packing.station.serialsLeft", { count: numbersLeft }) : t("packing.station.linesLeft", { count: left })}</bdi>}
             </div>
 
             {serialAsk && (
@@ -423,7 +424,8 @@ function ParcelStage({ parcel, busy, onTap, onLeave, onCannot, onDropSerial, onA
                     >
                         <Ban className="h-4 w-4" /> {t("packing.station.cannot")}
                     </button>
-                    {onlySerialsLeft && (
+                    {/* Every product is right and only numbers are missing: a piece whose number is lost must not stop the parcel. */}
+                    {left === 0 && !(complete && busy) && (
                         <button
                             type="button"
                             disabled={busy}
@@ -431,7 +433,7 @@ function ParcelStage({ parcel, busy, onTap, onLeave, onCannot, onDropSerial, onA
                             data-testid="pack-without-serials"
                             className="flex h-9 items-center gap-1.5 rounded-xl border border-[var(--card-border)] px-3 text-sm font-semibold text-foreground hover:bg-[var(--background)] disabled:opacity-50"
                         >
-                            <Check className="h-4 w-4" /> {t("packing.serial.without")}
+                            <Check className="h-4 w-4" /> {t(complete ? "packing.station.saveAgain" : "packing.serial.without")}
                         </button>
                     )}
                 </div>

@@ -1,6 +1,7 @@
 // The packing box's movements: a photo is thrown from its line into the box, and
-// the shut box goes up to its order in the list. Each one ends in what the page
-// already shows, so cutting it short at any moment leaves the right picture.
+// the shut box goes up to its order in the list while the next one takes its
+// place. Each one ends in what the page already shows, so cutting it short at any
+// moment leaves the right picture.
 //
 // A thrown piece is the one that stands in the box, drawn elsewhere for a moment.
 // It is part of the box's own 3D scene, so it passes over the flaps and goes down
@@ -127,26 +128,29 @@ export function atRest(stage: HTMLElement): Promise<unknown> {
     return Promise.allSettled(stage.getAnimations({ subtree: true }).map((animation) => animation.finished));
 }
 
-/**
- * For a box that was just told to shut: its pieces go down, it is taped and
- * labelled, and then it goes up to its order's row, whose tick answers. Returns
- * what cuts it short.
- */
-export function sendToList(stage: HTMLElement, orderId: string, onAway: () => void): () => void {
+/** For a box that was just told to shut: its pieces go down while it is taped and labelled. Returns what cuts it short. */
+export function shutBox(stage: HTMLElement, onShut: () => void): () => void {
     let live = true;
-    let trip: Animation | undefined;
     for (const shutting of stage.getAnimations({ subtree: true })) shutting.updatePlaybackRate(SHUT_RATE);
     for (const element of stage.querySelectorAll<HTMLElement>("[data-piece]")) {
         const down = element.style.transform;
         element.animate([{ transform: `translateY(${-SINK}px) ${down}` }, { transform: `translateY(0) ${down}` }], { duration: SINK_MS, easing: "cubic-bezier(.5,0,.6,1)" });
     }
     void atRest(stage).then(() => {
-        if (!live) return;
-        const row = document.querySelector(`[data-pack-row="${CSS.escape(orderId)}"]`);
-        const tick = row?.firstElementChild;
-        const list = row?.parentElement;
-        // Undone meanwhile: it has no row to go to.
-        if (!tick || !list) return onAway();
+        if (live) onShut();
+    });
+    return () => {
+        live = false;
+    };
+}
+
+/** The shut box goes up to its order's row, whose tick answers. Returns what cuts it short. */
+export function sendToList(stage: HTMLElement, orderId: string, onAway: () => void): () => void {
+    const row = document.querySelector(`[data-pack-row="${CSS.escape(orderId)}"]`);
+    const tick = row?.firstElementChild;
+    const list = row?.parentElement;
+    let trip: Animation;
+    if (tick && list) {
         const goal = tick.getBoundingClientRect();
         const box = stage.getBoundingClientRect();
         const dx = goal.left + goal.width / 2 - (box.left + box.width / 2);
@@ -161,10 +165,10 @@ export function sendToList(stage: HTMLElement, orderId: string, onAway: () => vo
             { duration: TO_LIST_MS, easing: `cubic-bezier(${EASE_MOVE.join(",")})`, fill: "forwards" },
         );
         tick.animate({ transform: ["none", "scale(1.35)", "none"] }, { duration: 420, delay: TO_LIST_MS * 0.86, easing: springEasing() });
-        void trip.finished.then(onAway, () => undefined);
-    });
-    return () => {
-        live = false;
-        trip?.cancel();
-    };
+    } else {
+        // Undone meanwhile: it has no row to go to.
+        trip = stage.animate({ opacity: [1, 0] }, { duration: SINK_MS, fill: "forwards" });
+    }
+    void trip.finished.then(onAway, () => undefined);
+    return () => trip.cancel();
 }
