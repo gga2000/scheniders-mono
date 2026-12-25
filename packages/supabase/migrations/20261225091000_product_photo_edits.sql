@@ -17,7 +17,7 @@
 --                  dismissed  not wanted, or another try was kept. Its file may
 --                             be deleted.
 --
--- A shop keeps 20 photos a month free, then pays 100 IQD from its wallet for
+-- A shop keeps 5 photos free, once, then pays 250 IQD from its wallet for
 -- each one it keeps, once, the first time it is used. All numbers are in
 -- photo_edit_rules. Months and days are Baghdad's.
 --
@@ -89,10 +89,10 @@ CREATE UNIQUE INDEX IF NOT EXISTS uq_wallet_tx_photo_edit ON public.wallet_trans
 -- as with every other fee.
 CREATE OR REPLACE FUNCTION public.photo_edit_rules(p_tenant uuid)
 RETURNS TABLE (
-    free_photos    integer,  -- photos a shop keeps free each month
+    free_photos    integer,  -- photos a shop keeps free, once, not every month
     fee_iqd        integer,  -- for each one it keeps after those
     tries_each     integer,  -- photos made from one original, until one is kept or the month ends
-    shop_month     integer,  -- photos made for one shop in a month; each one it paid for opens tries_each more
+    shop_tries     integer,  -- photos made for one shop besides those its fees cover (start_photo_edit)
     shop_day       integer,  -- runs a day for one shop, failed ones too: each asks the AI
     platform_day   integer,  -- runs a day for all shops together
     never_paid_day integer,  -- the part of platform_day that shops which never paid a month share
@@ -102,10 +102,13 @@ LANGUAGE sql
 STABLE
 SET search_path TO 'public', 'pg_temp'
 AS $function$
-    SELECT 20,
+    SELECT 5,
            CASE WHEN EXISTS (SELECT 1 FROM public.tenants t WHERE t.id = p_tenant AND t.plan = 'internal')
-                THEN 0 ELSE 100 END,
-           3, 90, 60, 500, 250, interval '10 minutes';
+                THEN 0 ELSE 250 END,
+           3,
+           CASE WHEN EXISTS (SELECT 1 FROM public.tenants t WHERE t.id = p_tenant AND t.plan = 'internal')
+                THEN 90 ELSE 15 END,
+           60, 500, 250, interval '10 minutes';
 $function$;
 REVOKE ALL ON FUNCTION public.photo_edit_rules(uuid) FROM PUBLIC, anon, authenticated, service_role;
 
@@ -124,7 +127,7 @@ AS $function$
 $function$;
 REVOKE ALL ON FUNCTION public.photo_edit_shop_paid(uuid) FROM PUBLIC, anon, authenticated, service_role;
 
--- What the shop may still do this month, as the phone shows it and as keeping
+-- What the shop may still do, as the phone shows it and as keeping
 -- a photo charges it.
 CREATE OR REPLACE FUNCTION public.photo_edit_allowance(p_tenant uuid)
 RETURNS jsonb
@@ -144,7 +147,7 @@ BEGIN
     SELECT * INTO v_rules FROM public.photo_edit_rules(p_tenant);
     SELECT count(*) INTO v_used
       FROM public.product_photo_edits e
-     WHERE e.tenant_id = p_tenant AND e.kept_at >= public.plan_month_start();
+     WHERE e.tenant_id = p_tenant AND e.kept_at IS NOT NULL;
 
     RETURN jsonb_build_object(
         'free_left', greatest(v_rules.free_photos - v_used, 0),
@@ -224,6 +227,8 @@ DECLARE
     v_tries integer;
     v_made integer;
     v_paid_for integer;
+    v_kept integer;
+    v_by_month boolean;
     v_runs integer;
     v_runs_shop integer;
     v_runs_never_paid integer;
@@ -261,27 +266,37 @@ BEGIN
      WHERE e.product_id = p_product AND e.result_url = p_photo;
     v_source := coalesce(v_source, p_photo);
 
-    -- This month's photos, the ones still being made too. A run that failed
+    -- This month's photos of this original, the ones still being made too. A run that failed
     -- gave none, so it is not a try; a kept photo opens its original again.
     SELECT max(e.kept_at) INTO v_last_kept
       FROM public.product_photo_edits e
      WHERE e.product_id = p_product AND e.source_url = v_source;
-    SELECT count(*),
-           count(*) FILTER (WHERE e.product_id = p_product AND e.source_url = v_source
-                              AND e.created_at > coalesce(v_last_kept, '-infinity'))
-      INTO v_made, v_tries
+    SELECT count(*) INTO v_tries
       FROM public.product_photo_edits e
      WHERE e.tenant_id = p_tenant AND e.created_at >= v_month
+       AND e.product_id = p_product AND e.source_url = v_source
+       AND e.created_at > coalesce(v_last_kept, '-infinity')
        AND (e.result_url IS NOT NULL OR (e.status = 'working' AND e.created_at > now() - v_rules.stuck_after));
     IF v_tries >= v_rules.tries_each THEN
         RETURN jsonb_build_object('ok', false, 'why', 'tries');
     END IF;
 
-    SELECT count(*) INTO v_paid_for
+    -- Every photo made costs us, used or not. A shop that never paid for one
+    -- has shop_tries in all; one that did (and our own) has them every month.
+    -- Each photo paid for opens tries_each more, and so does the last free one:
+    -- the next photo is the first that can be paid for.
+    SELECT count(*),
+           count(*) FILTER (WHERE e.fee_iqd > 0 AND e.kept_at >= v_month),
+           coalesce(bool_or(e.fee_iqd > 0), false) OR v_rules.fee_iqd = 0
+      INTO v_kept, v_paid_for, v_by_month
       FROM public.product_photo_edits e
-     WHERE e.tenant_id = p_tenant AND e.kept_at >= v_month AND e.fee_iqd > 0;
-    IF v_made >= v_rules.shop_month + v_rules.tries_each * v_paid_for THEN
-        RETURN jsonb_build_object('ok', false, 'why', 'month');
+     WHERE e.tenant_id = p_tenant AND e.kept_at IS NOT NULL;
+    SELECT count(*) INTO v_made
+      FROM public.product_photo_edits e
+     WHERE e.tenant_id = p_tenant AND (NOT v_by_month OR e.created_at >= v_month)
+       AND (e.result_url IS NOT NULL OR (e.status = 'working' AND e.created_at > now() - v_rules.stuck_after));
+    IF v_made >= v_rules.shop_tries + v_rules.tries_each * (v_paid_for + (v_kept >= v_rules.free_photos)::integer) THEN
+        RETURN jsonb_build_object('ok', false, 'why', CASE WHEN v_by_month THEN 'month' ELSE 'free' END);
     END IF;
 
     -- What we spend in a day, exact across shops. Always taken after the

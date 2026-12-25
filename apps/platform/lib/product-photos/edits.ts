@@ -29,7 +29,7 @@ export const photoEditRow = z.object({
 });
 export type PhotoEditRow = z.infer<typeof photoEditRow>;
 
-/** What the shop may still make this month. `on` is false where the tool is switched off. */
+/** What the shop may still make. `on` is false where the tool is switched off. */
 export const photoEditOffer = z.object({
     on: z.boolean(),
     freeLeft: z.number().int(),
@@ -51,6 +51,6 @@ export const decidePhotoEditBody = z.object({ action: z.enum(["keep", "dismiss",
 export type PhotoEditAction = z.infer<typeof decidePhotoEditBody>["action"];
 
 /** Why the server said no, in words the screens have a line for. */
-export const PHOTO_EDIT_REFUSALS = ["gone", "tries", "month", "busy", "demo", "off", "not_ready", "wallet", "changed"] as const;
+export const PHOTO_EDIT_REFUSALS = ["gone", "tries", "free", "month", "busy", "demo", "off", "not_ready", "wallet", "changed"] as const;
 export type PhotoEditRefusal = (typeof PHOTO_EDIT_REFUSALS)[number];
 export const photoEditRefused = z.object({ error: z.string(), code: z.enum(PHOTO_EDIT_REFUSALS) });

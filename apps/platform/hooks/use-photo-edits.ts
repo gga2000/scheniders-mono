@@ -27,7 +27,7 @@ const LOOK_EVERY_MS = 4_000;
 /** Photos asked for side by side: quicker than one by one, and still light on a weak line. */
 const AT_ONCE = 3;
 /** Limits of the whole shop: the photos after the first refused one would hear the same. */
-const SHOP_LIMITS: ReadonlySet<PhotoEditRefusal> = new Set(["month", "busy", "demo", "off"]);
+const SHOP_LIMITS: ReadonlySet<PhotoEditRefusal> = new Set(["free", "month", "busy", "demo", "off"]);
 
 const TRY_COLUMNS = "id, product_id, source_url, replaces_url, background, status, result_url, failure, created_at, finished_at, kept_at";
 const none: readonly PhotoTry[] = [];

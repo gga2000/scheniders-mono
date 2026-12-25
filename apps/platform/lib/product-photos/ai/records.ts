@@ -26,7 +26,7 @@ function read<T>(shape: z.ZodType<T>, { data, error }: { data: unknown; error: {
     return shape.parse(data);
 }
 
-/** What the shop may still have made this month. */
+/** What the shop may still have made. */
 export async function photoAllowance(tenantId: string): Promise<Omit<PhotoEditOffer, "on">> {
     const left = read(allowance, await createTypedSupabaseServiceClient().rpc("photo_edit_allowance", { p_tenant: tenantId }));
     return { freeLeft: left.free_left, feeIqd: left.fee_iqd, triesEach: left.tries_each };

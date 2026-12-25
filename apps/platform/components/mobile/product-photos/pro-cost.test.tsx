@@ -18,9 +18,9 @@ afterEach(() => {
 
 describe("the money line", () => {
     it("counts the free photos while they cover everything chosen", () => {
-        expect(line(20)).toBe("باقيلك 20 صورة مجانية هذا الشهر");
-        expect(line(2, 2)).toBe("باقيلك صورتين مجانية هذا الشهر");
-        expect(line(1)).toBe("باقيلك صورة وحدة مجانية هذا الشهر");
+        expect(line(20)).toBe("باقيلك 20 صورة مجانية");
+        expect(line(2, 2)).toBe("باقيلك صورتين مجانية");
+        expect(line(1)).toBe("باقيلك صورة وحدة مجانية");
     });
 
     it("says the fee, and the most it can come to, for what is not free", () => {
@@ -40,7 +40,7 @@ describe("the money line", () => {
 
     it("says the same in English", () => {
         localStorage.setItem("schneiders_language", "en");
-        expect(line(20)).toBe("20 free photos left this month");
+        expect(line(20)).toBe("20 free photos left");
         expect(line(3, 5)).toMatch(/^3 free, the rest .*100.* for each one you use, .*200.* at most$/);
     });
 });

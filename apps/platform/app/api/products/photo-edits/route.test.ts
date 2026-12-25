@@ -127,7 +127,7 @@ describe("POST /api/products/photo-edits", () => {
         expect(later).toHaveLength(0);
     });
 
-    it.each(["gone", "tries", "month", "busy", "demo"])("passes the database's no on: %s", async (why) => {
+    it.each(["gone", "tries", "free", "month", "busy", "demo"])("passes the database's no on: %s", async (why) => {
         db.rpc.mockResolvedValue({ data: { ok: false, why }, error: null });
         expect(await answer(post())).toEqual({ status: 409, body: { error: `Photo edit refused: ${why}`, code: why } });
         expect(later).toHaveLength(0);

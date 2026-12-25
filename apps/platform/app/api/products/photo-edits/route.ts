@@ -24,7 +24,7 @@ const noAi = () => notConfigured(
     { error: "AI photos are not set up on this server" },
 );
 
-/** GET /api/products/photo-edits: whether the shop has professional photos, and what it may still have made this month. */
+/** GET /api/products/photo-edits: whether the shop has professional photos, and what it may still have made. */
 async function handleGET(request: NextRequest): Promise<Response> {
     const caller = await requireRequestCaller(request, "member", { refuseWhileLocked: true });
     if (!caller.ok) return caller.response;
