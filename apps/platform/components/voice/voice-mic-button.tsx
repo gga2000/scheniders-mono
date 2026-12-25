@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { Loader2, Mic, Square } from "lucide-react";
 import { useLanguage } from "@/components/providers/language-provider";
 import { toast } from "@/hooks/use-toast";
@@ -32,9 +32,11 @@ const FAILURE_KEY: Record<GeminiTypingFailure, string> = {
  * Place it inside a `relative` wrapper next to the box, and give the box
  * end padding (`pr-10`) so text never runs under it.
  */
-export function VoiceMicButton({ value, onValueChange, maxLength, disabled = false, className }: {
+export function VoiceMicButton({ value, onValueChange, onListening, maxLength, disabled = false, className }: {
     value: string;
     onValueChange: (value: string) => void;
+    /** Told when the mic opens and when it closes, for a screen that shows it is listening. */
+    onListening?: (listening: boolean) => void;
     maxLength?: number;
     disabled?: boolean;
     className?: string;
@@ -44,8 +46,11 @@ export function VoiceMicButton({ value, onValueChange, maxLength, disabled = fal
     const typedRef = useRef(value);
 
     const onText = useCallback(
-        (text: string) => onValueChange(appendSpoken(typedRef.current, text, maxLength)),
-        [onValueChange, maxLength],
+        (text: string) => {
+            // The last words often come after the box was sent: they are in what went out.
+            if (!disabled) onValueChange(appendSpoken(typedRef.current, text, maxLength));
+        },
+        [disabled, onValueChange, maxLength],
     );
     const onHeard = useCallback((pieces: HeardPiece[]) => onText(heardText(pieces)), [onText]);
     const onFailure = useCallback((failure: GeminiTypingFailure) => toast.error(t(FAILURE_KEY[failure])), [t]);
@@ -58,6 +63,17 @@ export function VoiceMicButton({ value, onValueChange, maxLength, disabled = fal
         : gemini.supported
             ? { listening: gemini.recording, reading: gemini.reading, start: () => void gemini.start(), stop: gemini.stop }
             : null;
+    const open = mic?.listening ?? false;
+    const close = mic?.stop;
+    useEffect(() => {
+        if (!open) return;
+        onListening?.(true);
+        return () => onListening?.(false);
+    }, [open, onListening]);
+    useEffect(() => {
+        if (open && disabled) close?.();
+    }, [open, disabled, close]);
+
     if (!mic) return null;
     const { listening, reading, start, stop } = mic;
 
@@ -82,7 +98,8 @@ export function VoiceMicButton({ value, onValueChange, maxLength, disabled = fal
                 "absolute z-[1] flex h-7 w-7 items-center justify-center rounded-lg transition-colors",
                 "disabled:cursor-not-allowed disabled:opacity-40",
                 listening
-                    ? "bg-red-600 text-white shadow-[0_0_0_4px_rgba(220,38,38,0.15)] motion-safe:animate-pulse"
+                    // The ! holds it red where the dark orders page repaints every small or pressed button (orders-dark.css).
+                    ? "bg-red-600! text-white! shadow-[0_0_0_4px_rgba(220,38,38,0.15)]! motion-safe:animate-pulse"
                     : "text-muted hover:bg-foreground/5 hover:text-foreground",
                 className,
             )}

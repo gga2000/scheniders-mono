@@ -79,6 +79,7 @@ export function OrderRowsSkeleton({ variant, firstOrders = false }: {
                 <div
                     key={i}
                     data-first={firstOrders ? "orders" : undefined}
+                    data-row={firstOrders ? i : undefined}
                     // The script marks an outline it has filled; React never sets that mark.
                     suppressHydrationWarning={firstOrders}
                     className={variant === "cards"

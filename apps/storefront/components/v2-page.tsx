@@ -17,6 +17,7 @@ import { CartSignal } from "./cart-signal";
 import { RoadNotice } from "@scheniders/sections/helpers/road-notice";
 import { BlocksBeacon } from "./blocks-beacon";
 import { FunnelBeacon } from "./funnel-beacon";
+import { PagePlace } from "./page-place";
 import { SeenRecorder } from "./seen-recorder";
 import { SpeedBeacon } from "./speed-beacon";
 import { findingFor } from "@/lib/finding";
@@ -190,6 +191,7 @@ export async function V2Page({
 
   return (
     <>
+      <PagePlace />
       <CartSignal />
       {/* Draft view is the merchant, not a shopper: its page views stay out
           of the funnel exactly as its purchases do (checkout route). */}

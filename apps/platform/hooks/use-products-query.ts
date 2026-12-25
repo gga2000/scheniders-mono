@@ -7,6 +7,7 @@ import { productRepository, type ProductDetails, type ProductUpdate, type Varian
 import { CACHE_PRESETS } from '@/lib/query-config';
 import { useAuth } from "@/components/auth/auth-provider";
 import { diag } from "@/lib/diag";
+import { productListKey } from "@/lib/products/list-read";
 import { categoryKeys } from "@/hooks/use-categories-query";
 import { countKey, type CountTarget, type StockPile } from "@/lib/products/stock-count";
 import { isProductCapError, productCapKey } from "@/hooks/use-product-cap";
@@ -18,8 +19,7 @@ export type BulkPriceChange = Parameters<typeof productRepository.bulkChangePric
 export const productKeys = {
     all: ["products"] as const,
     lists: () => [...productKeys.all, "list"] as const,
-    /** One tenant's list; a member of two stores never sees the other's cache. */
-    list: (tenantId: string | null) => [...productKeys.lists(), tenantId] as const,
+    list: productListKey,
     details: () => [...productKeys.all, "detail"] as const,
     detail: (id: string) => [...productKeys.details(), id] as const,
     variants: (productId: string) => [...productKeys.detail(productId), "variants"] as const,
