@@ -62,11 +62,15 @@ export function ProductStrip({
   products,
   locale,
   size = "md",
+  layout = "shelf",
 }: {
   products: readonly Product[];
   locale: LocaleCode;
   /** "sm" for a reminder of what was seen, "md" for a shelf to shop from. */
   size?: "sm" | "md";
+  /** "shelf" scrolls sideways out over the page's 16px gutter. "row" is for
+   *  up to three products inside something else: they share its width. */
+  layout?: "shelf" | "row";
 }) {
   // One product fills the row instead of leaving most of it empty.
   if (products.length === 1) {
@@ -95,17 +99,19 @@ export function ProductStrip({
       </StoreLink>
     );
   }
+  const row = layout === "row";
   return (
     <ul
       className={cn(
-        "-mx-4 flex snap-x gap-2.5 overflow-x-auto px-4 pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+        "flex gap-2.5",
+        !row && "-mx-4 snap-x overflow-x-auto px-4 pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
         readingRowClass(locale),
       )}
     >
       {products.map((product) => (
-        <li key={product.id} className={cn("shrink-0 snap-start", size === "sm" ? "w-[6.5rem]" : "w-[9rem] md:w-[11rem]")}>
+        <li key={product.id} className={cn("shrink-0 snap-start", row ? "w-[calc((100%-1.25rem)/3)]" : size === "sm" ? "w-[6.5rem]" : "w-[9rem] md:w-[11rem]")}>
           <StoreLink href={productHref(product)} className={cn("flex h-full flex-col overflow-hidden", PRESSABLE)} style={CARD_STYLE}>
-            <Photo product={product} locale={locale} sizes={size === "sm" ? "104px" : "(min-width: 768px) 176px, 144px"} className="aspect-square w-full" />
+            <Photo product={product} locale={locale} sizes={row ? "(min-width: 768px) 220px, 33vw" : size === "sm" ? "104px" : "(min-width: 768px) 176px, 144px"} className="aspect-square w-full" />
             <span className={cn("flex flex-1 flex-col justify-between gap-1 p-2", readingTextClass(locale))}>
               <span className={cn("line-clamp-2 font-bk-body font-semibold text-bk-ink", size === "sm" ? "text-xs leading-snug" : "text-[13px] leading-snug")}>
                 {cardName(product)}

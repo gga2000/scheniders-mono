@@ -999,6 +999,7 @@ export function WhatsAppButton({
   href,
   children,
   tone = "outline",
+  shape = "pill",
   size = "md",
   fullWidth,
   className,
@@ -1007,6 +1008,8 @@ export function WhatsAppButton({
   href: string;
   children: ReactNode;
   tone?: "outline" | "solid";
+  /** "field": the corners of a form's fields, for a button under one. */
+  shape?: "pill" | "field";
   size?: "sm" | "md" | "lg";
   fullWidth?: boolean;
 }) {
@@ -1032,7 +1035,7 @@ export function WhatsAppButton({
         border: `var(--bk-border-thickness, 3px) solid ${
           solid ? "var(--bk-success, #7cf0bd)" : "var(--bk-ink, #1a1a1a)"
         }`,
-        borderRadius: "var(--bk-radius-pill, 9999px)",
+        borderRadius: shape === "field" ? "var(--bk-radius-input, 0.75rem)" : "var(--bk-radius-pill, 9999px)",
         boxShadow: "var(--bk-shadow-button, 2px 2px 0px 0px #1a1a1a)",
         fontFamily: "var(--bk-font-display, inherit)",
       }}
