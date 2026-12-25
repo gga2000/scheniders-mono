@@ -1,19 +1,21 @@
 "use client";
 
 import { useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
+import { cn } from "@scheniders/shared";
 import { hillText, layoutHill, wordRows, type HillFit, type HillPoint } from "./hill-layout";
 import { useElementSize } from "./use-element-size";
 
 export type { HillPoint } from "./hill-layout";
 
 /**
- * The two looks. `sky` is what the chart stands on: paint the card or section
+ * The looks. `sky` is what the chart stands on: paint the card or section
  * around it with the same colour, so the words above it and the hill are one
  * picture.
  */
 export const HILL_TONES = {
     red: { sky: "#d91f36", hill: "#1d1715", line: "#ffffff", ink: "#ffffff", mark: "#ffd29a" },
     night: { sky: "#1d1715", hill: "#d91f36", line: "#ffffff", ink: "#ffffff", mark: "#ffd29a" },
+    dusk: { sky: "#4a1f27", hill: "#d91f36", line: "#ffffff", ink: "#ffffff", mark: "#ffd29a" },
 } as const;
 
 export type HillTone = keyof typeof HILL_TONES;
@@ -41,12 +43,12 @@ interface HillChartProps extends HillFit {
  * number in the display face, and a solid hill under it. Words go only where
  * they fit; pointing anywhere names the nearest point.
  */
-export function HillChart({ points, label, tone = "red", highlight, draw = false, places, className = "h-full min-h-40", children }: HillChartProps) {
+export function HillChart({ points, label, tone = "red", highlight, draw = false, places, goal, most, className = "h-full min-h-40", children }: HillChartProps) {
     const [ref, { width, height }] = useElementSize<HTMLDivElement>();
     const [pointed, setPointed] = useState<number | null>(null);
     const look = HILL_TONES[tone];
     const first = [pointed, highlight].filter((i): i is number => typeof i === "number");
-    const hill = width > 0 && height > 0 ? layoutHill(points, width, height, first, { places }) : null;
+    const hill = width > 0 && height > 0 ? layoutHill(points, width, height, first, { places, goal, most }) : null;
 
     const point = (e: PointerEvent<HTMLDivElement>) => {
         if (!hill || hill.points.length === 0) return;
@@ -55,11 +57,13 @@ export function HillChart({ points, label, tone = "red", highlight, draw = false
         setPointed(near);
     };
 
+    // The dotted climb runs behind the words, never through them.
+    const clear = (above: boolean): CSSProperties => (goal ? { paintOrder: "stroke", stroke: above ? look.sky : look.hill, strokeWidth: 8, strokeLinejoin: "round" } : {});
     const number: CSSProperties = { fontFamily: DISPLAY, fontWeight: 700, fontSize: hill?.compact ? 20 : 27, fontVariantNumeric: "tabular-nums" };
     const words: CSSProperties = { fontWeight: 600, fontSize: hill?.compact ? 12 : 14 };
 
     return (
-        <div ref={ref} dir="ltr" className={className} style={{ position: "relative" }} onPointerMove={point} onPointerLeave={() => setPointed(null)}>
+        <div ref={ref} dir="ltr" className={cn("relative", className)} onPointerMove={point} onPointerLeave={() => setPointed(null)}>
             {hill && (
                 <svg
                     width={width}
@@ -69,6 +73,13 @@ export function HillChart({ points, label, tone = "red", highlight, draw = false
                     aria-label={`${label}: ${points.map((p) => `${p.label} ${hillText(p)}`).join(", ")}`}
                 >
                     <path d={hill.hill} fill={look.hill} />
+                    {hill.pace && (
+                        <path
+                            data-testid="hill-pace" d={hill.pace} fill="none" stroke={look.mark} strokeWidth={hill.compact ? 2.5 : 3} strokeDasharray="9 9"
+                            // Turns to another goal instead of jumping to it (where `d` can be animated).
+                            style={{ transition: "d var(--motion-slow) var(--motion-ease-out)" }}
+                        />
+                    )}
                     <path d={hill.line} fill="none" stroke={look.line} strokeWidth={hill.compact ? 3 : 4} pathLength={draw ? 1 : undefined} className={draw ? "motion-draw" : undefined} />
                     {hill.points.map((p, i) => {
                         const marked = i === highlight;
@@ -80,8 +91,8 @@ export function HillChart({ points, label, tone = "red", highlight, draw = false
                                 <circle cx={p.x} cy={p.y} r={(hill.compact ? 5 : 7) + (active || marked ? 2 : 0)} fill={marked ? look.mark : look.line} stroke={HILL_TONES.red.hill} strokeWidth={3} />
                                 {p.named && (
                                     <>
-                                        <text x={p.textX} y={p.y + row.number} textAnchor="middle" fill={marked ? look.mark : look.ink} style={number}>{p.text}</text>
-                                        <text x={p.textX} y={p.y + row.label} textAnchor="middle" fill={look.ink} style={{ ...words, unicodeBidi: "plaintext" }}>{points[i].label}</text>
+                                        <text x={p.textX} y={p.y + row.number} textAnchor="middle" fill={marked ? look.mark : look.ink} style={{ ...number, ...clear(p.above) }}>{p.text}</text>
+                                        <text x={p.textX} y={p.y + row.label} textAnchor="middle" fill={look.ink} style={{ ...words, ...clear(p.above), unicodeBidi: "plaintext" }}>{points[i].label}</text>
                                     </>
                                 )}
                             </g>

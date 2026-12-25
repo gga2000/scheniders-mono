@@ -60,4 +60,41 @@ describe("layoutHill", () => {
     it("puts each point in the middle of its place, with room for the points still to come", () => {
         expect(layoutHill(days([5, 20, 4]), 700, 300, [], { places: 7 }).points.map((p) => p.x)).toEqual([50, 150, 250]);
     });
+
+    describe("on the way to a goal", () => {
+        const climb: HillPoint[] = [{ at: 0, value: 0, label: "", text: "" }, { at: 0.25, value: 150, label: "8" }, { at: 0.5, value: 300, label: "16" }];
+
+        it("stops at its last point, with the goal at the end of an even way", () => {
+            const { points, hill, pace } = layoutHill(climb, 1200, 200, [2], { goal: 500 });
+            expect(points[2].x).toBe(600);
+            expect(hill).toContain("L600,202");
+            expect(pace).toMatch(/L1200,44$/);
+            // Ahead: the point stands over the even way, which is half climbed here.
+            const [, from, to] = pace?.match(/M0,(\d+)L1200,(\d+)/)?.map(Number) ?? [];
+            expect(points[2].y).toBeLessThan((from + to) / 2);
+        });
+
+        it("marks only the points asked for", () => {
+            const { points, dotted } = layoutHill(climb, 1200, 200, [2], { goal: 500 });
+            expect(dotted).toBe(false);
+            expect(points.map((p) => p.named)).toEqual([false, false, true]);
+        });
+
+        it("puts the words over the hill when ahead, and inside it, before its stop, when behind", () => {
+            expect(layoutHill(climb, 1200, 200, [2], { goal: 500 }).points[2].above).toBe(true);
+            const behind = layoutHill([{ at: 0, value: 0, label: "" }, { at: 0.9, value: 380, label: "behind the line" }], 1200, 200, [1], { goal: 500 }).points[1];
+            expect(behind.above).toBe(false);
+            expect(behind.textX).toBeLessThan(behind.x - 50);
+        });
+
+        it("keeps the words in the box when the goal is reached", () => {
+            const done = layoutHill([{ at: 0, value: 0, label: "" }, { at: 0.9, value: 520, label: "ahead" }], 1200, 200, [1], { goal: 500 }).points[1];
+            expect(done.above).toBe(false);
+        });
+
+        it("keeps the hill's size while goals are compared", () => {
+            const y = (goal: number) => layoutHill(climb, 1200, 200, [2], { goal, most: 900 }).points[2].y;
+            expect(y(500)).toBe(y(900));
+        });
+    });
 });

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200" role="img" aria-label="Hold and ride section preview">
+  <rect x="0" y="0" width="320" height="200" rx="0" fill="#d2e432"/>
+  <path d="M0 148H320V200H0Z" fill="#c0d21f"/>
+  <circle cx="92" cy="122" r="32" fill="none" stroke="#11140a" stroke-width="7"/><circle cx="92" cy="122" r="4" fill="#11140a"/>
+  <circle cx="188" cy="122" r="32" fill="none" stroke="#11140a" stroke-width="7"/><circle cx="188" cy="122" r="4" fill="#11140a"/>
+  <path d="M92 122L120 74H166L188 122M120 74L138 122H92M138 122L166 74M166 74L160 58H176M112 66H130" fill="none" stroke="#11140a" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="222" y="30" width="74" height="34" rx="8" fill="#11140a"/>
+  <rect x="214" y="146" width="82" height="32" rx="16" fill="#11140a"/>
+  <path d="M244 154l14 8l-14 8Z" fill="#d2e432"/>
+</svg>
