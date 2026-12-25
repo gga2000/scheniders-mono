@@ -8,7 +8,7 @@ import { useShopRecords } from "@/hooks/use-shop-records";
 import { useToast } from "@/hooks/use-toast";
 import { hourNow } from "@/lib/goals/hour-words";
 import { hasRecords } from "@/lib/goals/records";
-import { isResting } from "@/lib/goals/shop-day";
+import { goalLook } from "@/lib/goals/shop-day";
 import { isAdminRole } from "@/lib/permissions";
 import { GoalAsk } from "./goal-ask";
 import { GoalBand } from "./goal-band";
@@ -37,6 +37,7 @@ export function GoalSlot({ ask = true }: { ask?: boolean }) {
     if (!day || !tenantId) return null;
 
     const mayChange = isAdminRole(role);
+    const look = goalLook(day, mayChange);
     const save = (goal: number | null) =>
         setGoal.mutate(goal, {
             onSuccess: () => {
@@ -50,13 +51,11 @@ export function GoalSlot({ ask = true }: { ask?: boolean }) {
 
     return (
         <>
-            {day.goal === null
-                ? ask && mayChange && !askClosed.has(tenantId) && (
-                    <GoalAsk day={day} saving={setGoal.isPending} onPick={save} onOther={() => setDialogOpen(true)} onClose={() => closeAsk(tenantId)} />
-                )
-                : isResting(day)
-                    ? <GoalRest day={day} onChange={change} onRecords={showRecords} />
-                    : <GoalBand day={day} goal={day.goal} hour={hourNow()} onChange={change} onRecords={showRecords} />}
+            {look === "ask" && ask && !askClosed.has(tenantId) && (
+                <GoalAsk day={day} saving={setGoal.isPending} onPick={save} onOther={() => setDialogOpen(true)} onClose={() => closeAsk(tenantId)} />
+            )}
+            {look === "rest" && <GoalRest day={day} onChange={change} onRecords={showRecords} />}
+            {look === "band" && day.goal !== null && <GoalBand day={day} goal={day.goal} hour={hourNow()} onChange={change} onRecords={showRecords} />}
             {dialogOpen && mayChange && <GoalDialog day={day} saving={setGoal.isPending} onSave={save} onClose={() => setDialogOpen(false)} />}
             {recordsOpen && records && <RecordsDialog records={records} today={day} onClose={() => setRecordsOpen(false)} />}
         </>
