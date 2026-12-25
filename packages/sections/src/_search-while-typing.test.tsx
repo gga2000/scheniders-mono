@@ -13,7 +13,7 @@ vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams(w
 
 import { StoreBaseProvider } from "./helpers/store-context";
 import search_results_grid from "./search_results_grid";
-import { SearchResultsGridRender } from "./search_results_grid.client";
+import { SearchResultsGridClient } from "./search_results_grid.client";
 import type { Product } from "./types";
 
 const products = ["خير فيوجن", "خير الورد", "برسيفيرون"].map(
@@ -32,7 +32,8 @@ const products = ["خير فيوجن", "خير الورد", "برسيفيرون"
 function page(query: string) {
   return (
     <StoreBaseProvider base="/s/acme">
-      <SearchResultsGridRender
+      <SearchResultsGridClient
+        takesRequests
         props={search_results_grid.defaultProps}
         ctx={{
           tenant: { id: "t", business_name: "x", store_config: { contact: {} } } as never,

@@ -78,6 +78,8 @@ const digitAt = (turned: number) => ((turned % 10) + 10) % 10;
 
 /** Past this a wheel is only a blur, and one more turn says nothing new. */
 const LONG_WAY = 4;
+/** A wheel that stands this close to its digit settles onto it, also backwards: the spring runs over its mark, and the browser rounds. */
+const HAIR = 0.3;
 
 /**
  * Where each wheel starts and ends, in digits turned, ones first. A real
@@ -91,7 +93,7 @@ export function wheelTurns(from: string, to: string, up: boolean, standing: numb
   return placesOf(to).map((digit, place) => {
     const start = standing[place] ?? 0;
     const forward = digitAt(digit - start);
-    const near = up || forward === 0 ? forward : forward - 10;
+    const near = forward < (up ? 10 - HAIR : HAIR) ? forward : forward - 10;
     const unit = 10 ** place;
     const passed = Math.abs(Math.floor(will / unit) - Math.floor(was / unit));
     const extra = passed > 10 && Math.abs(near) <= LONG_WAY + place ? 10 : 0;
