@@ -157,6 +157,13 @@ describe("syncPrimeTenant", () => {
         expect(updatesOf(calls, "orders")).toEqual([]);
     });
 
+    it("reads a line without its status as no news, and keeps what it knew", async () => {
+        const { db, calls } = fakeDb([row()], 1, [], [], [row({ shipment_status: "RTN" })]);
+        await syncPrimeTenant(db, client([{ caseid: 52176640, shipmentStatus: null, stepCode: null }]), "t1", steps);
+        expect(updatesOf(calls, "orders")).toEqual([]);
+        expect(updatesOf(calls, "prime_shipments").filter((c) => c.payload && "shipment_status" in c.payload)).toEqual([]);
+    });
+
     it("marks what Prime delivered to be announced, and writes no line itself", async () => {
         const { db, calls } = fakeDb([row()]);
         await syncPrimeTenant(db, client([{ caseid: 52176640, shipmentStatus: "DELIVERED", stepCode: "DLEIVERD" }]), "t1", steps);

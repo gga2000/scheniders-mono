@@ -3,6 +3,7 @@
 import { Target } from "lucide-react";
 import { useAuth } from "@/components/auth/auth-provider";
 import { useLanguage } from "@/hooks/use-language";
+import { useMonthGoal } from "@/hooks/use-month-goal";
 import { useShopDay } from "@/hooks/use-shop-day";
 import { isAdminRole } from "@/lib/permissions";
 import { useGoalUi } from "./goal-ui-store";
@@ -13,12 +14,13 @@ export function GoalHeaderButton() {
     const { role, tenantId } = useAuth();
     const { t } = useLanguage();
     const { data: day } = useShopDay();
-    const { askClosed, setDialogOpen } = useGoalUi();
-    if (!day || day.goal !== null || !tenantId || !askClosed.has(tenantId) || !isAdminRole(role)) return null;
+    const { data: month } = useMonthGoal();
+    const { askClosed, choose } = useGoalUi();
+    if (!day || day.goal !== null || month || !tenantId || !askClosed.has(tenantId) || !isAdminRole(role)) return null;
     return (
         <button
             type="button"
-            onClick={() => setDialogOpen(true)}
+            onClick={() => choose("day")}
             title={t("goals.today")}
             aria-label={t("goals.today")}
             data-testid="goal-header-button"

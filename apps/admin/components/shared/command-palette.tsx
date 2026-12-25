@@ -7,7 +7,6 @@ import { Search, ArrowRight } from "lucide-react";
 import { menuLabel, menuPages } from "@/lib/admin-menu";
 import { MENU_ICONS } from "@/components/layout/menu-icons";
 import { EASE_CHROME } from "@/lib/animation-constants";
-import { useKeyboardShortcuts } from "@/hooks/use-keyboard-shortcuts";
 import { useAdminAuth } from "@/hooks/use-admin-auth";
 import { useConsoleLang, useT, type ConsoleLang } from "@/lib/console-lang";
 import type { AdminRole } from "@/types/admin";
@@ -190,22 +189,4 @@ export function CommandPalette({ isOpen, onClose }: CommandPaletteProps) {
       )}
     </AnimatePresence>
   );
-}
-
-export function useCommandPalette() {
-  const [isOpen, setIsOpen] = useState(false);
-
-  useKeyboardShortcuts([
-    {
-      key: "k",
-      meta: true,
-      handler: () => setIsOpen((v) => !v),
-    },
-  ]);
-
-  return {
-    isOpen,
-    open: () => setIsOpen(true),
-    close: () => setIsOpen(false),
-  };
 }

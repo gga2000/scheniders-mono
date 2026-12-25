@@ -19,7 +19,7 @@ export function BestHourMoment({ win, onClose }: { win: Extract<RecordWin, { kin
     const dir = useTextDir();
     const { points } = dayHill(win.hours, win.hour, (h) => hourWords(t, h));
     return (
-        <WinCard colour={sky} ground={hill} onClose={onClose} className="w-[440px]">
+        <WinCard colour={sky} ground={hill} onClose={onClose} story="hour" className="w-[440px]">
             <div className="flex items-center gap-5 px-7 pt-7">
                 <span className={cn("shrink-0 text-[84px] font-bold leading-none", NUMBER_FACE)} style={{ color: mark }}>
                     <RollingNumber value={win.orders} from={win.before.orders} />

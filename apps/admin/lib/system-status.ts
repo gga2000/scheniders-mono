@@ -128,18 +128,21 @@ export const ORDERS_QUIET_MIN = 24 * 60;
  * Orders coming in: red when, in busy hours, no order came for three times
  * the usual gap for this hour of the week (the same hour of the same
  * weekday, last 4 weeks), and only when that hour usually brings 2 or more.
- * Amber outside those hours once a whole day passed with no order.
+ * Amber outside those hours once a whole day passed with no order, and at any
+ * hour when the demo store could still place one just now (`checkoutWorks`):
+ * a day of silence with a working checkout is missing shoppers, not a break.
  */
-export function judgeOrders(o: Signals["orders"], nowMs: number): Judged {
+export function judgeOrders(o: Signals["orders"], nowMs: number, checkoutWorks = false): Judged {
   const minutes = minutesSince(o.last_order_at, nowMs);
   const base = { lastHour: o.last_hour, usualHour: o.usual_hour };
   if (minutes === null) return { state: "warn", detail: { code: "orders_none", ...base } };
   const busy = baghdadHour(nowMs) >= BUSY_FROM_HOUR;
-  if (busy && o.usual_hour >= ORDERS_BUSY_ENOUGH) {
+  const quietDay = minutes >= ORDERS_QUIET_MIN;
+  if (busy && o.usual_hour >= ORDERS_BUSY_ENOUGH && !(quietDay && checkoutWorks)) {
     const limit = Math.max(ORDERS_STOP_FLOOR_MIN, (3 * 60) / o.usual_hour);
     if (minutes > limit) return { state: "down", detail: { code: "orders_stopped", minutes, ...base } };
   }
-  if (o.last_order_at !== null && minutes >= ORDERS_QUIET_MIN) {
+  if (o.last_order_at !== null && quietDay) {
     return { state: "warn", detail: { code: "orders_quiet", at: o.last_order_at, minutes, ...base } };
   }
   return { state: "ok", detail: { code: "orders_ok", minutes, ...base } };

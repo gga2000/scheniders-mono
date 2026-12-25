@@ -27,7 +27,7 @@ const MERCHANT_APP = new Set([
   // Only pg_cron gives a ready shop its extra days (first-order-days.test.sql).
   "give_first_order_days",
   // Called by a signed-in member, as the authenticated role in shop-day and shop-records.test.sql.
-  "get_shop_day", "get_shop_records",
+  "get_shop_day", "get_shop_records", "get_shop_road",
   // Called by a signed-in member; tried in order-money, payroll, products-sold and price-test-report.test.sql.
   "merge_orders_atomic", "split_order_atomic", "payroll_order_facts", "run_payroll", "void_payroll", "get_product_sales", "price_test_report",
   // Called by a signed-in member, as the authenticated role in win-back-desk.test.sql.
@@ -40,9 +40,12 @@ const MERCHANT_APP = new Set([
   "link_ads", "product_ad_limits", "ads_low_stock",
   // Called by the signed-in shop at the till (use-till.ts), never by a server. till_overview is tried in till-sale.test.sql.
   "till_overview", "till_payout", "till_tester_open",
-  // No app role may call these: another function or pg_cron does (cash-on-the-road, payroll, public-stats, win-back-desk, stock-tab and ad-products.test.sql).
+  // Called by a signed-in member; tried in piece-check, price-lists and sorry-credit.test.sql.
+  "make_piece_stickers", "sticker_product", "copied_pieces", "my_price_lists", "save_price_list", "change_price_list_link",
+  "customer_credit_card", "give_customer_credit", "take_back_customer_credit", "customer_credit_book", "set_customer_credit_rules",
+  // No app role may call these: another function or pg_cron does (cash-on-the-road, payroll, public-stats, win-back-desk, stock-tab, ad-products and sorry-credit.test.sql).
   "cash_on_the_road_core", "payroll_settled_orders", "refresh_tenant_public_stats", "win_back_allowed", "stock_pulse_rows", "stock_exit_rows",
-  "ads_live_products", "ads_low_stock_rows", "alert_ads_low_stock",
+  "ads_live_products", "ads_low_stock_rows", "alert_ads_low_stock", "take_customer_credit", "spend_customer_credit", "order_credit_asked",
 ]);
 
 const SET_ROLE = /set\s+local\s+role\s+service_role/i;
