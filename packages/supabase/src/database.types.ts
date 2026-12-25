@@ -23,6 +23,7 @@ export type Database = {
           created_at: string
           customer_name: string | null
           delivery_fee_iqd: number | null
+          discount_iqd: number
           governorate: string | null
           id: string
           items: Json
@@ -35,6 +36,7 @@ export type Database = {
           subtotal_iqd: number
           tenant_id: string
           updated_at: string
+          visitor_key: string | null
         }
         Insert: {
           address?: string | null
@@ -44,6 +46,7 @@ export type Database = {
           created_at?: string
           customer_name?: string | null
           delivery_fee_iqd?: number | null
+          discount_iqd?: number
           governorate?: string | null
           id?: string
           items?: Json
@@ -56,6 +59,7 @@ export type Database = {
           subtotal_iqd?: number
           tenant_id: string
           updated_at?: string
+          visitor_key?: string | null
         }
         Update: {
           address?: string | null
@@ -65,6 +69,7 @@ export type Database = {
           created_at?: string
           customer_name?: string | null
           delivery_fee_iqd?: number | null
+          discount_iqd?: number
           governorate?: string | null
           id?: string
           items?: Json
@@ -77,6 +82,7 @@ export type Database = {
           subtotal_iqd?: number
           tenant_id?: string
           updated_at?: string
+          visitor_key?: string | null
         }
         Relationships: [
           {
@@ -11532,6 +11538,7 @@ export type Database = {
           _consent_text_version?: string
           _customer_name?: string
           _delivery_fee_iqd?: number
+          _discount_iqd?: number
           _governorate?: string
           _items: Json
           _locale?: string
@@ -11539,6 +11546,7 @@ export type Database = {
           _reopen_after_seconds: number
           _subtotal_iqd: number
           _tenant_id: string
+          _visitor_key?: string
         }
         Returns: boolean
       }
@@ -11815,6 +11823,14 @@ export type Database = {
       demo_store_quiet_guide: {
         Args: { _owner_id: string; _tenant_id: string }
         Returns: undefined
+      }
+      drop_visit_carts: {
+        Args: {
+          _keep_phone: string
+          _tenant_id: string
+          _visitor_key: string
+        }
+        Returns: number
       }
       generate_seed_orders: { Args: never; Returns: undefined }
       get_current_tenant_id: { Args: never; Returns: string }

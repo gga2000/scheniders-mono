@@ -192,3 +192,26 @@ SELECT pg_temp.put(62, 'status = ''confirmed''');
 SELECT pg_temp.check((SELECT NOT needs_attention AND attention_reasons = '{}' FROM public.orders WHERE id = pg_temp.oid(60)), 'read by staff: the note goes');
 SELECT pg_temp.check((SELECT needs_attention AND attention_reasons = '{delivery_wrong_status}' FROM public.orders WHERE id = pg_temp.oid(61)), 'other reasons stay');
 SELECT pg_temp.check((SELECT needs_attention AND attention_reasons = '{reply_wrote}' FROM public.orders WHERE id = pg_temp.oid(62)), 'moved by the bot: still unread');
+
+-- ---- A pressed cancel or confirm comes off once it says nothing new -----------
+INSERT INTO public.orders (id, order_id, status, needs_attention, attention_reasons) VALUES
+  (pg_temp.oid(63), '63', 'confirmed', true, '{reply_wants_cancel}'), (pg_temp.oid(64), '64', 'no_response', true, '{duplicate_order,reply_wants_confirm}'), (pg_temp.oid(65), '65', 'confirmed', true, '{reply_wants_cancel}');
+SELECT pg_temp.put(65, 'status = ''in_transit''');
+SELECT pg_temp.check((SELECT attention_reasons = '{reply_wants_cancel}' FROM public.orders WHERE id = pg_temp.oid(65)), 'shipped with a cancel nobody answered: still said');
+SELECT pg_temp.put(63, 'status = ''cancelled''');
+SELECT pg_temp.put(63, 'status = ''confirmed''');
+SELECT pg_temp.check((SELECT NOT needs_attention AND attention_reasons = '{}' FROM public.orders WHERE id = pg_temp.oid(63)), 'cancelled, then confirmed again: the old cancel does not come back');
+SELECT pg_temp.put(64, 'status = ''confirmed''');
+SELECT pg_temp.check((SELECT needs_attention AND attention_reasons = '{duplicate_order}' FROM public.orders WHERE id = pg_temp.oid(64)), 'confirmed: the wish to confirm is done, other reasons stay');
+
+-- ---- The address a customer sends back marks the order and rings once --------
+INSERT INTO public.orders (id, order_id, status, customer_name, attention_reasons) VALUES (pg_temp.oid(66), '66', 'in_transit', 'Ali', '{duplicate_order}'), (pg_temp.oid(67), '67', 'delivered', 'Sara', NULL);
+INSERT INTO public.order_address_requests (order_id, tenant_id, token) SELECT id, tenant_id, 'link' || order_id FROM public.orders WHERE order_id IN ('66', '67');
+SELECT pg_temp.check(NOT EXISTS (SELECT 1 FROM public.notifications WHERE type = 'order.customer_reply'), 'asking says nothing yet');
+SET ROLE service_role;
+UPDATE public.order_address_requests SET address = 'Hilla', answered_at = now();
+UPDATE public.order_address_requests SET address = 'Hilla, house 14', answered_at = now() + interval '1 minute';
+RESET ROLE;
+SELECT pg_temp.check((SELECT needs_attention AND attention_reasons = '{duplicate_order,reply_new_address}' FROM public.orders WHERE id = pg_temp.oid(66)), 'the order is marked, once');
+SELECT pg_temp.check((SELECT count(*) = 1 AND min(entity_label) = '#66' AND min(payload ->> 'reason') = 'reply_new_address' AND min(payload ->> 'customer') = 'Ali'
+    FROM public.notifications WHERE type = 'order.customer_reply'), 'one bell, and none for a parcel that arrived');

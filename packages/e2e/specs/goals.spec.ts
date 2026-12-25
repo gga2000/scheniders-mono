@@ -25,7 +25,12 @@ const home = async (page: Page) => {
 /** A card slides 60 px as it comes, its button with it: a press before it has landed lets go beside the button. */
 const closeWin = async (page: Page, kind: "first" | "goal") => {
     const card = page.getByTestId(`win-${kind}`);
-    await expect(card).toHaveCSS("transform", "none");
+    let top: number | undefined;
+    await expect.poll(async () => {
+        const before = top;
+        top = (await card.boundingBox())?.y;
+        return top !== undefined && top === before;
+    }).toBe(true);
     await card.getByRole("button", { name: "سدّ" }).click();
     await expect(card).toHaveCount(0);
 };
@@ -108,7 +113,15 @@ test("the first order ever and the day's goal are each celebrated once, by real 
     await setGoal(shop, 3);
     await haveOrder(shop, perfume, { status: "new" });
     await page.goto("/orders");
-    await expect(page.getByTestId("win-goal")).toBeVisible();
+    const card = page.getByTestId("win-goal");
+    await expect(card).toBeVisible();
+    // Ticking orders brings their bar to the bottom of the page: the card rises above it.
+    await page.getByTitle("تحديد الكل").click();
+    const bar = page.getByRole("toolbar", { name: /محدد/ });
+    await expect.poll(async () => {
+        const [above, below] = [await card.boundingBox(), await bar.boundingBox()];
+        return above && below ? below.y - (above.y + above.height) : null;
+    }).toBeGreaterThan(0);
     await closeWin(page, "goal");
     await home(page);
     await expect(page.getByTestId("goal-band")).toContainText("وصلت هدف اليوم");

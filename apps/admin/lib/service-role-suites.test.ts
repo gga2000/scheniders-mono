@@ -38,6 +38,8 @@ const MERCHANT_APP = new Set([
   "stock_pulse", "stock_exit_months", "stock_exit_lines", "create_purchase_order",
   // Called by a signed-in admin, as the authenticated role in ad-products.test.sql.
   "link_ads", "product_ad_limits", "ads_low_stock",
+  // Called by the signed-in shop at the till (use-till.ts), never by a server. till_overview is tried in till-sale.test.sql.
+  "till_overview", "till_payout", "till_tester_open",
   // No app role may call these: another function or pg_cron does (cash-on-the-road, payroll, public-stats, win-back-desk, stock-tab and ad-products.test.sql).
   "cash_on_the_road_core", "payroll_settled_orders", "refresh_tenant_public_stats", "win_back_allowed", "stock_pulse_rows", "stock_exit_rows",
   "ads_live_products", "ads_low_stock_rows", "alert_ads_low_stock",

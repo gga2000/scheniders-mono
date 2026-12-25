@@ -80,6 +80,25 @@ test("a shop that is paused takes no order but keeps the shopper to call back", 
     await expect.poll(leads).toEqual([{ customer_name: "علي حسن" }]);
 });
 
+test("the order rehearsal goes through the real door, leaves nothing, and says when a store cannot sell", async () => {
+    const shop = await openShop();
+    const product = await addProduct(shop, { price: 25_000, stock: 5 });
+    const stock = () => rows(db.from("products").select("stock_quantity, reserved_quantity").eq("id", product.id));
+    const before = await stock();
+    const demo = (is_demo: boolean) => rows(db.from("tenants").update({ is_demo }).eq("id", shop.id).select("id"));
+    await demo(true);
+    try {
+        expect(await rows(db.rpc("system_rehearse_order"))).toEqual({ ok: true });
+        await rows(db.from("tenants").update({ status: "limited", restrictions: { blocks: { new_orders: true } } }).eq("id", shop.id).select("id"));
+        expect(await rows(db.rpc("system_rehearse_order"))).toMatchObject({ ok: false });
+    } finally {
+        // Only one store may be the demo store.
+        await demo(false);
+    }
+    expect(await ordersOf(shop)).toHaveLength(0);
+    expect(await stock()).toEqual(before);
+});
+
 test("two people edit one order: different fields are both kept, the same field asks whose stays", async ({ people }) => {
     const shop = await openShop();
     const order = await haveOrder(shop, await addProduct(shop));

@@ -6,6 +6,7 @@ import { MOTION, SPRING_MOVE } from "@scheniders/ui/motion";
 import { useAuth } from "@/components/auth/auth-provider";
 import { useGoalUi } from "@/components/goals/goal-ui-store";
 import { LazyPart } from "@/components/layout/lazy-part";
+import { useGuideSetup } from "@/components/merchant-guide/guide-setup-store";
 import { useMonthGoal } from "@/hooks/use-month-goal";
 import { useMonthRun } from "@/hooks/use-month-run";
 import { useShopDay } from "@/hooks/use-shop-day";
@@ -39,6 +40,8 @@ export function Celebrations() {
     const { story, tellStory } = useGoalUi();
     const [shown, setShown] = useState<Win | MoneyWin | null>(null);
     const { waiting: money, clear: clearMoney } = useMoneyWin();
+    // It rises above a bar at the bottom of the page: over the bar of ticked orders it hid Delete.
+    const barHeight = useGuideSetup((s) => s.bottomInset);
     const [, lookAgain] = useReducer((n: number) => n + 1, 0);
     const next = () => money ?? (tenantId && day ? nextWin(day, readSeenWins(tenantId), records, monthGoal && run && { goal: monthGoal, run }) : null);
     useQuietMoment(next() !== null && shown === null, money !== null, () => {
@@ -68,9 +71,9 @@ export function Celebrations() {
                         key={shown.kind}
                         role="status"
                         data-testid={`win-${shown.kind}`}
-                        initial={{ opacity: 0, y: 60, scale: 0.94 }}
-                        animate={{ opacity: 1, y: 0, scale: 1 }}
-                        exit={{ opacity: 0, y: 24, transition: { duration: MOTION.exit } }}
+                        initial={{ opacity: 0, y: 60 - barHeight, scale: 0.94 }}
+                        animate={{ opacity: 1, y: -barHeight, scale: 1 }}
+                        exit={{ opacity: 0, y: 24 - barHeight, transition: { duration: MOTION.exit } }}
                         transition={SPRING_MOVE}
                         onPointerEnter={() => setHeld(true)}
                         onPointerLeave={() => setHeld(false)}

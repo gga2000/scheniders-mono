@@ -41,6 +41,11 @@ INSERT INTO public.orders (tenant_id, order_id, customer_name, source, is_test, 
   ('aa000000-0000-4000-8000-00000000000a', 'R1', 'real',     'storefront', false, false);
 SELECT pg_temp.check(pg_temp.lines() = 'order.created #R1 by Automation, order.created #S1 by Automation', 'made');
 
+-- A checkout nobody finished is a lead, not a new order.
+INSERT INTO public.orders (tenant_id, order_id, customer_name, source, status) VALUES ('aa000000-0000-4000-8000-00000000000a', 'L1', 'lead', 'storefront', 'pending_checkout');
+SELECT pg_temp.check(pg_temp.lines() = 'order.lead #L1 by Automation', 'an unfinished checkout');
+DELETE FROM public.orders WHERE order_id = 'L1';
+
 -- A step on each, as the owner.
 SELECT set_config('test.uid', 'a1000000-0000-4000-8000-000000000001', false);
 UPDATE public.orders SET status = 'confirmed';

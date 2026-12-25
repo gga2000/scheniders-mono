@@ -474,7 +474,7 @@ export function SectionEditPanel(props: SectionEditPanelProps): ReactElement {
                                             aria-label={`Remove ${rule.kind} rule`}
                                             data-testid={`section-edit-panel-visibility-chip-${i}-remove`}
                                             onClick={() => handleVisibilityRemove(i)}
-                                            className="text-muted-foreground hover:text-red-600"
+                                            className="text-muted-foreground hover:text-red-600 dark:text-foreground/80 dark:hover:text-red-400"
                                         >
                                             <X className="h-3 w-3" aria-hidden="true" />
                                         </button>

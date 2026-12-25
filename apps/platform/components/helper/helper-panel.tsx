@@ -1,28 +1,44 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { SPRING_MOVE } from "@scheniders/ui/motion";
-import { ArrowUp, Loader2, RotateCcw, Square, X } from "lucide-react";
-import { HelperBadge } from "@/components/helper/helper-trigger";
+import { ArrowUp, RotateCcw, Square, X } from "lucide-react";
+import { balooArabic, balooDigits, FERMI_DISPLAY } from "@/app/fonts/baloo";
+import { BimoFace } from "@/components/helper/bimo-face";
 import { HelperCardView } from "@/components/helper/helper-card";
 import { useLanguage } from "@/components/providers/language-provider";
 import { VoiceMicButton } from "@/components/voice/voice-mic-button";
 import { useAuth } from "@/hooks/use-auth";
 import { useHelperAsk } from "@/hooks/use-helper";
+import { moodOf } from "@/lib/helper/mood";
 import { QUESTION_MAX, type HelperStatus } from "@/lib/helper/protocol";
+import { cn } from "@/lib/utils";
 import { useHelperStore, type HelperLine } from "@/store/use-helper-store";
 
-const STARTERS = ["today", "now", "low", "month", "how"] as const;
+const STARTERS = ["today", "now", "low", "how", "month"] as const;
 const ICON_BUTTON =
-    "flex h-8 w-8 items-center justify-center rounded-full text-muted transition-colors hover:bg-foreground/5 hover:text-foreground";
+    "flex h-9 w-9 items-center justify-center rounded-full text-muted transition-colors hover:bg-[var(--card-border)] hover:text-foreground";
+/**
+ * Bimo lives on flat black, whatever theme the app is in: the panel is a `dark`
+ * island with these colours. Here and not in classes, because globals.css and
+ * orders-dark.css repaint a dialog with a `bg-` class in the dark app, and
+ * buttons in it that name `bg-foreground`.
+ */
+const BLACK = {
+    "--background": "#111111",
+    "--card-bg": "#212121",
+    "--card-border": "#2F2F2F",
+    background: "var(--background)",
+    colorScheme: "dark",
+} as CSSProperties;
 
 function Line({ line, onOpenPage }: { line: HelperLine; onOpenPage: () => void }) {
     const { t } = useLanguage();
     if (line.from === "me") {
         return (
-            <div className="flex justify-end">
-                <p dir="auto" className="max-w-[85%] whitespace-pre-wrap break-words rounded-2xl bg-foreground px-3.5 py-2.5 text-sm leading-relaxed text-background">
+            <div className="flex animate-window-in justify-end">
+                <p dir="auto" className="max-w-[85%] whitespace-pre-wrap break-words rounded-[20px] rounded-tr-[5px] bg-[#EFFF00] px-4 py-2.5 text-[15px] font-semibold leading-relaxed text-[#111111]">
                     {line.text}
                 </p>
             </div>
@@ -30,28 +46,55 @@ function Line({ line, onOpenPage }: { line: HelperLine; onOpenPage: () => void }
     }
     const text = line.text.trim();
     return (
-        <div className="flex flex-col items-start gap-2">
+        <div className="flex flex-col items-start gap-3">
             {/* Always plain text: nothing the model writes becomes a link or markup. */}
             {text && (
                 // An Arabic answer often starts with a product's Latin name, which "auto" would read as English.
-                <p dir={/\p{Script=Arabic}/u.test(text) ? "rtl" : "ltr"} className="w-full whitespace-pre-wrap break-words text-[15px] leading-relaxed text-foreground">
+                <p dir={/\p{Script=Arabic}/u.test(text) ? "rtl" : "ltr"} className="w-full whitespace-pre-wrap break-words text-base leading-[1.75] text-foreground">
                     {text}
                 </p>
             )}
             {line.writing && !text && (
-                <p className="flex items-center gap-2 text-sm text-muted">
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                    <span dir="auto">{t("helper.thinking")}</span>
-                </p>
+                <p dir="auto" className={cn(FERMI_DISPLAY, "w-full animate-window-in text-xl font-bold text-muted")}>{t("helper.thinking")}</p>
             )}
             {line.cards.map((card, i) => (
                 <HelperCardView key={i} card={card} onOpenPage={onOpenPage} />
             ))}
             {line.error && (
-                <p role="alert" dir="auto" className="w-full rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm text-foreground">
-                    {t(`helper.error.${line.error}`)}
-                </p>
+                <p role="alert" dir="auto" className="w-full animate-window-in text-base leading-[1.75] text-foreground">{t(`helper.error.${line.error}`)}</p>
             )}
+        </div>
+    );
+}
+
+/** Before the first question: who he is and what to ask. While the mic is open, that he hears. */
+function Hello({ listening, onAsk }: { listening: boolean; onAsk: (question: string) => void }) {
+    const { t } = useLanguage();
+    return (
+        <div className="flex grow flex-col gap-5 text-center">
+            <div className="grid">
+                {(["hello", "listening"] as const).map((words) => {
+                    const shown = (words === "listening") === listening;
+                    return (
+                        <div key={words} aria-hidden={!shown} className={cn("[grid-area:1/1] transition-[opacity,translate] duration-(--motion-slow) ease-out", !shown && "translate-y-2 opacity-0")}>
+                            <p dir="auto" className={cn(FERMI_DISPLAY, "text-[36px] font-extrabold leading-tight text-foreground")}>{t(`helper.${words}`)}</p>
+                            <p dir="auto" className="mx-auto mt-1 max-w-[36ch] text-pretty text-[15px] leading-relaxed text-muted">{t(`helper.${words}Body`)}</p>
+                        </div>
+                    );
+                })}
+            </div>
+            <div className={cn("mt-auto flex flex-wrap gap-2 transition-[opacity,scale,visibility] duration-(--motion-base)", listening && "invisible scale-[0.98] opacity-0")}>
+                {STARTERS.map((key) => (
+                    <button
+                        key={key}
+                        type="button"
+                        onClick={() => onAsk(t(`helper.try.${key}`))}
+                        className="grow rounded-2xl bg-[var(--card-bg)] px-3 py-2.5 text-[15px] font-medium text-foreground transition-colors hover:bg-[var(--card-border)]"
+                    >
+                        <span dir="auto">{t(`helper.try.${key}`)}</span>
+                    </button>
+                ))}
+            </div>
         </div>
     );
 }
@@ -62,12 +105,13 @@ function Line({ line, onOpenPage }: { line: HelperLine; onOpenPage: () => void }
  * ever a card waiting for a tap. Same place and layer as the support chat.
  */
 export function HelperPanel({ status }: { status: HelperStatus }) {
-    const { isOpen, close, lines, owner: linesOf, startFor } = useHelperStore();
+    const { isOpen, close, lines, cardStates, owner: linesOf, startFor } = useHelperStore();
     const { user, tenantId } = useAuth();
     const owner = user && tenantId ? `${user.id}:${tenantId}` : null;
     const { t } = useLanguage();
     const { ask, stop, busy } = useHelperAsk();
     const [draft, setDraft] = useState("");
+    const [listening, setListening] = useState(false);
     const inputRef = useRef<HTMLTextAreaElement>(null);
     const endRef = useRef<HTMLDivElement>(null);
     const last = lines.at(-1);
@@ -113,16 +157,17 @@ export function HelperPanel({ status }: { status: HelperStatus }) {
                         role="dialog"
                         aria-modal="true"
                         aria-label={t("helper.title")}
-                        className="fixed inset-y-0 right-0 z-[120] flex w-full max-w-[440px] flex-col border-l border-[var(--card-border)] bg-[var(--background)] shadow-2xl"
+                        style={BLACK}
+                        className={cn(balooArabic.variable, balooDigits.variable, "dark fixed inset-y-0 right-0 z-[120] flex w-full max-w-[440px] flex-col text-foreground shadow-2xl")}
                         initial={{ x: "100%" }}
                         animate={{ x: 0 }}
                         exit={{ x: "100%" }}
                         transition={SPRING_MOVE}
                     >
-                        <div className="flex shrink-0 items-center gap-3 border-b border-[var(--card-border)] bg-[var(--card-bg)] px-4 py-3">
-                            <HelperBadge className="h-9 w-9" />
+                        {/* Over his room, not above it: once there is much to read he fits between the name and the buttons. */}
+                        <div className="absolute inset-x-0 top-0 z-10 flex h-16 items-center px-5">
                             <div className="min-w-0 flex-1">
-                                <p className="text-sm font-bold text-foreground">{t("helper.title")}</p>
+                                <p dir="auto" className={cn(FERMI_DISPLAY, "text-left text-[22px] font-extrabold leading-7 text-foreground")}>{t("helper.title")}</p>
                                 <p dir="auto" className="text-left text-xs tabular-nums text-muted">{t("helper.left", { used: status.used, limit: status.limit })}</p>
                             </div>
                             {lines.length > 0 && !busy && (
@@ -131,39 +176,22 @@ export function HelperPanel({ status }: { status: HelperStatus }) {
                                 </button>
                             )}
                             <button type="button" onClick={close} aria-label={t("helper.close")} className={ICON_BUTTON}>
-                                <X className="h-4 w-4" />
+                                <X className="h-5 w-5" />
                             </button>
                         </div>
+                        <BimoFace mood={moodOf(last, listening, cardStates)} words={draft} />
 
-                        <div aria-live="polite" className="min-h-0 flex-1 space-y-5 overflow-y-auto px-4 py-4">
+                        <div aria-live="polite" className="relative flex min-h-0 flex-auto flex-col gap-5 overflow-y-auto px-5 py-3 [mask-image:linear-gradient(transparent,#000_12px,#000_calc(100%-12px),transparent)]">
                             {lines.length === 0 ? (
-                                <div className="flex flex-col gap-5 pt-6">
-                                    <div className="flex flex-col items-center gap-2 px-6 text-center">
-                                        <HelperBadge className="mb-1 h-14 w-14" />
-                                        <p className="text-base font-bold text-foreground">{t("helper.hello")}</p>
-                                        <p dir="auto" className="text-sm leading-relaxed text-muted">{t("helper.helloBody")}</p>
-                                    </div>
-                                    <div className="flex flex-col gap-2">
-                                        {STARTERS.map((key) => (
-                                            <button
-                                                key={key}
-                                                type="button"
-                                                onClick={() => send(t(`helper.try.${key}`))}
-                                                className="rounded-xl border border-[var(--card-border)] bg-[var(--card-bg)] px-3.5 py-2.5 text-start text-sm font-medium text-foreground transition-colors hover:border-[var(--foreground-muted)]"
-                                            >
-                                                <span dir="auto" className="block">{t(`helper.try.${key}`)}</span>
-                                            </button>
-                                        ))}
-                                    </div>
-                                </div>
+                                <Hello listening={listening} onAsk={send} />
                             ) : (
                                 lines.map((line) => <Line key={line.id} line={line} onOpenPage={close} />)
                             )}
                             <div ref={endRef} />
                         </div>
 
-                        <div className="shrink-0 border-t border-[var(--card-border)] bg-[var(--card-bg)] p-3">
-                            <div className="flex items-end gap-2">
+                        <div className="relative shrink-0 px-4 pb-3 pt-1">
+                            <div className="flex items-end gap-2.5">
                                 <div className="relative min-w-0 flex-1">
                                     <textarea
                                         ref={inputRef}
@@ -180,9 +208,9 @@ export function HelperPanel({ status }: { status: HelperStatus }) {
                                         }}
                                         placeholder={t("helper.placeholder")}
                                         aria-label={t("helper.placeholder")}
-                                        className="block w-full resize-none rounded-xl border border-[var(--card-border)] bg-[var(--background)] py-2.5 pl-3 pr-10 text-sm text-foreground outline-none placeholder:text-[var(--foreground-muted)] focus:border-[var(--foreground-muted)]"
+                                        className="block w-full resize-none rounded-2xl border border-transparent bg-[var(--card-bg)] py-2.5 pl-4 pr-11 text-[15px] leading-6 text-foreground transition-colors placeholder:text-[var(--foreground-muted)] focus:rounded-2xl! focus:border-[#5A5A5A] focus:outline-none!"
                                     />
-                                    <VoiceMicButton value={draft} onValueChange={setDraft} maxLength={QUESTION_MAX} disabled={busy} className="bottom-2 right-2" />
+                                    <VoiceMicButton value={draft} onValueChange={setDraft} onListening={setListening} maxLength={QUESTION_MAX} disabled={busy} className="bottom-2 right-2 rounded-full" />
                                 </div>
                                 <button
                                     type="button"
@@ -190,9 +218,9 @@ export function HelperPanel({ status }: { status: HelperStatus }) {
                                     disabled={!busy && !draft.trim()}
                                     title={t(busy ? "helper.stop" : "helper.send")}
                                     aria-label={t(busy ? "helper.stop" : "helper.send")}
-                                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-foreground text-background transition-opacity hover:opacity-90 disabled:opacity-30"
+                                    className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#EFFF00] text-[#111111] disabled:bg-[var(--card-bg)] disabled:text-[var(--foreground-muted)]"
                                 >
-                                    {busy ? <Square className="h-3.5 w-3.5 fill-current" /> : <ArrowUp className="h-5 w-5" />}
+                                    {busy ? <Square className="h-4 w-4 fill-current" /> : <ArrowUp className="h-6 w-6" strokeWidth={2.5} />}
                                 </button>
                             </div>
                             <p dir="auto" className="mt-2 text-center text-[11px] text-muted">{t("helper.check")}</p>

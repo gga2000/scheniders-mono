@@ -9,15 +9,8 @@ BEGIN
 END;
 $$;
 
--- The patches live carries on these functions, then the migration under test.
-\ir ../../migrations/20261104011441_orders_stock_taken.sql
-DROP FUNCTION pg_temp.patch_fn(text, text[][]);
-\ir ../../migrations/20261107144045_till_approval_amount.sql
-\ir ../../migrations/20261108222703_security_r7_till_approval_purpose.sql
-\ir ../../migrations/20261109230228_security_r8_till_approval_purpose_required.sql
-\ir ../../migrations/20261129162226_create_order_keeps_internal_notes.sql
-\ir ../../migrations/20261224162704_till_sale_retry_completion_day_and_header.sql
-
+CREATE TRIGGER trg_orders_take_server_only BEFORE UPDATE OF take_kind, taken_by ON public.orders FOR EACH ROW EXECUTE FUNCTION public.orders_take_server_only();
+CREATE TRIGGER trg_order_completed_at BEFORE INSERT OR UPDATE ON public.orders FOR EACH ROW EXECUTE FUNCTION public.set_order_completed_at();
 CREATE TRIGGER orders_stamp_delivered_at BEFORE INSERT OR UPDATE OF status ON public.orders FOR EACH ROW EXECUTE FUNCTION public.orders_stamp_delivered_at();
 CREATE TRIGGER orders_snapshot_item_costs BEFORE INSERT OR UPDATE OF status, items, is_return, product_cost, item_unit_costs ON public.orders FOR EACH ROW EXECUTE FUNCTION public.orders_snapshot_item_costs();
 CREATE TRIGGER trg_orders_billing_phase BEFORE INSERT OR UPDATE OF billing_phase ON public.orders FOR EACH ROW EXECUTE FUNCTION public.stamp_order_billing_phase();

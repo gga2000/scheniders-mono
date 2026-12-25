@@ -137,7 +137,7 @@ function PrimeBandFor({ m }: { m: OrderCardModel }) {
                             <button
                                 type="button"
                                 onClick={() => togglePanel("resend")}
-                                className={cn(bandButton, "border-[#B42318] bg-[#B42318] text-white hover:bg-[#8F1D13] dark:border-rose-500 dark:bg-rose-500/80 dark:hover:bg-rose-500")}
+                                className={cn(bandButton, "border-[#B42318] bg-[#B42318] text-white hover:bg-[#8F1D13] dark:border-rose-500 dark:bg-rose-600/80 dark:hover:bg-rose-600")}
                             >
                                 <RotateCw className="h-4 w-4" aria-hidden="true" />
                                 {t("orders.prime.band.resend")}
