@@ -23,7 +23,7 @@ export const darTemplate = buildT4({
             surface: "#dcd8d0",
             surface_alt: "#c9c3b8",
             ink: "#26211c",
-            success: "#2f6b4f",
+            success: "#2c664b",
             danger: "#9b2c1c",
         },
         typography: { display: "Beiruti", body: "DM Sans", display_ar: "Beiruti", body_ar: "IBM Plex Sans Arabic", scale: "comfortable" },

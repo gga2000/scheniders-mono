@@ -143,6 +143,7 @@ export function buildT4(look: T4Look): StoreTemplate {
             ...commercePages(s, { lookId: look.id, trust: TRUST }),
             cart: [s("cart_line_items", { style: "soft" }), s("cart_summary", { style: "soft" }), trust(), s("sticky_cta_bar", { style: "soft" })],
             checkout: [s("checkout_form", { style: "soft" }), s("checkout_order_summary", { style: "soft" }), trust()],
+            checkout_success: [s("order_confirmation", { style: "soft" }), s("product_grid", { look_id: look.id })],
             search: [catalogue({ catalog_search: true }), ...extras()],
         },
     };

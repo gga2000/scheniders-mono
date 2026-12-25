@@ -23,7 +23,7 @@ ${S} :is([data-catalog-rail] button[aria-pressed=false],[data-catalog-sort],[dat
 // The cart and the order form: what is bought stands on the page itself with
 // its photo at a size worth seeing, what it costs sits on one pale panel, and
 // nothing has an outline.
-const PANEL = `${S} :is([data-receipt-soft],[data-section-type=checkout_order_summary] .rounded-bk-card)`;
+const PANEL = `${S} :is([data-receipt-soft],[data-recap-style]>div:last-child,[data-section-type=checkout_order_summary] .rounded-bk-card)`;
 const CART_CSS = `
 ${S} [data-section-type=cart_line_items] ul{border:0;background:none;padding-inline:0}
 ${S} [data-section-type=cart_line_items] li>div{gap:1rem;padding-block:1rem}

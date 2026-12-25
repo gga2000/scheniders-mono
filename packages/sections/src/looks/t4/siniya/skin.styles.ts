@@ -1,15 +1,18 @@
-import { RTL } from "../shell/base.styles";
+import { ORDER, ORDER_SHEET, RTL } from "../shell/base.styles";
 import { PDP, photoToEdge } from "../shell/product-page.styles";
 
 // The product page serves the sweet on its plate; the forms are plain and
-// round on the same cloth.
+// round on the same cloth. A page without sections starts below the syrup,
+// and what can be tapped on it lies on a paler cloth.
 const S = "[data-store-root]:has(.t4s-head)";
 
 export const SINIYA_SKIN_CSS = `
 ${S}{--t4-head:800}
 ${S} [data-brand-story=plain]>div:has(>img){aspect-ratio:1;border-radius:50%!important;box-shadow:0 2.2rem 2.6rem -1.8rem color-mix(in srgb,var(--bk-ink) 70%,transparent)}
 ${S} [data-brand-story=plain]>div:has(>img)>img{scale:1.045}
-${S} .bento-card,${S} button,${S} select{border-color:transparent!important}
+${S} .bento-card,${S} [data-section-type] :is(button,select){border-color:transparent!important}
+${S}>main>:first-child:not(:empty,.sr-only,:has([data-section-type])){padding-top:3.75rem}
+${S}${ORDER} button.bg-bk-surface,${S}${ORDER_SHEET} button.bg-bk-surface{background-color:var(--bk-surface-alt)}
 ${S} [data-section-type=pdp_gallery] section{padding:4.25rem 1.25rem .5rem}
 ${S} [data-section-type=pdp_gallery] .bento-card{border-radius:50%!important;border:0!important;aspect-ratio:1!important;box-shadow:0 2.2rem 2.6rem -1.8rem color-mix(in srgb,var(--bk-ink) 70%,transparent)!important}
 ${S} [data-section-type=pdp_gallery] .bento-card img{object-fit:cover!important;scale:1.045}

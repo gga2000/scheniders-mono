@@ -440,10 +440,11 @@ export const BK_VAR_NAMES = [
   "--bk-decor-b",
   "--bk-decor-c",
   "--bk-on-decor",
-  // Colors — text that is safe on a filled swatch (3)
+  // Colors — text that is safe on a filled swatch (4)
   "--bk-ink-on-decor",
   "--bk-ink-on-accent",
   "--bk-ink-on-primary",
+  "--bk-ink-on-success",
   // Colors — derived (11)
   "--bk-on-primary",
   "--bk-on-secondary",
@@ -661,6 +662,7 @@ export function buildBrandKitVars(
     "--bk-ink-on-decor": inkOn([decorA, decorB, decorC], onDecor),
     "--bk-ink-on-accent": inkOn([accentHex], onColor(accent)),
     "--bk-ink-on-primary": inkOn([primaryHex], onColor(primary)),
+    "--bk-ink-on-success": inkOn([successHex], onColor(successC.rgb)),
     // Colors — derived
     "--bk-on-primary": onColor(primary),
     "--bk-on-secondary": onColor(secondary),

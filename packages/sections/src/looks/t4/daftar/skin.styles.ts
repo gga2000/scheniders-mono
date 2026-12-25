@@ -1,4 +1,4 @@
-import { RTL } from "../shell/base.styles";
+import { ORDER_SHEET, RTL } from "../shell/base.styles";
 import { PDP, photoToEdge } from "../shell/product-page.styles";
 import { INK, SHEET } from "./tones";
 
@@ -29,7 +29,7 @@ ${S} [data-catalog-sort]{border-inline-end-width:.8rem!important}
 `;
 
 const LINES = `${S} [data-section-type=cart_line_items]`;
-const SUMS = `${S} :is([data-receipt-soft],[data-section-type=checkout_order_summary] .rounded-bk-card)`;
+const SUMS = `${S} :is([data-receipt-soft],[data-recap-style]>div:last-child,[data-section-type=checkout_order_summary] .rounded-bk-card)`;
 const FORM = `${S} [data-section-type=checkout_form]`;
 const CART_CSS = `
 ${LINES} ul{border:0;background:none;padding-inline:0}
@@ -58,6 +58,10 @@ ${FORM} form div>span:first-child:has(+input){background:none;padding-inline:1.1
 ${FORM} form label>span{font-size:.9375rem}
 ${FORM} fieldset>div{background:none;border:2px solid var(--bk-ink)!important}
 ${S} [data-section-type=order_tracker] input{${SHEET}}
+${S} [data-self-confirm]{${SHEET};border:0;background:var(--bk-surface)}
+${S}${ORDER_SHEET}{${SHEET};background:var(--bk-surface)}
+${S}${ORDER_SHEET} :is(input,select,textarea){background-color:var(--bk-surface-alt);border-color:transparent}
+${S}${ORDER_SHEET} textarea{border-radius:1.6rem}
 ${S} [data-section-type=trust_strip] li{background:none;padding-inline:.25rem}
 ${S} [data-section-type=trust_strip] li span{font-size:.9375rem}
 ${S} [data-section-type=trust_strip] li [aria-hidden]{font-size:1.5rem;color:var(--bk-primary)}
