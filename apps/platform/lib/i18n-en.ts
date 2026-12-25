@@ -110,6 +110,7 @@ export const en: Record<string, string> = {
     "nav.reports": "Reports",
     "nav.printing": "Dispatch desk",
     "nav.prime": "Prime",
+    "nav.primeLink": "Link it",
     "nav.till": "Till",
     "nav.tillShops": "Shops & rules",
     "nav.tillScreen": "Selling screen",

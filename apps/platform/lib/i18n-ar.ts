@@ -110,6 +110,7 @@ export const ar: Record<string, string> = {
     "nav.reports": "التقارير",
     "nav.printing": "مكتب الشحن",
     "nav.prime": "برايم",
+    "nav.primeLink": "اربطه",
     "nav.till": "الكاشير",
     "nav.tillShops": "المحلات والقواعد",
     "nav.tillScreen": "شاشة البيع",
