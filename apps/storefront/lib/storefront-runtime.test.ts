@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { isBuilderConfig, type StoreConfigV2, type PageConfig } from "@scheniders/shared";
+import { isBuilderConfig, SEARCH_QUERY_MAX_LENGTH, type StoreConfigV2, type PageConfig } from "@scheniders/shared";
 import {
   buildRuntimeContext,
   deriveCatalogPage,
@@ -8,7 +8,6 @@ import {
   resolveOrderNumber,
   resolveSearchQuery,
   resolveTenantKeyFromHeaders,
-  SEARCH_QUERY_MAX_LENGTH,
 } from "./storefront-runtime";
 
 describe("buildRuntimeContext", () => {

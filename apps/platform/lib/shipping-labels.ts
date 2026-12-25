@@ -5,7 +5,7 @@
 
 import { baghdadDayKey } from "@/lib/order-window";
 import type { Order } from "@/lib/supabase";
-import type { AfterSalePickup } from "@/lib/after-sale/label-pickups";
+import type { AfterSalePickup } from "@/lib/after-sale/pickups";
 import { DISPATCH_LABEL_CSS, DISPATCH_LABEL_FONTS, generateDispatchLabelHTML, type LabelRuleKind, type LabelWarningKey } from "@/lib/dispatch-label";
 import { markLines, parcelMarks, type ProductMarksBook } from "@/lib/label-marks";
 import { PACKING_SLIP_CSS, needsPackingSlip, packingSlipHTML } from "@/lib/packing-slip";

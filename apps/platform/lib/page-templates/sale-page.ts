@@ -16,11 +16,7 @@ function defaults(type: string): Record<string, unknown> {
 
 export const salePageTemplate: PageTemplate = {
     id: "sale_page",
-    name_i18n: { en: "Sale page", ar: "صفحة تخفيضات" },
-    description_i18n: {
-        en: "Promo banner, hero, sale product grid, and trust strip.",
-        ar: "لافتة عرض، غلاف، شبكة منتجات، وشريط الثقة.",
-    },
+    name_i18n: { en: "Sale page", ar: "صفحة تخفيضات", ku: "پەڕەی داشکاندن" },
     page_id: "home",
     sections: [
         {

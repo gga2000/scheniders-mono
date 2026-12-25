@@ -18,20 +18,25 @@ import { matchesAllTokens, normalizeArabic, resolveI18n, searchTokens, wordLiken
 import type { LocaleCode } from "@scheniders/shared";
 import type { Product } from "../types";
 
+/** The names a product goes by: the full one and the short one its card shows. */
+export function searchableNames(product: Product): string {
+  return `${product.name} ${product.display_name ?? ""}`;
+}
+
 /**
- * Everything about a product that is worth searching: its own text, plus —
- * when the shopper's locale is known — the merchant's attribute values. A
- * shopper looking for "عنبر" means a perfume with amber in it, and only the
- * note pyramid knows that.
+ * Everything else about a product that is worth searching: its brand and own
+ * text, plus, when the shopper's locale is known, the merchant's attribute
+ * values. A shopper looking for "عنبر" means a perfume with amber in it, and
+ * only the note pyramid knows that.
  *
  * Only the human-readable side of an attribute is indexed, in the shopper's
  * locale: option LABELS rather than their machine values, so nobody finds a
  * product by typing "oriental" at an Arabic storefront. Without a locale
  * there is no label to read, so only the product's own text is searched.
  */
-function searchableText(product: Product, locale: LocaleCode | undefined): string {
+export function searchableDetails(product: Product, locale: LocaleCode | undefined): string {
   const parts = [
-    product.name,
+    product.brand ?? "",
     product.sku ?? "",
     product.short_description ?? "",
     product.description ?? "",
@@ -56,6 +61,11 @@ function searchableText(product: Product, locale: LocaleCode | undefined): strin
     }
   }
   return parts.join(" ");
+}
+
+/** All of it: the names and the rest. */
+export function searchableText(product: Product, locale: LocaleCode | undefined): string {
+  return `${searchableNames(product)} ${searchableDetails(product, locale)}`;
 }
 
 /**
@@ -103,7 +113,7 @@ export function nearMatches(
   const scored = products
     .map((product) => {
       const text = normalizeArabic(searchableText(product, locale));
-      const names = searchTokens(`${product.name} ${product.display_name ?? ""}`);
+      const names = searchTokens(searchableNames(product));
       let score = 0;
       for (const token of tokens) {
         if (token.length >= 3 && text.includes(token)) score += 1;

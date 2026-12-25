@@ -19,6 +19,7 @@ import { ContactLine } from "../helpers/contact-line";
 import { EXPRESS_SUBMIT_ID, useFormWatched } from "../helpers/express-order-store";
 import { formatPrice } from "../helpers/format";
 import { MaterialIcon, WhatsAppIcon } from "../helpers/primitives";
+import { SorryCreditLine } from "../helpers/sorry-credit-line";
 import { TotalStatus } from "../helpers/total-status";
 import { useArrivalDay } from "./arrival-day";
 import { CartAddedStatus, CartTile, type CartAddOutcome, type CartNote } from "./cart-action";
@@ -183,6 +184,7 @@ export function CheckoutRow({
 
   return (
     <div className="space-y-bk-sm">
+      <SorryCreditLine credit={m.sorryCredit} used={m.creditAmount} locale={locale} />
       <div
         className="divide-y divide-dashed divide-bk-divider rounded-bk-card border-bk border-bk-divider px-4"
         data-receipt={watched ? "" : undefined}
@@ -250,6 +252,13 @@ export function CheckoutRow({
               rtl={rtl}
               label={xs("pointsRow", locale)}
               value={<bdi>−{formatPrice(m.pointsDiscount, locale)}</bdi>}
+            />
+          )}
+          {m.creditAmount > 0 && (
+            <Row
+              rtl={rtl}
+              label={xs("creditRow", locale)}
+              value={<bdi>−{formatPrice(m.creditAmount, locale)}</bdi>}
             />
           )}
           <Row

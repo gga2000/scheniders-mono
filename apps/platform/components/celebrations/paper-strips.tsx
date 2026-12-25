@@ -26,9 +26,10 @@ const STRIPS = Array.from({ length: COUNT }, (_, i) => {
 
 /**
  * Thrown once over a win. Nothing to read, nothing to press, gone in three
- * seconds. `wide` throws them across a whole band instead of over a card.
+ * seconds. `wide` throws them across a whole band instead of over a card, and
+ * `after` waits that many seconds for what they celebrate.
  */
-export function PaperStrips({ wide = false }: { wide?: boolean }) {
+export function PaperStrips({ wide = false, after = 0 }: { wide?: boolean; after?: number }) {
     return (
         <div
             aria-hidden="true"
@@ -36,7 +37,7 @@ export function PaperStrips({ wide = false }: { wide?: boolean }) {
             style={{ "--strip-spread": wide ? 2.6 : 1 } as CSSProperties}
         >
             {STRIPS.map(({ colour, width, length, delay, flip, way }, i) => (
-                <span key={i} className="paper-strip" style={{ ...way, animationDelay: `${delay}s` }}>
+                <span key={i} className="paper-strip" style={{ ...way, animationDelay: `${after + delay}s` }}>
                     <i style={{ width, height: length, background: colour, animationDuration: `${flip}s` }} />
                 </span>
             ))}
