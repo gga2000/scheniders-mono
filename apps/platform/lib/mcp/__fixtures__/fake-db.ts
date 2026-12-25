@@ -41,6 +41,7 @@ export function fakeDb(tables: Record<string, Row[]>, rpc: Record<string, (args:
 
         const chain = {
             select: () => chain,
+            neq: () => chain,
             order: () => chain,
             range(fromRow: number, toRow: number) {
                 offset = fromRow;
@@ -67,6 +68,8 @@ export function fakeDb(tables: Record<string, Row[]>, rpc: Record<string, (args:
                 return chain;
             },
             lte: () => chain,
+            gt: () => chain,
+            ilike: () => chain,
             lt: () => chain,
             like: () => chain,
             limit(n: number) {

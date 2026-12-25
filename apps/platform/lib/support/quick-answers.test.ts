@@ -23,6 +23,12 @@ describe("matchQuickAnswers", () => {
         expect(ids("اريد اغير اسباب الرفض")[0]).toBe("order_reasons");
         expect(ids("وين اشوف الزبائن")[0]).toBe("customers");
         expect(ids("وين اشوف المبيعات")[0]).toBe("reports");
+        expect(ids("شلون اسوي استرجاع")[0]).toBe("refund");
+        expect(ids("وصلني راجع شسوي بيه")[0]).toBe("returns_desk");
+        expect(ids("اريد ازيد كل الاسعار")[0]).toBe("bulk_price");
+        expect(ids("دز رسالة لكل الزباين")[0]).toBe("broadcast");
+        expect(ids("رسالة للزباين عن خصم")[0]).toBe("broadcast");
+        expect(ids("اريد اسوي عرض جديد")[0]).toBe("offers");
     });
 
     it("shows nothing for a letter or for words it has no answer to", () => {

@@ -74,6 +74,11 @@ const ACTION_CONFIG: Record<string, {
         tone: "bg-stone-100 text-stone-700 dark:bg-white/10 dark:text-gray-300",
         labelKey: "team.timeline.mcpToolCall",
     },
+    "helper.change": {
+        icon: Bot,
+        tone: "bg-stone-100 text-stone-700 dark:bg-white/10 dark:text-gray-300",
+        labelKey: "helper.log.change",
+    },
     "settings.update": {
         icon: Settings,
         tone: "bg-slate-100 text-slate-700 dark:bg-white/10 dark:text-gray-300",
