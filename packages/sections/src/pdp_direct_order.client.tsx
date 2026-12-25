@@ -114,6 +114,8 @@ import { PRESSABLE } from "./helpers/utils";
 import { useStoreBase } from "./helpers/store-context";
 import { resolveTenantWhatsapp, whatsappCartLink } from "./helpers/whatsapp";
 import { useLoyaltyBalance } from "./helpers/loyalty-balance";
+import { SorryCreditLine } from "./helpers/sorry-credit-line";
+import { useSorryCredit } from "./helpers/use-sorry-credit";
 import {
   formatPrice,
   discountPercent,
@@ -654,6 +656,7 @@ export function PdpDirectOrderRender({
     phone: form.phone,
     orderNumber: pointsOrderNumber,
   });
+  const sorryCredit = useSorryCredit(ctx.tenant.id, form.phone);
   // Reset the chosen redemption when the phone or the proving order number
   // changes, so a number cannot spend another's points.
   useEffect(() => {
@@ -857,6 +860,7 @@ export function PdpDirectOrderRender({
       chosenGovernorate,
       redeemPoints,
       normalizeReferralCode(referralCode),
+      sorryCredit.applies,
     ]),
   );
   const displayedDelivery: number | null = agreed ? agreed.deliveryFee : quote.known ? quote.fee_iqd : null;
@@ -884,15 +888,18 @@ export function PdpDirectOrderRender({
     subtotalIqd: subtotal - Math.min(offerWanted + referralWanted, subtotal),
     cfg: loyaltyCfg,
   });
-  const [offerAmount, referralAmount, pointsDiscount] = stackDiscounts(subtotal, [
+  // The shop's sorry credit goes last, as the server takes it.
+  const { applied, total: discountTotal } = stackDiscounts(subtotal, [
     offerWanted,
     referralWanted,
     pointsRedemption.discount_iqd,
-  ]).applied;
+    sorryCredit.applies,
+  ]);
+  const [offerAmount = 0, referralAmount = 0, pointsDiscount = 0, creditAmount = 0] = applied;
   // Credited by the database when the order is delivered — never at
   // placement — so this is a promise about delivery, worded as one. Earned on
   // the order's price, which is stored net of every discount.
-  const pointsToEarn = computePointsEarned(subtotal - offerAmount - referralAmount - pointsDiscount, loyaltyCfg);
+  const pointsToEarn = computePointsEarned(subtotal - discountTotal, loyaltyCfg);
   const loyaltyRule = resolveLoyalty(loyaltyCfg);
   const pointsEarn =
     pointsToEarn > 0 && loyaltyRule.redeemValueIqd > 0
@@ -902,7 +909,7 @@ export function PdpDirectOrderRender({
           value: Math.max(1, loyaltyRule.minRedeemPoints) * loyaltyRule.redeemValueIqd,
         }
       : null;
-  const total = agreed ? agreed.total : subtotal - offerAmount - referralAmount - pointsDiscount + (displayedDelivery ?? 0);
+  const total = agreed ? agreed.total : subtotal - discountTotal + (displayedDelivery ?? 0);
   const totalExcludesDelivery = displayedDelivery === null;
 
   // The picked governorate's delivery time, by the rule every delivery
@@ -1252,6 +1259,7 @@ export function PdpDirectOrderRender({
             subtotal,
             // The receipt's delivery line, as the server recorded it.
             delivery_fee: data.deliveryFee ?? null,
+            credit: data.credit ?? null,
             total: data.total ?? subtotal,
             ts: Date.now(),
           }),
@@ -1465,6 +1473,8 @@ export function PdpDirectOrderRender({
           offerAmount,
           referralAmount,
           pointsDiscount,
+          creditAmount,
+          sorryCredit,
           pointsEarn,
           pointsRedeem:
             loyaltyCfg?.enabled === true && normalizeIraqiMobile(form.phone)
@@ -2369,6 +2379,8 @@ export function PdpDirectOrderRender({
                 )}
               </div>
             )}
+
+            <SorryCreditLine credit={sorryCredit} used={creditAmount} locale={locale} />
 
             {/* ── Loyalty: a previous order number proves the phone is theirs ── */}
             {loyaltyCfg?.enabled && normalizeIraqiMobile(form.phone) && (

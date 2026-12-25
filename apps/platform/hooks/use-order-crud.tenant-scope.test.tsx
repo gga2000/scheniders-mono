@@ -42,7 +42,7 @@ vi.mock("@/app/actions/orders", () => ({
     unsplitOrderAction: vi.fn(),
     checkOrderIdExists: H.checkOrderIdExists,
 }));
-vi.mock("@/lib/activity-logger", () => ({ activityLogger: { log: vi.fn() } }));
+vi.mock("@/lib/activity-logger", () => ({ activityLogger: { log: vi.fn(), logOrderCreate: vi.fn() } }));
 vi.mock("@/hooks/use-toast", () => ({ toast: Object.assign(vi.fn(), { error: vi.fn(), success: vi.fn() }) }));
 
 import { useOrderCrud } from "./use-order-crud";
@@ -153,19 +153,49 @@ describe("useOrderCrud tenant scope", () => {
 });
 
 describe("useOrderCrud cloneOrder", () => {
-    it("copies the discount and delivery, and leaves the copy unpaid (audit OR-7)", async () => {
-        const paid = {
-            ...order, customer_name: "Zahraa", city: "بغداد", address_details: "Karrada", price: 36_000, discount_amount: 4_000, delivery_fee: 5_000, payment_status: "prepaid",
-            items: [{ product_id: "p1", name: "Serum", quantity: 1, price: 40_000 }],
-        } as unknown as Order;
-        H.createOrder.mockResolvedValue({ success: true, data: { ...paid, id: "o2" } });
+    const original = {
+        ...order, customer_name: "Zahraa", city: "بغداد", address_details: "Karrada", price: 36_000, discount_amount: 4_000, delivery_fee: 5_000, payment_status: "prepaid",
+        items: [{ product_id: "p1", name: "Serum", quantity: 1, price: 40_000 }],
+    } as unknown as Order;
+
+    /** What the copy is saved with, when the original took `taken` of sorry credit and `waiting` is on the number now. */
+    async function copyOf(was: Order, { taken = 0, waiting = 0 } = {}) {
+        respond((q) => {
+            if (q.target === "customer_credit_uses") return { data: taken > 0 ? [{ amount_iqd: taken }] : [], error: null };
+            if (q.target === "customer_credit_card") return { data: { left_iqd: waiting, days: 60, can_give: true, room_iqd: null, credits: [] }, error: null };
+            return { data: [], error: null };
+        });
+        H.createOrder.mockReset();
+        H.createOrder.mockResolvedValue({ success: true, data: { ...was, id: "o2" } });
         const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-        client.setQueryData(orderKeys.lists(), [paid]);
-        const { result } = renderHook(() => useOrderCrud({ orders: [paid] }), {
+        client.setQueryData(orderKeys.lists(), [was]);
+        const { result } = renderHook(() => useOrderCrud({ orders: [was] }), {
             wrapper: ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>,
         });
         await act(async () => { await result.current.cloneOrder("o1"); });
         expect(H.createOrder).toHaveBeenCalledTimes(1);
-        expect(H.createOrder.mock.calls[0][0]).toMatchObject({ price: 36_000, discount_amount: 4_000, delivery_fee: 5_000, payment_status: "cod" });
+        return H.createOrder.mock.calls[0][0] as Record<string, unknown>;
+    }
+
+    it("copies the discount and delivery, and leaves the copy unpaid (audit OR-7)", async () => {
+        const copy = await copyOf(original);
+        expect(copy).toMatchObject({ price: 36_000, discount_amount: 4_000, delivery_fee: 5_000, payment_status: "cod" });
+        expect(copy.credit_iqd).toBeUndefined();
+        expect(hasEq(queriesOn("customer_credit_uses")[0], "tenant_id", TENANT)).toBe(true);
+    });
+
+    it("does not give the original's sorry credit a second time", async () => {
+        expect(await copyOf(original, { taken: 3_000 })).toMatchObject({ price: 39_000, discount_amount: 1_000 });
+    });
+
+    it("takes the credit that waits on the number now", async () => {
+        // The original was cancelled: its 3,000 waits again.
+        expect(await copyOf(original, { taken: 3_000, waiting: 3_000 })).toMatchObject({ price: 36_000, discount_amount: 4_000, credit_iqd: 3_000 });
+        expect(await copyOf(original, { waiting: 50_000 })).toMatchObject({ price: 0, discount_amount: 40_000, credit_iqd: 36_000 });
+    });
+
+    it("sells a refund's lines as a plain sale", async () => {
+        const refund = { ...original, is_return: true, price: -36_000 } as Order;
+        expect(await copyOf(refund, { waiting: 5_000 })).toMatchObject({ price: 35_000, discount_amount: 5_000, credit_iqd: 5_000, is_return: false });
     });
 });

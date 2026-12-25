@@ -25,6 +25,11 @@
     "./helpers/cart-store": "./src/helpers/cart-store.ts",
     "./helpers/countdown": "./src/helpers/countdown.ts",
     "./helpers/pixels": "./src/helpers/pixels.ts",
+    "./helpers/product-name": "./src/helpers/product-name.ts",
+    "./helpers/image": "./src/helpers/image.ts",
+    "./helpers/reading": "./src/helpers/reading.ts",
+    "./helpers/section-tenant": "./src/helpers/section-tenant.ts",
+    "./helpers/stock": "./src/helpers/stock.ts",
     "./helpers/utils": "./src/helpers/utils.ts",
     "./helpers/whatsapp": "./src/helpers/whatsapp.ts",
     "./helpers/promise-copy": "./src/helpers/promise-copy.ts",
@@ -34,7 +39,11 @@
     "./helpers/parcel": "./src/helpers/parcel.tsx",
     "./helpers/order-road": "./src/helpers/order-road.tsx",
     "./helpers/van-shape": "./src/helpers/van-shape.ts",
-    "./post_purchase_offer/deal-copy": "./src/post_purchase_offer/deal-copy.ts"
+    "./post_purchase_offer/deal-copy": "./src/post_purchase_offer/deal-copy.ts",
+    "./piece-check/strings": "./src/piece-check/strings.ts",
+    "./price-list": "./src/price-list/index.ts",
+    "./price-list/store": "./src/price-list/store.ts",
+    "./price-list/fonts": "./src/price-list/fonts.ts"
   },
   "scripts": {
     "test": "vitest run"

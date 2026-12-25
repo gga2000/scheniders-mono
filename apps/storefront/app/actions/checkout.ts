@@ -63,6 +63,8 @@ import { clientIp } from "@/lib/rate-limit";
 import { verifyLoyaltyProof } from "@/lib/loyalty-proof";
 import { couponLimitRefusal, type CouponRefusalReason } from "@/lib/coupon-limits";
 import { REFERRAL_NOT_ELIGIBLE_MESSAGE, referralRefused } from "@/lib/referral-refusal";
+import { countPriceListOrder, visitorPriceList } from "@/lib/price-list";
+import { CREDIT_CHANGED_MESSAGE, CREDIT_UNREAD_MESSAGE, creditChanged, readCustomerCredit } from "@/lib/customer-credit";
 
 type CheckoutItem = SubmitCheckoutPayload["items"][number];
 
@@ -112,6 +114,8 @@ interface SubmitCheckoutResult {
   deliveryFee?: number;
   /** Discount engine: the applied coupon, so the client can confirm/recap it. */
   discount?: { code: string; amount: number };
+  /** The sorry credit that came off this order (IQD), so the receipt can name it. */
+  credit?: number;
   /** The store is not taking new orders right now (locked for billing, or
    *  paused by an admin): retrying will not help. The shopper's cart is kept
    *  for the merchant (lib/cart-capture). */
@@ -888,6 +892,7 @@ export async function submitCheckout(
       _address: payload.customer.address_details,
     }),
   );
+  const creditRead = readCustomerCredit(supabase, payload.tenantId, phone);
 
   // Subtotal of line items (server-verified prices — never the client's).
   const subtotal = verifiedItems.reduce((sum, i) => sum + i.price * i.quantity, 0);
@@ -1089,13 +1094,19 @@ export async function submitCheckout(
     }
   }
 
-  const discountAmount = stackDiscounts(subtotal, [
+  // The shop's sorry credit on this number, last: it takes off what is left to
+  // pay for the goods, and what does not fit stays on the number.
+  const credit = await creditRead;
+  if (credit === null) return { success: false, error: CREDIT_UNREAD_MESSAGE, retryable: true };
+  const { applied, total: discountAmount } = stackDiscounts(subtotal, [
     offerApplied,
     couponApplied,
     bundleApplied,
     referralApplied,
     pointsDiscount,
-  ]).total;
+    credit.left,
+  ]);
+  const creditApplied = applied[5] ?? 0;
   const goodsTotal = subtotal - discountAmount;
   const grandTotal = goodsTotal + deliveryFee;
 
@@ -1105,12 +1116,15 @@ export async function submitCheckout(
   // to the new one. Less, or the same, goes through. A page loaded before
   // this rule sends no total and is served as it was.
   if (payload.shownTotal !== undefined && Math.round(grandTotal) > Math.round(payload.shownTotal)) {
+    // Said without the credit unless this number's own link brought them: a
+    // made-up total must not be a way to ask what credit a number holds.
+    const unsaid = credit.shown ? 0 : creditApplied;
     return {
       success: false,
-      error: `صار مجموع طلبك ${formatIqdNumber(grandTotal)} د.ع مع التوصيل. أكّد الطلب مرة ثانية إذا يناسبك.`,
+      error: `صار مجموع طلبك ${formatIqdNumber(grandTotal + unsaid)} د.ع مع التوصيل. أكّد الطلب مرة ثانية إذا يناسبك.`,
       totalChanged: {
-        total: grandTotal,
-        goods: goodsTotal,
+        total: grandTotal + unsaid,
+        goods: goodsTotal + unsaid,
         deliveryFee,
         ...(payload.couponCode && !discount ? { couponEnded: true } : {}),
       },
@@ -1228,6 +1242,9 @@ export async function submitCheckout(
     ...(offerRows.length > 0 ? { offer_rows: offerRows.map((row) => ({ ...row })) } : {}),
     // The points this discount cost, taken with the order or not at all.
     ...(pointsUsed > 0 ? { redeem_points: pointsUsed } : {}),
+    // The part of discount_amount that is sorry credit, taken off the number
+    // with the order (create_storefront_order_with_credit).
+    ...(creditApplied > 0 ? { credit_iqd: creditApplied } : {}),
     // What create_order_atomic does not save itself, saved by
     // create_storefront_order in the same transaction, so a lost answer
     // cannot lose it: the chosen delivery day (the order waits in the order
@@ -1252,7 +1269,7 @@ export async function submitCheckout(
   // transaction lock (migration 20261021142000 and its later versions). The
   // guard compares the lines the buyer is PAYING for, named here: a
   // server-added gift must not make two different orders look alike.
-  const { data, error } = await supabase.rpc("create_storefront_order", {
+  const { data, error } = await supabase.rpc(creditApplied > 0 ? "create_storefront_order_with_credit" : "create_storefront_order", {
     _order_data: orderData,
     _tenant_id: payload.tenantId,
     _paid_product_ids: Array.from(new Set(paidItems.map((i) => i.product_id))),
@@ -1293,6 +1310,10 @@ export async function submitCheckout(
   // The balance moved after the read above (another order spent it first).
   // Nothing was placed and no points were taken.
   if (pointsRefused(error)) return POINTS_REFUSED;
+
+  // Another order from this number took the credit first. Nothing was placed;
+  // the next try prices without it.
+  if (creditChanged(error)) return { success: false, error: CREDIT_CHANGED_MESSAGE };
 
   if (error) {
     console.error("[checkout] create_storefront_order failed:", error);
@@ -1359,6 +1380,8 @@ export async function submitCheckout(
     after(() => recordPriceTestOrder(tenant.id, priceTests, visitorKey, createdRowId, orderProductIds));
   }
   if (typeof createdRowId === "string" && !draftView) {
+    const listCode = await visitorPriceList(tenant.id);
+    if (listCode) after(() => countPriceListOrder(tenant.id, listCode, createdRowId));
     const formEvents = formOfferEvents(tenant.id, createdRowId, payload.offerShown, bumpOffers, orderData.items);
     if (formEvents.length > 0) after(() => recordOfferEvents(supabase, formEvents));
     // The code's own part of the discount, for the same results.
@@ -1494,6 +1517,7 @@ export async function submitCheckout(
       : referral
         ? { discount: { code: referral.code, amount: referralApplied } }
         : {}),
+    ...(creditApplied > 0 ? { credit: creditApplied } : {}),
     ...(upsellToken ? { upsellToken } : {}),
     ...(dealPending ? { dealPending: true } : {}),
   };

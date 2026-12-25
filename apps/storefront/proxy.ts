@@ -8,6 +8,7 @@ import { extractSlug, isDeploymentHost, legacyStoreSlug, storefrontLegacyRootDom
 import { FIRST_SEEN_COOKIE, FIRST_VISIT_HEADER } from "@/lib/first-visit";
 import { QUIET_VIEW_HEADER, QUIET_VIEW_PARAM } from "@/lib/quiet-view";
 import { isAddressLinkPath } from "@scheniders/shared/address-link";
+import { isPieceCheckPath } from "@scheniders/shared/piece-check";
 import { BOTID_ROUTE_PREFIX } from "@/lib/checkout-bot-paths";
 import {
   FBC_COOKIE,
@@ -258,6 +259,8 @@ export function proxy(request: NextRequest) {
   // must not be pushed under /s/<tenant>/ — that path does not exist, and the
   // merchant saw their store's 404 page instead of the page they were editing.
   //
+  // A piece's number can hold a dot (/check/SN.4471), and is no file either.
+  //
   // Nothing in public/ lives under /s/, so a dot there is never a static file.
   // Letting it through served any store's page on another store's origin
   // (<shop a>.<root>/s/<shop b>/products/x.y), where shop B's tracking script
@@ -269,6 +272,7 @@ export function proxy(request: NextRequest) {
     isPreviewPath(url.pathname) ||
     (url.pathname.includes(".") &&
       !url.pathname.startsWith("/s/") &&
+      !isPieceCheckPath(url.pathname) &&
       !TENANT_ROOT_FILES.has(url.pathname))
   ) {
     return NextResponse.next();
