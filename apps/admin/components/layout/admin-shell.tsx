@@ -18,7 +18,8 @@ import { mayStopHeldWork } from "@/hooks/use-leave-guard";
 import { useIsMobile } from "@/hooks/use-is-mobile";
 import { cn } from "@/lib/utils";
 import { readMenuCollapsed, writeMenuCollapsed } from "@/lib/menu-choice";
-import { CommandPalette, useCommandPalette } from "@/components/shared/command-palette";
+import { LazyPart, warmPart } from "@/components/shared/lazy-part";
+import { useCommandPalette } from "@/hooks/use-command-palette";
 import { WatchlistSync } from "@/components/merchants/watchlist-sync";
 import { PageOpenCounter } from "./page-open-counter";
 
@@ -28,6 +29,9 @@ import { PageOpenCounter } from "./page-open-counter";
 
 /** The frame's animations (lib/motion-features.ts), fetched after the page. */
 const loadMotionFeatures = () => import("@/lib/motion-features").then((mod) => mod.default);
+
+/** The command list, fetched after the page too, so it is there when ⌘K asks for it. */
+const loadCommandPalette = () => import("@/components/shared/command-palette").then((mod) => mod.CommandPalette);
 
 /** The name a Google sign-in leaves in the user's metadata, if any. */
 function metadataName(metadata: Record<string, unknown> | undefined): string | null {
@@ -78,6 +82,7 @@ export function AdminShell({ children, pageName }: { children: React.ReactNode; 
 
   // A language picked before the server was told of it: the next page comes in it.
   useEffect(keepLangCookie, []);
+  useEffect(() => warmPart(loadCommandPalette), []);
 
   const handleSetMobileMenuOpen = useCallback((open: boolean) => {
     setMobileMenuOpen(open);
@@ -169,7 +174,13 @@ export function AdminShell({ children, pageName }: { children: React.ReactNode; 
           </main>
 
           <ConsoleLangProvider lang={lang}>
-            <CommandPalette isOpen={commandPalette.isOpen} onClose={commandPalette.close} />
+            <LazyPart
+              name="Command list"
+              load={loadCommandPalette}
+              when={commandPalette.isOpen}
+              props={{ isOpen: commandPalette.isOpen, onClose: commandPalette.close }}
+              onFail={commandPalette.close}
+            />
           </ConsoleLangProvider>
           <WatchlistSync />
           <PageOpenCounter />

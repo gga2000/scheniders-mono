@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200" role="img" aria-label="Sun, window or shade section preview">
+  <rect x="0" y="0" width="320" height="200" rx="0" fill="#e8447c"/>
+  <path d="M0 0H108V200H0Z" fill="#f7a3b9"/>
+  <path d="M212 0H320V200H212Z" fill="#8f1a49"/>
+  <rect x="132" y="28" width="24" height="30" rx="2" fill="#f8b8c9"/><rect x="160" y="28" width="24" height="30" rx="2" fill="#f8b8c9"/><rect x="132" y="62" width="24" height="30" rx="2" fill="#f8b8c9"/><rect x="160" y="62" width="24" height="30" rx="2" fill="#f8b8c9"/>
+  <path d="M38 132H70L65 162H43Z" fill="#c85a2c"/><path d="M54 132Q30 122 32 96Q52 104 54 132ZM54 132Q78 122 76 96Q56 104 54 132Z" fill="#4aa653"/>
+  <path d="M142 132H174L169 162H147Z" fill="#fff4ea"/><path d="M158 132Q134 122 136 96Q156 104 158 132ZM158 132Q182 122 180 96Q160 104 158 132Z" fill="#3f9a48"/>
+  <path d="M250 132H282L277 162H255Z" fill="#c85a2c"/><path d="M266 132Q242 122 244 96Q264 104 266 132ZM266 132Q290 122 288 96Q268 104 266 132Z" fill="#2b6b36"/>
+  <rect x="0" y="162" width="320" height="38" rx="0" fill="#f47aa2" fill-opacity=".55"/>
+</svg>

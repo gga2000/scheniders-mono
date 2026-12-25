@@ -203,6 +203,21 @@ describe("createPrimeClient", () => {
         expect(names.get("NEW")).toBe("NEW");
     });
 
+    it("skips one odd line and still reads the rest, and says so when none can be read", async () => {
+        const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+        const answers = [
+            [{ caseid: 1, shipmentStatus: "DELIVERED" }, { caseid: "x", shipmentStatus: 5 }, { caseid: 3, shipmentStatus: "ONWAY" }],
+            [{ caseid: "x" }],
+        ];
+        const fetchImpl = (async (url: string | URL | Request) =>
+            new Response(JSON.stringify(String(url).includes("login") ? { accessToken: "t".repeat(20) } : answers.shift()), { status: 200 })) as typeof fetch;
+        const client = createPrimeClient(config, fetchImpl);
+        expect((await client.shipmentsInfo([1, 2, 3])).map((i) => i.caseid)).toEqual([1, 3]);
+        expect(logged).toHaveBeenCalledWith("Prime shipments-info: one line skipped", { caseid: "x", fields: ["caseid", "shipmentStatus"] });
+        await expect(client.shipmentsInfo([1])).rejects.toThrow();
+        logged.mockRestore();
+    });
+
     it("refuses more ids than one shipments-info call takes, and skips the call for none", async () => {
         const fetchImpl = vi.fn<typeof fetch>();
         const client = createPrimeClient(config, fetchImpl);

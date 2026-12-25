@@ -60,6 +60,14 @@ export function primeStatusAction(status: string | null | undefined, step?: stri
     }
 }
 
+/** Said about a parcel that was not getting to the customer: over once it is on the road again. */
+export const PRIME_ROAD_REASONS: readonly PrimeAttentionReason[] = ["delivery_returning", "delivery_attempt_failed", "delivery_courier_cancelled"];
+
+/** Whether Prime itself says the parcel is on its way to the customer. A status we do not know says nothing. */
+export function primeOnTheRoad(status: string | null | undefined, step?: string | null): boolean {
+    return status === "ONWAY" && !(step && (PRIME_FAILED_STEPS.has(step) || PRIME_RETURNING_STEPS.has(step)));
+}
+
 /** Statuses in which Prime delivered the parcel, in full or not. */
 const DELIVERED_STATUSES: ReadonlySet<string> = new Set(["DELIVERED", "PART_DELIVERED", "DELIVERED_CHANGE_PRICE"]);
 

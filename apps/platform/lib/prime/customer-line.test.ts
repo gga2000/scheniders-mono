@@ -43,7 +43,7 @@ describe("the address a customer sent back", () => {
     it("is news until the parcel moves or goes out again", () => {
         expect(primeAnswerFresh(answer, view({}))).toBe(true);
         expect(primeAnswerFresh(answer, view({ resentAt: "2026-12-24T08:30:00Z" }))).toBe(false);
-        expect(primeAnswerFresh(answer, view({ statusChangedAt: "2026-12-24T08:30:00Z" }))).toBe(false);
+        expect(primeAnswerFresh(answer, view({ statusChangedAt: "2026-12-24T08:30:00Z" }))).toBe(true);
     });
 
     it("becomes the next step: send it again, or tell Prime when it takes no resend", () => {

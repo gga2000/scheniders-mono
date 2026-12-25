@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { ArrowRight, ArrowUpRight, Check, Copy } from "lucide-react";
 import { balooArabic, FERMI_DISPLAY } from "@/app/fonts/baloo";
+import { ShutterFilm, useShutterOpening } from "@/components/first-run/shutter-opening";
 import { HillStage } from "@/components/shared/hill-stage";
 import { LiveShopPhone } from "@/components/shared/live-shop-phone";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
@@ -38,6 +39,13 @@ function useQrCode(url: string | null): string | null {
  * The finish of the basics. The reward is the thing the merchant just made:
  * their real shop, open, big on a phone. They set it up on a computer and share
  * it from their own phone, so a code puts it in their hand (Ali's vote, 24 Dec).
+ *
+ * It opens with the moment itself: a shop's shutter rolls up at dawn over the
+ * whole window, and the card comes in once the clip has played (Ali's pick, 25
+ * Dec). Behind the film the card is already there, the shop loading on the
+ * phone, so nothing waits after it; only its line waits, so it is read out
+ * where it can be seen. Left out on a phone, where the window scrolls, and
+ * when less motion is asked.
  */
 export function GuideDone({
     locale,
@@ -64,9 +72,11 @@ export function GuideDone({
     const phone = useIsMobile();
     const { url, resolved } = useStorefrontUrlState(slug, tenantId);
     const [copied, setCopied] = useState<"yes" | "select" | null>(null);
-    const voice = useGuideVoice("done.title", lineText("done.title", locale), locale, soundOn);
     // Someone already on their phone has nothing to point at the screen with.
     const code = useQrCode(resolved && !phone ? url : null);
+    const opening = useShutterOpening(!phone);
+    const filmOn = opening.on;
+    const voice = useGuideVoice("done.title", lineText("done.title", locale), locale, soundOn, filmOn);
 
     const copy = (): void => {
         navigator.clipboard.writeText(url).then(
@@ -78,16 +88,18 @@ export function GuideDone({
     };
 
     return (
-        <GuideMoment labelledBy="merchant-guide-done-title" testId="merchant-guide-done">
-            <div className={cn(balooArabic.variable, "grid grid-cols-[minmax(0,1fr)] md:h-full md:grid-cols-2")}>
-                <HillStage className="flex h-[420px] flex-col items-center gap-7 px-6 pt-9 md:h-full">
+        <GuideMoment labelledBy="merchant-guide-done-title" testId="merchant-guide-done" dark={filmOn}>
+            {/* The card waits under the film: nothing in it can be reached until the film is over, and it is not painted,
+                so only dark shows at the window's rounded edge. The shop still loads on its phone. */}
+            <div inert={filmOn} className={cn(balooArabic.variable, "relative grid grid-cols-[minmax(0,1fr)] rounded-[inherit] md:h-full md:grid-cols-2")}>
+                <HillStage className={cn("flex h-[420px] flex-col items-center gap-7 px-6 pt-9 md:h-full", filmOn && "invisible")}>
                     <h2 id="merchant-guide-done-title" dir={dir} className={cn(FERMI_DISPLAY, "text-center text-[clamp(40px,4.8vw,64px)] font-extrabold leading-[1.1]")}>
                         {t("guide.done.title")}
                     </h2>
-                    <LiveShopPhone url={resolved ? url : null} name={shopName} title={t("guide.done.preview")} width={phone ? 240 : 300} stroll />
+                    <LiveShopPhone url={resolved ? url : null} name={shopName} title={t("guide.done.preview")} width={phone ? 240 : 300} stroll covered={filmOn} />
                 </HillStage>
 
-                <div className="relative grid grid-cols-[minmax(0,1fr)] content-center justify-items-center gap-5 px-6 pb-7 pt-14 text-center md:px-10 md:pt-7">
+                <div className={cn("relative grid grid-cols-[minmax(0,1fr)] content-center justify-items-center gap-5 px-6 pb-7 pt-14 text-center md:px-10 md:pt-7", filmOn && "invisible")}>
                     <div className="absolute right-4 top-4">
                         <GuideSoundButton soundOn={soundOn} speaking={voice.speaking} onToggle={onToggleSound} tone="light" />
                     </div>
@@ -160,6 +172,8 @@ export function GuideDone({
                         </button>
                     </div>
                 </div>
+
+                <ShutterFilm opening={opening} title={t("guide.done.title")} titleClassName="text-[clamp(56px,7vw,104px)]" testId="merchant-guide-done-opening" />
             </div>
         </GuideMoment>
     );

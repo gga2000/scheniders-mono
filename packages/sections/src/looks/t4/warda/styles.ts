@@ -1,3 +1,5 @@
+import { titleSize } from "../shell/title-size";
+
 // «وردة»: a flower shop drenched in one colour at a time. A satin ribbon
 // ties the pages together and every gift carries its price on a tag.
 
@@ -13,9 +15,11 @@ export const MOODS_CSS = `
 `;
 
 export const WARDA_CSS = `${MOODS_CSS}
+[data-store-root]{--t4-face:.92}
+[data-store-root] [data-latin]{--t4-face:1.1}
 .t4w-head{position:relative;z-index:50;background:var(--g,var(--bk-surface));color:var(--i,var(--bk-ink));transition:background-color .7s ease,color .5s ease}
 .t4w-bar{display:grid;grid-template-columns:1fr auto 1fr;column-gap:.6rem;align-items:center;height:4rem;padding-inline:1rem;padding-top:env(safe-area-inset-top,0px);box-sizing:content-box}
-.t4w-mark{--t4-bar:11.6rem;--t4-face:.82;font-family:var(--bk-font-display);font-weight:700;font-size:1.75rem;line-height:1.5;display:flex;align-items:center;min-height:2.75rem;text-align:center}
+.t4w-mark{--t4-bar:11.6rem;font-family:var(--bk-font-display);font-weight:700;font-size:1.75rem;line-height:1.5;display:flex;align-items:center;min-height:2.75rem;text-align:center}
 .t4w-mark img{height:2.5rem;width:auto;max-width:9rem;object-fit:contain}
 .t4w-start{display:flex;align-items:center;gap:1.75rem}
 .t4w-toggle,.t4w-cart{display:inline-flex;align-items:center;min-height:2.75rem;font-weight:600;font-size:1.0625rem}
@@ -49,7 +53,7 @@ export const WARDA_CSS = `${MOODS_CSS}
 .t4w-act-out{display:inline-flex;align-items:center;min-height:2.25rem;padding-inline:.9rem;border-radius:99px;background:var(--bk-surface-alt);font-weight:600}
 .t4w-gone .t4w-shot img{filter:saturate(.3) opacity(.6)}
 .t4w-heading{padding:3.5rem 0 1.75rem}
-.t4w-heading :is(h1,h2){font-family:var(--bk-font-display);font-weight:700;font-size:clamp(2.9rem,13.5vw,6.5rem);line-height:1.3;text-wrap:balance}
+.t4w-heading :is(h1,h2){font-family:var(--bk-font-display);font-weight:700;font-size:${titleSize("clamp(2.9rem,13.5vw,6.5rem)", "91vw")};line-height:1.3;text-wrap:balance}
 .t4w-heading p{margin-top:.35rem;font-size:1.0625rem;line-height:1.8;max-width:32rem}
 @media (min-width:900px){.t4w-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:3rem 1.5rem;padding-bottom:4.5rem}.t4w-grid>*:nth-child(even){transform:translateY(4.5rem)}.t4w-heading{padding:5rem 0 2.5rem}.t4w-name{font-size:1.5rem}.t4w-tag{padding-top:2.4rem}.t4w-tag::before{height:2.95rem}.t4w-tag [data-t4-price]{font-size:1.25rem;padding:1.3rem .95rem .7rem}}
 

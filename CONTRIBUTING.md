@@ -51,6 +51,9 @@ get a sanitized example.
 - Do not apply migrations to production. @gga2000 applies them after review,
   and the PR says in its description whether the SQL must run before or after
   the code deploys.
+- Changing a function? Write it out in full, starting from its live text. Never
+  patch it in place (`pg_get_functiondef` + `EXECUTE`): the database tests read
+  functions from these files and refuse one they cannot see whole.
 - Prefer additive changes (new column, new function). Dropping or renaming
   anything that live code still reads must happen in a later PR, after the
   code that reads it is gone.

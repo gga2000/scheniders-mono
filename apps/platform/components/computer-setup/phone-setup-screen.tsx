@@ -112,7 +112,7 @@ export function PhoneSetupScreen({ status, loadFailed, onRetry, computerOpen, sa
                             type="button"
                             onClick={() => setScanning(true)}
                             data-testid="scan-computer-code"
-                            className="flex h-[54px] items-center justify-center gap-2 rounded-2xl bg-[#1E1E1E] text-[15.5px] font-semibold text-white shadow-[0_10px_24px_-12px_rgba(30,30,30,0.55)] active:scale-[0.99] transition dark:bg-[#E5243B] dark:text-white"
+                            className="flex h-[54px] items-center justify-center gap-2 rounded-2xl bg-[#1E1E1E] text-[15.5px] font-semibold text-white shadow-[0_10px_24px_-12px_rgba(30,30,30,0.55)] active:scale-[0.99] transition dark:bg-primary dark:text-primary-foreground"
                         >
                             <ScanLine className="h-5 w-5 text-[#E5243B] dark:text-[#1E1E1E]" aria-hidden />
                             {t("computerSetup.scan")}

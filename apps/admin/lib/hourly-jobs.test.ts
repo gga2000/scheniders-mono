@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
-import { HOURLY_RUN_MS, hourlyJobSchema, jobKey, jobLabel, jobProblems, jobRunSchema, vercelJobProblems, type JobRun, type VercelRun } from "./hourly-jobs";
+import { HOURLY_RUN_MS, hourlyJobSchema, jobKey, jobLabel, jobProblems, longestWaitMs, jobRunSchema, vercelJobProblems, type JobRun, type VercelRun } from "./hourly-jobs";
 import { pauseLiftOverdue } from "./tenant-pause";
 
 /*
@@ -90,6 +90,39 @@ describe("jobProblems", () => {
     ).toEqual([{ job: "promote-abandoned-carts", problem: "failed", last_run: minutesAgo(1), message: "ERROR: division by zero" }]);
   });
 
+  // Order audit F7: the job that turns unfinished checkouts into leads could
+  // stop for three days and no one was told.
+  it("names any other job that missed its own schedule", () => {
+    const hourly = [run("lift-ended-pauses", 19), run("refresh-lead-scores", 13)];
+    const at = (jobname: string, schedule: string, minutes: number) => ({ ...run(jobname, minutes), schedule });
+    expect(jobProblems([...hourly, at("promote-abandoned-carts", "* * * * *", 60), at("check-order-sla", "12,42 * * * *", 60)], NOW)).toEqual([
+      { job: "promote-abandoned-carts", problem: "stopped", last_run: minutesAgo(60), message: null },
+    ]);
+    // A weekly report six days ago, and a daytime job over its night, are in time.
+    expect(jobProblems([...hourly, at("support-weekly-report", "0 7 * * 0", 6 * 24 * 60), at("ads-low-stock", "20 6-18 * * *", 13 * 60)], NOW)).toEqual([]);
+    // Never ran, or a schedule nobody here can read: not judged.
+    expect(jobProblems([...hourly, { ...run("new-job", null), schedule: "* * * * *" }, at("odd", "@reboot", 9999)], NOW)).toEqual([]);
+  });
+
+  it.each([
+    ["* * * * *", 1],
+    ["*/10 * * * *", 10],
+    ["7-59/15 * * * *", 15],
+    ["12,42 * * * *", 30],
+    ["21 * * * *", 60],
+    ["20 6-18 * * *", 12 * 60],
+    ["0 6 * * *", 24 * 60],
+    ["27 1 * * 0", 7 * 24 * 60],
+    ["0 7 * * 7", 7 * 24 * 60],
+    ["30 seconds", 0.5],
+  ])("reads how long %s can wait", (cron, minutes) => {
+    expect(longestWaitMs(cron)).toBe(minutes * 60_000);
+  });
+
+  it.each(["0 0 1 * *", "61 * * * *", "@hourly", "* * *", "*/0 * * * *"])("does not guess at %s", (cron) => {
+    expect(longestWaitMs(cron)).toBeNull();
+  });
+
   it("names an hourly job once, as an hourly job, when it failed", () => {
     expect(jobProblems([run("lift-ended-pauses", 19, "failed"), run("refresh-lead-scores", 13)], NOW)).toEqual([
       { job: "lift-ended-pauses", problem: "failed", last_run: minutesAgo(19), message: "ERROR: division by zero" },
@@ -171,6 +204,14 @@ describe("vercelJobProblems (WJ-R4-02)", () => {
       { job: "vercel:prime-sync", problem: "stopped", last_run: minutesAgo(26), message: null },
     ]);
     expect(vercelJobProblems([vrun("backup", 3200, 1440)], NOW)).toHaveLength(1);
+  });
+
+  it("names the copy outside Supabase after one skipped night, not after a late one", () => {
+    expect(vercelJobProblems([vrun("outside-copy", 29 * 60, 1440)], NOW)).toEqual([]);
+    expect(vercelJobProblems([vrun("outside-copy", 31 * 60, 1440)], NOW)).toEqual([
+      { job: "vercel:outside-copy", problem: "stopped", last_run: minutesAgo(31 * 60), message: null },
+    ]);
+    expect(jobLabel("vercel:outside-copy")).toBe("The nightly copy outside Supabase");
   });
 
   it("labels a platform job by its slug", () => {

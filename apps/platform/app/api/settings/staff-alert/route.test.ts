@@ -5,6 +5,7 @@ const mocks = vi.hoisted(() => ({
     requireRequestCaller: vi.fn(),
     upsert: vi.fn(),
     planAllowed: true,
+    readError: null as null | { message: string },
 }));
 
 vi.mock("@/lib/auth/require-request-caller", () => ({ requireRequestCaller: mocks.requireRequestCaller }));
@@ -18,7 +19,7 @@ vi.mock("@/lib/supabase-server", () => ({
             const q = {
                 select: () => q,
                 eq: () => q,
-                maybeSingle: async () => ({ data: { value: { enabled: true, numbers: [] } }, error: null }),
+                maybeSingle: async () => (mocks.readError ? { data: null, error: mocks.readError } : { data: { value: { enabled: true, numbers: [] } }, error: null }),
                 upsert: (...args: unknown[]) => (mocks.upsert(...args), Promise.resolve({ error: null })),
             };
             return q;
@@ -41,9 +42,25 @@ const admin = { ok: true, userId: "u1", tenantId: "t1", role: "admin", platformA
 beforeEach(() => {
     vi.clearAllMocks();
     mocks.planAllowed = true;
+    mocks.readError = null;
 });
 
 describe("staff alert settings", () => {
+    it("changes nothing when the saved list cannot be read, and never shows it as empty", async () => {
+        mocks.requireRequestCaller.mockResolvedValue(admin);
+        mocks.readError = { message: "timeout" };
+        vi.spyOn(console, "error").mockImplementation(() => {});
+        for (const res of [
+            await GET(req("GET")),
+            await POST(req("POST", { phone: "07701234567" })),
+            await PUT(req("PUT", { enabled: true })),
+            await DELETE(req("DELETE", undefined, "?phone=07701234567")),
+        ]) {
+            expect(res.status).toBe(500);
+        }
+        expect(mocks.upsert).not.toHaveBeenCalled();
+    });
+
     it("lets any member read but asks for a store admin to change anything", async () => {
         mocks.requireRequestCaller.mockResolvedValue(admin);
         await GET(req("GET"));

@@ -10,6 +10,17 @@ import { OVERVIEW_METRICS } from "@/lib/analytics/store-overview";
 import { cn } from "@/lib/utils";
 import { OVERVIEW_CARD_HEIGHT, OVERVIEW_GRID } from "./bento/store-overview-row";
 
+/** Today's work, Home's first row (stats-grid.tsx): three slim outlines at its height. */
+function TodaysWork() {
+    return (
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 md:gap-6">
+            {[0, 1, 2].map((i) => (
+                <Skeleton key={i} className="h-[70px] rounded-3xl" />
+            ))}
+        </div>
+    );
+}
+
 /**
  * The goal box (components/goals), in the look the script names on it: the
  * question, today's goal, or the goal asleep. Its buttons come with the page.
@@ -17,7 +28,7 @@ import { OVERVIEW_CARD_HEIGHT, OVERVIEW_GRID } from "./bento/store-overview-row"
  */
 function FirstGoalBox() {
     return (
-        <div data-first="home" suppressHydrationWarning className={cn("group/goal hidden data-[filled=ask]:block data-[filled=band]:block data-[filled=rest]:block", balooArabic.variable, balooDigits.variable)}>
+        <div data-first="home" data-row={0} suppressHydrationWarning className={cn("group/goal hidden data-[filled=ask]:block data-[filled=band]:block data-[filled=rest]:block", balooArabic.variable, balooDigits.variable)}>
             <div className="hidden flex-wrap items-center gap-x-8 gap-y-4 rounded-3xl bg-[#e8cfa6] py-5 pl-7 pr-16 text-[#1d1715] group-data-[filled=ask]/goal:flex">
                 <div className="min-w-[230px] flex-1">
                     <FirstLine field="title" dir="auto" className={cn("text-[30px] font-bold leading-tight", NUMBER_FACE)} />
@@ -62,10 +73,11 @@ function FirstGoalBox() {
 function FirstFigures() {
     return (
         <div className={OVERVIEW_GRID}>
-            {OVERVIEW_METRICS.map((metric) => (
+            {OVERVIEW_METRICS.map((metric, i) => (
                 <div
                     key={metric}
                     data-first="home"
+                    data-row={i + 1}
                     // The script marks an outline it has filled; React never sets that mark.
                     suppressHydrationWarning
                     className={cn("pastel-card relative min-w-0 overflow-hidden !p-5", OVERVIEW_CARD_HEIGHT)}
@@ -112,17 +124,11 @@ export function HomeLoading() {
                         {["w-[78px]", "w-[273px]", "w-12", "w-12", "w-[145px]"].map((width, i) => <Skeleton key={i} className={cn("h-12 rounded-2xl", width)} />)}
                     </div>
                 </div>
+                <TodaysWork />
                 <FirstGoalBox />
                 <FirstFigures />
                 <div className="pastel-card h-[130px] lg:h-[82px]" />
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 md:gap-6">
-                    {[0, 1, 2].map((i) => (
-                        <div key={i} className="pastel-card h-[216px] p-4 md:p-6">
-                            <Skeleton className="h-12 w-12 rounded-2xl" />
-                            <Skeleton className="mt-6 h-10 w-20" />
-                        </div>
-                    ))}
-                </div>
+                <div className="pastel-card h-[152px]" />
             </div>
         </div>
     );

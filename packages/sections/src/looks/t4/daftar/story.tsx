@@ -9,7 +9,7 @@ import { DAFTAR_STORY_CSS } from "./story.styles";
  *  line large, the rest under it. */
 export function DaftarStory({ story, heading, locale }: StoryProps) {
   return (
-    <section className={cn("t4n-st", readsRtl(locale) && "[direction:rtl]")}>
+    <section className={cn("t4n-st", readsRtl(locale) && "t4n-st-rtl")}>
       <LookStyle id="daftar-story" css={DAFTAR_STORY_CSS} />
       <div className="t4n-st-in">
         {heading && <h2 data-i18n-field="heading_i18n">{heading}</h2>}

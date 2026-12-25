@@ -9,7 +9,9 @@ import {
     type PrimeOrderAction,
     clearPrimeAttention,
     PRIME_CANCEL_BY_HAND,
+    PRIME_ROAD_REASONS,
     PRIME_SETTLED_REASONS,
+    primeOnTheRoad,
     primeParcelUnwanted,
     primeStatusAction,
     type PrimeAttentionReason,
@@ -233,6 +235,12 @@ async function readAndApply(
     return counts;
 }
 
+/** Where Prime says the parcel is. A line without its status is no news about it, never "no status any more". */
+function reported(info: PrimeShipmentInfo, row: { shipment_status: string | null; step_code: string | null }): { status: string | null; step: string | null } {
+    if (info.shipmentStatus === null) return { status: row.shipment_status, step: info.stepCode ?? row.step_code };
+    return { status: info.shipmentStatus, step: info.stepCode ?? null };
+}
+
 async function applyInfo(
     db: ServiceDb,
     client: PrimeClient,
@@ -242,8 +250,7 @@ async function applyInfo(
     stepNames: Map<string, string>,
     now: string,
 ): Promise<Applied> {
-    const status = info.shipmentStatus ?? null;
-    const step = info.stepCode ?? null;
+    const { status, step } = reported(info, row);
     const order = row.orders;
     const newStatus = status !== row.shipment_status;
     // Judged on the amount Prime reports now, not on what we sent it.
@@ -266,6 +273,9 @@ async function applyInfo(
         patch = await deliveredPatch(client, row, status);
     } else if (result.kind === "flagged") {
         patch = { needs_attention: true, attention_reasons: withPrimeAttention(order.attention_reasons, result.reason) };
+    } else if (primeOnTheRoad(status, step)) {
+        // The driver went out again: «call the customer» or «coming back» is no longer true.
+        patch = withoutAttention(order.attention_reasons, PRIME_ROAD_REASONS);
     }
     if (patch) {
         const { data: written, error } = await db
@@ -478,8 +488,7 @@ async function readTakenInReturns(
         for (const info of infos) {
             const row = byCase.get(info.caseid);
             if (!row) continue;
-            const status = info.shipmentStatus ?? null;
-            const step = info.stepCode ?? null;
+            const { status, step } = reported(info, row);
             if (status === row.shipment_status && step === row.step_code) continue;
             const { error: rowError } = await db
                 .from("prime_shipments")
@@ -568,8 +577,7 @@ async function readAgainst(
         for (const info of infos) {
             const row = byCase.get(info.caseid);
             if (!row) continue;
-            const status = info.shipmentStatus ?? null;
-            const step = info.stepCode ?? null;
+            const { status, step } = reported(info, row);
             if (status === row.shipment_status && step === row.step_code) continue;
 
             const patch = contradicts(primeStatusAction(status, step)) ? withAttention(row.orders.attention_reasons, "delivery_wrong_status") : null;

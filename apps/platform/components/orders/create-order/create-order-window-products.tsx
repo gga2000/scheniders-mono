@@ -42,7 +42,7 @@ export function CreateOrderWindowProducts({ m }: { m: CreateOrderModel }) {
     const {
         t, orderType, formData, errors, updateField, setShowProductPicker, handleProductSelect, updateItem, removeItem,
         editingPriceIndex, setEditingPriceIndex, discount, setDiscount, shopFee, deliveryFee, setDeliveryFee,
-        includeDeliveryFee, setIncludeDeliveryFee, subtotal, actualDeliveryFee, total, prepaidHeard, confirmPrepaidHeard, setFormData, joinedAt, setItemNote,
+        includeDeliveryFee, setIncludeDeliveryFee, subtotal, actualDeliveryFee, total, prepaidHeard, confirmPrepaidHeard, setFormData, joinedAt, setItemNote, credit,
     } = m;
     const items = formData.items;
     const isTake = orderType === "take";
@@ -64,7 +64,9 @@ export function CreateOrderWindowProducts({ m }: { m: CreateOrderModel }) {
         setDiscount(discountForRule(next, subtotal, actualDeliveryFee));
     };
     /** The total typed by hand: lower is a discount, higher raises the product prices (lib/orders/order-total). */
-    const setOrderTotal = (wanted: number) => {
+    const setOrderTotal = (typed: number) => {
+        // The customer's credit comes off on top of what is agreed here.
+        const wanted = typed + credit.applied;
         const products = wanted - actualDeliveryFee;
         if (products > subtotal) {
             setFormData((f) => ({ ...f, items: linesForTotal(f.items, products) }));
@@ -269,6 +271,7 @@ export function CreateOrderWindowProducts({ m }: { m: CreateOrderModel }) {
                                 {[
                                     `${t("orderWindow.items.subtotal")} ${formatIQD(subtotal)}`,
                                     discount > 0 && `${t("orderWindow.items.discount")} ${formatIQDChange(-discount)}`,
+                                    credit.applied > 0 && `${t("credit.title")} ${formatIQDChange(-credit.applied)}`,
                                 ].filter(Boolean).join(" · ")}
                             </bdi>
                             {/* The delivery fee the customer pays on top, when the shop charges one. */}

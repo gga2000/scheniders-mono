@@ -95,6 +95,8 @@ import { Poster } from "./helpers/fit";
 import { useStoreBase } from "./helpers/store-context";
 import { whatsappCartLink } from "./helpers/whatsapp";
 import { useLoyaltyBalance } from "./helpers/loyalty-balance";
+import { SorryCreditLine } from "./helpers/sorry-credit-line";
+import { useSorryCredit } from "./helpers/use-sorry-credit";
 import { formatPrice } from "./helpers/format";
 import { returnWindowLabel } from "./helpers/promise-settings";
 import type { ClientSectionContext } from "./_types";
@@ -287,6 +289,7 @@ export function CheckoutFormRender({
   const removeItem = useCart((st) => st.removeItem);
   const updatePrice = useCart((st) => st.updatePrice);
   const setGovernorate = useCart((st) => st.setGovernorate);
+  const setCredit = useCart((st) => st.setCredit);
   // The store's delivery schedule (Menu stores): when it has open choices
   // the order needs one, and it is sent for the server to check again.
   const deliveryOptions = useDeliveryOptions(ctx.tenant.store_config_v2?.commerce?.delivery_schedule);
@@ -554,13 +557,21 @@ export function CheckoutFormRender({
     cfg: loyaltyCfg,
   });
   const pointsDiscount = pointsRedemption.discount_iqd;
-  const discountAmount = stackDiscounts(subtotal, [
+  // The shop's sorry credit goes last, as the server takes it.
+  const sorryCredit = useSorryCredit(tenantId, form.phone);
+  const { applied: discounts, total: discountAmount } = stackDiscounts(subtotal, [
     offerApplied,
     couponApplied,
     bundleApplied,
     referralAmount,
     pointsDiscount,
-  ]).total;
+    sorryCredit.applies,
+  ]);
+  const creditApplied = discounts[5] ?? 0;
+  // The order summary (its own section) shows the same total.
+  useEffect(() => {
+    setCredit(creditApplied);
+  }, [creditApplied, setCredit]);
   // Credited by the database on delivery, never at placement, on the order's
   // price — which is stored net of every discount (loyalty_order_changed).
   const pointsToEarn = computePointsEarned(subtotal - discountAmount, loyaltyCfg);
@@ -572,7 +583,7 @@ export function CheckoutFormRender({
   // an offer or a code changed since it loaded): once told, the shopper
   // agrees to the server's total with the next tap.
   const { agreed, setAgreed } = useAgreedTotal(
-    JSON.stringify([items, form.governorate_code, redeemPoints, normalizeReferralCode(referralCode)]),
+    JSON.stringify([items, form.governorate_code, redeemPoints, normalizeReferralCode(referralCode), creditApplied]),
   );
   const payTotal = agreed ? agreed.total : total;
   // The window the policy pages name, by the same rule (returnWindowDays).
@@ -826,6 +837,7 @@ export function CheckoutFormRender({
           subtotal,
           // The receipt's delivery line, as the server recorded it.
           delivery_fee: data.deliveryFee ?? null,
+          credit: data.credit ?? null,
           total: data.total ?? subtotal,
           ts: Date.now(),
         }),
@@ -1512,6 +1524,8 @@ export function CheckoutFormRender({
                 </div>
               </div>
             )}
+
+            <SorryCreditLine credit={sorryCredit} used={creditApplied} locale={locale} />
 
             {/* Primary CTA with running total. Stays focusable while pending
                 (aria-busy/aria-disabled) so focus isn't dropped mid-submit. */}

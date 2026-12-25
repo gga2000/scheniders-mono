@@ -15,42 +15,42 @@ import { useCloseOrder } from "@/hooks/use-close-order";
 
 const OrderDetailsModal = withOrderModalBoundary(
     "OrderDetailsModal",
-    dynamic(
+    () => dynamic(
         () => import("@/components/orders/order-details-modal").then(mod => ({ default: mod.OrderDetailsModal })),
         { loading: () => null, ssr: false }
     )
 );
 const ReturnsCockpitModal = withOrderModalBoundary(
     "ReturnsCockpitModal",
-    dynamic(
+    () => dynamic(
         () => import("@/components/returns/returns-cockpit-modal").then(mod => ({ default: mod.ReturnsCockpitModal })),
         { loading: () => null, ssr: false }
     )
 );
 const BarcodeScanner = withOrderModalBoundary(
     "BarcodeScanner",
-    dynamic(
+    () => dynamic(
         () => import("@/components/products/barcode-scanner").then(mod => ({ default: mod.BarcodeScanner })),
         { loading: () => null, ssr: false }
     )
 );
 const DuplicateComparisonModal = withOrderModalBoundary(
     "DuplicateComparisonModal",
-    dynamic(
+    () => dynamic(
         () => import("@/components/orders/duplicate-comparison-modal").then(mod => ({ default: mod.DuplicateComparisonModal })),
         { loading: () => null, ssr: false }
     )
 );
 const SplitOrderDialog = withOrderModalBoundary(
     "SplitOrderDialog",
-    dynamic(
+    () => dynamic(
         () => import("@/components/orders/split-order-dialog").then(mod => ({ default: mod.SplitOrderDialog })),
         { loading: () => null, ssr: false }
     )
 );
 const WhatsAppTemplatePanel = withOrderModalBoundary(
     "WhatsAppTemplatePanel",
-    dynamic(
+    () => dynamic(
         () => import("@/components/orders/whatsapp-template-panel").then(mod => ({ default: mod.WhatsAppTemplatePanel })),
         { loading: () => null, ssr: false }
     )
@@ -61,7 +61,7 @@ const OrderConfirmationCard = dynamic(
 );
 const CancellationReasonDialog = withOrderModalBoundary(
     "CancellationReasonDialog",
-    dynamic(
+    () => dynamic(
         () => import("@/components/orders/cancellation-reason-dialog").then(mod => ({ default: mod.CancellationReasonDialog })),
         { loading: () => null, ssr: false }
     )

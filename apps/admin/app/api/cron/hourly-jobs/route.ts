@@ -29,7 +29,8 @@ const PROBLEM_WORDS: Record<JobProblem["problem"], string> = {
  * at least 5 minutes after both). Every problem the staff bell
  * would show goes to Sentry, one issue per job and problem, one event per
  * hour while it lasts: a failed run of any active database job with what it
- * said (R3-WH-02), an hourly job that stopped or was never scheduled, paused shops the lift missed, and trials and months
+ * said (R3-WH-02), an hourly job that stopped or was never scheduled, every other
+ * database job that missed its own schedule (together, as one issue), paused shops the lift missed, and trials and months
  * the daily renewal job missed (lib/billing-check.ts; round 20: the renewal
  * runs on the platform and its Sentry monitor has never checked in, so a
  * missed run reached no one), and each kind of mismatch the money check finds
@@ -71,11 +72,20 @@ export async function GET(request: Request) {
       part("billing", checkBilling(supabase, nowMs), { trialsNotBilled: [], renewalsMissed: [] }),
       part("money", checkMoney(supabase), []),
       part("custom WhatsApp", checkCustomWhatsappAge(supabase, nowMs), []),
-      part("alerts", checkAlerts(supabase), []),
+      part("alerts", checkAlerts(supabase, nowMs), []),
       part("deleted shop files", removeDeletedShopFiles(supabase, { limit: DELETED_SHOP_FILES_PER_RUN }), { removed: 0, left: 0, stuck: 0 }),
     ]);
     const moneyGroups = moneyFaultsByKind(moneyIssues);
+    // When the database's scheduler itself stops, every job is late at once: one issue, not forty.
+    const late = jobs.filter(({ job, problem }) => problem === "stopped" && !isHourlyJob(job) && !isVercelJob(job));
+    if (late.length > 0) {
+      Sentry.captureException(new Error("Database jobs have stopped running"), {
+        fingerprint: ["hourly-job", "stopped", "database"],
+        extra: { jobs: late.map(({ job, last_run }) => `${job}, last run ${last_run}`) },
+      });
+    }
     for (const { job, problem, last_run, message } of jobs) {
+      if (late.some((l) => l.job === job)) continue;
       Sentry.captureException(new Error(`${isVercelJob(job) ? "Platform job" : isHourlyJob(job) ? "Hourly job" : "Database job"} ${job} ${isVercelJob(job) && problem === "stopped" ? "has stopped running" : PROBLEM_WORDS[problem]}`), {
         fingerprint: ["hourly-job", problem, job],
         extra: { last_run, message },

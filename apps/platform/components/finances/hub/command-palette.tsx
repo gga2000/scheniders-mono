@@ -176,12 +176,12 @@ export function CommandPalette({ onChangeTab, onApplyPreset, onExport, onPrint }
                                                             onClick={() => onSelect(a)}
                                                             className={cn(
                                                                 "w-full flex items-center gap-3 px-2.5 py-2 rounded-lg text-left transition-colors",
-                                                                isActive ? "bg-violet-500/10 text-foreground" : "text-foreground/90 hover:bg-[var(--background)]"
+                                                                isActive ? "bg-slate-500/10 text-foreground" : "text-foreground/90 hover:bg-[var(--background)]"
                                                             )}
                                                         >
                                                             <Icon className={cn(
                                                                 "w-3.5 h-3.5 shrink-0",
-                                                                isActive ? "text-violet-600 dark:text-violet-400" : "text-muted"
+                                                                isActive ? "text-slate-600 dark:text-slate-400" : "text-muted"
                                                             )} />
                                                             <span className="flex-1 text-[13px]">{a.label}</span>
                                                         </button>
