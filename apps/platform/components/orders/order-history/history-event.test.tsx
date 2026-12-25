@@ -61,4 +61,20 @@ describe("HistoryEvent", () => {
         show(status, true);
         expect(screen.getByText(/orders\.history\.stayed/)).toBeDefined();
     });
+
+    it("says how a returned piece came back, and when that was taken back", () => {
+        const piece: ActivityEvent = { kind: "piece", id: "p1", at: AT, actor: "Noor", actorKind: "staff", undone: false, item: "Envoy", qty: 2, condition: "sealed", note: null };
+        show(piece, true);
+        expect(screen.getByText("orders.history.piece.received")).toBeDefined();
+        expect(screen.getByText("intake.condition.sealed")).toBeDefined();
+        expect(screen.getByText("Envoy × 2")).toBeDefined();
+        cleanup();
+        show({ ...piece, condition: "missing" }, true);
+        expect(screen.getByText("orders.history.piece.missing")).toBeDefined();
+        expect(screen.queryByText("intake.condition.missing")).toBeNull();
+        cleanup();
+        show({ ...piece, undone: true, condition: "missing" }, true);
+        expect(screen.getByText("orders.history.piece.undone")).toBeDefined();
+        expect(screen.getByText("intake.condition.missing")).toBeDefined();
+    });
 });

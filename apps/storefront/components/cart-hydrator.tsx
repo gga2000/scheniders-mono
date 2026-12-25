@@ -1,13 +1,13 @@
 "use client";
 
 import { useEffect } from "react";
-import { useCart } from "@/lib/cart-store";
+import { followOtherTabs, loadSavedCart } from "@/lib/cart-store";
 
 /**
  * The cart store is persisted with `skipHydration`, so it starts empty on both
  * the server and the first client render (no hydration mismatch in cart-derived
  * sections). This component triggers the one-time rehydrate from localStorage
- * after mount, populating the cart post-hydration.
+ * after mount, populating the cart post-hydration, and follows the store's other tabs.
  *
  * It also starts the added product's flight into the cart, once the page is idle:
  * the first view never carries it.
@@ -17,7 +17,8 @@ import { useCart } from "@/lib/cart-store";
  */
 export function CartHydrator() {
   useEffect(() => {
-    void useCart.persist.rehydrate();
+    loadSavedCart();
+    return followOtherTabs();
   }, []);
   useEffect(() => {
     let stop: (() => void) | undefined;

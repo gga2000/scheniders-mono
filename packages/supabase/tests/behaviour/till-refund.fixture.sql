@@ -15,7 +15,8 @@ CREATE TABLE public.after_sale_adjustments (tenant_id uuid, order_id uuid, kind 
 CREATE TABLE public.after_sale_items (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(), tenant_id uuid, order_id uuid NOT NULL, original_order_id uuid, direction text, original_line_index integer,
   product_id uuid, variant_id uuid, name text, variant_name text, unit_price integer, qty integer, amount integer, expects_back boolean,
-  condition text, disposition text, received_at timestamptz, received_by text, inspected_note text);
+  condition text, disposition text, received_at timestamptz, received_by text, inspected_note text, settled_at timestamptz
+);
 CREATE TABLE public.inventory_ledger (tenant_id uuid, product_id uuid, variant_id uuid, order_id uuid, delta_reserved integer, delta_stock integer, delta_open_box integer, reason text);
 CREATE TABLE public.write_requests (tenant_id uuid, request_id uuid, kind text, result jsonb, created_at timestamptz DEFAULT now(), PRIMARY KEY (tenant_id, request_id, kind));
 CREATE FUNCTION public.has_tenant_permission(uuid, text) RETURNS boolean LANGUAGE sql STABLE AS $$ SELECT false $$;

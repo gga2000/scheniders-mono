@@ -109,7 +109,7 @@ export function matchPrimeStatement(
 }
 
 /** Order statuses that say the parcel did not reach the customer. */
-const NOT_DELIVERED = new Set(["rejected", "return_pending", "cancelled"]);
+const NOT_DELIVERED = new Set(["rejected", "return_pending", "cancelled", "refund_failed"]);
 
 /**
  * Prime paid for a parcel (it collected cash) while our order says it was
