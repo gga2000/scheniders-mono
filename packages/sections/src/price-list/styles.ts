@@ -1,20 +1,42 @@
+import type { PriceListLook } from "@scheniders/shared";
 import { LATTICE } from "./lattice";
+import { BOW_CSS } from "./looks/bow";
+import { BRAND_CSS } from "./looks/brand";
+import { DAFTAR_CSS } from "./looks/daftar";
+import { GALLERY_CSS } from "./looks/gallery";
+import { HILLS_CSS } from "./looks/hills";
+import { KASHI_CSS } from "./looks/kashi";
+import { LED_CSS } from "./looks/led";
+import { MAGAZINE_CSS } from "./looks/magazine";
+import { NIGHTS_CSS } from "./looks/nights";
+import { SADU_CSS } from "./looks/sadu";
+import { STAMPS_CSS } from "./looks/stamps";
+import { SUFRA_CSS } from "./looks/sufra";
+import { VELVET_CSS } from "./looks/velvet";
+import { svgUrl } from "./svg";
 
-// The three looks of the price list, as text: the page and the merchant app
-// put it in a <style>, and the picture carries it inside itself while it is
-// turned into a file (apps/platform/lib/element-picture.ts). Every size is in
-// px of a 390 wide phone or a 1080 x 1350 picture.
+// The looks of the price list, as text: the store's page puts the list's own
+// in a <style>, the merchant app all of them, since it draws every look for
+// the shop to pick from. Every size is in px of a 390 wide phone or a
+// 1080 x 1350 picture. The first three have their own markup and are here; the
+// rest share one and are in ./looks.
+//
+// In those (list-page.tsx, list-picture.tsx) a price has the look's size
+// (--most) as long as it fits its place (--room), and less when it has more
+// digits (--n) than that. --digit is how wide one is in the look's face, in
+// ems; --around, in digits, what is drawn on both sides of a price.
 //
 // The faces come from fonts.ts as CSS variables. Rows run the reading way by
-// the `direction` of .pl, never by the document's.
-
-/** A drawing as a background a style can hold. */
-const svgUrl = (svg: string): string => `url("data:image/svg+xml,${svg.replace(/[<>#%]/g, encodeURIComponent)}")`;
+// the `direction` of .pl, never by the document's, and .pl sets every other
+// inherited part of its lettering, so a drawing is the same wherever it sits.
+// Lines start at one side whatever they are written in: an English name in an
+// Arabic list too, which `start` would set on the other.
 
 const SHARED = `
 .pl-pic,.pl-pic *{box-sizing:border-box;margin:0}
-.pl{position:relative;isolation:isolate;overflow:hidden;font-synthesis:none;-webkit-font-smoothing:antialiased}
+.pl{position:relative;isolation:isolate;overflow:hidden;font-size:16px;font-weight:400;line-height:1.5;letter-spacing:normal;text-align:left;font-synthesis:none;-webkit-font-smoothing:antialiased}
 .pl[data-reading=rtl]{direction:rtl}
+.pl:where([data-reading=rtl]){text-align:right}
 .pl[data-reading=ltr]{direction:ltr}
 .pl svg{display:block;flex:none}
 .pl dialog{direction:ltr}
@@ -25,7 +47,7 @@ const SHARED = `
 .pl-num{direction:ltr;unicode-bidi:isolate;font-variant-numeric:lining-nums tabular-nums;white-space:nowrap}
 .pl-price,.pl-price>span{unicode-bidi:isolate}
 .pl-was{text-decoration:line-through;text-decoration-thickness:from-font;opacity:.62}
-.pl[data-reading=rtl] .pl-was{margin-right:.45em}
+.pl[data-reading=rtl] .pl-was{margin-right:.45em;text-align:right}
 .pl[data-reading=ltr] .pl-was{margin-left:.45em}
 .pl-from{font-size:.55em;font-weight:500;opacity:.75;margin-inline-end:.3em}
 .pl-name,.pl-detail{overflow:hidden;text-overflow:ellipsis;unicode-bidi:plaintext}
@@ -35,6 +57,7 @@ const SHARED = `
 .pl-logo{flex:none;border-radius:50%;object-fit:contain;background:#fffdf8}
 .pl-letter{display:grid;place-items:center;width:100%;height:100%;font-size:3.2em;opacity:.55}
 .pl-out .pl-price{text-decoration:line-through}
+.pl-out .pl-from{display:none}
 .pl-phone{min-height:100%;padding-bottom:104px}
 .pl-pic{width:1080px;height:1350px}
 .pl-qr svg{display:block;width:100%;height:100%}
@@ -46,6 +69,8 @@ const SHARED = `
 .pl-step button:disabled{opacity:.35;cursor:default}
 .pl-pick{display:grid;place-items:center;min-width:40px;height:40px;font-size:18px;font-weight:800;font-variant-numeric:tabular-nums}
 .pl-gone{font-size:15px;font-weight:600;opacity:.75;white-space:nowrap}
+.pl-lock{display:flex;align-items:center;gap:8px;margin-top:12px}
+.pl-line .pl-price{font-size:min(var(--most),calc(var(--room)/((var(--n) + var(--around,0))*var(--digit))));white-space:nowrap}
 .pl-bar{position:fixed;z-index:20;left:0;right:0;bottom:0;padding:0 14px calc(14px + env(safe-area-inset-bottom));max-width:520px;margin:auto}
 .pl-bar>*{display:flex;align-items:center;gap:12px;width:100%;height:58px;padding:0 18px;border-radius:18px;font-weight:800;font-size:20px;animation:pl-rise .4s cubic-bezier(.2,.9,.3,1.1) both}
 .pl[data-reading=rtl] .pl-total{margin-right:auto}
@@ -63,7 +88,6 @@ const MENU = `
 .pl-menu .pl-top{display:flex;align-items:center;gap:.25em}
 .pl-menu .pl-sub{display:flex;align-items:center;color:#7a5c4d}
 .pl-menu .pl-sub i{flex:1;border-top:1px solid #cdb79c}
-.pl-menu[data-reading=rtl],.pl-poster[data-reading=rtl]{text-align:right}
 .pl-menu .pl-was{color:#8d7363;font-weight:400;opacity:1;text-decoration-color:#b99f84}
 .pl-menu.pl-phone .pl-hero{height:206px;background:#1f120d}
 .pl-menu.pl-phone .pl-hero img{width:100%;height:100%;object-fit:cover;display:block}
@@ -104,7 +128,7 @@ const MENU = `
 
 /** «الشناشيل»: every product in its own arched window. */
 const SHANASHEEL = `
-.pl-shanasheel{background:#611c2b ${svgUrl(`<svg xmlns='http://www.w3.org/2000/svg' width='66' height='66'>${LATTICE}</svg>`)} 50% 0/66px 66px;color:#f6e3c5;font-family:var(--pl-beiruti),var(--pl-beiruti-latin),"Noto Sans Arabic",sans-serif}
+.pl-shanasheel{background:#611c2b ${svgUrl([66, 66, LATTICE])} 50% 0/66px 66px;color:#f6e3c5;font-family:var(--pl-beiruti),var(--pl-beiruti-latin),"Noto Sans Arabic",sans-serif}
 .pl-shanasheel .pl-top{text-align:center;display:flex;flex-direction:column;align-items:center}
 .pl-shanasheel .pl-shop{font-family:var(--pl-rakkas),var(--pl-rakkas-latin),serif;font-weight:400;color:#ffd29a}
 .pl-shanasheel .pl-sub{font-weight:600;word-spacing:.1em}
@@ -220,4 +244,24 @@ const POSTER = `
 .pl-poster.pl-pic [data-span="6"] .pl-round{width:min(149cqh,580px);inset-inline-end:-58px}
 `;
 
-export const PRICE_LIST_CSS = `${SHARED}${MENU}${SHANASHEEL}${POSTER}.pl-lock{display:flex;align-items:center;gap:8px;margin-top:12px}`;
+const LOOKS: Record<PriceListLook, string> = {
+  menu: MENU,
+  shanasheel: SHANASHEEL,
+  poster: POSTER,
+  hills: HILLS_CSS,
+  kashi: KASHI_CSS,
+  stamps: STAMPS_CSS,
+  magazine: MAGAZINE_CSS,
+  bow: BOW_CSS,
+  led: LED_CSS,
+  sadu: SADU_CSS,
+  daftar: DAFTAR_CSS,
+  velvet: VELVET_CSS,
+  sufra: SUFRA_CSS,
+  nights: NIGHTS_CSS,
+  brand: BRAND_CSS,
+  gallery: GALLERY_CSS,
+};
+
+/** What a page that draws these looks needs in a <style>. */
+export const priceListCss = (...looks: readonly PriceListLook[]): string => SHARED + looks.map((look) => LOOKS[look]).join("");
