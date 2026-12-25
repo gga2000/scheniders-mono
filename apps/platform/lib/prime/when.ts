@@ -2,6 +2,8 @@ import type { Locale } from "@/lib/i18n";
 import { formatTime } from "@/lib/order-format-utils";
 import { formatBaghdadShortDate } from "@/lib/customer-format";
 import { addDaysToDayKey, baghdadDayKey, toBaghdadDayKey } from "@/lib/order-window";
+import { primeReasonIsUnknownCode } from "@/lib/prime/reasons";
+import type { PrimeReasonNote } from "@/lib/prime/track";
 
 type Translate = (key: string, vars?: Record<string, string | number>) => string;
 
@@ -20,11 +22,22 @@ export function primeWhen(iso: string, t: Translate, language: Locale, now: numb
     return `${formatBaghdadShortDate(iso, language, new Date(now))} · ${time}`;
 }
 
-/** Prime's reason as one line under the parcel: "Prime: customer not answering", "Prime: travelling · put off to 2026-11-06". */
-export function primeReasonText(note: { reason: string | null; until: string | null } | null, t: Translate): string | null {
+/**
+ * Prime's answer in words: "customer not answering", "travelling · put off to
+ * 2026-11-06". A code we have no label for yet says «سبب ما نعرفه», never the
+ * code itself.
+ */
+export function primeReasonWords(note: PrimeReasonNote | null, t: Translate): string | null {
     if (!note) return null;
-    const parts = [note.reason, note.until ? t("orders.prime.postponedUntil", { date: note.until }) : null].filter((p): p is string => p !== null);
-    return parts.length > 0 ? t("orders.prime.primeSays", { reason: parts.join(" · ") }) : null;
+    const reason = note.reason !== null && primeReasonIsUnknownCode(note.reason) ? t("prime.reason.unknown") : note.reason;
+    const parts = [reason, note.until ? t("orders.prime.postponedUntil", { date: note.until }) : null].filter((p): p is string => p !== null);
+    return parts.length > 0 ? parts.join(" · ") : null;
+}
+
+/** Prime's answer as one line under the parcel: "Prime: customer not answering". */
+export function primeReasonText(note: PrimeReasonNote | null, t: Translate): string | null {
+    const reason = primeReasonWords(note, t);
+    return reason === null ? null : t("orders.prime.primeSays", { reason });
 }
 
 /** A day Prime named (YYYY-MM-DD) in words: «اليوم», «باجر», else the date like everywhere in the app. */
