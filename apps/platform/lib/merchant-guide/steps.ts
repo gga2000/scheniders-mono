@@ -39,6 +39,9 @@ export interface GuideStepPlace extends GuideStepLabels {
 
 export const STORE_EDITOR_PATH = "/store/edit";
 
+/** The wall of looks: the guide's look card leaves it to the wall (merchant-guide.tsx). */
+export const STORE_LOOKS_PATH = "/store/looks";
+
 /** The basics steps that happen on a page; the shop step happens on the card. */
 export type PagedFoundationStep = Exclude<FoundationStep, "shop">;
 

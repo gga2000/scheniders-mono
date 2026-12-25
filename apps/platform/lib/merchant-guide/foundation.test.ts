@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { StoreConfigV2 } from "@scheniders/shared";
-import { canRevisit, cardBefore, foundationDoneCount, foundationStatus, hasShopDetails, nextFoundationStep, withProductKept } from "./foundation";
+import { canRevisit, cardBefore, foundationDoneCount, foundationStatus, hasShopDetails, lookCardDue, nextFoundationStep, withProductKept } from "./foundation";
 
 function config(parts: {
     name?: string;
@@ -104,20 +104,38 @@ describe("cardBefore: «رجوع» on every card (Ali, 29 Nov)", () => {
         expect(cardBefore("shop", { logoLater: false, practiceDone: false })).toBe("welcome");
     });
 
-    it("retraces shop, product, practice, open, and never skips a done practice (Ali, 16 Dec)", () => {
-        expect(cardBefore("product", plain)).toBe("shop");
+    it("retraces shop, look, product, practice, open, and never skips a done practice (Ali, 16 Dec)", () => {
+        expect(cardBefore("look", plain)).toBe("shop");
+        expect(cardBefore("product", plain)).toBe("look");
         expect(cardBefore("practice", { logoLater: false, practiceDone: false })).toBe("product");
         expect(cardBefore("open", { logoLater: false, practiceDone: false })).toBe("practice");
         expect(cardBefore("open", plain)).toBe("practice");
     });
 
-    it("with the logo put off, the logo card comes after the product's practice and goes back to it", () => {
+    it("with the logo put off, the logo and its look come after the product's practice and go back to it", () => {
         const later = { logoLater: true, practiceDone: true };
         expect(cardBefore("shop", later)).toBe("practice");
-        expect(cardBefore("open", later)).toBe("shop");
-        // Before the product and its practice, the shop step is still the first one.
+        expect(cardBefore("look", later)).toBe("shop");
+        expect(cardBefore("open", later)).toBe("look");
+        // Before the product and its practice, the shop step is still the first one, and no look was asked yet.
         expect(cardBefore("shop", { logoLater: true, practiceDone: false })).toBe("welcome");
         expect(cardBefore("product", { logoLater: true, practiceDone: false })).toBe("shop");
+    });
+});
+
+describe("lookCardDue: the look right after the logo (Ali's vote, 25 Dec)", () => {
+    it("comes once the shop has its name and logo, until a look is picked or kept", () => {
+        expect(lookCardDue({ shop: false, product: false, open: false }, false)).toBe(false);
+        expect(lookCardDue({ shop: true, product: false, open: false }, false)).toBe(true);
+        expect(lookCardDue({ shop: true, product: false, open: false }, true)).toBe(false);
+    });
+
+    it("comes after a logo that was put off too, whatever else is done by then", () => {
+        expect(lookCardDue({ shop: true, product: true, open: false }, false)).toBe(true);
+    });
+
+    it("never asks a shop its customers already see", () => {
+        expect(lookCardDue({ shop: true, product: true, open: true }, false)).toBe(false);
     });
 });
 
