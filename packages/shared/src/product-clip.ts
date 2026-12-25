@@ -2,7 +2,7 @@
  * A product's short clip (products.clip): a few seconds of video that play
  * inside the product's photo, in the cards and on the product page. The file
  * is `<tenant_id>/<uuid>.mp4` in the public product-clips bucket; the database
- * ties the folder to the product's own shop (20261224194500_product_clips.sql).
+ * ties the folder to the product's own shop (20261225074805_product_clips.sql).
  */
 
 import { z } from "zod";
