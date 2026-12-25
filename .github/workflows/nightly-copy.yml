@@ -14,7 +14,7 @@ on:
   workflow_dispatch:
   pull_request:
     branches: [main]
-    paths: ["scripts/backup/**", ".github/workflows/nightly-copy.yml"]
+    paths: ["scripts/backup/**", "packages/e2e/stack/**", ".github/workflows/nightly-copy.yml"]
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -80,3 +80,13 @@ jobs:
           PGHOST: localhost
           PGUSER: postgres
           PGPASSWORD: throwaway
+
+  bring-back:
+    name: bring a copy back into an empty Supabase
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - *checkout
+      - *tools
+      - run: scripts/backup/test-bring-back.sh

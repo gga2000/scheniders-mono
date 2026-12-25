@@ -21,6 +21,7 @@ drop role if exists copy_reader; create role copy_reader superuser login passwor
 create table cron.job (jobname text, schedule text, command text, active bool);
 insert into cron.job values ('tidy', '0 1 * * *', 'select 1', true);
 create table vault.secrets (secret text); insert into vault.secrets values ('must not be copied');
+create view vault.decrypted_secrets as select 'signing key' as name, E'it''s\na secret' as decrypted_secret, null::text as description;
 create table auth.users (id int primary key, email text); insert into auth.users values (1, 'owner@example.com');
 create table public.tenants (id int primary key, name text); insert into public.tenants values (1, 'متجر');
 create table public.products (id int primary key, price numeric); insert into public.products values (1, 25000);
@@ -53,7 +54,8 @@ sum="select md5(string_agg(o::text, '|' order by id)) from public.orders o"
 [ "$(psql -At -d copy_live -c "$sum")" = "$(psql -At -d copy_back -c "$sum")" ] || fail "orders differ"
 [ "$(psql -At -d copy_back -c "select count(*) from pg_policies")" = 1 ] || fail "access rule missing"
 psql -At -d copy_back -c "select to_regclass('vault.secrets') is null" | grep -q t || fail "vault was copied"
-grep -q tidy "$work/db/timed-jobs.csv" || fail "timed jobs missing"
+grep -q "cron.schedule('tidy'" "$work/db/timed-jobs.sql" || fail "timed jobs missing"
+grep -q "create_secret('it''s" "$work/db/vault-secrets.sql" || fail "vault secrets missing"
 photo=$(find "$work/store/copies/files" -name 'صورة*')
 [ "$(age -d -i "$work/key.txt" "$photo")" = "second photo" ] || fail "photo differs"
 find "$work/store/copies/files" | grep -q vault_backups && fail "shop copies should be skipped"

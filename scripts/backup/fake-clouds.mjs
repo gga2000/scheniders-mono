@@ -1,11 +1,11 @@
-// Stand-ins for Supabase storage and the outside store, for test.sh only.
-//   node fake-clouds.mjs <port> <store-folder>
+// Stand-ins for Supabase storage and the outside store, for the tests here only.
+//   node fake-clouds.mjs <port> <store-folder> [<address of a real storage server> <its key>]
 import { createHash } from "node:crypto";
 import { createServer } from "node:http";
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 
-const [port, root] = process.argv.slice(2);
+const [port, root, realStorage, realKey] = process.argv.slice(2);
 const md5 = (bytes) => createHash("md5").update(bytes).digest("hex");
 const uploads = {
     "product-images": { "shop/a photo.webp": "first photo", "shop/صورة.webp": "second photo" },
@@ -25,6 +25,16 @@ const walk = (dir) =>
         ? readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(join(dir, e.name)) : [join(dir, e.name)]))
         : [];
 
+// The hosted gateway swaps an sb_secret_ key for the older kind before storage sees it.
+async function passOn(request, body, response) {
+    const answer = await fetch(`${realStorage}${request.url}`, {
+        method: request.method,
+        headers: { apikey: realKey, Authorization: `Bearer ${realKey}`, "Content-Type": request.headers["content-type"] ?? "" },
+        body: body.length ? body : undefined,
+    });
+    response.writeHead(answer.status).end(Buffer.from(await answer.arrayBuffer()));
+}
+
 createServer((request, response) => {
     const url = new URL(request.url, "http://x");
     const path = decodeURIComponent(url.pathname);
@@ -32,6 +42,7 @@ createServer((request, response) => {
     request.on("data", (chunk) => chunks.push(chunk));
     request.on("end", () => {
         const storage = path.match(/^\/storage\/v1\/(.*)$/)?.[1];
+        if (storage && realStorage) return void passOn(request, Buffer.concat(chunks), response);
         if (storage === "bucket") return response.end(JSON.stringify(Object.keys(uploads).map((id) => ({ id }))));
         if (storage?.startsWith("object/list-v2/")) {
             return response.end(JSON.stringify({ objects: list(storage.slice(15)), hasNext: false }));

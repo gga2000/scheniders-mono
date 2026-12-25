@@ -41,13 +41,19 @@ The key that opens the copies is not in GitHub or Cloudflare. Ali holds it. With
 
 ### Bring back the outside copy
 
-Always into a new, empty Supabase project, never over the live one.
+Always into a new, empty Supabase project, never over the live one: the script refuses the live project and any project that holds data. `scripts/backup/test-bring-back.sh` does the whole round on Supabase's own servers in Docker, also on every PR that touches it.
 
-1. Download `db/daily/<night>.tar.age` from R2 and open it: `age -d -i key.txt <night>.tar.age | tar -xf -`. It holds `db.dump`, `roles.sql`, `timed-jobs.csv`, `live-update-rules.csv` and `rows-per-table.tsv`.
-2. In the new project turn on the same extensions, then `pg_restore --no-owner -d "<new project address>" db/db.dump`. Errors about things Supabase already made are expected. Compare the row counts with `rows-per-table.tsv`.
-3. Put the timed jobs back from `timed-jobs.csv` with `cron.schedule`, and the rules on `realtime.messages` from `live-update-rules.csv` with `create policy`.
-4. Files are `files/<bucket>/<name>@<fingerprint>.age`: open each with `age -d` and upload it to the same bucket and name.
-5. Enter again by hand: Supabase Vault secrets, sign-in settings, edge functions, and the new project's address and keys in Vercel.
+1. Download `db/daily/<night>.tar.age` and the whole `files/` folder from R2, on a private computer. Open the first: `age -d -i key.txt <night>.tar.age | tar -xf -`. That gives a `db` folder.
+2. Set `TARGET_DB_URL` (new project, Connect, Session pooler, signs in the password written as codes), `TARGET_SUPABASE_URL` and `TARGET_KEY` (a secret key of the new project). Then, with the Postgres 17 tools:
+
+   ```
+   scripts/backup/bring-back.sh db files key.txt
+   ```
+
+   It puts back the database, logins, access rights, Vault secrets, live-update rules, photos and files, and checks each against the copy. It ends with an error and a list if anything is missing.
+3. By hand: sign-in settings, edge functions with their secrets, and the new project's address and keys in Vercel. Everyone signs in again with their old password. Shop copies in `vault_backups` are not in the outside copy.
+4. Check the addresses the database itself calls (`chat_push_config`): they still point at the old project.
+5. Last, start the timed jobs: `psql "$TARGET_DB_URL" -f db/timed-jobs.sql`. They message customers, so never on a practice project.
 
 ## Edge functions
 

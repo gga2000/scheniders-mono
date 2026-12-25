@@ -54,11 +54,21 @@ mkdir "$work/db"
 pg_dump "$SOURCE_DB_URL" --format=custom --file="$work/db/db.dump" \
   --exclude-schema='(extensions|graphql|graphql_public|net|pgbouncer|realtime|vault|cron)' 2>"$work/dump.log"
 pg_dumpall --dbname="$SOURCE_DB_URL" --roles-only --no-role-passwords >"$work/db/roles.sql" 2>>"$work/dump.log"
-psql "$SOURCE_DB_URL" -qAt -v ON_ERROR_STOP=1 \
-  -c "copy (select jobname, schedule, command, active from cron.job order by jobname) to stdout csv header" >"$work/db/timed-jobs.csv" 2>>"$work/dump.log"
-# Our own access rules on Supabase's live-update tables, which are left out above.
-psql "$SOURCE_DB_URL" -qAt -v ON_ERROR_STOP=1 \
-  -c "copy (select * from pg_policies where schemaname = 'realtime' order by policyname) to stdout csv header" >"$work/db/live-update-rules.csv" 2>>"$work/dump.log"
+# What lives in the schemas left out but is ours: the timed jobs, the access
+# rules on Supabase's live-update tables, and the vault's secrets. Written as
+# statements that put them back.
+write() { psql "$SOURCE_DB_URL" -qAt -v ON_ERROR_STOP=1 -c "$2" >"$work/db/$1" 2>>"$work/dump.log"; }
+write timed-jobs.sql "
+  select format('select cron.alter_job(cron.schedule(%L, %L, %L), active := %L);', jobname, schedule, command, active)
+  from cron.job order by jobname"
+write live-update-rules.sql "
+  select format('create policy %I on %I.%I as %s for %s to %s', policyname, schemaname, tablename, permissive, cmd,
+                (select string_agg(quote_ident(r), ', ') from unnest(roles) r))
+         || coalesce(' using (' || qual || ')', '') || coalesce(' with check (' || with_check || ')', '') || ';'
+  from pg_policies where schemaname = 'realtime' order by policyname"
+write vault-secrets.sql "
+  select format('select vault.create_secret(%L, %L, %L);', decrypted_secret, name, description)
+  from vault.decrypted_secrets order by name"
 
 step="bring the database copy back on this machine"
 psql "$CHECK_DB_URL" -q -c 'create schema if not exists extensions' >/dev/null
@@ -77,12 +87,7 @@ pg_restore --data-only --file=- "$work/db/db.dump" | awk '
   table && $0 == "\\." { table = ""; next }
   table { rows[table]++ }
   END { for (t in rows) print t "\t" rows[t] }' | LC_ALL=C sort >"$work/db/rows-per-table.tsv"
-psql "$CHECK_DB_URL" -qAt -F $'\t' -v ON_ERROR_STOP=1 -c "
-  select n.nspname || '.' || c.relname,
-         (xpath('/row/n/text()', query_to_xml(format('select count(*) n from %I.%I', n.nspname, c.relname), false, true, '')))[1]::text
-  from pg_class c join pg_namespace n on n.oid = c.relnamespace
-  where c.relkind = 'r' and n.nspname not in ('pg_catalog', 'information_schema', 'extensions')" |
-  LC_ALL=C sort >"$work/back.tsv"
+psql "$CHECK_DB_URL" -qAt -F $'\t' -v ON_ERROR_STOP=1 -f "$here/rows-per-table.sql" | LC_ALL=C sort >"$work/back.tsv"
 missing=$(LC_ALL=C comm -23 "$work/db/rows-per-table.tsv" "$work/back.tsv" | cut -f1)
 if [ -n "$missing" ]; then
   echo "These tables did not come back complete: ${missing//$'\n'/, }" >&2
