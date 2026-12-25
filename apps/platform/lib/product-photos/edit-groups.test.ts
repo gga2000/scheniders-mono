@@ -6,7 +6,8 @@ const NOW = Date.parse("2026-12-25T09:00:00Z");
 const ago = (minutes: number) => new Date(NOW - minutes * 60_000).toISOString();
 const row = (id: string, over: Partial<PhotoTry> = {}): PhotoTry => ({
     id, product_id: "p1", source_url: "own.jpg", replaces_url: "own.jpg", background: "studio", status: "working", result_url: null, failure: null,
-    created_at: ago(1), finished_at: null, kept_at: null, ...over,
+    created_at: ago(1), finished_at: null, kept_at: null, price_iqd: 0,
+    look: "clean", words: null, side_url: null, set_id: null, in_set: false, ...over,
 });
 const ready = (id: string, over: Partial<PhotoTry> = {}) => row(id, { status: "ready", result_url: `${id}.png`, finished_at: ago(0), ...over });
 const failed = (id: string, over: Partial<PhotoTry> = {}) => row(id, { status: "failed", failure: "error", finished_at: ago(0), ...over });
@@ -55,6 +56,19 @@ describe("tries of one photo", () => {
         const slow = ready("slow", { product_id: "p2", created_at: ago(3), finished_at: ago(1) });
         const quick = ready("quick", { product_id: "p3", created_at: ago(2), finished_at: ago(1.5) });
         expect(groups(slow, quick).map((g) => g.productId)).toEqual(["p3", "p2"]);
+    });
+});
+
+describe("photos of a set", () => {
+    it("are no tries of the photo to choose from here, but a clean one that was used counts", () => {
+        expect(groups(ready("a", { set_id: "s", in_set: true }), ready("b", { set_id: "s", look: "oud" }))).toEqual([]);
+        const used = ready("a", { set_id: "s", status: "kept", created_at: ago(60), kept_at: ago(30) });
+        expect(groups(used, ready("c"))[0]).toMatchObject({ replaces: "a.png" });
+    });
+
+    it("are left alone when a photo made alone is decided", () => {
+        const list = [ready("alone"), ready("one", { set_id: "s" }), ready("beside", { set_id: "s", look: "oud", status: "kept", kept_at: ago(3) })];
+        expect(afterDecision(list, "alone", "keep", ago(0)).map((r) => r.status)).toEqual(["kept", "ready", "kept"]);
     });
 });
 

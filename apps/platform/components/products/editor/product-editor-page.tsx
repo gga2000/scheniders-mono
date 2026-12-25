@@ -1,17 +1,20 @@
 "use client";
 
 import { pricePerUnit, productSoldBy } from "@scheniders/shared";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useProductEditor, type EditorInvalidField, type EditorRefusal } from "@/hooks/use-product-editor";
 import { useSupplyRecipeUses } from "@/hooks/use-supply-recipe-uses";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
+import { usePhotosOffered } from "@/hooks/use-photo-edits";
 import { useTenant } from "@/hooks/use-tenant";
 import { useStorefrontUrl } from "@/hooks/use-storefront-url";
 import { useStoreLooks } from "@/hooks/use-store-looks";
 import { LOOKS_THAT_DRAW_SIZES } from "@/lib/store-templates/size-looks";
 import { useAuth } from "@/components/auth/auth-provider";
 import { useGuideSetup } from "@/components/merchant-guide/guide-setup-store";
+import { makePhotosPath } from "@/lib/product-photos/links";
 import type { Product } from "@/types/product";
 import { ProductEditorHeader } from "./product-editor-header";
 import { ProductMainCard } from "./product-main-card";
@@ -158,11 +161,11 @@ export function ProductEditorPage({ product, mode, defaultIsSupply = false, read
     const priceToCheck =
         !formData.is_supply && formData.price > 0 && unitPrice < 1000 && smallPriceOk !== formData.price && (mode === "create" || editor.changedFields.includes("price"));
     /** `next`: a new product is added and the page clears for the one after it (shops add several in a row). */
-    const saveAll = async (next = false) => {
+    const saveAll = async (next = false): Promise<boolean> => {
         if (priceToCheck) {
             setPriceAsked(true);
             document.getElementById("product-price")?.scrollIntoView({ behavior: "smooth", block: "center" });
-            return;
+            return false;
         }
         setPriceAsked(false);
         // A new product's photos and specs go under the id the save makes, before its edit page opens.
@@ -171,7 +174,7 @@ export function ProductEditorPage({ product, mode, defaultIsSupply = false, read
             const saved = await editor.save({ afterCreate: async (id) => (heldSent = await sendHeld(id)), next });
             // A held photo or spec that did not go up opens the new product (the toast says what to add again)
             // instead of being cleared away for the next one.
-            if (!saved || !next || !heldSent) return;
+            if (!saved || !next || !heldSent) return saved;
             photos.clear();
             specs.clear();
             // The part the last product used stays open for the next one (shops fill the same specs for each perfume).
@@ -179,9 +182,19 @@ export function ProductEditorPage({ product, mode, defaultIsSupply = false, read
             moreRows.openRows.forEach((id) => !parts.includes(id) && moreRows.close(id));
             window.scrollTo({ top: 0, behavior: "smooth" });
             document.getElementById("product-name")?.focus({ preventScroll: true });
-            return;
+            return true;
         }
-        if (await editor.save()) await sendHeld();
+        return (await editor.save()) && (await sendHeld());
+    };
+
+    // Asked for a new product too: the message that it was added offers them (useProductEditor).
+    const photosOffered = usePhotosOffered(!readOnly && !guideFocus && !formData.is_supply);
+    const router = useRouter();
+    /** They are made of the photo as it is saved, so what waits for the bar is saved first. */
+    const makeProfessional = async () => {
+        if (!productId) return;
+        if ((editor.isDirty || photos.count > 0 || specs.count > 0) && !(await saveAll())) return;
+        router.push(makePhotosPath(productId));
     };
 
     // What changed since the last save gets a dot where it sits, and the bar's names lead to it.
@@ -300,6 +313,7 @@ export function ProductEditorPage({ product, mode, defaultIsSupply = false, read
                             readOnly={readOnly}
                             nameError={refusedWith("name")}
                             photoChanges={photos.changes}
+                            onProfessional={photosOffered ? () => void makeProfessional() : undefined}
                             changed={changed}
                         />
 
