@@ -1,3 +1,4 @@
+import { fillName, savedName } from "@/lib/greeting-name";
 import type { PrimeShipmentView } from "@/lib/prime/chip-state";
 import { primePostponedDay } from "@/lib/prime/next-step";
 import { primeTrack } from "@/lib/prime/track";
@@ -33,7 +34,7 @@ export function primeCustomerLine(
     const stage = primeTellStage(view);
     if (stage === null) return null;
     const day = primePostponedDay(view);
-    const line = t(`prime.tell.${stage}`, { name: order.customer_name, order: order.order_id, day: day ? formatPrimeDay(day, language, now) : "" }).trim();
+    const line = fillName(t(`prime.tell.${stage}`, { order: order.order_id, day: day ? formatPrimeDay(day, language, now) : "" }), savedName(order.customer_name)).trim();
     // The amount matters while the parcel is still to be paid for at the door.
     return stage !== "delivered" && cash > 0 ? `${line} ${t("prime.tell.amount", { amount: formatCount(Math.round(cash)) })}` : line;
 }

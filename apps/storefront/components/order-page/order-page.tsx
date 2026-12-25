@@ -118,7 +118,9 @@ export function OrderPage({
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
   const form = { order, locale, t, busy, error, submit };
-  const { can } = order;
+  const { can, money } = order;
+  // A gift is paid by its sender's transfer or by the one receiving it.
+  const pays = money !== null && money.collect > 0 && !order.is_gift;
   const confirmed = order.self_confirmed_at !== null && can.edit;
   const hero = can.confirm
     ? { title: t(S.oneStep), body: t(S.oneStepBody) }
@@ -170,9 +172,9 @@ export function OrderPage({
                 <Detail icon="call" label={t(S.yourPhone)} value={order.phone} locale={locale} ltr />
                 <Detail icon="location_on" label={t(S.yourAddress)} value={address} locale={locale} />
                 <div className={cn("flex items-baseline justify-between gap-3 py-3", readingRowClass(locale))}>
-                  <span className="font-bk-body text-[13px] text-bk-ink-soft">{t(S.payAtDoor)}</span>
+                  <span className="font-bk-body text-[13px] text-bk-ink-soft">{t(pays ? S.payAtDoor : order.paid ? S.totalPaid : S.total)}</span>
                   <span className="font-bk-display text-xl font-black tabular-nums">
-                    <bdi>{formatPrice(order.total, locale)}</bdi>
+                    <bdi>{formatPrice(money ? (pays ? money.collect : money.total) : 0, locale)}</bdi>
                   </span>
                 </div>
               </div>
@@ -200,7 +202,7 @@ export function OrderPage({
           </section>
         ) : null}
 
-        {order.stage === "shipped" || order.stage === "confirmed" ? (
+        {money && !order.is_gift && (order.stage === "shipped" || order.stage === "confirmed") ? (
           <button
             type="button"
             onClick={() => open("door")}
@@ -212,7 +214,7 @@ export function OrderPage({
               <span className="block font-bk-body text-[13px] opacity-80">{t(S.doorNote)}</span>
             </span>
             <span className="shrink-0 font-bk-display text-lg font-black tabular-nums">
-              <bdi>{formatPrice(order.total, locale)}</bdi>
+              <bdi>{formatPrice(money.pay || money.collect, locale)}</bdi>
             </span>
           </button>
         ) : null}
@@ -240,8 +242,8 @@ export function OrderPage({
               actions={[
                 { icon: "location_on", label: t(S.changeAddress), onClick: () => open("address") },
                 ...(can.phone ? [{ icon: "call", label: t(S.changePhone), onClick: () => open("phone") }] : []),
-                ...(order.lines.some((l) => l.can_swap) ? [{ icon: "straighten", label: t(S.swap), onClick: () => open("swap") }] : []),
-                { icon: "add", label: t(S.add), note: t(S.addNote), onClick: () => open("add") },
+                ...(can.pieces && order.lines.some((l) => l.can_swap) ? [{ icon: "straighten", label: t(S.swap), onClick: () => open("swap") }] : []),
+                ...(can.pieces ? [{ icon: "add", label: t(S.add), note: t(S.addNote), onClick: () => open("add") }] : []),
               ]}
             />
             {can.cancel ? (
@@ -282,15 +284,38 @@ export function OrderPage({
                       <bdi className="tabular-nums">×{l.quantity}</bdi>
                     </span>
                   </span>
-                  <span className="shrink-0 font-bk-body text-sm font-bold tabular-nums">
-                    <bdi>{l.price > 0 ? formatPrice(l.price * l.quantity, locale) : t(S.free)}</bdi>
-                  </span>
+                  {money ? (
+                    <span className="shrink-0 font-bk-body text-sm font-bold tabular-nums">
+                      <bdi>{l.price > 0 ? formatPrice(l.price * l.quantity, locale) : t(S.free)}</bdi>
+                    </span>
+                  ) : null}
                 </li>
               ))}
             </ul>
-            {order.discount > 0 ? <ReceiptRow rtl={rtl} label={t(S.discount)} value={<bdi>−{formatPrice(order.discount, locale)}</bdi>} /> : null}
-            <ReceiptRow rtl={rtl} label={t(S.delivery)} value={<bdi>{order.delivery_fee > 0 ? formatPrice(order.delivery_fee, locale) : t(S.free)}</bdi>} />
-            <ReceiptRow rtl={rtl} strong label={t(S.total)} value={<bdi>{formatPrice(order.total, locale)}</bdi>} />
+            {money ? (
+              <>
+                {money.discount > 0 ? <ReceiptRow rtl={rtl} label={t(S.discount)} value={<bdi>−{formatPrice(money.discount, locale)}</bdi>} /> : null}
+                {money.adjustment !== 0 ? (
+                  <ReceiptRow
+                    rtl={rtl}
+                    label={t(order.is_replacement ? S.oldPiece : S.adjustment)}
+                    value={
+                      <bdi>
+                        {money.adjustment < 0 ? "−" : "+"}
+                        {formatPrice(Math.abs(money.adjustment), locale)}
+                      </bdi>
+                    }
+                  />
+                ) : null}
+                <ReceiptRow rtl={rtl} label={t(S.delivery)} value={<bdi>{money.delivery_fee > 0 ? formatPrice(money.delivery_fee, locale) : t(S.free)}</bdi>} />
+                <ReceiptRow
+                  rtl={rtl}
+                  strong
+                  label={t(money.pay > 0 ? S.doorBack : order.paid ? S.totalPaid : S.total)}
+                  value={<bdi>{formatPrice(money.pay || money.total, locale)}</bdi>}
+                />
+              </>
+            ) : null}
           </div>
           {!can.confirm && address ? (
             <div className={cn(SOFT_RECEIPT, "mt-3 divide-y divide-bk-divider px-4")}>
@@ -313,7 +338,7 @@ export function OrderPage({
           {panel === "cancel" ? <CancelForm {...form} onKeep={() => open(null)} /> : null}
           {panel === "exchange" ? <ExchangeForm {...form} tenantId={tenantId} fee={data.exchange_fee} /> : null}
           {panel === "problem" ? <ProblemForm {...form} /> : null}
-          {panel === "door" ? <DoorCard order={order} door={data.door} locale={locale} t={t} onWrong={can.problem ? () => open("problem") : null} /> : null}
+          {panel === "door" && money ? <DoorCard order={order} money={money} door={data.door} locale={locale} t={t} onWrong={can.problem ? () => open("problem") : null} /> : null}
           {panel === "other_day" || panel === "other_person" || panel === "driver_note" ? <NotHomeForm {...form} choice={panel} /> : null}
         </Sheet>
       ) : null}

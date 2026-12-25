@@ -20,6 +20,7 @@ export interface ShopVariant {
   name: string;
   price: number;
   image_url: string | null;
+  sku: string | null;
 }
 
 export interface ShopProduct {
@@ -59,7 +60,7 @@ export async function loadShopProducts(svc: Svc, tenantId: string, productId?: s
   const [variantsRead, tiersRead, offers, tests, visitorKey] = await Promise.all([
     svc
       .from("product_variants")
-      .select("id, product_id, name, price, image_url, is_enabled, display_order")
+      .select("id, product_id, name, price, image_url, sku, is_enabled, display_order")
       .eq("tenant_id", tenantId)
       .in("product_id", ids)
       .order("display_order", { ascending: true }),
@@ -93,6 +94,7 @@ export async function loadShopProducts(svc: Svc, tenantId: string, productId?: s
         name: v.name?.trim() ?? "",
         price: v.price === null ? price : offered(p.id, Number(v.price)),
         image_url: v.image_url,
+        sku: v.sku,
       }));
     return [
       {

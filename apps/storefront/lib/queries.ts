@@ -605,7 +605,7 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 /** Decode a route param that may still be percent-encoded. A no-op for plain
  *  ASCII (no "%"). try/catch is deliberate — a malformed sequence from a junk
  *  URL falls back to the raw value, which simply won't match (→ 404). */
-function decodeSlugParam(value: string): string {
+export function decodeSlugParam(value: string): string {
   if (!value.includes("%")) return value;
   try {
     return decodeURIComponent(value);
@@ -714,6 +714,73 @@ export const listApprovedReviews = cache(
       return data ?? [];
     }),
 );
+
+/** Newest-first cap for the questions a product page shows. */
+const SSR_QUESTION_LIMIT = 20;
+
+/** The answered questions the shop chose to show on one product. */
+export const listProductQuestions = cache(
+  (tenantId: string, productId: string): Promise<{ id: string; question: string; answer: string }[]> =>
+    publicCache(["listProductQuestions", tenantId, productId], async (supabase) => {
+      const { data, error } = await supabase
+        .from("product_questions")
+        .select("id, question, answer")
+        .eq("tenant_id", tenantId)
+        .eq("product_id", productId)
+        .eq("is_public", true)
+        .order("answered_at", { ascending: false })
+        .limit(SSR_QUESTION_LIMIT);
+      if (error) {
+        console.error("[queries.listProductQuestions]", error);
+        return [];
+      }
+      return data.flatMap((q) => (q.answer ? [{ id: q.id, question: q.question, answer: q.answer }] : []));
+    }),
+);
+
+/** The Meta sync writes every few minutes; a list this old means it stopped,
+ *  and an ad that ended would stay on the shelf. */
+const AD_PRODUCTS_MAX_AGE_MS = 2 * 86_400_000;
+
+/** The products now running in the shop's ads, the most shown first. */
+export const listAdProductIds = cache((tenantId: string): Promise<string[]> =>
+  publicCache(["listAdProductIds", tenantId], async (supabase) => {
+    const { data, error } = await supabase
+      .from("store_ad_products")
+      .select("product_id")
+      .eq("tenant_id", tenantId)
+      .gte("synced_at", new Date(Date.now() - AD_PRODUCTS_MAX_AGE_MS).toISOString())
+      .order("position", { ascending: true })
+      .limit(20);
+    if (error) {
+      console.error("[queries.listAdProductIds]", error);
+      return [];
+    }
+    return data.map((r) => r.product_id);
+  }),
+);
+
+/** The visible products among `ids` (at most 20), in no order. */
+export const listProductsByIds = (tenantId: string, ids: string[]): Promise<Product[]> => {
+  // Sorted, so the same few products share one cached read.
+  const wanted = [...new Set(ids)].sort().slice(0, 20);
+  return publicCache(["listProductsByIds", tenantId, wanted.join(",")], async (supabase) => {
+    const { data, error } = await supabase
+      .from("products")
+      .select(PRODUCT_COLUMNS)
+      .eq("tenant_id", tenantId)
+      .in("id", wanted)
+      .eq("is_visible", true)
+      .eq("status", "active")
+      .eq("is_archived", false)
+      .not("is_supply", "is", true);
+    if (error) {
+      console.error("[queries.listProductsByIds]", error);
+      return [];
+    }
+    return withVariantFlags(supabase, tenantId, (data ?? []).map(normalizeProduct));
+  }).then((products) => withShopperPrices(tenantId, products));
+};
 
 /**
  * A product's child rows (images, variants) are read by tenant AND product:

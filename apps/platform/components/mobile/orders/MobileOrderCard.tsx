@@ -11,6 +11,7 @@ import { ALL_ORDER_STATUSES } from "@/lib/schemas";
 import { validatePhoneDetailed, formatPhoneGrouped } from "@/lib/order-utils";
 import { generateWhatsAppLink } from "@/lib/utils";
 import { MapPin, MessageCircle, Phone, CheckCircle, Truck, Clock, Calendar, AlertTriangle, Copy, ShieldAlert, Package, Bell, Gift, FlaskConical } from "lucide-react";
+import { fillName, savedName } from "@/lib/greeting-name";
 import { REMINDER_DELAY_HOURS, DISCOUNT_DELAY_HOURS } from "@/lib/follow-up-window";
 import { cn, getStatusLabel } from "@/lib/utils";
 import { RiskBadge } from "@/components/orders/risk-badge";
@@ -402,8 +403,7 @@ export const MobileOrderCard = memo(function MobileOrderCard({
                                         try {
                                             const link = generateWhatsAppLink(
                                                 phone2,
-                                                t("orders.whatsapp.greeting")
-                                                    .replace("{name}", order.customer_name ?? "")
+                                                fillName(t("orders.whatsapp.greeting"), savedName(order.customer_name))
                                                     .replace("{orderId}", String(order.order_id))
                                             );
                                             window.open(link, "_blank");
@@ -437,8 +437,7 @@ export const MobileOrderCard = memo(function MobileOrderCard({
                                     try {
                                         const link = generateWhatsAppLink(
                                             order.phone,
-                                            t("orders.whatsapp.greeting")
-                                                    .replace("{name}", order.customer_name ?? "")
+                                            fillName(t("orders.whatsapp.greeting"), savedName(order.customer_name))
                                                     .replace("{orderId}", String(order.order_id))
                                         );
                                         window.open(link, "_blank");
