@@ -25,6 +25,7 @@ export function CloseAppCard({
   gap,
   otherGap,
   early,
+  closing = false,
   problem,
   children,
 }: {
@@ -37,6 +38,8 @@ export function CloseAppCard({
   otherGap: number | null;
   /** The day was closed before it was over. */
   early: boolean;
+  /** The day is being closed: the card beside this one says which receipts still wait. */
+  closing?: boolean;
   /** What is wrong with the typed figure, under it, with the id its box names. */
   problem?: { id: string; words: string } | null;
   /** The line of what the app says: a box to type in, or the figure it was closed with. */
@@ -46,7 +49,7 @@ export function CloseAppCard({
   const ours = day.ours[app];
   const mine = receipts.filter((receipt) => receipt.app === app);
   const likely = likelyReceipts(mine, gap);
-  const note = appNote({ app, gap, otherGap, receipts: mine, early }, useConsoleLang());
+  const note = appNote({ app, gap, otherGap, receipts: mine, early, closing }, useConsoleLang());
   return (
     <div className="flex flex-col rounded-2xl border border-[var(--card-border)] p-2" data-testid={`close-${app}`}>
       <div className="flex items-center gap-2.5 px-3 pb-2 pt-3">
@@ -76,7 +79,7 @@ export function CloseAppCard({
       )}
       {note && !problem && (
         <div className={cn("mt-1 grid justify-items-start gap-2 rounded-xl px-3 py-2 text-[13px]", gap ? "bg-amber-500/12 text-[var(--ink-amber)]" : "bg-foreground/[0.04] text-foreground/75")}>
-          <p className="name-dir">{note.words}</p>
+          <p className="name-dir text-pretty">{note.words}</p>
           {note.receipt && <OpenReceipt receipt={note.receipt} inWords />}
         </div>
       )}

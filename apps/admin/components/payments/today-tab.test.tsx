@@ -222,8 +222,9 @@ describe("close the day", () => {
     const qi = await screen.findByLabelText("Qi Card: what the app says, in IQD");
     const press = within(screen.getByTestId("close-day")).getByRole("button", { name: "Type both figures first" }) as HTMLButtonElement;
     expect(press.disabled).toBe(true);
-    expect(screen.getByTestId("close-not-over").textContent).toContain("This day is not over yet.");
-    expect(screen.getByTestId("close-verdict").textContent).toContain("Type both figures");
+    // One order at a time: the day still runs, so the dark card says to wait, and nothing beside it says to type.
+    expect(screen.getByTestId("close-verdict").textContent).toContain("Sunday is not over yetBest closed tomorrow morning.");
+    expect(screen.queryByTestId("close-yesterday")).toBeNull();
 
     fireEvent.change(qi, { target: { value: "٤٣٠٠٠" } });
     expect((qi as HTMLInputElement).value).toBe("43,000");
@@ -281,12 +282,14 @@ describe("close the day", () => {
     drawTab();
     fireEvent.click(await screen.findByRole("button", { name: "28 Nov: not closed" }));
     await screen.findByText("Sat 28 Nov, by the date on each receipt");
+    expect(screen.getByTestId("close-verdict").textContent).toContain("Saturday is not closed yet");
     fireEvent.change(screen.getByLabelText("Qi Card: what the app says, in IQD"), { target: { value: "18000" } });
     fireEvent.change(screen.getByLabelText("Zain Cash: what the app says, in IQD"), { target: { value: "0" } });
     expect(screen.getByTestId("close-verdict").textContent).toContain("It matches");
-    expect(screen.getByTestId("close-qi").textContent).toContain("A receipt for 25,000 IQD still waits to be checked. Not counted above.");
+    // Said once, over the button, with the way to it.
+    expect(screen.getByTestId("close-qi").textContent).not.toContain("waits to be checked");
     const left = within(screen.getByTestId("close-unchecked"));
-    expect(left.getByText("A receipt for 25,000 IQD is not checked yet. Check it before you close.")).toBeTruthy();
+    expect(left.getByText("A receipt for 25,000 IQD is not checked yet, so it is not counted. Check it before you close.")).toBeTruthy();
     expect(left.getByRole("link", { name: "Open the receipts" }).getAttribute("href")).toBe("/payments");
     // It warns, it does not stop: what is approved later is counted on its own day all the same.
     expect((screen.getByRole("button", { name: "Close Saturday" }) as HTMLButtonElement).disabled).toBe(false);
@@ -309,8 +312,9 @@ describe("close the day", () => {
     expect(screen.getByText("Asked Kut Perfumes")).toBeTruthy();
     expect(dayReads()).toContain("/api/money-desk/today?day=2026-11-28");
 
-    fireEvent.click(screen.getByRole("button", { name: "Correct it" }));
+    fireEvent.click(screen.getByRole("button", { name: "Change the numbers" }));
     expect((screen.getByLabelText("Qi Card: what the app says, in IQD") as HTMLInputElement).value).toBe("43,000");
+    expect(screen.getByRole("button", { name: "Save the new numbers" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Back" }));
     expect(screen.getByText(/Closed by Karrar/)).toBeTruthy();
   });
@@ -318,8 +322,9 @@ describe("close the day", () => {
   it("points at yesterday while it is still open", async () => {
     closes = [closeOf("2026-11-28"), closeOf("2026-11-29")];
     drawTab();
-    fireEvent.click(await screen.findByRole("button", { name: "Close yesterday" }));
+    expect((await screen.findByTestId("close-yesterday")).textContent).toContain("Yesterday is not closed yet.");
+    fireEvent.click(screen.getByRole("button", { name: "Close yesterday" }));
     await waitFor(() => expect(dayReads()).toContain("/api/money-desk/today?day=2026-11-28"));
-    await waitFor(() => expect(screen.queryByTestId("close-not-over")).toBeNull());
+    await waitFor(() => expect(screen.queryByTestId("close-yesterday")).toBeNull());
   });
 });

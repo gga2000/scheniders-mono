@@ -380,6 +380,8 @@ describe("BillingSettings", () => {
         state.lock = { ...LOCK, renewal_off: true };
         show();
         expect(screen.getByTestId("renewal-switch").textContent).toContain("التجديد الشهري مطفي");
+        // What it leads to stays in sight, not only in the window that asked.
+        expect(screen.getByTestId("renewal-switch").textContent).toContain("وبعدها يبقى لمتجرك 50 طلب بس");
         expect(screen.getByTestId("renewal-switch").textContent).not.toContain("يتجدد وحده كل شهر");
         fireEvent.click(screen.getByRole("switch", { name: "يتجدد وحده كل شهر" }));
         expect(setRenewal.mock.calls[2][0]).toEqual({ on: true });

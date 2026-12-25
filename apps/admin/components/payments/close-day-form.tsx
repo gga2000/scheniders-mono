@@ -10,7 +10,10 @@ import { typedAmount } from "@/lib/read-amount";
 import { MoneyInput } from "@/components/shared/money-input";
 import { CLOSE_AMOUNT, CLOSE_LABEL, CLOSE_LINE, CloseAppCard } from "./close-app-card";
 import { CloseUnchecked } from "./close-unchecked";
-import { CloseVerdict, typeBothWords } from "./close-verdict";
+import { CloseVerdict } from "./close-verdict";
+
+/** What to do, over the two boxes: a line of its own at every width. */
+const HOW_TO = "name-dir text-pretty text-[13px] text-foreground/75 @xl:col-span-2 @4xl:col-span-3";
 
 /** An open day, or one being corrected: type what each app says, and see at once whether it matches. */
 export function CloseDayForm({
@@ -44,10 +47,10 @@ export function CloseDayForm({
     return amount === null ? null : amount - day.ours[app].in_iqd;
   };
   const differs = CLOSE_APPS.some((app) => gapOf(app));
-  const untyped = said.qi === null && said.zain === null;
-  const missing = untyped
-    ? t("Type both figures first", "اكتب الرقمين أول")
-    : t(`Type ${CLOSE_APP_NAME[said.qi === null ? "qi" : "zain"]} first`, `اكتب رقم ${CLOSE_APP_NAME[said.qi === null ? "qi" : "zain"]} أول`);
+  const missing =
+    said.qi === null && said.zain === null
+      ? t("Type both figures first", "اكتب الرقمين أول")
+      : t(`Type ${CLOSE_APP_NAME[said.qi === null ? "qi" : "zain"]} first`, `اكتب رقم ${CLOSE_APP_NAME[said.qi === null ? "qi" : "zain"]} أول`);
   const [name, nameAr] = [dayName(day.day), dayName(day.day, "ar")];
   const close = running ? t(`Close ${name} before it ends`, `سد ${nameAr} قبل ما يخلص`) : t(`Close ${name}`, `سد ${nameAr}`);
 
@@ -59,7 +62,18 @@ export function CloseDayForm({
         if (both && !saving) onSave({ day: day.day, qi_iqd: both.qi, zain_iqd: both.zain, note: note.trim() || null });
       }}
     >
-      {untyped && <p className="name-dir text-[13px] text-foreground/75 @xl:hidden">{typeBothWords(t)}</p>}
+      {/* On a phone the dark card, which says that the day still runs, stands under both boxes: there it is said here as well. */}
+      {running && (
+        <p className={cn(HOW_TO, "@xl:hidden")}>
+          {t(
+            `${name} is not over yet, so it is best closed tomorrow morning. To close it now, open each app, add up what came in, and type it. Nothing came in: type 0.`,
+            `${nameAr} بعده ما خلص، فالأحسن تسده باجر الصبح. إذا تسده هسه، افتح كل تطبيق، اجمع اللي دخل، واكتبه. إذا ما دخل شي اكتب 0.`,
+          )}
+        </p>
+      )}
+      <p className={cn(HOW_TO, running && "hidden @xl:block")}>
+        {t("Open each app, add up what came in on this day, and type it. Nothing came in: type 0.", "افتح كل تطبيق، اجمع اللي دخل بهذا اليوم، واكتبه. إذا ما دخل شي اكتب 0.")}
+      </p>
       {CLOSE_APPS.map((app) => {
         const amount = said[app];
         const wrong = typed[app].trim() !== "" && amount === null;
@@ -72,6 +86,7 @@ export function CloseDayForm({
             gap={gapOf(app)}
             otherGap={gapOf(otherApp(app))}
             early={false}
+            closing
             problem={wrong ? { id: `${hint}-${app}`, words: t("Digits only, such as 25,000.", "أرقام بس، مثل 25,000.") } : null}
           >
             {/* The whole line is the box, so what is typed stands under our own figure. */}
@@ -99,8 +114,8 @@ export function CloseDayForm({
           </CloseAppCard>
         );
       })}
-      <CloseVerdict day={day} said={said} early={false}>
-        <div className="grid gap-2">
+      <CloseVerdict day={day} said={said} early={false} running={running}>
+        <div className="flex flex-1 flex-col gap-2">
           <CloseUnchecked receipts={receipts} />
           <textarea
             value={note}
@@ -109,7 +124,7 @@ export function CloseDayForm({
             rows={2}
             placeholder={differs ? t("Why is there a difference? (optional)", "شنو سبب الفرق؟ (اختياري)") : t("Note (optional)", "ملاحظة (اختياري)")}
             aria-label={t("Note", "ملاحظة")}
-            className="w-full resize-none rounded-xl border border-white/25 bg-transparent! px-3 py-2 text-left text-[14px] leading-snug text-white outline-none transition-colors [unicode-bidi:plaintext] placeholder:text-[#C4C4C4] focus:border-white/60"
+            className="w-full flex-1 resize-none rounded-xl border border-white/25 bg-transparent! px-3 py-2 text-left text-[14px] leading-snug text-white outline-none transition-colors [unicode-bidi:plaintext] placeholder:text-[#C4C4C4] focus:border-white/60"
           />
           <div className="flex gap-2">
             {onBack && (
@@ -128,7 +143,7 @@ export function CloseDayForm({
             >
               {saving && <Loader2 className="h-4 w-4 motion-safe:animate-spin" aria-hidden />}
               {both && !saving && <Lock className="h-4 w-4" aria-hidden />}
-              <span className="name-dir">{!both ? missing : day.close ? t("Save the correction", "احفظ التصحيح") : close}</span>
+              <span className="name-dir">{!both ? missing : day.close ? t("Save the new numbers", "احفظ الأرقام الجديدة") : close}</span>
             </button>
           </div>
         </div>

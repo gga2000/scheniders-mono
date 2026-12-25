@@ -124,13 +124,13 @@ export function TakeBackStrip({
                   {t("Added:", "انضافت:")} {amount}
                 </>
               )}
-              <span className="font-normal text-foreground/70"> · {when}</span>
+              <span className="font-normal text-foreground/70">{t(`, ${when}`, `، ${when}`)}</span>
             </p>
           )}
           <p className="text-[13px] text-foreground/70">
             {canTakeBack
               ? t(`${left} min left to take it back if it was a mistake`, `باقي ${minutesAr(left)} تكدر تسحبها إذا انضافت بالغلط`)
-              : t(`If it was a mistake, tell Ali to take it back. ${left} min left.`, `إذا انضافت بالغلط، كول لـ Ali يسحبها. باقي ${minutesAr(left)}.`)}
+              : t(`${left} min left. If it was a mistake, tell Ali to take it back.`, `باقي ${minutesAr(left)}. إذا انضافت بالغلط، كول لـ Ali يسحبها.`)}
           </p>
         </div>
         {canTakeBack && !asking && (

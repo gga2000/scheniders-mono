@@ -3,48 +3,43 @@
 import type { ReactNode } from "react";
 import { Check } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { useConsoleLang, useT, type Translate } from "@/lib/console-lang";
-import { formatIQD, formatSignedIQD } from "@/lib/format";
-import { CLOSE_APP_NAME, gapsOf, verdictWords, type CloseApp, type DayClose } from "@/lib/money-close";
-
-/** What to do while no figure is typed. On a phone it stands above the two boxes, where the typing is. */
-export const typeBothWords = (t: Translate): string =>
-  t(
-    "Open each app, add up what came in on this day, and type it. Nothing came in: type 0.",
-    "افتح كل تطبيق، اجمع اللي دخل بهذا اليوم، واكتبه. إذا ما دخل شي اكتب 0.",
-  );
+import { useConsoleLang, useT } from "@/lib/console-lang";
+import { dayName, formatIQD, formatSignedIQD } from "@/lib/format";
+import { CLOSE_APP_NAME, closeState, gapsOf, verdictWords, type CloseApp, type DayClose } from "@/lib/money-close";
 
 /**
- * The dark side of the closing card: which figure is still missing, then
- * whether the day matches, in one word and one line, with the two sums it
- * comes from, over what is left to do. As tall as the two apps beside it, but
- * no taller when a list of receipts opens there: its box and button stay
- * where they were.
+ * The dark side of the closing card: how the day stands, which figure is
+ * still missing, then whether it matches, in one word and one line, with the
+ * two sums it comes from, over what is left to do (`children`, which fills the
+ * height that is left). It ends level with the two apps beside it, also when a
+ * short list of receipts opens there; a long list does not stretch it.
  */
 export function CloseVerdict({
   day,
   said,
   early,
+  running = false,
   children,
 }: {
   day: DayClose;
   /** What each app says, null while it is not typed. */
   said: Record<CloseApp, number | null>;
   early: boolean;
+  /** The day is not over yet: said first, before anybody types. */
+  running?: boolean;
   children: ReactNode;
 }) {
   const t = useT();
-  const { head, line, tone } = useVerdict(day, said, early);
-  const untyped = said.qi === null && said.zain === null;
+  const { head, line, tone } = useVerdict(day, said, { early, running });
   return (
     <div className="@xl:col-span-2 @4xl:col-span-1">
-      <div className="flex min-h-[min(100%,22rem)] flex-col justify-between gap-4 rounded-2xl bg-[#1E1E1E] p-5 text-white dark:ring-1 dark:ring-inset dark:ring-white/10" data-testid="close-verdict">
+      <div className="flex min-h-[min(100%,28rem)] flex-col gap-4 rounded-2xl bg-[#1E1E1E] p-5 text-white dark:ring-1 dark:ring-inset dark:ring-white/10" data-testid="close-verdict">
         <div>
           <p className={cn("flex items-center gap-2 text-[22px] font-semibold tabular-nums", tone === "good" && "text-emerald-300", tone === "off" && "text-amber-300")}>
             {tone === "good" && <Check className="h-5 w-5 shrink-0" strokeWidth={3} aria-hidden />}
             <span className="name-dir">{head}</span>
           </p>
-          <p className={cn("name-dir mt-1 text-[13px] text-white/75", untyped && "@max-xl:hidden")}>{line}</p>
+          <p className="name-dir mt-1 text-pretty text-[13px] text-white/75">{line}</p>
           <dl className="mt-4 grid gap-2 border-t border-white/12 pt-4">
             <Sum label={t("Our receipts", "وصولاتنا")} amount={day.ours.qi.in_iqd + day.ours.zain.in_iqd} />
             <Sum label={t("The two apps", "التطبيقين")} amount={said.qi !== null && said.zain !== null ? said.qi + said.zain : null} />
@@ -66,14 +61,36 @@ function Sum({ label, amount }: { label: string; amount: number | null }) {
   );
 }
 
-function useVerdict(day: DayClose, said: Record<CloseApp, number | null>, early: boolean): { head: string; line: string; tone: "asks" | "good" | "off" } {
+function useVerdict(
+  day: DayClose,
+  said: Record<CloseApp, number | null>,
+  { early, running }: { early: boolean; running: boolean },
+): { head: string; line: string; tone: "asks" | "good" | "off" } {
   const t = useT();
   const lang = useConsoleLang();
   if (said.qi === null && said.zain === null) {
+    const [name, nameAr] = [dayName(day.day), dayName(day.day, "ar")];
+    if (running) {
+      return {
+        tone: "asks",
+        head: t(`${name} is not over yet`, `${nameAr} بعده ما خلص`),
+        line: t(
+          "Best closed tomorrow morning. If you close it now, what comes in later shows as a difference.",
+          "الأحسن تسده باجر الصبح. إذا تسده هسه، اللي يدخل بعدين يطلع فرق.",
+        ),
+      };
+    }
+    if (closeState(day) === "quiet") {
+      return {
+        tone: "asks",
+        head: t(`No receipts on ${name}`, `ماكو وصولات ${nameAr}`),
+        line: t("Nothing to close here, unless an app shows money that came in.", "ماكو شي ينسد، إلا إذا دخلت فلوس بواحد من التطبيقين."),
+      };
+    }
     return {
       tone: "asks",
-      head: t("Type both figures", "اكتب الرقمين"),
-      line: typeBothWords(t),
+      head: t(`${name} is not closed yet`, `${nameAr} بعده ما انسد`),
+      line: t("Type both figures and see whether it matches.", "اكتب الرقمين وشوف إذا مطابق."),
     };
   }
   if (said.qi === null || said.zain === null) {

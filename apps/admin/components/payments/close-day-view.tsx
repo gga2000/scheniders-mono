@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Clock } from "lucide-react";
+import { LockOpen } from "lucide-react";
 import { useConsoleLang, useT } from "@/lib/console-lang";
 import { addDays } from "@/lib/baghdad-day";
 import { formatDateKey, formatWeekday } from "@/lib/format";
@@ -27,6 +27,7 @@ export function CloseDayView({
   const [editing, setEditing] = useState(false);
   const day = data.days.find((d) => d.day === data.day);
   if (!day) return null;
+  const running = day.day === data.today;
   const yesterday = data.days.find((d) => d.day === addDays(data.today, -1));
   return (
     <section className="pastel-card @container grid grid-cols-1 gap-4 p-5" aria-label={t("Close the day", "سد حساب اليوم")} data-testid="close-day">
@@ -42,28 +43,19 @@ export function CloseDayView({
         </div>
         <CloseWeek data={data} onPickDay={onPickDay} />
       </div>
-      {day.day === data.today && (
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-2xl bg-foreground/[0.04] px-4 py-2.5" data-testid="close-not-over">
+      {running && yesterday && closeState(yesterday) === "open" && (
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-2xl bg-foreground/[0.04] px-4 py-2.5" data-testid="close-yesterday">
           <p className="flex min-w-0 items-start gap-2 text-[13px] text-foreground/75">
-            <Clock className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
-            <span className="name-dir">
-              {yesterday && closeState(yesterday) === "open"
-                ? t("Today is not over yet, and yesterday is not closed.", "اليوم بعده ما خلص، والبارحة بعدها ما انسدت.")
-                : t(
-                    "This day is not over yet. What comes in after you close it shows as a difference, so tomorrow morning is better.",
-                    "هذا اليوم بعده ما خلص. اللي يدخل بعد ما تسده يطلع فرق، فالأحسن تسده باجر الصبح.",
-                  )}
-            </span>
+            <LockOpen className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+            <span className="name-dir">{t("Yesterday is not closed yet.", "البارحة بعدها ما انسدت.")}</span>
           </p>
-          {yesterday && closeState(yesterday) === "open" && (
-            <button
-              type="button"
-              onClick={() => onPickDay(yesterday.day)}
-              className="inline-flex h-9 items-center rounded-xl bg-[#1E1E1E] px-3.5 text-xs font-semibold text-white transition-opacity hover:opacity-90 dark:bg-white dark:text-[#1E1E1E]"
-            >
-              {t("Close yesterday", "سد البارحة")}
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={() => onPickDay(yesterday.day)}
+            className="inline-flex h-9 items-center rounded-xl bg-[#1E1E1E] px-3.5 text-xs font-semibold text-white transition-opacity hover:opacity-90 dark:bg-white dark:text-[#1E1E1E]"
+          >
+            {t("Close yesterday", "سد البارحة")}
+          </button>
         </div>
       )}
       <div className="grid grid-cols-1 gap-3 @xl:grid-cols-2 @4xl:grid-cols-[1fr_1fr_1.1fr]">
@@ -73,7 +65,7 @@ export function CloseDayView({
           <CloseDayForm
             day={day}
             receipts={data.receipts}
-            running={day.day === data.today}
+            running={running}
             saving={saving}
             onSave={onSave}
             onBack={day.close ? () => setEditing(false) : undefined}

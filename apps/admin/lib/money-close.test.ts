@@ -60,8 +60,8 @@ describe("what a difference is", () => {
 
   const waits = (iqd: number) => receipt(`waits-${iqd}`, iqd, "waiting");
   const refused = (iqd: number) => receipt(`refused-${iqd}`, iqd, "refused");
-  const note = (gap: number | null, receipts: DayReceipt[], over: { app?: CloseApp; otherGap?: number | null; early?: boolean } = {}, lang: "en" | "ar" = "en") =>
-    appNote({ app: "qi", gap, otherGap: 0, receipts, early: false, ...over }, lang);
+  const note = (gap: number | null, receipts: DayReceipt[], over: { app?: CloseApp; otherGap?: number | null; early?: boolean; closing?: boolean } = {}, lang: "en" | "ar" = "en") =>
+    appNote({ app: "qi", gap, otherGap: 0, receipts, early: false, closing: false, ...over }, lang);
   const words = (...asked: Parameters<typeof note>) => note(...asked)?.words ?? null;
 
   it("names what our figure leaves out before anything is typed, one receipt as one", () => {
@@ -75,6 +75,13 @@ describe("what a difference is", () => {
   it("keeps a receipt that waits in sight when the app matches, and drops a refused one", () => {
     expect(words(0, [receipt("a", 50000), waits(9000), refused(7000)])).toBe("A receipt for 9,000 IQD still waits to be checked. Not counted above.");
     expect(words(0, [receipt("a", 50000), refused(7000)])).toBeNull();
+  });
+
+  it("leaves a receipt that waits to the closing button, unless it may be the difference", () => {
+    expect(words(null, [waits(9000)], { closing: true })).toBeNull();
+    expect(words(0, [receipt("a", 50000), waits(9000)], { closing: true })).toBeNull();
+    expect(words(null, [waits(9000), refused(7000)], { closing: true })).toBe("A receipt for 7,000 IQD was refused. Not counted above.");
+    expect(words(9000, [waits(9000)], { closing: true })).toBe("A receipt for 9,000 IQD still waits to be checked, the same as the difference. Check it first.");
   });
 
   it("names the one receipt as large as the difference, with the receipt to open", () => {
@@ -100,11 +107,11 @@ describe("what a difference is", () => {
   it("asks for the receipts nobody checked before the day is closed", () => {
     expect(uncheckedWords([receipt("a", 25000), receipt("b", 7000, "refused")], "en")).toBeNull();
     const waiting = [receipt("a", 25000, "waiting"), receipt("b", 9000, "waiting"), receipt("c", 9000, "waiting")];
-    expect(uncheckedWords(waiting.slice(0, 1), "en")).toBe("A receipt for 25,000 IQD is not checked yet. Check it before you close.");
-    expect(uncheckedWords(waiting, "en")).toBe("3 receipts for 43,000 IQD are not checked yet. Check them before you close.");
-    expect(uncheckedWords(waiting.slice(0, 1), "ar")).toBe("وصل بـ 25,000\u200E IQD بعده ما انفحص. افحصه قبل ما تسد.");
-    expect(uncheckedWords(waiting.slice(0, 2), "ar")).toBe("وصلين بـ 34,000\u200E IQD بعدهم ما انفحصوا. افحصهم قبل ما تسد.");
-    expect(uncheckedWords(waiting, "ar")).toBe("3 وصولات بـ 43,000\u200E IQD بعدها ما انفحصت. افحصها قبل ما تسد.");
+    expect(uncheckedWords(waiting.slice(0, 1), "en")).toBe("A receipt for 25,000 IQD is not checked yet, so it is not counted. Check it before you close.");
+    expect(uncheckedWords(waiting, "en")).toBe("3 receipts for 43,000 IQD are not checked yet, so they are not counted. Check them before you close.");
+    expect(uncheckedWords(waiting.slice(0, 1), "ar")).toBe("وصل بـ 25,000\u200E IQD بعده ما انفحص، فما محسوب. افحصه قبل ما تسد.");
+    expect(uncheckedWords(waiting.slice(0, 2), "ar")).toBe("وصلين بـ 34,000\u200E IQD بعدهم ما انفحصوا، فما محسوبين. افحصهم قبل ما تسد.");
+    expect(uncheckedWords(waiting, "ar")).toBe("3 وصولات بـ 43,000\u200E IQD بعدها ما انفحصت، فما محسوبة. افحصها قبل ما تسد.");
   });
 
   it("explains more in the app by what waits, what was refused, then a payment with no receipt", () => {

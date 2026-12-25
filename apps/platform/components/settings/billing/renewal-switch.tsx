@@ -57,7 +57,7 @@ export function RenewalSwitch({
             <div className="min-w-0 flex-1">
                 <p className="text-sm font-semibold text-foreground">{t(on ? "billing.renewal.title" : "billing.renewal.titleOff")}</p>
                 <p className={cn("mt-0.5 text-[13px] leading-relaxed text-pretty", on ? "text-muted-foreground" : "text-amber-900 dark:text-amber-200")}>
-                    <bdi>{on ? t("billing.renewal.on", { amount: formatIQD(amount), date }) : t("billing.renewal.off", { date })}</bdi>
+                    <bdi>{on ? t("billing.renewal.on", { amount: formatIQD(amount), date }) : t("billing.renewal.off", { date, count: ordersAfter })}</bdi>
                 </p>
             </div>
             <Switch

@@ -38,7 +38,7 @@ export interface OwnerSteps {
 }
 
 const STEP_BTN =
-  "inline-flex h-8 items-center gap-1 whitespace-nowrap rounded-lg border border-[var(--card-border)] px-1.5 text-[13px] font-semibold text-foreground transition-colors hover:bg-foreground/[0.05] disabled:cursor-wait disabled:opacity-60 aria-pressed:border-foreground aria-pressed:ring-1 aria-pressed:ring-foreground";
+  "inline-flex h-8 items-center gap-1 whitespace-nowrap rounded-lg bg-foreground/[0.05] px-2 text-[13px] font-semibold text-foreground/80 transition-colors hover:bg-foreground/10 hover:text-foreground disabled:cursor-wait disabled:opacity-60 aria-pressed:text-foreground aria-pressed:ring-1 aria-pressed:ring-inset aria-pressed:ring-foreground";
 
 /** Who to call: the shop's number and email, our own staff member on the account, and the last call. */
 export function OwnerCard({
@@ -125,9 +125,13 @@ export function OwnerCard({
                 type="button"
                 onClick={() => goTo(shop.id)}
                 title={shop.name}
-                className="font-semibold text-foreground underline decoration-foreground/25 underline-offset-2 hover:decoration-foreground"
+                className="group"
               >
-                <bdi>{shop.name}</bdi> <span className="tabular-nums">#{shop.code}</span>
+                {/* The name's own letters set the direction, so its number follows it as one reads. */}
+                <span className="font-semibold text-foreground underline decoration-foreground/25 underline-offset-2 group-hover:decoration-foreground">{shop.name}</span>{" "}
+                <bdi dir="ltr" className="tabular-nums">
+                  #{shop.code}
+                </bdi>
               </button>
             </span>
           ))}

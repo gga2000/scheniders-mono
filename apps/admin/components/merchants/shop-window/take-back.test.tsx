@@ -33,20 +33,20 @@ afterEach(() => {
 describe("money added by hand", () => {
   it("says who added how much, and how long it can still be taken back", () => {
     const text = show().textContent;
-    expect(text).toContain("Ali added 25,000 IQD · 4 min ago");
+    expect(text).toContain("Ali added 25,000 IQD, 4 min ago");
     expect(text).toContain("26 min left to take it back if it was a mistake");
   });
 
   it("tells whoever cannot take it back to tell Ali, with no button", () => {
     const text = show({ canTakeBack: false, minutes: 27 }).textContent;
-    expect(text).toContain("If it was a mistake, tell Ali to take it back. 3 min left.");
+    expect(text).toContain("3 min left. If it was a mistake, tell Ali to take it back.");
     expect(screen.queryByRole("button")).toBeNull();
   });
 
   it("holds the amount and the name in their own direction inside an Arabic line", () => {
     const box = show({ lang: "ar", canTakeBack: false, minutes: 27 });
     expect([...box.querySelectorAll("bdi")].map((part) => part.textContent)).toEqual(["Ali", "25,000 IQD"]);
-    expect(box.textContent).toContain("إذا انضافت بالغلط، كول لـ Ali يسحبها. باقي 3 دقايق.");
+    expect(box.textContent).toContain("باقي 3 دقايق. إذا انضافت بالغلط، كول لـ Ali يسحبها.");
   });
 
   it("names nobody when the log holds no name", () => {

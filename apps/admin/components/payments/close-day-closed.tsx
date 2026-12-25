@@ -35,13 +35,13 @@ export function CloseDayClosed({
         </CloseAppCard>
       ))}
       <CloseVerdict day={day} said={said} early={early}>
-        <div className="grid gap-3">
+        <div className="flex flex-1 flex-col gap-3">
           {close.note && (
             <p className="max-h-40 overflow-y-auto whitespace-pre-line rounded-xl bg-white/10 px-3 py-2 text-left text-[14px] text-white/90 [unicode-bidi:plaintext]">
               {close.note}
             </p>
           )}
-          <p className="flex items-start gap-1.5 text-[13px] text-white/75">
+          <p className="mt-auto flex items-start gap-1.5 text-[13px] text-white/75">
             <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
             <span className="name-dir">
               {t(
@@ -56,7 +56,7 @@ export function CloseDayClosed({
             className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-white/30 px-4 text-[14px] font-semibold text-white transition-colors hover:bg-white/10"
           >
             <Pencil className="h-4 w-4" aria-hidden />
-            {t("Correct it", "صححه")}
+            {t("Change the numbers", "غيّر الأرقام")}
           </button>
         </div>
       </CloseVerdict>

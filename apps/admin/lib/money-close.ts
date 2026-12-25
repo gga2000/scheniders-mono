@@ -168,10 +168,12 @@ export interface AppNote {
 /**
  * What to say under one app: what our figure leaves out, then what a
  * difference most likely is and where to look. Null when there is nothing to
- * say. `receipts` is the day's in this app.
+ * say. `receipts` is the day's in this app. While the day is being closed
+ * (`closing`), a receipt that waits is said once, over the button
+ * (uncheckedWords), unless it may be the difference itself.
  */
 export function appNote(
-  { app, gap, otherGap, receipts, early }: { app: CloseApp; gap: number | null; otherGap: number | null; receipts: DayReceipt[]; early: boolean },
+  { app, gap, otherGap, receipts, early, closing }: { app: CloseApp; gap: number | null; otherGap: number | null; receipts: DayReceipt[]; early: boolean; closing: boolean },
   lang: ConsoleLang,
 ): AppNote | null {
   const ar = lang === "ar";
@@ -180,10 +182,12 @@ export function appNote(
   const refused = ofState(receipts, "refused");
   if (!gap) {
     // An app that agrees with what we counted says a refused receipt was refused rightly. One that waits is still open.
-    const left = gap === 0 ? waiting : [...waiting, ...refused];
+    const open = closing ? [] : waiting;
+    const wrong = gap === 0 ? [] : refused;
+    const left = [...open, ...wrong];
     if (left.length === 0) return null;
     const notCounted = ar ? agree(left, "ما محسوب فوق.", "ما محسوبين فوق.", "ما محسوبة فوق.") : "Not counted above.";
-    return say([...notOurs(waiting, gap === 0 ? [] : refused, ar), notCounted].join(" "));
+    return say([...notOurs(open, wrong, ar), notCounted].join(" "));
   }
   // What one app has more, the other has less: one receipt under the wrong name, not two problems.
   if (otherGap === -gap) {
@@ -212,8 +216,13 @@ export function uncheckedWords(receipts: DayReceipt[], lang: ConsoleLang): strin
   if (waiting.length === 0) return null;
   const ar = lang === "ar";
   const rest = ar
-    ? agree(waiting, "بعده ما انفحص. افحصه قبل ما تسد.", "بعدهم ما انفحصوا. افحصهم قبل ما تسد.", "بعدها ما انفحصت. افحصها قبل ما تسد.")
-    : agree(waiting, "is not checked yet. Check it before you close.", "are not checked yet. Check them before you close.", "are not checked yet. Check them before you close.");
+    ? agree(waiting, "بعده ما انفحص، فما محسوب. افحصه قبل ما تسد.", "بعدهم ما انفحصوا، فما محسوبين. افحصهم قبل ما تسد.", "بعدها ما انفحصت، فما محسوبة. افحصها قبل ما تسد.")
+    : agree(
+        waiting,
+        "is not checked yet, so it is not counted. Check it before you close.",
+        "are not checked yet, so they are not counted. Check them before you close.",
+        "are not checked yet, so they are not counted. Check them before you close.",
+      );
   return `${receiptsFor(waiting, ar)} ${rest}`;
 }
 
@@ -223,8 +232,8 @@ export function verdictWords({ qi, zain }: CloseGaps, { early, byHand }: { early
   if (qi === 0 && zain === 0) return ar ? "التطبيقين نفس وصولاتنا." : "Both apps say the same as our receipts.";
   if (early) {
     return ar
-      ? "انسد قبل ما يخلص اليوم، واللي وصل بعدها يطلع فرق. افتح التطبيقين مرة ثانية وصححه."
-      : "It was closed before the day was over, and what came after shows as a difference. Open both apps again and correct it.";
+      ? "انسد قبل ما يخلص اليوم، واللي وصل بعدها يطلع فرق. افتح التطبيقين مرة ثانية وغيّر الأرقام."
+      : "It was closed before the day was over, and what came after shows as a difference. Open both apps again and change the numbers.";
   }
   if (qi + zain === 0) {
     return ar ? "المجموع صح، يعني ماكو فلوس ناقصة. بس وصل واحد انحسب على التطبيق الثاني." : "The total is right, so no money is missing. One receipt is counted under the other app.";
