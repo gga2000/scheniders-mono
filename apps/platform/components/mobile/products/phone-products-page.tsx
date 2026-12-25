@@ -6,7 +6,6 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
 import { PhoneEmpty } from "@/components/mobile/shell/phone-empty";
 import { PhonePullRefresh } from "@/components/mobile/shell/phone-pull-refresh";
-import { StockQuickAdjust } from "@/components/products/stock-quick-adjust";
 import { useOpening } from "@/hooks/use-first-text";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { useLinkedProductSearch } from "@/hooks/use-linked-product-search";
@@ -16,6 +15,7 @@ import { useProductsCrud } from "@/hooks/use-products-crud";
 import { PERMISSIONS } from "@/lib/permissions";
 import { phoneShelf, type ShelfFilter } from "@/lib/products/phone-shelf";
 import type { Product } from "@/types/product";
+import { PhoneStockSheet } from "./phone-stock-sheet";
 import { ShelfOutline } from "./products-outline";
 import { ShelfList } from "./shelf-list";
 import { SHELF, ShelfEmpty, ShelfTop } from "./shelf-parts";
@@ -23,7 +23,7 @@ import { SHELF, ShelfEmpty, ShelfTop } from "./shelf-parts";
 /**
  * The phone app's Products tab: one list to check a price or fix a count while
  * standing at the shelf. Photo, name, price and stock on each row; a tap on
- * the stock opens the same count window the computer uses. Categories, bulk
+ * the stock opens the count, put right on the spot. Categories, bulk
  * edits, exports and the other tabs stay on the computer's page, one tap away.
  */
 export function PhoneProductsPage() {
@@ -83,25 +83,7 @@ export function PhoneProductsPage() {
             />
             <PhonePullRefresh onRefresh={() => queryClient.invalidateQueries({ queryKey: ["products"] })}>{list()}</PhonePullRefresh>
 
-            {adjusting && (
-                <div className="fixed inset-0 z-[60] flex items-end bg-black/45" onClick={() => setAdjusting(null)}>
-                    <div
-                        role="dialog"
-                        aria-modal="true"
-                        aria-label={adjusting.name}
-                        className="w-full rounded-t-[28px] bg-[var(--card-bg)] p-4 pb-[max(1rem,var(--safe-area-bottom))]"
-                        onClick={(event) => event.stopPropagation()}
-                    >
-                        <StockQuickAdjust
-                            productId={adjusting.id}
-                            productName={adjusting.name}
-                            currentStock={adjusting.stock_quantity}
-                            reserved={adjusting.reserved_quantity || 0}
-                            onClose={() => setAdjusting(null)}
-                        />
-                    </div>
-                </div>
-            )}
+            <PhoneStockSheet product={adjusting} onClose={() => setAdjusting(null)} />
         </div>
     );
 }

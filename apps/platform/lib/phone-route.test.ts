@@ -25,6 +25,7 @@ describe("the phone app's own pages", () => {
         expect(served("/orders", AGENTS.iphone)).toBe("/phone/orders");
         for (const agent of [AGENTS.androidTablet, AGENTS.oldIpad, AGENTS.ipad, AGENTS.windows]) expect(served("/orders", agent)).toBe("/orders");
         expect(served("/customers", AGENTS.android)).toBe("/customers");
+        expect(served("/products/:id/edit", AGENTS.android)).toBe("/phone/products/:id/edit");
     });
 
     it("are the folders in app/phone, one for each address", () => {

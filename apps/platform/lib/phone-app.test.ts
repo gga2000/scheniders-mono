@@ -31,6 +31,9 @@ describe("phone app map", () => {
 
     it("hides the bar only on full-screen phone pages", () => {
         expect(hidesPhoneTabBar("/products/photos")).toBe(true);
+        expect(hidesPhoneTabBar("/products/new")).toBe(true);
+        expect(hidesPhoneTabBar("/products/6f1c/edit")).toBe(true);
+        expect(hidesPhoneTabBar("/products/6f1c/report")).toBe(false);
         expect(hidesPhoneTabBar("/products")).toBe(false);
         expect(hidesPhoneTabBar("/orders")).toBe(false);
     });

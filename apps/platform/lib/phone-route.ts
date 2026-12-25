@@ -9,8 +9,8 @@ export const PHONE_WIDTH = 768;
 /** The folder under app/ that holds the phone pages. */
 export const PHONE_SEGMENT = "phone";
 
-/** The addresses that have a page of their own for phones. */
-export const PHONE_ROUTES = ["/dashboard", "/orders", "/products", "/more"] as const;
+/** The addresses that have a page of their own for phones, as their folders are named. */
+export const PHONE_ROUTES = ["/dashboard", "/orders", "/products", "/products/new", "/products/[id]/edit", "/more"] as const;
 
 /**
  * Which visits get them. What the browser calls itself decides, so the page
@@ -19,7 +19,8 @@ export const PHONE_ROUTES = ["/dashboard", "/orders", "/products", "/more"] as c
  * phone, has a wide one.
  */
 export function phoneRewrites() {
-    return PHONE_ROUTES.map((path) => ({
+    // A folder's [id] is :id in a rewrite.
+    return PHONE_ROUTES.map((folder) => folder.replace(/\[(\w+)\]/g, ":$1")).map((path) => ({
         source: path,
         has: [{ type: "header" as const, key: "user-agent", value: ".*Mobi.*" }],
         missing: [{ type: "header" as const, key: "user-agent", value: ".*iPad.*" }],

@@ -27,7 +27,7 @@ vi.mock("@/components/products/product-thumb", () => ({
     // eslint-disable-next-line @next/next/no-img-element -- stands in for next/image, whose error event it needs
     ProductThumb: ({ src, onError }: { src: string; onError?: () => void }) => <img data-testid="photo" alt="" src={src} onError={onError} />,
 }));
-vi.mock("@/components/products/stock-quick-adjust", () => ({ StockQuickAdjust: ({ productName }: { productName: string }) => <p>fix {productName}</p> }));
+vi.mock("./phone-stock-sheet", () => ({ PhoneStockSheet: ({ product }: { product: Product | null }) => product && <p>fix {product.name}</p> }));
 // Rows are drawn as the window scrolls; here every row stands.
 vi.mock("@tanstack/react-virtual", () => ({
     useWindowVirtualizer: ({ count, getItemKey }: { count: number; getItemKey: (index: number) => string }) => ({
