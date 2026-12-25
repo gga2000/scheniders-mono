@@ -456,7 +456,8 @@ export function PageTree({
             data-testid="page-tree"
             className="sb-glass flex w-[264px] shrink-0 flex-col overflow-hidden border-r border-(--card-border) text-sm"
         >
-            {/* Pages scroll; the settings below them are always in sight. */}
+            {/* Pages scroll; the settings below them are always in sight, in
+                a space that fits the longest group on a tall window. */}
             <div className="min-h-32 flex-1 overflow-y-auto p-3">
                 {(() => {
                     const renderPageGroup = (group: (typeof TREE)[number]) => (
@@ -640,7 +641,12 @@ export function PageTree({
                 )}
             </div>
 
-            <div className="min-h-0 overflow-y-auto border-t border-(--card-border) p-3">
+            <div
+                className={cn(
+                    "shrink-0 border-t border-(--card-border) p-3",
+                    mode === "advanced" ? "flex h-[55%] max-h-[456px] flex-col" : "max-h-[55%] overflow-y-auto",
+                )}
+            >
                 <div className="mb-1.5 px-2 text-[10px] font-semibold uppercase tracking-wider text-foreground/80">
                     {t(STRINGS.page_tree.settings_heading, locale)}
                 </div>

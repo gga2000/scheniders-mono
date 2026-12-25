@@ -34,6 +34,11 @@ vi.mock("@/hooks/use-storefront-url", () => ({
 vi.mock("@/hooks/use-editor-co-editors", () => ({
     useEditorCoEditors: () => ({ others: [], otherTab: false }),
 }));
+// The pass to the preview: the first one, until a test renews it.
+const pass = vi.hoisted(() => ({ current: null as string | null }));
+vi.mock("@/hooks/use-preview-token", () => ({
+    usePreviewToken: (_tenantId: string, first: string) => pass.current ?? first,
+}));
 
 // User preferences reach useAuth (needs AuthProvider); stub to in-memory.
 // Tests run with no saved preference → editor opens in Simple mode, same
@@ -65,7 +70,7 @@ interface MockBridgeSpies {
     postRuntimeUpdate: ReturnType<typeof vi.fn>;
     postBrandKitUpdate: ReturnType<typeof vi.fn>;
     postGlobalsUpdate: ReturnType<typeof vi.fn>;
-    postPageIdChange: ReturnType<typeof vi.fn>;
+    openPage: ReturnType<typeof vi.fn>;
     scrollToSection: ReturnType<typeof vi.fn>;
     requestRect: ReturnType<typeof vi.fn>;
     ping: ReturnType<typeof vi.fn>;
@@ -84,8 +89,13 @@ declare global {
     var __editorShellBridge: MockBridgeSpies | undefined;
 }
 
+// The names of the frames the shell showed, null for none.
+const frames = vi.hoisted(() => ({ heard: [] as (string | null)[] }));
+const framesHeard = () => frames.heard;
+
 vi.mock("@/hooks/use-iframe-bridge", () => ({
-    useIframeBridge: () => {
+    useIframeBridge: (_ref: unknown, _origin: string, frame: string | null) => {
+        frames.heard.push(frame);
         const g = globalThis as { __editorShellBridge?: MockBridgeSpies };
         if (!g.__editorShellBridge) {
             g.__editorShellBridge = {
@@ -94,7 +104,7 @@ vi.mock("@/hooks/use-iframe-bridge", () => ({
                 postRuntimeUpdate: vi.fn(),
                 postBrandKitUpdate: vi.fn(),
                 postGlobalsUpdate: vi.fn(),
-                postPageIdChange: vi.fn(),
+                openPage: vi.fn(),
                 scrollToSection: vi.fn(),
                 requestRect: vi.fn(),
                 ping: vi.fn().mockResolvedValue(undefined),
@@ -135,7 +145,7 @@ vi.mock("@/hooks/use-iframe-bridge", () => ({
             postRuntimeUpdate: g.__editorShellBridge.postRuntimeUpdate,
             postBrandKitUpdate: g.__editorShellBridge.postBrandKitUpdate,
             postGlobalsUpdate: g.__editorShellBridge.postGlobalsUpdate,
-            postPageIdChange: g.__editorShellBridge.postPageIdChange,
+            openPage: g.__editorShellBridge.openPage,
         };
     },
 }));
@@ -148,7 +158,7 @@ function getBridgeSpies(): MockBridgeSpies {
     return g.__editorShellBridge;
 }
 
-import { EditorShell } from "./editor-shell";
+import { EditorShell, type EditorShellProps } from "./editor-shell";
 // The shell downloads the settings screens on demand; read here once so no test waits for them.
 import "./system-screen-router";
 import { useGuideSetup } from "@/components/merchant-guide/guide-setup-store";
@@ -243,6 +253,8 @@ const TENANT = {
 beforeEach(() => {
     // Reset the global bridge spy bag so each test starts clean.
     (globalThis as { __editorShellBridge?: unknown }).__editorShellBridge = undefined;
+    frames.heard = [];
+    pass.current = null;
     vi.clearAllMocks();
 });
 
@@ -464,7 +476,7 @@ describe("EditorShell", () => {
             postRuntimeUpdate: vi.fn(),
             postBrandKitUpdate: vi.fn(),
             postGlobalsUpdate: vi.fn(),
-            postPageIdChange: vi.fn(),
+            openPage: vi.fn(),
             scrollToSection: vi.fn(),
             requestRect: vi.fn(),
             ping: vi.fn().mockResolvedValue(undefined),
@@ -555,7 +567,7 @@ describe("EditorShell", () => {
             postRuntimeUpdate: vi.fn(),
             postBrandKitUpdate: vi.fn(),
             postGlobalsUpdate: vi.fn(),
-            postPageIdChange: vi.fn(),
+            openPage: vi.fn(),
             scrollToSection: vi.fn(),
             requestRect: vi.fn(),
             ping: vi.fn().mockResolvedValue(undefined),
@@ -697,140 +709,62 @@ describe("EditorShell", () => {
         );
     });
 
-    it("posts page_id_change when active_page changes after the bridge is ready", async () => {
-        (globalThis as { __editorShellBridge?: MockBridgeSpies }).__editorShellBridge = {
-            state: { ready: true, inline_editing: false },
-            postPageConfigUpdate: vi.fn(),
-            postRuntimeUpdate: vi.fn(),
-            postBrandKitUpdate: vi.fn(),
-            postGlobalsUpdate: vi.fn(),
-            postPageIdChange: vi.fn(),
-            scrollToSection: vi.fn(),
-            requestRect: vi.fn(),
-            ping: vi.fn().mockResolvedValue(undefined),
-            onSectionClicked: vi.fn(() => () => {}),
-            setSelectedSection: vi.fn(),
-            onInlineEditCommit: vi.fn(() => () => {}),
-            onInlineEditEnd: vi.fn(() => () => {}),
-            onTextTapped: vi.fn(() => () => {}),
-            openInlineEdit: vi.fn(),
-            requestAllRects: vi.fn(),
-            onContextMenu: vi.fn(() => () => {}),
-        };
-
-        const builder = makeBuilder();
-        const { rerender } = render(
+    describe("the canvas's frame", () => {
+        const STORE = "http://localhost:3001/s/test-store";
+        const src = () => screen.getByTestId("preview-frame-iframe").getAttribute("src") ?? "";
+        const shell = (builder: UseStoreBuilderV2Return, props: Partial<EditorShellProps> = {}) => (
             <EditorShell
                 tenant={TENANT}
                 initialConfig={emptyStoreConfigV2()}
                 hasPublished
                 builderOverride={builder}
-                storefrontUrlOverride="http://localhost:3001/s/test-store"
-            />,
+                storefrontUrlOverride={STORE}
+                {...props}
+            />
         );
 
-        await act(async () => {
-            await new Promise((r) => setTimeout(r, 50));
+        it("moves to another page once, by its own address, and not for the page it opened on", () => {
+            const builder = makeBuilder();
+            const { rerender } = render(shell(builder));
+            expect(src()).toContain("/_preview/test-store/home");
+            expect(getBridgeSpies().openPage).not.toHaveBeenCalled();
+
+            rerender(shell({ ...builder, active_page: "cart" as PageId }));
+            rerender(shell({ ...builder, active_page: "cart" as PageId, active_locale: "ar" }));
+            // The page id is a PATH segment (the storefront route is
+            // /_preview/[tenant]/[page_id]), not a `?page=` query.
+            expect(getBridgeSpies().openPage).toHaveBeenCalledTimes(1);
+            expect(getBridgeSpies().openPage.mock.calls[0][0]).toContain("/_preview/test-store/cart");
         });
 
-        const spies = getBridgeSpies();
-        // First-mount: no page_id_change should fire (the iframe is
-        // already on the initial page).
-        expect(spies.postPageIdChange).not.toHaveBeenCalled();
+        it("a setting that closes gives back the page at hand, not the one the editor opened on", async () => {
+            const builder = makeBuilder();
+            const { rerender } = render(shell(builder, { initialSystemScreen: "loyalty" }));
+            await act(async () => undefined);
+            expect(screen.queryByTestId("preview-frame-iframe")).toBeNull();
+            expect(framesHeard().at(-1)).toBeNull();
 
-        // Now switch the active page and re-render.
-        rerender(
-            <EditorShell
-                tenant={TENANT}
-                initialConfig={emptyStoreConfigV2()}
-                hasPublished
-                builderOverride={{
-                    ...builder,
-                    active_page: "cart" as PageId,
-                }}
-                storefrontUrlOverride="http://localhost:3001/s/test-store"
-            />,
-        );
-
-        await act(async () => {
-            await new Promise((r) => setTimeout(r, 50));
+            // The rail closes the setting and picks the page in one go.
+            const set_active_page = vi.fn();
+            rerender(shell({ ...builder, active_page: "cart" as PageId, set_active_page }));
+            fireEvent.click(screen.getByTestId("page-tree-item-cart"));
+            expect(src()).toContain("/_preview/test-store/cart");
+            expect(getBridgeSpies().openPage).not.toHaveBeenCalled();
+            // The bridge is told it is another frame, so all is sent again.
+            expect(framesHeard().at(-1)).not.toBeNull();
         });
 
-        expect(spies.postPageIdChange).toHaveBeenCalledTimes(1);
-        const url = spies.postPageIdChange.mock.calls[0][0];
-        // The page id is a PATH segment (storefront route is
-        // /_preview/[tenant]/[page_id]), not a `?page=` query.
-        expect(url).toContain("/_preview/test-store/cart");
-    });
-
-    it("navigates a page switched BEFORE the bridge was ready, once ready flips (step 8)", async () => {
-        (globalThis as { __editorShellBridge?: MockBridgeSpies }).__editorShellBridge = {
-            state: { ready: false, inline_editing: false },
-            postPageConfigUpdate: vi.fn(),
-            postRuntimeUpdate: vi.fn(),
-            postBrandKitUpdate: vi.fn(),
-            postGlobalsUpdate: vi.fn(),
-            postPageIdChange: vi.fn(),
-            scrollToSection: vi.fn(),
-            requestRect: vi.fn(),
-            ping: vi.fn().mockResolvedValue(undefined),
-            onSectionClicked: vi.fn(() => () => {}),
-            setSelectedSection: vi.fn(),
-            onInlineEditCommit: vi.fn(() => () => {}),
-            onInlineEditEnd: vi.fn(() => () => {}),
-            onTextTapped: vi.fn(() => () => {}),
-            openInlineEdit: vi.fn(),
-            requestAllRects: vi.fn(),
-            onContextMenu: vi.fn(() => () => {}),
-        };
-
-        const builder = makeBuilder();
-        const { rerender } = render(
-            <EditorShell
-                tenant={TENANT}
-                initialConfig={emptyStoreConfigV2()}
-                hasPublished
-                builderOverride={builder}
-                storefrontUrlOverride="http://localhost:3001/s/test-store"
-            />,
-        );
-
-        // Switch page while the bridge is still NOT ready → no nav yet, and the
-        // ref must NOT advance (the bug stranded the iframe here).
-        rerender(
-            <EditorShell
-                tenant={TENANT}
-                initialConfig={emptyStoreConfigV2()}
-                hasPublished
-                builderOverride={{ ...builder, active_page: "cart" as PageId }}
-                storefrontUrlOverride="http://localhost:3001/s/test-store"
-            />,
-        );
-        await act(async () => {
-            await new Promise((r) => setTimeout(r, 30));
+        it("a renewed pass does not reload the page being worked on, and the next page opens with it", () => {
+            const builder = makeBuilder();
+            const { rerender } = render(shell(builder, { previewToken: "first" }));
+            const opened = src();
+            expect(opened).toContain("token=first");
+            pass.current = "second";
+            rerender(shell(builder, { previewToken: "first" }));
+            expect(src()).toBe(opened);
+            rerender(shell({ ...builder, active_page: "cart" as PageId }, { previewToken: "first" }));
+            expect(getBridgeSpies().openPage.mock.calls[0][0]).toContain("token=second");
         });
-        expect(getBridgeSpies().postPageIdChange).not.toHaveBeenCalled();
-
-        // Bridge becomes ready → the pending page switch must now navigate.
-        getBridgeSpies().state.ready = true;
-        rerender(
-            <EditorShell
-                tenant={TENANT}
-                initialConfig={emptyStoreConfigV2()}
-                hasPublished
-                builderOverride={{ ...builder, active_page: "cart" as PageId }}
-                storefrontUrlOverride="http://localhost:3001/s/test-store"
-            />,
-        );
-        await act(async () => {
-            await new Promise((r) => setTimeout(r, 30));
-        });
-
-        const spies = getBridgeSpies();
-        expect(spies.postPageIdChange).toHaveBeenCalledTimes(1);
-        expect(spies.postPageIdChange.mock.calls[0][0]).toContain(
-            "/_preview/test-store/cart",
-        );
     });
 
     /* ── Phase 2d: responsive layout switch ─────────────────────── */

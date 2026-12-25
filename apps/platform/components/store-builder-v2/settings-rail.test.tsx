@@ -1,5 +1,5 @@
-import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
 import type { SettingsSectionId } from "./page-tree";
 import { findSettings, SETTINGS_GROUPS, SettingsRail } from "./settings-rail";
 
@@ -15,15 +15,42 @@ const NAMES: Record<SettingsSectionId, string> = {
 const labelOf = (id: SettingsSectionId): { en: string; ar: string; ku: string } => ({ en: id, ar: NAMES[id], ku: id });
 
 describe("SettingsRail", () => {
+    afterEach(cleanup);
+
     it("keeps every setting in exactly one group", () => {
         const grouped = SETTINGS_GROUPS.flatMap((g) => g.settings);
         expect([...grouped].sort()).toEqual(Object.keys(NAMES).sort());
     });
 
     it("finds a setting by its name in any language, and nothing for an empty search", () => {
-        expect(findSettings("الولاء", labelOf)).toEqual(["loyalty"]);
+        expect(findSettings("الولاء", labelOf)[0]).toBe("loyalty");
         expect(findSettings("LOYAL", labelOf)[0]).toBe("loyalty");
         expect(findSettings("  ", labelOf)).toEqual([]);
+    });
+
+    it.each([
+        ["التخفيضات", "discounts"],
+        ["كود خصم", "discounts"],
+        ["كۆپۆن", "discounts"],
+        ["اجورالتوصيل", "shipping"],
+        ["أُجور التوصيل", "shipping"],
+        ["المحافظات", "shipping"],
+        ["گەیاندن", "shipping"],
+        ["snapchat", "pixels"],
+        ["اعلانات", "pixels"],
+        ["لوكو", "brand_kit"],
+        ["المقاسات", "kids_sizes"],
+        ["زبائن", "segments"],
+    ] as const)("finds what merchants call it: %s", (typed, id) => {
+        expect(findSettings(typed, labelOf)).toContain(id);
+    });
+
+    it("needs every word typed, and leads a search for the domain to the page that has it", () => {
+        expect(findSettings("كود توصيل", labelOf)).toEqual([]);
+        render(<SettingsRail locale="ar" labelOf={labelOf} renderSetting={(id) => <li key={id}>{NAMES[id]}</li>} />);
+        fireEvent.change(screen.getByTestId("settings-search"), { target: { value: "الدومين" } });
+        expect(screen.getByTestId("settings-search-domain").getAttribute("href")).toBe("/store");
+        expect(screen.queryByTestId("settings-search-empty")).toBeNull();
     });
 
     it("shows one group at a time, and the search looks through all of them", () => {
@@ -32,7 +59,7 @@ describe("SettingsRail", () => {
                 locale="ar"
                 activeSettingId="shipping"
                 labelOf={labelOf}
-                renderSetting={(id) => <button data-testid={`row-${id}`}>{NAMES[id]}</button>}
+                renderSetting={(id) => <li key={id} data-testid={`row-${id}`}>{NAMES[id]}</li>}
             />,
         );
         // Opens on the group of the open screen.

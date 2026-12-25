@@ -150,7 +150,6 @@ export type EditorOutboundMessage =
     | { source: "schn-editor"; type: "runtime_update"; payload: RuntimeContext }
     | { source: "schn-editor"; type: "brand_kit_update"; payload: BrandKit }
     | { source: "schn-editor"; type: "globals_update"; payload: GlobalSections }
-    | { source: "schn-editor"; type: "page_id_change"; next_url: string }
     | {
           source: "schn-editor";
           type: "set_selected_section";
@@ -201,10 +200,12 @@ export interface UseIframeBridgeReturn {
     /** Fire-and-forget site-wide sections (promo bar, header, footer). */
     postGlobalsUpdate: (globals: GlobalSections) => void;
     /**
-     * Fire-and-forget page-navigation request. The iframe reloads at the
-     * new URL so server data (products, category, etc.) refreshes.
+     * Open another page of the store in the frame, so its server data
+     * (products, category, etc.) is read anew. Works whatever the frame shows
+     * now, a page that failed to load included; `ready` is false until the
+     * new page says so.
      */
-    postPageIdChange: (next_url: string) => void;
+    openPage: (next_url: string) => void;
 }
 
 /* ─────────────────────────────────────────────────────────────────── */
@@ -246,9 +247,27 @@ function sameRectList(a: readonly BridgeSectionRect[], b: readonly BridgeSection
     return a.every((r, i) => r.section_id === b[i].section_id && sameRect(r.rect, b[i].rect));
 }
 
+/** What is known of a page that has not said anything yet. */
+const UNHEARD: BridgeState = {
+    ready: false,
+    scroll_y: 0,
+    hovered_section_id: null,
+    hovered_rect: null,
+    rect_updates: {},
+    inline_editing: false,
+    unsent_words: false,
+    all_rects: [],
+};
+
+/**
+ * `frame` names the frame on screen, null while there is none. Another name is
+ * another iframe, which knows nothing of what the one before was told: `ready`
+ * starts at false again, and the editor sends it everything.
+ */
 export function useIframeBridge(
     iframeRef: RefObject<HTMLIFrameElement | null>,
     trustedOrigin: string,
+    frame: string | null,
 ): UseIframeBridgeReturn {
     // Read through a ref so a late-resolving custom domain retargets the
     // bridge without tearing down the message listener.
@@ -257,16 +276,12 @@ export function useIframeBridge(
         origin_ref.current = trustedOrigin;
     }, [trustedOrigin]);
 
-    const [state, setState] = useState<BridgeState>(() => ({
-        ready: false,
-        scroll_y: 0,
-        hovered_section_id: null,
-        hovered_rect: null,
-        rect_updates: {},
-        inline_editing: false,
-        unsent_words: false,
-        all_rects: [],
-    }));
+    const [state, setState] = useState<BridgeState>(UNHEARD);
+    const [heard_frame, setHeardFrame] = useState(frame);
+    if (heard_frame !== frame) {
+        setHeardFrame(frame);
+        setState(UNHEARD);
+    }
 
     // Click subscribers — stored in a ref so subscribe/unsubscribe doesn't
     // tear down the message listener.
@@ -453,15 +468,14 @@ export function useIframeBridge(
         [post],
     );
 
-    const postPageIdChange = useCallback(
+    const openPage = useCallback(
         (next_url: string): void => {
-            post({
-                source: "schn-editor",
-                type: "page_id_change",
-                next_url,
-            });
+            // `replace`, so the browser's Back leaves the editor instead of
+            // walking back through the pages looked at.
+            iframeRef.current?.contentWindow?.location.replace(next_url);
+            setState(UNHEARD);
         },
-        [post],
+        [iframeRef],
     );
 
     /* ── Inbound listener ────────────────────────────────────────── */
@@ -653,6 +667,6 @@ export function useIframeBridge(
         postRuntimeUpdate,
         postBrandKitUpdate,
         postGlobalsUpdate,
-        postPageIdChange,
+        openPage,
     };
 }

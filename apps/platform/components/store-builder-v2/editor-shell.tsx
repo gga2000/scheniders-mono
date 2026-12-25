@@ -14,7 +14,6 @@ import type {
     BrandKit,
     Breakpoint,
     CheckResult,
-    LocaleCode,
     PageId,
     PageMeta,
     RuntimeContext,
@@ -83,6 +82,7 @@ import {
     type StarterPhotoSpot,
 } from "@scheniders/shared";
 import { useIsMobileEditor } from "@/hooks/use-is-mobile-editor";
+import { usePreviewToken } from "@/hooks/use-preview-token";
 import {
     MobileEditorShell,
     MobileDesktopOnlyStub,
@@ -157,10 +157,10 @@ export interface EditorShellProps {
     /** Draft/live revision at hydration: a stale editor merges before it saves or publishes. */
     initialSyncRev?: number;
     /**
-     * Short-lived HMAC-signed preview token for the iframe. Minted
-     * server-side from `PREVIEW_TOKEN_SECRET` with a 1h TTL, scoped to
-     * this tenant. Optional so tests can omit it (a dev fallback token
-     * is used in that case).
+     * Short-lived HMAC-signed preview token for the iframe, scoped to this
+     * tenant (lib/editor-preview-token.ts); renewed while the editor is
+     * open. Optional so tests can omit it (a dev fallback token is used in
+     * that case).
      */
     previewToken?: string;
     /** Real catalog data for the inline preview. Empty arrays render empty
@@ -237,7 +237,7 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
         initialOpenPicker,
     } = props;
 
-    const activePreviewToken = previewToken ?? DEV_PREVIEW_TOKEN;
+    const activePreviewToken = usePreviewToken(tenant.id, previewToken ?? DEV_PREVIEW_TOKEN);
 
     // Always call hooks (Rules of Hooks). The override path simply ignores
     // the live builder/url and is intended only for tests.
@@ -463,6 +463,65 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
     // "Preview as" simulator state — drives runtime context to test variants.
     const [preview_as, set_preview_as] = useState<PreviewAsState>(EMPTY_PREVIEW_AS);
 
+    /* ── The canvas's frame ───────────────────────────────────────── */
+
+    // Phone-first shell below 1024px (MobileEditorShell), three panes above.
+    const isMobile = useIsMobileEditor();
+
+    // `storefrontUrl` (from useStorefrontUrl) is window-dependent: it resolves
+    // to the prod subdomain during SSR (no window) but to localhost:3001 on the
+    // client in dev. Emitting it directly makes the iframe `src` (and the Open
+    // link) hydrate-mismatch — React keeps the SSR (prod) value and "won't
+    // patch it up", so the local-dev preview loads prod + the bridge origin
+    // never matches. Gate every storefront URL behind a client-mount flag so
+    // SSR and the first client render agree on a placeholder, then swap in the
+    // real (client-resolved) URL post-mount.
+    const [client_mounted, set_client_mounted] = useState<boolean>(false);
+    useEffect(() => {
+        set_client_mounted(true);
+    }, []);
+
+    /** The page at hand: the canvas opens on it, and "Open" shows it in a tab. */
+    const previewUrl = useMemo(
+        () =>
+            client_mounted
+                ? buildPreviewUrl(
+                      storefrontUrl,
+                      tenant.slug,
+                      builder.active_page,
+                      builder.active_breakpoint,
+                      builder.active_locale,
+                      activePreviewToken,
+                  )
+                : "",
+        [
+            client_mounted,
+            storefrontUrl,
+            tenant.slug,
+            builder.active_page,
+            builder.active_breakpoint,
+            builder.active_locale,
+            activePreviewToken,
+        ],
+    );
+
+    // A settings screen takes the canvas away, and the phone layout has its
+    // own: each opens a new frame, on the page at hand. While that frame
+    // stays, its address does too. What changes later (words, language, width)
+    // reaches it by message, and a renewed pass must not reload it.
+    const frame_key =
+        client_mounted && storefrontResolved && system_screen === null
+            ? `${isMobile ? "phone" : "desktop"} ${storefrontUrl}`
+            : null;
+    const [frame, set_frame] = useState<{ key: string | null; page: PageId; url: string }>({
+        key: null,
+        page: builder.active_page,
+        url: "about:blank",
+    });
+    if (frame.key !== frame_key) {
+        set_frame({ key: frame_key, page: builder.active_page, url: frame_key === null ? "about:blank" : previewUrl });
+    }
+
     /* ── Iframe bridge + overlay plumbing ─────────────────────────── */
 
     const iframe_ref = useRef<HTMLIFrameElement | null>(null);
@@ -473,7 +532,7 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
     // Trust exactly the origin the preview iframe is loaded from — the
     // tenant's own storefront host, which differs per store.
     const preview_origin = useMemo(() => originOf(storefrontUrl), [storefrontUrl]);
-    const bridge = useIframeBridge(iframe_ref, preview_origin);
+    const bridge = useIframeBridge(iframe_ref, preview_origin, frame.key);
     // `bridge` is a new object on every bridge state change (rects stream in
     // many times a second while the preview scrolls or animates). Effects
     // that post to the iframe depend on these stable callbacks and the
@@ -485,7 +544,7 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
     const {
         postPageConfigUpdate,
         postRuntimeUpdate,
-        postPageIdChange,
+        openPage,
         requestAllRects,
         setSelectedSection: postSelectedSection,
     } = bridge;
@@ -547,7 +606,7 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
             window.removeEventListener("resize", update);
             container.removeEventListener("scroll", update, true);
         };
-    }, [system_screen, builder.active_breakpoint]);
+    }, [frame, builder.active_breakpoint]);
 
     // UX-09: switching breakpoint resizes the iframe and reflows its content,
     // but the overlay's rects (selection ring, floating toolbar, insert gaps)
@@ -642,12 +701,16 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
 
     // Mirror the editor's selection into the iframe so the bridge knows which
     // section's text is inline-editable and which to outline. Deduped via a
-    // ref so we don't re-post on every render.
+    // ref so we don't re-post on every render; a page that just opened has
+    // been told nothing yet.
     const last_posted_selection_ref = useRef<string | null | undefined>(
         undefined,
     );
     useEffect(() => {
-        if (!bridge_ready) return;
+        if (!bridge_ready) {
+            last_posted_selection_ref.current = undefined;
+            return;
+        }
         if (last_posted_selection_ref.current === selected_section_id) return;
         last_posted_selection_ref.current = selected_section_id;
         postSelectedSection(selected_section_id);
@@ -763,52 +826,18 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
 
     /* ── Page navigation: full reload of the iframe ───────────────── */
     //
-    // When the merchant switches `active_page`, the iframe needs to
-    // re-fetch page-specific server data (products on Home, a specific
-    // product on PDP, etc.). The cleanest fix: send the new URL and let
-    // the iframe `location.replace` to it. After reload, the bridge
-    // re-establishes and live updates resume from the new page.
-    //
-    // The very first time we see a page (including the initial one on
-    // mount) we just record it — the iframe is already on that URL, so
-    // navigating would be a wasted reload. Only subsequent changes fire
-    // `page_id_change`.
-    const last_pushed_page_ref = useRef<PageId | null>(null);
+    // Another `active_page` needs that page's own server data (products on
+    // Home, a specific product on PDP, etc.), so the frame opens its address.
+    // Live updates resume once the new page says it is ready.
+    const page_in_frame_ref = useRef<PageId>(frame.page);
     useEffect(() => {
-        if (last_pushed_page_ref.current === null) {
-            last_pushed_page_ref.current = builder.active_page;
-            return;
-        }
-        if (last_pushed_page_ref.current === builder.active_page) return;
-        // Wait for `ready` WITHOUT advancing the ref — otherwise a page switch
-        // during the ~1s before the bridge is ready would strand the iframe on
-        // the old page (the ref would already match `active_page`, so the
-        // ready-triggered re-run would skip the navigation). This effect
-        // re-runs when `ready` flips because `bridge_ready` is in its deps.
-        if (!bridge_ready) return;
-        last_pushed_page_ref.current = builder.active_page;
-        // Build the URL inline (rather than reading `previewUrlRef`) so
-        // we never race the ref-sync effect, which commits in its own
-        // declaration order.
-        const nextUrl = buildPreviewUrl(
-            storefrontUrl,
-            tenant.slug,
-            builder.active_page,
-            builder.active_breakpoint,
-            builder.active_locale,
-            activePreviewToken,
-        );
-        postPageIdChange(nextUrl);
-    }, [
-        builder.active_page,
-        builder.active_breakpoint,
-        builder.active_locale,
-        storefrontUrl,
-        tenant.slug,
-        bridge_ready,
-        postPageIdChange,
-        activePreviewToken,
-    ]);
+        page_in_frame_ref.current = frame.page;
+    }, [frame]);
+    useEffect(() => {
+        if (frame.key === null || page_in_frame_ref.current === builder.active_page) return;
+        page_in_frame_ref.current = builder.active_page;
+        openPage(previewUrl);
+    }, [frame, builder.active_page, previewUrl, openPage]);
 
     const handleSelectSetting = useCallback(
         (id: SettingsSectionId): void => {
@@ -1424,65 +1453,6 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
         return s?.spacing?.bottom_px ?? 0;
     }, [activeSections, selected_section_id]);
 
-    // `storefrontUrl` (from useStorefrontUrl) is window-dependent: it resolves
-    // to the prod subdomain during SSR (no window) but to localhost:3001 on the
-    // client in dev. Emitting it directly makes the iframe `src` (and the Open
-    // link) hydrate-mismatch — React keeps the SSR (prod) value and "won't
-    // patch it up", so the local-dev preview loads prod + the bridge origin
-    // never matches. Gate every storefront URL behind a client-mount flag so
-    // SSR and the first client render agree on a placeholder, then swap in the
-    // real (client-resolved) URL post-mount.
-    const [client_mounted, set_client_mounted] = useState<boolean>(false);
-    useEffect(() => {
-        set_client_mounted(true);
-    }, []);
-
-    const previewUrl = useMemo(
-        () =>
-            client_mounted
-                ? buildPreviewUrl(
-                      storefrontUrl,
-                      tenant.slug,
-                      builder.active_page,
-                      builder.active_breakpoint,
-                      builder.active_locale,
-                      activePreviewToken,
-                  )
-                : "",
-        [
-            client_mounted,
-            storefrontUrl,
-            tenant.slug,
-            builder.active_page,
-            builder.active_breakpoint,
-            builder.active_locale,
-            activePreviewToken,
-        ],
-    );
-
-    // Stable iframe src for the in-canvas preview. Breakpoint width is
-    // applied by <PreviewFrame>; locale/page changes flow to the iframe via
-    // the runtime_update / page_id_change postMessage effects above — so a
-    // live edit never swaps `src` and reloads the frame. Only a storefront
-    // ORIGIN change (a custom domain resolving in prod) re-mints the URL.
-    const iframe_initial_page = useRef<PageId>(builder.active_page);
-    const iframe_initial_bp = useRef<Breakpoint>(builder.active_breakpoint);
-    const iframe_initial_locale = useRef<LocaleCode>(builder.active_locale);
-    const iframePreviewUrl = useMemo(
-        () =>
-            client_mounted && storefrontResolved
-                ? buildPreviewUrl(
-                      storefrontUrl,
-                      tenant.slug,
-                      iframe_initial_page.current,
-                      iframe_initial_bp.current,
-                      iframe_initial_locale.current,
-                      activePreviewToken,
-                  )
-                : "about:blank",
-        [client_mounted, storefrontResolved, storefrontUrl, tenant.slug, activePreviewToken],
-    );
-
     // Build the `_preview` URL for any device — the PreviewModal swaps the
     // breakpoint while keeping the current page/locale/token.
     const makePreviewUrl = useCallback(
@@ -1571,10 +1541,6 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
             }) + more
         );
     }, [healthBlocking, builder.active_locale]);
-
-    // Phase 2d: detect mobile viewport. We keep the desktop 3-pane path
-    // unchanged for ≥1024px and swap to MobileEditorShell below.
-    const isMobile = useIsMobileEditor();
 
     // The setup guide's pill sits at the canvas's bottom-left corner, where the
     // zoom pill is: lift it above the zoom pill while that pill is on screen.
@@ -1901,7 +1867,7 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
                             >
                                 <PreviewFrame
                                     ref={iframe_ref}
-                                    url={iframePreviewUrl}
+                                    url={frame.url}
                                     breakpoint="mobile"
                                 />
                                 <PreviewOverlay
@@ -2158,7 +2124,7 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
                                 <div className="relative flex flex-1 overflow-hidden">
                                     <PreviewFrame
                                         ref={iframe_ref}
-                                        url={iframePreviewUrl}
+                                        url={frame.url}
                                         breakpoint={builder.active_breakpoint}
                                         zoom={canvas_zoom}
                                         rtl={

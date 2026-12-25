@@ -43,7 +43,7 @@ function makeBridge(state: Partial<BridgeState> = {}): UseIframeBridgeReturn {
         postRuntimeUpdate: vi.fn(),
         postBrandKitUpdate: vi.fn(),
         postGlobalsUpdate: vi.fn(),
-        postPageIdChange: vi.fn(),
+        openPage: vi.fn(),
     };
 }
 

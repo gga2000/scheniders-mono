@@ -11,6 +11,7 @@
 
 import type { PageId, TrackerChannels } from "@scheniders/shared";
 import type { UseStoreBuilderV2Return } from "@/hooks/use-store-builder-v2";
+import { cn } from "@/lib/utils";
 import { ScreenSaveStateProvider } from "./screen-save-state";
 import type { BrandKit } from "@scheniders/shared";
 import type { SettingsSectionId } from "./page-tree";
@@ -39,6 +40,10 @@ import { NavBuilderScreen } from "./nav-builder-screen";
 import { I18nScreen } from "./i18n-screen";
 import { SettingPlanGate } from "./setting-plan-gate";
 import { CUSTOMER_VIEW_PART, SettingCustomerView, type StorePreviewSource } from "./setting-customer-view";
+
+/** Beside the customer's phone (from 1280px on) a screen takes what its widest
+ *  form needs, a `max-w-3xl` between `p-5`; the phone's column has the rest. */
+const COLUMN_BESIDE_PHONE = "xl:flex-[0_1_808px]";
 
 export interface SystemScreenRouterProps {
     screen: SettingsSectionId;
@@ -79,8 +84,9 @@ export function SystemScreenRouter({
     return (
         <ScreenSaveStateProvider value={saveState}>
             <SettingPlanGate setting={screen} config={builder.config} onClose={onClose}>
-            <div className="flex min-h-0 w-full flex-1">
-            <div className="min-h-0 min-w-0 flex-1">
+            {/* h-full: under a frozen plan's line the parent is a plain block. */}
+            <div className="flex h-full min-h-0 w-full flex-1">
+            <div className={cn("min-h-0 min-w-0 flex-1", customerPart && preview && COLUMN_BESIDE_PHONE)}>
             {screen === "brand_kit" ? (
                 <BrandKitEditor
                     value={builder.config.brand_kit}

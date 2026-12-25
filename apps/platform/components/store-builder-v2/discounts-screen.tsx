@@ -29,6 +29,7 @@ import {
     discountUsageLimits,
     type DiscountCode,
     type LocaleCode,
+    type StoreConfigV2,
 } from "@scheniders/shared";
 import { cn } from "@/lib/utils";
 import { STRINGS, t, tFormat, timesCount } from "@/lib/editor-i18n";
@@ -81,6 +82,14 @@ function usageText(used: number, maxUses: number | null, locale: LocaleCode): { 
     return { text: full ? `${text} · ${t(A.disc_usage_full, locale)}` : text, full };
 }
 
+/** Where the cart page's box for codes is switched on, while it is off. */
+function hiddenCodeBox(config: StoreConfigV2): (string | number)[] | null {
+    const page = config.pages.findIndex((p) => p.page_id === "cart");
+    const section = config.pages[page]?.sections.findIndex((s) => s.type === "cart_summary" && s.enabled !== false) ?? -1;
+    if (section < 0 || config.pages[page].sections[section].base.show_promo_input === true) return null;
+    return ["pages", page, "sections", section, "base", "show_promo_input"];
+}
+
 const inputCls =
     "text-foreground placeholder:text-muted-foreground rounded-lg border border-(--card-border) bg-background px-2.5 py-1.5 text-sm tabular-nums transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30";
 
@@ -100,6 +109,9 @@ export function DiscountsScreen({
     const showUpgrade = useUpgradeStore((s) => s.show);
     const onCount = discounts.filter((d) => d.enabled !== false).length;
     const atCodeLimit = !moreCodes && onCount >= START_ACTIVE_CODES;
+    const codeBox = discounts.some((d) => d.enabled !== false && discountCodeKey(d.code) !== "")
+        ? hiddenCodeBox(builder.config)
+        : null;
 
     const setDiscounts = useCallback(
         (next: DiscountCode[]): void => {
@@ -175,6 +187,23 @@ export function DiscountsScreen({
                             {t(STRINGS.advanced_chrome.disc_usage_retry, locale)}
                         </button>
                     </p>
+                )}
+
+                {codeBox && (
+                    <div
+                        data-testid="discounts-no-box"
+                        className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-[13px] text-amber-900 dark:text-amber-200"
+                    >
+                        <p className="min-w-0 flex-1 basis-64 text-left!">{t(STRINGS.advanced_chrome.disc_no_box, locale)}</p>
+                        <button
+                            type="button"
+                            data-testid="discounts-show-box"
+                            onClick={() => builder.patchField(codeBox, true)}
+                            className="inline-flex h-8 shrink-0 items-center rounded-lg bg-foreground px-3 text-xs font-semibold text-background transition-opacity hover:opacity-85"
+                        >
+                            {t(STRINGS.advanced_chrome.disc_show_box, locale)}
+                        </button>
+                    </div>
                 )}
 
                 {atCodeLimit && (

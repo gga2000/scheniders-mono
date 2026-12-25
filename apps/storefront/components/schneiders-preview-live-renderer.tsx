@@ -171,10 +171,8 @@ export function SchneidersPreviewLiveRenderer({
           break;
         }
         case "page_id_change": {
-          // Parent switched to a different page — the iframe needs to
-          // re-fetch server data (products / category / etc.), so we do
-          // a full navigation. After reload, the bridge re-establishes
-          // and the live render takes over again.
+          // An editor opened before it moved the frame to another page itself
+          // still asks for it here.
           // EC25: only navigate to a same-origin /_preview/ URL — never an
           // arbitrary attacker-supplied target.
           const url = typeof data.next_url === "string" ? data.next_url : null;

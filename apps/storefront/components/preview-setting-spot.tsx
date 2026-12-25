@@ -27,6 +27,10 @@ const PART: Record<SettingPart, string> = {
   discount: '[data-receipt-line="discount"]',
 };
 
+/** How long the line may be missing before the editor hears it is not there:
+ *  the page draws a new setting in more than one step. */
+const ABSENT_MS = 400;
+
 const RING_CSS = `
 [data-editor-spot] { outline: 3px solid #f7db17; outline-offset: 5px; border-radius: 6px; }
 `;
@@ -66,27 +70,37 @@ export function PreviewSettingSpot(): null {
     const origin = platformTargetOrigin();
     let spot: SpotMessage | null = null;
     let marked: Element | null = null;
-    let told: string | null = null;
+    let told: boolean | null = null;
     let frame = 0;
+    let absent = 0;
 
     const style = document.createElement("style");
     style.textContent = RING_CSS;
     document.head.appendChild(style);
 
+    const find = (): Element | null => (spot ? document.querySelector(PART[spot.part]) : null);
+    const tell = (shown: boolean): void => {
+      if (!spot || shown === told || !origin) return;
+      told = shown;
+      window.parent.postMessage({ source: "schn-preview", type: "part_shown", part: spot.part, shown }, origin);
+    };
     const mark = (): void => {
       frame = 0;
       if (!spot) return;
-      const line = document.querySelector(PART[spot.part]);
+      const line = find();
       if (line !== marked) {
         marked?.removeAttribute("data-editor-spot");
         line?.setAttribute("data-editor-spot", "");
         line?.scrollIntoView({ block: "center" });
         marked = line;
       }
-      const now = `${spot.part}:${line !== null}`;
-      if (now !== told && origin) {
-        told = now;
-        window.parent.postMessage({ source: "schn-preview", type: "part_shown", part: spot.part, shown: line !== null }, origin);
+      if (line) {
+        tell(true);
+      } else if (!absent) {
+        absent = window.setTimeout(() => {
+          absent = 0;
+          tell(find() !== null);
+        }, ABSENT_MS);
       }
     };
     const soon = (): void => {
@@ -102,7 +116,7 @@ export function PreviewSettingSpot(): null {
       if (!spot) watcher.observe(document.body, { childList: true, subtree: true });
       spot = next;
       told = null;
-      void Promise.resolve(useCart.persist.rehydrate()).then(() => useCart.getState().setCoupon(next.coupon));
+      useCart.getState().setCoupon(next.coupon);
       if (next.governorate) pickGovernorate(next.governorate);
       soon();
     };
@@ -111,6 +125,7 @@ export function PreviewSettingSpot(): null {
       window.removeEventListener("message", onMessage);
       watcher.disconnect();
       if (frame) cancelAnimationFrame(frame);
+      window.clearTimeout(absent);
       marked?.removeAttribute("data-editor-spot");
       style.remove();
     };

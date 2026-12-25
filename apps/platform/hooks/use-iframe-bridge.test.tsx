@@ -29,8 +29,8 @@ interface HarnessHandle {
     api: UseIframeBridgeReturn;
 }
 
-const Harness = forwardRef<HarnessHandle, { frame: HTMLIFrameElement }>(function Harness({ frame }, ref) {
-    const api = useIframeBridge(useRef(frame), STOREFRONT_ORIGIN);
+const Harness = forwardRef<HarnessHandle, { frame: HTMLIFrameElement; name?: string | null }>(function Harness({ frame, name = "canvas" }, ref) {
+    const api = useIframeBridge(useRef(frame), STOREFRONT_ORIGIN, name);
     useImperativeHandle(ref, () => ({ api }), [api]);
     return null;
 });
@@ -47,10 +47,10 @@ let root: Root;
 let postMessage: ReturnType<typeof vi.fn>;
 let harnessRef: React.RefObject<HarnessHandle | null>;
 
-function mount(): void {
+function mount(name?: string | null): void {
     act(() => {
         root.render(
-            <Harness ref={harnessRef as React.RefObject<HarnessHandle>} frame={frame} />,
+            <Harness ref={harnessRef as React.RefObject<HarnessHandle>} frame={frame} name={name} />,
         );
     });
 }
@@ -327,6 +327,25 @@ describe("useIframeBridge", () => {
     });
 
     /* ───── Insert/spacing rects + context menu ───── */
+
+    it("another frame, and another page in the same one, have said nothing yet", () => {
+        mount();
+        const { state } = harnessRef.current!.api;
+        sendFromPreview({ type: "ready" });
+        sendFromPreview({ type: "scrolled", y: 400 });
+        expect(harnessRef.current!.api.state).toMatchObject({ ready: true, scroll_y: 400 });
+        // A settings screen took the canvas away, and gave a new one back.
+        mount(null);
+        mount();
+        expect(harnessRef.current!.api.state).toEqual(state);
+
+        sendFromPreview({ type: "ready" });
+        const replace = vi.fn();
+        Object.defineProperty(frame, "contentWindow", { value: { location: { replace } } });
+        act(() => harnessRef.current!.api.openPage(`${STOREFRONT_ORIGIN}/_preview/shop/cart`));
+        expect(replace).toHaveBeenCalledWith(`${STOREFRONT_ORIGIN}/_preview/shop/cart`);
+        expect(harnessRef.current!.api.state.ready).toBe(false);
+    });
 
     it("requestAllRects posts `request_all_rects`", () => {
         mount();

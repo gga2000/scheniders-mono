@@ -4,17 +4,17 @@
 // SettingsRail — every settings screen, in four groups
 // =====================================================================
 // The rail's Settings block: a search box, four coloured group tiles, and
-// the screens of the group picked. One group shows at a time, in a space
-// that fits the longest one, so nothing sits below the window and the tiles
-// never move under the pointer. Opening a screen from anywhere (a link, the
-// guide, store health) shows its group.
+// the screens of the group picked. One group shows at a time, and only its
+// list scrolls, so the tiles never move under the pointer. Opening a screen
+// from anywhere (a link, the guide, store health) shows its group.
 //
 // The search looks at each screen's name in every language and at the words
-// merchants use for it, across all four groups.
+// merchants use for it, across all four groups, however they spell them.
 // =====================================================================
 
-import { useEffect, useMemo, useState } from "react";
-import { Palette, Search, ShoppingBag, Truck, Wrench, X, type LucideIcon } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
+import { ArrowUpRight, Palette, Search, ShoppingBag, Truck, Wrench, X, type LucideIcon } from "lucide-react";
 import type { LocaleCode } from "@scheniders/shared";
 import { cn } from "@/lib/utils";
 import { STRINGS, t } from "@/lib/editor-i18n";
@@ -64,40 +64,62 @@ export const SETTINGS_GROUPS: readonly SettingsGroup[] = [
 
 /** What merchants call a screen when they don't know its name. */
 const ALSO_CALLED: Partial<Record<SettingsSectionId, string>> = {
-    brand_kit: "ألوان لون خط خطوط لوغو شعار colors fonts logo",
-    nav: "قائمة منيو روابط menu links header",
+    brand_kit: "ألوان لون خط خطوط لوغو لوكو شعار ستايل ڕەنگ فۆنت لۆگۆ colors fonts logo",
+    nav: "قائمة منيو مينيو روابط هيدر فوتر مینیو لینک menu links header footer",
     custom_pages: "صفحة جديدة page",
     single_product: "منتج واحد landing",
     template_updates: "قالب ثيم theme design",
-    i18n: "لغة عربي انكليزي كردي ترجمة language translate",
-    discounts: "خصم خصومات كوبون كود coupon promo sale",
+    i18n: "لغة لغات عربي انكليزي إنجليزي كردي كوردي ترجمة زمان language translate",
+    discounts: "خصم خصومات تخفيض تخفيضات تنزيلات عروض كوبون كود کۆپۆن داشکاندن coupon promo sale",
     bundles: "عرض باقة حزمة خصم offer pack",
-    loyalty: "نقطة نقاط ولاء دعوة صديق points referral",
-    free_gift: "هدية هدايا عرض gift offer",
-    cart_recovery: "سلة متروكة واتساب abandoned whatsapp",
-    kids_sizes: "قياس مقاس تغليف هدية size wrap",
+    loyalty: "نقطة نقاط ولاء دعوة صديق خاڵ points referral",
+    free_gift: "هدية هدايا عرض دیاری gift offer",
+    cart_recovery: "سلة متروكة واتساب سەبەتە abandoned whatsapp",
+    finding: "بحث إعلان إعلانات أسئلة گەڕان پرسیار search ads questions",
+    kids_sizes: "قياس مقاس مقاسات تغليف هدية size wrap",
     booking: "حجز موعد دوام ساعات appointment",
-    shipping: "توصيل شحن أجور سعر محافظة delivery fee shipping",
+    shipping: "توصيل شحن أجور أجرة سعر أسعار محافظة محافظات دليفري دلفري مجاني گەیاندن delivery fee shipping",
     delivery_times: "توصيل وقت موعد ساعة delivery time",
     order_status: "تتبع رسالة حالة الطلب tracking message",
     health: "مشاكل فحص نواقص check problems",
-    pixels: "بكسل فيسبوك تيك توك ميتا إعلان facebook tiktok meta ads",
+    pixels: "بكسل بيكسل إعلان إعلانات فيسبوك انستغرام تيك توك سناب كوكل ميتا ڕیکلام facebook instagram tiktok snapchat google meta ads",
     versions: "نسخة قديمة رجوع استرجاع history restore undo",
     scheduled: "جدولة موعد وقت schedule",
-    segments: "زباين جمهور فئة audience customers",
+    segments: "زباين زبائن جمهور فئة کڕیار audience customers",
     experiments: "تجربة اختبار test",
     redirects: "رابط قديم تحويل link url",
 };
+/** The shop's address is not one of these screens: it is set on the Store page. */
+const DOMAIN_CALLED = "دومين نطاق دۆمەین domain";
 
-/** Arabic typed without its marks and hamza finds the same words. */
+/** Letters one word is typed with in different ways: hamza or none, and the
+ *  Kurdish and Persian ones on a keyboard set to another language. */
+const ONE_LETTER: Record<string, string> = {
+    أ: "ا", إ: "ا", آ: "ا",
+    ى: "ي", ی: "ي", ێ: "ي",
+    ة: "ه", ھ: "ه", ە: "ه",
+    ک: "ك", گ: "ك",
+    ۆ: "و", ڕ: "ر", ڵ: "ل",
+};
+
 function plain(text: string): string {
     return text
         .toLowerCase()
         .replace(/[\u064b-\u065f\u0670\u0640]/g, "")
-        .replace(/[أإآ]/g, "ا")
-        .replace(/ى/g, "ي")
-        .replace(/ة/g, "ه")
-        .trim();
+        .replace(/[أإآىیێةھەکگۆڕڵ]/g, (letter) => ONE_LETTER[letter] ?? letter);
+}
+
+/** Whether a text holds what was typed: every word of it, «ال» or none, or
+ *  all of it with its spaces misplaced. */
+function finder(query: string): ((text: string) => boolean) | null {
+    const words = plain(query).split(/\s+/).filter(Boolean);
+    if (words.length === 0) return null;
+    const bare = words.map((w) => w.replace(/^ال(?=..)/, ""));
+    const joined = words.join("");
+    return (text) => {
+        const held = plain(text);
+        return bare.every((w) => held.includes(w)) || (joined.length >= 4 && held.replace(/\s+/g, "").includes(joined));
+    };
 }
 
 /** The screens a search finds, those whose name matches first. */
@@ -105,13 +127,14 @@ export function findSettings(
     query: string,
     labelOf: (id: SettingsSectionId) => { en: string; ar: string; ku: string },
 ): SettingsSectionId[] {
-    const wanted = plain(query);
-    if (!wanted) return [];
+    const finds = finder(query);
+    if (!finds) return [];
     const byName: SettingsSectionId[] = [];
     const byWord: SettingsSectionId[] = [];
     for (const id of SETTINGS_GROUPS.flatMap((g) => g.settings)) {
-        if (Object.values(labelOf(id)).some((name) => plain(name).includes(wanted))) byName.push(id);
-        else if (plain(ALSO_CALLED[id] ?? "").includes(wanted)) byWord.push(id);
+        const names = Object.values(labelOf(id)).join(" ");
+        if (finds(names)) byName.push(id);
+        else if (finds(`${names} ${ALSO_CALLED[id] ?? ""}`)) byWord.push(id);
     }
     return [...byName, ...byWord];
 }
@@ -143,11 +166,28 @@ export function SettingsRail({
 
     const searching = query.trim() !== "";
     const found = useMemo(() => findSettings(query, labelOf), [query, labelOf]);
+    const wantsDomain = found.length === 0 && finder(query)?.(DOMAIN_CALLED) === true;
+
+    // Another list starts at its top; the open screen's row is in sight, by
+    // the list's own scroll (scrollIntoView would move the editor round it).
+    const list_ref = useRef<HTMLUListElement>(null);
+    useEffect(() => {
+        if (list_ref.current) list_ref.current.scrollTop = 0;
+    }, [picked, searching]);
+    useEffect(() => {
+        const list = list_ref.current;
+        const row = list?.querySelector('[aria-current="page"]');
+        if (!list || !row) return;
+        const box = list.getBoundingClientRect();
+        const at = row.getBoundingClientRect();
+        if (at.top < box.top) list.scrollTop -= box.top - at.top;
+        else if (at.bottom > box.bottom) list.scrollTop += at.bottom - box.bottom;
+    }, [activeSettingId, picked]);
     const shown = searching ? found : (SETTINGS_GROUPS.find((g) => g.id === picked)?.settings ?? []);
 
     return (
-        <div data-testid="settings-rail">
-            <div className="relative mb-2.5">
+        <div data-testid="settings-rail" className="flex min-h-0 flex-1 flex-col">
+            <div className="relative mb-2.5 shrink-0">
                 <Search
                     className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
                     aria-hidden="true"
@@ -175,7 +215,7 @@ export function SettingsRail({
                 ) : null}
             </div>
 
-            <div className="mb-2 grid grid-cols-4 gap-1.5" role="group" aria-label={t(STRINGS.page_tree.settings_heading, locale)}>
+            <div className="mb-2 grid shrink-0 grid-cols-4 gap-1.5" role="group" aria-label={t(STRINGS.page_tree.settings_heading, locale)}>
                 {SETTINGS_GROUPS.map((group) => {
                     const Icon = group.icon;
                     const on = !searching && group.id === picked;
@@ -211,10 +251,20 @@ export function SettingsRail({
                 })}
             </div>
 
-            {/* Room for the longest group (7 rows), so the tiles stay put. */}
-            <ul data-testid="settings-list" className="min-h-[264px] space-y-0.5">
+            <ul ref={list_ref} data-testid="settings-list" className="min-h-0 flex-1 space-y-0.5 overflow-y-auto">
                 {shown.map((id) => renderSetting(id))}
-                {searching && found.length === 0 ? (
+                {wantsDomain ? (
+                    <li>
+                        <Link
+                            href="/store"
+                            data-testid="settings-search-domain"
+                            className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-left text-[13px] text-foreground/75 hover:bg-black/3 hover:text-foreground"
+                        >
+                            <span className="min-w-0 flex-1">{t(STRINGS.page_tree.settings_search_domain, locale)}</span>
+                            <ArrowUpRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+                        </Link>
+                    </li>
+                ) : searching && found.length === 0 ? (
                     <li
                         role="status"
                         data-testid="settings-search-empty"
