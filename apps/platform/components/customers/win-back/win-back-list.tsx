@@ -4,6 +4,7 @@ import { Check, Package } from "lucide-react";
 import { ThumbImg } from "@scheniders/ui/thumb-img";
 import { useLanguage } from "@/hooks/use-language";
 import type { WinBackDay, WinBackPerson } from "@/hooks/use-win-back";
+import { savedName } from "@/lib/greeting-name";
 import { cn } from "@/lib/utils";
 import { arabicMonths, monthsSince } from "@/lib/win-back-message";
 import { CARD, DISPLAY } from "./win-back-look";
@@ -58,7 +59,7 @@ export function WinBackList({ day, current, onPick }: { day: WinBackDay; current
                             >
                                 <LastProductPicture person={person} size={44} className="h-11 w-11 rounded-xl" />
                                 <span className="min-w-0 flex-1">
-                                    <span className="block truncate text-[15px] font-bold leading-6">{person.name || t("winBack.noName")}</span>
+                                    <span className="block truncate text-[15px] font-bold leading-6">{savedName(person.name) || t("winBack.noName")}</span>
                                     <span className={cn("block truncate text-[13px] leading-5", on ? "text-white/75" : "text-muted")}>
                                         {what && <><bdi>{what}</bdi> · </>}{agoWords("winBack.ago", person.bought_at, t)}
                                     </span>
