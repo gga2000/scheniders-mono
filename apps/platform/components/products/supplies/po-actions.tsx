@@ -69,7 +69,7 @@ export function PoActions({ poId, poNumber, status }: PoActionsProps) {
                     </button>
                 )}
                 {canCancel && (
-                    <button type="button" className={`${BUTTON} text-rose-700`} onClick={() => setCancelOpen(true)}>
+                    <button type="button" className={`${BUTTON} text-rose-700 dark:text-rose-300`} onClick={() => setCancelOpen(true)}>
                         <XCircle className="w-3 h-3" />
                         {t("supplies.po.cancel")}
                     </button>
