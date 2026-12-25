@@ -70,7 +70,7 @@ test("gallery photos wait on the phone without internet and go when it is back",
     await page.getByRole("button", { name: /عطر الاختبار/ }).click();
     await page.context().setOffline(true);
     await page.getByRole("button", { name: "ضيف 3 صور" }).click();
-    await expect(page.getByText(/الصور محفوظة بموبايلك/)).toBeInViewport();
+    await expect(page.getByText(/الصور محفوظة بجهازك/)).toBeInViewport();
     expect((await photosOf(product.id)).image_url).toBeNull();
 
     // Back online with the page opened fresh: the photos were kept, and they go by themselves from any page.
@@ -79,4 +79,35 @@ test("gallery photos wait on the phone without internet and go when it is back",
     await expect.poll(async () => (await photosOf(product.id)).product_images.length, { timeout: 40_000 }).toBe(2);
     const saved = await photosOf(product.id);
     expect(new Set([saved.image_url, ...saved.product_images.map((p) => p.image_url)]).size).toBe(3);
+});
+
+test("on a computer the photos on it come first, and the camera second", async ({ people }) => {
+    const shop = await openShop();
+    const product = await addProduct(shop, { name: "عطر العود" });
+    await addProduct(shop, { name: "عطر المسك" });
+    const page = await people.merchant(shop.owner);
+    await page.goto("/products/photos");
+    await expect(page.getByRole("img", { name: "كود يفتح هاي الصفحة على موبايلك" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "ابدأ الجولة على الرف" })).toHaveCount(0);
+
+    // A product's row asks for its photos, and it is already chosen.
+    const chooser = page.waitForEvent("filechooser");
+    await page.getByRole("button", { name: /عطر العود/ }).click();
+    await (await chooser).setFiles(gallery("a.png"));
+    await expect(page.getByRole("button", { name: /عطر العود/ })).toHaveAttribute("aria-pressed", "true");
+
+    // One more, dragged in: the browser stays on the page.
+    const dragged = await page.evaluateHandle((base64) => {
+        const files = new DataTransfer();
+        files.items.add(new File([Uint8Array.from(atob(base64), (c) => c.charCodeAt(0))], "b.png", { type: "image/png" }));
+        return files;
+    }, PNG.toString("base64"));
+    await page.dispatchEvent("body", "drop", { dataTransfer: dragged });
+    await page.getByRole("button", { name: "ضيف الصورتين" }).click();
+    await expect.poll(async () => (await photosOf(product.id)).product_images.length, { timeout: 40_000 }).toBe(1);
+    expect((await photosOf(product.id)).image_url).toContain(`gallery/${product.id}/`);
+
+    // The camera is still there for who wants it.
+    await page.getByRole("button", { name: "أو صوّر بكاميرا الكمبيوتر" }).click();
+    await expect(page.getByRole("button", { name: "سدّ الكاميرا" })).toBeVisible();
 });

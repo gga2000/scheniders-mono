@@ -159,7 +159,7 @@ export function DeliveryFeesSummary() {
                                     <td className="p-3 tabular-nums text-foreground">
                                         {g.fee === 0 ? t("settings.fees.free") : formatIQD(g.fee)}
                                     </td>
-                                    <td className="p-3 tabular-nums text-muted-foreground">
+                                    <td className={cn("p-3 tabular-nums text-muted-foreground", g.code === picked && "dark:text-foreground/80")}>
                                         {g.fee === 0 ? "—" : g.freeFrom > 0 ? formatIQD(g.freeFrom) : t("settings.fees.never")}
                                     </td>
                                 </tr>

@@ -20,7 +20,7 @@ import { OrdersPageSkeleton } from "@/components/orders/page/orders-page-skeleto
 
 export default function OrdersPage() {
     const m = useOrdersPageModel();
-    const { isMounted, isReturnsOpen, setIsReturnsOpen, isStockTodayOpen, setIsStockTodayOpen, isScannerOpen, setIsScannerOpen, error, refetch, getConfirmBlockingTwin, t, showDuplicates, handleSplitOrder, workflowTemplates, filteredOrders, duplicateGuard, stockGuard, handleStatusUpdate, guardedBulk, showMapPanel, displayedOrders, showArchived, listCountShown, isInitialLoading, setSelectedOrderWithFetch } = m;
+    const { isMounted, isReturnsOpen, setIsReturnsOpen, isStockTodayOpen, setIsStockTodayOpen, isScannerOpen, setIsScannerOpen, error, refetch, getConfirmBlockingTwin, t, showDuplicates, handleSplitOrder, workflowTemplates, filteredOrders, duplicateGuard, stockGuard, writeStatusQuietly, guardedBulk, showMapPanel, displayedOrders, showArchived, listCountShown, isInitialLoading, setSelectedOrderWithFetch } = m;
 
     useDropFirstText(!isInitialLoading);
 
@@ -103,7 +103,7 @@ export default function OrdersPage() {
                         workflowTemplates={workflowTemplates}
                         displayedOrders={displayedOrders}
                         onSplitConfirm={handleSplitOrder}
-                        onStatusUpdate={handleStatusUpdate}
+                        onStatusUpdate={writeStatusQuietly}
                         onOpenOrder={setSelectedOrderWithFetch}
                     />
 

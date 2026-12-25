@@ -177,8 +177,8 @@ export function OrderDetailsHeaderSection({ m }: { m: OrderDetailsView }) {
                                         <AlertTriangle className="w-8 h-8 text-red-600" />
                                     </div>
                                     <div>
-                                        <h3 className="text-xl font-bold text-gray-900">{t("orderDetail.warningChangeId")}</h3>
-                                        <p className="text-sm text-gray-500 mt-2">
+                                        <h3 className="text-xl font-bold text-gray-900 dark:text-foreground">{t("orderDetail.warningChangeId")}</h3>
+                                        <p className="text-sm text-gray-500 dark:text-muted-foreground mt-2">
                                             {t("orderDetail.warningChangeIdDesc")}
                                         </p>
                                         <div className="mt-4 p-3 bg-gray-50 rounded-xl border border-gray-100">
@@ -269,7 +269,7 @@ export function OrderDetailsHeaderSection({ m }: { m: OrderDetailsView }) {
                             "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all border",
                             activeTab === "timeline"
                                 ? "bg-[var(--ink)] text-white border-[var(--ink)]"
-                                : "bg-white border-[var(--card-border)] text-foreground hover:bg-gray-50"
+                                : "bg-white dark:bg-white/5 border-[var(--card-border)] text-foreground hover:bg-gray-50"
                         )}
                     >
                         <History className="h-3.5 w-3.5" />
@@ -295,7 +295,7 @@ export function OrderDetailsHeaderSection({ m }: { m: OrderDetailsView }) {
                                 setActiveTab("details");
                                 handleEdit();
                             }}
-                            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-[var(--card-border)] text-foreground hover:bg-gray-50 transition-all text-xs font-medium"
+                            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white dark:bg-white/5 border border-[var(--card-border)] text-foreground hover:bg-gray-50 transition-all text-xs font-medium"
                         >
                             <Edit2 className="h-3.5 w-3.5" />
                             {t("orderDetail.edit")}

@@ -175,7 +175,7 @@ export function GuideWelcome({
                                     key={i < stops.length - 1 ? `to-${stops[i + 1].id}` : "to-more"}
                                     className={cn(
                                         "merchant-guide-road-line absolute left-1/2 top-[15px] w-full",
-                                        i < stops.length - 1 ? "h-[3px] rounded-full bg-neutral-900" : "border-t-2 border-dashed border-neutral-300",
+                                        i < stops.length - 1 ? "h-[3px] rounded-full bg-neutral-900 dark:bg-white/60" : "border-t-2 border-dashed border-neutral-300 dark:border-white/30",
                                     )}
                                     aria-hidden="true"
                                 />
@@ -183,10 +183,10 @@ export function GuideWelcome({
                                     className={cn(
                                         "relative grid h-8 w-8 place-items-center rounded-full text-[13px] font-extrabold tabular-nums",
                                         row.kind === "first"
-                                            ? "bg-neutral-900 text-[var(--nav-accent)] ring-4 ring-neutral-900/10"
+                                            ? "bg-neutral-900 text-[var(--nav-accent)] ring-4 ring-neutral-900/10 dark:bg-(--nav-accent) dark:text-(--nav-accent-fg) dark:ring-white/10"
                                             : row.kind === "added"
-                                              ? "border-2 border-neutral-900 bg-[#E5243B] text-white"
-                                              : "border-2 border-neutral-900 bg-[var(--card-bg)] text-foreground",
+                                              ? "border-2 border-neutral-900 bg-[#E5243B] text-white dark:border-white/60"
+                                              : "border-2 border-neutral-900 bg-[var(--card-bg)] text-foreground dark:border-white/60",
                                     )}
                                     aria-hidden="true"
                                 >
@@ -197,7 +197,7 @@ export function GuideWelcome({
                                     {t("guide.list.minutes", { count: row.minutes })}
                                 </span>
                                 {row.added && (
-                                    <span dir={dir} className="text-[10px] font-semibold leading-tight text-[#C81E32]">
+                                    <span dir={dir} className="text-[10px] font-semibold leading-tight text-[#C81E32] dark:text-[#FF5A6E]">
                                         {t("guide.welcome.added")}
                                     </span>
                                 )}
@@ -207,7 +207,7 @@ export function GuideWelcome({
                         <li className="grid content-start justify-items-center gap-1 px-1 text-center" data-testid="merchant-guide-path-more">
                             {/* Raised like the other circles, so the dashed line ends under it, not across its number (Ali, 16 Dec). */}
                             <span
-                                className="relative grid h-8 w-8 place-items-center rounded-full border-2 border-neutral-300 bg-[var(--card-bg)] text-[13px] font-extrabold tabular-nums text-muted-foreground"
+                                className="relative grid h-8 w-8 place-items-center rounded-full border-2 border-neutral-300 bg-[var(--card-bg)] text-[13px] dark:border-white/30 font-extrabold tabular-nums text-muted-foreground"
                                 aria-hidden="true"
                             >
                                 {columns}
@@ -251,7 +251,7 @@ export function GuideWelcome({
                             if (ready && channel && team) onStart({ channel, staff: team === "staff" }, owner);
                         }}
                         data-testid="merchant-guide-start"
-                        className="h-12 shrink-0 rounded-xl bg-[#E5243B] px-7 text-sm font-bold text-white hover:brightness-95 disabled:bg-neutral-900 disabled:text-white disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900"
+                        className="h-12 shrink-0 rounded-xl bg-[#E5243B] px-7 text-sm font-bold text-white hover:brightness-95 disabled:bg-neutral-900 disabled:text-white disabled:opacity-40 dark:disabled:bg-primary dark:disabled:text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900"
                     >
                         {t("guide.welcome.start")}
                     </button>

@@ -82,7 +82,7 @@ export function PlanLockedRow({
             )}
         </>
     );
-    const look = cn("flex w-full items-center gap-3 rounded-2xl px-4 py-3", PLAN_INK, className);
+    const look = cn("flex w-full items-center gap-3 rounded-2xl px-4 py-3 dark:bg-(--ink) dark:ring-1 dark:ring-white/10", PLAN_INK, className);
     if (playApp) {
         return (
             <div data-testid={`plan-locked-row-${feature}`} className={look}>

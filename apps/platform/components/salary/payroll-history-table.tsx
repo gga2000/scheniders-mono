@@ -459,7 +459,7 @@ function RecordRow({
     return (
         <div className={cn(
             "flex items-center gap-3 px-3 py-2.5 transition-colors group",
-            isSelected ? "bg-[var(--ink)]/5" : "hover:bg-[var(--background)]/60",
+            isSelected ? "bg-[var(--foreground)]/5" : "hover:bg-[var(--background)]/60",
             isVoided && "text-muted",
         )}>
             {/* Checkbox for comparison */}

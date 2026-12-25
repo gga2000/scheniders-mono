@@ -63,7 +63,7 @@ export function ProductReportPage({ productId }: { productId: string }) {
                                     type="button"
                                     aria-pressed={period === p}
                                     onClick={() => setPeriod(p)}
-                                    className={cn("h-full rounded-xl px-4 text-sm font-bold", period === p ? "bg-[var(--ink)] text-white dark:bg-[#EFFF00] dark:text-[#121212]" : "text-muted hover:text-foreground")}
+                                    className={cn("h-full rounded-xl px-4 text-sm font-bold", period === p ? "bg-[var(--ink)] text-white dark:bg-primary dark:text-primary-foreground" : "text-muted hover:text-foreground")}
                                     data-testid={`product-report-days-${p}`}
                                 >
                                     <span dir="auto">{t(`productReport.days.${p}`)}</span>

@@ -35,7 +35,7 @@ export function UrgencyTriad({ metrics, onAction }: UrgencyTriadProps) {
             className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8"
         >
             {/* Can 1: Failed Deliveries */}
-            <motion.div variants={item} className="pastel-card p-4 border border-rose-100 bg-gradient-to-br from-white to-rose-50/50 hover:shadow-md transition-all cursor-pointer group" onClick={() => onAction('failed')}>
+            <motion.div variants={item} className="pastel-card p-4 border border-rose-100 bg-gradient-to-br from-white dark:from-[var(--card-bg)] to-rose-50/50 hover:shadow-md transition-all cursor-pointer group" onClick={() => onAction('failed')}>
                 <div className="flex items-start justify-between">
                     <div className="p-2 bg-rose-100 rounded-lg text-rose-600">
                         <Truck className="w-5 h-5" />
@@ -56,7 +56,7 @@ export function UrgencyTriad({ metrics, onAction }: UrgencyTriadProps) {
             </motion.div>
 
             {/* Card 2: Unconfirmed High Value */}
-            <motion.div variants={item} className="pastel-card p-4 border border-amber-100 bg-gradient-to-br from-white to-amber-50/50 hover:shadow-md transition-all cursor-pointer group" onClick={() => onAction('unconfirmed')}>
+            <motion.div variants={item} className="pastel-card p-4 border border-amber-100 bg-gradient-to-br from-white dark:from-[var(--card-bg)] to-amber-50/50 hover:shadow-md transition-all cursor-pointer group" onClick={() => onAction('unconfirmed')}>
                 <div className="flex items-start justify-between">
                     <div className="p-2 bg-amber-100 rounded-lg text-amber-600">
                         <Clock className="w-5 h-5" />
@@ -77,7 +77,7 @@ export function UrgencyTriad({ metrics, onAction }: UrgencyTriadProps) {
             </motion.div>
 
             {/* Card 3: High Return Cities */}
-            <motion.div variants={item} className="pastel-card p-4 border border-purple-100 bg-gradient-to-br from-white to-purple-50/50 hover:shadow-md transition-all cursor-pointer group" onClick={() => onAction('returns')}>
+            <motion.div variants={item} className="pastel-card p-4 border border-purple-100 bg-gradient-to-br from-white dark:from-[var(--card-bg)] to-purple-50/50 hover:shadow-md transition-all cursor-pointer group" onClick={() => onAction('returns')}>
                 <div className="flex items-start justify-between">
                     <div className="p-2 bg-purple-100 rounded-lg text-purple-600">
                         <AlertTriangle className="w-5 h-5" />

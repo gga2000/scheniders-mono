@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { layoutHill, type HillPoint } from "../../../packages/ui/src/hill-layout";
+import { hillPaths, layoutHill, type HillPoint } from "../../../packages/ui/src/hill-layout";
 
 const days = (values: number[]): HillPoint[] => values.map((value, i) => ({ label: `d${i}`, value }));
 
@@ -53,8 +53,17 @@ describe("layoutHill", () => {
     });
 
     it("draws nothing for no points and one dot for one", () => {
-        expect(layoutHill([], 900, 400)).toMatchObject({ points: [], line: "", hill: "" });
+        expect(layoutHill([], 900, 400).points).toEqual([]);
+        expect(hillPaths([], 900, 400)).toEqual({ line: "", hill: "" });
         expect(layoutHill(days([7]), 900, 400).points).toHaveLength(1);
+    });
+
+    it("runs the ridge flat to both edges and closes the hill along the bottom", () => {
+        const { line, hill } = hillPaths([{ x: 100, y: 50 }, { x: 300, y: 80 }], 400, 200);
+        expect(line.startsWith("M0,50")).toBe(true);
+        expect(line.endsWith("L400,80")).toBe(true);
+        // A little past the box, which is measured in whole pixels, rounded down.
+        expect(hill).toBe(`${line}L402,80L402,202L0,202Z`);
     });
 
     it("puts each point in the middle of its place, with room for the points still to come", () => {
@@ -65,8 +74,10 @@ describe("layoutHill", () => {
         const climb: HillPoint[] = [{ at: 0, value: 0, label: "", text: "" }, { at: 0.25, value: 150, label: "8" }, { at: 0.5, value: 300, label: "16" }];
 
         it("stops at its last point, with the goal at the end of an even way", () => {
-            const { points, hill, pace } = layoutHill(climb, 1200, 200, [2], { goal: 500 });
+            const { points, pace } = layoutHill(climb, 1200, 200, [2], { goal: 500 });
             expect(points[2].x).toBe(600);
+            const { line, hill } = hillPaths(points, 1200, 200, true);
+            expect(line).toMatch(/L600,[\d.]+$/);
             expect(hill).toContain("L600,202");
             expect(pace).toMatch(/L1200,44$/);
             // Ahead: the point stands over the even way, which is half climbed here.

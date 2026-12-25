@@ -189,7 +189,7 @@ function Verdict({ analysis, running }: { analysis: PriceTestAnalysis; running: 
                 {running ? t("priceTest.runningFor", { days }) : t("priceTest.ranFor", { days })}
             </div>
             {analysis.splitProblem && (
-                <p className="flex w-full items-center gap-2 text-left text-sm text-[#E5243B]" dir="auto">
+                <p className="flex w-full items-center gap-2 text-left text-sm text-[#E5243B] dark:text-red-400" dir="auto">
                     <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
                     {t("priceTest.splitProblem")}
                 </p>
@@ -228,7 +228,7 @@ function ArmCard({ arm, analysis }: { arm: PriceTestArmResult; analysis: PriceTe
                     {t("priceTest.profitPer100")}
                 </div>
                 <div
-                    className={cn("text-4xl font-bold tabular-nums", arm.profitPer100 < 0 ? "text-[#E5243B]" : "text-foreground")}
+                    className={cn("text-4xl font-bold tabular-nums", arm.profitPer100 < 0 ? "text-[#E5243B] dark:text-red-400" : "text-foreground")}
                     data-testid={`price-test-arm-${arm.id}-profit`}
                 >
                     {formatIQD(arm.profitPer100)}

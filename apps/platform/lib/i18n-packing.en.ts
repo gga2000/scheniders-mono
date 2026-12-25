@@ -75,6 +75,7 @@ export const en: Record<string, string> = {
     "packing.station.tapProduct": "Tap the photo if this is the product",
     "packing.station.lineOk": "Right product",
     "packing.station.cannot": "I can't pack this",
+    "packing.station.saveAgain": "Save it again",
     "packing.station.leave": "Put it back, not packed",
     "packing.station.notePlaceholder": "Why (optional)",
     "packing.station.cannotSave": "Save",

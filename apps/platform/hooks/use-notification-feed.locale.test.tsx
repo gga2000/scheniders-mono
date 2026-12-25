@@ -28,6 +28,7 @@ vi.mock("@/lib/supabase", () => {
         },
     };
 });
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("@/hooks/use-auth", () => ({
     useAuth: () => ({ user: { id: "u1" }, profile: { full_name: "Ali" }, tenantId: "t1" }),
 }));
