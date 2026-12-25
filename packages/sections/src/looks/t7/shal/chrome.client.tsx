@@ -16,7 +16,7 @@ import { wearSkin } from "../skin";
 import { tell } from "../tell";
 import { HANGS, RISES, SAMPLE, waveMask } from "./cut";
 
-const SKIN = `${wearSkin(700)}${lineInTheSun("rgb(70 30 120 / .5)")}${findingCss({ photo: "3/4", corner: "1.25rem", weight: 700, box: "1.5rem" })}
+const SKIN = `${wearSkin(700)}${lineInTheSun("rgb(243 234 255 / .85)")}${findingCss({ photo: "3/4", corner: "1.25rem", weight: 700, box: "1.5rem" })}
 ${SAMPLE}@property --wave{syntax:"<length>";inherits:true;initial-value:0px}
 .scarf-photo{${waveMask("1.5rem")}}
 @keyframes scarf-run{from{--wave:0px}to{--wave:calc(100cqw)}}
@@ -24,8 +24,8 @@ ${SAMPLE}@property --wave{syntax:"<length>";inherits:true;initial-value:0px}
 @media (hover:hover) and (prefers-reduced-motion:no-preference){.group:hover .scarf-photo{animation:scarf-sway 1.7s ease-in-out}}
 @supports (animation-timeline:view()){@media (prefers-reduced-motion:no-preference) and (hover:none){.scarf-photo{animation:scarf-run linear both;animation-timeline:view()}}}
 [data-store-root] ${SHELVES} li .tabular-nums{line-height:1.8}
-[data-look-header=shal]{transition:color .5s .35s}
-[data-store-root]:has([data-silk-touch][data-pale]) [data-look-header=shal]{color:#fbf7ff}
+.on-silk{transition:color .35s}
+[data-store-root]:has([data-silk-touch][data-pale~=left]) .on-silk[data-end=left],[data-store-root]:has([data-silk-touch][data-pale~=right]) .on-silk[data-end=right]{color:#fbf7ff}
 [data-product-scene=silk] [data-scene-sheet]::before{content:"";position:absolute;inset-inline:0;bottom:calc(100% - 1px);height:1.75rem;background:var(--bk-surface);-webkit-mask:${RISES} 0 0/100% 100%;mask:${RISES} 0 0/100% 100%}
 [data-product-scene=silk] [data-scene-sheet]{margin-top:0}
 [data-store-root] [data-fabric-sheer]::after,[data-store-root] [data-photo-ask]::before{content:"";position:absolute;inset-inline:0;height:var(--ribbon,1.6rem);background:var(--bk-surface);pointer-events:none}
@@ -43,9 +43,11 @@ export function ShalHeader(p: LookHeaderProps) {
       <style href="bk-t7_shal" precedence="bk-sections">{SKIN}</style>
       <KurdishLetters locale={h.locale} />
       <div className={cn("relative z-20 mx-auto flex h-[4.5rem] max-w-[100rem] items-center gap-2 px-4 lg:h-28 lg:gap-10 lg:px-16", h.rtl && "[direction:rtl]")}>
-        <ShopName h={h} className="text-[1.7rem] font-bold lg:text-[2.6rem]" />
-        <NavRow h={h} className="[direction:ltr] lg:flex-1" linkClassName="text-base font-semibold" />
-        <div className="ms-auto flex items-center">
+        <div data-end={h.rtl ? "right" : "left"} className="on-silk flex min-w-0 items-center gap-2 lg:gap-10">
+          <ShopName h={h} className="text-[1.7rem] font-bold lg:text-[2.6rem]" />
+          <NavRow h={h} className="[direction:ltr]" linkClassName="text-base font-semibold" />
+        </div>
+        <div data-end={h.rtl ? "left" : "right"} className="on-silk ms-auto flex items-center">
           {p.props.show_search && <SearchButton locale={h.locale} className="hidden sm:flex" />}
           {p.props.show_cart && <CartButton locale={h.locale} />}
           <MenuButton h={h} className="lg:hidden" />

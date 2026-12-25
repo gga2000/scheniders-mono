@@ -20,6 +20,7 @@ const PAPER_LINE = (side: "right" | "left") =>
   `border-image:url(${PHOTOS}/tag-${side}.webp) 0 ${side === "right" ? "145 0 43" : "43 0 145"} fill/0 ${side === "right" ? "var(--string) 0 var(--edge)" : "var(--edge) 0 var(--string)"} stretch;padding-${side}:calc(var(--string) + 4px);padding-${side === "right" ? "left" : "right"}:18px`;
 const SKIN = `${wearSkin(400)}${lineInTheSun("rgb(0 60 24 / .6)")}${findingCss({ photo: "3/4", corner: ".75rem", weight: 400, box: "1rem" })}
 [data-store-root]{font-synthesis:none}
+.on-the-heap{text-shadow:0 1px 3px rgb(0 44 18/.55),0 0 14px rgb(0 44 18/.8)}.on-the-heap .material-symbols-rounded,.on-the-heap svg{filter:drop-shadow(0 1px 4px rgb(0 44 18/.75))}
 ${WALL}{--bk-surface:#0d6a33;--bk-surface-alt:#187f40;--bk-ink:#f3fff0;--bk-ink-soft:#dcf3d9;--bk-ink-faint:#c3e4c1;--bk-divider:rgb(243 255 240 / .28);--bk-danger:#ffd3c6;--bk-success:#c9f7c0;color:#f3fff0}
 ${WALL}>section{background:var(--bk-surface)}
 [data-store-root] [data-photo-ask] h2{font-size:clamp(3.6rem,18vw,5rem);line-height:1.15}
@@ -41,7 +42,7 @@ export function LaktaHeader(p: LookHeaderProps) {
     <header data-look-header="lakta" className={cn("z-40 w-full text-[#f3fff0]", h.isHome ? "absolute inset-x-0 top-0" : "relative bg-[#0a5228]")}>
       <style href="bk-t7_lakta" precedence="bk-sections">{SKIN}</style>
       <KurdishLetters locale={h.locale} heavy />
-      <div className={cn("relative z-20 mx-auto flex h-[4.25rem] max-w-[100rem] items-center gap-2 px-4 lg:h-28 lg:gap-10 lg:px-16", h.rtl && "[direction:rtl]")}>
+      <div className={cn("relative z-20 mx-auto flex h-[4.25rem] max-w-[100rem] items-center gap-2 px-4 lg:h-28 lg:gap-10 lg:px-16", h.isHome && "on-the-heap", h.rtl && "[direction:rtl]")}>
         <ShopName h={h} className={cn("text-[2.1rem] lg:text-[3.2rem]", h.locale === "ku" ? "font-bold" : "font-normal")} />
         <NavRow h={h} className="[direction:ltr] lg:flex-1" linkClassName="text-base font-semibold" />
         <div className="ms-auto flex items-center">

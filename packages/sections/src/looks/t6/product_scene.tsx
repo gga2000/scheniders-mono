@@ -54,8 +54,9 @@ const TALL = {
   still: "lg:h-[min(100svh,64rem)]",
 };
 
-/** Clothes are taller than most things: the same, a little longer. */
-const WORN = { ...TALL, photo: "aspect-[3/4] max-h-[max(92vw,calc(100svh-17rem))] lg:max-h-none" };
+/** Clothes are taller than most things: the same, a little longer. On a short
+ *  phone the photo gives up its foot first, so the collar stays in it. */
+const WORN = { ...TALL, photo: "aspect-[3/4] max-h-[max(72vw,calc(100svh-18.5rem))] lg:max-h-none max-lg:[&_:is(img,video)]:object-[50%_28%]" };
 
 /** The shape of each scene: its photo on a phone, the sheet's shoulders, the
  *  small photos' corners, the weight of its name, and on a computer how the

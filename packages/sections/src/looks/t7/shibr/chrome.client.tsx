@@ -17,7 +17,7 @@ import { tell } from "../tell";
 import { HEAD, PHOTOS } from "./bear";
 
 const EARS = ".eared::before,.eared::after{content:\"\";position:absolute;z-index:-1;top:calc(var(--ear)*-.42);width:var(--ear);aspect-ratio:1;border-radius:50%;background:inherit}.eared::before{left:var(--in)}.eared::after{right:var(--in)}";
-const SKIN = `${wearSkin(900)}${lineInTheSun("rgb(150 70 0 / .5)")}${findingCss({ photo: "3/4", corner: "1.75rem", weight: 900, box: "1.75rem" })}
+const SKIN = `${wearSkin(900)}${lineInTheSun("rgb(255 196 60 / .7)")}${findingCss({ photo: "3/4", corner: "1.75rem", weight: 900, box: "1.75rem" })}
 ${EARS}
 .eared{position:relative;isolation:isolate}
 .ear{width:27%;height:auto;transition:transform .45s cubic-bezier(.3,2.2,.5,1)}
@@ -39,7 +39,7 @@ ${EARS}
 export function ShibrHeader(p: LookHeaderProps) {
   const h = useLookHeader(p);
   return (
-    <header data-look-header="shibr" className={cn("z-40 w-full text-bk-ink", h.isHome ? "absolute inset-x-0 top-0" : "relative bg-bk-surface")}>
+    <header data-look-header="shibr" className={cn("z-40 w-full text-bk-ink", h.isHome ? "absolute inset-x-0 top-0 text-[#361200]" : "relative bg-bk-surface")}>
       <style href="bk-t7_shibr" precedence="bk-sections">{SKIN}</style>
       <KurdishLetters locale={h.locale} />
       <MySize tenantId={p.ctx.tenant.id} />

@@ -32,8 +32,8 @@ const CSS = `
 .dress-word{position:absolute;inset-inline:0;bottom:calc(var(--foot) + var(--dress) - .29em);display:flex;justify-content:center;font-size:var(--big);line-height:1.3;white-space:nowrap;transform:scale(calc(var(--wide)/(var(--wide) + var(--open,0)*.9)));transform-origin:50% 87%}
 .dress-line{width:calc(var(--gap) + .06em);margin-inline:-.03em;overflow:hidden}
 @media (min-width:1024px){
-.dress-spin{--tall:clamp(36rem,calc(100svh - 2.25rem),64rem);--foot:4.5rem;--dress:min(74svh,44vw,46rem);--big:min(calc((45vw - var(--dress)*.24) / var(--side)),42svh);--gap:auto}
-.dress-word{justify-content:space-between;padding-inline:calc(5.5vw - var(--open,0)*2.5vw);bottom:calc(var(--foot) + var(--dress)*.62 - .425em);transform:none}
+.dress-spin{--tall:clamp(36rem,calc(100svh - 2.25rem),64rem);--foot:4.5rem;--dress:min(74svh,44vw,46rem);--big:min(calc((45vw - var(--dress)*.24) / var(--side)),36svh);--gap:auto}
+.dress-word{justify-content:space-between;padding-inline:calc(5.5vw - var(--open,0)*2.5vw);bottom:calc(var(--foot) + min(var(--dress)*.62,var(--tall) - var(--foot) - 6.5rem - 1em) - .425em);transform:none}
 .dress-line{flex:1;margin-inline:-.03em}
 }
 `;
@@ -154,7 +154,7 @@ export function DressSpinClient({
   };
 
   // Drawn left to right, so what is read first stands on the right in Arabic.
-  const read = joined ? [`${first}\u200d`, "ـ".repeat(14), `\u200d${last}`] : [first, "", last];
+  const read = joined ? [`${first}\u200d`, "ـ".repeat(90), `\u200d${last}`] : [first, "", last];
   const parts = arabic ? [...read].reverse() : read;
   return (
     <section
@@ -186,13 +186,13 @@ export function DressSpinClient({
       />
       <div className={cn("absolute inset-x-0 bottom-7 flex items-center justify-between gap-3 px-5 lg:bottom-14 lg:px-16", rtl && "flex-row-reverse")}>
         {shop && (
-          <StoreLink href={shop.href} className={cn("inline-flex h-14 items-center gap-2 rounded-full bg-[#fff0e2] px-7 text-lg font-bold text-[#8c0b10] lg:h-[4.25rem] lg:px-10 lg:text-xl", rtl && "flex-row-reverse", PRESSABLE)}>
+          <StoreLink href={shop.href} className={cn("inline-flex h-14 shrink-0 items-center gap-2 whitespace-nowrap rounded-full bg-[#fff0e2] px-7 text-lg font-bold text-[#8c0b10] max-[400px]:px-5 max-[400px]:text-base lg:h-[4.25rem] lg:px-10 lg:text-xl", rtl && "flex-row-reverse", PRESSABLE)}>
             {shop.label}
             <MaterialIcon name={rtl ? "arrow_back" : "arrow_forward"} className="text-xl" />
           </StoreLink>
         )}
         {colours.length > 1 && (
-          <div role="group" aria-label={tell(locale, "الألوان", "Colours", "ڕەنگەکان")} className={cn("flex", rtl && "flex-row-reverse")}>
+          <div role="group" aria-label={tell(locale, "الألوان", "Colours", "ڕەنگەکان")} className={cn("flex min-w-0", rtl && "flex-row-reverse")}>
             {colours.map((c, i) => (
               <button
                 key={c.hex}
@@ -200,7 +200,7 @@ export function DressSpinClient({
                 aria-label={c.label}
                 aria-pressed={i === worn}
                 onClick={() => begin.current(c.hex)}
-                className="flex h-12 w-11 items-center justify-center lg:h-16 lg:w-14"
+                className="flex h-12 w-11 min-w-9 items-center justify-center lg:h-16 lg:w-14"
               >
                 <span
                   className={cn("block h-7 w-7 rounded-full ring-2 ring-offset-[3px] ring-offset-[#8c0b10] transition-[box-shadow] lg:h-9 lg:w-9", i === worn ? "ring-[#fff0e2]" : "ring-[#fff0e2]/35")}

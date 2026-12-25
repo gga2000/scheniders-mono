@@ -10,9 +10,10 @@ import { cn, PRESSABLE } from "../../../helpers/utils";
 import { ScenePhoto } from "../../t3/shared";
 import { largestType } from "../../t6/type-size";
 import { tell } from "../tell";
-import { OWN, inkOn, movingSilk, type Silk } from "./silk";
+import { OWN, PALE, inkOn, movingSilk, type End, type Silk } from "./silk";
 
 const PHOTOS = "/example-products/looks/t7_shal";
+const ENDS: End[] = ["left", "right"];
 
 /** A sample cut with pinking shears, teeth above and below. */
 const PINKED = "conic-gradient(from 135deg at top,#0000,#000 1deg 89deg,#0000 90deg) top/8px 51% repeat-x,conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) bottom/8px 51% repeat-x";
@@ -32,6 +33,8 @@ interface Colour {
 export function SilkTouchClient({ word, colours, locale }: { word: string; colours: Colour[]; locale: LocaleCode }) {
   const [on, setOn] = useState(0);
   const [ready, setReady] = useState(false);
+  /** The colour each end of the top has by now, under the shop's name and menu. */
+  const [top, setTop] = useState<Partial<Record<End, string>>>({});
   const section = useRef<HTMLElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
@@ -88,11 +91,13 @@ export function SilkTouchClient({ word, colours, locale }: { word: string; colou
       if (!seen.isIntersecting) return;
       see.disconnect();
       if (!lineCarriesClips() && navigator.hardwareConcurrency <= 2) return;
-      movingSilk(el, { section: box, photo, title: words, hex: order.current.colours[order.current.on].hex, left: left.signal }).then(
+      movingSilk(el, { section: box, photo, title: words, hex: order.current.colours[order.current.on].hex, onTop: (end, hex) => setTop((t) => ({ ...t, [end]: hex })), left: left.signal }).then(
         (made) => {
           if (left.signal.aborted) return made?.free();
           if (!made) return;
           silk.current = made;
+          const { on: i, colours: all } = order.current;
+          setTop({ left: all[i].hex, right: all[i].hex });
           setReady(true);
           if (!calm) timers = [1100, 6400].map((t) => setTimeout(() => !touched.current && show(made), t));
         },
@@ -153,10 +158,14 @@ export function SilkTouchClient({ word, colours, locale }: { word: string; colou
   };
 
   return (
-    <section ref={section} data-silk-touch="" data-pale={inkOn(now.hex) === inkOn("#000000") ? "" : undefined} className="silk-room relative overflow-hidden" style={{ backgroundColor: now.hex }}>
+    <section ref={section} data-silk-touch="" data-pale={ENDS.filter((end) => inkOn(top[end] ?? now.hex) === PALE).join(" ")} className="silk-room relative overflow-hidden" style={{ backgroundColor: now.hex }}>
       <style href="bk-silk-touch" precedence="bk-sections">{CSS}</style>
       <ScenePhoto src={`${PHOTOS}/cloth.webp`} wide={`${PHOTOS}/cloth-wide.webp`} priority className="lg:object-right" />
-      {!ready && now.hex !== OWN && <div aria-hidden="true" className="absolute inset-0 mix-blend-color" style={{ backgroundColor: now.hex }} />}
+      <div aria-hidden="true" className={cn("absolute inset-0", ready && "invisible [transition:visibility_0s_.5s]")}>
+        {now.hex !== OWN && <div className="absolute inset-0 mix-blend-color" style={{ backgroundColor: now.hex }} />}
+        {inkOn(now.hex) === PALE && <div className="absolute inset-0 opacity-70 mix-blend-multiply" style={{ backgroundColor: now.hex }} />}
+        <div className="absolute inset-x-0 top-0 h-28 opacity-80 lg:h-44" style={{ background: `linear-gradient(${now.hex} 50%,transparent)` }} />
+      </div>
       <canvas ref={canvas} aria-hidden="true" className={cn("pointer-events-none absolute inset-0 h-full w-full transition-opacity duration-500", !ready && "opacity-0")} />
       <h1
         ref={title}

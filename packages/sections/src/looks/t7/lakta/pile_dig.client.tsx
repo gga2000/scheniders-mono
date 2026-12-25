@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent } from "react";
 import type { LocaleCode } from "@scheniders/shared";
 import { lineCarriesClips } from "../../../helpers/clip-connection";
 import { formatPriceParts } from "../../../helpers/format";
@@ -15,7 +15,6 @@ import { bare } from "../bare";
 import { tell } from "../tell";
 import { heapOf, type Heap } from "./heap";
 import { PAPER, PHOTOS, figures } from "./tag";
-
 
 /** What lies over the find, the lowest first. Middle, width and turn, in
  *  shares of the heap's own measure from the middle of the screen: on a
@@ -32,7 +31,7 @@ const PIECES: { name: string; w: number; h: number; phone: [number, number, numb
 const place = ([x, y, w, r]: [number, number, number, number], on: "" | "l") => ({ [`--${on}x`]: x, [`--${on}y`]: y, [`--${on}w`]: w, [`--${on}r`]: r });
 const CSS = `
 .dig{--mid:50%;--tall:clamp(33rem,calc(100svh - 2.25rem),60rem);height:var(--tall);--u:min(100vw,calc(var(--tall)*.56));--word-wide:88vw;--word-high:calc(var(--tall)*.4)}
-.dig-piece{--turn:var(--r);--left:var(--x);--down:var(--y);--size:var(--w);width:calc(var(--size)*var(--u));left:calc(var(--mid) + (var(--left) - var(--size)/2)*var(--u));top:calc(50% + var(--down)*var(--u));transform:translateY(-50%) rotate(calc(var(--turn)*1deg));filter:drop-shadow(.3rem .4rem .35rem rgb(2 30 12/.5))}
+.dig-piece{--turn:var(--r);--left:var(--x);--down:var(--y);--size:var(--w);width:calc(var(--size)*var(--u));left:calc(var(--mid) + (var(--left) - var(--size)/2)*var(--u));top:calc(50% + var(--down)*var(--u));rotate:calc(var(--turn)*1deg);filter:drop-shadow(.3rem .4rem .35rem rgb(2 30 12/.5))}
 .dig-place{left:var(--mid);top:calc(50% + .14*var(--u));width:calc(var(--u)*.84)}
 .dig-place[data-framed]{top:calc(50% + .27*var(--u));height:calc(var(--tall)*.45)}
 .dig-word{top:2.6rem;height:var(--word-high)}
@@ -43,7 +42,12 @@ const CSS = `
 .dig-place{top:calc(50% + .02*var(--u));width:calc(var(--u)*.72)}.dig-place[data-framed]{top:51%;height:calc(var(--tall)*.76)}}
 .dig-tag{transform-origin:53% 0;transition:opacity .2s}
 .dig-tag:not([data-out]){opacity:0;visibility:hidden}
+.dig-tag[data-still]{z-index:2;left:calc(var(--mid) - .427*var(--u));top:calc(50% + .07*var(--u))}
+.dig-tag[data-still=framed]{left:calc(var(--mid) + .05*var(--u));top:calc(50% - .1*var(--u))}
+@media (min-width:1024px){.dig-tag[data-still]{left:calc(var(--mid) - .36*var(--u));top:calc(50% - .04*var(--u))}.dig-tag[data-still=framed]{left:calc(var(--mid) + .11*var(--u));top:calc(50% - .41*var(--u))}}
 `;
+/** Where a find lies once it is out, on a phone that shows the pictures alone. */
+const OUT = { cut: { ...place([0, -0.22, 0.84, -4], ""), ...place([0, -0.29, 0.72, -4], "l"), zIndex: 1 }, framed: { ...place([0, -0.13, 0.6, -4], ""), ...place([0, -0.44, 0.66, -4], "l"), zIndex: 1 } };
 
 export interface Find {
   product: SlimProduct;
@@ -60,12 +64,18 @@ export function PileDigClient({ word, found: foundWord, finds, cta, locale }: { 
   const canvas = useRef<HTMLCanvasElement>(null);
   const heap = useRef<Heap | null>(null);
   const touched = useRef(false);
+  /** When the find came up. */
+  const came = useRef(0);
   const rtl = readsRtl(locale);
   const now = finds[on] as Find | undefined;
   const price = formatPriceParts(now?.product.price ?? 0, locale);
   const own = spelledRtl(word);
 
   const total = useRef(finds.length);
+  const comesUp = useCallback(() => {
+    came.current = performance.now();
+    setOut(true);
+  }, []);
   useEffect(() => {
     const [el, box] = [canvas.current, section.current];
     if (!el || !box || total.current === 0) return;
@@ -76,7 +86,7 @@ export function PileDigClient({ word, found: foundWord, finds, cta, locale }: { 
       if (!seen.isIntersecting) return;
       see.disconnect();
       if (!lineCarriesClips() && navigator.hardwareConcurrency <= 2) return;
-      heapOf(el, { section: box, onFound: () => setOut(true), onBuried: () => setOn((i) => (i + 1) % total.current), left: left.signal }).then(
+      heapOf(el, { section: box, onFound: comesUp, onBuried: () => setOn((i) => (i + 1) % total.current), left: left.signal }).then(
         (made) => {
           if (left.signal.aborted) return made?.free();
           if (!made) return;
@@ -102,7 +112,7 @@ export function PileDigClient({ word, found: foundWord, finds, cta, locale }: { 
       heap.current?.free();
       heap.current = null;
     };
-  }, []);
+  }, [comesUp]);
 
   // Another piece lies at the bottom now.
   const shown = useRef(0);
@@ -125,7 +135,14 @@ export function PileDigClient({ word, found: foundWord, finds, cta, locale }: { 
   const dig = () => {
     touched.current = true;
     if (heap.current) heap.current.toss();
-    else setOut(true);
+    else comesUp();
+  };
+  // Whoever is still tapping "dig" when the find comes up is not asking for
+  // its page: the button that took its place waits a moment.
+  const tooSoon = (e: MouseEvent) => {
+    if (performance.now() - came.current > 700) return;
+    e.preventDefault();
+    e.stopPropagation();
   };
 
   const pill = "pointer-events-auto inline-flex h-14 items-center justify-center gap-2 whitespace-nowrap rounded-full px-7 text-lg font-bold max-[400px]:px-5 max-[400px]:text-base lg:h-[4.25rem] lg:px-10 lg:text-xl";
@@ -155,7 +172,7 @@ export function PileDigClient({ word, found: foundWord, finds, cta, locale }: { 
               sizes="(min-width:1024px) 34vw, 76vw"
               draggable={false}
               className="dig-piece absolute h-auto max-w-none"
-              style={{ ...place([-0.02, 0.16, 0.76, -6], ""), ...place([0, 0.02, 0.62, -8], "l"), ...(out && !ready ? { zIndex: 1 } : {}) } as CSSProperties}
+              style={(out && !ready ? OUT.cut : { ...place([-0.02, 0.16, 0.76, -6], ""), ...place([0, 0.02, 0.62, -8], "l") }) as CSSProperties}
             />
           ) : (
             <span
@@ -164,7 +181,7 @@ export function PileDigClient({ word, found: foundWord, finds, cta, locale }: { 
               data-find=""
               data-pin="0.88,0.03"
               className="dig-piece absolute block aspect-[3/4] rounded-2xl bg-[#f3fff0] p-[calc(var(--u)*.02)]"
-              style={{ ...place([0.03, 0.2, 0.56, -9], ""), ...place([0, 0.02, 0.5, -10], "l"), ...(out && !ready ? { zIndex: 1 } : {}) } as CSSProperties}
+              style={(out && !ready ? OUT.framed : { ...place([0.03, 0.2, 0.56, -9], ""), ...place([0, 0.02, 0.5, -10], "l") }) as CSSProperties}
             >
               <span className="relative block h-full w-full overflow-hidden rounded-xl">{now.product.image && <FillPhoto src={now.product.image} sizes="(min-width:1024px) 30vw, 60vw" />}</span>
             </span>
@@ -191,15 +208,16 @@ export function PileDigClient({ word, found: foundWord, finds, cta, locale }: { 
           href={now.product.href}
           data-tag=""
           data-out={out ? "" : undefined}
+          data-still={ready ? undefined : now.cut ? "" : "framed"}
           tabIndex={out ? 0 : -1}
-          className={cn("dig-tag absolute flex w-[calc(var(--u)*.33)] flex-col items-center bg-contain bg-top bg-no-repeat text-center text-[#17351f] lg:w-[calc(var(--u)*.27)]", ready ? "-left-[calc(var(--u)*.175)] top-0 lg:-left-[calc(var(--u)*.143)]" : "left-1/2 top-[56%]")}
+          className={cn("dig-tag absolute flex w-[calc(var(--u)*.33)] flex-col items-center bg-contain bg-top bg-no-repeat text-center text-[#17351f] lg:w-[calc(var(--u)*.27)]", ready && "-left-[calc(var(--u)*.175)] top-0 lg:-left-[calc(var(--u)*.143)]")}
           style={{ backgroundImage: `url(${PAPER.src})`, aspectRatio: `${PAPER.w}/${PAPER.h}`, containerType: "inline-size", "--price": figures(`${price.amount}${price.currency}`, 86, 24, locale) } as CSSProperties}
         >
           <span className={cn("mt-[90%] whitespace-nowrap font-bk-display font-normal leading-[1.05] text-bk-primary", spelledRtl(foundWord) && "[direction:rtl]")} style={{ fontSize: `min(34cqw, ${Math.round(190 / foundWord.length)}cqw)` }}>{foundWord}</span>
           <LookPrice product={{ price: now.product.price, compare_at_price: null }} locale={locale} className="mt-[4%] justify-center font-bk-display font-normal leading-tight [font-size:var(--price)]" />
         </StoreLink>
       )}
-      <div className={cn("pointer-events-none absolute inset-x-0 bottom-7 flex items-center justify-center gap-2.5 px-4 lg:bottom-auto lg:top-[72%] lg:gap-4", rtl ? "flex-row-reverse lg:left-1/2" : "lg:right-1/2")}>
+      <div onClickCapture={out ? tooSoon : undefined} className={cn("pointer-events-none absolute inset-x-0 bottom-7 z-[3] flex items-center justify-center gap-2.5 px-4 lg:bottom-auto lg:top-[72%] lg:gap-4", rtl ? "flex-row-reverse lg:left-1/2" : "lg:right-1/2")}>
         {out && now ? (
           <>
             <StoreLink href={now.product.href} className={cn(pill, "bg-bk-primary text-bk-on-primary", rtl && "flex-row-reverse", PRESSABLE)}>

@@ -20,6 +20,9 @@ const SHADE = "#b3a2c2";
 /** The title on a cloth of this colour. */
 export const inkOn = (hex: string) => (lightness(rgbOf(hex)) > 0.42 ? DEEP : PALE);
 
+/** The two ends of the top, where the shop's name and its menu lie. */
+export type End = "left" | "right";
+
 export interface Silk {
   /** A finger comes down here, goes there, and leaves. CSS pixels of the section. */
   press(x: number, y: number): void;
@@ -55,7 +58,7 @@ in float lit;
 uniform sampler2D silk,word;
 uniform vec2 room,photo,corner,grip,way;
 uniform vec4 run;
-uniform float strain,wide,haze,step_;
+uniform float strain,wide,haze,step_,taut_;
 uniform vec3 darkA,evenA,brightA,darkB,evenB,brightB,inkDarkA,inkEvenA,inkBrightA,inkDarkB,inkEvenB,inkBrightB;
 uniform vec2 own;
 out vec4 colour;
@@ -63,6 +66,12 @@ const vec3 EYE=vec3(.299,.587,.114);
 ${DYED}
 vec2 place(vec2 p){vec2 u=(p-corner)/photo;return 1.-abs(1.-mod(u,2.));}
 float soft(vec2 p){return dot(textureLod(silk,place(p),haze).rgb,EYE);}
+// Pulled taut along the top, where the shop's name and menu lie on it: the
+// folds there stay shallow, light under dark words and dark under light ones.
+float level(float l,vec3 ink){
+  float even=dot(ink,EYE)>.5?.5:.7;
+  return mix(l,even+.24*(l-even),.94*(1.-smoothstep(taut_*.72,taut_*1.75,q.y)));
+}
 void main(){
   vec3 seen=texture(silk,place(q)).rgb;
   float still_=clamp((dot(seen,EYE)-.1)/.82,0.,1.),l=still_;
@@ -79,9 +88,6 @@ void main(){
   folds+=slack*sin(far*6.-.9*sin(turn*3.+.5))*dot(v/r,vec2(-.55,-.8))*1.5;
   float light=lit/(.85+.95*abs(lit))+folds*strain;
   l=clamp(l*(1.+.62*min(light,0.))+max(light,0.)*(.1+.42*l),0.,1.);
-  // Smoothed out along the top, where the shop's name lies on it.
-  float calm=.72*(1.-smoothstep(step_*3.,step_*9.5,q.y));
-  l=mix(l,.62+.3*(l-.62),calm);
   // The word rides on the photographed folds.
   vec2 lean=vec2(soft(q+vec2(step_,0.))-soft(q-vec2(step_,0.)),soft(q+vec2(0.,step_))-soft(q-vec2(0.,step_)));
   float ink=texture(word,(q+lean*step_*1.35)/room).a;
@@ -92,7 +98,8 @@ void main(){
   float wet=run.z<=0.?0.:smoothstep(run.z+run.w*.05,run.z-run.w*.12,d)*smoothstep(run.z-run.w*1.1,run.z-run.w*.2,d);
   l*=1.-.22*wet;
   // In its own colour the photo shows as it is; only what moved is dyed.
-  vec3 a=dyed(l,darkA,evenA,brightA),b=dyed(l,darkB,evenB,brightB);
+  float la=level(l,inkEvenA),lb=level(l,inkEvenB);
+  vec3 a=dyed(la,darkA,evenA,brightA),b=dyed(lb,darkB,evenB,brightB);
   a+=own.x*(seen-dyed(still_,darkA,evenA,brightA));
   b+=own.y*(seen-dyed(still_,darkB,evenB,brightB));
   a=mix(a,dyed(l,inkDarkA,inkEvenA,inkBrightA),ink);
@@ -103,7 +110,7 @@ void main(){
 /** Null when the phone cannot draw it: the photo and the words stay. */
 export async function movingSilk(
   canvas: HTMLCanvasElement,
-  { section, photo, title, hex, left }: { section: HTMLElement; photo: HTMLImageElement; title: HTMLElement; hex: string; left: AbortSignal },
+  { section, photo, title, hex, onTop, left }: { section: HTMLElement; photo: HTMLImageElement; title: HTMLElement; hex: string; onTop: (end: End, hex: string) => void; left: AbortSignal },
 ): Promise<Silk | null> {
   const gl = canvas.getContext("webgl2", { alpha: false, antialias: true, depth: true });
   if (!gl) return null;
@@ -115,7 +122,7 @@ export async function movingSilk(
   gl.useProgram(drawn);
   gl.enable(gl.DEPTH_TEST);
   gl.depthFunc(gl.LEQUAL);
-  const names = ["room", "photo", "corner", "grip", "way", "run", "strain", "wide", "haze", "step_", "own"] as const;
+  const names = ["room", "photo", "corner", "grip", "way", "run", "strain", "wide", "haze", "step_", "taut_", "own"] as const;
   const at = Object.fromEntries(names.map((n) => [n, gl.getUniformLocation(drawn, n)])) as Record<(typeof names)[number], WebGLUniformLocation | null>;
   const sheets = (["silk", "word"] as const).map((name, i) => {
     const made = gl.createTexture();
@@ -146,7 +153,7 @@ export async function movingSilk(
   let sent = "";
   let colour = hex;
   /** The colour on its way: from where, and how far it has come, 0 to 1. */
-  let coming: { hex: string; x: number; y: number; far: number; most: number } | null = null;
+  let coming: { hex: string; x: number; y: number; far: number; most: number; ends: [End, number][] } | null = null;
   let next: { hex: string; x: number; y: number } | null = null;
   let finger: Hold | null = null;
   /** What the last pull was, for the creases that die down after it. */
@@ -172,7 +179,8 @@ export async function movingSilk(
 
   const start = (to: { hex: string; x: number; y: number }) => {
     const most = Math.max(...[0, room.width].flatMap((x) => [0, room.height].map((y) => Math.hypot(x - to.x, y - to.y)))) + Math.min(room.width, room.height) * 0.6;
-    coming = { ...to, far: 0, most };
+    const reaches = (share: number) => (Math.hypot(room.width * share - to.x, to.y - 48) + Math.min(room.width, room.height) * 0.07) / most;
+    coming = { ...to, far: 0, most, ends: [["left", reaches(0.18)], ["right", reaches(0.82)]] };
     pour("B", to.hex);
   };
 
@@ -184,7 +192,9 @@ export async function movingSilk(
     const alive = net.step(dt);
     if (coming) {
       // It runs fast at first and slower as it spreads; one more waiting hurries it.
-      coming.far += dt * (next ? 2.6 : 0.95) * (1.12 - coming.far * 0.62);
+      const was = coming.far;
+      coming.far += dt * (next ? 2.6 : 0.95) * (1.12 - was * 0.62);
+      for (const [end, at_] of coming.ends) if (was < at_ && coming.far >= at_) onTop(end, coming.hex);
       if (coming.far >= 1) {
         colour = coming.hex;
         pour("A", colour);
@@ -243,6 +253,7 @@ export async function movingSilk(
     // Folds are read through a haze this many pixels wide.
     const haze = Math.min(26, Math.max(11, Math.min(room.width, room.height) * 0.032));
     gl.uniform1f(at.step_, haze);
+    gl.uniform1f(at.taut_, room.width < 1024 ? 72 : 112);
     gl.uniform1f(at.haze, Math.log2((haze * photo.naturalWidth) / w));
     gl.uniform2f(at.way, 1, 0);
     draw();
