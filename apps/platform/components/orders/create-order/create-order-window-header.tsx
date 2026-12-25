@@ -33,7 +33,7 @@ export function CreateOrderWindowHeader({ m, onClose }: { m: CreateOrderModel; o
                 </span>
                 <DialogTitle className="shrink-0 whitespace-nowrap text-xl font-extrabold text-foreground">{t("orders.create.title")}</DialogTitle>
 
-                <div role="radiogroup" aria-label={t("orders.create.title")} className="flex shrink-0 items-center gap-0.5 rounded-xl bg-[var(--ow-soft)] p-[3px]" data-create-order-type="">
+                <div role="radiogroup" aria-label={t("orders.create.title")} className="flex shrink-0 items-center gap-0.5 rounded-xl bg-[var(--ow-soft)] p-[3px] [--pick-bg:var(--card-bg)] [--pick-radius:10px] [--pick-shadow:0_1px_3px_rgba(0,0,0,0.12)]" data-create-order-type="" data-slide-pick="">
                     {TYPES.map(({ type, icon: Icon, labelKey }) => (
                         <button
                             key={type}

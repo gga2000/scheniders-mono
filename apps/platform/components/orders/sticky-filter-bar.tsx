@@ -15,6 +15,7 @@ import { useLanguage } from "@/hooks/use-language";
 import { useOrderStore } from "@/store/use-order-store";
 import { usePlanFeature } from "@/hooks/use-plan-feature";
 import { useUpgradeStore } from "@/store/use-upgrade-store";
+import { AwaitedCount } from "@/components/orders/flight/awaited-count";
 import { PlanTabLock } from "@/components/plans/plan-gate";
 
 interface FilterState {
@@ -268,7 +269,7 @@ export const StickyFilterBar = memo(function StickyFilterBar({
                 {countPending ? (
                     <span aria-hidden className={cn(countClass, "animate-pulse")}>{"\u00a0"}</span>
                 ) : !countsHidden && (
-                    <span className={countClass}>{option.count}</span>
+                    <AwaitedCount chip={option.id} value={option.count} className={countClass} />
                 )}
             </button>
         );

@@ -564,7 +564,7 @@ export function OfferEditor({ target, products, categories, allBumps, canSeeCost
                             <aside className="flex flex-col gap-3">
                                 <Step n={3} title={t("offers.ed.step3")}>
                                     {type === "after" && (
-                                        <div className="grid grid-cols-2 gap-1 rounded-2xl border border-[var(--card-border)] p-1" role="radiogroup">
+                                        <div className="grid grid-cols-2 gap-1 rounded-2xl border border-[var(--card-border)] p-1 [--pick-bg:var(--ink)] dark:[--pick-bg:#EFFF00] [--pick-radius:12px]" role="radiogroup" data-slide-pick="">
                                             {(["card", "story"] as const).map((l) => (
                                                 <button
                                                     key={l}
