@@ -10,7 +10,7 @@ import { PRODUCT_CAP_WARN, useProductCap } from "@/hooks/use-product-cap";
 import { hideToday, isHiddenToday, readHiddenDay, subscribeHiddenToday } from "@/lib/hidden-today";
 import { useUpgradeStore } from "@/store/use-upgrade-store";
 import { ProductCapMeter } from "./product-cap-meter";
-import { UpgradeActions } from "./upgrade-panel";
+import { UpgradeActions } from "./upgrade-actions";
 import { PLAN_BUTTON } from "./plan-look";
 
 const nearHiddenKey = (tenantId: string) => `product-cap-near-hidden:${tenantId}`;

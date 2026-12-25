@@ -21,6 +21,7 @@ import { PagePlace } from "./page-place";
 import { SeenRecorder } from "./seen-recorder";
 import { SpeedBeacon } from "./speed-beacon";
 import { findingFor } from "@/lib/finding";
+import { loadPickedProducts, menuCovers } from "@/lib/page-data";
 import { speedPageOf } from "@/lib/store-speed";
 import { SectionReveal } from "./section-reveal";
 import { PoweredByFermi } from "./powered-by-fermi";
@@ -146,9 +147,8 @@ export async function V2Page({
   // client section's `ctx` is serialised into the RSC payload, so handing it
   // the whole row would ship the entire page tree to the browser on every
   // request. `toSectionTenant` keeps exactly the fields sections read.
-  const sectionCtx: Omit<SectionRenderContext, "runtime"> = {
-    ...renderCtx,
-    finding: await findingFor({
+  const [finding, category_covers, picked_products] = await Promise.all([
+    findingFor({
       tenantId: renderCtx.tenant.id,
       v2,
       page,
@@ -156,6 +156,14 @@ export async function V2Page({
       productId: runtime.product_id,
       seenCookie: c.get(SEEN_COOKIE)?.value,
     }),
+    menuCovers(renderCtx.tenant.id, v2.globals),
+    renderCtx.picked_products ?? loadPickedProducts(renderCtx.tenant.id, page.sections, renderCtx.products),
+  ]);
+  const sectionCtx: Omit<SectionRenderContext, "runtime"> = {
+    ...renderCtx,
+    finding,
+    category_covers,
+    picked_products,
     tenant: toSectionTenant(renderCtx.tenant, v2.brand_kit?.identity),
     // Published guides, resolved once here rather than at each of the ~19
     // routes. Summaries only, for the same reason the tenant is pruned: a
@@ -219,7 +227,7 @@ export async function V2Page({
       {road && !SAYS_ROAD_ITSELF.has(String(runtime.page_id)) ? (
         <RoadNotice settings={road} governorate={govRaw} locale={resolvedLocale} ordered={runtime.page_id === "checkout_success"} bar />
       ) : null}
-      {(renderCtx.product?.clip || renderCtx.products.some((p) => p.clip)) && <ClipPlayerLoader />}
+      {[renderCtx.product, ...renderCtx.products, ...picked_products].some((p) => p?.clip) && <ClipPlayerLoader />}
       {Object.keys(abArms).length > 0 && !draftView && (
         <ExperimentBeacon tenantId={renderCtx.tenant.id} arms={abArms} />
       )}

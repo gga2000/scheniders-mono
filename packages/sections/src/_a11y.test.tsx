@@ -82,6 +82,7 @@ describe("every section, filled in, in every layout", () => {
       if (!seen.has(markup)) {
         seen.add(markup);
         const problems = await violations(container);
+        if (section.anchor && !container.querySelector(`#${section.anchor}`)) problems.push(`a link to #${section.anchor} finds nothing`);
         if (problems.length > 0) found[label] = problems;
       }
       cleanup();
@@ -107,6 +108,17 @@ describe("states a shopper brings about", () => {
     const root = await show(section, props);
     refuse(root);
     await waitFor(() => expect(phone(root)?.getAttribute("aria-invalid")).toBe("true"));
+    expect(await violations(root)).toEqual([]);
+  });
+
+  it.each([
+    ["home", "car_picker"],
+    ["product", "car_check"],
+  ])("a car written on the %s page, with its answer", async (_page, type) => {
+    window.localStorage.setItem("schn-my-car", JSON.stringify({ name: "كيا سبورتج", year: "2018" }));
+    const section = BUILTIN_SECTIONS.find((s) => s.type === type) as AnySectionDefinition;
+    const root = await show(section, section.defaultProps);
+    expect(root.querySelector("[role=status]")?.textContent).toContain("يركب على كيا سبورتج 2018");
     expect(await violations(root)).toEqual([]);
   });
 
