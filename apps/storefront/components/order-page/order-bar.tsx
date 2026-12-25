@@ -10,6 +10,12 @@ import { StoreLink } from "@scheniders/sections/helpers/store-context";
 import { cn } from "@scheniders/sections/helpers/utils";
 import { S } from "./strings";
 
+/** `collect` is null when this shopper pays nothing at the door. */
+interface RoadOrder {
+  number: string;
+  collect: number | null;
+}
+
 /** Pages where the bar would repeat what is on screen or stand between a
  *  shopper and an order they are placing. */
 const QUIET = /\/(my-order|checkout|cart|track)(\/|$)/;
@@ -22,11 +28,11 @@ const QUIET = /\/(my-order|checkout|cart|track)(\/|$)/;
  */
 export function OrderBar({ tenantId, locale }: { tenantId: string; locale: LocaleCode }) {
   const quiet = QUIET.test(usePathname() ?? "");
-  const [order, setOrder] = useState<{ number: string; total: number } | null>(null);
+  const [order, setOrder] = useState<RoadOrder | null>(null);
   useEffect(() => {
     const stop = new AbortController();
     fetch(`/api/my-order?tenant_id=${tenantId}&part=bar`, { signal: stop.signal })
-      .then((r) => (r.ok ? (r.json() as Promise<{ order: { number: string; total: number } | null }>) : null))
+      .then((r) => (r.ok ? (r.json() as Promise<{ order: RoadOrder | null }>) : null))
       .then((body) => setOrder(body?.order ?? null))
       .catch(() => setOrder(null));
     return () => stop.abort();
@@ -50,9 +56,11 @@ export function OrderBar({ tenantId, locale }: { tenantId: string; locale: Local
           ))}
         </span>
       </span>
-      <span className="shrink-0 font-bk-body text-sm font-bold tabular-nums">
-        <bdi>{formatPrice(order.total, locale)}</bdi>
-      </span>
+      {order.collect !== null ? (
+        <span className="shrink-0 font-bk-body text-sm font-bold tabular-nums">
+          <bdi>{formatPrice(order.collect, locale)}</bdi>
+        </span>
+      ) : null}
       <MaterialIcon name={readsRtl(locale) ? "chevron_left" : "chevron_right"} className="shrink-0 text-xl opacity-70" />
     </StoreLink>
   );

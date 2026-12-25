@@ -140,7 +140,7 @@ export async function runOrderPageAction(svc: Svc, grant: OrderPageGrant, input:
     }
 
     case "swap": {
-      if (!can.edit) return fail("closed");
+      if (!can.pieces) return fail("closed");
       const target = order.lines.find((l) => l.index === input.line);
       if (!target?.plain || !target.line.variant_id) return fail("invalid");
       const products = await loadShopProducts(svc, order.tenantId, target.line.product_id);
@@ -152,8 +152,11 @@ export async function runOrderPageAction(svc: Svc, grant: OrderPageGrant, input:
       // two sizes cost the same.
       const price = was && was.price === target.line.price ? picked.price : was?.price === picked.price ? target.line.price : picked.price;
       const line: StoredLine["line"] = { ...target.line, price };
-      const raw = {
+      // The code and the "was" price belong to the size that goes back.
+      const raw: StoredLine["raw"] = {
         ...target.raw,
+        sku: picked.variant.sku ?? undefined,
+        compare_at_price: undefined,
         variant_id: picked.variant.id,
         variant_name: picked.variant.name,
         price,
@@ -169,7 +172,7 @@ export async function runOrderPageAction(svc: Svc, grant: OrderPageGrant, input:
     }
 
     case "add": {
-      if (!can.edit) return fail("closed");
+      if (!can.pieces) return fail("closed");
       const picked = pickShopLine(await loadShopProducts(svc, order.tenantId, input.product_id), input.product_id, input.variant_id);
       if (!picked) return fail("sold_out");
       const same = order.lines.find(
