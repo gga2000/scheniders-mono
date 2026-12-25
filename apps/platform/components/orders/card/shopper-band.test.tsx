@@ -14,6 +14,8 @@ vi.mock("@/hooks/use-shopper-request-board", () => ({
 }));
 vi.mock("@/hooks/use-permission", () => ({ usePermission: () => ({ can: () => state.can }) }));
 vi.mock("@/hooks/use-shopper-requests", () => ({ useShopperRequests: () => ({ data: state.rows }) }));
+// The early download needs a query client and has its own tests.
+vi.mock("@/hooks/use-warm-when-quiet", () => ({ useWarmWhenQuiet: () => undefined }));
 vi.mock("../shopper-request-answer", () => ({ ShopperRequestAnswer: () => <div data-testid="answer" /> }));
 vi.mock("../shopper-tell-button", () => ({ ShopperTellButton: () => <div data-testid="whatsapp" /> }));
 
@@ -38,12 +40,12 @@ describe("ShopperBand", () => {
         expect(state.reads).toBe(0);
     });
 
-    it("says in words what the shopper waits for, and answers under the card", () => {
+    it("says in words what the shopper waits for, and answers under the card", async () => {
         state.rows = [row({})];
         const view = render(<ShopperBand order={order({ status: "in_transit", shopper_request: "not_home" })} />);
         expect(band("waiting")?.textContent).toContain("leave it with the guard");
         fireEvent.click(screen.getByRole("button"));
-        expect(screen.getByTestId("answer")).not.toBeNull();
+        expect(await screen.findByTestId("answer")).not.toBeNull();
         // The words stay on top while the answer is written.
         expect(band("answering")?.textContent).toContain("leave it with the guard");
         expect(screen.queryByTestId("whatsapp")).toBeNull();
