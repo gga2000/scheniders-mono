@@ -117,7 +117,7 @@ function thankYouPage(locale: (typeof LOCALES)[number]): HTMLElement {
   const Confirmation = order_confirmation.render;
   return mountInStore(
     <Confirmation
-      props={order_confirmation.schema.parse(IRAQ_REDESIGN_CONFIRMATION_INPUT)}
+      props={{ ...order_confirmation.schema.parse(IRAQ_REDESIGN_CONFIRMATION_INPUT), hide_parcel: true }}
       ctx={pageCtx("checkout_success", locale, undefined, "SH-0001")}
     />,
   ).container;

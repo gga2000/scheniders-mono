@@ -1,12 +1,12 @@
 "use client";
 
 import { useCallback, useMemo } from "react";
+import { RollingNumber } from "@scheniders/ui/rolling-number";
 import { useLanguage } from "@/hooks/use-language";
 import { useTrendFacts } from "@/hooks/use-dashboard-order-facts";
 import { WidgetLoadError, WidgetPending } from "@/components/dashboard/widget-query-state";
 import { BENTO_FACT_DAYS, hourlyWaves } from "@/lib/analytics/dashboard-bento";
 import { BentoCard } from "./bento-card";
-import { CountUp } from "./count-up";
 import { Delta } from "./delta";
 import { WavesChart } from "./waves-chart";
 import { useChartTooltip } from "./chart-tooltip";
@@ -35,13 +35,13 @@ export function OrderWavesCard() {
     }), [waves, t]);
 
     return (
-        <BentoCard label={t("dashboard.bento.hourlyTitle")} order={1} className="flex flex-col gap-5 lg:flex-row">
+        <BentoCard label={t("dashboard.bento.hourlyTitle")} className="flex flex-col gap-5 lg:flex-row">
             <div className="shrink-0 lg:w-[220px]">
                 <h3 className="m-0 text-[13px] font-medium tracking-[-0.01em] text-[var(--foreground-muted)]">{t("dashboard.bento.hourlyTitle")}</h3>
                 {waves ? (
                     <>
                         <div className="mt-2.5 flex flex-wrap items-baseline gap-x-2.5 font-mono text-[46px] font-medium leading-none tracking-[-0.04em] tabular-nums">
-                            <CountUp value={waves.thisWeek} />
+                            <RollingNumber from={0} value={waves.thisWeek} />
                             <Delta pct={waves.deltaPct} className="self-center text-sm" />
                         </div>
                         <p className="mt-2 text-[13px] tracking-[-0.01em] text-[var(--foreground-muted)]">

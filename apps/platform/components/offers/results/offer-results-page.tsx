@@ -47,7 +47,7 @@ export function OfferResultsPage() {
     const bars = results.data ? dayBars(results.data.daily.map((d) => ({ day: d.day, orders: d.with })), period, now) : [];
 
     return (
-        <div className="min-h-screen w-full px-6 pb-8 pt-4" data-testid="offer-results-page">
+        <div className="bidi-text min-h-screen w-full px-6 pb-8 pt-4" data-testid="offer-results-page">
             <div className="flex w-full flex-col gap-6">
                 <header className="flex flex-wrap items-center justify-between gap-4">
                     <div className="flex items-center gap-4">
@@ -62,7 +62,7 @@ export function OfferResultsPage() {
                         </div>
                     </div>
                     <div className="flex flex-wrap items-center gap-3">
-                        <div className="inline-flex h-12 items-center gap-1 rounded-2xl border border-[var(--card-border)] bg-[var(--card-bg)] p-1" role="group" aria-label={t("offers.res.period")}>
+                        <div className="inline-flex h-12 items-center gap-1 rounded-2xl border border-[var(--card-border)] bg-[var(--card-bg)] p-1 [--pick-bg:var(--ink)] dark:[--pick-bg:#EFFF00] [--pick-radius:12px]" role="group" data-slide-pick="" aria-label={t("offers.res.period")}>
                             {RESULT_PERIODS.map((p) => (
                                 <button
                                     key={p}
