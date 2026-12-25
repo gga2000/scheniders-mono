@@ -163,7 +163,7 @@ export function verdictWords({ qi, zain }: CloseGaps, { early, byHand }: { early
   if (qi + zain > 0) {
     const more = ar ? "بالمجموع، التطبيقين بيهم أكثر من وصولاتنا." : "Together, the apps have more than our receipts.";
     if (byHand === 0) return more;
-    return `${more} ${ar ? `وانضاف ${formatIQD(byHand)} باليد بهذا اليوم، يمكن الفرق منها.` : `${formatIQD(byHand)} was added by hand this day, so the difference may be that.`}`;
+    return `${more} ${ar ? `وانضاف ${iqdAr(byHand)} باليد بهذا اليوم، يمكن الفرق منها.` : `${formatIQD(byHand)} was added by hand this day, so the difference may be that.`}`;
   }
   return ar ? "بالمجموع، التطبيقين بيهم أقل من وصولاتنا." : "Together, the apps have less than our receipts.";
 }

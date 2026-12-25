@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { formatCount, formatDateKey, formatDay, formatDayTime, formatDueTime, formatIQD, formatMonth, formatSignedIQD, formatUntil, formatUntilDay, formatWhen } from "./format";
+import { formatCount, formatDateKey, formatDay, formatDayTime, formatDueBefore, formatDueTime, formatIQD, formatMonth, formatSignedIQD, formatUntil, formatUntilDay, formatWhen, iqdAr, keepAmounts } from "./format";
 
 describe("formatIQD", () => {
   it("writes whole dinars with commas and IQD after", () => {
@@ -66,6 +66,18 @@ describe("formatDay", () => {
   });
 });
 
+describe("an amount for an Arabic line", () => {
+  it("holds the number and IQD together with a mark nobody sees", () => {
+    expect(iqdAr(9_000)).toBe("9,000\u200E IQD");
+    expect(keepAmounts("من 5,000 IQD إلى 25,000 IQD")).toBe("من 5,000\u200E IQD إلى 25,000\u200E IQD");
+  });
+
+  it("leaves a line with no amount as it is, and never marks one twice", () => {
+    expect(keepAmounts("باقي 3 دقايق")).toBe("باقي 3 دقايق");
+    expect(keepAmounts(iqdAr(9_000))).toBe(iqdAr(9_000));
+  });
+});
+
 describe("formatDueTime", () => {
   // 23:30 in Baghdad on 16 Dec is still the 16th in UTC too; 21:30 UTC is already the 17th there.
   const now = new Date("2026-12-16T20:30:00Z");
@@ -76,6 +88,12 @@ describe("formatDueTime", () => {
     expect(formatDueTime("2026-12-17T07:00:00Z", now, "ar")).toBe("باجر 10:00");
     expect(formatDueTime("2026-12-18T07:00:00Z", now)).toBe("Fri 18 Dec, 10:00");
     expect(formatDueTime("2026-12-15T07:00:00Z", now, "ar")).toBe("الثلاثاء 15 كانون الأول، 10:00");
+  });
+
+  it("says a last moment the same way, with the word before it", () => {
+    expect(formatDueBefore("2026-12-16T15:00:00Z", now)).toBe("today before 18:00");
+    expect(formatDueBefore("2026-12-17T07:00:00Z", now, "ar")).toBe("باجر قبل 10:00");
+    expect(formatDueBefore("2026-12-18T07:00:00Z", now)).toBe("Fri 18 Dec before 10:00");
   });
 });
 

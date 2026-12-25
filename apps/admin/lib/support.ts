@@ -772,7 +772,7 @@ export function renewalReason(topic: string | null, lang: ConsoleLang = "en"): s
 }
 
 /** "Turned renewal off: the price": the shop and its reason on one line. */
-export function renewalOffWords(topic: string, lang: ConsoleLang = "en"): string {
+export function stoppedRenewalWords(topic: string, lang: ConsoleLang = "en"): string {
   const why = renewalReason(topic, lang);
   const what = lang === "ar" ? "طفّى التجديد" : "Turned renewal off";
   return why ? `${what}: ${why}` : what;

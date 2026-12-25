@@ -140,18 +140,30 @@ export function formatDayTime(value: string | number | Date, now: Date = new Dat
   return `${formatDay(date, now, lang)}${lang === "ar" ? "،" : ","} ${TIME.format(date)}`;
 }
 
+/** "today" and "tomorrow" on the Baghdad calendar; any other day has no such name. */
+function nearDay(date: Date, now: Date, lang: ConsoleLang): string | null {
+  const day = dayOf(date);
+  const today = dayOf(now);
+  if (day === today) return lang === "ar" ? "اليوم" : "today";
+  if (day === addDays(today, 1)) return lang === "ar" ? "باجر" : "tomorrow";
+  return null;
+}
+
 /**
  * A time staff act on, as they say it: "today 18:00", "tomorrow 10:00"; any
  * other day as formatDayTime writes it.
  */
 export function formatDueTime(value: string | number | Date, now: Date = new Date(), lang: ConsoleLang = "en"): string {
   const date = asDate(value);
-  const day = dayOf(date);
-  const today = dayOf(now);
-  const ar = lang === "ar";
-  if (day === today) return `${ar ? "اليوم" : "today"} ${TIME.format(date)}`;
-  if (day === addDays(today, 1)) return `${ar ? "باجر" : "tomorrow"} ${TIME.format(date)}`;
-  return formatDayTime(date, now, lang);
+  const near = nearDay(date, now, lang);
+  return near ? `${near} ${TIME.format(date)}` : formatDayTime(date, now, lang);
+}
+
+/** The last moment for something: "today before 18:00", "Fri 18 Dec before 10:00". */
+export function formatDueBefore(value: string | number | Date, now: Date = new Date(), lang: ConsoleLang = "en"): string {
+  const date = asDate(value);
+  const day = nearDay(date, now, lang) ?? formatDay(date, now, lang);
+  return `${day} ${lang === "ar" ? "قبل" : "before"} ${TIME.format(date)}`;
 }
 
 const MINUTE = 60_000;

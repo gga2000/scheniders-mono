@@ -125,6 +125,7 @@ export function Package3Sample() {
               desk={null}
               facts={NEEDS_ACTION}
               steps={{ canSendLink: true, canChangeLogin: true, open: null, waiting: false, onOpen: () => undefined }}
+              now={NOW}
             />
           </Block>
           <Block title="Log a call">

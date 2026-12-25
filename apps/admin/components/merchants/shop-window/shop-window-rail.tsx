@@ -1,6 +1,6 @@
 "use client";
 
-import { Info, KeyRound, Lock, MessageCircle, Phone, Pin, User } from "lucide-react";
+import { Info, KeyRound, MessageCircle, Pencil, Phone, Pin, User } from "lucide-react";
 import type { MerchantDetail } from "@/hooks/use-merchant-detail";
 import type { DeskShop } from "@/lib/subscription-desk";
 import { CopyableText } from "@/components/shared/copyable-text";
@@ -46,12 +46,14 @@ export function OwnerCard({
   desk,
   facts = null,
   steps,
+  now,
 }: {
   tenant: Pick<MerchantDetail["tenant"], "contact_phone" | "contact_email">;
   desk: DeskShop | null;
   /** The window's facts: the owner's login email, other shops it opens, a promised call. */
   facts?: WindowFacts | null;
   steps?: OwnerSteps;
+  now: Date;
 }) {
   const goTo = useShopWindow((s) => s.open);
   const number = ownerWhatsAppNumber(tenant.contact_phone);
@@ -115,7 +117,7 @@ export function OwnerCard({
       )}
       {facts && facts.owner.other_shops.length > 0 && (
         <div className="name-dir mt-1.5 text-[13px] text-foreground/70">
-          {t("This login also opens:", "هذا الحساب يفتح هم:")}{" "}
+          {t("This login also opens:", "هذا الحساب هم يفتح:")}{" "}
           {facts.owner.other_shops.map((shop, i) => (
             <span key={shop.id}>
               {i > 0 && "، "}
@@ -155,7 +157,7 @@ export function OwnerCard({
                 title={onlyAli}
                 className={STEP_BTN}
               >
-                <Lock className="h-3 w-3 text-foreground/60" aria-hidden />
+                <Pencil className="h-3.5 w-3.5" aria-hidden />
                 {t("Change phone", "غيّر الرقم")}
               </button>
               <button
@@ -166,20 +168,20 @@ export function OwnerCard({
                 title={onlyAli}
                 className={STEP_BTN}
               >
-                <Lock className="h-3 w-3 text-foreground/60" aria-hidden />
+                <Pencil className="h-3.5 w-3.5" aria-hidden />
                 {t("Change email", "غيّر الإيميل")}
               </button>
             </>
           )}
         </div>
       )}
-      {facts && <NextCall renewal={facts.renewal_call} promised={facts.call_back} formOpen={steps?.open === "call"} />}
+      {facts && <NextCall renewal={facts.renewal_call} promised={facts.call_back} formOpen={steps?.open === "call"} now={now} />}
       {desk && (
         <p className="mt-2.5 border-t border-[var(--card-border)] pt-2.5 text-[13px] text-foreground/75">
           {desk.last_call ? (
             <>
               {t("Last call", "آخر اتصال")}{" "}
-              <span className="font-semibold text-foreground">{formatWhen(desk.last_call.at, new Date(), lang)}</span>
+              <span className="font-semibold text-foreground">{formatWhen(desk.last_call.at, now, lang)}</span>
               {t(", by ", "، من ")}
               {desk.last_call.by}
               {desk.last_call.outcome && <>: {outcomeWords(desk.last_call.outcome, lang)}</>}

@@ -110,7 +110,7 @@ function DeskFoot({ facts, onFinish, finishing, busy }: { facts: SetupFacts; onF
   const left = SETUP_STEPS.filter((step) => !setupStepDone(facts, step));
   const ready = left.length === 0;
   const words = ready
-    ? t("The store is ready to sell.", "المتجر جاهز للبيع.")
+    ? t("The shop is ready to sell.", "المتجر جاهز للبيع.")
     : left.length === 1 && left[0] === "store_link"
       ? t("Only the store link is left.", "بقى بس رابط المتجر.")
       : t(

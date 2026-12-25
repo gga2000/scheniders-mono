@@ -17,7 +17,8 @@ import {
   type CallBackPick,
   type MyRecentCall,
 } from "@/lib/shop-window-facts";
-import { CALL_OUTCOME_LABELS, CALL_OUTCOME_LABELS_AR, renewalOffWords, type CallOutcome } from "@/lib/support";
+import { CALL_OUTCOME_LABELS, CALL_OUTCOME_LABELS_AR, stoppedRenewalWords, type CallOutcome } from "@/lib/support";
+import { FIELD } from "@/components/shared/kit";
 import { cn } from "@/lib/utils";
 import { ConfirmButton, ErrorLine, PanelFields, PanelTitle, useStillDrawn, useWriteFailed } from "@/components/merchants/detail/action-ui";
 
@@ -51,7 +52,7 @@ export interface CallRoundSteps {
 }
 
 const QUIET =
-  "flex-1 rounded-lg border border-[var(--card-border)] px-3 py-2 text-[13px] font-semibold text-foreground transition-colors hover:bg-foreground/[0.05] disabled:cursor-not-allowed disabled:opacity-50";
+  "flex-1 rounded-xl border border-[var(--card-border)] px-3 py-2 text-[13px] font-semibold text-foreground transition-colors hover:bg-foreground/[0.05] disabled:cursor-not-allowed disabled:opacity-50";
 
 interface LogCallFormProps {
   shopId: string;
@@ -150,7 +151,7 @@ export function LogCallForm({ shopId, shopName, recent, promised, renewalTopic, 
 
       {recent && editLeft > 0 && !editing && (
         <div className="mb-3 flex items-center gap-2 rounded-xl bg-foreground/[0.04] px-3 py-2">
-          <p className="min-w-0 flex-1 text-[13px] text-foreground/75">
+          <p className="min-w-0 flex-1 text-pretty text-[13px] text-foreground/75">
             {t(
               `You logged "${CALL_OUTCOME_LABELS[recent.outcome]}" ${formatWhen(recent.created_at, now)}.`,
               `سجّلت «${CALL_OUTCOME_LABELS_AR[recent.outcome]}» ${formatWhen(recent.created_at, now, lang)}.`,
@@ -179,7 +180,7 @@ export function LogCallForm({ shopId, shopName, recent, promised, renewalTopic, 
         <p className="mb-3 flex items-start gap-2 rounded-xl bg-amber-100 px-3 py-2 text-[13px] text-amber-900 dark:bg-amber-400/15 dark:text-amber-200" data-testid="call-renewal">
           <CalendarX className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
           <span className="min-w-0">
-            <span className="name-dir block font-semibold">{renewalOffWords(renewalTopic, lang)}</span>
+            <span className="name-dir block font-semibold">{stoppedRenewalWords(renewalTopic, lang)}</span>
             <span className="name-dir block">{t("Ask what would make them stay.", "اسأله شنو يخليه يبقى.")}</span>
           </span>
         </p>
@@ -247,20 +248,20 @@ export function LogCallForm({ shopId, shopName, recent, promised, renewalTopic, 
               min={isoToBaghdadInput(now)}
               onChange={(e) => setOwn(e.target.value)}
               aria-label={t("Call back on, Baghdad time", "نتصل بـ، بتوقيت بغداد")}
-              className="mb-2 w-full rounded-lg border border-[var(--card-border)] bg-transparent px-3 py-2 text-[13px] tabular-nums text-foreground outline-none focus:border-foreground/40"
+              className={cn(FIELD, "mb-2 w-full px-3 py-2 text-[13px] tabular-nums")}
             />
           )}
           {callBackAt ? (
             <p className="flex items-center gap-1.5 text-[13px] font-semibold text-[var(--ink-blue)]">
               <CalendarClock className="h-4 w-4" aria-hidden />
-              {t(`Next call: ${formatDueTime(callBackAt)}`, `الاتصال الجاي: ${formatDueTime(callBackAt, new Date(), "ar")}`)}
+              {t(`Next call: ${formatDueTime(callBackAt, now)}`, `الاتصال الجاي: ${formatDueTime(callBackAt, now, "ar")}`)}
             </p>
           ) : (
             <p className="text-[13px] text-foreground/70">{t("It goes on your list for that time.", "ينزل بقائمتك بهذا الوكت.")}</p>
           )}
           {promised && !editing && (
             <p className="mt-1 text-[13px] text-foreground/70">
-              {t(`Replaces the call back set for ${formatDueTime(promised)}.`, `يبدّل الاتصال المحدد ${formatDueTime(promised, new Date(), "ar")}.`)}
+              {t(`Replaces the call back set for ${formatDueTime(promised, now)}.`, `يبدّل الاتصال المحدد ${formatDueTime(promised, now, "ar")}.`)}
             </p>
           )}
         </div>
@@ -273,11 +274,11 @@ export function LogCallForm({ shopId, shopName, recent, promised, renewalTopic, 
         rows={round ? 2 : 3}
         placeholder={t("What did they say? (optional)", "شنو كال؟ (اختياري)")}
         aria-label={t("Call note", "ملاحظة الاتصال")}
-        className="mb-3 w-full resize-none rounded-lg border border-[var(--card-border)] bg-transparent px-3 py-2 text-[13px] text-foreground outline-none placeholder:text-foreground/60 focus:border-foreground/40"
+        className={cn(FIELD, "name-dir mb-3 w-full resize-none px-3 py-2 text-[13px]")}
       />
       {promised && !editing && outcome !== "later" && outcome !== null && (
         <p className="mb-2 text-[13px] text-foreground/70">
-          {t(`This also closes the call back set for ${formatDueTime(promised)}.`, `وهذا هم يسد الاتصال المحدد ${formatDueTime(promised, new Date(), "ar")}.`)}
+          {t(`This also closes the call back set for ${formatDueTime(promised, now)}.`, `وهذا هم يسد الاتصال المحدد ${formatDueTime(promised, now, "ar")}.`)}
         </p>
       )}
       {renewalTopic && !editing && outcome !== null && (
@@ -331,7 +332,7 @@ export function LogCallForm({ shopId, shopName, recent, promised, renewalTopic, 
         <button
           type="button"
           onClick={() => setEditing(false)}
-          className="mt-2 w-full rounded-lg py-2 text-[13px] font-semibold text-foreground/75 hover:bg-foreground/[0.05]"
+          className="mt-2 w-full rounded-xl py-2 text-[13px] font-semibold text-foreground/75 hover:bg-foreground/[0.05]"
         >
           {t("Log a new call instead", "سجّل اتصال جديد بدالها")}
         </button>

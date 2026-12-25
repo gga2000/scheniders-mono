@@ -3,15 +3,14 @@
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Lock, Undo2 } from "lucide-react";
-import { ToneChip } from "@/components/shared/kit";
-import { formatIQD, formatSignedIQD, formatWhen, minutesAr } from "@/lib/format";
+import { Undo2 } from "lucide-react";
+import { formatIQD, formatWhen, minutesAr } from "@/lib/format";
 import { useConsoleLang, useT } from "@/lib/console-lang";
 import { postJson } from "@/lib/send-json";
 import { shopActionKey } from "@/lib/shop-actions";
 import { minutesLeft, TAKE_BACK_MINUTES } from "@/lib/shop-window-facts";
 import { cn } from "@/lib/utils";
-import { ErrorLine, FieldInput, useRereadShop, useWriteFailed } from "@/components/merchants/detail/action-ui";
+import { ConfirmButton, ErrorLine, FieldInput, useRereadShop, useWriteFailed } from "@/components/merchants/detail/action-ui";
 
 /**
  * The time left to take money back, as a ring that empties: full at 30
@@ -56,10 +55,11 @@ export interface TakeBackLine {
 
 /**
  * Money added by hand in the last half hour (package 3, idea 7), with the
- * ring and, for super admins, "Take it back". Pressing it asks why; the
- * button then names the amount. The first line stays on the wallet; a minus
- * line of the same amount is written beside it. The database refuses when
- * the half hour is over, it was taken back already, or the shop spent it.
+ * ring and, for super admins, "Take it back"; everyone else reads whom to
+ * tell. Pressing it asks why; the button then names the amount. The first line
+ * stays on the wallet; a minus line of the same amount is written beside it.
+ * The database refuses when the half hour is over, it was taken back already,
+ * or the shop spent it.
  */
 export function TakeBackStrip({
   shopId,
@@ -94,10 +94,13 @@ export function TakeBackStrip({
   });
   if (left <= 0) return null;
 
-  const who = line.by ? t(` by ${line.by}`, ` من ${line.by}`) : "";
+  const ready = reason.trim().length >= 3;
+  const when = formatWhen(line.at, now, lang);
+  // Its own direction: in an Arabic line the plain words would swap the number and IQD.
+  const amount = <bdi className="tabular-nums text-[var(--ink-green)]">{formatIQD(line.amount)}</bdi>;
   return (
     <section
-      aria-label={t("Money added by hand, still takeable back", "فلوس انضافت باليد، بعد تنسحب")}
+      aria-label={t("Money added by hand that can still be taken back", "فلوس انضافت باليد ولهسه تنسحب")}
       data-testid="take-back"
       className={cn(
         compact ? "rounded-xl bg-amber-50 px-3 py-2.5 dark:bg-amber-400/10" : "rounded-[18px] border border-amber-200 bg-amber-50/70 px-4 py-3 dark:border-amber-400/25 dark:bg-amber-400/10",
@@ -108,31 +111,37 @@ export function TakeBackStrip({
         <div className={cn("min-w-0", compact ? "grow basis-48" : "flex-1")}>
           {/* In a timeline row the row itself says the amount and who. */}
           {!compact && (
-            <p className="truncate text-[13px] font-semibold text-foreground" title={`${formatSignedIQD(line.amount)}${who}`}>
-              {t("Money added", "انضافت فلوس")} <span className="tabular-nums text-[var(--ink-green)]">{formatSignedIQD(line.amount)}</span>
-              {who}
-              <span className="font-normal text-foreground/70"> · {formatWhen(line.at, now, lang)}</span>
+            <p
+              className="truncate text-[13px] font-semibold text-foreground"
+              title={line.by ? t(`${line.by} added ${formatIQD(line.amount)}, ${when}`, `${line.by} ضاف ${formatIQD(line.amount)}، ${when}`) : undefined}
+            >
+              {line.by ? (
+                <>
+                  <bdi>{line.by}</bdi> {t("added", "ضاف")} {amount}
+                </>
+              ) : (
+                <>
+                  {t("Added:", "انضافت:")} {amount}
+                </>
+              )}
+              <span className="font-normal text-foreground/70"> · {when}</span>
             </p>
           )}
           <p className="text-[13px] text-foreground/70">
-            {t(`${left} min left to take it back if it was a mistake`, `باقي ${minutesAr(left)} تكدر تسحبها إذا انضافت بالغلط`)}
+            {canTakeBack
+              ? t(`${left} min left to take it back if it was a mistake`, `باقي ${minutesAr(left)} تكدر تسحبها إذا انضافت بالغلط`)
+              : t(`If it was a mistake, tell Ali to take it back. ${left} min left.`, `إذا انضافت بالغلط، كول لعلي يسحبها. باقي ${minutesAr(left)}.`)}
           </p>
         </div>
-        {canTakeBack ? (
-          !asking && (
-            <button
-              type="button"
-              onClick={() => setAsking(true)}
-              className="ml-auto inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl border border-rose-200 bg-[var(--card-bg)] px-3 text-[13px] font-semibold text-rose-800 transition-colors hover:bg-rose-50 dark:border-rose-400/30 dark:text-rose-300 dark:hover:bg-rose-400/10"
-            >
-              <Undo2 className="h-4 w-4" aria-hidden />
-              {t("Take it back", "اسحبها")}
-            </button>
-          )
-        ) : (
-          <ToneChip tone="grey" icon={Lock} title={t("Only Ali can take money back.", "بس علي يكدر يسحب الفلوس.")}>
-            {t("Only Ali", "بس علي")}
-          </ToneChip>
+        {canTakeBack && !asking && (
+          <button
+            type="button"
+            onClick={() => setAsking(true)}
+            className="ml-auto inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl border border-rose-200 bg-[var(--card-bg)] px-3 text-[13px] font-semibold text-rose-800 transition-colors hover:bg-rose-50 dark:border-rose-400/30 dark:text-rose-300 dark:hover:bg-rose-400/10"
+          >
+            <Undo2 className="h-4 w-4" aria-hidden />
+            {t("Take it back", "اسحبها")}
+          </button>
         )}
       </div>
       {canTakeBack && asking && (
@@ -148,20 +157,17 @@ export function TakeBackStrip({
           />
           <ErrorLine error={take.error} />
           <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => take.mutate()}
-              disabled={reason.trim().length < 3 || take.isPending}
-              className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-xl bg-rose-700 px-3 text-[13px] font-semibold text-white transition-colors hover:bg-rose-800 disabled:cursor-not-allowed disabled:opacity-50"
-            >
+            <ConfirmButton tone="stop" className="w-auto flex-1" disabled={!ready || take.isPending} onClick={() => take.mutate()}>
               {take.isPending
                 ? t("Taking back...", "دا نسحب…")
-                : t(`Take back ${formatIQD(line.amount)}`, `اسحب ${formatIQD(line.amount)}`)}
-            </button>
+                : ready
+                  ? t(`Take back ${formatIQD(line.amount)}`, `اسحب ${formatIQD(line.amount)}`)
+                  : t("Write why first", "اكتب ليش أول")}
+            </ConfirmButton>
             <button
               type="button"
               onClick={() => setAsking(false)}
-              className="inline-flex h-9 shrink-0 items-center rounded-xl px-3 text-[13px] font-semibold text-foreground/75 hover:bg-foreground/[0.06]"
+              className="shrink-0 rounded-xl px-3 py-2.5 text-[13px] font-semibold text-foreground/75 hover:bg-foreground/[0.06]"
             >
               {t("Keep it", "خليها")}
             </button>

@@ -204,7 +204,7 @@ export const MerchantPlanDropdown = memo(function MerchantPlanDropdown({
                 type="button"
                 onClick={close}
                 disabled={mutation.isPending}
-                className="rounded-lg px-3 py-2.5 text-[13px] font-semibold text-foreground/70 hover:bg-foreground/5 disabled:cursor-not-allowed disabled:opacity-50"
+                className="rounded-xl px-3 py-2.5 text-[13px] font-semibold text-foreground/70 hover:bg-foreground/5 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {t("Cancel", "إلغاء")}
               </button>

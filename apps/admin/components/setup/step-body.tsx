@@ -132,7 +132,7 @@ function StoreLinkStep({ facts, linkMessage, onLinkSent }: StepBodyProps) {
   const t = useT();
   const sent = setupStepDone(facts, "store_link");
   const number = ownerWhatsAppNumber(facts.owner_phone);
-  if (!facts.slug) return <Say text={t("This store has no address yet.", "هذا المتجر ما عنده رابط بعد.")} />;
+  if (!facts.slug) return <Say text={t("This shop has no store link yet.", "هذا المتجر ما عنده رابط بعد.")} />;
   if (!number) {
     return (
       <Say
