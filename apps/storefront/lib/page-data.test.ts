@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { SectionInstance } from "@scheniders/shared";
 import type { Product, ProductVariant } from "@/lib/types";
 
 const product = (id: string, extra: Partial<Product> = {}) => ({ id, name: id, slug: id, price: 40_000, image_url: `/${id}.jpg`, ...extra }) as Product;
@@ -12,6 +13,7 @@ const reads = {
 const listProducts = vi.fn(async (_tenant: string, opts: { categoryId?: string; limit?: number } = {}) =>
   opts.categoryId ? [product("p1"), product("p3")] : [product("p1"), product("p2")].slice(0, opts.limit),
 );
+const listProductsByKeys = vi.fn(async (_tenant: string, keys: readonly string[], _opts?: object) => keys.map((key) => product(key)));
 const listCategoryCovers = vi.fn(async () => ({ c1: { count: 2, image: "/p1.jpg" } }));
 
 vi.mock("@/lib/queries", () => ({
@@ -22,6 +24,7 @@ vi.mock("@/lib/queries", () => ({
   listCategoryCovers: () => listCategoryCovers(),
   listCategoryProductIds: async () => ({ c1: ["p1", "p2"] }),
   listProducts: (tenant: string, opts?: object) => listProducts(tenant, opts),
+  listProductsByKeys: (tenant: string, keys: readonly string[], opts?: object) => listProductsByKeys(tenant, keys, opts),
   listProductsInCategory: async () => [product("p2"), product("p1")],
 }));
 vi.mock("@/lib/offer-gate", () => ({ storeOffersOn: async () => reads.offersOn }));
@@ -29,13 +32,14 @@ vi.mock("@/lib/store-offers", () => ({
   shopperOffers: async () => ({ offers: [], tests: [] }),
 }));
 
-const { loadCategoryProducts, loadProductPage, menuCovers } = await import("./page-data");
+const { loadCategoryProducts, loadPickedProducts, loadProductPage, menuCovers } = await import("./page-data");
 
 beforeEach(() => {
   reads.images = ["/a.jpg", "/b.jpg"];
   reads.variants = [variant("black", null), variant("gold", 45_000)];
   reads.offersOn = true;
   listCategoryCovers.mockClear();
+  listProductsByKeys.mockClear();
 });
 
 describe("loadProductPage", () => {
@@ -70,6 +74,28 @@ describe("loadProductPage", () => {
 describe("loadCategoryProducts", () => {
   it("lists the products placed in the category once each, then the ones it is the main category of", async () => {
     expect((await loadCategoryProducts("t1", "c1")).map((p) => p.id)).toEqual(["p2", "p1", "p3"]);
+  });
+});
+
+describe("loadPickedProducts", () => {
+  const section = (type: string, base: Record<string, unknown>): SectionInstance => ({ id: type, type, enabled: true, base });
+
+  it("reads only the picks the page did not load, whether named by id or by a link", async () => {
+    const picks = [section("pegboard_hero", { product_ids: ["p1", "p9"] }), section("bento_links", { items: [{ href: "/products/p2" }, { href: "/products/p8" }] })];
+    expect((await loadPickedProducts("t1", picks, [product("p1"), product("p2")])).map((p) => p.id)).toEqual(["p9", "p8"]);
+    // Nothing on this page prints a product's details, so none are read.
+    expect(listProductsByKeys).toHaveBeenCalledWith("t1", ["p9", "p8"], { withReviews: true, withAttributes: false });
+  });
+
+  it("brings the details along for a section that prints them", async () => {
+    await loadPickedProducts("t1", [section("device_stage", { product_ids: ["p9"] })], []);
+    expect(listProductsByKeys).toHaveBeenCalledWith("t1", ["p9"], { withReviews: true, withAttributes: true });
+  });
+
+  it("has nothing to read for a page that picks nothing", async () => {
+    await loadPickedProducts("t1", [section("product_grid", { mode: "auto" })], [product("p1")]);
+    await loadPickedProducts("t1", undefined, []);
+    expect(listProductsByKeys.mock.calls.map(([, keys]) => keys)).toEqual([[], []]);
   });
 });
 

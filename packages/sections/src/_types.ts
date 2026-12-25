@@ -32,6 +32,12 @@ export interface SectionRenderContext {
    * search of the store. Absent means the list is the whole catalogue.
    */
   products_partial?: boolean;
+  /**
+   * The products this page's sections pick by hand (`SectionDefinition.picks`)
+   * that `products` does not hold. Found with `pickedProducts(keys, ctx)`
+   * (helpers/picked-products), which looks in both.
+   */
+  picked_products?: Product[];
   /** All visible categories for this tenant. */
   categories: Category[];
   /** Single product when on PDP. */
@@ -200,6 +206,13 @@ export interface SectionDefinition<Props> {
    * `pageNeedsFullCatalogue` and loads up to its menu cap instead.
    */
   needsFullCatalogue?: boolean;
+  /**
+   * The products the section shows by the merchant's own pick (ids, or slugs
+   * where the pick is a link), read off the stored props as they are. A route
+   * loads part of a big catalogue, so it reads these as well (`pagePicks`)
+   * and a pick shows whatever the size of the shop.
+   */
+  picks?: (rawProps: unknown) => string[];
   /**
    * The section draws products to scale from their real size: a shop whose
    * look has one is asked for the size on each product (the platform's

@@ -12,7 +12,7 @@ import type { AnySectionDefinition } from "./_types";
 import { plainProduct, variantProduct } from "./_pdp-fixtures";
 
 /** The parts of a Zod schema's definition these helpers read. */
-interface SchemaNode {
+export interface SchemaNode {
   def: {
     type: string;
     shape?: Record<string, SchemaNode>;
@@ -31,7 +31,8 @@ const WRAPPERS = new Set(["optional", "nullable", "default", "prefault", "catch"
 
 const OPTIONAL = new Set(["optional", "catch", "default"]);
 
-function unwrap(node: SchemaNode): SchemaNode {
+/** The schema itself, without the wrappers that say how it may be missing. */
+export function unwrap(node: SchemaNode): SchemaNode {
   let at = node;
   while (WRAPPERS.has(at.def.type) && at.def.innerType) at = at.def.innerType;
   return at.def.type === "pipe" && at.def.in ? unwrap(at.def.in) : at;

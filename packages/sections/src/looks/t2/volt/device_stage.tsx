@@ -14,6 +14,7 @@ import { i18nStringOptional } from "../../../_schema";
 import { registerSection } from "../../../_registry";
 import type { SectionDefinition, SectionRenderContext } from "../../../_types";
 import { formatPriceParts } from "../../../helpers/format";
+import { pickedProducts, picksFrom } from "../../../helpers/picked-products";
 import { cardName } from "../../../helpers/product-name";
 import { productHref, productSpecs, showable, starterPhoto } from "../kit";
 import { VOLT_ID } from "../ids";
@@ -44,7 +45,7 @@ const defaultProps: Props = {
 
 function DeviceStage({ props, ctx }: { props: Props; ctx: SectionRenderContext }) {
   const { locale } = ctx.runtime;
-  const picked = props.product_ids.flatMap((id) => ctx.products.find((p) => p.id === id) ?? []);
+  const picked = pickedProducts(props.product_ids, ctx);
   const devices = (picked.length > 0 ? picked.filter((p) => p.image_url) : showable(ctx.products)).slice(0, picked.length > 0 ? 5 : props.slide_count);
   if (devices.length === 0) return null;
   const opening = props.image_url.trim() || starterPhoto(ctx.products, VOLT_ID);
@@ -88,6 +89,7 @@ const definition: SectionDefinition<Props> = {
   defaultProps,
   render: DeviceStage,
   needsProductAttributes: true,
+  picks: picksFrom("product_ids"),
 };
 
 registerSection(definition);

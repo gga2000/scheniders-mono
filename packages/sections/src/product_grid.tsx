@@ -35,6 +35,7 @@ import { chromeString } from "./helpers/chrome-strings";
 import { isBuyable } from "./helpers/stock";
 import { formatCount } from "./helpers/format";
 import { cn, PRESSABLE } from "./helpers/utils";
+import { pickedProducts, picksFrom } from "./helpers/picked-products";
 import { readsRtl } from "./helpers/reading";
 import type { Product } from "./types";
 import { i18nStringOptional } from "./_schema";
@@ -267,17 +268,12 @@ export function selectProducts(
   props: Props,
   ctx: SectionRenderContext,
 ): Product[] {
-  const byId = new Map(ctx.products.map((p) => [p.id, p]));
   if (props.mode === "manual") {
-    const manual = (props.manual_product_ids ?? [])
-      .map((id) => byId.get(id))
-      .filter((p): p is Product => !!p);
+    const manual = pickedProducts(props.manual_product_ids ?? [], ctx);
     return props.query?.sold_out_last ? soldOutLast(manual) : manual;
   }
   if (props.mode === "mixed") {
-    const pinned = (props.pinned_product_ids ?? [])
-      .map((id) => byId.get(id))
-      .filter((p): p is Product => !!p);
+    const pinned = pickedProducts(props.pinned_product_ids ?? [], ctx);
     const pinnedIds = new Set(pinned.map((p) => p.id));
     const fill = selectAuto(
       ctx.products.filter((p) => !pinnedIds.has(p.id)),
@@ -924,6 +920,11 @@ const def: SectionDefinition<Props> = {
     if (p?.card_style !== "catalog") return false;
     // A merchant-picked tint, like a key spec, lives on an attribute.
     return p.card_tint === true || (typeof p.key_spec_attribute === "string" && p.key_spec_attribute !== "");
+  },
+  picks: (raw) => {
+    const mode = (raw as { mode?: unknown } | null)?.mode;
+    if (mode === "manual") return picksFrom("manual_product_ids")(raw);
+    return mode === "mixed" ? picksFrom("pinned_product_ids")(raw) : [];
   },
 };
 

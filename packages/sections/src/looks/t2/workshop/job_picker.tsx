@@ -13,6 +13,7 @@ import { i18nStringOptional } from "../../../_schema";
 import { registerSection } from "../../../_registry";
 import type { SectionDefinition, SectionRenderContext } from "../../../_types";
 import type { Product } from "../../../types";
+import { slugInLink } from "../../../helpers/slug-in-link";
 import { cardFacts, productSpecs, showable, toAddItem } from "../kit";
 import type { Job } from "./job_picker.client";
 import { JobPickerClient } from "./job_picker.lazy";
@@ -71,8 +72,8 @@ export function resolveJobs(props: Props, ctx: SectionRenderContext): Job[] {
   const share = Math.max(1, Math.floor(pool.length / props.items.length));
   const jobs = props.items.flatMap((it, i) => {
     const href = it.href?.trim() ?? "";
-    const slug = href.match(/^\/categories\/([^/?#]+)/)?.[1];
-    const cat = slug ? ctx.categories.find((c) => (c.slug ?? c.id) === decodeURIComponent(slug)) : undefined;
+    const slug = slugInLink(href, "categories");
+    const cat = slug ? ctx.categories.find((c) => (c.slug ?? c.id) === slug) : undefined;
     const label = resolveI18n(it.label_i18n, locale).trim() || cat?.name || "";
     const icon = it.job_icon === "none" ? null : it.job_icon;
     return job(`${i}`, label, href, icon, examples ? pool.slice(i * share, (i + 1) * share) : cat ? inCategory(cat.id) : []);
@@ -101,6 +102,7 @@ const definition: SectionDefinition<Props> = {
   defaultProps,
   render: JobPicker,
   needsProductAttributes: true,
+  needsFullCatalogue: true,
 };
 
 registerSection(definition);

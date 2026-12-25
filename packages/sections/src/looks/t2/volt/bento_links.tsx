@@ -13,7 +13,7 @@ import { registerSection } from "../../../_registry";
 import type { SectionDefinition, SectionRenderContext } from "../../../_types";
 import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
-import { doorSchema, resolveDoors } from "../doors";
+import { doorPicks, doorSchema, resolveDoors } from "../doors";
 import { flow } from "../kit";
 import { isCutOut, Pic } from "../pic";
 import { Paint } from "../paint";
@@ -115,6 +115,7 @@ const definition: SectionDefinition<Props> = {
   valid_on: ["home", "category", "search"],
   schema,
   defaultProps,
+  picks: doorPicks,
   render: BentoLinks,
 };
 

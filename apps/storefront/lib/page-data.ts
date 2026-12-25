@@ -8,7 +8,8 @@
 // products beside it, and its thank-you page had no products at all.
 // =====================================================================
 
-import { withOfferPrice, type GlobalSections } from "@scheniders/shared";
+import { withOfferPrice, type GlobalSections, type SectionInstance } from "@scheniders/shared";
+import { pageNeedsProductAttributes, pagePicks } from "@scheniders/sections";
 import {
   getProductImages,
   getProductVariants,
@@ -17,6 +18,7 @@ import {
   listCategoryCovers,
   listCategoryProductIds,
   listProducts,
+  listProductsByKeys,
   listProductsInCategory,
 } from "@/lib/queries";
 import { optionalPart } from "@/lib/catalog-lookup";
@@ -90,6 +92,21 @@ export async function loadCategoryProducts(tenantId: string, categoryId: string)
   ]);
   const seen = new Set(placed.map((p) => p.id));
   return [...placed, ...byMain.filter((p) => !seen.has(p.id))];
+}
+
+/**
+ * The products the merchant picked by hand for a page's sections that the
+ * page's own list (`loaded`) does not hold: the home loads its first 24, a
+ * policy page none, and a pick shows on both.
+ */
+export function loadPickedProducts(
+  tenantId: string,
+  sections: readonly SectionInstance[] | null | undefined,
+  loaded: readonly { id: string; slug?: string | null }[],
+): Promise<Product[]> {
+  const have = new Set(loaded.flatMap((p) => [p.id, p.slug]));
+  const missing = pagePicks(sections).filter((key) => !have.has(key));
+  return listProductsByKeys(tenantId, missing, { withReviews: true, withAttributes: pageNeedsProductAttributes(sections) });
 }
 
 /** The products under the thank-you message. */

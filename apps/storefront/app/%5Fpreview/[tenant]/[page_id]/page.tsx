@@ -36,7 +36,6 @@
 // =====================================================================
 
 import type { Metadata } from "next";
-import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import {
   EMPTY_BRAND_KIT,
@@ -55,10 +54,9 @@ import type {
   RuntimeContext,
   StoreConfigV2,
 } from "@scheniders/shared";
-import { getTenantForPreview, getTenantByCustomDomainForPreview } from "@/lib/tenant";
 import { canPreviewDraft } from "@/lib/preview-access";
+import { isOwnAddress, resolvePreviewTenant } from "@/lib/preview-tenant";
 import { adShelfProducts } from "@/lib/finding";
-import { isLocalHost, storeKeyFromHost } from "@/lib/store-host";
 import {
   listProducts,
   listCategories,
@@ -71,7 +69,7 @@ import {
   storeProductCount,
 } from "@/lib/queries";
 import { optionalPart } from "@/lib/catalog-lookup";
-import { loadCategoryProducts, loadProductPage, loadThankYouProducts, menuCovers } from "@/lib/page-data";
+import { loadCategoryProducts, loadPickedProducts, loadProductPage, loadThankYouProducts, menuCovers } from "@/lib/page-data";
 import { StoreBaseProvider } from "@/lib/store-context";
 import { pickV2Page } from "@/lib/storefront-runtime";
 // Import from the barrel (not RenderSection directly) so the section
@@ -88,7 +86,7 @@ import { PreviewBrandSurface } from "@/components/preview-brand-surface";
 import { PreviewExamplesBar } from "@/components/preview-examples-bar";
 import { exampleMaxDiscount, examplesToShow } from "@/lib/example-products";
 import { getTemplate } from "@/templates/registry";
-import type { Tenant, Product, Category } from "@/lib/types";
+import type { Product, Category } from "@/lib/types";
 
 /* ─────────────────────────────────────────────────────────────────── */
 /* Constants                                                            */
@@ -144,29 +142,6 @@ function firstParam(
 ): string | undefined {
   if (Array.isArray(v)) return v[0];
   return v;
-}
-
-async function resolveTenant(tenantParam: string): Promise<Tenant | null> {
-  if (tenantParam.startsWith("__domain__")) {
-    return getTenantByCustomDomainForPreview(tenantParam.replace("__domain__", ""));
-  }
-  // Use the draft-inclusive loader so the editor can render unpublished changes.
-  return getTenantForPreview(tenantParam);
-}
-
-/**
- * Whether this address is the previewed store's own. A preview token opens
- * its shop's draft anywhere the path is typed, and a draft can carry custom
- * code, so on another shop's address it would run beside that shop's
- * shoppers. Ids are compared, not keys: the editor names the slug in the path
- * on a custom domain too. Local development serves every store on localhost.
- */
-async function isOwnAddress(tenantId: string): Promise<boolean> {
-  const host = (await headers()).get("host") ?? "";
-  if (isLocalHost(host)) return true;
-  const key = storeKeyFromHost(host);
-  if (!key) return false;
-  return (await resolveTenant(key))?.id === tenantId;
 }
 
 /* ─────────────────────────────────────────────────────────────────── */
@@ -321,7 +296,7 @@ export default async function PreviewPage({
   // Tenant resolution itself doesn't leak data — it only returns a row
   // from the public.tenants table — and matching the token to the URL
   // tenant is what closes the IDOR hole.
-  const tenant = await resolveTenant(tenantParam);
+  const tenant = await resolvePreviewTenant(tenantParam);
   if (!tenant) notFound();
 
   /* ───── Token gate ───── */
@@ -334,7 +309,8 @@ export default async function PreviewPage({
   // Dev fallback: if `PREVIEW_TOKEN_SECRET` is unset AND we're not in
   // production, accept the literal `dev-preview-token` so the local-dev
   // storefront keeps working without the platform running.
-  if (!canPreviewDraft(firstParam(sp.token), tenant.id)) {
+  const token = firstParam(sp.token);
+  if (!canPreviewDraft(token, tenant.id)) {
     return <UnauthorizedPage />;
   }
   if (!(await isOwnAddress(tenant.id))) notFound();
@@ -553,6 +529,8 @@ export default async function PreviewPage({
     );
   }
 
+  const picked = await loadPickedProducts(tenant.id, pageConfig.sections, products);
+
   return (
     <StoreBaseProvider base={`/_preview/${tenantParam}`}>
       {examples.length > 0 && <PreviewExamplesBar locale={locale} />}
@@ -570,6 +548,7 @@ export default async function PreviewPage({
           initialPageConfig={pageConfig}
           initialGlobals={v2.globals}
           initialRuntime={runtime}
+          productsUrl={`/api/preview-products?${new URLSearchParams({ tenant: tenantParam, token: token ?? "" })}`}
           renderCtx={{
             // Pruned: the live renderer is a client component, so this
             // whole object is serialised into the page. Sections read only
@@ -580,6 +559,7 @@ export default async function PreviewPage({
             // lines shown here are the ones the merchant is about to publish.
             tenant: toSectionTenant({ ...tenant, store_config_v2: v2 }, v2.brand_kit?.identity),
             products,
+            picked_products: picked,
             categories,
             product,
             category,

@@ -13,7 +13,7 @@ import type { SectionDefinition, SectionRenderContext } from "../../../_types";
 import { formatPieces } from "../../../helpers/format";
 import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
-import { doorSchema, resolveDoors } from "../doors";
+import { doorPicks, doorSchema, resolveDoors } from "../doors";
 import { T2Icon } from "../icons";
 import { flow } from "../kit";
 import { Pic } from "../pic";
@@ -92,6 +92,7 @@ const definition: SectionDefinition<Props> = {
   valid_on: ["home"],
   schema,
   defaultProps,
+  picks: doorPicks,
   render: RouteList,
 };
 

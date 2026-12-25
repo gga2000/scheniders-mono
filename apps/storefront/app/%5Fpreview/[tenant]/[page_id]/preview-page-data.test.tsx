@@ -12,6 +12,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 
 type Handed = Parameters<typeof LiveRenderer>[0]["renderCtx"];
 let handed: Handed | undefined;
+let productsUrl: string | undefined;
 
 const product = (id: string, extra: Partial<Product> = {}) =>
   ({ id, name: id, slug: id, price: 40_000, image_url: null, stock_quantity: 3, reserved_quantity: 0, ...extra }) as Product;
@@ -26,11 +27,13 @@ vi.mock("next/headers", () => ({ headers: async () => new Headers({ host: "local
 vi.mock("@/lib/tenant", () => {
   const v2 = emptyStoreConfigV2();
   v2.pages = (["product", "category", "checkout_success"] as PageId[]).map((page_id) => ({ page_id, sections: [] }));
+  v2.pages.push({ page_id: "about", sections: [{ id: "b", type: "pegboard_hero", enabled: true, base: { product_ids: ["charger", "p30"] } }] });
   const tenant = { id: "t1", business_name: "دجلة", slug: "shop", status: "active", branding: {}, store_config_v2: v2, store_config_v2_draft: null } as Tenant;
   return { getTenantForPreview: async () => tenant, getTenantByCustomDomainForPreview: async () => tenant };
 });
 vi.mock("@/lib/queries", () => ({
   listProducts: async (_t: string, o: { limit?: number; categoryId?: string } = {}) => (o.categoryId ? [] : products.slice(0, o.limit)),
+  listProductsByKeys: async (_t: string, keys: string[]) => keys.map((key) => product(key)),
   listProductsInCategory: async (_t: string, id: string) => (id === "c-phones" ? [PHONE] : []),
   getProductBySlug: async (_t: string, key: string) => products.find((p) => p.id === key || p.slug === key) ?? null,
   getCategoryBySlug: async (_t: string, slug: string) => categories.find((c) => c.slug === slug) ?? null,
@@ -51,8 +54,9 @@ vi.mock("@/templates/registry", () => ({ getTemplate: () => () => null }));
 vi.mock("@/components/schneiders-preview-bridge", () => ({ SchneidersPreviewBridge: () => null }));
 vi.mock("@/components/preview-sample-cart", () => ({ PreviewSampleCart: () => null }));
 vi.mock("@/components/schneiders-preview-live-renderer", () => ({
-  SchneidersPreviewLiveRenderer: ({ renderCtx }: Parameters<typeof LiveRenderer>[0]) => {
-    handed = renderCtx;
+  SchneidersPreviewLiveRenderer: (props: Parameters<typeof LiveRenderer>[0]) => {
+    handed = props.renderCtx;
+    productsUrl = props.productsUrl;
     return null;
   },
 }));
@@ -100,6 +104,11 @@ describe("the editor's canvas reads what the store reads", () => {
     const all = await canvas("category", { category_slug: "" });
     expect(all.category).toBeUndefined();
     expect(all.products).toHaveLength(3);
+  });
+
+  it("reads a product picked by hand that is not among the page's own, and says where to ask for more", async () => {
+    expect((await canvas("about")).picked_products?.map((p) => p.id)).toEqual(["p30"]);
+    expect(productsUrl).toBe("/api/preview-products?tenant=shop&token=dev-preview-token");
   });
 
   it("has products to show under the thank-you message", async () => {

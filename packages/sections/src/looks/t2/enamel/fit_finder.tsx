@@ -66,6 +66,7 @@ const definition: SectionDefinition<Props> = {
   defaultProps,
   drawsSize: true,
   render: FitFinder,
+  needsFullCatalogue: true,
 };
 
 registerSection(definition);

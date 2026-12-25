@@ -772,25 +772,48 @@ export const listAdProductIds = cache((tenantId: string): Promise<string[]> =>
   }),
 );
 
-/** The visible products among `ids` (at most 20), in no order. */
-export const listProductsByIds = (tenantId: string, ids: string[]): Promise<Product[]> => {
+/** Most products read by key in one go: as many as fit in one request's URL. */
+const BY_KEY_LIMIT = 100;
+
+/**
+ * The visible products among `keys` (the first 100), in no order. A key is a
+ * product's id, or its slug where it came out of a link. The review stars and
+ * the products' details come when asked for, as listProducts gives them.
+ */
+export const listProductsByKeys = (
+  tenantId: string,
+  keys: readonly string[],
+  opts: { withReviews?: boolean; withAttributes?: boolean } = {},
+): Promise<Product[]> => {
   // Sorted, so the same few products share one cached read.
-  const wanted = [...new Set(ids)].sort().slice(0, 20);
-  return publicCache(["listProductsByIds", tenantId, wanted.join(",")], async (supabase) => {
-    const { data, error } = await supabase
-      .from("products")
-      .select(PRODUCT_COLUMNS)
-      .eq("tenant_id", tenantId)
-      .in("id", wanted)
-      .eq("is_visible", true)
-      .eq("status", "active")
-      .eq("is_archived", false)
-      .not("is_supply", "is", true);
-    if (error) {
-      console.error("[queries.listProductsByIds]", error);
-      return [];
-    }
-    return withVariantFlags(supabase, tenantId, (data ?? []).map(normalizeProduct));
+  const wanted = [...new Set(keys)].slice(0, BY_KEY_LIMIT).sort();
+  if (wanted.length === 0) return Promise.resolve([]);
+  return publicCache(["listProductsByKeys", tenantId, JSON.stringify([wanted, opts])], async (supabase) => {
+    const read = async (column: "id" | "slug", values: string[]) => {
+      if (values.length === 0) return [];
+      const { data, error } = await supabase
+        .from("products")
+        .select(PRODUCT_COLUMNS)
+        .eq("tenant_id", tenantId)
+        .in(column, values)
+        .eq("is_visible", true)
+        .eq("status", "active")
+        .eq("is_archived", false)
+        .not("is_supply", "is", true);
+      if (error) {
+        console.error("[queries.listProductsByKeys]", error);
+        return [];
+      }
+      return (data ?? []).map(normalizeProduct);
+    };
+    const found = (
+      await Promise.all([
+        read("id", wanted.filter((key) => UUID_RE.test(key))),
+        read("slug", wanted.filter((key) => !UUID_RE.test(key))),
+      ])
+    ).flat();
+    const products = await withVariantFlags(supabase, tenantId, opts.withReviews ? await withReviewStats(supabase, found) : found);
+    return opts.withAttributes ? withAttributes(supabase, tenantId, products) : products;
   }).then((products) => withShopperPrices(tenantId, products));
 };
 

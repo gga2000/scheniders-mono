@@ -12,6 +12,7 @@ import {
   getMaxDiscountPercent,
 } from "@/lib/queries";
 import { optionalPart } from "@/lib/catalog-lookup";
+import { loadPickedProducts } from "@/lib/page-data";
 import { getTemplate } from "@/templates/registry";
 import type { TemplateName } from "@/lib/types";
 import { buildRuntimeContext, pageSeo, pickV2Page } from "@/lib/storefront-runtime";
@@ -179,6 +180,7 @@ export default async function StorefrontHome({
       tenant,
       products,
       products_partial: productsPartial,
+      picked_products: await loadPickedProducts(tenant.id, homePage.sections, products),
       categories,
       category_product_ids: categoryProductIds,
       max_discount_percent: maxDiscountPct ?? undefined,

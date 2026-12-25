@@ -22,7 +22,7 @@
 
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { findingSettings, isSectionEnabled } from "@scheniders/shared";
 import type {
   GlobalSections,
@@ -35,6 +35,7 @@ import type { SectionRenderContext } from "@scheniders/sections";
 import { ClipPlayerLoader } from "@scheniders/sections/helpers/clip-player-loader";
 import { isAllowedParentOrigin, isSafePreviewNavUrl } from "@/lib/preview-origin";
 import { globalSlotInstance, type GlobalSlot } from "@/lib/global-slots";
+import { useEditorPicks } from "@/lib/use-editor-picks";
 import { HtmlLang } from "@/components/html-lang";
 
 export interface SchneidersPreviewLiveRendererProps {
@@ -44,6 +45,9 @@ export interface SchneidersPreviewLiveRendererProps {
   initialRuntime: RuntimeContext;
   /** Render context (tenant, products, categories — passed verbatim from server). */
   renderCtx: Omit<SectionRenderContext, "runtime">;
+  /** Where a product picked in the editor after the page loaded is read
+   *  (/api/preview-products with the store and the token filled in). */
+  productsUrl: string;
   /** Site-wide sections (promo bar, header, footer) drawn around the page,
    *  as on the live store. Omitted → the page renders alone. */
   initialGlobals?: GlobalSections;
@@ -94,12 +98,19 @@ function coercePageConfig(input: unknown): PageConfig | null {
 export function SchneidersPreviewLiveRenderer({
   initialPageConfig,
   initialRuntime,
-  renderCtx,
+  renderCtx: loadedCtx,
+  productsUrl,
   initialGlobals,
 }: SchneidersPreviewLiveRendererProps): React.ReactElement {
   const [pageConfig, setPageConfig] = useState<PageConfig>(initialPageConfig);
   const [runtime, setRuntime] = useState<RuntimeContext>(initialRuntime);
   const [globals, setGlobals] = useState<GlobalSections | null>(initialGlobals ?? null);
+  const loaded = useMemo(() => [...loadedCtx.products, ...(loadedCtx.picked_products ?? [])], [loadedCtx]);
+  const newPicks = useEditorPicks({ url: productsUrl, sections: pageConfig.sections, loaded });
+  const renderCtx = useMemo(
+    () => (newPicks.length > 0 ? { ...loadedCtx, picked_products: [...(loadedCtx.picked_products ?? []), ...newPicks] } : loadedCtx),
+    [loadedCtx, newPicks],
+  );
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -197,7 +208,7 @@ export function SchneidersPreviewLiveRenderer({
   return (
     <>
       <HtmlLang lang={runtime.locale} />
-      {(renderCtx.product?.clip || renderCtx.products.some((p) => p.clip)) && <ClipPlayerLoader />}
+      {[renderCtx.product, ...loaded, ...newPicks].some((p) => p?.clip) && <ClipPlayerLoader />}
       {chrome(TOP_SLOTS).map((instance) => render(instance, runtime, false))}
       <main id="main" className="contents">
         {pageSections.map((instance) => (

@@ -15,6 +15,7 @@ import type { SectionDefinition, SectionRenderContext } from "../../../_types";
 import type { Product } from "../../../types";
 import { shownSize } from "../../../helpers/fit-scale";
 import { formatPriceParts } from "../../../helpers/format";
+import { pickedProducts, picksFrom } from "../../../helpers/picked-products";
 import { cardName } from "../../../helpers/product-name";
 import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
@@ -129,9 +130,8 @@ function OnCupboard({ product, locale }: { product: Product; locale: LocaleCode 
 
 function CounterShelf({ props, ctx }: { props: Props; ctx: SectionRenderContext }) {
   const { locale } = ctx.runtime;
-  const pool = showable(ctx.products).filter((p) => p.image_url);
-  const chosen = props.product_ids.flatMap((id) => pool.find((p) => p.id === id) ?? []);
-  const products = (chosen.length > 0 ? chosen : pool).slice(0, 12);
+  const chosen = showable(pickedProducts(props.product_ids, ctx));
+  const products = (chosen.length > 0 ? chosen : showable(ctx.products)).slice(0, 12);
   if (products.length < 3) return null;
   const heading = resolveI18n(props.heading_i18n, locale).trim();
   const sub = resolveI18n(props.subheading_i18n, locale).trim();
@@ -190,6 +190,7 @@ const definition: SectionDefinition<Props> = {
   schema,
   defaultProps,
   drawsSize: true,
+  picks: picksFrom("product_ids"),
   render: CounterShelf,
 };
 
