@@ -62,7 +62,7 @@ interface DispatchRunOptions {
     /** What this shop's labels carry beyond the order (see useLabelBrand). */
     labelBrand: LabelBrand;
     /**
-     * False for a shop on another delivery company without the Prime link
+     * False for a shop with its own driver or another company and no Prime link
      * (hooks/use-dispatch-courier.ts): a run is the labels PDF alone, with no
      * Prime file, and is saved as a label run.
      */

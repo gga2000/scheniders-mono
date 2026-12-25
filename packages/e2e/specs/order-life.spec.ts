@@ -1,8 +1,9 @@
+import { readFile } from "node:fs/promises";
 import { db, rows } from "../src/backend";
 import { cardOf, expectStatus, haveOrder, orderById, ordersOf, setStatus, stockOf } from "../src/orders";
 import { addProduct, balanceOf, openPaidShop, openShop, uniquePhone } from "../src/shop";
 import { expect, test, type, type People } from "../src/test";
-import type { Page } from "@playwright/test";
+import type { Download, Page } from "@playwright/test";
 
 const FEE = 55;
 
@@ -158,6 +159,25 @@ test("with part of the run packed, the desk's ship button is still whole on a sm
     await page.goto("/printing");
     await expect(page.getByTestId("desk-ship-packed")).toBeInViewport({ ratio: 1 });
     await expect(page.locator('[data-guide="desk-print"]')).toBeInViewport({ ratio: 1 });
+});
+
+test("a shop without Prime hands its run to its own driver: the labels alone, no Prime file", async ({ people }) => {
+    const shop = await openShop();
+    const order = await haveOrder(shop, await addProduct(shop));
+    const page = await people.merchant(shop.owner);
+    const files: Download[] = [];
+    page.on("download", (file) => files.push(file));
+    await page.goto("/printing");
+    await page.getByRole("button", { name: "سلّم للمندوب · 1" }).click();
+    const run = page.getByRole("dialog");
+    await expect(run.getByRole("radio", { name: "مندوبي أو شركة ثانية" })).toBeChecked();
+    await run.getByRole("button", { name: "سلّم للمندوب · 1" }).click();
+    await expect(page.getByText("طلب واحد صار «قيد التوصيل»", { exact: true })).toBeVisible();
+    await expectStatus(order.id, "in_transit");
+    // The labels and nothing else. Told by what is inside: the machine's own language decides how the name is kept.
+    expect(files).toHaveLength(1);
+    expect((await readFile(await files[0].path())).subarray(0, 4).toString()).toBe("%PDF");
+    expect((await orderById(order.id)).print_count).toBe(1);
 });
 
 test("a confirmed order prints its label from its own card, and then ships", async ({ people }) => {
