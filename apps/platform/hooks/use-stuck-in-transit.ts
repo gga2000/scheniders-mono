@@ -15,6 +15,19 @@ export interface StuckInTransit {
     stuckIds: readonly string[];
 }
 
+interface StuckInTransitOptions {
+    /** False while nothing on screen needs the answer. */
+    enabled?: boolean;
+    /** Wait until the orders list is in, so this read does not race its first rows. False on a page without that list. */
+    afterList?: boolean;
+}
+
+export interface StuckInTransitRead extends StuckInTransit {
+    /** "loading" until the first answer; an earlier answer stands through a later failure. */
+    state: "loading" | "ready" | "failed";
+    retry: () => void;
+}
+
 const EMPTY: StuckInTransit = { since: new Map(), stuckIds: [] };
 
 async function fetchStuckInTransit(tenantId: string): Promise<StuckInTransit> {
@@ -30,18 +43,17 @@ async function fetchStuckInTransit(tenantId: string): Promise<StuckInTransit> {
  * under `orderKeys.lists()` so a status change, which invalidates that prefix,
  * drops a delivered order out of the stuck list.
  */
-export function useStuckInTransit(): StuckInTransit {
+export function useStuckInTransit({ enabled = true, afterList = true }: StuckInTransitOptions = {}): StuckInTransitRead {
     const { session, clientReady, tenantId } = useAuth();
-    // Not needed for the first card: waits for the list (see useOrdersListSettledOnce).
     const listSettled = useOrdersListSettledOnce();
-    const { data } = useQuery({
+    const { data, isError, refetch } = useQuery({
         queryKey: [...orderKeys.lists(), "stuck-in-transit", tenantId],
         queryFn: () => {
             if (!tenantId) throw new Error("No active tenant");
             return fetchStuckInTransit(tenantId);
         },
-        enabled: !!session && clientReady && !!tenantId && listSettled,
+        enabled: enabled && !!session && clientReady && !!tenantId && (listSettled || !afterList),
         staleTime: 60_000,
     });
-    return data ?? EMPTY;
+    return { ...(data ?? EMPTY), state: data ? "ready" : isError ? "failed" : "loading", retry: () => void refetch() };
 }

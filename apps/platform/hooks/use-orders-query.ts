@@ -61,6 +61,17 @@ export const orderSearchKeys = {
 };
 
 /**
+ * Keys of the orders a phone opens one after another (hooks/use-order-run.ts):
+ * every order waiting in one status, whatever day it arrived, so most can be
+ * outside the main list's days. Defined here so the catch-up can keep their
+ * versions current without an import cycle.
+ */
+export const orderRunKeys = {
+    all: [...orderKeys.lists(), "run"] as const,
+    waiting: (tenantId: string, status: Order["status"]) => [...orderRunKeys.all, tenantId, status] as const,
+};
+
+/**
  * Keys of the duplicate-alert margin (hooks/use-duplicate-window-alerts.ts):
  * `findWindow` over the visible window ±48h, under the list prefix. Defined
  * here, not in that hook, so the catch-up can merge into it without an import
@@ -358,6 +369,7 @@ export async function syncOrdersDelta(
         }
         const applied = batcher.applyChangedOrders(changed);
         mergeDeltaIntoMargins(queryClient, changed);
+        patchRunRows(queryClient, changed);
         propagateRiskData(queryClient, changed);
         advanceSyncWatermark(queryClient, changed, commitGen);
         diag.log(`[Diag:RQ:Delta] source=${source} since=${since} fetched=${changed.length} applied=${applied} took=${(performance.now() - _t).toFixed(1)}ms`);
@@ -365,6 +377,23 @@ export async function syncOrdersDelta(
         diag.error(`[Diag:RQ:Delta] source=${source} FAILED — full refetch`, err);
         queryClient.invalidateQueries({ queryKey: orderKeys.lists() });
     }
+}
+
+/**
+ * Bring the orders being opened one after another up to date with a delta.
+ * Which orders those are is fixed when the run starts: a changed one is
+ * replaced, a trashed one dropped, and none is added.
+ */
+function patchRunRows(queryClient: QueryClient, changed: readonly Order[]): void {
+    const incoming = new Map(changed.map((row) => [row.id, row]));
+    queryClient.setQueriesData<Order[]>({ queryKey: orderRunKeys.all }, (rows) => {
+        if (!rows?.some((row) => incoming.has(row.id))) return rows;
+        return rows.flatMap((row) => {
+            const next = incoming.get(row.id);
+            if (!next || !shouldApplyRealtimeUpdate(row, next)) return [row];
+            return next.deleted_at == null ? [toListRow(next)] : [];
+        });
+    });
 }
 
 interface CatchUpQueue {
@@ -986,6 +1015,8 @@ export function useUpdateOrderMutation() {
                 );
                 return updated;
             });
+            queryClient.setQueriesData<Order[]>({ queryKey: orderRunKeys.all }, (old) => patchRow(old, data));
+            patchWholeOrder(queryClient, data);
         },
         onError: (err, variables, context) => {
             diag.log(`[Diag:RQ:UpdateMut] onError orderId=${variables.orderId} err=${err instanceof Error ? err.message : err} rollingBack=${!!context?.previousOrders}`);
@@ -1141,6 +1172,7 @@ export function useUpdateStatusMutation({ catchUp = "mutation" }: UpdateStatusMu
             // each cached row already has: the response is `select()` (every
             // column), and the margin columns must never enter a list cache.
             queryClient.setQueriesData<Order[]>({ queryKey: orderKeys.lists() }, (old) => patchRow(old, data));
+            patchWholeOrder(queryClient, data);
         },
         onError: (err, variables, context) => {
             diag.log(`[Diag:RQ:StatusMut] onError orderId=${variables.orderId} err=${err instanceof Error ? err.message : err} mutSeq=${context?.mutSeq} reverting=${!!context?.previousRow}`);
@@ -1222,6 +1254,11 @@ export function patchRow(rows: Order[] | undefined, data: Order): Order[] | unde
         return patched as unknown as Order;
     });
     return changed ? next : rows;
+}
+
+/** Write a server row into the whole order a phone holds open (hooks/use-open-order.ts), when it holds this one. */
+function patchWholeOrder(queryClient: QueryClient, data: Order): void {
+    queryClient.setQueryData<Order | null>(orderKeys.detail(data.id), (old) => old && { ...old, ...data });
 }
 
 function riskDataEqual(a: Order["risk_data"], b: Order["risk_data"]): boolean {

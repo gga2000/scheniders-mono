@@ -174,7 +174,21 @@ body {
               0 10px 24px -14px color-mix(in srgb, var(--foreground) 32%, transparent);
 }
 .app-header[data-hidden="true"] { transform: translateY(-115%); }
-@media (prefers-reduced-motion: reduce) { .app-header { transition: none; } }
+/* A phone page's own row that stays under the top bar (PhoneBarTail). It sits
+   exactly at the bar's foot, over the bar's line and shadow, and casts the same
+   ones itself, so the two read as one surface. */
+.phone-bar-tail {
+  position: sticky;
+  top: calc(var(--mobile-header-height) + var(--safe-area-top));
+  z-index: var(--z-page-sticky);
+  background: var(--background);
+  transition: box-shadow .2s ease;
+}
+.phone-bar-tail[data-stuck="true"] {
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--foreground) 6%, transparent),
+              0 10px 24px -14px color-mix(in srgb, var(--foreground) 32%, transparent);
+}
+@media (prefers-reduced-motion: reduce) { .app-header, .phone-bar-tail { transition: none; } }
 
 /* Recessed design canvas: warm surface + faint dot grid, like a pro design tool. */
 /*
@@ -2572,23 +2586,6 @@ html[data-screen="till"] .toast-card {
   }
 }
 
-/* Mobile overlay backdrop */
-.mobile-overlay {
-  position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.5);
-  backdrop-filter: blur(4px);
-  z-index: 40;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.3s ease;
-}
-
-.mobile-overlay.active {
-  opacity: 1;
-  pointer-events: auto;
-}
-
 /* Bottom sheet animation */
 @keyframes slideUpSheet {
   from {
@@ -2860,60 +2857,6 @@ html[data-screen="till"] .toast-card {
 /* Full height minus nav */
 .h-screen-nav {
   height: calc(100vh - var(--mobile-nav-height) - var(--safe-area-bottom));
-}
-
-/* Mobile bottom navigation styles */
-.mobile-bottom-nav {
-  position: fixed;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  height: var(--mobile-nav-height);
-  padding-bottom: var(--safe-area-bottom);
-  background: var(--card-bg);
-  border-top: 1px solid var(--card-border);
-  z-index: 50;
-  display: flex;
-  align-items: center;
-  justify-content: space-around;
-}
-
-.mobile-nav-item {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 0.25rem;
-  flex: 1;
-  padding: 0.5rem;
-  color: var(--foreground-muted);
-  transition: color 0.2s ease;
-}
-
-.mobile-nav-item.active {
-  color: var(--foreground);
-}
-
-.mobile-nav-item span {
-  font-size: 0.625rem;
-  font-weight: 500;
-}
-
-/* Mobile sidebar drawer */
-.mobile-sidebar {
-  position: fixed;
-  top: 0;
-  left: 0;
-  bottom: 0;
-  width: 280px;
-  max-width: 85vw;
-  z-index: 60;
-  transform: translateX(-100%);
-  transition: transform 0.3s cubic-bezier(0.32, 0.72, 0, 1);
-}
-
-.mobile-sidebar.open {
-  transform: translateX(0);
 }
 
 /* Responsive text scales */

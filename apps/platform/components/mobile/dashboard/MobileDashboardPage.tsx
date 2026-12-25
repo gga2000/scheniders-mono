@@ -2,22 +2,27 @@
 
 import { Check, ChevronLeft, ChevronRight } from "lucide-react";
 import { useMemo } from "react";
-import { balooArabic } from "@/app/fonts/baloo";
+import { useQueryClient } from "@tanstack/react-query";
+import { balooArabic, balooDigits } from "@/app/fonts/baloo";
 import { PHONE_DISPLAY, PHONE_LOOK } from "@/components/mobile/shell/phone-look";
+import { WorkLine } from "@/components/mobile/shell/work-line";
 import { QuietLink } from "@/components/layout/quiet-link";
 import { FinancialValue } from "@/components/ui/financial-value";
 import { useAuth } from "@/hooks/use-auth";
 import { useDashboardMetricsQuery } from "@/hooks/use-dashboard-metrics-query";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
+import { waitingOrdersQuery } from "@/hooks/use-order-run";
 import { useStatusLabel } from "@/hooks/use-status-label";
 import { useOrdersPerDay } from "@/hooks/use-orders-per-day";
 import { useOrdersAggregates } from "@/hooks/use-orders-aggregates";
-import { baghdadHour, ordersDrillQuery } from "@/lib/analytics/dashboard-calculations";
+import { ordersDrillQuery } from "@/lib/analytics/dashboard-calculations";
 import { workQueueFromStatusCounts } from "@/lib/analytics/dashboard-work-queue";
 import { getStatusBadgeStyle } from "@/lib/order-format-utils";
+import { isRunStatus, type RunStatus } from "@/lib/orders/order-run";
 import { ALL_ORDER_STATUSES } from "@/lib/schemas";
 import { addDaysToDayKey, baghdadDayKey } from "@/lib/order-window";
 import { cn } from "@/lib/utils";
+import { useOrderStore } from "@/store/use-order-store";
 import { HILL_TONES, HillChart } from "@scheniders/ui/hill-chart";
 import { PageSkeleton } from "@scheniders/ui/skeletons";
 
@@ -47,19 +52,17 @@ function weekPoints(perDay: Record<string, number>, today: string, locale: strin
 }
 
 interface Need {
-    id: string;
+    id: "new" | "contacted" | "confirmed" | "stuck";
     count: number;
-    labelKey: string;
     href: string;
-    /** The first line is the one to start on. */
-    actionKey: "phone.home.start" | "phone.home.open";
 }
 
 /**
  * The phone app's Home: what needs the merchant now, each line with its own
- * button, then today's two numbers and where the orders are. Server numbers
- * only (ORD-2): the work counts are the Orders chips' own counts, so a line
- * and the list it opens always agree.
+ * button, then today's two numbers and where the orders are. Orders to call
+ * open one after another; the rest open as a list. Server numbers only
+ * (ORD-2): the work counts are the Orders chips' own counts, so a line and
+ * the list it opens always agree.
  */
 export function MobileDashboardPage() {
     const metricsQuery = useDashboardMetricsQuery("all");
@@ -70,23 +73,30 @@ export function MobileDashboardPage() {
     const { t, language } = useLanguage();
     const dir = useTextDir();
     const statusLabel = useStatusLabel();
-    const { profile } = useAuth();
+    const { tenantId } = useAuth();
+    const queryClient = useQueryClient();
     const Chevron = language === "ar" ? ChevronLeft : ChevronRight;
 
     const needs = useMemo<Need[] | undefined>(() => {
         if (!aggregatesQuery.data || !metrics) return undefined;
         const queue = workQueueFromStatusCounts(aggregatesQuery.data.status_counts);
         const drill = (status: string) => `/orders?${ordersDrillQuery(status, "all")}`;
-        const lines: Omit<Need, "actionKey">[] = [
-            { id: "new", count: queue.newOrders, labelKey: "phone.home.need.new", href: drill("new") },
-            { id: "contacted", count: queue.contactedOrders, labelKey: "phone.home.need.contacted", href: drill("contacted") },
-            { id: "confirmed", count: queue.confirmedOrders, labelKey: "phone.home.need.confirmed", href: drill("confirmed") },
-            { id: "stuck", count: metrics.urgency.stuckInTransit, labelKey: "phone.home.need.stuck", href: drill("in_transit") },
+        const lines: Need[] = [
+            { id: "new", count: queue.newOrders, href: "/orders" },
+            { id: "contacted", count: queue.contactedOrders, href: "/orders" },
+            { id: "confirmed", count: queue.confirmedOrders, href: drill("confirmed") },
+            { id: "stuck", count: metrics.urgency.stuckInTransit, href: drill("in_transit") },
         ];
-        return lines
-            .filter((line) => line.count > 0)
-            .map((line, index) => ({ ...line, actionKey: index === 0 ? "phone.home.start" : "phone.home.open" }));
+        return lines.filter((line) => line.count > 0);
     }, [aggregatesQuery.data, metrics]);
+
+    /** Orders to call open one after another. They are read while the thumb is still down, so the first is there when Orders opens. */
+    const callsLink = (status: RunStatus) => ({
+        onTouchStart: () => {
+            if (tenantId) void queryClient.prefetchQuery(waitingOrdersQuery(tenantId, status));
+        },
+        onClick: () => useOrderStore.getState().requestOrderRun(status),
+    });
 
     if (!metrics && !metricsQuery.isError) return <PageSkeleton />;
 
@@ -108,8 +118,6 @@ export function MobileDashboardPage() {
         );
     }
 
-    const hour = baghdadHour(new Date());
-    const greeting = t(hour < 12 ? "dashboard.greeting.morning" : hour < 18 ? "dashboard.greeting.afternoon" : "dashboard.greeting.evening");
     const today = metrics.todayStrip;
     // «حالات ثانية» gathers several statuses, so no one Orders chip shows it.
     const stages = metrics.pipeline.filter((stage) => stage.count > 0 && stage.status in STAGE_LABEL_KEYS);
@@ -119,13 +127,7 @@ export function MobileDashboardPage() {
     const waiting = needs?.reduce((sum, need) => sum + need.count, 0) ?? 0;
 
     return (
-        <div data-testid="phone-home" dir={dir} className={cn(balooArabic.variable, "space-y-3 px-4 pb-6 pt-1")}>
-            <header>
-                <h1 className={cn(PHONE_DISPLAY, "truncate text-[22px] font-bold leading-tight text-foreground")}>
-                    {profile?.display_name ? t("dashboard.greeting.withName", { greeting, name: profile.display_name }) : greeting}
-                </h1>
-            </header>
-
+        <div data-testid="phone-home" dir={dir} className={cn(balooArabic.variable, balooDigits.variable, "space-y-3 px-4 pb-6 pt-1")}>
             {needs === undefined ? (
                 <div aria-hidden className="h-64 animate-pulse rounded-[32px] bg-[var(--card-bg)]" />
             ) : needs.length === 0 ? (
@@ -154,17 +156,15 @@ export function MobileDashboardPage() {
                                 <QuietLink
                                     href={need.href}
                                     data-testid={`phone-home-need-${need.id}`}
-                                    className="flex min-h-[64px] items-center gap-3 rounded-[20px] px-3 active:bg-white/10"
+                                    className="flex min-h-[64px] items-center gap-3 rounded-[20px] px-1 active:bg-white/10"
+                                    {...(isRunStatus(need.id) && callsLink(need.id))}
                                 >
-                                    <span className="w-9 shrink-0 text-center text-[26px] font-bold leading-none tabular-nums">{need.count}</span>
-                                    <span className="min-w-0 flex-1 text-[16px] font-medium leading-snug">{t(need.labelKey)}</span>
-                                    <span
-                                        className={cn("flex h-11 shrink-0 items-center gap-1 rounded-full px-4 text-[15px] font-bold", index !== 0 && "bg-white/12 text-white")}
-                                        style={index === 0 ? { background: PHONE_LOOK.gold, color: PHONE_LOOK.ink } : undefined}
-                                    >
-                                        {t(need.actionKey)}
-                                        <Chevron className="h-4 w-4" />
-                                    </span>
+                                    <WorkLine
+                                        count={need.count}
+                                        label={t(`phone.home.need.${need.id}`)}
+                                        action={t(isRunStatus(need.id) ? "phone.home.start" : "phone.home.open")}
+                                        gold={index === 0}
+                                    />
                                 </QuietLink>
                             </li>
                         ))}

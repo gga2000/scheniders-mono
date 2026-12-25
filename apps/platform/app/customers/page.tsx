@@ -297,7 +297,7 @@ function CustomersPageContent() {
             : "";
 
     return (
-        <div className={cn("bidi-text customers-page min-h-screen px-6 md:px-8 pt-4 pb-8 bg-background", selected.size > 0 && "pb-28")}>
+        <div className={cn("bidi-text customers-page min-h-screen px-6 max-md:px-4 md:px-8 pt-4 max-md:pt-1 pb-8 bg-background", selected.size > 0 && "pb-28")}>
             <div className="max-w-[1920px] mx-auto space-y-3">
                 {/* Header: title, the store-wide figures, export */}
                 <motion.div
@@ -307,7 +307,8 @@ function CustomersPageContent() {
                     className="flex items-center justify-between gap-4"
                 >
                     <div className="flex items-baseline gap-x-4 gap-y-1 flex-wrap min-w-0">
-                        <h1 className="text-3xl font-bold tracking-tight text-foreground max-md:w-full">{t("customers.title")}</h1>
+                        {/* A phone reads the page's name in its top bar. */}
+                        <h1 className="text-3xl font-bold tracking-tight text-foreground max-md:hidden">{t("customers.title")}</h1>
                         {subtitle && <p dir="auto" className="text-muted-foreground text-sm tabular-nums">{subtitle}</p>}
                         {/* What the pills, the score, the dot and the views below mean */}
                         <CustomerRatingHelp showLabel className="self-center" />

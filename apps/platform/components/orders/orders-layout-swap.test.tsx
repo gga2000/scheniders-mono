@@ -4,7 +4,7 @@ import { useEffect, type ReactNode } from "react";
 
 const H = vi.hoisted(() => ({ isMobile: false, pathname: "/orders", mounts: 0, unmounts: 0 }));
 
-vi.mock("@/hooks/use-viewport", () => ({ useViewport: () => ({ isMobile: H.isMobile }) }));
+vi.mock("@/hooks/use-mobile", () => ({ useIsMobile: () => H.isMobile }));
 vi.mock("next/navigation", () => ({ usePathname: () => H.pathname }));
 vi.mock("@/components/providers/orders-provider", () => ({ OrdersProvider: ({ children }: { children: ReactNode }) => <>{children}</> }));
 vi.mock("@/components/orders/order-search-param-sync", () => ({ OrderSearchParamSync: () => null }));

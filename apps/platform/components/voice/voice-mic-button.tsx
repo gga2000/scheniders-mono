@@ -79,7 +79,7 @@ export function VoiceMicButton({ value, onValueChange, maxLength, disabled = fal
             aria-busy={reading}
             title={label}
             className={cn(
-                "absolute z-[1] flex h-7 w-7 items-center justify-center rounded-lg transition-colors",
+                "absolute z-[1] flex h-7 w-7 items-center justify-center rounded-lg transition-colors max-md:h-11 max-md:w-11 max-md:[&_svg]:h-5 max-md:[&_svg]:w-5",
                 "disabled:cursor-not-allowed disabled:opacity-40",
                 listening
                     ? "bg-red-600 text-white shadow-[0_0_0_4px_rgba(220,38,38,0.15)] motion-safe:animate-pulse"

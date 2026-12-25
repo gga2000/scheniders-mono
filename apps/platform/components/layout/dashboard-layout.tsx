@@ -1,6 +1,6 @@
 "use client";
 
-import React, { createContext, useContext, useState, useEffect, useCallback, Suspense } from "react";
+import React, { createContext, useContext, Suspense } from "react";
 import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import { Sidebar } from "./sidebar";
@@ -26,9 +26,14 @@ import { hidesPhoneTabBar } from "@/lib/phone-app";
 // The phone app's bottom bar (lib/phone-app.ts). Only phones render it, so the
 // computer view never downloads it.
 const PhoneTabBar = dynamic(() => import("@/components/mobile/shell/phone-tab-bar").then((m) => ({ default: m.PhoneTabBar })), { ssr: false });
+// Its top bar, the same way; until it is there its place is kept, so the page does not jump.
+const PhoneTopBar = dynamic(() => import("@/components/mobile/shell/phone-top-bar").then((m) => ({ default: m.PhoneTopBar })), {
+    ssr: false,
+    loading: () => <div className="h-[calc(var(--mobile-header-height)+var(--safe-area-top))]" />,
+});
 
 // Sidebar state context — lets child pages know if the sidebar is expanded
-const SidebarContext = createContext<{ sidebarExpanded: boolean; setMobileMenuOpen?: (open: boolean) => void }>({ sidebarExpanded: false });
+const SidebarContext = createContext<{ sidebarExpanded: boolean }>({ sidebarExpanded: false });
 export function useSidebar() { return useContext(SidebarContext); }
 
 export function DashboardLayout({ children }: { children: React.ReactNode }) {
@@ -41,23 +46,10 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
     // default by a fresh mount, not by an animation on every page load.
     const isCollapsed = useSidebarCollapsed();
     const hydrated = useHydrated();
-    const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
     const isMobile = useIsMobile();
     // Living dot backdrop: the orders list only, for now.
     const ambient = pathname === "/orders";
-
-    const handleSetMobileMenuOpen = useCallback((open: boolean) => {
-        setMobileMenuOpen(open);
-    }, []);
-
-    /* eslint-disable react-hooks/set-state-in-effect -- closes the mobile menu when the screen grows past mobile */
-    useEffect(() => {
-        if (!isMobile && mobileMenuOpen) {
-            setMobileMenuOpen(false);
-        }
-    }, [isMobile, mobileMenuOpen]);
-    /* eslint-enable react-hooks/set-state-in-effect */
 
     // Check if we are on an auth page
     const isAuthPage = pathname?.startsWith('/login') ||
@@ -118,8 +110,8 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
         );
     }
 
-    // Full-screen phone pages (the photo page's shutter) keep the bottom edge for themselves.
-    const phoneBar = isMobile && !hidesPhoneTabBar(pathname ?? "");
+    // Full-screen phone pages (the photo page's shutter) bring their own title and keep both edges for themselves.
+    const phoneBars = isMobile && !hidesPhoneTabBar(pathname ?? "");
 
     const getMainMargin = () => {
         if (!hydrated) return "0px";
@@ -132,28 +124,16 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
     // restricted page waits for the member's role (audit R2 speed #3).
     return (
         <ComputerSetupGate>
-        <SidebarContext.Provider value={{ sidebarExpanded: !isCollapsed && !isMobile, setMobileMenuOpen: handleSetMobileMenuOpen }}>
+        <SidebarContext.Provider value={{ sidebarExpanded: !isCollapsed && !isMobile }}>
             {/* `isolate` gives the backdrop its own stacking floor: at -z-10 it paints
                 above this root's background and below everything else. */}
             <div className={cn("flex min-h-screen bg-background text-foreground", ambient && "ambient-page isolate")}>
                 {ambient && <AmbientBackdrop />}
-                {isMobile && mobileMenuOpen && (
-                    <div
-                        className="mobile-overlay active"
-                        onClick={() => handleSetMobileMenuOpen(false)}
-                    />
+                {!isMobile && (
+                    <Suspense fallback={<div className={cn("shrink-0 transition-all duration-500", isCollapsed ? "w-[88px]" : "w-[272px]")} />}>
+                        <Sidebar key={hydrated ? "client" : "server"} collapsed={isCollapsed} setCollapsed={setSidebarCollapsed} />
+                    </Suspense>
                 )}
-
-                <Suspense fallback={<div className={cn("shrink-0 transition-all duration-500", isCollapsed ? "w-[88px]" : "w-[272px]")} />}>
-                    <Sidebar
-                        key={hydrated ? "client" : "server"}
-                        collapsed={isCollapsed}
-                        setCollapsed={setSidebarCollapsed}
-                        isMobile={isMobile}
-                        mobileMenuOpen={mobileMenuOpen}
-                        setMobileMenuOpen={handleSetMobileMenuOpen}
-                    />
-                </Suspense>
 
                 <main
                     className={cn(
@@ -162,7 +142,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                     style={{
                         marginLeft: getMainMargin(),
                         // Room for the phone app's bottom bar; a computer has none.
-                        paddingBottom: phoneBar ? "calc(var(--mobile-nav-height) + var(--safe-area-bottom))" : "0",
+                        paddingBottom: phoneBars ? "calc(var(--mobile-nav-height) + var(--safe-area-bottom))" : "0",
                         // Exposes the sidebar offset to the sticky header so its
                         // surface can bleed full-width behind the floating sidebar.
                         ["--app-sidebar-gutter" as string]: getMainMargin(),
@@ -173,9 +153,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                     <PasswordReminderBanner />
                     <AppPhoneLine />
                     <WaitingPhotos />
-                    {/* On a phone every place is in the bottom bar or its More tab, so the
-                        top bar has no menu button. */}
-                    <TopBar isMobile={isMobile} />
+                    {isMobile ? phoneBars && <PhoneTopBar /> : <TopBar />}
 
                     <OrderRingCard />
 
@@ -187,7 +165,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                         </PageGuard>
                     </div>
                 </main>
-                {phoneBar && <PhoneTabBar />}
+                {phoneBars && <PhoneTabBar />}
             </div>
         </SidebarContext.Provider>
         </ComputerSetupGate>

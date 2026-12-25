@@ -9,7 +9,7 @@ import { useIsMobile } from "@/hooks/use-mobile";
 export default function MorePage() {
     const isMobile = useIsMobile();
     const router = useRouter();
-    // Asked of the window itself: useIsMobile answers "not a phone" until it has measured.
+    // Asked of the window itself: on the page the server sent, useIsMobile starts as "not a phone".
     useEffect(() => {
         const wide = window.matchMedia("(min-width: 768px)");
         const leave = () => { if (wide.matches) router.replace("/dashboard"); };

@@ -155,6 +155,8 @@ function createToast(options: ToastOptions & { id?: string }) {
                 toast: {
                     id: identicalToast.id,
                     count: newCount,
+                    // Undo takes back the change just made, not the first of them.
+                    action: options.action,
                 },
             });
             return identicalToast.id;

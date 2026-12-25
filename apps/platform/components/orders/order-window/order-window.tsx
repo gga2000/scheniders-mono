@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { DialogDescription, DialogWindowContent } from "@scheniders/ui/dialog";
-import { X, XCircle } from "lucide-react";
+import { XCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { orderReasonText } from "@/lib/order-format-utils";
 import { CancellationReasonDialog } from "../cancellation-reason-dialog";
@@ -16,7 +16,8 @@ import type { OrderDetailsView } from "../order-details/use-order-details-model"
 import { OrderEditBroughtBack } from "../order-details/order-edit-brought-back";
 import { OrderWindowHeader } from "./order-window-header";
 import { OrderWindowStatus } from "./order-window-status";
-import { OrderWindowProducts, type ZoomedImage } from "./order-window-products";
+import { OrderWindowProducts } from "./order-window-products";
+import { PhotoZoom, type ZoomedImage } from "./photo-zoom";
 import { OrderWindowNotes } from "./order-window-notes";
 import { OrderWindowDelivery } from "./order-window-delivery";
 import { OrderWindowRail } from "./order-window-rail";
@@ -116,30 +117,7 @@ export function OrderWindow({ m }: { m: OrderDetailsView }) {
 
             <OrderWindowFooter m={m} />
 
-            {/* A product photo, large. Inside the window so it stays on top of it; any press closes it. */}
-            {zoomed && (
-                <div
-                    role="dialog"
-                    aria-label={zoomed.label}
-                    onClick={() => setZoomed(null)}
-                    className="fixed inset-0 z-[60] flex cursor-zoom-out items-center justify-center bg-black/70 p-8"
-                    data-order-window-zoom=""
-                >
-                    <figure className="flex max-h-full flex-col items-center gap-3">
-                        <img src={zoomed.src} alt={zoomed.label} className="max-h-[min(72dvh,640px)] max-w-[min(86vw,640px)] rounded-[22px] bg-white object-contain shadow-[0_30px_80px_-20px_rgba(0,0,0,0.6)]" />
-                        <figcaption className="text-sm font-bold text-white">{zoomed.label}</figcaption>
-                    </figure>
-                    <button
-                        type="button"
-                        onClick={() => setZoomed(null)}
-                        className="absolute right-6 top-6 flex h-10 w-10 items-center justify-center rounded-full bg-white/15 text-white transition-colors hover:bg-white/25"
-                        title={t("orderWindow.zoom.close")}
-                        aria-label={t("orderWindow.zoom.close")}
-                    >
-                        <X className="h-5 w-5" />
-                    </button>
-                </div>
-            )}
+            <PhotoZoom image={zoomed} onClose={() => setZoomed(null)} />
 
             {/* Cancel / reject: the same reasons dialog as the list, with Undo. It lives
                 inside the window so it stays clickable while the window is open. */}

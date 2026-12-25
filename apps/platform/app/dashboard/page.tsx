@@ -18,7 +18,7 @@ import { WidgetLoadError, WidgetPending } from "@/components/dashboard/widget-qu
 import { useAuth } from "@/hooks/use-auth";
 import { useFinancialVisibility } from "@/components/providers/financial-visibility-provider";
 import { RevealToggle } from "@/components/ui/reveal-toggle";
-import { useViewport } from "@/hooks/use-viewport";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { DateRangeFilter, OLDER_RANGES } from "@/components/dashboard/widgets/date-range-filter";
 import { PlanLockedTile } from "@/components/plans/plan-gate";
 import { usePlanFeature } from "@/hooks/use-plan-feature";
@@ -74,7 +74,7 @@ export default function Home() {
   const dashboardMetrics = metricsQuery.data;
   const { t } = useLanguage();
   const { profile, role } = useAuth();
-  const { isMobile } = useViewport();
+  const isMobile = useIsMobile();
   const router = useRouter();
 
   // Sourced from FinancialVisibilityProvider so the RevealToggle can flip

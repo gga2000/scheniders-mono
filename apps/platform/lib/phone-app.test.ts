@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { COMPUTER_ONLY_PAGES, COMPUTER_TOOL_KEYS, PHONE_TABS, computerOnlyPage, hidesPhoneTabBar, phoneTabFor } from "@/lib/phone-app";
+import { COMPUTER_ONLY_PAGES, COMPUTER_TOOL_KEYS, PHONE_TABS, computerOnlyPage, hidesPhoneTabBar, phonePlace, phoneTabFor } from "@/lib/phone-app";
 import { translations } from "@/lib/i18n";
 
 describe("phone app map", () => {
@@ -35,8 +35,31 @@ describe("phone app map", () => {
         expect(hidesPhoneTabBar("/orders")).toBe(false);
     });
 
+    it("tells the top bar a tab, or a page's name and the page above it", () => {
+        expect(phonePlace("/orders")).toEqual({ tab: "orders" });
+        expect(phonePlace("/more")).toEqual({ tab: "more" });
+        expect(phonePlace("/customers")).toEqual({ tab: null, nameKey: "nav.customers", parent: "/more" });
+        expect(phonePlace("/customers/win-back")).toEqual({ tab: null, nameKey: "winBack.title", parent: "/customers" });
+        // One customer and one product are not pages of the list, but what is inside it.
+        expect(phonePlace("/customers/6f1c")).toEqual({ tab: null, nameKey: "phone.page.customer", parent: "/customers" });
+        expect(phonePlace("/products/6f1c/edit")).toEqual({ tab: null, nameKey: "phone.page.product", parent: "/products" });
+        expect(phonePlace("/products/new")).toEqual({ tab: null, nameKey: "phone.page.newProduct", parent: "/products" });
+        // A computer tool wears its own name over the screen that says so.
+        expect(phonePlace("/offers/builder")).toEqual({ tab: null, nameKey: "phone.computer.offerBuilder", parent: "/offers" });
+    });
+
+    it("gives a page nobody named the shop's own name", () => {
+        expect(phonePlace("/something-new")).toEqual({ tab: null, nameKey: null, parent: "/more" });
+    });
+
     it("has every name in both languages", () => {
-        const keys = [...PHONE_TABS.map((tab) => tab.labelKey), ...COMPUTER_ONLY_PAGES.map((page) => page.nameKey), ...COMPUTER_TOOL_KEYS];
+        const pages = ["/orders/6f1c", "/products/6f1c", "/products/new", "/products/photos", "/customers", "/customers/win-back", "/customers/6f1c", "/returns", "/returns/scan", "/finances", "/prime", "/store", "/store/reviews", "/store/recovery", "/offers", "/offers/codes", "/offers/partners", "/bookings", "/team", "/settings"];
+        const named = pages.map((path) => {
+            const place = phonePlace(path);
+            expect(place.tab, path).toBeNull();
+            return place.tab === null && place.nameKey ? place.nameKey : `no name for ${path}`;
+        });
+        const keys = [...named, ...PHONE_TABS.map((tab) => tab.labelKey), ...COMPUTER_ONLY_PAGES.map((page) => page.nameKey), ...COMPUTER_TOOL_KEYS];
         for (const key of keys) {
             expect(translations.en[key], key).toBeTruthy();
             expect(translations.ar[key], key).toBeTruthy();

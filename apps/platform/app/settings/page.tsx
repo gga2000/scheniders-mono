@@ -169,7 +169,7 @@ function SettingsPageContent() {
 
     return (
         <div className="flex h-[calc(100vh-4rem)] flex-col bg-background">
-            <div className="flex shrink-0 items-center gap-3 px-6 py-4">
+            <div className="flex shrink-0 items-center gap-3 px-6 py-4 max-md:hidden">
                 <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-(--ink)">
                     <Settings className="h-5 w-5 text-white" />
                 </div>

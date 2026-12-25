@@ -48,7 +48,7 @@ export function QuickAddRow({ items, onAdd, onQuantity, onBrowse, className }: Q
 
     return (
         <div data-quick-add="" className={cn("flex flex-wrap items-center gap-2", className)}>
-            <span title={t("orders.quickAdd.hint")} className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-muted">
+            <span title={t("orders.quickAdd.hint")} className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-muted max-md:basis-full max-md:text-[14px]">
                 <Zap aria-hidden="true" className="h-3.5 w-3.5" />
                 {t("orders.quickAdd.title")}
             </span>
@@ -77,7 +77,7 @@ export function QuickAddRow({ items, onAdd, onQuantity, onBrowse, className }: Q
                         title={product.name}
                         aria-label={t("orders.quickAdd.add", { name: label })}
                         className={cn(
-                            "inline-flex h-[46px] min-w-[118px] max-w-[190px] flex-1 basis-0 items-center gap-2.5 rounded-[14px] border py-1 pl-1 pr-2.5 text-left transition-colors",
+                            "inline-flex h-[46px] min-w-[118px] max-w-[190px] flex-1 basis-0 items-center gap-2.5 rounded-[14px] border py-1 ps-1 pe-2.5 text-start transition-colors max-md:h-[56px] max-md:min-w-[45%] max-md:max-w-none",
                             inOrder > 0
                                 ? "border-green-600 bg-green-50 shadow-[inset_0_0_0_1px_#16a34a] dark:bg-green-400/10"
                                 : "border-[var(--card-border)] bg-[var(--card-bg)] hover:border-green-500",
@@ -100,8 +100,8 @@ export function QuickAddRow({ items, onAdd, onQuantity, onBrowse, className }: Q
                             </span>
                         </span>
                         <span className="flex min-w-0 flex-col">
-                            <span dir="auto" className="truncate text-left text-[12.5px] font-bold leading-tight text-foreground">{label}</span>
-                            <span className="text-[11px] leading-tight text-muted tabular-nums">{formatIQD(product.price)}</span>
+                            <span dir="auto" className="truncate text-left text-[12.5px] font-bold leading-tight text-foreground max-md:text-start max-md:text-[14px]">{label}</span>
+                            <span className="text-[11px] leading-tight text-muted tabular-nums max-md:text-[13px]">{formatIQD(product.price)}</span>
                         </span>
                     </button>
                 );

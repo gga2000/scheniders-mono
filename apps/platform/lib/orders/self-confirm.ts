@@ -11,3 +11,11 @@ export function orderSelfConfirm(order: Pick<Order, "self_confirmed_at" | "needs
         delivered: risk?.historicalData.deliveredCount ?? 0,
     });
 }
+
+/** Before the shop confirmed it itself. */
+const WAITING: ReadonlySet<Order["status"]> = new Set<Order["status"]>(["new", "contacted", "no_response"]);
+
+/** The same, only while the order still waits for the shop: once the shop confirmed or closed it, the shopper's word has done its work. */
+export function waitingSelfConfirm(order: Pick<Order, "self_confirmed_at" | "needs_attention" | "risk_data" | "status">): SelfConfirmTrust | null {
+    return WAITING.has(order.status) ? orderSelfConfirm(order) : null;
+}

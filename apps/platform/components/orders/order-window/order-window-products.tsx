@@ -23,18 +23,13 @@ import { useAfterSaleTotals } from "@/hooks/use-after-sale-totals";
 import { afterSaleAmountBounds } from "@/lib/after-sale/amount-bounds";
 import { useShortLines } from "@/hooks/use-short-lines";
 import { stockLineKey } from "@/lib/orders/short-lines";
+import type { ZoomedImage } from "./photo-zoom";
 import { ShortLineMenu } from "./short-line-menu";
 import { LineNoteButton, LineNoteField, LineNoteText, useOpenNotes } from "./line-note";
 import { useLineProfits } from "@/hooks/use-line-profits";
 import { useOrderLineSerials } from "@/hooks/use-order-line-serials";
 import { LineSerials } from "@/components/serials/line-serials";
 import { LINE_TABLE_FROM, totalPieces } from "@/lib/orders/fold-lines";
-
-/** A product photo opened large, so the piece can be checked against the shelf. */
-export interface ZoomedImage {
-    src: string;
-    label: string;
-}
 
 const itemsSubtotal = (items: OrderItem[]) => items.reduce((sum, item) => sum + item.price * item.quantity, 0);
 
@@ -124,7 +119,7 @@ export function OrderWindowProducts({ m, onZoom }: { m: OrderDetailsView; onZoom
                     <button
                         type="button"
                         onClick={handleAddItem}
-                        className="ml-auto inline-flex h-8 items-center gap-1.5 rounded-[10px] border border-green-300 bg-green-50 px-3 text-xs font-semibold text-green-800 transition-colors hover:bg-green-100 dark:border-green-800 dark:bg-green-950/40 dark:text-green-300"
+                        className="ms-auto inline-flex h-8 items-center gap-1.5 rounded-[10px] border border-green-300 max-md:h-11 max-md:rounded-[14px] max-md:px-4 max-md:text-[15px] bg-green-50 px-3 text-xs font-semibold text-green-800 transition-colors hover:bg-green-100 dark:border-green-800 dark:bg-green-950/40 dark:text-green-300"
                     >
                         <Plus className="h-3.5 w-3.5" />
                         {t("orderDetail.addProduct")}
@@ -135,7 +130,7 @@ export function OrderWindowProducts({ m, onZoom }: { m: OrderDetailsView; onZoom
             <div className="divide-y divide-[var(--card-border)] border-t border-[var(--card-border)]">
                 {items.length === 0 && <div className="p-6 text-center text-sm text-muted">{t("orderDetail.noItems")}</div>}
                 {items.map((item, index) => (
-                    <div key={index} className={cn("flex items-center px-[18px]", dense ? "gap-3 py-1.5" : "gap-3.5 py-2.5")} data-order-line="">
+                    <div key={index} className={cn("flex items-center px-[18px] max-md:flex-wrap max-md:gap-y-2.5 max-md:py-3.5", dense ? "gap-3 py-1.5" : "gap-3.5 py-2.5")} data-order-line="">
                         {item.image_url ? (
                             // The photo opens large: the way to tell two bottles apart before packing.
                             <button
@@ -155,9 +150,9 @@ export function OrderWindowProducts({ m, onZoom }: { m: OrderDetailsView; onZoom
                                 <Package className={dense ? "h-4 w-4 text-muted" : "h-6 w-6 text-muted"} />
                             </div>
                         )}
-                        <div className="min-w-0 flex-1">
-                            <div className="flex items-center gap-2">
-                                <p className={cn("truncate font-bold text-foreground", dense ? "text-[13.5px]" : "text-[15px]")}>{orderItemLabel(item)}</p>
+                        <div className="min-w-0 flex-1 max-md:basis-[calc(100%-70px)]">
+                            <div className="flex items-center gap-2 max-md:flex-wrap">
+                                <p className={cn("truncate font-bold text-foreground max-md:line-clamp-2 max-md:whitespace-normal max-md:text-[17px]", dense ? "text-[13.5px]" : "text-[15px]")}>{orderItemLabel(item)}</p>
                                 {isEditing && joinedAt === index && (
                                     <span className="shrink-0 rounded-full bg-green-100 px-2 py-0.5 text-[11px] font-semibold text-green-800 dark:bg-green-500/15 dark:text-green-300" data-testid="line-joined">
                                         {t("manyItems.joined")}
@@ -180,7 +175,7 @@ export function OrderWindowProducts({ m, onZoom }: { m: OrderDetailsView; onZoom
                                     </span>
                                 )}
                             </div>
-                            <div className={cn("flex items-center gap-2 text-xs text-muted tabular-nums", dense ? "mt-0.5" : "mt-1")}>
+                            <div className={cn("flex items-center gap-2 text-xs text-muted tabular-nums max-md:mt-1.5 max-md:flex-wrap max-md:text-[15px]", dense ? "mt-0.5" : "mt-1")}>
                                 {!isEditing && (
                                     <span className="rounded-full bg-[var(--background)] px-2 py-0.5 text-[11.5px] font-bold text-foreground" data-testid="line-amount">{amount.qty(item)}</span>
                                 )}
@@ -190,7 +185,7 @@ export function OrderWindowProducts({ m, onZoom }: { m: OrderDetailsView; onZoom
                                         type="button"
                                         onClick={() => toggleOpenBox(index)}
                                         aria-pressed={Boolean(item.is_open_box)}
-                                        className={cn(OW_CHIP_BTN, "h-[22px] rounded-[7px] px-2 text-[11.5px]", item.is_open_box && "border-amber-300 bg-amber-100 text-amber-800 hover:bg-amber-100 dark:border-amber-400/40 dark:bg-amber-400/15 dark:text-amber-200")}
+                                        className={cn(OW_CHIP_BTN, "h-[22px] rounded-[7px] px-2 text-[11.5px] max-md:h-9 max-md:rounded-[12px] max-md:px-3 max-md:text-[14px]", item.is_open_box && "border-amber-300 bg-amber-100 text-amber-800 hover:bg-amber-100 dark:border-amber-400/40 dark:bg-amber-400/15 dark:text-amber-200")}
                                     >
                                         {item.is_open_box ? t("orderDetail.openBox") : t("orderDetail.newBox")}
                                     </button>
@@ -220,35 +215,35 @@ export function OrderWindowProducts({ m, onZoom }: { m: OrderDetailsView; onZoom
                             )}
                         </div>
                         {isEditing && (
-                            <div className={cn("flex shrink-0 items-center rounded-xl border border-[var(--ow-line)]", dense ? "h-8" : "h-9")}>
+                            <div className={cn("flex shrink-0 items-center rounded-xl border border-[var(--ow-line)] max-md:h-12 max-md:rounded-[16px]", dense ? "h-8" : "h-9")}>
                                 <button
                                     type="button"
                                     onClick={() => handleUpdateItemQuantity(index, item.quantity - 1)}
                                     disabled={item.quantity <= 1}
-                                    className={cn("flex h-full items-center justify-center rounded-l-xl text-foreground hover:bg-[var(--background)] disabled:opacity-35", dense ? "w-8" : "w-9")}
+                                    className={cn("flex h-full items-center justify-center rounded-s-xl text-foreground hover:bg-[var(--background)] disabled:opacity-35 max-md:w-12 max-md:[&_svg]:h-5 max-md:[&_svg]:w-5", dense ? "w-8" : "w-9")}
                                     aria-label={t("orderWindow.items.less")}
                                 >
                                     <Minus className="h-3.5 w-3.5" />
                                 </button>
-                                <span className={cn("text-center text-sm font-bold tabular-nums text-foreground", amount.isAmount(item) ? "min-w-[4.5rem] px-1 whitespace-nowrap" : "w-7")}>{amount.stepper(item)}</span>
+                                <span className={cn("text-center text-sm font-bold tabular-nums text-foreground max-md:text-[18px]", amount.isAmount(item) ? "min-w-[4.5rem] px-1 whitespace-nowrap" : "w-7")}>{amount.stepper(item)}</span>
                                 <button
                                     type="button"
                                     onClick={() => handleUpdateItemQuantity(index, item.quantity + 1)}
-                                    className={cn("flex h-full items-center justify-center rounded-r-xl text-foreground hover:bg-[var(--background)]", dense ? "w-8" : "w-9")}
+                                    className={cn("flex h-full items-center justify-center rounded-e-xl text-foreground hover:bg-[var(--background)] max-md:w-12 max-md:[&_svg]:h-5 max-md:[&_svg]:w-5", dense ? "w-8" : "w-9")}
                                     aria-label={t("orderWindow.items.more")}
                                 >
                                     <Plus className="h-3.5 w-3.5" />
                                 </button>
                             </div>
                         )}
-                        <span className={cn("shrink-0 text-right font-bold tabular-nums text-foreground", dense ? "text-[13.5px]" : "text-[15px]", isEditing && (dense ? "w-[92px]" : "w-[104px]"))}>
+                        <span className={cn("shrink-0 text-end font-bold tabular-nums text-foreground max-md:w-auto max-md:flex-1 max-md:text-[17px]", dense ? "text-[13.5px]" : "text-[15px]", isEditing && (dense ? "w-[92px]" : "w-[104px]"))}>
                             {formatIQD(item.price * item.quantity)}
                         </span>
                         {isEditing && (
                             <button
                                 type="button"
                                 onClick={() => handleRemoveItem(index)}
-                                className={cn("flex shrink-0 items-center justify-center rounded-xl border border-red-200 bg-red-50 text-red-600 transition-colors hover:bg-red-100 dark:border-red-900 dark:bg-red-950/40 dark:text-red-400", dense ? "h-8 w-8" : "h-9 w-9")}
+                                className={cn("flex shrink-0 items-center justify-center rounded-xl border border-red-200 bg-red-50 text-red-600 transition-colors hover:bg-red-100 dark:border-red-900 dark:bg-red-950/40 dark:text-red-400 max-md:h-12 max-md:w-12 max-md:rounded-[16px] max-md:[&_svg]:h-5 max-md:[&_svg]:w-5", dense ? "h-8 w-8" : "h-9 w-9")}
                                 title={t("orderDetail.deleteItem")}
                                 aria-label={t("orderDetail.deleteItem")}
                             >
@@ -295,7 +290,7 @@ export function OrderWindowProducts({ m, onZoom }: { m: OrderDetailsView; onZoom
                                 <span className="text-[15px] font-bold text-foreground">
                                     {t(order.is_return ? "afterSaleAmount.refundTitle" : "afterSaleAmount.replaceTitle")}
                                 </span>
-                                <bdi dir={dir} className="text-left text-xs text-muted">
+                                <bdi dir={dir} className="text-left text-xs text-muted max-md:text-start max-md:text-[14px]">
                                     {order.is_return
                                         ? refundFeeKept > 0
                                             ? t("afterSaleAmount.refundSub", { fee: formatIQD(refundFeeKept) })
@@ -320,7 +315,7 @@ export function OrderWindowProducts({ m, onZoom }: { m: OrderDetailsView; onZoom
                         <div className="flex items-center justify-between gap-3 border-t border-[var(--card-border)] bg-[var(--ow-tint)] px-[18px] py-2.5" data-order-window-total="">
                             <div className="flex min-w-0 flex-col gap-0.5">
                                 <span className="text-[15px] font-bold text-foreground">{t("orderDetail.grandTotal")}</span>
-                                <bdi dir={dir} className="text-left text-xs tabular-nums text-muted">
+                                <bdi dir={dir} className="text-left text-xs tabular-nums text-muted max-md:text-start max-md:text-[14px]">
                                     {[
                                         `${t("orderWindow.items.subtotal")} ${formatIQD(editedSubtotal)}`,
                                         editedDiscount > 0 && `${t("orderWindow.items.discount")} ${formatIQDChange(-editedDiscount)}`,

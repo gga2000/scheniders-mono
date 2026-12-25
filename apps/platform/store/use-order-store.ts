@@ -5,6 +5,7 @@ import { Order } from "@/types/order";
 import type { PrimeRowFilter } from "@/lib/prime/track";
 import type { PrimeQueueId } from "@/lib/prime/queues";
 import type { SavedOrderDraft } from "@/lib/orders/order-drafts";
+import type { RunStatus } from "@/lib/orders/order-run";
 
 // ---------------------------------------------------------------------------
 // Debounced Storage Adapter
@@ -101,6 +102,8 @@ interface FilterUISlice {
    * orders page is open already or mounts next. Not persisted.
    */
   ordersDrillRequest: { status: string; at: number } | null;
+  /** The phone Home's «ابدأ»: the orders page opens the orders waiting in this status one after another. Not persisted. */
+  orderRunRequest: RunStatus | null;
   sortConfig: { key: string; direction: "asc" | "desc" } | null;
   sortConfigs: Array<{ key: string; direction: "asc" | "desc" }>;
   columnFilters: Record<string, string>;
@@ -128,6 +131,7 @@ interface FilterUISlice {
   setPrimeQueue: (val: PrimeQueueId | null) => void;
   requestReturnIntake: (orderId: string | null) => void;
   requestOrdersDrill: (status: string | null) => void;
+  requestOrderRun: (status: RunStatus | null) => void;
   toggleSort: (key: string, shiftKey?: boolean) => void;
   setColumnFilters: (filters: Record<string, string>) => void;
   setOpenFilterColumn: (val: string | null) => void;
@@ -307,6 +311,7 @@ export const useOrderStore = create<OrderStore>()(
       primeQueue: null,
       returnIntakeRequest: null,
       ordersDrillRequest: null,
+      orderRunRequest: null,
       sortConfig: null,
       sortConfigs: [],
       columnFilters: {},
@@ -334,6 +339,7 @@ export const useOrderStore = create<OrderStore>()(
       setPrimeQueue: (val) => set({ primeQueue: val }),
       requestReturnIntake: (orderId) => set({ returnIntakeRequest: orderId ? { orderId, at: Date.now() } : null }),
       requestOrdersDrill: (status) => set({ ordersDrillRequest: status ? { status, at: Date.now() } : null }),
+      requestOrderRun: (status) => set({ orderRunRequest: status }),
       toggleSort: (key, shiftKey) =>
         set((s) => {
           if (shiftKey) {
@@ -484,6 +490,7 @@ export const useOrderStore = create<OrderStore>()(
         screenshotOrder: null,
         showDatePicker: false,
         colorPickerOpenId: null,
+        orderRunRequest: null,
         // Bulk selection and in-flight row state
         selectedOrders: new Set<string>(),
         loadingId: null,

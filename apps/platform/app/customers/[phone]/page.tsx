@@ -232,14 +232,14 @@ function CustomerProfileContent({ phone }: { phone: string }) {
     const fewOrders = profile.orders.length < PATTERNS_FROM_ORDERS;
 
     return (
-        <div className="bidi-text customers-page customer-profile relative min-h-screen px-6 md:px-8 pt-4 pb-10 space-y-4">
-            {/* Back, and the JSON export */}
-            <div className="flex items-center justify-between gap-4">
+        <div className="bidi-text customers-page customer-profile relative min-h-screen px-6 max-md:px-4 md:px-8 pt-4 max-md:pt-1 pb-10 space-y-4">
+            {/* Back (a phone has it in its top bar), and the JSON export */}
+            <div className="flex items-center justify-between gap-4 max-md:justify-end">
                 <motion.button
                     initial={{ opacity: 0, x: -10 }}
                     animate={{ opacity: 1, x: 0 }}
                     onClick={goBackToList}
-                    className="flex items-center gap-2 h-10 text-muted-foreground hover:text-foreground transition-colors"
+                    className="flex items-center gap-2 h-10 text-muted-foreground hover:text-foreground transition-colors max-md:hidden"
                 >
                     <ArrowLeft className="w-4 h-4" />
                     <span className="text-sm font-medium">{t("customers.title")}</span>

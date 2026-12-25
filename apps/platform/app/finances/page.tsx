@@ -97,10 +97,10 @@ function FinancesContent() {
 
     return (
         <div className="min-h-screen bg-[var(--background)] pb-16">
-            <div className="mx-auto max-w-[1480px] space-y-5 px-4 pt-6 md:px-6 lg:px-8">
+            <div className="mx-auto max-w-[1480px] space-y-5 px-4 pt-6 max-md:space-y-4 max-md:pt-1 md:px-6 lg:px-8">
                 <header className="flex flex-wrap items-end justify-between gap-4">
                     <div>
-                        <h1 className="text-[30px] font-semibold leading-tight tracking-[-0.02em] text-foreground">{t("fin.title")}</h1>
+                        <h1 className="text-[30px] font-semibold leading-tight tracking-[-0.02em] text-foreground max-md:hidden">{t("fin.title")}</h1>
                         <p className="mt-1 text-left text-[14px] text-muted" dir={dir}>{t("fin.subtitle")}</p>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">

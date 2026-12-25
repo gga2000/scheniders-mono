@@ -1,10 +1,11 @@
 "use client";
 
-import { Camera, ChevronLeft, ChevronRight, EyeOff, Package, Plus, Search, SlidersHorizontal, X } from "lucide-react";
+import { Camera, ChevronLeft, ChevronRight, EyeOff, Package, Plus, SlidersHorizontal } from "lucide-react";
 import { useMemo, useState } from "react";
 import { balooArabic } from "@/app/fonts/baloo";
 import { QuietLink } from "@/components/layout/quiet-link";
 import { PHONE_DISPLAY, PHONE_LOOK } from "@/components/mobile/shell/phone-look";
+import { PhoneSearchField } from "@/components/mobile/shell/phone-search-field";
 import { ProductThumb } from "@/components/products/product-thumb";
 import { StockQuickAdjust } from "@/components/products/stock-quick-adjust";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
@@ -68,30 +69,6 @@ export function PhoneProductsPage({ onFullTools }: { onFullTools: () => void }) 
 
     return (
         <div data-testid="phone-products" dir={dir} className={cn(balooArabic.variable, "space-y-3 px-4 pb-6 pt-1")}>
-            <div className="flex items-center gap-2">
-                <h1 className={cn(PHONE_DISPLAY, "text-[30px] font-bold leading-tight text-foreground")}>{t("products.title")}</h1>
-                <span className="grid h-8 min-w-8 place-items-center rounded-full bg-foreground px-2.5 text-[14px] font-extrabold text-background tabular-nums">{counts.all}</span>
-                <span className="flex-1" />
-                <button
-                    type="button"
-                    onClick={onFullTools}
-                    aria-label={t("phone.products.fullTools")}
-                    className="grid h-11 w-11 place-items-center rounded-full bg-[var(--card-bg)] text-foreground active:scale-95"
-                >
-                    <SlidersHorizontal className="h-5 w-5" />
-                </button>
-                {canEdit && (
-                    <QuietLink
-                        href="/products/new"
-                        aria-label={t("products.addProduct")}
-                        className="grid h-11 w-11 place-items-center rounded-full text-white active:scale-95"
-                        style={{ background: PHONE_LOOK.ink }}
-                    >
-                        <Plus className="h-5 w-5" strokeWidth={2.4} />
-                    </QuietLink>
-                )}
-            </div>
-
             {canEdit && (
                 <QuietLink
                     href="/products/photos"
@@ -104,21 +81,27 @@ export function PhoneProductsPage({ onFullTools }: { onFullTools: () => void }) 
                 </QuietLink>
             )}
 
-            <label className="flex h-12 items-center gap-2.5 rounded-full bg-[var(--card-bg)] px-4 text-muted-foreground">
-                <Search className="h-5 w-5 shrink-0" />
-                <input
-                    value={query}
-                    onChange={(event) => setQuery(event.target.value)}
-                    placeholder={t("products.searchPlaceholder")}
-                    enterKeyHint="search"
-                    className="min-w-0 flex-1 bg-transparent text-[16px] font-medium text-foreground outline-none placeholder:text-muted-foreground"
-                />
-                {query && (
-                    <button type="button" onClick={() => setQuery("")} aria-label={t("phone.products.clearSearch")} className="-me-2 grid h-10 w-10 place-items-center rounded-full">
-                        <X className="h-5 w-5" />
-                    </button>
+            <div className="flex items-center gap-2">
+                <PhoneSearchField value={query} onChange={setQuery} placeholder={t("phone.products.search")} clearLabel={t("phone.products.clearSearch")} />
+                <button
+                    type="button"
+                    onClick={onFullTools}
+                    aria-label={t("phone.products.fullTools")}
+                    className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-[var(--card-bg)] text-foreground active:scale-95"
+                >
+                    <SlidersHorizontal className="h-5 w-5" />
+                </button>
+                {canEdit && (
+                    <QuietLink
+                        href="/products/new"
+                        aria-label={t("products.addProduct")}
+                        className="grid h-12 w-12 shrink-0 place-items-center rounded-full text-white active:scale-95"
+                        style={{ background: PHONE_LOOK.ink }}
+                    >
+                        <Plus className="h-5 w-5" strokeWidth={2.4} />
+                    </QuietLink>
                 )}
-            </label>
+            </div>
 
             <div className="flex gap-2">
                 {chips.map((chip) => (

@@ -1,20 +1,17 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, type ReactNode } from "react";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useLanguage } from "@/hooks/use-language";
-import { DialogContent, BottomSheetContent } from "@scheniders/ui/dialog";
 import { generateWhatsAppLink } from "@/lib/utils";
 import { formatPhoneForDisplay } from "@/lib/order-utils";
-import { getAllGovernorateCodes } from "@/lib/address-validator";
 import type { Order, MessageTemplate } from "@/lib/supabase";
 import { supabase } from "@/lib/supabase";
 import { toast } from "@/hooks/use-toast";
-import { usePrompt } from "@scheniders/ui/prompt-dialog";
 import type { CreateOrderModalInitialData } from "@/components/orders/create-order-modal";
 import { useOrdersContext } from "@/components/providers/orders-provider";
 import { useOrderDetailsForm, useOrderIdEdit } from "@/hooks/use-order-details-form";
-import { useOrderDetailsState } from "@/hooks/use-order-details-state";
+import { useOrderDetailsState, type StatusUpdateResult } from "@/hooks/use-order-details-state";
 import { useOrderCrud } from "@/hooks/use-order-crud";
 import { useStartOrderConversation } from "@/hooks/chat/use-conversations";
 import { useChatStore } from "@/store/use-chat-store";
@@ -36,13 +33,24 @@ export interface OrderDetailsModalProps {
     open: boolean;
     onClose: () => void;
     onUpdate: (orderId: string, updates: Partial<Order>, expectedVersion?: number) => Promise<{ success: boolean; error?: string }>;
-    onStatusUpdate?: (orderId: string, status: Order["status"], reason?: string, reasonId?: string) => Promise<{ success: boolean; error?: string }>;
+    onStatusUpdate?: (orderId: string, status: Order["status"], reason?: string, reasonId?: string) => Promise<StatusUpdateResult>;
     onDelete?: (orderId: string) => Promise<{ success: boolean; error?: string }>;
     checkOrderIdExists?: (orderId: string, excludeId?: string) => Promise<boolean>;
     onOpenTemplatePanel?: (order: Order) => void;
     messageTemplates?: MessageTemplate[];
     /** Where this order sits among the rows on screen, and how to step to its neighbours (wide window only). */
     pager?: OrderWindowPager;
+    /** This order is one of several opened one after another (phone sheet only). */
+    run?: OrderSheetRun;
+}
+
+export interface OrderSheetRun {
+    /** Where the order stands among them. */
+    progress: ReactNode;
+    /** It still waits for an answer. */
+    waiting: boolean;
+    /** Leaves it for the end, or once it is answered just moves on. */
+    onNext: () => void;
 }
 
 export interface OrderWindowPager {
@@ -70,12 +78,9 @@ export function useOrderDetailsModel(props: OrderDetailsModalProps) {
 } = props;
     const [order, setOrder] = useState<Order | null>(propOrder);
     const [isSendingTemplate, setIsSendingTemplate] = useState(false);
-    const [showStatusDropdown, setShowStatusDropdown] = useState(false);
-    const governorates = getAllGovernorateCodes();
     const isMobile = useIsMobile();
     const { t } = useLanguage();
     const orderStatusLabel = useStatusLabel();
-    const { promptUser, PromptComponent } = usePrompt();
 
     // Sync local state with prop updates
     useEffect(() => {
@@ -87,7 +92,6 @@ export function useOrderDetailsModel(props: OrderDetailsModalProps) {
 
     const {
         isEditing,
-        setIsEditing,
         isSaving,
         formData,
         setFormData,
@@ -101,7 +105,6 @@ export function useOrderDetailsModel(props: OrderDetailsModalProps) {
         conflict,
         resolveConflict,
         dismissConflict,
-        displayValue,
         updateFormData,
         handleRemoveItem,
         handleReplaceItem,
@@ -121,8 +124,6 @@ export function useOrderDetailsModel(props: OrderDetailsModalProps) {
         setOrder,
         onUpdate,
         t,
-        // The wide window shows the rule and lets it follow the products; the phone sheet keeps the stored amount.
-        discountFollowsItems: !isMobile,
     });
 
     const { hasUnsavedEdits, broughtBack } = useKeptOrderEdit({ order, open, isEditing, changes, baseline, discountRule, savedFields, startEditing });
@@ -172,23 +173,22 @@ export function useOrderDetailsModel(props: OrderDetailsModalProps) {
         order,
         open,
         onClose,
-        onUpdate,
         onStatusUpdate,
         onDelete,
         splitOrder,
-        promptUser,
+        namesCustomer: isMobile,
         t
     });
 
-    // The wide window closes an order through the reason dialog the list uses
-    // (reasons, stock and trust lines, Undo), not a free-text prompt.
+    // An order is closed through the reason dialog the list uses (reasons,
+    // stock and trust lines, Undo).
     // `status` outlives `open`, so the dialog keeps its wording while it closes.
     const [closeDialog, setCloseDialog] = useState<{ status: "cancelled" | "rejected"; open: boolean }>({ status: "cancelled", open: false });
     const closeOrder = useCloseOrder(async (id, status, reason, reasonId) =>
         onStatusUpdate ? onStatusUpdate(id, status, reason, reasonId) : { success: false });
 
     const handleStatusChange = (newStatus: Order["status"]) => {
-        if (!isMobile && (newStatus === "cancelled" || newStatus === "rejected")) {
+        if (newStatus === "cancelled" || newStatus === "rejected") {
             setCloseDialog({ status: newStatus, open: true });
             return;
         }
@@ -361,25 +361,11 @@ export function useOrderDetailsModel(props: OrderDetailsModalProps) {
         setShowCreateOrderModal(true);
     };
 
-
-
-
-
-
-
-
-
-
-
-
-
-
     // Same rule as the card's chat button: the message window when there is something to send from it.
     const { data: sendingStatus } = useAutoSendStatus();
     const opensMessageWindow = (messageTemplates?.length ?? 0) > 0 || sendingStatus?.handSendOn === true;
 
     return {
-        propOrder,
         open,
         onClose,
         onUpdate,
@@ -393,17 +379,11 @@ export function useOrderDetailsModel(props: OrderDetailsModalProps) {
         setOrder,
         isSendingTemplate,
         setIsSendingTemplate,
-        showStatusDropdown,
-        setShowStatusDropdown,
-        governorates,
         isMobile,
         t,
         orderStatusLabel,
-        promptUser,
-        PromptComponent,
         recordContact,
         isEditing,
-        setIsEditing,
         isSaving,
         formData,
         setFormData,
@@ -414,7 +394,6 @@ export function useOrderDetailsModel(props: OrderDetailsModalProps) {
         resolveConflict,
         dismissConflict,
         primeEdit,
-        displayValue,
         updateFormData,
         handleRemoveItem,
         handleReplaceItem,
@@ -461,7 +440,6 @@ export function useOrderDetailsModel(props: OrderDetailsModalProps) {
         activeTab,
         setActiveTab,
         isUpdatingStatus,
-        handleStatusChangeForm,
         showDeleteConfirm,
         deleteCountdown,
         isDeleting,
@@ -490,11 +468,11 @@ export function useOrderDetailsModel(props: OrderDetailsModalProps) {
 }
 
 /**
- * The part of the details model that needs a loaded order: handlers and the
- * status action rows. Called by OrderDetailsModal after its "no order" guard.
+ * The handlers that need a loaded order. Called by OrderDetailsModal after its
+ * "no order" guard.
  */
 export function buildOrderDetailsActions(m: OrderDetailsModel, order: Order) {
-    const { onOpenTemplatePanel, opensMessageWindow, setIsSendingTemplate, isMobile, t, orderStatusLabel, recordContact, startOrderConv, openChat, chatAllowed, showUpgrade, onClose } = m;
+    const { onOpenTemplatePanel, opensMessageWindow, setIsSendingTemplate, t, recordContact, startOrderConv, openChat, chatAllowed, showUpgrade, onClose } = m;
 
     const handleDiscuss = async () => {
         if (!chatAllowed) {
@@ -550,157 +528,10 @@ export function buildOrderDetailsActions(m: OrderDetailsModel, order: Order) {
         }
     };
 
-
-
-
-
-
-
-    const getStatusBadgeStyle = () => {
-        switch (order.status) {
-            case "new": return "bg-orange-200 text-orange-900";
-            case "contacted": return "bg-[var(--pastel-yellow)] text-amber-900";
-            case "confirmed": return "bg-[var(--pastel-green)] text-green-900";
-            case "cancelled": return "bg-gray-200 text-gray-700";
-            case "in_transit": return "bg-blue-200 text-blue-900";
-            case "delivered": return "bg-[var(--pastel-mint)] text-teal-900";
-            case "rejected": return "bg-[var(--pastel-pink)] text-rose-900";
-            default: return "bg-gray-100 text-gray-700";
-        }
-    };
-
-    // ROW 1: abandoned/new/contacted | separator | confirmed/in_transit | separator | pending_refund
-    const row1Group1 = [
-        {
-            status: "pending_checkout" as Order["status"],
-            label: orderStatusLabel("pending_checkout"),
-            icon: ORDER_STATUS_ICONS.pending_checkout,
-            bgColor: "bg-pink-100",
-            textColor: "text-pink-900",
-            hoverColor: "hover:bg-pink-200",
-        },
-        {
-            status: "new" as Order["status"],
-            label: orderStatusLabel("new"),
-            icon: ORDER_STATUS_ICONS.new,
-            bgColor: "bg-orange-100",
-            textColor: "text-orange-900",
-            hoverColor: "hover:bg-orange-200",
-        },
-        {
-            status: "contacted" as Order["status"],
-            label: orderStatusLabel("contacted"),
-            icon: ORDER_STATUS_ICONS.contacted,
-            bgColor: "bg-[var(--pastel-yellow)]",
-            textColor: "text-amber-900",
-            hoverColor: "hover:bg-[var(--pastel-yellow-dark)]",
-        },
-    ];
-
-    const row1Group2 = [
-        {
-            status: "confirmed" as Order["status"],
-            label: orderStatusLabel("confirmed"),
-            icon: ORDER_STATUS_ICONS.confirmed,
-            bgColor: "bg-[var(--pastel-green)]",
-            textColor: "text-green-900",
-            hoverColor: "hover:bg-[var(--pastel-green-dark)]",
-        },
-        {
-            status: "in_transit" as Order["status"],
-            label: orderStatusLabel("in_transit"),
-            icon: ORDER_STATUS_ICONS.in_transit,
-            bgColor: "bg-blue-100",
-            textColor: "text-blue-900",
-            hoverColor: "hover:bg-blue-200",
-        },
-    ];
-
-    const row1Group3 = [
-        {
-            status: "return_pending" as Order["status"],
-            label: orderStatusLabel("return_pending"),
-            icon: ORDER_STATUS_ICONS.return_pending,
-            bgColor: "bg-orange-100",
-            textColor: "text-orange-900",
-            hoverColor: "hover:bg-orange-200",
-        },
-    ];
-
-    // ROW 2: cancelled/rejected/didn't_respond | separator | delivered/completed | separator | pending_order
-    const row2Group1 = [
-        {
-            status: "cancelled" as Order["status"],
-            label: orderStatusLabel("cancelled"),
-            icon: ORDER_STATUS_ICONS.cancelled,
-            bgColor: "bg-gray-100",
-            textColor: "text-gray-700",
-            hoverColor: "hover:bg-gray-200",
-        },
-        {
-            status: "rejected" as Order["status"],
-            label: orderStatusLabel("rejected"),
-            icon: ORDER_STATUS_ICONS.rejected,
-            bgColor: "bg-[var(--pastel-pink)]",
-            textColor: "text-rose-900",
-            hoverColor: "hover:bg-[var(--pastel-pink-dark)]",
-        },
-        {
-            status: "no_response" as Order["status"],
-            label: orderStatusLabel("no_response"),
-            icon: ORDER_STATUS_ICONS.no_response,
-            bgColor: "bg-gray-100",
-            textColor: "text-gray-700",
-            hoverColor: "hover:bg-gray-200",
-        },
-    ];
-
-    const row2Group2 = [
-        {
-            status: "delivered" as Order["status"],
-            label: orderStatusLabel("delivered"),
-            icon: ORDER_STATUS_ICONS.delivered,
-            bgColor: "bg-[var(--pastel-mint)]",
-            textColor: "text-teal-900",
-            hoverColor: "hover:bg-[var(--pastel-mint-dark)]",
-        },
-        {
-            status: "completed" as Order["status"],
-            label: orderStatusLabel("completed"),
-            icon: ORDER_STATUS_ICONS.completed,
-            bgColor: "bg-green-100",
-            textColor: "text-green-900",
-            hoverColor: "hover:bg-green-200",
-        },
-    ];
-
-    const row2Group3 = [
-        {
-            status: "suspended" as Order["status"],
-            label: orderStatusLabel("suspended"),
-            icon: ORDER_STATUS_ICONS.suspended,
-            bgColor: "bg-purple-100",
-            textColor: "text-purple-900",
-            hoverColor: "hover:bg-purple-200",
-        },
-    ];
-
-    // Choose content wrapper based on device
-    const ContentWrapper = isMobile ? BottomSheetContent : DialogContent;
-
-
     return {
         handleDiscuss,
         handleWhatsApp,
         handleSendTemplate,
-        getStatusBadgeStyle,
-        row1Group1,
-        row1Group2,
-        row1Group3,
-        row2Group1,
-        row2Group2,
-        row2Group3,
-        ContentWrapper,
     };
 }
 

@@ -830,7 +830,7 @@ function ProductsContent() {
 
     return (
         <PageTransition>
-            <div className={cn("bidi-text min-h-screen p-6 md:p-8", selectedIds.size > 0 && "pb-32 md:pb-32")}>
+            <div className={cn("bidi-text min-h-screen p-6 max-md:px-4 max-md:pt-1 md:p-8", selectedIds.size > 0 && "pb-32 md:pb-32")}>
                 <div className="space-y-6">
                     {/* Page Header: the other tabs carry their own (ProductsTabHeader). */}
                     {activeTab === "products" && (
@@ -838,7 +838,7 @@ function ProductsContent() {
                         className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 lg:gap-6 flex-wrap"
                     >
                         <div className="min-w-0 flex-1 space-y-3">
-                            <h1 className="text-2xl md:text-3xl xl:text-4xl font-bold text-foreground tracking-tight flex items-center gap-3 flex-wrap">
+                            <h1 className="text-2xl md:text-3xl xl:text-4xl font-bold text-foreground tracking-tight flex items-center gap-3 flex-wrap max-md:hidden">
                                 <Package className="w-7 h-7 xl:w-8 xl:h-8 shrink-0" />
                                 <span className="truncate">{t("products.title")}</span>
                             </h1>

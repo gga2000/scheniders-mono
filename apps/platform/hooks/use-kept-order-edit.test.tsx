@@ -18,7 +18,7 @@ const ORDER = {
 const t = (key: string) => key;
 
 function useWindow({ order, onUpdate }: { order: Order | null; onUpdate: () => Promise<{ success: boolean }> }) {
-    const form = useOrderDetailsForm({ order, setOrder: () => undefined, onUpdate, t, discountFollowsItems: true });
+    const form = useOrderDetailsForm({ order, setOrder: () => undefined, onUpdate, t });
     return { ...form, ...useKeptOrderEdit({ order, open: order !== null, ...form }) };
 }
 async function openWindow(order: Order | null = ORDER, onUpdate = async () => ({ success: true })) {

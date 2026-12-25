@@ -21,7 +21,7 @@ export function RefundBanner({ order }: { order: Order }) {
     if (order.is_return) {
         const original = linked[0];
         return (
-            <div className="flex items-center gap-2 rounded-lg bg-rose-100 px-3 py-2 text-sm text-rose-900 dark:bg-rose-500/15 dark:text-rose-200">
+            <div className="flex items-center gap-2 rounded-lg bg-rose-100 px-3 py-2 text-sm text-rose-900 max-md:rounded-[20px] max-md:px-4 max-md:py-3.5 max-md:text-[16px] dark:bg-rose-500/15 dark:text-rose-200">
                 <Undo2 className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <span className="font-semibold">{t("refund.chip")}</span>
                 {original && <span>{t("refund.of", { number: getBaseOrderId(original.order_id) })}</span>}
@@ -32,7 +32,7 @@ export function RefundBanner({ order }: { order: Order }) {
 
     if (linked.length === 0) return null;
     return (
-        <div className="flex flex-col gap-1 rounded-lg border border-rose-300 px-3 py-2 text-sm text-rose-900 dark:border-rose-500/40 dark:text-rose-200">
+        <div className="flex flex-col gap-1 rounded-lg border border-rose-300 px-3 py-2 text-sm text-rose-900 max-md:gap-2 max-md:rounded-[20px] max-md:px-4 max-md:py-3.5 max-md:text-[16px] dark:border-rose-500/40 dark:text-rose-200">
             {linked.map((refund) => (
                 <div key={refund.id} className="flex items-center gap-2">
                     <Undo2 className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -42,7 +42,7 @@ export function RefundBanner({ order }: { order: Order }) {
                             amount: formatIQD(-computeRefundPayout(refund)),
                         })}
                     </span>
-                    <span className={cn("ms-auto text-xs", refund.status === "refund_delivered" ? "font-semibold" : "text-rose-700 dark:text-rose-300")}>
+                    <span className={cn("ms-auto text-xs max-md:text-[14px]", refund.status === "refund_delivered" ? "font-semibold" : "text-rose-700 dark:text-rose-300")}>
                         {statusLabel(refund.status, true)}
                     </span>
                 </div>

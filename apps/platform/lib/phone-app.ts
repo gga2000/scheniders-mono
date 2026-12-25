@@ -47,6 +47,50 @@ export function computerOnlyPage(pathname: string): { path: string; nameKey: str
     return COMPUTER_ONLY_PAGES.find((page) => pathname === page.path || pathname.startsWith(`${page.path}/`)) ?? null;
 }
 
+/**
+ * The phone pages reached from another page, and the name each wears in the top
+ * bar. `inside` names the pages under it that have no line of their own (one
+ * customer, one product).
+ */
+const PHONE_PAGES: readonly { path: string; nameKey: string; inside?: string }[] = [
+    { path: "/orders", nameKey: "phone.tab.orders" },
+    { path: "/products", nameKey: "phone.tab.products", inside: "phone.page.product" },
+    { path: "/products/new", nameKey: "phone.page.newProduct" },
+    { path: "/products/photos", nameKey: "photos.title" },
+    { path: "/customers", nameKey: "nav.customers", inside: "phone.page.customer" },
+    { path: "/customers/win-back", nameKey: "winBack.title" },
+    { path: "/returns", nameKey: "phone.more.returns" },
+    { path: "/returns/scan", nameKey: "phone.more.returnsScan" },
+    { path: "/finances", nameKey: "phone.more.money" },
+    { path: "/prime", nameKey: "nav.prime" },
+    { path: "/store", nameKey: "phone.more.myStore" },
+    { path: "/store/reviews", nameKey: "reviews.title" },
+    { path: "/store/recovery", nameKey: "recovery.title" },
+    { path: "/offers", nameKey: "nav.offers" },
+    { path: "/offers/codes", nameKey: "offers.cd.title" },
+    { path: "/offers/partners", nameKey: "offers.pt.title" },
+    { path: "/bookings", nameKey: "nav.bookings" },
+    { path: "/team", nameKey: "nav.team" },
+    { path: "/settings", nameKey: "nav.settings" },
+];
+
+/** What the phone's top bar says on a page: a place of the bottom bar, or a page with the way back to the one above it. */
+export type PhonePlace = { tab: PhoneTab } | { tab: null; nameKey: string | null; parent: string };
+
+/** The closest page above `pathname` that has a name of its own. */
+function phonePageAbove(pathname: string) {
+    return PHONE_PAGES.filter((page) => pathname.startsWith(`${page.path}/`)).sort((a, b) => b.path.length - a.path.length)[0];
+}
+
+export function phonePlace(pathname: string): PhonePlace {
+    const tab = PHONE_TABS.find((place) => place.href === pathname);
+    if (tab) return { tab: tab.tab };
+    const above = phonePageAbove(pathname);
+    const parent = above?.path ?? "/more";
+    const page = computerOnlyPage(pathname) ?? PHONE_PAGES.find(({ path }) => path === pathname);
+    return { tab: null, nameKey: page?.nameKey ?? above?.inside ?? above?.nameKey ?? null, parent };
+}
+
 /** The names shown under "On the computer" in More: one line per tool, not per route. */
 export const COMPUTER_TOOL_KEYS: readonly string[] = [
     "phone.computer.storeEditor",

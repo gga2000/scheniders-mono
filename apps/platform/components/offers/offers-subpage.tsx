@@ -7,26 +7,26 @@ import { useLanguage } from "@/hooks/use-language";
 import { cn } from "@/lib/utils";
 import { CARD, QUIET_BTN } from "./offers-ui";
 
-/** The frame of a page under «العروض»: its picture, title, way back and actions. */
+/** The frame of a page under «العروض»: its picture, title, way back and actions. A phone has the title and the way back in its top bar. */
 export function OffersSubpage({ icon: Icon, title, subtitle, actions, testId, children }: { icon: LucideIcon; title: string; subtitle: string; actions?: ReactNode; testId: string; children: ReactNode }) {
     const { t } = useLanguage();
     return (
-        <div className="min-h-screen w-full px-6 pb-8 pt-4" data-testid={testId}>
+        <div className="min-h-screen w-full px-6 pb-8 pt-4 max-md:px-4 max-md:pt-1" data-testid={testId}>
             <div className="flex w-full flex-col gap-6">
                 <header className="flex flex-wrap items-center justify-between gap-4">
                     <div className="flex items-center gap-4">
-                        <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-[#EFFF00] text-[#121212] ring-1 ring-[#121212]/10" aria-hidden="true">
+                        <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-[#EFFF00] text-[#121212] ring-1 ring-[#121212]/10 max-md:hidden" aria-hidden="true">
                             <Icon className="h-6 w-6" />
                         </span>
                         <div className="flex flex-col gap-1">
-                            <h1 className="text-left text-[32px] font-black leading-tight tracking-[-0.03em] text-foreground">{title}</h1>
+                            <h1 className="text-left text-[32px] font-black leading-tight tracking-[-0.03em] text-foreground max-md:hidden">{title}</h1>
                             <p className="text-left text-sm text-muted" dir="auto">
                                 {subtitle}
                             </p>
                         </div>
                     </div>
                     <div className="flex flex-wrap items-center gap-3">
-                        <Link href="/offers" className={cn(QUIET_BTN, "bg-[var(--card-bg)]")}>
+                        <Link href="/offers" className={cn(QUIET_BTN, "bg-[var(--card-bg)] max-md:hidden")}>
                             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
                             {t("offers.cd.back")}
                         </Link>

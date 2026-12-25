@@ -56,8 +56,6 @@ export function PhoneMorePage() {
 
     return (
         <div data-testid="phone-more" dir={dir} className={cn(balooArabic.variable, "space-y-6 px-4 pb-6 pt-1")}>
-            <h1 className={cn(PHONE_DISPLAY, "text-[30px] font-bold leading-tight text-foreground")}>{t("phone.more.title")}</h1>
-
             <section className="flex items-center gap-4 rounded-[28px] p-5 text-white" style={{ background: PHONE_LOOK.ink }}>
                 <span className="grid h-14 w-14 shrink-0 place-items-center rounded-full text-xl font-extrabold" style={{ background: PHONE_LOOK.gold, color: PHONE_LOOK.ink }}>
                     {name.charAt(0).toUpperCase()}

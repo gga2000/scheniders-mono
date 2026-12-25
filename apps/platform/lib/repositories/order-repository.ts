@@ -682,6 +682,15 @@ export const orderRepository = {
     },
 
     /**
+     * Every live order in one status, whatever day it arrived: the orders a
+     * phone opens one after another (hooks/use-order-run.ts). Paged like
+     * findInTransit.
+     */
+    async findWaiting(tenantId: string, status: Order["status"]): Promise<Order[]> {
+        return withRiskData(supabase, tenantId, await readAllInStatus(tenantId, [status]));
+    },
+
+    /**
      * The orders behind the parcels get_cash_on_the_road names (lib/finance/
      * cash-on-the-road.ts), in the list columns and without the trust join,
      * whatever day they arrived. The database decides which parcels are on the

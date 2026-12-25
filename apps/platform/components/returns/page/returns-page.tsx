@@ -248,10 +248,10 @@ export function ReturnsPage({ initialOrder = "" }: { /** An order number to star
     const laneState = prime.failed ? "failed" : (prime.connected || !prime.checked) && !lanes ? "loading" : "ready";
 
     return (
-        <div className="bidi-text flex h-full min-h-0 flex-col gap-4 p-6 md:p-8">
+        <div className="bidi-text flex h-full min-h-0 flex-col gap-4 p-6 max-md:px-4 max-md:pt-1 md:p-8">
             <header className="flex flex-wrap items-center gap-3">
                 <div className="min-w-0 flex-1">
-                    <h1 className="text-3xl font-bold tracking-tight text-foreground">{t("returnsPage.title")}</h1>
+                    <h1 className="text-3xl font-bold tracking-tight text-foreground max-md:hidden">{t("returnsPage.title")}</h1>
                     <p className="mt-1 text-sm text-muted">{t("returnsPage.sub")}</p>
                 </div>
                 <div className="flex items-center gap-2 max-md:w-full max-md:flex-col max-md:items-stretch">
