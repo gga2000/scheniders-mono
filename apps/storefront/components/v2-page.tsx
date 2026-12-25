@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { cookies, headers } from "next/headers";
 import { RenderPage, toSectionTenant, withFindingSections } from "@scheniders/sections";
+import { ClipPlayerLoader } from "@scheniders/sections/helpers/clip-player-loader";
 import {
   assignAbArm,
   evaluateSegments,
@@ -213,6 +214,7 @@ export async function V2Page({
       {road && !SAYS_ROAD_ITSELF.has(String(runtime.page_id)) ? (
         <RoadNotice settings={road} governorate={govRaw} locale={resolvedLocale} ordered={runtime.page_id === "checkout_success"} bar />
       ) : null}
+      {(renderCtx.product?.clip || renderCtx.products.some((p) => p.clip)) && <ClipPlayerLoader />}
       {Object.keys(abArms).length > 0 && !draftView && (
         <ExperimentBeacon tenantId={renderCtx.tenant.id} arms={abArms} />
       )}

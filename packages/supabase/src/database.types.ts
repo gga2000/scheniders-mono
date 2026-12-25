@@ -7293,6 +7293,7 @@ export type Database = {
           made_to_order: boolean
           occasions: string[]
           gift_addon: boolean
+          clip: Json | null
           brand: string | null
           category_id: string | null
           compare_at_price: number | null
@@ -7358,6 +7359,7 @@ export type Database = {
           made_to_order?: boolean
           occasions?: string[]
           gift_addon?: boolean
+          clip?: Json | null
           brand?: string | null
           category_id?: string | null
           compare_at_price?: number | null
@@ -7423,6 +7425,7 @@ export type Database = {
           made_to_order?: boolean
           occasions?: string[]
           gift_addon?: boolean
+          clip?: Json | null
           brand?: string | null
           category_id?: string | null
           compare_at_price?: number | null
