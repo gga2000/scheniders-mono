@@ -1,3 +1,4 @@
+import { fitInside, UnreadablePhotoError } from "@/lib/product-photos/shrink";
 import { supabase } from "@/lib/supabase";
 import { uploadFile } from "@/lib/upload-file";
 
@@ -12,6 +13,44 @@ export function logoProblem(file: Pick<File, "type" | "size">): LogoProblem | nu
     if (!(LOGO_TYPES as readonly string[]).includes(file.type)) return "type";
     if (file.size > LOGO_MAX_BYTES) return "size";
     return null;
+}
+
+/** The longest side a big logo is made down to: about four times the store header's, and sharp on a printed label. */
+export const LOGO_LONGEST_SIDE = 1024;
+const LOGO_QUALITY = 0.9;
+
+/**
+ * A logo over LOGO_MAX_BYTES, made smaller in the browser rather than turned
+ * away (audit, 25 Dec: a phone photo of the shop's sign, or a print shop's
+ * file, is often bigger). No side longer than LOGO_LONGEST_SIDE, turned the
+ * right way up, transparency kept (WebP; a JPEG stays a JPEG). A file within
+ * the limit comes back as it is. Throws UnreadablePhotoError when the
+ * browser can't open it as a picture.
+ */
+export async function shrinkLogo(file: File): Promise<File> {
+    if (file.size <= LOGO_MAX_BYTES) return file;
+    const picture = await createImageBitmap(file, { imageOrientation: "from-image" }).catch(() => {
+        throw new UnreadablePhotoError();
+    });
+    try {
+        const { width, height } = fitInside(picture, LOGO_LONGEST_SIDE);
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+        const pen = canvas.getContext("2d");
+        if (!pen) throw new UnreadablePhotoError();
+        pen.drawImage(picture, 0, 0, width, height);
+        const type = file.type === "image/jpeg" ? "image/jpeg" : "image/webp";
+        const blob = await new Promise<Blob>((resolve, reject) => {
+            canvas.toBlob((made) => (made ? resolve(made) : reject(new UnreadablePhotoError())), type, LOGO_QUALITY);
+        });
+        // A browser that can't write WebP writes PNG instead: the name says what it wrote.
+        const ext = blob.type === "image/jpeg" ? "jpg" : blob.type === "image/webp" ? "webp" : "png";
+        const base = file.name.replace(/\.[^.]+$/, "") || "logo";
+        return new File([blob], `${base}.${ext}`, { type: blob.type });
+    } finally {
+        picture.close();
+    }
 }
 
 /**

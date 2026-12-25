@@ -131,9 +131,10 @@ export const GUIDE_LINES = {
         ar: "لا تشيل هم شكل المحل هسه. انشره، وبعدين نرجعله سوه ونخليه حلو وعلى ذوقك.",
         en: "Don't worry about how the shop looks yet. Publish it, and later we'll come back and make it beautiful, your way.",
     },
+    // The shop is live from signup (foundation.ts): opening it publishes the merchant's changes.
     "open.confirm": {
-        ar: "هذا محلك. من تفتحه، الزباين يكدرون يشوفونه ويطلبون منه.",
-        en: "This is your shop. Once it's open, customers can see it and order from it.",
+        ar: "هذا محلك، والزباين يكدرون يشوفونه ويطلبون منه من هسه. النشر يوصّلهم تعديلاتك.",
+        en: "This is your shop. Customers can already see it and order from it; publishing brings them your changes.",
     },
     "done.title": {
         ar: "عاشت إيدك! محلك صار مفتوح للناس.",
@@ -151,9 +152,10 @@ export const GUIDE_LINES = {
         ar: "هسه جرب مثل زبون: افتح متجرك واطلب أي شي. الطلب ينكتب تجربة، ما يوصل لأحد وما ينحسب بمبيعاتك.",
         en: "Now try it like a customer: open your shop and order anything. It's marked as a test: it reaches no one and never counts in your sales.",
     },
+    // A shopper's real order can sit in the same list: the stamp tells them apart.
     "fo.confirm": {
-        ar: "هذا طلب تجربة من محلك. أكّده من هنا مثل أي طلب حقيقي.",
-        en: "This is a practice order from your shop. Confirm it here, like a real one.",
+        ar: "هذا طلب تجربة من محلك، تعرفه من ختم «تجربة» اللي عليه. أكّده من هنا مثل أي طلب حقيقي.",
+        en: "This is a practice order from your shop, the one stamped Practice. Confirm it here, like a real one.",
     },
     "fo.whatsapp": {
         ar: "من يوصل طلب، الواتساب يدز للزبون رسالة تأكيد وحده. يضغط تأكيد، الطلب يتأكد بدون ما تتصل.",

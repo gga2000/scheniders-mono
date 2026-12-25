@@ -97,6 +97,14 @@ describe("first-visit offers", () => {
         expect(tourOfferFor("/products/new", {}, plain)).toBeNull();
         expect(tourOfferFor("/customers/07701234567", {}, plain)).toBeNull();
     });
+
+    it("offers the look first on the store editor, which opens on it, then the delivery prices (audit, 25 Dec)", () => {
+        expect(tourOfferFor("/store/edit", {}, plain)?.id).toBe("look");
+        expect(tourOfferFor("/store/edit", { look: { later_at: "x" } }, plain)?.id).toBe("courier");
+        expect(tourOfferFor("/store/edit", { look: { done_at: "x" } }, plain)?.id).toBe("courier");
+        // «دليلك» lists them in their usual order.
+        expect(TOUR_PHASES.findIndex((p) => p.id === "courier")).toBeLessThan(TOUR_PHASES.findIndex((p) => p.id === "look"));
+    });
 });
 
 describe("words", () => {

@@ -10,6 +10,7 @@
 
 import { useState, type ReactNode } from "react";
 import dynamic from "next/dynamic";
+import { useQuery } from "@tanstack/react-query";
 import { AnimatePresence } from "framer-motion";
 import { usePathname, useRouter } from "next/navigation";
 import { useTrialOrderCount } from "@/hooks/use-billing";
@@ -21,6 +22,8 @@ import { toast } from "@/hooks/use-toast";
 import type { DailyStep } from "@/lib/merchant-guide/daily";
 import { firstOrderView, type FirstOrderRecord } from "@/lib/merchant-guide/first-order";
 import type { GuideLocale } from "@/lib/merchant-guide/script";
+import { hasStoreOrder, storeOrderKey } from "@/lib/order-ring";
+import { supabase } from "@/lib/supabase";
 import {
     TOUR_PHASES,
     nextTourStop,
@@ -110,6 +113,18 @@ export function GuideAfterBasics({
 
     const fo = phases.first_order;
     const foView = firstOrderView(fo, null, null, pathname.startsWith("/orders"), now);
+    // A shopper's order still waiting (the count above has only accepted ones) makes the first
+    // order a real one: the practice is not offered on top of it, and the day's step is done.
+    const askWaiting = !fo?.done_at && !ordersQ.isPending && (ordersQ.data ?? 0) === 0;
+    const waitingQ = useQuery({
+        queryKey: storeOrderKey(tenantId),
+        queryFn: () => hasStoreOrder(supabase, tenantId),
+        enabled: askWaiting,
+        staleTime: 60_000,
+    });
+    const realOrder = (ordersQ.data ?? 0) > 0 || waitingQ.data === true;
+    // Until both answers are in, nothing about the first order is offered (a failed read counts as none, as the count always has).
+    const ordersKnown = !ordersQ.isPending && !(askWaiting && waitingQ.isPending);
     const active = phasesShown.find((p) => tourActive(phases[p.id]) && (!onTill || p.id === "till"));
     const activeStops = active ? phaseStops(active, facts) : [];
     const walking = active && nextTourStop(activeStops, phases[active.id]) ? active : null;
@@ -123,8 +138,8 @@ export function GuideAfterBasics({
         tenantId,
         userId,
         openedAt,
-        done: { order: !!fo?.done_at || (ordersQ.data ?? 0) > 0, delivery: tourOf("courier"), look: tourOf("look") },
-        loading: ordersQ.isPending,
+        done: { order: !!fo?.done_at || realOrder, delivery: tourOf("courier"), look: tourOf("look") },
+        loading: !ordersKnown,
         // Which stops the Prime tour has isn't known until Prime answers; one left open counts as being walked meanwhile.
         busy: tourActive(fo) || walking !== null || (!primeKnown && tourActive(phases.prime)),
     });
@@ -174,7 +189,7 @@ export function GuideAfterBasics({
 
     const onPage = (): ReactNode => {
         // 1. First order, in progress or offered on Orders.
-        if (!onTill && (tourActive(fo) || (!holdOffers && foView.kind === "offer"))) {
+        if (!onTill && (tourActive(fo) || (!holdOffers && foView.kind === "offer" && ordersKnown && !realOrder))) {
             return (
                 <GuideFirstOrder
                     tenantId={tenantId}

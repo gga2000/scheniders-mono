@@ -30,7 +30,7 @@ export const ar: Record<string, string> = {
     "guide.shop.logoPick": "اسحب اللوگو هنا، لو اضغط واختاره",
     "guide.shop.logoChange": "اضغط حتى تغيّره",
     "guide.shop.nameLogos": "ما عندك لوگو؟ اختار واحد من اسمك",
-    "guide.shop.logoRules": "PNG لو JPG لو WEBP، أقل من 2 ميگا",
+    "guide.shop.logoRules": "PNG لو JPG لو WEBP",
     "guide.shop.logoUploading": "دا نرفع…",
     "guide.shop.logoType": "هذا مو صورة. اختار PNG لو JPG لو WEBP.",
     "guide.shop.logoSize": "اللوگو أكبر من 2 ميگا. اختار وحدة أصغر.",
