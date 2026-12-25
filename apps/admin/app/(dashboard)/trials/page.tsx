@@ -85,7 +85,7 @@ function trialDayLabel(
   if (lang === "ar") {
     if (is_expired) return days === 0 ? "التجربة خلصت اليوم" : `التجربة خلصت قبل ${daysAr(-days)}`;
     if (days === 0) return "تخلص اليوم";
-    if (days === 1) return "تخلص باچر";
+    if (days === 1) return "تخلص باجر";
     return `باقي ${daysAr(days)}`;
   }
   if (is_expired) {

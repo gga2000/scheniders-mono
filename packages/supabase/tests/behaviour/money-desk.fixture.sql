@@ -16,3 +16,6 @@ ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT EXECUTE ON FUNCTIONS TO anon, au
 
 -- As live: the admin app reads these with the service role.
 GRANT SELECT ON public.tenants, public.wallet_transactions, public.wallet_topup_requests TO service_role;
+
+-- Live since 20261116; the close names who closed the day by it.
+ALTER TABLE public.admin_users ADD COLUMN IF NOT EXISTS display_name text;

@@ -1,7 +1,6 @@
-import { createClient } from "@supabase/supabase-js";
-import { supabaseServerFetch } from "@scheniders/shared/supabase-fetch";
-import { env } from "./env";
+import { createSupabaseServiceClient } from "./supabase-server";
 import type { SendTemplateResult } from "./interakt";
+import { WHATSAPP_UNDELIVERABLE } from "./orders/whatsapp-unsent";
 import { writeOrReport } from "./write-or-report";
 import {
     SHOP_DAILY_CAP_REACHED,
@@ -11,11 +10,8 @@ import {
     SHOP_WHATSAPP_PAUSED,
 } from "./whatsapp-wallet";
 
-const supabaseAdmin = createClient(
-    env.NEXT_PUBLIC_SUPABASE_URL,
-    env.SUPABASE_SERVICE_ROLE_KEY || env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
-    { global: { fetch: supabaseServerFetch() } },
-);
+let _supabaseAdmin: ReturnType<typeof createSupabaseServiceClient> | null = null;
+const supabaseAdmin = () => (_supabaseAdmin ??= createSupabaseServiceClient());
 
 export interface WhatsAppFailureMetadata {
     needs_attention: true;
@@ -59,6 +55,9 @@ export function categorizeWhatsAppFailure(
     } else if (msg.includes("sufficient balance") || msg.includes("recharge your wallet")) {
         reason = "whatsapp_wallet_empty";
         notePrefix = "ما اندزت رسالة واتساب: الخدمة واكفة من عدنا، مو من محفظتك. أكّد الطلب يدوياً من واتسابك";
+    } else if (msg.includes("undeliverable")) {
+        reason = WHATSAPP_UNDELIVERABLE;
+        notePrefix = "ما وصلت رسالة الواتساب: رقم الزبون ما يستلم واتساب، اتصل بيه";
     } else if (/phone ?number|country ?code/.test(msg)) {
         reason = "whatsapp_invalid_number";
         notePrefix = "ما اندزت رسالة واتساب: رقم الزبون مو صحيح";
@@ -108,7 +107,7 @@ export async function flagOrderForWhatsAppFailure(
     const flags = categorizeWhatsAppFailure(result, orderId, phone);
 
     // Fetch existing attention_reasons to merge (not overwrite)
-    const { data: current, error: readError } = await supabaseAdmin
+    const { data: current, error: readError } = await supabaseAdmin()
         .from("orders")
         .select("attention_reasons, tenant_id")
         .eq("id", orderUuid)
@@ -124,7 +123,7 @@ export async function flagOrderForWhatsAppFailure(
     const merged = [...new Set([...existing, ...flags.attention_reasons])];
 
     const flagged = await writeOrReport(
-        supabaseAdmin
+        supabaseAdmin()
             .from("orders")
             .update({
                 needs_attention: true,
@@ -145,7 +144,7 @@ export async function flagOrderForWhatsAppFailure(
  * Preserves non-WhatsApp attention_reasons (e.g., high_risk_customer, delivery_*).
  */
 export async function clearWhatsAppFailureFlags(orderUuid: string): Promise<void> {
-    const { data: current, error: readError } = await supabaseAdmin
+    const { data: current, error: readError } = await supabaseAdmin()
         .from("orders")
         .select("attention_reasons")
         .eq("id", orderUuid)
@@ -160,7 +159,7 @@ export async function clearWhatsAppFailureFlags(orderUuid: string): Promise<void
     const remaining = existing.filter(r => !r.startsWith("whatsapp_"));
 
     await writeOrReport(
-        supabaseAdmin
+        supabaseAdmin()
             .from("orders")
             .update({
                 needs_attention: remaining.length > 0,

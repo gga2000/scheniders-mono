@@ -63,6 +63,11 @@ INSERT INTO public.admin_activity_logs (admin_user_id, tenant_id, action, detail
     ('a0000000-0000-4000-8000-000000000001', 'b0000000-0000-4000-8000-000000000003', 'extend_subscription',
         '{"days":7}', '2026-11-17 08:00+00');
 
+-- What the shop did itself is not a staff visit: its own renewal switch, its own payment.
+INSERT INTO public.admin_activity_logs (admin_user_id, tenant_id, action, details, created_at) VALUES
+    (NULL, 'b0000000-0000-4000-8000-000000000003', 'auto_renew_toggle', '{"auto_renew":false,"source":"shop_settings"}', '2026-11-17 09:00+00'),
+    (NULL, 'b0000000-0000-4000-8000-000000000003', 'auto_renew_toggle', '{"auto_renew":true,"source":"shop_paid"}', '2026-11-17 10:00+00');
+
 DO $$
 DECLARE
     v jsonb := public.support_staff_visits('b0000000-0000-4000-8000-000000000003');
@@ -102,6 +107,11 @@ BEGIN
         RAISE EXCEPTION 'FAILED: %', current_setting('tt.failures');
     END IF;
 END $$;
+
+-- As the merchant app's server calls it.
+SET LOCAL ROLE service_role;
+SELECT public.support_staff_visits('b0000000-0000-4000-8000-000000000003');
+RESET ROLE;
 
 SELECT 'ALL ASSERTIONS PASSED' AS result;
 

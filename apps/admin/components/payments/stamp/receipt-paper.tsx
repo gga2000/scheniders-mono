@@ -3,7 +3,7 @@
 import { cn } from "@/lib/utils";
 import { formatIQD } from "@/lib/format";
 import { useT } from "@/lib/console-lang";
-import { METHOD_LABEL, type TopupQueueItem } from "@/lib/topup-queue";
+import { METHOD_NAME, type TopupQueueItem } from "@/lib/topup-queue";
 
 /** A receipt that was decided, as the stamped paper needs it. */
 export interface DecidedReceipt extends Pick<TopupQueueItem, "id" | "business_name" | "method" | "transfer_no"> {
@@ -26,7 +26,7 @@ export function ReceiptPaper({ receipt, className }: { receipt: DecidedReceipt; 
   return (
     <div className={cn("drop-shadow-[0_2px_8px_rgb(29_23_21/0.18)]", className)} style={PAPER}>
       <div className="flex h-full flex-col items-end bg-[#fffdf8] px-5 pt-4 text-right text-[#1d1715]" style={{ clipPath: TORN }}>
-        <span className="text-[13px] text-[#1d1715]/65">{METHOD_LABEL[receipt.method]}</span>
+        <span className="text-[13px] text-[#1d1715]/65">{METHOD_NAME[receipt.method]}</span>
         <bdi className="text-[27px] font-extrabold leading-tight tabular-nums">{formatIQD(receipt.amount)}</bdi>
         <bdi title={receipt.business_name ?? undefined} className="name-dir mt-2 max-w-full truncate text-[15px] font-bold">{receipt.business_name ?? t("Shop", "متجر")}</bdi>
         {receipt.transfer_no && <bdi title={receipt.transfer_no} className="max-w-full truncate text-[13px] tabular-nums text-[#1d1715]/65">{receipt.transfer_no}</bdi>}

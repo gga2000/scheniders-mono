@@ -62,7 +62,7 @@ describe("POST /api/wallet-topup-requests/[id]/transfer-number", () => {
     ["bad_number", 400, "A transfer number is 4 to 40 letters and digits"],
     ["already_decided", 409, "This receipt was already decided."],
     ["not_found", 404, "Receipt not found"],
-    ["repeat_needs_super_admin", 403, "This number is on a receipt that was already credited. Only a super admin can change it."],
+    ["repeat_needs_super_admin", 403, "This number is on a receipt that was already added. Only a super admin can change it."],
   ])("turns the database's %s into %i", async (code, status, words) => {
     rpc.mockResolvedValue({ data: { success: false, error: code }, error: null });
     const res = await post({ transfer_no: "12" });

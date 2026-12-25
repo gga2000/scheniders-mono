@@ -7,11 +7,11 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { FileText, SearchX, X } from "lucide-react";
 import { DayFilter } from "@/components/activity/day-filter";
 import { FilterSelect } from "@/components/activity/filter-select";
-import { ShopFilter, type PickedShop } from "@/components/activity/shop-filter";
 import { StepChangeValues } from "@/components/activity/step-change";
 import { LoadError } from "@/components/shared/load-error";
 import { LoadFailedLine } from "@/components/shared/load-failed-line";
 import { EmptyState, PageHead, SkeletonRows, TABLE_HEAD, TONE, ToneChip } from "@/components/shared/kit";
+import { ShopPicker, type PickedShop } from "@/components/shared/shop-picker";
 import { StaleLine } from "@/components/shared/stale-line";
 import { Pager } from "@/components/team/pager";
 import { useAllAdminUsers } from "@/hooks/use-admin-users";
@@ -117,7 +117,9 @@ export function ActivityLog() {
             </option>
           ))}
         </FilterSelect>
-        <ShopFilter
+        <ShopPicker
+          look="filter"
+          clearLabel="Show every shop"
           picked={shop}
           onPick={(next) => {
             setPicked(next);

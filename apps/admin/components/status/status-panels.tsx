@@ -1,22 +1,17 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
-import { BellRing, CheckCircle2, Loader2, Smartphone, Sunrise, Power } from "lucide-react";
-import { EmptyState, IconTile, MeterRow, Panel, ToneChip } from "@/components/shared/kit";
+import { BellRing, CheckCircle2, Loader2, Smartphone, Sunrise, type LucideIcon } from "lucide-react";
+import { EmptyState, IconTile, MAIN_BUTTON, MeterRow, Panel, QUIET_BUTTON, ToneChip, type Tone } from "@/components/shared/kit";
 import { useSupportPush } from "@/hooks/use-support-push";
 import { useConsoleLang, useT } from "@/lib/console-lang";
 import { formatDayTime } from "@/lib/format";
 import { pageNameAr } from "@/lib/admin-menu";
 import { FEW_OPENS, RULE_DAYS, type PageOpenLine, type PageOpenSummary } from "@/lib/page-open-summary";
-import { PARTS, partName, type Part } from "@/lib/system-status";
-import { lastedWords, type Incident } from "@/lib/system-status-board";
+import { factLine, partName } from "@/lib/system-status";
+import { lastedWords, readDetail, type Incident } from "@/lib/system-status-board";
 import { cn } from "@/lib/utils";
-
-const BUTTON =
-  "inline-flex items-center justify-center gap-2 rounded-full border border-[var(--card-border)] bg-[var(--card-bg)] px-3.5 py-1.5 text-sm font-semibold text-foreground transition-colors hover:bg-foreground/5 disabled:opacity-60";
-const DARK_BUTTON =
-  "inline-flex items-center justify-center gap-2 rounded-full bg-[#1E1E1E] px-3.5 py-1.5 text-sm font-semibold text-white transition-colors hover:bg-[#2D2D2D] disabled:bg-foreground/10 disabled:text-foreground/60 dark:bg-white dark:text-[#1E1E1E] dark:disabled:bg-foreground/10 dark:disabled:text-foreground/60";
 
 /** The red stretches of the last 35 days, newest first: open ones on top in red, fixed ones grey. */
 export function IncidentsPanel({ incidents, nowMs }: { incidents: Incident[]; nowMs: number }) {
@@ -34,9 +29,11 @@ export function IncidentsPanel({ incidents, nowMs }: { incidents: Incident[]; no
           {incidents.map((incident) => {
             const open = incident.ended_at === null;
             const started = Date.parse(incident.started_at);
+            const detail = readDetail(incident.detail);
+            const reason = detail ? factLine(detail, lang, started) : incident.fact;
             // A red stretch of orders ends with an order or with its busy hour, so it is never called fixed.
             const meta = open
-              ? `${formatDayTime(incident.started_at, now, lang)} · ${t("still open", "بعده واكف")}`
+              ? `${formatDayTime(incident.started_at, now, lang)} · ${t("still not working", "بعده واكف")}`
               : `${formatDayTime(incident.started_at, now, lang)} · ${t("lasted", "طوّل")} ${lastedWords(started, Date.parse(incident.ended_at ?? incident.started_at), lang)}${incident.part === "orders" ? "" : ` · ${t("fixed", "تصلّح")}`}`;
             return (
               <li key={`${incident.part}-${incident.started_at}`} className="flex items-start gap-3">
@@ -47,12 +44,12 @@ export function IncidentsPanel({ incidents, nowMs }: { incidents: Incident[]; no
                 <div className="min-w-0">
                   <p className="text-sm font-semibold text-foreground">
                     {partName(incident.part, lang)}
-                    {lang === "en" && <span className="font-normal text-foreground/80">, {incident.fact}</span>}
+                    {lang === "en" && reason && <span className="font-normal text-foreground/80">, {reason}</span>}
                   </p>
-                  {/* The reason is stored in English only. */}
-                  {lang === "ar" && incident.fact && (
-                    <p lang="en" className="text-xs text-foreground/80">
-                      {incident.fact}
+                  {/* An old row has its reason in English only. */}
+                  {lang === "ar" && reason && (
+                    <p lang={detail ? "ar" : "en"} className="text-xs text-foreground/80">
+                      {reason}
                     </p>
                   )}
                   <p className="text-xs text-foreground/70">{meta}</p>
@@ -74,181 +71,105 @@ export interface TestAlertTools {
   result: boolean | null;
 }
 
-/** Who hears about a red part, and how: the rules Ali chose (q4), and this device's alerts switch. */
+/** Who hears about a red part, and how: the rules Ali chose (q4), each with its own button, and this device's alerts switch. */
 export function AlertsPanel({ test }: { test?: TestAlertTools }) {
   const t = useT();
   const device = useSupportPush();
-  const deviceOn = device.state === "on";
 
   return (
     <Panel title={t("Who gets the alert", "منو يوصله التنبيه")}>
-      <ul className="space-y-3">
-        <li className="flex items-start gap-3">
-          <IconTile icon={BellRing} tone="red" size="sm" />
-          <div className="min-w-0">
-            <p className="text-sm font-semibold text-foreground">{t("Super admins, on the phone", "السوبر أدمن، عالموبايل")}</p>
-            <p className="text-xs text-foreground/70">
-              {t(
-                "Red only. Once per part per hour, and once when it works again.",
-                "بس الأحمر. مرة وحدة لكل جزء بالساعة، ومرة لمن يرجع يشتغل.",
-              )}
+      <ul className="space-y-4">
+        <AlertRow
+          icon={BellRing}
+          tone="red"
+          title={t("Super admins, on the phone", "السوبر أدمن، عالموبايل")}
+          note={t("Red only. Once per part per hour, and once when it works again.", "بس الأحمر. مرة وحدة لكل جزء بالساعة، ومرة لمن يرجع يشتغل.")}
+        >
+          {test && (
+            <button type="button" className={cn(QUIET_BUTTON, "mt-2")} disabled={test.sending} aria-busy={test.sending} onClick={test.onSend}>
+              {test.sending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+              {t("Send all super admins a test", "دز تجربة لكل السوبر أدمن")}
+            </button>
+          )}
+          {test && test.result !== null && (
+            <p role="status" className={cn("mt-2 text-xs", test.result ? "text-[var(--ink-green)]" : "text-[var(--ink-amber)]")}>
+              {test.result
+                ? t("Sent. It should ring on every super admin's phone within a minute.", "انرسل. لازم يرن على موبايل كل سوبر أدمن خلال دقيقة.")
+                : t("Not sent: no super admin has alerts on a device yet.", "ما انرسل: ولا سوبر أدمن مشغل التنبيهات على جهاز.")}
             </p>
-          </div>
-        </li>
-        <li className="flex items-start gap-3">
-          <IconTile icon={Sunrise} tone="amber" size="sm" />
-          <div className="min-w-0">
-            <p className="text-sm font-semibold text-foreground">{t("Morning brief, at 09:00", "ملخص الصبح، الساعة 9")}</p>
-            <p className="text-xs text-foreground/70">
-              {t(
-                "Yesterday's new shops, orders, sales and money added, today's trials and receipts, and this page in one line.",
-                "متاجر البارحة الجديدة والطلبات والمبيعات والفلوس المضافة، وتجارب اليوم والوصولات، وهالصفحة بسطر واحد.",
-              )}
-            </p>
-          </div>
-        </li>
+          )}
+        </AlertRow>
+        <AlertRow
+          icon={Sunrise}
+          tone="amber"
+          title={t("Morning brief, at 09:00", "ملخص الصبح، الساعة 09:00")}
+          note={t(
+            "Yesterday's new shops, orders, sales and money added, today's trials and receipts, and this page in one line.",
+            "متاجر البارحة الجديدة والطلبات والمبيعات والفلوس المضافة، وتجارب اليوم والوصولات، وهالصفحة بسطر واحد.",
+          )}
+        />
+        <DeviceRow device={device} />
       </ul>
-
-      <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-[var(--card-border)] pt-4">
-        {device.state === "on" || device.state === "off" ? (
-          <button
-            type="button"
-            className={deviceOn ? BUTTON : DARK_BUTTON}
-            disabled={device.busy}
-            onClick={() =>
-              void (deviceOn ? device.turnOff() : device.turnOn()).then(
-                () => toast.success(deviceOn ? t("Alerts off on this device.", "التنبيهات انطفت بهالجهاز.") : t("Alerts on for this device.", "التنبيهات اشتغلت بهالجهاز.")),
-                (error: unknown) => toast.error(error instanceof Error ? error.message : t("Could not change alerts.", "ما كدرنا نغير التنبيهات.")),
-              )
-            }
-          >
-            {device.busy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Smartphone className="h-4 w-4" aria-hidden="true" />}
-            {deviceOn ? t("Alerts on, this device", "التنبيهات شغالة بهالجهاز") : t("Turn on alerts here", "شغّل التنبيهات هنا")}
-          </button>
-        ) : (
-          device.state !== "checking" && (
-            <p className="text-xs text-foreground/70">
-              {device.state === "blocked"
-                ? t("Alerts are blocked for this site in the browser.", "التنبيهات مسدودة لهالموقع بالمتصفح.")
-                : t("This browser cannot get alerts.", "هالمتصفح ما يستلم تنبيهات.")}
-            </p>
-          )
-        )}
-        {test && (
-          <button type="button" className={BUTTON} disabled={test.sending} onClick={test.onSend}>
-            {test.sending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-            {t("Send a test alert", "دز تنبيه تجربة")}
-          </button>
-        )}
-      </div>
-      {test && test.result !== null && (
-        <p role="status" className={cn("mt-2 text-xs", test.result ? "text-[var(--ink-green)]" : "text-[var(--ink-amber)]")}>
-          {test.result
-            ? t("Sent. It should ring on every super admin's phone within a minute.", "انرسل. لازم يرن على موبايل كل سوبر أدمن خلال دقيقة.")
-            : t("Not sent: no super admin has alerts on a device yet.", "ما انرسل: ولا سوبر أدمن مشغل التنبيهات على جهاز.")}
-        </p>
-      )}
     </Panel>
   );
 }
 
-/** Super admins' switch for a part that is off on purpose. */
-export interface SwitchTools {
-  onSwitch: (part: Part, off: boolean, note: string) => void;
-  switching: boolean;
+/** One line of the alerts card: who or what rings, when, and its button under the words. */
+function AlertRow({ icon, tone, title, note, children }: { icon: LucideIcon; tone: Tone; title: string; note: ReactNode; children?: ReactNode }) {
+  return (
+    <li className="flex items-start gap-3">
+      <IconTile icon={icon} tone={tone} size="sm" />
+      <div className="min-w-0">
+        <p className="text-sm font-semibold text-foreground">{title}</p>
+        <p className="text-xs text-foreground/70">{note}</p>
+        {children}
+      </div>
+    </li>
+  );
 }
 
-/**
- * Parts switched off on purpose (grey, never an alert), and the way to switch
- * one off or back on. WhatsApp is off since 14 Dec, on purpose.
- */
-export function OffPanel({
-  off,
-  nowMs,
-  tools,
-}: {
-  off: Array<{ part: Part; off_since: string; note: string }>;
-  nowMs: number;
-  tools?: SwitchTools;
-}) {
-  const lang = useConsoleLang();
+/** This device: whether it rings, said in words, and the button that changes it. */
+function DeviceRow({ device }: { device: ReturnType<typeof useSupportPush> }) {
   const t = useT();
-  const offParts = new Set(off.map((o) => o.part));
-  const canTurnOff = PARTS.filter((p) => !offParts.has(p));
-  const [picked, setPicked] = useState<Part | "">("");
-  const [note, setNote] = useState("");
+  if (device.state === "checking") return null;
+  const on = device.state === "on";
+  const note = {
+    on: t("Alerts are on.", "التنبيهات شغالة."),
+    off: t("Alerts are off.", "التنبيهات مطفية."),
+    blocked: t(
+      "The browser blocks alerts for this site. Allow them in the site's settings, then open the page again.",
+      "المتصفح ساد التنبيهات لهالموقع. اسمح بيها من إعدادات الموقع، وارجع افتح الصفحة.",
+    ),
+    // An iPhone gives alerts only to a page opened from the home screen.
+    unsupported: (
+      <>
+        {t("This browser cannot get alerts.", "هالمتصفح ما يستلم تنبيهات.")}{" "}
+        <span className="pointer-coarse:hidden">
+          {t("Open this page on your phone, add it to the home screen and turn alerts on there.", "افتح الصفحة بموبايلك، ضيفها للشاشة الرئيسية، وشغّل التنبيهات منها.")}
+        </span>
+        <span className="hidden pointer-coarse:inline">
+          {t("Add this page to your home screen, open it from there and turn alerts on.", "ضيف هالصفحة للشاشة الرئيسية، افتحها من هناك، وشغّل التنبيهات.")}
+        </span>
+      </>
+    ),
+  }[device.state];
+  const failed = (error: unknown) => toast.error(error instanceof Error ? error.message : t("Could not change alerts.", "ما كدرنا نغير التنبيهات."));
+  const press = () =>
+    void (on
+      ? device.turnOff().then(() => toast.success(t("Alerts off on this device.", "التنبيهات انطفت بهالجهاز.")), failed)
+      : device.turnOn().then((now) => {
+          if (now) toast.success(t("Alerts on for this device.", "التنبيهات اشتغلت بهالجهاز."));
+        }, failed));
 
   return (
-    <Panel title={t("Off on purpose", "مطفي عن قصد")} aside={<ToneChip tone="grey">{t("No alerts", "بلا تنبيهات")}</ToneChip>}>
-      {off.length === 0 ? (
-        <p className="text-sm text-foreground/70">{t("Every part is watched.", "كل الأجزاء تحت المراقبة.")}</p>
-      ) : (
-        <ul className="space-y-3">
-          {off.map((o) => (
-            <li key={o.part} className="flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <p className="text-sm font-semibold text-foreground">{partName(o.part, lang)}</p>
-                <p className="text-xs text-foreground/70">
-                  {t("Since", "من")} {formatDayTime(o.off_since, new Date(nowMs), lang)}
-                </p>
-                {o.note && <p className="text-xs text-foreground/70">{o.note}</p>}
-              </div>
-              {tools && (
-                <button
-                  type="button"
-                  className={cn(BUTTON, "shrink-0 whitespace-nowrap")}
-                  disabled={tools.switching}
-                  onClick={() => tools.onSwitch(o.part, false, "")}
-                >
-                  <Power className="h-4 w-4" aria-hidden="true" />
-                  {t("Watch again", "رجّع راقبه")}
-                </button>
-              )}
-            </li>
-          ))}
-        </ul>
+    <AlertRow icon={Smartphone} tone="grey" title={t("This device", "هالجهاز")} note={note}>
+      {(on || device.state === "off") && (
+        <button type="button" className={cn(on ? QUIET_BUTTON : MAIN_BUTTON, "mt-2")} disabled={device.busy} aria-busy={device.busy} onClick={press}>
+          {device.busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+          {on ? t("Turn off alerts", "طفي التنبيهات") : t("Turn on alerts", "شغّل التنبيهات")}
+        </button>
       )}
-      {tools && canTurnOff.length > 0 && (
-        <form
-          className="mt-4 grid gap-2 border-t border-[var(--card-border)] pt-4"
-          onSubmit={(event) => {
-            event.preventDefault();
-            if (picked === "") return;
-            tools.onSwitch(picked, true, note.trim());
-            setPicked("");
-            setNote("");
-          }}
-        >
-          <label className="text-xs text-foreground/70" htmlFor="status-off-part">
-            {t("Switch a part off on purpose", "اطفي جزء عن قصد")}
-          </label>
-          <select
-            id="status-off-part"
-            value={picked}
-            onChange={(event) => setPicked(event.target.value as Part | "")}
-            className="rounded-xl border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2 text-sm text-foreground"
-          >
-            <option value="">{t("Pick a part", "اختار جزء")}</option>
-            {canTurnOff.map((part) => (
-              <option key={part} value={part}>
-                {partName(part, lang)}
-              </option>
-            ))}
-          </select>
-          <input
-            value={note}
-            maxLength={200}
-            onChange={(event) => setNote(event.target.value)}
-            placeholder={t("Why, in a few words", "ليش، بكم كلمة")}
-            className="rounded-xl border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2 text-sm text-foreground placeholder:text-foreground/60"
-          />
-          <button type="submit" className={DARK_BUTTON} disabled={picked === "" || tools.switching}>
-            {tools.switching && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-            {t("Switch off", "اطفيه")}
-          </button>
-        </form>
-      )}
-    </Panel>
+    </AlertRow>
   );
 }
 

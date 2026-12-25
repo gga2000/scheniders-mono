@@ -6,14 +6,14 @@
  * table is still complete; the page groups order fees into one line per day.
  */
 
-import { daysAr, formatCount, formatDay, formatDayTime } from "@/lib/format";
+import { daysAr, formatCount, formatDay, formatDayTime, iqdAr } from "@/lib/format";
 import type { ConsoleLang } from "@/lib/console-lang";
 import { dayOf } from "@/lib/baghdad-day";
 import { giftTitle, type GiftKind } from "@/lib/gift-words";
 import { NEEDS_MONEY_REASONS, REMINDER_REASON_WORDS } from "@/lib/needs-money";
 import { planLabel } from "@/types/admin";
 import { CALL_OUTCOMES, CALL_OUTCOME_LABELS, CALL_OUTCOME_LABELS_AR, type CallOutcome } from "@/lib/support";
-import { RECEIPT_QUESTION_LABELS, RECEIPT_QUESTION_TOPICS } from "@/lib/receipt-questions";
+import { RECEIPT_QUESTION_LABELS, RECEIPT_QUESTION_TOPICS } from "@/lib/receipt-question-topics";
 
 const callOutcomeOf = (value: unknown): CallOutcome | null => CALL_OUTCOMES.find((o) => o === value) ?? null;
 
@@ -94,7 +94,7 @@ export function entryWords(entry: TimelineEntry, lang: ConsoleLang = "en"): { ti
   return {
     title: entry.ar?.title ?? entry.title,
     detail: entry.ar ? entry.ar.detail : entry.detail,
-    who: entry.who === AUTOMATIC ? "تلقائي" : entry.who === STAFF ? "موظف" : entry.who,
+    who: whoWords(entry.who, lang),
   };
 }
 
@@ -102,6 +102,19 @@ export function entryWords(entry: TimelineEntry, lang: ConsoleLang = "en"): { ti
 export const AUTOMATIC = "Automatic";
 /** Who wrote a note when neither a name nor a label was kept. */
 const STAFF = "Staff";
+
+/** The labels the database logs a step under when no staff member took it. */
+const NOBODY_AR: Readonly<Record<string, string>> = {
+  [AUTOMATIC]: "تلقائي",
+  [STAFF]: "موظف",
+  "The shop": "المتجر",
+  "Receipt reader": "قارئ الوصولات",
+};
+
+/** Who did a step, in the page's language: a person's name is the same in both. */
+export function whoWords(who: string, lang: ConsoleLang): string {
+  return lang === "ar" ? (NOBODY_AR[who] ?? who) : who;
+}
 
 const CREDIT = new Set(["topup", "top_up", "deposit", "refund"]);
 const DEBIT = new Set(["charge", "debit"]);
@@ -452,7 +465,7 @@ function changeTitleAr(action: string, details: Record<string, unknown> | null):
     }
     case "take_back_topup": {
       const amount = num(d.amount_iqd);
-      return amount === null ? "انسحبت فلوس انضافت بالغلط" : `انسحبت فلوس انضافت بالغلط: ${formatCount(amount)} IQD`;
+      return amount === null ? "انسحبت فلوس انضافت بالغلط" : `انسحبت فلوس انضافت بالغلط: ${iqdAr(amount)}`;
     }
     case "owner_phone_changed":
       return "تغيّر رقم صاحب المتجر";

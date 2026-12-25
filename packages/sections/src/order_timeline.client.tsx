@@ -135,7 +135,8 @@ export function OrderTimelineClient({
               <b data-i18n-field={s.field ? `${s.field}.title_i18n` : ""} className={cn("block text-[15.5px] font-semibold", dark ? "" : "text-bk-ink")} style={dark ? { color: "var(--bk-surface)" } : undefined}>
                 {s.title}
               </b>
-              <span data-i18n-field={s.field ? `${s.field}.body_i18n` : ""}>{s.body}</span>
+              {/* A line of its own, like the title: inline, the step would find no words to read its side from (globals.css). */}
+              <span data-i18n-field={s.field ? `${s.field}.body_i18n` : ""} className="block">{s.body}</span>
             </li>
           ))}
         </ol>

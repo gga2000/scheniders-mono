@@ -286,7 +286,7 @@ function TodayBand({ strip, error, onRetry }: { strip: OrdersStrip | undefined; 
             currentHour={today.hour_now}
             onDark
             height={44}
-            summary={t(`Orders by hour today, ${today.orders} so far`, `الطلبات حسب الساعة اليوم، ${today.orders} لحد الآن`)}
+            summary={t(`Orders by hour today, ${today.orders} so far`, `الطلبات حسب الساعة اليوم، ${today.orders} لحد هسه`)}
           />
         </div>
       </HeroCell>
@@ -368,7 +368,7 @@ function Stream(props: AllOrdersViewProps) {
           </button>
           {props.olderFailed && (
             <p role="alert" className="text-[13px] text-[var(--ink-red)]">
-              {t("Could not load older orders. Press again.", "ما كدرنا نجيب الأقدم. دوس مرة ثانية.")}
+              {t("Could not load older orders. Press again.", "ما كدرنا نجيب الأقدم. اضغط مرة ثانية.")}
             </p>
           )}
         </div>

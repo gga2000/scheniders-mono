@@ -1,7 +1,10 @@
+import { readdirSync, readFileSync } from "node:fs";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   groupPriceList,
   isPriceListPath,
+  PRICE_LIST_LOOKS,
   priceListCodeFromCookie,
   priceListCookieValue,
   priceListEntry,
@@ -72,5 +75,17 @@ describe("the link", () => {
     expect(priceListCodeFromCookie("shop-1", cookie)).toBe("a1b2c3d4e5f6");
     expect(priceListCodeFromCookie("shop-2", cookie)).toBeNull();
     expect(priceListCodeFromCookie("shop-1", "shop-1.<script>")).toBeNull();
+  });
+});
+
+describe("PRICE_LIST_LOOKS", () => {
+  it("are the looks the database keeps: a new one needs a migration first", () => {
+    const migrations = path.resolve(__dirname, "../../supabase/migrations");
+    const kept = readdirSync(migrations)
+      .filter((name) => /^\d{14}_.*\.sql$/.test(name))
+      .sort()
+      .flatMap((name) => /CONSTRAINT price_lists_look_check CHECK \(look IN \(([^)]*)\)/.exec(readFileSync(path.join(migrations, name), "utf8"))?.[1] ?? [])
+      .at(-1);
+    expect([...(kept ?? "").matchAll(/'([a-z]+)'/g)].map((match) => match[1])).toEqual([...PRICE_LIST_LOOKS]);
   });
 });

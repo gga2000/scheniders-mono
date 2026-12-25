@@ -191,7 +191,7 @@ function SupportInbox({ langSwitch }: { langSwitch: ReactNode }) {
                 <p className="text-sm font-medium">
                   {t(
                     "When a merchant presses Help in their app, the conversation shows up here.",
-                    "من يدوس التاجر مساعدة بالتطبيق مالته، المحادثة تطلع هنا.",
+                    "من يضغط التاجر على المساعدة بتطبيقه، المحادثة تطلع هنا.",
                   )}
                 </p>
               </div>
@@ -236,7 +236,7 @@ function SupportInbox({ langSwitch }: { langSwitch: ReactNode }) {
               <SkeletonRows count={6} row="h-9" className="p-4" />
             ) : (
               <div className="flex h-full items-center justify-center p-6 text-center text-sm text-foreground/70">
-                {t("The shop's plan, wallet and orders show here.", "خطة المتجر ومحفظته وطلباته تطلع هنا.")}
+                {t("The shop's plan, wallet and orders show here.", "باقة المتجر ومحفظته وطلباته تطلع هنا.")}
               </div>
             )}
           </div>

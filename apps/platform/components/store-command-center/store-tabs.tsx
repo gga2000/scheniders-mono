@@ -1,6 +1,6 @@
 "use client";
 
-import { LayoutDashboard, Paintbrush, Star, ShoppingCart, MessageCircleQuestion } from "lucide-react";
+import { LayoutDashboard, Paintbrush, Star, ShoppingCart, MessageCircleQuestion, SwatchBook } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/hooks/use-language";
@@ -13,6 +13,7 @@ import { TransitionLink } from "@/components/layout/transition-link";
  */
 const TABS = [
     { key: "nav.storeOverview", href: "/store", icon: LayoutDashboard },
+    { key: "nav.storeLooks", href: "/store/looks", icon: SwatchBook },
     { key: "nav.storeEditor", href: "/store/edit", icon: Paintbrush },
     { key: "nav.reviews", href: "/store/reviews", icon: Star },
     { key: "nav.shopperMessages", href: "/store/questions", icon: MessageCircleQuestion },

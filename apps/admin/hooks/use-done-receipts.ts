@@ -16,7 +16,7 @@ function photoSpot(id: string): ReceiptFlight["from"] | null {
 /**
  * Today's pile: how many receipts everybody decided, the last one decided
  * here, and the ones on their way to it. The count takes a receipt once it
- * lands; the day's own read, made after the decision, holds it already.
+ * lands, whether the day's own read holds it already or was made before it.
  */
 export function useDoneReceipts() {
   const day = useMoneyInDay(null);
@@ -42,12 +42,16 @@ export function useDoneReceipts() {
     setLanded((now) => [...now, receipt]);
   }, []);
 
+  const read = day.dataUpdatedAt;
+  const missing = landed.filter((receipt) => receipt.at > read).length;
+  const early = flights.filter((flight) => flight.receipt.at <= read).length;
+
   return {
     flights,
     stamp,
     land,
     top: landed.at(-1) ?? null,
     /** Null until the day is read. */
-    count: day.data ? receiptsDecided(day.data) + landed.filter((receipt) => receipt.at > day.dataUpdatedAt).length : null,
+    count: day.data ? receiptsDecided(day.data) + missing - early : null,
   };
 }

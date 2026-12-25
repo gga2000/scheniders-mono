@@ -234,6 +234,9 @@ UPDATE public.wallet SET balance_iqd = 6000 WHERE tenant_id = '10000000-0000-400
 SELECT pg_temp.check(NOT EXISTS (SELECT 1 FROM public.qi_auto_refill_due()), 'enough money, nobody due');
 UPDATE public.subscriptions SET current_period_end = now() + interval '10 hours' WHERE tenant_id = '10000000-0000-4000-8000-000000000001';
 SELECT pg_temp.check((SELECT amount_iqd FROM public.qi_auto_refill_due()) = 25000, 'due when 6,000 cannot pay 9,000 + keep 5,000');
+UPDATE public.subscriptions SET auto_renew = false WHERE tenant_id = '10000000-0000-4000-8000-000000000001';
+SELECT pg_temp.check(NOT EXISTS (SELECT 1 FROM public.qi_auto_refill_due()), 'renewal off: the card is not charged for a month nobody takes');
+UPDATE public.subscriptions SET auto_renew = true WHERE tenant_id = '10000000-0000-4000-8000-000000000001';
 -- A move to Team waits, with one extra member bought: the renewal takes 30,000.
 UPDATE public.subscriptions SET pending_plan = 'growth' WHERE tenant_id = '10000000-0000-4000-8000-000000000001';
 INSERT INTO public.tenant_addons (tenant_id, kind, quantity) VALUES ('10000000-0000-4000-8000-000000000001', 'extra_member', 1);

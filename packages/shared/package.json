@@ -48,7 +48,8 @@
     "./car-fit": "./src/car-fit.ts",
     "./focus-trap": "./src/focus-trap.ts",
     "./rolling-digits": "./src/rolling-digits.ts",
-    "./supabase-fetch": "./src/supabase-fetch.ts"
+    "./supabase-fetch": "./src/supabase-fetch.ts",
+    "./look-shop": "./src/look-shop.ts"
   },
   "scripts": {
     "test": "vitest run"

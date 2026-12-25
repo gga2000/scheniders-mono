@@ -403,7 +403,7 @@ export function SchneidersCheckoutForm({ tenantId, whatsappNumber, schneidersCon
             rel="noreferrer"
             className="bento-card bg-white text-bk-ink font-display font-black text-base px-5 py-4 flex items-center justify-center gap-2 hover:translate-y-[1px] hover:translate-x-[1px] hover:shadow-none active:translate-y-[2px] active:translate-x-[2px] transition-all rounded-xl uppercase tracking-tight"
           >
-            <WhatsAppIcon className="w-5 h-5 text-bk-success-mark" />
+            <WhatsAppIcon shadow className="w-5 h-5 text-bk-success-mark" />
             Place Order via WhatsApp Instead
           </a>
         </>

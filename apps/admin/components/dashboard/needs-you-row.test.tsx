@@ -9,9 +9,10 @@ import type { SupportTask } from "@/lib/support";
  * zeros say that nothing waits.
  */
 
-const reads = vi.hoisted(() => ({ role: "super_admin" as string | null, receipts: {}, calls: {}, money: {}, status: {} }));
+const reads = vi.hoisted(() => ({ role: "super_admin" as string | null, receipts: {}, work: {}, calls: {}, money: {}, status: {} }));
 vi.mock("@/hooks/use-admin-auth", () => ({ useAdminAuth: () => ({ role: reads.role }) }));
 vi.mock("@/hooks/use-receipts-queue", () => ({ useReceiptsQueue: () => reads.receipts }));
+vi.mock("@/components/layout/bell/use-bell-work", () => ({ useBellWork: () => reads.work }));
 vi.mock("@/hooks/use-support-cases", () => ({ useSupportTasks: () => reads.calls }));
 vi.mock("@/hooks/use-needs-money", () => ({ useNeedsMoney: () => reads.money }));
 vi.mock("@/hooks/use-system-status", () => ({ useSystemStatus: () => reads.status }));
@@ -33,6 +34,7 @@ const text = () => renderToStaticMarkup(createElement(NeedsYouRow)).replace(/<[^
 beforeEach(() => {
   reads.role = "super_admin";
   reads.receipts = landed([{ created_at: ago(30) }, { created_at: ago(125) }]);
+  reads.work = landed({ receipts: { count: 2, mine: 0, again: 0, items: [] } });
   reads.calls = landed({ me: "noor", tasks: [task(ago(60), "noor"), task(ago(5), "karrar"), task(ago(5), null), task(ago(-60), "noor")] });
   reads.money = landed({ shops: [{ reasons: ["locked", "debt"] }, { reasons: ["debt"] }] });
   reads.status = landed(board(["down", "ok"]));
@@ -43,6 +45,13 @@ describe("NeedsYouRow", () => {
     expect(text()).toMatch(/2 Receipts to check Oldest 2 h ago 3 Late calls The whole team&#x27;s 1 Shops locked Not paid 1 System parts down/);
     const html = renderToStaticMarkup(createElement(NeedsYouRow));
     for (const href of ["/payments", "/support?view=today", "/payments?tab=needs-money", "/status"]) expect(html).toContain(`href="${href}"`);
+  });
+
+  it("counts the receipts added by themselves with the ones that wait", () => {
+    reads.work = landed({ receipts: { count: 5, mine: 0, again: 3, items: [] } });
+    expect(text()).toContain("5 Receipts to check Oldest 2 h ago");
+    reads.receipts = landed([]);
+    expect(text()).toContain("3 Receipts to check Added by themselves, look again");
   });
 
   it("counts only their own late calls for support staff", () => {

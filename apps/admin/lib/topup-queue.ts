@@ -1,10 +1,10 @@
 import { z } from "zod";
 import { supportClockStart, supportWaitMinutes } from "@scheniders/shared/support-hours";
 import { lockedBecause } from "@/lib/billing-lock-label";
-import { RECEIPT_QUESTION_TOPICS } from "@/lib/receipt-questions";
+import { RECEIPT_QUESTION_TOPICS } from "@/lib/receipt-question-topics";
 import { STAFF_REASON_MIN, STAFF_REASON_TOO_SHORT, staffReasonLetters } from "@/lib/billing-lock-tools";
 import type { ConsoleLang } from "@/lib/console-lang";
-import { formatDay, formatIQD } from "@/lib/format";
+import { formatDay, formatIQD, iqdAr, spanWords } from "@/lib/format";
 import { staffRequestIdSchema } from "@/lib/staff-reason";
 import { planLabel } from "@/types/admin";
 
@@ -17,6 +17,9 @@ import { planLabel } from "@/types/admin";
 
 /** The console's cache key for the queue (the page and the bell share it). */
 export const TOPUP_QUEUE_KEY = ["admin", "wallet-topup-requests"] as const;
+
+/** How a shop paid us, by the app's own name in both languages. */
+export const METHOD_NAME = { zain_cash: "Zain Cash", qi_card: "Qi Card" } as const;
 
 /** The least a shop's own transfer may be approved for: the merchant app's top-up minimum. */
 export const TOPUP_MIN_IQD = 1_000;
@@ -93,7 +96,7 @@ export const topupQueueRowSchema = z.object({
    * nobody checking, no transfer number and no notes, so the page and the bell
    * keep working in between.
    */
-  /** The shop owner's phone (tenants.contact_phone), for "Ask the shop". */
+  /** The shop owner's phone (tenants.contact_phone), for a message to them. */
   contact_phone: z.string().nullable().default(null),
   /** Who said "I'll check it", and when (wallet_topup_checks). */
   claimed_by: z.string().uuid().nullable().default(null),
@@ -181,10 +184,10 @@ export function lockedChip(
     if (row.billing.renewal_off) return `${why} · التجديد مطفي، فهاي الدفعة وحدها ما تفتحه`;
     if (row.tenant_status === "limited") {
       return owed > 0
-        ? `${why} · متوقف مؤقتاً؛ يحتاج ${formatIQD(owed)}، وبعدين ينفتح أول ما ينشال الإيقاف`
+        ? `${why} · متوقف مؤقتاً؛ يحتاج ${iqdAr(owed)}، وبعدين ينفتح أول ما ينشال الإيقاف`
         : `${why} · متوقف مؤقتاً، ينفتح أول ما ينشال الإيقاف`;
     }
-    return owed > 0 ? `${why} · يحتاج ${formatIQD(owed)} حتى ينفتح` : `${why} · هاي الدفعة تفتحه`;
+    return owed > 0 ? `${why} · يحتاج ${iqdAr(owed)} حتى ينفتح` : `${why} · هاي الدفعة تفتحه`;
   }
   if (row.billing.renewal_off) return `${why} · renewal off, so this payment alone does not open it`;
   if (row.tenant_status === "limited") {
@@ -202,9 +205,9 @@ export function lockedChip(
 export function billingLine(row: Pick<TopupQueueRow, "billing" | "balance_iqd">, lang: ConsoleLang = "en"): string {
   const plan = row.billing?.plan;
   if (lang === "ar") {
-    const ar = [!plan ? "ماكو خطة" : plan === "internal" ? "Internal (بلا رسوم)" : `خطة ${planLabel(plan)}`];
-    if (row.billing) ar.push(`الدفعة الجاية ${formatIQD(row.billing.price_iqd)}`);
-    ar.push(`المحفظة ${formatIQD(row.balance_iqd)}`);
+    const ar = [!plan ? "ماكو باقة" : plan === "internal" ? "Internal (بلا رسوم)" : `باقة ${planLabel(plan)}`];
+    if (row.billing) ar.push(`الدفعة الجاية ${iqdAr(row.billing.price_iqd)}`);
+    ar.push(`المحفظة ${iqdAr(row.balance_iqd)}`);
     return ar.join(" · ");
   }
   const parts = [!plan ? "No plan" : plan === "internal" ? planLabel(plan) : `${planLabel(plan)} plan`];
@@ -249,19 +252,10 @@ export function topupWarnings(
   return warnings;
 }
 
-function waitWords(minutes: number, lang: ConsoleLang): string {
-  const [min, h] = lang === "ar" ? ["د", "س"] : ["min", "h"];
-  if (minutes < 60) return `${minutes} ${min}`;
-  const hours = Math.floor(minutes / 60);
-  const rest = minutes % 60;
-  return rest === 0 ? `${hours} ${h}` : `${hours} ${h} ${rest} ${min}`;
-}
-
 /**
- * How long a receipt has waited for the team, in minutes of support hours
- * (9 AM to midnight Baghdad, as a support chat): one sent at night starts
- * waiting at 9 AM. The chip turns amber at 5 minutes and red at 15
- * (lib/wait-tone.ts).
+ * How long a receipt has waited for the team, as a support chat: one sent at
+ * night starts waiting at 9 AM Baghdad. The chip turns amber at 5 minutes and
+ * red at 15 (lib/wait-tone.ts).
  */
 export function receiptWait(createdAt: string, nowMs: number, lang: ConsoleLang = "en"): { minutes: number; label: string } {
   const sentMs = Date.parse(createdAt);
@@ -269,7 +263,7 @@ export function receiptWait(createdAt: string, nowMs: number, lang: ConsoleLang 
   const ar = lang === "ar";
   if (nowMs < supportClockStart(sentMs)) return { minutes, label: ar ? "ينتظر من 9 الصبح" : "Waits from 9 AM" };
   if (minutes < 1) return { minutes, label: ar ? "هسه وصل" : "Just in" };
-  return { minutes, label: ar ? `ينتظر ${waitWords(minutes, lang)}` : `Waiting ${waitWords(minutes, lang)}` };
+  return { minutes, label: `${ar ? "ينتظر" : "Waiting"} ${spanWords(minutes, lang)}` };
 }
 
 /**
@@ -298,6 +292,24 @@ export const TRANSFER_NO_TYPED_MAX = 80;
  * cleans and checks it, and logs a change.
  */
 export const transferNoSchema = z.object({ transfer_no: z.string().max(TRANSFER_NO_TYPED_MAX) });
+
+/** What the database refuses about a transfer number: the route answers with `words`, and an Arabic page says `ar`. */
+export const TRANSFER_NO_REFUSALS: Record<string, { status: number; words: string; ar: string }> = {
+  bad_number: { status: 400, words: "A transfer number is 4 to 40 letters and digits", ar: "رقم التحويل من 4 إلى 40 حرف ورقم." },
+  repeat_needs_super_admin: {
+    status: 403,
+    words: "This number is on a receipt that was already added. Only a super admin can change it.",
+    ar: "هالرقم على وصل انضاف من قبل. بس السوبر أدمن يكدر يغيره.",
+  },
+  already_decided: { status: 409, words: "This receipt was already decided.", ar: "هذا الوصل انحسم من قبل." },
+  not_found: { status: 404, words: "Receipt not found", ar: "ما لكينا هذا الوصل." },
+};
+
+/** The route's words for a transfer number it did not save, in the page's language. */
+export function transferRefusalWords(words: string, lang: ConsoleLang): string {
+  const known = Object.values(TRANSFER_NO_REFUSALS).find((refusal) => refusal.words === words);
+  return lang === "ar" && known ? known.ar : words;
+}
 
 const OUTCOME_WORDS: Record<NonNullable<TransferRepeat["outcome"]>, string> = { approved: "approved", rejected: "refused" };
 
@@ -333,7 +345,7 @@ export function transferRepeatLines(
       const shop = other.business_name ?? "متجر";
       const shopNo = other.display_id ? ` ${KEEP_HASH}#${other.display_id}` : "";
       const state = other.outcome ? states[other.outcome] : "ينتظر";
-      const after = `، ${formatDay(other.created_at, now, "ar")}، ${state}${other.same_shop ? "" : ". شوفه قبل لا تضيف فلوس."}`;
+      const after = `، ${formatDay(other.created_at, now, "ar")}، ${state}${other.same_shop ? "" : ". شوفه قبل ما تضيف فلوس."}`;
       return { otherShop: !other.same_shop, intro, shop, shopNo, after, text: `${intro}${shop}${shopNo}${after}` };
     });
   }
@@ -373,6 +385,8 @@ export type RepeatReceiptAnswer = z.infer<typeof repeatReceiptAnswerSchema>;
 export type RepeatSummary = Pick<CreditedRepeat, "id" | "display_id" | "business_name" | "same_transfer_no" | "same_file"> & {
   /** Null when the queue cannot tell (the file match carries no shop id). */
   same_shop: boolean | null;
+  /** When the shop sent the earlier receipt; the database's own answer does not say. */
+  sent_at?: string | null;
 };
 
 /**
@@ -391,6 +405,7 @@ export function creditedRepeatsOf(row: Pick<TopupQueueRow, "same_file" | "transf
       display_id: other.display_id,
       business_name: other.business_name,
       same_shop: other.same_shop,
+      sent_at: other.created_at,
       same_transfer_no: true,
       same_file: false,
     });
@@ -405,6 +420,7 @@ export function creditedRepeatsOf(row: Pick<TopupQueueRow, "same_file" | "transf
         display_id: other.display_id,
         business_name: other.business_name,
         same_shop: null,
+        sent_at: other.created_at,
         same_transfer_no: false,
         same_file: true,
       });
@@ -412,6 +428,13 @@ export function creditedRepeatsOf(row: Pick<TopupQueueRow, "same_file" | "transf
   }
   return [...found.values()];
 }
+
+/**
+ * The repeats that were not credited. The "Already credited" box names the
+ * credited ones to whoever decides, so no second warning says them again.
+ */
+export const notCredited = <T extends { outcome: "approved" | "rejected" | null }>(repeats: readonly T[]): T[] =>
+  repeats.filter((other) => other.outcome !== "approved");
 
 /**
  * The list's mark for a receipt that repeats another one's file or transfer
@@ -434,27 +457,27 @@ export interface RepeatLine {
   text: string;
 }
 
-export function repeatLines(repeats: readonly RepeatSummary[], lang: ConsoleLang = "en"): RepeatLine[] {
-  if (lang === "ar") {
-    return repeats.map((other) => {
-      const why =
-        other.same_transfer_no && other.same_file ? "نفس رقم التحويل ونفس الملف" : other.same_transfer_no ? "نفس رقم التحويل" : "نفس الملف";
-      const intro = `${why} مال وصل انضاف قبل لـ `;
-      const shop = other.business_name ?? "متجر";
-      const shopNo = other.display_id ? ` ${KEEP_HASH}#${other.display_id}` : "";
-      const after = other.same_shop === true ? " (هذا المتجر)" : "";
-      return { id: other.id, intro, shop, shopNo, after, text: `${intro}${shop}${shopNo}${after}` };
-    });
-  }
+export function repeatLines(repeats: readonly RepeatSummary[], now: Date, lang: ConsoleLang = "en"): RepeatLine[] {
+  const ar = lang === "ar";
   return repeats.map((other) => {
-    const why = other.same_transfer_no && other.same_file ? "Same transfer number and same file" : other.same_transfer_no ? "Same transfer number" : "Same file";
-    const intro = `${why} as a receipt already credited to `;
-    const shop = other.business_name ?? "a shop";
-    const shopNo = other.display_id ? ` #${other.display_id}` : "";
-    const after = other.same_shop === true ? " (this shop)" : "";
-    return { id: other.id, intro, shop, shopNo, after, text: `${intro}${shop}${shopNo}${after}` };
+    const [number, file, both] = ar ? ["نفس رقم التحويل", "نفس الملف", "نفس رقم التحويل ونفس الملف"] : ["Same transfer number", "Same file", "Same transfer number and file"];
+    const why = other.same_transfer_no && other.same_file ? both : other.same_transfer_no ? number : file;
+    const sent = other.sent_at ? (ar ? `، انرسل ${formatDay(other.sent_at, now, "ar")}` : `, sent ${formatDay(other.sent_at, now)}`) : "";
+    const parts =
+      other.same_shop === true
+        ? { intro: ar ? `${why} مال وصل ثاني من هذا المتجر` : `${why} as another receipt from this shop`, shop: "", shopNo: "" }
+        : {
+            intro: ar ? `${why} مال وصل ` : `${why} as the receipt from `,
+            shop: other.business_name ?? (ar ? "متجر ثاني" : "another shop"),
+            shopNo: other.display_id ? ` ${ar ? KEEP_HASH : ""}#${other.display_id}` : "",
+          };
+    const after = ar ? `${sent}، وفلوسه انضافت.` : `${sent}. Its money was added.`;
+    return { id: other.id, ...parts, after, text: `${parts.intro}${parts.shop}${parts.shopNo}${after}` };
   });
 }
+
+/** What the shop reads when its receipt was already used; staff may change it before they refuse. The shop's own language is not known, so it is Arabic like the ready messages. */
+export const REPEAT_REFUSAL_AR = "هذا الوصل انضاف من قبل. إذا حولت مرة ثانية، دزلنا وصل التحويل الجديد.";
 
 /** Where shops send the money, and what the printed receipt names (admin_settings 'topup_payment'). */
 export const paymentDetailsSchema = z.object({
@@ -509,6 +532,3 @@ export function alreadyDecidedText(body: unknown, lang: ConsoleLang = "en"): str
   const done = outcome === "approved" ? "approved" : outcome === "rejected" ? "refused" : "decided";
   return `This receipt was already ${done}, so your decision changed nothing.`;
 }
-
-/** The two ways a shop transfers, by their own names in both languages. */
-export const METHOD_LABEL: Record<TopupQueueItem["method"], string> = { zain_cash: "Zain Cash", qi_card: "Qi Card" };
