@@ -82,8 +82,10 @@ export default function RootLayout({
     <html lang="ar" suppressHydrationWarning>
       <head>
         {/* Starts the first-load read (lib/boot) while the page's code downloads:
-            the server reads who the user is and the page's first figures. */}
-        <script dangerouslySetInnerHTML={{ __html: BOOT_SCRIPT }} />
+            the server reads who the user is and the page's first figures.
+            `async type="module"` runs it at once: a plain inline script waits
+            for the stylesheets above it, over a second on a slow link. */}
+        <script async type="module" dangerouslySetInnerHTML={{ __html: BOOT_SCRIPT }} />
         {/* A saved Neon sidebar accent lands on <html> before the first paint. */}
         <script dangerouslySetInnerHTML={{ __html: NAV_ACCENT_SCRIPT }} />
         {/* Preconnect to the Supabase origin so DNS + TLS overlap with JS parse

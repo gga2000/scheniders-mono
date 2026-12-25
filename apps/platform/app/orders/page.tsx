@@ -15,11 +15,14 @@ import { useOrdersPageModel } from "@/components/orders/page/use-orders-page-mod
 import { OrdersPageToolbar } from "@/components/orders/page/orders-page-toolbar";
 import { OrdersPageList } from "@/components/orders/page/orders-page-list";
 import { OrdersPageError } from "@/components/orders/page/orders-page-error";
+import { useDropFirstOrders } from "@/components/orders/page/first-orders";
 import { OrdersPageSkeleton } from "@/components/orders/page/orders-page-skeleton";
 
 export default function OrdersPage() {
     const m = useOrdersPageModel();
     const { isMounted, isReturnsOpen, setIsReturnsOpen, isStockTodayOpen, setIsStockTodayOpen, isScannerOpen, setIsScannerOpen, error, refetch, getConfirmBlockingTwin, t, showDuplicates, handleSplitOrder, workflowTemplates, filteredOrders, duplicateGuard, stockGuard, handleStatusUpdate, guardedBulk, showMapPanel, displayedOrders, isInitialLoading, setSelectedOrderWithFetch } = m;
+
+    useDropFirstOrders(!isInitialLoading);
 
     return (
         <AnimatePresence mode="wait">
