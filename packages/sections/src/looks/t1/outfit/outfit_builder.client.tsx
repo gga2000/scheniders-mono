@@ -9,19 +9,19 @@ import { readsRtl } from "../../../helpers/reading";
 import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
 import { isCutOut } from "../cutout";
-import { OutfitAdd, Money } from "./outfit_add.client";
+import { Fit, posterLines } from "../fit";
+import { Money, OutfitAdd } from "./outfit_add.client";
 import type { Piece } from "./pieces";
 import { outfitString } from "./strings";
 
-/** Plate height over plate width, top to bottom: the three square photos
- *  crop to one body (hem to waist, trouser end to shoe). */
-const RATIOS: Record<number, number[]> = { 1: [1], 2: [0.94, 1.08], 3: [0.9, 1.08, 0.64] };
-/** Which slice of a square photo a plate keeps. */
-const FOCUS: Record<number, string[]> = { 1: ["50% 50%"], 2: ["50% 45%", "50% 0%"], 3: ["50% 45%", "50% 0%", "50% 50%"] };
-
-/** Cut-out pieces are drawn as one dressed figure instead of three plates:
- *  each row's height in figure widths; skin.tsx holds the overlaps. */
+/** Cut-out pieces are drawn as one dressed figure: each row's height in
+ *  figure widths, top to bottom. skin.tsx holds the overlaps. */
 const FIGURE = [0.8, 1, 0.5];
+
+/** Letters in one line of the poster: on a phone it is one or two lines
+ *  over the figure, on a computer a stack of short ones behind it. */
+const PHONE_LINE = 13;
+const WIDE_LINE = 5;
 
 const calm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -34,12 +34,15 @@ function spring(t: number): number {
 }
 const SPRING_SECONDS = 1.15;
 
-/** What a plate fills on a computer and on a phone, for the photo's file. */
-const SWIPED = "(min-width: 1024px) 26vw, 72vw";
-const WHOLE = "(min-width: 1024px) 50vw, 100vw";
-const HALF = "(min-width: 1024px) 24vw, 50vw";
+/** What a photo fills, for the file it loads: the dressed figure, a photo
+ *  with the stage to itself, or one of two or three beside each other. */
+const SIZES = {
+  figure: "(min-width: 1024px) 26vw, 62vw",
+  whole: "(min-width: 1024px) 36vw, 100vw",
+  part: "(min-width: 1024px) 34vw, 58vw",
+};
 
-function Plate({ piece, focus, sizes, first = false, near = false }: { piece: Piece; focus: string; sizes: string; first?: boolean; near?: boolean }) {
+function Photo({ piece, sizes, first = false, near = false }: { piece: Piece; sizes: string; first?: boolean; near?: boolean }) {
   return (
     <Image
       src={piece.image}
@@ -51,7 +54,6 @@ function Plate({ piece, focus, sizes, first = false, near = false }: { piece: Pi
       sizes={sizes}
       unoptimized={!isOptimizableImageHost(piece.image)}
       className="object-cover"
-      style={{ objectPosition: focus }}
     />
   );
 }
@@ -76,17 +78,13 @@ export function OutfitBuilderClient({
   const [spins, setSpins] = useState(0);
   const [near, setNear] = useState(false);
   const scrollers = useRef<Array<HTMLDivElement | null>>([]);
+  const thumbs = useRef<Array<HTMLDivElement | null>>([]);
   const frames = useRef<number[]>([]);
+  // Cut out, the pieces dress one figure; ordinary photos stand side by side.
   const figure = strips.length === FIGURE.length && strips.every((list) => list.every((p) => isCutOut(p.image)));
-  const ratios = figure ? FIGURE : (RATIOS[strips.length] ?? RATIOS[3]);
-  const focus = FOCUS[strips.length] ?? FOCUS[3];
   const chosen = strips.map((list, i) => list[picks[i] ?? 0] ?? list[0]);
   const still = strips.every((list) => list.length < 2);
-  // Two or three photos and nothing to swipe: they fill the space together,
-  // the first one large, instead of standing in rows with empty sides.
-  const set = still && !figure && strips.length > 1;
-  const sizesOf = (row: number) => (!still || figure ? SWIPED : strips.length > 2 && row > 0 ? HALF : WHOLE);
-  const canShuffle = showShuffle && !still;
+  const sizes = figure ? SIZES.figure : strips.length === 1 ? SIZES.whole : SIZES.part;
 
   // Pieces further along a strip load once the first screen is done, so a
   // fast swipe or a shuffle never travels over an empty plate.
@@ -119,9 +117,20 @@ export function OutfitBuilderClient({
     };
   }, [strips]);
 
+  // The chosen piece's small photo stays in sight of its row.
+  useEffect(() => {
+    thumbs.current.forEach((row) => {
+      const on = row?.querySelector<HTMLElement>("[aria-pressed=true]");
+      if (row && on) row.scrollTo({ left: on.offsetLeft - (row.clientWidth - on.offsetWidth) / 2, behavior: calm() ? "auto" : "smooth" });
+    });
+  }, [picks]);
+
   const leftOf = (root: HTMLElement, at: number): number => {
     const plate = root.querySelector<HTMLElement>(`[data-plate="${at}"]`);
-    return plate ? plate.offsetLeft - (root.clientWidth - plate.offsetWidth) / 2 : root.scrollLeft;
+    if (!plate) return root.scrollLeft;
+    // A garment stands in the middle; a photo starts where the line starts.
+    const spare = root.clientWidth - plate.offsetWidth;
+    return plate.offsetLeft - (figure ? spare / 2 : rtl ? spare : 0);
   };
 
   const release = (row: number) => {
@@ -129,16 +138,8 @@ export function OutfitBuilderClient({
     scrollers.current[row]?.style.removeProperty("scroll-snap-type");
   };
 
-  const go = (row: number, at: number) => {
-    const root = scrollers.current[row];
-    const n = strips[row]?.length ?? 0;
-    if (!root || n === 0) return;
-    release(row);
-    root.scrollTo({ left: leftOf(root, (at + n) % n), behavior: calm() ? "auto" : "smooth" });
-  };
-
   // Snapping would fight the spring, so it is off while a strip travels.
-  const spin = (row: number, at: number, delay: number) => {
+  const spin = (row: number, at: number, delay = 0) => {
     const root = scrollers.current[row];
     if (!root) return;
     release(row);
@@ -177,132 +178,153 @@ export function OutfitBuilderClient({
     // A piece at the side comes to the middle; the one in the middle opens.
     if (picks[row] === at) return;
     e.preventDefault();
-    go(row, at);
+    spin(row, at);
   };
 
   const Title = lead ? "h1" : "h2";
-  const vars = {
-    "--rows": strips.length,
-    // The title's length, for the size it can have beside the figure.
-    "--len": Math.max(heading.length, 1),
-    ...(!figure && { "--sum": ratios.reduce((a, b) => a + b, 0) }),
-  } as CSSProperties;
+  const lines = posterLines(heading, PHONE_LINE, 2);
+  const stack = posterLines(heading, WIDE_LINE, 3);
 
   return (
     <section
       data-outfit-builder={strips.length}
-      data-figure={figure || undefined}
-      data-still={still || undefined}
-      data-set={set ? strips.length : undefined}
+      data-lead={lead || undefined}
+      data-shape={figure ? "figure" : "board"}
       aria-label={heading || addLabel}
       className={cn("t1o-builder", rtl ? "[direction:rtl]" : "[direction:ltr]")}
-      style={vars}
+      style={{ "--rows": strips.length, "--lines": lines.length, "--stack": stack.length } as CSSProperties}
     >
-      {heading && (
-        <Title data-i18n-field="heading_i18n" className="t1o-hint font-bk-body">
-          {heading}
-        </Title>
-      )}
-      {strips.map((list, row) => {
-        const many = list.length > 1;
-        const place = { "--row": row + 1, "--r": ratios[row] } as CSSProperties;
-        const plate = { focus: set ? "50% 25%" : focus[row], sizes: sizesOf(row) };
-        // Outside the ends stand the pieces from the other end, so the
-        // strip never shows an empty side. Pictures only: a tap goes there.
-        const ghost = (side: "before" | "after") => {
-          const at = side === "before" ? [list.length - 2, list.length - 1] : [0, 1];
-          return (
-            <div aria-hidden="true" className="t1o-ghosts" data-side={side}>
-              {many &&
-                at.map((i) => {
-                  const n = (i + list.length) % list.length;
-                  return (
-                    <span key={i} className="t1o-plate t1o-ghost" onClick={() => go(row, n)}>
-                      <Plate piece={list[n]} {...plate} near={near} />
-                    </span>
-                  );
-                })}
-            </div>
-          );
-        };
-        return (
-          <div
-            key={row}
-            ref={(el) => {
-              scrollers.current[row] = el;
-            }}
-            role="group"
-            aria-label={outfitString("row", locale, { n: row + 1 })}
-            className="t1o-strip"
-            data-strip={row}
-            style={place}
-            onPointerDown={() => release(row)}
-            onWheel={() => release(row)}
-          >
-            {ghost("before")}
-            {list.map((p, at) => (
-              <StoreLink
-                key={p.id}
-                href={p.href}
-                data-plate={at}
-                data-on={picks[row] === at}
-                draggable={false}
-                onClick={bring(row, at)}
-                className="t1o-plate t1o-live"
-              >
-                <Plate piece={p} {...plate} first={lead && at === 0} near={near} />
-              </StoreLink>
-            ))}
-            {ghost("after")}
-          </div>
-        );
-      })}
-      {figure && <span aria-hidden="true" className="t1o-veil" />}
-      <div className="t1o-cells">
-      {chosen.map((p, row) => (
-        <div key={row} className="t1o-cell">
-          <div className="min-w-0" aria-live="polite">
-            <p key={p.id} data-i18n-field className="t1o-cell-name font-bk-display">
-              {p.name}
-            </p>
-            <p className="t1o-cell-price font-bk-body">
-              <Money amount={p.price} locale={locale} />
-              {p.sizes.length > 0 && (
-                <span className="t1o-cell-sizes">
-                  {p.sizes.map((s) => (
-                    <bdi key={s}>{s}</bdi>
-                  ))}
-                </span>
-              )}
-            </p>
-          </div>
-          {(strips[row]?.length ?? 0) > 1 && (
-            <div className="t1o-arrows">
-              {([-1, 1] as const).map((d) => (
-                <button
-                  key={d}
-                  type="button"
-                  aria-label={outfitString(d < 0 ? "prev" : "next", locale)}
-                  onClick={() => go(row, (picks[row] ?? 0) + d)}
-                >
-                  <MaterialIcon name={d < 0 === rtl ? "arrow_forward" : "arrow_back"} className="text-xl" />
-                </button>
+      <div className="t1o-stage">
+        {heading && (
+          <Title className="t1o-poster font-bk-display">
+            <span className="t1o-poster-lines">
+              {lines.map((line, i) => (
+                <Fit key={i} text={line} field={lines.length === 1 ? "heading_i18n" : undefined} />
               ))}
-            </div>
+            </span>
+            <span className="t1o-poster-stack">
+              {stack.map((line, i) => (
+                <Fit key={i} text={line} ghost />
+              ))}
+            </span>
+          </Title>
+        )}
+        <div className="t1o-figure">
+          <div className="t1o-strips">
+            {figure && <i aria-hidden="true" className="t1o-floor" />}
+            {strips.map((list, row) => {
+              // Outside the ends stand the pieces from the other end, so the
+              // strip never shows an empty side. Pictures only.
+              const ghost = (side: "before" | "after") => {
+                const n = side === "before" ? list.length - 1 : 0;
+                return (
+                  <span aria-hidden="true" className="t1o-ghosts" data-side={side}>
+                    {list.length > 1 && (
+                      <span className="t1o-plate" onClick={() => spin(row, n)}>
+                        <Photo piece={list[n]} sizes={sizes} near={near} />
+                      </span>
+                    )}
+                  </span>
+                );
+              };
+              return (
+                <div
+                  key={row}
+                  ref={(el) => {
+                    scrollers.current[row] = el;
+                  }}
+                  role="group"
+                  aria-label={outfitString("row", locale, { n: row + 1 })}
+                  className="t1o-strip"
+                  data-strip={row}
+                  data-many={list.length > 1 || undefined}
+                  style={{ "--row": row + 1, "--r": FIGURE[row] } as CSSProperties}
+                  onPointerDown={() => release(row)}
+                  onWheel={() => release(row)}
+                >
+                  {ghost("before")}
+                  {list.map((p, at) => (
+                    <StoreLink
+                      key={p.id}
+                      href={p.href}
+                      data-plate={at}
+                      data-on={picks[row] === at}
+                      draggable={false}
+                      onClick={bring(row, at)}
+                      className="t1o-plate t1o-live"
+                    >
+                      <Photo piece={p} sizes={sizes} first={lead && at === 0} near={near} />
+                    </StoreLink>
+                  ))}
+                  {ghost("after")}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+      <div className="t1o-panel font-bk-body">
+        <div className="t1o-rows">
+          {chosen.map((p, row) => {
+            const list = strips[row] ?? [];
+            return (
+              <div key={row} className="t1o-row">
+                <div aria-live="polite" className="t1o-who">
+                  <StoreLink key={p.id} href={p.href} data-i18n-field className="t1o-name">
+                    {p.name}
+                  </StoreLink>
+                  <span className="t1o-cost">
+                    <Money amount={p.price} locale={locale} className="t1o-price" />
+                    {list.length > 1 && (
+                      <button type="button" onClick={() => spin(row, ((picks[row] ?? 0) + 1) % list.length)} aria-label={outfitString("next", locale)} className="t1o-next">
+                        <MaterialIcon name="swap_horiz" className="text-xl" />
+                      </button>
+                    )}
+                  </span>
+                </div>
+                {list.length > 1 ? (
+                    <div
+                      ref={(el) => {
+                        thumbs.current[row] = el;
+                      }}
+                      className="t1o-thumbs"
+                    >
+                      {list.map((x, at) => (
+                        <button key={x.id} type="button" aria-pressed={picks[row] === at} aria-label={x.name} onClick={() => spin(row, at)}>
+                          <Image
+                            src={x.image}
+                            alt=""
+                            fill
+                            sizes="120px"
+                            unoptimized={!isOptimizableImageHost(x.image)}
+                            className={isCutOut(x.image) ? "object-contain" : "object-cover"}
+                          />
+                        </button>
+                      ))}
+                    </div>
+                ) : (
+                  p.sizes.length > 0 && (
+                    <p className="t1o-sizes">
+                      {p.sizes.map((s) => (
+                        <bdi key={s}>{s}</bdi>
+                      ))}
+                    </p>
+                  )
+                )}
+              </div>
+            );
+          })}
+        </div>
+        <div className="t1o-bar">
+          <OutfitAdd key={chosen.map((p) => p.id).join()} pieces={chosen} label={addLabel} locale={locale} />
+          {showShuffle && !still && (
+            <button type="button" data-outfit-shuffle onClick={shuffle} aria-label={outfitString("shuffle", locale)} className="t1o-shuffle">
+              <span style={{ transform: `rotate(${spins * -180}deg)` }}>
+                <MaterialIcon name="cached" className="block text-[32px]" />
+              </span>
+            </button>
           )}
         </div>
-      ))}
-      </div>
-      <div className="t1o-bar">
-        {canShuffle && (
-          <button type="button" data-outfit-shuffle onClick={shuffle} aria-label={outfitString("shuffle", locale)} className="t1o-shuffle">
-            <span style={{ transform: `rotate(${spins * -180}deg)` }}>
-              <MaterialIcon name="cached" className="block text-[28px]" />
-            </span>
-            <b className="font-bk-body">{outfitString("shuffle", locale)}</b>
-          </button>
-        )}
-        <OutfitAdd key={chosen.map((p) => p.id).join()} pieces={chosen} label={addLabel} locale={locale} />
       </div>
     </section>
   );

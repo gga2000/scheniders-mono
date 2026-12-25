@@ -115,6 +115,7 @@ export const ICON_NAMES = [
   "straighten",
   "sunny",
   "support_agent",
+  "swap_horiz",
   "task_alt",
   "title",
   "today",

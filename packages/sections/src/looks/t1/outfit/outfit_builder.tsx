@@ -34,7 +34,7 @@ const schema = z.object({
 export type Props = z.infer<typeof schema>;
 
 const defaultProps: Props = {
-  heading_i18n: { ar: "اسحب كل صف، ولبّس طقمك", en: "Swipe each row, dress the outfit", ku: "هەر ڕیزێک ڕابکێشە و جلەکەت ڕێکبخە" },
+  heading_i18n: { ar: "لبّس طقمك", en: "Get dressed", ku: "جلەکەت ڕێکبخە" },
   add_label_i18n: { ar: "ضيف الطقم", en: "Add the outfit", ku: "جلەکە زیاد بکە" },
   strips: [{}, {}, {}],
   show_shuffle: true,

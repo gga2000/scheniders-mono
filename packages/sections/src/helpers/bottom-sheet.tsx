@@ -10,7 +10,7 @@
 //   - a click on the backdrop (the dialog element itself) closes;
 //   - page scroll is locked while open;
 //   - focus returns to the button that opened it.
-// The sheet owns its trigger button, so it always knows where focus goes
+// BottomSheet owns its trigger button, so it always knows where focus goes
 // back. The rise-in animation is `motion-safe:` only, so a reduced-motion
 // shopper gets the sheet without movement.
 // =====================================================================
@@ -23,19 +23,7 @@ import { MaterialIcon } from "./primitives";
 import { readsRtl } from "./reading";
 import { cn } from "./utils";
 
-export function BottomSheet({
-  trigger,
-  triggerClassName,
-  title,
-  closeLabel,
-  locale,
-  children,
-  className,
-  onOpen,
-}: {
-  /** Content of the button that opens the sheet. */
-  trigger: ReactNode;
-  triggerClassName?: string;
+interface SheetProps {
   /** Sheet heading; also the dialog's accessible name. */
   title: ReactNode;
   /** Accessible name of the close button (a chrome string, resolved). */
@@ -43,12 +31,12 @@ export function BottomSheet({
   locale: LocaleCode;
   children: ReactNode;
   className?: string;
-  /** Runs as the sheet opens, before its content paints. */
-  onOpen?: () => void;
-}) {
-  const [open, setOpen] = useState(false);
+}
+
+/** The sheet alone, for a caller that keeps its own button: a grid of cards
+ *  draws the one sheet that is open, not a closed one in every card. */
+export function SheetDialog({ open, onClose, title, closeLabel, locale, children, className }: SheetProps & { open: boolean; onClose: () => void }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
-  const triggerRef = useRef<HTMLButtonElement>(null);
   const titleId = useId();
   const rtl = readsRtl(locale);
 
@@ -66,6 +54,55 @@ export function BottomSheet({
     if (dialog.open) dialog.close();
     return undefined;
   }, [open]);
+
+  return (
+    <dialog
+      ref={dialogRef}
+      aria-labelledby={titleId}
+      onClose={onClose}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      className={cn(
+        "m-0 mt-auto max-h-[85dvh] w-full max-w-none overflow-y-auto overscroll-contain rounded-t-bk-card bg-bk-surface p-0 text-bk-ink backdrop:bg-bk-ink/60",
+        "motion-safe:animate-[bk-fade-up_var(--bk-duration-base)_ease-out_both]",
+        className,
+      )}
+    >
+      <div className="px-4 pb-6 pt-3">
+        <div className={cn("flex items-center justify-between gap-3", rtl && "flex-row-reverse")}>
+          <h2 id={titleId} className={cn("font-bk-display text-base font-black", rtl ? "text-right" : "text-left")}>
+            {title}
+          </h2>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label={closeLabel}
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-bk-pill focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bk-focus"
+          >
+            <MaterialIcon name="close" />
+          </button>
+        </div>
+        <div className="mt-3">{children}</div>
+      </div>
+    </dialog>
+  );
+}
+
+export function BottomSheet({
+  trigger,
+  triggerClassName,
+  onOpen,
+  ...sheet
+}: SheetProps & {
+  /** Content of the button that opens the sheet. */
+  trigger: ReactNode;
+  triggerClassName?: string;
+  /** Runs as the sheet opens, before its content paints. */
+  onOpen?: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const triggerRef = useRef<HTMLButtonElement>(null);
 
   // Runs twice on a button or backdrop close: here, then again from the
   // native close event once the effect closes the dialog. The second focus
@@ -91,47 +128,7 @@ export function BottomSheet({
       >
         {trigger}
       </button>
-      <dialog
-        ref={dialogRef}
-        aria-labelledby={titleId}
-        onClose={close}
-        onClick={(e) => {
-          if (e.target === e.currentTarget) close();
-        }}
-        className={cn(
-          "m-0 mt-auto max-h-[85dvh] w-full max-w-none overflow-y-auto overscroll-contain rounded-t-bk-card bg-bk-surface p-0 text-bk-ink backdrop:bg-bk-ink/60",
-          "motion-safe:animate-[bk-fade-up_var(--bk-duration-base)_ease-out_both]",
-          className,
-        )}
-      >
-        <div className="px-4 pb-6 pt-3">
-          <div
-            className={cn(
-              "flex items-center justify-between gap-3",
-              rtl && "flex-row-reverse",
-            )}
-          >
-            <h2
-              id={titleId}
-              className={cn(
-                "font-bk-display text-base font-black",
-                rtl ? "text-right" : "text-left",
-              )}
-            >
-              {title}
-            </h2>
-            <button
-              type="button"
-              onClick={close}
-              aria-label={closeLabel}
-              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-bk-pill focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bk-focus"
-            >
-              <MaterialIcon name="close" />
-            </button>
-          </div>
-          <div className="mt-3">{children}</div>
-        </div>
-      </dialog>
+      <SheetDialog {...sheet} open={open} onClose={close} />
     </>
   );
 }
