@@ -414,4 +414,71 @@ export const LOOK_PLANS: Record<string, LookPlan> = {
             baby: goods("t3_blocks", "blocks-rings", "blocks-dino", "blocks-xylophone"),
         },
     },
+
+    t4_dar: {
+        made_for_i18n: { ar: "أثاث وبيت", en: "Furniture and home" },
+        group: "home",
+        pack: "furniture",
+        shop_name: "دار",
+        shelves: {
+            "living-room": goods("t4_dar", "dar-armchair", "dar-coffee-table", "dar-floor-lamp", "dar-pendant"),
+            bedroom: goods("t4_dar", "dar-bed", "dar-table-lamp"),
+            dining: goods("t4_dar", "dar-dining-table", "dar-chair", "dar-pendant"),
+            decor: goods("t4_dar", "dar-pendant", "dar-table-lamp", "dar-floor-lamp"),
+        },
+    },
+    t4_siniya: {
+        made_for_i18n: { ar: "حلويات ومعجنات", en: "Sweets and pastry" },
+        group: "food",
+        pack: "food",
+        shop_name: "صينية",
+        shelves: {
+            sweets: goods(
+                "t4_siniya",
+                "siniya-baklava", "siniya-kunafa", "siniya-mann", "siniya-maamoul",
+                "siniya-turkish-delight", "siniya-stuffed-dates", "siniya-kleicha", "siniya-luqaimat",
+            ),
+            fresh: goods("t4_siniya", "siniya-kunafa", "siniya-luqaimat"),
+            snacks: goods("t4_siniya", "siniya-kleicha", "siniya-maamoul", "siniya-stuffed-dates"),
+        },
+    },
+    t4_sella: {
+        made_for_i18n: { ar: "بقالة ومسواك", en: "Grocery" },
+        group: "food",
+        pack: "food",
+        shop_name: "سلة",
+        shelves: {
+            fresh: goods(
+                "t4_sella",
+                "sella-oranges", "sella-tomatoes", "sella-cucumbers", "sella-lemons", "sella-herbs",
+                "sella-eggs", "sella-cheese", "sella-yoghurt",
+            ),
+            pantry: goods("t4_sella", "sella-rice", "sella-oil", "sella-lentils", "sella-samoon", "sella-flatbread"),
+            drinks: goods("t4_sella", "sella-milk", "sella-tea"),
+            snacks: goods("t4_sella", "sella-kaak"),
+        },
+    },
+    t4_warda: {
+        made_for_i18n: { ar: "ورد وهدايا", en: "Flowers and gifts" },
+        group: "home",
+        pack: "gifts",
+        shop_name: "وردة",
+        shelves: {
+            bouquets: goods("t4_warda", "warda-roses", "warda-tulips", "warda-delphinium", "warda-sunflowers", "warda-orchid"),
+            "gift-boxes": goods("t4_warda", "warda-hat-box", "warda-basket"),
+            extras: goods("t4_warda", "warda-candle"),
+        },
+    },
+    t4_daftar: {
+        made_for_i18n: { ar: "كتب وقرطاسية", en: "Books and stationery" },
+        group: "home",
+        pack: "general",
+        shop_name: "دفتر",
+        shelves: {
+            new: goods("t4_daftar", "daftar-moon-book", "daftar-palm-book", "daftar-pen", "daftar-bookmarks"),
+            bestsellers: goods("t4_daftar", "daftar-pocket-books", "daftar-pencils", "daftar-moon-book"),
+            gifts: goods("t4_daftar", "daftar-embroidery", "daftar-pencil-roll", "daftar-pen", "daftar-bookmarks"),
+            essentials: goods("t4_daftar", "daftar-pencils", "daftar-pocket-books", "daftar-palm-book"),
+        },
+    },
 };
