@@ -6,9 +6,11 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { LocaleCode } from "@scheniders/shared";
+import { ClipStage } from "../../helpers/clip-mark";
 import { readsRtl } from "../../helpers/reading";
 import { cn } from "../../helpers/utils";
 import { useVariantStore } from "../../helpers/variant-store";
+import type { Product } from "../../types";
 import { FillPhoto, say } from "../t3/shared";
 
 export function SceneGallery({
@@ -19,6 +21,7 @@ export function SceneGallery({
   photoClassName,
   thumbClassName,
   lift,
+  clip,
   locale,
 }: {
   productId: string;
@@ -29,6 +32,7 @@ export function SceneGallery({
   thumbClassName: string;
   /** The buying sheet covers the photo's foot on a phone. */
   lift: boolean;
+  clip: Product["clip"];
   locale: LocaleCode;
 }) {
   const preview = useVariantStore((s) => s.preview[productId] ?? null);
@@ -60,8 +64,9 @@ export function SceneGallery({
         className={cn("hide-scrollbar relative flex w-full snap-x snap-mandatory overflow-x-auto lg:aspect-auto lg:h-full", photoClassName, rtl && "[direction:rtl]")}
       >
         {list.map((src, i) => (
-          <div key={src} className="relative h-full w-full shrink-0 snap-center bg-bk-surface-alt">
+          <div key={src} className="relative h-full w-full shrink-0 snap-center overflow-hidden bg-bk-surface-alt">
             <FillPhoto src={src} alt={i === 0 ? name : ""} priority={i === 0} sizes="(min-width:1024px) 53vw, 100vw" />
+            {src === photos[0] && <ClipStage product={{ clip }} locale={locale} />}
           </div>
         ))}
       </div>

@@ -18,6 +18,7 @@ import { discountPercent, formatPriceParts, formatSavings } from "../../helpers/
 import { MaterialIcon } from "../../helpers/primitives";
 import { cardName } from "../../helpers/product-name";
 import { readsRtl } from "../../helpers/reading";
+import { isBuyable } from "../../helpers/stock";
 import { cn } from "../../helpers/utils";
 import addToCart from "../../pdp_add_to_cart";
 import variants from "../../pdp_variants";
@@ -87,6 +88,7 @@ function ProductSceneRender({ props, ctx }: { props: Props; ctx: SectionRenderCo
           photoClassName={scene.photo}
           thumbClassName={scene.thumb}
           lift={scene.sheet !== ""}
+          clip={isBuyable(p) ? p.clip : undefined}
           locale={locale}
         />
         <div className={cn("relative bg-bk-surface [direction:ltr] lg:rounded-none", scene.sheet, scene.sheet && "-mt-8 lg:mt-0")}>

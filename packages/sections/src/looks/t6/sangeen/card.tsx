@@ -3,6 +3,7 @@
 
 import type { LookCardProps, LookGrid } from "../../types";
 import { StoreLink } from "../../../helpers/store-context";
+import { CardClip } from "../../../helpers/clip-mark";
 import { cardName } from "../../../helpers/product-name";
 import { readsRtl } from "../../../helpers/reading";
 import { cn } from "../../../helpers/utils";
@@ -20,6 +21,7 @@ function SangeenCard({ product, locale, priority, lowStockThreshold }: LookCardP
             sizes="(min-width:1024px) 340px, 50vw"
             className="transition-transform duration-700 group-hover:scale-[1.04] motion-reduce:transition-none"
           />
+          <CardClip product={product} locale={locale} />
         </StoreLink>
         <div className="absolute bottom-2.5 end-2.5 z-[1] rounded-full text-[#2f0f05] [--bk-on-primary:#2f0f05] [--bk-primary:#fff0d9]">
           <CardBuy product={product} locale={locale} onPhoto />
