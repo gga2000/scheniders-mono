@@ -57,6 +57,12 @@ grant all on all tables in schema cron to postgres;
 create extension if not exists pg_net;
 create extension if not exists pg_trgm schema extensions;
 create extension if not exists btree_gist schema extensions;
+-- The image gives every new table and function to anon and authenticated. Live
+-- does not, and the baseline's grants say only what live adds: left on, this
+-- copy would allow what live refuses.
+alter default privileges for role postgres in schema public revoke all on tables from anon, authenticated, service_role;
+alter default privileges for role postgres in schema public revoke all on functions from anon, authenticated, service_role;
+alter default privileges for role postgres in schema public revoke all on sequences from anon, authenticated, service_role;
 SQL
 sql supabase_admin -f realtime-stub.sql
 

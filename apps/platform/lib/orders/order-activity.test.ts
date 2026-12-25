@@ -67,6 +67,19 @@ describe("buildActivityFeed", () => {
         expect(wa?.kind === "whatsapp" && wa.state).toBe("read");
     });
 
+    it("tells a piece taken in from one undone, with its size", () => {
+        const data = { name: "Envoy", variant: "100ml", qty: 1, condition: "sealed" as const, note: null };
+        const feed = buildActivityFeed([
+            { id: "p1", type: "piece_received", at: at("17:00"), actor: "Karrar", data },
+            { id: "p2", type: "piece_undone", at: at("17:01"), actor: "Noor", data },
+        ]);
+        expect(feed).toMatchObject([
+            { kind: "piece", undone: true, actor: "Noor", item: "Envoy (100ml)" },
+            { kind: "piece", undone: false, actor: "Karrar", condition: "sealed" },
+        ]);
+        expect(filterCounts(feed).delivery).toBe(2);
+    });
+
     it("counts each filter", () => {
         expect(filterCounts(feed)).toEqual({ all: 6, status: 3, edits: 1, whatsapp: 1, delivery: 1, notes: 0 });
     });

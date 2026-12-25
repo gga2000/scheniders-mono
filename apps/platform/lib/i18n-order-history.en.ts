@@ -102,6 +102,9 @@ export const en: Record<string, string> = {
     "orders.history.company.prime": "Prime",
     "orders.history.company.waseet": "Al-Waseet",
 
+    "orders.history.piece.received": "Returned item taken in",
+    "orders.history.piece.missing": "Item never came back",
+    "orders.history.piece.undone": "Intake undone",
     "orders.history.payment.checked": "Payment checked",
     "orders.history.payment.unchecked": "Payment check removed",
 
