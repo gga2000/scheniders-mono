@@ -27,9 +27,6 @@ export const PRODUCT_ATTRIBUTE_KINDS = [
 
 export type ProductAttributeKind = (typeof PRODUCT_ATTRIBUTE_KINDS)[number];
 
-/** The key of the detail that lists the cars a product fits (car-fit.ts). */
-export const CAR_FIT_KEY = "fits_car";
-
 /* ─────────────────────────────────────────────────────────────────── */
 /* Schemas — the DB boundary                                            */
 /* ─────────────────────────────────────────────────────────────────── */

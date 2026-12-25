@@ -8,7 +8,7 @@
 // =====================================================================
 
 import { z } from "zod";
-import { resolveI18n } from "@scheniders/shared";
+import { SEEN_COOKIE, resolveI18n } from "@scheniders/shared";
 import { i18nStringSchema } from "./_schema";
 import { registerSection } from "./_registry";
 import type { SectionDefinition, SectionRenderContext } from "./_types";
@@ -33,6 +33,7 @@ function SeenLatelyRender({ props, ctx }: { props: Props; ctx: SectionRenderCont
       title={resolveI18n(props.heading_i18n, locale)}
       clear={findingString("clear", locale)}
       clearLabel={findingString("clearLabel", locale)}
+      cookie={SEEN_COOKIE}
       locale={locale}
     >
       <ProductStrip products={products} locale={locale} size="sm" />
