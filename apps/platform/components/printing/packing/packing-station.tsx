@@ -22,6 +22,7 @@ import { serialsLeft, serialTarget, type BarcodeBook, type PackLine } from "@/li
 import { primeOnFirstGesture } from "@/lib/returns/sounds";
 import { cn } from "@/lib/utils";
 import type { Order } from "@/lib/supabase";
+import { PackingBox } from "./packing-box";
 
 interface PackingStationProps {
     open: boolean;
@@ -225,7 +226,7 @@ export function PackingStation({ open, onOpenChange, run, orders, packs, onDeskC
                                     const order = byId.get(pack.orderId);
                                     if (!order) return null;
                                     return (
-                                        <li key={pack.orderId} className="flex items-center gap-2 rounded-xl border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2">
+                                        <li key={pack.orderId} data-pack-row={pack.orderId} className="flex items-center gap-2 rounded-xl border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2">
                                             <span className={cn("grid h-6 w-6 shrink-0 place-items-center rounded-full text-white", pack.state === "packed" ? "bg-emerald-600" : "bg-amber-600")}>
                                                 {pack.state === "packed" ? <Check className="h-3.5 w-3.5" /> : <Ban className="h-3.5 w-3.5" />}
                                             </span>
@@ -250,6 +251,7 @@ export function PackingStation({ open, onOpenChange, run, orders, packs, onDeskC
                                     );
                                 })}
                             </ul>
+                            <PackingBox parcel={station.parcel} packedId={station.notice?.kind === "packed" ? station.notice.order.id : null} />
                         </aside>
                     </div>
                 </div>
@@ -457,6 +459,7 @@ function LineCard({ line, confirmed, serials, busy, onTap, onDropSerial }: LineC
                 disabled={confirmed || busy}
                 onClick={onTap}
                 data-testid="pack-line"
+                data-pack-line={line.key}
                 aria-label={t("packing.station.tapProduct")}
                 className="relative grid aspect-square w-full place-items-center bg-[var(--background)] text-muted disabled:cursor-default"
             >
