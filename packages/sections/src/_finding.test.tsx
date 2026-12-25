@@ -7,7 +7,7 @@ import "./index";
 import { isAutoSection, withFindingSections } from "./default-pages";
 import { nearMatches } from "./helpers/product-search";
 
-const ON = { adsShelf: true, seenLately: true, questions: true };
+const ON = { adsShelf: true, seenLately: true, moreProducts: true, questions: true };
 const s = (type: string, enabled = true): SectionInstance => ({ id: type, type, enabled, base: {} });
 const page = (page_id: PageConfig["page_id"], ...sections: SectionInstance[]): PageConfig => ({ page_id, sections }) as PageConfig;
 const types = (p: PageConfig) => p.sections.map((x) => x.type);
@@ -22,12 +22,22 @@ describe("withFindingSections", () => {
     const out = withFindingSections(page("product", s("pdp_buy_box"), s("pdp_related_products"), s("sticky_cta_bar")), ON);
     expect(types(out)).toEqual(["pdp_buy_box", "product_questions", "pdp_related_products", "seen_lately", "sticky_cta_bar"]);
   });
+  it("ends a product page with one small row of other products, then the seen ones", () => {
+    const out = withFindingSections(page("product", s("pdp_buy_box"), s("sticky_cta_bar")), ON);
+    expect(types(out)).toEqual(["pdp_buy_box", "product_questions", "pdp_related_products", "seen_lately", "sticky_cta_bar"]);
+    expect(out.sections[2].base).toMatchObject({ layout: "row", heading_i18n: { ar: "شوف هم" } });
+  });
+  it("adds no second row under a product grid, only where the grid is hidden", () => {
+    const withGrid = (shown: boolean) => types(withFindingSections(page("product", s("pdp_buy_box"), s("product_grid", shown)), ON));
+    expect(withGrid(true)).not.toContain("pdp_related_products");
+    expect(withGrid(false)).toContain("pdp_related_products");
+  });
   it("leaves a section the merchant placed or hid where it is", () => {
     const own = page("home", s("hero_image"), s("product_grid"), s("ad_products", false), s("seen_lately"));
     expect(types(withFindingSections(own, ON))).toEqual(types(own));
   });
   it("adds nothing when switched off, or to an empty page", () => {
-    const off = { adsShelf: false, seenLately: false, questions: false };
+    const off = { adsShelf: false, seenLately: false, moreProducts: false, questions: false };
     expect(types(withFindingSections(page("home", s("hero_image")), off))).toEqual(["hero_image"]);
     expect(types(withFindingSections(page("home"), ON))).toEqual([]);
   });

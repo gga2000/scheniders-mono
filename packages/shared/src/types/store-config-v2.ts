@@ -465,6 +465,8 @@ export interface StoreFindingConfig {
   ads_products?: string[];
   /** «شفتها قبل شوية»: the products this phone opened lately. */
   seen_lately?: boolean;
+  /** «شوف هم»: a small row of other products at the end of a product page. */
+  more_products?: boolean;
   /** An empty search takes a request instead of ending there. */
   wishes?: boolean;
   /** Questions and the shop's answers on the product page. */

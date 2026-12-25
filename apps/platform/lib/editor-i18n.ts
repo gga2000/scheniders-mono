@@ -1001,6 +1001,12 @@ export const STRINGS = {
             ar: "الزبون يلكى آخر منتجات فتحها بدون ما يدوّر. القائمة تبقى بموبايله ويكدر يمسحها.",
             ku: "کڕیار دوایین بەرهەمەکان دەبینێتەوە بەبێ گەڕان. لیستەکە لە مۆبایلەکەی دەمێنێتەوە.",
         },
+        more: { en: "See these too", ar: "شوف هم", ku: "ئەمانەش ببینە" },
+        more_hint: {
+            en: "A small row of your other products at the very end of a product page, under the order part. A one-product store doesn't show it.",
+            ar: "صف صغير من باقي منتجاتك بآخر صفحة المنتج، جوه الطلب. ما يطلع بمتجر المنتج الواحد.",
+            ku: "ڕیزێکی بچووک لە بەرهەمەکانی ترت لە کۆتایی پەڕەی بەرهەم.",
+        },
         wishes: { en: "Didn't find it", ar: "ما لكيته", ku: "نەیدۆزییەوە" },
         wishes_hint: {
             en: "When a search finds nothing, the shopper sees what is close to it and can write what they want. You see it under Store, Questions & requests.",
