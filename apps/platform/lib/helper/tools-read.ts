@@ -416,7 +416,7 @@ export const howTo = defineHelperTool({
     name: "how_to",
     description:
         "How to do something in the app, or where a page or a setting is, with a button that opens it. Pick the topic that is exactly what the person asks about. " +
-        "Topics that start with «/», «setting:» or «editor:» only say where a page or a setting is; the others have written steps, so they come first. " +
+        "Topics that start with «/» or «setting:» only say where a page or a setting is; the others have written steps, so they come first. " +
         "Explain only what the result says. When no topic is about what they ask, don't pick a near one: say you have no steps for it and point to the Help button («المساعدة»).",
     input: z.object({ topic: z.enum(HELPER_TOPICS.map((topic) => topic.id)) }),
     async run({ caller, card, playApp }, { topic: id }) {
