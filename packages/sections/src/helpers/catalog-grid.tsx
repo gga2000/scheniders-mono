@@ -342,10 +342,11 @@ export function CatalogGrid({
     setAddressRead(true);
   }, [queryFromPage]);
 
-  // Written only once it has been read, and only when it changes. On the first
-  // page a shopper opens, this list's effects run before Next.js has wrapped
+  // Written only once it has been read, and only when it changes. A page with no
+  // loading screen, like a home page, starts all at once when it is the first
+  // one opened, and this list's effects then run before Next.js has wrapped
   // `replaceState`: a write that early erases what Next.js keeps in the history
-  // entry, and going back to the page then changes the address and nothing else.
+  // entry, and going back to the page changes the address and nothing else.
   useEffect(() => {
     if (!addressRead) return;
     const q = new URLSearchParams(window.location.search);
