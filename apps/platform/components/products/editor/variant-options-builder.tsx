@@ -179,7 +179,7 @@ function SortableValueChip({
             {!disabled && (
                 <button
                     type="button"
-                    className="opacity-0 group-hover:opacity-100 cursor-grab active:cursor-grabbing touch-none text-blue-500 hover:text-blue-700 -ml-1 transition-opacity dark:hover:text-blue-300"
+                    className="opacity-0 group-hover:opacity-100 cursor-grab active:cursor-grabbing touch-none text-blue-500 hover:text-blue-700 -ml-1 transition-opacity"
                     {...attributes}
                     {...listeners}
                 >
@@ -201,7 +201,7 @@ function SortableValueChip({
             <span>{value}</span>
 
             {/* What this size measures */}
-            {ownSize && <span className="text-[11px] tabular-nums text-blue-700 dark:text-blue-300">{ownSize}</span>}
+            {ownSize && <span className="text-[11px] tabular-nums text-blue-700">{ownSize}</span>}
 
             {/* Material description tooltip indicator */}
             {optionType === "material" && metadata?.description && (
@@ -319,7 +319,7 @@ function SortableValueChip({
                 <button
                     type="button"
                     onClick={() => setEditingMeasurement(true)}
-                    className="text-blue-600 transition-colors hover:text-blue-900 dark:text-blue-300"
+                    className="text-blue-600 transition-colors hover:text-blue-900"
                     title={t("products.variants.editMeasurement")}
                     aria-label={`${t("products.variants.editMeasurement")}: ${value}`}
                 >
@@ -330,7 +330,7 @@ function SortableValueChip({
                 <button
                     type="button"
                     onClick={() => setEditingDescription(true)}
-                    className="opacity-0 group-hover:opacity-100 text-blue-500 hover:text-blue-700 transition-opacity dark:hover:text-blue-300"
+                    className="opacity-0 group-hover:opacity-100 text-blue-500 hover:text-blue-700 transition-opacity"
                     title={t("products.variants.editDescription")}
                 >
                     <Info className="w-3 h-3" />
