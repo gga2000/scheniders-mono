@@ -23,10 +23,18 @@ export const en: Record<string, string> = {
     "photos.shootMore": "Add",
     "photos.startWalk": "Start the shelf walk",
     "photos.fromGallery": "From gallery",
+    "photos.pc.drop": "Drag your product photos here",
+    "photos.pc.letGo": "Let go to add them",
+    "photos.pc.dropHow": "One photo or many together, then you choose the product",
+    "photos.pc.choose": "Choose photos from this computer",
+    "photos.pc.phone": "Taking photos is easier on your phone",
+    "photos.pc.phoneHow": "Point your phone's camera at the code. This page opens on it, you shoot, and the photos reach your products by themselves.",
+    "photos.pc.code": "A code that opens this page on your phone",
+    "photos.pc.camera": "Or use this computer's camera",
 
     "photos.waiting": "{count} photos uploading",
     "photos.waiting.one": "1 photo uploading",
-    "photos.waitingOffline": "No internet. The photos are saved on your phone and go up by themselves when it returns.",
+    "photos.waitingOffline": "No internet. The photos are saved on your device and go up by themselves when it returns.",
     "photos.refused": "{count} photos didn't upload",
     "photos.refused.one": "1 photo didn't upload",
     "photos.refusedDrop": "Remove",
@@ -64,7 +72,7 @@ export const en: Record<string, string> = {
     "photos.add.unreadable": "We couldn't open {count} photos. Try a JPG.",
     "photos.add.unreadable.one": "We couldn't open 1 photo. Try a JPG.",
     "photos.add.missed": "The shared photos didn't arrive. Pick them here.",
-    "photos.noRoom": "Your phone is out of space. Free some and try again.",
+    "photos.noRoom": "Your device is out of space. Free some and try again.",
 
     // Professional photos: the AI makes a clean shop photo out of a phone photo.
     "photos.pro.title": "Make your photos professional",

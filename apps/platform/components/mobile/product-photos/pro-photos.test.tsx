@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LanguageProvider } from "@/components/providers/language-provider";
 import type { PhotoEdits } from "@/hooks/use-photo-edits";
 import type { PhotoTry } from "@/lib/product-photos/edit-groups";
@@ -58,8 +58,12 @@ const open = (count: number, groups: PhotoEdits["groups"] = []) =>
 const button = (name: string | RegExp) => screen.getByRole<HTMLButtonElement>("button", { name });
 const picked = () => screen.queryAllByRole("button", { pressed: true }).length;
 
+// jsdom has no matchMedia. A phone: no mouse.
+beforeEach(() => vi.stubGlobal("matchMedia", (media: string) => Object.assign(new EventTarget(), { matches: false, media })));
+
 afterEach(() => {
     cleanup();
+    vi.unstubAllGlobals();
     vi.clearAllMocks();
     localStorage.clear();
     inUse.photos = [];

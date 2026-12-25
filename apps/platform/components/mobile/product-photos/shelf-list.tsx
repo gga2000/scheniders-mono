@@ -1,6 +1,6 @@
 "use client";
 
-import { Camera, Check, ImageOff } from "lucide-react";
+import { Camera, Check, ImageOff, ImagePlus } from "lucide-react";
 import { useMemo, useState } from "react";
 import { ThumbImg } from "@scheniders/ui/thumb-img";
 import { useLanguage } from "@/hooks/use-language";
@@ -14,15 +14,18 @@ const MOST_ROWS = 60;
 interface ShelfListProps {
     products: readonly ShelfProduct[];
     onPick: (product: ShelfProduct) => void;
-    /** The chosen product, where the list is a choice; without it each row opens the camera. */
+    /** The chosen product, where the list is a choice; without it each row adds photos to its product. */
     chosen?: string | null;
+    /** The photos come from the computer, not the camera. */
+    files?: boolean;
 }
 
 /** The shop's products with their photo counts, those without a photo first. */
-export function ShelfList({ products, onPick, chosen }: ShelfListProps) {
+export function ShelfList({ products, onPick, chosen, files = false }: ShelfListProps) {
     const { t } = useLanguage();
     const [query, setQuery] = useState("");
     const found = useMemo(() => searchShelf(products, query), [products, query]);
+    const Add = files ? ImagePlus : Camera;
     const choosing = chosen !== undefined;
 
     return (
@@ -55,8 +58,8 @@ export function ShelfList({ products, onPick, chosen }: ShelfListProps) {
                                     </span>
                                 ) : (
                                     <span className={cn("flex h-10 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-sm font-bold", product.photos === 0 ? "bg-foreground text-background" : "bg-foreground/8 text-foreground")}>
-                                        <Camera className="h-4 w-4" aria-hidden />
-                                        {t(product.photos === 0 ? "photos.shoot" : "photos.shootMore")}
+                                        <Add className="h-4 w-4" aria-hidden />
+                                        {t(product.photos > 0 ? "photos.shootMore" : files ? "photos.add.more" : "photos.shoot")}
                                     </span>
                                 )}
                             </button>

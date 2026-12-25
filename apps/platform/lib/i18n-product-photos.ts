@@ -28,11 +28,21 @@ export const ar: Record<string, string> = {
     "photos.startWalk": "ابدأ الجولة على الرف",
     "photos.fromGallery": "من الاستوديو",
 
+    // On a computer: the photos on it first, the phone for taking new ones.
+    "photos.pc.drop": "اسحب صور منتجاتك لهنا",
+    "photos.pc.letGo": "اتركها، وصلت",
+    "photos.pc.dropHow": "صورة وحدة أو هواية سوا، وبعدها تختار المنتج",
+    "photos.pc.choose": "اختار صور من الكمبيوتر",
+    "photos.pc.phone": "التصوير أسهل من موبايلك",
+    "photos.pc.phoneHow": "وجّه كاميرا موبايلك على الكود. تنفتح هاي الصفحة عليه، تصوّر، والصور توصل لمنتجاتك وحدها.",
+    "photos.pc.code": "كود يفتح هاي الصفحة على موبايلك",
+    "photos.pc.camera": "أو صوّر بكاميرا الكمبيوتر",
+
     "photos.waiting": "{count} صورة دا ترتفع",
     "photos.waiting.one": "صورة وحدة دا ترتفع",
     "photos.waiting.two": "صورتين دا ترتفع",
     "photos.waiting.few": "{count} صور دا ترتفع",
-    "photos.waitingOffline": "ماكو إنترنت. الصور محفوظة بموبايلك وترتفع وحدها لما يرجع.",
+    "photos.waitingOffline": "ماكو إنترنت. الصور محفوظة بجهازك وترتفع وحدها لما يرجع.",
     "photos.refused": "{count} صورة ما ارتفعت",
     "photos.refused.one": "صورة وحدة ما ارتفعت",
     "photos.refused.two": "صورتين ما ارتفعت",
@@ -74,7 +84,7 @@ export const ar: Record<string, string> = {
     "photos.add.unreadable": "{count} صورة ما كدرنا نفتحها. جرّب صورة JPG.",
     "photos.add.unreadable.one": "صورة وحدة ما كدرنا نفتحها. جرّب صورة JPG.",
     "photos.add.missed": "ما وصلت الصور من المشاركة. اختارها من هنا.",
-    "photos.noRoom": "ماكو مكان بموبايلك. فضّي شوية وجرّب مرة ثانية.",
+    "photos.noRoom": "ماكو مكان بجهازك. فضّي شوية وجرّب مرة ثانية.",
 
     // Professional photos: the AI makes a clean shop photo out of a phone photo.
     "photos.pro.title": "خلّي صورك احترافية",

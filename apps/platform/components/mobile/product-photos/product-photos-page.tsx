@@ -6,6 +6,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/components/auth/auth-provider";
 import { QuietLink } from "@/components/layout/quiet-link";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
+import { useDroppedPhotos } from "@/hooks/use-dropped-photos";
+import { useComputer } from "@/hooks/use-phone-screen";
 import { usePermission } from "@/hooks/use-permission";
 import { usePhotoEdits, type PhotoEdits } from "@/hooks/use-photo-edits";
 import { photoShelfKey, usePhotoShelf } from "@/hooks/use-photo-shelf";
@@ -62,7 +64,8 @@ export function ProductPhotosPage() {
     const { tenantId } = useAuth();
     const queryClient = useQueryClient();
     const allowed = can(PERMISSIONS.EDIT_PRODUCTS);
-    const shelf = usePhotoShelf(allowed);
+    const computer = useComputer() ?? false;
+    const shelf = usePhotoShelf(allowed, computer);
     const { queue, waiting } = useProductPhotoQueue(allowed);
     const { edits: allEdits, loading: editsLoading } = usePhotoEdits(allowed);
     const [picked, setPicked] = useState<PreviewPhoto[]>([]);
@@ -134,6 +137,17 @@ export function ProductPhotosPage() {
         );
     }, [shared, allowed, prepare, t]);
 
+    /** Photos chosen or dropped: with their product when it was chosen first. */
+    const addFiles = (files: File[], productId?: string) => {
+        if (files.length === 0) return;
+        if (step !== "add") {
+            setPicked([]);
+            go("add", productId);
+        }
+        void prepare(files);
+    };
+    const over = useDroppedPhotos(computer && allowed && !shelf.failed && shelf.products.length > 0 && (step === null || step === "add"), addFiles);
+
     if (isLoading || (allowed && shelf.loading)) return <PhotosSkeleton />;
     if (!allowed) return <Notice text={t("photos.notAllowed")} />;
     if (shelf.failed) {
@@ -163,7 +177,7 @@ export function ProductPhotosPage() {
     if (step === "pro" || step === "compare" || step === "set") {
         if (editsLoading) return <PhotosSkeleton />;
         if (edits && step === "pro") {
-            return <ProPhotos products={shelf.products} edits={edits} open={open} onBack={goHome} onCompare={(id) => goOn("compare", id)} onShoot={() => goOn("camera")} />;
+            return <ProPhotos products={shelf.products} edits={edits} open={open} onBack={goHome} onCompare={(id) => goOn("compare", id)} onShoot={computer ? goHome : () => goOn("camera")} />;
         }
         if (edits && step === "set") {
             return (
@@ -175,7 +189,7 @@ export function ProductPhotosPage() {
                     open={open}
                     onPick={(id) => goOn("set", id)}
                     onChoose={() => goOn("set")}
-                    onShoot={() => goOn("camera")}
+                    onShoot={computer ? goHome : () => goOn("camera")}
                     onBack={goHome}
                 />
             );
@@ -188,6 +202,7 @@ export function ProductPhotosPage() {
                 photos={picked}
                 preparing={preparing}
                 products={shelf.products}
+                startWith={shelf.products.find((p) => p.id === productId)?.id ?? null}
                 edits={edits}
                 open={open}
                 onAdd={(files) => void prepare(files)}
@@ -219,12 +234,9 @@ export function ProductPhotosPage() {
             edits={edits}
             onWalk={() => go("camera")}
             onShoot={(product) => go("camera", product.id)}
-            onFiles={(files) => {
-                if (files.length === 0) return;
-                setPicked([]);
-                void prepare(files);
-                go("add");
-            }}
+            onFiles={addFiles}
+            computer={computer}
+            over={over}
             onPro={() => go("pro")}
             onCompare={() => go("compare")}
             onSet={(id) => go("set", id)}
