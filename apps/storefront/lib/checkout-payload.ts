@@ -34,6 +34,9 @@ export const submitCheckoutPayloadSchema = z.object({
   /** The order form's add-on box was on screen (its bump id). Counting only:
    *  recorded as shown when it is a live bump of a product in this order. */
   offerShown: z.string().uuid().optional(),
+  /** Offers the page counted into the total it showed. The checkout refuses
+   *  the order when one no longer holds, rather than charge more. */
+  offersShown: z.array(z.string().uuid()).max(20).optional(),
   /** The total the button showed (goods after discounts, plus delivery). An
    *  order that comes to more is not placed. Absent from pages loaded before
    *  the forms sent it. */

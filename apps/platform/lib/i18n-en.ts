@@ -24,10 +24,13 @@ import { en as planGateEn } from "@/lib/i18n-plan-gates.en";
 import { en as whatsappEn } from "@/lib/i18n-whatsapp.en";
 import { en as shipExportEn } from "@/lib/i18n-ship-export.en";
 import { en as bookingsEn } from "@/lib/i18n-bookings.en";
+import { en as dayBriefEn } from "@/lib/i18n-day-brief.en";
 import { en as notificationCenterEn } from "@/lib/i18n-notification-center.en";
 import { en as offersEn } from "@/lib/i18n-offers.en";
 import { en as offerBuilderEn } from "@/lib/i18n-offer-builder.en";
 import { en as offerResultsEn } from "@/lib/i18n-offer-results.en";
+import { en as offerCodesEn } from "@/lib/i18n-offer-codes.en";
+import { en as orderCodesEn } from "@/lib/i18n-order-codes.en";
 import { en as packingEn } from "@/lib/i18n-packing.en";
 import { en as productEditorEn } from "@/lib/i18n-product-editor.en";
 
@@ -55,10 +58,13 @@ export const en: Record<string, string> = {
     ...whatsappEn,
     ...shipExportEn,
     ...bookingsEn,
+    ...dayBriefEn,
     ...notificationCenterEn,
     ...offersEn,
     ...offerBuilderEn,
     ...offerResultsEn,
+    ...offerCodesEn,
+    ...orderCodesEn,
     ...packingEn,
     ...productEditorEn,
     // ── Navigation ──
@@ -348,7 +354,7 @@ export const en: Record<string, string> = {
     "finances.overview.goals.targetOrders": "Target orders",
     "finances.cash.collected": "Delivered sales",
     "finances.cash.collectedSub": "Delivered & paid in the period",
-    "finances.cash.transit": "In Transit",
+    "finances.cash.transit": "In transit",
     "finances.cash.transitSub": "{count} orders floating",
     "finances.cash.transitSub.one": "{count} order floating",
     "finances.cash.primeHeld": "With Prime: {amount} on {count} delivered parcels",
@@ -496,7 +502,6 @@ export const en: Record<string, string> = {
     "dashboard.pipeline.inTransitHint": "The Orders page lists in-transit parcels from every day",
     "dashboard.pipeline.stageTitle": "{stage}: {count} orders",
     "dashboard.pipeline.stageTitle.one": "{stage}: 1 order",
-    "dashboard.pipeline.inTransit": "In Transit",
     "dashboard.pipeline.other": "Other",
     "dashboard.pipeline.otherHint": "Cancelled, rejected, no answer, on hold, returned or replacement · {count}",
 
@@ -835,7 +840,7 @@ export const en: Record<string, string> = {
     "orders.tip.splitOrder": "Split Order",
     "orders.tip.markContacted": "Mark as Contacted",
     "orders.tip.markConfirmed": "Mark as Confirmed",
-    "orders.tip.markInTransit": "Mark as In Transit",
+    "orders.tip.markInTransit": "Mark as in transit",
     "orders.tip.markDelivered": "Mark as Delivered",
     "orders.tip.markRejected": "Mark as Rejected",
     "orders.tip.cancelOrder": "Cancel Order",
@@ -1955,9 +1960,6 @@ export const en: Record<string, string> = {
     "orders.toolbar.products": "Products",
     "orders.toolbar.channels": "Channels",
     "orders.leadQuality.finished": "{count} finished orders",
-    "orders.leadQuality.delivered": "Delivered",
-    "orders.leadQuality.noAnswer": "No answer",
-    "orders.leadQuality.rejected": "Rejected",
     "orders.leadQuality.inProgress": "{n} still in progress",
     "orders.adProfit.total": "Order total",
     "orders.adProfit.productCost": "Product cost",
@@ -1978,7 +1980,6 @@ export const en: Record<string, string> = {
     "orders.bulk.reject": "Reject",
     "orders.bulk.archive": "Archive",
     "orders.bulk.delete": "Delete",
-    "orders.bulk.inTransit": "In Transit",
     "orders.bulk.sendTemplate": "Send WhatsApp message",
     "orders.bulk.alreadyThere": "{count} were already {status}",
     "orders.bulk.alreadyThere.one": "1 was already {status}",
@@ -3041,7 +3042,7 @@ export const en: Record<string, string> = {
     "finances.export.cashPosition": "CASH POSITION",
     "finances.export.bucket": "Bucket",
     "finances.export.collected": "Collected",
-    "finances.export.inTransit": "In Transit",
+    "finances.export.inTransit": "In transit",
     "finances.export.confirmed": "Confirmed",
     "finances.export.atRisk": "At Risk",
     "finances.export.netProjection": "Net Projection",
@@ -3767,7 +3768,7 @@ export const en: Record<string, string> = {
     // Analytics
     // Keyboard shortcuts
 
-    "products.searchPlaceholder": "Search products...",
+    "products.searchPlaceholder": "Search products",
     "products.selection.selectAll": "Select All",
     "products.selection.selectOne": "Select {name}",
     "products.selection.deselectOne": "Deselect {name}",
@@ -4239,8 +4240,8 @@ export const en: Record<string, string> = {
     "supplies.subtitle": "Packaging, bottles and printed material, deducted automatically by each product's recipe.",
     "supplies.section.supplies": "Supplies",
     "supplies.section.suppliers": "Suppliers",
-    "supplies.search.suppliers": "Search suppliers…  ( / )",
-    "supplies.search.supplies": "Search supplies…  ( / )",
+    "supplies.search.suppliers": "Search suppliers",
+    "supplies.search.supplies": "Search supplies",
     "supplies.sort.label": "Sort supplies",
     "supplies.sort.updated": "Recently updated",
     "supplies.sort.nameAsc": "Name A–Z",
@@ -4292,7 +4293,7 @@ export const en: Record<string, string> = {
     "products.newCategory.placeholder": "Category name",
     "products.newCategory.created": "Created \"{name}\"",
     "products.newCategory.error": "Failed to create category",
-    "products.category.searchPlaceholder": "Search categories...",
+    "products.category.searchPlaceholder": "Search categories",
     "products.category.uncategorized": "Uncategorized",
     "products.category.create": "Create \"{name}\"",
     "products.category.empty": "No categories yet",
@@ -4310,12 +4311,14 @@ export const en: Record<string, string> = {
     "products.views.kanban.overstock": "Overstock",
     "products.views.kanban.value": "Stock at selling price",
     "products.views.kanban.daysSupply": "~{count} days of stock",
+    "products.views.kanban.overYear": "Over a year of stock",
     "products.views.kanban.noSales": "No sales",
-    "products.views.kanban.units": "units",
-    "products.views.heatmap.title": "Margin Heatmap",
+    "products.views.kanban.left": "{n} left",
+    "products.views.kanban.empty": "No products",
+    "products.views.heatmap.emptyLow": "No products under a 15% margin",
     "products.views.heatmap.avgMargin": "Avg margin",
-    "products.views.heatmap.belowThreshold": "below 10%",
-    "products.views.heatmap.negative": "negative",
+    "products.views.heatmap.belowThreshold": "{n} below 10%",
+    "products.views.heatmap.negative": "{n} at a loss",
     "products.views.heatmap.noCost": "No cost data",
     "products.views.heatmap.sortByMargin": "Sort by margin",
     "products.views.heatmap.sortByRevenue": "Sort by revenue",
@@ -4757,7 +4760,6 @@ export const en: Record<string, string> = {
     "reports.kpi.delivery": "Delivery Rate",
     "reports.kpi.contact": "Contact Success",
     "reports.kpi.rejection": "Rejection Rate",
-    "reports.kpi.noResponse": "No Response",
     "reports.kpi.processing": "Avg Processing",
     "reports.kpi.pp": "pp",
     "reports.contact.title": "Contact Effectiveness",
@@ -5762,6 +5764,8 @@ export const en: Record<string, string> = {
     "settings.biz.save": "Save changes",
     "settings.biz.planName": "{plan} plan",
     "settings.biz.trialLeft": "{count} days left in trial",
+    "settings.biz.trialLeft.zero": "Trial ends today",
+    "settings.biz.trialLeft.one": "1 day left in trial",
     "settings.biz.slug": "Store link",
     "settings.biz.info": "Business info",
     "settings.biz.name": "Business name",
@@ -6889,7 +6893,7 @@ export const en: Record<string, string> = {
     "analytics.importDelivery": "Import Delivery",
     "analytics.marketing": "Marketing",
     "analytics.pipeline": "Pipeline",
-    "analytics.pipelineDesc": "(Confirmed + In Transit)",
+    "analytics.pipelineDesc": "(Confirmed + In transit)",
     "analytics.realizedProfit": "Realized Profit",
     "analytics.realizedProfitDesc": "(Delivered + Completed)",
     "analytics.orderFunnel": "Order Funnel",
@@ -6962,8 +6966,8 @@ export const en: Record<string, string> = {
     "orders.batch.selectAll": "Select All",
     "orders.batch.confirm": "Confirm",
     "orders.batch.confirmSelected": "Confirm Selected",
-    "orders.batch.inTransit": "In Transit",
-    "orders.batch.markInTransit": "Mark In Transit",
+    "orders.batch.inTransit": "In transit",
+    "orders.batch.markInTransit": "Mark in transit",
     "orders.batch.cancel": "Cancel",
     "orders.batch.cancelSelected": "Cancel Selected",
     "orders.batch.whatsapp": "WhatsApp",
@@ -7067,8 +7071,6 @@ export const en: Record<string, string> = {
     "orders.risk.assessmentDetails": "Assessment Details",
     "orders.risk.reasons": "Reasons",
     "orders.risk.historicalRecord": "Historical Record",
-    "orders.risk.cancelled": "Cancelled",
-    "orders.risk.noResponse": "No response",
     "orders.risk.total": "Total",
     "orders.risk.orders": "orders",
     "orders.risk.viewPreviousOrders": "View Previous Customer Orders",
@@ -7333,7 +7335,7 @@ export const en: Record<string, string> = {
 
     // ── Categories V2 ──
     "categories.new": "New category",
-    "categories.search.placeholder": "Search categories, slugs, SKUs…",
+    "categories.search.placeholder": "Search categories, slugs, SKUs",
     "categories.product": "product",
     "categories.products": "products",
     "categories.scheduled": "Scheduled",

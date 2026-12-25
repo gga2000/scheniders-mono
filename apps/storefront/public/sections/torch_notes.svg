@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200" role="img" aria-label="Notes by lamplight section preview">
+  <rect width="320" height="200" fill="#120304"/>
+  <rect x="166" y="20" width="130" height="18" rx="6" fill="#fbece1"/>
+  <rect x="0" y="60" width="320" height="140" rx="0" fill="#1c0608"/>
+  <circle cx="110" cy="120" r="58" fill="#7a2a14"/>
+  <circle cx="110" cy="120" r="34" fill="#d9772a"/>
+  <rect x="160" y="60" width="1" height="140" rx="0" fill="#120304"/>
+  <rect x="80" y="60" width="1" height="140" rx="0" fill="#120304"/>
+  <rect x="240" y="60" width="1" height="140" rx="0" fill="#120304"/>
+  <rect x="250" y="172" width="54" height="12" rx="5" fill="#fbece1"/>
+  <rect x="174" y="172" width="50" height="12" rx="5" fill="#8a6a60"/>
+  <rect x="96" y="172" width="48" height="12" rx="5" fill="#fbece1"/>
+  <rect x="16" y="172" width="48" height="12" rx="5" fill="#8a6a60"/>
+</svg>

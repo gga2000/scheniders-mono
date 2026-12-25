@@ -50,7 +50,7 @@ const PAUSED_TRIAL = {
   balance_iqd: 0,
   days_remaining: 3,
   is_expired: false,
-  trial_day: 4,
+  trial_day: 5,
   paused: true,
 };
 
@@ -125,7 +125,7 @@ describe("the trial bar on Trials", () => {
 describe("the follow-up line on Trials", () => {
   it("adds the chips and a line of facts under the unchanged row, with WhatsApp and Mark contacted", () => {
     const html = render("support_staff", [FOLLOW_UP]);
-    for (const chip of ["All", "Day 1", "Day 3", "Ends today or tomorrow", "Locked", "Paused", "Not called"]) expect(html).toContain(`>${chip}<`);
+    for (const chip of ["All", "Day 2", "Day 4", "Ends today or tomorrow", "Locked", "Paused", "Not called"]) expect(html).toContain(`>${chip}<`);
     expect(html).toContain('aria-pressed="true"');
     expect(html).toContain("Day <span");
     expect(html).toMatch(/Day <span[^>]*>5<\/span>/);

@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { CalendarDays, ChartNoAxesColumn, Clock, FlaskConical, Gift, Layers, Lock, PhoneCall, Plus, RotateCcw, ShoppingBag, ShoppingCart, Sparkles, TrendingUp, Undo2, Users, Wand2 } from "lucide-react";
+import { CalendarDays, ChartNoAxesColumn, Clock, FlaskConical, Gift, HandCoins, Layers, Lock, PhoneCall, Plus, RotateCcw, ShoppingBag, ShoppingCart, Sparkles, Ticket, TrendingUp, Undo2, Users, Wand2 } from "lucide-react";
 import { Switch } from "@scheniders/ui/switch";
 import { useCategoriesQuery } from "@/hooks/use-categories-query";
 import { useLanguage } from "@/hooks/use-language";
@@ -371,7 +371,7 @@ export function OffersPage() {
     };
 
     return (
-        <div className="min-h-screen w-full px-6 pb-8 pt-4" data-testid="offers-page">
+        <div className="bidi-text min-h-screen w-full px-6 pb-8 pt-4" data-testid="offers-page">
             <div className="flex w-full flex-col gap-5">
                 <header className="flex flex-wrap items-center justify-between gap-4">
                     <div className="flex items-center gap-4">
@@ -404,6 +404,16 @@ export function OffersPage() {
                                     data-testid="offers-pause-switch"
                                 />
                             </label>
+                            <Link href="/offers/codes" className={QUIET_BTN} data-testid="offers-codes-link">
+                                <Ticket className="h-4 w-4" aria-hidden="true" />
+                                {t("offers.cd.link")}
+                            </Link>
+                            {canSeeMoney && (
+                                <Link href="/offers/partners" className={QUIET_BTN} data-testid="offers-partners-link">
+                                    <HandCoins className="h-4 w-4" aria-hidden="true" />
+                                    {t("offers.pt.link")}
+                                </Link>
+                            )}
                             <Link href="/offers/results" className={QUIET_BTN} data-testid="offers-results-link">
                                 <ChartNoAxesColumn className="h-4 w-4" aria-hidden="true" />
                                 {t("offers.res.link")}
@@ -811,7 +821,7 @@ function Lane({
 function ConfirmHelperCard({ on, canEdit, busy, shown, taken, onToggle }: { on: boolean; canEdit: boolean; busy: boolean; shown: number; taken: number; onToggle: (on: boolean) => void }) {
     const { t } = useLanguage();
     return (
-        <article className={cn(CARD, "flex flex-col gap-3 p-4 shadow-[0_18px_40px_-34px_rgba(30,30,30,0.55)]", !on && "opacity-80")} data-testid="offers-helper">
+        <article className={cn(CARD, "flex flex-col gap-3 p-4 shadow-[0_18px_40px_-34px_rgba(30,30,30,0.55)]", !on && "bg-[var(--background)] shadow-none")} data-testid="offers-helper">
             <div className="flex items-start gap-3">
                 <div className="min-w-0 flex-1">
                     <p className="text-left text-sm font-bold text-foreground" dir="auto">
@@ -876,7 +886,7 @@ function LockedOffers({ showUpgrade }: { showUpgrade: boolean }) {
             </section>
             <div className="grid gap-5 lg:grid-cols-3">
                 {lanes.map((lane) => (
-                    <section key={lane.key} className={cn(CARD, "flex items-start gap-3 p-5 opacity-70")}>
+                    <section key={lane.key} className={cn(CARD, "flex items-start gap-3 p-5")}>
                         <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[var(--card-border)]/60 text-foreground">{lane.icon}</span>
                         <div className="min-w-0 flex-1">
                             <p className="flex items-center gap-2 text-left text-sm font-bold text-foreground" dir="auto">

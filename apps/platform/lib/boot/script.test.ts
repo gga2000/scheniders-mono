@@ -36,6 +36,11 @@ describe("the first-load head script", () => {
         expect(query(requested[0])).toEqual({ path: "/finances", financePeriod: kept });
     });
 
+    it("says when Customers is opened by a link with filters", async () => {
+        expect(query((await run("https://app.example/customers", json({}))).requested[0])).toEqual({ path: "/customers" });
+        expect(query((await run("https://app.example/customers?risk=high", json({}))).requested[0])).toEqual({ path: "/customers", linked: "1" });
+    });
+
     it("asks nothing on the sign-in pages", async () => {
         for (const page of ["/login", "/signup", "/forgot-password", "/reset-password", "/join/abc", "/landing", "/legal/privacy", "/offline"]) {
             const { requested, result } = await run(`https://app.example${page}`, json({}));

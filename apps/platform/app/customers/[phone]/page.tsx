@@ -18,8 +18,8 @@ import { storedPhoneVariants } from "@/lib/order-server-search";
 import type { Database } from "@scheniders/supabase/database.types";
 import { formatIQD } from "@/lib/utils";
 import { orderReceipt } from "@/lib/order-money";
-import { orderStatusTone } from "@/lib/order-status-labels";
-import { customerOrderStatusLabel, isBlockedCustomer, showsTrustScore } from "@/lib/customer-reliability";
+import { getOrderStatusLabel, orderStatusTone } from "@/lib/order-status-labels";
+import { isBlockedCustomer, showsTrustScore } from "@/lib/customer-reliability";
 import { formatBaghdadDate, formatPhoneDisplay } from "@/lib/customer-format";
 import { toast } from "@/hooks/use-toast";
 import { useOrderCrud } from "@/hooks/use-order-crud";
@@ -151,7 +151,7 @@ function OrderStatusBadge({ status, isReturn }: { status: string; isReturn: bool
     const { language } = useLanguage();
     return (
         <span className={`${orderStatusTone(status)} px-2.5 py-1 rounded-full text-xs font-bold whitespace-nowrap`}>
-            {customerOrderStatusLabel(status, isReturn, language)}
+            {getOrderStatusLabel(status, language, isReturn)}
         </span>
     );
 }
@@ -192,7 +192,7 @@ function CustomerProfileContent({ phone }: { phone: string }) {
 
     if (isError) {
         return (
-            <div className="min-h-screen flex flex-col items-center justify-center gap-4 p-6 text-center">
+            <div className="bidi-text min-h-screen flex flex-col items-center justify-center gap-4 p-6 text-center">
                 <p dir="auto" className="text-sm text-muted-foreground">{t("customers.profile.loadFailed")}</p>
                 <button
                     onClick={() => refetch()}
@@ -211,7 +211,7 @@ function CustomerProfileContent({ phone }: { phone: string }) {
 
     if (isLoading || !profile) {
         return (
-            <div className="min-h-screen flex items-center justify-center">
+            <div className="bidi-text min-h-screen flex items-center justify-center">
                 <div className="w-8 h-8 border-2 border-foreground/20 border-t-foreground rounded-full animate-spin" />
             </div>
         );
@@ -232,7 +232,7 @@ function CustomerProfileContent({ phone }: { phone: string }) {
     const fewOrders = profile.orders.length < PATTERNS_FROM_ORDERS;
 
     return (
-        <div className="customers-page customer-profile relative min-h-screen px-6 md:px-8 pt-4 pb-10 space-y-4">
+        <div className="bidi-text customers-page customer-profile relative min-h-screen px-6 md:px-8 pt-4 pb-10 space-y-4">
             {/* Back, and the JSON export */}
             <div className="flex items-center justify-between gap-4">
                 <motion.button
@@ -447,7 +447,7 @@ export default function CustomerProfilePage({ params }: { params: Promise<{ phon
 
     return (
         <Suspense fallback={
-            <div className="min-h-screen flex items-center justify-center">
+            <div className="bidi-text min-h-screen flex items-center justify-center">
                 <div className="w-8 h-8 border-2 border-foreground/20 border-t-foreground rounded-full animate-spin" />
             </div>
         }>

@@ -1,6 +1,6 @@
 "use client";
 
-import { Search, X, Grid3X3, ListTree, Keyboard, Store, Globe, Layers } from "lucide-react";
+import { Search, X, Grid3X3, ListTree, Keyboard, Plus, Store, Globe, Layers } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/hooks/use-language";
 import { ViewSwitcher } from "@/components/ui/view-switcher";
@@ -71,13 +71,14 @@ export function CategoryFiltersBar({
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted" />
         <input
           type="text"
+          dir="auto"
           data-shortcut-target="category-search"
           value={filters.searchQuery}
           onChange={(e) => setFilter("searchQuery", e.target.value)}
           placeholder={
             t("categories.search.placeholder")
           }
-          className="w-full pl-10 pr-10 py-2.5 rounded-xl bg-[var(--background)] border border-[var(--card-border)] focus:outline-none focus:border-[var(--ink)] transition-colors text-sm"
+          className="block h-10 w-full pl-10 pr-10 text-left rounded-xl bg-[var(--background)] border border-[var(--card-border)] focus:outline-none focus:border-[var(--ink)] transition-colors text-sm"
         />
         {filters.searchQuery.length > 0 && (
           <button
@@ -168,7 +169,7 @@ export function CategoryFiltersBar({
             type="button"
             onClick={onOpenShortcuts}
             title={t("common.shortcuts")}
-            className="p-2 rounded-xl border border-[var(--card-border)] text-muted hover:text-foreground transition-colors"
+            className="flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--card-border)] text-muted hover:text-foreground transition-colors"
           >
             <Keyboard className="w-4 h-4" />
           </button>
@@ -187,9 +188,10 @@ export function CategoryFiltersBar({
         <button
           type="button"
           onClick={onNewCategory}
-          className="px-4 py-2.5 rounded-xl bg-[var(--ink)] text-white text-sm font-medium hover:opacity-90 transition-opacity"
+          className="inline-flex h-10 items-center gap-2 px-4 rounded-xl bg-[var(--ink)] text-white text-sm font-medium hover:opacity-90 transition-opacity"
         >
-          + {t("categories.new")}
+          <Plus className="h-4 w-4" aria-hidden />
+          {t("categories.new")}
         </button>
         )}
       </div>

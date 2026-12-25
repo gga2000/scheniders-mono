@@ -97,6 +97,11 @@ export function inStoreEditor(pathname: string): boolean {
     return pathname.startsWith(STORE_EDITOR_PATH);
 }
 
+/** A product that is already saved, open in its editor: "/products/<id>/edit". */
+export function isSavedProductPage(pathname: string): boolean {
+    return /^\/products\/[^/]+\/edit$/.test(pathname);
+}
+
 /** True on the page the goal's own fields live on. */
 export function atGoalPage(goal: RouteGoal, pathname: string): boolean {
     if (goal === "products-list") return pathname === "/products";

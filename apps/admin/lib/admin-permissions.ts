@@ -15,7 +15,7 @@ import type { AdminRole, AdminAction } from "@/types/admin";
  *   manage_tags         — overwrite a merchant's tags. Open to support_staff
  *                         on purpose: tags are the team's working labels and
  *                         move no money, plan or subscription state.
- *   manage_commissions  — edit commission configs / recalculate payouts.
+ *   manage_commissions  — edit commission configs, mark a month's staff pay as paid.
  *   convert_lead        — turn a sales lead into a live merchant on the
  *                         starter plan (30-day subscription row, 14-day trial
  *                         clock). Open to support_staff on purpose: closing a

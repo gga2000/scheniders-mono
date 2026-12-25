@@ -24,10 +24,13 @@ import { ar as planGateAr } from "@/lib/i18n-plan-gates";
 import { ar as whatsappAr } from "@/lib/i18n-whatsapp";
 import { ar as shipExportAr } from "@/lib/i18n-ship-export";
 import { ar as bookingsAr } from "@/lib/i18n-bookings";
+import { ar as dayBriefAr } from "@/lib/i18n-day-brief";
 import { ar as notificationCenterAr } from "@/lib/i18n-notification-center";
 import { ar as offersAr } from "@/lib/i18n-offers";
 import { ar as offerBuilderAr } from "@/lib/i18n-offer-builder";
 import { ar as offerResultsAr } from "@/lib/i18n-offer-results";
+import { ar as offerCodesAr } from "@/lib/i18n-offer-codes";
+import { ar as orderCodesAr } from "@/lib/i18n-order-codes";
 import { ar as packingAr } from "@/lib/i18n-packing";
 import { ar as productEditorAr } from "@/lib/i18n-product-editor";
 
@@ -55,10 +58,13 @@ export const ar: Record<string, string> = {
     ...whatsappAr,
     ...shipExportAr,
     ...bookingsAr,
+    ...dayBriefAr,
     ...notificationCenterAr,
     ...offersAr,
     ...offerBuilderAr,
     ...offerResultsAr,
+    ...offerCodesAr,
+    ...orderCodesAr,
     ...packingAr,
     ...productEditorAr,
     // ── Navigation ──
@@ -576,7 +582,6 @@ export const ar: Record<string, string> = {
     "dashboard.pipeline.stageTitle.two": "{stage}: طلبين",
     "dashboard.pipeline.stageTitle.few": "{stage}: {count} طلبات",
     "dashboard.pipeline.stageTitle.many": "{stage}: {count} طلب",
-    "dashboard.pipeline.inTransit": "قيد التوصيل",
     "dashboard.pipeline.other": "حالات ثانية",
     "dashboard.pipeline.otherHint": "ملغي، مرفوض، لم يرد، معلق، مرتجع أو استبدال · {count}",
 
@@ -2202,9 +2207,6 @@ export const ar: Record<string, string> = {
     "orders.leadQuality.finished.two": "طلبين منتهيين",
     "orders.leadQuality.finished.few": "{count} طلبات منتهية",
     "orders.leadQuality.finished.many": "{count} طلب منتهي",
-    "orders.leadQuality.delivered": "مسلّم",
-    "orders.leadQuality.noAnswer": "ما يرد",
-    "orders.leadQuality.rejected": "مرفوض",
     "orders.leadQuality.inProgress": "{n} قيد التنفيذ",
     "orders.adProfit.total": "مجموع الطلب",
     "orders.adProfit.productCost": "كلفة المنتج",
@@ -2225,7 +2227,6 @@ export const ar: Record<string, string> = {
     "orders.bulk.reject": "رفض",
     "orders.bulk.archive": "أرشفة",
     "orders.bulk.delete": "حذف",
-    "orders.bulk.inTransit": "قيد التوصيل",
     "orders.bulk.sendTemplate": "إرسال رسالة واتساب",
     "orders.bulk.alreadyThere": "{count} طلب جان أصلاً {status}",
     "orders.bulk.alreadyThere.one": "طلب واحد جان أصلاً {status}",
@@ -2939,7 +2940,7 @@ export const ar: Record<string, string> = {
     "customers.trust.event.order_delivered": "الطلب تسلّم",
     "customers.trust.event.order_rejected": "الطلب انرفض",
     "customers.trust.event.order_cancelled": "الطلب انلغى",
-    "customers.trust.event.order_no_response": "بلا رد",
+    "customers.trust.event.order_no_response": "لم يرد",
     "customers.trust.event.order_refund": "المبلغ رجع",
     "customers.trust.event.community_rating": "تقييم المجتمع",
     "customers.trust.event.admin_override": "تعديل من الإدارة",
@@ -2977,7 +2978,7 @@ export const ar: Record<string, string> = {
     "customers.scoreBreakdown.cancelled": "خصم الإلغاء",
     "customers.scoreBreakdown.rejected": "خصم الرفض",
     "customers.scoreBreakdown.ambiguous": "أحداث مو واضحة",
-    "customers.scoreBreakdown.no_response": "بلا رد",
+    "customers.scoreBreakdown.no_response": "لم يرد",
     "customers.scoreBreakdown.refund": "خصم الاسترجاع",
     "customers.scoreBreakdown.community": "تقييم فريقك",
     "customers.scoreBreakdown.modifiers": "التعديلات المفعّلة",
@@ -4133,7 +4134,7 @@ export const ar: Record<string, string> = {
     "products.tabs.supplies": "المستلزمات الداخلية",
     "products.tabs.attributes": "الخصائص",
     "attributes.title": "خصائص المنتجات",
-    "attributes.intro": "عرّف التفاصيل الموجودة بمنتجاتك — العائلة العطرية، درجة التحميص، نوع القماش، حجم الشاشة. كل خاصية تصير فلتر أو جدول مواصفات أو مقارنة بالمتجر، بدون ما تحتاج مبرمج.",
+    "attributes.intro": "عرّف التفاصيل الموجودة بمنتجاتك، مثل العائلة العطرية أو نوع القماش أو حجم الشاشة. كل خاصية تصير فلتر أو جدول مواصفات أو مقارنة بالمتجر، بدون ما تحتاج مبرمج.",
     "attributes.add": "خاصية جديدة",
     "attributes.addTitle": "خاصية جديدة",
     "attributes.editTitle": "تعديل الخاصية",
@@ -4214,11 +4215,11 @@ export const ar: Record<string, string> = {
     // Analytics
     // Keyboard shortcuts
 
-    "products.searchPlaceholder": "ابحث عن المنتجات...",
-    "products.selection.selectAll": "تحديد الكل",
+    "products.searchPlaceholder": "ابحث عن المنتجات",
+    "products.selection.selectAll": "حدد الكل",
     "products.selection.selectOne": "تحديد {name}",
     "products.selection.deselectOne": "إلغاء تحديد {name}",
-    "products.selection.deselectAll": "إلغاء تحديد الكل",
+    "products.selection.deselectAll": "ألغِ التحديد",
     "products.emptyState.title": "ما لكينا منتجات",
     "products.emptyState.descFilter": "جرّب تغيّر البحث أو الفلاتر",
     "products.visibleInStore": "مرئي في المتجر",
@@ -4762,8 +4763,8 @@ export const ar: Record<string, string> = {
     "supplies.subtitle": "التغليف والقناني والمطبوعات تنخصم تلقائياً حسب وصفة المنتج.",
     "supplies.section.supplies": "المستلزمات",
     "supplies.section.suppliers": "الموردين",
-    "supplies.search.suppliers": "ابحث عن مورد…  ( / )",
-    "supplies.search.supplies": "ابحث عن مستلزم…  ( / )",
+    "supplies.search.suppliers": "ابحث عن مورد",
+    "supplies.search.supplies": "ابحث عن مستلزم",
     "supplies.sort.label": "ترتيب المستلزمات",
     "supplies.sort.updated": "الأحدث تعديلاً",
     "supplies.sort.nameAsc": "الاسم تصاعدياً",
@@ -4821,7 +4822,7 @@ export const ar: Record<string, string> = {
     "products.newCategory.placeholder": "اسم التصنيف",
     "products.newCategory.created": "انسوت \"{name}\"",
     "products.newCategory.error": "ما كدرنا نسوي التصنيف",
-    "products.category.searchPlaceholder": "بحث في التصنيفات...",
+    "products.category.searchPlaceholder": "بحث في التصنيفات",
     "products.category.uncategorized": "بدون تصنيف",
     "products.category.create": "إنشاء \"{name}\"",
     "products.category.empty": "ماكو تصنيفات بعد",
@@ -4842,12 +4843,14 @@ export const ar: Record<string, string> = {
     "products.views.kanban.daysSupply.two": "~يومين مخزون",
     "products.views.kanban.daysSupply.few": "~{count} أيام مخزون",
     "products.views.kanban.daysSupply.many": "~{count} يوم مخزون",
+    "products.views.kanban.overYear": "يكفي أكثر من سنة",
     "products.views.kanban.noSales": "ماكو مبيعات",
-    "products.views.kanban.units": "وحدات",
-    "products.views.heatmap.title": "خريطة هامش الربح",
+    "products.views.kanban.left": "باقي {n}",
+    "products.views.kanban.empty": "ماكو منتجات",
+    "products.views.heatmap.emptyLow": "ماكو منتجات هامشها أقل من 15%",
     "products.views.heatmap.avgMargin": "متوسط الهامش",
-    "products.views.heatmap.belowThreshold": "أقل من 10%",
-    "products.views.heatmap.negative": "سالب",
+    "products.views.heatmap.belowThreshold": "{n} أقل من 10%",
+    "products.views.heatmap.negative": "{n} بخسارة",
     "products.views.heatmap.noCost": "ماكو بيانات كلفة",
     "products.views.heatmap.sortByMargin": "ترتيب حسب الهامش",
     "products.views.heatmap.sortByRevenue": "ترتيب حسب الإيرادات",
@@ -5334,7 +5337,6 @@ export const ar: Record<string, string> = {
     "reports.kpi.delivery": "نسبة التسليم",
     "reports.kpi.contact": "نجاح التواصل",
     "reports.kpi.rejection": "نسبة الرفض",
-    "reports.kpi.noResponse": "لم يرد",
     "reports.kpi.processing": "متوسط المعالجة",
     "reports.kpi.pp": "نقطة",
     "reports.contact.title": "فعالية التواصل",
@@ -6548,6 +6550,8 @@ export const ar: Record<string, string> = {
     "settings.biz.save": "احفظ التغييرات",
     "settings.biz.planName": "الباقة: {plan}",
     "settings.biz.trialLeft": "باقي {count} يوم من التجربة",
+    "settings.biz.trialLeft.zero": "التجربة تخلص اليوم",
+    "settings.biz.trialLeft.one": "باقي يوم واحد من التجربة",
     "settings.biz.trialLeft.two": "باقي يومين من التجربة",
     "settings.biz.trialLeft.few": "باقي {count} أيام من التجربة",
     "settings.biz.trialLeft.many": "باقي {count} يوم من التجربة",
@@ -7953,8 +7957,6 @@ export const ar: Record<string, string> = {
     "orders.risk.assessmentDetails": "تفاصيل التقييم",
     "orders.risk.reasons": "الأسباب",
     "orders.risk.historicalRecord": "السجل التاريخي",
-    "orders.risk.cancelled": "ملغي",
-    "orders.risk.noResponse": "ما يرد",
     "orders.risk.total": "الإجمالي",
     "orders.risk.orders": "طلب",
     "orders.risk.viewPreviousOrders": "عرض الطلبات السابقة للزبون",
@@ -8259,7 +8261,7 @@ export const ar: Record<string, string> = {
 
     // ── Categories V2 ──
     "categories.new": "تصنيف جديد",
-    "categories.search.placeholder": "ابحث في التصنيفات والروابط والأكواد…",
+    "categories.search.placeholder": "ابحث في التصنيفات والروابط والأكواد",
     "categories.product": "منتج",
     "categories.products": "منتجات",
     "categories.scheduled": "مجدول",

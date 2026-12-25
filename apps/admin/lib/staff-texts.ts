@@ -27,6 +27,7 @@ export const PLACEHOLDER_LABEL: Record<string, { en: string; ar: string; sample:
   short: { en: "Missing in the wallet", ar: "الناقص بالمحفظة", sample: "4,000 د.ع" },
   balance: { en: "Wallet balance", ar: "رصيد المحفظة", sample: "11,000 د.ع" },
   alert_amount: { en: "Wallet alert amount", ar: "حد تنبيه المحفظة", sample: "25,000 د.ع" },
+  due_day: { en: "The day the shop stops", ar: "يوم اللي يوكف بي المتجر", sample: "يوم 27 كانون الأول" },
   store_link: { en: "Store link", ar: "رابط المتجر", sample: "rafidain.usefermi.com" },
 };
 
@@ -138,24 +139,24 @@ export const STAFF_TEXTS = [
     group: "subscription",
     title: { en: "Renews soon, wallet short", ar: "يتجدد قريب والمحفظة ناقصة" },
     where: { en: "Merchants, Subscription cards", ar: "المتاجر، بطاقات الاشتراك" },
-    body: "{hello} اشتراكك يتجدد قريب ورصيد المحفظة ناقص {short}. عبّي المحفظة قبل التجديد حتى ما يوگف المتجر.",
-    placeholders: ["hello", "short"],
+    body: "{hello} اشتراكك يتجدد {due_day} ورصيد المحفظة ناقصه {short}. اشحن المحفظة قبلها حتى ما يوكف المتجر.",
+    placeholders: ["hello", "due_day", "short"],
   },
   {
     key: "subscription.trial_ending",
     group: "subscription",
     title: { en: "Trial ends soon", ar: "التجربة تخلص قريب" },
     where: { en: "Merchants, Subscription cards", ar: "المتاجر، بطاقات الاشتراك" },
-    body: "{hello} الفترة التجريبية راح تخلص قريب. تحتاج مساعدة بالاشتراك أو بأي شي بالمتجر؟",
-    placeholders: ["hello"],
+    body: "{hello} الفترة التجريبية تخلص {due_day}. تحتاج مساعدة بالاشتراك أو بأي شي بالمتجر؟",
+    placeholders: ["hello", "due_day"],
   },
   {
     key: "subscription.renewal_off",
     group: "subscription",
     title: { en: "Renewal switched off", ar: "التجديد التلقائي مطفي" },
     where: { en: "Merchants, Subscription cards", ar: "المتاجر، بطاقات الاشتراك" },
-    body: "{hello} التجديد التلقائي مطفي عندك، يعني الاشتراك ما راح يتجدد بنهاية الشهر. تحب نساعدك؟",
-    placeholders: ["hello"],
+    body: "{hello} التجديد التلقائي مطفي عندك، يعني الاشتراك يخلص {due_day} والمتجر يوكف. تحب نساعدك؟",
+    placeholders: ["hello", "due_day"],
   },
   // --- Shops at risk, the call list (lib/shops-at-risk). A trial that ended uses subscription.trial_unpaid.
   {

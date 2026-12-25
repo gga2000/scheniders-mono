@@ -268,6 +268,20 @@ const SUPER_ADMIN_ONLY: Case[] = [
     },
   },
   {
+    name: "POST /api/staff-pay/paid (manage_commissions)",
+    call: async (t) => {
+      const { POST } = await import("./staff-pay/paid/route");
+      return POST(req("/api/staff-pay/paid", "POST", t, { person_id: SUPPORT_ID, month: "2026-11", amount_iqd: 262000 }));
+    },
+  },
+  {
+    name: "DELETE /api/staff-pay/paid/[id] (manage_commissions)",
+    call: async (t) => {
+      const { DELETE } = await import("./staff-pay/paid/[id]/route");
+      return DELETE(req(`/api/staff-pay/paid/${TENANT}`, "DELETE", t), idParams);
+    },
+  },
+  {
     name: "DELETE /api/leads/[id] (delete_leads)",
     call: async (t) => {
       const { DELETE } = await import("./leads/[id]/route");

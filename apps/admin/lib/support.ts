@@ -5,6 +5,7 @@ import { lockReasonWords } from "@/lib/billing-lock-label";
 import { staffRequestIdSchema } from "@/lib/staff-reason";
 import type { ConsoleLang } from "@/lib/console-lang";
 import { countAr, type ArabicCount } from "@/lib/format";
+import { TRIAL_CALL_DAY } from "@/lib/trial-day";
 import { SHOP_NAME_PATH, withShopName } from "@/lib/shop-columns";
 
 /**
@@ -714,15 +715,16 @@ export function formatAgo(at: string, now: number, lang: ConsoleLang = "en"): st
 
 /**
  * The first-week plan of a new shop (support_tasks), owned by the shop's
- * support person. Migration 20261116110606_support_account_owners.sql.
+ * support person. Migration 20261116110606_support_account_owners.sql. The day
+ * numbers are the Trials page's (lib/trial-day): Day 1 is the day it signed up.
  */
 export const SUPPORT_TASK_KINDS = ["welcome_call", "store_check", "first_order", "trial_end", "call_back", "staff_call_back"] as const;
 export type SupportTaskKind = (typeof SUPPORT_TASK_KINDS)[number];
 
 export const SUPPORT_TASK_LABELS: Record<SupportTaskKind, { title: string; hint: string }> = {
-  welcome_call: { title: "Welcome call", hint: "Day 0. Say hello, give your name, ask what they sell." },
-  store_check: { title: "Store check", hint: "Day 1. Run Check this shop and fix what is red with them." },
-  first_order: { title: "First order", hint: "Day 3. Did an order come in? If not, help them get one." },
+  welcome_call: { title: "Welcome call", hint: `Day ${TRIAL_CALL_DAY.welcome_call}. Say hello, give your name, ask what they sell.` },
+  store_check: { title: "Store check", hint: `Day ${TRIAL_CALL_DAY.store_check}. Run Check this shop and fix what is red with them.` },
+  first_order: { title: "First order", hint: `Day ${TRIAL_CALL_DAY.first_order}. Did an order come in? If not, help them get one.` },
   trial_end: { title: "Before the trial ends", hint: "A day before. Answer questions about the plans." },
   call_back: { title: "Call back", hint: "The merchant asked for a call from the Help chat. Call the number below." },
   staff_call_back: {
@@ -732,9 +734,9 @@ export const SUPPORT_TASK_LABELS: Record<SupportTaskKind, { title: string; hint:
 };
 
 export const SUPPORT_TASK_LABELS_AR: Record<SupportTaskKind, { title: string; hint: string }> = {
-  welcome_call: { title: "اتصال ترحيب", hint: "اليوم 0. سلّم عليه، كله اسمك، واسأله شنو يبيع." },
-  store_check: { title: "فحص المتجر", hint: "اليوم 1. شغّل افحص هذا المتجر وصلّح وياه اللي أحمر." },
-  first_order: { title: "أول طلب", hint: "اليوم 3. إجاه طلب؟ إذا لا، ساعده يجيب واحد." },
+  welcome_call: { title: "اتصال ترحيب", hint: `اليوم ${TRIAL_CALL_DAY.welcome_call}. سلّم عليه، كله اسمك، واسأله شنو يبيع.` },
+  store_check: { title: "فحص المتجر", hint: `اليوم ${TRIAL_CALL_DAY.store_check}. شغّل افحص هذا المتجر وصلّح وياه اللي أحمر.` },
+  first_order: { title: "أول طلب", hint: `اليوم ${TRIAL_CALL_DAY.first_order}. إجاه طلب؟ إذا لا، ساعده يجيب واحد.` },
   trial_end: { title: "قبل لا تخلص التجربة", hint: "قبلها بيوم. جاوب أسئلته عن الخطط." },
   call_back: { title: "رد اتصال", hint: "التاجر طلب اتصال من محادثة المساعدة. اتصل على الرقم اللي جوه." },
   staff_call_back: { title: "اتصال وعدنا بيه", hint: "زميلك كال لصاحب المتجر راح نتصل بيك. ملاحظته على سجل المتجر." },
