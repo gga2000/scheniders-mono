@@ -12,6 +12,7 @@ import { PreviewCard } from "./preview-card";
 import { KpiStrip } from "./kpi-strip";
 import { FunnelCard } from "./funnel-card";
 import { HealthCard } from "./health-card";
+import { LooksCard } from "./looks-card";
 import { PagesCard } from "./pages-card";
 import { SettingsTiles } from "./settings-tiles";
 import { usePlanFeature } from "@/hooks/use-plan-feature";
@@ -123,6 +124,7 @@ export function CommandCenter({ tenant, tenantId }: CommandCenterProps) {
 
                 {/* Right column */}
                 <div className="space-y-6">
+                    <LooksCard lookId={resolvedConfig?.template?.direction_id ?? null} locale={locale} />
                     <HealthCard
                         config={resolvedConfig}
                         healthContext={

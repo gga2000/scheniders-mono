@@ -61,3 +61,13 @@ const BY_ID: ReadonlyMap<string, WallLook> = new Map(WALL_LOOKS.map((look) => [l
 export function wallLook(id: string | null | undefined): WallLook | null {
     return (id && BY_ID.get(id)) || null;
 }
+
+/** Whether a look was drawn for one of a shop's trades. */
+export const suitsShop = (look: WallLook, trades: readonly string[]) => look.suits.some((trade) => trades.includes(trade));
+
+/** Every look, in the order a shop of these trades wants to see them: the
+ *  recommended one, then those that suit it, then the rest. */
+export function looksFor(trades: readonly string[], recommended: string | null = null): WallLook[] {
+    const place = (look: WallLook) => (look.id === recommended ? 0 : suitsShop(look, trades) ? 1 : 2);
+    return [...WALL_LOOKS].sort((a, b) => place(a) - place(b));
+}

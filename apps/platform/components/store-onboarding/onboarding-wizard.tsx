@@ -14,7 +14,7 @@
 // Under every step: «تريد نساعدك بالإعداد؟», our team calls and sets it up.
 // =====================================================================
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useState } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import {
@@ -31,7 +31,6 @@ import {
     Heart,
     ImagePlus,
     Loader2,
-    LayoutTemplate,
     Package,
     Shirt,
     ShoppingBasket,
@@ -53,16 +52,12 @@ import {
     starterTaxonomy,
     type WizardIndustry,
 } from "@/lib/starter-store";
-import type { StoreTemplate } from "@/lib/store-templates";
 import { cn } from "@/lib/utils";
 import { useErrorText } from "@/hooks/use-error-text";
 import { useLanguage } from "@/hooks/use-language";
-import { usePlanFeature } from "@/hooks/use-plan-feature";
-import { useUpgradeStore } from "@/store/use-upgrade-store";
-import { PlanLockedRow } from "@/components/plans/plan-gate";
-import { PlanBadge } from "@/components/plans/plan-badge";
 import { authedFetch } from "@/lib/authed-fetch";
-import { attributeTemplatesFor, industryIdFor, mergeAttributeSets, packIdFor } from "@/lib/business-types";
+import { attributeTemplatesFor, businessTypesOfIndustry, industryIdFor, mergeAttributeSets, packIdFor } from "@/lib/business-types";
+import { LookStep } from "./look-step";
 import { SetupHelpOffer } from "./setup-help-offer";
 import { latinDigitsValue } from "@/lib/latin-digits-input";
 
@@ -106,6 +101,9 @@ const ICON_REGISTRY: Record<string, LucideIcon> = {
 
 type Step = 0 | 1 | 2;
 
+/** The look a trade starts with: picked already on the wall, and the one every plan opens. */
+const recommendedLook = (industry: WizardIndustry | undefined) => industry?.recommended_template_id ?? STARTER_TEMPLATES[0]?.id ?? "";
+
 export function OnboardingWizard({
     tenantId,
     defaultBusinessName,
@@ -123,8 +121,6 @@ export function OnboardingWizard({
     // pack that fits it exactly (perfume, not the wider beauty row).
     const signupIndustryId = industryIdFor(businessTypes, industries);
     const [vertical, setVertical] = useState<string | null>(signupIndustryId);
-    // Tracks the recommended template from the chosen industry (shown as badge).
-    const [recommendedId, setRecommendedId] = useState<string | null>(null);
     const [templateId, setTemplateId] = useState<string>(
         STARTER_TEMPLATES[0]?.id ?? "",
     );
@@ -142,19 +138,23 @@ export function OnboardingWizard({
     // would seed the pack's words over what the merchant just typed.
     const [copyWriting, setCopyWriting] = useState(false);
 
+    const industry = industries.find((i) => i.id === vertical);
+    const recommendedId = recommendedLook(industry);
     const basicsValid = businessName.trim().length > 0;
     const canCreate = basicsValid && templateId.length > 0 && !copyWriting;
 
-    const handlePickVertical = (industry: WizardIndustry) => {
-        const rec =
-            industry.recommended_template_id ?? STARTER_TEMPLATES[0]?.id ?? "";
-        setVertical(industry.id);
+    const handlePickVertical = (picked: WizardIndustry) => {
+        setVertical(picked.id);
         // Copy was written for the previous trade's pack; a different trade
         // must not seed it.
-        if (industry.id !== vertical) setCopy(null);
-        setRecommendedId(rec);
-        setTemplateId(rec);
+        if (picked.id !== vertical) setCopy(null);
+        setTemplateId(recommendedLook(picked));
         setStep(1);
+    };
+
+    const handlePickLook = (id: string) => {
+        setTemplateId(id);
+        setStep(2);
     };
 
     const handleCreate = async () => {
@@ -164,9 +164,7 @@ export function OnboardingWizard({
 
         // Industry rows come from the DB with uuid ids — the copy-pack
         // resolver matches on the NAME (works for slug fallbacks too).
-        const industryName = vertical
-            ? industries.find((i) => i.id === vertical)?.name ?? vertical
-            : undefined;
+        const industryName = industry?.name ?? vertical ?? undefined;
         // Niche → content pack: the words, the starter categories and the
         // attributes; the template is only the look.
         const signupPackId = vertical && vertical === signupIndustryId ? packIdFor(businessTypes) : undefined;
@@ -215,7 +213,8 @@ export function OnboardingWizard({
     };
 
     return (
-        <div dir={isAr ? "rtl" : "ltr"} className="mx-auto max-w-2xl px-4 py-10 sm:py-14">
+        // The wall of looks takes the page's width; the other steps are a column.
+        <div dir={isAr ? "rtl" : "ltr"} className={cn("mx-auto px-4 py-10 sm:py-14", step === 1 ? "max-w-6xl" : "max-w-2xl")}>
             {/* Header */}
             <div className="mb-8 text-center">
                 <div className="mx-auto mb-4 inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-foreground text-background">
@@ -241,12 +240,11 @@ export function OnboardingWizard({
                         t={t}
                     />
                 ) : step === 1 ? (
-                    <TemplateStep
-                        templateId={templateId}
+                    <LookStep
+                        lookId={templateId}
                         recommendedId={recommendedId}
-                        onSelect={setTemplateId}
-                        isAr={isAr}
-                        t={t}
+                        trades={industry && vertical !== signupIndustryId ? businessTypesOfIndustry(industry) : businessTypes}
+                        onPick={handlePickLook}
                     />
                 ) : (
                     <BasicsStep
@@ -267,9 +265,7 @@ export function OnboardingWizard({
                         copy={copy}
                         onCopy={setCopy}
                         onCopyWriting={setCopyWriting}
-                        packId={resolveContentPack(
-                            vertical ? (industries.find((i) => i.id === vertical)?.name ?? vertical) : undefined,
-                        ).id}
+                        packId={resolveContentPack(industry?.name ?? vertical ?? undefined).id}
                         t={t}
                     />
                 )}
@@ -285,7 +281,13 @@ export function OnboardingWizard({
 
                 {/* Footer nav (step 0 advances on selection → no Continue) */}
                 {step > 0 && (
-                    <div className="mt-6 flex items-center justify-between gap-3">
+                    <div
+                        className={cn(
+                            "mt-6 flex items-center justify-between gap-3",
+                            // Under a wall of looks it would be far down the page.
+                            step === 1 && "sticky bottom-0 -mx-6 -mb-6 rounded-b-2xl border-t border-border bg-(--card-bg) px-6 py-4",
+                        )}
+                    >
                         <button
                             type="button"
                             onClick={() => setStep((s) => (s - 1) as Step)}
@@ -330,7 +332,9 @@ export function OnboardingWizard({
                 )}
             </div>
 
-            <SetupHelpOffer defaultPhone={defaultWhatsapp ?? ""} />
+            <div className="mx-auto max-w-2xl">
+                <SetupHelpOffer defaultPhone={defaultWhatsapp ?? ""} />
+            </div>
 
             <p className="mt-4 text-center text-xs text-muted-foreground">
                 {t("wizard.footer")}
@@ -637,291 +641,6 @@ function LogoField({
                     )}
                 </div>
                 {error && <p className="text-xs text-rose-600">{error}</p>}
-            </div>
-        </div>
-    );
-}
-
-function TemplateStep({
-    templateId,
-    recommendedId,
-    onSelect,
-    isAr,
-    t,
-}: {
-    templateId: string;
-    recommendedId: string | null;
-    onSelect: (id: string) => void;
-    isAr: boolean;
-    t: TFn;
-}) {
-    // Start keeps one look, the one recommended for the trade (plans phase 2,
-    // round 4); the others show their plan and open the upgrade panel.
-    const allLooks = usePlanFeature("store.looks").allowed;
-    const showUpgrade = useUpgradeStore((s) => s.show);
-    const freeLookId = recommendedId ?? STARTER_TEMPLATES[0]?.id ?? null;
-    // Recommended template first.
-    const templates = useMemo(() => {
-        const list = [...STARTER_TEMPLATES];
-        if (recommendedId) {
-            list.sort((a, b) =>
-                a.id === recommendedId ? -1 : b.id === recommendedId ? 1 : 0,
-            );
-        }
-        return list;
-    }, [recommendedId]);
-
-    return (
-        <div>
-            <div className="mb-4 flex items-center gap-2.5">
-                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-muted text-muted-foreground">
-                    <LayoutTemplate className="h-4 w-4" />
-                </span>
-                <div>
-                    <h2 className="text-sm font-semibold text-foreground">
-                        {t("wizard.template.heading")}
-                    </h2>
-                    <p className="text-xs text-muted-foreground">
-                        {t("wizard.template.subtitle")}
-                    </p>
-                </div>
-            </div>
-
-            {!allLooks && (
-                <PlanLockedRow
-                    feature="store.looks"
-                    body={t("gate.store.looks.row", { total: STARTER_TEMPLATES.length })}
-                    className="mb-4"
-                />
-            )}
-
-            <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                {templates.map((tpl) => {
-                    const selected = tpl.id === templateId;
-                    const recommended = tpl.id === recommendedId;
-                    const locked = !allLooks && tpl.id !== freeLookId;
-                    const name = isAr
-                        ? (tpl.name_i18n.ar ?? tpl.name_i18n.en ?? tpl.id)
-                        : (tpl.name_i18n.en ?? tpl.id);
-                    const desc = isAr
-                        ? (tpl.description_i18n.ar ?? tpl.description_i18n.en ?? "")
-                        : (tpl.description_i18n.en ?? "");
-                    return (
-                        <li key={tpl.id}>
-                            <button
-                                type="button"
-                                aria-pressed={selected}
-                                data-locked={locked ? "true" : undefined}
-                                onClick={() => (locked ? showUpgrade("store.looks") : onSelect(tpl.id))}
-                                className={cn(
-                                    "flex w-full flex-col gap-2 rounded-xl border bg-(--card-bg) p-3 text-start transition-all duration-150",
-                                    selected
-                                        ? "border-foreground shadow-(--card-shadow-hover) ring-1 ring-foreground"
-                                        : "border-border shadow-(--card-shadow) hover:-translate-y-0.5 hover:border-(--border-hover)",
-                                )}
-                            >
-                                <TemplateThumbnail template={tpl} selected={selected} />
-                                <div className="flex items-center justify-between gap-2">
-                                    <span className="truncate text-sm font-semibold text-foreground">
-                                        {name}
-                                    </span>
-                                    {locked ? (
-                                        <PlanBadge plan="growth" />
-                                    ) : recommended ? (
-                                        <span className="inline-flex h-5 items-center rounded-full bg-emerald-100 px-1.5 text-[10px] font-semibold uppercase tracking-wide text-emerald-700">
-                                            {t("wizard.template.recommended")}
-                                        </span>
-                                    ) : (
-                                        <span className="inline-flex h-5 items-center rounded-full bg-muted/60 px-1.5 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground tabular-nums">
-                                            {t("wizard.template.sections", {
-                                                count: (tpl.pages.home ?? []).length,
-                                            })}
-                                        </span>
-                                    )}
-                                </div>
-                                <p className="line-clamp-2 text-xs text-muted-foreground">
-                                    {desc}
-                                </p>
-                            </button>
-                        </li>
-                    );
-                })}
-            </ul>
-        </div>
-    );
-}
-
-/**
- * Preview palette for one template, taken from its own brand kit, so each
- * preview reads like a real (miniature) page (UX-20 / [E5]).
- *
- * This used to be a fixed Candy Bento palette, which meant every template in
- * the picker rendered in identical colours — the merchant was choosing a look
- * from six swatches that all looked the same. The decorative tints mirror
- * `buildBrandKitVars`: each is its source hue mixed most of the way toward
- * the page surface, so a dark template previews dark.
- */
-interface PreviewPalette {
-    ink: string;
-    surface: string;
-    card: string;
-    primary: string;
-    accent: string;
-    tintA: string;
-    tintB: string;
-    tintC: string;
-    radius: string;
-    border: string;
-}
-
-/** Mix two `#rrggbb` colours; `t` is how far to move from `a` to `b`. */
-function mixHex(a: string, b: string, t: number): string {
-    const parse = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
-    const [ar, ag, ab] = parse(a);
-    const [br, bg, bb] = parse(b);
-    const ch = (x: number, y: number) =>
-        Math.round(x + (y - x) * t)
-            .toString(16)
-            .padStart(2, "0");
-    return `#${ch(ar, br)}${ch(ag, bg)}${ch(ab, bb)}`;
-}
-
-const PREVIEW_RADIUS: Record<StoreTemplate["brand_kit"]["shape"]["radius"], string> = {
-    none: "0px",
-    soft: "3px",
-    round: "5px",
-    pill: "7px",
-};
-
-function previewPalette(tpl: StoreTemplate): PreviewPalette {
-    const c = tpl.brand_kit.colors;
-    const shape = tpl.brand_kit.shape;
-    return {
-        ink: c.ink,
-        surface: c.surface,
-        card: c.surface_alt,
-        primary: c.primary,
-        accent: c.accent,
-        tintA: mixHex(c.success, c.surface, 0.72),
-        tintB: mixHex(c.secondary, c.surface, 0.72),
-        tintC: mixHex(c.accent, c.surface, 0.72),
-        radius: PREVIEW_RADIUS[shape.radius],
-        border: shape.border_thickness === "none" ? "transparent" : `${c.ink}22`,
-    };
-}
-
-/** One miniature block per section type — stylized, not literal. */
-function PreviewBlock({ type, c }: { type: string; c: PreviewPalette }): React.ReactElement {
-    if (type.startsWith("hero")) {
-        return (
-            <div
-                className="flex flex-col justify-center gap-1 rounded-md px-2 py-2"
-                style={{ background: `linear-gradient(120deg, ${c.accent}, ${c.primary}55)` }}
-            >
-                <span className="h-1.5 w-3/5 rounded-full" style={{ backgroundColor: c.ink }} />
-                <span className="h-1 w-2/5 rounded-full" style={{ backgroundColor: `${c.ink}55` }} />
-                <span
-                    className="mt-0.5 h-2 w-1/3 border"
-                    style={{ backgroundColor: c.primary, borderColor: c.border, borderRadius: c.radius }}
-                />
-            </div>
-        );
-    }
-    if (type === "promo_banner" || type === "sticky_cta_bar") {
-        return <div className="h-1.5 rounded-full" style={{ backgroundColor: c.primary }} />;
-    }
-    if (type.includes("grid") || type === "image_gallery") {
-        return (
-            <div className="grid grid-cols-4 gap-0.5">
-                {[c.tintA, c.tintB, c.accent, c.tintC].map((bg, i) => (
-                    <span key={i} className="h-3 rounded-sm border" style={{ backgroundColor: bg, borderColor: c.border, borderRadius: c.radius }} />
-                ))}
-            </div>
-        );
-    }
-    if (type === "testimonials_carousel" || type === "press_quotes") {
-        return (
-            <div className="flex gap-0.5">
-                {[0, 1, 2].map((i) => (
-                    <span key={i} className="h-2.5 flex-1 border" style={{ backgroundColor: c.card, borderColor: c.border, borderRadius: c.radius }} />
-                ))}
-            </div>
-        );
-    }
-    if (type === "countdown_card") {
-        return (
-            <div className="flex items-center justify-center gap-0.5 rounded-md py-1" style={{ backgroundColor: c.tintB }}>
-                {[0, 1, 2].map((i) => (
-                    <span key={i} className="h-1.5 w-2 rounded-sm" style={{ backgroundColor: c.ink }} />
-                ))}
-            </div>
-        );
-    }
-    if (type === "trust_strip" || type === "cod_card" || type === "delivery_promise") {
-        return (
-            <div className="flex gap-0.5">
-                {[c.tintA, c.accent, c.tintC].map((bg, i) => (
-                    <span key={i} className="h-1.5 flex-1 rounded-full border" style={{ backgroundColor: bg, borderColor: c.border }} />
-                ))}
-            </div>
-        );
-    }
-    if (type.startsWith("newsletter")) {
-        return (
-            <div className="flex gap-0.5">
-                <span className="h-2 flex-1 rounded-sm border"
-                    style={{ backgroundColor: c.card, borderColor: c.border }} />
-                <span className="h-2 w-1/4 rounded-sm" style={{ backgroundColor: c.primary }} />
-            </div>
-        );
-    }
-    // Text-ish fallback (brand_story, about, founder, policy…)
-    return (
-        <div className="flex flex-col gap-0.5">
-            <span className="h-1 w-4/5 rounded-full" style={{ backgroundColor: `${c.ink}40` }} />
-            <span className="h-1 w-3/5 rounded-full" style={{ backgroundColor: `${c.ink}26` }} />
-        </div>
-    );
-}
-
-function TemplateThumbnail({
-    template,
-    selected,
-}: {
-    template: StoreTemplate;
-    selected: boolean;
-}) {
-    const c = previewPalette(template);
-    const visible = (template.pages.home ?? []).slice(0, 5);
-    return (
-        <div className="flex flex-col gap-1.5">
-            <div
-                aria-hidden="true"
-                className={cn(
-                    "flex aspect-video w-full flex-col justify-start gap-1 overflow-hidden rounded-lg border px-2 py-2 transition-colors",
-                    selected ? "border-foreground/40" : "border-black/10",
-                )}
-                style={{ backgroundColor: c.surface }}
-            >
-                {visible.map((s, i) => (
-                    <div key={i} className={cn(i === 0 && s.type.startsWith("hero") && "flex-1")}>
-                        <PreviewBlock type={s.type} c={c} />
-                    </div>
-                ))}
-            </div>
-            {/* The palette itself, so the choice is legible at a glance rather
-             *  than inferred from six near-identical block diagrams. */}
-            <div aria-hidden="true" className="flex items-center gap-1">
-                {[c.primary, c.accent, c.tintB, c.ink].map((hex, i) => (
-                    <span
-                        key={i}
-                        className="h-3 w-3 rounded-full ring-1 ring-black/10"
-                        style={{ backgroundColor: hex }}
-                    />
-                ))}
-                <span className="ms-auto truncate text-[10px] text-muted-foreground">
-                    {template.brand_kit.typography.display}
-                </span>
             </div>
         </div>
     );

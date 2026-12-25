@@ -18,6 +18,9 @@ function useSayPage(inFrame: boolean): void {
   }, [inFrame, path]);
 }
 
+/** In a frame the shop stands on a drawn phone, which has no scroll bar at its side. */
+const NO_SCROLL_BAR = "html{scrollbar-width:none}html::-webkit-scrollbar{display:none}";
+
 /**
  * The line over a shop that is only being looked at: what it is, and the way
  * to the merchant app to choose its look. Inside the merchant app's own frame
@@ -35,10 +38,10 @@ export function LookStrip({
   href: string;
   /** The page was asked for by a frame (Sec-Fetch-Dest). */
   framed: boolean;
-}): React.ReactElement | null {
+}): React.ReactElement {
   const inFrame = useSyncExternalStore(noSubscription, insideFrame, () => framed);
   useSayPage(inFrame);
-  if (inFrame) return null;
+  if (inFrame) return <style>{NO_SCROLL_BAR}</style>;
   return (
     <div
       data-look-strip=""

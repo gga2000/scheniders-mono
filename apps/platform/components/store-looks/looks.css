@@ -1,0 +1,370 @@
+/* The wall of looks and the window a look opens in (/store/looks, and the
+   first setup). Its own class names on purpose: old app-wide rules restyle
+   dark buttons and windows by parts of their class names (app/globals.css). */
+
+.looks {
+  --looks-ink: #1d1715;
+  --looks-card: #fffdf8;
+  --looks-sand: #efe7d9;
+  --looks-raised: #ffffff;
+  --looks-pick: #1d1715;
+  --looks-on-pick: #ffffff;
+  --looks-text: #1d1715;
+  --looks-soft: #6d625a;
+  --looks-red: #d91f36;
+  --looks-gold: #ffd29a;
+  --looks-green: #1f8a5b;
+  color: var(--looks-text);
+}
+.dark .looks {
+  --looks-ink: #0f0c0b;
+  --looks-card: #211c1a;
+  --looks-sand: #362e2a;
+  --looks-raised: #574b44;
+  --looks-pick: #f7f1e8;
+  --looks-on-pick: #1d1715;
+  --looks-text: #f7f1e8;
+  --looks-soft: #b8aca1;
+  --looks-green: #35b57c;
+}
+.looks :focus-visible {
+  outline: 3px solid var(--looks-text);
+  outline-offset: 3px;
+}
+
+/* ---- The page: the shop as it is now, and the wall ---- */
+
+.looks-sheet {
+  overflow: clip;
+  border-radius: 26px;
+  background: var(--looks-card);
+  box-shadow: 0 30px 60px -44px rgb(29 23 21 / 0.5);
+}
+@media (min-width: 1024px) {
+  .looks-sheet { display: grid; grid-template-columns: 276px minmax(0, 1fr); }
+}
+
+.looks-now { background: var(--looks-ink); color: #fff; }
+.looks-now :focus-visible { outline-color: #fff; }
+
+.looks-chip {
+  flex: none;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 14px;
+  background: var(--looks-sand);
+  font-weight: 500;
+}
+.looks-chip[aria-pressed="true"] { background: var(--looks-pick); color: var(--looks-on-pick); }
+
+.looks-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(178px, 1fr));
+  gap: 26px 20px;
+}
+@media (max-width: 639px) {
+  .looks-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 12px; }
+}
+
+/* ---- One look on the wall ---- */
+
+.look-shot {
+  position: relative;
+  display: block;
+  aspect-ratio: 560 / 942;
+  overflow: hidden;
+  border-radius: 22px;
+  background: var(--ground);
+  box-shadow: 0 18px 30px -22px rgb(29 23 21 / 0.67);
+  container-type: inline-size;
+}
+.look-card:focus-visible { outline: none; }
+.look-card:focus-visible .look-shot { outline: 3px solid var(--looks-text); outline-offset: 4px; }
+
+/* A mouse over a picture walks down that shop's front page: slowly, as one
+   reads it, and back up at once. Paced like the merchant's own shop on a phone
+   (live-shop-phone.tsx), so it is not one of the motion system's durations. */
+.look-walk {
+  position: absolute;
+  inset: 0 0 auto;
+  width: 100%;
+  height: auto;
+  transition: transform 0.5s cubic-bezier(0.3, 0, 0.2, 1);
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .look-card:is(:hover, :focus-visible) .look-walk[data-ready] {
+    transform: translateY(calc(-100% + 100cqw * 942 / 560));
+    transition: transform 4.5s cubic-bezier(0.35, 0, 0.3, 1);
+  }
+}
+
+.look-tag {
+  position: absolute;
+  bottom: 12px;
+  inset-inline-start: 12px;
+  max-width: calc(100% - 24px);
+  padding: 4px 12px;
+  border-radius: 11px;
+  font-size: 15px;
+  font-weight: 600;
+  background: #fff;
+  color: #1d1715;
+}
+.look-tag[data-tag="suits"] { background: var(--looks-gold); }
+.look-tag[data-tag="now"] { background: #1d1715; color: #fff; }
+.look-tag[data-tag="picked"] { background: var(--looks-red); color: #fff; }
+
+.look-lock {
+  position: absolute;
+  top: 12px;
+  inset-inline-end: 12px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #1d1715;
+  color: #fff;
+}
+
+/* ---- Buttons ---- */
+
+.looks-go, .looks-quiet, .looks-gold {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  text-align: center;
+}
+.looks-go {
+  min-height: 60px;
+  padding: 8px 20px;
+  border-radius: 18px;
+  background: var(--looks-red);
+  color: #fff;
+  font-size: 19px;
+  font-weight: 700;
+}
+.looks-go:hover { background: #bf1a2f; }
+.looks-quiet {
+  min-height: 48px;
+  padding: 6px 18px;
+  border-radius: 15px;
+  background: var(--looks-sand);
+  color: var(--looks-text);
+  font-weight: 600;
+}
+.looks-quiet:hover { background: color-mix(in srgb, var(--looks-sand) 88%, var(--looks-text)); }
+.looks-gold {
+  min-height: 40px;
+  padding: 4px 14px;
+  border-radius: 12px;
+  background: var(--looks-gold);
+  color: #1d1715;
+  font-weight: 600;
+}
+.looks-gold:hover { background: #ffc67e; }
+:is(.looks-go, .looks-quiet, .looks-gold):disabled { opacity: 0.55; cursor: default; }
+
+/* A few choices side by side, one of them picked. The mark slides
+   (data-slide-pick, packages/ui motion.css). */
+.looks-choice {
+  --pick-bg: var(--looks-raised);
+  --pick-radius: 12px;
+  --pick-shadow: 0 4px 12px -6px rgb(0 0 0 / 0.4);
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 5px;
+  padding: 5px;
+  border-radius: 17px;
+  background: var(--looks-sand);
+}
+.looks-choice > button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 52px;
+  padding: 4px 8px;
+  border-radius: 12px;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.looks-choice > button[aria-pressed="true"] {
+  background: var(--looks-raised);
+  box-shadow: 0 4px 12px -6px rgb(0 0 0 / 0.4);
+}
+
+/* ---- The window a look opens in ---- */
+
+.looks-window {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  height: 100%;
+  min-height: 0;
+  background: var(--looks-card);
+}
+@media (min-width: 1024px) {
+  .looks-window { grid-template-rows: none; grid-template-columns: minmax(0, 1fr) 356px; }
+}
+
+/* The stage takes the colour of the look on it. */
+.looks-stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--ground);
+  transition: background-color var(--motion-slow) var(--motion-ease-out);
+}
+.looks-stage :focus-visible { outline-color: #1d1715; box-shadow: 0 0 0 3px #fff; }
+
+.looks-room { position: relative; flex: 1; min-height: 0; }
+.looks-bar { position: relative; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 12px; }
+@media (min-width: 640px) {
+  .looks-room { position: absolute; inset: 0; }
+  .looks-bar { position: absolute; inset-inline: 28px; padding: 0; pointer-events: none; }
+  .looks-bar > * { pointer-events: auto; }
+  .looks-bar[data-at="top"] { top: 22px; }
+  .looks-bar[data-at="bottom"] { bottom: 24px; }
+}
+
+/* On the stage everything to press is white: it reads on every look's colour. */
+.looks-pill, .looks-steps {
+  background: #fffffff2;
+  color: #1d1715;
+  border-radius: 16px;
+  box-shadow: 0 10px 24px -16px rgb(0 0 0 / 0.7);
+}
+.looks-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 48px;
+  min-height: 48px;
+  padding: 0 16px;
+  font-weight: 600;
+}
+.looks-pill:is(button, a):hover { background: #fff; }
+.looks-steps {
+  --pick-bg: #1d1715;
+  --pick-radius: 12px;
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+}
+.looks-steps > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 12px;
+  font-weight: 600;
+}
+.looks-steps > button[aria-pressed="true"] { background: #1d1715; color: #fff; }
+@media (max-width: 639px) {
+  .looks-steps > button { padding: 0 10px; font-size: 14px; }
+}
+
+/* The devices: drawn at one size, placed and sized by a transform alone. */
+.looks-device {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+  transition: transform var(--motion-slow) var(--motion-ease-out);
+}
+.looks-computer {
+  display: block;
+  padding: 10px;
+  border-radius: 24px;
+  background: #0d0b0a;
+  box-shadow: 0 50px 90px -34px rgb(0 0 0 / 0.7), inset 0 0 0 1.5px rgb(255 255 255 / 0.16);
+}
+.looks-computer-screen { position: relative; display: block; overflow: hidden; border-radius: 15px; background: var(--ground); }
+
+/* ---- A shop's page in a device ---- */
+
+.looks-screen { position: absolute; inset: 0; overflow: hidden; background: var(--ground); }
+.looks-frame { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #fff; }
+.looks-frame:not([data-stands]) { opacity: 0; pointer-events: none; }
+.looks-waiting { position: absolute; inset: 0; overflow: hidden; background: var(--ground); transition: opacity var(--motion-base) linear; }
+.looks-waiting[data-gone] { opacity: 0; pointer-events: none; }
+.looks-loading { position: absolute; inset: 0 0 auto; height: 4px; overflow: hidden; background: rgb(29 23 21 / 0.14); }
+.looks-loading > i { position: absolute; inset: 0; left: -100%; background: var(--looks-red); }
+
+/* Before and after: one screen, a line to drag. */
+.looks-before { position: absolute; inset: 0; clip-path: inset(0 calc(100% - var(--cut)) 0 0); }
+.looks-cut {
+  position: absolute;
+  inset-block: 0;
+  left: var(--cut);
+  width: 4px;
+  margin-left: -2px;
+  background: #fff;
+  box-shadow: 0 0 12px rgb(0 0 0 / 0.4);
+  pointer-events: none;
+}
+.looks-cut > span {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  margin: -24px;
+  border-radius: 50%;
+  background: #fff;
+  color: #1d1715;
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.4);
+}
+.looks-slide { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; touch-action: none; }
+.looks-slide:focus-visible + .looks-cut > span { outline: 3px solid #1d1715; outline-offset: 3px; }
+.looks-side {
+  position: absolute;
+  top: 24px;
+  padding: 6px 18px;
+  border-radius: 14px;
+  background: #fff;
+  color: #1d1715;
+  font-size: 19px;
+  font-weight: 600;
+}
+.looks-side[data-side="before"] { right: calc(100% + 18px); }
+.looks-side[data-side="after"] { left: calc(100% + 18px); }
+
+/* ---- The panel beside it ---- */
+
+.looks-panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--looks-card);
+}
+.looks-about { display: flex; flex-direction: column; gap: 18px; min-height: 0; overflow-y: auto; padding: 18px 20px 0; }
+.looks-act { display: flex; flex-direction: column; gap: 10px; padding: 16px 20px calc(16px + env(safe-area-inset-bottom)); }
+@media (max-width: 1023px) {
+  .looks-panel { max-height: 62dvh; }
+  .looks-about:not([data-open]) > :not(:first-child) { display: none; }
+}
+@media (min-width: 1024px) {
+  .looks-about { flex: 1; padding: 34px 28px 0; }
+  .looks-act { padding: 20px 28px 28px; }
+}
+
+.looks-kept { display: grid; gap: 12px; font-weight: 500; }
+.looks-kept > li { display: flex; align-items: center; gap: 12px; }
+.looks-tick { display: grid; flex: none; place-items: center; width: 22px; height: 22px; margin-inline-start: auto; border-radius: 50%; background: var(--looks-green); color: #fff; }
+
+/* A look's colours, or the shop's own. */
+.looks-dots { display: flex; }
+.looks-dots > i { width: 17px; height: 17px; margin-inline-start: -4px; border-radius: 50%; box-shadow: 0 0 0 2px var(--looks-raised); }

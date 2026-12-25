@@ -1,5 +1,5 @@
 import type { ComponentType } from "react";
-import { ChartNoAxesColumn, HandCoins, Languages, LifeBuoy, MessageCircleQuestion, Moon, Paintbrush, Plus, Settings, ShoppingCart, Star, Tag, Ticket, Trash2, Truck, UserPlus } from "lucide-react";
+import { ChartNoAxesColumn, HandCoins, Languages, LifeBuoy, MessageCircleQuestion, Moon, Paintbrush, Plus, Settings, ShoppingCart, Star, SwatchBook, Tag, Ticket, Trash2, Truck, UserPlus } from "lucide-react";
 import { normalizeArabic } from "@scheniders/shared/arabic-search";
 import type { NAV_SECTIONS } from "@/lib/nav-sections";
 import { ORDER_STATUSES, type OrderStatusKey } from "@/lib/order-status-labels";
@@ -80,6 +80,7 @@ const OFFER_PAGES: readonly QuickFindEntry[] = [
 /** The store's own pages: it carries its tabs in the page, so the sidebar does not list them. */
 const STORE_PAGES: readonly QuickFindEntry[] = [
     { id: "/store/edit", kind: "page", label: "nav.storeEditor", parent: "nav.store", href: "/store/edit", icon: Paintbrush, keywords: ["editor", "design", "theme", "template", "تصميم", "ثيم", "قالب", "تعديل المتجر"] },
+    { id: "/store/looks", kind: "page", label: "nav.storeLooks", parent: "nav.store", href: "/store/looks", icon: SwatchBook, keywords: ["look", "looks", "change look", "templates", "themes", "اشكال", "شكل متجري", "ثيمات", "قوالب", "ستايل"] },
     { id: "/store/reviews", kind: "page", label: "nav.reviews", parent: "nav.store", href: "/store/reviews", icon: Star, keywords: ["reviews", "ratings", "تقييم"] },
     { id: "/store/questions", kind: "page", label: "nav.shopperMessages", parent: "nav.store", href: "/store/questions", icon: MessageCircleQuestion, keywords: ["questions", "requests", "سؤال", "اسئلة", "ما لكوه"] },
     { id: "/store/recovery", kind: "page", label: "nav.recovery", parent: "nav.store", href: "/store/recovery", icon: ShoppingCart, keywords: ["abandoned", "cart", "recovery", "سلة", "سلات"] },

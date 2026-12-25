@@ -508,13 +508,22 @@ export function mergeAttributeSets(...sets: PackAttribute[][]): PackAttribute[] 
     return out;
 }
 
+interface IndustryName {
+    name: string;
+    name_ar: string | null;
+}
+
+const isIndustryOf = (type: BusinessType, row: IndustryName) => type.industry.test(row.name) || (row.name_ar !== null && type.industry.test(row.name_ar));
+
 /** The wizard industry row that fits the first ticked type. */
-export function industryIdFor<T extends { id: string; name: string; name_ar: string | null }>(
+export function industryIdFor<T extends IndustryName & { id: string }>(
     ids: readonly string[] | null | undefined,
     industries: readonly T[],
 ): string | null {
     const first = businessTypesOf(ids)[0];
-    if (!first) return null;
-    const row = industries.find((i) => first.industry.test(i.name) || (i.name_ar ? first.industry.test(i.name_ar) : false));
-    return row?.id ?? null;
+    return (first && industries.find((row) => isIndustryOf(first, row))?.id) ?? null;
 }
+
+/** What a shop of this wizard industry may sell. */
+export const businessTypesOfIndustry = (row: IndustryName): BusinessTypeId[] =>
+    BUSINESS_TYPES.filter((type) => isIndustryOf(type, row)).map((type) => type.id);

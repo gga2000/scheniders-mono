@@ -59,6 +59,8 @@ export function LiveShopPhone({ url, name, title, width, stroll = false, classNa
                         src={url}
                         title={title}
                         tabIndex={-1}
+                        // Only looked at: a computer that draws its scroll bars would draw one on the phone.
+                        scrolling="no"
                         onLoad={() => setLoadedUrl(url)}
                         className="pointer-events-none block border-0"
                         style={{ width: SCREEN_W, height: stroll ? STROLL_H : SCREEN_H }}
