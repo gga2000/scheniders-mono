@@ -9,7 +9,7 @@ import { StoreLink } from "../../../helpers/store-context";
 import { readingTextClass } from "../../../helpers/reading";
 import { cn } from "../../../helpers/utils";
 import { AddButton } from "../add.lazy";
-import { cardFacts, flow, t2String, toAddItem, WIDE_BOX } from "../kit";
+import { cardFacts, flow, t2String, TITLE_BOX, toAddItem, WIDE_BOX, wholeWords } from "../kit";
 import { isCutOut, PhotoLink, Pic } from "../pic";
 import { Paint } from "../paint";
 import { NIGHT_PARTS } from "./css";
@@ -21,7 +21,7 @@ function NightCard({ product, locale, index, priority, lowStockThreshold }: Look
   // The odd one out on a phone takes the row.
   const odd = index % 7 % 2 === 1;
   return (
-    <article className={cn("group relative overflow-hidden bg-bk-surface-alt", wide ? "col-span-2 aspect-[10/9] lg:row-span-2 lg:aspect-auto" : "aspect-[3/4] lg:aspect-[4/5]", odd && "max-lg:last:col-span-2 max-lg:last:aspect-[10/9]")}>
+    <article className={cn("group relative overflow-hidden bg-bk-surface-alt", wide ? "col-span-2 aspect-[10/9] lg:row-span-2 lg:aspect-auto lg:min-h-[440px]" : "aspect-[3/4] lg:aspect-[4/5]", odd && "max-lg:last:col-span-2 max-lg:last:aspect-[10/9]")}>
       <Paint look="nightdesk" css={NIGHT_PARTS} />
       <div className={cn("absolute inset-0", index > 1 && "nd-lit")}>
         <Pic
@@ -79,7 +79,7 @@ export const nightGrid: LookGrid = {
   Card: NightCard,
   gridClassName: "-mx-4 grid grid-flow-dense grid-cols-2 gap-[3px] lg:mx-0 lg:grid-cols-4",
   boxClassName: WIDE_BOX,
-  moreClassName: "w-full justify-between font-bk-display lg:w-auto lg:min-w-[420px] min-h-16 border-b-2 border-bk-primary px-1 text-[24px] font-bold text-bk-ink lg:text-[32px]",
+  moreClassName: "w-full justify-between font-bk-display lg:w-auto lg:min-w-[420px] min-h-16 border-b-2 border-bk-primary-text px-1 text-[24px] font-bold text-bk-ink lg:text-[32px]",
   Heading: ({ heading, subheading, locale }) => (
     <div className={cn("mb-6 mt-10 flex gap-4 px-5 lg:mb-10 lg:mt-20 lg:px-0", flow(locale))}>
       <span aria-hidden="true" className="nd-beam nd-grow w-[3px] shrink-0 rounded-full" />
@@ -97,7 +97,7 @@ export const nightGrid: LookGrid = {
       </div>
     </div>
   ),
-  CategoryHead: ({ ctx, count }) => {
+  CategoryHead: ({ ctx }) => {
     const { locale } = ctx.runtime;
     const lead = ctx.category?.banner_url || ctx.category?.image_url || ctx.products[0]?.image_url;
     return (
@@ -105,11 +105,11 @@ export const nightGrid: LookGrid = {
         <Paint look="nightdesk" css={NIGHT_PARTS} />
         <Pic src={lead} alt="" mode="fill" priority sizes="100vw" className="nd-on" />
         <div className={cn(isCutOut(lead) ? "nd-shade" : "nd-shade-own", "absolute inset-0")} aria-hidden="true" />
-        <div className="relative p-5 lg:p-10">
-          <h1 className="font-bk-display text-[56px] font-bold leading-[1.15] text-bk-ink lg:text-[120px]">
-            {ctx.category?.name} <bdi className="align-top font-bk-body text-[16px] font-medium tabular-nums text-bk-primary-text">{count}</bdi>
+        <div className={cn("relative w-full p-5 lg:p-10", TITLE_BOX)}>
+          <h1 className="font-bk-display text-[44px] font-bold leading-[1.15] text-bk-ink lg:text-[104px]" style={wholeWords(ctx.category?.name ?? "", "clamp(56px,8.4vw,120px)")}>
+            {ctx.category?.name}
           </h1>
-          {ctx.category?.description && <p className="max-w-prose font-bk-body text-[15px] leading-relaxed text-bk-ink-soft">{ctx.category.description}</p>}
+          {ctx.category?.description && <p className="mt-1 max-w-prose font-bk-body text-[15px] leading-relaxed text-bk-ink-soft">{ctx.category.description}</p>}
         </div>
       </div>
     );
