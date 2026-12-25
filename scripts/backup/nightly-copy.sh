@@ -5,12 +5,13 @@
 #
 # This repo and its run logs are public. Print totals only: never a table's row
 # count, a file name, or an error that can quote a row.
-set -euo pipefail
+set -Eeuo pipefail
 
-: "${SOURCE_DB_URL:?}"      # the live database, only read
+# The four keys may arrive empty: "check the keys" below then names the one that is missing.
+: "${SOURCE_DB_URL?}"       # the live database, only read
 : "${CHECK_DB_URL:?}"       # an empty throwaway database on this machine
-: "${SUPABASE_URL:?}" "${SUPABASE_BACKUP_KEY:?}"
-: "${COPY_ENDPOINT:?}" "${COPY_BUCKET:?}" "${AWS_ACCESS_KEY_ID:?}" "${AWS_SECRET_ACCESS_KEY:?}"
+: "${SUPABASE_URL:?}" "${SUPABASE_BACKUP_KEY?}"
+: "${COPY_ENDPOINT:?}" "${COPY_BUCKET:?}" "${AWS_ACCESS_KEY_ID?}" "${AWS_SECRET_ACCESS_KEY?}"
 : "${COPY_PUBLIC_KEY:?}"    # age public key: it can lock a copy, not open one
 
 export AWS_DEFAULT_REGION=auto
@@ -20,8 +21,31 @@ export AWS_REQUEST_CHECKSUM_CALCULATION=when_required AWS_RESPONSE_CHECKSUM_VALI
 here=$(cd "$(dirname "$0")" && pwd)
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
-trap 'echo "Failed at: $step" >&2' ERR
+# dump.log holds only what the copying tools say. check.log can quote rows, so it is never shown.
+trap 'echo "Failed at: $step" >&2; grep -shE "(error|ERROR|FATAL):" "$work/dump.log" | head -5 >&2 || true' ERR
 store() { aws --endpoint-url "$COPY_ENDPOINT" "$@"; }
+
+step="check the keys"
+# Supabase shows the address with a gap for the password. Signs such as @ or # in
+# a password must be written as codes there, so that is done here. Port 6543 is
+# the same pooler in a mode pg_dump cannot use.
+SOURCE_DB_URL=$(node -p '
+  const parts = process.env.SOURCE_DB_URL.trim().match(/^(postgres(?:ql)?:\/\/[^:@\/]+:)(.+)(@[^@]+)$/);
+  const inCodes = (text) => text.replace(/%(?![0-9a-f]{2})|[^\w.~%-]/giu, encodeURIComponent);
+  parts ? parts[1] + inCodes(parts[2]) + parts[3].replace(":6543/", ":5432/") : ""')
+wrong=()
+[ -n "$SOURCE_DB_URL" ] && psql "$SOURCE_DB_URL" -qAtc "select 1" >/dev/null 2>&1 ||
+  wrong+=("BACKUP_DATABASE_URL must be the Session pooler address with the real database password in it")
+# A public key also gets an answer, but sees only some of the files.
+[[ $SUPABASE_BACKUP_KEY == sb_secret_* ]] &&
+  curl -fs -o /dev/null -H "apikey: $SUPABASE_BACKUP_KEY" "$SUPABASE_URL/storage/v1/bucket" ||
+  wrong+=("BACKUP_SUPABASE_KEY must be a secret key of this project, starting with sb_secret_")
+store s3api list-objects-v2 --bucket "$COPY_BUCKET" --max-items 1 >/dev/null 2>&1 ||
+  wrong+=("BACKUP_R2_ACCESS_KEY_ID and BACKUP_R2_SECRET_ACCESS_KEY must be one key that can read and write the bucket")
+if [ ${#wrong[@]} -gt 0 ]; then
+  printf 'Wrong key: %s.\n' "${wrong[@]}" >&2
+  exit 1
+fi
 
 step="copy the database"
 mkdir "$work/db"
@@ -90,5 +114,11 @@ echo "Database copy sent and read back: $(du -h "$work/db.age" | cut -f1)."
 step="copy new photos and files"
 store s3api list-objects-v2 --bucket "$COPY_BUCKET" --prefix files/ --query 'Contents[].Key' --output json >"$work/have.json"
 mkdir "$work/files"
-node "$here/new-files.mjs" "$work/have.json" "$work/files"
-store s3 cp --recursive --only-show-errors "$work/files" "s3://$COPY_BUCKET/files/"
+# One bad file must not hold back the others, so what did arrive is sent first.
+node "$here/new-files.mjs" "$work/have.json" "$work/files" || incomplete=1
+# Its messages name files, so they stay out of this public log.
+store s3 cp --recursive --only-show-errors "$work/files" "s3://$COPY_BUCKET/files/" >"$work/send.log" 2>&1 || incomplete=1
+if [ -n "${incomplete:-}" ]; then
+  echo "The database copy is safe, but some files were not copied. The next night tries them again." >&2
+  exit 1
+fi

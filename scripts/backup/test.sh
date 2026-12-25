@@ -17,6 +17,7 @@ fresh copy_live
 psql -q -d copy_live -v ON_ERROR_STOP=1 <<'SQL'
 create schema auth; create schema cron; create schema vault;
 do $$ begin create role authenticated nologin; exception when duplicate_object then null; end $$;
+drop role if exists copy_reader; create role copy_reader superuser login password 'p@ss/w:rd#%?';
 create table cron.job (jobname text, schedule text, command text, active bool);
 insert into cron.job values ('tidy', '0 1 * * *', 'select 1', true);
 create table vault.secrets (secret text); insert into vault.secrets values ('must not be copied');
@@ -31,8 +32,9 @@ create policy own on public.orders to authenticated using (true);
 SQL
 
 age-keygen -o "$work/key.txt" 2>/dev/null
-export SOURCE_DB_URL=$(url copy_live) CHECK_DB_URL=$(url copy_check)
-export SUPABASE_URL="http://127.0.0.1:$port" SUPABASE_BACKUP_KEY=x COPY_ENDPOINT="http://127.0.0.1:$port" COPY_BUCKET=copies
+# The password goes in as Ali would paste it, signs and all.
+export SOURCE_DB_URL="postgresql://copy_reader:p@ss/w:rd#%?@/copy_live?host=${PGHOST}&port=${PGPORT:-5432}" CHECK_DB_URL=$(url copy_check)
+export SUPABASE_URL="http://127.0.0.1:$port" SUPABASE_BACKUP_KEY=sb_secret_x COPY_ENDPOINT="http://127.0.0.1:$port" COPY_BUCKET=copies
 export AWS_ACCESS_KEY_ID=x AWS_SECRET_ACCESS_KEY=x COPY_PUBLIC_KEY=$(age-keygen -y "$work/key.txt")
 run() { fresh copy_check; bash "$here/nightly-copy.sh"; }
 
@@ -55,6 +57,20 @@ grep -q tidy "$work/db/timed-jobs.csv" || fail "timed jobs missing"
 photo=$(find "$work/store/copies/files" -name 'صورة*')
 [ "$(age -d -i "$work/key.txt" "$photo")" = "second photo" ] || fail "photo differs"
 find "$work/store/copies/files" | grep -q vault_backups && fail "shop copies should be skipped"
+
+touch "$work/store-damaged"
+if third=$(run 2>&1); then fail "a damaged photo must be reported"; fi
+echo "$third"
+grep -q "5 in the app, 1 new, 1 failed" <<<"$third" || fail "one damaged photo should not hold back the good one"
+find "$work/store/copies/files" | grep -q later.webp || fail "the good photo was not sent"
+find "$work/store/copies/files" | grep -q private-name && fail "the damaged photo was sent"
+grep -q private-name <<<"$third" && fail "the log names a file"
+rm "$work/store-damaged"
+
+if wrong=$(SUPABASE_BACKUP_KEY=sb_publishable_x SOURCE_DB_URL= run 2>&1); then fail "wrong keys must stop the copy"; fi
+echo "$wrong"
+[ "$(grep -c "^Wrong key: BACKUP_\(DATABASE_URL\|SUPABASE_KEY\) " <<<"$wrong")" = 2 ] && [ "$(wc -l <<<"$wrong")" = 2 ] ||
+  fail "the log should name the two wrong keys and nothing else"
 
 psql -q -d copy_live -c "truncate public.orders"
 if run >/dev/null 2>&1; then fail "an empty orders table must stop the copy"; fi

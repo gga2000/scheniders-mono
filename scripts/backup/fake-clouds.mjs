@@ -13,6 +13,13 @@ const uploads = {
     vault_backups: { "shop/orders.csv": "must not be copied" },
 };
 const describe = ([key, text]) => ({ key, metadata: { eTag: `"${md5(text)}"`, size: Buffer.byteLength(text) } });
+// Once the test makes this file, the shop has a photo that arrives damaged and one more good photo after it.
+const LATER = "a later photo";
+const list = (bucket) => {
+    const files = Object.entries(uploads[bucket]).map(describe);
+    if (bucket !== "product-images" || !existsSync(`${root}-damaged`)) return files;
+    return [{ key: "shop/private-name.webp", metadata: { eTag: '"0"', size: 1 } }, ...files, describe(["shop/later.webp", LATER])];
+};
 const walk = (dir) =>
     existsSync(dir)
         ? readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(join(dir, e.name)) : [join(dir, e.name)]))
@@ -27,11 +34,11 @@ createServer((request, response) => {
         const storage = path.match(/^\/storage\/v1\/(.*)$/)?.[1];
         if (storage === "bucket") return response.end(JSON.stringify(Object.keys(uploads).map((id) => ({ id }))));
         if (storage?.startsWith("object/list-v2/")) {
-            return response.end(JSON.stringify({ objects: Object.entries(uploads[storage.slice(15)]).map(describe), hasNext: false }));
+            return response.end(JSON.stringify({ objects: list(storage.slice(15)), hasNext: false }));
         }
         if (storage) {
             const [, bucket, name] = storage.match(/^object\/authenticated\/([^/]+)\/(.*)$/);
-            return response.end(uploads[bucket][name]);
+            return response.end(uploads[bucket][name] ?? LATER);
         }
         const [, bucket, key] = path.match(/^\/([^/]+)\/?(.*)$/);
         const file = join(root, bucket, key);
