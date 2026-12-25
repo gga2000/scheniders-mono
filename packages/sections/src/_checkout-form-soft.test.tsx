@@ -71,7 +71,8 @@ describe("checkout_form soft", () => {
   it("one yellow fill: «ثبّت طلبي» with the total under it; no step chips, no fine print", () => {
     withCart(IRAQ_CART);
     const { container, q } = mount(SOFT);
-    expectSoftRules(container.innerHTML, 1);
+    // The form's button and its twin in the bottom bar: one is on screen at a time.
+    expectSoftRules(container.innerHTML, 2);
     expect(q('button[type="submit"]').textContent).toBe("ثبّت طلبي128,500 د.عarrow_back");
     expect(q('button[type="submit"]').className).toContain("shadow-bk-button");
     expect(container.querySelector("ol")).toBeNull();

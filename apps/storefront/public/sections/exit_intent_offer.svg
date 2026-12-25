@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200" role="img" aria-label="Exit offer section preview">
+  <rect width="320" height="200" fill="#fff7ed"/>
+  <rect x="20" y="10" width="280" height="180" rx="20" fill="#d8cbb7"/>
+  <g fill="#c6b79f">
+    <rect x="34" y="24" width="72" height="68" rx="12"/>
+    <rect x="34" y="106" width="72" height="68" rx="12"/>
+    <rect x="214" y="24" width="72" height="68" rx="12"/>
+    <rect x="214" y="106" width="72" height="68" rx="12"/>
+  </g>
+  <rect x="68" y="24" width="184" height="152" rx="18" fill="#ffffff"/>
+  <circle cx="86" cy="42" r="9" fill="#f3ead9"/>
+  <path d="M83 39l6 6M89 39l-6 6" stroke="#3b2d27" stroke-width="1.8" stroke-linecap="round"/>
+  <rect x="114" y="50" width="92" height="12" rx="6" fill="#3b2d27"/>
+  <rect x="100" y="70" width="120" height="6" rx="3" fill="#8a7260" opacity="0.6"/>
+  <rect x="96" y="88" width="128" height="34" rx="9" fill="#fff7ed" stroke="#3b2d27" stroke-width="1.6" stroke-dasharray="5 4"/>
+  <rect x="124" y="101" width="72" height="8" rx="4" fill="#3b2d27"/>
+  <rect x="86" y="134" width="148" height="28" rx="11" fill="#f7db17"/>
+  <rect x="124" y="145" width="72" height="7" rx="3.5" fill="#3b2d27"/>
+</svg>

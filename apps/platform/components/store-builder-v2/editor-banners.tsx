@@ -65,25 +65,17 @@ export function StarterPhotosBanner({
         <section
             data-testid="editor-starter-photos-banner"
             aria-label={t(STRINGS.starter_photos.title, locale)}
-            className="mx-3 mt-3 rounded-xl border border-amber-300/60 bg-amber-50 px-4 py-3 text-sm dark:border-amber-500/30 dark:bg-amber-500/10"
+            // One low row: the store's page below needs the height.
+            className="mx-3 mt-3 flex items-center gap-3 rounded-xl border border-amber-300/60 bg-amber-50 px-3 py-2 text-sm dark:border-amber-500/30 dark:bg-amber-500/10"
         >
-            <div className="flex items-start gap-3">
-                <ImageUp aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-amber-700 dark:text-amber-400" />
-                <div className="min-w-0 flex-1">
-                    <p className="font-semibold text-foreground">
-                        {tFormat(STRINGS.starter_photos.title_count, locale, { count: String(spots.reduce((n, spot) => n + spot.count, 0)) })}
-                    </p>
-                    <p className="mt-0.5 text-foreground/75">{t(STRINGS.starter_photos.body, locale)}</p>
-                </div>
-                <button
-                    type="button"
-                    onClick={handleLater}
-                    className="shrink-0 rounded-md px-2 py-1 text-xs font-medium text-foreground/70 hover:bg-amber-100 hover:text-foreground dark:hover:bg-amber-500/20"
-                >
-                    {t(STRINGS.starter_photos.later, locale)}
-                </button>
+            <ImageUp aria-hidden="true" className="h-4 w-4 shrink-0 text-amber-700 dark:text-amber-400" />
+            <div className="max-w-[45%]" title={t(STRINGS.starter_photos.body, locale)}>
+                <p className="truncate font-semibold text-foreground">
+                    {tFormat(STRINGS.starter_photos.title_count, locale, { count: String(spots.reduce((n, spot) => n + spot.count, 0)) })}
+                </p>
+                <p className="truncate text-xs text-foreground/75">{t(STRINGS.starter_photos.body, locale)}</p>
             </div>
-            <ul className="mt-3 flex gap-2 overflow-x-auto pb-1">
+            <ul className="flex min-w-0 flex-1 gap-2 overflow-x-auto">
                 {spots.map((spot) => {
                     const entry = getManifestEntry(spot.section_type);
                     const label = `${getPageLabel(spot.page_id, locale)} · ${entry ? sectionDisplayName(entry, locale) : spot.section_type}`;
@@ -94,12 +86,12 @@ export function StarterPhotosBanner({
                             data-testid="editor-starter-photo"
                             title={label}
                             onClick={() => onSwap(spot)}
-                            className="group flex w-28 flex-col overflow-hidden rounded-lg border border-(--card-border) bg-background text-start transition-colors hover:border-amber-500"
+                            aria-label={`${t(STRINGS.starter_photos.swap, locale)}: ${label}`}
+                            className="group flex items-center gap-2 overflow-hidden rounded-lg border border-(--card-border) bg-background pe-2.5 transition-colors hover:border-amber-500"
                         >
                             {/* eslint-disable-next-line @next/next/no-img-element -- small thumbnail of a template photo in Supabase storage; next/image adds nothing at this size */}
-                            <img src={spot.url} alt="" className="h-16 w-full object-cover" />
-                            <span className="truncate px-2 pt-1 text-[11px] text-foreground/70">{label}</span>
-                            <span className="px-2 pb-1.5 text-xs font-semibold text-amber-700 group-hover:underline dark:text-amber-400">
+                            <img src={spot.url} alt="" className="h-10 w-12 object-cover" />
+                            <span className="text-xs font-semibold text-amber-700 group-hover:underline dark:text-amber-400">
                                 {t(STRINGS.starter_photos.swap, locale)}
                             </span>
                         </button>
@@ -107,6 +99,13 @@ export function StarterPhotosBanner({
                     );
                 })}
             </ul>
+            <button
+                type="button"
+                onClick={handleLater}
+                className="shrink-0 rounded-md px-2 py-1 text-xs font-medium text-foreground/70 hover:bg-amber-100 hover:text-foreground dark:hover:bg-amber-500/20"
+            >
+                {t(STRINGS.starter_photos.later, locale)}
+            </button>
         </section>
     );
 }
