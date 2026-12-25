@@ -15,15 +15,27 @@ const product = (id: string, name: string, stock: number, extra: Partial<Product
 const products = [
   product("a", "عطر الأكثر مبيعاً", 0),
   product("b", "خير فيوجن", 4, { slug: "fusion", compare_at_price: 45_000 }),
-  product("c", "عطر برسيفيرون", 2, { compare_at_price: 30_000 }),
+  product("c", "عطر برسيفيرون", 2, { compare_at_price: 30_000, description: "أخف من الأكثر مبيعاً" }),
+  product("d", "Perseveron Intense 100ml", 3, { display_name: "برسيفيرون ليلي", brand: "Paris Corner" }),
 ];
 const entries = searchEntries(products, "ar");
 
 describe("findEntries", () => {
-  it.each(["عطر", "الاكثر", "فيوجن", "zzz"])("answers «%s» as the results page does", (query) => {
+  it.each(["عطر", "الاكثر", "فيوجن", "برسيفيرون", "corner", "zzz"])("answers «%s» as the results page does", (query) => {
     expect(findEntries(entries, query).map((e) => e.id)).toEqual(
       filterProductsByQuery(products, query).map((p) => p.id),
     );
+  });
+
+  it("puts a name that holds the words first, sold out or not, then a mention", () => {
+    expect(findEntries(entries, "الأكثر").map((e) => e.id)).toEqual(["a", "c"]);
+    expect(findEntries(entries, "عطر").map((e) => e.id)).toEqual(["c", "a"]);
+  });
+
+  it("knows a product by its short name, its full name and its brand", () => {
+    for (const query of ["ليلي", "intense", "paris corner"]) {
+      expect(findEntries(entries, query).map((e) => e.id)).toEqual(["d"]);
+    }
   });
 
   it("finds nothing for an empty box", () => {
@@ -42,6 +54,9 @@ describe("markMatches", () => {
     expect(marked("خير فيوجن", "في")).toEqual(["في"]);
     expect(marked("عطر الأكثر", "الاكثر")).toEqual(["الأكثر"]);
     expect(marked("مُسك أبيض", "مسك")).toEqual(["مُسك"]);
+  });
+  it("marks the right letters after an emoji", () => {
+    expect(marked("🌹 عطر الورد", "الورد")).toEqual(["الورد"]);
   });
   it("keeps the whole name, marked or not", () => {
     for (const q of ["ع", "zz", ""]) {

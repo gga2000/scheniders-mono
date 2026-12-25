@@ -36,7 +36,7 @@ import { formatPieces, formatPrice } from "./helpers/format";
 import { useCart } from "./helpers/cart-store";
 import { useExpressFormProgress, useExpressOrderStore } from "./helpers/express-order-store";
 import { readsRtl } from "./helpers/reading";
-import { cn } from "./helpers/utils";
+import { SCREEN_BAR_LAYER, cn } from "./helpers/utils";
 import { resolveTenantWhatsapp, resolveTenantPhone, whatsappDigits } from "./helpers/whatsapp";
 import { fs } from "./faq_contact_split.strings";
 import { displayNameOf } from "./pdp_express/identity-label";
@@ -255,7 +255,8 @@ export function StickyCtaBarRender({
         <div aria-hidden="true" className="h-20 sm:hidden" />
         <div
           className={cn(
-            "fixed inset-x-0 bottom-0 z-40 flex items-center gap-2 border-t border-bk-divider bg-bk-surface px-bk-xs pt-bk-xs sm:hidden",
+            "fixed inset-x-0 bottom-0 flex items-center gap-2 border-t border-bk-divider bg-bk-surface px-bk-xs pt-bk-xs sm:hidden",
+            SCREEN_BAR_LAYER,
             rtl && "flex-row-reverse",
             "transition-[transform,opacity] duration-bk-base motion-reduce:transition-none",
             hidden && "pointer-events-none translate-y-full opacity-0",
@@ -312,7 +313,8 @@ export function StickyCtaBarRender({
       <div aria-hidden="true" className="h-20 sm:hidden" />
     <div
       className={cn(
-        "fixed bottom-0 inset-x-0 z-40 sm:hidden backdrop-blur px-bk-xs pt-bk-xs flex items-center gap-bk-xs shadow-[0_-6px_0_0_rgba(26,26,26,0.06)]",
+        "fixed bottom-0 inset-x-0 sm:hidden backdrop-blur px-bk-xs pt-bk-xs flex items-center gap-bk-xs shadow-[0_-6px_0_0_rgba(26,26,26,0.06)]",
+        SCREEN_BAR_LAYER,
         "transition-[transform,opacity] duration-bk-base motion-reduce:transition-none",
         hidden && "translate-y-full opacity-0 pointer-events-none",
       )}

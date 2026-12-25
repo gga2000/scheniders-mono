@@ -23,7 +23,7 @@ import { isOptimizableImageHost } from "../helpers/image";
 import { MaterialIcon } from "../helpers/primitives";
 import { readingRowClass, readingTextClass, readsRtl } from "../helpers/reading";
 import { useReserveBottom } from "../helpers/reserve-bottom";
-import { cn } from "../helpers/utils";
+import { SCREEN_BAR_LAYER, cn } from "../helpers/utils";
 
 const PHOTOS = 2;
 /** A visible area this much shorter than the page's tallest is a keyboard. */
@@ -147,8 +147,8 @@ export function OrderBar({
       data-order-bar={shown ? "shown" : "hidden"}
       inert={!shown}
       className={cn(
-        // Under the header's menu, over the page.
-        "fixed inset-x-0 bottom-0 z-30 bg-bk-surface pb-[env(safe-area-inset-bottom,0px)] text-bk-ink shadow-[0_-10px_30px_-12px_color-mix(in_srgb,var(--bk-ink)_25%,transparent)] transition-transform duration-bk-base ease-out motion-reduce:transition-none lg:hidden",
+        "fixed inset-x-0 bottom-0 bg-bk-surface pb-[env(safe-area-inset-bottom,0px)] text-bk-ink shadow-[0_-10px_30px_-12px_color-mix(in_srgb,var(--bk-ink)_25%,transparent)] transition-transform duration-bk-base ease-out motion-reduce:transition-none lg:hidden",
+        SCREEN_BAR_LAYER,
         !shown && "translate-y-[calc(100%+2rem)]",
       )}
     >

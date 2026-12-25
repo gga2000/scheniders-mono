@@ -17,8 +17,10 @@
 
 "use client";
 
-import { useId, useMemo, useState } from "react";
-import { findingSettings, isBookableService, resolveI18n } from "@scheniders/shared";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
+import type { MouseEvent } from "react";
+import { useSearchParams } from "next/navigation";
+import { findingSettings, isBookableService, matchesAllTokens, resolveI18n, searchTokens, tidySearchQuery } from "@scheniders/shared";
 import type { LocaleCode } from "@scheniders/shared";
 import { ChunkyButton, ChunkyLink, MaterialIcon, Section, WhatsAppButton } from "./helpers/primitives";
 import { SchneidersProductCard } from "./helpers/product-card";
@@ -26,14 +28,14 @@ import { PricePillCard } from "./helpers/price-pill-card";
 import { isBuyable } from "./helpers/stock";
 import { useStoreBase } from "./helpers/store-context";
 import { LiveResults } from "./helpers/live-results";
-import { searchEntries } from "./helpers/live-search";
-import { readingRowClass, readingTextClass } from "./helpers/reading";
+import { inAnswerOrder, searchEntries } from "./helpers/live-search";
+import { readingRowClass, readingTextClass, readsRtl } from "./helpers/reading";
 import { FIELD_BORDER, cn } from "./helpers/utils";
 import { formatCount } from "./helpers/format";
 import { resolveTenantWhatsapp, whatsappDigits } from "./helpers/whatsapp";
 import type { SectionRenderContext } from "./_types";
 import type { Product } from "./types";
-import { filterByQuery } from "./helpers/product-search";
+import { filterByQuery, searchableNames } from "./helpers/product-search";
 import type { Props } from "./search_results_grid";
 import { SearchWish } from "./helpers/search-wish.client";
 import { withCurrentSearchCopy } from "./search_results_grid.copy";
@@ -74,11 +76,11 @@ export function filterProductsByQuery(
   query: string,
   locale: LocaleCode = "ar",
 ): Product[] {
-  // What can be bought comes first, as on the products page; the matcher's
-  // order holds within each half.
-  const matches = filterByQuery(products, query, locale);
-  const buyable = (p: Product) => isBookableService(p) || isBuyable(p);
-  return [...matches.filter(buyable), ...matches.filter((p) => !buyable(p))];
+  const words = searchTokens(query);
+  return inAnswerOrder(filterByQuery(products, query, locale), (p) => ({
+    named: matchesAllTokens(searchableNames(p), words),
+    buyable: isBookableService(p) || isBuyable(p),
+  }));
 }
 
 function resultsLine(count: number, query: string, locale: LocaleCode): string {
@@ -150,14 +152,22 @@ export function SearchResultsGridRender({
   const results = filterProductsByQuery(ctx.products, query, ctx.runtime.locale);
 
   // While the shopper types something new, its products show at once; the
-  // answered page returns when the box is back to the answered words.
-  const [draft, setDraft] = useState(query);
+  // answered page returns when the box is back to the answered words. On the
+  // way back from a product the address holds the words that found it.
+  const wordsInAddress = useSearchParams()?.get("q");
+  const [draft, setDraft] = useState(wordsInAddress ?? query);
   const [answeredQuery, setAnsweredQuery] = useState(query);
   if (answeredQuery !== query) {
     setAnsweredQuery(query);
     setDraft(query);
   }
-  const typing = draft.trim() !== "" && draft.trim() !== query;
+  // Letters typed before the page's scripts ran are only in the box.
+  const boxRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (boxRef.current) setDraft(boxRef.current.value);
+  }, []);
+  const words = tidySearchQuery(draft);
+  const typing = words !== "" && words !== query;
   const entries = useMemo(() => (typing ? searchEntries(ctx.products, locale) : []), [typing, ctx.products, locale]);
 
   const emptyMessage = resolveI18n(props.empty_state_message_i18n, locale);
@@ -172,9 +182,17 @@ export function SearchResultsGridRender({
         ? "sm:grid-cols-3"
         : "sm:grid-cols-4";
 
-  // Plain GET form: works before hydration and without a header search.
-  // Uncontrolled input keyed on the query so a client-side navigation to a
-  // new `?q=` re-syncs the field instead of keeping the stale draft.
+  /** A product opened from the list: the way back finds these words again. */
+  const keepWords = (event: MouseEvent<HTMLAnchorElement>) => {
+    const here = new URL(window.location.href);
+    // The link to all of the results stays on this page.
+    if (new URL(event.currentTarget.href).pathname === here.pathname) return;
+    here.searchParams.set("q", words);
+    window.history.replaceState(null, "", here);
+  };
+
+  // Plain GET form: works before hydration and without a header search. A new
+  // answer draws a new box, which also puts the phone's keyboard away.
   const searchForm = (
     <form
       key={query}
@@ -187,17 +205,20 @@ export function SearchResultsGridRender({
         {searchLabel}
       </label>
       <input
+        ref={boxRef}
         id={searchId}
         type="search"
         name="q"
         autoComplete="off"
         enterKeyHint="search"
-        defaultValue={query}
+        value={draft}
         onChange={(e) => setDraft(e.target.value)}
         placeholder={searchLabel}
         className={cn(
           "min-w-0 flex-1 px-3 py-3 font-body text-base [&::-webkit-search-cancel-button]:grayscale focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bk-focus",
           readingTextClass(locale),
+          // The browser's clear button goes to the far end, off the first letter.
+          readsRtl(locale) && "[direction:rtl]",
         )}
         style={{
           backgroundColor: "var(--bk-surface, #ffffff)",
@@ -226,7 +247,7 @@ export function SearchResultsGridRender({
       <Section density="dense">
         <h1 className="sr-only">{searchLabel}</h1>
         {searchForm}
-        <LiveResults entries={entries} query={draft} locale={locale} />
+        <LiveResults entries={entries} query={draft} locale={locale} onPick={keepWords} />
       </Section>
     );
   }

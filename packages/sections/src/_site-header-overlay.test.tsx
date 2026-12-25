@@ -143,7 +143,8 @@ describe("OverlayHeader menu drawer", () => {
     const { container, getByRole } = renderOverlay("ar");
     fireEvent.click(getByRole("button", { name: "menu" }));
     fireEvent.click(container.querySelector("[data-drawer-category]") as HTMLElement);
-    expect(container.querySelector("[data-menu-drawer]")).toBeNull();
+    expect(getByRole("button", { name: "menu" }).getAttribute("aria-expanded")).toBe("false");
+    expect(container.querySelector("[data-menu-drawer]")?.classList.contains("hidden")).toBe(true);
   });
 
   it("right-aligns Arabic rows without setting dir", () => {

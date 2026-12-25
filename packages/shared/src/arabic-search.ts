@@ -66,6 +66,16 @@ export function normalizeArabic(input: string): string {
   );
 }
 
+/** Longest query the search page honours — anything past this is noise
+ *  (a pasted paragraph, a probe) and would only widen the metadata title. */
+export const SEARCH_QUERY_MAX_LENGTH = 100;
+
+/** What was typed, as the search page answers it: one space between words,
+ *  length-capped. The search box compares with the answered query this way. */
+export function tidySearchQuery(raw: string): string {
+  return raw.replace(/\s+/g, " ").trim().slice(0, SEARCH_QUERY_MAX_LENGTH).trim();
+}
+
 /** Split a query into normalised tokens, dropping empties. */
 export function searchTokens(query: string): string[] {
   return normalizeArabic(query).split(" ").filter(Boolean);

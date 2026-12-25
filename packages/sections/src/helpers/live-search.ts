@@ -7,11 +7,11 @@
 // so a suggestion and the results page never disagree.
 // =====================================================================
 
-import { isBookableService, matchesAllTokens, normalizeArabic, searchTokens } from "@scheniders/shared";
+import { isBookableService, normalizeArabic, searchTokens } from "@scheniders/shared";
 import type { LocaleCode } from "@scheniders/shared";
 import type { Product } from "../types";
 import { cardName } from "./product-name";
-import { searchableText } from "./product-search";
+import { searchableDetails, searchableNames } from "./product-search";
 import { isBuyable } from "./stock";
 
 export interface SearchEntry {
@@ -24,7 +24,9 @@ export interface SearchEntry {
   /** The price before a discount, only when it is higher. */
   was: number | null;
   buyable: boolean;
-  /** What the matcher reads, already folded (normalizeArabic). */
+  /** What the matcher reads, already folded (normalizeArabic): its names, and
+   *  everything else about it. */
+  names: string;
   text: string;
 }
 
@@ -37,16 +39,38 @@ export function searchEntries(products: readonly Product[], locale: LocaleCode):
     price: p.price,
     was: p.compare_at_price != null && p.compare_at_price > p.price ? p.compare_at_price : null,
     buyable: isBookableService(p) || isBuyable(p),
-    text: normalizeArabic(searchableText(p, locale)),
+    names: normalizeArabic(searchableNames(p)),
+    text: normalizeArabic(searchableDetails(p, locale)),
   }));
 }
 
-/** Matches in the results page's order: what can be bought first. */
+/**
+ * The order answers come in: a name that holds every typed word, then a
+ * product that only mentions them (a note, the description), and within each
+ * what can be bought first. The results page and the list under a search box
+ * both use it.
+ */
+export function inAnswerOrder<T>(
+  found: readonly T[],
+  read: (item: T) => { named: boolean; buyable: boolean },
+): T[] {
+  return found
+    .map((item) => {
+      const { named, buyable } = read(item);
+      return { item, place: (named ? 0 : 2) + (buyable ? 0 : 1) };
+    })
+    .sort((a, b) => a.place - b.place)
+    .map(({ item }) => item);
+}
+
+/** The products that match, in the results page's order. */
 export function findEntries(entries: readonly SearchEntry[], query: string): SearchEntry[] {
-  const tokens = searchTokens(query);
-  if (tokens.length === 0) return [];
-  const hits = entries.filter((e) => matchesAllTokens(e.text, tokens));
-  return [...hits.filter((e) => e.buyable), ...hits.filter((e) => !e.buyable)];
+  const words = searchTokens(query);
+  if (words.length === 0) return [];
+  return inAnswerOrder(
+    entries.filter((e) => words.every((word) => e.names.includes(word) || e.text.includes(word))),
+    (e) => ({ named: words.every((word) => e.names.includes(word)), buyable: e.buyable }),
+  );
 }
 
 /**
@@ -59,10 +83,10 @@ export function markMatches(name: string, query: string): Array<{ text: string; 
   /** For each folded letter, the letter of `name` it came from. */
   const from: number[] = [];
   chars.forEach((ch, i) => {
-    for (const f of /\s/.test(ch) ? " " : normalizeArabic(ch)) {
-      folded += f;
-      from.push(i);
-    }
+    const plain = /\s/.test(ch) ? " " : normalizeArabic(ch);
+    folded += plain;
+    // One place per unit of the string, as indexOf counts: an emoji has two.
+    for (let unit = 0; unit < plain.length; unit++) from.push(i);
   });
   const hit = new Set<number>();
   for (const token of searchTokens(query)) {
