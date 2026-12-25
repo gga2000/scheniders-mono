@@ -37,7 +37,7 @@ export const WORKSHOP_CSS = `
 /* Off its white ground and solid, so the board never shows through (LiftFilter). */
 [data-section-type="pdp_gallery"] img${CUT_OUT}{filter:url(#t2-lift)}
 /* A shop's own photo hangs there as a print on paper. */
-[data-section-type="pdp_gallery"] section img:not(${CUT_OUT}){padding:2.5%;background-color:color-mix(in srgb,var(--bk-surface-alt) 30%,white)!important}
+[data-section-type="pdp_gallery"] section img:not(${CUT_OUT}),[data-section-type="pdp_gallery"] section video{padding:2.5%;background-color:color-mix(in srgb,var(--bk-surface-alt) 30%,white)!important}
 [data-section-type="pdp_gallery"]{background-color:var(--bk-surface);background-image:radial-gradient(circle at 50% 45%,color-mix(in srgb,var(--bk-ink) 62%,var(--bk-surface)) 0 2.4px,transparent 3px);background-size:28px 28px}
 /* Safety yellow is a ground, never ink, on these light pages. */
 :is([data-section-type="cart_line_items"],[data-section-type="cart_summary"],[data-section-type="checkout_form"],[data-section-type="checkout_order_summary"],[data-section-type="order_tracker"],[data-section-type="pdp_variants"],[data-section-type="pdp_info_block"]) .text-bk-primary{color:var(--bk-ink)}

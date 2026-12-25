@@ -48,6 +48,9 @@ export const en: Record<string, string> = {
     // asks for payment or says where to pay (hooks/use-play-app.ts).
     "androidApp.play.lockOrdersLeft": "Your store still takes orders ({count} left).",
     "androidApp.play.lockOrdersLeft.one": "Your store still takes orders (1 left).",
+    "androidApp.play.trialOrdersLeft": "{count} orders left, from your store or typed in by you.",
+    "androidApp.play.trialOrdersLeft.one": "1 order left, from your store or typed in by you.",
+    "androidApp.play.trialPaused": "No new orders for now, from your store or typed in by you.",
     "androidApp.play.lockPaused": "Your store has stopped taking new orders.",
     "androidApp.play.previousStoreHelp": "Message us with the support button and we will bring your earlier store's data back.",
     "androidApp.play.planUnpaid": "The monthly payment did not go through.",

@@ -42,6 +42,7 @@ import { en as productPhotosEn } from "@/lib/i18n-product-photos.en";
 import { en as productEditorEn } from "@/lib/i18n-product-editor.en";
 import { en as productClipEn } from "@/lib/i18n-product-clip.en";
 import { en as goalsEn } from "@/lib/i18n-goals.en";
+import { en as productToolsEn } from "@/lib/i18n-product-tools.en";
 
 export const en: Record<string, string> = {
     ...orderStatusTranslations("en"),
@@ -85,6 +86,7 @@ export const en: Record<string, string> = {
     ...productEditorEn,
     ...productClipEn,
     ...goalsEn,
+    ...productToolsEn,
     // ── Navigation ──
     "nav.dashboard": "Dashboard",
     "nav.orders": "Orders",
@@ -924,6 +926,7 @@ export const en: Record<string, string> = {
     "orders.trash.title": "Trash",
     "orders.trash.back": "Back to orders",
     "orders.trash.subtitle": "Orders deleted within the last 30 days can be restored here.",
+    "orders.trash.subtitleLookOnly": "Orders deleted within the last 30 days. Restoring one needs an admin.",
     "orders.trash.empty": "Trash is empty",
     "orders.trash.emptyDesc": "No orders have been deleted recently.",
     "orders.trash.deleted": "Deleted",
@@ -1620,6 +1623,7 @@ export const en: Record<string, string> = {
     "orders.limit.tenant_not_found": "We couldn't find your store. Sign in again.",
     "orders.limit.suspended": "Your account is suspended. Contact support.",
     "orders.limit.cancelled": "Your subscription is cancelled. Top up your wallet to continue.",
+    "orders.limit.trial_orders_used": "Your trial has ended and its last orders are used. Pay your plan to add orders.",
     "orders.limit.monthly_limit_exceeded": "You've hit this month's order limit ({used} of {limit}). Upgrade your plan to continue.",
     "orders.limit.monthly_limit_reached": "You've reached this month's order limit ({limit}). Each extra order is {price} IQD.",
     "orders.limit.monthly_limit_near": "You've used {percent}% of this month's orders.",
@@ -3362,6 +3366,7 @@ export const en: Record<string, string> = {
     "products.deleted": "Product deleted",
     "products.errors.notPermitted": "Your role can't make this change. Ask a store admin.",
     "products.errors.changedElsewhere": "Someone else changed this product while you were editing. Reload to see their changes, then edit again.",
+    "products.errors.priceMoved": "Someone else changed the price before you saved, so nothing changed. Check the new price and try again.",
     "products.ed.storePrice": "Website: {price}",
     "products.errors.storePaused": "Your store is paused, so products can't be changed right now.",
     "products.errors.saveFailed": "Couldn't save. Check your connection and try again.",
@@ -3639,6 +3644,7 @@ export const en: Record<string, string> = {
     "products.priceEdit.belowCost": "Below cost ({cost}). You lose money on each sale.",
     "products.priceEdit.save": "Save price",
     "products.priceEdit.saved": "Price updated for {name}",
+    "products.priceEdit.bySize": "Each size or color has its own price. Change it on the product's page.",
     "products.ed.reorder.title": "Reordering",
     "products.ed.reorder.point": "Reorder point",
     "products.ed.reorder.hint": "Reorder suggestions start at this level.",
@@ -3997,7 +4003,7 @@ export const en: Record<string, string> = {
     "supplies.err.generic": "Something went wrong. Try again.",
     "supplies.err.draftExists": "This supplier already has a draft PO. Send or delete it first.",
     "supplies.err.alreadyReceived": "This receipt was already saved. Close and reopen the order to see what was received.",
-    "products.priceChangedSinceUndo": "A price was edited since the bulk change, so nothing was undone.",
+    "products.priceChangedSinceUndo": "A price was edited after your change, so nothing was undone.",
     "supplies.sp.prev": "Previous supply",
     "supplies.sp.next": "Next supply",
     "supplies.ro.perDay": "{n}/d",
@@ -4450,6 +4456,8 @@ export const en: Record<string, string> = {
     "products.bulk.showSuccess": "{count} products shown on store",
     "products.bulk.hideSuccess": "{count} products hidden from store",
     "products.bulk.priceSuccess": "Price updated for {count} products",
+    "products.bulk.priceLeftOut": "{count} products are not priced from here (their sizes have their own prices, or they sell by the kilo). Change them on their pages.",
+    "products.bulk.priceLeftOut.one": "1 product is not priced from here (its sizes have their own prices, or it sells by the kilo). Change it on its page.",
     "products.bulk.priceClearsCompare": "{count} will drop their was-price (it is not above the new price).",
     "products.bulk.priceClearsCompareOne": "1 product will drop its was-price (it is not above the new price).",
     "products.bulk.priceKeepsStoreOne": "1 product keeps its own website price, so the website still sells it at that.",
@@ -8086,6 +8094,9 @@ export const en: Record<string, string> = {
     "billing.lock.previousStoreHelp": "Message us with the support button and we will bring your earlier store's data back, or pay and carry on here.",
     "billing.lock.ordersLeft": "Your store still takes orders ({count} left). Pay to get your plan's tools back.",
     "billing.lock.ordersLeft.one": "Your store still takes orders (1 left). Pay to get your plan's tools back.",
+    "billing.lock.trialOrdersLeft": "{count} orders left, from your store or typed in by you. Pay to carry on and get your plan's tools back.",
+    "billing.lock.trialOrdersLeft.one": "1 order left, from your store or typed in by you. Pay to carry on and get your plan's tools back.",
+    "billing.lock.trialPaused": "No new orders for now, from your store or typed in by you. Pay to carry on and get your plan's tools back.",
     "billing.lock.paused": "Your store has stopped taking new orders. Pay to reopen it and get your plan's tools back.",
     "billing.lock.price": "{amount} a month",
     "billing.lock.payFromWallet": "Pay {amount} from wallet",
@@ -8095,6 +8106,7 @@ export const en: Record<string, string> = {
     // The trial report card (Fermi B12 item 2); its lines come from @scheniders/shared/trial-report.
     "trialReport.hideToday": "Hide for today",
     "billing.lock.stillOpen": "Orders, shipping, printing and export still work.",
+    "billing.lock.trialStillOpen": "The orders you have, shipping, printing and export still work.",
     "billing.lock.payFailed": "Payment didn't go through. The wallet doesn't hold enough.",
     "billing.lock.payError": "Something went wrong. Try again.",
     "billing.trialChip": "Trial: {left}",

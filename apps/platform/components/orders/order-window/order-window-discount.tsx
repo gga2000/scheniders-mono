@@ -7,6 +7,7 @@ import { cn, formatIQDChange } from "@/lib/utils";
 import { DISCOUNT_QUICK_AMOUNTS, NO_DISCOUNT, discountShare, roundOffDiscount, type DiscountRule } from "@/lib/orders/discount-rule";
 import { OW_CHIP_BTN, OW_FIELD, OW_ON } from "./ui";
 import { FIELD_TONE, SectionTitle } from "./order-window-section";
+import { FloorRoomLine } from "./floor-room-line";
 
 type CustomMode = "amount" | "percent" | "final";
 const CUSTOM_MODES: readonly CustomMode[] = ["amount", "percent", "final"];
@@ -26,6 +27,8 @@ interface OrderWindowDiscountProps {
     discount: number;
     rule: DiscountRule;
     onRule: (rule: DiscountRule) => void;
+    /** What may still come off before «آخر سعر»; null when no product has one (lib/orders/floor-room). */
+    floorRoom?: number | null;
 }
 
 /**
@@ -33,7 +36,7 @@ interface OrderWindowDiscountProps {
  * or "round the total". «مبلغ ثاني» opens a box for anything else, typed as
  * dinars off, a percent off, or the final price the customer pays.
  */
-export function OrderWindowDiscount({ subtotal, delivery, discount, rule, onRule }: OrderWindowDiscountProps) {
+export function OrderWindowDiscount({ subtotal, delivery, discount, rule, onRule, floorRoom = null }: OrderWindowDiscountProps) {
     const { t } = useLanguage();
     const dir = useTextDir();
     const [boxOpen, setBoxOpen] = useState(() => needsBox(rule));
@@ -167,6 +170,7 @@ export function OrderWindowDiscount({ subtotal, delivery, discount, rule, onRule
                     </bdi>
                 </p>
             )}
+            <FloorRoomLine room={floorRoom} />
         </div>
     );
 }

@@ -1,4 +1,4 @@
-import { dehydrate, QueryClient, type DehydratedState } from "@tanstack/react-query";
+import { dehydrate, QueryClient } from "@tanstack/react-query";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { dashboardMetricsKey, readDashboardMetrics } from "@/lib/analytics/dashboard-metrics-read";
 import {
@@ -9,7 +9,9 @@ import { ordersAggregatesKey, ordersAggregatesParams, readOrdersAggregates } fro
 import { financeSummaryKey, readFinanceSummary } from "@/lib/finance/summary-read";
 import { readCashOnTheRoad, type CashOnTheRoad } from "@/lib/finance/cash-on-the-road";
 import { openingSummaryDays, StoredPeriodSchema, type StoredPeriod } from "@/lib/finance/period";
+import { readShopDay, shopDayKey } from "@/lib/goals/shop-day";
 import { readProfileRow, readTenantAccess } from "@/lib/session-context";
+import { firstOfPage, type FirstCustomer, type FirstFigure } from "@/lib/boot/first-page";
 import { readFrame } from "@/lib/boot/frame";
 import { BootSessionSchema, bootDashboardRange, type BootPayload, type BootRequest, type BootSession } from "@/lib/boot/schema";
 
@@ -19,6 +21,9 @@ export interface BootUser {
     /** The token's app_metadata.support_viewer (set only by the staff console). */
     supportViewer: boolean;
 }
+
+/** What the server answers: the first load, and the page's top as text for its loading outlines, which the head script alone reads. */
+export type BootAnswer = BootPayload & { first: FirstCustomer[] | FirstFigure[] };
 
 /** The stored Finances choice the head script sent, or null when absent or not one. */
 function storedFinancePeriod(raw: string | undefined): StoredPeriod | null {
@@ -36,11 +41,11 @@ function storedFinancePeriod(raw: string | undefined): StoredPeriod | null {
 
 /**
  * The reads a page opens with, under the keys its hooks use, for `tenantId`:
- * the frame's on every page (lib/boot/frame.ts), then the page's own. Each is the hook's own read function. A read that fails is left out (dehydrate
+ * the frame's on every page (lib/boot/frame.ts), then the page's own. Each is the hook's own read function. A read that fails is left out (`dehydrate`
  * keeps successful reads only): the page then asks for it itself and shows its
  * failure the usual way.
  */
-async function readPageQueries(client: SupabaseClient, userId: string, tenantId: string, request: BootRequest): Promise<DehydratedState> {
+async function readPageQueries(client: SupabaseClient, userId: string, tenantId: string, request: BootRequest): Promise<QueryClient> {
     const queryClient = new QueryClient();
     const reads: Promise<void>[] = [readFrame(queryClient, client, userId, tenantId)];
     if (request.path === "/dashboard") {
@@ -63,6 +68,11 @@ async function readPageQueries(client: SupabaseClient, userId: string, tenantId:
         reads.push(queryClient.prefetchQuery({
             queryKey: storeOverviewKey(tenantId),
             queryFn: () => readStoreOverview(client, tenantId),
+        }));
+        // The goal sits above the figures: read later, it pushes them down.
+        reads.push(queryClient.prefetchQuery({
+            queryKey: shopDayKey(tenantId),
+            queryFn: () => readShopDay(client, tenantId),
         }));
     } else if (request.path === "/finances") {
         const { current, compare } = openingSummaryDays(storedFinancePeriod(request.financePeriod), "last30");
@@ -90,7 +100,7 @@ async function readPageQueries(client: SupabaseClient, userId: string, tenantId:
         );
     }
     await Promise.all(reads);
-    return dehydrate(queryClient);
+    return queryClient;
 }
 
 /**
@@ -102,20 +112,20 @@ async function readPageQueries(client: SupabaseClient, userId: string, tenantId:
  * Throws when the user's own rows cannot be read: the browser then reads them
  * itself, as it always did.
  */
-export async function readBoot(client: SupabaseClient, user: BootUser, request: BootRequest, now: () => number): Promise<BootPayload> {
+export async function readBoot(client: SupabaseClient, user: BootUser, request: BootRequest, now: () => number): Promise<BootAnswer> {
     const { userId } = user;
     const profileRead = await readProfileRow(client, userId);
     if (profileRead.kind === "failed") throw new Error(`profile read failed: ${profileRead.message}`);
 
     if (profileRead.kind === "none") {
         const session: BootSession = { userId, profile: null, tenantId: null, role: null, permissions: [], supportView: null };
-        return { v: 1, serverNow: now(), session, queries: null };
+        return { v: 1, serverNow: now(), session, queries: null, first: [] };
     }
 
     // Checked here as the browser will check it, so a row it would refuse is never sent.
     const profile = BootSessionSchema.shape.profile.unwrap().parse(profileRead.profile);
     const tenantId = profile.current_tenant_id ?? null;
-    const [access, queries] = await Promise.all([
+    const [access, cache] = await Promise.all([
         readTenantAccess(client, {
             userId,
             tenantId,
@@ -125,5 +135,11 @@ export async function readBoot(client: SupabaseClient, user: BootUser, request: 
         tenantId ? readPageQueries(client, userId, tenantId, request) : Promise.resolve(null),
     ]);
     const session: BootSession = { userId, profile, tenantId, ...access };
-    return { v: 1, serverNow: now(), session, queries };
+    return {
+        v: 1,
+        serverNow: now(),
+        session,
+        queries: cache && dehydrate(cache),
+        first: cache ? firstOfPage(cache, request, session) : [],
+    };
 }
