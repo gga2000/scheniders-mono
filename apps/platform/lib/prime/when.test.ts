@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { primeWhen } from "./when";
+import { primeReasonText, primeReasonWords, primeWhen } from "./when";
 
 const t = (key: string, vars?: Record<string, string | number>) =>
     key === "orders.prime.when.yesterday" ? `أمس ${vars?.time}` : key === "orders.prime.when.today" ? `اليوم ${vars?.time}` : key;
@@ -19,5 +19,21 @@ describe("primeWhen", () => {
 
     it("keeps am/pm on an English screen", () => {
         expect(primeWhen("2026-11-13T17:24:00Z", t, "en", now)).toBe("Nov 13 · 08:24pm");
+    });
+});
+
+describe("primeReasonWords", () => {
+    const words = (key: string, vars?: Record<string, string | number>) =>
+        key === "prime.reason.unknown" ? "سبب ما نعرفه" : key === "orders.prime.postponedUntil" ? `مؤجل إلى ${vars?.date}` : key === "orders.prime.primeSays" ? `برايم: ${vars?.reason}` : key;
+
+    it("joins Prime's reason and the day it was put off to", () => {
+        expect(primeReasonWords({ reason: "مسافر", until: "2026-11-06" }, words)).toBe("مسافر · مؤجل إلى 2026-11-06");
+        expect(primeReasonWords({ reason: null, until: null }, words)).toBeNull();
+        expect(primeReasonWords(null, words)).toBeNull();
+    });
+
+    it("never shows a code we have no words for", () => {
+        expect(primeReasonText({ reason: "ST_NOT_AVAILABLE", until: null }, words)).toBe("برايم: سبب ما نعرفه");
+        expect(primeReasonText({ reason: "لم يرد", until: null }, words)).toBe("برايم: لم يرد");
     });
 });

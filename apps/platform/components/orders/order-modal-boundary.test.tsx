@@ -32,7 +32,7 @@ function Exploding(): React.ReactElement {
     throw new Error("modal blew up");
 }
 
-function Working({ open }: { open?: boolean; onClose?: () => void }) {
+function Working({ open }: { open?: boolean; onClose?: () => void; onOpenChange?: (open: boolean) => void }) {
     return <div>modal is open: {String(open)}</div>;
 }
 
@@ -102,14 +102,27 @@ describe("OrderModalBoundary", () => {
 });
 
 describe("withOrderModalBoundary", () => {
+    const working = () => Working;
+    /** What next/dynamic does when the download failed: every render of that component throws, until a new one is made. */
+    const failsOnce = () => {
+        let made = 0;
+        return () => {
+            made += 1;
+            if (made > 1) return Working;
+            return function NeverArrived(): React.ReactElement {
+                throw Object.assign(new Error("Failed to load chunk"), { name: "ChunkLoadError" });
+            };
+        };
+    };
+
     it("passes props through to the wrapped modal", () => {
-        const Bounded = withOrderModalBoundary("Working", Working);
+        const Bounded = withOrderModalBoundary("Working", working);
         render(<Bounded open />);
         expect(screen.getByText("modal is open: true")).toBeTruthy();
     });
 
     it("leaves a closed modal out until the page is quiet, so its code does not race the orders", () => {
-        const Bounded = withOrderModalBoundary("Working", Working);
+        const Bounded = withOrderModalBoundary("Working", working);
         render(<Bounded open={false} />);
         expect(screen.queryByText(/modal is open/)).toBeNull();
 
@@ -118,8 +131,31 @@ describe("withOrderModalBoundary", () => {
     });
 
     it("does not make an opened modal wait for the page", () => {
-        const Bounded = withOrderModalBoundary("Working", Working);
+        const Bounded = withOrderModalBoundary("Working", working);
         const { rerender } = render(<Bounded open={false} />);
+        rerender(<Bounded open />);
+        expect(screen.getByText("modal is open: true")).toBeTruthy();
+    });
+
+    it("says nothing when a window nobody opened fails to download, and opens it later", () => {
+        const Bounded = withOrderModalBoundary("Working", failsOnce());
+        const { rerender } = render(<Bounded open={false} />);
+        act(() => page.quiet.forEach((run) => run()));
+        expect(reportOrderError).toHaveBeenCalledTimes(1);
+        expect(toastError).not.toHaveBeenCalled();
+
+        rerender(<Bounded open />);
+        expect(screen.getByText("modal is open: true")).toBeTruthy();
+    });
+
+    it("closes an opened window that failed to download, blames the connection, and downloads it again on the next open", () => {
+        const Bounded = withOrderModalBoundary("Working", failsOnce());
+        const onOpenChange = vi.fn();
+        const { rerender } = render(<Bounded open onOpenChange={onOpenChange} />);
+        expect(toastError).toHaveBeenCalledWith("ما كدرنا نتصل", expect.any(String));
+        expect(onOpenChange.mock.calls).toEqual([[false]]);
+
+        rerender(<Bounded open={false} />);
         rerender(<Bounded open />);
         expect(screen.getByText("modal is open: true")).toBeTruthy();
     });
@@ -132,7 +168,7 @@ describe("withOrderModalBoundary", () => {
             return <div>recovered at open={String(open)}</div>;
         }
 
-        const Bounded = withOrderModalBoundary("Flaky", Flaky);
+        const Bounded = withOrderModalBoundary("Flaky", () => Flaky);
         const { rerender } = render(<Bounded open />);
         expect(screen.queryByText(/recovered/)).toBeNull();
         expect(reportOrderError).toHaveBeenCalledTimes(1);

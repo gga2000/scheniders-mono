@@ -10,6 +10,17 @@ import { OVERVIEW_METRICS } from "@/lib/analytics/store-overview";
 import { cn } from "@/lib/utils";
 import { OVERVIEW_CARD_HEIGHT, OVERVIEW_GRID } from "./bento/store-overview-row";
 
+/** Today's work, Home's first row (stats-grid.tsx): three slim outlines at its height. */
+function TodaysWork() {
+    return (
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 md:gap-6">
+            {[0, 1, 2].map((i) => (
+                <Skeleton key={i} className="h-[70px] rounded-3xl" />
+            ))}
+        </div>
+    );
+}
+
 /**
  * The goal box (components/goals), in the look the script names on it: the
  * question, today's goal, or the goal asleep. Its buttons come with the page.
@@ -113,17 +124,11 @@ export function HomeLoading() {
                         {["w-[78px]", "w-[273px]", "w-12", "w-12", "w-[145px]"].map((width, i) => <Skeleton key={i} className={cn("h-12 rounded-2xl", width)} />)}
                     </div>
                 </div>
+                <TodaysWork />
                 <FirstGoalBox />
                 <FirstFigures />
                 <div className="pastel-card h-[130px] lg:h-[82px]" />
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 md:gap-6">
-                    {[0, 1, 2].map((i) => (
-                        <div key={i} className="pastel-card h-[216px] p-4 md:p-6">
-                            <Skeleton className="h-12 w-12 rounded-2xl" />
-                            <Skeleton className="mt-6 h-10 w-20" />
-                        </div>
-                    ))}
-                </div>
+                <div className="pastel-card h-[152px]" />
             </div>
         </div>
     );

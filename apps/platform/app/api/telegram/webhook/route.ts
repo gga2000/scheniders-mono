@@ -17,7 +17,7 @@ import { activeTenantRole } from "@/lib/auth/active-tenant-role";
 import { memberHasPermission } from "@/lib/auth/member-has-permission";
 import { PERMISSIONS } from "@/lib/permissions";
 import { constantTimeEqual } from "@/lib/webhook-auth";
-import type { Order, OrderItem } from "@/types/order";
+import type { CreateOrderInput, OrderItem } from "@/types/order";
 import {
     matchProductReply,
     type CatalogProduct,
@@ -362,7 +362,7 @@ async function handleProductReply(
         is_ai_extracted: true,
     };
 
-    const orderInput: Omit<Order, "id" | "created_at" | "updated_at"> = {
+    const orderInput: CreateOrderInput = {
         order_id: "",
         customer_name: extracted.customer_name || "",
         // A mobile by now (customerPhoneProblem above), stored as New Order stores it.
@@ -380,6 +380,9 @@ async function handleProductReply(
         is_archived: false,
         source: "telegram",
         entered_by: link.user_profile_id,
+        // One photo is one order: a reply Telegram delivers twice, or a request
+        // that could not be closed below, gets the order already made.
+        idempotency_key: `telegram:${pending.id}`,
     };
 
     const result = await createOrderForTenant(orderInput, link.tenant_id);
@@ -395,7 +398,7 @@ async function handleProductReply(
     }
 
     const supabase = createSupabaseServiceClient();
-    await supabase
+    const { error: closeError } = await supabase
         .from("telegram_pending_orders")
         .update({
             confirmed_at: new Date().toISOString(),
@@ -403,6 +406,7 @@ async function handleProductReply(
             state: "completed",
         })
         .eq("id", pending.id);
+    if (closeError) console.error("[telegram] the order was made, its request stayed open:", closeError.message);
 
     const siteUrl = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") || "";
     const linkLine = siteUrl ? `\n${siteUrl}/orders/${result.data.id}` : "";

@@ -39,6 +39,7 @@
     "./spread-theme": "./src/spread-theme.ts",
     "./sun-moon": "./src/sun-moon.tsx",
     "./rail-stack": "./src/rail-stack.tsx",
+    "./lazy-part": "./src/lazy-part.tsx",
     "./styles": "./src/styles/index.css"
   },
   "dependencies": {

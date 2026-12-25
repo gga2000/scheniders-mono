@@ -68,7 +68,8 @@ describe("while the All Orders preview is on screen", () => {
 
     it("refuses ship-everything and select-all", () => {
         expect(canShipWithoutSelection({ selectedCount: 0, ordersAreComplete: false })).toBe(false);
-        expect(canOfferSelectAll({ selectedCount: 50, loadedCount: 5_176, pageSelectLimit: 50, ordersAreComplete: false })).toBe(false);
+        const listIsComplete = listCountVisible({ listCovered: false, searching: false });
+        expect(canOfferSelectAll({ selectedCount: 50, loadedCount: 5_176, pageSelectLimit: 50, listIsComplete })).toBe(false);
     });
 
     it("shows the length once the list covers the window, or for search hits", () => {
