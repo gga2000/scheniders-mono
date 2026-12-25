@@ -322,7 +322,7 @@ export const QUICK_ANSWERS: readonly QuickAnswer[] = [
         id: "stop_renewal",
         question: { ar: "شلون أوكف الاشتراك الشهري؟", en: "How do I stop the monthly plan?" },
         answer: {
-            ar: "من الإعدادات، «الباقة والمحفظة»: طفّي «يتجدد وحده كل شهر». متجرك يبقى شغّال لآخر يوم دافعه، وتكدر ترجع تشغّله إيمتى ما تريد.",
+            ar: "من الإعدادات، «الباقة والمحفظة»: طفّي «يتجدد وحده كل شهر». متجرك يبقى شغّال لآخر يوم دافعه، وتكدر ترجع تشغّله شوكت ما تريد.",
             en: "In Settings, Plan & wallet: turn off \"Renew by itself every month\". Your store works until the last day you paid for, and you can turn it back on at any time.",
         },
         href: "/settings?section=billing",

@@ -337,7 +337,7 @@ describe("BillingSettings", () => {
         const dialog = screen.getByTestId("renewal-dialog");
         expect(dialog.textContent).toContain("متجرك يبقى شغّال بكل أدواته ليوم");
         // The month's end locks the tools; the store itself still takes its plan's allowance of orders.
-        expect(dialog.textContent).toContain("ومتجرك يستقبل 50 طلب بس");
+        expect(dialog.textContent).toContain("ويبقى لمتجرك 50 طلب بس");
         const stop = within(dialog).getByTestId("renewal-stop") as HTMLButtonElement;
         expect(setRenewal).not.toHaveBeenCalled();
         fireEvent.click(stop);
@@ -349,7 +349,8 @@ describe("BillingSettings", () => {
 
         state.lock = { ...LOCK, renewal_off: true };
         show();
-        expect(screen.getByTestId("renewal-switch").textContent).toContain("مطفي");
+        expect(screen.getByTestId("renewal-switch").textContent).toContain("التجديد الشهري مطفي");
+        expect(screen.getByTestId("renewal-switch").textContent).not.toContain("يتجدد وحده كل شهر");
         fireEvent.click(screen.getByRole("switch", { name: "يتجدد وحده كل شهر" }));
         expect(setRenewal.mock.calls[2][0]).toEqual({ on: true });
     });
@@ -402,13 +403,13 @@ describe("BillingSettings", () => {
         state.lock = { ...LOCK, renewal_off: true };
         show();
         const card = screen.getByTestId("billing-plan-card").textContent ?? "";
-        expect(card).toContain("وما يتجدد");
+        expect(card).toContain("التجديد الشهري مطفي");
         expect(card).not.toContain("ينخصم");
         cleanup();
         // Once the month is over there is no end to announce.
         state.sub = { ...SUB, status: "past_due", current_period_end: new Date(Date.now() - 86_400_000).toISOString() };
         show();
-        expect(screen.getByTestId("billing-plan-card").textContent).not.toMatch(/وما يتجدد|ينخصم/);
+        expect(screen.getByTestId("billing-plan-card").textContent).not.toMatch(/مطفي|ينخصم/);
     });
 
     it("says the order fee this month really takes, not the list's after a price change", () => {

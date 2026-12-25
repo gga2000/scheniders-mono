@@ -55,7 +55,7 @@ export function RenewalSwitch({
         >
             <Icon className={cn("h-4 w-4 shrink-0", on ? "text-muted-foreground" : "text-amber-700 dark:text-amber-300")} aria-hidden="true" />
             <div className="min-w-0 flex-1">
-                <p className="text-sm font-semibold text-foreground">{t("billing.renewal.title")}</p>
+                <p className="text-sm font-semibold text-foreground">{t(on ? "billing.renewal.title" : "billing.renewal.titleOff")}</p>
                 <p className={cn("mt-0.5 text-[13px] leading-relaxed text-pretty", on ? "text-muted-foreground" : "text-amber-900 dark:text-amber-200")}>
                     <bdi>{on ? t("billing.renewal.on", { amount: formatIQD(amount), date }) : t("billing.renewal.off", { date })}</bdi>
                 </p>
@@ -64,8 +64,8 @@ export function RenewalSwitch({
                 checked={on}
                 disabled={save.isPending}
                 aria-label={t("billing.renewal.title")}
-                // Off, on the amber row, the shared pale track could not be seen.
-                className="data-[state=unchecked]:bg-foreground/50"
+                // Off, on the amber row, the shared pale track could not be seen. The knob's wide shadow fell outside the track.
+                className="data-[state=unchecked]:bg-foreground/50 [&>span]:shadow-sm"
                 onCheckedChange={(next) => (next ? send({ on: true }) : setAsking(true))}
             />
             <RenewalStopDialog
