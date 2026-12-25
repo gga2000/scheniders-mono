@@ -70,7 +70,12 @@ SELECT pg_temp.check(
   'the version history has the old look by name, right under the new one');
 
 -- Going back is the same step the other way, so the look left is kept too.
-SELECT public.change_store_look('10000000-0000-4000-8000-00000000000a', (pg_temp.kept()).previous_live, (pg_temp.kept()).previous_draft, pg_temp.rev());
+-- Asked the way the app asks: as the signed-in admin, who may not touch the tables.
+SELECT (pg_temp.kept()).previous_live AS live, (pg_temp.kept()).previous_draft AS draft, pg_temp.rev() AS rev \gset
+BEGIN;
+SET LOCAL ROLE authenticated;
+SELECT public.change_store_look('10000000-0000-4000-8000-00000000000a', :'live', :'draft', :rev);
+COMMIT;
 SELECT pg_temp.check(pg_temp.live() = pg_temp.store('souq', 'live words') AND pg_temp.draft() = pg_temp.store('souq', 'unpublished words'),
   'back in the old look, unpublished edits and all');
 SELECT pg_temp.check((pg_temp.kept()).previous_live = pg_temp.store('boutique', 'live words'), 'and forth again is possible');
