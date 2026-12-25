@@ -1,9 +1,11 @@
+import { titleSize } from "../shell/title-size";
+
 export const GIFT_BUDGET_CSS = `
 .t4gb{position:relative;isolation:isolate;overflow:hidden;background:#de2d0b;color:white;padding:clamp(2.75rem,8svh,4.5rem) 1.1rem 2.5rem;min-height:calc(100svh - 4rem);display:grid;grid-template-columns:minmax(0,1fr);align-content:center}
 .t4gb-paper{position:absolute;inset:0;z-index:-1}
 .t4gb-wide{display:none}
 .t4gb-in{width:100%;max-width:max(88rem,78vw);margin-inline:auto}
-.t4gb h2{font-family:var(--bk-font-display);font-weight:900;font-size:clamp(2.4rem,11vw,4rem);line-height:1.25}
+.t4gb h2{font-family:var(--bk-font-display);font-weight:900;font-size:${titleSize("clamp(2.4rem,11vw,4rem)", "91vw")};line-height:1.25}
 .t4gb-sum{display:block;font-family:var(--bk-font-display);font-weight:900;font-size:min(8rem,calc(150vw/(var(--chars) + 1)));line-height:1.15;white-space:nowrap}
 .t4gb-sum small{font-size:.26em;font-weight:700}
 .t4gb input{appearance:none;-webkit-appearance:none;display:block;width:100%;height:3rem;margin:.25rem 0 .75rem;background:none;cursor:grab;touch-action:pan-y}
@@ -36,7 +38,7 @@ export const GIFT_BUDGET_CSS = `
 .t4gb-do{grid-area:do;align-self:start;justify-items:start;margin-top:1.5rem;max-width:27rem}
 .t4gb-go{width:100%}
 .t4gb-set{grid-area:set;gap:1.75rem;min-height:0;align-self:center}
-.t4gb h2{font-size:clamp(3rem,4.4vw,4.5rem)}
+.t4gb h2{font-size:${titleSize("clamp(3rem,4.4vw,4.5rem)", "38vw")}}
 .t4gb-sum{font-size:min(10rem,calc(68vw/(var(--chars) + 1)))}
 .t4gb input{max-width:27rem}
 .t4gb-name{font-size:1.0625rem}
