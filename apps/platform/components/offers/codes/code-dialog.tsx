@@ -21,6 +21,7 @@ import { ProductSearch } from "../product-search";
 import { ChoiceTile, CodeField, GiveFields, Labelled, NumberField, Part } from "./code-fields";
 import { CopyButton } from "./copy-button";
 import { Coupon, useGiveFace } from "./coupon";
+import { DealFigures } from "./deal-figures";
 import { DeleteDialog } from "./delete-dialog";
 
 type Kind = "code" | "link" | "batch";
@@ -212,7 +213,7 @@ export function CodeDialog({ line = null, partner = null, offers, codes, storeUr
         <Dialog open onOpenChange={(open) => !open && onClose()}>
             <DialogContent className={made ? "md:max-w-lg" : "md:max-w-[1040px]"} data-testid={line ? "offer-edit-code" : "offer-new-code"}>
                 <DialogHeader>
-                    <DialogTitle>{made ? t("offers.cd.n.done") : line ? t("offers.pt.n.editTitle", { name: lineName(line) }) : partner ? t("offers.cd.n.for", { name: partner.name }) : t("offers.cd.n.title")}</DialogTitle>
+                    <DialogTitle dir="auto">{made ? t("offers.cd.n.done") : line ? t("offers.pt.n.editTitle", { name: lineName(line) }) : partner ? t("offers.cd.n.for", { name: partner.name }) : t("offers.cd.n.title")}</DialogTitle>
                     <DialogDescription className="sr-only">{t("offers.cd.subtitle")}</DialogDescription>
                 </DialogHeader>
                 {made ? (
@@ -314,7 +315,11 @@ export function CodeDialog({ line = null, partner = null, offers, codes, storeUr
                                 </div>
                             </Part>
                         </div>
-                        <aside className="rounded-[24px] bg-[var(--background-soft)] p-4 md:self-start">{coupon}</aside>
+                        <aside className="flex flex-col gap-4 rounded-[24px] bg-[var(--background-soft)] p-4 md:self-start">
+                            {coupon}
+                            {/* A creator's code without their terms (they need the money permission) has no true figure. */}
+                            {(partner || !theirs) && <DealFigures offer={draft} commission={partner ? { kind: partner.commission_kind, value: partner.commission_value } : null} productId={landing} />}
+                        </aside>
                     </div>
                 )}
                 <DialogFooter className="sticky bottom-0 z-10 mt-4 gap-2 bg-[var(--card-bg)] dark:bg-[#1A1A1A]">

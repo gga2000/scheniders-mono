@@ -290,21 +290,28 @@ export interface DealFigures {
     kept: number;
 }
 
+/** Does every order get this same discount? An offer on some products, behind
+ *  a condition or with its own price has no single figure per order. */
+export const sameOnEveryOrder = (d: OfferDraft): boolean =>
+    d.scopeKind === "store" && !d.minSubtotalIqd && !d.minPieces && d.governorates.length === 0 && (d.rewardKind === "percent" || d.rewardKind === "order_amount" || d.rewardKind === "free_delivery");
+
 /**
  * One delivered order of one piece at the shop's middle price: what the
  * shopper saves, what the partner gets, what stays with the shop. The other
- * costs of an order are in the last figure and never named. Null when no
- * product has a saved cost.
+ * costs of an order are in the last figure and never named. No offer = the
+ * code only counts, no commission = it is nobody's. Null when no product has
+ * a saved cost.
  */
-export function dealFigures(products: readonly DealProduct[], give: Give, commission: Commission, perOrderIqd: number, deliveryFeeIqd: number): DealFigures | null {
+export function dealFigures(products: readonly DealProduct[], offer: Pick<OfferDraft, "rewardKind" | "rewardValue"> | null, commission: Commission | null, perOrderIqd: number, deliveryFeeIqd: number): DealFigures | null {
     const known = products.filter((p) => p.price > 0 && p.cost > 0).sort((a, b) => a.price - b.price);
     const p = known[Math.floor((known.length - 1) / 2)];
     if (!p) return null;
-    const off = give.kind === "percent" ? Math.ceil((p.price * (give.value ?? 0)) / 100 / 250) * 250 : give.kind === "order_amount" ? (give.value ?? 0) : 0;
+    const value = offer?.rewardValue ?? 0;
+    const off = offer?.rewardKind === "percent" ? Math.ceil((p.price * value) / 100 / 250) * 250 : offer?.rewardKind === "order_amount" ? value : 0;
     const discount = Math.min(p.price, off);
-    const delivery = give.kind === "free_delivery" ? deliveryFeeIqd : 0;
+    const delivery = offer?.rewardKind === "free_delivery" ? deliveryFeeIqd : 0;
     const goods = p.price - discount;
-    const partnerGets = commissionOf(commission, goods);
+    const partnerGets = commission ? commissionOf(commission, goods) : 0;
     return { price: p.price, shopperSaves: discount + delivery, partnerGets, kept: goods - p.cost - perOrderIqd - delivery - partnerGets };
 }
 

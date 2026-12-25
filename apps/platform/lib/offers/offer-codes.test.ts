@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { ar } from "@/lib/i18n-offer-codes";
 import { en } from "@/lib/i18n-offer-codes.en";
 import { NEW_DRAFT, rowFromDraft, type BuilderOfferRow, type OfferDraft } from "./builder-model";
-import { CODE_PATTERN, cleanCode, codeLines, codeLink, codeState, commissionOf, commissionOk, dealFigures, giveDraft, giveOf, giveOk, lineMatches, offerForGive, offersLeftBehind, partnerTotals, randomCodes, sortPartners, statementText, type Balance, type CodeRow, type CodeStat, type Give, type Partner } from "./offer-codes";
+import { CODE_PATTERN, cleanCode, codeLines, codeLink, codeState, commissionOf, commissionOk, dealFigures, giveDraft, giveOf, giveOk, lineMatches, offerForGive, offersLeftBehind, partnerTotals, randomCodes, sameOnEveryOrder, sortPartners, statementText, type Balance, type CodeRow, type CodeStat, type Give, type Partner } from "./offer-codes";
 
 const NOW = Date.parse("2026-12-24T12:00:00Z");
 const code = (over: Partial<CodeRow>): CodeRow => ({ id: "c1", code: "SARA10", kind: "code", label: null, offer_id: "o1", partner_id: null, batch_id: null, landing_product_id: null, is_active: true, ends_at: null, max_uses: null, once_per_phone: true, created_at: "2026-12-01T00:00:00Z", ...over });
@@ -92,10 +92,17 @@ describe("what a partner earns", () => {
     it("shows one order's figures at the middle price", () => {
         const products = [{ price: 10_000, cost: 4_000 }, { price: 25_000, cost: 10_000 }, { price: 90_000, cost: 50_000 }, { price: 1, cost: 0 }];
         // 25,000 less 10% = 22,500; less cost 10,000, 55 per order and 2,000.
-        expect(dealFigures(products, { kind: "percent", value: 10 }, { kind: "fixed", value: 2000 }, 55, 5000)).toEqual({ price: 25_000, shopperSaves: 2_500, partnerGets: 2000, kept: 10_445 });
+        expect(dealFigures(products, giveDraft({ kind: "percent", value: 10 }), { kind: "fixed", value: 2000 }, 55, 5000)).toEqual({ price: 25_000, shopperSaves: 2_500, partnerGets: 2000, kept: 10_445 });
         // Free delivery costs the shop the fee; the commission is of the goods.
-        expect(dealFigures(products, { kind: "free_delivery" }, { kind: "percent", value: 10 }, 55, 5000)).toEqual({ price: 25_000, shopperSaves: 5000, partnerGets: 2500, kept: 7_445 });
-        expect(dealFigures([{ price: 1, cost: 0 }], { kind: "none" }, { kind: "fixed", value: 1 }, 55, 0)).toBeNull();
+        expect(dealFigures(products, giveDraft({ kind: "free_delivery" }), { kind: "percent", value: 10 }, 55, 5000)).toEqual({ price: 25_000, shopperSaves: 5000, partnerGets: 2500, kept: 7_445 });
+        // Nobody's code: the shop's own discount only.
+        expect(dealFigures(products, giveDraft({ kind: "order_amount", value: 5000 }), null, 55, 5000)).toEqual({ price: 25_000, shopperSaves: 5000, partnerGets: 0, kept: 9_945 });
+        expect(dealFigures([{ price: 1, cost: 0 }], null, { kind: "fixed", value: 1 }, 55, 0)).toBeNull();
+    });
+    it("gives figures only for a discount every order gets", () => {
+        const plain = { ...NEW_DRAFT, minSubtotalIqd: null, rewardKind: "percent" as const, rewardValue: 10 };
+        expect(sameOnEveryOrder(plain)).toBe(true);
+        for (const over of [{ minSubtotalIqd: 50_000 }, { minPieces: 2 }, { governorates: ["BG" as const] }, { scopeKind: "products" as const }, { rewardKind: "fixed_price" as const }]) expect(sameOnEveryOrder({ ...plain, ...over })).toBe(false);
     });
     it("never lets one partner's advance hide what another is owed", () => {
         expect(partnerTotals([balance({ owed: 6000, paid: 4000 }), balance({ partner_id: "p2", owed: -5000, paid: 9000 })])).toMatchObject({ owed: 6000, paid: 13_000 });

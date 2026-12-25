@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Link2, Pencil, Search, Ticket, Tickets } from "lucide-react";
+import { Link2, Pencil, Search, Ticket, Tickets, X } from "lucide-react";
 import { Switch } from "@scheniders/ui/switch";
 import { useLanguage } from "@/hooks/use-language";
 import { lastDay, draftFromRow, offerState, type BuilderOfferRow } from "@/lib/offers/builder-model";
@@ -73,7 +73,21 @@ export function CodesTable({ lines, offers, partners, storeUrl, now, canEdit, bu
                 {lines.length >= SEARCH_FROM && (
                     <span className="relative ml-auto w-64">
                         <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden="true" />
-                        <input type="search" value={find} onChange={(e) => setFind(e.target.value)} placeholder={t("offers.cd.find")} aria-label={t("offers.cd.find")} className={cn(FIELD, "h-10 rounded-full pl-10 focus-visible:rounded-full!")} dir="auto" data-testid="offer-codes-find" />
+                        <input
+                            type="search"
+                            value={find}
+                            onChange={(e) => setFind(e.target.value)}
+                            placeholder={t("offers.cd.find")}
+                            aria-label={t("offers.cd.find")}
+                            className={cn(FIELD, "h-10 rounded-full pl-10 pr-10 focus-visible:rounded-full! [&::-webkit-search-cancel-button]:hidden")}
+                            dir="auto"
+                            data-testid="offer-codes-find"
+                        />
+                        {find && (
+                            <button type="button" onClick={() => setFind("")} aria-label={t("offers.cd.clearFind")} className="absolute right-2 top-1/2 grid h-7 w-7 -translate-y-1/2 place-items-center rounded-full text-muted hover:text-foreground">
+                                <X className="h-4 w-4" aria-hidden="true" />
+                            </button>
+                        )}
                     </span>
                 )}
             </div>
