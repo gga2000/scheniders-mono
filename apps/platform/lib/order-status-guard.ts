@@ -44,6 +44,8 @@ const REFUSALS: readonly (readonly [part: string, key: string])[] = [
     ["its line stays as it was sold", "orders.edit.lineRefunded"],
     ["its price cannot go below that", "orders.edit.belowRefunded"],
     ["is a real order, not an unfinished checkout", "orders.status.notACart"],
+    ["are on another order now", "orders.status.piecesMoved"],
+    ["already came back to the shelf", "orders.status.saleCameBack"],
     ["was called off, so its piece is not expected", "orders.status.calledOff"],
 ];
 

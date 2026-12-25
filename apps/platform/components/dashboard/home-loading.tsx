@@ -15,7 +15,7 @@ function TodaysWork() {
     return (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 md:gap-6">
             {[0, 1, 2].map((i) => (
-                <Skeleton key={i} className="h-[70px] rounded-3xl" />
+                <Skeleton key={i} className="h-17 rounded-3xl" />
             ))}
         </div>
     );

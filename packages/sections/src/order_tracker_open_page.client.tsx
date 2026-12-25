@@ -2,9 +2,11 @@
 
 import { useState } from "react";
 import { resolveI18n, type I18nString, type LocaleCode } from "@scheniders/shared";
+import { MaterialIcon } from "./helpers/primitives";
 import { useStoreBase } from "./helpers/store-context";
-import { SOFT_PRIMARY, SoftPrimaryBody } from "./helpers/soft-commerce";
-import { readsRtl } from "./helpers/reading";
+import { SOFT_PRIMARY, SOFT_QUIET, SoftPrimaryBody } from "./helpers/soft-commerce";
+import { readingRowClass, readsRtl } from "./helpers/reading";
+import { cn } from "./helpers/utils";
 
 const OPEN_PAGE_LABEL: I18nString = { ar: "افتح صفحة طلبك", en: "Open your order", ku: "پەڕەی داواکارییەکەت بکەرەوە" };
 
@@ -12,11 +14,14 @@ const OPEN_PAGE_LABEL: I18nString = { ar: "افتح صفحة طلبك", en: "Ope
 export function OpenOrderPage({
   letIn,
   locale,
+  quiet = false,
 }: {
   /** Asks the same lookup once more so the server can let this browser in;
    *  answers why not, or null once it may. */
   letIn: () => Promise<string | null>;
   locale: LocaleCode;
+  /** Another button above is the page's main one. */
+  quiet?: boolean;
 }) {
   const base = useStoreBase();
   const [busy, setBusy] = useState(false);
@@ -32,10 +37,28 @@ export function OpenOrderPage({
     setBusy(false);
     setError(refused);
   };
+  const label = resolveI18n(OPEN_PAGE_LABEL, locale);
+  const rtl = readsRtl(locale);
   return (
     <div className="mt-bk-md">
-      <button type="button" onClick={() => void open()} disabled={busy} aria-busy={busy || undefined} className={SOFT_PRIMARY}>
-        <SoftPrimaryBody label={resolveI18n(OPEN_PAGE_LABEL, locale)} rtl={readsRtl(locale)} busy={busy} />
+      <button
+        type="button"
+        onClick={() => void open()}
+        disabled={busy}
+        aria-busy={busy || undefined}
+        className={quiet ? cn(SOFT_QUIET, readingRowClass(locale)) : SOFT_PRIMARY}
+      >
+        {quiet ? (
+          <>
+            <bdi>{label}</bdi>
+            <MaterialIcon
+              name={busy ? "progress_activity" : rtl ? "arrow_back" : "arrow_forward"}
+              className={cn("!text-xl", busy && "animate-spin motion-reduce:animate-none")}
+            />
+          </>
+        ) : (
+          <SoftPrimaryBody label={label} rtl={rtl} busy={busy} />
+        )}
       </button>
       {error && (
         <p role="alert" className="mt-bk-xs font-label text-sm font-bold text-bk-danger">

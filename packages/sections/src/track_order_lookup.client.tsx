@@ -18,18 +18,21 @@
 import { useId, useState } from "react";
 import { isValidIraqiMobile, resolveI18n } from "@scheniders/shared";
 import { CenteredSectionHeader, ChunkyButton, MaterialIcon } from "./helpers/primitives";
+import { EarlyForm } from "./helpers/early-form-element";
+import { readingTextClass } from "./helpers/reading";
 import { useStoreBase } from "./helpers/store-context";
-import { FIELD_BORDER } from "./helpers/utils";
+import { FIELD_BORDER, cn } from "./helpers/utils";
 import type { ClientSectionContext } from "./_types";
 import type { Props } from "./track_order_lookup";
 
 const STRINGS = {
-  phone: { en: "Phone number", ar: "رقم الموبايل" },
-  orderNumber: { en: "Order number", ar: "رقم الطلب" },
-  optional: { en: "optional", ar: "اختياري" },
+  phone: { en: "Phone number", ar: "رقم الموبايل", ku: "ژمارەی مۆبایل" },
+  orderNumber: { en: "Order number", ar: "رقم الطلب", ku: "ژمارەی داواکاری" },
+  optional: { en: "optional", ar: "اختياري", ku: "ئارەزوومەندانە" },
   errInvalid: {
     en: "Enter a valid Iraqi mobile number.",
     ar: "اكتب رقم موبايل عراقي صحيح.",
+    ku: "ژمارەیەکی مۆبایلی عێراقی دروست بنووسە.",
   },
 } as const;
 
@@ -126,7 +129,7 @@ export function TrackOrderLookupRender({
   return (
     <section className="px-4 py-bk-section-dense">
       <div
-        className="mx-auto max-w-2xl p-bk-lg sm:p-bk-xl"
+        className={cn("mx-auto max-w-2xl p-bk-lg sm:p-bk-xl", readingTextClass(locale))}
         style={{
           backgroundColor: "var(--bk-surface-alt, #f7f4ee)",
           color: "var(--bk-ink, #1a1a1a)",
@@ -136,14 +139,15 @@ export function TrackOrderLookupRender({
       >
         <CenteredSectionHeader
           as="h2"
-          align="start"
+          align="reading"
+          locale={locale}
           title={heading}
           titleField="heading_i18n"
           subtitle={subheading || undefined}
           subtitleField="subheading_i18n"
           className="mb-bk-md"
         />
-        <form onSubmit={handleSubmit} className="space-y-bk-sm" noValidate>
+        <EarlyForm onSubmit={handleSubmit} className="space-y-bk-sm" noValidate>
           <label className="block">
             <span className={labelCls}>
               {resolveI18n(STRINGS.phone, locale)}
@@ -197,7 +201,6 @@ export function TrackOrderLookupRender({
             fullWidth
             aria-busy={busy || undefined}
             aria-disabled={busy || undefined}
-            data-i18n-field="submit_label_i18n"
           >
             {busy ? (
               <MaterialIcon
@@ -205,10 +208,10 @@ export function TrackOrderLookupRender({
                 className="animate-spin motion-reduce:animate-none"
               />
             ) : (
-              submitLabel
+              <span data-i18n-field="submit_label_i18n">{submitLabel}</span>
             )}
           </ChunkyButton>
-        </form>
+        </EarlyForm>
       </div>
     </section>
   );

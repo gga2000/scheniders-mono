@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useLayoutEffect, useRef } from "react";
+import { orderWriteErrorMessage } from "@/lib/order-status-guard";
 import { useOrdersContext } from "@/components/providers/orders-provider";
 import { useOrderStore } from "@/store/use-order-store";
 import { useAuth } from "@/components/auth/auth-provider";
@@ -403,7 +404,7 @@ export function useOrderBulkOperations() {
                 onClick: async () => {
                     const res = await restoreDeletedOrders(deletedIds);
                     if (!res.success) {
-                        toast.error(t("toast.updateFailed"), res.takenBack ? t("orders.status.secondRefund") : res.error);
+                        toast.error(t("toast.updateFailed"), res.takenBack ? t("orders.status.secondRefund") : orderWriteErrorMessage(new Error(res.error), t));
                         return;
                     }
                     await refreshOrders();
