@@ -166,20 +166,25 @@ const SMALLEST = 0.7;
  */
 function fit(words: HTMLElement, size: number): void {
   const line = words.closest<HTMLElement>(".bk-press-line");
-  const room = line?.parentElement?.clientWidth;
-  const button = line?.closest("button");
-  if (!line || !room || !button) return;
-  const fits = (share: number, wraps: boolean) => {
+  const button = words.closest("button");
+  if (!line?.parentElement || !button) return;
+  const set = (share: number, wraps: boolean) => {
     words.style.fontSize = `${size * share}em`;
     words.style.whiteSpace = wraps ? "normal" : "nowrap";
-    return words.offsetWidth <= room && line.offsetHeight <= button.clientHeight - 6;
   };
-  if (fits(1, false)) return;
+  set(1, false);
+  // Read while the words are at their widest: they push the row out to all the room there is.
+  const room = line.parentElement.clientWidth;
+  const fits = () => words.offsetWidth <= room && line.offsetHeight <= button.clientHeight - 6;
+  if (room === 0 || fits()) return;
   const oneLine = Math.min(1, (room - 1) / words.offsetWidth);
   if (oneLine < 0.8) {
-    for (let share = 1; share > Math.max(oneLine, SMALLEST); share -= 0.05) if (fits(share, true)) return;
+    for (let share = 1; share > Math.max(oneLine, SMALLEST); share -= 0.05) {
+      set(share, true);
+      if (fits()) return;
+    }
   }
-  fits(Math.max(oneLine, SMALLEST), oneLine < SMALLEST);
+  set(Math.max(oneLine, SMALLEST), oneLine < SMALLEST);
 }
 
 /**

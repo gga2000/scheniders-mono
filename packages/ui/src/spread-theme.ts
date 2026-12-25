@@ -5,12 +5,12 @@ import { MOTION } from "./motion";
  * Changes the page from light to dark as a circle that opens from the pressed
  * button (or the search bar, for the command typed in it), and back as the dark
  * closing into it. The browser holds a picture of the old look while `change`
- * (setTheme) puts the new one on the page. Less motion asked for, or a browser
- * without view transitions: the look just changes.
+ * (setTheme) puts the new one on the page. Nowhere to open from, less motion
+ * asked for, or a browser without view transitions: the look just changes.
  */
-export function spreadTheme(from: Element, to: "light" | "dark", change: () => void): void {
+export function spreadTheme(from: Element | null, to: "light" | "dark", change: () => void): void {
   const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (calm || typeof document.startViewTransition !== "function") {
+  if (!from || calm || typeof document.startViewTransition !== "function") {
     change();
     return;
   }

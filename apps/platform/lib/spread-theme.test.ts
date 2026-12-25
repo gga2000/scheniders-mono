@@ -31,15 +31,16 @@ function giveTransitions() {
 }
 
 describe("spreadTheme", () => {
-    it("just changes where the browser can't, or when motion is off", () => {
+    it("just changes where the browser can't, with nowhere to open from, or when motion is off", () => {
         const change = vi.fn();
         spreadTheme(button, "dark", change);
         expect(change).toHaveBeenCalledTimes(1);
 
         const { start } = giveTransitions();
+        spreadTheme(null, "dark", change);
         calm = true;
         spreadTheme(button, "dark", change);
-        expect(change).toHaveBeenCalledTimes(2);
+        expect(change).toHaveBeenCalledTimes(3);
         expect(start).not.toHaveBeenCalled();
         expect(page.dataset.themeSpread).toBeUndefined();
     });

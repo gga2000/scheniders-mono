@@ -218,7 +218,7 @@ export function GlobalSearch({ onOpenChange }: { onOpenChange?: (open: boolean) 
         switch (command?.do) {
             case "theme": {
                 const next = resolvedTheme === "dark" ? "light" : "dark";
-                if (inputRef.current) spreadTheme(inputRef.current, next, () => setTheme(next));
+                spreadTheme(inputRef.current, next, () => setTheme(next));
                 return close();
             }
             case "language": setLanguage(language === "ar" ? "en" : "ar"); return close();
