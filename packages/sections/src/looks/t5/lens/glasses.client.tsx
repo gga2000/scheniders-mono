@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
+import { inEditorPreview } from "../../../helpers/editor-preview";
 import { clamp, ease, useFrames, useStill } from "../press";
 import { Art } from "../scene";
 
@@ -73,7 +74,8 @@ export function Glasses({ frame, tints, tintsLabel, hint, children }: GlassesPro
 
   useEffect(() => {
     const stage = section();
-    if (!stage) return;
+    // In the store editor the mouse is there to pick the title and type.
+    if (!stage || inEditorPreview()) return;
     const follow = (event: globalThis.PointerEvent) => {
       const pair = root.current;
       if (event.pointerType !== "mouse" || at.current.held || !pair) return;

@@ -17,7 +17,7 @@ const STAGE_CSS = `
 .bk-s5 img{user-select:none;-webkit-user-drag:none;max-width:none}
 .bk-s5 :focus-visible{outline:3px solid currentColor;outline-offset:3px}
 .bk-s5-ui{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;justify-content:space-between;padding:var(--top,min(38px,6cqh)) 20px 22px;pointer-events:none}
-.bk-s5-ui :is(a,button,input,label){pointer-events:auto}
+.bk-s5-ui :is(a,button,input,label),[data-preview] .bk-s5-ui [data-i18n-field]{pointer-events:auto}
 .bk-s5-title{margin:0;font-family:var(--bk-font-display);font-weight:var(--weight,800);font-size:${titleSize("var(--size,clamp(34px,10.6cqw,48px))", "(100cqw - 40px)", 3)};line-height:var(--line,1.18);text-wrap:balance;overflow-wrap:anywhere}
 .bk-s5-word{margin:0;font-family:var(--bk-font-display);font-weight:var(--weight,800);font-size:min(var(--word),calc((100cqw - 40px)/(var(--ems)*var(--t4-face,1)*1.04)));line-height:var(--word-line,1.24);white-space:nowrap}
 .bk-s5-word>span{display:block;animation:bk-s5-in .45s cubic-bezier(.2,.8,.2,1)}

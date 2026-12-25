@@ -329,8 +329,12 @@ export function Shave({ razor, face, foam, heading, doneHeading, faceLabel, agai
         {...words}
         heading={
           <span className="bk-fs-say" data-done={done || undefined}>
-            <span aria-hidden={done}>{heading}</span>
-            <span aria-hidden={!done}>{doneHeading}</span>
+            <span aria-hidden={done} data-i18n-field="heading_i18n">
+              {heading}
+            </span>
+            <span aria-hidden={!done} data-i18n-field="done_heading_i18n">
+              {doneHeading}
+            </span>
           </span>
         }
         beside={

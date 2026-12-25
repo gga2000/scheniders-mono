@@ -2,7 +2,8 @@
 // header; the title sits at the top and the button at the bottom of a phone,
 // and both stand on the left half of a computer. Sizes inside are in cqw and
 // cqh, so a short laptop window gets a smaller scene, not a cut one.
-// Server-safe.
+// Drags go through the words to the scene; in the store editor a tap on the
+// title is for typing, so there it stops at the title. Server-safe.
 
 import type { ReactNode } from "react";
 import { StoreLink } from "../../helpers/store-context";
@@ -21,6 +22,7 @@ const HERO_CSS = `
 .bk-h5 :focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 .bk-h5-melt{position:absolute;left:0;right:0;top:var(--cut,0px);height:min(110px,18cqh);background:linear-gradient(var(--ground),transparent);pointer-events:none}
 .bk-h5-ui{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;padding:min(6cqw,4cqh) 20px var(--foot);pointer-events:none}
+[data-preview] .bk-h5-title{pointer-events:auto}
 .bk-h5-title{position:relative;z-index:var(--title-z,3);margin:0;font-family:var(--bk-font-display);font-weight:var(--weight,800);font-size:${titleSize("var(--size)", "(100cqw - 40px)", LINES)};line-height:var(--line,1.14);text-wrap:balance;overflow-wrap:anywhere}
 .bk-h5-foot{position:relative;z-index:4;width:100%;display:grid;gap:14px;justify-items:center}
 .bk-h5-cta{pointer-events:auto;width:100%;min-height:56px;padding:8px 28px;border:0;border-radius:var(--round,28px);background:var(--cta);color:var(--cta-ink);display:grid;place-items:center;font:inherit;font-weight:700;font-size:18px;line-height:1.3;text-align:center;cursor:pointer;transition:scale .15s}
@@ -58,6 +60,7 @@ export function HeroStyle() {
 export const wayOf = (rtl: boolean) => (rtl ? "[direction:rtl]" : "[direction:ltr]");
 
 export interface HeroWordsProps {
+  /** Words that are more than one text carry the marks of their own fields. */
   heading: ReactNode;
   cta: string;
   href: string;
@@ -90,7 +93,7 @@ export function HeroWords({ heading, cta, href, rtl, children, beside, action, p
   }
   return (
     <div className={cn("bk-h5-ui", wayOf(rtl))}>
-      <h1 className="bk-h5-title" data-i18n-field="heading_i18n">
+      <h1 className="bk-h5-title" data-i18n-field={typeof heading === "string" ? "heading_i18n" : undefined}>
         {heading}
       </h1>
       {photo && <div className="bk-h5-own">{photo}</div>}
