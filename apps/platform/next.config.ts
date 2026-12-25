@@ -79,6 +79,12 @@ const nextConfig: NextConfig = {
 
   // Bundle optimization - tree-shake these large packages
   experimental: {
+    // Off on purpose. A build that starts from an earlier build's cache first gives the
+    // CSS step the old globals.css, and the step keeps it: it compares file times, not
+    // contents. The new pages then go live with old styles, as the top search did on
+    // 25 Dec 2026. Turn it on again once https://github.com/vercel/next.js/issues/100326
+    // is closed. The time saved in compiling was lost in storing the cache.
+    turbopackFileSystemCacheForBuild: false,
     optimizePackageImports: [
       "lucide-react",
       "recharts",
