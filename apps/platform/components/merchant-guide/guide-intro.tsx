@@ -14,19 +14,24 @@ import { cn } from "@/lib/utils";
 import { FilmClip, FilmFinish, useCoversPageFilm, useReducedMotion } from "@/components/first-run/film";
 import { DISPLAY, GOLD_TEXT, KineticTitle, MorningNotices, NightClock, OldDayClock, RisingApp, RoadTracker, useRunUp } from "./intro/intro-parts";
 
-/** The chapters of the film, in order, and how long each holds before the next begins. */
+/**
+ * The chapters of the film, in order, and how long each holds before the next begins.
+ * The clips run at 60% of the speed they were made at (Ali, 25 Dec: they went "very very
+ * fast"), so they run 6.5 to 11.5 s; a chapter moves on once its moment has landed, with
+ * the rest of its clip still moving under the fade (magic's app covers its clip by then).
+ */
 export const INTRO_CHAPTERS = [
-    { id: "old", ms: 5600 },
-    { id: "magic", ms: 8200 },
-    { id: "night", ms: 6000 },
-    { id: "shop", ms: 6200 },
-    { id: "road", ms: 7000 },
+    { id: "old", ms: 8000 },
+    { id: "magic", ms: 9000 },
+    { id: "night", ms: 8500 },
+    { id: "shop", ms: 8500 },
+    { id: "road", ms: 9000 },
     { id: "dusk", ms: 0 },
 ] as const;
 export type IntroChapter = (typeof INTRO_CHAPTERS)[number]["id"];
 
-/** When, into the magic chapter, the light gives way to the app (the clip ends in a burst of light). */
-const MAGIC_REVEAL_MS = 2300;
+/** When, into the magic chapter, the light gives way to the app: just before the clip's burst of light peaks, at 4 s. */
+const MAGIC_REVEAL_MS = 3850;
 
 /**
  * The first thing a new owner sees, before the app (Ali, 16 Dec: "show

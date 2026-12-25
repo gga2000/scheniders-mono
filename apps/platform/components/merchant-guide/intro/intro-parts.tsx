@@ -154,7 +154,7 @@ export function RisingApp() {
 }
 
 /** When, into the night chapter, the customer taps to order and the clock turns to the minute of the first notice. */
-const NIGHT_ORDER_MS = 2600;
+const NIGHT_ORDER_MS = 4300;
 
 /**
  * Chapter 3: the shop's night. A quiet clock that turns over to 2:14 as
@@ -216,7 +216,7 @@ export function MorningNotices() {
                     key={notice.time}
                     initial={{ opacity: 0, y: -40, scale: 0.9, filter: "blur(8px)" }}
                     animate={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }}
-                    transition={{ delay: 0.7 + i * 0.75, type: "spring", stiffness: 210, damping: 22 }}
+                    transition={{ delay: 1 + i * 1.1, type: "spring", stiffness: 210, damping: 22 }}
                     className="flex items-center gap-3.5 rounded-[24px] border border-white/50 bg-white/75 p-3.5 pr-4 text-neutral-900 shadow-[0_24px_60px_-18px_rgba(0,0,0,0.6)] backdrop-blur-2xl"
                 >
                     <span className="grid h-12 w-12 shrink-0 place-items-center rounded-[14px] bg-[#111214] shadow-inner">
@@ -245,7 +245,7 @@ export function RoadTracker() {
     const [lit, setLit] = useState(reduced ? STEPS.length - 1 : 0);
     useEffect(() => {
         if (reduced) return;
-        const timers = STEPS.slice(1).map((_, i) => window.setTimeout(() => setLit(i + 1), 900 + i * 1100));
+        const timers = STEPS.slice(1).map((_, i) => window.setTimeout(() => setLit(i + 1), 1300 + i * 1600));
         return () => timers.forEach((id) => window.clearTimeout(id));
     }, [reduced]);
     const arrived = lit === STEPS.length - 1;
