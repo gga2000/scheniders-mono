@@ -9,7 +9,7 @@ afterEach(cleanup);
 
 const stats = { newOrders: 3, contactedOrders: 1, confirmedOrders: 1250, rejectedOrders: 570 };
 
-function renderGrid(rejectedInPeriod: number | null, onCardClick = vi.fn()) {
+function renderGrid(rejectedInPeriod: number | "failed" | null, onCardClick = vi.fn()) {
     render(
         <LanguageProvider>
             <StatsGrid stats={stats} rejectedInPeriod={rejectedInPeriod} periodLabel="آخر 7 أيام" onCardClick={onCardClick} />
@@ -31,6 +31,12 @@ describe("StatsGrid", () => {
         renderGrid(null);
         expect(document.querySelector('[data-stat="rejected"]')).toBeNull();
         expect(document.querySelector('[aria-busy="true"]')).not.toBeNull();
+    });
+
+    it("stops waiting when the period's count could not be read", () => {
+        renderGrid("failed");
+        expect(document.querySelector('[aria-busy="true"]')).toBeNull();
+        expect(document.querySelector('[data-stat="rejected"]')?.textContent).toBe("—");
     });
 
     it("names the two work queues as now, with separators", () => {
