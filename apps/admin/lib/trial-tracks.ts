@@ -60,6 +60,10 @@ export const trialTrackSchema = z.object({
     products_without_photo: z.number().int(),
     delivery_prices: z.boolean(),
     store_visitors: z.number().int(),
+    /** An order made on the store itself, the set-up desk's test order or a real one. */
+    store_order: z.boolean(),
+    /** Staff sent the owner their store link from the set-up desk. */
+    link_sent: z.boolean(),
   }),
   orders: z.number().int(),
   delivered: z.number().int(),

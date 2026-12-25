@@ -100,7 +100,7 @@ function DeliveryStep({ facts, onSavePrices, savingPrices, busy }: StepBodyProps
   }
   return (
     <>
-      <Say text={t("Ask what the customer pays for delivery, type both, and read them back before you save.", "اسأله شكد يدفع الزبون توصيل، اكتب الاثنين، واقراهم عليه قبل ما تحفظ.")} />
+      <Say text={t("Ask what the customer pays for delivery, type both prices, and read them back before you save.", "اسأله شكد يدفع الزبون توصيل، اكتب السعرين، واقراهم عليه قبل ما تحفظ.")} />
       <PriceForm onSave={onSavePrices} saving={savingPrices} busy={busy} />
     </>
   );

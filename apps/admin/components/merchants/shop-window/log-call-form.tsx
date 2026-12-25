@@ -156,7 +156,7 @@ export function LogCallForm({ shopId, shopName, recent, promised, renewalTopic, 
               `You logged "${CALL_OUTCOME_LABELS[recent.outcome]}" ${formatWhen(recent.created_at, now)}.`,
               `سجّلت «${CALL_OUTCOME_LABELS_AR[recent.outcome]}» ${formatWhen(recent.created_at, now, lang)}.`,
             )}{" "}
-            <span className="text-foreground/60">{t(`${editLeft} min left to change it.`, `باقي ${minutesAr(editLeft)} تكدر تعدّله.`)}</span>
+            {t(`${editLeft} min left to change it.`, `باقي ${minutesAr(editLeft)} تكدر تعدّله.`)}
           </p>
           <button
             type="button"
@@ -180,8 +180,9 @@ export function LogCallForm({ shopId, shopName, recent, promised, renewalTopic, 
         <p className="mb-3 flex items-start gap-2 rounded-xl bg-amber-100 px-3 py-2 text-[13px] text-amber-900 dark:bg-amber-400/15 dark:text-amber-200" data-testid="call-renewal">
           <CalendarX className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
           <span className="min-w-0">
-            <span className="name-dir block font-semibold">{stoppedRenewalWords(renewalTopic, lang)}</span>
-            <span className="name-dir block">{t("Ask what would make them stay.", "اسأله شنو يخليه يبقى.")}</span>
+            {/* What to do is the bold line, here as on the owner card (next-call.tsx). */}
+            <span className="name-dir block">{stoppedRenewalWords(renewalTopic, lang)}</span>
+            <span className="name-dir block font-semibold">{t("Ask what would make them stay.", "اسأله شنو يخليه يبقى.")}</span>
           </span>
         </p>
       )}

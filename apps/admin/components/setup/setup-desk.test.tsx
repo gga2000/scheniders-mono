@@ -83,7 +83,7 @@ describe("the set-up desk", () => {
     expect(onStep).toHaveBeenCalledWith("start");
     redraw({});
     expect(screen.queryByRole("link", { name: "Start the call" })).toBeNull();
-    expect(screen.getByRole("link", { name: "Ring again" }).getAttribute("href")).toBe("tel:+9647700000001");
+    expect(screen.getByRole("link", { name: "Call again" }).getAttribute("href")).toBe("tel:+9647700000001");
     // No number: the call can still be logged.
     redraw({ call: null, owner_phone: null });
     expect(head(/Start the call/)).toBeTruthy();

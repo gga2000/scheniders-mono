@@ -16,7 +16,7 @@ import { adminFetch } from "@/lib/admin-fetch";
 import { ConsoleLangProvider, useMerchantsLang, useT, type ConsoleLang } from "@/lib/console-lang";
 import { okOrLoadFailure, pollEvery } from "@/lib/load-failure";
 import { sendStep } from "@/lib/send-json";
-import { setupFactsSchema, setupQueue, storeLinkMessage } from "@/lib/shop-setup";
+import { cannotSellYet, setupFactsSchema, setupQueue, storeLinkMessage } from "@/lib/shop-setup";
 import { trialTracksSchema } from "@/lib/trial-tracks";
 import { SetupDesk, type SetupStepAction } from "./setup-desk";
 import { SetupQueue } from "./setup-queue";
@@ -54,7 +54,7 @@ function SetupScreen({ lang, onLang }: { lang: ConsoleLang; onLang: (lang: Conso
   const [next, setNext] = useState<string | null>(null);
   const picked = asked ?? next;
   const rows = useMemo(() => (tracks.data ? setupQueue(tracks.data, now, picked) : []), [tracks.data, now, picked]);
-  const first = rows.find((row) => row.left.length > 0);
+  const first = rows.find(cannotSellYet);
   if (next === null && first) setNext(first.track.tenant_id);
 
   return (
@@ -67,8 +67,8 @@ function SetupScreen({ lang, onLang }: { lang: ConsoleLang; onLang: (lang: Conso
         <div className="pastel-card">
           <EmptyState icon={Check} title={t("Every new shop is set up", "كل المتاجر الجديدة جاهزة")}>
             {t(
-              "A shop shows here when it signs up, until it has products, a logo, delivery prices and its first order.",
-              "المتجر يطلع هنا من يسجل، لحد ما يصير عنده منتجات وشعار وأسعار توصيل وأول طلب.",
+              "A shop shows here when it signs up, until it has products, a logo, delivery prices and a first order on its store.",
+              "المتجر يطلع هنا من يسجل، لحد ما يصير عنده منتجات وشعار وأسعار توصيل وأول طلب من المتجر.",
             )}
           </EmptyState>
         </div>

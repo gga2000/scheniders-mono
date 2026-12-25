@@ -24,7 +24,7 @@ const TRACK = {
   owner_phone: null,
   plan_price_iqd: 9000,
   steps: [{ key: "delivery_prices", done: false, at: null }],
-  check: { logo: false, products: 0, products_without_photo: 0, delivery_prices: false, store_visitors: 0 },
+  check: { logo: false, products: 0, products_without_photo: 0, delivery_prices: false, store_visitors: 0, store_order: false, link_sent: false },
   orders: 0,
   delivered: 0,
   lock_reason: null,

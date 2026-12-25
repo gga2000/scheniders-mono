@@ -193,6 +193,14 @@ export function formatWhen(value: string | number | Date, now: Date = new Date()
 
 const DAY_MS = 24 * HOUR;
 
+/** "12 min ago", "5 h ago", then "2 days ago": how old something is, short at any age, for a tile or a list row. */
+export function formatAgo(value: string | number | Date, now: Date = new Date(), lang: ConsoleLang = "en"): string {
+  const days = Math.floor((now.getTime() - asDate(value).getTime()) / DAY_MS);
+  if (days < 1) return formatWhen(value, now, lang);
+  if (lang === "ar") return `قبل ${daysAr(days)}`;
+  return days === 1 ? "1 day ago" : `${formatCount(days)} days ago`;
+}
+
 /**
  * How long until something: "in 40 min", "in 15 h", "in 3 days"; "ended" once
  * it has passed. Whole units, rounded down, so "in 1 day" never means 47 hours.

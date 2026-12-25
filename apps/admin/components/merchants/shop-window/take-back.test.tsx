@@ -46,7 +46,7 @@ describe("money added by hand", () => {
   it("holds the amount and the name in their own direction inside an Arabic line", () => {
     const box = show({ lang: "ar", canTakeBack: false, minutes: 27 });
     expect([...box.querySelectorAll("bdi")].map((part) => part.textContent)).toEqual(["Ali", "25,000 IQD"]);
-    expect(box.textContent).toContain("إذا انضافت بالغلط، كول لعلي يسحبها. باقي 3 دقايق.");
+    expect(box.textContent).toContain("إذا انضافت بالغلط، كول لـ Ali يسحبها. باقي 3 دقايق.");
   });
 
   it("names nobody when the log holds no name", () => {

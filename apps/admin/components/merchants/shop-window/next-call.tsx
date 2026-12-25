@@ -55,7 +55,7 @@ export function NextCall({
         <p className="font-semibold">{promise && promiseLeads ? t(`We promised to call ${promise.when}`, `وعدناه نتصل ${promise.when}`) : callBy}</p>
         {promise && !promiseLeads && (
           <p className="text-amber-900/75 dark:text-amber-200/75">
-            {t(`We also promised a call ${promise.when}. One call covers both.`, `ووعدناه باتصال ${promise.when}. اتصال واحد يكفي للاثنين.`)}
+            {t(`We also promised a call ${promise.when}. One call covers both.`, `ووعدناه باتصال ${promise.when}. اتصال واحد يكفي للشغلتين.`)}
           </p>
         )}
       </div>

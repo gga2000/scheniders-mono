@@ -10,9 +10,12 @@ const facts: SetupFacts = {
 };
 const track = (id: string, created: string, over: Partial<TrialTrack> = {}): TrialTrack => ({
   tenant_id: id, display_id: 1, name: id, slug: id, created_at: created, trial_ends_at: "2026-12-30T00:00:00Z", owner_phone: null, plan_price_iqd: null, steps: [],
-  check: { logo: false, products: 0, products_without_photo: 0, delivery_prices: false, store_visitors: 0 },
+  check: { logo: false, products: 0, products_without_photo: 0, delivery_prices: false, store_visitors: 0, store_order: false, link_sent: false },
   orders: 0, delivered: 0, lock_reason: null, exit_reason: null, ...over,
 });
+
+/** Everything a shop needs to sell; its link was never sent from the desk. */
+const READY: TrialTrack["check"] = { logo: true, products: 3, products_without_photo: 0, delivery_prices: true, store_visitors: 0, store_order: true, link_sent: false };
 
 describe("the set-up call desk", () => {
   it("stands on the first step not done, whatever is done after it", () => {
@@ -21,12 +24,11 @@ describe("the set-up call desk", () => {
   });
 
   it("lists the newest shop first, and drops shops that are ready, ended or locked", () => {
-    const ready = { logo: true, products: 3, products_without_photo: 0, delivery_prices: true, store_visitors: 0 };
     const rows = setupQueue(
       [
         track("old", "2026-12-20T09:00:00Z"),
         track("new", "2026-12-24T08:00:00Z"),
-        track("ready", "2026-12-24T08:00:00Z", { check: ready, orders: 1 }),
+        track("ready", "2026-12-24T08:00:00Z", { check: READY }),
         track("ended", "2026-12-10T08:00:00Z", { trial_ends_at: "2026-12-17T08:00:00Z" }),
         track("locked", "2026-12-20T08:00:00Z", { lock_reason: "unpaid" }),
       ],
@@ -35,8 +37,19 @@ describe("the set-up call desk", () => {
     expect(rows.map((r) => r.track.tenant_id)).toEqual(["new", "old"]);
   });
 
+  it("asks for an order on the store itself: ones typed by hand do not count", () => {
+    const typed = track("typed", "2026-12-24T08:00:00Z", { check: { ...READY, store_order: false }, orders: 4 });
+    expect(setupQueue([typed], NOW).map((r) => r.left)).toEqual([["test_order", "store_link"]]);
+  });
+
+  it("shows whether the store link was sent, but keeps no shop on the list for it alone", () => {
+    const unsent = track("unsent", "2026-12-24T08:00:00Z", { check: READY });
+    expect(setupQueue([unsent], NOW)).toEqual([]);
+    expect(setupQueue([unsent], NOW, "unsent").map((r) => r.left)).toEqual([["store_link"]]);
+  });
+
   it("keeps the shop on the desk in the list when its last thing is there, until another is opened", () => {
-    const ready = track("ready", "2026-12-24T08:00:00Z", { check: { logo: true, products: 3, products_without_photo: 0, delivery_prices: true, store_visitors: 0 }, orders: 1 });
+    const ready = track("ready", "2026-12-24T08:00:00Z", { check: { ...READY, link_sent: true } });
     expect(setupQueue([ready], NOW, "ready").map((r) => [r.track.tenant_id, r.left])).toEqual([["ready", []]]);
     expect(setupQueue([ready], NOW, "other")).toEqual([]);
   });

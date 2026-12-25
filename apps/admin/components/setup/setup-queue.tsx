@@ -4,15 +4,15 @@ import { useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { ScrollBox } from "@/components/shared/kit";
 import { useConsoleLang, useT } from "@/lib/console-lang";
-import { formatWhen } from "@/lib/format";
-import { SETUP_LIST_STEPS, type SetupListStep, type SetupQueueRow } from "@/lib/shop-setup";
+import { formatAgo } from "@/lib/format";
+import { SETUP_STEPS, type SetupQueueRow, type SetupStepKey } from "@/lib/shop-setup";
 import { cn } from "@/lib/utils";
 import { STEP_WORDS } from "./step-words";
 
 /**
- * The shops still to set up, newest first: a green icon for each thing the
- * shop has. Where the list stands over the open shop (a phone) it is folded to
- * its heading, so the shop comes first.
+ * The shops still to set up, newest first: one icon for each of the desk's five
+ * steps, green once the shop has it. Where the list stands over the open shop
+ * (a phone) it is folded to its heading, so the shop comes first.
  */
 export function SetupQueue({ rows, now, picked, onPick }: { rows: SetupQueueRow[]; now: Date; picked: string | null; onPick: (shopId: string) => void }) {
   const t = useT();
@@ -21,7 +21,7 @@ export function SetupQueue({ rows, now, picked, onPick }: { rows: SetupQueueRow[
   const heading = (
     <h2 className="flex min-w-0 items-baseline gap-2">
       <span className="truncate text-[15px] font-semibold text-foreground" title={title}>{title}</span>
-      <span className="shrink-0 text-[13px] font-semibold tabular-nums text-foreground/65">{rows.filter((row) => row.left.length > 0).length}</span>
+      <span className="shrink-0 text-[13px] font-semibold tabular-nums text-foreground/65">{rows.length}</span>
     </h2>
   );
   return (
@@ -79,21 +79,21 @@ function QueueRow({ row, now, on, onPick }: { row: SetupQueueRow; now: Date; on:
         <span className="truncate text-[14px] font-semibold" title={name}>{name}</span>
         <span className="flex items-center justify-between gap-3">
           <span className="flex gap-1.5">
-            {SETUP_LIST_STEPS.map((step) => (
+            {SETUP_STEPS.map((step) => (
               <StepMark key={step} step={step} done={!left.includes(step)} on={on} />
             ))}
           </span>
-          <span className="shrink-0 text-[13px] opacity-70">{formatWhen(track.created_at, now, lang)}</span>
+          <span className="shrink-0 text-[13px] opacity-70">{formatAgo(track.created_at, now, lang)}</span>
         </span>
       </button>
     </li>
   );
 }
 
-function StepMark({ step, done, on }: { step: SetupListStep; done: boolean; on: boolean }) {
+function StepMark({ step, done, on }: { step: SetupStepKey; done: boolean; on: boolean }) {
   const t = useT();
-  const { icon: Icon, thing } = STEP_WORDS[step];
-  const words = done ? t(`${thing.en}: there`, `${thing.ar}: موجود`) : t(`${thing.en}: not yet`, `${thing.ar}: بعد`);
+  const { icon: Icon, yes, no } = STEP_WORDS[step];
+  const words = done ? t(yes.en, yes.ar) : t(no.en, no.ar);
   return (
     <span
       title={words}

@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { formatCount, formatDateKey, formatDay, formatDayTime, formatDueBefore, formatDueTime, formatIQD, formatMonth, formatSignedIQD, formatUntil, formatUntilDay, formatWhen, iqdAr, keepAmounts } from "./format";
+import { formatAgo, formatCount, formatDateKey, formatDay, formatDayTime, formatDueBefore, formatDueTime, formatIQD, formatMonth, formatSignedIQD, formatUntil, formatUntilDay, formatWhen, iqdAr, keepAmounts } from "./format";
 
 describe("formatIQD", () => {
   it("writes whole dinars with commas and IQD after", () => {
@@ -109,6 +109,16 @@ describe("formatMonth", () => {
     expect(formatMonth("2026-11")).toBe("Nov 2026");
     expect(formatMonth("2026-09")).toBe("Sep 2026");
     expect(formatMonth("2027-01", false)).toBe("Jan");
+  });
+});
+
+describe("formatAgo", () => {
+  const now = new Date("2026-11-16T10:00:00Z");
+  it("says how old something is, never a date, so it fits a short row", () => {
+    expect(formatAgo("2026-11-16T05:00:00Z", now)).toBe("5 h ago");
+    expect(formatAgo("2026-11-15T09:00:00Z", now)).toBe("1 day ago");
+    expect(formatAgo("2026-11-15T09:00:00Z", now, "ar")).toBe("قبل يوم");
+    expect(formatAgo("2026-11-10T09:00:00Z", now, "ar")).toBe("قبل 6 أيام");
   });
 });
 

@@ -34,7 +34,7 @@ function shop(
       const day = done[key];
       return { key, done: day !== undefined, at: day === undefined || day === null ? null : new Date(created + day * DAY + 3_600_000).toISOString() };
     }),
-    check: { logo: true, products: 8, products_without_photo: 0, delivery_prices: true, store_visitors: 40 },
+    check: { logo: true, products: 8, products_without_photo: 0, delivery_prices: true, store_visitors: 40, store_order: false, link_sent: false },
     orders: 0,
     delivered: 0,
     lock_reason: null,
@@ -48,10 +48,10 @@ function sampleTracks(): TrialTrack[] {
   return [
     shop(1, "Rafidain Perfumes", 5, { first_product: 0, store_look: 0, delivery_prices: null, first_order: 2, courier_link: 3 }, { orders: 14, delivered: 9 }, now),
     shop(2, "Basra Kids", 3, { first_product: 0, store_look: 1 }, {
-      check: { logo: true, products: 2, products_without_photo: 1, delivery_prices: false, store_visitors: 3 },
+      check: { logo: true, products: 2, products_without_photo: 1, delivery_prices: false, store_visitors: 3, store_order: false, link_sent: false },
     }, now),
     shop(3, "Kut Shoes", 1, {}, {
-      check: { logo: false, products: 0, products_without_photo: 0, delivery_prices: false, store_visitors: 0 },
+      check: { logo: false, products: 0, products_without_photo: 0, delivery_prices: false, store_visitors: 0, store_order: false, link_sent: false },
     }, now),
     shop(4, "Erbil Home", 6, { first_product: 0, store_look: 0, delivery_prices: 0, first_order: 4 }, {
       trial_ends_at: new Date(now + 5 * 3_600_000).toISOString(),
@@ -60,7 +60,7 @@ function sampleTracks(): TrialTrack[] {
     shop(5, "Najaf Gifts", 9, { first_product: 1, store_look: 2 }, {
       lock_reason: "trial_ended",
       trial_ends_at: new Date(now - 2 * DAY).toISOString(),
-      check: { logo: true, products: 4, products_without_photo: 2, delivery_prices: true, store_visitors: 6 },
+      check: { logo: true, products: 4, products_without_photo: 2, delivery_prices: true, store_visitors: 6, store_order: false, link_sent: false },
     }, now),
   ];
 }

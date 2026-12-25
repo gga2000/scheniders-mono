@@ -20,14 +20,14 @@ const row = (n: number, name: string, left: SetupQueueRow["left"]): SetupQueueRo
     owner_phone: "07700000001",
     plan_price_iqd: 25_000,
     steps: [],
-    check: { logo: false, products: 0, products_without_photo: 0, delivery_prices: false, store_visitors: 0 },
+    check: { logo: false, products: 0, products_without_photo: 0, delivery_prices: false, store_visitors: 0, store_order: false, link_sent: false },
     orders: 0,
     delivered: 0,
     lock_reason: null,
     exit_reason: null,
   },
 });
-const ROWS = [row(1, "Rafidain", ["products", "logo"]), row(2, "Dijla Watches", ["products"]), row(3, "Basra Kids", [])];
+const ROWS = [row(1, "Rafidain", ["products", "logo"]), row(2, "Dijla Watches", ["products"]), row(3, "Basra Kids", ["store_link"])];
 
 beforeAll(() => {
   window.matchMedia = vi.fn().mockReturnValue({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() });
@@ -45,9 +45,9 @@ function show(onPick = vi.fn()) {
 const fold = () => screen.getByRole("button", { name: /Shops to set up/ });
 
 describe("the shops to set up", () => {
-  it("counts the shops that still miss something", () => {
+  it("counts the rows under it, the open shop's too", () => {
     show();
-    expect(fold().textContent).toBe("Shops to set up2");
+    expect(fold().textContent).toBe("Shops to set up3");
   });
 
   it("opens from its heading on a phone, and folds again once a shop is picked", () => {
@@ -60,11 +60,12 @@ describe("the shops to set up", () => {
     expect(fold().getAttribute("aria-expanded")).toBe("false");
   });
 
-  it("marks the open shop, and says in words what each shop has", () => {
+  it("marks the open shop, and says in words what each shop has of the desk's five steps", () => {
     show();
     const open = screen.getByRole("button", { name: /Rafidain/ });
     expect(open.getAttribute("aria-current")).toBe("true");
-    expect(open.textContent).toContain("not yet");
-    expect(screen.getByRole("button", { name: /Basra Kids/ }).textContent).not.toContain("not yet");
+    const marks = (name: RegExp) => [...screen.getByRole("button", { name }).querySelectorAll("[title] > .sr-only")].map((el) => el.textContent);
+    expect(marks(/Rafidain/)).toEqual(["No products yet", "No logo yet", "Has delivery prices", "Got an order from its store", "Store link sent"]);
+    expect(marks(/Basra Kids/)).toEqual(["Has products", "Has a logo", "Has delivery prices", "Got an order from its store", "Store link not sent yet"]);
   });
 });

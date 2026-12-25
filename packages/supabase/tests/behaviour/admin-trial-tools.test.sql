@@ -13,6 +13,9 @@
 --       link is an active Prime link only; first money is a positive top-up;
 --     * the store check: live products, products without a photo (archived
 --       ones ignored), distinct page-view visitors; the exit reason shows.
+--     * products, logo, prices, store order and store link follow the set-up
+--       desk's rules (admin_setup_facts): a typed order, a cart left at the
+--       checkout and a practice order are no store order.
 --   admin_trial_numbers:
 --     * started / paid / lost / running / ending in 3 days for a month, with
 --       paid by paid_plan_months and lost by an ended trial, an exit reason or
@@ -228,7 +231,8 @@ BEGIN
                 WHERE tenant_id = pg_temp.id('busy trial') AND type = 'topup' AND amount_iqd > 0));
     PERFORM pg_temp.check('tracks: store check (4 live, 2 without photo, 2 visitors, no logo, prices)',
         _busy -> 'check' = '{"logo": false, "products": 4, "products_without_photo": 2,
-                             "delivery_prices": true, "store_visitors": 2}'::jsonb);
+                             "delivery_prices": true, "store_visitors": 2,
+                             "store_order": false, "link_sent": false}'::jsonb);
     PERFORM pg_temp.check('tracks: orders 2, delivered 1, no lock',
         (_busy ->> 'orders')::int = 2 AND (_busy ->> 'delivered')::int = 1 AND _busy -> 'lock_reason' = 'null'::jsonb);
     PERFORM pg_temp.check('tracks: the exit reason shows',
@@ -249,7 +253,8 @@ BEGIN
         AND pg_temp.step(_quiet, 'first_money') = '{"key": "first_money", "done": false, "at": null}'::jsonb);
     PERFORM pg_temp.check('tracks: empty shop has zeros and no exit reason',
         _quiet -> 'check' = '{"logo": true, "products": 0, "products_without_photo": 0,
-                              "delivery_prices": true, "store_visitors": 0}'::jsonb
+                              "delivery_prices": true, "store_visitors": 0,
+                              "store_order": false, "link_sent": false}'::jsonb
         AND (_quiet ->> 'orders')::int = 0 AND _quiet -> 'exit_reason' = 'null'::jsonb);
 
     -- paused trial: a blank logo, a bare number fee and empty rates are not done.
@@ -277,6 +282,55 @@ BEGIN
             (SELECT count(*) = 6 AND bool_and(jsonb_typeof(s -> 'done') = 'boolean') FROM jsonb_array_elements(_track -> 'steps') s));
         DELETE FROM public.tenants WHERE business_name = 'bare trial';
     END LOOP;
+END $$;
+
+-- =============================================================================
+-- 1c. The list of shops to set up (admin_trial_tracks) and the set-up desk
+-- (admin_setup_facts) tick the same five things by the same rules.
+-- =============================================================================
+DO $$
+DECLARE
+    _shop uuid;
+    _want jsonb;
+    _step text;
+    _track jsonb;
+    _desk jsonb;
+BEGIN
+    INSERT INTO public.tenants (business_name, plan, status, is_demo, is_prospect, trial_ends_at, store_config_v2, created_at)
+    VALUES ('set-up trial', 'starter', 'trial', false, false, now() + interval '3 days',
+            '{"brand_kit": {"identity": {"logo_url": "https://cdn.test/editor.png"}}}', now() - interval '195 days')
+    RETURNING id INTO _shop;
+
+    -- Each step does one thing to the shop, then both functions answer.
+    FOREACH _step IN ARRAY ARRAY['new', 'typed order', 'left cart', 'practice order', 'store order', 'prices', 'product', 'call', 'link'] LOOP
+        CASE _step
+            WHEN 'typed order' THEN INSERT INTO public.orders (tenant_id, status, source) VALUES (_shop, 'confirmed', 'manual');
+            WHEN 'left cart' THEN INSERT INTO public.orders (tenant_id, status, source) VALUES (_shop, 'pending_checkout', 'storefront');
+            WHEN 'practice order' THEN INSERT INTO public.orders (tenant_id, status, source, is_test, guide_practice) VALUES (_shop, 'new', 'storefront', true, true);
+            WHEN 'store order' THEN INSERT INTO public.orders (tenant_id, status, source, deleted_at) VALUES (_shop, 'new', 'storefront', now());
+            WHEN 'prices' THEN UPDATE public.tenants SET store_config_v2 = store_config_v2 || '{"commerce": {"shipping": {"rates": {"bgd": {"fee_iqd": 5000}}}}}' WHERE id = _shop;
+            WHEN 'product' THEN INSERT INTO public.products (tenant_id) VALUES (_shop);
+            WHEN 'call' THEN INSERT INTO public.shop_setup_calls (tenant_id, admin_id) VALUES (_shop, pg_temp.u('help@fermi.test'));
+            WHEN 'link' THEN UPDATE public.shop_setup_calls SET link_sent_at = now(), finished_at = now() WHERE tenant_id = _shop;
+            ELSE NULL;
+        END CASE;
+        _want := jsonb_build_object('products', _step IN ('product', 'call', 'link'), 'logo', true,
+                                    'delivery', _step IN ('prices', 'product', 'call', 'link'),
+                                    'store_order', _step IN ('store order', 'prices', 'product', 'call', 'link'),
+                                    'link', _step = 'link');
+        _track := pg_temp.track(pg_temp.svc('SELECT public.admin_trial_tracks()'), 'set-up trial') -> 'check';
+        _desk := pg_temp.svc(format('SELECT public.admin_setup_facts(%L)', _shop));
+        PERFORM pg_temp.check('set-up list after: ' || _step || ' ' || _track::text,
+            jsonb_build_object('products', (_track ->> 'products')::int > 0, 'logo', _track -> 'logo', 'delivery', _track -> 'delivery_prices',
+                               'store_order', _track -> 'store_order', 'link', _track -> 'link_sent') = _want);
+        PERFORM pg_temp.check('set-up desk after: ' || _step || ' ' || _desk::text,
+            jsonb_build_object('products', (_desk ->> 'products')::int > 0, 'logo', _desk -> 'logo', 'delivery', _desk -> 'delivery_prices',
+                               'store_order', _desk ->> 'store_order_at' IS NOT NULL, 'link', _desk ->> 'link_sent_at' IS NOT NULL) = _want);
+    END LOOP;
+
+    DELETE FROM public.orders WHERE tenant_id = _shop;
+    DELETE FROM public.products WHERE tenant_id = _shop;
+    DELETE FROM public.tenants WHERE id = _shop;
 END $$;
 
 -- =============================================================================

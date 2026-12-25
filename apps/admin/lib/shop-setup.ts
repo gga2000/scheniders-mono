@@ -55,24 +55,26 @@ export function currentSetupStep(facts: SetupFacts): SetupStepKey | null {
   return SETUP_STEPS.find((step) => !setupStepDone(facts, step)) ?? null;
 }
 
-/** The steps the list of shops knows, out of a shop's trial track: all but the store link. */
-export const SETUP_LIST_STEPS = ["products", "logo", "delivery", "test_order"] as const satisfies readonly SetupStepKey[];
-export type SetupListStep = (typeof SETUP_LIST_STEPS)[number];
-
-/** What a trial shop still lacks before it can sell. */
-export function setupLeft(track: TrialTrack): SetupListStep[] {
-  const has: Record<SetupListStep, boolean> = {
-    products: track.check.products > 0,
-    logo: track.check.logo,
-    delivery: track.check.delivery_prices,
-    test_order: track.orders > 0,
+/** The steps a trial shop still lacks, by the desk's own rules (admin_trial_tracks reads them for every shop at once). */
+export function setupLeft({ check }: TrialTrack): SetupStepKey[] {
+  const has: Record<SetupStepKey, boolean> = {
+    products: check.products > 0,
+    logo: check.logo,
+    delivery: check.delivery_prices,
+    test_order: check.store_order,
+    store_link: check.link_sent,
   };
-  return SETUP_LIST_STEPS.filter((step) => !has[step]);
+  return SETUP_STEPS.filter((step) => !has[step]);
 }
 
 export interface SetupQueueRow {
   track: TrialTrack;
-  left: SetupListStep[];
+  left: SetupStepKey[];
+}
+
+/** A shop can sell without our message with its link, so the link alone keeps no shop on the list. */
+export function cannotSellYet(row: SetupQueueRow): boolean {
+  return row.left.some((step) => step !== "store_link");
 }
 
 /**
@@ -87,7 +89,7 @@ export function setupQueue(tracks: readonly TrialTrack[], now: Date, open: strin
       return state !== "ended" && state !== "locked";
     })
     .map((track) => ({ track, left: setupLeft(track) }))
-    .filter((row) => row.left.length > 0 || row.track.tenant_id === open)
+    .filter((row) => cannotSellYet(row) || row.track.tenant_id === open)
     .sort((a, b) => Date.parse(b.track.created_at) - Date.parse(a.track.created_at) || a.track.tenant_id.localeCompare(b.track.tenant_id));
 }
 

@@ -13,7 +13,7 @@ import { SetupQueue } from "./setup-queue";
 
 const uid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 
-function sampleTrack(n: number, name: string, now: number, hoursOld: number, check: Partial<TrialTrack["check"]>, orders = 0): TrialTrack {
+function sampleTrack(n: number, name: string, now: number, hoursOld: number, check: Partial<TrialTrack["check"]>): TrialTrack {
   return {
     tenant_id: uid(n),
     display_id: 100300 + n,
@@ -24,8 +24,8 @@ function sampleTrack(n: number, name: string, now: number, hoursOld: number, che
     owner_phone: "07700000001",
     plan_price_iqd: 25000,
     steps: [],
-    check: { logo: false, products: 0, products_without_photo: 0, delivery_prices: false, store_visitors: 0, ...check },
-    orders,
+    check: { logo: false, products: 0, products_without_photo: 0, delivery_prices: false, store_visitors: 0, store_order: false, link_sent: false, ...check },
+    orders: 0,
     delivered: 0,
     lock_reason: null,
     exit_reason: null,
@@ -73,7 +73,13 @@ export function SetupSample() {
   const [moment, setMoment] = useState<Moment>("call");
   const [facts, setFacts] = useState<SetupFacts>(() => sampleFacts("call", now));
   const tracks = [
-    sampleTrack(1, "عطور الرافدين", now, 2, { products: facts.products, logo: facts.logo, delivery_prices: facts.delivery_prices }, facts.store_order_at ? 1 : 0),
+    sampleTrack(1, "عطور الرافدين", now, 2, {
+      products: facts.products,
+      logo: facts.logo,
+      delivery_prices: facts.delivery_prices,
+      store_order: facts.store_order_at !== null,
+      link_sent: facts.link_sent_at !== null,
+    }),
     sampleTrack(2, "Dijla Watches", now, 5, {}),
     sampleTrack(3, "بيت القهوة", now, 26, { products: 2 }),
     sampleTrack(4, "Basra Kids", now, 50, { products: 9, logo: true, delivery_prices: true }),

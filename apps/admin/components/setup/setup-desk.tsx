@@ -52,7 +52,7 @@ export function SetupDesk({ facts, linkMessage, onStep, onSavePrices, saving }: 
           <h2 className="text-[15px] font-semibold text-foreground">{title}</h2>
           <p className="flex items-center gap-2 text-[13px] text-foreground/65">
             {facts.call && <LiveDot />}
-            {t("Each step ticks itself once the shop has it", "الخطوة تتأشر وحدها من تخلص بالمتجر")}
+            {t("Each step ticks itself when it is done in the shop", "الخطوة تتأشر وحدها من تخلص بالمتجر")}
           </p>
         </header>
         <ol className="grid grid-cols-1 px-6 py-5 max-sm:px-5" aria-label={title}>

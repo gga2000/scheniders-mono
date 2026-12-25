@@ -46,7 +46,7 @@ describe("the next call on the owner card", () => {
     cleanup();
     show({ renewal: TODAY_18, promised: promise("2026-12-17T07:00:00Z"), lang: "ar" });
     expect(screen.getByText("اتصل بيه اليوم قبل 18:00")).toBeTruthy();
-    expect(screen.getByText("ووعدناه باتصال باجر 10:00. اتصال واحد يكفي للاثنين.")).toBeTruthy();
+    expect(screen.getByText("ووعدناه باتصال باجر 10:00. اتصال واحد يكفي للشغلتين.")).toBeTruthy();
   });
 
   it("lets a sooner promise lead, with no second time beside it", () => {
