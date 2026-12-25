@@ -70,6 +70,31 @@ test("clips play inside the cards, one at a time, and only after the page is the
     await expect(page).toHaveURL(/\/products\/.+/);
 });
 
+// These templates draw their own card, where the name's link does not always reach the photo.
+test("a tap on the photo opens the product in the templates with their own cards", async ({ people }) => {
+    const page = await people.shopper();
+    for (const look of ["t2_volt", "t2_nightdesk", "t2_enamel", "t2_livery", "t2_workshop"]) {
+        const { shop } = await shopWithClips();
+        const [{ store_config_v2: config }] = await rows(db.from("tenants").select("store_config_v2").eq("id", shop.id));
+        for (const { sections } of config.pages) for (const section of sections) if (section.type === "product_grid") section.base.look_id = look;
+        await rows(db.from("tenants").update({ store_config_v2: config }).eq("id", shop.id).select("id"));
+        await page.goto(storeUrl(shop.slug, "/products"));
+        const cards = page.locator("article").filter({ has: page.locator("img") });
+        await expect(cards, look).toHaveCount(3);
+        // One with a clip on its photo, and the one without.
+        for (const card of [cards.filter({ has: page.locator("[data-clip]") }).first(), cards.filter({ hasText: "عطر بلا مقطع" })]) {
+            const photo = card.locator("img").first();
+            await photo.scrollIntoViewIfNeeded();
+            const opens = () => photo.evaluate((img) => {
+                const box = img.getBoundingClientRect();
+                const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+                return hit?.closest("a")?.getAttribute("href") ?? null;
+            });
+            await expect.poll(opens, { message: look }).toMatch(/\/products\/.+/);
+        }
+    }
+});
+
 for (const [name, hints] of [
     ["data saver", { saveData: true, effectiveType: "4g", downlink: 9 }],
     ["a 3G line", { saveData: false, effectiveType: "3g", downlink: 1 }],

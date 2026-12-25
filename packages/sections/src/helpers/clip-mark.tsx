@@ -6,6 +6,8 @@
 
 import type { LocaleCode } from "@scheniders/shared";
 import type { Product } from "../types";
+import { readsRtl } from "./reading";
+import { isBuyable } from "./stock";
 import { cn } from "./utils";
 
 const CLIP_CSS = `
@@ -91,6 +93,12 @@ export function ClipMark({ product, corner = "top-left", className }: ClipMarkPr
       </span>
     </span>
   );
+}
+
+/** In a look's card, right after the photo: the badge sits where a line of
+ *  text ends, away from the tags, and a sold-out product plays nothing. */
+export function CardClip({ product, locale }: { product: Product; locale: LocaleCode }) {
+  return isBuyable(product) ? <ClipMark product={product} corner={readsRtl(locale) ? "top-left" : "top-right"} /> : null;
 }
 
 /** On the product page: the badge is a button. It starts the clip when it is
