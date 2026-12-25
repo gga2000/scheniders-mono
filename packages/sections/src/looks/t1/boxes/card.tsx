@@ -1,149 +1,159 @@
 // =====================================================================
-// The Boxes product card, shelf heading and department lid
+// The Boxes product card and the headings over its shelves
 // =====================================================================
-// Each piece stands on its own box: the photo (a plate behind it unless it
-// is cut out), the lid's edge a hair
-// wider than the box, then the box end printed with the
-// name, the price and the real sizes. The label's lines come from the
-// product's variants only; a piece without sizes shows its colours, and a
-// piece with neither keeps a shorter label.
+// The catalogue is a wall of shelves. Each piece stands on its own closed
+// box, and the box's label carries what a label carries: the name, the
+// sizes with the sold ones struck through, the price, and a + that puts the
+// piece in the bag. With a mouse the sizes on the label are buttons: one
+// click adds that size. A photo with a background stands on the box as a
+// print; a piece saved without a photo stands there as its own name.
 // =====================================================================
 
 import Image from "next/image";
 import type { LocaleCode } from "@scheniders/shared";
 import type { SectionRenderContext } from "../../../_types";
-import { chromeString } from "../../../helpers/chrome-strings";
 import { CardClip } from "../../../helpers/clip-mark";
+import { editorialUnitsLeft } from "../../../helpers/editorial-card";
+import { Fit, posterLines } from "../../../helpers/fit";
 import { isOptimizableImageHost } from "../../../helpers/image";
+import { cardName } from "../../../helpers/product-name";
 import { readsRtl } from "../../../helpers/reading";
-import { souqString } from "../../../helpers/souq-strings";
 import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
-import type { LookCardProps } from "../../types";
-import { isCutOut } from "../cutout";
-import { ColourChips, gridTone, labelFacts, Price, SizeRow, type BoxTone } from "./box-parts";
-import { pieceCount } from "./strings";
+import { productAxes } from "../../../helpers/variant-axes";
+import type { LookCardProps, LookGrid } from "../../types";
+import { isCutOut, isWideCutOut } from "../cutout";
+import { secondPhoto } from "../photos";
+import { toPiece } from "../piece";
+import { Money } from "../pick.client";
+import { QuickAdd } from "../pick.lazy";
+import { kitWord } from "../words";
+import { boxTone, gridTone } from "./box-parts";
+import { BoxesStyle } from "./skin";
 
-const FACE: Record<BoxTone, string> = { dark: "bg-bk-primary text-bk-on-primary", blue: "bg-bk-accent text-bk-on-accent" };
-/** The lid catches the light: the box's own colour, one step up. */
-const LID: Record<BoxTone, string> = {
-  dark: "bg-[color-mix(in_srgb,var(--bk-primary)_86%,var(--bk-surface))]",
-  blue: "bg-[color-mix(in_srgb,var(--bk-accent)_78%,var(--bk-surface-alt))]",
-};
+const MAX_COLOURS = 5;
+/** Letters in one line of a name that stands in for a missing photo. */
+const BLANK_LINE = 8;
+const SIZES = "(max-width: 767px) 50vw, 25vw";
 
-export function BoxCard({ product, locale, index, priority, lowStockThreshold }: LookCardProps) {
-  const f = labelFacts(product, locale);
-  const tone = gridTone(index);
-  const cut = isCutOut(product.image_url);
-  const low = !f.soldOut && lowStockThreshold != null && f.left <= lowStockThreshold;
-  const note = f.soldOut ? souqString("sold_out", locale) : low ? souqString("left", locale, { count: f.left }) : null;
+function BoxCard({ product, locale, index, priority, lowStockThreshold, sizes = SIZES }: LookCardProps) {
+  const name = cardName(product);
+  const axes = productAxes(product);
+  const left = editorialUnitsLeft(product);
+  const soldOut = left <= 0;
+  const low = !soldOut && lowStockThreshold != null && left <= lowStockThreshold;
+  const colours = axes.colour?.values.slice(0, MAX_COLOURS) ?? [];
+  const worn = secondPhoto(product);
+  const piece = toPiece(product);
   return (
-    <article data-box-card={tone} className="h-full px-[3px]">
-      <StoreLink
-        href={f.href}
-        aria-label={f.name}
-        className="group flex h-full flex-col rounded-[3px] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-bk-ink"
-      >
-        <span className={cn("relative block aspect-[1/0.8]", !cut && "overflow-hidden rounded-t-[3px] bg-[color-mix(in_srgb,var(--bk-surface)_88%,var(--bk-ink))]")}>
-          {product.image_url && (
-            <Image
-              src={product.image_url}
-              alt={f.name}
-              fill
-              priority={priority}
-              sizes="(max-width: 767px) 50vw, (max-width: 1023px) 33vw, (max-width: 1599px) 280px, 18vw"
-              unoptimized={!isOptimizableImageHost(product.image_url)}
-              className={cn(
-                "transition-transform duration-500 ease-out motion-reduce:transform-none motion-reduce:transition-none",
-                cut ? "translate-y-[3.6%] object-contain object-bottom group-hover:translate-y-[1%]" : "object-cover group-hover:-translate-y-1",
-                f.soldOut && "opacity-60 grayscale",
-              )}
-            />
-          )}
-          <CardClip product={product} locale={locale} />
-        </span>
-        <span
-          className={cn(
-            "relative z-[1] -mx-[3px] block h-3 rounded-[2px] shadow-[0_2px_3px_rgb(0_0_0/0.28)] transition-transform duration-300 ease-out group-hover:-rotate-[1.4deg] group-hover:-translate-y-[3px] group-active:-rotate-[1.4deg] motion-reduce:transform-none motion-reduce:transition-none",
-            readsRtl(locale) ? "origin-right" : "origin-left",
-            LID[tone],
-          )}
-        />
-        <span className={cn("flex flex-1 flex-col rounded-b-[3px] bg-[linear-gradient(rgb(0_0_0/0.22),transparent_7px)] shadow-[0_12px_12px_-11px_rgb(0_0_0/0.5)]", FACE[tone])}>
-          <span className="flex flex-1 flex-col px-2.5 pb-3 pt-3 lg:px-4 lg:pb-4 lg:pt-4">
-            <span data-i18n-field className="line-clamp-2 font-bk-body pb-0.5 text-[14px] font-semibold leading-[1.6] lg:text-[16px]">
-              {f.name}
+    <article data-box-card={product.id} data-out={soldOut || undefined} className="t1b-card">
+      <div className="t1b-card-photo" data-cut={isCutOut(product.image_url) || undefined} data-wide={isWideCutOut(product.image_url) || undefined}>
+        {worn && !soldOut && (
+          <span className="t1b-card-worn">
+            <span>
+              <Image src={worn} alt="" fill sizes={sizes} unoptimized={!isOptimizableImageHost(worn)} className="object-cover" />
             </span>
-            <span className="mt-auto flex items-baseline justify-between gap-2 pt-1.5">
-              <Price facts={f} className="text-[19px] leading-none lg:text-[22px]" />
-              {f.sizes.length > 0 && !note && f.colours.length > 1 && <ColourChips colours={f.colours} />}
-              {note && (
-                <span data-stock-tag={f.soldOut ? "sold_out" : "low"} className="whitespace-nowrap font-bk-body rounded-[2px] bg-bk-surface-alt px-1.5 py-0.5 text-[11.5px] font-bold text-bk-danger">
-                  {note}
-                </span>
-              )}
-            </span>
-            {(f.sizes.length > 0 || f.colours.length > 0) && (
-              <span className="mt-2 flex min-h-[26px] items-end border-t border-current/30 pt-1.5">
-                {f.sizes.length > 0 ? (
-                  <SizeRow sizes={f.sizes} className="w-full gap-x-1 text-[12px] [&_s]:text-current [&_s]:decoration-current [&_s]:opacity-60 font-semibold leading-[1.35] lg:gap-x-2 lg:text-[15px]" />
-                ) : (
-                  <span className="flex min-w-0 items-center gap-1.5 font-bk-body text-[12px] font-medium">
-                    <ColourChips colours={f.colours} />
-                    <span className="truncate">{f.colours.map((c) => c.label).join("، ")}</span>
-                  </span>
-                )}
-              </span>
-            )}
           </span>
-        </span>
-      </StoreLink>
+        )}
+        {product.image_url ? (
+          <span className="t1b-card-piece">
+            <Image src={product.image_url} alt={name} fill priority={priority} sizes={sizes} unoptimized={!isOptimizableImageHost(product.image_url)} />
+            <CardClip product={product} locale={locale} />
+          </span>
+        ) : (
+          <span className="t1b-card-blank font-bk-display">
+            {posterLines(name, BLANK_LINE, 3).map((line) => (
+              <Fit key={line} text={line} ghost />
+            ))}
+          </span>
+        )}
+      </div>
+      <div data-tone={gridTone(index)} className="t1b-card-box">
+        <span className="t1b-lid" />
+        <div className="t1b-front">
+          <div className="t1b-tag t1b-card-tag font-bk-body">
+            <StoreLink href={`/products/${encodeURIComponent(product.slug ?? product.id)}`} data-i18n-field className="t1b-card-name">
+              {name}
+            </StoreLink>
+            {axes.size && axes.size.values.length > 1 ? (
+              <p data-box-sizes className="t1b-card-sizes font-bk-display">
+                {axes.size.values.map((s) => (s.available ? <bdi key={s.label}>{s.label}</bdi> : <s key={s.label}><bdi>{s.label}</bdi></s>))}
+              </p>
+            ) : (
+              colours.length > 1 && (
+                <p data-card-colours aria-hidden="true" className="t1b-card-sizes">
+                  {colours.map((c) => (
+                    <i key={c.label} style={{ backgroundColor: c.hex }} />
+                  ))}
+                </p>
+              )
+            )}
+            <p className="t1b-card-cost">
+              <Money amount={product.price} locale={locale} className="t1b-card-price font-bk-display" />
+              {soldOut ? (
+                <b data-stock-tag="sold_out">{kitWord("sold_out", locale)}</b>
+              ) : (
+                low && <b data-stock-tag="low">{kitWord("left", locale, { count: String(left) })}</b>
+              )}
+            </p>
+            {piece && <QuickAdd piece={piece} locale={locale} className="t1b-card-plus" />}
+          </div>
+        </div>
+      </div>
     </article>
   );
 }
 
-export function BoxHeading({ heading, subheading, eyebrow, locale }: { heading: string; subheading: string; eyebrow: string; locale: LocaleCode }) {
+function BoxHeading({ heading, subheading, locale }: { heading: string; subheading: string; locale: LocaleCode }) {
   return (
-    <header className={cn("mb-6 text-bk-ink lg:mb-9", readsRtl(locale) && "[direction:rtl]")}>
-      {/* The small line only stands in for a missing subheading. */}
+    <div className={cn("t1b-head text-bk-ink", readsRtl(locale) && "[direction:rtl]")}>
+      <BoxesStyle />
       {heading && (
-        <h2 data-i18n-field="heading_i18n" className="font-bk-display text-[34px] font-bold leading-[1.3] text-balance lg:text-[52px]">
+        <h2 data-i18n-field="heading_i18n" className="t1b-big font-bk-display">
           {heading}
         </h2>
       )}
-      {(subheading || eyebrow) && (
-        <p data-i18n-field={subheading ? "subheading_i18n" : "eyebrow_i18n"} className="mt-1.5 max-w-prose font-bk-body text-[15px] leading-relaxed text-bk-ink-soft lg:text-[17px]">
-          {subheading || eyebrow}
+      {subheading && (
+        <p data-i18n-field="subheading_i18n" className="t1b-sub font-bk-body">
+          {subheading}
         </p>
       )}
-    </header>
+    </div>
   );
 }
 
-/** A department opens under its own lid: the name across it, the count on a label. */
-export function BoxCategoryHead({ ctx, count }: { ctx: SectionRenderContext; count: number }) {
-  const category = ctx.category;
+/** Letters in one line of a department's name on its box. */
+const TITLE_LINE = 13;
+
+/** A department opens under one long box with its name on the label. */
+function BoxCategoryHead({ ctx }: { ctx: SectionRenderContext }) {
+  const { category } = ctx;
   if (!category) return null;
-  const locale = ctx.runtime.locale;
+  const { locale } = ctx.runtime;
   return (
-    <header className={cn("mb-7 text-bk-ink", readsRtl(locale) && "[direction:rtl]")}>
-      <StoreLink href="/" className="mb-1 inline-flex min-h-11 items-center font-bk-body text-sm font-semibold underline decoration-1 underline-offset-4">
-        {chromeString("home", locale)}
-      </StoreLink>
-      <div className="rounded-[3px] bg-bk-accent text-bk-on-accent shadow-[0_10px_14px_-10px_rgb(0_0_0/0.45)]">
-        <div className="flex items-end justify-between gap-4 px-4 pb-5 pt-9 lg:px-8 lg:pb-8 lg:pt-16">
-          <h1 className="min-w-0 font-bk-display text-[42px] font-bold leading-[1.3] text-balance [overflow-wrap:anywhere] lg:text-[76px]">
-            {category.name}
+    <div data-tone={boxTone(1)} className={cn("t1b-dept text-bk-ink", readsRtl(locale) && "[direction:rtl]")}>
+      <BoxesStyle />
+      <span className="t1b-lid" />
+      <div className="t1b-front">
+        <div className="t1b-tag">
+          <h1 className="font-bk-display">
+            {posterLines(category.name, TITLE_LINE, 2).map((line) => (
+              <Fit key={line} text={line} />
+            ))}
           </h1>
-          <span className="shrink-0 rounded-[2px] bg-bk-surface-alt px-3 py-1.5 font-bk-display text-[15px] font-semibold tabular-nums text-bk-ink lg:text-lg">
-            {pieceCount(count, locale)}
-          </span>
+          {category.description && <p className="t1b-sub font-bk-body">{category.description}</p>}
         </div>
-        <div aria-hidden="true" className="h-3.5 rounded-b-[3px] bg-[color-mix(in_srgb,var(--bk-accent)_80%,var(--bk-ink))] lg:h-5" />
       </div>
-      {category.description && (
-        <p className="mt-3 max-w-prose font-bk-body text-[15px] leading-relaxed text-bk-ink-soft">{category.description}</p>
-      )}
-    </header>
+    </div>
   );
 }
+
+export const boxesGrid: LookGrid = {
+  Card: BoxCard,
+  gridClassName: "t1b-shelves",
+  boxClassName: "t1b-wall",
+  moreClassName: "t1b-more font-bk-display",
+  nearSizes: "(min-width: 1024px) 24vw, 33vw",
+  Heading: BoxHeading,
+  CategoryHead: BoxCategoryHead,
+};

@@ -43,7 +43,7 @@ const HEAD = `
 .t1-head-row{height:4.5rem;padding-inline:2rem 1.25rem}
 .t1-head-lead{flex:0 1 auto;max-width:none}
 .t1-head-word{flex:none;max-width:16rem;font-size:2.25rem}
-.t1-head-nav{display:flex;flex-wrap:wrap;overflow:hidden;height:2.75rem;gap:0 1.75rem;margin-inline-start:2.25rem;font-size:1rem;font-weight:500}
+.t1-head-nav{display:flex;flex-wrap:wrap;overflow:hidden;height:2.75rem;gap:0 1.75rem;margin-inline-start:2.25rem;font-size:clamp(1rem,.8vw,1.375rem);font-weight:500}
 .t1-head-nav a{display:inline-flex;align-items:center;height:2.75rem}
 .t1-head-nav a:hover{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:.4em}
 .t1-head-tools{gap:.25rem}
@@ -74,19 +74,19 @@ const FOOT = `
 .t1-foot-word{--fit-max:38vw;font-weight:var(--head-weight,900);line-height:1.24}
 .t1-foot-reach{padding-block:.75rem 1.5rem}
 .t1-foot-tagline{max-width:24rem;margin-bottom:.5rem;line-height:1.65}
-.t1-foot-reach>a{min-height:3.25rem;font-size:1.5rem;font-weight:800}
-.t1-foot-reach>.t1-foot-address{align-items:flex-start;margin-top:.25rem;font-size:1rem;font-weight:500;line-height:1.65}
+.t1-foot-reach>a{min-height:3.25rem;font-size:1.5em;font-weight:800}
+.t1-foot-reach>.t1-foot-address{align-items:flex-start;margin-top:.25rem;font-size:1em;font-weight:500;line-height:1.65}
 .t1-foot-social{display:flex;flex-wrap:wrap;gap:0 1.5rem;margin-top:.5rem}
 .t1-foot-cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.75rem 1rem}
-.t1-foot-cols h2{margin-bottom:.25rem;font-size:1rem;font-weight:800}
+.t1-foot-cols h2{margin-bottom:.25rem;font-size:1em;font-weight:800}
 .t1-foot-news{padding:0 1rem 2rem}
 .t1-foot-end{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.5rem 2rem;padding:1rem 1rem calc(6rem + env(safe-area-inset-bottom,0px));font-size:.875rem}
 @media (min-width:1024px){
-.t1-foot-main{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:0 clamp(3rem,6vw,8rem);padding:4rem 2rem 3rem}
+.t1-foot-main{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:0 clamp(3rem,6vw,8rem);padding:4rem 2rem 3rem;font-size:clamp(1rem,.85vw,1.5rem)}
 .t1-foot-word{--fit-max:min(22vw,46svh)}
 .t1-foot-reach{padding-block:1.25rem 0}
 .t1-foot-cols{grid-template-columns:repeat(auto-fit,minmax(9rem,1fr));align-content:end;gap:2.5rem}
-.t1-foot-cols h2{font-size:1.125rem}
+.t1-foot-cols h2{font-size:1.125em}
 .t1-foot-news{padding-inline:2rem}
 .t1-foot-end{padding:1.25rem 2rem 2rem}
 }

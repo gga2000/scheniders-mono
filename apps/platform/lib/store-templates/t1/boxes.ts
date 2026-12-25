@@ -29,7 +29,7 @@ export const BOXES_ID = "t1_boxes";
 
 /** The tower of boxes; the merchant swaps in a photo of their own. */
 const SCENE_URL =
-    "https://sduvpgqwhxragxtxztur.supabase.co/storage/v1/object/public/tenant-assets/store-templates/looks/t1_boxes/scene.webp";
+    "https://sduvpgqwhxragxtxztur.supabase.co/storage/v1/object/public/tenant-assets/store-templates/looks/t1_boxes/campaign.webp";
 
 const s = makeSectionFactory(BOXES_ID);
 
@@ -156,8 +156,7 @@ function buildBoxes(): StoreTemplate {
                     see_all_href: "/products",
                     see_all_label_i18n: { ar: "شوف الكل", en: "See all", ku: "هەمووی ببینە" },
                 }),
-                s("box_lids", { image_url: SCENE_URL }),
-                promises(),
+                s("box_lids", { image_url: SCENE_URL, focus_x: 20 }),
             ],
             category: [catalogue()],
             product: [
