@@ -3,7 +3,7 @@
 import { useLayoutEffect, useRef } from "react";
 import { formatCount, parseWholeNumber } from "@/lib/utils";
 
-interface IqdInputProps {
+export interface IqdInputProps {
     value: number;
     onChange: (value: number) => void;
     className?: string;
@@ -16,6 +16,7 @@ interface IqdInputProps {
     autoWidth?: boolean;
     /** Shown while empty (default "0"), e.g. an example price. */
     placeholder?: string;
+    onBlur?: () => void;
 }
 
 /**
@@ -34,12 +35,18 @@ function fitWidth(text: string): string {
 /** A digit as typed: Western, Arabic-Indic or Persian. */
 const DIGIT = /[0-9\u0660-\u0669\u06F0-\u06F9]/;
 
+/** The one number in a pasted price («25,000 د.ع», «السعر ٢٥.٠٠٠ دينار»); null when there is none, or more than one. */
+function pastedAmount(text: string): number | null {
+    const numbers = text.match(/[0-9\u0660-\u0669\u06F0-\u06F9]+(?:[.,\u066C][0-9\u0660-\u0669\u06F0-\u06F9]{3})*/g) ?? [];
+    return numbers.length === 1 ? parseWholeNumber(numbers[0].replace(/\./g, "")) : null;
+}
+
 /**
  * Whole dinars, with thousands separators while typing too: «45000» and
  * «4500» were hard to tell apart in a big price. The caret stays after the
  * same digit when a comma comes or goes.
  */
-export function IqdInput({ value, onChange, className, id, "aria-label": ariaLabel, "aria-describedby": describedBy, "aria-invalid": invalid, "aria-required": required, autoWidth = false, placeholder = "0" }: IqdInputProps) {
+export function IqdInput({ value, onChange, className, id, "aria-label": ariaLabel, "aria-describedby": describedBy, "aria-invalid": invalid, "aria-required": required, autoWidth = false, placeholder = "0", onBlur }: IqdInputProps) {
     const ref = useRef<HTMLInputElement>(null);
     // How many digits sat before the caret at the last keystroke; the caret goes back after them.
     const caretDigits = useRef<number | null>(null);
@@ -62,12 +69,21 @@ export function IqdInput({ value, onChange, className, id, "aria-label": ariaLab
             dir="ltr"
             value={shown}
             placeholder={placeholder}
+            onBlur={onBlur}
             aria-label={ariaLabel}
             aria-describedby={describedBy}
             aria-invalid={invalid}
             aria-required={required}
             // Empty, it is as wide as its placeholder, so the unit sits right after it; the box around it is the target.
             style={autoWidth ? { width: fitWidth(shown || placeholder) } : undefined}
+            onPaste={(e) => {
+                const text = e.clipboardData.getData("text");
+                const amount = pastedAmount(text);
+                // A plain number pastes as usual; with words around it, only the number goes in.
+                if (amount === null || parseWholeNumber(text) !== null) return;
+                e.preventDefault();
+                onChange(amount);
+            }}
             onChange={(e) => {
                 const raw = e.target.value;
                 const next = raw.trim() ? parseWholeNumber(raw) : 0;

@@ -13,13 +13,27 @@ import type { Product } from "../../types";
 import type { Scene } from "./product_stage";
 import { FillPhoto, say } from "./shared";
 
-/** The box around the photos: its edge, its shape, and the small photos'. */
-const FRAME: Record<Scene, { wrap: string; box: string; thumb: string }> = {
+/** The box around the photos: its edge, its shape, and the small photos'.
+ *  In the sunny scene each photo is a print of its own and the next one
+ *  looks in from the side. */
+const FRAME: Record<Scene, { wrap: string; box: string; slide?: string; thumb: string; row?: string }> = {
   sky: { wrap: "", box: "aspect-[10/11] lg:aspect-[5/6] lg:rounded-3xl", thumb: "rounded-xl" },
-  museum: { wrap: "", box: "aspect-[7/8] lg:aspect-[3/4] [&_img]:object-[50%_70%]", thumb: "" },
+  sunlit: {
+    wrap: "pt-[4.75rem] lg:mx-auto lg:w-[min(100%,29rem)] lg:pt-0",
+    box: "-mb-10 gap-[4vw] px-[11vw] pb-10 lg:-m-10 lg:gap-16 lg:p-10",
+    slide: "aspect-[4/5] w-[78vw] rounded-[1.6rem] bg-[#f6e6cb] shadow-[0_1.8rem_2.6rem_-1.2rem_rgb(58_26_2/.6),0_.2rem_.7rem_rgb(58_26_2/.2)] lg:w-full lg:rounded-[2rem]",
+    thumb: "rounded-xl",
+    row: "justify-center",
+  },
   counter: { wrap: "", box: "aspect-square lg:rounded-3xl", thumb: "rounded-xl" },
   patchwork: { wrap: "", box: "aspect-square", thumb: "" },
   toy_box: { wrap: "px-4 pt-2 lg:px-0 lg:pt-0", box: "aspect-square rounded-[2rem] lg:rounded-[2.5rem]", thumb: "rounded-2xl" },
+};
+
+/** From one photo to the next. */
+const strideOf = (track: HTMLElement) => {
+  const [a, b] = track.children;
+  return a instanceof HTMLElement && b instanceof HTMLElement ? Math.abs(b.offsetLeft - a.offsetLeft) : track.clientWidth;
 };
 
 export function StageGallery({
@@ -56,7 +70,7 @@ export function StageGallery({
   if (list.length === 0) return null;
   const go = (i: number) => {
     const el = trackRef.current;
-    el?.scrollTo({ left: el.clientWidth * i * (rtl ? -1 : 1), behavior: "smooth" });
+    el?.scrollTo({ left: strideOf(el) * i * (rtl ? -1 : 1), behavior: "smooth" });
   };
 
   return (
@@ -65,12 +79,12 @@ export function StageGallery({
         ref={trackRef}
         onScroll={(e) => {
           const el = e.currentTarget;
-          setAt(Math.round(Math.abs(el.scrollLeft) / Math.max(1, el.clientWidth)));
+          setAt(Math.round(Math.abs(el.scrollLeft) / Math.max(1, strideOf(el))));
         }}
         className={cn("hide-scrollbar relative flex snap-x snap-mandatory overflow-x-auto", frame.box, rtl && "[direction:rtl]")}
       >
         {list.map((src, i) => (
-          <div key={src} className="relative h-full w-full shrink-0 snap-center">
+          <div key={src} className={cn("relative shrink-0 snap-center overflow-hidden", frame.slide ?? "h-full w-full")}>
             <FillPhoto
               src={src}
               alt={i === 0 ? name : ""}
@@ -82,7 +96,7 @@ export function StageGallery({
         ))}
       </div>
       {list.length > 1 && (
-        <div className={cn("flex gap-2 pt-3", rtl && "flex-row-reverse", scene === "toy_box" ? "px-1" : "px-5 lg:px-0")}>
+        <div className={cn("relative flex gap-2 pt-3", rtl && "flex-row-reverse", scene === "toy_box" ? "px-1" : "px-5 lg:px-0", frame.row)}>
           {list.slice(0, 5).map((src, i) => (
             <button
               key={src}

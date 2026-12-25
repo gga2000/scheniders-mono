@@ -3,6 +3,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, Suspense } from "react";
 import { usePathname } from "next/navigation";
 import { Sidebar } from "./sidebar";
+import { SidebarLoading } from "./sidebar-loading";
 import { TopBar } from "./global-search";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { setSidebarCollapsed, useHydrated, useSidebarCollapsed } from "@/hooks/use-sidebar-collapsed";
@@ -132,7 +133,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                     />
                 )}
 
-                <Suspense fallback={<div className={cn("shrink-0 transition-all duration-500", isCollapsed ? "w-[88px]" : "w-[272px]")} />}>
+                <Suspense fallback={<SidebarLoading />}>
                     <Sidebar
                         key={hydrated ? "client" : "server"}
                         collapsed={isCollapsed}

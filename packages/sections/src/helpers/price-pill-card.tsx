@@ -378,7 +378,7 @@ export function PricePillCard({
             data-low-stock
             className="font-body text-xs font-semibold"
             style={{
-              color: "var(--bk-danger, #e2574c)",
+              color: "var(--bk-danger-text, #e2574c)",
               fontFamily: "var(--bk-font-body, inherit)",
             }}
           >

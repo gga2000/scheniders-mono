@@ -115,7 +115,7 @@ export function SoftWhatsappLink({
         rtl && "flex-row-reverse",
       )}
     >
-      <WhatsAppIcon shadow={false} className="h-6 w-6 text-bk-success" />
+      <WhatsAppIcon shadow={false} className="h-6 w-6 text-bk-success-mark" />
       {label}
     </a>
   );

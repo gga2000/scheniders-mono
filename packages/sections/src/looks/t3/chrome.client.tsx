@@ -5,7 +5,7 @@
 // draws them its own way.
 
 import Image from "next/image";
-import { useCallback, useEffect, useId, useRef, useState, type ReactNode, type RefObject } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
 import { formatIraqiPhoneDisplay, resolveI18n } from "@scheniders/shared";
 import type { LocaleCode } from "@scheniders/shared";
 import type { LookFooterProps, LookHeaderProps } from "../types";
@@ -144,11 +144,24 @@ export function SearchButton({ locale, className }: { locale: LocaleCode; classN
 }
 
 /** The shop's logo when it has one, beside its name. */
-export function Wordmark({ h, className, logoClassName }: { h: LookHeaderState; className?: string; logoClassName?: string }) {
+export function Wordmark({
+  h,
+  className,
+  style,
+  logoClassName,
+  nameClassName = "truncate",
+}: {
+  h: LookHeaderState;
+  className?: string;
+  style?: CSSProperties;
+  logoClassName?: string;
+  nameClassName?: string;
+}) {
   return (
     <StoreLink
       href="/"
       onClick={h.close}
+      style={style}
       className={cn("flex min-h-11 min-w-0 items-center gap-2 font-bk-display", h.rtl && "flex-row-reverse", className)}
     >
       {h.logo && (
@@ -162,7 +175,8 @@ export function Wordmark({ h, className, logoClassName }: { h: LookHeaderState; 
           className={cn("h-9 w-9 shrink-0 rounded-full object-cover", logoClassName)}
         />
       )}
-      <span translate="no" className="truncate">
+      {/* In its own direction, so that a name too long for the bar loses its end, not its start. */}
+      <span translate="no" dir="auto" className={nameClassName}>
         {h.wordmark}
       </span>
     </StoreLink>

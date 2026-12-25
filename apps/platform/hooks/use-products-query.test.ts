@@ -30,6 +30,10 @@ beforeEach(() => {
     client.setQueryData(productKeys.list("t1"), [row("a", 1), row("b", 2), row("c", 3)]);
 });
 
+/** How often the whole catalogue was asked for again. */
+const fullReads = (invalidate: { mock: { calls: Parameters<QueryClient["invalidateQueries"]>[] } }) =>
+    invalidate.mock.calls.filter(([filters]) => String(filters?.queryKey) === String(productKeys.lists())).length;
+
 describe("refreshProductRows", () => {
     it("patches only the edited rows and drops a row that is gone, without a full refetch", async () => {
         const invalidate = vi.spyOn(client, "invalidateQueries");
@@ -40,7 +44,9 @@ describe("refreshProductRows", () => {
         expect(findManyForList).toHaveBeenCalledTimes(1);
         expect(findManyForList).toHaveBeenCalledWith("t1", ["a", "c"]);
         expect(client.getQueryData(productKeys.list("t1"))).toEqual([row("a", 9), row("b", 2)]);
-        expect(invalidate).not.toHaveBeenCalled();
+        expect(fullReads(invalidate)).toBe(0);
+        // The Stock tab reads what sold and what left from the same change.
+        expect(invalidate.mock.calls.map(([f]) => f?.queryKey)).toEqual([["stock-pulse", "t1"], ["stock-exits", "t1"]]);
     });
 
     it("puts a new product at the top of the list", async () => {
@@ -53,10 +59,10 @@ describe("refreshProductRows", () => {
         const invalidate = vi.spyOn(client, "invalidateQueries").mockResolvedValue();
         findManyForList.mockRejectedValue(new Error("offline"));
         await refreshProductRows(client, "t1", ["a"]);
-        expect(invalidate).toHaveBeenCalledTimes(1);
+        expect(fullReads(invalidate)).toBe(1);
 
         await refreshProductRows(client, "t1", Array.from({ length: 11 }, (_, i) => `p${i}`));
-        expect(invalidate).toHaveBeenCalledTimes(2);
+        expect(fullReads(invalidate)).toBe(2);
         expect(findManyForList).toHaveBeenCalledTimes(1);
     });
 });

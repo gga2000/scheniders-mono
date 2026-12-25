@@ -153,6 +153,21 @@ describe("buildMonthlyInvoice", () => {
         expect(html).toContain("رسوم طلبات رجعت بعد التسليم (1)");
     });
 
+    it("sums professional product photos on a line of their own", () => {
+        const inv = buildMonthlyInvoice({
+            month: "2026-11",
+            storeName: "s",
+            displayId: 1,
+            openingBalance: 1000,
+            transactions: [
+                tx({ amount_iqd: -100, balance_after_iqd: 900, description: "AI product photo", reference_id: "photo_edit:p1" }),
+                tx({ amount_iqd: -100, balance_after_iqd: 800, description: "AI product photo", reference_id: "photo_edit:p2" }),
+            ],
+        });
+        expect(inv.lines).toEqual([{ kind: "photoEdit", count: 2, total: 200 }]);
+        expect(monthlyInvoiceDocument(inv)).toContain("صور منتجات احترافية (2)");
+    });
+
     it("files unknown charges under other fees instead of dropping them", () => {
         expect(chargeKind("Something new")).toBe("other");
         expect(chargeKind(null)).toBe("other");

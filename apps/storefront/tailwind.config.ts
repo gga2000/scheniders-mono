@@ -37,6 +37,18 @@ const bkPalette: Record<string, AlphaColorValue> = {
       };
 
 /**
+ * Words in a status colour take the readable shade of it, so every
+ * `text-bk-success` and `text-bk-danger` passes on the kit's own page. Fills and
+ * borders keep the kit's colour, and so do marks that are not words (a WhatsApp
+ * icon), through `text-bk-success-mark`.
+ */
+const bkTextColors: Record<string, AlphaColorValue> = {
+        success: bk("bk-success-text"),
+        danger: bk("bk-danger-text"),
+        "success-mark": bk("bk-success"),
+      };
+
+/**
  * A brand-kit colour that survives an opacity modifier.
  *
  * Tailwind v3 can only apply `/40` to a colour it can break into channels.
@@ -134,6 +146,7 @@ const config: Config = {
         // `lib/brand-kit-alpha.test.ts` asserts every entry's runtime shape.
         bk: bkPalette as unknown as Record<string, string>,
       },
+      textColor: { bk: bkTextColors as unknown as Record<string, string> },
       fontFamily: {
         sans: ["var(--brand-font, system-ui)", "sans-serif"],
         // The four utilities used by section markup MUST agree with the brand

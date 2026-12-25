@@ -2,37 +2,44 @@
 
 import { ArrowLeft, ArrowRight, Images, ScanBarcode } from "lucide-react";
 import { useRef } from "react";
-import { balooArabic } from "@/app/fonts/baloo";
 import { QuietLink } from "@/components/layout/quiet-link";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
+import type { PhotoEdits } from "@/hooks/use-photo-edits";
 import type { PhotoQueue, WaitingPhoto } from "@/lib/product-photos/queue";
 import type { ShelfProduct } from "@/lib/product-photos/shelf";
 import { cn } from "@/lib/utils";
+import { DISPLAY } from "./display-font";
+import { ProCard } from "./pro-card";
+import { ProStayed } from "./pro-stayed";
 import { ShelfList } from "./shelf-list";
 import { WaitingLine } from "./waiting-line";
-
-const DISPLAY = "font-[family-name:var(--font-fermi-display),var(--font-geist-sans)]";
 
 interface PhotosHomeProps {
     products: readonly ShelfProduct[];
     queue: PhotoQueue;
     waiting: readonly WaitingPhoto[];
+    /** Null where professional photos are not offered. */
+    edits: PhotoEdits | null;
     onWalk: () => void;
     onShoot: (product: ShelfProduct) => void;
     onFiles: (files: File[]) => void;
+    onPro: () => void;
+    onCompare: () => void;
 }
 
 /** What is left to shoot, and the two ways to do it: walk the shelf, or use photos already on the phone. */
-export function PhotosHome({ products, queue, waiting, onWalk, onShoot, onFiles }: PhotosHomeProps) {
+export function PhotosHome({ products, queue, waiting, edits, onWalk, onShoot, onFiles, onPro, onCompare }: PhotosHomeProps) {
     const { t, language } = useLanguage();
     const dir = useTextDir();
     const picker = useRef<HTMLInputElement>(null);
     const Back = language === "ar" ? ArrowRight : ArrowLeft;
     const left = products.filter((p) => p.photos === 0).length;
     const done = products.length - left;
+    const onTheirWay = waiting.filter((photo) => !photo.pro?.landed);
+    const asking = waiting.filter((photo) => photo.pro?.landed && !photo.pro.refused).length;
 
     return (
-        <div dir={dir} data-testid="photos-home" className={cn(balooArabic.variable, "mx-auto min-h-dvh max-w-xl space-y-5 px-4 pb-32 pt-3")}>
+        <div dir={dir} data-testid="photos-home" className="mx-auto min-h-dvh max-w-xl space-y-5 px-4 pb-32 pt-3">
             <header className="flex items-center gap-2">
                 <QuietLink href="/products" aria-label={t("photos.back")} className="-ms-2 grid h-12 w-12 shrink-0 place-items-center rounded-full text-foreground active:bg-foreground/5">
                     <Back className="h-6 w-6" aria-hidden />
@@ -50,18 +57,20 @@ export function PhotosHome({ products, queue, waiting, onWalk, onShoot, onFiles 
                     <section className="rounded-[28px] bg-[#d91f36] p-5 text-white">
                         {left > 0 ? (
                             <p className="flex items-end gap-3">
-                                <span className={cn(DISPLAY, "text-[72px] font-extrabold leading-[0.85] tabular-nums")}>{left}</span>
+                                <span className={cn(DISPLAY, "text-[72px] leading-[0.85] tabular-nums")}>{left}</span>
                                 <span className={cn(DISPLAY, "pb-0.5 text-2xl font-bold leading-tight")}>{t("photos.left", { count: left })}</span>
                             </p>
                         ) : (
-                            <p className={cn(DISPLAY, "text-[32px] font-extrabold leading-tight")}>{t("photos.allDone")}</p>
+                            <p className={cn(DISPLAY, "text-[32px] leading-tight")}>{t("photos.allDone")}</p>
                         )}
                         <div className="mt-5 h-2.5 overflow-hidden rounded-full bg-[#1d1715]/35" aria-hidden>
                             <div className="h-full rounded-full bg-white transition-[width] duration-500" style={{ width: `${(done / products.length) * 100}%` }} />
                         </div>
                         <p className="mt-2.5 text-base font-medium tabular-nums">{t("photos.progress", { done, total: products.length })}</p>
                     </section>
-                    <WaitingLine queue={queue} waiting={waiting} />
+                    <WaitingLine queue={queue} waiting={onTheirWay} />
+                    <ProStayed queue={queue} waiting={waiting} />
+                    {edits && products.some((product) => product.imageUrl) && <ProCard edits={edits} asking={asking} onPick={onPro} onCompare={onCompare} />}
                     <ShelfList products={products} onPick={onShoot} />
 
                     <div className="fixed inset-x-0 bottom-0 z-10 mb-0 border-t border-[var(--card-border)] bg-[var(--background)] px-4 pb-[max(16px,env(safe-area-inset-bottom))] pt-3">

@@ -1,12 +1,13 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/components/auth/auth-provider";
 import { QuietLink } from "@/components/layout/quiet-link";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { usePermission } from "@/hooks/use-permission";
+import { usePhotoEdits, type PhotoEdits } from "@/hooks/use-photo-edits";
 import { photoShelfKey, usePhotoShelf } from "@/hooks/use-photo-shelf";
 import { useProductPhotoQueue } from "@/hooks/use-product-photo-queue";
 import { toast } from "@/hooks/use-toast";
@@ -14,25 +15,41 @@ import { PERMISSIONS } from "@/lib/permissions";
 import { takeSharedPhotos } from "@/lib/product-photos/shared-files";
 import type { ShelfProduct } from "@/lib/product-photos/shelf";
 import { photoFromFile } from "@/lib/product-photos/shrink";
+import { ComparePhotos } from "./compare-photos";
 import { GalleryPhotos } from "./gallery-photos";
 import type { PreviewPhoto } from "./photo-previews";
 import { PhotosHome } from "./photos-home";
+import { ProPhotos } from "./pro-photos";
 import { ShelfCamera } from "./shelf-camera";
 
 const PAGE = "/products/photos";
 
+type Step = "camera" | "add" | "pro" | "compare";
+/** Steps that scroll as the page itself: they start at the top, and so does the home after them. */
+const startsAtTop = (step: string | null) => step === "add" || step === "pro";
+
+const addressOf = (step: Step, productId?: string) => `${PAGE}?${new URLSearchParams({ step, ...(productId ? { p: productId } : {}) })}`;
+
 /** The step is in the address, so the phone's Back button closes the camera and not the whole page. Next follows pushState without asking the server. */
-function go(step: "camera" | "add", productId?: string): void {
-    // Back from the camera, the browser finds the place in the list again; back from adding, the page starts at the top.
-    window.history.scrollRestoration = step === "add" ? "manual" : "auto";
-    const query = new URLSearchParams({ step, ...(productId ? { p: productId } : {}) });
-    window.history.pushState({ fromHome: true }, "", `${PAGE}?${query}`);
+function go(step: Step, productId?: string): void {
+    // Back from the camera, the browser finds the place in the list again.
+    window.history.scrollRestoration = startsAtTop(step) ? "manual" : "auto";
+    window.history.pushState({ fromHome: true }, "", addressOf(step, productId));
+}
+
+function cameFromHome(): boolean {
+    const state: unknown = window.history.state;
+    return typeof state === "object" && state !== null && "fromHome" in state;
+}
+
+/** One step in the place of another: Back then leads home from it too. */
+function goOn(step: Step, productId?: string): void {
+    window.history.replaceState(cameFromHome() ? { fromHome: true } : null, "", addressOf(step, productId));
 }
 
 function goHome(): void {
-    const state: unknown = window.history.state;
     // Opened straight on a step (a share): there is no home behind it to go back to.
-    if (typeof state === "object" && state !== null && "fromHome" in state) window.history.back();
+    if (cameFromHome()) window.history.back();
     else window.history.replaceState(null, "", PAGE);
 }
 
@@ -46,17 +63,27 @@ export function ProductPhotosPage() {
     const allowed = can(PERMISSIONS.EDIT_PRODUCTS);
     const shelf = usePhotoShelf(allowed);
     const { queue, waiting } = useProductPhotoQueue(allowed);
+    const { edits: allEdits, loading: editsLoading } = usePhotoEdits(allowed);
     const [picked, setPicked] = useState<PreviewPhoto[]>([]);
     const [preparing, setPreparing] = useState(false);
 
     const step = params.get("step");
     const shared = params.get("shared");
+    const productId = params.get("p");
+
+    // A product put away since has no name or photo here to show beside its new one.
+    const edits = useMemo<PhotoEdits | null>(() => {
+        const onShelf = new Set(shelf.products.map((p) => p.id));
+        return allEdits && { ...allEdits, groups: allEdits.groups.filter((group) => onShelf.has(group.productId)) };
+    }, [allEdits, shelf.products]);
+    /** New photos not decided yet, those only asked for on this phone too: they may take the free places first. */
+    const open = waiting.filter((photo) => photo.pro && !photo.pro.refused).length + (edits?.groups.filter((group) => group.state !== "failed").length ?? 0);
 
     // Choosing a product starts at the photos, and ends where the page says how the sending goes. Closing the camera keeps the place in the list.
     const stepBefore = useRef(step);
     useLayoutEffect(() => {
-        if (step === "add" || stepBefore.current === "add") window.scrollTo(0, 0);
-        if (step !== "add") window.history.scrollRestoration = "auto";
+        if (startsAtTop(step) || startsAtTop(stepBefore.current)) window.scrollTo(0, 0);
+        if (!startsAtTop(step)) window.history.scrollRestoration = "auto";
         stepBefore.current = step;
     }, [step]);
 
@@ -117,19 +144,27 @@ export function ProductPhotosPage() {
     }
 
     if (step === "camera") {
-        const id = params.get("p");
         return (
             <ShelfCamera
                 products={shelf.products}
-                startWith={shelf.products.find((p) => p.id === id) ?? null}
+                startWith={shelf.products.find((p) => p.id === productId) ?? null}
                 queue={queue}
                 waiting={waiting}
-                onCodeKept={(productId, code) =>
-                    queryClient.setQueryData<ShelfProduct[]>(photoShelfKey(tenantId), (list) => list?.map((p) => (p.id === productId ? { ...p, barcode: code } : p)))
+                edits={edits}
+                open={open}
+                onCodeKept={(id, code) =>
+                    queryClient.setQueryData<ShelfProduct[]>(photoShelfKey(tenantId), (list) => list?.map((p) => (p.id === id ? { ...p, barcode: code } : p)))
                 }
                 onClose={goHome}
             />
         );
+    }
+    if (step === "pro" || step === "compare") {
+        if (editsLoading) return <PhotosSkeleton />;
+        if (edits && step === "pro") {
+            return <ProPhotos products={shelf.products} edits={edits} open={open} onBack={goHome} onCompare={(id) => goOn("compare", id)} onShoot={() => goOn("camera")} />;
+        }
+        if (edits) return <ComparePhotos products={shelf.products} edits={edits} startWith={productId} onClose={goHome} onMore={() => goOn("pro")} />;
     }
     if (step === "add") {
         return (
@@ -137,11 +172,13 @@ export function ProductPhotosPage() {
                 photos={picked}
                 preparing={preparing}
                 products={shelf.products}
+                edits={edits}
+                open={open}
                 onAdd={(files) => void prepare(files)}
                 onRemove={(id) => setPicked((prev) => prev.filter((p) => p.id !== id))}
-                onSave={async (productId) => {
+                onSave={async (id, background) => {
                     try {
-                        await queue.add(productId, picked.map((p) => p.blob));
+                        await queue.add(id, picked.map((p) => p.blob), { background });
                     } catch (error) {
                         console.error("[product-photos] photos not kept", error);
                         toast.error(t("photos.noRoom"));
@@ -163,6 +200,7 @@ export function ProductPhotosPage() {
             products={shelf.products}
             queue={queue}
             waiting={waiting}
+            edits={edits}
             onWalk={() => go("camera")}
             onShoot={(product) => go("camera", product.id)}
             onFiles={(files) => {
@@ -171,6 +209,8 @@ export function ProductPhotosPage() {
                 void prepare(files);
                 go("add");
             }}
+            onPro={() => go("pro")}
+            onCompare={() => go("compare")}
         />
     );
 }
