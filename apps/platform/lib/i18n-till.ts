@@ -414,7 +414,7 @@ export const ar: Record<string, string> = {
     "till.hours.hours": "{h} س {m} د",
     "till.hours.onNow": "بالدوام هسه",
     "till.hours.forgot": "نسي الخروج: {n}",
-    "till.hours.failed": "ما كدرنا نحمّل الساعات.",
+    "till.hours.failed": "ما كدرنا نحمّل الساعات. حدّث الصفحة.",
     "till.pay.qrScan": "الزبون يمسح بـ {method} ويدفع",
     "till.pay.qrAlt": "رمز دفع {method}",
     "till.shops.payQr": "رمز الدفع QR",

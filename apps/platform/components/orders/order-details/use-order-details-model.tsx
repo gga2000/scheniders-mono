@@ -502,7 +502,13 @@ export function buildOrderDetailsActions(m: OrderDetailsModel, order: Order) {
             showUpgrade("team.chat");
             return;
         }
-        const convId = await startOrderConv.mutateAsync(order.id);
+        let convId: string;
+        try {
+            convId = await startOrderConv.mutateAsync(order.id);
+        } catch {
+            toast.error(t("chatFail.open"));
+            return;
+        }
         // The team chat is its own window under the app layout. The order
         // window is a modal dialog: left open, it covers the chat and blocks
         // clicks on it. Hand over to the chat, as the bell's chat link does.
@@ -545,7 +551,7 @@ export function buildOrderDetailsActions(m: OrderDetailsModel, order: Order) {
 
             toast.success(t("orderDetail.templateSent"));
         } catch (error) {
-            toast.error(t("orderDetail.templateFailed"), error instanceof Error ? error.message : "Unknown error");
+            toast.error(t("orderDetail.templateFailed"), error instanceof Error ? error.message : t("common.loadFailedHint"));
         } finally {
             setIsSendingTemplate(false);
         }

@@ -54,6 +54,7 @@ import { useHeadroom } from "@/hooks/use-headroom";
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from "@scheniders/ui/dropdown-menu";
 import { HEADER_ACTION_CLASS } from "./header-action-button";
 import { OrderStatusIcon } from "@/lib/order-status-icons";
+import { ReadFailed } from "@/components/ui/read-failed";
 
 type SearchCategory = "all" | "orders" | "customers" | "products";
 
@@ -466,6 +467,8 @@ export function GlobalSearch({ onOpenChange }: { onOpenChange?: (open: boolean) 
                                     <RotateCw className="w-3.5 h-3.5" aria-hidden /> {t("orders.ui.tryAgain")}
                                 </button>
                             </div>
+                        ) : productSearch.failed ? (
+                            <ReadFailed onRetry={productSearch.retry} />
                         ) : loading ? (
                             <div className="py-8 text-center" aria-busy="true">
                                 <Loader2 className="w-6 h-6 text-muted mx-auto mb-2 animate-spin" />
@@ -473,7 +476,7 @@ export function GlobalSearch({ onOpenChange }: { onOpenChange?: (open: boolean) 
                         ) : !rows.some((row) => row.sure) ? (
                             <div className="py-8 text-center">
                                 <Search className="w-8 h-8 text-muted mx-auto mb-2" />
-                                <p className="text-muted text-sm">{t("search.noResults")} «<bdi>{query}</bdi>»</p>
+                                <p className="text-muted text-sm"><bdi>{t("search.noResults")} «<bdi>{query}</bdi>»</bdi></p>
                             </div>
                         ) : null}
 

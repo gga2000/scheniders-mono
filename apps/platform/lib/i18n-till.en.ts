@@ -382,7 +382,7 @@ export const en: Record<string, string> = {
     "till.hours.hours": "{h} h {m} min",
     "till.hours.onNow": "On now",
     "till.hours.forgot": "Missed clock-outs: {n}",
-    "till.hours.failed": "Couldn't load the hours.",
+    "till.hours.failed": "Couldn't load the hours. Refresh the page.",
     "till.pay.qrScan": "Customer scans with {method} and pays",
     "till.pay.qrAlt": "{method} payment QR",
     "till.shops.payQr": "Payment QR",

@@ -6,6 +6,7 @@ import { ChevronDown, ChevronUp, Pin, X } from "lucide-react";
 import { usePins, useUnpinMessage } from "@/hooks/chat/use-pins";
 import { useChatStore } from "@/store/use-chat-store";
 import { useLanguage } from "@/components/providers/language-provider";
+import { toast } from "@/hooks/use-toast";
 
 interface PinnedBarProps {
     conversationId: string;
@@ -26,7 +27,7 @@ export function PinnedBar({ conversationId }: PinnedBarProps) {
 
     const handleUnpin = (e: React.MouseEvent, messageId: string) => {
         e.stopPropagation();
-        unpinMessage.mutate(messageId);
+        unpinMessage.mutate(messageId, { onError: () => toast.error(t("chatFail.unpin")) });
     };
 
     const visiblePins = expanded ? pins : pins.slice(0, 1);

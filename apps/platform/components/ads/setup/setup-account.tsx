@@ -7,6 +7,7 @@ import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { formatWhole } from "@/components/finances/summary/money";
 import type { MetaAdAccount } from "@/hooks/use-meta-ads";
 import { BUTTON, BUTTON_DARK, CARD_TITLE, PILL, PILL_BAD, PILL_GOOD, PILL_QUIET } from "@/components/ads/page/ads-ui";
+import { useErrorText } from "@/hooks/use-error-text";
 
 interface SetupAccountProps {
     accounts: readonly MetaAdAccount[] | null;
@@ -36,6 +37,7 @@ function usable(account: MetaAdAccount): boolean {
 /** Step 2: the ad accounts the token can read (or that the shop shared with Fermi), as cards, and the shop's dollar rate. */
 export function SetupAccount(props: SetupAccountProps) {
     const { t } = useLanguage();
+    const readable = useErrorText();
     const dir = useTextDir();
     const { accounts, selected, onSelect } = props;
 
@@ -61,7 +63,7 @@ export function SetupAccount(props: SetupAccountProps) {
                 </p>
             ) : props.error ? (
                 <p className="mt-6 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-left text-[13px] text-rose-700 dark:text-rose-300" dir={dir} role="alert">
-                    {t("adsPage.setup.connect.failed", { error: props.error })}
+                    {t("adsPage.setup.connect.failed", { error: readable(props.error) })}
                 </p>
             ) : accounts && accounts.length === 0 ? (
                 <p className="mt-6 rounded-xl border border-amber-500/25 bg-amber-500/10 px-3.5 py-2.5 text-left text-[13px] text-amber-900 dark:text-amber-100" dir={dir}>

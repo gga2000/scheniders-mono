@@ -2,14 +2,17 @@
 
 import { useToast } from "@/hooks/use-toast";
 import { useLanguage } from "@/hooks/use-language";
-import { Bell, CheckCircle2, AlertCircle, AlertTriangle, Info, Clock, Loader2 } from "lucide-react";
+import { Bell, CheckCircle2, AlertCircle, AlertTriangle, Info, Loader2 } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@scheniders/ui/popover";
 import { cn } from "@/lib/utils";
-import { formatDistanceToNow } from "date-fns";
+import { useErrorText } from "@/hooks/use-error-text";
 
 export function NotificationCenter() {
     const { inbox } = useToast();
     const { t } = useLanguage();
+    const readable = useErrorText();
+    /** An error keeps the words its toast had: a raw one is put in the app's language. */
+    const words = (text: string, variant?: string) => (variant === "error" || variant === "warning" ? readable(text) : text);
     const unreadCount = inbox.length; // Simplified for now, could be tracked explicitly
 
     const getIcon = (variant: string = "default") => {
@@ -56,12 +59,12 @@ export function NotificationCenter() {
                 <div className="p-4 border-b border-white/10 flex items-center justify-between">
                     <div>
                         <h3 className="font-semibold text-sm text-white flex items-center gap-2">
-                            Notifications
+                            <bdi>{t("nav.recentActivity")}</bdi>
                             <span className="px-2 py-0.5 rounded-full bg-white/10 text-[10px] text-zinc-300">
                                 {inbox.length}
                             </span>
                         </h3>
-                        <p className="text-xs text-zinc-500 mt-0.5">Your recent system activity</p>
+                        <p className="text-xs text-zinc-500 mt-0.5"><bdi>{t("inbox.subtitle")}</bdi></p>
                     </div>
                 </div>
 
@@ -71,8 +74,8 @@ export function NotificationCenter() {
                             <div className="w-12 h-12 rounded-full bg-white/5 flex items-center justify-center mb-3">
                                 <Bell className="w-5 h-5 text-zinc-600" />
                             </div>
-                            <p className="text-sm font-medium text-zinc-400">All caught up</p>
-                            <p className="text-xs text-zinc-600 mt-1">No recent notifications</p>
+                            <p className="text-sm font-medium text-zinc-400"><bdi>{t("inbox.empty")}</bdi></p>
+                            <p className="text-xs text-zinc-600 mt-1"><bdi>{t("inbox.emptyHint")}</bdi></p>
                         </div>
                     ) : (
                         inbox.map((toast, i) => (
@@ -92,21 +95,17 @@ export function NotificationCenter() {
                                 <div className="flex-1 min-w-0 pt-0.5">
                                     <div className="flex items-start justify-between gap-2 mb-1">
                                         <p className="text-sm font-medium text-white truncate pr-2">
-                                            {toast.title}
+                                            <bdi>{words(toast.title, toast.variant)}</bdi>
                                             {toast.count && toast.count > 1 && (
                                                 <span className="ml-2 text-xs font-normal text-zinc-500">
                                                     (x{toast.count})
                                                 </span>
                                             )}
                                         </p>
-                                        <span className="text-[10px] text-zinc-500 flex items-center flex-shrink-0">
-                                            <Clock className="w-3 h-3 mr-1 opacity-50" />
-                                            Just now
-                                        </span>
                                     </div>
                                     {toast.description && (
                                         <p className="text-xs text-zinc-400 line-clamp-2 leading-relaxed">
-                                            {toast.description}
+                                            <bdi>{words(toast.description, toast.variant)}</bdi>
                                         </p>
                                     )}
                                 </div>

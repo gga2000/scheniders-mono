@@ -166,7 +166,7 @@ export const en: Record<string, string> = {
     "orderDetail.helper.add": "Add it to the order",
     "orderDetail.helper.copy": "Copy the words for WhatsApp",
     "orderDetail.helper.copied": "Words copied",
-    "orderDetail.helper.copyFailed": "Could not copy the words.",
+    "orderDetail.helper.copyFailed": "Could not copy the words. Try again.",
     "orderDetail.helper.no": "They don't want it",
     "orderDetail.helper.added": "Added. The order total is now {total}",
     "orderDetail.helper.err.order_changed": "The order just changed. Close it and open it again.",

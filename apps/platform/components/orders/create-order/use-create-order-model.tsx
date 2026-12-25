@@ -39,6 +39,7 @@ import { reportOrderError } from "@/lib/order-telemetry";
 import { planLimitOf } from "@/lib/plan-limit-reply";
 import { planAllowanceKey } from "@/hooks/use-plan-allowance";
 import { useUpgradeStore } from "@/store/use-upgrade-store";
+import { useErrorText } from "@/hooks/use-error-text";
 
 // TikTok icon component
 export const TikTokIcon = ({ className }: { className?: string }) => (
@@ -147,6 +148,7 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
     onRetryBlacklist,
 } = props;
     const { t, language } = useLanguage();
+    const readable = useErrorText();
     const router = useRouter();
     const { session, tenantId, user } = useAuth();
     const queryClient = useQueryClient();
@@ -824,7 +826,7 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
                 const refused = geminiRefusalCode(result);
                 toast.error(refused
                     ? t(GEMINI_REFUSAL_MESSAGE_KEY[refused])
-                    : t("orders.create.analyzeFailed", { error: result.error || t("orders.create.unknownError") }));
+                    : t("orders.create.analyzeFailed", { error: result.error ? readable(result.error) : t("orders.create.unknownError") }));
                 return;
             }
             const read = parsed.data;
