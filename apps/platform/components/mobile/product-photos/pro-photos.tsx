@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import { usePhotoBackground } from "@/hooks/use-photo-background";
 import { usePhotosInUse, type PhotoEdits } from "@/hooks/use-photo-edits";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
+import { useComputer } from "@/hooks/use-phone-screen";
 import { toast } from "@/hooks/use-toast";
 import { PhotoEditRefused } from "@/lib/product-photos/edit-calls";
 import { photoTiles, type PhotoTile, type PhotoTry } from "@/lib/product-photos/edit-groups";
@@ -14,6 +15,7 @@ import { cn } from "@/lib/utils";
 import { BackgroundPicker } from "./background-picker";
 import { ProCost } from "./pro-cost";
 import { ProTile } from "./pro-tile";
+import { SetFooter } from "./set-footer";
 import { ShelfSearch } from "./shelf-search";
 
 /** Photos made at one go: as many as one person looks through afterwards without tiring. */
@@ -21,7 +23,7 @@ const MOST_AT_ONCE = 12;
 /** Photos drawn at first, and with every "show more": hundreds at once stall a mid-range phone. */
 const PAGE = 60;
 
-const GRID = "grid grid-cols-3 gap-x-2.5 gap-y-3.5";
+const GRID = "grid grid-cols-3 md:grid-cols-5 gap-x-2.5 gap-y-3.5";
 const HEADING = "text-lg font-bold text-foreground";
 
 interface ProPhotosProps {
@@ -30,15 +32,18 @@ interface ProPhotosProps {
     /** New photos not decided yet: they may take the free places first. */
     open: number;
     onBack: () => void;
-    /** Some are being made now, or the new one of this product was tapped. */
-    onCompare: (productId?: string) => void;
+    /** The new one of this product was tapped. */
+    onCompare: (productId: string) => void;
+    /** Some are being made now: he is told when they are ready. */
+    onStarted: () => void;
     onShoot: () => void;
 }
 
 /** The photos the shop already has, made professional on one background: pick one or many. */
-export function ProPhotos({ products, edits, open, onBack, onCompare, onShoot }: ProPhotosProps) {
+export function ProPhotos({ products, edits, open, onBack, onCompare, onStarted, onShoot }: ProPhotosProps) {
     const { t, language } = useLanguage();
     const dir = useTextDir();
+    const computer = useComputer();
     const { offer, groups, start, keep, restore } = edits;
     const { photos: inUse, loading } = usePhotosInUse();
     const [background, setBackground] = usePhotoBackground();
@@ -78,7 +83,10 @@ export function ProPhotos({ products, edits, open, onBack, onCompare, onShoot }:
         try {
             const refusals = await start(picked.map(({ product, photo }) => ({ productId: product.id, photo })), background);
             if (refusals.length > 0) toast.error(t("photos.pro.stayed", { count: refusals.length }), t(`photos.pro.refused.${refusals[0]}`));
-            if (refusals.length < picked.length) onCompare();
+            if (refusals.length < picked.length) {
+                toast.success(t("photos.make.started"), t("photos.make.startedHow"));
+                onStarted();
+            }
         } catch (error) {
             console.error("[product-photos] photos not started", error);
             toast.error(t("photos.pro.notStarted"));
@@ -109,7 +117,7 @@ export function ProPhotos({ products, edits, open, onBack, onCompare, onShoot }:
     const tileOf = (tile: PhotoTile) => <ProTile key={tile.key} tile={tile} picked={isPicked(tile)} background={background} onTap={() => tap(tile)} />;
 
     return (
-        <div dir={dir} data-testid="pro-photos" className="mx-auto min-h-dvh max-w-xl space-y-6 px-4 pb-44 pt-3">
+        <div dir={dir} data-testid="pro-photos" className="mx-auto min-h-dvh max-w-xl space-y-6 px-4 pb-44 pt-3 md:min-h-0 md:max-w-4xl md:pb-6">
             <header className="flex items-center gap-2">
                 <button type="button" onClick={onBack} aria-label={t("photos.back")} className="-ms-2 grid h-12 w-12 shrink-0 place-items-center rounded-full text-foreground active:bg-foreground/5">
                     <Back className="h-6 w-6" aria-hidden />
@@ -124,7 +132,7 @@ export function ProPhotos({ products, edits, open, onBack, onCompare, onShoot }:
             ) : total === 0 ? (
                 <div className="space-y-4 rounded-3xl bg-[var(--card-bg)] p-6 text-center">
                     <p className="text-base leading-relaxed text-foreground">{t("photos.pro.noPhotos")}</p>
-                    <button type="button" onClick={onShoot} className="h-12 rounded-2xl bg-foreground px-6 text-base font-bold text-background">{t("photos.startWalk")}</button>
+                    <button type="button" onClick={onShoot} className="h-12 rounded-2xl bg-foreground px-6 text-base font-bold text-background">{t(computer ? "photos.add.more" : "photos.startWalk")}</button>
                 </div>
             ) : (
                 <>
@@ -175,23 +183,21 @@ export function ProPhotos({ products, edits, open, onBack, onCompare, onShoot }:
                         </section>
                     )}
 
-                    <div className="fixed inset-x-0 bottom-0 z-10 mb-0 border-t border-[var(--card-border)] bg-[var(--background)] px-4 pb-[max(16px,env(safe-area-inset-bottom))] pt-3">
-                        <div className="mx-auto max-w-xl space-y-2.5">
-                            <p aria-live="polite" className="text-center text-sm leading-relaxed text-[var(--foreground-muted)]">
-                                <ProCost offer={offer} count={Math.max(1, picked.length)} open={open} />
-                            </p>
-                            <button
-                                type="button"
-                                onClick={() => void make()}
-                                disabled={picked.length === 0 || starting}
-                                className={cn("flex h-14 w-full items-center justify-center gap-2.5 rounded-2xl text-lg font-bold", picked.length > 0 ? "bg-[#d91f36] text-white disabled:opacity-70" : "bg-foreground/15 text-foreground/50")}
-                            >
-                                {starting && <Loader2 className="h-5 w-5 animate-spin" aria-hidden />}
-                                {!starting && picked.length > 0 && <span aria-hidden style={{ backgroundColor: BACKGROUND_COLOR[background] }} className="h-5 w-5 rounded-full ring-2 ring-white/70" />}
-                                {starting ? t("photos.pro.starting") : t("photos.pro.start", { count: picked.length })}
-                            </button>
-                        </div>
-                    </div>
+                    <SetFooter>
+                        <p aria-live="polite" className="text-center text-sm leading-relaxed text-[var(--foreground-muted)]">
+                            <ProCost offer={offer} count={Math.max(1, picked.length)} open={open} />
+                        </p>
+                        <button
+                            type="button"
+                            onClick={() => void make()}
+                            disabled={picked.length === 0 || starting}
+                            className={cn("flex h-14 w-full items-center justify-center gap-2.5 rounded-2xl text-lg font-bold", picked.length > 0 ? "bg-[#d91f36] text-white disabled:opacity-70" : "bg-foreground/15 text-foreground/50")}
+                        >
+                            {starting && <Loader2 className="h-5 w-5 animate-spin" aria-hidden />}
+                            {!starting && picked.length > 0 && <span aria-hidden style={{ backgroundColor: BACKGROUND_COLOR[background] }} className="h-5 w-5 rounded-full ring-2 ring-white/70" />}
+                            {starting ? t("photos.pro.starting") : t("photos.pro.start", { count: picked.length })}
+                        </button>
+                    </SetFooter>
                 </>
             )}
         </div>

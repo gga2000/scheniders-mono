@@ -4,7 +4,7 @@ import { requireMeteredCaller } from "@/lib/auth/require-metered-caller";
 import { requireRequestCaller } from "@/lib/auth/require-request-caller";
 import { env } from "@/lib/env";
 import { notConfigured, withFailureReport } from "@/lib/job-monitor";
-import { PERMISSIONS } from "@/lib/permissions";
+import { isAdminRole, PERMISSIONS } from "@/lib/permissions";
 import { isOurPhoto } from "@/lib/product-photos/ai/files";
 import { makePhoto } from "@/lib/product-photos/ai/make-photo";
 import { photoAi } from "@/lib/product-photos/ai/provider";
@@ -29,18 +29,21 @@ async function handleGET(request: NextRequest): Promise<Response> {
     const caller = await requireRequestCaller(request, "member", { refuseWhileLocked: true });
     if (!caller.ok) return caller.response;
     if (!isOn(caller.tenantId)) {
-        return NextResponse.json({ on: false, freeLeft: 0, feeIqd: 0, triesEach: 0 } satisfies PhotoEditOffer);
+        return NextResponse.json({ on: false, freeLeft: 0, planPhotos: 0, packLeft: 0, packs: [], feeIqd: 0, lookFeeIqd: 0, setFeeIqd: 0, triesEach: 0 } satisfies PhotoEditOffer);
     }
     const allowed = await callerHasPermission(request, caller, PERMISSIONS.EDIT_PRODUCTS, BUCKET);
     if (!allowed.ok) return allowed.response;
     if (!photoAi(request)) return noAi();
 
-    return NextResponse.json({ on: true, ...(await photoAllowance(caller.tenantId)) } satisfies PhotoEditOffer);
+    const allowance = await photoAllowance(caller.tenantId);
+    // As in packs/route.ts: thousands from the wallet at once are the owner's to spend.
+    const packs = isAdminRole(caller.role) && !caller.readOnly ? allowance.packs : [];
+    return NextResponse.json({ on: true, ...allowance, packs } satisfies PhotoEditOffer);
 }
 
 /**
- * POST /api/products/photo-edits { id, productId, photoUrl, background }: has
- * a new photo made of one that is on a product. Answers at once with where
+ * POST /api/products/photo-edits { id, productId, photoUrl, background, look… }:
+ * has a new photo made of one that is on a product. Answers at once with where
  * that stands (202); the phone reads the result from product_photo_edits. The
  * same id sent again starts nothing new.
  */
@@ -63,14 +66,14 @@ async function handlePOST(request: NextRequest): Promise<Response> {
     const ai = photoAi(request);
     if (!ai) return noAi();
     // The server opens no address a shop typed in. Said before the try is opened, so it costs none.
-    if (!isOurPhoto(edit.photoUrl)) return photoRefusal("gone");
+    if (![edit.photoUrl, edit.sideUrl ?? edit.photoUrl].every(isOurPhoto)) return photoRefusal("gone");
 
     const opened = await startTry(caller, edit);
     if (!opened.ok) return photoRefusal(opened.why);
     if (!opened.run) return NextResponse.json({ status: opened.status }, { status: 202 });
 
-    const { id, productId, background } = edit;
-    after(() => makePhoto(ai, { id, productId, background, tenantId: caller.tenantId, sourceUrl: opened.source_url }));
+    const { id, productId, background, look, words = null } = edit;
+    after(() => makePhoto(ai, { id, productId, background, look, words, tenantId: caller.tenantId, sourceUrl: opened.source_url, sideUrl: opened.side_url ?? null }));
     return NextResponse.json({ status: "working" }, { status: 202 });
 }
 

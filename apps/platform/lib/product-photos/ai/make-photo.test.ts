@@ -22,7 +22,10 @@ const JOB: PhotoJob = {
     productId: "22222222-2222-4222-8222-222222222222",
     tenantId: "11111111-1111-4111-8111-111111111111",
     sourceUrl: `${FOLDER}/mine.jpg`,
+    sideUrl: null,
     background: "studio",
+    look: "clean",
+    words: null,
 };
 const MUSE: PhotoAi = { name: "muse", token: "vercel-token" };
 
@@ -40,16 +43,18 @@ const json = (body: unknown, status = 200) => new Response(JSON.stringify(body),
 type Answer = (body: unknown) => Response | Promise<Response>;
 
 /** Storage, database and AI, as far as one photo needs them. Each call is `calls[what]`, with the body that was sent. */
-let world: Record<"read" | "ask" | "save" | "finish" | "delete", Answer>;
+let world: Record<"read" | "ask" | "save" | "finish" | "tell" | "delete", Answer>;
 let calls: { what: keyof typeof world; body: unknown; headers: Headers }[];
 let log: MockInstance<typeof console.warn>;
 const sentTo = (what: keyof typeof world) => calls.filter((call) => call.what === what).map((call) => call.body);
 
 const ROUTES: Record<string, keyof typeof world> = {
     [`GET ${JOB.sourceUrl}`]: "read",
+    [`GET ${FOLDER}/back.jpg`]: "read",
     "POST https://ai-gateway.vercel.sh/v1/images/edits": "ask",
     [`POST ${NEW_PHOTO.replace("/public/", "/")}`]: "save",
     [`POST ${HOST}/rest/v1/rpc/finish_photo_edit`]: "finish",
+    [`POST ${HOST}/rest/v1/rpc/tell_photos_ready`]: "tell",
     [`DELETE ${HOST}/storage/v1/object/product-images`]: "delete",
 };
 
@@ -61,6 +66,7 @@ beforeEach(() => {
         ask: () => json({ data: [{ b64_json: DRAWN.toString("base64") }] }),
         save: () => json({ Id: "1", Key: "k" }),
         finish: () => json({ ok: true }),
+        tell: () => json(null),
         delete: () => json([]),
     };
     vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -85,7 +91,7 @@ describe("makePhoto", () => {
     it("reads the merchant's photo, has it drawn, and saves the finished one beside it", async () => {
         await makePhoto(MUSE, JOB);
 
-        expect(calls.map(({ what }) => what)).toEqual(["read", "ask", "save", "finish"]);
+        expect(calls.map(({ what }) => what)).toEqual(["read", "ask", "save", "finish", "tell"]);
         expect(calls[0].headers.get("authorization")).toBeNull();
         expect(sentTo("finish")).toEqual([{ p_id: ID, p_result: NEW_PHOTO, p_failure: null }]);
         expect(calls[2].headers.get("content-type")).toBe("image/jpeg");
@@ -111,6 +117,21 @@ describe("makePhoto", () => {
         calls = [];
         await makePhoto(MUSE, { ...JOB, background: "white" });
         expect(asked().images).toHaveLength(1);
+    });
+
+    it("sends the second photo for a photo from another side, and leaves a photo in a place as it was drawn", async () => {
+        await makePhoto(MUSE, { ...JOB, look: "back", sideUrl: `${FOLDER}/back.jpg` });
+        expect(asked().images).toHaveLength(3);
+        calls = [];
+        await makePhoto(MUSE, { ...JOB, look: "oud", sideUrl: `${FOLDER}/back.jpg` });
+        expect(asked().images).toHaveLength(2);
+        const [r, g, b] = await sharp(bytesOf(sentTo("save")[0])).extract({ left: 2, top: 2, width: 1, height: 1 }).raw().toBuffer();
+        expect([r, g, b]).toEqual([expect.closeTo(0xe6, -1), expect.closeTo(0xdf, -1), expect.closeTo(0xd1, -1)]);
+        // A clean photo keeps the merchant's angle: the second one would only confuse it.
+        calls = [];
+        await makePhoto(MUSE, { ...JOB, sideUrl: `${FOLDER}/back.jpg` });
+        expect(asked().images).toHaveLength(2);
+        expect(sentTo("finish")).toEqual([{ p_id: ID, p_result: NEW_PHOTO, p_failure: null }]);
     });
 
     it("writes down a refusal, and reports none: the merchant can shoot another photo", async () => {
@@ -148,14 +169,14 @@ describe("makePhoto", () => {
 
     it("opens no address outside our own bucket, whatever the product says", async () => {
         await makePhoto(MUSE, { ...JOB, sourceUrl: "http://169.254.169.254/latest/meta-data" });
-        expect(calls.map(({ what }) => what)).toEqual(["finish", "delete"]);
+        expect(calls.map(({ what }) => what)).toEqual(["finish", "delete", "tell"]);
         expect(sentTo("finish")).toEqual([failure("error")]);
     });
 
     it("deletes the file it saved when nobody waits for the photo any more", async () => {
         world.finish = () => json({ ok: false });
         await makePhoto(MUSE, JOB);
-        expect(calls.map(({ what }) => what)).toEqual(["read", "ask", "save", "finish", "delete"]);
+        expect(calls.map(({ what }) => what)).toEqual(["read", "ask", "save", "finish", "delete", "tell"]);
     });
 
     it("keeps the file when the photo was written down and only the answer to that was lost", async () => {

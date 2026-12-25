@@ -298,7 +298,7 @@ export function PrimeProblemsTab({
               >
                 <PhoneCall className="h-3.5 w-3.5" aria-hidden="true" />
                 {t("prime.calls.button")}
-                <span className="tabular-nums opacity-70">{calls.length}</span>
+                <span className="tabular-nums opacity-70 dark:opacity-100">{calls.length}</span>
               </button>
             )}
             <WhatsAppChip />
@@ -367,7 +367,7 @@ export function PrimeProblemsTab({
                   >
                     {t(`prime.problems.kind.${kind}`)}
                     {count !== null && (
-                      <span className="tabular-nums opacity-70">{count}</span>
+                      <span className="tabular-nums opacity-70 dark:opacity-100">{count}</span>
                     )}
                   </button>
                 );
@@ -803,7 +803,7 @@ function ProblemRow({
           <span className="flex items-center gap-1.5 font-mono text-xs text-muted">
             <bdi>#{order.order_id}</bdi>
             {view.caseId > 0 && (
-              <span className="text-[11px] opacity-70">
+              <span className="text-[11px] opacity-70 dark:opacity-100">
                 · {t("prime.row.case", { id: view.caseId })}
               </span>
             )}

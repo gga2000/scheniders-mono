@@ -54,7 +54,7 @@ export function ShopsTable({ shops, members, onEdit, onNoBranch }: Props) {
                 {shops.map((shop) => {
                     const staff = shop.staff.map((id) => nameOf.get(id)).filter((n): n is string => !!n);
                     return (
-                        <tr key={shop.id} className={cn("border-t border-[var(--card-border)]", !shop.is_active && "opacity-60")}>
+                        <tr key={shop.id} className={cn("border-t border-[var(--card-border)]", !shop.is_active && "opacity-60 dark:opacity-80")}>
                             <td className="py-4 pr-4">
                                 <span className="font-semibold text-foreground">{shop.name}</span>
                                 {!shop.is_active && (

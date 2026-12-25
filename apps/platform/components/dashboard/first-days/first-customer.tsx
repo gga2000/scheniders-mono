@@ -15,6 +15,9 @@ import { useSupportStore } from "@/store/use-support-store";
 const BUTTON =
     "inline-flex h-12 w-full items-center justify-center gap-2 rounded-full text-[15px] font-bold text-white hover:brightness-125 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5243B] focus-visible:ring-offset-2 disabled:opacity-60";
 
+/** A main button: ink on a white card, white on a dark one. */
+const INK = "bg-[#1d1715] dark:bg-primary dark:text-primary-foreground dark:hover:bg-[var(--button-primary-hover)] dark:hover:brightness-100";
+
 /**
  * Day 3 and no order yet: three things ready to send, so the first customer
  * comes from the people the merchant already knows (Ali's vote, 24 Dec).
@@ -101,7 +104,7 @@ function StoryCard({ tenantId, shopName, url }: { tenantId: string; shopName: st
                 />
             }
         >
-            <button type="button" onClick={download} disabled={!drawn} data-testid="first-days-story-get" className={cn(BUTTON, "bg-[#1d1715]")}>
+            <button type="button" onClick={download} disabled={!drawn} data-testid="first-days-story-get" className={cn(BUTTON, INK)}>
                 <Download className="h-4 w-4" aria-hidden="true" />
                 <span dir={dir}>{t("firstDays.story.get")}</span>
             </button>
@@ -129,7 +132,7 @@ function MessageCard({ url }: { url: string | null }) {
                 </p>
             }
         >
-            <button type="button" onClick={copy} disabled={!url} data-testid="first-days-message-copy" className={cn(BUTTON, "bg-[#1d1715]")}>
+            <button type="button" onClick={copy} disabled={!url} data-testid="first-days-message-copy" className={cn(BUTTON, INK)}>
                 {copied ? <Check className="h-4 w-4" aria-hidden="true" /> : <Copy className="h-4 w-4" aria-hidden="true" />}
                 <span dir={dir}>{t(copied ? "firstDays.message.copied" : "firstDays.message.copy")}</span>
             </button>

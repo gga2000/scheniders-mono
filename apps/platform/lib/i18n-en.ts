@@ -6224,6 +6224,7 @@ export const en: Record<string, string> = {
     "billing.tx.whatsappConfirm": "WhatsApp confirmation, order #{id}",
     "billing.tx.whatsappOffer": "WhatsApp offer or reminder, order #{id}",
     "billing.tx.photoEdit": "Professional product photo",
+    "billing.tx.photoPack": "Pack of professional photos",
     "settings.title": "Settings",
     "settings.subtitle": "System Configuration",
     "settings.general": "General",

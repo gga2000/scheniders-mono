@@ -132,7 +132,7 @@ export function ShipRunDialog({
         <Dialog open={open} onOpenChange={handleOpenChange}>
             <DialogContent flush hideCloseButton className="bidi-text gap-0 md:max-w-[600px]">
                 <div className="flex items-start gap-4 px-6 pb-4 pt-6">
-                    <div className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-[var(--ink)] text-white">
+                    <div className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-[var(--ink)] text-white dark:bg-white/10">
                         <Truck className="h-5 w-5" />
                     </div>
                     <div className="min-w-0">
@@ -240,7 +240,7 @@ export function ShipRunDialog({
                             {t(primeLinked ? "printing.shipStepsNoteLinked" : withPrime ? "printing.shipStepsNote" : "printing.shipStepsNotePdf")}
                         </p>
                         {!primeLinked && withPrime && (
-                            <Link href="/prime" className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-[#315EA8] hover:underline">
+                            <Link href="/prime" className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-[#315EA8] dark:text-sky-300 hover:underline">
                                 <Link2 className="h-3.5 w-3.5" aria-hidden="true" />
                                 {t("printing.linkPrime")}
                             </Link>

@@ -114,7 +114,7 @@ export function TeamRosterTable({ members, activeUserIds, now, onSelect }: TeamR
                     onClick={() => toggleSort(k)}
                     className={cn(
                         "inline-flex items-center gap-1 text-[11px] uppercase tracking-wide transition-colors",
-                        active ? "text-[#1E1E1E] dark:text-white" : "text-[#6F6F6F] dark:text-gray-500 hover:text-[#1E1E1E] dark:hover:text-white",
+                        active ? "text-[#1E1E1E] dark:text-white" : "text-[#6F6F6F] dark:text-gray-400 hover:text-[#1E1E1E] dark:hover:text-white",
                     )}
                 >
                     {label}
@@ -199,7 +199,7 @@ export function TeamRosterTable({ members, activeUserIds, now, onSelect }: TeamR
                                                     </span>
                                                     <span className={cn(
                                                         "block text-[11px] font-medium",
-                                                        presence === "away" ? "text-[#6F6F6F] dark:text-gray-500" : "text-emerald-700 dark:text-emerald-400",
+                                                        presence === "away" ? "text-[#6F6F6F] dark:text-gray-400" : "text-emerald-700 dark:text-emerald-400",
                                                     )}>
                                                         {presence === "active"
                                                             ? t("team.roster.workingNow")
@@ -213,7 +213,7 @@ export function TeamRosterTable({ members, activeUserIds, now, onSelect }: TeamR
                                             </button>
                                         </td>
                                         <td className="px-3 py-3 text-right">
-                                            <span className={cn("font-bold tabular-nums", idle ? "text-[#6F6F6F] dark:text-gray-500" : "text-[#1E1E1E] dark:text-white")}>
+                                            <span className={cn("font-bold tabular-nums", idle ? "text-[#6F6F6F] dark:text-gray-400" : "text-[#1E1E1E] dark:text-white")}>
                                                 {m.total_actions.toLocaleString("en-US")}
                                             </span>
                                             <span className="mt-1 ml-auto block h-1 w-16 rounded-full bg-[#F0ECE4] dark:bg-white/10 overflow-hidden" aria-hidden="true">

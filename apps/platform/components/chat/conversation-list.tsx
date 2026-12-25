@@ -100,7 +100,7 @@ function Section({
                             } ${c.my_muted ? "opacity-60" : ""}`}
                         >
                             {isActive && (
-                                <span className="absolute left-0 top-1/2 h-5 w-1 -translate-y-1/2 rounded-r-full bg-[var(--ink)]" />
+                                <span className="absolute left-0 top-1/2 h-5 w-1 -translate-y-1/2 rounded-r-full bg-[var(--ink)] dark:bg-foreground" />
                             )}
                             <button
                                 type="button"
@@ -244,7 +244,7 @@ function OrderSection({
                             onClick={() => setStatusFilter("all")}
                             className={`rounded-full px-2 py-0.5 text-[10px] font-medium transition-colors ${
                                 statusFilter === "all"
-                                    ? "bg-[color-mix(in_srgb,var(--ink)_15%,transparent)] text-foreground"
+                                    ? "bg-[color-mix(in_srgb,var(--ink)_15%,transparent)] text-foreground dark:bg-white/15"
                                     : "text-muted-foreground hover:bg-foreground/5"
                             }`}
                         >
@@ -260,7 +260,7 @@ function OrderSection({
                                     onClick={() => setStatusFilter(isActive ? "all" : s)}
                                     className={`rounded-full px-2 py-0.5 text-[10px] font-medium transition-colors ${
                                         isActive
-                                            ? "bg-[color-mix(in_srgb,var(--ink)_15%,transparent)] text-foreground"
+                                            ? "bg-[color-mix(in_srgb,var(--ink)_15%,transparent)] text-foreground dark:bg-white/15"
                                             : "text-muted-foreground hover:bg-foreground/5"
                                     }`}
                                 >
@@ -304,7 +304,7 @@ function OrderSection({
                                 } ${c.my_muted ? "opacity-60" : ""}`}
                             >
                                 {isActive && (
-                                    <span className="absolute left-0 top-1/2 h-5 w-1 -translate-y-1/2 rounded-r-full bg-(--ink)" />
+                                    <span className="absolute left-0 top-1/2 h-5 w-1 -translate-y-1/2 rounded-r-full bg-(--ink) dark:bg-foreground" />
                                 )}
                                 <button
                                     type="button"
@@ -644,7 +644,7 @@ export function ConversationList() {
                                 onClick={() => setFilter(key)}
                                 className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-medium transition-colors ${
                                     isActive
-                                        ? "bg-[color-mix(in_srgb,var(--ink)_15%,transparent)] text-foreground"
+                                        ? "bg-[color-mix(in_srgb,var(--ink)_15%,transparent)] text-foreground dark:bg-white/15"
                                         : "text-muted-foreground hover:bg-foreground/5 hover:text-foreground"
                                 }`}
                             >
@@ -698,7 +698,7 @@ export function ConversationList() {
                                                 }`}
                                             >
                                                 {isActive && (
-                                                    <span className="absolute left-0 top-1/2 h-5 w-1 -translate-y-1/2 rounded-r-full bg-(--ink)" />
+                                                    <span className="absolute left-0 top-1/2 h-5 w-1 -translate-y-1/2 rounded-r-full bg-(--ink) dark:bg-foreground" />
                                                 )}
                                                 <button
                                                     type="button"
@@ -794,7 +794,7 @@ export function ConversationList() {
                                                     }`}
                                                 >
                                                     {isActive && (
-                                                        <span className="absolute left-0 top-1/2 h-5 w-1 -translate-y-1/2 rounded-r-full bg-(--ink)" />
+                                                        <span className="absolute left-0 top-1/2 h-5 w-1 -translate-y-1/2 rounded-r-full bg-(--ink) dark:bg-foreground" />
                                                     )}
                                                     <button
                                                         type="button"

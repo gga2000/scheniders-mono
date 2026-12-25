@@ -290,7 +290,7 @@ export function StaffAlertsSettings() {
                                 key={entry.phone}
                                 className="flex items-center gap-3 px-4 py-3 rounded-xl bg-(--pastel-yellow-light, var(--pastel-yellow)) border border-(--card-border) group"
                             >
-                                <div className="w-8 h-8 rounded-lg bg-(--pastel-yellow) flex items-center justify-center shrink-0">
+                                <div className="w-8 h-8 rounded-lg bg-(--pastel-yellow) dark:bg-(--pastel-yellow)/15 flex items-center justify-center shrink-0">
                                     <User className="h-3.5 w-3.5 text-amber-700" />
                                 </div>
                                 <div className="flex-1 min-w-0">

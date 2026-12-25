@@ -76,7 +76,7 @@ export function GuideNote({
                 data-testid={testId}
                 style={{ left: pillLeft, bottom }}
                 className={cn(
-                    "merchant-guide-card fixed z-[46] grid w-[min(380px,calc(100vw-32px))] gap-3 rounded-2xl bg-neutral-900 p-4 text-white shadow-[0_18px_40px_-16px_rgba(0,0,0,0.6)]",
+                    "merchant-guide-card fixed z-[46] grid w-[min(380px,calc(100vw-32px))] gap-3 rounded-2xl bg-neutral-900 p-4 text-white shadow-[0_18px_40px_-16px_rgba(0,0,0,0.6)] dark:ring-1 dark:ring-white/10",
                     aside && "hidden",
                 )}
             >

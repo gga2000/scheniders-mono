@@ -42,7 +42,7 @@ export function ExitMonthRow({ month, label, most, active, onPick, cost }: ExitM
                 <Tooltip
                     side="bottom"
                     className="flex w-full"
-                    contentClassName="w-max rounded-xl bg-[var(--ink)] px-3 py-2 text-xs text-white shadow-lg"
+                    contentClassName="w-max rounded-xl bg-[var(--ink)] px-3 py-2 text-xs text-white shadow-lg dark:ring-1 dark:ring-white/10"
                     content={
                         <span className="grid grid-cols-[auto_1fr_auto] items-center gap-x-2 gap-y-1">
                             {parts.map((p) => (

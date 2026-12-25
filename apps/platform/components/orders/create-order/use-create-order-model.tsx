@@ -69,7 +69,7 @@ export interface CreateOrderModalProps {
 export const ORDER_SOURCES = [
     { id: "whatsapp", labelKey: "orders.create.srcWhatsapp", icon: MessageCircle, color: "text-green-600" },
     { id: "meta", labelKey: "orders.source.meta", icon: Instagram, color: "text-pink-600" },
-    { id: "tiktok", labelKey: "orders.create.srcTiktok", icon: TikTokIcon, color: "text-gray-800" },
+    { id: "tiktok", labelKey: "orders.create.srcTiktok", icon: TikTokIcon, color: "text-gray-800 dark:text-foreground" },
     { id: "shop", labelKey: "orders.create.srcShop", icon: Store, color: "text-amber-600" },
     { id: "other", labelKey: "orders.source.other", icon: MoreHorizontal, color: "text-gray-500" },
 ];
