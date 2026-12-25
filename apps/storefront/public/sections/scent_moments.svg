@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200" role="img" aria-label="Notes in the bottle section preview">
+  <rect width="320" height="200" fill="#f8eddb"/>
+  <path d="M10 26H18V170Q18 190 38 190H282Q302 190 302 170V26H310V200H10Z" fill="#efcf96"/>
+  <path d="M18 62H302V168Q302 186 284 186H36Q18 186 18 168Z" fill="#dc8a1e"/>
+  <rect x="18" y="58" width="284" height="8" rx="4" fill="#b7610f"/>
+  <rect x="206" y="28" width="84" height="20" rx="7" fill="#2b1505"/>
+  <rect x="238" y="78" width="52" height="10" rx="5" fill="#2b1505"/>
+  <rect x="150" y="96" width="52" height="10" rx="5" fill="#2b1505"/>
+  <rect x="62" y="114" width="52" height="10" rx="5" fill="#2b1505"/>
+  <g fill="#fbe3b4">
+    <circle cx="279" cy="106" r="12"/><circle cx="249" cy="109" r="12"/>
+    <circle cx="190" cy="124" r="12"/><circle cx="160" cy="127" r="12"/>
+    <circle cx="102" cy="142" r="12"/><circle cx="72" cy="145" r="12"/>
+  </g>
+  <g>
+    <circle cx="279" cy="106" r="6" fill="#c0261a"/><circle cx="249" cy="109" r="6" fill="#8aa63a"/>
+    <circle cx="190" cy="124" r="6" fill="#8e1322"/><circle cx="160" cy="127" r="6" fill="#f2e2bd"/>
+    <circle cx="102" cy="142" r="6" fill="#4a2410"/><circle cx="72" cy="145" r="6" fill="#e06a12"/>
+  </g>
+</svg>

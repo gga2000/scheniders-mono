@@ -12,6 +12,7 @@ import {
     Filter,
     CalendarDays,
 } from "lucide-react";
+import { Button } from "@scheniders/ui/button";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/components/providers/language-provider";
 
@@ -19,8 +20,10 @@ interface EmptyStateProps {
     type: "no-orders" | "no-results" | "new" | "contacted" | "confirmed" | "delivered" | "rejected" | "all";
     searchQuery?: string;
     hasFilters?: boolean;
-    /** Only a date window applies: say the period is empty, not that filters matched nothing. */
+    /** Only a date window applies: say the period is empty, not that filters matched nothing or that nothing is waiting. */
     periodOnly?: boolean;
+    /** Opens the same tab on every date; offered when the date window is all that narrows the list. */
+    onShowAllDates?: () => void;
 }
 
 const stateConfigs = {
@@ -78,13 +81,20 @@ const stateConfigs = {
         color: "text-gray-500",
         bg: "bg-gray-50",
     },
+    "period-tab": {
+        icon: CalendarDays,
+        key: "periodTab",
+        color: "text-gray-500",
+        bg: "bg-gray-50",
+    },
 };
 
-export function EmptyState({ type, searchQuery, hasFilters, periodOnly }: EmptyStateProps) {
+export function EmptyState({ type, searchQuery, hasFilters, periodOnly, onShowAllDates }: EmptyStateProps) {
     // If searching or filtering with no results, show the search empty state
+    const isPeriod = Boolean(periodOnly) && !searchQuery && !hasFilters && type !== "no-orders";
     const effectiveType = (searchQuery || hasFilters) && type !== "no-orders"
         ? "no-results"
-        : periodOnly && type === "all" ? "period" : type;
+        : isPeriod ? (type === "all" ? "period" : "period-tab") : type;
     const config = stateConfigs[effectiveType] || stateConfigs["all"];
     const Icon = config.icon;
     const { t } = useLanguage();
@@ -146,6 +156,12 @@ export function EmptyState({ type, searchQuery, hasFilters, periodOnly }: EmptyS
                     <bdi>{t(`orders.emptyState.${config.key}.desc`)}</bdi>
                 )}
             </motion.p>
+
+            {isPeriod && onShowAllDates && (
+                <Button variant="outline" className="mt-5" onClick={onShowAllDates}>
+                    {t("orders.emptyState.showAllDates")}
+                </Button>
+            )}
 
             {/* Show active filters hint */}
             {hasFilters && !searchQuery && (

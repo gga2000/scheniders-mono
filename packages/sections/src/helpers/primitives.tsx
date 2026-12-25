@@ -61,12 +61,16 @@ export function ScribbleHeading({
   children,
   color = "butter",
   as: As = "h2",
+  level,
   tone = "ink",
   className,
 }: {
   children: ReactNode;
   color?: ScribbleColor;
   as?: "h1" | "h2" | "h3";
+  /** What a screen reader hears, where it differs from the size drawn: a
+   *  section's title that is the only title its page has. */
+  level?: 1;
   /** "inherit" on a tinted card: the card pins the text colour that reads
    *  on its own fill, and ink on a dark kit is the light one. */
   tone?: "ink" | "inherit";
@@ -74,6 +78,7 @@ export function ScribbleHeading({
 }) {
   return (
     <As
+      aria-level={level}
       className={cn(
         "font-display font-black tracking-tight inline-block scribble-underline",
         As === "h1" && "text-4xl sm:text-5xl",
@@ -999,6 +1004,7 @@ export function WhatsAppButton({
   href,
   children,
   tone = "outline",
+  shape = "pill",
   size = "md",
   fullWidth,
   className,
@@ -1007,6 +1013,8 @@ export function WhatsAppButton({
   href: string;
   children: ReactNode;
   tone?: "outline" | "solid";
+  /** "field": the corners of a form's fields, for a button under one. */
+  shape?: "pill" | "field";
   size?: "sm" | "md" | "lg";
   fullWidth?: boolean;
 }) {
@@ -1032,7 +1040,7 @@ export function WhatsAppButton({
         border: `var(--bk-border-thickness, 3px) solid ${
           solid ? "var(--bk-success, #7cf0bd)" : "var(--bk-ink, #1a1a1a)"
         }`,
-        borderRadius: "var(--bk-radius-pill, 9999px)",
+        borderRadius: shape === "field" ? "var(--bk-radius-input, 0.75rem)" : "var(--bk-radius-pill, 9999px)",
         boxShadow: "var(--bk-shadow-button, 2px 2px 0px 0px #1a1a1a)",
         fontFamily: "var(--bk-font-display, inherit)",
       }}

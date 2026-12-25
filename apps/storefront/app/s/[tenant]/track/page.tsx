@@ -5,13 +5,13 @@ import { listCategories } from "@/lib/queries";
 import {
   pickV2Page,
   buildRuntimeContext,
-  resolveV2PageMetadata,
 } from "@/lib/storefront-runtime";
 import { V2Page } from "@/components/v2-page";
 import { SchneidersPageShell } from "@/components/schneiders/page-shell";
 import { PageHeader } from "@/components/schneiders/content-page";
 import { SchneidersTrackForm } from "@/components/schneiders/track-form";
-import { storeCanonical, storeDisplayName } from "@/lib/seo";
+import { storeDisplayName } from "@/lib/seo";
+import { builtInPageMetadata } from "@/lib/share-card";
 
 export async function generateMetadata({
   params,
@@ -30,11 +30,13 @@ export async function generateMetadata({
   const fallbackTitle = tenant
     ? `${pageName} — ${storeDisplayName(tenant)}`
     : pageName;
-  return {
+  return builtInPageMetadata({
+    tenant,
+    tenantParam,
+    pageId: "track",
+    path: "/track",
     title: fallbackTitle,
-    ...(await storeCanonical(tenantParam, "/track")),
-    ...resolveV2PageMetadata(v2, "track", locale),
-  };
+  });
 }
 
 export default async function TrackPage({

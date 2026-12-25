@@ -144,9 +144,9 @@ export function SiteFooterRender({
             {/* Link list — flattened from the existing columns prop */}
             <div className="space-y-3">
               {linksHeading && (
-                <h3 className="font-label text-base font-bold">
+                <h2 className="font-label text-base font-bold">
                   {linksHeading}
-                </h3>
+                </h2>
               )}
               {/* Two columns below `sm`. Each row is a 44px tap target and
                   has to stay one — so the height comes off the number of
@@ -320,12 +320,12 @@ export function SiteFooterRender({
                 ci === props.columns.length - 1 && "order-last lg:order-none",
               )}
             >
-              <h3
+              <h2
                 className="font-label font-bold text-xs bk-caps tracking-[0.2em]"
                 style={{ color: "var(--bk-accent-on-ink, var(--bk-accent, #ffd84a))" }}
               >
                 {resolveI18n(col.heading_i18n, locale)}
-              </h3>
+              </h2>
               <ul className="space-y-0.5">
                 {col.links.map((l) => (
                   <li key={`${l.href}-ci${ci}`} className={text}>

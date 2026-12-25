@@ -73,7 +73,7 @@ function RowCard({
             {product.image_url ? (
               <Image
                 src={product.image_url}
-                alt={name}
+                alt=""
                 fill
                 sizes="(max-width: 640px) 45vw, (max-width: 1024px) 30vw, 22vw"
                 className={cn("object-cover", !buyable && "opacity-60 grayscale")}

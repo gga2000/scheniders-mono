@@ -25,6 +25,7 @@ const defaultProps: Props = { show_total: true };
 
 const definition: SectionDefinition<Props> = {
   type: "cart_bar",
+  overlay: true,
   category: "conversion",
   name: { en: "Cart bar", ar: "شريط السلة" },
   description: {

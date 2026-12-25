@@ -11,7 +11,8 @@ vi.mock("@/hooks/use-language", () => ({ useLanguage: () => ({ t: (key: string, 
 vi.mock("@/hooks/use-products-crud", () => ({ useProductsCrud: () => ({ products: [product("small", 10_000, 4_000), product("middle", 25_000, 10_000), product("big", 90_000, 50_000)], pending: false }) }));
 vi.mock("@/hooks/use-billing", () => ({ usePlanLimitsList: () => ({ data: h.plans }) }));
 vi.mock("@/hooks/use-tenant", () => ({ useTenant: () => ({ data: { plan: "team" } }) }));
-vi.mock("@/components/settings/delivery-fees-summary", () => ({ useStoreShipping: () => ({ data: null }), governorateFees: () => [], feesAtAGlance: () => ({ baghdad: 5000, otherMax: 5000 }) }));
+vi.mock("@/hooks/use-store-shipping", () => ({ useStoreShipping: () => ({ data: null }) }));
+vi.mock("@/components/settings/delivery-fees-summary", () => ({ governorateFees: () => [], feesAtAGlance: () => ({ baghdad: 5000, otherMax: 5000 }) }));
 
 import { DealFigures } from "./deal-figures";
 

@@ -64,11 +64,14 @@ export function FillPhoto({
 export function ScenePhoto({
   src,
   wide,
+  wideFrom = 1024,
   priority = false,
   className,
 }: {
   src: string;
   wide?: string;
+  /** The window width, in pixels, from which the wide photo shows. */
+  wideFrom?: number;
   priority?: boolean;
   className?: string;
 }) {
@@ -85,7 +88,7 @@ export function ScenePhoto({
   const broad = wide ? of(wide) : null;
   return (
     <picture>
-      {broad && <source media="(min-width:1024px)" srcSet={broad.srcSet ?? broad.src} sizes="100vw" />}
+      {broad && <source media={`(min-width:${wideFrom}px)`} srcSet={broad.srcSet ?? broad.src} sizes="100vw" />}
       <img {...tall} alt="" className={cn("object-cover", className)} />
     </picture>
   );

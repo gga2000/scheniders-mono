@@ -6,6 +6,8 @@
  * change to a screen should change its answer here.
  */
 
+import { PERMISSIONS, type PermissionKey } from "@/lib/permissions";
+
 export interface QuickAnswer {
     id: string;
     question: { ar: string; en: string };
@@ -14,6 +16,8 @@ export interface QuickAnswer {
     href: string;
     /** Words a merchant might type, in either language, already normalized. */
     words: readonly string[];
+    /** The right it takes, where the page itself is open to more people. */
+    needs?: PermissionKey;
     /** Says how to pay: left out of Google Play's copy of the app (hooks/use-play-app.ts). */
     pays?: true;
 }
@@ -49,13 +53,14 @@ export const QUICK_ANSWERS: readonly QuickAnswer[] = [
         },
         href: "/products/new",
         words: ["منتج", "منتجات", "اضيف", "اضافه", "صوره", "سعر", "مخزون", "product", "item", "add", "stock", "price", "photo"],
+        needs: PERMISSIONS.EDIT_PRODUCTS,
     },
     {
         id: "team",
         question: { ar: "شلون أضيف موظف؟", en: "How do I add a staff member?" },
         answer: {
             ar: "من الإعدادات، «الفريق والصلاحيات»: ضيف الموظف واختار دوره وصلاحياته.",
-            en: "In Settings, Team: invite them and choose their role and permissions.",
+            en: "In Settings, Team & access: invite them and choose their role and permissions.",
         },
         href: "/settings?section=team",
         words: ["موظف", "موظفين", "فريق", "صلاحيات", "صلاحيه", "دور", "حساب", "staff", "team", "employee", "invite", "permission", "role"],
@@ -68,14 +73,14 @@ export const QUICK_ANSWERS: readonly QuickAnswer[] = [
             en: "Link Prime from the Prime page; then orders go to them directly instead of an Excel file.",
         },
         href: "/prime",
-        words: ["برايم", "توصيل", "مندوب", "شركه", "اكسل", "شحن الطلب", "prime", "courier", "delivery", "excel", "driver"],
+        words: ["برايم", "لبرايم", "توصيل", "مندوب", "شركه", "اكسل", "شحن الطلب", "prime", "courier", "delivery", "excel", "driver"],
     },
     {
         id: "print_labels",
         question: { ar: "شلون أطبع ملصقات الشحن؟", en: "How do I print shipping labels?" },
         answer: {
             ar: "من «مكتب الشحن» اختار الطلبات واطبعها دفعة وحدة. شكل الملصق تغيّره من الإعدادات، «الملصق».",
-            en: "On the Printing page pick the orders and print them in one batch. Change the label in Settings, Printing.",
+            en: "On the Dispatch desk pick the orders and print them in one batch. Change the label in Settings, Label.",
         },
         href: "/printing",
         words: ["طباعه", "اطبع", "ملصق", "ملصقات", "ستيكر", "بوليصه", "طابعه", "print", "label", "sticker", "printer"],
@@ -89,6 +94,7 @@ export const QUICK_ANSWERS: readonly QuickAnswer[] = [
         },
         href: "/orders",
         words: ["حاله", "الطلب", "طلب", "طلبات", "مؤكد", "ملغي", "راجع", "status", "order", "orders", "cancel", "confirm", "return"],
+        needs: PERMISSIONS.EDIT_ORDERS,
     },
     {
         id: "store_look",
@@ -99,6 +105,7 @@ export const QUICK_ANSWERS: readonly QuickAnswer[] = [
         },
         href: "/store/edit",
         words: ["متجر", "شكل", "ثيم", "تصميم", "لون", "الوان", "بانر", "موقع", "store", "theme", "design", "color", "banner", "website"],
+        needs: PERMISSIONS.EDIT_PRODUCTS,
     },
     {
         id: "blacklist",
@@ -119,6 +126,7 @@ export const QUICK_ANSWERS: readonly QuickAnswer[] = [
         },
         href: "/finances?tab=expenses",
         words: ["مصروف", "مصاريف", "ربح", "صافي", "ماليه", "حسابات", "expense", "expenses", "profit", "finance", "cost"],
+        needs: PERMISSIONS.EDIT_FINANCIALS,
     },
     {
         id: "order_alerts",
@@ -135,7 +143,7 @@ export const QUICK_ANSWERS: readonly QuickAnswer[] = [
         question: { ar: "شلون أغيّر أسباب الإلغاء والرفض؟", en: "How do I change the cancel and reject reasons?" },
         answer: {
             ar: "من الإعدادات، «أسباب الإلغاء والرفض»: ضيف السبب أو عدّله أو احذفه.",
-            en: "In Settings, Order reasons: add, edit or remove a reason.",
+            en: "In Settings, Cancel & Reject Reasons: add, edit or remove a reason.",
         },
         href: "/settings?section=order-reasons",
         words: ["سبب", "اسباب", "الغاء", "رفض", "مرفوض", "reason", "reasons", "reject", "rejection"],
@@ -169,6 +177,7 @@ export const QUICK_ANSWERS: readonly QuickAnswer[] = [
         },
         href: "/orders",
         words: ["استرجاع", "استبدال", "تبديل", "ابدل", "ارجع فلوس", "refund", "replace", "exchange"],
+        needs: PERMISSIONS.CREATE_ORDERS,
     },
     {
         id: "returns_desk",
@@ -189,6 +198,7 @@ export const QUICK_ANSWERS: readonly QuickAnswer[] = [
         },
         href: "/products",
         words: ["كل الاسعار", "اسعار كل", "اسعار", "الاسعار", "كل المنتجات", "prices", "bulk"],
+        needs: PERMISSIONS.MANAGE_PRODUCTS,
     },
     {
         id: "broadcast",
@@ -209,6 +219,104 @@ export const QUICK_ANSWERS: readonly QuickAnswer[] = [
         },
         href: "/offers",
         words: ["عرض", "عروض", "كود", "خصومات", "خصم للزباين", "offer", "discount", "coupon"],
+        needs: PERMISSIONS.EDIT_PRODUCTS,
+    },
+    {
+        id: "new_order",
+        question: { ar: "شلون أضيف طلب بنفسي؟", en: "How do I add an order myself?" },
+        answer: {
+            ar: "من الطلبات اضغط «طلب جديد»: الاسم والرقم والمحافظة والمنتجات، وبعدين «إنشاء الطلب». وإذا عندك صورة المحادثة ارفعها ويتعبّى الطلب منها.",
+            en: "In Orders press New Order: name, phone, governorate and products, then Create order. If you have a screenshot of the chat, upload it and the order fills in from it.",
+        },
+        href: "/orders?new=1",
+        words: ["طلب جديد", "اضيف طلب", "اسوي طلب", "طلب بنفسي", "طلب يدوي", "new order", "add an order", "add order", "create order"],
+        needs: PERMISSIONS.CREATE_ORDERS,
+    },
+    {
+        id: "edit_order",
+        question: { ar: "شلون أعدّل طلب؟", en: "How do I edit an order?" },
+        answer: {
+            ar: "من الطلبات افتح الطلب واضغط «تعديل»: غيّر بيانات الزبون أو العنوان أو المنتجات، وبعدين «حفظ التعديلات».",
+            en: "In Orders open the order and press Edit: change the customer's details, the address or the products, then Save Changes.",
+        },
+        href: "/orders",
+        words: ["عدل", "اعدل", "اعدل الطلب", "اعدل طلب", "تعديل الطلب", "تعديل طلب", "اغير العنوان", "عنوان الزبون", "edit order", "edit an order", "change the address"],
+        needs: PERMISSIONS.EDIT_ORDERS,
+    },
+    {
+        id: "delete_order",
+        question: { ar: "شلون أحذف طلب؟", en: "How do I delete an order?" },
+        answer: {
+            ar: "من الطلبات افتح الطلب واضغط «احذف الطلب». يبقى 30 يوم بـ«سلة المحذوفات» وتكدر ترجّعه منها. الطلب المشحون ما ينحذف: ألغيه أو رجّعه.",
+            en: "In Orders open the order and press Delete order. It stays in the Trash for 30 days and you can restore it from there. A shipped order can't be deleted: cancel or return it.",
+        },
+        href: "/orders",
+        words: ["احذف", "احذف طلب", "احذف الطلب", "حذف طلب", "حذف الطلب", "امسح طلب", "امسح الطلب", "المحذوفات", "delete order", "delete an order", "trash"],
+        needs: PERMISSIONS.DELETE_ORDERS,
+    },
+    {
+        id: "export_orders",
+        question: { ar: "شلون أنزّل طلباتي ملف إكسل؟", en: "How do I download my orders as an Excel file?" },
+        answer: {
+            ar: "من الطلبات اضغط زر «تصدير» من الشريط الفوق، اختار أي طلبات وصيغة الملف، وينزل عندك.",
+            en: "In Orders press Export in the top bar, choose which orders and the file format, and it downloads.",
+        },
+        href: "/orders",
+        words: ["تصدير", "اصدر", "انزل", "انزل الطلبات", "انزل طلباتي", "اكسل", "download", "export"],
+        needs: PERMISSIONS.EXPORT_DATA,
+    },
+    {
+        id: "delivery_fees",
+        question: { ar: "شلون أغيّر أجور التوصيل؟", en: "How do I change the delivery fees?" },
+        answer: {
+            ar: "من الإعدادات، «أجور التوصيل»: اضغط «غيّر الأجور»، اختار أجرة وحدة لكل المحافظات أو أجرة لكل محافظة، وبعدين اضغط «نشر».",
+            en: "In Settings, Delivery fees: press Change fees, choose one fee for everywhere or a fee for each governorate, then press Publish.",
+        },
+        href: "/settings?section=delivery-fees",
+        words: ["اجور التوصيل", "اجره التوصيل", "سعر التوصيل", "كلفه التوصيل", "توصيل مجاني", "المحافظات", "delivery fee", "delivery price", "delivery cost", "shipping"],
+    },
+    {
+        id: "store_link",
+        question: { ar: "وين رابط متجري؟", en: "Where is my store's link?" },
+        answer: {
+            ar: "من صفحة المتجر اضغط «مشاركة» حتى تاخذ الرابط أو رمز QR. وإذا عندك دومين، اربطه من «دومين خاص» بنفس الصفحة.",
+            en: "On the Store page press Share for the link or a QR code. If you own a domain, connect it from Custom domain on the same page.",
+        },
+        href: "/store",
+        words: ["رابط", "لينك", "دومين", "link", "domain", "url", "qr code"],
+    },
+    {
+        id: "hide_product",
+        question: { ar: "شلون أخفي منتج من المتجر؟", en: "How do I hide a product from the store?" },
+        answer: {
+            ar: "من المنتجات افتح المنتج، طفّي «ظاهر بالمتجر» من فوق، وبعدين احفظ.",
+            en: "In Products open the product, turn off Shown in store at the top, then save.",
+        },
+        href: "/products",
+        words: ["اخفي", "اخفاء", "ظاهر بالمتجر", "hide", "hidden"],
+        needs: PERMISSIONS.EDIT_PRODUCTS,
+    },
+    {
+        id: "sizes",
+        question: { ar: "شلون أضيف مقاسات أو ألوان للمنتج؟", en: "How do I add sizes or colours to a product?" },
+        answer: {
+            ar: "من المنتجات افتح المنتج، وبجزء «المقاسات والألوان» اضغط «ضيف مقاس أو لون» واكتب القيم، وبعدين احفظ.",
+            en: "In Products open the product, and in Sizes and colours press Add a size or colour and type the values, then save.",
+        },
+        href: "/products",
+        words: ["مقاس", "مقاسات", "قياس", "قياسات", "الوان المنتج", "لون المنتج", "size", "sizes", "variant"],
+        needs: PERMISSIONS.EDIT_PRODUCTS,
+    },
+    {
+        id: "delete_product",
+        question: { ar: "شلون أحذف منتج؟", en: "How do I delete a product?" },
+        answer: {
+            ar: "من المنتجات أشّر على المنتج واضغط «حذف». الحذف نهائي، وإذا تريد بس تخفيه من المتجر وتحتفظ بكلشي اضغط «أرشفة».",
+            en: "In Products tick the product and press Delete. That is for good; Archive only hides it from the store and keeps everything.",
+        },
+        href: "/products",
+        words: ["احذف منتج", "احذف المنتج", "حذف منتج", "حذف المنتج", "امسح منتج", "امسح المنتج", "delete product", "delete a product", "remove a product"],
+        needs: PERMISSIONS.MANAGE_PRODUCTS,
     },
 ];
 

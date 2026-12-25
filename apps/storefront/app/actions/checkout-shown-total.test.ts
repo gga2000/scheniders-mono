@@ -35,7 +35,7 @@ function tables(tenant: Row = {}, commerce: Row = {}): Record<string, Row[]> {
         status: "active",
         plan: "growth",
         restrictions: null,
-        store_config: { contact: { whatsapp_number: "07800000001" } },
+        store_config: { contact: { whatsapp_number: "07801234561" } },
         store_config_v2: { commerce: { shipping: { default_rate: { fee_iqd: 5000 } }, ...commerce } },
         ...tenant,
       },
@@ -145,7 +145,7 @@ describe("an order a paused shop refuses", () => {
   ])("is kept as one cart lead when the shop is %s", async (_label, tenant, rpc) => {
     const fake = install(tables(tenant), rpc);
     const res = await submitCheckout(order);
-    expect(res).toMatchObject({ success: false, paused: true, storeWhatsapp: "07800000001" });
+    expect(res).toMatchObject({ success: false, paused: true, storeWhatsapp: "07801234561" });
     await flushAfter();
     expect(captured(fake)).toHaveLength(1);
     expect(captured(fake)[0]).toMatchObject({ _tenant_id: TENANT, _subtotal_iqd: 35000, _delivery_fee_iqd: 5000 });

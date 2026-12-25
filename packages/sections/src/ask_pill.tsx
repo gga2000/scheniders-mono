@@ -37,6 +37,7 @@ function AskPillRender({ props, ctx }: { props: Props; ctx: SectionRenderContext
 
 const definition: SectionDefinition<Props> = {
   type: "ask_pill",
+  overlay: true,
   category: "conversion",
   name: { en: "Ask us pill", ar: "زر اسألنا" },
   description: {

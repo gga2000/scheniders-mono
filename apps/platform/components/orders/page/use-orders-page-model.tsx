@@ -200,10 +200,9 @@ export function useOrdersPageModel() {
         setFilters(prev => ({
             ...prev,
             status: ordersDrillRequest.status as OrderFilters['status'],
-            dateFrom: undefined,
-            dateTo: undefined,
+            ...(ordersDrillRequest.keepDates ? {} : { dateFrom: undefined, dateTo: undefined }),
         }));
-        useOrderStore.getState().setDatePreset(null);
+        if (!ordersDrillRequest.keepDates) useOrderStore.getState().setDatePreset(null);
     }, [filtersSettled, ordersDrillRequest, setFilters]);
 
     // Products for Excel import matching, and the oversold count on Stock today.

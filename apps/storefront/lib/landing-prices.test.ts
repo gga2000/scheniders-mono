@@ -37,6 +37,19 @@ const PLANS = [
     { key: "professional", name: "Business", total: "totB" },
 ] as const;
 
+describe("the terms page's typed prices", () => {
+    const terms = readFileSync(join(root, "apps/platform/app/legal/terms/page.tsx"), "utf8");
+    it.each([
+        ["starter", "Start", "بداية"],
+        ["growth", "Team", "فريق"],
+        ["professional", "Business", "أعمال"],
+    ])("%s: both languages say the seeded price", (key, en, ar) => {
+        const { base_price_iqd: base, order_price_iqd: fee } = seeded[key] as { base_price_iqd: number; order_price_iqd: number };
+        expect(terms).toContain(`${en}: ${typed(base)} IQD a month, and ${fee} IQD for each delivered order.`);
+        expect(terms).toContain(`${ar}: ${typed(base)} د.ع بالشهر، و${fee} د.ع على كل طلب واصل.`);
+    });
+});
+
 describe("the landing page's typed prices", () => {
     it.each(PLANS)("$name: the card, the calculator and the search data say the seeded price", ({ key, name, total }) => {
         const { base_price_iqd: base, order_price_iqd: fee } = seeded[key] as { base_price_iqd: number; order_price_iqd: number };
