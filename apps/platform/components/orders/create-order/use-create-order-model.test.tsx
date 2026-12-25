@@ -1,5 +1,6 @@
 import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { GovernorateShippingConfig } from "@scheniders/shared";
 import type { CreateOrderInput, Order } from "@/types/order";
 import type { VoiceOrder } from "@/lib/voice/order-from-voice";
 import type { ScreenshotOrder } from "@/lib/orders/screenshot-order";
@@ -12,6 +13,8 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("@/components/auth/auth-provider", () => ({ useAuth: () => ({ session: null }) }));
 const shop = vi.hoisted(() => ({ products: [] as unknown[] }));
 vi.mock("@/hooks/use-products-crud", () => ({ useProductsCrud: () => ({ products: shop.products }) }));
+const prices = vi.hoisted(() => ({ shipping: null as GovernorateShippingConfig | null }));
+vi.mock("@/hooks/use-store-shipping", () => ({ useStoreShipping: () => ({ data: prices.shipping }) }));
 // Each line is its key; what it was filled with is read off the spy.
 const lang = vi.hoisted(() => ({ t: vi.fn<(key: string, vars?: Record<string, string | number>) => string>((key) => key) }));
 vi.mock("@/hooks/use-language", () => ({ useLanguage: () => ({ t: lang.t, locale: "ar" }) }));
@@ -514,5 +517,41 @@ describe("create and new", () => {
         await act(async () => { await result.current.handleCreate(); });
         expect(onCreate).toHaveBeenCalledTimes(2);
         expect(onClose).toHaveBeenCalled();
+    });
+});
+
+describe("the delivery a typed order carries", () => {
+    const parcel = { customer_name: "Ali", city: "بغداد", items: [{ product_id: "p1", name: "Shirt", price: 10000, quantity: 1 }] };
+    const form = (initialData: object = parcel) =>
+        renderHook(() => useCreateOrderModel({ open: true, onClose: vi.fn(), onCreate: vi.fn(), initialData })).result;
+
+    beforeEach(() => {
+        prices.shipping = { default_rate: { fee_iqd: 8000 }, rates: { BG: { fee_iqd: 7000 } } };
+    });
+    afterEach(() => {
+        prices.shipping = null;
+    });
+
+    it("offers the shop's own price for the governorate, and moves with it", () => {
+        const m = form();
+        expect(m.current.shopFee).toBe(7000);
+        // Off until the merchant adds it.
+        expect(m.current.total).toBe(10000);
+        act(() => m.current.setIncludeDeliveryFee(true));
+        expect(m.current.total).toBe(17000);
+        act(() => m.current.updateField("city", "البصرة"));
+        expect(m.current.deliveryFee).toBe(8000);
+        expect(m.current.total).toBe(18000);
+    });
+
+    it("keeps the amount the merchant typed when the governorate changes, and starts a new form on the shop's price", () => {
+        const m = form();
+        act(() => m.current.setIncludeDeliveryFee(true));
+        act(() => m.current.setDeliveryFee(3000));
+        act(() => m.current.updateField("city", "البصرة"));
+        expect(m.current.total).toBe(13000);
+        act(() => m.current.handleClearFields());
+        expect(m.current.deliveryFee).toBe(8000);
+        expect(m.current.includeDeliveryFee).toBe(false);
     });
 });

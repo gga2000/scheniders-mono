@@ -98,6 +98,8 @@ const createOrderDraftSchema = z.object({
     form: draftFormSchema,
     discount: z.number(),
     deliveryFee: z.number(),
+    /** The merchant typed the fee; false while it follows the shop's own price. Missing on a draft from before it could. */
+    deliveryFeeTyped: z.boolean().optional(),
     includeDeliveryFee: z.boolean(),
     /** The order date the merchant picked; null when they did not pick one (the order takes the time it is made). */
     pickedCreatedAt: z.string().nullable(),

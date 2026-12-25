@@ -195,6 +195,20 @@ describe("product list", () => {
         expect(nine).toContain("+4 منتج ثاني");
     });
 
+    it("gives product names a second line only while the label has room for it", () => {
+        const items = (n: number) => Array.from({ length: n }, (_, i) => ({ name: `منتج ${i + 1}`, quantity: 1, price: 1000, product_id: `p${i}` }));
+        const plain = { customer_name: "زينب علي", address_details: "الكرادة", notes: "", secondary_phone: undefined };
+        expect(generateDispatchLabelHTML(order({ ...plain, items: items(1) }))).toContain("dl-items dl-two");
+        expect(generateDispatchLabelHTML(order({ ...plain, items: items(4) }))).toContain("dl-items dl-two");
+        // One long block on a label of three products, or five products, and every name keeps to one line.
+        expect(generateDispatchLabelHTML(order({ ...plain, items: items(3), notes: "اتصل قبل" }))).not.toContain("dl-two");
+        expect(generateDispatchLabelHTML(order({ ...plain, items: items(5) }))).not.toContain("dl-two");
+        const full = { warnings: ["glass"], rule: { kind: "check", text: "افحص", subtext: "" }, customerNote: "شكراً" } as const;
+        const busy = order({ ...plain, items: items(1), notes: "اتصل قبل", secondary_phone: "07809876543" });
+        expect(generateDispatchLabelHTML(busy, full)).not.toContain("dl-two");
+        expect(generateDispatchLabelHTML(busy, { ...full, customerNote: "" })).toContain("dl-two");
+    });
+
     // Orders round 2 (#1890): the shop's note on a line, for the packer.
     it("prints a line's note under it, as text", () => {
         const html = generateDispatchLabelHTML(order({ items: [{ name: "قميص", variant_name: "L", quantity: 1, price: 1, note: "الأسود مو الأزرق <b>" }] }));

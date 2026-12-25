@@ -2,7 +2,8 @@
 
 import { useMemo } from "react";
 import { TriangleAlert } from "lucide-react";
-import { governorateFees, feesAtAGlance, useStoreShipping } from "@/components/settings/delivery-fees-summary";
+import { governorateFees, feesAtAGlance } from "@/components/settings/delivery-fees-summary";
+import { useStoreShipping } from "@/hooks/use-store-shipping";
 import { usePlanLimitsList } from "@/hooks/use-billing";
 import { useLanguage } from "@/hooks/use-language";
 import { usePermission } from "@/hooks/use-permission";

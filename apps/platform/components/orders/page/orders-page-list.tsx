@@ -167,7 +167,9 @@ export function OrdersPageList({ m }: { m: OrdersPageModel }) {
                                             type={isFirstRun ? "no-orders" : (filters.status && ['new', 'contacted', 'confirmed', 'delivered', 'rejected'].includes(filters.status) ? filters.status : "all") as "new" | "contacted" | "confirmed" | "delivered" | "rejected" | "all"}
                                             searchQuery={filters.searchQuery}
                                             hasFilters={emptyStateFiltered}
-                                            periodOnly={emptyStatePeriodOnly}
+                                            // The in-transit tab has its own date setting and leaves the page's window out.
+                                            periodOnly={emptyStatePeriodOnly && filters.status !== "in_transit"}
+                                            onShowAllDates={() => setFilters({ ...filters, dateFrom: undefined, dateTo: undefined })}
                                         />
                                     ) : compactView >= 1 && compactGrid ? (
                                         /* PERF-2: the compact grid used to render every filtered

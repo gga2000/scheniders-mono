@@ -4,6 +4,8 @@ import { useState, useRef, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Upload, X, Link, Loader2, Pencil, RefreshCw } from "lucide-react";
 import { uploadProductImage } from "@/lib/upload-product-image";
+import { photoReadyToUpload } from "@/lib/product-photos/ready-to-upload";
+import { UnreadablePhotoError } from "@/lib/product-photos/shrink";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/hooks/use-language";
 import { ContactSupportButton } from "@/components/support/contact-support-button";
@@ -50,13 +52,9 @@ export function ProductImageUpload({ value, onChange, productId, hero = false, o
 
     const uploadFile = async (file: File) => {
         setNeedsSupport(false);
-        if (!file.type.startsWith("image/")) {
+        // Some computers give an iPhone photo no type at all.
+        if (!file.type.startsWith("image/") && !/\.hei[cf]$/i.test(file.name)) {
             setError(t("products.image.notImage"));
-            return;
-        }
-
-        if (file.size > 5 * 1024 * 1024) {
-            setError(t("products.image.tooLarge"));
             return;
         }
 
@@ -64,8 +62,12 @@ export function ProductImageUpload({ value, onChange, productId, hero = false, o
         setError(null);
 
         try {
-            onChange(await uploadProductImage(file, productId));
+            onChange(await uploadProductImage(await photoReadyToUpload(file), productId));
         } catch (err) {
+            if (err instanceof UnreadablePhotoError) {
+                setError(t("products.image.unreadable"));
+                return;
+            }
             console.error("Upload error:", err);
             const bucketMissing = err instanceof Error && err.message.includes("not found");
             setError(
