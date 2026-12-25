@@ -8,6 +8,7 @@
 import { headers } from "next/headers";
 import { getSection, promiseSettingsOf, shownFaqItems, type FaqItemText, type SectionTenant } from "@scheniders/sections";
 import { isBuilderConfig, type LocaleCode, type PageConfig } from "@scheniders/shared";
+import { withRoadNow } from "@scheniders/shared/road-notice";
 import { returnWindowDays, type PromiseSettings } from "@scheniders/shared/service-promises";
 
 /**
@@ -401,7 +402,7 @@ export function faqItemsFromPage(
   locale: LocaleCode,
   tenant: SectionTenant | null | undefined,
 ): { question: string; answer: string }[] {
-  const settings = promiseSettingsOf(tenant);
+  const settings = withRoadNow(promiseSettingsOf(tenant), new Date());
   const out: { question: string; answer: string }[] = [];
   for (const section of page?.sections ?? []) {
     if (section.enabled === false) continue;
