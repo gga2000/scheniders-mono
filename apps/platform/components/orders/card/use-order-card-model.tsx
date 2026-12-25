@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef, useEffect, useMemo } from "react";
+import { useState, useMemo } from "react";
 import { Order, MessageTemplate } from "@/lib/supabase";
 import type { RiskLevel } from "@/lib/fraud-detector";
 import type { OrderRiskData } from "@/lib/customer-trust-risk";
@@ -20,6 +20,7 @@ import type { BlacklistEntry } from "@/hooks/use-order-auxiliary";
 import { useStatusLabel } from "@/hooks/use-status-label";
 import { useAutoSendStatus } from "@/hooks/use-auto-send-status";
 import { useOrderInlineEdit, type InlineEditableField } from "@/hooks/use-order-inline-edit";
+import { useCardPress } from "@/hooks/use-card-press";
 import { orderListTotal } from "@/lib/order-money";
 import { deliveryNote } from "@/lib/orders/delivery-note";
 import { OrderInlineEdit } from "@/components/orders/table/order-inline-edit";
@@ -212,22 +213,17 @@ export function useOrderCardModel(props: OrderCardProps) {
     // now editable here too, through the same component and the same validation,
     // so the two surfaces cannot drift apart.
     //
-    // A click on an editable field is held for 250ms and cancelled by a double
-    // click — the same arrangement the table row uses, and the reason a double
-    // click here does not also open the details modal. What that held click then
-    // does has to match what a click on the card body does, which differs by
-    // layout: the two ultra-compact layouts open the details, the semi-compact
-    // grid card has no body click at all, and the full card opens the details
-    // only when it is not rendered inside a selectable list.
-    const cardBodyOpensDetails =
-        compact === 2 ? true
-            : (compact === 1 && gridMode) ? false
-                : !onToggleSelection;
+    // From a tablet's width up a press anywhere on the card opens the details.
+    // On phones only the ultra-compact cards do that; the others keep the name
+    // and the pencil for it.
+    const press = useCardPress(() => onViewDetails(order));
+    const cardPress = {
+        ...press,
+        onClick: (e: React.MouseEvent<HTMLElement>) => {
+            if (compact === 2 || window.matchMedia("(min-width: 768px)").matches) press.onClick(e);
+        },
+    };
     const inlineEdit = useOrderInlineEdit();
-    const editClickTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-    useEffect(() => () => {
-        if (editClickTimerRef.current) clearTimeout(editClickTimerRef.current);
-    }, []);
 
     const editable = (
         field: InlineEditableField,
@@ -241,7 +237,7 @@ export function useOrderCardModel(props: OrderCardProps) {
          * double click from also opening them, so without it a click on the
          * name text reached nothing and only the padding around it worked.
          */
-        opensDetails: boolean = cardBodyOpensDetails,
+        opensDetails = false,
     ): React.ReactNode => {
         if (inlineEdit.isEditing(order.id, field)) {
             return <OrderInlineEdit orderId={order.id} field={field} value={value} className={className} />;
@@ -251,16 +247,13 @@ export function useOrderCardModel(props: OrderCardProps) {
             // generates no box of its own, it only carries the handlers.
             <span
                 className="contents"
+                // One press waits for a second: two presses edit the field instead of opening the details.
                 onClick={(e) => {
                     e.stopPropagation();
-                    if (editClickTimerRef.current) clearTimeout(editClickTimerRef.current);
-                    if (opensDetails) {
-                        editClickTimerRef.current = setTimeout(() => onViewDetails(order), 250);
-                    }
+                    (opensDetails ? press : cardPress).onClick(e);
                 }}
                 onDoubleClick={(e) => {
                     e.stopPropagation();
-                    if (editClickTimerRef.current) clearTimeout(editClickTimerRef.current);
                     inlineEdit.startEdit(order.id, field);
                 }}
                 title={t("orders.tip.doubleClickEdit")}
@@ -285,7 +278,7 @@ export function useOrderCardModel(props: OrderCardProps) {
     const items = getItemsDisplay(order.items || []);
     const statusAvatarUrl = order.last_status_changed_by_avatar && !failedImageUrls.has(order.last_status_changed_by_avatar) ? order.last_status_changed_by_avatar : null;
 
-    return { actionDock, actualInternalNotes, actualNotes, ageUrgency, archivedOrderCount, blacklistDialogMode, blacklistDialogOpen, blacklistEntry, cardBodyOpensDetails, compact, confirmByHand, customerOrderCount, delivery, discountAmount, duplicateAlert, editClickTimerRef, editable, failedImageUrls, fullAddress, getLayoutId, governorateCode, gridMode, hasDuplicates, hasRefund, inlineEdit, isBlacklisted, isDelivered, isHighPriority, isLoading, isNew, isPinned, isReturn, isSelected, isShopOrder, isUrgent, isVerifiedCustomer, isVirtualized, items, language, linkedOriginalOrder, linkedRefundOrder, listTotal, loadingId, localSearchQuery, markImageFailed, messageTemplates, onAddToBlacklist, onCancelWithReason, onCloneOrder, onContactRecorded, onOpenTemplatePanel, onPrintLabel, onRejectWithReason, onRemoveFromBlacklist, onScreenshot, onShowDuplicates, onSplit, onStatusUpdate, onTogglePin, onToggleReviewed, onToggleSelection, onViewDetails, openWhatsApp, opensMessageWindow, order, orderAge, orderReasonInfo, orderStatusLabel, originalOrderInfo, previousOrder, primaryIsWhatsApp, returnOrderInfo, riskAssessment, riskLevel, scheduledBadgeClass, scheduledLabel, scheduledState, secondaryIsWhatsApp, setBlacklistDialogMode, setBlacklistDialogOpen, setFailedImageUrls, statusAvatarUrl, t, totalBeforeDiscount };
+    return { actionDock, actualInternalNotes, actualNotes, ageUrgency, archivedOrderCount, blacklistDialogMode, blacklistDialogOpen, blacklistEntry, cardPress, compact, confirmByHand, customerOrderCount, delivery, discountAmount, duplicateAlert, editable, failedImageUrls, fullAddress, getLayoutId, governorateCode, gridMode, hasDuplicates, hasRefund, inlineEdit, isBlacklisted, isDelivered, isHighPriority, isLoading, isNew, isPinned, isReturn, isSelected, isShopOrder, isUrgent, isVerifiedCustomer, isVirtualized, items, language, linkedOriginalOrder, linkedRefundOrder, listTotal, loadingId, localSearchQuery, markImageFailed, messageTemplates, onAddToBlacklist, onCancelWithReason, onCloneOrder, onContactRecorded, onOpenTemplatePanel, onPrintLabel, onRejectWithReason, onRemoveFromBlacklist, onScreenshot, onShowDuplicates, onSplit, onStatusUpdate, onTogglePin, onToggleReviewed, onToggleSelection, onViewDetails, openWhatsApp, opensMessageWindow, order, orderAge, orderReasonInfo, orderStatusLabel, originalOrderInfo, previousOrder, primaryIsWhatsApp, returnOrderInfo, riskAssessment, riskLevel, scheduledBadgeClass, scheduledLabel, scheduledState, secondaryIsWhatsApp, setBlacklistDialogMode, setBlacklistDialogOpen, setFailedImageUrls, statusAvatarUrl, t, totalBeforeDiscount };
 }
 
 export type OrderCardModel = ReturnType<typeof useOrderCardModel>;

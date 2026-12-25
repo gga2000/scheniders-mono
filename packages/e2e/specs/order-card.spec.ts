@@ -39,6 +39,24 @@ test("on a small laptop every tool of the toolbar shows, with the side menu fold
     await expect(lastTool).toBeInViewport({ ratio: 1 });
 });
 
+test("a press anywhere on a card opens its order, except the press that closes a menu", async ({ people }) => {
+    const { page, orders } = await ordersPage(people, 1);
+    const card = cardOf(page, orders[0]!);
+    const window = page.getByRole("dialog");
+    const total = (await card.getByText("المبلغ الإجمالي").boundingBox())!;
+    const pressTheTotal = () => page.mouse.click(total.x + total.width / 2, total.y + total.height / 2);
+
+    await card.getByTitle("إجراءات ثانية").click();
+    await expect(page.getByRole("menu")).toBeVisible();
+    await pressTheTotal();
+    await expect(page.getByRole("menu")).toHaveCount(0);
+    await page.waitForTimeout(500); // twice as long as a press on a text waits for a second one
+    await expect(window).toHaveCount(0);
+
+    await pressTheTotal();
+    await expect(window).toBeVisible();
+});
+
 test("cancelling an order says so once, and its undo brings the order back", async ({ people }) => {
     const { page, orders } = await ordersPage(people, 1);
     const [order] = orders;

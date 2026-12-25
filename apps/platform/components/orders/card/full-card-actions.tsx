@@ -47,9 +47,9 @@ export function FullCardActions({ m, footer }: { m: OrderCardModel; footer?: Rea
     const fill = nextStep ? "w-10" : "min-w-10 flex-1";
     const buttons = (
             /* ACTION BUTTONS - Desktop only */
-            <div className={cn(
+            <div data-own-press="" className={cn(
                 // Fixed width (six buttons) so the price column lines up on every card.
-                "hidden md:flex flex-shrink-0 items-center justify-end md:min-w-[280px]",
+                "hidden md:flex flex-shrink-0 items-center justify-end cursor-default md:min-w-[280px]",
                 actionDock
                     ? cn("p-1 gap-1 flex-row", !footer && TRAY)
                     : "gap-2"
@@ -469,7 +469,7 @@ export function FullCardActions({ m, footer }: { m: OrderCardModel; footer?: Rea
     if (!footer) return buttons;
     if (actionDock) {
         return (
-            <div className={cn("hidden md:flex flex-shrink-0 flex-col", TRAY)}>
+            <div data-own-press="" className={cn("hidden md:flex flex-shrink-0 flex-col cursor-default", TRAY)}>
                 {buttons}
                 {footer}
             </div>

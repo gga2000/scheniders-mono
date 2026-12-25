@@ -29,7 +29,7 @@ import { OrderStatusIcon } from "@/components/orders/order-status-icon";
 
 /** Compact level 1 in grid mode: a stacked card with more detail. */
 export function SemiCompactGridCard(props: OrderCardProps) {
-    const { blacklistEntry, delivery, editable, governorateCode, isBlacklisted, isHighPriority, isNew, isPinned, isReturn, isUrgent, items, language, listTotal, localSearchQuery, onCancelWithReason, onOpenTemplatePanel, onRejectWithReason, onStatusUpdate, onViewDetails, openWhatsApp, opensMessageWindow, order, orderStatusLabel, scheduledBadgeClass, scheduledLabel, scheduledState, t } = useOrderCardModel(props);
+    const { blacklistEntry, cardPress, delivery, editable, governorateCode, isBlacklisted, isHighPriority, isNew, isPinned, isReturn, isUrgent, items, language, listTotal, localSearchQuery, onCancelWithReason, onOpenTemplatePanel, onRejectWithReason, onStatusUpdate, onViewDetails, openWhatsApp, opensMessageWindow, order, orderStatusLabel, scheduledBadgeClass, scheduledLabel, scheduledState, t } = useOrderCardModel(props);
     const isValidPhone = validatePhoneDetailed(order.phone).isValid;
     const itemsText = items.length > 0
         ? items.map(i => `${orderItemLabel(i)}${i.quantity > 1 ? ` ×${i.quantity}` : ''}`).join(', ')
@@ -39,8 +39,9 @@ export function SemiCompactGridCard(props: OrderCardProps) {
     return (
         <div className="group relative w-full h-full">
             <div
+                {...cardPress}
                 className={cn(
-                    "relative bg-[var(--card-bg)] rounded-xl shadow-sm hover:shadow-md transition-all duration-200 h-full",
+                    "relative md:cursor-pointer md:[&_button:enabled]:cursor-pointer bg-[var(--card-bg)] rounded-xl shadow-sm hover:shadow-md transition-all duration-200 h-full",
                     "flex flex-col",
                     "border border-[var(--card-border)]/50 overflow-hidden",
                     "hover:border-[var(--secondary)] transition-colors duration-300",
@@ -167,7 +168,7 @@ export function SemiCompactGridCard(props: OrderCardProps) {
                     </div>
 
                     {/* Row 5: Action Buttons */}
-                    <div className="flex items-center gap-1.5 pt-1 border-t border-[var(--card-border)]/30">
+                    <div data-own-press="" className="flex items-center gap-1.5 pt-1 cursor-default border-t border-[var(--card-border)]/30">
                         {/* WhatsApp */}
                         <button
                             type="button"
