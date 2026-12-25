@@ -712,7 +712,7 @@ function ProblemRow({
       ? t("orders.prime.band.editRefused")
       : view.cancelRefusedAt !== null
         ? t("orders.prime.cancelRefused")
-        : (view.stepName ?? view.status);
+        : (view.stepName ?? t("orders.prime.band.sentTitle"));
   // Prime's step name often repeats the kind tag («مؤجل» twice): say it once.
   const what = step === t(`prime.problems.kind.${problem.kind}`) ? null : step;
   const cash = data.cash.get(problem.orderId);

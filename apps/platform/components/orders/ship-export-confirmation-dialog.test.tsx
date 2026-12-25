@@ -66,6 +66,19 @@ beforeEach(() => {
 });
 afterEach(() => vi.useRealTimers());
 
+describe("with nothing ticked", () => {
+    it("asks for ticks and says nothing about how much is loaded", () => {
+        render(
+            <LanguageProvider>
+                <ShipExportConfirmationDialog open onOpenChange={() => {}} orders={orders} currentTab="confirmed" hasSelection={false} ordersAreComplete={false} onConfirmExport={vi.fn()} />
+            </LanguageProvider>,
+        );
+        expect(screen.getByText("ما محدد شي. حدد الطلبات اللي تريد تشحنها.")).toBeTruthy();
+        expect((screen.getByRole("button", { name: "حدد الطلبات أول" }) as HTMLButtonElement).disabled).toBe(true);
+        expect(screen.queryByText(/محمّل بس/)).toBeNull();
+    });
+});
+
 describe("ship export — orders scheduled for a later day", () => {
     it("warns about them and leaves them out by default", () => {
         const { onConfirmExport } = renderDialog();
