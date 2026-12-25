@@ -123,28 +123,25 @@ function campaignRefOf(attribution: unknown): { ids: string[]; name: string | nu
     return { ids, name: clean(a.campaign) };
 }
 
-export interface MatchResult {
-    /** Matched orders per Meta campaign id. */
-    byCampaign: Map<string, number>;
-    /** Ad orders (ad channel set) that no campaign could be matched to. */
-    unmatched: number;
+interface AdOrderRef {
+    ad_channel: string | null;
+    attribution: unknown;
 }
 
 /**
- * Credit each ad order to a Meta campaign. Any Meta id the link carried wins:
- * a campaign id directly, or an ad / ad set id through `linkedIds` (ad or ad
- * set id -> its campaign id, from the ad-level insights). Meta ids are unique
- * across campaigns, ad sets and ads, so whichever slot an id sits in, it can
- * only mean one thing. Otherwise the campaign name from the link is compared
- * with Meta's, ignoring case, spacing and invisible direction marks
- * (LightFunnels orders). An order with none of these, or a name Meta does not
- * know, is counted as unmatched instead of being guessed onto a campaign.
+ * Names the Meta campaign an ad order came from. Any Meta id the link carried
+ * wins: a campaign id directly, or an ad / ad set id through `linkedIds` (ad
+ * or ad set id -> its campaign id, from the ad-level insights). Meta ids are
+ * unique across campaigns, ad sets and ads, so whichever slot an id sits in,
+ * it can only mean one thing. Otherwise the campaign name from the link is
+ * compared with Meta's, ignoring case, spacing and invisible direction marks
+ * (LightFunnels orders). Null for an order with none of these, or a name Meta
+ * does not know: it is not guessed onto a campaign.
  */
-export function matchOrdersToCampaigns(
+export function campaignMatcher(
     campaigns: ReadonlyArray<{ campaignId: string; campaignName: string }>,
-    orders: ReadonlyArray<{ ad_channel: string | null; attribution: unknown }>,
     linkedIds: Readonly<Record<string, string>> = {},
-): MatchResult {
+): (order: AdOrderRef) => string | null {
     // U+200E/U+200F/U+061C are direction marks Meta keeps around Arabic names.
     const norm = (v: string) => v.replace(/[\u200e\u200f\u061c]/g, "").trim().replace(/\s+/g, " ").toLowerCase();
     const ids = new Set(campaigns.map((c) => c.campaignId));
@@ -155,22 +152,38 @@ export function matchOrdersToCampaigns(
         if (byName.has(key) && byName.get(key) !== c.campaignId) ambiguous.add(key);
         byName.set(key, c.campaignId);
     }
+    return (order) => {
+        if (!order.ad_channel) return null;
+        const ref = campaignRefOf(order.attribution);
+        for (const id of ref.ids) {
+            if (ids.has(id)) return id;
+            const above = linkedIds[id];
+            if (above && ids.has(above)) return above;
+        }
+        const key = ref.name ? norm(ref.name) : null;
+        return key !== null && !ambiguous.has(key) ? (byName.get(key) ?? null) : null;
+    };
+}
 
+export interface MatchResult {
+    /** Matched orders per Meta campaign id. */
+    byCampaign: Map<string, number>;
+    /** Ad orders (ad channel set) that no campaign could be matched to. */
+    unmatched: number;
+}
+
+/** How many ad orders each campaign brought, and how many match none (campaignMatcher). */
+export function matchOrdersToCampaigns(
+    campaigns: ReadonlyArray<{ campaignId: string; campaignName: string }>,
+    orders: readonly AdOrderRef[],
+    linkedIds: Readonly<Record<string, string>> = {},
+): MatchResult {
+    const campaignOf = campaignMatcher(campaigns, linkedIds);
     const byCampaign = new Map<string, number>();
     let unmatched = 0;
     for (const o of orders) {
         if (!o.ad_channel) continue;
-        const ref = campaignRefOf(o.attribution);
-        let target: string | undefined;
-        for (const id of ref.ids) {
-            if (ids.has(id)) target = id;
-            else if (linkedIds[id] && ids.has(linkedIds[id])) target = linkedIds[id];
-            if (target) break;
-        }
-        if (!target && ref.name) {
-            const key = norm(ref.name);
-            if (!ambiguous.has(key)) target = byName.get(key);
-        }
+        const target = campaignOf(o);
         if (target) byCampaign.set(target, (byCampaign.get(target) ?? 0) + 1);
         else unmatched++;
     }
@@ -180,8 +193,8 @@ export function matchOrdersToCampaigns(
 /**
  * The most one delivered order can cost in ads before it loses money: profit before
  * marketing (net profit plus every marketing expense) per delivered order. Store-wide
- * average, because campaigns are not tied to products. Null with nothing delivered
- * or when orders earn nothing before ads.
+ * average; an ad that knows its product has its own limit (lib/ads-products.ts). Null
+ * with nothing delivered or when orders earn nothing before ads.
  */
 export function breakEvenCostPerDelivered(netProfit: number, marketingCost: number, deliveredOrders: number): number | null {
     if (deliveredOrders <= 0) return null;

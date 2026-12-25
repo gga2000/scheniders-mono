@@ -16,9 +16,10 @@ import { SchneidersProductCard } from "@/components/schneiders/product-card";
 import { ScribbleHeading } from "@/components/schneiders/primitives";
 import { buildRuntimeContext, pickV2Page } from "@/lib/storefront-runtime";
 import { V2ProductPage } from "@/components/v2-product-page";
-import { getStorefrontBase, metaDescription, storeDisplayName, storeOgImage } from "@/lib/seo";
+import { getStorefrontBase, metaDescription, storeDisplayName } from "@/lib/seo";
 import { shareCard } from "@/lib/share-card";
-import { productSharePicture, storeSharePicture } from "@/lib/share-picture";
+import { storeCardPicture } from "@/lib/made-share-picture";
+import { productSharePicture } from "@/lib/share-picture";
 import { storeOffersOn } from "@/lib/offer-gate";
 import { optionalPart } from "@/lib/catalog-lookup";
 import { liveStoreExamples } from "@/lib/example-products";
@@ -64,7 +65,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       description,
       url: productUrl,
       picture:
-        productSharePicture(baseUrl, product) ?? storeSharePicture(baseUrl, storeOgImage(tenant)),
+        productSharePicture(baseUrl, product) ?? (await storeCardPicture(tenant, baseUrl)),
     }),
   };
 }

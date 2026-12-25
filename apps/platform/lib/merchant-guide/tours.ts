@@ -263,14 +263,26 @@ export function onTourPage(pathname: string, path: string): boolean {
     return pathname === path;
 }
 
+/** The scene across the top of a tour's offer: public/onboarding/tour-<id>.mp4, one of its own for each tour. */
+export function tourFilm(id: TourPhaseId): string {
+    return `tour-${id}`;
+}
+
 /** The phase to offer on this page, if any: available, never started, offer not dismissed. */
+/**
+ * The order tours are offered in. Only the store editor offers two (the look
+ * and the delivery prices): the look comes first there, since the editor
+ * opens on it (audit, 25 Dec). The list in «دليلك» keeps TOUR_PHASES' order.
+ */
+const OFFER_ORDER: readonly TourPhase[] = [...TOUR_PHASES.filter((p) => p.id === "look"), ...TOUR_PHASES.filter((p) => p.id !== "look")];
+
 export function tourOfferFor(
     pathname: string,
     records: Partial<Record<TourPhaseId, TourRecord>>,
     facts: GuideShopFacts,
 ): TourPhase | null {
     return (
-        TOUR_PHASES.find((p) => {
+        OFFER_ORDER.find((p) => {
             const r = records[p.id];
             return onTourPage(pathname, p.offerOn) && phaseAvailable(p, facts) && !r?.started_at && !r?.later_at && !r?.done_at;
         }) ?? null

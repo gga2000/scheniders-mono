@@ -148,11 +148,25 @@ export interface AdStat {
     /** Purchases Meta reported. */
     results: number;
     fatigued: boolean;
+    /** Costs more than its product can pay (lib/ads-products.ts), so it is never one to spend more on. */
+    losing: boolean;
+}
+
+/** The running ad that lost the most, against its own product's limit. */
+export interface LosingAd {
+    name: string;
+    product: string | null;
+    /** What one order cost; null when no order of it was seen. */
+    cost: number | null;
+    limit: number;
+    spendIqd: number;
 }
 
 export type AdsTip =
     | { kind: "restart"; lastSpendDay: string; ordersBefore: number | null }
     | { kind: "overspend"; costPerDelivered: number; breakEven: number }
+    | { kind: "losing"; ad: LosingAd & { cost: number } }
+    | { kind: "silent"; name: string; spendIqd: number }
     | { kind: "best"; name: string; results: number; costPerResult: number }
     | { kind: "cheap"; name: string; costPerResult: number; spendIqd: number }
     | { kind: "tired"; name: string };
@@ -171,6 +185,7 @@ export function adsTips(input: {
     ordersBefore: number | null;
     profit: ProfitReading;
     ads: readonly AdStat[];
+    losing: LosingAd | null;
 }): AdsTip[] {
     const tips: AdsTip[] = [];
     if (input.stopped) tips.push({ kind: "restart", lastSpendDay: input.stopped.lastSpendDay, ordersBefore: input.ordersBefore });
@@ -179,15 +194,20 @@ export function adsTips(input: {
         tips.push({ kind: "overspend", costPerDelivered: profit.costPerDelivered, breakEven: profit.breakEven });
     }
 
+    if (input.losing) {
+        const { cost, name, spendIqd } = input.losing;
+        tips.push(cost === null ? { kind: "silent", name, spendIqd } : { kind: "losing", ad: { ...input.losing, cost } });
+    }
+
     const totalSpend = input.ads.reduce((t, a) => t + a.spendIqd, 0);
     const totalResults = input.ads.reduce((t, a) => t + a.results, 0);
-    const best = [...input.ads].filter((a) => a.results >= BEST_MIN_RESULTS).sort((a, b) => b.results - a.results || a.spendIqd - b.spendIqd)[0];
+    const best = input.ads.filter((a) => !a.losing && a.results >= BEST_MIN_RESULTS).sort((a, b) => b.results - a.results || a.spendIqd - b.spendIqd)[0];
     if (best) tips.push({ kind: "best", name: best.name, results: best.results, costPerResult: Math.round(best.spendIqd / best.results) });
 
     if (totalResults > 0 && totalSpend > 0) {
         const average = totalSpend / totalResults;
         const cheap = input.ads
-            .filter((a) => a.id !== best?.id && a.results >= CHEAP_MIN_RESULTS)
+            .filter((a) => a.id !== best?.id && !a.losing && a.results >= CHEAP_MIN_RESULTS)
             .filter((a) => a.spendIqd / a.results <= average * CHEAP_MAX_OF_AVERAGE && a.spendIqd / totalSpend < CHEAP_MAX_SPEND_SHARE)
             .sort((a, b) => a.spendIqd / a.results - b.spendIqd / b.results)[0];
         if (cheap) tips.push({ kind: "cheap", name: cheap.name, costPerResult: Math.round(cheap.spendIqd / cheap.results), spendIqd: Math.round(cheap.spendIqd) });
