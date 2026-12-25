@@ -14,8 +14,8 @@ export const TRAY_HERO_CSS = `
 .t4th-words p{font-size:1.125rem;font-weight:600;line-height:1.6;text-wrap:balance}
 .t4th-plate{position:relative;min-height:calc(var(--tray)/2 + 5.5rem);pointer-events:none}
 .t4th-tray{position:absolute;top:0;left:50%;width:var(--tray);aspect-ratio:1;translate:-50% 0}
-.t4th-spin{position:absolute;inset:0;filter:drop-shadow(0 1.5rem 1.6rem color-mix(in srgb,var(--bk-ink) 45%,transparent))}
-.t4th-cta{position:absolute;z-index:1;top:calc(var(--tray)/2);left:50%;translate:-50% -50%;display:grid;place-items:center;width:8.75rem;height:8.75rem;border-radius:50%;background:var(--bk-primary);color:var(--bk-secondary);font-family:var(--bk-font-display);font-weight:800;font-size:min(1.5rem,max(1rem,6.5rem*2.4/var(--len,1)));line-height:1.15;padding:1rem;text-align:center;text-wrap:balance;transition:scale .35s cubic-bezier(.2,.8,.2,1);pointer-events:auto}
+.t4th-spin{position:absolute;inset:0;filter:drop-shadow(0 1.5rem 1.6rem color-mix(in srgb,var(--bk-dark) 45%,transparent))}
+.t4th-cta{position:absolute;z-index:1;top:calc(var(--tray)/2);left:50%;translate:-50% -50%;display:grid;place-items:center;width:8.75rem;height:8.75rem;border-radius:50%;background:var(--bk-primary);color:var(--bk-secondary-on-primary);font-family:var(--bk-font-display);font-weight:800;font-size:min(1.5rem,max(1rem,6.5rem*2.4/var(--len,1)));line-height:1.15;padding:1rem;text-align:center;text-wrap:balance;transition:scale .35s cubic-bezier(.2,.8,.2,1);pointer-events:auto}
 .t4th-cta:hover{scale:1.06}.t4th-cta:active{scale:.96}
 @supports (animation-timeline:scroll()){@media (prefers-reduced-motion:no-preference){.t4th-spin{animation:t4th-spin linear both;animation-timeline:scroll(root);animation-range:0 120vh}}}
 [data-bk-motion=reduce] .t4th-spin{animation:none}

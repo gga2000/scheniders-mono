@@ -2,7 +2,7 @@
 // blue; the worlds, the products and the gold moon are cut from coloured
 // paper and photographed, and one heavy modern face carries the words.
 import { DAFTAR_CARD_CSS, daftarAcross } from "./card.styles";
-import { INK, NIGHT, PAPER } from "./tones";
+import { GLOW, INK, NIGHT, PAPER } from "./tones";
 import { LONE_CHILD } from "../shell/base.styles";
 import { titleSize } from "../shell/title-size";
 
@@ -27,7 +27,7 @@ ${LOOSE} .t4n-shot{border-radius:0}
 ${LOOSE} .t4n-card h3{margin-top:1rem;padding-inline:1.15rem;font-weight:600;font-size:1.0625rem}
 ${LOOSE} .t4n-price{padding-inline:1.15rem;padding-bottom:1.15rem;font-size:1.75rem}
 ${LOOSE} .t4n-price s{flex-basis:100%}
-${LOOSE} .t4n-act{--bk-primary:var(--t4n-gold);top:auto;bottom:1.1rem;inset-inline-end:1rem}
+${LOOSE} .t4n-act{--bk-primary:var(--t4n-gold);--bk-on-primary:var(--t4n-on-gold);top:auto;bottom:1.1rem;inset-inline-end:1rem}
 @media (min-width:900px){${LOOSE} .t4n-grid{--w:min(24rem,calc(100vw/(var(--pages)*var(--f))));padding:1rem 0 6rem;justify-content:safe center}${LOOSE} .t4n-heading{margin-inline:calc(50% - 50vw + 2.75rem)}${LOOSE} .t4n-grid:has(>:nth-child(4):last-child){--pages:4}}
 `;
 
@@ -48,11 +48,11 @@ export const DAFTAR_CSS = `${DAFTAR_CARD_CSS}
 .t4n-ribbon[data-full]{height:6.4rem}
 .t4n-ribbon[data-bump]{height:7.1rem}
 .t4n-ribbon b{font-family:var(--bk-font-display);font-weight:900;font-size:1.25rem;line-height:1.3;font-variant-numeric:tabular-nums}
-@media (min-width:900px){.t4n-bar{height:5rem;padding-inline:2.25rem;gap:.35rem}.t4n-bar .t4n-mark{--t4-bar:38rem;font-size:1.9rem;margin-inline:.5rem 2.5rem}.t4n-links{display:flex;flex:1;gap:1.9rem;font-weight:600}.t4n-links a{display:inline-flex;align-items:center;min-height:2.75rem;white-space:nowrap}.t4n-links a:hover{color:var(--bk-primary)}.t4n-ribbon{width:3.75rem;height:6.25rem;padding-top:1.6rem}.t4n-ribbon[data-full]{height:7.75rem}.t4n-ribbon[data-bump]{height:8.4rem}}
-.t4n-menu{background:${NIGHT};color:var(--bk-ink)}
+@media (min-width:900px){.t4n-bar{height:5rem;padding-inline:2.25rem;gap:.35rem}.t4n-bar .t4n-mark{--t4-bar:38rem;font-size:1.9rem;margin-inline:.5rem 2.5rem}.t4n-links{display:flex;flex:1;gap:1.9rem;font-weight:600}.t4n-links a{display:inline-flex;align-items:center;min-height:2.75rem;white-space:nowrap}.t4n-links a:hover{color:var(--bk-primary-text)}.t4n-ribbon{width:3.75rem;height:6.25rem;padding-top:1.6rem}.t4n-ribbon[data-full]{height:7.75rem}.t4n-ribbon[data-bump]{height:8.4rem}}
+.t4n-menu{background:${NIGHT};color:var(--bk-light)}
 .t4n-menu .t4-menu-name{font-weight:900;font-size:1.5rem}
 .t4n-menu .t4-menu-cats a{font-weight:900;font-size:clamp(2.2rem,10.5vw,3.25rem);min-height:4.75rem;gap:1rem}
-.t4n-menu .t4-menu-cats a:hover{color:var(--bk-primary)}
+.t4n-menu .t4-menu-cats a:hover{color:${GLOW}}
 .t4n-menu .t4-menu-photo{width:3.4rem;height:4.25rem;border-radius:.6rem}
 
 .t4n-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.9rem .8rem;padding-bottom:4rem}
@@ -62,7 +62,7 @@ export const DAFTAR_CSS = `${DAFTAR_CARD_CSS}
 @media (min-width:900px){.t4n-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:3rem 1.5rem;padding-bottom:7rem}.t4n-heading{padding:7rem 0 2.5rem}.t4n-card h3{font-size:1.125rem}.t4n-price{font-size:1.8rem}}
 ${LONE}{grid-template-columns:minmax(0,46rem)}${daftarAcross(LONE)}
 ${STRIP}
-.t4n-foot{background:${NIGHT};color:var(--bk-ink);padding:3.5rem 1.25rem calc(1.75rem + env(safe-area-inset-bottom,0px))}
+.t4n-foot{background:${NIGHT};color:var(--bk-light);padding:3.5rem 1.25rem calc(1.75rem + env(safe-area-inset-bottom,0px))}
 .t4n-foot-in{max-width:80rem;margin-inline:auto}
 .t4n-foot h2{font-family:var(--bk-font-display);font-weight:900;--t4-foot:clamp(3.4rem,17vw,11rem);line-height:1.2;text-wrap:balance}
 .t4n-foot-say{font-size:1.125rem;line-height:1.75}
@@ -72,7 +72,7 @@ ${STRIP}
 .t4n-foot-cols>:nth-child(3):last-child{grid-column:1/-1}
 .t4n-foot-cols h3{font-family:var(--bk-font-display);font-weight:900;font-size:1.25rem;line-height:1.6}
 .t4n-foot-cols a{display:flex;align-items:center;min-height:2.75rem;opacity:.86}
-.t4n-foot a:hover{opacity:1;color:var(--bk-primary)}
+.t4n-foot a:hover{opacity:1;color:${GLOW}}
 .t4n-foot-rights{margin-top:1.75rem;font-size:.875rem;opacity:.8}
 @media (min-width:900px){.t4n-foot{padding:5.5rem 2.25rem 2.25rem}.t4n-foot-cols{grid-template-columns:repeat(3,1fr);margin-top:3rem}.t4n-foot-cols>:nth-child(3):last-child{grid-column:auto}}
 @media (prefers-reduced-motion:reduce){.t4n-ribbon{transition:none}}

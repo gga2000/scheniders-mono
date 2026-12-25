@@ -8,7 +8,7 @@ export const MENU_CSS = `
 .t4-menu-top button{width:2.75rem;height:2.75rem;display:grid;place-items:center}
 .t4-menu-body{flex:1;display:flex;flex-direction:column;justify-content:center;gap:2rem;padding-block:1.5rem}
 .t4-menu-cats a{display:flex;align-items:center;gap:.75rem;min-height:3.5rem;font-family:var(--bk-font-display);font-size:clamp(1.9rem,8.4vw,3.25rem);font-weight:700;line-height:1.35}
-.t4-menu-cats bdi{font-size:.85rem;font-weight:500;opacity:.82;font-variant-numeric:tabular-nums}
+.t4-menu-cats bdi{font-size:.85rem;font-weight:500;opacity:.94;font-variant-numeric:tabular-nums}
 .t4-menu-photo{position:relative;width:3.25rem;height:3.25rem;flex:none;overflow:hidden;border-radius:50%}
 .t4-menu-links{display:flex;flex-wrap:wrap;gap:.25rem 1.5rem}
 .t4-menu-links a{display:inline-flex;align-items:center;min-height:2.75rem;font-size:1.0625rem;font-weight:500}

@@ -6,7 +6,8 @@ import { titleSize } from "../shell/title-size";
 // little lower, so the fruit stays under the words; from a small tablet on,
 // and on a phone held sideways, the wide photo and centred words take over.
 export const BASKET_LIST_CSS = `
-.t4bl{position:relative;isolation:isolate;display:flex;flex-direction:column;min-height:min(100svh,54rem);margin-top:-4.75rem;padding:6.5rem 1.25rem 46vw;background:var(--bk-accent);color:var(--bk-ink)}
+.t4bl{--on:var(--bk-words-on-accent);--on-small:var(--on);position:relative;isolation:isolate;display:flex;flex-direction:column;min-height:min(100svh,54rem);margin-top:-4.75rem;padding:6.5rem 1.25rem 46vw;background:var(--bk-accent);color:var(--on)}
+.t4bl:has(>.t4bl-photo){--on:color-mix(in srgb,var(--bk-dark) 80%,black);--on-small:color-mix(in srgb,var(--bk-dark) 50%,black)}
 .t4bl-photo{position:absolute;inset:0 0 calc(-1*clamp(0px,(46rem - 100svh)/1.7,4.5rem));z-index:-1}
 .t4bl-photo img{object-position:50% 100%}
 .t4bl-photo .t4bl-wide{display:none}
@@ -15,9 +16,9 @@ export const BASKET_LIST_CSS = `
 .t4bl-new{display:flex;align-items:center;gap:.25rem;min-height:3.8rem;padding-inline:1.35rem .45rem}
 .t4bl-new input{flex:1;min-width:0;min-height:3.8rem;background:none;border:0;outline:0;font-size:1.0625rem;font-weight:500;color:inherit}
 .t4bl-new input::placeholder{color:var(--bk-ink-soft)}
-.t4bl-sheet:focus-within{outline:3px solid var(--bk-ink);outline-offset:3px}
+.t4bl-sheet:focus-within{outline:3px solid var(--on);outline-offset:3px}
 .t4bl-new button{display:grid;place-items:center;flex:none;width:2.95rem;height:2.95rem;border-radius:50%;background:var(--bk-ink);color:var(--bk-surface)}
-.t4bl-tries{display:flex;flex-wrap:wrap;gap:0 1.25rem;margin-top:.5rem;padding-inline:.35rem;color:color-mix(in srgb,var(--bk-ink) 70%,black)}
+.t4bl-tries{display:flex;flex-wrap:wrap;gap:0 1.25rem;margin-top:.5rem;padding-inline:.35rem;color:var(--on-small)}
 .t4bl-tries button{display:inline-flex;align-items:center;gap:.2rem;min-height:2.75rem;font-weight:700;font-size:1.0625rem}
 .t4bl-lines{padding:.6rem .6rem 0}
 .t4bl-line{display:flex;align-items:center;gap:.7rem;min-height:3.9rem;padding-inline-end:.75rem;animation:t4bl-in .35s cubic-bezier(.2,.8,.2,1)}

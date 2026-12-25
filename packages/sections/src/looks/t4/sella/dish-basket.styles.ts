@@ -3,7 +3,7 @@ import { titleSize } from "../shell/title-size";
 // The table: one cloth in window light, the dish in the middle of it and
 // what goes in it on a sheet laid over its edge.
 export const DISH_BASKET_CSS = `
-.t4di{position:relative;isolation:isolate;overflow:clip;background:#3a1329;color:var(--bk-surface);border-radius:2.25rem 2.25rem 0 0;margin-top:-2.25rem}
+.t4di{position:relative;isolation:isolate;overflow:clip;background:#3a1329;color:var(--bk-light);border-radius:2.25rem 2.25rem 0 0;margin-top:-2.25rem}
 .t4di-cloth{position:absolute;inset:0;z-index:-1}
 .t4di-cloth img{object-position:50% 0}
 .t4di-cloth .t4di-wide{display:none}
@@ -12,7 +12,7 @@ export const DISH_BASKET_CSS = `
 .t4di-tabs{display:flex;gap:1.5rem;overflow-x:auto;padding-inline:1.25rem;margin-top:.35rem;scrollbar-width:none}
 .t4di-tabs::-webkit-scrollbar{display:none}
 .t4di-tabs button{flex:none;min-height:3rem;font-weight:700;font-size:1.1875rem;opacity:.66;transition:opacity .25s,color .25s}
-.t4di-tabs button[aria-pressed=true]{color:var(--bk-secondary);opacity:1}
+.t4di-tabs button[aria-pressed=true]{color:#ffb514;opacity:1}
 .t4di-plate{position:relative;width:min(94vw,26rem);aspect-ratio:1;margin:1rem auto -5.5rem;filter:drop-shadow(1.1rem 1.6rem 1.3rem rgb(0 0 0/.55));animation:t4di-roll .8s cubic-bezier(.16,1,.3,1)}
 .t4di-list{position:relative;margin-inline:.75rem;border-radius:1.9rem;background:var(--bk-surface);color:var(--bk-ink);padding:.75rem .45rem .45rem}
 .t4di-list h3{padding:.5rem .8rem 0;font-family:var(--bk-font-display);font-weight:900;font-size:1.75rem;line-height:1.4}

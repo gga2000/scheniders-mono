@@ -9,13 +9,14 @@ export const DOILY_STEPS_CSS = `
 .t4ds li:nth-child(odd){justify-self:start;z-index:1}
 .t4ds li:nth-child(even){justify-self:end;color:var(--bk-secondary);z-index:2}
 .t4ds li:nth-child(3n){color:var(--bk-primary)}
-.t4ds svg{position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 .8rem .9rem color-mix(in srgb,var(--bk-ink) 26%,transparent))}
+.t4ds svg{position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 .8rem .9rem color-mix(in srgb,var(--bk-dark) 26%,transparent))}
 .t4ds li>*{position:relative}
 .t4ds li>svg{position:absolute}
-.t4ds li>:not(svg){color:var(--bk-primary)}
-.t4ds li:nth-child(3n)>:not(svg){color:var(--bk-surface-alt)}
+.t4ds li>:not(svg){color:var(--bk-primary-text)}
+.t4ds li:nth-child(even)>:not(svg){color:var(--bk-primary-on-secondary)}
+.t4ds li:nth-child(3n)>:not(svg){color:var(--bk-surface-alt-on-primary)}
 .t4ds li>b{font-family:var(--bk-font-display);font-weight:800;font-size:3.6rem;line-height:1}
-.t4ds li:nth-child(3n)>b{color:var(--bk-secondary)}
+.t4ds li:nth-child(3n)>b{color:var(--bk-secondary-on-primary)}
 .t4ds h3{font-family:var(--bk-font-display);font-weight:800;font-size:1.5rem;line-height:1.3;max-width:12rem;text-wrap:balance}
 .t4ds p{margin-top:.2rem;font-size:.9688rem;font-weight:500;line-height:1.6;max-width:11.5rem;text-wrap:balance}
 @supports (animation-timeline:view()){@media (prefers-reduced-motion:no-preference){.t4ds svg{animation:t4ds-turn linear both;animation-timeline:view()}}}

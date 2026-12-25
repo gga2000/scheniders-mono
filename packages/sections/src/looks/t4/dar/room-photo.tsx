@@ -6,7 +6,7 @@ import { isOptimizableImageHost } from "../../../helpers/image";
  *  opens the page; one the shopper is about to walk into comes ahead. */
 export function RoomPhoto({ tall, wide, alt, turn }: { tall: string; wide: string; alt: string; turn: "first" | "next" | "later" }) {
   const main = tall || wide;
-  if (!main) return <div className="t4rw-blank" />;
+  if (!main) return null;
   const common = { alt, sizes: "100vw", width: 1080, height: 1440 };
   const { props: img } = getImageProps({ ...common, src: main, priority: turn === "first", loading: turn === "next" ? "eager" : undefined, unoptimized: !isOptimizableImageHost(main) });
   const { props: big } = getImageProps({

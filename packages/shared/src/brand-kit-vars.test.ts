@@ -33,6 +33,7 @@ describe("buildBrandKitVars — default snapshot", () => {
         "--bk-border-thickness-bold": "4px",
         "--bk-danger": "#ef4444",
         "--bk-danger-text": "#be3a3a",
+        "--bk-dark": "#1a1a1a",
         "--bk-decor-a": "#f2e4b0",
         "--bk-decor-b": "#d2f2b0",
         "--bk-decor-c": "#b8b0f2",
@@ -41,6 +42,8 @@ describe("buildBrandKitVars — default snapshot", () => {
         "--bk-duration-drift": "22000ms",
         "--bk-duration-fast": "150ms",
         "--bk-duration-reveal": "700ms",
+        "--bk-field": "#fffefc",
+        "--bk-field-bare": "#f4ece2",
         "--bk-field-border": "var(--bk-border-thickness) solid var(--bk-ink)",
         "--bk-focus-ring": "rgb(255 90 138 / 0.5)",
         "--bk-font-body": "var(--font-dm-sans, 'DM Sans'), var(--font-dm-sans, 'DM Sans'), var(--font-noto-arabic, 'Noto Sans Arabic'), sans-serif",
@@ -54,6 +57,7 @@ describe("buildBrandKitVars — default snapshot", () => {
         "--bk-ink-on-primary": "#1a1a1a",
         "--bk-ink-on-success": "#1a1a1a",
         "--bk-ink-soft": "rgb(26 26 26 / 0.7)",
+        "--bk-light": "#fff7ed",
         "--bk-motion": "auto",
         "--bk-on-accent": "#1a1a1a",
         "--bk-on-decor": "#463a0b",
@@ -65,6 +69,7 @@ describe("buildBrandKitVars — default snapshot", () => {
         "--bk-primary-display": "#e6537e",
         "--bk-primary-hover": "#e8547f",
         "--bk-primary-on-ink": "#ff5a8a",
+        "--bk-primary-on-secondary": "#1a1a1a",
         "--bk-primary-soft": "rgb(255 90 138 / 0.12)",
         "--bk-primary-text": "#1a1a1a",
         "--bk-radius-card": "16px",
@@ -73,13 +78,18 @@ describe("buildBrandKitVars — default snapshot", () => {
         "--bk-scale-base": "1rem",
         "--bk-scale-leading": "1.55",
         "--bk-secondary": "#7cf0bd",
+        "--bk-secondary-on-ink": "#7cf0bd",
+        "--bk-secondary-on-primary": "#1a1a1a",
         "--bk-shadow-button": "2px 2px 0px 0px var(--bk-ink)",
         "--bk-shadow-card": "4px 4px 0px 0px var(--bk-ink)",
         "--bk-success": "#7cf0bd",
         "--bk-success-text": "#467a63",
         "--bk-surface": "#fff7ed",
         "--bk-surface-alt": "#ffffff",
+        "--bk-surface-alt-on-primary": "#1a1a1a",
         "--bk-wedge-multiplier": "1",
+        "--bk-words-on-accent": "#1a1a1a",
+        "--bk-words-on-secondary": "#1a1a1a",
       }
     `);
   });
@@ -522,6 +532,66 @@ describe("text on coloured blocks, and the main colour as text", () => {
     const deep = withColors({ success: "#1f5d3a", danger: "#8f1d14", surface: "#ffffff", surface_alt: "#fafafa", ink: "#111111" });
     expect(deep["--bk-success-text"]).toBe("#1f5d3a");
     expect(deep["--bk-danger-text"]).toBe("#8f1d14");
+  });
+});
+
+describe("one of the kit's colours on another, words over a photo, and an empty field", () => {
+  type Colors = Partial<BrandKit["colors"]>;
+  const varsOf = (colors: Colors): Record<string, string> =>
+    buildBrandKitVars({ ...EMPTY_BRAND_KIT, colors: { ...EMPTY_BRAND_KIT.colors, ...colors } });
+  const plum: Colors = { primary: "#3b0d1a", secondary: "#f5a11a", accent: "#7a1f2b", surface: "#c6d68f", surface_alt: "#e6efc4", ink: "#2b0a12" };
+  const KITS: Record<string, Colors> = {
+    plum,
+    "a yellow main colour": { ...plum, primary: "#ffd400" },
+    "a white main colour": { ...plum, primary: "#ffffff" },
+    "middle greys": { primary: "#7b7b7b", secondary: "#808080", accent: "#777777" },
+    "white cards on a pale page": { primary: "#1d4ed8", secondary: "#bfdbfe", accent: "#f59e0b", surface: "#f8fafc", surface_alt: "#ffffff", ink: "#0f172a" },
+    "a dark kit": { primary: "#d6dce4", secondary: "#878e98", accent: "#eceef1", surface: "#141619", surface_alt: "#1d2126", ink: "#eceef1" },
+    "white ink on blue": { primary: "#ffc72c", secondary: "#003a9e", accent: "#ffc72c", surface: "#004cc7", surface_alt: "#003a9e", ink: "#ffffff" },
+  };
+  const each = Object.keys(KITS);
+
+  it("keeps the kit's own colour where it reads, else gives the block's own words", () => {
+    expect(varsOf(plum)["--bk-secondary-on-primary"]).toBe("#f5a11a");
+    expect(varsOf(plum)["--bk-surface-alt-on-primary"]).toBe("#e6efc4");
+    const yellow = varsOf({ ...plum, primary: "#ffd400" });
+    expect(yellow["--bk-secondary-on-primary"]).toBe(yellow["--bk-on-primary"]);
+    expect(yellow["--bk-primary-on-secondary"]).toBe(yellow["--bk-words-on-secondary"]);
+  });
+
+  it.each(each)("every pair reads: %s", (kit) => {
+    const v = varsOf(KITS[kit]);
+    const pairs: [string, string][] = [
+      ["--bk-words-on-secondary", "--bk-secondary"],
+      ["--bk-words-on-accent", "--bk-accent"],
+      ["--bk-secondary-on-primary", "--bk-primary"],
+      ["--bk-surface-alt-on-primary", "--bk-primary"],
+      ["--bk-primary-on-secondary", "--bk-secondary"],
+      ["--bk-secondary-on-ink", "--bk-ink"],
+    ];
+    for (const [words, block] of pairs) {
+      expect(hexContrast(v[words], v[block]), `${words} on ${block}`).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it.each(each)("words over a photo stay light on its dark wall and dark on its light one: %s", (kit) => {
+    const v = varsOf(KITS[kit]);
+    expect(hexContrast(v["--bk-light"], "#000000")).toBeGreaterThanOrEqual(12);
+    expect(hexContrast(v["--bk-dark"], "#ffffff")).toBeGreaterThanOrEqual(12);
+  });
+
+  it.each(each)("what is typed in a field reads, and a field without an edge shows on its card: %s", (kit) => {
+    const v = varsOf(KITS[kit]);
+    for (const field of ["--bk-field", "--bk-field-bare"]) {
+      expect(hexContrast(v["--bk-ink"], v[field]), field).toBeGreaterThanOrEqual(7);
+    }
+    expect(hexContrast(v["--bk-field-bare"], v["--bk-surface-alt"])).toBeGreaterThanOrEqual(1.08);
+  });
+
+  it("deepens a field without an edge only where its card is as pale as the field", () => {
+    expect(varsOf(plum)["--bk-field-bare"]).toBe(varsOf(plum)["--bk-field"]);
+    const white = varsOf(KITS["white cards on a pale page"]);
+    expect(white["--bk-field-bare"]).not.toBe(white["--bk-field"]);
   });
 });
 

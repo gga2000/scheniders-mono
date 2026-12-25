@@ -6,16 +6,16 @@ import { titleSize } from "../shell/title-size";
 export const ROOM_WALK_CSS = `
 .t4rw{position:relative;--taken:13.25rem;--fit:calc((100svh - var(--taken))/3.36)}
 .t4rw-stage{position:sticky;top:0;height:100svh;overflow:hidden;background:var(--bk-surface-alt)}
-.t4rw-room{position:absolute;inset:0;color:var(--bk-ink);--p:0}
-.t4rw-room{background:var(--bk-surface-alt)}
-.t4rw-room[data-wall=dark]{background:var(--bk-secondary);color:var(--bk-on-secondary)}
+.t4rw-room{position:absolute;inset:0;background:var(--bk-surface-alt);color:var(--bk-ink)}
+.t4rw-room[data-wall=light]{background:var(--bk-light);color:color-mix(in srgb,var(--bk-dark) 80%,black)}
+.t4rw-room[data-wall=dark]{background:var(--bk-dark);color:var(--bk-light)}
 .t4rw-room+.t4rw-room{clip-path:inset(calc((1 - var(--h))*74%) calc((1 - var(--w))*62%) calc((1 - var(--h))*26%) calc((1 - var(--w))*38%))}
 .t4rw-room>picture,.t4rw-room>picture img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .t4rw-room>picture{transform:scale(calc(1 + var(--z,0)*.22));transform-origin:38% 70%;will-change:transform}
-.t4rw-blank{position:absolute;inset:0;background:var(--bk-surface-alt)}
 .t4rw-words{position:absolute;inset-inline:1.25rem;top:calc(4.75rem + env(safe-area-inset-top,0px));display:grid;justify-items:start;gap:.35rem}
 .t4rw-words h1,.t4rw-words h2{font-family:var(--bk-font-display);font-weight:700;font-size:${titleSize("clamp(3rem,min(19.5vw,var(--fit)),9rem)", "89vw")};line-height:1.12;text-wrap:balance}
 .t4rw-words a{display:inline-flex;align-items:center;gap:.5rem;min-height:2.75rem;font-size:1.0625rem;font-weight:500;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.45em}
+.t4rw-room[data-wall=light] .t4rw-words a{color:color-mix(in srgb,var(--bk-dark) 45%,black)}
 .t4rw-foot{position:absolute;inset-inline:0;bottom:0;background:var(--bk-surface);color:var(--bk-ink);padding-bottom:env(safe-area-inset-bottom,0px)}
 .t4rw-foot ul{display:grid;grid-template-columns:1fr 1fr}
 .t4rw-foot li,.t4rw-foot a{display:grid;grid-row:span 2;grid-template-rows:subgrid;row-gap:.1rem}
@@ -27,7 +27,7 @@ export const ROOM_WALK_CSS = `
 .t4rw-foot s{display:none}
 .t4rw-plan{position:absolute;z-index:2;bottom:calc(6rem + env(safe-area-inset-bottom,0px));inset-inline-end:1rem;display:grid;width:6.5rem;height:5.75rem;border:1.5px solid currentColor;color:var(--bk-ink);background:color-mix(in srgb,var(--bk-surface) 82%,transparent)}
 .t4rw-plan button{position:relative;min-width:0;border:0 solid currentColor}
-.t4rw-plan button::after{content:"";position:absolute;inset:4px;background:var(--bk-primary);transform:scaleY(0);transform-origin:bottom;transition:transform .45s cubic-bezier(.2,.8,.2,1)}
+.t4rw-plan button::after{content:"";position:absolute;inset:4px;background:var(--bk-primary-display);transform:scaleY(0);transform-origin:bottom;transition:transform .45s cubic-bezier(.2,.8,.2,1)}
 .t4rw-plan button[aria-current]::after{transform:none}
 .t4rw-plan[data-n="2"]{grid-template-columns:1fr 1fr}
 .t4rw-plan[data-n="2"] button+button{border-inline-start-width:1.5px}

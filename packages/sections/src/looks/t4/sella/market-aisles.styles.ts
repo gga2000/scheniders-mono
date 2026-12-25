@@ -4,17 +4,19 @@ import { sellaAcross } from "./card.styles";
 
 // On a phone a room's photo fades into the room's own colour at its foot, so
 // the colour is one piece. On a computer one wide photo is the whole room:
-// its goods on the far side, the name and the products on its empty wall. A
-// room with no wide photo fades the tall one in from its lit side. A plain
-// wall with only a product or two has them large beside its name, or most of
-// a wide screen would be empty. On a phone a room's only product lies across.
+// its goods on the far side, the name and the products on its empty wall,
+// which gets a shade deeper where small light words lie on it. A room with no
+// wide photo fades the tall one in from its lit side. A plain wall with only a
+// product or two has them large beside its name, or most of a wide screen
+// would be empty. On a phone a room's only product lies across.
 const FEW = ".t4ai-plain .t4ai-goods:not(:has(.t4ai-row>:nth-child(3)))";
 const LONE = `.t4ai-photo+.t4ai-goods .t4ai-row${LONE_CHILD}`;
 
 export const AISLES_CSS = `
-.t4ai-room{--tone:var(--bk-accent);--fg:var(--bk-ink);position:relative;display:flex;flex-direction:column;overflow:clip;border-radius:2.25rem 2.25rem 0 0;margin-top:-2.25rem;background:var(--tone);color:var(--fg);padding-bottom:3.5rem}
-.t4ai-room[data-text=light]{--fg:var(--bk-surface)}
-.t4ai-room:nth-of-type(2n+2).t4ai-plain{--tone:var(--bk-secondary)}
+.t4ai-room{--tone:var(--bk-accent);--fg:var(--bk-words-on-accent);position:relative;display:flex;flex-direction:column;overflow:clip;border-radius:2.25rem 2.25rem 0 0;margin-top:-2.25rem;background:var(--tone);color:var(--fg);padding-bottom:3.5rem}
+.t4ai-room[data-text=light]{--fg:color-mix(in srgb,var(--bk-light) 40%,white)}
+.t4ai-room[data-text=dark]{--fg:var(--bk-dark)}
+.t4ai-room:nth-of-type(2n+2).t4ai-plain:not([data-text]){--tone:var(--bk-secondary);--fg:var(--bk-words-on-secondary)}
 .t4ai-photo{position:relative;flex:1;min-height:min(118vw,26rem);-webkit-mask:linear-gradient(#000 82%,transparent);mask:linear-gradient(#000 82%,transparent)}
 .t4ai-photo img{object-position:50% 100%}
 .t4ai-photo .t4ai-wide{display:none}
@@ -37,6 +39,7 @@ export const AISLES_CSS = `
 .t4ai[data-rtl] .t4ai-full .t4ai-photo{transform:none}
 .t4ai-full .t4ai-tall{display:none}.t4ai-full .t4ai-wide{display:block;object-position:100% 100%}
 .t4ai-full{grid-template-columns:.9fr 1.1fr}
+.t4ai-full[data-text=light] .t4ai-photo::after{content:"";position:absolute;inset:0;background:radial-gradient(60% 45% at 78% 100%,rgb(0 0 0/.21),transparent)}
 .t4ai-goods{--edge:max(2.5rem,calc((100vw - 84rem)/2));position:relative;min-width:0;padding:6.5rem 0 3rem;padding-inline-start:var(--edge)}
 .t4ai-name{position:static;padding:0}
 .t4ai-name h2{font-size:${titleSize("clamp(4rem,7vw,8rem)", "42vw", 3)};line-height:1.1}

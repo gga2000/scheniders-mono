@@ -29,7 +29,7 @@ export const STAGE_CSS = `${MOODS_CSS}
 .t4bs-thumb{position:relative;width:4rem;height:5rem;flex:none;overflow:hidden}
 .t4bs-thumb:has([data-name-letter]){background:var(--bk-accent)}
 .t4bs-thumb+span>b{display:block;font-weight:600;line-height:1.5}
-.t4bs-gifts [data-t4-price]{color:var(--bk-primary);font-weight:700;font-size:.95rem}
+.t4bs-gifts [data-t4-price]{color:var(--bk-primary-text);font-weight:700;font-size:.95rem}
 .t4bs-gifts small{font-size:.75em;font-weight:500}
 .t4bs-gifts s{font-size:.8em;margin-inline-start:.4rem}
 @keyframes t4bs-word{from{opacity:0;transform:translateY(18%)}}

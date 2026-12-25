@@ -53,8 +53,7 @@ ${SUMS}>div:last-child{flex-wrap:wrap;justify-content:space-between}
 ${FORM} section>div>div:first-child{background:none;padding:.25rem .5rem}
 @media (max-width:899px){${FORM} section>div>div:first-child{padding-right:3.75rem}${S}${RTL} [data-section-type=checkout_form] section>div>div:first-child{padding-inline:3.75rem .5rem}}
 ${FORM} [data-checkout-style]{${SHEET};background:var(--bk-surface);border-radius:1.75rem;padding:1.75rem 1.25rem}
-${FORM} form :is(input,select,textarea,.border-bk){border-color:transparent}
-${FORM} form :is(input,select,textarea,div:has(>input)){background-color:var(--bk-surface-alt)}
+${FORM} form :is(input,select,textarea,.border-bk){border-color:color-mix(in srgb,var(--bk-dark) 24%,transparent)}
 ${FORM} form div>input{background:none}
 ${FORM} form :is(input,select){min-height:3.6rem}
 ${FORM} form textarea{border-radius:1.6rem}
@@ -68,11 +67,11 @@ ${PANELS} :is(input,select,textarea){border-color:transparent}
 ${PANELS} textarea{border-radius:1.6rem!important}
 ${S} [data-section-type=trust_strip] li{background:none;padding-inline:.25rem}
 ${S} [data-section-type=trust_strip] li span{font-size:.9375rem}
-${S} [data-section-type=trust_strip] li [aria-hidden]{font-size:1.5rem;color:var(--bk-primary)}
+${S} [data-section-type=trust_strip] li [aria-hidden]{font-size:1.5rem;color:var(--bk-primary-display)}
 `;
 
 export const DAFTAR_SKIN_CSS = `
-${S}{--t4-head:900;--t4-corner:.9rem;--t4n-blue:var(--bk-surface);--t4n-gold:var(--bk-primary)}
+${S}{--t4-head:900;--t4-corner:.9rem;--t4n-blue:var(--bk-surface);--t4n-gold:var(--bk-primary);--t4n-on-gold:var(--bk-on-primary)}
 ${S} .bento-card,${S} main button{box-shadow:none!important}
 ${LIST_CSS}${CART_CSS}${S} [data-brand-story=plain]>div:has(>img){border-radius:1.5rem!important}
 ${S} [data-section-type=pdp_gallery] section{padding:0}

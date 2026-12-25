@@ -12,8 +12,9 @@ const S = "[data-store-root]:has(.t4m-head)";
 const LIST = `${S} [data-section-type=product_grid]:has([data-catalog-grid])`;
 const LIST_CSS = `
 ${LIST}{overflow-x:clip}
-${LIST} .t4m-heading{--tone:var(--bk-accent);position:relative;isolation:isolate;margin-bottom:1.75rem;padding:1rem 0 1.75rem}
-${LIST} .t4m-heading[data-text=light]{color:var(--bk-surface)}
+${LIST} .t4m-heading{--tone:var(--bk-accent);color:var(--bk-words-on-accent);position:relative;isolation:isolate;margin-bottom:1.75rem;padding:1rem 0 1.75rem}
+${LIST} .t4m-heading[data-text=light]{color:color-mix(in srgb,var(--bk-light) 40%,white)}
+${LIST} .t4m-heading[data-text=dark]{color:var(--bk-dark)}
 ${LIST} .t4m-heading::before{content:"";position:absolute;z-index:-1;inset:-12rem calc(50% - 50vw) 0;border-radius:0 0 2.25rem 2.25rem;background:var(--tone)}
 ${S} [data-catalog-sort]{border-inline-end-width:.8rem!important}
 ${S} [data-catalog-rail] button{border-radius:9rem!important;border-color:transparent!important;font-size:1rem}
@@ -44,8 +45,10 @@ ${PANEL}>div:last-child>span:last-child{font-size:min(1.9rem,7.8vw)}
 ${PANEL}>div:last-child{flex-wrap:wrap;justify-content:space-between}
 ${S} [data-section-type=trust_strip] li{background:none;padding-inline:.25rem}
 ${S} [data-section-type=trust_strip] li span{font-size:.9375rem}
-${S} [data-section-type=trust_strip] li [aria-hidden]{font-size:1.5rem;color:var(--bk-primary)}
+${S} [data-section-type=trust_strip] li [aria-hidden]{font-size:1.5rem;color:var(--bk-primary-display)}
 ${S} [data-section-type=checkout_form] section>div>div:first-child{background:none;padding:.25rem .5rem}
+${S} [data-section-type=checkout_form]{--bk-field:var(--bk-field-bare)}
+${S} [data-section-type=checkout_form] form ::placeholder{color:color-mix(in srgb,var(--bk-ink) 66%,transparent)}
 ${S} [data-section-type=checkout_form] form :is(input,select,textarea,.border-bk){border-color:transparent}
 ${S} [data-section-type=checkout_form] form :is(input,select){min-height:3.6rem}
 ${S} [data-section-type=checkout_form] form div>span:first-child:has(+input){background:none;padding-inline:1.1rem .25rem}

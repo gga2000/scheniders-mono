@@ -30,7 +30,7 @@ ${SHELF} li .line-clamp-2{font-size:.875rem;line-height:1.45}
 ${SHELF} li .tabular-nums{font-size:.875rem}
 ${SHELF} section>a{border-color:transparent!important;background:var(--bk-surface-alt)!important}
 ${ASK} :is(li,[role=status]>div,details>div){border-color:transparent!important;background:var(--t4-form,var(--bk-surface-alt))!important}
-${ASK} :is(textarea,input){border:1px solid var(--t4-field-line,color-mix(in srgb,var(--bk-ink) 28%,transparent))!important;background-color:var(--t4-field,color-mix(in srgb,var(--bk-surface) 18%,white))!important}
+${ASK} :is(textarea,input){border:1px solid var(--t4-field-line,color-mix(in srgb,var(--bk-ink) 28%,transparent))!important;background-color:var(--t4-field,var(--bk-field))!important}
 ${T4_ROOT} [data-catalog-search]{border-width:0 0 var(--t4-find-line,0);border-color:currentColor!important;background-color:var(--t4-find,var(--bk-surface-alt))!important}
 ${T4_ROOT} [data-catalog-search]::placeholder{color:var(--bk-ink-soft);opacity:1}
 ${T4_ROOT} span:has(+[data-catalog-search]){color:var(--bk-ink)!important}

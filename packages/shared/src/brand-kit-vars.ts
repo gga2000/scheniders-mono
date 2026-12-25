@@ -218,6 +218,23 @@ function readableHue(hue: Rgb, ink: Rgb, surfaces: readonly Rgb[], minContrast =
   return toHex(ink);
 }
 
+/** How far a photo's words stand from the photo's own end of the scale. */
+const PHOTO_WORDS_MIN_CONTRAST = 12;
+
+/** Nearer than this to its card, an empty field can't be told from it; then it
+ *  is deepened until it stands this far off. */
+const FIELD_LOST_BELOW = 1.08;
+const FIELD_ON_CARD_MIN_CONTRAST = 1.16;
+
+/** `c`, pulled toward `end` just until it is far enough from `other`. */
+function pulled(c: Rgb, end: Rgb, other: Rgb, enough: number): string {
+  for (let step = 0; step < 100; step += 1) {
+    const words = mix(c, end, step / 100);
+    if (contrastRatio(words, other) >= enough) return toHex(words);
+  }
+  return toHex(end);
+}
+
 /** `rgb(r g b / a)` string with `a` clamped to [0, 1]. */
 function rgba(rgb: Rgb, alpha: number): string {
   const a = Math.max(0, Math.min(1, alpha));
@@ -509,13 +526,26 @@ export const BK_VAR_NAMES = [
   "--bk-ink-soft",
   "--bk-ink-faint",
   "--bk-divider",
-  // Colors — a brand hue used AS TEXT, only where it reads (6)
+  // Colors — a brand hue used AS TEXT, only where it reads (7)
   "--bk-primary-text",
   "--bk-primary-display",
   "--bk-primary-on-ink",
   "--bk-success-text",
   "--bk-danger-text",
   "--bk-accent-on-ink",
+  "--bk-secondary-on-ink",
+  // Colors — one of the kit's colours as words on another (5)
+  "--bk-words-on-secondary",
+  "--bk-words-on-accent",
+  "--bk-secondary-on-primary",
+  "--bk-surface-alt-on-primary",
+  "--bk-primary-on-secondary",
+  // Colors — words over a photo with a dark or a light wall (2)
+  "--bk-light",
+  "--bk-dark",
+  // Colors — the ground of a place to write in, with an edge and without (2)
+  "--bk-field",
+  "--bk-field-bare",
   // Typography (6)
   "--bk-font-display",
   "--bk-font-body",
@@ -604,13 +634,21 @@ export function buildBrandKitVars(
   // light primary at about 1.1:1.
   const onColor = (c: Rgb): string =>
     contrastRatio(c, ink) >= contrastRatio(c, surface) ? inkHex : surfaceHex;
-  // Buttons carry small words. Where neither of the two reads on the main
-  // colour (a red shop on a pale blue page), plain white or black does.
-  const onPrimary = [ink, surface].some((c) => contrastRatio(primary, c) >= BRAND_TEXT_MIN_CONTRAST)
-    ? onColor(primary)
-    : contrastRatio(primary, WHITE) >= contrastRatio(primary, BLACK)
-      ? toHex(WHITE)
-      : toHex(BLACK);
+  // Small words on a filled block (a button). Where neither of the two reads
+  // on it (a red shop on a pale blue page), plain white or black does.
+  const wordsOn = (c: Rgb): string =>
+    [ink, surface].some((w) => contrastRatio(c, w) >= BRAND_TEXT_MIN_CONTRAST)
+      ? onColor(c)
+      : contrastRatio(c, WHITE) >= contrastRatio(c, BLACK)
+        ? toHex(WHITE)
+        : toHex(BLACK);
+  const onPrimary = wordsOn(primary);
+  const wordsOnSecondary = wordsOn(secondary);
+  // One of the kit's colours as words on another: kept while it reads there,
+  // else that block's own words. Amber on plum is a fine pair until the
+  // merchant's main colour turns yellow.
+  const hueOn = (words: SafeColor, block: Rgb, sure: string): string =>
+    contrastRatio(words.rgb, block) >= BRAND_TEXT_MIN_CONTRAST ? words.hex : sure;
 
   const [decorA, decorB, decorC] = DECOR_HUE_OFFSETS.map((o) =>
     decorSurface(accent, o),
@@ -649,8 +687,22 @@ export function buildBrandKitVars(
   const primaryDisplay = readableHue(primary, ink, [surface], DISPLAY_TEXT_MIN_CONTRAST);
   // A hue as words on a bar filled with ink; the page colour reads there
   // whenever ink reads on the page.
-  const onInk = (rgb: Rgb, hex: string) => (contrastRatio(rgb, ink) >= BRAND_TEXT_MIN_CONTRAST ? hex : surfaceHex);
-  const accentOnInk = onInk(accent, accentHex);
+  const onInk = (words: SafeColor) => hueOn(words, ink, surfaceHex);
+  // Words over a photo. Its wall stays light or dark whatever the kit, so the
+  // words take the lighter or the darker of ink and page colour, pulled to
+  // white or black when neither goes far enough (white ink on a blue page).
+  const [lighter, darker] = contrastRatio(ink, BLACK) >= contrastRatio(surface, BLACK) ? [ink, surface] : [surface, ink];
+
+  // An empty field is nearly white while the shop writes in dark ink and nearly
+  // black while it writes in light ink, so what a shopper types always reads.
+  // With no edge drawn around it, it would vanish on a card as pale as that
+  // (white, in every ready theme): there it takes the page's own colour,
+  // deepened until it can be told from the card.
+  const field = mix(surface, contrastRatio(ink, WHITE) >= contrastRatio(ink, BLACK) ? WHITE : BLACK, 0.82);
+  const fieldBare =
+    contrastRatio(field, surfaceAltC.rgb) >= FIELD_LOST_BELOW
+      ? toHex(field)
+      : pulled(surface, ink, surfaceAltC.rgb, FIELD_ON_CARD_MIN_CONTRAST);
 
   // Typography
   const latinDisplay = fontStack(kit.typography?.display, "Bricolage Grotesque", "display");
@@ -746,10 +798,20 @@ export function buildBrandKitVars(
     "--bk-divider": divider,
     "--bk-primary-text": primaryText,
     "--bk-primary-display": primaryDisplay,
-    "--bk-primary-on-ink": onInk(primary, primaryHex),
+    "--bk-primary-on-ink": onInk(primaryC),
     "--bk-success-text": readableHue(successC.rgb, ink, textGrounds),
     "--bk-danger-text": readableHue(dangerC.rgb, ink, textGrounds),
-    "--bk-accent-on-ink": accentOnInk,
+    "--bk-accent-on-ink": onInk(accentC),
+    "--bk-secondary-on-ink": onInk(secondaryC),
+    "--bk-words-on-secondary": wordsOnSecondary,
+    "--bk-words-on-accent": wordsOn(accent),
+    "--bk-secondary-on-primary": hueOn(secondaryC, primary, onPrimary),
+    "--bk-surface-alt-on-primary": hueOn(surfaceAltC, primary, onPrimary),
+    "--bk-primary-on-secondary": hueOn(primaryC, secondary, wordsOnSecondary),
+    "--bk-light": pulled(lighter, WHITE, BLACK, PHOTO_WORDS_MIN_CONTRAST),
+    "--bk-dark": pulled(darker, BLACK, WHITE, PHOTO_WORDS_MIN_CONTRAST),
+    "--bk-field": toHex(field),
+    "--bk-field-bare": fieldBare,
     // Typography
     "--bk-font-display": fontDisplay,
     "--bk-font-body": fontBody,
