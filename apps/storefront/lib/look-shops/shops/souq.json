@@ -1,0 +1,1392 @@
+{
+ "look_id": "souq",
+ "look_name_i18n": {
+  "en": "Souq",
+  "ar": "سوق"
+ },
+ "shop_name": "سوق الباب",
+ "categories": [
+  {
+   "slug": "phones",
+   "name_ar": "موبايلات",
+   "name_en": "Phones",
+   "goods": [
+    "t2_volt/volt-phone",
+    "t2_volt/volt-tablet"
+   ]
+  },
+  {
+   "slug": "audio",
+   "name_ar": "سماعات وصوت",
+   "name_en": "Audio",
+   "goods": [
+    "electronics/electronics-1",
+    "t2_volt/volt-headphones",
+    "t2_volt/volt-speaker",
+    "t2_volt/volt-earbuds",
+    "t2_nightdesk/desk-headset"
+   ]
+  },
+  {
+   "slug": "accessories",
+   "name_ar": "إكسسوارات",
+   "name_en": "Accessories",
+   "goods": [
+    "electronics/electronics-2",
+    "electronics/electronics-4",
+    "t2_volt/volt-powerbank",
+    "t2_volt/volt-charger",
+    "t2_livery/road-holder",
+    "t2_nightdesk/desk-keyboard",
+    "t2_nightdesk/desk-mouse"
+   ]
+  },
+  {
+   "slug": "wearables",
+   "name_ar": "ساعات ذكية",
+   "name_en": "Wearables",
+   "goods": [
+    "electronics/electronics-3",
+    "t2_volt/volt-watch"
+   ]
+  }
+ ],
+ "config": {
+  "schema_version": 2,
+  "brand_kit": {
+   "colors": {
+    "primary": "#1f5bff",
+    "secondary": "#0e1420",
+    "accent": "#e6edff",
+    "surface": "#f0f3f8",
+    "surface_alt": "#ffffff",
+    "ink": "#0e1420",
+    "success": "#14804a",
+    "danger": "#b54708"
+   },
+   "typography": {
+    "display": "DM Sans",
+    "body": "DM Sans",
+    "display_ar": "IBM Plex Sans Arabic",
+    "body_ar": "IBM Plex Sans Arabic",
+    "scale": "compact"
+   },
+   "shape": {
+    "radius": "round",
+    "border_thickness": "thin",
+    "shadow_style": "flat",
+    "rotation_intensity": "none"
+   },
+   "motion": {
+    "enabled": true,
+    "speed": "snappy"
+   },
+   "voice": {
+    "formality": "casual"
+   },
+   "identity": {
+    "name": "سوق الباب"
+   }
+  },
+  "pages": [
+   {
+    "page_id": "home",
+    "sections": [
+     {
+      "id": "home-1",
+      "type": "search_bar_live",
+      "enabled": true,
+      "base": {
+       "show_cart": true,
+       "sticky": true
+      }
+     },
+     {
+      "id": "home-2",
+      "type": "category_grid",
+      "enabled": true,
+      "base": {
+       "mode": "auto",
+       "manual_category_ids": [],
+       "columns": 4,
+       "limit": 12,
+       "layout": "tiles"
+      }
+     },
+     {
+      "id": "home-3",
+      "type": "promo_banner",
+      "enabled": false,
+      "base": {
+       "heading_i18n": {
+        "ar": "يا هلا بيك!",
+        "en": "Welcome!"
+       },
+       "body_i18n": {
+        "ar": "منتجات مختارة بعناية، توصل لباب بيتك وتدفع لما تستلم.",
+        "en": "Carefully chosen products, delivered to your door, paid when they arrive."
+       },
+       "cta_label_i18n": {
+        "ar": "تصفح المنتجات",
+        "en": "Browse products"
+       },
+       "cta_href": "/products",
+       "bg": "butter"
+      }
+     },
+     {
+      "id": "home-4",
+      "type": "product_finder",
+      "enabled": true,
+      "base": {
+       "heading_i18n": {
+        "ar": "محتار أي واحد تاخذ؟",
+        "en": "Not sure which one?",
+        "ku": "دڵنیا نیت کامیان؟"
+       },
+       "intro_i18n": {
+        "ar": "جاوب على سؤالين ونكلك الأنسب إلك",
+        "en": "Answer two questions and we'll tell you which fits",
+        "ku": "وەڵامی دوو پرسیار بدەرەوە"
+       },
+       "start_label_i18n": {
+        "en": "Start",
+        "ar": "ابدأ"
+       },
+       "result_heading_i18n": {
+        "ar": "الأنسب إلك",
+        "en": "Your best fit",
+        "ku": "باشترین بۆ تۆ"
+       },
+       "restart_label_i18n": {
+        "ar": "جاوب من جديد",
+        "en": "Answer again",
+        "ku": "دووبارە وەڵام بدەرەوە"
+       },
+       "skip_label_i18n": {
+        "en": "No preference",
+        "ar": "ما يفرق"
+       },
+       "result_limit": 1,
+       "questions": [],
+       "presentation": "invite"
+      }
+     },
+     {
+      "id": "home-5",
+      "type": "product_grid",
+      "enabled": true,
+      "base": {
+       "mode": "auto",
+       "query": {
+        "sort": "newest",
+        "limit": 24,
+        "sold_out_last": true
+       },
+       "manual_product_ids": [],
+       "pinned_product_ids": [],
+       "heading_i18n": {
+        "ar": "كل المنتجات",
+        "en": "All products",
+        "ku": "هەموو بەرهەمەکان"
+       },
+       "enable_filters": false,
+       "scribble_color": "butter",
+       "card_style": "catalog",
+       "catalog_controls": true,
+       "catalog_page_search": true,
+       "catalog_stock_chip": true,
+       "catalog_sticky_rail": true,
+       "catalog_page_size": 12,
+       "low_stock_threshold": 3
+      }
+     },
+     {
+      "id": "home-6",
+      "type": "trust_strip",
+      "enabled": true,
+      "base": {
+       "pills": [
+        {
+         "label_i18n": {
+          "ar": "اسألنا قبل ما تطلب",
+          "en": "Ask us before you order"
+         },
+         "icon": "chat"
+        },
+        {
+         "label_i18n": {
+          "ar": "الدفع عند الاستلام",
+          "en": "Cash on delivery"
+         },
+         "icon": "payments"
+        },
+        {
+         "label_i18n": {
+          "ar": "تفحص قبل ما تدفع",
+          "en": "Check before you pay"
+         },
+         "icon": "fact_check"
+        },
+        {
+         "label_i18n": {
+          "ar": "توصيل لكل المحافظات",
+          "en": "Delivery everywhere"
+         },
+         "icon": "local_shipping"
+        }
+       ],
+       "style": "soft",
+       "wide": "row"
+      }
+     },
+     {
+      "id": "home-7",
+      "type": "cart_bar",
+      "enabled": true,
+      "base": {
+       "show_total": true
+      }
+     }
+    ]
+   },
+   {
+    "page_id": "category",
+    "sections": [
+     {
+      "id": "category-1",
+      "type": "search_bar_live",
+      "enabled": true,
+      "base": {
+       "show_cart": true,
+       "sticky": true
+      }
+     },
+     {
+      "id": "category-2",
+      "type": "product_grid",
+      "enabled": true,
+      "base": {
+       "mode": "auto",
+       "query": {
+        "sort": "newest",
+        "limit": 24,
+        "sold_out_last": true
+       },
+       "manual_product_ids": [],
+       "pinned_product_ids": [],
+       "enable_filters": false,
+       "scribble_color": "butter",
+       "card_style": "catalog",
+       "catalog_controls": true,
+       "catalog_page_search": true,
+       "catalog_stock_chip": true,
+       "catalog_sticky_rail": true,
+       "catalog_page_size": 12,
+       "low_stock_threshold": 3
+      }
+     },
+     {
+      "id": "category-3",
+      "type": "cart_bar",
+      "enabled": true,
+      "base": {
+       "show_total": true
+      }
+     }
+    ]
+   },
+   {
+    "page_id": "product",
+    "sections": [
+     {
+      "id": "product-1",
+      "type": "search_bar_live",
+      "enabled": true,
+      "base": {
+       "show_cart": true,
+       "sticky": true
+      }
+     },
+     {
+      "id": "product-2",
+      "type": "pdp_gallery",
+      "enabled": true,
+      "base": {
+       "layout": "stacked",
+       "show_zoom": true,
+       "show_thumbnails": true,
+       "aspect": "square",
+       "low_stock_threshold": 5,
+       "look": "plain"
+      }
+     },
+     {
+      "id": "product-3",
+      "type": "pdp_info_block",
+      "enabled": true,
+      "base": {
+       "show_stock_urgency": true,
+       "show_5_star_rating": false,
+       "show_sku": false,
+       "sale_sticker_label_i18n": {
+        "en": "On sale",
+        "ar": "تخفيض"
+       },
+       "look": "plain"
+      }
+     },
+     {
+      "id": "product-4",
+      "type": "pdp_variants",
+      "enabled": true,
+      "base": {
+       "layout": "buttons",
+       "show_oos": true
+      }
+     },
+     {
+      "id": "product-5",
+      "type": "pdp_add_to_cart",
+      "enabled": true,
+      "base": {
+       "primary_label_i18n": {
+        "ar": "أضف للسلة",
+        "en": "Add to cart",
+        "ku": "بخە ناو سەبەتە"
+       },
+       "whatsapp_label_i18n": {
+        "en": "Order on WhatsApp",
+        "ar": "اطلب عبر واتساب"
+       },
+       "show_quantity_picker": true,
+       "sticky_on_mobile": true
+      }
+     },
+     {
+      "id": "product-6",
+      "type": "accordion_richtext",
+      "enabled": true,
+      "base": {
+       "allow_multiple": false,
+       "items": [],
+       "layout": "quiet"
+      }
+     },
+     {
+      "id": "product-7",
+      "type": "product_attributes",
+      "enabled": true,
+      "base": {
+       "layout": "tiles",
+       "attribute_keys": [],
+       "start_collapsed": false
+      }
+     },
+     {
+      "id": "product-8",
+      "type": "image_gallery",
+      "enabled": true,
+      "base": {
+       "layout": "carousel",
+       "images": []
+      }
+     },
+     {
+      "id": "product-9",
+      "type": "product_attributes",
+      "enabled": true,
+      "base": {
+       "heading_i18n": {
+        "ar": "المواصفات كاملة",
+        "en": "Full specs",
+        "ku": "هەموو تایبەتمەندییەکان"
+       },
+       "layout": "table_folded",
+       "attribute_keys": [],
+       "start_collapsed": true
+      }
+     },
+     {
+      "id": "product-10",
+      "type": "product_bundles",
+      "enabled": true,
+      "base": {
+       "heading_i18n": {
+        "ar": "ينطلب وياه",
+        "en": "Ordered with it",
+        "ku": "لەگەڵیدا داوا دەکرێت"
+       }
+      }
+     },
+     {
+      "id": "product-11",
+      "type": "product_grid",
+      "enabled": true,
+      "base": {
+       "mode": "auto",
+       "query": {
+        "sort": "bestsellers",
+        "limit": 4,
+        "exclude_out_of_stock": true
+       },
+       "manual_product_ids": [],
+       "pinned_product_ids": [],
+       "heading_i18n": {
+        "ar": "ممكن يعجبك",
+        "en": "You may also like",
+        "ku": "لەوانەیە بەدڵت بێت"
+       },
+       "enable_filters": false,
+       "scribble_color": "butter",
+       "card_style": "catalog"
+      }
+     }
+    ]
+   },
+   {
+    "page_id": "search",
+    "sections": [
+     {
+      "id": "search-1",
+      "type": "search_bar_live",
+      "enabled": true,
+      "base": {
+       "show_cart": true,
+       "sticky": true
+      }
+     },
+     {
+      "id": "search-2",
+      "type": "product_grid",
+      "enabled": true,
+      "base": {
+       "mode": "auto",
+       "query": {
+        "sort": "newest",
+        "limit": 24,
+        "sold_out_last": true
+       },
+       "manual_product_ids": [],
+       "pinned_product_ids": [],
+       "enable_filters": false,
+       "scribble_color": "butter",
+       "card_style": "catalog",
+       "catalog_controls": true,
+       "catalog_page_search": true,
+       "catalog_stock_chip": true,
+       "catalog_sticky_rail": true,
+       "catalog_page_size": 12,
+       "low_stock_threshold": 3
+      }
+     },
+     {
+      "id": "search-3",
+      "type": "cart_bar",
+      "enabled": true,
+      "base": {
+       "show_total": true
+      }
+     }
+    ]
+   },
+   {
+    "page_id": "cart",
+    "sections": [
+     {
+      "id": "cart-1",
+      "type": "cart_line_items",
+      "enabled": true,
+      "base": {
+       "show_thumbnails": true,
+       "empty_state_message_i18n": {
+        "en": "Your cart is empty.",
+        "ar": "ماكو شي بسلتك.",
+        "ku": "سەبەتەکە بەتاڵە."
+       }
+      }
+     },
+     {
+      "id": "cart-2",
+      "type": "cart_summary",
+      "enabled": true,
+      "base": {
+       "heading_i18n": {
+        "en": "Order summary",
+        "ar": "ملخّص الطلب"
+       },
+       "checkout_label_i18n": {
+        "en": "Finish your order",
+        "ar": "كمّل طلبك",
+        "ku": "داواکارییەکەت تەواو بکە"
+       },
+       "show_promo_input": false
+      }
+     },
+     {
+      "id": "cart-3",
+      "type": "trust_strip",
+      "enabled": true,
+      "base": {
+       "pills": [
+        {
+         "label_i18n": {
+          "ar": "اسألنا قبل ما تطلب",
+          "en": "Ask us before you order"
+         },
+         "icon": "chat",
+         "bg": "mint"
+        },
+        {
+         "label_i18n": {
+          "ar": "الدفع عند الاستلام",
+          "en": "Cash on delivery"
+         },
+         "icon": "payments",
+         "bg": "butter"
+        },
+        {
+         "label_i18n": {
+          "ar": "تفحص قبل ما تدفع",
+          "en": "Check before you pay"
+         },
+         "icon": "fact_check"
+        },
+        {
+         "label_i18n": {
+          "ar": "توصيل لكل المحافظات",
+          "en": "Delivery everywhere"
+         },
+         "icon": "local_shipping"
+        }
+       ]
+      }
+     },
+     {
+      "id": "cart-4",
+      "type": "sticky_cta_bar",
+      "enabled": true,
+      "base": {
+       "primary_label_i18n": {
+        "ar": "كمّل طلبك",
+        "en": "Finish your order"
+       },
+       "primary_href": "/checkout",
+       "secondary_label_i18n": {
+        "en": "Chat",
+        "ar": "تواصل"
+       },
+       "secondary_kind": "whatsapp",
+       "show_total": false,
+       "show_product_price": false
+      }
+     }
+    ]
+   },
+   {
+    "page_id": "checkout",
+    "sections": [
+     {
+      "id": "checkout-1",
+      "type": "checkout_form",
+      "enabled": true,
+      "base": {
+       "require_email": false,
+       "require_notes": false,
+       "payment_methods": [
+        "cod"
+       ],
+       "call_promise_i18n": {
+        "ar": "راح نتواصل وياك حتى نأكد طلبك",
+        "en": "We'll contact you to confirm your order"
+       },
+       "call_promise_note_i18n": {
+        "ar": "ما تدفع شي هسه، تدفع للمندوب لما يوصلك الطلب.",
+        "en": "Nothing to pay now. You pay the courier when your order arrives."
+       },
+       "trust_pills": []
+      }
+     },
+     {
+      "id": "checkout-2",
+      "type": "checkout_order_summary",
+      "enabled": true,
+      "base": {
+       "heading_i18n": {
+        "en": "Order summary",
+        "ar": "ملخّص الطلب"
+       },
+       "cod_note_i18n": {
+        "ar": "تدفع نقداً لما يوصلك الطلب.",
+        "en": "You pay cash when your order arrives."
+       },
+       "sticky": true,
+       "show_thumbnails": true
+      }
+     },
+     {
+      "id": "checkout-3",
+      "type": "trust_strip",
+      "enabled": true,
+      "base": {
+       "pills": [
+        {
+         "label_i18n": {
+          "ar": "اسألنا قبل ما تطلب",
+          "en": "Ask us before you order"
+         },
+         "icon": "chat",
+         "bg": "mint"
+        },
+        {
+         "label_i18n": {
+          "ar": "الدفع عند الاستلام",
+          "en": "Cash on delivery"
+         },
+         "icon": "payments",
+         "bg": "butter"
+        },
+        {
+         "label_i18n": {
+          "ar": "تفحص قبل ما تدفع",
+          "en": "Check before you pay"
+         },
+         "icon": "fact_check"
+        },
+        {
+         "label_i18n": {
+          "ar": "توصيل لكل المحافظات",
+          "en": "Delivery everywhere"
+         },
+         "icon": "local_shipping"
+        }
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "page_id": "checkout_success",
+    "sections": [
+     {
+      "id": "checkout_success-1",
+      "type": "order_confirmation",
+      "enabled": true,
+      "base": {
+       "eyebrow_i18n": {
+        "ar": "طلبك وصلنا",
+        "en": "We have your order"
+       },
+       "heading_i18n": {
+        "ar": "شكراً على طلبك",
+        "en": "Thank you for your order"
+       },
+       "call_promise_i18n": {
+        "ar": "راح نتواصل وياك على رقمك حتى نأكد الطلب والعنوان قبل ما يطلع.",
+        "en": "We'll contact you on your number to confirm your order and address before it ships."
+       },
+       "copy_label_i18n": {
+        "ar": "انسخ",
+        "en": "Copy"
+       },
+       "copied_label_i18n": {
+        "ar": "انتسخ",
+        "en": "Copied"
+       },
+       "steps_heading_i18n": {
+        "ar": "شنو يصير هسه؟",
+        "en": "What happens next"
+       },
+       "eta_label_i18n": {
+        "ar": "وقت التوصيل",
+        "en": "Estimated delivery"
+       },
+       "whatsapp_label_i18n": {
+        "ar": "راسلنا واتساب",
+        "en": "Message us on WhatsApp"
+       },
+       "whatsapp_message_i18n": {
+        "ar": "هلا، عندي سؤال عن طلبي رقم {order}",
+        "en": "Hi! I have a question about my order {order}"
+       },
+       "continue_label_i18n": {
+        "ar": "كمّل التسوّق",
+        "en": "Continue shopping"
+       },
+       "referral_share_message_i18n": {
+        "ar": "اطلب من {store} واستعمل رمزي {code} حتى تاخذ {discount} خصم على أول طلب: {link}",
+        "en": "Order from {store} with my code {code} for {discount} off your first order: {link}"
+       },
+       "heading_named_i18n": {
+        "ar": "شكراً {name}",
+        "en": "Thanks, {name}"
+       },
+       "order_label_i18n": {
+        "ar": "رقم الطلب",
+        "en": "Order number"
+       },
+       "steps": [
+        {
+         "title_i18n": {
+          "ar": "نتواصل وياك حتى نأكد",
+          "en": "We contact you to confirm"
+         },
+         "body_i18n": {
+          "ar": "نراجع وياك الطلب والعنوان.",
+          "en": "We double-check your order and address with you."
+         }
+        },
+        {
+         "title_i18n": {
+          "ar": "نجهّز طلبك",
+          "en": "We prepare your order"
+         },
+         "body_i18n": {
+          "ar": "نغلّف طلبك زين ونسلّمه للمندوب.",
+          "en": "We pack it with care and hand it to the courier."
+         }
+        },
+        {
+         "title_i18n": {
+          "ar": "تستلم وتدفع عند الباب",
+          "en": "You receive and pay at the door"
+         },
+         "body_i18n": {
+          "ar": "تدفع نقداً للمندوب، وما تدفع شي قبلها.",
+          "en": "You pay the courier in cash, nothing upfront."
+         }
+        }
+       ],
+       "track_label_i18n": {
+        "ar": "تتبّع طلبك",
+        "en": "Track your order"
+       },
+       "referral_heading_i18n": {
+        "ar": "عندك رمز تشاركه",
+        "en": "You have a code to share"
+       },
+       "referral_body_i18n": {
+        "ar": "دز الرمز لصديق: ياخذ {discount} خصم على أول طلب، وانت تاخذ {points} لما يوصله الطلب.",
+        "en": "Send it to a friend: they get {discount} off their first order, and you get {points} when it is delivered."
+       },
+       "referral_share_label_i18n": {
+        "ar": "شارك على واتساب",
+        "en": "Share on WhatsApp"
+       },
+       "recap_heading_i18n": {
+        "ar": "ملخّص طلبك",
+        "en": "Your order"
+       },
+       "total_label_i18n": {
+        "ar": "المجموع",
+        "en": "Total"
+       },
+       "show_order_recap": true
+      }
+     },
+     {
+      "id": "checkout_success-2",
+      "type": "product_grid",
+      "enabled": true,
+      "base": {
+       "mode": "auto",
+       "query": {
+        "sort": "newest",
+        "limit": 8
+       },
+       "manual_product_ids": [],
+       "pinned_product_ids": [],
+       "heading_i18n": {
+        "en": "Just dropped",
+        "ar": "وصل جديد"
+       },
+       "enable_filters": false,
+       "scribble_color": "butter",
+       "card_style": "catalog"
+      }
+     }
+    ]
+   },
+   {
+    "page_id": "track",
+    "sections": [
+     {
+      "id": "track-1",
+      "type": "search_bar_live",
+      "enabled": true,
+      "base": {
+       "show_cart": true,
+       "sticky": true
+      }
+     },
+     {
+      "id": "track-2",
+      "type": "order_tracker",
+      "enabled": true,
+      "base": {
+       "heading_i18n": {
+        "en": "Track your order",
+        "ar": "تتبّع طلبك"
+       },
+       "lookup_method": "both",
+       "show_timeline": true
+      }
+     }
+    ]
+   },
+   {
+    "page_id": "about",
+    "sections": [
+     {
+      "id": "about-1",
+      "type": "search_bar_live",
+      "enabled": true,
+      "base": {
+       "show_cart": true,
+       "sticky": true
+      }
+     },
+     {
+      "id": "about-2",
+      "type": "brand_story",
+      "enabled": true,
+      "base": {
+       "title_i18n": {
+        "ar": "منو احنا؟",
+        "en": "Who we are"
+       },
+       "paragraphs_i18n": {
+        "ar": "متجر إلكترونيات عراقي. قارن بين الأجهزة واسألنا عن أي تفصيل قبل ما تطلب، والدفع عند الاستلام.",
+        "en": "An Iraqi electronics store. Compare the devices and ask us about any detail before you order. Cash on delivery."
+       },
+       "link_label_i18n": {
+        "ar": "تصفح المنتجات",
+        "en": "Browse products"
+       },
+       "link_href": "/products",
+       "look": "plain"
+      }
+     },
+     {
+      "id": "about-3",
+      "type": "trust_strip",
+      "enabled": true,
+      "base": {
+       "pills": [
+        {
+         "label_i18n": {
+          "ar": "اسألنا قبل ما تطلب",
+          "en": "Ask us before you order"
+         },
+         "icon": "chat"
+        },
+        {
+         "label_i18n": {
+          "ar": "الدفع عند الاستلام",
+          "en": "Cash on delivery"
+         },
+         "icon": "payments"
+        },
+        {
+         "label_i18n": {
+          "ar": "تفحص قبل ما تدفع",
+          "en": "Check before you pay"
+         },
+         "icon": "fact_check"
+        },
+        {
+         "label_i18n": {
+          "ar": "توصيل لكل المحافظات",
+          "en": "Delivery everywhere"
+         },
+         "icon": "local_shipping"
+        }
+       ],
+       "style": "soft",
+       "wide": "row"
+      }
+     }
+    ]
+   },
+   {
+    "page_id": "faq",
+    "sections": [
+     {
+      "id": "faq-1",
+      "type": "search_bar_live",
+      "enabled": true,
+      "base": {
+       "show_cart": true,
+       "sticky": true
+      }
+     },
+     {
+      "id": "faq-2",
+      "type": "faq_contact_split",
+      "enabled": true,
+      "base": {
+       "eyebrow_i18n": {
+        "ar": "أسئلة وأجوبة",
+        "en": "Questions & answers"
+       },
+       "title_i18n": {
+        "ar": "الأسئلة الأكثر شيوعاً",
+        "en": "Frequently asked questions"
+       },
+       "sub_i18n": {
+        "ar": "أجوبة أكثر الأسئلة اللي توصلنا",
+        "en": "Answers to the questions we hear most"
+       },
+       "items": [
+        {
+         "q_i18n": {
+          "ar": "شلون أعرف الجهاز يناسبني؟",
+          "en": "How do I know a device suits me?"
+         },
+         "a_i18n": {
+          "ar": "شوف مواصفاته على صفحته، وإذا محتار راسلنا ونساعدك تختار.",
+          "en": "See its specifications on its page. Not sure? Message us and we help you choose."
+         }
+        },
+        {
+         "q_i18n": {
+          "ar": "أكدر أسأل عن جهاز قبل ما أطلب؟",
+          "en": "Can I ask about a device before I order?"
+         },
+         "a_i18n": {
+          "ar": "أكيد، راسلنا على واتساب باسم الجهاز وسؤالك.",
+          "en": "Of course. Message us on WhatsApp with the device's name and your question."
+         }
+        },
+        {
+         "q_i18n": {
+          "ar": "أكدر أدفع عند الاستلام؟",
+          "en": "Can I pay on delivery?"
+         },
+         "a_i18n": {
+          "ar": "إي، الدفع كاش عند الاستلام، وما تدفع شي مقدماً.",
+          "en": "Yes — payment is cash on delivery, with nothing paid up front."
+         }
+        },
+        {
+         "q_i18n": {
+          "ar": "شلون ألغي طلبي؟",
+          "en": "How do I cancel an order?"
+         },
+         "a_i18n": {
+          "ar": "تريد تلغي طلبك؟ راسلنا على واتساب بأسرع وقت.",
+          "en": "Want to cancel your order? Message us on WhatsApp as soon as you can."
+         }
+        },
+        {
+         "q_i18n": {
+          "ar": "متى يوصل طلبي؟",
+          "en": "When will my order arrive?"
+         },
+         "a_i18n": {}
+        },
+        {
+         "q_i18n": {
+          "ar": "شلون أتابع طلبي؟",
+          "en": "How do I track my order?"
+         },
+         "a_i18n": {
+          "ar": "من صفحة تتبع الطلب برقم موبايلك ورقم الطلب، أو راسلنا على واتساب.",
+          "en": "From the order-tracking page with your phone and order number, or message us on WhatsApp."
+         }
+        }
+       ],
+       "contact": {
+        "title_i18n": {
+         "ar": "عندك سؤال؟",
+         "en": "Have a question?"
+        },
+        "sub_i18n": {
+         "ar": "اكتبلنا سؤالك على واتساب",
+         "en": "Send us your question on WhatsApp"
+        },
+        "cta_label_i18n": {
+         "ar": "راسلنا على واتساب",
+         "en": "Chat on WhatsApp"
+        },
+        "whatsapp_number": ""
+       },
+       "compact": true,
+       "column": true
+      }
+     }
+    ]
+   },
+   {
+    "page_id": "contact",
+    "sections": [
+     {
+      "id": "contact-1",
+      "type": "search_bar_live",
+      "enabled": true,
+      "base": {
+       "show_cart": true,
+       "sticky": true
+      }
+     },
+     {
+      "id": "contact-2",
+      "type": "faq_contact_split",
+      "enabled": true,
+      "base": {
+       "eyebrow_i18n": {
+        "ar": "تواصل ويانا",
+        "en": "Contact us"
+       },
+       "title_i18n": {
+        "ar": "عندك سؤال؟ خلّي نساعدك",
+        "en": "Questions? Let us help"
+       },
+       "sub_i18n": {
+        "ar": "راسلنا بأي سؤال، وتكدر تشوف الأسئلة الشائعة هم.",
+        "en": "Send us any question — the FAQ may help too."
+       },
+       "items": [
+        {
+         "q_i18n": {
+          "ar": "شلون أعرف الجهاز يناسبني؟",
+          "en": "How do I know a device suits me?"
+         },
+         "a_i18n": {
+          "ar": "شوف مواصفاته على صفحته، وإذا محتار راسلنا ونساعدك تختار.",
+          "en": "See its specifications on its page. Not sure? Message us and we help you choose."
+         }
+        },
+        {
+         "q_i18n": {
+          "ar": "أكدر أسأل عن جهاز قبل ما أطلب؟",
+          "en": "Can I ask about a device before I order?"
+         },
+         "a_i18n": {
+          "ar": "أكيد، راسلنا على واتساب باسم الجهاز وسؤالك.",
+          "en": "Of course. Message us on WhatsApp with the device's name and your question."
+         }
+        },
+        {
+         "q_i18n": {
+          "ar": "أكدر أدفع عند الاستلام؟",
+          "en": "Can I pay on delivery?"
+         },
+         "a_i18n": {
+          "ar": "إي، الدفع كاش عند الاستلام، وما تدفع شي مقدماً.",
+          "en": "Yes — payment is cash on delivery, with nothing paid up front."
+         }
+        }
+       ],
+       "contact": {
+        "title_i18n": {
+         "ar": "عندك سؤال؟",
+         "en": "Have a question?"
+        },
+        "sub_i18n": {
+         "ar": "اكتبلنا سؤالك على واتساب",
+         "en": "Send us your question on WhatsApp"
+        },
+        "cta_label_i18n": {
+         "ar": "راسلنا على واتساب",
+         "en": "Chat on WhatsApp"
+        },
+        "whatsapp_number": ""
+       },
+       "compact": true,
+       "column": true
+      }
+     }
+    ]
+   },
+   {
+    "page_id": "policy_shipping",
+    "sections": [
+     {
+      "id": "policy_shipping-1",
+      "type": "search_bar_live",
+      "enabled": true,
+      "base": {
+       "show_cart": true,
+       "sticky": true
+      }
+     },
+     {
+      "id": "policy_shipping-2",
+      "type": "policy_content",
+      "enabled": true,
+      "base": {
+       "heading_i18n": {},
+       "eyebrow_i18n": {
+        "en": "Policies",
+        "ar": "السياسات"
+       },
+       "body_md_i18n": {},
+       "last_updated_label_i18n": {
+        "en": "Last updated",
+        "ar": "آخر تحديث"
+       }
+      }
+     }
+    ]
+   },
+   {
+    "page_id": "policy_returns",
+    "sections": [
+     {
+      "id": "policy_returns-1",
+      "type": "search_bar_live",
+      "enabled": true,
+      "base": {
+       "show_cart": true,
+       "sticky": true
+      }
+     },
+     {
+      "id": "policy_returns-2",
+      "type": "policy_content",
+      "enabled": true,
+      "base": {
+       "heading_i18n": {},
+       "eyebrow_i18n": {
+        "en": "Policies",
+        "ar": "السياسات"
+       },
+       "body_md_i18n": {},
+       "last_updated_label_i18n": {
+        "en": "Last updated",
+        "ar": "آخر تحديث"
+       }
+      }
+     }
+    ]
+   },
+   {
+    "page_id": "policy_privacy",
+    "sections": [
+     {
+      "id": "policy_privacy-1",
+      "type": "search_bar_live",
+      "enabled": true,
+      "base": {
+       "show_cart": true,
+       "sticky": true
+      }
+     },
+     {
+      "id": "policy_privacy-2",
+      "type": "policy_content",
+      "enabled": true,
+      "base": {
+       "heading_i18n": {},
+       "eyebrow_i18n": {
+        "en": "Policies",
+        "ar": "السياسات"
+       },
+       "body_md_i18n": {},
+       "last_updated_label_i18n": {
+        "en": "Last updated",
+        "ar": "آخر تحديث"
+       }
+      }
+     }
+    ]
+   },
+   {
+    "page_id": "policy_terms",
+    "sections": [
+     {
+      "id": "policy_terms-1",
+      "type": "search_bar_live",
+      "enabled": true,
+      "base": {
+       "show_cart": true,
+       "sticky": true
+      }
+     },
+     {
+      "id": "policy_terms-2",
+      "type": "policy_content",
+      "enabled": true,
+      "base": {
+       "heading_i18n": {},
+       "eyebrow_i18n": {
+        "en": "Policies",
+        "ar": "السياسات"
+       },
+       "body_md_i18n": {},
+       "last_updated_label_i18n": {
+        "en": "Last updated",
+        "ar": "آخر تحديث"
+       }
+      }
+     }
+    ]
+   },
+   {
+    "page_id": "not_found",
+    "sections": []
+   }
+  ],
+  "globals": {
+   "header": {
+    "id": "global-header",
+    "type": "site_header",
+    "enabled": true,
+    "base": {
+     "wordmark_style": "plain",
+     "nav_links": [
+      {
+       "label_i18n": {
+        "ar": "الرئيسية",
+        "en": "Home"
+       },
+       "href": "/"
+      },
+      {
+       "label_i18n": {
+        "ar": "المنتجات",
+        "en": "Shop"
+       },
+       "href": "/products"
+      },
+      {
+       "label_i18n": {
+        "ar": "تتبّع الطلب",
+        "en": "Track order"
+       },
+       "href": "/track"
+      }
+     ],
+     "show_search": false,
+     "show_cart": false,
+     "sticky": false
+    }
+   },
+   "footer": {
+    "id": "global-footer",
+    "type": "site_footer",
+    "enabled": true,
+    "base": {
+     "tagline_i18n": {
+      "ar": "أجهزة بمواصفات واضحة، تدفع لما تستلم",
+      "en": "Devices with clear specs, paid on delivery"
+     },
+     "columns": [
+      {
+       "heading_i18n": {
+        "ar": "تسوّق",
+        "en": "Shop"
+       },
+       "links": [
+        {
+         "label_i18n": {
+          "ar": "كل المنتجات",
+          "en": "All products"
+         },
+         "href": "/products"
+        },
+        {
+         "label_i18n": {
+          "ar": "بحث",
+          "en": "Search"
+         },
+         "href": "/search"
+        }
+       ]
+      },
+      {
+       "heading_i18n": {
+        "ar": "المساعدة",
+        "en": "Help"
+       },
+       "links": [
+        {
+         "label_i18n": {
+          "ar": "تتبّع الطلب",
+          "en": "Track order"
+         },
+         "href": "/track"
+        },
+        {
+         "label_i18n": {
+          "ar": "الأسئلة الشائعة",
+          "en": "FAQ"
+         },
+         "href": "/faq"
+        },
+        {
+         "label_i18n": {
+          "ar": "تواصل ويانا",
+          "en": "Contact"
+         },
+         "href": "/contact"
+        }
+       ]
+      },
+      {
+       "heading_i18n": {
+        "ar": "السياسات",
+        "en": "Policies"
+       },
+       "links": [
+        {
+         "label_i18n": {
+          "ar": "الشحن والتوصيل",
+          "en": "Shipping"
+         },
+         "href": "/policies/shipping"
+        },
+        {
+         "label_i18n": {
+          "ar": "الإرجاع والتبديل",
+          "en": "Returns"
+         },
+         "href": "/policies/returns"
+        },
+        {
+         "label_i18n": {
+          "ar": "الخصوصية",
+          "en": "Privacy"
+         },
+         "href": "/policies/privacy"
+        },
+        {
+         "label_i18n": {
+          "ar": "شروط الخدمة",
+          "en": "Terms"
+         },
+         "href": "/policies/terms"
+        }
+       ]
+      }
+     ],
+     "show_cod_badge": true,
+     "layout": "info_panel"
+    }
+   }
+  },
+  "experiments": [],
+  "segments": [],
+  "schedules": [],
+  "default_locale": "ar",
+  "enabled_locales": [
+   "ar"
+  ],
+  "commerce": {
+   "whatsapp_number": "07700000000",
+   "enable_whatsapp_order": true,
+   "shipping": {
+    "default_rate": {
+     "fee_iqd": 5000
+    }
+   }
+  },
+  "template": {
+   "direction_id": "souq",
+   "pack_id": "electronics",
+   "version": 1,
+   "applied_at": "2026-12-25T00:00:00.000Z"
+  }
+ }
+}

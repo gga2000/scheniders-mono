@@ -82,7 +82,8 @@ import { PreviewSampleCart } from "@/components/preview-sample-cart";
 import { sampleCartLines } from "@/lib/preview-sample-cart-lines";
 import { PreviewBrandSurface } from "@/components/preview-brand-surface";
 import { PreviewExamplesBar } from "@/components/preview-examples-bar";
-import { exampleMaxDiscount, examplesToShow } from "@/lib/example-products";
+import { exampleMaxDiscount } from "@/lib/example-product";
+import { examplesToShow } from "@/lib/example-products";
 import { getTemplate } from "@/templates/registry";
 import type { Tenant, Product, Category } from "@/lib/types";
 

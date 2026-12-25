@@ -15,93 +15,16 @@ import {
   exampleProductsFor,
   lookExamplesFor,
   type LookExample,
-  type I18nString,
   type LocaleCode,
   type StoreConfigV2,
 } from "@scheniders/shared";
+import { exampleProduct } from "@/lib/example-product";
+import { isLookShopId } from "@/lib/look-shops/look-shop";
 import { storeProductCount } from "@/lib/queries";
 import type { Product } from "@/lib/types";
-import type { Product as SectionProduct } from "@scheniders/sections/types";
 
 /** Examples fill the store up to this many products. */
 export const EXAMPLE_TOP_UP = 4;
-
-function pick(s: I18nString, locale: LocaleCode): string {
-  return (locale === "ar" || locale === "ku" ? s.ar : s.en) ?? s.ar ?? s.en ?? "";
-}
-
-function exampleName(e: LookExample, locale: LocaleCode, live: boolean): string {
-  const name = pick(e.name_i18n, locale);
-  if (!live) return name;
-  return locale === "en" ? `${name} (example)` : `${name} · مثال`;
-}
-
-/** A look's example carries the colours and sizes its cards draw. */
-function exampleOptions(e: LookExample, locale: LocaleCode): Pick<Product, "options" | "variant_summary"> & Pick<SectionProduct, "variants"> {
-  const colours = (e.colours ?? []).map((c) => ({ label: pick(c.label_i18n, locale), hex: c.hex }));
-  const sizes = e.sizes ?? [];
-  if (colours.length === 0 && sizes.length === 0) return {};
-  const colourName = locale === "en" ? "Colour" : "اللون";
-  const sizeName = locale === "en" ? "Size" : "المقاس";
-  const rows = (colours.length ? colours.map((c) => ({ [colourName]: c.label })) : [{}]).flatMap(
-    (c): Record<string, string>[] => (sizes.length ? sizes.map((s) => ({ ...c, [sizeName]: s })) : [c]),
-  );
-  return {
-    options: [
-      ...(colours.length
-        ? [{ name: colourName, option_type: "color", values: colours.map((c) => c.label), values_metadata: colours }]
-        : []),
-      ...(sizes.length ? [{ name: sizeName, option_type: "size", values: sizes }] : []),
-    ],
-    variant_summary: rows.map((option_values) => ({ option_values, available: 5, image_url: null })),
-    // The product page picks from these; without them it reads as sold out.
-    variants: rows.map((option_values, i) => ({
-      id: `${EXAMPLE_PRODUCT_ID_PREFIX}${e.slug}-v${i + 1}`,
-      product_id: `${EXAMPLE_PRODUCT_ID_PREFIX}${e.slug}`,
-      name: Object.values(option_values).join(" / "),
-      price: e.price,
-      stock_quantity: 5,
-      reserved_quantity: 0,
-      sku: null,
-      option_values,
-      image_url: null,
-    })),
-  };
-}
-
-function toProduct(e: LookExample, tenantId: string, locale: LocaleCode, order: number, live: boolean): Product {
-  return {
-    id: `${EXAMPLE_PRODUCT_ID_PREFIX}${e.slug}`,
-    tenant_id: tenantId,
-    name: exampleName(e, locale, live),
-    slug: e.slug,
-    description: pick(e.description_i18n, locale),
-    price: e.price,
-    // A shopper must never see a sale that is not there.
-    compare_at_price: live ? null : (e.compare_at_price ?? null),
-    image_url: e.image_url,
-    gallery_urls: e.gallery_urls ?? [],
-    ...exampleOptions(e, locale),
-    ...(e.ages ? { age_min_years: e.ages[0], age_max_years: e.ages[1] } : {}),
-    ...(e.size_cm ? { dimensions: e.size_cm } : {}),
-    feature_cards: e.features.map((f) => ({
-      title: pick(f.title_i18n, locale),
-      body: pick(f.body_i18n, locale),
-      ...(f.image_url ? { image_url: f.image_url } : {}),
-    })),
-    stock_quantity: 20,
-    reserved_quantity: 0,
-    sku: null,
-    is_archived: false,
-    is_visible: true,
-    display_order: 10_000 + order,
-    category_id: null,
-    gift_addon: false,
-    occasions: [],
-    // Live: no quick add; the card leads to the product's page instead.
-    ...(live || e.colours?.length || e.sizes?.length ? { sold_by_variant: true } : {}),
-  };
-}
 
 /** All the examples for a kind of shop, in a language. A template with its
  *  own set (`lookExamplesFor`) shows that instead of its trade's four. */
@@ -113,7 +36,7 @@ export function exampleProducts(
 ): Product[] {
   const own = lookExamplesFor(opts.templateId);
   const list: LookExample[] = own.length > 0 ? own : exampleProductsFor(packId);
-  return list.map((e, i) => toProduct(e, tenantId, locale, i, opts.live));
+  return list.map((e, i) => exampleProduct(e, tenantId, locale, i, opts.live));
 }
 
 /** Whether a product is one of the examples. */
@@ -140,25 +63,13 @@ export function examplesToShow(
   return all.slice(0, Math.max(EXAMPLE_TOP_UP, all.length) - ownCount);
 }
 
-/** The live store's examples for this tenant right now (see examplesToShow). */
+/** The live store's examples for this tenant right now (see examplesToShow).
+ *  A preview shop is all examples already, chosen for it. */
 export async function liveStoreExamples(
   tenant: { id: string; store_config_v2?: Pick<StoreConfigV2, "template" | "default_locale"> | null },
 ): Promise<Product[]> {
   const cfg = tenant.store_config_v2;
-  if (!cfg?.template) return [];
+  if (!cfg?.template || isLookShopId(tenant.id)) return [];
   const count = await storeProductCount(tenant.id);
   return examplesToShow(cfg, count, tenant.id, cfg.default_locale ?? "ar", { live: true });
-}
-
-/** The biggest discount among the examples, worked out as the live store
- *  works out its own (getMaxDiscountPercent), for the hero's «خصم لحد» badge. */
-export function exampleMaxDiscount(products: readonly Product[]): number | null {
-  let best: number | null = null;
-  for (const p of products) {
-    const compareAt = p.compare_at_price ?? 0;
-    if (!(p.price > 0) || !(compareAt > p.price)) continue;
-    const pct = Math.round(((compareAt - p.price) / compareAt) * 100);
-    if (best === null || pct > best) best = pct;
-  }
-  return best;
 }

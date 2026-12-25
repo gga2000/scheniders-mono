@@ -7,9 +7,11 @@ import {
   createSupabaseServiceClient,
 } from "./supabase/server";
 import { redactServerOnlyConfig } from "@scheniders/shared";
+import { isLookShopSlug } from "@scheniders/shared/look-shop";
 import type { Tables } from "@scheniders/supabase";
 import type { Tenant } from "./types";
 import { isDraftViewRequest } from "./draft-view";
+import { lookShopBySlug } from "./look-shops/look-shop";
 
 export { DRAFT_VIEW_COOKIE } from "./draft-view";
 
@@ -205,14 +207,18 @@ export async function withDraftView(
 }
 
 // Every store page's tenant carries the shop's live offers (lib/store-offers),
-// so a section prices delivery with them exactly as the checkout does.
+// so a section prices delivery with them exactly as the checkout does. A
+// preview shop (lib/look-shops) is not in the database: no lookup, no draft,
+// no offers.
 export const getTenantBySlug = cache(
   async (slug: string): Promise<Tenant | null> =>
-    withLiveOffers(
-      await withDraftView(await getPublishedTenantBySlug(slug), () =>
-        getTenantForPreview(slug),
-      ),
-    ),
+    isLookShopSlug(slug)
+      ? ((await lookShopBySlug(slug))?.tenant ?? null)
+      : withLiveOffers(
+          await withDraftView(await getPublishedTenantBySlug(slug), () =>
+            getTenantForPreview(slug),
+          ),
+        ),
 );
 
 /**

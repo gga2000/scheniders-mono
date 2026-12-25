@@ -6,9 +6,9 @@ import { join } from "node:path";
 const count = vi.hoisted(() => ({ value: 0 }));
 vi.mock("@/lib/queries", () => ({ storeProductCount: async () => count.value }));
 
+import { exampleMaxDiscount } from "./example-product";
 import {
   EXAMPLE_TOP_UP,
-  exampleMaxDiscount,
   exampleProducts,
   examplesToShow,
   isExampleProduct,

@@ -1,0 +1,49 @@
+// =====================================================================
+// Preview shops: one full example shop per store look
+// =====================================================================
+// A merchant choosing a look can open it as a shop and walk around in it:
+// home, categories, a product, the cart, the order form. Those shops are
+// made of code only. The merchant app writes one file per look (its pages
+// from the look, its goods from the example products) and the storefront
+// serves it with its real pages at `preview-<look>.<root>`. Nothing of a
+// preview shop is in the database, so nothing can be ordered, counted or
+// changed in it.
+// =====================================================================
+
+import type { I18nString, StoreConfigV2 } from "./types/store-config-v2";
+
+/** No merchant can claim an address that starts with this (tenant-slug). */
+export const LOOK_SHOP_SLUG_PREFIX = "preview-";
+
+/** The preview shop's address name: "t2_volt" → "preview-t2-volt". */
+export function lookShopSlug(lookId: string): string {
+  return `${LOOK_SHOP_SLUG_PREFIX}${lookId.replaceAll("_", "-")}`;
+}
+
+export function isLookShopSlug(slug: string): boolean {
+  return slug.startsWith(LOOK_SHOP_SLUG_PREFIX);
+}
+
+/** One example product by the set it comes from: "t2_volt/volt-phone", or
+ *  "fashion/fashion-1" for a trade's own four. */
+export type LookShopGood = `${string}/${string}`;
+
+export interface LookShopCategory {
+  slug: string;
+  name_ar: string;
+  name_en: string;
+  goods: LookShopGood[];
+}
+
+/** What the merchant app writes for one look and the storefront serves. */
+export interface LookShopFile {
+  look_id: string;
+  /** The look's own name, for the line over the shop. */
+  look_name_i18n: I18nString;
+  /** The name over the shop's door. */
+  shop_name: string;
+  categories: LookShopCategory[];
+  /** A booking shop's services: how long each one takes, in minutes. */
+  minutes?: Record<LookShopGood, number>;
+  config: StoreConfigV2;
+}

@@ -2,6 +2,8 @@ import { cache } from "react";
 import { z } from "zod";
 import { cachedRead } from "./cached-read";
 import { CatalogLookupError, optionalPart } from "./catalog-lookup";
+import { exampleMaxDiscount } from "./example-product";
+import { isLookShopId, lookShopById, type LookShop } from "./look-shops/look-shop";
 import { createSupabasePublicClient } from "./supabase/server";
 import { withKeepSellingVariant, withStorefrontStock } from "./storefront-stock";
 import { withVisitorPrices } from "./price-tests";
@@ -37,10 +39,20 @@ type PublicClient = ReturnType<typeof createSupabasePublicClient>;
  */
 const STOREFRONT_CACHE_SECONDS = 60;
 
+/** The loader's name, the tenant, then whatever else tells two reads apart. */
+type CatalogKey = [read: string, tenantId: string, ...rest: string[]];
+
+/**
+ * `ofLookShop` is what the loader answers for a preview shop, which has no
+ * row in the database (lib/look-shops). Every loader must say.
+ */
 function publicCache<R>(
-  keyParts: string[],
+  keyParts: CatalogKey,
   read: (supabase: PublicClient) => Promise<R>,
+  ofLookShop: (shop: LookShop) => R,
 ): Promise<R> {
+  const lookShop = lookShopById(keyParts[1]);
+  if (lookShop) return lookShop.then(ofLookShop);
   return cachedRead(
     ["storefront-catalog", ...keyParts],
     { revalidate: STOREFRONT_CACHE_SECONDS, tags: ["storefront-catalog"] },
@@ -358,7 +370,7 @@ export const listAttributeDefs = cache(
         return [];
       }
       return parseProductAttributeDefs(data ?? []);
-    }),
+    }, () => []),
 );
 
 /**
@@ -379,7 +391,7 @@ export const listPageParts = cache(
         return [];
       }
       return parsePageParts(data ?? []);
-    }),
+    }, () => []),
 );
 
 /**
@@ -520,7 +532,7 @@ export const storeProductCount = cache(
         throw lookupFailed("storeProductCount", error);
       }
       return count ?? 0;
-    }),
+    }, (shop) => shop.products.length),
 );
 
 function listProductsCached(
@@ -556,7 +568,14 @@ function listProductsCached(
       return opts.withAttributes
         ? withAttributes(supabase, tenantId, products)
         : products;
-    });
+    }, (shop) =>
+      pageOf(opts.categoryId ? shop.products.filter((p) => p.category_id === opts.categoryId) : shop.products, opts),
+  );
+}
+
+/** The part of a preview shop's list that a paged read asks for. */
+function pageOf<T>(rows: T[], { limit, offset = 0 }: { limit?: number; offset?: number }): T[] {
+  return rows.slice(offset, limit === undefined ? undefined : offset + limit);
 }
 
 /** PostgREST's row cap per request on Supabase; the sitemap pages past it. */
@@ -599,7 +618,7 @@ export const listProductSitemapEntries = cache(
         out.push(...(data ?? []));
         if ((data ?? []).length < SITEMAP_PAGE_SIZE) return out;
       }
-    }),
+    }, () => []),
 );
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -629,7 +648,8 @@ export const getProductBySlug = cache(
 /** The prices this shopper pays: a running price test's price for their
  *  group (lib/price-tests), then the shop's plain price offers on top
  *  (lib/store-offers). The checkout prices in the same order. */
-function withShopperPrices<P extends Product>(tenantId: string, products: P[]): Promise<P[]> {
+async function withShopperPrices<P extends Product>(tenantId: string, products: P[]): Promise<P[]> {
+  if (isLookShopId(tenantId)) return products;
   return withVisitorPrices(tenantId, products).then((priced) => withOfferPrices(tenantId, priced));
 }
 
@@ -684,7 +704,7 @@ function productBySlug(tenantId: string, key: string): Promise<Product | null> {
       }
 
       return null;
-    });
+    }, (shop) => shop.products.find((p) => p.slug === key || p.id === key) ?? null);
 }
 
 /** Newest-first cap for the SSR review list — the section paints these in
@@ -714,7 +734,7 @@ export const listApprovedReviews = cache(
         return [];
       }
       return data ?? [];
-    }),
+    }, () => []),
 );
 
 /** Newest-first cap for the questions a product page shows. */
@@ -737,7 +757,7 @@ export const listProductQuestions = cache(
         return [];
       }
       return data.flatMap((q) => (q.answer ? [{ id: q.id, question: q.question, answer: q.answer }] : []));
-    }),
+    }, () => []),
 );
 
 /** The Meta sync writes every few minutes; a list this old means it stopped,
@@ -759,7 +779,7 @@ export const listAdProductIds = cache((tenantId: string): Promise<string[]> =>
       return [];
     }
     return data.map((r) => r.product_id);
-  }),
+  }, () => []),
 );
 
 /** The visible products among `ids` (at most 20), in no order. */
@@ -781,7 +801,7 @@ export const listProductsByIds = (tenantId: string, ids: string[]): Promise<Prod
       return [];
     }
     return withVariantFlags(supabase, tenantId, (data ?? []).map(normalizeProduct));
-  }).then((products) => withShopperPrices(tenantId, products));
+  }, (shop) => shop.products.filter((p) => wanted.includes(p.id))).then((products) => withShopperPrices(tenantId, products));
 };
 
 /**
@@ -802,7 +822,7 @@ export const getProductImages = cache((tenantId: string, productId: string): Pro
     // The page falls back to the product's main photo.
     if (error) console.error("[queries.getProductImages]", error);
     return (data ?? []).map((r) => r.image_url);
-  }),
+  }, () => []),
 );
 
 export const getProductVariants = cache(
@@ -824,7 +844,7 @@ export const getProductVariants = cache(
       return (data ?? []).map((v) =>
         withKeepSellingVariant({ ...v, option_values: parseOptionValues(v.option_values) } as ProductVariant),
       );
-    }),
+    }, (shop) => shop.variants.get(productId) ?? []),
 );
 
 /** The store's categories. Throws on a failed read; pages use listCategories. */
@@ -843,7 +863,7 @@ export const readCategories = cache((tenantId: string): Promise<Category[]> =>
       throw lookupFailed("listCategories", error);
     }
     return (data ?? []) as Category[];
-  }),
+  }, (shop) => [...shop.categories]),
 );
 
 /** The categories for a page's menus and tiles: no page is about this list,
@@ -892,7 +912,7 @@ export const listCategoryProductIds = cache(
         (byCategory[row.category_id] ??= []).push(row.product_id);
       }
       return byCategory;
-    }),
+    }, (shop) => shop.productIdsByCategory),
 );
 
 /**
@@ -942,7 +962,7 @@ export const getMaxDiscountPercent = cache(
         if (best === null || pct > best) best = pct;
       }
       return best;
-    }),
+    }, (shop) => exampleMaxDiscount(shop.products)),
 );
 
 export interface TenantPublicStats {
@@ -993,7 +1013,7 @@ export const getTenantPublicStats = cache(
       const { refreshed_at, orders_7d, ...counts } = row.data;
       const fresh = Date.now() - Date.parse(refreshed_at) <= ORDERS_7D_MAX_AGE_MS;
       return fresh ? { ...counts, orders_7d } : counts;
-    }),
+    }, () => null),
 );
 
 export const getCategoryBySlug = cache(
@@ -1017,7 +1037,7 @@ export const getCategoryBySlug = cache(
         .maybeSingle();
       if (error) throw lookupFailed("getCategoryBySlug", error);
       return (data as unknown as Category) ?? null;
-    }),
+    }, (shop) => shop.categories.find((c) => c.slug === decodeSlugParam(slug)) ?? null),
 );
 
 // Junction-first lookup: a product can live in multiple categories via
@@ -1080,6 +1100,7 @@ function listProductsInCategoryCached(
           ? withAttributes(supabase, tenantId, products)
           : products;
       },
+      (shop) => pageOf(shop.products.filter((p) => shop.productIdsByCategory[categoryId]?.includes(p.id)), opts),
     );
 }
 

@@ -11,6 +11,7 @@ import { GET } from "./route";
 import { getTenantBySlug, getTenantByCustomDomain } from "@/lib/tenant";
 import { listProductSitemapEntries, readCategories } from "@/lib/queries";
 import { headers } from "next/headers";
+import { lookShopBySlug } from "@/lib/look-shops/look-shop";
 
 /** `storeBase: null` means path mode (the proxy sent no x-store-base). */
 function withHeaders(storeBase: string | null) {
@@ -82,6 +83,16 @@ describe("the sitemap exists at all", () => {
         const res = await GET(new Request("https://shop.example/sitemap.xml"), {
             params: Promise.resolve({ tenant: "nope" }),
         });
+        expect(res.status).toBe(404);
+    });
+
+    it("404s for a preview shop, which search never lists", async () => {
+        const volt = await lookShopBySlug("preview-t2-volt");
+        vi.mocked(getTenantBySlug).mockResolvedValue(volt?.tenant ?? null);
+        const res = await GET(new Request("https://preview-t2-volt.example/sitemap.xml"), {
+            params: Promise.resolve({ tenant: "preview-t2-volt" }),
+        });
+        expect(volt).not.toBeNull();
         expect(res.status).toBe(404);
     });
 });

@@ -4,7 +4,14 @@ import {
   parseAdUrlParams,
   serializeAdAttribution,
 } from "@scheniders/shared/ad-attribution";
-import { extractSlug, legacyStoreSlug, storefrontLegacyRootDomains, storefrontRootDomain } from "@/lib/store-host";
+import { isLookShopSlug } from "@scheniders/shared/look-shop";
+import {
+  extractSlug,
+  legacyStoreSlug,
+  storefrontLegacyRootDomains,
+  storefrontRootDomain,
+  storeKeyFromRequest,
+} from "@/lib/store-host";
 import { QUIET_VIEW_HEADER, QUIET_VIEW_PARAM } from "@/lib/quiet-view";
 import { isAddressLinkPath } from "@scheniders/shared/address-link";
 import { BOTID_ROUTE_PREFIX } from "@/lib/checkout-bot-paths";
@@ -192,11 +199,34 @@ const FEATURES_PAGE = "/features/index.html";
 
 /**
  * "1" when the hub's live preview asked for a page view that tracks nothing,
- * and on a customer's address link: its URL holds the link's secret, and a
- * pixel would send that URL to an ad network.
+ * on a customer's address link (its URL holds the link's secret, and a pixel
+ * would send that URL to an ad network), and in a preview shop, whose
+ * visitors are merchants looking at a store look.
  */
-function quietFlag(request: NextRequest): string {
-  return request.nextUrl.searchParams.get(QUIET_VIEW_PARAM) === "1" || isAddressLinkPath(request.nextUrl.pathname) ? "1" : "0";
+function quietFlag(request: NextRequest, storeKey: string | null): string {
+  return isLookShop(storeKey) ||
+    request.nextUrl.searchParams.get(QUIET_VIEW_PARAM) === "1" ||
+    isAddressLinkPath(request.nextUrl.pathname)
+    ? "1"
+    : "0";
+}
+
+/**
+ * The one route that answers every call a preview shop's pages make. Those
+ * shops are made of code only (lib/look-shops): the store's own routes would
+ * look for them in the database.
+ */
+const LOOK_SHOP_API = "/api/look-shop";
+
+/** Whether a `[tenant]` route key (a slug, or `__domain__<host>`) is a
+ *  preview shop's. */
+function isLookShop(storeKey: string | null): boolean {
+  return storeKey !== null && isLookShopSlug(storeKey);
+}
+
+/** A preview shop is there to be looked at, never to be found by a search. */
+function keepOutOfSearch(storeKey: string | null, response: NextResponse): void {
+  if (isLookShop(storeKey)) response.headers.set("X-Robots-Tag", "noindex, nofollow");
 }
 
 /** The editor's preview route: `/_preview` and everything under it. */
@@ -218,6 +248,11 @@ export function proxy(request: NextRequest) {
   const { slug, isCustom } = extractSlug(host, ROOT_DOMAIN, LEGACY_ROOTS);
   const url = request.nextUrl.clone();
   const storePath = `${request.nextUrl.pathname}${request.nextUrl.search}`;
+
+  if (url.pathname.startsWith("/api/") && isLookShop(storeKeyFromRequest(request.headers))) {
+    url.pathname = `${LOOK_SHOP_API}${url.pathname.slice("/api".length)}`;
+    return NextResponse.rewrite(url);
+  }
 
   // Pass through Next internals and static files
   //
@@ -287,8 +322,9 @@ export function proxy(request: NextRequest) {
         const requestHeaders = new Headers(request.headers);
         requestHeaders.set("x-store-base", `/s/${tenantSlug}`);
         requestHeaders.set(STORE_PATH_HEADER, storePath);
-        requestHeaders.set(QUIET_VIEW_HEADER, quietFlag(request));
+        requestHeaders.set(QUIET_VIEW_HEADER, quietFlag(request, tenantSlug));
         const response = NextResponse.next({ request: { headers: requestHeaders } });
+        keepOutOfSearch(tenantSlug, response);
         ensureVisitorCookie(request, response);
         ensureFirstSeenCookie(request, response);
         ensureTrafficSourceCookie(request, response);
@@ -322,8 +358,9 @@ export function proxy(request: NextRequest) {
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set("x-store-base", "");
   requestHeaders.set(STORE_PATH_HEADER, storePath);
-  requestHeaders.set(QUIET_VIEW_HEADER, quietFlag(request));
+  requestHeaders.set(QUIET_VIEW_HEADER, quietFlag(request, tenantKey));
   const response = NextResponse.rewrite(url, { request: { headers: requestHeaders } });
+  keepOutOfSearch(tenantKey, response);
   ensureVisitorCookie(request, response);
   ensureFirstSeenCookie(request, response);
   ensureTrafficSourceCookie(request, response);

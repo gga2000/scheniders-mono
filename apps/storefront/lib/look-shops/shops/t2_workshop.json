@@ -1,0 +1,1263 @@
+{
+ "look_id": "t2_workshop",
+ "look_name_i18n": {
+  "ar": "ورشة",
+  "en": "Workshop"
+ },
+ "shop_name": "ورشة",
+ "categories": [
+  {
+   "slug": "power-tools",
+   "name_ar": "عدّة كهربائية",
+   "name_en": "Power tools",
+   "goods": [
+    "t2_workshop/shop-drill",
+    "t2_workshop/shop-saw"
+   ]
+  },
+  {
+   "slug": "cutting",
+   "name_ar": "قص",
+   "name_en": "Cutting",
+   "goods": [
+    "t2_workshop/shop-saw",
+    "t2_workshop/shop-pliers"
+   ]
+  },
+  {
+   "slug": "hand-tools",
+   "name_ar": "عدّة يدوية",
+   "name_en": "Hand tools",
+   "goods": [
+    "t2_workshop/shop-screwdrivers",
+    "t2_workshop/shop-pliers",
+    "t2_workshop/shop-hammer",
+    "t2_workshop/shop-spanners"
+   ]
+  },
+  {
+   "slug": "measuring",
+   "name_ar": "قياس وترتيب",
+   "name_en": "Measuring and storage",
+   "goods": [
+    "t2_workshop/shop-tape",
+    "t2_workshop/shop-toolbox"
+   ]
+  }
+ ],
+ "config": {
+  "schema_version": 2,
+  "brand_kit": {
+   "colors": {
+    "primary": "#ffc21a",
+    "secondary": "#3a352b",
+    "accent": "#ffe08a",
+    "surface": "#ebe5d8",
+    "surface_alt": "#fcfaf4",
+    "ink": "#17140e",
+    "success": "#2c6a3f",
+    "danger": "#b3261e"
+   },
+   "typography": {
+    "display": "Estedad",
+    "body": "Noto Sans Arabic",
+    "display_ar": "Estedad",
+    "body_ar": "Noto Sans Arabic",
+    "scale": "compact"
+   },
+   "shape": {
+    "radius": "none",
+    "border_thickness": "thick",
+    "shadow_style": "flat",
+    "rotation_intensity": "subtle"
+   },
+   "motion": {
+    "enabled": true,
+    "speed": "snappy"
+   },
+   "voice": {
+    "formality": "casual"
+   },
+   "identity": {
+    "name": "ورشة"
+   }
+  },
+  "pages": [
+   {
+    "page_id": "home",
+    "sections": [
+     {
+      "id": "home-1",
+      "type": "pegboard_hero",
+      "enabled": true,
+      "base": {
+       "headline_i18n": {
+        "ar": "كل عدّة ومكانها",
+        "en": "Every tool in its place",
+        "ku": "هەر ئامرازێک لە شوێنی خۆی"
+       },
+       "cta_label_i18n": {
+        "ar": "شوف العدّة",
+        "en": "See the tools",
+        "ku": "ئامرازەکان ببینە"
+       },
+       "cta_href": "/products",
+       "product_ids": []
+      }
+     },
+     {
+      "id": "home-2",
+      "type": "job_picker",
+      "enabled": true,
+      "base": {
+       "heading_i18n": {
+        "ar": "شنو الشغل اليوم؟",
+        "en": "What's the job today?",
+        "ku": "ئەمڕۆ کارەکە چییە؟"
+       },
+       "items": [
+        {
+         "label_i18n": {
+          "ar": "تثقب وتبرّم",
+          "en": "Drill and drive"
+         },
+         "href": "/categories/power-tools",
+         "job_icon": "drill"
+        },
+        {
+         "label_i18n": {
+          "ar": "تقص",
+          "en": "Cut"
+         },
+         "href": "/categories/cutting",
+         "job_icon": "cut"
+        },
+        {
+         "label_i18n": {
+          "ar": "تدق وتشد",
+          "en": "Hit and tighten"
+         },
+         "href": "/categories/hand-tools",
+         "job_icon": "fasten"
+        },
+        {
+         "label_i18n": {
+          "ar": "تقيس وترتّب",
+          "en": "Measure and store"
+         },
+         "href": "/categories/measuring",
+         "job_icon": "measure"
+        }
+       ]
+      }
+     },
+     {
+      "id": "home-3",
+      "type": "product_grid",
+      "enabled": true,
+      "base": {
+       "mode": "auto",
+       "query": {
+        "sort": "newest",
+        "limit": 8,
+        "sold_out_last": true
+       },
+       "manual_product_ids": [],
+       "pinned_product_ids": [],
+       "heading_i18n": {
+        "ar": "معلّقة وجاهزة",
+        "en": "Hung and ready",
+        "ku": "هەڵواسراو و ئامادە"
+       },
+       "enable_filters": false,
+       "scribble_color": "butter",
+       "card_style": "catalog",
+       "look_id": "t2_workshop",
+       "low_stock_threshold": 3,
+       "see_all_href": "/products",
+       "see_all_label_i18n": {
+        "ar": "شوف الكل",
+        "en": "See all",
+        "ku": "هەمووی ببینە"
+       }
+      }
+     },
+     {
+      "id": "home-4",
+      "type": "shop_promises",
+      "enabled": true,
+      "base": {
+       "style": "cells",
+       "promises": [
+        {
+         "label_i18n": {
+          "ar": "الدفع عند الاستلام",
+          "en": "Cash on delivery"
+         },
+         "icon": "cash"
+        },
+        {
+         "label_i18n": {
+          "ar": "القياسات مكتوبة",
+          "en": "Sizes written out"
+         },
+         "icon": "measure"
+        },
+        {
+         "label_i18n": {
+          "ar": "توصيل لكل المحافظات",
+          "en": "Delivery to every governorate"
+         },
+         "icon": "map"
+        },
+        {
+         "label_i18n": {
+          "ar": "راسلنا على واتساب",
+          "en": "Message us on WhatsApp"
+         },
+         "icon": "chat"
+        }
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "page_id": "category",
+    "sections": [
+     {
+      "id": "category-1",
+      "type": "product_grid",
+      "enabled": true,
+      "base": {
+       "mode": "auto",
+       "query": {
+        "sort": "newest",
+        "limit": 48,
+        "sold_out_last": true
+       },
+       "manual_product_ids": [],
+       "pinned_product_ids": [],
+       "enable_filters": false,
+       "scribble_color": "butter",
+       "card_style": "catalog",
+       "look_id": "t2_workshop",
+       "low_stock_threshold": 3,
+       "catalog_controls": true,
+       "catalog_page_size": 12
+      }
+     }
+    ]
+   },
+   {
+    "page_id": "product",
+    "sections": [
+     {
+      "id": "product-1",
+      "type": "pdp_gallery",
+      "enabled": true,
+      "base": {
+       "layout": "stacked",
+       "show_zoom": true,
+       "show_thumbnails": true,
+       "aspect": "square",
+       "low_stock_threshold": 5,
+       "stage_tint": false,
+       "look": "plain"
+      }
+     },
+     {
+      "id": "product-2",
+      "type": "pdp_info_block",
+      "enabled": true,
+      "base": {
+       "show_stock_urgency": false,
+       "show_5_star_rating": false,
+       "show_sku": false,
+       "sale_sticker_label_i18n": {
+        "en": "On sale",
+        "ar": "تخفيض"
+       },
+       "look": "plain"
+      }
+     },
+     {
+      "id": "product-3",
+      "type": "pdp_variants",
+      "enabled": true,
+      "base": {
+       "layout": "axes",
+       "show_oos": true,
+       "low_stock_threshold": 3
+      }
+     },
+     {
+      "id": "product-4",
+      "type": "pdp_add_to_cart",
+      "enabled": true,
+      "base": {
+       "primary_label_i18n": {
+        "ar": "ضيف للسلة",
+        "en": "Add to cart",
+        "ku": "بخە ناو سەبەتە"
+       },
+       "whatsapp_label_i18n": {
+        "en": "Order on WhatsApp",
+        "ar": "اطلب عبر واتساب"
+       },
+       "show_quantity_picker": true,
+       "sticky_on_mobile": true
+      }
+     },
+     {
+      "id": "product-5",
+      "type": "product_facts",
+      "enabled": true,
+      "base": {
+       "heading_i18n": {
+        "ar": "المواصفات",
+        "en": "Specifications",
+        "ku": "تایبەتمەندییەکان"
+       },
+       "style": "plate",
+       "show_description": true
+      }
+     },
+     {
+      "id": "product-6",
+      "type": "product_grid",
+      "enabled": true,
+      "base": {
+       "mode": "auto",
+       "query": {
+        "sort": "bestsellers",
+        "limit": 4,
+        "exclude_out_of_stock": true
+       },
+       "manual_product_ids": [],
+       "pinned_product_ids": [],
+       "heading_i18n": {
+        "ar": "تحتاجهم وياها",
+        "en": "You may need these with it",
+        "ku": "لەگەڵیدا پێویستت دەبن"
+       },
+       "enable_filters": false,
+       "scribble_color": "butter",
+       "card_style": "catalog",
+       "look_id": "t2_workshop",
+       "low_stock_threshold": 3
+      }
+     },
+     {
+      "id": "product-7",
+      "type": "accordion_richtext",
+      "enabled": true,
+      "base": {
+       "allow_multiple": false,
+       "items": [
+        {
+         "title_i18n": {
+          "ar": "الدفع عند الاستلام",
+          "en": "Cash on delivery"
+         },
+         "body_i18n": {
+          "ar": "تدفع كاش للمندوب لما يوصلك الطلب. ما تدفع ولا دينار مقدماً.",
+          "en": "Pay the courier in cash when your order arrives. Nothing is paid up front."
+         }
+        },
+        {
+         "title_i18n": {
+          "ar": "التوصيل",
+          "en": "Delivery"
+         },
+         "body_i18n": {}
+        },
+        {
+         "title_i18n": {
+          "ar": "الاستبدال والإرجاع",
+          "en": "Exchange and returns"
+         },
+         "body_i18n": {}
+        },
+        {
+         "title_i18n": {
+          "ar": "خدمة الزبائن",
+          "en": "Customer care"
+         },
+         "body_i18n": {
+          "ar": "راسلنا على واتساب ونتابع وياك طلبك لحد ما يوصل.",
+          "en": "Message us on WhatsApp and we follow your order with you until it arrives."
+         }
+        }
+       ],
+       "layout": "quiet",
+       "column": true
+      }
+     }
+    ]
+   },
+   {
+    "page_id": "search",
+    "sections": [
+     {
+      "id": "search-1",
+      "type": "product_grid",
+      "enabled": true,
+      "base": {
+       "mode": "auto",
+       "query": {
+        "sort": "newest",
+        "limit": 48,
+        "sold_out_last": true
+       },
+       "manual_product_ids": [],
+       "pinned_product_ids": [],
+       "enable_filters": false,
+       "scribble_color": "butter",
+       "card_style": "catalog",
+       "look_id": "t2_workshop",
+       "low_stock_threshold": 3,
+       "catalog_controls": true,
+       "catalog_page_size": 12,
+       "catalog_search": true
+      }
+     }
+    ]
+   },
+   {
+    "page_id": "cart",
+    "sections": [
+     {
+      "id": "cart-1",
+      "type": "cart_line_items",
+      "enabled": true,
+      "base": {
+       "show_thumbnails": true,
+       "empty_state_message_i18n": {
+        "en": "Your cart is empty.",
+        "ar": "ماكو شي بسلتك.",
+        "ku": "سەبەتەکە بەتاڵە."
+       }
+      }
+     },
+     {
+      "id": "cart-2",
+      "type": "cart_summary",
+      "enabled": true,
+      "base": {
+       "heading_i18n": {
+        "en": "Order summary",
+        "ar": "ملخّص الطلب"
+       },
+       "checkout_label_i18n": {
+        "en": "Finish your order",
+        "ar": "كمّل طلبك",
+        "ku": "داواکارییەکەت تەواو بکە"
+       },
+       "show_promo_input": false
+      }
+     },
+     {
+      "id": "cart-3",
+      "type": "trust_strip",
+      "enabled": true,
+      "base": {
+       "pills": [
+        {
+         "label_i18n": {
+          "ar": "القياسات مكتوبة",
+          "en": "Sizes written out"
+         },
+         "icon": "verified"
+        },
+        {
+         "label_i18n": {
+          "ar": "الدفع عند الاستلام",
+          "en": "Cash on delivery"
+         },
+         "icon": "payments"
+        },
+        {
+         "label_i18n": {
+          "ar": "توصيل لكل المحافظات",
+          "en": "Delivery to every governorate"
+         },
+         "icon": "local_shipping"
+        },
+        {
+         "label_i18n": {
+          "ar": "راسلنا على واتساب",
+          "en": "Message us on WhatsApp"
+         },
+         "icon": "chat"
+        }
+       ],
+       "style": "soft",
+       "wide": "row"
+      }
+     },
+     {
+      "id": "cart-4",
+      "type": "sticky_cta_bar",
+      "enabled": true,
+      "base": {
+       "primary_label_i18n": {
+        "ar": "كمّل طلبك",
+        "en": "Finish your order"
+       },
+       "primary_href": "/checkout",
+       "secondary_label_i18n": {
+        "en": "Chat",
+        "ar": "تواصل"
+       },
+       "secondary_kind": "whatsapp",
+       "show_total": false,
+       "show_product_price": false
+      }
+     }
+    ]
+   },
+   {
+    "page_id": "checkout",
+    "sections": [
+     {
+      "id": "checkout-1",
+      "type": "checkout_form",
+      "enabled": true,
+      "base": {
+       "require_email": false,
+       "require_notes": false,
+       "payment_methods": [
+        "cod"
+       ],
+       "call_promise_i18n": {
+        "ar": "راح نتواصل وياك حتى نأكد طلبك",
+        "en": "We'll contact you to confirm your order"
+       },
+       "call_promise_note_i18n": {
+        "ar": "ما تدفع شي هسه، تدفع للمندوب لما يوصلك الطلب.",
+        "en": "Nothing to pay now. You pay the courier when your order arrives."
+       },
+       "trust_pills": []
+      }
+     },
+     {
+      "id": "checkout-2",
+      "type": "checkout_order_summary",
+      "enabled": true,
+      "base": {
+       "heading_i18n": {
+        "en": "Order summary",
+        "ar": "ملخّص الطلب"
+       },
+       "cod_note_i18n": {
+        "ar": "تدفع نقداً لما يوصلك الطلب.",
+        "en": "You pay cash when your order arrives."
+       },
+       "sticky": true,
+       "show_thumbnails": true
+      }
+     },
+     {
+      "id": "checkout-3",
+      "type": "trust_strip",
+      "enabled": true,
+      "base": {
+       "pills": [
+        {
+         "label_i18n": {
+          "ar": "القياسات مكتوبة",
+          "en": "Sizes written out"
+         },
+         "icon": "verified"
+        },
+        {
+         "label_i18n": {
+          "ar": "الدفع عند الاستلام",
+          "en": "Cash on delivery"
+         },
+         "icon": "payments"
+        },
+        {
+         "label_i18n": {
+          "ar": "توصيل لكل المحافظات",
+          "en": "Delivery to every governorate"
+         },
+         "icon": "local_shipping"
+        },
+        {
+         "label_i18n": {
+          "ar": "راسلنا على واتساب",
+          "en": "Message us on WhatsApp"
+         },
+         "icon": "chat"
+        }
+       ],
+       "style": "soft",
+       "wide": "row"
+      }
+     }
+    ]
+   },
+   {
+    "page_id": "checkout_success",
+    "sections": [
+     {
+      "id": "checkout_success-1",
+      "type": "order_confirmation",
+      "enabled": true,
+      "base": {
+       "eyebrow_i18n": {
+        "ar": "طلبك وصلنا",
+        "en": "We have your order"
+       },
+       "heading_i18n": {
+        "ar": "شكراً على طلبك",
+        "en": "Thank you for your order"
+       },
+       "call_promise_i18n": {
+        "ar": "راح نتواصل وياك على رقمك حتى نأكد الطلب والعنوان قبل ما يطلع.",
+        "en": "We'll contact you on your number to confirm your order and address before it ships."
+       },
+       "copy_label_i18n": {
+        "ar": "انسخ",
+        "en": "Copy"
+       },
+       "copied_label_i18n": {
+        "ar": "انتسخ",
+        "en": "Copied"
+       },
+       "steps_heading_i18n": {
+        "ar": "شنو يصير هسه؟",
+        "en": "What happens next"
+       },
+       "eta_label_i18n": {
+        "ar": "وقت التوصيل",
+        "en": "Estimated delivery"
+       },
+       "whatsapp_label_i18n": {
+        "ar": "راسلنا واتساب",
+        "en": "Message us on WhatsApp"
+       },
+       "whatsapp_message_i18n": {
+        "ar": "هلا، عندي سؤال عن طلبي رقم {order}",
+        "en": "Hi! I have a question about my order {order}"
+       },
+       "continue_label_i18n": {
+        "ar": "كمّل التسوّق",
+        "en": "Continue shopping"
+       },
+       "referral_share_message_i18n": {
+        "ar": "اطلب من {store} واستعمل رمزي {code} حتى تاخذ {discount} خصم على أول طلب: {link}",
+        "en": "Order from {store} with my code {code} for {discount} off your first order: {link}"
+       },
+       "heading_named_i18n": {
+        "ar": "شكراً {name}",
+        "en": "Thanks, {name}"
+       },
+       "order_label_i18n": {
+        "ar": "رقم الطلب",
+        "en": "Order number"
+       },
+       "steps": [
+        {
+         "title_i18n": {
+          "ar": "نتواصل وياك حتى نأكد",
+          "en": "We contact you to confirm"
+         },
+         "body_i18n": {
+          "ar": "نراجع وياك الطلب والعنوان.",
+          "en": "We double-check your order and address with you."
+         }
+        },
+        {
+         "title_i18n": {
+          "ar": "نجهّز طلبك",
+          "en": "We prepare your order"
+         },
+         "body_i18n": {
+          "ar": "نغلّف طلبك زين ونسلّمه للمندوب.",
+          "en": "We pack it with care and hand it to the courier."
+         }
+        },
+        {
+         "title_i18n": {
+          "ar": "تستلم وتدفع عند الباب",
+          "en": "You receive and pay at the door"
+         },
+         "body_i18n": {
+          "ar": "تدفع نقداً للمندوب، وما تدفع شي قبلها.",
+          "en": "You pay the courier in cash, nothing upfront."
+         }
+        }
+       ],
+       "track_label_i18n": {
+        "ar": "تتبّع طلبك",
+        "en": "Track your order"
+       },
+       "referral_heading_i18n": {
+        "ar": "عندك رمز تشاركه",
+        "en": "You have a code to share"
+       },
+       "referral_body_i18n": {
+        "ar": "دز الرمز لصديق: ياخذ {discount} خصم على أول طلب، وانت تاخذ {points} لما يوصله الطلب.",
+        "en": "Send it to a friend: they get {discount} off their first order, and you get {points} when it is delivered."
+       },
+       "referral_share_label_i18n": {
+        "ar": "شارك على واتساب",
+        "en": "Share on WhatsApp"
+       },
+       "recap_heading_i18n": {
+        "ar": "ملخّص طلبك",
+        "en": "Your order"
+       },
+       "total_label_i18n": {
+        "ar": "المجموع",
+        "en": "Total"
+       },
+       "show_order_recap": true
+      }
+     },
+     {
+      "id": "checkout_success-2",
+      "type": "product_grid",
+      "enabled": true,
+      "base": {
+       "mode": "auto",
+       "query": {
+        "sort": "newest",
+        "limit": 8
+       },
+       "manual_product_ids": [],
+       "pinned_product_ids": [],
+       "heading_i18n": {
+        "en": "Just dropped",
+        "ar": "وصل جديد"
+       },
+       "enable_filters": false,
+       "scribble_color": "butter",
+       "card_style": "standard",
+       "look_id": "t2_workshop"
+      }
+     }
+    ]
+   },
+   {
+    "page_id": "track",
+    "sections": [
+     {
+      "id": "track-1",
+      "type": "order_tracker",
+      "enabled": true,
+      "base": {
+       "heading_i18n": {
+        "en": "Track your order",
+        "ar": "تتبّع طلبك"
+       },
+       "lookup_method": "both",
+       "show_timeline": true
+      }
+     }
+    ]
+   },
+   {
+    "page_id": "about",
+    "sections": [
+     {
+      "id": "about-1",
+      "type": "brand_story",
+      "enabled": true,
+      "base": {
+       "title_i18n": {
+        "ar": "منو احنا؟",
+        "en": "Who we are"
+       },
+       "paragraphs_i18n": {
+        "ar": "محل عدّة عراقي، للأسطة وللي يصلّح بيته بنفسه. كل قطعة قياسها وقوتها مكتوبة.",
+        "en": "An Iraqi tool shop, for tradespeople and for anyone fixing their own home. Every piece has its size and power written."
+       },
+       "link_label_i18n": {
+        "ar": "شوف العدّة",
+        "en": "See the tools"
+       },
+       "link_href": "/products",
+       "look": "plain"
+      }
+     },
+     {
+      "id": "about-2",
+      "type": "trust_strip",
+      "enabled": true,
+      "base": {
+       "pills": [
+        {
+         "label_i18n": {
+          "ar": "القياسات مكتوبة",
+          "en": "Sizes written out"
+         },
+         "icon": "verified"
+        },
+        {
+         "label_i18n": {
+          "ar": "الدفع عند الاستلام",
+          "en": "Cash on delivery"
+         },
+         "icon": "payments"
+        },
+        {
+         "label_i18n": {
+          "ar": "توصيل لكل المحافظات",
+          "en": "Delivery to every governorate"
+         },
+         "icon": "local_shipping"
+        },
+        {
+         "label_i18n": {
+          "ar": "راسلنا على واتساب",
+          "en": "Message us on WhatsApp"
+         },
+         "icon": "chat"
+        }
+       ],
+       "style": "soft",
+       "wide": "row"
+      }
+     }
+    ]
+   },
+   {
+    "page_id": "faq",
+    "sections": [
+     {
+      "id": "faq-1",
+      "type": "faq_contact_split",
+      "enabled": true,
+      "base": {
+       "eyebrow_i18n": {
+        "ar": "أسئلة وأجوبة",
+        "en": "Questions & answers"
+       },
+       "title_i18n": {
+        "ar": "الأسئلة الأكثر شيوعاً",
+        "en": "Frequently asked questions"
+       },
+       "sub_i18n": {
+        "ar": "أجوبة أكثر الأسئلة اللي توصلنا",
+        "en": "Answers to the questions we hear most"
+       },
+       "items": [
+        {
+         "q_i18n": {
+          "ar": "توصلون لموقع العمل؟",
+          "en": "Do you deliver to a work site?"
+         },
+         "a_i18n": {
+          "ar": "إي، اكتب عنوان الموقع بالطلب ورقم اللي يستلم.",
+          "en": "Yes. Write the site's address in the order and the number of whoever receives it."
+         }
+        },
+        {
+         "q_i18n": {
+          "ar": "أكدر أدفع عند الاستلام؟",
+          "en": "Can I pay on delivery?"
+         },
+         "a_i18n": {
+          "ar": "إي، الدفع كاش عند الاستلام، وما تدفع شي مقدماً.",
+          "en": "Yes — payment is cash on delivery, with nothing paid up front."
+         }
+        },
+        {
+         "q_i18n": {
+          "ar": "شلون ألغي طلبي؟",
+          "en": "How do I cancel an order?"
+         },
+         "a_i18n": {
+          "ar": "تريد تلغي طلبك؟ راسلنا على واتساب بأسرع وقت.",
+          "en": "Want to cancel your order? Message us on WhatsApp as soon as you can."
+         }
+        },
+        {
+         "q_i18n": {
+          "ar": "متى يوصل طلبي؟",
+          "en": "When will my order arrive?"
+         },
+         "a_i18n": {}
+        },
+        {
+         "q_i18n": {
+          "ar": "شلون أتابع طلبي؟",
+          "en": "How do I track my order?"
+         },
+         "a_i18n": {
+          "ar": "من صفحة تتبع الطلب برقم موبايلك ورقم الطلب، أو راسلنا على واتساب.",
+          "en": "From the order-tracking page with your phone and order number, or message us on WhatsApp."
+         }
+        }
+       ],
+       "contact": {
+        "title_i18n": {
+         "ar": "عندك سؤال؟",
+         "en": "Have a question?"
+        },
+        "sub_i18n": {
+         "ar": "اكتبلنا سؤالك على واتساب",
+         "en": "Send us your question on WhatsApp"
+        },
+        "cta_label_i18n": {
+         "ar": "راسلنا على واتساب",
+         "en": "Chat on WhatsApp"
+        },
+        "whatsapp_number": ""
+       },
+       "compact": true,
+       "column": true
+      }
+     }
+    ]
+   },
+   {
+    "page_id": "contact",
+    "sections": [
+     {
+      "id": "contact-1",
+      "type": "faq_contact_split",
+      "enabled": true,
+      "base": {
+       "eyebrow_i18n": {
+        "ar": "تواصل ويانا",
+        "en": "Contact us"
+       },
+       "title_i18n": {
+        "ar": "عندك سؤال؟ خلّي نساعدك",
+        "en": "Questions? Let us help"
+       },
+       "sub_i18n": {
+        "ar": "راسلنا بأي سؤال، وتكدر تشوف الأسئلة الشائعة هم.",
+        "en": "Send us any question — the FAQ may help too."
+       },
+       "items": [
+        {
+         "q_i18n": {
+          "ar": "توصلون لموقع العمل؟",
+          "en": "Do you deliver to a work site?"
+         },
+         "a_i18n": {
+          "ar": "إي، اكتب عنوان الموقع بالطلب ورقم اللي يستلم.",
+          "en": "Yes. Write the site's address in the order and the number of whoever receives it."
+         }
+        },
+        {
+         "q_i18n": {
+          "ar": "أكدر أدفع عند الاستلام؟",
+          "en": "Can I pay on delivery?"
+         },
+         "a_i18n": {
+          "ar": "إي، الدفع كاش عند الاستلام، وما تدفع شي مقدماً.",
+          "en": "Yes — payment is cash on delivery, with nothing paid up front."
+         }
+        }
+       ],
+       "contact": {
+        "title_i18n": {
+         "ar": "عندك سؤال؟",
+         "en": "Have a question?"
+        },
+        "sub_i18n": {
+         "ar": "اكتبلنا سؤالك على واتساب",
+         "en": "Send us your question on WhatsApp"
+        },
+        "cta_label_i18n": {
+         "ar": "راسلنا على واتساب",
+         "en": "Chat on WhatsApp"
+        },
+        "whatsapp_number": ""
+       },
+       "compact": true,
+       "column": true
+      }
+     }
+    ]
+   },
+   {
+    "page_id": "policy_shipping",
+    "sections": [
+     {
+      "id": "policy_shipping-1",
+      "type": "policy_content",
+      "enabled": true,
+      "base": {
+       "heading_i18n": {},
+       "eyebrow_i18n": {
+        "en": "Policies",
+        "ar": "السياسات"
+       },
+       "body_md_i18n": {},
+       "last_updated_label_i18n": {
+        "en": "Last updated",
+        "ar": "آخر تحديث"
+       }
+      }
+     }
+    ]
+   },
+   {
+    "page_id": "policy_returns",
+    "sections": [
+     {
+      "id": "policy_returns-1",
+      "type": "policy_content",
+      "enabled": true,
+      "base": {
+       "heading_i18n": {},
+       "eyebrow_i18n": {
+        "en": "Policies",
+        "ar": "السياسات"
+       },
+       "body_md_i18n": {},
+       "last_updated_label_i18n": {
+        "en": "Last updated",
+        "ar": "آخر تحديث"
+       }
+      }
+     }
+    ]
+   },
+   {
+    "page_id": "policy_privacy",
+    "sections": [
+     {
+      "id": "policy_privacy-1",
+      "type": "policy_content",
+      "enabled": true,
+      "base": {
+       "heading_i18n": {},
+       "eyebrow_i18n": {
+        "en": "Policies",
+        "ar": "السياسات"
+       },
+       "body_md_i18n": {},
+       "last_updated_label_i18n": {
+        "en": "Last updated",
+        "ar": "آخر تحديث"
+       }
+      }
+     }
+    ]
+   },
+   {
+    "page_id": "policy_terms",
+    "sections": [
+     {
+      "id": "policy_terms-1",
+      "type": "policy_content",
+      "enabled": true,
+      "base": {
+       "heading_i18n": {},
+       "eyebrow_i18n": {
+        "en": "Policies",
+        "ar": "السياسات"
+       },
+       "body_md_i18n": {},
+       "last_updated_label_i18n": {
+        "en": "Last updated",
+        "ar": "آخر تحديث"
+       }
+      }
+     }
+    ]
+   },
+   {
+    "page_id": "not_found",
+    "sections": []
+   }
+  ],
+  "globals": {
+   "header": {
+    "id": "global-header",
+    "type": "site_header",
+    "enabled": true,
+    "base": {
+     "wordmark_style": "pill",
+     "nav_links": [
+      {
+       "label_i18n": {
+        "ar": "الرئيسية",
+        "en": "Home"
+       },
+       "href": "/"
+      },
+      {
+       "label_i18n": {
+        "ar": "المنتجات",
+        "en": "Shop"
+       },
+       "href": "/products"
+      },
+      {
+       "label_i18n": {
+        "ar": "تتبّع الطلب",
+        "en": "Track order"
+       },
+       "href": "/track"
+      }
+     ],
+     "show_search": true,
+     "show_cart": true,
+     "sticky": true,
+     "look_id": "t2_workshop"
+    }
+   },
+   "footer": {
+    "id": "global-footer",
+    "type": "site_footer",
+    "enabled": true,
+    "base": {
+     "tagline_i18n": {
+      "ar": "عدّة الشغل توصل لموقعك، وتدفع لما تستلم",
+      "en": "Tools delivered to your site, paid on delivery"
+     },
+     "columns": [
+      {
+       "heading_i18n": {
+        "ar": "تسوّق",
+        "en": "Shop"
+       },
+       "links": [
+        {
+         "label_i18n": {
+          "ar": "كل المنتجات",
+          "en": "All products"
+         },
+         "href": "/products"
+        },
+        {
+         "label_i18n": {
+          "ar": "بحث",
+          "en": "Search"
+         },
+         "href": "/search"
+        }
+       ]
+      },
+      {
+       "heading_i18n": {
+        "ar": "المساعدة",
+        "en": "Help"
+       },
+       "links": [
+        {
+         "label_i18n": {
+          "ar": "تتبّع الطلب",
+          "en": "Track order"
+         },
+         "href": "/track"
+        },
+        {
+         "label_i18n": {
+          "ar": "الأسئلة الشائعة",
+          "en": "FAQ"
+         },
+         "href": "/faq"
+        },
+        {
+         "label_i18n": {
+          "ar": "تواصل ويانا",
+          "en": "Contact"
+         },
+         "href": "/contact"
+        }
+       ]
+      },
+      {
+       "heading_i18n": {
+        "ar": "السياسات",
+        "en": "Policies"
+       },
+       "links": [
+        {
+         "label_i18n": {
+          "ar": "الشحن والتوصيل",
+          "en": "Shipping"
+         },
+         "href": "/policies/shipping"
+        },
+        {
+         "label_i18n": {
+          "ar": "الإرجاع والتبديل",
+          "en": "Returns"
+         },
+         "href": "/policies/returns"
+        },
+        {
+         "label_i18n": {
+          "ar": "الخصوصية",
+          "en": "Privacy"
+         },
+         "href": "/policies/privacy"
+        },
+        {
+         "label_i18n": {
+          "ar": "شروط الخدمة",
+          "en": "Terms"
+         },
+         "href": "/policies/terms"
+        }
+       ]
+      }
+     ],
+     "show_cod_badge": true,
+     "look_id": "t2_workshop"
+    }
+   },
+   "promo_bar": {
+    "id": "global-promo_bar",
+    "type": "announcement_bar",
+    "enabled": false,
+    "base": {
+     "messages_i18n": [
+      {
+       "ar": "القياسات مكتوبة",
+       "en": "Sizes written out"
+      },
+      {
+       "ar": "الدفع عند الاستلام",
+       "en": "Cash on delivery"
+      },
+      {
+       "ar": "توصيل لكل المحافظات",
+       "en": "Delivery to every governorate"
+      },
+      {
+       "ar": "راسلنا على واتساب",
+       "en": "Message us on WhatsApp"
+      }
+     ],
+     "bg": "butter",
+     "speed": "normal"
+    }
+   }
+  },
+  "experiments": [],
+  "segments": [],
+  "schedules": [],
+  "default_locale": "ar",
+  "enabled_locales": [
+   "ar"
+  ],
+  "commerce": {
+   "whatsapp_number": "07700000000",
+   "enable_whatsapp_order": true,
+   "shipping": {
+    "default_rate": {
+     "fee_iqd": 5000
+    }
+   }
+  },
+  "template": {
+   "direction_id": "t2_workshop",
+   "pack_id": "general",
+   "version": 1,
+   "applied_at": "2026-12-25T00:00:00.000Z"
+  }
+ }
+}

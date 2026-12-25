@@ -40,6 +40,13 @@ describe("platform-looking addresses (B11)", () => {
         expect(slugRejection("usefermi-store")).toBe("reserved");
         expect(slugRejection("fermi-perfume")).toBeNull();
     });
+
+    it("keeps the preview shops' addresses for the preview shops", () => {
+        expect(slugRejection("preview-t2-volt")).toBe("reserved");
+        expect(slugRejection("preview-my-shop")).toBe("reserved");
+        expect(slugRejection(suggestSlug("Preview Shop"))).toBeNull();
+        expect(slugRejection("previewshop")).toBeNull();
+    });
 });
 
 describe("suggestSlug: the address offered at signup (B11)", () => {

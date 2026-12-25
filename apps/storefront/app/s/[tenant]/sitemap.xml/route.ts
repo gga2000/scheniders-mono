@@ -25,6 +25,7 @@ import {
     type CustomPage,
     type StoreConfigV2,
 } from "@scheniders/shared";
+import { isLookShopId } from "@/lib/look-shops/look-shop";
 import { getTenantBySlug, getTenantByCustomDomain } from "@/lib/tenant";
 import { listProductSitemapEntries, readCategories } from "@/lib/queries";
 import { getStorefrontBase } from "@/lib/seo";
@@ -81,7 +82,8 @@ export async function GET(
     const tenant = tenantParam.startsWith("__domain__")
         ? await getTenantByCustomDomain(tenantParam.replace("__domain__", ""))
         : await getTenantBySlug(tenantParam);
-    if (!tenant) {
+    // Search never lists a preview shop (proxy, keepOutOfSearch).
+    if (!tenant || isLookShopId(tenant.id)) {
         return new NextResponse("Not found", { status: 404 });
     }
 

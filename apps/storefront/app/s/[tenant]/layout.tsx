@@ -18,7 +18,9 @@ import { resolveV2PageMetadata } from "@/lib/storefront-runtime";
 import { BrokenImageGuard } from "@/components/broken-image-guard";
 import { CartHydrator } from "@/components/cart-hydrator";
 import { HtmlLang } from "@/components/html-lang";
+import { LookShopBar } from "@/components/look-shop/look-shop-bar.lazy";
 import { OfferKeyStrip } from "@/components/offer-key-strip";
+import { lookChoiceUrl, lookShopById, sampleCartOf } from "@/lib/look-shops/look-shop";
 import { offerStripFor } from "@/lib/offer-strip";
 import { SchneidersAnalyticsPixels } from "@/components/schneiders/analytics-pixels";
 import { visitorExternalIdHash } from "@/lib/capi-context";
@@ -228,6 +230,7 @@ export default async function TenantLayout({ params, children }: Props) {
   const visitorExternalId = merchantView ? null : await visitorExternalIdHash(tenant.id);
   // Read from the cookie alone: a browser with no order here costs nothing.
   const holdsOrder = !merchantView && (await orderPageGrants(tenant.id)).length > 0;
+  const lookShop = await lookShopById(tenant.id);
 
   return (
     <StoreBaseProvider base={storeBase}>
@@ -267,6 +270,14 @@ export default async function TenantLayout({ params, children }: Props) {
           }}
           tenantId={tenant.id}
           visitorExternalId={visitorExternalId}
+        />
+      )}
+      {lookShop && (
+        <LookShopBar
+          lookName={lookShop.lookName.ar ?? lookShop.lookId}
+          chooseHref={lookChoiceUrl(lookShop.lookId)}
+          framed={headerList.get("sec-fetch-dest") === "iframe"}
+          sampleCart={sampleCartOf(lookShop)}
         />
       )}
       <div
