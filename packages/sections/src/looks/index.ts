@@ -8,8 +8,9 @@ import { t1Looks } from "./t1";
 import { t2Looks } from "./t2";
 import { t3Looks } from "./t3";
 import { t4Looks } from "./t4";
+import { t6Looks } from "./t6";
 
-const PACKS: readonly LookPack[] = [t1Looks, t2Looks, t3Looks, t4Looks];
+const PACKS: readonly LookPack[] = [t1Looks, t2Looks, t3Looks, t4Looks, t6Looks];
 
 /** The sections the looks bring, in registration order. */
 export const LOOK_SECTIONS: AnySectionDefinition[] = PACKS.flatMap((p) => p.sections);

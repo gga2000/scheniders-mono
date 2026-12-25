@@ -1,0 +1,86 @@
+"use client";
+
+// The photos of a product scene: a swipe on a phone, a tall still on a
+// computer, with small photos to jump. A colour or size picked beside it
+// brings its own photo forward.
+
+import { useEffect, useRef, useState } from "react";
+import type { LocaleCode } from "@scheniders/shared";
+import { readsRtl } from "../../helpers/reading";
+import { cn } from "../../helpers/utils";
+import { useVariantStore } from "../../helpers/variant-store";
+import { FillPhoto, say } from "../t3/shared";
+
+export function SceneGallery({
+  productId,
+  name,
+  photos,
+  variantPhotos,
+  photoClassName,
+  thumbClassName,
+  lift,
+  locale,
+}: {
+  productId: string;
+  name: string;
+  photos: string[];
+  variantPhotos: Record<string, string>;
+  photoClassName: string;
+  thumbClassName: string;
+  /** The buying sheet covers the photo's foot on a phone. */
+  lift: boolean;
+  locale: LocaleCode;
+}) {
+  const preview = useVariantStore((s) => s.preview[productId] ?? null);
+  const chosen = useVariantStore((s) => s.selected[productId] ?? null);
+  const lead = (chosen && variantPhotos[chosen]) || preview;
+  const list = lead ? [lead, ...photos.filter((u) => u !== lead)] : photos;
+  const [at, setAt] = useState(0);
+  const trackRef = useRef<HTMLDivElement>(null);
+  const rtl = readsRtl(locale);
+
+  useEffect(() => {
+    if (lead) trackRef.current?.scrollTo({ left: 0, behavior: "smooth" });
+  }, [lead]);
+
+  if (list.length === 0) return <div className="hidden lg:block" />;
+  const go = (i: number) => {
+    const el = trackRef.current;
+    el?.scrollTo({ left: el.clientWidth * i * (rtl ? -1 : 1), behavior: "smooth" });
+  };
+
+  return (
+    <div className="relative [direction:ltr] lg:sticky lg:top-0 lg:h-[min(100svh,64rem)] lg:self-start">
+      <div
+        ref={trackRef}
+        onScroll={(e) => {
+          const el = e.currentTarget;
+          setAt(Math.round(Math.abs(el.scrollLeft) / Math.max(1, el.clientWidth)));
+        }}
+        className={cn("hide-scrollbar relative flex w-full snap-x snap-mandatory overflow-x-auto lg:aspect-auto lg:h-full", photoClassName, rtl && "[direction:rtl]")}
+      >
+        {list.map((src, i) => (
+          <div key={src} className="relative h-full w-full shrink-0 snap-center bg-bk-surface-alt">
+            <FillPhoto src={src} alt={i === 0 ? name : ""} priority={i === 0} sizes="(min-width:1024px) 53vw, 100vw" />
+          </div>
+        ))}
+      </div>
+      {list.length > 1 && (
+        <div className={cn("absolute inset-x-0 flex gap-2 px-5 lg:bottom-6 lg:px-8", lift ? "bottom-12" : "bottom-4", rtl && "flex-row-reverse")}>
+          {list.slice(0, 5).map((src, i) => (
+            <button
+              key={src}
+              type="button"
+              onClick={() => go(i)}
+              aria-label={say(locale, `صورة ${i + 1}`, `Photo ${i + 1}`)}
+              aria-current={i === at}
+              className={cn("relative h-14 w-14 overflow-hidden bg-bk-surface-alt ring-[3px] transition-shadow duration-bk-base lg:h-20 lg:w-20", thumbClassName, i === at ? "ring-white" : "ring-white/0")}
+            >
+              <FillPhoto src={src} sizes="80px" />
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
