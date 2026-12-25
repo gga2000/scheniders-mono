@@ -1,0 +1,46 @@
+// Enamel's page-wide skin: the awning edge, the checkered floor and the
+// enamel plate, the three things this shop is made of.
+
+import { CUT_OUT, PRODUCT_PAGE_CSS } from "../page-skin";
+
+/** The drawings; every section that uses one carries them (see paint.tsx). */
+export const ENAMEL_PARTS = `
+.en-awning{height:20px;background:radial-gradient(circle 16px at 16px 3px,var(--bk-primary) 97%,transparent),radial-gradient(circle 16px at 48px 3px,var(--bk-surface) 97%,transparent);background-size:64px 20px;filter:drop-shadow(0 3px 3px rgb(0 0 0/.2))}
+.en-stripes{background:repeating-linear-gradient(90deg,var(--bk-primary) 0 32px,var(--bk-surface) 32px 64px)}
+.en-floor{background:repeating-conic-gradient(var(--bk-primary) 0 25%,var(--bk-surface) 0 50%) 0 0/44px 44px}
+.en-plate{background:linear-gradient(168deg,color-mix(in srgb,var(--bk-surface) 60%,white) 0 42%,var(--bk-surface) 58%);border-radius:999px;box-shadow:inset 0 0 0 2.5px var(--bk-primary),inset 0 0 0 5px var(--bk-surface),inset 0 0 0 6.5px var(--bk-primary),0 2px 5px rgb(0 0 0/.2)}
+.en-door{background:var(--bk-surface-alt);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--bk-ink) 16%,transparent)}
+.en-kitchen{--cm:2.05px}
+@media (min-width:1024px){.en-kitchen{--cm:3.5px}}
+.en-wall{background:linear-gradient(color-mix(in srgb,var(--bk-surface) 75%,transparent) 0 2px,transparent 2px) 0 100%/var(--tile) var(--tile),linear-gradient(90deg,color-mix(in srgb,var(--bk-surface) 75%,transparent) 0 2px,transparent 2px) 50% 100%/var(--tile) var(--tile),var(--bk-surface-alt)}
+.en-range{appearance:none;background:none}
+.en-range::-webkit-slider-runnable-track{height:14px;border-radius:99px;box-shadow:inset 0 0 0 2px var(--bk-primary);background:linear-gradient(to var(--to),var(--bk-primary) var(--at),var(--bk-surface) var(--at))}
+.en-range::-moz-range-track{height:14px;border-radius:99px;box-shadow:inset 0 0 0 2px var(--bk-primary);background:linear-gradient(to var(--to),var(--bk-primary) var(--at),var(--bk-surface) var(--at))}
+.en-range::-webkit-slider-thumb{appearance:none;width:44px;height:44px;margin-top:-15px;border:0;border-radius:50%;background:linear-gradient(var(--bk-primary),var(--bk-primary)) 50% 7px/3px 13px no-repeat,radial-gradient(circle at 40% 30%,white,var(--bk-surface) 60%);box-shadow:inset 0 0 0 2.5px var(--bk-primary),0 3px 7px rgb(0 0 0/.28)}
+.en-range::-moz-range-thumb{width:44px;height:44px;border:0;border-radius:50%;background:linear-gradient(var(--bk-primary),var(--bk-primary)) 50% 7px/3px 13px no-repeat,radial-gradient(circle at 40% 30%,white,var(--bk-surface) 60%);box-shadow:inset 0 0 0 2.5px var(--bk-primary),0 3px 7px rgb(0 0 0/.28)}
+@keyframes en-swing{0%{transform:rotate(-7deg)}35%{transform:rotate(4deg)}65%{transform:rotate(-2deg)}100%{transform:none}}
+@keyframes en-stand{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:no-preference){
+.en-swing{transform-origin:50% -60px;animation:en-swing 1.5s cubic-bezier(.3,.7,.3,1) .15s both}
+@supports (animation-timeline:view()){
+.en-stand{animation:en-stand linear both;animation-timeline:view(block);animation-range:entry 0% entry 70%}
+}}
+`;
+
+/** The rest of the page, only in a store that wears this look. */
+export const ENAMEL_CSS = `
+[data-store-root]{--t2-corner:999px}
+:has(>[data-section-type="shop_promises"]:last-child)+[data-section-type="site_footer"]>footer{margin-top:0}
+[data-store-root]{background:var(--bk-surface)}
+[data-pdp-info-plain] h1{font-size:clamp(34px,10vw,60px);line-height:1.3;font-weight:700;color:var(--bk-primary)}
+[data-pdp-info-plain] h1+div>bdi{font-size:clamp(26px,7vw,38px);font-weight:700}
+[data-section-type="pdp_gallery"] section{padding-inline:0}
+[data-store-root] :is([data-section-type="cart_line_items"],[data-section-type="checkout_form"],[data-section-type="pdp_gallery"],[data-section-type="order_tracker"],[data-section-type="policy_content"]){padding-top:22px}
+[data-section-type="pdp_gallery"] section *:not(button,button *){background-color:transparent;border-radius:0;box-shadow:none}
+[data-section-type="pdp_gallery"] img${CUT_OUT}{mix-blend-mode:multiply;padding:7%}
+:is([data-section-type="cart_line_items"],[data-section-type="cart_summary"],[data-section-type="checkout_form"],[data-section-type="checkout_order_summary"]) :not(h1,h2,[class*="material"]){font-family:var(--bk-font-body)!important}
+[data-section-type="accordion_richtext"] button{font-family:var(--bk-font-body)!important}
+[data-section-type="pdp_add_to_cart"] section button[type=button].w-full{min-height:62px;font-size:19px;border-radius:999px!important;box-shadow:inset 0 0 0 4px var(--bk-primary),inset 0 0 0 5.5px color-mix(in srgb,var(--bk-surface) 70%,transparent)}
+${PRODUCT_PAGE_CSS}
+:is([data-section-type="checkout_form"],[data-section-type="order_tracker"]) :is(input:not([type=radio],[type=checkbox]),select,textarea){background-color:color-mix(in srgb,var(--bk-surface) 40%,white)!important}
+`;

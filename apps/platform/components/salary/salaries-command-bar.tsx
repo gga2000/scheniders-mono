@@ -22,7 +22,7 @@ interface SalariesCommandBarProps {
     onPayAll: () => void;
 }
 
-const segment = "flex rounded-xl border border-[var(--card-border)] bg-[var(--card-bg)] p-0.5";
+const segment = "flex rounded-xl border border-[var(--card-border)] bg-[var(--card-bg)] p-0.5 [--pick-bg:var(--ink)] [--pick-radius:8px]";
 const segmentButton = (active: boolean) =>
     cn(
         "h-8 px-3 rounded-lg text-[13px] font-medium transition-colors whitespace-nowrap",
@@ -53,7 +53,7 @@ export function SalariesCommandBar({
 
     return (
         <div className="flex flex-wrap items-center gap-3">
-            <div className={segment} role="group" aria-label={t("payroll.period.label")}>
+            <div data-slide-pick="" className={segment} role="group" aria-label={t("payroll.period.label")}>
                 <button type="button" aria-pressed={periodMode === "since_last"} onClick={() => onPeriodModeChange("since_last")} className={segmentButton(periodMode === "since_last")}>
                     {t("payroll.period.sinceLast")}
                 </button>
@@ -76,7 +76,7 @@ export function SalariesCommandBar({
 
             <div className="flex items-center gap-2">
                 <span className="text-[13px] text-muted" id="payroll-attribution-label">{t("payroll.attribution.label")}</span>
-                <div className={segment} role="group" aria-labelledby="payroll-attribution-label" title={t("payroll.attribution.hint")}>
+                <div data-slide-pick="" className={segment} role="group" aria-labelledby="payroll-attribution-label" title={t("payroll.attribution.hint")}>
                     <button type="button" aria-pressed={attributionMode === "all"} onClick={() => onAttributionModeChange("all")} className={segmentButton(attributionMode === "all")}>
                         {t("payroll.attribution.all")}
                     </button>

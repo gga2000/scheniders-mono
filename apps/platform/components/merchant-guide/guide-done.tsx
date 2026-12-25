@@ -1,34 +1,49 @@
 "use client";
 
-import { ThumbImg } from "@scheniders/ui/thumb-img";
-import { useState, type CSSProperties } from "react";
-import { useModalFocus } from "@scheniders/ui/focus-return";
-import { Check, Copy, ExternalLink, ImageIcon, Store } from "lucide-react";
-import { formatIQD } from "@/lib/utils";
+import { useEffect, useState } from "react";
+import { ArrowRight, ArrowUpRight, Check, Copy } from "lucide-react";
+import { balooArabic, FERMI_DISPLAY } from "@/app/fonts/baloo";
+import { HillStage } from "@/components/shared/hill-stage";
+import { LiveShopPhone } from "@/components/shared/live-shop-phone";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
-import { useStorefrontUrl } from "@/hooks/use-storefront-url";
+import { useIsMobile } from "@/hooks/use-mobile";
+import { useStorefrontUrlState } from "@/hooks/use-storefront-url";
 import { lineText, type GuideLocale } from "@/lib/merchant-guide/script";
+import { reportError } from "@/lib/report-error";
+import { cn } from "@/lib/utils";
 import { GuideCaption } from "./guide-caption";
+import { GuideMoment } from "./guide-moment";
 import { GuideSoundButton } from "./guide-sound-button";
 import { useGuideVoice } from "./use-guide-voice";
-import type { GuideFirstProduct } from "./use-merchant-guide-data";
 
-const R = 10;
-const C = 2 * Math.PI * R;
-const ITEMS = ["guide.done.item.shop", "guide.done.item.product", "guide.done.item.open"];
+/** The code as a picture. Its library downloads with this card only. */
+function useQrCode(url: string | null): string | null {
+    const [code, setCode] = useState<{ url: string; image: string } | null>(null);
+    useEffect(() => {
+        if (!url) return;
+        let live = true;
+        import("qrcode")
+            .then((qr) => qr.toDataURL(url, { width: 420, margin: 0, color: { dark: "#1d1715", light: "#ffffff" } }))
+            .then((image) => live && setCode({ url, image }))
+            // The link stands beside it, so the card works without the code.
+            .catch(reportError);
+        return () => {
+            live = false;
+        };
+    }, [url]);
+    return code && code.url === url ? code.image : null;
+}
 
 /**
  * The finish of the basics. The reward is the thing the merchant just made:
- * their own name, logo and first product drawn as a small shop, with the link
- * to share and a way to open the real shop.
+ * their real shop, open, big on a phone. They set it up on a computer and share
+ * it from their own phone, so a code puts it in their hand (Ali's vote, 24 Dec).
  */
 export function GuideDone({
     locale,
     slug,
     tenantId,
     shopName,
-    logoUrl,
-    firstProduct,
     soundOn,
     onToggleSound,
     onClose,
@@ -38,20 +53,20 @@ export function GuideDone({
     slug: string;
     tenantId: string;
     shopName: string;
-    logoUrl: string;
-    firstProduct: GuideFirstProduct | null;
     soundOn: boolean;
     onToggleSound: () => void;
     onClose: () => void;
     /** The step that follows the open shop: a first order, tried as a customer (Ali, 16 Dec). */
     onFirstOrder: () => void;
 }) {
-    const modalRef = useModalFocus<HTMLElement>(true);
     const { t } = useLanguage();
     const dir = useTextDir();
-    const url = useStorefrontUrl(slug, tenantId);
+    const phone = useIsMobile();
+    const { url, resolved } = useStorefrontUrlState(slug, tenantId);
     const [copied, setCopied] = useState<"yes" | "select" | null>(null);
     const voice = useGuideVoice("done.title", lineText("done.title", locale), locale, soundOn);
+    // Someone already on their phone has nothing to point at the screen with.
+    const code = useQrCode(resolved && !phone ? url : null);
 
     const copy = (): void => {
         navigator.clipboard.writeText(url).then(
@@ -63,151 +78,89 @@ export function GuideDone({
     };
 
     return (
-        <div className="fixed inset-0 z-[47] grid place-items-center-safe overflow-y-auto bg-black/55 p-4" data-testid="merchant-guide-done">
-            <div
-                ref={modalRef}
-                role="dialog"
-                aria-modal="true"
-                aria-labelledby="merchant-guide-done-title"
-                className="merchant-guide-card relative grid w-full max-w-[520px] justify-items-center gap-4 rounded-2xl bg-[var(--card-bg)] px-6 pb-6 pt-8 text-center text-foreground shadow-[0_30px_60px_-20px_rgba(0,0,0,0.6)]"
-            >
-                <div className="absolute right-3 top-3">
-                    <GuideSoundButton soundOn={soundOn} speaking={voice.speaking} onToggle={onToggleSound} tone="light" />
-                </div>
+        <GuideMoment labelledBy="merchant-guide-done-title" testId="merchant-guide-done">
+            <div className={cn(balooArabic.variable, "grid grid-cols-[minmax(0,1fr)] md:h-full md:grid-cols-2")}>
+                <HillStage className="flex h-[420px] flex-col items-center gap-7 px-6 pt-9 md:h-full">
+                    <h2 id="merchant-guide-done-title" dir={dir} className={cn(FERMI_DISPLAY, "text-center text-[clamp(40px,4.8vw,64px)] font-extrabold leading-[1.1]")}>
+                        {t("guide.done.title")}
+                    </h2>
+                    <LiveShopPhone url={resolved ? url : null} name={shopName} title={t("guide.done.preview")} width={phone ? 240 : 300} stroll />
+                </HillStage>
 
-                <div className="relative h-16 w-16" aria-hidden="true">
-                    <div className="merchant-guide-burst" />
-                    <svg viewBox="0 0 24 24" className="relative h-16 w-16">
-                        <circle cx="12" cy="12" r={R} fill="var(--card-bg)" stroke="var(--card-border)" strokeWidth="2" />
-                        <circle
-                            className="merchant-guide-done-fill"
-                            cx="12"
-                            cy="12"
-                            r={R}
-                            fill="none"
-                            stroke="#16A34A"
-                            strokeWidth="2"
-                            strokeLinecap="round"
-                            strokeDasharray={C}
-                            strokeDashoffset={0}
-                            style={{ "--ring-length": `${C}` } as CSSProperties}
-                            transform="rotate(-90 12 12)"
-                        />
-                        <path
-                            className="merchant-guide-done-tick"
-                            d="m8 12.5 2.5 2.5L16 9.5"
-                            fill="none"
-                            stroke="#16A34A"
-                            strokeWidth="2"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            strokeDasharray={14}
-                            strokeDashoffset={0}
-                        />
-                    </svg>
-                </div>
-
-                <div className="grid gap-1">
-                    <h2 id="merchant-guide-done-title" className="text-2xl font-bold">{t("guide.done.title")}</h2>
-                    <GuideCaption voice={voice} className="text-[15px] text-muted-foreground" />
-                </div>
-
-                <div className="grid w-full gap-3 rounded-xl border border-[var(--card-border)] bg-[var(--background)] p-3 text-left" data-testid="merchant-guide-done-preview">
-                    <p dir={dir} className="text-xs text-muted-foreground">{t("guide.done.preview")}</p>
-                    <div className="flex items-center gap-2">
-                        {logoUrl ? (
-                            <ThumbImg size={36} src={logoUrl} alt="" className="h-9 w-9 shrink-0 rounded-full border border-[var(--card-border)] bg-white object-contain" />
-                        ) : (
-                            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-neutral-900 text-white">
-                                <Store className="h-4 w-4" aria-hidden="true" />
-                            </span>
-                        )}
-                        <span dir="auto" className="min-w-0 truncate font-bold">{shopName}</span>
+                <div className="relative grid grid-cols-[minmax(0,1fr)] content-center justify-items-center gap-5 px-6 pb-7 pt-14 text-center md:px-10 md:pt-7">
+                    <div className="absolute right-4 top-4">
+                        <GuideSoundButton soundOn={soundOn} speaking={voice.speaking} onToggle={onToggleSound} tone="light" />
                     </div>
-                    <div className="grid grid-cols-2 gap-3">
-                        <div className="grid min-w-0 content-start gap-1">
-                            <div className="grid aspect-[4/3] place-items-center overflow-hidden rounded-lg bg-muted">
-                                {firstProduct?.imageUrl ? (
-                                    // Product photos live on any host; same reason as the logo above.
-                                    // eslint-disable-next-line @next/next/no-img-element
-                                    <img src={firstProduct.imageUrl} alt="" className="h-full w-full object-cover" />
-                                ) : (
-                                    <ImageIcon className="h-6 w-6 text-muted-foreground" aria-hidden="true" />
+                    <GuideCaption voice={voice} className="text-center text-base font-semibold" />
+                    {!phone && (
+                        <figure className="grid justify-items-center gap-3">
+                            <div className="grid h-[212px] w-[212px] place-items-center rounded-[28px] bg-white p-5 shadow-[0_18px_50px_-22px_rgba(29,23,21,0.45)] ring-1 ring-[#1d1715]/10">
+                                {code && (
+                                    // eslint-disable-next-line @next/next/no-img-element -- a data: picture; next/image has nothing to do
+                                    <img src={code} alt={t("guide.done.scan")} className="h-full w-full animate-fade-in" data-testid="merchant-guide-done-code" />
                                 )}
                             </div>
-                            {firstProduct && (
-                                <>
-                                    <span dir="auto" className="truncate text-sm">{firstProduct.name}</span>
-                                    <span className="text-sm font-bold tabular-nums">{formatIQD(firstProduct.price)}</span>
-                                </>
-                            )}
-                        </div>
-                        <ul className="grid content-start gap-2 text-sm">
-                            {ITEMS.map((key) => (
-                                <li key={key} className="flex items-center gap-1.5">
-                                    <Check className="h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" />
-                                    <span dir={dir}>{t(key)}</span>
-                                </li>
-                            ))}
-                        </ul>
+                            <figcaption dir={dir} className={cn(FERMI_DISPLAY, "text-[22px] font-bold")}>
+                                {t("guide.done.scan")}
+                            </figcaption>
+                        </figure>
+                    )}
+
+                    <div className="flex h-12 w-full max-w-[380px] items-center gap-1 rounded-full bg-[#f5efe4] pe-1.5 ps-1.5">
+                        <a
+                            href={url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            aria-label={t("guide.done.view")}
+                            title={t("guide.done.view")}
+                            data-testid="merchant-guide-open-shop"
+                            className="grid h-9 w-9 shrink-0 place-items-center rounded-full hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5243B]"
+                        >
+                            <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                        </a>
+                        <input
+                            readOnly
+                            dir="ltr"
+                            value={url.replace(/^https?:\/\//, "")}
+                            aria-label={t("guide.done.copy")}
+                            onFocus={(e) => e.currentTarget.select()}
+                            ref={(el) => {
+                                if (el && copied === "select") el.select();
+                            }}
+                            className="min-w-0 flex-1 bg-transparent text-center text-sm font-semibold outline-none"
+                        />
+                        <button
+                            type="button"
+                            onClick={copy}
+                            data-testid="merchant-guide-copy-link"
+                            className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-[#1d1715] px-3.5 text-[13px] font-bold text-white hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5243B]"
+                        >
+                            {copied === "yes" ? <Check className="h-4 w-4" aria-hidden="true" /> : <Copy className="h-4 w-4" aria-hidden="true" />}
+                            {t(copied === "yes" ? "guide.done.copiedShort" : "guide.done.copyShort")}
+                        </button>
+                    </div>
+
+                    <div className="grid justify-items-center gap-1.5">
+                        <button
+                            type="button"
+                            onClick={onFirstOrder}
+                            data-testid="merchant-guide-done-first-order"
+                            className="inline-flex h-14 items-center gap-2.5 rounded-full bg-[#E5243B] px-9 text-lg font-extrabold text-white hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d1715]"
+                        >
+                            <span dir={dir}>{t("guide.done.firstOrder")}</span>
+                            <ArrowRight className="h-5 w-5" aria-hidden="true" />
+                        </button>
+                        <button
+                            type="button"
+                            onClick={onClose}
+                            data-testid="merchant-guide-done-close"
+                            className="h-9 rounded-full px-5 text-sm font-semibold text-[#1d1715]/60 hover:text-[#1d1715] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5243B]"
+                        >
+                            <span dir={dir}>{t("guide.done.later")}</span>
+                        </button>
                     </div>
                 </div>
-
-                <p dir={dir} className="text-sm text-muted-foreground">{lineText("done.share", locale)}</p>
-                <input
-                    readOnly
-                    value={url}
-                    aria-label={t("guide.done.copy")}
-                    onFocus={(e) => e.currentTarget.select()}
-                    ref={(el) => {
-                        if (el && copied === "select") el.select();
-                    }}
-                    className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--background)] px-3 py-2 text-center text-sm tabular-nums outline-none"
-                    dir="ltr"
-                />
-                <div className="grid w-full grid-cols-2 gap-2">
-                    <button
-                        type="button"
-                        onClick={copy}
-                        data-testid="merchant-guide-copy-link"
-                        className="inline-flex h-11 items-center justify-center gap-1.5 rounded-xl bg-neutral-900 px-3 text-sm font-semibold text-white hover:opacity-90 dark:bg-[#E5243B] dark:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5243B] dark:focus-visible:ring-white"
-                    >
-                        {copied === "yes" ? <Check className="h-4 w-4" aria-hidden="true" /> : <Copy className="h-4 w-4" aria-hidden="true" />}
-                        {copied === "yes" ? t("guide.done.copied") : t("guide.done.copy")}
-                    </button>
-                    <a
-                        href={url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        data-testid="merchant-guide-open-shop"
-                        className="inline-flex h-11 items-center justify-center gap-1.5 rounded-xl border border-[var(--card-border)] px-3 text-sm font-semibold hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5243B]"
-                    >
-                        <ExternalLink className="h-4 w-4" aria-hidden="true" />
-                        {t("guide.done.view")}
-                    </a>
-                </div>
-
-                <p dir={dir} className="text-sm">{t("guide.done.unlocked")}</p>
-                <div className="grid w-full gap-1 rounded-xl bg-[var(--nav-accent)] p-3 text-neutral-900">
-                    <p dir={dir} className="text-sm font-bold">{t("guide.done.nextGain")}</p>
-                    <button
-                        type="button"
-                        onClick={onFirstOrder}
-                        data-testid="merchant-guide-done-first-order"
-                        className="mt-1 h-11 rounded-xl bg-neutral-900 px-6 text-sm font-bold text-white hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5243B]"
-                    >
-                        {t("guide.done.firstOrder")}
-                    </button>
-                </div>
-                <button
-                    type="button"
-                    onClick={onClose}
-                    data-testid="merchant-guide-done-close"
-                    className="h-10 rounded-xl px-6 text-sm font-bold text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5243B]"
-                >
-                    {t("guide.done.close")}
-                </button>
             </div>
-        </div>
+        </GuideMoment>
     );
 }

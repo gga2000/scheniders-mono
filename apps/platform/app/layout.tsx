@@ -7,13 +7,16 @@ import "@/lib/env";
 import { DashboardLayout } from "@/components/layout/dashboard-layout";
 import { ChatRuntime } from "@/components/chat/chat-runtime";
 import { SupportViewBanner } from "@/components/support/support-view-banner";
+import { HelperHost } from "@/components/helper/helper-host";
 import { SupportHost } from "@/components/support/support-host";
 import { UpgradePanelHost } from "@/components/plans/upgrade-panel-host";
+import { DayBriefHost } from "@/components/day-brief/day-brief-host";
 import { MerchantGuideHost } from "@/components/merchant-guide/merchant-guide-host";
 import { ConnectionStatus } from "@/components/connection/connection-status";
 import { OutboxSender } from "@/components/connection/outbox-sender";
 import { PWAProvider } from "@/components/pwa/pwa-provider";
 import { AuthProvider } from "@/components/auth/auth-provider";
+import { CelebrationHost } from "@/components/celebrations/celebration-host";
 import { NewOrderAlerts } from "@/components/orders/new-order-alerts";
 import { AppDeviceLink } from "@/components/android/app-device-link";
 import { QueryProvider } from "@/components/providers/query-provider";
@@ -80,8 +83,10 @@ export default function RootLayout({
     <html lang="ar" suppressHydrationWarning>
       <head>
         {/* Starts the first-load read (lib/boot) while the page's code downloads:
-            the server reads who the user is and the page's first figures. */}
-        <script dangerouslySetInnerHTML={{ __html: BOOT_SCRIPT }} />
+            the server reads who the user is and the page's first figures.
+            `async type="module"` runs it at once: a plain inline script waits
+            for the stylesheets above it, over a second on a slow link. */}
+        <script async type="module" dangerouslySetInnerHTML={{ __html: BOOT_SCRIPT }} />
         {/* A saved Neon sidebar accent lands on <html> before the first paint. */}
         <script dangerouslySetInnerHTML={{ __html: NAV_ACCENT_SCRIPT }} />
         {/* Preconnect to the Supabase origin so DNS + TLS overlap with JS parse
@@ -126,12 +131,17 @@ export default function RootLayout({
                         <DashboardLayout>
                           {children}
                           <ChatRuntime />
+                          {/* Goal reached and the first order ever, in the corner, once. */}
+                          <CelebrationHost />
                           <SupportHost />
+                          <HelperHost />
                           {/* The one upgrade panel: a locked tool or a reached limit opens it. */}
                           <UpgradePanelHost />
                           <Suspense fallback={null}>
                             <MerchantGuideHost />
                           </Suspense>
+                          {/* The card on the first open of the day. */}
+                          <DayBriefHost />
                         </DashboardLayout>
                         {/* Inside the language provider so toast chrome
                             (the close button's name) follows the app language. */}

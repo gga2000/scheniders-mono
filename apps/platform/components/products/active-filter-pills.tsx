@@ -4,7 +4,7 @@ import { X } from "lucide-react";
 import { formatIQD } from "@/lib/utils";
 import { useLanguage } from "@/hooks/use-language";
 import { useCategoriesQuery } from "@/hooks/use-categories-query";
-import type { FilterValues } from "./advanced-filters";
+import { NO_CATEGORY, type FilterValues } from "./advanced-filters";
 
 interface ActiveFilterPillsProps {
     filters: FilterValues | null;
@@ -90,7 +90,10 @@ export function ActiveFilterPills({ filters, onChange }: ActiveFilterPillsProps)
         const cat = categories?.find((c) => c.id === filters.categoryId);
         pills.push({
             key: "categoryId",
-            label: `${t("products.filters.category")}: ${cat?.name ?? filters.categoryId}`,
+            label:
+                filters.categoryId === NO_CATEGORY
+                    ? t("products.filters.noCategory")
+                    : `${t("products.filters.category")}: ${cat?.name ?? filters.categoryId}`,
             onRemove: () => remove(["categoryId"], { categoryId: null }),
         });
     }

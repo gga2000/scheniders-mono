@@ -2,6 +2,7 @@
 
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import { Check, ChevronDown, SlidersHorizontal } from "lucide-react";
+import { useCardFacts } from "@/hooks/use-card-facts";
 import { useLanguage } from "@/hooks/use-language";
 import { useProductStore, type GridDensity } from "@/store/use-product-store";
 
@@ -46,7 +47,7 @@ const itemClasses =
     "flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-foreground outline-none cursor-pointer data-[highlighted]:bg-[var(--background)]";
 
 /**
- * Card size and grouping in one labelled menu. Four unlabelled density icons
+ * Card size, grouping and what the card says, in one labelled menu. Four unlabelled density icons
  * plus a group toggle read as a wall of icons next to the view switcher.
  */
 export function DensityToggle() {
@@ -55,6 +56,7 @@ export function DensityToggle() {
     const setDensity = useProductStore((s) => s.setGridDensity);
     const groupByCategory = useProductStore((s) => s.gridGroupByCategory);
     const setGroupByCategory = useProductStore((s) => s.setGridGroupByCategory);
+    const { available, shows, toggle } = useCardFacts();
     const current = PRESETS.find((p) => p.id === density) ?? PRESETS[1];
 
     return (
@@ -62,7 +64,7 @@ export function DensityToggle() {
             <DropdownMenu.Trigger asChild>
                 <button
                     type="button"
-                    className="flex items-center gap-2 px-3 py-2 text-sm bg-[var(--background)] border border-[var(--card-border)] rounded-xl text-foreground hover:bg-[var(--card-bg)] transition-colors"
+                    className="flex h-10 items-center gap-2 px-3 text-sm bg-[var(--background)] border border-[var(--card-border)] rounded-xl text-foreground hover:bg-[var(--card-bg)] transition-colors"
                 >
                     <SlidersHorizontal className="w-4 h-4 text-muted" />
                     <span>{t(current.labelKey)}</span>
@@ -104,6 +106,27 @@ export function DensityToggle() {
                         </span>
                         {t("products.groupByCategory")}
                     </DropdownMenu.CheckboxItem>
+                    <DropdownMenu.Separator className="h-px bg-[var(--card-border)] my-1" />
+                    <DropdownMenu.Label className="px-3 pt-2 pb-1 text-xs font-medium text-muted">
+                        {t("products.cardFacts.title")}
+                    </DropdownMenu.Label>
+                    {available.map((fact) => (
+                        <DropdownMenu.CheckboxItem
+                            key={fact}
+                            checked={shows(fact)}
+                            onCheckedChange={() => toggle(fact)}
+                            // The menu stays open: several are picked in one go, with the cards changing behind it.
+                            onSelect={(e) => e.preventDefault()}
+                            className={itemClasses}
+                        >
+                            <span className="w-4">
+                                <DropdownMenu.ItemIndicator>
+                                    <Check className="w-4 h-4" />
+                                </DropdownMenu.ItemIndicator>
+                            </span>
+                            {t(`products.cardFacts.${fact}`)}
+                        </DropdownMenu.CheckboxItem>
+                    ))}
                 </DropdownMenu.Content>
             </DropdownMenu.Portal>
         </DropdownMenu.Root>

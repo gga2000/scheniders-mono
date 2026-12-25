@@ -21,11 +21,17 @@ const storageFrom = vi.fn((bucket: string) => {
 /** What the decision route reads about the request before it decides. */
 let asked: { data: unknown; error: { message: string } | null } = { data: null, error: null };
 
+/** The receipt_question rows the queue route reads from the staff log. */
+let questions: { data: unknown; error: { message: string } | null } = { data: [], error: null };
+
 function askedQuery() {
   const q = {
     select: () => q,
     eq: () => q,
     maybeSingle: () => Promise.resolve(asked),
+    in: () => q,
+    gte: () => q,
+    order: () => Promise.resolve(questions),
   };
   return q;
 }
@@ -316,6 +322,27 @@ describe("GET /api/wallet-topup-requests", () => {
       billing: { locked: true, price_iqd: 9000 },
     });
     expect(body.requests[0]).not.toHaveProperty("receipt_path");
+  });
+
+  it("marks a receipt with the last question staff asked its shop, and still answers when that read fails", async () => {
+    rpc.mockResolvedValue({ data: { requests: [row] }, error: null });
+    createSignedUrls.mockResolvedValue({ data: [], error: null });
+    const question = (request_id: string, topic: string, created_at: string) => ({ created_at, details: { request_id, topic, press_id: EARLIER } });
+    questions = {
+      data: [
+        question(REQ_ID, "wrong_amount", "2026-11-10T01:00:00Z"),
+        question(REQ_ID, "not_found", "2026-11-10T02:00:00Z"),
+        question(EARLIER, "unclear_photo", "2026-11-10T03:00:00Z"),
+      ],
+      error: null,
+    };
+    const read = async () => (await (await GET(new NextRequest("http://localhost/api/wallet-topup-requests"))).json()).requests[0];
+    expect((await read()).asked).toEqual({ topic: "not_found", at: "2026-11-10T02:00:00Z" });
+
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    questions = { data: null, error: { message: "timeout" } };
+    expect(await read()).toMatchObject({ id: REQ_ID, asked: null });
+    questions = { data: [], error: null };
   });
 
   it("answers an empty queue without signing anything", async () => {

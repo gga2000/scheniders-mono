@@ -209,7 +209,7 @@ export function StatusView({
           <EmptyState icon={Activity} title={t("The first check has not run yet", "أول فحص بعده ما اشتغل")}>
             {t(
               "Every 5 minutes the app checks orders, store pages, Prime, the hourly jobs, its own lists, receipts, phone alerts and WhatsApp. The first rows appear here then.",
-              "كل 5 دقايق التطبيق يفحص الطلبات وصفحات المتاجر وبريم والشغلات كل ساعة وقوائمه والوصولات وتنبيهات الموبايل والواتساب. أول الصفوف تطلع هنا بعدها.",
+              "كل 5 دقايق التطبيق يفحص الطلبات وصفحات المتاجر وبرايم والشغلات كل ساعة وقوائمه والوصولات وتنبيهات الموبايل والواتساب. أول الصفوف تطلع هنا بعدها.",
             )}
           </EmptyState>
         </div>

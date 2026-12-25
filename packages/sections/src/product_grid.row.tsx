@@ -19,6 +19,7 @@
 
 import Image from "next/image";
 import type { LocaleCode } from "@scheniders/shared";
+import { ClipMark } from "./helpers/clip-mark";
 import { MaterialIcon, Section, Stars } from "./helpers/primitives";
 import { StoreLink } from "./helpers/store-context";
 import { chromeString } from "./helpers/chrome-strings";
@@ -78,6 +79,7 @@ function RowCard({
                 className={cn("object-cover", !buyable && "opacity-60 grayscale")}
               />
             ) : null}
+            {buyable && <ClipMark product={product} corner={rtl ? "top-left" : "top-right"} />}
             {!buyable && (
               <span
                 className={cn(

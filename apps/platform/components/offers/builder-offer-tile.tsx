@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { MapPin, Package, Percent, ShoppingBag, Store, Tag, Truck, Wallet } from "lucide-react";
+import { Hash, MapPin, Package, Percent, ShoppingBag, Store, Tag, Ticket, Truck, Wallet } from "lucide-react";
 import { useLanguage } from "@/hooks/use-language";
 import { draftFromRow, draftProducts, isDeliveryReward, offerState, type BuilderOfferRow, type ProductGroupRow } from "@/lib/offers/builder-model";
 import { cn, formatIQD } from "@/lib/utils";
@@ -41,7 +41,7 @@ export function BuilderOfferTile({ row, products, groups, orders, now }: Props) 
             ? { big: t("offers.bo.free"), unit: null }
             : d.rewardKind === "percent"
               ? { big: `${value}%`, unit: null }
-              : { big: `${d.rewardKind === "amount" ? "−" : ""}${value.toLocaleString("en-US")}`, unit: t("offers.bo.iqd") };
+              : { big: `${d.rewardKind === "amount" || d.rewardKind === "order_amount" ? "−" : ""}${value.toLocaleString("en-US")}`, unit: t("offers.bo.iqd") };
     const icon = isDeliveryReward(d.rewardKind) ? <Truck aria-hidden="true" /> : d.rewardKind === "fixed_price" ? <Tag aria-hidden="true" /> : <Percent aria-hidden="true" />;
 
     const conditions: Array<{ key: string; icon: ReactNode; text: string }> = [];
@@ -49,12 +49,15 @@ export function BuilderOfferTile({ row, products, groups, orders, now }: Props) 
     if (d.minPieces && d.minPieces > 1) conditions.push({ key: "pieces", icon: <Package aria-hidden="true" />, text: t("offers.bo.pieces", { n: d.minPieces }) });
     if (d.governorates.length > 0) conditions.push({ key: "govs", icon: <MapPin aria-hidden="true" />, text: t("offers.bo.govs", { n: d.governorates.length }) });
 
+    if (d.access === "key") conditions.push({ key: "access", icon: <Ticket aria-hidden="true" />, text: t("offers.bo.byCode") });
+    if (d.maxOrders) conditions.push({ key: "max", icon: <Hash aria-hidden="true" />, text: t("offers.bo.first", { n: d.maxOrders.toLocaleString("en-US") }) });
+
     return (
         <Link
             href={`/offers/builder?offer=${row.id}`}
             className={cn(
                 "group relative flex min-h-[132px] overflow-hidden rounded-[22px] border border-[var(--card-border)] bg-[var(--card-bg)] shadow-[0_18px_40px_-34px_rgba(30,30,30,0.55)] transition-[border-color,transform] hover:-translate-y-px hover:border-[var(--ink)]/50",
-                !live && "opacity-80",
+                !live && "bg-[var(--background)] shadow-none",
             )}
             data-testid={`offer-builder-${row.id}`}
         >

@@ -22,7 +22,7 @@
 
 "use client";
 
-import { offerBasket, offerDiscount } from "./helpers/offer-basket";
+import { codeOfferOn, liveOffersOf, offerBasket, offerDiscount, offersChanged, offersShown } from "./helpers/offer-basket";
 import { useEffect, useId, useRef, useState } from "react";
 import {
   resolveI18n,
@@ -71,6 +71,7 @@ import {
   writeCustomerMemory,
 } from "./helpers/customer-memory";
 import type { StoreConfigV2, LocaleCode } from "@scheniders/shared";
+import { RoadNotice } from "./helpers/road-notice";
 import { CenteredSectionHeader, ChunkyButton, MaterialIcon, WhatsAppButton } from "./helpers/primitives";
 import { ChapterHeading } from "./helpers/chapter-heading";
 import { DeliveryChips, useDeliveryOptions, useOpenDeliveryChoice } from "./helpers/delivery-chips.client";
@@ -184,6 +185,11 @@ const STRINGS = {
   /** The store's database refused the applied discount code (once per phone,
    *  or its total cap is reached): the form takes the code off the cart, so
    *  the next tap places the order at full price. */
+  errOffersChanged: {
+    en: "That offer is over, so the price is back to normal. Check the total and confirm again.",
+    ar: "العرض خلص ورجع السعر العادي. راجع المجموع وأكّد الطلب.",
+    ku: "ئۆفەرەکە تەواو بوو و نرخەکە گەڕایەوە ئاسایی. کۆی گشتی ببینە و دووبارە پشتڕاستی بکەرەوە.",
+  },
   errCouponUsedByPhone: {
     en: "This discount code was already used with this phone number, so we removed it from your cart. Confirm again to place the order without the discount.",
     ar: "هذا الكود انستعمل قبل بهذا الرقم، وشلناه من سلتك. أكّد الطلب مرة ثانية حتى يكمل بدون خصم.",
@@ -280,8 +286,11 @@ export function CheckoutFormRender({
   const needsDelivery = deliveryOptions !== null && deliveryOptions.length > 0;
   const [deliveryMissing, setDeliveryMissing] = useState(false);
   const deliveryHeadingId = useId();
-  const couponCode = useCart((st) => st.couponCode);
-  const coupon = useCart((st) => st.coupon);
+  const storedCoupon = useCart((st) => st.coupon);
+  // While the offer the shopper's own code opens is on, an older typed code
+  // steps aside: the two never add up, and the checkout holds the same rule.
+  const coupon = codeOfferOn(ctx.tenant) ? null : storedCoupon;
+  const couponCode = coupon?.code ?? null;
   const setCoupon = useCart((st) => st.setCoupon);
   const base = useStoreBase();
   const phoneErrorId = useId();
@@ -673,6 +682,7 @@ export function CheckoutFormRender({
         locale,
         idempotency_key: orderKey.key,
         event_id: orderKey.eventId,
+        ...offersShown(liveOffersOf(ctx.tenant), items, commerce?.shipping, form.governorate_code || null),
         ab_test_arms: ctx.runtime.ab_test_arms,
       }),
     );
@@ -699,6 +709,15 @@ export function CheckoutFormRender({
         setCoupon(null);
         keepOrderKey(null);
         setErrorLines([s(couponRefused === "used_by_phone" ? "errCouponUsedByPhone" : "errCouponUsedUp")]);
+        setStatus("error");
+        return;
+      }
+      // An offer or a code this page counted no longer holds. Nothing was
+      // placed: the page takes the prices that hold now, and the next tap is
+      // a fresh order at the total then shown.
+      if (offersChanged(outcome.data)) {
+        keepOrderKey(null);
+        setErrorLines([(t && refusal.error) || s("errOffersChanged")]);
         setStatus("error");
         return;
       }
@@ -1170,6 +1189,12 @@ export function CheckoutFormRender({
                 </select>
                 {missingLine("governorate", form.governorate_code)}
               </label>
+              <RoadNotice
+                settings={commerce}
+                governorate={form.governorate_code}
+                locale={locale}
+                className="sm:order-last sm:col-span-2"
+              />
               <label className="block">
                 <span className={labelCls}>{s("area")}</span>
                 <input

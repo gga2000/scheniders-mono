@@ -1,3 +1,5 @@
+> **Design as written, kept for history.** Written 2026-10-30. It explains why something was built this way; the code is what is true now. For what is current see [docs/README.md](../../README.md).
+
 # Platform MCP connector: design
 
 Status: revised 2026-10-30 after Ali's feedback ("the AI should fully control my store, platform app only, read and write, only for me at first, go live later").

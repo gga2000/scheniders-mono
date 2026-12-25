@@ -1,3 +1,5 @@
+> **Old, kept for history.** Written 2026-10-11. Its verdicts, scores and open items do not describe the app today. For what is current see [docs/README.md](../../../README.md).
+
 # R1 — DB/PERF investigator report (NEW project, prod code 0cb1b8ca)
 
 Read-only; RLS simulated via SET LOCAL ROLE authenticated, jwt sub 54393b2c… (admin of b5c4). pg_stat since restart 2026-09-27 22:29Z (~13d). Logs 24h 2026-10-09 21:05Z → 10-10 21:05Z unless noted.

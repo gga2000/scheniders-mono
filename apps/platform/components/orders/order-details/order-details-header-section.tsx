@@ -11,6 +11,7 @@ import { PresenceAvatarGroup } from "../presence-avatar-group";
 import { AbandonedCartBadge } from "../abandoned-cart-badge";
 import { Calendar, MessageCircle, Edit2, X, CheckCircle, Flag, Flame, History, AlertTriangle, Minus, Sun, PackagePlus, Ban } from "lucide-react";
 import { RefundBanner } from "../refund-banner";
+import { ShopperRequests } from "../shopper-requests";
 import { RefundEntry } from "../refund-entry";
 import { ReplaceEntry } from "../replace-entry";
 import { ReplacementBanner } from "../replacement-banner";
@@ -135,6 +136,7 @@ export function OrderDetailsHeaderSection({ m }: { m: OrderDetailsView }) {
                         <Calendar className="h-3 w-3" />
                         <bdi dir={dir}>{formatBaghdadShortDate(order.created_at, language)}</bdi>
                     </span>
+                    <ShopperRequests order={order} />
                     <RefundBanner order={order} />
                     <ReplacementBanner order={order} />
                     <AfterSaleLossChip phone={order.phone} />
@@ -150,10 +152,10 @@ export function OrderDetailsHeaderSection({ m }: { m: OrderDetailsView }) {
                                 {t("orderDetail.reorder")}
                             </button>
                             {/* Refund - only for delivered/completed orders */}
-                            {(order.status === "delivered" || order.status === "completed") && !order.is_return && !order.is_replacement && (
+                            {(order.status === "delivered" || order.status === "completed") && !order.is_return && (
                                 <RefundEntry order={order} />
                             )}
-                            {(order.status === "delivered" || order.status === "completed") && !order.is_return && !order.is_replacement && (
+                            {(order.status === "delivered" || order.status === "completed") && !order.is_return && (
                                 <ReplaceEntry order={order} />
                             )}
                         </div>

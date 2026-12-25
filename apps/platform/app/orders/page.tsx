@@ -6,7 +6,7 @@ import { DuplicateConfirmDialog } from "@/components/orders/duplicate-confirm-di
 import { StockTodayDialog } from "@/components/orders/stock-today-on-demand";
 import { StockShortfallDialog } from "@/components/orders/stock-shortfall-dialog";
 import { OrderDialogs } from "@/components/orders/order-dialogs";
-import { OrderBulkDialogs } from "@/components/orders/order-bulk-dialogs";
+import { OrderBulkDialogsOnDemand } from "@/components/orders/order-bulk-dialogs-on-demand";
 import { EASE_PANEL, EASE_CROSSFADE } from "@/components/layout/page-transition";
 import { motion, AnimatePresence } from "framer-motion";
 import { markOrdersScreen } from "@/lib/screen-mark";
@@ -15,11 +15,14 @@ import { useOrdersPageModel } from "@/components/orders/page/use-orders-page-mod
 import { OrdersPageToolbar } from "@/components/orders/page/orders-page-toolbar";
 import { OrdersPageList } from "@/components/orders/page/orders-page-list";
 import { OrdersPageError } from "@/components/orders/page/orders-page-error";
+import { useDropFirstOrders } from "@/components/orders/page/first-orders";
 import { OrdersPageSkeleton } from "@/components/orders/page/orders-page-skeleton";
 
 export default function OrdersPage() {
     const m = useOrdersPageModel();
     const { isMounted, isReturnsOpen, setIsReturnsOpen, isStockTodayOpen, setIsStockTodayOpen, isScannerOpen, setIsScannerOpen, error, refetch, getConfirmBlockingTwin, t, showDuplicates, handleSplitOrder, workflowTemplates, filteredOrders, duplicateGuard, stockGuard, handleStatusUpdate, guardedBulk, showMapPanel, displayedOrders, isInitialLoading, setSelectedOrderWithFetch } = m;
+
+    useDropFirstOrders(!isInitialLoading);
 
     return (
         <AnimatePresence mode="wait">
@@ -107,7 +110,7 @@ export default function OrdersPage() {
                     <StockTodayDialog open={isStockTodayOpen} onOpenChange={setIsStockTodayOpen} />
                     <StockShortfallDialog {...stockGuard.dialogProps} />
 
-                    <OrderBulkDialogs bulk={guardedBulk} getDispatchTwin={getConfirmBlockingTwin} />
+                    <OrderBulkDialogsOnDemand bulk={guardedBulk} getDispatchTwin={getConfirmBlockingTwin} />
 
                     {/* Lives here rather than in either dialog group: it guards the
                         card, the table and the bulk bar alike. */}

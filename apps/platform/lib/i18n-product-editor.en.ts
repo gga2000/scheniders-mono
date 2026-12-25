@@ -31,6 +31,7 @@ export const en: Record<string, string> = {
     "productEditor.changedDot": "changed",
     "productEditor.price.thousands": "Did you mean {price}?",
     "productEditor.field.photo": "Photo",
+    "productEditor.field.clip": "Short video",
     "productEditor.field.photos": "Photos",
     "productEditor.field.name": "Name",
     "productEditor.field.price": "Price",
@@ -94,7 +95,6 @@ export const en: Record<string, string> = {
     "productEditor.photos.dragOver": "The photo is now in place {n}.",
     "productEditor.photos.dragEnd": "Put the photo in place {n}. It saves when you press Save.",
     "productEditor.photos.dragCancel": "Cancelled. The photo went back to its place.",
-    "productEditor.example": "e.g. {n}",
 
     // Stock card.
     "productEditor.stock.title": "Stock",

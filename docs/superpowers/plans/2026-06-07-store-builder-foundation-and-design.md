@@ -1,3 +1,5 @@
+> **Old, kept for history.** Written 2026-06-07. Do not follow its steps: the code has moved on. For what is current see [docs/README.md](../../README.md).
+
 # Store Builder V2 — Foundation Integrity + Design-System Elevation Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.

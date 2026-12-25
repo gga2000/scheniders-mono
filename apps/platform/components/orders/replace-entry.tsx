@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { ArrowLeftRight } from "lucide-react";
 import type { Order } from "@/types/order";
@@ -13,7 +13,9 @@ import { orderKeys } from "@/hooks/use-orders-query";
 import { refundSheetKeys, useRefundSheetData } from "@/hooks/use-refund-sheet-data";
 import { toast } from "@/hooks/use-toast";
 import { getBaseOrderId } from "@/lib/utils";
-import { ReplaceSheet, type ReplacementRequest } from "./replace-sheet";
+import type { ExchangeDetails } from "@scheniders/shared/order-page";
+import { AFTER_SALE_BLOCK_TEXT } from "./swap-money";
+import { ReplaceSheet, type ReplacementRequest, type ReplacementStart } from "./replace-sheet";
 import { freshAccessToken } from "@/lib/authed-fetch";
 
 /**
@@ -21,7 +23,22 @@ import { freshAccessToken } from "@/lib/authed-fetch";
  * refund sheet's line data, so an item already refunded or replaced cannot
  * be swapped again.
  */
-export function ReplaceEntry({ order }: { order: Order }) {
+export function ReplaceEntry({
+    order,
+    label,
+    className,
+    wanted,
+    onCreated,
+}: {
+    order: Order;
+    /** The button's words; «استبدال» without it. */
+    label?: string;
+    /** Another look for the button. */
+    className?: string;
+    /** The swap the shopper asked for on their order page: the sheet opens filled with it. */
+    wanted?: { back: ExchangeDetails["back"]; want: ExchangeDetails["want"] };
+    onCreated?: (replacementOrderId: string) => Promise<void> | void;
+}) {
     const { t } = useLanguage();
     const { tenantId } = useAuth();
     const queryClient = useQueryClient();
@@ -29,6 +46,17 @@ export function ReplaceEntry({ order }: { order: Order }) {
     const { data, error } = useRefundSheetData(order, true);
 
     const nothingLeft = !!data && data.lines.every((l) => l.remainingQuantity === 0);
+
+    const initial = useMemo((): ReplacementStart | undefined => {
+        if (!wanted) return undefined;
+        const items: { product_id?: string; variant_id?: string | null }[] = Array.isArray(order.items) ? order.items : [];
+        const line = items.findIndex((i) => i.product_id === wanted.back.product_id && (i.variant_id ?? null) === wanted.back.variant_id);
+        const { want } = wanted;
+        return {
+            line: line >= 0 ? line : null,
+            out: { productId: want.product_id, variantId: want.variant_id, variantName: want.variant_name, name: want.name, price: want.price, quantity: 1 },
+        };
+    }, [order.items, wanted]);
 
     const submit = async (request: ReplacementRequest) => {
         const input: AfterSaleInput = {
@@ -57,6 +85,7 @@ export function ReplaceEntry({ order }: { order: Order }) {
         ]);
         toast.success(t("replace.created", { id: result.orderNumber }), t("replace.createdDesc"));
         setOpen(false);
+        await onCreated?.(result.orderId);
         return { success: true };
     };
 
@@ -65,12 +94,12 @@ export function ReplaceEntry({ order }: { order: Order }) {
             <button
                 type="button"
                 onClick={() => setOpen(true)}
-                disabled={!data || nothingLeft}
-                title={error ? t("replace.error") : undefined}
-                className="flex h-8 items-center gap-1.5 rounded-lg border border-violet-200 bg-violet-50 px-3 text-xs font-medium text-violet-700 transition-all hover:bg-violet-100 disabled:cursor-not-allowed disabled:opacity-60 dark:border-violet-500/30 dark:bg-violet-500/10 dark:text-violet-300"
+                disabled={!data || nothingLeft || !!data.blocked}
+                title={error ? t("replace.error") : data?.blocked ? t(AFTER_SALE_BLOCK_TEXT[data.blocked]) : undefined}
+                className={className ?? "flex h-8 items-center gap-1.5 rounded-lg border border-violet-200 bg-violet-50 px-3 text-xs font-medium text-violet-700 transition-all hover:bg-violet-100 disabled:cursor-not-allowed disabled:opacity-60 dark:border-violet-500/30 dark:bg-violet-500/10 dark:text-violet-300"}
             >
                 <ArrowLeftRight className="h-3.5 w-3.5" aria-hidden="true" />
-                {t("orderDetail.replace")}
+                {label ?? t("orderDetail.replace")}
             </button>
             {data && (
                 <ReplaceSheet
@@ -78,8 +107,10 @@ export function ReplaceEntry({ order }: { order: Order }) {
                     onClose={() => setOpen(false)}
                     orderNumber={getBaseOrderId(order.order_id)}
                     lines={data.lines}
+                    swap={data.swap}
                     defaultFee={data.defaultPickupFee}
                     onSubmit={submit}
+                    initial={initial}
                 />
             )}
         </>

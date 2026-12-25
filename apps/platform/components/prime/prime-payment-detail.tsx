@@ -154,7 +154,7 @@ export function PrimePaymentDetail({
                     ))}
                 </div>
 
-                {entry && <PrimeReceivedTick key={entry.id} entry={entry} className="mx-5 mb-3" />}
+                {entry && <PrimeReceivedTick key={entry.id} entry={entry} parcels={summary.parcels} className="mx-5 mb-3" />}
 
                 <div
                     className={cn(

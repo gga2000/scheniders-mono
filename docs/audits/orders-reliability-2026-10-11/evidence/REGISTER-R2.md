@@ -1,3 +1,5 @@
+> **Old, kept for history.** Written 2026-10-11. Its verdicts, scores and open items do not describe the app today. For what is current see [docs/README.md](../../../README.md).
+
 # Orders Reliability & Production-Readiness Audit — Register, Round 2
 
 Date 2026-10-11. Builder output after critic round 1 (both critics scored R1 5/10).

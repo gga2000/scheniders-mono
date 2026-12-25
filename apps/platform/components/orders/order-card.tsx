@@ -4,7 +4,7 @@ import { AbandonedCartAccent } from "@/components/orders/abandoned-cart-accent";
 import { memo } from "react";
 import { cn, getBaseOrderId } from "@/lib/utils";
 import { getStatusColor } from "@/lib/order-format-utils";
-import { BlacklistDialog } from "@/components/orders/blacklist-dialog";
+import { CardBlacklistDialog } from "./card/card-parts";
 import { DuplicateAlertBanner } from "@/components/orders/duplicate-alert-banner";
 import { motion } from "framer-motion";
 import { useOrderCardModel, type OrderCardProps } from "./card/use-order-card-model";
@@ -19,6 +19,8 @@ import { FullCardActions } from "./card/full-card-actions";
 import { PrimeChip } from "./card/prime-chip";
 import { WhatsAppStepsStrip } from "./card/whatsapp-steps-strip";
 import { PrimeBands } from "./card/prime-bands";
+import { ShopperBand } from "./card/shopper-band";
+import { NeedsYouRing } from "./card/needs-you-ring";
 import { NewCardRow } from "./card/new/new-card-row";
 import { useCardLook, useNewCardRoom } from "@/hooks/use-card-look";
 
@@ -100,6 +102,7 @@ function FullOrderCard(props: OrderCardProps) {
                         : "ring-2 ring-amber-400 bg-amber-50/50 dark:bg-amber-500/[0.06]")
                 )}
             >
+                {order.shopper_request && <NeedsYouRing />}
                 {/* Shop Order Glow */}
                 {isShopOrder && !isReturn && !isBlacklisted && (
                     <div className="absolute -inset-0.5 bg-amber-200 rounded-[22px] blur-md opacity-30 group-hover:opacity-50 transition-opacity -z-10" />
@@ -217,6 +220,10 @@ function FullOrderCard(props: OrderCardProps) {
                     </>}
                     </div>
                 </div>
+                {/* What the shopper asked or changed on their own page, as tiles inside the card */}
+                <div className={cn("flex flex-col gap-2 empty:hidden", compact === 1 ? "px-2.5 pb-2.5" : "px-4 pb-4")}>
+                    <ShopperBand order={order} onCancel={() => onCancelWithReason?.(order)} />
+                </div>
                 <PrimeBands m={m} />
                 </div>
 
@@ -224,7 +231,7 @@ function FullOrderCard(props: OrderCardProps) {
         </motion.div >
 
         {/* Blacklist dialog — rendered outside the card motion wrapper */}
-        <BlacklistDialog
+        <CardBlacklistDialog
             open={blacklistDialogOpen}
             onClose={() => setBlacklistDialogOpen(false)}
             mode={blacklistDialogMode}

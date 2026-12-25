@@ -139,10 +139,6 @@ export const GUIDE_LINES = {
         ar: "عاشت إيدك! محلك صار مفتوح للناس.",
         en: "Well done! Your shop is open to everyone.",
     },
-    "done.share": {
-        ar: "هذا رابط محلك. انسخه وحطه بالبايو، وشاركه بالانستغرام والتيك توك.",
-        en: "Here's your shop link. Copy it into your bio and share it on Instagram and TikTok.",
-    },
     "fo.offer": {
         ar: "تريد نتمرن سوه قبل الطلبات الحقيقية؟ نسويلك 3 طلبات تجربة ونمشي بيها خطوة خطوة.",
         en: "Want to practise before real orders come in? We'll make you 3 practice orders and walk through them step by step.",
@@ -192,8 +188,8 @@ export const GUIDE_LINES = {
         en: "Well done! That part is finished.",
     },
     "courier.rates": {
-        ar: "هنا أجور التوصيل اللي يدفعها الزبون: أجرة وحدة لكل المحافظات، لو سعر لكل محافظة. لحد ما تحددها، تنحسب 5,000 دينار، ومجاني للطلب فوق 75,000.",
-        en: "Here you set what customers pay for delivery: one price for every governorate, or a price for each. Until you do, it's 5,000 IQD, free on orders over 75,000.",
+        ar: "هنا أجور التوصيل اللي يدفعها الزبون: أجرة وحدة لكل المحافظات، لو سعر لكل محافظة. لحد ما تحددها، تنحسب 5,000 دينار لكل المحافظات.",
+        en: "Here you set what customers pay for delivery: one price for every governorate, or a price for each. Until you do, it's 5,000 IQD everywhere.",
     },
     "courier.pricesMode": {
         ar: "أول شي اختار شلون يدفع الزبون التوصيل: مجاني، أجرة وحدة لكل المحافظات، لو أجرة لكل محافظة. اضغط وحدة منهن.",
@@ -244,8 +240,8 @@ export const GUIDE_LINES = {
         en: "These are your sales, your net profit, and the money that actually reached you.",
     },
     "money.cash": {
-        ar: "هنا شكد فلوس بعدها عند شركة التوصيل، وشكد منها متأخرة.",
-        en: "Here is how much money the delivery company still holds, and how much of it is late.",
+        ar: "هنا وين صارت فلوسك: شكد اندفع لك، وشكد بعدها عند شركة التوصيل.",
+        en: "Here is where your money is: what was paid to you, and what the delivery company still holds.",
     },
     "money.expense": {
         ar: "المصاريف ضيفها من «التكاليف»، حتى يطلع ربحك صح.",

@@ -30,7 +30,8 @@
 
 "use client";
 
-import { offerBasket, offerDiscount } from "./helpers/offer-basket";
+import { StoreCodeEntry } from "./helpers/store-code-entry";
+import { liveOffersOf, offerBasket, offerDiscount, offersChanged, offersShown } from "./helpers/offer-basket";
 import { NOTES_MAX_LENGTH } from "./helpers/order-notes";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import Image from "next/image";
@@ -69,6 +70,7 @@ import {
   governorateDeliveryHours,
   shownLabel,
 } from "@scheniders/shared/service-promises";
+import { ClipStage } from "./helpers/clip-mark";
 import { useCart } from "./helpers/cart-store";
 import { trackPixel, trackProductView, handOffPurchase } from "./helpers/pixels";
 import { captureReferral, clearCapturedReferral } from "./helpers/referral-capture";
@@ -95,6 +97,7 @@ import {
 } from "./helpers/order-submission";
 import { useEarlyFormInput } from "./helpers/use-early-form-input";
 import { ORDER_ENDPOINT, postOrderWithResubmit, readPlacedOrder, warmOrderRoute } from "./helpers/submit-order";
+import { RoadNotice } from "./helpers/road-notice";
 import {
   BentoCard,
   ChunkyButton,
@@ -189,6 +192,11 @@ export const STRINGS = {
   enterPoints: { en: "Enter points to redeem", ar: "اكتب عدد النقاط", ku: "ژمارەی خاڵەکان بنووسە" },
   pointsOff: { en: "{amount} off", ar: "خصم {amount}", ku: "{amount} داشکاندن" },
   earnOnDelivery: { en: "Earn {points} when it is delivered", ar: "تكسب {points} لما يوصلك الطلب", ku: "{points} بەدەست دەهێنیت کاتێک داواکارییەکەت دەگاتە دەستت" },
+  errOffersChanged: {
+    en: "That offer is over, so the price is back to normal. Check the total and confirm again.",
+    ar: "العرض خلص ورجع السعر العادي. راجع المجموع وأكّد الطلب.",
+    ku: "ئۆفەرەکە تەواو بوو و نرخەکە گەڕایەوە ئاسایی. کۆی گشتی ببینە و دووبارە پشتڕاستی بکەرەوە.",
+  },
   referralLabel: { en: "Friend's code (optional)", ar: "رمز صديق (اختياري)", ku: "کۆدی هاوڕێ (ئارەزوومەندانە)" },
   referralPlaceholder: { en: "e.g. AB3K7M", ar: "مثل: AB3K7M", ku: "نموونە: AB3K7M" },
   referralOff: { en: "{amount} off with your friend's code", ar: "خصم {amount} برمز صديقك", ku: "{amount} داشکاندن بە کۆدی هاوڕێکەت" },
@@ -816,6 +824,11 @@ export function PdpDirectOrderRender({
   const quote = quoteDelivery(commerce, basket, chosenGovernorate);
   // The free-delivery threshold and the delivery times, for the note.
   const deliverySummary = summarizeDelivery(commerce, basket);
+  // Before a governorate is picked the expected day leaves late roads out:
+  // most shoppers do not live there, and the notice says it once picked.
+  const usualHours = commerce?.road_now
+    ? summarizeDelivery({ ...commerce, road_now: undefined }, basket).eta_hours
+    : deliverySummary.eta_hours;
   const flatFeeKnown = chosenGovernorate === null && quote.known;
   // The server found the order costs more than this page worked out (a fee
   // or an offer changed since it loaded): once told, the shopper agrees to
@@ -1148,6 +1161,7 @@ export function PdpDirectOrderRender({
       // The add-on box was on this form: the merchant's Offers page counts
       // it as shown (the server checks it against the order).
       ...(bumpAvailable && bumpOffer?.id ? { offer_shown: bumpOffer.id } : {}),
+      ...offersShown(liveOffersOf(ctx.tenant), items, commerce?.shipping, form.governorate_code || null),
       ab_test_arms: ctx.runtime.ab_test_arms,
     });
     // A deadline per attempt and one resend of this same body — so the same
@@ -1261,8 +1275,11 @@ export function PdpDirectOrderRender({
     // idempotency key — in the draft too (mirrors checkout_form).
     const refusal = readOrderRefusal(outcome.data);
     const { issues, pointsRefused, totalChanged } = refusal;
+    // An offer or a code this page counted no longer holds: the page takes the
+    // prices that hold now, and the next tap is a fresh order at that total.
+    const changed = offersChanged(outcome.data);
     if (pointsRefused) setRedeemPoints(0);
-    if (issues.length > 0 || pointsRefused) {
+    if (issues.length > 0 || pointsRefused || changed) {
       orderKeyRef.current = null;
       writeOrderDraft(ctx.tenant.id, product.id, { form, orderKey: null });
     }
@@ -1292,7 +1309,7 @@ export function PdpDirectOrderRender({
       setErrorMsg(s("errPointsChanged"));
     } else {
       if (totalChanged) setAgreed(totalChanged);
-      setErrorMsg(refusalMessage(refusal, locale) ?? s("errGeneric"));
+      setErrorMsg(refusalMessage(refusal, locale) ?? s(changed ? "errOffersChanged" : "errGeneric"));
     }
     setStatus("error");
   }
@@ -1448,7 +1465,10 @@ export function PdpDirectOrderRender({
           delivery: displayedDelivery,
           total,
           shipping: commerce?.shipping,
-          arrivalHours: chosenGovernorate ? etaHours : (deliverySummary.eta_hours?.max ?? null),
+          arrivalHours: chosenGovernorate ? etaHours : (usualHours?.max ?? null),
+          promises: commerce,
+          governorate: chosenGovernorate,
+          rememberedGovernorate: ctx.runtime.governorate,
           reviewCount,
           avgRating,
           form,
@@ -1537,6 +1557,7 @@ export function PdpDirectOrderRender({
                   className="object-cover"
                 />
               )}
+              {mainImage === galleryImages[0] && <ClipStage product={product} locale={locale} />}
             </div>
             {/* Thumbnail strip — only when the product actually has extra
                 gallery photos; tapping a thumb swaps the main image. */}
@@ -1849,6 +1870,7 @@ export function PdpDirectOrderRender({
                   </select>
                 </IconField>
                 {renderFieldError("governorate_code")}
+                <RoadNotice settings={commerce} governorate={chosenGovernorate} barSaysFor={ctx.runtime.governorate} locale={locale} className="mt-2" />
               </div>
 
               <div>
@@ -2285,6 +2307,8 @@ export function PdpDirectOrderRender({
                 </span>
               </label>
             )}
+
+            <StoreCodeEntry tenant={ctx.tenant} productId={product.id} locale={locale} />
 
             {referralProgram?.enabled === true && (
               <div data-testid="referral-field" className="space-y-1">

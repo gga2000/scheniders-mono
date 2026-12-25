@@ -3,8 +3,12 @@
 import { OrderPlacementBadge } from "@/components/orders/order-placement-badge";
 import { DeliverySlotChip } from "./delivery-slot-chip";
 import { GiftChip } from "./gift-chip";
+import { OrderCodeChip } from "./order-code-chip";
 import { OfferChip } from "./offer-chip";
 import { TakeChip } from "./take-chip";
+import { SelfConfirmedChip } from "./self-confirmed-chip";
+import { ShopperRequestChip } from "./shopper-request-chip";
+import { NeedsYouRing } from "./needs-you-ring";
 import { AbandonedCartBadge } from "@/components/orders/abandoned-cart-badge";
 import { AbandonedCartAccent } from "@/components/orders/abandoned-cart-accent";
 
@@ -45,6 +49,7 @@ export function SemiCompactGridCard(props: OrderCardProps) {
                     order.is_archived && "opacity-65 grayscale-[0.4] bg-gray-50/10",
                 )}
             >
+                {order.shopper_request && <NeedsYouRing />}
                 {/* Status bar top */}
                 <div className={cn("relative overflow-hidden h-1.5 w-full flex-shrink-0", isBlacklisted ? "bg-gray-900" : getStatusColor(order.status, isReturn))}>
                     {!isBlacklisted && <AbandonedCartAccent order={order} orientation="horizontal" />}
@@ -119,7 +124,10 @@ export function SemiCompactGridCard(props: OrderCardProps) {
                         <DeliverySlotChip slot={order.delivery_slot} className="px-1.5" />
                         <GiftChip isGift={order.is_gift} className="px-1.5" />
                         <OfferChip items={order.items} className="px-1.5" />
+                        <OrderCodeChip orderId={order.id} short className="h-5 max-w-[92px] px-1.5" />
                         <TakeChip kind={order.take_kind} className="px-1.5" />
+                        <SelfConfirmedChip order={order} />
+                        <ShopperRequestChip request={order.shopper_request} className="px-1.5" />
                         {isUrgent && <Flame className="w-3 h-3 text-red-500 animate-pulse ml-auto" />}
                         {isHighPriority && !isUrgent && <Flag className="w-3 h-3 text-amber-600 ml-auto" />}
                     </div>

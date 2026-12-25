@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { BOOT_SCRIPT } from "./script";
 import { BOOT_GLOBAL, BootRequestSchema } from "./schema";
@@ -36,6 +38,11 @@ describe("the first-load head script", () => {
         expect(query(requested[0])).toEqual({ path: "/finances", financePeriod: kept });
     });
 
+    it("says when Customers is opened by a link with filters", async () => {
+        expect(query((await run("https://app.example/customers", json({}))).requested[0])).toEqual({ path: "/customers" });
+        expect(query((await run("https://app.example/customers?risk=high", json({}))).requested[0])).toEqual({ path: "/customers", linked: "1" });
+    });
+
     it("asks nothing on the sign-in pages", async () => {
         for (const page of ["/login", "/signup", "/forgot-password", "/reset-password", "/join/abc", "/landing", "/legal/privacy", "/offline"]) {
             const { requested, result } = await run(`https://app.example${page}`, json({}));
@@ -47,5 +54,11 @@ describe("the first-load head script", () => {
     it("resolves a refused or failed request to a status, never a rejection", async () => {
         expect((await run("https://app.example/orders", json({ error: "x" }, 401))).result).toMatchObject({ status: 401, body: null });
         expect((await run("https://app.example/orders", () => Promise.reject(new TypeError("offline")))).result).toMatchObject({ status: 0, body: null });
+    });
+
+    it("does not wait for the stylesheets above it", () => {
+        // A plain inline script does: 1.2 s on a slow link before the first request left.
+        const layout = readFileSync(join(__dirname, "../../app/layout.tsx"), "utf8");
+        expect(layout).toMatch(/<script async type="module" dangerouslySetInnerHTML=\{\{ __html: BOOT_SCRIPT \}\}/);
     });
 });

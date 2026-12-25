@@ -29,6 +29,21 @@
     ],
     "screenshots": [],
     "shortcuts": [],
+    "share_target": {
+        "action": "/products/photos/share",
+        "method": "POST",
+        "enctype": "multipart/form-data",
+        "params": {
+            "files": [
+                {
+                    "name": "photos",
+                    "accept": [
+                        "image/*"
+                    ]
+                }
+            ]
+        }
+    },
     "related_applications": [],
     "prefer_related_applications": false,
     "scope": "/",

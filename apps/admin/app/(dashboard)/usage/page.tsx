@@ -2,10 +2,8 @@
 
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Calendar, Clock, PackageOpen, TrendingUp } from "lucide-react";
+import { Calendar, PackageOpen, TrendingUp } from "lucide-react";
 import {
-  BarChart,
-  Bar,
   XAxis,
   YAxis,
   CartesianGrid,
@@ -17,6 +15,8 @@ import {
 import { AnimatedCounter } from "@/components/shared/animated-counter";
 import { cn } from "@/lib/utils";
 import { ChartTooltip, EmptyState, PageHead, SkeletonRows } from "@/components/shared/kit";
+import { HoursCard } from "@/components/usage/hours-card";
+import { WeekdaysCard } from "@/components/usage/weekdays-card";
 import { LoadError } from "@/components/shared/load-error";
 import { StaleLine } from "@/components/shared/stale-line";
 import { formatCount, formatDateKey, formatDay, formatMonth } from "@/lib/format";
@@ -36,9 +36,6 @@ interface UsageData {
 type WeekPoint = { week: string; count: number; closed: number | null; running: number | null };
 
 const DAY_LABELS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-
-/** "09:00"; the hour after 23 is "00:00". */
-const hourName = (hour: number) => `${String(hour % 24).padStart(2, "0")}:00`;
 
 const orderCount = (n: number) => `${formatCount(n)} ${n === 1 ? "order" : "orders"}`;
 
@@ -130,7 +127,7 @@ export default function UsagePage() {
     return (
       <div className="p-4 md:p-6 space-y-5">
         {header}
-        <SkeletonRows count={1} row="h-60" />
+        <SkeletonRows count={1} row="h-[330px]" />
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
           <SkeletonRows count={1} row="h-72" />
           <SkeletonRows count={1} row="h-72" />
@@ -145,7 +142,7 @@ export default function UsagePage() {
         {header}
         <div className="pastel-card">
           <EmptyState icon={PackageOpen} title="No orders in the last year">
-            The year, the hours and the busiest days fill in from the first order.
+            The hours, the weekdays and the year fill in from the first order.
           </EmptyState>
         </div>
       </div>
@@ -166,7 +163,92 @@ export default function UsagePage() {
     <div className="p-4 md:p-6 space-y-5">
       {header}
 
-      {/* Heatmap */}
+      <HoursCard hourlyCounts={data.hourlyCounts} />
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <WeekdaysCard days={data.heatmapData} />
+
+        {/* Weekly Trend */}
+        <div className="pastel-card p-5">
+          <h2 className="text-[15px] font-semibold text-foreground mb-4 flex items-center gap-2">
+            <TrendingUp className="w-4 h-4" />
+            Orders each week
+          </h2>
+          <div className="h-[220px]">
+            <ResponsiveContainer width="100%" height="100%">
+              <LineChart data={weekPoints}>
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--card-border)" />
+                {/* Week keys ("2025-11-23") printed raw ran into each other and off the edge (r4-8). */}
+                <XAxis
+                  dataKey="week"
+                  tick={{ fontSize: 13, fill: "var(--foreground)" }}
+                  axisLine={false}
+                  tickLine={false}
+                  interval="equidistantPreserveStart"
+                  minTickGap={20}
+                  tickFormatter={(week: string) => formatDateKey(week, week.slice(0, 4) !== thisYear)}
+                />
+                <YAxis tick={{ fontSize: 13, fill: "var(--foreground)" }} axisLine={false} tickLine={false} allowDecimals={false} tickFormatter={formatCount} />
+                <Tooltip
+                  cursor={{ stroke: "var(--card-border)" }}
+                  content={
+                    <ChartTooltip<WeekPoint>
+                      name={(row) => `Week of ${formatDateKey(row.week)}`}
+                      format={(row) => `${orderCount(row.count)}${row.week === runningWeek ? " so far" : ""}`}
+                    />
+                  }
+                />
+                <Line type="monotone" dataKey="closed" stroke="var(--foreground)" strokeWidth={2} dot={false} />
+                {/* The week still running is not over: its last piece is dashed, not a fall. */}
+                <Line type="monotone" dataKey="running" stroke="var(--foreground)" strokeWidth={2} strokeDasharray="4 4" dot={false} />
+              </LineChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        {/* Busiest Days */}
+        <div className="pastel-card p-5">
+          <h2 className="text-[15px] font-semibold text-foreground mb-3">
+            10 busiest days
+          </h2>
+          <div className="space-y-2">
+            {data.busiestDays.map((day, i) => (
+              <div key={day.date} className="flex items-center gap-3 text-sm">
+                <span className="w-5 text-foreground/70 font-bold text-right">{i + 1}</span>
+                <span className="flex-1 font-medium text-foreground">
+                  {formatDay(day.date)}
+                </span>
+                <span className="text-foreground/70 tabular-nums">{orderCount(day.count)}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Quietest Days */}
+        <div className="pastel-card p-5">
+          <h2 className="text-[15px] font-semibold text-foreground mb-3">
+            10 quietest days
+          </h2>
+          <div className="space-y-2">
+            {data.quietestDays.map((day, i) => (
+              <div key={day.date} className="flex items-center gap-3 text-sm">
+                <span className="w-5 text-foreground/70 font-bold text-right">{i + 1}</span>
+                <span className="flex-1 font-medium text-foreground">
+                  {formatDay(day.date)}
+                </span>
+                <span className="text-foreground/70 tabular-nums">{orderCount(day.count)}</span>
+              </div>
+            ))}
+            {data.quietestDays.length === 0 && (
+              <p className="text-sm text-foreground/70 text-center py-4">Shows after more than 10 days with orders.</p>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* The year, a square a day */}
       <div className="pastel-card p-5 overflow-x-auto">
         <h2 className="text-[15px] font-semibold text-foreground mb-4 flex items-center gap-2">
           <Calendar className="w-4 h-4" />
@@ -228,114 +310,6 @@ export default function UsagePage() {
               />
             ))}
             <span className="text-xs text-foreground/70">More</span>
-          </div>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        {/* Hourly Distribution */}
-        <div className="pastel-card p-5">
-          <h2 className="text-[15px] font-semibold text-foreground mb-4 flex items-center gap-2">
-            <Clock className="w-4 h-4" />
-            Orders by hour of the day
-          </h2>
-          <div className="h-[220px]">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={data.hourlyCounts.map((count, hour) => ({ hour: hourName(hour), count }))}>
-                <CartesianGrid strokeDasharray="3 3" stroke="var(--card-border)" />
-                <XAxis dataKey="hour" tick={{ fontSize: 13, fill: "var(--foreground)" }} axisLine={false} tickLine={false} interval={2} />
-                <YAxis tick={{ fontSize: 13, fill: "var(--foreground)" }} axisLine={false} tickLine={false} allowDecimals={false} />
-                <Tooltip
-                  cursor={{ fill: "var(--foreground)", fillOpacity: 0.05 }}
-                  content={
-                    <ChartTooltip<{ hour: string; count: number }>
-                      name={(row) => `${row.hour} to ${hourName(Number(row.hour.slice(0, 2)) + 1)}`}
-                      format={(row) => orderCount(row.count)}
-                    />
-                  }
-                />
-                <Bar dataKey="count" fill="#fcd34d" radius={[4, 4, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
-
-        {/* Weekly Trend */}
-        <div className="pastel-card p-5">
-          <h2 className="text-[15px] font-semibold text-foreground mb-4 flex items-center gap-2">
-            <TrendingUp className="w-4 h-4" />
-            Orders each week
-          </h2>
-          <div className="h-[220px]">
-            <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={weekPoints}>
-                <CartesianGrid strokeDasharray="3 3" stroke="var(--card-border)" />
-                {/* Week keys ("2025-11-23") printed raw ran into each other and off the edge (r4-8). */}
-                <XAxis
-                  dataKey="week"
-                  tick={{ fontSize: 13, fill: "var(--foreground)" }}
-                  axisLine={false}
-                  tickLine={false}
-                  interval="equidistantPreserveStart"
-                  minTickGap={20}
-                  tickFormatter={(week: string) => formatDateKey(week, week.slice(0, 4) !== thisYear)}
-                />
-                <YAxis tick={{ fontSize: 13, fill: "var(--foreground)" }} axisLine={false} tickLine={false} allowDecimals={false} />
-                <Tooltip
-                  cursor={{ stroke: "var(--card-border)" }}
-                  content={
-                    <ChartTooltip<WeekPoint>
-                      name={(row) => `Week of ${formatDateKey(row.week)}`}
-                      format={(row) => `${orderCount(row.count)}${row.week === runningWeek ? " so far" : ""}`}
-                    />
-                  }
-                />
-                <Line type="monotone" dataKey="closed" stroke="var(--foreground)" strokeWidth={2} dot={false} />
-                {/* The week still running is not over: its last piece is dashed, not a fall. */}
-                <Line type="monotone" dataKey="running" stroke="var(--foreground)" strokeWidth={2} strokeDasharray="4 4" dot={false} />
-              </LineChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        {/* Busiest Days */}
-        <div className="pastel-card p-5">
-          <h2 className="text-[15px] font-semibold text-foreground mb-3">
-            10 busiest days
-          </h2>
-          <div className="space-y-2">
-            {data.busiestDays.map((day, i) => (
-              <div key={day.date} className="flex items-center gap-3 text-sm">
-                <span className="w-5 text-foreground/70 font-bold text-right">{i + 1}</span>
-                <span className="flex-1 font-medium text-foreground">
-                  {formatDay(day.date)}
-                </span>
-                <span className="text-foreground/70 tabular-nums">{orderCount(day.count)}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Quietest Days */}
-        <div className="pastel-card p-5">
-          <h2 className="text-[15px] font-semibold text-foreground mb-3">
-            10 quietest days
-          </h2>
-          <div className="space-y-2">
-            {data.quietestDays.map((day, i) => (
-              <div key={day.date} className="flex items-center gap-3 text-sm">
-                <span className="w-5 text-foreground/70 font-bold text-right">{i + 1}</span>
-                <span className="flex-1 font-medium text-foreground">
-                  {formatDay(day.date)}
-                </span>
-                <span className="text-foreground/70 tabular-nums">{orderCount(day.count)}</span>
-              </div>
-            ))}
-            {data.quietestDays.length === 0 && (
-              <p className="text-sm text-foreground/70 text-center py-4">Shows after more than 10 days with orders.</p>
-            )}
           </div>
         </div>
       </div>

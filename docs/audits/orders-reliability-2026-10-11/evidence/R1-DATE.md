@@ -1,3 +1,5 @@
+> **Old, kept for history.** Written 2026-10-11. Its verdicts, scores and open items do not describe the app today. For what is current see [docs/README.md](../../../README.md).
+
 # R1 — DATE investigator report (order date change error)
 
 Summary: Prod (0cb1b8ca) still postpones by moving Order Date (`created_at`) forward. 2026-09-07 a live DB trigger rejects future created_at. Replacement UI (Scheduled For field, due-today queue, filing by scheduled day) never merged → only DB half shipped. 31 rejected saves 2026-09-08..10-09 (15 since 10-04 deploy). One postponement turned into a cancellation; one order has no postponement recorded.

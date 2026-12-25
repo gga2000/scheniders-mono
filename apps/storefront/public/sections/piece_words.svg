@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200" role="img" aria-label="About the piece section preview">
+  <rect width="320" height="200" fill="#f1efe4"/>
+  <rect x="176" y="40" width="92" height="12" fill="#2c3115"/>
+  <g fill="#2c3115" opacity=".7"><rect x="52" y="68" width="216" height="5"/><rect x="52" y="81" width="216" height="5"/><rect x="112" y="94" width="156" height="5"/></g>
+  <g fill="#2c3115"><rect x="194" y="124" width="74" height="8"/><rect x="84" y="124" width="74" height="8"/></g>
+  <g fill="#2c3115" opacity=".55"><rect x="176" y="140" width="92" height="5"/><rect x="66" y="140" width="92" height="5"/></g>
+</svg>

@@ -22,13 +22,23 @@ import { AbandonedCartRecoveryStrip } from "@/components/orders/page/lazy";
 // after the rows were in and stayed ~0.5 s). The list is the page's content,
 // so its code belongs in the page's own bundle.
 import { VirtualizedOrderList } from "@/components/orders/virtualized-order-list";
-import { VirtualizedOrderTable } from "@/components/orders/virtualized-order-table";
+import { OrderFlights } from "@/components/orders/flight/order-flights";
+import { LazyPart } from "@/components/layout/lazy-part";
+import { useWarmWhenQuiet } from "@/hooks/use-warm-when-quiet";
+import { loadBlacklistDialog, loadPrimeParcelPanel, loadWhatsAppStepsPanel } from "@/components/orders/card/card-parts";
 import type { OrdersPageModel } from "./use-orders-page-model";
 import { OrderRowsSkeleton } from "./order-rows-skeleton";
+
+// The other view of the list: cards are the default, so only a device that picked the table downloads it first.
+const loadTable = () => import("@/components/orders/virtualized-order-table").then((mod) => mod.VirtualizedOrderTable);
 
 /** One section of the orders page; see app/orders/page.tsx. */
 export function OrdersPageList({ m }: { m: OrdersPageModel }) {
     const { recordContact, isRefreshing, ordersPending, listIsCurrent, orderSearch, availableCities, availableProducts, filters, setFilters, getDuplicateWindowAlert, togglePin, ordersAreComplete, t, viewMode, compactView, compactGrid, groupBy, filterDuplicatesOnly, setFilterDuplicatesOnly, sortConfig, toggleSort, columnFilters, setColumnFilters, openFilterColumn, setOpenFilterColumn, setIsModalOpen, setShowDuplicateModal, setDuplicateOrder, selectedOrders, setSelectedOrders, showArchived, setSelectedOrderWithFetch, emptyStateFiltered, emptyStatePeriodOnly, isFirstRun, setIsCreateModalOpen, filteredOrders, previewing, toggleOrderSelection, PAGE_SELECT_LIMIT, selectAll, guardedStatusUpdate, listOrders, getRiskLevelByPhone, groupedOrders, modePrice, cardListProps } = m;
+    useWarmWhenQuiet(loadTable);
+    useWarmWhenQuiet(loadWhatsAppStepsPanel);
+    useWarmWhenQuiet(loadPrimeParcelPanel);
+    useWarmWhenQuiet(loadBlacklistDialog);
     const primeQueue = useOrderStore((s) => s.primeQueue);
     const primeQueuePending = usePrimeQueuePending(primeQueue);
     // In a «معالجة» / «راجع» list the handled orders leave the cards and
@@ -55,6 +65,7 @@ export function OrdersPageList({ m }: { m: OrdersPageModel }) {
     );
     return (
         <>
+            <OrderFlights orders={listOrders} />
             {/* Section 2: Order Cards — stagger child */}
             <motion.div
                 variants={{
@@ -196,34 +207,39 @@ export function OrdersPageList({ m }: { m: OrdersPageModel }) {
                             {viewMode === "table" && !searchFailedEmpty && (listLoading ? (
                                 <OrderRowsSkeleton variant="table" />
                             ) : (
-                                <VirtualizedOrderTable
-                                    groupedOrders={groupedOrders}
-                                    groupBy={groupBy}
-                                    displayedOrders={listOrders}
-                                    sortConfig={sortConfig}
-                                    toggleSort={toggleSort}
-                                    selectedOrders={selectedOrders}
-                                    selectAll={selectAll}
-                                    toggleOrderSelection={toggleOrderSelection}
-                                    togglePin={togglePin}
-                                    setSelectedOrder={setSelectedOrderWithFetch}
-                                    setIsModalOpen={setIsModalOpen}
-                                    getDuplicateWindowAlert={getDuplicateWindowAlert}
-                                    onContactRecorded={recordContact}
-                                    setDuplicateOrder={setDuplicateOrder}
-                                    setShowDuplicateModal={setShowDuplicateModal}
-                                    // The mode is a fact about the whole list: none over a preview.
-                                    modePrice={previewing ? 0 : modePrice}
-                                    updateOrderStatus={guardedStatusUpdate}
-                                    getRiskLevel={getRiskLevelByPhone}
-                                    columnFilters={columnFilters}
-                                    setColumnFilters={setColumnFilters}
-                                    openFilterColumn={openFilterColumn}
-                                    setOpenFilterColumn={setOpenFilterColumn}
-                                    availableCities={availableCities}
-                                    availableProducts={availableProducts}
-                                    filters={filters}
-                                    setFilters={setFilters}
+                                <LazyPart
+                                    load={loadTable}
+                                    when
+                                    fallback={<OrderRowsSkeleton variant="table" />}
+                                    props={{
+                                        groupedOrders,
+                                        groupBy,
+                                        displayedOrders: listOrders,
+                                        sortConfig,
+                                        toggleSort,
+                                        selectedOrders,
+                                        selectAll,
+                                        toggleOrderSelection,
+                                        togglePin,
+                                        setSelectedOrder: setSelectedOrderWithFetch,
+                                        setIsModalOpen,
+                                        getDuplicateWindowAlert,
+                                        onContactRecorded: recordContact,
+                                        setDuplicateOrder,
+                                        setShowDuplicateModal,
+                                        // The mode is a fact about the whole list: none over a preview.
+                                        modePrice: previewing ? 0 : modePrice,
+                                        updateOrderStatus: guardedStatusUpdate,
+                                        getRiskLevel: getRiskLevelByPhone,
+                                        columnFilters,
+                                        setColumnFilters,
+                                        openFilterColumn,
+                                        setOpenFilterColumn,
+                                        availableCities,
+                                        availableProducts,
+                                        filters,
+                                        setFilters,
+                                    }}
                                 />
                             ))}
                             </div>

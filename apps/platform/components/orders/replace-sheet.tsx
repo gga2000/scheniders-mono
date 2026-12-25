@@ -18,7 +18,11 @@ import type { RefundableLine, RefundSelection } from "@/lib/refunds/refund-math"
 import { cn, formatIQD, formatIQDChange } from "@/lib/utils";
 import { orderItemLabel } from "@/lib/orders/item-label";
 import { ProductPicker } from "./product-picker";
+import { swapChoices } from "@/lib/after-sale/amount-choices";
+import type { SwapMoney } from "@/lib/after-sale/state";
 import { AfterSaleAmount } from "./after-sale-amount";
+import { AfterSaleChoices } from "./after-sale-choices";
+import { SwapMoneyLine } from "./swap-money";
 
 export interface ReplacementOutItem {
     productId: string;
@@ -39,15 +43,25 @@ export interface ReplacementRequest {
     amount: number | null;
 }
 
+/** What the sheet opens filled with: the shopper's own ask, for staff to check. */
+export interface ReplacementStart {
+    /** Place of the piece coming back in the order's items; null when the order no longer holds it. */
+    line: number | null;
+    out: ReplacementOutItem;
+}
+
 interface ReplaceSheetProps {
     open: boolean;
     onClose: () => void;
     /** The original order's number, as shown to staff (e.g. 3951). */
     orderNumber: string;
     lines: RefundableLine[];
+    /** The order is itself a swap: what was paid at first and at the swap. */
+    swap?: SwapMoney | null;
     /** The store's default delivery fee for a replacement trip. */
     defaultFee: number;
     onSubmit: (request: ReplacementRequest) => Promise<{ success: boolean; error?: string }>;
+    initial?: ReplacementStart;
 }
 
 /**
@@ -55,7 +69,7 @@ interface ReplaceSheetProps {
  * pays the trip, and read what the courier does at the door. The total is a
  * preview; create_after_sale_order prices both sides itself.
  */
-export function ReplaceSheet({ open, onClose, orderNumber, lines, defaultFee, onSubmit }: ReplaceSheetProps) {
+export function ReplaceSheet({ open, onClose, orderNumber, lines, swap = null, defaultFee, onSubmit, initial }: ReplaceSheetProps) {
     const isMobile = useIsMobile();
     const { t } = useLanguage();
     const errorText = useErrorText();
@@ -75,16 +89,20 @@ export function ReplaceSheet({ open, onClose, orderNumber, lines, defaultFee, on
         if (!open) return;
         const only = lines.length === 1 ? lines[0] : null;
         setQuantities(only ? { [only.index]: only.remainingQuantity } : {});
-        setOutItems([]);
+        const asked = lines.find((l) => l.index === initial?.line && l.remainingQuantity > 0);
+        if (asked) setQuantities({ [asked.index]: 1 });
+        setOutItems(initial ? [initial.out] : []);
         setChargeFee(defaultFee > 0);
         setManual(null);
         setNote("");
         setError(null);
-    }, [open, lines, defaultFee]);
+    }, [open, lines, defaultFee, initial]);
 
     const selection: RefundSelection[] = lines.map((l) => ({ index: l.index, quantity: quantities[l.index] ?? 0 }));
     const preview = previewReplacement(lines, selection, outItems, defaultFee, chargeFee);
     const courier = manual && manual.over === preview.courierAmount ? manual.amount : preview.courierAmount;
+    const difference = preview.newItemsTotal - preview.credit;
+    const choices = swapChoices({ difference, fee: defaultFee, chargeFee });
     const canSubmit = preview.backLines.length > 0 && outItems.length > 0 && !submitting;
 
     const setBackQuantity = (line: RefundableLine, next: number) =>
@@ -122,6 +140,7 @@ export function ReplaceSheet({ open, onClose, orderNumber, lines, defaultFee, on
                                 {t("replace.title", { number: orderNumber })}
                             </DialogTitle>
                             <DialogDescription className="mt-1">{t("replace.subtitle")}</DialogDescription>
+                            {swap && <SwapMoneyLine swap={swap} total={Math.max(0, swap.first + swap.difference)} />}
                         </div>
 
                         <section aria-labelledby="replace-back">
@@ -232,6 +251,21 @@ export function ReplaceSheet({ open, onClose, orderNumber, lines, defaultFee, on
                         </section>
 
                         <div className="sticky bottom-0 -mx-4 -mb-4 border-t border-(--card-border) bg-(--background) px-4 py-4 md:-mx-6 md:-mb-6 md:px-6">
+                            {/* Before both sides are picked there is no difference to decide on. */}
+                            {preview.backLines.length > 0 && outItems.length > 0 && (
+                                <AfterSaleChoices
+                                    tone="replacement"
+                                    label={t("afterSaleChoice.swapLabel")}
+                                    choices={choices}
+                                    picked={{ amount: courier, chargeFee: preview.feeKept > 0 }}
+                                    onPick={(choice) => {
+                                        setChargeFee(choice.chargeFee);
+                                        setManual(choice.byHand
+                                            ? { amount: choice.amount, over: difference + (choice.chargeFee ? defaultFee : 0) }
+                                            : null);
+                                    }}
+                                />
+                            )}
                             <dl className="space-y-1 text-sm tabular-nums">
                                 <div className="flex justify-between text-muted">
                                     <dt>{t("replace.newItems")}</dt>

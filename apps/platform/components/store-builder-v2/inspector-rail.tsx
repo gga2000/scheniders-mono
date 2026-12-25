@@ -45,6 +45,8 @@ export interface InspectorRailProps {
     /* ── Blocks tab ─────────────────────────────────────────────── */
     pageId: PageId;
     pageLabel: string;
+    /** The page as the live store names it (a custom page's slug). */
+    livePage?: string;
     sections: SectionInstance[];
     onChangeSections: (next: SectionInstance[]) => void;
     onAddSection: () => void;
@@ -119,6 +121,7 @@ export function InspectorRail(props: InspectorRailProps): React.ReactElement {
         onChangeTab,
         pageId,
         pageLabel,
+        livePage,
         sections,
         onChangeSections,
         onAddSection,
@@ -251,6 +254,7 @@ export function InspectorRail(props: InspectorRailProps): React.ReactElement {
                         <SectionListPanel
                             pageId={pageId}
                             pageLabel={pageLabel}
+                            livePage={livePage}
                             sections={sections}
                             onChange={onChangeSections}
                             onAdd={onAddSection}

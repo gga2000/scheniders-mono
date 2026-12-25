@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { emptyStoreConfigV2 } from "@scheniders/shared";
+import { emptyStoreConfigV2, lookExamplesFor } from "@scheniders/shared";
 import type { PageId } from "@scheniders/shared";
 import { getManifestEntry } from "@/lib/sections-manifest";
 import { WEIGHT_COMPLETE_FONTS } from "@/lib/weight-complete-fonts";
 import {
     LEGACY_TEMPLATE_ALIAS,
+    LOOK_TEMPLATES,
     STORE_TEMPLATES,
     applyStoreTemplate,
     getStoreTemplate,
@@ -21,10 +22,19 @@ const FORMALITY = ["formal", "casual", "playful", "luxe"];
 const HEX = /^#[0-9a-f]{6}$/;
 
 describe("store templates", () => {
-    it("ships exactly twelve directions with unique ids", () => {
-        expect(STORE_TEMPLATES).toHaveLength(12);
+    it("ships the twelve directions, then the looks, with unique ids", () => {
+        // The looks (sections/src/looks) come after them all, five to a family.
+        expect(STORE_TEMPLATES).toHaveLength(12 + LOOK_TEMPLATES.length);
+        expect(STORE_TEMPLATES.slice(12)).toEqual(LOOK_TEMPLATES);
         const ids = STORE_TEMPLATES.map((t) => t.id);
         expect(new Set(ids).size).toBe(ids.length);
+    });
+
+    // A new shop is filled with these until it has its own products. Without
+    // them the store falls back to its trade's plain four, silently.
+    it("every look brings its own example products", () => {
+        const bare = LOOK_TEMPLATES.filter((tpl) => lookExamplesFor(tpl.id).length === 0);
+        expect(bare.map((tpl) => tpl.id)).toEqual([]);
     });
 
     it("every referenced section type exists in the manifest", () => {
@@ -128,6 +138,16 @@ describe("store templates", () => {
     it("every home page can be ordered from: WhatsApp CTA plus a product grid", () => {
         for (const tpl of STORE_TEMPLATES) {
             const home = tpl.pages.home ?? [];
+            // A look brings its own opening section; its header, footer and
+            // cards must all be its own, and home must list the products.
+            if (LOOK_TEMPLATES.includes(tpl)) {
+                const grid = home.find((s) => s.type === "product_grid");
+                expect((grid?.base as Record<string, unknown> | undefined)?.look_id, `${tpl.id} grid`).toBe(tpl.id);
+                for (const g of [tpl.globals.header, tpl.globals.footer]) {
+                    expect((g.base as Record<string, unknown>).look_id, `${tpl.id} ${g.type}`).toBe(tpl.id);
+                }
+                continue;
+            }
             // A menu home lists every dish with its own quick add, so the
             // menu is the grid and the hero only jumps down to it. A gifts
             // home does the same with its row of gifts under the occasions,

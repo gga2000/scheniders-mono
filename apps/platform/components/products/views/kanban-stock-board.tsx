@@ -3,8 +3,8 @@
 import React, { useMemo } from "react";
 import { motion } from "framer-motion";
 import { Package, AlertTriangle, XCircle, TrendingDown } from "lucide-react";
-import type { Product } from "@/lib/supabase";
-import { cn, formatIQD, maskIQD } from "@/lib/utils";
+import { formatStockCount, getAvailableStock, type Product } from "@/lib/supabase";
+import { cn, formatCount, formatIQD, maskIQD } from "@/lib/utils";
 import { useFinancialVisibility } from "@/components/providers/financial-visibility-provider";
 import { useLanguage } from "@/hooks/use-language";
 import { ProductThumb } from "@/components/products/product-thumb";
@@ -34,7 +34,7 @@ interface ColumnDef {
 function isOverstock(product: Product): boolean {
     const floor = (product.low_stock_threshold || 5) * 10;
     const limit = Math.max((product.times_sold_30d ?? 0) * 3, floor);
-    return product.stock_quantity > limit;
+    return getAvailableStock(product) > limit;
 }
 
 function classifyProducts(products: Product[]) {
@@ -45,10 +45,12 @@ function classifyProducts(products: Product[]) {
 
     for (const p of products) {
         const threshold = p.low_stock_threshold || 5;
+        // What is left to sell, the same figure the cards and the list show.
+        const available = getAvailableStock(p);
 
-        if (p.stock_quantity <= 0) {
+        if (available <= 0) {
             outOfStock.push(p);
-        } else if (p.stock_quantity <= threshold) {
+        } else if (available <= threshold) {
             lowStock.push(p);
         } else if (isOverstock(p)) {
             overstock.push(p);
@@ -68,12 +70,13 @@ function getColumnValue(products: Product[]): number {
     return products.reduce((sum, p) => sum + Math.max(0, p.stock_quantity) * (p.price || 0), 0);
 }
 
-function getDaysOfSupply(product: Product): string | null {
-    if (product.stock_quantity <= 0) return null;
+function getDaysOfSupply(product: Product): number | null {
+    const available = getAvailableStock(product);
+    if (available <= 0) return null;
     if (!product.times_sold_30d || product.times_sold_30d <= 0) return null;
     const dailySales = product.times_sold_30d / 30;
     if (dailySales <= 0) return null;
-    return Math.round(product.stock_quantity / dailySales).toString();
+    return Math.round(available / dailySales);
 }
 
 const COLUMNS: ColumnDef[] = [
@@ -132,7 +135,7 @@ function MiniCard({
     onViewDetails: (product: Product) => void;
     t: (key: string, vars?: Record<string, string | number>) => string;
 }) {
-    const threshold = product.low_stock_threshold || 5;
+    const available = getAvailableStock(product);
     const days = getDaysOfSupply(product);
 
     return (
@@ -157,26 +160,25 @@ function MiniCard({
 
                 {/* Product Info */}
                 <div className="flex-1 min-w-0 space-y-1">
-                    <p dir="auto" className="text-sm font-semibold text-foreground line-clamp-2 break-words text-start">
+                    <p dir="auto" className="text-sm font-semibold text-foreground line-clamp-2 break-words text-left">
                         {product.name}
                     </p>
 
                     {/* Stock count */}
                     <div className="flex items-center gap-1.5">
-                        <span className={cn("text-xs font-medium", column.badgeText)}>
-                            {column.key === "lowStock"
-                                ? `${product.stock_quantity}/${threshold}`
-                                : product.stock_quantity}{" "}
-                            {t("products.views.kanban.units")}
-                        </span>
+                        <bdi className={cn("text-xs font-medium", column.badgeText)}>
+                            {t("products.views.kanban.left", { n: formatStockCount(available) })}
+                        </bdi>
                     </div>
 
                     {/* Days of supply */}
-                    {product.stock_quantity > 0 && (
-                        <p className="text-[11px] text-muted">
-                            {days
-                                ? t("products.views.kanban.daysSupply", { count: days })
-                                : t("products.views.kanban.noSales")}
+                    {available > 0 && (
+                        <p dir="auto" className="text-left text-[11px] text-muted">
+                            {days === null
+                                ? t("products.views.kanban.noSales")
+                                : days > 365
+                                  ? t("products.views.kanban.overYear")
+                                  : t("products.views.kanban.daysSupply", { count: days })}
                         </p>
                     )}
 
@@ -251,13 +253,13 @@ export function KanbanStockBoard({
                                     col.badgeText
                                 )}
                             >
-                                {col.count}
+                                {formatCount(col.count)}
                             </span>
                         </div>
 
                         {/* Total value */}
                         <p className="text-xs text-muted">
-                            {t("products.views.kanban.value")}:{" "}
+                            {t("products.views.kanban.value")}{" "}
                             <span className="font-semibold text-foreground">
                                 {maskIQD(col.value, showFinancials)}
                             </span>
@@ -269,7 +271,7 @@ export function KanbanStockBoard({
                         {col.products.length === 0 ? (
                             <div className="flex flex-col items-center justify-center py-8 text-muted">
                                 <Package className="w-8 h-8 mb-2 opacity-30" />
-                                <p className="text-xs">--</p>
+                                <p className="text-xs">{t("products.views.kanban.empty")}</p>
                             </div>
                         ) : (
                             col.products.map((product) => (

@@ -35,6 +35,7 @@ export const ar: Record<string, string> = {
     "productEditor.changedDot": "تغيّر",
     "productEditor.price.thousands": "تقصد {price}؟",
     "productEditor.field.photo": "الصورة",
+    "productEditor.field.clip": "الفيديو القصير",
     "productEditor.field.photos": "الصور",
     "productEditor.field.name": "الاسم",
     "productEditor.field.price": "السعر",
@@ -98,7 +99,6 @@ export const ar: Record<string, string> = {
     "productEditor.photos.dragOver": "الصورة هسه بمكان {n}.",
     "productEditor.photos.dragEnd": "نزّلت الصورة بمكان {n}. تنحفظ لما تضغط «احفظ».",
     "productEditor.photos.dragCancel": "لغيت. الصورة رجعت لمكانها.",
-    "productEditor.example": "مثلاً {n}",
 
     "productEditor.stock.title": "المخزون",
     "productEditor.stock.qty": "الكمية بالمخزون",

@@ -11,8 +11,6 @@ import {
 import type { CategoryStatus } from "@scheniders/shared";
 
 interface CategoryFiltersBarProps {
-  /** Hidden for users who cannot edit categories. */
-  onNewCategory?: () => void;
   onOpenShortcuts?: () => void;
 }
 
@@ -36,10 +34,7 @@ const STATUS_CHIPS: { value: CategoryStatus; label: string; tone: string }[] = [
   { value: "archived", label: "Archived", tone: "bg-gray-100 text-gray-600 border-gray-300 dark:bg-gray-500/15 dark:text-gray-300" },
 ];
 
-export function CategoryFiltersBar({
-  onNewCategory,
-  onOpenShortcuts,
-}: CategoryFiltersBarProps) {
+export function CategoryFiltersBar({ onOpenShortcuts }: CategoryFiltersBarProps) {
   const { t } = useLanguage();
   const viewMode = useCategoryStore((s) => s.viewMode);
   const setViewMode = useCategoryStore((s) => s.setViewMode);
@@ -60,6 +55,7 @@ export function CategoryFiltersBar({
     filters.hasRules !== "all" ||
     filters.parent !== "all" ||
     filters.scope !== "all" ||
+    filters.gap !== "all" ||
     filters.statuses.length !== 2 ||
     !filters.statuses.includes("published") ||
     !filters.statuses.includes("draft");
@@ -71,13 +67,14 @@ export function CategoryFiltersBar({
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted" />
         <input
           type="text"
+          dir="auto"
           data-shortcut-target="category-search"
           value={filters.searchQuery}
           onChange={(e) => setFilter("searchQuery", e.target.value)}
           placeholder={
             t("categories.search.placeholder")
           }
-          className="w-full pl-10 pr-10 py-2.5 rounded-xl bg-[var(--background)] border border-[var(--card-border)] focus:outline-none focus:border-[var(--ink)] transition-colors text-sm"
+          className="block h-10 w-full pl-10 pr-10 text-left rounded-xl bg-[var(--background)] border border-[var(--card-border)] focus:outline-none focus:border-[var(--ink)] transition-colors text-sm"
         />
         {filters.searchQuery.length > 0 && (
           <button
@@ -140,7 +137,11 @@ export function CategoryFiltersBar({
 
         <button
           type="button"
-          onClick={() => setFilter("navOnly", !filters.navOnly)}
+          onClick={() => {
+            // "In the menu" and "left out of the menu" cannot both hold.
+            if (!filters.navOnly && filters.gap === "hidden") setFilter("gap", "all");
+            setFilter("navOnly", !filters.navOnly);
+          }}
           className={cn(
             "px-3 py-1.5 rounded-full text-xs font-medium border transition-all",
             filters.navOnly
@@ -168,7 +169,7 @@ export function CategoryFiltersBar({
             type="button"
             onClick={onOpenShortcuts}
             title={t("common.shortcuts")}
-            className="p-2 rounded-xl border border-[var(--card-border)] text-muted hover:text-foreground transition-colors"
+            className="flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--card-border)] text-muted hover:text-foreground transition-colors"
           >
             <Keyboard className="w-4 h-4" />
           </button>
@@ -182,16 +183,6 @@ export function CategoryFiltersBar({
           value={viewMode}
           onChange={setViewMode}
         />
-
-        {onNewCategory && (
-        <button
-          type="button"
-          onClick={onNewCategory}
-          className="px-4 py-2.5 rounded-xl bg-[var(--ink)] text-white text-sm font-medium hover:opacity-90 transition-opacity"
-        >
-          + {t("categories.new")}
-        </button>
-        )}
       </div>
     </div>
   );

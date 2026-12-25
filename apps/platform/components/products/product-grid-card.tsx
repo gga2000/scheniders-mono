@@ -3,7 +3,7 @@
 import { useLineAmount } from "@/hooks/use-line-amount";
 import React, { useState } from "react";
 import { Product, getAvailableStock, getStockStatus } from "@/lib/supabase";
-import { formatIQD, maskIQD } from "@/lib/utils";
+import { formatCount, formatIQD, maskIQD } from "@/lib/utils";
 import { useFinancialVisibility } from "@/components/providers/financial-visibility-provider";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/hooks/use-language";
@@ -27,17 +27,21 @@ import { StockIndicator } from "./stock-indicator";
 import { StockQuickAdjust } from "./stock-quick-adjust";
 import { PriceQuickEdit } from "./price-quick-edit";
 import { QuickActionsMenu } from "./quick-actions-menu";
-import { HealthScoreBadge } from "./health-score-badge";
+import { ProductScoreBreakdown } from "./product-score-breakdown";
+import { ProductStateChip } from "./product-state-chip";
 import { FillerBadge } from "./filler-badge";
-import { StockStatusBadges } from "./stock-status-badges";
 import { BatchBadge } from "./batch-tracking/batch-badge";
 import { CategoryCombobox } from "./category-combobox";
 import { productWriteErrorKey } from "@/lib/product-write-error";
-import { Popover, PopoverContent, PopoverTrigger } from "@scheniders/ui/popover";
+import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from "@scheniders/ui/popover";
 import { useCategoriesQuery } from "@/hooks/use-categories-query";
 import { useUpdateProductMutation } from "@/hooks/use-products-query";
-import { calculateProductScore, computeDailySalesRate, type ProductScoreInput } from "@/lib/utils/product-scoring";
+import { useCardFacts } from "@/hooks/use-card-facts";
+import { readProductState } from "@/lib/products/product-state";
+import { computeDailySalesRate } from "@/lib/utils/product-scoring";
+import { Tooltip } from "@/components/ui/tooltip";
 import { ProductThumb } from "@/components/products/product-thumb";
+import { CardFigure } from "@/components/products/card-figure";
 
 interface ProductGridCardProps {
     product: Product;
@@ -84,19 +88,9 @@ export const ProductGridCard = React.memo(function ProductGridCard({
     const stockRatio = Math.min(availableStock / threshold, 2);
     const hasReserved = (product.reserved_quantity || 0) > 0;
     const dailyRate = computeDailySalesRate(product.times_sold_30d || 0);
-    const scoreInput: ProductScoreInput = {
-        id: product.id,
-        price: product.price,
-        cost: product.cost,
-        stock_quantity: product.stock_quantity,
-        reserved_quantity: product.reserved_quantity,
-        low_stock_threshold: product.low_stock_threshold || 5,
-        times_sold: product.times_sold || 0,
-        total_revenue: product.total_revenue || 0,
-        created_at: product.created_at || new Date().toISOString(),
-        daily_sales_rate: dailyRate,
-    };
-    const healthScore = calculateProductScore(scoreInput);
+    const { score, states } = readProductState(product, { canSeeCost });
+    const [topState, ...otherStates] = states;
+    const { shows } = useCardFacts();
     const [menuOpen, setMenuOpen] = useState(false);
     const [stockAdjustOpen, setStockAdjustOpen] = useState(false);
     const [priceEditOpen, setPriceEditOpen] = useState(false);
@@ -150,8 +144,8 @@ export const ProductGridCard = React.memo(function ProductGridCard({
                 <GripVertical className="w-4 h-4 text-[var(--foreground)]" />
             </button>
 
-            {/* Quick Actions — always visible at reduced opacity */}
-            <div className="absolute top-3 right-3 z-10 opacity-60 group-hover:opacity-100 transition-opacity">
+            {/* Quick Actions: on a solid chip, so it reads on any photo */}
+            <div className="absolute top-1 right-1 z-10">
                 <QuickActionsMenu
                     product={product}
                     onEdit={() => onEdit(product)}
@@ -165,6 +159,7 @@ export const ProductGridCard = React.memo(function ProductGridCard({
                     onAdjustStock={product.stock_by_size ? undefined : () => setStockAdjustOpen(true)}
                     open={menuOpen}
                     onOpenChange={setMenuOpen}
+                    onPhoto
                 />
             </div>
 
@@ -178,13 +173,21 @@ export const ProductGridCard = React.memo(function ProductGridCard({
                 ) : (
                     <Package className="w-12 h-12 text-muted" />
                 )}
-                {/* Health score overlay — keep one grade indicator on the card */}
-                <div
-                    className="absolute bottom-2 left-2 bg-white/90 dark:bg-neutral-900/85 backdrop-blur-md border border-black/5 dark:border-white/10 rounded-xl px-1.5 py-0.5 shadow-sm"
-                    onClick={(e) => e.stopPropagation()}
-                >
-                    <HealthScoreBadge score={healthScore} size="sm" showTooltip />
-                </div>
+                {/* What the product needs, in a word; a healthy product shows nothing */}
+                {topState && (
+                    <div className="absolute bottom-2 left-2 rounded-lg bg-white/95 p-0.5 shadow-sm dark:bg-neutral-900/90" onClick={(e) => e.stopPropagation()}>
+                        <Tooltip
+                            content={<ProductScoreBreakdown score={score} />}
+                            side="top"
+                            align="start"
+                            contentClassName="bg-[var(--card-bg)] border border-[var(--card-border)] shadow-lg rounded-xl p-3"
+                        >
+                            <span className="flex">
+                                <ProductStateChip state={topState} />
+                            </span>
+                        </Tooltip>
+                    </div>
+                )}
 
                 {/* Visibility toggle — image overlay bottom-right */}
                 <button
@@ -195,8 +198,8 @@ export const ProductGridCard = React.memo(function ProductGridCard({
                     className={cn(
                         "absolute bottom-2 right-2 p-1.5 rounded-xl backdrop-blur-md border shadow-lg ring-1 ring-black/5 transition-colors before:absolute before:-inset-2 before:content-['']",
                         product.is_visible
-                            ? "bg-white/25 border-white/40 text-blue-600 hover:bg-white/40 dark:text-blue-300"
-                            : "bg-black/30 border-white/20 text-white hover:bg-black/50"
+                            ? "bg-[var(--card-bg)]/90 border-[var(--card-border)] text-foreground hover:bg-[var(--card-bg)]"
+                            : "bg-black/65 border-white/20 text-white hover:bg-black/80"
                     )}
                     title={product.is_visible ? t("products.visibleInStore") : t("products.hiddenInStore")}
                     disabled={!canEdit}
@@ -215,7 +218,7 @@ export const ProductGridCard = React.memo(function ProductGridCard({
                         <FillerBadge isFiller={product.is_filler} className="align-middle mr-1.5" />
                         {/* A draft is not on the store even when its eye says visible. */}
                         {product.status === "draft" && (
-                            <span className="align-middle ms-1.5 inline-flex px-1.5 py-0.5 rounded-md text-[10px] font-semibold bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300">
+                            <span className="align-middle ms-1.5 inline-flex px-1.5 py-0.5 rounded-md text-[11px] font-semibold bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300">
                                 {t("products.ed.status.draft")}
                             </span>
                         )}
@@ -259,10 +262,10 @@ export const ProductGridCard = React.memo(function ProductGridCard({
                                 </p>
                             )}
                         </div>
-                        {canSeeCost && !!product.cost && product.cost > 0 && product.price > 0 && (
+                        {shows("margin") && !!product.cost && product.cost > 0 && product.price > 0 && (
                             <span
                                 className={cn(
-                                    "text-[10px] font-semibold px-2 py-0.5 rounded-md",
+                                    "text-[11px] font-semibold px-2 py-0.5 rounded-md",
                                     ((product.price - product.cost) / product.price) * 100 >= 40
                                         ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
                                         : ((product.price - product.cost) / product.price) * 100 >= 20
@@ -277,9 +280,10 @@ export const ProductGridCard = React.memo(function ProductGridCard({
                     </div>
                 </div>
 
-                {/* Category chip · stock indicator · margin — side by side */}
+                {/* Category chip · stock indicator · reserved — side by side */}
                 <div className="flex items-center gap-1.5 flex-wrap">
                     {/* Category chip — inline picker */}
+                    {shows("category") && (
                     <Popover open={categoryPickerOpen} onOpenChange={setCategoryPickerOpen}>
                     <PopoverTrigger asChild>
                     <button
@@ -292,18 +296,19 @@ export const ProductGridCard = React.memo(function ProductGridCard({
                         aria-haspopup="listbox"
                         aria-expanded={categoryPickerOpen}
                     >
-                        <Tag className="w-3 h-3 text-[var(--foreground-subtle)]" />
+                        <Tag className="w-3 h-3 text-muted-foreground" />
                         <span
+                            dir="auto"
                             className={cn(
-                                "text-[10px] font-medium truncate max-w-[140px]",
+                                "text-[11px] font-medium truncate max-w-[140px]",
                                 categoryName
-                                    ? "text-[var(--foreground-subtle)]"
+                                    ? "text-foreground"
                                     : "text-muted"
                             )}
                         >
                             {categoryName ?? t("products.category.uncategorized")}
                         </span>
-                        <ChevronDown className="w-3 h-3 text-[var(--foreground-subtle)] opacity-0 group-hover/catchip:opacity-100 transition-opacity" />
+                        <ChevronDown className="w-3 h-3 text-muted-foreground opacity-0 group-hover/catchip:opacity-100 transition-opacity" />
                     </button>
                     </PopoverTrigger>
                     <PopoverContent
@@ -347,9 +352,11 @@ export const ProductGridCard = React.memo(function ProductGridCard({
                                 />
                     </PopoverContent>
                     </Popover>
+                    )}
 
                     {/* Stock indicator */}
                     <Popover open={stockAdjustOpen} onOpenChange={setStockAdjustOpen}>
+                    {shows("stock") ? (
                     <PopoverTrigger asChild>
                     <button
                         type="button"
@@ -374,6 +381,10 @@ export const ProductGridCard = React.memo(function ProductGridCard({
                         />
                     </button>
                     </PopoverTrigger>
+                    ) : (
+                        // The card's menu still opens the stock box when the count is off the card.
+                        <PopoverAnchor className="h-0 w-0" />
+                    )}
                     <PopoverContent
                         align="start"
                         sideOffset={8}
@@ -392,9 +403,9 @@ export const ProductGridCard = React.memo(function ProductGridCard({
                     </PopoverContent>
                     </Popover>
 
-                    {hasReserved && (
+                    {shows("reserved") && hasReserved && (
                         <span
-                            className="text-[10px] bg-[var(--background)] border border-[var(--card-border)] text-[var(--foreground-muted)] px-1.5 py-0.5 rounded-md font-medium tabular-nums"
+                            className="text-[11px] bg-[var(--background)] border border-[var(--card-border)] text-[var(--foreground-muted)] px-1.5 py-0.5 rounded-md font-medium tabular-nums"
                             title={t("products.stock.reservedStock")}
                         >
                             <bdi>{t("products.stock.reservedCount", { count: product.reserved_quantity || 0 })}</bdi>
@@ -403,6 +414,7 @@ export const ProductGridCard = React.memo(function ProductGridCard({
                 </div>
 
                 {/* Stock Progress Bar */}
+                {shows("stock") && (
                 <div>
                     {/* Mini stock progress bar */}
                     <div className="h-1.5 w-full bg-[var(--background)] rounded-full overflow-hidden relative">
@@ -432,48 +444,32 @@ export const ProductGridCard = React.memo(function ProductGridCard({
                         )}
                     </div>
                 </div>
+                )}
 
                 {/* Nearest batch expiry */}
                 <div className="flex items-center gap-1 flex-wrap">
                     <BatchBadge productId={product.id} size="sm" />
                 </div>
 
-                {/* Dead-stock / slow mover / overstock / understock badges */}
-                <StockStatusBadges
-                    flags={healthScore.flags}
-                    dailySalesRate={dailyRate}
-                    daysSinceLastSale={healthScore.daysSinceLastSale}
-                    daysOfSupply={healthScore.daysOfSupply}
-                    size="sm"
-                    showActions={false}
-                />
-
+                {otherStates.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-1.5">
+                        {otherStates.map((state) => (
+                            <ProductStateChip key={state.key} state={state} />
+                        ))}
+                    </div>
+                )}
 
                 {/* Sales & Revenue */}
-                <div className="grid grid-cols-2 gap-1.5 pt-1.5 border-t border-[var(--card-border)]">
-                    <div className="flex items-center gap-1.5 rounded-lg bg-[var(--background)] border border-[var(--card-border)] px-2 py-1">
-                        <ShoppingCart className="w-3 h-3 text-[var(--foreground-muted)] shrink-0" />
-                        <div className="flex flex-col leading-tight min-w-0">
-                            <span className="text-xs font-semibold text-foreground truncate">
-                                {product.times_sold || 0}
-                            </span>
-                            <span className="text-[9px] text-muted uppercase tracking-wide">
-                                {t("products.sold")}
-                            </span>
-                        </div>
+                {(shows("sold") || shows("revenue")) && (
+                    <div className="flex gap-1.5 border-t border-[var(--card-border)] pt-1.5">
+                        {shows("sold") && (
+                            <CardFigure icon={ShoppingCart} label={t("products.sold")} value={formatCount(product.times_sold || 0)} />
+                        )}
+                        {shows("revenue") && (
+                            <CardFigure icon={Banknote} label={t("products.revenue")} value={maskIQD(product.total_revenue || 0, showFinancials)} />
+                        )}
                     </div>
-                    <div className="flex items-center gap-1.5 rounded-lg bg-[var(--background)] border border-[var(--card-border)] px-2 py-1">
-                        <Banknote className="w-3 h-3 text-[var(--foreground-muted)] shrink-0" />
-                        <div className="flex flex-col leading-tight min-w-0">
-                            <span className="text-xs font-semibold text-foreground truncate tabular-nums" title={maskIQD(product.total_revenue || 0, showFinancials)}>
-                                {maskIQD(product.total_revenue || 0, showFinancials)}
-                            </span>
-                            <span className="text-[9px] text-muted uppercase tracking-wide">
-                                {t("products.revenue")}
-                            </span>
-                        </div>
-                    </div>
-                </div>
+                )}
             </div>
         </div>
     );
@@ -494,6 +490,8 @@ export const ProductGridCard = React.memo(function ProductGridCard({
         prev.product.is_visible === next.product.is_visible &&
         prev.product.is_archived === next.product.is_archived &&
         prev.product.times_sold === next.product.times_sold &&
+        prev.product.times_sold_30d === next.product.times_sold_30d &&
+        prev.product.variants === next.product.variants &&
         prev.product.total_revenue === next.product.total_revenue &&
         prev.product.category_id === next.product.category_id &&
         prev.product.low_stock_threshold === next.product.low_stock_threshold &&

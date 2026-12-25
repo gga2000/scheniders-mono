@@ -12,6 +12,7 @@ import type { CustomerReplyReason } from "@/lib/orders/customer-reply-flags";
 import { withoutAttention } from "@/lib/prime/status-map";
 import { ORDER_CONFLICT_CODE } from "@/lib/order-status-guard";
 import { orderRepository } from "@/lib/repositories/order-repository";
+import type { OrderEditDraft } from "@/lib/orders/order-edit-draft";
 import type { PickedOrderLine } from "@/types/order";
 import { addOrJoinLine } from "@/lib/orders/join-lines";
 
@@ -78,12 +79,16 @@ export function useOrderDetailsForm({ order, setOrder, onUpdate, t, discountFoll
         setDiscountRule(null);
     }, [order?.id]);
 
-    const handleEdit = () => {
-        if (!order) return;
-        // What the saved price really takes off the lines, so a price the
-        // courier changed survives a line edit (audit OR-8).
-        const discount = isAfterSale ? Number(order.discount_amount) || 0 : orderDiscount(order);
-        const seed: Partial<Order> = {
+    /**
+     * What the saved price really takes off the lines, so a price the
+     * courier changed survives a line edit (audit OR-8).
+     */
+    const savedDiscount = !order ? 0 : isAfterSale ? Number(order.discount_amount) || 0 : orderDiscount(order);
+
+    /** The form's fields for the order as it is saved now. */
+    const savedFields = (): Partial<Order> => {
+        if (!order) return {};
+        return {
             customer_name: order.customer_name,
             phone: formatPhoneForDisplay(order.phone),
             secondary_phone: formatPhoneForDisplay(order.secondary_phone) || "",
@@ -93,7 +98,7 @@ export function useOrderDetailsForm({ order, setOrder, onUpdate, t, discountFoll
             notes: order.notes || "",
             internal_notes: order.internal_notes || "",
             price: order.price,
-            discount_amount: discount,
+            discount_amount: savedDiscount,
             payment_status: order.payment_status || "cod",
             delivery_slot: order.delivery_slot || undefined,
             is_gift: order.is_gift ?? false,
@@ -104,15 +109,21 @@ export function useOrderDetailsForm({ order, setOrder, onUpdate, t, discountFoll
             created_at: order.created_at,
             scheduled_date: order.scheduled_date ?? null,
         };
-        setFormData(seed);
+    };
+
+    /** Start editing; `broughtBack` is an earlier edit of this order whose page was gone before it was saved. */
+    const startEditing = (broughtBack?: Pick<OrderEditDraft, "changes" | "discountRule">) => {
+        if (!order) return;
+        const seed = savedFields();
+        setFormData({ ...seed, ...broughtBack?.changes });
         setBaseline({ order, seed });
         setConflict(null);
         setOrderDateError(null);
-        setDiscountRule(discountFollowsItems
-            ? inferDiscountRule(discount, (Number(order.price) || 0) + discount, Number(order.delivery_fee) || 0)
-            : null);
+        const ruleNow = () => inferDiscountRule(savedDiscount, (Number(order.price) || 0) + savedDiscount, Number(order.delivery_fee) || 0);
+        setDiscountRule(discountFollowsItems ? broughtBack?.discountRule ?? ruleNow() : null);
         setIsEditing(true);
     };
+    const handleEdit = () => startEditing();
 
     const closeForm = () => {
         setIsEditing(false);
@@ -359,6 +370,9 @@ export function useOrderDetailsForm({ order, setOrder, onUpdate, t, discountFoll
         isSaving,
         formData,
         setFormData,
+        baseline,
+        savedFields,
+        startEditing,
         handleEdit,
         handleCancel,
         handleSave,

@@ -1,0 +1,90 @@
+"use client";
+
+import type { ReactNode } from "react";
+import { Pencil, ReceiptText, Truck, Wallet } from "lucide-react";
+import { useLanguage } from "@/hooks/use-language";
+import { codeLink, type Balance, type CodeRow, type Partner } from "@/lib/offers/offer-codes";
+import { cn } from "@/lib/utils";
+import { CopyButton } from "../codes/copy-button";
+import { CARD, ICON_BTN, PRIMARY_BTN, QUIET_BTN } from "../offers-ui";
+import { MoneyFigure } from "../results/money-figure";
+import { OutcomeBar } from "../results/outcome-bar";
+import { PartnerFace } from "./platform-mark";
+
+/** One partner on one wide line: who, their code, what they brought, and
+ *  delivered, commission, paid and left as figures. */
+export function PartnerCard({ partner, balance, codes, storeUrl, canEdit, onPay, onStatement, onEdit }: { partner: Partner; balance: Balance; codes: readonly CodeRow[]; storeUrl: string; canEdit: boolean; onPay: () => void; onStatement: () => void; onEdit: () => void }) {
+    const { t } = useLanguage();
+    const orders = balance.delivered + balance.open + balance.returned + balance.cancelled;
+    const code = codes[0];
+    return (
+        <article className={cn(CARD, "grid grid-cols-1 items-center gap-6 p-5 lg:grid-cols-[minmax(220px,1.1fr)_minmax(180px,0.9fr)_minmax(420px,2fr)_auto]")} data-testid={`offer-partner-${partner.id}`}>
+            <div className="flex min-w-0 items-center gap-4">
+                <PartnerFace name={partner.name} platform={partner.platform} lit={codes.some((c) => c.is_active)} />
+                <div className="flex min-w-0 flex-col gap-0.5">
+                    <h3 className="truncate text-left text-lg font-black text-foreground" dir="auto">
+                        {partner.name}
+                    </h3>
+                    <span className="truncate text-left text-xs font-semibold text-muted" dir="auto">
+                        {partner.commission_kind === "fixed" ? t("offers.pt.perOrder", { v: partner.commission_value.toLocaleString("en-US") }) : t("offers.pt.percent", { v: partner.commission_value })}
+                    </span>
+                </div>
+                {canEdit && (
+                    <button type="button" onClick={onEdit} title={t("offers.pt.edit")} aria-label={t("offers.pt.edit")} className={cn(ICON_BTN, "h-8 w-8")} data-testid="offer-partner-edit">
+                        <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+                )}
+            </div>
+            <div className="flex min-w-0 flex-col gap-2">
+                {code && (
+                    <span className="flex items-center gap-2">
+                        <span className="min-w-0 truncate rounded-xl border border-dashed border-[var(--ink)]/40 px-3 py-1.5 font-mono text-sm font-black text-foreground">{code.code}</span>
+                        <CopyButton link className="h-8 w-8" text={() => codeLink(storeUrl, code.code)} label={t("offers.cd.copyLink")} />
+                    </span>
+                )}
+                {orders > 0 && <OutcomeBar counts={{ ...balance, orders }} />}
+            </div>
+            <div className="flex flex-col gap-3">
+                <dl className="grid grid-cols-[0.6fr_1fr_1fr_1.25fr] gap-3">
+                    <Figure label={t("offers.pt.delivered")}>{balance.delivered.toLocaleString("en-US")}</Figure>
+                    <Figure label={t("offers.pt.earned")}>
+                        <MoneyFigure amount={balance.earned} />
+                    </Figure>
+                    <Figure label={t("offers.pt.paid")}>
+                        <MoneyFigure amount={balance.paid} />
+                    </Figure>
+                    <Figure label={t(balance.owed < 0 ? "offers.pt.ahead" : "offers.pt.owed")} lit={balance.owed > 0}>
+                        <MoneyFigure amount={Math.abs(balance.owed)} plain />
+                    </Figure>
+                </dl>
+                {balance.open > 0 && (
+                    <p className="flex items-center gap-2 text-xs font-semibold text-[#8A6100] dark:text-[#FBBF24]">
+                        <Truck className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span dir="auto">{t("offers.pt.open", { count: balance.open })}</span>
+                    </p>
+                )}
+            </div>
+            <div className="flex gap-2 lg:flex-col">
+                {canEdit && (
+                    <button type="button" onClick={onPay} className={cn(PRIMARY_BTN, "h-10")} data-testid="offer-partner-pay">
+                        <Wallet className="h-4 w-4" aria-hidden="true" />
+                        {t("offers.pt.pay")}
+                    </button>
+                )}
+                <button type="button" onClick={onStatement} className={cn(QUIET_BTN, "h-10")} data-testid="offer-partner-statement">
+                    <ReceiptText className="h-4 w-4" aria-hidden="true" />
+                    {t("offers.pt.statement")}
+                </button>
+            </div>
+        </article>
+    );
+}
+
+function Figure({ label, lit = false, children }: { label: string; lit?: boolean; children: ReactNode }) {
+    return (
+        <div className={cn("flex flex-col gap-1", lit && "-my-2 rounded-2xl bg-[#EFFF00] px-3 py-2 text-[#121212]")}>
+            <dt className={cn("text-left text-xs font-semibold", lit ? "text-[#121212]/70" : "text-muted")}>{label}</dt>
+            <dd className="text-left text-lg font-black tabular-nums min-[1400px]:text-xl">{children}</dd>
+        </div>
+    );
+}

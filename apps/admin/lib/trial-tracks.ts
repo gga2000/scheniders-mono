@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { dayNumber, dayOf } from "@/lib/baghdad-day";
+import { trialDay } from "@/lib/trial-day";
 import { fillStaffText, helloLine, staffTextBody, type StaffTextKey, type StaffTextOverrides } from "@/lib/staff-texts";
 
 /**
@@ -79,16 +80,10 @@ export function stuckStep(track: Pick<TrialTrack, "steps">): TrialStepKey | null
   return null;
 }
 
-/** Which day of its trial the shop is on: 1 on the Baghdad day it signed up. */
-export function trialDay(createdAt: string, now: Date): number {
-  return Math.max(1, dayNumber(createdAt, now));
-}
-
 /** The track day a step was done on (1..TRACK_DAYS), or null when its day is unknown. */
 export function stepDay(createdAt: string, at: string | null): number | null {
   if (!at) return null;
-  const day = dayNumber(createdAt, Date.parse(at));
-  return Math.min(Math.max(day, 1), TRACK_DAYS);
+  return Math.min(trialDay(createdAt, Date.parse(at)), TRACK_DAYS);
 }
 
 /** One circle of the track. */

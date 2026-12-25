@@ -18,9 +18,9 @@ import { OrderStatusIcon } from "@/lib/order-status-icons";
  * the window's top edge, so an important order is seen before it is read.
  */
 const PRIORITIES = [
-    { value: "normal", labelKey: "orderDetail.priority.normal", icon: Minus, on: "bg-[var(--ow-on)] text-[var(--ow-on-text)]", edge: null },
-    { value: "high", labelKey: "orderDetail.priority.high", icon: Flag, on: "bg-amber-400 text-amber-950", edge: "bg-amber-400" },
-    { value: "urgent", labelKey: "orderDetail.priority.urgent", icon: Flame, on: "bg-red-600 text-white", edge: "bg-red-600" },
+    { value: "normal", labelKey: "orderDetail.priority.normal", icon: Minus, on: "bg-[var(--ow-on)] text-[var(--ow-on-text)]", mark: "[--pick-bg:var(--ow-on)]", edge: null },
+    { value: "high", labelKey: "orderDetail.priority.high", icon: Flag, on: "bg-amber-400 text-amber-950", mark: "[--pick-bg:var(--color-amber-400)]", edge: "bg-amber-400" },
+    { value: "urgent", labelKey: "orderDetail.priority.urgent", icon: Flame, on: "bg-red-600 text-white", mark: "[--pick-bg:var(--color-red-600)]", edge: "bg-red-600" },
 ] as const;
 
 /**
@@ -81,7 +81,15 @@ export function OrderWindowHeader({ m }: { m: OrderDetailsView }) {
                 {orderStatusLabel(order.status, order.is_return)}
             </span>
 
-            <div role="group" aria-label={t("orderWindow.priority")} className="inline-flex h-8 shrink-0 items-center rounded-[10px] border border-[var(--card-border)] p-0.5">
+            <div
+                role="group"
+                aria-label={t("orderWindow.priority")}
+                data-slide-pick=""
+                className={cn(
+                    "inline-flex h-8 shrink-0 items-center rounded-[10px] border border-[var(--card-border)] p-0.5 [--pick-radius:8px]",
+                    PRIORITIES.find((p) => p.value === (order.priority || "normal"))?.mark,
+                )}
+            >
                 {PRIORITIES.map((p) => {
                     const Icon = p.icon;
                     const isActive = order.priority === p.value || (!order.priority && p.value === "normal");

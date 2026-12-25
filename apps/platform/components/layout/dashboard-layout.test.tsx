@@ -25,6 +25,7 @@ vi.mock("@/components/auth/password-reminder-banner", () => ({
     PasswordReminderBanner: () => <div data-testid="password-reminder-banner" />,
 }));
 // The lock gate has its own tests (billing-lock-gate.test.tsx); here it lets the page through.
+vi.mock("@/components/mobile/product-photos/waiting-photos", () => ({ WaitingPhotos: () => null }));
 vi.mock("@/components/billing/billing-lock-gate", () => ({
     BillingLockGate: ({ children }: { children: ReactNode }) => <>{children}</>,
 }));
@@ -34,6 +35,7 @@ vi.mock("@/components/computer-setup/computer-setup-gate", () => ({
 }));
 vi.mock("./sidebar", () => ({ Sidebar: () => <nav data-testid="oms-sidebar" /> }));
 vi.mock("./global-search", () => ({ TopBar: () => <header data-testid="oms-topbar" /> }));
+vi.mock("./order-ring-card", () => ({ OrderRingCard: () => null }));
 
 import { DashboardLayout } from "./dashboard-layout";
 

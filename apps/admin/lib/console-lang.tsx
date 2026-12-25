@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useSyncExternalStore, type ReactNode } from "react";
+import { LANG_COOKIE, langFrom } from "./lang-cookie";
 
 /*
  * The console's words in two languages, for the pages that offer Arabic.
@@ -37,16 +38,31 @@ export function ConsoleLangProvider({ lang, children }: { lang: ConsoleLang; chi
 }
 
 /*
- * The language a person picked for the Merchants page, kept in this browser.
- * Arabic until they pick English. Read after the first paint (the server has
- * no localStorage), so a person who picked English sees Arabic for a moment.
+ * The language a person picked for the console's frame and its bilingual
+ * pages, kept in this browser. Arabic until they pick English. The choice is
+ * kept in a cookie too: the server has no localStorage, and a person who
+ * picked English would see the Arabic menu for a moment on every load.
  */
 export const MERCHANTS_LANG_KEY = "adminMerchantsLang";
+const YEAR_S = 365 * 24 * 60 * 60;
+
+const FirstLangContext = createContext<ConsoleLang>("ar");
+
+/** The language the server drew the page in (the root layout reads the cookie), so the browser's first draw is the same. */
+export function FirstLangProvider({ lang, children }: { lang: ConsoleLang; children: ReactNode }) {
+  return <FirstLangContext.Provider value={lang}>{children}</FirstLangContext.Provider>;
+}
+
+/** Tells the server the kept language, for a choice made before the cookie was. */
+export function keepLangCookie(): void {
+  document.cookie = `${LANG_COOKIE}=${readSaved()}; path=/; max-age=${YEAR_S}; samesite=lax`;
+}
+
 const listeners = new Set<() => void>();
 
 function readSaved(): ConsoleLang {
   try {
-    return window.localStorage.getItem(MERCHANTS_LANG_KEY) === "en" ? "en" : "ar";
+    return langFrom(window.localStorage.getItem(MERCHANTS_LANG_KEY));
   } catch {
     // A browser that refuses storage keeps the default.
     return "ar";
@@ -62,15 +78,17 @@ function subscribe(onChange: () => void): () => void {
   };
 }
 
-/** The Merchants page's language and the way to change it. */
+/** The language of the frame and the bilingual pages, and the way to change it. */
 export function useMerchantsLang(): [ConsoleLang, (lang: ConsoleLang) => void] {
-  const lang = useSyncExternalStore(subscribe, readSaved, () => "ar" as const);
+  const first = useContext(FirstLangContext);
+  const lang = useSyncExternalStore(subscribe, readSaved, () => first);
   const setLang = useCallback((next: ConsoleLang) => {
     try {
       window.localStorage.setItem(MERCHANTS_LANG_KEY, next);
     } catch {
       // Storage refused: the page stays in Arabic, the default.
     }
+    keepLangCookie();
     for (const listener of listeners) listener();
   }, []);
   return [lang, setLang];

@@ -28,27 +28,17 @@ export interface Expense {
     notes?: string;
     is_recurring: boolean;
     recurring_period?: string;
-    /** Who wrote the row: null/absent = typed by hand, otherwise an integration (e.g. 'meta_ads'). */
+    /** Who wrote the row: null/absent = typed by hand, otherwise an integration (e.g. 'meta_ads') or a creator's payment. */
     source?: string | null;
 }
 
-/** A row an integration posts and keeps in sync; the merchant cannot edit or delete it. */
+/** The expense record_partner_payment books with each payment to a creator. */
+export const PARTNER_PAYMENT_SOURCE = "offer_partner";
+
+/** A row Fermi posts and keeps in step with where it came from; the merchant cannot edit or delete it. */
 export function isAutoExpense(expense: Pick<Expense, "source">): boolean {
     return expense.source != null && expense.source !== "";
 }
-
-// Category labels for display
-export const expenseCategoryLabels: Record<ExpenseCategory, string> = {
-    product_cost: 'Product Cost',
-    packaging: 'Packaging',
-    sample_vial: 'Sample Vial',
-    sample_perfume: 'Sample Perfume',
-    thank_you_cards: 'Thank You Cards',
-    sweets: 'Sweets',
-    marketing: 'Marketing',
-    shipping: 'Shipping',
-    other: 'Other',
-};
 
 // Category colors for charts
 export const expenseCategoryColors: Record<ExpenseCategory, string> = {

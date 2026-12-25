@@ -6,7 +6,6 @@ import { useQuery } from "@tanstack/react-query";
 import { ArrowUpRight, Loader2, Truck } from "lucide-react";
 import {
     FLAT_DELIVERY_FEE_IQD,
-    FREE_DELIVERY_THRESHOLD_IQD,
     IRAQ_GOVERNORATES,
     computeDeliveryFee,
     deliveryCharge,
@@ -136,7 +135,7 @@ export function DeliveryFeesSummary() {
 
             {!shipping && (
                 <p className="rounded-xl border border-(--card-border) bg-(--background-soft) px-4 py-3 text-sm text-foreground">
-                    <bdi>{t("settings.fees.standard", { fee: formatIQD(FLAT_DELIVERY_FEE_IQD), free: formatIQD(FREE_DELIVERY_THRESHOLD_IQD) })}</bdi>
+                    <bdi>{t("settings.fees.standard", { fee: formatIQD(FLAT_DELIVERY_FEE_IQD) })}</bdi>
                 </p>
             )}
 

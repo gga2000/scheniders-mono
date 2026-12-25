@@ -278,6 +278,9 @@ export function GuideCoachCard({
                         ) : part && part.count > 1 ? (
                             <button
                                 type="button"
+                                // The field being typed in keeps the focus: losing it moves the walk on by itself,
+                                // and the click then skipped the next field (price went straight to save, past stock).
+                                onMouseDown={(e) => e.preventDefault()}
                                 onClick={part.onNext}
                                 disabled={part.index >= part.count - 1}
                                 data-testid="merchant-guide-next"

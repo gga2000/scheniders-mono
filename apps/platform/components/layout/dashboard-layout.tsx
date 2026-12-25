@@ -9,15 +9,16 @@ import { setSidebarCollapsed, useHydrated, useSidebarCollapsed } from "@/hooks/u
 import { cn } from "@/lib/utils";
 import { PageGuard } from "@/components/auth/role-guard";
 import { AppPhoneLine } from "@/components/android/app-phone-line";
+import { WaitingPhotos } from "@/components/mobile/product-photos/waiting-photos";
 import { TrialBanner } from "@/components/billing/trial-banner";
 import { TenantPausedBanner } from "@/components/billing/tenant-paused-banner";
 import { PasswordReminderBanner } from "@/components/auth/password-reminder-banner";
 import { BillingLockGate } from "@/components/billing/billing-lock-gate";
 import { ComputerSetupGate } from "@/components/computer-setup/computer-setup-gate";
 import { AmbientBackdrop } from "./ambient-backdrop";
+import { OrderRingCard } from "./order-ring-card";
 import { usePageTabTitle } from "@/hooks/use-page-tab-title";
 import { useJustChanged } from "@/hooks/use-just-changed";
-import { noteOpened } from "@/lib/usual-pages";
 
 // Sidebar state context — lets child pages know if the sidebar is expanded
 const SidebarContext = createContext<{ sidebarExpanded: boolean; setMobileMenuOpen?: (open: boolean) => void }>({ sidebarExpanded: false });
@@ -26,8 +27,6 @@ export function useSidebar() { return useContext(SidebarContext); }
 export function DashboardLayout({ children }: { children: React.ReactNode }) {
     const pathname = usePathname();
     usePageTabTitle();
-    // The menu keeps the pages this device opens ready ahead of a click.
-    useEffect(() => { if (pathname) noteOpened(pathname); }, [pathname]);
     // The first page shows at once; pages opened from it fade in.
     const moved = useJustChanged(pathname);
     // The saved preference, server-safe (hooks/use-sidebar-collapsed.ts). The
@@ -160,10 +159,13 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                     <TenantPausedBanner />
                     <PasswordReminderBanner />
                     <AppPhoneLine />
+                    <WaitingPhotos />
                     <TopBar
                         onMenuClick={() => handleSetMobileMenuOpen(true)}
                         isMobile={isMobile}
                     />
+
+                    <OrderRingCard />
 
                     <div key={pathname} className={cn("max-w-[1800px] mx-auto", moved && "motion-page-in")}>
                         <PageGuard>

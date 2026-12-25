@@ -22,10 +22,18 @@ const CHECKED_FROM = "20261216000000";
 /** Never called by the admin app. shield_report_wrong runs as the signed-in merchant in support-view.test.sql. */
 const MERCHANT_APP = new Set([
   "shield_report_wrong",
+  // The shop's own trial report, called by a signed-in member (trial-report.test.sql).
+  "my_trial_report",
+  // Only pg_cron gives a ready shop its extra days (first-order-days.test.sql).
+  "give_first_order_days",
+  // Called by a signed-in member, as the authenticated role in shop-day.test.sql.
+  "get_shop_day",
   // Called by a signed-in member; tried in order-money, payroll, products-sold and price-test-report.test.sql.
   "merge_orders_atomic", "split_order_atomic", "payroll_order_facts", "run_payroll", "void_payroll", "get_product_sales", "price_test_report",
-  // No app role may call these: another function or pg_cron does (cash-on-the-road, payroll and public-stats.test.sql).
-  "cash_on_the_road_core", "payroll_settled_orders", "refresh_tenant_public_stats",
+  // Called by a signed-in member, as the authenticated role in win-back-desk.test.sql.
+  "win_back_today", "win_back_mark", "win_back_undo", "win_back_save_message",
+  // No app role may call these: another function or pg_cron does (cash-on-the-road, payroll, public-stats and win-back-desk.test.sql).
+  "cash_on_the_road_core", "payroll_settled_orders", "refresh_tenant_public_stats", "win_back_allowed",
 ]);
 
 const SET_ROLE = /set\s+local\s+role\s+service_role/i;

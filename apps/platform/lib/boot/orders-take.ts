@@ -1,5 +1,5 @@
 import { reportError } from "@/lib/report-error";
-import { BOOT_ORDERS_GLOBAL, BootOrdersSchema, type BootOrders } from "@/lib/boot/orders";
+import { BOOT_ORDERS_GLOBAL, BOOT_ORDERS_MAX_AGE_MS, BootOrdersSchema, type BootOrders } from "@/lib/boot/orders";
 import type { BootFetchResult } from "@/lib/boot/schema";
 
 declare global {
@@ -7,9 +7,6 @@ declare global {
         [BOOT_ORDERS_GLOBAL]?: Promise<BootFetchResult>;
     }
 }
-
-/** An answer older than this is not used: the list is opened long after the page load that asked for it. */
-export const BOOT_ORDERS_MAX_AGE_MS = 60_000;
 
 /**
  * This page load's first orders list (lib/boot/orders.ts), taken once, when it

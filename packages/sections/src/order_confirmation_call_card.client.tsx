@@ -176,6 +176,7 @@ const PRIMARY_PILL_STYLE = {
 } as const;
 
 export function CallCard({
+  lead,
   heading,
   whatsappSentCopy,
   tenant,
@@ -189,6 +190,8 @@ export function CallCard({
   copiedLabel,
   children,
 }: {
+  /** Shown above the heading. */
+  lead?: ReactNode;
   /** Resolved by the section (merchant copy + first name). */
   heading: string;
   whatsappSentCopy: string;
@@ -293,6 +296,7 @@ export function CallCard({
       className="p-bk-lg text-center sm:p-bk-xl"
       style={CARD_STYLE}
     >
+      {lead}
       <h1
         data-i18n-field="call_card_heading_i18n"
         className="font-display text-bk-h1 font-black text-balance"

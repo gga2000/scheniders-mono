@@ -1,4 +1,8 @@
 import type { NextConfig } from "next";
+import { PHASE_PRODUCTION_BUILD } from "next/constants";
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { readTexts, writeTexts } from "./lib/page-texts/sort";
 
 // pnpm keeps the real package under the workspace root's .pnpm store.
 const SPARTICUZ_CHROMIUM_BIN = "../../node_modules/.pnpm/@sparticuz+chromium@*/node_modules/@sparticuz/chromium/bin/**";
@@ -22,6 +26,14 @@ const nextConfig: NextConfig = {
 
   // Transpile workspace packages
   transpilePackages: ["@scheniders/sections", "@scheniders/shared", "@scheniders/supabase", "@scheniders/ui"],
+
+  // The browser gets the sections' settings without their drawing code, which
+  // only the store runs (see the loader).
+  turbopack: {
+    rules: {
+      "**/packages/sections/src/**/*.tsx": { condition: "browser", loaders: ["./build-loaders/section-settings-only.js"] },
+    },
+  },
 
   // Externalize pdf-parse and pdfjs-dist from the server bundle
   // so Node.js resolves them natively (avoids Turbopack worker issues)
@@ -144,6 +156,37 @@ const nextConfig: NextConfig = {
   },
 };
 
+const TEXTS_DIR = ".page-texts";
+
+/**
+ * Production builds send each page its own Arabic texts, not those of every
+ * page (lib/page-texts/sort.ts). The build's worker processes read this file
+ * again: they inherit the mark and use what the first one wrote.
+ */
+function withPageTexts(config: NextConfig): NextConfig {
+  const out = join(process.cwd(), TEXTS_DIR);
+  if (process.env.PAGE_TEXTS_SORTED !== "1" || !existsSync(join(out, "entries.json"))) {
+    writeTexts(process.cwd(), out, readTexts(process.cwd()));
+    process.env.PAGE_TEXTS_SORTED = "1";
+  }
+  const entries: Record<string, string> = JSON.parse(readFileSync(join(out, "entries.json"), "utf8"));
+  return {
+    ...config,
+    turbopack: {
+      ...config.turbopack,
+      resolveAlias: { ...config.turbopack?.resolveAlias, "@/lib/page-texts": `./${TEXTS_DIR}/core.js` },
+      rules: {
+        ...config.turbopack?.rules,
+        ...Object.fromEntries(Object.entries(entries).map(([entry, file]) => [
+          // Brackets and parentheses are folder names here (app/(auth), [id]), not patterns.
+          `./${entry.replace(/[()[\]]/g, "\\$&")}`,
+          { loaders: [{ loader: "./lib/page-texts/loader.mjs", options: { texts: join(out, file) } }] },
+        ])),
+      },
+    },
+  };
+}
+
 import { withSentryConfig } from "@sentry/nextjs/config";
 
 // org, project and the upload key come from SENTRY_ORG, SENTRY_PROJECT and
@@ -151,7 +194,7 @@ import { withSentryConfig } from "@sentry/nextjs/config";
 // With them, every production build creates a release named after the git
 // commit and uploads source maps (then deletes them from the deploy), so
 // stack traces show our real files and lines.
-export default withSentryConfig(nextConfig, {
+export default withSentryConfig((phase: string) => (phase === PHASE_PRODUCTION_BUILD ? withPageTexts(nextConfig) : nextConfig), {
   silent: !process.env.CI,
   telemetry: false,
   widenClientFileUpload: true,

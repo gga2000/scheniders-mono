@@ -16,8 +16,10 @@ import { DeliveredByChip } from "./delivered-by-chip";
 import { CourierNameChip } from "./courier-name-chip";
 import { DeliverySlotChip } from "./delivery-slot-chip";
 import { GiftChip } from "./gift-chip";
+import { OrderCodeChip } from "./order-code-chip";
 import { OfferChip } from "./offer-chip";
 import { TakeChip } from "./take-chip";
+import { SelfConfirmedChip } from "./self-confirmed-chip";
 import { PaymentCheckButton } from "./payment-check-button";
 import { EnteredByMark } from "./entered-by-mark";
 import { ClaudeChip } from "./claude-chip";
@@ -203,7 +205,9 @@ export function FullCardCustomer({ m }: { m: OrderCardModel }) {
                         <DeliverySlotChip slot={order.delivery_slot} />
                         <GiftChip isGift={order.is_gift} />
                         <OfferChip items={order.items} />
+                        <OrderCodeChip orderId={order.id} />
                         <TakeChip kind={order.take_kind} />
+                        <SelfConfirmedChip order={order} />
                     </div>
                 )}
 

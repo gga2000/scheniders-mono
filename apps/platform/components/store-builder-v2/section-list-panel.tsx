@@ -34,23 +34,17 @@ import {
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import {
-    BookOpen,
     ChevronDown,
     ChevronRight,
     Copy,
     Eye,
     EyeOff,
-    FileText,
-    Grid3X3,
     GripVertical,
-    Image as ImageIcon,
     Layout,
     MoreHorizontal,
     Plus,
-    ShieldCheck,
     Bookmark,
     LayoutTemplate,
-    Target,
     Trash2,
 } from "lucide-react";
 import type {
@@ -72,6 +66,8 @@ import { STRINGS, t, tFormat } from "@/lib/editor-i18n";
 import { useResolvedEditorLocale } from "@/lib/editor-locale-context";
 import { useEditorMode } from "@/lib/editor-mode-context";
 import { SectionEditPanel } from "./section-edit-panel";
+import { BlockNumbers } from "./block-numbers";
+import { SectionTile } from "./section-tile";
 import { SavePresetDialog } from "./save-preset-dialog";
 import { PageTemplateEmptyState } from "./page-template-empty-state";
 import { templatesForPage } from "@/lib/page-templates";
@@ -86,6 +82,9 @@ import { PlanTabLock } from "@/components/plans/plan-gate";
 export interface SectionListPanelProps {
     pageId: PageId;
     pageLabel: string;
+    /** The page as the live store names it (a custom page's slug): turns on
+     *  "where shoppers stop", its numbers beside each block. */
+    livePage?: string;
     sections: SectionInstance[];
     onChange: (next: SectionInstance[]) => void;
     onAdd: () => void;
@@ -138,60 +137,6 @@ export interface SectionListPanelProps {
     /** Field the open section's form scrolls to once (health fix). */
     focusField?: string | null;
     onFocusFieldDone?: () => void;
-}
-
-/* ─────────────────────────────────────────────────────────────────── */
-/* Category icon mapping                                                */
-/* ─────────────────────────────────────────────────────────────────── */
-
-function CategoryIcon({
-    category,
-    className,
-}: {
-    category: SectionCategory | "unknown";
-    className?: string;
-}): React.ReactElement {
-    const cls = cn("h-4 w-4 shrink-0", className);
-    switch (category) {
-        case "hero":
-            return <ImageIcon className={cls} aria-hidden="true" />;
-        case "trust":
-            return <ShieldCheck className={cls} aria-hidden="true" />;
-        case "products":
-            return <Grid3X3 className={cls} aria-hidden="true" />;
-        case "story":
-            return <BookOpen className={cls} aria-hidden="true" />;
-        case "content":
-            return <FileText className={cls} aria-hidden="true" />;
-        case "conversion":
-            return <Target className={cls} aria-hidden="true" />;
-        case "page":
-            return <Layout className={cls} aria-hidden="true" />;
-        default:
-            return <Layout className={cls} aria-hidden="true" />;
-    }
-}
-
-/** Maps a section category to its tinted icon-tile class (see globals.css). */
-function categoryTileClass(category: SectionCategory | "unknown"): string {
-    switch (category) {
-        case "hero":
-            return "sb-tile--hero";
-        case "trust":
-            return "sb-tile--trust";
-        case "products":
-            return "sb-tile--products";
-        case "story":
-            return "sb-tile--story";
-        case "content":
-            return "sb-tile--content";
-        case "conversion":
-            return "sb-tile--conversion";
-        case "page":
-            return "sb-tile--page";
-        default:
-            return "sb-tile--unknown";
-    }
 }
 
 /* ─────────────────────────────────────────────────────────────────── */
@@ -339,12 +284,7 @@ function SectionRow({
                 </button>
 
                 {/* Category icon tile */}
-                <span
-                    aria-hidden="true"
-                    className={cn("sb-tile flex h-8 w-8 shrink-0", categoryTileClass(category))}
-                >
-                    <CategoryIcon category={category} className="h-4 w-4" />
-                </span>
+                <SectionTile category={category} />
 
                 {/* Name + category */}
                 <div className="min-w-0 flex-1">
@@ -488,6 +428,7 @@ export function SectionListPanel(props: SectionListPanelProps): React.ReactEleme
     const {
         pageId,
         pageLabel,
+        livePage,
         sections,
         onChange,
         onAdd,
@@ -670,6 +611,9 @@ export function SectionListPanel(props: SectionListPanelProps): React.ReactEleme
     const count = sections.length;
     const isEmpty = count === 0;
 
+    const [view, setView] = useState<"edit" | "numbers">("edit");
+    const showNumbers = livePage !== undefined && view === "numbers" && !isEmpty;
+
     // Item 1 (Phase 3c): when the page is empty, surface the five
     // curated page templates as a bento grid in this panel. Merchant
     // can dismiss with "Or start blank ↓" to reveal the legacy empty
@@ -711,9 +655,39 @@ export function SectionListPanel(props: SectionListPanelProps): React.ReactEleme
                 </div>
             </header>
 
+            {livePage !== undefined && !isEmpty && (
+                <div role="group" aria-label={t(STRINGS.block_numbers.tabs, locale)} className="mx-3 mt-3 grid shrink-0 grid-cols-2 gap-1 rounded-xl bg-(--background-soft) p-1">
+                    {(["edit", "numbers"] as const).map((v) => (
+                        <button
+                            key={v}
+                            type="button"
+                            aria-pressed={view === v}
+                            data-testid={`section-list-view-${v}`}
+                            onClick={() => setView(v)}
+                            className={cn(
+                                "h-8 rounded-lg text-xs font-semibold",
+                                view === v ? "bg-(--card-bg) text-foreground shadow-(--card-shadow)" : "text-muted-foreground hover:text-foreground",
+                            )}
+                        >
+                            {t(v === "edit" ? STRINGS.block_numbers.tab_edit : STRINGS.block_numbers.tab_numbers, locale)}
+                        </button>
+                    ))}
+                </div>
+            )}
+
             {/* Body */}
             <div className="flex-1 overflow-y-auto p-3">
-                {isEmpty && !templatesDismissed ? (
+                {showNumbers ? (
+                    <BlockNumbers
+                        tenantId={tenantId}
+                        page={livePage}
+                        sections={sections}
+                        onChange={onChange}
+                        onSelectSection={onSelectSection}
+                        selectedSectionId={selectedSectionId}
+                        locale={locale}
+                    />
+                ) : isEmpty && !templatesDismissed ? (
                     <div data-testid="section-list-empty" className="flex flex-col gap-4">
                         <PageTemplateEmptyState
                             currentSectionCount={count}
@@ -887,6 +861,3 @@ function cryptoRandomId(): string {
 function deepCloneJson<T>(value: T): T {
     return JSON.parse(JSON.stringify(value)) as T;
 }
-
-/* Exported for tests and the picker (so adds funnel through the same id strategy). */
-export { cryptoRandomId as __sectionListPanelGenerateId };
