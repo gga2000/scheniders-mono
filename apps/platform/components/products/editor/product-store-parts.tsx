@@ -466,9 +466,10 @@ function PartTile({ id, title, icon, meta, preview, filled, edited, open, onTogg
                 <span className={cn("flex w-full items-center justify-between gap-3", menu && "pe-9")}>
                     <span id={`${id}-name`} dir={textDir} className="flex min-w-0 items-center gap-2.5">
                         {icon}
-                        <span className="min-w-0 truncate text-[15px] font-semibold text-foreground">
-                            <span id={`${id}-title`} dir="auto">{title}</span>
-                            {meta && <span className="ms-2 text-[13px] font-normal tabular-nums text-muted">{meta}</span>}
+                        {/* A row, not a line of text: the count and the dot follow the title on its own side, each with its gap. */}
+                        <span className="flex min-w-0 items-center text-[15px] font-semibold text-foreground">
+                            <span id={`${id}-title`} dir="auto" className="min-w-0 truncate">{title}</span>
+                            {meta && <span className="ms-2 shrink-0 text-[13px] font-normal tabular-nums text-muted">{meta}</span>}
                             <ChangedDot on={edited} />
                         </span>
                     </span>

@@ -4,6 +4,7 @@ import type { PageId, StoreConfigV2, StoreTemplateStamp } from "@scheniders/shar
 import { buildStarterStoreConfigV2 } from "../starter-store";
 import { applyTemplateUpgrade, hasTemplateUpdate, planTemplateUpgrade, shippedBase, type TemplateUpgradePlan } from "./upgrade";
 import { getStoreTemplate } from "./index";
+import { getManifestEntry } from "@/lib/sections-manifest";
 import {
     SEEDED_CART_LINES_COPY,
     SEEDED_CART_SUMMARY_COPY,
@@ -255,6 +256,17 @@ describe("shippedBase (what a section's reset puts back)", () => {
         // One grid on the page: its turn is the same wherever it stands.
         expect(grids).toHaveLength(1);
         expect(shippedBase(cfg, section.id)).toEqual(shipped);
+    });
+
+    it("tells the template's own list from one the merchant added above it", () => {
+        const cfg = seeded("t2_livery", "سيارات");
+        const own = required(page(cfg, "home").sections.find((s) => s.type === "product_grid"), "home list");
+        const shipped = structuredClone(own.base);
+        own.base = { ...own.base, heading_i18n: { ar: "عنواني" } };
+        const added = { id: "added", type: "product_grid", enabled: true, base: { ...required(getManifestEntry("product_grid"), "grid").defaultProps as Record<string, unknown>, look_id: "t2_livery" } };
+        page(cfg, "home").sections.unshift(added);
+        expect(shippedBase(cfg, own.id)).toEqual(shipped);
+        expect(shippedBase(cfg, "added")).toBeNull();
     });
 
     it("covers the header and footer", () => {

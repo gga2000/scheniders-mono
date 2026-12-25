@@ -107,11 +107,34 @@ function slots(sections: SectionInstance[]): Map<string, SectionInstance[]> {
     return out;
 }
 
+/** How many of the template's settings a section still holds. */
+function stillHeld(mine: SectionInstance, theirs: SectionInstance): number {
+    const now = baseAsShown(mine.type, mine.base);
+    return Object.entries(baseAsShown(theirs.type, theirs.base)).filter(([key, value]) => stableStringify(now[key]) === stableStringify(value)).length;
+}
+
+/**
+ * The template's section that `section` came from, both among the page's
+ * sections of its type: the pair that still shares the most settings, then the
+ * nearest in turn. A list the merchant added above the template's own must
+ * not take its place.
+ */
+function originOf(section: SectionInstance, live: SectionInstance[], shipped: SectionInstance[]): SectionInstance | undefined {
+    const pairs = live.flatMap((mine, i) => shipped.map((theirs, j) => ({ mine, theirs, held: stillHeld(mine, theirs), apart: Math.abs(i - j) })));
+    pairs.sort((a, b) => b.held - a.held || a.apart - b.apart);
+    const taken = new Set<SectionInstance>();
+    for (const { mine, theirs } of pairs) {
+        if (taken.has(mine) || taken.has(theirs)) continue;
+        if (mine === section) return theirs;
+        taken.add(mine).add(theirs);
+    }
+    return undefined;
+}
+
 /**
  * A section's settings as the store's template ships them, with the pack's
- * copy: what "Reset to default" puts back. A section is matched to the
- * template's by its type and its turn among that type on the page. Null for
- * a section the template doesn't place, or a store of unknown origin.
+ * copy: what "Reset to default" puts back. Null for a section the template
+ * doesn't place, or a store of unknown origin.
  */
 export function shippedBase(cfg: StoreConfigV2, sectionId: string): Record<string, unknown> | null {
     const stamp = cfg.template;
@@ -126,9 +149,9 @@ export function shippedBase(cfg: StoreConfigV2, sectionId: string): Record<strin
     for (const page of cfg.pages) {
         const mine = page.sections.find((s) => s.id === sectionId);
         if (!mine) continue;
-        const turn = (slots(page.sections).get(mine.type) ?? []).indexOf(mine);
         const refPage = ref.pages.find((p) => p.page_id === page.page_id);
-        return slots(refPage?.sections ?? []).get(mine.type)?.[turn]?.base ?? null;
+        const ofType = (sections: SectionInstance[] = []) => sections.filter((s) => s.type === mine.type);
+        return originOf(mine, ofType(page.sections), ofType(refPage?.sections))?.base ?? null;
     }
     return null;
 }

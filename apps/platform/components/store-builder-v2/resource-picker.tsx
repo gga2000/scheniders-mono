@@ -10,7 +10,7 @@
 // stored value or changes what the storefront reads.
 // =====================================================================
 
-import { useMemo, useState, type ReactElement } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactElement } from "react";
 import Image from "next/image";
 import { ArrowDown, ArrowUp, ChevronDown, GripVertical, Search, X } from "lucide-react";
 import { resolveI18n, type LocaleCode } from "@scheniders/shared";
@@ -91,6 +91,9 @@ export function ChoiceList({
     exclude?: Set<string>;
 }) {
     const [query, setQuery] = useState("");
+    // Opened at the foot of the settings column, the list would lie under its edge.
+    const listRef = useRef<HTMLDivElement>(null);
+    useEffect(() => listRef.current?.scrollIntoView?.({ block: "nearest" }), []);
     const filtered = useMemo(() => {
         const q = query.trim().toLowerCase();
         return choices
@@ -99,7 +102,7 @@ export function ChoiceList({
     }, [choices, query, exclude]);
 
     return (
-        <div className="rounded-lg border border-border bg-popover shadow-md">
+        <div ref={listRef} className="rounded-lg border border-border bg-popover shadow-md">
             <div className="flex items-center gap-2 border-b border-border px-2">
                 <Search className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
                 <input

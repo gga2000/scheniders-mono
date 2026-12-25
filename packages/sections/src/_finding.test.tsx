@@ -1,11 +1,13 @@
 // The parts that help a shopper find a product: where the store places them,
 // and what counts as close to a search.
 
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { PageConfig, Product, SectionInstance } from "@scheniders/shared";
 import "./index";
 import { isAutoSection, withFindingSections } from "./default-pages";
 import { nearMatches } from "./helpers/product-search";
+import { ProductStrip } from "./helpers/product-strip";
 
 const ON = { adsShelf: true, seenLately: true, moreProducts: true, questions: true };
 const s = (type: string, enabled = true): SectionInstance => ({ id: type, type, enabled, base: {} });
@@ -54,5 +56,14 @@ describe("nearMatches", () => {
   });
   it("says so when nothing is close", () => {
     expect(nearMatches(shop, "zzzz", 2)).toMatchObject({ close: false, products: [{ id: "1" }, { id: "2" }] });
+  });
+});
+
+describe("ProductStrip", () => {
+  it("keeps a name with a Latin word in its own order: «دعاسات جلد 5D», not «5 دعاسات جلدD»", () => {
+    const mats = { id: "1", slug: "mats", name: "دعاسات جلد 5D", price: 85_000 } as unknown as Product;
+    for (const products of [[mats], [mats, { ...mats, id: "2" }]]) {
+      expect(renderToStaticMarkup(<ProductStrip products={products} locale="ar" />)).toContain("<bdi>دعاسات جلد 5D</bdi>");
+    }
   });
 });
