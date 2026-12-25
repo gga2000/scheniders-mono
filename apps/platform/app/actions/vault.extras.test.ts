@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
-// restoreVaultExtrasAction writes with the service role, which skips RLS, so
+// Both restore actions write with the service role, which skips RLS, so
 // these tests pin the checks that stand in for it: tenant, role, foreign ids
 // and the links that must stay inside the store.
 
@@ -10,7 +10,7 @@ vi.mock("@/lib/supabase-server", () => ({
 }));
 vi.mock("@/lib/auth/resolve-active-tenant", () => ({ resolveActiveTenant: vi.fn() }));
 
-import { restoreVaultExtrasAction } from "./vault";
+import { restoreVaultExtrasAction, restoreVaultRowsAction } from "./vault";
 import { createSupabaseServiceClient, verifyAccessToken } from "@/lib/supabase-server";
 import { resolveActiveTenant } from "@/lib/auth/resolve-active-tenant";
 import type { UserRole } from "@/lib/permissions";
@@ -143,5 +143,24 @@ describe("restoreVaultExtrasAction", () => {
         });
         expect(res).toEqual({ success: true, created: 0, updated: 1, skipped: 1 });
         expect(updated).toEqual([{ table: "categories", values: { parent_id: ID_A } }]);
+    });
+});
+
+describe("restoreVaultRowsAction", () => {
+    it("keeps a product's category and a box's category only when they are in this store", async () => {
+        signedInAs("admin");
+        const { upserted } = serviceClient({ products: [], categories: [{ id: TAG_OK }] });
+        const res = await restoreVaultRowsAction("token", {
+            table: "products",
+            rows: [
+                { id: ID_A, name: "Gift box", category_id: TAG_OK, box_slots: 6, box_category_id: TAG_OK },
+                { id: ID_B, name: "Old box", category_id: TAG_GONE, box_slots: 6, box_category_id: TAG_GONE },
+            ],
+        });
+        expect(res).toEqual({ success: true, created: 2, updated: 0 });
+        expect(upserted.products).toEqual([
+            { id: ID_A, name: "Gift box", category_id: TAG_OK, box_slots: 6, box_category_id: TAG_OK, tenant_id: TENANT },
+            { id: ID_B, name: "Old box", category_id: null, box_slots: 6, box_category_id: null, tenant_id: TENANT },
+        ]);
     });
 });
