@@ -35,12 +35,12 @@ export const sellaTemplate = buildT4({
     pack: {
         ...foodPack,
         ...packShelves([
-            ["fresh", "خضرة وفواكه", "Fruit and vegetables"],
+            ["produce", "خضرة وفواكه", "Fruit and vegetables"],
             ["dairy", "ألبان وبيض", "Dairy and eggs"],
             ["bread", "خبز وصمون", "Bread"],
             ["pantry", "مواد غذائية", "Pantry"],
             ["drinks", "مشروبات", "Drinks"],
-            ["cleaning", "منظفات", "Cleaning"],
+            ["household", "منظفات", "Cleaning"],
         ]),
     },
     tagline: {

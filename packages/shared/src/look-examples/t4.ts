@@ -34,7 +34,7 @@ const SHELVES: Record<string, Record<string, string[]>> = {
     "turkish-delight": ["turkish-delight", "mann"],
   },
   t4_sella: {
-    fresh: ["oranges", "tomatoes", "cucumbers", "lemons", "herbs"],
+    produce: ["oranges", "tomatoes", "cucumbers", "lemons", "herbs"],
     dairy: ["milk", "eggs", "yoghurt", "cheese"],
     bread: ["samoon", "flatbread", "kaak"],
     pantry: ["rice", "oil", "tea", "lentils"],
