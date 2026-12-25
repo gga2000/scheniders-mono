@@ -9,6 +9,7 @@ import type { LookCardProps } from "../../types";
 import { isCutOut } from "../cutout";
 import type { SectionRenderContext } from "../../../_types";
 import { chromeString } from "../../../helpers/chrome-strings";
+import { CardClip } from "../../../helpers/clip-mark";
 import { editorialUnitsLeft } from "../../../helpers/editorial-card";
 import { formatPrice } from "../../../helpers/format";
 import { isOptimizableImageHost } from "../../../helpers/image";
@@ -52,6 +53,7 @@ export function TrackCard({ product, locale, priority, lowStockThreshold }: Look
             className={cn("object-cover", soldOut && "opacity-50")}
           />
         )}
+        <CardClip product={product} locale={locale} />
       </span>
       <div className="tk-card-body">
         <StoreLink href={`/products/${encodeURIComponent(product.slug ?? product.id)}`} className="tk-card-link">
