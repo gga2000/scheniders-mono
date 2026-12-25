@@ -16,7 +16,7 @@ import {
     DialogTitle,
 } from "@scheniders/ui/dialog";
 import { withOrderModalBoundary } from "@/components/orders/order-modal-boundary";
-import { OrdersBulkBar } from "@/components/orders/orders-bulk-bar";
+import { OrdersBulkBar, type OrdersBulkActions } from "@/components/orders/orders-bulk-bar";
 import type { OrderBulkOperations } from "@/hooks/use-order-bulk-operations";
 import type { Order } from "@/types/order";
 import { useResolvedOrders } from "@/hooks/use-resolved-orders";
@@ -64,7 +64,8 @@ export function OrderBulkDialogs({
     listIsComplete,
     getDispatchTwin,
 }: {
-    bulk: OrderBulkOperations;
+    /** The page's guarded actions: `remove` is absent for who may not delete orders. */
+    bulk: Omit<OrderBulkOperations, "bulkActions"> & { bulkActions: OrdersBulkActions };
     /** The rows of the list on screen, every filter applied: what "select all" ticks. */
     listed: readonly Order[];
     /** Whether `listed` is every order that matches, not a loaded part of them. */

@@ -1,5 +1,6 @@
 "use client";
 
+import { useAuth } from "@/hooks/use-auth";
 import { ordersDateLabel } from "@/lib/orders-date-label";
 import { createPortal } from "react-dom";
 import Link from "next/link";
@@ -34,6 +35,7 @@ export function OrdersPageToolbar({ m }: { m: OrdersPageModel }) {
     const allSelected = displayedOrders.length > 0 && selectedOrders.size === displayedOrders.length;
     // The shop's "export orders" switch per person (Settings › Team).
     const canExport = can(PERMISSIONS.EXPORT_DATA);
+    const { user } = useAuth();
     const [cardLook, setCardLook] = useCardLook();
     const showDangerPanel = useOrderStore((s) => s.showDangerPanel);
     const setShowDangerPanel = useOrderStore((s) => s.setShowDangerPanel);
@@ -215,6 +217,7 @@ export function OrdersPageToolbar({ m }: { m: OrdersPageModel }) {
                                                     const preset = saveFilterPreset(name);
                                                     setActivePresetId(preset.id);
                                                 }}
+                                                canDelete={(preset) => can(PERMISSIONS.EDIT_ORDERS) || (!!user && preset.created_by === user.id)}
                                                 onDelete={(presetId) => {
                                                     deleteFilterPreset(presetId);
                                                     if (activePresetId === presetId) {

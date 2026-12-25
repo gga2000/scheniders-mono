@@ -14,7 +14,7 @@ import { ContactSupportButton } from "@/components/support/contact-support-butto
 import { PaymentTrack } from "@/components/settings/billing/payment-track";
 import { TopupForm } from "@/components/settings/billing/topup-form";
 import { BILLING_SETTINGS_PATH } from "@/lib/billing/lock-routes";
-import { BillingLockPay, billingLockMessage, billingLockTitleKey } from "./billing-lock-pay";
+import { BillingLockPay, billingLockMessage, billingLockStillOpenKey, billingLockTitleKey } from "./billing-lock-pay";
 import { TrialReportSlot } from "./trial-report-slot";
 
 /**
@@ -87,7 +87,7 @@ export function BillingLockScreen({ lock }: { lock: BillingLock }) {
                     <Link href="/orders" className={quiet}>{t("billing.lock.goToOrders")}</Link>
                     <ContactSupportButton className="h-11 px-5" errorCode={billingLockTitleKey(lock)} errorMessage={`${title} ${body}`} />
                 </div>
-                <p dir={dir} className="mt-3 text-left text-xs text-muted-foreground">{t("billing.lock.stillOpen")}</p>
+                <p dir={dir} className="mt-3 text-left text-xs text-muted-foreground">{t(billingLockStillOpenKey(lock))}</p>
             </div>
         </div>
     );

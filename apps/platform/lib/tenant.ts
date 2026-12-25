@@ -224,6 +224,7 @@ export type OrderLimitCode =
     | "tenant_not_found"
     | "suspended"
     | "cancelled"
+    | "trial_orders_used"
     | "monthly_limit_exceeded"
     | "monthly_limit_reached"
     | "monthly_limit_near";
@@ -252,9 +253,11 @@ export async function canCreateOrder(tenantId: string): Promise<OrderLimitCheck>
         return { allowed: false, code: 'cancelled', reason: 'Subscription has been cancelled.' };
     }
 
-    // An ended, unpaid trial is LOCKED, not closed (handoff A1): orders the
-    // shop types in by hand still go through. Only the storefront has a limit
-    // in the lock (create_storefront_order / take_lock_order_slot).
+    // An ended, unpaid trial is LOCKED, not closed (handoff A1): it has a
+    // number of orders left, shared by the store and the orders typed in by
+    // hand (Ali, 25 Dec). The database counts them as each order is written
+    // (enforce_order_tenant_lifecycle), so a refund or a repeat of a saved
+    // order is never refused here; see lib/billing/trial-orders.ts.
 
     const limits = await getPlanLimits(tenant.plan);
     if (!limits) return { allowed: true }; // No limits found, allow

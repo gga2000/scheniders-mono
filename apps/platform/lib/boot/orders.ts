@@ -83,9 +83,3 @@ export const BOOT_ORDERS_MAX_AGE_MS = 60_000;
 
 /** The global the head script leaves the pending list on. */
 export const BOOT_ORDERS_GLOBAL = "__fermiBootOrders";
-
-/**
- * The global the head script leaves its painter on: it writes the first rows
- * into the loading outlines on screen (components/orders/page/first-orders.ts).
- */
-export const PAINT_ORDERS_GLOBAL = "__fermiPaintOrders";

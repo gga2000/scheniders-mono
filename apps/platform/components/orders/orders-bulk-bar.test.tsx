@@ -57,6 +57,14 @@ describe("OrdersBulkBar", () => {
         expect(onClear).toHaveBeenCalledTimes(1);
     });
 
+    it("has no delete for who may not delete orders", () => {
+        const { actions } = renderBar();
+        cleanup();
+        renderBar({ actions: { ...actions, remove: undefined } });
+        expect(screen.queryByRole("button", { name: "حذف" })).toBeNull();
+        expect(screen.getByRole("button", { name: "أرشفة" })).toBeTruthy();
+    });
+
     it("offers the rest of the list only when asked to", () => {
         const onSelect = vi.fn();
         renderBar({ selectAll: { count: 240, onSelect } });

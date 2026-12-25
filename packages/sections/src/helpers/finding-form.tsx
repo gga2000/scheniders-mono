@@ -8,6 +8,7 @@ import { normalizeIraqiMobile } from "@scheniders/shared";
 import type { LocaleCode } from "@scheniders/shared";
 import { findingString, type FindingString } from "./finding-strings";
 import { readingRowClass, readingTextClass } from "./reading";
+import { EARLY_FORM } from "./early-form";
 import { useEarlyFormInput } from "./use-early-form-input";
 import { cn, FIELD_BORDER, PRESSABLE } from "./utils";
 
@@ -102,7 +103,7 @@ export function FindingForm({
     ) : null;
 
   return (
-    <form ref={formRef} onSubmit={send} noValidate className="flex flex-col gap-3">
+    <form ref={formRef} {...EARLY_FORM} suppressHydrationWarning onSubmit={send} noValidate className="flex flex-col gap-3">
       <div>
         <label htmlFor={`${id}-text`} className={label}>{findingString(words.text, locale)}</label>
         <textarea

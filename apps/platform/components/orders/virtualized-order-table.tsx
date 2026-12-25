@@ -1,5 +1,7 @@
 "use client";
 
+import { PERMISSIONS } from "@/lib/permissions";
+import { usePermission } from "@/hooks/use-permission";
 import { useWindowVirtualizer } from '@tanstack/react-virtual';
 import { useDocumentOffsetTop } from '@/hooks/use-document-offset-top';
 import { useRef, useMemo, memo, useState, useEffect, useCallback } from 'react';
@@ -102,6 +104,7 @@ export const VirtualizedOrderTable = memo(function VirtualizedOrderTable({
     // tag, drag-to-reorder and the context menu's Delete were all dead. Taking
     // them from the shared orders context leaves no prop to forget.
     const { updateOrder, deleteOrder } = useOrdersContext();
+    const { can } = usePermission();
     const density = useOrderStore((s) => s.tableDensity);
     const editingCell = useOrderStore((s) => s.editingCell);
     const { t, language } = useLanguage();
@@ -625,7 +628,7 @@ export const VirtualizedOrderTable = memo(function VirtualizedOrderTable({
                     onClose={() => setContextMenu(null)}
                     onStatusChange={updateOrderStatus}
                     onOpenDetails={(order) => { setSelectedOrder(order); setIsModalOpen(true); }}
-                    onDelete={deleteOrder ? (id) => deleteOrder(id) : undefined}
+                    onDelete={can(PERMISSIONS.DELETE_ORDERS) ? (id) => deleteOrder(id) : undefined}
                 />
             )}
 

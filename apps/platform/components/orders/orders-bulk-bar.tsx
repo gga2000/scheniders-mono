@@ -28,13 +28,14 @@ export interface OrdersBulkActions {
     noResponse: () => void;
     setNew: () => void;
     archive: () => void;
-    remove: () => void;
+    /** Absent when this person may not delete orders. */
+    remove?: () => void;
     suspend: () => void;
     reschedule: () => void;
 }
 
 /** The status menu, in the order an order moves; confirm has its own button. */
-const STATUS_ACTIONS: ReadonlyArray<{ status: OrderStatusKey; action: keyof OrdersBulkActions }> = [
+const STATUS_ACTIONS: ReadonlyArray<{ status: OrderStatusKey; action: Exclude<keyof OrdersBulkActions, "remove"> }> = [
     { status: "new", action: "setNew" },
     { status: "contacted", action: "contacted" },
     { status: "no_response", action: "noResponse" },
@@ -154,12 +155,16 @@ export function OrdersBulkBar({ selectedCount, actions, onSendTemplate, onClear,
                             <span className={WORD}>{t("orders.bulk.archive")}</span>
                             <PlanTabLock feature="orders.bulk" />
                         </button>
-                        <span aria-hidden="true" className="mx-1 h-6 w-px shrink-0 bg-white/15" />
-                        <button type="button" onClick={actions.remove} disabled={disabled} title={t("orders.bulk.delete")} className={cn(GHOST, "text-rose-300 hover:bg-rose-500/20 hover:text-rose-200")}>
-                            <Trash2 className="h-4 w-4" aria-hidden="true" />
-                            <span className={WORD}>{t("orders.bulk.delete")}</span>
-                            <PlanTabLock feature="orders.bulk" />
-                        </button>
+                        {actions.remove && (
+                            <>
+                                <span aria-hidden="true" className="mx-1 h-6 w-px shrink-0 bg-white/15" />
+                                <button type="button" onClick={actions.remove} disabled={disabled} title={t("orders.bulk.delete")} className={cn(GHOST, "text-rose-300 hover:bg-rose-500/20 hover:text-rose-200")}>
+                                    <Trash2 className="h-4 w-4" aria-hidden="true" />
+                                    <span className={WORD}>{t("orders.bulk.delete")}</span>
+                                    <PlanTabLock feature="orders.bulk" />
+                                </button>
+                            </>
+                        )}
                     </motion.div>
                 )}
             </AnimatePresence>
