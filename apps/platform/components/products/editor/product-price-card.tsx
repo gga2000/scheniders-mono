@@ -8,7 +8,8 @@ import { cn, formatCount } from "@/lib/utils";
 import { IqdInput } from "./iqd-input";
 import { SellUnitFields } from "./sell-unit-fields";
 import { FloorPriceField } from "./floor-price-field";
-import { priceForStep, pricePerUnit, productSoldBy } from "@scheniders/shared";
+import { UnitPriceInput } from "./unit-price-input";
+import { pricePerUnit, productSoldBy } from "@scheniders/shared";
 import { CardTitle, EditCue, FieldError, editorCard, fieldBox, fieldLabel, invalidBox } from "./editor-card";
 
 interface ProductPriceCardProps {
@@ -60,7 +61,6 @@ export function ProductPriceCard({ formData, updateField, profitAmount, discount
     // Sold by the kilo (idea 18): the boxes show and take the price of one kilo; the stored price is one step's.
     const by = productSoldBy(formData);
     const shown = (stepPrice: number) => (by && stepPrice > 0 ? pricePerUnit(stepPrice, by.step) : stepPrice);
-    const stored = (unitPrice: number) => (by && unitPrice > 0 ? priceForStep(unitPrice, by.step) : unitPrice);
     const perUnit = by ? ` / ${t(`sellUnit.${by.unit}`)}` : "";
     const iqd = <span className="shrink-0 pt-2 text-[15px] font-medium text-muted">{t("products.ed.iqd")}{perUnit}</span>;
     // The example is light type: a grey bold number read as a price already set.
@@ -137,14 +137,15 @@ export function ProductPriceCard({ formData, updateField, profitAmount, discount
                     onBlur={() => setTypingPrice(false)}
                     className={cn(fieldBox, "h-[62px] cursor-text gap-1.5 px-4", refused && invalidBox)}
                 >
-                    <IqdInput
+                    <UnitPriceInput
+                        by={by}
                         id="product-price"
                         aria-required
                         autoWidth
                         // An example in the real range says it is whole dinars (57 of 59 prices are 1,000 or more, 10 Dec).
                         placeholder={t("productEditor.price.example")}
-                        value={shown(formData.price) || 0}
-                        onChange={(v) => updateField("price", stored(v))}
+                        value={formData.price || 0}
+                        onChange={(v) => updateField("price", v)}
                         aria-invalid={refused || undefined}
                         aria-describedby={refused ? "product-price-error" : undefined}
                         className={big}
@@ -224,10 +225,11 @@ export function ProductPriceCard({ formData, updateField, profitAmount, discount
                                 {t("products.ed.compareAt")}
                             </label>
                             <div className={`${fieldBox} h-11 px-3.5`}>
-                                <IqdInput
+                                <UnitPriceInput
+                                    by={by}
                                     id="product-compare-at"
-                                    value={before || 0}
-                                    onChange={(v) => updateField("compare_at_price", stored(v))}
+                                    value={formData.compare_at_price || 0}
+                                    onChange={(v) => updateField("compare_at_price", v)}
                                     className="min-w-0 flex-1 bg-transparent text-[16px] tabular-nums text-foreground placeholder:text-[var(--foreground-muted)] outline-none!"
                                 />
                                 <span className="shrink-0 text-[13px] text-muted">{t("products.ed.iqd")}</span>
@@ -239,10 +241,11 @@ export function ProductPriceCard({ formData, updateField, profitAmount, discount
                                     {t("products.ed.cost")} <span className="font-normal text-muted">{t("productEditor.price.costHint")}</span>
                                 </label>
                                 <div className={`${fieldBox} h-11 px-3.5`}>
-                                    <IqdInput
+                                    <UnitPriceInput
+                                        by={by}
                                         id="product-cost"
-                                        value={shown(formData.cost) || 0}
-                                        onChange={(v) => updateField("cost", stored(v))}
+                                        value={formData.cost || 0}
+                                        onChange={(v) => updateField("cost", v)}
                                         className="min-w-0 flex-1 bg-transparent text-[16px] tabular-nums text-foreground placeholder:text-[var(--foreground-muted)] outline-none!"
                                     />
                                     <span className="shrink-0 text-[13px] text-muted">{t("products.ed.iqd")}</span>
@@ -252,11 +255,12 @@ export function ProductPriceCard({ formData, updateField, profitAmount, discount
                     </div>
                     {showFloor && (
                         <FloorPriceField
-                            value={floor}
-                            price={shown(formData.price)}
-                            cost={cost}
+                            by={by}
+                            value={formData.floor_price || 0}
+                            price={formData.price}
+                            cost={showCost ? formData.cost : 0}
                             hasSizes={formData.variants.length > 0}
-                            onChange={(v) => updateField("floor_price", stored(v))}
+                            onChange={(v) => updateField("floor_price", v)}
                         />
                     )}
                     {discountPercentage !== null && (

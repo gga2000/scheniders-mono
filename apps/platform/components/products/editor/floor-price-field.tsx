@@ -1,11 +1,14 @@
 "use client";
 
+import { pricePerUnit, type SoldBy } from "@scheniders/shared";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { cn, formatCount } from "@/lib/utils";
-import { IqdInput } from "./iqd-input";
 import { fieldBox, fieldLabel } from "./editor-card";
+import { UnitPriceInput } from "./unit-price-input";
 
 interface FloorPriceFieldProps {
+    /** Sold by the kilo: every price here is one step's, read and typed as the kilo's. */
+    by: SoldBy | null;
     /** 0 = not set. */
     value: number;
     price: number;
@@ -20,23 +23,25 @@ interface FloorPriceFieldProps {
  * says where the staff see it, or what looks wrong with the number; nothing is
  * refused, the price is the merchant's.
  */
-export function FloorPriceField({ value, price, cost, hasSizes, onChange }: FloorPriceFieldProps) {
+export function FloorPriceField({ by, value, price, cost, hasSizes, onChange }: FloorPriceFieldProps) {
     const { t } = useLanguage();
     const textDir = useTextDir();
+    const read = (amount: number) => formatCount(by ? pricePerUnit(amount, by.step) : amount);
     const warning =
         value > 0 && price > 0 && value > price
             ? t("floor.overPrice")
             : value > 0 && cost > 0 && value < cost
-              ? t("floor.underCost", { cost: formatCount(cost) })
+              ? t("floor.underCost", { cost: read(cost) })
               : null;
-    const hint = value > 0 && price > value ? t(hasSizes ? "floor.hintSizes" : "floor.hintRoom", { amount: formatCount(price - value) }) : t("floor.hint");
+    const hint = value > 0 && price > value ? t(hasSizes ? "floor.hintSizes" : "floor.hintRoom", { amount: read(price - value) }) : t("floor.hint");
     return (
         <div className="mt-3">
             <label htmlFor="product-floor-price" className={fieldLabel}>
                 {t("floor.label")}
             </label>
             <div className={`${fieldBox} h-11 px-3.5`}>
-                <IqdInput
+                <UnitPriceInput
+                    by={by}
                     id="product-floor-price"
                     value={value}
                     onChange={onChange}
