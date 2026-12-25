@@ -609,7 +609,7 @@ export async function listPriceListProducts(tenantId: string, ids: readonly stri
           .not("is_supply", "is", true);
         if (error) throw lookupFailed("listPriceListProducts", error);
         return readVariantFlags(supabase, tenantId, await withPriceTiers(supabase, tenantId, (data ?? []).map(normalizeProduct)));
-      }),
+      }, (shop) => shop.products.filter((p) => part.includes(p.id))),
     ),
   );
   return withShopperPrices(tenantId, parts.flat());
