@@ -16,7 +16,7 @@ const SPARKS = [
 function sparks(on: Stage, t: number, first = 2, radius = 10): void {
     if (t < 0 || t >= 0.95) return;
     SPARKS.forEach(([x, y], i) => {
-        const drop = { x: x * t, y: y * t + 490 * t * t, r: radius * clamp((0.95 - t) / 0.3) };
+        const drop = { x: x * t, y: y * t + 490 * t * t, r: radius * clamp(t / 0.14) * clamp((0.95 - t) / 0.3) };
         // They start over from the middle unseen.
         if (t < 0.03) on.jump(first + i, { ...drop, r: 0 });
         else on.put(first + i, drop, 90, 1);
@@ -186,7 +186,8 @@ const WORK = {
             for (let k = 0; k < rows; k++) on.put(3 + k, { x: (on.start * 84 + ends(k)) / 2, y: y(k), w: abs(on.start * 84 - ends(k)) / 2, r: at > k * each ? 7.5 * (1 - gone) : 0 }, k > row ? 60 : 40, 0.9);
             // It hangs down from its point, so that it never covers what is written.
             const point = { x: ends(row), y: y(row) + 5 + 3 * sin(at * 36) * arch(written(row)) };
-            const along = (far: number) => ({ x: point.x + on.start * 0.5 * far, y: point.y + 0.866 * far, turn: on.start * -PI / 6 });
+            // In the right hand, whichever way the words go.
+            const along = (far: number) => ({ x: point.x + 0.5 * far, y: point.y + 0.866 * far, turn: -PI / 6 });
             on.put(1, { ...along(17), h: 9, r: 8.5, taper: 0.78 }, 30, 0.75);
             on.put(0, { ...along(72), h: 27, w: 7, r: 7.5 }, 30, 0.75);
             on.melt(6);
@@ -328,7 +329,7 @@ export const MOODS = {
     /** Better than the time before: stars in his eyes, and drops go up like fireworks. */
     proud: {
         lasts: 3.8,
-        still: 1,
+        still: 0.72,
         play(on, t) {
             if (t < 0.17) return gather(on);
             const at = t - 0.17;
