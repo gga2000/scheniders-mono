@@ -141,7 +141,7 @@ function ChipsForm({ initial, categories }: { initial: string[] | null; categori
                     type="button"
                     onClick={submit}
                     disabled={!dirty || save.isPending}
-                    className="h-12 rounded-2xl bg-[var(--ink)] px-6 text-sm font-semibold text-white disabled:opacity-40 dark:bg-[#F4F2ED] dark:text-[#161513]"
+                    className="h-12 rounded-2xl bg-[var(--ink)] px-6 text-sm font-semibold text-white disabled:opacity-40 dark:bg-primary dark:text-primary-foreground"
                 >
                     <bdi>{save.isPending ? t("till.shops.saving") : t("till.chips.save")}</bdi>
                 </button>

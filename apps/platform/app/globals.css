@@ -651,14 +651,14 @@ body {
 
 /* Active tab → accent (only buttons whose background IS --ink, not those that just hover-border it) */
 .dark button[class*="bg-[var(--ink)]"][class*="rounded-lg"] {
-  background: #F4F2ED !important;
-  color: #161513 !important;
+  background: var(--primary) !important;
+  color: var(--primary-fg) !important;
 }
 
 /* Add Expense button (same precise targeting) */
 .dark button[class*="bg-[var(--ink)]"][class*="rounded-xl"] {
-  background: #F4F2ED !important;
-  color: #161513 !important;
+  background: var(--primary) !important;
+  color: var(--primary-fg) !important;
 }
 
 /* A button that declares its own disabled look keeps it in dark mode too;
@@ -905,9 +905,9 @@ body {
   border-color: rgba(0, 255, 255, 0.3) !important;
 }
 
-/* Dark mode scrollbar — accent accent on hover */
+/* Dark mode scrollbar */
 .dark ::-webkit-scrollbar-thumb:hover {
-  background: #F4F2ED;
+  background: #6B6B6B;
 }
 
 /* ============================================
@@ -1023,12 +1023,6 @@ html:lang(ar) :is(.customers-page, .customer-modal-surface) :is(.uppercase, [cla
 
 /* ---- Filter Chips ---- */
 
-/* Active chip → accent in dark mode */
-.dark .customers-page .trust-filter-active {
-  background: #F4F2ED !important;
-  color: #161513 !important;
-}
-
 /* Inactive chips → flat charcoal */
 .dark .customers-page .trust-filter-chip {
   background: #2A2A2A !important;
@@ -1066,12 +1060,6 @@ html:lang(ar) :is(.customers-page, .customer-modal-surface) :is(.uppercase, [cla
 .dark .customers-page .pagination-btn:hover {
   background: #333333 !important;
   color: #FFFFFF !important;
-}
-
-.dark .customers-page .pagination-btn-active {
-  background: #F4F2ED !important;
-  color: #161513 !important;
-  border-color: transparent !important;
 }
 
 /* ============================================
@@ -1127,17 +1115,6 @@ html:lang(ar) :is(.customers-page, .customer-modal-surface) :is(.uppercase, [cla
 .dark .customer-profile .customer-tag-pill {
   background: #1A1A1A !important;
   border: 1px solid #3F3F3F !important;
-}
-
-/* FAB → accent */
-.dark .customer-profile .fab-shipment {
-  background: #F4F2ED !important;
-  color: #161513 !important;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4) !important;
-}
-
-.dark .customer-profile .fab-shipment:hover {
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5) !important;
 }
 
 /* ============================================
@@ -1208,11 +1185,6 @@ html:lang(ar) :is(.customers-page, .customer-modal-surface) :is(.uppercase, [cla
 
 .dark .customer-modal-surface .reason-card:hover {
   border-color: #555555 !important;
-}
-
-.dark .customer-modal-surface .reason-card-selected {
-  border-color: #F4F2ED !important;
-  box-shadow: none !important;
 }
 
 /* Live score delta badge */
@@ -1302,16 +1274,6 @@ html:lang(ar) :is(.customers-page, .customer-modal-surface) :is(.uppercase, [cla
   box-shadow: 0 0 0 2px color-mix(in oklab, var(--foreground) 45%, transparent) !important;
 }
 
-/* Modal primary action buttons → accent */
-.dark .customer-modal-surface .btn-primary {
-  background: #F4F2ED !important;
-  color: #161513 !important;
-}
-
-.dark .customer-modal-surface .btn-primary:hover {
-  background: var(--button-primary-hover) !important;
-}
-
 /* Modal secondary/cancel buttons */
 .dark .customer-modal-surface .btn-secondary {
   background: #2A2A2A !important;
@@ -1340,12 +1302,6 @@ html:lang(ar) :is(.customers-page, .customer-modal-surface) :is(.uppercase, [cla
 
 .dark .mobile-nav-item.active {
   color: #FFFFFF !important;
-}
-
-/* Mobile active indicator — accent */
-.dark .mobile-nav-item div[class*="bg-"][class*="pastel-yellow"] {
-  background: #F4F2ED !important;
-  box-shadow: none !important;
 }
 
 /* Mobile "More" bottom sheet */
@@ -1747,7 +1703,7 @@ html:lang(ar) :is(.customers-page, .customer-modal-surface) :is(.uppercase, [cla
 
 /* Current status ring — accent glow */
 .dark [role="dialog"] button[class*="ring-"][class*="foreground"] {
-  box-shadow: 0 0 0 2px var(--primary) !important;
+  box-shadow: 0 0 0 2px var(--primary), 0 0 8px color-mix(in srgb, var(--primary) 25%, transparent) !important;
 }
 
 /* Priority icons hover */

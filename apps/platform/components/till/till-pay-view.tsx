@@ -168,7 +168,7 @@ export function TillPayView({ ticket, total, pending, print, onPrint, hasPhone, 
                                 chosen === m
                                     ? `border-transparent ${INK_BUTTON}`
                                     : picking && m !== lastPart
-                                      ? "border-[var(--ink)] bg-[#FDFFC2] text-foreground ring-4 ring-[#E5243B]/60 dark:border-[#F4F2ED] dark:bg-[#F4F2ED]/15"
+                                      ? "border-[var(--ink)] bg-[#FDFFC2] text-foreground ring-4 ring-[#E5243B]/60 dark:border-primary dark:bg-primary/15 dark:ring-primary/40"
                                       : "border-stone-400 dark:border-white/25 bg-[var(--card-bg)] text-foreground",
                             )}
                         >
@@ -306,7 +306,7 @@ export function TillPayView({ ticket, total, pending, print, onPrint, hasPhone, 
                             <p className={cn("text-5xl font-bold tabular-nums tracking-tight", partEmpty ? "text-muted-foreground" : "text-foreground")}>{partEmpty ? "—" : formatIqdNumber(due)}</p>
                         </div>
                         <div className="flex items-center gap-3">
-                            <div role="radiogroup" data-slide-pick="" className="flex rounded-2xl border border-stone-400 dark:border-white/25 p-1 [--pick-bg:var(--ink)] dark:[--pick-bg:#F4F2ED] [--pick-radius:12px]">
+                            <div role="radiogroup" data-slide-pick="" className="flex rounded-2xl border border-stone-400 dark:border-white/25 p-1 [--pick-bg:var(--ink)] dark:[--pick-bg:var(--primary)] [--pick-radius:12px]">
                                 {[
                                     { all: true, label: t("till.pay.allOfIt") },
                                     { all: false, label: t("till.pay.partOnly") },
@@ -499,7 +499,7 @@ function Toggle({ on, onChange, label }: { on: boolean; onChange: (v: boolean) =
             <span
                 className={cn(
                     "flex h-6 w-6 shrink-0 items-center justify-center rounded-md border-2",
-                    on ? "border-[var(--ink)] bg-[var(--ink)] text-white dark:border-[#F4F2ED] dark:bg-[#F4F2ED] dark:text-[#161513]" : "border-[var(--card-border)]",
+                    on ? "border-[var(--ink)] bg-[var(--ink)] text-white dark:border-primary dark:bg-primary dark:text-primary-foreground" : "border-[var(--card-border)]",
                 )}
             >
                 {on && <Check className="h-4 w-4" aria-hidden="true" />}

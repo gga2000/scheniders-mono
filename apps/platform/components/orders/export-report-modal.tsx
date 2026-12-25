@@ -621,7 +621,7 @@ export function ExportReportModal({
                                                     ? "bg-gray-200 dark:bg-[#333] text-muted-foreground cursor-wait"
                                                     : scopedOrders.length === 0
                                                         ? "bg-gray-200 dark:bg-[#333] text-gray-400 cursor-not-allowed"
-                                                        : "bg-foreground dark:bg-[#F4F2ED] text-background dark:text-[#161513] hover:opacity-90 shadow-lg hover:shadow-xl hover:-translate-y-0.5 active:translate-y-0"
+                                                        : "bg-foreground dark:bg-primary text-background dark:text-primary-foreground hover:opacity-90 shadow-lg hover:shadow-xl hover:-translate-y-0.5 active:translate-y-0"
                                         )}
                                     >
                                         {generationComplete ? (

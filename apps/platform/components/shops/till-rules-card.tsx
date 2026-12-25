@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 
 const CARD = "rounded-[24px] border border-[var(--card-border)] bg-[var(--card-bg)]";
 const FIELD =
-    "h-12 w-28 rounded-2xl border border-[var(--card-border)] bg-transparent px-4 text-right text-sm tabular-nums text-foreground outline-none focus:border-[var(--ink)] dark:focus:border-[#F4F2ED]";
+    "h-12 w-28 rounded-2xl border border-[var(--card-border)] bg-transparent px-4 text-right text-sm tabular-nums text-foreground outline-none focus:border-[var(--ink)] dark:focus:border-primary";
 
 type NumberRule = "cashier_discount_pct" | "pay_later_default_limit" | "payout_pin_above" | "commission_pct" | "return_days" | "lock_after_minutes";
 type Draft = Record<NumberRule, string> & Pick<TillRules, "pin_for_refunds" | "whatsapp_receipt_default">;
@@ -138,7 +138,7 @@ function RulesForm({ initial }: { initial: TillRules }) {
                 <button
                     type="submit"
                     disabled={!dirty || save.isPending}
-                    className="h-12 rounded-2xl bg-[var(--ink)] px-6 text-sm font-semibold text-white disabled:opacity-40 dark:bg-[#F4F2ED] dark:text-[#161513]"
+                    className="h-12 rounded-2xl bg-[var(--ink)] px-6 text-sm font-semibold text-white disabled:opacity-40 dark:bg-primary dark:text-primary-foreground"
                 >
                     <bdi>{save.isPending ? t("till.shops.saving") : t("till.rules.save")}</bdi>
                 </button>
