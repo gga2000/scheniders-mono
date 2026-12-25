@@ -7,8 +7,9 @@ import { MaterialIcon } from "../../../helpers/primitives";
 import { readsRtl } from "../../../helpers/reading";
 import { StoreLink } from "../../../helpers/store-context";
 import { cn, PRESSABLE } from "../../../helpers/utils";
-import { ScenePhoto, say } from "../../t3/shared";
+import { ScenePhoto } from "../../t3/shared";
 import { largestType } from "../../t6/type-size";
+import { tell } from "../tell";
 import { BEAR_SHAPE, BLINK, BLINKS, BODY, BOW, FEET, HEAD, LAUGH, NECK, PHOTOS, SHADE, type Outfit } from "./bear";
 import { Piece } from "./piece";
 import { PEAK, tickling, type Tickling } from "./tickling";
@@ -178,7 +179,7 @@ export function BearOutfitsClient({ word, clothes, locale }: { word: string; clo
           </div>
           <button
             type="button"
-            aria-label={`${say(locale, "دغدغ الدب", "Tickle the bear")}: ${now.label}`}
+            aria-label={`${tell(locale, "دغدغ الدب", "Tickle the bear", "ختوکەی ورچەکە بدە")}: ${now.label}`}
             onPointerDown={down}
             onPointerMove={move}
             onPointerUp={up}

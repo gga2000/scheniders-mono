@@ -125,6 +125,18 @@ const deviceShop: Partial<SectionRenderContext> = {
   category_product_ids: {},
 };
 
+/** A clothes shop: letters, a child's ages and two cloths, for the sections that ask which one is worn. */
+const SIZES = ["M", "L", "3-4"];
+const clothes: Product[] = ["قميص حرير", "قميص شيفون", "دشداشة"].map((name, i) => ({
+  ...plainProduct,
+  id: `clothes-${i}`,
+  slug: `clothes-${i}`,
+  name,
+  options: [{ name: "المقاس", option_type: "size", values: SIZES }],
+  variant_summary: SIZES.map((size) => ({ id: `clothes-${i}-${size}`, option_values: { المقاس: size }, available: 3, image_url: null })),
+}));
+const clothesShop: Partial<SectionRenderContext> = { product: undefined, products: clothes };
+
 /** The page a section sits on, where the perfume's page would leave it empty. */
 const PAGES: Record<string, Partial<SectionRenderContext>> = {
   booking_service: { product: service },
@@ -134,6 +146,10 @@ const PAGES: Record<string, Partial<SectionRenderContext>> = {
   setup_builder: deviceShop,
   fit_finder: deviceShop,
   job_picker: deviceShop,
+  hem_length: clothesShop,
+  weight_size: clothesShop,
+  hand_spans: clothesShop,
+  fabric_sheer: clothesShop,
 };
 
 /** What each section needs beyond its own schema: names of records in `ctx`. */
@@ -143,6 +159,8 @@ const RECORDS: Record<string, Record<string, unknown>> = {
   dish_basket: {
     dishes: [{ name_i18n: { ar: "ريوك" }, ingredients_i18n: { ar: `${product.name}، ${extra.name}` }, image_url: "https://cdn.example.com/dish.jpg" }],
   },
+  // An amount is money, never the three that a number is filled with.
+  price_baskets: { amounts: [{ amount: 20_000 }, { amount: 50_000 }] },
   // Only shows words that a product in `ctx` carries.
   stage_tape: {
     items: ["علبة", "قص"].map((word) => ({ label_i18n: { ar: word }, search_word_i18n: { ar: word } })),

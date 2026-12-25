@@ -13,7 +13,8 @@ import { resolveI18n } from "@scheniders/shared";
 import { i18nStringOptional, i18nStringSchema } from "../../../_schema";
 import { registerSection } from "../../../_registry";
 import type { SectionDefinition, SectionRenderContext } from "../../../_types";
-import { productHref, say, searchHref } from "../../t3/shared";
+import { productHref, searchHref } from "../../t3/shared";
+import { tell } from "../tell";
 import { namedIn } from "./named";
 import { SilkTouchClient } from "./silk_touch.lazy";
 
@@ -52,7 +53,7 @@ function SilkTouchRender({ props, ctx }: { props: Props; ctx: SectionRenderConte
         const name = resolveI18n(c.label_i18n, locale);
         const ours = ctx.products.filter((p) => p.image_url && namedIn(p, c.label_i18n, locale));
         const found = ours.length === 1 ? productHref(ours[0]) : searchHref((ours[0] && namedIn(ours[0], c.label_i18n, locale)) ?? name);
-        return { label: name, hex: c.hex, shop: ours.length > 0 ? { label: say(locale, "أريد هذا اللون", "I want this colour"), href: found } : shop };
+        return { label: name, hex: c.hex, shop: ours.length > 0 ? { label: tell(locale, "أريد هذا اللون", "I want this colour", "ئەم ڕەنگەم دەوێت"), href: found } : shop };
       })}
       locale={locale}
     />

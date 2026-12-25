@@ -8,9 +8,10 @@ import { readsRtl } from "../../../helpers/reading";
 import { StoreLink } from "../../../helpers/store-context";
 import { cn, PRESSABLE } from "../../../helpers/utils";
 import { focusVariantPicker } from "../../../helpers/variant-store";
-import { FillPhoto, ScenePhoto, say, type SlimProduct } from "../../t3/shared";
+import { FillPhoto, ScenePhoto, type SlimProduct } from "../../t3/shared";
 import { largestType } from "../../t6/type-size";
 import { rememberSize } from "../my-size";
+import { tell } from "../tell";
 import { BEAR_SHAPE, BLINK, BLINKS, BODY, HEAD, NECK, PHOTOS } from "./bear";
 import { FEWEST, MOST, SPAN, agesOf, sizeFor, type SizeUpTo } from "./kid-size";
 import { Piece } from "./piece";
@@ -125,9 +126,9 @@ export function HandSpansClient({
 
   const mine = pieces.filter((p) => p.sizes.includes(size)).slice(0, 4);
   const here = own?.sizes.find((s) => s.size === size);
-  const tall = say(locale, `${cm} سم تقريباً`, `About ${cm} cm`);
-  const spans = say(locale, half ? `${whole} شبر ونص` : `${whole} شبر`, half ? `${whole}½ spans` : `${whole} spans`);
-  const message = say(locale, `مرحبا، طول طفلي ${cm} سم تقريباً، شنو المقاس اللي يناسبه؟`, `Hi, my child is about ${cm} cm tall. Which size fits?`);
+  const tall = tell(locale, `${cm} سم تقريباً`, `About ${cm} cm`, `نزیکەی ${cm} سم`);
+  const spans = tell(locale, half ? `${whole} شبر ونص` : `${whole} شبر`, half ? `${whole}½ spans` : `${whole} spans`, half ? `${whole} بست و نیو` : `${whole} بست`);
+  const message = tell(locale, `مرحبا، طول طفلي ${cm} سم تقريباً، شنو المقاس اللي يناسبه؟`, `Hi, my child is about ${cm} cm tall. Which size fits?`, `سڵاو، باڵای منداڵەکەم نزیکەی ${cm} سمە، کام قەبارە بۆی دەگونجێت؟`);
   const step = "flex aspect-square h-full items-center justify-center";
   return (
     <section ref={section} data-hand-spans="" className="spans relative overflow-hidden pb-14 text-bk-ink lg:pb-0" style={{ ["--n" as string]: n }}>
@@ -158,7 +159,7 @@ export function HandSpansClient({
             style={{ ["--i" as string]: i }}
           />
         ))}
-        <button type="button" onClick={() => go(whole + 1)} aria-label={say(locale, "زيد شبر", "Add a hand")} className="absolute inset-0 cursor-pointer [-webkit-tap-highlight-color:transparent]" />
+        <button type="button" onClick={() => go(whole + 1)} aria-label={tell(locale, "زيد شبر", "Add a hand", "بستێک زیاد بکە")} className="absolute inset-0 cursor-pointer [-webkit-tap-highlight-color:transparent]" />
       </div>
 
       <div className="spans-words">
@@ -170,18 +171,18 @@ export function HandSpansClient({
         </h2>
       <div className="spans-say relative z-[1] -mt-8 flex flex-col items-center gap-7 px-4 lg:mt-0 lg:items-stretch lg:px-0">
         <div className={cn("spans-pill flex items-center rounded-full bg-[#4a1c00] font-bk-display font-black text-[#ffe9a8] lg:self-start", rtl && "flex-row-reverse lg:self-end")}>
-          <button type="button" disabled={n <= FEWEST} onClick={() => go(n - 0.5)} aria-label={say(locale, "أقصر", "Shorter")} className={cn(step, "disabled:opacity-40", PRESSABLE)}>
+          <button type="button" disabled={n <= FEWEST} onClick={() => go(n - 0.5)} aria-label={tell(locale, "أقصر", "Shorter", "کورتتر")} className={cn(step, "disabled:opacity-40", PRESSABLE)}>
             <MaterialIcon name="remove" className="text-3xl" />
           </button>
           <output className={cn("min-w-[5.6em] whitespace-nowrap text-center leading-none", rtl && "[direction:rtl]")}>{spans}</output>
-          <button type="button" disabled={n >= MOST} onClick={() => go(n + 0.5)} aria-label={say(locale, "أطول", "Taller")} className={cn(step, "disabled:opacity-40", PRESSABLE)}>
+          <button type="button" disabled={n >= MOST} onClick={() => go(n + 0.5)} aria-label={tell(locale, "أطول", "Taller", "درێژتر")} className={cn(step, "disabled:opacity-40", PRESSABLE)}>
             <MaterialIcon name="add" className="text-3xl" />
           </button>
         </div>
         <div className={cn("flex w-full items-center justify-between gap-4 lg:justify-start lg:gap-8", rtl && "flex-row-reverse")}>
           <p className={cn("spans-line text-lg font-semibold leading-snug", rtl ? "text-right [direction:rtl]" : "text-left")}>
             <span className="block">{tall}</span>
-            <span className="block">{agesOf(size) ? say(locale, "يلبس لبس عمر", "Wears clothes for age") : say(locale, "مقاسه", "Wears size")}</span>
+            <span className="block">{agesOf(size) ? tell(locale, "يلبس لبس عمر", "Wears clothes for age", "جلی تەمەنی") : tell(locale, "مقاسه", "Wears size", "قەبارەکەی")}</span>
           </p>
           <output className="spans-size eared whitespace-nowrap rounded-full bg-bk-primary font-bk-display font-black leading-none text-bk-on-primary" dir="ltr">
             {size}
@@ -190,7 +191,7 @@ export function HandSpansClient({
         {here ? (
           here.available ? (
             <button type="button" onClick={() => own && focusVariantPicker(own.id)} className={cn("inline-flex h-14 items-center rounded-full bg-bk-primary px-8 text-lg font-bold text-bk-on-primary lg:h-16 lg:self-start lg:px-11 lg:text-xl", rtl && "lg:self-end", PRESSABLE)}>
-              {say(locale, "موجود، اختاريه", "In stock, pick it")}
+              {tell(locale, "موجود، اختاريه", "In stock, pick it", "هەیە، هەڵیبژێرە")}
             </button>
           ) : null
         ) : null}
@@ -213,7 +214,7 @@ export function HandSpansClient({
               className={cn("inline-flex h-14 items-center gap-2 rounded-full bg-bk-primary px-7 text-lg font-bold text-bk-on-primary lg:self-start", rtl && "flex-row-reverse lg:self-end", PRESSABLE)}
             >
               <WhatsAppIcon className="h-5 w-5 shrink-0" shadow={false} />
-              {say(locale, "اسألينا عن مقاسه", "Ask us about the size")}
+              {tell(locale, "اسألينا عن مقاسه", "Ask us about the size", "دەربارەی قەبارەکەی بپرسە")}
             </a>
           )
         )}

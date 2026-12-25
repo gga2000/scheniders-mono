@@ -11,8 +11,9 @@ import { cardName } from "../../../helpers/product-name";
 import { readsRtl } from "../../../helpers/reading";
 import { cn } from "../../../helpers/utils";
 import { productAxes } from "../../../helpers/variant-axes";
-import { CardBuy, LookPrice, LowStock, ProductPhoto, productHref, say } from "../../t3/shared";
+import { CardBuy, LookPrice, LowStock, ProductPhoto, productHref } from "../../t3/shared";
 import { sizeRow } from "../size-row";
+import { tell } from "../tell";
 
 const tagWidth = (label: string) => Math.max(24, label.length * 8.2 + 8) + 3;
 
@@ -42,7 +43,7 @@ function QamsalaCard({ product, locale, priority, lowStockThreshold }: LookCardP
       </div>
       <StoreLink href={productHref(product)} className={cn("relative flex flex-1 flex-col", rtl ? "items-start text-right [direction:rtl]" : "items-start text-left")}>
         {shown.length > 0 && (
-          <span role="img" aria-label={`${say(locale, "المقاسات", "Sizes")}: ${shown.map((s) => s.label).join(" ")}`} className="-mt-3 flex gap-[3px] px-2 lg:-mt-4 lg:gap-1 lg:px-4">
+          <span role="img" aria-label={`${tell(locale, "المقاسات", "Sizes", "قەبارەکان")}: ${shown.map((s) => s.label).join(" ")}`} className="-mt-3 flex gap-[3px] px-2 lg:-mt-4 lg:gap-1 lg:px-4">
             {shown.map((s) => (
               <span
                 key={s.label}

@@ -9,8 +9,9 @@ import { readsRtl } from "../../../helpers/reading";
 import { StoreLink } from "../../../helpers/store-context";
 import { cn, PRESSABLE } from "../../../helpers/utils";
 import { emWidth } from "../../t3/mist/letters";
-import { ScenePhoto, say } from "../../t3/shared";
+import { ScenePhoto } from "../../t3/shared";
 import { openWord } from "../stretch-word";
+import { tell } from "../tell";
 import { hemMask } from "./hem";
 import { AT_REST } from "./moments";
 import { CREAM, ON_WHITE, PHOTOS, SHADE } from "./room";
@@ -191,7 +192,7 @@ export function DressSpinClient({
           </StoreLink>
         )}
         {colours.length > 1 && (
-          <div role="group" aria-label={say(locale, "الألوان", "Colours")} className={cn("flex", rtl && "flex-row-reverse")}>
+          <div role="group" aria-label={tell(locale, "الألوان", "Colours", "ڕەنگەکان")} className={cn("flex", rtl && "flex-row-reverse")}>
             {colours.map((c, i) => (
               <button
                 key={c.hex}

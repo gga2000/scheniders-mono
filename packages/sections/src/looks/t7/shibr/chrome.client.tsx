@@ -7,12 +7,12 @@ import Image from "next/image";
 import { cn } from "../../../helpers/utils";
 import type { LookFooterProps, LookHeaderProps } from "../../types";
 import { CartButton, LookFooterFrame, MenuButton, NavRow, SearchButton, useLookHeader } from "../../t3/chrome.client";
-import { say } from "../../t3/shared";
 import { findingCss } from "../../t6/finding";
 import { ShopName } from "../../t6/shop-name";
 import { lineInTheSun, skinOf } from "../../t6/skin";
 import { KurdishLetters } from "../kurdish";
 import { MySize } from "../my-size";
+import { tell } from "../tell";
 import { HEAD, PHOTOS } from "./bear";
 
 const EARS = ".eared::before,.eared::after{content:\"\";position:absolute;z-index:-1;top:calc(var(--ear)*-.42);width:var(--ear);aspect-ratio:1;border-radius:50%;background:inherit}.eared::before{left:var(--in)}.eared::after{right:var(--in)}";
@@ -63,7 +63,7 @@ export function ShibrFooter(p: LookFooterProps) {
       className="relative isolate pt-28 text-[#ffe9a8] lg:pt-44"
       nameClassName="text-5xl font-black leading-[1.35] lg:text-8xl lg:leading-[1.35]"
       buttonClassName="bg-[#ffc21a] text-[#4a1c00]"
-      ask={say(p.ctx.runtime.locale, "راسلنا واتساب", "Message us on WhatsApp")}
+      ask={tell(p.ctx.runtime.locale, "راسلنا واتساب", "Message us on WhatsApp", "لە واتسئاپ بنووسە")}
     >
       <Image src={HEAD.file} alt="" width={HEAD.w} height={HEAD.h} sizes="(min-width:1024px) 22rem, 14rem" className="absolute left-1/2 top-3 -z-20 w-56 -translate-x-1/2 lg:w-[22rem]" />
       <div className="absolute inset-0 top-28 -z-10 rounded-t-[2.5rem] bg-[#4a1c00] lg:top-44 lg:rounded-t-[4rem]" />

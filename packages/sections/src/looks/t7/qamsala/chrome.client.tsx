@@ -7,12 +7,13 @@
 import { cn } from "../../../helpers/utils";
 import type { LookFooterProps, LookHeaderProps } from "../../types";
 import { CartButton, LookFooterFrame, MenuButton, NavRow, SearchButton, useLookHeader } from "../../t3/chrome.client";
-import { ScenePhoto, say } from "../../t3/shared";
+import { ScenePhoto } from "../../t3/shared";
 import { findingCss } from "../../t6/finding";
 import { ShopName } from "../../t6/shop-name";
 import { lineInTheSun, skinOf } from "../../t6/skin";
 import { KurdishLetters } from "../kurdish";
 import { MySize } from "../my-size";
+import { tell } from "../tell";
 import { PHOTOS } from "./zip";
 
 const SKIN = `${skinOf("999px", 900)}${lineInTheSun("rgb(0 20 120 / .6)")}${findingCss({ photo: "3/4", corner: "1rem", weight: 900, box: "1.25rem" })}
@@ -50,7 +51,7 @@ export function QamsalaFooter(p: LookFooterProps) {
       className="relative isolate overflow-hidden bg-[#0a2fd6] text-white"
       nameClassName="text-6xl font-black leading-[1.25] lg:text-8xl lg:leading-[1.25]"
       buttonClassName="bg-white text-[#0a2fd6]"
-      ask={say(p.ctx.runtime.locale, "راسلنا واتساب", "Message us on WhatsApp")}
+      ask={tell(p.ctx.runtime.locale, "راسلنا واتساب", "Message us on WhatsApp", "لە واتسئاپ بنووسە")}
     >
       <div className="absolute inset-0 -z-10 opacity-45 mix-blend-multiply">
         <ScenePhoto src={`${PHOTOS}/lining.webp`} wide={`${PHOTOS}/lining-wide.webp`} />

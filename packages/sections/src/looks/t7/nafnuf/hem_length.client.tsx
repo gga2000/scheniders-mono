@@ -6,7 +6,8 @@ import { resolveI18n, type I18nString, type LocaleCode } from "@scheniders/share
 import { MaterialIcon, WhatsAppIcon } from "../../../helpers/primitives";
 import { readsRtl } from "../../../helpers/reading";
 import { cn, PRESSABLE } from "../../../helpers/utils";
-import { ScenePhoto, say } from "../../t3/shared";
+import { ScenePhoto } from "../../t3/shared";
+import { tell } from "../tell";
 import { hemMask } from "./hem";
 import { SHORTEST, TALLEST, TO_FLOOR, lengthsFor, placeOf, within, type Place } from "./reach";
 import { CHERRY, PHOTOS } from "./room";
@@ -69,7 +70,7 @@ export function HemLengthClient({
   const place = resolveI18n(ENDS_AT[placeOf(cm, height)], locale);
   const [least, most] = lengthsFor(height);
   const k = cm / height / TO_FLOOR;
-  const unit = say(locale, "سم", "cm");
+  const unit = tell(locale, "سم", "cm", "سم");
 
   // It pulls its own hem once, the first time it is seen.
   useEffect(() => {
@@ -122,10 +123,11 @@ export function HemLengthClient({
     setCm((was) => within(was, next));
   };
 
-  const message = say(
+  const message = tell(
     locale,
     `مرحبا، طولي ${height} سم وأريد نفنوف ${place}، يعني تقريباً ${cm} سم من الچتف.`,
     `Hi, I am ${height} cm tall and I am looking for a dress ${place}, so about ${cm} cm from the shoulder.`,
+    `سڵاو، باڵام ${height} سمە و کراسێکم دەوێت ${place}، واتە نزیکەی ${cm} سم لە شانەوە.`,
   );
   const step = "flex h-14 w-12 items-center justify-center disabled:opacity-35 lg:h-16 lg:w-16";
   return (
@@ -154,7 +156,7 @@ export function HemLengthClient({
           type="button"
           role="slider"
           aria-orientation="vertical"
-          aria-label={say(locale, "طول النفنوف", "Length of the dress")}
+          aria-label={tell(locale, "طول النفنوف", "Length of the dress", "درێژی کراسەکە")}
           aria-valuemin={least}
           aria-valuemax={most}
           aria-valuenow={cm}
@@ -181,11 +183,11 @@ export function HemLengthClient({
       <div className={cn("absolute inset-x-0 bottom-11 flex items-center gap-2 px-4 lg:bottom-auto lg:top-[19rem] lg:gap-4 lg:px-16", rtl ? "flex-row-reverse" : "lg:left-1/2 lg:pl-0")}>
         <div className={cn("flex items-center rounded-full bg-[#fff1e6] text-[#3c0507]", rtl && "flex-row-reverse")}>
           <span className={cn("whitespace-nowrap font-semibold lg:text-xl", rtl ? "pr-6 lg:pr-9" : "pl-6 lg:pl-9")}>{heightLabel}</span>
-          <button type="button" disabled={height <= SHORTEST} onClick={() => grow(-5)} aria-label={say(locale, "أقصر", "Shorter")} className={cn(step, PRESSABLE)}>
+          <button type="button" disabled={height <= SHORTEST} onClick={() => grow(-5)} aria-label={tell(locale, "أقصر", "Shorter", "کورتتر")} className={cn(step, PRESSABLE)}>
             <MaterialIcon name="remove" className="text-2xl" />
           </button>
           <output className="min-w-12 text-center font-bk-display text-2xl font-extrabold tabular-nums lg:min-w-20 lg:text-4xl">{height}</output>
-          <button type="button" disabled={height >= TALLEST} onClick={() => grow(5)} aria-label={say(locale, "أطول", "Taller")} className={cn(step, PRESSABLE)}>
+          <button type="button" disabled={height >= TALLEST} onClick={() => grow(5)} aria-label={tell(locale, "أطول", "Taller", "درێژتر")} className={cn(step, PRESSABLE)}>
             <MaterialIcon name="add" className="text-2xl" />
           </button>
         </div>

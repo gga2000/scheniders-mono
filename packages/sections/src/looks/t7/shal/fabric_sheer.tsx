@@ -15,7 +15,8 @@ import { i18nStringSchema } from "../../../_schema";
 import { registerSection } from "../../../_registry";
 import type { SectionDefinition, SectionRenderContext } from "../../../_types";
 import { resolveTenantWhatsapp, whatsappDigits } from "../../../helpers/whatsapp";
-import { chooseProducts, say, slim } from "../../t3/shared";
+import { chooseProducts, slim } from "../../t3/shared";
+import { tell } from "../tell";
 import { FabricSheerClient } from "./fabric_sheer.lazy";
 import { namedIn } from "./named";
 
@@ -66,8 +67,8 @@ function FabricSheerRender({ props, ctx }: { props: Props; ctx: SectionRenderCon
     return { name: names[i], hex: f.hex, shows: f.shows, answer: answerOf(f.shows, locale), product: found ? slim(found) : null };
   });
   const digits = whatsappDigits(resolveTenantWhatsapp(ctx.tenant) ?? "");
-  const message = say(locale, "مرحبا، أريد أسأل عن القماش: يشف لو لا؟", "Hi, I have a question about the fabric: is it sheer?");
-  const ask = digits && !fabrics.some((f) => f.product) ? { href: `https://wa.me/${digits}?text=${encodeURIComponent(message)}`, label: say(locale, "اسألينا عن القماش", "Ask us about the fabric") } : null;
+  const message = tell(locale, "مرحبا، أريد أسأل عن القماش: يشف لو لا؟", "Hi, I have a question about the fabric: is it sheer?", "سڵاو، پرسیارێکم هەیە دەربارەی قوماشەکە: پشتی دیارە؟");
+  const ask = digits && !fabrics.some((f) => f.product) ? { href: `https://wa.me/${digits}?text=${encodeURIComponent(message)}`, label: tell(locale, "اسألينا عن القماش", "Ask us about the fabric", "دەربارەی قوماشەکە بپرسە") } : null;
   return <FabricSheerClient heading={resolveI18n(props.heading_i18n, locale)} fabrics={fabrics} start={own} ask={ask} locale={locale} />;
 }
 

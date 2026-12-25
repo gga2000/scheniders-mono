@@ -7,8 +7,9 @@ import { MaterialIcon } from "../../../helpers/primitives";
 import { readsRtl } from "../../../helpers/reading";
 import { StoreLink } from "../../../helpers/store-context";
 import { cn, PRESSABLE } from "../../../helpers/utils";
-import { ScenePhoto, say } from "../../t3/shared";
+import { ScenePhoto } from "../../t3/shared";
 import { largestType } from "../../t6/type-size";
+import { tell } from "../tell";
 import { OWN, inkOn, movingSilk, type Silk } from "./silk";
 
 const PHOTOS = "/example-products/looks/t7_shal";
@@ -179,7 +180,7 @@ export function SilkTouchClient({ word, colours, locale }: { word: string; colou
       />
       <div className={cn("pointer-events-none absolute inset-x-0 bottom-7 flex flex-col items-center gap-5 px-5 lg:bottom-12 lg:flex-row lg:justify-between lg:px-16", rtl && "lg:flex-row-reverse")}>
         {colours.length > 1 && (
-          <div role="group" aria-label={say(locale, "الألوان", "Colours")} className={cn("pointer-events-auto flex gap-1.5 lg:gap-3", rtl && "flex-row-reverse")}>
+          <div role="group" aria-label={tell(locale, "الألوان", "Colours", "ڕەنگەکان")} className={cn("pointer-events-auto flex gap-1.5 lg:gap-3", rtl && "flex-row-reverse")}>
             {colours.map((c, i) => (
               <button
                 key={`${c.hex}-${i}`}

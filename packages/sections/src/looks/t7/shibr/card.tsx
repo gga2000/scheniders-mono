@@ -10,8 +10,9 @@ import { cardName } from "../../../helpers/product-name";
 import { readsRtl } from "../../../helpers/reading";
 import { cn } from "../../../helpers/utils";
 import { productAxes } from "../../../helpers/variant-axes";
-import { CardBuy, LookPrice, LowStock, ProductPhoto, productHref, say } from "../../t3/shared";
+import { CardBuy, LookPrice, LowStock, ProductPhoto, productHref } from "../../t3/shared";
 import { sizeRow } from "../size-row";
+import { tell } from "../tell";
 import { PHOTOS } from "./bear";
 
 const chipWidth = (label: string) => Math.max(30, label.length * 7.4 + 16) + 4;
@@ -47,7 +48,7 @@ function ShibrCard({ product, locale, priority, lowStockThreshold }: LookCardPro
         <span className="mt-3 text-[clamp(1rem,7.2cqw,1.35rem)] font-bold leading-snug text-pretty lg:mt-5">{cardName(product)}</span>
         <LookPrice product={product} locale={locale} className="mt-0.5 font-bk-display text-[clamp(1.35rem,10.5cqw,2rem)] font-black leading-tight" showOff />
         {shown.length > 0 && (
-          <span role="img" aria-label={`${say(locale, "الأعمار والمقاسات", "Ages and sizes")}: ${shown.map((s) => s.label).join(", ")}`} className="mt-2 flex gap-1 lg:gap-1.5">
+          <span role="img" aria-label={`${tell(locale, "الأعمار والمقاسات", "Ages and sizes", "تەمەن و قەبارەکان")}: ${shown.map((s) => s.label).join(", ")}`} className="mt-2 flex gap-1 lg:gap-1.5">
             {shown.map((s) => (
               <span
                 key={s.label}

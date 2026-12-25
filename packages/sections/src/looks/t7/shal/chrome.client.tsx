@@ -7,11 +7,12 @@
 import { cn } from "../../../helpers/utils";
 import type { LookFooterProps, LookHeaderProps } from "../../types";
 import { CartButton, LookFooterFrame, MenuButton, NavRow, SearchButton, useLookHeader } from "../../t3/chrome.client";
-import { ScenePhoto, say } from "../../t3/shared";
+import { ScenePhoto } from "../../t3/shared";
 import { SHELVES, findingCss } from "../../t6/finding";
 import { ShopName } from "../../t6/shop-name";
 import { lineInTheSun, skinOf } from "../../t6/skin";
 import { KurdishLetters } from "../kurdish";
+import { tell } from "../tell";
 import { RISES, SAMPLE, waveMask } from "./cut";
 
 const SKIN = `${skinOf("999px", 700)}${lineInTheSun("rgb(70 30 120 / .5)")}${findingCss({ photo: "3/4", corner: "1.25rem", weight: 700, box: "1.5rem" })}
@@ -58,7 +59,7 @@ export function ShalFooter(p: LookFooterProps) {
       className="relative isolate pt-10 text-[#f4eefc] lg:pt-24"
       nameClassName="text-6xl font-bold leading-[1.5] lg:text-9xl lg:leading-[1.5]"
       buttonClassName="bg-[#f4eefc] text-[#2b0c4d]"
-      ask={say(p.ctx.runtime.locale, "راسلينا واتساب", "Message us on WhatsApp")}
+      ask={tell(p.ctx.runtime.locale, "راسلينا واتساب", "Message us on WhatsApp", "لە واتسئاپ بنووسە")}
     >
       <div className="silk-foot absolute inset-0 -z-10 overflow-hidden bg-[#6a2fc0]">
         <ScenePhoto src="/example-products/looks/t7_shal/cloth.webp" wide="/example-products/looks/t7_shal/cloth-wide.webp" className="mix-blend-multiply" />

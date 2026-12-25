@@ -8,8 +8,9 @@ import { WhatsAppIcon } from "../../../helpers/primitives";
 import { readsRtl } from "../../../helpers/reading";
 import { StoreLink } from "../../../helpers/store-context";
 import { cn, PRESSABLE } from "../../../helpers/utils";
-import { FillPhoto, LookPrice, ScenePhoto, say, spelledRtl, type SlimProduct } from "../../t3/shared";
+import { FillPhoto, LookPrice, ScenePhoto, spelledRtl, type SlimProduct } from "../../t3/shared";
 import { largestType } from "../../t6/type-size";
+import { tell } from "../tell";
 import { PALM, hangSheer, type Sheer } from "./sheer";
 import { inkOn } from "./silk";
 
@@ -190,7 +191,7 @@ export function FabricSheerClient({ heading, fabrics, start, ask, locale }: { he
       </h2>
       <div aria-hidden="true" onPointerDown={press} onPointerMove={move} onPointerUp={(e) => up(e)} onPointerCancel={(e) => up(e, true)} className="absolute inset-0 cursor-grab touch-pan-y select-none active:cursor-grabbing" />
       <div className="pointer-events-none absolute inset-x-0 bottom-5 flex flex-col items-center gap-3 px-4 lg:bottom-9 lg:px-0">
-        <div role="group" aria-label={say(locale, "الأقمشة", "Fabrics")} className={cn("pointer-events-auto flex max-w-full gap-1.5 overflow-x-auto rounded-full bg-[#fbf7ff] p-1.5 [scrollbar-width:none] lg:hidden", rtl && "flex-row-reverse")}>
+        <div role="group" aria-label={tell(locale, "الأقمشة", "Fabrics", "قوماشەکان")} className={cn("pointer-events-auto flex max-w-full gap-1.5 overflow-x-auto rounded-full bg-[#fbf7ff] p-1.5 [scrollbar-width:none] lg:hidden", rtl && "flex-row-reverse")}>
           {fabrics.map((f, i) => (
             <button key={i} type="button" aria-pressed={i === on} onClick={() => bring(i)} className={cn("h-11 shrink-0 rounded-full px-4 text-base font-bold transition-colors duration-300", i === on ? "bg-bk-primary text-bk-on-primary" : "text-[#2b0c4d]")}>
               {f.name}

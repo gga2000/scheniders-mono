@@ -7,11 +7,11 @@
 import { cn } from "../../../helpers/utils";
 import type { LookFooterProps, LookHeaderProps } from "../../types";
 import { CartButton, LookFooterFrame, MenuButton, NavRow, SearchButton, useLookHeader } from "../../t3/chrome.client";
-import { say } from "../../t3/shared";
 import { findingCss } from "../../t6/finding";
 import { ShopName } from "../../t6/shop-name";
 import { lineInTheSun, skinOf } from "../../t6/skin";
 import { KurdishLetters } from "../kurdish";
+import { tell } from "../tell";
 import { HEM_UP, hemMask } from "./hem";
 
 const SKIN = `${skinOf("999px", 800)}${lineInTheSun("rgb(90 0 4 / .55)")}${findingCss({ photo: "3/4", corner: "0", weight: 800, box: "1.5rem" })}
@@ -54,7 +54,7 @@ export function NafnufFooter(p: LookFooterProps) {
       className="bg-bk-secondary text-bk-on-secondary"
       nameClassName="text-6xl font-extrabold leading-[1.35] lg:text-8xl lg:leading-[1.35]"
       buttonClassName="bg-[#fff0e2] text-[#8c0b10]"
-      ask={say(p.ctx.runtime.locale, "اسألينا واتساب", "Ask us on WhatsApp")}
+      ask={tell(p.ctx.runtime.locale, "اسألينا واتساب", "Ask us on WhatsApp", "لە واتسئاپ بنووسە")}
     />
   );
 }

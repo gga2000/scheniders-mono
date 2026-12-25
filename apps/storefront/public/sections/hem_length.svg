@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200" role="img" aria-label="How long on you section preview">
+  <rect x="0" y="0" width="320" height="200" fill="#f6e3d6"/>
+  <rect x="188" y="0" width="132" height="200" fill="#d4141d"/>
+  <path d="M236 22Q250 30 264 22L274 36L266 64H234L226 36Z" fill="#fff0e6"/>
+  <path d="M234 64H266L292 152Q250 164 208 152Z" fill="#fff0e6"/>
+  <path d="M240 66L226 154M250 66V158M260 66L274 154" fill="none" stroke="#e9b9a8" stroke-width="3" stroke-linecap="round"/>
+  <path d="M200 156H300" stroke="#3a0a0c" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="250" cy="156" r="11" fill="#3a0a0c"/>
+  <path d="M250 150V162M246 153L250 149L254 153M246 159L250 163L254 159" fill="none" stroke="#fff0e6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="28" y="36" width="118" height="24" rx="10" fill="#3a0a0c"/>
+  <rect x="28" y="84" width="76" height="40" rx="14" fill="#d4141d"/>
+  <rect x="44" y="98" width="44" height="12" rx="6" fill="#fff0e6"/>
+  <rect x="28" y="142" width="132" height="8" rx="4" fill="#dcbcaa"/>
+  <circle cx="112" cy="146" r="11" fill="#d4141d"/>
+</svg>

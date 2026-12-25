@@ -7,8 +7,9 @@ import { MaterialIcon } from "../../../helpers/primitives";
 import { readsRtl } from "../../../helpers/reading";
 import { StoreLink } from "../../../helpers/store-context";
 import { cn, PRESSABLE } from "../../../helpers/utils";
-import { ScenePhoto, say } from "../../t3/shared";
+import { ScenePhoto } from "../../t3/shared";
 import { largestType } from "../../t6/type-size";
+import { tell } from "../tell";
 import { Halves } from "./halves";
 import { openingJacket, type Jacket } from "./opening";
 import { pulling, type Pulling } from "./pulling";
@@ -180,7 +181,7 @@ export function JacketZipClient({ word, inside, shop, locale }: { word: string; 
         ref={slider}
         type="button"
         aria-expanded={open}
-        aria-label={open ? say(locale, "سد القمصلة", "Close the jacket") : say(locale, "افتح القمصلة", "Open the jacket")}
+        aria-label={open ? tell(locale, "سد القمصلة", "Close the jacket", "چاکەتەکە دابخە") : tell(locale, "افتح القمصلة", "Open the jacket", "چاکەتەکە بکەرەوە")}
         onPointerDown={down}
         onPointerMove={move}
         onPointerUp={up}

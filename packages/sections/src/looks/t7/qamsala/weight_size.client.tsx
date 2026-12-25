@@ -7,9 +7,10 @@ import { readsRtl } from "../../../helpers/reading";
 import { StoreLink } from "../../../helpers/store-context";
 import { cn, PRESSABLE } from "../../../helpers/utils";
 import { focusVariantPicker } from "../../../helpers/variant-store";
-import { FillPhoto, ScenePhoto, say, type SlimProduct } from "../../t3/shared";
+import { FillPhoto, ScenePhoto, type SlimProduct } from "../../t3/shared";
 import { largestType } from "../../t6/type-size";
 import { rememberSize, useMySize } from "../my-size";
+import { tell } from "../tell";
 import { HEAVIEST, LIGHTEST, plainSize, sizeFor, weightFor, type SizeUpTo } from "./sizes";
 import { PHOTOS } from "./zip";
 
@@ -76,7 +77,7 @@ export function WeightSizeClient({
   const rtl = readsRtl(locale);
   const arabic = /\p{Script=Arabic}/u.test(heading);
   const size = sizeFor(kg, table);
-  const unit = say(locale, "كغ", "kg");
+  const unit = tell(locale, "كغ", "kg", "کگم");
 
   const show = useCallback(() => {
     const d = dial.current;
@@ -191,7 +192,7 @@ export function WeightSizeClient({
   // On a product that has his size there is nothing else to show him.
   const mine = pieces.filter((p) => p.sizes.includes(size)).slice(0, 4);
   const here = own?.sizes.find((s) => plainSize(s.size) === plainSize(size));
-  const message = say(locale, `مرحبا، وزني ${kg} كغ، شنو المقاس اللي يناسبني؟`, `Hi, I weigh ${kg} kg. Which size suits me?`);
+  const message = tell(locale, `مرحبا، وزني ${kg} كغ، شنو المقاس اللي يناسبني؟`, `Hi, I weigh ${kg} kg. Which size suits me?`, `سڵاو، کێشم ${kg} کگمە، کام قەبارە بۆم دەگونجێت؟`);
   return (
     <section ref={section} data-weight-size="" className="weigh relative w-full overflow-hidden bg-[#0644e7] text-white">
       <style href="bk-weight-size" precedence="bk-sections">{CSS}</style>
@@ -208,7 +209,7 @@ export function WeightSizeClient({
       <div
         role="slider"
         tabIndex={0}
-        aria-label={say(locale, "وزنك", "Your weight")}
+        aria-label={tell(locale, "وزنك", "Your weight", "کێشت")}
         aria-valuemin={LIGHTEST}
         aria-valuemax={HEAVIEST}
         aria-valuenow={kg}
@@ -252,10 +253,10 @@ export function WeightSizeClient({
           <div className={cn("flex items-center gap-3", rtl && "flex-row-reverse")}>
             {here?.available ? (
               <button type="button" onClick={() => focusVariantPicker(own.id)} className={cn("inline-flex h-12 items-center rounded-full bg-white px-6 font-bold text-[#0a2fd6] md:h-16 md:px-10 md:text-xl", PRESSABLE)}>
-                {say(locale, "موجود، اختاره", "In stock, pick it")}
+                {tell(locale, "موجود، اختاره", "In stock, pick it", "هەیە، هەڵیبژێرە")}
               </button>
             ) : (
-              <p className="text-[4.4cqw] font-semibold md:text-[1.7cqw]">{say(locale, "ماكو هالمقاس بهالقطعة هسه", "This piece is out of that size now")}</p>
+              <p className="text-[4.4cqw] font-semibold md:text-[1.7cqw]">{tell(locale, "ماكو هالمقاس بهالقطعة هسه", "This piece is out of that size now", "ئێستا ئەم قەبارەیە لەم پارچەیەدا نییە")}</p>
             )}
           </div>
         ) : null}
@@ -279,7 +280,7 @@ export function WeightSizeClient({
               className={cn("inline-flex h-14 items-center justify-center gap-2 rounded-full bg-white px-7 text-lg font-bold text-[#0a2fd6]", rtl && "flex-row-reverse", PRESSABLE)}
             >
               <WhatsAppIcon className="h-5 w-5 shrink-0" shadow={false} />
-              {say(locale, "اسألنا عن مقاسك", "Ask us about your size")}
+              {tell(locale, "اسألنا عن مقاسك", "Ask us about your size", "دەربارەی قەبارەکەت بپرسە")}
             </a>
           )
         )}
