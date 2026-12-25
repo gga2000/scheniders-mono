@@ -28,7 +28,9 @@ ALTER TABLE public.products
     ADD COLUMN is_archived boolean NOT NULL DEFAULT false,
     ADD COLUMN is_supply boolean NOT NULL DEFAULT false,
     ADD COLUMN is_filler boolean NOT NULL DEFAULT false,
-    ADD COLUMN created_at timestamptz NOT NULL DEFAULT now();
+    ADD COLUMN image_url text,
+    ADD COLUMN created_at timestamptz NOT NULL DEFAULT now(),
+    ADD COLUMN updated_at timestamptz DEFAULT now();
 ALTER TABLE public.product_variants
     ADD COLUMN price numeric,
     ADD COLUMN stock_quantity integer DEFAULT 0,
@@ -43,6 +45,7 @@ ALTER TABLE public.offers
     ADD COLUMN created_at timestamptz NOT NULL DEFAULT now();
 
 CREATE TABLE public.product_groups (id uuid PRIMARY KEY, tenant_id uuid, product_ids uuid[] NOT NULL DEFAULT '{}');
+CREATE TABLE public.product_images (id uuid PRIMARY KEY, product_id uuid NOT NULL REFERENCES public.products(id) ON DELETE CASCADE, image_url text NOT NULL);
 CREATE TABLE public.product_price_history (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     product_id uuid NOT NULL REFERENCES public.products(id) ON DELETE CASCADE,
@@ -110,8 +113,9 @@ CREATE FUNCTION public.enforce_parent_same_tenant() RETURNS trigger LANGUAGE plp
 
 -- What a member may read; the live row rules have their own suites.
 GRANT SELECT ON public.products, public.product_variants, public.product_price_history, public.inventory_history TO authenticated;
--- set_product_prices writes as its caller.
+-- set_product_prices and swap_product_main_photo write as their caller.
 GRANT UPDATE ON public.products, public.product_variants TO authenticated;
+GRANT SELECT, UPDATE ON public.product_images TO authenticated;
 
 -- A product that had a cost before the history began.
 INSERT INTO public.tenants VALUES ('00000000-0000-0000-0000-0000000000a1'), ('00000000-0000-0000-0000-0000000000b2');
@@ -127,3 +131,5 @@ INSERT INTO public.product_variants (id, product_id, tenant_id, price, cost) VAL
     ('20000000-0000-0000-0000-000000000002', '10000000-0000-0000-0000-000000000004', '00000000-0000-0000-0000-0000000000a1', 20000, 8000),
     ('20000000-0000-0000-0000-000000000003', '10000000-0000-0000-0000-000000000004', '00000000-0000-0000-0000-0000000000a1', 20000, 8000),
     ('20000000-0000-0000-0000-000000000004', '10000000-0000-0000-0000-000000000004', '00000000-0000-0000-0000-0000000000a1', NULL, NULL);
+UPDATE public.products SET image_url = 'front.jpg' WHERE id = '10000000-0000-0000-0000-000000000001';
+INSERT INTO public.product_images VALUES ('40000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000001', 'side.jpg');

@@ -7,9 +7,10 @@
 -- a rise asks for a new price until the price moves or the merchant keeps it,
 -- and a raise that was undone asks again; the sheet saves all rows or none,
 -- never over someone else's change, each field by its own right; a price or a
--- cost that is one number for every size moves on all of them; the report
--- counts each order once by how it ended and hides cost from those who may not
--- see it; another shop's member gets nothing.
+-- cost that is one number for every size moves on all of them; a photo that
+-- becomes the main one changes places with it, never over someone else's
+-- change; the report counts each order once by how it ended and hides cost from
+-- those who may not see it; another shop's member gets nothing.
 
 \set ON_ERROR_STOP 1
 
@@ -133,6 +134,16 @@ SELECT set_config('test.rights', '', false);
 SELECT pg_temp.fails($$SELECT pg_temp.prices('[{"id":"10000000-0000-0000-0000-000000000004","price":1}]')$$, '42501', 'list: a viewer changes nothing');
 SELECT set_config('test.rights', 'products.edit,products.manage', false);
 SELECT pg_temp.fails($$SELECT pg_temp.prices('[{"id":"10000000-0000-0000-0000-000000000009","price":1}]')$$, '42501', 'list: another shop''s product');
+
+-- 4c. A photo of the strip becomes the main one ----------------------------------------------
+CREATE FUNCTION pg_temp.photos() RETURNS text LANGUAGE sql AS $$
+    SELECT p.image_url || ' ' || i.image_url FROM public.products p JOIN public.product_images i ON i.product_id = p.id
+$$;
+SELECT pg_temp.eq(public.swap_product_main_photo(:'P', '40000000-0000-0000-0000-000000000001', 'front.jpg') ->> 'image_url', 'side.jpg', 'photo: the new main one');
+SELECT pg_temp.eq(pg_temp.photos(), 'side.jpg front.jpg', 'photo: they change places');
+SELECT pg_temp.fails($$SELECT public.swap_product_main_photo('10000000-0000-0000-0000-000000000001', '40000000-0000-0000-0000-000000000001', 'front.jpg')$$, 'PT409', 'photo: someone changed the main one first');
+SELECT pg_temp.fails($$SELECT public.swap_product_main_photo('10000000-0000-0000-0000-000000000002', '40000000-0000-0000-0000-000000000001', 'side.jpg')$$, 'P0002', 'photo: of another product');
+SELECT pg_temp.eq(pg_temp.photos(), 'side.jpg front.jpg', 'photo: then nothing moves');
 
 -- 5. The report ------------------------------------------------------------------------
 RESET ROLE;

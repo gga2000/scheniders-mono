@@ -16,7 +16,7 @@
 -- on products and product_variants already have it: the quick price box in the
 -- lists, which staff use, saves through this function. Many at once stay with
 -- products.manage.
--- Rollback: the body in 20261225081500_stale_saves_answer_409.sql.
+-- Rollback: the body in 20261225083254_stale_saves_answer_409.sql.
 
 CREATE OR REPLACE FUNCTION public.set_product_prices(p_changes jsonb, p_reason text)
  RETURNS integer
