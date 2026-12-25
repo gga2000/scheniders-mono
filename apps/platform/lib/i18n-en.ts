@@ -13,6 +13,7 @@ import { en as tillEn } from "@/lib/i18n-till.en";
 import { en as guideEn } from "@/lib/i18n-guide.en";
 import { en as computerSetupEn } from "@/lib/i18n-computer-setup.en";
 import { en as androidAppEn } from "@/lib/i18n-android-app.en";
+import { en as helperEn } from "@/lib/i18n-helper.en";
 import { en as manyItemsEn } from "@/lib/i18n-many-items.en";
 import { en as winBackEn } from "@/lib/i18n-win-back.en";
 import { en as connectionEn } from "@/lib/i18n-connection.en";
@@ -27,6 +28,7 @@ import { en as shipExportEn } from "@/lib/i18n-ship-export.en";
 import { en as bookingsEn } from "@/lib/i18n-bookings.en";
 import { en as dayBriefEn } from "@/lib/i18n-day-brief.en";
 import { en as notificationCenterEn } from "@/lib/i18n-notification-center.en";
+import { en as shopperOrderPageEn } from "@/lib/i18n-shopper-order-page.en";
 import { en as offersEn } from "@/lib/i18n-offers.en";
 import { en as offerBuilderEn } from "@/lib/i18n-offer-builder.en";
 import { en as offerResultsEn } from "@/lib/i18n-offer-results.en";
@@ -50,6 +52,7 @@ export const en: Record<string, string> = {
     ...guideEn,
     ...computerSetupEn,
     ...androidAppEn,
+    ...helperEn,
     ...manyItemsEn,
     ...winBackEn,
     ...connectionEn,
@@ -64,6 +67,7 @@ export const en: Record<string, string> = {
     ...bookingsEn,
     ...dayBriefEn,
     ...notificationCenterEn,
+    ...shopperOrderPageEn,
     ...offersEn,
     ...offerBuilderEn,
     ...offerResultsEn,

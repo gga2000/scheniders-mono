@@ -19,7 +19,8 @@ export type ActivityAction =
     | "user.logout"
     | "user.create"
     | "user.role_change"
-    | "mcp.tool_call";
+    | "mcp.tool_call"
+    | "helper.change";
 
 export interface ActivityLogEntry {
     id: string;

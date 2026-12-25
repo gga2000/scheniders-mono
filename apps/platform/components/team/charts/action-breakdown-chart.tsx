@@ -24,6 +24,7 @@ const ACTION_LABEL_KEYS: Record<string, string> = {
     "customer.blacklist": "team.drawer.actionBlacklist",
     "settings.update": "team.drawer.actionSettings",
     "mcp.tool_call": "team.drawer.actionClaude",
+    "helper.change": "helper.log.change",
 };
 
 /** What the work was made of: one ranked row per action type with its share of the total. */

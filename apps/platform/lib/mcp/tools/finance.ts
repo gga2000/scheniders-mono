@@ -1,7 +1,6 @@
 import { z } from "zod";
-import type { McpServer } from "@modelcontextprotocol/server";
 import type { McpCaller } from "@/lib/mcp/caller";
-import { McpToolError, actorName, canSeeMoney, registerTool, requireWriter } from "@/lib/mcp/tool";
+import { McpToolError, actorName, canSeeMoney, registerTool, requireWriter, type ToolHost } from "@/lib/mcp/tool";
 import { PERMISSIONS } from "@/lib/permissions";
 import { baghdadDayEnd, baghdadDayStart, baghdadToday, iqd, shopperText } from "@/lib/mcp/format";
 import { buildStatement, productRows, stockPurchases, type CostLineId, type CostPart } from "@/lib/finance/summary";
@@ -82,7 +81,7 @@ const PART_LABELS: Record<string, string> = {
 const partsText = (parts: readonly CostPart[]) =>
     parts.length > 0 ? ` (${parts.map((p) => `${PART_LABELS[p.key] ?? p.key} ${iqd(p.amount)}`).join(", ")})` : "";
 
-export function registerFinanceTools(server: McpServer): void {
+export function registerFinanceTools(server: ToolHost): void {
     registerTool(server, {
         name: "profit_report",
         title: "Profit report",

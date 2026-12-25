@@ -13,6 +13,7 @@ import { ar as tillAr } from "@/lib/i18n-till";
 import { ar as guideAr } from "@/lib/i18n-guide";
 import { ar as computerSetupAr } from "@/lib/i18n-computer-setup";
 import { ar as androidAppAr } from "@/lib/i18n-android-app";
+import { ar as helperAr } from "@/lib/i18n-helper";
 import { ar as manyItemsAr } from "@/lib/i18n-many-items";
 import { ar as winBackAr } from "@/lib/i18n-win-back";
 import { ar as connectionAr } from "@/lib/i18n-connection";
@@ -27,6 +28,7 @@ import { ar as shipExportAr } from "@/lib/i18n-ship-export";
 import { ar as bookingsAr } from "@/lib/i18n-bookings";
 import { ar as dayBriefAr } from "@/lib/i18n-day-brief";
 import { ar as notificationCenterAr } from "@/lib/i18n-notification-center";
+import { ar as shopperOrderPageAr } from "@/lib/i18n-shopper-order-page";
 import { ar as offersAr } from "@/lib/i18n-offers";
 import { ar as offerBuilderAr } from "@/lib/i18n-offer-builder";
 import { ar as offerResultsAr } from "@/lib/i18n-offer-results";
@@ -50,6 +52,7 @@ export const ar: Record<string, string> = {
     ...guideAr,
     ...computerSetupAr,
     ...androidAppAr,
+    ...helperAr,
     ...manyItemsAr,
     ...winBackAr,
     ...connectionAr,
@@ -64,6 +67,7 @@ export const ar: Record<string, string> = {
     ...bookingsAr,
     ...dayBriefAr,
     ...notificationCenterAr,
+    ...shopperOrderPageAr,
     ...offersAr,
     ...offerBuilderAr,
     ...offerResultsAr,

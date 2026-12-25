@@ -5,12 +5,8 @@ import { useAuth } from "@/components/auth/auth-provider";
 import { orderKeys } from "@/hooks/use-orders-query";
 import { useOrdersListSettledOnce } from "@/hooks/orders-list-coverage";
 import { supabase } from "@/lib/supabase";
-import {
-    inTransitSince,
-    stuckOrderIds,
-    type InTransitRow,
-    type TransitHistoryRow,
-} from "@/lib/orders/stuck-in-transit";
+import { stuckOrderIds } from "@/lib/orders/stuck-in-transit";
+import { readInTransitSince } from "@/lib/orders/stuck-in-transit-read";
 
 export interface StuckInTransit {
     /** When each live in-transit order entered that status. */
@@ -22,27 +18,7 @@ export interface StuckInTransit {
 const EMPTY: StuckInTransit = { since: new Map(), stuckIds: [] };
 
 async function fetchStuckInTransit(tenantId: string): Promise<StuckInTransit> {
-    const { data: orders, error } = await supabase
-        .from("orders")
-        .select("id, updated_at")
-        .eq("tenant_id", tenantId)
-        .eq("status", "in_transit")
-        .is("deleted_at", null)
-        .eq("is_archived", false)
-        .returns<InTransitRow[]>();
-    if (error) throw error;
-    if (!orders || orders.length === 0) return EMPTY;
-
-    const { data: history, error: historyError } = await supabase
-        .from("order_status_history")
-        .select("order_id, changed_at")
-        .eq("tenant_id", tenantId)
-        .eq("to_status", "in_transit")
-        .in("order_id", orders.map((o) => o.id))
-        .returns<TransitHistoryRow[]>();
-    if (historyError) throw historyError;
-
-    const since = inTransitSince(orders, history ?? []);
+    const since = await readInTransitSince(supabase, tenantId);
     return { since, stuckIds: stuckOrderIds(since) };
 }
 

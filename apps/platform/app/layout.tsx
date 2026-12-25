@@ -7,6 +7,7 @@ import "@/lib/env";
 import { DashboardLayout } from "@/components/layout/dashboard-layout";
 import { ChatRuntime } from "@/components/chat/chat-runtime";
 import { SupportViewBanner } from "@/components/support/support-view-banner";
+import { HelperHost } from "@/components/helper/helper-host";
 import { SupportHost } from "@/components/support/support-host";
 import { UpgradePanelHost } from "@/components/plans/upgrade-panel-host";
 import { DayBriefHost } from "@/components/day-brief/day-brief-host";
@@ -131,6 +132,7 @@ export default function RootLayout({
                           {/* Goal reached and the first order ever, in the corner, once. */}
                           <CelebrationHost />
                           <SupportHost />
+                          <HelperHost />
                           {/* The one upgrade panel: a locked tool or a reached limit opens it. */}
                           <UpgradePanelHost />
                           <Suspense fallback={null}>
