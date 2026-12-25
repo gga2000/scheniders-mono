@@ -26,7 +26,10 @@ const backup = {
     metadata: {
         version: "1.0.0",
         timestamp: "2026-11-29T09:00:00.000Z",
-        counts: { orders: 1, products: 1, customers: 0, categories: 0, expenses: 0, customer_tags: 0, customer_tag_assignments: 0, customer_notes: 0 },
+        counts: {
+            orders: 1, products: 1, customers: 0, categories: 0, expenses: 0, customer_tags: 0, customer_tag_assignments: 0, customer_notes: 0,
+            product_options: 0, product_variants: 1, product_images: 0, product_categories: 0, product_attribute_values: 0,
+        },
     },
     data: {
         orders: [{ id: "o-1", order_id: "1001", status: "new", price: 25000 }],
@@ -37,6 +40,11 @@ const backup = {
         customer_tags: [],
         customer_tag_assignments: [],
         customer_notes: [],
+        product_options: [],
+        product_variants: [{ id: "v-1", product_id: "p-1", name: "كبير", stock_quantity: 4 }],
+        product_images: [],
+        product_categories: [],
+        product_attribute_values: [],
     },
 };
 
@@ -80,8 +88,9 @@ describe("Restoring vault files", () => {
         for (const name of ["scheniders_vault_2026-10-01.scheniders", "sync_2026-10-31T01-00-00-000Z.scheniders"]) {
             const restored = await parseVaultFile(new File([bytes], name), KEY);
             expect(restored.data.orders, name).toEqual(oldBackup.data.orders);
-            expect(restored.metadata.counts, name).toEqual({ ...oldBackup.metadata.counts, categories: 0, expenses: 0, customer_tags: 0, customer_tag_assignments: 0, customer_notes: 0 });
+            expect(restored.metadata.counts, name).toEqual({ ...oldBackup.metadata.counts, categories: 0, expenses: 0, customer_tags: 0, customer_tag_assignments: 0, customer_notes: 0, product_options: 0, product_variants: 0, product_images: 0, product_categories: 0, product_attribute_values: 0 });
             expect(restored.data.customer_notes, name).toEqual([]);
+            expect(restored.data.product_variants, name).toEqual([]);
         }
     }, 30_000);
 

@@ -43,6 +43,7 @@ describe("platform provider base URLs (lib/env.ts)", () => {
             WASEET_API_BASE_URL: "https://api.alwaseet-iq.net",
             GEMINI_API_BASE_URL: "https://generativelanguage.googleapis.com",
             ANTHROPIC_API_BASE_URL: "https://api.anthropic.com",
+            AI_GATEWAY_BASE_URL: "https://ai-gateway.vercel.sh",
         });
     });
 
@@ -121,6 +122,22 @@ describe("platform provider clients reach the host from env (against the provide
         const order = await extractOrderFromImage(spend.ticket, Buffer.from("img"), "image/png");
         expect(order.phone).toBe("07700000000");
         expect(paths()).toEqual(["gemini POST /v1beta/models/gemini-3.6-flash:generateContent"]);
+    });
+
+    it.each([
+        ["Vercel AI Gateway", { name: "muse", token: "test-vercel-token" }, "aigateway POST /v1/images/edits"],
+        ["Gemini", { name: "google", key: "test-gemini-key" }, "gemini POST /v1beta/models/gemini-nano-banana-3:generateContent"],
+    ] as const)("%s, for a product photo", async (_, ai, call) => {
+        const { askForPhoto } = await import("./product-photos/ai/provider");
+        const { finishPhoto } = await import("./product-photos/ai/finish");
+        const drawn = await askForPhoto(ai, {
+            prompt: "Make image 1 clean.",
+            pictures: [{ bytes: Buffer.from("img"), type: "image/jpeg" }],
+            shop: "11111111-1111-4111-8111-111111111111",
+        });
+        // The mock draws a product on a plain background, so what the app does with a real picture runs too.
+        await expect(finishPhoto(drawn, "#ece6da")).resolves.toMatchObject({ levelled: true });
+        expect(paths()).toEqual([call]);
     });
 
     it("Anthropic", async () => {

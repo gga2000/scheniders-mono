@@ -6,6 +6,7 @@ import { readSetting, useSettings } from "@/hooks/use-settings";
 import { useTenant, useTenantRow } from "@/hooks/use-tenant";
 import type { TenantRow } from "@/lib/frame-reads";
 import { settingsAttention, type SettingsAttentionItem } from "@/lib/settings-attention";
+import { shownShopWhatsapp } from "@/lib/shop-whatsapp";
 
 export interface StoreSnapshot {
     /** The shop's name as the storefront and WhatsApp chats show it. */
@@ -23,7 +24,7 @@ function snapshotOf(row: TenantRow | null): StoreSnapshot {
         name: identity.name,
         city: row?.city?.trim() || null,
         logoUrl: identity.logoUrl,
-        whatsappNumber: row?.whatsapp?.trim() ?? "",
+        whatsappNumber: shownShopWhatsapp(row?.store_whatsapp, row?.whatsapp),
     };
 }
 

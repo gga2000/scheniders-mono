@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { PhotoQueue, TRY_AGAIN_MS, type PhotoStorage, type WaitingPhoto } from "./queue";
+import { PhotoEditRefused } from "./edit-calls";
+import { PhotoQueue, TRY_AGAIN_MS, type PhotoStorage, type PhotoWork, type WaitingPhoto } from "./queue";
 import { canTakeCode, productForCode, searchShelf, toShelfProduct, type ShelfRow } from "./shelf";
 import { fitInside, framedSquare } from "./shrink";
 import { photosWaitingKey } from "./waiting-key";
@@ -61,7 +62,7 @@ describe("the photo queue", () => {
         const storage: PhotoStorage = { all: async () => [...kept.values()], put: async (p) => void kept.set(p.id, p), remove: async (id) => void kept.delete(id) };
         return { kept, storage };
     };
-    const queueWith = (send: (p: WaitingPhoto) => Promise<void>, storage: PhotoStorage) => new PhotoQueue(send, storage, (run) => run());
+    const queueWith = (send: PhotoWork["send"], storage: PhotoStorage, improve: PhotoWork["improve"] = async () => undefined) => new PhotoQueue({ send, improve }, storage, (run) => run());
     const left = (over: Partial<WaitingPhoto>): WaitingPhoto => ({ ...scope, id: "old", productId: "p", blob, takenAt: 1, held: false, refused: false, ...over });
 
     beforeEach(() => vi.useFakeTimers());
@@ -134,6 +135,77 @@ describe("the photo queue", () => {
         await vi.advanceTimersByTimeAsync(0);
         expect(sent).toEqual(["old"]);
         expect([...kept.keys()]).toEqual(["other", "shop2"]);
+    });
+
+    it("asks for the professional photos once every photo is up, on the background chosen", async () => {
+        const done: string[] = [];
+        const { kept, storage } = inMemory();
+        const queue = queueWith(async (p) => void done.push(`up ${p.productId}`), storage, async (p, { background }) => void done.push(`${p.productId} on ${background}`));
+        const asked: string[] = [];
+        queue.onSent((p) => done.push(`told ${p.productId}`));
+        queue.onAsked((p) => asked.push(p.id));
+        await queue.open(scope);
+        const [a] = await queue.add("a", [blob], { held: true });
+        const [b] = await queue.add("a", [blob], { held: true });
+        await queue.wish(a.id, "sand");
+        await queue.wish(b.id, "white");
+        await queue.wish(b.id, null);
+        await queue.release();
+        // Too late to change it once it is on its way.
+        await queue.wish(a.id, null);
+        await queue.add("c", [blob], { background: "studio" });
+        await vi.advanceTimersByTimeAsync(0);
+        expect(done).toEqual(["up a", "told a", "up a", "told a", "up c", "told c", "a on sand", "c on studio"]);
+        expect(asked).toHaveLength(2);
+        expect(kept.size).toBe(0);
+    });
+
+    it("does not send a photo again when only the asking got no answer, and lets later photos past it", async () => {
+        let line = true;
+        const done: string[] = [];
+        const { kept, storage } = inMemory();
+        const queue = queueWith(async (p) => void done.push(`up ${p.productId}`), storage, async (p) => {
+            if (!line) throw new DOMException("no answer", "TimeoutError");
+            done.push(`ask ${p.productId}`);
+        });
+        await queue.open(scope);
+        line = false;
+        await queue.add("a", [blob], { background: "studio" });
+        await vi.advanceTimersByTimeAsync(0);
+        expect(done).toEqual(["up a"]);
+        expect([...kept.values()]).toMatchObject([{ refused: false, blob: { size: 0 }, pro: { background: "studio", landed: true } }]);
+        await queue.add("b", [blob]);
+        await vi.advanceTimersByTimeAsync(0);
+        expect(done).toEqual(["up a", "up b"]);
+
+        // The app was closed meanwhile: the next visit asks, and sends nothing twice.
+        line = true;
+        const next = queueWith(async (p) => void done.push(`up again ${p.productId}`), storage, async (p) => void done.push(`ask ${p.productId}`));
+        await next.open(scope);
+        await vi.advanceTimersByTimeAsync(0);
+        expect(done).toEqual(["up a", "up b", "ask a"]);
+        expect(kept.size).toBe(0);
+    });
+
+    it("never makes a photo look refused because no professional one is made of it", async () => {
+        const logged = vi.spyOn(console, "error").mockImplementation(() => undefined);
+        const answers: Record<string, Error> = { a: new PhotoEditRefused("month"), b: new Error("HTTP 500") };
+        const { kept, storage } = inMemory();
+        const queue = queueWith(async () => undefined, storage, async (p) => {
+            if (answers[p.productId]) throw answers[p.productId];
+        });
+        await queue.open(scope);
+        for (const product of ["a", "b", "c"]) await queue.add(product, [blob], { background: "studio" });
+        await vi.advanceTimersByTimeAsync(0);
+        expect(queue.snapshot()).toMatchObject([
+            { productId: "a", refused: false, pro: { refused: "month" } },
+            { productId: "b", refused: false, pro: { refused: "error" } },
+        ]);
+        expect(logged).toHaveBeenCalledTimes(1);
+        // Nothing is left to send, only something to read: no page has to load the queue for it.
+        expect(window.localStorage.getItem(photosWaitingKey(scope))).toBeNull();
+        for (const { id } of queue.snapshot()) await queue.drop(id);
+        expect(kept.size).toBe(0);
     });
 
     it("keeps none of a set the phone has no room for", async () => {

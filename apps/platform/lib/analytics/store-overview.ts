@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { pctChange } from "@/lib/analytics/dashboard-bento";
+import { formatIQD } from "@/lib/utils";
 import { PERIOD_DAYS, type DateRangeKey } from "@/lib/analytics/dashboard-calculations";
 
 // get_store_overview returns jsonb, so the generated types say only `Json`.
@@ -17,6 +18,20 @@ export type StoreOverviewRaw = z.infer<typeof storeOverviewSchema>;
 export type OverviewMetricKey = "visitors" | "orders" | "sales" | "conversion" | "aov" | "epc";
 
 export const OVERVIEW_METRICS: readonly OverviewMetricKey[] = ["visitors", "orders", "sales", "conversion", "aov", "epc"];
+
+/** The figures the eye hides. */
+export const OVERVIEW_MONEY: ReadonlySet<OverviewMetricKey> = new Set(["sales", "aov", "epc"]);
+
+const whole = (n: number) => Math.round(n).toLocaleString("en-US");
+/** How each figure reads. */
+export const OVERVIEW_FORMAT: Record<OverviewMetricKey, (n: number) => string> = {
+    visitors: whole,
+    orders: whole,
+    sales: formatIQD,
+    conversion: (n) => `${n.toFixed(2)}%`,
+    aov: formatIQD,
+    epc: formatIQD,
+};
 
 /** The Baghdad days `get_store_overview` returns at most, and the dashboard reads. */
 export const STORE_OVERVIEW_MAX_DAYS = 60;
