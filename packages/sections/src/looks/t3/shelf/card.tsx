@@ -6,13 +6,13 @@ import { cardName } from "../../../helpers/product-name";
 import { readsRtl } from "../../../helpers/reading";
 import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
-import { CardBuy, LookPrice, LowStock, ProductPhoto, cardLine, productHref } from "../shared";
+import { CardBuy, LookPrice, LowStock, PHOTO_EDGE, ProductPhoto, cardLine, productHref } from "../shared";
 
 function ShelfCard({ product, locale, priority, lowStockThreshold }: LookCardProps) {
   const line = cardLine(product);
   return (
     <article className={cn("flex flex-col", readsRtl(locale) ? "text-right [direction:rtl]" : "text-left")}>
-      <StoreLink href={productHref(product)} aria-label={product.name} className="group relative block aspect-square overflow-hidden rounded-[1.25rem] bg-bk-surface-alt lg:rounded-3xl">
+      <StoreLink href={productHref(product)} aria-label={product.name} className={cn("group relative block aspect-square overflow-hidden rounded-[1.25rem] bg-bk-surface-alt lg:rounded-3xl", PHOTO_EDGE)}>
         <ProductPhoto product={product} priority={priority} sizes="(min-width:1024px) 300px, 50vw" className="transition-transform duration-500 group-hover:scale-[1.03] motion-reduce:transition-none" />
       </StoreLink>
       <StoreLink href={productHref(product)} className="mt-3 flex flex-1 flex-col">

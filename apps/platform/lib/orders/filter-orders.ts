@@ -24,12 +24,12 @@ export interface FilterOrdersOptions {
 
 /**
  * Whether the merchant has narrowed the list beyond its period and status tab:
- * a city, product or payment pick in the «فلتر» panel, a priority, or an ad
+ * a city, product, payment or code pick in the «فلتر» panel, a priority, or an ad
  * channel or campaign. Lights the «فلتر» button. The period is left out on
  * purpose: it has its own button, so on the default «اليوم» the button is plain.
  */
-export function hasNarrowingFilters(f: Pick<OrderFilters, "city" | "product" | "paymentStatus" | "priority" | "adChannel" | "adCampaign">): boolean {
-    return !!(f.city || f.product || f.paymentStatus || f.priority || f.adChannel || f.adCampaign);
+export function hasNarrowingFilters(f: Pick<OrderFilters, "city" | "product" | "paymentStatus" | "priority" | "adChannel" | "adCampaign" | "offerCode">): boolean {
+    return !!(f.city || f.product || f.paymentStatus || f.priority || f.adChannel || f.adCampaign || f.offerCode);
 }
 
 function needsReview(order: Order): boolean {

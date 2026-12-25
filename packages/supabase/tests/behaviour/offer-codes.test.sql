@@ -194,6 +194,12 @@ SELECT pg_temp.eq((SELECT string_agg(concat_ws('|', flag, n, of_total, phone), '
                   'phone|3|07714000000;refused|5|13', 'refused orders and a repeated phone');
 SELECT pg_temp.eq((SELECT string_agg(flag, ';') FROM public.offer_code_flags(:'A') WHERE code_id = :'CSARA'), 'own', 'her own order');
 
+-- The mark on the order card says what the creators page says. ------------------------------------
+SELECT pg_temp.eq((SELECT count(*) FROM jsonb_array_elements(public.order_code_marks(:'A'))),
+                  (SELECT count(*) FROM public.offer_code_orders(:'A')), 'one mark per order with a code');
+SELECT pg_temp.eq((SELECT coalesce(sum((m->>'commission')::numeric), 0) FROM jsonb_array_elements(public.order_code_marks(:'A')) m WHERE m->>'partner_id' = :'OMAR' AND m->>'outcome' = 'delivered'),
+                  (SELECT earned FROM public.partner_balances(:'A') WHERE partner_id = :'OMAR'), 'the marks add up to what he earned');
+SELECT pg_temp.eq((SELECT count(*) FROM jsonb_array_elements(public.order_code_marks(:'A')) m WHERE m->>'code' IS NULL), 0::bigint, 'every mark names its code');
 -- The store's server is the service role: it reads the codes and places the
 -- order, and it is no member, so the merchant's pages refuse it. ------------------------
 BEGIN;
@@ -210,6 +216,7 @@ SELECT pg_temp.eq((SELECT commission FROM public.offer_code_orders(:'A') WHERE p
 SET LOCAL test.member_of = '';
 SET LOCAL test.can = '';
 SELECT pg_temp.refused($$SELECT public.offer_code_stats('00000000-0000-4000-8000-0000000000a1')$$);
+SELECT pg_temp.refused($$SELECT public.order_code_marks('00000000-0000-4000-8000-0000000000a1')$$);
 SELECT pg_temp.refused($$SELECT public.offer_limit_counts('00000000-0000-4000-8000-0000000000a1')$$);
 SELECT pg_temp.refused($$SELECT public.offer_code_flags('00000000-0000-4000-8000-0000000000a1')$$);
 SELECT pg_temp.refused($$SELECT public.partner_balances('00000000-0000-4000-8000-0000000000a1')$$);
@@ -255,7 +262,13 @@ DO $$ BEGIN UPDATE public.offer_codes SET code = 'other'; RAISE EXCEPTION 'FAIL 
 EXCEPTION WHEN insufficient_privilege THEN NULL; END $$;
 DO $$ BEGIN INSERT INTO public.offer_codes (tenant_id, code) VALUES ('00000000-0000-4000-8000-0000000000a1', 'Sara'); RAISE EXCEPTION 'FAIL same code twice';
 EXCEPTION WHEN unique_violation THEN NULL; END $$;
+SELECT pg_temp.eq((SELECT count(*) FROM jsonb_array_elements(public.order_code_marks(:'A')) m WHERE m->>'code' IS NOT NULL) > 0, true, 'staff see the code');
+SELECT pg_temp.eq((SELECT count(*) FROM jsonb_array_elements(public.order_code_marks(:'A')) m
+                    WHERE coalesce(m->>'partner_id', m->>'partner_name', m->>'commission') IS NOT NULL OR (m->>'own_order')::boolean), 0::bigint, 'and no creator or commission');
 SELECT set_config('test.member_of', :'B', false);
+SELECT pg_temp.eq(public.order_code_marks(:'B'), '[]'::jsonb, 'a shop with no codes has no marks');
+DO $$ BEGIN PERFORM public.order_code_marks('00000000-0000-4000-8000-0000000000a1'); RAISE EXCEPTION 'FAIL marks leaked';
+EXCEPTION WHEN insufficient_privilege THEN NULL; END $$;
 SELECT pg_temp.eq((SELECT count(*) FROM public.offer_codes), 0::bigint, 'another shop sees no codes');
 DO $$ BEGIN INSERT INTO public.offer_codes (tenant_id, code, offer_id) VALUES ('00000000-0000-4000-8000-0000000000b2', 'steal', '30000000-0000-4000-8000-000000000001'); RAISE EXCEPTION 'FAIL linked to another shop';
 EXCEPTION WHEN insufficient_privilege THEN NULL; END $$;

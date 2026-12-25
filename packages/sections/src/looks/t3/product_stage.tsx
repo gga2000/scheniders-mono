@@ -46,11 +46,11 @@ const defaultProps: Props = {
 
 /** How each scene sets its words. */
 const PLATE: Record<Scene, { name: string; price: string }> = {
-  sky: { name: "text-[2.1rem] font-semibold leading-[1.25] lg:text-5xl", price: "text-2xl font-medium" },
-  museum: { name: "text-[2.6rem] font-semibold leading-[1.3] lg:text-6xl", price: "text-2xl" },
+  sky: { name: "text-[2.1rem] font-semibold leading-[1.25] lg:text-5xl lg:leading-[1.25]", price: "text-2xl font-medium" },
+  museum: { name: "text-[2.6rem] font-semibold leading-[1.3] lg:text-6xl lg:leading-[1.3]", price: "text-2xl" },
   counter: { name: "text-[1.8rem] font-bold leading-[1.3] lg:text-[2.75rem]", price: "text-[1.9rem] font-bold" },
   patchwork: { name: "text-[2.1rem] font-bold leading-[1.4] lg:text-5xl lg:leading-[1.35]", price: "text-2xl font-semibold" },
-  toy_box: { name: "text-[2.4rem] font-bold leading-[1.15] lg:text-6xl", price: "text-[1.8rem] font-bold" },
+  toy_box: { name: "text-[2.4rem] font-bold leading-[1.15] lg:text-6xl lg:leading-[1.2]", price: "text-[1.8rem] font-bold" },
 };
 
 /** The shared buy box with its hard outlines off: the counter is a soft

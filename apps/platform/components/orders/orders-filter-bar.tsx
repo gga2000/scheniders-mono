@@ -25,6 +25,7 @@ import { StickyFilterBar } from "@/components/orders/sticky-filter-bar";
 import { PrimeQueueChips } from "@/components/orders/prime-queue-chips";
 import { AdChannelFilter } from "@/components/orders/ad-channel-filter";
 import { AdCampaignFilter } from "@/components/orders/ad-campaign-filter";
+import { OrderCodeFilter } from "@/components/orders/order-code-filter";
 import { LeadQualityStrip } from "@/components/orders/lead-quality-strip";
 import { StuckTransitChip } from "@/components/orders/stuck-transit-chip";
 import { ScheduledLaterChip } from "@/components/orders/scheduled-later-chip";
@@ -133,6 +134,8 @@ export function OrdersFilterBar({
         adChannelSummary,
         adCampaignSummary,
         adCampaignQuality,
+        codeSummary,
+        pickedCode,
         filterPresets,
         saveFilterPreset,
         loadFilterPreset,
@@ -367,6 +370,17 @@ export function OrdersFilterBar({
                                                         <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted pointer-events-none" />
                                                     </div>
                                                 </div>
+
+                                                {/* Code, link or creator: only for a shop whose orders carry one. */}
+                                                {codeSummary && (
+                                                    <OrderCodeFilter
+                                                        summary={codeSummary}
+                                                        selected={filters.offerCode}
+                                                        selectedName={pickedCode}
+                                                        onSelect={(pick) => setFilters({ ...filters, offerCode: pick })}
+                                                        countsHidden={countsHidden}
+                                                    />
+                                                )}
                                             </div>
                                             {/* Filter Actions Row */}
                                             <div className="flex flex-wrap items-center gap-3">

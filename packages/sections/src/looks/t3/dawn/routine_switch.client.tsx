@@ -6,7 +6,7 @@ import { formatPieces, formatPrice } from "../../../helpers/format";
 import { readsRtl } from "../../../helpers/reading";
 import { StoreLink } from "../../../helpers/store-context";
 import { cn, PRESSABLE } from "../../../helpers/utils";
-import { FillPhoto, LookPrice, ScenePhoto, say, type SlimProduct } from "../shared";
+import { FillPhoto, LookPrice, PHOTO_EDGE, ScenePhoto, say, type SlimProduct } from "../shared";
 import { useAddProducts } from "../use-add";
 
 export interface Routine {
@@ -15,6 +15,8 @@ export interface Routine {
   heading: string;
   sub: string;
   steps: (SlimProduct & { step: string })[];
+  /** The steps really follow each other; if not, they are just products. */
+  ordered: boolean;
 }
 
 /** On the store's root while the evening shows; the look's skin reads it. */
@@ -129,7 +131,7 @@ export function RoutineSwitchClient({
       {now.steps.length > 0 && (
         <div className="mx-auto max-w-[80rem] pb-12 pt-10 lg:px-8 lg:pb-24 lg:pt-20">
           <h2 className={cn("mb-5 px-5 font-bk-display text-2xl font-semibold lg:mb-8 lg:px-0 lg:text-4xl", rtl ? "text-right" : "text-left")}>
-            {dusk ? say(locale, "خطوات المسا بالترتيب", "Your evening, step by step") : say(locale, "خطوات الصبح بالترتيب", "Your morning, step by step")}
+            {!now.ordered ? say(locale, "ابدي من هنا", "Start here") : dusk ? say(locale, "خطوات المسا بالترتيب", "Your evening, step by step") : say(locale, "خطوات الصبح بالترتيب", "Your morning, step by step")}
           </h2>
           <ol
             key={dusk ? "e" : "m"}
@@ -141,14 +143,16 @@ export function RoutineSwitchClient({
             {now.steps.map((s, i) => (
               <li key={s.id} className="w-[43vw] max-w-[15rem] shrink-0 snap-start lg:w-auto lg:max-w-none">
                 <StoreLink href={s.href} className={cn("group block", PRESSABLE)}>
-                  <span className="relative block aspect-[5/6] overflow-hidden rounded-2xl bg-bk-surface-alt">
+                  <span className={cn("relative block aspect-[5/6] overflow-hidden rounded-2xl bg-bk-surface-alt", PHOTO_EDGE)}>
                     {s.image && <FillPhoto src={s.image} alt={s.name} sizes="(min-width:1024px) 300px, 43vw" className="transition-transform duration-700 group-hover:scale-[1.03] motion-reduce:transition-none" />}
                   </span>
                   <span className={cn("mt-3 block", rtl ? "text-right" : "text-left")}>
-                    <span className="flex items-baseline gap-1.5 text-sm text-bk-ink-soft">
-                      <span className="tabular-nums">{i + 1}</span>
-                      {s.step}
-                    </span>
+                    {now.ordered && (
+                      <span className="flex items-baseline gap-1.5 text-sm text-bk-ink-soft">
+                        <span className="tabular-nums">{i + 1}</span>
+                        {s.step}
+                      </span>
+                    )}
                     <span className="mt-0.5 block font-medium leading-snug">{s.name}</span>
                   </span>
                   <LookPrice product={{ price: s.price, compare_at_price: s.compare }} locale={locale} className="mt-1 text-[0.95rem]" />
@@ -156,7 +160,7 @@ export function RoutineSwitchClient({
               </li>
             ))}
           </ol>
-          {quick.length >= 2 && (
+          {now.ordered && quick.length >= 2 && (
             <div className="mt-7 px-5 lg:mt-10 lg:flex lg:justify-center lg:px-0">
               <button
                 type="button"
