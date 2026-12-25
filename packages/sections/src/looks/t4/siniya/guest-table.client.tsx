@@ -93,7 +93,7 @@ export function GuestTableClient({
             <span>{item.image && <Photo src={item.image} alt="" sizes="(max-width: 899px) 33vw, 14rem" />}</span>
           </button>
         ))}
-        <div className="t4gt-bill" role="status">
+        <div className="t4gt-bill" role="status" style={{ "--digits": total.amount.length } as CSSProperties}>
           {plates.length > 0 ? (
             <>
               <bdi>{total.amount}</bdi>

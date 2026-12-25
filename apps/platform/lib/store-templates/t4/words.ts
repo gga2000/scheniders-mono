@@ -70,3 +70,4 @@ export const ORDER_FAQ: PackFaqItem[] = [
 
 export const MAY_LIKE: I18nString = { ar: "ممكن يعجبك", en: "You may also like", ku: "لەوانەیە بەدڵت بێت" };
 export const ADD_TO_CART: I18nString = { ar: "ضيف للسلة", en: "Add to cart", ku: "بخە ناو سەبەتە" };
+export const ORDER_WHATSAPP: I18nString = { ar: "اطلب عبر واتساب", en: "Order on WhatsApp", ku: "بە واتسئاپ داوا بکە" };

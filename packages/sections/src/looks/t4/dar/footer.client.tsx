@@ -5,6 +5,7 @@ import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
 import { FooterExtras } from "../shell/footer-extras";
 import { footerData } from "../shell/footer-data";
+import { ShopName } from "../shell/shop-name";
 import { t4String } from "../shell/strings";
 import { HouseLine } from "./house-line";
 
@@ -14,7 +15,7 @@ export function DarFooter(props: LookFooterProps) {
   return (
     <footer className={cn("t4d-foot", f.rtl && "[direction:rtl]")}>
       <div className="t4d-foot-in">
-        <p>{f.tagline || f.name}</p>
+        <ShopName as="p" place="foot" name={f.tagline || f.name} />
         <div className="t4d-foot-cols">
           {f.columns.map((col) => (
             <div key={col.heading}>

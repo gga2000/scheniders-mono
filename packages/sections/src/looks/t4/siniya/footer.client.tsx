@@ -5,6 +5,7 @@ import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
 import { FooterExtras } from "../shell/footer-extras";
 import { footerData } from "../shell/footer-data";
+import { ShopName } from "../shell/shop-name";
 import { t4String } from "../shell/strings";
 
 /** A scalloped paper doily with the shop's name as large as it goes. */
@@ -12,7 +13,7 @@ export function SiniyaFooter(props: LookFooterProps) {
   const f = footerData(props);
   return (
     <footer className={cn("t4s-foot", f.rtl && "[direction:rtl]")}>
-      <p className="t4s-foot-name">{f.name}</p>
+      <ShopName as="p" place="foot" name={f.name} />
       {f.tagline && <p className="t4s-foot-tag">{f.tagline}</p>}
       <nav className="t4s-foot-links">
         {f.columns.flatMap((c) => c.links).map((l) => (

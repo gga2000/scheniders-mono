@@ -5,6 +5,7 @@ import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
 import { FooterExtras } from "../shell/footer-extras";
 import { footerData } from "../shell/footer-data";
+import { ShopName } from "../shell/shop-name";
 import { t4String } from "../shell/strings";
 import { Bow } from "./bow";
 
@@ -16,7 +17,7 @@ export function WardaFooter(props: LookFooterProps) {
       <div className="t4w-foot-band" aria-hidden="true" />
       <Bow className="t4w-foot-bow" />
       <div className="t4w-foot-in">
-        <p className="t4w-foot-name">{f.name}</p>
+        <ShopName as="p" place="foot" name={f.name} />
         {f.tagline && <p className="t4w-foot-tag">{f.tagline}</p>}
         <div className="t4w-foot-cols">
           {f.columns.map((col) => (

@@ -3,7 +3,7 @@ export const GUEST_TABLE_CSS = `
 .t4gt-words{padding-inline:1.25rem;text-align:center}
 .t4gt h2{font-family:var(--bk-font-display);font-weight:800;font-size:clamp(3rem,14vw,6.5rem);line-height:1.08;text-wrap:balance}
 .t4gt-words p{margin:.6rem auto 0;max-width:26rem;font-size:1.0625rem;font-weight:500;line-height:1.75;text-wrap:balance}
-.t4gt-table{position:relative;width:min(100% - .5rem,40rem);aspect-ratio:1;margin:1rem auto 0}
+.t4gt-table{container-type:inline-size;position:relative;width:min(100% - .5rem,40rem);aspect-ratio:1;margin:1rem auto 0}
 .t4gt-cloth{position:absolute;inset:-2%;width:104%;height:104%;color:var(--bk-surface-alt);filter:drop-shadow(0 1rem 1.2rem color-mix(in srgb,var(--bk-primary) 35%,transparent))}
 .t4gt-plate{position:absolute;top:50%;left:50%;width:var(--plate);aspect-ratio:1;translate:-50% -50%;transform:rotate(var(--a)) translateY(var(--ring));transition:transform .7s cubic-bezier(.2,.8,.2,1),width .5s cubic-bezier(.2,.8,.2,1)}
 .t4gt-plate span{position:absolute;inset:0;border-radius:50%;overflow:hidden;background:var(--bk-surface);box-shadow:0 .8rem 1rem -.5rem color-mix(in srgb,var(--bk-primary) 60%,transparent);animation:t4gt-serve .55s cubic-bezier(.2,.9,.3,1)}
@@ -11,7 +11,7 @@ export const GUEST_TABLE_CSS = `
 .t4gt-free{border-radius:50%;background:radial-gradient(closest-side,var(--bk-surface-alt) 0 62%,color-mix(in srgb,var(--bk-primary) 13%,var(--bk-surface-alt)) 64%,color-mix(in srgb,white 62%,var(--bk-surface-alt)) 68% 100%);box-shadow:0 .5rem .8rem -.4rem color-mix(in srgb,var(--bk-primary) 45%,transparent)}
 .t4gt-plate:active span{scale:.94}
 .t4gt-bill{position:absolute;top:50%;left:50%;translate:-50% -50%;display:grid;place-content:center;justify-items:center;width:31%;aspect-ratio:1;border-radius:50%;background:var(--bk-primary);color:var(--bk-secondary);text-align:center;font-family:var(--bk-font-display);font-weight:800}
-.t4gt-bill bdi{font-size:clamp(1.6rem,7.6vw,3.1rem);line-height:1;font-variant-numeric:tabular-nums}
+.t4gt-bill bdi{font-size:min(8cqw,calc(25cqw/(var(--digits)*.56)));line-height:1;font-variant-numeric:tabular-nums}
 .t4gt-bill small{font-size:.9375rem;font-weight:700;margin-top:.2rem}
 .t4gt-bill span{font-size:clamp(1rem,4.4vw,1.6rem);line-height:1.25;padding:.75rem;text-wrap:balance}
 .t4gt-side{margin-top:1.5rem;min-width:0}

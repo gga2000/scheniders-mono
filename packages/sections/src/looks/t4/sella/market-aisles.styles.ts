@@ -15,6 +15,7 @@ export const AISLES_CSS = `
 .t4ai-row{position:relative;display:flex;gap:.75rem;overflow-x:auto;scroll-snap-type:x proximity;scroll-padding-inline:1.25rem;padding-inline:1.25rem;scrollbar-width:none}
 .t4ai-row::-webkit-scrollbar{display:none}
 .t4ai-row>*{flex:0 0 41vw;max-width:12rem;height:auto;scroll-snap-align:start}
+.t4ai-row .t4m-card h3 a{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 .t4ai-plain .t4ai-name{position:static;padding-bottom:1.25rem}
 .t4ai-plain .t4ai-row>*{flex-basis:62vw;max-width:17rem}
 @media (min-height:38rem){.t4ai-room{position:sticky;top:0;min-height:100svh}.t4ai-plain{justify-content:center}}
@@ -29,10 +30,11 @@ export const AISLES_CSS = `
 .t4ai-goods{--edge:max(2.5rem,calc((100vw - 84rem)/2));position:relative;min-width:0;padding:6.5rem 0 3rem;padding-inline-start:var(--edge)}
 .t4ai-name{position:static;padding:0}
 .t4ai-name h2{font-size:clamp(4rem,7vw,8rem);line-height:1.1}
-.t4ai-row{display:grid;grid-template-columns:repeat(3,1fr);gap:1.25rem;margin-top:1.75rem;padding:0;overflow:visible}
+.t4ai-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.25rem;margin-top:1.75rem;padding:0;overflow:visible}
 .t4ai-row>*{max-width:none}
 .t4ai-row>:nth-child(n+4){display:none}
 .t4ai-row .t4m-price{font-size:clamp(1.5rem,1.9vw,2rem)}
 .t4ai-plain{grid-template-columns:1fr}.t4ai-plain .t4ai-goods{padding-inline-end:var(--edge)}
+.t4ai-plain .t4ai-row{grid-template-columns:repeat(4,minmax(0,1fr))}.t4ai-plain .t4ai-row>*{max-width:none}.t4ai-plain .t4ai-row>:nth-child(4){display:flex}
 }
 `;

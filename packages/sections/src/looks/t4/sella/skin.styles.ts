@@ -27,9 +27,9 @@ const PANEL = `${S} :is([data-receipt-soft],[data-section-type=checkout_order_su
 const CART_CSS = `
 ${S} [data-section-type=cart_line_items] ul{border:0;background:none;padding-inline:0}
 ${S} [data-section-type=cart_line_items] li>div{gap:1rem;padding-block:1rem}
-${S} [data-section-type=cart_line_items] li>div>div:first-child{width:5.75rem;height:5.75rem;border-radius:1.35rem}
+${S} [data-section-type=cart_line_items] li>div>div:first-child{width:min(5.75rem,23.5vw);height:min(5.75rem,23.5vw);border-radius:1.35rem}
 ${S} [data-section-type=cart_line_items] [data-cart-line-name]{font-weight:600;font-size:1.0625rem}
-${S} [data-section-type=cart_line_items] [data-cart-line-name]+p{font-weight:900;font-size:1.5rem;line-height:1.35}
+${S} [data-section-type=cart_line_items] [data-cart-line-name]~p:last-child{font-weight:900;font-size:clamp(1.05rem,5.2vw,1.35rem);line-height:1.3}
 ${S} [data-section-type=cart_line_items] [role=group]{border:0;background:var(--bk-surface-alt)}
 ${S} [data-section-type=cart_line_items] li>div>div:last-child{align-items:center;gap:0}
 ${S} [data-section-type=cart_line_items] li>div>div:last-child>button{font-size:.9375rem}
@@ -38,7 +38,9 @@ ${PANEL}{border:0;background:var(--bk-surface-alt);padding:.6rem 1.25rem}
 ${PANEL} span{font-size:1rem}
 ${PANEL} li>div>div:first-child{width:3.75rem;height:3.75rem;border-radius:1rem}
 ${PANEL} li p:first-child{font-size:1.0625rem}
-${PANEL}>div:last-child span:last-child{font-size:1.9rem;font-weight:900;line-height:1.3}
+${PANEL}>div:last-child span:last-child{font-size:1.25rem;font-weight:900;line-height:1.3}
+${PANEL}>div:last-child>span:last-child{font-size:min(1.9rem,7.8vw)}
+${PANEL}>div:last-child{flex-wrap:wrap;justify-content:space-between}
 ${S} [data-section-type=trust_strip] li{background:none;padding-inline:.25rem}
 ${S} [data-section-type=trust_strip] li span{font-size:.9375rem}
 ${S} [data-section-type=trust_strip] li [aria-hidden]{font-size:1.5rem;color:var(--bk-primary)}
@@ -60,21 +62,16 @@ ${CART_CSS}${LIST_CSS}${S} [data-brand-story=plain]>div:has(>img){border-radius:
 ${S} [data-section-type=pdp_gallery] section{padding:0}
 ${S} [data-section-type=pdp_gallery] .bento-card{border:0!important;border-radius:0 0 2.25rem 2.25rem!important;background:none!important}
 ${S} [data-section-type=pdp_gallery] .bento-card img{object-fit:cover!important}
-${S} [data-section-type=pdp_info_block] h1{font-weight:900;font-size:clamp(2.4rem,11vw,3.5rem);line-height:1.2}
+${S} [data-section-type=pdp_info_block] h1{font-weight:900;--t4-name:clamp(2.4rem,11vw,3.5rem);line-height:1.2}
 ${S} [data-section-type=pdp_info_block] bdi{font-family:var(--bk-font-display);font-weight:900}
 ${S} [data-section-type=pdp_add_to_cart] button{border-color:transparent!important}
-${S} [data-section-type=pdp_add_to_cart] section>div>div{flex-direction:row;align-items:stretch;gap:.6rem}
-${S}${RTL} [data-section-type=pdp_add_to_cart] section>div>div{flex-direction:row-reverse}
-${S} [data-section-type=pdp_add_to_cart] section>div>div>div{flex:none}
-${S} [data-section-type=pdp_add_to_cart] section>div>div>div>span{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
-${S} [data-section-type=pdp_add_to_cart] section>div>div>div>div{border:0!important;box-shadow:none!important;height:100%}
-${S} [data-section-type=pdp_add_to_cart] section>div>div>button{flex:1;min-width:0;min-height:3.9rem;padding-inline:1rem}
+${S} [data-section-type=pdp_add_to_cart] section>div>div>div>div{border:0!important;box-shadow:none!important}
 @media (max-width:1023px){${S}:has([data-section-type=pdp_info_block]) :is(div:has(>[data-section-type=pdp_gallery])){margin-top:-4.2rem}}
 @media (min-width:1024px){
 ${photoToEdge(S)}
 ${S}${PDP}>main>div:has(>[data-section-type=pdp_gallery]){margin-top:-5.25rem}
 ${S} [data-section-type=pdp_gallery] .bento-card{border-radius:0!important;max-width:none!important;aspect-ratio:auto!important;height:min(100svh,60rem)}
 ${S}${PDP}>main>div:has(>[data-section-type=pdp_info_block]){padding-top:clamp(3rem,13svh,8rem)}
-${S} [data-section-type=pdp_info_block] h1{font-size:4rem;line-height:1.15}
+${S} [data-section-type=pdp_info_block] h1{--t4-name:4rem;line-height:1.15}
 }
 `;

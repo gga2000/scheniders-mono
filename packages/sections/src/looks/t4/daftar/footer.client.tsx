@@ -5,6 +5,7 @@ import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
 import { FooterExtras } from "../shell/footer-extras";
 import { footerData } from "../shell/footer-data";
+import { ShopName } from "../shell/shop-name";
 import { t4String } from "../shell/strings";
 
 /** Night over the paper city: the name large, what the shop is, how to reach
@@ -14,7 +15,7 @@ export function DaftarFooter(props: LookFooterProps) {
   return (
     <footer className={cn("t4n-foot", f.rtl && "[direction:rtl]")}>
       <div className="t4n-foot-in">
-        <h2>{f.name}</h2>
+        <ShopName as="h2" place="foot" name={f.name} />
         {f.tagline && <p className="t4n-foot-say">{f.tagline}</p>}
         <div className="t4n-foot-lines">
           <p>{t4String("on_delivery", f.locale)}</p>

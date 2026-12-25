@@ -7,7 +7,7 @@ import type { StoreTemplate } from "../types";
 import type { ContentPack } from "../content-packs/types";
 import { trustIcon } from "../content-packs";
 import { commercePages, makeSectionFactory, storyPages, type SectionFactory } from "../common";
-import { ADD_TO_CART, FAQ, MAY_LIKE, ORDER_FAQ, POLICIES, TRUST } from "./words";
+import { ADD_TO_CART, FAQ, MAY_LIKE, ORDER_FAQ, ORDER_WHATSAPP, POLICIES, TRUST } from "./words";
 
 export interface T4Look {
     id: string;
@@ -113,7 +113,12 @@ export function buildT4(look: T4Look): StoreTemplate {
                 }),
                 s("pdp_info_block", { layout: "calm", show_stock_urgency: false, show_5_star_rating: false, show_sku: false }),
                 s("pdp_variants", { layout: "axes" }),
-                s("pdp_add_to_cart", { primary_label_i18n: ADD_TO_CART, show_quantity_picker: true, sticky_on_mobile: true }),
+                s("pdp_add_to_cart", {
+                    primary_label_i18n: ADD_TO_CART,
+                    whatsapp_label_i18n: ORDER_WHATSAPP,
+                    show_quantity_picker: true,
+                    sticky_on_mobile: true,
+                }),
                 ...(look.productExtras?.(s) ?? []),
                 s("accordion_richtext", {
                     layout: "quiet",

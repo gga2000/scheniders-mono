@@ -10,7 +10,7 @@ const STRINGS = {
   remove_line: { ar: "شيل السطر", en: "Remove this line", ku: "ئەم دێڕە لاببە" },
   add_line: { ar: "ضيف للقائمة", en: "Add to the list", ku: "بۆ لیستەکە زیاد بکە" },
   choose: { ar: "اختار", en: "Choose", ku: "هەڵبژێرە" },
-  whatsapp: { ar: "راسلنا واتساب", en: "WhatsApp us", ku: "واتساپمان بۆ بنێرە" },
+  whatsapp: { ar: "راسلنا واتساب", en: "WhatsApp us", ku: "لە واتسئاپ نامەمان بۆ بنێرە" },
   room_plan: { ar: "خريطة البيت", en: "House plan", ku: "نەخشەی ماڵ" },
   wall_width: { ar: "عرض الحايط", en: "Wall width", ku: "پانیی دیوار" },
   wall_colour: { ar: "لون الحايط", en: "Wall colour", ku: "ڕەنگی دیوار" },

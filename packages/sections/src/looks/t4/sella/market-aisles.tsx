@@ -4,8 +4,8 @@
 // Every category is a room of one colour: its goods photographed on that
 // colour, its name large above them and what it sells in a row below. The
 // rooms are as tall as the screen and each slides over the last as the
-// page moves. A photo is used only for a category its words name; one
-// without a photo gets its products larger instead.
+// page moves. A photo is used once, for a category its words name; one
+// without a photo gets a wall of its own colour and its products larger.
 // =====================================================================
 
 import type { CSSProperties } from "react";
@@ -63,12 +63,12 @@ function MarketAislesRender({ props, ctx }: { props: Props; ctx: SectionRenderCo
     <section className={cn("t4ai", rtl && "[direction:rtl]")} data-rtl={rtl || undefined}>
       <LookStyle id="sella-card" css={SELLA_CARD_CSS} />
       <LookStyle id="aisles" css={AISLES_CSS} />
-      {aisles.map(({ key, name, href, products, scene }) => (
+      {aisles.map(({ key, name, href, products, scene, wall }) => (
         <div
           key={key}
           className={cn("t4ai-room", !scene && "t4ai-plain", scene?.wide_image_url && "t4ai-full")}
-          data-text={scene?.text}
-          style={scene ? ({ "--tone": scene.tone } as CSSProperties) : undefined}
+          data-text={wall?.text}
+          style={wall ? ({ "--tone": wall.tone } as CSSProperties) : undefined}
         >
           {scene && (
             <div className="t4ai-photo">

@@ -16,8 +16,10 @@ export function SiniyaCard({ product, locale, priority }: LookCardProps) {
         <div className="t4s-disc">
           {t.image && <Photo src={t.image} alt="" priority={priority} sizes="(max-width: 899px) 50vw, 25vw" />}
         </div>
-        <div className="t4s-flag">
-          <Price price={t.price} compareAt={t.compareAt} locale={locale} />
+        <div className="t4s-mast">
+          <div className="t4s-flag">
+            <Price price={t.price} compareAt={t.compareAt} locale={locale} />
+          </div>
         </div>
         <CardAction product={product} tile={t} locale={locale} className="t4s-act" />
       </div>

@@ -22,6 +22,7 @@ import { LookStyle } from "../shell/look-style";
 import { Photo } from "../shell/photo";
 import { DaftarCard } from "./card";
 import { DAFTAR_CARD_CSS } from "./card.styles";
+import { WorldName } from "./world-name";
 import { WorldPagesClient } from "./world-pages.lazy";
 import { WORLD_PAGES_CSS } from "./world-pages.styles";
 import { WORLDS, worldsOf } from "./worlds";
@@ -65,7 +66,7 @@ function WorldPagesRender({ props, ctx }: { props: Props; ctx: SectionRenderCont
       world: (
         <div className="t4wp-page t4wp-world" {...page}>
           {scene?.image_url && <Photo src={scene.image_url} alt="" sizes="(orientation: portrait) 100vw, 60vw" />}
-          {name && <h2>{name}</h2>}
+          {name && <WorldName as="h2" name={name} />}
         </div>
       ),
       goods: (

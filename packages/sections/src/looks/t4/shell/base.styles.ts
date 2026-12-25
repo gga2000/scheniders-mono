@@ -3,6 +3,7 @@ export const T4_ROOT = "[data-store-root]:has(:is(.t4d-head,.t4s-head,.t4m-head,
 /** Added to a selector on that root: the page reads from the right. The
  *  header says so, because `<html lang>` is only right once the page wakes. */
 export const RTL = ":has([data-t4-rtl])";
+const CART_LINE = "[data-section-type=cart_line_items] li>div:has(>div>[data-cart-line-name])";
 
 // `data-own-focus`: the line or box around that field lights up instead.
 // The body grows by a floating bar's height and is not the shop's colour, so
@@ -17,6 +18,13 @@ export const RTL = ":has([data-t4-rtl])";
 // heading (`--t4-head` is its weight), like the home page's parts.
 // On a phone the cart's bar already holds the way to the order form, so the
 // same button is not drawn twice.
+// A small phone has no room for a cart line's photo, words and quantity side
+// by side, so the quantity goes under them.
+// An amount never breaks; an old price with no room beside it goes under.
+// The shop's name keeps to its place in the bar: a long one gets smaller,
+// then takes a second line. `--t4-bar` is what the look's bar holds beside it
+// and `--t4-face` how wide its face is set. At the foot it is as large as
+// the look likes (`--t4-foot`), as long as its longest word fits.
 // The small things a browser would otherwise draw its own way, in the
 // shop's colours, and lists that hold only links: without isolation such a
 // line has no letter of its own to take its side from and goes left.
@@ -25,7 +33,7 @@ ${T4_ROOT}{box-shadow:0 7rem 0 var(--bk-surface);caret-color:var(--bk-primary);a
 ${T4_ROOT}{--t4-side:left;text-align:var(--t4-side)}
 ${T4_ROOT}${RTL}{--t4-side:right}
 ${T4_ROOT}${RTL} :is(.t4d-heading,.t4s-heading,.t4m-heading,.t4w-heading,.t4n-heading){direction:rtl}
-${T4_ROOT} .schn-section.reveal-init{opacity:1;transform:none}
+${T4_ROOT} .schn-section.reveal-init{opacity:1;transform:none;will-change:auto}
 ${T4_ROOT} ::selection{background:var(--bk-primary);color:var(--bk-on-primary)}
 ${T4_ROOT} :is(a,button,input,select,textarea,summary):focus-visible:not([data-own-focus]){outline:2.5px solid currentColor;outline-offset:3px}
 ${T4_ROOT} [data-section-type=checkout_form] .bg-bk-surface{background-color:color-mix(in srgb,var(--bk-surface) 18%,white)}
@@ -45,6 +53,16 @@ ${T4_ROOT} [data-section-type=order_tracker] input{background-color:color-mix(in
 ${T4_ROOT} [data-section-type=order_tracker] button{border-color:transparent!important}
 ${T4_ROOT} [data-brand-story=plain] p{font-size:1.1875rem;line-height:1.95;color:var(--bk-ink)}
 @media (min-width:900px){${T4_ROOT} [data-brand-story=plain]{max-width:72rem;column-gap:5rem;padding-block:3.5rem}${T4_ROOT} [data-section-type=faq_contact_split] section{max-width:56rem;padding-block:4.5rem}}
+@media (max-width:359px){
+${T4_ROOT} ${CART_LINE}{flex-wrap:wrap}
+${T4_ROOT} ${CART_LINE}>div:has(>[data-cart-line-name]){flex:1 1 55%}
+${T4_ROOT} ${CART_LINE}>div:last-child{flex:1 0 100%;flex-direction:row;align-items:center;justify-content:space-between}
+${T4_ROOT}${RTL} ${CART_LINE}>div:last-child{flex-direction:row-reverse}
+}
+${T4_ROOT} [data-t4-price] bdi{white-space:nowrap}
+.t4-bar-name,.t4-foot-name{unicode-bidi:plaintext}
+.t4-bar-name{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;white-space:normal;overflow-wrap:anywhere;text-wrap:balance;padding-block:.15em;font-size:min(1em,max(1rem,calc((100vw - var(--t4-bar))/(var(--ems)*var(--t4-face,1)))))}
+.t4-foot-name{--t4-wide:min(100vw - 2.5rem,78rem);font-size:min(var(--t4-foot),calc(var(--t4-wide)/(var(--word)*1.06)),max(2rem,calc(var(--t4-wide)*2.7/var(--ems))))}
 ${T4_ROOT} footer :is(li,li>a){unicode-bidi:isolate}
 ${T4_ROOT} [data-pdp-info=calm]>div>p:first-child:has(+h1){display:none}
 `;
