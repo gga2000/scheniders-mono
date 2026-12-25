@@ -108,7 +108,7 @@ export function GuideDone({
                 </div>
 
                 <div className="grid gap-1">
-                    <h2 id="merchant-guide-done-title" className="text-2xl font-bold">{t("guide.done.title")}</h2>
+                    <h2 id="merchant-guide-done-title" dir={dir} className="text-2xl font-bold">{t("guide.done.title")}</h2>
                     <GuideCaption voice={voice} className="text-[15px] text-muted-foreground" />
                 </div>
 

@@ -6550,6 +6550,8 @@ export const ar: Record<string, string> = {
     "settings.biz.save": "احفظ التغييرات",
     "settings.biz.planName": "الباقة: {plan}",
     "settings.biz.trialLeft": "باقي {count} يوم من التجربة",
+    "settings.biz.trialLeft.zero": "التجربة تخلص اليوم",
+    "settings.biz.trialLeft.one": "باقي يوم واحد من التجربة",
     "settings.biz.trialLeft.two": "باقي يومين من التجربة",
     "settings.biz.trialLeft.few": "باقي {count} أيام من التجربة",
     "settings.biz.trialLeft.many": "باقي {count} يوم من التجربة",
