@@ -11,7 +11,7 @@ import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
 import { FactLines, MenuPanel, Newsletter, shopFacts, useShopBar } from "../chrome.client";
 import { T2Icon } from "../icons";
-import { flow, nameFit, oneLine, t2String, TITLE_BOX } from "../kit";
+import { flow, INK_EDGE, nameFit, oneLine, t2String, TITLE_BOX } from "../kit";
 import { Paint } from "../paint";
 import { isCutOut } from "../pic";
 import { VOLT_CSS, VOLT_PARTS } from "./css";
@@ -127,7 +127,7 @@ export function VoltFooter({ props, ctx }: LookFooterProps) {
             )}
             <div className="mt-6 flex flex-wrap gap-2">
               {f.whatsapp && (
-                <a href={f.whatsapp} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-12 items-center rounded-full bg-bk-primary px-6 font-bk-body text-[15px] font-bold text-bk-on-primary">
+                <a href={f.whatsapp} target="_blank" rel="noopener noreferrer" className={cn("inline-flex min-h-12 items-center rounded-full bg-bk-primary px-6 font-bk-body text-[15px] font-bold text-bk-on-primary", INK_EDGE)}>
                   {t2String("whatsapp", locale)}
                 </a>
               )}

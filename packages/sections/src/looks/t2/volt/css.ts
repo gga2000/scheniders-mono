@@ -40,14 +40,14 @@ const WALL = wallCss(".volt-wall", VOLT_WALL, {
 & .vt-words{padding-top:16px}
 & .vt-name{font-size:21px;font-size:clamp(20px,5.6cqi,38px)}
 & .vt-specs{margin-top:10px;font-size:12.5px;line-height:2}
-& .vt-price{font-size:21px;font-size:clamp(20px,calc((46cqi - 54px)/var(--len)*1.62),clamp(28px,7cqi,44px))}`,
+& .vt-price{font-size:21px;font-size:clamp(20px,calc((46cqi - 62px)/var(--len)*1.62),clamp(28px,7cqi,44px))}`,
   },
   computer: {
     lying: `&{min-height:clamp(300px,29vw,440px);--pad:28px}${BESIDE}
 & .vt-words{padding:28px}
 & .vt-name{font-size:30px;font-size:clamp(21px,4.9cqi,36px)}
 & .vt-specs{margin-top:16px;font-size:15px;line-height:2.5}
-& .vt-price{font-size:32px;font-size:clamp(24px,calc((46cqi - 78px)/var(--len)*1.62),42px)}
+& .vt-price{font-size:32px;font-size:clamp(24px,calc((46cqi - 88px)/var(--len)*1.62),42px)}
 & .vt-add,& .vt-step{height:52px;font-size:17px}`,
     big: `&{--pad:40px}${LARGE}
 & .vt-photo{flex:1;aspect-ratio:auto}
@@ -90,5 +90,6 @@ export const VOLT_CSS = `
 [data-pdp-info-plain] h1+div{margin-top:.5rem}
 [data-pdp-info-plain] h1+div>bdi{font-size:clamp(34px,9vw,52px);font-weight:700}
 [data-section-type="trust_strip"] li,[data-section-type="cart_line_items"] article{border-radius:20px}
+@media (min-width:1024px){[data-store-root]:has([data-section-type="cart_summary"]) [data-section-type="site_footer"]{padding-top:3.5rem}}
 ${PRODUCT_PAGE_CSS}
 `;

@@ -29,10 +29,15 @@ const BUY_BOXES = BUY.map((t) => `${PDP} ${boxOf(t)}`).join(",");
 /** A list of questions right under one of them goes on in the column; one a
  *  merchant keeps further down stays where it stands. */
 const LIST_UNDER = BUY.map((t) => `${PDP} ${boxOf(t)}+${boxOf("accordion_richtext")}`).join(",");
-const LAST_BOX = `${PDP} :is(${BUY.map(boxOf).join(",")}):not(:has(~div>:is(${BUY.map((t) => `[data-section-type="${t}"]`).join(",")})))`;
+const NONE_AFTER = `:not(:has(~div>:is(${BUY.map((t) => `[data-section-type="${t}"]`).join(",")})))`;
+/** What ends the column: the list under its last box, or that box itself. */
+const LAST_BOX = [
+  `${PDP} :is(${BUY.map(boxOf).join(",")})${NONE_AFTER}:not(:has(+div>[data-section-type="accordion_richtext"]))`,
+  ...BUY.map((t) => `${PDP} ${boxOf(t)}+${boxOf("accordion_richtext")}${NONE_AFTER}`),
+].join(",");
 
-/** A tall photo spreads its spare height evenly over the rows beside it: the
- *  last box in the column takes nearly all of them, so the others stay close. */
+/** A tall photo spreads its spare height evenly over the rows beside it: what
+ *  ends the column takes nearly all of them, so the others stay close. */
 const LAST_ROWS = 60;
 
 /** Our own cut-out example photos in a page's CSS, plain or through the image
@@ -96,7 +101,7 @@ ${PDP} [data-section-type="pdp_info_block"]>section{padding-top:max(var(--t2-gap
 ${PDP} [data-section-type="pdp_gallery"] section>div{max-width:none}
 ${PDP} [data-gallery-stage]{aspect-ratio:auto;height:clamp(22rem,calc(100dvh - var(--t2-bar) - var(--t2-gap) - var(--small) - 1.25rem),52rem)}
 ${BUY_BOXES},${LIST_UNDER}{grid-column:buy}
-${LAST_BOX},${LIST_UNDER}{grid-row:span ${LAST_ROWS}}
+${LAST_BOX}{grid-row:span ${LAST_ROWS}}
 :is(${BUY_BOXES},${LIST_UNDER})>*>section{padding-inline:0}
 :is(${LIST_UNDER})>*>section{max-width:none}
 }

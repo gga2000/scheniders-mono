@@ -5,7 +5,7 @@ import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
 import { WholePhoto } from "../../../helpers/whole-photo";
 import { T2Icon } from "../icons";
-import { flow, longLine, t2String } from "../kit";
+import { flow, INK_EDGE, longLine, t2String } from "../kit";
 import { isCutOut, Pic } from "../pic";
 import { useSnap } from "../use-snap";
 
@@ -75,7 +75,7 @@ export function DeviceStageClient({ slides, cta, locale }: { slides: StageSlide[
                   {s.title !== s.name && <span className="mb-1.5 line-clamp-1 font-bk-body text-[13px] font-medium leading-[1.5] text-bk-surface/75 lg:hidden">{s.name}</span>}
                   <bdi>{s.amount}</bdi> <span className="font-bk-body text-[13px] font-medium text-bk-surface/60">{s.currency}</span>
                 </span>
-                <span className="inline-flex min-h-[52px] shrink-0 items-center gap-3 rounded-[20px] bg-bk-primary px-6 font-bk-body text-base font-bold text-bk-on-primary">
+                <span className={cn("inline-flex min-h-[52px] shrink-0 items-center gap-3 rounded-[20px] bg-bk-primary px-6 font-bk-body text-base font-bold text-bk-on-primary", INK_EDGE)}>
                   {cta}
                   <T2Icon name={locale === "en" ? "forward" : "back"} className="h-4 w-4" />
                 </span>

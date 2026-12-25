@@ -11,7 +11,7 @@ import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
 import { FactLines, MenuPanel, Newsletter, shopFacts, useShopBar } from "../chrome.client";
 import { T2Icon } from "../icons";
-import { flow, nameFit, t2String } from "../kit";
+import { flow, INK_EDGE, nameFit, t2String } from "../kit";
 import { Paint } from "../paint";
 import { LiftFilter } from "../pic";
 import { WORKSHOP_CSS, WORKSHOP_PARTS } from "./css";
@@ -133,7 +133,7 @@ export function WorkshopFooter({ props, ctx }: LookFooterProps) {
       <div className="mx-auto max-w-[96rem] px-4 pb-10 lg:px-10">
         <p className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           {f.whatsapp && (
-            <a href={f.whatsapp} target="_blank" rel="noopener noreferrer" className="flex min-h-16 items-center justify-between bg-bk-primary px-5 font-bk-display text-[19px] font-black text-bk-on-primary">
+            <a href={f.whatsapp} target="_blank" rel="noopener noreferrer" className={cn("flex min-h-16 items-center justify-between bg-bk-primary px-5 font-bk-display text-[19px] font-black text-bk-on-primary", INK_EDGE)}>
               {t2String("whatsapp", locale)}
               <T2Icon name={locale === "en" ? "forward" : "back"} />
             </a>

@@ -52,6 +52,11 @@ export function t2String(key: T2StringKey, locale: LocaleCode, vars: Record<stri
  *  (globals.css), so «iPhone 15» would stand on the left of an Arabic page. */
 export const flow = (locale: LocaleCode): string => (readsRtl(locale) ? "[direction:rtl] text-right" : "[direction:ltr] text-left");
 
+/** A button in the main colour on an ink ground: with a main colour as dark as
+ *  the ink (black, navy) it keeps a light edge; with any other the edge is the
+ *  button's own colour. */
+export const INK_EDGE = "shadow-[inset_0_0_0_1.5px_var(--bk-primary-on-ink)]";
+
 export const productHref = (p: Pick<Product, "slug" | "id">): string =>
   `/products/${encodeURIComponent(p.slug ?? p.id)}`;
 
