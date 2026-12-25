@@ -1,14 +1,15 @@
+import type { HelperWork } from "@/lib/helper/protocol";
 import { arch, clamp, ease, GLAD, OPEN, type Move, type Stage } from "./stage";
 
 const { sin, cos, PI, abs, exp, floor } = Math;
 
 /** How fast each drop leaves when he found it: sideways and up. */
 const SPARKS = [
-    [-235, -330],
-    [-120, -430],
-    [8, -470],
-    [135, -410],
-    [240, -320],
+    [-182, -340],
+    [-98, -430],
+    [6, -470],
+    [108, -410],
+    [188, -330],
 ] as const;
 
 /** Drops that fly off him, `t` seconds after they left. */
@@ -34,6 +35,17 @@ function glad(on: Stage, t: number): void {
     on.look(0, 0);
     on.eyes((side) => ({ ...GLAD, x: side * 4, y: GLAD.y + hop }), 21, 0.42);
     on.melt(20);
+}
+
+/** Two strokes to a heart, fat at the top and leaning on each other at the tip. `unseen`: it starts over somewhere else. */
+function heart(on: Stage, pieces: readonly [number, number], { x, y, size, turn }: { x: number; y: number; size: number; turn: number }, unseen = false): void {
+    pieces.forEach((piece, i) => {
+        const side = i ? 1 : -1;
+        const [dx, dy] = [side * 10.5 * size, 5 * size];
+        const stroke = { x: x + dx * cos(turn) - dy * sin(turn), y: y + dx * sin(turn) + dy * cos(turn), h: 25 * size, r: 14.5 * size, taper: -0.56, turn: turn + side * 0.44 };
+        if (unseen) on.jump(piece, { ...stroke, r: 0 });
+        else on.put(piece, stroke, 24, 0.5);
+    });
 }
 
 /** A voice's height, 0 to 1: beats of two speeds, so it never looks like a loop. */
@@ -76,14 +88,14 @@ function chase(on: Stage, t: number): void {
     on.melt(30);
 }
 
-/** What he looks like while the server reads one kind of thing (`doing` in lib/helper/tool.ts). */
-export const WORK = {
+/** What he turns into while the server looks something up (`doing` in lib/helper/tool.ts). */
+const WORK = {
     /** Orders: a magnifier goes from one to the next, and each grows under it. */
     search: {
         hold: 0.7,
         still: 1.12,
         play(on, t) {
-            const spot = (k: number) => ({ x: on.start * (104 - 52 * k), y: k % 2 ? -30 : 30 });
+            const spot = (k: number) => ({ x: on.start * (92 - 46 * k), y: k % 2 ? -30 : 30 });
             // There and back again, resting a moment on each.
             const way = (t / 0.46) % 8;
             const step = floor(way);
@@ -218,10 +230,9 @@ export const WORK = {
             on.melt(9);
         },
     },
-} as const satisfies Record<string, Move>;
-export type Work = keyof typeof WORK;
+} as const satisfies Record<HelperWork, Move>;
 
-/** What lasts until the conversation moves on. */
+/** What he shows until the conversation moves on. One that `lasts` ends by itself, and he is calm again. */
 export const MOODS = {
     /** Calm: he breathes. Looking around and blinking he does by himself (face.ts). */
     idle: {
@@ -266,6 +277,44 @@ export const MOODS = {
         },
     },
     ...WORK,
+    /** Someone said hello: a hand comes up beside him and waves. */
+    wave: {
+        hold: 1.5,
+        still: 0.47,
+        play(on, t) {
+            const out = ease(t / 0.2);
+            const at = t % 2.4;
+            const swing = 0.02 + 0.3 * sin(at * 13) * ease(at / 0.15) * (1 - ease((at - 1.35) / 0.35));
+            const wrist = { x: 161, y: 56 };
+            const along = (far: number, aside = 0) => ({ x: wrist.x + far * sin(swing) + aside * cos(swing), y: wrist.y - far * cos(swing) + aside * sin(swing), turn: swing });
+            on.look(0.08 * out, 0);
+            on.body({ x: -47 * out, lean: 0.03 * out }, 14, 0.5);
+            on.eyes(t < 0.95 ? OPEN : (side) => ({ ...GLAD, x: side * 4 }), 18, 0.45);
+            // A palm, four fingers and a thumb. They swing loosely once they are out, not on the way.
+            const calm = out < 1 ? 0.95 : 0.55;
+            on.put(2, { ...along(20 * out), w: 6 * out, h: 6 * out, r: 15.5 * out }, 34, calm);
+            for (const k of [0, 1, 2, 3]) on.put(3 + k, { ...along([49, 57, 56, 47][k] * out, (-17 + 11.8 * k) * out), h: 14 * out, r: 5.7 * out, turn: swing + 0.08 * (k - 1.5) }, 34, calm);
+            on.put(7, { ...along(23 * out, -27 * out), h: 8 * out, r: 6 * out, turn: swing - 0.9 }, 34, calm);
+            on.melt(7);
+        },
+    },
+    /** Someone thanked him: hearts in his eyes, and small ones that float off. */
+    love: {
+        hold: 1.4,
+        still: 1,
+        play(on, t) {
+            const beat = abs(sin(t * 5.6));
+            on.body({ y: -4 * beat }, 24, 0.6);
+            for (const i of [0, 1]) heart(on, i ? [1, 3] : [0, 2], { x: (i ? 1 : -1) * 60, y: 0, size: 1.12 + 0.12 * beat, turn: (i ? 1 : -1) * 0.1 });
+            const flown = (t - 0.35) / 1.5;
+            if (flown > 0) {
+                const rise = flown % 1;
+                const side = (floor(flown) + (on.luck < 0.5 ? 0 : 1)) % 2 ? 1 : -1;
+                heart(on, [4, 5], { x: side * (136 + 5 * sin(t * 4)), y: 20 - 125 * rise, size: 0.42 * arch(rise * 0.92 + 0.04), turn: 0.2 * sin(t * 4) }, rise < 0.04);
+            }
+            on.melt(6);
+        },
+    },
     /** Found it: one squeeze, then happy eyes that hop, and drops that fly. */
     done: {
         lasts: 3.4,
@@ -319,6 +368,16 @@ export const MOODS = {
             if (t > 1.15) return weep(on, t - 1.15);
             on.look(0.42 * sin(t * 12.5) * exp(-1.1 * t), 0);
             on.eyes({ y: 4, w: 21, r: 11 }, 26, 0.6);
+        },
+    },
+    /** Not wanted, or taken back. All right, then: a nod. */
+    nod: {
+        lasts: 0.95,
+        hold: 0.6,
+        still: 0.2,
+        play(on, t) {
+            on.look(0, 0.42 * abs(sin((t * PI) / 0.4)) * (t < 0.8 ? 1 : 0));
+            on.eyes({ h: 38, r: 26 }, 20, 0.6);
         },
     },
     /** A change waits for the tap: he looks at the card, then at you. */

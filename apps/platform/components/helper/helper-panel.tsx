@@ -55,7 +55,9 @@ function Line({ line, onOpenPage }: { line: HelperLine; onOpenPage: () => void }
                 </p>
             )}
             {line.writing && !text && (
-                <p dir="auto" className={cn(FERMI_DISPLAY, "w-full animate-window-in text-xl font-bold text-muted")}>{t("helper.thinking")}</p>
+                <p key={line.doing} dir="auto" className={cn(FERMI_DISPLAY, "w-full animate-window-in text-xl font-bold text-muted")}>
+                    {t(line.doing ? `helper.doing.${line.doing}` : "helper.thinking")}
+                </p>
             )}
             {line.cards.map((card, i) => (
                 <HelperCardView key={i} card={card} onOpenPage={onOpenPage} />
@@ -164,8 +166,8 @@ export function HelperPanel({ status }: { status: HelperStatus }) {
                         exit={{ x: "100%" }}
                         transition={SPRING_MOVE}
                     >
-                        {/* Over his room, not above it: once there is much to read he fits between the name and the buttons. */}
-                        <div className="absolute inset-x-0 top-0 z-10 flex h-16 items-center px-5">
+                        {/* Over his room, not above it: once there is much to read he fits between the name and the buttons. A poke goes through to him. */}
+                        <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex h-16 items-center px-5 *:[button]:pointer-events-auto">
                             <div className="min-w-0 flex-1">
                                 <p dir="auto" className={cn(FERMI_DISPLAY, "text-left text-[22px] font-extrabold leading-7 text-foreground")}>{t("helper.title")}</p>
                                 <p dir="auto" className="text-left text-xs tabular-nums text-muted">{t("helper.left", { used: status.used, limit: status.limit })}</p>
@@ -179,7 +181,7 @@ export function HelperPanel({ status }: { status: HelperStatus }) {
                                 <X className="h-5 w-5" />
                             </button>
                         </div>
-                        <BimoFace mood={moodOf(last, listening, cardStates)} words={draft} />
+                        <BimoFace mood={moodOf(lines, listening, cardStates)} words={draft} decided={Object.keys(cardStates).length} />
 
                         <div aria-live="polite" className="relative flex min-h-0 flex-auto flex-col gap-5 overflow-y-auto px-5 py-3 [mask-image:linear-gradient(transparent,#000_12px,#000_calc(100%-12px),transparent)]">
                             {lines.length === 0 ? (

@@ -11,16 +11,7 @@ function squeezed(on: Stage, x: number, y: number): void {
     on.melt(10);
 }
 
-/** Two strokes to a heart, fat at the top and leaning on each other at the tip. */
-function heart(on: Stage, pieces: readonly [number, number], x: number, y: number, size: number, turn = 0): void {
-    pieces.forEach((piece, i) => {
-        const side = i ? 1 : -1;
-        const [dx, dy] = [side * 10.5 * size, 5 * size];
-        on.put(piece, { x: x + dx * cos(turn) - dy * sin(turn), y: y + dx * sin(turn) + dy * cos(turn), h: 25 * size, r: 14.5 * size, taper: -0.56, turn: turn + side * 0.44 }, 24, 0.5);
-    });
-}
-
-/** What he does for a moment, and then is back in his mood. */
+/** What he does of himself or under a hand, for a moment; then he is back in his mood. */
 export const ACTS = {
     /** The panel opens: he falls in as one drop, splashes flat, and his eyes rise out of it. */
     enter: {
@@ -50,6 +41,16 @@ export const ACTS = {
             }
             if (on.passes(lands)) on.kick(0, 0, 2.4);
             on.melt(28);
+        },
+    },
+
+    /** The panel closes: he ducks and is gone, up to his button in the top bar (components/helper/bimo-mark.tsx). */
+    leave: {
+        play(on, t) {
+            const flies = clamp((t - 0.09) / 0.2);
+            on.look(0, -0.3);
+            on.body({ squash: flies ? 1.25 : 0.6, y: -460 * flies ** 2 }, flies ? 60 : 40, 0.8);
+            on.eyes({ h: OPEN.h, r: OPEN.r }, 24, 0.7);
         },
     },
 
@@ -126,48 +127,6 @@ export const ACTS = {
                 on.put(i, { x: 78 * cos(a), y: -74 + 15 * sin(a), r: (8.5 + 3 * sin(a)) * (1 - over) }, 40, 0.8);
             }
             on.melt(10);
-        },
-    },
-
-    /** Someone thanked him: hearts in his eyes. */
-    love: {
-        lasts: 2.3,
-        hold: 1.3,
-        play(on, t) {
-            const beat = 1 + 0.13 * abs(sin(t * 6.4)) * exp(-0.4 * t);
-            on.body({ y: -5 * abs(sin(t * 6.4)) * exp(-0.4 * t) }, 24, 0.6);
-            for (const i of [0, 1]) heart(on, i ? [1, 3] : [0, 2], (i ? 1 : -1) * 60, 0, 1.12 * beat, (i ? 1 : -1) * 0.1);
-            const rise = (t - 0.35) / 1.5;
-            if (rise > 0) heart(on, [4, 5], (on.luck < 0.5 ? -1 : 1) * (136 + 5 * sin(t * 4)), 20 - 125 * rise, 0.42 * arch(clamp(rise * 0.9 + 0.08)), 0.2 * sin(t * 4));
-            on.melt(6);
-        },
-    },
-    /** Someone said hello: a hand comes up beside him and waves. */
-    wave: {
-        lasts: 2,
-        hold: 1.2,
-        play(on, t) {
-            const out = ease(t / 0.2) * (1 - ease((t - 1.6) / 0.25));
-            const swing = 0.08 + 0.34 * sin(t * 13) * out;
-            const wrist = { x: 166, y: 56 };
-            const along = (far: number, aside = 0) => ({ x: wrist.x + far * sin(swing) + aside * cos(swing), y: wrist.y - far * cos(swing) + aside * sin(swing), turn: swing });
-            on.look(0.08 * out, 0);
-            on.body({ x: -52 * out, lean: 0.04 * out }, 14, 0.5);
-            on.eyes(t < 0.95 ? OPEN : (side) => ({ ...GLAD, x: side * 4 }), 18, 0.45);
-            // A palm, four fingers and a thumb.
-            on.put(2, { ...along(20 * out), w: 6 * out, h: 6 * out, r: 15.5 * out }, 34, 0.6);
-            for (const k of [0, 1, 2, 3]) on.put(3 + k, { ...along([49, 57, 56, 47][k] * out, (-17 + 11.8 * k) * out), h: 14 * out, r: 5.7 * out, turn: swing + 0.08 * (k - 1.5) }, 34, 0.55);
-            on.put(7, { ...along(23 * out, -27 * out), h: 8 * out, r: 6 * out, turn: swing - 0.9 }, 34, 0.6);
-            on.melt(7);
-        },
-    },
-    /** All right, then: a nod. */
-    nod: {
-        lasts: 0.95,
-        hold: 0.6,
-        play(on, t) {
-            on.look(0, 0.42 * abs(sin((t * PI) / 0.4)) * (t < 0.8 ? 1 : 0));
-            on.eyes({ h: 38, r: 26 }, 20, 0.6);
         },
     },
 
@@ -254,7 +213,7 @@ export const ACTS = {
             const out = ease(t / 0.4) * (1 - ease((t - 2.3) / 0.45));
             const back = t > 1.35 && t < 1.95;
             on.look(back ? 0.1 : -0.5 * out, back ? 0 : 0.06 * out);
-            on.body({ x: -64 * out, y: -8 * out, lean: -0.13 * out }, 11, 0.5);
+            on.body({ x: -38 * out, y: -8 * out, lean: -0.11 * out }, 11, 0.5);
             on.eyes({ h: OPEN.h + 5 * out, r: OPEN.r + 1.5 * out }, 17, 0.46);
         },
     },
@@ -289,7 +248,7 @@ export const ACTS = {
                 squeezed(on, 0, 20);
                 for (const i of [4, 5, 6, 7]) {
                     const out = [-1, -0.35, 0.35, 1][i - 4];
-                    on.put(i, { x: out * (18 + 560 * burst), y: 46 + 330 * burst + 120 * burst * burst, r: 8 * clamp((0.36 - burst) / 0.14) }, 90, 1);
+                    on.put(i, { x: out * (18 + 420 * burst), y: 46 + 330 * burst + 120 * burst * burst, r: 8 * clamp((0.36 - burst) / 0.14) }, 90, 1);
                 }
                 return;
             }
@@ -350,6 +309,7 @@ export type Act = keyof typeof ACTS;
 
 /** What he does to pass the time. */
 export const PLAY = ["wink", "juggle", "peek", "slip", "sneeze", "hum", "leapfrog"] as const satisfies Act[];
+export type Game = (typeof PLAY)[number];
 
 /** Towards or away from him: for how a push is felt. */
 export const pushFrom = (x: number) => -sign(x) * Math.min(1, abs(x) / 60);

@@ -4,13 +4,13 @@
  * around, blinks, gets bored, plays and falls asleep. Each thing he does is a
  * Move (moods.ts, acts.ts) played on the liquid (liquid.ts).
  */
-import { ACTS, PLAY, pushFrom, type Act } from "./acts";
+import { ACTS, PLAY, pushFrom, type Act, type Game } from "./acts";
 import { AT_ONCE, EYES, Liquid, PIECES, TICK, type Body, type Drawing, type Piece } from "./liquid";
 import { MOODS, type Mood } from "./moods";
 import { clamp, type Move, type Stage } from "./stage";
 
-/** From his middle to the end of an eye that springs open after a blink, at size 1. */
-const REACH = 88;
+/** From his middle to the lowest an open eye gets, looking down, at size 1. */
+const REACH = 104;
 /** His eyes sit on a ball: how far it is from its middle to them, and how far apart they are on it (radians from the front). */
 const BALL = 100;
 const APART = 0.62;
@@ -20,7 +20,9 @@ const BLINK = 0.12;
 /** After a key press his eyes stay on the words this long, and on a pointer that rests a little longer. */
 const READS_FOR = 1.4;
 const WATCHES_FOR = 2.2;
-/** Left alone this long, he starts to play; and, much later, falls asleep. */
+/** Where nothing goes on that a typed word would interrupt. */
+const READS_IN: readonly Mood[] = ["idle", "wait", "wary"];
+/** Left alone and calm this long, he starts to play; and, much later, falls asleep. */
 const PLAYS_AFTER = 5;
 const SLEEPS_AFTER = 50;
 /** Smaller than this he sits beside a long answer, and keeps still there. */
@@ -30,6 +32,8 @@ const POKES = 4;
 const POKED_WITHIN = 3.2;
 /** A finger that moves this far pulls instead of poking. */
 const PULLS_FROM = 16;
+/** And this far from side to side is a stroke. */
+const STROKE = 30;
 
 /** Awake, between two blinks, looking ahead: the moment of every still picture. */
 const STILL_CLOCK = 1;
@@ -69,7 +73,7 @@ export class Face implements Stage {
     private level: number | null = null;
     private stirredAt = 0;
     private playsAt = PLAYS_AFTER;
-    private bag: Act[] = [];
+    private bag: Game[] = [];
 
     private placed = false;
     private ground = Infinity;
@@ -85,7 +89,8 @@ export class Face implements Stage {
     /* ---- What reaches him ---- */
 
     go(mood: Mood): void {
-        if (mood === (this.next ?? this.mood)) return;
+        // What goes on, goes on. What lasts a moment happens again: a second change was made.
+        if (mood === (this.next ?? this.mood) && !("lasts" in MOODS[mood])) return;
         this.next = mood;
         this.stir();
     }
@@ -102,7 +107,7 @@ export class Face implements Stage {
     notice(): void {
         this.stir();
         if ("lasts" in MOODS[this.mood]) this.begin("idle");
-        if (this.act && (PLAY as readonly Act[]).includes(this.act)) this.act = null;
+        if (PLAY.some((game) => game === this.act)) this.act = null;
         this.readAt = this.clock;
         this.caught = 1;
     }
@@ -119,12 +124,13 @@ export class Face implements Stage {
         const moved = x - pointer.x;
         this.stir();
         if (this.isOn(x, y) && this.clock - pointer.at < 0.4) {
-            // To and fro over him is a stroke.
-            if (moved * pointer.way < 0 && pointer.run > 30) pointer.turns = this.clock - pointer.at < 0.4 ? pointer.turns + 1 : 0;
-            pointer.run = moved * pointer.way < 0 ? Math.abs(moved) : pointer.run + Math.abs(moved);
+            const turned = moved * pointer.way < 0;
+            if (turned && pointer.run > STROKE) pointer.turns++;
+            pointer.run = turned ? Math.abs(moved) : pointer.run + Math.abs(moved);
         } else pointer.turns = 0;
         if (moved !== 0) pointer.way = Math.sign(moved);
         Object.assign(pointer, { x, y, at: this.clock });
+        // Twice to and fro: someone strokes him.
         if (pointer.turns >= 2 && !this.held) {
             this.finger = { ...this.finger, x, y };
             if (this.act === "petted") this.actFor = Math.min(this.actFor, 0.4);
@@ -234,9 +240,9 @@ export class Face implements Stage {
         if (this.clock - this.stirredAt > SLEEPS_AFTER) this.do("sleep");
         else if (this.clock > this.playsAt && this.clock - this.stirredAt > PLAYS_AFTER && this.liquid.size > PLAYS_FROM_SIZE) {
             if (this.bag.length === 0) this.bag = shuffled(PLAY, this.random);
-            const act = this.bag.pop() ?? "wink";
-            this.do(act);
-            this.playsAt = this.clock + ACTS[act].lasts + 6 + 7 * this.random();
+            const game = this.bag.pop() ?? "wink";
+            this.do(game);
+            this.playsAt = this.clock + ACTS[game].lasts + 6 + 7 * this.random();
         }
     }
 
@@ -249,6 +255,7 @@ export class Face implements Stage {
         if (mood === "idle") {
             this.blinkAt = this.clock;
             this.glance = { yaw: 0, pitch: 0, until: this.clock + 1.2 };
+            this.playsAt = Math.max(this.playsAt, this.clock + PLAYS_AFTER);
         }
     }
 
@@ -261,7 +268,7 @@ export class Face implements Stage {
         return this.act && ACTS[this.act];
     }
     private get reading(): boolean {
-        return this.mood === "idle" && this.clock - this.readAt < READS_FOR;
+        return READS_IN.includes(this.mood) && this.clock - this.readAt < READS_FOR;
     }
 
     /** At a pointer that moves, or at whatever he likes: mostly at you, sometimes past you, sometimes down at the words. */
