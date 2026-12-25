@@ -3,14 +3,26 @@
 -- auth.users itself.
 
 INSERT INTO auth.users (id, email, encrypted_password, confirmation_token, confirmation_sent_at, email_confirmed_at, invited_at, deleted_at, raw_app_meta_data) VALUES
-  ('a0000000-0000-4000-8000-000000000001', 'New@Shop.iq',      'hash', 'link-one', now(), NULL,  NULL,  NULL,  '{"provider": "email", "email_unproven": true}'),   -- just signed up
-  ('a0000000-0000-4000-8000-000000000002', 'nomail@shop.iq',   'hash', '',         NULL,  NULL,  NULL,  NULL,  '{"email_unproven": true}'),                        -- the mail could not go out
-  ('a0000000-0000-4000-8000-000000000003', 'before@shop.iq',   'hash', 'link-old', now(), NULL,  NULL,  NULL,  '{"provider": "email"}'),                           -- signed up before this, or on the old page
-  ('a0000000-0000-4000-8000-000000000004', 'hire@shop.iq',     'hash', 'link-hire', now(), NULL, now(), NULL,  '{"email_unproven": true}'),                        -- an invited login never carries the mark
-  ('a0000000-0000-4000-8000-000000000005', 'gone@shop.iq',     'hash', 'link-gone', now(), NULL, NULL,  now(), '{"email_unproven": true}'),                        -- deleted
-  ('a0000000-0000-4000-8000-000000000006', 'typo@gmial.com',   'hash', 'link-typo', now(), NULL, NULL,  NULL,  '{"email_unproven": true}'),                        -- mistyped, fixed below
-  ('a0000000-0000-4000-8000-000000000007', 'taken@gmail.com',  'hash', 'link-seven', now(), NULL, NULL, NULL,  '{"provider": "email", "email_unproven": true}'),   -- someone else's address
-  ('a0000000-0000-4000-8000-000000000008', 'proven@shop.iq',   'hash', '',         now(), now(), NULL,  NULL,  '{"provider": "email"}');                           -- confirmed long ago
+  ('a0000000-0000-4000-8000-000000000001', 'New@Shop.iq',      'hash', 'link-one',   now(), NULL,  NULL,  NULL,  '{"provider": "email", "signup_wait": "t1"}'),   -- just signed up
+  ('a0000000-0000-4000-8000-000000000002', 'nomail@shop.iq',   'hash', '',           NULL,  NULL,  NULL,  NULL,  '{"signup_wait": "t2"}'),                        -- the mail could not go out
+  ('a0000000-0000-4000-8000-000000000003', 'other@shop.iq',    'hash', 'link-old',   now(), NULL,  NULL,  NULL,  '{"provider": "email"}'),                        -- not made by our sign-up
+  ('a0000000-0000-4000-8000-000000000004', 'hire@shop.iq',     'hash', 'link-hire',  now(), NULL,  now(), NULL,  '{"signup_wait": "t4"}'),                        -- an invited login
+  ('a0000000-0000-4000-8000-000000000005', 'gone@shop.iq',     'hash', 'link-gone',  now(), NULL,  NULL,  now(), '{"signup_wait": "t5"}'),                        -- deleted
+  ('a0000000-0000-4000-8000-000000000006', 'typo@gmial.com',   'hash', 'link-typo',  now(), NULL,  NULL,  NULL,  '{"signup_wait": "t6"}'),                        -- mistyped, fixed below
+  ('a0000000-0000-4000-8000-000000000007', 'taken@gmail.com',  'hash', 'link-seven', now(), NULL,  NULL,  NULL,  '{"provider": "email", "signup_wait": "t7"}'),   -- someone else's address
+  ('a0000000-0000-4000-8000-000000000008', 'proven@shop.iq',   'hash', '',           now(), now(), NULL,  NULL,  '{"provider": "email", "signup_wait": "t8"}');   -- confirmed long ago, its ticket never cleared
+INSERT INTO auth.one_time_tokens (user_id, token_type, token_hash, relates_to)
+SELECT id, 'confirmation_token', confirmation_token, lower(email) FROM auth.users WHERE confirmation_token <> '';
+INSERT INTO auth.one_time_tokens (user_id, token_type, token_hash, relates_to) VALUES
+  ('a0000000-0000-4000-8000-000000000001', 'recovery_token', 'reset-one', 'new@shop.iq');
+
+-- What the auth server does when it mails a confirm link.
+CREATE FUNCTION pg_temp.mailed(p_user_id uuid, p_token text) RETURNS void LANGUAGE sql AS $mailed$
+    UPDATE auth.users SET confirmation_token = p_token, confirmation_sent_at = now() WHERE id = p_user_id;
+    INSERT INTO auth.one_time_tokens (user_id, token_type, token_hash, relates_to)
+    SELECT id, 'confirmation_token', p_token, lower(email) FROM auth.users WHERE id = p_user_id
+    ON CONFLICT (user_id, token_type) DO UPDATE SET token_hash = excluded.token_hash, relates_to = excluded.relates_to;
+$mailed$;
 
 DO $rights$
 DECLARE
@@ -30,7 +42,9 @@ BEGIN
 END;
 $rights$;
 
--- The door opens for the mark alone, and the mailed link is kept as a hash.
+-- The door opens for what sign-up has just made and nothing else, which then
+-- carries the mark. The mailed link moves here as a hash, and the auth server,
+-- which would sign in whoever brings it, forgets it.
 DO $door$
 DECLARE
     opened text := '';
@@ -46,10 +60,19 @@ BEGIN
     RESET ROLE;
 
     IF EXISTS (SELECT 1 FROM auth.users WHERE id IN ('a0000000-0000-4000-8000-000000000003', 'a0000000-0000-4000-8000-000000000004', 'a0000000-0000-4000-8000-000000000005') AND email_confirmed_at IS NOT NULL) THEN
-        RAISE EXCEPTION 'an account without the mark was confirmed';
+        RAISE EXCEPTION 'an account sign-up did not make was confirmed';
     END IF;
-    IF (SELECT count(*) FROM auth.users WHERE raw_app_meta_data ->> 'email_unproven' = 'true' AND email_confirmed_at IS NOT NULL) <> 4 THEN
-        RAISE EXCEPTION 'the four opened accounts must be open and still carry the mark';
+    IF (SELECT string_agg(right(id::text, 1), '' ORDER BY id) FROM auth.users WHERE raw_app_meta_data ->> 'email_unproven' = 'true' AND email_confirmed_at IS NOT NULL) <> '1267' THEN
+        RAISE EXCEPTION 'the four opened accounts, and no other, must be open and carry the mark';
+    END IF;
+    IF (SELECT raw_app_meta_data FROM auth.users WHERE id = 'a0000000-0000-4000-8000-000000000001') <> '{"provider": "email", "signup_wait": "t1", "email_unproven": true}' THEN
+        RAISE EXCEPTION 'opening an account lost something it carried';
+    END IF;
+    IF (SELECT string_agg(token_hash, ',' ORDER BY token_hash) FROM auth.one_time_tokens) <> 'link-gone,link-hire,link-old,reset-one' THEN
+        RAISE EXCEPTION 'the auth server still opens a kept link, or lost another';
+    END IF;
+    IF EXISTS (SELECT 1 FROM auth.users WHERE raw_app_meta_data ->> 'email_unproven' = 'true' AND confirmation_token IS DISTINCT FROM '') THEN
+        RAISE EXCEPTION 'an opened account still holds its confirm link';
     END IF;
     IF (SELECT string_agg(email, ',' ORDER BY email) FROM public.unproven_email_links) <> 'new@shop.iq,taken@gmail.com,typo@gmial.com' THEN
         RAISE EXCEPTION 'the kept links are not the three that were mailed';
@@ -66,17 +89,17 @@ BEGIN
     SET LOCAL ROLE service_role;
     IF public.auth_mailbox_proven(owner) THEN RAISE EXCEPTION 'an unproven address counts as proven'; END IF;
     IF NOT public.auth_mailbox_proven('a0000000-0000-4000-8000-000000000008') THEN RAISE EXCEPTION 'an address confirmed long ago stopped counting'; END IF;
-    IF public.auth_prove_email_by_link('link-two') IS NOT NULL OR public.auth_prove_email_by_link('') IS NOT NULL OR public.auth_prove_email_by_link('link-old') IS NOT NULL THEN
-        RAISE EXCEPTION 'a link we did not keep proved something';
+    IF public.auth_prove_email_by_link('link-two') <> '{"link": "unknown"}' OR public.auth_prove_email_by_link('') <> '{"link": "unknown"}' OR public.auth_prove_email_by_link('link-old') <> '{"link": "unknown"}' THEN
+        RAISE EXCEPTION 'a link we did not keep is known';
     END IF;
-    IF public.auth_prove_email_by_link('link-one') IS DISTINCT FROM owner THEN RAISE EXCEPTION 'the mailed link did not prove its account'; END IF;
+    IF public.auth_prove_email_by_link('link-one') <> jsonb_build_object('link', 'proven', 'user_id', owner) THEN RAISE EXCEPTION 'the mailed link did not prove its account'; END IF;
     IF NOT public.auth_mailbox_proven(owner) THEN RAISE EXCEPTION 'the proven address does not count'; END IF;
     -- On the phone, then again on the computer.
-    IF public.auth_prove_email_by_link('link-one') IS DISTINCT FROM owner THEN RAISE EXCEPTION 'a second press is refused'; END IF;
+    IF public.auth_prove_email_by_link('link-one') <> jsonb_build_object('link', 'proven', 'user_id', owner) THEN RAISE EXCEPTION 'a second press is refused'; END IF;
     -- The door has nothing left to do for it.
     IF public.auth_open_unproven_account(owner) OR public.auth_close_unproven_account(owner) THEN RAISE EXCEPTION 'a proven account is still handled as unproven'; END IF;
     RESET ROLE;
-    IF (SELECT raw_app_meta_data FROM auth.users WHERE id = owner) <> '{"provider": "email", "mailbox_proven": "new@shop.iq"}' THEN RAISE EXCEPTION 'the mark was not cleared cleanly'; END IF;
+    IF (SELECT raw_app_meta_data FROM auth.users WHERE id = owner) <> '{"provider": "email", "signup_wait": "t1", "mailbox_proven": "new@shop.iq"}' THEN RAISE EXCEPTION 'the mark was not cleared cleanly'; END IF;
     IF (SELECT encrypted_password FROM auth.users WHERE id = owner) <> 'hash' THEN RAISE EXCEPTION 'the password changed'; END IF;
 END;
 $link$;
@@ -90,16 +113,16 @@ BEGIN
     IF NOT public.auth_close_unproven_account(owner) THEN RAISE EXCEPTION 'the account could not be closed'; END IF;
     RESET ROLE;
     IF (SELECT email_confirmed_at FROM auth.users WHERE id = owner) IS NOT NULL THEN RAISE EXCEPTION 'the auth server would mail nothing'; END IF;
-    UPDATE auth.users SET confirmation_token = 'link-two-a' WHERE id = owner;
+    PERFORM pg_temp.mailed(owner, 'link-two-a');
     SET LOCAL ROLE service_role;
     PERFORM public.auth_open_unproven_account(owner);
     PERFORM public.auth_close_unproven_account(owner);
     RESET ROLE;
-    UPDATE auth.users SET confirmation_token = 'link-two-b' WHERE id = owner;
+    PERFORM pg_temp.mailed(owner, 'link-two-b');
     SET LOCAL ROLE service_role;
     PERFORM public.auth_open_unproven_account(owner);
-    IF public.auth_prove_email_by_link('link-two-a') IS DISTINCT FROM owner THEN RAISE EXCEPTION 'the first of two mails stopped working'; END IF;
-    IF public.auth_prove_email_by_link('link-two-b') IS DISTINCT FROM owner THEN RAISE EXCEPTION 'the second of two mails does not work'; END IF;
+    IF public.auth_prove_email_by_link('link-two-a') ->> 'user_id' IS DISTINCT FROM owner::text THEN RAISE EXCEPTION 'the first of two mails stopped working'; END IF;
+    IF public.auth_prove_email_by_link('link-two-b') ->> 'user_id' IS DISTINCT FROM owner::text THEN RAISE EXCEPTION 'the second of two mails does not work'; END IF;
     IF public.auth_close_unproven_account('a0000000-0000-4000-8000-000000000003') OR public.auth_close_unproven_account('a0000000-0000-4000-8000-000000000008') THEN
         RAISE EXCEPTION 'an account without the mark was closed';
     END IF;
@@ -114,12 +137,13 @@ DECLARE
     owner constant uuid := 'a0000000-0000-4000-8000-000000000006';
 BEGIN
     -- The owner fixes a mistyped address: the link mailed to the old one is dead.
-    UPDATE auth.users SET email = 'typo@gmail.com', confirmation_token = 'link-right' WHERE id = owner;
+    UPDATE auth.users SET email = 'typo@gmail.com' WHERE id = owner;
+    PERFORM pg_temp.mailed(owner, 'link-right');
     SET LOCAL ROLE service_role;
     PERFORM public.auth_open_unproven_account(owner);
-    IF public.auth_prove_email_by_link('link-typo') IS NOT NULL THEN RAISE EXCEPTION 'a link mailed to the mistyped address works'; END IF;
+    IF public.auth_prove_email_by_link('link-typo') <> '{"link": "stale"}' THEN RAISE EXCEPTION 'a link mailed to the mistyped address works'; END IF;
     PERFORM public.auth_close_unproven_account(owner);
-    IF public.auth_prove_email_by_link('link-right') IS DISTINCT FROM owner THEN RAISE EXCEPTION 'the new link does not work'; END IF;
+    IF public.auth_prove_email_by_link('link-right') ->> 'user_id' IS DISTINCT FROM owner::text THEN RAISE EXCEPTION 'the new link does not work'; END IF;
     IF NOT public.auth_mailbox_proven(owner) THEN RAISE EXCEPTION 'the fixed address does not count'; END IF;
     RESET ROLE;
     IF (SELECT email_confirmed_at FROM auth.users WHERE id = owner) IS NULL THEN RAISE EXCEPTION 'a proven account stayed closed'; END IF;
@@ -133,9 +157,9 @@ DECLARE
 BEGIN
     UPDATE public.unproven_email_links SET sent_at = now() - interval '8 days' WHERE user_id = owner;
     SET LOCAL ROLE service_role;
-    IF public.auth_prove_email_by_link('link-seven') IS NOT NULL THEN RAISE EXCEPTION 'a link from last week still works'; END IF;
+    IF public.auth_prove_email_by_link('link-seven') <> '{"link": "stale"}' THEN RAISE EXCEPTION 'a link from last week still works'; END IF;
     RESET ROLE;
-    UPDATE auth.users SET confirmation_token = 'link-seven-b' WHERE id = owner;
+    PERFORM pg_temp.mailed(owner, 'link-seven-b');
     SET LOCAL ROLE service_role;
     PERFORM public.auth_open_unproven_account(owner);
     RESET ROLE;

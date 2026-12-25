@@ -11956,7 +11956,7 @@ export type Database = {
         Args: { p_user_id: string }
         Returns: boolean
       }
-      auth_prove_email_by_link: { Args: { p_token: string }; Returns: string }
+      auth_prove_email_by_link: { Args: { p_token: string }; Returns: Json }
       book_slot: {
         Args: {
           _booking: Json

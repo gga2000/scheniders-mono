@@ -1,6 +1,7 @@
 -- Throwaway Postgres database shaped like the live objects
 -- 20261225134500_open_shop_before_email_proof.sql touches: auth.users with the
--- columns it reads, auth.identities, auth.sessions, and the app's own ways in
+-- columns it reads, auth.one_time_tokens (the auth server's own copy of a
+-- mailed link), auth.identities, auth.sessions, and the app's own ways in
 -- (passkeys, the devices order alerts ring on), as live on 25 Dec 2026.
 -- NEVER run this against Supabase: it creates roles and an auth schema.
 
@@ -39,8 +40,17 @@ CREATE TABLE auth.sessions (
     id uuid PRIMARY KEY,
     user_id uuid NOT NULL REFERENCES auth.users (id) ON DELETE CASCADE
 );
+CREATE TYPE auth.one_time_token_type AS ENUM ('confirmation_token', 'reauthentication_token', 'recovery_token', 'email_change_token_new', 'email_change_token_current', 'phone_change_token');
+CREATE TABLE auth.one_time_tokens (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id uuid NOT NULL REFERENCES auth.users (id) ON DELETE CASCADE,
+    token_type auth.one_time_token_type NOT NULL,
+    token_hash text NOT NULL,
+    relates_to text NOT NULL,
+    UNIQUE (user_id, token_type)
+);
 GRANT USAGE ON SCHEMA auth TO supabase_auth_admin;
-GRANT SELECT, INSERT, UPDATE, DELETE ON auth.users, auth.identities, auth.sessions TO supabase_auth_admin;
+GRANT SELECT, INSERT, UPDATE, DELETE ON auth.users, auth.identities, auth.sessions, auth.one_time_tokens TO supabase_auth_admin;
 GRANT USAGE ON SCHEMA public TO anon, authenticated, service_role;
 
 -- 20261129215356_auth_step_up.sql changes this one.

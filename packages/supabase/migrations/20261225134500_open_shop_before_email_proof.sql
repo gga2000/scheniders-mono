@@ -9,7 +9,7 @@
 --    sign-in link for an unconfirmed account (how a computer code and a
 --    passkey open one) erases its password (v2.200.0, the live version, tried
 --    on a local copy 25 Dec 2026). So the auth server is told the email is
---    confirmed, and the app keeps the truth in a mark of its own:
+--    confirmed, and the truth is kept in a mark of our own:
 --    app_metadata.email_unproven = true, which only the server can write.
 --    While it is there the app adds no staff and changes neither the password
 --    nor the email (apps/platform/lib/auth/unproven-email.ts), and
@@ -18,15 +18,15 @@
 -- 2. The mailed link proves the address and opens nothing. The auth server
 --    signs in whoever presses it, which was harmless while nobody could enter
 --    the shop before; now a mistyped address would hand a stranger a shop
---    with customers in it. The app keeps the link here, for the address it
---    was mailed to, and asks this table before the auth server
---    (/api/auth/confirm). It holds for 7 days, on any device, however often
---    it is pressed.
+--    with customers in it. So the link moves from the auth server to a table
+--    here, for the address it was mailed to, and /api/auth/confirm asks this
+--    table first. It holds for 7 days, on any device, however often it is
+--    pressed.
 --
 -- Accounts without the mark are not touched: staff logins, Google sign-ups
 -- and everyone who signed up before today (0 accounts carry it live, 25 Dec).
--- Safe before or after the code: without these functions a sign-up falls back
--- to "check your email", as before.
+-- Safe before or after the code: without these functions a sign-up ends on
+-- "check your email", as before.
 -- Rollback: drop the table and the four new functions, and run
 -- 20261224145548_auth_mailbox_proven.sql again.
 
@@ -47,9 +47,11 @@ alter table public.unproven_email_links enable row level security;
 revoke all on public.unproven_email_links from public, anon, authenticated;
 grant all on public.unproven_email_links to service_role;
 
--- Opens an account that carries the mark, right after its confirm mail went
--- out (or could not): keeps the mailed link, then lets the password, a passkey
--- and a computer code in. False when the account carries no mark.
+-- Opens an account sign-up has just made (the ticket of its waiting page is on
+-- it, lib/signup-wait.ts) once its confirm mail went out or could
+-- not, and opens it again after each later mail: marks it, moves the mailed
+-- link here, and lets the password, a passkey and a computer code in. False
+-- for any other account.
 create or replace function public.auth_open_unproven_account(p_user_id uuid)
 returns boolean
 language plpgsql
@@ -63,9 +65,10 @@ begin
       into account
       from auth.users u
      where u.id = p_user_id
-       and u.raw_app_meta_data ->> 'email_unproven' = 'true'
        and u.invited_at is null
        and u.deleted_at is null
+       and (u.raw_app_meta_data ->> 'email_unproven' = 'true'
+            or (u.email_confirmed_at is null and u.raw_app_meta_data ? 'signup_wait'))
        for update;
     if not found then
         return false;
@@ -77,9 +80,13 @@ begin
         values (encode(sha256(convert_to(account.confirmation_token, 'UTF8')), 'hex'), p_user_id, lower(account.email))
         on conflict (link_hash) do nothing;
     end if;
+    -- The auth server would sign in whoever brings it this link.
+    delete from auth.one_time_tokens t where t.user_id = p_user_id and t.token_type = 'confirmation_token';
 
     update auth.users u
        set email_confirmed_at = coalesce(u.email_confirmed_at, now()),
+           confirmation_token = '',
+           raw_app_meta_data = u.raw_app_meta_data || '{"email_unproven": true}',
            updated_at = now()
      where u.id = p_user_id;
     return true;
@@ -108,11 +115,12 @@ begin
 end;
 $$;
 
--- Someone pressed a mailed link: the account it proves, or null when the link
--- is not one of ours, is older than 7 days, or went to an address the account
--- has left. The account loses its mark; a second press answers the same.
+-- Someone pressed a mailed link. {"link": "proven", "user_id"} when it proves
+-- its account, which loses its mark; a second press answers the same.
+-- {"link": "stale"} when it is older than 7 days or went to an address the
+-- account has left, {"link": "unknown"} when it is not one of ours.
 create or replace function public.auth_prove_email_by_link(p_token text)
-returns uuid
+returns jsonb
 language plpgsql
 security definer
 set search_path = ''
@@ -121,25 +129,26 @@ declare
     link record;
     proven uuid;
 begin
-    select l.user_id, l.email
+    select l.user_id, l.email, l.sent_at > now() - interval '7 days' as fresh
       into link
       from public.unproven_email_links l
-     where l.link_hash = encode(sha256(convert_to(p_token, 'UTF8')), 'hex')
-       and l.sent_at > now() - interval '7 days';
+     where l.link_hash = encode(sha256(convert_to(p_token, 'UTF8')), 'hex');
     if not found then
-        return null;
+        return jsonb_build_object('link', 'unknown');
     end if;
 
-    -- Locked, so the address cannot move between this look and the change.
-    select u.id
-      into proven
-      from auth.users u
-     where u.id = link.user_id
-       and lower(u.email) = link.email
-       and u.deleted_at is null
-       for update;
+    if link.fresh then
+        -- Locked, so the address cannot move between this look and the change.
+        select u.id
+          into proven
+          from auth.users u
+         where u.id = link.user_id
+           and lower(u.email) = link.email
+           and u.deleted_at is null
+           for update;
+    end if;
     if proven is null then
-        return null;
+        return jsonb_build_object('link', 'stale');
     end if;
 
     update auth.users u
@@ -148,7 +157,7 @@ begin
            updated_at = now()
      where u.id = proven
        and u.raw_app_meta_data ->> 'email_unproven' = 'true';
-    return proven;
+    return jsonb_build_object('link', 'proven', 'user_id', proven);
 end;
 $$;
 
