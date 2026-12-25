@@ -8,6 +8,8 @@ export const en: Record<string, string> = {
     "orders.card.attn.reply_wants_confirm.tip": "They confirmed on WhatsApp after the order was closed. The order did not change: move it back if you still want it",
     "orders.card.attn.reply_discount_check": "Took the discount, check the price",
     "orders.card.attn.reply_discount_check.tip": "They accepted the discount but the order changed after the offer, so the price was left as it was. Fix it before it ships",
+    "orders.card.attn.reply_old_price": "Said yes to the old price",
+    "orders.card.attn.reply_old_price.tip": "They confirmed on a message sent before the price went up. Tell them the new price before it ships",
     "orders.card.attn.reply_deliver_again": "Wants it delivered again",
     "orders.card.attn.reply_deliver_again.tip": "They pressed “deliver it again” on the failed-delivery message. Ask the courier to go back",
     "orders.card.attn.reply_wrote": "Customer wrote back",
@@ -19,6 +21,7 @@ export const en: Record<string, string> = {
     "notifications.reply.reply_wants_cancel": "{name} pressed cancel on WhatsApp after the order was confirmed · call them",
     "notifications.reply.reply_wants_confirm": "{name} confirmed on WhatsApp after the order was closed · check it",
     "notifications.reply.reply_discount_check": "{name} accepted the discount · check the order's price",
+    "notifications.reply.reply_old_price": "{name} said yes to the old price · tell them the new one",
     "notifications.reply.reply_deliver_again": "{name} wants the order delivered again",
 
     "orders.wa.step.confirmation": "Confirm",

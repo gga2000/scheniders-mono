@@ -2274,6 +2274,7 @@ export const en: Record<string, string> = {
     "intake.condition.opened_usable": "Opened",
     "intake.condition.damaged": "Damaged",
     "intake.condition.missing": "Not returned",
+    "intake.wasOpenBox": "sold as open box",
     "intake.legend": "Sealed goes back to stock. Opened goes to open box. Damaged is written off. Not returned closes the line. Damaged and not returned flag the customer.",
     "intake.done.sealed": "{name} is back in stock",
     "intake.done.opened_usable": "{name} moved to open box",

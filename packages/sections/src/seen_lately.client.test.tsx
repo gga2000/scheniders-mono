@@ -13,7 +13,7 @@ it("clears the shelf when the button was tapped before the page's scripts ran", 
   new Function(earlyFormScript())();
   document.cookie = "fm_seen=p1; path=/";
   const shelf = (
-    <SeenLatelyClient title="شفتها قبل شوية" clear="امسح" clearLabel="امسح المنتجات اللي شفتها" locale="ar">
+    <SeenLatelyClient title="شفتها قبل شوية" clear="امسح" clearLabel="امسح المنتجات اللي شفتها" cookie="fm_seen" locale="ar">
       <p>عطر الورد</p>
     </SeenLatelyClient>
   );

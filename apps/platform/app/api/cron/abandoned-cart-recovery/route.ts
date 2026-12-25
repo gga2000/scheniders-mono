@@ -14,6 +14,7 @@ import { resolveCartRecovery } from "@scheniders/shared";
 import { consumeRateLimit } from "@/lib/rate-limit";
 import { sharedSenderAllows } from "@/lib/interakt";
 import { AUTO_SEND_SETTINGS_KEY, parseAutoSendSettings } from "@/lib/auto-send-settings";
+import { botSwitchedOff } from "@/lib/bot-switched-off";
 import { isInsideWindow } from "@/lib/follow-up-window";
 import type { AbandonedCartItem, StoreConfigV2 } from "@scheniders/shared";
 import { CRON_MONITORS, withCronMonitor, withFailureReport } from "@/lib/job-monitor";
@@ -58,7 +59,7 @@ type RecoveryStore = { id: string; cfg: ReturnType<typeof resolveCartRecovery> }
 
 type Db = ReturnType<typeof createSupabaseServiceClient>;
 
-/** The store's own sending hours, the ones its order reminders keep. */
+/** Whether the store sends now: its bot is not switched off, and it is inside the hours its order reminders keep. A store that never opened the bot's panel has no saved switch: turning cart recovery on was its choice. */
 async function openNow(db: Db, tenantId: string, at: Date): Promise<boolean> {
     const { data, error } = await db
         .from("app_settings")
@@ -67,7 +68,9 @@ async function openNow(db: Db, tenantId: string, at: Date): Promise<boolean> {
         .eq("tenant_id", tenantId)
         .maybeSingle();
     if (error) throw new Error(error.message);
-    return isInsideWindow(at, parseAutoSendSettings(data?.value).reminder_window);
+    const settings = parseAutoSendSettings(data?.value);
+    if (data && (await botSwitchedOff(db, tenantId, settings))) return false;
+    return isInsideWindow(at, settings.reminder_window);
 }
 
 /** The carts whose checkout order staff already took up (or trashed): no nudge for those. */
