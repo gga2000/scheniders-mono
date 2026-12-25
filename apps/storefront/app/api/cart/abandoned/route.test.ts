@@ -23,6 +23,7 @@ vi.mock("@/lib/rate-limit", async (importOriginal) => {
 
 import { POST } from "./route";
 import { createSupabaseServiceClient } from "@/lib/supabase/server";
+import { currentVisitorKey } from "@/lib/price-tests";
 import { resolveStoreTenant } from "@/lib/route-guards";
 import { consumeRateLimit } from "@/lib/rate-limit";
 import { DUPLICATE_ORDER_WINDOW_MINUTES } from "@/lib/order-duplicate-guard";
@@ -460,6 +461,31 @@ describe("POST /api/cart/abandoned", () => {
       _items: [{ price: 22000, quantity: 2 }, { price: 27000, quantity: 1 }],
       _subtotal_iqd: 71000,
     });
+  });
+
+  it("takes the shop's basket offer off, as the checkout does (R3-L4)", async () => {
+    const basket = {
+      id: "0ff00000-0000-4000-8000-000000000002", tenant_id: TENANT_ID, scope_kind: "store", product_ids: null, group_id: null,
+      reward_kind: "percent", reward_value: 10, min_subtotal_iqd: 50000, min_pieces: null, governorates: null,
+      is_active: true, combines: true, access: "auto", max_orders: null, once_per_phone: false, show_left: false,
+      starts_at: null, ends_at: null, created_at: "2026-12-16T00:00:00Z",
+    };
+    const fake = install({}, { tenants: [{ id: TENANT_ID, plan: "growth", status: "active" }], offers: [basket] });
+    await POST(req({ phone: "07701234567", items: [line] }));
+    await POST(req({ phone: "07701234567", items: [{ ...line, quantity: 1 }] }));
+    expect(captures(fake)).toMatchObject([
+      { _items: [{ price: 25000, quantity: 2 }], _subtotal_iqd: 45000, _discount_iqd: 5000 },
+      { _subtotal_iqd: 25000, _discount_iqd: 0 },
+    ]);
+  });
+
+  it("names the browser, so a corrected number replaces the first one (R3-L3)", async () => {
+    const fake = install();
+    vi.mocked(currentVisitorKey).mockResolvedValueOnce("visitor-1");
+    await POST(req({ phone: "07701234567", items: [line] }));
+    await POST(req({ phone: "07701234567", items: [line] }));
+    expect(captures(fake)[0]._visitor_key).toBe("visitor-1");
+    expect(captures(fake)[1]).not.toHaveProperty("_visitor_key");
   });
 
   it("stores the governorate's delivery fee, and none while no governorate is known", async () => {

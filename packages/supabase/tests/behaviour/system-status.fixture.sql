@@ -164,3 +164,22 @@ LANGUAGE sql AS $$
     ON CONFLICT (jobname) DO UPDATE SET schedule = excluded.schedule, command = excluded.command;
     SELECT 1::bigint;
 $$;
+
+-- What the order rehearsal sells, and a stand-in for the function every store
+-- order goes through; the real one is rehearsed in packages/e2e.
+CREATE TABLE public.products (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    tenant_id uuid NOT NULL REFERENCES public.tenants (id),
+    name text, price numeric,
+    is_visible boolean DEFAULT true, is_archived boolean DEFAULT false, is_supply boolean DEFAULT false
+);
+CREATE TABLE public.product_variants (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), product_id uuid NOT NULL REFERENCES public.products (id));
+CREATE FUNCTION public.create_storefront_order(_order_data jsonb, _tenant_id uuid, _paid_product_ids uuid[], _duplicate_window_minutes integer)
+RETURNS jsonb LANGUAGE plpgsql AS $$
+DECLARE _id uuid;
+BEGIN
+    IF (_order_data->>'price')::numeric = 666 THEN RAISE EXCEPTION 'boom'; END IF;
+    IF (_order_data->>'price')::numeric = 777 THEN RETURN '{"duplicate": true}'; END IF;
+    INSERT INTO public.orders (tenant_id, price) VALUES (_tenant_id, (_order_data->>'price')::numeric) RETURNING id INTO _id;
+    RETURN jsonb_build_object('id', _id);
+END $$;

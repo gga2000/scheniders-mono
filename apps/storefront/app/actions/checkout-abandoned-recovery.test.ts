@@ -38,10 +38,11 @@ const ORDER_UUID = "0b1c2d3e-4f50-4617-8293-a4b5c6d7e8f9";
 const PHONE = "07701234567";
 const SECRET = "test-preview-secret";
 
-function jar(draftToken: string | undefined): void {
+function jar(draftToken: string | undefined, visitor?: string): void {
   vi.mocked(cookies).mockResolvedValue({
     get: (name: string) => {
       if (name === DRAFT_VIEW_COOKIE && draftToken !== undefined) return { name, value: draftToken };
+      if (name === "sb_vid" && visitor !== undefined) return { name, value: visitor };
       return undefined;
     },
   } as never);
@@ -82,6 +83,7 @@ function install(carts: Row[], failingTables: string[] = []): FakeSupabase {
           data: { id: ORDER_UUID, order_id: "4261021001" },
           error: null,
         }),
+        drop_visit_carts: () => ({ data: 1, error: null }),
       },
     },
   );
@@ -128,6 +130,16 @@ describe("submitCheckout marks the phone's capture recovered", () => {
     expect(res.success).toBe(true);
     expect(typeof cart(fake, TENANT_ID)?.recovered_at).toBe("string");
     expect(cart(fake, OTHER_TENANT_ID)?.recovered_at).toBeNull();
+  });
+
+  it("and lets go of what the same browser left under a number it corrected (R3-L3)", async () => {
+    jar(undefined, "visitor-1");
+    const fake = install([]);
+    expect((await checkout()).success).toBe(true);
+    await flushAfter();
+    expect(fake.rpcCalls.filter((c) => c.fn === "drop_visit_carts").map((c) => c.args)).toEqual([
+      { _tenant_id: TENANT_ID, _visitor_key: "visitor-1", _keep_phone: PHONE },
+    ]);
   });
 
   it("keeps the first recovery time of a capture already recovered", async () => {
