@@ -43,6 +43,7 @@ export function SoftPrimaryBody({
   sub,
   rtl,
   busy = false,
+  icon = rtl ? "arrow_back" : "arrow_forward",
 }: {
   label: string;
   /** `data-i18n-field` for a merchant label (on the label, not the button,
@@ -51,6 +52,8 @@ export function SoftPrimaryBody({
   sub?: ReactNode;
   rtl: boolean;
   busy?: boolean;
+  /** What the chip shows when the action is not a step forward. */
+  icon?: string;
 }) {
   return (
     <span className={cn("flex w-full items-center justify-center gap-3", rtl && "flex-row-reverse")}>
@@ -65,7 +68,7 @@ export function SoftPrimaryBody({
         className="flex h-9 w-9 shrink-0 items-center justify-center rounded-bk-pill bg-bk-on-primary/15"
       >
         <MaterialIcon
-          name={busy ? "progress_activity" : rtl ? "arrow_back" : "arrow_forward"}
+          name={busy ? "progress_activity" : icon}
           className={cn("text-xl", busy && "animate-spin motion-reduce:animate-none")}
         />
       </span>

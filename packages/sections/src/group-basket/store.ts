@@ -43,11 +43,17 @@ interface Kept {
   /** Baskets this phone is done with: a page drawn before that still speaks of them. */
   done: string[];
 }
+/** A basket that closed under the shopper. */
+export interface GroupClosed {
+  group: GroupSummary;
+  why: Exclude<GroupState, "open">;
+}
+
 interface GroupStore extends Kept {
   /** The basket the store itself has spoken of since this page opened. */
   heard: string | null;
-  /** It closed under the shopper, and nothing on the page has said so yet. */
-  over: { group: GroupSummary; why: Exclude<GroupState, "open"> } | null;
+  /** One that closed, until the shopper has read it. */
+  over: GroupClosed | null;
 }
 
 export const useGroupStore = create<GroupStore>()(

@@ -43,7 +43,7 @@ import { offersChanged, offersShown } from "./helpers/offer-basket";
 import { postOrderWithResubmit, readPlacedOrder } from "./helpers/submit-order";
 import { cn, PRESSABLE } from "./helpers/utils";
 import { VariantSelect } from "./helpers/variant-select";
-import { focusVariantPicker, stockLeftFor, useSelectedVariant, type VariantSource } from "./helpers/variant-store";
+import { focusVariantPicker, stockLeftFor, useSelectedVariant, variantPickerAnchor, type VariantSource } from "./helpers/variant-store";
 
 export interface ReadyMessage {
   occasion: GiftOccasionId;
@@ -1044,7 +1044,7 @@ export function GiftFlowClient({
         <div data-gift-cta className="px-4 py-bk-sm">
           <div className="mx-auto max-w-xl">
             {inlineChoice && (
-              <div className="mb-bk-sm">
+              <div className="mb-bk-sm" {...variantPickerAnchor(productItem.id)}>
                 <VariantSelect
                   id={optionId}
                   variants={chosen.variants}

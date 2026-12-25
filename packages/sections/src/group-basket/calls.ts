@@ -51,3 +51,15 @@ export async function askGroup(tenantId: string, ask: GroupAsk, leaving = false)
     clearTimeout(timer);
   }
 }
+
+/** Where the basket stands now, for a page that shows it; null when nobody answered. */
+export async function groupNews(tenantId: string, code: string): Promise<{ version: number; state: unknown } | null> {
+  try {
+    const res = await fetch(`${ENDPOINT}?${new URLSearchParams({ tenant: tenantId, code }).toString()}`, { cache: "no-store" });
+    const body: unknown = res.ok ? await res.json() : null;
+    return has(body, "version") && typeof body.version === "number" && has(body, "state") ? { version: body.version, state: body.state } : null;
+  } catch (error: unknown) {
+    console.warn("[group-basket] no news", error);
+    return null;
+  }
+}

@@ -15,19 +15,13 @@
 "use client";
 
 import { applyStoreCode, removeStoreCode } from "./helpers/store-code";
-import { codeOfferOn, liveOffersOf, offerBasket, offerDiscount } from "./helpers/offer-basket";
-import { useState } from "react";
-import {
-  resolveI18n,
-  computeDiscount,
-  computeBundleDiscounts,
-  quoteDelivery,
-  summarizeDelivery,
-  formatHours,
-  stackDiscounts,
-} from "@scheniders/shared";
-import type { DeliveryQuote, DiscountCode, StoreConfigV2 } from "@scheniders/shared";
-import type { LocaleCode } from "@scheniders/shared";
+import { codeOfferOn, liveOffersOf } from "./helpers/offer-basket";
+import { useState, type ReactNode } from "react";
+import { computeDiscount, findingSettings, formatHours, resolveI18n, summarizeDelivery } from "@scheniders/shared";
+import type { DeliveryQuote, LocaleCode } from "@scheniders/shared";
+import { basketTotals } from "./helpers/cart-totals";
+import { GroupPart, StartTogether } from "./group-basket/cart-cards";
+import { useGroup } from "./group-basket/store";
 import { CenteredSectionHeader, ChunkyButton, ChunkyLink, WhatsAppButton } from "./helpers/primitives";
 import { ChapterHeading } from "./helpers/chapter-heading";
 import { useStoreBase } from "./helpers/store-context";
@@ -69,13 +63,11 @@ export function CartSummaryRender({
   const base = useStoreBase();
   const items = useCart((s) => s.items);
   const cartLoaded = useCartHydrated();
-  const subtotal = useCart((s) => s.getTotal());
   const storedCoupon = useCart((s) => s.coupon);
   // While the offer the shopper's own code opens is on, an older typed code
   // steps aside: the two never add up, and the checkout holds the same rule.
   const keyOn = codeOfferOn(ctx.tenant);
-  const coupon = keyOn ? null : storedCoupon;
-  const couponCode = coupon?.code ?? null;
+  const couponCode = (keyOn ? null : storedCoupon?.code) ?? null;
   const setCoupon = useCart((s) => s.setCoupon);
   const tenantId = ctx.tenant.id;
   const heading = resolveI18n(props.heading_i18n, locale);
@@ -87,42 +79,44 @@ export function CartSummaryRender({
 
   const empty = items.length === 0;
   const line = cn("flex justify-between", readingRowClass(locale));
-  const commerce = (
-    ctx.tenant as { store_config_v2?: StoreConfigV2 | null } | undefined
-  )?.store_config_v2?.commerce;
+  const commerce = ctx.tenant.store_config_v2?.commerce;
   // No governorate on the cart page: the fee every governorate pays for this
   // basket, «مجاني» only when every one is free; else the range they span,
-  // and the total before delivery. The checkout prices the chosen
-  // governorate by the same rule (quoteDelivery), the shipping policy too.
-  const basket = { subtotalIqd: subtotal, itemCount: items.length, offers: offerBasket(ctx.tenant, items) };
-  const delivery = quoteDelivery(commerce, basket, null);
+  // and the total before delivery. An offer for some governorates shows at
+  // the checkout, which prices the chosen one by the same rule.
+  const {
+    subtotal,
+    basket,
+    delivery,
+    offer: offerAmount,
+    discount: discountAmount,
+    code: discountCode,
+    total,
+  } = basketTotals(ctx.tenant, items, storedCoupon, null);
   // A delivery time only when the merchant set one for every governorate.
   const eta = summarizeDelivery(commerce, basket).eta_hours;
-  // Discount: a client-side PREVIEW of the applied coupon (the server
-  // re-validates + records the authoritative amount at checkout).
-  const discount = computeDiscount(subtotal, couponCode, coupon ? [coupon] : null);
-  const couponAmount = discount?.amount_iqd ?? 0;
-  // Bundle savings preview ("frequently bought together"); server re-resolves.
-  const bundleAmount = computeBundleDiscounts(
-    items,
-    commerce?.bundles,
-  ).total_amount_iqd;
-  // The shop's offer the cart meets ("10% off from 50,000"), its own row.
-  // No governorate here, so an offer for some governorates shows at checkout.
-  // Stacked as the checkout stacks them: offer, coupon, bundle.
-  const [offerAmount, couponApplied, bundleApplied] = stackDiscounts(subtotal, [
-    offerDiscount(ctx.tenant, items, null).amount,
-    couponAmount,
-    bundleAmount,
-  ]).applied;
-  const discountAmount = couponApplied + bundleApplied;
-  const total = subtotal - offerAmount - discountAmount + (delivery.known ? delivery.fee_iqd : 0);
   /** The default style's chrome: Arabic in every locale but English. */
   const chrome: LocaleCode = t ? "ar" : "en";
+  const framed = props.style !== "soft";
 
+  const group = useGroup();
+  // In a shared basket this cart is one part of an order: the basket's own page has the bill.
+  if (group) {
+    return (
+      <section className="px-4 py-bk-section-dense">
+        <GroupPart group={group} tenantId={tenantId} locale={locale} framed={framed} />
+      </section>
+    );
+  }
   // Nothing in the cart: the empty state above already says it and leads to
   // the products. A bill of zeros and a dead button under it only confuse.
   if (cartLoaded && empty) return null;
+  const together =
+    cartLoaded && findingSettings(commerce).groupBasket ? (
+      <div className="mt-bk-md">
+        <StartTogether tenantId={tenantId} locale={locale} framed={framed} />
+      </div>
+    ) : null;
 
   async function applyPromo(): Promise<void> {
     const typed = promoCode.trim();
@@ -195,9 +189,10 @@ export function CartSummaryRender({
         deliveryNote={note}
         offerAmount={offerAmount}
         discountAmount={discountAmount}
-        discountCode={discount?.code ?? null}
+        discountCode={discountCode}
         total={total}
         waHref={waHref}
+        together={together}
         promo={
           props.show_promo_input
             ? {
@@ -294,7 +289,7 @@ export function CartSummaryRender({
             <div className={line}>
               <dt className="text-bk-ink-soft">
                 {t ? "الخصم" : "Discount"}
-                {discount ? ` (${discount.code})` : ""}
+                {discountCode ? ` (${discountCode})` : ""}
               </dt>
               <dd className="font-display font-black text-bk-success">
                 <bdi>−{formatPrice(discountAmount, locale)}</bdi>
@@ -436,6 +431,7 @@ export function CartSummaryRender({
           </>
         )}
       </div>
+      {together}
     </section>
   );
 }
@@ -454,6 +450,7 @@ function SoftCartSummary({
   discountCode,
   total,
   waHref,
+  together,
   promo,
 }: {
   locale: LocaleCode;
@@ -470,6 +467,8 @@ function SoftCartSummary({
   discountCode: string | null;
   total: number;
   waHref: string | null;
+  /** The card that makes this cart a shared basket. */
+  together: ReactNode;
   promo: {
     value: string;
     status: "idle" | "applied" | "invalid";
@@ -578,6 +577,7 @@ function SoftCartSummary({
         )}
         {waHref && <SoftWhatsappLink href={waHref} label={cs("orderOnWhatsapp", locale)} rtl={rtl} />}
       </div>
+      {together}
     </section>
   );
 }

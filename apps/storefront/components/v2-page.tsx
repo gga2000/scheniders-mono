@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { cookies, headers } from "next/headers";
 import { RenderPage, toSectionTenant, withFindingSections } from "@scheniders/sections";
 import { ClipPlayerLoader } from "@scheniders/sections/helpers/clip-player-loader";
+import { GroupLayer } from "@scheniders/sections/group-basket/layer";
 import {
   assignAbArm,
   evaluateSegments,
@@ -9,6 +10,7 @@ import {
   LOCALE_COOKIE,
   SEEN_COOKIE,
   findingSettings,
+  isBookableService,
   listArticleSummaries,
 } from "@scheniders/shared";
 import { StorefrontGlobals } from "./storefront-globals";
@@ -21,6 +23,7 @@ import { PagePlace } from "./page-place";
 import { SeenRecorder } from "./seen-recorder";
 import { SpeedBeacon } from "./speed-beacon";
 import { findingFor } from "@/lib/finding";
+import { memberBasket } from "@/lib/group-basket";
 import { speedPageOf } from "@/lib/store-speed";
 import { SectionReveal } from "./section-reveal";
 import { PoweredByFermi } from "./powered-by-fermi";
@@ -35,6 +38,8 @@ import type {
 import type { SectionRenderContext } from "@scheniders/sections";
 
 const SAYS_ROAD_ITSELF: ReadonlySet<string> = new Set(["checkout", "track"]);
+/** Pages with a last step of their own, where a shared basket's bar would stand in its way. */
+const OWN_LAST_STEP: ReadonlySet<string> = new Set(["cart", "checkout", "checkout_success", "track"]);
 
 /** Renders a v2 page body wrapped by the global promo/header (top) and footer
  *  (bottom). Caller resolves the page via pickV2Page and builds runtime + renderCtx.
@@ -88,8 +93,8 @@ export async function V2Page({
   // sections' tenant, which has no `is_draft_view`, so re-check the same
   // gate `withDraftView` used rather than widening that shared type.
   // The hub's live preview (quiet view) is the merchant too: same silence.
-  const draftView =
-    (await isDraftViewRequest(renderCtx.tenant.id)) || (await isQuietViewRequest());
+  const quietView = await isQuietViewRequest();
+  const draftView = quietView || (await isDraftViewRequest(renderCtx.tenant.id));
 
   // Build the segment evaluation context from cookies set by the proxy. The
   // first page already reads the sb_first its own answer sets, so the
@@ -146,9 +151,8 @@ export async function V2Page({
   // client section's `ctx` is serialised into the RSC payload, so handing it
   // the whole row would ship the entire page tree to the browser on every
   // request. `toSectionTenant` keeps exactly the fields sections read.
-  const sectionCtx: Omit<SectionRenderContext, "runtime"> = {
-    ...renderCtx,
-    finding: await findingFor({
+  const [finding, inBasket] = await Promise.all([
+    findingFor({
       tenantId: renderCtx.tenant.id,
       v2,
       page,
@@ -156,6 +160,12 @@ export async function V2Page({
       productId: runtime.product_id,
       seenCookie: c.get(SEEN_COOKIE)?.value,
     }),
+    // Read only for a phone whose cookie names a shared basket.
+    quietView ? null : memberBasket(renderCtx.tenant.id),
+  ]);
+  const sectionCtx: Omit<SectionRenderContext, "runtime"> = {
+    ...renderCtx,
+    finding,
     tenant: toSectionTenant(renderCtx.tenant, v2.brand_kit?.identity),
     // Published guides, resolved once here rather than at each of the ~19
     // routes. Summaries only, for the same reason the tenant is pruned: a
@@ -163,6 +173,10 @@ export async function V2Page({
     // links to into the payload of the page doing the listing.
     articles: listArticleSummaries(v2.custom_pages, { now: new Date() }),
   };
+
+  const { product } = renderCtx;
+  const basketBar =
+    OWN_LAST_STEP.has(String(runtime.page_id)) || (product && isBookableService(product)) ? null : product ? "add" : "link";
 
   const { shipping, delivery_promise, road_now } = sectionCtx.tenant.store_config_v2?.commerce ?? {};
   const road = govRaw && road_now ? { shipping, delivery_promise, road_now } : null;
@@ -253,6 +267,16 @@ export async function V2Page({
         renderCtx={sectionCtx}
         slots={["sticky_bottom_bar"]}
       />
+      {/* A merchant in draft view tries the store as a shopper does. */}
+      {!quietView && (
+        <GroupLayer
+          served={inBasket}
+          tenantId={renderCtx.tenant.id}
+          locale={resolvedLocale}
+          bar={basketBar}
+          product={basketBar === "add" ? product : undefined}
+        />
+      )}
     </>
   );
 }

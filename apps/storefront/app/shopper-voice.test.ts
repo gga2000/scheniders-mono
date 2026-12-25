@@ -43,6 +43,7 @@ const FILES = [
   "components/order-page/strings.ts",
   // The baskets sent as a link.
   "components/baskets/strings.ts",
+  "components/baskets/group-strings.ts",
   "components/storefront/AddressForm.tsx",
 ] as const;
 
@@ -61,6 +62,8 @@ const FORMS = [
   "helpers/address-box.tsx",
   "helpers/recipient-fields.tsx",
   "helpers/order-button.tsx",
+  // The basket several people fill.
+  "group-basket/strings.ts",
   "checkout_form.client.tsx",
   "checkout_order_summary.client.tsx",
   "pdp_direct_order.client.tsx",

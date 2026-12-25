@@ -31,6 +31,7 @@ export function CartBarRender({ props, ctx }: { props: Props; ctx: ClientSection
     <div
       ref={barRef}
       data-cart-bar
+      data-bottom-bar=""
       className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-bk-md pb-[max(0.75rem,env(safe-area-inset-bottom,0px))] motion-safe:animate-[bk-stage-enter_300ms_cubic-bezier(0.16,1,0.3,1)_both]"
     >
       <StoreLink

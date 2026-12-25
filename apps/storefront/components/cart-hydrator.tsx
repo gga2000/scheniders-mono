@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { followGroupTabs, loadSavedGroup } from "@scheniders/sections/group-basket/store";
 import { followOtherTabs, loadSavedCart } from "@/lib/cart-store";
 
 /**
@@ -8,6 +9,7 @@ import { followOtherTabs, loadSavedCart } from "@/lib/cart-store";
  * the server and the first client render (no hydration mismatch in cart-derived
  * sections). This component triggers the one-time rehydrate from localStorage
  * after mount, populating the cart post-hydration, and follows the store's other tabs.
+ * The shared basket this phone may be in is read the same way (group-basket/store.ts).
  *
  * It also starts the added product's flight into the cart, once the page is idle:
  * the first view never carries it.
@@ -18,7 +20,9 @@ import { followOtherTabs, loadSavedCart } from "@/lib/cart-store";
 export function CartHydrator() {
   useEffect(() => {
     loadSavedCart();
-    return followOtherTabs();
+    loadSavedGroup();
+    const stops = [followOtherTabs(), followGroupTabs()];
+    return () => stops.forEach((stop) => stop());
   }, []);
   useEffect(() => {
     let stop: (() => void) | undefined;

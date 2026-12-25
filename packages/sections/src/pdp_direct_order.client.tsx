@@ -74,7 +74,7 @@ import { ClipStage } from "./helpers/clip-mark";
 import { useCart } from "./helpers/cart-store";
 import { trackPixel, trackProductView, handOffPurchase } from "./helpers/pixels";
 import { captureReferral, clearCapturedReferral } from "./helpers/referral-capture";
-import { focusVariantPicker, stockLeftFor, useSelectedVariant } from "./helpers/variant-store";
+import { focusVariantPicker, stockLeftFor, useSelectedVariant, variantPickerAnchor } from "./helpers/variant-store";
 import {
   clearCustomerMemory,
   prefillFromMemory,
@@ -1924,6 +1924,7 @@ export function PdpDirectOrderRender({
             {chosen.soldByVariant && !chosen.pickerMounted && (
               <div
                 ref={variantPillsRef}
+                {...variantPickerAnchor(product.id)}
                 data-layer="variants"
                 data-layer-label="Options"
                 role="group"

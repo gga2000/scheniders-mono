@@ -471,6 +471,10 @@ export interface StoreFindingConfig {
   wishes?: boolean;
   /** Questions and the shop's answers on the product page. */
   questions?: boolean;
+  /** «اطلبوا سوا»: a shopper's cart can become one basket several people fill. */
+  group_basket?: boolean;
+  /** «نفس الطلب مرة ثانية»: a shopper who ordered from this phone can order the same again. */
+  reorder?: boolean;
 }
 
 /** One delivery window: the weekdays it runs and its hours, 24-hour. */

@@ -19,7 +19,7 @@ import { EXPRESS_VARIANTS_ID, useFormWatched } from "../helpers/express-order-st
 import { formatPrice } from "../helpers/format";
 import { MaterialIcon } from "../helpers/primitives";
 import { LG_CONTENT_BOX } from "../helpers/utils";
-import { stockLeftFor } from "../helpers/variant-store";
+import { stockLeftFor, variantPickerAnchor } from "../helpers/variant-store";
 import { DEFAULT_DECK_ROTATE_MS } from "../pdp_constants";
 import { DIRECT_ORDER_FORM_ID } from "../pdp_direct_order.client";
 import { CheckoutRow } from "./checkout-row";
@@ -243,6 +243,7 @@ export function PdpExpress({ model: m }: { model: ExpressModel }) {
             <div
               ref={m.variantPillsRef}
               id={variantsWatched ? EXPRESS_VARIANTS_ID : undefined}
+              {...variantPickerAnchor(product.id)}
               data-layer="variants"
               data-layer-label="Options"
               role="group"

@@ -616,6 +616,12 @@ html[data-deal-cover]::before {
   }
 }
 
+/* «اطلبوا سوا»: in a shared basket its bar (and in the cart, this phone's part
+   of it) is where a shopper goes on from. The page's own bars give way. */
+[data-store-root]:has([data-group-bar], [data-group-part]) [data-bottom-bar] {
+  display: none;
+}
+
 /* A picture that failed to load (components/broken-image-guard): a quiet
    picture glyph on the kit's own ground, never the browser's broken icon. */
 img[data-broken] {

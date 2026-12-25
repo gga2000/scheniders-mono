@@ -14,7 +14,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { resolveI18n, pixelContentsFromItems, resolveTierPrice, qtyLabel, productSoldBy } from "@scheniders/shared";
-import { pickerOnPage, stockLeftFor, useSelectedVariant } from "./helpers/variant-store";
+import { pickerOnPage, stockLeftFor, useSelectedVariant, variantPickerAnchor } from "./helpers/variant-store";
 import { trackPixel, trackProductView } from "./helpers/pixels";
 import { AddToCartButton } from "./helpers/add-to-cart-button";
 import { ChunkyLink, MaterialIcon, WhatsAppIcon } from "./helpers/primitives";
@@ -164,14 +164,16 @@ export function PdpAddToCartRender({
           knows the page's sections, so the list is not drawn first and
           then dropped once the picker loads. */}
       {chosen.soldByVariant && !chosen.pickerMounted && !pickerOnPage(ctx.runtime) && (
-        <VariantSelect
-          id={variantSelectId}
-          variants={chosen.variants}
-          value={chosen.variant?.id ?? null}
-          onChange={chosen.select}
-          locale={locale}
-          basePrice={product.price}
-        />
+        <div {...variantPickerAnchor(product.id)}>
+          <VariantSelect
+            id={variantSelectId}
+            variants={chosen.variants}
+            value={chosen.variant?.id ?? null}
+            onChange={chosen.select}
+            locale={locale}
+            basePrice={product.price}
+          />
+        </div>
       )}
       {props.show_quantity_picker && (
         <div className={cn("flex items-center gap-bk-sm", rtl && "flex-row-reverse")}>
@@ -242,6 +244,7 @@ export function PdpAddToCartRender({
       {pinned && (
         <div
           ref={barRef}
+          data-bottom-bar=""
           aria-hidden={inlineOnScreen || undefined}
           inert={inlineOnScreen || undefined}
           className={cn(

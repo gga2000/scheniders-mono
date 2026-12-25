@@ -26,7 +26,7 @@ import { readingRowClass, readingTextClass } from "./reading";
 import { useAddressFinder, type AddressFinder } from "./use-address-finder";
 import { cn } from "./utils";
 
-const RECIPIENT_STRINGS = {
+export const RECIPIENT_STRINGS = {
   change: { en: "Change", ar: "غيّره", ku: "بیگۆڕە" },
   callOn: { en: "We'll call you on", ar: "نتصل بيك على", ku: "پەیوەندیت پێوە دەکەین لەسەر" },
   addressKnown: { en: "We have your address", ar: "عنوانك مكتوب عدنا", ku: "ناونیشانەکەت لامانە" },
