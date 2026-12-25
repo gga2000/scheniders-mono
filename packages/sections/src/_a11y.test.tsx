@@ -128,6 +128,8 @@ const deviceShop: Partial<SectionRenderContext> = {
 /** The page a section sits on, where the perfume's page would leave it empty. */
 const PAGES: Record<string, Partial<SectionRenderContext>> = {
   booking_service: { product: service },
+  // One category alone draws no lanes.
+  category_lanes: { categories: [category, { ...category, id: "c2", name: "بخور", slug: "incense" }], category_product_ids: { c1: [product.id], c2: [extra.id] } },
   spec_compare: deviceShop,
   setup_builder: deviceShop,
   fit_finder: deviceShop,

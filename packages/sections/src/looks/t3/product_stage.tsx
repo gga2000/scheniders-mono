@@ -18,6 +18,7 @@ import { discountPercent, formatPriceParts, formatSavings } from "../../helpers/
 import { MaterialIcon } from "../../helpers/primitives";
 import { cardName } from "../../helpers/product-name";
 import { readsRtl } from "../../helpers/reading";
+import { isBuyable } from "../../helpers/stock";
 import { cn } from "../../helpers/utils";
 import addToCart from "../../pdp_add_to_cart";
 import variants from "../../pdp_variants";
@@ -84,6 +85,7 @@ function ProductStageRender({ props, ctx }: { props: Props; ctx: SectionRenderCo
             productId={p.id}
             name={p.name}
             photos={photos}
+            clip={isBuyable(p) ? p.clip : undefined}
             variantPhotos={Object.fromEntries((p.variants ?? []).flatMap((v) => (v.image_url ? [[v.id, v.image_url]] : [])))}
             scene={props.scene}
             locale={locale}

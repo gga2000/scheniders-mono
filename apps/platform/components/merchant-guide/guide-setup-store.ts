@@ -50,6 +50,8 @@ interface GuideSetupState {
     sideSlot: HTMLElement | null;
     /** The side bar is folded to icons. */
     sideFolded: boolean;
+    /** Brings the basics back while the merchant looks around and the guide is folded away; null otherwise. */
+    resume: (() => void) | null;
     setSideSlot: (slot: HTMLElement | null) => void;
     setSideFolded: (folded: boolean) => void;
     setStep: (step: FoundationStep | null) => void;
@@ -59,6 +61,7 @@ interface GuideSetupState {
     setPracticeDesk: (on: boolean) => void;
     setEditorShipping: (mode: ShippingMode | null) => void;
     setEditorUnpublished: (unpublished: boolean | null) => void;
+    setResume: (resume: (() => void) | null) => void;
 }
 
 export const useGuideSetup = create<GuideSetupState>((set) => ({
@@ -71,6 +74,7 @@ export const useGuideSetup = create<GuideSetupState>((set) => ({
     editorUnpublished: null,
     sideSlot: null,
     sideFolded: false,
+    resume: null,
     setSideSlot: (sideSlot) => set({ sideSlot }),
     setSideFolded: (sideFolded) => set({ sideFolded }),
     setStep: (step) => set({ step }),
@@ -80,6 +84,7 @@ export const useGuideSetup = create<GuideSetupState>((set) => ({
     setPracticeDesk: (practiceDesk) => set({ practiceDesk }),
     setEditorShipping: (editorShipping) => set({ editorShipping }),
     setEditorUnpublished: (editorUnpublished) => set({ editorUnpublished }),
+    setResume: (resume) => set({ resume }),
 }));
 
 /** The guide's pill, notes and list rest this far above the bottom edge. */

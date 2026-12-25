@@ -9,6 +9,7 @@
 
 import Image from "next/image";
 import { isOptimizableImageHost } from "../../helpers/image";
+import { StoreLink } from "../../helpers/store-context";
 import { cn } from "../../helpers/utils";
 
 const MODES = {
@@ -61,4 +62,10 @@ export function Pic({
       className={cn(MODES[mode], className, mode !== "fill" && !isCutOut(src) && "object-cover object-center p-0 mix-blend-normal [filter:none] lg:p-0")}
     />
   );
+}
+
+/** Makes a card's photo open the product where the name's own link stops at
+ *  the words. The name says it once for screen readers and the Tab key. */
+export function PhotoLink({ href }: { href: string }) {
+  return <StoreLink href={href} tabIndex={-1} aria-hidden="true" className="absolute inset-0" />;
 }

@@ -1,10 +1,12 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 import { supabase } from "@/lib/supabase";
 import { uploadFile } from "@/lib/upload-file";
 import { useAuth } from "@/components/auth/auth-provider";
+import { billingLockKey } from "@/lib/frame-reads";
 
 export const TOPUP_METHODS = ["zain_cash", "qi_card"] as const;
 export type TopupMethod = (typeof TOPUP_METHODS)[number];
@@ -13,6 +15,8 @@ export type TopupMethod = (typeof TOPUP_METHODS)[number];
 export const TOPUP_MIN_IQD = 1_000;
 export const TOPUP_MAX_IQD = 10_000_000;
 export const RECEIPT_MAX_BYTES = 5 * 1024 * 1024;
+/** How often a page re-reads the receipts while one waits, so the line moves by itself. */
+const WAITING_REFRESH_MS = 30_000;
 /** Requests a shop may have waiting for review at once (database trigger enforces it). */
 export const TOPUP_MAX_WAITING = 3;
 
@@ -71,6 +75,8 @@ export interface TopupRequest {
     receipt_no: number | null;
 }
 
+const NO_REQUESTS: TopupRequest[] = [];
+
 const REQUEST_COLUMNS = "id, amount_iqd, method, created_at, decided_at, outcome, credited_iqd, reject_reason, receipt_no";
 
 /**
@@ -111,6 +117,36 @@ export function suggestedTopup(priceIqd: number | null, balanceIqd: number, dail
     };
 }
 
+/**
+ * The receipt a shop is following: its newest one, while our team checks it
+ * or once they refused it. Null when the newest one was accepted: its money
+ * is in the wallet then.
+ */
+export function followedTopup(requests: readonly TopupRequest[]): TopupRequest | null {
+    const newest = requests[0];
+    return newest && newest.outcome !== "approved" ? newest : null;
+}
+
+/**
+ * Follows the waiting receipts while the page is open: when one is accepted,
+ * everything its money changes is read again (the lock, the wallet, the plan)
+ * and `onAccepted` hears which one it was.
+ */
+export function useTopupAccepted(requests: readonly TopupRequest[], onAccepted?: (id: string) => void): void {
+    const { tenantId } = useAuth();
+    const queryClient = useQueryClient();
+    const waiting = useRef<ReadonlySet<string>>(new Set());
+    useEffect(() => {
+        const accepted = requests.find((r) => r.outcome === "approved" && waiting.current.has(r.id));
+        waiting.current = new Set(requests.filter((r) => r.outcome === null).map((r) => r.id));
+        if (!accepted) return;
+        for (const queryKey of [billingLockKey(tenantId), ["tenant", tenantId], ["wallet"], ["wallet_transactions"], ["subscription"]]) {
+            void queryClient.invalidateQueries({ queryKey });
+        }
+        onAccepted?.(accepted.id);
+    }, [requests, onAccepted, queryClient, tenantId]);
+}
+
 /** Whether the shop may send another request, given its recent ones. */
 export function hasRoomForTopup(requests: readonly Pick<TopupRequest, "outcome">[]): boolean {
     return requests.filter((r) => r.outcome === null).length < TOPUP_MAX_WAITING;
@@ -144,6 +180,7 @@ export function useWalletTopup() {
             return data as TopupRequest[];
         },
         enabled: !!tenantId,
+        refetchInterval: (query) => (query.state.data?.some((r) => r.outcome === null) ? WAITING_REFRESH_MS : false),
     });
 
     const submit = useMutation({
@@ -157,25 +194,34 @@ export function useWalletTopup() {
             // The folder must be the shop's id: storage and the table both check it.
             const path = `${tenantId}/${crypto.randomUUID()}.${ext}`;
             await uploadFile("wallet-receipts", path, input.file, { contentType: input.file.type });
-            const { error } = await supabase.from("wallet_topup_requests").insert({
-                tenant_id: tenantId,
-                amount_iqd: input.amount,
-                method: input.method,
-                receipt_path: path,
-                receipt_sha256: sha256,
-            });
+            const { data, error } = await supabase
+                .from("wallet_topup_requests")
+                .insert({
+                    tenant_id: tenantId,
+                    amount_iqd: input.amount,
+                    method: input.method,
+                    receipt_path: path,
+                    receipt_sha256: sha256,
+                })
+                .select(REQUEST_COLUMNS)
+                .single();
             if (error?.message === "topup_pending_limit") throw new TopupWaitingLimitError();
             if (error) throw error;
+            return data as TopupRequest;
         },
-        onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ["wallet_topup_requests", tenantId] });
+        // In the list at once, so the form turns into the line that follows it.
+        onSuccess: (sent) => {
+            const queryKey = ["wallet_topup_requests", tenantId];
+            queryClient.setQueryData<TopupRequest[]>(queryKey, (list = []) => [sent, ...list]);
+            queryClient.invalidateQueries({ queryKey });
         },
     });
 
     return {
         paymentDetails: paymentDetails.data ?? null,
         paymentDetailsLoading: paymentDetails.isLoading,
-        requests: requests.data ?? [],
+        requests: requests.data ?? NO_REQUESTS,
+        requestsLoading: requests.isLoading,
         submit,
     };
 }

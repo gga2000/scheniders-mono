@@ -3,6 +3,7 @@
 // so a long list keeps a beat.
 
 import type { LookCardProps, LookGrid } from "../../types";
+import { CardClip } from "../../../helpers/clip-mark";
 import { formatPriceParts, formatCount, formatPercent } from "../../../helpers/format";
 import { StoreLink } from "../../../helpers/store-context";
 import { readingTextClass } from "../../../helpers/reading";
@@ -10,7 +11,7 @@ import { cn } from "../../../helpers/utils";
 import { AddButton } from "../add.lazy";
 import { T2Icon } from "../icons";
 import { cardFacts, flow, t2String, toAddItem, WIDE_BOX } from "../kit";
-import { isCutOut, Pic } from "../pic";
+import { isCutOut, PhotoLink, Pic } from "../pic";
 import { Paint } from "../paint";
 import { VOLT_PARTS } from "./css";
 
@@ -60,6 +61,8 @@ function VoltCard({ product, locale, index, priority, lowStockThreshold }: LookC
             f.soldOut && "opacity-40 grayscale",
           )}
         />
+        <CardClip product={product} locale={locale} />
+        <PhotoLink href={f.href} />
         {onPhoto && action && <div className={cn("absolute end-3 z-10", own ? "bottom-3" : "bottom-0")}>{action}</div>}
       </div>
       <div className={cn("relative flex flex-1 flex-col p-4 pt-0", own && "pt-3", wide && cn("justify-between pt-4 lg:w-full lg:flex-none lg:p-7 lg:group-last:w-[64%]", own ? "w-[44%] lg:pt-5" : "w-[54%] lg:pt-0 lg:group-last:pt-7"))}>
