@@ -17,7 +17,7 @@ type Check = { checkedIn: string } | { screenOnly: string };
 
 const CHECKS: Record<PlanFeature, Check> = {
     "whatsapp.auto": { checkedIn: "lib/whatsapp-dispatcher.ts" },
-    "whatsapp.broadcast": { screenOnly: "opens the shop's own WhatsApp chat by chat; Fermi sends nothing" },
+    "whatsapp.broadcast": { checkedIn: "migration:win_back_desk" },
     "shield.report": { checkedIn: "migration:shield_stops_counting_at_300" },
     "carts.recovery": { checkedIn: "app/api/cron/abandoned-cart-recovery/route.ts" },
     offers: { checkedIn: LOCK },
