@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200" role="img" aria-label="A night in the desert section preview">
+  <defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#43204d"/><stop offset="0.55" stop-color="#e0695a"/><stop offset="1" stop-color="#ffb15c"/></linearGradient><linearGradient id="n" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#020a33"/><stop offset="1" stop-color="#1a3a86"/></linearGradient></defs>
+  <rect x="0" y="0" width="160" height="140" rx="0" fill="url(#s)"/>
+  <rect x="160" y="0" width="160" height="140" rx="0" fill="url(#n)"/>
+  <circle cx="182" cy="22" r="1.4" fill="#fff1df"/>
+  <circle cx="204" cy="44" r="1.4" fill="#fff1df"/>
+  <circle cx="226" cy="16" r="1.4" fill="#fff1df"/>
+  <circle cx="252" cy="34" r="1.4" fill="#fff1df"/>
+  <circle cx="276" cy="20" r="1.4" fill="#fff1df"/>
+  <circle cx="300" cy="48" r="1.4" fill="#fff1df"/>
+  <circle cx="214" cy="70" r="1.4" fill="#fff1df"/>
+  <circle cx="290" cy="76" r="1.4" fill="#fff1df"/>
+  <circle cx="240" cy="60" r="1.4" fill="#fff1df"/>
+  <path d="M0 126Q70 100 160 122V200H0Z" fill="#8f452c"/>
+  <path d="M160 122Q250 102 320 126V200H160Z" fill="#2b2540"/>
+  <path d="M104 72L160 152V152H48Z" fill="#efc79c"/>
+  <path d="M104 72L160 152H122Z" fill="#c98d5e"/>
+  <path d="M104 104L124 152H86Z" fill="#4c1f14"/>
+  <path d="M224 152Q214 132 228 116Q230 128 238 130Q242 122 240 112Q258 130 246 152Z" fill="#ff9a3d"/>
+  <path d="M230 152Q226 142 234 134Q240 142 240 152Z" fill="#ffe09a"/>
+  <path d="M216 154L254 160M254 154L216 160" fill="none" stroke="#7a4a2a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="236" y="34" width="60" height="30" rx="7" fill="#fff1df"/>
+  <rect x="26" y="34" width="60" height="30" rx="7" fill="#fff1df"/>
+</svg>

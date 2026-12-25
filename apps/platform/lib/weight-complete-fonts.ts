@@ -5,7 +5,9 @@
  * a single missing weight is a 400; a multi-weight request answers 200 and
  * silently leaves the missing faces out). Latin entries checked 2026-10-19,
  * re-checked with the Arabic entries 2026-10-20; every Arabic entry also
- * ships an `arabic` subset. Beiruti checked 2026-12-24.
+ * ships an `arabic` subset. Beiruti checked 2026-12-24;
+ * Alyamama, Marhey and Playpen Sans Arabic checked 2026-12-25 (Marhey stops at 700,
+ * Playpen Sans Arabic at 800).
  *
  * The storefront fetches most families through the multi-weight css2 URL
  * that buildBrandKitFontsUrl (packages/shared) builds. Because that request
@@ -39,6 +41,7 @@ export const WEIGHT_COMPLETE_FONTS: ReadonlySet<string> = new Set([
     "Space Grotesk",
     // Arabic
     "Alexandria",
+    "Alyamama",
     "Baloo Bhaijaan 2",
     "Beiruti",
     "Cairo",
@@ -46,9 +49,11 @@ export const WEIGHT_COMPLETE_FONTS: ReadonlySet<string> = new Set([
     "El Messiri",
     "Estedad",
     "IBM Plex Sans Arabic",
+    "Marhey",
     "Noto Kufi Arabic",
     "Noto Naskh Arabic",
     "Noto Sans Arabic",
+    "Playpen Sans Arabic",
     "Readex Pro",
     "Rubik",
 ]);
