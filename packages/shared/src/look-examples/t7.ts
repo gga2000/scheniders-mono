@@ -212,4 +212,62 @@ export const T7_EXAMPLES: Record<string, LookExample[]> = {
       sizes: ["24", "26", "28", "30"],
     },
   ]),
+  // Scarves first, then what is worn and pinned with them.
+  t7_shal: set("t7_shal", [
+    {
+      slug: "silk", photo: "silk", ar: "شال حرير بنفسجي", en: "Lilac silk scarf", price: 28000,
+      descAr: "حرير ناعم يلمع بالضوه وينزل مرتب.",
+      descEn: "Soft silk that shines in the light and falls neatly.",
+      features: [["حرير", "بارد عالبشرة", "Silk", "Cool on the skin"], ["طويل", "180 سم في 70", "Long", "180 by 70 cm"]],
+      colours: [["بنفسجي", "Lilac", "#a98bd0"], ["وردي", "Rose", "#e0a3b0"], ["عاجي", "Ivory", "#eee3d2"]],
+    },
+    {
+      slug: "chiffon", photo: "chiffon", ar: "شال شيفون بيج", en: "Beige chiffon scarf", price: 12000,
+      descAr: "شيفون خفيف مثل الهوا، ينلبس وياه بطانة.",
+      descEn: "Chiffon as light as air, worn with an under scarf.",
+      features: [["خفيف كلش", "للصيف وللمناسبات", "Very light", "For summer and for occasions"], ["يشف", "يحتاج بطانة تحته", "It shows through", "It needs an under scarf"]],
+      colours: [["بيج", "Beige", "#d9bf9d"], ["أبيض", "White", "#f7f4ee"], ["سماوي", "Sky blue", "#a9cbe4"], ["وردي", "Rose", "#e7b4bd"]],
+    },
+    {
+      slug: "jersey", photo: "jersey", ar: "شال جيرسي أسود", en: "Black jersey scarf", price: 10000,
+      descAr: "جيرسي يتمدد ويثبت وحده بدون دنابيس.",
+      descEn: "Stretchy jersey that stays in place without pins.",
+      features: [["ما يشف", "يستر من أول لفّة", "Not see through", "One wrap covers"], ["ما يزحلگ", "يبقى مكانه طول اليوم", "It does not slip", "It stays put all day"]],
+      colours: [["أسود", "Black", "#1d1a20"], ["رصاصي", "Grey", "#8d8a92"], ["كحلي", "Navy", "#232c4c"], ["بيج", "Beige", "#d2b594"], ["زيتي", "Olive", "#66703a"], ["خمري", "Burgundy", "#7d1530"]],
+    },
+    {
+      slug: "satin", photo: "satin", ar: "شال ستان خمري", en: "Burgundy satin scarf", price: 15000,
+      descAr: "ستان ثگيل بلمعة هادية للسهرات.",
+      descEn: "Heavy satin with a quiet shine, for evenings.",
+      features: [["ستان ثگيل", "ينزل بدون تجاعيد", "Heavy satin", "It hangs without creases"], ["لمعة هادية", "حلوة بالصور", "A quiet shine", "Good in photos"]],
+      colours: [["خمري", "Burgundy", "#8f0f2c"], ["أسود", "Black", "#1d1a20"], ["ذهبي", "Gold", "#c49a4a"]],
+    },
+    {
+      slug: "printed", photo: "print", ar: "شال ستان زيتي بورد", en: "Olive satin with drawn flowers", price: 18000,
+      descAr: "مربّع كبير ورده مرسوم خط بخط.",
+      descEn: "A large square with flowers drawn in fine lines.",
+      features: [["مربّع كبير", "120 في 120 سم", "Large square", "120 by 120 cm"], ["حافّة ملفوفة", "مخيّطة باليد", "Rolled edge", "Sewn by hand"]],
+    },
+    {
+      slug: "wool", photo: "wool", ar: "شال صوف للشتا", en: "Winter wool shawl", price: 25000,
+      descAr: "صوف دافي بشراشيب، ينلف ويتغطى بيه.",
+      descEn: "Warm fringed wool, to wrap or to cover yourself with.",
+      features: [["صوف", "ما يحك", "Wool", "It does not scratch"], ["كبير", "200 سم في 70", "Large", "200 by 70 cm"]],
+      colours: [["جملي", "Camel", "#b78a5a"], ["كريمي", "Cream", "#eadcc6"], ["بنفسجي", "Deep purple", "#3b1d4f"]],
+    },
+    {
+      slug: "tunic", photo: "tunic", ar: "تونيك واسع كريمي", en: "Wide cream tunic", price: 35000,
+      descAr: "تونيك طويل وواسع بأزرار وردان عريض.",
+      descEn: "A long, wide buttoned tunic with broad sleeves.",
+      features: [["واسع", "ما يلزگ عالجسم", "Wide", "It does not cling"], ["ردان عريض", "طويل لحد الإيد", "Broad sleeves", "Long, down to the hand"]],
+      colours: [["كريمي", "Cream", "#efe4d0"], ["أسود", "Black", "#1d1a20"]],
+      sizes: ["M", "L", "XL"],
+    },
+    {
+      slug: "pins", photo: "pins", ar: "دنابيس شال مغناطيس", en: "Magnetic scarf pins", price: 8000,
+      descAr: "ست دنابيس لولو وذهبي، تثبت وما تثگب القماش.",
+      descEn: "Six pearl and gold magnets that hold without making holes.",
+      features: [["مغناطيس", "ما يخرب الشال", "Magnetic", "It does not harm the scarf"], ["ست قطع", "بكيس صغير", "Six pieces", "In a small pouch"]],
+    },
+  ]),
 };

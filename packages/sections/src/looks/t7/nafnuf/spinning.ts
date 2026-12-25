@@ -5,6 +5,7 @@
 // way (see ../dye), so each turn can bring it round in another colour.
 
 import { DYED, dyeOf, rgbOf, type Dye } from "../dye";
+import { WHOLE, layWhole, program } from "../gl";
 import { AT_REST, CLIP, MOMENTS, SHEET, SOFT } from "./moments";
 
 /** The part of the clip the canvas shows: the whole skirt at its widest, and
@@ -42,8 +43,6 @@ export interface DressEvents {
   /** The twirl ended and it hangs still in this colour. */
   onRest: (colour: string) => void;
 }
-
-const VERTEX = `attribute vec2 p;varying vec2 at;void main(){at=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}`;
 
 // `at` runs over the canvas; everything is looked up in the clip's pixels.
 const FRAGMENT = `precision highp float;
@@ -96,23 +95,6 @@ async function photo(src: string): Promise<TexImageSource> {
   return img;
 }
 
-function program(gl: WebGLRenderingContext): WebGLProgram | null {
-  const made = gl.createProgram();
-  if (!made) return null;
-  for (const [kind, code] of [
-    [gl.VERTEX_SHADER, VERTEX],
-    [gl.FRAGMENT_SHADER, FRAGMENT],
-  ] as const) {
-    const s = gl.createShader(kind);
-    if (!s) return null;
-    gl.shaderSource(s, code);
-    gl.compileShader(s);
-    gl.attachShader(made, s);
-  }
-  gl.linkProgram(made);
-  return gl.getProgramParameter(made, gl.LINK_STATUS) ? made : null;
-}
-
 /** Null when the phone cannot draw it: the still photo stays. */
 export async function turningDress(
   canvas: HTMLCanvasElement,
@@ -122,18 +104,14 @@ export async function turningDress(
 ): Promise<TurningDress | null> {
   const gl = canvas.getContext("webgl", { alpha: true, premultipliedAlpha: true, antialias: false });
   if (!gl) return null;
-  const drawn = program(gl);
+  const drawn = program(gl, WHOLE, FRAGMENT);
   if (!drawn || gl.getParameter(gl.MAX_TEXTURE_SIZE) < SHEET.w) return null;
   const [sheet, rest, soft] = await Promise.all([photo(photos.sheet), photo(photos.rest), photo(photos.soft)]);
   if (gl.isContextLost()) return null;
 
   gl.useProgram(drawn);
   const at = (name: string) => gl.getUniformLocation(drawn, name);
-  const spot = gl.getAttribLocation(drawn, "p");
-  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-  gl.enableVertexAttribArray(spot);
-  gl.vertexAttribPointer(spot, 2, gl.FLOAT, false, 0, 0);
+  layWhole(gl, drawn);
   gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
   [sheet, rest, soft].forEach((source, i) => {
     gl.activeTexture(gl.TEXTURE0 + i);

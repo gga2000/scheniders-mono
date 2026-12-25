@@ -4,7 +4,8 @@
 // over at the neck and shows its lining, and it throws its shadow on what is
 // inside. What is inside is the page itself: the canvas is clear there.
 
-import { LEATHER_FROM, PITCH, STRIP, STRIP_AT } from "./zip";
+import { WHOLE, layWhole, lettersOf, printed, program } from "../gl";
+import { LEATHER_FROM, STRIP, STRIP_AT } from "./zip";
 
 export interface Jacket {
   /** The slider stands at `pull` px from the top. The halves leave it at this slope, and far above it each has moved `gap` px. */
@@ -13,8 +14,6 @@ export interface Jacket {
   fit(): void;
   free(): void;
 }
-
-const VERTEX = `attribute vec2 p;varying vec2 at;void main(){at=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}`;
 
 const f = (n: number) => n.toFixed(5);
 // Everything is in CSS pixels of the section, y down; `one` is a photo pixel
@@ -85,49 +84,11 @@ void main(){
   gl_FragColor=over(front,vec4(vec3(0.,.012,.1)*s,s));
 }`;
 
-function program(gl: WebGLRenderingContext): WebGLProgram | null {
-  const made = gl.createProgram();
-  if (!made) return null;
-  for (const [kind, code] of [
-    [gl.VERTEX_SHADER, VERTEX],
-    [gl.FRAGMENT_SHADER, FRAGMENT],
-  ] as const) {
-    const s = gl.createShader(kind);
-    if (!s) return null;
-    gl.shaderSource(s, code);
-    gl.compileShader(s);
-    gl.attachShader(made, s);
-  }
-  gl.linkProgram(made);
-  return gl.getProgramParameter(made, gl.LINK_STATUS) ? made : null;
-}
-
 async function photo(src: string): Promise<HTMLImageElement> {
   const img = new Image();
   img.src = src;
   await img.decode();
   return img;
-}
-
-/** The word as it stands on the page, letter for letter, for printing on the leather. */
-function printed(title: HTMLElement, room: DOMRect, density: number): HTMLCanvasElement {
-  const sheet = document.createElement("canvas");
-  sheet.width = Math.round(room.width * density);
-  sheet.height = Math.round(room.height * density);
-  const ctx = sheet.getContext("2d");
-  if (!ctx) return sheet;
-  ctx.scale(density, density);
-  for (const line of title.querySelectorAll<HTMLElement>("[data-line]")) {
-    const style = getComputedStyle(line);
-    const box = line.getBoundingClientRect();
-    ctx.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
-    ctx.direction = style.direction === "rtl" ? "rtl" : "ltr";
-    ctx.textAlign = "center";
-    const text = line.textContent ?? "";
-    const { fontBoundingBoxAscent: up, fontBoundingBoxDescent: down } = ctx.measureText(text);
-    ctx.fillText(text, box.left - room.left + box.width / 2, box.top - room.top + (box.height - up - down) / 2 + up);
-  }
-  return sheet;
 }
 
 /** Null when the phone cannot draw it, or when the section left the page
@@ -138,25 +99,19 @@ export async function openingJacket(
 ): Promise<Jacket | null> {
   const gl = canvas.getContext("webgl", { alpha: true, premultipliedAlpha: true, antialias: false });
   if (!gl) return null;
-  const drawn = program(gl);
+  const drawn = program(gl, WHOLE, FRAGMENT);
   if (!drawn) return null;
-  const style = getComputedStyle(title);
   const [strip, inside] = await Promise.all([
     photo(teeth),
     photo(lining),
     leather.decode(),
-    // The word must be printed in the shop's own letters.
-    document.fonts.load(`${style.fontWeight} 100px ${style.fontFamily}`, title.textContent ?? "").catch(() => []),
+    lettersOf(title),
   ]);
   if (left.aborted || gl.isContextLost()) return null;
 
   gl.useProgram(drawn);
   const at = (name: string) => gl.getUniformLocation(drawn, name);
-  const spot = gl.getAttribLocation(drawn, "p");
-  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-  gl.enableVertexAttribArray(spot);
-  gl.vertexAttribPointer(spot, 2, gl.FLOAT, false, 0, 0);
+  layWhole(gl, drawn);
   gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
   const names = ["leather", "word", "teeth", "lining"] as const;
   const kept = names.map((name, i) => {
