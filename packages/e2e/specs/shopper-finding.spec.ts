@@ -68,13 +68,35 @@ test("a search that finds nothing offers what is close and takes the shopper's r
     const merchant = await people.merchant(shop.owner);
     await merchant.goto("/store/questions");
     await expect(merchant.getByText("برسفرون")).toBeVisible();
-    await merchant.getByRole("button", { name: "خلص", exact: true }).click();
+    // Telling the shopper on WhatsApp is all there is to do: it closes the request too.
+    const chat = merchant.context().waitForEvent("request", (request) => request.url().startsWith("https://wa.me/"));
+    await merchant.getByRole("button", { name: "خبره صار عدنا" }).click();
+    expect((await chat).url()).toContain(phone.slice(-10));
     await expect(merchant.getByText(/ماكو شي جديد/)).toBeVisible();
     const wish: { handled_at: string | null; phone: string } = await rows(
         db.from("product_wishes").select("handled_at, phone").eq("tenant_id", shop.id).single(),
     );
     expect(wish.handled_at).not.toBeNull();
     expect(wish.phone.slice(-10)).toBe(phone.slice(-10));
+});
+
+test("the products page takes a request the moment its search finds nothing", async ({ people }) => {
+    const shop = await openShop();
+    await addProduct(shop, { name: "بيرسيفيرون" });
+    await addProduct(shop, { name: "ساعة جلد" });
+
+    const page = await people.shopper();
+    await page.goto(storeUrl(shop.slug, "/products"));
+    const products = page.locator("[data-catalog-grid]");
+    await type(products.getByRole("searchbox"), "برسفرون");
+    await expect(products.getByText("قريب منه عدنا")).toBeVisible();
+    await expect(products.getByText("ساعة جلد")).toHaveCount(0);
+    await products.getByRole("button", { name: "دز طلبي" }).click();
+    await expect(products.getByText("طلبك وصل للمتجر.")).toBeVisible();
+    const wish = await rows(db.from("product_wishes").select("searched, wanted, phone").eq("tenant_id", shop.id).single());
+    expect(wish).toEqual({ searched: "برسفرون", wanted: "برسفرون", phone: null });
+    await products.getByRole("button", { name: "شوف كل المنتجات" }).click();
+    await expect(products.getByText("ساعة جلد")).toBeVisible();
 });
 
 test("the home page shows the products in the ads and the ones this phone opened", async ({ people }) => {
