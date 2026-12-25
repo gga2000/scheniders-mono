@@ -437,7 +437,7 @@ export function OrdersPageToolbar({ m }: { m: OrdersPageModel }) {
                                                 prefetch={false}
                                                 title={t("orders.tip.trash")}
                                                 aria-label={t("orders.tip.viewTrash")}
-                                                className="p-2.5 rounded-xl transition-all duration-300 text-muted-foreground hover:bg-red-100/40 hover:text-red-600 flex items-center justify-center"
+                                                className="p-2.5 rounded-xl transition-all duration-300 text-muted-foreground hover:bg-red-100/40 hover:text-red-600 dark:hover:bg-[#3a2523] dark:hover:text-[#eb827b] flex items-center justify-center"
                                             >
                                                 <Trash2 className="w-4 h-4" />
                                             </Link>

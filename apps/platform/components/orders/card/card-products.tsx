@@ -144,9 +144,9 @@ export function CardProducts({ m, showReason = true, showUnsent = true, showPiec
                                 return (
                                     <Fragment key={idx}>
                                     {idx > 0 && (oneLine ? (
-                                        <span aria-hidden="true" className="mx-1 flex-shrink-0 text-[13px] font-semibold leading-none text-amber-500/70 dark:text-amber-400/60">+</span>
+                                        <span aria-hidden="true" className="mx-1 flex-shrink-0 text-[13px] font-semibold leading-none text-amber-500/70 dark:text-amber-400/75">+</span>
                                     ) : (
-                                        <span aria-hidden="true" className="mx-1 flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full bg-amber-400 text-xs font-extrabold text-white">+</span>
+                                        <span aria-hidden="true" className="mx-1 flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full bg-amber-400 text-xs font-extrabold text-white dark:text-black">+</span>
                                     ))}
                                     <span
                                         className={cn(
@@ -182,7 +182,7 @@ export function CardProducts({ m, showReason = true, showUnsent = true, showPiec
                                             </span>
                                         )}
                                         {item.is_short && (
-                                            <span className="flex-shrink-0 rounded-[5px] bg-red-600 px-1 text-[10.5px] font-extrabold leading-4 text-white" data-testid="order-line-short" title={t("manyItems.short.tip")}>
+                                            <span className="flex-shrink-0 rounded-[5px] bg-red-600 px-1 text-[10.5px] font-extrabold leading-4 text-white dark:bg-red-700" data-testid="order-line-short" title={t("manyItems.short.tip")}>
                                                 {t("manyItems.short.card")}
                                             </span>
                                         )}

@@ -56,7 +56,7 @@ export function CardProductsPeek({ lines, photoOf, onPhotoFailed, hidden, offerM
                     onDoubleClick={(e) => e.stopPropagation()}
                     onMouseEnter={keepOpen}
                     onMouseLeave={closeSoon}
-                    className="mx-1 flex-shrink-0 rounded-md bg-white/80 px-1.5 py-0.5 text-xs font-bold text-amber-700 transition-colors hover:bg-white dark:bg-white/5 dark:text-amber-400"
+                    className="mx-1 flex-shrink-0 rounded-md bg-white/80 px-1.5 py-0.5 text-xs font-bold text-amber-700 transition-colors hover:bg-white dark:bg-white/5 dark:text-amber-400 dark:hover:bg-[#3a3833]"
                 >
                     +{hidden}
                     {offerMark}

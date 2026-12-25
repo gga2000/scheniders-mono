@@ -85,7 +85,7 @@ export function PrimeProblemActions({
                 <button
                     type="button"
                     onClick={onResend}
-                    className={cn(primeActionButton, "border-[#B42318] bg-[#B42318] text-white hover:bg-[#8F1D13] dark:border-rose-500 dark:bg-rose-500/80")}
+                    className={cn(primeActionButton, "border-[#B42318] bg-[#B42318] text-white hover:bg-[#8F1D13] dark:border-rose-500 dark:bg-rose-600/80 dark:hover:bg-rose-600")}
                 >
                     <RotateCw className="h-3.5 w-3.5" aria-hidden="true" />
                     {t("prime.page.newAttempt")}

@@ -705,7 +705,7 @@ export function DuplicateComparisonModal({
                                         </div>
                                         {allDisplayOrders.map((order) => (
                                             <div key={order.id} className="text-center">
-                                                <span className={cn(
+                                                <span data-status={order.status} className={cn(
                                                     "inline-block px-2.5 py-1 rounded-full text-[11px] font-bold border",
                                                     getStatusBadgeStyle(order.status)
                                                 )}>

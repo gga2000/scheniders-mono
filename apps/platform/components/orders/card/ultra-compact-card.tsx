@@ -109,7 +109,7 @@ export function UltraCompactCard(props: OrderCardProps) {
                     {/* Status + Priority */}
                     <div className="flex items-center gap-1.5 flex-shrink-0">
                         <CardStatusMenu order={order} onStatusUpdate={onStatusUpdate} onCancelWithReason={onCancelWithReason} onRejectWithReason={onRejectWithReason}>
-                            <span className={cn(
+                            <span data-status={isReturn ? "return" : order.status} className={cn(
                                 "inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-bold rounded-full uppercase tracking-wider",
                                 getStatusBadgeStyle(order.status),
                                 isReturn && "bg-rose-100 text-rose-700"
@@ -119,12 +119,12 @@ export function UltraCompactCard(props: OrderCardProps) {
                             </span>
                         </CardStatusMenu>
                         {isUrgent && (
-                            <span className="inline-flex items-center px-1.5 py-0.5 text-[11px] font-bold rounded-full bg-red-100 text-red-700 animate-pulse">
+                            <span className="inline-flex items-center px-1.5 py-0.5 text-[11px] font-bold rounded-full bg-red-100 text-red-700 animate-pulse dark:bg-[#3a2523] dark:text-[#eb827b]">
                                 <Flame className="w-2.5 h-2.5" />
                             </span>
                         )}
                         {isHighPriority && !isUrgent && (
-                            <span className="inline-flex items-center px-1.5 py-0.5 text-[11px] font-bold rounded-full bg-amber-100 text-amber-700">
+                            <span className="inline-flex items-center px-1.5 py-0.5 text-[11px] font-bold rounded-full bg-amber-100 text-amber-700 dark:bg-[#332a18] dark:text-[#e2be6e]">
                                 <Flag className="w-2.5 h-2.5" />
                             </span>
                         )}

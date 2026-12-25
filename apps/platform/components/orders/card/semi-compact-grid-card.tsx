@@ -80,7 +80,7 @@ export function SemiCompactGridCard(props: OrderCardProps) {
                             </span>
                         </div>
                         <CardStatusMenu order={order} onStatusUpdate={onStatusUpdate} onCancelWithReason={onCancelWithReason} onRejectWithReason={onRejectWithReason}>
-                            <span className={cn(
+                            <span data-status={isReturn ? "return" : order.status} className={cn(
                                 "inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-bold rounded-full uppercase tracking-wider flex-shrink-0",
                                 getStatusBadgeStyle(order.status),
                                 isReturn && "bg-rose-100 text-rose-700"
@@ -128,8 +128,8 @@ export function SemiCompactGridCard(props: OrderCardProps) {
                         <TakeChip kind={order.take_kind} className="px-1.5" />
                         <SelfConfirmedChip order={order} />
                         <ShopperRequestChip request={order.shopper_request} className="px-1.5" />
-                        {isUrgent && <Flame className="w-3 h-3 text-red-500 animate-pulse ml-auto" />}
-                        {isHighPriority && !isUrgent && <Flag className="w-3 h-3 text-amber-600 ml-auto" />}
+                        {isUrgent && <Flame className="w-3 h-3 text-red-500 animate-pulse ml-auto dark:text-[#eb827b]" />}
+                        {isHighPriority && !isUrgent && <Flag className="w-3 h-3 text-amber-600 ml-auto dark:text-[#e2be6e]" />}
                     </div>
 
                     {/* Row 3: Items */}

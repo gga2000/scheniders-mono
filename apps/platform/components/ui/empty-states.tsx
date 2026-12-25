@@ -103,7 +103,7 @@ export function EmptyState({ type, searchQuery, hasFilters, periodOnly }: EmptyS
                 animate={{ scale: 1 }}
                 transition={{ delay: 0.1, type: "spring", stiffness: 200 }}
                 className={cn(
-                    "w-24 h-24 rounded-3xl flex items-center justify-center mb-6",
+                    "w-24 h-24 rounded-3xl flex items-center justify-center mb-6 dark:bg-[#2a2926]",
                     config.bg
                 )}
             >
@@ -153,7 +153,7 @@ export function EmptyState({ type, searchQuery, hasFilters, periodOnly }: EmptyS
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
                     transition={{ delay: 0.4 }}
-                    className="mt-4 flex items-center gap-2 px-4 py-2 rounded-full bg-blue-50 text-blue-600 text-sm"
+                    className="mt-4 flex items-center gap-2 px-4 py-2 rounded-full bg-blue-50 text-blue-600 dark:bg-[#2a2926] text-sm"
                 >
                     <Filter className="w-4 h-4" />
                     <span>{t("orders.emptyState.activeFilters")}</span>

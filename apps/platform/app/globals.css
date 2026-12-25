@@ -754,11 +754,6 @@ body {
   box-shadow: 0 0 0 3px rgba(0, 255, 255, 0.15), 0 0 15px rgba(0, 255, 255, 0.1) !important;
 }
 
-/* Search icon → cyan on focus */
-.dark .orders-page .orders-search-panel:focus-within svg {
-  color: #00FFFF;
-}
-
 /* Sticky filter bar — flat dark surface */
 .dark .orders-page .orders-sticky-filter>div {
   border-radius: 16px;

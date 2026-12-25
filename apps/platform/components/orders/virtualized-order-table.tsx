@@ -19,7 +19,7 @@ import { useOrderStore } from '@/store/use-order-store';
 import { useLanguage } from '@/components/providers/language-provider';
 import type { DuplicateWindowAlert } from '@/lib/duplicate-window';
 import { getOrderStatusLabel } from '@/lib/order-status-labels';
-import { DEFAULT_COLUMN_WIDTHS, COLUMN_KEYS, RESIZABLE_COLUMNS, loadColumnWidths, DENSITY_CONFIG, PINNED_STATUS } from './table/table-layout';
+import { DEFAULT_COLUMN_WIDTHS, COLUMN_KEYS, GROWING_COLUMNS, RESIZABLE_COLUMNS, gridTemplateOf, loadColumnWidths, DENSITY_CONFIG, PINNED_STATUS } from './table/table-layout';
 import { ResizeHandle, type ResizeEdge } from './table/resize-handle';
 import { VirtualTableRow } from './table/virtual-table-row';
 
@@ -94,7 +94,8 @@ export const VirtualizedOrderTable = memo(function VirtualizedOrderTable({
     const [focusedRowIndex, setFocusedRowIndex] = useState<number | null>(null);
     const [contextMenu, setContextMenu] = useState<{ x: number; y: number; order: Order } | null>(null);
     const [columnWidths, setColumnWidths] = useState<Record<string, number>>(loadColumnWidths);
-    const resizingRef = useRef<{ key: string; startX: number; startWidth: number } | null>(null);
+    const resizingRef = useRef<{ key: string; startX: number; widths: Record<string, number> } | null>(null);
+    const tableRef = useRef<HTMLDivElement>(null);
     const [hoverPreview, setHoverPreview] = useState<{ order: Order; position: { top: number; left: number } } | null>(null);
     const hoverTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -110,29 +111,29 @@ export const VirtualizedOrderTable = memo(function VirtualizedOrderTable({
     const { t, language } = useLanguage();
     const setEditingCell = useOrderStore((s) => s.setEditingCell);
     const sortConfigs = useOrderStore((s) => s.sortConfigs);
-    const hiddenColumns = useOrderStore((s) => s.hiddenColumns);
 
     const dc = DENSITY_CONFIG[density];
-    const statusHidden = hiddenColumns.has("status");
-    const gridTemplate = useMemo(() => {
-        return COLUMN_KEYS.map(key => {
-            if (hiddenColumns.has(key)) return '0px';
-            return `${columnWidths[key] || DEFAULT_COLUMN_WIDTHS[key]}px`;
-        }).join(' ');
-    }, [columnWidths, hiddenColumns]);
+    const gridTemplate = useMemo(() => gridTemplateOf(columnWidths), [columnWidths]);
 
     // Column resize handlers
     const handleResizeStart = useCallback((key: string, e: React.MouseEvent, edge: ResizeEdge) => {
         e.preventDefault();
         e.stopPropagation();
-        resizingRef.current = { key, startX: e.clientX, startWidth: columnWidths[key] || DEFAULT_COLUMN_WIDTHS[key] };
+        // A drag starts from what is on the screen: with room to spare the growing columns are wider than their saved width.
+        const widths = { ...columnWidths };
+        const head = e.currentTarget.closest('[role="row"]');
+        if (head && GROWING_COLUMNS.has(key)) {
+            const shown = getComputedStyle(head).gridTemplateColumns.split(' ').map(parseFloat);
+            COLUMN_KEYS.forEach((column, i) => { if (GROWING_COLUMNS.has(column)) widths[column] = Math.floor(shown[i]); });
+        }
+        resizingRef.current = { key, startX: e.clientX, widths };
 
         const handleMove = (ev: MouseEvent) => {
-            if (!resizingRef.current) return;
-            const moved = ev.clientX - resizingRef.current.startX;
+            const drag = resizingRef.current;
+            if (!drag) return;
+            const moved = ev.clientX - drag.startX;
             const diff = edge === "left" ? -moved : moved;
-            const newWidth = Math.max(50, resizingRef.current.startWidth + diff);
-            setColumnWidths(prev => ({ ...prev, [resizingRef.current!.key]: newWidth }));
+            setColumnWidths({ ...drag.widths, [drag.key]: Math.max(50, drag.widths[drag.key] + diff) });
         };
         const handleUp = () => {
             if (resizingRef.current) {
@@ -311,6 +312,23 @@ export const VirtualizedOrderTable = memo(function VirtualizedOrderTable({
         if (hasRows) perfTrace.markPainted("orders:list-painted", "orders", { empty: false });
     }, [hasRows]);
 
+    // Tells the pinned status when columns are hidden under it. Written on the element, not
+    // kept in state: scrolling sideways then draws nothing again.
+    useEffect(() => {
+        const table = tableRef.current;
+        const scroller = table?.parentElement;
+        if (!table || !scroller) return;
+        const mark = () => table.toggleAttribute("data-columns-under", scroller.scrollLeft + scroller.clientWidth < scroller.scrollWidth - 1);
+        const sizes = new ResizeObserver(mark);
+        sizes.observe(scroller);
+        sizes.observe(table);
+        scroller.addEventListener("scroll", mark, { passive: true });
+        return () => {
+            sizes.disconnect();
+            scroller.removeEventListener("scroll", mark);
+        };
+    }, [hasRows]);
+
     /** The sort of one column, as its header speaks it. */
     const ariaSort = (key: string): "ascending" | "descending" | "none" => {
         const sort = sortConfigs?.find((s) => s.key === key) ?? (sortConfig?.key === key ? sortConfig : null);
@@ -335,10 +353,11 @@ export const VirtualizedOrderTable = memo(function VirtualizedOrderTable({
         >
             <div
                 ref={parentRef}
-                className="flex-1 overflow-x-auto overflow-y-visible"
+                data-table-frame
+                className="flex-1 overflow-x-auto overflow-y-visible rounded-xl border border-gray-200/80 shadow-sm"
             >
-                <div data-orders-table className="w-max relative flex flex-col min-w-[max(100%,1200px)] rounded-xl border border-gray-200/80 shadow-sm bg-white overflow-clip" role="table">
-                    <div data-table-head className="bg-gray-50/80 border-b-2 border-gray-200 sticky top-0 z-30 grid" style={{ gridTemplateColumns: gridTemplate }} role="row">
+                <div ref={tableRef} data-orders-table className="group/table w-max relative flex flex-col min-w-[max(100%,1200px)] bg-white overflow-clip" role="table">
+                    <div data-table-head className="bg-gray-50/80 border-b-2 border-gray-200 sticky top-0 z-30 grid *:content-center" style={{ gridTemplateColumns: gridTemplate }} role="row">
                             <div role="columnheader" aria-sort={ariaSort('order_id')} className="px-3 py-3 text-center text-xs font-semibold text-muted cursor-pointer hover:bg-gray-50"
                                 onClick={(e) => toggleSort('order_id', e.shiftKey)}
                             >
@@ -534,7 +553,7 @@ export const VirtualizedOrderTable = memo(function VirtualizedOrderTable({
 
                             <div role="columnheader" className="px-3 py-3 text-center text-xs font-semibold text-muted uppercase tracking-wider">{t("orders.header.source")}</div>
                             <div role="columnheader" className="px-3 py-3 text-left text-xs font-semibold text-muted uppercase tracking-wider relative">{t("orders.header.date")}<ResizeHandle columnKey="date" onResizeStart={handleResizeStart} onDoubleClick={handleResizeDoubleClick} /></div>
-                            <div role="columnheader" className={cn("bg-gray-50 px-3 py-3 text-left text-xs font-semibold text-muted uppercase tracking-wider", PINNED_STATUS, statusHidden && "hidden")}>{t("orders.header.status")}<ResizeHandle columnKey="status" edge="left" onResizeStart={handleResizeStart} onDoubleClick={handleResizeDoubleClick} /></div>
+                            <div role="columnheader" className={cn("bg-gray-50 px-3 py-3 text-left text-xs font-semibold text-muted uppercase tracking-wider", PINNED_STATUS)}>{t("orders.header.status")}<ResizeHandle columnKey="status" edge="left" onResizeStart={handleResizeStart} onDoubleClick={handleResizeDoubleClick} /></div>
                     </div>
                     <div style={{ height: `${rowVirtualizer.getTotalSize()}px`, position: 'relative' }} role="rowgroup">
                         {rowVirtualizer.getVirtualItems().map((virtualRow) => {
@@ -608,7 +627,6 @@ export const VirtualizedOrderTable = memo(function VirtualizedOrderTable({
                                     onStartEdit={handleStartEdit}
                                     onContextMenu={handleContextMenu}
                                     gridTemplate={gridTemplate}
-                                    statusHidden={statusHidden}
                                     onMouseEnter={handleRowMouseEnter}
                                     onMouseLeave={handleRowMouseLeave}
                                     onRowDrop={!sortConfig && sortConfigs.length === 0 ? handleRowDrop : undefined}

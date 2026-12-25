@@ -20,7 +20,7 @@ import { OrdersPageSkeleton } from "@/components/orders/page/orders-page-skeleto
 
 export default function OrdersPage() {
     const m = useOrdersPageModel();
-    const { isMounted, isReturnsOpen, setIsReturnsOpen, isStockTodayOpen, setIsStockTodayOpen, isScannerOpen, setIsScannerOpen, error, refetch, getConfirmBlockingTwin, t, showDuplicates, handleSplitOrder, workflowTemplates, filteredOrders, duplicateGuard, stockGuard, handleStatusUpdate, guardedBulk, showMapPanel, displayedOrders, showArchived, ordersAreComplete, isInitialLoading, setSelectedOrderWithFetch } = m;
+    const { isMounted, isReturnsOpen, setIsReturnsOpen, isStockTodayOpen, setIsStockTodayOpen, isScannerOpen, setIsScannerOpen, error, refetch, getConfirmBlockingTwin, t, showDuplicates, handleSplitOrder, workflowTemplates, filteredOrders, duplicateGuard, stockGuard, handleStatusUpdate, guardedBulk, showMapPanel, displayedOrders, showArchived, listCountShown, isInitialLoading, setSelectedOrderWithFetch } = m;
 
     useDropFirstText(!isInitialLoading);
 
@@ -110,11 +110,11 @@ export default function OrdersPage() {
                     <StockTodayDialog open={isStockTodayOpen} onOpenChange={setIsStockTodayOpen} />
                     <StockShortfallDialog {...stockGuard.dialogProps} />
 
-                    {/* The archive is read whole; the other lists may be a loaded part of the book. */}
+                    {/* The archive is read whole; the other lists are whole once the page shows their count. */}
                     <OrderBulkDialogsOnDemand
                         bulk={guardedBulk}
                         listed={displayedOrders}
-                        listIsComplete={showArchived || ordersAreComplete}
+                        listIsComplete={showArchived || listCountShown}
                         getDispatchTwin={getConfirmBlockingTwin}
                     />
 

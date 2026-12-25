@@ -94,7 +94,7 @@ export function OrderBulkDialogs({
         selectedCount: selectedOrders.size,
         loadedCount: listed.length,
         pageSelectLimit: PAGE_SELECT_LIMIT,
-        ordersAreComplete: listIsComplete,
+        listIsComplete,
     });
 
     const {

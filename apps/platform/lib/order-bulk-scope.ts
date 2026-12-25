@@ -4,11 +4,11 @@ import { SETTLED_STATUSES, getScheduledState } from "@/lib/order-format-utils";
 /**
  * Guards for actions that mean "act on everything matching my filter".
  *
- * Shipping with nothing selected, and "Select all N orders", both currently
- * assume the loaded list IS every order matching the filter. That holds only
- * while the page fetches the whole book. Once PERF-1 windows the fetch, those
- * actions would quietly operate on whichever subset happened to load — handing
- * a courier the wrong orders, or selecting fewer than the button advertises.
+ * Shipping with nothing selected acts on the context's list and needs the whole
+ * book: over a date window it would hand a courier whichever orders happened to
+ * load. "Select all N orders" ticks the rows on screen, so it needs only those
+ * to be loaded whole for the filters that are on, or it would tick fewer than
+ * the merchant expects.
  */
 
 /**
@@ -30,17 +30,18 @@ export function canShipWithoutSelection(args: {
 export const PAGE_SELECT_LIMIT = 50;
 
 /**
- * Whether to offer "Select all N orders". Hidden when the loaded list is only a
- * window, because N would describe the window rather than the filter.
+ * Whether to offer "Select all N orders". Hidden while the list is still
+ * loading, because N would count the loaded part rather than the filter.
  */
 export function canOfferSelectAll(args: {
     selectedCount: number;
     loadedCount: number;
     pageSelectLimit: number;
-    ordersAreComplete: boolean;
+    /** Every order of the filters on screen, their dates included, is loaded. */
+    listIsComplete: boolean;
 }): boolean {
     return (
-        args.ordersAreComplete &&
+        args.listIsComplete &&
         args.selectedCount < args.loadedCount &&
         args.loadedCount > args.pageSelectLimit
     );

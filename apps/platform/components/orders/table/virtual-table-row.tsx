@@ -58,8 +58,6 @@ export interface VirtualTableRowProps {
     onStartEdit: (orderId: string | null, field: string | null) => void;
     onContextMenu: (e: React.MouseEvent, order: Order) => void;
     gridTemplate: string;
-    /** The status column is switched off in the columns menu. */
-    statusHidden?: boolean;
     onMouseEnter: (e: React.MouseEvent, order: Order) => void;
     onMouseLeave: () => void;
     onRowDrop?: (e: React.DragEvent, targetOrderId: string) => void;
@@ -91,7 +89,6 @@ export const VirtualTableRow = memo(function VirtualTableRow({
     onStartEdit,
     onContextMenu,
     gridTemplate,
-    statusHidden,
     onMouseEnter,
     onMouseLeave,
     onRowDrop,
@@ -388,7 +385,7 @@ export const VirtualTableRow = memo(function VirtualTableRow({
             </div>
 
             {/* Status, pinned to the right edge */}
-            <div role="cell" data-status-cell className={cn(`px-3 ${cellPy} h-full flex items-center`, PINNED_STATUS, statusHidden && "hidden")} onClick={(e) => e.stopPropagation()}>
+            <div role="cell" data-status-cell className={cn(`px-3 ${cellPy} h-full flex items-center`, PINNED_STATUS)} onClick={(e) => e.stopPropagation()}>
                 <StatusDropdown status={order.status} orderId={order.id} isReturn={isReturn} updateOrderStatus={updateOrderStatus} onStatusChanged={onStatusChanged} />
             </div>
         </div>
@@ -407,7 +404,6 @@ export const VirtualTableRow = memo(function VirtualTableRow({
         prevProps.density === nextProps.density &&
         prevProps.editingCell === nextProps.editingCell &&
         prevProps.gridTemplate === nextProps.gridTemplate &&
-        prevProps.statusHidden === nextProps.statusHidden &&
         prevProps.scrollMargin === nextProps.scrollMargin &&
         prevProps.virtualRow.size === nextProps.virtualRow.size &&
         prevProps.virtualRow.start === nextProps.virtualRow.start &&
