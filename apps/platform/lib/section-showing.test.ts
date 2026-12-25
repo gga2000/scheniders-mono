@@ -33,14 +33,14 @@ describe("why a section isn't showing", () => {
     });
 
     it("is quiet about a section that comes and goes with the product or the shopper", () => {
-        for (const [type, onProductPage] of [["pdp_variants", true], ["pdp_related_products", true], ["seen_lately", false]] as const) {
+        for (const [type, onProductPage] of [["pdp_variants", true], ["car_check", true], ["pdp_related_products", true], ["seen_lately", false]] as const) {
             const state = read(section(type), [type], onProductPage);
             expect(state && needsMerchant(state), type).toBe(false);
         }
     });
 
     it("speaks up on a product's page when it is the shop that lacks something", () => {
-        const state = read(section("car_check"), ["car_check"], true);
+        const state = read(section("spec_compare"), ["spec_compare"], true);
         expect(state && needsMerchant(state)).toBe(true);
     });
 
