@@ -12,7 +12,7 @@
 
 "use client";
 
-import { offerBasket, offerDiscount } from "./helpers/offer-basket";
+import { codeOfferOn, offerBasket, offerDiscount } from "./helpers/offer-basket";
 import Image from "next/image";
 import {
   resolveI18n,
@@ -56,8 +56,11 @@ export function CheckoutOrderSummaryRender({
   const cartLoaded = useCartHydrated();
   const subtotal = useCart((s) => s.getTotal());
   const governorate = useCart((s) => s.governorate);
-  const couponCode = useCart((s) => s.couponCode);
-  const coupon = useCart((s) => s.coupon);
+  const storedCoupon = useCart((s) => s.coupon);
+  // While the offer the shopper's own code opens is on, an older typed code
+  // steps aside: the two never add up, and the checkout holds the same rule.
+  const coupon = codeOfferOn(ctx.tenant) ? null : storedCoupon;
+  const couponCode = coupon?.code ?? null;
   const heading = resolveI18n(props.heading_i18n, locale);
   const codNote = resolveI18n(props.cod_note_i18n, locale);
 

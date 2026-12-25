@@ -5,10 +5,10 @@ import {
   offerRuleFromRow,
   withOfferPrice,
   type LiveOffers,
-  type OfferRow,
 } from "@scheniders/shared";
 import { cachedRead } from "./cached-read";
-import { readStoreOffersOnStrict } from "./offer-gate";
+import { readStoreOffersOnStrict, storeOffersOn } from "./offer-gate";
+import { offerKeyForPages, readOfferKey, visitorOffers, type VisitorOffers } from "./offer-key";
 import { createSupabaseServiceClient, type ReadHealth } from "./supabase/server";
 import { DbReadError } from "./transient-db-error";
 
@@ -26,7 +26,9 @@ import { DbReadError } from "./transient-db-error";
 //   - a price offer with a condition (an amount, a piece count, a
 //     governorate) rides there too: the cart, the order form and the
 //     checkout give it as one discount row once the cart meets it
-//     (offerBasketDiscount).
+//     (offerBasketDiscount);
+//   - an offer only a code or a link opens is never read here: it rides as
+//     `key` for the one shopper who came with it (lib/offer-key).
 // Offers belong to the plans that sell offers, and the merchant's pause
 // switch stops them all (lib/offer-gate).
 //
@@ -39,24 +41,48 @@ import { DbReadError } from "./transient-db-error";
 /** Throws DbReadError when any of the reads did not complete. */
 async function readLiveOffers(tenantId: string, health?: ReadHealth): Promise<LiveOffers> {
   const db = createSupabaseServiceClient(health);
-  const [on, { data, error }] = await Promise.all([
+  const [on, { data, error }, codes] = await Promise.all([
     readStoreOffersOnStrict(db, tenantId),
     db
       .from("offers")
       .select(OFFER_STORE_COLUMNS)
       .eq("tenant_id", tenantId)
       .eq("is_active", true)
+      .eq("access", "auto")
       .order("created_at", { ascending: true })
       .order("id", { ascending: true }),
+    db
+      .from("offer_codes")
+      .select("id")
+      .eq("tenant_id", tenantId)
+      .eq("kind", "code")
+      .eq("is_active", true)
+      .not("offer_id", "is", null)
+      .limit(1),
   ]);
   if (error) throw new DbReadError(`store offers read failed: ${error.message}`, error.code ?? null);
   if (!on) return NO_LIVE_OFFERS;
-  const rules = ((data ?? []) as OfferRow[]).flatMap((row) => {
+  // Only whether to offer a place to type a code; never worth an offer.
+  if (codes.error) console.error("[store-offers] codes read failed:", codes.error.message);
+  const takesCodes = (codes.data ?? []).length > 0;
+  const rows = data ?? [];
+  // "The first 100 orders": how many places each limited offer still has. A
+  // full offer is no longer shown; the checkout holds the limit itself under
+  // the order lock (create_storefront_order).
+  const left = new Map<string, number>();
+  if (rows.some((row) => row.max_orders !== null)) {
+    const room = await db.rpc("offers_left", { _tenant_id: tenantId });
+    if (room.error) throw new DbReadError(`offer places left read failed: ${room.error.message}`, room.error.code ?? null);
+    for (const r of room.data ?? []) left.set(r.offer_id, r.orders_left);
+  }
+  const rules = rows.flatMap((row) => {
     const rule = offerRuleFromRow(row);
-    return rule ? [rule] : [];
+    const places = left.get(row.id);
+    if (!rule || (places !== undefined && places <= 0)) return [];
+    return [places !== undefined && row.show_left ? { ...rule, left: places } : rule];
   });
   const groupIds = [...new Set(rules.flatMap((r) => (r.scope.kind === "group" ? [r.scope.groupId] : [])))];
-  if (groupIds.length === 0) return { rules, groups: [] };
+  if (groupIds.length === 0) return { rules, groups: [], takesCodes };
   const groupsRead = await db
     .from("product_groups")
     .select("id, product_ids")
@@ -67,9 +93,13 @@ async function readLiveOffers(tenantId: string, health?: ReadHealth): Promise<Li
   }
   return {
     rules,
+    takesCodes,
     groups: (groupsRead.data ?? []).map((g) => ({ id: g.id, productIds: g.product_ids ?? [] })),
   };
 }
+
+const without = (live: LiveOffers, off: ReadonlySet<string>): LiveOffers =>
+  off.size === 0 ? live : { ...live, rules: live.rules.filter((r) => !off.has(r.id)) };
 
 /** For pages: a failed read is logged, kept out of the cache, and shows no
  *  offer. */
@@ -92,10 +122,32 @@ export const liveOffers = cache(
     ),
 );
 
-/** The shop's live offers read fresh (the checkout charges by them). Throws
- *  DbReadError when they could not be read. */
-export function liveOffersFresh(tenantId: string): Promise<LiveOffers> {
-  return readLiveOffers(tenantId);
+/** The offers every shopper sees, minus the ones this browser had refused. */
+export async function shopperOffers(tenantId: string): Promise<LiveOffers> {
+  const [live, visitor] = await Promise.all([liveOffers(tenantId), visitorOffers(tenantId)]);
+  return without(live, visitor.off);
+}
+
+/** This shopper's offers read fresh, their code included (the checkout
+ *  charges by them). Throws DbReadError when they could not be read. */
+export async function liveOffersFresh(tenantId: string, visitor: VisitorOffers): Promise<LiveOffers> {
+  const db = createSupabaseServiceClient();
+  const health: ReadHealth = { failed: false };
+  const [live, on, answer] = await Promise.all([
+    readLiveOffers(tenantId),
+    visitor.code ? readStoreOffersOnStrict(db, tenantId) : false,
+    visitor.code ? readOfferKey(db, tenantId, visitor.code, health) : null,
+  ]);
+  if (health.failed) throw new DbReadError("offer code read failed", null);
+  const key = answer?.key ?? null;
+  return { ...without(live, visitor.off), key: on ? key : key?.partnerName ? { ...key, rule: null } : null };
+}
+
+/** An older typed code (coupon) and the offer a code opens never add up: the
+ *  page sends a coupon only when no such offer was on it, so the coupon wins
+ *  and the code only marks who sent the shopper. */
+export function withCoupon(live: LiveOffers, couponCode: string | undefined): LiveOffers {
+  return couponCode && live.key ? { ...live, key: { ...live.key, rule: null } } : live;
 }
 
 /** Products at their offer price (plain price offers only). */
@@ -109,15 +161,21 @@ export async function withOfferPrices<
   },
 >(tenantId: string, products: P[]): Promise<P[]> {
   if (products.length === 0) return products;
-  const live = await liveOffers(tenantId);
+  const live = await shopperOffers(tenantId);
   if (live.rules.length === 0) return products;
   const now = new Date();
   return products.map((p) => withOfferPrice(p, live, now));
 }
 
-/** The tenant a store page renders, with its live offers on it. */
+/** The tenant a store page renders, with this shopper's live offers on it:
+ *  the shop's own, and the one the code or link they came with opens. */
 export async function withLiveOffers<T extends { id: string } | null>(tenant: T): Promise<T> {
   if (!tenant) return tenant;
-  const live = await liveOffers(tenant.id);
-  return { ...tenant, live_offers: live.rules.length > 0 ? live : null };
+  const [live, visitor] = await Promise.all([shopperOffers(tenant.id), visitorOffers(tenant.id)]);
+  const [answer, on] = visitor.code
+    ? await Promise.all([offerKeyForPages(tenant.id, visitor.code), storeOffersOn(tenant.id)])
+    : [null, false];
+  const key = on ? (answer?.key ?? null) : null;
+  const any = live.rules.length > 0 || live.takesCodes === true || key !== null;
+  return { ...tenant, live_offers: any ? { ...live, key } : null };
 }
