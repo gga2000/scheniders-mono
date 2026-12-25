@@ -6,10 +6,11 @@ import { supabase } from "@/lib/supabase";
 import type { usePrinting } from "@/hooks/use-printing";
 import { useLanguage } from "@/hooks/use-language";
 import { toast } from "@/hooks/use-toast";
-import { openPrintWindow, runFileNames, shippingLabelsDocument, writePrintWindow, type LabelBrand } from "@/lib/shipping-labels";
+import { openPrintWindow, writePrintWindow } from "@/lib/print-window";
+import { runFileNames, type LabelBrand } from "@/lib/shipping-labels";
+import { labelsForPrint } from "@/lib/labels-for-print";
 import { downloadLabelPdf } from "@/lib/pdf-download";
-import { loadAfterSalePickups } from "@/lib/after-sale/label-pickups";
-import { loadProductMarks } from "@/lib/label-marks-load";
+import { labelRunName } from "@/lib/print-runs";
 import { getQueueFlags, hasBlockingFlag } from "@/lib/dispatch-queue";
 import { primeReadyStatus } from "@/lib/prime/status-map";
 import { primeMustNotShip } from "@/lib/prime/desk-state";
@@ -83,22 +84,10 @@ export function useDispatchRun({ printing, bulkUpdateStatus, prime, labelBrand, 
     // The last run's hand-off to Prime as it goes: the desk marks each parcel as it gets its case number.
     const [primeProgress, setPrimeProgress] = useState<PrimeSendProgress | null>(null);
 
-    // Refund / replacement labels list what the courier takes back from the customer.
-    // Each parcel's tape and rule box follow its products, read fresh for every run.
-    const labelsDocument = async (orders: Order[], autoPrint: boolean) => {
-        const [pickups, productMarks] = await Promise.all([loadAfterSalePickups(orders), loadProductMarks(orders)]);
-        return shippingLabelsDocument(orders, { ...labelBrand, productMarks }, pickups, { autoPrint });
-    };
-
     // The output has already left the app by the time this runs, so a failed record must be loud:
     // unrecorded prints look "never printed" and get printed twice.
     const recordRun = async (orders: Order[]): Promise<void> => {
-        const now = new Date();
-        const batchName = `${now.toLocaleDateString("en-GB")} ${now.toLocaleTimeString("en-GB", {
-            hour: "2-digit",
-            minute: "2-digit",
-        })}`;
-        const recorded = await printing.recordPrint(orders.map((o) => o.id), batchName);
+        const recorded = await printing.recordPrint(orders.map((o) => o.id), labelRunName());
         if (!recorded.success) toast.error(t("printing.notRecordedTitle"), recorded.error);
     };
 
@@ -119,7 +108,7 @@ export function useDispatchRun({ printing, bulkUpdateStatus, prime, labelBrand, 
             toast.error(t("printing.popupBlockedTitle"), t("printing.popupBlockedBody"));
             return;
         }
-        const html = await labelsDocument(orders, true);
+        const html = await labelsForPrint(orders, labelBrand, true);
         // Record before the print dialog opens: the dialog pauses this tab until it is
         // closed, so a record queued after it is lost if the tab is reloaded meanwhile.
         await recordRun(orders);
@@ -128,7 +117,7 @@ export function useDispatchRun({ printing, bulkUpdateStatus, prime, labelBrand, 
 
     // Server-side Chromium renders the same document as the print window, as vector PDF.
     const renderPdf = async (orders: Order[], filename: string): Promise<boolean> => {
-        const html = await labelsDocument(orders, false);
+        const html = await labelsForPrint(orders, labelBrand, false);
         const { data: { session } } = await supabase.auth.getSession();
         if (!session?.access_token) {
             toast.error(t("printing.signInAgainTitle"), t("printing.signInAgainBody"));

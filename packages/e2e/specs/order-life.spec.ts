@@ -159,3 +159,30 @@ test("with part of the run packed, the desk's ship button is still whole on a sm
     await expect(page.getByTestId("desk-ship-packed")).toBeInViewport({ ratio: 1 });
     await expect(page.locator('[data-guide="desk-print"]')).toBeInViewport({ ratio: 1 });
 });
+
+test("a confirmed order prints its label from its own card, and then ships", async ({ people }) => {
+    const shop = await openShop();
+    const order = await haveOrder(shop, await addProduct(shop), { quantity: 2, customer: "حيدر جواد" });
+    const page = await people.merchant(shop.owner);
+    // The label's window prints itself and closes. Here it stays open, to be read.
+    await page.addInitScript(() => {
+        const open = window.open.bind(window);
+        window.open = (...to) => {
+            const opened = open(...to);
+            if (opened) opened.print = () => {};
+            return opened;
+        };
+    });
+    await page.goto("/orders");
+    const card = cardOf(page, order);
+    const opened = page.waitForEvent("popup");
+    await card.getByRole("button", { name: "اطبع الوصل", exact: true }).click();
+    const label = (await opened).locator("body");
+    for (const text of ["حيدر جواد", order.order_id, "55,000"]) await expect(label).toContainText(text);
+    await expect(card.getByRole("button", { name: "انطبع", exact: true })).toBeVisible();
+    expect(await orderById(order.id)).toMatchObject({ status: "confirmed", print_count: 1 });
+
+    // Printing changed the order: the card must know it, or the next press is refused as someone else's change.
+    await card.getByRole("button", { name: "للتوصيل", exact: true }).click();
+    await expectStatus(order.id, "in_transit");
+});

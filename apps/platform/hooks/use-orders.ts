@@ -386,6 +386,7 @@ export function useOrders() {
         toggleReviewed: crudHook.toggleReviewed,
         markAsVerifiedCustomer: crudHook.markAsVerifiedCustomer,
         deleteOrder: crudHook.deleteOrder,
+        catchUpOrder: crudHook.catchUpOrder,
 
         // Bulk operations
         bulkUpdateStatus: crudHook.bulkUpdateStatus,

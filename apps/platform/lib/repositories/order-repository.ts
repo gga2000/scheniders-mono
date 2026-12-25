@@ -331,7 +331,7 @@ export const orderRepository = {
      * no date window (a confirmed order from last week still has to ship).
      */
     async findConfirmed(tenantId: string): Promise<Order[]> {
-        // The full read: labels need print_count, which list rows do not carry.
+        // The full read: a label prints fields that list rows do not carry.
         // Refund pickups wait in return_pending (create_after_sale_order), not confirmed,
         // but go out with the same courier run. Replacements are created confirmed.
         const { data, error } = await listQuery(supabase, tenantId, null, ORDER_READ_COLUMNS)

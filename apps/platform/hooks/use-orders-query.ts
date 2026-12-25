@@ -62,6 +62,17 @@ export const orderSearchKeys = {
 };
 
 /**
+ * Keys of the orders waiting from before today (hooks/use-waiting-before.ts):
+ * which ones, and their rows. Under the list prefix, so a change written into
+ * every cached list with that row reaches them.
+ */
+export const waitingBeforeKeys = {
+    all: [...orderKeys.lists(), "waiting-before"] as const,
+    which: (tenantId: string | null, today: string) => [...waitingBeforeKeys.all, tenantId, today] as const,
+    rows: (tenantId: string | null, ids: readonly string[]) => [...orderKeys.lists(), "waiting-before-rows", tenantId, ids] as const,
+};
+
+/**
  * Keys of the duplicate-alert margin (hooks/use-duplicate-window-alerts.ts):
  * `findWindow` over the visible window ±48h, under the list prefix. Defined
  * here, not in that hook, so the catch-up can merge into it without an import
@@ -1209,7 +1220,7 @@ export function revertOptimisticStatus(rows: Order[] | undefined, previous: Orde
  * `select()` response cannot add the margin columns to a list cache). Returns
  * `rows` unchanged when nothing differs.
  */
-export function patchRow(rows: Order[] | undefined, data: Order): Order[] | undefined {
+export function patchRow(rows: Order[] | undefined, data: Pick<Order, "id"> & Partial<Order>): Order[] | undefined {
     if (!Array.isArray(rows)) return rows;
     let changed = false;
     const next = rows.map((o) => {

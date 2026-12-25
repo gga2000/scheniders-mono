@@ -1,5 +1,5 @@
 // Small helpers on the Orders page: the line for orders waiting from before
-// today. Arabic is Iraqi dialect.
+// today, and the label printed from an order's card. Arabic is Iraqi dialect.
 
 export const ar: Record<string, string> = {
     "orders.waiting.line": "{count} طلب ينتظرك من قبل اليوم",
@@ -11,4 +11,16 @@ export const ar: Record<string, string> = {
     "orders.waiting.show.one": "شوفه",
     "orders.waiting.done": "خلّصت كل الطلبات القديمة",
     "orders.waiting.doneHint": "ماكو طلب ينتظرك من قبل اليوم.",
+    "orders.card.printLabel": "اطبع الوصل",
+    "orders.card.labelPrinted": "انطبع",
+    "orders.tip.printLabel": "اطبع وصل الطلب",
+    "orders.tip.printLabelAgain": "انطبع من قبل، اضغط تطبعه مرة ثانية",
+    "orders.label.preparing": "دا نجهّز الوصل…",
+    "orders.label.incompleteTitle": "الطلب بلا موبايل أو عنوان",
+    "orders.label.incompleteBody": "كمّله من زر التعديل وبعدها اطبع الوصل.",
+    "orders.label.printedBeforeTitle": "الوصل انطبع من قبل",
+    "orders.label.printedBeforeBody": "إذا تريده مرة ثانية، اضغط الزر مرة ثانية.",
+    "orders.label.changedBody": "حالة الطلب تغيّرت، فما طبعنا الوصل.",
+    "orders.label.failedTitle": "ما كدرنا نجهّز الوصل",
+    "orders.label.failedBody": "جرّب مرة ثانية.",
 };

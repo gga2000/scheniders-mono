@@ -4,7 +4,7 @@ import { useMemo } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/components/auth/auth-provider";
 import { useOrdersListSettledOnce } from "@/hooks/orders-list-coverage";
-import { orderKeys } from "@/hooks/use-orders-query";
+import { waitingBeforeKeys } from "@/hooks/use-orders-query";
 import { useBaghdadDay } from "@/hooks/use-quiet-moment";
 import { orderRepository } from "@/lib/repositories/order-repository";
 import { stillWaits, type WaitingOrder } from "@/lib/orders/waiting-before";
@@ -16,9 +16,9 @@ const NO_ROWS: readonly Order[] = [];
 
 /**
  * The orders from before today that wait for the shop (lib/orders/waiting-before.ts).
- * Keyed under `orderKeys.lists()`: a change made anywhere on the page is
- * written into every cached list with that row (`patchRow`), so the number
- * drops as soon as the server has answered.
+ * A change made anywhere on the page is written into every cached list with
+ * that row (`patchRow`), this one too, so the number drops as soon as the
+ * server has answered.
  */
 function useWaitingRead(enabled: boolean) {
     const { session, clientReady, tenantId } = useAuth();
@@ -26,7 +26,7 @@ function useWaitingRead(enabled: boolean) {
     const listSettled = useOrdersListSettledOnce();
     const today = useBaghdadDay();
     const query = useQuery({
-        queryKey: [...orderKeys.lists(), "waiting-before", tenantId, today],
+        queryKey: waitingBeforeKeys.which(tenantId, today),
         queryFn: () => {
             if (!tenantId) throw new Error("No active tenant");
             return sideRead("waitingBefore", tenantId);
@@ -52,7 +52,7 @@ function useWaitingRows(open: boolean) {
     // needs no new read of the rest.
     const idSet = useMemo(() => waiting.map((o) => o.id).sort(), [waiting]);
     const rows = useQuery({
-        queryKey: [...orderKeys.lists(), "waiting-before-rows", tenantId, idSet],
+        queryKey: waitingBeforeKeys.rows(tenantId, idSet),
         enabled: idSet.length > 0 && !!session && clientReady && !!tenantId,
         staleTime: 15_000,
         placeholderData: keepPreviousData,

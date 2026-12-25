@@ -33,6 +33,7 @@ import { desktopPreviewRows } from "@/lib/orders/list-preview";
 import { perfTrace } from "@/lib/perf-trace";
 import { orderRepository } from "@/lib/repositories/order-repository";
 import { useOrderBulkOperations } from "@/hooks/use-order-bulk-operations";
+import { useOrderLabelPrint } from "@/hooks/use-order-label-print";
 import { PAGE_SELECT_LIMIT } from "@/lib/order-bulk-scope";
 import { reportOrderError } from "@/lib/order-telemetry";
 import { useSidebar } from "@/components/layout/dashboard-layout";
@@ -364,7 +365,8 @@ export function useOrdersPageModel() {
     const debouncedColumnFilters = useDebounce(columnFilters, 300);
 
     // Domain state (stays local — not UI state)
-    const { splitOrder } = useOrdersContext();
+    const { splitOrder, catchUpOrder } = useOrdersContext();
+    const printLabel = useOrderLabelPrint(catchUpOrder);
 
     const handleSplitOrder = async (keptItems: OrderItem[], returnedItems: OrderItem[]) => {
         if (!splitOrderDialog.order) return false;
@@ -1125,6 +1127,7 @@ export function useOrdersPageModel() {
         getDuplicateWindowAlert,
         onContactRecorded: recordContact,
         onSplitOrder: openSplitDialog,
+        onPrintLabel: printLabel,
         shopChargesDelivery,
     } satisfies Partial<React.ComponentProps<typeof VirtualizedOrderList>>;
 

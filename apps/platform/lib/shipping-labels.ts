@@ -144,21 +144,6 @@ export function shippingLabelsDocument(
 }
 
 /**
- * Opens an empty print window. Call it synchronously inside the click handler,
- * before any await, so pop-up blockers allow it.
- */
-export function openPrintWindow(): Window | null {
-    return window.open("", "_blank", "width=600,height=800");
-}
-
-/** Writes a print document into a window from openPrintWindow; its own script starts printing. */
-export function writePrintWindow(printWindow: Window, html: string): void {
-    printWindow.document.open();
-    printWindow.document.write(html);
-    printWindow.document.close();
-}
-
-/**
  * Arabic download names for a run, dated by the Baghdad day, so the PDF and the
  * Prime file of one hand-off sit together in the downloads folder.
  */
