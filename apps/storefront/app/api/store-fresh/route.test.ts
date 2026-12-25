@@ -18,6 +18,7 @@ const db = vi.hoisted(() => ({
 const dropped = vi.hoisted(() => vi.fn());
 
 vi.mock("next/cache", () => ({ revalidateTag: dropped, unstable_cache: (read: () => unknown) => read }));
+vi.mock("@/lib/store-offers", () => ({ withLiveOffers: async <T>(tenant: T) => tenant }));
 vi.mock("@/lib/supabase/server", () => ({
   createSupabaseServiceClient: () => ({
     from: (table: string) => {
