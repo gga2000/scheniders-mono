@@ -57,7 +57,7 @@ export function ExportStep({ data, onReset }: ExportStepProps) {
             </div>
 
             <h2 className="text-3xl font-black">Data Ready for Export</h2>
-            <p className="text-lg text-slate-500 max-w-lg mx-auto leading-relaxed">
+            <p className="text-lg text-slate-500 dark:text-slate-400 max-w-lg mx-auto leading-relaxed">
                 You have <strong>{data.length}</strong> records processed. <br />
                 <span className="text-green-600 font-medium">{readyCount} are perfectly clean</span> and ready for your production database.
             </p>

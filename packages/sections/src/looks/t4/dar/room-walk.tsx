@@ -7,9 +7,10 @@
 // shopper walks through it into the next room; a small floor plan in the
 // corner shows which room they are in and jumps to any other.
 //
-// Real only: the pieces and prices are the store's own products, taken from
-// the room's category when it is set, otherwise spread over the rooms in
-// the store's order. A room with no photo keeps its name on a plain wall.
+// Real only: the pieces and prices are the store's own products. In a shop
+// that sorts them into the rooms' categories each room shows its own; in one
+// that doesn't, they are spread over the rooms in the store's order. A room
+// with no photo keeps its name on a plain wall.
 // =====================================================================
 
 import { z } from "zod";
@@ -17,8 +18,8 @@ import { resolveI18n } from "@scheniders/shared";
 import { i18nStringOptional, i18nStringSchema } from "../../../_schema";
 import { registerSection } from "../../../_registry";
 import type { SectionDefinition, SectionRenderContext } from "../../../_types";
-import type { Product } from "../../../types";
 import { liveProducts, toTile } from "../shell/product-tile";
+import { stockedCategories } from "../shell/stocked-categories";
 import type { WalkRoom } from "./room-walk.client";
 import { RoomWalkClient } from "./room-walk.lazy";
 
@@ -54,33 +55,34 @@ const photo = (name: string) => `/example-products/looks/t4_dar/room-${name}.web
 const defaultProps: Props = {
   heading_i18n: { ar: "تمشّى ببيتنا", en: "Walk through our house", ku: "بە ماڵەکەماندا بگەڕێ" },
   rooms: [
-    { name_i18n: { ar: "غرفة المعيشة", en: "Living room", ku: "ژووری دانیشتن" }, image_url: photo("living"), wide_image_url: photo("living-wide"), wall: "light", text_side: "end", category_slug: "" },
-    { name_i18n: { ar: "غرفة النوم", en: "Bedroom", ku: "ژووری نوستن" }, image_url: photo("bedroom"), wide_image_url: photo("bedroom-wide"), wall: "dark", text_side: "start", category_slug: "" },
-    { name_i18n: { ar: "غرفة الطعام", en: "Dining room", ku: "ژووری نانخواردن" }, image_url: photo("dining"), wide_image_url: photo("dining-wide"), wall: "light", text_side: "end", category_slug: "" },
+    { name_i18n: { ar: "غرفة المعيشة", en: "Living room", ku: "ژووری دانیشتن" }, image_url: photo("living"), wide_image_url: photo("living-wide"), wall: "light", text_side: "end", category_slug: "living-room" },
+    { name_i18n: { ar: "غرفة النوم", en: "Bedroom", ku: "ژووری نوستن" }, image_url: photo("bedroom"), wide_image_url: photo("bedroom-wide"), wall: "dark", text_side: "start", category_slug: "bedroom" },
+    { name_i18n: { ar: "غرفة الطعام", en: "Dining room", ku: "ژووری نانخواردن" }, image_url: photo("dining"), wide_image_url: photo("dining-wide"), wall: "light", text_side: "end", category_slug: "dining" },
   ],
   link_label_i18n: { ar: "شوف القطع", en: "See the pieces", ku: "پارچەکان ببینە" },
   show_pieces: true,
 };
 
-/** Which pieces stand in which room: its category's, else the next ones along. */
-export function furnishRooms(props: Props, ctx: SectionRenderContext): Product[][] {
-  if (!props.show_pieces) return props.rooms.map(() => []);
+/** Each room with the pieces that stand in it and where its link goes. Once
+ *  one room has goods of its own the others wait for theirs: a chair is not
+ *  said to belong in the bedroom. */
+export function furnishRooms(rooms: Props["rooms"], ctx: SectionRenderContext) {
+  const everything = "/products";
+  const stocked = stockedCategories(ctx);
+  const shelves = rooms.map((room) => stocked.find(({ category }) => category.slug === room.category_slug));
+  const sorted = shelves.some(Boolean);
   const live = liveProducts(ctx.products);
-  return props.rooms.map((room, i) => {
-    const category = room.category_slug && ctx.categories.find((c) => c.slug === room.category_slug);
-    if (category) {
-      const members = new Set(ctx.category_product_ids?.[category.id] ?? []);
-      return live.filter((p) => members.has(p.id) || p.category_id === category.id).slice(0, PIECES);
-    }
-    return live.slice(i * PIECES, (i + 1) * PIECES);
-  });
+  return rooms.map((room, i) => ({
+    ...room,
+    href: shelves[i]?.href ?? everything,
+    pieces: sorted ? (shelves[i]?.products.slice(0, PIECES) ?? []) : live.slice(i * PIECES, (i + 1) * PIECES),
+  }));
 }
 
 function RoomWalkRender({ props, ctx }: { props: Props; ctx: SectionRenderContext }) {
   const locale = ctx.runtime.locale;
   const heading = resolveI18n(props.heading_i18n, locale);
-  const pieces = furnishRooms(props, ctx);
-  const rooms = props.rooms
+  const rooms = furnishRooms(props.rooms, ctx)
     .map((room, i): WalkRoom => {
       const name = resolveI18n(room.name_i18n, locale);
       return {
@@ -90,9 +92,9 @@ function RoomWalkRender({ props, ctx }: { props: Props; ctx: SectionRenderContex
         wide: room.wide_image_url,
         wall: room.wall,
         side: room.text_side === "start" ? "right" : "left",
-        href: room.category_slug ? `/categories/${encodeURIComponent(room.category_slug)}` : "/products",
+        href: room.href,
         linkLabel: resolveI18n(props.link_label_i18n, locale),
-        pieces: (pieces[i] ?? []).map(toTile),
+        pieces: props.show_pieces ? room.pieces.map(toTile) : [],
       };
     })
     .filter((room) => room.title);

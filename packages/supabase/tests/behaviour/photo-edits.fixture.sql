@@ -30,15 +30,19 @@ CREATE TABLE auth.users (id uuid PRIMARY KEY);
 
 CREATE TYPE public.plan_tier AS ENUM ('starter', 'growth', 'professional', 'enterprise', 'internal');
 
+CREATE TYPE public.tenant_status AS ENUM ('trial', 'active', 'suspended', 'cancelled', 'limited');
+
 CREATE TABLE public.tenants (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     plan public.plan_tier NOT NULL DEFAULT 'growth',
+    status public.tenant_status NOT NULL DEFAULT 'trial',
     is_demo boolean NOT NULL DEFAULT false
 );
 
 CREATE TABLE public.products (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     tenant_id uuid REFERENCES public.tenants(id) ON DELETE CASCADE,
+    name text NOT NULL DEFAULT 'عطر',
     image_url text
 );
 CREATE TABLE public.product_images (
@@ -69,11 +73,33 @@ CREATE TABLE public.wallet_transactions (
     created_at timestamptz NOT NULL DEFAULT clock_timestamp()
 );
 
+-- The bell's lines, as in 20260911190000. Their triggers are tested in push-devices.
+CREATE TABLE public.notifications (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    tenant_id uuid NOT NULL REFERENCES public.tenants(id) ON DELETE CASCADE,
+    type text NOT NULL,
+    category text NOT NULL,
+    audience text NOT NULL CHECK (audience IN ('tenant', 'user')),
+    recipient_id uuid REFERENCES auth.users(id) ON DELETE CASCADE,
+    actor_name text,
+    entity_type text,
+    entity_id uuid,
+    entity_label text,
+    payload jsonb NOT NULL DEFAULT '{}'::jsonb,
+    created_at timestamptz NOT NULL DEFAULT now(),
+    CHECK (audience <> 'user' OR recipient_id IS NOT NULL)
+);
+
 CREATE FUNCTION public.get_user_tenant_ids() RETURNS SETOF uuid LANGUAGE sql STABLE AS $$
     SELECT nullif(current_setting('test.member_of', true), '')::uuid
 $$;
 
 -- Only so the migration can make its trigger; the repo's own replaces it.
+-- Its body comes with the newest functions; the migrations only need its name.
+CREATE FUNCTION public.plan_month_start() RETURNS timestamptz LANGUAGE sql STABLE AS $$
+    SELECT NULL::timestamptz
+$$;
+
 CREATE FUNCTION public.enforce_parent_same_tenant() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
     RAISE EXCEPTION 'the newest enforce_parent_same_tenant was not loaded';

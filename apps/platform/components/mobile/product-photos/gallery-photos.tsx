@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowLeft, ArrowRight, ImagePlus, Loader2, WandSparkles } from "lucide-react";
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Switch } from "@scheniders/ui/switch";
 import { usePhotoBackground } from "@/hooks/use-photo-background";
 import type { PhotoEdits } from "@/hooks/use-photo-edits";
@@ -11,12 +11,15 @@ import type { ShelfProduct } from "@/lib/product-photos/shelf";
 import { BackgroundPicker } from "./background-picker";
 import { PhotoPreviews, type PreviewPhoto } from "./photo-previews";
 import { ProCost } from "./pro-cost";
+import { SetFooter } from "./set-footer";
 import { ShelfList } from "./shelf-list";
 
 interface GalleryPhotosProps {
     photos: readonly PreviewPhoto[];
     preparing: boolean;
     products: readonly ShelfProduct[];
+    /** Its product was chosen before the photos. */
+    startWith: string | null;
     /** Null where professional photos are not offered. */
     edits: PhotoEdits | null;
     /** New photos not decided yet: they may take the free places first. */
@@ -29,10 +32,12 @@ interface GalleryPhotosProps {
 }
 
 /** Photos the merchant already had: picked here, or sent with the phone's Share button. Then: which product? */
-export function GalleryPhotos({ photos, preparing, products, edits, open, onAdd, onRemove, onSave, onBack }: GalleryPhotosProps) {
+export function GalleryPhotos({ photos, preparing, products, startWith, edits, open, onAdd, onRemove, onSave, onBack }: GalleryPhotosProps) {
     const { t, language } = useLanguage();
     const dir = useTextDir();
-    const [chosen, setChosen] = useState<string | null>(null);
+    const [chosen, setChosen] = useState(startWith);
+    // The one chosen beforehand is in sight, however long the list.
+    const list = useMemo(() => [...products].sort((a, b) => Number(b.id === startWith) - Number(a.id === startWith)), [products, startWith]);
     const [saving, setSaving] = useState(false);
     const [pro, setPro] = useState(false);
     const [background, setBackground] = usePhotoBackground();
@@ -47,7 +52,7 @@ export function GalleryPhotos({ photos, preparing, products, edits, open, onAdd,
     };
 
     return (
-        <div dir={dir} data-testid="gallery-photos" className="mx-auto min-h-dvh max-w-xl space-y-5 px-4 pb-32 pt-3">
+        <div dir={dir} data-testid="gallery-photos" className="mx-auto min-h-dvh max-w-xl space-y-5 px-4 pb-32 pt-3 md:min-h-0 md:pb-6">
             <header className="flex items-center gap-2">
                 <button type="button" onClick={onBack} aria-label={t("photos.back")} className="-ms-2 grid h-12 w-12 shrink-0 place-items-center rounded-full active:bg-foreground/5">
                     <Back className="h-6 w-6" aria-hidden />
@@ -97,19 +102,19 @@ export function GalleryPhotos({ photos, preparing, products, edits, open, onAdd,
                 </section>
             )}
 
-            <ShelfList products={products} chosen={chosen} onPick={(p) => setChosen(p.id)} />
+            <ShelfList products={list} chosen={chosen} onPick={(p) => setChosen(p.id)} />
 
-            <div className="fixed inset-x-0 bottom-0 z-10 mb-0 border-t border-[var(--card-border)] bg-[var(--background)] px-4 pb-[max(16px,env(safe-area-inset-bottom))] pt-3">
+            <SetFooter>
                 <button
                     type="button"
                     onClick={() => void save()}
                     disabled={!chosen || photos.length === 0 || preparing || saving}
-                    className="mx-auto flex h-14 w-full max-w-xl items-center justify-center gap-2 rounded-2xl bg-[#d91f36] text-lg font-bold text-white active:scale-[0.99] disabled:bg-foreground/15 disabled:text-foreground/50"
+                    className="flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-[#d91f36] text-lg font-bold text-white active:scale-[0.99] disabled:bg-foreground/15 disabled:text-foreground/50"
                 >
                     {saving && <Loader2 className="h-5 w-5 animate-spin" aria-hidden />}
                     {t("photos.add.save", { count: Math.max(1, photos.length) })}
                 </button>
-            </div>
+            </SetFooter>
         </div>
     );
 }

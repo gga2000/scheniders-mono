@@ -40,7 +40,7 @@ export function PeakHoursHeatmap({ data, periodLabel }: PeakHoursHeatmapProps) {
         <div className="pastel-card p-5 md:p-6 h-full flex flex-col">
             <div className="flex items-center justify-between mb-4">
                 <div className="flex items-center gap-2">
-                    <div className="w-8 h-8 rounded-xl bg-[var(--pastel-purple)]/40 flex items-center justify-center">
+                    <div className="w-8 h-8 rounded-xl bg-[var(--pastel-purple)]/40 dark:bg-[var(--pastel-purple)]/15 flex items-center justify-center">
                         <Flame className="w-4 h-4 text-purple-700" />
                     </div>
                     <div>

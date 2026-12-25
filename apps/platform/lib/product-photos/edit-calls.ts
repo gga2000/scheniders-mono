@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { authedFetch, readApiJson } from "@/lib/authed-fetch";
-import { photoEditOffer, photoEditRefused, type PhotoEditAction, type PhotoEditOffer, type PhotoEditRefusal, type StartPhotoEdit } from "./edits";
+import { photoEditOffer, photoEditRefused, type PhotoEditAction, type PhotoEditOffer, type PhotoEditRefusal, type StartPhotoEditRequest } from "./edits";
 
 /** The phone's side of app/api/products/photo-edits. Every call may be sent again: the server does it once. */
 const PATH = "/api/products/photo-edits";
@@ -39,15 +39,25 @@ export async function loadPhotoEditOffer(): Promise<{ offer: PhotoEditOffer; pho
 }
 
 /** Have a new photo made. `id` is made on the phone, so a try whose answer was lost is not made twice. */
-export async function startPhotoEdit(edit: StartPhotoEdit): Promise<void> {
+export async function startPhotoEdit(edit: StartPhotoEditRequest): Promise<void> {
     await post(PATH, edit);
 }
 
-const kept = z.object({ feeIqd: z.number(), freeLeft: z.number() });
+const kept = z.object({ feeIqd: z.number(), freeLeft: z.number(), packLeft: z.number() });
 
 /** Put a new photo on its product. Says what it cost and how many free ones are left. */
 export async function keepPhotoEdit(id: string): Promise<z.infer<typeof kept>> {
     return kept.parse(await post(`${PATH}/${id}`, { action: "keep" satisfies PhotoEditAction }));
+}
+
+/** Put the ticked photos of a set on their product together, and let the rest of it go. */
+export async function keepPhotoSet(ids: readonly string[]): Promise<z.infer<typeof kept>> {
+    return kept.parse(await post(`${PATH}/keep`, { ids }));
+}
+
+/** Buy a pack of photos from the wallet. Says how many are left with it. */
+export async function buyPhotoPack(id: string, photos: number): Promise<number> {
+    return z.object({ packLeft: z.number() }).parse(await post(`${PATH}/packs`, { id, photos })).packLeft;
 }
 
 /** Turn a new photo down, or bring the merchant's own one back. */

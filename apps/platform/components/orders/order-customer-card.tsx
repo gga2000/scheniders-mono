@@ -439,7 +439,7 @@ export function OrderCustomerCard({
                                     "w-9 h-9 rounded-lg transition-all flex items-center justify-center flex-shrink-0",
                                     validatePhoneDetailed(order.phone).isValid
                                         ? "bg-[var(--button-success)] text-white hover:bg-[var(--button-success-hover)]"
-                                        : "bg-gray-200 text-gray-400 cursor-not-allowed"
+                                        : "bg-gray-200 text-gray-400 dark:bg-white/10 dark:text-muted-foreground cursor-not-allowed"
                                 )}
                                 title={validatePhoneDetailed(order.phone).isValid ? t("orderDetail.whatsApp") : validatePhoneDetailed(order.phone).errorMessageAr}
                             >
@@ -675,7 +675,7 @@ export function OrderCustomerCard({
                                         className={cn(
                                             "flex-1 text-xs py-1.5 rounded-md transition-all font-medium",
                                             (formData.payment_status || order.payment_status) === status
-                                                ? "bg-white shadow-sm text-foreground ring-1 ring-black/5"
+                                                ? "bg-white shadow-sm text-foreground ring-1 ring-black/5 dark:bg-white/15 dark:ring-white/10"
                                                 : "text-muted hover:text-foreground hover:bg-white/50"
                                         )}
                                     >

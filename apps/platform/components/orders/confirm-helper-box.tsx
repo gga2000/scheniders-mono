@@ -122,7 +122,7 @@ export function ConfirmHelperBox({ order, onAdded }: Props) {
                     type="button"
                     onClick={add}
                     disabled={busy}
-                    className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#121212] px-3 text-xs font-semibold text-white disabled:opacity-50 dark:bg-[#EFFF00] dark:text-[#121212]"
+                    className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#121212] px-3 text-xs font-semibold text-white disabled:opacity-50 dark:bg-(--primary) dark:text-(--primary-fg)"
                     data-testid="confirm-helper-add"
                 >
                     <Plus className="h-3.5 w-3.5" aria-hidden="true" />

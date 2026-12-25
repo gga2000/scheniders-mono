@@ -81,7 +81,7 @@ export function StoryWindow({ first, onClose }: { first: StoryFactId; onClose: (
                                 data-testid={`story-fact-${id}`}
                                 className={cn(
                                     "inline-flex h-11 items-center gap-2 rounded-full px-5 text-[14px] font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d91f36]",
-                                    id === fact?.id ? "bg-[#1d1715] text-white" : "bg-[var(--background)] text-foreground hover:bg-[var(--card-border)]",
+                                    id === fact?.id ? "bg-[#1d1715] text-white dark:bg-primary dark:text-primary-foreground" : "bg-[var(--background)] text-foreground hover:bg-[var(--card-border)]",
                                 )}
                             >
                                 <span dir={dir}>{id === "stage" ? t(`road.stage.${stage}`) : t(`records.${id}`)}</span>

@@ -83,7 +83,7 @@ export function ReviewsBoard({ reviews, isLoading, isError, busyId, onSetStatus,
                         }
                     >
                         {tab.label}
-                        <span className="tabular-nums opacity-70">{tab.count}</span>
+                        <span className="tabular-nums opacity-70 dark:opacity-100">{tab.count}</span>
                     </button>
                 ))}
             </div>
