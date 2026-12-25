@@ -67,7 +67,7 @@ const definition: SectionDefinition<Props> = {
   name: { en: "Shopping list", ar: "قائمة المسواك" },
   description: {
     en: "One large photo with a field the shopper writes a shopping list in; each thing finds its product and one button adds them all.",
-    ar: "صورة كبيرة وخانة يكتب بيها الزبون مسواكه، كل شي يلگه منتجه وسعره، وزر واحد يضيفهم كلهم.",
+    ar: "صورة كبيرة وخانة يكتب بيها الزبون مسواكه، كل شي يلقى منتجه وسعره، وزر واحد يضيفهم كلهم.",
   },
   thumbnail: "/sections/basket_list.svg",
   valid_on: ["home"],

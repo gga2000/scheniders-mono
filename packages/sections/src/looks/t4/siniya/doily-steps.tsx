@@ -61,6 +61,7 @@ const definition: SectionDefinition<Props> = {
     en: "The steps of an order on round scalloped papers that turn as the page scrolls.",
     ar: "خطوات الطلب على ورق مدوّر مقصوص، يدور شوية ويا نزول الصفحة.",
   },
+  showsWhen: { en: "Needs a step with a title.", ar: "يحتاج خطوة وحدة عالأقل مكتوب عنوانها." },
   thumbnail: "/sections/doily_steps.svg",
   valid_on: ["home", "about"],
   schema,

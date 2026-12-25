@@ -164,6 +164,7 @@ const definition: SectionDefinition<Props> = {
     en: "Write the card, say who it is for and when, and choose who pays. On the home page it shows the card teaser; on a product page, the «Gift it» button.",
     ar: "اكتب الكارت، حدّد لمن وإيمتى، واختار منو يدفع. بالرئيسية يطلع إعلان الكارت، وبصفحة المنتج زر «أهديها».",
   },
+  showsWhen: { en: "Opens when the shopper sends a gift. Give it a heading and its card shows on the page too.", ar: "ينفتح للزبون لما يريد يدز هدية. وإذا كتبتله عنوان، يطلع إعلان الكارت بالصفحة هم.", waitsFor: "moment" },
   thumbnail: "/sections/gift_flow.svg",
   valid_on: ["home", "product"],
   schema,

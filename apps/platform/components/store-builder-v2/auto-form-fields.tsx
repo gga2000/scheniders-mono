@@ -34,6 +34,8 @@ import { z } from "zod";
 import type { I18nString, LocaleCode } from "@scheniders/shared";
 import { parseVideoUrl } from "@scheniders/shared";
 import { promiseFieldKey, type PromiseField } from "@scheniders/sections/helpers/promise-fields";
+import { publicEnv as env } from "@/lib/env-public";
+import { storefrontAssetUrl } from "@/lib/storefront-url";
 import { cn } from "@/lib/utils";
 import { supabase } from "@/lib/supabase";
 import { uploadFile } from "@/lib/upload-file";
@@ -715,6 +717,9 @@ export function ColorControl(p: ColorControlProps): ReactElement {
     );
 }
 
+/** A photo in the storefront's own folder ("/example-products/looks/…"). */
+const LOOK_PHOTO = /^\/[^/].*\.(avif|jpe?g|png|svg|webp)$/i;
+
 interface ImageControlProps {
     label: string;
     value: string;
@@ -776,9 +781,10 @@ export function ImageControl(p: ImageControlProps): ReactElement {
         [p, imageLocale],
     );
     // An image in our own storage (any bucket: section uploads, product
-    // photos…) has an address that means nothing to the owner, so the link
-    // box is only for pasting an outside image (or when there is none yet).
-    const isOwnUpload = !!p.value && p.value.includes("/storage/v1/object/public/");
+    // photos…) or one that came with the store's look has an address that
+    // means nothing to the owner, so the link box is only for pasting an
+    // outside image (or when there is none yet).
+    const isOwnImage = p.value.includes("/storage/v1/object/public/") || LOOK_PHOTO.test(p.value);
 
     return (
         <div className="space-y-1.5">
@@ -791,7 +797,11 @@ export function ImageControl(p: ImageControlProps): ReactElement {
                     {p.value ? (
                         <>
                             {/* eslint-disable-next-line @next/next/no-img-element -- image URL may be on any host a merchant pasted; next/image only serves allowlisted hosts */}
-                            <img src={p.value} alt={p.label} className="h-full w-full object-cover" />
+                            <img
+                                src={storefrontAssetUrl(p.value, env.NEXT_PUBLIC_STOREFRONT_ROOT_DOMAIN)}
+                                alt={p.label}
+                                className="h-full w-full object-cover"
+                            />
                             <button
                                 type="button"
                                 data-testid={`${p.testIdBase}-remove`}
@@ -837,7 +847,7 @@ export function ImageControl(p: ImageControlProps): ReactElement {
                     />
                 </label>
             </div>
-            {!isOwnUpload && (
+            {!isOwnImage && (
             <input
                 type="url"
                 dir="ltr"
@@ -867,14 +877,17 @@ interface NumberControlProps {
     testIdBase: string;
 }
 
+/** With more values than this, a slider can't be stopped at the one wanted. */
+const SLIDER_VALUES = 1000;
+
 export function NumberControl(p: NumberControlProps): ReactElement {
     const locale = useResolvedEditorLocale();
     // A bounded range (both min + max) gets a slider for fast, in-range
     // adjustment (C7). Step is 1 for integers, else a fine fraction so 0–1
     // ratios (e.g. opacity) feel continuous.
-    const bounded = p.min !== undefined && p.max !== undefined;
-    const span = bounded ? (p.max as number) - (p.min as number) : 0;
-    const step = p.integer ? 1 : span > 0 && span <= 2 ? 0.01 : 1;
+    const span = p.min !== undefined && p.max !== undefined ? p.max - p.min : null;
+    const step = p.integer ? 1 : span !== null && span > 0 && span <= 2 ? 0.01 : 1;
+    const slides = span !== null && span / step <= SLIDER_VALUES;
     // What is being typed, kept apart until it is a number the section
     // takes: one outside its range would hide the whole section.
     const [typed, setTyped] = useState<string | null>(null);
@@ -891,12 +904,16 @@ export function NumberControl(p: NumberControlProps): ReactElement {
         if (typed) p.onChange(fit(Number(typed)));
         setTyped(null);
     };
+    const limits: string[] = [];
+    // "Minimum: 0" on a count says nothing, so it is left out.
+    if (p.min) limits.push(tFormat(STRINGS.auto_form.min_hint, locale, { min: p.min.toLocaleString("en-US") }));
+    if (p.max !== undefined) limits.push(tFormat(STRINGS.auto_form.max_hint, locale, { max: p.max.toLocaleString("en-US") }));
 
     return (
         <div className="space-y-1.5">
             <FieldHeader label={p.label} onClear={p.onClear} testIdBase={p.testIdBase} />
             <div className={cn("flex items-center gap-3")}>
-                {bounded && (
+                {slides && (
                     <input
                         type="range"
                         data-testid={`${p.testIdBase}-slider`}
@@ -921,19 +938,13 @@ export function NumberControl(p: NumberControlProps): ReactElement {
                     className={cn(
                         "rounded-xl border border-(--card-border) bg-background px-3.5 py-2.5 text-sm",
                         "focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary",
-                        bounded ? "w-20 shrink-0 text-center" : "w-full",
+                        slides ? "w-20 shrink-0 text-center" : "w-full",
                     )}
                 />
             </div>
-            {/* A bounded value already has a slider that shows its range;
-                only a one-sided limit needs spelling out. */}
-            {/* "Minimum: 0" on a count says nothing, so it is left out. */}
-            {!bounded && ((p.min !== undefined && p.min !== 0) || p.max !== undefined) && (
-                <p className="text-[11px] text-muted-foreground">
-                    {p.min !== undefined && p.min !== 0
-                        ? tFormat(STRINGS.auto_form.min_hint, locale, { min: p.min })
-                        : tFormat(STRINGS.auto_form.max_hint, locale, { max: p.max ?? "" })}
-                </p>
+            {/* A slider shows its range; without one the limits are spelled out. */}
+            {!slides && limits.length > 0 && (
+                <p className="text-[11px] text-muted-foreground">{limits.join(" · ")}</p>
             )}
         </div>
     );
@@ -1304,6 +1315,7 @@ const SUMMARY_KEYS = [
     "q_i18n",
     "quote_i18n",
     "name_i18n",
+    "word_i18n",
     "text_i18n",
     "body_i18n",
     "author_name",
@@ -1357,14 +1369,15 @@ function pickI18n(map: Record<string, unknown>, locale: LocaleCode): string | nu
 }
 
 /**
- * A row title must be something the merchant wrote. Links, paths and
- * slugs ("summer-sale", "/collections/x", "https://…") are machine values;
- * the row falls back to "Item N" instead of showing them.
+ * A row title must be something the merchant wrote. Links, paths, colour
+ * codes and slugs ("summer-sale", "/collections/x", "#f23a12") are machine
+ * values; the row falls back to "Item N" instead of showing them.
  */
 function isReadable(s: string): boolean {
     const v = s.trim();
     if (!v) return false;
     if (/^(https?:\/\/|\/|www\.|data:)/i.test(v)) return false;
+    if (/^#[0-9a-f]{3,8}$/i.test(v)) return false;
     // Slugs and keys: lowercase latin with no spaces ("work", "summer-sale").
     // A merchant's own words have spaces, capitals or Arabic script.
     if (/^[a-z0-9]+([-_/.][a-z0-9]+)*$/.test(v)) return false;

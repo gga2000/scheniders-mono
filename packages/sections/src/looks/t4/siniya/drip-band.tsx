@@ -86,6 +86,7 @@ const definition: SectionDefinition<Props> = {
     en: "A band of colour with a close photo and large words; its lower edge drips like syrup or ends in a paper scallop.",
     ar: "شريط بلون واحد ويا صورة قريبة وكلام كبير، وحافته تقطر مثل الشيرة أو مقصوصة مثل ورق الصواني.",
   },
+  showsWhen: { en: "Needs a heading or a photo.", ar: "يحتاج عنوان أو صورة." },
   thumbnail: "/sections/drip_band.svg",
   valid_on: ["home", "about"],
   schema,

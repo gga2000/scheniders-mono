@@ -82,6 +82,7 @@ const definition: SectionDefinition<Props> = {
     en: "What happens after an order, joined by one satin ribbon that starts with a bow.",
     ar: "شنو يصير بعد الطلب، يربطهم شريط ساتان واحد يبدي بفيونكة.",
   },
+  showsWhen: { en: "Needs a step with a title.", ar: "يحتاج خطوة وحدة عالأقل مكتوب عنوانها." },
   thumbnail: "/sections/ribbon_steps.svg",
   valid_on: ["home", "about", "faq"],
   schema,

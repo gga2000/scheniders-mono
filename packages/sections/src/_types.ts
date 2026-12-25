@@ -133,6 +133,9 @@ export interface SectionNeeds {
    *  that have what it shows, or by itself at its moment (once the shopper
    *  has opened a product, while an ad runs). */
   waitsFor?: "product" | "moment";
+  /** Placed on a product's page, the section goes by that product: one that
+   *  lacks what it shows is no fault of the shop. */
+  perProduct?: true;
 }
 
 /**

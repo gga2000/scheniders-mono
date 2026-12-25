@@ -63,6 +63,7 @@ const definition: SectionDefinition<Props> = {
     en: "The steps from the order to the shopper's room, walked on a drawn house plan as they scroll.",
     ar: "الخطوات من الطلب لغرفة الزبون، تنمشي على خريطة بيت مرسومة وهو ينزل.",
   },
+  showsWhen: { en: "Needs a step with a title.", ar: "يحتاج خطوة وحدة عالأقل مكتوب عنوانها." },
   thumbnail: "/sections/floor_plan_steps.svg",
   valid_on: ["home", "product", "about"],
   schema,

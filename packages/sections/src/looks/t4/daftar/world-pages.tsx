@@ -103,8 +103,9 @@ const definition: SectionDefinition<Props> = {
   name: { en: "A book of worlds", ar: "كتاب الدنيات" },
   description: {
     en: "Each category is two pages of a pop-up book in its own colour; scrolling turns the page.",
-    ar: "كل قسم صفحتين من كتاب مجسّم بلونه، وكلما ينزل الزبون تنقلب الصفحة.",
+    ar: "كل تصنيف صفحتين من كتاب مجسّم بلونه، وكلما ينزل الزبون تنقلب الصفحة.",
   },
+  showsWhen: { en: "Needs a category with products in it.", ar: "يحتاج تصنيف بيه منتجات.", at: "categories" },
   thumbnail: "/sections/world_pages.svg",
   valid_on: ["home"],
   schema,

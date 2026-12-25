@@ -196,6 +196,29 @@ describe("SchneidersPreviewBridge", () => {
     });
   });
 
+  it("opens a section taller than the screen on its start, under the pinned header", () => {
+    mountBridge();
+    const header = makeSection("header");
+    header.dataset.sectionChrome = "true";
+    header.getBoundingClientRect = () => new DOMRect(0, 0, 390, 64);
+    const section = makeSection("long-section");
+    section.getBoundingClientRect = () => new DOMRect(0, 900, 390, window.innerHeight * 3);
+    const middle = vi.fn();
+    section.scrollIntoView = middle as unknown as typeof section.scrollIntoView;
+    const by = vi.spyOn(window, "scrollBy").mockImplementation(() => {});
+
+    window.dispatchEvent(
+      new MessageEvent("message", {
+        origin: "http://localhost:3000",
+        data: { source: "schn-editor", type: "scroll_to_section", section_id: "long-section" },
+      }),
+    );
+
+    expect(by).toHaveBeenCalledWith({ top: 900 - 64, behavior: "smooth" });
+    expect(middle).not.toHaveBeenCalled();
+    by.mockRestore();
+  });
+
   it("goes to a section that is drawn a moment after it is asked for", () => {
     vi.useFakeTimers();
     try {

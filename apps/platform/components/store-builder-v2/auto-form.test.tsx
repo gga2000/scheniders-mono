@@ -101,6 +101,15 @@ describe("AutoForm", () => {
         expect(onChange).toHaveBeenCalledWith({ opacity: 0.8 });
     });
 
+    it("writes a wide range as a number with its limits: no slider can stop at 25,000 between 1,000 and 5,000,000", () => {
+        const schema = z.object({ start: z.number().int().min(1000).max(5_000_000), share: z.number().int().min(0).max(1000) });
+        render(<AutoForm schema={schema} value={{ start: 25000, share: 40 }} onChange={() => {}} />);
+        expect(screen.queryByTestId("auto-form-root.start-slider")).toBeNull();
+        expect((screen.getByTestId("auto-form-root.start-input") as HTMLInputElement).value).toBe("25000");
+        expect(screen.getByText("Min: 1,000 · Max: 5,000,000")).toBeTruthy();
+        expect(screen.getByTestId("auto-form-root.share-slider")).toBeTruthy();
+    });
+
     it("clearing a required number snaps to min, not 0 (C12)", () => {
         const schema = z.object({ limit: z.number().int().min(1).max(20) });
         const onChange = vi.fn();
@@ -485,6 +494,21 @@ describe("AutoForm", () => {
         expect(screen.getByTestId("auto-form-root.image_url-preview")).toBeTruthy();
         expect(screen.getByTestId("auto-form-root.image_url-upload")).toBeTruthy();
         expect(screen.getByTestId("auto-form-root.image_url-url")).toBeTruthy();
+    });
+
+    it("shows a photo that came with the store's look from the store, and not its address", () => {
+        render(
+            <AutoForm
+                schema={z.object({ image_url: z.string().describe("image") })}
+                value={{ image_url: "/example-products/looks/t4_siniya/tray.webp" }}
+                onChange={() => {}}
+            />,
+        );
+        const shown = screen.getByTestId("auto-form-root.image_url-preview").querySelector("img");
+        // This app has no such file: only the storefront's own folder does.
+        expect(shown?.getAttribute("src")).toMatch(/^https?:\/\/[^/]+\/example-products\/looks\/t4_siniya\/tray\.webp$/);
+        expect(screen.queryByTestId("auto-form-root.image_url-url")).toBeNull();
+        expect(screen.getByTestId("auto-form-root.image_url-remove")).toBeTruthy();
     });
 
     it("takes a photo the merchant uploaded out again, also where the section always has the field", () => {

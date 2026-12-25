@@ -59,7 +59,8 @@ export function sectionsNotShowing(
             const needs = entry.showsWhen ?? null;
             // On a product's page a section comes and goes with the product
             // the preview happens to show, unless it says the shop lacks it.
-            const waitsFor = needs ? (needs.waitsFor ?? "shop") : onProductPage ? "product" : "shop";
+            const byProduct = onProductPage && (needs?.perProduct ?? !needs);
+            const waitsFor = needs?.waitsFor ?? (byProduct ? "product" : "shop");
             found.set(section.id, { why: "empty", needs, waitsFor });
         }
     }

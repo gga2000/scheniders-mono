@@ -44,6 +44,18 @@ describe("why a section isn't showing", () => {
         expect(state && needsMerchant(state)).toBe(true);
     });
 
+    it("goes by the product on its page, and by the shop elsewhere, for a section that says so", () => {
+        const onHome = read(section("room_fit"), ["room_fit"]);
+        const onProduct = read(section("room_fit"), ["room_fit"], true);
+        expect(onHome && needsMerchant(onHome)).toBe(true);
+        expect(onProduct).toMatchObject({ waitsFor: "product", needs: { at: "products" } });
+    });
+
+    it("calls the gift sheet of a store that opens it another way no fault", () => {
+        const state = read(section("gift_flow", { teaser_heading_i18n: undefined, teaser_body_i18n: undefined }), ["gift_flow"]);
+        expect(state).toMatchObject({ why: "empty", waitsFor: "moment" });
+    });
+
     it("names the settings that keep a section off the page", () => {
         const { items } = getManifestEntry("faq_accordion")?.defaultProps as { items: Record<string, unknown>[] };
         const state = read(section("faq_accordion", { items: [items[0], { ...items[1], q_i18n: { ar: 7 } }] }));

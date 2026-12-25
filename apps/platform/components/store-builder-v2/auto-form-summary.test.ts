@@ -23,6 +23,15 @@ describe("summarizeArrayItem — repeater row titles", () => {
         expect(summarizeArrayItem({ label: "work" }, "ar")).toBeNull();
     });
 
+    it("never names a row by a colour code", () => {
+        expect(summarizeArrayItem({ tone: "#f23a12", match: "خضرة، فواكه" }, "ar")).toBe("خضرة، فواكه");
+        expect(summarizeArrayItem({ tone: "#fff" }, "ar")).toBeNull();
+    });
+
+    it("names a row by its big word before the line under it", () => {
+        expect(summarizeArrayItem({ line_i18n: { ar: "وردة تسبق الكيكة." }, word_i18n: { ar: "ميلاد" } }, "ar")).toBe("ميلاد");
+    });
+
     it("reads an item that is itself a translated string", () => {
         expect(summarizeArrayItem({ ar: "كل طلب يجيك وياه تيستر", en: "Every order ships with a tester" }, "ar")).toBe("كل طلب يجيك وياه تيستر");
     });
