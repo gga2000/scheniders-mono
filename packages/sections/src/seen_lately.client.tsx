@@ -25,7 +25,7 @@ export function SeenLatelyClient({
   const [cleared, setCleared] = useState(false);
   if (cleared) return null;
   return (
-    <Section density="dense">
+    <Section density="dense" className="pt-bk-section">
       <ShelfHeading
         title={title}
         locale={locale}

@@ -40,6 +40,7 @@ export const en: Record<string, string> = {
     "shopperMsgs.w.searched": "Searched for: {text}",
     "shopperMsgs.w.count": "{count} asked for it",
     "shopperMsgs.w.noPhone": "Left no number",
+    "shopperMsgs.w.noPhones": "{count} left no number",
     "shopperMsgs.w.tell": "Tell them we have it",
     "shopperMsgs.w.markDone": "Done",
     "shopperMsgs.w.reopen": "Put it back",

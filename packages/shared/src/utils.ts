@@ -30,6 +30,8 @@ export function formatIQD(
       currency: "IQD",
       minimumFractionDigits: 0,
       maximumFractionDigits: 0,
+      // A refund that hands back nothing counts as -0: that is "IQD 0", not "-IQD 0".
+      signDisplay: "negative",
     });
     currencyFormats.set(locale, format);
   }

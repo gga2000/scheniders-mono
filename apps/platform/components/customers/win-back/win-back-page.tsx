@@ -10,6 +10,7 @@ import { PERMISSIONS } from "@/lib/permissions";
 import { cn } from "@/lib/utils";
 import { WinBackDesk } from "./win-back-desk";
 import { CARD, DISPLAY } from "./win-back-look";
+import { WinBackStops } from "./win-back-stops";
 import { WinBackWaiting } from "./win-back-waiting";
 
 /**
@@ -27,6 +28,7 @@ export function WinBackPage() {
                     <h1 className={cn("text-[34px] font-bold leading-tight text-foreground", DISPLAY)}>{t("winBack.title")}</h1>
                     <p className="mt-1 max-w-[70ch] text-sm text-muted">{t("winBack.sub")}</p>
                 </div>
+                <WinBackStops />
                 <ul className="flex flex-wrap gap-2 text-[13px] font-semibold text-foreground">
                     <li className="inline-flex h-8 items-center gap-1.5 rounded-full bg-foreground/[0.07] px-3"><ShieldCheck className="h-4 w-4" aria-hidden="true" />{t("winBack.rule.once")}</li>
                     <li className="inline-flex h-8 items-center gap-1.5 rounded-full bg-foreground/[0.07] px-3"><Wallet className="h-4 w-4" aria-hidden="true" />{t("winBack.rule.free")}</li>
