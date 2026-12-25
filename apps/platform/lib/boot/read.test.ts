@@ -7,6 +7,7 @@ import { hashKey } from "@tanstack/react-query";
 import { CUSTOMERS_PAGE_LIMIT, OPENING_CUSTOMER_FILTERS, customersListKey, customerStatsKey } from "@/lib/customers/list-read";
 import { storeOverviewKey } from "@/lib/analytics/store-overview";
 import { dashboardMetricsKey } from "@/lib/analytics/dashboard-metrics-read";
+import { shopDayKey } from "@/lib/goals/shop-day";
 import { ordersAggregatesKey, ordersAggregatesParams } from "@/lib/orders/aggregates-read";
 import { financeSummaryKey } from "@/lib/finance/summary-read";
 import { openingSummaryDays } from "@/lib/finance/period";
@@ -64,6 +65,7 @@ function fakeClient(f: Fake): SupabaseClient {
             const metrics = livePayloadShape();
             return Promise.resolve({ data: { ...metrics, pipeline: metrics.pipeline.map((stage) => ({ ...stage, count: f.everOrders ?? 40 })) }, error: null });
         }
+        if (name === "get_shop_day") return Promise.resolve({ data: { day: "2026-12-25", goal: 15, orders: 3, hours: Array(24).fill(0), before: Array(14).fill(2), reached_at: null, last_order_at: null, first_order: null }, error: null });
         if (name === "get_orders_aggregates") return Promise.resolve({ data: { status_counts: { new: 3 }, stats: {}, cities: [], products: [], total_risk_count: 0 }, error: null });
         if (name === "get_finance_summary") return Promise.resolve({ data: financeSummaryFixture({ from: String(args._from), to: String(args._to) }), error: null });
         if (name === "get_cash_on_the_road") return Promise.resolve({ data: { in_transit: { count: 0, amount: 0 }, stuck: { count: 0, amount: 0 }, parcels: [], prime_held: { parcels: 0, collected: 0, fee: 0 } }, error: null });
@@ -106,8 +108,9 @@ describe("first-load read", () => {
             JSON.stringify(dashboardMetricsKey("30d", SHOP)),
             JSON.stringify(ordersAggregatesKey(ordersAggregatesParams(SHOP, {}))),
             JSON.stringify(storeOverviewKey(SHOP)),
+            JSON.stringify(shopDayKey(SHOP)),
         ]));
-        expect(keys).toHaveLength(4);
+        expect(keys).toHaveLength(5);
     });
 
     it("opens the dashboard on 7 days when the link names no period", async () => {

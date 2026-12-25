@@ -9,6 +9,7 @@ import { ordersAggregatesKey, ordersAggregatesParams, readOrdersAggregates } fro
 import { financeSummaryKey, readFinanceSummary } from "@/lib/finance/summary-read";
 import { readCashOnTheRoad, type CashOnTheRoad } from "@/lib/finance/cash-on-the-road";
 import { openingSummaryDays, StoredPeriodSchema, type StoredPeriod } from "@/lib/finance/period";
+import { readShopDay, shopDayKey } from "@/lib/goals/shop-day";
 import { readProfileRow, readTenantAccess } from "@/lib/session-context";
 import { firstOfPage, type FirstCustomer, type FirstFigure } from "@/lib/boot/first-page";
 import { readFrame } from "@/lib/boot/frame";
@@ -67,6 +68,11 @@ async function readPageQueries(client: SupabaseClient, userId: string, tenantId:
         reads.push(queryClient.prefetchQuery({
             queryKey: storeOverviewKey(tenantId),
             queryFn: () => readStoreOverview(client, tenantId),
+        }));
+        // The goal sits above the figures: read later, it pushes them down.
+        reads.push(queryClient.prefetchQuery({
+            queryKey: shopDayKey(tenantId),
+            queryFn: () => readShopDay(client, tenantId),
         }));
     } else if (request.path === "/finances") {
         const { current, compare } = openingSummaryDays(storedFinancePeriod(request.financePeriod), "last30");

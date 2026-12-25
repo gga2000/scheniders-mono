@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useLayoutEffect } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import { useAuth } from "@/components/auth/auth-provider";
-import { PAINT_FIRST_GLOBAL } from "@/lib/boot/first-text";
+import { PAINT_FIRST_GLOBAL, type FirstPage } from "@/lib/boot/first-text";
 
 declare global {
     interface Window {
@@ -29,4 +29,14 @@ export function useDropFirstText(shown: boolean): void {
     useEffect(() => {
         if (shown) delete window[PAINT_FIRST_GLOBAL];
     }, [shown]);
+}
+
+/**
+ * Whether the page's outlines showed their text just before this component first
+ * drew. Its figures were then already read once and should stand, not count up
+ * from 0 again. Only for components drawn in the browser, after the outlines.
+ */
+export function useFirstTextWasShown(page: FirstPage): boolean {
+    const [shown] = useState(() => document.querySelector(`[data-first="${page}"][data-filled]`) !== null);
+    return shown;
 }
