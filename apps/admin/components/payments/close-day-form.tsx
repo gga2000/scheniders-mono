@@ -4,23 +4,27 @@ import { useId, useState } from "react";
 import { Loader2, Lock } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useT } from "@/lib/console-lang";
-import { formatCount } from "@/lib/format";
+import { dayName, formatCount } from "@/lib/format";
 import { CLOSE_APP_NAME, CLOSE_APPS, CLOSE_NOTE_MAX, otherApp, type CloseApp, type DayClose, type DayReceipt, type SaveClose } from "@/lib/money-close";
 import { typedAmount } from "@/lib/read-amount";
 import { MoneyInput } from "@/components/shared/money-input";
 import { CLOSE_AMOUNT, CLOSE_LABEL, CLOSE_LINE, CloseAppCard } from "./close-app-card";
+import { CloseUnchecked } from "./close-unchecked";
 import { CloseVerdict, typeBothWords } from "./close-verdict";
 
 /** An open day, or one being corrected: type what each app says, and see at once whether it matches. */
 export function CloseDayForm({
   day,
   receipts,
+  running,
   saving,
   onSave,
   onBack,
 }: {
   day: DayClose;
   receipts: DayReceipt[];
+  /** The day is not over yet: closing it is the smaller choice. */
+  running: boolean;
   saving: boolean;
   onSave: (body: SaveClose) => void;
   /** Correcting a closed day: leave it as it was. */
@@ -44,6 +48,8 @@ export function CloseDayForm({
   const missing = untyped
     ? t("Type both figures first", "اكتب الرقمين أول")
     : t(`Type ${CLOSE_APP_NAME[said.qi === null ? "qi" : "zain"]} first`, `اكتب رقم ${CLOSE_APP_NAME[said.qi === null ? "qi" : "zain"]} أول`);
+  const [name, nameAr] = [dayName(day.day), dayName(day.day, "ar")];
+  const close = running ? t(`Close ${name} before it ends`, `سد ${nameAr} قبل ما يخلص`) : t(`Close ${name}`, `سد ${nameAr}`);
 
   return (
     <form
@@ -95,6 +101,7 @@ export function CloseDayForm({
       })}
       <CloseVerdict day={day} said={said} early={false}>
         <div className="grid gap-2">
+          <CloseUnchecked receipts={receipts} />
           <textarea
             value={note}
             onChange={(event) => setNote(event.target.value)}
@@ -114,11 +121,14 @@ export function CloseDayForm({
               type="submit"
               disabled={!both || saving}
               aria-busy={saving}
-              className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-white px-4 text-[14px] font-semibold text-[#1E1E1E] transition-colors hover:bg-white/90 disabled:cursor-not-allowed disabled:not-aria-busy:bg-white/10 disabled:not-aria-busy:text-[#C4C4C4]"
+              className={cn(
+                "inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-xl px-4 text-[14px] font-semibold transition-colors disabled:cursor-not-allowed disabled:not-aria-busy:bg-white/10 disabled:not-aria-busy:text-[#C4C4C4]",
+                running ? "text-white ring-1 ring-inset ring-white/40 hover:bg-white/10 disabled:not-aria-busy:ring-0" : "bg-white text-[#1E1E1E] hover:bg-white/90",
+              )}
             >
               {saving && <Loader2 className="h-4 w-4 motion-safe:animate-spin" aria-hidden />}
               {both && !saving && <Lock className="h-4 w-4" aria-hidden />}
-              <span className="name-dir">{!both ? missing : day.close ? t("Save the correction", "احفظ التصحيح") : t("Close the day", "سد اليوم")}</span>
+              <span className="name-dir">{!both ? missing : day.close ? t("Save the correction", "احفظ التصحيح") : close}</span>
             </button>
           </div>
         </div>

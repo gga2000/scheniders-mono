@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { ConsoleLang } from "@/lib/console-lang";
-import { REJECT_REASON_MAX, TOPUP_QUEUE_KEY, receiptKind } from "@/lib/topup-queue";
+import { REJECT_REASON_MAX, TOPUP_QUEUE_KEY } from "@/lib/topup-queue";
 import { STAFF_REASON_MIN, STAFF_REASON_TOO_SHORT, staffReasonLetters } from "@/lib/billing-lock-tools";
 
 /**
@@ -74,15 +74,6 @@ export function photoState(
   if (read) return read.state === "read" && !read.checks ? "failed" : read.state;
   if (!reader?.has_key || reader.mode === "off") return null;
   return nowMs - Date.parse(sentAt) < READ_SOON_MS ? "reading" : "failed";
-}
-
-/** Each row without its storage path, with a short-lived link. */
-export function withLinks(rows: z.infer<typeof readRowSchema>[], urlByPath: ReadonlyMap<string | null, string>): ReceiptRead[] {
-  return rows.map(({ receipt_path, ...row }) => ({
-    ...row,
-    receipt_url: urlByPath.get(receipt_path) ?? null,
-    receipt_kind: receiptKind(receipt_path),
-  }));
 }
 
 /** The second look: it is fine, or the money goes back with a reason the shop reads. */

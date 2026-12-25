@@ -129,6 +129,13 @@ export function formatWeekday(key: string, lang: ConsoleLang = "en"): string {
   return lang === "ar" ? (WEEKDAYS_AR[weekday] ?? weekday) : weekday;
 }
 
+const WEEKDAY_NAME = new Intl.DateTimeFormat("en-US", { timeZone: BAGHDAD, weekday: "long" });
+
+/** A Baghdad day key's weekday inside a sentence: "Thursday", or "يوم الخميس", which takes the same verb on every day. */
+export function dayName(key: string, lang: ConsoleLang = "en"): string {
+  return lang === "ar" ? `يوم ${formatWeekday(key, "ar")}` : WEEKDAY_NAME.format(asDate(`${key}T12:00:00+03:00`));
+}
+
 /** "14:05" in Baghdad time. */
 export function formatTime(value: string | number | Date): string {
   return TIME.format(asDate(value));

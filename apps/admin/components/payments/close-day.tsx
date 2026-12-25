@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { adminFetch } from "@/lib/admin-fetch";
 import { okOrLoadFailure, pollEvery } from "@/lib/load-failure";
 import { useT } from "@/lib/console-lang";
+import { dayName } from "@/lib/format";
 import { MONEY_CLOSE_KEY, moneyCloseSchema, type SaveClose } from "@/lib/money-close";
 import { sendStep } from "@/lib/send-json";
 import { SkeletonRows } from "@/components/shared/kit";
@@ -34,8 +35,8 @@ export function CloseDay({ day, onPickDay }: { day: string | null; onPickDay: (d
         t("The answer was lost. Press again: it is safe.", "ضاع الجواب. اضغط مرة ثانية، ماكو ضرر."),
         t("The day was not closed.", "اليوم ما انسد."),
       ),
-    onSuccess: () => {
-      toast.success(t("Day closed.", "انسد اليوم."));
+    onSuccess: (_, { day: closed }) => {
+      toast.success(t(`${dayName(closed)} is closed.`, `انسد ${dayName(closed, "ar")}.`));
       return queryClient.invalidateQueries({ queryKey: MONEY_CLOSE_KEY });
     },
     onError: (error) => toast.error(error.message),

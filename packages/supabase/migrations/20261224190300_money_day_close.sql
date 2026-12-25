@@ -4,8 +4,8 @@
 --
 --   money_day_closes            one row per closed day; closing again corrects it.
 --   admin_money_close(day)      ours for the day, the close, and the last days;
---                               and that day's receipts one by one, to hold
---                               against each app's own list.
+--                               and that day's receipts one by one, each with
+--                               its photo, to hold against each app's own list.
 --   admin_money_close_save(...) writes it, one staff log row each time.
 --
 -- Ours is counted where staff will find it in the two apps: by the day and the
@@ -52,7 +52,7 @@ BEGIN
     v_first := least(v_day, v_today - 6);
 
     WITH lines AS (
-        SELECT r.id, r.tenant_id, t.business_name AS shop, r.created_at AS sent_at, false AS online,
+        SELECT r.id, r.tenant_id, t.business_name AS shop, r.created_at AS sent_at, r.receipt_path, false AS online,
                CASE WHEN p.paid_on BETWEEN s.day - 3 AND s.day THEN p.paid_on ELSE s.day END AS day,
                CASE WHEN p.app IN ('qi_card', 'zain_cash') THEN p.app ELSE r.method END AS method,
                CASE WHEN r.outcome IS NULL THEN 'waiting'
@@ -71,7 +71,7 @@ BEGIN
          WHERE NOT t.is_demo AND NOT coalesce(t.is_prospect, false)
            AND r.created_at >= v_first::timestamp AT TIME ZONE 'Asia/Baghdad'
         UNION ALL
-        SELECT f.id, f.tenant_id, t.business_name, f.created_at, true,
+        SELECT f.id, f.tenant_id, t.business_name, f.created_at, NULL, true,
                (f.created_at AT TIME ZONE 'Asia/Baghdad')::date, 'qi_card', 'in', f.amount_iqd
           FROM public.admin_money_in_facts f
           JOIN public.tenants t ON t.id = f.tenant_id
@@ -113,7 +113,8 @@ BEGIN
         'receipts', (SELECT coalesce(jsonb_agg(jsonb_build_object(
                             'id', l.id, 'tenant_id', l.tenant_id, 'shop', l.shop,
                             'app', CASE l.method WHEN 'qi_card' THEN 'qi' ELSE 'zain' END,
-                            'state', l.state, 'iqd', l.iqd, 'sent_at', l.sent_at, 'online', l.online)
+                            'state', l.state, 'iqd', l.iqd, 'sent_at', l.sent_at, 'online', l.online,
+                            'receipt_path', l.receipt_path)
                             ORDER BY l.sent_at, l.id), '[]'::jsonb)
                        FROM lines l WHERE l.day = v_day))
       INTO v_result

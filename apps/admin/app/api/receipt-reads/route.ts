@@ -1,13 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/admin-supabase";
 import { requireAdminPermission } from "@/lib/api-auth";
+import { withReceiptLinks } from "@/lib/receipt-links";
 import { receiptReaderHasKey } from "@/lib/receipt-reader";
-import { readerModeSchema, receiptReadsRowsSchema, withLinks } from "@/lib/receipt-reads";
+import { readerModeSchema, receiptReadsRowsSchema } from "@/lib/receipt-reads";
 
 export const dynamic = "force-dynamic";
-
-/** How long a receipt link stays valid once the page has loaded it. */
-const RECEIPT_URL_SECONDS = 15 * 60;
 
 /** GET: the reader's switch, what it read on each waiting receipt, and the ones that wait for a second look. */
 export async function GET(request: NextRequest) {
@@ -19,15 +17,7 @@ export async function GET(request: NextRequest) {
     const { data, error } = await supabase.rpc("admin_receipt_reads");
     if (error) throw error;
     const { reads, ...reader } = receiptReadsRowsSchema.parse(data);
-    const urlByPath = new Map<string | null, string>();
-    if (reads.length > 0) {
-      const signed = await supabase.storage
-        .from("wallet-receipts")
-        .createSignedUrls(reads.map((read) => read.receipt_path), RECEIPT_URL_SECONDS);
-      if (signed.error) throw signed.error;
-      for (const link of signed.data) urlByPath.set(link.path, link.signedUrl);
-    }
-    return NextResponse.json({ ...reader, has_key: receiptReaderHasKey(), reads: withLinks(reads, urlByPath) });
+    return NextResponse.json({ ...reader, has_key: receiptReaderHasKey(), reads: await withReceiptLinks(supabase, reads) });
   } catch (error) {
     console.error("[receipt-reads] read failed:", error);
     return NextResponse.json({ error: "Failed to load what was read off the receipts" }, { status: 500 });

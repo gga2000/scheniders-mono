@@ -4,8 +4,10 @@ import { useState } from "react";
 import { MerchantsLangSwitch } from "@/components/merchants/merchants-lang-switch";
 import { addDays, dayOf } from "@/lib/baghdad-day";
 import { ConsoleLangProvider, useMerchantsLang } from "@/lib/console-lang";
+import { formatCount } from "@/lib/format";
 import type { CloseApp, DayClose, DayReceipt, MoneyClose } from "@/lib/money-close";
 import { CloseDayView } from "./close-day-view";
+import { drawnReceipt } from "./drawn-receipt";
 
 /*
  * Invented days for the Previews page: yesterday closed 25,000 apart by a
@@ -60,6 +62,8 @@ const receiptsOf = ({ back, lines }: SampleDay, today: string): DayReceipt[] =>
     iqd,
     sent_at: `${addDays(today, -back)}T${String(hour).padStart(2, "0")}:${10 + i * 7}:00+03:00`,
     online: false,
+    receipt_url: drawnReceipt(app === "qi" ? "Qi" : "Zain Cash", formatCount(iqd), `${app === "qi" ? "QI77419" : "ZC1182"}${back}${i}035`, addDays(today, -back)),
+    receipt_kind: "image",
   }));
 
 function sampleClose(day: SampleDay, now: number): DayClose {

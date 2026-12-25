@@ -1,12 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
-  appWords,
+  appNote,
   closeRefusal,
   closeState,
   closedEarly,
   gapsOf,
   likelyReceipts,
   saveCloseSchema,
+  uncheckedWords,
   verdictWords,
   type AppSums,
   type CloseApp,
@@ -16,6 +17,18 @@ import {
 
 const sums = (in_iqd: number, waiting_iqd = 0, refused_iqd = 0): AppSums => ({ in_iqd, waiting_iqd, refused_iqd });
 const day = (over: Partial<DayClose> = {}): DayClose => ({ day: "2026-12-24", ours: { qi: sums(50000), zain: sums(9000) }, by_hand_iqd: 0, close: null, ...over });
+const receipt = (id: string, iqd: number, state: DayReceipt["state"] = "in"): DayReceipt => ({
+  id,
+  tenant_id: "t",
+  shop: "Kut Perfumes",
+  app: "qi",
+  state,
+  iqd,
+  sent_at: "2026-12-24T09:00:00Z",
+  online: false,
+  receipt_url: "https://files.test/a.jpg",
+  receipt_kind: "image",
+});
 const closed = (qi_iqd: number, zain_iqd: number, closed_at = "2026-12-25T06:00:00Z") => ({ qi_iqd, zain_iqd, note: null, closed_by: "Karrar", closed_at });
 
 describe("the state of a day", () => {
@@ -45,33 +58,74 @@ describe("what a difference is", () => {
     expect(gapsOf({ qi: 75000, zain: 4000 }, day().ours)).toEqual({ qi: 25000, zain: -5000 });
   });
 
-  const words = (gap: number | null, ours: AppSums, over: { app?: CloseApp; otherGap?: number | null; early?: boolean } = {}, lang: "en" | "ar" = "en") =>
-    appWords({ app: "qi", gap, otherGap: 0, ours, early: false, ...over }, lang);
+  const waits = (iqd: number) => receipt(`waits-${iqd}`, iqd, "waiting");
+  const refused = (iqd: number) => receipt(`refused-${iqd}`, iqd, "refused");
+  const note = (gap: number | null, receipts: DayReceipt[], over: { app?: CloseApp; otherGap?: number | null; early?: boolean } = {}, lang: "en" | "ar" = "en") =>
+    appNote({ app: "qi", gap, otherGap: 0, receipts, early: false, ...over }, lang);
+  const words = (...asked: Parameters<typeof note>) => note(...asked)?.words ?? null;
 
-  it("names what still waits before anything is typed, and nothing when it matches", () => {
-    expect(words(null, sums(0, 9000, 7000))).toBe("Receipts for 9,000 IQD still wait to be checked. Receipts for 7,000 IQD were refused. Not counted above.");
-    expect(words(null, sums(50000))).toBeNull();
-    expect(words(0, sums(50000, 9000))).toBeNull();
+  it("names what our figure leaves out before anything is typed, one receipt as one", () => {
+    expect(words(null, [waits(9000), refused(7000)])).toBe("A receipt for 9,000 IQD still waits to be checked. A receipt for 7,000 IQD was refused. Not counted above.");
+    expect(words(null, [waits(9000)], {}, "ar")).toBe("وصل بـ 9,000\u200E IQD بعده ينتظر الفحص. ما محسوب فوق.");
+    expect(words(null, [waits(9000), waits(25000)], {}, "ar")).toBe("وصلين بـ 34,000\u200E IQD بعدهم ينتظرون الفحص. ما محسوبين فوق.");
+    expect(words(null, [waits(9000), waits(25000), waits(7000)], {}, "ar")).toBe("3 وصولات بـ 41,000\u200E IQD بعدها تنتظر الفحص. ما محسوبة فوق.");
+    expect(words(null, [receipt("a", 50000)])).toBeNull();
+  });
+
+  it("keeps a receipt that waits in sight when the app matches, and drops a refused one", () => {
+    expect(words(0, [receipt("a", 50000), waits(9000), refused(7000)])).toBe("A receipt for 9,000 IQD still waits to be checked. Not counted above.");
+    expect(words(0, [receipt("a", 50000), refused(7000)])).toBeNull();
+  });
+
+  it("names the one receipt as large as the difference, with the receipt to open", () => {
+    const counted = receipt("b", 25000);
+    expect(note(25000, [receipt("a", 9000), refused(25000)])).toEqual({
+      words: "We refused a receipt for 25,000 IQD, the same as the difference. Look at it again.",
+      receipt: refused(25000),
+    });
+    expect(note(-25000, [counted, refused(25000)])?.words).toMatch(/^One receipt for 25,000 IQD is the same as the difference\. It may not be real/);
+    expect(note(-25000, [counted, refused(25000)])?.receipt).toBe(counted);
+    // One that waits is decided on the Receipts tab, not looked at from here.
+    expect(note(9000, [waits(9000)])).toEqual({
+      words: "A receipt for 9,000 IQD still waits to be checked, the same as the difference. Check it first.",
+      receipt: null,
+    });
+    // Two of them: nobody can tell which.
+    expect(note(-25000, [counted, receipt("d", 25000)])).toEqual({
+      words: "A receipt may not be real, or its money came on another day. Check this day's receipts.",
+      receipt: null,
+    });
+  });
+
+  it("asks for the receipts nobody checked before the day is closed", () => {
+    expect(uncheckedWords([receipt("a", 25000), receipt("b", 7000, "refused")], "en")).toBeNull();
+    const waiting = [receipt("a", 25000, "waiting"), receipt("b", 9000, "waiting"), receipt("c", 9000, "waiting")];
+    expect(uncheckedWords(waiting.slice(0, 1), "en")).toBe("A receipt for 25,000 IQD is not checked yet. Check it before you close.");
+    expect(uncheckedWords(waiting, "en")).toBe("3 receipts for 43,000 IQD are not checked yet. Check them before you close.");
+    expect(uncheckedWords(waiting.slice(0, 1), "ar")).toBe("وصل بـ 25,000\u200E IQD بعده ما انفحص. افحصه قبل ما تسد.");
+    expect(uncheckedWords(waiting.slice(0, 2), "ar")).toBe("وصلين بـ 34,000\u200E IQD بعدهم ما انفحصوا. افحصهم قبل ما تسد.");
+    expect(uncheckedWords(waiting, "ar")).toBe("3 وصولات بـ 43,000\u200E IQD بعدها ما انفحصت. افحصها قبل ما تسد.");
   });
 
   it("explains more in the app by what waits, what was refused, then a payment with no receipt", () => {
-    expect(words(9000, sums(0, 9000))).toBe("Receipts for 9,000 IQD still wait to be checked.");
-    expect(words(20000, sums(0, 9000, 7000))).toBe(
-      "Receipts for 9,000 IQD still wait to be checked. Receipts for 7,000 IQD were refused. Someone may have paid and sent no receipt.",
+    expect(words(16000, [waits(9000), refused(7000)])).toBe("A receipt for 9,000 IQD still waits to be checked. A receipt for 7,000 IQD was refused.");
+    expect(words(30000, [waits(9000), waits(4000), refused(7000)])).toBe(
+      "2 receipts for 13,000 IQD still wait to be checked. A receipt for 7,000 IQD was refused. Someone may have paid and sent no receipt.",
     );
-    expect(words(25000, sums(0), {}, "ar")).toBe("يمكن واحد دفع وما دز وصل.");
+    expect(words(25000, [], {}, "ar")).toBe("يمكن واحد دفع وما دز وصل.");
   });
 
   it("explains less in the app by a receipt that is not real, or one that came after an early close", () => {
-    expect(words(-9000, sums(9000))).toBe("A receipt may not be real, or its money came on another day. Check this day's receipts.");
-    expect(words(-9000, sums(9000), { early: true })).toBe("These receipts may have come after the day was closed.");
+    const two = [receipt("a", 5000), receipt("b", 4000)];
+    expect(words(-9000, two)).toBe("A receipt may not be real, or its money came on another day. Check this day's receipts.");
+    expect(words(-9000, two, { early: true })).toBe("These receipts may have come after the day was closed.");
   });
 
   it("sees one receipt under the wrong app, not two problems", () => {
-    expect(words(9000, sums(25000), { otherGap: -9000 })).toBe("Its receipt is counted under Zain Cash.");
-    expect(words(-9000, sums(34000), { app: "zain", otherGap: 9000 })).toBe("One of these receipts was paid into Qi Card.");
+    expect(words(9000, [receipt("a", 25000)], { otherGap: -9000 })).toBe("Its receipt is counted under Zain Cash.");
+    expect(words(-9000, [receipt("a", 25000), receipt("b", 9000)], { app: "zain", otherGap: 9000 })).toBe("One of these receipts was paid into Qi Card.");
     // The other app is not typed yet: nothing to pair it with.
-    expect(words(9000, sums(25000), { otherGap: null })).toBe("Someone may have paid and sent no receipt.");
+    expect(words(9000, [receipt("a", 25000)], { otherGap: null })).toBe("Someone may have paid and sent no receipt.");
   });
 
   it("gives the day one verdict", () => {
@@ -88,16 +142,6 @@ describe("what a difference is", () => {
   });
 
   it("points at the receipts that alone would explain it", () => {
-    const receipt = (id: string, iqd: number, state: DayReceipt["state"] = "in"): DayReceipt => ({
-      id,
-      tenant_id: "t",
-      shop: "Kut Perfumes",
-      app: "qi",
-      state,
-      iqd,
-      sent_at: "2026-12-24T09:00:00Z",
-      online: false,
-    });
     const all = [receipt("counted", 25000), receipt("refused", 25000, "refused"), receipt("waiting", 9000, "waiting")];
     const ids = (gap: number | null) => likelyReceipts(all, gap).map((r) => r.id);
     // The app has less: one we counted is not in it. It has more: one we did not count is.

@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { ConsoleLang } from "@/lib/console-lang";
 import { dayOf } from "@/lib/baghdad-day";
-import { formatIQD, iqdAr } from "@/lib/format";
+import { countAr, formatIQD, iqdAr } from "@/lib/format";
 import { MONEY_IN_DAY_KEY, moneyDaySchema } from "@/lib/money-in-day";
 
 /**
@@ -46,7 +46,7 @@ const dayCloseSchema = z.object({
 });
 export type DayClose = z.infer<typeof dayCloseSchema>;
 
-const dayReceiptSchema = z.object({
+const receiptRowSchema = z.object({
   id: z.string(),
   tenant_id: z.string(),
   shop: z.string().nullable(),
@@ -57,16 +57,23 @@ const dayReceiptSchema = z.object({
   sent_at: z.string(),
   /** A card payment, which has no receipt. */
   online: z.boolean(),
+  receipt_path: z.string().nullable(),
 });
-export type DayReceipt = z.infer<typeof dayReceiptSchema>;
 
-export const moneyCloseSchema = z.object({
+/** admin_money_close()'s answer. */
+export const moneyCloseRowsSchema = z.object({
   day: z.string(),
   today: z.string(),
   days: z.array(dayCloseSchema),
   /** What the picked day's figures are made of, in the order the shops sent it. */
-  receipts: z.array(dayReceiptSchema),
+  receipts: z.array(receiptRowSchema),
 });
+
+const dayReceiptSchema = receiptRowSchema.omit({ receipt_path: true }).extend({ receipt_url: z.string().nullable(), receipt_kind: z.enum(["image", "pdf"]) });
+export type DayReceipt = z.infer<typeof dayReceiptSchema>;
+
+/** What the page receives: each receipt with a short-lived link to its file, in place of its storage path. */
+export const moneyCloseSchema = moneyCloseRowsSchema.extend({ receipts: z.array(dayReceiptSchema) });
 export type MoneyClose = z.infer<typeof moneyCloseSchema>;
 
 const appFigure = z.number().int().min(0).max(APP_MAX_IQD);
@@ -108,44 +115,106 @@ export function likelyReceipts(receipts: DayReceipt[], gap: number | null): DayR
 /** Closed while the day still ran: what came in after it is in ours and not in what was typed. */
 export const closedEarly = (day: DayClose): boolean => day.close !== null && dayOf(day.close.closed_at) === day.day;
 
-/** Receipts of the day that are in the app and not in ours yet, or never will be. */
-function notOurs(ours: AppSums, ar: boolean): string[] {
+const RECEIPTS_AR = { one: "وصل", two: "وصلين", few: "وصولات" };
+const ofState = (receipts: DayReceipt[], state: DayReceipt["state"]) => receipts.filter((receipt) => receipt.state === state);
+const sumOf = (receipts: DayReceipt[]): number => receipts.reduce((sum, receipt) => sum + receipt.iqd, 0);
+
+/** "A receipt for 25,000 IQD", "3 وصولات بـ 43,000 IQD". */
+function receiptsFor(receipts: DayReceipt[], ar: boolean): string {
+  if (ar) return `${countAr(receipts.length, RECEIPTS_AR)} بـ ${iqdAr(sumOf(receipts))}`;
+  return `${receipts.length === 1 ? "A receipt" : `${receipts.length} receipts`} for ${formatIQD(sumOf(receipts))}`;
+}
+
+/** One word for one receipt, for two and for more, as a sentence about them needs it. */
+const agree = (receipts: DayReceipt[], one: string, two: string, more: string): string => (receipts.length === 1 ? one : receipts.length === 2 ? two : more);
+
+/** Receipts of the day that may be in the app and are not in ours yet, or never will be. */
+function notOurs(waiting: DayReceipt[], refused: DayReceipt[], ar: boolean): string[] {
   const lines: string[] = [];
-  if (ours.waiting_iqd > 0) {
-    lines.push(ar ? `وصولات بـ ${iqdAr(ours.waiting_iqd)} بعدها تنتظر الفحص.` : `Receipts for ${formatIQD(ours.waiting_iqd)} still wait to be checked.`);
+  if (waiting.length > 0) {
+    const state = ar ? agree(waiting, "بعده ينتظر الفحص", "بعدهم ينتظرون الفحص", "بعدها تنتظر الفحص") : agree(waiting, "still waits to be checked", "still wait to be checked", "still wait to be checked");
+    lines.push(`${receiptsFor(waiting, ar)} ${state}.`);
   }
-  if (ours.refused_iqd > 0) {
-    lines.push(ar ? `وصولات بـ ${iqdAr(ours.refused_iqd)} انرفضت.` : `Receipts for ${formatIQD(ours.refused_iqd)} were refused.`);
+  if (refused.length > 0) {
+    const state = ar ? agree(refused, "انرفض", "انرفضوا", "انرفضت") : agree(refused, "was refused", "were refused", "were refused");
+    lines.push(`${receiptsFor(refused, ar)} ${state}.`);
   }
   return lines;
 }
 
+/** The one receipt that alone would explain the difference: what became of it, and what to do. */
+function oneReceiptWords({ state, iqd }: DayReceipt, ar: boolean): string {
+  const amount = ar ? iqdAr(iqd) : formatIQD(iqd);
+  switch (state) {
+    case "in":
+      return ar
+        ? `وصل بـ ${amount} بكد الفرق. يمكن مو حقيقي، أو فلوسه إجت بيوم ثاني. افحصه مرة ثانية.`
+        : `One receipt for ${amount} is the same as the difference. It may not be real, or its money came on another day. Look at it again.`;
+    case "waiting":
+      return ar ? `وصل بـ ${amount} بعده ينتظر الفحص، بكد الفرق. افحصه أول.` : `A receipt for ${amount} still waits to be checked, the same as the difference. Check it first.`;
+    case "refused":
+      return ar ? `رفضنا وصل بـ ${amount}، بكد الفرق. افحصه مرة ثانية.` : `We refused a receipt for ${amount}, the same as the difference. Look at it again.`;
+    case "taken_back":
+      return ar ? `سحبنا فلوس وصل بـ ${amount}، بكد الفرق. افحصه مرة ثانية.` : `We took back the money of a receipt for ${amount}, the same as the difference. Look at it again.`;
+  }
+}
+
+export interface AppNote {
+  words: string;
+  /** The receipt to look at again. One that waits is not named here: it is opened where it is decided. */
+  receipt: DayReceipt | null;
+}
+
 /**
- * The line under one app: what to know before its figure is typed, then what a
- * difference most likely is and where to look. Null when there is nothing to say.
+ * What to say under one app: what our figure leaves out, then what a
+ * difference most likely is and where to look. Null when there is nothing to
+ * say. `receipts` is the day's in this app.
  */
-export function appWords(
-  { app, gap, otherGap, ours, early }: { app: CloseApp; gap: number | null; otherGap: number | null; ours: AppSums; early: boolean },
+export function appNote(
+  { app, gap, otherGap, receipts, early }: { app: CloseApp; gap: number | null; otherGap: number | null; receipts: DayReceipt[]; early: boolean },
   lang: ConsoleLang,
-): string | null {
+): AppNote | null {
   const ar = lang === "ar";
-  if (gap === 0) return null;
-  const lines = notOurs(ours, ar);
-  if (gap === null) return lines.length === 0 ? null : [...lines, ar ? "ما محسوبة فوق." : "Not counted above."].join(" ");
+  const say = (words: string, receipt: DayReceipt | null = null): AppNote => ({ words, receipt });
+  const waiting = ofState(receipts, "waiting");
+  const refused = ofState(receipts, "refused");
+  if (!gap) {
+    // An app that agrees with what we counted says a refused receipt was refused rightly. One that waits is still open.
+    const left = gap === 0 ? waiting : [...waiting, ...refused];
+    if (left.length === 0) return null;
+    const notCounted = ar ? agree(left, "ما محسوب فوق.", "ما محسوبين فوق.", "ما محسوبة فوق.") : "Not counted above.";
+    return say([...notOurs(waiting, gap === 0 ? [] : refused, ar), notCounted].join(" "));
+  }
   // What one app has more, the other has less: one receipt under the wrong name, not two problems.
   if (otherGap === -gap) {
     const other = CLOSE_APP_NAME[otherApp(app)];
-    if (gap > 0) return ar ? `وصلها محسوب على ${other}.` : `Its receipt is counted under ${other}.`;
-    return ar ? `بيهم وصل فلوسه دخلت على ${other}.` : `One of these receipts was paid into ${other}.`;
+    if (gap > 0) return say(ar ? `وصلها محسوب على ${other}.` : `Its receipt is counted under ${other}.`);
+    return say(ar ? `بيهم وصل فلوسه دخلت على ${other}.` : `One of these receipts was paid into ${other}.`);
   }
-  if (gap < 0 && early) return ar ? "يمكن هاي وصولات إجت بعد ما انسد اليوم." : "These receipts may have come after the day was closed.";
+  if (gap < 0 && early) return say(ar ? "يمكن هاي وصولات إجت بعد ما انسد اليوم." : "These receipts may have come after the day was closed.");
+  const likely = likelyReceipts(receipts, gap);
+  if (likely.length === 1) return say(oneReceiptWords(likely[0], ar), likely[0].state === "waiting" ? null : likely[0]);
   if (gap < 0) {
-    return ar
-      ? "يمكن وصل مو حقيقي، أو فلوسه إجت بيوم ثاني. افحص وصولات هذا اليوم."
-      : "A receipt may not be real, or its money came on another day. Check this day's receipts.";
+    return say(
+      ar
+        ? "يمكن وصل مو حقيقي، أو فلوسه إجت بيوم ثاني. افحص وصولات هذا اليوم."
+        : "A receipt may not be real, or its money came on another day. Check this day's receipts.",
+    );
   }
-  if (gap > ours.waiting_iqd + ours.refused_iqd) lines.push(ar ? "يمكن واحد دفع وما دز وصل." : "Someone may have paid and sent no receipt.");
-  return lines.join(" ");
+  const lines = notOurs(waiting, refused, ar);
+  if (gap > sumOf(waiting) + sumOf(refused)) lines.push(ar ? "يمكن واحد دفع وما دز وصل." : "Someone may have paid and sent no receipt.");
+  return say(lines.join(" "));
+}
+
+/** Said where the day is closed: receipts of the day nobody has checked. Null when none waits. */
+export function uncheckedWords(receipts: DayReceipt[], lang: ConsoleLang): string | null {
+  const waiting = ofState(receipts, "waiting");
+  if (waiting.length === 0) return null;
+  const ar = lang === "ar";
+  const rest = ar
+    ? agree(waiting, "بعده ما انفحص. افحصه قبل ما تسد.", "بعدهم ما انفحصوا. افحصهم قبل ما تسد.", "بعدها ما انفحصت. افحصها قبل ما تسد.")
+    : agree(waiting, "is not checked yet. Check it before you close.", "are not checked yet. Check them before you close.", "are not checked yet. Check them before you close.");
+  return `${receiptsFor(waiting, ar)} ${rest}`;
 }
 
 /** The day's verdict in one line, from both apps' differences. */
@@ -154,7 +223,7 @@ export function verdictWords({ qi, zain }: CloseGaps, { early, byHand }: { early
   if (qi === 0 && zain === 0) return ar ? "التطبيقين نفس وصولاتنا." : "Both apps say the same as our receipts.";
   if (early) {
     return ar
-      ? "انسد قبل لا يخلص اليوم، واللي وصل بعدها يطلع فرق. افتح التطبيقين مرة ثانية وصححه."
+      ? "انسد قبل ما يخلص اليوم، واللي وصل بعدها يطلع فرق. افتح التطبيقين مرة ثانية وصححه."
       : "It was closed before the day was over, and what came after shows as a difference. Open both apps again and correct it.";
   }
   if (qi + zain === 0) {

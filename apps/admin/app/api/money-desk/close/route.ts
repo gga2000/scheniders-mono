@@ -1,12 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/admin-supabase";
 import { requireAdminPermission } from "@/lib/api-auth";
-import { closeRefusal, moneyCloseSchema, saveCloseSchema } from "@/lib/money-close";
+import { closeRefusal, moneyCloseRowsSchema, saveCloseSchema } from "@/lib/money-close";
 import { moneyDaySchema } from "@/lib/money-in-day";
+import { withReceiptLinks } from "@/lib/receipt-links";
 
 export const dynamic = "force-dynamic";
 
-/** GET ?day=YYYY-MM-DD: our receipts for the day and the last seven, each with its close. */
+/** GET ?day=YYYY-MM-DD: the day and the last seven, each with its close, and the day's receipts with their photos. */
 export async function GET(request: NextRequest) {
   const auth = await requireAdminPermission(request, "check_payments");
   if (auth instanceof NextResponse) return auth;
@@ -16,13 +17,16 @@ export async function GET(request: NextRequest) {
   if (day && !day.success) {
     return NextResponse.json({ error: day.error.issues[0]?.message ?? "Not a day" }, { status: 400 });
   }
-  const { data, error } = await createAdminClient().rpc("admin_money_close", day ? { _day: day.data } : {});
-  const parsed = error ? null : moneyCloseSchema.safeParse(data);
-  if (!parsed?.success) {
-    console.error("[money-close] read failed:", error?.message ?? parsed?.error.issues[0]);
+  try {
+    const supabase = createAdminClient();
+    const { data, error } = await supabase.rpc("admin_money_close", day ? { _day: day.data } : {});
+    if (error) throw error;
+    const close = moneyCloseRowsSchema.parse(data);
+    return NextResponse.json({ ...close, receipts: await withReceiptLinks(supabase, close.receipts) });
+  } catch (error) {
+    console.error("[money-close] read failed:", error);
     return NextResponse.json({ error: "Failed to read the day's close" }, { status: 500 });
   }
-  return NextResponse.json(parsed.data);
 }
 
 /**

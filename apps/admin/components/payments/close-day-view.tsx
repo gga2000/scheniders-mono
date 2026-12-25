@@ -70,7 +70,14 @@ export function CloseDayView({
         {day.close && !editing ? (
           <CloseDayClosed day={day} close={day.close} receipts={data.receipts} onCorrect={() => setEditing(true)} />
         ) : (
-          <CloseDayForm day={day} receipts={data.receipts} saving={saving} onSave={onSave} onBack={day.close ? () => setEditing(false) : undefined} />
+          <CloseDayForm
+            day={day}
+            receipts={data.receipts}
+            running={day.day === data.today}
+            saving={saving}
+            onSave={onSave}
+            onBack={day.close ? () => setEditing(false) : undefined}
+          />
         )}
       </div>
     </section>

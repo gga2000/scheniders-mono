@@ -5,9 +5,10 @@ import { Check, CreditCard, Smartphone, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useConsoleLang, useT } from "@/lib/console-lang";
 import { formatIQD, formatSignedIQD } from "@/lib/format";
-import { appWords, CLOSE_APP_NAME, type CloseApp, type DayClose, type DayReceipt } from "@/lib/money-close";
+import { appNote, CLOSE_APP_NAME, likelyReceipts, type CloseApp, type DayClose, type DayReceipt } from "@/lib/money-close";
 import { IconTile } from "@/components/shared/kit";
 import { CloseReceipts } from "./close-receipts";
+import { OpenReceipt } from "./open-receipt";
 
 const ICON: Record<CloseApp, LucideIcon> = { qi: CreditCard, zain: Smartphone };
 
@@ -43,7 +44,9 @@ export function CloseAppCard({
 }) {
   const t = useT();
   const ours = day.ours[app];
-  const words = appWords({ app, gap, otherGap, ours, early }, useConsoleLang());
+  const mine = receipts.filter((receipt) => receipt.app === app);
+  const likely = likelyReceipts(mine, gap);
+  const note = appNote({ app, gap, otherGap, receipts: mine, early }, useConsoleLang());
   return (
     <div className="flex flex-col rounded-2xl border border-[var(--card-border)] p-2" data-testid={`close-${app}`}>
       <div className="flex items-center gap-2.5 px-3 pb-2 pt-3">
@@ -71,12 +74,13 @@ export function CloseAppCard({
           {problem.words}
         </p>
       )}
-      {words && !problem && (
-        <p className={cn("name-dir mt-1 rounded-xl px-3 py-2 text-[13px]", gap === null ? "bg-foreground/[0.04] text-foreground/75" : "bg-amber-500/12 text-[var(--ink-amber)]")}>
-          {words}
-        </p>
+      {note && !problem && (
+        <div className={cn("mt-1 grid justify-items-start gap-2 rounded-xl px-3 py-2 text-[13px]", gap ? "bg-amber-500/12 text-[var(--ink-amber)]" : "bg-foreground/[0.04] text-foreground/75")}>
+          <p className="name-dir">{note.words}</p>
+          {note.receipt && <OpenReceipt receipt={note.receipt} inWords />}
+        </div>
       )}
-      <CloseReceipts receipts={receipts.filter((receipt) => receipt.app === app)} day={day.day} gap={gap} />
+      <CloseReceipts receipts={mine} likely={likely} day={day.day} />
     </div>
   );
 }

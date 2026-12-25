@@ -75,6 +75,8 @@ const receiptOf = (id: string, shop: string, iqd: number, state: string) => ({
   iqd,
   sent_at: "2026-11-29T09:40:00Z",
   online: false,
+  receipt_url: `https://files.test/${id}.jpg`,
+  receipt_kind: "image",
 });
 let closes: ReturnType<typeof closeOf>[];
 let receipts: ReturnType<typeof receiptOf>[];
@@ -237,7 +239,8 @@ describe("close the day", () => {
     expect(verdict).toContain("+25,000 IQD");
     // Both sides of the difference stand under it.
     expect(verdict).toContain("The two apps43,000 IQD");
-    expect(press.textContent).toBe("Close the day");
+    // Today still runs, and the button says so.
+    expect(press.textContent).toBe("Close Sunday before it ends");
     fireEvent.click(press);
     await waitFor(() => expect(posts()).toEqual([{ day: "2026-11-29", qi_iqd: 43000, zain_iqd: 0, note: null }]));
   });
@@ -250,15 +253,43 @@ describe("close the day", () => {
     const qi = within(screen.getByTestId("close-qi"));
     expect(screen.getByPlaceholderText("Why is there a difference? (optional)")).toBeTruthy();
     const list = qi.getByRole("button", { name: /^Receipts/ });
-    expect(list.textContent).toContain("One is the difference");
+    expect(list.textContent).toContain("Same as the difference");
     expect(qi.queryByRole("list")).toBeNull();
     fireEvent.click(list);
     const lines = within(qi.getByRole("list")).getAllByRole("listitem");
-    expect(lines.map((line) => line.textContent?.includes("the difference"))).toEqual([false, true, false]);
+    expect(lines.map((line) => line.textContent?.includes("same as the difference"))).toEqual([false, true, false]);
     expect(lines[1].textContent).toContain("Sent 12:40, refused");
     expect(within(lines[1]).getByRole("link", { name: "ساعات بابل" }).getAttribute("href")).toBe("/merchants/shop-b");
     // No receipt in the other app: nothing to open there.
     expect(within(screen.getByTestId("close-zain")).queryByRole("button")).toBeNull();
+  });
+
+  it("opens the photo of the receipt the difference is about, from the words themselves", async () => {
+    receipts = [receiptOf("b", "ساعات بابل", 25000, "refused")];
+    drawTab();
+    fireEvent.change(await screen.findByLabelText("Qi Card: what the app says, in IQD"), { target: { value: "43000" } });
+    const qi = within(screen.getByTestId("close-qi"));
+    expect(screen.getByTestId("close-qi").textContent).toContain("We refused a receipt for 25,000 IQD, the same as the difference.");
+    fireEvent.click(qi.getByRole("button", { name: "Open receipt: ساعات بابل" }));
+    const photo = await screen.findByRole("dialog", { name: "Receipt from ساعات بابل" });
+    expect(photo.querySelector("img")?.getAttribute("src")).toBe("https://files.test/b.jpg");
+  });
+
+  it("keeps a receipt nobody checked in sight, also when everything matches, and names a finished day", async () => {
+    closes = [closeOf("2026-11-28", { ours: { qi: { in_iqd: 18000, waiting_iqd: 25000, refused_iqd: 0 }, zain: { in_iqd: 0, waiting_iqd: 0, refused_iqd: 0 } } }), closeOf("2026-11-29")];
+    receipts = [receiptOf("a", "Kut Perfumes", 18000, "in"), receiptOf("w", "Tigris Watches", 25000, "waiting")];
+    drawTab();
+    fireEvent.click(await screen.findByRole("button", { name: "28 Nov: not closed" }));
+    await screen.findByText("Sat 28 Nov, by the date on each receipt");
+    fireEvent.change(screen.getByLabelText("Qi Card: what the app says, in IQD"), { target: { value: "18000" } });
+    fireEvent.change(screen.getByLabelText("Zain Cash: what the app says, in IQD"), { target: { value: "0" } });
+    expect(screen.getByTestId("close-verdict").textContent).toContain("It matches");
+    expect(screen.getByTestId("close-qi").textContent).toContain("A receipt for 25,000 IQD still waits to be checked. Not counted above.");
+    const left = within(screen.getByTestId("close-unchecked"));
+    expect(left.getByText("A receipt for 25,000 IQD is not checked yet. Check it before you close.")).toBeTruthy();
+    expect(left.getByRole("link", { name: "Open the receipts" }).getAttribute("href")).toBe("/payments");
+    // It warns, it does not stop: what is approved later is counted on its own day all the same.
+    expect((screen.getByRole("button", { name: "Close Saturday" }) as HTMLButtonElement).disabled).toBe(false);
   });
 
   it("never closes on something that is not an amount", async () => {
