@@ -46,7 +46,7 @@ export const StatusDropdown = memo(function StatusDropdown({
                 )}
             >
                 <OrderStatusIcon status={status} />
-                {getOrderStatusLabel(status, language)}
+                <span>{getOrderStatusLabel(status, language)}</span>
                 <ChevronDown className="w-3 h-3 transition-transform shrink-0 group-data-[state=open]/status:rotate-180" />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="min-w-40" onClick={(e) => e.stopPropagation()}>

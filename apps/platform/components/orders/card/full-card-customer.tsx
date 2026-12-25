@@ -225,7 +225,7 @@ export function FullCardCustomer({ m }: { m: OrderCardModel }) {
                             )}
                         >
                             <OrderStatusIcon status={order.status} isReturn={isReturn} />
-                            {orderStatusLabel(order.status, isReturn)}
+                            <span>{orderStatusLabel(order.status, isReturn)}</span>
                         </motion.span>
                     </CardStatusMenu>
 

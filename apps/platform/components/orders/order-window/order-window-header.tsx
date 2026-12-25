@@ -78,7 +78,7 @@ export function OrderWindowHeader({ m }: { m: OrderDetailsView }) {
                 className={cn("inline-flex h-7 shrink-0 items-center gap-1.5 rounded-full px-3 text-xs font-bold", getStatusBadgeStyle())}
             >
                 <OrderStatusIcon status={order.status} isReturn={order.is_return} className="h-3.5 w-3.5" />
-                {orderStatusLabel(order.status, order.is_return)}
+                <span>{orderStatusLabel(order.status, order.is_return)}</span>
             </span>
 
             <div

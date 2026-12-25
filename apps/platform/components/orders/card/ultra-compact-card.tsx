@@ -115,7 +115,7 @@ export function UltraCompactCard(props: OrderCardProps) {
                                 isReturn && "bg-rose-100 text-rose-700"
                             )}>
                                 <OrderStatusIcon status={order.status} isReturn={isReturn} />
-                                {orderStatusLabel(order.status, isReturn)}
+                                <span>{orderStatusLabel(order.status, isReturn)}</span>
                             </span>
                         </CardStatusMenu>
                         {isUrgent && (
