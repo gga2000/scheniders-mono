@@ -15,6 +15,8 @@ export const QUIET_BTN =
     "inline-flex h-12 items-center justify-center gap-2 rounded-2xl border border-[var(--card-border)] px-5 text-sm font-semibold text-foreground hover:bg-[var(--card-hover,transparent)] disabled:opacity-50";
 export const DANGER_BTN =
     "inline-flex h-12 items-center justify-center gap-2 rounded-2xl bg-[#E5243B] px-5 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-50";
+/** A quiet red button at the far end of a window's buttons: it asks before it deletes. */
+export const TRASH_BTN = "mr-auto inline-flex h-12 items-center justify-center gap-2 rounded-2xl px-4 text-sm font-semibold text-[#C81E32] hover:bg-[#E5243B]/10 disabled:opacity-50 dark:text-[#F87171]";
 export const ICON_BTN =
     "grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-[var(--card-border)] text-foreground hover:bg-[var(--card-hover,transparent)] disabled:opacity-40";
 

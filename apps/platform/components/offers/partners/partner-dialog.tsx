@@ -1,33 +1,38 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Banknote, Percent, TriangleAlert } from "lucide-react";
+import { Banknote, Percent, Trash2, TriangleAlert } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@scheniders/ui/dialog";
+import { Switch } from "@scheniders/ui/switch";
 import { governorateFees, feesAtAGlance, useStoreShipping } from "@/components/settings/delivery-fees-summary";
 import { usePlanLimitsList } from "@/hooks/use-billing";
 import { useLanguage } from "@/hooks/use-language";
-import { useCreateCodes, useUpdatePartner, type NewPartner } from "@/hooks/use-offer-codes";
+import { useCreateCodes, useDeletePartner, useUpdatePartner, type NewPartner } from "@/hooks/use-offer-codes";
 import { useProductsCrud } from "@/hooks/use-products-crud";
 import { useStoreEditorCodes } from "@/hooks/use-store-editor-codes";
 import { useTenant } from "@/hooks/use-tenant";
 import { toast } from "@/hooks/use-toast";
 import { draftFromRow, type BuilderOfferRow } from "@/lib/offers/builder-model";
-import { rewardWords } from "@/lib/offers/builder-words";
-import { CODE_PATTERN, PLATFORMS, codeLink, commissionOk, dealFigures, giveDraft, giveOk, type CodeRow, type Commission, type Give, type Partner, type Platform } from "@/lib/offers/offer-codes";
+import { CODE_PATTERN, PLATFORMS, codeLink, commissionOk, dealFigures, giveDraft, giveOk, offerForGive, offersLeftBehind, type Balance, type CodeRow, type Commission, type Give, type Partner, type Platform } from "@/lib/offers/offer-codes";
 import { offerSaveRefusal, storePrice } from "@/lib/offers/offers-view";
 import { cn } from "@/lib/utils";
 import { CodeField, ChoiceTile, GiveFields, Labelled, NumberField, Part } from "../codes/code-fields";
 import { CopyButton } from "../codes/copy-button";
 import { Coupon, useGiveFace } from "../codes/coupon";
+import { DeleteDialog } from "../codes/delete-dialog";
 import { LossDialog } from "../offer-dialogs";
 import { SOLID_BTN, WINE, WINE_SOFT } from "../offers-subpage";
-import { FIELD, QUIET_BTN } from "../offers-ui";
+import { FIELD, QUIET_BTN, TRASH_BTN } from "../offers-ui";
 import { MoneyFigure } from "../results/money-figure";
 import { PLATFORM_ICONS } from "./platform-mark";
 
 interface Props {
     /** The partner to change; null = a new one, with their first code. */
     partner: Partner | null;
+    /** What they brought and were paid; only one with nothing yet can be deleted. */
+    balance: Balance | null;
+    /** Their codes need the products permission besides the money one. */
+    canMake: boolean;
     offers: readonly BuilderOfferRow[];
     codes: readonly CodeRow[];
     storeUrl: string;
@@ -36,11 +41,14 @@ interface Props {
 
 /** A creator or partner: who they are, what they earn, what their shopper
  *  gets and their code, with one order's figures beside it. */
-export function PartnerDialog({ partner, offers, codes, storeUrl, onClose }: Props) {
+export function PartnerDialog({ partner, balance, canMake, offers, codes, storeUrl, onClose }: Props) {
     const { t } = useLanguage();
     const faceOf = useGiveFace();
     const create = useCreateCodes();
     const update = useUpdatePartner();
+    const remove = useDeletePartner();
+    const theirCodes = useMemo(() => (partner ? codes.filter((c) => c.partner_id === partner.id) : []), [codes, partner]);
+    const running = theirCodes.some((c) => c.is_active);
     const { products } = useProductsCrud();
     const plans = usePlanLimitsList();
     const tenant = useTenant();
@@ -54,7 +62,9 @@ export function PartnerDialog({ partner, offers, codes, storeUrl, onClose }: Pro
     const [give, setGive] = useState<Give>({ kind: "percent", value: 10 });
     const [code, setCode] = useState("");
     const [refused, setRefused] = useState<string | null>(null);
+    const [codesOn, setCodesOn] = useState(running);
     const [askLoss, setAskLoss] = useState(false);
+    const [askDelete, setAskDelete] = useState(false);
     const [made, setMade] = useState<string | null>(null);
 
     const keyOffers = useMemo(() => offers.filter((o) => o.access === "key"), [offers]);
@@ -64,7 +74,7 @@ export function PartnerDialog({ partner, offers, codes, storeUrl, onClose }: Pro
     const draft = picked ? draftFromRow(picked) : giveDraft(give);
 
     // A partner being changed is shown with the offer their first code opens.
-    const theirOffer = partner ? offers.find((o) => o.id === codes.find((c) => c.partner_id === partner.id)?.offer_id) : undefined;
+    const theirOffer = offers.find((o) => o.id === theirCodes[0]?.offer_id);
     const shownDraft = partner ? (theirOffer ? draftFromRow(theirOffer) : null) : draft;
     const shownGive: Give =
         shownDraft?.rewardKind === "percent" || shownDraft?.rewardKind === "order_amount" ? { kind: shownDraft.rewardKind, value: shownDraft.rewardValue } : shownDraft?.rewardKind === "free_delivery" ? { kind: "free_delivery" } : { kind: "none" };
@@ -97,7 +107,7 @@ export function PartnerDialog({ partner, offers, codes, storeUrl, onClose }: Pro
         };
         if (partner) {
             update.mutate(
-                { id: partner.id, ...who },
+                { id: partner.id, who, codesOn: codesOn === running ? undefined : codesOn },
                 {
                     onSuccess: () => {
                         toast({ title: t("offers.pt.n.saved"), variant: "success" });
@@ -111,7 +121,7 @@ export function PartnerDialog({ partner, offers, codes, storeUrl, onClose }: Pro
         create.mutate(
             {
                 codes: { codes: [code], kind: "code", label: null, batch: false, landingProductId: null, endsAt: null, maxUses: null, oncePerPhone: true },
-                offer: give.kind === "offer" ? { id: give.offerId } : draft ? { draft, name: `${rewardWords(draft, t)} · ${code}` } : null,
+                offer: offerForGive(give, offers, t),
                 partner: who,
                 confirmLoss,
             },
@@ -127,7 +137,34 @@ export function PartnerDialog({ partner, offers, codes, storeUrl, onClose }: Pro
 
     if (askLoss) return <LossDialog lossPerUnit={null} busy={busy} onConfirm={() => save(true)} onCancel={() => setAskLoss(false)} />;
 
-    const shownCode = partner ? (codes.find((c) => c.partner_id === partner.id)?.code ?? "") : code;
+    if (askDelete && partner)
+        return (
+            <DeleteDialog
+                name={partner.name}
+                body={t("offers.pt.del.body")}
+                offers={offersLeftBehind(theirCodes, codes, offers)}
+                busy={remove.isPending}
+                onCancel={() => setAskDelete(false)}
+                onConfirm={(offerIds) =>
+                    remove.mutate(
+                        { id: partner.id, offerIds },
+                        {
+                            onSuccess: (stayed) => {
+                                toast({ title: t("offers.cd.deleted"), description: stayed > 0 ? t("offers.cd.del.offerStays") : undefined, variant: "success" });
+                                onClose();
+                            },
+                            onError: (error) => {
+                                setAskDelete(false);
+                                toast({ title: t("code" in error && error.code === "23503" ? "offers.pt.deleteUsed" : "offers.cd.saveFailed"), variant: "error" });
+                            },
+                        },
+                    )
+                }
+            />
+        );
+
+    const nothingYet = balance !== null && [balance.delivered, balance.open, balance.returned, balance.cancelled, balance.paid].every((n) => n === 0);
+    const shownCode = partner ? (theirCodes[0]?.code ?? "") : code;
     return (
         <Dialog open onOpenChange={(open) => !open && onClose()}>
             <DialogContent className={made ? "md:max-w-lg" : "md:max-w-[1040px]"} data-testid="offer-partner-dialog">
@@ -195,6 +232,17 @@ export function PartnerDialog({ partner, offers, codes, storeUrl, onClose }: Pro
                                     </p>
                                 )}
                             </Part>
+                            {theirCodes.length > 0 && canMake && (
+                                <label className="flex items-center justify-between gap-4 rounded-2xl border border-[var(--card-border)] px-4 py-3">
+                                    <span className="flex flex-col gap-0.5">
+                                        <span className="text-left text-sm font-bold text-foreground">{t("offers.pt.n.codesOn")}</span>
+                                        <span className="text-left text-xs text-muted" dir="auto">
+                                            {t("offers.pt.n.codesOnHint")}
+                                        </span>
+                                    </span>
+                                    <Switch checked={codesOn} onCheckedChange={setCodesOn} data-testid="offer-partner-codes-on" />
+                                </label>
+                            )}
                             {!partner && (
                                 <>
                                     <Part title={t("offers.pt.n.shopper")}>
@@ -262,6 +310,12 @@ export function PartnerDialog({ partner, offers, codes, storeUrl, onClose }: Pro
                         </button>
                     ) : (
                         <>
+                            {partner && canMake && nothingYet && (
+                                <button type="button" onClick={() => setAskDelete(true)} disabled={busy} className={TRASH_BTN} data-testid="offer-partner-delete">
+                                    <Trash2 className="h-4 w-4" aria-hidden="true" />
+                                    {t("offers.cd.delete")}
+                                </button>
+                            )}
                             <button type="button" onClick={onClose} className={QUIET_BTN}>
                                 {t("offers.cd.n.cancel")}
                             </button>

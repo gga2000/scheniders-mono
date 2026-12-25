@@ -12,13 +12,14 @@ import { useTenant } from "@/hooks/use-tenant";
 import { partnerTotals, sortPartners, type Balance, type Partner } from "@/lib/offers/offer-codes";
 import { PERMISSIONS } from "@/lib/permissions";
 import { EmptyCard, FigureTile, LoadFailed, OffersSubpage, PageSkeleton, SOLID_BTN } from "../offers-subpage";
+import { CodeDialog } from "../codes/code-dialog";
 import { MoneyFigure } from "../results/money-figure";
 import { PartnerCard } from "./partner-card";
 import { PartnerDialog } from "./partner-dialog";
 import { PaymentDialog } from "./payment-dialog";
 import { StatementDrawer } from "./statement-drawer";
 
-type Open = { what: "new" } | { what: "edit" | "pay" | "statement"; id: string } | null;
+type Open = { what: "new" } | { what: "edit" | "pay" | "statement" | "code"; id: string } | null;
 
 /**
  * Creators and partners («صنّاع المحتوى», /offers/partners): what each one
@@ -39,9 +40,10 @@ export function OfferPartnersPage() {
     const codes = useOfferCodes();
     const offers = useBuilderOffers();
     const [open, setOpen] = useState<Open>(null);
+    const [now] = useState(() => Date.now());
 
     const parts = [partners, balances, codes, offers];
-    const rows = useMemo(() => (partners.data && balances.data ? sortPartners(partners.data, balances.data) : null), [partners.data, balances.data]);
+    const rows = useMemo(() => (partners.data && balances.data && codes.data ? sortPartners(partners.data, balances.data, codes.data) : null), [partners.data, balances.data, codes.data]);
     const total = partnerTotals(balances.data ?? []);
     const chosen: { partner: Partner; balance: Balance } | undefined = open && "id" in open ? rows?.find((r) => r.partner.id === open.id) : undefined;
     const close = () => setOpen(null);
@@ -90,16 +92,22 @@ export function OfferPartnersPage() {
                                 balance={balance}
                                 codes={codes.data.filter((c) => c.partner_id === partner.id)}
                                 storeUrl={storeUrl}
+                                now={now}
                                 canEdit={canPay}
+                                canMake={canMake}
                                 onPay={() => setOpen({ what: "pay", id: partner.id })}
                                 onStatement={() => setOpen({ what: "statement", id: partner.id })}
                                 onEdit={() => setOpen({ what: "edit", id: partner.id })}
+                                onNewCode={() => setOpen({ what: "code", id: partner.id })}
                             />
                         ))}
                     </div>
                 </>
             )}
-            {codes.data && offers.data && (open?.what === "new" || (open?.what === "edit" && chosen)) && <PartnerDialog partner={open.what === "edit" ? (chosen?.partner ?? null) : null} offers={offers.data} codes={codes.data} storeUrl={storeUrl} onClose={close} />}
+            {codes.data && offers.data && (open?.what === "new" || (open?.what === "edit" && chosen)) && (
+                <PartnerDialog partner={open.what === "edit" ? (chosen?.partner ?? null) : null} balance={chosen?.balance ?? null} canMake={canMake} offers={offers.data} codes={codes.data} storeUrl={storeUrl} onClose={close} />
+            )}
+            {codes.data && offers.data && open?.what === "code" && chosen && <CodeDialog partner={chosen.partner} offers={offers.data} codes={codes.data} storeUrl={storeUrl} onClose={close} />}
             {open?.what === "pay" && chosen && <PaymentDialog partner={chosen.partner} owed={chosen.balance.owed} onClose={close} />}
             {open?.what === "statement" && chosen && <StatementDrawer partner={chosen.partner} balance={chosen.balance} canEdit={canPay} onPay={() => setOpen({ what: "pay", id: chosen.partner.id })} onClose={close} />}
         </OffersSubpage>

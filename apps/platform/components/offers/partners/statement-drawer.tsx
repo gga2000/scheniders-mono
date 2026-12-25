@@ -16,6 +16,9 @@ import { MoneyFigure } from "../results/money-figure";
 import { OUTCOME_LOOK } from "../results/outcome-look";
 import { PartnerFace } from "./platform-mark";
 
+/** Orders the statement shows before the merchant asks for the rest. */
+const ORDERS_FIRST = 50;
+
 /** One partner's account: what is left, their orders with the commission of
  *  each, and every payment. */
 export function StatementDrawer({ partner, balance, canEdit, onPay, onClose }: { partner: Partner; balance: Balance; canEdit: boolean; onPay: () => void; onClose: () => void }) {
@@ -23,7 +26,9 @@ export function StatementDrawer({ partner, balance, canEdit, onPay, onClose }: {
     const statement = usePartnerStatement(partner.id);
     const takeBack = useVoidPartnerPayment();
     const [asking, setAsking] = useState<PartnerPayment | null>(null);
+    const [all, setAll] = useState(false);
     const orders = statement.data?.orders ?? [];
+    const more = all ? 0 : Math.max(0, orders.length - ORDERS_FIRST);
     const payments = statement.data?.payments ?? [];
 
     return (
@@ -85,7 +90,7 @@ export function StatementDrawer({ partner, balance, canEdit, onPay, onClose }: {
                             <section className={cn(CARD, "flex flex-col p-2")}>
                                 <h3 className="px-3 pb-2 pt-3 text-left text-sm font-black text-foreground">{t("offers.pt.s.orders")}</h3>
                                 {orders.length === 0 && <p className="p-3 text-left text-sm text-muted">{t("offers.pt.s.none")}</p>}
-                                {orders.map((o) => {
+                                {orders.slice(0, orders.length - more).map((o) => {
                                     const look = OUTCOME_LOOK[o.outcome];
                                     const Icon = look.icon;
                                     return (
@@ -98,6 +103,11 @@ export function StatementDrawer({ partner, balance, canEdit, onPay, onClose }: {
                                         </div>
                                     );
                                 })}
+                                {more > 0 && (
+                                    <button type="button" onClick={() => setAll(true)} className={cn(QUIET_BTN, "m-2 h-10")} data-testid="offer-statement-more">
+                                        {t("offers.pt.s.more", { n: more })}
+                                    </button>
+                                )}
                             </section>
                             <section className={cn(CARD, "flex flex-col p-2")}>
                                 <h3 className="px-3 pb-2 pt-3 text-left text-sm font-black text-foreground">{t("offers.pt.s.payments")}</h3>

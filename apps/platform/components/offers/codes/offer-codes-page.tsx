@@ -6,7 +6,7 @@ import { Plus, Ticket } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { useLanguage } from "@/hooks/use-language";
 import { useBuilderOffers } from "@/hooks/use-offer-builder";
-import { useDeleteCodes, useOfferCodeFlags, useOfferCodeStats, useOfferCodes, usePartners, useSetCodesActive } from "@/hooks/use-offer-codes";
+import { useOfferCodeFlags, useOfferCodeStats, useOfferCodes, usePartners, useSetCodesActive } from "@/hooks/use-offer-codes";
 import { usePermission } from "@/hooks/use-permission";
 import { useStorefrontUrl } from "@/hooks/use-storefront-url";
 import { useTenant } from "@/hooks/use-tenant";
@@ -14,10 +14,10 @@ import { toast } from "@/hooks/use-toast";
 import { codeLines, type CodeLine } from "@/lib/offers/offer-codes";
 import { PERMISSIONS } from "@/lib/permissions";
 import { EmptyCard, LoadFailed, OffersSubpage, PageSkeleton, SOLID_BTN } from "../offers-subpage";
+import { CodeDialog } from "./code-dialog";
 import { CodesSummary, type CodesTotal } from "./codes-summary";
 import { CodesTable } from "./codes-table";
 import { MisuseStrip } from "./misuse-strip";
-import { NewCodeDialog } from "./new-code-dialog";
 import { OldCodes } from "./old-codes";
 
 const TOTALS = ["orders", "delivered", "open", "returned", "cancelled", "sales", "visits"] as const;
@@ -40,9 +40,9 @@ export function OfferCodesPage() {
     const offers = useBuilderOffers();
     const partners = usePartners({ enabled: can(PERMISSIONS.VIEW_FINANCIALS) });
     const setActive = useSetCodesActive();
-    const remove = useDeleteCodes();
     const [now] = useState(() => Date.now());
-    const [making, setMaking] = useState(false);
+    // The open window: a new code, or the line being changed.
+    const [open, setOpen] = useState<"new" | CodeLine | null>(null);
     const router = useRouter();
     // «/offers/codes?offer=<id>»: the builder just made an offer that waits for a code.
     const forOffer = useSearchParams().get("offer");
@@ -56,9 +56,8 @@ export function OfferCodesPage() {
     }, [stats.data]);
 
     const failed = () => toast({ title: t("offers.cd.saveFailed"), variant: "error" });
-    const target = (line: CodeLine) => ({ batchId: line.first.batch_id, id: line.first.id });
     const newButton = canEdit && (
-        <button type="button" onClick={() => setMaking(true)} disabled={!codes.data || !offers.data} className={SOLID_BTN} data-testid="offer-code-new">
+        <button type="button" onClick={() => setOpen("new")} disabled={!codes.data || !offers.data} className={SOLID_BTN} data-testid="offer-code-new">
             <Plus className="h-4 w-4" aria-hidden="true" />
             {t("offers.cd.new")}
         </button>
@@ -92,27 +91,23 @@ export function OfferCodesPage() {
                         storeUrl={storeUrl}
                         now={now}
                         canEdit={canEdit}
-                        busy={setActive.isPending || remove.isPending}
-                        onToggle={(line, active) => setActive.mutate({ line: target(line), active }, { onError: failed })}
-                        onDelete={(line) =>
-                            remove.mutate(target(line), {
-                                onSuccess: () => toast({ title: t("offers.cd.deleted"), variant: "success" }),
-                                // 23503: an order came in with it since the page loaded.
-                                onError: (error) => ("code" in error && error.code === "23503" ? toast({ title: t("offers.cd.deleteUsed"), variant: "error" }) : failed()),
-                            })
-                        }
+                        busy={setActive.isPending}
+                        onToggle={(line, active) => setActive.mutate({ line: { batchId: line.first.batch_id, id: line.first.id }, active }, { onError: failed })}
+                        onEdit={setOpen}
                     />
                 </>
             )}
             <OldCodes />
-            {(making || forOffer) && codes.data && offers.data && (
-                <NewCodeDialog
+            {(open || forOffer) && codes.data && offers.data && (
+                <CodeDialog
+                    line={open === "new" ? null : open}
+                    partner={open && open !== "new" ? partners.data?.find((p) => p.id === open.first.partner_id) : null}
                     offers={offers.data}
                     codes={codes.data}
                     storeUrl={storeUrl}
                     offerId={forOffer && offers.data.some((o) => o.id === forOffer && o.access === "key") ? forOffer : null}
                     onClose={() => {
-                        setMaking(false);
+                        setOpen(null);
                         if (forOffer) router.replace("/offers/codes");
                     }}
                 />

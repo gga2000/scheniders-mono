@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { ar } from "@/lib/i18n-offer-codes";
 import { en } from "@/lib/i18n-offer-codes.en";
-import { CODE_PATTERN, cleanCode, codeLines, codeLink, codeState, commissionOf, commissionOk, dealFigures, giveDraft, giveOk, partnerTotals, randomCodes, sortPartners, statementText, type Balance, type CodeRow, type CodeStat, type Partner } from "./offer-codes";
+import { NEW_DRAFT, rowFromDraft, type BuilderOfferRow, type OfferDraft } from "./builder-model";
+import { CODE_PATTERN, cleanCode, codeLines, codeLink, codeState, commissionOf, commissionOk, dealFigures, giveDraft, giveOf, giveOk, lineMatches, offerForGive, offersLeftBehind, partnerTotals, randomCodes, sortPartners, statementText, type Balance, type CodeRow, type CodeStat, type Give, type Partner } from "./offer-codes";
 
 const NOW = Date.parse("2026-12-24T12:00:00Z");
 const code = (over: Partial<CodeRow>): CodeRow => ({ id: "c1", code: "SARA10", kind: "code", label: null, offer_id: "o1", partner_id: null, batch_id: null, landing_product_id: null, is_active: true, ends_at: null, max_uses: null, once_per_phone: true, created_at: "2026-12-01T00:00:00Z", ...over });
@@ -46,6 +47,40 @@ describe("making codes", () => {
     });
 });
 
+describe("one offer for the codes that give the same thing", () => {
+    const t = (key: string) => key;
+    const made = (id: string, give: Give, over: Partial<OfferDraft> = {}): BuilderOfferRow => ({ ...rowFromDraft({ ...(giveDraft(give) ?? NEW_DRAFT), ...over }, id), id, created_at: "2026-12-01T00:00:00Z", loss_confirmed_at: null });
+    const ten: Give = { kind: "percent", value: 10 };
+    const plain = made("ten", ten);
+
+    it("uses the discount the shop has, never one with a condition, a limit or an end", () => {
+        expect(offerForGive(ten, [plain], t)).toEqual({ id: "ten" });
+        const others = [made("a", ten, { minSubtotalIqd: 50_000 }), made("b", ten, { maxOrders: 100 }), made("c", ten, { endsOn: "2027-01-01" }), made("d", ten, { oncePerPhone: true }), made("e", ten, { isActive: false }), made("f", ten, { access: "auto" }), made("g", { kind: "percent", value: 15 })];
+        for (const o of others) expect(offerForGive(ten, [o], t), o.id).toMatchObject({ draft: { rewardValue: 10 }, name: "ob.reward.percent" });
+        expect(offerForGive({ kind: "none" }, [plain], t)).toBeNull();
+        expect(offerForGive({ kind: "offer", offerId: "a" }, others, t)).toEqual({ id: "a" });
+    });
+    it("reads an offer back as the choice that made it", () => {
+        for (const give of [ten, { kind: "order_amount", value: 5000 }, { kind: "free_delivery" }] satisfies Give[]) expect(giveOf(made("x", give))).toEqual(give);
+        expect(giveOf(made("x", ten, { minPieces: 2 }))).toEqual({ kind: "offer", offerId: "x" });
+        expect(giveOf(undefined)).toEqual({ kind: "none" });
+    });
+    it("lets a discount go only with the last code that opens it", () => {
+        const a = code({ id: "a", offer_id: "ten" });
+        const b = code({ id: "b", offer_id: "ten" });
+        const own = made("own", ten, { minSubtotalIqd: 50_000 });
+        expect(offersLeftBehind([a], [a, b], [plain])).toEqual([]);
+        expect(offersLeftBehind([a, b], [a, b], [plain])).toEqual([plain]);
+        expect(offersLeftBehind([code({ id: "c", offer_id: "own" })], [], [own, plain])).toEqual([]);
+    });
+});
+
+it("finds a code by its letters, its name or its creator", () => {
+    const [line] = codeLines([code({ id: "a", code: "GIFT-7KX2", batch_id: "b", label: "كارت بالعلبة" }), code({ id: "c", code: "GIFT-9QWE", batch_id: "b", label: "كارت بالعلبة" })], [], NOW);
+    for (const find of ["", " 9qwe ", "كارت", "سار"]) expect(lineMatches(line, "سارة", find), find).toBe(true);
+    expect(lineMatches(line, undefined, "سار")).toBe(false);
+});
+
 describe("what a partner earns", () => {
     it("is a sum per order, or a part of the goods, never more than the goods", () => {
         expect(commissionOf({ kind: "fixed", value: 2000 }, 25_000)).toBe(2000);
@@ -64,7 +99,11 @@ describe("what a partner earns", () => {
     });
     it("never lets one partner's advance hide what another is owed", () => {
         expect(partnerTotals([balance({ owed: 6000, paid: 4000 }), balance({ partner_id: "p2", owed: -5000, paid: 9000 })])).toMatchObject({ owed: 6000, paid: 13_000 });
-        expect(sortPartners([partner("p2"), partner("p1"), partner("p3")], [balance({ owed: 6000 }), balance({ partner_id: "p2", owed: -1 })]).map((r) => r.partner.id)).toEqual(["p1", "p3", "p2"]);
+    });
+    it("puts who is owed the most first, and who stopped and is owed nothing last", () => {
+        const codes = [code({ partner_id: "p2" }), code({ partner_id: "p3" }), code({ partner_id: "p4", is_active: false })];
+        const balances = [balance({ owed: 6000 }), balance({ partner_id: "p2", owed: -1 }), balance({ partner_id: "p4", sales: 90_000 })];
+        expect(sortPartners([partner("p4"), partner("p2"), partner("p1"), partner("p3")], balances, codes).map((r) => r.partner.id)).toEqual(["p1", "p3", "p2", "p4"]);
     });
 });
 
