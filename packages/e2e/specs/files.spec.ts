@@ -1,6 +1,8 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { ADMIN_URL, PLATFORM_URL } from "../src/backend";
+import type { Page } from "@playwright/test";
+import { ADMIN_URL, PLATFORM_URL, db, rows } from "../src/backend";
+import { haveClip } from "../src/clips";
 import { haveOrder } from "../src/orders";
 import { CONSOLE_OWNER, addProduct, openShop, personFor } from "../src/shop";
 import { expect, test } from "../src/test";
@@ -23,20 +25,55 @@ test("the server prints a label file, one page per label", async ({ people }) =>
     expect(pdf.match(/\/Type\s*\/Page\b/g)).toHaveLength(3);
 });
 
+/** Settings > Backup: downloads the shop as an Excel file. */
+async function excelBackup(page: Page): Promise<{ name: string; mimeType: string; buffer: Buffer }> {
+    await page.goto("/settings?section=vault");
+    await page.getByRole("button", { name: /Excel/ }).first().click();
+    const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "تصدير EXCEL" }).click()]);
+    return { name: download.suggestedFilename(), mimeType: "application/octet-stream", buffer: await readFile(await download.path()) };
+}
+
 test("an Excel backup downloads, and reads back in the shop", async ({ people }) => {
     const shop = await openShop();
     await haveOrder(shop, await addProduct(shop, { name: "عطر العنبر" }), { customer: "حيدر جواد" });
     const page = await people.merchant(shop.owner);
-    await page.goto("/settings?section=vault");
-    await page.getByRole("button", { name: /Excel/ }).first().click();
-    const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "تصدير EXCEL" }).click()]);
-    const file = await readFile(await download.path());
-    expect(download.suggestedFilename()).toMatch(/\.xlsx$/);
+    const file = await excelBackup(page);
+    expect(file.name).toMatch(/\.xlsx$/);
 
-    await page.locator('input[type="file"][accept*=".xlsx"]').setInputFiles({ name: download.suggestedFilename(), mimeType: "application/octet-stream", buffer: file });
+    await page.locator('input[type="file"][accept*=".xlsx"]').setInputFiles(file);
     await page.getByRole("button", { name: "تحليل بيانات Excel" }).click();
     // Nothing changed since the backup, so the order and the product in it are the shop's own.
     await expect(page.getByText("0 جديد · 1 راح يتبدّل")).toHaveCount(2);
+});
+
+test("a product deleted after the backup comes back whole, its clip included", async ({ people }) => {
+    const shop = await openShop();
+    const product = await addProduct(shop, { name: "صندوق الهدايا" });
+    await haveClip(shop, product);
+    const [box]: { id: string }[] = await rows(db.from("categories").insert({ tenant_id: shop.id, name: "قطع الصندوق", slug: "box" }).select("id"));
+    await rows(
+        db
+            .from("products")
+            .update({
+                box_slots: 6, box_category_id: box.id, made_to_order: true, lead_days_min: 2, lead_days_max: 4, occasions: ["birthday", "eid"], gift_addon: true,
+                age_min_years: 3, age_max_years: 8, label_warnings: ["glass", "up"], label_rule: "noopen", storefront_stock: 5, storefront_sold_out: true,
+                part_values: { [box.id]: ["شمعة", "وردة"] }, scent_notes: ["oud", "amber"],
+            })
+            .eq("id", product.id)
+            .select("id"),
+    );
+    const read = () => rows(db.from("products").select("*").eq("id", product.id).single());
+    const before = await read();
+    const page = await people.merchant(shop.owner);
+    const file = await excelBackup(page);
+    await rows(db.from("products").delete().eq("id", product.id).select("id"));
+
+    await page.locator('input[type="file"][accept*=".xlsx"]').setInputFiles(file);
+    await page.getByRole("button", { name: "تحليل بيانات Excel" }).click();
+    await page.getByRole("checkbox", { name: /أفهم إن هذا راح يبدّل/ }).check();
+    await page.getByRole("button", { name: "تأكيد وتنفيذ الاستعادة" }).click();
+    await expect(page.getByText("البيانات رجعت من الخزينة.", { exact: true })).toBeVisible();
+    expect(await read()).toEqual({ ...before, updated_at: expect.any(String) });
 });
 
 test("the staff console reads a merchant's Excel product list", async ({ people }) => {
