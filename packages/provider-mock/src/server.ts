@@ -29,6 +29,7 @@ export type ProviderName =
     | "waseet"
     | "gemini"
     | "anthropic"
+    | "aigateway"
     | "meta"
     | "tiktok"
     | "webpush"
@@ -106,6 +107,14 @@ const PNG_1X1 = Buffer.from(
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=",
     "base64",
 );
+
+/**
+ * What the AIs that make product photos "draw": a bottle in the middle of a
+ * plain background, 480×480, which the app can finish like a real one. The
+ * browser tests get the same picture (packages/e2e/stack/Caddyfile).
+ */
+const PRODUCT_PHOTO =
+    "iVBORw0KGgoAAAANSUhEUgAAAeAAAAHgBAMAAACP+qOmAAAAMFBMVEUfb3jk3c/07+TJoktLl6DgwHiKaiyet7LQrmQqdn7ZwIg+gojQ0sbu6dt6oqDj1LStu4MuAAAACXBIWXMAAAsTAAALEwEAmpwYAAAEgUlEQVR42u3dsYtURxwH8FccyGNFeASyhy6K2yQIFuEROISQK7aRK4N/QJrUXjrBCOY6qy0Em2viNTaBFa4NuJVcY3EWgaTQq2xsJHUg5+p6t+G4ZXO/DfPmfb5/wXyYN/N+bx4zU1QtSwEMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAz8v4GvPKm/vnWY7+qT8uBdduCd+jRwfSM38Gp9Ori+nxl4Zx74Rl7gK/U8cP0uK/DF+eBfsgKvzgffzwr82XzwV8DAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwDZ5VLbxVDZqVbbi2WxpO217N0xP8vkPJ+T7Kt8zAICBgYGBgYGBgYGBgWfTu7cxLM6QcvfNuEng56PizOncbQ74xbAISPm2KeBuiPdQfNAMcG9UBKUzbgT4ThGWR00Ad4vAbDYAfDsSfC59cGgHL6GLw8F7seDt5MGjWHAndfDlIjgHiYP3osHbiYNfR4MvpA3uDaPB5ThpcLcIz2bS4Evx4KdJg5/Fg88nDT6qK3cHG0lWl8WSJumHg8HgZorTdDB4fTq3Dt4nZMpeSRo8LSxXJuD1BIvLYPDw0wh+n5BRXCYNnrZy8CEhgxgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYeAbc+am/QH4fNR78W3+h/Nl48I+Lgb9oPHh/MfD1xoP7CwYYGBgYGBgYGBgYGBgYOFvwqydbaw/+bg/44sfLLNoCvjY9DP9xO8BXt6bgtf1WgFeP3WfRBvBRB5/YxfmBvzx+pcXPLQDvzNxZkj/46uytJfvZg6/Ngh9nD345C/4me/Bfs+Bvswfv/OumpezBW7PgtezBdcvBNbBH2qTltaTwUFr6ePB5aAHAEs9/BV9v2yJe65Zpj3VxSxbiW/erpd//44P3V79L/RAHBgYGBgYGBgYGBgbOHTxv6zswMDAwsNcSMDAwMDBwm8GnlRzAwMDAZmlgYGBgYGBgYGBgYGBgB2o7Mt2h+K49cLEFMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMHBIhh8buTvxbkR4y6TB03+dKxPwegS4kzR4Siwn4GEEeCVp8OtpMx8eem+GDOELSYNvf2rnbswILopzSYOfFeE5nzT4Ujz4adLgbjx4M2lwbxjtLcdJg4+m6agET9Lh4L1o8Hbi4MvR4IPEwdUo1tupUgfvpf1Ex4O7Sb+UlgA+Vl2mV1cuBdxNuoOXAK7uxHkfVU0A98Im6s64EeCqG1RflgdVM8DVixBx+bZqCrh6HvBUd+5WzQFXvXsbZ+rlcvfNuGoSON0AAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwOH5B8JbR106ctsRAAAAABJRU5ErkJggg==";
 
 export function sha256Hex(body: Buffer | string): string {
     return createHash("sha256").update(body).digest("hex");
@@ -209,6 +218,7 @@ function classify(method: string, path: string): ProviderName {
     if (path.startsWith("/v1/merchant/")) return "waseet";
     if (/^\/v1(beta)?\/models\//.test(path)) return "gemini";
     if (path === "/v1/messages") return "anthropic";
+    if (path === "/v1/images/edits") return "aigateway";
     if (/^\/v\d+\.\d+\//.test(path)) return "meta";
     if (path.startsWith("/open_api/")) return "tiktok";
     if (path.startsWith("/push/") && method === "POST") return "webpush";
@@ -282,16 +292,23 @@ function waseetResponse(path: string): MockResponse {
     }
 }
 
-function geminiResponse(): MockResponse {
-    const text = JSON.stringify({
-        customer_name: "Mock Customer",
-        phone: "07700000000",
-        secondary_phone: "",
-        city: "بغداد",
-        address: "بغداد - الكرادة",
-    });
+/** A picture for a call that asks for one, a customer's details for every other. */
+function geminiResponse(body: Buffer): MockResponse {
+    const input = parseJson(body);
+    const config = isRecord(input) && isRecord(input.generationConfig) ? input.generationConfig : {};
+    const part = Array.isArray(config.responseModalities) && config.responseModalities.includes("IMAGE")
+        ? { inlineData: { mimeType: "image/png", data: PRODUCT_PHOTO } }
+        : {
+            text: JSON.stringify({
+                customer_name: "Mock Customer",
+                phone: "07700000000",
+                secondary_phone: "",
+                city: "بغداد",
+                address: "بغداد - الكرادة",
+            }),
+        };
     return json({
-        candidates: [{ content: { role: "model", parts: [{ text }] }, finishReason: "STOP", index: 0 }],
+        candidates: [{ content: { role: "model", parts: [part] }, finishReason: "STOP", index: 0 }],
         usageMetadata: { promptTokenCount: 1, candidatesTokenCount: 1, totalTokenCount: 2 },
     });
 }
@@ -452,8 +469,9 @@ export async function startProviderMock(options: ProviderMockOptions = {}): Prom
                 case "qstash": return send(res, qstashResponse(req, rawUrl, body));
                 case "telegram": return send(res, telegramResponse(path, body));
                 case "waseet": return send(res, waseetResponse(path));
-                case "gemini": return send(res, geminiResponse());
+                case "gemini": return send(res, geminiResponse(body));
                 case "anthropic": return send(res, anthropicResponse(body));
+                case "aigateway": return send(res, json({ created: Math.floor(Date.now() / 1000), data: [{ b64_json: PRODUCT_PHOTO }] }));
                 case "meta": return send(res, json({ events_received: 1, messages: [], fbtrace_id: "mock-trace" }));
                 case "tiktok": return send(res, json({ code: 0, message: "OK", request_id: randomUUID(), data: {} }));
                 case "webpush": return send(res, { status: 201, body: Buffer.alloc(0) });

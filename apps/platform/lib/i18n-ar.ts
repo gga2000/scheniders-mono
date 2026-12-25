@@ -6998,6 +6998,7 @@ export const ar: Record<string, string> = {
     "billing.tx.whatsappOrder": "رسالة واتساب، طلب #{id}",
     "billing.tx.whatsappConfirm": "واتساب تأكيد، طلب #{id}",
     "billing.tx.whatsappOffer": "واتساب تذكير أو عرض، طلب #{id}",
+    "billing.tx.photoEdit": "صورة منتج احترافية",
     "settings.title": "الإعدادات",
     "settings.subtitle": "ضبط النظام",
     "settings.general": "عام",
