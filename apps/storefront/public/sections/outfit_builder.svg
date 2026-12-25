@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200" role="img" aria-label="Dress the outfit section preview">
+  <rect width="320" height="200" fill="#f0c4c6"/>
+  <g fill="#6d0f2c">
+    <path d="M136 14h12l12 6 12-6h12l14 14-9 10-5-4v24h-48V34l-5 4-9-10z"/>
+    <path d="M142 64h36l8 62h-20l-6-42-6 42h-20z" fill="#d92b14"/>
+    <path d="M126 152c8 0 12-10 18-10s12 6 12 14h-30zM164 156c0-8 6-14 12-14s10 10 18 10v4z"/>
+    <g opacity=".3">
+      <path d="M36 14h12l12 6 12-6h12l14 14-9 10-5-4v24H36V34l-5 4-9-10z"/>
+      <path d="M236 14h12l12 6 12-6h12l14 14-9 10-5-4v24h-48V34l-5 4-9-10z"/>
+      <path d="M44 64h32l14 62H30zM244 64h32l14 62h-60z"/>
+      <path d="M30 142h22v14H26zM66 142h22l4 14H66zM230 142h22v14h-26zM266 142h22l4 14h-26z"/>
+    </g>
+    <path d="M32 168h288v32H32z"/>
+  </g>
+  <path d="M0 168h32v32H0z" fill="#d92b14"/>
+  <path d="M46 181h64v6H46zM250 179h56v10h-56z" fill="#f0c4c6"/>
+</svg>
