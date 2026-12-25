@@ -98,8 +98,12 @@ export function useRecipient(known: KnownRecipient, locale: LocaleCode): Recipie
     setForm((was) => ({ ...was, [field]: value }));
     setErrors((was) => (was[field] ? { ...was, [field]: undefined } : was));
   }
+  // Only what the page asks for is read or sent: `fill` also reaches the fields
+  // behind a line with «غيّره».
+  const asks = { name: !known.name, phone: known.phone === null || changing.phone, address: !known.address || changing.address };
+  const address = asks.address ? form.address_details : "";
   const finder = useAddressFinder({
-    text: form.address_details,
+    text: address,
     governorate: form.governorate_code,
     setGovernorate: (code) => set("governorate_code", code),
   });
@@ -108,7 +112,7 @@ export function useRecipient(known: KnownRecipient, locale: LocaleCode): Recipie
   return {
     known,
     form,
-    asks: { name: !known.name, phone: known.phone === null || changing.phone, address: !known.address || changing.address },
+    asks,
     errors,
     finder,
     set,
@@ -121,24 +125,23 @@ export function useRecipient(known: KnownRecipient, locale: LocaleCode): Recipie
       const wrong: Errors = {};
       const written: WrittenRecipient = {};
 
-      const name = form.customer_name.trim();
+      const name = asks.name ? form.customer_name.trim() : "";
       if (name) written.customer_name = name;
       else if (!known.name) wrong.customer_name = orderFieldMessage("customer_name", locale);
 
-      const digits = phoneDigits(form.phone);
+      const digits = asks.phone ? phoneDigits(form.phone) : "";
       const issue = phoneIssue(digits, true);
       const phone = normalizeIraqiMobile(digits);
       if (issue) wrong.phone = phoneIssueLine(issue, digits, locale);
       else if (phone) written.phone = phone;
       else if (known.phone === null) wrong.phone = say("phoneMissing");
 
-      const address = form.address_details.trim();
-      if (address) {
+      if (address.trim()) {
         const { governorate, tellsMore } = await finder.settle();
         if (!governorate) wrong.governorate_code = say("governorateMissing");
         else if (!tellsMore) wrong.address_details = say("addressShort");
         else {
-          written.address_details = address;
+          written.address_details = address.trim();
           written.governorate_code = governorate;
         }
       } else if (!known.address) wrong.address_details = say("addressMissing");

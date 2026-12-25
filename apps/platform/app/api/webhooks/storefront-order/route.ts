@@ -15,6 +15,7 @@ import { consumeRateLimit } from "@/lib/rate-limit";
 import { flagOrderForWhatsAppFailure } from "@/lib/whatsapp-error-handler";
 import type { Order } from "@/types/order";
 import { withFailureReport } from "@/lib/job-monitor";
+import { basketIdOfKey } from "@scheniders/shared/basket-link";
 
 export const dynamic = "force-dynamic";
 // The Interakt client retries (1s, 2s) for the primary, the secondary phone
@@ -52,6 +53,9 @@ const deliverySchema = z.object({ order_id: z.string().uuid() });
  * triggerImmediateConfirmation (unchanged: it honours whatsapp_auto_send,
  * logs to whatsapp_logs, mirrors to the secondary phone, flags a failed send
  * for staff and marks the order contacted), then the staff new-order alert.
+ *
+ * An order made from a basket the team sent (/b/<code>, known by its order
+ * key) gets the staff alert alone: the customer agreed to it in the chat.
  *
  * 401 bad or missing signature · 400 malformed message · 500 a read or claim
  * failure QStash should retry (a read that failed after the claim gives the
@@ -112,6 +116,16 @@ async function handlePost(request: Request): Promise<NextResponse> {
     if (!gateRow.success) {
         console.error(`${LOG} order ${orderId}: row lacks the columns this webhook needs:`, gateRow.error.issues);
         return NextResponse.json({ error: "Order row shape not recognised" }, { status: 500 });
+    }
+
+    if (basketIdOfKey(row.idempotency_key ?? "") !== null) {
+        const { tenant_id: tenantId, is_test, deleted_at } = gateRow.data;
+        if (!tenantId || is_test !== false || deleted_at !== null) {
+            console.log(`${LOG} order ${orderId}: skipped (basket_order)`);
+            return NextResponse.json({ skipped: "basket_order" });
+        }
+        await alertStaff(row, tenantId);
+        return NextResponse.json({ alerted: true });
     }
 
     const verdict = storefrontConfirmationVerdict(
@@ -196,15 +210,18 @@ async function handlePost(request: Request): Promise<NextResponse> {
         console.error(`${LOG} order ${orderId}: claim not released:`, releaseErr);
     }
 
-    // Isolated from the customer send, as in the Lightfunnels webhook: a
-    // staff-alert failure must not affect the confirmation.
-    try {
-        await sendNewOrderAlertToStaff(order, verdict.tenantId);
-    } catch (alertErr) {
-        console.error(`${LOG} order ${orderId}: staff alert fanout failed:`, alertErr);
-    }
-
+    await alertStaff(order, verdict.tenantId);
     return NextResponse.json({ dispatched: true });
+}
+
+/** Isolated from the customer send, as in the Lightfunnels webhook: a
+ *  staff-alert failure must not affect the confirmation. */
+async function alertStaff(order: Order, tenantId: string): Promise<void> {
+    try {
+        await sendNewOrderAlertToStaff(order, tenantId);
+    } catch (alertErr) {
+        console.error(`${LOG} order ${order.id}: staff alert fanout failed:`, alertErr);
+    }
 }
 
 export const POST = withFailureReport("webhook-storefront-order", handlePost);

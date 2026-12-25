@@ -1,13 +1,8 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import {
-  IRAQ_GOVERNORATES,
-  SUPPORTED_LOCALES,
-  normalizeIraqiMobile,
-  type GovernorateCode,
-  type LocaleCode,
-} from "@scheniders/shared";
+import { SUPPORTED_LOCALES, normalizeIraqiMobile, type LocaleCode } from "@scheniders/shared";
 import { captureCart } from "@/lib/cart-capture";
+import { governorateCodeSchema } from "@/lib/governorate-code";
 import { resolveStoreTenant } from "@/lib/route-guards";
 import { storeKeyFromRequest } from "@/lib/store-host";
 
@@ -37,10 +32,6 @@ export const runtime = "nodejs";
 //     (capture_storefront_cart, migrations 20261022000000 and
 //     20261102130820).
 
-const GOVERNORATE_CODES = IRAQ_GOVERNORATES.map((g) => g.code) as [
-  GovernorateCode,
-  ...GovernorateCode[],
-];
 const LOCALE_CODES = SUPPORTED_LOCALES as [LocaleCode, ...LocaleCode[]];
 
 /** Tenant statuses whose storefront is publicly live (as /api/events). */
@@ -56,7 +47,7 @@ const itemSchema = z.object({
 const bodySchema = z.object({
   phone: z.string().min(1).max(40),
   items: z.array(itemSchema).min(1).max(50),
-  governorate: z.enum(GOVERNORATE_CODES).optional().catch(undefined),
+  governorate: governorateCodeSchema.optional().catch(undefined),
   // Like governorate: an unknown value is dropped, not stored or refused.
   locale: z.enum(LOCALE_CODES).optional().catch(undefined),
   /** The consent line exactly as the shopper saw it under the phone field. */

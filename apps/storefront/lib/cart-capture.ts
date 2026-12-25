@@ -284,3 +284,18 @@ export async function captureCart(
   }
   return { kind: written === false ? "recovered" : "stored" };
 }
+
+/** This phone ordered: its open cart leaves the team's list and no reminder
+ *  goes out for it. A failed write costs only that, never the order. */
+export async function markCartRecovered(
+  svc: ReturnType<typeof createSupabaseServiceClient>,
+  { tenantId, phone, orderId }: { tenantId: string; phone: string; orderId: string | null },
+): Promise<void> {
+  const { error } = await svc
+    .from("abandoned_carts")
+    .update({ recovered_at: new Date().toISOString() })
+    .eq("tenant_id", tenantId)
+    .eq("phone", phone)
+    .is("recovered_at", null);
+  if (error) console.error(`[cart-capture] could not mark abandoned cart recovered for order ${orderId ?? "(no id)"}:`, error);
+}

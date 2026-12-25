@@ -37,7 +37,7 @@ import { capiRequestContext } from "@/lib/capi-context";
 import { withCapiKeys } from "@/lib/capi-config";
 import { after } from "next/server";
 import { isDraftViewRequest } from "@/lib/draft-view";
-import { captureCart } from "@/lib/cart-capture";
+import { captureCart, markCartRecovered } from "@/lib/cart-capture";
 import { basketDeliveryFee, shopperProduct, shopperVariant, type PlainOfferHit } from "@/lib/shopper-price";
 import { BILLING_PAUSED_HINT, billingPausedMessage, orderPauseMessage, tenantOrderBlock, type TenantOrderGateRow } from "@/lib/tenant-order-gate";
 import { productsSoldByVariant, VariantReadError } from "@/lib/variant-products";
@@ -1435,21 +1435,10 @@ export async function submitCheckout(
         : null;
     const tenantId = payload.tenantId;
     after(async () => {
-      const [recoverRead, analytics] = await Promise.all([
-        supabase
-          .from("abandoned_carts")
-          .update({ recovered_at: new Date().toISOString() })
-          .eq("tenant_id", tenantId)
-          .eq("phone", phone)
-          .is("recovered_at", null),
+      const [, analytics] = await Promise.all([
+        markCartRecovered(supabase, { tenantId, phone, orderId }),
         pixelBase ? withCapiKeys(pixelBase, tenantId) : null,
       ]);
-      if (recoverRead.error) {
-        console.error(
-          `[checkout] could not mark abandoned cart recovered for order ${orderId ?? "(no id)"}:`,
-          recoverRead.error,
-        );
-      }
       if (!analytics) return;
       if (purchase) {
         await sendPurchaseCapi({ analytics, ...purchase });

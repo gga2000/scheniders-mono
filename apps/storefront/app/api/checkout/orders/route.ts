@@ -1,28 +1,17 @@
 import { NextResponse, after } from "next/server";
 import { z } from "zod";
 import { cookies } from "next/headers";
-import {
-  IRAQ_GOVERNORATES,
-  assignAbArm,
-  normalizeIraqiMobile,
-  type GovernorateCode,
-  type Experiment,
-} from "@scheniders/shared";
+import { assignAbArm, normalizeIraqiMobile, type Experiment } from "@scheniders/shared";
 import { submitCheckout } from "@/app/actions/checkout";
+import { governorateCodeSchema } from "@/lib/governorate-code";
 import { grantOrderPage } from "@/lib/order-page";
 import { createSupabaseServiceClient } from "@/lib/supabase/server";
 import { isDraftViewRequest } from "@/lib/draft-view";
 import { noKeyCookie, offCookie, readVisitorOffers } from "@/lib/offer-key";
+import { rememberOrdered } from "@/lib/ordered-before";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
-
-// Only canonical OMS governorate codes (BG/BA/…) are accepted — never the
-// human-readable name. Guards the order pipeline against malformed input.
-const GOVERNORATE_CODES = IRAQ_GOVERNORATES.map((g) => g.code) as [
-  GovernorateCode,
-  ...GovernorateCode[],
-];
 
 /** The most characters an order note may hold. The forms check it before they
  *  send (NOTES_MAX_LENGTH in @scheniders/sections). */
@@ -32,7 +21,7 @@ export const checkoutOrderBodySchema = z.object({
   tenant_id: z.string().uuid(),
   customer_name: z.string().trim().min(1),
   phone: z.string().min(1),
-  governorate_code: z.enum(GOVERNORATE_CODES),
+  governorate_code: governorateCodeSchema,
   city: z.string().min(1),
   address_details: z.string().min(1),
   /** Optional second number the courier tries when `phone` doesn't answer
@@ -214,21 +203,8 @@ export async function POST(req: Request): Promise<NextResponse> {
     }
 
     if (result.success) {
-      // Mark this browser as having placed an order — used by audience-segment
-      // evaluation (has_ordered_before rule) on subsequent storefront renders.
       const res = NextResponse.json(result, { status: 200 });
-      res.cookies.set("sb_ordered", "1", {
-        maxAge: 60 * 60 * 24 * 365,
-        path: "/",
-        sameSite: "lax",
-        httpOnly: true,
-      });
-      res.cookies.set("sb_gov", parsed.data.governorate_code, {
-        maxAge: 60 * 60 * 24 * 365,
-        path: "/",
-        sameSite: "lax",
-        httpOnly: true,
-      });
+      rememberOrdered(res, parsed.data.governorate_code);
       // This browser placed the order, so it may open the order's private
       // page. The soft duplicate guard's answer names no order (it only knows
       // the phone matched) and so opens nothing.

@@ -1,20 +1,19 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { IRAQ_GOVERNORATES, toOmsGovernorateCode, type GovernorateCode } from "@scheniders/shared";
+import { toOmsGovernorateCode } from "@scheniders/shared";
 import type { FoundPlace } from "@scheniders/shared/address-text";
+import { governorateCodeSchema } from "@/lib/governorate-code";
 import { clientIp, consumeRateLimit } from "@/lib/rate-limit";
 import { createSupabaseServiceClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
-
-const GOVERNORATE_CODES = IRAQ_GOVERNORATES.map((g) => g.code) as [GovernorateCode, ...GovernorateCode[]];
 
 /** The words readAddress (@scheniders/shared/address-text) kept of an address. */
 const bodySchema = z.object({
   where: z.string().trim().min(1).max(500),
   street: z.string().trim().max(500),
   /** Named in the text, or picked by the shopper. */
-  governorate: z.enum(GOVERNORATE_CODES).nullable(),
+  governorate: governorateCodeSchema.nullable(),
 });
 
 const WINDOW_SECONDS = 600;

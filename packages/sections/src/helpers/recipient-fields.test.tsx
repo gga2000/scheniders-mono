@@ -99,6 +99,18 @@ describe("useRecipient and its fields", () => {
     expect(await check()).toEqual({ phone: "07501112233" });
   });
 
+  it("sends nothing this browser remembers while the page asks for nothing", async () => {
+    await open(ALL_KNOWN);
+    await act(async () =>
+      recipient.fill({ customer_name: "زينب", phone: "0770 123 4567", governorate_code: "BA", address_details: "العشار يم الجسر", saved_at: 1 }),
+    );
+    expect(await check()).toEqual({});
+    // Opened to change, the remembered address is there to use.
+    await change(0);
+    expect(field("address")?.value).toBe("العشار يم الجسر");
+    expect(await check()).toEqual({ address_details: "العشار يم الجسر", governorate_code: "BA" });
+  });
+
   it("fills in this browser's own customer without touching what was typed", async () => {
     await open(STRANGER);
     await act(async () => recipient.set("customer_name", "نور"));

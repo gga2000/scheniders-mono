@@ -8,7 +8,7 @@
 // =====================================================================
 
 import { cache } from "react";
-import { buildBrandKitVars, isBuilderConfig } from "@scheniders/shared";
+import { baghdadDate, buildBrandKitVars, isBuilderConfig, normalizeIraqiMobile, resolveGovernorate, type GovernorateCode } from "@scheniders/shared";
 import { basketCodeSchema, basketSchema, checkBasket, type Basket, type CheckedBasket } from "@scheniders/shared/basket-link";
 import { createSupabaseServiceClient } from "@/lib/supabase/server";
 import { PHOTOS_SHOWN, type PictureColours } from "./basket-picture";
@@ -77,6 +77,31 @@ export const readBasketLink = cache(async (tenantId: string, code: string): Prom
     ended: Date.parse(row.expires_at) <= Date.now(),
   };
 });
+
+/** What the team knows of who it goes to: null for what the customer is still asked. */
+export interface BasketRecipient {
+  name: string | null;
+  /** 07XXXXXXXXX: a number the courier cannot dial is asked for again. */
+  phone: string | null;
+  address: string | null;
+  /** Also without an address: where the team agreed the delivery fee for. */
+  governorate: GovernorateCode | null;
+}
+
+export function basketRecipient({ order }: Basket): BasketRecipient {
+  const governorate = (order.governorate_code && resolveGovernorate(order.governorate_code)?.code) || null;
+  return {
+    name: order.customer_name,
+    phone: order.phone && normalizeIraqiMobile(order.phone),
+    address: governorate && order.address_details,
+    governorate,
+  };
+}
+
+/** The delivery day the team agreed with the customer (YYYY-MM-DD), while it is still ahead. */
+export function agreedDay({ order }: Basket, nowMs: number): string | null {
+  return order.scheduled_date !== null && order.scheduled_date > baghdadDate(nowMs) ? order.scheduled_date : null;
+}
 
 /** The store's own colours, or Fermi's plain ones for a store that picked none. */
 function storeColours(tenant: Tenant): PictureColours {
