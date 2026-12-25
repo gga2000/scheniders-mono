@@ -1,14 +1,13 @@
 "use client";
 
 import { ThumbImg } from "@scheniders/ui/thumb-img";
-import { Fragment, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
 import { useAuth } from "@/components/auth/auth-provider";
 import { useLanguage } from "@/components/providers/language-provider";
 import { AnimatePresence, motion, PresenceContext } from "framer-motion";
 import { useTheme } from "next-themes";
-import { normalizeIraqiMobile } from "@scheniders/shared";
 import { EASE_OUT, MOTION } from "@scheniders/ui/motion";
 import { Skeleton } from "@scheniders/ui/skeletons";
 import {
@@ -24,21 +23,18 @@ import { cn } from "@/lib/utils";
 import { useDebounce } from "@/hooks/use-debounce";
 import { useServerOrderSearch } from "@/hooks/use-server-order-search";
 import { useProductNameSearch } from "@/hooks/use-product-name-search";
-import { useQuickFind } from "@/hooks/use-quick-find";
+import { useQuickFindAccess } from "@/hooks/use-quick-find-access";
+import { useWarmWhenQuiet } from "@/hooks/use-warm-when-quiet";
 import { useXlWindow } from "@/hooks/use-phone-screen";
-import { likelyMeant, otherLayout } from "@/lib/keyboard-layout";
-import { matchQuickFind, orderForPhone, quickFindStart, type QuickFindEntry } from "@/lib/quick-find";
+import type { QuickFindEntry } from "@/lib/quick-find";
 import { MAX_SEARCH_RESULTS, parseOrderSearchTerm } from "@/lib/order-server-search";
-import { formatPhoneGrouped } from "@/lib/order-utils";
+import { reportError } from "@/lib/report-error";
 import { useOrderStore, type NewOrderCustomer } from "@/store/use-order-store";
 import { useSearchRecents } from "@/store/use-search-recents";
 import { useSupportStore } from "@/store/use-support-store";
 import { FermiName } from "./fermi-logo";
-import { LazyPart, warmPart } from "./lazy-part";
-import { QuickFindRow } from "./quick-find-row";
-import { SearchResultRow } from "./search/search-result-row";
-import { entryRow, foundResults, resultRow, type SearchCategory, type SearchGroup, type SearchRow } from "./search/search-rows";
-import { useRowAim } from "./search/use-row-aim";
+import { LazyPart, useLazyPart, warmPart } from "./lazy-part";
+import type { SearchCategory, SearchResult, SearchRow } from "./search/search-rows";
 import { ThemeToggle } from "./theme-toggle";
 import { NavAccentPicker } from "./nav-accent-picker";
 import { LanguageToggle } from "./language-toggle";
@@ -57,16 +53,6 @@ import { HEADER_ACTION_CLASS } from "./header-action-button";
 
 const MAX_RESULTS = 8;
 
-/** The heading over each run of rows. */
-const GROUP_LABEL: Readonly<Record<SearchGroup, string>> = {
-    recent: "search.recent",
-    goTo: "search.goTo",
-    places: "search.places",
-    orders: "nav.orders",
-    customers: "nav.customers",
-    products: "nav.products",
-};
-
 export function GlobalSearch({ onOpenChange }: { onOpenChange?: (open: boolean) => void }) {
     const router = useRouter();
     const pathname = usePathname() ?? "";
@@ -80,6 +66,9 @@ export function GlobalSearch({ onOpenChange }: { onOpenChange?: (open: boolean) 
     const containerRef = useRef<HTMLDivElement>(null);
     // Room for the preview beside the list.
     const wide = useXlWindow() === true;
+    // The words of every page and the rows are not in the page's first download: this bar is on every page.
+    const { part: parts, failed: partsFailed, retry: retryParts } = useLazyPart(loadParts, isOpen, reportError);
+    useWarmWhenQuiet(loadParts);
 
     const categories = [
         { id: "all" as const, label: t("common.all") },
@@ -109,10 +98,11 @@ export function GlobalSearch({ onOpenChange }: { onOpenChange?: (open: boolean) 
 
     const typed = query.trim();
     // What is on screen can still be the previous term's while this one loads.
-    const loading = typed !== "" && (query !== debouncedQuery || orderSearch.pending || productSearch.pending);
+    const loading = typed !== "" && ((!parts && !partsFailed) || query !== debouncedQuery || orderSearch.pending || productSearch.pending);
     // A search that did not answer is said under the rows: "nothing found" would read as "no such order".
-    const failure = typed === "" ? null : orderSearch.failure ?? productSearch.failure;
+    const failure = typed === "" ? null : orderSearch.failure ?? productSearch.failure ?? (partsFailed ? "network" : null);
     const retrySearch = () => {
+        if (partsFailed) retryParts();
         if (orderSearch.failure) orderSearch.retry();
         if (productSearch.failure) productSearch.retry();
     };
@@ -127,37 +117,23 @@ export function GlobalSearch({ onOpenChange }: { onOpenChange?: (open: boolean) 
         [loading, productSearch.products, typed],
     );
     const results = useMemo(
-        () => foundResults({ query, orders: orderSearch.orders, ordersLimit, products, category, t, limit: MAX_RESULTS }),
-        [query, orderSearch.orders, ordersLimit, products, category, t],
+        () => parts?.foundResults({ query, orders: orderSearch.orders, ordersLimit, products, category, t, limit: MAX_RESULTS }) ?? NO_RESULTS,
+        [parts, query, orderSearch.orders, ordersLimit, products, category, t],
     );
 
-    // Actions, pages, statuses and settings: in the browser already, so they show
-    // at once. The ones named by what was typed stand above the orders; those that
-    // only share a keyword with it go under them.
-    const places = useQuickFind();
-    const canCreateOrder = places.some((entry) => entry.id === "new-order");
+    const access = useQuickFindAccess();
+    const places = useMemo(
+        () => (parts && access ? parts.quickFindEntries({ ...access, settingIcons: parts.SETTINGS_SECTION_ICONS }) : NO_PLACES),
+        [parts, access],
+    );
+    const canDo = (id: "new-order" | "new-product") => places.some((entry) => entry.id === id);
     const recentsOwner = tenantId && user ? `${tenantId}:${user.id}` : null;
     const recents = useSearchRecents((s) => (recentsOwner !== null && s.owner === recentsOwner ? s.rows : NO_ROWS));
-    const rows = useMemo<SearchRow[]>(() => {
-        if (!typed) {
-            return [
-                ...recents.map((row): SearchRow => ({ ...row, key: `recent-${row.key}`, group: "recent", sure: true })),
-                ...quickFindStart(places).map((entry) => entryRow(entry, "goTo", true)),
-            ];
-        }
-        const found = category === "all" ? matchQuickFind(typed, places, t) : [];
-        // A page typed with the keyboard on the other language.
-        const turned = category === "all" && found.length === 0 && results.length === 0 ? otherLayout(typed) : null;
-        const phone = category === "all" && canCreateOrder ? normalizeIraqiMobile(typed) : null;
-        return [
-            ...found.filter((m) => m.strong).map((m) => entryRow(m.entry, "places", true)),
-            ...results.map(resultRow),
-            ...found.filter((m) => !m.strong).map((m) => entryRow(m.entry, "places", false)),
-            ...(turned && turned.length > 2 ? matchQuickFind(turned, places, t).map((m) => entryRow(m.entry, "places", false)) : []),
-            ...(phone ? [entryRow(orderForPhone(phone, formatPhoneGrouped(phone)), "places", false)] : []),
-        ];
-    }, [typed, recents, places, canCreateOrder, category, t, results]);
-    const meant = typed && !loading && !failure && rows.length === 0 ? likelyMeant(typed) : null;
+    const rows = useMemo(
+        () => parts?.listRows({ typed, category, places, recents, results, t }) ?? NO_ROWS,
+        [parts, typed, category, places, recents, results, t],
+    );
+    const meant = parts && typed && !loading && !failure && rows.length === 0 ? parts.likelyMeant(typed) : null;
 
     // The highlighted row. Kept by its key, so rows arriving from the server do
     // not move it; anything typed since puts it back on the first row.
@@ -249,7 +225,7 @@ export function GlobalSearch({ onOpenChange }: { onOpenChange?: (open: boolean) 
         go(href);
     };
     const remember = (row: SearchRow | undefined) => {
-        if (recentsOwner && row && "result" in row) useSearchRecents.getState().remember(recentsOwner, resultRow(row.result));
+        if (parts && recentsOwner && row && "result" in row) useSearchRecents.getState().remember(recentsOwner, parts.resultRow(row.result));
     };
     const openRow = (row: SearchRow) => {
         remember(row);
@@ -297,9 +273,7 @@ export function GlobalSearch({ onOpenChange }: { onOpenChange?: (open: boolean) 
     useGlide(barRef, inWindow);
     const scrimRef = useRef<HTMLDivElement>(null);
     useBarTop(scrimRef, openPanel);
-    // The pointer may cross other rows on its way to the preview's buttons.
     const previewRef = useRef<HTMLDivElement>(null);
-    const aim = useRowAim(previewRef);
 
     return (
         // Wide: the window is measured from the whole top bar, not from the search field, so the preview has room.
@@ -329,7 +303,7 @@ export function GlobalSearch({ onOpenChange }: { onOpenChange?: (open: boolean) 
             {/* Search Bar */}
             <div
                 ref={barRef}
-                onPointerEnter={warmParts}
+                onPointerEnter={warmSearch}
                 className={cn(
                     // No fade of its own: inside the window it has no colour, and a fading one would show past the edges.
                     "@container/search flex items-center gap-3 rounded-full border px-4 transition-none! max-xl:gap-2 max-xl:px-2.5",
@@ -355,7 +329,7 @@ export function GlobalSearch({ onOpenChange }: { onOpenChange?: (open: boolean) 
                         setIsOpen(true);
                     }}
                     onFocus={() => {
-                        warmParts();
+                        warmSearch();
                         setIsOpen(true);
                     }}
                     onKeyDown={handleInputKeyDown}
@@ -438,32 +412,17 @@ export function GlobalSearch({ onOpenChange }: { onOpenChange?: (open: boolean) 
                         {/* One height while wide, so the box does not jump between searches or between long and short previews. */}
                         <div className={cn(wide && "grid h-[min(35rem,68vh)]", showsPreview && "grid-cols-[minmax(0,1fr)_26rem]")}>
                             <motion.div layoutScroll className={cn("overflow-y-auto", wide ? rows.length === 0 && !loading && "grid items-center" : "max-h-[60vh]")}>
-                                {rows.length > 0 && (
-                                    <div id={listId} role="listbox" aria-label={t("search.placeholder")} onMouseLeave={aim.leave} className="px-2.5 pb-3">
-                                        {rows.map((row, index) => {
-                                            const active = index === activeIndex;
-                                            const rowProps = {
-                                                id: `${listId}-${row.key}`,
-                                                active,
-                                                pillId: `${listId}-pill`,
-                                                query: typed,
-                                                onClick: () => openRow(row),
-                                                // Not onMouseEnter: a list that scrolls under a resting mouse must not steal the row.
-                                                onMouseMove: (event: React.MouseEvent) => aim.over(event, () => pick(row)),
-                                                onMouseLeave: aim.forget,
-                                            };
-                                            return (
-                                                <Fragment key={row.key}>
-                                                    {row.group !== rows[index - 1]?.group && (category === "all" || !typed) && (
-                                                        <p role="presentation" className="px-3 pb-1.5 pt-3.5 text-xs font-semibold text-muted-foreground"><bdi>{t(GROUP_LABEL[row.group])}</bdi></p>
-                                                    )}
-                                                    {"entry" in row
-                                                        ? <QuickFindRow entry={row.entry} {...rowProps} />
-                                                        : <SearchResultRow result={row.result} recent={row.group === "recent"} {...rowProps} />}
-                                                </Fragment>
-                                            );
-                                        })}
-                                    </div>
+                                {parts && rows.length > 0 && (
+                                    <parts.SearchList
+                                        id={listId}
+                                        rows={rows}
+                                        activeIndex={activeIndex}
+                                        query={typed}
+                                        headings={category === "all" || !typed}
+                                        beside={previewRef}
+                                        onPick={pick}
+                                        onOpen={openRow}
+                                    />
                                 )}
                                 {/* Under any pages found: what became of the orders, customers and products. */}
                                 {!typed ? null : failure ? (
@@ -513,8 +472,8 @@ export function GlobalSearch({ onOpenChange }: { onOpenChange?: (open: boolean) 
                                                     },
                                                     openRow: () => openRow(activeRow),
                                                     openEntry,
-                                                    newOrderFor: canCreateOrder ? newOrderFor : undefined,
-                                                    canEditProducts: places.some((entry) => entry.id === "new-product"),
+                                                    newOrderFor: canDo("new-order") ? newOrderFor : undefined,
+                                                    canEditProducts: canDo("new-product"),
                                                 },
                                             }}
                                         />
@@ -540,11 +499,13 @@ export function GlobalSearch({ onOpenChange }: { onOpenChange?: (open: boolean) 
 
 const WINDOW_WIDTH = "w-[min(66rem,calc(100%-2rem))]";
 
-// Downloaded when the search is about to open: they carry the display font, and the bar is on every page.
+const loadParts = () => import("./search/search-parts");
+// Downloaded only when the search is about to open: they carry the display font.
 // As LazyParts: on a dropped connection the list goes on working without them, and they come once it is back.
 const loadPreview = () => import("./search/search-preview").then((m) => m.SearchPreview);
 const loadEmpty = () => import("./search/search-empty").then((m) => m.SearchEmpty);
-const warmParts = () => {
+const warmSearch = () => {
+    warmPart(loadParts);
     warmPart(loadPreview);
     warmPart(loadEmpty);
 };
@@ -603,6 +564,8 @@ function WaitingRows() {
 }
 
 const NO_ROWS: SearchRow[] = [];
+const NO_RESULTS: SearchResult[] = [];
+const NO_PLACES: QuickFindEntry[] = [];
 const noChange = () => () => {};
 
 /** The key that opens the search, shown in the bar only when it leaves the bar's words whole. */
@@ -698,7 +661,8 @@ export function TopBar({ onMenuClick, isMobile }: TopBarProps) {
                 {/* Global Search Centered - Hidden on mobile */}
                 {/* Grows three times as fast as the sides, so the bar keeps room to type in once the actions take their width. */}
                 <div className="hidden md:flex flex-[3] justify-center w-full max-w-2xl mx-auto">
-                    <GlobalSearch onOpenChange={setSearchOpen} />
+                    {/* A phone never shows it, so it does not download what the search needs either. */}
+                    {!isMobile && <GlobalSearch onOpenChange={setSearchOpen} />}
                 </div>
 
                 {/* Right Side Actions: never narrower than its buttons, or at 1280px they

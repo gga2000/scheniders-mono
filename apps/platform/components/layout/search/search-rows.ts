@@ -10,7 +10,7 @@ import { getAvailableStock } from "@/types/product";
 
 export type SearchCategory = "all" | "orders" | "customers" | "products";
 
-type Translate = (key: string, vars?: Record<string, string | number>) => string;
+export type Translate = (key: string, vars?: Record<string, string | number>) => string;
 
 /** What a found row is about: all of it came with the search, so showing more of it costs no request. */
 export type SearchResult = { id: string; title: string; subtitle: string; meta?: string; href: string } & (

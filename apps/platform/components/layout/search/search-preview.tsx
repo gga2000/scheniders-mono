@@ -16,7 +16,7 @@ import { openWhatsAppChat } from "@/lib/open-whatsapp-chat";
 import { orderListTotal } from "@/lib/order-money";
 import { OrderStatusIcon } from "@/lib/order-status-icons";
 import { formatPhoneGrouped } from "@/lib/order-utils";
-import { quickFindInside, type QuickFindEntry } from "@/lib/quick-find";
+import type { QuickFindEntry } from "@/lib/quick-find";
 import { formatRelativeTime } from "@/lib/relative-time";
 import { orderRepository } from "@/lib/repositories/order-repository";
 import { cn, formatCount, formatIQD, getBaseOrderId } from "@/lib/utils";
@@ -333,11 +333,17 @@ function ProductPreview({ result, recent, actions }: { result: Extract<SearchRes
     );
 }
 
+/** The pages inside a page, or the statuses under the orders. */
+function placesInside(entry: QuickFindEntry, places: readonly QuickFindEntry[]): QuickFindEntry[] {
+    if (entry.kind !== "page" || entry.parent) return [];
+    return places.filter((e) => e.parent === entry.label && (e.kind === "page" || e.kind === "status"));
+}
+
 /** A page or an action has nothing to list, so it gets the whole field: its name big, its picture bigger. */
 function PlacePreview({ entry, places, actions }: { entry: QuickFindEntry; places: readonly QuickFindEntry[]; actions: PreviewActions }) {
     const { t } = useLanguage();
     const field = placeField(entry);
-    const inside = quickFindInside(entry, places);
+    const inside = placesInside(entry, places);
     const Icon = entry.icon;
     const phone = entry.command?.do === "orderFor" ? entry.command.phone : null;
     // The theme and the language change where one stands: nothing opens.

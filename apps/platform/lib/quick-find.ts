@@ -222,12 +222,6 @@ export function orderForPhone(phone: string, shown: string): QuickFindEntry {
     return { id: "order-for", kind: "action", label: "search.newOrderFor", labelVars: { who: `\u2066${shown}\u2069` }, href: "/orders?new=1", command: { do: "orderFor", phone }, icon: UserPlus, keywords: [] };
 }
 
-/** The pages inside a page, or the statuses under the orders. */
-export function quickFindInside(entry: QuickFindEntry, entries: readonly QuickFindEntry[]): QuickFindEntry[] {
-    if (entry.kind !== "page" || entry.parent) return [];
-    return entries.filter((e) => e.parent === entry.label && (e.kind === "page" || e.kind === "status"));
-}
-
 /**
  * One spelling, as the orders are searched, but «ى» stays itself: «هدى», «ليلى»
  * and «علي» are customers, not «هدية», «ليلي» (dark) and «على».

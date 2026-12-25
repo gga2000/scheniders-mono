@@ -75,6 +75,21 @@ describe("LazyPart", () => {
         expect(screen.getByTestId("sheet")).toBeTruthy();
     });
 
+    it("a part downloaded ahead shows the moment it is opened, and stays while it closes", async () => {
+        const load = async () => Sheet;
+        const view = (open: boolean) => <LazyPart load={load} when={open} props={{ open }} fallback={<p>waiting</p>} />;
+        const seen: string[] = [];
+        const { rerender, container } = render(view(false));
+        warmPart(load);
+        await settle();
+        new MutationObserver(() => seen.push(container.textContent ?? "")).observe(container, { childList: true, subtree: true });
+        rerender(view(true));
+        await settle();
+        expect(seen).toEqual(["open"]);
+        rerender(view(false));
+        expect(screen.getByTestId("sheet").textContent).toBe("closed");
+    });
+
     it("a silent part only reports", async () => {
         const load = vi.fn(async () => Sheet).mockRejectedValue(new Error("offline"));
         render(<LazyPart load={load} when props={{ open: true }} silent />);

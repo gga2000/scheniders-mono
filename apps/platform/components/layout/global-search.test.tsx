@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { onlineManager, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderToString } from "react-dom/server";
@@ -72,6 +72,17 @@ function type(text: string) {
 
 afterEach(cleanup);
 
+const matchMedia = ((query: string) => ({ matches: H.wide, media: query, addEventListener: () => {}, removeEventListener: () => {}, addListener: () => {}, removeListener: () => {} })) as unknown as typeof window.matchMedia;
+
+// What the search needs is downloaded when it is first used (global-search.first-use.test.tsx). Here it has been.
+beforeAll(async () => {
+    window.matchMedia = matchMedia;
+    renderSearch();
+    fireEvent.focus(screen.getByRole("combobox"));
+    await screen.findByRole("listbox", undefined, { timeout: 10_000 });
+    cleanup();
+});
+
 beforeEach(() => {
     H.search.mockReset();
     H.searchByName.mockReset();
@@ -79,7 +90,7 @@ beforeEach(() => {
     H.auth = { role: "admin", permissions: [] };
     H.path = "/dashboard";
     H.wide = false;
-    window.matchMedia = ((query: string) => ({ matches: H.wide, media: query, addEventListener: () => {}, removeEventListener: () => {}, addListener: () => {}, removeListener: () => {} })) as unknown as typeof window.matchMedia;
+    window.matchMedia = matchMedia;
     useSearchRecents.setState({ owner: null, rows: [] });
     Element.prototype.scrollIntoView = vi.fn();
     H.search.mockResolvedValue([
