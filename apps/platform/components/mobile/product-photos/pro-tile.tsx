@@ -21,7 +21,7 @@ interface ProTileProps {
 export function ProTile({ tile: { product, photo, state, from }, picked, background, onTap }: ProTileProps) {
     const { t } = useLanguage();
     return (
-        <button type="button" onClick={onTap} aria-pressed={state ? undefined : picked} className="block w-full space-y-1.5">
+        <button type="button" onClick={onTap} aria-pressed={state ? undefined : picked} className="flex w-full flex-1 flex-col gap-1.5">
             <span
                 style={picked ? { backgroundColor: BACKGROUND_COLOR[background] } : undefined}
                 className={cn("relative block aspect-square overflow-hidden rounded-2xl bg-foreground/8", picked && "ring-[3px] ring-[#d91f36]")}
@@ -51,7 +51,7 @@ export function ProTile({ tile: { product, photo, state, from }, picked, backgro
                     </span>
                 )}
             </span>
-            <span className="line-clamp-1 px-0.5 text-start text-sm font-medium text-foreground">{product.name}</span>
+            <span className="line-clamp-2 px-0.5 text-start text-sm font-medium leading-snug text-foreground">{product.name}</span>
         </button>
     );
 }

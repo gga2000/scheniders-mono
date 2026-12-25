@@ -130,7 +130,8 @@ export function CompareOne({ group, offer, others, start, keep, onDeciding, onUs
     return (
         <>
             <div className="min-h-0 flex-1 overflow-y-auto">
-                <div className="flex min-h-full flex-col gap-3 px-4">
+                {/* A set height, not a least one: inside a box that only grows, the square under it measures no height at all. A small phone scrolls. */}
+                <div className="flex h-full flex-col gap-3 px-4 *:shrink-0">
                     <div className="grid min-h-60 flex-1 place-items-center [container-type:size]">
                         <CompareStage
                             pictures={pictures}

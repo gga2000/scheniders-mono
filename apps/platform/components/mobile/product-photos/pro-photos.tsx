@@ -160,7 +160,7 @@ export function ProPhotos({ products, edits, open, onBack, onCompare, onShoot }:
                                 {doneFound.slice(0, drawn).map((tile) => {
                                     const { key, from, state } = tile;
                                     return (
-                                        <div key={key} className="space-y-1.5">
+                                        <div key={key} className="flex flex-col gap-1.5">
                                             {tileOf(tile)}
                                             {from && !state && (
                                                 <button type="button" onClick={() => void bringBack(tile, from)} disabled={restoring !== null} className="flex h-11 w-full items-center justify-center gap-1 rounded-xl bg-foreground/8 text-[13px] font-bold text-foreground">
