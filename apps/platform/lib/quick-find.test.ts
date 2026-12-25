@@ -49,6 +49,16 @@ describe("quick find", () => {
         expect(matches.every((m) => !m.strong)).toBe(true);
     });
 
+    it("lets no customer's name open a place: «علي» is not the «على» of a label, nor «الاء» the start of «الإعلانات»", () => {
+        const names = ["علي", "علي حسين", "الاء", "آلاء", "محمد", "حسين", "زينب", "فاطمة", "نور", "مصطفى", "كرار", "سجاد", "رقية", "صلاح", "Ali", "Noor", "Tim"];
+        for (const name of names) {
+            for (const t of [ar, en]) expect(matchQuickFind(name, all, t).filter((m) => m.strong).map((m) => m.entry.id), name).toEqual([]);
+        }
+        expect(matchQuickFind("علي", all, ar)).toEqual([]);
+        // A setting asked for by the word it starts with still stands first.
+        expect(matchQuickFind("الوسيط", all, ar)[0].strong).toBe(true);
+    });
+
     it("matches word starts only", () => {
         const entry: QuickFindEntry = { id: "x", kind: "page", label: "Print desk", href: "/x", icon: Circle, keywords: [] };
         const same = (key: string) => key;

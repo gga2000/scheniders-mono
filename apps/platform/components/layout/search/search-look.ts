@@ -14,6 +14,9 @@ const BURGUNDY: Field = { sky: "#6a2a35", ink: "#ffffff", mark: "#ffd29a" };
 const SAND: Field = { sky: "#e8cfa6", ink: "#1d1715", mark: "#c9252f" };
 const GOLD: Field = { sky: "#ffd29a", ink: "#1d1715", mark: "#c9252f" };
 
+/** No colour of its own: an order whose status is not known yet. Sand would say it was cancelled. */
+export const UNKNOWN_FIELD: Field = { sky: "var(--background)", ink: "var(--foreground)", mark: "#c9252f" };
+
 /** The usual way of an order, from the shop's hands to the customer's. */
 export const ORDER_ROAD = ["new", "confirmed", "in_transit", "delivered"] as const satisfies readonly OrderStatusKey[];
 

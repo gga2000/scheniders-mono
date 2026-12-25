@@ -22,7 +22,7 @@ export type VariantUpdate = Omit<Partial<ProductVariant>, "stock_quantity">;
 
 /** A product as the top-bar search lists it. */
 export type ProductSearchMatch = Pick<Product, "id" | "name" | "price"> &
-    Partial<Pick<Product, "image_url" | "stock_quantity" | "reserved_quantity" | "is_visible" | "is_archived" | "sell_unit">>;
+    Partial<Pick<Product, "image_url" | "stock_quantity" | "reserved_quantity" | "is_visible" | "is_archived" | "is_supply" | "sell_unit">>;
 
 /**
  * The rows that replace a product's extras, by table. A table that is left out
@@ -318,7 +318,7 @@ export const productRepository = {
         const like = `"*${text}*"`;
         const { data, error } = await supabase
             .from("products")
-            .select("id, name, price, image_url, stock_quantity, reserved_quantity, is_visible, is_archived, sell_unit")
+            .select("id, name, price, image_url, stock_quantity, reserved_quantity, is_visible, is_archived, is_supply, sell_unit")
             .eq("tenant_id", tenantId)
             .or(
                 `name.ilike.${like},display_name.ilike.${like},short_name.ilike.${like},sku.ilike.${like},` +

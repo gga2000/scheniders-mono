@@ -26,9 +26,9 @@ export function SearchStatusBadge({ order }: { order: Pick<Order, "status" | "is
 }
 
 /** A product's photo, or a bag where it has none. `more`: how many other products are with it. */
-export function ProductPhoto({ src, size, more = 0, className }: { src?: string; size: number; more?: number; className?: string }) {
+export function ProductPhoto({ src, size, more = 0 }: { src?: string; size: number; more?: number }) {
     return (
-        <span className={cn("relative shrink-0", className)} style={{ width: size, height: size }}>
+        <span className="relative shrink-0" style={{ width: size, height: size }}>
             {src ? (
                 <ThumbImg size={size} src={src} alt="" className="h-full w-full rounded-xl object-cover" />
             ) : (
@@ -56,7 +56,8 @@ export function SearchResultRow({ result, recent, query, ...shell }: SearchRowPr
                 <ProductPhoto size={44} src={result.type === "product" ? result.product.image_url : undefined} />
             )}
             <span className="min-w-0 flex-1">
-                <span className="block truncate text-[15px] font-semibold"><bdi><Marked text={result.title} query={query} /></bdi></span>
+                {/* The line takes its direction from the name itself, so a long Arabic one is cut at its end, not at its first word. */}
+                <bdi className="block truncate text-left text-[15px] font-semibold"><Marked text={result.title} query={query} /></bdi>
                 <span className={cn("block truncate text-[13px] tabular-nums", QUIET)}>
                     {result.type === "product"
                         ? stock !== null && <bdi>{t("search.available")}: {formatStockCount(stock)}</bdi>
@@ -65,7 +66,7 @@ export function SearchResultRow({ result, recent, query, ...shell }: SearchRowPr
             </span>
             {result.meta && (!recent || result.type === "product") && (
                 <span className="flex shrink-0 flex-col items-end gap-1">
-                    <span className={cn("text-sm tabular-nums", result.type === "customer" ? QUIET : "font-bold")}>{result.meta}</span>
+                    <bdi className={cn("text-sm tabular-nums", result.type === "customer" ? QUIET : "font-bold")}>{result.meta}</bdi>
                     {result.type === "order" && (
                         <span className="flex items-center gap-1">
                             <OrderPlacementBadge order={result.order} />

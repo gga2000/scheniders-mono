@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { onlineManager, QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { renderToString } from "react-dom/server";
 import type { Order } from "@/types/order";
 import { MAX_SEARCH_RESULTS } from "@/lib/order-server-search";
 import { translations } from "@/lib/i18n";
@@ -292,6 +293,98 @@ describe("GlobalSearch, the clever rows", () => {
     });
 });
 
+describe("GlobalSearch when an answer does not come", () => {
+    const failed = (kind: "Server" | "Offline") => screen.findByText(`orders.ui.searchFailed${kind}`, undefined, { timeout: 2000 });
+    afterEach(() => onlineManager.setOnline(true));
+
+    it("says the products could not be searched, under the orders that were, and asks for them again", async () => {
+        vi.spyOn(console, "error").mockImplementation(() => {});
+        H.searchByName.mockRejectedValueOnce(new Error("boom"));
+        renderSearch();
+        type("ahmed");
+        await failed("Server");
+        expect(row("Ahmed Kareem#LF-3")).toBeTruthy();
+        fireEvent.click(screen.getByText("orders.ui.tryAgain"));
+        await waitFor(() => expect(row("Ahmed's Oud")).toBeTruthy(), { timeout: 2000 });
+        expect(screen.queryByText("orders.ui.searchFailedServer")).toBeNull();
+        // Only what failed was asked for again.
+        expect(H.search).toHaveBeenCalledTimes(1);
+        vi.restoreAllMocks();
+    });
+
+    it("never reads a failed search as nothing found", async () => {
+        vi.spyOn(console, "error").mockImplementation(() => {});
+        H.search.mockResolvedValue([]);
+        H.searchByName.mockRejectedValue(new Error("boom"));
+        renderSearch();
+        type("ahmed");
+        await failed("Server");
+        expect(screen.queryByText("search.noResults")).toBeNull();
+        vi.restoreAllMocks();
+    });
+
+    it("offline, says so instead of waiting for good, and answers once the connection is back", async () => {
+        onlineManager.setOnline(false);
+        const { container } = renderSearch();
+        type("ahmed");
+        await failed("Offline");
+        expect(container.querySelector("[aria-busy]")).toBeNull();
+        expect(H.search).not.toHaveBeenCalled();
+        act(() => onlineManager.setOnline(true));
+        await waitFor(() => expect(row("Ahmed Kareem#LF-3")).toBeTruthy(), { timeout: 2000 });
+        expect(screen.queryByText("orders.ui.searchFailedOffline")).toBeNull();
+    });
+
+    it("asks for a second letter instead of saying nothing was found", async () => {
+        H.searchByName.mockResolvedValue([]);
+        renderSearch();
+        type("q");
+        expect(await screen.findByText("search.typeMore", undefined, { timeout: 2000 })).toBeTruthy();
+        expect(screen.queryByText("search.noResults")).toBeNull();
+    });
+});
+
+describe("GlobalSearch, one search after another", () => {
+    it("looks everywhere again after a search in one kind only", async () => {
+        const { container } = renderSearch();
+        type("ahmed");
+        fireEvent.click(screen.getByText("nav.products"));
+        await waitFor(() => expect(row("Ahmed's Oud")).toBeTruthy(), { timeout: 2000 });
+        fireEvent.click(screen.getAllByRole("option")[0]);
+        expect(H.push).toHaveBeenCalledWith("/products?search=Ahmed's%20Oud");
+        type("ahmed");
+        expect(container.querySelector('[data-search-scopes] [aria-pressed="true"]')?.textContent).toBe("common.all");
+    });
+
+    it("keeps what was typed before the page's code arrived, and opens on it", async () => {
+        const page = <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><GlobalSearch /></QueryClientProvider>;
+        const container = document.body.appendChild(document.createElement("div"));
+        container.innerHTML = renderToString(page);
+        const input = container.querySelector("input")!;
+        input.focus();
+        input.value = "ahmed";
+
+        render(page, { container, hydrate: true });
+        await waitFor(() => expect(row("Ahmed Kareem#LF-3")).toBeTruthy(), { timeout: 2000 });
+        expect(input.value).toBe("ahmed");
+    });
+
+    it("opens deep in a page without throwing it back to its top", () => {
+        const focus = vi.spyOn(HTMLElement.prototype, "focus");
+        renderSearch();
+        fireEvent.keyDown(document, { code: "KeyK", ctrlKey: true });
+        expect(focus).toHaveBeenLastCalledWith({ preventScroll: true });
+        focus.mockRestore();
+    });
+
+    it("stays shut under an open window: it would open behind it", () => {
+        const { container } = renderSearch();
+        container.setAttribute("aria-hidden", "true");
+        fireEvent.keyDown(document, { key: "k", code: "KeyK", ctrlKey: true });
+        expect(screen.getByRole("combobox", { hidden: true }).getAttribute("aria-expanded")).toBe("false");
+    });
+});
+
 describe("the preview beside the list", () => {
     const preview = () => document.querySelector("[data-search-preview]") as HTMLElement;
 
@@ -320,6 +413,19 @@ describe("the preview beside the list", () => {
         expect(preview().textContent).not.toContain("delivered");
         await waitFor(() => expect(preview().textContent).toContain("cancelled"));
         expect(H.findById).toHaveBeenCalledTimes(1);
+    });
+
+    it("a till sale with no phone offers nobody to write to, and lists each line's worth", async () => {
+        H.wide = true;
+        H.search.mockResolvedValue([{ ...match("8", "", "", "2026-10-01T10:00:00Z"), source: "shop", items: [{ name: "Envoy", quantity: 2, price: 12500 }] }]);
+        H.searchByName.mockResolvedValue([]);
+        renderSearch();
+        type("LF-8");
+        await waitFor(() => expect(preview()?.textContent).toContain("till.history.walkIn"), { timeout: 2000 });
+        expect(preview().textContent).toContain("25,000");
+        expect(preview().textContent).toContain("search.openOrder");
+        expect(preview().textContent).not.toContain("search.whatsapp");
+        expect(preview().textContent).not.toContain("customers.drawer.profile");
     });
 
     it("leaves out what this person may not do", async () => {

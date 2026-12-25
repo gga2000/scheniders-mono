@@ -30,7 +30,12 @@ export interface QuickFindEntry {
 
 export interface QuickFindMatch {
     entry: QuickFindEntry;
-    /** The row's own words matched, not only a keyword: it may stand above the orders found. */
+    /**
+     * What was typed names the row, so it may stand above the orders found: a
+     * page or an action by any of its words, a setting or a status by its first
+     * one. Their labels are whole sentences («… المنتجات», «بين الفاتح والداكن»),
+     * and a customer's name must not open one of them.
+     */
     strong: boolean;
 }
 
@@ -168,9 +173,19 @@ export function quickFindInside(entry: QuickFindEntry, entries: readonly QuickFi
     return entries.filter((e) => e.parent === entry.label && (e.kind === "page" || e.kind === "status"));
 }
 
-/** Each word of a phrase, with and without «ال», so «طلبات» finds «الطلبات». */
+/**
+ * Words that only join a label together. Nobody looks a setting up by «على», and
+ * folded it reads the same as «علي», the name typed most in this box.
+ */
+const JOINING_WORDS: ReadonlySet<string> = new Set(
+    ["على", "في", "من", "مع", "عن", "بين", "كل", "يم", "on", "in", "of", "for", "the", "to", "or", "and", "your", "beside", "between"].map(normalizeArabic),
+);
+
+/** The phrase from each of its words on, with and without «ال», so «طلبات» finds «الطلبات». */
 function startsAWord(phrase: string, query: string): boolean {
-    return [phrase, ...phrase.split(" ").map((_, i, words) => words.slice(i).join(" "))]
+    const words = phrase.split(" ");
+    return words
+        .flatMap((word, i) => (i > 0 && JOINING_WORDS.has(word) ? [] : [words.slice(i).join(" ")]))
         .some((rest) => rest.startsWith(query) || (rest.startsWith("ال") && rest.slice(2).startsWith(query)));
 }
 
@@ -186,17 +201,18 @@ export function matchQuickFind(
     translate: (key: string) => string,
     limit = 5,
 ): QuickFindMatch[] {
-    const q = normalizeArabic(query);
+    // A hamza ends a word: «الاء» is a name, not the start of «الإعلانات», though folded they begin alike.
+    const q = normalizeArabic(query) + (/ء\s*$/.test(query) ? " " : "");
     // One letter starts too many words to say anything, and digits are an order or a phone.
     if (q.length < 2 || /^[\d\s+#-]+$/.test(q)) return [];
     const ranked: { entry: QuickFindEntry; rank: number; order: number }[] = [];
     entries.forEach((entry, order) => {
-        const label = normalizeArabic(translate(entry.label));
+        const label = `${normalizeArabic(translate(entry.label))} `;
         const bare = label.startsWith("ال") ? label.slice(2) : label;
         let rank: number;
         if (label.startsWith(q) || bare.startsWith(q)) rank = 0;
         else if (startsAWord(label, q)) rank = 1;
-        else if (entry.keywords.some((k) => startsAWord(normalizeArabic(k), q))) rank = 2;
+        else if (entry.keywords.some((k) => startsAWord(`${normalizeArabic(k)} `, q))) rank = 2;
         else return;
         // A single setting or status never stands above a whole page or an action that matched as well.
         ranked.push({ entry, rank: rank + (entry.kind === "setting" || entry.kind === "status" ? 0.5 : 0), order });
@@ -204,7 +220,7 @@ export function matchQuickFind(
     return ranked
         .sort((a, b) => a.rank - b.rank || a.order - b.order)
         .slice(0, limit)
-        .map(({ entry, rank }) => ({ entry, strong: rank < 2 }));
+        .map(({ entry, rank }) => ({ entry, strong: rank <= 1 }));
 }
 
 /** What the box offers before anything is typed: the actions, then the places used all day. */

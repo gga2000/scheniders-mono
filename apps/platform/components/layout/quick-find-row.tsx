@@ -20,7 +20,7 @@ export function QuickFindRow({ entry, query, ...shell }: SearchRowProps & { entr
             )}>
                 <Icon className="h-[18px] w-[18px]" />
             </span>
-            <span className="min-w-0 truncate text-[15px] font-semibold"><bdi><Marked text={t(entry.label, entry.labelVars)} query={query} /></bdi></span>
+            <bdi className="min-w-0 truncate text-left text-[15px] font-semibold"><Marked text={t(entry.label, entry.labelVars)} query={query} /></bdi>
             {entry.parent && <span className={cn("ms-auto shrink-0 text-xs", QUIET)}><bdi>{t(entry.parent)}</bdi></span>}
         </SearchRowShell>
     );

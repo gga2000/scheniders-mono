@@ -1005,6 +1005,7 @@ export const en: Record<string, string> = {
     "orders.card.prevRefunded": "Refunded before ({count})",
     "orders.card.prevNoResponse": "No answer before",
     "orders.card.archived": "Archived",
+    "orders.card.inTrash": "In trash",
     "orders.card.guaranteeDays": "{count} days guarantee",
     "orders.card.lastDay": "Last day!",
     "orders.card.daysLeft": "{count} days",
@@ -6780,10 +6781,11 @@ export const en: Record<string, string> = {
     // ── Search ──
     "search.placeholder": "Search orders, customers, products...",
     "search.goTo": "Go to",
-    "search.in": "In:",
     "search.noResults": "No results for",
     "search.customerOrders": "{count} orders",
     "search.customerOrders.one": "{count} order",
+    "search.customerOrdersMore": "{count}+ orders",
+    "search.typeMore": "Type two letters or more",
     "search.hint.select": "Press ↵ to select",
     "search.hint.close": "Press esc to close",
     "search.recent": "Last opened",
@@ -6800,6 +6802,7 @@ export const en: Record<string, string> = {
     "search.phoneCopied": "Phone copied",
     "search.whatsapp": "WhatsApp",
     "search.open": "Open",
+    "search.switch": "Switch",
 
     // ── Notifications ──
     "toast.regionLabel": "Notifications",

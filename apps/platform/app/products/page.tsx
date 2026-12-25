@@ -49,6 +49,7 @@ import { RevealToggle } from "@/components/ui/reveal-toggle";
 import { LowStockAlert } from "@/components/products/low-stock-alert";
 import { ProductCapCard } from "@/components/plans/product-cap-card";
 import { parseFilterParam } from "@/lib/product-filter-param";
+import { useLinkedProductSearch } from "@/hooks/use-linked-product-search";
 import { hasStockWithoutCost } from "@/lib/products/missing-cost";
 import { AdvancedFilters, EMPTY_ADVANCED_FILTERS, FilterValues } from "@/components/products/advanced-filters";
 import { ActiveFilterPills } from "@/components/products/active-filter-pills";
@@ -193,6 +194,11 @@ function ProductsContent() {
     const tabParam = searchParams?.get("tab");
     const activeTab: ProductsTab = PRODUCTS_TABS.find((tab) => tab === tabParam) ?? "products";
     const [advancedFilters, setAdvancedFilters] = useState<FilterValues | null>(null);
+    // ?search=<name>: the top search opens the list on one product.
+    useLinkedProductSearch(searchParams, (search, filters) => {
+        setSearchQuery(search);
+        setAdvancedFilters(filters);
+    });
     const [isMobileFilterOpen, setIsMobileFilterOpen] = useState(false);
     const [isFilterStuck, setIsFilterStuck] = useState(false);
     const filterSentinelRef = useRef<HTMLDivElement>(null);
@@ -257,6 +263,8 @@ function ProductsContent() {
         } else {
             params.delete("filters");
         }
+        // Applied by now (useLinkedProductSearch): dropped, so the same link works again.
+        params.delete("search");
         const targetQuery = params.toString();
         if (targetQuery === currentQuery) return;
         router.replace(targetQuery ? `?${targetQuery}` : window.location.pathname, { scroll: false });

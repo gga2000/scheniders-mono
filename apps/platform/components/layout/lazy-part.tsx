@@ -7,6 +7,10 @@ import { reportError } from "@/lib/report-error";
 
 type LoadPart<P> = () => Promise<ComponentType<P>>;
 
+/** Parts already downloaded, by their loader: one mounted again shows at once, without its placeholder first. */
+const downloaded = new WeakMap<object, unknown>();
+const partOf = <P,>(load: LoadPart<P>) => (downloaded.get(load) as ComponentType<P> | undefined) ?? null;
+
 interface LazyPartProps<P extends object> {
     load: LoadPart<P>;
     /** Downloads the part the first time this is true. It stays mounted after, so closing can animate. */
@@ -32,7 +36,7 @@ interface LazyPartProps<P extends object> {
  */
 export function LazyPart<P extends object>({ load, when, props, onFail, fallback = null, silent = false }: LazyPartProps<P>) {
     const { t } = useLanguage();
-    const [Part, setPart] = useState<ComponentType<P> | null>(null);
+    const [Part, setPart] = useState<ComponentType<P> | null>(() => (when ? partOf(load) : null));
     const [attempt, setAttempt] = useState(0);
     const failed = useEffectEvent((error: unknown) => {
         reportError(error);
@@ -45,7 +49,10 @@ export function LazyPart<P extends object>({ load, when, props, onFail, fallback
         let live = true;
         const retry = () => setAttempt((n) => n + 1);
         load().then(
-            (loaded) => { if (live) setPart(() => loaded); },
+            (loaded) => {
+                downloaded.set(load, loaded);
+                if (live) setPart(() => loaded);
+            },
             (error: unknown) => {
                 if (!live) return;
                 failed(error);
@@ -65,5 +72,5 @@ export function LazyPart<P extends object>({ load, when, props, onFail, fallback
 
 /** Starts a part's download early (pointer over its button). Opening it retries and reports a failure. */
 export function warmPart<P>(load: LoadPart<P>): void {
-    load().catch(() => undefined);
+    load().then((loaded) => downloaded.set(load, loaded), () => undefined);
 }
