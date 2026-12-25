@@ -1,3 +1,4 @@
+import { isTrialOrdersUsed } from "@/lib/billing/trial-orders";
 import { isConnectionFailure } from "@/lib/connection";
 
 /**
@@ -37,7 +38,8 @@ export function isSecondRefundViolation(error: unknown): boolean {
 
 /**
  * The message staff see for a failed order write, in their language: the
- * exchange guard and a version conflict get their own wording, anything else
+ * exchange guard, a second refund, an ended trial with no orders left and a
+ * version conflict get their own wording, anything else
  * its own message. One place, so every caller says the same thing.
  */
 export function orderWriteErrorMessage(error: unknown, t: (key: string) => string): string {
@@ -45,6 +47,7 @@ export function orderWriteErrorMessage(error: unknown, t: (key: string) => strin
         return t("orders.status.exchangedOriginal");
     }
     if (isSecondRefundViolation(error)) return t("orders.status.secondRefund");
+    if (isTrialOrdersUsed(error)) return t("orders.limit.trial_orders_used");
     if (error instanceof Error && error.message === "CONFLICT_DETECTED") return t("orders.error.conflict");
     // No answer: the browser's own words for it are English and say nothing useful.
     if (isConnectionFailure(error)) return t("connection.noAnswer");

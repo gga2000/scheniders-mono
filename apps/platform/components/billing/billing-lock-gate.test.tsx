@@ -143,7 +143,7 @@ describe("BillingLockGate", () => {
         expect(screen.queryByText("billing.lock.topUp")).toBeNull();
         expect(screen.queryByText("billing.lock.payFromWallet")).toBeNull();
         expect(screen.queryByText("billing.lock.askOwner")).toBeNull();
-        expect(screen.getByText("androidApp.play.lockOrdersLeft")).toBeTruthy();
+        expect(screen.getByText("androidApp.play.trialOrdersLeft")).toBeTruthy();
         expect(screen.getByTestId("billing-lock-previous-store").textContent).toBe("androidApp.play.previousStoreHelp");
         expect(screen.getByText("billing.lock.goToOrders")).toBeTruthy();
         expect(screen.getByText("support.contactButton")).toBeTruthy();

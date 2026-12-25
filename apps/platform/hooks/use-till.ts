@@ -5,6 +5,10 @@ import { z } from "zod";
 import { SHOP_IDENTITY_COLUMNS, shopIdentityFromRow, type ShopIdentityRow } from "@scheniders/shared";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/hooks/use-auth";
+import { refundTillSaleAction, type TillRefundInput, type TillRefundResult } from "@/app/actions/till";
+import { freshAccessToken } from "@/lib/authed-fetch";
+import { isTrialOrdersUsed } from "@/lib/billing/trial-orders";
+import { saveOnce } from "@/lib/save-once";
 import type { PaymentLine, TillProduct } from "@/lib/till/cart";
 
 const tillKeys = {
@@ -165,7 +169,7 @@ export interface SaleInput {
 }
 
 /** Why a sale was refused, as a key the till can explain. */
-export type SaleError = "locked" | "discount_over_limit" | "discount_not_allowed" | "approval_expired" | "approval_too_small" | "mismatch" | "product" | "paused" | "already_saved" | "failed";
+export type SaleError = "locked" | "trial_used" | "discount_over_limit" | "discount_not_allowed" | "approval_expired" | "approval_too_small" | "mismatch" | "product" | "paused" | "already_saved" | "failed";
 
 const savedSaleSchema = z.object({ order_id: z.string(), total: z.number() });
 
@@ -193,6 +197,7 @@ export function saleErrorOf(err: unknown): SaleError {
     if (message.includes("payments_do_not_match_total")) return "mismatch";
     if (message.includes("product_not_found")) return "product";
     if (message.includes("store_paused")) return "paused";
+    if (isTrialOrdersUsed(err)) return "trial_used";
     if (message.includes("sale_already_saved")) return "already_saved";
     return "failed";
 }
@@ -239,7 +244,7 @@ export type ApproveResult = z.infer<typeof approveSchema>;
  * maxOff is the price cuts + discount they are allowing; the sale may not go over it.
  */
 /** The one job a manager's OK is for; the server only lets that job spend it. */
-export type TillApprovalPurpose = "sale" | "payout" | "tester";
+export type TillApprovalPurpose = "sale" | "payout" | "tester" | "refund";
 
 export function useTillApprove() {
     return useMutation({
@@ -335,6 +340,48 @@ export function useTillPayout() {
     });
 }
 
+// ── Money back for a past sale ──
+
+const refundRuleSchema = z.object({
+    can_refund: z.boolean(),
+    is_manager: z.boolean(),
+    pin_always: z.boolean(),
+    return_days: z.number(),
+});
+export type TillRefundRule = z.infer<typeof refundRuleSchema>;
+
+/** Whether this cashier may give refunds, and when a manager's PIN is needed. The server has the last word. */
+export function useTillRefundRule(sessionId: string) {
+    return useQuery({
+        queryKey: ["till", "refund-rule", sessionId],
+        staleTime: 60_000,
+        queryFn: async (): Promise<TillRefundRule> => {
+            const { data, error } = await supabase.rpc("till_refund_rule", { p_session_id: sessionId });
+            if (error) throw error;
+            return refundRuleSchema.parse(data);
+        },
+    });
+}
+
+/** Gives cash back for pieces of one till sale. A repeat after a lost answer gets the refund the first try made. */
+export function useTillRefund() {
+    const qc = useQueryClient();
+    return useMutation({
+        mutationFn: async ({ approvalId, ...refund }: Omit<TillRefundInput, "requestId">): Promise<TillRefundResult> =>
+            saveOnce(
+                "till-refund",
+                refund,
+                async (requestId) => refundTillSaleAction({ ...refund, approvalId, requestId }, await freshAccessToken()),
+                (saved) => saved.success,
+            ),
+        onSettled: () => {
+            for (const what of ["products", "overview", "today", "find", "events"]) qc.invalidateQueries({ queryKey: ["till", what] });
+            qc.invalidateQueries({ queryKey: ["refund-sheet"] });
+            qc.invalidateQueries({ queryKey: ["orders"] });
+        },
+    });
+}
+
 // ── While a cashier is in: header numbers, best sellers, chips, history, customer card ──
 
 const countTotal = z.object({ count: z.number(), total: z.coerce.number() });
@@ -374,7 +421,9 @@ const historySale = z.object({
     id: z.string(),
     order_id: z.string(),
     created_at: z.string(),
+    /** Below zero for a refund. */
     total: z.coerce.number(),
+    is_return: z.boolean().default(false),
     discount: z.coerce.number(),
     customer_name: z.string().nullable(),
     phone: z.string().nullable(),
@@ -412,7 +461,7 @@ export function useTillFindSale(sessionId: string | null, orderId: string | null
     });
 }
 
-/** Today's sales at this shop, newest first. */
+/** Today's sales and refunds at this shop, newest first. */
 export function useTillSalesToday(sessionId: string | null, enabled: boolean) {
     return useQuery({
         queryKey: ["till", "today", sessionId],

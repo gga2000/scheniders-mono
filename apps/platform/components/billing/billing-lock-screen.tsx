@@ -9,7 +9,7 @@ import type { BillingLock } from "@/hooks/use-billing-lock";
 import { usePlayApp } from "@/hooks/use-play-app";
 import { ContactSupportButton } from "@/components/support/contact-support-button";
 import { BILLING_SETTINGS_PATH } from "@/lib/billing/lock-routes";
-import { BillingLockPay, billingLockMessage, billingLockTitleKey } from "./billing-lock-pay";
+import { BillingLockPay, billingLockMessage, billingLockStillOpenKey, billingLockTitleKey } from "./billing-lock-pay";
 import { TrialReportSlot } from "./trial-report-slot";
 
 /**
@@ -68,7 +68,7 @@ export function BillingLockScreen({ lock }: { lock: BillingLock }) {
                     errorCode={billingLockTitleKey(lock)}
                     errorMessage={`${title} ${body}`}
                 />
-                <p className="mt-4 text-xs text-muted-foreground"><bdi>{t("billing.lock.stillOpen")}</bdi></p>
+                <p className="mt-4 text-xs text-muted-foreground"><bdi>{t(billingLockStillOpenKey(lock))}</bdi></p>
             </div>
             <TrialReportSlot place="lock" lockReason={lock.reason} className="w-full max-w-md" />
         </div>

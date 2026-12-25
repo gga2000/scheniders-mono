@@ -72,7 +72,8 @@ export function billingLockTitleKey(lock: Pick<BillingLock, "reason" | "previous
 }
 
 /**
- * The lock line: why, and how many store orders are left before it pauses. In
+ * The lock line: why, and how many orders are left: of the store when a month
+ * is unpaid, of the store and typed in by hand once a trial has ended. In
  * Google Play's copy of the app (`playApp`) it does not ask for payment.
  */
 export function billingLockMessage(
@@ -82,8 +83,19 @@ export function billingLockMessage(
 ): { title: string; body: string } {
     const title = t(billingLockTitleKey(lock));
     const left = lock.orders_left ?? 0;
+    if (lock.reason === "trial_ended") {
+        const body = playApp
+            ? left > 0 ? t("androidApp.play.trialOrdersLeft", { count: left }) : t("androidApp.play.trialPaused")
+            : left > 0 ? t("billing.lock.trialOrdersLeft", { count: left }) : t("billing.lock.trialPaused");
+        return { title, body };
+    }
     const body = playApp
         ? left > 0 ? t("androidApp.play.lockOrdersLeft", { count: left }) : t("androidApp.play.lockPaused")
         : left > 0 ? t("billing.lock.ordersLeft", { count: left }) : t("billing.lock.paused");
     return { title, body };
+}
+
+/** What still works while locked: new orders are counted once a trial has ended. */
+export function billingLockStillOpenKey(lock: Pick<BillingLock, "reason">): string {
+    return lock.reason === "trial_ended" ? "billing.lock.trialStillOpen" : "billing.lock.stillOpen";
 }
