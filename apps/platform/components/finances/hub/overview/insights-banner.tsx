@@ -12,7 +12,7 @@ const SEVERITY_STYLES: Record<Insight["severity"], { icon: typeof Lightbulb; car
         icon: Lightbulb,
         card: "bg-[var(--card-bg)] border-[var(--card-border)]",
         iconWrap: "bg-slate-500/10 text-slate-600 dark:text-slate-400",
-        accent: "text-slate-600",
+        accent: "text-slate-600 dark:text-slate-400",
     },
     positive: {
         icon: TrendingUp,

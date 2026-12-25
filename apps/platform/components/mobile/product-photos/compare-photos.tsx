@@ -1,7 +1,7 @@
 "use client";
 
 import { X } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 import { preload } from "react-dom";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import type { PhotoEdits } from "@/hooks/use-photo-edits";
@@ -18,29 +18,39 @@ interface ComparePhotosProps {
     products: readonly ShelfProduct[];
     /** Opened for this product: its photo is first. */
     startWith: string | null;
+    /** The new photos put on their products since the choosing began, those of sets too. */
+    used: readonly string[];
+    onUsed: (url: string) => void;
+    /** Goes on to a set that waits for a choice. Null when none does. */
+    onSet: (() => void) | null;
     onClose: () => void;
     /** Make more of them. */
     onMore: () => void;
 }
 
 /** The new photos, one product after the other, each beside the merchant's own. */
-export function ComparePhotos({ edits: { offer, groups, start, keep, turnDown }, products, startWith, onClose, onMore }: ComparePhotosProps) {
+export function ComparePhotos({ edits: { offer, groups, start, keep, turnDown }, products, startWith, used, onUsed, onSet, onClose, onMore }: ComparePhotosProps) {
     const { t } = useLanguage();
     const dir = useTextDir();
     /** The photo being decided, as it was: the list moves on before the tick is drawn. */
     const [held, setHeld] = useState<{ group: PhotoGroup; offer: PhotoEditOffer } | null>(null);
     /** Put off, the first to come up again first. */
     const [later, setLater] = useState<readonly string[]>([]);
-    const [used, setUsed] = useState<readonly string[]>([]);
-    const [turnedDown, setTurnedDown] = useState(0);
+    const [decided, setDecided] = useState(0);
 
     const rank = ({ key, productId }: PhotoGroup) => (later.includes(key) ? 1 + later.indexOf(key) : productId === startWith ? -1 : 0);
     const inLine = (state: (group: PhotoGroup) => boolean) => groups.filter(state).sort((a, b) => rank(a) - rank(b));
     const waiting = inLine((group) => group.state !== "working");
     const current = held?.group ?? waiting[0] ?? inLine((group) => group.state === "working")[0];
     const others = groups.filter((group) => group.key !== current?.key);
-    const decided = used.length + turnedDown;
     const total = decided + others.length + 1;
+
+    // Sets are chosen from on a page of their own, once nothing here waits any more.
+    const goOn = !held && waiting.length === 0 && (decided > 0 || !current) && onSet !== null;
+    const toSet = useEffectEvent(() => onSet?.());
+    useEffect(() => {
+        if (goOn) toSet();
+    }, [goOn]);
 
     // The next one is fetched while this one is looked at.
     const next = waiting.find((group) => group.key !== current?.key);
@@ -82,20 +92,21 @@ export function ComparePhotos({ edits: { offer, groups, start, keep, turnDown },
                         onDeciding={(deciding) => setHeld(deciding ? { group: current, offer } : null)}
                         onUsed={({ result_url }) => {
                             setHeld(null);
-                            setUsed((known) => [...known, result_url]);
+                            setDecided((count) => count + 1);
+                            onUsed(result_url);
                         }}
                         onTurnDown={() => {
-                            setTurnedDown((count) => count + 1);
+                            setDecided((count) => count + 1);
                             turnDown(current).catch((error: unknown) => {
                                 console.error("[product-photos] new photo not turned down", error);
-                                setTurnedDown((count) => count - 1);
+                                setDecided((count) => count - 1);
                                 toast.error(t("photos.pro.noAnswer"));
                             });
                         }}
                     />
                 </>
             ) : (
-                <CompareEnd used={used} decided={decided > 0} onMore={onMore} onClose={onClose} />
+                <CompareEnd used={used} decided={decided + used.length > 0} onMore={onMore} onClose={onClose} />
             )}
         </div>
     );

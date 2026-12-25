@@ -303,7 +303,7 @@ function ExpensesSummaryStrip({
                         }}
                     >
                         <Tag
-                            className="w-4 h-4"
+                            className="w-4 h-4 dark:brightness-125"
                             style={{
                                 color: topCategory
                                     ? expenseCategoryColors[topCategory.category]
@@ -447,7 +447,7 @@ function RecurringRadar({ groups }: { groups: RecurringExpense[] }) {
                                 style={{ backgroundColor: `${expenseCategoryColors[row.category]}20` }}
                             >
                                 <Repeat
-                                    className="w-4 h-4"
+                                    className="w-4 h-4 dark:brightness-125"
                                     style={{ color: expenseCategoryColors[row.category] }}
                                 />
                             </div>

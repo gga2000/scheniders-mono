@@ -268,7 +268,7 @@ export function ProductPicker({ open, onClose, onSelect }: ProductPickerProps) {
                                 >
                                     <button type="button" onClick={() => setVariantQuantity(product, variant, quantity + 1)} className="text-start">
                                         <span dir="auto" className="block truncate text-sm font-bold leading-tight">{variant.name}</span>
-                                        <span className={cn("block text-[11px] tabular-nums leading-tight", left > 0 ? "text-gray-500" : "text-red-500")}>
+                                        <span className={cn("block text-[11px] tabular-nums leading-tight", left > 0 ? "text-gray-500 dark:text-muted-foreground" : "text-red-500")}>
                                             {left > 0 ? t("orders.productPicker.variantLeft", { count: String(left) }) : t("orders.productPicker.variantSoldOut")}
                                         </span>
                                     </button>
@@ -524,7 +524,7 @@ export function ProductPicker({ open, onClose, onSelect }: ProductPickerProps) {
                                     "flex h-[42px] items-center gap-2 rounded-[13px] px-5 text-sm font-bold transition-all",
                                     totalSelected > 0
                                         ? "bg-[var(--button-success)] text-white hover:bg-[var(--button-success-hover)] shadow-md"
-                                        : "bg-gray-200 text-gray-400 cursor-not-allowed"
+                                        : "bg-gray-200 text-gray-400 dark:bg-white/10 dark:text-muted-foreground cursor-not-allowed"
                                 )}
                             >
                                 <Check className="w-4 h-4" />

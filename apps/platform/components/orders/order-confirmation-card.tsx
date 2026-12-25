@@ -148,7 +148,7 @@ export function OrderConfirmationCard({ order, onClose }: OrderConfirmationCardP
                 {/* Capturable Card */}
                 <div
                     ref={cardRef}
-                    className="p-6 bg-gradient-to-br from-[#FDFBF7] to-[#F5F0E8]"
+                    className="light p-6 bg-gradient-to-br from-[#FDFBF7] to-[#F5F0E8] text-foreground"
                     style={{ direction: "rtl" }}
                 >
                     {/* Brand Header */}
