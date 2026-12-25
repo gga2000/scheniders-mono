@@ -23,29 +23,21 @@ body {
    instead of prefers-color-scheme, matching our ThemeProvider config */
 @variant dark (&:where(.dark, .dark *));
 
-/* The main button in dark mode is the lime of the Finances and Reports tabs on
-   every page (Ali, 2026-12-24), in place of Fermi red (2026-11-28): red now
-   only means a problem. Only this app: the staff console keeps its own. */
+/* The dark theme's main and selected buttons are white on black, the mirror of
+   light mode's black on white (Ali, 2026-12-24). Fermi red (#E5243B) is left for
+   refusing, deleting and problems, and the brand mark. Only this app: the staff
+   console keeps the shared tokens' accent. */
 .dark,
 [data-theme='dark'] {
-  --primary: #DCFB3A;
-  --primary-fg: #1C1917;
-  --button-primary: #DCFB3A;
-  --button-primary-hover: #CBE92B;
-}
-
-/* The desktop Orders page, its windows and the header above it keep the dark
-   look Ali picked for them (app/orders/orders-dark.css), red buttons included. */
-.dark[data-screen="orders"] {
-  --primary: #E5243B;
-  --primary-fg: #FFFFFF;
-  --button-primary: #E5243B;
-  --button-primary-hover: #C81E33;
+  --primary: #F4F2ED;
+  --primary-fg: #161513;
+  --button-primary: #F4F2ED;
+  --button-primary-hover: #DDDAD3;
 }
 
 /* The sidebar's brand colour: the logo mark and the open page's highlight.
    Neon yellow by default (Ali, 2026-11-29); Fermi red if the merchant picks
-   «فيرمي الأبيض» in the top bar's «المظهر» menu. The pages keep their own button colour.
+   «فيرمي الأبيض» in the top bar's «المظهر» menu. The rest of the app has no accent colour.
    lib/nav-accent.ts sets data-accent before the first paint. */
 :root {
   --nav-accent: #EFFF00;
@@ -1396,11 +1388,11 @@ html:lang(ar) :is(.customers-page, .customer-modal-surface) :is(.uppercase, [cla
 .dark .orders-card-surface button[class*="bg-"][class*="primary"] {
   background: var(--primary) !important;
   color: var(--primary-fg) !important;
-  box-shadow: 0 0 15px color-mix(in srgb, var(--primary) 15%, transparent) !important;
+  box-shadow: none !important;
 }
 
 .dark .orders-card-surface button[class*="bg-"][class*="primary"]:hover {
-  box-shadow: 0 0 20px color-mix(in srgb, var(--primary) 40%, transparent) !important;
+  box-shadow: none !important;
   transform: scale(1.05);
 }
 

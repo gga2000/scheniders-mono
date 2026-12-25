@@ -20,7 +20,7 @@ export const BUTTON =
 
 /** The dark filled button for the one main action of a card or step. */
 export const BUTTON_DARK =
-    "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-stone-900 px-4 py-2.5 text-[13.5px] font-semibold text-stone-50 transition-colors hover:bg-stone-800 disabled:opacity-50 dark:bg-[#dcfb3a] dark:text-stone-900 dark:hover:bg-[#cdee1f]";
+    "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-stone-900 px-4 py-2.5 text-[13.5px] font-semibold text-stone-50 transition-colors hover:bg-stone-800 disabled:opacity-50 dark:bg-primary dark:text-primary-foreground dark:hover:bg-(--button-primary-hover)";
 
 /** Small rounded status pills. */
 export const PILL = "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-[12px] font-semibold";

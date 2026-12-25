@@ -119,7 +119,7 @@ export function SetupTracking({ status, error, again, onRetry, onDone }: SetupTr
                             type="button"
                             onClick={onDone}
                             disabled={!done}
-                            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#dcfb3a] px-4 py-3 text-[14px] font-semibold text-stone-900 transition-opacity disabled:opacity-40"
+                            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#dcfb3a] px-4 py-3 text-[14px] font-semibold text-stone-900 transition-opacity disabled:opacity-40 dark:bg-primary dark:text-primary-foreground"
                             data-testid="ads-import-see"
                         >
                             {t("adsPage.setup.import.see")}
