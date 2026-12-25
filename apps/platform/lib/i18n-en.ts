@@ -10,6 +10,8 @@ import { en as errorEn } from "@/lib/i18n-errors.en";
 import { en as shieldEn } from "@/lib/i18n-shield.en";
 import { en as stepUpEn } from "@/lib/i18n-step-up.en";
 import { en as tillEn } from "@/lib/i18n-till.en";
+import { en as firstDaysEn } from "@/lib/i18n-first-days.en";
+import { en as stayingEn } from "@/lib/i18n-staying.en";
 import { en as guideEn } from "@/lib/i18n-guide.en";
 import { en as computerSetupEn } from "@/lib/i18n-computer-setup.en";
 import { en as androidAppEn } from "@/lib/i18n-android-app.en";
@@ -26,6 +28,7 @@ import { en as planGateEn } from "@/lib/i18n-plan-gates.en";
 import { en as whatsappEn } from "@/lib/i18n-whatsapp.en";
 import { en as shipExportEn } from "@/lib/i18n-ship-export.en";
 import { en as bookingsEn } from "@/lib/i18n-bookings.en";
+import { en as shopperMessagesEn } from "@/lib/i18n-shopper-messages.en";
 import { en as dayBriefEn } from "@/lib/i18n-day-brief.en";
 import { en as notificationCenterEn } from "@/lib/i18n-notification-center.en";
 import { en as shopperOrderPageEn } from "@/lib/i18n-shopper-order-page.en";
@@ -37,6 +40,7 @@ import { en as orderCodesEn } from "@/lib/i18n-order-codes.en";
 import { en as packingEn } from "@/lib/i18n-packing.en";
 import { en as productPhotosEn } from "@/lib/i18n-product-photos.en";
 import { en as productEditorEn } from "@/lib/i18n-product-editor.en";
+import { en as productClipEn } from "@/lib/i18n-product-clip.en";
 import { en as goalsEn } from "@/lib/i18n-goals.en";
 
 export const en: Record<string, string> = {
@@ -49,6 +53,8 @@ export const en: Record<string, string> = {
     ...shieldEn,
     ...stepUpEn,
     ...tillEn,
+    ...firstDaysEn,
+    ...stayingEn,
     ...guideEn,
     ...computerSetupEn,
     ...androidAppEn,
@@ -65,6 +71,7 @@ export const en: Record<string, string> = {
     ...whatsappEn,
     ...shipExportEn,
     ...bookingsEn,
+    ...shopperMessagesEn,
     ...dayBriefEn,
     ...notificationCenterEn,
     ...shopperOrderPageEn,
@@ -76,6 +83,7 @@ export const en: Record<string, string> = {
     ...packingEn,
     ...productPhotosEn,
     ...productEditorEn,
+    ...productClipEn,
     ...goalsEn,
     // ── Navigation ──
     "nav.dashboard": "Dashboard",
@@ -3299,6 +3307,7 @@ export const en: Record<string, string> = {
     "finances.expense.list.recurring": "Recurring",
     "finances.expense.list.auto": "Auto",
     "finances.expense.list.autoTip": "Posted automatically from your ad account. Read-only; it updates itself.",
+    "finances.expense.list.partnerTip": "A payment to a creator, recorded on the Creators page. Read-only here; take it back from their statement.",
     "finances.expense.form.marketingAutoHint": "Meta Ads spend is posted automatically each day. Add here only other ad spend.",
     "finances.expense.list.edit": "Edit",
     "finances.expense.list.delete": "Delete",
@@ -6075,17 +6084,11 @@ export const en: Record<string, string> = {
     "billing.method.qi_card": "Qi Card",
     "billing.method.manual": "By hand",
     "billing.method.bank_transfer": "Bank transfer",
-    "billing.topup.title": "Top up by Zain Cash or Qi",
-    "billing.topup.step1": "Send the money to this number",
-    "billing.topup.step2": "Upload the receipt (photo or PDF, up to 5 MB)",
     "billing.topup.amount": "Amount you sent",
-    "billing.topup.chooseFile": "Choose the receipt",
     "billing.topup.copy": "Copy",
     "billing.topup.copied": "Copied",
-    "billing.topup.submit": "Send for review",
     "billing.topup.cancel": "Cancel",
     "billing.topup.noNumber": "The payment number is not set yet. Contact support.",
-    "billing.topup.sent": "Sent. We activate it within an hour during working hours",
     "billing.topup.failed": "Could not send the receipt",
     "billing.topup.tooManyWaiting": "You already have 3 receipts waiting for review. Wait for one to be checked first.",
     "billing.topup.fileTooBig": "The file is larger than 5 MB",
@@ -6096,7 +6099,6 @@ export const en: Record<string, string> = {
     "billing.topup.suggestedMonth": "{amount} covers a month: your plan, plus order fees and messages at your last 7 days",
     "billing.topup.hours": "Working hours: {hours}",
     "billing.topup.whatsapp": "Message us on WhatsApp",
-    "billing.topup.done": "Done",
     "billing.qi.title": "Pay with Qi card",
     "billing.qi.body": "You pay on Qi's secure page. Your wallet fills as soon as the payment goes through.",
     "billing.qi.amount": "Amount",
@@ -6153,10 +6155,10 @@ export const en: Record<string, string> = {
     "notifications.trialReminder.welcome": "Welcome to Fermi. Start with your first product; every step is on the Steps page",
     "notifications.trialReminder.firstProduct": "One step left: add your first product so your store can take orders",
     "notifications.trialReminder.firstOrder": "Your store is ready. Share its link to get your first order",
-    "notifications.trialReminder.endsTomorrow": "Your trial ends tomorrow. Top up your wallet to keep your store open",
+    "notifications.trialReminder.endsTomorrow": "Your trial ends tomorrow. Pay for your plan to keep its tools",
     "notifications.trialReminder.endsTomorrowPlay": "Your trial ends tomorrow",
-    "notifications.trialReminder.locked": "Your store is paused because the trial ended. Top up your wallet to open it again",
-    "notifications.trialReminder.lockedPlay": "Your store is paused because the trial ended",
+    "notifications.trialReminder.locked": "Your trial has ended. Pay for your plan to get its tools back",
+    "notifications.trialReminder.lockedPlay": "Your trial has ended",
     "notifications.billing.renewalSoon": "Your plan renews on {date}: {price} comes from your wallet",
     "notifications.billing.renewalShort": "Your plan renews on {date} for {price}. Top up {short} to keep your store running",
     "notifications.wallet.topupRejected": "Top-up of {amount} was refused. Check the receipt and send it again",
@@ -7803,10 +7805,7 @@ export const en: Record<string, string> = {
     "wizard.error.network": "Network error. Please check your connection and try again.",
     // ── Signup (UX2-14) ──
     "signup.title": "Create Your Account",
-    "signup.section.store": "Your store",
-    "signup.section.account": "Your account",
     "signup.sells": "What do you sell?",
-    "signup.sellsHint": "Pick one or more. We set up examples and sizes that fit your goods.",
     "signup.subtitle": "Start your {count}-day free trial",
     "signup.hero.badge": "{count} days free · no card needed",
     "signup.hero.line1": "Never forgets.",
@@ -7852,6 +7851,25 @@ export const en: Record<string, string> = {
     "password.leaked.useStrong": "We checked this password against the world's largest databases of leaked passwords, and it has leaked before. Hackers try these first, so we can't accept it. Pick another one, or use this strong one we made for you.",
     "password.leaked.addWord": "We checked this password against the world's largest databases of leaked passwords, and it has leaked before. Hackers try these first, so we can't accept it. Add a word only you know at the end and it will be accepted.",
     "password.leaked.use": "Use {password}",
+    "signup.step.sells": "What do you sell?",
+    "signup.step.sells.hint": "Pick one or more, and your shop is set up for them.",
+    "signup.step.shop": "What is your shop called?",
+    "signup.step.shop.hint": "You can change it later.",
+    "signup.step.account": "Where do we reach you?",
+    "signup.step.next": "Next",
+    "signup.step.keep": "That's my shop, go on",
+    "signup.step.back": "Back",
+    "signup.step.at": "{at} of {of}",
+    "signup.look.title": "This is your shop",
+    "signup.look.name": "Your shop's name",
+    "signup.look.cash": "Pay on delivery",
+    "signup.look.everywhere": "Delivery to every governorate",
+    "signup.look.best": "Best sellers",
+    "signup.look.addressSoon": "Your shop's address shows here as you type its name.",
+    "signup.look.addressFree": "The address is free",
+    "signup.look.addressChange": "Change it",
+    "signup.shop.title": "Your shop is ready",
+    "signup.shop.open": "Open your shop",
     "signup.wait.phoneTitle": "Opened the email on your phone?",
     "signup.wait.phoneBody": "Tap the confirm button there, and this page carries on by itself.",
     "signup.wait.watching": "Waiting for the confirmation…",
@@ -8037,11 +8055,8 @@ export const en: Record<string, string> = {
     "billing.lock.askOwner": "The store owner can pay from Plan & wallet.",
     "billing.lock.goToOrders": "Go to orders",
     // The trial report card (Fermi B12 item 2); its lines come from @scheniders/shared/trial-report.
-    "trialReport.title": "Your trial report",
     "trialReport.hideToday": "Hide for today",
-    "trialReport.choosePlan": "Choose your plan",
     "billing.lock.stillOpen": "Orders, shipping, printing and export still work.",
-    "billing.lock.paid": "Paid. Your plan's tools are back.",
     "billing.lock.payFailed": "Payment didn't go through. The wallet doesn't hold enough.",
     "billing.lock.payError": "Something went wrong. Try again.",
     "billing.trialChip": "Trial: {left}",

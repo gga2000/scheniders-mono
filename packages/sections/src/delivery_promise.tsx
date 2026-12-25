@@ -43,6 +43,7 @@ import {
   Section,
   Sticker,
 } from "./helpers/primitives";
+import { RoadNoticeList } from "./helpers/road-notice";
 import { promiseSettingsOf } from "./helpers/promise-settings";
 import { withPromiseCopy } from "./helpers/promise-copy";
 import { i18nStringSchema, i18nStringOptional } from "./_schema";
@@ -237,6 +238,7 @@ function DeliveryPromise({
           )}
         </div>
         )}
+        <RoadNoticeList settings={settings} locale={locale} className="mt-5" />
         {covered.length > 0 && (
           <div className="mt-5">
             <p className="font-label font-bold text-xs uppercase tracking-[0.2em] mb-2">

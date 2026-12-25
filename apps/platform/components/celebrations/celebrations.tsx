@@ -5,7 +5,11 @@ import { AnimatePresence, motion } from "framer-motion";
 import { MOTION, SPRING_MOVE } from "@scheniders/ui/motion";
 import { useAuth } from "@/components/auth/auth-provider";
 import { useShopDay } from "@/hooks/use-shop-day";
-import { nextWin, readSeenWins, rememberWin, type Win } from "@/lib/goals/wins";
+import { useShopRecords } from "@/hooks/use-shop-records";
+import { isTimeForWin, nextWin, readSeenWins, rememberWin, type Win } from "@/lib/goals/wins";
+import { BestDayMoment } from "./best-day-moment";
+import { BestHourMoment } from "./best-hour-moment";
+import { BestWeekdayMoment } from "./best-weekday-moment";
 import { FirstOrderMoment } from "./first-order-moment";
 import { GoalMoment } from "./goal-moment";
 import { MoneyMoment } from "./money-moment";
@@ -22,16 +26,19 @@ const STAYS_MS = 9_000;
 export function Celebrations() {
     const { tenantId } = useAuth();
     const { data: day } = useShopDay();
+    const { data: records } = useShopRecords();
     const [shown, setShown] = useState<Win | MoneyWin | null>(null);
     const { waiting: money, clear: clearMoney } = useMoneyWin();
     const [, lookAgain] = useReducer((n: number) => n + 1, 0);
-    const next = () => money ?? (tenantId && day ? nextWin(day, readSeenWins(tenantId)) : null);
+    const next = () => money ?? (tenantId && day ? nextWin(day, readSeenWins(tenantId), records) : null);
     useQuietMoment(next() !== null && shown === null, money !== null, () => {
         const win = next();
         // Home's own goal band may have celebrated it since this last rendered.
         if (!tenantId || !win) return lookAgain();
+        const now = Date.now();
         if (win.kind === "money") clearMoney();
-        else rememberWin(tenantId, win);
+        else if (isTimeForWin(now)) rememberWin(tenantId, win, now);
+        else return;
         setShown(win);
     });
 
@@ -60,6 +67,9 @@ export function Celebrations() {
                 >
                     {shown.kind === "first" && <FirstOrderMoment order={shown.order} onClose={close} />}
                     {shown.kind === "goal" && <GoalMoment win={shown} onClose={close} />}
+                    {shown.kind === "hour" && <BestHourMoment win={shown} onClose={close} />}
+                    {shown.kind === "day" && <BestDayMoment win={shown} onClose={close} />}
+                    {shown.kind === "week" && <BestWeekdayMoment win={shown} onClose={close} />}
                     {shown.kind === "money" && <MoneyMoment win={shown} onClose={close} />}
                 </motion.aside>
             )}

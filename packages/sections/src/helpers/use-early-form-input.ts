@@ -59,13 +59,20 @@ export function useEarlyFormInput(formRef: RefObject<HTMLFormElement | null>): v
   const known = useRef<HTMLFormElement | null>(null);
   const early = useRef<EarlyInput>({ fields: [], presses: [], submitted: false });
   const [turn, setTurn] = useState(0);
+  const [, setWoken] = useState(false);
 
   // After every render: the form can appear later than the page around it.
+  // State set in a layout effect makes React run every effect before the
+  // browser may deliver another touch. Without it there is a moment in which
+  // the form is alive but does not know yet what was typed: a governorate
+  // picked in it went back to empty, an order was refused as empty.
   useLayoutEffect(() => {
     const form = formRef.current;
     if (!form || form === known.current) return;
     known.current = form;
     early.current = takeEarlyInput(form);
+    const { fields, presses, submitted } = early.current;
+    if (fields.length > 0 || presses.length > 0 || submitted) setWoken(true);
   });
 
   useEffect(() => {
@@ -93,13 +100,16 @@ export function useEarlyFormInput(formRef: RefObject<HTMLFormElement | null>): v
       setTurn(2);
       return;
     }
-    const press = presses[turn - 2];
+    // Taps and the order are taken off as they are made: a form that is put
+    // aside and shown again runs its effects again, and must not repeat them.
+    const press = presses.shift();
     if (press) {
       press.click();
       setTurn(turn + 1);
       return;
     }
     settleEarlySteps(form);
+    early.current.submitted = false;
     if (submitted) form.requestSubmit();
   }, [turn, formRef]);
 }

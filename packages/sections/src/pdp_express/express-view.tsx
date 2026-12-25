@@ -126,6 +126,7 @@ export function PdpExpress({ model: m }: { model: ExpressModel }) {
         <div className={cn("lg:sticky lg:top-24", rtl && "lg:col-start-2 lg:row-start-1")}>
           <HeroStage
             images={m.galleryImages}
+            product={product}
             alt={displayNameOf(product)}
             locale={locale}
             intervalMs={props.deck_rotate_ms ?? DEFAULT_DECK_ROTATE_MS}

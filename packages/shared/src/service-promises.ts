@@ -34,6 +34,7 @@
 import { formatHours } from "./format-hours";
 import { resolveShippingRate } from "./delivery";
 import { IRAQ_GOVERNORATES, type GovernorateCode } from "./governorates";
+import { roadDelayDays } from "./road-notice";
 import { firstPlausiblePhone, toLatinDigits } from "./phone";
 import type { GovernorateShippingConfig, I18nString, LocaleCode, StoreCommerceConfig } from "./types/store-config-v2";
 
@@ -43,7 +44,7 @@ import type { GovernorateShippingConfig, I18nString, LocaleCode, StoreCommerceCo
  *  promiseSettingsOf). Unset is no: no line asks a shopper to message a
  *  shop they have no way to reach. */
 export type PromiseSettings =
-  | (Pick<StoreCommerceConfig, "shipping" | "returns_policy" | "delivery_promise"> & { reachable?: boolean })
+  | (Pick<StoreCommerceConfig, "shipping" | "returns_policy" | "delivery_promise" | "road_now"> & { reachable?: boolean })
   | null
   | undefined;
 
@@ -209,30 +210,38 @@ function storeWideHours(settings: PromiseSettings): { baghdad: number | null; pr
   return baghdad === null && provinces === null ? null : { baghdad, provinces };
 }
 
-function promised(hours: number | null): number | null {
-  return hours === null ? null : promisedHours(hours);
-}
-
 /**
  * The delivery time one governorate is promised, in promised hours, or
  * null when the shop set none for it. The one rule every delivery time of
- * a store follows: the store-wide times while either is set — Baghdad's
- * for Baghdad, the other governorates' for every other one — whatever the
+ * a store follows: the store-wide times while either is set — the
+ * governorate's own when the merchant gave it one, else Baghdad's for
+ * Baghdad and the other governorates' for every other one — whatever the
  * rates carry; else the time on the rate the governorate is charged with.
+ * A road notice in force there adds its days (road-notice).
  */
 export function governorateDeliveryHours(settings: PromiseSettings, code: GovernorateCode): number | null {
+  const usual = usualHours(settings, code);
+  return usual === null ? null : promisedHours(usual + roadDelayDays(settings, code) * 24);
+}
+
+/** The time as set, before any road notice. */
+function usualHours(settings: PromiseSettings, code: GovernorateCode): number | null {
   const storeWide = storeWideHours(settings);
-  if (storeWide) return promised(code === "BG" ? storeWide.baghdad : storeWide.provinces);
-  return promised(rateHours(settings?.shipping, code));
+  if (!storeWide) return rateHours(settings?.shipping, code);
+  return (
+    positiveHours(settings?.delivery_promise?.by_governorate?.[code]) ??
+    (code === "BG" ? storeWide.baghdad : storeWide.provinces)
+  );
 }
 
 /**
  * The delivery times a store promises, in promised hours
  * (governorateDeliveryHours):
  * - "promise": the store-wide times decide — Baghdad and the other
- *   governorates, either of them null when not set.
- * - "rates": no store-wide time is set, and one or more delivery rates
- *   carry a time. Governorates are grouped by the time as printed in
+ *   governorates, either of them null when not set — and no governorate
+ *   differs from them, by its own time or by a road notice.
+ * - "rates": governorates are timed one by one: by the delivery rates that
+ *   carry a time, or by the store-wide times with some that differ. Governorates are grouped by the time as printed in
  *   `locale`, so two settings that read the same share one group; `all` is
  *   set when one time covers every governorate, else `listed` and `rest`
  *   (the biggest group, said as "the other governorates", only when all
@@ -249,7 +258,10 @@ export type DeliveryTimes =
   | { from: "promise"; baghdad: number | null; provinces: number | null };
 
 export function deliveryTimes(settings: PromiseSettings, locale: LocaleCode): DeliveryTimes | null {
-  if (storeWideHours(settings)) return { from: "promise", ...baghdadAndProvincesHours(settings) };
+  const oneByOne =
+    (settings?.road_now?.length ?? 0) > 0 ||
+    Object.values(settings?.delivery_promise?.by_governorate ?? {}).some((h) => positiveHours(h) !== null);
+  if (!oneByOne && storeWideHours(settings)) return { from: "promise", ...baghdadAndProvincesHours(settings) };
   const known = IRAQ_GOVERNORATES.flatMap((g) => {
     const hours = governorateDeliveryHours(settings, g.code);
     return hours === null ? [] : [{ code: g.code, value: hours }];
@@ -268,13 +280,18 @@ export function deliveryTimes(settings: PromiseSettings, locale: LocaleCode): De
  * promised hours (governorateDeliveryHours), for a card that states the
  * two (delivery_promise) and the settings screen that sets them. The rest
  * of Iraq only when every other governorate has a time, or the slowest
- * would be a guess. Null for a time the shop did not set.
+ * would be a guess. Governorates late by a road notice are left out of the
+ * slowest while others are on time: the card names them beside it. Null for
+ * a time the shop did not set.
  */
 export function baghdadAndProvincesHours(settings: PromiseSettings): { baghdad: number | null; provinces: number | null } {
-  const provinces = IRAQ_GOVERNORATES.filter((g) => g.code !== "BG").map((g) => governorateDeliveryHours(settings, g.code));
+  const others = IRAQ_GOVERNORATES.map((g) => g.code).filter((code) => code !== "BG");
+  const onTime = others.filter((code) => roadDelayDays(settings, code) === 0);
+  const provinces = others.map((code) => governorateDeliveryHours(settings, code));
+  const said = (onTime.length > 0 ? onTime : others).map((code) => governorateDeliveryHours(settings, code));
   return {
     baghdad: governorateDeliveryHours(settings, "BG"),
-    provinces: provinces.every((h): h is number => h !== null) ? Math.max(...provinces) : null,
+    provinces: provinces.every((h) => h !== null) ? Math.max(...said.filter((h): h is number => h !== null)) : null,
   };
 }
 

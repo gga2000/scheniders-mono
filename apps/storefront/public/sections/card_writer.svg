@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200" role="img" aria-label="Write the card section preview">
+  <rect x="0" y="0" width="320" height="200" rx="0" fill="#cdbbea"/>
+  <rect x="108" y="16" width="104" height="13" rx="2" fill="#4a0d1c"/>
+  <g transform="rotate(-3 160 112)"><rect x="72" y="48" width="176" height="122" rx="0" fill="#fdf4cf"/><rect x="82" y="44" width="12" height="130" rx="0" fill="#8e1230"/><rect x="106" y="56" width="134" height="106" rx="0" fill="none"/><rect x="106.5" y="56.5" width="133" height="105" fill="none" stroke="#c9929c"/><path d="M214 96c-8-14-16 12-26 0s-16 14-26 2-14 10-24 0" fill="none" stroke="#8e1230" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M198 122c-8-12-14 10-24 0s-14 10-22 0" fill="none" stroke="#8e1230" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g>
+</svg>

@@ -142,6 +142,9 @@ const SECTION_INTRINSIC_PX: Record<string, number> = {
   newsletter_inline: 340,
   cta_banner: 320,
   site_footer: 360,
+  product_questions: 260,
+  ad_products: 300,
+  seen_lately: 240,
   trust_strip: 120,
   marquee_strip: 90,
 };

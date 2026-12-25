@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
-import { act, useEffect, useRef, useState } from "react";
-import { hydrateRoot } from "react-dom/client";
+import { Activity, act, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { hydrateRoot, type Root } from "react-dom/client";
 import { renderToString } from "react-dom/server";
-import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { fireEvent } from "@testing-library/react";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { EARLY_FORM, EARLY_TAP_ATTR, earlyFormScript } from "./early-form";
 import { useEarlyFormInput } from "./use-early-form-input";
 
@@ -31,22 +32,32 @@ function Form({ draftName }: { draftName?: string }) {
       <select name="city" value={city} onChange={(e) => setCity(e.target.value)}>
         <option value="" />
         <option value="BGD">Baghdad</option>
+        <option value="KRB">Karbala</option>
       </select>
       <button type="submit">order</button>
     </form>
   );
 }
 
+function field(selector: string) {
+  const found = document.querySelector<HTMLInputElement | HTMLSelectElement>(selector);
+  if (!found) throw new Error(selector);
+  return found;
+}
 function type(selector: string, value: string) {
-  const field = document.querySelector<HTMLInputElement | HTMLSelectElement>(selector);
-  if (!field) throw new Error(selector);
-  field.value = value;
-  field.dispatchEvent(new Event("input", { bubbles: true }));
+  field(selector).value = value;
+  field(selector).dispatchEvent(new Event("input", { bubbles: true }));
 }
 const tapOrder = () => document.querySelector<HTMLButtonElement>("button")?.click();
 
+/** `touch` runs as the browser's next step after the page wakes, before React's own next one. */
+function Waking({ touch, children }: { touch: () => void; children: ReactNode }) {
+  useLayoutEffect(() => queueMicrotask(touch), [touch]);
+  return children;
+}
+
 let host: HTMLDivElement;
-async function wake(node: React.ReactNode) {
+async function wake(node: ReactNode) {
   await act(async () => {
     hydrateRoot(host, node);
   });
@@ -96,6 +107,76 @@ describe("input before the page's scripts run", () => {
     expect(onOrder.mock.calls).toEqual([[{ name: "Ali", city: "" }]]);
   });
 
+  describe("in the moment the form wakes", () => {
+    // act() would run React's next steps itself and leave no moment between them.
+    beforeEach(() => vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", false));
+    afterEach(() => vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true));
+
+    async function wakeAnd(touch: () => void) {
+      await new Promise<void>((done) => {
+        hydrateRoot(
+          host,
+          <Waking
+            touch={() => {
+              touch();
+              done();
+            }}
+          >
+            <Form />
+          </Waking>,
+        );
+      });
+    }
+
+    it("keeps a second pick", async () => {
+      host.innerHTML = renderToString(<Form />);
+      type("select", "BGD");
+      await wakeAnd(() => fireEvent.change(field("select"), { target: { value: "KRB" } }));
+      await vi.waitFor(() => expect(onStart).toHaveBeenCalled());
+      tapOrder();
+      expect(onOrder.mock.calls).toEqual([[{ name: "", city: "KRB" }]]);
+    });
+
+    it("keeps the letters typed on", async () => {
+      host.innerHTML = renderToString(<Form />);
+      type("input", "Al");
+      await wakeAnd(() => fireEvent.change(field("input"), { target: { value: "Ali" } }));
+      await vi.waitFor(() => expect(onStart).toHaveBeenCalled());
+      tapOrder();
+      expect(onOrder.mock.calls).toEqual([[{ name: "Ali", city: "" }]]);
+    });
+
+    it("sends an order with what was typed before", async () => {
+      host.innerHTML = renderToString(<Form />);
+      type("input", "Ali");
+      await wakeAnd(tapOrder);
+      expect(onOrder.mock.calls).toEqual([[{ name: "Ali", city: "" }]]);
+    });
+  });
+
+  it("hands over once, also when the page is put aside and shown again", async () => {
+    const Page = ({ shown }: { shown: boolean }) => (
+      <Activity mode={shown ? "visible" : "hidden"}>
+        <Form />
+      </Activity>
+    );
+    host.innerHTML = renderToString(<Page shown />);
+    type("input", "Ali");
+    tapOrder();
+    let root: Root | undefined;
+    await act(async () => {
+      root = hydrateRoot(host, <Page shown />);
+    });
+    expect(onOrder.mock.calls).toEqual([[{ name: "Ali", city: "" }]]);
+
+    await act(async () => fireEvent.change(field("input"), { target: { value: "Noor" } }));
+    await act(async () => root?.render(<Page shown={false} />));
+    await act(async () => root?.render(<Page shown />));
+    expect(onOrder).toHaveBeenCalledTimes(1);
+    await act(async () => tapOrder());
+    expect(onOrder.mock.calls[1]).toEqual([{ name: "Noor", city: "" }]);
+  });
+
   it("lets fresh typing win over a restored draft", async () => {
     host.innerHTML = renderToString(<Form />);
     type("input", "Ali");
@@ -107,15 +188,15 @@ describe("input before the page's scripts run", () => {
   it("does not touch the field a shopper is typing in", async () => {
     host.innerHTML = renderToString(<Form />);
     type("input", "Ali Hasan");
-    const field = document.querySelector<HTMLInputElement>("input");
-    field?.focus();
-    field?.setSelectionRange(3, 3);
+    const typing = document.querySelector<HTMLInputElement>("input");
+    typing?.focus();
+    typing?.setSelectionRange(3, 3);
     // Any write ends the word a phone keyboard is composing, and the next letter doubles it.
     const writes = vi.spyOn(HTMLInputElement.prototype, "value", "set");
     await wake(<Form />);
-    expect(writes.mock.contexts).not.toContain(field);
+    expect(writes.mock.contexts).not.toContain(typing);
     writes.mockRestore();
-    expect(field?.selectionStart).toBe(3);
+    expect(typing?.selectionStart).toBe(3);
     await act(async () => tapOrder());
     expect(onOrder.mock.calls[0]?.[0].name).toBe("Ali Hasan");
   });

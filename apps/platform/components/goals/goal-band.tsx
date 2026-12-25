@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef } from "react";
-import { Check, Pencil } from "lucide-react";
+import { Check, Pencil, Trophy } from "lucide-react";
 import { HILL_TONES, HillChart } from "@scheniders/ui/hill-chart";
 import { RollingNumber } from "@scheniders/ui/rolling-number";
 import { balooArabic, balooDigits } from "@/app/fonts/baloo";
@@ -15,15 +15,19 @@ import { NUMBER_FACE } from "./number-face";
 import { useGoalCheer } from "./use-goal-cheer";
 
 const { sky, mark } = HILL_TONES.red;
+const BAND_BUTTON =
+    "inline-flex h-9 items-center gap-1.5 rounded-full bg-white/15 px-3.5 text-[14px] font-semibold hover:bg-white/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white";
 
 /** Today's goal over the curve of the day: what is left, in one look. */
-export function GoalBand({ day, goal, hour, onChange }: {
+export function GoalBand({ day, goal, hour, onChange, onRecords }: {
     day: ShopDay;
     goal: number;
     /** The Baghdad hour it is now: where today's curve ends. */
     hour: number;
     /** Left out for people who may not change the goal. */
     onChange?: () => void;
+    /** Left out while the shop is too new to have records. */
+    onRecords?: () => void;
 }) {
     const { t } = useLanguage();
     const dir = useTextDir();
@@ -47,13 +51,15 @@ export function GoalBand({ day, goal, hour, onChange }: {
                     <div className="flex h-9 items-center gap-3">
                         <p dir={dir} className="text-[15px] font-semibold">{t("goals.today")}</p>
                         {onChange && (
-                            <button
-                                type="button"
-                                onClick={onChange}
-                                className="inline-flex h-9 items-center gap-1.5 rounded-full bg-white/15 px-3.5 text-[14px] font-semibold hover:bg-white/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-                            >
+                            <button type="button" onClick={onChange} className={BAND_BUTTON}>
                                 <Pencil className="size-3.5" aria-hidden="true" />
                                 <span dir={dir}>{t("goals.change")}</span>
+                            </button>
+                        )}
+                        {onRecords && (
+                            <button type="button" onClick={onRecords} data-testid="records-open" className={BAND_BUTTON}>
+                                <Trophy className="size-3.5" aria-hidden="true" />
+                                <span dir={dir}>{t("records.title")}</span>
                             </button>
                         )}
                     </div>

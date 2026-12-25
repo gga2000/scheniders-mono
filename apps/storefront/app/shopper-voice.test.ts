@@ -54,6 +54,7 @@ const FORMS = [
   "sticky_cta_bar.strings.ts",
   // The piece counts the cart, the sticky bar and the tracker print.
   "helpers/format.ts",
+  "helpers/road-notice.tsx",
   "checkout_form.client.tsx",
   "checkout_order_summary.client.tsx",
   "pdp_direct_order.client.tsx",
@@ -70,6 +71,11 @@ const FORMS = [
   "post_purchase_offer/deal-strings.ts",
   "post_purchase_offer/deal-copy.ts",
   "product_reviews.client.tsx",
+  // The parts that help a shopper find a product and ask about it.
+  "helpers/finding-strings.ts",
+  "ad_products.tsx",
+  "seen_lately.tsx",
+  "product_questions.tsx",
   // The return-window label of the checkout's pills and the order box.
   "helpers/promise-settings.ts",
   // The sections the contact, FAQ and thank-you pages are filled with.

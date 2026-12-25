@@ -12,6 +12,9 @@ const STEP_ICONS = ["receipt_long", "check_circle", "local_shipping", "home"] as
 /** Where each stage stands on the way; a closed or returning order has no way left to show. */
 const STEP: Partial<Record<OrderPageOrder["stage"], number>> = { placed: 0, awaiting_confirmation: 0, no_response: 0, confirmed: 1, shipped: 2, delivered: 3 };
 
+/** Still on its way to the shopper, so when it lands is still news. */
+export const stillComing = (stage: OrderPageOrder["stage"]): boolean => STEP[stage] !== undefined && stage !== "delivered";
+
 /** The order's way to the door: four stops on one line, the one it is at in the store's own colour. */
 export function Journey({ stage, locale, t }: { stage: OrderPageOrder["stage"]; locale: LocaleCode; t: Say }) {
   const at = STEP[stage];

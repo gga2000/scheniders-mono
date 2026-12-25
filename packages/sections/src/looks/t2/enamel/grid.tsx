@@ -2,6 +2,7 @@
 // and its price hangs from the shelf's edge on a small plate.
 
 import type { LookCardProps, LookGrid } from "../../types";
+import { CardClip } from "../../../helpers/clip-mark";
 import { formatPrice, formatPriceParts, formatPercent } from "../../../helpers/format";
 import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
@@ -26,6 +27,7 @@ function EnamelCard({ product, locale, priority, lowStockThreshold }: LookCardPr
           sizes="(max-width:1024px) 45vw, 22vw"
           className={cn("en-stand object-bottom transition-transform duration-300 motion-reduce:transition-none", own ? "group-hover:scale-105" : "group-hover:-translate-y-1", f.soldOut && "opacity-45 grayscale")}
         />
+        <CardClip product={product} locale={locale} />
       </div>
       <div className="h-3 bg-bk-surface-alt shadow-[0_5px_7px_-2px_rgb(0_0_0/0.22)]" aria-hidden="true" />
       <p className="en-plate relative z-[1] mx-auto -mt-1.5 whitespace-nowrap px-5 py-2 font-bk-display text-[19px] font-bold leading-[1.35] tabular-nums text-bk-primary lg:px-7 lg:text-[26px]">
