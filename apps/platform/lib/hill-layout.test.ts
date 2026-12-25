@@ -108,4 +108,28 @@ describe("layoutHill", () => {
             expect(y(500)).toBe(y(900));
         });
     });
+
+    describe("in a strip too low for words", () => {
+        const pill = (width: number, from: number) => layoutHill(days([0, 2, 5, 3]), width, 56, [3], { strip: { from } });
+
+        it("starts where the words over it end, and fills the rest", () => {
+            const { points } = pill(365, 200);
+            expect(points[0].x).toBe(200);
+            expect(points[3].x).toBe(365 - 26);
+            // Flat ground under the words: the first point stands as low as the hill goes.
+            expect(points[0].y).toBe(Math.max(...points.map((p) => p.y)));
+            expect(Math.min(...points.map((p) => p.y))).toBeGreaterThan(9);
+        });
+
+        it("says nothing on the hill, not even the point asked for", () => {
+            const { points, dotted } = pill(365, 200);
+            expect(points.some((p) => p.named)).toBe(false);
+            expect(dotted).toBe(false);
+        });
+
+        it("never runs backwards where the words leave no room", () => {
+            const { points } = pill(220, 210);
+            expect(points.every((p, i) => i === 0 || p.x >= points[i - 1].x)).toBe(true);
+        });
+    });
 });

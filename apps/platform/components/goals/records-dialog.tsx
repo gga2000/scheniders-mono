@@ -34,7 +34,7 @@ export function RecordsDialog({ records, today, onClose }: { records: ShopRecord
 
     return (
         <Dialog open onOpenChange={(open) => !open && onClose()}>
-            <DialogContent data-testid="records-dialog" className={cn("md:max-w-[1120px]", balooArabic.variable, balooDigits.variable)}>
+            <DialogContent data-testid="records-dialog" className={cn("own-colours md:max-w-[1120px]", balooArabic.variable, balooDigits.variable)}>
                 <div className="flex items-center justify-between gap-4 pr-12">
                     <div className="text-left" dir={dir}>
                         <DialogTitle className={cn("text-[34px] font-bold leading-tight text-foreground", NUMBER_FACE)}>{t("records.title")}</DialogTitle>
