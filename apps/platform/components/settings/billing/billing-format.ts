@@ -15,14 +15,14 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 /**
  * Baghdad calendar days from today to the trial's last day: 0 when it ends
  * today, 1 when it ends tomorrow. Rounding hours up made a trial ending at
- * 18:00 today read "ends tomorrow". The banner, the top-bar chip and the plan
- * card all count with this.
+ * 18:00 today read "ends tomorrow". Every trial line in the app
+ * counts with this.
  */
-export function trialCalendarDaysLeft(trialEndsAt: string | null): number | null {
+export function trialCalendarDaysLeft(trialEndsAt: string | null, now: number = Date.now()): number | null {
     if (!trialEndsAt) return null;
     const end = Date.parse(trialEndsAt);
     if (Number.isNaN(end)) return null;
-    return Math.round((Date.parse(baghdadDayKey(end)) - Date.parse(baghdadDayKey())) / DAY_MS);
+    return Math.round((Date.parse(baghdadDayKey(end)) - Date.parse(baghdadDayKey(now))) / DAY_MS);
 }
 
 /** Whether `iso` is already past. */
