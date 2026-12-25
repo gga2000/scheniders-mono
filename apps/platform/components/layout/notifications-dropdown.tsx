@@ -112,8 +112,10 @@ export function NotificationsDropdown({ onOpenChange, ownsTitleBadge = false }: 
                 align="end"
                 className={cn(
                     "p-0 overflow-hidden bg-[var(--card-bg)] border-[var(--card-border)] shadow-xl",
-                    // A desktop popover; on a phone the feed gets the whole screen.
-                    "max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:top-14 max-sm:w-screen max-sm:max-w-none max-sm:rounded-none max-sm:rounded-t-2xl",
+                    // A desktop popover; on a phone the feed gets the screen's width and
+                    // everything under the bell. Not `fixed`: the popover's wrapper is moved
+                    // with a transform, so "fixed" is measured from it and the panel was 2px high.
+                    "max-sm:h-(--radix-popover-content-available-height) max-sm:w-screen max-sm:max-w-none max-sm:rounded-none max-sm:rounded-t-2xl",
                     "sm:w-[480px] sm:rounded-2xl",
                 )}
                 style={{ zIndex: "var(--z-header-overlay)" }}
