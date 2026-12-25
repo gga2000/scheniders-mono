@@ -1028,8 +1028,7 @@ export function WhatsAppButton({
         backgroundColor: solid
           ? "var(--bk-success, #7cf0bd)"
           : "var(--bk-surface, #ffffff)",
-        // A deep green needs the light text, not the shop's dark ink.
-        color: solid ? "var(--bk-ink-on-success, var(--bk-ink, #1a1a1a))" : "var(--bk-ink, #1a1a1a)",
+        color: "var(--bk-ink, #1a1a1a)",
         border: `var(--bk-border-thickness, 3px) solid ${
           solid ? "var(--bk-success, #7cf0bd)" : "var(--bk-ink, #1a1a1a)"
         }`,

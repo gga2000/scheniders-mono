@@ -1,4 +1,5 @@
 import { ORDER, ORDER_SHEET, RTL } from "../shell/base.styles";
+import { SHELVES } from "../shell/finding.styles";
 import { PDP, photoToEdge } from "../shell/product-page.styles";
 
 // The product page serves the sweet on its plate; the forms are plain and
@@ -7,7 +8,9 @@ import { PDP, photoToEdge } from "../shell/product-page.styles";
 const S = "[data-store-root]:has(.t4s-head)";
 
 export const SINIYA_SKIN_CSS = `
-${S}{--t4-head:800}
+${S}{--t4-head:800;--t4-corner:50%}
+${S} ${SHELVES} li>a>span{text-align:center}
+${S} ${SHELVES} li .tabular-nums{justify-content:center}
 ${S} [data-brand-story=plain]>div:has(>img){aspect-ratio:1;border-radius:50%!important;box-shadow:0 2.2rem 2.6rem -1.8rem color-mix(in srgb,var(--bk-ink) 70%,transparent)}
 ${S} [data-brand-story=plain]>div:has(>img)>img{scale:1.045}
 ${S} .bento-card,${S} [data-section-type] :is(button,select){border-color:transparent!important}

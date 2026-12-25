@@ -269,7 +269,7 @@ export function SchneidersProductCard({
             className="mt-2 inline-flex w-full items-center justify-center gap-2 px-3 py-2 text-xs font-display font-black uppercase tracking-wide"
             style={{
               backgroundColor: "var(--bk-success, #7cf0bd)",
-              color: "var(--bk-ink-on-success, var(--bk-ink, #1a1a1a))",
+              color: "var(--bk-ink, #1a1a1a)",
               border:
                 "var(--bk-border-thickness, 3px) solid var(--bk-ink, #1a1a1a)",
               borderRadius: "var(--bk-radius-pill, 9999px)",

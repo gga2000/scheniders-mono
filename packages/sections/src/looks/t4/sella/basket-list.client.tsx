@@ -1,10 +1,11 @@
 "use client";
 
-import { useId, useMemo, useState } from "react";
+import { useId, useMemo, useRef, useState } from "react";
 import type { LocaleCode } from "@scheniders/shared";
 import { formatPrice } from "../../../helpers/format";
 import { MaterialIcon } from "../../../helpers/primitives";
 import { readsRtl } from "../../../helpers/reading";
+import { useEarlyFormInput } from "../../../helpers/use-early-form-input";
 import { cn } from "../../../helpers/utils";
 import { LookStyle } from "../shell/look-style";
 import { Photo } from "../shell/photo";
@@ -39,7 +40,11 @@ export function BasketListClient({
   const [draft, setDraft] = useState("");
   const [added, setAdded] = useState(false);
   const inputId = useId();
+  const formRef = useRef<HTMLFormElement>(null);
   const addAll = useAddAll();
+  // The first thing on the page: a line written on a slow phone, before the
+  // page is ready, still lands on the paper.
+  useEarlyFormInput(formRef);
 
   const rows = useMemo(
     () => lines.map((line) => ({ line, item: matchLine(line, items), qty: amountIn(line) })),
@@ -103,6 +108,7 @@ export function BasketListClient({
             </ul>
           )}
           <form
+            ref={formRef}
             className="t4bl-new"
             onSubmit={(e) => {
               e.preventDefault();

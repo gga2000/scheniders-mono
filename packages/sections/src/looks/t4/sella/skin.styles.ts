@@ -53,7 +53,7 @@ ${S} [data-section-type=checkout_form] fieldset>div{background:none;border:2px s
 `;
 
 export const SELLA_SKIN_CSS = `
-${S}{--t4-head:900;--bk-radius-input:1.55rem!important;--bk-radius-card:1.9rem!important}
+${S}{--t4-head:900;--t4-corner:1.35rem;--bk-radius-input:1.55rem!important;--bk-radius-card:1.9rem!important}
 ${S} [data-section-type=site_header]{background:none!important}
 ${S} .bento-card,${S} main button{box-shadow:none!important}
 ${S} [data-lazy]:has(>[data-section-type=dish_basket]){content-visibility:visible!important}

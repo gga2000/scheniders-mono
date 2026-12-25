@@ -1,4 +1,5 @@
 import { ORDER_SHEET, RTL } from "../shell/base.styles";
+import { QUESTION_FORM } from "../shell/finding.styles";
 import { PDP, photoToEdge } from "../shell/product-page.styles";
 import { INK, SHEET } from "./tones";
 
@@ -31,6 +32,7 @@ ${S} [data-catalog-sort]{border-inline-end-width:.8rem!important}
 const LINES = `${S} [data-section-type=cart_line_items]`;
 const SUMS = `${S} :is([data-receipt-soft],[data-recap-style]>div:last-child,[data-section-type=checkout_order_summary] .rounded-bk-card)`;
 const FORM = `${S} [data-section-type=checkout_form]`;
+const PANELS = `:is(${S}${ORDER_SHEET},${S} ${QUESTION_FORM})`;
 const CART_CSS = `
 ${LINES} ul{border:0;background:none;padding-inline:0}
 ${LINES} li>div{gap:1rem;padding-block:1rem}
@@ -59,16 +61,16 @@ ${FORM} form label>span{font-size:.9375rem}
 ${FORM} fieldset>div{background:none;border:2px solid var(--bk-ink)!important}
 ${S} [data-section-type=order_tracker] input{${SHEET}}
 ${S} [data-self-confirm]{${SHEET};border:0;background:var(--bk-surface)}
-${S}${ORDER_SHEET}{${SHEET};background:var(--bk-surface)}
-${S}${ORDER_SHEET} :is(input,select,textarea){background-color:var(--bk-surface-alt);border-color:transparent}
-${S}${ORDER_SHEET} textarea{border-radius:1.6rem}
+${PANELS}{${SHEET};--t4-form:var(--bk-surface);--t4-field:var(--bk-surface-alt);--t4-field-line:transparent;background:var(--bk-surface)}
+${PANELS} :is(input,select,textarea){border-color:transparent}
+${PANELS} textarea{border-radius:1.6rem!important}
 ${S} [data-section-type=trust_strip] li{background:none;padding-inline:.25rem}
 ${S} [data-section-type=trust_strip] li span{font-size:.9375rem}
 ${S} [data-section-type=trust_strip] li [aria-hidden]{font-size:1.5rem;color:var(--bk-primary)}
 `;
 
 export const DAFTAR_SKIN_CSS = `
-${S}{--t4-head:900;--t4n-blue:var(--bk-surface);--t4n-gold:var(--bk-primary)}
+${S}{--t4-head:900;--t4-corner:.9rem;--t4n-blue:var(--bk-surface);--t4n-gold:var(--bk-primary)}
 ${S} .bento-card,${S} main button{box-shadow:none!important}
 ${LIST_CSS}${CART_CSS}${S} [data-brand-story=plain]>div:has(>img){border-radius:1.5rem!important}
 ${S} [data-section-type=pdp_gallery] section{padding:0}

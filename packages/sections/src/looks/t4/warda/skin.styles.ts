@@ -7,7 +7,9 @@ import { PDP } from "../shell/product-page.styles";
 const S = "[data-store-root]:has(.t4w-head)";
 
 export const WARDA_SKIN_CSS = `
-${S}{--t4-head:700;font-variant-numeric:lining-nums}
+${S}{--t4-head:700}
+${S},${S} :is(button,input,select,textarea){font-variant-numeric:lining-nums}
+${S} .tabular-nums{font-variant-numeric:lining-nums tabular-nums}
 ${S} [data-brand-story=plain]>div:has(>img){aspect-ratio:1;background:none;overflow:visible}
 ${S} [data-brand-story=plain]>div:has(>img)>img{object-fit:contain;filter:drop-shadow(0 1.4rem 1.2rem color-mix(in srgb,var(--bk-ink) 32%,transparent))}
 ${S}{--t4-photo:.75}

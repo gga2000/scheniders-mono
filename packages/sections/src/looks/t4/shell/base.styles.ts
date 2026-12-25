@@ -9,6 +9,9 @@ export const ORDER = ">main>[data-order-page]";
 export const ORDER_SHEET = `${ORDER}~dialog`;
 const STEP = "[data-section-type=order_tracker] ol>li";
 const CART_LINE = "[data-section-type=cart_line_items] li>div:has(>div>[data-cart-line-name])";
+/** Whatever is filled with the shop's green: the WhatsApp button, a step the
+ *  parcel has passed. The server writes an inline style without the space. */
+const ON_GREEN = ':is([style*="background-color:var(--bk-success"],[style*="background-color: var(--bk-success"])';
 
 // `data-own-focus`: the line or box around that field lights up instead.
 // The body grows by a floating bar's height and is not the shop's colour, so
@@ -32,6 +35,8 @@ const CART_LINE = "[data-section-type=cart_line_items] li>div:has(>div>[data-car
 // the look likes (`--t4-foot`), as long as its longest word fits.
 // The steps of a parcel on its way read from the page's own side, their discs
 // in one line, and a step still to come is an empty ring.
+// The green of these looks is deep, and the shop's dark ink can't be read on
+// it, so a label there takes the ink only while it reads.
 // The small things a browser would otherwise draw its own way, in the
 // shop's colours, and lists that hold only links: without isolation such a
 // line has no letter of its own to take its side from and goes left.
@@ -63,6 +68,7 @@ ${T4_ROOT}${RTL} ${STEP}{flex-direction:row-reverse}
 ${T4_ROOT}${RTL} ${STEP}>[aria-hidden]{left:auto!important;right:18px}
 ${T4_ROOT} ${STEP}[aria-current]>.z-10{margin-inline:-4px}
 ${T4_ROOT} ${STEP}>.z-10:has(+.text-bk-ink-faint){color:transparent!important;border-color:var(--bk-ink-faint)!important}
+${T4_ROOT} ${ON_GREEN}{color:var(--bk-ink-on-success)!important}
 ${T4_ROOT} [data-brand-story=plain] p{font-size:1.1875rem;line-height:1.95;color:var(--bk-ink)}
 @media (min-width:900px){${T4_ROOT} [data-brand-story=plain]{max-width:72rem;column-gap:5rem;padding-block:3.5rem}${T4_ROOT} [data-section-type=faq_contact_split] section{max-width:56rem;padding-block:4.5rem}}
 @media (max-width:359px){
@@ -75,7 +81,7 @@ ${T4_ROOT} [data-t4-price] bdi{white-space:nowrap}
 .t4-bar-name,.t4-foot-name{unicode-bidi:plaintext}
 .t4-bar-name{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;white-space:normal;overflow-wrap:anywhere;text-wrap:balance;padding-block:.15em;font-size:min(1em,max(1rem,calc((100vw - var(--t4-bar))/(var(--ems)*var(--t4-face,1)))))}
 .t4-foot-name{--t4-wide:min(100vw - 2.5rem,78rem);font-size:min(var(--t4-foot),calc(var(--t4-wide)/(var(--word)*1.06)),max(2rem,calc(var(--t4-wide)*2.7/var(--ems))))}
-${T4_ROOT}${ORDER_SHEET} :is(input,select,textarea){background-color:color-mix(in srgb,var(--bk-surface) 18%,white)}
+${T4_ROOT}${ORDER_SHEET} :is(input,select,textarea){background-color:var(--t4-field,color-mix(in srgb,var(--bk-surface) 18%,white))}
 ${T4_ROOT} footer :is(li,li>a){unicode-bidi:isolate}
 ${T4_ROOT} [data-section-type=order_confirmation] [data-i18n-field=eyebrow_i18n]{margin-top:1rem}
 ${T4_ROOT} [data-section-type=order_confirmation] h1{font-weight:var(--t4-head,800);font-size:clamp(2.2rem,10vw,3.4rem);line-height:1.3}

@@ -927,11 +927,7 @@ export function OrderStatusPanel({
                       : reached
                         ? "var(--bk-success, #7cf0bd)"
                         : "var(--bk-surface, #ffffff)",
-                    color: isCurrent
-                      ? "var(--bk-on-primary, #ffffff)"
-                      : reached
-                        ? "var(--bk-ink-on-success, var(--bk-ink, #1a1a1a))"
-                        : "var(--bk-ink, #1a1a1a)",
+                    color: isCurrent ? "var(--bk-on-primary, #ffffff)" : "var(--bk-ink, #1a1a1a)",
                     border: INK_BORDER,
                     borderRadius: "var(--bk-radius-pill, 9999px)",
                     boxShadow: isCurrent
