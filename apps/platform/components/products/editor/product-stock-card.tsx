@@ -3,37 +3,12 @@
 import { useRef, useState } from "react";
 import { AlertTriangle, Bell, Minus, Plus } from "lucide-react";
 import type { ProductEditorFormData } from "@/hooks/use-product-editor";
+import { AmountInput } from "@/components/products/amount-input";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { parseStorefrontStock } from "@/lib/storefront-stock";
 import { cn, parseWholeNumber } from "@/lib/utils";
 import { CardTitle, EditCue, editorCard, fieldBox, fieldLabel } from "./editor-card";
-import { amountOf, productSoldBy, stepsFor } from "@scheniders/shared";
-
-/**
- * A count typed as an amount (1.5 kg) for a product sold by the kilo: the
- * text stays as typed while the box is in use («1.» must not snap to «1»),
- * and every change stores whole steps.
- */
-function AmountInput({ steps, step, onSteps, ...rest }: { steps: number; step: number; onSteps: (steps: number) => void } & Omit<React.InputHTMLAttributes<HTMLInputElement>, "value" | "onChange" | "type">) {
-    const [text, setText] = useState<string | null>(null);
-    const shown = steps === 0 ? "" : String(amountOf(steps, step));
-    return (
-        <input
-            {...rest}
-            type="text"
-            inputMode="decimal"
-            value={text ?? shown}
-            onFocus={() => setText(shown)}
-            onBlur={() => setText(null)}
-            onChange={(e) => {
-                const raw = e.target.value.replace(",", ".").replace(/[^0-9.]/g, "");
-                setText(raw);
-                const n = Number(raw);
-                if (raw === "" || Number.isFinite(n)) onSteps(raw === "" ? 0 : stepsFor(n, step));
-            }}
-        />
-    );
-}
+import { amountOf, productSoldBy } from "@scheniders/shared";
 
 /**
  * Units on the shelf. A product sold in sizes keeps its stock on its sizes
