@@ -8,8 +8,9 @@
 //
 // Real only: the pieces are the store's own products that can be bought
 // today, the total is the plain sum of their prices, and a size is only
-// offered when a real variant has it. Two products make two strips, one
-// product one plate, none renders nothing.
+// offered when a real variant has it. Two or three products stand together
+// as one picture with nothing to swipe, one product is one plate, and none
+// renders nothing.
 // =====================================================================
 
 import { z } from "zod";

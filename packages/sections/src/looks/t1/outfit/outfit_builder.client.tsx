@@ -34,7 +34,12 @@ function spring(t: number): number {
 }
 const SPRING_SECONDS = 1.15;
 
-function Plate({ piece, focus, first = false, near = false }: { piece: Piece; focus: string; first?: boolean; near?: boolean }) {
+/** What a plate fills on a computer and on a phone, for the photo's file. */
+const SWIPED = "(min-width: 1024px) 26vw, 72vw";
+const WHOLE = "(min-width: 1024px) 50vw, 100vw";
+const HALF = "(min-width: 1024px) 24vw, 50vw";
+
+function Plate({ piece, focus, sizes, first = false, near = false }: { piece: Piece; focus: string; sizes: string; first?: boolean; near?: boolean }) {
   return (
     <Image
       src={piece.image}
@@ -43,7 +48,7 @@ function Plate({ piece, focus, first = false, near = false }: { piece: Piece; fo
       loading={first || near ? "eager" : "lazy"}
       fetchPriority={first ? "high" : undefined}
       draggable={false}
-      sizes="(min-width: 1024px) 26vw, 72vw"
+      sizes={sizes}
       unoptimized={!isOptimizableImageHost(piece.image)}
       className="object-cover"
       style={{ objectPosition: focus }}
@@ -76,7 +81,12 @@ export function OutfitBuilderClient({
   const ratios = figure ? FIGURE : (RATIOS[strips.length] ?? RATIOS[3]);
   const focus = FOCUS[strips.length] ?? FOCUS[3];
   const chosen = strips.map((list, i) => list[picks[i] ?? 0] ?? list[0]);
-  const canShuffle = showShuffle && strips.some((s) => s.length > 1);
+  const still = strips.every((list) => list.length < 2);
+  // Two or three photos and nothing to swipe: they fill the space together,
+  // the first one large, instead of standing in rows with empty sides.
+  const set = still && !figure && strips.length > 1;
+  const sizesOf = (row: number) => (!still || figure ? SWIPED : strips.length > 2 && row > 0 ? HALF : WHOLE);
+  const canShuffle = showShuffle && !still;
 
   // Pieces further along a strip load once the first screen is done, so a
   // fast swipe or a shuffle never travels over an empty plate.
@@ -180,7 +190,8 @@ export function OutfitBuilderClient({
     <section
       data-outfit-builder={strips.length}
       data-figure={figure || undefined}
-      data-still={strips.every((s) => s.length < 2) || undefined}
+      data-still={still || undefined}
+      data-set={set ? strips.length : undefined}
       aria-label={heading || addLabel}
       className={cn("t1o-builder", rtl ? "[direction:rtl]" : "[direction:ltr]")}
       style={vars}
@@ -193,6 +204,7 @@ export function OutfitBuilderClient({
       {strips.map((list, row) => {
         const many = list.length > 1;
         const place = { "--row": row + 1, "--r": ratios[row] } as CSSProperties;
+        const plate = { focus: set ? "50% 25%" : focus[row], sizes: sizesOf(row) };
         // Outside the ends stand the pieces from the other end, so the
         // strip never shows an empty side. Pictures only: a tap goes there.
         const ghost = (side: "before" | "after") => {
@@ -204,7 +216,7 @@ export function OutfitBuilderClient({
                   const n = (i + list.length) % list.length;
                   return (
                     <span key={i} className="t1o-plate t1o-ghost" onClick={() => go(row, n)}>
-                      <Plate piece={list[n]} focus={focus[row]} near={near} />
+                      <Plate piece={list[n]} {...plate} near={near} />
                     </span>
                   );
                 })}
@@ -236,7 +248,7 @@ export function OutfitBuilderClient({
                 onClick={bring(row, at)}
                 className="t1o-plate t1o-live"
               >
-                <Plate piece={p} focus={focus[row]} first={lead && at === 0} near={near} />
+                <Plate piece={p} {...plate} first={lead && at === 0} near={near} />
               </StoreLink>
             ))}
             {ghost("after")}

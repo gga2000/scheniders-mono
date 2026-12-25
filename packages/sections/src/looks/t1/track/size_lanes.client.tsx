@@ -87,36 +87,38 @@ function Runner({
 }) {
   return (
     <li className="tk-item" style={{ "--i": order } as CSSProperties}>
-      <StoreLink href={product.href} className="tk-photo" data-cut={isCutOut(product.image) || undefined} aria-label={product.name}>
-        {product.image && (
-          <Image
-            src={product.image}
-            alt=""
-            fill
-            priority={lead}
-            loading={lead ? undefined : "lazy"}
-            sizes={sizes}
-            unoptimized={!isOptimizableImageHost(product.image)}
-            className="object-cover"
-          />
-        )}
-      </StoreLink>
-      <div className="tk-info">
-        <StoreLink href={product.href} className="tk-name" tabIndex={-1} data-i18n-field>
-          {product.name}
+      <div className="tk-piece">
+        <StoreLink href={product.href} className="tk-photo" data-cut={isCutOut(product.image) || undefined} aria-label={product.name}>
+          {product.image && (
+            <Image
+              src={product.image}
+              alt=""
+              fill
+              priority={lead}
+              loading={lead ? undefined : "lazy"}
+              sizes={sizes}
+              unoptimized={!isOptimizableImageHost(product.image)}
+              className="object-cover"
+            />
+          )}
         </StoreLink>
-        <bdi className="tk-price">{product.price}</bdi>
-        {product.sizes.length > 0 && (
-          <ul className="tk-sizes" aria-label={trackString("sizes", locale)}>
-            {product.sizes.map((s) => (
-              <li key={s.label} data-tk-size={s.label} data-tk-stock={s.available ? "in" : "out"}>
-                <bdi>{s.label}</bdi>
-                {!s.available && <span className="sr-only"> {trackString("size_out", locale)}</span>}
-              </li>
-            ))}
-          </ul>
-        )}
-        {open && <AddButton product={product} locale={locale} />}
+        <div className="tk-info">
+          <StoreLink href={product.href} className="tk-name" tabIndex={-1} data-i18n-field>
+            {product.name}
+          </StoreLink>
+          <bdi className="tk-price">{product.price}</bdi>
+          {product.sizes.length > 0 && (
+            <ul className="tk-sizes" aria-label={trackString("sizes", locale)}>
+              {product.sizes.map((s) => (
+                <li key={s.label} data-tk-size={s.label} data-tk-stock={s.available ? "in" : "out"}>
+                  <bdi>{s.label}</bdi>
+                  {!s.available && <span className="sr-only"> {trackString("size_out", locale)}</span>}
+                </li>
+              ))}
+            </ul>
+          )}
+          {open && <AddButton product={product} locale={locale} />}
+        </div>
       </div>
     </li>
   );
@@ -213,7 +215,13 @@ export function SizeLanesClient({
             </>
           );
           return (
-            <li key={lane.key} className="tk-lane" data-open={open || undefined} data-mine={mine || undefined} style={{ "--row": row } as CSSProperties}>
+            <li
+              key={lane.key}
+              className="tk-lane"
+              data-open={open || undefined}
+              data-mine={mine || undefined}
+              style={{ "--row": row } as CSSProperties}
+            >
               {solo ? (
                 <div className="tk-num" aria-hidden="true">
                   {face}
@@ -239,7 +247,7 @@ export function SizeLanesClient({
                     order={i}
                     lead={row === 0 && i === 0}
                     open={open}
-                    sizes={solo ? "(min-width: 1024px) 460px, 75vw" : "(min-width: 1024px) 380px, 60vw"}
+                    sizes={solo || lane.products.length < 3 ? "(min-width: 1024px) 480px, 75vw" : "(min-width: 1024px) 400px, 60vw"}
                   />
                 ))}
               </ul>

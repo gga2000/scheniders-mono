@@ -1,11 +1,13 @@
 // =====================================================================
 // Which products stand in which strip of the outfit
 // =====================================================================
-// The merchant may point each strip at a category. A strip left empty is
-// matched by the category's own name (tops, bottoms, shoes in the three
-// languages) when every strip finds one; otherwise the products are shared
-// out in the merchant's order, one run per strip. Only pieces with a photo
-// that can be bought today stand in the outfit. Pure, tested on its own.
+// The merchant may point each strip at a category. Strips left empty look
+// for one by its own name (tops, bottoms, shoes in the three languages), and
+// two that find theirs are already an outfit: a third with nothing to show
+// is not drawn. Otherwise the products are shared out in the merchant's
+// order, one run per strip, in as many strips as have something to swipe.
+// Only pieces with a photo that can be bought today stand in the outfit.
+// Pure, tested on its own.
 // =====================================================================
 
 import type { Category, Product } from "../../../types";
@@ -62,6 +64,21 @@ function shareOut<T>(list: readonly T[], parts: number): T[][] {
   return out;
 }
 
+/** Strips worth drawing for `n` products: two or more in each, so none stands
+ *  alone in a row that swipes. Three or fewer stand together, one in each. */
+const stripsFor = (n: number): number => (n > MAX_STRIPS ? Math.min(MAX_STRIPS, Math.floor(n / 2)) : n);
+
+/** The category each kind of piece is kept in, found by name: top to bottom,
+ *  none used twice, and only with enough in it to fill its strip. */
+function namedCategories(categories: readonly Category[], strips: number, holds: (c: Category) => boolean): Category[] {
+  const found: Category[] = [];
+  for (const name of NAMES.slice(0, strips)) {
+    const c = categories.find((x) => !found.includes(x) && name.test(`${x.name} ${x.name_en ?? ""}`) && holds(x));
+    if (c) found.push(c);
+  }
+  return found;
+}
+
 export function resolveStrips(
   choices: readonly StripChoice[],
   data: { products: readonly Product[]; categories: readonly Category[]; membership?: Record<string, string[]>; first?: Product },
@@ -73,15 +90,17 @@ export function resolveStrips(
     pieces.filter((p) => p.categoryIds.includes(c.id) || data.membership?.[c.id]?.includes(p.id) === true);
 
   const strips = choices.slice(0, MAX_STRIPS);
-  let categories = strips.map((s) => data.categories.find((c) => c.slug === s.category_slug && s.category_slug));
-  if (categories.every((c) => !c)) {
-    const named = strips.map((_, i) => data.categories.find((c) => NAMES[i].test(`${c.name} ${c.name_en ?? ""}`) && inCategory(c).length > 0));
-    if (named.every(Boolean)) categories = named;
+  let categories: (Category | undefined)[] = strips.map((s) => data.categories.find((c) => c.slug === s.category_slug && s.category_slug));
+  const untouched = categories.every((c) => !c);
+  if (untouched) {
+    const least = pieces.length > MAX_STRIPS ? 2 : 1;
+    const named = namedCategories(data.categories, strips.length, (c) => inCategory(c).length >= least);
+    if (named.length >= Math.min(2, strips.length)) categories = named;
   }
   const chosen = categories.map((c) => (c ? inCategory(c) : null));
   const taken = new Set(chosen.flatMap((list) => (list ?? []).map((p) => p.id)));
   const rest = pieces.filter((p) => !taken.has(p.id));
-  const free = Math.min(chosen.filter((c) => c === null).length, rest.length);
+  const free = Math.min(chosen.filter((c) => c === null).length, untouched ? stripsFor(rest.length) : rest.length);
   // The product being viewed leads its own strip, so it must not also move
   // the runs: they are cut from the merchant's order.
   const cut = data.first ? [...rest].sort((a, b) => ordered.findIndex((p) => p.id === a.id) - ordered.findIndex((p) => p.id === b.id)) : rest;

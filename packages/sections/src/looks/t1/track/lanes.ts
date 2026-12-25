@@ -1,12 +1,13 @@
 // =====================================================================
 // Track look — which lanes the opening section draws
 // =====================================================================
-// Pure. A lane is a real size with the products a shopper can order in it
-// today. A shop sells more sizes than a screen holds, so the lanes shown
-// first are the ones with the most to buy, shared between shoes (numbers)
-// and clothes (letters); the rest open behind one control. A shop with no
-// sizes gets its categories as lanes, and a shop with neither, or with only
-// a product or two, gets plain numbered lanes.
+// Pure, tested on its own. A lane is a real size with the products a shopper
+// can order in it today; a product saved without a photo waits in the grid
+// below, where its name shows. A shop sells more sizes than a screen holds,
+// so the lanes shown first are the ones with the most to buy, shared between
+// shoes (numbers) and clothes (letters); the rest open behind one control. A
+// shop with no sizes gets its categories as lanes, and a shop with neither,
+// or with only a product or two, gets plain numbered lanes.
 // =====================================================================
 
 import type { Category, Product } from "../../../types";
@@ -85,8 +86,10 @@ export function buildLanes(
   members: Record<string, string[]> | undefined,
   limit: number,
 ): Lanes {
-  const buyable = products.filter((p) => editorialUnitsLeft(p) > 0);
-  const pool = buyable.length > 0 ? buyable : [...products];
+  const pictured = products.filter((p) => p.image_url);
+  const seen = pictured.length > 0 ? pictured : products;
+  const buyable = seen.filter((p) => editorialUnitsLeft(p) > 0);
+  const pool = buyable.length > 0 ? buyable : [...seen];
 
   if (pool.length > SOLO_MAX) {
     const bySizeLabel = new Map<string, Lane>();
