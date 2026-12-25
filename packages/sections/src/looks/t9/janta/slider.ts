@@ -1,98 +1,134 @@
 // The brass slider and its leather pull. Held, the pull points at the finger
-// and the slider runs after it; let go, the pull swings to rest. Past half way
+// and the slider runs after it; let go, the pull swings to rest. Past `enough`
 // the zip runs open by itself; before that it stays where it was left, as a
 // zip does.
 
-import type { Zip } from "./zip";
+import { quiet } from "../gl";
 
 export interface SliderPlan {
-  /** Highest and lowest the slider goes, css pixels from the top of the stage. */
+  /** Middle of the zip, css pixels from the left of the stage. */
+  middle: number;
+  /** The slider's places, down the stage: closed; let go here it runs on; the
+   *  inside can be used; out of the picture. */
   top: number;
-  bottom: number;
+  enough: number;
+  seen: number;
+  gone: number;
   /** Where the pull hangs from: below the slider's own place. */
   hangs: number;
   /** One tooth, css pixels: the phone ticks as they pass. */
   tooth: number;
 }
 
+/** What the slider opens: told where it is and how wide the sides stand, 0 to 1. */
+export interface Sides {
+  at(y: number, wide: number): void;
+}
+
 export interface Slider {
   grab(x: number, y: number): void;
   drag(x: number, y: number): void;
   drop(): void;
+  /** The pull swings a little: this part moves, take hold of it. */
+  nudge(): void;
   open(): void;
-  shut(): Promise<void>;
+  shut(): void;
+  /** Where it is, for the slider that takes its place. */
+  place(): Place;
   free(): void;
+}
+
+export interface Place {
+  y: number;
+  wide: number;
+  open: boolean;
+  /** The finger that holds it, if one does. */
+  hand: Hand | null;
+}
+
+interface Hand {
+  x: number;
+  y: number;
+  off: number;
 }
 
 type Way = "still" | "held" | "opening" | "shutting";
 
+/** How wide the sides stand over a closed zip. */
+const AJAR = 0.55;
+/** How far the pull swings, in radians. */
+const MOST_TURN = 0.9;
+
 export function zipSlider(
   parts: { carrier: HTMLElement; pull: HTMLElement },
-  /** Middle of the zip, css pixels from the left of the stage. */
-  middle: number,
-  zip: Zip,
   plan: SliderPlan,
-  opened: () => void,
+  sides: Sides,
+  from: Place | null,
+  told: (open: boolean) => void,
 ): Slider {
-  let way: Way = "still";
-  let y = plan.top;
+  let way: Way = from?.hand ? "held" : "still";
+  let open = from?.open ?? false;
+  let y = open ? plan.gone : Math.max(plan.top, from?.y ?? plan.top);
+  let wide = from?.wide ?? AJAR;
   let speed = 0;
   let turn = 0;
   let spin = 0;
-  let wide = 0.55;
   let frame = 0;
   let last = 0;
   let ticked = 0;
-  let told = false;
-  let shutDone: (() => void) | null = null;
-  const hand = { x: 0, y: 0, off: 0 };
+  const hand: Hand = from?.hand ?? { x: 0, y: 0, off: 0 };
 
+  const tell = (now: boolean) => {
+    if (open === now) return;
+    open = now;
+    told(now);
+  };
   const show = () => {
     parts.carrier.style.transform = `translate3d(0,${y.toFixed(2)}px,0)`;
     parts.pull.style.transform = `rotate(${turn.toFixed(4)}rad)`;
-    zip.at(y, wide);
+    sides.at(y, wide);
   };
 
   const move = (dt: number) => {
     const before = speed;
     if (way === "held") {
-      const to = Math.max(plan.top, Math.min(plan.bottom, hand.y - hand.off));
+      const to = Math.max(plan.top, Math.min(plan.gone, hand.y - hand.off));
       speed += ((to - y) * 520 - speed * 40) * dt;
-    } else if (way === "opening") speed += ((plan.bottom - y) * 46 + 620 - speed * 7.5) * dt;
+    } else if (way === "opening") speed += ((plan.gone - y) * 30 + 620 - speed * 7) * dt;
     else if (way === "shutting") speed += ((plan.top - y) * 60 - 260 - speed * 9) * dt;
     else speed *= Math.exp(-dt * 16);
     y += speed * dt;
-    if (y > plan.bottom) {
-      y = plan.bottom;
+    if (y > plan.gone) {
+      y = plan.gone;
       speed = 0;
-      if (way === "opening") way = "still";
+      way = "still";
     }
     if (y < plan.top) {
       y = plan.top;
       speed = 0;
-      if (way === "shutting") {
-        way = "still";
-        told = false;
-        shutDone?.();
-        shutDone = null;
-      }
+      if (way === "shutting") way = "still";
     }
     // The pull: a short pendulum that also feels the slider start and stop.
     if (way === "held") {
-      const to = Math.atan2(-(hand.x - middle), Math.max(30, hand.y - (y + plan.hangs)));
-      spin += ((Math.max(-0.9, Math.min(0.9, to)) - turn) * 420 - spin * 30) * dt;
+      const to = Math.atan2(-(hand.x - plan.middle), Math.max(30, hand.y - (y + plan.hangs)));
+      spin += ((Math.max(-MOST_TURN, Math.min(MOST_TURN, to)) - turn) * 420 - spin * 30) * dt;
     } else {
-      const jolt = (speed - before) / Math.max(dt, 0.001);
-      spin += (-(58 + jolt * 0.012) * Math.sin(turn) - spin * 1.9 + (way === "still" ? 0 : Math.sin(y * 0.09) * speed * 0.012)) * dt;
+      const jolt = Math.max(-60, Math.min(90, ((speed - before) / Math.max(dt, 0.001)) * 0.012));
+      spin += (-(58 + jolt) * Math.sin(turn) - spin * 1.9 + (way === "still" ? 0 : Math.sin(y * 0.09) * speed * 0.012)) * dt;
     }
     turn += spin * dt;
-    const far = (y - plan.top) / (plan.bottom - plan.top);
-    const to = 0.55 + 0.45 * Math.min(1, Math.max(0, far) * 1.6);
-    wide += (to - wide) * Math.min(1, dt * 9);
-    if (far > 0.985 && !told) {
-      told = true;
-      opened();
+    // It never swings past the leather it hangs on.
+    if (Math.abs(turn) > MOST_TURN) {
+      turn = Math.sign(turn) * MOST_TURN;
+      spin *= -0.3;
     }
+    const far = Math.max(0, (y - plan.top) / (plan.seen - plan.top));
+    wide += (AJAR + (1 - AJAR) * Math.min(1, far * 1.6) - wide) * Math.min(1, dt * 9);
+    if (way !== "shutting" && y >= plan.seen) {
+      if (way === "held") way = "opening";
+      tell(true);
+    }
+    if (open && y <= plan.top) tell(false);
   };
 
   const step = (now: number) => {
@@ -111,10 +147,14 @@ export function zipSlider(
   const wake = () => {
     if (!frame) frame = requestAnimationFrame(step);
   };
-  // It arrives swinging a little: this part moves, take hold of it.
-  spin = 1.7;
+  /** All at once, for a shopper who asked for less movement. */
+  const jump = (now: boolean) => {
+    y = now ? plan.gone : plan.top;
+    wide = now ? 1 : AJAR;
+    show();
+    tell(now);
+  };
   show();
-  wake();
 
   return {
     grab: (x, at) => {
@@ -130,21 +170,27 @@ export function zipSlider(
       wake();
     },
     drop: () => {
-      const far = (y - plan.top) / (plan.bottom - plan.top);
-      way = far > 0.45 && !told ? "opening" : far < 0.08 && told ? "shutting" : "still";
+      if (way !== "held") return;
+      way = y > plan.enough ? "opening" : "still";
+      wake();
+    },
+    nudge: () => {
+      if (way !== "still" || open) return;
+      spin += 1.7;
       wake();
     },
     open: () => {
+      if (quiet()) return jump(true);
       way = "opening";
       spin += 2;
       wake();
     },
-    shut: () =>
-      new Promise((done) => {
-        shutDone = done;
-        way = "shutting";
-        wake();
-      }),
+    shut: () => {
+      if (quiet()) return jump(false);
+      way = "shutting";
+      wake();
+    },
+    place: () => ({ y, wide, open, hand: way === "held" ? hand : null }),
     free: () => cancelAnimationFrame(frame),
   };
 }

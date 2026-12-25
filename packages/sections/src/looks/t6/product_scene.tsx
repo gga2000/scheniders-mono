@@ -28,6 +28,7 @@ import { LowStock, cardLine, say } from "../t3/shared";
 import { RougeSeam } from "../t9/humra/rouge_seam";
 import { EnamelSeam } from "../t9/jidir/enamel_seam";
 import { SatinSeam } from "../t9/qardeela/satin_seam";
+import { ZipSeam } from "../t9/janta/zip_seam";
 import { StrandSeam } from "../t9/khusla/strand_seam";
 import { SceneGallery } from "./product_scene.lazy";
 import { largestType } from "./type-size";
@@ -65,8 +66,9 @@ const TALL = {
  *  two sides share the window and how tall the still photo is. A bike is
  *  longer than it is tall, so its photo stays wide there.
  *  `leading` is the room its title letters need between two lines of Arabic,
- *  `stretch` how much wider they are than the measured ones: Arabic, Latin. */
-const SCENES: Record<Props["scene"], { photo: string; sheet: string; thumb: string; name: string; leading: number; stretch: [number, number]; sides: string; still: string }> = {
+ *  `stretch` how much wider they are than the measured ones: Arabic, Latin.
+ *  `foot` keeps the small photos on a phone clear of a seam over the photo. */
+const SCENES: Record<Props["scene"], { photo: string; sheet: string; thumb: string; name: string; leading: number; stretch: [number, number]; sides: string; still: string; foot?: string }> = {
   tea: { ...TALL, sheet: "rounded-t-[2rem]", thumb: "rounded-2xl", name: "font-black", leading: 1.25, stretch: [1, 1] },
   thread: { ...TALL, sheet: "rounded-t-[2rem]", thumb: "rounded-full", name: "font-extrabold", leading: 1.25, stretch: [0.93, 1.2] },
   garden: { ...TALL, sheet: "rounded-t-[2.5rem]", thumb: "rounded-2xl", name: "font-bold", leading: 1.25, stretch: [0.97, 1.17] },
@@ -75,8 +77,8 @@ const SCENES: Record<Props["scene"], { photo: string; sheet: string; thumb: stri
   rouge: { ...TALL, sheet: "rounded-t-[2rem]", thumb: "rounded-2xl", name: "font-bold", leading: 1.4, stretch: [1.38, 1.32] },
   strand: { ...TALL, sheet: "", thumb: "rounded-full", name: "font-black", leading: 1.3, stretch: [0.95, 1.05] },
   enamel: { ...TALL, sheet: "rounded-t-[2rem]", thumb: "rounded-full", name: "font-extrabold", leading: 1.3, stretch: [1.04, 1.04] },
-  satin: { ...TALL, sheet: "", thumb: "rounded-lg", name: "font-black", leading: 1.25, stretch: [0.98, 1.02] },
-  zip: { ...TALL, sheet: "", thumb: "rounded-xl", name: "font-extrabold", leading: 1.3, stretch: [1.03, 1.11] },
+  satin: { ...TALL, sheet: "", thumb: "rounded-lg", name: "font-black", leading: 1.25, stretch: [0.98, 1.02], foot: "bottom-[6.4rem]" },
+  zip: { ...TALL, sheet: "", thumb: "rounded-xl", name: "font-extrabold", leading: 1.3, stretch: [1.03, 1.11], foot: "bottom-14" },
 };
 
 /** What lies over the edge between the photo and the sheet. It is placed on a
@@ -86,6 +88,7 @@ const SEAMS: Partial<Record<Props["scene"], (props: { product: Product; rtl: boo
   strand: StrandSeam,
   enamel: EnamelSeam,
   satin: SatinSeam,
+  zip: ZipSeam,
 };
 
 /** A name is as large as its letters allow in about two lines, so the long
@@ -136,7 +139,7 @@ function ProductSceneRender({ props, ctx }: { props: Props; ctx: SectionRenderCo
           photoClassName={scene.photo}
           stillClassName={scene.still}
           thumbClassName={scene.thumb}
-          lift={scene.sheet !== ""}
+          footClassName={scene.foot ?? (scene.sheet ? "bottom-12" : "bottom-4")}
           clip={isBuyable(p) ? p.clip : undefined}
           locale={locale}
         />

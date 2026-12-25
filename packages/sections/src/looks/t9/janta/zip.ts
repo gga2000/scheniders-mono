@@ -17,7 +17,20 @@ export interface ZipPlan {
   /** How far each side opens at most, and how soon. */
   opens: number;
   soon: number;
-  word: { y: number; size: number; ink: string };
+  /** Of the word pressed into the leather. */
+  ink: string;
+}
+
+/** The word in its two halves, where the page itself has written them. */
+export interface PressedWord {
+  right: string;
+  left: string;
+  rtl: boolean;
+  /** Letter size, the middle of their line down the stage, and how far each
+   *  half stays from the zip. */
+  size: number;
+  middle: number;
+  hole: number;
 }
 
 /** Facts of the strip photo, in parts of its width: the tape and teeth are the
@@ -35,7 +48,7 @@ export interface Strip {
 export interface Zip {
   /** Where the slider is (css pixels from the top) and how wide it is opened, 0 to 1. */
   at(y: number, wide: number): void;
-  say(word: string, rtl: boolean): void;
+  say(word: PressedWord): void;
   free(): void;
 }
 
@@ -96,7 +109,7 @@ vec4 flap(vec2 p,float side){
   c.rgb*=1.-in_box*ink*clamp(1.-up,0.,1.)*.45;
   // The sun comes from the left and high; a side that bends up turns to or from it.
   float bend=clamp(-k.y,0.,1.)*exp(-max(0.,-q.x)/(u_zip.y*.20));
-  float sun=mix(1.07,.80,smoothstep(-.1,1.05,p.x/u_size.x+(p.y/u_size.y-.5)*.12));
+  vec3 sun=mix(vec3(1.07,1.06,1.),vec3(.93,.83,.62),smoothstep(-.05,1.05,p.x/u_size.x+(p.y/u_size.y-.5)*.12));
   float cloud=texture(u_noise,p/u_size.y*.018).r;
   sun*=.96+cloud*.08;
   sun*=side>0.?1.-bend*.42:1.+bend*.16;
@@ -121,23 +134,30 @@ void main(){
   o=c;
 }`;
 
-/** Where to cut an Arabic word so the zip runs over the stroke that joins two
- *  letters; both halves keep their joined shapes. */
+/** Where to cut a word for the zip to run through it, as [right half, left
+ *  half]: between two words, else over the stroke that joins two Arabic
+ *  letters, so both halves keep their joined shapes. */
 const ENDS_A_JOIN = /[اأإآدذرزژڕوۆؤىةءە\s]/;
+const ARABIC = /[\u0620-\u06d5]/;
 const JOINER = "\u200d";
-export function halves(word: string, wide: (text: string) => number): [string, string] {
-  const letters = [...word];
-  const arabic = (c: string | undefined) => /[\u0620-\u06d5]/.test(c ?? "");
-  const cut = (at: number): [string, string] => {
-    const joined = arabic(letters[at]) && arabic(letters[at - 1]) && !ENDS_A_JOIN.test(letters[at - 1] ?? "") && letters[at] !== "\u0621";
-    const first = letters.slice(0, at).join("");
-    const last = letters.slice(at).join("");
-    return joined ? [first + JOINER, JOINER + last] : [first, last];
+const long = (text: string) => text.replace(JOINER, "").length;
+
+export function halves(text: string): { right: string; left: string; rtl: boolean } {
+  const letters = [...text.trim().replace(/\s+/g, " ")];
+  const cut = (at: number): { first: string; last: string; kind: "space" | "join" | "plain" } => {
+    const [before = "", after = ""] = [letters[at - 1], letters[at]];
+    const [first, last] = [letters.slice(0, at).join("").trim(), letters.slice(at).join("").trim()];
+    if (before === " ") return { first, last, kind: "space" };
+    const joined = ARABIC.test(before) && ARABIC.test(after) && !ENDS_A_JOIN.test(before) && after !== "ء" && !(before === "ل" && /[اأإآ]/.test(after));
+    return joined ? { first: first + JOINER, last: JOINER + last, kind: "join" } : { first, last, kind: "plain" };
   };
   const cuts = letters.slice(1).map((_, i) => cut(i + 1));
-  const joins = cuts.filter(([first]) => first.endsWith(JOINER));
-  const most = ([a, b]: [string, string]) => Math.max(wide(a), wide(b));
-  return (joins.length ? joins : cuts).reduce<[string, string]>((best, c) => (most(c) < most(best) ? c : best), joins[0] ?? cuts[0] ?? [word, ""]);
+  const pick = (["space", "join", "plain"] as const).map((kind) => cuts.filter((c) => c.kind === kind)).find((some) => some.length > 0) ?? [];
+  const most = (c: (typeof cuts)[number]) => Math.max(long(c.first), long(c.last));
+  const best = pick.reduce<(typeof cuts)[number] | undefined>((a, c) => (a && most(a) <= most(c) ? a : c), undefined);
+  const { first, last } = best ?? { first: letters.join(""), last: "" };
+  const rtl = ARABIC.test(text);
+  return rtl ? { right: first, left: last, rtl } : { right: last, left: first, rtl };
 }
 
 export function zipOpening(canvas: HTMLCanvasElement, strip: Strip, plan: ZipPlan, dpr: number): Zip | null {
@@ -152,7 +172,7 @@ export function zipOpening(canvas: HTMLCanvasElement, strip: Strip, plan: ZipPla
   const grain = noise(gl);
   const word = texture(gl, {});
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
-  const ink = Number.parseInt(plan.word.ink.slice(1), 16);
+  const ink = Number.parseInt(plan.ink.slice(1), 16);
   const box = { x: 0, y: 0, w: 1, h: 1 };
   const now = { y: 0, wide: 0 };
   let frame = 0;
@@ -184,37 +204,28 @@ export function zipOpening(canvas: HTMLCanvasElement, strip: Strip, plan: ZipPla
       now.wide = wide;
       wake();
     },
-    say: (text, rtl) => {
+    say: ({ right, left, rtl, size, middle, hole }) => {
       const paper = document.createElement("canvas");
       const pen = paper.getContext("2d");
       if (!pen) return;
-      const font = getComputedStyle(canvas);
-      const hole = plan.strip * strip.tape * 1.02;
-      const size = 200;
-      const set = (px: number) => {
-        pen.font = `${font.fontWeight} ${px}px ${font.fontFamily}`;
-        pen.direction = rtl ? "rtl" : "ltr";
-      };
-      set(size);
-      const [first, last] = halves(text, (t) => pen.measureText(t).width);
-      // Each half fills its own side, up to the size asked for.
-      const wides = [first, last].map((t) => pen.measureText(t).width / size);
-      const room = Math.min(plan.x, plan.w - plan.x) - hole - plan.w * 0.035;
-      const px = Math.min(plan.word.size, room / Math.max(0.1, ...wides));
-      const tall = px * 1.9;
-      paper.width = Math.round(plan.w * dpr);
+      const { fontWeight, fontFamily } = getComputedStyle(canvas);
+      const letters = `${fontWeight} ${size * dpr}px ${fontFamily}`;
+      pen.font = letters;
+      const { fontBoundingBoxAscent: up, fontBoundingBoxDescent: down } = pen.measureText(right);
+      const base = middle + (up - down) / 2 / dpr;
+      const tall = size * 1.9;
+      const top = base - tall * 0.66;
+      paper.width = canvas.width;
       paper.height = Math.round(tall * dpr);
-      set(px * dpr);
-      pen.fillStyle = "#000";
+      pen.font = letters;
+      pen.direction = rtl ? "rtl" : "ltr";
       pen.textBaseline = "alphabetic";
-      const line = tall * 0.66 * dpr;
-      // The half that is read first is on the right in Arabic.
-      const [onRight, onLeft] = rtl ? [first, last] : [last, first];
+      const line = (base - top) * dpr;
       pen.textAlign = "left";
-      pen.fillText(onRight, (plan.x + hole) * dpr, line);
+      pen.fillText(right, (plan.x + hole) * dpr, line);
       pen.textAlign = "right";
-      pen.fillText(onLeft, (plan.x - hole) * dpr, line);
-      Object.assign(box, { x: 0, y: plan.word.y - tall * 0.5, w: plan.w, h: tall });
+      pen.fillText(left, (plan.x - hole) * dpr, line);
+      Object.assign(box, { x: 0, y: top, w: plan.w, h: tall });
       gl.bindTexture(gl.TEXTURE_2D, word);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, paper);
       wake();

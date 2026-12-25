@@ -21,7 +21,7 @@ export function SceneGallery({
   photoClassName,
   stillClassName,
   thumbClassName,
-  lift,
+  footClassName,
   clip,
   locale,
 }: {
@@ -33,8 +33,9 @@ export function SceneGallery({
   /** How tall the photo stands on a computer. */
   stillClassName: string;
   thumbClassName: string;
-  /** The buying sheet covers the photo's foot on a phone. */
-  lift: boolean;
+  /** Where the small photos stand on a phone: clear of the buying sheet, which
+   *  may cover the photo's foot. */
+  footClassName: string;
   clip: Product["clip"];
   locale: LocaleCode;
 }) {
@@ -74,7 +75,7 @@ export function SceneGallery({
         ))}
       </div>
       {list.length > 1 && (
-        <div className={cn("absolute inset-x-0 flex gap-2 px-5 lg:bottom-6 lg:px-8", lift ? "bottom-12" : "bottom-4", rtl && "flex-row-reverse")}>
+        <div className={cn("absolute inset-x-0 flex gap-2 px-5 lg:bottom-6 lg:px-8", footClassName, rtl && "flex-row-reverse")}>
           {list.slice(0, 5).map((src, i) => (
             <button
               key={src}
