@@ -183,7 +183,7 @@ export function LipstickWallClient({
                 {say(locale, "امسحي الحايط", "Wipe the wall")}
               </button>
             ) : (
-              line && <p>{line}</p>
+              line && <p data-i18n-field="body_i18n">{line}</p>
             )}
           </div>
           {shop && (

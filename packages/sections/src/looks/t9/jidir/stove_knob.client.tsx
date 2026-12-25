@@ -189,10 +189,10 @@ export function StoveKnobClient({ heading, hint, marks, locale }: { heading: str
           </div>
         ) : (
           <div className="stove-in">
-            <h2 className="text-balance font-bk-display font-extrabold leading-[1.25] [--high:27svh] [--wide:86vw] lg:[--high:34svh] lg:[--wide:45vw]" style={{ fontSize: largestType(heading, { wide: "var(--wide)", high: "var(--high)", leading: 1.25, stretch: 1.04 }) }}>
+            <h2 data-i18n-field="heading_i18n" className="text-balance font-bk-display font-extrabold leading-[1.25] [--high:27svh] [--wide:86vw] lg:[--high:34svh] lg:[--wide:45vw]" style={{ fontSize: largestType(heading, { wide: "var(--wide)", high: "var(--high)", leading: 1.25, stretch: 1.04 }) }}>
               {heading}
             </h2>
-            {hint && <p className="mt-1 text-xl font-bold lg:mt-3 lg:text-4xl">{hint}</p>}
+            {hint && <p data-i18n-field="body_i18n" className="mt-1 text-xl font-bold lg:mt-3 lg:text-4xl">{hint}</p>}
           </div>
         )}
       </div>

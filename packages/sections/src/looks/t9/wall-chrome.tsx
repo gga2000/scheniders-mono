@@ -38,7 +38,7 @@ export function WallHeader({ p, look }: { p: LookHeaderProps; look: WallLook }) 
         <ShopName h={h} className={look.name} />
         <div className="flex items-center justify-end">
           {p.props.show_search && <SearchButton locale={h.locale} className="hidden sm:flex" />}
-          {p.props.show_cart && <CartButton locale={h.locale} badgeClassName={h.isHome ? look.badge : undefined} />}
+          {p.props.show_cart && <CartButton locale={h.locale} badgeClassName={h.isHome && !h.open ? look.badge : undefined} />}
         </div>
       </div>
       {h.drawer}

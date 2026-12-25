@@ -122,7 +122,7 @@ export function HairPartClient({
         <ScenePhoto src={`${PHOTOS}/wall.webp`} wide={`${PHOTOS}/wall-wide.webp`} priority />
         <div aria-hidden="true" style={size} className={title}>
           {word}
-          {line && <p className="mt-1 font-bk-body text-xl font-bold leading-snug lg:-mt-1 lg:text-3xl">{line}</p>}
+          {line && <p data-i18n-field="body_i18n" className="mt-1 font-bk-body text-xl font-bold leading-snug lg:-mt-1 lg:text-3xl">{line}</p>}
         </div>
         {/* Closed hair with the word on it, until the comb has come through. */}
         <div className={cn("absolute inset-0 transition-opacity duration-300", drawn && "opacity-0")}>
@@ -138,7 +138,7 @@ export function HairPartClient({
       </div>
 
       <div className={cn("pointer-events-none absolute inset-x-0 bottom-7 flex flex-col items-center transition-colors duration-300 lg:bottom-10", state !== "parted" && "text-[#fff1e0]")}>
-        <p className="text-lg font-bold lg:text-2xl">{question}</p>
+        <p data-i18n-field="question_i18n" className="text-lg font-bold lg:text-2xl">{question}</p>
         <div role="group" aria-label={question} className={cn("mt-3 flex gap-3 lg:mt-4 lg:gap-6", rtl && "flex-row-reverse")}>
           {kinds.map((k) => (
             <button key={k.id} type="button" onClick={() => wear(k.id)} aria-pressed={k.id === at} className={cn("pointer-events-auto flex flex-col items-center gap-1.5 text-base font-bold lg:text-xl", PRESSABLE)}>
@@ -157,7 +157,7 @@ export function HairPartClient({
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block text-sm font-semibold opacity-80">{suggests}</span>
-                <span className="line-clamp-1 text-base font-bold leading-snug lg:text-lg">{found.name}</span>
+                <span className={cn("line-clamp-1 text-base font-bold leading-snug lg:text-lg", rtl && "[direction:rtl]")}>{found.name}</span>
                 <LookPrice product={{ price: found.price, compare_at_price: found.compare }} locale={locale} className="text-base font-extrabold leading-snug" />
               </span>
               <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-bk-primary text-bk-on-primary">

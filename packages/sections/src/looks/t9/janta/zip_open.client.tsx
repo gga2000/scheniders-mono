@@ -38,6 +38,7 @@ const CSS = `
 .zip-draws[data-drawn=true]>span{visibility:hidden;transition:visibility 0s 280ms}
 .zip-draws>canvas{animation:zip-show 260ms both}
 @keyframes zip-show{from{opacity:0}}
+.zip-dusk{height:calc(var(--strip)*.66);background:radial-gradient(calc(var(--strip)*.8) 100% at 50% 0,#80540f 30%,rgb(128 84 15/0))}
 .zip-carrier{left:calc(50% - var(--strip)/2);width:var(--strip);height:calc(var(--strip)*1.38);transform:translate3d(0,62px,0);will-change:transform}
 .zip-carrier>img{max-width:none;left:calc(50% + var(--strip)*var(--x));top:calc(var(--strip)*var(--y));width:calc(var(--strip)*var(--w))}
 .zip-pull{transform-origin:49.86% 1.82%}
@@ -70,6 +71,7 @@ export function ZipOpenClient({ word, button, things, locale }: { word: string; 
   const host = useRef<HTMLDivElement>(null);
   const carrier = useRef<HTMLDivElement>(null);
   const pull = useRef<HTMLImageElement>(null);
+  const dusk = useRef<HTMLSpanElement>(null);
   const slider = useRef<Slider | null>(null);
   const pulledAt = useRef(0);
   const add = useAddProducts();
@@ -82,7 +84,8 @@ export function ZipOpenClient({ word, button, things, locale }: { word: string; 
     const box = host.current;
     const held = carrier.current;
     const tab = pull.current;
-    if (!box || !held || !tab) return;
+    const dark = dusk.current;
+    if (!box || !held || !tab || !dark) return;
     const runs = () => RUNS[window.matchMedia(WIDE).matches ? "wide" : "tall"];
 
     // Until the zip is drawn, and on a phone that cannot draw it, the two
@@ -100,7 +103,14 @@ export function ZipOpenClient({ word, button, things, locale }: { word: string; 
       const plan: SliderPlan = { middle: w / 2, top, enough: h * 0.4, seen: h * 0.96, gone: h * gone, hangs: strip * 0.185, tooth: (strip * STRIP.ratio) / STRIP.teeth };
       const from = slider.current?.place() ?? null;
       slider.current?.free();
-      slider.current = zipSlider({ carrier: held, pull: tab }, plan, sides, from, (now) => {
+      // Light falls into the bag as the zip runs down.
+      const lit: Sides = {
+        at: (y, wide) => {
+          dark.style.opacity = Math.max(0, 1 - (y - top) / (h * 0.22)).toFixed(3);
+          sides.at(y, wide);
+        },
+      };
+      slider.current = zipSlider({ carrier: held, pull: tab }, plan, lit, from, (now) => {
         setOpen(now);
         if (!now) setAt((i) => i + 1);
       });
@@ -237,6 +247,7 @@ export function ZipOpenClient({ word, button, things, locale }: { word: string; 
           </div>
         </div>
 
+        <span ref={dusk} aria-hidden="true" className="zip-dusk pointer-events-none absolute inset-x-0 top-0" />
         <div ref={host} aria-hidden="true" data-drawn={drawn} className="zip-draws pointer-events-none absolute inset-0 overflow-hidden font-bk-display font-extrabold">
           <span className="zip-side zip-right absolute" />
           <span className="zip-side zip-left absolute" />

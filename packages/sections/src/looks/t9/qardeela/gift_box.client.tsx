@@ -126,10 +126,10 @@ export function GiftBoxClient({ heading, hint, button, things, locale }: { headi
 function Title({ heading, hint }: { heading: string; hint: string }) {
   return (
     <>
-      <h2 className="text-balance font-bk-display font-black leading-[1.2] [--high:7.5rem] [--wide:88vw] lg:[--high:13rem] lg:[--wide:42vw]" style={{ fontSize: largestType(heading, { wide: "var(--wide)", high: "var(--high)", leading: 1.2, stretch: 1 }) }}>
+      <h2 data-i18n-field="heading_i18n" className="text-balance font-bk-display font-black leading-[1.2] [--high:7.5rem] [--wide:88vw] lg:[--high:13rem] lg:[--wide:42vw]" style={{ fontSize: largestType(heading, { wide: "var(--wide)", high: "var(--high)", leading: 1.2, stretch: 1 }) }}>
         {heading}
       </h2>
-      {hint && <p className="mt-1 text-lg font-bold lg:mt-3 lg:text-3xl">{hint}</p>}
+      {hint && <p data-i18n-field="body_i18n" className="mt-1 text-lg font-bold lg:mt-3 lg:text-3xl">{hint}</p>}
     </>
   );
 }

@@ -23,14 +23,14 @@ export const QARDEELA_ID = "t9_qardeela";
 
 const s = makeSectionFactory(QARDEELA_ID);
 const SHELF = { ar: "كل الهدايا", en: "All the gifts", ku: "هەموو دیارییەکان" };
-const SHELF_SUB = { ar: "لكل شخص تحبه.", en: "For everyone you love." };
+const SHELF_SUB = { ar: "لكل شخص تحبه.", en: "For everyone you love.", ku: "بۆ هەموو ئەوانەی خۆشت دەوێن." };
 const MORE = { ar: "وياها هدية ثانية", en: "One more gift", ku: "دیارییەکی تریش" };
 
 const adapt = shopWords({
     shelf: SHELF,
     shelfSub: SHELF_SUB,
     more: MORE,
-    tagline: { ar: "هدايا تفرّح", en: "Gifts that make them smile" },
+    tagline: { ar: "هدايا تفرّح", en: "Gifts that make them smile", ku: "دیاری کە دڵیان خۆش دەکات" },
     about: {
         ar: "متجر هدايا عراقي: شموع ودباديب ومحافظ وصناديق موسيقى وچكليت. گوللنا الهدية لمنو وشكد ميزانيتك ونقترحلك. نأكد كل طلب وياك، والدفع عند الاستلام.",
         en: "An Iraqi gift shop: candles, teddy bears, wallets, music boxes and chocolates. Tell us who the gift is for and your budget, and we will suggest one. We confirm every order with you, and you pay on delivery.",
@@ -76,10 +76,10 @@ export const qardeelaTemplate: StoreTemplate = {
                 dark: true,
                 image_url: scene(QARDEELA_ID, "ask"),
                 image_wide_url: scene(QARDEELA_ID, "ask-wide"),
-                heading_i18n: { ar: "الهدية لمنو؟", en: "Who is the gift for?" },
-                body_i18n: { ar: "گوللنا شيحب ونقترحلك.", en: "Tell us what they like and we will suggest one." },
-                button_label_i18n: { ar: "راسلنا واتساب", en: "Ask us on WhatsApp" },
-                whatsapp_message_i18n: { ar: "مرحبا، أريد هدية. تگدرون تقترحولي؟", en: "Hi, I need a gift. Can you suggest one?" },
+                heading_i18n: { ar: "الهدية لمنو؟", en: "Who is the gift for?", ku: "دیارییەکە بۆ کێیە؟" },
+                body_i18n: { ar: "گوللنا شيحب ونقترحلك.", en: "Tell us what they like and we will suggest one.", ku: "پێمان بڵێ حەزی لە چییە و یەکێکت بۆ پێشنیار دەکەین." },
+                button_label_i18n: { ar: "راسلنا واتساب", en: "Ask us on WhatsApp", ku: "لە واتساپ بۆمان بنووسە" },
+                whatsapp_message_i18n: { ar: "مرحبا، أريد هدية. تگدرون تقترحولي؟", en: "Hi, I need a gift. Can you suggest one?", ku: "سڵاو، دیارییەکم دەوێت. دەتوانن یەکێکم بۆ پێشنیار بکەن؟" },
             }),
             // «أهديها» at the top opens it, so it draws no invitation of its own.
             s("gift_flow", { pay_by_transfer: false, teaser_heading_i18n: undefined, teaser_body_i18n: undefined }),

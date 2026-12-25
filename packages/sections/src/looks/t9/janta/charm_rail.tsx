@@ -49,8 +49,8 @@ function CharmRailRender({ props, ctx }: { props: Props; ctx: SectionRenderConte
   return (
     <section className="relative overflow-hidden text-bk-ink" style={{ background: `linear-gradient(rgb(255 236 176/.5),transparent 30%,rgb(214 150 40/.28)),url(${PHOTOS}/plaster.webp) 50% 0/380px #f8d794` }}>
       <div className="px-5 pt-14 text-center lg:pt-24">
-        <h2 className="text-balance font-bk-display text-[3.3rem] font-extrabold leading-[1.3] lg:text-[7rem]">{resolveI18n(props.heading_i18n, locale)}</h2>
-        {hint && <p className="mt-1 text-lg font-bold lg:mt-2 lg:text-2xl">{hint}</p>}
+        <h2 data-i18n-field="heading_i18n" className="text-balance font-bk-display text-[3.3rem] font-extrabold leading-[1.3] lg:text-[7rem]">{resolveI18n(props.heading_i18n, locale)}</h2>
+        {hint && <p data-i18n-field="body_i18n" className="mt-1 text-lg font-bold lg:mt-2 lg:text-2xl">{hint}</p>}
       </div>
       <div className="relative mt-8 pb-14 lg:mt-14 lg:pb-20">
         <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 z-[2] h-12 shadow-[0_10px_16px_rgb(110_64_0/.35)] lg:h-[4.5rem]" style={{ background: BAND }} />

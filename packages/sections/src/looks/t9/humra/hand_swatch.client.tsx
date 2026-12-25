@@ -64,7 +64,7 @@ export function HandSwatchClient({
     <section data-hand-swatch="" className="relative overflow-hidden bg-[#c70611] text-[#fff1ea]">
       <style href="bk-hand-swatch" precedence="bk-sections">{CSS}</style>
       <div className={cn("relative z-10 px-5 pt-14 lg:absolute lg:inset-x-0 lg:top-0 lg:px-16 lg:pt-20", rtl ? "text-right" : "text-left")}>
-        <h2 className="font-bk-display text-[2.7rem] font-bold leading-[1.3] text-balance lg:text-[5.5rem] lg:leading-[1.2]">{heading}</h2>
+        <h2 data-i18n-field="heading_i18n" className="font-bk-display text-[2.7rem] font-bold leading-[1.3] text-balance lg:text-[5.5rem] lg:leading-[1.2]">{heading}</h2>
         <div role="group" aria-label={say(locale, "لون البشرة", "Skin tone")} className={cn("-mx-1 mt-3 flex items-center lg:mt-6", rtl && "flex-row-reverse")}>
           {SKINS.map((s) => (
             <button key={s.id} type="button" onClick={() => setSkin(s.id)} aria-pressed={s.id === skin} aria-label={say(locale, s.ar, s.en)} className={cn("flex h-12 w-12 items-center justify-center lg:h-16 lg:w-16", PRESSABLE)}>
@@ -123,7 +123,7 @@ export function HandSwatchClient({
               <MaterialIcon name={rtl ? "arrow_back" : "arrow_forward"} className="text-2xl" />
             </StoreLink>
           )}
-          {note && <p className="text-sm font-medium lg:text-base">{note}</p>}
+          {note && <p data-i18n-field="body_i18n" className="text-sm font-medium lg:text-base">{note}</p>}
         </div>
       </div>
     </section>

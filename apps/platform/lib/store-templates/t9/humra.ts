@@ -22,14 +22,14 @@ export const HUMRA_ID = "t9_humra";
 
 const s = makeSectionFactory(HUMRA_ID);
 const SHELF = { ar: "كل المكياج", en: "All the makeup", ku: "هەموو مکیاجەکان" };
-const SHELF_SUB = { ar: "بدرجاته، من الفاتح للغامق.", en: "In every shade, from light to deep." };
+const SHELF_SUB = { ar: "بدرجاته، من الفاتح للغامق.", en: "In every shade, from light to deep.", ku: "بە هەموو پلەکانی، لە کاڵەوە بۆ تۆخ." };
 const MORE = { ar: "ينحط وياه", en: "Goes with it", ku: "لەگەڵی دەگونجێت" };
 
 const adapt = shopWords({
     shelf: SHELF,
     shelfSub: SHELF_SUB,
     more: MORE,
-    tagline: { ar: "مكياج بدرجات تلوگلج", en: "Makeup in shades that suit you" },
+    tagline: { ar: "مكياج بدرجات تلوگلج", en: "Makeup in shades that suit you", ku: "مکیاج بەو پلانەی لێت دێن" },
     about: {
         ar: "متجر عراقي للمكياج. كل منتج بدرجاته، وتشوفين الدرجة على ايد مثل ايدج قبل ما تختارين. محتارة بين درجتين؟ راسلينا. نأكد كل طلب وياج، والدفع عند الاستلام.",
         en: "An Iraqi makeup shop. Every product comes in its shades, and you can see a shade on a hand like yours before you choose. Between two shades? Message us. We confirm every order with you, and you pay on delivery.",
@@ -75,10 +75,10 @@ export const humraTemplate: StoreTemplate = {
                 dark: true,
                 image_url: scene(HUMRA_ID, "ask"),
                 image_wide_url: scene(HUMRA_ID, "ask-wide"),
-                heading_i18n: { ar: "محتارة بالدرجة؟", en: "Which shade is yours?" },
-                body_i18n: { ar: "دزيلنا صورة الدرجة اللي بجنطتج ونگلج شنو يشبهها.", en: "Send us a photo of the shade you use and we will tell you what is close to it." },
-                button_label_i18n: { ar: "راسلينا واتساب", en: "Ask us on WhatsApp" },
-                whatsapp_message_i18n: { ar: "مرحبا، أدزلكم صورة درجتي. شنو يشبهها عدكم؟", en: "Hi, here is a photo of my shade. What do you have close to it?" },
+                heading_i18n: { ar: "محتارة بالدرجة؟", en: "Which shade is yours?", ku: "کام پلە هی تۆیە؟" },
+                body_i18n: { ar: "دزيلنا صورة الدرجة اللي بجنطتج ونگلج شنو يشبهها.", en: "Send us a photo of the shade you use and we will tell you what is close to it.", ku: "وێنەی ئەو پلەیەی بەکاری دەهێنیت بۆمان بنێرە و پێت دەڵێین چی لێی نزیکە." },
+                button_label_i18n: { ar: "راسلينا واتساب", en: "Ask us on WhatsApp", ku: "لە واتساپ بۆمان بنووسە" },
+                whatsapp_message_i18n: { ar: "مرحبا، أدزلكم صورة درجتي. شنو يشبهها عدكم؟", en: "Hi, here is a photo of my shade. What do you have close to it?", ku: "سڵاو، ئەمە وێنەی پلەکەمە. چیتان هەیە لێی نزیک بێت؟" },
             }),
         ],
         category: lookCategory(s, HUMRA_ID),

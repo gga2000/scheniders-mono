@@ -22,14 +22,14 @@ export const KHUSLA_ID = "t9_khusla";
 
 const s = makeSectionFactory(KHUSLA_ID);
 const SHELF = { ar: "كلشي لشعرج", en: "All for your hair", ku: "هەموو بۆ قژت" };
-const SHELF_SUB = { ar: "غسل، ترطيب، تسريح.", en: "Wash, soften, style." };
+const SHELF_SUB = { ar: "غسل، ترطيب، تسريح.", en: "Wash, soften, style.", ku: "شوشتن، نەرمکردن، ڕێکخستن." };
 const MORE = { ar: "كمّلي وياه", en: "Goes with it", ku: "لەگەڵی دەگونجێت" };
 
 const adapt = shopWords({
     shelf: SHELF,
     shelfSub: SHELF_SUB,
     more: MORE,
-    tagline: { ar: "كلشي لشعرج", en: "Everything for your hair" },
+    tagline: { ar: "كلشي لشعرج", en: "Everything for your hair", ku: "هەموو شتێک بۆ قژت" },
     about: {
         ar: "متجر عراقي لمنتجات الشعر: شامبو وزيوت وماسكات وأدوات تسريح. گوليلنا شعرج شلونه ونقترحلج شنو يناسبه. نأكد كل طلب وياج، والدفع عند الاستلام.",
         en: "An Iraqi hair care shop: shampoo, oils, masks and styling tools. Tell us how your hair is and we suggest what suits it. We confirm every order with you, and you pay on delivery.",
@@ -75,10 +75,10 @@ export const khuslaTemplate: StoreTemplate = {
                 dark: true,
                 image_url: scene(KHUSLA_ID, "ask"),
                 image_wide_url: scene(KHUSLA_ID, "ask-wide"),
-                heading_i18n: { ar: "محتارة شنو يناسبه؟", en: "Not sure what suits it?" },
-                body_i18n: { ar: "دزيلنا صورة شعرج ونقترحلج.", en: "Send us a photo of your hair and we will suggest something." },
-                button_label_i18n: { ar: "راسلينا واتساب", en: "Ask us on WhatsApp" },
-                whatsapp_message_i18n: { ar: "مرحبا، أدزلكم صورة شعري. شنو يناسبه؟", en: "Hi, here is a photo of my hair. What would suit it?" },
+                heading_i18n: { ar: "محتارة شنو يناسبه؟", en: "Not sure what suits it?", ku: "نازانیت چی بۆی باشە؟" },
+                body_i18n: { ar: "دزيلنا صورة شعرج ونقترحلج.", en: "Send us a photo of your hair and we will suggest something.", ku: "وێنەی قژتمان بۆ بنێرە و شتێکت بۆ پێشنیار دەکەین." },
+                button_label_i18n: { ar: "راسلينا واتساب", en: "Ask us on WhatsApp", ku: "لە واتساپ بۆمان بنووسە" },
+                whatsapp_message_i18n: { ar: "مرحبا، أدزلكم صورة شعري. شنو يناسبه؟", en: "Hi, here is a photo of my hair. What would suit it?", ku: "سڵاو، ئەمە وێنەی قژمە. چی بۆی باشە؟" },
             }),
         ],
         category: lookCategory(s, KHUSLA_ID),

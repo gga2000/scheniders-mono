@@ -23,14 +23,14 @@ export const JIDIR_ID = "t9_jidir";
 
 const s = makeSectionFactory(JIDIR_ID);
 const SHELF = { ar: "كل المطبخ", en: "The whole kitchen", ku: "هەموو چێشتخانە" };
-const SHELF_SUB = { ar: "من الجدر للملعقة.", en: "From the pot to the spoon." };
+const SHELF_SUB = { ar: "من الجدر للملعقة.", en: "From the pot to the spoon.", ku: "لە مەنجەڵەوە تا کەوچک." };
 const MORE = { ar: "يكمّل مطبخك", en: "Goes with it", ku: "لەگەڵی دەگونجێت" };
 
 const adapt = shopWords({
     shelf: SHELF,
     shelfSub: SHELF_SUB,
     more: MORE,
-    tagline: { ar: "كلشي للمطبخ", en: "Everything for the kitchen" },
+    tagline: { ar: "كلشي للمطبخ", en: "Everything for the kitchen", ku: "هەموو شتێک بۆ چێشتخانە" },
     about: {
         ar: "متجر عراقي لأغراض المطبخ: جدور وطاوات ومواعين وسچاچين وأجهزة. گوللنا شنو تطبخ ولكم نفر ونگوللك شنو تحتاج. نأكد كل طلب وياك، والدفع عند الاستلام.",
         en: "An Iraqi kitchen shop: pots, pans, plates, knives and machines. Tell us what you cook and for how many, and we will tell you what you need. We confirm every order with you, and you pay on delivery.",
@@ -76,10 +76,10 @@ export const jidirTemplate: StoreTemplate = {
                 dark: true,
                 image_url: scene(JIDIR_ID, "ask"),
                 image_wide_url: scene(JIDIR_ID, "ask-wide"),
-                heading_i18n: { ar: "شنو ناقص مطبخك؟", en: "What is your kitchen missing?" },
-                body_i18n: { ar: "دزلنا صورته ونگوللك.", en: "Send us a photo of it and we will tell you." },
-                button_label_i18n: { ar: "راسلنا واتساب", en: "Ask us on WhatsApp" },
-                whatsapp_message_i18n: { ar: "مرحبا، أدزلكم صورة مطبخي. شنو ناقصه؟", en: "Hi, here is a photo of my kitchen. What is it missing?" },
+                heading_i18n: { ar: "شنو ناقص مطبخك؟", en: "What is your kitchen missing?", ku: "چێشتخانەکەت چی کەمە؟" },
+                body_i18n: { ar: "دزلنا صورته ونگوللك.", en: "Send us a photo of it and we will tell you.", ku: "وێنەکەیمان بۆ بنێرە و پێت دەڵێین." },
+                button_label_i18n: { ar: "راسلنا واتساب", en: "Ask us on WhatsApp", ku: "لە واتساپ بۆمان بنووسە" },
+                whatsapp_message_i18n: { ar: "مرحبا، أدزلكم صورة مطبخي. شنو ناقصه؟", en: "Hi, here is a photo of my kitchen. What is it missing?", ku: "سڵاو، ئەمە وێنەی چێشتخانەکەمە. چی کەمە؟" },
             }),
         ],
         category: lookCategory(s, JIDIR_ID),

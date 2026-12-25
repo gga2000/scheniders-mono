@@ -114,10 +114,10 @@ export function BraidSetClient({ heading, hint, button, places, locale }: { head
 
       <div className={cn("relative flex min-h-[54rem] flex-col px-4 pb-10 pt-14 lg:min-h-0 lg:px-16 lg:pb-14 lg:pt-14", rtl ? "items-end text-right" : "items-start text-left", "lg:items-center lg:text-center")}>
         <div className="w-[62%] lg:w-full">
-          <h2 className="text-balance font-bk-display font-black leading-[1.25] [--high:9rem] [--wide:56vw] lg:[--high:8rem] lg:[--wide:60vw]" style={{ fontSize: largestType(heading, { wide: "var(--wide)", high: "var(--high)", leading: 1.25, stretch: 0.95 }) }}>
+          <h2 data-i18n-field="heading_i18n" className="text-balance font-bk-display font-black leading-[1.25] [--high:9rem] [--wide:56vw] lg:[--high:8rem] lg:[--wide:60vw]" style={{ fontSize: largestType(heading, { wide: "var(--wide)", high: "var(--high)", leading: 1.25, stretch: 0.95 }) }}>
             {heading}
           </h2>
-          {hint && <p className="text-xl font-bold leading-snug lg:text-3xl">{hint}</p>}
+          {hint && <p data-i18n-field="body_i18n" className="text-xl font-bold leading-snug lg:text-3xl">{hint}</p>}
         </div>
         <div ref={line} aria-hidden="true" className="hidden h-[12.5rem] w-full lg:block" />
         <ul className={cn("mt-7 flex w-[68%] flex-col gap-6 lg:-mt-6 lg:grid lg:w-[78%] lg:max-w-[70rem] lg:grid-cols-3 lg:gap-8", rtl && "lg:ml-auto lg:[direction:rtl]")}>

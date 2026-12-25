@@ -21,14 +21,14 @@ export const JANTA_ID = "t9_janta";
 
 const s = makeSectionFactory(JANTA_ID);
 const SHELF = { ar: "جنط وأكثر", en: "Bags and more", ku: "جانتا و زیاتر" };
-const SHELF_SUB = { ar: "للدوام والطلعة.", en: "For work and for going out." };
+const SHELF_SUB = { ar: "للدوام والطلعة.", en: "For work and for going out.", ku: "بۆ کار و بۆ دەرچوون." };
 const MORE = { ar: "تلبگ وياها", en: "Goes well with it", ku: "لەگەڵی دەگونجێت" };
 
 const adapt = shopWords({
     shelf: SHELF,
     shelfSub: SHELF_SUB,
     more: MORE,
-    tagline: { ar: "جنط واكسسوارات", en: "Bags and accessories" },
+    tagline: { ar: "جنط واكسسوارات", en: "Bags and accessories", ku: "جانتا و ئێکسسوارات" },
     about: {
         ar: "متجر جنط عراقي: جنط إيد وچتف وظهر، ومحافظ وأحزمة ومناظر وسكارفات. گوللنا وين تروح بيها وشنو تشيل ونقترحلك. نأكد كل طلب وياك، والدفع عند الاستلام.",
         en: "An Iraqi bag shop: handbags, shoulder bags, backpacks, wallets, belts, sunglasses and scarves. Tell us where you will take it and what you carry, and we will suggest one. We confirm every order with you, and you pay on delivery.",
@@ -74,10 +74,10 @@ export const jantaTemplate: StoreTemplate = {
                 dark: false,
                 image_url: scene(JANTA_ID, "ask"),
                 image_wide_url: scene(JANTA_ID, "ask-wide"),
-                heading_i18n: { ar: "وين رايح بيها؟", en: "Where are you taking it?" },
-                body_i18n: { ar: "گوللنا شنو تشيل ونقترحلك.", en: "Tell us what you carry and we will suggest one." },
-                button_label_i18n: { ar: "راسلنا واتساب", en: "Ask us on WhatsApp" },
-                whatsapp_message_i18n: { ar: "مرحبا، أريد جنطة. تگدرون تقترحولي؟", en: "Hi, I need a bag. Can you suggest one?" },
+                heading_i18n: { ar: "وين رايح بيها؟", en: "Where are you taking it?", ku: "بۆ کوێی دەبەیت؟" },
+                body_i18n: { ar: "گوللنا شنو تشيل ونقترحلك.", en: "Tell us what you carry and we will suggest one.", ku: "پێمان بڵێ چی هەڵدەگریت و یەکێکت بۆ پێشنیار دەکەین." },
+                button_label_i18n: { ar: "راسلنا واتساب", en: "Ask us on WhatsApp", ku: "لە واتساپ بۆمان بنووسە" },
+                whatsapp_message_i18n: { ar: "مرحبا، أريد جنطة. تگدرون تقترحولي؟", en: "Hi, I need a bag. Can you suggest one?", ku: "سڵاو، جانتایەکم دەوێت. دەتوانن یەکێکم بۆ پێشنیار بکەن؟" },
             }),
         ],
         category: lookCategory(s, JANTA_ID),

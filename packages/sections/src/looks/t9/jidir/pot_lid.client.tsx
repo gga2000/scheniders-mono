@@ -246,7 +246,7 @@ export function PotLidClient({
                 </span>
                 <span className="min-w-0 flex-1">
                   {needs && <span className="block text-sm font-semibold lg:text-base">{needs}</span>}
-                  <span className="line-clamp-1 text-lg font-bold leading-snug lg:text-2xl">{dish.product.name}</span>
+                  <span className={cn("line-clamp-1 text-lg font-bold leading-snug lg:text-2xl", rtl && "[direction:rtl]")}>{dish.product.name}</span>
                   <LookPrice product={{ price: dish.product.price, compare_at_price: dish.product.compare }} locale={locale} className="font-bk-display text-lg font-extrabold leading-snug lg:text-2xl" />
                 </span>
                 <MaterialIcon name={rtl ? "arrow_back" : "arrow_forward"} className="shrink-0 px-1 text-3xl text-[#0b3fc0]" />
