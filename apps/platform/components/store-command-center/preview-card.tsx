@@ -171,7 +171,7 @@ export function PreviewCard({
                             style={{ height: FRAME_HEIGHT_PX, width: Math.round(logicalWidth * scale), maxWidth: "100%" }}
                         >
                             {!loaded && (
-                                <div className="absolute inset-0 flex items-center justify-center bg-muted/30">
+                                <div className="absolute inset-0 flex items-center justify-center bg-muted/30 dark:bg-[var(--card-bg)]">
                                     <div className="flex flex-col items-center gap-2 text-muted-foreground">
                                         <div className="w-6 h-6 border-2 border-current border-t-transparent rounded-full animate-spin" />
                                         <span className="text-xs">

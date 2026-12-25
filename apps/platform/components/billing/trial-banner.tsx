@@ -79,14 +79,14 @@ export function TrialBanner() {
     if (isSuspended || isCancelled) {
         return (
             <div className="fixed inset-0 z-[100] bg-black/60 backdrop-blur-sm flex items-center justify-center p-6">
-                <div className="bg-white rounded-2xl p-8 max-w-md text-center shadow-2xl">
+                <div className="bg-white dark:bg-[#1A1A1A] rounded-2xl p-8 max-w-md text-center shadow-2xl">
                     <div className="w-14 h-14 rounded-full bg-red-100 flex items-center justify-center mx-auto mb-4">
                         <XCircle className="w-7 h-7 text-red-600" />
                     </div>
-                    <h2 className="text-xl font-bold text-gray-900 mb-2">
+                    <h2 className="text-xl font-bold text-gray-900 dark:text-foreground mb-2">
                         {isSuspended ? t("billing.suspendedTitle") : t("billing.cancelledTitle")}
                     </h2>
-                    <p className="text-gray-600 text-sm mb-6">
+                    <p className="text-gray-600 dark:text-muted-foreground text-sm mb-6">
                         <bdi>{isSuspended
                             ? t(playApp ? "androidApp.play.suspendedBody" : "billing.suspendedBody")
                             : t("billing.cancelledBody")}</bdi>
@@ -94,13 +94,13 @@ export function TrialBanner() {
                     {!playApp && (
                         <button
                             onClick={() => router.push(BILLING_SETTINGS_PATH)}
-                            className="w-full py-3 rounded-xl bg-gray-900 text-white font-semibold hover:bg-gray-800 transition-colors"
+                            className="w-full py-3 rounded-xl bg-gray-900 text-white font-semibold hover:bg-gray-800 dark:bg-primary dark:text-primary-foreground dark:hover:bg-(--button-primary-hover) transition-colors"
                         >
                             {t("billing.goToBilling")}
                         </button>
                     )}
                     <ContactSupportButton
-                        className="mt-3 w-full justify-center border-gray-300 bg-white py-3 text-gray-900"
+                        className="mt-3 w-full justify-center border-gray-300 bg-white py-3 text-gray-900 dark:border-white/15 dark:bg-transparent dark:text-foreground"
                         errorCode={isSuspended ? "billing.suspendedBody" : "billing.cancelledBody"}
                         errorMessage={isSuspended ? t("billing.suspendedBody") : t("billing.cancelledBody")}
                     />
@@ -145,7 +145,7 @@ export function TrialBanner() {
                         className={cn(
                             "px-3 py-1 rounded-lg text-xs font-semibold transition-colors",
                             urgent
-                                ? "bg-white text-amber-700 hover:bg-amber-50"
+                                ? "bg-white text-amber-700 hover:bg-amber-50 dark:text-[#161513] dark:hover:bg-white/85"
                                 : "bg-amber-700 text-white hover:bg-amber-800"
                         )}
                     >

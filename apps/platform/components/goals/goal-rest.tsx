@@ -19,7 +19,7 @@ export function GoalRest({ day, onChange, onRecords }: { day: ShopDay; onChange?
     return (
         <section
             data-testid="goal-rest"
-            className={cn("flex items-center gap-5 rounded-3xl px-7 py-5 text-white", balooArabic.variable, balooDigits.variable)}
+            className={cn("flex items-center gap-5 rounded-3xl px-7 py-5 text-white dark:ring-1 dark:ring-white/10", balooArabic.variable, balooDigits.variable)}
             style={{ background: sky }}
         >
             <span className="grid size-14 shrink-0 place-items-center rounded-full bg-white/10" aria-hidden="true">

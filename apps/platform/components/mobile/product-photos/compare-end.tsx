@@ -10,7 +10,7 @@ import { DISPLAY } from "./display-font";
 const PEEK = 6;
 
 interface CompareEndProps {
-    /** The new photos put on their products just now. */
+    /** The new photos put on their products just now, single ones and those of sets. */
     used: readonly string[];
     /** There was something to choose from. */
     decided: boolean;

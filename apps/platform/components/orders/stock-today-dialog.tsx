@@ -297,7 +297,7 @@ export function StockTodayDialog({ open, onOpenChange }: StockTodayDialogProps) 
                                         <button type="button" onClick={() => setShown(s => s + page)} className="rounded-xl border border-[var(--card-border)] px-3.5 py-2 text-sm font-medium hover:bg-[var(--background)]">
                                             {t("orders.stockToday.more", "Show {count} more", { count: Math.min(page, rest) })}
                                         </button>
-                                        <button type="button" onClick={() => setShown(list.length)} className="rounded-xl bg-foreground text-background px-3.5 py-2 text-sm font-medium">
+                                        <button type="button" onClick={() => setShown(list.length)} className="rounded-xl bg-foreground text-background px-3.5 py-2 text-sm font-medium dark:bg-primary dark:text-primary-foreground">
                                             {t("orders.stockToday.showAll", "Show all {count}", { count: list.length })}
                                         </button>
                                     </>

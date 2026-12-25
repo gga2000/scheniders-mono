@@ -391,7 +391,7 @@ export function OrdersFilterBar({
                                                                         placeholder={t("orders.tip.nameFilter")}
                                                                         value={newPresetName}
                                                                         onChange={(e) => setNewPresetName(e.target.value)}
-                                                                        className="flex-1 px-3 py-2 text-sm bg-white border border-[var(--card-border)] rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-200"
+                                                                        className="flex-1 px-3 py-2 text-sm bg-white dark:bg-[#1A1A1A] border border-[var(--card-border)] rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-200"
                                                                     />
                                                                     <button
                                                                         onClick={() => {

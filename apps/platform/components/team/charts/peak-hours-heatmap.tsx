@@ -74,7 +74,7 @@ export function PeakHoursHeatmap({ data, employeeName, className }: PeakHoursHea
                     </div>
                 ))}
             </div>
-            <div className="flex gap-1 mt-2 text-[10px] text-[#6F6F6F] dark:text-gray-500 tabular-nums">
+            <div className="flex gap-1 mt-2 text-[10px] text-[#6F6F6F] dark:text-gray-400 tabular-nums">
                 {hours.map((h) => (
                     <span key={h.hour} className="flex-1 text-center">{h.hour % 3 === 0 ? h.hour : ""}</span>
                 ))}

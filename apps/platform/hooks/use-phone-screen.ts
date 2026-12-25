@@ -43,3 +43,20 @@ function xlSnapshot(): boolean {
 export function useXlWindow(): boolean | null {
     return useSyncExternalStore<boolean | null>(subscribe, xlSnapshot, () => null);
 }
+
+const MOUSE = "(min-width: 768px) and (pointer: fine)";
+
+function subscribeMouse(onChange: () => void): () => void {
+    const mouse = window.matchMedia(MOUSE);
+    mouse.addEventListener("change", onChange);
+    return () => mouse.removeEventListener("change", onChange);
+}
+
+/**
+ * Whether this is a computer: a window with room, worked with a mouse. A tablet
+ * is not one, its camera is as good as a phone's. Null on the server and in the
+ * first client render.
+ */
+export function useComputer(): boolean | null {
+    return useSyncExternalStore<boolean | null>(subscribeMouse, () => window.matchMedia(MOUSE).matches, () => null);
+}
