@@ -65,7 +65,7 @@ export function StoryWindow({ first, onClose }: { first: StoryFactId; onClose: (
 
     return (
         <Dialog open onOpenChange={(open) => !open && onClose()}>
-            <DialogContent data-testid="story-window" className={cn("md:max-w-[900px]", balooArabic.variable, balooDigits.variable)}>
+            <DialogContent data-testid="story-window" className={cn("own-colours md:max-w-[900px]", balooArabic.variable, balooDigits.variable)}>
                 <div className="pr-10 text-left" dir={dir}>
                     <DialogTitle className={cn("text-[34px] font-bold leading-tight text-foreground", NUMBER_FACE)}>{t("story.make")}</DialogTitle>
                     <DialogDescription className="text-[15px] text-muted">{t("story.about")}</DialogDescription>
@@ -81,7 +81,7 @@ export function StoryWindow({ first, onClose }: { first: StoryFactId; onClose: (
                                 data-testid={`story-fact-${id}`}
                                 className={cn(
                                     "inline-flex h-11 items-center gap-2 rounded-full px-5 text-[14px] font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d91f36]",
-                                    id === fact?.id ? "bg-[#1d1715] text-white" : "bg-[var(--background)] text-foreground hover:bg-[var(--card-border)]",
+                                    id === fact?.id ? "bg-[#1d1715] text-white dark:bg-primary dark:text-primary-foreground" : "bg-[var(--background)] text-foreground hover:bg-[var(--card-border)]",
                                 )}
                             >
                                 <span dir={dir}>{id === "stage" ? t(`road.stage.${stage}`) : t(`records.${id}`)}</span>

@@ -720,6 +720,11 @@ export interface StoreTemplateStamp {
    * merchant's own publish drops it (publish_store_config_v2).
    */
   source?: "signup";
+  /**
+   * The shop wrote every word itself before it took a look of ours, so words
+   * of ours that it uses are its own too (a later change of look keeps them).
+   */
+  own_words?: true;
 }
 
 /**

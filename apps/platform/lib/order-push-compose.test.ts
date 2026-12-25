@@ -25,7 +25,7 @@ const RINGING_TYPES = [
     "delivery.export_failed", "finance.wallet_empty", "finance.wallet_low",
     "wallet.auto_refill_failed", "whatsapp.custom_rejected",
     "prime.returning", "prime.cancelled", "prime.price_changed", "prime.partial", "prime.ticket_reply",
-    "chat.mention", "support.reply", "team.member_joined", "team.role_changed", "digest",
+    "chat.mention", "support.reply", "team.member_joined", "team.role_changed", "digest", "product.photos_ready",
 ];
 
 describe("order push wording", () => {

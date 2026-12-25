@@ -181,7 +181,7 @@ describe("receiveAfterSaleItemAction", () => {
         asRole("employee");
         rpc.mockResolvedValue({ data: {}, error: null });
         const result = await receiveAfterSaleItemAction({ itemId: ITEM, condition: "damaged" }, "token");
-        expect(result).toEqual({ success: true });
+        expect(result).toEqual({ success: true, counted: true });
         expect(rpc).toHaveBeenCalledWith("receive_after_sale_item", {
             _tenant_id: "tenant-a",
             _item_id: ITEM,
@@ -189,6 +189,17 @@ describe("receiveAfterSaleItemAction", () => {
             _note: null,
             _received_by: "Ali",
         });
+    });
+
+    it.each([
+        ["its size is still there", { variant_id: "v1", product_id: "p1" }, { product_variants: { id: "v1" } }, true],
+        ["its size was deleted", { variant_id: "v1", product_id: "p1" }, { products: { id: "p1" } }, false],
+        ["it was never linked to a product", { variant_id: null, product_id: null }, {}, false],
+    ])("says whether a sealed piece was counted: %s", async (_name, line, places, counted) => {
+        asRole("employee");
+        Object.assign(rows, places);
+        rpc.mockResolvedValue({ data: line, error: null });
+        expect(await receiveAfterSaleItemAction({ itemId: ITEM, condition: "sealed" }, "token")).toEqual({ success: true, counted });
     });
 
     it("refuses viewers", async () => {

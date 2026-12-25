@@ -419,18 +419,18 @@ export const getStatusColor = (status: Order["status"], isReturn: boolean = fals
 export const getStatusBadgeStyle = (status: Order["status"]) => {
     switch (status) {
         case "new": return "bg-orange-200 text-orange-900";
-        case "contacted": return "bg-[var(--pastel-yellow)] text-amber-900";
-        case "confirmed": return "bg-[var(--pastel-green)] text-green-900";
+        case "contacted": return "bg-[var(--pastel-yellow)] text-amber-900 dark:bg-amber-200";
+        case "confirmed": return "bg-[var(--pastel-green)] text-green-900 dark:bg-green-200";
         case "cancelled": return "bg-red-200 text-red-900";
         case "in_transit": return "bg-blue-200 text-blue-900";
-        case "delivered": return "bg-[var(--pastel-mint)] text-teal-900";
+        case "delivered": return "bg-[var(--pastel-mint)] text-teal-900 dark:bg-teal-200";
         case "rejected": return "bg-rose-100 text-rose-700 border border-rose-200";
         case "completed": return "bg-emerald-200 text-emerald-900 ring-2 ring-emerald-400/50 shadow-[0_0_10px_rgba(16,185,129,0.3)]";
-        case "no_response": return "bg-slate-200 text-slate-600";
+        case "no_response": return "bg-slate-200 text-slate-600 dark:bg-slate-400/20 dark:text-slate-300";
         case "return_pending": return "bg-rose-200 text-rose-900 ring-2 ring-rose-400/50";
         // Abandoned checkout — uses unique terracotta theme to distinguish from other statuses
         case "pending_checkout": return "bg-[#FFEBEE] text-[#BF360C] dark:bg-[#D84315]/25 dark:text-[#FFAB91]";
-        default: return "bg-gray-100 text-gray-700";
+        default: return "bg-gray-100 text-gray-700 dark:bg-white/10 dark:text-foreground";
     }
 };
 

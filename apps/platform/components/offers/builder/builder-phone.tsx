@@ -105,7 +105,8 @@ export function BuilderPhone({ draft, rule, groups, products, deliveryFee }: Pro
     return (
         <div className="flex flex-col items-center gap-3" data-testid="ob-phone">
             <span className="text-xs font-semibold uppercase tracking-[0.14em] text-muted">{t("ob.phone.title")}</span>
-            <div className="relative flex h-[520px] w-[262px] flex-col overflow-hidden rounded-[40px] border-[7px] border-[#121212] bg-[#F6F5F1] text-[#121212] shadow-[0_30px_60px_-30px_rgba(18,18,18,0.45)]">
+            {/* The shop as a shopper sees it: light in dark mode too. */}
+            <div className="light relative flex h-[520px] w-[262px] flex-col overflow-hidden rounded-[40px] border-[7px] border-[#121212] bg-[#F6F5F1] text-[#121212] shadow-[0_30px_60px_-30px_rgba(18,18,18,0.45)]">
                 <div className="mx-auto mt-2 h-5 w-24 rounded-full bg-[#121212]" aria-hidden="true" />
                 {banner && (
                     <div

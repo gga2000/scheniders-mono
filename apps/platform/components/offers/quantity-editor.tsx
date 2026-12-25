@@ -190,7 +190,7 @@ export function QuantityEditor({ productId, products, tiers, canSeeCost, onClose
                                 <ProductSearch products={products} excludeIds={withLadder} onPickProduct={pick} onClose={onClose} />
                             )}
                             {blocked ? (
-                                <p role="alert" className="rounded-2xl bg-[#E5243B]/10 px-4 py-3 text-left text-sm font-semibold text-[#E5243B]" dir="auto" data-testid="offers-qty-blocked">
+                                <p role="alert" className="rounded-2xl bg-[#E5243B]/10 px-4 py-3 text-left text-sm font-semibold text-[#E5243B] dark:text-red-400" dir="auto" data-testid="offers-qty-blocked">
                                     {t("offers.qty.ed.optionPrices")}
                                 </p>
                             ) : (
@@ -260,7 +260,7 @@ export function QuantityEditor({ productId, products, tiers, canSeeCost, onClose
                                                     {unit < store &&
                                                         ` · ${t("offers.qty.ed.saves", { amount: formatIQD(store * r.pieces - unit * r.pieces) })}`}
                                                     {canSeeCost && cost !== null && (
-                                                        <span className={cn("font-semibold", lose > 0 ? "text-[#E5243B]" : "text-[#0E9F6E]")}>
+                                                        <span className={cn("font-semibold", lose > 0 ? "text-[#E5243B] dark:text-red-400" : "text-[#0E9F6E] dark:text-emerald-400")}>
                                                             {" · "}
                                                             {lose > 0
                                                                 ? t("offers.ed.loses", {
@@ -291,7 +291,7 @@ export function QuantityEditor({ productId, products, tiers, canSeeCost, onClose
                         )}
 
                         {(showProblem && problem) || failed || costMissing ? (
-                            <p role="alert" className="rounded-2xl bg-[#E5243B]/10 px-4 py-3 text-left text-sm font-semibold text-[#E5243B]" dir="auto" data-testid="offers-qty-problem">
+                            <p role="alert" className="rounded-2xl bg-[#E5243B]/10 px-4 py-3 text-left text-sm font-semibold text-[#E5243B] dark:text-red-400" dir="auto" data-testid="offers-qty-problem">
                                 {failed ? t("offers.saveFailed") : costMissing ? t("offers.qty.err.cost_missing") : problem ? problemText(problem.problem) : null}
                             </p>
                         ) : null}

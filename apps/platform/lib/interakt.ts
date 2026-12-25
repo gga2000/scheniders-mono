@@ -270,6 +270,11 @@ export function nothingToCollect(order: Pick<Order, "payment_status" | "is_gift"
     return isPrepaid(order.payment_status) || giftPaidBySender(order);
 }
 
+/** No price left to take a discount off: nothing to collect, or the items cost nothing (a free replacement). */
+export function nothingToDiscount(order: Pick<Order, "payment_status" | "is_gift" | "payer" | "price">): boolean {
+    return nothingToCollect(order) || order.price <= 0;
+}
+
 /** In the amount's place on an order with nothing to collect ("you pay nothing on delivery"). */
 const NOTHING_AT_THE_DOOR = "ما تدفع شي عند الاستلام";
 

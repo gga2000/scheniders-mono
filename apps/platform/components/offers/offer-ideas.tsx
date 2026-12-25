@@ -81,7 +81,7 @@ export function OfferIdeas({
                             </div>
                             {canSeeCost && cost !== null && (
                                 <p
-                                    className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#0E9F6E]/10 px-3 py-1.5 text-left text-xs font-bold text-[#0E9F6E]"
+                                    className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#0E9F6E]/10 px-3 py-1.5 text-left text-xs font-bold text-[#0E9F6E] dark:text-emerald-400"
                                     dir="auto"
                                     data-testid="offers-idea-earns"
                                 >

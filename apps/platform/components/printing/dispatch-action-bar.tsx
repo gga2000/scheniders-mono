@@ -41,7 +41,7 @@ export function DispatchActionBar({ selectedCount, shipping, primeLinked, withPr
     const handing = shipping && primeProgress && primeProgress.total > 0 ? primeProgress : null;
 
     return (
-        <div className="sticky bottom-4 z-30 flex flex-wrap whitespace-nowrap items-center gap-2 overflow-hidden rounded-2xl md:flex-nowrap bg-[var(--ink)] px-3 py-2.5 text-white shadow-[0_18px_40px_-16px_rgba(0,0,0,0.45)]">
+        <div className="sticky bottom-4 z-30 flex flex-wrap whitespace-nowrap items-center gap-2 overflow-hidden rounded-2xl bg-[var(--ink)] px-3 py-2.5 text-white shadow-[0_18px_40px_-16px_rgba(0,0,0,0.45)] dark:border dark:border-white/15 dark:bg-[#2d2c29]">
             <bdi className="px-2 text-sm font-semibold">{t("printing.selectedCount", { count: selectedCount })}</bdi>
             {primeLinked && primeMoney && !none && (
                 <div data-prime-money className="flex items-center gap-3 border-l border-white/15 pl-3 text-xs min-[1400px]:gap-4 min-[1400px]:pl-4">
@@ -63,67 +63,70 @@ export function DispatchActionBar({ selectedCount, shipping, primeLinked, withPr
                 </div>
             )}
             <span className="flex-1" />
-            {onPullList && (
+            {/* On a computer the buttons stay together: with no room beside the money they take a second line, whole. */}
+            <div className="contents md:ml-auto md:flex md:flex-wrap md:items-center md:justify-end md:gap-2">
+                {onPullList && (
+                    <button
+                        type="button"
+                        data-testid="desk-pull-list"
+                        onClick={onPullList}
+                        disabled={none}
+                        className="flex h-10 items-center gap-2 rounded-xl border border-white/25 px-3 text-sm font-semibold hover:bg-white/10 disabled:opacity-40"
+                    >
+                        <ClipboardList className="h-4 w-4 max-[1400px]:hidden" />
+                        {t("packing.bar.pull")}
+                    </button>
+                )}
+                {onPack && (
+                    <button
+                        type="button"
+                        data-testid="desk-pack"
+                        onClick={onPack}
+                        disabled={none}
+                        className="flex h-10 items-center gap-2 rounded-xl border border-white/25 px-3 text-sm font-semibold hover:bg-white/10 disabled:opacity-40"
+                    >
+                        <PackageCheck className="h-4 w-4 max-[1400px]:hidden" />
+                        {t("packing.bar.start")}
+                    </button>
+                )}
+                {onShipPacked && packedCount > 0 && packedCount < selectedCount && !shipping && (
+                    <button
+                        type="button"
+                        data-testid="desk-ship-packed"
+                        onClick={onShipPacked}
+                        className="flex h-10 items-center gap-2 rounded-xl bg-[#9BE1BC] px-4 text-sm font-semibold text-[var(--ink)]"
+                    >
+                        <Truck className="h-4 w-4" />
+                        {t("packing.bar.shipPacked", { count: packedCount })}
+                    </button>
+                )}
                 <button
                     type="button"
-                    data-testid="desk-pull-list"
-                    onClick={onPullList}
+                    onClick={onPrint}
                     disabled={none}
-                    className="flex h-10 items-center gap-2 rounded-xl border border-white/25 px-3 text-sm font-semibold hover:bg-white/10 disabled:opacity-40"
+                    title={t("printing.printDirect")}
+                    aria-label={t("printing.printDirect")}
+                    className="grid h-10 w-10 place-items-center rounded-xl border border-white/25 hover:bg-white/10 disabled:opacity-40"
                 >
-                    <ClipboardList className="h-4 w-4 max-[1400px]:hidden" />
-                    {t("packing.bar.pull")}
+                    <Printer className="h-4 w-4" />
                 </button>
-            )}
-            {onPack && (
                 <button
                     type="button"
-                    data-testid="desk-pack"
-                    onClick={onPack}
-                    disabled={none}
-                    className="flex h-10 items-center gap-2 rounded-xl border border-white/25 px-3 text-sm font-semibold hover:bg-white/10 disabled:opacity-40"
+                    data-guide="desk-print"
+                    onClick={onShip}
+                    disabled={none || shipping}
+                    className="flex h-10 items-center gap-2 rounded-xl bg-white px-5 text-sm font-semibold text-[var(--ink)] disabled:opacity-60"
                 >
-                    <PackageCheck className="h-4 w-4 max-[1400px]:hidden" />
-                    {t("packing.bar.start")}
+                    {shipping ? <RefreshCw className="h-4 w-4 animate-spin" /> : <Truck className="h-4 w-4" />}
+                    {handing?.retry
+                        ? t("printing.prime.retrying", handing.retry)
+                        : handing
+                        ? t("printing.prime.handing", { done: handing.done, total: handing.total })
+                        : shipping
+                          ? t("printing.shipping")
+                          : t(primeLinked ? "printing.shipButtonLinked" : withPrime ? "printing.shipButton" : "printing.shipButtonPdf", { count: selectedCount })}
                 </button>
-            )}
-            {onShipPacked && packedCount > 0 && packedCount < selectedCount && !shipping && (
-                <button
-                    type="button"
-                    data-testid="desk-ship-packed"
-                    onClick={onShipPacked}
-                    className="flex h-10 items-center gap-2 rounded-xl bg-[#9BE1BC] px-4 text-sm font-semibold text-[var(--ink)]"
-                >
-                    <Truck className="h-4 w-4" />
-                    {t("packing.bar.shipPacked", { count: packedCount })}
-                </button>
-            )}
-            <button
-                type="button"
-                onClick={onPrint}
-                disabled={none}
-                title={t("printing.printDirect")}
-                aria-label={t("printing.printDirect")}
-                className="grid h-10 w-10 place-items-center rounded-xl border border-white/25 hover:bg-white/10 disabled:opacity-40"
-            >
-                <Printer className="h-4 w-4" />
-            </button>
-            <button
-                type="button"
-                data-guide="desk-print"
-                onClick={onShip}
-                disabled={none || shipping}
-                className="flex h-10 items-center gap-2 rounded-xl bg-white px-5 text-sm font-semibold text-[var(--ink)] disabled:opacity-60"
-            >
-                {shipping ? <RefreshCw className="h-4 w-4 animate-spin" /> : <Truck className="h-4 w-4" />}
-                {handing?.retry
-                    ? t("printing.prime.retrying", handing.retry)
-                    : handing
-                    ? t("printing.prime.handing", { done: handing.done, total: handing.total })
-                    : shipping
-                      ? t("printing.shipping")
-                      : t(primeLinked ? "printing.shipButtonLinked" : withPrime ? "printing.shipButton" : "printing.shipButtonPdf", { count: selectedCount })}
-            </button>
+            </div>
             {handing && (
                 <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-1 bg-white/10">
                     <span className="block h-full bg-[#9BE1BC] transition-[width] duration-500" style={{ width: `${Math.round((handing.done / handing.total) * 100)}%` }} />

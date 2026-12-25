@@ -12,7 +12,7 @@ export const PLAN_STEPS_CSS = `
 .t4ps-dot{fill:var(--bk-primary);stroke:none}
 .t4ps ol{display:grid;gap:0;max-width:34rem}
 .t4ps li{display:grid;grid-template-columns:2.25rem 1fr;gap:.15rem .5rem;padding-block:1.15rem;border-top:1px solid color-mix(in srgb,var(--bk-ink) 22%,transparent)}
-.t4ps li>b{color:var(--bk-primary);font-weight:600;font-size:1.15rem;line-height:1.7;font-variant-numeric:tabular-nums}
+.t4ps li>b{color:color-mix(in srgb,var(--bk-primary) 68%,var(--bk-ink));font-weight:600;font-size:1.15rem;line-height:1.7;font-variant-numeric:tabular-nums}
 .t4ps li h3{font-family:var(--bk-font-display);font-weight:700;font-size:1.5rem;line-height:1.3}
 .t4ps li p{grid-column:2;color:var(--bk-ink-soft);line-height:1.8;text-wrap:pretty}
 @supports (animation-timeline:view()){@media (prefers-reduced-motion:no-preference){

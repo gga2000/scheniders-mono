@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LanguageProvider } from "@/components/providers/language-provider";
 import type { PhotoEdits } from "@/hooks/use-photo-edits";
 import type { PhotoTry } from "@/lib/product-photos/edit-groups";
@@ -29,22 +29,30 @@ const kept: PhotoTry = {
     created_at: "2026-12-24T08:00:00Z",
     finished_at: "2026-12-24T08:01:00Z",
     kept_at: "2026-12-24T08:02:00Z",
+    price_iqd: 100,
+    look: "clean",
+    words: null,
+    side_url: null,
+    set_id: null,
+    in_set: false,
 };
 
 const start = vi.fn<PhotoEdits["start"]>(async () => []);
 const keep = vi.fn<PhotoEdits["keep"]>(async () => undefined);
 const restore = vi.fn<PhotoEdits["restore"]>(async () => undefined);
 const onCompare = vi.fn();
+const onStarted = vi.fn();
 
 const open = (count: number, groups: PhotoEdits["groups"] = []) =>
     render(
         <LanguageProvider>
             <ProPhotos
                 products={shelf(count)}
-                edits={{ offer: { on: true, freeLeft: 20, feeIqd: 100, triesEach: 3 }, groups, start, keep, turnDown: vi.fn(), restore }}
+                edits={{ offer: { on: true, freeLeft: 20, planPhotos: 0, packLeft: 0, packs: [], feeIqd: 100, lookFeeIqd: 250, setFeeIqd: 500, triesEach: 3 }, groups, sets: [], startSet: vi.fn(), keepSet: vi.fn(), buyPack: vi.fn(), dropSet: vi.fn(), start, keep, turnDown: vi.fn(), restore }}
                 open={0}
                 onBack={vi.fn()}
                 onCompare={onCompare}
+                onStarted={onStarted}
                 onShoot={vi.fn()}
             />
         </LanguageProvider>,
@@ -52,8 +60,12 @@ const open = (count: number, groups: PhotoEdits["groups"] = []) =>
 const button = (name: string | RegExp) => screen.getByRole<HTMLButtonElement>("button", { name });
 const picked = () => screen.queryAllByRole("button", { pressed: true }).length;
 
+// jsdom has no matchMedia. A phone: no mouse.
+beforeEach(() => vi.stubGlobal("matchMedia", (media: string) => Object.assign(new EventTarget(), { matches: false, media })));
+
 afterEach(() => {
     cleanup();
+    vi.unstubAllGlobals();
     vi.clearAllMocks();
     localStorage.clear();
     inUse.photos = [];
@@ -80,7 +92,7 @@ describe("picking photos to make professional", () => {
         fireEvent.click(button("عطر 3"));
         fireEvent.click(screen.getByRole("radio", { name: "رملي" }));
         fireEvent.click(button("سوّي الصورتين"));
-        await waitFor(() => expect(onCompare.mock.calls).toEqual([[]]));
+        await waitFor(() => expect(onStarted).toHaveBeenCalledOnce());
         expect(start.mock.calls).toEqual([[[own(1), own(3)], "sand"]]);
     });
 
@@ -92,7 +104,7 @@ describe("picking photos to make professional", () => {
         fireEvent.click(button("سوّي 3 صور"));
         await waitFor(() => expect(toast.error.mock.calls).toEqual([["ما وصلنا جواب. اختيارك باقي، جرّب مرة ثانية."]]));
         expect(picked()).toBe(3);
-        expect(onCompare).not.toHaveBeenCalled();
+        expect(onStarted).not.toHaveBeenCalled();
     });
 
     it("tells how many stayed as they are and why, and goes on with the rest", async () => {
@@ -100,13 +112,13 @@ describe("picking photos to make professional", () => {
         start.mockResolvedValueOnce(["tries"]);
         fireEvent.click(button("كلها"));
         fireEvent.click(button("سوّي 3 صور"));
-        await waitFor(() => expect(onCompare).toHaveBeenCalledTimes(1));
+        await waitFor(() => expect(onStarted).toHaveBeenCalledTimes(1));
         expect(toast.error.mock.calls).toEqual([["صورة وحدة بقت مثل ما هي", "خلصت المرات لهاي الصورة هذا الشهر."]]);
 
         start.mockResolvedValueOnce(["busy", "busy", "busy"]);
         fireEvent.click(button("سوّي 3 صور"));
         await waitFor(() => expect(toast.error).toHaveBeenLastCalledWith("3 صور بقت مثل ما هي", "وصلنا لحد اليوم. جرّب باجر."));
-        expect(onCompare).toHaveBeenCalledTimes(1);
+        expect(onStarted).toHaveBeenCalledTimes(1);
     });
 
     it("opens a new photo that waits for a choice instead of picking it", () => {

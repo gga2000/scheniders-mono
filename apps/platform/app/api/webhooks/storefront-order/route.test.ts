@@ -377,6 +377,13 @@ describe("POST /api/webhooks/storefront-order — a confirmation that could not 
         expect(mocks.sendNewOrderAlertToStaff).toHaveBeenCalledTimes(1);
     });
 
+    it("a shop that confirms by hand gets the order free to send, and its alert", async () => {
+        mocks.triggerImmediateConfirmation.mockResolvedValue({ success: true, skipped: true });
+        expect((await POST(delivery({ order_id: ORDER }))).status).toBe(200);
+        expect(mocks.db.rows[0].confirmation_dispatched_at).toBeNull();
+        expect(mocks.sendNewOrderAlertToStaff).toHaveBeenCalledTimes(1);
+    });
+
     it("keeps the claim when the message may have gone out: a redelivery sends nothing", async () => {
         mocks.triggerImmediateConfirmation.mockResolvedValue({ success: false, error: "timed out" });
         expect((await POST(delivery({ order_id: ORDER }))).status).toBe(200);

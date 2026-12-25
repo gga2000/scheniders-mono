@@ -1,10 +1,11 @@
 import type { CSSProperties } from "react";
 import { groupPriceList, type PriceListEntry } from "@scheniders/shared";
 import { readsRtl } from "../helpers/reading";
-import { entryDetail, EntryLetter, EntryPrice, shopNameSize, type PriceListSheet } from "./parts";
+import { ListPicture } from "./list-picture";
+import { entryDetail, EntryPrice, PictureImage, PicturePhoto, shopNameSize, type PriceListSheet } from "./parts";
 import { priceListString } from "./strings";
 
-interface Props extends PriceListSheet {
+export interface PriceListPictureProps extends PriceListSheet {
   /** The link as a QR code, an SVG of black squares. */
   qr: string;
 }
@@ -49,11 +50,16 @@ const columnsFor = (count: number) => (count === 1 ? 1 : count <= 4 ? 2 : count 
  * One picture of the list, 1080 x 1350: up to eight products, the day its
  * prices were taken and the code that opens the list as it is now.
  */
-export function PriceListPicture({ look, kind, locale, shop, day, entries, fontClass, qr }: Props) {
+export function PriceListPicture(props: PriceListPictureProps) {
+  const { look } = props;
+  return look === "menu" || look === "shanasheel" || look === "poster" ? <FirstLooks {...props} look={look} /> : <ListPicture {...props} look={look} />;
+}
+
+function FirstLooks({ look, kind, locale, shop, day, entries, fontClass, qr }: PriceListPictureProps & { look: "menu" | "shanasheel" | "poster" }) {
   const dated = priceListString(kind === "wholesale" ? "wholesaleDated" : "dated", locale, { day });
   const top = (
     <>
-      {shop.logo && <Img className="pl-logo" src={shop.logo} />}
+      {shop.logo && <PictureImage className="pl-logo" src={shop.logo} />}
       <h1 className="pl-shop">{shop.name}</h1>
     </>
   );
@@ -99,7 +105,7 @@ export function PriceListPicture({ look, kind, locale, shop, day, entries, fontC
             <div className="pl-foot">{code}{scan}</div>
           </div>
           <div className="pl-side">
-            {entries.flatMap((entry) => entry.image ?? []).slice(0, 3).map((src) => <Img key={src} src={src} />)}
+            {entries.flatMap((entry) => entry.image ?? []).slice(0, 3).map((src) => <PictureImage key={src} src={src} />)}
           </div>
         </>
       )}
@@ -110,7 +116,7 @@ export function PriceListPicture({ look, kind, locale, shop, day, entries, fontC
             {entries.map((entry, i) => (
               <div key={entry.id} className="pl-item" style={{ gridColumn: `${leftOver > 0 && i === entries.length - leftOver ? 1 + columns - leftOver : "auto"} / span 2` }}>
                 <div className="pl-arch">
-                  <span className="pl-link"><Photo entry={entry} /></span>
+                  <span className="pl-link"><PicturePhoto entry={entry} /></span>
                   <EntryPrice entry={entry} locale={locale} />
                 </div>
                 <span className="pl-name">{entry.name}</span>
@@ -127,7 +133,7 @@ export function PriceListPicture({ look, kind, locale, shop, day, entries, fontC
           <div className="pl-grid">
             {entries.map((entry, i) => (
               <div key={entry.id} className="pl-tile" data-span={spans[i]} data-long={entry.name.length > TILE_LINE ? "" : undefined}>
-                <span className="pl-round"><Photo entry={entry} /></span>
+                <span className="pl-round"><PicturePhoto entry={entry} /></span>
                 <span className="pl-name">{shortName(entry.name, tileLetters(spans[i], entryDetail(entry, locale)))}</span>
                 <span className="pl-detail">{entryDetail(entry, locale)}</span>
                 <EntryPrice entry={entry} locale={locale} />
@@ -138,14 +144,4 @@ export function PriceListPicture({ look, kind, locale, shop, day, entries, fontC
       )}
     </div>
   );
-}
-
-function Photo({ entry }: { entry: PriceListEntry }) {
-  return entry.image ? <Img src={entry.image} /> : <EntryLetter name={entry.name} />;
-}
-
-/** A plain image: next/image would swap its source, and the file is made from what is in the page. */
-function Img({ src, className }: { src: string; className?: string }) {
-  // eslint-disable-next-line @next/next/no-img-element -- it is turned into a file, not a page
-  return <img src={src} alt="" className={className} />;
 }

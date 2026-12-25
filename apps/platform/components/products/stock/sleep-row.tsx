@@ -33,7 +33,7 @@ function WayOut({ href, icon: Icon, label, tip, first = false }: { href: string;
                 className={cn(
                     "inline-flex h-10 max-w-[210px] items-center gap-2 rounded-xl px-3.5 text-sm font-semibold transition-colors",
                     first
-                        ? "bg-[var(--ink)] text-white hover:opacity-90 dark:bg-[#EFFF00] dark:text-[#121212]"
+                        ? "bg-[var(--ink)] text-white hover:opacity-90 dark:bg-[var(--button-primary)] dark:text-[var(--primary-fg)]"
                         : "border border-[var(--card-border)] text-foreground hover:border-[var(--ink)] dark:hover:border-white/50",
                 )}
             >

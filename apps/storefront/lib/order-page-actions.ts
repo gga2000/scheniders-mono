@@ -4,10 +4,8 @@ import {
   SHOPPER_CANCEL_CODES,
   SHOPPER_CANCEL_REASONS,
   EXCHANGE_REASONS,
-  notHomeDetailsSchema,
-  problemDetailsSchema,
-  type ShopperRequest,
 } from "@scheniders/shared/order-page";
+import { notHomeDetailsSchema, problemDetailsSchema, type ShopperRequest } from "@scheniders/shared/order-page-schemas";
 import type { OrderPageGrant } from "@scheniders/shared/order-page-token";
 import { addressWithArea } from "@scheniders/sections/helpers/customer-memory";
 import type { Json } from "@scheniders/supabase";

@@ -7,6 +7,7 @@ import {
   type LiveOffers,
 } from "@scheniders/shared";
 import { cachedRead } from "./cached-read";
+import { isLookShopId } from "./look-shops/look-shop";
 import { readStoreOffersOnStrict, storeOffersOn } from "./offer-gate";
 import { offerKeyForPages, readOfferKey, visitorOffers, type VisitorOffers } from "./offer-key";
 import { createSupabaseServiceClient, type ReadHealth } from "./supabase/server";
@@ -114,12 +115,15 @@ async function liveOffersOrNone(tenantId: string, health: ReadHealth): Promise<L
   }
 }
 
-/** The shop's live offers for pages: cached a minute, once per request. */
+/** The shop's live offers for pages: cached a minute, once per request. A
+ *  preview shop (lib/look-shops) runs none. */
 export const liveOffers = cache(
-  (tenantId: string): Promise<LiveOffers> =>
-    cachedRead(["store-offers", tenantId], { revalidate: 60, tags: ["store-offers", "storefront-catalog"] }, (health) =>
-      liveOffersOrNone(tenantId, health),
-    ),
+  async (tenantId: string): Promise<LiveOffers> =>
+    isLookShopId(tenantId)
+      ? NO_LIVE_OFFERS
+      : cachedRead(["store-offers", tenantId], { revalidate: 60, tags: ["store-offers", "storefront-catalog"] }, (health) =>
+          liveOffersOrNone(tenantId, health),
+        ),
 );
 
 /** The offers every shopper sees, minus the ones this browser had refused. */

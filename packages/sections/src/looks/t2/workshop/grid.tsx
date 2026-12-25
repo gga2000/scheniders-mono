@@ -7,7 +7,7 @@ import { formatPrice, formatPriceParts, formatPercent } from "../../../helpers/f
 import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
 import { AddButton } from "../add.lazy";
-import { cardFacts, flow, t2String, toAddItem, WIDE_BOX } from "../kit";
+import { cardFacts, flow, t2String, TITLE_BOX, toAddItem, WIDE_BOX, wholeWords } from "../kit";
 import { LiftFilter, PhotoLink } from "../pic";
 import { Paint } from "../paint";
 import { WORKSHOP_PARTS } from "./css";
@@ -92,8 +92,10 @@ export const workshopGrid: LookGrid = {
       <div className={cn("-mx-4 mb-6 bg-bk-primary text-bk-on-primary lg:mx-0", flow(locale))}>
         <Paint look="workshop" css={WORKSHOP_PARTS} />
         <div className="flex items-end justify-between gap-4 px-4 py-6 lg:px-10 lg:py-10">
-        <div>
-          <h1 className="font-bk-display text-[clamp(44px,14vw,130px)] font-black leading-[1.45]">{ctx.category?.name}</h1>
+        <div className={cn("min-w-0 flex-1", TITLE_BOX)}>
+          <h1 className="font-bk-display text-[clamp(38px,11vw,110px)] font-black leading-[1.45]" style={wholeWords(ctx.category?.name ?? "", "clamp(44px,14vw,130px)")}>
+            {ctx.category?.name}
+          </h1>
           {ctx.category?.description && <p className="max-w-prose font-bk-body text-[16px] leading-relaxed">{ctx.category.description}</p>}
         </div>
         <bdi className="pb-3 font-bk-display text-[28px] font-black lg:text-[56px]">{count}</bdi>

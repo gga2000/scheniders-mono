@@ -274,6 +274,9 @@ jobs:
           wait $backend || { cat backend.log; exit 1; }
           packages/e2e/stack/apps.sh start
 
+      # The build job runs on main only, and the store was just built here.
+      - run: pnpm --filter @scheniders/storefront bundle-budget
+
       - run: pnpm --filter @scheniders/e2e e2e
 
       - name: What to do about a changed picture

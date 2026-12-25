@@ -4,7 +4,15 @@ import {
   parseAdUrlParams,
   serializeAdAttribution,
 } from "@scheniders/shared/ad-attribution";
-import { extractSlug, isDeploymentHost, legacyStoreSlug, storefrontLegacyRootDomains, storefrontRootDomain } from "@/lib/store-host";
+import { isLookShopSlug, shopOfTriedSlug } from "@scheniders/shared/look-shop";
+import {
+  extractSlug,
+  isDeploymentHost,
+  legacyStoreSlug,
+  storefrontLegacyRootDomains,
+  storefrontRootDomain,
+  storeKeyFromRequest,
+} from "@/lib/store-host";
 import { FIRST_SEEN_COOKIE, FIRST_VISIT_HEADER } from "@/lib/first-visit";
 import { QUIET_VIEW_HEADER, QUIET_VIEW_PARAM } from "@/lib/quiet-view";
 import { isPrivateLinkPath } from "@scheniders/shared/private-link";
@@ -184,11 +192,41 @@ const FEATURES_PAGE = "/features/index.html";
 
 /**
  * "1" when the hub's live preview asked for a page view that tracks nothing,
- * and on a link only one customer was sent (an address page, a basket): its URL
- * holds the link's secret, and a pixel would send that URL to an ad network.
+ * and on every page walked to inside such a frame, whose links carry no flag:
+ * only our own app may frame a store (next.config.ts), so whoever looks at a
+ * framed one is its merchant. Also on a link only one customer was sent (an
+ * address page, a basket): its URL holds the link's secret, and a pixel would
+ * send that URL to an ad network. And in a preview shop, whose visitors are
+ * merchants looking at a store look.
  */
-function quietFlag(request: NextRequest): string {
-  return request.nextUrl.searchParams.get(QUIET_VIEW_PARAM) === "1" || isPrivateLinkPath(request.nextUrl.pathname) ? "1" : "0";
+function quietFlag(request: NextRequest, storeKey: string | null): string {
+  return isLookShop(storeKey) ||
+    request.nextUrl.searchParams.get(QUIET_VIEW_PARAM) === "1" ||
+    request.headers.get("sec-fetch-dest") === "iframe" ||
+    isPrivateLinkPath(request.nextUrl.pathname)
+    ? "1"
+    : "0";
+}
+
+/**
+ * The one route that answers every call a preview shop's pages make. Those
+ * shops are made of code only (lib/look-shops): the store's own routes would
+ * look for them in the database.
+ */
+const LOOK_SHOP_API = "/api/look-shop";
+
+/** Whether a `[tenant]` route key (a slug, or `__domain__<host>`) is a
+ *  preview shop's. */
+function isLookShop(storeKey: string | null): boolean {
+  return storeKey !== null && isLookShopSlug(storeKey);
+}
+
+/** A preview shop, or a shop in a look its merchant is trying on, is there to
+ *  be looked at, never to be found by a search. */
+function keepOutOfSearch(storeKey: string | null, response: NextResponse): void {
+  if (isLookShop(storeKey) || (storeKey !== null && shopOfTriedSlug(storeKey))) {
+    response.headers.set("X-Robots-Tag", "noindex, nofollow");
+  }
 }
 
 /** The editor's preview route: `/_preview` and everything under it. */
@@ -215,6 +253,7 @@ const META_CRAWLER_FILE = "/meta.json";
  */
 function toStore(
   request: NextRequest,
+  storeKey: string | null,
   storeBase: string,
   storePath: string,
   answer: (init: { request: { headers: Headers } }) => NextResponse,
@@ -225,7 +264,7 @@ function toStore(
   const headers = new Headers(request.headers);
   headers.set("x-store-base", storeBase);
   headers.set(STORE_PATH_HEADER, storePath);
-  headers.set(QUIET_VIEW_HEADER, quietFlag(request));
+  headers.set(QUIET_VIEW_HEADER, quietFlag(request, storeKey));
   headers.set(FIRST_VISIT_HEADER, request.cookies.has(FIRST_SEEN_COOKIE) ? "0" : "1");
 
   const response = answer({ request: { headers } });
@@ -234,6 +273,7 @@ function toStore(
   ensureFirstSeenCookie(request, response);
   ensureTrafficSourceCookie(request, response);
   recordAdAttributionCookie(request, response);
+  keepOutOfSearch(storeKey, response);
   return response;
 }
 
@@ -244,6 +284,11 @@ export function proxy(request: NextRequest) {
   const { slug, isCustom } = extractSlug(host, ROOT_DOMAIN, LEGACY_ROOTS);
   const url = request.nextUrl.clone();
   const storePath = `${request.nextUrl.pathname}${request.nextUrl.search}`;
+
+  if (url.pathname.startsWith("/api/") && isLookShop(storeKeyFromRequest(request.headers))) {
+    url.pathname = `${LOOK_SHOP_API}${url.pathname.slice("/api".length)}`;
+    return NextResponse.rewrite(url);
+  }
 
   // Pass through Next internals and static files
   //
@@ -312,7 +357,9 @@ export function proxy(request: NextRequest) {
         const rest = url.pathname.slice(`/s/${tenantSlug}`.length) || "/";
         return NextResponse.redirect(`https://${tenantSlug.toLowerCase()}.${ROOT_DOMAIN}${rest}${url.search}`, 308);
       }
-      if (tenantSlug) return toStore(request, `/s/${tenantSlug}`, storePath, (init) => NextResponse.next(init));
+      if (tenantSlug) {
+        return toStore(request, tenantSlug, `/s/${tenantSlug}`, storePath, (init) => NextResponse.next(init));
+      }
     }
     // The root domain's home is Fermi's landing page, /features its full
     // features page, and /pricing the landing page's pricing section.
@@ -336,7 +383,7 @@ export function proxy(request: NextRequest) {
   // x-store-base = "" means links stay root-relative (proxy handles rewrites)
   const tenantKey = isCustom ? `__domain__${slug}` : slug;
   url.pathname = `/s/${tenantKey}${url.pathname}`;
-  const response = toStore(request, "", storePath, (init) => NextResponse.rewrite(url, init));
+  const response = toStore(request, tenantKey, "", storePath, (init) => NextResponse.rewrite(url, init));
   // One store, one address in search results: the copy on our hosting
   // provider's address stays out of them.
   if (isDeploymentHost(host)) response.headers.set("X-Robots-Tag", "noindex");

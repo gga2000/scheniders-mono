@@ -64,7 +64,7 @@ export function OrderWindowStatus({ m }: { m: OrderDetailsView }) {
         const Icon = action.icon;
         return (
             <DropdownMenuItem key={status} data-status-option={status} onSelect={() => handleStatusChange(status)} className="gap-2.5 rounded-lg py-2 text-[13px] font-semibold">
-                <span aria-hidden="true" className={cn("flex h-6 w-6 items-center justify-center rounded-md", action.bgColor, action.textColor)}>
+                <span aria-hidden="true" className={cn("flex h-6 w-6 items-center justify-center rounded-md", action.bgColor, action.textColor, "dark:bg-white/10 dark:text-inherit")}>
                     <Icon className="h-3.5 w-3.5" />
                 </span>
                 {action.label}
@@ -73,17 +73,17 @@ export function OrderWindowStatus({ m }: { m: OrderDetailsView }) {
     };
 
     return (
-        <div className="flex shrink-0 flex-wrap items-center gap-1.5 border-y border-[var(--card-border)] bg-[var(--ow-soft)] px-6 py-3">
+        <div className="flex shrink-0 flex-wrap items-center gap-1.5 border-y border-[var(--card-border)] bg-[var(--ow-soft)] px-6 py-3 max-[900px]:gap-x-1">
             {STATUS_PATH.map((status, i) => (
                 <Fragment key={status}>
                     {i > 0 && (
-                        <span aria-hidden="true" className={cn("h-0.5 w-4 shrink-0 rounded-full", pathIndex >= i ? "bg-foreground" : "bg-[var(--card-border)]")} />
+                        <span aria-hidden="true" className={cn("h-0.5 w-4 shrink-0 rounded-full max-[900px]:w-2", pathIndex >= i ? "bg-foreground dark:bg-foreground" : "bg-[var(--card-border)]")} />
                     )}
                     {pill(status)}
                 </Fragment>
             ))}
 
-            <span aria-hidden="true" className="mx-1.5 h-6 w-px shrink-0 bg-[var(--card-border)]" />
+            <span aria-hidden="true" className="mx-1.5 h-6 w-px shrink-0 bg-[var(--card-border)] max-[900px]:hidden" />
             {offPath && pill(offPath)}
             <DropdownMenu modal={false}>
                 <DropdownMenuTrigger asChild disabled={isUpdatingStatus}>

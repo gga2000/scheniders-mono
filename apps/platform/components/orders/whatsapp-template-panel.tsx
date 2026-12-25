@@ -23,6 +23,7 @@ import { offeredPrice, orderMessageText } from "@/lib/whatsapp-message-text";
 import type { MessageTemplate, Order } from "@/lib/supabase";
 import { useRecordContact } from "@/hooks/use-record-contact";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
+import { useErrorText } from "@/hooks/use-error-text";
 import { useOrderPageUrl } from "@/hooks/use-order-page-url";
 import { useOrderWhatsApp } from "@/hooks/use-order-whatsapp";
 import { useWaAutoSend } from "@/hooks/use-wa-auto-send";
@@ -87,6 +88,7 @@ function PanelBody({
     first,
 }: WhatsAppTemplatePanelProps & { targets: Order[]; first: Order }) {
     const { t } = useLanguage();
+    const errorText = useErrorText();
     const dir = useTextDir();
     const people = useWaPeople(first);
     const text = useWaText(people);
@@ -220,7 +222,7 @@ function PanelBody({
                 setError(words);
                 toast.warning(t("orders.tpl.limitReachedTitle"), words);
             } else if (successCount === 0) {
-                setError(lastError);
+                setError(errorText(lastError));
                 toast.error(t("orders.tpl.sendErrorTitle"), lastError);
             } else {
                 if (failed > 0) toast.warning(t("orders.tpl.bulkPartialTitle"), t("orders.tpl.bulkPartial", { ok: successCount, failed }));
@@ -366,7 +368,7 @@ function PanelBody({
                     {/* What went out stays in view beside it on wide screens. */}
                     <div className="hidden lg:contents">{customerPhone}</div>
                     <div className="flex border-t border-(--card-border) px-[22px] pb-0.5 pt-3.5 lg:col-start-1 lg:row-start-3 lg:border-t-0">
-                        <button type="button" onClick={onClose} className="h-12 flex-1 rounded-full bg-foreground text-[15px] font-extrabold text-(--card-bg) transition-opacity hover:opacity-90">
+                        <button type="button" onClick={onClose} className="h-12 flex-1 rounded-full bg-foreground text-[15px] font-extrabold text-(--card-bg) transition-opacity hover:opacity-90 dark:bg-primary dark:text-primary-foreground">
                             {t("orders.tpl.done.ok")}
                         </button>
                     </div>
@@ -473,7 +475,7 @@ function PanelBody({
                             onClick={handleSend}
                             disabled={sending || blocked || recipients.length === 0}
                             data-testid="wa-send"
-                            className="flex h-12 min-w-0 flex-1 items-center justify-center gap-2.5 rounded-full bg-foreground px-5 text-[15px] font-extrabold text-(--card-bg) transition-opacity hover:opacity-90 disabled:opacity-40"
+                            className="flex h-12 min-w-0 flex-1 items-center justify-center gap-2.5 rounded-full bg-foreground px-5 text-[15px] font-extrabold text-(--card-bg) transition-opacity hover:opacity-90 disabled:opacity-40 dark:bg-primary dark:text-primary-foreground"
                         >
                             {sending ? <Loader2 className="h-[17px] w-[17px] animate-spin" /> : <Send className="h-[17px] w-[17px]" />}
                             <span className="truncate">
@@ -566,7 +568,7 @@ function Path({
                                 <span
                                     className={cn(
                                         "w-full truncate text-[12px] font-semibold",
-                                        on ? "text-stone-300 dark:text-stone-600" : tile.tone === "done" ? "text-green-700 dark:text-green-400" : tile.tone === "fail" ? "text-amber-700" : "text-muted-foreground",
+                                        on ? "text-stone-300 dark:text-inherit dark:opacity-75" : tile.tone === "done" ? "text-green-700 dark:text-green-400" : tile.tone === "fail" ? "text-amber-700" : "text-muted-foreground",
                                     )}
                                 >
                                     {tile.sub}

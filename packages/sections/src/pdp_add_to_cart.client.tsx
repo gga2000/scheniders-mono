@@ -14,9 +14,10 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { resolveI18n, pixelContentsFromItems, resolveTierPrice, qtyLabel, productSoldBy } from "@scheniders/shared";
-import { pickerOnPage, stockLeftFor, useSelectedVariant, variantPickerAnchor } from "./helpers/variant-store";
+import { focusVariantPicker, pickerOnPage, stockLeftFor, useSelectedVariant, useVariantStore, variantPickerAnchor } from "./helpers/variant-store";
 import { trackPixel, trackProductView } from "./helpers/pixels";
 import { AddToCartButton } from "./helpers/add-to-cart-button";
+import { boutiqueString } from "./helpers/boutique-strings";
 import { ChunkyLink, MaterialIcon, WhatsAppIcon } from "./helpers/primitives";
 import { boxBuilderPath, isBoxProduct } from "./helpers/box";
 import { MAX_LINE_QUANTITY, useCart } from "./helpers/cart-store";
@@ -49,6 +50,9 @@ export function PdpAddToCartRender({
   // buy box on this page may have chosen it, and the inline select below
   // (shown only when no picker is on the page) writes to the same place.
   const chosen = useSelectedVariant(product);
+  // The option the picker still waits for, where it asks for them one by one.
+  const owedOption = useVariantStore((s) => Object.entries(s.picks[product?.id ?? ""] ?? {}).find(([, pick]) => !pick)?.[0]);
+  const [asked, setAsked] = useState(false);
   const base = useStoreBase();
 
   // The pinned bar is the same button as the inline one, so it stays down
@@ -130,8 +134,8 @@ export function PdpAddToCartRender({
   // the ladder when the quantity changes there.
   //
   // A product sold by variant is bought as one of them, priced from the
-  // variant row — the checkout refuses a variant-less line for it, so the
-  // button stays disabled until the shopper has chosen.
+  // variant row — the checkout refuses a variant-less line for it, so until
+  // the shopper has chosen the button asks for the choice and leads to it.
   const chosenVariant = chosen.variant;
   const needsVariant = chosen.needsVariant;
   const basePrice = chosenVariant?.price ?? product.price;
@@ -148,8 +152,17 @@ export function PdpAddToCartRender({
     ...(product.price_tiers ? { price_tiers: product.price_tiers } : {}),
   };
 
+  const showAsk = asked && needsVariant && !oos;
+
   function handleAdd() {
-    if (oos || needsVariant) return;
+    if (oos) return;
+    if (needsVariant) {
+      setAsked(true);
+      if (chosen.pickerMounted) focusVariantPicker(cartLine.product_id);
+      else document.getElementById(variantSelectId)?.focus();
+      return;
+    }
+    setAsked(false);
     addItem(cartLine);
     trackPixel(
       "AddToCart",
@@ -173,8 +186,14 @@ export function PdpAddToCartRender({
             onChange={chosen.select}
             locale={locale}
             basePrice={product.price}
+            invalid={showAsk}
           />
         </div>
+      )}
+      {showAsk && (
+        <p role="alert" data-choose-first className={cn("font-bk-body text-sm font-semibold text-bk-danger", rtl && "text-right [direction:rtl]")}>
+          {boutiqueString("choose_first", locale, { label: owedOption ?? boutiqueString("an_option", locale) })}
+        </p>
       )}
       {props.show_price_breaks && product.price_tiers && product.price_tiers.length > 0 && (
         <OfferCards
@@ -232,7 +251,7 @@ export function PdpAddToCartRender({
         size="lg"
         fullWidth
         onAdd={handleAdd}
-        disabled={oos || needsVariant}
+        disabled={oos}
       >
         <MaterialIcon name="shopping_bag" />
         {oos
@@ -278,7 +297,7 @@ export function PdpAddToCartRender({
               size="md"
               fullWidth
               onAdd={handleAdd}
-              disabled={oos || needsVariant}
+              disabled={oos}
             >
               <MaterialIcon name="shopping_bag" />
               {oos ? (

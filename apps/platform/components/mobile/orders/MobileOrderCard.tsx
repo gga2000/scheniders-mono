@@ -417,7 +417,7 @@ export const MobileOrderCard = memo(function MobileOrderCard({
                                     "relative w-8 h-8 rounded-lg flex items-center justify-center transition-all text-white touch-target-hit",
                                     isValidPhone2
                                         ? "bg-[#1E1E1E] active:scale-95"
-                                        : "bg-gray-200 text-gray-400 cursor-not-allowed",
+                                        : "bg-gray-200 text-gray-400 dark:bg-white/10 dark:text-muted-foreground cursor-not-allowed",
                                     needsFollowUp && isValidPhone2 && "ring-2 ring-amber-400 ring-offset-1"
                                 )}
                                 aria-label={t("orders.mobile.waSecond")}
@@ -451,7 +451,7 @@ export const MobileOrderCard = memo(function MobileOrderCard({
                                 "relative w-8 h-8 rounded-lg flex items-center justify-center transition-all text-white touch-target-hit",
                                 isValidPhone
                                     ? "bg-[#1E1E1E] active:scale-95"
-                                    : "bg-gray-200 text-gray-400 cursor-not-allowed",
+                                    : "bg-gray-200 text-gray-400 dark:bg-white/10 dark:text-muted-foreground cursor-not-allowed",
                                 needsFollowUp && isValidPhone && "ring-2 ring-amber-400 ring-offset-1"
                             )}
                             aria-label={t("orders.mobile.waFirst")}

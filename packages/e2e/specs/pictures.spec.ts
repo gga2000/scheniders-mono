@@ -49,6 +49,8 @@ test("merchant app: the daily pages", async ({ people }) => {
     const page = await still(people.merchant(shop.owner));
     await page.goto("/orders");
     await expect(cardOf(page, confirmed)).toBeVisible();
+    // The goal in the title row loads after the list.
+    await expect(page.getByTestId("goal-pill")).toBeVisible();
     await look(page, "orders", shop);
 
     // Found by name: the order numbers on the page were just written over.

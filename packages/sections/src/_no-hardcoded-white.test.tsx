@@ -94,10 +94,19 @@ function hits(rel: string, src: string, pattern: RegExp): string[] {
   });
 }
 
-const FILES = sourceFiles(SRC).map((full) => ({
-  rel: path.relative(SRC, full),
-  src: readFileSync(full, "utf8"),
-}));
+/**
+ * The looks of the price list are drawings, not sections: each has a ground
+ * and an ink of its own, the same in every store, and takes nothing from the
+ * brand kit. Their white is always on a colour chosen beside it.
+ */
+const OWN_PAINT = /^price-list\/(?:looks\/|covers\/|cover-art\.ts$|shop-colours\.ts$)/;
+
+const FILES = sourceFiles(SRC)
+  .map((full) => ({
+    rel: path.relative(SRC, full),
+    src: readFileSync(full, "utf8"),
+  }))
+  .filter(({ rel }) => !OWN_PAINT.test(rel));
 
 describe("sections carry no hardcoded white", () => {
   it("scans the whole section library", () => {

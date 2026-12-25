@@ -16,7 +16,7 @@ import { unitsLeft } from "@scheniders/sections/helpers/stock";
 import type { PriceListOrderable } from "@scheniders/sections/price-list/store";
 import { listCategories, listPriceListProducts } from "./queries";
 import { createSupabaseServiceClient } from "./supabase/server";
-import type { Product } from "./types";
+import type { Product, Tenant } from "./types";
 
 export interface PriceListPageData {
   kind: PriceListKind;
@@ -24,6 +24,10 @@ export interface PriceListPageData {
   entries: PriceListEntry[];
   products: Record<string, PriceListOrderable>;
 }
+
+/** The store's main colour as its pages wear it, or null for a store that never picked one. */
+export const storeColour = (tenant: Tenant): string | null =>
+  tenant.store_config_v2?.brand_kit?.colors?.primary ?? tenant.store_config?.design_tokens?.colors?.primary ?? tenant.branding?.primary_color ?? null;
 
 /**
  * The list behind a shop's link (/l/<code>), or null when the link is not one
