@@ -424,7 +424,7 @@ export const STRINGS = {
         editor_priority: { en: "Order", ar: "الترتيب", ku: "ڕیزبەندی" },
         editor_priority_hint: { en: "Top wins when multiple versions match.", ar: "النسخة اللي فوق تفوز لما تتطابق أكثر من نسخة.", ku: "ئەو وەشانە سەرکەوتوو دەبێت کە لە سەرەوەیە، کاتێک چەند وەشانێک یەکدەگرنەوە." },
         editor_enabled: { en: "Status", ar: "الحالة", ku: "دۆخ" },
-        editor_field_schema_missing: { en: "Field schema not resolvable from path.", ar: "ما كدرنا نطلّع مخطط الحقل من المسار.", ku: "نەخشەی خانە لە ڕێگاوە دەستەبەر نابێت." },
+        editor_field_schema_missing: { en: "Couldn't open this field. Refresh the page.", ar: "ما كدرنا نفتح هذا الحقل. حدّث الصفحة.", ku: "نەخشەی خانە لە ڕێگاوە دەستەبەر نابێت." },
 
         // Wizard step labels
         wizard_locale_prompt: { en: "Which languages?", ar: "بأي لغات؟", ku: "کام زمانەکان؟" },
@@ -1002,6 +1002,12 @@ export const STRINGS = {
             ar: "الزبون يلكى آخر منتجات فتحها بدون ما يدوّر. القائمة تبقى بموبايله ويكدر يمسحها.",
             ku: "کڕیار دوایین بەرهەمەکان دەبینێتەوە بەبێ گەڕان. لیستەکە لە مۆبایلەکەی دەمێنێتەوە.",
         },
+        more: { en: "See these too", ar: "شوف هم", ku: "ئەمانەش ببینە" },
+        more_hint: {
+            en: "A small row of your other products at the very end of a product page, under the order part. A one-product store doesn't show it.",
+            ar: "صف صغير من باقي منتجاتك بآخر صفحة المنتج، جوه الطلب. ما يطلع بمتجر المنتج الواحد.",
+            ku: "ڕیزێکی بچووک لە بەرهەمەکانی ترت لە کۆتایی پەڕەی بەرهەم.",
+        },
         wishes: { en: "Didn't find it", ar: "ما لكيته", ku: "نەیدۆزییەوە" },
         wishes_hint: {
             en: "When a search finds nothing, the shopper sees what is close to it and can write what they want. You see it under Store, Questions & requests.",
@@ -1460,6 +1466,9 @@ export const STRINGS = {
     /* ── Brand-kit editor body (agent A region — UX2-06/07/08/09) ── */
     /* ── Brand-kit live preview card (S3-03 localization) ────────── */
     brand_kit_preview: {
+        logo_palette: { en: "Logo colours", ar: "ألوان الشعار", ku: "ڕەنگەکانی لۆگۆ" },
+        palette_dismiss: { en: "Dismiss", ar: "إغلاق", ku: "داخستن" },
+        apply_to: { en: "Apply to…", ar: "استعمله لـ", ku: "بەکارهێنان بۆ" },
         heading: { en: "Live preview", ar: "معاينة مباشرة", ku: "پێشبینینی ڕاستەوخۆ" },
         realtime: { en: "Real-time", ar: "مباشر", ku: "ڕاستەوخۆ" },
         wordmark_caption: { en: "Brand wordmark + body type", ar: "شعار العلامة وخط النص", ku: "لۆگۆی برێند و فۆنتی دەق" },
@@ -1513,7 +1522,7 @@ export const STRINGS = {
         upload_missing_tenant: { en: "Missing tenant context for upload", ar: "ما كدرنا نرفع الصورة. حدّث الصفحة وجرّب مرة ثانية.", ku: "زانیاری فرۆشگا بەردەست نییە — بارکردن نەکرا" },
         upload_success: { en: "{label} uploaded", ar: "{label} انرفع", ku: "{label} بارکرا" },
         upload_failed_title: { en: "Upload failed", ar: "ما انرفع", ku: "بارکردن شکستی هێنا" },
-        upload_failed_body: { en: "Something went wrong while uploading. Please try again.", ar: "صار خطأ وقت الرفع. جرّب مرة ثانية.", ku: "هەڵەیەک ڕوویدا لە کاتی بارکردندا. تکایە دووبارە هەوڵبدەوە." },
+        upload_failed_body: { en: "Couldn't upload the file. Try again.", ar: "ما كدرنا نرفع الملف. جرّب مرة ثانية.", ku: "هەڵەیەک ڕوویدا لە کاتی بارکردندا. تکایە دووبارە هەوڵبدەوە." },
     },
 
     /* ── Store Command Center hub chrome (UX2-14) ────────────────── */
@@ -1641,7 +1650,7 @@ export const STRINGS = {
         domain_connect: { en: "Connect", ar: "ربط", ku: "بەستنەوە" },
         domain_cancel: { en: "Cancel", ar: "إلغاء", ku: "پاشگەزبوونەوە" },
         domain_toast_added: { en: "Domain added. Configure your DNS to complete setup.", ar: "الدومين انضاف. ظبّط إعدادات DNS حتى يكمل الإعداد.", ku: "دۆمەین زیادکرا. DNS ڕێکبخە بۆ تەواوکردنی ڕێکخستن." },
-        domain_toast_add_failed: { en: "Failed to add domain", ar: "ما كدرنا نضيف الدومين", ku: "زیادکردنی دۆمەین سەرکەوتوو نەبوو" },
+        domain_toast_add_failed: { en: "Couldn't add the domain. Try again.", ar: "ما كدرنا نضيف الدومين. جرّب مرة ثانية.", ku: "زیادکردنی دۆمەین سەرکەوتوو نەبوو" },
         domain_toast_verified: { en: "Domain verified!", ar: "تأكدنا من الدومين!", ku: "دۆمەین پشتڕاست کرایەوە!" },
         domain_toast_ssl_pending: {
             en: "Domain connected. Its SSL certificate is being issued, this takes a few minutes.",
@@ -1653,7 +1662,7 @@ export const STRINGS = {
             ar: "تأكدنا من الدومين، بس إعدادات DNS بعدها ما تأشر على فيرمي.",
             ku: "دۆمەین پشتڕاست کرایەوە، بەڵام DNS هێشتا ئاماژە بە Fermi ناکات.",
         },
-        domain_toast_verify_failed: { en: "Verification failed", ar: "ما كدرنا نتأكد من الدومين", ku: "پشتڕاستکردنەوە سەرکەوتوو نەبوو" },
+        domain_toast_verify_failed: { en: "Couldn't verify the domain. Try again.", ar: "ما كدرنا نتأكد من الدومين. جرّب مرة ثانية.", ku: "پشتڕاستکردنەوە سەرکەوتوو نەبوو" },
         domain_toast_not_pointing: { en: "Not verified yet. Make sure the CNAME (or A) record is saved; DNS can take up to 48 hours.", ar: "بعدنا ما كدرنا نتأكد من الدومين. شوف إذا سجل CNAME (أو A) محفوظ؛ DNS ممكن ياخذ لحد 48 ساعة.", ku: "هێشتا پشتڕاست نەکراوەتەوە. دڵنیابە تۆماری CNAME (یان A) پاشەکەوت کراوە؛ DNS دەکرێت تا ٤٨ کاتژمێر بخایەنێت." },
         domain_steps_heading: { en: "How to connect, step by step", ar: "خطوات الربط", ku: "هەنگاوەکانی بەستنەوە" },
         domain_step_open: {
@@ -1940,17 +1949,17 @@ export const STRINGS = {
         sched_err_pick_section: { en: "Pick a section", ar: "اختار قسم", ku: "بەشێک هەڵبژێرە" },
         sched_err_pick_variant: { en: "Pick or create a variant", ar: "اختار نسخة أو سوّيها", ku: "وەشانێک هەڵبژێرە یان دروستی بکە" },
         sched_create_submit: { en: "Create schedule", ar: "سوّي الجدولة", ku: "دروستکردنی خشتە" },
-        sched_error_load: { en: "Failed to load schedules", ar: "ما كدرنا نحمّل الجدولات", ku: "بارکردنی خشتەکان سەرکەوتوو نەبوو" },
-        sched_error_end: { en: "Failed to end schedule", ar: "ما كدرنا نوقّف الجدولة", ku: "کۆتاییهێنانی خشتە سەرکەوتوو نەبوو" },
-        sched_error_cancel: { en: "Failed to cancel schedule", ar: "ما كدرنا نلغي الجدولة", ku: "هەڵوەشاندنەوەی خشتە سەرکەوتوو نەبوو" },
-        sched_error_delete: { en: "Failed to delete schedule", ar: "ما كدرنا نحذف الجدولة", ku: "سڕینەوەی خشتە سەرکەوتوو نەبوو" },
-        sched_error_update: { en: "Failed to update", ar: "ما كدرنا نحدّث", ku: "نوێکردنەوە سەرکەوتوو نەبوو" },
-        sched_error_create: { en: "Failed to create schedule", ar: "ما كدرنا نسوّي الجدولة", ku: "دروستکردنی خشتە سەرکەوتوو نەبوو" },
+        sched_error_load: { en: "Couldn't load the schedules. Refresh the page.", ar: "ما كدرنا نحمّل الجدولات. حدّث الصفحة.", ku: "بارکردنی خشتەکان سەرکەوتوو نەبوو" },
+        sched_error_end: { en: "Couldn't end the schedule. Try again.", ar: "ما كدرنا نوقّف الجدولة. جرّب مرة ثانية.", ku: "کۆتاییهێنانی خشتە سەرکەوتوو نەبوو" },
+        sched_error_cancel: { en: "Couldn't cancel the schedule. Try again.", ar: "ما كدرنا نلغي الجدولة. جرّب مرة ثانية.", ku: "هەڵوەشاندنەوەی خشتە سەرکەوتوو نەبوو" },
+        sched_error_delete: { en: "Couldn't delete the schedule. Try again.", ar: "ما كدرنا نحذف الجدولة. جرّب مرة ثانية.", ku: "سڕینەوەی خشتە سەرکەوتوو نەبوو" },
+        sched_error_update: { en: "Couldn't update the schedule. Try again.", ar: "ما كدرنا نحدّث الجدولة. جرّب مرة ثانية.", ku: "نوێکردنەوە سەرکەوتوو نەبوو" },
+        sched_error_create: { en: "Couldn't create the schedule. Try again.", ar: "ما كدرنا نسوّي الجدولة. جرّب مرة ثانية.", ku: "دروستکردنی خشتە سەرکەوتوو نەبوو" },
 
         // Version-history screen (extends STRINGS.version_history)
-        vh_error_load: { en: "Failed to load versions", ar: "ما كدرنا نحمّل النسخ", ku: "بارکردنی وەشانەکان سەرکەوتوو نەبوو" },
-        vh_error_snapshot: { en: "Snapshot failed", ar: "ما كدرنا نحفظ اللقطة", ku: "هەڵگرتنی وێنە سەرکەوتوو نەبوو" },
-        vh_error_restore: { en: "Restore failed", ar: "ما كدرنا نرجّعها", ku: "گەڕاندنەوە سەرکەوتوو نەبوو" },
+        vh_error_load: { en: "Couldn't load the versions. Refresh the page.", ar: "ما كدرنا نحمّل النسخ. حدّث الصفحة.", ku: "بارکردنی وەشانەکان سەرکەوتوو نەبوو" },
+        vh_error_snapshot: { en: "Couldn't save this version. Try again.", ar: "ما كدرنا نحفظ النسخة. جرّب مرة ثانية.", ku: "هەڵگرتنی وێنە سەرکەوتوو نەبوو" },
+        vh_error_restore: { en: "Couldn't restore this version. Try again.", ar: "ما كدرنا نرجّع النسخة. جرّب مرة ثانية.", ku: "گەڕاندنەوە سەرکەوتوو نەبوو" },
         vh_error_no_config: { en: "Version has no config payload", ar: "هاي النسخة ما محفوظ بيها شي. اختار نسخة ثانية.", ku: "ئەم وەشانە داتای ڕێکخستنی نییە" },
         // tFormat: {label}
         vh_restored_label: { en: "Restored \"{label}\"", ar: "«{label}» رجعت", ku: "\"{label}\" گەڕێنرایەوە" },
@@ -2001,7 +2010,7 @@ export const STRINGS = {
         disc_usage_count: { en: "Used {times}", ar: "انستعمل {times}", ku: "{times} بەکارهاتووە" },
         disc_usage_of: { en: "Used {count} of {max}", ar: "انستعمل {times} من {max}", ku: "{count} لە {max} جار بەکارهاتووە" },
         disc_usage_full: { en: "used up, customers can't use it now", ar: "خلص، الزباين ما يكدرون يستعملوه هسه", ku: "تەواو بوو، کڕیاران ئێستا ناتوانن بەکاری بهێنن" },
-        disc_usage_error: { en: "Couldn't load how many times the codes were used.", ar: "ما كدرنا نجيب شكد انستعملت الأكواد.", ku: "نەمانتوانی ژمارەی بەکارهێنانی کۆدەکان بهێنین." },
+        disc_usage_error: { en: "Couldn't load how many times the codes were used. Refresh the page.", ar: "ما كدرنا نجيب شكد انستعملت الأكواد. حدّث الصفحة.", ku: "نەمانتوانی ژمارەی بەکارهێنانی کۆدەکان بهێنین." },
         disc_usage_retry: { en: "Try again", ar: "جرّب مرة ثانية", ku: "دووبارە هەوڵ بدەرەوە" },
         disc_code_too_long: { en: "This code is longer than {max} characters, so checkout can't take it. Shorten it.", ar: "هذا الكود أطول من {max} حرف، فالطلب ما يكدر يستعمله. قصّره.", ku: "ئەم کۆدە لە {max} پیت درێژترە، بۆیە لە داواکردندا وەرناگیرێت. کورتی بکەرەوە." },
 

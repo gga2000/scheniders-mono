@@ -3,7 +3,10 @@
 import { useCallback } from "react";
 import { useOrdersContext } from "@/components/providers/orders-provider";
 import { useOrderStore } from "@/store/use-order-store";
+import { useLanguage } from "@/hooks/use-language";
 import { validatePhoneDetailed } from "@/lib/order-utils";
+import { findExactGovernorate, getGovernorateByCode } from "@/lib/address-validator";
+import type { Order } from "@/lib/supabase";
 
 /**
  * The fields an operator can correct without opening the order modal.
@@ -29,15 +32,30 @@ export type InlineEditableField = (typeof INLINE_EDITABLE_FIELDS)[number];
  */
 export function inlineFieldValidator(
     field: InlineEditableField,
+    t: (key: string) => string,
 ): ((value: string) => string | null) | undefined {
     if (field === "phone") {
-        return (value) =>
-            validatePhoneDetailed(value).isValid ? null : "That is not a valid Iraqi phone number";
+        return (value) => (validatePhoneDetailed(value).isValid ? null : t("errorText.badPhone"));
     }
     if (field === "customer_name") {
-        return (value) => (value.trim().length === 0 ? "A customer name is required" : null);
+        return (value) => (value.trim().length === 0 ? t("inlineEdit.nameNeeded") : null);
+    }
+    if (field === "city") {
+        return (value) => (inlineFieldUpdate("city", value) ? null : t("inlineEdit.badGovernorate"));
     }
     return undefined;
+}
+
+/**
+ * What one typed value changes on the order. A governorate is three columns:
+ * its name, the code the courier reads first, and the Prime area inside it.
+ * Saving the name alone sent the parcel to the old governorate. Null when the
+ * text names no governorate.
+ */
+export function inlineFieldUpdate(field: InlineEditableField, value: string): Partial<Order> | null {
+    if (field !== "city") return { [field]: value };
+    const gov = getGovernorateByCode(value.toUpperCase()) ?? findExactGovernorate(value);
+    return gov && { city: gov.nameAr, governorate_code: gov.code, prime_district: null };
 }
 
 /**
@@ -52,6 +70,7 @@ export function inlineFieldValidator(
  */
 export function useOrderInlineEdit() {
     const { updateOrder } = useOrdersContext();
+    const { t } = useLanguage();
     const editingCell = useOrderStore((s) => s.editingCell);
     const setEditingCell = useOrderStore((s) => s.setEditingCell);
 
@@ -75,14 +94,16 @@ export function useOrderInlineEdit() {
      * value and show the real reason.
      */
     const saveField = useCallback(
-        async (orderId: string, update: Record<string, string>) => {
+        async (orderId: string, field: InlineEditableField, value: string) => {
+            const update = inlineFieldUpdate(field, value);
+            if (!update) throw new Error(t("inlineEdit.badGovernorate"));
             const result = await updateOrder(orderId, update);
             if (!result?.success) {
                 throw new Error(result?.error || "The order could not be updated");
             }
             return result;
         },
-        [updateOrder],
+        [updateOrder, t],
     );
 
     return { isEditing, startEdit, stopEdit, saveField };

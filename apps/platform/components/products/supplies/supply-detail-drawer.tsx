@@ -40,6 +40,7 @@ import { SupplierInitialsBadge } from "./supplier-initials-badge";
 import { ConsumptionSparkline } from "./consumption-sparkline";
 import { formatBaghdadDate } from "@/lib/customer-format";
 import { stockNoteLabel } from "@/lib/products/stock-count";
+import { ReadFailed } from "@/components/ui/read-failed";
 
 type TabKey = "overview" | "suppliers" | "history" | "recipe";
 
@@ -537,7 +538,7 @@ function HistoryTab({
 }) {
     const { t } = useLanguage();
     const hasPreloaded = preloaded !== undefined;
-    const { data: fetched, isLoading } = useSupplyHistory(supplyId, !hasPreloaded);
+    const { data: fetched, isLoading, isLoadingError, refetch } = useSupplyHistory(supplyId, !hasPreloaded);
     const data = hasPreloaded ? null : fetched;
     const thirty = useMemo(
         () => summarize30d((data ?? preloaded ?? []) as HistoryEntry[]),
@@ -556,6 +557,8 @@ function HistoryTab({
             </div>
         );
     }
+
+    if (!hasPreloaded && isLoadingError) return <ReadFailed onRetry={() => void refetch()} />;
 
     const hasPreloadedData = hasPreloaded && preloaded && preloaded.length > 0;
     const hasFetchedData = !hasPreloaded && fetched && fetched.length > 0;
@@ -705,7 +708,7 @@ function RecipeTab({
     onSelectProduct?: (p: Product) => void;
 }) {
     const { t } = useLanguage();
-    const { data, isLoading } = useSupplyRecipeUsage(supplyId);
+    const { data, isLoading, isLoadingError, refetch } = useSupplyRecipeUsage(supplyId);
 
     if (isLoading) {
         return (
@@ -715,6 +718,8 @@ function RecipeTab({
             </div>
         );
     }
+
+    if (isLoadingError) return <ReadFailed onRetry={() => void refetch()} />;
 
     if (!data || data.length === 0) {
         return (

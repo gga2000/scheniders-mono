@@ -88,6 +88,19 @@ describe("postOrderWithResubmit", () => {
     expect(fetchFn.mock.calls[0]?.[1]?.signal).toBeInstanceOf(AbortSignal);
   });
 
+  it("ends each try at its deadline when the request is held back and never looks at the signal", async () => {
+    vi.useFakeTimers();
+    // What the bot check does while its script does not answer.
+    const held: FetchFn = () => new Promise(() => {});
+    const fetchFn = stubFetch(held, held);
+    const pending = postOrderWithResubmit(ENDPOINT, BODY, { onResubmit: vi.fn() });
+    await vi.advanceTimersByTimeAsync(ORDER_SUBMIT_TIMEOUT_MS * 2);
+    expect(await pending).toEqual({ kind: "unconfirmed" });
+    expect(fetchFn).toHaveBeenCalledTimes(2);
+    // Let go too late, the first one must not leave the phone.
+    expect(fetchFn.mock.calls.map(([, init]) => init?.signal?.aborted)).toEqual([true, true]);
+  });
+
   it("treats a 5xx as no answer and resends once", async () => {
     const fetchFn = stubFetch(
       async () => json(503, { success: false, retryable: true }),

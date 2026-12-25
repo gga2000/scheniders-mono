@@ -71,9 +71,9 @@ test("an invited employee joins by the link, works, and is out the moment the sh
 
     // Switched off by the owner: the same sign-in, still open, reads nothing more.
     expect(await rows(person.api.from("orders").select("id"))).toHaveLength(1);
-    const off = await shop.owner.api.from("tenant_members").update({ status: "suspended" }).eq("tenant_id", shop.id).eq("user_id", person.userId).select("status");
+    const off = await shop.owner.api.rpc("set_team_member_active", { p_user_id: person.userId, p_is_active: false });
     expect(off.error).toBeNull();
-    expect(off.data).toEqual([{ status: "suspended" }]);
+    expect(await rows(db.from("user_profiles").select("is_active").eq("id", person.userId).single())).toEqual({ is_active: false });
     expect(await rows(person.api.from("orders").select("id"))).toHaveLength(0);
     expect((await person.api.from("orders").insert({ tenant_id: shop.id, customer_name: "x", phone: "07700000000", price: 1, items: [] })).error).not.toBeNull();
 });

@@ -4,13 +4,14 @@ import { useState, useRef, useEffect, memo } from "react";
 import { cn } from "@/lib/utils";
 import { toast } from "@/hooks/use-toast";
 import { useLanguage } from "@/components/providers/language-provider";
+import type { InlineEditableField } from "@/hooks/use-order-inline-edit";
 import { reportOrderError } from "@/lib/order-telemetry";
 
 interface InlineEditCellProps {
     value: string;
     orderId: string;
-    field: string;
-    onSave: (orderId: string, update: Record<string, string>) => Promise<unknown>;
+    field: InlineEditableField;
+    onSave: (orderId: string, field: InlineEditableField, value: string) => Promise<unknown>;
     onClose: () => void;
     className?: string;
     /**
@@ -47,7 +48,7 @@ export const InlineEditCell = memo(function InlineEditCell({
         }
 
         try {
-            await onSave(orderId, { [field]: trimmed });
+            await onSave(orderId, field, trimmed);
             toast.success(t("orders.toast.updated"));
             onClose();
         } catch (err) {

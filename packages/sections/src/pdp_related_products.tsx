@@ -8,9 +8,11 @@
 // =====================================================================
 
 import { z } from "zod";
-import { attributeSimilarity, resolveI18n } from "@scheniders/shared";
+import { attributeSimilarity, isBookableService, resolveI18n } from "@scheniders/shared";
 import { Section, SectionHeader } from "./helpers/primitives";
 import { SchneidersProductCard } from "./helpers/product-card";
+import { ProductStrip } from "./helpers/product-strip";
+import { ShelfHeading } from "./helpers/shelf-heading";
 import type { Product } from "./types";
 import { i18nStringSchema } from "./_schema";
 import { registerSection } from "./_registry";
@@ -18,7 +20,7 @@ import type { SectionDefinition, SectionRenderContext } from "./_types";
 
 const schema = z.object({
   heading_i18n: i18nStringSchema,
-  layout: z.enum(["carousel", "grid"]),
+  layout: z.enum(["carousel", "grid", "row"]),
   limit: z.number().int().positive().max(20),
 });
 
@@ -85,6 +87,24 @@ function PdpRelatedProductsRender({
     return [...same, ...rest];
   })();
 
+  if (props.layout === "row") {
+    // Quiet by design, under the order part: only what can be bought now, and
+    // nothing the shopper's own "seen lately" row already shows on this page.
+    const seen = new Set(ctx.finding?.seen?.map((p) => p.id));
+    const row = pool
+      .filter((p) => !seen.has(p.id) && (isBookableService(p) || (p.stock_quantity ?? 0) - (p.reserved_quantity ?? 0) > 0))
+      .slice(0, props.limit);
+    if (row.length === 0) return null;
+    return (
+      <Section density="dense">
+        <div data-shelf-row>
+          {heading && <ShelfHeading title={heading} locale={locale} />}
+          <ProductStrip products={row} locale={locale} />
+        </div>
+      </Section>
+    );
+  }
+
   const items = pool.slice(0, props.limit);
   if (items.length === 0) return null;
 
@@ -138,8 +158,8 @@ const definition: SectionDefinition<Props> = {
   category: "page",
   name: { en: "Related products", ar: "منتجات ذات صلة" },
   description: {
-    en: "You-might-also-like products on the PDP, as a carousel or grid.",
-    ar: "منتجات ممكن تعجب الزبون بصفحة المنتج، شريط أو شبكة.",
+    en: "You-might-also-like products on the PDP, as a carousel, a grid or a small row.",
+    ar: "منتجات ممكن تعجب الزبون بصفحة المنتج، شريط أو شبكة أو صف صغير.",
   },
   thumbnail: "/sections/pdp_related_products.svg",
   valid_on: ["product"],

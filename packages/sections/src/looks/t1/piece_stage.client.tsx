@@ -18,7 +18,6 @@ import { formatPrice, formatPriceParts, formatSavings } from "../../helpers/form
 import { isOptimizableImageHost } from "../../helpers/image";
 import { menuString } from "../../helpers/menu-strings";
 import { MaterialIcon, WhatsAppIcon } from "../../helpers/primitives";
-import { trackProductView } from "../../helpers/pixels";
 import { readsRtl } from "../../helpers/reading";
 import { isBuyable } from "../../helpers/stock";
 import { StoreLink } from "../../helpers/store-context";
@@ -294,9 +293,6 @@ export function StagePanel({
   // A piece just added stays "in the bag" until another choice is made.
   const key = bought.variant?.id ?? product.id;
   const inBag = added === key;
-
-  const { id, price } = product;
-  useEffect(() => trackProductView({ id, price }), [id, price]);
 
   useEffect(() => {
     if (!pinned) return;

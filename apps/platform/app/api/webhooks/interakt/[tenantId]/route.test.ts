@@ -405,11 +405,12 @@ describe("a reply that is neither confirm nor cancel", () => {
         db.rows("orders").push(order({ status: "in_transit" }));
     });
 
-    it("is saved on the customer's order once, and the order is left alone", async () => {
+    it("is saved on the customer's order once and rings once; the order stays where it was", async () => {
         await post(typed);
         await post(typed);
         expect(inbound()).toMatchObject([{ tenant_id: HOME, order_uuid: ORDER, status: "text", interakt_message_id: "in-1", payload: { reply_text: "اريد اغير العنوان" } }]);
-        expect(find()).toMatchObject({ status: "in_transit", version: 3 });
+        expect(find()).toMatchObject({ status: "in_transit", attention_reasons: ["reply_wrote"] });
+        expect(bell()).toHaveLength(1);
     });
 
     it("is not saved from an unsigned request", async () => {
@@ -430,6 +431,61 @@ describe("a reply that is neither confirm nor cancel", () => {
         await post(press("أعيدوا التوصيل"));
         expect(find().needs_attention).toBe(false);
         expect(inbound()).toHaveLength(1);
+    });
+});
+
+describe("what a customer types", () => {
+    let sent = 0;
+    const type = (message: string) => post({ type: "message_received", data: { customer: { phone_number: "7700000000", country_code: "+964" }, message: { id: `typed-${sent += 1}`, message } } });
+
+    beforeEach(() => shopAddress(HOME, "internal"));
+
+    it.each(["confirmed", "in_transit"])("«إلغاء الطلب» on a %s order is kept, flagged and rung (R3-D1)", async (status) => {
+        db.rows("orders").push(order({ status }));
+        expect((await type("إلغاء الطلب")).status).toBe(200);
+        expect(find()).toMatchObject({ status, attention_reasons: ["reply_wants_cancel"] });
+        expect(bell()).toMatchObject([{ payload: { reason: "reply_wants_cancel" } }]);
+        expect(inbound()).toHaveLength(1);
+    });
+
+    it.each([
+        "لا تسوي الغاء اريد الطلب",
+        "ليش الغاء؟ انا اريده",
+        "شلون الغاء منتج واحد بس من الطلب",
+        "اريد اغير العنوان قبل تأكيد الطلب",
+        "شنو يعني تأكيد؟",
+        "ما اريد تأكيد الطلب هسه",
+        "ما اريده",
+    ])("the sentence «%s» moves nothing and goes to a person (R3-D3, R3-D2)", async (words) => {
+        db.rows("orders").push(order());
+        await type(words);
+        expect(find()).toMatchObject({ status: "contacted", attention_reasons: ["reply_wrote"] });
+        expect(bell()).toMatchObject([{ payload: { reason: "reply_wrote" } }]);
+        expect(inbound()).toHaveLength(1);
+    });
+
+    it.each([
+        ["الغاء", "cancelled"], ["الغي الطلب", "cancelled"], ["اريد الغاء الطلب", "cancelled"], ["إلغاء الطلب رجاءً", "cancelled"],
+        ["تأكيد ✅", "confirmed"], ["اكد الطلب", "confirmed"],
+    ])("the plain answer «%s» still makes it %s", async (words, status) => {
+        db.rows("orders").push(order());
+        await type(words);
+        expect(find().status).toBe(status);
+    });
+
+    it("several messages ring once, and all are kept", async () => {
+        db.rows("orders").push(order());
+        await type("وين وصل طلبي");
+        await type("الو");
+        expect(bell()).toHaveLength(1);
+        expect(inbound()).toHaveLength(2);
+    });
+
+    it("the discount message's «لا شكراً» is heard (R3-D2)", async () => {
+        db.rows("orders").push(order());
+        await post(press("لا شكراً"));
+        expect(find().attention_reasons).toEqual(["reply_wrote"]);
+        expect(bell()).toHaveLength(1);
     });
 });
 

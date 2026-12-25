@@ -117,6 +117,9 @@ INSERT INTO public.inventory_ledger (tenant_id, product_id, variant_id, order_id
     (:'A', NULL, :'M', NULL, 2, 0, 'manual:count', now() - interval '1 second'),
     (:'A', :'O', NULL, NULL, -1, 0, 'manual:other', now()),
     (:'A', :'N', NULL, NULL, 1, 0, 'manual:count', now()),
+    -- A returned piece taken in by mistake, then taken back: nothing sold either way.
+    (:'A', :'P', NULL, '30000000-0000-0000-0000-000000000001', 1, 0, 'after_sale:restock', now()),
+    (:'A', :'P', NULL, '30000000-0000-0000-0000-000000000001', -1, 0, 'after_sale:undo_restock', now()),
     -- Not a way out: arrivals, a piece moved to the opened pile, a reservation, packaging.
     (:'A', :'P', NULL, NULL, 20, 0, 'manual:received', now()),
     (:'A', :'P', NULL, NULL, -1, 1, 'manual:to_open_box', now()),

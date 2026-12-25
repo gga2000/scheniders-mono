@@ -96,7 +96,7 @@ export const en: Record<string, string> = {
     "shield.report.networkNoneTitle": "Not enough history yet",
     "shield.report.networkNone": "Shows once 2 or more other stores have seen this number.",
     "shield.footer": "Other stores are never named. No products, prices or addresses are shared. Shield only warns; you decide.",
-    "shield.loadFailed": "Shield could not load the network record.",
+    "shield.loadFailed": "Shield could not load the network record. Refresh the page.",
     "shield.excuse.switch": "Our fault: don't take points from the customer",
     "shield.excuse.switchHint": "For example the courier was late or the order never went out. The customer's Trust stays as it is.",
     "shield.excuse.title": "Orders that cost points in your store",

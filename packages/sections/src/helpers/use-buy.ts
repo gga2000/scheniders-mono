@@ -9,11 +9,15 @@
 // is added until the shopper has chosen. The merchant's quantity ladder sets
 // the unit price, and the line carries its base and ladder so the cart can
 // apply it again when the quantity changes there.
+//
+// It also tells the ads which product is being looked at, so a page that
+// sells with any of these sections sends the view.
 
+import { useEffect } from "react";
 import { pixelContentsFromItems, resolveTierPrice } from "@scheniders/shared";
 import type { Product } from "../types";
 import { useCart } from "./cart-store";
-import { trackPixel } from "./pixels";
+import { trackPixel, trackProductView } from "./pixels";
 import { stockLeftFor, useSelectedVariant } from "./variant-store";
 
 export function useBuy(product: Product | undefined, quantity = 1) {
@@ -26,6 +30,14 @@ export function useBuy(product: Product | undefined, quantity = 1) {
   // own stock is not what a variant product sells, so it waits for the
   // choice rather than reading as sold out.
   const soldOut = chosen.soldOut || !product || (!needsVariant && stockLeftFor(product, variant) <= 0);
+
+  // One view a product, however many sections on the page sell it.
+  const viewedId = product?.id;
+  const viewedPrice = product?.price;
+  useEffect(() => {
+    if (!viewedId || typeof viewedPrice !== "number") return;
+    trackProductView({ id: viewedId, price: viewedPrice });
+  }, [viewedId, viewedPrice]);
 
   const add = () => {
     if (!product || soldOut || needsVariant) return false;

@@ -5,6 +5,8 @@ import { motion, AnimatePresence } from "framer-motion";
 import { X, Target, Calendar, FileText } from "lucide-react";
 import { formatIQD } from "@/lib/utils";
 import { baghdadDayKey } from "@/lib/order-window";
+import { useLanguage } from "@/hooks/use-language";
+import { toast } from "@/hooks/use-toast";
 
 interface MarketingExpenseModalProps {
     isOpen: boolean;
@@ -19,6 +21,7 @@ export function MarketingExpenseModal({
     onSubmit,
     dateRange,
 }: MarketingExpenseModalProps) {
+    const { t } = useLanguage();
     const [amount, setAmount] = useState<string>("");
     const [notes, setNotes] = useState("");
     const [date, setDate] = useState(dateRange.endDate || baghdadDayKey());
@@ -39,7 +42,9 @@ export function MarketingExpenseModal({
             setNotes("");
             onClose();
         } catch (error) {
+            // The window stays open with what was typed, so nothing is written twice by hand.
             console.error("Error adding marketing expense:", error);
+            toast.error(t("finances.expense.saveFailed"));
         } finally {
             setIsSubmitting(false);
         }
@@ -75,10 +80,10 @@ export function MarketingExpenseModal({
                                         </div>
                                         <div>
                                             <h2 className="text-lg font-bold text-foreground">
-                                                Add Marketing Expense
+                                                <bdi>{t("adExpense.title")}</bdi>
                                             </h2>
                                             <p className="text-xs text-muted">
-                                                Track your advertising spend
+                                                <bdi>{t("adExpense.subtitle")}</bdi>
                                             </p>
                                         </div>
                                     </div>
@@ -96,13 +101,13 @@ export function MarketingExpenseModal({
                                 {/* Amount */}
                                 <div>
                                     <label className="block text-sm font-medium text-foreground mb-2">
-                                        Amount (IQD)
+                                        <bdi>{t("finances.expense.csv.amount")}</bdi>
                                     </label>
                                     <input
                                         type="number"
                                         value={amount}
                                         onChange={(e) => setAmount(e.target.value)}
-                                        placeholder="Enter amount..."
+                                        placeholder={t("adExpense.amountPh")}
                                         className="w-full px-4 py-3 bg-[var(--background)] border border-[var(--card-border)] rounded-xl text-foreground placeholder:text-[var(--foreground-muted)] focus:outline-none focus:ring-2 focus:ring-violet-500 transition-all"
                                         required
                                         min="0"
@@ -118,7 +123,7 @@ export function MarketingExpenseModal({
                                 <div>
                                     <label className="block text-sm font-medium text-foreground mb-2 flex items-center gap-2">
                                         <Calendar className="w-4 h-4 text-muted" />
-                                        Date
+                                        <bdi>{t("finances.expense.csv.date")}</bdi>
                                     </label>
                                     <input
                                         type="date"
@@ -129,7 +134,7 @@ export function MarketingExpenseModal({
                                         className="w-full px-4 py-3 bg-[var(--background)] border border-[var(--card-border)] rounded-xl text-foreground focus:outline-none focus:ring-2 focus:ring-violet-500 transition-all"
                                     />
                                     <p className="text-xs text-muted mt-1">
-                                        Within period: {dateRange.startDate} to {dateRange.endDate}
+                                        <bdi>{t("adExpense.within", { from: dateRange.startDate, to: dateRange.endDate })}</bdi>
                                     </p>
                                 </div>
 
@@ -137,12 +142,12 @@ export function MarketingExpenseModal({
                                 <div>
                                     <label className="block text-sm font-medium text-foreground mb-2 flex items-center gap-2">
                                         <FileText className="w-4 h-4 text-muted" />
-                                        Notes (optional)
+                                        <bdi>{t("adExpense.notes")}</bdi>
                                     </label>
                                     <textarea
                                         value={notes}
                                         onChange={(e) => setNotes(e.target.value)}
-                                        placeholder="e.g., Facebook ads, Instagram promotion..."
+                                        placeholder={t("adExpense.notesPh")}
                                         rows={3}
                                         className="w-full px-4 py-3 bg-[var(--background)] border border-[var(--card-border)] rounded-xl text-foreground placeholder:text-[var(--foreground-muted)] focus:outline-none focus:ring-2 focus:ring-violet-500 transition-all resize-none"
                                     />
@@ -155,14 +160,14 @@ export function MarketingExpenseModal({
                                         onClick={onClose}
                                         className="flex-1 py-3 px-4 bg-[var(--background)] text-foreground rounded-xl font-medium hover:bg-[var(--card-border)] transition-colors"
                                     >
-                                        Cancel
+                                        {t("common.cancel")}
                                     </button>
                                     <button
                                         type="submit"
                                         disabled={isSubmitting || !amount}
                                         className="flex-1 py-3 px-4 bg-gradient-to-r from-violet-500 to-purple-600 text-white rounded-xl font-medium hover:opacity-90 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
                                     >
-                                        {isSubmitting ? "Saving..." : "Add Expense"}
+                                        {isSubmitting ? t("common.saving") : t("adExpense.add")}
                                     </button>
                                 </div>
                             </form>
