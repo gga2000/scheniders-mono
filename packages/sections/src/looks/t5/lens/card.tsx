@@ -9,7 +9,8 @@ const photo = photosOf("t5_lens");
 // Two cards make one pair of glasses: each photo is a lens, a bridge joins
 // them, an arm leaves on the outer side and the button is its hinge. A last
 // one without a partner is a single eyeglass.
-const RIM = "border-radius:20% 20% 46% 46%/22% 22% 54% 54%";
+const ROUND = "20% 20% 46% 46%/22% 22% 54% 54%";
+const RIM = `border-radius:${ROUND}`;
 const BRIDGE = encodeURIComponent(
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 26" preserveAspectRatio="none"><path d="M0 7C9 1 14 0 22 0s13 1 22 7v19c-5-9-11-15-22-15S5 17 0 26z" fill="#15130f"/><path d="M4 7C11 2.6 15 2 22 2s11 .6 18 5" fill="none" stroke="#fff" stroke-opacity=".32" stroke-width="1.6"/></svg>`,
 );
@@ -29,7 +30,7 @@ const CSS = `
 .bk-g5-lens .bk-c5-words{justify-content:center;text-align:center;padding-top:1.35rem}
 .bk-g5-lens .bk-c5-price{justify-content:center}
 .bk-c5-52{display:block;direction:ltr;margin-top:.15rem;font-size:.875rem;font-weight:600;letter-spacing:.02em;opacity:.72}
-.bk-g5-lens>[data-load-more]{height:auto;align-self:flex-start;aspect-ratio:1/.88;min-height:0!important;${RIM}!important;background-color:#15130f!important;--bk-ink:#f7f2e8;--bk-ink-soft:#f7f2e8cc;--bk-surface:#15130f}
+.bk-g5-lens>[data-load-more]{height:auto;align-self:flex-start;aspect-ratio:1/.88;min-height:0!important;--more5-round:${ROUND};--more5:#15130f;--bk-ink:#f7f2e8;--bk-ink-soft:#f7f2e8cc;--bk-surface:#15130f}
 @media (min-width:700px){
 .bk-g5-lens{--gap5:var(--col5-wide)}
 .bk-g5-lens .bk-c5-top::before{width:calc(var(--gap5)*.5 + 6px)}

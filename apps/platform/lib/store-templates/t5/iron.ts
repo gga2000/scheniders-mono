@@ -19,7 +19,7 @@ export const ironTemplate = buildT4({
     },
     brand_kit: {
         colors: {
-            primary: "#cc3f19",
+            primary: "#c63c17",
             secondary: "#8a2413",
             accent: "#ff7a45",
             surface: "#1a0f0a",

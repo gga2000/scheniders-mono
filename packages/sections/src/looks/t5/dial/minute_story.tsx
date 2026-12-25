@@ -43,7 +43,7 @@ const CSS = `
 @media (min-width:760px){
 .bk-ms{--w:max(100cqw,178.1cqh);--mark:min(3.8cqw,8cqh)}
 .bk-ms-clay{left:calc(50% + var(--w)*.207);top:calc(50% - var(--w)*.5614*.03)}
-.bk-ms-ui{inset:0 auto 0 5cqw;width:36cqw;justify-content:center;gap:max(18px,3cqh);padding:0}
+.bk-ms-ui{inset:0 auto 0 5cqw;width:36cqw;justify-content:center;gap:max(36px,6.4cqh);padding:0}
 .bk-ms-ui p{color:#f3efe2;font-size:18px;font-weight:500}
 .bk-ms-time{left:5cqw;top:auto;bottom:8cqh;font-size:26px;color:#0b3527}
 }

@@ -16,8 +16,15 @@ ${S} [data-catalog-sort]{border-inline-end-width:.8rem!important}
 ${S} [data-catalog-rail]:not(:has(button~button)),${S} .bk-cat5~* [data-catalog-rail]:not(:has(button~button~button)){display:none}
 ${S} div:has(>[data-catalog-rail]){margin-bottom:1.25rem}
 ${S} [data-catalog-rail] button{border-radius:var(--round5,99px)!important;border-color:transparent!important;font-size:1rem}
+${S} [data-catalog-rail] button>span+span{opacity:.8}
 ${S} :is([data-catalog-rail] button[aria-pressed=false],[data-catalog-sort],[data-catalog-filter-open]){border-color:transparent!important;background-color:var(--bk-surface-alt)!important;color:var(--bk-ink)!important}
-${S} [data-load-more]{border-radius:var(--round-shot,1rem)!important;background-color:var(--bk-surface-alt)!important;box-shadow:none!important}
+${S} [data-load-more]{border-radius:var(--more5-round,var(--round-shot,1rem))!important;background-color:var(--more5,var(--bk-surface-alt))!important;box-shadow:none!important}
+${S} [data-search-wish] form :is(textarea,input):not([aria-invalid=true]){border-color:transparent!important}
+${S} [data-search-wish] form textarea{border-radius:min(var(--bk-radius-input,1rem),1.4rem)!important}
+${S} [data-search-wish] li>a{border-color:transparent!important;border-radius:0!important;background:none!important}
+${S} [data-search-wish]>p:first-child{line-height:1.35}
+${S} [data-search-wish] li>a>div{border-radius:var(--t4-corner,0)}
+${S} [data-search-wish] li>a>span{padding-inline:0}
 `;
 
 const LINES = `${S} [data-section-type=cart_line_items]`;
@@ -87,6 +94,8 @@ ${S} [data-section-type=pdp_info_block] h1{font-weight:var(--t4-head);--t4-name:
 ${S} [data-section-type=pdp_info_block] bdi{font-family:var(--bk-font-display);font-weight:var(--t4-head)}
 ${S} [data-section-type=pdp_add_to_cart] button{border-color:transparent!important}
 ${S} [data-section-type=pdp_add_to_cart] section>div>div>div>div{border:0!important;box-shadow:none!important;background:var(--bk-surface-alt)}
+/* On a short phone the photo leaves room for the name above the buy bar. */
+@media (max-width:699px){${S} [data-section-type=pdp_gallery] .bento-card{max-height:max(340px,calc(100svh - 266px))}}
 @media (max-width:699px){
 ${PDP} .bk-g5-fives>*{grid-column:auto!important;--shot:var(--shot-one)!important}
 ${PDP} .bk-g5>:last-child:nth-child(odd):not(:first-child){display:none}
@@ -106,7 +115,7 @@ const ASK_CSS = `
 ${ASK}{aspect-ratio:auto;min-height:0;height:clamp(540px,calc(100svh - 60px),860px);background:var(--bk-secondary)}
 ${ASK}>div:last-child{height:100%;padding:min(2.4rem,6svh) 1.25rem 1.4rem}
 ${ASK}>div:last-child>div{flex:1;display:flex;flex-direction:column}
-${ASK} h2{font-weight:var(--t4-head);font-size:${titleSize("clamp(2.6rem,12.6vw,4rem)", "(100vw - 2.5rem)", 3)};line-height:var(--line5,1.16)}
+${ASK} h2{font-weight:var(--t4-head);font-size:${titleSize("clamp(2.6rem,12.6vw,4rem)", "(100vw - 2.5rem)", 3)};line-height:var(--line5,1.16);text-shadow:var(--ask5-shade,none)}
 ${ASK} a{margin-top:auto;justify-content:center;min-height:3.5rem;border-radius:var(--round5,99px);background:var(--ask5);color:var(--ask5-ink);font-weight:700;font-size:1.125rem}
 @media (max-width:599px){${ASK}:has(h2[data-sentence]) img{object-position:50% 45%}}
 @media (max-width:599px) and (max-height:640px){${ASK} img{object-position:50% 40%}}
@@ -132,5 +141,8 @@ export const SKIN_CSS = `
 ${S}{--t4-head:800;--ask5:var(--bk-on-secondary);--ask5-ink:var(--bk-secondary);--sheet-act:var(--bk-primary);--sheet-act-ink:var(--bk-on-primary)}
 ${S} [data-section-type=site_header]{background:var(--bk-secondary)}
 ${S} .bento-card,${S} main button{box-shadow:none!important}
+/* The order box that stays in view on a computer's cart page passes under the
+   strip at the very end, as it does under the footer. */
+${S} [data-powered-by-fermi]{position:relative}
 ${S} [data-brand-story=plain]>div:has(>img){border-radius:var(--panel5,1.5rem)!important}
 ${LIST_CSS}${ORDER_CSS}${DARK_CSS}${PARCEL_CSS}${PRODUCT_CSS}${ASK_CSS}`;

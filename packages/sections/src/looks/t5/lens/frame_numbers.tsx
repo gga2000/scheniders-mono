@@ -23,10 +23,10 @@ import { Temple } from "./temple.lazy";
 const photo = photosOf("t5_lens");
 
 const CSS = `
-.bk-fn{--ground:#f3efe6;--ink:#15130f;--pick:#fff;--pick-ink:#15130f;--pick-round:18px;--size:clamp(32px,10cqw,44px)}
-.bk-fn-arm{--h:max(118cqh,168cqw);position:absolute;height:var(--h);aspect-ratio:2736/1536;left:calc(var(--h)*-.17);top:calc(46cqh - var(--h)*.498)}
+.bk-fn{--ground:#e9e7e3;--ink:#15130f;--pick:#fff;--pick-ink:#15130f;--pick-round:18px;--size:clamp(32px,10cqw,44px);--w:max(100cqh,168cqw)}
+.bk-fn-arm{position:absolute;top:0;left:calc(var(--w)*-.145);width:var(--w);aspect-ratio:1}
 .bk-fn-arm img{width:100%;height:100%;display:block}
-.bk-fn-arm p{position:absolute;margin:0;left:calc(var(--h)*.17 + 24px);top:49.8%;translate:0 -50%;display:flex;align-items:center;gap:.24em;direction:ltr;white-space:nowrap;font-family:var(--bk-font-display);color:#f3efe6;font-size:min(14cqw,58px);line-height:1;font-weight:500;letter-spacing:.01em}
+.bk-fn-arm p{position:absolute;margin:0;left:37.2%;top:44.4%;translate:0 -50%;rotate:3.6deg;transform-origin:0 50%;display:flex;align-items:center;gap:.24em;direction:ltr;white-space:nowrap;font-family:var(--bk-font-display);color:#f3efe6;font-size:min(var(--w)*.062,(100cqw - var(--w)*.227 - 16px)/5.4);line-height:1;font-weight:500;letter-spacing:.01em}
 .bk-fn-arm b{font-weight:700;color:#ffb84d;animation:bk-s5-in .3s cubic-bezier(.2,.8,.2,1)}
 .bk-fn-arm i{width:.46em;height:.46em;border:.075em solid currentColor}
 .bk-fn-arm span+span{margin-inline-start:.16em}
@@ -39,11 +39,11 @@ const CSS = `
 .bk-fn-step button:disabled{opacity:.4;cursor:default}
 .bk-fn-step svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round}
 @media (min-width:760px){
-.bk-fn{--column:43cqw}
-.bk-fn-arm{--h:max(118cqh,66cqw);left:auto;right:-4cqw;top:calc(34cqh - var(--h)*.498)}
-.bk-fn-arm p{left:auto;right:calc(8cqw + 4cqw);font-size:min(7cqw,15cqh)}
-.bk-fn .bk-s5-ui{inset:auto 5cqw 7cqh;width:auto;max-width:none;flex-direction:row;align-items:flex-end;justify-content:space-between}
-.bk-fn .bk-s5-foot{width:min(480px,44cqw)}
+.bk-fn{--column:43cqw;--size-wide:min(4.3cqw,9.6cqh);--w:max(100cqw,178.1cqh);--tall:calc(var(--w)*.5615);--up:calc((100cqh - var(--tall))*.15)}
+.bk-fn-arm{top:var(--up);left:0;aspect-ratio:2600/1460}
+.bk-fn-arm p{left:31.4%;top:34.9%;rotate:3deg;font-size:calc(var(--w)*.06)}
+.bk-fn .bk-s5-ui{inset:0 5cqw 0 auto;justify-content:flex-start;padding-top:5cqh}
+.bk-fn .bk-s5-foot{position:absolute;top:calc(var(--up) + var(--tall)*.467);bottom:0;right:0;width:min(480px,44cqw);align-content:center}
 }
 @media (prefers-reduced-motion:reduce){.bk-fn-arm b,.bk-fn-said{animation:none}}
 `;
@@ -113,7 +113,7 @@ function FrameNumbersRender({ props, ctx }: { props: Props; ctx: SectionRenderCo
         moreLabel={resolveI18n(WORDS.more, locale)}
         lessLabel={resolveI18n(WORDS.less, locale)}
         rtl={readsRtl(locale)}
-        photo={<Art tall={photo("temple")} vw={[300, 120]} />}
+        photo={<Art tall={photo("arm")} wide={photo("arm-wide")} vw={[200, 110]} />}
       >
         <StageTitle text={resolveI18n(props.heading_i18n, locale)} />
       </Temple>

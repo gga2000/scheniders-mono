@@ -13,7 +13,7 @@ const S = rootOf("iron");
 // keep their own widths. Every page ends on the face of a plate, with the
 // shop's name raised on it the way a maker casts his.
 const CSS = `
-${S}{--t4-head:900;--line5:1.16;--round5:3px;--round-act:3px;--panel5:4px;--round-line:3px;--t4-corner:3px;--number5:Rubik,var(--bk-font-display);--foot5:#12100f;--foot5-ink:#fff1e6;--sheet:#fff1e6;--sheet-alt:#f5ddca;--sheet-ink:#1f0f09;--icon5:#ff7a45;--menu5-foot:#12100f}
+${S}{--t4-head:900;--line5:1.16;--round5:3px;--round-act:3px;--panel5:4px;--round-line:3px;--t4-corner:3px;--number5:Rubik,var(--bk-font-display);--foot5:#12100f;--foot5-ink:#fff1e6;--sheet:#fff1e6;--sheet-alt:#f5ddca;--sheet-ink:#1f0f09;--icon5:#ff7a45;--menu5-foot:#12100f;--ask5-shade:0 0 .5em rgb(58 12 4/.8),0 0 .16em rgb(58 12 4/.4)}
 ${S} [data-latin]{--t4-face:1.1}
 ${S} :is(.tabular-nums,.t5-foot-tel){font-variant-numeric:normal}
 .bk-if{position:absolute;inset:0;z-index:-1}
