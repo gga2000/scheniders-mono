@@ -117,9 +117,9 @@ describe("buildPolicyPage — the shipping page states what checkout charges", (
   it("states the platform's flat fee when the shop set no rates (computeDeliveryFee's fallback)", () => {
     const { heading, body_md } = buildPolicyPage("shipping", facts(), "ar");
     expect(heading).toBe("الشحن والتوصيل");
-    expect(body_md).toContain("أجرة التوصيل 5,000 د.ع لكل المحافظات، ويصير التوصيل مجاني إذا مجموع طلبك 75,000 د.ع أو أكثر.");
-    expect(computeDeliveryFee(74_999, 1)).toBe(5_000);
-    expect(computeDeliveryFee(75_000, 1)).toBe(0);
+    expect(body_md).toContain("أجرة التوصيل 5,000 د.ع لكل المحافظات");
+    expect(body_md).not.toContain("75,000");
+    expect(computeDeliveryFee(75_000, 1)).toBe(5_000);
   });
 
   it("knows when it states the platform's fee for a governorate the shop set none for", () => {

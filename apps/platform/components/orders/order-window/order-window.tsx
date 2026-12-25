@@ -21,6 +21,7 @@ import { OrderWindowDelivery } from "./order-window-delivery";
 import { OrderWindowRail } from "./order-window-rail";
 import { OrderWindowRailEdit } from "./order-window-rail-edit";
 import { OrderWindowFooter } from "./order-window-footer";
+import { GrowFromCard } from "./grow-from-card";
 import { OW_CARD, OW_OVERLAY, OW_WINDOW_FRAME, OW_WINDOW_VARS } from "./ui";
 
 /**
@@ -62,6 +63,7 @@ export function OrderWindow({ m }: { m: OrderDetailsView }) {
                 isEditing && "h-[844px]",
             )}
         >
+            <GrowFromCard orderId={order.id} />
             <OrderWindowHeader m={m} />
             <DialogDescription className="sr-only">{t("orders.ui.detailsFor", { id: order.order_id })}</DialogDescription>
             <OrderWindowStatus m={m} />

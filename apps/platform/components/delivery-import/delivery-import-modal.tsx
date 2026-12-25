@@ -243,7 +243,7 @@ export function DeliveryImportModal({
 
                 {/* New import / Past imports: only before an import starts, so a running one is never hidden. */}
                 {step === "upload" && (
-                    <div role="tablist" className="flex gap-5 border-b border-[var(--card-border)] text-sm">
+                    <div role="tablist" data-slide-pick="line" className="[--pick-bg:var(--color-teal-600)] flex gap-5 border-b border-[var(--card-border)] text-sm">
                         {(["new", "history"] as const).map((v) => (
                             <button
                                 key={v}

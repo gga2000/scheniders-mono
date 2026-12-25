@@ -29,10 +29,11 @@ export function ViewSwitcher<T extends string>({
   return (
     <div
       className={cn(
-        "flex bg-[var(--background)] rounded-xl p-1 border border-[var(--card-border)]",
+        "flex bg-[var(--background)] rounded-xl p-1 border border-[var(--card-border)] [--pick-bg:var(--ink)] [--pick-radius:8px]",
         className,
       )}
       role="tablist"
+      data-slide-pick=""
     >
       {options.map(({ mode, icon: Icon, label }) => {
         const active = value === mode;
