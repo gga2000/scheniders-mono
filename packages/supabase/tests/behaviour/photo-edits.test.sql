@@ -177,6 +177,50 @@ BEGIN
     PERFORM pg_temp.check(v_codes = ARRAY['42501', '42501', '42501'], 'a member cannot add, change or delete a row');
 END $$;
 
+-- The app calls as the service role: the six it uses work with that role's own
+-- rights, and the five that only those six call are refused to it.
+DO $$
+DECLARE
+    v_shop constant uuid := pg_temp.shop();
+    v_product constant uuid := pg_temp.product(v_shop, 's-main', ARRAY['s-side']);
+    v_kept constant uuid := gen_random_uuid();
+    v_left constant uuid := gen_random_uuid();
+    v_free integer;
+    v_said jsonb[] := '{}';
+    v_codes text[] := '{}';
+    v_sql text;
+BEGIN
+    SET LOCAL ROLE service_role;
+    v_free := (public.photo_edit_allowance(v_shop) ->> 'free_left')::integer;
+    v_said := v_said || public.start_photo_edit(v_shop, NULL, v_kept, v_product, 's-main', 'studio');
+    v_said := v_said || public.finish_photo_edit(v_kept, 'server-ai', NULL);
+    v_said := v_said || public.keep_photo_edit(v_shop, v_kept);
+    v_said := v_said || public.restore_photo_edit(v_shop, v_kept);
+    v_said := v_said || public.start_photo_edit(v_shop, NULL, v_left, v_product, 's-side', 'white');
+    v_said := v_said || public.finish_photo_edit(v_left, 'server-ai-2', NULL);
+    v_said := v_said || public.dismiss_photo_edit(v_shop, v_left);
+    FOREACH v_sql IN ARRAY ARRAY[
+        format('SELECT public.photo_edit_rules(%L)', v_shop),
+        format('SELECT public.photo_edit_shop_paid(%L)', v_shop),
+        format('SELECT public.product_has_photo(%L, ''s-main'')', v_product),
+        format('SELECT public.replace_product_photo(%L, ARRAY[''s-main''], ''x'')', v_product),
+        format('SELECT public.clear_photo_edits(%L, %L, ''s-main'')', v_shop, v_product)] LOOP
+        BEGIN
+            EXECUTE v_sql;
+            v_codes := v_codes || 'went through'::text;
+        EXCEPTION WHEN insufficient_privilege THEN
+            v_codes := v_codes || SQLSTATE::text;
+        END;
+    END LOOP;
+    RESET ROLE;
+
+    PERFORM pg_temp.check(v_free = 5, 'the service role reads what a new shop has left');
+    PERFORM pg_temp.check((SELECT count(*) FROM unnest(v_said) AS a(answer) WHERE (a.answer ->> 'ok')::boolean) = 7,
+        'the service role starts, finishes, uses, puts back and drops a photo, said ' || v_said::text);
+    PERFORM pg_temp.check(pg_temp.photos(v_product) = 's-main s-side', 'the photos are back as they were, found ' || pg_temp.photos(v_product));
+    PERFORM pg_temp.check(v_codes = array_fill('42501'::text, ARRAY[5]), 'the inner functions are refused to the service role, said ' || v_codes::text);
+END $$;
+
 -- -----------------------------------------------------------------------------
 -- 2. A tap: what runs, and the same tap again.
 -- -----------------------------------------------------------------------------
