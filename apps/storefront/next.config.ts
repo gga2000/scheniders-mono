@@ -19,9 +19,8 @@ const SECURITY_HEADERS = [
   { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=(), usb=()" },
 ];
 
-/** The address link: the visitor's own location is allowed, and its URL (which holds the link's secret) is never a referrer. */
-const ADDRESS_LINK_HEADERS = [
-  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(self), payment=(), usb=()" },
+/** A link sent to one customer (isPrivateLinkPath in @scheniders/shared): its URL holds the link's secret, so it is never a referrer and never indexed. */
+const PRIVATE_LINK_HEADERS = [
   { key: "Referrer-Policy", value: "no-referrer" },
   { key: "X-Robots-Tag", value: "noindex" },
 ];
@@ -29,17 +28,22 @@ const ADDRESS_LINK_HEADERS = [
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
-  // Readers that never run a page: their tags must be in the <head> they get.
-  // The made share picture reads its font from disk (lib/made-share-picture-render.ts).
+  // Both write the store's name with a font read from disk (lib/made-share-picture-render.ts).
   outputFileTracingIncludes: {
     "/s/[[]tenant]/share-picture/made/*": ["./app/fonts/ibm-plex-sans-arabic/full-700.ttf"],
+    "/s/[[]tenant]/share-picture/basket/**/*": ["./app/fonts/ibm-plex-sans-arabic/full-700.ttf"],
   },
+  // Readers that never run a page: their tags must be in the <head> they get.
   htmlLimitedBots: LINK_PREVIEW_BOTS,
   async headers() {
     return [
       { source: "/:path*", headers: SECURITY_HEADERS },
+      { source: "/:base*/:link(address|b|together)/:secret", headers: PRIVATE_LINK_HEADERS },
       // A customer's address link may offer «موقعي هسه»; no other page asks for a location.
-      { source: "/:base*/address/:token", headers: ADDRESS_LINK_HEADERS },
+      {
+        source: "/:base*/address/:token",
+        headers: [{ key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(self), payment=(), usb=()" }],
+      },
       // The landing page's films, fonts and icons sit in versioned folders
       // (public/landing/v4: phone film, fonts, icons; public/landing/v5: the
       // desktop film): a change ships under a new folder, so a copy never

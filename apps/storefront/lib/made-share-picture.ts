@@ -34,13 +34,13 @@ const LONGEST_NAME = 60;
 const DRAWING = "1";
 
 /** The name without what the picture's font cannot draw (emoji). */
-function drawableName(name: string): string {
+export function drawableName(name: string): string {
   const plain = name.replace(/[\p{Extended_Pictographic}\u200d\ufe0f]/gu, "").replace(/\s+/g, " ").trim();
   return plain.length <= LONGEST_NAME ? plain : `${plain.slice(0, LONGEST_NAME).trim()}…`;
 }
 
 /** `#rrggbb` or the fallback: the value goes into the drawing's markup. */
-function colour(value: unknown, fallback: string): string {
+export function pictureColour(value: unknown, fallback: string): string {
   return typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value) ? value : fallback;
 }
 
@@ -52,8 +52,8 @@ export async function madePicture(tenant: Tenant): Promise<MadePicture> {
   const products = await optionalPart(listProducts(tenant.id, { limit: 24, withAttributes: true }), []);
   return {
     name: drawableName(storeDisplayName(tenant)),
-    ground: colour(vars["--bk-primary"], PLAIN.ground),
-    ink: colour(vars["--bk-on-primary"], PLAIN.ink),
+    ground: pictureColour(vars["--bk-primary"], PLAIN.ground),
+    ink: pictureColour(vars["--bk-on-primary"], PLAIN.ink),
     photo: products.map((p) => storagePictureUrl(p.image_url)).find((url) => url !== null) ?? null,
   };
 }

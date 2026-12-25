@@ -23,7 +23,7 @@ const escapeMarkup = (text: string): string =>
   text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 /** The name as a picture that fits `box`. */
-async function drawName(name: string, ink: string, box: { width: number; height: number }): Promise<Buffer> {
+export async function drawName(name: string, ink: string, box: { width: number; height: number }): Promise<Buffer> {
   let drawn: Buffer = Buffer.alloc(0);
   for (const size of NAME_SIZES) {
     const { data, info } = await sharp({
