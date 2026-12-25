@@ -7,6 +7,7 @@ import {
   orderPageSecret,
   verifyOrderPageToken,
 } from "@scheniders/shared/order-page-token";
+import { decodeSlugParam } from "@/lib/queries";
 import { resolveStoreTenant } from "@/lib/route-guards";
 
 export const dynamic = "force-dynamic";
@@ -19,10 +20,11 @@ export const runtime = "nodejs";
 // then says how to get a new one.
 
 export async function GET(req: Request, { params }: { params: Promise<{ tenant: string; token: string }> }): Promise<NextResponse> {
-  const { tenant: tenantParam, token } = await params;
+  const { tenant: tenantParam, token: tokenParam } = await params;
+  const token = decodeSlugParam(tokenParam);
   const secret = orderPageSecret();
   const tenant = await resolveStoreTenant(tenantParam);
-  const grant = secret ? verifyOrderPageToken(decodeURIComponent(token), secret) : null;
+  const grant = secret ? verifyOrderPageToken(token, secret) : null;
   const base = req.headers.get("x-store-base") ?? `/s/${tenantParam}`;
   // A relative Location: behind the proxy req.url names the rewritten path.
   const res = new NextResponse(null, {
@@ -31,7 +33,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ tenant: 
   });
   if (secret && tenant && grant?.tenantId === tenant.id) {
     const held = (await cookies()).get(ORDER_PAGE_COOKIE)?.value;
-    res.cookies.set(ORDER_PAGE_COOKIE, addToOrderPageCookie(held, decodeURIComponent(token), secret), orderPageCookieOptions);
+    res.cookies.set(ORDER_PAGE_COOKIE, addToOrderPageCookie(held, token, secret), orderPageCookieOptions);
   }
   return res;
 }

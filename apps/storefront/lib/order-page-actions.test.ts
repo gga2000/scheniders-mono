@@ -44,7 +44,7 @@ function shop(over: Row = {}) {
       }],
       tenants: [{ id: TENANT, status: "active", settings: {}, store_config_v2: {} }],
       products: [product(), product({ id: FOREIGN, tenant_id: OTHER })],
-      product_variants: [variant(SMALL, "S"), variant(LARGE, "L", { price: 22000 }), variant(OFF, "XL", { is_enabled: false })],
+      product_variants: [variant(SMALL, "S"), variant(LARGE, "L", { price: 22000, sku: "SH-L" }), variant(OFF, "XL", { is_enabled: false })],
       product_tiered_pricing: [],
     },
     {
@@ -114,6 +114,19 @@ describe("runOrderPageAction", () => {
   it("leaves a line that was priced by an offer alone", async () => {
     const outcome = (await run({ action: "swap", line: 0, variant_id: LARGE }, { items: [line({ offer_id: "x" })] })).outcome;
     expect(outcome).toEqual({ ok: false, error: "invalid" });
+  });
+
+  it("swaps a line the shop added by hand, and puts the new size's code on it", async () => {
+    const { calls } = await run({ action: "swap", line: 0, variant_id: LARGE }, { items: [line({ sku: "SH-S", compare_at_price: 25000 })] });
+    const patch = calls[0]?.args._patch as { items: Row[] };
+    expect(patch.items[0]).toMatchObject({ variant_id: LARGE, sku: "SH-L" });
+    expect(patch.items[0]?.compare_at_price).toBeUndefined();
+  });
+
+  it("adds and swaps nothing on an order already paid, where the courier collects nothing", async () => {
+    for (const input of [{ action: "swap", line: 0, variant_id: LARGE }, { action: "add", product_id: SHIRT, variant_id: SMALL }] satisfies OrderPageAction[]) {
+      expect(await run(input, { payment_status: "paid" })).toEqual({ outcome: { ok: false, error: "closed" }, calls: [] });
+    }
   });
 
   it("adds one more of the same piece to its line", async () => {
