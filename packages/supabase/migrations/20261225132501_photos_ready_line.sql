@@ -2,7 +2,7 @@
 -- "leave, and get told when ready"). One line in the bell of the person who
 -- asked, once nothing they asked for is still being made; the triggers of
 -- public.notifications carry it to their computer and phone.
--- Additive. Needs 20261225113000_photo_sets.sql.
+-- Additive. Needs 20261225132411_photo_sets.sql.
 
 -- 1. The line ------------------------------------------------------------------
 -- Called after every try that ends. The last one to end writes the line, and
