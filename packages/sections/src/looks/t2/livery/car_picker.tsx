@@ -4,7 +4,8 @@
 // Open sky, a car, one very large line, and a number plate the shopper
 // writes their own car on. The plate starts a WhatsApp message to the shop
 // that already names the car, or searches the shop for it, and the product
-// pages remember it (car_check). Nothing here says that a part fits.
+// pages remember it (car_check). Nothing here says that a part fits. With no
+// photo of a road, the first product stands beside the line on a card.
 // =====================================================================
 
 import { z } from "zod";
@@ -50,19 +51,26 @@ function CarPicker({ props, ctx }: { props: Props; ctx: SectionRenderContext }) 
   return (
     <section className={cn("relative -mt-16 overflow-hidden bg-bk-surface lg:-mt-20", flow(locale))}>
       <Paint look="livery" css={LIVERY_PARTS} />
-      <div className="relative h-[min(82svh,760px)] min-h-[520px] lg:h-[min(86svh,900px)]">
-        {!road && <span aria-hidden="true" className="lv-stripes lv-in absolute -inset-y-1/4 left-[40%] w-[20%] [--from:-200%]" />}
-        <div className={cn("absolute", road ? "lv-zoom inset-0" : "inset-x-8 bottom-28 top-52 lg:inset-x-[22%] lg:bottom-52 lg:top-72")}>
-          <Pic src={road || product} alt="" mode={road ? "fill" : "cut"} priority sizes="100vw" className={cn(road && "object-[42%_100%] lg:object-[50%_78%]", wide && "lg:hidden")} />
-          {wide && <Pic src={wide} alt="" mode="fill" sizes="100vw" className="hidden origin-bottom-left scale-[1.45] object-bottom lg:block" />}
-        </div>
+      <div className={cn("relative h-[min(82svh,760px)] min-h-[520px] lg:h-[min(86svh,900px)]", product && "mx-auto flex max-w-[96rem] flex-col lg:block")}>
+        {!road && <span aria-hidden="true" className="lv-stripes lv-in absolute -inset-y-1/4 left-[40%] w-[20%] [--from:-200%] lg:left-[26%] lg:w-[16%]" />}
+        {road && (
+          <div className="lv-zoom absolute inset-0">
+            <Pic src={road} alt="" mode="fill" priority sizes="100vw" className={cn("object-[42%_100%] lg:object-[50%_78%]", wide && "lg:hidden")} />
+            {wide && <Pic src={wide} alt="" mode="fill" sizes="100vw" className="hidden origin-bottom-left scale-[1.45] object-bottom lg:block" />}
+          </div>
+        )}
         {headline && (
           <h1
             data-i18n-field="headline_i18n"
-            className="lv-in relative mx-auto max-w-[96rem] text-balance px-4 pt-20 font-bk-display text-[clamp(74px,23.6vw,300px)] font-black leading-[0.98] text-bk-ink lg:px-10 lg:pt-24 lg:text-[clamp(140px,16.5vw,290px)]"
+            className={cn("lv-in relative mx-auto max-w-[96rem] text-balance px-4 pt-20 font-bk-display text-[clamp(74px,23.6vw,300px)] font-black leading-[0.98] text-bk-ink lg:px-10 lg:pt-24 lg:text-[clamp(140px,16.5vw,290px)]", product && "w-full lg:mx-0 lg:w-[60%] lg:pt-32 lg:text-[clamp(110px,11.5vw,184px)]")}
           >
             {headline}
           </h1>
+        )}
+        {product && (
+          <div className="lv-in relative mx-4 mb-24 mt-5 min-h-0 flex-1 overflow-hidden rounded-[28px] bg-bk-surface-alt lg:absolute lg:bottom-10 lg:end-10 lg:top-28 lg:m-0 lg:w-[38%] lg:rounded-[36px]">
+            <Pic src={product} alt="" priority sizes="(max-width:1024px) 100vw, 40vw" className="p-6 lg:p-10" />
+          </div>
         )}
       </div>
       <div className="relative mx-auto -mt-16 max-w-[96rem] px-4 pb-2 lg:-mt-24 lg:px-10">

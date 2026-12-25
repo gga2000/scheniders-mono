@@ -115,7 +115,7 @@ function SupplierCard({ supplier, onSelect }: SupplierCardProps) {
                     </div>
                 </div>
                 {supplier.openPoCount > 0 && (
-                    <span className="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-sky-50 text-sky-700 ring-1 ring-sky-200 text-[10px] font-medium dark:bg-sky-500/15 dark:text-sky-300 dark:ring-sky-500/30">
+                    <span className="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-sky-50 text-sky-700 ring-1 ring-sky-200 text-[11px] font-medium dark:bg-sky-500/15 dark:text-sky-300 dark:ring-sky-500/30">
                         <Truck className="w-2.5 h-2.5" />
                         {t("supplies.suppliers.openCount", { count: supplier.openPoCount })}
                     </span>
@@ -167,7 +167,7 @@ function Stat({
                 <Icon className="w-3.5 h-3.5" />
             </div>
             <div className="min-w-0">
-                <p className="text-[10px] text-muted uppercase tracking-wide leading-none">{label}</p>
+                <p className="text-[11px] text-muted leading-none">{label}</p>
                 <p className="font-semibold text-sm truncate tabular-nums">{value}</p>
             </div>
         </div>

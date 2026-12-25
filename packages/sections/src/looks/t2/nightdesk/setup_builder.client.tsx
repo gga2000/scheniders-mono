@@ -9,7 +9,7 @@ import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
 import { T2Icon } from "../icons";
 import { flow, t2String, type AddItem } from "../kit";
-import { Pic } from "../pic";
+import { isCutOut, Pic } from "../pic";
 
 export interface Part {
   key: string;
@@ -138,7 +138,7 @@ export function SetupBuilderClient({ parts, heading, sub, cta, locale }: { parts
                   </span>
                 </button>
               )}
-              <span aria-hidden="true" className="nd-shade absolute inset-0 hidden lg:block" />
+              <span aria-hidden="true" className={cn(isCutOut(item.image_url) ? "nd-shade" : "nd-shade-own", "absolute inset-0 hidden lg:block")} />
               <div className="pointer-events-none relative px-3.5 pb-4 pt-3 lg:absolute lg:inset-x-0 lg:bottom-0 lg:p-5">
                 <p className="pe-10 font-bk-display text-[23px] font-bold leading-[1.3] text-bk-ink lg:text-[30px]">{part.label}</p>
                 <p className="truncate font-bk-body text-[12.5px] text-bk-ink-soft lg:pe-10 lg:text-[14px] lg:text-bk-ink">{item.title}</p>

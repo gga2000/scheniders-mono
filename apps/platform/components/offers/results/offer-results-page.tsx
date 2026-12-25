@@ -47,7 +47,7 @@ export function OfferResultsPage() {
     const bars = results.data ? dayBars(results.data.daily.map((d) => ({ day: d.day, orders: d.with })), period, now) : [];
 
     return (
-        <div className="min-h-screen w-full px-6 pb-8 pt-4" data-testid="offer-results-page">
+        <div className="bidi-text min-h-screen w-full px-6 pb-8 pt-4" data-testid="offer-results-page">
             <div className="flex w-full flex-col gap-6">
                 <header className="flex flex-wrap items-center justify-between gap-4">
                     <div className="flex items-center gap-4">

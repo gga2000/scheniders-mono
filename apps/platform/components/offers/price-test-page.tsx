@@ -36,7 +36,7 @@ export function PriceTestPage() {
     );
 
     return (
-        <div className="min-h-screen p-6 md:p-8" data-testid="price-test-page">
+        <div className="bidi-text min-h-screen p-6 md:p-8" data-testid="price-test-page">
             <div className="mx-auto flex max-w-[1280px] flex-col gap-5">
                 <header className="flex flex-col gap-1">
                     <Link href="/offers" className="inline-flex w-fit items-center gap-1.5 text-sm text-muted hover:text-foreground">
@@ -45,7 +45,7 @@ export function PriceTestPage() {
                     </Link>
                     <div className="flex items-center gap-3">
                         {product && <ProductThumb src={product.image_url} size={44} />}
-                        <h1 className="text-3xl font-bold tracking-tight text-foreground">
+                        <h1 dir="auto" className="text-left text-3xl font-bold tracking-tight text-foreground">
                             {product ? t("priceTest.titleFor", { name: product.name }) : t("priceTest.title")}
                         </h1>
                     </div>
@@ -135,12 +135,15 @@ function Verdict({ analysis, running }: { analysis: PriceTestAnalysis; running: 
         tone = "lead";
         icon = <TrendingUp className="h-6 w-6" aria-hidden="true" />;
         const arm = analysis.arms.find((a) => a.id === v.leaderId);
-        title = t("priceTest.v.leading", { price: formatIQD(priceOf(analysis, v.leaderId)) });
-        line = t("priceTest.v.leadingLine", { pct: Math.round((arm?.chanceBest ?? 0) * 100) });
+        title = t(running ? "priceTest.v.leading" : "priceTest.v.endedLeading", { price: formatIQD(priceOf(analysis, v.leaderId)) });
+        line = t(running ? "priceTest.v.leadingLine" : "priceTest.v.endedLeadingLine", { pct: Math.round((arm?.chanceBest ?? 0) * 100) });
     } else if (v.kind === "about_the_same") {
         icon = <Scale className="h-6 w-6" aria-hidden="true" />;
         title = t("priceTest.v.same");
         line = t("priceTest.v.sameLine", { price: formatIQD(priceOf(analysis, v.leaderId)) });
+    } else if (!running) {
+        title = t("priceTest.v.endedEarly");
+        line = t("priceTest.v.endedEarlyLine");
     } else {
         title = t("priceTest.v.early");
         line =

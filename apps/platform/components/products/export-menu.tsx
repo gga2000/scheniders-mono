@@ -59,7 +59,7 @@ export function ExportMenu({ onExportCSV, onExportExcel, onPrintReport }: Export
                 onClick={() => setIsOpen(!isOpen)}
                 type="button"
                 aria-expanded={isOpen}
-                className="flex items-center gap-2 px-4 py-3 rounded-xl font-medium border border-[var(--card-border)] bg-[var(--card-bg)] text-foreground hover:bg-[var(--background)] transition-colors"
+                className="flex h-11 items-center gap-2 px-4 rounded-xl font-medium border border-[var(--card-border)] bg-[var(--card-bg)] text-foreground hover:bg-[var(--background)] transition-colors"
             >
                 <Download className="w-4 h-4" />
                 {t("products.exportMenu.label")}

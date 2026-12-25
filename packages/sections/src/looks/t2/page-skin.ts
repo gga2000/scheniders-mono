@@ -15,6 +15,10 @@ const BUY = ["pdp_info_block", "pdp_variants", "pdp_add_to_cart", "product_facts
  *  the facts, last in the column, take nearly all of them. */
 const FACTS_ROWS = 24;
 
+/** Our own cut-out example photos in a page's CSS, plain or through the image
+ *  optimizer (see `isCutOut` in pic.tsx). */
+export const CUT_OUT = ':is([src*="looks%2Ft2_"],[src*="looks/t2_"])';
+
 export const PRODUCT_PAGE_CSS = `
 [data-section-type="pdp_info_block"]>section{padding-bottom:0}
 [data-section-type="pdp_variants"]>section{padding-block:.75rem 0}
