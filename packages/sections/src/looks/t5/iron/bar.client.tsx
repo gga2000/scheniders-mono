@@ -107,11 +107,12 @@ export function Bar({ bar, plates, unit, addLabel, removeLabel, base, shadow, di
   const pieces = forSale
     ? [...(forSale.bar ? [{ item: forSale.bar, qty: 1 }] : []), ...forSale.plates.slice(0, loaded).map((item) => ({ item, qty: 2 }))]
     : [];
-  const price = pieces.reduce((sum, { item, qty }) => sum + item.price * qty, 0);
+  const price = forSale && formatPrice(pieces.reduce((sum, { item, qty }) => sum + item.price * qty, 0), forSale.locale);
   const buyButton = forSale && mine && loaded > 0 && (
     <button
       type="button"
       className="bk-h5-cta bk-lb-buy"
+      aria-label={`${bought ? forSale.bought : forSale.buy} ${price}: ${pieces.map(({ item, qty }) => `${qty} × ${item.name}`).join(words.rtl ? "، " : ", ")}`}
       onClick={() => {
         if (bought) return;
         addAll(pieces);
@@ -120,7 +121,7 @@ export function Bar({ bar, plates, unit, addLabel, removeLabel, base, shadow, di
     >
       <span aria-live="polite">{bought ? forSale.bought : forSale.buy}</span>
       <small>
-        <bdi>{formatPrice(price, forSale.locale)}</bdi>
+        <bdi>{price}</bdi>
       </small>
     </button>
   );

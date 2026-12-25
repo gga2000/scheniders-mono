@@ -4,9 +4,9 @@
 // without them is never guessed at. Server-safe.
 
 import type { LocaleCode } from "@scheniders/shared";
-import type { SectionRenderContext } from "../../_types";
 import type { Product } from "../../types";
 import { formatPrice } from "../../helpers/format";
+import { pickedProducts, type PickSource } from "../../helpers/picked-products";
 import { cardName } from "../../helpers/product-name";
 import { unitsLeft } from "../../helpers/stock";
 import { latinDigits, productSpecs } from "../t2/kit";
@@ -121,8 +121,7 @@ export const isCalled = (p: Product, words: RegExp): boolean =>
 
 /** The merchant's picks in their order; while none is made, everything a
  *  shopper can buy that shows a photo. */
-export function pickedOrAll(ids: readonly string[], ctx: Pick<SectionRenderContext, "products">): Product[] {
-  const byId = new Map(ctx.products.map((p) => [p.id, p]));
-  const picked = ids.map((id) => byId.get(id)).filter((p): p is Product => p !== undefined);
+export function pickedOrAll(ids: readonly string[], ctx: PickSource): Product[] {
+  const picked = pickedProducts(ids, ctx);
   return picked.length > 0 ? picked : ctx.products.filter((p) => p.image_url && unitsLeft(p) > 0);
 }

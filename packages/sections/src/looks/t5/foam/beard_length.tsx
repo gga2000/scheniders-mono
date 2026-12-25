@@ -11,6 +11,7 @@ import { i18nStringSchema } from "../../../_schema";
 import { registerSection } from "../../../_registry";
 import type { SectionDefinition, SectionRenderContext } from "../../../_types";
 import type { Product } from "../../../types";
+import { pickedProducts, picksFrom } from "../../../helpers/picked-products";
 import { readsRtl } from "../../../helpers/reading";
 import { choiceOf, isCalled, pickedOrAll } from "../facts";
 import { Art, photosOf } from "../scene";
@@ -79,8 +80,7 @@ const NEEDS: Record<Length, readonly RegExp[]> = {
 
 function goesWith(length: Length, props: Props, ctx: SectionRenderContext): Product[] {
   if (props.picks.length > 0) {
-    const ids = props.picks.filter((pick) => pick.length === length).map((pick) => pick.product_id);
-    return ctx.products.filter((p) => ids.includes(p.id));
+    return pickedProducts(props.picks.filter((pick) => pick.length === length).map((pick) => pick.product_id), ctx);
   }
   const shelf = pickedOrAll([], ctx);
   const found = NEEDS[length].map((called) => shelf.find((p) => isCalled(p, called)));
@@ -128,6 +128,7 @@ const definition: SectionDefinition<Props> = {
   schema,
   defaultProps,
   render: BeardLengthRender,
+  picks: picksFrom("picks", "product_id"),
 };
 
 registerSection(definition);

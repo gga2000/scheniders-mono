@@ -16,6 +16,7 @@ import type { SectionDefinition, SectionRenderContext } from "../../../_types";
 import type { Product } from "../../../types";
 import { formatPrice } from "../../../helpers/format";
 import { cardName } from "../../../helpers/product-name";
+import { picksFrom } from "../../../helpers/picked-products";
 import { readsRtl } from "../../../helpers/reading";
 import { productHref } from "../../t3/shared";
 import { isCalled, KILO, pickedOrAll, weightsOf } from "../facts";
@@ -190,6 +191,7 @@ const definition: SectionDefinition<Props> = {
   defaultProps,
   render: FeedDaysRender,
   needsProductAttributes: true,
+  picks: picksFrom("product_ids"),
 };
 
 registerSection(definition);

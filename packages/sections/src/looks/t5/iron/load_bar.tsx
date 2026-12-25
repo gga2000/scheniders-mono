@@ -12,6 +12,8 @@ import { resolveI18n, type LocaleCode } from "@scheniders/shared";
 import { i18nStringOptional, i18nStringSchema, urlString } from "../../../_schema";
 import { registerSection } from "../../../_registry";
 import type { SectionDefinition, SectionRenderContext } from "../../../_types";
+import type { Product } from "../../../types";
+import { pickedProducts, picksFrom } from "../../../helpers/picked-products";
 import { readsRtl } from "../../../helpers/reading";
 import { toTile, type ProductTile } from "../../t4/shell/product-tile";
 import { isCalled, KILO, kilosOf, pickedOrAll } from "../facts";
@@ -114,18 +116,22 @@ const USUAL_PLATES = [20, 10, 5];
 const BAR = /(?:^|\s)(?:ال)?بار(?=\s|$)|\bbar(?:bell)?\b|باڕ/i;
 const PLATE = /قرص|قراص|طار[ةه]|طارات|\bplates?\b|\bdis[ck]s?\b|پلێت/i;
 
-/** The shop's own bar and plates, when it sells them by weight. */
+/** The shop's own bar and plates, when it sells them by weight. What the
+ *  merchant picked by hand is a plate whatever its name, unless it is the bar. */
 function ironOf(props: Props, ctx: SectionRenderContext, locale: LocaleCode): Pick<BarProps, "bar" | "plates" | "forSale"> {
-  const iron = pickedOrAll(props.product_ids, ctx).flatMap((p) => {
+  const picked = pickedProducts(props.product_ids, ctx);
+  const isBar = (p: Product) => isCalled(p, BAR) && !isCalled(p, PLATE);
+  const isPlate = (p: Product) => (picked.length > 0 ? !isBar(p) : isCalled(p, PLATE));
+  const iron = (picked.length > 0 ? picked : pickedOrAll([], ctx)).flatMap((p) => {
     const kilos = kilosOf(p, locale);
     return kilos ? [{ kilos, product: p }] : [];
   });
   const plates: { kilos: number; tile: ProductTile }[] = [];
-  for (const { kilos, product } of iron.filter((i) => isCalled(i.product, PLATE)).sort((a, b) => b.kilos - a.kilos)) {
+  for (const { kilos, product } of iron.filter((i) => isPlate(i.product)).sort((a, b) => b.kilos - a.kilos)) {
     if (plates.every((plate) => plate.kilos !== kilos)) plates.push({ kilos, tile: toTile(product) });
   }
   const own = plates.slice(0, ROOM);
-  const bar = iron.find((i) => isCalled(i.product, BAR) && !isCalled(i.product, PLATE));
+  const bar = iron.find((i) => isBar(i.product));
   if (own.length === 0) return { bar: bar?.kilos ?? USUAL_BAR, plates: USUAL_PLATES };
   const barTile = bar ? toTile(bar.product) : null;
   // One tap buys a pair of each plate, so every piece has to be there to buy.
@@ -208,6 +214,7 @@ const definition: SectionDefinition<Props> = {
   defaultProps,
   render: LoadBarRender,
   needsProductAttributes: true,
+  picks: picksFrom("product_ids"),
 };
 
 registerSection(definition);

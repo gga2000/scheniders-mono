@@ -12,6 +12,7 @@ import { resolveI18n, type LocaleCode } from "@scheniders/shared";
 import { i18nStringSchema } from "../../../_schema";
 import { registerSection } from "../../../_registry";
 import type { SectionDefinition, SectionRenderContext } from "../../../_types";
+import { picksFrom } from "../../../helpers/picked-products";
 import { readsRtl } from "../../../helpers/reading";
 import { resolveTenantWhatsapp, whatsappDigits } from "../../../helpers/whatsapp";
 import { choiceOf, frameNumbers, pickedOrAll } from "../facts";
@@ -135,6 +136,7 @@ const definition: SectionDefinition<Props> = {
   defaultProps,
   render: FrameNumbersRender,
   needsProductAttributes: true,
+  picks: picksFrom("product_ids"),
 };
 
 registerSection(definition);

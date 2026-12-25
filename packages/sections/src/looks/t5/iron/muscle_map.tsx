@@ -12,6 +12,7 @@ import { i18nStringSchema } from "../../../_schema";
 import { registerSection } from "../../../_registry";
 import type { SectionDefinition, SectionRenderContext } from "../../../_types";
 import type { Product } from "../../../types";
+import { pickedProducts, picksFrom } from "../../../helpers/picked-products";
 import { readsRtl } from "../../../helpers/reading";
 import { choiceOf, isCalled, pickedOrAll } from "../facts";
 import { Art, photosOf } from "../scene";
@@ -72,8 +73,7 @@ const BODY: Record<MuscleId, { name: Record<LocaleCode, string>; trains: RegExp;
 /** The products behind one muscle: the merchant's picks, else those named for it. */
 function trainersOf(muscle: MuscleId, props: Props, ctx: SectionRenderContext): Product[] {
   if (props.picks.length > 0) {
-    const ids = props.picks.filter((pick) => pick.muscle === muscle).map((pick) => pick.product_id);
-    return ids.length > 0 ? ctx.products.filter((p) => ids.includes(p.id)) : [];
+    return pickedProducts(props.picks.filter((pick) => pick.muscle === muscle).map((pick) => pick.product_id), ctx);
   }
   return pickedOrAll([], ctx).filter((p) => isCalled(p, BODY[muscle].trains));
 }
@@ -128,6 +128,7 @@ const definition: SectionDefinition<Props> = {
   schema,
   defaultProps,
   render: MuscleMapRender,
+  picks: picksFrom("picks", "product_id"),
 };
 
 registerSection(definition);

@@ -14,7 +14,7 @@ import type { SectionDefinition, SectionRenderContext } from "../../../_types";
 import { readsRtl } from "../../../helpers/reading";
 import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
-import { doorSchema, resolveDoors } from "../../t2/doors";
+import { doorPicks, doorSchema, resolveDoors } from "../../t2/doors";
 import { wayOf } from "../hero";
 import { Art, ownPhoto } from "../scene";
 import { StageStyle, StageTitle } from "../stage";
@@ -103,6 +103,7 @@ const definition: SectionDefinition<Props> = {
   schema,
   defaultProps,
   render: PetDoorsRender,
+  picks: doorPicks,
 };
 
 registerSection(definition);
