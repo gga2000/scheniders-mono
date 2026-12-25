@@ -96,12 +96,12 @@ export const TOUR_PHASES: readonly TourPhase[] = [
         id: "money",
         labelKey: "guide.tour.money",
         minutes: 3,
-        // This tour walks the advanced Finances page; the main Finances page has its own layout.
-        offerOn: "/finances/advanced",
+        // The main Finances page: every plan opens it, the advanced one is Business only (finance.full).
+        offerOn: "/finances",
         stops: [
-            { id: "numbers", path: "/finances/advanced", href: "/finances/advanced", selector: '[data-guide="money-numbers"]', line: "money.numbers", labelKey: "guide.tour.stop.moneyNumbers" },
-            { id: "cash", path: "/finances/advanced", href: "/finances/advanced", selector: '[data-guide="money-cash"]', line: "money.cash", labelKey: "guide.tour.stop.moneyCash" },
-            { id: "expense", path: "/finances/advanced", href: "/finances/advanced?tab=expenses", selector: '[data-guide="add-expense"]', line: "money.expense", labelKey: "guide.tour.stop.addExpense" },
+            { id: "numbers", path: "/finances", href: "/finances", selector: '[data-guide="money-numbers"]', line: "money.numbers", labelKey: "guide.tour.stop.moneyNumbers" },
+            { id: "cash", path: "/finances", href: "/finances", selector: '[data-guide="money-cash"]', line: "money.cash", labelKey: "guide.tour.stop.moneyCash" },
+            { id: "expense", path: "/finances", href: "/finances?tab=expenses", selector: '[data-guide="add-expense"]', line: "money.expense", labelKey: "guide.tour.stop.addExpense" },
         ],
     },
     {
@@ -258,6 +258,11 @@ export function tourActive(record: TourRecord | undefined): boolean {
     return !!record?.started_at && !record.done_at;
 }
 
+/** A tour's page is that page itself, never one under it: /finances/advanced is not /finances, /products/new is not /products. */
+export function onTourPage(pathname: string, path: string): boolean {
+    return pathname === path;
+}
+
 /** The phase to offer on this page, if any: available, never started, offer not dismissed. */
 export function tourOfferFor(
     pathname: string,
@@ -267,7 +272,7 @@ export function tourOfferFor(
     return (
         TOUR_PHASES.find((p) => {
             const r = records[p.id];
-            return pathname.startsWith(p.offerOn) && phaseAvailable(p, facts) && !r?.started_at && !r?.later_at && !r?.done_at;
+            return onTourPage(pathname, p.offerOn) && phaseAvailable(p, facts) && !r?.started_at && !r?.later_at && !r?.done_at;
         }) ?? null
     );
 }

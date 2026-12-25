@@ -327,7 +327,7 @@ export function ReturnsCockpitModal({
                     </DialogTitle>
                 </DialogHeader>
 
-                <div role="tablist" className="mb-3 inline-flex self-start rounded-xl border border-(--card-border) p-1 text-sm">
+                <div role="tablist" data-slide-pick="" className="mb-3 inline-flex self-start rounded-xl border border-(--card-border) p-1 text-sm [--pick-bg:color-mix(in_srgb,var(--foreground)_5%,transparent)] [--pick-radius:8px]">
                     <button
                         type="button"
                         role="tab"

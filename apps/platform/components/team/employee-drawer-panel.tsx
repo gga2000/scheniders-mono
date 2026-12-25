@@ -169,7 +169,7 @@ export function EmployeeDrawerPanel({
                     <p className="mt-2 text-[11px] text-[#6F6F6F] dark:text-gray-500">{t(`team.drawer.window.${range}`)}</p>
                 </header>
 
-                <div role="tablist" className="flex gap-5 px-6 border-b border-[#E8E4DC] dark:border-white/10">
+                <div role="tablist" data-slide-pick="line" className="[--pick-bg:#1E1E1E] dark:[--pick-bg:white] flex gap-5 px-6 border-b border-[#E8E4DC] dark:border-white/10">
                     {tabs.map((x) => (
                         <button
                             key={x.key}

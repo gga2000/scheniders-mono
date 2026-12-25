@@ -38,6 +38,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/components/auth/auth-provider";
 import { useSideReadsHeld } from "@/lib/first-load-hold";
 import { useLanguage } from "@/hooks/use-language";
+import { useBusinessTypes } from "@/hooks/use-tenant";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useIsMobileEditor } from "@/hooks/use-is-mobile-editor";
 import { useSidebarCollapsed } from "@/hooks/use-sidebar-collapsed";
@@ -53,6 +54,7 @@ import {
 import { FOUNDATION_LABELS, STORE_EDITOR_PATH, guideHiddenOn } from "@/lib/merchant-guide/steps";
 import type { GuideAnswers } from "@/lib/merchant-guide/progress";
 import type { OrdersBand } from "@/lib/merchant-guide/value";
+import { shopFilmFor } from "@/lib/merchant-guide/intro-films";
 import { ownerNameGuess } from "@/lib/merchant-guide/welcome-path";
 import { LazyPart } from "@/components/layout/lazy-part";
 import { GuideDone } from "./guide-done";
@@ -140,6 +142,8 @@ export function MerchantGuide() {
     const [ordersBand, setOrdersBand] = useState<OrdersBand | null>(null);
     // The moving intro was watched to its end (or skipped to it) in this visit.
     const [introDone, setIntroDone] = useState(false);
+    // The intro's morning shop is the merchant's own kind of shop.
+    const shopFilm = shopFilmFor(useBusinessTypes());
 
     const persist = useCallback(
         (patch: GuidePatch) => {
@@ -312,6 +316,7 @@ export function MerchantGuide() {
                     load={loadIntro}
                     when
                     props={{
+                        shopFilm,
                         onContinue: (band: OrdersBand | null) => {
                             setOrdersBand(band);
                             setIntroDone(true);

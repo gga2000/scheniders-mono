@@ -41,7 +41,8 @@ function render(
       StoreBaseProvider,
       { base: "/s/acme", children: null },
       React.createElement(order_confirmation.render, {
-        props: { ...order_confirmation.defaultProps, ...props },
+        // The parcel above the heading is pinned by its own test (_parcel).
+        props: { ...order_confirmation.defaultProps, hide_parcel: true, ...props },
         ctx: {
           tenant: tenantRow as never,
           runtime: {

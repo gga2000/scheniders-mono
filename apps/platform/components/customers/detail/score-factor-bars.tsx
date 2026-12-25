@@ -24,7 +24,7 @@ export function ScoreFactorBars({ factors, rated }: {
 
     return (
         <div className="space-y-2.5">
-            {factors.map((factor, i) => {
+            {factors.map((factor) => {
                 const tone = SCORE_FACTOR_TONE[factor.type];
                 return (
                     <div key={factor.label} className="flex items-center gap-3">
@@ -35,7 +35,7 @@ export function ScoreFactorBars({ factors, rated }: {
                             <motion.div
                                 initial={{ width: 0 }}
                                 animate={{ width: rated ? `${(Math.abs(factor.value) / maxAbs) * 100}%` : "0%" }}
-                                transition={{ delay: i * 0.05, duration: 0.4 }}
+                                transition={{ duration: 0.4 }}
                                 className={cn("h-full rounded-full", tone.bar)}
                             />
                         </div>

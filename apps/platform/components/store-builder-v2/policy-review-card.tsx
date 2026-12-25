@@ -18,7 +18,6 @@ import type { ReactElement } from "react";
 import { Check, FileText, PenLine, RotateCcw } from "lucide-react";
 import {
     FLAT_DELIVERY_FEE_IQD,
-    FREE_DELIVERY_THRESHOLD_IQD,
     formatIqdNumber,
     type LocaleCode,
     type SectionInstance,
@@ -142,7 +141,6 @@ export function PolicyReviewCard({
                 <p data-testid="policy-review-default-fees" className="text-xs leading-relaxed text-foreground/80">
                     {tFormat(STRINGS.policy_review.default_fees, locale, {
                         fee: formatIqdNumber(FLAT_DELIVERY_FEE_IQD),
-                        free: formatIqdNumber(FREE_DELIVERY_THRESHOLD_IQD),
                     })}
                 </p>
             ) : null}

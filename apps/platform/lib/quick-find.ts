@@ -33,6 +33,7 @@ const PAGE_KEYWORDS: Readonly<Record<string, readonly string[]>> = {
     "/dashboard": ["dashboard", "home", "الرئيسية", "احصائيات"],
     "/orders": ["orders", "طلبيات"],
     "/customers": ["customers", "clients", "زباين", "زبائن", "زبون"],
+    "/customers/win-back": ["win back", "quiet customers", "whatsapp", "رجع زباين", "زباين ساكتين", "واتساب"],
     "/bookings": ["bookings", "appointments", "حجز", "مواعيد"],
     "/products": ["products", "stock", "inventory", "مخزون", "بضاعة", "ستوك"],
     "/products?tab=categories": ["categories", "اقسام"],

@@ -9,7 +9,7 @@ import { useStatusLabel } from "@/hooks/use-status-label";
 import { OrderStatusIcon } from "@/lib/order-status-icons";
 import { shortDay } from "@/lib/offers/offer-dates";
 import { baghdadDay } from "@/lib/offers/builder-model";
-import { OUTCOMES, dayBars, type ResultPeriod, type ResultRow } from "@/lib/offers/offer-results";
+import { dayBars, type ResultPeriod, type ResultRow } from "@/lib/offers/offer-results";
 import { cn } from "@/lib/utils";
 import { CARD, ICON_BTN, QUIET_BTN } from "../offers-ui";
 import { DayBars } from "./day-bars";
@@ -17,6 +17,7 @@ import { LiveMark } from "./live-mark";
 import { MoneyFigure } from "./money-figure";
 import { OutcomeBar } from "./outcome-bar";
 import { OUTCOME_LOOK } from "./outcome-look";
+import { OutcomeTiles } from "./outcome-tiles";
 import type { ResultFace } from "./use-result-face";
 
 /** Orders the detail returns at most (offer_result_detail). */
@@ -53,7 +54,7 @@ export function ResultDrawer({ row, face, period, now, onClose }: { row: ResultR
                 data-testid="offer-result-drawer"
             >
                 <header className="flex items-start gap-4 border-b border-[var(--card-border)] bg-[var(--card-bg)] p-5">
-                    {face.picture(56)}
+                    {face.picture(72)}
                     <div className="flex min-w-0 flex-1 flex-col gap-1">
                         <DialogTitle className="text-left text-lg font-black leading-snug text-foreground" dir="auto">
                             {face.title}
@@ -110,20 +111,7 @@ export function ResultDrawer({ row, face, period, now, onClose }: { row: ResultR
 
                     <div className={cn(CARD, "flex flex-col gap-5 p-5")}>
                         <OutcomeBar counts={row} className="h-3" />
-                        <dl className="grid grid-cols-4 gap-2">
-                            {OUTCOMES.map((o) => {
-                                const Icon = OUTCOME_LOOK[o].icon;
-                                return (
-                                    <div key={o} className="flex flex-col gap-1">
-                                        <dt className={cn("flex items-center gap-1 text-xs font-bold", OUTCOME_LOOK[o].ink)}>
-                                            <Icon className="h-3.5 w-3.5" aria-hidden="true" />
-                                            {t(`offers.res.o.${o}`)}
-                                        </dt>
-                                        <dd className="text-2xl font-black tabular-nums text-foreground">{row[o].toLocaleString("en-US")}</dd>
-                                    </div>
-                                );
-                            })}
-                        </dl>
+                        <OutcomeTiles counts={row} />
                         {row.orders > 0 && <DayBars bars={bars} label={t(weekly ? "offers.res.week" : "offers.res.day")} height={56} />}
                     </div>
 
