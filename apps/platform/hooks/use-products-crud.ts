@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import type { Product, ProductVariant } from "@/lib/supabase";
 import { useProductSalesQuery } from "@/hooks/use-product-sales-query";
+import { withSales as addSales } from "@/lib/products/list-read";
 import type { BulkPriceChange } from "@/hooks/use-products-query";
 import type { NewProduct, ProductUpdate } from "@/lib/repositories/product-repository";
 import {
@@ -76,26 +77,7 @@ export function useProductsCrud({ withSales = false }: UseProductsCrudOptions = 
     const deleteVariantMutation = useDeleteVariantMutation();
 
     // Enrich products with sales data
-    const products = useMemo(() => {
-        return (rawProducts || []).map((product) => {
-            const salesData = salesByProductId.get(product.id)
-                ?? { timesSold: 0, totalRevenue: 0, averageOrderValue: 0, timesSold30d: 0, revenue30d: 0 };
-            const profitMargin = product.cost && product.price > 0
-                ? ((product.price - product.cost) / product.price) * 100
-                : undefined;
-
-            return {
-                ...product,
-                times_sold: salesData.timesSold,
-                total_revenue: salesData.totalRevenue,
-                average_order_value: salesData.averageOrderValue,
-                // Left out until sales load, so no screen reads "not loaded" as "did not sell".
-                times_sold_30d: salesLoaded ? salesData.timesSold30d : undefined,
-                revenue_30d: salesLoaded ? salesData.revenue30d : undefined,
-                profit_margin: profitMargin,
-            };
-        });
-    }, [rawProducts, salesByProductId, salesLoaded]);
+    const products = useMemo(() => addSales(rawProducts ?? [], salesByProductId, salesLoaded), [rawProducts, salesByProductId, salesLoaded]);
 
     // =============================================
     // CRUD Operations Wrappers
