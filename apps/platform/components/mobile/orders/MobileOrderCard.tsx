@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronDown, Package, Phone } from "lucide-react";
-import { memo, useState, type ReactNode } from "react";
+import { memo, type ReactNode } from "react";
 import { ThumbImg } from "@scheniders/ui/thumb-img";
 import { WhatsAppGlyph } from "@/components/orders/auto-send/whatsapp-glyph";
 import { ChannelGlyph, CHANNEL_GLYPH_COLOR } from "@/components/orders/ad-channel-badge";
@@ -9,6 +9,7 @@ import { NeedsYouRing } from "@/components/orders/card/needs-you-ring";
 import { ShopperBand } from "@/components/orders/card/shopper-band";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { useLineAmount } from "@/hooks/use-line-amount";
+import { useLinePhoto } from "@/hooks/use-product-photos";
 import { useStatusLabel } from "@/hooks/use-status-label";
 import { guideConfirmTarget } from "@/lib/merchant-guide/first-order";
 import { getDisplayOrderId, getItemsDisplay, getOrderAge, getStatusBadgeStyle } from "@/lib/order-format-utils";
@@ -16,6 +17,7 @@ import { orderListTotal } from "@/lib/order-money";
 import { OrderStatusIcon } from "@/lib/order-status-icons";
 import { validatePhoneDetailed } from "@/lib/order-utils";
 import { orderItemLabel } from "@/lib/orders/item-label";
+import type { PhotoLine } from "@/lib/orders/line-photo";
 import { phoneMarks, type PhoneMarkFacts } from "@/lib/orders/phone-marks";
 import { shortPlace } from "@/lib/orders/short-place";
 import { cn, formatIQD } from "@/lib/utils";
@@ -63,7 +65,7 @@ export const MobileOrderCard = memo(function MobileOrderCard({ order, onViewDeta
             {order.shopper_request && <NeedsYouRing />}
 
             <div className="flex items-center gap-3">
-                <ItemPhoto src={first?.image_url} className={lost ? "opacity-60 grayscale" : undefined} />
+                <ItemPhoto line={first} className={lost ? "opacity-60 grayscale" : undefined} />
                 <div className="min-w-0 flex-1">
                     <div className="flex items-baseline gap-3">
                         <h3 className="flex min-w-0 flex-1">
@@ -162,12 +164,12 @@ function Count({ children }: { children: ReactNode }) {
     return <bdi className="shrink-0 rounded-full bg-foreground/[0.08] px-2 text-[13px] font-bold leading-[21px] tabular-nums text-foreground">{children}</bdi>;
 }
 
-function ItemPhoto({ src, className }: { src?: string; className?: string }) {
-    const [failedSrc, setFailedSrc] = useState<string | null>(null);
+function ItemPhoto({ line, className }: { line: PhotoLine | undefined; className?: string }) {
+    const photo = useLinePhoto(line);
     return (
         <span className={cn("grid h-16 w-16 shrink-0 place-items-center overflow-hidden rounded-[18px] bg-foreground/[0.06] text-(--foreground-muted) max-[374px]:w-14", className)}>
-            {src && src !== failedSrc ? (
-                <ThumbImg size={64} src={src} alt="" loading="lazy" decoding="async" onError={() => setFailedSrc(src)} className="h-full w-full object-cover" />
+            {photo.src ? (
+                <ThumbImg size={64} src={photo.src} alt="" loading="lazy" decoding="async" onError={photo.onError} className="h-full w-full object-cover" />
             ) : (
                 <Package className="h-6 w-6" aria-hidden="true" />
             )}

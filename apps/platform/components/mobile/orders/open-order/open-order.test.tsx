@@ -18,6 +18,7 @@ import { OrderProducts } from "./order-products";
 vi.mock("@/components/providers/orders-provider", () => ({ useOrdersContext: () => ({ getCustomerHistory: () => [] }) }));
 vi.mock("@/components/orders/order-page-link", () => ({ OrderPageLink: () => null }));
 vi.mock("@/hooks/use-order-line-serials", () => ({ useOrderLineSerials: (_: Order, lines: unknown[]) => ({ views: lines.map(() => ({ serials: [], missing: 0 })), canWrite: false }) }));
+vi.mock("@/hooks/use-products-query", () => ({ useProductsQuery: () => ({ data: undefined }) }));
 vi.mock("@/hooks/use-short-lines", () => ({ useShortLines: () => ({ short: new Map(), stock: [] }) }));
 vi.mock("@/hooks/use-order-code-marks", () => ({ useOrderCodeMark: () => null }));
 vi.mock("@/hooks/chat/use-tenant-members", () => ({ useTenantMembers: () => ({ data: [] }) }));

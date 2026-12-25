@@ -10,6 +10,7 @@ import { ShortLineMenu } from "@/components/orders/order-window/short-line-menu"
 import { LineSerials } from "@/components/serials/line-serials";
 import { useLanguage } from "@/hooks/use-language";
 import { useLineAmount } from "@/hooks/use-line-amount";
+import { useLinePhoto } from "@/hooks/use-product-photos";
 import { useOrderLineSerials } from "@/hooks/use-order-line-serials";
 import { useShortLines } from "@/hooks/use-short-lines";
 import { mergeOrderItems, orderUnitCount } from "@/lib/merge-order-items";
@@ -40,6 +41,17 @@ function MoneyRow({ label, value, ...props }: { label: string; value: string; "d
             <span className="text-[var(--foreground-muted)]">{label}</span>
             <bdi className="font-semibold tabular-nums text-foreground">{value}</bdi>
         </div>
+    );
+}
+
+function LinePhoto({ item, label, onZoom }: { item: OrderItem; label: string; onZoom: (image: ZoomedImage) => void }) {
+    const { t } = useLanguage();
+    const { src, onError } = useLinePhoto(item);
+    if (!src) return <span className="grid h-[72px] w-[72px] shrink-0 place-items-center rounded-[20px] bg-foreground/[0.06] text-[var(--foreground-muted)]"><Package className="h-7 w-7" /></span>;
+    return (
+        <button type="button" onClick={() => onZoom({ src, label })} aria-label={`${t("orderWindow.items.zoom")}: ${label}`} className="h-[72px] w-[72px] shrink-0">
+            <ThumbImg size={144} loading="lazy" decoding="async" src={src} alt="" onError={onError} className="h-full w-full rounded-[20px] object-cover" />
+        </button>
     );
 }
 
@@ -78,18 +90,11 @@ export function OrderProducts({ m, onZoom }: { m: OrderDetailsView; onZoom: (ima
             <ul>
                 {items.map((item, index) => {
                     const label = orderItemLabel(item);
-                    const src = item.image_url;
                     const many = item.quantity > 1 || amount.isAmount(item);
                     const shortLine = short.get(stockLineKey(item));
                     return (
                         <li key={index} className="flex gap-3.5 py-2.5" data-order-line="">
-                            {src ? (
-                                <button type="button" onClick={() => onZoom({ src, label })} aria-label={`${t("orderWindow.items.zoom")}: ${label}`} className="h-[72px] w-[72px] shrink-0">
-                                    <ThumbImg size={144} loading="lazy" decoding="async" src={src} alt="" className="h-full w-full rounded-[20px] object-cover" />
-                                </button>
-                            ) : (
-                                <span className="grid h-[72px] w-[72px] shrink-0 place-items-center rounded-[20px] bg-foreground/[0.06] text-[var(--foreground-muted)]"><Package className="h-7 w-7" /></span>
-                            )}
+                            <LinePhoto item={item} label={label} onZoom={onZoom} />
                             <div className="min-w-0 flex-1 self-center">
                                 <div className="flex items-start justify-between gap-3">
                                     <p dir="auto" className="line-clamp-2 min-w-0 text-start text-[17px] font-bold leading-snug text-foreground">{label}</p>
