@@ -6,8 +6,12 @@ const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")
 describe("findingSettings", () => {
   it("shows the parts that need nobody, and waits for a yes on questions", () => {
     expect(findingSettings(undefined)).toEqual({
-      adsShelf: true, pinnedAdProducts: [], seenLately: true, wishes: true, questions: false,
+      adsShelf: true, pinnedAdProducts: [], seenLately: true, moreProducts: true, wishes: true, questions: false,
     });
+  });
+  it("shows no other products in a one-product store, or once switched off", () => {
+    expect(findingSettings({ single_product_id: id(1) }).moreProducts).toBe(false);
+    expect(findingSettings({ finding: { more_products: false } }).moreProducts).toBe(false);
   });
   it("follows the merchant's switches and keeps at most eight pinned products, once each", () => {
     const pinned = [id(1), id(1), ...Array.from({ length: 12 }, (_, i) => id(i + 2))];

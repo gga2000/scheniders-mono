@@ -13,7 +13,7 @@ import { FOUNDATION_PLACES, OPEN_EDITOR_SCREEN_EVENT, STORE_EDITOR_PATH, type Gu
 import { GuideCoachCard } from "./guide-coach-card";
 import { GuidePill } from "./guide-pill";
 import { GuideProductWalk } from "./guide-product-walk";
-import { useGuideSetup } from "./guide-setup-store";
+import { useFoldedCard, useGuideSetup } from "./guide-setup-store";
 import { GuideSpotlight } from "./guide-spotlight";
 import type { GuideTrackStep } from "./guide-track";
 import { useGuideVoice } from "./use-guide-voice";
@@ -75,7 +75,8 @@ export function GuideFoundationStep({
     const phone = useIsMobile();
     const sidebarCollapsed = useSidebarCollapsed();
     const place = FOUNDATION_PLACES[step];
-    const [minimized, setMinimized] = useState(false);
+    // Folded into its pill: it stays folded from page to page until another card comes up.
+    const [minimized, setMinimized] = useFoldedCard(step);
     // The "empty for now" stop on the products page is read once per step.
     const [emptyRead, setEmptyRead] = useState(false);
     // The first product walks itself: the light sits on the first field that
