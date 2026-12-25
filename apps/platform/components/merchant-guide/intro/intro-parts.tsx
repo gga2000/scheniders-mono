@@ -164,13 +164,14 @@ export function NightClock() {
     const { t } = useLanguage();
     const dir = useTextDir();
     const reduced = useReducedMotion();
-    const [ordered, setOrdered] = useState(reduced);
+    const [ordered, setOrdered] = useState(false);
     useEffect(() => {
         if (reduced) return;
         const id = window.setTimeout(() => setOrdered(true), NIGHT_ORDER_MS);
         return () => window.clearTimeout(id);
     }, [reduced]);
-    const time = ordered ? NIGHT[0].time : "2:13";
+    // With less motion the clock shows the order's minute at once, also when that setting arrives late.
+    const time = ordered || reduced ? NIGHT[0].time : "2:13";
     return (
         <motion.div
             dir={dir}
