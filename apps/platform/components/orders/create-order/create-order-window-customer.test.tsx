@@ -10,6 +10,7 @@ vi.mock("@tanstack/react-query", async (orig) => ({
 }));
 vi.mock("@/components/auth/auth-provider", () => ({ useAuth: () => ({ session: null }) }));
 vi.mock("@/hooks/use-products-crud", () => ({ useProductsCrud: () => ({ products: [] }) }));
+vi.mock("@/hooks/use-store-shipping", () => ({ useStoreShipping: () => ({ data: null }) }));
 vi.mock("@/hooks/use-order-drafts", () => ({
     useOrderDrafts: () => ({ data: [] }),
     useOrderDraftActions: () => ({ save: async () => undefined, remove: async () => undefined }),

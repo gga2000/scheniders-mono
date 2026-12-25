@@ -1,11 +1,9 @@
 "use client";
 
 import { useLanguage, useTextDir } from "@/hooks/use-language";
-import { goalPicks, type GoalPick } from "@/lib/goals/shop-day";
+import { GOAL_PICK_ORDER, goalPicks } from "@/lib/goals/shop-day";
 import { cn } from "@/lib/utils";
 import { NUMBER_FACE } from "./number-face";
-
-const ORDER: readonly GoalPick[] = ["normal", "higher", "strong"];
 
 interface GoalPicksProps {
     /** The two weeks the picks come from. */
@@ -24,7 +22,7 @@ export function GoalPicks({ before, onPick, disabled, chosen, className }: GoalP
     const { picks, own } = goalPicks(before);
     return (
         <div className={cn("grid grid-cols-3 gap-3", className)}>
-            {ORDER.map((id) => {
+            {GOAL_PICK_ORDER.map((id) => {
                 const on = chosen === picks[id];
                 return (
                     <button
