@@ -3,6 +3,7 @@ import { runHealthChecks } from "@scheniders/shared/health-rules";
 import { policyReviewState } from "@scheniders/shared/policy-pages";
 import { buildStarterStoreConfigV2, recommendedTemplateForVertical, STARTER_TEMPLATES, STARTER_VERTICALS, starterTaxonomy } from "./starter-store";
 import { getStoreTemplate } from "./store-templates";
+import { CONTENT_PACKS } from "./store-templates/content-packs";
 
 const FIRST = STARTER_TEMPLATES[0];
 
@@ -331,5 +332,17 @@ describe("buildStarterStoreConfigV2 — content packs (W6.1)", () => {
         expect(t.categories.map((c) => c.slug)).toContain("work");
         expect(t.attribute_defs.map((a) => a.key)).toContain("scent_family");
         expect(starterTaxonomy(undefined).pack.id).toBe("general");
+    });
+
+    // A template may word a trade's pack its own way (a tools shop's sections
+    // are not a general shop's): the rows seeded have to follow it, or its
+    // tiles open "page not found".
+    it.each(STARTER_TEMPLATES.map((t) => t.id))("%s links only to categories the store is seeded with", (templateId) => {
+        for (const { id: packId } of CONTENT_PACKS) {
+            const seeded = new Set(starterTaxonomy(packId, templateId).categories.map((c) => c.slug));
+            const config = JSON.stringify(buildStarterStoreConfigV2({ templateId, packId, businessName: "x" }));
+            const linked = [...config.matchAll(/"\/categories\/([^"/?#]+)"/g)].map((m) => decodeURIComponent(m[1]));
+            expect(linked.filter((slug) => !seeded.has(slug)), packId).toEqual([]);
+        }
     });
 });
