@@ -1,6 +1,6 @@
 "use client";
 
-import { X } from "lucide-react";
+import { PhoneDropPill } from "@/components/mobile/shell/phone-pills";
 import type { OrdersNarrowing } from "@/hooks/use-orders-narrowing";
 import { useLanguage } from "@/hooks/use-language";
 
@@ -25,18 +25,7 @@ export function OrdersNarrowingPills({ narrowing, listed }: OrdersNarrowingPills
     return (
         <div data-testid="phone-orders-narrowing" className="flex flex-wrap items-center gap-2 px-4 pb-2">
             {listed !== null && listed > 0 && <span className="ps-1 text-[15px] font-extrabold text-foreground">{t("phone.orders.found", { count: listed })}</span>}
-            {narrowing.map(({ id, label, clear }) => (
-                <button
-                    key={id}
-                    type="button"
-                    onClick={clear}
-                    aria-label={t("phone.orders.drop", { name: label })}
-                    className="flex h-10 max-w-full items-center gap-1.5 rounded-full border border-foreground/15 pe-3 ps-4 text-[14px] font-bold text-foreground active:bg-foreground/[0.06]"
-                >
-                    <span className="truncate">{label}</span>
-                    <X className="h-4 w-4 shrink-0 text-[var(--foreground-muted)]" aria-hidden="true" />
-                </button>
-            ))}
+            {narrowing.map(({ id, label, clear }) => <PhoneDropPill key={id} label={label} onDrop={clear} />)}
             {narrowing.length > 1 && listed !== 0 && (
                 <button
                     type="button"

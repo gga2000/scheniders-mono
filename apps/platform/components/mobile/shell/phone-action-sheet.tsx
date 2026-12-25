@@ -1,13 +1,8 @@
 "use client";
 
-import { AnimatePresence } from "framer-motion";
-import { X } from "lucide-react";
 import type { ReactNode } from "react";
-import { BottomSheetContent, BottomSheetGrip, Dialog, DialogTitle } from "@scheniders/ui/dialog";
-import { balooArabic } from "@/app/fonts/baloo";
-import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { cn } from "@/lib/utils";
-import { PHONE_DISPLAY } from "./phone-look";
+import { PhoneSheet } from "./phone-sheet";
 
 interface PhoneActionSheetProps {
     open: boolean;
@@ -17,36 +12,9 @@ interface PhoneActionSheetProps {
     "data-testid"?: string;
 }
 
-/**
- * A short sheet of choices over a phone screen: a title, then rows under the
- * thumb. It opens over the page or over another sheet; the grip, the dim
- * behind it and the X all close it.
- */
-export function PhoneActionSheet({ open, onClose, title, children, "data-testid": testId }: PhoneActionSheetProps) {
-    const { t } = useLanguage();
-    const dir = useTextDir();
-    return (
-        <Dialog open={open} onOpenChange={(next) => { if (!next) onClose(); }}>
-            <AnimatePresence>
-                {open && (
-                    <BottomSheetContent flush onClose={onClose} aria-describedby={undefined} data-testid={testId} className={cn(balooArabic.variable, "max-h-[88dvh]")}>
-                        <BottomSheetGrip className="shrink-0 px-5 pb-3 pt-3">
-                            <span aria-hidden="true" className="mx-auto block h-1.5 w-10 rounded-full bg-foreground/15" />
-                            <div dir={dir} className="mt-3 flex items-center justify-between gap-3">
-                                <DialogTitle className={cn(PHONE_DISPLAY, "min-w-0 text-[22px] font-bold leading-tight tracking-normal")}>{title}</DialogTitle>
-                                <button type="button" onClick={onClose} aria-label={t("common.close")} className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-foreground/[0.06] text-foreground active:scale-95">
-                                    <X className="h-5 w-5" />
-                                </button>
-                            </div>
-                        </BottomSheetGrip>
-                        <div dir={dir} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4" style={{ paddingBottom: "max(1.25rem, env(safe-area-inset-bottom))" }}>
-                            {children}
-                        </div>
-                    </BottomSheetContent>
-                )}
-            </AnimatePresence>
-        </Dialog>
-    );
+/** A short sheet of choices over a phone screen: a title, then rows under the thumb. */
+export function PhoneActionSheet(props: PhoneActionSheetProps) {
+    return <PhoneSheet {...props} className="max-h-[88dvh]" />;
 }
 
 interface PhoneActionRowProps {

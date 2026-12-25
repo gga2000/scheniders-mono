@@ -7,7 +7,7 @@ import { balooArabic } from "@/app/fonts/baloo";
 import { TrialChip } from "@/components/billing/trial-chip";
 import { ChatTrigger } from "@/components/chat/chat-trigger";
 import { DemoStoreChip } from "@/components/layout/demo-store-chip";
-import { NotificationsDropdown } from "@/components/layout/notifications-dropdown";
+import { PhoneBell } from "@/components/mobile/notifications/phone-bell";
 import { SupportTrigger } from "@/components/support/support-trigger";
 import { useTenantBrand } from "@/hooks/chat/use-tenant-brand";
 import { useTenantMembers } from "@/hooks/chat/use-tenant-members";
@@ -95,7 +95,7 @@ export function PhoneTopBar() {
                 )}
                 <div className="flex shrink-0 items-center gap-1.5">
                     {hasTeam && <ChatTrigger />}
-                    <NotificationsDropdown ownsTitleBadge />
+                    <PhoneBell />
                     <SupportTrigger />
                 </div>
             </div>

@@ -145,7 +145,7 @@ describe("what the list is narrowed to", () => {
         show({ narrowing, listed: 4 });
         const pills = screen.getByTestId("phone-orders-narrowing");
         expect(pills.textContent).toContain("phone.orders.found 4");
-        fireEvent.click(screen.getByRole("button", { name: "phone.orders.drop <city>" }));
+        fireEvent.click(screen.getByRole("button", { name: "phone.pill.drop <city>" }));
         expect(narrowing.map(({ clear }) => clear.mock.calls.length)).toEqual([1, 0]);
         fireEvent.click(screen.getByRole("button", { name: "phone.orders.dropAll" }));
         expect(narrowing.map(({ clear }) => clear.mock.calls.length)).toEqual([2, 1]);

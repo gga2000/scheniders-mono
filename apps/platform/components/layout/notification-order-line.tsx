@@ -45,7 +45,8 @@ export function isOrderLine(n: FeedNotification): n is FeedNotification & { orde
 export const isShopperEdit = (n: FeedNotification) =>
     n.type === "order.updated" && (n.order?.edit?.by === STOREFRONT_ACTOR || n.order?.edit?.by === SHOPPER_ACTOR);
 
-const payloadText = (n: FeedNotification, key: string): string | null => {
+/** Read a string field out of a notification's structured payload. */
+export const payloadText = (n: FeedNotification, key: string): string | null => {
     const v = n.payload[key];
     return typeof v === "string" && v.length > 0 ? v : null;
 };
@@ -59,25 +60,31 @@ function badgeFor(n: FeedNotification): { icon: ReactNode; bg: string } {
     return { icon: <Pencil />, bg: "bg-blue-500" };
 }
 
+/** md is the computer's row, lg the phone's; sm sits in an opened group and has no badge. */
+const PHOTO = {
+    lg: { box: "block h-14 w-14", image: "rounded-[17px]", badge: "-bottom-1 -end-1 h-6 w-6 border-[2.5px] [&_svg]:h-3.5 [&_svg]:w-3.5", px: 56 },
+    md: { box: "mt-0.5 h-10 w-10", image: "rounded-[10px]", badge: "-bottom-1 -right-1 h-[18px] w-[18px] border-2 [&_svg]:h-2.5 [&_svg]:w-2.5", px: 40 },
+    sm: { box: "h-7 w-7 max-md:h-9 max-md:w-9", image: "rounded-md max-md:rounded-[11px]", badge: null, px: 40 },
+} as const;
+
 /** The first product's photo, with a small badge for the kind of line. */
-export function OrderPhoto({ n, image, size = "md" }: { n: FeedNotification; image: string; size?: "md" | "sm" }) {
+export function OrderPhoto({ n, image, size = "md" }: { n: FeedNotification; image: string; size?: keyof typeof PHOTO }) {
     const badge = badgeFor(n);
+    const look = PHOTO[size];
     return (
-        <span className={cn("relative shrink-0", size === "md" ? "mt-0.5 h-10 w-10" : "h-7 w-7")}>
+        <span className={cn("relative shrink-0", look.box)}>
             <ThumbImg
-                size={40}
+                size={look.px}
                 src={image}
                 alt=""
-                className={cn(
-                    "h-full w-full object-cover border border-[var(--card-border)] bg-[var(--background)]",
-                    size === "md" ? "rounded-[10px]" : "rounded-md",
-                )}
+                className={cn("h-full w-full object-cover border border-[var(--card-border)] bg-[var(--background)]", look.image)}
             />
-            {size === "md" && (
+            {look.badge && (
                 <span
                     data-badge=""
                     className={cn(
-                        "absolute -bottom-1 -right-1 flex h-[18px] w-[18px] items-center justify-center rounded-full border-2 border-[var(--card-bg)] text-white [&_svg]:h-2.5 [&_svg]:w-2.5 [&_svg]:stroke-[2.6]",
+                        "absolute flex items-center justify-center rounded-full border-[var(--card-bg)] text-white [&_svg]:stroke-[2.6]",
+                        look.badge,
                         badge.bg,
                     )}
                 >
@@ -93,9 +100,10 @@ export function StatusPill({ status }: { status: string }) {
     return (
         <span data-status={status} className={cn(
             "px-2.5 py-0.5 rounded-full text-[10px] font-bold inline-flex items-center gap-1 shadow-sm",
+            "max-md:min-h-[26px] max-md:gap-1.5 max-md:text-[13px] max-md:shadow-none max-md:ring-0",
             getStatusBadgeStyle(status as Order["status"]),
         )}>
-            <OrderStatusIcon status={status} className="h-2.5 w-2.5 opacity-80" />
+            <OrderStatusIcon status={status} className="h-2.5 w-2.5 opacity-80 max-md:h-3.5 max-md:w-3.5" />
             {label(status)}
         </span>
     );
@@ -109,14 +117,14 @@ export function StatusMove({ from, to, now, className }: { from: string; to: str
     const { t } = useLanguage();
     const label = useStatusLabel();
     return (
-        <div className={cn("flex flex-wrap items-center gap-x-2 gap-y-1", className)}>
+        <div className={cn("flex flex-wrap items-center gap-x-2 gap-y-1 max-md:gap-x-1.5", className)}>
             <StatusPill status={from} />
-            <ArrowRight className="w-3 h-3 text-muted-foreground opacity-50" />
+            <ArrowRight className="w-3 h-3 text-muted-foreground opacity-50 max-md:h-4 max-md:w-4 rtl:rotate-180" />
             <StatusPill status={to} />
             {now && now !== to && (
                 <span
                     data-now={now}
-                    className="ml-1 inline-flex items-center gap-1 rounded-full border border-[var(--card-border)] bg-[var(--card-bg)] px-2 py-px text-[10px] font-bold text-foreground"
+                    className="ml-1 inline-flex items-center gap-1 rounded-full border border-[var(--card-border)] bg-[var(--card-bg)] px-2 py-px text-[10px] font-bold text-foreground max-md:ms-0 max-md:min-h-[26px] max-md:px-2.5 max-md:text-[13px]"
                 >
                     <span className={cn("h-1.5 w-1.5 rounded-full", getStatusBadgeStyle(now as Order["status"]))} />
                     {t("notifications.now", { status: label(now) })}
@@ -129,22 +137,25 @@ export function StatusMove({ from, to, now, className }: { from: string; to: str
 /** "Fusion ×2 +1 more · 36,750 IQD": the first product, how many more, the total. */
 export function OrderContents({ order, className }: { order: FeedOrder; className?: string }) {
     const { t } = useLanguage();
-    const what = order.item
-        ? `${order.item} ×${order.qty}${order.lines > 1 ? ` ${t("notifications.order.moreItems", { count: order.lines - 1 })}` : ""}`
-        : null;
-    if (!what && order.total === null) return null;
+    if (!order.item && order.total === null) return null;
     return (
-        <p className={cn("text-xs text-muted-foreground truncate", className)}>
-            {what}
-            {what && order.total !== null && " · "}
+        // On a phone the product's name gives way, never the amount.
+        <p className={cn("text-xs text-muted-foreground truncate max-md:flex max-md:whitespace-pre max-md:text-[15px] max-md:leading-[22px]", className)}>
+            {order.item && (
+                <>
+                    <span className="max-md:truncate">{order.item}</span>
+                    <span className="max-md:shrink-0">{` ×${order.qty}${order.lines > 1 ? ` ${t("notifications.order.moreItems", { count: order.lines - 1 })}` : ""}`}</span>
+                </>
+            )}
+            {order.item && order.total !== null && <span className="max-md:shrink-0">{" · "}</span>}
             {order.total !== null && (
-                <span className="font-semibold text-foreground tabular-nums">{formatIQD(order.total)}</span>
+                <span className="font-semibold text-foreground tabular-nums max-md:shrink-0">{formatIQD(order.total)}</span>
             )}
         </p>
     );
 }
 
-const CHIP = "inline-flex min-w-0 max-w-full items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-semibold whitespace-nowrap";
+const CHIP = "inline-flex min-w-0 max-w-full items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-semibold whitespace-nowrap max-md:min-h-[26px] max-md:rounded-lg max-md:px-2 max-md:text-[13.5px]";
 
 /** One change of an edit: a product in or out, a quantity, a field before → after. */
 function ChangeChip({ change }: { change: EditChange }) {
@@ -172,7 +183,7 @@ function ChangeChip({ change }: { change: EditChange }) {
                 <span data-change="qty" className={cn(CHIP, "bg-muted/70 text-foreground")}>
                     <bdi className="truncate font-normal text-muted-foreground">{change.item}</bdi>
                     <span className="text-muted-foreground line-through">×{change.from}</span>
-                    <ArrowRight className="h-2.5 w-2.5 shrink-0 text-muted-foreground" />
+                    <ArrowRight className="h-2.5 w-2.5 shrink-0 text-muted-foreground max-md:h-3.5 max-md:w-3.5 rtl:rotate-180" />
                     <span>×{change.to}</span>
                 </span>
             );
@@ -183,7 +194,7 @@ function ChangeChip({ change }: { change: EditChange }) {
                     {change.from !== null && (
                         <>
                             <bdi className="min-w-0 truncate font-normal text-muted-foreground line-through">{value(change.field, change.from)}</bdi>
-                            <ArrowRight className="h-2.5 w-2.5 shrink-0 text-muted-foreground" />
+                            <ArrowRight className="h-2.5 w-2.5 shrink-0 text-muted-foreground max-md:h-3.5 max-md:w-3.5 rtl:rotate-180" />
                         </>
                     )}
                     <bdi className="min-w-0 truncate">{value(change.field, change.to)}</bdi>
@@ -201,14 +212,14 @@ function EditSummary({ order }: { order: FeedOrder }) {
     const edit = order.edit;
     if (!edit) {
         // An edit from before the order kept its history, or one the history does not tie to this line.
-        return <p className="text-xs font-medium text-foreground">{t("notifications.edit.changed")}</p>;
+        return <p className="text-xs font-medium text-foreground max-md:text-[15px]">{t("notifications.edit.changed")}</p>;
     }
     const offer = offerAddOn(edit);
     if (offer) {
         const price = editChanges(edit).find((c): c is Extract<EditChange, { kind: "field" }> => c.kind === "field");
         return (
             <>
-                <p data-offer="" className="text-xs font-semibold text-amber-800 dark:text-amber-300">
+                <p data-offer="" className="text-xs font-semibold text-amber-800 dark:text-amber-300 max-md:text-[15px]">
                     <bdi>{t("notifications.edit.offer", { items: offer.items.join(language === "ar" ? "، " : ", ") })}</bdi>
                 </p>
                 {price && (
@@ -248,7 +259,7 @@ function PrimeSummary({ n, order }: { n: FeedNotification & { type: PrimeLineTyp
     const key = n.type === "prime.delivered" && !moved ? "notifications.primeLine.deliveredOnly"
         : n.type === "prime.returning" && n.payload?.attempt_failed === true ? "notifications.primeLine.attemptFailed"
         : line.key;
-    return <p className={cn("text-xs font-semibold", line.tone)}>{t(key)}</p>;
+    return <p className={cn("text-xs font-semibold max-md:text-[15px]", line.tone)}>{t(key)}</p>;
 }
 
 /** Customer · city, the order's own name in the bell. */
@@ -262,20 +273,29 @@ export function OrderWho({ n, order, className }: { n: FeedNotification; order: 
     );
 }
 
-/** The body of an order line: who, what happened, what is in it. */
-export function OrderLineBody({ n }: { n: FeedNotification & { order: FeedOrder } }) {
+/** What happened to the order: the status move, what an edit changed, what Prime said. A new order has nothing to say here. */
+export function OrderLineWhat({ n }: { n: FeedNotification & { order: FeedOrder } }) {
     const order = n.order;
     const from = payloadText(n, "old_status");
     const to = payloadText(n, "new_status");
     return (
-        <div className="flex min-w-0 flex-col gap-1">
-            <OrderWho n={n} order={order} />
+        <>
             {n.type === "order.status_changed" && from && to && (
                 <StatusMove from={from} to={to} now={order.status} />
             )}
             {n.type === "order.updated" && <EditSummary order={order} />}
             {isPrimeLine(n.type) && <PrimeSummary n={n as FeedNotification & { type: PrimeLineType }} order={order} />}
-            {n.type !== "order.updated" && <OrderContents order={order} />}
+        </>
+    );
+}
+
+/** The body of an order line: who, what happened, what is in it. */
+export function OrderLineBody({ n }: { n: FeedNotification & { order: FeedOrder } }) {
+    return (
+        <div className="flex min-w-0 flex-col gap-1">
+            <OrderWho n={n} order={n.order} />
+            <OrderLineWhat n={n} />
+            {n.type !== "order.updated" && <OrderContents order={n.order} />}
         </div>
     );
 }
