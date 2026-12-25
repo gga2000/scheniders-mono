@@ -36,6 +36,7 @@
     "./motion": "./src/motion.ts",
     "./rolling-number": "./src/rolling-number.tsx",
     "./rail-stack": "./src/rail-stack.tsx",
+    "./lazy-part": "./src/lazy-part.tsx",
     "./styles": "./src/styles/index.css"
   },
   "dependencies": {

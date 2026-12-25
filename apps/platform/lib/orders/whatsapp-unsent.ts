@@ -17,6 +17,8 @@ export const WHATSAPP_UNSENT_REASONS = [
     "whatsapp_rate_limited",
     "whatsapp_network_error",
     "whatsapp_config_error",
+    // Written by the store when the queue refused the order's confirmation (storefront lib/order-confirmation-queue).
+    "whatsapp_confirmation_not_queued",
     "whatsapp_send_failed",
 ] as const;
 
