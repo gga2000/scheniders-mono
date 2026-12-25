@@ -3,6 +3,8 @@ import { BOOT_ORDERS_GLOBAL, BOOT_ORDERS_MAX_AGE_MS, NARROWED } from "@/lib/boot
 import { PAINT_FIRST_GLOBAL, type FirstPage } from "@/lib/boot/first-text";
 import { BOOT_REPORT_GLOBAL } from "@/lib/boot/report";
 import { BOOK_INDEX_KEY, BOOK_MAX_AGE_MS } from "@/lib/orders/persisted-book";
+import { SIDEBAR_STORAGE_KEY } from "@/lib/sidebar-state";
+import { GOAL_ASK_CLOSED_KEY } from "@/lib/goals/shop-day";
 import { FINANCE_PERIOD_STORAGE_KEY } from "@/lib/finance/period";
 
 /** Pages with no signed-in user to read for (the same list the app layout treats as auth pages, with the public /legal/ pages), and /offline. */
@@ -75,7 +77,7 @@ export const BOOT_SCRIPT = `(function () {
           var text = row ? String(row[lines[l].getAttribute("data-line")] || "") : "";
           if (lines[l].textContent !== text) lines[l].textContent = text;
         }
-        cards[c].toggleAttribute("data-filled", !!row);
+        if (row) cards[c].setAttribute("data-filled", row.look || ""); else cards[c].removeAttribute("data-filled");
       }
     }
     var paint = window[${JSON.stringify(PAINT_FIRST_GLOBAL)}] = function (userId, tenantId) { user = userId; shop = tenantId; draw(); };
@@ -90,8 +92,12 @@ export const BOOT_SCRIPT = `(function () {
   var boot = window[${JSON.stringify(BOOT_GLOBAL)}] = ask("/api/boot?" + q.toString());
   function ofSession(body) { return body.session && { userId: body.session.userId, tenantId: body.session.tenantId, first: body.first }; }
   try {
-    if (path === "/dashboard" && arabicFrom(768)) paintFirst(${JSON.stringify(HOME)}, boot, ofSession);
-    if (path === "/customers" && !location.search && arabicFrom(localStorage.getItem("sidebarCollapsed") === "false" ? 1376 : 1280) && (kept("customers-ui-store").viewMode || "cards") === "cards") paintFirst(${JSON.stringify(CUSTOMERS)}, boot, ofSession);
+    if (path === "/dashboard" && arabicFrom(768)) paintFirst(${JSON.stringify(HOME)}, boot, function (body) {
+      var home = ofSession(body), goal = home && home.first && home.first[0];
+      if (goal && goal.look === "ask" && (localStorage.getItem(${JSON.stringify(GOAL_ASK_CLOSED_KEY)}) || "").split(",").indexOf(home.tenantId) !== -1) goal.look = "none";
+      return home;
+    });
+    if (path === "/customers" && !location.search && arabicFrom(localStorage.getItem(${JSON.stringify(SIDEBAR_STORAGE_KEY)}) === "false" ? 1376 : 1280) && (kept("customers-ui-store").viewMode || "cards") === "cards") paintFirst(${JSON.stringify(CUSTOMERS)}, boot, ofSession);
   } catch (e) { /* storage blocked or unreadable: the outlines stay grey until the page draws */ }
   if (path === "/reports") window[${JSON.stringify(BOOT_REPORT_GLOBAL)}] = ask("/api/boot/report" + (period ? "?period=" + encodeURIComponent(period) : ""));
   if (path !== "/orders" || location.search) return;

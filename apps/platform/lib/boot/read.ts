@@ -11,7 +11,7 @@ import { readCashOnTheRoad, type CashOnTheRoad } from "@/lib/finance/cash-on-the
 import { openingSummaryDays, parseStoredPeriod } from "@/lib/finance/period";
 import { readShopDay, shopDayKey } from "@/lib/goals/shop-day";
 import { readProfileRow, readTenantAccess } from "@/lib/session-context";
-import { firstOfPage, type FirstCustomer, type FirstFigure } from "@/lib/boot/first-page";
+import { firstOfPage, type FirstCustomer, type FirstHome } from "@/lib/boot/first-page";
 import { readFrame } from "@/lib/boot/frame";
 import { BootSessionSchema, bootDashboardRange, type BootPayload, type BootRequest, type BootSession } from "@/lib/boot/schema";
 
@@ -23,7 +23,7 @@ export interface BootUser {
 }
 
 /** What the server answers: the first load, and the page's top as text for its loading outlines, which the head script alone reads. */
-export type BootAnswer = BootPayload & { first: FirstCustomer[] | FirstFigure[] };
+export type BootAnswer = BootPayload & { first: FirstCustomer[] | FirstHome | [] };
 
 /**
  * The reads a page opens with, under the keys its hooks use, for `tenantId`:
