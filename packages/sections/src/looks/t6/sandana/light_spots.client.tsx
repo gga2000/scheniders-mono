@@ -89,7 +89,7 @@ export function LightSpotsClient({
               <span className={cn("block transition-[filter] duration-700", i % 2 ? "rotate-[1.4deg]" : "-rotate-[1.6deg]")} style={{ filter: shadow }}>
                 <span className="block bg-[#fffaf4] p-2.5">
                   <span className="relative block aspect-[4/5] overflow-hidden bg-[#e9d9d2]">
-                    {p.image && <FillPhoto src={p.image} alt={p.name} sizes="(min-width:1024px) 300px, 45vw" className="transition-transform duration-700 group-hover:scale-[1.04] motion-reduce:transition-none" />}
+                    {p.image && <FillPhoto src={p.image} sizes="(min-width:1024px) 300px, 45vw" className="transition-transform duration-700 group-hover:scale-[1.04] motion-reduce:transition-none" />}
                   </span>
                 </span>
               </span>

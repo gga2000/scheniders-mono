@@ -206,7 +206,7 @@ export function plantScene(
 
   return {
     async say(next, washed) {
-      await document.fonts.load(`700 96px ${family}`, next).catch(() => undefined);
+      await document.fonts?.load(`700 96px ${family}`, next).catch(() => undefined);
       if (!alive) return;
       const first = word === "";
       word = next;

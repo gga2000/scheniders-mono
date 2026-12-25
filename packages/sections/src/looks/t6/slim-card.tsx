@@ -25,7 +25,7 @@ export function SlimCard({
     <StoreLink href={p.href} className={cn("group block", readsRtl(locale) ? "text-right" : "text-left", PRESSABLE, className)}>
       <span className={cn("relative block overflow-hidden bg-bk-surface-alt", photoClassName)}>
         {p.image && (
-          <FillPhoto src={p.image} alt={p.name} sizes={sizes} className="transition-transform duration-700 group-hover:scale-[1.04] motion-reduce:transition-none" />
+          <FillPhoto src={p.image} sizes={sizes} className="transition-transform duration-700 group-hover:scale-[1.04] motion-reduce:transition-none" />
         )}
       </span>
       <span className="mt-3 block font-semibold leading-snug text-pretty">{p.name}</span>

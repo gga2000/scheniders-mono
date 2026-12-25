@@ -166,7 +166,7 @@ function Poster({ product: p, locale, near }: { product: SlimProduct; locale: Lo
   return (
     <StoreLink href={p.href} className={cn("ride-poster group block w-[var(--poster)]", rtl ? "text-right" : "text-left", PRESSABLE)}>
       <span className="relative block aspect-[4/3] overflow-hidden bg-[#aebd05] shadow-[0_14px_30px_-8px_rgb(40_48_0/.55)]">
-        {p.image && <FillPhoto src={p.image} alt={p.name} sizes="(min-width:1024px) 40vw, 74vw" priority={near} className="transition-transform duration-700 group-hover:scale-[1.04] motion-reduce:transition-none" />}
+        {p.image && <FillPhoto src={p.image} sizes="(min-width:1024px) 40vw, 74vw" priority={near} className="transition-transform duration-700 group-hover:scale-[1.04] motion-reduce:transition-none" />}
       </span>
       <span className={cn("mt-3 flex items-start justify-between gap-4 lg:mt-5", rtl && "flex-row-reverse")}>
         <span className="min-w-0">

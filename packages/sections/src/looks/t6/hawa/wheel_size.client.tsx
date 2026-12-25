@@ -105,7 +105,7 @@ export function WheelSizeClient({
                   )}
                 >
                   <span className={cn("relative block aspect-[4/3] overflow-hidden bg-[#2a2f1c]", found.length === 1 && "lg:w-[48cqw] lg:shrink-0")}>
-                    {p.image && <FillPhoto src={p.image} alt={p.name} sizes="(min-width:1024px) 48vw, 100vw" className="transition-transform duration-700 group-hover:scale-[1.04] motion-reduce:transition-none" />}
+                    {p.image && <FillPhoto src={p.image} sizes="(min-width:1024px) 48vw, 100vw" className="transition-transform duration-700 group-hover:scale-[1.04] motion-reduce:transition-none" />}
                   </span>
                   <span className={cn("mt-4 block", found.length === 1 ? "lg:mt-0" : "lg:mt-6")}>
                     <span className={cn("block text-xl font-bold leading-snug", found.length === 1 ? "lg:text-4xl" : "lg:text-2xl")}>{p.name}</span>

@@ -78,7 +78,7 @@ export function SewnWord({ word, colour, className }: { word: string; colour: st
     /** @param again the same word on a cloth of another size: no sewing. */
     const start = async (again: boolean) => {
       const { fontFamily: family } = getComputedStyle(canvas);
-      await document.fonts.load(`800 96px ${family}`, word).catch(() => undefined);
+      await document.fonts?.load(`800 96px ${family}`, word).catch(() => undefined);
       if (!alive) return;
       const seen = canvas.getBoundingClientRect();
       if (seen.width === 0) return;
