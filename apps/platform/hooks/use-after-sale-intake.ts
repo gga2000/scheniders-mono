@@ -9,16 +9,25 @@ import { productKeys } from "@/hooks/use-products-query";
 import { DEFAULT_OVERDUE_DAYS, DISPOSITION_CONDITION, LOSS_DISPOSITIONS, TAKEN_IN_DAYS, TAKEN_IN_MAX } from "@/lib/after-sale/intake";
 import { freshAccessToken } from "@/lib/authed-fetch";
 
-export interface PendingBackItem {
-    id: string;
-    name: string;
+const pendingBackSchema = z.array(z.object({
+    id: z.string(),
+    name: z.string(),
     /** The size or colour, when the line has one. */
-    variant_name: string | null;
-    qty: number;
-    amount: number;
-    created_at: string;
-    child: { id: string; order_id: string; status: string; customer_name: string; is_return: boolean | null };
-}
+    variant_name: z.string().nullable(),
+    qty: z.number(),
+    amount: z.number(),
+    created_at: z.string(),
+    original_line_index: z.number().nullable(),
+    original: z.object({ items: z.array(z.object({ is_open_box: z.unknown() }).partial()).nullable().catch(null) }).nullable(),
+    child: z.object({ id: z.string(), order_id: z.string(), status: z.string(), customer_name: z.string(), is_return: z.boolean().nullable() }),
+}).transform(({ original, original_line_index: line, ...row }) => ({
+    ...row,
+    /** The piece was sold from the open boxes. */
+    wasOpenBox: line !== null && original?.items?.[line]?.is_open_box === true,
+})));
+
+/** A line expected back that nobody has received yet. */
+export type PendingBackItem = z.output<typeof pendingBackSchema>[number];
 
 const takenInSchema = z.array(z.object({
     id: z.string(),
@@ -62,7 +71,7 @@ export function useAfterSaleIntake(enabled: boolean) {
             const [items, takenIn, tenant] = await Promise.all([
                 supabase
                     .from("after_sale_items")
-                    .select("id, name, variant_name, qty, amount, created_at, child:orders!after_sale_items_order_id_fkey!inner(id, order_id, status, customer_name, is_return, deleted_at)")
+                    .select("id, name, variant_name, qty, amount, created_at, original_line_index, original:orders!after_sale_items_original_order_id_fkey(items), child:orders!after_sale_items_order_id_fkey!inner(id, order_id, status, customer_name, is_return, deleted_at)")
                     .eq("tenant_id", tenantId)
                     .eq("direction", "back")
                     .eq("expects_back", true)
@@ -85,7 +94,7 @@ export function useAfterSaleIntake(enabled: boolean) {
             if (tenant.error) throw tenant.error;
             const settings = settingsSchema.safeParse(tenant.data?.settings ?? {});
             return {
-                items: (items.data ?? []) as unknown as PendingBackItem[],
+                items: pendingBackSchema.parse(items.data),
                 takenIn: takenInSchema.parse(takenIn.data),
                 overdueDays: (settings.success && settings.data.after_sale?.overdue_days) || DEFAULT_OVERDUE_DAYS,
             };
@@ -94,13 +103,14 @@ export function useAfterSaleIntake(enabled: boolean) {
 }
 
 /** Runs one intake step, then everything that shows the piece reads again: the lists, the customer's warning, the stock, the order's history. */
-function useIntakeStep<Input>(step: (input: Input, accessToken: string) => Promise<{ success: true } | { success: false; error: string }>) {
+function useIntakeStep<Input, Done extends { success: true }>(step: (input: Input, accessToken: string) => Promise<Done | { success: false; error: string }>) {
     const { tenantId } = useAuth();
     const queryClient = useQueryClient();
     return useMutation({
         mutationFn: async (input: Input) => {
             const result = await step(input, await freshAccessToken());
             if (!result.success) throw new Error(result.error);
+            return result;
         },
         onSuccess: () => {
             for (const queryKey of [afterSaleIntakeKeys.pending(tenantId), ["after-sale-losses"], productKeys.lists(), ["order-activity"]]) {
@@ -128,9 +138,12 @@ export function useCustomerAfterSaleLosses(phone: string | null | undefined) {
             if (!tenantId || !key) return 0;
             const { count, error } = await supabase
                 .from("after_sale_items")
-                .select("id, original:orders!after_sale_items_original_order_id_fkey!inner(phone)", { count: "exact", head: true })
+                .select("id, original:orders!after_sale_items_original_order_id_fkey!inner(phone), child:orders!after_sale_items_order_id_fkey!inner(status, deleted_at)", { count: "exact", head: true })
                 .eq("tenant_id", tenantId)
                 .in("disposition", [...LOSS_DISPOSITIONS])
+                // A refund that was called off or trashed says nothing about the customer.
+                .is("child.deleted_at", null)
+                .not("child.status", "in", `(${DEAD_CHILD_STATUSES.join(",")})`)
                 .eq("original.phone", key);
             if (error) throw error;
             return count ?? 0;
