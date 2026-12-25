@@ -10,7 +10,7 @@ import { buildStarterStoreConfigV2 } from "@/lib/starter-store";
 import { STORE_TEMPLATES } from "@/lib/store-templates";
 import { switchLook, type ShopFacts, type SwitchOptions } from "./switch-look";
 
-const FACTS: ShopFacts = { packId: "general", categories: [], has: { reviews: false, bundles: false, afterOrderOffers: false } };
+const FACTS: ShopFacts = { packId: "general", categories: [], has: { reviews: false, afterOrderOffers: false } };
 const words = (ar: string) => ({ ar });
 const PHOTO = "https://cdn.example/shop/opening.webp";
 

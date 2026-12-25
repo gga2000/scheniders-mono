@@ -15,6 +15,12 @@ const rewrittenTo = (res: NextResponse) => {
   return to ? new URL(to).pathname : null;
 };
 
+describe("the calls of a shop in a look being tried on", () => {
+  it("go where the shop's own calls go: it is a real shop", () => {
+    expect(rewrittenTo(open("try-zahraa.localhost:3001", "/api/checkout/orders", { method: "POST" }))).toBeNull();
+  });
+});
+
 describe("the calls of a preview shop's pages", () => {
   it("reach the route that keeps nothing", () => {
     expect(rewrittenTo(open("preview-t2-volt.localhost:3001", "/api/checkout/orders", { method: "POST" }))).toBe("/api/look-shop/checkout/orders");
@@ -38,6 +44,13 @@ describe("the pages of a preview shop", () => {
     const res = open(host, path);
     expect(res.headers.get("x-middleware-request-x-sb-quiet")).toBe("1");
     expect(res.headers.get("x-robots-tag")).toBe("noindex, nofollow");
+  });
+
+  it.each([
+    ["try-zahraa.localhost:3001", "/"],
+    ["localhost:3001", "/s/try-zahraa/products"],
+  ])("a shop in a look being tried on stays out of search too: %s%s", (host, path) => {
+    expect(open(host, path).headers.get("x-robots-tag")).toBe("noindex, nofollow");
   });
 
   it("a real shop's pages are counted and found as before", () => {

@@ -6,8 +6,8 @@ import {
   createSupabasePublicClient,
   createSupabaseServiceClient,
 } from "./supabase/server";
-import { redactServerOnlyConfig } from "@scheniders/shared";
-import { isLookShopSlug } from "@scheniders/shared/look-shop";
+import { redactServerOnlyConfig, type StoreConfigV2 } from "@scheniders/shared";
+import { isLookShopSlug, shopOfTriedSlug } from "@scheniders/shared/look-shop";
 import type { Tables } from "@scheniders/supabase";
 import type { Tenant } from "./types";
 import { isDraftViewRequest } from "./draft-view";
@@ -206,19 +206,49 @@ export async function withDraftView(
   };
 }
 
+/**
+ * A merchant's own shop in the look they are trying on, at its "try-"
+ * address (/store/looks in the merchant app writes it to store_looks). Only a
+ * browser holding a preview token for this shop finds it; for anyone else no
+ * shop stands there, and the guards lead them to the real one. The merchant is
+ * looking, so it is a draft view: nothing is counted and an order placed
+ * there is a test. Exported for tests.
+ */
+export async function triedShop(published: Tenant | null): Promise<Tenant | null> {
+  if (!published || !(await isDraftViewRequest(published.id))) return null;
+  const { data, error } = await createSupabaseServiceClient()
+    .from("store_looks")
+    .select("tried_look, tried_config")
+    .eq("tenant_id", published.id)
+    .maybeSingle();
+  if (error) {
+    console.error("[tenant] tried look read failed:", error);
+    throw new TenantLookupError(error);
+  }
+  if (!data?.tried_look || !data.tried_config) return null;
+  return {
+    ...published,
+    store_config_v2: redactServerOnlyConfig(data.tried_config as unknown as StoreConfigV2),
+    store_config_v2_draft: null,
+    is_draft_view: true,
+    tried_look: data.tried_look,
+  };
+}
+
 // Every store page's tenant carries the shop's live offers (lib/store-offers),
 // so a section prices delivery with them exactly as the checkout does. A
 // preview shop (lib/look-shops) is not in the database: no lookup, no draft,
 // no offers.
 export const getTenantBySlug = cache(
-  async (slug: string): Promise<Tenant | null> =>
-    isLookShopSlug(slug)
-      ? ((await lookShopBySlug(slug))?.tenant ?? null)
-      : withLiveOffers(
-          await withDraftView(await getPublishedTenantBySlug(slug), () =>
-            getTenantForPreview(slug),
-          ),
-        ),
+  async (slug: string): Promise<Tenant | null> => {
+    if (isLookShopSlug(slug)) return (await lookShopBySlug(slug))?.tenant ?? null;
+    const own = shopOfTriedSlug(slug);
+    return withLiveOffers(
+      own
+        ? await triedShop(await getPublishedTenantBySlug(own))
+        : await withDraftView(await getPublishedTenantBySlug(slug), () => getTenantForPreview(slug)),
+    );
+  },
 );
 
 /**

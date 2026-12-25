@@ -13,7 +13,7 @@ import { atomsOf, isBase, isLookField, isWords, type Base } from "./fields";
 import { switchLook, type ShopFacts } from "./switch-look";
 
 const LOOKS = STORE_TEMPLATES.map((t) => t.id);
-const FACTS: ShopFacts = { packId: "general", categories: [], has: { reviews: false, bundles: false, afterOrderOffers: false } };
+const FACTS: ShopFacts = { packId: "general", categories: [], has: { reviews: false, afterOrderOffers: false } };
 const words = (ar: string) => ({ ar });
 const photo = (name: string) => `https://cdn.example/shop/${name}.webp`;
 

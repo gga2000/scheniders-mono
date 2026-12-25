@@ -26,7 +26,7 @@ import { storeOffersOn } from "@/lib/offer-gate";
 import { liveOffers } from "@/lib/store-offers";
 import { getTenantBySlug } from "@/lib/tenant";
 import { isLookShopId, lookChoiceUrl, lookShopById, lookShopBySlug, sampleCartOf, type LookShop } from "./look-shop";
-import lookIds from "./shops/index.json";
+import lookNames from "./shops/index.json";
 
 const REAL_SHOP = "b5c4f2d4-834f-4af4-822d-9b9826a8f45a";
 
@@ -43,7 +43,7 @@ beforeEach(() => {
   asked.mockClear();
 });
 
-describe.each(lookIds)("the preview shop of %s", (lookId) => {
+describe.each(Object.keys(lookNames))("the preview shop of %s", (lookId) => {
   it("is a full shop: a name, categories, goods and every photo", async () => {
     const shop = await shopOf(lookId);
     expect(shop.tenant.business_name).toBeTruthy();
@@ -104,13 +104,13 @@ describe("telling a preview shop from a real one", () => {
 
 describe("the cart of a visitor who jumps to it", () => {
   it("holds two goods, one of them in a size or colour when it has any", async () => {
-    const cart = sampleCartOf(await shopOf("t1_boxes"));
+    const cart = sampleCartOf((await shopOf("t1_boxes")).products);
     expect(cart).toHaveLength(2);
     expect(cart[0].variant_id).toBeTruthy();
     expect(cart[0].quantity).toBe(1);
   });
 
   it("stays empty in a salon, whose services are booked", async () => {
-    expect(sampleCartOf(await shopOf("booking"))).toEqual([]);
+    expect(sampleCartOf((await shopOf("booking")).products)).toEqual([]);
   });
 });

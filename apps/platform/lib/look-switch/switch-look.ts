@@ -29,7 +29,7 @@ export interface ShopFacts {
     /** The shop's shown categories, in its own order. */
     categories: Array<{ slug: string; name: string; image_url: string | null }>;
     /** Parts that show nothing without these. */
-    has: { reviews: boolean; bundles: boolean; afterOrderOffers: boolean };
+    has: { reviews: boolean; afterOrderOffers: boolean };
 }
 
 export interface SwitchOptions {
@@ -76,10 +76,10 @@ const WORKING_PARTS: ReadonlySet<string> = new Set([
 ]);
 
 /** Parts that fill themselves from the shop, kept when it has what they show. */
-const SELF_FILLING: Readonly<Record<string, keyof ShopFacts["has"]>> = {
-    product_reviews: "reviews",
-    product_bundles: "bundles",
-    post_purchase_offer: "afterOrderOffers",
+const SELF_FILLING: Readonly<Record<string, (s: Switching) => boolean>> = {
+    product_reviews: (s) => s.facts.has.reviews,
+    product_bundles: (s) => (s.current.commerce?.bundles ?? []).some((b) => b.enabled !== false),
+    post_purchase_offer: (s) => s.facts.has.afterOrderOffers,
 };
 
 /** Parts pinned over the page: always its last. */
@@ -329,7 +329,7 @@ function isValid(type: string, base: Base): boolean {
 function keepAtEnd(s: Switching, pageId: PageId, part: Part, next: readonly SectionInstance[]): SectionInstance | null {
     const { section, own, added } = part;
     const fills = SELF_FILLING[section.type];
-    if (fills) return section.enabled && s.facts.has[fills] ? deepCloneJson(section) : null;
+    if (fills) return section.enabled && fills(s) ? deepCloneJson(section) : null;
     const entry = getManifestEntry(section.type);
     const isProducts = section.type === "product_grid";
     // The list a category or a search opens is the look's own; the tabs beside

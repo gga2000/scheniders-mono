@@ -78,6 +78,8 @@ describe("robots names a sitemap only where one exists", () => {
     it("names none for a preview shop, which search never lists", async () => {
         onHost("preview-t2-volt.localhost");
         expect((await robots()).sitemap).toBeUndefined();
+        onHost("try-zahraa.localhost");
+        expect((await robots()).sitemap).toBeUndefined();
     });
 
     it("names none when the request carries no host", async () => {

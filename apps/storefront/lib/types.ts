@@ -25,6 +25,9 @@ export interface Tenant extends Omit<BaseTenant, "plan" | "settings"> {
    *  public loaders never set it. The render uses it to skip the merchant's
    *  production ad pixels for their own preview traffic. */
   is_draft_view?: boolean;
+  /** The look this shop's merchant is trying on, at its "try-" address
+   *  (lib/tenant.ts triedShop). Not a column; no shopper's page has it. */
+  tried_look?: string;
   /** The shop's live offers the store honours (lib/store-offers): set by
    *  the page loaders, never a column. Sections price delivery with them. */
   live_offers?: LiveOffers | null;

@@ -32,8 +32,11 @@ it("every look has a preview shop, and no plan is left from a look that is gone"
     expect(Object.keys(LOOK_PLANS).sort()).toEqual(STORE_TEMPLATES.map((t) => t.id).sort());
 });
 
-it("the storefront's list of preview shops is the list of looks", async () => {
-    await expect(written(Object.keys(LOOK_PLANS).sort())).toMatchFileSnapshot(`${SHOPS}/index.json`);
+it("the storefront's list of preview shops is the list of looks, by name", async () => {
+    const names = Object.keys(LOOK_PLANS)
+        .sort()
+        .map((id) => [id, STORE_TEMPLATES.find((t) => t.id === id)?.name_i18n]);
+    await expect(written(Object.fromEntries(names))).toMatchFileSnapshot(`${SHOPS}/index.json`);
 });
 
 describe.each(Object.entries(LOOK_PLANS))("%s", (lookId, plan) => {

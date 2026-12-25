@@ -4,7 +4,7 @@ import {
   parseAdUrlParams,
   serializeAdAttribution,
 } from "@scheniders/shared/ad-attribution";
-import { isLookShopSlug } from "@scheniders/shared/look-shop";
+import { isLookShopSlug, shopOfTriedSlug } from "@scheniders/shared/look-shop";
 import {
   extractSlug,
   isDeploymentHost,
@@ -216,9 +216,12 @@ function isLookShop(storeKey: string | null): boolean {
   return storeKey !== null && isLookShopSlug(storeKey);
 }
 
-/** A preview shop is there to be looked at, never to be found by a search. */
+/** A preview shop, or a shop in a look its merchant is trying on, is there to
+ *  be looked at, never to be found by a search. */
 function keepOutOfSearch(storeKey: string | null, response: NextResponse): void {
-  if (isLookShop(storeKey)) response.headers.set("X-Robots-Tag", "noindex, nofollow");
+  if (isLookShop(storeKey) || (storeKey !== null && shopOfTriedSlug(storeKey))) {
+    response.headers.set("X-Robots-Tag", "noindex, nofollow");
+  }
 }
 
 /** The editor's preview route: `/_preview` and everything under it. */

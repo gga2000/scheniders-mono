@@ -6,7 +6,7 @@
 // service-role client.
 // =====================================================================
 
-import { isLookShopSlug } from "@scheniders/shared/look-shop";
+import { isLookShopSlug, shopOfTriedSlug } from "@scheniders/shared/look-shop";
 
 /** 3–30 chars, lowercase latin + digits, hyphens only on the inside. */
 export const SLUG_PATTERN = /^[a-z0-9](?:[a-z0-9-]{1,28}[a-z0-9])$/;
@@ -34,10 +34,12 @@ export function normalizeSlug(raw: string): string {
     return raw.trim().toLowerCase();
 }
 
-/** Reserved platform subdomains, the preview shops' addresses (preview-…),
- *  and anything posing as the platform's name. */
+/** Reserved platform subdomains, the preview shops' addresses (preview-…), a
+ *  shop's own in a look being tried on (try-…), and anything posing as the
+ *  platform's name. */
 export function looksLikePlatformHost(slug: string): boolean {
-    return RESERVED_SLUGS.has(slug) || isLookShopSlug(slug) || slug.startsWith("schenider") || slug.startsWith("usefermi");
+    return RESERVED_SLUGS.has(slug) || isLookShopSlug(slug) || shopOfTriedSlug(slug) !== null
+        || slug.startsWith("schenider") || slug.startsWith("usefermi");
 }
 
 /** Why a (normalized) slug cannot be claimed, or null when it can. */

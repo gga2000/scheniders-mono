@@ -8,21 +8,25 @@ const pathname = vi.hoisted(() => ({ current: "/" }));
 vi.mock("next/navigation", () => ({ usePathname: () => pathname.current }));
 
 import { LookShopBar } from "./look-shop-bar";
+import { TriedShopBar } from "./tried-shop-bar";
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 const LINE: CartItem = { product_id: "p1", variant_id: null, name: "موبايل", variant_name: null, price: 45_000, base_price: 45_000, quantity: 1, image_url: null };
 const mounted: Array<() => void> = [];
 
-async function open(path = "/"): Promise<HTMLElement> {
+const PREVIEW = <LookShopBar lookName="فولت" chooseHref="https://app.example/store/looks?look=t2_volt" framed={false} sampleCart={[LINE]} />;
+
+async function open(path = "/", line: React.ReactElement = PREVIEW, framed = false): Promise<HTMLElement> {
   pathname.current = path;
+  vi.stubGlobal("top", framed ? {} : window.self);
   const el = document.createElement("div");
   document.body.appendChild(el);
   const root = createRoot(el);
   await act(async () => {
     root.render(
       <>
-        <LookShopBar lookName="فولت" chooseHref="https://app.example/store/looks?look=t2_volt" framed={false} sampleCart={[LINE]} />
+        {line}
         <main>
           <a id="inside" href="/products">المنتجات</a>
           <a id="whatsapp" href="https://wa.me/9647700000000">واتساب</a>
@@ -61,13 +65,19 @@ beforeEach(() => {
 });
 afterEach(() => {
   while (mounted.length) mounted.pop()?.();
+  vi.unstubAllGlobals();
 });
 
 describe("the line over a preview shop", () => {
   it("names the look and leads back to choose it", async () => {
     const el = await open();
     expect(el.textContent).toContain("شكل فولت");
-    expect(follows(el, "[data-look-shop-bar] a")).toBe(true);
+    expect(follows(el, "[data-look-strip] a")).toBe(true);
+  });
+
+  it("shows no line inside the merchant app's own frame, which says it already", async () => {
+    const el = await open("/", <LookShopBar lookName="فولت" chooseHref="https://app.example/" framed sampleCart={[]} />, true);
+    expect(el.querySelector("[data-look-strip]")).toBeNull();
   });
 
   it("lets the visitor walk the shop and holds back links that leave it", async () => {
@@ -76,6 +86,26 @@ describe("the line over a preview shop", () => {
     expect(el.querySelector("[role=status]")).toBeNull();
     expect(follows(el, "#whatsapp")).toBe(false);
     expect(el.querySelector("[role=status]")?.textContent).toContain("متجر للعرض");
+  });
+});
+
+describe("the line over a merchant's own shop in a look", () => {
+  const OWN = <TriedShopBar lookName="فجر" chooseHref="https://app.example/store/looks?look=t3_dawn" framed={false} sampleCart={[LINE]} />;
+
+  it("says whose shop it is, that nobody else sees it, and leads back to choose the look", async () => {
+    const el = await open("/", OWN);
+    expect(el.textContent).toContain("هذا متجرك بشكل فجر، بس إنت تشوفه");
+    expect(el.querySelector("[data-look-strip] a")?.getAttribute("href")).toBe("https://app.example/store/looks?look=t3_dawn");
+  });
+
+  it("holds nothing back: the links are the merchant's own", async () => {
+    const el = await open("/", OWN);
+    expect(follows(el, "#whatsapp")).toBe(true);
+  });
+
+  it("has something in the cart when the merchant jumps there", async () => {
+    await open("/cart", OWN);
+    expect(useCart.getState().items.map((i) => i.product_id)).toEqual(["p1"]);
   });
 });
 

@@ -21,7 +21,7 @@ import {
 import { lookShopSlug, type LookShopFile, type LookShopGood } from "@scheniders/shared/look-shop";
 import { exampleProduct } from "@/lib/example-product";
 import type { CartItem, Category, Product, ProductVariant, Tenant } from "@/lib/types";
-import lookIds from "./shops/index.json";
+import lookNames from "./shops/index.json";
 
 export interface LookShop {
   lookId: string;
@@ -41,6 +41,9 @@ function steadyId(name: string): string {
   return [hex.slice(0, 8), hex.slice(8, 12), `8${hex.slice(12, 15)}`, `8${hex.slice(15, 18)}`, hex.slice(18, 30)].join("-");
 }
 
+/** Every look with its name, by id. */
+const LOOK_NAMES: ReadonlyMap<string, I18nString> = new Map(Object.entries(lookNames));
+const lookIds = [...LOOK_NAMES.keys()];
 const LOOK_BY_SLUG: ReadonlyMap<string, string> = new Map(lookIds.map((id) => [lookShopSlug(id), id]));
 const LOOK_BY_TENANT_ID: ReadonlyMap<string, string> = new Map(lookIds.map((id) => [steadyId(id), id]));
 
@@ -72,6 +75,11 @@ export function lookShopById(tenantId: string): Promise<LookShop> | null {
   return lookId ? lookShop(lookId) : null;
 }
 
+/** The look's name as a merchant reads it. */
+export function lookNameOf(lookId: string): string {
+  return LOOK_NAMES.get(lookId)?.ar ?? lookId;
+}
+
 /** What the store reads of a category (lib/queries, readCategories). */
 type CategoryRow = Pick<
   Category,
@@ -84,21 +92,23 @@ export function lookChoiceUrl(lookId: string): string {
   return `${platform}/store/looks?look=${encodeURIComponent(lookId)}`;
 }
 
-/** Two goods for a cart nobody has filled yet. A service is booked, never
- *  put in a cart, so a booking shop has none. */
-export function sampleCartOf(shop: LookShop): CartItem[] {
-  return shop.products
-    .filter((p) => p.product_type !== "service")
+/** Two goods for a cart nobody has filled yet, in a shop that is only being
+ *  looked at. A service is booked, never put in a cart, so a booking shop has
+ *  none. */
+export function sampleCartOf(products: readonly Product[]): CartItem[] {
+  return products
+    .filter((p) => p.product_type !== "service" && p.stock_quantity > 0)
     .slice(0, 2)
     .map((p) => {
-      const variant = shop.variants.get(p.id)?.[0];
+      const variant = p.variant_summary?.find((v) => v.available > 0);
+      const price = variant?.price ?? p.price;
       return {
         product_id: p.id,
         variant_id: variant?.id ?? null,
         name: p.name,
         variant_name: variant?.name ?? null,
-        price: p.price,
-        base_price: p.price,
+        price,
+        base_price: price,
         quantity: 1,
         image_url: p.image_url,
       };

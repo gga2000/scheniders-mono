@@ -24,6 +24,25 @@ export function isLookShopSlug(slug: string): boolean {
   return slug.startsWith(LOOK_SHOP_SLUG_PREFIX);
 }
 
+/** A merchant's own shop in a look they are trying on: "try-<shop>". */
+const TRIED_SHOP_SLUG_PREFIX = "try-";
+
+/**
+ * Where a merchant sees their own shop in a look before it is theirs. An
+ * address of its own, so the key that opens it, the cart filled there and the
+ * page itself never mix with the shop their customers visit. It opens only
+ * with that key (a preview token in a cookie); without one it leads to the
+ * shop as it is. No merchant can claim an address that starts with it.
+ */
+export function triedShopSlug(shopSlug: string): string {
+  return `${TRIED_SHOP_SLUG_PREFIX}${shopSlug}`;
+}
+
+/** The shop behind a "try-" address, or null for any other address. */
+export function shopOfTriedSlug(slug: string): string | null {
+  return slug.startsWith(TRIED_SHOP_SLUG_PREFIX) ? slug.slice(TRIED_SHOP_SLUG_PREFIX.length) || null : null;
+}
+
 /** One example product by the set it comes from: "t2_volt/volt-phone", or
  *  "fashion/fashion-1" for a trade's own four. */
 export type LookShopGood = `${string}/${string}`;

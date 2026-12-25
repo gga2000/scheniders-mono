@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 import { headers } from "next/headers";
-import { isLookShopSlug } from "@scheniders/shared/look-shop";
+import { isLookShopSlug, shopOfTriedSlug } from "@scheniders/shared/look-shop";
 import { extractSlug, isDeploymentHost, storefrontRootDomain } from "@/lib/store-host";
 
 // Allow crawling of storefront content; keep API, preview, and the
@@ -23,7 +23,7 @@ async function sitemapForHost(): Promise<string | undefined> {
   if (!host || isDeploymentHost(host)) return undefined;
   // Same reading as the proxy: only the bare root is path mode (no one store).
   const { slug } = extractSlug(rawHost, storefrontRootDomain());
-  if (!slug || isLookShopSlug(slug)) return undefined;
+  if (!slug || isLookShopSlug(slug) || shopOfTriedSlug(slug)) return undefined;
   const proto =
     h.get("x-forwarded-proto") ??
     (host === "localhost" || host === "127.0.0.1" ? "http" : "https");
