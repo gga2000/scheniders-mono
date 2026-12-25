@@ -6599,7 +6599,7 @@ export const ar: Record<string, string> = {
     "settings.biz.colorsHint": "هاي الألوان اللي يشوفها زبونك بالمتجر. تتغيّر من محرر المتجر حتى تبقى بمكان واحد.",
     "settings.fees.subtitle": "الأجور اللي يدفعها زبونك لكل محافظة، مثل ما تنحسب بالسلة.",
     "settings.fees.edit": "غيّر الأجور",
-    "settings.fees.standard": "ما حددت أجور خاصة، فمتجرك يحسب {fee} لكل المحافظات، والتوصيل مجاني فوق {free}.",
+    "settings.fees.standard": "ما حددت أجور خاصة، فمتجرك يحسب {fee} لكل المحافظات.",
     "settings.fees.col.governorate": "المحافظة",
     "settings.fees.col.fee": "الأجور",
     "settings.fees.col.free": "مجاني من",

@@ -192,8 +192,8 @@ export const GUIDE_LINES = {
         en: "Well done! That part is finished.",
     },
     "courier.rates": {
-        ar: "هنا أجور التوصيل اللي يدفعها الزبون: أجرة وحدة لكل المحافظات، لو سعر لكل محافظة. لحد ما تحددها، تنحسب 5,000 دينار، ومجاني للطلب فوق 75,000.",
-        en: "Here you set what customers pay for delivery: one price for every governorate, or a price for each. Until you do, it's 5,000 IQD, free on orders over 75,000.",
+        ar: "هنا أجور التوصيل اللي يدفعها الزبون: أجرة وحدة لكل المحافظات، لو سعر لكل محافظة. لحد ما تحددها، تنحسب 5,000 دينار لكل المحافظات.",
+        en: "Here you set what customers pay for delivery: one price for every governorate, or a price for each. Until you do, it's 5,000 IQD everywhere.",
     },
     "courier.pricesMode": {
         ar: "أول شي اختار شلون يدفع الزبون التوصيل: مجاني، أجرة وحدة لكل المحافظات، لو أجرة لكل محافظة. اضغط وحدة منهن.",
