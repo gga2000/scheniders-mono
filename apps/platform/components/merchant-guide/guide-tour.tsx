@@ -25,7 +25,7 @@ import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { PRICES_WALK_PLACES, pricesFeeLine, pricesWalkFilled, pricesWalkPart, type PricesWalkPart } from "@/lib/merchant-guide/prices-walk";
 import { lineText, type GuideLineId, type GuideLocale } from "@/lib/merchant-guide/script";
 import { OPEN_EDITOR_SCREEN_EVENT, STORE_EDITOR_PATH } from "@/lib/merchant-guide/steps";
-import { nextTourStop, type TourRecord, type TourStop } from "@/lib/merchant-guide/tours";
+import { nextTourStop, onTourPage, type TourRecord, type TourStop } from "@/lib/merchant-guide/tours";
 import { GuideCoachCard } from "./guide-coach-card";
 import { GuidePill } from "./guide-pill";
 import { GuidePricesWalk } from "./guide-prices-walk";
@@ -88,7 +88,7 @@ export function GuideTour({
     const editorUnpublished = useGuideSetup((st) => st.editorUnpublished);
     const [feeChecked, setFeeChecked] = useState(false);
     const walking = stop.walk === "prices";
-    const atAddress = pathname.startsWith(stop.path) && onStopQuery(stop.href, searchParams);
+    const atAddress = onTourPage(pathname, stop.path) && onStopQuery(stop.href, searchParams);
     const onPage = walking ? editorShipping !== null : atAddress;
     const part: PricesWalkPart | "done" | null =
         walking && editorShipping !== null
