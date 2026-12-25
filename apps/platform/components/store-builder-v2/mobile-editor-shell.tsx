@@ -48,6 +48,7 @@ import type {
     Category as SectionCategory,
 } from "@scheniders/sections";
 import type { UseStoreBuilderV2Return } from "@/hooks/use-store-builder-v2";
+import type { EditorHistory } from "@/hooks/use-undo-after-typing";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { SectionListPanel } from "./section-list-panel";
 import { PageTree, getSettingLabel, type SettingsSectionId } from "./page-tree";
@@ -76,6 +77,7 @@ export interface MobileEditorShellProps {
         business_name: string;
     };
     builder: UseStoreBuilderV2Return;
+    history: EditorHistory;
     activeSections: SectionInstance[];
     sectionCounts: Partial<Record<PageId, number>>;
     onSectionsChange: (next: SectionInstance[]) => void;
@@ -93,12 +95,6 @@ export interface MobileEditorShellProps {
     previewCategories?: SectionCategory[];
     previewAs: PreviewAsState;
     onChangePreviewAs: (next: PreviewAsState) => void;
-    onInlineEdit: (
-        section_id: string,
-        field_path: string,
-        locale: LocaleCode,
-        next_value: string,
-    ) => void;
     onAddVariant: (section_id: string) => void;
     onOverlayDelete: (id: string) => void;
     onOverlayAction: (kind: "duplicate" | "up" | "down", id: string) => void;
@@ -137,6 +133,7 @@ export function MobileEditorShell(props: MobileEditorShellProps): React.ReactEle
     const {
         tenant,
         builder,
+        history,
         activeSections,
         sectionCounts,
         onSectionsChange,
@@ -341,7 +338,7 @@ export function MobileEditorShell(props: MobileEditorShellProps): React.ReactEle
                 <button
                     type="button"
                     data-testid="mobile-editor-pages"
-                    aria-label="Open pages drawer"
+                    aria-label={t(STRINGS.mobile.open_pages_menu, builder.active_locale)}
                     onClick={() => setDrawer("pages")}
                     className="inline-flex h-12 min-w-12 flex-col items-center justify-center gap-0.5 rounded-md px-2 text-[11px] font-medium text-foreground/80 transition-colors hover:bg-muted/40 hover:text-foreground"
                 >
@@ -352,7 +349,7 @@ export function MobileEditorShell(props: MobileEditorShellProps): React.ReactEle
                 <button
                     type="button"
                     data-testid="mobile-editor-fab"
-                    aria-label="Add section"
+                    aria-label={t(STRINGS.section_list.add_button, builder.active_locale)}
                     onClick={onAddSectionFab}
                     className={cn(
                         "absolute left-1/2 top-0 -translate-x-1/2 -translate-y-1/2",
@@ -366,7 +363,7 @@ export function MobileEditorShell(props: MobileEditorShellProps): React.ReactEle
                 <button
                     type="button"
                     data-testid="mobile-editor-edit"
-                    aria-label="Open inspector drawer"
+                    aria-label={t(STRINGS.mobile.edit_properties, builder.active_locale)}
                     onClick={() => setDrawer("inspector")}
                     className="inline-flex h-12 min-w-12 flex-col items-center justify-center gap-0.5 rounded-md px-2 text-[11px] font-medium text-foreground/80 transition-colors hover:bg-muted/40 hover:text-foreground"
                 >
@@ -379,7 +376,7 @@ export function MobileEditorShell(props: MobileEditorShellProps): React.ReactEle
             <BottomSheet
                 open={drawer === "pages"}
                 onOpenChange={(o) => setDrawer(o ? "pages" : null)}
-                title="Pages"
+                title={t(STRINGS.page_tree.group_pages, builder.active_locale)}
                 subtitle={t(STRINGS.mobile.pages_subtitle, builder.active_locale)}
                 testId="mobile-editor-drawer-pages"
                 initialHeight={0.7}
@@ -494,11 +491,11 @@ export function MobileEditorShell(props: MobileEditorShellProps): React.ReactEle
                             <button
                                 type="button"
                                 data-testid="mobile-editor-undo"
-                                disabled={!builder.can_undo}
-                                onClick={() => builder.undo()}
+                                disabled={!history.can_undo}
+                                onClick={() => history.undo()}
                                 className={cn(
                                     "inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-md border border-(--card-border) text-sm font-medium",
-                                    builder.can_undo
+                                    history.can_undo
                                         ? "text-foreground hover:bg-muted/40"
                                         : "cursor-not-allowed text-muted-foreground/50",
                                 )}
@@ -509,11 +506,11 @@ export function MobileEditorShell(props: MobileEditorShellProps): React.ReactEle
                             <button
                                 type="button"
                                 data-testid="mobile-editor-redo"
-                                disabled={!builder.can_redo}
-                                onClick={() => builder.redo()}
+                                disabled={!history.can_redo}
+                                onClick={() => history.redo()}
                                 className={cn(
                                     "inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-md border border-(--card-border) text-sm font-medium",
-                                    builder.can_redo
+                                    history.can_redo
                                         ? "text-foreground hover:bg-muted/40"
                                         : "cursor-not-allowed text-muted-foreground/50",
                                 )}

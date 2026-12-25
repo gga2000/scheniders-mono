@@ -35,6 +35,7 @@ function makeBuilder(discounts?: DiscountCode[]) {
     const setConfig = vi.fn();
     const config = {
         schema_version: 2,
+        pages: [],
         commerce: discounts ? { discounts } : undefined,
     } as unknown as StoreConfigV2;
     return { builder: { config, setConfig } as unknown as UseStoreBuilderV2Return, setConfig, config };
@@ -56,6 +57,21 @@ function applyLast(setConfig: ReturnType<typeof vi.fn>, config: StoreConfigV2): 
 }
 
 describe("DiscountsScreen", () => {
+    it("offers the cart page's box for codes while a code runs and the box is off", () => {
+        const { builder, config } = makeBuilder([{ code: "HALA", kind: "percent", value: 10, enabled: true }]);
+        const patchField = vi.fn();
+        const summary = { id: "s", type: "cart_summary", base: {} as Record<string, unknown> };
+        const withCart = { ...builder, patchField, config: { ...config, pages: [{ page_id: "home", sections: [] }, { page_id: "cart", sections: [summary] }] } } as unknown as UseStoreBuilderV2Return;
+        renderScreen(withCart);
+        fireEvent.click(screen.getByTestId("discounts-show-box"));
+        expect(patchField).toHaveBeenCalledWith(["pages", 1, "sections", 0, "base", "show_promo_input"], true);
+        cleanup();
+
+        summary.base.show_promo_input = true;
+        renderScreen(withCart);
+        expect(screen.queryByTestId("discounts-no-box")).toBeNull();
+    });
+
     it("shows the empty state and adds a first code", () => {
         const { builder, setConfig, config } = makeBuilder();
         renderScreen(builder);

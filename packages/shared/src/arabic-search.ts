@@ -9,6 +9,7 @@
 //   أحمد / احمد / آحمد   — hamza on the alef, or not
 //   عطرية / عطريه         — ta marbuta vs ha
 //   ليلى / ليلي           — alef maqsura vs ya
+//   ملكي / ملکی           — a Kurdish keyboard's kaf and ya
 //   عِطْر / عطر             — with or without diacritics
 //   ٢٠٠ / 200            — Arabic-Indic vs Western digits
 //
@@ -46,6 +47,9 @@ export function normalizeArabic(input: string): string {
       .replace(/ة/g, "ه")
       // Alef maqsura → ya: ليلى and ليلي are the same word.
       .replace(/ى/g, "ي")
+      // Kurdish and Persian keyboards have their own ya and kaf.
+      .replace(/ی/g, "ي")
+      .replace(/ک/g, "ك")
       // Hamza carriers fold to their base letter.
       .replace(/ؤ/g, "و")
       .replace(/ئ/g, "ي")
@@ -64,6 +68,16 @@ export function normalizeArabic(input: string): string {
       .replace(/\s+/g, " ")
       .trim()
   );
+}
+
+/** Longest query the search page honours — anything past this is noise
+ *  (a pasted paragraph, a probe) and would only widen the metadata title. */
+export const SEARCH_QUERY_MAX_LENGTH = 100;
+
+/** What was typed, as the search page answers it: one space between words,
+ *  length-capped. The search box compares with the answered query this way. */
+export function tidySearchQuery(raw: string): string {
+  return raw.replace(/\s+/g, " ").trim().slice(0, SEARCH_QUERY_MAX_LENGTH).trim();
 }
 
 /** Split a query into normalised tokens, dropping empties. */

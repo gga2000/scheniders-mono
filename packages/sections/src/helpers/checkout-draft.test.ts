@@ -46,6 +46,13 @@ describe("checkout draft", () => {
     expect(draft && mergeCheckoutDraft({ ...form, extra: 1 }, draft.form)).toEqual({ ...form, phone: "0770", extra: 1 });
   });
 
+  it("keeps nothing of what a merchant tries in the editor's preview", () => {
+    window.history.replaceState(null, "", "/_preview/shop/checkout");
+    writeCheckoutDraft("t1", { form, orderKey: null });
+    window.history.replaceState(null, "", "/");
+    expect(readCheckoutDraft("t1")).toBeNull();
+  });
+
   it("ignores a corrupt value and blocked storage", () => {
     window.sessionStorage.setItem(checkoutDraftKey("t1"), "{");
     expect(readCheckoutDraft("t1")).toBeNull();

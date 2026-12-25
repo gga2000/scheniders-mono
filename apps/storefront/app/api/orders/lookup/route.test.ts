@@ -104,13 +104,28 @@ describe("POST /api/orders/lookup", () => {
     expect(res.status).toBe(200);
     expect(rpc).toHaveBeenCalledWith("lookup_order", {
       p_tenant_id: TENANT,
-      p_phone: "0770 123 4567",
+      p_phone: "07701234567",
       p_order_number: "4260910007",
     });
     // Whatever the RPC returns, the response is the fixed allow-list.
     expect(Object.keys(await res.json()).sort()).toEqual(
       ["confirmation_sent", "customer_name", "governorate", "order_number", "review_product_slug", "stage", "status"].sort(),
     );
+  });
+
+  it.each([
+    ["٠٧٧٠ ١٢٣ ٤٥٦٧", "٤٢٦٠٩١٠٠٠٧"],
+    ["۰۷۷۰۱۲۳۴۵۶۷", "#4260910007"],
+    ["00964 770 123 4567", "# 4260 910 007"],
+    ["+9647701234567", "\u20684260910007\u2069"],
+  ])("reads %s and %s as the same phone and number", async (phone, order_number) => {
+    rpc.mockResolvedValue({ data: [ROW], error: null });
+    expect((await POST(req({ tenant_id: TENANT, order_number, phone }))).status).toBe(200);
+    expect(rpc).toHaveBeenCalledWith("lookup_order", {
+      p_tenant_id: TENANT,
+      p_phone: "07701234567",
+      p_order_number: "4260910007",
+    });
   });
 
   it("opens the order's page to look only, and only when asked with a match", async () => {

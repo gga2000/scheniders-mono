@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { normalizeIraqiMobile, toLatinDigits } from "@scheniders/shared";
 import { z } from "zod";
 import { createSupabaseServiceClient } from "@/lib/supabase/server";
 import { grantOrderPage } from "@/lib/order-page";
@@ -13,6 +14,10 @@ export const dynamic = "force-dynamic";
 // because phone AND number match, may name the customer); without it the
 // phone alone lists its latest orders, masked (see lookup_orders_by_phone
 // and MASKED_ORDER_NUMBER below).
+//
+// Both are read however the shopper writes them, as the checkout reads its
+// phone: Arabic digits, +964 or 00964, spaces, and a number copied out of a
+// message with its "#" or the invisible marks around it.
 const querySchema = z.object({
   tenant_id: z.string().uuid(),
   order_number: z
@@ -20,8 +25,12 @@ const querySchema = z.object({
     .trim()
     .max(40)
     .optional()
-    .transform((v) => (v ? v : null)),
-  phone: z.string().min(1).max(40),
+    .transform((v) => toLatinDigits(v ?? "").replace(/[\s#\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, "") || null),
+  phone: z
+    .string()
+    .min(1)
+    .max(40)
+    .transform((v) => normalizeIraqiMobile(v) ?? v),
   /** The shopper asked for the order's own page. Phone AND number open it to
    *  read, without the address; changing it takes the phone it was placed on
    *  or the shop's link (@scheniders/shared/order-page-token). */

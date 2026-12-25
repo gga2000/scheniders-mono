@@ -9,7 +9,7 @@ import type {
   SectionInstance,
   CustomPage,
 } from "@scheniders/shared";
-import { findCustomPage, isBuilderConfig, resolveI18n } from "@scheniders/shared";
+import { findCustomPage, isBuilderConfig, resolveI18n, tidySearchQuery } from "@scheniders/shared";
 import { policyKindForPage, withBuiltPolicy } from "@scheniders/shared/policy-pages";
 import { withDefaultSections } from "@scheniders/sections";
 import { extractSlug } from "@/lib/store-host";
@@ -166,10 +166,6 @@ export function buildRuntimeContext(opts: {
 /* Search query                                                         */
 /* ─────────────────────────────────────────────────────────────────── */
 
-/** Longest query the search page honours — anything past this is noise
- *  (a pasted paragraph, a probe) and would only widen the metadata title. */
-export const SEARCH_QUERY_MAX_LENGTH = 100;
-
 /**
  * Normalise the raw `?q=` search param into the string the runtime carries:
  * first value when repeated, trimmed, whitespace collapsed, length-capped.
@@ -177,8 +173,7 @@ export const SEARCH_QUERY_MAX_LENGTH = 100;
  */
 export function resolveSearchQuery(raw: string | string[] | undefined): string {
   const first = Array.isArray(raw) ? raw[0] : raw;
-  if (typeof first !== "string") return "";
-  return first.replace(/\s+/g, " ").trim().slice(0, SEARCH_QUERY_MAX_LENGTH);
+  return typeof first === "string" ? tidySearchQuery(first) : "";
 }
 
 /* ─────────────────────────────────────────────────────────────────── */

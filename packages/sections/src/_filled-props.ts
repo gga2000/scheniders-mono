@@ -12,7 +12,7 @@ import type { AnySectionDefinition } from "./_types";
 import { plainProduct, variantProduct } from "./_pdp-fixtures";
 
 /** The parts of a Zod schema's definition these helpers read. */
-interface SchemaNode {
+export interface SchemaNode {
   def: {
     type: string;
     shape?: Record<string, SchemaNode>;
@@ -35,6 +35,21 @@ function unwrap(node: SchemaNode): SchemaNode {
   let at = node;
   while (WRAPPERS.has(at.def.type) && at.def.innerType) at = at.def.innerType;
   return at.def.type === "pipe" && at.def.in ? unwrap(at.def.in) : at;
+}
+
+/** What a schema holds under one step of a field's path. */
+export function childOf(node: SchemaNode | undefined, step: string | number): SchemaNode | undefined {
+  if (!node) return undefined;
+  const { def } = unwrap(node);
+  if (def.type === "array") return def.element;
+  if (def.type === "union") return def.options?.map((option) => childOf(option, step)).find(Boolean);
+  return def.shape?.[step];
+}
+
+/** A text a merchant writes in each language of the shop. */
+export function isLocalizedText(node: SchemaNode | undefined): boolean {
+  const shape = node && unwrap(node).def.shape;
+  return Boolean(shape && "ar" in shape && "en" in shape);
 }
 
 /** Points at one of the store's own records: a made-up value would empty the section. */
@@ -72,8 +87,8 @@ function fill(node: SchemaNode, key: string, current: unknown, at = 0): unknown 
       const out: Props = { ...have };
       for (const [k, child] of Object.entries(shape)) {
         // One language is enough, and `ar` is the one stores are written in.
-        if ("ar" in shape && "en" in shape && k !== "ar") continue;
-        out[k] = fill(child, "ar" in shape && "en" in shape ? key : k, have[k], at);
+        if (isLocalizedText(schema) && k !== "ar") continue;
+        out[k] = fill(child, isLocalizedText(schema) ? key : k, have[k], at);
       }
       return out;
     }

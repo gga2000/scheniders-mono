@@ -29,6 +29,8 @@ const EMPTY_I18N: I18nString = {};
 
 export interface PageSeoPanelProps {
     pageId: PageId;
+    /** Set on a page of the merchant's own: the store serves it at /p/<slug>. */
+    customPageSlug?: string;
     pageLabel: string;
     /** The active page's current meta (may be undefined for a fresh page). */
     meta: PageMeta | undefined;
@@ -44,10 +46,12 @@ export interface PageSeoPanelProps {
 
 /**
  * The path Google shows under a result, as crumbs: the home page is the bare
- * host, policies live under /policies/<name>, and product and category pages
- * are one of many, so they show their folder.
+ * host, policies live under /policies/<name>, the merchant's own pages under
+ * /p/<slug>, and product and category pages are one of many, so they show
+ * their folder.
  */
-function serpCrumbs(pageId: PageId): string[] {
+function serpCrumbs(pageId: PageId, customPageSlug: string | undefined): string[] {
+    if (customPageSlug) return ["p", customPageSlug];
     if (pageId === "home") return [];
     if (pageId.startsWith("policy_")) return ["policies", pageId.slice("policy_".length)];
     if (pageId === "product") return ["products", "…"];
@@ -58,6 +62,7 @@ function serpCrumbs(pageId: PageId): string[] {
 
 export function PageSeoPanel({
     pageId,
+    customPageSlug,
     pageLabel,
     meta,
     onChange,
@@ -115,7 +120,7 @@ export function PageSeoPanel({
                     {t(STRINGS.seo.serp_preview, locale)}
                 </p>
                 <p className="truncate text-xs text-emerald-700 dark:text-emerald-400">
-                    {[host, ...serpCrumbs(pageId)].join(" › ")}
+                    {[host, ...serpCrumbs(pageId, customPageSlug)].join(" › ")}
                 </p>
                 <p className="truncate text-[15px] leading-snug text-[#1a0dab] dark:text-[#8ab4f8]">
                     {resolvedTitle}
