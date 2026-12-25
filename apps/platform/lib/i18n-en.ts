@@ -3297,6 +3297,7 @@ export const en: Record<string, string> = {
     "finances.expense.list.recurring": "Recurring",
     "finances.expense.list.auto": "Auto",
     "finances.expense.list.autoTip": "Posted automatically from your ad account. Read-only; it updates itself.",
+    "finances.expense.list.partnerTip": "A payment to a creator, recorded on the Creators page. Read-only here; take it back from their statement.",
     "finances.expense.form.marketingAutoHint": "Meta Ads spend is posted automatically each day. Add here only other ad spend.",
     "finances.expense.list.edit": "Edit",
     "finances.expense.list.delete": "Delete",

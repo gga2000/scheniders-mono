@@ -3709,6 +3709,7 @@ export const ar: Record<string, string> = {
     "finances.expense.list.recurring": "متكرر",
     "finances.expense.list.auto": "تلقائي",
     "finances.expense.list.autoTip": "ينسجّل تلقائياً من حساب الإعلانات. للقراءة بس ويتحدّث وحده.",
+    "finances.expense.list.partnerTip": "دفعة لصانع محتوى، انسجّلت من صفحة صنّاع المحتوى. للقراءة هنا، وتلغيها من كشف حسابه.",
     "finances.expense.form.marketingAutoHint": "صرف إعلانات ميتا ينسجّل تلقائياً كل يوم. ضيف هنا بس الصرف الإعلاني الثاني.",
     "finances.expense.list.edit": "تعديل",
     "finances.expense.list.delete": "حذف",
