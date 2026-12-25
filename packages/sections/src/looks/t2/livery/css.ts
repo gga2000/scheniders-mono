@@ -1,6 +1,87 @@
 // Livery's page-wide skin: open sky, two racing stripes and the number plate.
 
 import { CUT_OUT, PRODUCT_PAGE_CSS } from "../page-skin";
+import { LAST, moreTileCss, wallCss, type Rhythm } from "../wall";
+
+/** One large panel, four small ones, then a lying one between them. */
+export const LIVERY_WALL: Rhythm = {
+  group: 8,
+  phone: [
+    { shape: "lying", at: 1 },
+    { shape: "lying", at: 6 },
+    { shape: "lying", at: 2, left: LAST },
+    { shape: "lying", at: 4, left: LAST },
+    { shape: "lying", at: 7, left: LAST },
+  ],
+  computer: [
+    { shape: "big", at: 1, left: [4], turns: true },
+    { shape: "lying", at: 1, left: [2, 3] },
+    { shape: "lying", at: 2, left: LAST },
+    { shape: "lying", at: 4, left: LAST },
+    { shape: "lying", at: 6, left: [2] },
+    { shape: "lying", at: 7, left: LAST },
+    { shape: "band", at: 1, left: LAST },
+    { shape: "band", at: 6, left: LAST },
+  ],
+};
+
+/** Sizes are parts of the tile's own width (`cqi`); the first one of a pair is
+ *  for a browser that does not know them. */
+const LARGE = `
+& .lv-stripes{display:block}
+& .lv-photo{border-radius:20px}
+& .lv-name{-webkit-line-clamp:3;padding-bottom:.14em;font-weight:900;line-height:1.15}
+& .lv-put{position:relative;inset:auto}
+& .lv-add{width:auto;padding-inline:1.6em}
+& .lv-add>span{display:inline}`;
+/** Parked at the tile's end over the stripes, the words at its start. */
+const BESIDE = `${LARGE}
+&{flex-direction:row-reverse}
+& .lv-photo{flex:0 0 47%;aspect-ratio:auto;margin-inline-start:0}
+& .lv-words{min-width:0}
+& .lv-foot{padding-top:20px}`;
+
+const WALL = wallCss(".lv-wall", LIVERY_WALL, {
+  phone: {
+    lying: `${LARGE}
+& .lv-photo{aspect-ratio:1;margin-block:20px 16px;margin-inline:16px 27%}
+& .lv-words{padding:0 20px 20px}
+& .lv-name{font-size:34px;font-size:clamp(28px,9.2cqi,66px)}
+& .lv-coin{font-size:13px}
+& .lv-amount{padding-block:10px;font-size:28px}
+& .lv-add,& .lv-step{height:56px;font-size:17px}
+& .lv-step{min-width:132px}`,
+  },
+  computer: {
+    lying: `&{min-height:clamp(320px,28vw,430px)}${BESIDE}
+& .lv-stripes{inset-inline-end:40%;width:12%}
+& .lv-photo{margin-block:20px;margin-inline-end:20px}
+& .lv-words{padding:28px}
+& .lv-foot{flex-direction:column;align-items:flex-start}
+& .lv-name{font-size:36px;font-size:clamp(26px,5.6cqi,44px)}
+& .lv-coin{padding-inline:10px;font-size:14px}
+& .lv-amount{padding:11px 14px;font-size:32px}
+& .lv-add,& .lv-step{height:52px;font-size:17px}
+& .lv-step{min-width:132px}`,
+    big: `&{min-height:520px}${LARGE}
+& .lv-photo{flex:1;aspect-ratio:auto;min-height:360px;margin-block:24px 18px;margin-inline:24px 24%}
+& .lv-words{flex:none;padding:0 36px 36px}
+& .lv-name{font-size:56px;font-size:clamp(36px,8cqi,64px)}
+& .lv-coin{padding-inline:12px;font-size:16px}
+& .lv-amount{padding:12px 16px;font-size:42px}
+& .lv-add,& .lv-step{height:60px;font-size:19px}
+& .lv-step{min-width:150px}`,
+    band: `&{min-height:clamp(420px,38vw,580px)}${BESIDE}
+& .lv-stripes{inset-inline-end:42%;width:10%}
+& .lv-photo{margin-block:28px;margin-inline-end:28px}
+& .lv-words{padding:clamp(32px,4cqi,64px)}
+& .lv-name{font-size:72px;font-size:clamp(44px,6cqi,92px)}
+& .lv-coin{padding-inline:16px;font-size:20px}
+& .lv-amount{padding:16px 20px;font-size:54px}
+& .lv-add,& .lv-step{height:68px;font-size:21px}
+& .lv-step{min-width:170px}`,
+  },
+});
 
 /** The drawings; every section that uses one carries them (see paint.tsx). */
 export const LIVERY_PARTS = `
@@ -17,9 +98,9 @@ export const LIVERY_PARTS = `
 .lv-zoom{transform-origin:50% 75%;animation:lv-zoom 1.6s cubic-bezier(.16,.9,.25,1) both}
 .lv-drive{animation:lv-drive 1.4s linear infinite}
 @supports (animation-timeline:view()){
-.lv-pass{animation:lv-in linear both;animation-timeline:view(block);animation-range:entry 0% entry 75%}
+.lv-wall>:nth-child(n+3) .lv-drives{animation:lv-in linear both;animation-timeline:view(block);animation-range:entry 0% entry 75%}
 }}
-`;
+${WALL}${moreTileCss(".lv-wall", { ground: "var(--bk-primary)", ink: "var(--bk-on-primary)", number: "var(--bk-on-primary)", pill: "var(--bk-surface-alt)", pillInk: "var(--bk-ink)", corner: "26px", pillCorner: "10px" })}`;
 
 /** The rest of the page, only in a store that wears this look. */
 export const LIVERY_CSS = `

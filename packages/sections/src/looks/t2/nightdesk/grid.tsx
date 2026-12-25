@@ -1,56 +1,60 @@
 // Night desk's product wall: photos edge to edge with no frames, the name and
-// price rising out of the dark at their foot. Every seventh photo takes the
-// whole row. A photo comes up from the dark as it scrolls in.
+// price rising out of the dark. A tile is drawn once here, small; the wall
+// makes the large ones by the place they stand in (NIGHT_WALL).
 
+import type { CSSProperties } from "react";
 import type { LookCardProps, LookGrid } from "../../types";
 import { CardClip } from "../../../helpers/clip-mark";
-import { formatPrice, formatPriceParts, formatPercent } from "../../../helpers/format";
+import { formatPriceParts, formatPercent } from "../../../helpers/format";
 import { StoreLink } from "../../../helpers/store-context";
-import { readingTextClass } from "../../../helpers/reading";
+import { readingTextClass, readsRtl } from "../../../helpers/reading";
 import { cn } from "../../../helpers/utils";
 import { AddButton } from "../add.lazy";
 import { cardFacts, flow, t2String, TITLE_BOX, toAddItem, WIDE_BOX, wholeWords } from "../kit";
 import { isCutOut, PhotoLink, Pic } from "../pic";
 import { Paint } from "../paint";
-import { NIGHT_PARTS } from "./css";
+import { wallSizes } from "../wall";
+import { NIGHT_PARTS, NIGHT_WALL } from "./css";
+
+const ADD = "nd-add h-11 w-11 items-center justify-center gap-2 font-bk-body text-[16px] font-bold";
 
 function NightCard({ product, locale, index, priority, lowStockThreshold }: LookCardProps) {
   const f = cardFacts(product, lowStockThreshold);
   const price = formatPriceParts(product.price, locale);
-  const wide = index % 7 === 0;
-  // The odd one out on a phone takes the row.
-  const odd = index % 7 % 2 === 1;
   return (
-    <article className={cn("group relative overflow-hidden bg-bk-surface-alt", wide ? "col-span-2 aspect-[10/9] lg:row-span-2 lg:aspect-auto lg:min-h-[440px]" : "aspect-[3/4] lg:aspect-[4/5]", odd && "max-lg:last:col-span-2 max-lg:last:aspect-[10/9]")}>
+    <article
+      className={cn("group relative aspect-[3/4] overflow-hidden bg-bk-surface-alt [container-type:inline-size] lg:aspect-[4/5]", flow(locale))}
+      style={{ "--to": readsRtl(locale) ? "left" : "right" } as CSSProperties}
+    >
       <Paint look="nightdesk" css={NIGHT_PARTS} />
-      <div className={cn("absolute inset-0", index > 1 && "nd-lit")}>
+      <div className="nd-photo absolute inset-0">
         <Pic
           src={product.image_url}
           alt=""
           mode="fill"
           priority={priority}
-          sizes={wide ? "(max-width:1024px) 100vw, 50vw" : "(max-width:1024px) 50vw, 25vw"}
+          sizes={wallSizes(index % NIGHT_WALL.group === 0 ? "(max-width:1024px) 100vw, 50vw" : "(max-width:1024px) 50vw, 25vw")}
           className={cn("object-[50%_30%] transition-transform duration-700 group-hover:scale-105 motion-reduce:transition-none", f.soldOut && "opacity-40 grayscale")}
         />
         <CardClip product={product} locale={locale} />
       </div>
-      <div className={cn(isCutOut(product.image_url) ? "nd-shade" : "nd-shade-own", "absolute inset-0")} aria-hidden="true" />
+      <div className={cn("nd-dark absolute inset-0", isCutOut(product.image_url) ? "nd-shade" : "nd-shade-own")} aria-hidden="true" />
       <PhotoLink href={f.href} />
-      <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 p-3.5 lg:p-6">
+      <div className="nd-words absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 p-3.5 lg:p-6">
         <div className="min-w-0">
-          <h3 className={cn("line-clamp-2 font-bk-body text-[14px] font-medium leading-[1.5] text-bk-ink", wide && "font-bk-display text-[30px] font-bold leading-[1.2] lg:text-[52px]", readingTextClass(locale))}>
+          <h3 className={cn("nd-name line-clamp-2 font-bk-body text-[14px] font-medium leading-[1.5] text-bk-ink lg:text-[16px]", readingTextClass(locale))}>
             <StoreLink href={f.href} className="after:absolute after:inset-0 after:content-['']">
               {f.name}
             </StoreLink>
           </h3>
           <p className="mt-0.5 flex flex-wrap items-baseline gap-x-2 font-bk-display text-bk-ink">
-            <span className={cn("whitespace-nowrap text-[20px] font-semibold tabular-nums", wide && "text-[24px] lg:text-[32px]")}>
-              <bdi>{price.amount}</bdi> <span className="font-bk-body text-[11px] font-normal text-bk-ink-soft">{price.currency}</span>
+            <span className="nd-price whitespace-nowrap text-[20px] font-semibold tabular-nums">
+              <bdi>{price.amount}</bdi> <span className="font-bk-body text-[12px] font-normal text-bk-ink-soft">{price.currency}</span>
             </span>
             {f.off !== null && (
               <span className="font-bk-body text-[12px] tabular-nums text-bk-ink-soft">
                 <s>
-                  <bdi>{formatPrice(product.compare_at_price ?? 0, locale)}</bdi>
+                  <bdi>{formatPriceParts(product.compare_at_price ?? 0, locale).amount}</bdi>
                 </s>{" "}
                 <bdi className="font-bold text-bk-primary-text">{formatPercent(f.off, locale)}</bdi>
               </span>
@@ -60,13 +64,19 @@ function NightCard({ product, locale, index, priority, lowStockThreshold }: Look
             <p className="font-bk-body text-[12px] font-bold text-bk-primary-text">{f.soldOut ? t2String("sold_out", locale) : t2String("left", locale, { n: f.left })}</p>
           )}
         </div>
-        {!f.soldOut && !f.needsChoice && (
+        {f.soldOut ? null : f.needsChoice ? (
+          // The whole tile opens the product; only a large one has room to say so.
+          <span aria-hidden="true" className={cn(ADD, "hidden border border-bk-ink/60 text-bk-ink")}>
+            <span>{t2String("options", locale)}</span>
+          </span>
+        ) : (
           <span className="relative z-10">
             <AddButton
               item={toAddItem(product)}
               locale={locale}
-              className="h-11 w-11 border border-bk-ink/60 bg-bk-surface/30 text-bk-ink backdrop-blur-sm hover:border-bk-primary hover:bg-bk-primary hover:text-bk-on-primary"
-              stepperClassName={cn("h-11 bg-bk-primary text-bk-on-primary", !wide && "h-[104px] flex-col-reverse [&>button]:min-h-0 [&>button]:w-11")}
+              label
+              className={cn(ADD, "border border-bk-ink/60 bg-bk-surface/30 text-bk-ink backdrop-blur-sm hover:border-bk-primary hover:bg-bk-primary hover:text-bk-on-primary [&>span]:hidden")}
+              stepperClassName="nd-step h-11 bg-bk-primary text-bk-on-primary"
             />
           </span>
         )}
@@ -77,7 +87,7 @@ function NightCard({ product, locale, index, priority, lowStockThreshold }: Look
 
 export const nightGrid: LookGrid = {
   Card: NightCard,
-  gridClassName: "-mx-4 grid grid-flow-dense grid-cols-2 gap-[3px] lg:mx-0 lg:grid-cols-4",
+  gridClassName: "nd-wall -mx-4 grid grid-flow-dense grid-cols-2 gap-[3px] lg:mx-0 lg:grid-cols-4",
   boxClassName: WIDE_BOX,
   moreClassName: "w-full justify-between font-bk-display lg:w-auto lg:min-w-[420px] min-h-16 border-b-2 border-bk-primary-text px-1 text-[24px] font-bold text-bk-ink lg:text-[32px]",
   Heading: ({ heading, subheading, locale }) => (

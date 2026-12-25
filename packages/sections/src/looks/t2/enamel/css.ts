@@ -2,6 +2,7 @@
 // enamel plate, the three things this shop is made of.
 
 import { CUT_OUT, PRODUCT_PAGE_CSS } from "../page-skin";
+import { evenWallCss, moreTileCss, ON_PHONE } from "../wall";
 
 /** The drawings; every section that uses one carries them (see paint.tsx). */
 export const ENAMEL_PARTS = `
@@ -28,7 +29,12 @@ export const ENAMEL_PARTS = `
 @supports (animation-timeline:view()){
 .en-stand{animation:en-stand linear both;animation-timeline:view(block);animation-range:entry 0% entry 70%}
 }}
-`;
+${evenWallCss(".en-cupboards")}
+${ON_PHONE}{
+.en-cupboards>:last-child:nth-child(odd){grid-column:1/-1}
+.en-cupboards>:last-child:nth-child(odd):not(:first-child) .en-inside{aspect-ratio:3/2}
+}
+${moreTileCss(".en-cupboards", { ground: "none", ink: "var(--bk-ink)", number: "var(--bk-primary-text)", pill: "var(--bk-primary)", pillInk: "var(--bk-on-primary)", corner: "0", pillCorner: "99px" })}`;
 
 /** The rest of the page, only in a store that wears this look. */
 export const ENAMEL_CSS = `

@@ -3,6 +3,67 @@
 // surfaces change, and only inside a store that wears this look.
 
 import { PRODUCT_PAGE_CSS } from "../page-skin";
+import { LAST, moreTileCss, wallCss, type Rhythm } from "../wall";
+
+/** One large tile and four small ones. */
+export const VOLT_WALL: Rhythm = {
+  group: 5,
+  phone: [
+    { shape: "lying", at: 1 },
+    { shape: "lying", at: 2, left: LAST },
+    { shape: "lying", at: 4, left: LAST },
+  ],
+  computer: [
+    { shape: "big", at: 1, left: [4], turns: true },
+    { shape: "lying", at: 1, left: [2, 3] },
+    { shape: "lying", at: 2, left: LAST },
+    { shape: "lying", at: 4, left: LAST },
+    { shape: "band", at: 1, left: LAST },
+  ],
+};
+
+/** Sizes are parts of the tile's own width (`cqi`); the first one of a pair is
+ *  for a browser that does not know them. `--len` is how long the price is. */
+const LARGE = `
+& .vt-name{-webkit-line-clamp:4;padding-bottom:.16em;font-family:var(--bk-font-display);font-weight:700;line-height:1.35}
+& .vt-add{width:auto;padding-inline:1.1em}
+& .vt-add>span{display:inline}
+& .vt-specs{display:block}`;
+const BESIDE = `${LARGE}
+& .vt-photo{position:absolute;inset-block:0;inset-inline-end:0;width:54%;aspect-ratio:auto}
+& .vt-words{width:54%}
+&[data-own] .vt-words{width:46%}`;
+
+const WALL = wallCss(".volt-wall", VOLT_WALL, {
+  phone: {
+    lying: `&{min-height:max(252px,50vw)}${BESIDE}
+& .vt-words{padding-top:16px}
+& .vt-name{font-size:21px;font-size:clamp(20px,5.6cqi,38px)}
+& .vt-specs{margin-top:10px;font-size:12.5px;line-height:2}
+& .vt-price{font-size:21px;font-size:clamp(20px,calc((46cqi - 54px)/var(--len)*1.62),clamp(28px,7cqi,44px))}`,
+  },
+  computer: {
+    lying: `&{min-height:clamp(300px,29vw,440px);--pad:28px}${BESIDE}
+& .vt-words{padding:28px}
+& .vt-name{font-size:30px;font-size:clamp(21px,4.9cqi,36px)}
+& .vt-specs{margin-top:16px;font-size:15px;line-height:2.5}
+& .vt-price{font-size:32px;font-size:clamp(24px,calc((46cqi - 78px)/var(--len)*1.62),42px)}
+& .vt-add,& .vt-step{height:52px;font-size:17px}`,
+    big: `&{--pad:40px}${LARGE}
+& .vt-photo{flex:1;aspect-ratio:auto}
+& .vt-words{flex:none;padding:24px 28px 28px}
+& .vt-specs{margin-top:10px;font-size:15px;line-height:2.4}
+& .vt-name{font-size:34px;font-size:clamp(24px,5.2cqi,38px)}
+& .vt-price{font-size:42px;font-size:clamp(30px,6.4cqi,48px)}
+& .vt-add,& .vt-step{height:56px;font-size:18px}`,
+    band: `&{min-height:clamp(380px,36vw,560px);--pad:36px}${BESIDE}
+& .vt-words{padding:clamp(28px,3.4cqi,52px)}
+& .vt-name{font-size:50px;font-size:clamp(34px,4.3cqi,64px);line-height:1.25}
+& .vt-specs{max-width:30rem;margin-top:clamp(12px,2cqi,28px);font-size:17px;line-height:2.7}
+& .vt-price{font-size:50px;font-size:clamp(34px,4.2cqi,62px)}
+& .vt-add,& .vt-step{height:60px;font-size:19px}`,
+  },
+});
 
 /** The drawings; every section that uses one carries them (see paint.tsx). */
 export const VOLT_PARTS = `
@@ -17,7 +78,7 @@ export const VOLT_PARTS = `
 /* The row of categories runs to the window's edge, and this box stands closer to it than others do. */
 @media (max-width:639.98px){.volt-box [data-catalog-rail]{margin-inline:-.5rem;padding-inline:.5rem}}
 .volt-track{scrollbar-width:none}.volt-track::-webkit-scrollbar{display:none}
-`;
+${WALL}${moreTileCss(".volt-wall", { ground: "var(--bk-ink)", ink: "var(--bk-surface)", number: "var(--bk-primary-on-ink)", pill: "var(--bk-primary)", pillInk: "var(--bk-on-primary)", corner: "24px", pillCorner: "99px" })}`;
 
 /** The rest of the page, only in a store that wears this look. */
 export const VOLT_CSS = `

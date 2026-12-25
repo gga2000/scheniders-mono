@@ -2,6 +2,7 @@
 // the warning stripes.
 
 import { CUT_OUT, PRODUCT_PAGE_CSS } from "../page-skin";
+import { evenWallCss, moreTileCss, ON_PHONE } from "../wall";
 
 /** The drawings; every section that uses one carries them (see paint.tsx). */
 export const WORKSHOP_PARTS = `
@@ -21,6 +22,12 @@ export const WORKSHOP_PARTS = `
 @supports (animation-timeline:scroll()){
 .ws-pull{animation:ws-pull linear both;animation-timeline:scroll(root)}
 }}
+${evenWallCss(".ws-wall")}
+${ON_PHONE}{
+.ws-wall>:last-child:nth-child(odd){grid-column:1/-1;justify-self:center;width:50%}
+.ws-wall>:first-child:last-child{width:78%}
+}
+${moreTileCss(".ws-wall", { ground: "var(--bk-primary)", ink: "var(--bk-on-primary)", number: "var(--bk-on-primary)", pill: "var(--bk-ink)", pillInk: "var(--bk-primary-on-ink)", corner: "0", pillCorner: "4px" })}.ws-wall>[data-load-more]{margin:16px 8px 0;clip-path:polygon(18px 0,calc(100% - 18px) 0,100% 18px,100% 100%,0 100%,0 18px)}
 `;
 
 /** The rest of the page, only in a store that wears this look. */

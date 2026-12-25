@@ -10,6 +10,7 @@ import { AddButton } from "../add.lazy";
 import { cardFacts, flow, t2String, toAddItem, WIDE_BOX } from "../kit";
 import { isCutOut, Pic } from "../pic";
 import { Paint } from "../paint";
+import { wallSizes } from "../wall";
 import { ENAMEL_PARTS } from "./css";
 
 function EnamelCard({ product, locale, priority, lowStockThreshold }: LookCardProps) {
@@ -19,12 +20,12 @@ function EnamelCard({ product, locale, priority, lowStockThreshold }: LookCardPr
   return (
     <article className="group relative flex flex-col bg-bk-surface shadow-[0_0_0_1px_color-mix(in_srgb,var(--bk-ink)_15%,transparent)]">
       <Paint look="enamel" css={ENAMEL_PARTS} />
-      <div className={cn("relative aspect-square", own ? "overflow-hidden bg-bk-surface-alt" : "mx-4 mt-6 lg:mx-10 lg:mt-10")}>
+      <div className={cn("en-inside relative aspect-square", own ? "overflow-hidden bg-bk-surface-alt" : "mx-4 mt-6 lg:mx-10 lg:mt-10")}>
         <Pic
           src={product.image_url}
           alt=""
           priority={priority}
-          sizes="(max-width:1024px) 45vw, 22vw"
+          sizes={wallSizes("(max-width:1024px) 48vw, 24vw")}
           className={cn("en-stand object-bottom transition-transform duration-300 motion-reduce:transition-none", own ? "group-hover:scale-105" : "group-hover:-translate-y-1", f.soldOut && "opacity-45 grayscale")}
         />
         <CardClip product={product} locale={locale} />
@@ -72,7 +73,7 @@ function EnamelCard({ product, locale, priority, lowStockThreshold }: LookCardPr
 
 export const enamelGrid: LookGrid = {
   Card: EnamelCard,
-  gridClassName: "-mx-4 grid grid-cols-2 gap-px lg:mx-0 lg:grid-cols-4",
+  gridClassName: "en-cupboards -mx-4 grid grid-cols-2 gap-px lg:mx-0 lg:grid-cols-[repeat(24,minmax(0,1fr))]",
   boxClassName: WIDE_BOX,
   moreClassName: "en-plate min-h-16 px-10 font-bk-display text-[22px] font-bold text-bk-primary-text",
   Heading: ({ heading, subheading, locale }) => (

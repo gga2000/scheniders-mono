@@ -10,6 +10,7 @@ import { AddButton } from "../add.lazy";
 import { cardFacts, flow, t2String, TITLE_BOX, toAddItem, WIDE_BOX, wholeWords } from "../kit";
 import { LiftFilter, PhotoLink } from "../pic";
 import { Paint } from "../paint";
+import { wallSizes } from "../wall";
 import { WORKSHOP_PARTS } from "./css";
 import { Hung } from "./hung";
 
@@ -23,7 +24,7 @@ function WorkshopCard({ product, locale, index, priority, lowStockThreshold }: L
       <span aria-hidden="true" className="ws-hook mx-auto block" />
       <div className="relative -mt-2.5 aspect-square">
         <div className="ws-nudge absolute inset-0">
-          <Hung src={product.image_url} priority={priority} sizes="(max-width:1024px) 48vw, 24vw" className={cn(f.soldOut && "opacity-40 grayscale")}>
+          <Hung src={product.image_url} priority={priority} sizes={wallSizes("(max-width:1024px) 48vw, 24vw")} className={cn(f.soldOut && "opacity-40 grayscale")}>
             <CardClip product={product} locale={locale} />
           </Hung>
         </div>
@@ -69,7 +70,7 @@ function WorkshopCard({ product, locale, index, priority, lowStockThreshold }: L
 
 export const workshopGrid: LookGrid = {
   Card: WorkshopCard,
-  gridClassName: "ws-board -mx-4 grid grid-cols-2 gap-y-4 px-1.5 pb-10 pt-2 lg:mx-0 lg:grid-cols-4 lg:gap-y-8 lg:px-4 lg:pb-14 lg:pt-6",
+  gridClassName: "ws-wall ws-board -mx-4 grid grid-cols-2 gap-y-4 px-1.5 pb-10 pt-2 lg:mx-0 lg:grid-cols-[repeat(24,minmax(0,1fr))] lg:gap-y-8 lg:px-4 lg:pb-14 lg:pt-6",
   boxClassName: WIDE_BOX,
   moreClassName: "w-full justify-between font-bk-display lg:w-auto lg:min-w-[420px] min-h-[68px] bg-bk-ink px-6 text-[21px] font-black text-bk-primary-on-ink lg:min-h-20",
   Heading: ({ heading, subheading, locale }) => (
