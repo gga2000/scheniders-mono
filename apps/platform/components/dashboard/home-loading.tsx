@@ -12,12 +12,12 @@ import { OVERVIEW_CARD_HEIGHT, OVERVIEW_GRID } from "./bento/store-overview-row"
 
 /**
  * The goal box (components/goals), in the look the script names on it: the
- * question, today's goal, or the goal asleep. Its buttons come with the page.
- * No look yet, or none to show: no box.
+ * question, today's goal, the month's, or the goal asleep. Its buttons come
+ * with the page, and the month's words too. No look yet, or none to show: no box.
  */
 function FirstGoalBox() {
     return (
-        <div data-first="home" suppressHydrationWarning className={cn("group/goal hidden data-[filled=ask]:block data-[filled=band]:block data-[filled=rest]:block", balooArabic.variable, balooDigits.variable)}>
+        <div data-first="home" suppressHydrationWarning className={cn("group/goal hidden data-[filled=ask]:block data-[filled=band]:block data-[filled=month]:block data-[filled=rest]:block", balooArabic.variable, balooDigits.variable)}>
             <div className="hidden flex-wrap items-center gap-x-8 gap-y-4 rounded-3xl bg-[#e8cfa6] py-5 pl-7 pr-16 text-[#1d1715] group-data-[filled=ask]/goal:flex">
                 <div className="min-w-[230px] flex-1">
                     <FirstLine field="title" dir="auto" className={cn("text-[30px] font-bold leading-tight", NUMBER_FACE)} />
@@ -46,6 +46,9 @@ function FirstGoalBox() {
                     </div>
                 </div>
                 <div className="-mt-6 h-[215px]" />
+            </div>
+            <div className="hidden h-[355px] rounded-3xl px-8 pt-15 group-data-[filled=month]/goal:block" style={{ background: HILL_TONES.dusk.sky }}>
+                <div className="mt-1 text-[clamp(34px,3.4vw,52px)] leading-[1.15]"><span className="inline-block h-[0.75em] w-72 rounded-2xl bg-white/15 align-middle" /></div>
             </div>
             <div className="hidden items-center gap-5 rounded-3xl px-7 py-5 text-white group-data-[filled=rest]/goal:flex" style={{ background: HILL_TONES.night.sky }}>
                 <div className="size-14 shrink-0 rounded-full bg-white/10" />

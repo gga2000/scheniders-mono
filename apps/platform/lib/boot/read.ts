@@ -9,7 +9,9 @@ import { ordersAggregatesKey, ordersAggregatesParams, readOrdersAggregates } fro
 import { financeSummaryKey, readFinanceSummary } from "@/lib/finance/summary-read";
 import { readCashOnTheRoad, type CashOnTheRoad } from "@/lib/finance/cash-on-the-road";
 import { openingSummaryDays, StoredPeriodSchema, type StoredPeriod } from "@/lib/finance/period";
+import { monthGoalKey, readMonthGoal } from "@/lib/goals/month-goal";
 import { readShopDay, shopDayKey } from "@/lib/goals/shop-day";
+import { readShopRoad, shopRoadKey } from "@/lib/goals/shop-road";
 import { readProfileRow, readTenantAccess } from "@/lib/session-context";
 import { firstOfPage, type FirstCustomer, type FirstHome } from "@/lib/boot/first-page";
 import { readFrame } from "@/lib/boot/frame";
@@ -73,6 +75,15 @@ async function readPageQueries(client: SupabaseClient, userId: string, tenantId:
         reads.push(queryClient.prefetchQuery({
             queryKey: shopDayKey(tenantId),
             queryFn: () => readShopDay(client, tenantId),
+        }));
+        reads.push(queryClient.prefetchQuery({
+            queryKey: monthGoalKey(tenantId),
+            queryFn: () => readMonthGoal(client, tenantId),
+        }));
+        // What the shop has become stands beside the greeting.
+        reads.push(queryClient.prefetchQuery({
+            queryKey: shopRoadKey(tenantId),
+            queryFn: () => readShopRoad(client, tenantId),
         }));
     } else if (request.path === "/finances") {
         const { current, compare } = openingSummaryDays(storedFinancePeriod(request.financePeriod), "last30");
