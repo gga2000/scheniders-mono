@@ -8,7 +8,9 @@ import { firstDeliveryPending } from "@/lib/customer-reliability";
 import { CUSTOMERS_PAGE_LIMIT, OPENING_CUSTOMER_FILTERS, customersListKey, type CustomersListPage, type PaginatedCustomer } from "@/lib/customers/list-read";
 import { billingLockKey, type BillingLock } from "@/lib/frame-reads";
 import { FIRST_DAYS_ORDERS, realOrders } from "@/lib/first-days";
-import { GOAL_PICK_ORDER, daysSince, goalLook, goalPicks, shopDayKey, type ShopDay } from "@/lib/goals/shop-day";
+import { goalTop, type GoalSpan, type GoalTop } from "@/lib/goals/goal-top";
+import { monthGoalKey, type MonthGoal } from "@/lib/goals/month-goal";
+import { GOAL_PICK_ORDER, daysSince, goalPicks, shopDayKey, type ShopDay } from "@/lib/goals/shop-day";
 import { addressParts } from "@/lib/orders/address-area";
 import { isAdminRole } from "@/lib/permissions";
 import { canAccessRoute } from "@/lib/route-permissions";
@@ -26,9 +28,16 @@ export interface FirstCustomer {
     spent: string;
 }
 
-/** Home's goal box as ready text: which of its looks, and the words of that look (components/dashboard/home-loading.tsx). */
+type GoalLook = GoalTop["look"];
+
+/**
+ * Home's goal box as ready text (components/dashboard/home-loading.tsx): the
+ * words of today's goal, and which look the page will open on. That is up to
+ * the device too: the head script takes it by the goal picked there ("" for
+ * none), then by whether today's question was closed there.
+ */
 export interface FirstGoal {
-    look: "band" | "rest" | "ask" | "none";
+    looks: Record<GoalSpan | "", [asked: GoalLook, closed: GoalLook]>;
     title: string;
     note: string;
     /** The ring's number and its goal. */
@@ -71,15 +80,17 @@ function figuresText(raw: StoreOverviewRaw, range: "today" | "7d"): FirstFigure[
     }));
 }
 
-/** The goal box's words, as its three looks say them (components/goals). An unread day has no box. */
-function goalText(day: ShopDay | undefined, mayChange: boolean): FirstGoal {
-    const look = day ? goalLook(day, mayChange) : null;
-    if (!day || !look) return { look: "none", title: "", note: "" };
-    if (look === "rest") return { look, title: text("goals.rest.title"), note: `${text("goals.rest.body")} ${text("goals.rest.last", { count: daysSince(day) })}` };
-    if (look === "band" && day.goal !== null) {
+/** The goal box's words, as its looks say them (components/goals). An unread day has no box; the month's words come with the page. */
+function goalText(day: ShopDay | undefined, month: MonthGoal | null | undefined, mayChange: boolean): FirstGoal {
+    const look = (picked: GoalSpan | null, asks: boolean): GoalLook => (day ? goalTop(day, month, { mayChange, asks, picked }).look : "none");
+    const on = (picked: GoalSpan | null): [GoalLook, GoalLook] => [look(picked, true), look(picked, false)];
+    const looks = { "": on(null), day: on("day"), month: on("month") };
+    if (!day) return { looks, title: "", note: "" };
+    if (looks[""][0] === "rest") return { looks, title: text("goals.rest.title"), note: `${text("goals.rest.body")} ${text("goals.rest.last", { count: daysSince(day) })}` };
+    if (day.goal !== null) {
         const reached = day.orders >= day.goal;
         return {
-            look,
+            looks,
             title: reached ? text("goals.reached") : text("goals.left", { count: day.goal - day.orders }),
             note: reached ? text("goals.over", { count: day.orders - day.goal }) : text("goals.yesterday", { count: day.before[day.before.length - 1] }),
             count: String(day.orders),
@@ -87,7 +98,7 @@ function goalText(day: ShopDay | undefined, mayChange: boolean): FirstGoal {
         };
     }
     const { picks, own } = goalPicks(day.before);
-    const goal: FirstGoal = { look: "ask", title: text("goals.ask"), note: text(own ? "goals.ask.own" : "goals.ask.first") };
+    const goal: FirstGoal = { looks, title: text("goals.ask"), note: text(own ? "goals.ask.own" : "goals.ask.first") };
     GOAL_PICK_ORDER.forEach((id, i) => {
         goal[`pick${i}`] = String(picks[id]);
         goal[`name${i}`] = text(own ? `goals.pick.${id}` : `goals.pick.first.${id}`);
@@ -117,9 +128,9 @@ export function firstOfPage(cache: QueryClient, request: BootRequest, session: B
         const range = bootDashboardRange(request);
         const overview = cache.getQueryData<StoreOverviewRaw>(storeOverviewKey(tenantId));
         // 30 days and "all" are the Team plan's: on Start the page opens on 7 days instead.
-        return overview && (range === "today" || range === "7d") 
-            ? [goalText(cache.getQueryData<ShopDay>(shopDayKey(tenantId)), isAdminRole(session.role)), ...figuresText(overview, range)]
-            : [];
+        if (!overview || (range !== "today" && range !== "7d")) return [];
+        const goal = goalText(cache.getQueryData<ShopDay>(shopDayKey(tenantId)), cache.getQueryData<MonthGoal | null>(monthGoalKey(tenantId)), isAdminRole(session.role));
+        return [goal, ...figuresText(overview, range)];
     }
     return [];
 }
