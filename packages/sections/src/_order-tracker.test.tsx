@@ -20,6 +20,7 @@ import {
   isLive,
   lookupErrorText,
   orderNarrative,
+  orderToShow,
   parseLookup,
   requestLookup,
   phoneOrderAsResult,
@@ -94,6 +95,17 @@ describe("OrderStatusPanel", () => {
     expect(html).toMatch(/https:\/\/wa\.me\/\d+\?text=4260910007/);
   });
 
+  it("shows the day and the pieces for an order a phone alone found, and sends words instead of its dots", () => {
+    const row = { ...ROWS[0], stage: "awaiting_confirmation" };
+    const html = panel("awaiting_confirmation", { order: phoneOrderAsResult(row), row });
+    expect(html).toContain("تاريخ الطلب");
+    expect(html).toContain("30 تشرين الأول");
+    expect(html).toContain("قطعتين");
+    expect(html).not.toContain("رقم الطلب");
+    expect(html).not.toContain("•");
+    expect(html).toContain(`?text=${encodeURIComponent("هلا، أسأل عن طلبي")}`);
+  });
+
   it("links 'rate your order' to the ordered product's reviews", () => {
     expect(panel("delivered")).toContain("/products/%D9%81%D9%8A%D9%88%D8%AC%D9%86#reviews");
   });
@@ -106,8 +118,51 @@ describe("OrderStatusPanel", () => {
   it("marks the current rung on the happy path", () => {
     const html = panel("shipped");
     expect(html).toContain('aria-current="step"');
-    // Four rungs reached (placed → shipped), delivered not yet.
-    expect(html.split("task_alt").length - 1).toBe(0);
+    // Four rungs reached (placed → shipped), delivered not yet: three behind
+    // it are ticked and the road is filled three quarters of the way.
+    expect(html.split(">check<").length - 1).toBe(3);
+    expect(html).toContain("scaleX(0.75)");
+  });
+
+  it("fills the road from the reading edge", () => {
+    expect(panel("shipped")).toContain("origin-right");
+    expect(panel("shipped", { locale: "en" })).toContain("origin-left");
+  });
+
+  it("ticks every stop of an order that arrived", () => {
+    const html = panel("delivered");
+    expect(html.split(">check<").length - 1).toBe(5);
+    expect(html).toContain('aria-current="step"');
+  });
+
+  it("draws no road for an order that is over, and no colour of one on its way", () => {
+    for (const stage of ["cancelled", "refunded"] as const) expect(panel(stage), stage).not.toContain("data-order-road");
+    const background = (stage: CustomerOrderStage) => /background-color:([^"]*)"/.exec(panel(stage))?.[1];
+    expect(background("cancelled")).toContain("--bk-ink");
+    expect(background("shipped")).toContain("--bk-accent");
+  });
+
+  it("puts the mark of what it opens on the button, and no new tab for a call", () => {
+    const whatsapp = panel("awaiting_confirmation");
+    expect(whatsapp).toMatch(/<a href="https:\/\/wa\.me[^>]*target="_blank"/);
+    expect(whatsapp).not.toContain("arrow_back");
+    const call = panel("placed");
+    expect(call).toContain(">call<");
+    expect(call).toMatch(/<a href="tel:07701234567"(?![^>]*target)/);
+  });
+
+  it("speaks Kurdish to a Kurdish shopper: the words, the stops and the day", () => {
+    const row = { ...ROWS[0], stage: "shipped" };
+    const html = panel("shipped", {
+      locale: "ku",
+      narrative: resolveNarrative("shipped", "ku", undefined, { ...CHANNELS, confirmationSent: false }),
+      order: phoneOrderAsResult(row),
+      row,
+    });
+    expect(html).toContain("داواکارییەکەت لە ڕێگایە");
+    expect(html).toContain("گەیەندرا");
+    expect(html).toContain("30ی تشرینی یەکەم");
+    expect(html).not.toMatch(/طلب|بالطريق/);
   });
 
   it("lights no current rung for an order that left the happy path", () => {
@@ -220,8 +275,8 @@ describe("safeLinkTarget", () => {
 });
 
 const ROWS: [PhoneOrder, PhoneOrder] = [
-  { order_number: "•••0012", stage: "shipped", placed_at: "2026-10-30T09:00:00+00:00", item_count: 2 },
-  { order_number: "•••1003", stage: "delivered", placed_at: "2026-10-01T09:00:00+00:00", item_count: 1 },
+  { order_number: "•••", stage: "shipped", placed_at: "2026-10-30T09:00:00+00:00", item_count: 2 },
+  { order_number: "•••", stage: "delivered", placed_at: "2026-10-01T09:00:00+00:00", item_count: 1 },
 ];
 
 describe("phone-only lookup", () => {
@@ -245,7 +300,7 @@ describe("phone-only lookup", () => {
 
   it("finds the order whose stage moved between two answers", () => {
     const after = { kind: "list" as const, orders: [{ ...ROWS[0], stage: "delivered" }, ROWS[1]] as [PhoneOrder, PhoneOrder] };
-    expect(firstStageChange({ kind: "list", orders: ROWS }, after)?.order_number).toBe("•••0012");
+    expect(firstStageChange({ kind: "list", orders: ROWS }, after)?.stage).toBe("delivered");
     expect(firstStageChange({ kind: "list", orders: ROWS }, { kind: "list", orders: ROWS })).toBeNull();
   });
 
@@ -256,7 +311,7 @@ describe("phone-only lookup", () => {
     expect(firstStageChange({ kind: "list", orders: twin }, after)?.stage).toBe("confirmed");
   });
 
-  it("lists number, day, piece count and stage — and never a name", () => {
+  it("lists day, piece count and stage — and never a name or the dots of a hidden number", () => {
     const html = renderToStaticMarkup(
       React.createElement(PhoneOrderList, {
         orders: ROWS,
@@ -266,15 +321,43 @@ describe("phone-only lookup", () => {
         titleOf: (row) => orderNarrative(phoneOrderAsResult(row), "ar", null, { call: null, whatsapp: null }).title,
       }),
     );
-    expect(html).toContain("•••0012");
+    expect(html).not.toContain("•");
     expect(html).toContain("قطعتين");
     expect(html).toContain("قطعة وحدة");
-    expect(html).toContain("30 أكتوبر");
+    expect(html).toContain("30 تشرين الأول");
     expect(html).toContain(DEFAULT_NARRATIVES.shipped.title_i18n.ar);
     expect(html).toContain('aria-pressed="true"');
     // Arabic rows start at the right edge without setting dir.
     expect(html).toContain("flex-row-reverse");
     expect(html).not.toMatch(/\sdir=/);
+  });
+
+  it("opens on the order still on its way, before a newer one that is over", () => {
+    const over = { ...ROWS[0], stage: "cancelled" };
+    const moving = { ...ROWS[1], stage: "shipped" };
+    expect(orderToShow([over, moving])).toBe(moving);
+    expect(orderToShow([over, ROWS[1]])).toBe(over);
+  });
+
+  it("gives two orders of one day their times", () => {
+    const list = (orders: PhoneOrder[]) =>
+      renderToStaticMarkup(
+        React.createElement(PhoneOrderList, { orders, selected: "", onSelect: () => undefined, locale: "ar", titleOf: () => "x" }),
+      );
+    const evening = { ...ROWS[0], placed_at: "2026-10-30T18:30:00+00:00" };
+    expect(list([evening, ROWS[0], ROWS[1]])).toMatch(/30 تشرين الأول، 9:30 م.*30 تشرين الأول، 12:00 م.*>1 تشرين الأول</);
+    expect(list(ROWS)).not.toMatch(/\d:\d\d/);
+    expect(panel("shipped", { order: phoneOrderAsResult(evening), row: evening, among: [evening, ROWS[0]] })).toContain("9:30 م");
+  });
+
+  it("says that a full list is only the latest five", () => {
+    const orders = Array.from({ length: 5 }, (_, i) => ({ ...ROWS[0], placed_at: `2026-10-0${i + 1}T09:00:00+00:00` }));
+    const html = (rows: PhoneOrder[]) =>
+      renderToStaticMarkup(
+        React.createElement(PhoneOrderList, { orders: rows, selected: "", onSelect: () => undefined, locale: "ar", titleOf: () => "x" }),
+      );
+    expect(html(orders)).toContain("آخر خمس طلبات");
+    expect(html(orders.slice(1))).not.toContain("آخر خمس طلبات");
   });
 
   it("shows a governorate code as its name", () => {
@@ -316,9 +399,21 @@ describe("too many tries", () => {
     const query = { phone: "07701234567", orderNumber: "4260910007" };
 
     vi.stubGlobal("fetch", answer("43200"));
-    expect(await requestLookup("tenant", query)).toEqual({ ok: false, error: "rate_day" });
+    expect(await requestLookup("tenant", query)).toEqual({ ok: false, error: "rate_day", waitSeconds: 43200 });
 
     vi.stubGlobal("fetch", answer("540"));
-    expect(await requestLookup("tenant", query)).toEqual({ ok: false, error: "rate" });
+    expect(await requestLookup("tenant", query)).toEqual({ ok: false, error: "rate", waitSeconds: 540 });
+  });
+});
+
+describe("nothing found", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("tells a wrong order number from a phone without orders", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status: 404 })));
+    const phone = "07701234567";
+    expect(await requestLookup("tenant", { phone, orderNumber: "1" })).toEqual({ ok: false, error: "pair" });
+    expect(await requestLookup("tenant", { phone, orderNumber: null })).toEqual({ ok: false, error: "not_found" });
+    expect(lookupErrorText("pair", "ar")).toBe("ماكو طلب بهذا الرقم على هذا الموبايل.");
   });
 });

@@ -784,6 +784,8 @@ export function EyebrowChip({
   );
 }
 
+const HEADING_SIZE = { h1: "text-bk-h1", h2: "text-bk-h2", h3: "text-bk-h3" } as const;
+
 /**
  * Section heading lockup: eyebrow chip → title → optional subtitle. Uses the
  * fluid `--bk-text-h*` scale and `text-balance`, so every section on a page
@@ -794,6 +796,7 @@ export function CenteredSectionHeader({
   title,
   subtitle,
   as: As = "h2",
+  size = As,
   align = "center",
   locale,
   glyph = "none",
@@ -806,6 +809,8 @@ export function CenteredSectionHeader({
   title: ReactNode;
   subtitle?: ReactNode;
   as?: "h1" | "h2";
+  /** How big the heading is drawn, when not as its level. */
+  size?: "h1" | "h2" | "h3";
   /** "reading" = the reading edge of `locale` (right for ar/ku, left for
    *  en); without a locale it renders like "start". */
   align?: "center" | "start" | "reading";
@@ -836,7 +841,7 @@ export function CenteredSectionHeader({
         data-i18n-field={titleField}
         className={cn(
           "font-display font-black text-balance",
-          As === "h1" ? "text-bk-h1" : "text-bk-h2",
+          HEADING_SIZE[size],
         )}
         style={{
           color: "var(--bk-ink, #1a1a1a)",

@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { matchesAllTokens, normalizeArabic, searchTokens, wordLikeness } from "./arabic-search";
+import {
+  matchesAllTokens,
+  normalizeArabic,
+  SEARCH_QUERY_MAX_LENGTH,
+  searchTokens,
+  tidySearchQuery,
+  wordLikeness,
+} from "./arabic-search";
 
 describe("normalizeArabic", () => {
   it("folds every alef form to the bare alef", () => {
@@ -14,6 +21,10 @@ describe("normalizeArabic", () => {
 
   it("folds alef maqsura to ya — ليلى and ليلي are one word", () => {
     expect(normalizeArabic("ليلى")).toBe(normalizeArabic("ليلي"));
+  });
+
+  it("reads a Kurdish keyboard's kaf and ya as the Arabic letters: ملکی and ملكي are one word", () => {
+    expect(normalizeArabic("ملکی")).toBe(normalizeArabic("ملكي"));
   });
 
   it("strips diacritics and tatweel", () => {
@@ -85,6 +96,18 @@ describe("matchesAllTokens", () => {
 
   it("an empty query matches everything", () => {
     expect(matchesAllTokens("anything", [])).toBe(true);
+  });
+});
+
+describe("tidySearchQuery", () => {
+  it("leaves one space between words and none around them", () => {
+    expect(tidySearchQuery("  عطر \n  رجالي ")).toBe("عطر رجالي");
+    expect(tidySearchQuery("   ")).toBe("");
+  });
+  it("reads its own answer the same way, also where a long query is cut at a space", () => {
+    const cut = tidySearchQuery(`${"x".repeat(SEARCH_QUERY_MAX_LENGTH - 1)} yyy`);
+    expect(cut).toBe("x".repeat(SEARCH_QUERY_MAX_LENGTH - 1));
+    expect(tidySearchQuery(cut)).toBe(cut);
   });
 });
 

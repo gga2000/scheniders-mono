@@ -18,6 +18,7 @@ import { roadNoticeFor } from "@scheniders/shared/road-notice";
 import { governorateDeliveryHours, type PromiseSettings } from "@scheniders/shared/service-promises";
 import { MaterialIcon } from "./primitives";
 import { readingRowClass, readingTextClass } from "./reading";
+import { dateText } from "./store-date";
 import { cn } from "./utils";
 
 const WORDS = {
@@ -27,16 +28,6 @@ const WORDS = {
   arrives: { ar: "يوصلك {late}", en: "Arrives {late}", ku: "{late} دەگات" },
   until: { ar: "يتأخر {days}، لحد {date}", en: "{days} later, until {date}", ku: "{days} درەنگتر، تا {date}" },
 } satisfies Record<string, I18nString>;
-
-const TAG: Record<LocaleCode, string> = { ar: "ar-IQ-u-nu-latn", en: "en-GB", ku: "ckb-IQ-u-nu-latn" };
-
-function dayName(at: Date, locale: LocaleCode, withDate: boolean): string {
-  return new Intl.DateTimeFormat(TAG[locale], {
-    timeZone: "Asia/Baghdad",
-    weekday: "long",
-    ...(withDate ? { day: "numeric", month: "long" } : {}),
-  }).format(at);
-}
 
 export interface ArrivalShift {
   /** The day it comes now, and the day it would have come. */
@@ -56,7 +47,7 @@ export function arrivalShift(settings: PromiseSettings, governorate: string, now
   const hours = governorateDeliveryHours(settings, code);
   const usualHours = governorateDeliveryHours({ ...settings, road_now: undefined }, code);
   if (hours === null || usualHours === null || hours <= usualHours) return null;
-  const day = (h: number) => dayName(new Date(now.getTime() + h * 3_600_000), locale, hours >= 7 * 24);
+  const day = (h: number) => dateText(new Date(now.getTime() + h * 3_600_000), locale, hours >= 7 * 24 ? "weekday and date" : "weekday");
   const [late, usual] = [day(hours), day(usualHours)];
   const say = (words: I18nString) => resolveI18n(words, locale).replace("{late}", late).replace("{usual}", usual);
   return { late, usual, line: say(WORDS.instead), today: say(WORDS.today) };
@@ -156,7 +147,7 @@ export function RoadNoticeList({ settings, locale, className }: { settings: Prom
           text={resolveI18n(n.text_i18n, locale)}
           note={resolveI18n(WORDS.until, locale)
             .replace("{days}", formatHours(n.delay_days * 24, locale))
-            .replace("{date}", dayName(new Date(`${n.until}T12:00:00+03:00`), locale, true))}
+            .replace("{date}", dateText(new Date(`${n.until}T12:00:00+03:00`), locale, "weekday and date"))}
           locale={locale}
         />
       ))}

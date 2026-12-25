@@ -226,12 +226,12 @@ function CollectionTrio({
                           fontFamily: "var(--bk-font-display, inherit)",
                         }}
                       >
-                        <span data-i18n-field="title_i18n">{cardTitle}</span>
+                        <span data-i18n-field={`items[${i}].title_i18n`}>{cardTitle}</span>
                       </h3>
                     )}
                     {sub && (
                       <p
-                        data-i18n-field="sub_i18n"
+                        data-i18n-field={`items[${i}].sub_i18n`}
                         className="font-body text-sm leading-snug line-clamp-1"
                         style={{
                           color: "var(--bk-ink-soft, rgb(26 26 26 / 0.6))",
@@ -254,7 +254,7 @@ function CollectionTrio({
                         }}
                       >
                         <SparkleGlyph size={12} className="opacity-80" />
-                        <span data-i18n-field="cta_label_i18n">{ctaLabel}</span>
+                        <span data-i18n-field={`items[${i}].cta_label_i18n`}>{ctaLabel}</span>
                       </span>
                     )}
                   </div>

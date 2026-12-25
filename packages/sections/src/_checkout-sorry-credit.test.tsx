@@ -59,7 +59,7 @@ function typePhone(value: string) {
 beforeEach(() => {
   vi.useFakeTimers();
   window.localStorage.clear();
-  useCart.setState({ items: [], credit: 0 });
+  useCart.setState({ items: [] });
   useCart.getState().addItem({
     product_id: "11111111-1111-4111-8111-111111111111",
     variant_id: null,
@@ -117,9 +117,14 @@ describe("sorry credit in the checkout", () => {
     expect(line()).toBeNull();
   });
 
-  it("does not keep the amount with the saved cart", () => {
-    useCart.getState().setCredit(5000);
-    const saved = JSON.parse(window.localStorage.getItem("scheniders-cart") ?? "{}") as { state?: { credit?: number } };
-    expect(saved.state?.credit).toBe(0);
+  it("stays in the summary when the cart changes after it, like the governorate picked next", async () => {
+    document.cookie = `sb_credit=${creditCookieValue(TENANT, "0123456789abcdef0123")}; path=/`;
+    render(checkout());
+    typePhone("0770 123 4567");
+    await settle();
+    act(() => useCart.getState().setGovernorate("BG"));
+    await settle();
+    expect(document.querySelector("div[data-sorry-credit]")?.textContent).toContain("−5,000");
+    expect(document.body.textContent).not.toContain("30,000");
   });
 });

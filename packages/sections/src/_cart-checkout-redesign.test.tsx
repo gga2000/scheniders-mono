@@ -148,7 +148,8 @@ describe("checkout page — redesign draft", () => {
 
   it("«ثبّت طلبي» is the page's one yellow fill; the band's promise beside it; no COD note", () => {
     const page = checkoutPage("ar");
-    expectSoftRules(page.innerHTML, 1);
+    // The form's button and its twin in the bottom bar: one is on screen at a time.
+    expectSoftRules(page.innerHTML, 2);
     expect(page.querySelector('button[type="submit"]')?.textContent).toBe("ثبّت طلبي128,500 د.عarrow_back");
     expect(page.textContent).toContain(SLICE_1H_CHECKOUT_FORM_PATCH.reassurance_text_i18n.ar);
     expect(page.textContent).not.toContain("لا تدفع إلا بعد فحص الطلب");
