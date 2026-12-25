@@ -323,7 +323,17 @@ export function ProductStoreParts({ editor, productId, specs, rows, readOnly, ch
             ),
             meta: null,
             preview: said ? lines(said, "line-clamp-2") : muted(t("productEditor.size.empty")),
-            body: <SizeFields formData={f} updateField={updateField} drawn />,
+            body: (
+                <div className="space-y-2">
+                    <SizeFields formData={f} updateField={updateField} drawn />
+                    {options.some((o) => o.option_type === "size") && (
+                        <button type="button" onClick={() => openPart(PART.sizes)} className="flex max-w-full items-center gap-1.5 text-[13px] font-medium text-foreground underline underline-offset-4 hover:no-underline">
+                            <Ruler aria-hidden className="h-3.5 w-3.5 shrink-0" />
+                            <span dir={textDir} className="text-left">{t("productEditor.size.perSize")}</span>
+                        </button>
+                    )}
+                </div>
+            ),
             filled: said !== null,
             edited: dirty("dimensions_width", "dimensions_depth", "dimensions_height"),
             menu: null,

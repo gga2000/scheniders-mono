@@ -135,6 +135,7 @@ export const en: Record<string, string> = {
     "productEditor.size.hint": "The size of the piece itself, seen from the front. Not its box.",
     "productEditor.size.drawn": "The size of the piece itself, not its box. The store draws it to scale from these numbers.",
     "productEditor.size.needsWidth": "Add the width too: without it the store shows no size.",
+    "productEditor.size.perSize": "Does each size measure differently? Press the ruler beside its name",
 
     "productEditor.number.range": "From {min} to {max}",
 

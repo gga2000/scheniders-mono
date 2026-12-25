@@ -40,6 +40,8 @@ interface Rgb {
   g: number;
   b: number;
 }
+const WHITE: Rgb = { r: 255, g: 255, b: 255 };
+const BLACK: Rgb = { r: 0, g: 0, b: 0 };
 
 /** Parse `#rrggbb`. Returns null on any malformed input. */
 function parseHex(hex: string | undefined | null): Rgb | null {
@@ -602,6 +604,13 @@ export function buildBrandKitVars(
   // light primary at about 1.1:1.
   const onColor = (c: Rgb): string =>
     contrastRatio(c, ink) >= contrastRatio(c, surface) ? inkHex : surfaceHex;
+  // Buttons carry small words. Where neither of the two reads on the main
+  // colour (a red shop on a pale blue page), plain white or black does.
+  const onPrimary = [ink, surface].some((c) => contrastRatio(primary, c) >= BRAND_TEXT_MIN_CONTRAST)
+    ? onColor(primary)
+    : contrastRatio(primary, WHITE) >= contrastRatio(primary, BLACK)
+      ? toHex(WHITE)
+      : toHex(BLACK);
 
   const [decorA, decorB, decorC] = DECOR_HUE_OFFSETS.map((o) =>
     decorSurface(accent, o),
@@ -721,10 +730,10 @@ export function buildBrandKitVars(
     // Colors — text on a filled swatch
     "--bk-ink-on-decor": inkOn([decorA, decorB, decorC], onDecor),
     "--bk-ink-on-accent": inkOn([accentHex], onColor(accent)),
-    "--bk-ink-on-primary": inkOn([primaryHex], onColor(primary)),
+    "--bk-ink-on-primary": inkOn([primaryHex], onPrimary),
     "--bk-ink-on-success": inkOn([successHex], onColor(successC.rgb)),
     // Colors — derived
-    "--bk-on-primary": onColor(primary),
+    "--bk-on-primary": onPrimary,
     "--bk-on-secondary": onColor(secondary),
     "--bk-on-accent": onColor(accent),
     "--bk-primary-hover": primaryHoverHex,

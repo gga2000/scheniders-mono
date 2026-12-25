@@ -44,7 +44,7 @@ function RouteList({ props, ctx }: { props: Props; ctx: SectionRenderContext }) 
         <div className="relative rounded-[30px] bg-bk-primary p-2 text-bk-on-primary lg:rounded-[44px] lg:p-3">
           <div className="rounded-[23px] border-[3px] border-current px-5 pb-3 pt-6 lg:rounded-[34px] lg:border-4 lg:px-12 lg:pb-8 lg:pt-10">
             {heading && (
-              <h2 data-i18n-field="heading_i18n" className="font-bk-body text-[17px] font-bold opacity-85 lg:text-[22px]">
+              <h2 data-i18n-field="heading_i18n" className="font-bk-body text-[17px] font-bold lg:text-[22px]">
                 {heading}
               </h2>
             )}
@@ -55,7 +55,7 @@ function RouteList({ props, ctx }: { props: Props; ctx: SectionRenderContext }) 
                     <span className="min-w-0 flex-1">
                       <span className={cn("block font-bk-display font-black leading-[1.15] [overflow-wrap:anywhere]", d.label.length > 7 || locale === "en" ? "text-[clamp(28px,8.4vw,60px)]" : "text-[clamp(38px,11.5vw,76px)]")}>{d.label}</span>
                       {d.count !== null && (
-                        <span className="block font-bk-body text-[14px] font-medium tabular-nums opacity-80">{formatPieces(d.count, locale)}</span>
+                        <span className="block font-bk-body text-[14px] font-medium tabular-nums">{formatPieces(d.count, locale)}</span>
                       )}
                     </span>
                     {d.image && (

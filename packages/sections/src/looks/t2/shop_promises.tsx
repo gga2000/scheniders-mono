@@ -61,8 +61,8 @@ const DRAW: Record<Props["style"], Drawing> = {
   sign: {
     section: "bg-bk-surface-alt px-4 pb-14 pt-10 lg:px-10 lg:pb-20 lg:pt-16",
     list: "mx-auto grid max-w-[84rem] grid-cols-2 gap-x-3 gap-y-9 lg:flex lg:justify-center lg:gap-8",
-    item: "pr-plate relative flex flex-1 flex-col items-center justify-center gap-3 px-3 py-7 text-center text-[19px] font-bold leading-[1.45] text-bk-primary [&:last-child:nth-child(odd)]:col-span-2 lg:max-w-[300px] lg:gap-5 lg:px-6 lg:py-11 lg:text-[28px]",
-    emblem: "h-16 w-16 lg:h-24 lg:w-24",
+    item: "pr-plate relative flex flex-1 flex-col items-center justify-center gap-3 px-3 py-7 text-center text-[19px] font-bold leading-[1.45] text-bk-primary-text [&:last-child:nth-child(odd)]:col-span-2 lg:max-w-[300px] lg:gap-5 lg:px-6 lg:py-11 lg:text-[28px]",
+    emblem: "h-16 w-16 text-bk-primary lg:h-24 lg:w-24",
     weight: 1.7,
   },
   band: {

@@ -142,7 +142,7 @@ function PdpInfoBlockRender({
           {onSale && saleLabel && (
             <span
               className="self-start rounded-full px-2.5 py-1 font-bk-body text-xs font-bold"
-              style={{ backgroundColor: "var(--bk-primary-soft, #e6edff)", color: "var(--bk-primary, #1f5bff)" }}
+              style={{ backgroundColor: "var(--bk-primary-soft, #e6edff)", color: "var(--bk-primary-text, #1f5bff)" }}
             >
               {saleLabel}
             </span>

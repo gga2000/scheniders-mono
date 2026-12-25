@@ -117,6 +117,17 @@ describe("buildBrandKitVars — color derivations", () => {
     expect(v["--bk-on-secondary"]).toBe("#141619");
   });
 
+  it("a main colour neither of the kit's own reads on gets plain white or black (a red shop on pale blue: 3.98:1)", () => {
+    const k = cloneKit();
+    k.colors = { ...k.colors, surface: "#b9dcf2", surface_alt: "#e9f4fb", ink: "#0f2547" };
+    for (const [primary, words] of [["#c81e1e", "#ffffff"], ["#7b7b7b", "#000000"], ["#12284c", "#b9dcf2"]]) {
+      k.colors.primary = primary;
+      const v = buildBrandKitVars(k) as Record<string, string>;
+      expect(v["--bk-on-primary"], primary).toBe(words);
+      expect(hexContrast(primary, words)).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
   it("trims a padded hex before emitting it", () => {
     const k = cloneKit();
     k.colors.primary = "  #AABBCC ";

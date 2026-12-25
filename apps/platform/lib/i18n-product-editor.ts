@@ -137,6 +137,7 @@ export const ar: Record<string, string> = {
     "productEditor.size.hint": "قياس القطعة نفسها مثل ما يشوفها الزبون من كدام، مو قياس الكارتون.",
     "productEditor.size.drawn": "قياس القطعة نفسها، مو الكارتون. المتجر يرسمها بحجمها الحقيقي من هاي الأرقام.",
     "productEditor.size.needsWidth": "اكتب العرض هم، بدونه ما يظهر القياس بالمتجر.",
+    "productEditor.size.perSize": "كل مقاس وقياسه يختلف؟ اضغط المسطرة يم اسم المقاس",
 
     "productEditor.number.range": "من {min} لحد {max}",
 

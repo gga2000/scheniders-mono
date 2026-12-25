@@ -75,7 +75,7 @@ function BentoLinks({ props, ctx }: { props: Props; ctx: SectionRenderContext })
                     )}
                   >
                     {d.label}
-                    {d.count !== null && <bdi className="ms-2 align-top font-bk-body text-[13px] font-medium tabular-nums opacity-60">{d.count}</bdi>}
+                    {d.count !== null && <bdi className="ms-2 align-top font-bk-body text-[13px] font-medium tabular-nums">{d.count}</bdi>}
                   </span>
                   <span
                     className={cn(

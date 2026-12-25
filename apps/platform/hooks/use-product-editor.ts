@@ -1050,7 +1050,10 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
             }
         }
 
-        // Validate tiered pricing (no overlapping ranges)
+        // Validate tiered pricing: each range runs upwards, and none overlap.
+        if (formData.tiered_prices.some((tp) => tp.max_quantity !== null && tp.max_quantity < tp.min_quantity)) {
+            return refuse("tiers", t("products.ed.err.tiers"));
+        }
         if (formData.tiered_prices.length > 1) {
             const sorted = [...formData.tiered_prices].sort((a, b) => a.min_quantity - b.min_quantity);
             for (let i = 1; i < sorted.length; i++) {

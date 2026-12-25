@@ -23,7 +23,7 @@ const LINK = "inline-flex min-h-12 items-center whitespace-nowrap font-bk-body t
 function Tape({ english }: { english: boolean }) {
   return (
     <div aria-hidden="true" className="h-6 overflow-hidden bg-bk-ink">
-      <div className="ws-tape ws-pull relative flex h-6" style={{ ["--rest" as string]: english ? "-72%" : "72%" }}>
+      <div className="ws-tape ws-pull relative flex h-6 overflow-hidden" style={{ ["--rest" as string]: english ? "-72%" : "72%" }}>
         {Array.from({ length: 30 }, (_, i) => (
           <bdi key={i} className="w-[100px] shrink-0 pe-1.5 text-end font-bk-body text-[11px] font-bold leading-[14px] tabular-nums text-bk-on-primary">
             {(i + 1) * 10}
@@ -159,7 +159,7 @@ export function WorkshopFooter({ props, ctx }: LookFooterProps) {
           <FactLines facts={f} className="font-bk-body text-sm leading-relaxed" linkClassName="border border-current" />
         </div>
         <Newsletter props={props} ctx={ctx} />
-        <p className="mt-10 flex flex-wrap justify-between gap-2 font-bk-body text-[13px] opacity-80">
+        <p className="mt-10 flex flex-wrap justify-between gap-2 font-bk-body text-[13px]">
           <span>{f.rights}</span>
           {f.cod && <span>{t2String("cod", locale)}</span>}
         </p>

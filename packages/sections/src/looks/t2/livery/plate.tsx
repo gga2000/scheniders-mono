@@ -23,7 +23,7 @@ export function FitSign({ children, note }: { children: ReactNode; note?: string
       <T2Icon name="check" className="size-7 shrink-0" />
       <p className="min-w-0 font-bk-display text-[21px] font-extrabold leading-[1.3] lg:text-[24px]">
         {children}
-        {note && <span className="block font-bk-body text-[15px] font-medium tabular-nums opacity-85">{note}</span>}
+        {note && <span className="block font-bk-body text-[15px] font-medium tabular-nums">{note}</span>}
       </p>
     </div>
   );

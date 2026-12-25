@@ -113,7 +113,7 @@ function OwnTable({ rows, style }: { rows: string[][]; style: Style }) {
         <thead>
           <tr className="border-b border-bk-ink/25">
             {cells(head).map((cell, i) => (
-              <th key={i} scope="col" className="px-3 py-2.5 text-start text-[13px] font-normal opacity-70">
+              <th key={i} scope="col" className="px-3 py-2.5 text-start text-[13px] font-normal text-bk-ink-soft">
                 {cell}
               </th>
             ))}
@@ -191,7 +191,7 @@ function ProductFacts({ props, ctx }: { props: Props; ctx: SectionRenderContext 
             <dl data-facts={props.style} className={BOX[props.style]}>
               {specs.map((s, i) => (
                 <div key={s.key} className={cn(ROW[props.style], wide[i] && "col-span-2")}>
-                  <dt className="shrink-0 font-bk-body text-[13px] opacity-70">{s.label}</dt>
+                  <dt className="shrink-0 font-bk-body text-[13px] text-bk-ink-soft">{s.label}</dt>
                   <dd className={cn("font-bk-display font-bold leading-snug", props.style !== "tiles" ? "text-end text-[16px]" : s.value.length > 40 ? "text-[17px]" : "text-[20px]")}>
                     <bdi>{s.value}</bdi>
                   </dd>
