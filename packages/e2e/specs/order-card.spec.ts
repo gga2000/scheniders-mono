@@ -29,6 +29,16 @@ test("the menu of a card low on the screen opens where it can be read", async ({
     await expect(menu).toBeInViewport({ ratio: 1 });
 });
 
+test("on a small laptop every tool of the toolbar shows, with the side menu folded or open", async ({ people }) => {
+    const { page } = await ordersPage(people, 1);
+    await page.setViewportSize({ width: 1280, height: 640 });
+    const lastTool = page.getByRole("button", { name: "خريطة المحافظات" });
+    await expect(lastTool).toBeInViewport({ ratio: 1 });
+    await page.locator('[data-guide="nav-toggle"]').click();
+    await expect(page.getByRole("button", { name: "طلب جديد" })).toHaveText("");
+    await expect(lastTool).toBeInViewport({ ratio: 1 });
+});
+
 test("cancelling an order says so once, and its undo brings the order back", async ({ people }) => {
     const { page, orders } = await ordersPage(people, 1);
     const [order] = orders;
