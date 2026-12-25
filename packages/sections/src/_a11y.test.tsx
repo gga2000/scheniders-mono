@@ -143,12 +143,9 @@ const RECORDS: Record<string, Record<string, unknown>> = {
   dish_basket: {
     dishes: [{ name_i18n: { ar: "ريوك" }, ingredients_i18n: { ar: `${product.name}، ${extra.name}` }, image_url: "https://cdn.example.com/dish.jpg" }],
   },
-  // These two only show words that a product in `ctx` carries.
+  // Only shows words that a product in `ctx` carries.
   stage_tape: {
     items: ["علبة", "قص"].map((word) => ({ label_i18n: { ar: word }, search_word_i18n: { ar: word } })),
-  },
-  torch_notes: {
-    items: ["علبة", "قص"].map((word) => ({ label_i18n: { ar: word }, search_word_i18n: { ar: word }, image_url: "https://cdn.example.com/a.jpg" })),
   },
   product_finder: {
     questions: [{ attribute_key: "season", prompt_i18n: { ar: "لأي موسم؟" }, answers: [{ value: "summer", label_i18n: { ar: "صيف" } }, { value: "winter", label_i18n: { ar: "شتا" } }] }],
