@@ -28,7 +28,7 @@ import { getTenantBySlug } from "@/lib/tenant";
 import { isLookShopId, lookChoiceUrl, lookShopById, lookShopBySlug, sampleCartOf, type LookShop } from "./look-shop";
 import lookNames from "./shops/index.json";
 
-const REAL_SHOP = "b5c4f2d4-834f-4af4-822d-9b9826a8f45a";
+const REAL_SHOP = "7f3c1a52-0b6e-4d1f-9a48-2c5d8e90b713";
 
 async function shopOf(lookId: string): Promise<LookShop> {
   const shop = await lookShopBySlug(lookShopSlug(lookId));
