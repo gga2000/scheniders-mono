@@ -88,8 +88,8 @@ export function DiscountPresetSelector({
                     className={cn(
                         "flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium transition-all border",
                         activePreset === "none"
-                            ? "bg-gray-900 text-white border-gray-900"
-                            : "bg-white border-gray-200 text-gray-600 hover:bg-gray-50"
+                            ? "bg-gray-900 text-white border-gray-900 dark:border-primary dark:bg-primary dark:text-primary-foreground"
+                            : "bg-white border-gray-200 text-gray-600 hover:bg-gray-50 dark:border-white/15 dark:bg-transparent dark:text-muted-foreground"
                     )}
                 >
                     <Tag className="h-3 w-3" />
@@ -105,7 +105,7 @@ export function DiscountPresetSelector({
                         "flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium transition-all border",
                         activePreset === "tiered"
                             ? "bg-green-600 text-white border-green-600"
-                            : "bg-white border-green-200 text-green-700 hover:bg-green-50",
+                            : "bg-white border-green-200 text-green-700 hover:bg-green-50 dark:bg-transparent",
                         totalUnits < 1 && "opacity-50 cursor-not-allowed"
                     )}
                 >

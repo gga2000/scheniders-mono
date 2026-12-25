@@ -143,7 +143,7 @@ export const ProductGridCard = React.memo(function ProductGridCard({
                 className={cn(
                     "absolute top-3 left-12 z-10 p-1.5 rounded-lg transition-all",
                     dragListeners
-                        ? "opacity-0 group-hover:opacity-60 hover:!opacity-100 bg-white/80 backdrop-blur-sm cursor-grab"
+                        ? "opacity-0 group-hover:opacity-60 hover:!opacity-100 bg-white/80 dark:bg-black/60 backdrop-blur-sm cursor-grab"
                         : "hidden"
                 )}
             >

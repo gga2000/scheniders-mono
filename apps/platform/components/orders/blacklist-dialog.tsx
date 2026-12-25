@@ -247,7 +247,7 @@ export function BlacklistDialog({
                                         type="button"
                                         onClick={handleConfirm}
                                         disabled={loading}
-                                        className={cn(CUSTOMERS_ACTION, "bg-foreground text-background hover:opacity-90 disabled:opacity-50")}
+                                        className={cn(CUSTOMERS_ACTION, "bg-foreground text-background hover:opacity-90 disabled:opacity-50 dark:bg-primary dark:text-primary-foreground")}
                                     >
                                         {loading ? t("orders.blacklist.unblocking") : t("orders.blacklist.unblock")}
                                     </button>
@@ -257,7 +257,7 @@ export function BlacklistDialog({
                                     type="button"
                                     onClick={handleConfirm}
                                     disabled={loading}
-                                    className="w-full bg-foreground text-background hover:opacity-90 rounded-xl h-10 font-semibold transition-opacity disabled:opacity-50"
+                                    className="w-full bg-foreground text-background hover:opacity-90 rounded-xl h-10 font-semibold transition-opacity disabled:opacity-50 dark:bg-primary dark:text-primary-foreground"
                                 >
                                     {loading ? t("orders.blacklist.unblocking") : t("orders.blacklist.unblock")}
                                 </button>

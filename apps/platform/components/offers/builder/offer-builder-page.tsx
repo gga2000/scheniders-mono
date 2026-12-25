@@ -282,7 +282,7 @@ export function OfferBuilderPage() {
                             </span>
                         </button>
                     )}
-                    {offers.isError && <p className="self-center text-sm text-[#E5243B]">{t("ob.loadFailed")}</p>}
+                    {offers.isError && <p className="self-center text-sm text-[#E5243B] dark:text-red-400">{t("ob.loadFailed")}</p>}
                     {offers.isSuccess && rows.length === 0 && (
                         <p className="self-center text-left text-sm text-muted" dir={dir}>
                             {t("ob.empty")}
@@ -350,7 +350,7 @@ export function OfferBuilderPage() {
                                     <KeptLine rows={kept} canSeeCost={canSeeCost} deliveryGiven={deliveryGiven} />
                                 </div>
                                 {problem && (
-                                    <p className="w-full text-left text-sm font-semibold text-[#B4540A]" dir={dir} data-testid="ob-problem">
+                                    <p className="w-full text-left text-sm font-semibold text-[#B4540A] dark:text-amber-300" dir={dir} data-testid="ob-problem">
                                         {t(`ob.prob.${problem}`)}
                                     </p>
                                 )}
@@ -385,7 +385,7 @@ export function OfferBuilderPage() {
                                         {draft.id && (
                                             <button
                                                 type="button"
-                                                className={cn(QUIET_BTN, "order-first me-auto justify-center text-[#E5243B]")}
+                                                className={cn(QUIET_BTN, "order-first me-auto justify-center text-[#E5243B] dark:text-red-400")}
                                                 onClick={() => setDeleting(rows.find((r) => r.id === draft.id) ?? null)}
                                                 data-testid="ob-delete"
                                             >
@@ -412,7 +412,7 @@ export function OfferBuilderPage() {
                                         "truncate text-left font-black tabular-nums",
                                         /\d|\u2014/.test(k.value) ? "text-lg" : "py-1 text-xs font-bold text-muted",
                                         k.tone === "good" && "text-[#17803D] dark:text-[#5BD38A]",
-                                        k.tone === "loss" && "text-[#E5243B]",
+                                        k.tone === "loss" && "text-[#E5243B] dark:text-red-400",
                                     )}
                                     title={k.value}
                                     data-testid={k.testId}

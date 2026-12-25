@@ -13,7 +13,7 @@ export function MoneyFigure({ amount, className, plain = false }: { amount: numb
                 {whole < 0 && "−"}
                 {Math.abs(whole).toLocaleString("en-US")}
             </span>
-            <span className="font-bold opacity-60 [font-size:max(0.42em,11px)]">{t("offers.bo.iqd")}</span>
+            <span className="font-bold opacity-60 dark:opacity-100 [font-size:max(0.42em,11px)]">{t("offers.bo.iqd")}</span>
         </span>
     );
 }
