@@ -25,7 +25,7 @@ const schema = z.object({
     .array(
       z.object({
         label_i18n: i18nStringOptional,
-        href: z.string().optional(),
+        href: z.string().describe("category").optional(),
         job_icon: z.enum(["drill", "cut", "fasten", "measure", "none"]),
       }),
     )

@@ -98,6 +98,13 @@ const RULE_SETS: readonly RuleSet[] = [
         },
     },
     {
+        // device_stage: how many devices, when none are picked by hand.
+        switchKey: "slide_count",
+        rules: {
+            slide_count: (s) => !Array.isArray(s.product_ids) || s.product_ids.length === 0,
+        },
+    },
+    {
         switchKey: "show_category_links",
         rules: {
             category_links_limit: (s) => s.show_category_links === true,

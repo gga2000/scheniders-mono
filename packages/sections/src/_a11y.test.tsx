@@ -253,6 +253,7 @@ describe("every section, filled in, in every layout", () => {
       if (!seen.has(markup)) {
         seen.add(markup);
         const problems = await violations(container);
+        if (section.anchor && !container.querySelector(`#${section.anchor}`)) problems.push(`a link to #${section.anchor} finds nothing`);
         if (problems.length > 0) found[label] = problems;
       }
       cleanup();

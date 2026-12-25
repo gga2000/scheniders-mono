@@ -71,6 +71,14 @@ describe("isFieldRelevant — layout and bar switches", () => {
     });
 });
 
+describe("isFieldRelevant — device_stage", () => {
+    it("asks how many devices only while none are picked by hand", () => {
+        const stage = ["headline_i18n", "product_ids", "slide_count"];
+        expect(isFieldRelevant("slide_count", { product_ids: [] }, stage)).toBe(true);
+        expect(isFieldRelevant("slide_count", { product_ids: ["p1"] }, stage)).toBe(false);
+    });
+});
+
 describe("isFieldRelevant — a store wearing a look", () => {
     const grid = ["look_id", "card_style", "card_tint", "show_stars", "eyebrow_i18n", "layout", "catalog_controls", "catalog_stock_chip", "low_stock_threshold", "heading_i18n"];
     const header = ["look_id", "wordmark_style", "badge_i18n", "layout", "nav_links"];

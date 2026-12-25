@@ -22,7 +22,7 @@ import {
     isLinkPagePath,
     type LinkTargetKind,
 } from "@/lib/section-field-widgets";
-import { useEditorCustomPages } from "@/lib/editor-link-targets-context";
+import { useEditorCustomPages, useEditorPageAnchors } from "@/lib/editor-link-targets-context";
 import {
     useBuilderAttributes,
     useBuilderCategories,
@@ -512,7 +512,7 @@ export function AttributePickerField(props: {
     );
 }
 
-const TARGET_KINDS: LinkTargetKind[] = ["page", "custom_page", "category", "product", "external"];
+const TARGET_KINDS: LinkTargetKind[] = ["page", "custom_page", "category", "product", "section", "external"];
 
 /** `<select>` sentinel for "a store path the page list does not name". */
 const OTHER_PATH = "__other_path__";
@@ -540,12 +540,15 @@ export function LinkPickerField({
     label,
     value,
     onChange,
+    only,
     locale,
     testId,
 }: {
     label: string;
     value: unknown;
     onChange: (next: unknown) => void;
+    /** The one kind of place the section reads this link for (a part of a setup is a category). */
+    only?: LinkTargetKind;
     locale: LocaleCode;
     testId?: string;
 }): ReactElement {
@@ -554,12 +557,14 @@ export function LinkPickerField({
     const { data: products = [] } = useBuilderProducts();
     const { data: categories = [] } = useBuilderCategories();
     const customPages = useEditorCustomPages();
+    const anchors = useEditorPageAnchors();
 
     // The destination kind is the merchant's choice, held here — not
     // re-derived from the stored href. Pressing "A category" on an empty
     // link must open the category list even though "" still classifies
     // as a page. Nothing is written until a destination is chosen.
-    const [kind, setKind] = useState<LinkTargetKind>(stored.kind);
+    const [chosenKind, setKind] = useState<LinkTargetKind>(stored.kind);
+    const kind = only ?? chosenKind;
     const unlistedPath = (k: LinkTargetKind, v: string) => k === "page" && v !== "" && !isLinkPagePath(v);
     const [otherPath, setOtherPath] = useState(() => unlistedPath(stored.kind, stored.value));
     // The last value this picker wrote. A prop change that is NOT our own
@@ -589,8 +594,11 @@ export function LinkPickerField({
         custom_page: tx(STRINGS.picker.target_custom_page, locale),
         category: tx(STRINGS.picker.target_category, locale),
         product: tx(STRINGS.picker.target_product, locale),
+        section: tx(STRINGS.picker.target_section, locale),
         external: tx(STRINGS.picker.target_external, locale),
     };
+    // A section of the page is a place to go only when the page has one.
+    const kinds = TARGET_KINDS.filter((k) => k !== "section" || anchors.length > 0 || stored.kind === "section");
 
     const pageLabel = (key: string) =>
         tx(
@@ -619,7 +627,13 @@ export function LinkPickerField({
         missing,
     );
 
-    const slugSelect = (k: "custom_page" | "category" | "product", options: LinkOption[], placeholder: string) => (
+    const anchorOptions = withStored(
+        anchors.map((a) => ({ value: a.anchor, label: a.name })),
+        valueFor("section"),
+        tx(STRINGS.picker.section_missing, locale),
+    );
+
+    const slugSelect = (k: "custom_page" | "category" | "product" | "section", options: LinkOption[], placeholder: string) => (
         <select
             data-testid={testId}
             className={FIELD_CLS}
@@ -639,27 +653,29 @@ export function LinkPickerField({
     return (
         <div className="space-y-1.5">
             <Label>{label}</Label>
-            <div className="flex flex-wrap gap-1" role="group" aria-label={tx(STRINGS.picker.link_to, locale)}>
-                {TARGET_KINDS.map((k) => (
-                    <button
-                        key={k}
-                        type="button"
-                        aria-pressed={kind === k}
-                        // Choosing a kind writes nothing: the stored link stays
-                        // until a destination of the new kind is picked, so
-                        // looking at another kind never loses a working link.
-                        onClick={() => setKind(k)}
-                        className={cn(
-                            "rounded-md border px-2 py-1 text-xs",
-                            kind === k
-                                ? "border-foreground bg-foreground text-background"
-                                : "border-border hover:bg-muted",
-                        )}
-                    >
-                        {kindLabel[k]}
-                    </button>
-                ))}
-            </div>
+            {!only && (
+                <div className="flex flex-wrap gap-1" role="group" aria-label={tx(STRINGS.picker.link_to, locale)}>
+                    {kinds.map((k) => (
+                        <button
+                            key={k}
+                            type="button"
+                            aria-pressed={kind === k}
+                            // Choosing a kind writes nothing: the stored link stays
+                            // until a destination of the new kind is picked, so
+                            // looking at another kind never loses a working link.
+                            onClick={() => setKind(k)}
+                            className={cn(
+                                "rounded-md border px-2 py-1 text-xs",
+                                kind === k
+                                    ? "border-foreground bg-foreground text-background"
+                                    : "border-border hover:bg-muted",
+                            )}
+                        >
+                            {kindLabel[k]}
+                        </button>
+                    ))}
+                </div>
+            )}
 
             {kind === "page" && (
                 <>
@@ -711,6 +727,8 @@ export function LinkPickerField({
 
             {kind === "product" && slugSelect("product", productOptions, tx(STRINGS.picker.choose_product, locale))}
 
+            {kind === "section" && slugSelect("section", anchorOptions, tx(STRINGS.picker.choose_section, locale))}
+
             {kind === "external" && (
                 <input
                     data-testid={testId}
@@ -725,7 +743,7 @@ export function LinkPickerField({
 
             {/* Only while the owner is switching to a new kind of target
                 (nothing picked yet) does the old link still apply — say so. */}
-            {href && kind !== stored.kind && (
+            {href && !only && kind !== stored.kind && (
                 <p className="text-[11px] text-muted-foreground">
                     {tx(STRINGS.picker.still_opens, locale)}{" "}
                     <bdi dir="ltr">{href}</bdi>

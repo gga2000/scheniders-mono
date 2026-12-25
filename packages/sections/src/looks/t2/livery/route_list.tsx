@@ -1,7 +1,7 @@
 // =====================================================================
 // Section — route_list
 // =====================================================================
-// The shop's sections written on a big road sign: a name, an arrow and how
+// The shop's categories written on a big road sign: a name, an arrow and how
 // many products are down that way. The count is the shop's own.
 // =====================================================================
 
@@ -82,10 +82,10 @@ function RouteList({ props, ctx }: { props: Props; ctx: SectionRenderContext }) 
 const definition: SectionDefinition<Props> = {
   type: "route_list",
   category: "products",
-  name: { en: "Road sign of sections", ar: "الأقسام على لوحة طريق" },
+  name: { en: "Categories on a road sign", ar: "التصنيفات على لوحة طريق" },
   description: {
-    en: "Your sections in very large type on a road sign, each with its number of products.",
-    ar: "أقسامك بخط كبير على لوحة طريق، ويم كل قسم عدد منتجاته.",
+    en: "Your categories in very large type on a road sign, each with its number of products.",
+    ar: "تصنيفاتك بخط كبير على لوحة طريق، ويم كل تصنيف عدد منتجاته.",
   },
   showsWhen: { en: "Needs 2 categories with products in them.", ar: "يحتاج تصنيفين بيهم منتجات.", at: "categories" },
   thumbnail: "/sections/route_list.svg",

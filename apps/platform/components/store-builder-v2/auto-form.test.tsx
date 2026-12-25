@@ -487,6 +487,23 @@ describe("AutoForm", () => {
         expect(screen.getByTestId("auto-form-root.image_url-url")).toBeTruthy();
     });
 
+    it("takes a photo the merchant uploaded out again, also where the section always has the field", () => {
+        // An upload's address means nothing to a merchant, so its link box
+        // is hidden and could not be emptied.
+        const upload = "https://x.supabase.co/storage/v1/object/public/tenant-assets/t/section-1.jpg";
+        const onChange = vi.fn();
+        render(
+            <AutoForm
+                schema={z.object({ image_url: z.string().describe("image") })}
+                value={{ image_url: upload }}
+                onChange={onChange}
+            />,
+        );
+        expect(screen.queryByTestId("auto-form-root.image_url-url")).toBeNull();
+        fireEvent.click(screen.getByTestId("auto-form-root.image_url-remove"));
+        expect(onChange).toHaveBeenCalledWith({ image_url: "" });
+    });
+
     it("optional field unset shows Set affordance", () => {
         const schema = z.object({
             note: z.string().optional(),

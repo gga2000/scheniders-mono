@@ -28,6 +28,7 @@ import {
     Plus,
     Trash2,
     Upload,
+    X,
 } from "lucide-react";
 import { z } from "zod";
 import type { I18nString, LocaleCode } from "@scheniders/shared";
@@ -310,6 +311,8 @@ export function FieldRenderer(props: FieldRendererProps): ReactElement {
                     label={label}
                     value={value}
                     onChange={pick}
+                    // A link the section follows only to a category offers nothing else.
+                    only={field.kind === "string" && field.hint === "category" ? "category" : undefined}
                     locale={fieldLocale}
                     testId={pickerTestId}
                 />
@@ -786,8 +789,20 @@ export function ImageControl(p: ImageControlProps): ReactElement {
                     data-testid={`${p.testIdBase}-preview`}
                 >
                     {p.value ? (
-                        // eslint-disable-next-line @next/next/no-img-element -- image URL may be on any host a merchant pasted; next/image only serves allowlisted hosts
-                        <img src={p.value} alt={p.label} className="h-full w-full object-cover" />
+                        <>
+                            {/* eslint-disable-next-line @next/next/no-img-element -- image URL may be on any host a merchant pasted; next/image only serves allowlisted hosts */}
+                            <img src={p.value} alt={p.label} className="h-full w-full object-cover" />
+                            <button
+                                type="button"
+                                data-testid={`${p.testIdBase}-remove`}
+                                aria-label={tx(STRINGS.auto_form.remove_image, imageLocale)}
+                                title={tx(STRINGS.auto_form.remove_image, imageLocale)}
+                                onClick={() => (p.onClear ? p.onClear() : p.onChange(""))}
+                                className="absolute end-1 top-1 grid h-6 w-6 place-items-center rounded-full bg-background/90 text-foreground shadow-sm transition-colors hover:bg-background"
+                            >
+                                <X className="h-3.5 w-3.5" aria-hidden="true" />
+                            </button>
+                        </>
                     ) : (
                         <div className="flex h-full w-full items-center justify-center text-muted-foreground">
                             <ImageIcon className="h-4 w-4" aria-hidden="true" />

@@ -27,7 +27,7 @@ const schema = z.object({
   heading_i18n: i18nStringOptional,
   subheading_i18n: i18nStringOptional,
   /** The parts, each a category to pick from; empty = the shop's own categories. */
-  items: z.array(doorSchema).max(8),
+  items: z.array(doorSchema.omit({ image_url: true }).extend({ href: z.string().describe("category").optional() })).max(8),
   cta_label_i18n: i18nStringOptional,
 });
 export type Props = z.infer<typeof schema>;
@@ -84,6 +84,7 @@ function SetupBuilder({ props, ctx }: { props: Props; ctx: SectionRenderContext 
 
 const definition: SectionDefinition<Props> = {
   type: "setup_builder",
+  anchor: "setup",
   category: "conversion",
   name: { en: "Build a setup", ar: "ركّب المجموعة" },
   description: {

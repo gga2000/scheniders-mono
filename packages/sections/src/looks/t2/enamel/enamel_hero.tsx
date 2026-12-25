@@ -2,7 +2,7 @@
 // Section — enamel_hero
 // =====================================================================
 // The shop window under the awning: one photo of the room, the opening line
-// on a big enamel plate hung over its lower edge, and the shop's sections
+// on a big enamel plate hung over its lower edge, and the shop's categories
 // on small plates below. With no photo the plate hangs on a painted wall
 // beside the first product in stock.
 // =====================================================================
@@ -27,8 +27,8 @@ const schema = z.object({
   image_url: z.string().describe("image"),
   cta_label_i18n: i18nStringOptional,
   cta_href: z.string(),
-  /** Sections on plates; empty = the shop's own categories. */
-  items: z.array(doorSchema).max(8),
+  /** The small plates, words alone; empty = the shop's own categories. */
+  items: z.array(doorSchema.omit({ image_url: true })).max(8),
 });
 export type Props = z.infer<typeof schema>;
 
@@ -111,8 +111,8 @@ const definition: SectionDefinition<Props> = {
   category: "hero",
   name: { en: "Shop window with a plate", ar: "واجهة المحل واللوحة" },
   description: {
-    en: "One photo of the room, a big enamel plate with your line, and your sections on small plates.",
-    ar: "صورة للمكان، ولوحة كبيرة عليها جملتك، وأقسامك على لوحات صغيرة.",
+    en: "One photo of the room, a big enamel plate with your line, and your categories on small plates.",
+    ar: "صورة للمكان، ولوحة كبيرة عليها جملتك، وتصنيفاتك على لوحات صغيرة.",
   },
   showsWhen: { en: "Needs a photo of the place, a headline, or a product with a photo.", ar: "يحتاج صورة للمكان، أو جملة، أو منتج عليه صورة." },
   thumbnail: "/sections/enamel_hero.svg",

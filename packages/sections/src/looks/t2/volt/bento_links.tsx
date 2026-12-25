@@ -1,7 +1,7 @@
 // =====================================================================
 // Section — bento_links
 // =====================================================================
-// The shop's sections as one tight block of tiles of different sizes, each
+// The shop's categories as one tight block of tiles of different sizes, each
 // a word and one product coming in from the corner. One tile wears the
 // brand colour. The merchant's own entries, or the live categories.
 // =====================================================================
@@ -105,10 +105,10 @@ function BentoLinks({ props, ctx }: { props: Props; ctx: SectionRenderContext })
 const definition: SectionDefinition<Props> = {
   type: "bento_links",
   category: "products",
-  name: { en: "Section tiles, mixed sizes", ar: "مربعات الأقسام بأحجام مختلفة" },
+  name: { en: "Category tiles, mixed sizes", ar: "مربعات التصنيفات بأحجام مختلفة" },
   description: {
-    en: "The shop's sections as tiles of different sizes, each with a product photo.",
-    ar: "أقسام المتجر كمربعات بأحجام مختلفة، وبكل واحد صورة منتج.",
+    en: "The shop's categories as tiles of different sizes, each with a product photo.",
+    ar: "تصنيفات متجرك كمربعات بأحجام مختلفة، وبكل واحد صورة منتج.",
   },
   showsWhen: { en: "Needs 2 categories with products in them.", ar: "يحتاج تصنيفين بيهم منتجات.", at: "categories" },
   thumbnail: "/sections/bento_links.svg",

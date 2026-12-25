@@ -159,6 +159,9 @@ export interface SectionDefinition<Props> {
   description: { en: string; ar?: string };
   /** What the section must have before it draws anything (SectionNeeds). */
   showsWhen?: SectionNeeds;
+  /** The id of the element the section draws, for a link on the same page
+   *  that goes to it («#menu»). Tested in `_a11y.test.tsx`. */
+  anchor?: string;
   /** Path to a 320x200 SVG preview shown in the editor sidebar. */
   thumbnail: string;
   /** Pages this section is allowed to be placed on. */

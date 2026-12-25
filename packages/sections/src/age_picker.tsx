@@ -52,6 +52,7 @@ function AgePickerRender({ props, ctx }: { props: Props; ctx: SectionRenderConte
 
 const definition: SectionDefinition<Props> = {
   type: "age_picker",
+  anchor: "age",
   category: "products",
   name: { en: "Age picker", ar: "اختيار العمر" },
   description: {

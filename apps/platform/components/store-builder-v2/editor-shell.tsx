@@ -1807,7 +1807,7 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
         return (
             <EditorLocaleProvider value={builder.active_locale}>
             <EditorModeProvider value={editorModeCtx}>
-            <EditorLinkTargetsProvider customPages={builder.config.custom_pages}>
+            <EditorLinkTargetsProvider customPages={builder.config.custom_pages} sections={selected_slot ? undefined : activeSections} locale={builder.active_locale}>
             <EditorStoreLocalesProvider
                 defaultLocale={builder.config.default_locale}
                 enabledLocales={builder.config.enabled_locales}
@@ -1991,7 +1991,7 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
     return (
         <EditorLocaleProvider value={builder.active_locale}>
         <EditorModeProvider value={editorModeCtx}>
-        <EditorLinkTargetsProvider customPages={builder.config.custom_pages}>
+        <EditorLinkTargetsProvider customPages={builder.config.custom_pages} sections={selected_slot ? undefined : activeSections} locale={builder.active_locale}>
             <EditorStoreLocalesProvider
                 defaultLocale={builder.config.default_locale}
                 enabledLocales={builder.config.enabled_locales}
