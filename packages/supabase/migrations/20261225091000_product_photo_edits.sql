@@ -17,7 +17,7 @@
 --                  dismissed  not wanted, or another try was kept. Its file may
 --                             be deleted.
 --
--- A shop keeps 5 photos free, once, then pays 250 IQD from its wallet for
+-- A shop keeps 5 photos free, once, then pays 100 IQD from its wallet for
 -- each one it keeps, once, the first time it is used. All numbers are in
 -- photo_edit_rules. Months and days are Baghdad's.
 --
@@ -104,7 +104,7 @@ SET search_path TO 'public', 'pg_temp'
 AS $function$
     SELECT 5,
            CASE WHEN EXISTS (SELECT 1 FROM public.tenants t WHERE t.id = p_tenant AND t.plan = 'internal')
-                THEN 0 ELSE 250 END,
+                THEN 0 ELSE 100 END,
            3,
            CASE WHEN EXISTS (SELECT 1 FROM public.tenants t WHERE t.id = p_tenant AND t.plan = 'internal')
                 THEN 90 ELSE 15 END,

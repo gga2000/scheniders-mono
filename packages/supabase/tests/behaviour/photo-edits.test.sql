@@ -7,7 +7,7 @@
 --   the same tap sent twice runs once;
 --   three photos for one original, until one is kept or the month ends; a run
 --   that failed, or gave no answer in 10 minutes, is not one of them;
---   the first 5 kept photos of a shop are free, then 250 IQD each, once, when first used;
+--   the first 5 kept photos of a shop are free, then 100 IQD each, once, when first used;
 --   a refused charge changes nothing; the demo store is never served;
 --   a kept photo goes where the original is, and the original comes back;
 --   another shop's product, photo or try is never touched;
@@ -601,7 +601,7 @@ BEGIN
 END $$;
 
 -- -----------------------------------------------------------------------------
--- 9. Five free, then 250 IQD, once.
+-- 9. Five free, then 100 IQD, once.
 -- -----------------------------------------------------------------------------
 
 DO $$
@@ -612,7 +612,7 @@ DECLARE
     v_paid uuid;
     v_tx public.wallet_transactions;
 BEGIN
-    PERFORM pg_temp.check(public.photo_edit_allowance(v_a) = '{"free_left": 5, "fee_iqd": 250, "tries_each": 3}', 'allowance: a new shop');
+    PERFORM pg_temp.check(public.photo_edit_allowance(v_a) = '{"free_left": 5, "fee_iqd": 100, "tries_each": 3}', 'allowance: a new shop');
     -- Given once: a new month brings no new ones.
     PERFORM pg_temp.earlier(v_a, 4, 'kept', now() - interval '70 days');
     PERFORM pg_temp.check((public.photo_edit_allowance(v_a) ->> 'free_left')::integer = 1, 'allowance: those of long ago count');
@@ -621,19 +621,19 @@ BEGIN
     v_paid := pg_temp.made(v_a, v_p, 'w-main', 'w-ai');
     PERFORM pg_temp.check(pg_temp.balance(v_a) = 1000, 'fee: making photos costs nothing');
     PERFORM pg_temp.check(public.keep_photo_edit(v_a, v_free) = '{"ok": true, "fee_iqd": 0, "free_left": 0, "drop": []}', 'fee: the fifth is free');
-    PERFORM pg_temp.check(public.keep_photo_edit(v_a, v_paid) = '{"ok": true, "fee_iqd": 250, "free_left": 0, "drop": []}', 'fee: the next one costs 250');
-    PERFORM pg_temp.check(pg_temp.balance(v_a) = 750 AND (pg_temp.edit(v_paid)).fee_iqd = 250, 'fee: taken from the wallet and written on the try');
+    PERFORM pg_temp.check(public.keep_photo_edit(v_a, v_paid) = '{"ok": true, "fee_iqd": 100, "free_left": 0, "drop": []}', 'fee: the next one costs 100');
+    PERFORM pg_temp.check(pg_temp.balance(v_a) = 900 AND (pg_temp.edit(v_paid)).fee_iqd = 100, 'fee: taken from the wallet and written on the try');
     SELECT * INTO v_tx FROM public.wallet_transactions WHERE tenant_id = v_a;
     PERFORM pg_temp.check((v_tx.type, v_tx.amount_iqd, v_tx.balance_after_iqd, v_tx.description, v_tx.reference_id)
-                          = ('charge', -250, 750, 'AI product photo', 'photo_edit:' || v_paid), 'fee: one line in the ledger, for this photo');
+                          = ('charge', -100, 900, 'AI product photo', 'photo_edit:' || v_paid), 'fee: one line in the ledger, for this photo');
 
     -- Once, ever: the same tap again, and going back and forth.
     PERFORM pg_temp.check((public.keep_photo_edit(v_a, v_paid) ->> 'fee_iqd')::integer = 0, 'once: the same tap again');
     PERFORM public.restore_photo_edit(v_a, v_paid);
     PERFORM pg_temp.check(public.keep_photo_edit(v_a, v_paid) = '{"ok": true, "fee_iqd": 0, "free_left": 0, "drop": []}', 'once: used again after the original');
-    PERFORM pg_temp.check(pg_temp.balance(v_a) = 750 AND (pg_temp.edit(v_paid)).fee_iqd = 250
+    PERFORM pg_temp.check(pg_temp.balance(v_a) = 900 AND (pg_temp.edit(v_paid)).fee_iqd = 100
                           AND (SELECT count(*) FROM public.wallet_transactions WHERE tenant_id = v_a) = 1, 'once: one charge for the photo');
-    PERFORM pg_temp.check(pg_temp.error_of(format('SELECT public.charge_wallet_core(%L, 250, ''AI product photo'', %L)', v_a, 'photo_edit:' || v_paid)) = '23505',
+    PERFORM pg_temp.check(pg_temp.error_of(format('SELECT public.charge_wallet_core(%L, 100, ''AI product photo'', %L)', v_a, 'photo_edit:' || v_paid)) = '23505',
         'once: the ledger itself refuses a second charge');
 END $$;
 
@@ -654,8 +654,8 @@ BEGIN
     PERFORM pg_temp.check(pg_temp.photos(v_p) = 'x-main' AND (pg_temp.edit(v_id)).status = 'ready' AND (pg_temp.edit(v_id)).kept_at IS NULL
                           AND (pg_temp.edit(v_other)).status = 'ready' AND pg_temp.balance(v_poor) = -9950
                           AND NOT EXISTS (SELECT 1 FROM public.wallet_transactions WHERE tenant_id = v_poor), 'wallet: a refusal changes nothing');
-    UPDATE public.wallet SET balance_iqd = -9750 WHERE tenant_id = v_poor;
-    PERFORM pg_temp.check((public.keep_photo_edit(v_poor, v_id) ->> 'fee_iqd')::integer = 250 AND pg_temp.balance(v_poor) = -10000, 'wallet: the same photo goes through once there is room');
+    UPDATE public.wallet SET balance_iqd = -9900 WHERE tenant_id = v_poor;
+    PERFORM pg_temp.check((public.keep_photo_edit(v_poor, v_id) ->> 'fee_iqd')::integer = 100 AND pg_temp.balance(v_poor) = -10000, 'wallet: the same photo goes through once there is room');
 
     DELETE FROM public.wallet WHERE tenant_id = v_none;
     PERFORM pg_temp.earlier(v_none, 5, 'kept', now());
@@ -701,7 +701,7 @@ BEGIN
     PERFORM pg_temp.check(pg_temp.start(v_a, v_p, 'c-3') = pg_temp.no('free'), 'free: and no fourth');
 
     -- Once a shop paid for one, it is counted by the month: 14 made, of 15, three and three.
-    PERFORM pg_temp.earlier(v_a, 1, 'kept', now() - interval '10 days', 250);
+    PERFORM pg_temp.earlier(v_a, 1, 'kept', now() - interval '10 days', 100);
     PERFORM pg_temp.earlier(v_a, 6, 'dismissed', now() - interval '10 days');
     PERFORM pg_temp.check((pg_temp.start(v_a, v_p, 'c-2') ->> 'run')::boolean, 'month: the 21st runs, last month''s do not count');
     PERFORM pg_temp.check(pg_temp.start(v_a, v_p, 'c-3') = pg_temp.no('month'), 'month: the 22nd does not');
@@ -817,11 +817,11 @@ DECLARE
 BEGIN
     v_said := pg_temp.race(format(v_keep, v_a, (SELECT id FROM race_case WHERE name = 'main')),
                            format(v_keep, v_a, (SELECT id FROM race_case WHERE name = 'side')));
-    PERFORM pg_temp.check((v_said[1] ->> 'fee_iqd')::integer = 0 AND (v_said[2] ->> 'fee_iqd')::integer = 250, 'race: one free place, the other photo pays');
+    PERFORM pg_temp.check((v_said[1] ->> 'fee_iqd')::integer = 0 AND (v_said[2] ->> 'fee_iqd')::integer = 100, 'race: one free place, the other photo pays');
     v_said := pg_temp.race(format(v_keep, v_a, (SELECT id FROM race_case WHERE name = 'again')),
                            format(v_keep, v_a, (SELECT id FROM race_case WHERE name = 'again')));
-    PERFORM pg_temp.check((v_said[1] ->> 'fee_iqd')::integer = 250 AND v_said[2] = '{"ok": true, "fee_iqd": 0, "free_left": 0, "drop": []}', 'race: a double tap pays once');
-    PERFORM pg_temp.check(pg_temp.balance(v_a) = 500, 'race: two photos paid for, no more');
+    PERFORM pg_temp.check((v_said[1] ->> 'fee_iqd')::integer = 100 AND v_said[2] = '{"ok": true, "fee_iqd": 0, "free_left": 0, "drop": []}', 'race: a double tap pays once');
+    PERFORM pg_temp.check(pg_temp.balance(v_a) = 800, 'race: two photos paid for, no more');
     PERFORM pg_temp.check(pg_temp.photos(v_p) = 'z-ai-main z-ai-side z-ai-back', 'race: each photo once');
 
     -- The product page swaps this photo with the main one, strip row first (swap_product_main_photo).
