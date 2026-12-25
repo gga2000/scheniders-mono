@@ -106,11 +106,8 @@ export function LinkedPeopleSection({ phone }: LinkedPeopleSectionProps) {
                             const isLast = i === links.length - 1;
 
                             return (
-                                <motion.div
+                                <div
                                     key={link.id}
-                                    initial={{ opacity: 0, y: 8 }}
-                                    animate={{ opacity: 1, y: 0 }}
-                                    transition={{ delay: i * 0.06, duration: 0.3, ease: "easeOut" }}
                                     className={cn(
                                         "flex items-center gap-3 py-3",
                                         !isLast && "border-b border-(--card-border)"
@@ -152,7 +149,7 @@ export function LinkedPeopleSection({ phone }: LinkedPeopleSectionProps) {
                                             <X className="w-4 h-4" />
                                         </button>
                                     )}
-                                </motion.div>
+                                </div>
                             );
                         })}
                     </motion.div>

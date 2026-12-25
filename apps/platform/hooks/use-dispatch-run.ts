@@ -48,8 +48,8 @@ async function splitByStatusNow(orders: Order[]): Promise<{ ready: Order[]; left
 
 interface DispatchRunOptions {
     printing: Printing;
-    /** Reports partial failures itself; `count` is how many orders actually moved. */
-    bulkUpdateStatus: (ids: string[], status: Order["status"]) => Promise<{ count: number }>;
+    /** Reports partial failures itself; `count` and `succeededIds` are the orders that actually moved. */
+    bulkUpdateStatus: (ids: string[], status: Order["status"]) => Promise<{ count: number; succeededIds: string[] }>;
     /** The tenant's Prime API link; without one the run downloads the Prime Excel file. */
     prime: Pick<ReturnType<typeof usePrimeLink>, "connected" | "send">;
     /** What this shop's labels carry beyond the order (see useLabelBrand). */
@@ -247,10 +247,15 @@ export function useDispatchRun({ printing, bulkUpdateStatus, prime, labelBrand, 
      * during it must stay cancelled. The run is saved after the move
      * because saving bumps each order's version. Returns true when done.
      *
+     * `onMoved` gets the orders that really went out: a run can leave some behind.
+     *
      * "Download files" (`moveToTransit` off) creates nothing at Prime: the
      * orders stay on the desk, so the Excel file stands in for the API.
      */
-    const ship = async (orders: Order[], { moveToTransit }: { moveToTransit: boolean }): Promise<boolean> => {
+    const ship = async (
+        orders: Order[],
+        { moveToTransit, onMoved }: { moveToTransit: boolean; onMoved?: (ids: string[]) => void },
+    ): Promise<boolean> => {
         if (orders.length === 0 || !checkPrintable(orders)) return false;
         setShipping(true);
         setPrimeProgress(null);
@@ -279,7 +284,11 @@ export function useDispatchRun({ printing, bulkUpdateStatus, prime, labelBrand, 
                 if (!before) return false;
                 reportLeftOut(before.leftOut);
                 for (const { order } of before.leftOut) refused.add(order.id);
-                if (before.ready.length > 0) moved = (await bulkUpdateStatus(before.ready.map((o) => o.id), "in_transit")).count;
+                if (before.ready.length > 0) {
+                    const move = await bulkUpdateStatus(before.ready.map((o) => o.id), "in_transit");
+                    moved = move.count;
+                    onMoved?.(move.succeededIds);
+                }
             }
             const shipped = run.filter((o) => !refused.has(o.id));
             if (shipped.length === 0) return true;

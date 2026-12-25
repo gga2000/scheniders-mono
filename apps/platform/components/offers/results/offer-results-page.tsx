@@ -7,10 +7,11 @@ import { useLanguage } from "@/hooks/use-language";
 import { useBuilderOffers, useProductGroups } from "@/hooks/use-offer-builder";
 import { useOfferResults } from "@/hooks/use-offer-results";
 import { useOfferBumps, useOfferDeals } from "@/hooks/use-offers";
-import { RESULT_PERIODS, dayBars, resultRows, type ResultPeriod } from "@/lib/offers/offer-results";
+import { RESULT_PERIODS, bestRow, dayBars, resultRows, type ResultPeriod } from "@/lib/offers/offer-results";
 import { groupBumps } from "@/lib/offers/offers-view";
 import { cn } from "@/lib/utils";
 import { CARD, PRIMARY_BTN, QUIET_BTN } from "../offers-ui";
+import { BestOffer } from "./best-offer";
 import { ResultDrawer } from "./result-drawer";
 import { ResultsCompare } from "./results-compare";
 import { ResultsHero } from "./results-hero";
@@ -43,6 +44,7 @@ export function OfferResultsPage() {
         () => (results.data && offers.data && deals.data && bumps.data ? resultRows(results.data, { offers: offers.data, deals: deals.data, bumps: groupBumps(bumps.data) }, now) : null),
         [results.data, offers.data, deals.data, bumps.data, now],
     );
+    const best = rows ? bestRow(rows) : null;
     const opened = rows?.find((r) => r.key === openKey);
     const bars = results.data ? dayBars(results.data.daily.map((d) => ({ day: d.day, orders: d.with })), period, now) : [];
 
@@ -62,7 +64,7 @@ export function OfferResultsPage() {
                         </div>
                     </div>
                     <div className="flex flex-wrap items-center gap-3">
-                        <div className="inline-flex h-12 items-center gap-1 rounded-2xl border border-[var(--card-border)] bg-[var(--card-bg)] p-1" role="group" aria-label={t("offers.res.period")}>
+                        <div className="inline-flex h-12 items-center gap-1 rounded-2xl border border-[var(--card-border)] bg-[var(--card-bg)] p-1 [--pick-bg:var(--ink)] dark:[--pick-bg:#EFFF00] [--pick-radius:12px]" role="group" data-slide-pick="" aria-label={t("offers.res.period")}>
                             {RESULT_PERIODS.map((p) => (
                                 <button
                                     key={p}
@@ -95,7 +97,7 @@ export function OfferResultsPage() {
                     </div>
                 ) : !rows || !results.data ? (
                     <div className="flex flex-col gap-6" aria-busy="true">
-                        <div className={cn(CARD, "h-[220px] animate-pulse")} />
+                        <div className={cn(CARD, "h-[300px] animate-pulse")} />
                         <div className={cn(CARD, "h-[180px] animate-pulse")} />
                         <div className={cn(CARD, "h-[320px] animate-pulse")} />
                     </div>
@@ -113,9 +115,14 @@ export function OfferResultsPage() {
                     </div>
                 ) : (
                     <div className={cn("flex flex-col gap-7 transition-opacity", results.isPlaceholderData && "opacity-50")} aria-busy={results.isPlaceholderData}>
-                        <ResultsHero group={results.data.groups.with} bars={bars} weekly={period === 365} />
+                        <ResultsHero
+                            group={results.data.groups.with}
+                            bars={bars}
+                            weekly={period === 365}
+                            best={best && <BestOffer row={best} face={faceOf(best)} onOpen={() => setOpenKey(best.key)} />}
+                        />
                         {results.data.groups.with.orders > 0 && <ResultsCompare groups={results.data.groups} seesCost={results.data.can_see_cost} />}
-                        <ResultsTable rows={rows} faceOf={faceOf} seesCost={results.data.can_see_cost} onOpen={(r) => setOpenKey(r.key)} />
+                        <ResultsTable rows={rows} bestKey={best?.key ?? null} faceOf={faceOf} seesCost={results.data.can_see_cost} onOpen={(r) => setOpenKey(r.key)} />
                     </div>
                 )}
             </div>

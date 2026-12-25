@@ -1,7 +1,8 @@
 "use client";
 
+import { RollingNumber } from "@scheniders/ui/rolling-number";
 import { ThumbImg } from "@scheniders/ui/thumb-img";
-import { useState, useEffect, useRef } from "react";
+import { useState } from "react";
 import {
     CheckCircle, Settings, TrendingDown, AlertCircle, Star,
     Calendar, X, TriangleAlert, History, EyeOff, ChevronDown,
@@ -33,47 +34,6 @@ function fmtDate(d: string | null | undefined, fmt: string, locale: Locale | und
 function daysInclusive(start: string, end: string): number {
     const days = differenceInCalendarDays(new Date(`${end}T00:00:00`), new Date(`${start}T00:00:00`)) + 1;
     return Number.isNaN(days) ? 0 : days;
-}
-
-/**
- * Eased count-up for the hero amount. Animates 0→value on first mount and, when the
- * value later changes, continues smoothly from the *currently displayed* number (not
- * the last committed target) so an interrupting refresh never snaps backward. Honors
- * prefers-reduced-motion by snapping straight to the value.
- */
-function useCountUp(target: number, durationMs = 550) {
-    const reduce = useReducedMotion();
-    const [value, setValue] = useState(reduce ? target : 0);
-    const valueRef = useRef(value);
-    useEffect(() => {
-        const from = valueRef.current;
-        const to = target;
-        let raf = 0;
-        // Snap (reduced-motion, or value unchanged): defer through rAF so we never setState
-        // synchronously inside the effect body.
-        if (reduce || from === to) {
-            valueRef.current = to;
-            raf = requestAnimationFrame(() => setValue(to));
-            return () => cancelAnimationFrame(raf);
-        }
-        const start = performance.now();
-        const tick = (now: number) => {
-            const t = Math.min(1, (now - start) / durationMs);
-            const eased = 1 - Math.pow(1 - t, 3); // easeOutCubic
-            const v = from + (to - from) * eased;
-            valueRef.current = v;
-            setValue(v);
-            if (t < 1) {
-                raf = requestAnimationFrame(tick);
-            } else {
-                valueRef.current = to;
-                setValue(to);
-            }
-        };
-        raf = requestAnimationFrame(tick);
-        return () => cancelAnimationFrame(raf);
-    }, [target, reduce, durationMs]);
-    return value;
 }
 
 // ─── Avatar ──────────────────────────────────────────────────────────────────
@@ -262,8 +222,6 @@ export function EmployeePayrollCard({
     const rawNet = preDeductions - totalDeductions;
     const overDeducted = rawNet < -0.5;
 
-    // Hero count-up
-    const animatedNet = useCountUp(calculation.netSalary);
 
     // Trend vs last payout (#25) — normalized to a PER-DAY rate so a short "since last
     // payroll" window doesn't read as a crash against a full prior period.
@@ -670,7 +628,7 @@ export function EmployeePayrollCard({
                                     <div className="min-w-0">
                                         <p className="text-[10px] font-semibold uppercase tracking-wider text-muted">{t("payroll.line.netPayable")}</p>
                                         <p className="text-[26px] font-bold text-foreground tabular-nums tracking-tight leading-none mt-1">
-                                            {formatIqdNumber(animatedNet)}
+                                            <RollingNumber from={0} value={calculation.netSalary} format={formatIqdNumber} />
                                             <span className="text-sm font-medium text-muted ml-1">{iqd}</span>
                                         </p>
                                         {overDeducted && (

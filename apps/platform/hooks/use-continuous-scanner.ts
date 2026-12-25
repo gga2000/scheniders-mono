@@ -11,9 +11,24 @@ export type ContinuousScannerError =
     | "decode-error"
     | null;
 
+/** The kinds of code a page reads. Fewer kinds read faster and misread less. */
+export type CodeKind = "labels" | "products";
+
+/** By the names BarcodeDetector gives them. */
+const CODE_FORMATS: Record<CodeKind, readonly string[]> = {
+    // Fermi's own printed labels.
+    labels: ["qr_code", "code_128"],
+    // The bars on a box, and the ones Fermi prints for a product.
+    products: ["ean_13", "ean_8", "upc_a", "upc_e", "code_128", "code_39"],
+};
+
 interface Options {
     onScan: (value: string) => void;
     enabled?: boolean;
+    /** Default: Fermi's printed labels. */
+    codes?: CodeKind;
+    /** The picture to ask the camera for, when the page also takes photos. Default: the browser's choice. */
+    picture?: { width: number; height: number };
 }
 
 interface Return {
@@ -27,16 +42,16 @@ interface Return {
 }
 
 /**
- * Continuous, fast barcode/QR scanner for the returns phone page.
+ * Continuous, fast barcode/QR scanner for the phone pages (returns, packing, product photos).
  *
  * - Prefers the native BarcodeDetector API (instant, GPU-accelerated) when
- *   available (Chromium/Android). Falls back to ZXing restricted to QR +
- *   CODE_128 (no TRY_HARDER) on browsers without it (e.g. iOS Safari).
+ *   available (Chromium/Android). Falls back to ZXing restricted to the same
+ *   kinds of code (no TRY_HARDER) on browsers without it (e.g. iOS Safari).
  * - Never stops after a hit — it keeps scanning so a whole pile of packages
  *   can be run through in one sweep. De-duping of repeated reads is the
  *   caller's job (debounce in the page).
  */
-export function useContinuousScanner({ onScan, enabled = true }: Options): Return {
+export function useContinuousScanner({ onScan, enabled = true, codes = "labels", picture }: Options): Return {
     const videoRef = useRef<HTMLVideoElement | null>(null);
     const [status, setStatus] = useState<ContinuousScannerStatus>("idle");
     const [errorType, setErrorType] = useState<ContinuousScannerError>(null);
@@ -61,6 +76,8 @@ export function useContinuousScanner({ onScan, enabled = true }: Options): Retur
         if (videoRef.current) { try { videoRef.current.srcObject = null; } catch { /* ignore */ } }
     }, []);
 
+    const width = picture?.width;
+    const height = picture?.height;
     const start = useCallback(async () => {
         stoppedRef.current = false;
         setStatus("requesting");
@@ -71,7 +88,7 @@ export function useContinuousScanner({ onScan, enabled = true }: Options): Retur
 
         try {
             const stream = await navigator.mediaDevices.getUserMedia({
-                video: { facingMode: { ideal: "environment" } },
+                video: { facingMode: { ideal: "environment" }, ...(width && height ? { width: { ideal: width }, height: { ideal: height } } : {}) },
                 audio: false,
             });
             if (stoppedRef.current) { stream.getTracks().forEach((t) => t.stop()); return; }
@@ -93,7 +110,7 @@ export function useContinuousScanner({ onScan, enabled = true }: Options): Retur
                     const getFormats = (BD as unknown as { getSupportedFormats?: () => Promise<string[]> }).getSupportedFormats;
                     if (getFormats) supported = await getFormats();
                 } catch { /* ignore */ }
-                const want = ["qr_code", "code_128"].filter((f) => supported.length === 0 || supported.includes(f));
+                const want = CODE_FORMATS[codes].filter((f) => supported.length === 0 || supported.includes(f));
                 const detector = new BD(want.length ? { formats: want } : undefined);
                 const tick = async () => {
                     if (stoppedRef.current || !videoRef.current) return;
@@ -107,11 +124,11 @@ export function useContinuousScanner({ onScan, enabled = true }: Options): Retur
                 return;
             }
 
-            // Fallback: ZXing restricted to QR + CODE_128
+            // Fallback: ZXing, reading the same kinds
             const { BrowserMultiFormatReader } = await import("@zxing/browser");
             const { DecodeHintType, BarcodeFormat } = await import("@zxing/library");
             const hints = new Map();
-            hints.set(DecodeHintType.POSSIBLE_FORMATS, [BarcodeFormat.QR_CODE, BarcodeFormat.CODE_128]);
+            hints.set(DecodeHintType.POSSIBLE_FORMATS, CODE_FORMATS[codes].map((format) => BarcodeFormat[format.toUpperCase() as keyof typeof BarcodeFormat]));
             const reader = new BrowserMultiFormatReader(hints);
             const controls = await reader.decodeFromStream(stream, videoRef.current, (result) => {
                 if (result && !stoppedRef.current) onScanRef.current(result.getText());
@@ -126,7 +143,7 @@ export function useContinuousScanner({ onScan, enabled = true }: Options): Retur
             else setErrorType("decode-error");
             setStatus("error");
         }
-    }, []);
+    }, [codes, width, height]);
 
     useEffect(() => {
         if (enabled) start();

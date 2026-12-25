@@ -28,20 +28,20 @@ describe("the streak", () => {
 describe("where the merchant stands", () => {
     const opened = { event: "basics_done", created_at: "2026-12-23T10:00:00Z" };
 
-    it("starts with the shop opened and the first order next", () => {
+    it("starts with the shop opened and the ring next", () => {
         const v = view({}, [opened], "2026-12-24");
-        expect(v).toMatchObject({ doneCount: 1, next: "order", doneToday: false, streak: 1 });
+        expect(v).toMatchObject({ doneCount: 1, next: "ring", doneToday: false, streak: 1 });
     });
 
     it("counts a step the shop shows but the record doesn't hold yet as today's", () => {
-        const v = view({ order: true }, [opened], "2026-12-24");
-        expect(v).toMatchObject({ doneCount: 2, next: "products", doneToday: true, streak: 2 });
+        const v = view({ ring: true }, [opened], "2026-12-24");
+        expect(v).toMatchObject({ doneCount: 2, next: "order", doneToday: true, streak: 2 });
     });
 
     it("keeps a recorded step done after the shop changes, and skips one done early", () => {
         const v = view({}, [opened, { event: "day_products_done", created_at: "2026-12-23T11:00:00Z" }], "2026-12-24");
         expect(v.steps.find((s) => s.id === "products")?.done).toBe(true);
-        expect(v.next).toBe("order");
+        expect(v.next).toBe("ring");
     });
 
     it("has nothing next once all seven are done", () => {

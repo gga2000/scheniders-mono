@@ -351,25 +351,23 @@ describe("SectionEditPanel — policy page review card", () => {
 
     it("says the shipping page states the platform's fees while the shop set none, and claims no more", () => {
         const onChange = renderOn("policy_shipping", policy({ heading_i18n: {}, body_md_i18n: {} }));
-        // Both terms the page states there, as the checkout applies them:
-        // the fee, and free delivery from the threshold.
+        // The term the page states there, as the checkout applies it.
         const note = screen.getByTestId("policy-review-default-fees").textContent ?? "";
-        expect(note).toContain("delivery costs 5,000 IQD, and it is free on orders of 75,000 IQD or more");
+        expect(note).toContain("delivery costs 5,000 IQD.");
         fireEvent.click(screen.getByTestId("policy-review-write-own"));
         const body = (onChange.mock.calls[0][0] as SectionInstance).base.body_md_i18n as Record<string, string>;
-        expect(body.en).toContain("Delivery costs 5,000 IQD to every governorate, and it is free when your order comes to 75,000 IQD or more.");
+        expect(body.en).toContain("Delivery costs 5,000 IQD to every governorate");
         // The page also promises delivery everywhere and a confirmation,
         // which no setting holds: the card never says it promises only
         // what the merchant set.
         expect(screen.getByTestId("policy-review-card").textContent).not.toMatch(/promises nothing/);
     });
 
-    it("names both platform terms in Arabic and Kurdish too", () => {
+    it("names the platform fee in Arabic and Kurdish too", () => {
         for (const locale of ["ar", "ku"] as const) {
             renderOn("policy_shipping", policy({ heading_i18n: {}, body_md_i18n: {} }), vi.fn(), facts, locale);
             const note = screen.getByTestId("policy-review-default-fees").textContent ?? "";
             expect(note).toContain("5,000 د.ع");
-            expect(note).toContain("75,000 د.ع");
             expect(note).not.toMatch(/[{}]/);
             cleanup();
         }
