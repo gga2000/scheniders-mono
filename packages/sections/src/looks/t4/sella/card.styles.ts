@@ -16,3 +16,12 @@ export const SELLA_CARD_CSS = `
 .t4m-gone .t4m-shot img{opacity:.45}
 @media (prefers-reduced-motion:reduce){.t4m-shot img{transition:none}}
 `;
+
+/** A card with no other beside it lies across: its photo, and its words next
+ *  to it. `row` is what holds the one card. */
+export const sellaAcross = (row: string) => `
+${row} .t4m-card{display:grid;grid-template:minmax(0,1fr) auto/minmax(0,1fr) minmax(0,1fr);column-gap:clamp(1rem,3vw,2.5rem);align-items:end}
+${row} .t4m-shot{grid-row:1/3}
+${row} .t4m-card h3{margin:0;font-size:clamp(1.25rem,3.4vw,2.25rem);font-weight:700}
+${row} .t4m-price{font-size:min(9cqw,3.25rem)}
+`;

@@ -15,3 +15,13 @@ export const DAFTAR_CARD_CSS = `
 .t4n-gone .t4n-shot img{opacity:.45}
 @media (prefers-reduced-motion:reduce){.t4n-shot img{transition:none}}
 `;
+
+/** A card with no other beside it lies across: its photo, and its words next
+ *  to it. `row` is what holds the one card. */
+export const daftarAcross = (row: string) => `
+${row} .t4n-card{display:grid;grid-template:minmax(0,1fr) auto auto/minmax(0,1.1fr) minmax(0,1fr);column-gap:clamp(1.1rem,3vw,2.5rem)}
+${row} .t4n-shot{grid-row:1/4}
+${row} .t4n-card h3{align-self:end;margin:0;font-size:clamp(1.2rem,3.4vw,2.25rem);font-weight:700;white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3}
+${row} .t4n-price{font-size:min(8cqw,3rem)}
+${row} .t4n-act{position:relative;inset:auto;justify-self:start;margin-top:.5rem}
+`;

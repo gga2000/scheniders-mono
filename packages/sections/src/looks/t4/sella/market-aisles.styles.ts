@@ -1,12 +1,15 @@
+import { LONE_CHILD } from "../shell/base.styles";
 import { titleSize } from "../shell/title-size";
+import { sellaAcross } from "./card.styles";
 
 // On a phone a room's photo fades into the room's own colour at its foot, so
 // the colour is one piece. On a computer one wide photo is the whole room:
 // its goods on the far side, the name and the products on its empty wall. A
 // room with no wide photo fades the tall one in from its lit side. A plain
 // wall with only a product or two has them large beside its name, or most of
-// a wide screen would be empty.
+// a wide screen would be empty. On a phone a room's only product lies across.
 const FEW = ".t4ai-plain .t4ai-goods:not(:has(.t4ai-row>:nth-child(3)))";
+const LONE = `.t4ai-photo+.t4ai-goods .t4ai-row${LONE_CHILD}`;
 
 export const AISLES_CSS = `
 .t4ai-room{--tone:var(--bk-accent);--fg:var(--bk-ink);position:relative;display:flex;flex-direction:column;overflow:clip;border-radius:2.25rem 2.25rem 0 0;margin-top:-2.25rem;background:var(--tone);color:var(--fg);padding-bottom:3.5rem}
@@ -24,6 +27,7 @@ export const AISLES_CSS = `
 .t4ai-row .t4m-card h3 a{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 .t4ai-plain .t4ai-name{position:static;padding-bottom:1.25rem}
 .t4ai-plain .t4ai-row>*{flex-basis:62vw;max-width:17rem}
+@media (max-width:899.98px){${LONE}>*{flex:1 1 auto;max-width:none}${sellaAcross(LONE)}}
 @media (min-height:38rem){.t4ai-room{position:sticky;top:0;min-height:100svh}.t4ai-plain{justify-content:center}}
 @media (min-width:900px){
 .t4ai-room{display:grid;grid-template-columns:1fr 1fr;align-items:center;padding:0;min-height:min(100svh,56rem);border-radius:3rem 3rem 0 0;margin-top:-3rem}

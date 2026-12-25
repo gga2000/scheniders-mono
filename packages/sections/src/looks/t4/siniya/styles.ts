@@ -1,3 +1,4 @@
+import { LONE_CHILD } from "../shell/base.styles";
 import { titleSize } from "../shell/title-size";
 
 // «صينية»: everything round, everything big. Plum syrup runs down from the
@@ -60,6 +61,7 @@ export const SINIYA_CSS = `
 .t4s-heading :is(h1,h2){font-family:var(--bk-font-display);font-weight:800;font-size:${titleSize("clamp(3rem,14vw,6.5rem)", "91vw")};line-height:1.08;text-wrap:balance}
 .t4s-heading p{margin-top:.6rem;font-size:1.0625rem;line-height:1.75;max-width:32rem;margin-inline:auto}
 @media (min-width:900px){.t4s-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:4rem 2.25rem;padding-bottom:3.5rem}.t4s-grid>*:nth-child(even){transform:translateY(3.5rem)}.t4s-heading{padding:5rem 0 3.5rem}.t4s-name{font-size:1.4rem}.t4s-flag{height:5rem}.t4s-flag [data-t4-price]{font-size:1.2rem}}
+.t4s-grid${LONE_CHILD}{grid-template-columns:minmax(0,20rem);justify-content:center}
 
 .t4s-foot{position:relative;margin-top:3.5rem;background:var(--bk-secondary);color:var(--bk-primary);padding:3.5rem 1.25rem calc(2rem + env(safe-area-inset-bottom,0px));text-align:center}
 .t4s-foot::before{content:"";position:absolute;inset-inline:0;bottom:calc(100% - 1px);height:1.25rem;background:var(--bk-secondary);transform:scaleY(-1);-webkit-mask:${SCALLOP} 50% 0/2.5rem 1.25rem repeat-x;mask:${SCALLOP} 50% 0/2.5rem 1.25rem repeat-x}

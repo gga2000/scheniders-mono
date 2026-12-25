@@ -5,6 +5,8 @@ export const T4_ROOT = "[data-store-root]:has(:is(.t4d-head,.t4s-head,.t4m-head,
 export const RTL = ":has([data-t4-rtl])";
 /** The title over a list of products, in each look's own drawing. */
 export const LIST_TITLE = ":is(.t4d-heading,.t4s-heading,.t4m-heading,.t4w-heading,.t4n-heading)";
+/** Added to what holds a list's cards: there is a single one. */
+export const LONE_CHILD = ":not(:has(>:nth-child(2)))";
 /** The shopper's own order (/my-order) and the panel that opens over it: the
  *  storefront's, drawn without sections. Added to a selector on the root. */
 export const ORDER = ">main>[data-order-page]";
@@ -45,7 +47,8 @@ const ON_GREEN = ':is([style*="background-color:var(--bk-success"],[style*="back
 // it, so a label there takes the ink only while it reads.
 // Whatever the store says above the header (an order on its way, a late road,
 // a code that is on, the shop's own bar) stays above a colour that a page
-// runs up behind the header.
+// runs up behind the header. The page's hidden mark up there says nothing: it
+// keeps lying over the page, taking no row of it.
 // The order buttons' words may take two lines on a small phone: the marks over
 // and under Arabic letters need the room between them.
 // A list with nothing to narrow it by has no row with only "All" in it.
@@ -58,7 +61,7 @@ ${T4_ROOT}{--t4-side:left;--bk-letter-weight:var(--t4-head,800);text-align:var(-
 ${T4_ROOT}${RTL}{--t4-side:right}
 ${T4_ROOT}${RTL} ${LIST_TITLE}{direction:rtl}
 ${T4_ROOT} .schn-section.reveal-init{opacity:1;transform:none;will-change:auto}
-${T4_ROOT}>:has(~[data-section-type=site_header]){position:relative;z-index:1}
+${T4_ROOT}>:not([aria-hidden]):has(~[data-section-type=site_header]){position:relative;z-index:1}
 ${T4_ROOT} [data-sentence]{line-height:1.25}
 ${T4_ROOT} [data-marked]{line-height:var(--t4-marked,1.25)}
 ${T4_ROOT} ::selection{background:var(--bk-primary);color:var(--bk-on-primary)}

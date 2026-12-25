@@ -1,3 +1,4 @@
+import { LONE_CHILD } from "../shell/base.styles";
 import { titleSize } from "../shell/title-size";
 
 // «وردة»: a flower shop drenched in one colour at a time. A satin ribbon
@@ -58,6 +59,7 @@ export const WARDA_CSS = `${MOODS_CSS}
 .t4w-heading :is(h1,h2){font-family:var(--bk-font-display);font-weight:700;font-size:${titleSize("clamp(2.9rem,13.5vw,6.5rem)", "91vw")};line-height:1.3;text-wrap:balance}
 .t4w-heading p{margin-top:.35rem;font-size:1.0625rem;line-height:1.8;max-width:32rem}
 @media (min-width:900px){.t4w-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:3rem 1.5rem;padding-bottom:4.5rem}.t4w-grid>*:nth-child(even){transform:translateY(4.5rem)}.t4w-heading{padding:5rem 0 2.5rem}.t4w-name{font-size:1.5rem}.t4w-tag{padding-top:2.4rem}.t4w-tag::before{height:2.95rem}.t4w-tag [data-t4-price]{font-size:1.25rem;padding:1.3rem .95rem .7rem}}
+.t4w-grid${LONE_CHILD}{grid-template-columns:minmax(0,26rem)}
 
 .t4w-foot{position:relative;margin-top:4rem;background:var(--bk-secondary);color:var(--bk-on-secondary);padding:5rem 1.25rem calc(2rem + env(safe-area-inset-bottom,0px))}
 .t4w-foot-band{position:absolute;inset-inline:0;top:-1.4rem;height:2.8rem;background:${SATIN}}

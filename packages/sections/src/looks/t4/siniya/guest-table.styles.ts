@@ -1,5 +1,7 @@
 import { titleSize } from "../shell/title-size";
 
+// A plate goes round the table to its seat (`--a`) and turns back by as much:
+// a jar or a letter on it stands upright wherever it sits.
 export const GUEST_TABLE_CSS = `
 .t4gt{position:relative;background:var(--bk-secondary);color:var(--bk-primary);padding:7.25rem 0 3rem;overflow:hidden}
 .t4gt-words{padding-inline:1.25rem;text-align:center}
@@ -7,7 +9,7 @@ export const GUEST_TABLE_CSS = `
 .t4gt-words p{margin:.6rem auto 0;max-width:26rem;font-size:1.0625rem;font-weight:500;line-height:1.75;text-wrap:balance}
 .t4gt-table{container-type:inline-size;position:relative;width:min(100% - .5rem,40rem);aspect-ratio:1;margin:1rem auto 0}
 .t4gt-cloth{position:absolute;inset:-2%;width:104%;height:104%;color:var(--bk-surface-alt);filter:drop-shadow(0 1rem 1.2rem color-mix(in srgb,var(--bk-primary) 35%,transparent))}
-.t4gt-plate{position:absolute;top:50%;left:50%;width:var(--plate);aspect-ratio:1;translate:-50% -50%;transform:rotate(var(--a)) translateY(var(--ring));transition:transform .7s cubic-bezier(.2,.8,.2,1),width .5s cubic-bezier(.2,.8,.2,1)}
+.t4gt-plate{position:absolute;top:50%;left:50%;width:var(--plate);aspect-ratio:1;translate:-50% -50%;transform:rotate(var(--a)) translateY(var(--ring)) rotate(calc(var(--a)*-1));transition:transform .7s cubic-bezier(.2,.8,.2,1),width .5s cubic-bezier(.2,.8,.2,1)}
 .t4gt-plate>span{position:absolute;inset:0;border-radius:50%;overflow:hidden;background:var(--bk-surface);box-shadow:0 .8rem 1rem -.5rem color-mix(in srgb,var(--bk-primary) 60%,transparent);animation:t4gt-serve .55s cubic-bezier(.2,.9,.3,1)}
 .t4gt-plate img{scale:1.045}
 .t4gt-free{border-radius:50%;background:radial-gradient(closest-side,var(--bk-surface-alt) 0 62%,color-mix(in srgb,var(--bk-primary) 13%,var(--bk-surface-alt)) 64%,color-mix(in srgb,white 62%,var(--bk-surface-alt)) 68% 100%);box-shadow:0 .5rem .8rem -.4rem color-mix(in srgb,var(--bk-primary) 45%,transparent)}
