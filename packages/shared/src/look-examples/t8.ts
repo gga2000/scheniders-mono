@@ -147,4 +147,55 @@ export const T8_EXAMPLES: Record<string, LookExample[]> = {
       features: [["مبطّنة", "تحمي من الضربات", "Padded", "Against knocks"], ["لحد 14 إنج", "قيس لابتوبك قبل ما تطلب", "Up to 14 inch", "Measure yours before you order"]],
     },
   ]),
+  // Headphones and speakers, from silence to the whole street.
+  t8_sammia: set("t8_sammia", [
+    {
+      slug: "overear", photo: "overear", more: ["overear-near", "overear-close"], ar: "سماعة راس بعزل الضوضاء", en: "Noise cancelling headphones", price: 95000,
+      descAr: "تسكّت المولدة والشارع بكبسة. ومخدتها ناعمة وما تعصر الراس.",
+      descEn: "Silences the generator and the street at a press. Soft pads that do not squeeze.",
+      features: [["عزل ضوضاء", "تختار تسمع الشارع لو تسكّته", "Noise cancelling", "Hear the street or shut it out"], ["30 ساعة بشحنة", "أسبوع دوام تقريباً", "30 hours a charge", "About a week of work"]],
+    },
+    {
+      slug: "earbuds", photo: "earbuds", ar: "سماعات أذن بلوتوث", en: "Bluetooth earbuds", price: 35000,
+      descAr: "خفيفة وتنزل بالجيب بعلبتها. تجاوب بيها وتسمع بيها.",
+      descEn: "Light, and the case fits any pocket. For calls and for music.",
+      features: [["علبة تشحنها", "5 ساعات، ووياها 20 بالعلبة", "Charging case", "5 hours, and 20 more in the case"], ["3 قياسات", "اختار اللي يناسب أذنك", "Three tip sizes", "Pick the one that fits"]],
+    },
+    {
+      slug: "portable", photo: "portable", ar: "سبيكر بلوتوث للطلعات", en: "Portable Bluetooth speaker", price: 48000,
+      descAr: "بگد البطل وصوته يملي الغرفة. ما يخاف من الماي.",
+      descEn: "The size of a bottle, and it fills a room. Not afraid of water.",
+      features: [["20 واط", "يملي غرفة كبيرة", "20 watts", "Fills a big room"], ["ضد الماي", "للمسبح والكشتة", "Waterproof", "For the pool and the picnic"]],
+    },
+    {
+      slug: "party", photo: "party", ar: "سبيكر حفلات كبير", en: "Big party speaker", price: 185000,
+      descAr: "سماعتين كبار ومدخل للمايك. للگعدات والمناسبات.",
+      descEn: "Two big drivers and a mic input. For gatherings and parties.",
+      features: [["120 واط", "للحديقة والسطح", "120 watts", "For the garden and the roof"], ["مدخل مايك", "للكاريوكي والكلمات", "Mic input", "For karaoke and speeches"]],
+    },
+    {
+      slug: "soundbar", photo: "soundbar", ar: "ساوندبار للتلفزيون", en: "TV soundbar", price: 110000,
+      descAr: "ينحط جوه التلفزيون ويخلي الكلام واضح. يتوصل بكيبل واحد.",
+      descEn: "Sits under the TV and makes the voices clear. One cable connects it.",
+      features: [["كيبل HDMI واحد", "ويا ريموت التلفزيون نفسه", "One HDMI cable", "Works with the TV's own remote"], ["وضع الليل", "يوضّح الكلام بلا ما يزعج البيت", "Night mode", "Clear voices, quiet house"]],
+    },
+    {
+      slug: "wired", photo: "wired", ar: "سماعة سلك تايب سي", en: "Wired USB-C earphones", price: 12000,
+      descAr: "بلا شحن وبلا بلوتوث. توصلها وتسمع.",
+      descEn: "No charging, no Bluetooth. Plug it in and listen.",
+      features: [["تايب سي", "شوف فتحة موبايلك أول", "USB-C", "Check your phone's port first"], ["بيها مايك", "ودگمة للمكالمات", "Built-in mic", "And a button for calls"]],
+    },
+    {
+      slug: "mic", photo: "mic", ar: "مايك للتسجيل", en: "Recording microphone", price: 75000,
+      descAr: "للبودكاست والبث. توصله باللابتوب ويشتغل.",
+      descEn: "For podcasts and streams. Plug it into the laptop and it works.",
+      features: [["كيبل USB", "بلا برامج وتعقيد", "USB cable", "Nothing to install"], ["زر كتم", "تسكّت المايك بلمسة", "Mute button", "One touch and it is off"]],
+    },
+    {
+      slug: "carsub", photo: "carsub", ar: "سب ووفر للسيارة", en: "Car subwoofer", price: 140000,
+      descAr: "12 إنج بصندوگه، والبيس يوصل للركاب ورا. تركيبه عند كهربائي سيارات.",
+      descEn: "12 inches in its box, with bass the back seats feel. Fitted by a car electrician.",
+      features: [["12 إنج بصندوگ", "جاهز للتركيب", "12 inch, boxed", "Ready to fit"], ["ياخذ مكان بالصندوگ", "قيس سيارتك قبل ما تطلب", "It takes boot space", "Measure your car first"]],
+    },
+  ]),
 };

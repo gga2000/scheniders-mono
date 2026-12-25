@@ -7,7 +7,7 @@ import type { SectionFactory } from "../common";
 import type { ContentPack } from "../content-packs/types";
 import { lookGrid } from "../t3/shared";
 
-export function setProduct(s: SectionFactory, pack: ContentPack, opts: { lookId: string; frame: "case" | "window"; more_i18n: I18nString }): SectionInstance[] {
+export function setProduct(s: SectionFactory, pack: ContentPack, opts: { lookId: string; frame: "case" | "window" | "player"; more_i18n: I18nString }): SectionInstance[] {
     return [
         s("product_set", { frame: opts.frame }),
         s("product_story", { highlight_style: "lines" }),

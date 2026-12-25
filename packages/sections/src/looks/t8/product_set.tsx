@@ -18,10 +18,10 @@ import { registerSection } from "../../_registry";
 import type { SectionDefinition, SectionRenderContext } from "../../_types";
 import { BUYING_CSS, Buying, type NameType } from "../t6/buying";
 import type { FrameProps } from "./gallery";
-import { CaseFrame, WindowFrame } from "./product_set.lazy";
+import { CaseFrame, PlayerFrame, WindowFrame } from "./product_set.lazy";
 
 const schema = z.object({
-  frame: z.enum(["case", "window"]),
+  frame: z.enum(["case", "window", "player"]),
   add_label_i18n: i18nStringSchema,
   whatsapp_label_i18n: i18nStringSchema,
   /** One short line under the buttons («تدفع من توصلك»). */
@@ -56,6 +56,7 @@ const TILES = `
 const DRESS: Record<Props["frame"], Dress> = {
   case: { Frame: CaseFrame, css: TILES, name: "font-extrabold", leading: 1.2, stretch: [1.04, 1.1] },
   window: { Frame: WindowFrame, name: "font-black", leading: 1.2, stretch: [0.95, 1.08] },
+  player: { Frame: PlayerFrame, name: "font-black", leading: 1.25, stretch: [1.06, 1.06] },
 };
 
 function ProductSetRender({ props, ctx }: { props: Props; ctx: SectionRenderContext }) {
