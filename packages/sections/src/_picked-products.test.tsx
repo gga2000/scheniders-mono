@@ -108,6 +108,7 @@ const OPENED_BY: Record<string, string> = {
   "hair_part curly_product_ids": "كيرلي",
   "pot_lid dishes[].product_ids": "شيل الغطا",
   "stove_knob product_ids": "شكد ميزانيتك؟ دوّر الزر",
+  "ribbon_pull product_ids": "جرّ القرديلة",
 };
 
 const drawn = (type: string, props: unknown, ctx: SectionRenderContext): string =>

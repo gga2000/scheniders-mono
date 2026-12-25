@@ -87,12 +87,12 @@ vec4 flap(vec2 p,float side){
   vec2 at=vec2(u_zip.x+q.x*side,q.y);
   vec2 w=(at-u_word_at.xy)/u_word_at.zw;
   vec2 e=vec2(-.9,-1.3)*u_open.w/u_word_at.zw;
-  float ink=texture(u_word,w).r,up=texture(u_word,w+e).r;
+  float ink=texture(u_word,w).a,up=texture(u_word,w+e).a;
   float in_box=step(0.,w.x)*step(w.x,1.)*step(0.,w.y)*step(w.y,1.)*lea;
   ink*=in_box;
   vec3 pressed=u_ink*(.72+.5*dot(c.rgb,vec3(.33)));
   c.rgb=mix(c.rgb,pressed,ink*.96);
-  c.rgb+=in_box*(1.-ink)*clamp(up-texture(u_word,w).r,0.,1.)*.22;
+  c.rgb+=in_box*(1.-ink)*clamp(up-ink,0.,1.)*.22;
   c.rgb*=1.-in_box*ink*clamp(1.-up,0.,1.)*.45;
   // The sun comes from the left and high; a side that bends up turns to or from it.
   float bend=clamp(-k.y,0.,1.)*exp(-max(0.,-q.x)/(u_zip.y*.20));
@@ -205,7 +205,7 @@ export function zipOpening(canvas: HTMLCanvasElement, strip: Strip, plan: ZipPla
       paper.width = Math.round(plan.w * dpr);
       paper.height = Math.round(tall * dpr);
       set(px * dpr);
-      pen.fillStyle = "#fff";
+      pen.fillStyle = "#000";
       pen.textBaseline = "alphabetic";
       const line = tall * 0.66 * dpr;
       // The half that is read first is on the right in Arabic.

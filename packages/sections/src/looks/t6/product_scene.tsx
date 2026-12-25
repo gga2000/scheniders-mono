@@ -27,6 +27,7 @@ import type { Product } from "../../types";
 import { LowStock, cardLine, say } from "../t3/shared";
 import { RougeSeam } from "../t9/humra/rouge_seam";
 import { EnamelSeam } from "../t9/jidir/enamel_seam";
+import { SatinSeam } from "../t9/qardeela/satin_seam";
 import { StrandSeam } from "../t9/khusla/strand_seam";
 import { SceneGallery } from "./product_scene.lazy";
 import { largestType } from "./type-size";
@@ -74,7 +75,7 @@ const SCENES: Record<Props["scene"], { photo: string; sheet: string; thumb: stri
   rouge: { ...TALL, sheet: "rounded-t-[2rem]", thumb: "rounded-2xl", name: "font-bold", leading: 1.4, stretch: [1.38, 1.32] },
   strand: { ...TALL, sheet: "", thumb: "rounded-full", name: "font-black", leading: 1.3, stretch: [0.95, 1.05] },
   enamel: { ...TALL, sheet: "rounded-t-[2rem]", thumb: "rounded-full", name: "font-extrabold", leading: 1.3, stretch: [1.04, 1.04] },
-  satin: { ...TALL, sheet: "rounded-t-[1.25rem]", thumb: "rounded-lg", name: "font-black", leading: 1.25, stretch: [0.98, 1.02] },
+  satin: { ...TALL, sheet: "", thumb: "rounded-lg", name: "font-black", leading: 1.25, stretch: [0.98, 1.02] },
   zip: { ...TALL, sheet: "", thumb: "rounded-xl", name: "font-extrabold", leading: 1.3, stretch: [1.03, 1.11] },
 };
 
@@ -84,6 +85,7 @@ const SEAMS: Partial<Record<Props["scene"], (props: { product: Product; rtl: boo
   rouge: RougeSeam,
   strand: StrandSeam,
   enamel: EnamelSeam,
+  satin: SatinSeam,
 };
 
 /** A name is as large as its letters allow in about two lines, so the long

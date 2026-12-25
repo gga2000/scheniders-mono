@@ -24,7 +24,7 @@ function JidirCard({ product, locale, priority, lowStockThreshold }: LookCardPro
             sizes="(min-width:1024px) 23vw, 50vw"
             className="transition-transform duration-700 group-hover:scale-[1.04] motion-reduce:transition-none"
           />
-          <CardClip product={product} locale={locale} corner={rtl ? "top-right" : "top-left"} />
+          <CardClip product={product} locale={locale} side="start" />
         </StoreLink>
         <div className={cn("absolute top-3 z-[2] lg:top-4", rtl ? "left-3 lg:left-4" : "right-3 lg:right-4")}>
           <CardBuy product={product} locale={locale} onPhoto />

@@ -105,6 +105,15 @@ const carPart: Product = {
   attributes: resolveProductAttributes([CARS_DEF], [{ product_id: devices[0].id, attribute_def_id: CARS_DEF.id, value: { ar: "كيا سبورتج 2016 لحد 2022، هيونداي توسان" } }]),
 };
 
+/** A lipstick sold in two shades. */
+const lipstick: Product = {
+  ...plainProduct,
+  id: "lipstick",
+  slug: "lipstick",
+  has_variants: true,
+  variant_summary: ["أحمر", "وردي"].map((colour) => ({ option_values: { اللون: colour }, available: 3, image_url: null })),
+};
+
 /** The page a section sits on, where the perfume's page would leave it empty. */
 export const PAGES: Record<string, Partial<SectionRenderContext>> = {
   booking_service: { product: service },
@@ -116,6 +125,7 @@ export const PAGES: Record<string, Partial<SectionRenderContext>> = {
   job_picker: deviceShop,
   car_picker: { ...deviceShop, products: [carPart] },
   car_check: { ...deviceShop, product: carPart },
+  hand_swatch: { product: lipstick, products: [lipstick] },
 };
 
 /** What each section needs beyond its own schema: names of records in `ctx`. */

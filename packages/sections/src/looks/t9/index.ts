@@ -5,9 +5,11 @@ import { jidirGrid } from "./jidir/card";
 import { JidirFooter, JidirHeader } from "./jidir/chrome.lazy";
 import { khuslaGrid } from "./khusla/card";
 import { KhuslaFooter, KhuslaHeader } from "./khusla/chrome.lazy";
+import { qardeelaGrid } from "./qardeela/card";
+import { QardeelaFooter, QardeelaHeader } from "./qardeela/chrome.lazy";
 
 export const t9Looks: LookPack = {
-  grids: { t9_humra: humraGrid, t9_khusla: khuslaGrid, t9_jidir: jidirGrid },
-  headers: { t9_humra: HumraHeader, t9_khusla: KhuslaHeader, t9_jidir: JidirHeader },
-  footers: { t9_humra: HumraFooter, t9_khusla: KhuslaFooter, t9_jidir: JidirFooter },
+  grids: { t9_humra: humraGrid, t9_khusla: khuslaGrid, t9_jidir: jidirGrid, t9_qardeela: qardeelaGrid },
+  headers: { t9_humra: HumraHeader, t9_khusla: KhuslaHeader, t9_jidir: JidirHeader, t9_qardeela: QardeelaHeader },
+  footers: { t9_humra: HumraFooter, t9_khusla: KhuslaFooter, t9_jidir: JidirFooter, t9_qardeela: QardeelaFooter },
 };
