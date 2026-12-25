@@ -85,19 +85,14 @@ import { PreviewBrandSurface } from "@/components/preview-brand-surface";
 import { PreviewSettingSpot } from "@/components/preview-setting-spot";
 import { PreviewSectionPictures } from "@/components/preview-section-pictures";
 import { PreviewExamplesBar } from "@/components/preview-examples-bar";
-import { exampleMaxDiscount, examplesToShow } from "@/lib/example-products";
+import { exampleMaxDiscount, exampleProducts, examplesToShow } from "@/lib/example-products";
+import { sampleProducts } from "@/lib/section-picture-samples";
 import { getTemplate } from "@/templates/registry";
 import type { Tenant, Product, Category } from "@/lib/types";
 
 /* ─────────────────────────────────────────────────────────────────── */
 /* Constants                                                            */
 /* ─────────────────────────────────────────────────────────────────── */
-
-/** The pictures' page is as tall as all the cards together, so a section that
- *  fills the screen is held to a phone's height here. */
-const PICTURES_CSS = `html,body{background:transparent!important;overflow:hidden}
-[data-section-picture] [class*="min-h-"][class*="svh"]{min-height:640px!important}
-[data-section-picture] [class*="h-[78svh]"]{height:640px!important}`;
 
 const VALID_PAGE_IDS = new Set<PageId>([
   "home",
@@ -583,10 +578,17 @@ export default async function PreviewPage({
   if (firstParam(sp.view) === "pictures") {
     return (
       <StoreBaseProvider base={`/_preview/${tenantParam}`}>
-        <style>{PICTURES_CSS}</style>
+        <style>{"html,body{background:transparent!important;overflow:hidden}"}</style>
         {bkFontsUrl && <link rel="stylesheet" href={bkFontsUrl} />}
         <div data-preview="true" data-bk-motion="reduce" data-locale={locale} style={{ ...bkSurface, backgroundColor: "transparent" }}>
-          <PreviewSectionPictures runtime={runtime} renderCtx={{ ...renderCtx, product: product ?? products[0] }} />
+          <PreviewSectionPictures
+            runtime={runtime}
+            renderCtx={{ ...renderCtx, product: product ?? products[0] }}
+            samples={sampleProducts(
+              products,
+              exampleProducts(v2.template?.pack_id, tenant.id, locale, { live: false, templateId: v2.template?.direction_id }),
+            )}
+          />
         </div>
         <PreviewSampleCart sample={sampleCartLines(products.slice(0, 2))} />
       </StoreBaseProvider>

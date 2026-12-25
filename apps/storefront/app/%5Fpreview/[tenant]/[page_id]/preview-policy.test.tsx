@@ -4,7 +4,7 @@
 // previewed (the draft, where the editor saves delivery fees and returns),
 // not the ones live today.
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { emptyStoreConfigV2, type PageConfig, type StoreConfigV2 } from "@scheniders/shared";
@@ -85,8 +85,15 @@ function tenant(published: StoreConfigV2, draft: StoreConfigV2 | null): Tenant {
   };
 }
 
+/** Loaded once, in a hook: its first import takes most of a test's 5 s
+ *  (preview-cart.test.tsx). */
+let PreviewPage: typeof import("./page").default;
+
+beforeAll(async () => {
+  PreviewPage = (await import("./page")).default;
+}, 30_000);
+
 async function previewMarkup(pageId: string): Promise<string> {
-  const { default: PreviewPage } = await import("./page");
   const tree = await PreviewPage({
     params: Promise.resolve({ tenant: "shop", page_id: pageId }),
     searchParams: Promise.resolve({ token: "dev-preview-token", locale: "ar" }),

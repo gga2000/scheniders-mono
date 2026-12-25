@@ -6,16 +6,17 @@
 // The editor lays this see-through frame over its section cards and says
 // where each card's picture goes; the real sections are drawn there, in the
 // shop's colours, fonts, photos and language, at phone width and scaled
-// down. One frame draws them all, a few at a time.
+// down. One frame draws them all, a few at a time. A section that draws
+// nothing leaves its spot see-through, over the card's own drawing.
 //
-//   in   { type: "section_pictures", items: [{ id, section, x, y, w, h, r, dim }] }
-//   out  { type: "pictures_ready" }                 the frame listens
-//        { type: "picture_drawn", id, drawn }       a section drew, or drew nothing
+//   in   { type: "section_pictures", items: PictureItem[] }
+//   out  { type: "pictures_ready" }    the frame listens
 // =====================================================================
 
 import { Component, memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import type { RuntimeContext, SectionInstance } from "@scheniders/shared";
+import type { PageId, RuntimeContext, SectionInstance } from "@scheniders/shared";
 import { RenderSection, type SectionRenderContext } from "@scheniders/sections";
+import { keepPhoneScreen } from "@/lib/phone-screen-units";
 import { isAllowedParentOrigin, platformTargetOrigin } from "@/lib/preview-origin";
 import { dressForPicture, type SampleProduct } from "@/lib/section-picture-samples";
 
@@ -29,14 +30,16 @@ const STEP = 3;
 interface PictureItem {
   id: string;
   section: SectionInstance;
+  /** The page the section is drawn for. */
+  page: PageId;
   x: number;
   y: number;
   w: number;
   h: number;
   /** The card's rounded top corners. */
   r?: number;
-  /** Not for the page being edited: shown faint, as its card is. */
-  dim?: boolean;
+  /** Not for the page being edited: shown faint on this colour, as its card is. */
+  faint_on?: string;
 }
 
 function readItems(data: unknown): PictureItem[] | null {
@@ -44,18 +47,19 @@ function readItems(data: unknown): PictureItem[] | null {
   if (!d || d.source !== "schn-editor" || d.type !== "section_pictures" || !Array.isArray(d.items)) return null;
   return d.items.filter(
     (i): i is PictureItem =>
-      !!i && typeof i.id === "string" && !!i.section?.type && [i.x, i.y, i.w, i.h].every((n) => Number.isFinite(n)),
+      !!i &&
+      typeof i.id === "string" &&
+      typeof i.page === "string" &&
+      !!i.section?.type &&
+      [i.x, i.y, i.w, i.h].every((n) => Number.isFinite(n)),
   );
 }
 
 /** A section that cannot draw with sample content leaves its own spot empty. */
-class OneSection extends Component<{ onFail: () => void; children: ReactNode }, { failed: boolean }> {
+class OneSection extends Component<{ children: ReactNode }, { failed: boolean }> {
   state = { failed: false };
   static getDerivedStateFromError(): { failed: boolean } {
     return { failed: true };
-  }
-  componentDidCatch(): void {
-    this.props.onFail();
   }
   render(): ReactNode {
     return this.state.failed ? null : this.props.children;
@@ -67,19 +71,21 @@ const Picture = memo(function Picture({
   runtime,
   renderCtx,
   samples,
-  tell,
 }: {
   item: PictureItem;
   runtime: RuntimeContext;
   renderCtx: Omit<SectionRenderContext, "runtime">;
   samples: readonly SampleProduct[];
-  tell: (id: string, drawn: boolean) => void;
 }) {
   const inner = useRef<HTMLDivElement>(null);
   const [height, setHeight] = useState(0);
-  const { id, section, x, y, w, h, r = 0, dim } = item;
+  const { id, section, page, x, y, w, h, r = 0, faint_on } = item;
+  const { locale } = runtime;
   // eslint-disable-next-line react-hooks/exhaustive-deps -- a section is dressed once; moves send new objects
-  const dressed = useMemo(() => dressForPicture(section, samples), [section.type, samples]);
+  const dressed = useMemo(() => dressForPicture(section, samples, locale), [section.type, samples, locale]);
+  const onPage = useMemo(() => ({ ...runtime, page_id: page }), [runtime, page]);
+  // Only a product's page tells its sections which product it shows.
+  const ctx = useMemo(() => (page === "product" ? renderCtx : { ...renderCtx, product: undefined }), [renderCtx, page]);
 
   useLayoutEffect(() => {
     const el = inner.current;
@@ -88,11 +94,6 @@ const Picture = memo(function Picture({
     measure.observe(el);
     return () => measure.disconnect();
   }, []);
-  useEffect(() => {
-    // Long enough for a section that draws after its first effect.
-    const timer = setTimeout(() => tell(id, height > 24), height > 24 ? 0 : 1500);
-    return () => clearTimeout(timer);
-  }, [id, height, tell]);
 
   // As wide as the spot, or smaller when the section is tall, so more of it
   // shows; a low one sits in the middle.
@@ -112,27 +113,35 @@ const Picture = memo(function Picture({
         overflow: "hidden",
         borderRadius: `${r}px ${r}px 0 0`,
         contain: "strict",
-        background: "var(--bk-surface, #fff7ed)",
-        color: "var(--bk-ink, #1a1a1a)",
-        opacity: dim ? 0.45 : 1,
+        background: faint_on,
         visibility: height > 24 ? "visible" : "hidden",
       }}
     >
       <div
-        ref={inner}
-        inert
         style={{
           position: "absolute",
-          left,
-          top,
-          width: PHONE_WIDTH,
-          transform: `scale(${scale})`,
-          transformOrigin: "top left",
+          inset: 0,
+          background: "var(--bk-surface, #fff7ed)",
+          color: "var(--bk-ink, #1a1a1a)",
+          opacity: faint_on ? 0.45 : 1,
         }}
       >
-        <OneSection onFail={() => tell(id, false)}>
-          <RenderSection instance={dressed} runtime={runtime} renderCtx={renderCtx} />
-        </OneSection>
+        <div
+          ref={inner}
+          inert
+          style={{
+            position: "absolute",
+            left,
+            top,
+            width: PHONE_WIDTH,
+            transform: `scale(${scale})`,
+            transformOrigin: "top left",
+          }}
+        >
+          <OneSection>
+            <RenderSection instance={dressed} runtime={onPage} renderCtx={ctx} />
+          </OneSection>
+        </div>
       </div>
     </div>
   );
@@ -141,28 +150,19 @@ const Picture = memo(function Picture({
 export function PreviewSectionPictures({
   runtime,
   renderCtx,
+  samples,
 }: {
   runtime: RuntimeContext;
+  /** With the product a product's page would show. */
   renderCtx: Omit<SectionRenderContext, "runtime">;
+  samples: readonly SampleProduct[];
 }): React.ReactElement {
   const [items, setItems] = useState<PictureItem[]>([]);
-  const [drawn, setDrawn] = useState(STEP);
+  // The pictures drawn so far. When the cards change, those that stay move at
+  // once; the new ones come a few at a time and keep nobody waiting.
+  const [drawn, setDrawn] = useState<ReadonlySet<string>>(new Set());
 
-  const samples = useMemo(
-    () =>
-      renderCtx.products.flatMap((p): SampleProduct[] => {
-        const photo = p.image_url || p.images?.[0];
-        return photo ? [{ id: p.id, photo }] : [];
-      }),
-    [renderCtx.products],
-  );
-
-  const tell = useMemo(() => {
-    const origin = platformTargetOrigin();
-    return (id: string, ok: boolean): void => {
-      if (origin) window.parent.postMessage({ source: "schn-preview", type: "picture_drawn", id, drawn: ok }, origin);
-    };
-  }, []);
+  useEffect(keepPhoneScreen, []);
 
   useEffect(() => {
     const origin = platformTargetOrigin();
@@ -170,7 +170,9 @@ export function PreviewSectionPictures({
     const onMessage = (e: MessageEvent): void => {
       if (!isAllowedParentOrigin(e.origin)) return;
       const next = readItems(e.data);
-      if (next) setItems(next);
+      if (!next) return;
+      setItems(next);
+      setDrawn((before) => new Set(next.filter((i) => before.has(i.id)).map((i) => i.id)));
     };
     window.addEventListener("message", onMessage);
     window.parent.postMessage({ source: "schn-preview", type: "pictures_ready" }, origin);
@@ -178,16 +180,19 @@ export function PreviewSectionPictures({
   }, []);
 
   useEffect(() => {
-    if (drawn >= items.length) return;
-    const timer = setTimeout(() => setDrawn((n) => n + STEP), 60);
+    const next = items.filter((i) => !drawn.has(i.id)).slice(0, STEP);
+    if (next.length === 0) return;
+    const timer = setTimeout(() => setDrawn((before) => new Set([...before, ...next.map((i) => i.id)])), 60);
     return () => clearTimeout(timer);
-  }, [drawn, items.length]);
+  }, [items, drawn]);
 
   return (
     <>
-      {items.slice(0, drawn).map((item) => (
-        <Picture key={item.id} item={item} runtime={runtime} renderCtx={renderCtx} samples={samples} tell={tell} />
-      ))}
+      {items
+        .filter((item) => drawn.has(item.id))
+        .map((item) => (
+          <Picture key={item.id} item={item} runtime={runtime} renderCtx={renderCtx} samples={samples} />
+        ))}
     </>
   );
 }

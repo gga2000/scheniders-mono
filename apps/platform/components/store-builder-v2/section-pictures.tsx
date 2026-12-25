@@ -9,68 +9,59 @@
 // the cards stay cards. Pairs with apps/storefront/components/
 // preview-section-pictures.tsx.
 //
-// A section that drew nothing (it needs something this shop lacks) leaves its
-// card a plain icon; if the store does not open, all cards keep the library's
-// drawings.
+// Every card holds the library's drawing underneath: it shows until the shop's
+// own picture covers it, and stays where there is none (the store did not
+// open, or the section draws nothing before it is filled in).
 // =====================================================================
 
-import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import type { LocaleCode, SectionInstance } from "@scheniders/shared";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import type { LocaleCode, PageId, SectionInstance } from "@scheniders/shared";
 import { SECTIONS_MANIFEST } from "@/lib/sections-manifest";
 import { buildPreviewUrl, originOf } from "@/lib/editor-shell-utils";
 import type { StorePreviewSource } from "./setting-customer-view";
 
-/** The page's width: just under the store's first wider layout, so every
- *  section keeps its phone layout. */
-const PAGE_WIDTH = 639;
-const OPEN_MS = 15_000;
-
-/** "library": the store did not open, so every card keeps its library drawing.
- *  "none": the store opened, and this section has nothing to draw yet. */
-export type PictureState = "waiting" | "drawn" | "none" | "library";
-
-const PictureStates = createContext<{ states: Readonly<Record<string, PictureState>>; fallback: boolean }>({
-    states: {},
-    fallback: true,
-});
-
-/** How the card with this picture id should fill its picture spot. */
-export function usePictureState(id: string): PictureState {
-    const { states, fallback } = useContext(PictureStates);
-    return fallback ? "library" : (states[id] ?? "waiting");
-}
+/** The page's width: a phone, so sizes taken from the screen's width fit. */
+const PAGE_WIDTH = 390;
 
 interface Spot {
     id: string;
     section: SectionInstance;
+    page: PageId;
     x: number;
     y: number;
     w: number;
     h: number;
     /** The card's rounded top corners. */
     r: number;
-    dim: boolean;
+    /** The card is faint (not for this page): what its picture fades into. */
+    faint_on?: string;
 }
 
-function readSpots(root: HTMLElement): Spot[] {
+/** Where the pictures go, in whole pixels inside each card's own lines. */
+function readSpots(root: HTMLElement, page_id: PageId): Spot[] {
     const origin = root.getBoundingClientRect();
     return Array.from(root.querySelectorAll<HTMLElement>("[data-section-picture-of]")).flatMap((el) => {
         const type = el.dataset.sectionPictureOf ?? "";
         const entry = SECTIONS_MANIFEST.find((e) => e.type === type);
         const id = el.dataset.pictureId;
-        if (!entry || !id) return [];
-        const r = el.getBoundingClientRect();
-        const card = el.parentElement ? parseFloat(getComputedStyle(el.parentElement).borderTopLeftRadius) : 0;
+        const card = el.parentElement;
+        if (!entry || !id || !card) return [];
+        const box = el.getBoundingClientRect();
+        const cardStyle = getComputedStyle(card);
+        const x = Math.ceil(box.left - origin.left);
+        const y = Math.ceil(box.top - origin.top);
+        const line = parseFloat(getComputedStyle(el).borderBottomWidth) || 0;
         return [
             {
                 id,
                 section: { id: `picture-${id}`, type, enabled: true, base: entry.defaultProps as Record<string, unknown> },
-                x: r.left - origin.left,
-                y: r.top - origin.top,
-                w: r.width,
-                h: r.height,
-                r: Math.max(0, (card || 0) - 1),
-                dim: el.dataset.dim === "true",
+                page: entry.valid_on.includes(page_id) ? page_id : entry.valid_on[0],
+                x,
+                y,
+                w: Math.floor(box.right - origin.left) - x,
+                h: Math.floor(box.bottom - origin.top - line) - y,
+                r: Math.max(0, (parseFloat(cardStyle.borderTopLeftRadius) || 0) - 1),
+                ...(el.dataset.dim === "true" ? { faint_on: cardStyle.backgroundColor } : {}),
             },
         ];
     });
@@ -79,12 +70,15 @@ function readSpots(root: HTMLElement): Spot[] {
 export function SectionPictures({
     source,
     locale,
+    page_id,
     watch,
     children,
 }: {
     /** Omitted: the cards keep their library drawings. */
     source?: StorePreviewSource;
     locale: LocaleCode;
+    /** The page being edited. */
+    page_id: PageId;
     /** Changes whenever the cards shown do. */
     watch: unknown;
     children: ReactNode;
@@ -92,18 +86,23 @@ export function SectionPictures({
     const root = useRef<HTMLDivElement>(null);
     const frame = useRef<HTMLIFrameElement>(null);
     const [box, setBox] = useState({ w: 0, h: 0 });
-    const [ready, setReady] = useState(false);
-    const [failed, setFailed] = useState(false);
-    const [states, setStates] = useState<Record<string, PictureState>>({});
 
-    const url = useMemo(
-        () =>
-            source
-                ? `${buildPreviewUrl(source.storefrontUrl, source.slug, "home", "mobile", locale, source.token)}&view=pictures`
-                : null,
-        [source, locale],
-    );
+    // The page keeps the address it opened with: a renewed pass must not load
+    // it again.
+    const shop = source ? `${source.storefrontUrl} ${source.slug} ${locale}` : null;
+    const visit = (): { shop: string | null; url: string | null } => ({
+        shop,
+        url: source
+            ? `${buildPreviewUrl(source.storefrontUrl, source.slug, "home", "mobile", locale, source.token)}&view=pictures`
+            : null,
+    });
+    const [opened, setOpened] = useState(visit);
+    if (opened.shop !== shop) setOpened(visit());
+    const { url } = opened;
     const origin = source ? originOf(source.storefrontUrl) : "";
+    /** The page says it listens each time it has loaded. */
+    const [listening, setListening] = useState<{ url: string } | null>(null);
+    const ready = url !== null && listening?.url === url;
 
     useLayoutEffect(() => {
         const el = root.current;
@@ -115,37 +114,20 @@ export function SectionPictures({
 
     useEffect(() => {
         if (!url) return;
-        setReady(false);
-        setFailed(false);
-        setStates({});
-        const timer = setTimeout(() => setFailed(true), OPEN_MS);
         const onMessage = (e: MessageEvent): void => {
             if (e.origin !== origin || e.source !== frame.current?.contentWindow) return;
-            const data = e.data as { source?: string; type?: string; id?: string; drawn?: boolean } | null;
-            if (data?.source !== "schn-preview") return;
-            if (data.type === "pictures_ready") {
-                clearTimeout(timer);
-                setFailed(false);
-                setReady(true);
-            }
-            const { id } = data;
-            if (data.type === "picture_drawn" && id) {
-                const next: PictureState = data.drawn ? "drawn" : "none";
-                setStates((s) => (s[id] === next ? s : { ...s, [id]: next }));
-            }
+            const data = e.data as { source?: string; type?: string } | null;
+            if (data?.source === "schn-preview" && data.type === "pictures_ready") setListening({ url });
         };
         window.addEventListener("message", onMessage);
-        return () => {
-            clearTimeout(timer);
-            window.removeEventListener("message", onMessage);
-        };
+        return () => window.removeEventListener("message", onMessage);
     }, [url, origin]);
 
     const scale = box.w > 0 ? box.w / PAGE_WIDTH : 1;
     useEffect(() => {
         const el = root.current;
         if (!ready || !el || box.w === 0) return;
-        const items = readSpots(el).map((s) => ({
+        const items = readSpots(el, page_id).map((s) => ({
             ...s,
             x: s.x / scale,
             y: s.y / scale,
@@ -154,31 +136,31 @@ export function SectionPictures({
             r: s.r / scale,
         }));
         frame.current?.contentWindow?.postMessage({ source: "schn-editor", type: "section_pictures", items }, origin);
-    }, [ready, box, scale, watch, origin]);
+    }, [ready, listening, box, scale, page_id, watch, origin]);
 
-    const value = useMemo(() => ({ states, fallback: !url || failed }), [states, url, failed]);
     return (
-        <PictureStates.Provider value={value}>
-            <div ref={root} className="relative">
-                {children}
-                {url && !failed && box.w > 0 ? (
-                    <iframe
-                        ref={frame}
-                        src={url}
-                        title=""
-                        aria-hidden="true"
-                        tabIndex={-1}
-                        data-testid="section-pictures-frame"
-                        className="pointer-events-none absolute left-0 top-0 border-0 bg-transparent"
-                        style={{
-                            width: PAGE_WIDTH,
-                            height: box.h / scale,
-                            transform: `scale(${scale})`,
-                            transformOrigin: "top left",
-                        }}
-                    />
-                ) : null}
-            </div>
-        </PictureStates.Provider>
+        <div ref={root} className="relative">
+            {children}
+            {url && box.w > 0 ? (
+                <iframe
+                    ref={frame}
+                    src={url}
+                    title=""
+                    aria-hidden="true"
+                    tabIndex={-1}
+                    data-testid="section-pictures-frame"
+                    className="pointer-events-none absolute left-0 top-0 border-0 bg-transparent"
+                    style={{
+                        width: PAGE_WIDTH,
+                        height: box.h / scale,
+                        transform: `scale(${scale})`,
+                        transformOrigin: "top left",
+                        // Unseen until it listens: a store that does not open
+                        // answers with a page of its own.
+                        opacity: ready ? 1 : 0,
+                    }}
+                />
+            ) : null}
+        </div>
     );
 }

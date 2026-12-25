@@ -67,6 +67,8 @@ export interface BridgeClickEvent {
     section_id: string;
     section_type: string;
     rect: PreviewRect;
+    /** The section is still empty: the canvas only keeps its place. */
+    unfilled: boolean;
 }
 
 /** A line of text the merchant tapped in the preview, to type on it there. */
@@ -527,6 +529,7 @@ export function useIframeBridge(
                         section_id: string;
                         section_type: string;
                         rect: RectLike;
+                        unfilled?: boolean;
                     };
                     const evt: BridgeClickEvent = {
                         section_id: d.section_id,
@@ -537,6 +540,7 @@ export function useIframeBridge(
                             width: 0,
                             height: 0,
                         },
+                        unfilled: d.unfilled === true,
                     };
                     for (const cb of click_subs_ref.current) cb(evt);
                     // Mirror the clicked rect into rect_updates so the

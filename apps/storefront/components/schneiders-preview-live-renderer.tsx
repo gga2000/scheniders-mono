@@ -43,6 +43,8 @@ import {
 } from "@scheniders/sections";
 import type { SectionRenderContext } from "@scheniders/sections";
 import { ClipPlayerLoader } from "@scheniders/sections/helpers/clip-player-loader";
+import { NEEDS_FILLING } from "@scheniders/sections/needs-filling";
+import { PreviewUnfilledSection } from "@/components/preview-unfilled-section";
 import { isAllowedParentOrigin, isSafePreviewNavUrl } from "@/lib/preview-origin";
 import { globalSlotInstance, type GlobalSlot } from "@/lib/global-slots";
 import { TYPED_LINE_EVENT, type TypedLine } from "@/lib/inline-text-edit";
@@ -244,6 +246,7 @@ export function SchneidersPreviewLiveRenderer({
       runtime={sectionOf}
       renderCtx={renderCtx}
       standIn={standIn}
+      whenEmpty={!standIn && NEEDS_FILLING.has(instance.type) ? PreviewUnfilledSection : undefined}
     />
   );
 

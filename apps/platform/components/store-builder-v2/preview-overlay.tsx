@@ -70,10 +70,12 @@ export interface PreviewOverlayProps {
     onContextMenuAction?: (action: LivePreviewContextMenuAction) => void;
     /**
      * Click a Notion-style `+` between sections. `insertAt` is the index the
-     * new section should land at (0 = before the first, length = after last).
-     * Derived from `bridge.state.all_rects`.
+     * new section should land at in `page_section_ids`.
      */
     onAddAt?: (insertAt: number) => void;
+    /** The page's own sections, in order, hidden ones included. The canvas
+     *  also reports the top bar, header and footer, which take no `+`. */
+    page_section_ids?: readonly string[];
     /** Current bottom spacing (px) of the selected section — seeds the drag. */
     selectedSpacingBottomPx?: number;
     /** Live drag feedback — editor posts a transient config to the iframe. */
@@ -92,6 +94,7 @@ const SPACING_MAX_PX = 200;
 /* ─────────────────────────────────────────────────────────────────── */
 
 const SCROLL_HIDE_DEBOUNCE_MS = 120;
+const NO_IDS: readonly string[] = [];
 
 /* ─────────────────────────────────────────────────────────────────── */
 /* Component                                                            */
@@ -111,6 +114,7 @@ export function PreviewOverlay(props: PreviewOverlayProps): ReactElement | null 
         onContextMenuClose,
         onContextMenuAction,
         onAddAt,
+        page_section_ids = NO_IDS,
         selectedSpacingBottomPx,
         onSpacingPreview,
         onSpacingChange,
@@ -174,28 +178,26 @@ export function PreviewOverlay(props: PreviewOverlayProps): ReactElement | null 
         ? scaleRect(selected_rect_raw)
         : null;
 
-    // Insert-`+` gap slots derived from every section's rect (document order):
-    // one above each section, plus one below the last. Coords are iframe-local,
-    // which map directly to this container (positioned at the iframe bounds).
+    // Insert-`+` gap slots derived from the rects of the page's own sections:
+    // one above each, plus one below the last. Coords are iframe-local, which
+    // map directly to this container (positioned at the iframe bounds).
     const insert_gaps = useMemo<{ top: number; left: number; width: number; insertAt: number }[]>(() => {
-        if (!onAddAt) return [];
-        const rects = state.all_rects;
-        if (rects.length === 0) return [];
-        const gaps = rects.map((r, i) => ({
-            top: r.rect.top * zoom,
-            left: r.rect.left * zoom,
-            width: r.rect.width * zoom,
-            insertAt: i,
-        }));
-        const last = rects[rects.length - 1].rect;
-        gaps.push({
-            top: (last.top + last.height) * zoom,
-            left: last.left * zoom,
-            width: last.width * zoom,
-            insertAt: rects.length,
+        const drawn = state.all_rects.flatMap(({ section_id, rect }) => {
+            const at = page_section_ids.indexOf(section_id);
+            return at === -1 ? [] : [{ rect: scaleRect(rect), at }];
         });
-        return gaps;
-    }, [state.all_rects, onAddAt, zoom]);
+        const last = drawn.at(-1);
+        if (!last) return [];
+        return [
+            ...drawn.map(({ rect, at }) => ({ top: rect.top, left: rect.left, width: rect.width, insertAt: at })),
+            {
+                top: last.rect.top + last.rect.height,
+                left: last.rect.left,
+                width: last.rect.width,
+                insertAt: last.at + 1,
+            },
+        ];
+    }, [state.all_rects, page_section_ids, scaleRect]);
 
     const handleEdit = useCallback(() => {
         if (selected_section_id) onEditRequest(selected_section_id);

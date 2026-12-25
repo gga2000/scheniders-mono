@@ -135,7 +135,20 @@ describe("SchneidersPreviewBridge", () => {
       type: "section_clicked",
       section_id: "sec-123",
       section_type: "hero_image",
+      unfilled: false,
     });
+  });
+
+  it("says so when the section clicked is still empty", () => {
+    mountBridge();
+    const section = makeSection("sec-123", "founder_note");
+    section.innerHTML = "<div data-unfilled><span>Still empty</span></div>";
+    parentPostMessage.mockClear();
+
+    section.querySelector("span")?.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+
+    const clickCall = parentPostMessage.mock.calls.find(([msg]) => msg?.type === "section_clicked");
+    expect(clickCall?.[0]).toMatchObject({ section_id: "sec-123", unfilled: true });
   });
 
   it("forwards scroll y on window scroll", () => {
@@ -181,6 +194,29 @@ describe("SchneidersPreviewBridge", () => {
       behavior: "smooth",
       block: "center",
     });
+  });
+
+  it("goes to a section that is drawn a moment after it is asked for", () => {
+    vi.useFakeTimers();
+    try {
+      mountBridge();
+      window.dispatchEvent(
+        new MessageEvent("message", {
+          origin: "http://localhost:3000",
+          data: { source: "schn-editor", type: "scroll_to_section", section_id: "just-added" },
+        }),
+      );
+      vi.advanceTimersByTime(300);
+      const section = makeSection("just-added");
+      const spy = vi.fn();
+      section.scrollIntoView = spy as unknown as typeof section.scrollIntoView;
+      vi.advanceTimersByTime(100);
+      expect(spy).toHaveBeenCalledTimes(1);
+      vi.advanceTimersByTime(5000);
+      expect(spy).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("responds with `rect_update` to inbound `request_rect`", () => {

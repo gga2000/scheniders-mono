@@ -15,25 +15,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useModalFocus } from "@scheniders/ui/focus-return";
-import {
-    BookOpen,
-    Bookmark,
-    CalendarDays,
-    Clapperboard,
-    FileText,
-    Image as ImageIcon,
-    LayoutGrid,
-    Package,
-    Plus,
-    Search,
-    ShieldCheck,
-    ShoppingBag,
-    TicketPercent,
-    Trash2,
-    Truck,
-    X,
-    type LucideIcon,
-} from "lucide-react";
+import { Bookmark, Plus, Search, Trash2, X } from "lucide-react";
 
 /** localStorage key for the "recently used sections" shelf (B4). */
 const RECENT_SECTIONS_KEY = "schneiders.builder.recent_sections";
@@ -69,7 +51,7 @@ import { usePlanFeature } from "@/hooks/use-plan-feature";
 import { useUpgradeStore } from "@/store/use-upgrade-store";
 import { PlanLockedRow } from "@/components/plans/plan-gate";
 import { PlanBadge } from "@/components/plans/plan-badge";
-import { SectionPictures, usePictureState } from "./section-pictures";
+import { SectionPictures } from "./section-pictures";
 import type { StorePreviewSource } from "./setting-customer-view";
 import { isPagePart, sectionNeedsLibrary, START_SECTION_TYPES } from "./setting-plan";
 
@@ -147,28 +129,6 @@ function buildInstance(entry: SectionManifestEntry): SectionInstance {
 function categoryTintClass(category: SectionCategory): string {
     return `sb-tile--${category}`;
 }
-
-const CATEGORY_ICON: Record<SectionCategory, LucideIcon> = {
-    hero: ImageIcon,
-    products: ShoppingBag,
-    trust: ShieldCheck,
-    story: BookOpen,
-    content: LayoutGrid,
-    conversion: TicketPercent,
-    page: FileText,
-};
-
-/** Sections that have nothing to draw until the shop sets something up. */
-const EMPTY_SECTION_ICON: Record<string, LucideIcon> = {
-    article_index: BookOpen,
-    video_block: Clapperboard,
-    product_bundles: Package,
-    box_builder: Package,
-    delivery_when: Truck,
-    booking_slots: CalendarDays,
-    booking_info: CalendarDays,
-    booking_bar: CalendarDays,
-};
 
 /* ─────────────────────────────────────────────────────────────────── */
 /* Picker                                                               */
@@ -446,18 +406,17 @@ export function SectionPicker(props: SectionPickerProps): React.ReactElement | n
 
                 {/* Grid body */}
                 <div className="flex-1 overflow-y-auto p-4">
-                    {filtered.length === 0 ? (
-                        <div
-                            data-testid="section-picker-empty"
-                            className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-(--card-border) px-4 py-12 text-center"
-                        >
-                            <p className="text-sm text-foreground/80">
-                                {t(STRINGS.section_picker.empty_search, locale)}
-                            </p>
-                        </div>
-                    ) : (
-                        <SectionPictures source={preview} locale={locale} watch={filtered}>
-                        {!library && (
+                    <SectionPictures source={preview} locale={locale} page_id={pageId} watch={filtered}>
+                        {filtered.length === 0 ? (
+                            <div
+                                data-testid="section-picker-empty"
+                                className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-(--card-border) px-4 py-12 text-center"
+                            >
+                                <p className="text-sm text-foreground/80">
+                                    {t(STRINGS.section_picker.empty_search, locale)}
+                                </p>
+                            </div>
+                        ) : !library ? (
                             <PlanLockedRow
                                 feature="store.sections"
                                 body={tPlan("gate.store.sections.row", {
@@ -466,7 +425,7 @@ export function SectionPicker(props: SectionPickerProps): React.ReactElement | n
                                 })}
                                 className="mb-4"
                             />
-                        )}
+                        ) : null}
                         {/* B4: recently-used shelf — only unfiltered view,
                             only types valid on THIS page. */}
                         {!query && category === "all" && (() => {
@@ -539,8 +498,7 @@ export function SectionPicker(props: SectionPickerProps): React.ReactElement | n
                                 );
                             })}
                         </div>
-                        </SectionPictures>
-                    )}
+                    </SectionPictures>
                 </div>
                 </>
                 ) : (
@@ -796,8 +754,6 @@ function SectionCard({
 }): React.ReactElement {
     const src = buildThumbnailSrc(entry.thumbnail, storefrontUrl);
     const pictureId = `${testIdPrefix}-${entry.type}`;
-    const picture = usePictureState(pictureId);
-    const EmptyIcon = EMPTY_SECTION_ICON[entry.type] ?? CATEGORY_ICON[entry.category];
     const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
         // Prefix keeps dnd ids unique when the recents shelf repeats a card.
         id: `${testIdPrefix}-drag-${entry.type}`,
@@ -843,38 +799,23 @@ function SectionCard({
             )}
         >
             {/* The real section is drawn over this spot (SectionPictures); the
-                library's drawing stands in where it cannot be. */}
+                library's drawing shows until then, and where it cannot be. */}
             <div
                 data-section-picture-of={entry.type}
                 data-picture-id={pictureId}
                 data-dim={!valid}
-                className={cn(
-                    "aspect-[4/3] w-full overflow-hidden border-b border-(--card-border) bg-muted/30",
-                    picture === "waiting" && "animate-pulse",
-                )}
+                className="aspect-[4/3] w-full overflow-hidden border-b border-(--card-border) bg-muted/30"
             >
-                {picture === "none" ? (
-                    <span className="flex h-full w-full items-center justify-center">
-                        <span
-                            className={cn(
-                                "inline-flex h-16 w-16 items-center justify-center rounded-2xl",
-                                categoryTintClass(entry.category),
-                            )}
-                        >
-                            <EmptyIcon className="h-7 w-7" aria-hidden="true" />
-                        </span>
-                    </span>
-                ) : picture === "library" ? (
-                    <img
-                        src={src}
-                        alt=""
-                        aria-hidden="true"
-                        className="h-full w-full object-cover"
-                        onError={(e) => {
-                            e.currentTarget.style.visibility = "hidden";
-                        }}
-                    />
-                ) : null}
+                <img
+                    src={src}
+                    alt=""
+                    aria-hidden="true"
+                    // The drawings' own paper colour, above and below them.
+                    className="h-full w-full bg-[#fff7ed] object-contain"
+                    onError={(e) => {
+                        e.currentTarget.style.visibility = "hidden";
+                    }}
+                />
             </div>
             <div className="flex flex-1 flex-col gap-1 p-2.5">
                 <div className="flex items-center justify-between gap-2">

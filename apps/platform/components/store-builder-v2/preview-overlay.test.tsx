@@ -388,36 +388,29 @@ describe("PreviewOverlay", () => {
         expect(onAction).toHaveBeenCalledWith("duplicate");
     });
 
-    it("renders an insert `+` per gap (one above each section + one below last)", () => {
+    it("puts a `+` around the page's own sections only, at their place in the page", () => {
         const onAddAt = vi.fn();
         render(
             <PreviewOverlay
                 bridge={makeBridge({
-                    all_rects: [
-                        {
-                            section_id: "a",
-                            rect: { top: 0, left: 0, width: 390, height: 100 },
-                        },
-                        {
-                            section_id: "b",
-                            rect: { top: 100, left: 0, width: 390, height: 200 },
-                        },
-                    ],
+                    all_rects: ["header", "a", "b", "footer"].map((section_id, i) => ({
+                        section_id,
+                        rect: { top: i * 100, left: 0, width: 390, height: 100 },
+                    })),
                 })}
                 selected_section_id={null}
                 onEditRequest={() => {}}
                 onDeleteRequest={() => {}}
                 onAction={() => {}}
                 iframeBounds={BOUNDS}
+                page_section_ids={["a", "hidden", "b", "hidden-too"]}
                 onAddAt={onAddAt}
             />,
         );
+        // Above a, above b, below b.
         const gaps = screen.getAllByTestId("preview-overlay-insert-gap");
-        // 2 sections → 3 gaps (above a, above b, below b).
-        expect(gaps).toHaveLength(3);
-        // Last gap inserts at the end (index = section count).
-        fireEvent.click(gaps[2]);
-        expect(onAddAt).toHaveBeenCalledWith(2);
+        for (const gap of gaps) fireEvent.click(gap);
+        expect(onAddAt.mock.calls).toEqual([[0], [2], [3]]);
     });
 
     it("renders no insert gaps when onAddAt is omitted", () => {

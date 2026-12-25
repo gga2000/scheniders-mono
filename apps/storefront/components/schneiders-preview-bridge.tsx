@@ -64,6 +64,8 @@ export type PreviewOutboundMessage =
       section_id: string;
       section_type: string;
       rect: DOMRectInit;
+      /** The section is still empty (PreviewUnfilledSection). */
+      unfilled: boolean;
     }
   | {
       source: "schn-preview";
@@ -245,6 +247,7 @@ export function SchneidersPreviewBridge(): null {
         section_id: sectionId,
         section_type: section.dataset.sectionType ?? "",
         rect: rectToJSON(section.getBoundingClientRect()),
+        unfilled: (e.target as Element).closest("[data-unfilled]") !== null,
       });
     }
 
@@ -300,6 +303,15 @@ export function SchneidersPreviewBridge(): null {
 
     /* ───── Inbound: editor → preview ───── */
 
+    // A section just added is drawn a moment after the editor asks to go to
+    // it, so an absent one is looked for a little longer (2 seconds).
+    let looking = 0;
+    function scrollTo(id: string, looks: number): void {
+      const node = document.querySelector(`[data-section-id="${cssEscape(id)}"]`);
+      if (node) node.scrollIntoView({ behavior: "smooth", block: "center" });
+      else if (looks > 0) looking = window.setTimeout(() => scrollTo(id, looks - 1), 100);
+    }
+
     function onMessage(e: MessageEvent): void {
       // EC25: only the trusted editor origin may drive the bridge — otherwise a
       // hostile frame could scroll the preview or exfiltrate section rects.
@@ -308,14 +320,8 @@ export function SchneidersPreviewBridge(): null {
       if (!data || data.source !== "schn-editor") return;
       switch (data.type) {
         case "scroll_to_section": {
-          const id = data.section_id;
-          if (!id) return;
-          const node = document.querySelector(
-            `[data-section-id="${cssEscape(id)}"]`,
-          );
-          if (node instanceof HTMLElement) {
-            node.scrollIntoView({ behavior: "smooth", block: "center" });
-          }
+          window.clearTimeout(looking);
+          scrollTo(data.section_id, 20);
           break;
         }
         case "request_rect": {
@@ -391,6 +397,7 @@ export function SchneidersPreviewBridge(): null {
     window.addEventListener("message", onMessage);
 
     return () => {
+      window.clearTimeout(looking);
       inline.dispose();
       document.removeEventListener("click", onClickCapture, true);
       document.removeEventListener("auxclick", onAuxClick, true);

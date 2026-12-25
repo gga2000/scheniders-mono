@@ -125,6 +125,9 @@ const loadSystemScreens = () => import("./system-screen-router").then((m) => m.S
 
 const NO_TRACKING_CHANNELS: Pick<TrackerChannels, "call" | "whatsapp"> = { call: null, whatsapp: null };
 
+/** The height of a common phone's screen, beside its 390 px width. */
+const PHONE_HEIGHT_PX = 844;
+
 export interface EditorShellTenant {
     id: string;
     slug: string;
@@ -546,6 +549,7 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
         postRuntimeUpdate,
         openPage,
         requestAllRects,
+        scrollToSection,
         setSelectedSection: postSelectedSection,
     } = bridge;
     const [iframe_bounds, set_iframe_bounds] = useState<DOMRect | null>(null);
@@ -563,14 +567,20 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
     // on-screen scale, shared by the frame and the click overlay.
     const [zoom_setting, set_zoom_setting] = useState<"fit" | 0.5 | 0.75 | 1>("fit");
     const [canvas_width, set_canvas_width] = useState<number>(0);
+    // The frame fills the canvas's height at any zoom.
+    const frame_height = iframe_bounds?.height ?? 0;
     const canvas_zoom = useMemo<number>(() => {
         if (zoom_setting !== "fit") return zoom_setting;
         const deviceW = BREAKPOINT_WIDTH_PX[builder.active_breakpoint];
         if (canvas_width <= 0) return 1;
         // 32px = the frame's padding (p-4 both sides); 2px = its border,
         // which sits outside the logical width (box-content).
-        return Math.min(1, (canvas_width - 34) / deviceW);
-    }, [zoom_setting, builder.active_breakpoint, canvas_width]);
+        const by_width = Math.min(1, (canvas_width - 34) / deviceW);
+        if (builder.active_breakpoint !== "mobile" || frame_height <= 0) return by_width;
+        // On a low window the phone shrinks a little, so it shows about what
+        // a real one does; any smaller and its words are hard to read.
+        return Math.min(by_width, Math.max(0.8, frame_height / PHONE_HEIGHT_PX));
+    }, [zoom_setting, builder.active_breakpoint, canvas_width, frame_height]);
 
     // Track the iframe's bounding rect so the overlay can position itself
     // in the editor viewport. We use a ResizeObserver on the iframe plus
@@ -660,10 +670,10 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
             }
             set_selected_section_id(e.section_id);
             // When another section's fields are open, follow the click so the
-            // panel never shows section A's fields while B is selected.
-            set_editing_section_id((curr) =>
-                curr !== null && curr !== e.section_id ? e.section_id : curr,
-            );
+            // panel never shows section A's fields while B is selected. A
+            // section still empty asks to be filled: its fields open at once.
+            if (e.unfilled) set_inspector_tab("blocks");
+            set_editing_section_id((curr) => (curr !== null || e.unfilled ? e.section_id : curr));
         });
     }, [bridge]);
 
@@ -743,6 +753,11 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
             ) ?? null
         );
     }, [editTarget, builder.config.pages, builder.active_custom_page]);
+
+    const custom_page = builder.active_custom_page;
+    const page_label = custom_page
+        ? custom_page.title?.[builder.active_locale] || custom_page.title?.en || custom_page.slug
+        : getPageLabel(builder.active_page, builder.active_locale);
 
     // Runtime `page_id` for the iframe — the custom slug when authoring one.
     const activeRuntimePageId: PageId | (string & {}) =
@@ -931,6 +946,7 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
         () => activePageSections(builder.config, editTarget),
         [builder.config, editTarget],
     );
+    const active_section_ids = useMemo(() => activeSections.map((s) => s.id), [activeSections]);
 
     // A system page the store fills by itself while it has no sections (a
     // policy page, the thank-you page): the preview shows those sections as
@@ -1008,11 +1024,14 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
                       })()
                     : [...activeSections, instance];
             handleSectionsChange(next);
-            // Open edit panel for the newly added section.
+            // Its form opens, and the list and the canvas go to it.
+            set_inspector_tab("blocks");
             set_editing_section_id(instance.id);
+            set_selected_section_id(instance.id);
+            scrollToSection(instance.id);
             onEditSection?.(instance.id);
         },
-        [activeSections, handleSectionsChange, onEditSection],
+        [activeSections, handleSectionsChange, onEditSection, scrollToSection],
     );
 
     /* ── Spacing handle commit ─────────────────────────────────── */
@@ -1901,7 +1920,7 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
                         set_picker_insert_at(null);
                     }}
                     pageId={builder.active_page}
-                    pageLabel={getPageLabel(builder.active_page, builder.active_locale)}
+                    pageLabel={page_label}
                     storefrontUrl={storefrontUrl}
                     preview={store_preview}
                     onAdd={(instance) => {
@@ -2113,13 +2132,7 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
                                         builder.active_page === "home" &&
                                         !builder.active_custom_page_id
                                     }
-                                    pageLabel={
-                                        builder.active_custom_page
-                                            ? (builder.active_custom_page.title?.[builder.active_locale] ??
-                                              builder.active_custom_page.title?.en ??
-                                              builder.active_custom_page.slug)
-                                            : getPageLabel(builder.active_page, builder.active_locale)
-                                    }
+                                    pageLabel={page_label}
                                 />
                                 <div className="relative flex flex-1 overflow-hidden">
                                     <PreviewFrame
@@ -2187,6 +2200,7 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
                                     onContextMenuAction={
                                         handlePreviewContextMenuAction
                                     }
+                                    page_section_ids={active_section_ids}
                                     onAddAt={(insertAt) => {
                                         set_picker_insert_at(insertAt);
                                         set_picker_open(true);
@@ -2287,7 +2301,7 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
                                 onEditGlobal={handleEditGlobal}
                                 pageId={builder.active_page}
                                 livePage={activeRuntimePageId}
-                                pageLabel={getPageLabel(builder.active_page, builder.active_locale)}
+                                pageLabel={page_label}
                                 sections={activeSections}
                                 onChangeSections={handleSectionsChange}
                                 onAddSection={() => {
@@ -2392,7 +2406,7 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
                     set_picker_insert_at(null);
                 }}
                 pageId={builder.active_page}
-                pageLabel={getPageLabel(builder.active_page, builder.active_locale)}
+                pageLabel={page_label}
                 storefrontUrl={storefrontUrl}
                 preview={store_preview}
                 onAdd={(instance) => {

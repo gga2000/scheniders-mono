@@ -1,6 +1,7 @@
 /// <reference types="vitest/globals" />
 // @vitest-environment jsdom
 
+import { useState } from "react";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, cleanup, act } from "@testing-library/react";
 import type { PageId, Breakpoint, LocaleCode, StoreConfigV2 } from "@scheniders/shared";
@@ -853,6 +854,96 @@ describe("EditorShell", () => {
         // Closing the row leaves the canvas where it is.
         fireEvent.click(screen.getByTestId("section-row-h2-chevron"));
         expect(bridge.scrollToSection).not.toHaveBeenCalled();
+    });
+
+    describe("a section to fill", () => {
+        const cfg = emptyStoreConfigV2();
+        const home = cfg.pages.findIndex((p) => p.page_id === "home");
+        cfg.pages[home].sections = [
+            { id: "h1", type: "faq_accordion", enabled: true, base: { heading_i18n: { en: "Questions" }, items: [] } },
+        ];
+        function Shell(): React.ReactElement {
+            const [config, setConfig] = useState(cfg);
+            return (
+                <EditorShell
+                    tenant={TENANT}
+                    initialConfig={cfg}
+                    hasPublished
+                    builderOverride={makeBuilder({ config, setConfig })}
+                    storefrontUrlOverride="http://localhost:3001/s/test-store"
+                    initialSystemScreen={null}
+                />
+            );
+        }
+        const open = async (): Promise<void> => {
+            setViewportWidth(1440);
+            Element.prototype.scrollIntoView = vi.fn();
+            render(<Shell />);
+            await act(async () => {
+                await new Promise((r) => setTimeout(r, 30));
+            });
+            // Another tab is open: the section's form brings its own back.
+            fireEvent.click(screen.getByTestId("inspector-tab-health"));
+        };
+
+        it("opens its form when tapped on the page while it is still empty", async () => {
+            await open();
+            const tapped = getBridgeSpies().onSectionClicked.mock.calls.at(-1)?.[0] as (e: object) => void;
+            const at = { section_id: "h1", section_type: "faq_accordion", rect: { top: 0, left: 0, width: 1, height: 1 } };
+            act(() => tapped({ ...at, unfilled: false }));
+            expect(screen.queryByTestId("section-edit-panel-base")).toBeNull();
+            act(() => tapped({ ...at, unfilled: true }));
+            expect(screen.getByTestId("section-edit-panel-base")).toBeTruthy();
+        });
+
+        it("is gone to, selected and opened when it is added", async () => {
+            await open();
+            fireEvent.click(screen.getByTestId("inspector-tab-blocks"));
+            fireEvent.click(screen.getByTestId("section-list-add"));
+            fireEvent.click(await screen.findByTestId("section-picker-card-faq_accordion"));
+            const { scrollToSection, setSelectedSection } = getBridgeSpies();
+            const added = scrollToSection.mock.calls.at(-1)?.[0] as string;
+            expect(added).toMatch(/.+/);
+            expect(added).not.toBe("h1");
+            expect(screen.getByTestId(`section-row-${added}`)).toBeTruthy();
+            expect(screen.getByTestId("section-edit-panel-base")).toBeTruthy();
+            expect(setSelectedSection).not.toHaveBeenCalledWith("h1");
+        });
+    });
+
+    it("shows about a phone's whole screen on a low window, and never smaller than reads well", async () => {
+        setViewportWidth(1440);
+        let height = 700;
+        vi.spyOn(HTMLIFrameElement.prototype, "getBoundingClientRect").mockImplementation(
+            () => new DOMRect(0, 0, 390, height),
+        );
+        vi.spyOn(HTMLDivElement.prototype, "getBoundingClientRect").mockImplementation(() => new DOMRect(0, 0, 900, height));
+        const scale = (): number => Number(screen.getByTestId("preview-frame").dataset.zoom);
+        const shell = (active_breakpoint: Breakpoint): React.ReactElement => (
+            <EditorShell
+                tenant={TENANT}
+                initialConfig={emptyStoreConfigV2()}
+                hasPublished
+                builderOverride={makeBuilder({ active_breakpoint })}
+                storefrontUrlOverride="http://localhost:3001/s/test-store"
+                initialSystemScreen={null}
+            />
+        );
+        const at = async (h: number): Promise<number> => {
+            height = h;
+            await act(async () => {
+                window.dispatchEvent(new Event("resize"));
+            });
+            return scale();
+        };
+        const { rerender } = render(shell("mobile"));
+        expect(await at(700)).toBeCloseTo(700 / 844);
+        expect(await at(500)).toBe(0.8);
+        expect(await at(900)).toBe(1);
+        // A computer's page fits by its width alone.
+        rerender(shell("desktop"));
+        expect(await at(500)).toBeCloseTo((900 - 34) / 1280);
+        vi.restoreAllMocks();
     });
 
     it("opens the field in the form for a tapped line that cannot be typed on the page", async () => {

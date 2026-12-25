@@ -163,6 +163,7 @@ describe("useIframeBridge", () => {
             section_id: "sec-B",
             section_type: "hero_image",
             rect: { top: 6, left: 5, width: 7, height: 8 },
+            unfilled: false,
         });
         expect(harnessRef.current!.api.state.rect_updates["sec-B"]).toEqual({
             top: 6,
