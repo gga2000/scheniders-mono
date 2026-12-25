@@ -1,13 +1,14 @@
-import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 import type { User } from '@supabase/supabase-js';
 import { z } from 'zod';
-import { env } from '@/lib/env';
-import { supabaseServerFetch } from '@scheniders/shared/supabase-fetch';
-import { provisionInvitedUserIfNeeded } from '@/lib/team-provisioning';
+import { provisionInvitedUserIfNeeded, recordMailboxProven } from '@/lib/team-provisioning';
 import { safeRedirectPath } from '@scheniders/shared/safe-redirect-path';
 import { withFailureReport } from "@/lib/job-monitor";
+import { isEmailUnproven } from '@/lib/email-unproven';
+import { redirectClient } from '@/lib/auth/redirect-client';
 import { sessionClaims, type SessionClaims } from '@/lib/auth/step-up';
+import { claimUnprovenAccount } from '@/lib/auth/unproven-email';
+import { createSupabaseServiceClient } from '@/lib/supabase-server';
 import { reportError } from "@/lib/report-error";
 import { GOOGLE_LINK_FAILED_PARAM, GOOGLE_LINK_RETURN_PARAM } from "@/lib/auth/google-link-return";
 
@@ -29,23 +30,6 @@ function reportableDescription(description: string | null): string | null {
         .slice(0, 200);
 }
 
-/** The auth server client for this callback, writing its cookies onto `response`. */
-function callbackClient(request: NextRequest, response: NextResponse) {
-    return createServerClient(env.NEXT_PUBLIC_SUPABASE_URL, env.NEXT_PUBLIC_SUPABASE_ANON_KEY, {
-        global: { fetch: supabaseServerFetch() },
-        cookies: {
-            getAll() {
-                return request.cookies.getAll();
-            },
-            setAll(cookiesToSet) {
-                cookiesToSet.forEach(({ name, value, options }) => {
-                    response.cookies.set(name, value, options);
-                });
-            },
-        },
-    });
-}
-
 /**
  * A Google link that came back without a session for it: the auth server
  * answered with an error (the database's refusal of an identity with another
@@ -64,7 +48,7 @@ async function refusedGoogleLink(
 ): Promise<NextResponse> {
     const response = NextResponse.redirect(`${new URL(request.url).origin}/settings?${GOOGLE_LINK_FAILED_PARAM}=failed`);
     carried?.cookies.getAll().forEach((cookie) => response.cookies.set(cookie));
-    const { data } = await callbackClient(request, response).auth.getUser();
+    const { data } = await redirectClient(request, response).auth.getUser();
     if (!data.user) return response;
 
     const error = searchParams.get("error");
@@ -84,17 +68,35 @@ async function refusedGoogleLink(
     return response;
 }
 
+/** A session that came in through the Google account holding the account's own address. */
+type OwnGoogle = { email: string; sessionId: string };
+
 /**
- * Whether this session came in through a Google account that holds the same,
+ * The session, when it came in through a Google account that holds the same,
  * verified address as the account: as good as a link opened in that mailbox.
+ * Null for any other.
  */
-function cameWithOwnGoogle(user: User, claims: SessionClaims | null): boolean {
-    if (!user.email || !claims?.amr?.some((step) => step.method === 'oauth')) return false;
+function ownGoogleSession(user: User, claims: SessionClaims | null): OwnGoogle | null {
+    if (!user.email || !claims?.amr?.some((step) => step.method === 'oauth')) return null;
     const email = user.email.toLowerCase();
-    return (user.identities ?? []).some((identity) => {
+    const own = (user.identities ?? []).some((identity) => {
         const google = googleIdentitySchema.safeParse(identity.identity_data);
         return identity.provider === 'google' && google.success && google.data.email.toLowerCase() === email;
     });
+    return own ? { email, sessionId: claims.session_id } : null;
+}
+
+/**
+ * The address's own Google account came in to a shop nobody had confirmed the
+ * email of (lib/auth/unproven-email.ts), which confirms it. Whoever signed up
+ * may be somebody else, though, and still know the password: unless this
+ * browser was signed in to the shop already, every other way in goes.
+ */
+async function confirmByGoogle(request: NextRequest, userId: string, google: OwnGoogle): Promise<void> {
+    const db = createSupabaseServiceClient();
+    const { data } = await redirectClient(request, NextResponse.next()).auth.getUser();
+    if (data.user?.id === userId) await recordMailboxProven(db, userId, google.email);
+    else await claimUnprovenAccount(db, userId, google.sessionId);
 }
 
 /**
@@ -120,7 +122,7 @@ async function handleGET(request: NextRequest) {
 
     if (code) {
         const response = NextResponse.redirect(`${origin}${next}`);
-        const supabase = callbackClient(request, response);
+        const supabase = redirectClient(request, response);
 
         const { data, error } = await supabase.auth.exchangeCodeForSession(code);
 
@@ -132,13 +134,27 @@ async function handleGET(request: NextRequest) {
             if (u) {
                 const meta = u.user_metadata as { full_name?: string; name?: string } | undefined;
                 const claims = data.session ? sessionClaims(data.session.access_token) : null;
+                const google = ownGoogleSession(u, claims);
+                if (google && isEmailUnproven(u)) {
+                    try {
+                        await confirmByGoogle(request, u.id, google);
+                    } catch (cause) {
+                        // Nobody goes into a shop whose password a stranger may still hold.
+                        reportError(cause, { tags: { area: "auth", operation: "google-confirms-email" } });
+                        await supabase.auth.signOut({ scope: 'local' });
+                        return NextResponse.redirect(`${origin}/login`);
+                    }
+                    // The session's own copy of the account still says "not confirmed" until it is renewed.
+                    const { error: renewError } = await supabase.auth.refreshSession();
+                    if (renewError) reportError(renewError, { tags: { area: "auth", operation: "google-confirms-email-session" } });
+                }
                 await provisionInvitedUserIfNeeded({
                     id: u.id,
                     email: u.email,
                     name: meta?.full_name ?? meta?.name ?? null,
                     emailConfirmed: Boolean(u.email_confirmed_at),
                     byInvite: false,
-                    mailbox: cameWithOwnGoogle(u, claims) ? 'opened' : 'none',
+                    mailbox: google ? 'opened' : 'none',
                 });
             }
             return response;

@@ -2,6 +2,8 @@ import { verifyAccessToken, createSupabaseServiceClient } from "@/lib/supabase-s
 import { activeTenantRole } from "@/lib/auth/active-tenant-role";
 import { bearerStepUpSession, withSpentProof, type StepUpSession } from "@/lib/auth/step-up";
 import { adminStepUpRequired, proofToGiveRole, stepUpTokenOf } from "@/lib/auth/step-up-admin";
+import { emailUnprovenRefusal } from "@/lib/auth/unproven-email";
+import { isEmailUnproven } from "@/lib/email-unproven";
 import { NextResponse } from "next/server";
 import { SHOP_IDENTITY_COLUMNS, shopIdentityFromRow, type ShopIdentityRow } from "@scheniders/shared";
 import { assertNotBlocked, blockedResponseBody, TenantBlockedError } from "@/lib/restrictions";
@@ -25,24 +27,31 @@ const INVITE_COLUMNS = "id, email, phone, role, display_name, status, created_at
 
 type ServiceClient = ReturnType<typeof createSupabaseServiceClient>;
 /** `session`: the auth server's session behind the bearer token, which a step-up proof is bound to. */
-type Caller = { userId: string; admin: ServiceClient; session: StepUpSession | null };
+type Caller = { userId: string; admin: ServiceClient; session: StepUpSession | null; emailUnproven: boolean };
 
 async function callerFrom(request: Request): Promise<Caller | NextResponse> {
     const token = request.headers.get("Authorization")?.replace("Bearer ", "");
     if (!token) return NextResponse.json({ error: "Not authorized" }, { status: 401 });
     const { user, error } = await verifyAccessToken(token);
     if (error || !user) return NextResponse.json({ error: "Not authorized" }, { status: 401 });
-    return { userId: user.id, admin: createSupabaseServiceClient(), session: bearerStepUpSession(request, user.id) };
+    return {
+        userId: user.id,
+        admin: createSupabaseServiceClient(),
+        session: bearerStepUpSession(request, user.id),
+        emailUnproven: isEmailUnproven(user),
+    };
 }
 
 /**
- * The checks every write to a store's invites passes: an active admin of the
- * store (F-087), the store not billing-locked (Fermi A1) and not paused.
+ * The checks every invite passes, new or sent again: an active admin of the
+ * store (F-087) who has confirmed their email, the store not billing-locked
+ * (Fermi A1) and not paused.
  */
 async function adminGate(caller: Caller, tenantId: string): Promise<NextResponse | null> {
     if ((await activeTenantRole(caller.userId, tenantId)) !== "admin") {
         return NextResponse.json({ error: "Admins only" }, { status: 403 });
     }
+    if (caller.emailUnproven) return emailUnprovenRefusal();
     const locked = await billingLockRefusal(tenantId);
     if (locked) return locked;
     try {

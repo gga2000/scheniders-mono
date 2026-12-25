@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { normalizeIraqiMobile } from "@scheniders/shared";
+import { confirmMailReturn } from "@/lib/first-page";
 import { withFailureReport } from "@/lib/job-monitor";
 import { reportOrderError } from "@/lib/order-telemetry";
 import { consumeRateLimit, rateLimitHeaders } from "@/lib/rate-limit";
@@ -110,8 +111,7 @@ async function handlePOST(request: NextRequest): Promise<NextResponse> {
         const change = await changeSignupEmail(
             db,
             { userId, tenantId, from: currentEmail, to: email },
-            // The first page a new owner sees, as the sign-up form's own mail (FIRST_PAGE there).
-            `${request.nextUrl.origin}/api/auth/callback?next=/orders`,
+            confirmMailReturn(request.nextUrl.origin),
         );
         if (!change.ok) {
             if ("confirmed" in change) return refuse(409, "confirmed");

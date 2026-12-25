@@ -45,7 +45,8 @@ import { forgetWaitingSignup, keepWaitingSignup, readWaitingSignup } from "@/lib
 import type { SignupDraft } from "@/hooks/use-signup-draft";
 import { WaitingShopCard, type NewShop } from "@/components/auth/waiting-shop";
 import { useViewport } from "@/hooks/use-viewport";
-import { FIRST_PAGE, sendSignupConfirmMail } from "@/lib/signup-confirm-mail";
+import { FIRST_PAGE } from "@/lib/first-page";
+import { sendSignupConfirmMail } from "@/lib/signup-confirm-mail";
 import { supabase } from "@/lib/supabase";
 import { AuthCaptcha, useAuthCaptcha } from "@/components/auth/auth-captcha";
 import { SignupPhoneCheck, useSignupPhoneCodeSwitch } from "@/components/auth/signup-phone-check";

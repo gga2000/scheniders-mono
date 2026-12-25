@@ -13,10 +13,16 @@ vi.mock("@/lib/env", () => ({
     env: { NEXT_PUBLIC_SUPABASE_URL: "https://x.supabase.co", NEXT_PUBLIC_SUPABASE_ANON_KEY: "anon" },
 }));
 const provision = vi.hoisted(() => vi.fn());
-vi.mock("@/lib/team-provisioning", () => ({ provisionInvitedUserIfNeeded: provision }));
+const recordMailboxProven = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/team-provisioning", () => ({ provisionInvitedUserIfNeeded: provision, recordMailboxProven }));
+const claim = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/auth/unproven-email", () => ({ claimUnprovenAccount: claim }));
+vi.mock("@/lib/supabase-server", () => ({ createSupabaseServiceClient: () => "service" }));
 vi.mock("@/lib/report-error", () => ({ reportError: (...args: unknown[]) => reportError(...args) }));
+const refreshSession = vi.fn();
+const signOut = vi.fn();
 vi.mock("@supabase/ssr", () => ({
-    createServerClient: () => ({ auth: { exchangeCodeForSession, getUser } }),
+    createServerClient: () => ({ auth: { exchangeCodeForSession, getUser, refreshSession, signOut } }),
 }));
 
 import { accessTokenWith, TEST_SESSION_ID } from "@/lib/testing/signed-in-session";
@@ -29,6 +35,10 @@ beforeEach(() => {
     opened = { user: null, session: null };
     provision.mockResolvedValue({ provisioned: false, reason: "no-invite-logged" });
     signedIn = { id: "u1" };
+    recordMailboxProven.mockResolvedValue(undefined);
+    claim.mockResolvedValue(true);
+    refreshSession.mockResolvedValue({ error: null });
+    signOut.mockResolvedValue({ error: null });
 });
 
 async function callback(query: string): Promise<string | null> {
@@ -152,5 +162,64 @@ describe("a team invite taken by signing in with Google (audit S-1)", () => {
         signIn("oauth", { email: "hire@example.com", email_verified: true });
         await redirectFor("/orders");
         expect(provision).toHaveBeenCalledWith(expect.objectContaining({ byInvite: false }));
+    });
+});
+
+describe("Google signs in to a shop nobody had confirmed the email of", () => {
+    const own = { email: "owner@example.com", email_verified: true };
+    const open = (google: { email: string; email_verified: boolean } = own, mark: Record<string, unknown> = { email_unproven: true }) => {
+        opened = {
+            user: {
+                id: "u1",
+                email: "Owner@example.com",
+                email_confirmed_at: "2026-12-25T00:00:00Z",
+                app_metadata: mark,
+                identities: [{ provider: "google", identity_data: google }],
+            },
+            session: { access_token: accessTokenWith({ session_id: TEST_SESSION_ID, amr: [{ method: "oauth", timestamp: 1 }] }) },
+        };
+    };
+
+    it("takes the shop back from whoever signed up with this address, before letting anyone in", async () => {
+        signedIn = null;
+        open();
+        expect(await redirectFor("/orders")).toBe("https://app.test/orders");
+        expect(claim).toHaveBeenCalledWith("service", "u1", TEST_SESSION_ID);
+        expect(recordMailboxProven).not.toHaveBeenCalled();
+        expect(refreshSession).toHaveBeenCalledTimes(1);
+    });
+
+    it("only confirms the email when this browser was in the shop already, as after linking Google in Settings", async () => {
+        open();
+        expect(await callback(`${LINK_RETURN}&code=c`)).toBe("https://app.test/settings");
+        expect(recordMailboxProven).toHaveBeenCalledWith("service", "u1", "owner@example.com");
+        expect(claim).not.toHaveBeenCalled();
+    });
+
+    it("does not take the return from Settings at its word: another account's browser claims", async () => {
+        signedIn = { id: "somebody-else" };
+        open();
+        await callback(`${LINK_RETURN}&code=c`);
+        expect(claim).toHaveBeenCalledTimes(1);
+        expect(recordMailboxProven).not.toHaveBeenCalled();
+    });
+
+    it("lets nobody in when the shop could not be taken back", async () => {
+        signedIn = null;
+        claim.mockRejectedValue(new Error("db down"));
+        open();
+        expect(await redirectFor("/orders")).toBe("https://app.test/login");
+        expect(signOut).toHaveBeenCalledWith({ scope: "local" });
+        expect(provision).not.toHaveBeenCalled();
+        expect(reportError).toHaveBeenCalledTimes(1);
+    });
+
+    it("leaves a confirmed shop, and a Google account with another address, alone", async () => {
+        open(own, {});
+        await redirectFor("/orders");
+        open({ email: "other@example.com", email_verified: true });
+        await redirectFor("/orders");
+        expect(claim).not.toHaveBeenCalled();
+        expect(recordMailboxProven).not.toHaveBeenCalled();
     });
 });

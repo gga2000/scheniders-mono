@@ -1,3 +1,6 @@
+/** On the page a pressed confirm link opens (`?email=confirmed`): the app then says the email is confirmed. */
+export const EMAIL_CONFIRMED_PARAM = "email";
+
 /** What a route that waits for the email to be confirmed answers with (403). */
 export const EMAIL_UNPROVEN = "email_unproven";
 
