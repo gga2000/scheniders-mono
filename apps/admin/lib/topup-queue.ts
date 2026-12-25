@@ -509,3 +509,6 @@ export function alreadyDecidedText(body: unknown, lang: ConsoleLang = "en"): str
   const done = outcome === "approved" ? "approved" : outcome === "rejected" ? "refused" : "decided";
   return `This receipt was already ${done}, so your decision changed nothing.`;
 }
+
+/** The two ways a shop transfers, by their own names in both languages. */
+export const METHOD_LABEL: Record<TopupQueueItem["method"], string> = { zain_cash: "Zain Cash", qi_card: "Qi Card" };

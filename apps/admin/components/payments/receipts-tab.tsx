@@ -4,6 +4,7 @@ import { Check } from "lucide-react";
 import { useAdminAuth } from "@/hooks/use-admin-auth";
 import { useReceiptsQueue } from "@/hooks/use-receipts-queue";
 import { useOpenReceipt } from "@/hooks/use-open-receipt";
+import { useDoneReceipts } from "@/hooks/use-done-receipts";
 import { useLiveTick } from "@/hooks/use-live-tick";
 import { hasPermission } from "@/lib/admin-permissions";
 import { EmptyState } from "@/components/shared/kit";
@@ -11,6 +12,8 @@ import { LoadError } from "@/components/shared/load-error";
 import { StaleLine } from "@/components/shared/stale-line";
 import { ReceiptList } from "@/components/payments/receipt-list";
 import { ReceiptRow } from "@/components/payments/receipt-row";
+import { DonePile } from "@/components/payments/stamp/done-pile";
+import { StampedReceipt } from "@/components/payments/stamp/stamped-receipt";
 import { useT } from "@/lib/console-lang";
 
 const DESK = "grid items-start gap-4 lg:grid-cols-[17rem_minmax(0,1fr)] xl:grid-cols-[18.5rem_minmax(0,1fr)]";
@@ -35,6 +38,8 @@ export function ReceiptsTab() {
   const pageRead = useReceiptsQueue();
   const { data, error, isLoading, isError, isFetching, refetch } = pageRead;
   const desk = useOpenReceipt(data);
+  const done = useDoneReceipts();
+  const pile = done.count !== null && <DonePile count={done.count} top={done.top} />;
 
   if (isError && !data) {
     return <LoadError compact what={t("the payments", "الدفعات")} shows="list" onRetry={() => refetch()} retrying={isFetching} error={error} />;
@@ -54,13 +59,16 @@ export function ReceiptsTab() {
         <ReceiptsSkeleton />
       ) : data && (data.length > 0 || desk.openId !== null) ? (
         <div className={DESK}>
-          <ReceiptList rows={data} openId={desk.openId} myId={user?.id ?? null} now={now} onOpen={desk.open} />
+          <div className="space-y-4 lg:sticky lg:top-4">
+            <ReceiptList rows={data} openId={desk.openId} myId={user?.id ?? null} now={now} onOpen={desk.open} />
+            {pile}
+          </div>
           <div className="min-w-0">
             {desk.seen.map((row) => {
               const shown = row.id === desk.openId;
               return (
                 // A receipt left for another one stays drawn out of sight, with what was typed on it.
-                <div key={row.id} hidden={!shown}>
+                <div key={row.id} hidden={!shown} data-receipt={row.id}>
                   <ReceiptRow
                     row={row}
                     canDecide={canDecide}
@@ -70,7 +78,10 @@ export function ReceiptsTab() {
                     shown={shown}
                     resting={shown && desk.resting}
                     gone={shown && desk.gone}
-                    onDecided={desk.decided}
+                    onDecided={(id, decision) => {
+                      if (decision) done.stamp(row, decision);
+                      return desk.decided(id);
+                    }}
                     onLeave={desk.leave}
                   />
                 </div>
@@ -79,12 +90,18 @@ export function ReceiptsTab() {
           </div>
         </div>
       ) : (
-        <div className="pastel-card" data-testid="payments-empty">
-          <EmptyState icon={Check} title={t("No receipts waiting", "ماكو وصولات تنتظر")}>
-            {t("New receipts show up here and in the bell.", "الوصولات الجديدة تطلع هنا وبالجرس.")}
-          </EmptyState>
+        <div className={pile ? DESK : undefined}>
+          {pile}
+          <div className="pastel-card" data-testid="payments-empty">
+            <EmptyState icon={Check} title={t("No receipts waiting", "ماكو وصولات تنتظر")}>
+              {t("New receipts show up here and in the bell.", "الوصولات الجديدة تطلع هنا وبالجرس.")}
+            </EmptyState>
+          </div>
         </div>
       )}
+      {done.flights.map((flight) => (
+        <StampedReceipt key={flight.receipt.id} flight={flight} onLanded={() => done.land(flight.receipt)} />
+      ))}
     </div>
   );
 }

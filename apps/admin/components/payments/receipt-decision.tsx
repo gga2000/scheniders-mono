@@ -40,8 +40,8 @@ interface ReceiptDecisionProps {
   resting: boolean;
   /** It left the queue while it was open: nothing here can decide it any more. */
   gone: boolean;
-  /** The decision is saved (by this press, or by one before it). */
-  onDecided: (id: string) => Promise<void>;
+  /** The decision is saved: by this press, or (null) by one before it. */
+  onDecided: (id: string, decision: TopupDecision | null) => Promise<void>;
   /** Puts a receipt that is gone away. */
   onLeave: () => void;
 }
@@ -94,7 +94,7 @@ export function ReceiptDecision({ row, canDecide, canAddMore, shown, resting, go
         const added = formatIQD(decision.amount ?? row.amount_iqd);
         toast.success(t(`Added ${added} to ${shop}`, `انضاف ${added} لـ ${shop}`));
       } else toast.success(t(`Refused the receipt from ${shop}`, `انرفض وصل ${shop}`));
-      await onDecided(row.id);
+      await onDecided(row.id, alreadyDecided ? null : decision);
     },
     onError: (error) => {
       if (!shown) toast.error(`${shop}: ${error.message}`);

@@ -1,16 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
 import { CheckCircle2, ChevronLeft, ChevronRight, Scale } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { adminFetch } from "@/lib/admin-fetch";
-import { okOrLoadFailure, pollEvery } from "@/lib/load-failure";
+import { useMoneyInDay } from "@/hooks/use-money-in-day";
 import { addDays } from "@/lib/baghdad-day";
 import { countAr, daysAr, type ArabicCount, formatCount, formatDateKey, formatIQD, formatTime } from "@/lib/format";
 import { moneyFaults } from "@/lib/money-check";
 import { useConsoleLang, useT } from "@/lib/console-lang";
-import { MONEY_IN_DAY_KEY, MONEY_SOURCE_LABELS, MONEY_SOURCE_LABELS_AR, moneyInDaySchema, sourceRows, type MoneyInDay } from "@/lib/money-in-day";
+import { MONEY_SOURCE_LABELS, MONEY_SOURCE_LABELS_AR, sourceRows, type MoneyInDay } from "@/lib/money-in-day";
 import { BillingCheckAlert, useBillingCheck } from "@/components/shared/billing-check-alert";
 import { SkeletonRows } from "@/components/shared/kit";
 import { LoadError } from "@/components/shared/load-error";
@@ -30,14 +28,7 @@ export function TodayTab() {
   const t = useT();
   // null is today, as the database counts it; a past day is its key.
   const [day, setDay] = useState<string | null>(null);
-  const read = useQuery({
-    queryKey: [...MONEY_IN_DAY_KEY, day ?? "today"],
-    queryFn: async () => {
-      const res = okOrLoadFailure(await adminFetch(`/api/money-desk/today${day ? `?day=${day}` : ""}`), "the day's money");
-      return moneyInDaySchema.parse(await res.json());
-    },
-    refetchInterval: day === null ? pollEvery(60_000) : false,
-  });
+  const read = useMoneyInDay(day);
   const { data, error, isLoading, isError, isFetching, refetch } = read;
   const walk = (from: MoneyInDay, by: number) => {
     const next = addDays(from.day, by);

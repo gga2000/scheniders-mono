@@ -54,6 +54,8 @@ const ROW = {
 
 /** What the queue read answers; a test changes it as the server would. */
 let queue: (typeof ROW)[];
+/** Today's money; null while a test does not ask about it. */
+let day: Record<string, unknown> | null = null;
 /** The answer to each step's POST, by the step's last path part. */
 let answers: Record<string, () => Response>;
 
@@ -72,6 +74,7 @@ beforeEach(() => {
       const answer = answers[step];
       return Promise.resolve(answer ? answer() : json({ error: "not in this test" }, 500));
     }
+    if (day && url.includes("/money-desk/today")) return Promise.resolve(json(day));
     return Promise.resolve(json({ requests: queue }));
   });
 });
@@ -81,6 +84,7 @@ afterEach(() => {
   send.mockReset();
   for (const toast of Object.values(toasts)) toast.mockReset();
   auth.role = "support_staff";
+  day = null;
   vi.useRealTimers();
 });
 
@@ -444,6 +448,21 @@ describe("the open receipt beside the list", () => {
     await readAgain();
     expect(await screen.findByRole("button", { name: /Shop 9/ })).toBeTruthy();
     expect(openName()).toBe("Shop 1");
+  });
+
+  it("puts a decided receipt, stamped, on top of today's pile and counts it", async () => {
+    queue.forEach(saves);
+    day = {
+      day: "2026-12-25", today: "2026-12-25", total_iqd: 9000, by_source: [{ source: "qi_card", count: 4, iqd: 9000 }], qi_test_reversed_iqd: 0,
+      by_staff: [], gifts: { count: 0, days: 0, worth_iqd: 0 }, refused_count: 2, above_receipt_iqd: 0, waiting_now: 3,
+    };
+    drawTab();
+    expect((await screen.findByTestId("done-today")).textContent).toBe("6");
+    expect(document.querySelector("[data-stamp]")).toBeNull();
+    addOpen();
+    await waitFor(() => expect(document.querySelector("[data-stamp]")?.textContent).toBe("Added"));
+    expect(document.querySelector("[data-receipt-pile]")?.textContent).toContain("Shop 1");
+    expect(screen.getByTestId("done-today").textContent).toContain("7");
   });
 
   it("opens the next one by itself after a decision, resting its buttons a moment, and says what was added", async () => {

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { AlertTriangle, Lock } from "lucide-react";
 import { formatIQD, formatWhen } from "@/lib/format";
-import { billingLine, lockedChip, topupWarnings, type TopupQueueItem } from "@/lib/topup-queue";
+import { billingLine, lockedChip, topupWarnings, METHOD_LABEL, type TopupDecision, type TopupQueueItem } from "@/lib/topup-queue";
 import { ReceiptFile } from "@/components/payments/receipt-file";
 import { ReceiptDecision } from "@/components/payments/receipt-decision";
 import { ReceiptClaim } from "@/components/payments/receipt-claim";
@@ -11,8 +11,6 @@ import { ReceiptNotes } from "@/components/payments/receipt-notes";
 import { ReceiptTransferNumber } from "@/components/payments/receipt-transfer-number";
 import { ReceiptAskShop } from "@/components/payments/receipt-ask-shop";
 import { useConsoleLang, useT } from "@/lib/console-lang";
-
-const METHOD_LABEL: Record<TopupQueueItem["method"], string> = { zain_cash: "Zain Cash", qi_card: "Qi Card" };
 
 interface ReceiptRowProps {
   row: TopupQueueItem;
@@ -28,7 +26,7 @@ interface ReceiptRowProps {
   shown: boolean;
   resting: boolean;
   gone: boolean;
-  onDecided: (id: string) => Promise<void>;
+  onDecided: (id: string, decision: TopupDecision | null) => Promise<void>;
   onLeave: () => void;
 }
 
@@ -47,7 +45,7 @@ export function ReceiptRow({ row, canDecide, canAddMore, myId, now, ...decision 
   return (
     <article className="pastel-card space-y-4 p-4" aria-label={name} data-testid="payment-row">
       <div className="grid gap-5 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
-        <div className="h-[max(26rem,calc(100vh-20rem))] md:sticky md:top-4">
+        <div data-receipt-photo="" className="h-[max(26rem,calc(100vh-20rem))] md:sticky md:top-4">
           <ReceiptFile row={row} />
         </div>
         <div className="min-w-0 space-y-2.5">

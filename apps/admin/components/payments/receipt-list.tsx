@@ -32,7 +32,7 @@ export function ReceiptList({ rows, openId, myId, now, onOpen }: ReceiptListProp
   return (
     <section
       aria-label={t("Receipts waiting", "الوصولات اللي تنتظر")}
-      className="pastel-card flex max-h-72 flex-col overflow-hidden lg:sticky lg:top-4 lg:max-h-[max(26rem,calc(100vh-18rem))]"
+      className="pastel-card flex max-h-72 flex-col overflow-hidden lg:max-h-[max(16rem,calc(100vh-28rem))]"
     >
       <h2 className="border-b border-[var(--card-border)] px-4 py-2.5 text-[13px] font-semibold text-foreground/70">
         {t(`${rows.length} waiting, oldest first`, `${rows.length} تنتظر، الأقدم أول`)}
