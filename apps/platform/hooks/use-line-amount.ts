@@ -1,11 +1,11 @@
 "use client";
 
-import { lineQuantityText, pricePerUnit, soldBy, type UnitLine } from "@scheniders/shared";
+import { lineQuantityText, soldBy, type UnitLine } from "@scheniders/shared";
 import { useLanguage } from "@/hooks/use-language";
-import { formatIQD } from "@/lib/utils";
+import { productCountText, unitPriceText, type ProductUnit } from "@/lib/products/unit-text";
 
 type Line = UnitLine & { quantity: number; price?: number | null };
-export type ProductUnit = { sell_unit?: string | null; unit_step?: number | null };
+export type { ProductUnit };
 
 /**
  * How amounts and prices read (many-item board, idea 18): «×3» and the piece
@@ -15,10 +15,7 @@ export type ProductUnit = { sell_unit?: string | null; unit_step?: number | null
 export function useLineAmount() {
     const { t, language } = useLanguage();
     const lang = language === "ar" ? "ar" : "en";
-    const priceText = (price: number, unit: UnitLine) => {
-        const by = soldBy(unit);
-        return by ? `${formatIQD(pricePerUnit(price, by.step))} / ${t(`sellUnit.${by.unit}`)}` : formatIQD(price);
-    };
+    const priceText = (price: number, unit: UnitLine) => unitPriceText(price, unit, t);
     return {
         /** «×3» or «1.5 كغم». */
         qty: (line: Line) => lineQuantityText(line, lang),
@@ -28,10 +25,7 @@ export function useLineAmount() {
         price: (line: Line) => priceText(Number(line.price) || 0, line),
         isAmount: (line: Line) => soldBy(line) !== null,
         /** A product's count of steps as people read it («10 كغم»); undefined for a product sold by the piece. */
-        productCount: (product: ProductUnit, steps: number): string | undefined => {
-            const unit = { unit: product.sell_unit, unit_step: product.unit_step };
-            return soldBy(unit) ? lineQuantityText({ ...unit, quantity: steps }, lang) : undefined;
-        },
+        productCount: (product: ProductUnit, steps: number) => productCountText(product, steps, lang),
         /** A product's selling price: the piece's, or «12,000 د.ع / كيلو». */
         productPrice: (product: ProductUnit & { price: number }) => priceText(product.price, { unit: product.sell_unit, unit_step: product.unit_step }),
     };

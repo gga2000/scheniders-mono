@@ -6,8 +6,15 @@
  * React runs. One entry per outline, one field per line of it.
  */
 
-/** The pages whose outlines take text; an outline names its page in `data-first`. */
-export type FirstPage = "orders" | "customers" | "home";
+/**
+ * The pages whose outlines take text. An outline names its page in `data-first`
+ * and its entry in `data-row`: a page that is still arriving can hold its
+ * outlines twice for a moment, and both must take the same text.
+ */
+export type FirstPage = "orders" | "customers" | "home" | "products";
 
 /** The global the head script leaves its painter on. */
 export const PAINT_FIRST_GLOBAL = "__fermiPaintFirst";
+
+/** The product outlines on the loading Products page: two rows of the grid at its widest. */
+export const FIRST_PRODUCTS = 10;
