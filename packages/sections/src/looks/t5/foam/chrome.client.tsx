@@ -13,6 +13,7 @@ const S = rootOf("foam");
 // the foot is written on it.
 const CSS = `
 ${S}{--t4-head:900;--t4-face:.9;--line5:1.1;--panel5:1.6rem;--round-line:.9rem;--t4-corner:.9rem;--foot5:#04324f;--foot5-ink:#04324f;--name5:#fff;--wa5:#04324f;--wa5-ink:#fff;--sheet:#fff;--sheet-alt:#e3f0f9;--sheet-ink:#04324f;--icon5:#fff}
+${S}{word-spacing:.09em}
 .bk-ff-wall{position:absolute;inset:0 0 auto;height:min(36rem,100%);z-index:-1}
 .bk-ff-name{position:relative}
 .bk-ff-name h2{position:relative;text-shadow:.03em .05em .09em rgb(2 22 36/.45)}

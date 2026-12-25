@@ -14,7 +14,7 @@ const BRIDGE = encodeURIComponent(
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 26" preserveAspectRatio="none"><path d="M0 7C9 1 14 0 22 0s13 1 22 7v19c-5-9-11-15-22-15S5 17 0 26z" fill="#15130f"/><path d="M4 7C11 2.6 15 2 22 2s11 .6 18 5" fill="none" stroke="#fff" stroke-opacity=".32" stroke-width="1.6"/></svg>`,
 );
 const CSS = `
-.bk-g5-lens{--shot-one:1/.88;--row5:2.75rem;--col5:2.1rem;--row5-wide:3.75rem;--col5-wide:2.6rem;--gap5:var(--col5)}
+.bk-g5-lens{--shot-one:1/.88;--row5:2.75rem;--col5:2.1rem;--row5-wide:3.75rem;--col5-wide:2.6rem;--gap5:var(--col5);padding-top:.6rem}
 .bk-g5-lens .bk-c5-top{${RIM};padding:9px;background:#15130f;box-shadow:inset 0 2px 2px rgb(255 255 255/.34),inset 0 -3px 5px rgb(0 0 0/.55),.75rem 1rem 0 -.25rem rgb(91 82 63/.34),.75rem 1rem .9rem -.1rem rgb(91 82 63/.4)}
 .bk-g5-lens .bk-c5-shot{border-radius:19% 19% 45% 45%/20% 20% 53% 53%}
 .bk-g5-lens .bk-c5-shot::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1.5px rgb(0 0 0/.4),inset 0 .3rem .5rem rgb(0 0 0/.22)}
