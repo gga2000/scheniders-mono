@@ -555,11 +555,16 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
     } = bridge;
     const [iframe_bounds, set_iframe_bounds] = useState<DOMRect | null>(null);
 
+    // The page that decides which sections, templates and tabs are offered. A
+    // page of the merchant's own holds what the home page can: `active_page`
+    // stays at the system page opened before it, and says nothing about it.
+    const library_page_id: PageId = builder.active_custom_page ? "home" : builder.active_page;
+
     // BUG29: pages with no valid templates (category, product, cart…)
     // must not offer "start from a template" — the picker would be empty.
     const hasTemplatesForActivePage = useMemo(
-        () => templatesForPage(builder.active_page).length > 0,
-        [builder.active_page],
+        () => templatesForPage(library_page_id).length > 0,
+        [library_page_id],
     );
 
     /* ── Canvas zoom (A1) ─────────────────────────────────────────── */
@@ -1923,7 +1928,7 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
                         set_picker_open(false);
                         set_picker_insert_at(null);
                     }}
-                    pageId={builder.active_page}
+                    pageId={library_page_id}
                     pageLabel={page_label}
                     storefrontUrl={storefrontUrl}
                     preview={store_preview}
@@ -1940,7 +1945,7 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
 
                 <PageTemplatePicker
                     open={template_picker_open}
-                    activePageId={builder.active_page}
+                    activePageId={library_page_id}
                     onClose={() => set_template_picker_open(false)}
                     currentSectionCount={activeSections.length}
                     onApply={handleApplyTemplate}
@@ -2304,7 +2309,8 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
                                 onChangeGlobal={handleGlobalChange}
                                 editingGlobal={editing_global}
                                 onEditGlobal={handleEditGlobal}
-                                pageId={builder.active_page}
+                                pageId={library_page_id}
+                                customPageSlug={builder.active_custom_page?.slug}
                                 livePage={activeRuntimePageId}
                                 pageLabel={page_label}
                                 sections={activeSections}
@@ -2410,7 +2416,7 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
                     set_picker_open(false);
                     set_picker_insert_at(null);
                 }}
-                pageId={builder.active_page}
+                pageId={library_page_id}
                 pageLabel={page_label}
                 storefrontUrl={storefrontUrl}
                 preview={store_preview}
@@ -2431,7 +2437,7 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
             {/* Page-template picker overlay */}
             <PageTemplatePicker
                 open={template_picker_open}
-                activePageId={builder.active_page}
+                activePageId={library_page_id}
                 onClose={() => set_template_picker_open(false)}
                 currentSectionCount={activeSections.length}
                 onApply={handleApplyTemplate}

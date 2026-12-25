@@ -23,6 +23,10 @@ describe("normalizeArabic", () => {
     expect(normalizeArabic("ليلى")).toBe(normalizeArabic("ليلي"));
   });
 
+  it("reads a Kurdish keyboard's kaf and ya as the Arabic letters: ملکی and ملكي are one word", () => {
+    expect(normalizeArabic("ملکی")).toBe(normalizeArabic("ملكي"));
+  });
+
   it("strips diacritics and tatweel", () => {
     expect(normalizeArabic("عِطْرٌ")).toBe("عطر");
     expect(normalizeArabic("عــطــر")).toBe("عطر");

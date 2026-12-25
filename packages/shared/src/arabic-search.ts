@@ -9,6 +9,7 @@
 //   أحمد / احمد / آحمد   — hamza on the alef, or not
 //   عطرية / عطريه         — ta marbuta vs ha
 //   ليلى / ليلي           — alef maqsura vs ya
+//   ملكي / ملکی           — a Kurdish keyboard's kaf and ya
 //   عِطْر / عطر             — with or without diacritics
 //   ٢٠٠ / 200            — Arabic-Indic vs Western digits
 //
@@ -46,6 +47,9 @@ export function normalizeArabic(input: string): string {
       .replace(/ة/g, "ه")
       // Alef maqsura → ya: ليلى and ليلي are the same word.
       .replace(/ى/g, "ي")
+      // Kurdish and Persian keyboards have their own ya and kaf.
+      .replace(/ی/g, "ي")
+      .replace(/ک/g, "ك")
       // Hamza carriers fold to their base letter.
       .replace(/ؤ/g, "و")
       .replace(/ئ/g, "ي")

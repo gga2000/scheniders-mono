@@ -29,6 +29,7 @@ export const STRING_TABLE_FILES: readonly string[] = [
   "product_reviews/strings.ts",
   "search_results_grid.client.tsx",
   "site_header.drawer.tsx",
+  "track_order_lookup.client.tsx",
   "helpers/live-results.tsx",
   "helpers/vcard.ts",
   "image_gallery.strings.ts",

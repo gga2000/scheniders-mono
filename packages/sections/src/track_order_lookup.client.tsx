@@ -26,12 +26,13 @@ import type { ClientSectionContext } from "./_types";
 import type { Props } from "./track_order_lookup";
 
 const STRINGS = {
-  phone: { en: "Phone number", ar: "رقم الموبايل" },
-  orderNumber: { en: "Order number", ar: "رقم الطلب" },
-  optional: { en: "optional", ar: "اختياري" },
+  phone: { en: "Phone number", ar: "رقم الموبايل", ku: "ژمارەی مۆبایل" },
+  orderNumber: { en: "Order number", ar: "رقم الطلب", ku: "ژمارەی داواکاری" },
+  optional: { en: "optional", ar: "اختياري", ku: "ئارەزوومەندانە" },
   errInvalid: {
     en: "Enter a valid Iraqi mobile number.",
     ar: "اكتب رقم موبايل عراقي صحيح.",
+    ku: "ژمارەیەکی مۆبایلی عێراقی دروست بنووسە.",
   },
 } as const;
 

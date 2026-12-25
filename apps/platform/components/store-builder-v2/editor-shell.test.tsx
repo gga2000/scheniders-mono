@@ -1195,6 +1195,43 @@ describe("EditorShell", () => {
         expect(screen.getByDisplayValue("Our own words.")).toBeTruthy();
     });
 
+    it("offers a page of the merchant's own what the home page is offered", async () => {
+        setViewportWidth(1440);
+        const cfg = emptyStoreConfigV2();
+        const custom = { id: "cp1", slug: "our-story", title: { en: "Our story" }, sections: [] };
+        cfg.custom_pages = [custom];
+        const open = async (overrides: Partial<UseStoreBuilderV2Return>) => {
+            const view = render(
+                <EditorShell
+                    tenant={TENANT}
+                    initialConfig={cfg}
+                    hasPublished
+                    builderOverride={makeBuilder({ config: cfg, active_page: "product", ...overrides })}
+                    storefrontUrlOverride="http://localhost:3001/s/test-store"
+                    initialSystemScreen={null}
+                />,
+            );
+            await act(async () => {
+                await new Promise((r) => setTimeout(r, 30));
+            });
+            fireEvent.click(screen.getByTestId("section-list-add"));
+            await screen.findByTestId("section-picker-grid");
+            return view;
+        };
+
+        const onProduct = await open({});
+        expect(screen.getByTestId("section-picker-card-product_reviews")).toBeTruthy();
+        expect(screen.queryByTestId("section-picker-card-hero_image")).toBeNull();
+        expect(screen.queryByTestId("canvas-empty-template")).toBeNull();
+        onProduct.unmount();
+
+        // The custom page opened next keeps active_page at product.
+        await open({ active_custom_page_id: "cp1", active_custom_page: custom });
+        expect(screen.getByTestId("section-picker-card-hero_image")).toBeTruthy();
+        expect(screen.queryByTestId("section-picker-card-product_reviews")).toBeNull();
+        expect(screen.getByTestId("canvas-empty-template")).toBeTruthy();
+    });
+
     it("on an empty page the store fills, says shoppers see the default and adds it to the page", async () => {
         setViewportWidth(1440);
         const cfg = emptyStoreConfigV2();
