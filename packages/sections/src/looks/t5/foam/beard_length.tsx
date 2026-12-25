@@ -20,7 +20,7 @@ import { Beard } from "./beard.lazy";
 const photo = photosOf("t5_foam");
 
 const CSS = `
-.bk-bl{word-spacing:.08em;--ground:#04324f;--ink:#fff;--size:clamp(26px,8.2cqw,36px);--size-wide:min(3.4cqw,7.6cqh);--weight:900;--top:min(38px,4cqh);--word:min(34cqw,16cqh);--word-wide:min(15cqw,34cqh);--word-line:1.2;--pick:#fff;--pick-ink:#04324f;--pick-round:18px}
+.bk-bl{word-spacing:.08em;--ground:#04324f;--ink:#fff;--size:clamp(26px,8.2cqw,36px);--size-wide:min(3.4cqw,7.6cqh);--weight:900;--top:min(38px,4cqh);--word:min(31cqw,14.4cqh);--word-wide:min(15cqw,34cqh);--word-line:1.32;--pick:#fff;--pick-ink:#04324f;--pick-round:18px}
 .bk-bl-scene{--h:max(114cqh,177.78cqw);position:absolute;left:50%;top:calc((100cqh - var(--h))*.8);height:var(--h);aspect-ratio:1000/1781;translate:-50% 0}
 .bk-bl-scene>picture>img,.bk-bl-king img{position:absolute;inset:0;width:100%;height:100%;display:block}
 .bk-bl-chin{position:absolute;left:24.48%;top:50.48%;width:47.98%;height:25%}

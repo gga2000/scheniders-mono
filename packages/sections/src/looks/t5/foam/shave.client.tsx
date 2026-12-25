@@ -13,7 +13,7 @@ const FOAM = [
 const COLUMNS = 24;
 const ALL = FOAM.reduce((sum, row) => sum + row.toString(2).replaceAll("0", "").length, 0);
 /** Share of the foam that has to go before he counts as shaved. */
-const ENOUGH = 0.7;
+const ENOUGH = 0.8;
 /** The blade is this wide, as a share of the foam photo. */
 const BLADE = 0.42;
 
@@ -33,22 +33,9 @@ interface Move extends Spot {
 const REST: Spot = { x: 1.12, y: 1.02, lean: -14 };
 const REST_WIDE: Spot = { x: 1.5, y: 0.5, lean: -14 };
 
-/** The blade is not a clean stamp: uneven at both ends, with a hair or two missed. */
-function makeBrush(width: number): HTMLCanvasElement {
-  const brush = document.createElement("canvas");
-  brush.width = Math.max(1, Math.round(width));
-  brush.height = 12;
-  const pen = brush.getContext("2d");
-  if (!pen) return brush;
-  let seed = 7;
-  const next = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  for (let x = 0; x < brush.width; x++) {
-    const edge = Math.min(x, brush.width - 1 - x) / brush.width;
-    const missed = edge < 0.012 || (edge < 0.075 && next() < 0.5) || (edge >= 0.075 && next() < 0.03);
-    if (!missed) pen.fillRect(x, 0, 1, 12);
-  }
-  return brush;
-}
+/** How far the edge of a stroke strays, as a share of the blade: foam parts in small waves, never along a ruler. */
+const stray = (walked: number, side: number) =>
+  0.045 * (Math.sin(walked * 21 + side) * 0.5 + Math.sin(walked * 47 + side * 3) * 0.3 + Math.sin(walked * 109 + side * 7) * 0.2);
 
 export interface ShaveProps {
   razor: string;
@@ -84,7 +71,8 @@ export function Shave({ razor, face, foam, heading, doneHeading, faceLabel, agai
     last: null as Spot | null,
     held: false,
     grab: { x: 0, y: 0 },
-    brush: null as HTMLCanvasElement | null,
+    /** How far the blade has gone through the foam, in blade widths. */
+    walked: 0,
     clean: new Uint32Array(FOAM.length),
     gone: 0,
     done: false,
@@ -111,7 +99,6 @@ export function Shave({ razor, face, foam, heading, doneHeading, faceLabel, agai
     sheet.width = Math.round(sheet.offsetWidth * sharp);
     sheet.height = Math.round(sheet.offsetHeight * sharp);
     pen.drawImage(image, 0, 0, sheet.width, sheet.height);
-    work.current.brush = makeBrush(sheet.width * BLADE);
     work.current.clean.fill(0);
     work.current.gone = 0;
     work.current.last = null;
@@ -132,14 +119,22 @@ export function Shave({ razor, face, foam, heading, doneHeading, faceLabel, agai
     const w = work.current;
     const sheet = canvas.current;
     const pen = sheet?.getContext("2d");
-    if (!sheet || !pen || !w.brush || w.done) return;
+    if (!sheet || !pen || w.done) return;
     const from = w.last ?? to;
-    const steps = Math.max(1, Math.ceil((Math.hypot(to.x - from.x, to.y - from.y) * sheet.height) / 5));
+    const way = Math.hypot((to.x - from.x) * sheet.width, (to.y - from.y) * sheet.height);
+    const steps = Math.max(1, Math.ceil(way / 4));
+    const blade = BLADE * sheet.width;
     pen.globalCompositeOperation = "destination-out";
+    pen.lineCap = "round";
+    pen.lineWidth = blade * 0.08;
     for (let i = 1; i <= steps; i++) {
       const x = from.x + ((to.x - from.x) * i) / steps;
       const y = from.y + ((to.y - from.y) * i) / steps;
-      pen.drawImage(w.brush, (x - BLADE / 2) * sheet.width, y * sheet.height - 6);
+      w.walked += way / steps / blade;
+      pen.beginPath();
+      pen.moveTo(x * sheet.width - blade * (0.46 + stray(w.walked, 1)), y * sheet.height);
+      pen.lineTo(x * sheet.width + blade * (0.46 + stray(w.walked, 2)), y * sheet.height);
+      pen.stroke();
       const row = Math.floor(y * FOAM.length);
       const here = FOAM[row];
       if (here === undefined) continue;
@@ -183,7 +178,7 @@ export function Shave({ razor, face, foam, heading, doneHeading, faceLabel, agai
       // Shows how: one stroke down the cheek, soon after he comes into view.
       w.shown = true;
       place();
-      if (!still) setTimeout(() => !w.held && !w.done && w.gone === 0 && go(strokeAt(0.76)), 1000);
+      if (!still) setTimeout(() => !w.held && !w.done && w.gone === 0 && go(strokeAt(0.86)), 1000);
     }
     const move = w.moves[0];
     if (!move || w.held) return false;

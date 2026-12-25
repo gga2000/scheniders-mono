@@ -15,9 +15,9 @@ const S = rootOf("foam");
 const CSS = `
 ${S}{--t4-head:900;--t4-face:.9;--line5:1.1;--panel5:1.6rem;--round-line:.9rem;--t4-corner:.9rem;--foot5:#04324f;--foot5-ink:#04324f;--name5:#fff;--wa5:#04324f;--wa5-ink:#fff;--sheet:#fff;--sheet-alt:#e3f0f9;--sheet-ink:#04324f;--sheet-act:#04324f;--sheet-act-ink:#fff;--icon5:#fff;--tape5:#1677b0;--menu5-foot:#e6ebf0;--menu5-foot-ink:#04324f}
 ${S} [data-latin]{--t4-face:.8}
-${S}{word-spacing:.09em;font-size-adjust:.45}
+${S}{word-spacing:.17em;font-size-adjust:.45}
 ${S} :is(button,input,select,textarea){font-size-adjust:inherit;word-spacing:inherit}
-${S} :is(h1,h2,.material-symbols-outlined,.t5-mark,.t4-menu-name,.t4-menu-cats a,.t4-menu-links:first-child a){font-size-adjust:none}
+${S} :is(h1,h2,.material-symbols-outlined,.t5-mark,.t4-menu-name,.t4-menu-cats a,.t4-menu-links:first-child a){font-size-adjust:none;word-spacing:.09em}
 ${S} .t4-menu-foot{--bk-primary:#04324f;--bk-on-primary:#fff}
 .bk-fm{margin-top:.5rem}
 .bk-fm::after{content:"";display:block;height:60rem;margin-top:-1px;background:#e6ebf0}

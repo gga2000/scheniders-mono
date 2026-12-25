@@ -117,6 +117,7 @@ ${ASK}>div:last-child{height:100%;padding:min(2.4rem,6svh) 1.25rem 1.4rem}
 ${ASK}>div:last-child>div{flex:1;display:flex;flex-direction:column}
 ${ASK} h2{font-weight:var(--t4-head);font-size:${titleSize("clamp(2.6rem,12.6vw,4rem)", "(100vw - 2.5rem)", 3)};line-height:var(--line5,1.16);text-shadow:var(--ask5-shade,none)}
 ${ASK} a{margin-top:auto;justify-content:center;min-height:3.5rem;border-radius:var(--round5,99px);background:var(--ask5);color:var(--ask5-ink);font-weight:700;font-size:1.125rem}
+${S} :is([data-photo-ask],[data-section-type=pdp_add_to_cart]) a svg{filter:none}
 @media (max-width:599px){${ASK}:has(h2[data-sentence]) img{object-position:50% 45%}}
 @media (max-width:599px) and (max-height:640px){${ASK} img{object-position:50% 40%}}
 @media (min-width:600px) and (max-width:1023px){${ASK} img{object-position:50% 45%}}

@@ -20,7 +20,7 @@ import { Pet } from "./pet.lazy";
 const photo = photosOf("t5_paw");
 
 const CSS = `
-.bk-sp{--ground:#4e2aa8;--ink:#fff;--cta:#ff8a1f;--cta-ink:#2a0f5c;--hint:#2a0f5ccc;--size:min(17cqw,12cqh);--size-wide:min(7.4cqw,17cqh);--line:1.12}
+.bk-sp{--ground:#4e2aa8;--ink:#fff;--cta:#ff8a1f;--cta-ink:#2a0f5c;--hint:#2a0f5ccc;--size:min(17cqw,12cqh);--size-wide:min(7.4cqw,17cqh);--line:1.24}
 .bk-sp-scene{--h:max(100cqh,177.78cqw);--cut:calc((var(--h) - 100cqh)*.34);position:absolute;left:50%;top:calc(var(--cut)*-1);height:var(--h);aspect-ratio:9/16;translate:-50% 0}
 .bk-sp-scene img{position:absolute;display:block}
 .bk-sp-base{inset:0;width:100%;height:100%;object-fit:cover}

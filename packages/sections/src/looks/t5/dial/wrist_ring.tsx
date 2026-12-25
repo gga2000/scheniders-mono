@@ -26,7 +26,7 @@ const CSS = `
 .bk-wr{--ground:#e9dcc3;--ink:#0b3527;--x:50cqw;--y:calc(50cqh - 26px);--d:clamp(112px,33.6cqw,150px);--w:calc(var(--d)/.0994)}
 .bk-wr-arm{position:absolute;max-width:none;width:var(--w);aspect-ratio:4/3;left:calc(var(--x) - var(--w)*.6517);top:calc(var(--y) - var(--w)*.3824)}
 .bk-wr-on{position:absolute;left:var(--x);top:var(--y);width:0;height:0}
-.bk-wr-strap{position:absolute;width:calc(var(--d)*.39);height:calc(var(--d)*1.575);left:calc(var(--d)*-.18);top:calc(var(--d)*-.787);background:center/100% auto;border-radius:7px/5px;box-shadow:10px 12px 10px rgb(60 30 5/.38);transform:scaleX(var(--k));transition:transform .5s cubic-bezier(.3,1.5,.5,1)}
+.bk-wr-strap{position:absolute;width:calc(var(--d)*.39);height:calc(var(--d)*1.482);left:calc(var(--d)*-.18);top:calc(var(--d)*-.766);background:center/100% auto;border-radius:7px/5px;box-shadow:10px 12px 10px rgb(60 30 5/.38);transform:scaleX(var(--k));transition:transform .5s cubic-bezier(.3,1.5,.5,1)}
 .bk-wr-strap::after{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(#000b,#0000 20%,#0000 80%,#000c)}
 .bk-wr-head{position:absolute;width:calc(var(--d)*1.097);left:calc(var(--d)*-.5153);top:calc(var(--d)*-.6147);transform-origin:46.97% 50.07%;transform:scale(var(--k));transition:transform .5s cubic-bezier(.3,1.5,.5,1);filter:drop-shadow(8px 11px 6px rgb(50 25 5/.5))}
 .bk-wr-head img{width:100%;height:auto;display:block}
