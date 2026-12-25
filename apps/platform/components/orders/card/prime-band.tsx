@@ -13,7 +13,8 @@ import { cn } from "@/lib/utils";
 import type { OrderCardModel } from "./use-order-card-model";
 import { PRIME_BAND_ORDER_STATUSES, usePrimeBand } from "./use-prime-band";
 import { PrimeTrackLine } from "./prime-track-line";
-import { PrimeParcelPanel, type PrimePanelFocus } from "./prime-parcel-panel";
+import { CardPrimePanel } from "./card-parts";
+import type { PrimePanelFocus } from "./prime-parcel-panel";
 import { primeMessageLink } from "@/lib/prime/message-link";
 
 const BAND_BG: Record<PrimeTrackState, string> = {
@@ -160,7 +161,7 @@ function PrimeBandFor({ m }: { m: OrderCardModel }) {
                     )}
                 </div>
             </div>
-            {panel !== null && <PrimeParcelPanel order={order} view={view} focus={panel} returning={track.state === "returning"} canResend={chip.canResend} />}
+            {panel !== null && <CardPrimePanel onFail={() => setPanel(null)} order={order} view={view} focus={panel} returning={track.state === "returning"} canResend={chip.canResend} />}
         </div>
     );
 }

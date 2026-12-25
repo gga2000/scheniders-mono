@@ -6,12 +6,12 @@ import { cardName } from "../../../helpers/product-name";
 import { readsRtl } from "../../../helpers/reading";
 import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
-import { CardBuy, LookPrice, LowStock, ProductPhoto, productHref } from "../shared";
+import { CardBuy, LookPrice, LowStock, PHOTO_EDGE, ProductPhoto, productHref } from "../shared";
 
 function BlocksCard({ product, locale, priority, lowStockThreshold }: LookCardProps) {
   return (
     <article className={cn("flex flex-col [--bk-on-primary:#14204a] [--bk-primary:#ffcf24]", readsRtl(locale) ? "text-right [direction:rtl]" : "text-left")}>
-      <StoreLink href={productHref(product)} aria-label={product.name} className="group relative block aspect-square overflow-hidden rounded-[1.6rem] bg-bk-surface-alt lg:rounded-[2.25rem]">
+      <StoreLink href={productHref(product)} aria-label={product.name} className={cn("group relative block aspect-square overflow-hidden rounded-[1.6rem] bg-bk-surface-alt lg:rounded-[2.25rem]", PHOTO_EDGE)}>
         <ProductPhoto
           product={product}
           priority={priority}

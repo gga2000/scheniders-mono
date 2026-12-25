@@ -29,7 +29,7 @@ function GalleryCard({ product, locale, priority, lowStockThreshold }: LookCardP
           />
         </StoreLink>
         <div className="absolute inset-x-0 bottom-3 flex justify-center">
-          <CardBuy product={product} locale={locale} />
+          <CardBuy product={product} locale={locale} onPhoto />
         </div>
       </div>
       <StoreLink href={productHref(product)} className="mt-4 flex flex-col items-center px-1">
