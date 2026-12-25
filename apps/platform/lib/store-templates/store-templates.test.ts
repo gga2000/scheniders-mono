@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { emptyStoreConfigV2 } from "@scheniders/shared";
+import { emptyStoreConfigV2, lookExamplesFor } from "@scheniders/shared";
 import type { PageId } from "@scheniders/shared";
 import { getManifestEntry } from "@/lib/sections-manifest";
 import { WEIGHT_COMPLETE_FONTS } from "@/lib/weight-complete-fonts";
@@ -28,6 +28,13 @@ describe("store templates", () => {
         expect(STORE_TEMPLATES.slice(12)).toEqual(LOOK_TEMPLATES);
         const ids = STORE_TEMPLATES.map((t) => t.id);
         expect(new Set(ids).size).toBe(ids.length);
+    });
+
+    // A new shop is filled with these until it has its own products. Without
+    // them the store falls back to its trade's plain four, silently.
+    it("every look brings its own example products", () => {
+        const bare = LOOK_TEMPLATES.filter((tpl) => lookExamplesFor(tpl.id).length === 0);
+        expect(bare.map((tpl) => tpl.id)).toEqual([]);
     });
 
     it("every referenced section type exists in the manifest", () => {

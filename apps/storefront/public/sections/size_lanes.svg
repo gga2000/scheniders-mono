@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200" width="320" height="200" role="img" aria-label="size_lanes section preview">
+  <rect width="320" height="200" fill="#a62a1f"/>
+  <rect x="236" y="0" width="84" height="34" fill="#a62a1f"/>
+  <text x="278" y="27" text-anchor="middle" font-family="Arial, sans-serif" font-weight="900" font-size="26" fill="#f7f2e8">42</text>
+  <rect x="194" y="0" width="34" height="34" fill="#8f2017"/>
+  <rect x="156" y="0" width="34" height="34" fill="#8f2017"/>
+  <rect x="118" y="0" width="34" height="34" fill="#8f2017"/>
+  <rect x="80" y="0" width="34" height="34" fill="#8f2017"/>
+  <rect y="32" width="320" height="4" fill="#f7f2e8"/>
+  <rect x="236" y="34" width="84" height="96" fill="#f7f2e8"/>
+  <text x="278" y="96" text-anchor="middle" font-family="Arial, sans-serif" font-weight="900" font-size="52" fill="#a62a1f">43</text>
+  <rect x="124" y="42" width="102" height="54" fill="#8f2017"/>
+  <rect x="124" y="104" width="102" height="18" fill="#f7f2e8"/>
+  <rect x="8" y="42" width="102" height="54" fill="#8f2017"/>
+  <rect x="8" y="104" width="102" height="18" fill="#f7f2e8"/>
+  <rect y="128" width="320" height="4" fill="#f7f2e8"/>
+  <rect x="236" y="130" width="84" height="34" fill="#a62a1f"/>
+  <text x="278" y="157" text-anchor="middle" font-family="Arial, sans-serif" font-weight="900" font-size="26" fill="#f7f2e8">44</text>
+  <rect x="194" y="130" width="34" height="34" fill="#8f2017"/>
+  <rect x="156" y="130" width="34" height="34" fill="#8f2017"/>
+  <rect x="118" y="130" width="34" height="34" fill="#8f2017"/>
+  <rect x="80" y="130" width="34" height="34" fill="#8f2017"/>
+  <rect y="162" width="320" height="4" fill="#f7f2e8"/>
+  <rect x="236" y="164" width="84" height="36" fill="#a62a1f"/>
+  <text x="278" y="191" text-anchor="middle" font-family="Arial, sans-serif" font-weight="900" font-size="26" fill="#f7f2e8">M</text>
+  <rect x="194" y="164" width="34" height="36" fill="#8f2017"/>
+  <rect x="156" y="164" width="34" height="36" fill="#8f2017"/>
+  <rect x="118" y="164" width="34" height="36" fill="#8f2017"/>
+  <rect x="80" y="164" width="34" height="36" fill="#8f2017"/>
+  <rect x="232" width="4" height="200" fill="#f7f2e8"/>
+</svg>
