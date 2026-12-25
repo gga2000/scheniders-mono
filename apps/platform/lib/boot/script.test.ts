@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { BOOT_SCRIPT } from "./script";
 import { BOOT_GLOBAL, BootRequestSchema } from "./schema";
@@ -52,5 +54,11 @@ describe("the first-load head script", () => {
     it("resolves a refused or failed request to a status, never a rejection", async () => {
         expect((await run("https://app.example/orders", json({ error: "x" }, 401))).result).toMatchObject({ status: 401, body: null });
         expect((await run("https://app.example/orders", () => Promise.reject(new TypeError("offline")))).result).toMatchObject({ status: 0, body: null });
+    });
+
+    it("does not wait for the stylesheets above it", () => {
+        // A plain inline script does: 1.2 s on a slow link before the first request left.
+        const layout = readFileSync(join(__dirname, "../../app/layout.tsx"), "utf8");
+        expect(layout).toMatch(/<script async type="module" dangerouslySetInnerHTML=\{\{ __html: BOOT_SCRIPT \}\}/);
     });
 });
