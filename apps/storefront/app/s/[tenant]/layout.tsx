@@ -8,6 +8,8 @@ import {
   sanitizeCustomCss,
   resolveVisitorLocale,
   LOCALE_COOKIE,
+  isPieceCheckPath,
+  isPriceListPath,
 } from "@scheniders/shared";
 import type { BrandKit, StoreConfigV2 } from "@scheniders/shared";
 import { resolveStoreTenant, requireStoreTenant } from "@/lib/route-guards";
@@ -45,8 +47,9 @@ export default async function TenantLayout({ params, children }: Props) {
   const headerList = await headers();
   const storeBase = headerList.get("x-store-base") ?? `/s/${tenantParam}`;
 
-  // A customer on an address link has one thing to do: nothing pops up over it.
-  const onAddressLink = isAddressLinkPath((headerList.get("x-store-path") ?? "").split("?")[0]);
+  // An address link, a price list the shop sent, or a scanned piece: nothing pops up over it.
+  const path = (headerList.get("x-store-path") ?? "").split("?")[0];
+  const onSentLink = isAddressLinkPath(path) || isPriceListPath(path) || isPieceCheckPath(path);
 
   if (tenant.status === "suspended") {
     return (
@@ -311,7 +314,7 @@ export default async function TenantLayout({ params, children }: Props) {
         {children}
       </div>
       <BrokenImageGuard />
-      {!onAddressLink && <SchneidersNewsletterPopup config={schn.newsletter_popup} />}
+      {!onSentLink && <SchneidersNewsletterPopup config={schn.newsletter_popup} />}
     </StoreBaseProvider>
   );
 }

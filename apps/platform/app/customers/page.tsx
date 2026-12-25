@@ -27,6 +27,7 @@ import { CustomerListTable } from "@/components/customers/list/customer-list-tab
 import { CustomerRowList } from "@/components/customers/list/customer-row-list";
 import { CustomerBulkBar } from "@/components/customers/list/customer-bulk-bar";
 import { usePlanFeature } from "@/hooks/use-plan-feature";
+import { CreditBookButton } from "@/components/customers/credit/credit-book";
 import { CustomerRatingHelp } from "@/components/customers/customer-rating-help";
 import { LazyPart } from "@/components/layout/lazy-part";
 import { useDropFirstText } from "@/hooks/use-first-text";
@@ -39,7 +40,7 @@ import { fetchAllPages } from "@/lib/fetch-all-pages";
 import { usePermission } from "@/hooks/use-permission";
 import { useCustomerTags } from "@/hooks/use-customer-management";
 import { cn } from "@/lib/utils";
-import { PERMISSIONS } from "@/lib/permissions";
+import { isAdminRole, PERMISSIONS } from "@/lib/permissions";
 import { useLoadFailureHint } from "@/hooks/use-load-failure-hint";
 import { useBorderBoxHeight } from "@/hooks/use-border-box-height";
 import { useAppHeaderOffset } from "@/hooks/use-app-header-offset";
@@ -54,9 +55,14 @@ const loadCustomerWindow = () => import("@/components/customers/customer-detail-
 const loadBroadcast = () => import("@/components/customers/broadcast-modal").then((m) => m.BroadcastModal);
 const loadBulkTag = () => import("@/components/customers/bulk-tag-modal").then((m) => m.BulkTagModal);
 
+/** The quiet buttons at the right of the page's title. */
+const HEADER_BUTTON =
+    "inline-flex items-center gap-2 h-10 px-4 rounded-xl border border-(--card-border) bg-(--card-bg) text-sm font-semibold text-foreground hover:bg-muted/30 disabled:opacity-40 transition-colors";
+
 function CustomersPageContent() {
     const { t, language } = useLanguage();
-    const { can } = usePermission();
+    const { can, role } = usePermission();
+    const isAdmin = isAdminRole(role);
     const canExport = can(PERMISSIONS.EXPORT_CUSTOMERS);
     const canEdit = can(PERMISSIONS.EDIT_CUSTOMERS);
     const { state, chips, setChips, rawSearch, setSearch, setSort, setView, setTag } = useCustomerUrlState();
@@ -314,15 +320,14 @@ function CustomersPageContent() {
                         {/* What the pills, the score, the dot and the views below mean */}
                         <CustomerRatingHelp showLabel className="self-center" />
                     </div>
-                    {canExport && (
-                        <button
-                            onClick={exportCsv}
-                            disabled={listFailed || totalCount === 0 || exporting}
-                            className="shrink-0 inline-flex items-center gap-2 h-10 px-4 rounded-xl border border-(--card-border) bg-(--card-bg) text-sm font-semibold text-foreground hover:bg-muted/30 disabled:opacity-40 transition-colors"
-                        >
-                            <Download className="w-4 h-4" /> {t("customers.export")}
-                        </button>
-                    )}
+                    <div className="flex shrink-0 items-center gap-2">
+                        {isAdmin && <CreditBookButton className={HEADER_BUTTON} />}
+                        {canExport && (
+                            <button onClick={exportCsv} disabled={listFailed || totalCount === 0 || exporting} className={HEADER_BUTTON}>
+                                <Download className="w-4 h-4" /> {t("customers.export")}
+                            </button>
+                        )}
+                    </div>
                 </motion.div>
 
                 {/* Saved views: the one place each count is shown. Until the counts

@@ -3,12 +3,21 @@
 import { useState } from "react";
 import { Hash, X } from "lucide-react";
 import { labelReceiptNumber } from "@/lib/dispatch-label";
-import { SERIAL_MAX } from "@/lib/serials/serials";
+import { SERIAL_SCAN_MAX } from "@/lib/serials/serials";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import type { AddSerialResult, LineSerialsView } from "@/hooks/use-order-line-serials";
 import { toast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { OW_CHIP_BTN, OW_FIELD } from "@/components/orders/order-window/ui";
+
+type Refused = Exclude<AddSerialResult["kind"], "added" | "elsewhere">;
+
+const REFUSED: Record<Refused, string> = {
+    empty: "serials.badNumber",
+    twice: "packing.notice.serialTwice",
+    notSticker: "serials.notSticker",
+    arabicKeys: "packing.notice.arabicKeys",
+};
 
 interface LineSerialsProps {
     view: LineSerialsView;
@@ -31,12 +40,13 @@ export function LineSerials({ view, quantity, canWrite, onAdd, onDrop }: LineSer
     const [busy, setBusy] = useState(false);
     const [answer, setAnswer] = useState<Exclude<AddSerialResult, { kind: "added" }> | null>(null);
     if (view.serials.length === 0 && view.missing === 0) return null;
+    const fieldHint = t(view.sticker ? "serials.stickerPlaceholder" : "serials.placeholder");
 
     const add = async (raw: string, sure = false) => {
         setBusy(true);
         try {
             const result = await onAdd(raw, sure);
-            setAnswer(result.kind === "added" || result.kind === "empty" ? null : result);
+            setAnswer(result.kind === "added" ? null : result);
             if (result.kind === "added") {
                 setText("");
                 // The box stays for the next piece and leaves with the last one.
@@ -92,7 +102,7 @@ export function LineSerials({ view, quantity, canWrite, onAdd, onDrop }: LineSer
                         autoFocus
                         dir="auto"
                         value={text}
-                        maxLength={SERIAL_MAX}
+                        maxLength={SERIAL_SCAN_MAX}
                         onChange={(event) => { setText(event.target.value); setAnswer(null); }}
                         onKeyDown={(event) => {
                             if (event.key !== "Escape") return;
@@ -101,15 +111,17 @@ export function LineSerials({ view, quantity, canWrite, onAdd, onDrop }: LineSer
                             setOpen(false);
                             setAnswer(null);
                         }}
-                        placeholder={t("serials.placeholder")}
-                        aria-label={t("serials.placeholder")}
+                        placeholder={fieldHint}
+                        aria-label={fieldHint}
                         className={cn(OW_FIELD, "h-8 rounded-lg px-2.5 font-mono text-[12.5px]")}
                         data-testid="line-serial-field"
                     />
                     <button type="submit" disabled={busy || text.trim() === ""} className={cn(OW_CHIP_BTN, "h-8")}>{t("serials.save")}</button>
                 </form>
             )}
-            {answer?.kind === "twice" && <p dir={dir} role="alert" className="mt-1 text-left text-[12px] font-semibold text-red-700 dark:text-red-300">{t("packing.notice.serialTwice")}</p>}
+            {answer && answer.kind !== "elsewhere" && (
+                <p dir={dir} role="alert" className="mt-1 text-left text-[12px] font-semibold text-red-700 dark:text-red-300">{t(REFUSED[answer.kind])}</p>
+            )}
             {answer?.kind === "elsewhere" && (
                 <div role="alert" className="mt-1 flex flex-wrap items-center gap-2 text-[12px] font-semibold text-amber-800 dark:text-amber-200" data-testid="line-serial-elsewhere">
                     <bdi dir={dir}>{t("packing.serial.askBody", { customer: answer.order.customerName, id: labelReceiptNumber(answer.order.orderId) })}</bdi>

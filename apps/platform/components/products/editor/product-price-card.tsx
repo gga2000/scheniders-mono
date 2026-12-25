@@ -29,8 +29,9 @@ interface ProductPriceCardProps {
     changed?: boolean;
     /** The price is under 1,000 and nobody said it is right yet; `asked` once a save waited on it. */
     shortPrice?: { asked: boolean; onKeep: () => void } | null;
-    /** Shows «تنباع بـ» (piece, kilo, metre, litre); the string says why it cannot change now. Undefined = not offered. */
-    sellUnit?: { lockedReason: string | null };
+    /** Shows «تنباع بـ» (piece, kilo, metre, litre); the string says why it cannot change now. Undefined = not offered.
+     *  `stickersFor`: the saved product whose check stickers can be printed. */
+    sellUnit?: { lockedReason: string | null; stickersFor?: string };
 }
 
 /**
@@ -270,7 +271,7 @@ export function ProductPriceCard({ formData, updateField, profitAmount, discount
                     )}
                 </div>
             )}
-            {sellUnit && <SellUnitFields formData={formData} updateField={updateField} lockedReason={sellUnit.lockedReason} />}
+            {sellUnit && <SellUnitFields formData={formData} updateField={updateField} lockedReason={sellUnit.lockedReason} stickersFor={sellUnit.stickersFor} />}
         </section>
     );
 }

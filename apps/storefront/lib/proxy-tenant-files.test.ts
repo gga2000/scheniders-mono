@@ -35,6 +35,10 @@ describe("per-tenant documents on a store's own domain", () => {
         },
     );
 
+    it("routes a checked piece whose number has a dot in it", () => {
+        expect(rewriteTargetFor(STORE, "/check/SN.4471")).toBe(`/s/__domain__${STORE}/check/SN.4471`);
+    });
+
     it("still routes ordinary store pages", () => {
         expect(rewriteTargetFor(STORE, "/products")).toBe(
             `/s/__domain__${STORE}/products`,

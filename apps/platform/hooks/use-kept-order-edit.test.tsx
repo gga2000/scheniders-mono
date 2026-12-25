@@ -17,12 +17,12 @@ const ORDER = {
 } as unknown as Order;
 const t = (key: string) => key;
 
-function useWindow({ order, onUpdate }: { order: Order | null; onUpdate: () => Promise<{ success: boolean }> }) {
-    const form = useOrderDetailsForm({ order, setOrder: () => undefined, onUpdate, t, discountFollowsItems: true });
+function useWindow({ order, onUpdate, creditTaken }: { order: Order | null; onUpdate: () => Promise<{ success: boolean }>; creditTaken?: number }) {
+    const form = useOrderDetailsForm({ order, setOrder: () => undefined, onUpdate, t, discountFollowsItems: true, creditTaken });
     return { ...form, ...useKeptOrderEdit({ order, open: order !== null, ...form }) };
 }
-async function openWindow(order: Order | null = ORDER, onUpdate = async () => ({ success: true })) {
-    const hook = renderHook(useWindow, { initialProps: { order, onUpdate } });
+async function openWindow(order: Order | null = ORDER, onUpdate = async () => ({ success: true }), creditTaken?: number) {
+    const hook = renderHook(useWindow, { initialProps: { order, onUpdate, creditTaken } });
     await act(async () => undefined);
     return hook;
 }
@@ -48,6 +48,18 @@ describe("an order edit whose page is gone", () => {
         const { result } = await openWindow();
         expect(result.current).toMatchObject({ isEditing: true, broughtBack: "unsaved", hasUnsavedEdits: true });
         expect(result.current.formData).toMatchObject({ notes: "يتصل قبل", price: 30000, customer_name: "علي" });
+    });
+
+    it("comes back with the customer's credit beside the shop's discount, before the credit is read again", async () => {
+        const credited = { ...ORDER, price: 14_000, discount_amount: 6_000, items: [{ name: "عطر", quantity: 1, price: 20_000 }] } as Order;
+        const hook = await openWindow(credited, undefined, 5_000);
+        act(() => hook.result.current.handleEdit());
+        act(() => hook.result.current.applyDiscountRule({ kind: "amount", amount: 2_000 }));
+        hook.unmount();
+        const { result } = await openWindow(credited);
+        expect(result.current.formData).toMatchObject({ discount_amount: 7_000, price: 13_000 });
+        act(() => result.current.handleUpdateItemQuantity(0, 2));
+        expect(result.current.formData).toMatchObject({ discount_amount: 7_000, price: 33_000 });
     });
 
     it("keeps a colleague's change to another field and says so when it was the same field", async () => {
