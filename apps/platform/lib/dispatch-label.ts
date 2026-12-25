@@ -21,7 +21,7 @@ import { computeCodAmount, computeRefundPayout, courierAmount } from "@/lib/orde
 import { qrSvg } from "@/lib/print-codes";
 import { escapeHtml } from "@/lib/html-escape";
 import { FERMI_WORDMARK_SVG, PRIME_LOGO_SVG } from "@/lib/label-brand";
-import type { AfterSalePickup } from "@/lib/after-sale/label-pickups";
+import type { AfterSalePickup } from "@/lib/after-sale/pickups";
 import { deliverySlotParts, formatDeliverySlot, parseDeliverySlot, type DeliverySlot } from "@/lib/orders/delivery-slot";
 import { deliveryContact, isGiftDelivery, lineQuantityText, soldBy } from "@scheniders/shared";
 

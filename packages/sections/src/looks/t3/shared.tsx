@@ -149,7 +149,7 @@ export function LookPrice({
     >
       <span className={cn("inline-flex items-baseline gap-1 whitespace-nowrap", readsRtl(locale) && "flex-row-reverse")}>
         <bdi>{now.amount}</bdi>
-        <span className="text-[0.68em] font-normal opacity-75">{now.currency}</span>
+        <span className="text-[0.68em] font-normal opacity-[var(--look-unit,.75)]">{now.currency}</span>
       </span>
       {off !== null && (
         <s className="text-[0.76em] font-normal opacity-60">

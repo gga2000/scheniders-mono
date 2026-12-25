@@ -1,6 +1,7 @@
 import * as Sentry from "@sentry/nextjs";
 import type { createSupabaseServiceClient } from "@/lib/supabase-server";
 import { COURIER_SHEET_COLUMNS, type CourierSheetOrder } from "@/lib/shipping/courier-sheets";
+import { readAfterSalePickups, type AfterSalePickup } from "@/lib/after-sale/pickups";
 import { isPrimeUnreachable, type PrimeClient } from "@/lib/prime/client";
 import { buildPrimeShipment, primeUpdateFields, type PrimeMerchant, type PrimeSkipReason } from "@/lib/prime/shipment-payload";
 import { primeShipmentHash } from "@/lib/prime/shipment-hash";
@@ -90,6 +91,7 @@ export async function sendOrdersToPrime(
         else toSend.push(order);
     }
 
+    const pickups = await readAfterSalePickups(db, tenantId, toSend);
     let primeDown: unknown = null;
     for (let i = 0; i < toSend.length; i += CONCURRENCY) {
         const chunk = toSend.slice(i, i + CONCURRENCY);
@@ -97,7 +99,7 @@ export async function sendOrdersToPrime(
             for (const order of chunk) outcome.failed.push({ orderId: order.id, reason: "prime_unreachable", message: "Prime stopped answering earlier in this run" });
             continue;
         }
-        const results = await Promise.all(chunk.map((order) => sendOne(db, client, tenantId, merchant, order, outcome)));
+        const results = await Promise.all(chunk.map((order) => sendOne(db, client, tenantId, merchant, order, pickups[order.id], outcome)));
         if (results.every((r) => r.result === "unreachable")) {
             primeDown = results[0]?.error ?? new Error("Prime unreachable");
             Sentry.captureException(primeDown, { extra: { tenantId, job: "prime-send", orders: toSend.length - i } });
@@ -112,9 +114,10 @@ async function sendOne(
     tenantId: string,
     merchant: PrimeMerchant,
     order: SendableOrder,
+    pickup: AfterSalePickup | undefined,
     outcome: PrimeSendOutcome,
 ): Promise<{ result: OneResult; error?: unknown }> {
-    const built = buildPrimeShipment(order, merchant);
+    const built = buildPrimeShipment(order, merchant, pickup);
     if (!built.ok) {
         outcome.failed.push({ orderId: order.id, reason: built.reason });
         return { result: "rejected" };
