@@ -400,7 +400,7 @@ describe("express form — the governorate comes from the address", () => {
     fill(v, "بغداد");
     await vi.waitFor(() => expect(v.address().getAttribute("aria-invalid")).toBe("true"));
     expect(document.activeElement).toBe(v.address());
-    expect(v.view.container.textContent).toContain("كمّل عنوانك");
+    expect(v.view.container.textContent).toContain("كمّل العنوان");
     expect(posted("/api/checkout/orders")).toHaveLength(0);
   });
 });

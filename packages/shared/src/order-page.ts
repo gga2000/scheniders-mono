@@ -7,6 +7,7 @@
 // =====================================================================
 
 import { z } from "zod";
+import { governorateLabel, resolveGovernorate } from "./governorates";
 
 export const SHOPPER_REQUEST_KINDS = ["not_home", "exchange", "problem", "cancel"] as const;
 export type ShopperRequestKind = (typeof SHOPPER_REQUEST_KINDS)[number];
@@ -109,8 +110,14 @@ export function selfConfirmTrust(order: { flagged: boolean; delivered: number })
     return !order.flagged && order.delivered > 0 ? "known" : "call";
 }
 
-/** The address as one line. A shopper who gave no area has the governorate
- *  stored as the city too: it is said once. */
-export function shopperAddressLine(governorate: string, city: string, details: string): string {
-    return [governorate, city.trim() === governorate ? "" : city, details].filter((part) => part.trim() !== "").join("، ");
+/** The address as one line. The address box keeps it as the shopper wrote it,
+ *  and stores the governorate's name as the city: each is said once. */
+export function shopperAddressLine(address: { governorate: string; city: string; details: string }, locale: string): string {
+    const details = address.details.trim();
+    const city = address.city.trim();
+    const area = resolveGovernorate(city) || details.includes(city) ? "" : city;
+    const written = [area, details].filter(Boolean).join("، ");
+    const code = resolveGovernorate(address.governorate)?.code;
+    const names = code ? [governorateLabel(code, locale), governorateLabel(code, "ar")] : [];
+    return [names.some((name) => written.includes(name)) ? "" : names[0], written].filter(Boolean).join("، ");
 }

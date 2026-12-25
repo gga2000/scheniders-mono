@@ -191,10 +191,10 @@ describe("checkout_form", () => {
     type('textarea[name="address"]', "حي الجامعة قرب الجامع");
     await submit();
     await waitFor(() => expect(document.activeElement).toBe(q('select[name="governorate"]')));
-    expect(text()).toContain("اختار محافظتك.");
+    expect(text()).toContain("اختار المحافظة.");
     expect(sent).toHaveLength(0);
     type('select[name="governorate"]', "NI");
-    expect(text()).not.toContain("اختار محافظتك.");
+    expect(text()).not.toContain("اختار المحافظة.");
     await submit();
     await waitFor(() => expect(sent).toHaveLength(1));
     expect(sent[0]).toMatchObject({ governorate_code: "NI", city: "نينوى", address_details: "حي الجامعة قرب الجامع" });
@@ -205,11 +205,11 @@ describe("checkout_form", () => {
     mount();
     type('textarea[name="address"]', "بغداد");
     await submit();
-    await waitFor(() => expect(text()).toContain("كمّل عنوانك"));
+    await waitFor(() => expect(text()).toContain("كمّل العنوان"));
     expect(document.activeElement).toBe(q('textarea[name="address"]'));
     expect(sent).toHaveLength(0);
     type('textarea[name="address"]', "بغداد، الكرادة");
-    expect(text()).not.toContain("كمّل عنوانك");
+    expect(text()).not.toContain("كمّل العنوان");
   });
 
   it("tells an English shopper the store is paused, with its WhatsApp", async () => {
@@ -308,7 +308,12 @@ describe("gift_flow", () => {
   const bouquet = { ...base, id: "bouquet", slug: "bouquet", name: "باقة ورد", price: 45000 } as unknown as Product;
   const candles = { ...base, id: "candles", slug: "candles", name: "شموع", price: 10000, gift_addon: true } as unknown as Product;
 
-  async function openAtSend() {
+  const next = () => {
+    const buttons = document.querySelectorAll<HTMLButtonElement>("[data-gift-step] > button");
+    fireEvent.click(buttons[buttons.length - 1]);
+  };
+  /** The recipient's step filled in, and its button tapped. */
+  function sayWho(address: string) {
     const Section = gift_flow.render;
     render(
       <StoreBaseProvider base="">
@@ -319,25 +324,45 @@ describe("gift_flow", () => {
       </StoreBaseProvider>,
     );
     act(() => useGiftFlow.getState().open("bouquet"));
-    const next = () => {
-      const buttons = document.querySelectorAll<HTMLButtonElement>("[data-gift-step] > button");
-      fireEvent.click(buttons[buttons.length - 1]);
-    };
     next();
     type('[data-gift-step="who"] input:not([type="tel"])', "سارة");
     type('[data-gift-step="who"] input[type="tel"]', "07803334444");
-    type('[data-gift-step="who"] select', "BG");
-    const address = document.querySelectorAll('[data-gift-step="who"] input:not([type="tel"]), [data-gift-step="who"] textarea');
-    fireEvent.change(address[address.length - 1], { target: { value: "الكرادة" } });
+    type('[data-gift-step="who"] textarea', address);
     next();
+  }
+  async function sayFrom() {
+    await waitFor(() => q('[data-gift-step="you"]'));
     type('[data-gift-step="you"] input:not([type="tel"])', "علي");
     type('[data-gift-step="you"] input[type="tel"]', "07802301677");
     fireEvent.click(q('[data-gift-extra="candles"]'));
+  }
+  async function openAtSend() {
+    sayWho("بغداد، الكرادة، قرب الجسر");
+    await sayFrom();
   }
   const send = () =>
     act(async () => {
       fireEvent.click(q("[data-gift-send]"));
     });
+
+  it("asks for the governorate the recipient's address does not say, then sends the gift there", async () => {
+    const sent = stubOrders([200, { success: true, orderNumber: "7" }]);
+    sayWho("حي الجامعة قرب الجامع");
+    await waitFor(() => expect(document.activeElement).toBe(q('[data-gift-step="who"] select')));
+    expect(text()).toContain("اختار المحافظة.");
+    type('[data-gift-step="who"] select', "NI");
+    next();
+    await sayFrom();
+    await send();
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0]).toMatchObject({ governorate_code: "NI", city: "نينوى", address_details: "حي الجامعة قرب الجامع" });
+  });
+
+  it("asks for more than a governorate before the gift goes on", async () => {
+    sayWho("بغداد");
+    await waitFor(() => expect(text()).toContain("كمّل العنوان"));
+    expect(document.querySelector('[data-gift-step="you"]')).toBeNull();
+  });
 
   it("adopts the server's price for the gift", async () => {
     const sent = stubOrders([422, { success: false, issues: [{ product_id: "bouquet", variant_id: null, reason: "price_changed", new_price: 50000 }] }]);

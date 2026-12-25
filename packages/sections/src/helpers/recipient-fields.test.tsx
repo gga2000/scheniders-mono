@@ -74,7 +74,7 @@ describe("useRecipient and its fields", () => {
       recipient.set("address_details", "بغداد");
     });
     expect(await check()).toBeNull();
-    expect(said()).toEqual(["الرقم ناقص: 7 من 11 رقم", "كمّل عنوانك: المنطقة وأقرب نقطة."]);
+    expect(said()).toEqual(["الرقم ناقص: 7 من 11 رقم", "كمّل العنوان: المنطقة وأقرب نقطة."]);
   });
 
   it("keeps what the shop has to itself: no name, no address, a masked number and the day", async () => {

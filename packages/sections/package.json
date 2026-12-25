@@ -46,6 +46,7 @@
     "./helpers/recipient-fields": "./src/helpers/recipient-fields.tsx",
     "./helpers/sorry-credit-line": "./src/helpers/sorry-credit-line.tsx",
     "./helpers/thank-you": "./src/helpers/thank-you.ts",
+    "./helpers/use-address-box": "./src/helpers/use-address-box.ts",
     "./helpers/use-early-form-input": "./src/helpers/use-early-form-input.ts",
     "./helpers/use-early-tap": "./src/helpers/use-early-tap.ts",
     "./helpers/use-sorry-credit": "./src/helpers/use-sorry-credit.ts",

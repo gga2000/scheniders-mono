@@ -40,8 +40,17 @@ const CHIP =
 /** A field as the form that owns it names it: id, error marks, ref. */
 type FieldProps<T extends "textarea" | "select"> = Pick<ComponentProps<T>, "id" | "aria-invalid" | "aria-describedby" | "ref" | "onInvalid">;
 
+/** How the form around it draws a field, where names stand above their fields. */
+export interface FieldDress {
+  label: string;
+  input: string;
+  style?: CSSProperties;
+}
+
 export interface AddressBoxProps {
   finder: AddressFinder;
+  /** The box's name when the address is not the shopper's own: their phone does not offer theirs. */
+  someoneElse?: string;
   value: string;
   onChange: (text: string) => void;
   onBlur?: () => void;
@@ -50,8 +59,8 @@ export interface AddressBoxProps {
   promises: PromiseSettings;
   /** The governorate a notice on top of this page already speaks to. */
   barSaysFor?: string | null;
-  /** The box's own lines and fill, where the form's other fields have theirs. */
-  boxStyle?: CSSProperties;
+  /** Left out, the box is drawn as one with its name inside. */
+  dress?: FieldDress;
   field: FieldProps<"textarea">;
   error?: ReactNode;
   /** The list of governorates, wherever it stands now. */
@@ -59,7 +68,7 @@ export interface AddressBoxProps {
   governorateError?: ReactNode;
 }
 
-export function AddressBox({ finder, value, onChange, onBlur, locale, promises, barSaysFor, boxStyle, field, error, governorateField, governorateError }: AddressBoxProps) {
+export function AddressBox({ finder, someoneElse, value, onChange, onBlur, locale, promises, barSaysFor, dress, field, error, governorateField, governorateError }: AddressBoxProps) {
   const side = readingTextClass(locale);
   const found = finder.shown.state === "found" ? finder.shown.governorate : null;
   // A late road says the day itself, and why.
@@ -80,13 +89,13 @@ export function AddressBox({ finder, value, onChange, onBlur, locale, promises, 
 
   return (
     <div data-address-box="">
-      <label className={FIELD_BOX} style={boxStyle}>
-        <span className={cn(FIELD_BOX_NAME, side)}>{say("label")}</span>
+      <label className={dress ? "block" : FIELD_BOX}>
+        <span className={cn(dress?.label ?? FIELD_BOX_NAME, side)}>{someoneElse ?? say("label")}</span>
         <textarea
           name="address"
           required
           rows={2}
-          autoComplete="street-address"
+          autoComplete={someoneElse ? "off" : "street-address"}
           enterKeyHint="done"
           placeholder={say("placeholder")}
           value={value}
@@ -112,13 +121,18 @@ export function AddressBox({ finder, value, onChange, onBlur, locale, promises, 
             e.currentTarget.blur();
           }}
           // As tall as its text, two lines at least, so the first line typed moves nothing.
-          className={cn(FIELD_BOX_INPUT, "max-h-40 min-h-12 resize-none [field-sizing:content] [unicode-bidi:plaintext]", side)}
+          className={cn(
+            dress ? cn(dress.input, "h-auto min-h-[76px] py-3 leading-normal") : cn(FIELD_BOX_INPUT, "min-h-12"),
+            "max-h-40 resize-none [field-sizing:content] [unicode-bidi:plaintext]",
+            side,
+          )}
+          style={dress?.style}
           {...field}
         />
       </label>
       {error ? <p id={field["aria-describedby"]} role="alert" className={cn(FIELD_ERROR, side)}>{error}</p> : null}
       <div ref={card} aria-live="polite" className="scroll-mb-32">
-        <Understood finder={finder} locale={locale} day={day} governorateField={governorateField} governorateError={governorateError} />
+        <Understood finder={finder} locale={locale} day={day} someoneElse={someoneElse} governorateField={governorateField} governorateError={governorateError} />
         <RoadNotice settings={promises} governorate={found} barSaysFor={barSaysFor} locale={locale} className="mt-2" />
       </div>
     </div>
@@ -161,7 +175,7 @@ export function PlaceCard({ title, sub, change, day, locale, large = false, chil
 }
 
 /** What the text was understood as, or the one question left. */
-function Understood({ finder, locale, day, governorateField, governorateError }: Pick<AddressBoxProps, "finder" | "locale" | "governorateField" | "governorateError"> & { day: string | null }) {
+function Understood({ finder, locale, day, someoneElse, governorateField, governorateError }: Pick<AddressBoxProps, "finder" | "locale" | "someoneElse" | "governorateField" | "governorateError"> & { day: string | null }) {
   const { shown } = finder;
   const say = (key: keyof typeof ADDRESS_STRINGS) => resolveI18n(ADDRESS_STRINGS[key], locale);
   if (shown.state === "quiet") return null;
@@ -171,7 +185,7 @@ function Understood({ finder, locale, day, governorateField, governorateError }:
       {governorateError}
     </p>
   ) : null;
-  const list = { finder, locale, field: governorateField };
+  const list = { finder, locale, autoComplete: someoneElse ? "off" : "address-level1", field: governorateField };
 
   let card: ReactNode;
   if (shown.state === "looking") {
@@ -239,9 +253,10 @@ function Understood({ finder, locale, day, governorateField, governorateError }:
 }
 
 /** The phone's own list of the 18 governorates, opened by whatever is drawn over it. */
-function GovernorateList({ finder, locale, value, field, className, children }: {
+function GovernorateList({ finder, locale, autoComplete, value, field, className, children }: {
   finder: AddressFinder;
   locale: LocaleCode;
+  autoComplete: string;
   value: GovernorateCode | "";
   field?: FieldProps<"select">;
   className: string;
@@ -254,7 +269,7 @@ function GovernorateList({ finder, locale, value, field, className, children }: 
       <select
         name="governorate"
         aria-label={label}
-        autoComplete="address-level1"
+        autoComplete={autoComplete}
         value={value}
         onChange={(e) => {
           const code = resolveGovernorate(e.target.value)?.code;

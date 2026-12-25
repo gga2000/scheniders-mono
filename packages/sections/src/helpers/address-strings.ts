@@ -1,4 +1,6 @@
 // The words of the address box (address-box.tsx) and of the forms that own one.
+// Only the label, the day and an empty box speak of the shopper's own address:
+// the rest also asks where a gift goes.
 
 import type { I18nString } from "@scheniders/shared";
 
@@ -15,12 +17,12 @@ export const ADDRESS_STRINGS = {
   arrives: { en: "Arrives: {day}", ar: "يوصلك {day}", ku: "{day} دەگات" },
   looking: { en: "Finding your area…", ar: "دا ندوّر منطقتك…", ku: "بەدوای ناوچەکەتدا دەگەڕێین…" },
   whereIs: { en: "Which governorate is {area} in?", ar: "{area} بأي محافظة؟", ku: "{area} لە کام پارێزگایە؟" },
-  where: { en: "Which governorate?", ar: "بأي محافظة؟", ku: "لە کام پارێزگایت؟" },
+  where: { en: "Which governorate?", ar: "بأي محافظة؟", ku: "لە کام پارێزگایە؟" },
   inSeveral: { en: "There is more than one. Pick it once.", ar: "موجود بأكثر من وحدة، اختار مرة وحدة.", ku: "لە زیاتر لە یەکێکدا هەیە، یەک جار هەڵیبژێرە." },
   other: { en: "Another", ar: "غيرها", ku: "هی تر" },
-  pick: { en: "Choose your governorate", ar: "اختار محافظتك", ku: "پارێزگاکەت هەڵبژێرە" },
+  pick: { en: "Choose the governorate", ar: "اختار المحافظة", ku: "پارێزگا هەڵبژێرە" },
   /** What an order cannot go without. */
   missing: { en: "Write your address.", ar: "اكتب عنوانك.", ku: "ناونیشانەکەت بنووسە." },
-  short: { en: "Add your area and the nearest landmark.", ar: "كمّل عنوانك: المنطقة وأقرب نقطة.", ku: "ناونیشانەکەت تەواو بکە: ناوچە و نزیکترین شوێن." },
-  governorateMissing: { en: "Choose your governorate.", ar: "اختار محافظتك.", ku: "پارێزگاکەت هەڵبژێرە." },
+  short: { en: "Add the area and the nearest landmark.", ar: "كمّل العنوان: المنطقة وأقرب نقطة.", ku: "ناونیشانەکە تەواو بکە: ناوچە و نزیکترین شوێن." },
+  governorateMissing: { en: "Choose the governorate.", ar: "اختار المحافظة.", ku: "پارێزگا هەڵبژێرە." },
 } satisfies Record<string, I18nString>;

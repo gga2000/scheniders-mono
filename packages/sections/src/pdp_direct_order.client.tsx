@@ -1869,6 +1869,7 @@ export function PdpDirectOrderRender({
                 locale={locale}
                 promises={commerce}
                 barSaysFor={ctx.runtime.governorate}
+                dress={{ label: labelCls, input: cn(inputCls, "px-4"), style: fieldA11y("address_details").style }}
                 field={fieldA11yCore("address_details")}
                 error={fieldErrors.address_details}
                 governorateField={fieldA11yCore("governorate_code")}

@@ -76,14 +76,16 @@ describe("runOrderPageAction", () => {
   });
 
   it("writes on the version it read, for this shop's order", async () => {
-    const { outcome, calls } = await run({ action: "address", governorate: "basra", city: "Zubair", details: "by the bridge" });
+    const { outcome, calls } = await run({ action: "address", governorate: "basra", details: "Zubair, by the bridge" });
     expect(outcome).toEqual({ ok: true });
-    expect(calls[0]?.args).toMatchObject({ _order_id: ORDER, _tenant_id: TENANT, _version: 4, _patch: { city: "Zubair", address_details: "by the bridge" } });
+    expect(calls[0]?.args).toMatchObject({ _order_id: ORDER, _tenant_id: TENANT, _version: 4, _patch: { city: "البصرة", address_details: "Zubair, by the bridge" } });
+    const older = await run({ action: "address", governorate: "basra", city: "Zubair", details: "by the bridge" });
+    expect(older.calls[0]?.args).toMatchObject({ _patch: { city: "البصرة", address_details: "Zubair, by the bridge" } });
   });
 
   it("says the order changed when the version moved on", async () => {
     replies.shopper_edit_order = null;
-    expect((await run({ action: "address", governorate: "basra", city: "Zubair", details: "by the bridge" })).outcome).toEqual({ ok: false, error: "changed" });
+    expect((await run({ action: "address", governorate: "basra", details: "Zubair, by the bridge" })).outcome).toEqual({ ok: false, error: "changed" });
   });
 
   it("is closed once packed", async () => {

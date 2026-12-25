@@ -74,8 +74,7 @@ import {
 import type { StoreConfigV2, LocaleCode } from "@scheniders/shared";
 import { OrderBar } from "./checkout_form/order-bar.client";
 import { AddressBox } from "./helpers/address-box";
-import { ADDRESS_STRINGS } from "./helpers/address-strings";
-import { useAddressFinder } from "./helpers/use-address-finder";
+import { useAddressBox } from "./helpers/use-address-box";
 import { CenteredSectionHeader, ChunkyButton, MaterialIcon, WhatsAppButton } from "./helpers/primitives";
 import { ChapterHeading } from "./helpers/chapter-heading";
 import { DeliveryChips, useDeliveryOptions, useOpenDeliveryChoice } from "./helpers/delivery-chips.client";
@@ -326,8 +325,6 @@ export function CheckoutFormRender({
   const [phoneError, setPhoneError] = useState(false);
   /** Required fields the shopper tried to send empty (by field name). */
   const [missing, setMissing] = useState<ReadonlySet<string>>(new Set());
-  /** What the address still owes: its governorate, or more than a governorate. */
-  const [placeWrong, setPlaceWrong] = useState<"governorate" | "address" | null>(null);
   // EC17: one stable idempotency key per order: reused while the order stays
   // the same (a re-tap after a lost answer) so the server dedupes, replaced
   // once anything in it changes, cleared on success. The Purchase event_id
@@ -661,18 +658,12 @@ export function CheckoutFormRender({
     setForm((st) => ({ ...st, [k]: v }));
   }
 
-  const finder = useAddressFinder({
+  const address = useAddressBox({
     text: form.address_details,
     governorate: form.governorate_code,
-    setGovernorate: (code) => {
-      set("governorate_code", code);
-      if (code) setPlaceWrong((wrong) => (wrong === "governorate" ? null : wrong));
-    },
+    setGovernorate: (code) => set("governorate_code", code),
+    locale,
   });
-  // Once the render that says what is wrong with the address is on the page.
-  useEffect(() => {
-    if (placeWrong) showField(document.getElementById(`${formId}-${placeWrong}`));
-  }, [placeWrong, formId]);
 
   function validatePhone(): boolean {
     const ok = isValidIraqiMobile(form.phone);
@@ -706,12 +697,10 @@ export function CheckoutFormRender({
       return;
     }
     setDeliveryMissing(false);
-    setPlaceWrong(null);
     setStatus("submitting");
     setErrorLines([]);
-    const { governorate, tellsMore } = await finder.settle();
-    if (!governorate || !tellsMore) {
-      setPlaceWrong(governorate ? "address" : "governorate");
+    const governorate = await address.place();
+    if (!governorate) {
       setStatus("idle");
       return;
     }
@@ -969,13 +958,6 @@ export function CheckoutFormRender({
         <bdi>{s("required")}</bdi>
       </span>
     ) : null;
-
-  const addressNeeded = requiredField("address", form.address_details);
-  const addressWrong = isMissing("address", form.address_details)
-    ? s("required")
-    : placeWrong === "address"
-      ? resolveI18n(ADDRESS_STRINGS.short, locale)
-      : null;
 
   const rowCls = readingRowClass(locale);
 
@@ -1267,26 +1249,14 @@ export function CheckoutFormRender({
             )}
 
             <AddressBox
-              finder={finder}
+              {...address.box}
               value={form.address_details}
-              onChange={(text) => {
-                set("address_details", text);
-                setPlaceWrong(null);
-              }}
+              onChange={(text) => set("address_details", text)}
               locale={locale}
               promises={commerce}
-              boxStyle={fieldStyle("address", form.address_details)}
-              field={{
-                ...addressNeeded,
-                id: `${formId}-address`,
-                ...(addressWrong ? { "aria-invalid": true, "aria-describedby": missingId("address") } : {}),
-              }}
-              error={addressWrong}
-              governorateField={{
-                id: `${formId}-governorate`,
-                ...(placeWrong === "governorate" ? { "aria-invalid": true, "aria-describedby": missingId("governorate") } : {}),
-              }}
-              governorateError={placeWrong === "governorate" ? resolveI18n(ADDRESS_STRINGS.governorateMissing, locale) : null}
+              dress={{ label: labelCls, input: inputCls, style: fieldStyle("address", form.address_details) }}
+              field={{ ...requiredField("address", form.address_details), ...address.box.field }}
+              error={isMissing("address", form.address_details) ? s("required") : address.box.error}
             />
 
             {(props.require_notes || form.notes) && (
