@@ -71,7 +71,6 @@ export const ar: Record<string, string> = {
     "computerSetup.sheet.title": "ما عندك لابتوب ولا آيباد؟",
     "computerSetup.sheet.body": "تكدر تكمّل هنا بالموبايل، بس الشاشة صغيرة. أو فريقنا يتصل بيك ويجهّز وياك خطوة بخطوة.",
     "computerSetup.sheet.phone": "أكمّل بالموبايل",
-    "computerSetup.sheet.close": "سد",
     "computerSetup.ready.title": "متجرك جاهز",
     "computerSetup.ready.body": "خلصت الأساسيات. التطبيق هسه مفتوح على موبايلك: تابع طلباتك من أي مكان.",
     "computerSetup.ready.open": "افتح التطبيق",

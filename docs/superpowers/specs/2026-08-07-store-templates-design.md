@@ -1,3 +1,5 @@
+> **Design as written, kept for history.** Written 2026-08-07. It explains why something was built this way; the code is what is true now. For what is current see [docs/README.md](../../README.md).
+
 # Store templates — 5 full-store directions
 
 **Date:** 2026-08-07

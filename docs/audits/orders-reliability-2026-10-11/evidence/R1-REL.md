@@ -1,3 +1,5 @@
+> **Old, kept for history.** Written 2026-10-11. Its verdicts, scores and open items do not describe the app today. For what is current see [docs/README.md](../../../README.md).
+
 # R1 — RELEASE DRIFT investigator report
 
 NOTE correction: feat/notifications-overhaul is 174 BEHIND / 107 AHEAD of origin/main (orchestrator's brief had it reversed).

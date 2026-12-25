@@ -2,7 +2,8 @@
 
 import { useSyncExternalStore } from "react";
 import { toast } from "sonner";
-import { CheckSquare, CreditCard, Download, Maximize2, Minimize2, RefreshCw, Search, X } from "lucide-react";
+import { CheckSquare, CreditCard, Download, Maximize2, Minimize2, RefreshCw, X } from "lucide-react";
+import { SubscriptionsSearch } from "@/components/merchants/subscriptions/subscriptions-search";
 import { MerchantsViewSwitch } from "@/components/merchants/merchants-view-switch";
 import { FilterDropdown, planOptions } from "@/components/merchants/merchant-filter-bar-v2";
 import { ToolbarGroup } from "@/components/shared/toolbar/toolbar-group";
@@ -34,46 +35,6 @@ function writeCollapsed(next: boolean) {
   collapsedListeners.forEach((listener) => listener());
 }
 
-function SearchBox({
-  typed,
-  onTyped,
-  hint,
-  className,
-}: {
-  typed: string;
-  onTyped: (value: string) => void;
-  hint: string;
-  className?: string;
-}) {
-  const t = useT();
-  return (
-    <div className={cn("relative", className)}>
-      <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-foreground/40 pointer-events-none" aria-hidden="true" />
-      <input
-        type="text"
-        value={typed}
-        onChange={(e) => onTyped(e.target.value)}
-        placeholder={hint}
-        aria-label={t("Search shops", "ابحث بالمتاجر")}
-        className={cn(
-          "w-full h-9 pl-10 text-sm rounded-xl bg-[var(--background)] border border-[var(--card-border)] outline-none focus:border-foreground/30 focus:ring-2 focus:ring-foreground/5 placeholder:text-foreground/40",
-          typed ? "pr-9" : "pr-2",
-        )}
-      />
-      {typed && (
-        <button
-          type="button"
-          onClick={() => onTyped("")}
-          aria-label={t("Clear search", "امسح البحث")}
-          className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-full text-foreground/50 hover:text-foreground"
-        >
-          <X className="w-4 h-4" />
-        </button>
-      )}
-    </div>
-  );
-}
-
 /**
  * The Subscriptions view's toolbar, grouped like the merchant app's Orders page:
  * VIEW (views; Subscriptions has a Cards and a Sheet button there), FILTER (search, plan), TOOLS (refresh, collapse),
@@ -89,6 +50,7 @@ export function SubscriptionsToolbar({
   total,
   isFetching,
   onRefresh,
+  onThin,
 }: {
   typed: string;
   onTyped: (value: string) => void;
@@ -100,6 +62,8 @@ export function SubscriptionsToolbar({
   total: number | undefined;
   isFetching: boolean;
   onRefresh: () => void;
+  /** Brought back over the scrolled list: drawn whole, and folding it only brings the thin bar back. */
+  onThin?: () => void;
 }) {
   const t = useT();
   const selected = useAdminStore((s) => s.selectedMerchants);
@@ -115,14 +79,14 @@ export function SubscriptionsToolbar({
     downloadSelectedShops(shownIds).catch(() => toast.error(t("The export failed. Try again.", "ما كدرنا نصدّر. جرّب مرة ثانية.")));
   }
 
-  if (collapsed) {
+  if (collapsed && !onThin) {
     return (
       <div className="flex items-center gap-4 rounded-2xl bg-[var(--card-bg)] border border-[var(--card-border)] shadow-sm px-4 py-2.5">
         <p className="flex items-baseline gap-1.5 shrink-0">
           <span className="text-xl font-bold tabular-nums text-foreground">{total === undefined ? "—" : formatCount(total)}</span>
           <span className="text-sm text-foreground/60">{t("shops", "متجر")}</span>
         </p>
-        <SearchBox
+        <SubscriptionsSearch
           typed={typed}
           onTyped={onTyped}
           hint={t("Search by name, shop number, phone or email...", "ابحث بالاسم، رقم المتجر، الموبايل أو الإيميل…")}
@@ -147,7 +111,7 @@ export function SubscriptionsToolbar({
       </ToolbarGroup>
 
       <ToolbarGroup label={t("Filter", "الفلتر")} className="flex-1 min-w-[24rem]">
-        <SearchBox typed={typed} onTyped={onTyped} hint={t("Name, number, phone", "اسم، رقم، موبايل")} className="flex-1 min-w-0" />
+        <SubscriptionsSearch typed={typed} onTyped={onTyped} hint={t("Name, number, phone", "اسم، رقم، موبايل")} className="flex-1 min-w-0" />
         <FilterDropdown icon={CreditCard} label={t("Plan", "الباقة")} value={plan} options={planOptions(t)} onChange={onPlan} className="h-9 shrink-0" />
       </ToolbarGroup>
 
@@ -159,7 +123,11 @@ export function SubscriptionsToolbar({
           aria-busy={isFetching}
           className={cn(isFetching && "[&>svg]:animate-spin")}
         />
-        <ToolbarIconButton icon={Minimize2} label={t("Collapse the toolbar", "صغّر الشريط")} onClick={() => fold(true)} />
+        <ToolbarIconButton
+          icon={Minimize2}
+          label={onThin ? t("Back to the thin bar", "رجّع الشريط الخفيف") : t("Collapse the toolbar", "صغّر الشريط")}
+          onClick={onThin ?? (() => fold(true))}
+        />
       </ToolbarGroup>
 
       <ToolbarGroup label={t("Export", "تصدير")}>

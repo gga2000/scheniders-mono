@@ -1,3 +1,5 @@
+> **Old, kept for history.** Written 2026-04-14. Its verdicts, scores and open items do not describe the app today. For what is current see [docs/README.md](../README.md).
+
 # Categories V2 — QA Report
 **Run:** 2026-04-14T00:10:00+03:00 (pass 1), 2026-04-14T06:50:00+03:00 (pass 2 — live interactive re-run)
 **Environment:** localhost:3000 (Next dev), tenant `b5c4f2d4…a8f45a`, Playwright MCP (Chromium)

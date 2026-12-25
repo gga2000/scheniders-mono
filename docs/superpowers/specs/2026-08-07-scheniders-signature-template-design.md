@@ -1,3 +1,5 @@
+> **Design as written, kept for history.** Written 2026-08-07. It explains why something was built this way; the code is what is true now. For what is current see [docs/README.md](../../README.md).
+
 # Scheniders Signature — 6th store template (1:1 replica of www.scheniders.com)
 
 Goal: replicate the merchant's current LightFunnels store (www.scheniders.com — the

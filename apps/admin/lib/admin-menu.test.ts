@@ -73,6 +73,23 @@ describe("the console menu", () => {
   });
 });
 
+// Design board d8: the frame follows the same عربي / EN choice as the pages.
+describe("the menu in Arabic", () => {
+  it("has an Arabic name for every place and page, and no two pages share one", () => {
+    const items = [...MENU, MY_WORK_SECTION, SETTINGS_SECTION].flatMap((s) => [s, ...s.links]);
+    for (const item of items) expect(item.labelAr, item.label).toMatch(/[\u0600-\u06FF]/);
+    const names = menuPages().map((p) => p.labelAr);
+    expect(new Set(names).size).toBe(names.length);
+  });
+
+  it("names the browser tab in the language asked for", () => {
+    expect(pageTitle("/", "ar")).toBe("الرئيسية");
+    expect(pageTitle("/merchants/0b6f", "ar")).toBe("المتاجر");
+    expect(pageTitle("/payments", "ar")).toBe("الدفعات");
+    expect(pageTitle("/login", "ar")).toBeNull();
+  });
+});
+
 describe("links each login may open", () => {
   const money = MENU.find((s) => s.label === "Money");
   if (!money) throw new Error("no Money place");

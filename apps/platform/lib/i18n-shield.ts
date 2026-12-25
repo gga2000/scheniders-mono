@@ -22,7 +22,6 @@ export const ar: Record<string, string> = {
     "shield.danger.redRange": "ثقة أقل من 50",
     "shield.danger.yellowRange": "ثقة من 50 إلى 79",
     "shield.danger.greenRange": "80 وأكثر أو زبون جديد",
-    "shield.name": "الدرع",
     "shield.ringLabel": "الثقة {score} من 100. افتح التقرير.",
     "shield.band.new": "زبون جديد",
     "shield.trust.label": "درجة الثقة",
@@ -58,12 +57,9 @@ export const ar: Record<string, string> = {
     "shield.band.red": "خطر عالي",
     "shield.band.yellow": "اتصل أول",
     "shield.band.green": "خطر قليل",
-    "shield.reviewTitle": "تقييم الدرع",
-    "shield.reviewSubtitle": "{name} · {phone}",
 
     "shield.section.network": "المتاجر الثانية",
     "shield.section.history": "آخر الطلبات بالمتاجر الثانية، من الأقدم للأحدث",
-    "shield.section.own": "متجرك",
 
     "shield.network.basis": "مبني على {outcomes} طلب خالص بـ{stores} متاجر ثانية",
     "shield.network.none": "ماكو متجر ثاني عنده سجل يكفي لهذا الرقم بعد. الدرع يطلع لما يشوفه متجرين ثانيين أو أكثر.",
@@ -120,9 +116,6 @@ export const ar: Record<string, string> = {
     "shield.excuse.sub": "شغّل «غلط منّا» إذا السبب من المتجر أو المندوب. وقتها الطلب ما يخصم شي.",
     "shield.excuse.ourFault": "غلط منّا",
     "shield.excuse.failed": "ما انحفظ. جرّب مرة ثانية.",
-    "shield.excuse.status.rejected": "مرفوض",
-    "shield.excuse.status.cancelled": "ملغي",
-    "shield.excuse.status.no_response": "ما يرد",
 
     "shield.home.callTitle": "{count} طلب مفتوح من آخر 14 يوم: اتصل قبل التأكيد",
     "shield.home.callTitle.one": "طلب مفتوح واحد من آخر 14 يوم: اتصل قبل التأكيد",

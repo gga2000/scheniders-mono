@@ -20,7 +20,10 @@ const nextConfig: NextConfig = {
   async headers() {
     return [{ source: "/:path*", headers: SECURITY_HEADERS }];
   },
-  transpilePackages: ["@scheniders/shared", "@scheniders/supabase", "@scheniders/ui"],
+  transpilePackages: ["@scheniders/shared", "@scheniders/ui"],
+  // Node loads the workbook reader itself: its zip reader names an optional
+  // Amazon S3 package that we do not have, and a bundled copy fails the build on it.
+  serverExternalPackages: ["exceljs"],
   // Staff and shop pictures are uploads of any size; ThumbImg asks for them at
   // the size they are shown. Only our own public storage goes through here.
   images: {

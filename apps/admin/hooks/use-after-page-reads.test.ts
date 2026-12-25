@@ -5,7 +5,7 @@ import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
 
 /*
- * Round 15 (Speed): the shell's eight badge and alarm reads started with the
+ * Round 15 (Speed): the shell's badge and alarm reads started with the
  * page's own reads, and every page's data landed about 0.5 to 1 s later than
  * it does alone. They now start once the page's own reads have landed.
  */
@@ -17,6 +17,7 @@ import { useBillingCheck } from "@/components/shared/billing-check-alert";
 import { useHourlyJobs } from "@/components/shared/hourly-jobs-alert";
 import { usePrimeLinkRequests } from "@/components/shared/prime-link-requests-section";
 import { useTopupRequests } from "@/components/shared/topup-requests-section";
+import { useBellWork } from "@/components/layout/bell/use-bell-work";
 import { useWhatsAppHealth } from "@/components/shared/whatsapp-health-alert";
 import { useLeadsWithNoOwner } from "@/hooks/use-leads";
 import { useRecentSteps } from "@/hooks/use-recent-steps";
@@ -33,6 +34,7 @@ const SHELL_ANSWERS: Record<string, unknown> = {
   "/api/prime-link-requests": { requests: [] },
   "/api/whatsapp-health": { interaktEmpty: false, since: null, pausedShops: 0 },
   "/api/billing-check": { trialsNotBilled: [], renewalsMissed: [], moneyIssues: [] },
+  "/api/my-work": {},
   "/api/hourly-jobs": { pausesNotLifted: [], jobs: [] },
 };
 const SHELL_PATHS = Object.keys(SHELL_ANSWERS).sort();
@@ -55,6 +57,7 @@ function useShell() {
   useWhatsAppHealth();
   useBillingCheck();
   useHourlyJobs();
+  useBellWork();
 }
 
 /** A page read that answers when the test says. */

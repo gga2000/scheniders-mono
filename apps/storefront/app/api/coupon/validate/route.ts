@@ -1,7 +1,10 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { cookies } from "next/headers";
 import { findActiveDiscount, type DiscountCode } from "@scheniders/shared";
 import { createSupabaseServiceClient } from "@/lib/supabase/server";
+import { noKeyCookie, keyCookie, readOfferKey, readVisitorOffers } from "@/lib/offer-key";
+import { readStoreOffersOn } from "@/lib/offer-gate";
 import { clientIp, consumeRateLimit } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
@@ -14,6 +17,10 @@ export const runtime = "nodejs";
 // saving. Checkout still re-prices from the database, never from this answer.
 // How the merchant limits a code (once per phone, a total cap) is never sent:
 // the database checks it at checkout, and the shopper has no use for it.
+//
+// A code made on the shop's offers page (public.offer_codes) is looked up
+// first. It is not priced here: the answer keeps it in the browser's cookie
+// and the page reads its offer from the server (lib/offer-key).
 //
 // Guessing codes is bounded per caller address; the answer for a wrong code is
 // the same whether the code never existed or has expired.
@@ -48,6 +55,7 @@ function couponPricing(d: DiscountCode): CouponPricing {
 
 export type CouponValidation =
   | { valid: true; discount: CouponPricing }
+  | { valid: true; key: true }
   | { valid: false };
 
 export async function GET(req: Request): Promise<NextResponse> {
@@ -72,6 +80,14 @@ export async function GET(req: Request): Promise<NextResponse> {
   }
 
   const svc = createSupabaseServiceClient();
+  const [answer, offersOn] = await Promise.all([readOfferKey(svc, tenantId, code), readStoreOffersOn(svc, tenantId)]);
+  // A code that opens nothing (a creator's name only) gives the shopper no
+  // saving: typed, it still credits its creator.
+  if (answer?.key && offersOn) {
+    const res = NextResponse.json({ valid: true, key: true } satisfies CouponValidation);
+    res.cookies.set(keyCookie(tenantId, answer.code));
+    return res;
+  }
   const { data: tenant, error } = await svc
     .from("tenants")
     .select("store_config_v2")

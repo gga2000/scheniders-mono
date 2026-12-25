@@ -29,6 +29,8 @@ const LOGGED_IN_SQL: Record<string, string> = {
   "staff-tasks/[id]/route.ts DELETE": "admin_staff_task_cancel",
   "staff-repeats/route.ts POST": "admin_staff_repeat_add",
   "staff-repeats/[id]/route.ts DELETE": "admin_staff_repeat_end",
+  "staff-pay/paid/route.ts POST": "admin_staff_pay_mark",
+  "staff-pay/paid/[id]/route.ts DELETE": "admin_staff_pay_undo",
   "setup/[id]/step/route.ts POST": "admin_setup_call_step",
   "setup/[id]/delivery-prices/route.ts POST": "admin_setup_delivery_prices",
   "system-status/parts/route.ts PUT": "system_set_part_off",

@@ -13,9 +13,12 @@
 
 import { GIFT_OCCASION_LABELS } from "@scheniders/shared";
 import type { EditorString } from "@/lib/editor-i18n";
+import { LOOK_ENUM_LABELS, LOOK_FIELD_LABELS } from "@/lib/look-field-labels";
 
 /** Field labels, keyed by the schema key without its `_i18n` suffix. */
 export const CATALOGUE_FIELD_LABELS: Record<string, EditorString> = {
+    ...LOOK_FIELD_LABELS,
+    look_id: { en: "Look", ar: "الشكل", ku: "شێوە" },
     // ── Text ──────────────────────────────────────────────────────
     headline: { en: "Headline", ar: "العنوان الرئيسي", ku: "ناونیشانی سەرەکی" },
     sub: { en: "Subheading", ar: "العنوان الفرعي", ku: "ژێرسەردێڕ" },
@@ -383,6 +386,7 @@ export const CATALOGUE_FIELD_LABELS: Record<string, EditorString> = {
 
 /** Option labels for segmented controls and selects. */
 export const CATALOGUE_ENUM_LABELS: Record<string, EditorString> = {
+    ...LOOK_ENUM_LABELS,
     // Gift occasions (occasion_picker, gift_flow): the storefront's own names.
     ...GIFT_OCCASION_LABELS,
     // FAQ answer kinds (faq_contact_split product mode)
