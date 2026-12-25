@@ -27,6 +27,9 @@ import {
     DropdownMenuTrigger,
 } from "@scheniders/ui/dropdown-menu";
 import { RefundOrderChip, OriginalRefundChip } from "@/components/orders/refund-chips";
+import { SelfConfirmedChip } from "@/components/orders/card/self-confirmed-chip";
+import { ShopperBand } from "@/components/orders/card/shopper-band";
+import { NeedsYouRing } from "@/components/orders/card/needs-you-ring";
 import { CourierNameChip } from "@/components/orders/card/courier-name-chip";
 import { guideConfirmTarget } from "@/lib/merchant-guide/first-order";
 import { orderListTotal } from "@/lib/order-money";
@@ -100,7 +103,7 @@ export const MobileOrderCard = memo(function MobileOrderCard({
      
 
     // Determine which follow-up cue to show
-    const isContacted = order.status === "contacted";
+    const isContacted = order.status === "contacted" && !order.self_confirmed_at;
     const needsDiscount = isContacted && hoursSinceCreated >= DISCOUNT_DELAY_HOURS;
     const needsReminder = isContacted && !needsDiscount && hoursSinceCreated >= REMINDER_DELAY_HOURS;
     const needsFollowUp = needsReminder || needsDiscount;
@@ -160,6 +163,7 @@ export const MobileOrderCard = memo(function MobileOrderCard({
 
     return (
         <article dir={dir} className="relative flex flex-col gap-2.5 overflow-hidden rounded-[26px] bg-(--card-bg) px-4 pb-3 pt-3.5 ps-5">
+            {order.shopper_request && <NeedsYouRing />}
             {/* Status colour down the reading edge; pulses when a follow-up is due. */}
             <div
                 className={cn(
@@ -280,6 +284,8 @@ export const MobileOrderCard = memo(function MobileOrderCard({
                             {t("orders.card.practiceStamp")}
                         </span>
                     )}
+                    {/* The shopper confirmed it on their own page */}
+                    {order.self_confirmed_at && <SelfConfirmedChip order={order} />}
                     {isReturn ? <RefundOrderChip /> : order.refund_status && order.refund_status !== "none" && order.refund_status !== "failed" ? <OriginalRefundChip refundStatus={order.refund_status} /> : null}
                     {resolvedRiskLevel && resolvedRiskLevel !== "low" && (
                         <span className="inline-flex h-6 items-center gap-1 rounded-md border border-red-200 bg-red-100/80 px-1.5 text-[12px] font-bold text-red-700">
@@ -357,6 +363,11 @@ export const MobileOrderCard = memo(function MobileOrderCard({
                         )}
                     </button>
                 </div>
+            </div>
+
+            {/* What the shopper asked or changed on their own page */}
+            <div className="flex flex-col gap-2 empty:hidden">
+                <ShopperBand order={order} onOpen={() => onViewDetails(order)} />
             </div>
         </article>
     );

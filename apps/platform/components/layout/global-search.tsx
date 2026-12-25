@@ -45,6 +45,7 @@ import { NavAccentPicker } from "./nav-accent-picker";
 import { LanguageToggle } from "./language-toggle";
 import { ChatTrigger } from "@/components/chat/chat-trigger";
 import { SupportTrigger } from "@/components/support/support-trigger";
+import { HelperTrigger } from "@/components/helper/helper-trigger";
 import { ChangeRequestButton } from "@/components/support/change-request-button";
 import { NotificationsDropdown } from "./notifications-dropdown";
 import { MerchantCodeBadge } from "./merchant-code-badge";
@@ -596,6 +597,8 @@ export function TopBar({ onMenuClick, isMobile }: TopBarProps) {
                         <ChatTrigger />
                         <NotificationsDropdown onOpenChange={setNotifOpen} ownsTitleBadge />
                         <SupportTrigger />
+                        {/* Only in shops that have the helper. */}
+                        <HelperTrigger />
 
                         {/* Overflow: Theme + Language */}
                         <DropdownMenu>

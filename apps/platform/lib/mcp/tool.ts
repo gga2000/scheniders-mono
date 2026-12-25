@@ -102,7 +102,31 @@ async function audit(
 
 const AUDIT_MISSING = "\n\nWarning: this change was made but could not be written to the activity log.";
 
-export function registerTool<S extends z.ZodObject>(server: McpServer, def: ToolDefinition<S>): void {
+/**
+ * Where tools are registered: the MCP server, or a plain list for code inside
+ * the app that runs a few of them itself (lib/helper).
+ */
+export type ToolHost = McpServer | ToolCollector;
+
+export class ToolCollector {
+    private readonly tools = new Map<string, ToolDefinition<z.ZodObject>>();
+
+    add<S extends z.ZodObject>(def: ToolDefinition<S>): void {
+        this.tools.set(def.name, { ...def, run: (caller, input) => def.run(caller, def.input.parse(input)) });
+    }
+
+    get(name: string): ToolDefinition<z.ZodObject> {
+        const def = this.tools.get(name);
+        if (!def) throw new Error(`No tool "${name}"`);
+        return def;
+    }
+}
+
+export function registerTool<S extends z.ZodObject>(server: ToolHost, def: ToolDefinition<S>): void {
+    if (server instanceof ToolCollector) {
+        server.add(def);
+        return;
+    }
     const annotations: ToolAnnotations =
         def.kind === "read"
             ? { readOnlyHint: true, openWorldHint: false }

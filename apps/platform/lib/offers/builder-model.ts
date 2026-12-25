@@ -104,6 +104,9 @@ export const NEW_DRAFT: OfferDraft = {
     showLeft: false,
 };
 
+/** A new offer that starts as a discount instead of a free delivery. */
+export const NEW_DISCOUNT_DRAFT: OfferDraft = { ...NEW_DRAFT, rewardKind: "percent", rewardValue: 10 };
+
 const GOVERNORATE_CODES = new Set<string>(IRAQ_GOVERNORATES.map((g) => g.code));
 const isGovernorateCode = (v: string): v is GovernorateCode => GOVERNORATE_CODES.has(v);
 

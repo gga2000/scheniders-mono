@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createSupabaseServiceClient } from "@/lib/supabase/server";
+import { grantOrderPage } from "@/lib/order-page";
 import { clientIp, consumeRateLimit, phoneBucket, type RateLimitResult } from "@/lib/rate-limit";
 import { proofGuessRefusal, recordProofMiss } from "@/lib/loyalty-proof";
 import { SendLogReadError, confirmationsSentByNumber } from "@/lib/order-confirmation-sent";
@@ -21,6 +22,10 @@ const querySchema = z.object({
     .optional()
     .transform((v) => (v ? v : null)),
   phone: z.string().min(1).max(40),
+  /** The shopper asked for the order's own page. Phone AND number open it to
+   *  read, without the address; changing it takes the phone it was placed on
+   *  or the shop's link (@scheniders/shared/order-page-token). */
+  open_page: z.literal(true).optional(),
 });
 
 const phoneRowSchema = z.object({
@@ -231,7 +236,7 @@ export async function POST(request: Request): Promise<NextResponse> {
 
     const row = rows.data[0];
     const sent = await confirmationsShown(supabase, tenant_id, [row.order_number]);
-    return NextResponse.json({
+    const res = NextResponse.json({
       order_number: row.order_number,
       status: row.status,
       customer_name: row.customer_name ?? undefined,
@@ -240,6 +245,21 @@ export async function POST(request: Request): Promise<NextResponse> {
       review_product_slug: row.review_product_slug ?? undefined,
       confirmation_sent: sent.has(row.order_number),
     });
+    if (parsed.data.open_page) {
+      const { data: order, error: idError } = await supabase
+        .from("orders")
+        .select("id")
+        .eq("tenant_id", tenant_id)
+        .eq("order_id", row.order_number)
+        .is("deleted_at", null)
+        .maybeSingle();
+      if (idError || !order) {
+        console.error("[api/orders/lookup] open page", idError?.message ?? "order gone");
+        return NextResponse.json({ error: "Internal server error" }, { status: 500 });
+      }
+      await grantOrderPage(res, { tenantId: tenant_id, orderId: order.id, level: "view" });
+    }
+    return res;
   } catch (e) {
     console.error("[api/orders/lookup]", e);
     return NextResponse.json(

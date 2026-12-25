@@ -208,6 +208,16 @@ describe("buildWaView: waiting orders, automatic sending", () => {
         expect(v.strip.steps.map((s) => s.mark)).toEqual(["done", "off", "off"]);
     });
 
+    it("promises no reminder and no discount to a customer who confirmed on their order page", () => {
+        const order = { self_confirmed_at: "2026-12-06T05:55:00.000Z" };
+        for (const auto of [AUTO, null]) {
+            const v = view(confirmation(), { order, now: "2026-12-06T06:00:00.000Z", auto });
+            if (v?.strip.mode !== "running") throw new Error("running");
+            expect(v.strip.steps.map((s) => s.mark)).toEqual(["done", "off", "off"]);
+            expect(v.strip.upcoming).toEqual([]);
+        }
+    });
+
     it("with the reminder off, promises the discount at the time it would have followed the reminder", () => {
         const v = view(confirmation(), { now: "2026-12-06T06:00:00.000Z", auto: { ...AUTO, reminders: false } });
         if (v?.strip.mode !== "running") throw new Error("running");
