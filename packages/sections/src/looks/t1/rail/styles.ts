@@ -110,6 +110,12 @@ export const OPENING_CSS = `
 .ra-cap{width:max(var(--w),280px);opacity:0;visibility:hidden}
 .ra-i[data-side="on"] .ra-cap{opacity:1;visibility:visible}
 }
+/* A short laptop window: less air over the title and a looser rail, so the
+   open piece's price and button are on the first screen. */
+@media (min-width:1024px) and (max-height:830px){
+.ra-room{--h:clamp(250px,calc(100svh - 345px),440px);--g:min(9.8vw,calc(var(--w)*.62));--cap:150px;padding-top:.75rem}
+.ra-room h1{font-size:clamp(36px,6.6svh,52px)}
+}
 @media (min-width:1024px) and (prefers-reduced-motion:no-preference){
 .ra-turn{transition:transform 1s linear(0,.3 8%,.78 19%,1.04 29%,1.07 36%,1.02 50%,.99 64%,1)}
 .ra-shade{transition:opacity .5s}

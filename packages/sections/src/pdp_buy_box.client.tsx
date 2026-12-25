@@ -321,9 +321,9 @@ export function PdpBuyBoxRender({
             {props.show_variant_picker && sizeVariants.length > 0 && (
               <div data-layer="variants" data-layer-label="Size pills" {...variantPickerAnchor(product.id)}>
                 <div className="flex justify-between items-end mb-bk-xs">
-                  <h3 className="font-display font-black text-lg uppercase">
+                  <h2 className="font-display font-black text-lg uppercase">
                     {t ? "المقاس" : "Size"}
-                  </h3>
+                  </h2>
                   {props.show_size_guide !== false && (
                     <span className="font-label font-bold text-xs text-bk-ink-soft underline decoration-2 underline-offset-2">
                       {t ? "دليل المقاسات" : "Size Guide"}
@@ -340,9 +340,9 @@ export function PdpBuyBoxRender({
 
             {props.show_variant_picker && otherVariants.length > 0 && (
               <div data-layer="variants" data-layer-label="Option pills" {...variantPickerAnchor(product.id)}>
-                <h3 className="font-display font-black text-lg uppercase mb-bk-xs">
+                <h2 className="font-display font-black text-lg uppercase mb-bk-xs">
                   {t ? "الخيار" : "Option"}
-                </h3>
+                </h2>
                 <div className="flex gap-bk-xs flex-wrap">
                   {otherVariants.map((v) => (
                     <VariantPill key={v.id} v={v} />
@@ -353,9 +353,9 @@ export function PdpBuyBoxRender({
 
             {props.show_qty_stepper && (
               <div data-layer="qty" data-layer-label="Quantity stepper">
-                <h3 className="font-display font-black text-lg uppercase mb-bk-xs">
+                <h2 className="font-display font-black text-lg uppercase mb-bk-xs">
                   {t ? "الكمية" : "Quantity"}
-                </h3>
+                </h2>
                 <div
                   className="inline-flex items-center bg-bk-surface-alt"
                   style={{

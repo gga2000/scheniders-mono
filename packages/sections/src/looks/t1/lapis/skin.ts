@@ -6,7 +6,7 @@
 // the few `!important`.
 
 import { WELL_CSS } from "./well";
-import { afterPage } from "../page-parts";
+import { afterPage, roomCss } from "../page-parts";
 
 const ROOT = "[data-store-root]";
 const FIELDS = `${ROOT} :is(input:not([type=radio],[type=checkbox],[type=range],[type=hidden]),select,textarea)`;
@@ -28,6 +28,7 @@ const WIDE_TAIL = [
   .join(",");
 
 export const SKIN_CSS = `${WELL_CSS}
+${roomCss(72, 104)}
 ${ROOT}{color-scheme:dark;--bk-radius-pill:var(--bk-radius-input)!important;--lz-title:var(--bk-font-display);box-shadow:0 6rem 0 color-mix(in srgb,var(--bk-surface) 62%,#00020f)}
 /* The display face is for titles. Names, prices, buttons and labels are read at
    small sizes, so shared sections get the text face there. */
@@ -103,7 +104,7 @@ ${part("pdp_gallery")} .bento-card::after{content:"";position:absolute;inset:0;z
 @media (min-width:1024px){
 [data-section-type=pdp_info_block] h1{font-size:50px!important}
 ${part("pdp_add_to_cart")} .fixed{display:none}
-${ROOT}{--lz-box:min(72rem,100% - 4rem);--lz-side:calc((100% - var(--lz-box))/2)}
+${ROOT}{--lz-box:min(var(--look-room),100% - 4rem);--lz-side:calc((100% - var(--lz-box))/2)}
 ${PHOTOS}{float:right;width:calc(var(--lz-box)*.57);margin-right:var(--lz-side)}
 ${PHOTOS} .snap-x{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;overflow:visible;padding:0;direction:rtl}
 ${PHOTOS} .snap-x>*{width:auto}

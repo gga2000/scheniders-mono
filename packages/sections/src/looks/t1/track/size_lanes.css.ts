@@ -54,7 +54,7 @@ button.tk-num{cursor:pointer}
 .tk-lanes[data-size-lanes="solo"]{--num:76px}
 [data-size-lanes="solo"] .tk-lane[data-open] .tk-photo{flex:none;aspect-ratio:1/1}
 @media (min-width:1024px){
-.tk-lanes{--ln:6px;--num:280px;--tk-stripe:64px;--tk-open:clamp(436px,46svh,640px)}
+.tk-lanes{--ln:6px;--num:280px;--tk-stripe:64px;--tk-open:clamp(340px,min(max(436px,46svh),calc(100svh - 290px)),640px)}
 .tk-head{display:flex;align-items:baseline;justify-content:space-between;gap:48px;padding:22px 40px 20px}
 .tk-title{font-size:clamp(48px,4.5vw,64px);line-height:1.25}
 .tk-sub{font-size:20px}

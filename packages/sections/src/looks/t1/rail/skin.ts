@@ -3,7 +3,7 @@
 // the kit's radius token cannot reach, quiet card edges, calm naskh titles,
 // and a product page whose photo hangs from the header's rail.
 
-import { afterPage, pageParts } from "../page-parts";
+import { afterPage, pageParts, roomCss } from "../page-parts";
 
 const PHOTO = '[data-section-type="pdp_gallery"]';
 const HAS_PHOTO = `:has(${PHOTO})`;
@@ -20,6 +20,7 @@ const CARDS = '[data-section-type^="cart_"],[data-section-type^="checkout_"],[da
 const RTL_PAGES = '[data-section-type^="cart_"],[data-section-type^="checkout_"],[data-section-type^="order_"]';
 
 export const SKIN_CSS = `
+${roomCss(80, 112)}
 [data-store-root]{--bk-radius-pill:0px!important;font-variant-numeric:lining-nums}
 [data-store-root] .tabular-nums{font-variant-numeric:lining-nums tabular-nums}
 [data-store-root] :is(a,button,input,select,textarea,label).rounded-full{border-radius:0}
@@ -42,7 +43,7 @@ ${parts}:has(>[data-section-type="pdp_add_to_cart"]){content-visibility:visible!
 .ra-header [role="group"]{background:none!important}
 @media (min-width:1024px){
 [data-section-type="pdp_add_to_cart"] .fixed{display:none}
-${page}{--edge:max(2rem,calc((100vw - 82rem)/2 + 2rem));--photo:min(50vw - 3rem,41rem)}
+${page}{--edge:max(2rem,calc((100vw - var(--look-room))/2 + 1rem));--photo:min(50vw - 3rem,max(41rem,min(var(--look-room)*.5125,(100svh - 7rem)*.786)))}
 ${parts}:has(>${PHOTO}){width:var(--photo)}
 ${parts}:has(>${PHOTO}) ${"section>div"}{padding-inline:0}
 ${parts}:is(:has(${BESIDE})) section{padding-inline:0}

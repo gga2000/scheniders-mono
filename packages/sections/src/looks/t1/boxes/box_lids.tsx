@@ -69,7 +69,7 @@ function BoxLidsRender({ props, ctx }: { props: Props; ctx: SectionRenderContext
     <section data-box-lids className={cn("py-bk-section", image && "lg:py-0")}>
       <div
         className={cn(
-          "mx-auto max-w-[90rem]",
+          "mx-auto max-w-[max(90rem,75vw)]",
           rtl && "[direction:rtl]",
           image && "lg:grid lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:items-stretch",
         )}

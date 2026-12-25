@@ -107,7 +107,7 @@ function OpenedBox({ product, f, cta, first, locale }: { product: Product; f: La
             alt=""
             fill
             priority={first}
-            sizes="(max-width: 1023px) 100vw, 620px"
+            sizes="(max-width: 1023px) 100vw, (max-width: 1599px) 740px, 46vw"
             unoptimized={!isOptimizableImageHost(image)}
             className={cn(isCutOut(image) ? "object-contain object-bottom" : "object-cover", f.soldOut && "opacity-60 grayscale")}
           />
@@ -196,7 +196,7 @@ function BoxStackRender({ props, ctx }: { props: Props; ctx: SectionRenderContex
                       <span className="bx-name" data-i18n-field>
                         {f.name}
                       </span>
-                      <Price facts={f} className="text-[18px] leading-none" />
+                      <Price facts={f} className="bx-cost text-[18px] leading-none" />
                       <EndLine f={f} locale={locale} />
                     </span>
                     {/* The finger hole a shoe box is pulled out by. */}

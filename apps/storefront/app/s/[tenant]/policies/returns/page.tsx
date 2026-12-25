@@ -6,11 +6,11 @@ import { listCategories } from "@/lib/queries";
 import {
   pickPolicyPage,
   buildRuntimeContext,
-  resolveV2PageMetadata,
 } from "@/lib/storefront-runtime";
 import { V2Page } from "@/components/v2-page";
 import { SchneidersPolicyPage } from "@/components/schneiders/policy-page";
-import { storeCanonical, storeDisplayName } from "@/lib/seo";
+import { storeDisplayName } from "@/lib/seo";
+import { builtInPageMetadata } from "@/lib/share-card";
 
 export async function generateMetadata({
   params,
@@ -30,11 +30,13 @@ export async function generateMetadata({
   const fallbackTitle = tenant
     ? `${pageName} — ${storeDisplayName(tenant)}`
     : pageName;
-  return {
+  return builtInPageMetadata({
+    tenant,
+    tenantParam,
+    pageId: "policy_returns",
+    path: "/policies/returns",
     title: fallbackTitle,
-    ...(await storeCanonical(tenantParam, "/policies/returns")),
-    ...resolveV2PageMetadata(v2, "policy_returns", locale),
-  };
+  });
 }
 
 export default async function ReturnsPolicy({
