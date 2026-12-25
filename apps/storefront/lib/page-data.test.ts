@@ -21,11 +21,13 @@ vi.mock("@/lib/queries", () => ({
   getProductVariants: async () => reads.variants,
   getTenantPublicStats: async () => null,
   listApprovedReviews: async () => [{ id: "r1" }],
+  listCategories: async () => [{ id: "c1", slug: "men" }, { id: "c2", slug: "women" }],
   listCategoryCovers: () => listCategoryCovers(),
   listCategoryProductIds: async () => ({ c1: ["p1", "p2"] }),
   listProducts: (tenant: string, opts?: object) => listProducts(tenant, opts),
   listProductsByKeys: (tenant: string, keys: readonly string[], opts?: object) => listProductsByKeys(tenant, keys, opts),
   listProductsInCategory: async () => [product("p2"), product("p1")],
+  storeProductCount: async () => 0,
 }));
 vi.mock("@/lib/offer-gate", () => ({ storeOffersOn: async () => reads.offersOn }));
 vi.mock("@/lib/store-offers", () => ({
@@ -102,10 +104,24 @@ describe("loadPickedProducts", () => {
 describe("menuCovers", () => {
   const header = (base: Record<string, unknown>) => ({ header: { id: "h", type: "site_header", enabled: true, base } });
 
+  const shop = { id: "t1", store_config_v2: null };
+
   it("reads the categories' covers only for a header a look draws", async () => {
-    expect(await menuCovers("t1", header({ look_id: "t2_volt" }))).toEqual({ c1: { count: 2, image: "/p1.jpg" } });
-    expect(await menuCovers("t1", header({}))).toBeUndefined();
-    expect(await menuCovers("t1", null)).toBeUndefined();
+    expect(await menuCovers(shop, header({ look_id: "t2_volt" }))).toEqual({ c1: { count: 2, image: "/p1.jpg" } });
+    expect(await menuCovers(shop, header({}))).toBeUndefined();
+    expect(await menuCovers(shop, null)).toBeUndefined();
     expect(listCategoryCovers).toHaveBeenCalledTimes(1);
+  });
+
+  it("counts a new store's examples in the categories they stand in", async () => {
+    const template = { direction_id: "t5_dial", pack_id: "general", version: 1, applied_at: "2026-12-25", source: "signup" as const };
+    const covers = await menuCovers({ id: "t1", store_config_v2: { template } }, header({ look_id: "t5_dial" }));
+    expect(covers?.c1).toEqual({ count: 4, image: "/p1.jpg" });
+    expect(covers?.c2).toEqual({ count: 2, image: expect.stringContaining("/looks/t5_dial/") });
+  });
+
+  it("counts the examples the editor's canvas shows, before the store has them", async () => {
+    const example = product("example", { category_id: "c9" });
+    expect(await menuCovers(shop, header({ look_id: "t5_dial" }), [example])).toMatchObject({ c9: { count: 1, image: "/example.jpg" } });
   });
 });

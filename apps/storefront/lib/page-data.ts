@@ -22,6 +22,7 @@ import {
   listProductsInCategory,
 } from "@/lib/queries";
 import { optionalPart } from "@/lib/catalog-lookup";
+import { coverExamples, liveStoreExamples } from "@/lib/example-products";
 import { storeOffersOn } from "@/lib/offer-gate";
 import { shopperOffers } from "@/lib/store-offers";
 import { globalSlotInstance } from "@/lib/global-slots";
@@ -114,7 +115,14 @@ export const loadThankYouProducts = (tenantId: string): Promise<Product[]> =>
   optionalPart(listProducts(tenantId, { limit: THANK_YOU_POOL }), []);
 
 /** The categories' counts and photos, for a store whose header lists them: a
- *  look's own header does (looks/types), the others read what they need. */
-export async function menuCovers(tenantId: string, globals: GlobalSections | null | undefined) {
-  return globalSlotInstance(globals, "header")?.base.look_id ? listCategoryCovers(tenantId) : undefined;
+ *  look's own header does (looks/types), the others read what they need. A new
+ *  store's examples count too; the editor's canvas names the ones it shows. */
+export async function menuCovers(
+  tenant: Parameters<typeof liveStoreExamples>[0],
+  globals: GlobalSections | null | undefined,
+  examples?: readonly Product[],
+) {
+  if (!globalSlotInstance(globals, "header")?.base.look_id) return undefined;
+  const [covers, standing] = await Promise.all([listCategoryCovers(tenant.id), examples ?? optionalPart(liveStoreExamples(tenant), [])]);
+  return coverExamples(covers, standing);
 }
