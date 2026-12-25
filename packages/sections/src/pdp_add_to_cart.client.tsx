@@ -13,15 +13,14 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { resolveI18n, pixelContentsFromItems, resolveTierPrice, qtyLabel, productSoldBy } from "@scheniders/shared";
-import { pickerOnPage, stockLeftFor, useSelectedVariant } from "./helpers/variant-store";
-import { trackPixel } from "./helpers/pixels";
+import { resolveI18n, qtyLabel, productSoldBy } from "@scheniders/shared";
+import { pickerOnPage } from "./helpers/variant-store";
 import { AddToCartButton } from "./helpers/add-to-cart-button";
 import { ChunkyLink, MaterialIcon, WhatsAppIcon } from "./helpers/primitives";
 import { boxBuilderPath, isBoxProduct } from "./helpers/box";
-import { useCart } from "./helpers/cart-store";
 import { menuString } from "./helpers/menu-strings";
 import { useStoreBase } from "./helpers/store-context";
+import { useBuy } from "./helpers/use-buy";
 import { VariantSelect } from "./helpers/variant-select";
 import { formatPrice } from "./helpers/format";
 import { whatsappOrderLink, resolveTenantWhatsapp } from "./helpers/whatsapp";
@@ -41,13 +40,12 @@ export function PdpAddToCartRender({
 }) {
   const product = ctx.product;
   const locale = ctx.runtime.locale;
-  const addItem = useCart((s) => s.addItem);
   const [qty, setQty] = useState(1);
   const variantSelectId = useId();
   // The variant comes from the shared store: a pdp_variants section or the
   // buy box on this page may have chosen it, and the inline select below
   // (shown only when no picker is on the page) writes to the same place.
-  const chosen = useSelectedVariant(product);
+  const { chosen, unitPrice, soldOut: oos, needsVariant, add } = useBuy(product, qty);
   const base = useStoreBase();
 
   // The pinned bar is the same button as the inline one, so it stays down
@@ -103,49 +101,6 @@ export function PdpAddToCartRender({
           {whatsappButton}
         </div>
       </section>
-    );
-  }
-
-  // Before a variant is chosen there is no stock to count — the product row's
-  // own stock is not what a variant product sells — so the button reads as
-  // waiting for the choice, not as sold out.
-  // A product sold by variant with none in stock is sold out outright.
-  const oos =
-    chosen.soldOut || (!chosen.needsVariant && stockLeftFor(product, chosen.variant) <= 0);
-
-  // The merchant's quantity ladder, which this section never applied: it sent
-  // the base price for any quantity while the checkout resolved the ladder,
-  // so a shopper buying into a price break was told their prices had changed
-  // on submit. The line carries its base and ladder so the cart can re-apply
-  // the ladder when the quantity changes there.
-  //
-  // A product sold by variant is bought as one of them, priced from the
-  // variant row — the checkout refuses a variant-less line for it, so the
-  // button stays disabled until the shopper has chosen.
-  const chosenVariant = chosen.variant;
-  const needsVariant = chosen.needsVariant;
-  const basePrice = chosenVariant?.price ?? product.price;
-  const unitPrice = resolveTierPrice(product.price_tiers, qty, basePrice);
-  const cartLine = {
-    product_id: product.id,
-    variant_id: chosenVariant?.id ?? null,
-    name: product.name,
-    variant_name: chosenVariant?.name ?? null,
-    price: unitPrice,
-    quantity: qty,
-    image_url: chosenVariant?.image_url ?? product.image_url ?? null,
-    base_price: basePrice,
-    ...(product.price_tiers ? { price_tiers: product.price_tiers } : {}),
-  };
-
-  function handleAdd() {
-    if (oos || needsVariant) return;
-    addItem(cartLine);
-    trackPixel(
-      "AddToCart",
-      pixelContentsFromItems([
-        { product_id: cartLine.product_id, price: cartLine.price, quantity: cartLine.quantity },
-      ]),
     );
   }
 
@@ -209,7 +164,7 @@ export function PdpAddToCartRender({
         bg="pink"
         size="lg"
         fullWidth
-        onAdd={handleAdd}
+        onAdd={add}
         disabled={oos || needsVariant}
       >
         <MaterialIcon name="shopping_bag" />
@@ -253,7 +208,7 @@ export function PdpAddToCartRender({
               bg="pink"
               size="md"
               fullWidth
-              onAdd={handleAdd}
+              onAdd={add}
               disabled={oos || needsVariant}
             >
               <MaterialIcon name="shopping_bag" />

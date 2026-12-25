@@ -106,16 +106,22 @@ export function Money({ amount, locale, className }: { amount: number; locale: L
   );
 }
 
-type Choice = Record<string, string>;
+export type Choice = Record<string, string>;
 
 /** An option with one value is no question; every other starts empty. */
 const startChoice = (p: Piece): Choice =>
   Object.fromEntries(p.options.flatMap((o) => (o.values.length === 1 ? [[o.name, o.values[0]]] : [])));
 
-/** The choices for one or more pieces, and putting them in the bag. */
-export function usePicks(pieces: Piece[]) {
+/** The choices for one or more pieces, and putting them in the bag. `made`
+ *  holds what the shopper has already chosen on the page. */
+export function usePicks(pieces: Piece[], made: Choice[] = []) {
   const addItem = useCart((s) => s.addItem);
-  const [choices, setChoices] = useState<Choice[]>(() => pieces.map(startChoice));
+  const [choices, setChoices] = useState<Choice[]>(() => pieces.map((p, i) => ({ ...startChoice(p), ...made[i] })));
+  // One piece with one question open: its answer adds the piece.
+  const [asking] = useState(() => {
+    const open = pieces.flatMap((p, i) => p.options.filter((o) => o.values.length > 1 && !made[i]?.[o.name]));
+    return pieces.length === 1 && open.length === 1 ? open[0].name : null;
+  });
   const [nudge, setNudge] = useState(false);
   const [added, setAdded] = useState(false);
 
@@ -161,8 +167,7 @@ export function usePicks(pieces: Piece[]) {
     choose: (i: number, option: string, value: string) => {
       const next = choices.map((c, k) => (k === i ? { ...c, [option]: value } : c));
       setChoices(next);
-      // One piece with one question: the answer adds it.
-      if (pieces.length === 1 && questions.length === 1) add(next);
+      if (option === asking) add(next);
     },
     confirm: () => (gap ? setNudge(true) : add()),
     add,
@@ -264,6 +269,22 @@ export function PickBody({ pieces, picks, locale }: { pieces: Piece[]; picks: Pi
   );
 }
 
+/** The sheet for one piece. */
+export function PickSheet({ piece, picks, locale, onClose }: { piece: Piece; picks: Picks; locale: LocaleCode; onClose: () => void }) {
+  return (
+    <SheetDialog
+      open
+      onClose={onClose}
+      title={kitWord(picks.added ? "added" : "add_one", locale)}
+      closeLabel={chromeString("close", locale)}
+      locale={locale}
+      className="t1-sheet"
+    >
+      <PickBody pieces={[piece]} picks={picks} locale={locale} />
+    </SheetDialog>
+  );
+}
+
 /** How long a card says "it is in". */
 const DONE_MS = 1600;
 
@@ -329,19 +350,15 @@ export function QuickAdd({ piece, locale, className }: { piece: Piece; locale: L
         <MaterialIcon name={done !== null ? "check" : "add"} className="text-[28px]" />
       </button>
       {open && (
-        <SheetDialog
-          open
+        <PickSheet
+          piece={piece}
+          picks={picks}
+          locale={locale}
           onClose={() => {
             setOpen(false);
             plus.current?.focus();
           }}
-          title={kitWord(picks.added ? "added" : "add_one", locale)}
-          closeLabel={chromeString("close", locale)}
-          locale={locale}
-          className="t1-sheet"
-        >
-          <PickBody pieces={[piece]} picks={picks} locale={locale} />
-        </SheetDialog>
+        />
       )}
     </>
   );

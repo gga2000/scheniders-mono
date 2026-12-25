@@ -21,7 +21,7 @@ import { resolveTenantWhatsapp } from "../../../helpers/whatsapp";
 import { useMenuSheet, type NavLink } from "../../../site_header.menu";
 import type { LookHeaderProps } from "../../types";
 import { LookMenu } from "../menu.client";
-import { OutfitStyle } from "./skin";
+import { OutfitShopStyle } from "./skin";
 import { outfitString } from "./strings";
 
 /** Each language by the word its readers look for, short enough to sit
@@ -52,7 +52,7 @@ export function OutfitHeader({ props, ctx, categories }: LookHeaderProps) {
 
   return (
     <header data-open={open || undefined} className={cn("t1o-header", readsRtl(locale) && "[direction:rtl]")}>
-      <OutfitStyle />
+      <OutfitShopStyle />
       <div className="t1o-header-row">
         <div className="t1o-header-lead">
           <StoreLink href="/" onClick={close} aria-label={name} className="t1o-word font-bk-display">
@@ -72,14 +72,18 @@ export function OutfitHeader({ props, ctx, categories }: LookHeaderProps) {
           </nav>
         </div>
         <div className="t1o-tools font-bk-body">
-          {locales.length > 1 &&
-            locales
-              .filter((l) => l !== locale)
-              .map((l) => (
-                <button key={l} type="button" lang={l} aria-label={LOCALE_LABELS[l]} onClick={() => switchLocale(l)} className="t1o-ic t1o-lang">
-                  {SHORT[l]}
-                </button>
-              ))}
+          {locales.length > 1 && (
+            // A language that finds no room beside the shop's name is in the menu.
+            <span className="t1o-langs">
+              {locales
+                .filter((l) => l !== locale)
+                .map((l) => (
+                  <button key={l} type="button" lang={l} aria-label={LOCALE_LABELS[l]} onClick={() => switchLocale(l)} className="t1o-ic t1o-lang">
+                    {SHORT[l]}
+                  </button>
+                ))}
+            </span>
+          )}
           {props.show_search && (
             <StoreLink href="/search" aria-label={chromeString("search", locale)} className="t1o-ic">
               <MaterialIcon name="search" className="text-[26px]" />

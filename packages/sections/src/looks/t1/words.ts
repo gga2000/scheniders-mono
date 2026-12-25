@@ -1,4 +1,5 @@
-// The words around adding a piece to the bag, the same in the five looks.
+// The words around choosing a piece and adding it to the bag, the same in the
+// five looks.
 
 import type { LocaleCode } from "@scheniders/shared";
 
@@ -12,6 +13,14 @@ const WORDS = {
   added: { ar: "صارت بالسلة", en: "In your bag", ku: "چوونە ناو سەبەتەوە" },
   to_cart: { ar: "شوف السلة", en: "See the bag", ku: "سەبەتەکە ببینە" },
   on_page: { ar: "شوف خياراتها بصفحتها", en: "See its options on its page", ku: "هەڵبژاردنەکانی لە پەڕەکەی ببینە" },
+  kind: { ar: "النوع", en: "Option", ku: "جۆر" },
+  left: { ar: "باقي {count}", en: "{count} left", ku: "{count} ماوە" },
+  sold_out: { ar: "خلصت", en: "Sold out", ku: "نەماوە" },
+  save: { ar: "توفّر {amount}", en: "Save {amount}", ku: "{amount} پاشەکەوت دەکەیت" },
+  size_guide: { ar: "دليل المقاسات", en: "Size guide", ku: "ڕێبەری قەبارە" },
+  photo: { ar: "الصورة {n}", en: "Photo {n}", ku: "وێنەی {n}" },
+  about: { ar: "عن القطعة", en: "About the piece", ku: "دەربارەی پارچەکە" },
+  whatsapp: { ar: "اطلبها بالواتساب", en: "Order it on WhatsApp", ku: "لە واتسئاپ داوای بکە" },
   cod: { ar: "الدفع عند الاستلام، وتوصيل لكل المحافظات", en: "Cash on delivery, to every governorate", ku: "پارەدان لە کاتی وەرگرتن، گەیاندن بۆ هەموو پارێزگاکان" },
 } as const;
 

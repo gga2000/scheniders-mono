@@ -20,3 +20,7 @@ export const afterPage = (when = ""): string => `${ROOT}${when}>main~*`;
  *  are moved to it here. `:where` leaves the page skins the last word. */
 export const roomCss = (rem: number, most: number): string => `${ROOT}{--look-room:clamp(${rem}rem,${rem}vw,${most}rem)}
 @media(min-width:1024px){:where(${ROOT}) [class*="${LG_CONTENT_BOX}"]{padding-inline:max(2rem,calc((100% - var(--look-room))/2))}}`;
+
+/** The height of the line above the header, when the store shows one: what a
+ *  part that fills the first screen leaves for it. */
+export const PROMO_CSS = `${ROOT}:has(>[data-section-type=announcement_bar]){--t1-promo:2rem}@media(min-width:1024px){${ROOT}:has(>[data-section-type=announcement_bar]){--t1-promo:1.75rem}}`;

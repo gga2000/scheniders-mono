@@ -14,6 +14,7 @@ import length_guide from "./rail/length_guide";
 import sizeLanes from "./track/size_lanes";
 import trackPhoto from "./track/track_photo";
 import categoryLanes from "./track/category_lanes";
+import pieceStage from "./piece_stage";
 import pieceWords from "./piece_words";
 
 export const t1Sections = lookSections(
@@ -32,5 +33,6 @@ export const t1Sections = lookSections(
   sizeLanes,
   trackPhoto,
   categoryLanes,
+  pieceStage,
   pieceWords,
 );

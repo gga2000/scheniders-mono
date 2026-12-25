@@ -51,6 +51,10 @@ function grid(overrides: Record<string, unknown>) {
     });
 }
 
+/** Payment, delivery and returns, answered beside the price. The bar has the
+ *  WhatsApp button, so the pack's fourth, asking for help, is left out. */
+const beside = pack.pdp_policies.slice(0, 3);
+
 const catalogue = (overrides: Record<string, unknown> = {}) =>
     grid({
         query: { sort: "newest", limit: 48, sold_out_last: true },
@@ -110,40 +114,7 @@ const outfit: StoreTemplate = {
         ],
         category: [catalogue()],
         product: [
-            s("pdp_gallery", {
-                layout: "carousel",
-                show_zoom: true,
-                show_thumbnails: true,
-                aspect: "square",
-                stage_tint: false,
-                look: "plain",
-            }),
-            s("pdp_info_block", { show_stock_urgency: false, show_5_star_rating: false, show_sku: false, look: "plain" }),
-            s("pdp_variants", { layout: "axes", low_stock_threshold: 3 }),
-            s("product_attributes", {
-                layout: "table_folded",
-                attribute_keys: ["size_chart", "model_wears"],
-                heading_i18n: { ar: "دليل المقاسات", en: "Size guide", ku: "ڕێبەری قەبارە" },
-                start_collapsed: true,
-            }),
-            s("pdp_add_to_cart", {
-                primary_label_i18n: { ar: "أضف للسلة", en: "Add to bag", ku: "بخە ناو سەبەتە" },
-                show_quantity_picker: false,
-                sticky_on_mobile: true,
-            }),
-            s("piece_words"),
-            s("product_attributes", {
-                layout: "table_folded",
-                attribute_keys: ["material", "fit", "season"],
-                heading_i18n: { ar: "القماش والقصّة", en: "Fabric and fit", ku: "قوماش و بڕین" },
-                start_collapsed: false,
-            }),
-            s("accordion_richtext", {
-                layout: "quiet",
-                heading_i18n: undefined,
-                column: true,
-                items: pack.pdp_policies.map((p) => ({ title_i18n: p.title_i18n, body_i18n: p.body_i18n })),
-            }),
+            s("piece_stage", { scene: "outfit", items: beside }),
             // The same builder, opened on this piece: the rest of its outfit.
             s("outfit_builder", {
                 heading_i18n: { ar: "كمّل الطقم وياها", en: "Finish the outfit", ku: "جلەکەی لەگەڵ تەواو بکە" },

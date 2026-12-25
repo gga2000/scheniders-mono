@@ -118,7 +118,7 @@ export function useSelectedVariant(product: VariantSource | null | undefined): S
 }
 
 /** The sections that show a product's options and register as its picker. */
-const PICKER_SECTIONS = new Set(["pdp_variants", "pdp_buy_box"]);
+const PICKER_SECTIONS = new Set(["pdp_variants", "pdp_buy_box", "piece_stage"]);
 
 /** True when the page carries a picker section. Known on the server from the
  *  page's sections (`runtime.page_section_types`), before any picker has

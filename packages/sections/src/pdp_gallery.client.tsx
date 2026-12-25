@@ -27,11 +27,12 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import type { LocaleCode } from "@scheniders/shared";
-import { BentoCard, MaterialIcon, Sticker } from "./helpers/primitives";
+import { BentoCard, Sticker } from "./helpers/primitives";
 import { productTint } from "./helpers/product-tint";
 import { useVariantStore } from "./helpers/variant-store";
+import { ZoomDialog } from "./helpers/zoom-dialog";
 import { formatCount, formatPrice } from "./helpers/format";
 import type { CountForms } from "./helpers/format";
 import { isOptimizableImageHost } from "./helpers/image";
@@ -163,90 +164,6 @@ function FramedImage({
       priority={priority}
       className={fit === "cover" ? "object-cover" : "object-contain"}
     />
-  );
-}
-
-/* ─── Zoom dialog ───────────────────────────────────────────────────── */
-
-/**
- * Native `<dialog>` zoom: `showModal()` gives focus trapping + Escape;
- * a click on the backdrop (the dialog element itself) closes; the page
- * scroll is locked while open. The image is laid out at twice the
- * viewport's smaller side inside a pan area that allows both scrolling
- * and pinch-zoom, so a phone can actually inspect the product.
- */
-function ZoomDialog({
-  src,
-  alt,
-  open,
-  onClose,
-  closeLabel,
-}: {
-  src: string;
-  alt: string;
-  open: boolean;
-  onClose: () => void;
-  closeLabel: string;
-}) {
-  const ref = useRef<HTMLDialogElement>(null);
-
-  useEffect(() => {
-    const dialog = ref.current;
-    if (!dialog) return;
-    if (open) {
-      if (!dialog.open) dialog.showModal();
-      const prev = document.documentElement.style.overflow;
-      document.documentElement.style.overflow = "hidden";
-      return () => {
-        document.documentElement.style.overflow = prev;
-      };
-    }
-    if (dialog.open) dialog.close();
-    return undefined;
-  }, [open]);
-
-  return (
-    <dialog
-      ref={ref}
-      aria-label={alt}
-      onClose={onClose}
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-      className="m-0 h-dvh max-h-none w-screen max-w-none bg-transparent p-0 backdrop:bg-bk-ink/85"
-    >
-      {open && (
-        <div className="relative h-full w-full">
-          <div
-            className="h-full w-full overflow-auto overscroll-contain"
-            style={{ touchAction: "pan-x pan-y pinch-zoom" }}
-          >
-            <Image
-              src={src}
-              alt={alt}
-              width={1600}
-              height={1600}
-              sizes="200vw"
-              unoptimized={!isOptimizableImageHost(src)}
-              className="block h-auto max-w-none"
-              style={{ width: "200vmin" }}
-            />
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label={closeLabel}
-            className="absolute end-3 top-3 inline-flex h-11 w-11 items-center justify-center rounded-full shadow-md focus-visible:outline-none focus-visible:ring-2 ring-bk-focus"
-            style={{
-              backgroundColor: "var(--bk-surface, #ffffff)",
-              color: "var(--bk-ink, #1a1a1a)",
-            }}
-          >
-            <MaterialIcon name="close" />
-          </button>
-        </div>
-      )}
-    </dialog>
   );
 }
 

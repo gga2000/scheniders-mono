@@ -14,7 +14,7 @@ import { InfoPanelNewsletterForm, SOCIAL_PLATFORMS, addressLinesFor } from "../.
 import { chromeString } from "../../../helpers/chrome-strings";
 import type { LookFooterProps } from "../../types";
 import { Fit, posterLines } from "../fit";
-import { OutfitStyle } from "./skin";
+import { OutfitShopStyle } from "./skin";
 import { outfitString } from "./strings";
 
 /** Letters in one line of the shop's name. */
@@ -35,7 +35,7 @@ export function OutfitFooter({ props, ctx }: LookFooterProps) {
 
   return (
     <footer data-footer-layout="t1_outfit" className={cn("t1o-footer font-bk-body", rtl && "[direction:rtl]")}>
-      <OutfitStyle />
+      <OutfitShopStyle />
       <div className="t1o-footer-main">
         <p translate="no" className="t1o-footer-word font-bk-display">
           {posterLines(name, NAME_LINE, 2).map((line) => (

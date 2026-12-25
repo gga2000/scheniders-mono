@@ -190,6 +190,10 @@ export function applyContentPack(cfg: StoreConfigV2, pack: ContentPack): void {
                     b.items = pack.pdp_policies.map((p) => ({ ...p }));
                 }
                 break;
+            case "piece_stage":
+                // The rows beside the price: as many as the look has room for.
+                if (Array.isArray(b.items)) b.items = pack.pdp_policies.slice(0, b.items.length).map((p) => ({ ...p }));
+                break;
             case "product_grid":
                 // A grid in a direction's own card (the catalogue, the
                 // editorial pieces) is the whole catalogue, the new pieces or
