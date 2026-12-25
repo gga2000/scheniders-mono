@@ -2,7 +2,7 @@
 
 import { useMemo, useRef, useState } from "react";
 import { useInView } from "framer-motion";
-import { ArrowDownRight, ArrowUpRight, ChevronRight, Gift, Minus } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, ChevronRight, Gift, Minus, RotateCw } from "lucide-react";
 import { cn, formatIQD, formatIQDChange } from "@/lib/utils";
 import { SummaryCard } from "@/components/finances/summary/summary-card";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
@@ -117,7 +117,8 @@ function WalletMonthRow({ tenantId, month, current, near }: { tenantId: string; 
     const { t } = useLanguage();
     const [open, setOpen] = useState(false);
     const [limit, setLimit] = useState(FIRST_ROWS);
-    const { data, isError } = useWalletMonth(tenantId, month, current, near);
+    const { data, isError, refetch } = useWalletMonth(tenantId, month, current, near);
+    const failed = isError && !data;
     const summary = useMemo(() => (data ? summarizeWalletMonth(month, data.transactions, data.openingBalance) : null), [data, month]);
     const rows = useMemo(() => [...(data?.transactions ?? [])].reverse(), [data]);
     const left = rows.length - limit;
@@ -127,11 +128,13 @@ function WalletMonthRow({ tenantId, month, current, near }: { tenantId: string; 
             <button
                 type="button"
                 aria-expanded={open}
-                disabled={rows.length === 0}
-                onClick={() => setOpen((v) => !v)}
+                disabled={!failed && rows.length === 0}
+                onClick={() => (failed ? void refetch() : setOpen((v) => !v))}
                 className="grid w-full grid-cols-[1.25rem_6.5rem_repeat(4,minmax(0,1fr))] items-center gap-3 py-4 text-left max-md:grid-cols-[1.25rem_1fr_1fr]"
             >
-                <ChevronRight className={cn("size-4 text-muted-foreground transition-transform", open && "rotate-90", rows.length === 0 && "invisible")} aria-hidden="true" />
+                {failed
+                    ? <RotateCw className="size-4 text-muted-foreground" aria-hidden="true" />
+                    : <ChevronRight className={cn("size-4 text-muted-foreground transition-transform", open && "rotate-90", rows.length === 0 && "invisible")} aria-hidden="true" />}
                 <span className="text-[17px] font-semibold tabular-nums text-foreground max-md:col-span-2">{monthNumber(month)}</span>
                 {summary ? (
                     <>
@@ -142,7 +145,7 @@ function WalletMonthRow({ tenantId, month, current, near }: { tenantId: string; 
                     </>
                 ) : (
                     <span className="col-span-4 text-sm text-muted-foreground max-md:col-span-2 max-md:col-start-2">
-                        <bdi>{t(isError ? "billing.tx.month.error" : "common.loading")}</bdi>
+                        <bdi>{t(failed ? "billing.tx.month.error" : "common.loading")}</bdi>
                     </span>
                 )}
             </button>

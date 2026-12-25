@@ -104,6 +104,26 @@ export function wantsRedelivery(text: string): boolean {
     return text.replace(/[أإآ]/g, "ا").replace(/\s+/g, " ").includes("اعيدوا التوصيل");
 }
 
+/** The whole of a short typed yes or no, with an optional «اريد» before it and a «رجاءً» after it. */
+const TYPED_CONFIRM = /^(?:نعم )?(?:اريد )?(?:تاكيد|اكد|اكدوا|confirm)(?: الطلب| طلبي)?(?: بالخصم)?(?: رجاء| لو سمحت| من فضلك)?$/;
+const TYPED_CANCEL = /^(?:لا )?(?:اريد )?(?:الغاء|الغي|الغوا|الغو|cancel)(?: الطلب| طلبي| تاكيد الطلب)?(?: رجاء| لو سمحت| من فضلك)?$/;
+
+/**
+ * The answer a customer typed, only when that is all they wrote. A sentence
+ * that merely holds the word can mean the opposite («لا تسوي الغاء اريد
+ * الطلب»), so it is null and goes to a person.
+ */
+export function matchTyped(text: string): "confirmed" | "cancelled" | null {
+    const plain = text
+        .toLowerCase()
+        .replace(/[أإآ]/g, "ا")
+        .replace(/[\u064B-\u0652\u0640]/g, "")
+        .replace(/[^\p{L}\p{N}]+/gu, " ")
+        .trim();
+    if (TYPED_CANCEL.test(plain)) return "cancelled";
+    return TYPED_CONFIRM.test(plain) ? "confirmed" : null;
+}
+
 export function matchResponse(text: string): "confirmed" | "cancelled" | null {
     const normalized = text.replace(/\s+/g, " ").trim().toLowerCase();
     // Cancel first: «إلغاء تأكيد الطلب» holds both words and means no.

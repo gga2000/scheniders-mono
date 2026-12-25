@@ -17,6 +17,7 @@ import { SectionCard } from "@/components/finances/hub/primitives/section-card";
 import { FinanceValue } from "@/components/finances/hub/primitives/finance-value";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
+import { useErrorText } from "@/hooks/use-error-text";
 
 interface ReconciliationRow {
     invoice: WaseetInvoice;
@@ -58,6 +59,7 @@ function useInvoicedOrders(invoiceIds: string[]) {
 
 export function PayoutsTab() {
     const { t, language } = useLanguage();
+    const readable = useErrorText();
     const { fetchInvoices } = useWaseet();
     const [invoices, setInvoices] = useState<WaseetInvoice[] | null>(null);
     const invoiceIds = useMemo(() => (invoices ?? []).map((inv) => inv.id), [invoices]);
@@ -65,7 +67,7 @@ export function PayoutsTab() {
     const [loading, setLoading] = useState(false);
     // A translation key for our own messages, raw text for a message the API sent.
     const [failure, setFailure] = useState<{ key: string } | { text: string } | null>(null);
-    const error = failure ? ("key" in failure ? t(failure.key) : failure.text) : null;
+    const error = failure ? ("key" in failure ? t(failure.key) : readable(failure.text)) : null;
     const [lastSync, setLastSync] = useState<Date | null>(null);
     const [selectedInvoiceId, setSelectedInvoiceId] = useState<string | null>(null);
 

@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { BUTTON, BUTTON_DARK, META_AD_ACCOUNTS_URL } from "@/components/ads/page/ads-ui";
 import { useCopyText } from "@/components/ads/page/ads-link-card";
+import { useErrorText } from "@/hooks/use-error-text";
 
 interface SetupShareProps {
     /** Fermi's Meta business id, the one the merchant types into Meta. */
@@ -27,6 +28,7 @@ const STEPS = ["share1", "share2", "share3"] as const;
  */
 export function SetupShare({ businessId, looking, error, none, onBack, onShared }: SetupShareProps) {
     const { t } = useLanguage();
+    const readable = useErrorText();
     const dir = useTextDir();
     const { copied, copy } = useCopyText(businessId);
 
@@ -74,7 +76,7 @@ export function SetupShare({ businessId, looking, error, none, onBack, onShared 
             )}
             {error && (
                 <p className="mt-4 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-left text-[13px] text-rose-700 dark:text-rose-300" dir={dir} role="alert">
-                    {t("adsPage.setup.share.failed", { error })}
+                    {t("adsPage.setup.share.failed", { error: readable(error) })}
                 </p>
             )}
 

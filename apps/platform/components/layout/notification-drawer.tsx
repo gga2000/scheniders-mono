@@ -23,6 +23,7 @@ import { FinancialValue } from "@/components/ui/financial-value";
 import { NotificationFeedList } from "./notification-feed-list";
 import { NotificationNeedsStrip } from "./notification-needs-strip";
 import { cn } from "@/lib/utils";
+import { ReadFailed } from "@/components/ui/read-failed";
 
 type DrawerKind = "all" | NotificationKind;
 type Range = "today" | "7" | "30" | "90";
@@ -61,6 +62,8 @@ export function NotificationDrawer({ open, onOpenChange, initialKind = "all" }: 
         hasMore,
         isLoadingMore,
         isLoading,
+        failed,
+        retry,
         loadMore,
         markAsRead,
         dismiss,
@@ -256,6 +259,8 @@ export function NotificationDrawer({ open, onOpenChange, initialKind = "all" }: 
                                 <div className="flex flex-col items-center justify-center py-16 text-center">
                                     {isLoading ? (
                                         <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
+                                    ) : failed ? (
+                                        <ReadFailed onRetry={retry} className="py-0" />
                                     ) : (
                                         <p className="text-sm text-muted-foreground">
                                             {narrowed ? t("notifications.drawer.empty") : t("notifications.empty")}

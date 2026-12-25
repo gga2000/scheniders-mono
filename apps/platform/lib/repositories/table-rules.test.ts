@@ -198,3 +198,23 @@ describe("rules on new tables and functions", () => {
         expect(check(sql).join("\n")).toContain(message);
     });
 });
+
+describe("the kinds of line an order's history may hold", () => {
+    // Several threads add a kind by writing the whole list again: a list copied
+    // before another one landed drops its kind, and that feature then fails live.
+    it("each new list keeps every kind of the one before it", () => {
+        const lists = fs.readdirSync(MIGRATIONS_DIR)
+            .filter((f) => f.endsWith(".sql"))
+            .sort()
+            .flatMap((file) => {
+                const sql = stripComments(fs.readFileSync(path.join(MIGRATIONS_DIR, file), "utf8"));
+                const list = /ADD CONSTRAINT order_events_kind_check\s+CHECK\s*\(([\s\S]*?)\);/i.exec(sql);
+                return list ? [{ file, kinds: [...list[1].matchAll(/'(\w+)'/g)].map((m) => m[1]) }] : [];
+            });
+        expect(lists.length).toBeGreaterThan(1);
+        const dropped = lists.slice(1).flatMap((next, i) =>
+            lists[i].kinds.filter((kind) => !next.kinds.includes(kind)).map((kind) => `${next.file} drops ${kind}`),
+        );
+        expect(dropped).toEqual([]);
+    });
+});

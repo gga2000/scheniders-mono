@@ -17,6 +17,8 @@ const state: {
     tenant: TenantRow;
     balance: number;
     transactions: WalletTransaction[];
+    /** The month that is open could not be read. */
+    monthFails: boolean;
     trialOrders: number;
     payment: TopupPaymentDetails;
     requests: TopupRequest[];
@@ -131,12 +133,17 @@ vi.mock("@/hooks/use-billing", () => ({
     useTrialOrderCount: (enabled: boolean) => ({ data: enabled ? state.trialOrders : undefined }),
 }));
 
+const readMonthAgain = vi.fn();
 vi.mock("@/hooks/use-wallet-month", () => ({
     // Newest first in the state, oldest first from the read. Every row sits in the month that is open.
-    useWalletMonth: (_tenant: string, _month: string, current: boolean, wanted: boolean) => ({
-        data: wanted ? { transactions: current ? [...state.transactions].reverse() : [], openingBalance: 0 } : undefined,
-        isError: false,
-    }),
+    useWalletMonth: (_tenant: string, _month: string, current: boolean, wanted: boolean) => {
+        const failed = current && state.monthFails;
+        return {
+            data: wanted && !failed ? { transactions: current ? [...state.transactions].reverse() : [], openingBalance: 0 } : undefined,
+            isError: failed,
+            refetch: readMonthAgain,
+        };
+    },
 }));
 /** Whether the wallet history is near the screen: it reads nothing before. */
 let nearScreen = true;
@@ -288,6 +295,8 @@ beforeEach(() => {
     state.tenant = tenant("active", null);
     state.balance = 20_000;
     state.transactions = [];
+    state.monthFails = false;
+    readMonthAgain.mockReset();
     state.trialOrders = 0;
     state.payment = {
         zain_cash: "07701234567",
@@ -452,6 +461,16 @@ describe("BillingSettings", () => {
         state.transactions = [tx({ description: "Delivered order 4370" })];
         show();
         expect((within(screen.getByTestId("wallet-history")).getAllByRole("button")[0] as HTMLButtonElement).disabled).toBe(true);
+    });
+
+    it("a month that could not be read says so, and a press reads it again", () => {
+        state.monthFails = true;
+        show();
+        const [month] = within(screen.getByTestId("wallet-history")).getAllByRole("button");
+        expect(month.textContent).toContain("ما كدرنا نحمّل هذا الشهر. اضغط حتى نجرّب مرة ثانية.");
+        fireEvent.click(month);
+        expect(readMonthAgain).toHaveBeenCalledTimes(1);
+        expect(month.getAttribute("aria-expanded")).toBe("false");
     });
 
     it("top-up form shows our number, and says so when the number is not set", async () => {

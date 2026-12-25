@@ -19,6 +19,7 @@ import { CustomersAcquisitionMix } from "./customers-acquisition-mix";
 import { cn, formatIQD } from "@/lib/utils";
 import { useLanguage } from "@/hooks/use-language";
 import type { CustomerSummary, DormantCustomer } from "@/hooks/use-finance-customers";
+import { useErrorText } from "@/hooks/use-error-text";
 
 interface Props {
     orders: Order[];
@@ -29,6 +30,7 @@ interface Props {
 
 export function CustomersFinanceTab({ orders, period, granularity }: Props) {
     const { t } = useLanguage();
+    const readable = useErrorText();
     // Lifetime figures come from the customer aggregates; the period's orders only split its revenue.
     const { aggregates, loading, error } = useFinanceCustomerAggregates();
     const data = useFinanceCustomers(
@@ -42,7 +44,7 @@ export function CustomersFinanceTab({ orders, period, granularity }: Props) {
         return (
             <div className="rounded-2xl border border-rose-500/30 bg-rose-500/5 p-6 max-w-md mx-auto text-center">
                 <h2 className="text-lg font-bold text-rose-700 dark:text-rose-300 mb-1">{t("finances.loadError")}</h2>
-                <p className="text-sm text-muted">{error}</p>
+                <p className="text-sm text-muted">{readable(error)}</p>
             </div>
         );
     }
