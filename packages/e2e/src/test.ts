@@ -14,6 +14,8 @@ const BOT_CHECK = /\/149e9513-01fa-4fb0-aad4-566afd725d1b\//;
 export interface People {
     /** A merchant or staff member of a shop, at a computer. */
     merchant: (session: Session) => Promise<Page>;
+    /** The same person on a phone. */
+    merchantOnPhone: (session: Session) => Promise<Page>;
     /** Someone from the Fermi team in the staff console. */
     staff: (session: Session) => Promise<Page>;
     /** Someone on a phone with no account. */
@@ -47,6 +49,7 @@ export const test = base.extend<{ people: People }>({
         };
         await use({
             merchant: (session) => enter({ ...DESKTOP, baseURL: PLATFORM_URL }, session),
+            merchantOnPhone: (session) => enter({ ...PHONE, baseURL: PLATFORM_URL }, session),
             staff: (session) => enter({ ...DESKTOP, baseURL: ADMIN_URL, locale: "en-GB" }, session),
             shopper: async () => {
                 const page = await enter(PHONE);

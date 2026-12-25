@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useMemo } from "react";
+import { RollingNumber } from "@scheniders/ui/rolling-number";
 import { useLanguage } from "@/hooks/use-language";
 import { useStoreOverview } from "@/hooks/use-store-overview";
 import { useFinancialVisibility } from "@/components/providers/financial-visibility-provider";
@@ -9,7 +10,6 @@ import { storeLogStart, storeOverviewMetrics, type OverviewMetric, type Overview
 import { formatChartDayMonth, type DateRangeKey } from "@/lib/analytics/dashboard-calculations";
 import { FINANCIAL_MASK, formatIQD } from "@/lib/utils";
 import { BentoCard } from "./bento-card";
-import { CountUp } from "./count-up";
 import { Delta } from "./delta";
 import { smoothPath, type Pt } from "./chart-geometry";
 
@@ -78,12 +78,12 @@ const PERIOD: Record<Exclude<DateRangeKey, "all">, string> = {
     "30d": "dashboard.pipeline.period.30d",
 };
 
-function MetricCard({ metric, order, moneyOn, range, period }: { metric: OverviewMetric; order: number; moneyOn: boolean; range: DateRangeKey; period: string }) {
+function MetricCard({ metric, moneyOn, range, period }: { metric: OverviewMetric; moneyOn: boolean; range: DateRangeKey; period: string }) {
     const { t } = useLanguage();
     const hidden = MONEY.has(metric.key) && !moneyOn;
     const label = t(`dashboard.overview.${metric.key}`);
     return (
-        <BentoCard label={label} order={order} className={`flex flex-col justify-between gap-3 !p-5 ${CARD_HEIGHT}`}>
+        <BentoCard label={label} className={`flex flex-col justify-between gap-3 !p-5 ${CARD_HEIGHT}`}>
             {/* Each card names what it counts (the storefront's own log, not every order)
                 and the period: the header's, or for «الكل» the day the log began. Its
                 hover says, in plain Arabic, what this one card counts. */}
@@ -92,8 +92,8 @@ function MetricCard({ metric, order, moneyOn, range, period }: { metric: Overvie
             </h3>
             <div className="flex items-end justify-between gap-3">
                 <div className="min-w-0">
-                    <p className="m-0 truncate text-[28px] font-semibold leading-none tracking-[-0.03em] text-foreground">
-                        {hidden ? FINANCIAL_MASK : <CountUp value={metric.value} format={FORMAT[metric.key]} />}
+                    <p className="m-0 -mb-1.5 truncate pb-1.5 text-[28px] font-semibold leading-none tracking-[-0.03em] text-foreground">
+                        {hidden ? FINANCIAL_MASK : <RollingNumber from={0} value={metric.value} format={FORMAT[metric.key]} />}
                     </p>
                     {/* A money delta would leak the hidden figure, so it hides with it (COR-D7). */}
                     <p className="m-0 mt-2 flex min-h-[18px] items-center gap-1.5 text-[12px] text-[var(--foreground-muted)]">
@@ -141,8 +141,8 @@ export function StoreOverviewRow({ range }: { range: DateRangeKey }) {
 
     return (
         <section aria-label={t("dashboard.overview.title")} className={GRID}>
-            {metrics.map((metric, i) => (
-                <MetricCard key={metric.key} metric={metric} order={i} moneyOn={revealed && canReveal} range={range} period={period} />
+            {metrics.map((metric) => (
+                <MetricCard key={metric.key} metric={metric} moneyOn={revealed && canReveal} range={range} period={period} />
             ))}
         </section>
     );
