@@ -184,6 +184,9 @@ export const VirtualizedOrderList = memo(function VirtualizedOrderList({
         overscan: overscanReady ? OVERSCAN : 0,
         gap: gridMode ? GRID_ROW_GAP : LIST_GAP,
         scrollMargin,
+        // Known from the start, so the first render already holds the cards.
+        // Left to be measured, the page was drawn once without any of them.
+        initialRect: typeof window === "undefined" ? undefined : { width: window.innerWidth, height: window.innerHeight },
     });
 
     const items = virtualizer.getVirtualItems();

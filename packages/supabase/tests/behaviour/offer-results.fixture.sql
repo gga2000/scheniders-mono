@@ -37,6 +37,8 @@ CREATE TABLE public.orders (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     tenant_id uuid NOT NULL REFERENCES public.tenants(id),
     created_at timestamptz NOT NULL DEFAULT now(),
+    order_id text,
+    delivered_at timestamptz,
     status text NOT NULL DEFAULT 'new',
     source text,
     items jsonb NOT NULL DEFAULT '[]',
@@ -78,7 +80,21 @@ CREATE TABLE public.coupon_redemptions (
     phone_normalized text NOT NULL,
     order_id uuid NOT NULL REFERENCES public.orders(id) ON DELETE CASCADE,
     created_at timestamptz NOT NULL DEFAULT now(),
+    -- Which code and partner brought the order (20261224210307).
+    code_id uuid,
+    partner_id uuid,
+    commission_kind text,
+    commission_value integer,
+    own_order boolean NOT NULL DEFAULT false,
     UNIQUE (tenant_id, code_lower, order_id)
+);
+CREATE TABLE public.order_merge_log (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    tenant_id uuid NOT NULL,
+    keep_order_id uuid NOT NULL,
+    archive_order_id uuid NOT NULL,
+    merged_at timestamptz NOT NULL DEFAULT now(),
+    undone_at timestamptz
 );
 CREATE TABLE public.prime_shipments (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
