@@ -5,6 +5,7 @@ import { governorateLabel } from "@scheniders/shared";
 import { useLanguage } from "@/hooks/use-language";
 import type { WinBackPerson } from "@/hooks/use-win-back";
 import { formatPhoneDisplay } from "@/lib/customer-format";
+import { savedName } from "@/lib/greeting-name";
 import { cn } from "@/lib/utils";
 import { LastProductPicture, agoWords } from "./win-back-list";
 import { CARD, DISPLAY } from "./win-back-look";
@@ -24,6 +25,7 @@ export function WinBackPersonCard({ person, message, hasNext, onSend, onSkip, on
     onEdit: () => void;
 }) {
     const { t, language } = useLanguage();
+    const name = savedName(person.name) || t("winBack.noName");
     const facts = [
         person.governorate && governorateLabel(person.governorate, language),
         t("winBack.orders", { count: person.orders }),
@@ -31,11 +33,11 @@ export function WinBackPersonCard({ person, message, hasNext, onSend, onSkip, on
     ].filter(Boolean);
 
     return (
-        <section aria-label={person.name || t("winBack.noName")} className={cn(CARD, "flex min-h-0 flex-col gap-4 p-5")}>
+        <section aria-label={name} className={cn(CARD, "flex min-h-0 flex-col gap-4 p-5")}>
             <div className="flex flex-wrap items-center gap-4">
                 <LastProductPicture person={person} size={64} className="h-16 w-16 rounded-2xl" />
                 <div className="min-w-0 flex-1">
-                    <h2 className={cn("truncate text-[27px] font-bold leading-9 text-foreground", DISPLAY)}>{person.name || t("winBack.noName")}</h2>
+                    <h2 className={cn("truncate text-[27px] font-bold leading-9 text-foreground", DISPLAY)}>{name}</h2>
                     <p className="text-[13px] text-muted">{facts.join(" · ")}</p>
                     <p className="text-[13px] tabular-nums text-muted">{formatPhoneDisplay(person.phone)}</p>
                 </div>
