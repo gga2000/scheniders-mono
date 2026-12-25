@@ -1036,9 +1036,11 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
         [builder, editTarget],
     );
 
+    /** The look the store wears, which a section joining it takes too. */
+    const look_id = useMemo(() => storeLookId(builder.config), [builder.config]);
     const handleAddSection = useCallback(
         (added: SectionInstance, insertAt?: number): void => {
-            const instance = inStoreLook(added, storeLookId(builder.config));
+            const instance = inStoreLook(added, look_id);
             const next =
                 typeof insertAt === "number" && insertAt >= 0
                     ? (() => {
@@ -1056,7 +1058,7 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
             scrollToSection(instance.id);
             onEditSection?.(instance.id);
         },
-        [activeSections, builder.config, handleSectionsChange, onEditSection, scrollToSection],
+        [activeSections, look_id, handleSectionsChange, onEditSection, scrollToSection],
     );
 
     /* ── Spacing handle commit ─────────────────────────────────── */
@@ -1215,8 +1217,7 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
             // Replace the current page's sections wholesale. The picker
             // warned the merchant; the toast lets them put the old ones back.
             const previous = activePageSections(builder.config, editTarget);
-            const look = storeLookId(builder.config);
-            handleSectionsChange(sections.map((s) => inStoreLook(s, look)));
+            handleSectionsChange(sections.map((s) => inStoreLook(s, look_id)));
             set_editing_section_id(null);
             set_selected_section_id(null);
             if (previous.length === 0) return;
@@ -1227,7 +1228,7 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
                 onRestore: () => handleSectionsChange(previous),
             });
         },
-        [handleSectionsChange, builder.config, builder.active_locale, editTarget],
+        [handleSectionsChange, builder.config, builder.active_locale, editTarget, look_id],
     );
 
     const handleSaveSectionAsPreset = useCallback(
@@ -1964,6 +1965,7 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
                     pageLabel={page_label}
                     storefrontUrl={storefrontUrl}
                     preview={store_preview}
+                    lookId={look_id}
                     onAdd={(instance) => {
                         handleAddSection(instance, picker_insert_at ?? undefined);
                         set_picker_insert_at(null);
@@ -2463,6 +2465,7 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
                 pageLabel={page_label}
                 storefrontUrl={storefrontUrl}
                 preview={store_preview}
+                lookId={look_id}
                 onAdd={(instance) => {
                     handleAddSection(
                         instance,

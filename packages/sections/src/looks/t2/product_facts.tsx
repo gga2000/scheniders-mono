@@ -192,7 +192,7 @@ function ProductFacts({ props, ctx }: { props: Props; ctx: SectionRenderContext 
               {specs.map((s, i) => (
                 <div key={s.key} className={cn(ROW[props.style], wide[i] && "col-span-2")}>
                   <dt className="shrink-0 font-bk-body text-[13px] text-bk-ink-soft">{s.label}</dt>
-                  <dd className={cn("font-bk-display font-bold leading-snug", props.style !== "tiles" ? "text-end text-[16px]" : s.value.length > 40 ? "text-[17px]" : "text-[20px]")}>
+                  <dd className={cn("font-bk-display font-bold leading-snug", props.style !== "tiles" ? "[unicode-bidi:isolate] text-end text-[16px]" : s.value.length > 40 ? "text-[17px]" : "text-[20px]")}>
                     <bdi>{s.value}</bdi>
                   </dd>
                 </div>
