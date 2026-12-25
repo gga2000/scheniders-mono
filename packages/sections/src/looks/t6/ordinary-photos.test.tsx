@@ -43,3 +43,16 @@ describe("a shop's own photo", () => {
     }
   });
 });
+
+describe("the buy button on a short phone", () => {
+  // The page's own CSS starts the shared buy box at its button, so the pinned
+  // bar shows until there is a button on the screen. It finds the box by the
+  // bar that stands right after it.
+  it("has its pinned bar right after the box that holds it", () => {
+    const scene = t6Sections.find((s) => s.type === "product_scene");
+    if (!scene) throw new Error("no product_scene in t6");
+    const Section = scene.render;
+    const html = renderToStaticMarkup(<Section props={scene.schema.parse(scene.defaultProps)} ctx={ctx} />);
+    expect(html).toMatch(/<\/section><div[^>]* class="fixed /);
+  });
+});

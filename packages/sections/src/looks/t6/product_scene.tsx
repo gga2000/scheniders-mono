@@ -24,6 +24,7 @@ import addToCart from "../../pdp_add_to_cart";
 import variants from "../../pdp_variants";
 import { LowStock, cardLine, say } from "../t3/shared";
 import { SceneGallery } from "./product_scene.lazy";
+import { largestType } from "./type-size";
 
 const schema = z.object({
   scene: z.enum(["tea", "thread", "garden", "ride", "camp"]),
@@ -44,24 +45,44 @@ const defaultProps: Props = {
   low_stock_threshold: 3,
 };
 
-/** Half the window, edge to edge, from top to bottom. */
-const TALL = { sides: "lg:grid-cols-[1.1fr_1fr]", still: "lg:h-[min(100svh,64rem)]" };
-
-/** The shape of each scene: its photo on a phone, the sheet's shoulders, the
- *  small photos' corners, how its name is set, and on a computer how the two
- *  sides share the window and how tall the still photo is. A bike is longer
- *  than it is tall, so its photo stays wide there. */
-const SCENES: Record<Props["scene"], { photo: string; sheet: string; thumb: string; name: string; sides: string; still: string }> = {
-  tea: { ...TALL, photo: "aspect-[4/5]", sheet: "rounded-t-[2rem]", thumb: "rounded-2xl", name: "font-black" },
-  thread: { ...TALL, photo: "aspect-[4/5]", sheet: "rounded-t-[2rem]", thumb: "rounded-full", name: "font-extrabold" },
-  garden: { ...TALL, photo: "aspect-[4/5]", sheet: "rounded-t-[2.5rem]", thumb: "rounded-2xl", name: "font-bold" },
-  ride: { photo: "aspect-[4/3.4]", sheet: "", thumb: "", name: "font-black", sides: "lg:grid-cols-[1.4fr_1fr]", still: "lg:aspect-[4/3.4] lg:max-h-[100svh]" },
-  camp: { ...TALL, photo: "aspect-[4/5]", sheet: "rounded-t-[1.5rem]", thumb: "rounded-xl", name: "font-black" },
+/** A tall photo. On a phone it leaves room for the product's name over the
+ *  pinned bar, down to a square; on a computer it is half the window, edge to
+ *  edge, from top to bottom. */
+const TALL = {
+  photo: "aspect-[4/5] max-h-[max(86vw,calc(100svh-17rem))] lg:max-h-none",
+  sides: "lg:grid-cols-[1.1fr_1fr]",
+  still: "lg:h-[min(100svh,64rem)]",
 };
 
+/** The shape of each scene: its photo on a phone, the sheet's shoulders, the
+ *  small photos' corners, the weight of its name, and on a computer how the
+ *  two sides share the window and how tall the still photo is. A bike is
+ *  longer than it is tall, so its photo stays wide there.
+ *  `leading` is the room its title letters need between two lines of Arabic,
+ *  `stretch` how much wider they are than the measured ones: Arabic, Latin. */
+const SCENES: Record<Props["scene"], { photo: string; sheet: string; thumb: string; name: string; leading: number; stretch: [number, number]; sides: string; still: string }> = {
+  tea: { ...TALL, sheet: "rounded-t-[2rem]", thumb: "rounded-2xl", name: "font-black", leading: 1.25, stretch: [1, 1] },
+  thread: { ...TALL, sheet: "rounded-t-[2rem]", thumb: "rounded-full", name: "font-extrabold", leading: 1.25, stretch: [0.93, 1.2] },
+  garden: { ...TALL, sheet: "rounded-t-[2.5rem]", thumb: "rounded-2xl", name: "font-bold", leading: 1.25, stretch: [0.97, 1.17] },
+  ride: { photo: "aspect-[4/3.4] max-h-[max(74vw,calc(100svh-17rem))] lg:max-h-none", sheet: "", thumb: "", name: "font-black", leading: 1.45, stretch: [1.16, 1.21], sides: "lg:grid-cols-[1.4fr_1fr]", still: "lg:aspect-[4/3.4] lg:max-h-[100svh]" },
+  camp: { ...TALL, sheet: "rounded-t-[1.5rem]", thumb: "rounded-xl", name: "font-black", leading: 1.2, stretch: [0.74, 0.86] },
+};
+
+/** A name is as large as its letters allow in about two lines, so the long
+ *  names shops really write leave the price and the button on the screen. */
+function nameSize(name: string, { leading, stretch }: { leading: number; stretch: [number, number] }): string {
+  const wider = stretch[/\p{Script=Arabic}/u.test(name) ? 0 : 1];
+  return `clamp(1.3rem, ${largestType(name, { wide: "100cqw", high: "var(--tall)", leading, stretch: wider })}, var(--most))`;
+}
+
 /** The shared buy box with its hard outlines off: the counter is a soft
- *  pill, and the bar that follows the shopper has a hairline over it. */
+ *  pill, and the bar that follows the shopper has a hairline over it. That
+ *  bar stays down while the buy box is on the screen, so the box begins at
+ *  the button and not at the counter over it: on a short phone the counter
+ *  alone would keep the bar away while there is no button to press. */
 const CSS = `
+.scene-buy>section:has(+.fixed){margin-top:3.25rem}
+.scene-buy>section:has(+.fixed)>div{margin-top:-3.25rem}
 .scene-buy .bg-bk-surface-alt{border:0!important;border-radius:var(--look-r,999px)!important;box-shadow:none!important}
 .scene-buy .fixed{background:var(--bk-surface)!important;border-top:1px solid var(--bk-divider)!important;box-shadow:none!important}
 .scene-buy [data-axes-stock]:empty{position:absolute}
@@ -77,6 +98,7 @@ function ProductSceneRender({ props, ctx }: { props: Props; ctx: SectionRenderCo
   const off = discountPercent(p.price, p.compare_at_price);
   const saved = off === null ? null : formatSavings(p.compare_at_price ?? 0, p.price, locale);
   const line = cardLine(p);
+  const name = cardName(p);
   const note = resolveI18n(props.note_i18n, locale);
   const photos = [...new Set([p.image_url, ...(p.images ?? []), ...(p.gallery_urls ?? [])].filter((u): u is string => Boolean(u)))];
   const Variants = variants.render;
@@ -99,8 +121,8 @@ function ProductSceneRender({ props, ctx }: { props: Props; ctx: SectionRenderCo
         />
         <div className={cn("relative bg-bk-surface [direction:ltr] lg:rounded-none", scene.sheet, scene.sheet && "-mt-8 lg:mt-0")}>
           <div className="mx-auto max-w-[38rem] lg:px-10 lg:py-20">
-            <div className={cn("px-5 pt-7 lg:px-0 lg:pt-0", rtl ? "text-right" : "text-left")}>
-              <h1 className={cn("font-bk-display text-[2.6rem] leading-[1.2] text-balance lg:text-7xl lg:leading-[1.15]", scene.name)}>{cardName(p)}</h1>
+            <div className={cn("px-5 pt-7 [container-type:inline-size] lg:px-0 lg:pt-0", rtl ? "text-right" : "text-left")}>
+              <h1 className={cn("break-words text-balance font-bk-display [--most:2.6rem] [--tall:6.8rem] lg:[--most:4.5rem] lg:[--tall:12rem]", scene.name)} style={{ fontSize: nameSize(name, scene), lineHeight: scene.leading }}>{name}</h1>
               {line && <p className="mt-2 text-pretty text-[1.05rem] leading-relaxed text-bk-ink-soft lg:mt-4 lg:text-xl lg:leading-relaxed">{line}</p>}
               <p className={cn("mt-5 flex flex-wrap items-baseline gap-x-3 gap-y-1 font-bk-display text-[2.6rem] leading-none tabular-nums lg:mt-8 lg:text-6xl", rtl && "flex-row-reverse", scene.name)}>
                 <span className={cn("inline-flex items-baseline gap-2", rtl && "flex-row-reverse")}>
