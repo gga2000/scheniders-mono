@@ -290,6 +290,8 @@ export const STRINGS = {
         row_expand: { en: "Expand section", ar: "توسيع القسم", ku: "بەشەکە بکەرەوە" },
         row_hide: { en: "Hide section", ar: "إخفاء القسم", ku: "بەشەکە بشارەوە" },
         row_show: { en: "Show section", ar: "إظهار القسم", ku: "بەشەکە پیشانبدە" },
+        // In a row, for a section that is on but that the store leaves out
+        row_not_showing: { en: "Not showing in the store", ar: "ما مبين بالمتجر", ku: "لە فرۆشگا دەرناکەوێت" },
         row_more: { en: "More section options", ar: "خيارات إضافية للقسم", ku: "هەڵبژاردنی زیاتری بەش" },
         row_collapse_label: { en: "Collapse", ar: "طي", ku: "داخستن" },
         row_edit_label: { en: "Edit", ar: "تعديل", ku: "دەستکاری" },
@@ -325,6 +327,15 @@ export const STRINGS = {
         group_essentials: { en: "Essentials", ar: "الأساسيات", ku: "بنەڕەتییەکان" },
         group_style: { en: "Style", ar: "التصميم", ku: "شێواز" },
         group_logic: { en: "Wiring", ar: "الإعدادات", ku: "ڕێکخستن" },
+        // The note above the settings of a section the store leaves out
+        not_showing_title: { en: "This section isn’t showing in your store", ar: "هذا القسم ما مبين بالمتجر هسه", ku: "ئەم بەشە ئێستا لە فرۆشگاکەت دەرناکەوێت" },
+        not_showing_product: { en: "This section isn’t on this product", ar: "هذا القسم ما يظهر بهذا المنتج", ku: "ئەم بەشە لەم بەرهەمەدا دەرناکەوێت" },
+        not_showing_moment: { en: "This section shows by itself at its moment", ar: "هذا القسم يظهر وحده بوقته", ku: "ئەم بەشە لە کاتی خۆیدا دەردەکەوێت" },
+        // tFormat: {fields} is one or more setting names
+        not_showing_unfinished: { en: "Still needed: {fields}. Fill it in and the section comes back.", ar: "باقيله: {fields}. كمّله ويرجع القسم يظهر.", ku: "هێشتا پێویستە: {fields}. پڕی بکەرەوە و بەشەکە دەگەڕێتەوە." },
+        not_showing_nothing: { en: "It has nothing to show yet.", ar: "ماكو شي يعرضه هسه.", ku: "هێشتا هیچی نییە پیشانی بدات." },
+        not_showing_open_products: { en: "Open products", ar: "افتح المنتجات", ku: "بەرهەمەکان بکەرەوە" },
+        not_showing_open_categories: { en: "Open categories", ar: "افتح التصنيفات", ku: "پۆلەکان بکەرەوە" },
     },
 
     /* ── Section picker (modal "Add a section") ────────────────── */
@@ -1085,10 +1096,10 @@ export const STRINGS = {
     picker: {
         choose_product: { en: "Choose a product", ar: "اختار منتج", ku: "بەرهەمێک هەڵبژێرە" },
         choose_products: { en: "Choose products", ar: "اختار المنتجات", ku: "بەرهەمەکان هەڵبژێرە" },
-        choose_category: { en: "Choose a category", ar: "اختار تصنيف", ku: "بەشێک هەڵبژێرە" },
+        choose_category: { en: "Choose a category", ar: "اختار تصنيف", ku: "پۆلێک هەڵبژێرە" },
         choose_attribute: { en: "Choose an attribute", ar: "اختار خاصية", ku: "تایبەتمەندییەک هەڵبژێرە" },
         choose_attributes: { en: "Choose attributes", ar: "اختار الخصائص", ku: "تایبەتمەندییەکان هەڵبژێرە" },
-        choose_categories: { en: "Choose categories", ar: "اختار التصنيفات", ku: "بەشەکان هەڵبژێرە" },
+        choose_categories: { en: "Choose categories", ar: "اختار التصنيفات", ku: "پۆلەکان هەڵبژێرە" },
         search: { en: "Search", ar: "بحث", ku: "گەڕان" },
         none_selected: { en: "Nothing chosen", ar: "ما اخترت شي", ku: "هیچ هەڵنەبژێردراوە" },
         no_results: { en: "Nothing matches that", ar: "ماكو نتائج", ku: "هیچ نەدۆزرایەوە" },
@@ -1097,9 +1108,12 @@ export const STRINGS = {
         link_to: { en: "Links to", ar: "يودّي على", ku: "دەچێتە" },
         target_page: { en: "A store page", ar: "صفحة بالمتجر", ku: "پەڕەیەکی فرۆشگا" },
         target_custom_page: { en: "A custom page", ar: "صفحة انت سوّيتها", ku: "پەڕەیەکی خۆت" },
-        target_category: { en: "A category", ar: "تصنيف", ku: "بەشێک" },
+        target_category: { en: "A category", ar: "تصنيف", ku: "پۆلێک" },
         target_product: { en: "A product", ar: "منتج", ku: "بەرهەمێک" },
+        target_section: { en: "Further down this page", ar: "جوّه بنفس الصفحة", ku: "خوارەوەی ئەم پەڕەیە" },
         target_external: { en: "A web address", ar: "رابط خارجي", ku: "بەستەرێکی دەرەکی" },
+        choose_section: { en: "Choose a section of this page", ar: "اختار قسم من هاي الصفحة", ku: "بەشێکی ئەم پەڕەیە هەڵبژێرە" },
+        section_missing: { en: "Not on this page", ar: "مو بهاي الصفحة", ku: "لەم پەڕەیەدا نییە" },
         external_placeholder: { en: "https://…", ar: "https://…", ku: "https://…" },
         choose_custom_page: { en: "Choose a custom page", ar: "اختار صفحة", ku: "پەڕەیەک هەڵبژێرە" },
         no_custom_pages: { en: "You have no custom pages yet. Make one under Custom pages.", ar: "ماكو صفحات مخصّصة بعد. سوّي صفحة من «صفحات مخصّصة».", ku: "هێشتا هیچ پەڕەیەکی تایبەتت نییە. یەکێک لە «پەڕە تایبەتەکان» دروست بکە." },
@@ -1125,12 +1139,16 @@ export const STRINGS = {
     auto_form: {
         reset: { en: "Reset to default", ar: "رجّع للوضع الافتراضي", ku: "گەڕاندنەوە بۆ بنەڕەت" },
         reset_title: { en: "Reset this section to its default content", ar: "رجّع هذا القسم لمحتواه الافتراضي", ku: "گەڕاندنەوەی ئەم بەشە بۆ ناوەڕۆکی بنەڕەتی" },
+        reset_failed: { en: "We couldn't reset this section. Try again.", ar: "ما كدرنا نرجّع القسم. جرّب مرة ثانية.", ku: "نەمانتوانی بەشەکە بگەڕێنینەوە. دووبارە هەوڵ بدەرەوە." },
         set: { en: "Add", ar: "إضافة", ku: "زیادکردن" },
         clear: { en: "Clear", ar: "مسح", ku: "سڕینەوە" },
         // Field-header link on optional fields: unsets the value so the section's own default shows.
         use_default: { en: "Use default", ar: "استعمل الافتراضي", ku: "بنەڕەت بەکاربهێنە" },
         add: { en: "Add", ar: "إضافة", ku: "زیادکردن" },
         no_items: { en: "No items yet", ar: "ماكو عناصر بعد", ku: "هێشتا هیچ بڕگەیەک نییە" },
+        // tFormat: {count} {max} — a list that takes only so many items.
+        count_of: { en: "{count} of {max}", ar: "{count} من {max}", ku: "{count} لە {max}" },
+        list_full: { en: "That is the most this section shows. Remove one to add another.", ar: "هذا أكثر عدد يعرضه القسم. شيل واحد حتى تضيف غيره.", ku: "ئەمە زۆرترین ژمارەیە کە ئەم بەشە پیشانی دەدات. یەکێک لاببە بۆ زیادکردنی یەکێکی تر." },
         // tFormat: {n}
         item_n: { en: "Item {n}", ar: "عنصر {n}", ku: "بڕگە {n}" },
         move_up: { en: "Move up", ar: "طلّع لفوق", ku: "بردنە سەرەوە" },
@@ -1142,6 +1160,7 @@ export const STRINGS = {
         // An optional choice left unset: the section's built-in look.
         enum_default: { en: "Default", ar: "الافتراضي", ku: "بنەڕەت" },
         upload_image: { en: "Upload image", ar: "رفع صورة", ku: "بارکردنی وێنە" },
+        remove_image: { en: "Remove the image", ar: "شيل الصورة", ku: "وێنەکە لابە" },
         uploading: { en: "Uploading…", ar: "دا نرفع…", ku: "باردەکرێت…" },
         image_url_placeholder: { en: "https://… or paste an image URL", ar: "https://… أو الصق رابط صورة", ku: "https://… یان بەستەری وێنەیەک دابنێ" },
         // Video link field. A merchant pastes a link; the editor says back what
@@ -1273,6 +1292,15 @@ export const STRINGS = {
         back_to_canvas: { en: "Back to editor", ar: "ارجع للمحرر", ku: "گەڕانەوە بۆ دەستکاریکەر" },
         zoom_group: { en: "Canvas zoom", ar: "تكبير المعاينة", ku: "زووم" },
         zoom_fit: { en: "Fit", ar: "ملاءمة", ku: "گونجاندن" },
+    },
+
+    /* ── Which product or category the canvas shows ───────────── */
+    canvas_subject: {
+        product_label: { en: "Shown with", ar: "مبينة بمنتج", ku: "نیشاندراو بە" },
+        category_label: { en: "Showing", ar: "دا تشوف", ku: "نیشاندراو" },
+        product_pick: { en: "See the page with another product", ar: "شوف الصفحة بمنتج ثاني", ku: "پەڕەکە بە بەرهەمێکی تر ببینە" },
+        category_pick: { en: "See the page of another category", ar: "شوف صفحة تصنيف ثاني", ku: "پەڕەی پۆلێکی تر ببینە" },
+        all_products: { en: "All products", ar: "كل المنتجات", ku: "هەموو بەرهەمەکان" },
     },
 
     /* ── Draft crash-recovery banner ──────────────────────────── */

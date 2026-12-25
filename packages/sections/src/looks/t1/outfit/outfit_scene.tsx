@@ -17,12 +17,12 @@ import { registerSection } from "../../../_registry";
 import type { SectionDefinition, SectionRenderContext } from "../../../_types";
 import { formatPrice } from "../../../helpers/format";
 import { isOptimizableImageHost } from "../../../helpers/image";
+import { pickedProducts, picksFrom } from "../../../helpers/picked-products";
 import { cardName } from "../../../helpers/product-name";
 import { MaterialIcon } from "../../../helpers/primitives";
 import { readsRtl } from "../../../helpers/reading";
 import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
-import type { Product } from "../../../types";
 import { OutfitStyle } from "./skin";
 import { outfitString } from "./strings";
 
@@ -52,8 +52,7 @@ function OutfitSceneRender({ props, ctx }: { props: Props; ctx: SectionRenderCon
   const rtl = readsRtl(locale);
   const heading = resolveI18n(props.heading_i18n, locale);
   const link = resolveI18n(props.link_label_i18n, locale);
-  const byId = new Map(ctx.products.map((p) => [p.id, p]));
-  const worn = props.worn_product_ids.map((id) => byId.get(id)).filter((p): p is Product => p !== undefined && !p.is_archived);
+  const worn = pickedProducts(props.worn_product_ids, ctx).filter((p) => !p.is_archived);
   return (
     <section data-outfit-scene={worn.length} className={cn("t1o-scene", rtl && "[direction:rtl]")} style={{ "--len": Math.max(4, heading.length) } as CSSProperties}>
       <OutfitStyle />
@@ -118,6 +117,7 @@ const definition: SectionDefinition<Props> = {
   valid_on: ["home", "category", "about"],
   schema,
   defaultProps,
+  picks: picksFrom("worn_product_ids"),
   render: OutfitSceneRender,
 };
 

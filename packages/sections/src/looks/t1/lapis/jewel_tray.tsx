@@ -19,6 +19,7 @@ import type { SectionDefinition, SectionRenderContext } from "../../../_types";
 import type { Product } from "../../../types";
 import { editorialUnitsLeft } from "../../../helpers/editorial-card";
 import { formatPriceParts } from "../../../helpers/format";
+import { pickedProducts, picksFrom } from "../../../helpers/picked-products";
 import { cardName } from "../../../helpers/product-name";
 import { readsRtl } from "../../../helpers/reading";
 import { cn } from "../../../helpers/utils";
@@ -57,16 +58,16 @@ const defaultProps: Props = {
   },
 };
 
-function trayProducts(props: Props, products: Product[]): Product[] {
-  const picked = props.manual_product_ids.flatMap((id) => products.find((p) => p.id === id) ?? []);
-  const withPhoto = (picked.length > 0 ? picked : products).filter((p) => p.image_url);
+function trayProducts(props: Props, ctx: SectionRenderContext): Product[] {
+  const picked = pickedProducts(props.manual_product_ids, ctx);
+  const withPhoto = (picked.length > 0 ? picked : ctx.products).filter((p) => p.image_url);
   const inStock = picked.length > 0 ? withPhoto : withPhoto.filter((p) => editorialUnitsLeft(p) > 0);
   return (inStock.length > 0 ? inStock : withPhoto).slice(0, props.max_pieces);
 }
 
 function JewelTray({ props, ctx }: { props: Props; ctx: SectionRenderContext }) {
   const locale = ctx.runtime.locale;
-  const pieces: TrayPiece[] = trayProducts(props, ctx.products).map((p) => ({
+  const pieces: TrayPiece[] = trayProducts(props, ctx).map((p) => ({
     id: p.id,
     href: `/products/${encodeURIComponent(p.slug ?? p.id)}`,
     name: cardName(p),
@@ -121,6 +122,7 @@ const definition: SectionDefinition<Props> = {
   valid_on: ["home"],
   schema,
   defaultProps,
+  picks: picksFrom("manual_product_ids"),
   render: JewelTray,
 };
 

@@ -20,8 +20,8 @@ import { resolveI18n } from "@scheniders/shared";
 import { i18nStringOptional, i18nStringSchema } from "./_schema";
 import { registerSection } from "./_registry";
 import type { SectionDefinition, SectionRenderContext } from "./_types";
-import type { Product } from "./types";
 import { formatPrice } from "./helpers/format";
+import { pickedProducts, picksFrom } from "./helpers/picked-products";
 import { cardName } from "./helpers/product-name";
 import { productTint } from "./helpers/product-tint";
 import { unitsLeft } from "./helpers/stock";
@@ -57,10 +57,11 @@ function bigWord(name: string): string {
 
 export function resolveColorSlides(props: Props, ctx: SectionRenderContext): ColorSlide[] {
   const locale = ctx.runtime.locale;
-  const byId = new Map(ctx.products.map((p) => [p.id, p]));
-  const picked: Array<{ product: Product; benefit: string }> = props.slides
-    .map((s) => ({ product: byId.get(s.product_id), benefit: resolveI18n(s.benefit_i18n, locale).trim() }))
-    .filter((s): s is { product: Product; benefit: string } => s.product !== undefined && Boolean(s.product.image_url));
+  const picked = props.slides.flatMap((s) =>
+    pickedProducts([s.product_id], ctx)
+      .filter((product) => product.image_url)
+      .map((product) => ({ product, benefit: resolveI18n(s.benefit_i18n, locale).trim() })),
+  );
   const chosen =
     picked.length >= 2
       ? picked
@@ -109,6 +110,7 @@ const definition: SectionDefinition<Props> = {
   defaultProps,
   // A merchant-picked tint lives on an attribute.
   needsProductAttributes: true,
+  picks: picksFrom("slides", "product_id"),
   render: HeroColorFieldRender,
 };
 
