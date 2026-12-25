@@ -94,26 +94,33 @@ void main(){
   o=vec4(c*(1.-m.a)+m.rgb,1.);
 }`;
 
-/** The lipstick itself, turned about its tip. */
+/** The lipstick itself, turned about its tip. Its tube goes on for as long as
+ *  the wall is: past the last ring, one line of the photo is drawn on and on. */
 export const STICK = `${PIXELS}
 in vec2 a_corner;
 uniform vec2 u_tip;uniform vec2 u_hold;uniform vec2 u_long;uniform vec2 u_turn;uniform vec2 u_shift;
 out vec2 v;
 void main(){
-  v=a_corner*1.3-.15;
+  v=a_corner*vec2(2.6,2.8)-.15;
   vec2 q=(v-u_hold)*u_long;
   gl_Position=px(u_tip+u_shift+vec2(q.x*u_turn.x-q.y*u_turn.y,q.x*u_turn.y+q.y*u_turn.x));
 }`;
 
 export const STICK_PHOTO = `${FRAGMENT}
 in vec2 v;uniform sampler2D u_photo;uniform vec3 u_ink;uniform float u_soft;uniform float u_dark;
+vec2 tube(vec2 p){float past=max(0.,p.y-.733);return p-vec2(past*.916,past);}
 void main(){
   if(u_dark>0.){
     float a=0.;
-    for(int i=0;i<8;i++){float r=float(i)*.785;a+=textureLod(u_photo,v+vec2(cos(r),sin(r))*u_soft,u_soft*150.).a;}
+    for(int i=0;i<8;i++){
+      float r=float(i)*.785;
+      vec2 p=tube(v+vec2(cos(r),sin(r))*u_soft);
+      vec2 in_photo=smoothstep(vec2(-.035),vec2(.02),p);
+      a+=textureLod(u_photo,p,u_soft*150.).a*in_photo.x*in_photo.y;
+    }
     o=vec4(0.,0.,0.,a/8.*u_dark);return;
   }
-  vec4 k=texture(u_photo,v);
+  vec4 k=texture(u_photo,tube(v));
   if(k.a<.003)discard;
   vec3 c=k.rgb/k.a;
   float red=smoothstep(.42,.62,(c.r-c.g)/max(c.r,.02));
