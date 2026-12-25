@@ -8,6 +8,7 @@ import { useAfterSaleIntake, useReceiveAfterSaleItem, useUndoReceiveAfterSaleIte
 import { toast } from "@/hooks/use-toast";
 import { daysWaiting, isOverdue, type IntakeCondition } from "@/lib/after-sale/intake";
 import { cn, formatIQD } from "@/lib/utils";
+import { orderWriteErrorMessage } from "@/lib/order-status-guard";
 import { orderItemLabel } from "@/lib/orders/item-label";
 import { AfterSaleOrderLink } from "./after-sale-order-link";
 import { AfterSaleTakenIn } from "./after-sale-taken-in";
@@ -52,7 +53,7 @@ export function AfterSaleIntakePanel({ onOpenOrder, orderId, onAllReceived }: {
         undo.mutateAsync({ itemId: item.id })
             .then(
                 () => toast.success(t("intake.undo.done", { name: orderItemLabel(item) })),
-                (e: unknown) => toast.error(t("intake.undo.failed"), e instanceof Error ? e.message : undefined),
+                (e: unknown) => toast.error(t("intake.undo.failed"), orderWriteErrorMessage(e, t)),
             )
             .finally(() => setBusyId(null));
     };
@@ -69,7 +70,7 @@ export function AfterSaleIntakePanel({ onOpenOrder, orderId, onAllReceived }: {
                     });
                     if (items.length === 1) onAllReceived?.();
                 },
-                onError: (e) => toast.error(t("intake.error"), e instanceof Error ? e.message : undefined),
+                onError: (e) => toast.error(t("intake.error"), orderWriteErrorMessage(e, t)),
                 onSettled: () => setBusyId(null),
             },
         );
@@ -101,6 +102,7 @@ export function AfterSaleIntakePanel({ onOpenOrder, orderId, onAllReceived }: {
                         <span>{item.child.customer_name}</span>
                         <span>{statusLabel(item.child.status)}</span>
                         <span className="tabular-nums">{formatIQD(item.amount)}</span>
+                        {item.wasOpenBox && <span className="font-medium text-amber-700 dark:text-amber-300">{t("intake.wasOpenBox")}</span>}
                         <span className={cn("tabular-nums", late && "font-semibold text-rose-700 dark:text-rose-300")}>
                             {t("intake.daysWaiting", { count: days })}
                         </span>

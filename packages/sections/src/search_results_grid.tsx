@@ -12,11 +12,12 @@
 // =====================================================================
 
 import { z } from "zod";
+import { findingSettings } from "@scheniders/shared";
 import { i18nStringSchema } from "./_schema";
 import { registerSection } from "./_registry";
-import type { SectionDefinition } from "./_types";
+import type { SectionDefinition, SectionRenderContext } from "./_types";
 import { SEARCH_RESULTS_COPY, withCurrentSearchCopy } from "./search_results_grid.copy";
-import { SearchResultsGridRender } from "./search_results_grid.lazy";
+import { SearchResultsGridClient } from "./search_results_grid.lazy";
 
 const schema = z.object({
   empty_state_message_i18n: i18nStringSchema,
@@ -34,6 +35,16 @@ const defaultProps: Props = {
   cols_mobile: 2,
   cols_desktop: 4,
 };
+
+function SearchResultsGridRender({ props, ctx }: { props: Props; ctx: SectionRenderContext }) {
+  return (
+    <SearchResultsGridClient
+      props={props}
+      ctx={ctx}
+      takesRequests={findingSettings(ctx.tenant.store_config_v2?.commerce).wishes}
+    />
+  );
+}
 
 const definition: SectionDefinition<Props> = {
   type: "search_results_grid",
