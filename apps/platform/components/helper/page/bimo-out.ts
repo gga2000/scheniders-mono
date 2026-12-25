@@ -1,6 +1,7 @@
 import { TICK } from "@/lib/helper/bimo/liquid";
 import { PageBimo } from "@/lib/helper/bimo/page/bimo";
 import { Life, type News } from "@/lib/helper/bimo/page/life";
+import { isInView } from "@/lib/helper/bimo/page/world";
 import { pageBrushFor } from "./paint-on-page";
 import { PageReader } from "./read-page";
 
@@ -9,7 +10,7 @@ type Parts = { root: HTMLElement; canvas: HTMLCanvasElement; touch: HTMLElement;
 type Told = {
     /** Pressed. */
     onPress: () => void;
-    /** Someone put him back into his button. */
+    /** Someone put him back into his button, and he is in it now. */
     onHome: () => void;
     /** His button is empty, or he is back in it. */
     onAway: (away: boolean) => void;
@@ -24,6 +25,10 @@ export type BimoOut = {
     comes: (after: number) => void;
     /** Whether anything of him is about to move. */
     readonly isBusy: boolean;
+    /** The orders whose cards can be seen right now. */
+    readonly shown: string[];
+    /** Milliseconds since the merchant pressed something, or a key. */
+    readonly sincePress: number;
     end: () => void;
 };
 
@@ -49,12 +54,13 @@ const isCovered = () => document.body.hasAttribute("data-scroll-locked") && docu
  * timer waits, and while nobody can see him nothing runs. Null where the browser
  * can't draw him.
  */
-export function letBimoOut({ root, canvas, touch, home }: Parts, { onPress, onHome, onAway }: Told, { fromHome = true, greets = false, after = 1.2 } = {}): BimoOut | null {
+export function letBimoOut({ root, canvas, touch, home }: Parts, { onPress, onHome, onAway }: Told, { greets = false, after = 1.2 } = {}): BimoOut | null {
     const brush = pageBrushFor(canvas);
     if (!brush) return null;
     const bimo = new PageBimo(document.documentElement.lang === "ar");
-    const life = new Life(bimo, fromHome, greets);
-    let [frame, timer, last, readAt, away] = [0, 0, 0, -Infinity, false];
+    const life = new Life(bimo, greets);
+    let [frame, timer, last, readAt, pressedAt] = [0, 0, 0, -Infinity, -Infinity];
+    let [away, putBack] = [false, false];
     /** Where the corner of `root` is on the whole page. */
     let corner = { x: 0, y: 0 };
     let held: { x: number; y: number; pulled: boolean } | null = null;
@@ -85,6 +91,13 @@ export function letBimoOut({ root, canvas, touch, home }: Parts, { onPress, onHo
         // Frames of a screen that shows 60 a second come a little early or late: each is one tick.
         return life.step(Math.abs(passed - TICK) < 0.003 ? TICK : passed);
     };
+    const goesAway = (isAway: boolean) => {
+        if (isAway === away) return;
+        away = isAway;
+        onAway(away);
+        if (!away && putBack) onHome();
+        putBack = false;
+    };
     const paint = () => {
         const { width, height } = { width: root.clientWidth, height: root.offsetHeight };
         brush.paint(bimo, document.documentElement.classList.contains("dark"), { width, height });
@@ -92,7 +105,7 @@ export function letBimoOut({ root, canvas, touch, home }: Parts, { onPress, onHo
         const isThere = bimo.out && (bimo.ledge !== null || bimo.hand !== null);
         touch.style.visibility = isThere ? "" : "hidden";
         touch.style.transform = `translate(${Math.min(x - TOUCH.width / 2, width - TOUCH.width)}px,${Math.min(y - TOUCH.height / 2, height - TOUCH.height)}px)`;
-        if (life.isOut !== away) onAway((away = life.isOut));
+        goesAway(life.isOut);
     };
     const draw = (now: number) => {
         frame = 0;
@@ -129,6 +142,7 @@ export function letBimoOut({ root, canvas, touch, home }: Parts, { onPress, onHo
         "pointerdown",
         (event) => {
             now();
+            pressedAt = performance.now();
             life.works(event.target === touch ? undefined : at(event));
             wake();
         },
@@ -138,6 +152,7 @@ export function letBimoOut({ root, canvas, touch, home }: Parts, { onPress, onHo
         "keydown",
         () => {
             now();
+            pressedAt = performance.now();
             life.types();
             wake();
         },
@@ -182,7 +197,7 @@ export function letBimoOut({ root, canvas, touch, home }: Parts, { onPress, onHo
         const pulled = held?.pulled;
         held = null;
         touch.style.cursor = "";
-        if (pulled && life.letGo()) onHome();
+        if (pulled && life.letGo()) putBack = true;
         wake();
         return pulled;
     };
@@ -207,12 +222,19 @@ export function letBimoOut({ root, canvas, touch, home }: Parts, { onPress, onHo
     covers.observe(document.body, { attributes: true, attributeFilter: ["data-scroll-locked"] });
     covers.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
 
-    life.comes(after, fromHome);
+    life.comes(after);
     wake();
     return {
         life,
         get isBusy() {
             return frame !== 0;
+        },
+        get shown() {
+            const { ledges } = bimo.world;
+            return ledges.filter((ledge) => ledge.kind === "card" && isInView(bimo.world, ledge)).map(({ id }) => id);
+        },
+        get sincePress() {
+            return performance.now() - pressedAt;
         },
         hears(news) {
             now();
@@ -240,7 +262,8 @@ export function letBimoOut({ root, canvas, touch, home }: Parts, { onPress, onHo
             cancelAnimationFrame(frame);
             window.clearTimeout(timer);
             brush.end();
-            if (away) onAway(false);
+            touch.style.visibility = "hidden";
+            goesAway(false);
         },
     };
 }

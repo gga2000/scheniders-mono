@@ -56,6 +56,8 @@ export class Life {
     private staysHome = false;
     /** He has left it. */
     private hasLeft = false;
+    /** The next time he comes out of it, and not up from behind an edge. */
+    private fromHome = true;
 
     private workedAt = -Infinity;
     private typedAt = -Infinity;
@@ -74,10 +76,9 @@ export class Life {
     private played: PlayName[] = [];
     private pointer = { x: 0, y: 0, at: -Infinity, way: 0, run: 0, turns: 0 };
 
-    /** `fromHome`: he comes out of his button the first time; else from behind an edge. `greets`: and says hello. */
+    /** `greets`: he says hello when he comes. */
     constructor(
         readonly bimo: PageBimo,
-        private fromHome = true,
         private greets = false,
     ) {}
 
@@ -173,10 +174,10 @@ export class Life {
         if (bimo.out) bimo.seize(() => leaves(bimo));
         else bimo.quit();
     }
-    /** Out again, in so many seconds: out of his button, or up from behind an edge. */
-    comes(after: number, fromHome = true): void {
+    /** Out of his button, in so many seconds. */
+    comes(after: number): void {
         this.staysHome = false;
-        this.fromHome = fromHome;
+        this.fromHome = true;
         this.comesAt = this.clock + after;
     }
     /** Whether his button is empty. */
@@ -332,7 +333,7 @@ export class Life {
 
     /* ---- What he finds to do ---- */
 
-    /** The first time out of his button, down to what is under it; else up from behind an edge in the middle of the page. */
+    /** Out of his button, down to what is under it, when the page shows both; else up from behind an edge in the middle of the page. */
     private come(): void {
         const { bimo, home, clock } = this;
         const { world } = bimo;

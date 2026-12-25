@@ -6,7 +6,7 @@
  */
 import { Face } from "../face";
 import { TICK } from "../liquid";
-import { clamp, ease } from "../stage";
+import { clamp } from "../stage";
 import { LEG, Rig, TALL, type PageDrawing } from "./rig";
 import { EMPTY, headroom, ledgeUnder, type Ledge, type Place, type World } from "./world";
 

@@ -285,7 +285,7 @@ describe("his life on the Orders page", () => {
         const life = new Life(bimo);
         bimo.see(world);
         life.home = { x: 1262, y: -24 };
-        life.comes(0.2, false);
+        life.comes(0.2);
         for (let i = 0; i < minutes * 3600; i++) {
             each(life, i * TICK);
             life.step(TICK);
@@ -410,11 +410,11 @@ describe("his life on the Orders page", () => {
     });
     it("gets more and more into it, stamp after stamp", () => {
         const life = lives(ordersPage(700), 0.2, { each: isThere });
-        for (const _ of [1, 2, 3]) {
+        for (const count of [1, 2, 3]) {
             life.hears({ what: "confirmed" });
             for (let i = 0; i < 60; i++) life.step(TICK);
+            expect(life["series"].count).toBe(count);
         }
-        expect(life["series"].count).toBe(3);
         for (let i = 0; i < 60 * 20; i++) life.step(TICK);
         life.hears({ what: "confirmed" });
         expect(life["series"].count).toBe(1);
@@ -438,7 +438,7 @@ describe("his life on the Orders page", () => {
         life.hears({ what: "new", ledge: "order-6" });
         life.looksFor(true);
         expect(life.rests).toBe(Infinity);
-        life.comes(0.5, false);
+        life.comes(0.5);
         for (let i = 0; i < 90; i++) life.step(TICK);
         expect(life.isOut).toBe(true);
     });

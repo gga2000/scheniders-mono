@@ -6,6 +6,8 @@ export const ar: Record<string, string> = {
     "helper.open": "اسأل بيمو",
     "helper.close": "سد",
     "helper.restart": "ابدي من جديد",
+    "helper.walk": "خلّي بيمو يتمشى بصفحة الطلبات",
+    "helper.stay": "خلّي بيمو يبقى بمكانه",
     "helper.hello": "هلا، آني بيمو",
     "helper.helloBody": "اكتب أو احجي مثل ما يعجبك. أجاوبك من أرقامك الحقيقية، وما أغيّر شي إلا لما تضغط أنت.",
     "helper.listening": "دا أسمعك",
