@@ -223,7 +223,7 @@ export function OfferBuilderPage() {
 
     const rows = offers.data ?? [];
     return (
-        <div className="flex w-full flex-col gap-5 px-6 pb-6 pt-4" data-testid="ob-page">
+        <div className="bidi-text flex w-full flex-col gap-5 px-6 pb-6 pt-4" data-testid="ob-page">
             <div className="flex items-center gap-10">
                 <header className="flex shrink-0 items-end justify-between gap-6">
                     <div className="flex items-center gap-4">

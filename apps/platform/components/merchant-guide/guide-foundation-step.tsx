@@ -6,8 +6,8 @@ import { useLanguage } from "@/hooks/use-language";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useSidebarCollapsed } from "@/hooks/use-sidebar-collapsed";
 import { foundationDoneCount, FOUNDATION_STEPS, type FoundationStatus } from "@/lib/merchant-guide/foundation";
-import { productWalkStage } from "@/lib/merchant-guide/product-walk";
-import { atGoalPage, inStoreEditor, routeStop, type RouteGoal } from "@/lib/merchant-guide/route";
+import { PRODUCT_WALK, productWalkStage } from "@/lib/merchant-guide/product-walk";
+import { atGoalPage, inStoreEditor, isSavedProductPage, routeStop, type RouteGoal } from "@/lib/merchant-guide/route";
 import { lineText, type GuideLineId, type GuideLocale } from "@/lib/merchant-guide/script";
 import { FOUNDATION_PLACES, OPEN_EDITOR_SCREEN_EVENT, STORE_EDITOR_PATH, type GuideTarget, type PagedFoundationStep } from "@/lib/merchant-guide/steps";
 import { GuideCoachCard } from "./guide-coach-card";
@@ -97,7 +97,14 @@ export function GuideFoundationStep({
 
     // A finished first product is shown in the list: a second new one isn't the point.
     const goal: RouteGoal = step === "product" && done ? "products-list" : step;
-    const onPage = atGoalPage(goal, pathname);
+    // A first product saved with something missing (no stock) stays on its own
+    // page: the light goes to what is missing. Sent back through the menu, the
+    // merchant was asked to add a "first product" they had just added.
+    const savedPage = goal === "product" && isSavedProductPage(pathname) ? pathname : null;
+    const [finishing, setFinishing] = useState<string | null>(null);
+    if (savedPage !== null && finishing !== savedPage && productDraft !== null && filledUpTo < PRODUCT_WALK.length - 1) setFinishing(savedPage);
+    const finishingHere = savedPage !== null && finishing === savedPage && productDraft !== null;
+    const onPage = finishingHere || atGoalPage(goal, pathname);
     const target: GuideTarget | null = goal === "products-list" ? null : pickTarget(step, part);
     const fieldBox = useTargetBox(onPage && !minimized && target ? target.selector : null);
     // The store editor's address doesn't say which screen is open, its fields do:

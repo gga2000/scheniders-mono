@@ -54,7 +54,7 @@ export function OfferCard({ testId, image, title, name, facts, pills, stats, pro
     const { t } = useLanguage();
     return (
         <article
-            className={cn(CARD, "flex flex-col gap-3 p-4 shadow-[0_18px_40px_-34px_rgba(30,30,30,0.55)] transition-[border-color,opacity] hover:border-[var(--ink)]/40", !active && "opacity-75")}
+            className={cn(CARD, "flex flex-col gap-3 p-4 shadow-[0_18px_40px_-34px_rgba(30,30,30,0.55)] transition-[border-color,background-color] hover:border-[var(--ink)]/40", !active && "bg-[var(--background)] shadow-none")}
             data-testid={testId}
         >
             <div className="flex items-start gap-3">
