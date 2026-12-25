@@ -8,6 +8,7 @@ import { useLanguage, useTextDir } from "@/hooks/use-language";
 import type { PrimeBoardData } from "@/hooks/use-prime-board";
 import { usePrimeProblemMark } from "@/hooks/use-prime-shipments";
 import { toast } from "@/hooks/use-toast";
+import { fillName, savedName } from "@/lib/greeting-name";
 import { openWhatsAppChat } from "@/lib/open-whatsapp-chat";
 import type { PrimeCall } from "@/lib/prime/calls";
 import { cn, formatCount } from "@/lib/utils";
@@ -125,7 +126,7 @@ export function PrimeCallList({ calls, data, onClose }: { calls: readonly PrimeC
                                             type="button"
                                             aria-label={t("prime.problems.whatsapp")}
                                             title={t("prime.problems.whatsapp")}
-                                            onClick={() => openWhatsAppChat(order.phone, t("prime.problems.wa.failed", { name: order.customer_name, order: order.order_id }), t)}
+                                            onClick={() => openWhatsAppChat(order.phone, fillName(t("prime.problems.wa.failed", { order: order.order_id }), savedName(order.customer_name)), t)}
                                             className="flex h-9 w-9 items-center justify-center rounded-full text-[#165C39] transition-colors hover:bg-[#E3F2E9] dark:text-emerald-300 dark:hover:bg-emerald-400/10"
                                         >
                                             <MessageCircle className="h-[18px] w-[18px]" aria-hidden="true" />

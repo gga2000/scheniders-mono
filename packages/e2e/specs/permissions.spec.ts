@@ -1,17 +1,7 @@
 import { anonymous, db, rows } from "../src/backend";
 import { haveOrder, orderById } from "../src/orders";
-import { PASSWORD, addProduct, openShop, personFor, uniqueSlug, type Person, type Shop } from "../src/shop";
+import { addProduct, hire, openShop } from "../src/shop";
 import { expect, test } from "../src/test";
-
-async function hire(shop: Shop, role: "employee" | "viewer"): Promise<Person> {
-    const email = `${uniqueSlug()}@fermi.test`;
-    const made = await db.auth.admin.createUser({ email, password: PASSWORD, email_confirm: true });
-    if (made.error) throw made.error;
-    const id = made.data.user.id;
-    await rows(db.from("user_profiles").upsert({ id, email, display_name: "موظف", role, current_tenant_id: shop.id }).select("id"));
-    await rows(db.from("tenant_members").insert({ tenant_id: shop.id, user_id: id, role, status: "active", joined_at: new Date().toISOString() }).select("id"));
-    return personFor(email);
-}
 
 test("a viewer sees orders and can change nothing", async () => {
     const shop = await openShop();
