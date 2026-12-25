@@ -162,7 +162,7 @@ describe("Paying shops", () => {
       paid_until: "2026-11-19T20:00:00+00:00",
     };
     const html = render("support_staff", { ...PAYING, shops: [waiting, PAYING.shops[0]] });
-    expect(html).toMatch(/18 Nov 2026<span[^>]*>Renewal due<\/span>/);
+    expect(html).toMatch(/18 Nov 2026<span[^>]*>(?:<span[^>]*>)?Renewal due<\/span>/);
     expect(html).not.toContain("19 Nov 2026");
     // A month still running carries no note.
     expect(html).toMatch(/10 Dec 2026<\/td>/);

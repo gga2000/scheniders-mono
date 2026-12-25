@@ -4,3 +4,4 @@
 20261216031500_owner_contact_change.sql
 20261224162211_money_in_one_rule.sql
 20261224162213_custom_message_is_income.sql
+20261224190000_shop_turns_renewal_off.sql

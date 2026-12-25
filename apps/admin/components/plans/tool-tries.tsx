@@ -123,7 +123,7 @@ export function ToolTries({ board, nowMs, tools, initialKey }: { board: PlanBoar
     >
       <p className="name-dir mb-3 text-[13px] text-foreground/70">
         {t("On for that shop only, whatever its plan says, up to 30 days. Then the plan decides again.",
-          "تشتغل لهالمتجر بس، شنو ما جانت خطته، لحد 30 يوم. بعدين الخطة ترجع تقرر.")}
+          "تشتغل لهالمتجر بس، شنو ما جانت باقته، لحد 30 يوم. بعدين الباقة ترجع تقرر.")}
       </p>
 
       {tries.length === 0 ? (
@@ -206,7 +206,7 @@ export function ToolTries({ board, nowMs, tools, initialKey }: { board: PlanBoar
         </label>
 
         <div>
-          <span className="text-[13px] font-semibold text-foreground">{t("Also on for", "تشتغل كمان لـ")}</span>
+          <span className="text-[13px] font-semibold text-foreground">{t("Also on for", "تشتغل هم لـ")}</span>
           {shop ? (
             <div className="mt-1 flex items-center gap-2 rounded-xl border border-[var(--card-border)] bg-white px-3 py-2 dark:bg-white/5">
               <span className="name-dir min-w-0 truncate text-[14px]" title={shop.name ?? ""}>

@@ -71,7 +71,7 @@ export function KitSample() {
             <ToneChip tone="green">Running</ToneChip>
             <ToneChip tone="amber">2 waiting</ToneChip>
             <ToneChip tone="red">Login refused</ToneChip>
-            <ToneChip tone="grey">Off on purpose</ToneChip>
+            <ToneChip tone="grey">Not watched</ToneChip>
             <ToneChip tone="violet" icon={Truck}>
               With courier
             </ToneChip>

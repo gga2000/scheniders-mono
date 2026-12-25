@@ -20,7 +20,10 @@
 --       person when it has none; the next call keeps the promise;
 --     * a repeat of the same request id logs once;
 --     * a person may change their own latest call for 10 minutes, never
---       someone else's, an older one or after 10 minutes.
+--       someone else's, an older one or after 10 minutes;
+--     * the call about a renewal the shop turned off is no promise: answered
+--       closes it, no answer brings it back in 3 hours, later moves it;
+--     * a call logged on a task, then changed: the task follows the answer.
 --   Take back money (admin_take_back_topup): within 30 minutes, once, only
 --   while the wallet holds it and no plan charge came after, only a top-up
 --   by hand, only a super admin; a minus line, the first line kept.
@@ -276,6 +279,104 @@ BEGIN
     _res := public.admin_shop_window_log_call(_shop, _boss, 'Boss', 'later', '', _later + interval '1 day');
     SELECT count(*) INTO _n FROM public.support_tasks s WHERE s.tenant_id = _shop AND s.kind = 'staff_call_back';
     PERFORM pg_temp.check('call: a shop can be promised a call again, got ' || _n, _n = 2);
+    RESET ROLE;
+END $$;
+
+-- ── The call about a renewal turned off, and calls logged on a task ─────────
+DO $$
+DECLARE
+    _shop constant uuid := '11111111-0000-4000-8000-000000000077';
+    _boss constant uuid := 'aaaaaaaa-0000-4000-8000-000000000001';
+    _agent constant uuid := 'aaaaaaaa-0000-4000-8000-000000000002';
+    _renewal constant uuid := '55555555-0000-4000-8000-000000000001';
+    _welcome constant uuid := '55555555-0000-4000-8000-000000000002';
+    _promise constant uuid := '55555555-0000-4000-8000-000000000003';
+    _asked constant uuid := '55555555-0000-4000-8000-000000000004';
+    _later timestamptz := now() + interval '1 day';
+    _res jsonb;
+    _call public.support_calls;
+    _t public.support_tasks;
+    _n integer;
+BEGIN
+    INSERT INTO public.tenants (id, display_id, business_name) VALUES (_shop, 100177, 'Renewal shop');
+    INSERT INTO public.support_tasks (id, tenant_id, kind, topic, due_at, created_at)
+    VALUES (_renewal, _shop, 'staff_call_back', 'renewal_price', now() - interval '1 hour', now() - interval '2 hours');
+    SET LOCAL ROLE service_role;
+
+    _res := public.admin_shop_window_facts(_shop);
+    PERFORM pg_temp.check('renewal: the facts give the call and its reason, not as a promise',
+        _res -> 'renewal_call' ->> 'topic' = 'renewal_price' AND (_res -> 'renewal_call' ->> 'due_at')::timestamptz = now() - interval '1 hour'
+        AND _res -> 'call_back' = 'null'::jsonb);
+
+    -- No answer: it comes back in 3 hours.
+    _res := public.admin_shop_window_log_call(_shop, _agent, 'Agent', 'no_answer', '', NULL);
+    SELECT * INTO _t FROM public.support_tasks s WHERE s.id = _renewal;
+    PERFORM pg_temp.check('renewal: no answer brings it back in 3 hours',
+        _t.done_at IS NULL AND _t.attempts = 1 AND _t.due_at = (_res ->> 'created_at')::timestamptz + interval '3 hours');
+    -- Changed to later: moved to that time, and it is the call's promise.
+    PERFORM public.admin_shop_window_edit_call((_res ->> 'call_id')::uuid, _agent, 'later', '', _later);
+    SELECT * INTO _t FROM public.support_tasks s WHERE s.id = _renewal;
+    SELECT * INTO _call FROM public.support_calls c WHERE c.id = (_res ->> 'call_id')::uuid;
+    SELECT count(*) INTO _n FROM public.support_tasks s WHERE s.tenant_id = _shop;
+    PERFORM pg_temp.check('renewal: later moves it, and makes no second call',
+        _t.done_at IS NULL AND _t.due_at = _later AND _t.attempts = 1 AND _call.task_id = _renewal AND _n = 1);
+    PERFORM pg_temp.check('renewal: who said later is the shop''s support person',
+        EXISTS (SELECT 1 FROM public.support_shop_owners o WHERE o.tenant_id = _shop AND o.admin_id = _agent));
+    -- Changed to done: closed, never deleted; and open again on "no answer".
+    PERFORM public.admin_shop_window_edit_call(_call.id, _agent, 'done', '', NULL);
+    SELECT * INTO _t FROM public.support_tasks s WHERE s.id = _renewal;
+    PERFORM pg_temp.check('renewal: answered closes it', _t.done_at = _call.created_at AND _t.done_by = _agent);
+    PERFORM pg_temp.check('renewal: closed, the facts drop it', public.admin_shop_window_facts(_shop) -> 'renewal_call' = 'null'::jsonb);
+    PERFORM public.admin_shop_window_edit_call(_call.id, _agent, 'no_answer', '', NULL);
+    SELECT * INTO _t FROM public.support_tasks s WHERE s.id = _renewal;
+    PERFORM pg_temp.check('renewal: a changed answer opens it again', _t.done_at IS NULL AND _t.due_at = _call.created_at + interval '3 hours');
+
+    -- A promise beside it, then answered from the shop: both are closed.
+    INSERT INTO public.support_tasks (id, tenant_id, kind, due_at, created_at) VALUES (_promise, _shop, 'staff_call_back', _later, now() - interval '1 hour');
+    _res := public.admin_shop_window_log_call(_shop, _boss, 'Boss', 'done', '', NULL);
+    SELECT count(*) INTO _n FROM public.support_tasks s WHERE s.tenant_id = _shop AND s.done_at IS NULL;
+    PERFORM pg_temp.check('renewal: answered, with a promise beside it, leaves ' || _n || ' open', _n = 0);
+    -- The shop turned renewal on and off again meanwhile: a new call waits, the old one stays closed.
+    INSERT INTO public.support_tasks (tenant_id, kind, topic, due_at, created_at) VALUES (_shop, 'staff_call_back', 'renewal_closing', _later, clock_timestamp());
+    PERFORM public.admin_shop_window_edit_call((_res ->> 'call_id')::uuid, _boss, 'no_answer', '', NULL);
+    SELECT * INTO _t FROM public.support_tasks s WHERE s.id = _renewal;
+    PERFORM pg_temp.check('renewal: a closed one is not opened beside a new one', _t.done_at IS NOT NULL);
+    -- "Later" with a promise and the call about the renewal: one call waits, at that time.
+    INSERT INTO public.support_tasks (tenant_id, kind, due_at, created_at) VALUES (_shop, 'staff_call_back', _later, now() - interval '1 hour');
+    PERFORM public.admin_shop_window_log_call(_shop, _boss, 'Boss', 'later', '', _later + interval '2 hours');
+    SELECT count(*) FILTER (WHERE s.due_at = _later + interval '2 hours' AND s.topic = 'renewal_closing') * 10 + count(*) INTO _n
+      FROM public.support_tasks s WHERE s.tenant_id = _shop AND s.done_at IS NULL;
+    PERFORM pg_temp.check('renewal: later leaves one call, the one about the renewal', _n = 11);
+    DELETE FROM public.support_tasks s WHERE s.tenant_id = _shop;
+
+    -- Logged on the welcome call from a list, then changed in the window: the task follows, and stays.
+    INSERT INTO public.support_tasks (id, tenant_id, kind, due_at, created_at) VALUES (_welcome, _shop, 'welcome_call', now(), now() - interval '1 day');
+    PERFORM public.support_task_log(_welcome, _agent, 'Agent', 'done', '');
+    SELECT * INTO _call FROM public.support_calls c WHERE c.task_id = _welcome;
+    PERFORM public.admin_shop_window_edit_call(_call.id, _agent, 'no_answer', '', NULL);
+    SELECT * INTO _t FROM public.support_tasks s WHERE s.id = _welcome;
+    SELECT * INTO _call FROM public.support_calls c WHERE c.id = _call.id;
+    PERFORM pg_temp.check('task: a welcome call nobody answered after all is open again',
+        _t.done_at IS NULL AND _t.done_by IS NULL AND _t.due_at = _call.created_at + interval '3 hours' AND _t.attempts = 1 AND _call.task_id = _welcome);
+    -- On a promise: changed to done, it is closed and still there.
+    INSERT INTO public.support_tasks (id, tenant_id, kind, due_at, created_at) VALUES (_promise, _shop, 'staff_call_back', now(), now() - interval '1 day');
+    PERFORM public.support_task_log(_promise, _agent, 'Agent', 'no_answer', '');
+    SELECT * INTO _call FROM public.support_calls c WHERE c.task_id = _promise;
+    PERFORM public.admin_shop_window_edit_call(_call.id, _agent, 'done', '', NULL);
+    PERFORM pg_temp.check('task: a promise kept after all is closed, not deleted',
+        EXISTS (SELECT 1 FROM public.support_tasks s WHERE s.id = _promise AND s.done_at = _call.created_at));
+    PERFORM public.admin_shop_window_edit_call(_call.id, _agent, 'later', '', _later);
+    PERFORM pg_temp.check('task: later moves the promise it was logged on',
+        (SELECT s.due_at FROM public.support_tasks s WHERE s.tenant_id = _shop AND s.kind = 'staff_call_back' AND s.done_at IS NULL) = _later);
+    -- The shop asked for a call again right after: its new one stands.
+    INSERT INTO public.support_tasks (id, tenant_id, kind, phone, due_at, created_at) VALUES (_asked, _shop, 'call_back', '07700000001', now(), now() - interval '1 day');
+    PERFORM public.support_task_log(_asked, _agent, 'Agent', 'done', '');
+    SELECT * INTO _call FROM public.support_calls c WHERE c.task_id = _asked;
+    INSERT INTO public.support_tasks (tenant_id, kind, phone, due_at, created_at) VALUES (_shop, 'call_back', '07700000001', now(), clock_timestamp());
+    PERFORM public.admin_shop_window_edit_call(_call.id, _agent, 'no_answer', '', NULL);
+    PERFORM pg_temp.check('task: a new call the shop asked for stands, the old one stays closed',
+        (SELECT s.done_at IS NOT NULL FROM public.support_tasks s WHERE s.id = _asked)
+        AND (SELECT count(*) FROM public.support_tasks s WHERE s.tenant_id = _shop AND s.kind = 'call_back' AND s.done_at IS NULL) = 1);
     RESET ROLE;
 END $$;
 

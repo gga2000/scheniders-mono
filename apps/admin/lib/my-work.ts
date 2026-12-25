@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { toLatinDigits } from "@scheniders/shared/phone";
 import { staffTasksSchema } from "@/lib/staff-tasks";
 
 /*
@@ -58,6 +59,8 @@ const receiptItem = z.object({
   method: z.string(),
   created_at: when,
   mine: z.boolean(),
+  /** Added by itself: the shop has the money, a person still looks at the photo. */
+  second_look: z.boolean(),
 });
 
 const doneItem = z.object({
@@ -87,7 +90,8 @@ export const myWorkSchema = z.object({
   calls: z.object({ count, late: count, unowned: count, items: z.array(callItem) }),
   chats: z.object({ count, items: z.array(chatItem) }),
   shops: z.object({ count, items: z.array(shopItem) }),
-  receipts: z.object({ count, mine: count, items: z.array(receiptItem) }),
+  /** `again`: how many of them were added by themselves and wait for a second look. */
+  receipts: z.object({ count, mine: count, again: count, items: z.array(receiptItem) }),
   done: z.object({ count, items: z.array(doneItem) }),
   team: z.array(teamMember),
   /** Tasks a super admin gave the person (My work round 2). */
@@ -196,17 +200,12 @@ export const FIND_MIN_LENGTH = 2;
 /** At most this many characters reach the database. */
 export const FIND_MAX_LENGTH = 80;
 
-/** Arabic and Persian digits read as Western ones, so «٠٧٧٠» is 0770. */
-export function westernDigits(text: string): string {
-  return text.replace(/[٠-٩۰-۹]/g, (d) => String((d.charCodeAt(0) & 0xf) % 10));
-}
-
 /**
  * What the box should say about a search before it runs: a phone needs six
  * digits, as the database asks (fewer finds half the country).
  */
 export function findHint(query: string): "too_short" | "phone_short" | null {
-  const text = westernDigits(query.trim());
+  const text = toLatinDigits(query.trim());
   if (text.length < FIND_MIN_LENGTH) return "too_short";
   const phoneShaped = /^[\s+()0-9-]+$/.test(text);
   const digits = text.replace(/\D/g, "");

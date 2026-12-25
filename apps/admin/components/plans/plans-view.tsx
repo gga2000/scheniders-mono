@@ -131,10 +131,10 @@ export function PlansView({
   return (
     <div className="space-y-5 pb-24">
       <PageHead
-        title={t("Plans and prices", "الخطط والأسعار")}
+        title={t("Plans and prices", "الباقات والأسعار")}
         note={t(
           "What each plan costs and holds. The landing page's prices are typed by hand: change them there too.",
-          "شكد تكلف كل خطة وشنو بيها. أسعار صفحة الهبوط مكتوبة بالإيد: غيّرها هناك هم.",
+          "شكد تكلف كل باقة وشنو بيها. أسعار صفحة الهبوط مكتوبة بالإيد: غيّرها هناك هم.",
         )}
       >
         <ToneChip tone="violet" icon={Lock}>
@@ -147,14 +147,14 @@ export function PlansView({
         {langSwitch}
       </PageHead>
 
-      <HeroStrip label={t("Plans now", "الخطط هسه")}>
+      <HeroStrip label={t("Plans now", "الباقات هسه")}>
         <HeroCell
           wide
           label={t("Right now", "هسه")}
           value={
             changes.length > 0
               ? t(`${changeCount(changes.length, t)} not saved`, `${changeCount(changes.length, t)} ما انحفظ بعد`)
-              : t(`${shopCount(shopsOnPlans, t)} on 3 plans`, `${shopCount(shopsOnPlans, t)} على 3 خطط`)
+              : t(`${shopCount(shopsOnPlans, t)} on 3 plans`, `${shopCount(shopsOnPlans, t)} على 3 باقات`)
           }
           note={
             <span className="name-dir">{savedNote ??
@@ -235,7 +235,7 @@ export function PlansView({
           ) : (
             <Panel title={t("How a change goes out", "شلون يطلع التغيير")} aside={<SlidersHorizontal className="h-4 w-4 text-foreground/50" aria-hidden />}>
               <ol className="space-y-2 text-[13px] text-foreground/75">
-                <li className="name-dir">{t("1. Click any cell: price, fee, limit or tool.", "1. دوس على أي خانة: سعر، رسم، حد أو أداة.")}</li>
+                <li className="name-dir">{t("1. Click any cell: price, fee, limit or tool.", "1. اضغط على أي خانة: سعر، رسم، حد أو أداة.")}</li>
                 <li className="name-dir">{t("2. The card says how many shops it touches.", "2. الكارت يكلك شكد متجر يلمس.")}</li>
                 <li className="name-dir">{t("3. Changes wait at the bottom; save them together with a reason.", "3. التغييرات تنتظر جوه؛ احفظها سوا ويا السبب.")}</li>
                 <li className="name-dir">{t("4. Prices reach each shop at its next renewal. Tools and limits change now.", "4. الأسعار توصل كل متجر بتجديده الجاي. الأدوات والحدود تتغير هسه.")}</li>

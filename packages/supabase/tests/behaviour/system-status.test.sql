@@ -242,7 +242,7 @@ SELECT pg_temp.check('alerts: back from red sends one "working again"',
 SELECT public.system_record_checks('[{"part":"prime","state":"ok","fact":"last read 12:09"}]'::jsonb, '2026-12-16 12:10:00+03');
 SELECT pg_temp.check('alerts: fine again sends nothing', (SELECT count(*) FROM public.test_net_sent()) = 3);
 
-SELECT public.system_record_checks('[{"part":"orders","state":"down","fact":"no order for 50 min"}]'::jsonb, '2026-12-16 12:10:00+03');
+SELECT public.system_record_checks('[{"part":"orders","state":"down","fact":"no order for 50 min","detail":{"code":"orders_stopped","minutes":50,"lastHour":0,"usualHour":4}}]'::jsonb, '2026-12-16 12:10:00+03');
 SELECT pg_temp.check('alerts: a second part has its own hour', (SELECT count(*) FROM public.test_net_sent()) = 4);
 SELECT pg_temp.check('alerts: a test alert from the status page reaches the super admins',
     public.system_status_push('Test alert', 'Status alerts reach this phone.', 'status-test')
@@ -264,6 +264,8 @@ SELECT pg_temp.check('board: the Prime stop is one closed incident, orders one o
        AND (i ->> 'ended_at')::timestamptz = '2026-12-16 12:05:00+03') = 1
     AND (SELECT count(*) FROM jsonb_array_elements(current_setting('tt.board')::jsonb -> 'incidents') i
          WHERE i ->> 'part' = 'orders' AND i -> 'ended_at' = 'null'::jsonb) = 1);
+SELECT pg_temp.check('board: a red stretch carries what its first check found, for the Arabic page',
+    (SELECT i -> 'detail' ->> 'minutes' FROM jsonb_array_elements(current_setting('tt.board')::jsonb -> 'incidents') i WHERE i ->> 'part' = 'orders') = '50');
 SELECT pg_temp.check('board: Prime up 2 of 6 checks this month',
     (SELECT (p ->> 'month_up_pct')::numeric FROM jsonb_array_elements(current_setting('tt.board')::jsonb -> 'parts') p WHERE p ->> 'part' = 'prime') = 33.3);
 SELECT pg_temp.check('board: WhatsApp listed as off',

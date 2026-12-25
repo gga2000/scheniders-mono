@@ -198,7 +198,7 @@ export function SubscriptionCard({ merchantId, tenant, subscription, billingLock
                     type="button"
                     onClick={close}
                     disabled={writing}
-                    className="shrink-0 rounded-lg px-4 py-2.5 text-[13px] font-semibold text-foreground ring-1 ring-foreground/15 hover:bg-foreground/5 disabled:opacity-50"
+                    className="shrink-0 rounded-xl px-4 py-2.5 text-[13px] font-semibold text-foreground ring-1 ring-foreground/15 hover:bg-foreground/5 disabled:opacity-50"
                   >
                     {stopping ? t("Keep renewing", "خلّيه يتجدد") : t("Keep it off", "خلّيه مطفي")}
                   </button>

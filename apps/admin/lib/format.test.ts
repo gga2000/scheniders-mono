@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { formatCount, formatDateKey, formatDay, formatDayTime, formatIQD, formatMonth, formatUntil, formatUntilDay, formatWhen } from "./format";
+import { formatAgo, formatCount, formatDateKey, formatDay, formatDayTime, formatDueBefore, formatDueTime, formatIQD, formatMonth, formatSignedIQD, formatUntil, formatUntilDay, formatWhen, iqdAr, keepAmounts } from "./format";
 
 describe("formatIQD", () => {
   it("writes whole dinars with commas and IQD after", () => {
@@ -15,6 +15,14 @@ describe("formatIQD", () => {
 
   it("rounds a fraction away", () => {
     expect(formatIQD(54.6)).toBe("55 IQD");
+  });
+});
+
+describe("formatSignedIQD", () => {
+  it("writes a change with its sign, and holds the sign on its number inside an Arabic line", () => {
+    expect(formatSignedIQD(25_000)).toBe("\u200E+25,000 IQD");
+    expect(formatSignedIQD(-5_000)).toBe("\u200E-5,000 IQD");
+    expect(formatSignedIQD(0.4)).toBe("0 IQD");
   });
 });
 
@@ -58,6 +66,37 @@ describe("formatDay", () => {
   });
 });
 
+describe("an amount for an Arabic line", () => {
+  it("holds the number and IQD together with a mark nobody sees", () => {
+    expect(iqdAr(9_000)).toBe("9,000\u200E IQD");
+    expect(keepAmounts("من 5,000 IQD إلى 25,000 IQD")).toBe("من 5,000\u200E IQD إلى 25,000\u200E IQD");
+  });
+
+  it("leaves a line with no amount as it is, and never marks one twice", () => {
+    expect(keepAmounts("باقي 3 دقايق")).toBe("باقي 3 دقايق");
+    expect(keepAmounts(iqdAr(9_000))).toBe(iqdAr(9_000));
+  });
+});
+
+describe("formatDueTime", () => {
+  // 23:30 in Baghdad on 16 Dec is still the 16th in UTC too; 21:30 UTC is already the 17th there.
+  const now = new Date("2026-12-16T20:30:00Z");
+
+  it("says today and tomorrow on the Baghdad calendar, and any other day by its date", () => {
+    expect(formatDueTime("2026-12-16T15:00:00Z", now)).toBe("today 18:00");
+    expect(formatDueTime("2026-12-16T21:30:00Z", now)).toBe("tomorrow 00:30");
+    expect(formatDueTime("2026-12-17T07:00:00Z", now, "ar")).toBe("باجر 10:00");
+    expect(formatDueTime("2026-12-18T07:00:00Z", now)).toBe("Fri 18 Dec, 10:00");
+    expect(formatDueTime("2026-12-15T07:00:00Z", now, "ar")).toBe("الثلاثاء 15 كانون الأول، 10:00");
+  });
+
+  it("says a last moment the same way, with the word before it", () => {
+    expect(formatDueBefore("2026-12-16T15:00:00Z", now)).toBe("today before 18:00");
+    expect(formatDueBefore("2026-12-17T07:00:00Z", now, "ar")).toBe("باجر قبل 10:00");
+    expect(formatDueBefore("2026-12-18T07:00:00Z", now)).toBe("Fri 18 Dec before 10:00");
+  });
+});
+
 describe("formatDateKey", () => {
   it("writes a day key as a short date, with or without its year", () => {
     expect(formatDateKey("2025-11-23")).toBe("23 Nov 2025");
@@ -70,6 +109,16 @@ describe("formatMonth", () => {
     expect(formatMonth("2026-11")).toBe("Nov 2026");
     expect(formatMonth("2026-09")).toBe("Sep 2026");
     expect(formatMonth("2027-01", false)).toBe("Jan");
+  });
+});
+
+describe("formatAgo", () => {
+  const now = new Date("2026-11-16T10:00:00Z");
+  it("says how old something is, never a date, so it fits a short row", () => {
+    expect(formatAgo("2026-11-16T05:00:00Z", now)).toBe("5 h ago");
+    expect(formatAgo("2026-11-15T09:00:00Z", now)).toBe("1 day ago");
+    expect(formatAgo("2026-11-15T09:00:00Z", now, "ar")).toBe("قبل يوم");
+    expect(formatAgo("2026-11-10T09:00:00Z", now, "ar")).toBe("قبل 6 أيام");
   });
 });
 

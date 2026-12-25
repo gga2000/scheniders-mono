@@ -1,18 +1,21 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { AlertTriangle, Lock } from "lucide-react";
 import { formatIQD, formatWhen } from "@/lib/format";
-import { billingLine, lockedChip, topupWarnings, type TopupQueueItem } from "@/lib/topup-queue";
+import { billingLine, creditedRepeatsOf, lockedChip, METHOD_NAME, notCredited, topupWarnings, type TopupQueueItem } from "@/lib/topup-queue";
 import { ReceiptFile } from "@/components/payments/receipt-file";
+import { ReceiptReadFacts } from "@/components/payments/receipt-read-facts";
 import { ReceiptDecision } from "@/components/payments/receipt-decision";
 import { ReceiptClaim } from "@/components/payments/receipt-claim";
 import { ReceiptNotes } from "@/components/payments/receipt-notes";
+import { ReceiptRepeatPanel } from "@/components/payments/receipt-repeat-panel";
 import { ReceiptTransferNumber } from "@/components/payments/receipt-transfer-number";
 import { ReceiptAskShop } from "@/components/payments/receipt-ask-shop";
 import { useConsoleLang, useT } from "@/lib/console-lang";
-
-const METHOD_LABEL: Record<TopupQueueItem["method"], string> = { zain_cash: "Zain Cash", qi_card: "Qi Card" };
+import type { ReceiptRead } from "@/lib/receipt-reads";
+import { useTransferNumber } from "@/hooks/use-transfer-number";
 
 interface ReceiptRowProps {
   row: TopupQueueItem;
@@ -24,6 +27,9 @@ interface ReceiptRowProps {
   myId: string | null;
   /** The page's live tick. */
   now: number;
+  /** Where the reader is with the photo, null while it is off, and what it read. */
+  photo: ReceiptRead["state"] | null;
+  read?: ReceiptRead;
   /** This, `resting`, `gone`, `onDecided` and `onLeave` are the decision's (see ReceiptDecision). */
   shown: boolean;
   resting: boolean;
@@ -37,11 +43,17 @@ interface ReceiptRowProps {
  * shop and its billing, the transfer number, Add, Refuse and Ask), the team's
  * notes below.
  */
-export function ReceiptRow({ row, canDecide, canAddMore, myId, now, ...decision }: ReceiptRowProps) {
+export function ReceiptRow({ row, canDecide, canAddMore, myId, now, photo, read, ...decision }: ReceiptRowProps) {
   const t = useT();
   const lang = useConsoleLang();
+  const transfer = useTransferNumber(row);
   const locked = lockedChip(row, lang);
-  const warnings = topupWarnings(row, lang);
+  const warnings = topupWarnings(canDecide ? { ...row, same_file: notCredited(row.same_file) } : row, lang);
+  const repeats = canDecide ? creditedRepeatsOf(row) : [];
+  const [changing, setChanging] = useState(false);
+  // The number the reader read is saved, and stands in the photo's facts: its own box only comes back to change it.
+  const stands = photo === "read" && row.transfer_no !== null && row.transfer_no === read?.transfer_no;
+  const folded = stands && !changing && !transfer.unsaved;
   const name = row.business_name ?? t("Shop", "متجر");
   const part = "border-t border-[var(--card-border)] pt-2.5";
   return (
@@ -61,7 +73,7 @@ export function ReceiptRow({ row, canDecide, canAddMore, myId, now, ...decision 
             <p className="flex flex-wrap items-baseline gap-x-2 text-[13px]">
               <bdi className="text-2xl font-bold tabular-nums text-foreground">{formatIQD(row.amount_iqd)}</bdi>
               <span className="name-dir text-foreground/70">
-                {t("by", "عن طريق")} {METHOD_LABEL[row.method]} · {t("sent", "انرسل")} {formatWhen(row.created_at, new Date(now), lang)}
+                {t("with", "عن طريق")} {METHOD_NAME[row.method]} · {t("sent", "انرسل")} {formatWhen(row.created_at, new Date(now), lang)}
               </span>
             </p>
             {/* Each part keeps its amount and "IQD" on one line. */}
@@ -87,11 +99,12 @@ export function ReceiptRow({ row, canDecide, canAddMore, myId, now, ...decision 
             ))}
             <ReceiptClaim row={row} myId={myId} canClaim={canDecide && !decision.gone} now={now} />
           </div>
+          {/* Before anything else to read: this one may not be added like the others. */}
+          {repeats.length > 0 && <ReceiptRepeatPanel repeats={repeats} canOverride={canAddMore} now={now} />}
+          {photo && <ReceiptReadFacts state={photo} read={read} onChangeNumber={canDecide && folded ? () => setChanging(true) : undefined} />}
+          <ReceiptTransferNumber row={row} transfer={transfer} canWrite={canDecide} now={now} folded={folded} focus={changing} className={part} />
           <div className={part}>
-            <ReceiptTransferNumber row={row} canWrite={canDecide} now={now} />
-          </div>
-          <div className={part}>
-            <ReceiptDecision row={row} canDecide={canDecide} canAddMore={canAddMore} {...decision} />
+            <ReceiptDecision row={row} transfer={transfer} photo={photo} canDecide={canDecide} canAddMore={canAddMore} now={now} {...decision} />
           </div>
           {canDecide && (
             <div className={part}>
