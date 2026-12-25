@@ -17,9 +17,10 @@ BEGIN
     jsonb_build_object('phone', p_phone, 'idempotency_key', gen_random_uuid()::text, 'items', p_items, 'governorate_code', p_gov) || p_more,
     '41000000-0000-4000-8000-00000000000a',
     ARRAY(SELECT DISTINCT (l->>'product_id')::uuid FROM jsonb_array_elements(p_items) l), 10);
-  -- The fixture's create_order_atomic does not save the governorate.
+  -- What the fixture's create_order_atomic does not save.
   IF NOT coalesce((_r->>'duplicate_guard')::boolean, false) THEN
-    UPDATE public.orders SET governorate_code = p_gov WHERE id = (_r->>'id')::uuid;
+    UPDATE public.orders SET governorate_code = p_gov, address_details = p_more->>'address_details', delivery_slot = p_more->>'delivery_slot',
+           discount_amount = coalesce((p_more->>'discount_amount')::numeric, 0) WHERE id = (_r->>'id')::uuid;
   END IF;
   RETURN _r;
 END $$;
@@ -54,6 +55,31 @@ BEGIN
   PERFORM pg_temp.check(NOT pg_temp.dup(pg_temp.place(_p, 'BAG', _items)), 'a cancelled order is no repeat');
   UPDATE public.orders SET created_at = now() - interval '11 minutes' WHERE phone = _p;
   PERFORM pg_temp.check(NOT pg_temp.dup(pg_temp.place(_p, 'BAG', _items)), 'after the window it is a new order');
+END $$;
+
+-- The same things for somebody else, or put right, are a new order; the same
+-- order again never is (order path audit round 3).
+DO $$
+DECLARE
+  _items jsonb := jsonb_build_array(pg_temp.line(1, 1));
+  _gift jsonb := '{"address_details": "Street 1, house 2", "delivery_slot": "am", "discount_amount": 3000, "on_create": {"scheduled_date": "2026-12-30", "gift": {"recipient_name": "R", "recipient_phone": "07744444444", "gift_anonymous": false, "gift_surprise": false}}}';
+  _p text; c record;
+BEGIN
+  FOR c IN SELECT * FROM (VALUES
+      (1, 'the same gift again', true, _gift),
+      (2, 'spaces and lines in the address', true, _gift || '{"address_details": " Street 1,\n house  2"}'),
+      (3, 'the receiver''s number spelled another way', true, jsonb_set(_gift, '{on_create,gift,recipient_phone}', '"+964 774 444 4444"')),
+      (4, 'the once-per-phone offer went to the first one', true, _gift || '{"discount_amount": 0}'),
+      (5, 'another receiver', false, jsonb_set(_gift, '{on_create,gift,recipient_phone}', '"07745555555"')),
+      (6, 'for themselves', false, _gift || '{"on_create": {"scheduled_date": "2026-12-30"}}'),
+      (7, 'a corrected address', false, _gift || '{"address_details": "Street 1, house 3"}'),
+      (8, 'another day', false, jsonb_set(_gift, '{on_create,scheduled_date}', '"2026-12-31"')),
+      (9, 'another hour', false, _gift || '{"delivery_slot": "pm"}'),
+      (10, 'a code added on the second try', false, _gift || '{"discount_amount": 5000}')) v(n, label, same, more) LOOP
+    _p := '077121212' || lpad(c.n::text, 2, '0');
+    PERFORM pg_temp.place(_p, 'BAG', _items, _gift);
+    PERFORM pg_temp.check(pg_temp.dup(pg_temp.place(_p, 'BAG', _items, c.more)) = c.same, c.label);
+  END LOOP;
 END $$;
 
 -- What is saved with the order.
@@ -95,6 +121,12 @@ BEGIN
   PERFORM pg_temp.check((_r->>'idempotent_replay')::boolean AND (SELECT balance FROM public.customer_points WHERE phone = _p) = 200
     AND (SELECT count(*) FROM public.referrals) = 1, 'a resend repeats none of it');
 
+  -- A half-filled checkout is not a first order; a real one is.
+  INSERT INTO public.orders (tenant_id, order_id, status, phone, items) VALUES (_t, 'cart', 'pending_checkout', '07756565656', '[]');
+  PERFORM pg_temp.check((SELECT ok FROM public.referral_check(_t, 'friend', '07756565656')), 'an unfinished checkout keeps the friend''s code');
+  UPDATE public.orders SET status = 'new' WHERE order_id = 'cart';
+  PERFORM pg_temp.check((SELECT reason = 'not_first_order' FROM public.referral_check(_t, 'friend', '07756565656')), 'the second order does not get it');
+
   -- The checkout deployed before this: writes the referral row itself.
   _r := pg_temp.place('07766666666', 'BAG', _items, '{"referral": {"code": "FRIEND"}}');
   PERFORM pg_temp.check(_r->>'id' IS NOT NULL AND (SELECT count(*) FROM public.referrals) = 1, 'the older checkout is served as before');
@@ -107,6 +139,7 @@ GRANT USAGE ON SCHEMA public, auth TO service_role;
 GRANT ALL ON ALL TABLES IN SCHEMA public TO service_role;
 BEGIN;
 SET LOCAL ROLE service_role;
+SELECT reason FROM public.referral_check('10000000-0000-4000-8000-000000000001', 'none', '07700000000');
 DO $$
 DECLARE
   _items jsonb := '[{"product_id":"60000000-0000-4000-8000-000000000001","quantity":1,"price":1000}]';

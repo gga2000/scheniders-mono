@@ -92,6 +92,7 @@ export class MemorySupabase {
             is: (col: string, value: unknown) => { filters.push((r) => same(read(r, col), value)); return chain; },
             not: (col: string, _op: string, value: unknown) => { filters.push((r) => !same(read(r, col), value)); return chain; },
             in: (col: string, values: unknown[]) => { filters.push((r) => values.includes(read(r, col))); return chain; },
+            gt: (col: string, value: string) => { filters.push((r) => String(read(r, col)) > value); return chain; },
             gte: (col: string, value: string) => { filters.push((r) => String(read(r, col)) >= value); return chain; },
             order: (col: string) => { newestFirst = col; return chain; },
             limit: (n: number) => { limit = n; return chain; },

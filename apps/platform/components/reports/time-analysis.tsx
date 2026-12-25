@@ -45,7 +45,7 @@ export function TimeAnalysis({ data }: TimeAnalysisProps) {
                         className={cn(
                             "whitespace-nowrap rounded-full border px-3.5 py-1.5 text-[13px] font-medium transition-colors",
                             view === v.id
-                                ? "border-transparent bg-stone-900 text-stone-50 dark:bg-[#dcfb3a] dark:text-stone-900"
+                                ? "border-transparent bg-stone-900 text-stone-50 dark:bg-primary dark:text-primary-foreground"
                                 : "border-[var(--card-border)] bg-[var(--card-bg)] text-muted hover:border-stone-400 hover:text-foreground",
                         )}
                     >

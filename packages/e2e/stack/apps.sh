@@ -54,7 +54,13 @@ build)
 start)
     ./apps.sh stop
     PRELOAD="--require $PWD/outside-world.cjs"
+    # Each app gets a process group of its own, so that stop ends all of it:
+    # pnpm does not hand the signal on to the server it started.
+    set -m
     for app in "${ALL[@]}"; do
+        if curl -s -o /dev/null "http://localhost:$(port "$app")/favicon.ico"; then
+            echo "something else already answers on port $(port "$app")"; ./apps.sh stop; exit 1
+        fi
         clean "$app" pnpm exec next start --port "$(port "$app")" >"$LOGS/$app.log" 2>&1 &
         echo $! >"$LOGS/$app.pid"
     done
@@ -70,8 +76,13 @@ start)
 stop)
     for app in "${ALL[@]}"; do
         [ -f "$LOGS/$app.pid" ] || continue
-        pkill -P "$(cat "$LOGS/$app.pid")" 2>/dev/null || true
-        kill "$(cat "$LOGS/$app.pid")" 2>/dev/null || true
+        group=$(cat "$LOGS/$app.pid")
+        kill -- "-$group" 2>/dev/null || true
+        for _ in $(seq 50); do
+            kill -0 -- "-$group" 2>/dev/null || break
+            sleep 0.1
+        done
+        kill -9 -- "-$group" 2>/dev/null || true
         rm -f "$LOGS/$app.pid"
     done
     ;;

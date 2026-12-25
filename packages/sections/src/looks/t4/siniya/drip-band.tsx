@@ -16,6 +16,7 @@ import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
 import { LookStyle } from "../shell/look-style";
 import { Photo } from "../shell/photo";
+import { Title } from "../shell/title";
 import { DRIP_BAND_CSS } from "./drip-band.styles";
 
 const schema = z.object({
@@ -64,7 +65,7 @@ function DripBandRender({ props, ctx }: { props: Props; ctx: SectionRenderContex
           </div>
         )}
         <div className="t4db-words">
-          {heading && <h2 data-i18n-field="heading_i18n">{heading}</h2>}
+          {heading && <Title text={heading} field="heading_i18n" />}
           {body && <p data-i18n-field="body_i18n">{body}</p>}
           {cta && (
             <StoreLink href={props.cta_href || "/products"} className="t4db-cta" data-i18n-field="cta_label_i18n">
