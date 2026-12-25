@@ -396,7 +396,7 @@ export function RefundOrdersTable({ orders }: { orders: ReturnType<typeof useRef
                                         transition={{ delay: Math.min(i * 0.02, 0.3) }}
                                         className="border-b border-[var(--card-border)]/60 last:border-0 hover:bg-[var(--background)]/40"
                                     >
-                                        <td className="py-2.5 pr-3 font-mono text-[11.5px] text-foreground">
+                                        <td className="whitespace-nowrap py-2.5 pr-3 font-mono text-[11.5px] text-foreground">
                                             <bdi dir="ltr">#{o.order_id}</bdi>
                                         </td>
                                         <td className="py-2 px-2">

@@ -33,7 +33,7 @@ export function ReportsDateChip({ days, onChange }: ReportsDateChipProps) {
                 <span className="whitespace-nowrap">{ordersDateLabel(days.from, days.to, days.preset, t, language)}</span>
                 <ChevronDown className="size-3.5 text-muted" aria-hidden="true" />
             </PopoverTrigger>
-            <PopoverContent align="end" sideOffset={8} collisionPadding={16} className="w-auto border-0 bg-transparent p-0 shadow-none">
+            <PopoverContent align="end" sideOffset={8} collisionPadding={16} className="w-auto border-0 p-0 shadow-none">
                 <OrdersDatePicker
                     dateFrom={days.from}
                     dateTo={days.to}

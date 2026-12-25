@@ -4,6 +4,7 @@ import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "reac
 import { ArrowRight, ChevronLeft, ChevronRight, Maximize2, Minimize2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/hooks/use-language";
+import { useLgWindow } from "@/hooks/use-phone-screen";
 import { useOrderListDays } from "@/hooks/use-order-list-days";
 import { listDayCounts, listOrdersIn, mergeListDays } from "@/lib/orders/list-days";
 import { addDaysToDayKey, baghdadDayKey } from "@/lib/order-window";
@@ -71,7 +72,8 @@ const ordered = (a: string, b: string): DayRange => (a <= b ? [a, b] : [b, a]);
  * down the side with the days each covers, «من» and «إلى» boxes, and a month
  * written as numbers. «كبّر» opens two months with a bar under each day for
  * its orders, a count on every pick and the total before «تطبيق»; it stays
- * expanded for this person until «صغّر».
+ * expanded for this person until «صغّر». Two months need a window 1024 px wide:
+ * a tablet held upright and a phone always show one.
  *
  * A pick applies at once. Two clicks on the calendar make a range, a
  * double-click shows one day, and a click on «من» or «إلى» changes only that
@@ -85,7 +87,9 @@ export function OrdersDatePicker({ dateFrom, dateTo, preset, onDateChange, allow
     const [to, setTo] = useState<string | null>(dateFrom ? (dateTo ?? dateFrom) : null);
     const [hover, setHover] = useState<string | null>(null);
     const [editing, setEditing] = useState<"from" | "to" | null>(null);
-    const [wide, setWide] = useState(readWide);
+    const roomForTwo = useLgWindow() === true;
+    const [wantsWide, setWantsWide] = useState(readWide);
+    const wide = roomForTwo && wantsWide;
     const [right, setRight] = useState<MonthRef>(() => monthOf(dateTo ?? dateFrom ?? today));
     const [slide, setSlide] = useState<"next" | "prev" | null>(null);
     const [moreOpen, setMoreOpen] = useState(() => {
@@ -212,7 +216,7 @@ export function OrdersDatePicker({ dateFrom, dateTo, preset, onDateChange, allow
 
     const toggleWide = () => {
         saveWide(!wide);
-        setWide(!wide);
+        setWantsWide(!wide);
         setTip(null);
     };
 
@@ -226,7 +230,7 @@ export function OrdersDatePicker({ dateFrom, dateTo, preset, onDateChange, allow
                     setHover(null);
                 }}
                 className={cn(
-                    "flex w-[132px] flex-col max-sm:w-auto max-sm:flex-1 rounded-xl border px-3 pb-2 pt-[7px] text-right transition-[border-color,box-shadow] duration-150",
+                    "flex w-[132px] flex-col rounded-xl border px-3 pb-2 pt-[7px] text-right transition-[border-color,box-shadow] duration-150 max-sm:w-auto max-sm:flex-1",
                     on
                         ? "border-[var(--nav-accent-deep)] shadow-[0_0_0_3px_color-mix(in_srgb,var(--nav-accent)_30%,transparent)]"
                         : "border-black/[0.08] hover:border-black/20 dark:border-white/10 dark:hover:border-white/25",
@@ -301,7 +305,7 @@ export function OrdersDatePicker({ dateFrom, dateTo, preset, onDateChange, allow
         <div
             ref={rootRef}
             style={shift.x || shift.y ? { transform: `translate(${-shift.x}px, ${-shift.y}px)` } : undefined}
-            className="sb-bidi relative flex w-max max-sm:w-[calc(100vw-2rem)] max-sm:flex-col rounded-[22px] border border-black/[0.06] bg-white text-foreground shadow-[0_1px_2px_rgba(30,28,10,0.05),0_14px_34px_-10px_rgba(30,28,10,0.18),0_40px_70px_-30px_rgba(30,28,10,0.22)] dark:border-white/[0.08] dark:bg-[#1C1C1F] dark:shadow-[0_28px_60px_-16px_rgba(0,0,0,0.7)]"
+            className="sb-bidi relative flex w-max rounded-[22px] border border-black/[0.06] bg-white text-foreground shadow-[0_1px_2px_rgba(30,28,10,0.05),0_14px_34px_-10px_rgba(30,28,10,0.18),0_40px_70px_-30px_rgba(30,28,10,0.22)] dark:border-white/[0.08] dark:bg-[#1C1C1F] dark:shadow-[0_28px_60px_-16px_rgba(0,0,0,0.7)] max-sm:w-[calc(100vw-2rem)] max-sm:flex-col"
         >
             <PresetRail
                 today={today}
@@ -321,13 +325,13 @@ export function OrdersDatePicker({ dateFrom, dateTo, preset, onDateChange, allow
                     {field("from", shown.range?.[0] ?? null)}
                     <ArrowRight className="h-4 w-4 self-center text-muted-foreground/50" aria-hidden />
                     {field("to", to !== null || shown.preview ? (shown.range?.[1] ?? null) : null)}
-                    <button
+                    {roomForTwo && <button
                         type="button"
                         onClick={toggleWide}
                         title={t("orders.datePicker.expandHint")}
                         aria-pressed={wide}
                         className={cn(
-                            "ml-auto inline-flex items-center gap-1.5 self-center rounded-[11px] border px-3 py-2 text-[13px] font-semibold transition-colors max-sm:hidden",
+                            "ml-auto inline-flex items-center gap-1.5 self-center rounded-[11px] border px-3 py-2 text-[13px] font-semibold transition-colors",
                             wide
                                 ? "border-transparent bg-neutral-900 text-white dark:bg-[var(--nav-accent)] dark:text-[var(--nav-accent-fg)]"
                                 : "border-black/[0.08] hover:bg-black/[0.03] dark:border-white/10 dark:hover:bg-white/[0.05]",
@@ -335,7 +339,7 @@ export function OrdersDatePicker({ dateFrom, dateTo, preset, onDateChange, allow
                     >
                         {wide ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
                         {t(wide ? "orders.datePicker.collapse" : "orders.datePicker.expand")}
-                    </button>
+                    </button>}
                 </div>
 
                 <div onMouseLeave={leaveMonths}>
