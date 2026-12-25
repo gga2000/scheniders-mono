@@ -89,7 +89,7 @@ export function ClothesRailClient({ items, start, rtl, before, after, headline, 
 
   return (
     <>
-      <div className={cn("mx-auto flex max-w-[82rem] items-end justify-between gap-6 px-5 lg:px-8", rtl ? "[direction:rtl] text-right" : "text-left")}>
+      <div className={cn("mx-auto flex max-w-[calc(var(--look-room,80rem)+2rem)] items-end justify-between gap-6 px-5 lg:px-8", rtl ? "[direction:rtl] text-right" : "text-left")}>
         {headline}
         {items.length > 1 && (
           <div className="hidden shrink-0 gap-2 pb-2 lg:flex">

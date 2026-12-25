@@ -71,24 +71,24 @@ const BUILDER = `
 @keyframes t1o-in{from{transform:translateX(var(--from,22%))}}
 @keyframes t1o-name{from{transform:translateY(40%);opacity:0}}
 @media (min-width:1024px){
-.t1o-builder{--head:6.75rem;--bar:5.5rem;--fit:clamp(30rem,calc(100svh - var(--head) - var(--bar)),70rem);--H:var(--fit);--W:min(56vw,calc(var(--H) / var(--sum)));grid-template-columns:minmax(0,41fr) minmax(0,59fr)}
-.t1o-builder[data-still]{grid-template-columns:minmax(0,1fr) var(--W)}
+.t1o-builder{--head:6.75rem;--bar:5.5rem;--fit:clamp(24rem,calc(100svh - var(--head) - var(--bar)),70rem);--H:var(--fit);--W:min(56vw,calc(var(--H) / var(--sum)));--cell:clamp(4rem,calc(var(--H) * .165),6.75rem);--tw:41vw;grid-template-columns:minmax(0,41fr) minmax(0,59fr)}
+.t1o-builder[data-still]{--tw:calc(100vw - var(--W));grid-template-columns:minmax(0,1fr) var(--W)}
 .t1o-builder[data-set]{--H:min(var(--fit),60vw)}
-.t1o-builder[data-set="2"]{grid-template-columns:minmax(0,1fr) repeat(2,31vw)}
-.t1o-builder[data-set="3"]{grid-template-columns:minmax(0,1fr) 42vw 21vw}
+.t1o-builder[data-set="2"]{--tw:38vw;grid-template-columns:minmax(0,1fr) repeat(2,31vw)}
+.t1o-builder[data-set="3"]{--tw:37vw;grid-template-columns:minmax(0,1fr) 42vw 21vw}
 .t1o-strip{grid-column:2;grid-row:var(--row)}
 .t1o-builder[data-set="2"] .t1o-strip{grid-area:1/calc(var(--row) + 1);height:var(--H)}
 .t1o-builder[data-set="3"] .t1o-strip[data-strip="0"]{grid-area:1/2/span 2;height:var(--H)}
 .t1o-builder[data-set="3"] .t1o-strip:not([data-strip="0"]){grid-area:calc(var(--row) - 1)/3;height:calc(var(--H) * .5)}
-.t1o-hint{grid-column:1;grid-row:1/span var(--rows);align-self:start;height:auto;padding:2.25rem 2rem 0;white-space:normal;font-size:clamp(3rem,min(5.8vw,calc(var(--H) * .135)),6.5rem);line-height:1.3;text-wrap:balance;${LIGHT}}
+.t1o-hint{--w:calc((var(--tw) - 5rem) / var(--len));--h:calc(var(--H) - var(--rows) * var(--cell) - 2.25rem);grid-column:1;grid-row:1/span var(--rows);align-self:start;height:auto;padding:clamp(1.25rem,calc(var(--H) * .05),2.25rem) 2rem 0;white-space:normal;font-size:clamp(2rem,max(min(var(--w) * 3.2,var(--h) / 2.7),min(var(--w) * 4.8,var(--h) / 4),min(var(--w) * 6.4,var(--h) / 5.3)),6.5rem);line-height:1.3;text-wrap:balance;${LIGHT}}
 .t1o-veil{grid-column:2;grid-row:1/span var(--rows)}
 .t1o-cells{grid-column:1;grid-row:1/span var(--rows);align-self:end;height:auto;grid-template-columns:minmax(0,1fr)}
-.t1o-cell{align-items:center;justify-content:space-between;gap:1.5rem;padding:1.125rem 2rem;border-top:1px solid var(--bk-divider)}
+.t1o-cell{height:var(--cell);align-items:center;justify-content:space-between;gap:1.5rem;padding:0 2rem;border-top:1px solid var(--bk-divider)}
 .t1o-cell>:first-child{display:block;padding:0}
 .t1o-cell+.t1o-cell{border-inline-start:0}
-.t1o-cell-name{-webkit-line-clamp:1;font-size:clamp(1.25rem,1.75vw,1.75rem);line-height:1.75;font-weight:500}
-.t1o-cell-price{display:flex;align-items:baseline;gap:1.25rem;margin-top:.125rem;font-size:1.125rem}
-.t1o-cell-sizes{display:flex;gap:.625rem;font-size:.875rem}
+.t1o-cell-name{-webkit-line-clamp:1;font-size:clamp(1.0625rem,min(1.75vw,calc(var(--cell) * .26)),1.75rem);line-height:1.75;font-weight:500}
+.t1o-cell-price{display:flex;align-items:baseline;gap:1.25rem;margin-top:.125rem;font-size:clamp(.9375rem,calc(var(--cell) * .17),1.125rem)}
+.t1o-cell-sizes{display:flex;flex:1;flex-wrap:wrap;gap:0 .625rem;height:1.5em;overflow:hidden;font-size:.875rem}
 .t1o-arrows{display:flex;flex:none}
 .t1o-arrows button{display:grid;place-items:center;width:3rem;height:3rem;border:1px solid var(--bk-ink)}
 .t1o-arrows button+button{border-inline-start:0}
@@ -123,7 +123,7 @@ const SHEET = `
 
 const GRID = `
 section:has(>.t1o-box){padding-inline:0}
-.t1o-box>[data-catalog-grid]>:first-child:not(.t1o-grid),.t1o-box [data-catalog-grid]>:first-child:not(.t1o-grid){padding-inline:1rem}
+.t1o-box [data-catalog-grid]>:not(.t1o-grid){padding-inline:1rem}
 .t1o-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:13.6vw;grid-auto-flow:dense}
 .t1o-grid>*{grid-row:span 5}
 .t1o-card{display:flex;flex-direction:column;min-width:0;height:100%}

@@ -133,7 +133,7 @@ const RailCategoryHead: NonNullable<LookGrid["CategoryHead"]> = ({ ctx, count })
 export const railGrid: LookGrid = {
   Card: RailCard,
   gridClassName: "grid grid-cols-2 items-start gap-x-4 gap-y-11 sm:gap-x-8 md:grid-cols-3 lg:grid-cols-4 lg:gap-x-10 lg:gap-y-16",
-  boxClassName: "mx-auto max-w-[80rem]",
+  boxClassName: "mx-auto max-w-[var(--look-room,80rem)]",
   Heading: RailHeading,
   CategoryHead: RailCategoryHead,
 };

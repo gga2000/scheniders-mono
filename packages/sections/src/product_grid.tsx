@@ -8,7 +8,7 @@
 // =====================================================================
 
 import { z } from "zod";
-import { resolveI18n } from "@scheniders/shared";
+import { findingSettings, resolveI18n } from "@scheniders/shared";
 import type { LocaleCode } from "@scheniders/shared";
 import {
   BentoCard,
@@ -29,7 +29,7 @@ import { EditorialCard } from "./helpers/editorial-card";
 import { ShowroomCard, ProductList } from "./helpers/showroom-card";
 import { lookGrid } from "./looks";
 import { ProductRow } from "./product_grid.row";
-import { resolveTenantWhatsapp } from "./helpers/whatsapp";
+import { resolveTenantWhatsapp, whatsappDigits } from "./helpers/whatsapp";
 import { chromeString } from "./helpers/chrome-strings";
 import { isBuyable } from "./helpers/stock";
 import { formatCount } from "./helpers/format";
@@ -557,6 +557,14 @@ function ProductGridRender({
       ),
     );
 
+    // Only a grid that holds the whole store can say the store lacks something.
+    const wholeStore = !category && ctx.products_partial !== true && pillItems.length === ctx.products.length;
+    const phone = resolveTenantWhatsapp(ctx.tenant);
+    const wish =
+      wholeStore && findingSettings(ctx.tenant.store_config_v2?.commerce).wishes
+        ? { tenantId: ctx.tenant.id, whatsapp: phone ? whatsappDigits(phone) : null }
+        : undefined;
+
     const content = (
       <>
         {category && look?.CategoryHead ? (
@@ -704,6 +712,9 @@ function ProductGridRender({
               stockChip={props.catalog_stock_chip === true}
               stickyRail={props.catalog_sticky_rail === true}
               partial={!category && ctx.products_partial === true}
+              oneCategory={Boolean(category)}
+              initialQuery={ctx.runtime.search_query}
+              wish={wish}
               toolbar={props.catalog_toolbar !== false}
               gridClassName={showroomCards || look ? pillGridCls : undefined}
             />

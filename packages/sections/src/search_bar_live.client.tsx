@@ -45,13 +45,18 @@ export function SearchBarLiveRender({
   const base = useStoreBase();
   const pageQuery = useCatalogQuery((s) => s.query);
   const setPageQuery = useCatalogQuery((s) => s.setQuery);
-  const [text, setText] = useState(pageQuery);
+  // On /search the first paint already shows what was searched for.
+  const [text, setText] = useState(pageQuery || (ctx.runtime.search_query ?? ""));
   const barRef = useRef<HTMLDivElement>(null);
   const scrolledFor = useRef(false);
 
-  // The grid may restore `?q=` after mount; show what it restored.
+  // The grid may restore `?q=` after mount, or empty the search for one of
+  // its own buttons; show that. In between, the typed letters lead.
+  const lastQuery = useRef(pageQuery);
   useEffect(() => {
-    setText((current) => (current === "" ? pageQuery : current));
+    const emptied = pageQuery === "" && lastQuery.current !== "";
+    lastQuery.current = pageQuery;
+    setText((current) => (emptied || current === "" ? pageQuery : current));
   }, [pageQuery]);
 
   useEffect(() => {
