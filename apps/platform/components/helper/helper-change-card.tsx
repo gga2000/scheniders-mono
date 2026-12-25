@@ -1,15 +1,18 @@
 "use client";
 
 import { AlertTriangle, ArrowRight, Check, Loader2, Package, Tag, Undo2, Wallet, type LucideIcon } from "lucide-react";
+import { NUMBER_FACE } from "@/components/goals/number-face";
 import { useLanguage } from "@/components/providers/language-provider";
 import { useHelperRun } from "@/hooks/use-helper";
 import type { HelperCard, HelperChange } from "@/lib/helper/protocol";
+import { cn } from "@/lib/utils";
 import { useHelperStore, type HelperCardState } from "@/store/use-helper-store";
 
 const ICON: Record<HelperChange["kind"], LucideIcon> = { stock: Package, price: Tag, expense: Wallet };
 /** A price under half or over double the old one gets a warning, like the Claude connector's (lib/mcp/tools/catalog-write.ts). */
 const BIG_MOVE = 2;
 
+const NEW_VALUE = cn(NUMBER_FACE, "text-[32px] font-extrabold leading-none text-foreground");
 const number = (n: number) => n.toLocaleString("en-US");
 
 const WAITING: HelperCardState = { step: "waiting" };
@@ -59,7 +62,7 @@ export function HelperChangeCard({ card }: { card: Extract<HelperCard, { kind: "
             </p>
             {change.kind === "expense" ? (
                 <div className="mt-2 flex items-baseline gap-2 tabular-nums">
-                    <span className="text-xl font-bold text-foreground">{number(change.amount)}</span>
+                    <span className={NEW_VALUE}>{number(change.amount)}</span>
                     <span dir="auto" className="text-xs text-muted">{t(`finances.expense.cat.${change.category}`)}</span>
                     <span className="text-xs text-muted">{change.date}</span>
                 </div>
@@ -67,7 +70,7 @@ export function HelperChangeCard({ card }: { card: Extract<HelperCard, { kind: "
                 <div className="mt-2 flex items-center gap-2.5 tabular-nums">
                     <span className="text-base text-muted line-through">{change.from === null ? t("helper.change.none") : number(change.from)}</span>
                     <ArrowRight className="h-4 w-4 shrink-0 text-muted" />
-                    <span className="text-xl font-bold text-foreground">{number(change.to)}</span>
+                    <span className={NEW_VALUE}>{number(change.to)}</span>
                 </div>
             )}
             {big && (
@@ -87,7 +90,7 @@ export function HelperChangeCard({ card }: { card: Extract<HelperCard, { kind: "
                             type="button"
                             onClick={() => tap(card.token, false)}
                             disabled={run.isPending}
-                            className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-full bg-foreground px-4 text-sm font-semibold text-background transition-opacity hover:opacity-90 disabled:opacity-60"
+                            className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-full bg-[#EFFF00] px-4 text-sm font-bold text-[#111111] disabled:opacity-60"
                         >
                             {run.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
                             <span dir="auto">{t(run.isPending ? "helper.change.doing" : "helper.change.yes")}</span>
@@ -96,7 +99,7 @@ export function HelperChangeCard({ card }: { card: Extract<HelperCard, { kind: "
                             type="button"
                             onClick={() => setState({ step: "skipped" })}
                             disabled={run.isPending}
-                            className="h-9 rounded-full border border-[var(--card-border)] px-5 text-sm font-semibold text-foreground transition-colors hover:bg-foreground/5 disabled:opacity-60"
+                            className="h-9 rounded-full border border-[var(--card-border)] px-5 text-sm font-semibold text-foreground transition-colors hover:bg-[var(--card-border)] disabled:opacity-60"
                         >
                             {t("helper.change.no")}
                         </button>
@@ -113,7 +116,7 @@ export function HelperChangeCard({ card }: { card: Extract<HelperCard, { kind: "
                                 type="button"
                                 onClick={() => state.undo && tap(state.undo, true)}
                                 disabled={run.isPending}
-                                className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[var(--card-border)] px-4 text-sm font-semibold text-foreground transition-colors hover:bg-foreground/5 disabled:opacity-60"
+                                className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[var(--card-border)] px-4 text-sm font-semibold text-foreground transition-colors hover:bg-[var(--card-border)] disabled:opacity-60"
                             >
                                 {run.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Undo2 className="h-4 w-4" />}
                                 <span dir="auto">{t("helper.change.undo")}</span>

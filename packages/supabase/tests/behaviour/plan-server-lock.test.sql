@@ -176,3 +176,26 @@ DO $$ BEGIN
     ASSERT NOT has_function_privilege('anon', 'public.require_plan_feature(uuid, text[])', 'EXECUTE');
 END $$;
 SELECT 'plan server lock ok';
+
+-- 9. The months' money follows the person's right in the shop, not the role on
+--    their profile: a profile admin without the right sees orders only, and a
+--    profile employee with it sees the money.
+BEGIN;
+INSERT INTO public.orders (tenant_id, status, price, delivered_at) VALUES
+    ('00000000-0000-0000-0000-000000000003', 'delivered', 50000, now());
+SET LOCAL ROLE authenticated;
+SET LOCAL test.role = 'authenticated';
+SET LOCAL test.shop = '00000000-0000-0000-0000-000000000003';
+SET LOCAL test.money = 'off';
+DO $$ DECLARE v jsonb := public.get_dashboard_monthly_sales('00000000-0000-0000-0000-000000000003', 1) -> 0; BEGIN
+    ASSERT v -> 'revenue' = 'null', 'months show money without the right';
+    ASSERT (v ->> 'orders')::integer = 1, 'months lost the order count';
+END $$;
+RESET ROLE;
+UPDATE public.user_profiles SET role = 'employee';
+SET LOCAL ROLE authenticated;
+SET LOCAL test.money = 'on';
+DO $$ BEGIN
+    ASSERT (public.get_dashboard_monthly_sales('00000000-0000-0000-0000-000000000003', 1) #>> '{0,revenue}')::integer = 50000, 'months hide money from someone with the right';
+END $$;
+ROLLBACK;
