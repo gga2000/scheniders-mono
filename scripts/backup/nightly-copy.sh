@@ -38,7 +38,7 @@ wrong=()
   wrong+=("BACKUP_DATABASE_URL must be the Session pooler address with the real database password in it")
 # A public key also gets an answer, but sees only some of the files.
 [[ $SUPABASE_BACKUP_KEY == sb_secret_* ]] &&
-  curl -fs -o /dev/null -H "apikey: $SUPABASE_BACKUP_KEY" "$SUPABASE_URL/storage/v1/bucket" ||
+  curl -fs --retry 3 -o /dev/null -H "apikey: $SUPABASE_BACKUP_KEY" "$SUPABASE_URL/storage/v1/bucket" ||
   wrong+=("BACKUP_SUPABASE_KEY must be a secret key of this project, starting with sb_secret_")
 store s3api list-objects-v2 --bucket "$COPY_BUCKET" --max-items 1 >/dev/null 2>&1 ||
   wrong+=("BACKUP_R2_ACCESS_KEY_ID and BACKUP_R2_SECRET_ACCESS_KEY must be one key that can read and write the bucket")

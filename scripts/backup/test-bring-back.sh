@@ -13,6 +13,7 @@ db=postgresql://postgres:postgres@localhost:54322/postgres
 admin=${db/postgres:postgres/supabase_admin:postgres}
 node "$here/fake-clouds.mjs" "$port" "$work/store" "$api" "$SERVICE_ROLE_KEY" >"$work/fake.log" 2>&1 & fake=$!
 trap 'kill $fake; rm -rf "$work"; "$stack/up.sh" down' EXIT
+until curl -s -o /dev/null "http://127.0.0.1:$port/copies"; do sleep 0.1; done
 fail() { echo "TEST FAILED: $1" >&2; exit 1; }
 sql() { psql "$db" -X -qAt -v ON_ERROR_STOP=1 "$@"; }
 as_staff() { curl -fsS -H "apikey: $SERVICE_ROLE_KEY" -H "Authorization: Bearer $SERVICE_ROLE_KEY" "$@"; }

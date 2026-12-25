@@ -9,6 +9,7 @@ work=$(mktemp -d)
 port=${FAKE_PORT:-8099}
 node "$here/fake-clouds.mjs" "$port" "$work/store" & fake=$!
 trap 'kill $fake; rm -rf "$work"' EXIT
+until curl -s -o /dev/null "http://127.0.0.1:$port/copies"; do sleep 0.1; done
 fail() { echo "TEST FAILED: $1" >&2; exit 1; }
 url() { echo "postgresql://${PGUSER}:${PGPASSWORD:-x}@/$1?host=${PGHOST}&port=${PGPORT:-5432}"; }
 fresh() { psql -q -d postgres -c "drop database if exists $1 with (force)" -c "create database $1" 2>/dev/null; }
