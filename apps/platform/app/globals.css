@@ -8,6 +8,12 @@
 @plugin "tailwindcss-animate";
 
 @custom-variant dark (&:is(.dark *));
+/* A short window: a small laptop (1366x768 leaves about 625px for the page). */
+@custom-variant short {
+  @media (max-height: 799px) {
+    @slot;
+  }
+}
 
 /* Performance: Inform browser to optimize font rendering */
 body {
@@ -136,6 +142,10 @@ body {
    guide's light (44) and card (46), or the toolbar pokes through the dim and
    hides the card. Sidebar, menus and dialogs stay at 50 and above. */
 :root { --z-page-sticky: 41; }
+/* The header while its search window is open: over the page's sticky toolbars
+   and the setup guide's card (46, 47), which lay on top of the window; still
+   under the sidebar, menus and dialogs. */
+:root { --z-header-search: 48; }
 
 .app-header {
   position: sticky;
@@ -158,9 +168,18 @@ body {
      bare `backdrop-filter` declaration from custom rules (the same reason the
      legacy `.sb-glass` blur silently no-ops), whereas the utility's
      `--tw-backdrop-*` variable composition survives. */
+  /* z-index: steps back only once the search window has faded out (.2s), so
+     a sticky toolbar does not pop through the window while it closes. */
   transition: transform .28s cubic-bezier(.22, 1, .36, 1),
-              box-shadow .2s ease, background-color .2s ease;
+              box-shadow .2s ease, background-color .2s ease,
+              z-index 0s linear .2s;
   will-change: transform;
+}
+/* Back in place at once when the page had hidden it by scrolling: at a letter typed
+   into a bar still sliding in, the browser would scroll the whole page up to it. */
+.app-header[data-search-open] {
+  z-index: var(--z-header-search);
+  transition: none;
 }
 /* No backdrop-filter support → solid token surface (never see-through-broken). */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {

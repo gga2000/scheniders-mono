@@ -12938,9 +12938,12 @@ export type Database = {
         Args: { p_id: string }
         Returns: Json
       }
+      win_back_allow_again: { Args: { p_phone: string }; Returns: boolean }
       win_back_allowed: { Args: { p_tenant: string }; Returns: undefined }
+      win_back_contacts: { Args: { p_search?: string }; Returns: Json }
       win_back_mark: { Args: { p_action: string; p_phone: string }; Returns: Json }
       win_back_save_message: { Args: { p_message: string }; Returns: undefined }
+      win_back_stopped: { Args: { p_phones: string[] }; Returns: string[] }
       win_back_today: { Args: never; Returns: Json }
       win_back_undo: { Args: { p_phone: string }; Returns: boolean }
     }

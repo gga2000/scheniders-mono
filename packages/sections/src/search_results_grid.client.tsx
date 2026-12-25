@@ -30,9 +30,9 @@ import { formatCount } from "./helpers/format";
 import { resolveTenantWhatsapp, whatsappDigits } from "./helpers/whatsapp";
 import type { SectionRenderContext } from "./_types";
 import type { Product } from "./types";
-import { filterByQuery, nearMatches } from "./helpers/product-search";
+import { filterByQuery } from "./helpers/product-search";
 import type { Props } from "./search_results_grid";
-import { SearchWish } from "./search_results_grid/search-wish";
+import { SearchWish } from "./helpers/search-wish.client";
 import { withCurrentSearchCopy } from "./search_results_grid.copy";
 
 const STRINGS = {
@@ -206,17 +206,16 @@ export function SearchResultsGridRender({
   // Nothing in this shop by that name: offer what is close, and take the
   // request, instead of ending there.
   if (results.length === 0 && query && findingSettings(ctx.tenant.store_config_v2?.commerce).wishes) {
-    const buyable = ctx.products.filter((p) => isBookableService(p) || isBuyable(p));
     return (
       <Section density="dense">
         <h1 className="sr-only">{heading}</h1>
         {searchForm}
         <SearchWish
-          key={query}
           query={query}
+          products={ctx.products}
           emptyMessage={emptyMessage}
+          messageField="empty_state_message_i18n"
           searchedFor={resolveI18n(STRINGS.searchedFor, locale)}
-          near={nearMatches(buyable, query, 3, locale)}
           allProducts={{ href: `${base}/products`, label: resolveI18n(STRINGS.allProducts, locale) }}
           whatsapp={phone ? { href: `https://wa.me/${whatsappDigits(phone)}`, label: resolveI18n(STRINGS.askUs, locale) } : null}
           tenantId={ctx.tenant.id}

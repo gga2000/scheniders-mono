@@ -123,7 +123,7 @@ const SHEET = `
 
 const GRID = `
 section:has(>.t1o-box){padding-inline:0}
-.t1o-box>[data-catalog-grid]>:first-child:not(.t1o-grid),.t1o-box [data-catalog-grid]>:first-child:not(.t1o-grid){padding-inline:1rem}
+.t1o-box [data-catalog-grid]>:not(.t1o-grid){padding-inline:1rem}
 .t1o-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:13.6vw;grid-auto-flow:dense}
 .t1o-grid>*{grid-row:span 5}
 .t1o-card{display:flex;flex-direction:column;min-width:0;height:100%}
