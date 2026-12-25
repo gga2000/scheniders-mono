@@ -44,6 +44,24 @@ function visibleBox(el: Element, of: string): TargetBox | null {
     return { top: r.top, left: r.left, width: r.width, height: r.height, of };
 }
 
+/**
+ * True when part of the element is outside the window, or cut off by a list
+ * it scrolls in. The sidebar's list ends above its account box: «المتجر» sat
+ * under that box, inside the window, so the light pointed at nothing and the
+ * merchant could not find the page (new-shop walk, 24 Dec).
+ */
+function cutOff(el: Element, box: TargetBox): boolean {
+    const bottom = box.top + box.height;
+    if (box.top < 0 || bottom > window.innerHeight) return true;
+    for (let parent = el.parentElement; parent; parent = parent.parentElement) {
+        const { overflowY } = getComputedStyle(parent);
+        if (overflowY !== "auto" && overflowY !== "scroll") continue;
+        const frame = parent.getBoundingClientRect();
+        if (box.top < frame.top || bottom > frame.bottom) return true;
+    }
+    return false;
+}
+
 /** Joins selectors into one stable key, so a list made fresh each render doesn't restart the loop. */
 const KEY_SEPARATOR = "\n";
 
@@ -73,8 +91,7 @@ export function useFirstTargetBox(selectors: readonly string[] | null): TargetHi
                 next = { box, index };
                 if (!scrolled.has(index)) {
                     scrolled.add(index);
-                    const offscreen = box.top < 0 || box.top + box.height > window.innerHeight;
-                    if (offscreen) el.scrollIntoView({ block: "center", behavior: "smooth" });
+                    if (cutOff(el, box)) el.scrollIntoView({ block: "center", behavior: "smooth" });
                 }
                 break;
             }

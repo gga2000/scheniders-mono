@@ -15,13 +15,14 @@ const end = "2026-12-13T09:00:00+00:00";
 const at = (hoursBeforeEnd: number) => Date.parse(end) - hoursBeforeEnd * HOUR;
 
 describe("trialClock", () => {
-    it("rounds the days left up and keeps the trial at 7 days", () => {
+    it("counts calendar days left and keeps the trial at 7 days", () => {
         // 5 days and 2 hours in, 1 day and 22 hours left.
         expect(trialClock({ trial_ends_at: end, elapsed_days: 5 + 2 / 24 }, at(46))).toEqual({ left: 2, total: 7 });
     });
 
-    it("says 1 day left on the last day", () => {
-        expect(trialClock({ trial_ends_at: end, elapsed_days: 6.5 }, at(12))).toEqual({ left: 1, total: 7 });
+    it("says 1 the evening before, and 0 (ends today) on the last day", () => {
+        expect(trialClock({ trial_ends_at: end, elapsed_days: 6.4 }, at(14))).toEqual({ left: 1, total: 7 });
+        expect(trialClock({ trial_ends_at: end, elapsed_days: 6.8 }, at(4))).toEqual({ left: 0, total: 7 });
     });
 
     it("says 0 left once the end has passed, never a negative day", () => {

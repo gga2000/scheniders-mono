@@ -40,7 +40,7 @@ function EditProductContent() {
 
     if (!product && (error || detailsFailed)) {
         return (
-            <div className="min-h-screen bg-[var(--background)] flex items-center justify-center">
+            <div className="bidi-text min-h-screen bg-[var(--background)] flex items-center justify-center">
                 <div className="text-center">
                     <h2 className="text-xl font-bold text-foreground mb-2">{t("products.editor.loadFailed")}</h2>
                     <p className="text-muted mb-4">{t("products.editor.loadFailedHint")}</p>
@@ -57,7 +57,7 @@ function EditProductContent() {
 
     if (!product) {
         return (
-            <div className="min-h-screen bg-[var(--background)] flex items-center justify-center">
+            <div className="bidi-text min-h-screen bg-[var(--background)] flex items-center justify-center">
                 <div className="text-center">
                     <h2 className="text-xl font-bold text-foreground mb-2">{t("products.editor.notFound")}</h2>
                     <p className="text-muted mb-4">{t("products.editor.notFoundHint")}</p>
