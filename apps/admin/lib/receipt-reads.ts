@@ -76,6 +76,11 @@ export function photoState(
   return nowMs - Date.parse(sentAt) < READ_SOON_MS ? "reading" : "failed";
 }
 
+/** A waiting receipt's photo is being read right now: its answer is seconds away. */
+export function anyBeingRead(reads: ReceiptReads | undefined, waiting: { id: string; created_at: string }[], nowMs: number): boolean {
+  return waiting.some((row) => photoState(reads, reads?.reads.find((read) => read.id === row.id), row.created_at, nowMs) === "reading");
+}
+
 /** The second look: it is fine, or the money goes back with a reason the shop reads. */
 export const secondLookSchema = z.discriminatedUnion("ok", [
   z.object({ ok: z.literal(true) }),

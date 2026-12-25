@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import { Check } from "lucide-react";
 import { useAdminAuth } from "@/hooks/use-admin-auth";
 import { useReceiptsQueue } from "@/hooks/use-receipts-queue";
@@ -38,9 +39,14 @@ export function ReceiptsTab() {
   const canAddMore = role ? hasPermission(role, "top_up_wallet") : false;
   const now = useLiveTick(30_000);
   const pageRead = useReceiptsQueue();
-  const reads = useReceiptReads(canDecide);
-  const readOf = new Map(reads.data?.reads.map((read) => [read.id, read]));
   const { data, error, isLoading, isError, isFetching, refetch } = pageRead;
+  const reads = useReceiptReads(canDecide, data);
+  const readOf = new Map(reads.data?.reads.map((read) => [read.id, read]));
+  // A number the reader just saved is on the receipt already, with every other receipt that carries it: read the queue again now, not in a minute.
+  const queueBehind = data?.some((row) => row.transfer_no === null && Boolean(readOf.get(row.id)?.transfer_no)) ?? false;
+  useEffect(() => {
+    if (queueBehind) void refetch();
+  }, [queueBehind, refetch]);
   const looks = secondLooks(reads.data);
   const receipts = data && deskReceipts(data, looks);
   const desk = useOpenReceipt(receipts);

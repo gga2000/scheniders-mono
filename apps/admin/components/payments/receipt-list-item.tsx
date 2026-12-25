@@ -44,7 +44,7 @@ export function ReceiptListItem({ row, open, myId, now, onOpen }: ReceiptListIte
       <span className="flex flex-wrap gap-1.5 empty:hidden">
         {repeat && (
           <ToneChip tone={repeat === "credited" ? "red" : "amber"} icon={AlertTriangle} className={MARK}>
-            {repeat === "credited" ? t("Already added", "انضاف من قبل") : t("Repeat", "مكرر")}
+            {repeat === "credited" ? t("Used before", "مستعمل من قبل") : t("Repeat", "مكرر")}
           </ToneChip>
         )}
         {row.asked && (

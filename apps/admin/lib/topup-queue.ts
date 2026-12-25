@@ -293,6 +293,24 @@ export const TRANSFER_NO_TYPED_MAX = 80;
  */
 export const transferNoSchema = z.object({ transfer_no: z.string().max(TRANSFER_NO_TYPED_MAX) });
 
+/** What the database refuses about a transfer number: the route answers with `words`, and an Arabic page says `ar`. */
+export const TRANSFER_NO_REFUSALS: Record<string, { status: number; words: string; ar: string }> = {
+  bad_number: { status: 400, words: "A transfer number is 4 to 40 letters and digits", ar: "رقم التحويل من 4 إلى 40 حرف ورقم." },
+  repeat_needs_super_admin: {
+    status: 403,
+    words: "This number is on a receipt that was already added. Only a super admin can change it.",
+    ar: "هالرقم على وصل انضاف من قبل. بس السوبر أدمن يكدر يغيره.",
+  },
+  already_decided: { status: 409, words: "This receipt was already decided.", ar: "هذا الوصل انحسم من قبل." },
+  not_found: { status: 404, words: "Receipt not found", ar: "ما لكينا هذا الوصل." },
+};
+
+/** The route's words for a transfer number it did not save, in the page's language. */
+export function transferRefusalWords(words: string, lang: ConsoleLang): string {
+  const known = Object.values(TRANSFER_NO_REFUSALS).find((refusal) => refusal.words === words);
+  return lang === "ar" && known ? known.ar : words;
+}
+
 const OUTCOME_WORDS: Record<NonNullable<TransferRepeat["outcome"]>, string> = { approved: "approved", rejected: "refused" };
 
 /**
@@ -327,7 +345,7 @@ export function transferRepeatLines(
       const shop = other.business_name ?? "متجر";
       const shopNo = other.display_id ? ` ${KEEP_HASH}#${other.display_id}` : "";
       const state = other.outcome ? states[other.outcome] : "ينتظر";
-      const after = `، ${formatDay(other.created_at, now, "ar")}، ${state}${other.same_shop ? "" : ". شوفه قبل لا تضيف فلوس."}`;
+      const after = `، ${formatDay(other.created_at, now, "ar")}، ${state}${other.same_shop ? "" : ". شوفه قبل ما تضيف فلوس."}`;
       return { otherShop: !other.same_shop, intro, shop, shopNo, after, text: `${intro}${shop}${shopNo}${after}` };
     });
   }

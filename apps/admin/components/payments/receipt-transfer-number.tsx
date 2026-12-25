@@ -1,30 +1,14 @@
 "use client";
 
-import { useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useRef } from "react";
 import { AlertTriangle, Loader2 } from "lucide-react";
-import { z } from "zod";
 import { cn } from "@/lib/utils";
-import { failureOf, sendJson } from "@/lib/send-json";
-import {
-  notCredited,
-  TOPUP_QUEUE_KEY,
-  TRANSFER_NO_TYPED_MAX,
-  transferRepeatLines,
-  transferRepeatSchema,
-  type TopupQueueItem,
-} from "@/lib/topup-queue";
-import { useTopupRowPatch } from "@/hooks/use-topup-row-patch";
+import { notCredited, TRANSFER_NO_TYPED_MAX, transferRepeatLines, type TopupQueueItem } from "@/lib/topup-queue";
+import type { TransferNumber } from "@/hooks/use-transfer-number";
 import { useConsoleLang, useT } from "@/lib/console-lang";
-import { FIELD, MAIN_BUTTON } from "@/components/shared/kit";
+import { FIELD, QUIET_BUTTON } from "@/components/shared/kit";
 
 const HEADING = "block text-xs font-semibold text-foreground/70";
-
-const savedSchema = z.object({ transfer_no: z.string().nullable(), repeats: z.array(transferRepeatSchema) });
-
-/** Saving the same number again changes nothing, so a lost answer may just be pressed again. */
-const SAVE_UNSURE = "No answer came back, so the number may have been saved. Pressing again is safe.";
-const SAVE_UNSURE_AR = "ما رجع جواب، فيمكن الرقم انحفظ. اضغط مرة ثانية، ماكو ضرر.";
 
 /**
  * The transfer number staff read off the receipt (money desk q5), typed once.
@@ -32,35 +16,15 @@ const SAVE_UNSURE_AR = "ما رجع جواب، فيمكن الرقم انحفظ.
  * on another receipt gets a warning line, a stronger one when that receipt is
  * another shop's.
  */
-export function ReceiptTransferNumber({ row, canWrite, now }: { row: TopupQueueItem; canWrite: boolean; now: number }) {
+export function ReceiptTransferNumber({ row, transfer, canWrite, now }: { row: TopupQueueItem; transfer: TransferNumber; canWrite: boolean; now: number }) {
   const t = useT();
   const lang = useConsoleLang();
-  const unsure = t(SAVE_UNSURE, SAVE_UNSURE_AR);
-  const queryClient = useQueryClient();
-  const patchRow = useTopupRowPatch();
-  // Null until someone types, so a number saved meanwhile (a colleague's, or the reader's) shows by itself.
-  const [typed, setTyped] = useState<string | null>(null);
-  const number = typed ?? row.transfer_no ?? "";
-  const save = useMutation({
-    mutationFn: async (transferNo: string) => {
-      const answer = await sendJson(
-        `/api/wallet-topup-requests/${row.id}/transfer-number`,
-        { transfer_no: transferNo },
-        "POST",
-        unsure,
-      );
-      if (!answer.ok) throw failureOf(answer.status, answer.data, t("Could not save the transfer number.", "ما كدرنا نحفظ رقم التحويل."), unsure);
-      return savedSchema.parse(answer.data);
-    },
-    onSuccess: (saved) => {
-      setTyped(null);
-      patchRow(row.id, () => ({ transfer_no: saved.transfer_no, transfer_no_repeats: saved.repeats }));
-    },
-    onSettled: () => {
-      void queryClient.invalidateQueries({ queryKey: TOPUP_QUEUE_KEY });
-    },
-  });
-  const unchanged = number.trim() === (row.transfer_no ?? "");
+  const { number, unsaved, saving, error } = transfer;
+  const box = useRef<HTMLInputElement>(null);
+  // The press that failed may have been on Add, further down: back to what has to change.
+  useEffect(() => {
+    if (error) box.current?.focus();
+  }, [error]);
   const repeats = transferRepeatLines(canWrite ? notCredited(row.transfer_no_repeats) : row.transfer_no_repeats, new Date(now), lang);
   const inputId = `transfer-${row.id}`;
 
@@ -76,23 +40,21 @@ export function ReceiptTransferNumber({ row, canWrite, now }: { row: TopupQueueI
       {canWrite ? (
         <div className="flex items-center gap-1.5">
           <input
+            ref={box}
             id={inputId}
             value={number}
-            onChange={(e) => setTyped(e.target.value)}
+            onChange={(e) => transfer.type(e.target.value)}
             maxLength={TRANSFER_NO_TYPED_MAX}
             autoComplete="off"
             spellCheck={false}
             placeholder={t("From the receipt", "من الوصل")}
-            className={cn(FIELD, "h-10 min-w-0 flex-1 px-3 text-sm font-semibold tabular-nums placeholder:font-normal")}
+            aria-invalid={error !== null}
+            aria-describedby={error ? `${inputId}-error` : undefined}
+            className={cn(FIELD, "h-10 min-w-0 flex-1 px-3 text-sm font-semibold tabular-nums placeholder:font-normal", error && "border-[var(--ink-red)] focus:border-[var(--ink-red)]")}
           />
-          <button
-            type="button"
-            onClick={() => save.mutate(number.trim())}
-            disabled={unchanged || save.isPending}
-            aria-busy={save.isPending}
-            className={cn(MAIN_BUTTON, "shrink-0")}
-          >
-            {save.isPending && <Loader2 className="h-4 w-4 motion-safe:animate-spin" />}
+          {/* The quiet one: Add saves a typed number too. */}
+          <button type="button" onClick={() => transfer.save()} disabled={!unsaved || saving} aria-busy={saving} className={cn(QUIET_BUTTON, "shrink-0")}>
+            {saving && <Loader2 className="h-4 w-4 motion-safe:animate-spin" />}
             {t("Save", "احفظ")}
           </button>
         </div>
@@ -101,7 +63,11 @@ export function ReceiptTransferNumber({ row, canWrite, now }: { row: TopupQueueI
           {row.transfer_no ?? t("None yet", "ماكو بعد")}
         </p>
       )}
-      {save.isError && <p className="text-xs text-[var(--ink-red)]">{save.error.message}</p>}
+      {error && (
+        <p id={`${inputId}-error`} role="alert" className="text-xs text-[var(--ink-red)]">
+          {error}
+        </p>
+      )}
       {repeats.map((line) => (
         <p
           key={line.text}

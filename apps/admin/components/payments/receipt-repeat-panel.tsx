@@ -17,7 +17,7 @@ export function ReceiptRepeatPanel({ repeats, canOverride, now }: { repeats: rea
     <div className="space-y-1 rounded-xl bg-red-500/10 px-3 py-2.5 text-[13px] text-[var(--ink-red)]" data-testid="payment-repeat">
       <p className="flex items-center gap-1.5 text-sm font-semibold">
         <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden />
-        {t("Already added", "انضاف من قبل")}
+        {t("Used before", "مستعمل من قبل")}
       </p>
       {repeatLines(repeats, new Date(now), lang).map((line) => (
         <p key={line.id}>

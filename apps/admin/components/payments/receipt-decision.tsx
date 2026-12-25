@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type MouseEvent } from "react";
+import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Check, Loader2, X } from "lucide-react";
 import { toast } from "sonner";
@@ -9,13 +9,17 @@ import { DARK_FILL, DEAD_BUTTON } from "@/components/shared/kit";
 import { MoneyBox } from "@/components/shared/money-box";
 import { StaffReasonInput } from "@/components/shared/staff-reason-input";
 import { isStaffReason } from "@/lib/billing-lock-tools";
+import type { TransferNumber } from "@/hooks/use-transfer-number";
 import { failureOf, sendJson } from "@/lib/send-json";
+import { RECEIPT_BUTTON, RECEIPT_PLAIN, ReceiptConfirm } from "@/components/payments/receipt-confirm";
 import { ReceiptGone } from "@/components/payments/receipt-gone";
 import { ReceiptRepeatPanel } from "@/components/payments/receipt-repeat-panel";
 import { useConsoleLang, useT } from "@/lib/console-lang";
 import { typedAmount } from "@/lib/read-amount";
+import type { ReceiptRead } from "@/lib/receipt-reads";
 import { cn } from "@/lib/utils";
 import {
+  METHOD_NAME,
   REJECT_REASON_MAX,
   REPEAT_REFUSAL_AR,
   TOPUP_QUEUE_KEY,
@@ -38,6 +42,10 @@ class RepeatReceiptError extends Error {
 
 interface ReceiptDecisionProps {
   row: TopupQueueItem;
+  /** What its number box holds: a number typed and not saved is saved, so checked, before money is added. */
+  transfer: TransferNumber;
+  /** Where the reader is with the photo, null while it is off. */
+  photo: ReceiptRead["state"] | null;
   canDecide: boolean;
   canAddMore: boolean;
   /** The page's live tick. */
@@ -54,15 +62,8 @@ interface ReceiptDecisionProps {
   onLeave: () => void;
 }
 
-const FIELD_BUTTON = "inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl px-4 text-[14px] font-semibold transition-colors";
-const PLAIN = "border border-[var(--card-border)] hover:bg-foreground/5 disabled:opacity-50";
-const BACK = cn(FIELD_BUTTON, PLAIN);
-const DARK = cn(FIELD_BUTTON, DARK_FILL, DEAD_BUTTON);
-
-/** The first press of a double press only: the second landed on a button that had just taken its place. */
-const once = (act: () => void) => (event: MouseEvent) => {
-  if (event.detail <= 1) act();
-};
+const BACK = cn(RECEIPT_BUTTON, RECEIPT_PLAIN);
+const DARK = cn(RECEIPT_BUTTON, DARK_FILL, DEAD_BUTTON);
 
 /**
  * Approve what arrived, or refuse with a reason the shop reads.
@@ -72,7 +73,7 @@ const once = (act: () => void) => (event: MouseEvent) => {
  * reason (the database checks admin_users too); for everyone else refusing it
  * is the one button.
  */
-export function ReceiptDecision({ row, canDecide, canAddMore, now, shown, resting, gone, onDecided, onLeave }: ReceiptDecisionProps) {
+export function ReceiptDecision({ row, transfer, photo, canDecide, canAddMore, now, shown, resting, gone, onDecided, onLeave }: ReceiptDecisionProps) {
   const t = useT();
   const lang = useConsoleLang();
   const queryClient = useQueryClient();
@@ -134,55 +135,23 @@ export function ReceiptDecision({ row, canDecide, canAddMore, now, shown, restin
   // What the list knows stands above the photo's facts already; what only the database found, when staff pressed Add, is said here.
   const known = creditedRepeatsOf(row).length > 0;
   const repeated = known || foundByServer !== null;
-  const overrideOk = isStaffReason(overrideReason) && overrideReason.trim().length <= REJECT_REASON_MAX;
+  // Used before, and this login may not add it again. Found while the last question is open, too: that closes.
+  const refuseOnly = repeated && !canAddMore;
 
-  if (confirming) {
-    const approve = confirming === "approve";
+  if (confirming === "refuse" || (confirming === "approve" && !refuseOnly)) {
     return (
-      <div className="space-y-2.5" data-testid="payment-confirm">
-        <p className="text-sm font-semibold text-foreground">
-          {approve
-            ? t(
-                `Add ${formatIQD(amount)} to ${shop}'s wallet?`,
-                `نضيف ${formatIQD(amount)} لمحفظة ${shop}؟`,
-              )
-            : t("Refuse this receipt?", "نرفض هذا الوصل؟")}
-        </p>
-        {!approve && <p className="name-dir break-words text-[13px] text-foreground/70">{t("The shop will read:", "المتجر راح يقرا:")} “{reason.trim()}”</p>}
-        {approve && repeated && (
-          <div className="flex flex-col gap-1.5">
-            <p className="text-xs text-[var(--ink-red)]">
-              {t(
-                "It was already added. Say why it is added again; this goes in the staff log.",
-                "هذا انضاف من قبل. كول ليش ينضاف مرة ثانية؛ هذا يروح لسجل الموظفين.",
-              )}
-            </p>
-            <StaffReasonInput value={overrideReason} onChange={setOverrideReason} placeholder={t("Why add it again?", "ليش تضيفه مرة ثانية؟")} />
-          </div>
-        )}
-        <div className="flex gap-2">
-          <button type="button" disabled={decide.isPending} onClick={() => setConfirming(null)} className={BACK}>
-            {t("Back", "رجوع")}
-          </button>
-          <button
-            type="button"
-            disabled={decide.isPending || (approve && repeated && !overrideOk)}
-            onClick={once(() =>
-              decide.mutate(
-                approve
-                  ? { approve: true, amount, ...(repeated ? { override_reason: overrideReason.trim() } : {}) }
-                  : { approve: false, reason: reason.trim() },
-              ),
-            )}
-            aria-busy={decide.isPending}
-            className={cn(FIELD_BUTTON, "flex-1 text-white", DEAD_BUTTON, approve ? "bg-emerald-700 hover:bg-emerald-800" : "bg-rose-700 hover:bg-rose-800")}
-          >
-            {decide.isPending && <Loader2 className="h-3.5 w-3.5 motion-safe:animate-spin" />}
-            {approve ? t("Yes, add it", "إي، ضيفه") : t("Yes, refuse", "إي، ارفض")}
-          </button>
-        </div>
-        {decide.isError && <p className="text-xs text-[var(--ink-red)]">{decide.error.message}</p>}
-      </div>
+      <ReceiptConfirm
+        decision={confirming === "approve" ? { approve: true, amount } : { approve: false, reason: reason.trim() }}
+        shop={shop}
+        repeated={repeated}
+        why={overrideReason}
+        onWhy={setOverrideReason}
+        noNumber={transfer.number.trim() === ""}
+        saving={decide.isPending}
+        error={decide.error?.message ?? null}
+        onBack={() => setConfirming(null)}
+        onYes={(decision) => decide.mutate(decision)}
+      />
     );
   }
 
@@ -198,7 +167,7 @@ export function ReceiptDecision({ row, canDecide, canAddMore, now, shown, restin
             type="button"
             disabled={!reasonOk}
             onClick={() => setConfirming("refuse")}
-            className={cn(FIELD_BUTTON, "flex-1 bg-rose-700 text-white hover:bg-rose-800", DEAD_BUTTON)}
+            className={cn(RECEIPT_BUTTON, "flex-1 bg-rose-700 text-white hover:bg-rose-800", DEAD_BUTTON)}
           >
             <X className="h-4 w-4" />
             {t("Refuse", "ارفض")}
@@ -215,8 +184,7 @@ export function ReceiptDecision({ row, canDecide, canAddMore, now, shown, restin
   };
   const found = foundByServer && !known && <ReceiptRepeatPanel repeats={foundByServer.repeats} canOverride={canAddMore} now={now} />;
 
-  // Used before, and this login may not add it again: refusing is all there is to do.
-  if (repeated && !canAddMore) {
+  if (refuseOnly) {
     return (
       <div className="space-y-2.5">
         {found}
@@ -228,9 +196,30 @@ export function ReceiptDecision({ row, canDecide, canAddMore, now, shown, restin
     );
   }
 
+  // Nothing read and nothing typed: the number is on its way, and it is what tells a transfer used before. Typing it lifts the wait.
+  const reading = photo === "reading" && transfer.number.trim() === "";
+  const canAdd = amountOk && !overAsked && !reading;
+  const busy = resting || transfer.saving;
+  const add = () => {
+    const ask = () => setConfirming("approve");
+    if (transfer.unsaved) transfer.save(ask);
+    else ask();
+  };
+  const addWords = () => {
+    if (reading) return t("Wait, reading the photo", "استنى، دا نقرا الصورة");
+    if (!amountOk) return t("Add", "ضيف");
+    return repeated ? t("Add it anyway", "ضيفه رغم هذا") : t(`Add ${formatIQD(amount)}`, `ضيف ${formatIQD(amount)}`);
+  };
+
   return (
     <div className="space-y-2.5">
       {found}
+      {/* Five green checks say the photo is right, not that the money came. */}
+      {photo && (
+        <p className="name-dir text-sm font-semibold text-foreground">
+          {t(`Open ${METHOD_NAME[row.method]}. Is this transfer there?`, `افتح ${METHOD_NAME[row.method]}. التحويل موجود بيه؟`)}
+        </p>
+      )}
       <label className="block text-xs font-semibold text-foreground/70" htmlFor={box}>
         {t("Amount that arrived", "المبلغ اللي وصل")}
       </label>
@@ -259,21 +248,21 @@ export function ReceiptDecision({ row, canDecide, canAddMore, now, shown, restin
           disabled={resting}
           aria-busy={resting}
           onClick={refuse}
-          className={repeated ? cn(DARK, "flex-1") : cn(FIELD_BUTTON, "border border-[var(--card-border)] text-[var(--ink-red)] hover:bg-red-500/10")}
+          className={repeated ? cn(DARK, "flex-1") : cn(RECEIPT_BUTTON, "border border-[var(--card-border)] text-[var(--ink-red)] hover:bg-red-500/10")}
         >
           <X className="h-4 w-4" />
           {t("Refuse", "ارفض")}
         </button>
         <button
           type="button"
-          disabled={resting || !amountOk || overAsked}
-          aria-busy={resting && amountOk && !overAsked}
-          onClick={() => setConfirming("approve")}
-          className={cn(repeated ? cn(FIELD_BUTTON, PLAIN) : DARK, "flex-1")}
+          disabled={busy || !canAdd}
+          aria-busy={busy && canAdd}
+          onClick={add}
+          className={cn(repeated ? BACK : DARK, "flex-1")}
           data-testid="payment-approve"
         >
-          <Check className="h-4 w-4" />
-          {!amountOk ? t("Add", "ضيف") : repeated ? t("Add it anyway", "ضيفه رغم هذا") : t(`Add ${formatIQD(amount)}`, `ضيف ${formatIQD(amount)}`)}
+          {transfer.saving ? <Loader2 className="h-4 w-4 motion-safe:animate-spin" /> : !reading && <Check className="h-4 w-4" />}
+          {addWords()}
         </button>
       </div>
     </div>

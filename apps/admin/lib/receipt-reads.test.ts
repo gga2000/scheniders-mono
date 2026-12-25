@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { photoState, type ReceiptRead } from "./receipt-reads";
+import { anyBeingRead, photoState, type ReceiptRead, type ReceiptReads } from "./receipt-reads";
 
 const SENT = "2026-11-29T07:00:00Z";
 const later = (minutes: number) => Date.parse(SENT) + minutes * 60_000;
@@ -23,5 +23,22 @@ describe("photoState", () => {
     expect(photoState({ mode: "off", has_key: true }, read({}), SENT, later(60))).toBe("read");
     expect(photoState(on, read({ state: "reading" }), SENT, later(60))).toBe("reading");
     expect(photoState(on, read({ checks: null }), SENT, later(60))).toBe("failed");
+  });
+});
+
+describe("anyBeingRead", () => {
+  const reads = (rows: ReceiptRead[], mode: ReceiptReads["mode"] = "read"): ReceiptReads => ({ mode, by: "Ali", full: false, has_key: true, reads: rows });
+  const waiting = [{ id: "a", created_at: SENT }, { id: "b", created_at: SENT }];
+
+  it("is true until every waiting photo was read, or given up on", () => {
+    expect(anyBeingRead(reads([read({ id: "a" })]), waiting, later(1))).toBe(true);
+    expect(anyBeingRead(reads([read({ id: "a" }), read({ id: "b" })]), waiting, later(1))).toBe(false);
+    expect(anyBeingRead(reads([read({ id: "a" })]), waiting, later(4))).toBe(false);
+  });
+
+  it("is false with the reader off, before the first answer, and with nobody waiting", () => {
+    expect(anyBeingRead(reads([], "off"), waiting, later(1))).toBe(false);
+    expect(anyBeingRead(undefined, waiting, later(1))).toBe(false);
+    expect(anyBeingRead(reads([]), [], later(1))).toBe(false);
   });
 });

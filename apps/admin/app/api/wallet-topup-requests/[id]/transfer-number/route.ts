@@ -4,7 +4,7 @@ import { createAdminClient } from "@/lib/admin-supabase";
 import { requireAdminPermission } from "@/lib/api-auth";
 import { notAnId } from "@/lib/route-id";
 import { staleTabWords } from "@/lib/saved-once";
-import { transferNoSchema, transferRepeatSchema } from "@/lib/topup-queue";
+import { TRANSFER_NO_REFUSALS, transferNoSchema, transferRepeatSchema } from "@/lib/topup-queue";
 
 const resultSchema = z.object({
   success: z.boolean(),
@@ -49,19 +49,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     if (result.success) {
       return NextResponse.json({ ok: true, transfer_no: result.transfer_no ?? null, repeats: result.repeats ?? [] });
     }
-    if (result.error === "bad_number") {
-      return NextResponse.json({ error: "A transfer number is 4 to 40 letters and digits" }, { status: 400 });
-    }
-    if (result.error === "repeat_needs_super_admin") {
-      return NextResponse.json(
-        { error: "This number is on a receipt that was already added. Only a super admin can change it." },
-        { status: 403 },
-      );
-    }
-    if (result.error === "already_decided") {
-      return NextResponse.json({ error: "This receipt was already decided." }, { status: 409 });
-    }
-    if (result.error === "not_found") return NextResponse.json({ error: "Receipt not found" }, { status: 404 });
+    const refusal = TRANSFER_NO_REFUSALS[result.error ?? ""];
+    if (refusal) return NextResponse.json({ error: refusal.words }, { status: refusal.status });
     return NextResponse.json({ error: result.error ?? "Could not save the transfer number" }, { status: 422 });
   } catch (error) {
     console.error("Receipt transfer number error:", error);

@@ -14,6 +14,7 @@ import { ReceiptTransferNumber } from "@/components/payments/receipt-transfer-nu
 import { ReceiptAskShop } from "@/components/payments/receipt-ask-shop";
 import { useConsoleLang, useT } from "@/lib/console-lang";
 import type { ReceiptRead } from "@/lib/receipt-reads";
+import { useTransferNumber } from "@/hooks/use-transfer-number";
 
 interface ReceiptRowProps {
   row: TopupQueueItem;
@@ -44,6 +45,7 @@ interface ReceiptRowProps {
 export function ReceiptRow({ row, canDecide, canAddMore, myId, now, photo, read, ...decision }: ReceiptRowProps) {
   const t = useT();
   const lang = useConsoleLang();
+  const transfer = useTransferNumber(row);
   const locked = lockedChip(row, lang);
   const warnings = topupWarnings(canDecide ? { ...row, same_file: notCredited(row.same_file) } : row, lang);
   const repeats = canDecide ? creditedRepeatsOf(row) : [];
@@ -66,7 +68,7 @@ export function ReceiptRow({ row, canDecide, canAddMore, myId, now, photo, read,
             <p className="flex flex-wrap items-baseline gap-x-2 text-[13px]">
               <bdi className="text-2xl font-bold tabular-nums text-foreground">{formatIQD(row.amount_iqd)}</bdi>
               <span className="name-dir text-foreground/70">
-                {t("by", "عن طريق")} {METHOD_NAME[row.method]} · {t("sent", "انرسل")} {formatWhen(row.created_at, new Date(now), lang)}
+                {t("with", "عن طريق")} {METHOD_NAME[row.method]} · {t("sent", "انرسل")} {formatWhen(row.created_at, new Date(now), lang)}
               </span>
             </p>
             {/* Each part keeps its amount and "IQD" on one line. */}
@@ -96,10 +98,10 @@ export function ReceiptRow({ row, canDecide, canAddMore, myId, now, photo, read,
           {repeats.length > 0 && <ReceiptRepeatPanel repeats={repeats} canOverride={canAddMore} now={now} />}
           {photo && <ReceiptReadFacts state={photo} read={read} />}
           <div className={part}>
-            <ReceiptTransferNumber row={row} canWrite={canDecide} now={now} />
+            <ReceiptTransferNumber row={row} transfer={transfer} canWrite={canDecide} now={now} />
           </div>
           <div className={part}>
-            <ReceiptDecision row={row} canDecide={canDecide} canAddMore={canAddMore} now={now} {...decision} />
+            <ReceiptDecision row={row} transfer={transfer} photo={photo} canDecide={canDecide} canAddMore={canAddMore} now={now} {...decision} />
           </div>
           {canDecide && (
             <div className={part}>

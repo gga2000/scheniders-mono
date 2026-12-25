@@ -62,7 +62,7 @@ export function ReceiptSecondLook({
             <p className="flex flex-wrap items-baseline gap-x-2 text-[13px]">
               <bdi className="text-2xl font-bold tabular-nums text-foreground">{amount}</bdi>
               <span className="name-dir text-foreground/70">
-                {t("by", "عن طريق")} {app}
+                {t("with", "عن طريق")} {app}
                 {read.credited_at && <> · {t("added automatically", "انضاف وحده")} {formatWhen(read.credited_at, new Date(now), lang)}</>}
               </span>
             </p>
@@ -93,7 +93,7 @@ export function ReceiptSecondLook({
             ) : (
               <div className="space-y-2.5">
                 <p className="name-dir text-sm font-semibold text-foreground">
-                  {t(`Open ${app}. Is this transfer there?`, `افتح ${app}. التحويل موجود بيه؟`)}
+                  {t(`Open ${app}. Is this transfer there, with the same amount?`, `افتح ${app}. التحويل موجود بيه، وبنفس المبلغ؟`)}
                 </p>
                 <div className="flex gap-2">
                   <button
@@ -102,7 +102,7 @@ export function ReceiptSecondLook({
                     onClick={() => setWrong(true)}
                     className={cn(BUTTON, "border border-[var(--card-border)] text-[var(--ink-red)] hover:bg-red-500/10")}
                   >
-                    {t("Something is wrong", "اكو شي غلط")}
+                    {t("No, take it back", "لا، اسحب الفلوس")}
                   </button>
                   <button
                     type="button"

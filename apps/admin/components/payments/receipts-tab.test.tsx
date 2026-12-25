@@ -256,6 +256,92 @@ describe("the transfer number", () => {
   });
 });
 
+describe("adding money with a number that was typed and not saved", () => {
+  const credited = {
+    id: OTHER_SHOP,
+    tenant_id: OTHER_SHOP,
+    display_id: 100012,
+    business_name: "Basra Shoes",
+    amount_iqd: 9000,
+    outcome: "approved",
+    created_at: "2026-11-27T09:00:00Z",
+    same_shop: false,
+  };
+  const saves = (repeats: unknown[]) => {
+    answers["transfer-number"] = () => {
+      queue = [{ ...ROW, transfer_no: "445566", transfer_no_repeats: repeats }];
+      return json({ ok: true, transfer_no: "445566", repeats });
+    };
+  };
+  const typeAndAdd = async (number: string) => {
+    drawTab();
+    fireEvent.change(await screen.findByLabelText("Transfer no."), { target: { value: number } });
+    fireEvent.click(screen.getByTestId("payment-approve"));
+  };
+
+  it("saves the number first, and only then asks for the last yes", async () => {
+    saves([]);
+    answers[ROW.id] = () => json({ ok: true });
+    const drawn = send.getMockImplementation();
+    let saved: () => void = () => {};
+    send.mockImplementation((url: string, init?: RequestInit) =>
+      url.endsWith("/transfer-number") ? new Promise<Response>((done) => (saved = () => done(drawn?.(url, init)))) : drawn?.(url, init),
+    );
+    await typeAndAdd("445 566");
+    // A second press while the number is on its way does nothing, and nothing is asked yet.
+    await waitFor(() => expect((screen.getByTestId("payment-approve") as HTMLButtonElement).disabled).toBe(true));
+    expect(screen.queryByTestId("payment-confirm")).toBeNull();
+    await act(async () => saved());
+    const confirm = within(await screen.findByTestId("payment-confirm"));
+    expect(posts("transfer-number")).toEqual([{ transfer_no: "445 566" }]);
+    expect(confirm.queryByTestId("payment-no-number")).toBeNull();
+    expect(posts(ROW.id)).toEqual([]);
+    fireEvent.click(confirm.getByRole("button", { name: "Yes, add it" }));
+    await waitFor(() => expect(posts(ROW.id)).toEqual([{ approve: true, amount: 9000 }]));
+    // Saved once: nothing was typed after it.
+    expect(posts("transfer-number")).toHaveLength(1);
+  });
+
+  it("finds a transfer that was added before, and leaves support only Refuse", async () => {
+    saves([credited]);
+    await typeAndAdd("445566");
+    expect((await screen.findByTestId("payment-repeat")).textContent).toContain("Same transfer number as the receipt from Basra Shoes #100012");
+    expect(screen.queryByTestId("payment-confirm")).toBeNull();
+    expect(screen.queryByTestId("payment-approve")).toBeNull();
+    expect(screen.getByRole("button", { name: "Refuse the receipt" })).toBeTruthy();
+  });
+
+  it("closes the last question when the number turns out to be used before while it is open", async () => {
+    drawTab();
+    fireEvent.click(await screen.findByTestId("payment-approve"));
+    expect(screen.getByRole("button", { name: "Yes, add it" })).toBeTruthy();
+    // A colleague saved the number, or the reader did.
+    queue = [{ ...ROW, transfer_no: "445566", transfer_no_repeats: [credited] }];
+    await readAgain();
+    expect(await screen.findByTestId("payment-repeat")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Yes, add it" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Refuse the receipt" })).toBeTruthy();
+  });
+
+  it("adds nothing when the number is refused, and goes back to its box", async () => {
+    answers["transfer-number"] = () => json({ error: "A transfer number is 4 to 40 letters and digits" }, 400);
+    await typeAndAdd("12");
+    expect((await screen.findByRole("alert")).textContent).toBe("A transfer number is 4 to 40 letters and digits");
+    const box = screen.getByLabelText("Transfer no.");
+    expect(document.activeElement).toBe(box);
+    expect(box.getAttribute("aria-invalid")).toBe("true");
+    expect(screen.queryByTestId("payment-confirm")).toBeNull();
+    expect((screen.getByTestId("payment-approve") as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it("says in the last question that no number was checked, and does not stop anyone", async () => {
+    drawTab();
+    fireEvent.click(await screen.findByTestId("payment-approve"));
+    expect(screen.getByTestId("payment-no-number").textContent).toBe("No transfer number, so we cannot tell if this transfer was used before.");
+    expect((screen.getByRole("button", { name: "Yes, add it" }) as HTMLButtonElement).disabled).toBe(false);
+  });
+});
+
 describe("a receipt already credited (MD-03, Ali's rule of 30 Nov)", () => {
   const credited = {
     id: OTHER_SHOP,
@@ -468,7 +554,7 @@ describe("a receipt that reads itself (admin app round 2)", () => {
     reads = { mode: "credit", by: "Ali", full: false, has_key: true, reads: [ADDED] };
     answers = { [ROW.id]: () => json({ success: true }) };
     drawTab();
-    fireEvent.click(await screen.findByRole("button", { name: "Something is wrong" }));
+    fireEvent.click(await screen.findByRole("button", { name: "No, take it back" }));
     const take = screen.getByRole("button", { name: "Take back 9,000 IQD" }) as HTMLButtonElement;
     expect(take.disabled).toBe(true);
     fireEvent.change(screen.getByLabelText("Reason"), { target: { value: "The money never arrived" } });
@@ -568,6 +654,47 @@ describe("a receipt that reads itself (admin app round 2)", () => {
     drawTab();
     await screen.findByTestId("payment-row");
     expect(screen.queryByTestId("receipt-not-read")).toBeNull();
+  });
+
+  it("waits for the photo before money is added, unless the number is typed by hand", async () => {
+    queue = [{ ...ROW, created_at: new Date().toISOString() }];
+    reads = { mode: "read", by: "Ali", full: false, has_key: true, reads: [] };
+    drawTab();
+    expect((await screen.findByTestId("receipt-not-read")).textContent).toContain("You can type the transfer number yourself.");
+    const add = () => screen.getByTestId("payment-approve") as HTMLButtonElement;
+    expect(add().textContent).toBe("Wait, reading the photo");
+    expect(add().disabled).toBe(true);
+    // Refusing waits for nothing.
+    expect((screen.getByRole("button", { name: "Refuse" }) as HTMLButtonElement).disabled).toBe(false);
+    fireEvent.change(screen.getByLabelText("Transfer no."), { target: { value: "445566" } });
+    expect(add().textContent).toBe("Add 9,000 IQD");
+    expect(add().disabled).toBe(false);
+  });
+
+  it("shows the number the reader saved at once, not a minute later", async () => {
+    const saved = { ...ROW, transfer_no: READ.transfer_no };
+    reads = { mode: "read", by: "Ali", full: false, has_key: true, reads: [READ] };
+    const drawn = send.getMockImplementation();
+    let queueReads = 0;
+    send.mockImplementation((url: string, init?: RequestInit) => {
+      if (url !== "/api/wallet-topup-requests") return drawn?.(url, init);
+      queueReads += 1;
+      return Promise.resolve(json({ requests: queueReads === 1 ? [ROW] : [saved] }));
+    });
+    drawTab();
+    await waitFor(() => expect((screen.getByLabelText("Transfer no.") as HTMLInputElement).value).toBe(READ.transfer_no));
+    expect(queueReads).toBe(2);
+  });
+
+  it("asks to look in the app itself while the reader is on: green checks are not money", async () => {
+    reads = { mode: "read", by: "Ali", full: false, has_key: true, reads: [READ] };
+    drawTab();
+    expect(await screen.findByText("Open Qi Card. Is this transfer there?")).toBeTruthy();
+    cleanup();
+    reads = { ...reads, mode: "off", reads: [] };
+    drawTab();
+    await screen.findByTestId("payment-row");
+    expect(screen.queryByText(/Is this transfer there/)).toBeNull();
   });
 
   it("says so when the receipts added by themselves could not be read", async () => {

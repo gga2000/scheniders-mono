@@ -143,7 +143,7 @@ export function ReceiptReadsSample() {
                 key={open.id}
                 row={open}
                 canDecide
-                canAddMore={false}
+                canAddMore
                 myId={null}
                 now={now}
                 photo={photoState({ mode, has_key: true }, openRead, open.created_at, now)}

@@ -19,6 +19,8 @@ import {
   notCredited,
   topupWarnings,
   transferNoSchema,
+  TRANSFER_NO_REFUSALS,
+  transferRefusalWords,
   transferRepeatLines,
 } from "./topup-queue";
 
@@ -366,6 +368,16 @@ describe("the queue row with the money desk's fields", () => {
 
   it("refuses a claim that is not a staff member's id", () => {
     expect(topupQueueRowSchema.safeParse({ ...before, claimed_by: "Sara" }).success).toBe(false);
+  });
+});
+
+describe("a transfer number that was not saved", () => {
+  it("is explained in the page's language, and anything unknown in the server's own words", () => {
+    const { words, ar } = TRANSFER_NO_REFUSALS.bad_number;
+    expect(transferRefusalWords(words, "en")).toBe(words);
+    expect(transferRefusalWords(words, "ar")).toBe(ar);
+    expect(transferRefusalWords("Unauthorized", "ar")).toBe("Unauthorized");
+    for (const refusal of Object.values(TRANSFER_NO_REFUSALS)) expect(transferRefusalWords(refusal.words, "ar")).toMatch(/^[\u0600-\u06FF0-9 .]+$/);
   });
 });
 

@@ -20,7 +20,7 @@ export function ReceiptReadFacts({ state, read }: { state: ReceiptRead["state"];
         <Icon className={cn("mt-0.5 h-4 w-4 shrink-0 text-foreground/70", state === "reading" && "motion-safe:animate-spin")} aria-hidden />
         <span className="name-dir">
           {state === "reading"
-            ? t("Reading the photo…", "دا نقرا الصورة…")
+            ? t("Reading the photo… You can type the transfer number yourself.", "دا نقرا الصورة… تكدر تكتب رقم التحويل بإيدك.")
             : t("This photo was not read. Check it yourself and type its transfer number.", "ما انقرت هالصورة. افحصها بنفسك واكتب رقم التحويل بإيدك.")}
         </span>
       </p>
