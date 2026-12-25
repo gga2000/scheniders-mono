@@ -45,6 +45,7 @@ vi.mock("@/components/layout/language-toggle", () => ({ LanguageToggle: () => nu
 
 import { useOrderStore } from "@/store/use-order-store";
 import { useSearchRecents } from "@/store/use-search-recents";
+import { useSupportStore } from "@/store/use-support-store";
 import { GlobalSearch } from "./global-search";
 
 const match = (id: string, phone: string, name: string, createdAt: string) =>
@@ -248,6 +249,16 @@ describe("GlobalSearch, the clever rows", () => {
         fireEvent.keyDown(box(), { key: "Enter" });
         expect(H.push).toHaveBeenCalledWith("/orders");
         expect(useOrderStore.getState().ordersDrillRequest).toMatchObject({ status: "in_transit", keepDates: true });
+    });
+
+    it("opens the chat with support from the word for help, leaving the page as it is", async () => {
+        renderSearch();
+        type("search.help");
+        fireEvent.keyDown(box(), { key: "Enter" });
+        expect(useSupportStore.getState().isOpen).toBe(true);
+        expect(H.push).not.toHaveBeenCalled();
+        await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull());
+        useSupportStore.getState().close();
     });
 
     it("suggests the words meant when the keyboard was on the other language", async () => {

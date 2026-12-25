@@ -32,6 +32,7 @@ import { MAX_SEARCH_RESULTS, parseOrderSearchTerm } from "@/lib/order-server-sea
 import { formatPhoneGrouped } from "@/lib/order-utils";
 import { useOrderStore, type NewOrderCustomer } from "@/store/use-order-store";
 import { useSearchRecents } from "@/store/use-search-recents";
+import { useSupportStore } from "@/store/use-support-store";
 import { FermiName } from "./fermi-logo";
 import { LazyPart, warmPart } from "./lazy-part";
 import { QuickFindRow } from "./quick-find-row";
@@ -239,6 +240,7 @@ export function GlobalSearch({ onOpenChange }: { onOpenChange?: (open: boolean) 
         switch (command?.do) {
             case "theme": setTheme(resolvedTheme === "dark" ? "light" : "dark"); return close();
             case "language": setLanguage(language === "ar" ? "en" : "ar"); return close();
+            case "help": useSupportStore.getState().open(); return close();
             case "orderFor": return newOrderFor({ phone: command.phone });
             // The days on screen stay as they are, as when the status is pressed on the page.
             case "status": useOrderStore.getState().requestOrdersDrill(command.status, { keepDates: true });
