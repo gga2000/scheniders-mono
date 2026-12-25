@@ -586,7 +586,7 @@ export default async function PreviewPage({
             renderCtx={{ ...renderCtx, product: product ?? products[0] }}
             samples={sampleProducts(
               products,
-              exampleProducts(v2.template?.pack_id, tenant.id, locale, { live: false, templateId: v2.template?.direction_id }),
+              exampleProducts(v2.template?.pack_id, tenant.id, locale, { live: false, categories, templateId: v2.template?.direction_id }),
             )}
           />
         </div>
