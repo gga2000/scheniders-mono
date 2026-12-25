@@ -26,7 +26,7 @@ export function RejectionBreakdown({ cityRejectionStats, onCityClick, periodLabe
     return (
         <div className="pastel-card p-5 md:p-6 h-full flex flex-col">
             <div className="flex items-center gap-2 mb-4">
-                <div className="w-8 h-8 rounded-xl bg-[var(--pastel-pink)]/40 flex items-center justify-center">
+                <div className="w-8 h-8 rounded-xl bg-[var(--pastel-pink)]/40 dark:bg-[var(--pastel-pink)]/15 flex items-center justify-center">
                     <AlertTriangle className="w-4 h-4 text-rose-600" />
                 </div>
                 <div>
