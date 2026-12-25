@@ -3,7 +3,7 @@
 import { useCallback } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
-import { parseShopperRequest, type ShopperRequest } from "@scheniders/shared/order-page";
+import { parseShopperRequest, type ShopperRequest } from "@scheniders/shared/order-page-schemas";
 import { useAuth } from "@/components/auth/auth-provider";
 import { orderKeys } from "@/hooks/use-orders-query";
 import { supabase } from "@/lib/supabase";
