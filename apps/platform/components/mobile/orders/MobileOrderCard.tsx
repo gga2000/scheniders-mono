@@ -29,6 +29,7 @@ import {
 } from "@scheniders/ui/dropdown-menu";
 import { RefundOrderChip, OriginalRefundChip } from "@/components/orders/refund-chips";
 import { SelfConfirmedChip } from "@/components/orders/card/self-confirmed-chip";
+import { OwnTestBand } from "@/components/orders/card/own-test-band";
 import { ShopperBand } from "@/components/orders/card/shopper-band";
 import { NeedsYouRing } from "@/components/orders/card/needs-you-ring";
 import { CourierNameChip } from "@/components/orders/card/courier-name-chip";
@@ -527,8 +528,9 @@ export const MobileOrderCard = memo(function MobileOrderCard({
                 </div>
             </div>
 
-            {/* What the shopper asked or changed on their own page */}
+            {/* The owner's own test, and what the shopper asked or changed on their own page */}
             <div className="flex flex-col gap-2 empty:hidden">
+                <OwnTestBand order={order} />
                 <ShopperBand order={order} onOpen={() => onViewDetails(order)} />
             </div>
         </div>

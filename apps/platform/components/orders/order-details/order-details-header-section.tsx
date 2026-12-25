@@ -11,6 +11,7 @@ import { PresenceAvatarGroup } from "../presence-avatar-group";
 import { AbandonedCartBadge } from "../abandoned-cart-badge";
 import { Calendar, MessageCircle, Edit2, X, CheckCircle, Flag, Flame, History, AlertTriangle, Minus, Sun, PackagePlus, Ban } from "lucide-react";
 import { RefundBanner } from "../refund-banner";
+import { OwnTestBand } from "../card/own-test-band";
 import { ShopperRequests } from "../shopper-requests";
 import { RefundEntry } from "../refund-entry";
 import { ReplaceEntry } from "../replace-entry";
@@ -136,6 +137,7 @@ export function OrderDetailsHeaderSection({ m }: { m: OrderDetailsView }) {
                         <Calendar className="h-3 w-3" />
                         <bdi dir={dir}>{formatBaghdadShortDate(order.created_at, language)}</bdi>
                     </span>
+                    <OwnTestBand order={order} />
                     <ShopperRequests order={order} />
                     <RefundBanner order={order} />
                     <ReplacementBanner order={order} />

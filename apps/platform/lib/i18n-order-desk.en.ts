@@ -19,4 +19,11 @@ export const en: Record<string, string> = {
     "orders.label.changedBody": "The order's status changed, so nothing was printed.",
     "orders.label.failedTitle": "Could not prepare the label",
     "orders.label.failedBody": "Try again.",
+    "orders.ownTest.title": "A test from your number",
+    "orders.ownTest.words": "It is not counted in your sales and not shipped.",
+    "orders.ownTest.makeReal": "No, this is a real order",
+    "orders.ownTest.madeReal": "It is a real order now",
+    "orders.ownTest.madeRealBody": "It counts in your sales, and you can ship it.",
+    "orders.ownTest.failed": "Could not change it",
+    "orders.ownTest.failedBody": "Try again.",
 };

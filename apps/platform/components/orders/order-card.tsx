@@ -20,6 +20,7 @@ import { PrimeChip } from "./card/prime-chip";
 import { PrintLabelButton } from "./card/print-label-button";
 import { WhatsAppStepsStrip } from "./card/whatsapp-steps-strip";
 import { PrimeBands } from "./card/prime-bands";
+import { OwnTestBand } from "./card/own-test-band";
 import { ShopperBand } from "./card/shopper-band";
 import { NeedsYouRing } from "./card/needs-you-ring";
 import { NewCardRow } from "./card/new/new-card-row";
@@ -221,8 +222,9 @@ function FullOrderCard(props: OrderCardProps) {
                     </>}
                     </div>
                 </div>
-                {/* What the shopper asked or changed on their own page, as tiles inside the card */}
+                {/* The owner's own test, and what the shopper asked or changed on their own page, as tiles inside the card */}
                 <div className={cn("flex flex-col gap-2 empty:hidden", compact === 1 ? "px-2.5 pb-2.5" : "px-4 pb-4")}>
+                    <OwnTestBand order={order} />
                     <ShopperBand order={order} onCancel={() => onCancelWithReason?.(order)} />
                 </div>
                 <PrimeBands m={m} />
