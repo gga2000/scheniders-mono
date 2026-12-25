@@ -31,7 +31,8 @@ import type { OrdersPageModel } from "./use-orders-page-model";
 
 /** One section of the orders page; see app/orders/page.tsx. */
 export function OrdersPageToolbar({ m }: { m: OrdersPageModel }) {
-    const { sidebarExpanded, setIsReturnsOpen, setIsStockTodayOpen, setIsScannerOpen, showSubFilters, toggleSubFilters, showAdChannels, toggleAdChannels, showAdsChips, toggleAdsChips, showPipeline, togglePipeline, filters, setFilters, clearFilters, filterPresets, saveFilterPreset, loadFilterPreset, deleteFilterPreset, archivedOrders, fetchArchivedOrders, undoLastAction, canUndo, statusCounts, attentionCounts, oversoldCount, isMobile, t, language, datePreset, viewMode, setViewMode, compactView, setCompactView, compactGrid, setCompactGrid, showSearchBar, setShowSearchBar, analyticsLevel, setAnalyticsLevel, toolbarCollapsed, toggleToolbarCollapse, setSoundEnabled, showFilters, setShowFilters, groupBy, setGroupBy, filterDuplicatesOnly, setFilterDuplicatesOnly, filterDueToday, setFilterDueToday, activePresetId, setActivePresetId, setIsCreateModalOpen, setIsExportModalOpen, can, showDatePicker, setShowDatePicker, datePickerPos, selectedOrders, showArchived, setShowArchived, isHeaderAnimating, setIsHeaderAnimating, notificationsEnabled, setNotificationsEnabled, dateButtonRef, datePickerRef, toolbarScrollRef, toolbarFade, filteredOrders, flaggedCount, dueTodayCount, totalRiskCount, countVis, previewing, listCountShown, openScanner, openReturns, openCreateModal, selectAll, isBulkProcessing, setShipConfirmOpen, setShipConfirmKey, guardedBulkActions, showMapPanel, setShowMapPanel, hasActiveFilters, dangerBandCounts, dangerListTotal, dangerReady, dangerFailed, retryDanger } = m;
+    const { sidebarExpanded, setIsReturnsOpen, setIsStockTodayOpen, setIsScannerOpen, showSubFilters, toggleSubFilters, showAdChannels, toggleAdChannels, showAdsChips, toggleAdsChips, showPipeline, togglePipeline, filters, setFilters, clearFilters, filterPresets, saveFilterPreset, loadFilterPreset, deleteFilterPreset, archivedOrders, fetchArchivedOrders, undoLastAction, canUndo, statusCounts, attentionCounts, oversoldCount, isMobile, t, language, datePreset, viewMode, setViewMode, compactView, setCompactView, compactGrid, setCompactGrid, showSearchBar, setShowSearchBar, analyticsLevel, setAnalyticsLevel, toolbarCollapsed, toggleToolbarCollapse, setSoundEnabled, showFilters, setShowFilters, groupBy, setGroupBy, filterDuplicatesOnly, setFilterDuplicatesOnly, filterDueToday, setFilterDueToday, activePresetId, setActivePresetId, setIsCreateModalOpen, setIsExportModalOpen, can, showDatePicker, setShowDatePicker, datePickerPos, selectedOrders, showArchived, setShowArchived, isHeaderAnimating, setIsHeaderAnimating, notificationsEnabled, setNotificationsEnabled, dateButtonRef, datePickerRef, toolbarScrollRef, toolbarFade, displayedOrders, flaggedCount, dueTodayCount, totalRiskCount, countVis, previewing, listCountShown, openScanner, openReturns, openCreateModal, selectAll, setShipConfirmOpen, setShipConfirmKey, showMapPanel, setShowMapPanel, hasActiveFilters, dangerBandCounts, dangerListTotal, dangerReady, dangerFailed, retryDanger } = m;
+    const allSelected = displayedOrders.length > 0 && selectedOrders.size === displayedOrders.length;
     // The shop's "export orders" switch per person (Settings › Team).
     const canExport = can(PERMISSIONS.EXPORT_DATA);
     const { user } = useAuth();
@@ -58,9 +59,9 @@ export function OrdersPageToolbar({ m }: { m: OrdersPageModel }) {
                 {/* Collapsed Toolbar Bar - Minimal floating header when collapsed */}
                 <CollapsedToolbar
                     open={toolbarCollapsed}
-                    allSelected={selectedOrders.size === filteredOrders.length && filteredOrders.length > 0}
+                    allSelected={allSelected}
                     selectedCount={selectedOrders.size}
-                    count={listCountShown ? filteredOrders.length : null}
+                    count={listCountShown ? displayedOrders.length : null}
                     status={filters.status}
                     previewing={previewing}
                     onSelectAll={selectAll}
@@ -101,27 +102,27 @@ export function OrdersPageToolbar({ m }: { m: OrdersPageModel }) {
                                             disabled={previewing}
                                             className={cn(
                                                 "w-6 h-6 rounded-lg border-2 flex items-center justify-center transition-all duration-300 flex-shrink-0 group relative overflow-hidden",
-                                                selectedOrders.size === filteredOrders.length && filteredOrders.length > 0
-                                                    ? "border-transparent text-white"
+                                                allSelected
+                                                    ? "border-transparent text-white dark:text-(--primary-fg)"
                                                     : "border-muted-foreground/30 hover:border-primary/50"
                                             )}
                                             title={t("orders.tip.selectAll")}
                                         >
-                                            {selectedOrders.size === filteredOrders.length && filteredOrders.length > 0 && (
-                                                <div className="absolute inset-0 bg-gradient-to-br from-primary to-violet-600 dark:from-violet-500 opacity-100" />
+                                            {allSelected && (
+                                                <div className="absolute inset-0 bg-gradient-to-br from-primary to-violet-600 opacity-100 dark:bg-none dark:bg-primary" />
                                             )}
                                             <CheckSquare className={cn("w-3.5 h-3.5 z-10 transition-transform duration-300", selectedOrders.size > 0 ? "scale-100" : "scale-0")} />
                                         </button>
 
                                         {/* Order Count - Glass Pill */}
                                         <div className="flex items-center gap-3 pl-2 pr-5 py-2 rounded-full bg-white/40 backdrop-blur-md border border-white/20 ring-1 ring-black/5 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.05)] orders-toolbar-pill">
-                                            <div data-pill-icon className="p-2 rounded-full bg-gradient-to-tr from-amber-400 to-orange-500 dark:!bg-none dark:bg-[var(--primary)] text-white dark:text-black shadow-lg shadow-amber-500/30 dark:shadow-[0_0_12px_rgba(229,36,59,0.4)]">
+                                            <div data-pill-icon className="p-2 rounded-full bg-gradient-to-tr from-amber-400 to-orange-500 dark:!bg-none dark:bg-[var(--primary)] text-white dark:text-black shadow-lg shadow-amber-500/30">
                                                 <Package className="w-4 h-4" />
                                             </div>
                                             <div className="flex flex-col leading-none">
                                                 <div className="flex items-baseline gap-1.5">
                                                     <span className="text-2xl font-black text-foreground dark:text-white" data-orders-header-count>
-                                                        {listCountShown ? filteredOrders.length : "—"}
+                                                        {listCountShown ? displayedOrders.length : "—"}
                                                     </span>
                                                     <span className="text-xs font-semibold text-muted-foreground dark:text-[var(--foreground-muted)] uppercase tracking-wide">{t("orders.title")}</span>
                                                 </div>
@@ -244,8 +245,8 @@ export function OrdersPageToolbar({ m }: { m: OrdersPageModel }) {
                                                     className={cn(
                                                         "p-2.5 rounded-xl transition-all duration-300",
                                                         (viewMode === v.mode || (viewMode === "list" && v.mode === "cards"))
-                                                            ? "bg-white text-foreground shadow-sm dark:bg-[var(--primary)] dark:text-black dark:shadow-[0_0_8px_rgba(229,36,59,0.2)] ring-1 ring-black/5"
-                                                            : "text-muted-foreground hover:bg-lime-50 dark:hover:bg-[#E5243B]/10 hover:text-foreground dark:hover:bg-white/5"
+                                                            ? "bg-white text-foreground shadow-sm dark:bg-[var(--primary)] dark:text-black ring-1 ring-black/5"
+                                                            : "text-muted-foreground hover:bg-lime-50 dark:hover:bg-(--primary)/10 hover:text-foreground dark:hover:bg-white/5"
                                                     )}
                                                 >
                                                     <v.icon className="w-4 h-4" />
@@ -302,7 +303,7 @@ export function OrdersPageToolbar({ m }: { m: OrdersPageModel }) {
                                                         "p-2.5 rounded-xl transition-all duration-300",
                                                         compactGrid
                                                             ? "bg-amber-100 text-amber-700 shadow-sm dark:bg-[var(--primary)] dark:text-black"
-                                                            : "text-muted-foreground hover:bg-lime-50 dark:hover:bg-[#E5243B]/10 hover:text-foreground dark:hover:bg-white/5"
+                                                            : "text-muted-foreground hover:bg-lime-50 dark:hover:bg-(--primary)/10 hover:text-foreground dark:hover:bg-white/5"
                                                     )}
                                                     title={t(compactGrid ? "orders.toolbar.gridOn" : "orders.toolbar.gridOff")}
                                                 >
@@ -338,13 +339,13 @@ export function OrdersPageToolbar({ m }: { m: OrdersPageModel }) {
                                                     className={cn(
                                                         "px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-300 flex items-center gap-2 border",
                                                         (filters.dateFrom || filters.dateTo)
-                                                            ? "bg-lime-50 dark:bg-[#E5243B]/5 border-lime-400 dark:border-[#E5243B]/40 text-foreground shadow-sm"
-                                                            : "border-[var(--card-border)] dark:border-white/10 text-muted-foreground hover:bg-lime-50 dark:hover:bg-[#E5243B]/10 hover:text-foreground hover:border-lime-400/40 dark:hover:border-[#E5243B]/40"
+                                                            ? "bg-lime-50 dark:bg-(--primary)/5 border-lime-400 dark:border-(--primary)/40 text-foreground shadow-sm"
+                                                            : "border-[var(--card-border)] dark:border-white/10 text-muted-foreground hover:bg-lime-50 dark:hover:bg-(--primary)/10 hover:text-foreground hover:border-lime-400/40 dark:hover:border-(--primary)/40"
                                                     )}
                                                 >
                                                     <CalendarDays className={cn(
                                                         "w-4 h-4 transition-colors",
-                                                        (filters.dateFrom || filters.dateTo) ? "text-lime-600 dark:text-[#E5243B]" : "text-muted-foreground group-hover:text-foreground"
+                                                        (filters.dateFrom || filters.dateTo) ? "text-lime-600 dark:text-(--primary)" : "text-muted-foreground group-hover:text-foreground"
                                                     )} />
                                                     <span className={cn("hidden", sidebarExpanded ? "xl:inline" : "lg:inline")}>
                                                         {ordersDateLabel(filters.dateFrom, filters.dateTo, datePreset, t, language)}
@@ -436,7 +437,7 @@ export function OrdersPageToolbar({ m }: { m: OrdersPageModel }) {
                                                 prefetch={false}
                                                 title={t("orders.tip.trash")}
                                                 aria-label={t("orders.tip.viewTrash")}
-                                                className="p-2.5 rounded-xl transition-all duration-300 text-muted-foreground hover:bg-red-100/40 hover:text-red-600 flex items-center justify-center"
+                                                className="p-2.5 rounded-xl transition-all duration-300 text-muted-foreground hover:bg-red-100/40 hover:text-red-600 dark:hover:bg-[#3a2523] dark:hover:text-[#eb827b] flex items-center justify-center"
                                             >
                                                 <Trash2 className="w-4 h-4" />
                                             </Link>
@@ -591,7 +592,7 @@ export function OrdersPageToolbar({ m }: { m: OrdersPageModel }) {
                                                     onClick={() => setIsCreateModalOpen(true)}
                                                     title={t("orders.newOrder")}
                                                     aria-label={t("orders.newOrder")}
-                                                    className="group relative px-4 py-2.5 rounded-xl bg-foreground text-background hover:bg-foreground/90 dark:bg-[var(--primary)] dark:text-[var(--primary-fg)] dark:hover:bg-[var(--primary)] dark:shadow-[0_0_15px_rgba(229,36,59,0.3)] dark:hover:shadow-[0_0_20px_rgba(229,36,59,0.5)] hover:-translate-y-0.5 transition-all duration-300 overflow-hidden"
+                                                    className="group relative px-4 py-2.5 rounded-xl bg-foreground text-background hover:bg-foreground/90 dark:bg-[var(--primary)] dark:text-[var(--primary-fg)] dark:hover:bg-[var(--primary)] hover:-translate-y-0.5 transition-all duration-300 overflow-hidden"
                                                 >
                                                     <div className="absolute inset-0 bg-white/20 translate-y-full group-hover:translate-y-0 transition-transform duration-300" />
                                                     <div className="relative flex items-center gap-2 font-bold text-sm">
@@ -675,8 +676,6 @@ export function OrdersPageToolbar({ m }: { m: OrdersPageModel }) {
 
                             {/* Filters & Search Bar */}
                             <OrdersFilterBar
-                                bulkActions={guardedBulkActions}
-                                isBulkProcessing={isBulkProcessing}
                                 hasActiveFilters={hasActiveFilters}
                                 totalRiskCount={totalRiskCount}
                                 dueTodayCount={dueTodayCount}

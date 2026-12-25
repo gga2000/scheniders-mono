@@ -18,6 +18,8 @@ export function DeliverySuccessRate({ metrics }: DeliverySuccessRateProps) {
     const trendPositive = (trend ?? 0) > 0;
     const trendNeutral = trend === 0;
     const hasTrend = trend !== null;
+    // A single day has no line to draw, only a point.
+    const oneDay = sparkline.filter((s) => s.rate !== null).length === 1;
 
     return (
         <div className="pastel-card pastel-card-mint p-5 flex flex-col gap-3 relative overflow-hidden">
@@ -81,7 +83,8 @@ export function DeliverySuccessRate({ metrics }: DeliverySuccessRateProps) {
                             stroke="#14b8a6"
                             strokeWidth={2}
                             fill="url(#rateGrad)"
-                            dot={false}
+                            connectNulls
+                            dot={oneDay ? { r: 3, fill: "#14b8a6", strokeWidth: 0 } : false}
                         />
                     </AreaChart>
                 </ResponsiveContainer>

@@ -342,7 +342,7 @@ export function ExportReportModal({
                                         className={cn(
                                             "h-1 rounded-full flex-1 transition-all duration-500",
                                             step <= currentStep
-                                                ? "bg-gradient-to-r from-amber-400 to-orange-500 dark:from-[#E5243B] dark:to-[#B4C000]"
+                                                ? "bg-gradient-to-r from-amber-400 to-orange-500 dark:from-(--primary) dark:to-(--button-primary-hover)"
                                                 : "bg-gray-200 dark:bg-[#333]"
                                         )}
                                     />
@@ -352,7 +352,7 @@ export function ExportReportModal({
 
                         <div className="flex items-center justify-between">
                             <div className="flex items-center gap-3">
-                                <div className="p-2.5 rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 dark:from-[#E5243B] dark:to-[#B4C000] text-white dark:text-black shadow-lg">
+                                <div className="p-2.5 rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 dark:from-(--primary) dark:to-(--button-primary-hover) text-white dark:text-black shadow-lg">
                                     <Download className="w-5 h-5" />
                                 </div>
                                 <div>
@@ -481,7 +481,7 @@ export function ExportReportModal({
                                                 className={cn(
                                                     "w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-200 text-left group",
                                                     scope === option.id
-                                                        ? "bg-gradient-to-r from-amber-50 to-orange-50 dark:from-amber-900/20 dark:to-orange-900/20 ring-2 ring-amber-400 dark:ring-[#E5243B]/50"
+                                                        ? "bg-gradient-to-r from-amber-50 to-orange-50 dark:from-amber-900/20 dark:to-orange-900/20 ring-2 ring-amber-400 dark:ring-(--primary)/50"
                                                         : option.disabled
                                                             ? "bg-gray-50 dark:bg-[#222] opacity-50 cursor-not-allowed"
                                                             : "bg-gray-50 dark:bg-[#222] hover:bg-gray-100 dark:hover:bg-[#2a2a2a]"
@@ -490,7 +490,7 @@ export function ExportReportModal({
                                                 <div className={cn(
                                                     "p-2 rounded-lg transition-colors",
                                                     scope === option.id
-                                                        ? "bg-amber-200/50 dark:bg-[#E5243B]/20 text-amber-700 dark:text-[#E5243B]"
+                                                        ? "bg-amber-200/50 dark:bg-(--primary)/20 text-amber-700 dark:text-(--primary)"
                                                         : "bg-white dark:bg-[#333] text-muted-foreground"
                                                 )}>
                                                     {option.icon}
@@ -506,7 +506,7 @@ export function ExportReportModal({
                                                 <div className={cn(
                                                     "px-2.5 py-1 rounded-lg text-xs font-bold transition-colors",
                                                     scope === option.id
-                                                        ? "bg-amber-200 dark:bg-[#E5243B]/30 text-amber-800 dark:text-[#E5243B]"
+                                                        ? "bg-amber-200 dark:bg-(--primary)/30 text-amber-800 dark:text-(--primary)"
                                                         : "bg-gray-200 dark:bg-[#444] text-gray-600 dark:text-[#aaa]"
                                                 )}>
                                                     {option.count ?? "…"}
@@ -570,7 +570,7 @@ export function ExportReportModal({
                                         </div>
                                         <div className="flex items-center justify-between">
                                             <span className="text-xs text-muted-foreground dark:text-[#888] uppercase tracking-wider font-bold">{t("orders.export.orders")}</span>
-                                            <span className="text-sm font-bold text-amber-600 dark:text-[#E5243B]">
+                                            <span className="text-sm font-bold text-amber-600 dark:text-(--primary)">
                                                 {isFetchingScope ? t("orders.export.counting") : t("orders.export.nOrders", { count: scopedOrders.length })}
                                             </span>
                                         </div>
@@ -621,7 +621,7 @@ export function ExportReportModal({
                                                     ? "bg-gray-200 dark:bg-[#333] text-muted-foreground cursor-wait"
                                                     : scopedOrders.length === 0
                                                         ? "bg-gray-200 dark:bg-[#333] text-gray-400 cursor-not-allowed"
-                                                        : "bg-foreground dark:bg-primary text-background dark:text-primary-foreground hover:opacity-90 shadow-lg hover:shadow-xl hover:-translate-y-0.5 active:translate-y-0"
+                                                        : "bg-foreground dark:bg-(--primary) text-background dark:text-(--primary-fg) hover:opacity-90 shadow-lg hover:shadow-xl hover:-translate-y-0.5 active:translate-y-0"
                                         )}
                                     >
                                         {generationComplete ? (

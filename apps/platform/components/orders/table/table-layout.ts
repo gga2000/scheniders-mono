@@ -1,10 +1,23 @@
 // Column definitions for resizable columns
 export const DEFAULT_COLUMN_WIDTHS: Record<string, number> = {
     rowNum: 48, checkbox: 40, orderId: 100, customer: 180, phone: 140, phone2: 140,
-    city: 100, address: 170, products: 190, amount: 100, status: 140, source: 72, date: 100,
+    city: 100, address: 170, products: 190, amount: 100, source: 72, date: 100, status: 140,
 };
 
-export const COLUMN_KEYS = ['rowNum', 'checkbox', 'orderId', 'customer', 'phone', 'phone2', 'city', 'address', 'products', 'amount', 'status', 'source', 'date'] as const;
+// The status is last: it stays pinned to the table's right edge while the others slide under it.
+export const COLUMN_KEYS = ['rowNum', 'checkbox', 'orderId', 'customer', 'phone', 'phone2', 'city', 'address', 'products', 'amount', 'source', 'date', 'status'] as const;
+// Its soft edge is a strip as tall as the row, so it reads as one line down the table. It shows only
+// while columns are hidden under it (the table then carries `data-columns-under`).
+export const PINNED_STATUS = "sticky right-0 z-10 before:pointer-events-none before:absolute before:inset-y-0 before:right-full before:w-4 before:bg-linear-to-l before:from-slate-900/10 before:to-transparent before:opacity-0 before:transition-opacity group-data-[columns-under]/table:before:opacity-100 dark:before:from-black/50";
+// Text that is often cut short. On a wide screen these share the spare room, so the table always
+// reaches the page's right edge and the status with it.
+export const GROWING_COLUMNS: ReadonlySet<string> = new Set(['address', 'products']);
+export const gridTemplateOf = (widths: Record<string, number>): string =>
+    COLUMN_KEYS.map((key) => {
+        const width = widths[key] || DEFAULT_COLUMN_WIDTHS[key];
+        // Its share is its own width: with no room to spare it then measures exactly that.
+        return GROWING_COLUMNS.has(key) ? `minmax(${width}px, ${width}fr)` : `${width}px`;
+    }).join(' ');
 export const RESIZABLE_COLUMNS = new Set(['customer', 'phone', 'phone2', 'city', 'address', 'products', 'amount', 'status', 'date']);
 
 export const loadColumnWidths = (): Record<string, number> => {

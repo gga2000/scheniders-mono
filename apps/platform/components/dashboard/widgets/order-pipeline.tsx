@@ -66,8 +66,9 @@ export function OrderPipeline({ stages, period, onStageClick }: OrderPipelinePro
             </div>
 
             {/* Desktop: proportional bar */}
-            <div className="hidden md:flex items-stretch gap-0 rounded-xl overflow-hidden h-14">
-                {stages.map((stage, i) => {
+            <div className="hidden md:flex items-stretch gap-0 rounded-xl overflow-hidden h-14 bg-[var(--background)]">
+                {/* No order at all: a plain empty track, not seven slivers in one corner. */}
+                {total > 0 && stages.map((stage, i) => {
                     // VIS-D2: this used to floor every segment at 10% of the bar, so a
                     // stage with ZERO orders rendered as wide as one holding 10% of the
                     // book — the bar stopped encoding the data it claims to show. Widths

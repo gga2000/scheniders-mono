@@ -6,7 +6,7 @@ import { useLanguage } from "@/hooks/use-language";
 import type { PrimeQueueEntry } from "@/hooks/use-prime-queues";
 import { formatTime } from "@/lib/order-format-utils";
 import { primeReasonNote } from "@/lib/prime/track";
-import { primeWhen } from "@/lib/prime/when";
+import { primeReasonWords, primeWhen } from "@/lib/prime/when";
 import { cn } from "@/lib/utils";
 import type { PrimeProblemKind } from "@/lib/prime/problems";
 
@@ -42,8 +42,7 @@ function Fact({ label, field, icon, children, tone, title }: { label: string; fi
 export function PrimeQueueFacts({ entry }: { entry: PrimeQueueEntry }) {
     const { t, language } = useLanguage();
     const { problem, view } = entry;
-    const note = primeReasonNote(view);
-    const answer = [note?.reason ?? null, note?.until ? t("orders.prime.postponedUntil", { date: note.until }) : null].filter((p): p is string => p !== null).join(" · ");
+    const answer = primeReasonWords(primeReasonNote(view), t);
     const when = primeWhen(problem.since, t, language);
     const step = view.pushError !== null ? t("orders.prime.band.editRefused") : view.cancelRefusedAt !== null ? t("orders.prime.cancelRefused") : (view.stepName ?? view.status);
     const none = <span className="text-muted dark:text-white/40">{t("orders.primeQueue.field.none")}</span>;
@@ -73,7 +72,7 @@ export function PrimeQueueFacts({ entry }: { entry: PrimeQueueEntry }) {
                 label={t("orders.primeQueue.field.answer")}
                 icon={<MessageSquareQuote className="h-3.5 w-3.5" />}
                 tone={answer ? "border-[#F2C9C4] dark:border-rose-400/25" : undefined}
-                title={answer || undefined}
+                title={answer ?? undefined}
             >
                 {answer ? <span className="truncate font-semibold text-[#8F1D13] dark:text-rose-300">{answer}</span> : none}
             </Fact>

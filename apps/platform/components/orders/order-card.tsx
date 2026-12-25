@@ -171,16 +171,17 @@ function FullOrderCard(props: OrderCardProps) {
 
                 {/* Main content row, and the Prime band under it (desktop) */}
                 <div className="flex min-w-0 flex-1 flex-col">
-                {/* Tablet widths (768-1279 px, e.g. an iPad): the card changes shape
-                    with the room it gets, see app/orders/orders-card-tablet.css
-                    (data-card-* hooks below). 1280 px and wider: one line, as
-                    always; the data-card-grid wrapper is display: contents there,
-                    so it adds no box. */}
+                {/* Short of room (an iPad, or a laptop with the menu open): the
+                    classic card changes shape with the room it gets, see
+                    app/orders/orders-card-tablet.css (data-card-* hooks below).
+                    Otherwise one line, as always; the data-card-grid wrapper is
+                    display: contents there, so it adds no box. The compact card
+                    keeps its one line on every computer that has room for it. */}
                 <div
                     className={cn(
-                        "flex-1 flex items-center gap-4 overflow-hidden cursor-pointer md:cursor-default md:max-xl:@container/card-row",
+                        "flex-1 flex items-center gap-4 overflow-hidden cursor-pointer md:cursor-default",
                         compact === 1 ? "p-2.5" : "p-4",
-                        newLook && "@container/new-card",
+                        newLook ? "@container/new-card" : (!room || compact === 0) && "md:@container/card-row",
                         onToggleSelection && "pl-10 md:pl-4" // Extra left padding on mobile for checkbox
                     )}
                     onClick={(e) => {
@@ -205,9 +206,8 @@ function FullOrderCard(props: OrderCardProps) {
 
                     <FullCardMobile m={m} />
 
-                    {/* DIVIDER - 1280 px and wider (on a tablet it would be left
-                        hanging at the end of the first line once the buttons wrap) */}
-                    <div className="w-px h-16 bg-[var(--card-border)] flex-shrink-0 hidden md:block md:max-xl:hidden dark:bg-white/5" />
+                    {/* DIVIDER - only on the computer's line: short of room, the price can stand over the buttons */}
+                    {room && <div className="w-px h-16 bg-[var(--card-border)] flex-shrink-0 hidden md:block dark:bg-white/5" />}
 
                     {/* Prime chip sits above the buttons (Ali, 2026-11-07); the wrapper vanishes when the chip renders nothing */}
                     <div data-card-area="actions" className="hidden flex-shrink-0 flex-col items-end gap-2 md:flex">

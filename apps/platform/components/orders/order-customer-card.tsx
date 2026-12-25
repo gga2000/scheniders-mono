@@ -592,7 +592,7 @@ export function OrderCustomerCard({
                                             className="inline-flex items-center gap-1 px-2 py-0.5 bg-amber-100 border border-amber-200 text-amber-800 text-[11px] font-semibold rounded-md shadow-sm"
                                             title={t("orderDetail.originalDate")}
                                         >
-                                            <Calendar className="w-3 h-3 text-amber-600" />
+                                            <Calendar className="w-3 h-3 text-amber-600 dark:text-[#E9B949]" />
                                             <span className="text-amber-500 mr-0.5">{t("orders.ui.wasLower")}</span>
                                             <bdi dir={dir}>{formatOrderNamedDateTime(order.original_created_at, language)}</bdi>
                                         </span>

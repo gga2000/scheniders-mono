@@ -524,7 +524,7 @@ export function ShipExportConfirmationDialog({
                         </div>
                     )}
                     {sentQuery.isError && (
-                        <p dir={dir} className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs font-medium text-amber-800">
+                        <p dir={dir} className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs font-medium text-amber-800 dark:border-amber-400/25 dark:bg-amber-400/10">
                             {t("shipExport.sent.checkFailed")}
                         </p>
                     )}
@@ -534,11 +534,11 @@ export function ShipExportConfirmationDialog({
                         <div
                             dir={dir}
                             data-testid="ship-export-no-governorate"
-                            className="p-4 rounded-xl border bg-amber-50 border-amber-200 flex gap-3"
+                            className="p-4 rounded-xl border bg-amber-50 border-amber-200 flex gap-3 dark:border-amber-400/25 dark:bg-amber-400/10"
                         >
                             <MapPinOff className="h-5 w-5 flex-shrink-0 mt-0.5 text-amber-600" />
                             <div className="space-y-1.5 min-w-0">
-                                <p className="text-sm font-semibold text-amber-900">
+                                <p className="text-sm font-semibold text-amber-900 dark:text-amber-100">
                                     {t("shipExport.noGov.title", { count: noGovernorate.length })}
                                 </p>
                                 <p className="text-xs text-amber-800">{t("shipExport.noGov.body")}</p>
@@ -615,7 +615,7 @@ export function ShipExportConfirmationDialog({
                             "p-4 rounded-xl border flex gap-3",
                             isAllTab
                                 ? "bg-red-50 border-red-200"
-                                : "bg-amber-50 border-amber-200"
+                                : "bg-amber-50 border-amber-200 dark:border-amber-400/25 dark:bg-amber-400/10"
                         )}>
                             <AlertTriangle className={cn(
                                 "h-5 w-5 flex-shrink-0 mt-0.5",
@@ -624,13 +624,13 @@ export function ShipExportConfirmationDialog({
                             <div className="space-y-1">
                                 <p className={cn(
                                     "text-sm font-semibold",
-                                    isAllTab ? "text-red-800" : "text-amber-800"
+                                    isAllTab ? "text-red-800 dark:text-red-300" : "text-amber-800 dark:text-amber-200"
                                 )}>
                                     {isAllTab ? t("shipExport.unsafe.allTitle") : t("shipExport.unsafe.tabTitle", { tab: tabLabel })}
                                 </p>
                                 <p className={cn(
                                     "text-xs",
-                                    isAllTab ? "text-red-700" : "text-amber-700"
+                                    isAllTab ? "text-red-700" : "text-amber-700 dark:text-amber-200"
                                 )}>
                                     {isAllTab ? t("shipExport.unsafe.allBody") : t("shipExport.unsafe.tabBody")}
                                 </p>
@@ -658,7 +658,7 @@ export function ShipExportConfirmationDialog({
                                 >
                                     <span className="font-medium truncate max-w-[200px]">{order.customer_name}</span>
                                     <div className="flex flex-row-reverse items-center gap-2">
-                                        <span className={cn(
+                                        <span data-status={order.status} className={cn(
                                             "text-[11px] px-1.5 py-0.5 rounded",
                                             getStatusBadgeStyle(order.status),
                                         )}>

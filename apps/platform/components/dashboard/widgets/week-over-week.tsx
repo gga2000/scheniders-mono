@@ -17,7 +17,7 @@ const LABEL_KEYS: Record<string, string> = {
     'Revenue': 'dashboard.wow.revenue',
 };
 
-function DeltaPill({ delta, deltaPct, unit }: { delta: number | null; deltaPct: number | null; unit?: string }) {
+function DeltaPill({ delta, deltaPct, unit, isFinancial }: Pick<WowMetric, "delta" | "deltaPct" | "unit" | "isFinancial">) {
     const { t } = useLanguage();
     if (delta === null) return null;   // COR-D7: no data, so no comparison to show
     if (delta === 0) return (
@@ -32,6 +32,8 @@ function DeltaPill({ delta, deltaPct, unit }: { delta: number | null; deltaPct: 
         ? formatSigned(deltaPct, "%")
         : unit === '%'
             ? t("dashboard.wow.points", { n: formatSigned(delta), count: Math.abs(delta) })
+            // No sales the week before: the change is the sum itself, so it hides with the other money.
+            : isFinancial ? <FinancialValue amount={delta} format={formatSigned} hideToggle />
             : formatSigned(delta);
     return (
         <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold ${up ? 'bg-green-100 text-green-700' : 'bg-rose-100 text-rose-700'}`}>
@@ -77,7 +79,7 @@ export function WeekOverWeek({ metrics }: WeekOverWeekProps) {
                                     {m.isFinancial && m.current !== null
                                         ? <FinancialValue amount={m.current} className="text-xl font-bold text-blue-950 leading-none" iconSize={14} />
                                         : <span className="text-xl font-bold text-blue-950 leading-none">{fmtPlain(m.current)}</span>}
-                                    <DeltaPill delta={m.delta} deltaPct={m.deltaPct} unit={m.unit} />
+                                    <DeltaPill {...m} />
                                 </div>
                                 <div className="flex items-center gap-1 mt-1 text-[10px] text-blue-900/75">
                                     <span>{t("dashboard.wow.prev")}</span>

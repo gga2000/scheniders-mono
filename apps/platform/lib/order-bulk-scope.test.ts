@@ -23,19 +23,19 @@ describe("canOfferSelectAll", () => {
     const base = { selectedCount: 50, loadedCount: 4663, pageSelectLimit: 50 };
 
     it("offers select-all when the loaded list is the whole filter", () => {
-        expect(canOfferSelectAll({ ...base, ordersAreComplete: true })).toBe(true);
+        expect(canOfferSelectAll({ ...base, listIsComplete: true })).toBe(true);
     });
 
-    it("hides select-all when the list is a window, so the count cannot over-promise", () => {
-        expect(canOfferSelectAll({ ...base, ordersAreComplete: false })).toBe(false);
+    it("hides select-all while the list is still loading, so the count is never of a part", () => {
+        expect(canOfferSelectAll({ ...base, listIsComplete: false })).toBe(false);
     });
 
     it("stays hidden when everything loaded is already selected", () => {
-        expect(canOfferSelectAll({ ...base, selectedCount: 4663, ordersAreComplete: true })).toBe(false);
+        expect(canOfferSelectAll({ ...base, selectedCount: 4663, listIsComplete: true })).toBe(false);
     });
 
     it("stays hidden below the page-select limit", () => {
-        expect(canOfferSelectAll({ selectedCount: 5, loadedCount: 20, pageSelectLimit: 50, ordersAreComplete: true })).toBe(false);
+        expect(canOfferSelectAll({ selectedCount: 5, loadedCount: 20, pageSelectLimit: 50, listIsComplete: true })).toBe(false);
     });
 });
 

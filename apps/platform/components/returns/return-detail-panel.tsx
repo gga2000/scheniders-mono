@@ -36,8 +36,8 @@ const DESTS: { key: ReturnDestination; label: string }[] = [
 ];
 
 const DEST_STYLE: Record<ReturnDestination, { on: string; off: string }> = {
-    restock:   { on: "bg-emerald-500 text-white border-emerald-500", off: "bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100" },
-    open_box:  { on: "bg-sky-500 text-white border-sky-500",         off: "bg-sky-50 text-sky-700 border-sky-200 hover:bg-sky-100" },
+    restock:   { on: "bg-emerald-500 text-white border-emerald-500", off: "bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300 dark:hover:bg-emerald-500/20" },
+    open_box:  { on: "bg-sky-500 text-white border-sky-500",         off: "bg-sky-50 text-sky-700 border-sky-200 hover:bg-sky-100 dark:border-sky-500/30 dark:bg-sky-500/10 dark:text-sky-300 dark:hover:bg-sky-500/20" },
     write_off: { on: "bg-rose-500 text-white border-rose-500",       off: "bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100" },
 };
 
@@ -130,8 +130,25 @@ export function ReturnDetailPanel({
         toast.success(t("intake.detail.blacklistedToast", { phone: order.phone }));
     };
 
+    // One picker. The courier's reason is filed without asking and sits last; with
+    // none, the reason is the first thing to answer.
+    const reasonRow = (
+        <div className="flex flex-wrap items-center gap-2">
+            <span className="text-sm text-muted">
+                {t("intake.detail.reason")}{!reasonLabel && <span className="text-rose-500"> *</span>}
+            </span>
+            <ReturnReasonPicker value={reasonLabel} onChange={setPicked} options={reasonOptions} courierReason={courierReason} />
+            {courierReason && reasonLabel === courierReason && (
+                <span data-testid="return-courier-reason" title={t("intake.detail.courierReasonTip")}
+                    className="text-xs font-semibold text-muted">
+                    {t("intake.detail.courierReasonFiled")}
+                </span>
+            )}
+        </div>
+    );
+
     return (
-        <div className="flex flex-col gap-2.5">
+        <div className="bidi-text flex flex-col gap-2.5">
             {/* Header */}
             <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
@@ -174,6 +191,8 @@ export function ReturnDetailPanel({
 
             <div className="flex gap-4">
                 <div className="flex-1 min-w-0 flex flex-col gap-2.5">
+                    {!courierReason && reasonRow}
+
                     {/* Order-level destination */}
                     <div className="flex items-center gap-1.5 flex-wrap">
                         <span className="text-sm text-muted">{t("intake.detail.allItems")}</span>
@@ -215,7 +234,7 @@ export function ReturnDetailPanel({
                                 )}
                                 <select value={destFor(idx)} disabled={!it.product_id}
                                     onChange={(e) => setPerItem((p) => ({ ...p, [idx]: e.target.value as ReturnDestination }))}
-                                    className="text-xs border border-[var(--card-border)] rounded-lg px-2 py-1 bg-white dark:bg-[#1A1A1A] disabled:opacity-50 shrink-0 ml-2">
+                                    className="text-xs border border-[var(--card-border)] rounded-lg px-2 py-1 bg-white dark:bg-[#2a2926] disabled:opacity-50 shrink-0 ml-2">
                                     {DESTS.map((d) => <option key={d.key} value={d.key}>{t(d.label)}</option>)}
                                 </select>
                             </div>
@@ -230,19 +249,7 @@ export function ReturnDetailPanel({
                         )}
                     </div>
 
-                    {/* Reason: one picker; the courier's reason is filed without asking */}
-                    <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-sm text-muted">
-                            {t("intake.detail.reason")}{!reasonLabel && <span className="text-rose-500"> *</span>}
-                        </span>
-                        <ReturnReasonPicker value={reasonLabel} onChange={setPicked} options={reasonOptions} courierReason={courierReason} />
-                        {courierReason && reasonLabel === courierReason && (
-                            <span data-testid="return-courier-reason" title={t("intake.detail.courierReasonTip")}
-                                className="text-xs font-semibold text-muted">
-                                {t("intake.detail.courierReasonFiled")}
-                            </span>
-                        )}
-                    </div>
+                    {courierReason && reasonRow}
 
                     <div className="flex items-center justify-end gap-2 pt-1">
                         {isAnomaly && <button onClick={onSkip} className="px-3 py-2 rounded-lg text-sm border border-[var(--card-border)]">{t("intake.detail.skip")}</button>}
@@ -259,9 +266,9 @@ export function ReturnDetailPanel({
                         <span className="text-[10px] text-muted uppercase tracking-wide text-center leading-tight">{t("intake.detail.scanInApp")}</span>
                         <div className="inline-flex rounded-lg border border-[var(--card-border)] overflow-hidden text-[10px] font-semibold">
                             <button type="button" onClick={() => setQrMode("order")}
-                                className={qrMode === "order" ? "px-2.5 py-1 bg-[var(--ink)] text-white dark:bg-primary dark:text-primary-foreground" : "px-2.5 py-1 bg-white text-foreground dark:bg-[#1A1A1A]"}>{t("intake.detail.qrOrder")}</button>
+                                className={qrMode === "order" ? "px-2.5 py-1 bg-[var(--ink)] text-white dark:bg-primary dark:text-primary-foreground" : "px-2.5 py-1 bg-white text-foreground dark:bg-transparent"}>{t("intake.detail.qrOrder")}</button>
                             <button type="button" onClick={() => setQrMode("phone")}
-                                className={qrMode === "phone" ? "px-2.5 py-1 bg-[var(--ink)] text-white dark:bg-primary dark:text-primary-foreground" : "px-2.5 py-1 bg-white text-foreground dark:bg-[#1A1A1A]"}>{t("intake.detail.qrPhone")}</button>
+                                className={qrMode === "phone" ? "px-2.5 py-1 bg-[var(--ink)] text-white dark:bg-primary dark:text-primary-foreground" : "px-2.5 py-1 bg-white text-foreground dark:bg-transparent"}>{t("intake.detail.qrPhone")}</button>
                         </div>
                         <Image src={orderQr} alt={`QR ${qrMode === "phone" ? order.phone : order.order_id}`} width={140} height={140} unoptimized className="rounded-lg" />
                         <span className="text-xs font-semibold text-foreground truncate max-w-full">{qrMode === "phone" ? order.phone : `#${order.order_id}`}</span>
