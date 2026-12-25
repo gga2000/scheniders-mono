@@ -28,4 +28,4 @@ function FoamCard(props: LookCardProps) {
   );
 }
 
-export const foamGrid = shelfOf("foam", "fives", FoamCard, { tall: photo("wall"), wide: photo("wall-wide") });
+export const foamGrid = shelfOf("foam", "fives", FoamCard, { tall: photo("petrol") });

@@ -3,6 +3,7 @@ import { KILO, kilosOf } from "../facts";
 import { photosOf } from "../scene";
 import { shelfOf } from "../shelf";
 import type { LookCardProps } from "../../types";
+import { painted } from "./paint";
 
 const photo = photosOf("t5_iron");
 
@@ -11,8 +12,8 @@ const CSS = `
 .bk-g5-iron .bk-c5 h3{font-weight:700}
 .bk-c5-kg{flex:none;font-family:var(--number5,inherit);font-weight:900;font-size:2.6rem;line-height:.86;letter-spacing:-.03em;text-align:center}
 .bk-c5-kg small{display:block;margin-top:.4rem;font-family:var(--bk-font-body);font-weight:700;font-size:.8125rem;line-height:1.2;letter-spacing:0}
-@media (max-width:699px){.bk-g5-fives>:is(:nth-child(5n+1),:last-child:is(:nth-child(5n+2),:nth-child(5n+4))) .bk-c5-kg{font-size:4.75rem}}
-@media (min-width:700px){.bk-g5-iron{--col5-wide:.75rem}.bk-g5-fives>:nth-child(5n+1):not(:nth-last-child(4)) .bk-c5-kg{font-size:4.75rem}}
+@media (max-width:699px){.bk-g5-fives>:is(:nth-child(5n+1),:last-child:is(:nth-child(5n+2),:nth-child(5n+4))) .bk-c5-kg{font-size:4.75rem;${painted("22rem auto")}}}
+@media (min-width:700px){.bk-g5-iron{--col5-wide:.75rem}.bk-g5-fives>:nth-child(5n+1):not(:nth-last-child(4)) .bk-c5-kg{font-size:4.75rem;${painted("22rem auto")}}}
 `;
 
 /** A piece of iron, its kilos as large as they are in the hand. */
@@ -38,4 +39,4 @@ function IronCard(props: LookCardProps) {
   );
 }
 
-export const ironGrid = shelfOf("iron", "fives", IronCard, { tall: photo("torso"), wide: photo("torso-wide") });
+export const ironGrid = shelfOf("iron", "fives", IronCard, { tall: photo("wall") });

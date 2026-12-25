@@ -71,8 +71,8 @@ export const pawTemplate = buildT4({
         }),
         s("feed_days"),
         s("photo_ask", {
-            image_url: photo("dog"),
-            image_wide_url: photo("dog-wide"),
+            image_url: photo("ask"),
+            image_wide_url: photo("ask-wide"),
             dark: true,
             heading_i18n: { ar: "احچيلنا عنه", en: "Tell us about them", ku: "باسیمان بۆ بکە" },
             body_i18n: undefined,

@@ -19,6 +19,7 @@ import { HeroStyle, Melt, OwnPhotoHero } from "../hero";
 import { Art, ownPhoto, photosOf } from "../scene";
 import type { BarProps } from "./bar.client";
 import { Bar } from "./bar.lazy";
+import { painted } from "./paint";
 
 const photo = photosOf("t5_iron");
 
@@ -27,6 +28,7 @@ const CSS = `
 .bk-lb-scene{--h:max(100cqh,177.78cqw);--cut:calc((var(--h) - 100cqh)*.9);position:absolute;left:50%;top:calc(var(--cut)*-1);height:var(--h);aspect-ratio:9/16;translate:-50% 0}
 .bk-lb-scene img{position:absolute;inset:0;width:100%;height:100%;display:block}
 .bk-lb-kilos{position:absolute;left:-10%;right:-10%;bottom:45.4%;margin:0;text-align:center;direction:ltr;font-family:Rubik,var(--bk-font-display);font-weight:900;font-size:min(74cqw,41cqh);line-height:.78;letter-spacing:-.04em;color:#fff4ea;font-variant-numeric:lining-nums}
+.bk-lb-kilos span{${painted("150cqw auto")}}
 .bk-lb-kilos small{position:absolute;bottom:calc(100% + 8px);left:calc(8.34% + 20px);font-size:22px;letter-spacing:0;line-height:1;font-family:var(--bk-font-display)}
 .bk-lb-kilos[data-ltr] small{left:auto;right:calc(8.34% + 20px)}
 .bk-lb-shadow,.bk-lb-disc{position:absolute}
@@ -53,6 +55,7 @@ const CSS = `
 .bk-lb .bk-h5-ui{top:9cqh;bottom:9cqh;justify-content:space-between}
 .bk-lb-scene{--h:max(100cqh,56.25cqw);--cut:calc((var(--h) - 100cqh)*.55);left:auto;right:0;aspect-ratio:16/9;translate:none}
 .bk-lb-kilos{left:42%;right:14%;bottom:54%;font-size:min(38cqh,24cqw)}
+.bk-lb-kilos span{background-size:58cqw auto}
 .bk-lb-kilos small,.bk-lb-kilos[data-ltr] small{left:calc(100% - 7cqw);right:auto;bottom:auto;top:0;font-size:26px}
 .bk-lb-shadow{left:67.617%;top:28.646%;width:32.383%;height:71.354%}
 .bk-lb-disc1{left:69.298%;top:47.852%;width:21.966%;height:49.674%;--dx:118%;--dy:27.5%}

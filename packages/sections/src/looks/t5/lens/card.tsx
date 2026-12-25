@@ -1,7 +1,10 @@
 import { Card5 } from "../card";
 import { frameNumbers } from "../facts";
+import { photosOf } from "../scene";
 import { shelfOf } from "../shelf";
 import type { LookCardProps } from "../../types";
+
+const photo = photosOf("t5_lens");
 
 // Two cards make one pair of glasses: each photo is a lens, a bridge joins
 // them, an arm leaves on the outer side and the button is its hinge. A last
@@ -42,4 +45,4 @@ function LensCard(props: LookCardProps) {
   );
 }
 
-export const lensGrid = shelfOf("lens", "pairs", LensCard);
+export const lensGrid = shelfOf("lens", "pairs", LensCard, { tall: photo("wall") });

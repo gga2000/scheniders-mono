@@ -98,7 +98,7 @@ ${S} [data-section-type=pdp_info_block] h1{--t4-name:4.5rem}
 // as large as theirs and its button where theirs is.
 const ASK = `${S} [data-photo-ask]`;
 const ASK_CSS = `
-${ASK}{aspect-ratio:auto;min-height:0;height:clamp(560px,calc(100svh - 24px),860px)}
+${ASK}{aspect-ratio:auto;min-height:0;height:clamp(560px,calc(100svh - 24px),860px);background:var(--bk-secondary)}
 ${ASK}>div:last-child{height:100%;padding:min(2.4rem,6svh) 1.25rem 1.4rem}
 ${ASK}>div:last-child>div{flex:1;display:flex;flex-direction:column}
 ${ASK} h2{font-weight:var(--t4-head);font-size:clamp(2.6rem,calc(12.6vw*var(--t4-ask,1)),4rem);line-height:var(--line5,1.16)}
