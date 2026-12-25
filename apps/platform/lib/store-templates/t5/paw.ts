@@ -52,6 +52,7 @@ export const pawTemplate = buildT4({
     shopLabel: { ar: "شوف كل شي", en: "See everything", ku: "هەموو شتێک ببینە" },
     aboutPhoto: photo("cat"),
     productAfter: (s) => [s("big_facts"), s("feed_days")],
+    catalogLine: { ar: "", en: "", ku: "" },
     browseExtras: (s) => [s("cart_bar")],
     home: (s, grid) => [
         s("stroke_pet"),

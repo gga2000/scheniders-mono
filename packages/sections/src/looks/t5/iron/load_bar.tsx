@@ -194,6 +194,7 @@ const definition: SectionDefinition<Props> = {
   schema,
   defaultProps,
   render: LoadBarRender,
+  needsProductAttributes: true,
 };
 
 registerSection(definition);

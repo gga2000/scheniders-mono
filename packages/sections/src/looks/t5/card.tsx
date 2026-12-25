@@ -13,7 +13,7 @@ import { Price } from "../t4/shell/price";
 import { toTile } from "../t4/shell/product-tile";
 import type { LookCardProps } from "../types";
 import { ownPhoto } from "./scene";
-import { ShelfStyle } from "./shelf";
+import { ShelfStyle, WIDE_ON_COMPUTER } from "./shelf";
 
 const CARD_CSS = `
 .bk-c5{position:relative;display:flex;flex-direction:column;min-width:0;height:100%}
@@ -32,12 +32,12 @@ const CARD_CSS = `
 .bk-c5-act{position:absolute;z-index:1;bottom:var(--act,.6rem);inset-inline-end:var(--act,.6rem)}
 .bk-c5-act>a,.bk-c5-act-out{display:inline-flex;align-items:center;min-height:2.75rem;padding-inline:1rem;border-radius:var(--round-act,99px);background:var(--bk-primary);color:var(--bk-on-primary);font-weight:700;font-size:.9375rem}
 .bk-c5-act :is([data-catalog-add],[data-catalog-stepper],[data-catalog-stepper] button){border-radius:var(--round-act,99px)}
+.bk-c5-act :is([data-catalog-add],[data-catalog-stepper]){box-shadow:0 0 0 1px rgb(0 0 0/.07),0 3px 12px rgb(0 0 0/.2)}
 .bk-c5[data-gone] .bk-c5-shot img{opacity:.5}
 @media (hover:hover){.bk-c5:hover .bk-c5-shot img{transform:scale(1.04)}}
 @media (min-width:700px){
 .bk-c5 h3{font-size:1.0625rem}
-.bk-g5-fives>:is(:nth-child(5n+1),:last-child) h3{font-size:1.375rem}
-.bk-g5-fives>:nth-child(5n+1):nth-last-child(4) h3{font-size:1.0625rem}
+.bk-g5-fives>${WIDE_ON_COMPUTER} h3{font-size:1.375rem}
 }
 @media (prefers-reduced-motion:reduce){.bk-c5-shot img{transition:none}}
 `;

@@ -1,27 +1,10 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useMinute } from "./use-minute";
 
 /* The scribes of Babylon had two marks: an upright wedge for one and a corner
    wedge for ten. Units are stacked in rows of three, tens stand beside them. */
 const ONES = [[], [1], [2], [3], [3, 1], [3, 2], [3, 3], [3, 3, 1], [3, 3, 2], [3, 3, 3]];
-
-function subscribe(onChange: () => void) {
-  const id = setInterval(onChange, 1000);
-  return () => clearInterval(id);
-}
-
-/** Baghdad is three hours ahead of UTC the whole year. */
-const BAGHDAD = 180;
-
-/** Minutes since midnight in Baghdad, or null while the page is still on the server. */
-function useMinute(): number | null {
-  return useSyncExternalStore(
-    subscribe,
-    () => Math.floor(Date.now() / 60000 + BAGHDAD) % 1440,
-    () => null,
-  );
-}
 
 function Numeral({ value, one, ten }: { value: number; one: string; ten: string }) {
   const tens = Math.floor(value / 10);

@@ -83,22 +83,22 @@ export function Wrist({ watches, small, right, big, sizesLabel, wristLabel, cm, 
             )}
           </div>
           {watches.length > 1 && (
-          <div className="bk-wr-sizes" role="group" aria-label={sizesLabel}>
-            {watches.map((item, i) => (
-              <button
-                key={item.id}
-                type="button"
-                aria-pressed={i === chosen}
-                aria-label={`${item.mm} ${mm}`}
-                onClick={() => {
-                  setChosen(i);
-                  buzz(8);
-                }}
-              >
-                {item.mm}
-              </button>
-            ))}
-          </div>
+            <div className="bk-wr-sizes" role="group" aria-label={sizesLabel}>
+              {watches.map((item, i) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  aria-pressed={i === chosen}
+                  aria-label={`${item.mm} ${mm}`}
+                  onClick={() => {
+                    setChosen(i);
+                    buzz(8);
+                  }}
+                >
+                  {item.mm}
+                </button>
+              ))}
+            </div>
           )}
           <label className="bk-wr-tape">
             <span>

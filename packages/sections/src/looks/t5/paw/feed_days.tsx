@@ -191,6 +191,7 @@ const definition: SectionDefinition<Props> = {
   schema,
   defaultProps,
   render: FeedDaysRender,
+  needsProductAttributes: true,
 };
 
 registerSection(definition);

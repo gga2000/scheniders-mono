@@ -52,6 +52,7 @@ export const lensTemplate = buildT4({
     aboutPhoto: photo("ask"),
     relatedCount: 4,
     productAfter: (s) => [s("big_facts"), s("frame_numbers")],
+    catalogLine: { ar: "", en: "", ku: "" },
     browseExtras: (s) => [s("cart_bar")],
     home: (s, grid) => [
         s("sun_glasses"),

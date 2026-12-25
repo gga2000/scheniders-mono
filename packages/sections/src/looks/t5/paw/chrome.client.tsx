@@ -1,7 +1,7 @@
 "use client";
 
 import type { LookFooterProps, LookHeaderProps } from "../../types";
-import { Bar, Foot } from "../chrome.client";
+import { Bar, Foot, MenuPhoto } from "../chrome.client";
 import { rootOf } from "../look-root";
 import { Art, photosOf, Scene } from "../scene";
 
@@ -10,7 +10,7 @@ const S = rootOf("paw");
 
 // The cat of the opening looks over the foot of every page, and blinks.
 const CSS = `
-${S}{--t4-head:800;--line5:1.24;--panel5:2rem;--round-line:1.25rem;--t4-corner:1.5rem;--count5:var(--bk-primary);--count5-ink:var(--bk-on-primary);--foot5:#2c0f66;--foot5-ink:#fff;--name5:#ff8a1f;--wa5:#ff8a1f;--wa5-ink:#2a0f5c;--ask5:#ff8a1f;--ask5-ink:#2a0f5c}
+${S}{--t4-head:800;--line5:1.24;--panel5:2rem;--round-line:1.25rem;--t4-corner:1.5rem;--count5:var(--bk-primary);--count5-ink:var(--bk-on-primary);--foot5:#2c0f66;--foot5-ink:#fff;--name5:#ff8a1f;--wa5:#ff8a1f;--wa5-ink:#2a0f5c;--ask5:#ff8a1f;--ask5-ink:#2a0f5c;--menu5-foot:var(--foot5)}
 .bk-pf{position:relative;height:clamp(7.5rem,33vw,19rem);margin:-3.25rem -1.25rem 2.5rem;overflow:hidden;background:var(--bk-secondary)}
 .bk-pf-cat{position:absolute;top:8%;left:50%;width:clamp(17rem,74vw,42rem);translate:-50% 0}
 .bk-pf-cat img{display:block;width:100%;height:auto}
@@ -32,5 +32,12 @@ function PeekingCat() {
   );
 }
 
-export const PawHeader = (props: LookHeaderProps) => <Bar {...props} look="paw" css={CSS} />;
+export const PawHeader = (props: LookHeaderProps) => (
+  <Bar
+    {...props}
+    look="paw"
+    css={CSS}
+    menuArt={<MenuPhoto src={photo("cat")} from={68} />}
+  />
+);
 export const PawFooter = (props: LookFooterProps) => <Foot {...props} art={<PeekingCat />} />;

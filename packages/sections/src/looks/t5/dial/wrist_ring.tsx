@@ -30,7 +30,7 @@ const CSS = `
 .bk-wr-strap::after{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(#000b,#0000 20%,#0000 80%,#000c)}
 .bk-wr-head{position:absolute;width:calc(var(--d)*1.097);left:calc(var(--d)*-.5153);top:calc(var(--d)*-.6147);transform-origin:46.97% 50.07%;transform:scale(var(--k));transition:transform .5s cubic-bezier(.3,1.5,.5,1);filter:drop-shadow(8px 11px 6px rgb(50 25 5/.5))}
 .bk-wr-head img{width:100%;height:auto;display:block}
-.bk-wr-head svg{position:absolute;width:91.16%;left:1.39%;top:50.07%;translate:0 -50%;overflow:visible}
+.bk-wr-head svg{position:absolute;width:73.7%;left:10.12%;top:50.07%;translate:0 -50%;overflow:visible}
 .bk-wr-panel{pointer-events:auto;background:#0b3527;color:#f3efe2;border-radius:22px;padding:16px 16px 10px;display:grid;gap:14px}
 .bk-wr-line{display:flex;justify-content:space-between;align-items:center;gap:12px}
 .bk-wr-line strong{font-family:var(--bk-font-display);font-size:27px;line-height:1.3;font-weight:800;animation:bk-s5-in .4s cubic-bezier(.2,.8,.2,1)}
@@ -150,6 +150,7 @@ const definition: SectionDefinition<Props> = {
   schema,
   defaultProps,
   render: WristRingRender,
+  needsProductAttributes: true,
 };
 
 registerSection(definition);

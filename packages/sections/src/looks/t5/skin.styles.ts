@@ -12,6 +12,8 @@ const DARK = "[data-store-root]:has(.t5-head[data-dark])";
 
 const LIST_CSS = `
 ${S} [data-catalog-sort]{border-inline-end-width:.8rem!important}
+${S} [data-catalog-rail]:not(:has(button~button)),${S} .bk-cat5~* [data-catalog-rail]:not(:has(button~button~button)){display:none}
+${S} div:has(>[data-catalog-rail]){margin-bottom:1.25rem}
 ${S} [data-catalog-rail] button{border-radius:var(--round5,99px)!important;border-color:transparent!important;font-size:1rem}
 ${S} :is([data-catalog-rail] button[aria-pressed=false],[data-catalog-sort],[data-catalog-filter-open]){border-color:transparent!important;background-color:var(--bk-surface-alt)!important;color:var(--bk-ink)!important}
 ${S} [data-load-more]{border-radius:var(--round-shot,1rem)!important;background-color:var(--bk-surface-alt)!important;box-shadow:none!important}
@@ -25,7 +27,7 @@ ${LINES} ul{border:0;background:none;padding-inline:0}
 ${LINES} li>div{gap:1rem;padding-block:1rem}
 ${LINES} li>div>div:first-child{width:min(5.75rem,23.5vw);height:min(5.75rem,23.5vw);border-radius:var(--round-line,1rem)}
 ${LINES} [data-cart-line-name]{font-weight:600;font-size:1.0625rem}
-${LINES} [data-cart-line-name]~p:last-child{font-weight:var(--t4-head);font-size:clamp(1.05rem,5.2vw,1.35rem);line-height:1.3}
+${LINES} [data-cart-line-name]~p:last-child{font-weight:var(--t4-head);font-size:clamp(1rem,4.6vw,1.35rem);line-height:1.3;white-space:nowrap}
 ${LINES} [role=group]{border:0;background:var(--bk-surface-alt)}
 ${LINES} li>div>div:last-child{align-items:center;gap:0}
 ${S} :is([data-section-type=cart_summary],[data-section-type=checkout_order_summary],[data-section-type=checkout_form]) :is(h1,h2){font-weight:var(--t4-head);font-size:clamp(1.9rem,8vw,2.4rem);line-height:1.3}
@@ -57,6 +59,8 @@ const SHEET = [
   "--bk-ink-faint:color-mix(in srgb,var(--sheet-ink) 56%,var(--sheet))",
   "--bk-divider:color-mix(in srgb,var(--sheet-ink) 18%,var(--sheet))",
   "--bk-danger:color-mix(in srgb,red 72%,black)",
+  "--bk-primary:var(--sheet-act)",
+  "--bk-on-primary:var(--sheet-act-ink)",
   "color:var(--bk-ink)",
 ].join(";");
 const PANELS = `:is(${DARK}${ORDER_SHEET},${DARK} ${QUESTION_FORM})`;
@@ -112,9 +116,17 @@ ${ASK} a{margin-top:2rem;min-width:13.75rem}
 }
 `;
 
+// The parcel of the thank-you page is taped in the look's own colour.
+const PARCEL_CSS = `
+${S} .bk-parcel{--red:var(--tape5,var(--bk-primary));--lit5:color-mix(in srgb,var(--red) 84%,white);--dim5:color-mix(in srgb,var(--red) 84%,black)}
+${S} .p-tape{background:linear-gradient(var(--lit5),var(--red) 30%,var(--dim5))}
+${S} .p-tape-end path{fill:var(--dim5)}
+${S} .p-roll i{background:radial-gradient(circle,transparent 0 8.5px,#d8b183 9px 11.5px,var(--dim5) 12px 13px,var(--red) 13.5px)}
+`;
+
 export const SKIN_CSS = `
-${S}{--t4-head:800;--ask5:var(--bk-on-secondary);--ask5-ink:var(--bk-secondary)}
+${S}{--t4-head:800;--ask5:var(--bk-on-secondary);--ask5-ink:var(--bk-secondary);--sheet-act:var(--bk-primary);--sheet-act-ink:var(--bk-on-primary)}
 ${S} [data-section-type=site_header]{background:var(--bk-secondary)}
 ${S} .bento-card,${S} main button{box-shadow:none!important}
 ${S} [data-brand-story=plain]>div:has(>img){border-radius:var(--panel5,1.5rem)!important}
-${LIST_CSS}${ORDER_CSS}${DARK_CSS}${PRODUCT_CSS}${ASK_CSS}`;
+${LIST_CSS}${ORDER_CSS}${DARK_CSS}${PARCEL_CSS}${PRODUCT_CSS}${ASK_CSS}`;

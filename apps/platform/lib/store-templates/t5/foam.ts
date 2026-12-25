@@ -47,6 +47,7 @@ export const foamTemplate = buildT4({
     shopLabel: { ar: "شوف العدّة", en: "See the kit", ku: "کەرەستەکان ببینە" },
     aboutPhoto: photo("towel"),
     productAfter: (s) => [s("big_facts")],
+    catalogLine: { ar: "", en: "", ku: "" },
     browseExtras: (s) => [s("cart_bar")],
     home: (s, grid) => [
         s("foam_shave"),

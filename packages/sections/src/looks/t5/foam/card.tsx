@@ -1,6 +1,6 @@
 import { Card5 } from "../card";
 import { photosOf } from "../scene";
-import { shelfOf } from "../shelf";
+import { shelfOf, WIDE_ON_COMPUTER } from "../shelf";
 import type { LookCardProps } from "../../types";
 
 const photo = photosOf("t5_foam");
@@ -14,7 +14,7 @@ const CSS = `
 .bk-g5-foam .bk-c5-price{font-weight:800}
 .bk-g5-foam:has([data-own]){--round-shot:.9rem;--col5:.75rem;--col5-wide:1.25rem;margin-inline:0}
 .bk-g5-foam:has([data-own]) .bk-c5-words{padding-inline:.25rem}
-@media (min-width:700px){.bk-g5-foam>:is(:nth-child(5n+1),:last-child):not(:nth-last-child(4)) h3{font-size:1.75rem}}
+@media (min-width:700px){.bk-g5-foam>${WIDE_ON_COMPUTER} h3{font-size:1.75rem}}
 `;
 
 function FoamCard(props: LookCardProps) {

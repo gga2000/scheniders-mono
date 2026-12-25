@@ -51,6 +51,7 @@ export const ironTemplate = buildT4({
         s("big_facts"),
         s("muscle_map", { heading_i18n: { ar: "شيشغّل؟", en: "What does it train?", ku: "کام ماسولکە دەوروژێنێت؟" } }),
     ],
+    catalogLine: { ar: "", en: "", ku: "" },
     browseExtras: (s) => [s("cart_bar")],
     home: (s, grid) => [
         s("load_bar"),

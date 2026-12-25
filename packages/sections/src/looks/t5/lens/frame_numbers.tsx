@@ -70,6 +70,7 @@ const WORDS = {
   less: { ar: "أصغر", en: "Smaller", ku: "بچووکتر" },
   ask: { ar: "اسألنا عن مقاسك", en: "Ask us about your size", ku: "دەربارەی قەبارەکەت بپرسە" },
   message: { ar: "مرحبا، نظارتي مكتوب بيها", en: "Hi, my glasses say", ku: "سڵاو، لەسەر چاویلکەکەم نووسراوە" },
+  own: { ar: "هاي النظارة", en: "This pair", ku: "ئەم چاویلکەیە" },
   same: { ar: "نفس مقاسك", en: "Your size", ku: "هەمان قەبارەی تۆ" },
   wider: { ar: "أوسع من نظارتك", en: "Wider than yours", ku: "فراوانتر لە هی تۆ" },
   narrower: { ar: "أضيق من نظارتك", en: "Narrower than yours", ku: "تەسکتر لە هی تۆ" },
@@ -87,7 +88,7 @@ function answerOf(props: Props, ctx: SectionRenderContext, locale: LocaleCode): 
   const say = (word: keyof typeof WORDS) => resolveI18n(WORDS[word], locale);
   if (ctx.product) {
     const own = frameNumbers(ctx.product, locale);
-    return own && { kind: "this", lens: own.lens, same: say("same"), wider: say("wider"), narrower: say("narrower") };
+    return own && { kind: "this", lens: own.lens, own: `${say("own")} ${own.lens}`, same: say("same"), wider: say("wider"), narrower: say("narrower") };
   }
   const frames = framesOf(props, ctx, locale);
   if (frames.length > 0) return { kind: "nearest", frames };
@@ -134,6 +135,7 @@ const definition: SectionDefinition<Props> = {
   schema,
   defaultProps,
   render: FrameNumbersRender,
+  needsProductAttributes: true,
 };
 
 registerSection(definition);

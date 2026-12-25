@@ -27,6 +27,9 @@ export interface T4Look {
     /** Extra sections: a cart bar while browsing, a gift button on the product page … */
     browseExtras?: (s: SectionFactory) => SectionInstance[];
     productExtras?: (s: SectionFactory) => SectionInstance[];
+    /** The line under «كل المنتجات». Left out, the storefront writes its own;
+     *  empty, the title stands alone. */
+    catalogLine?: I18nString;
     /** The product fact its cards show, by its key. */
     cardFact?: string;
     /** How the product's own words are drawn on its page (piece_story); left
@@ -76,6 +79,7 @@ export function buildT4(look: T4Look): StoreTemplate {
         grid({
             query: { sort: "newest", limit: 48, sold_out_last: true },
             heading_i18n: undefined,
+            ...(look.catalogLine ? { subheading_i18n: look.catalogLine } : {}),
             catalog_controls: true,
             catalog_page_size: 15,
             ...overrides,

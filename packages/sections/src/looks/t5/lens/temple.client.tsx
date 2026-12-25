@@ -15,7 +15,7 @@ export interface Frame extends Choice {
 export interface TempleProps {
   answer:
     | { kind: "nearest"; frames: Frame[] }
-    | { kind: "this"; lens: number; same: string; wider: string; narrower: string }
+    | { kind: "this"; lens: number; own: string; same: string; wider: string; narrower: string }
     | { kind: "ask"; label: string; chat: string; message: string };
   numberLabel: string;
   moreLabel: string;
@@ -28,9 +28,9 @@ export interface TempleProps {
 const LOW = 40;
 const HIGH = 72;
 
-function Answer({ answer, lens }: { answer: TempleProps["answer"]; lens: number }) {
+function Answer({ answer, lens, asked }: { answer: TempleProps["answer"]; lens: number; asked: boolean }) {
   if (answer.kind === "this") {
-    const said = answer.lens === lens ? answer.same : answer.lens > lens ? answer.wider : answer.narrower;
+    const said = !asked ? answer.own : answer.lens === lens ? answer.same : answer.lens > lens ? answer.wider : answer.narrower;
     return (
       <p className="bk-fn-said" key={said}>
         {said}
@@ -55,8 +55,11 @@ function Answer({ answer, lens }: { answer: TempleProps["answer"]; lens: number 
 /** Read the number inside your old pair, set it here, and the shop answers. */
 export function Temple({ answer, numberLabel, moreLabel, lessLabel, rtl, photo, children }: TempleProps) {
   const [lens, setLens] = useState(answer.kind === "this" ? answer.lens : 52);
+  /** The shopper has set their own number. */
+  const [asked, setAsked] = useState(false);
   const change = (by: number) => {
     setLens((now) => clamp(now + by, LOW, HIGH));
+    setAsked(true);
     buzz(6);
   };
 
@@ -74,7 +77,7 @@ export function Temple({ answer, numberLabel, moreLabel, lessLabel, rtl, photo, 
       <div className={cn("bk-s5-ui", wayOf(rtl))}>
         {children}
         <div className="bk-s5-foot">
-          <Answer answer={answer} lens={lens} />
+          <Answer answer={answer} lens={lens} asked={asked} />
           <div className="bk-fn-step">
             <button type="button" aria-label={lessLabel} disabled={lens <= LOW} onClick={() => change(-1)}>
               <svg viewBox="0 0 24 24" aria-hidden="true">

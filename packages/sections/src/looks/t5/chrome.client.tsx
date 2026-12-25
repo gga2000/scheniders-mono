@@ -4,7 +4,7 @@
 // the foot it ends on, where the shop's name is the largest thing on the
 // page. The parts and the menu come from the shell of the t4 looks.
 
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { chromeString } from "../../helpers/chrome-strings";
 import { MaterialIcon, WhatsAppIcon } from "../../helpers/primitives";
 import { StoreLink } from "../../helpers/store-context";
@@ -24,6 +24,7 @@ import { useChrome } from "../t4/shell/use-chrome";
 import type { LookFooterProps, LookHeaderProps } from "../types";
 import { CHROME_CSS } from "./chrome.styles";
 import { wayOf } from "./hero";
+import { Art } from "./scene";
 import { SKIN_CSS } from "./skin.styles";
 
 interface BarProps extends LookHeaderProps {
@@ -32,9 +33,21 @@ interface BarProps extends LookHeaderProps {
   css: string;
   /** The page is dark: forms and sums lie on a light sheet. */
   dark?: boolean;
+  /** The look's own picture, between the links of the menu and its foot. */
+  menuArt: ReactNode;
 }
 
-export function Bar({ look, css, dark = false, ...props }: BarProps) {
+/** A tall photo for the menu. What it shows begins `from` vw below its top;
+ *  the wall above that runs up behind the links. */
+export function MenuPhoto({ src, from }: { src: string; from: number }) {
+  return (
+    <div className="t5-menu-photo" style={{ "--from": `${from}vw` } as CSSProperties}>
+      <Art tall={src} eager />
+    </div>
+  );
+}
+
+export function Bar({ look, css, dark = false, menuArt, ...props }: BarProps) {
   const chrome = useChrome(props);
   const { locale } = chrome;
   return (
@@ -83,7 +96,16 @@ export function Bar({ look, css, dark = false, ...props }: BarProps) {
           </div>
         </div>
       </header>
-      <MenuPanel chrome={chrome} className="t5-menu" photos />
+      <MenuPanel
+        chrome={chrome}
+        className="t5-menu"
+        photos
+        art={
+          <div className="t5-menu-art" aria-hidden="true">
+            {menuArt}
+          </div>
+        }
+      />
     </>
   );
 }

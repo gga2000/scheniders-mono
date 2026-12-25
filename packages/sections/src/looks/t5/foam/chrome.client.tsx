@@ -10,10 +10,16 @@ const photo = photosOf("t5_foam");
 const S = rootOf("foam");
 
 // Every page ends in the foam: the shop's name stands in it, and the rest of
-// the foot is written on it.
+// the foot is written on it. Its typeface is drawn small for its size, so all
+// but the titles are set larger.
 const CSS = `
-${S}{--t4-head:900;--t4-face:.9;--line5:1.1;--panel5:1.6rem;--round-line:.9rem;--t4-corner:.9rem;--foot5:#04324f;--foot5-ink:#04324f;--name5:#fff;--wa5:#04324f;--wa5-ink:#fff;--sheet:#fff;--sheet-alt:#e3f0f9;--sheet-ink:#04324f;--icon5:#fff}
-${S}{word-spacing:.09em}
+${S}{--t4-head:900;--t4-face:.9;--line5:1.1;--panel5:1.6rem;--round-line:.9rem;--t4-corner:.9rem;--foot5:#04324f;--foot5-ink:#04324f;--name5:#fff;--wa5:#04324f;--wa5-ink:#fff;--sheet:#fff;--sheet-alt:#e3f0f9;--sheet-ink:#04324f;--sheet-act:#04324f;--sheet-act-ink:#fff;--icon5:#fff;--tape5:#1677b0;--menu5-foot:#e6ebf0;--menu5-foot-ink:#04324f}
+${S}{word-spacing:.09em;font-size-adjust:.45}
+${S} :is(button,input,select,textarea){font-size-adjust:inherit;word-spacing:inherit}
+${S} :is(h1,h2,.material-symbols-outlined,.t5-mark,.t4-menu-name,.t4-menu-cats a,.t4-menu-links:first-child a){font-size-adjust:none}
+${S} .t4-menu-foot{--bk-primary:#04324f;--bk-on-primary:#fff}
+.bk-fm{margin-top:.5rem}
+.bk-fm::after{content:"";display:block;height:60rem;margin-top:-1px;background:#e6ebf0}
 .bk-ff-wall{position:absolute;inset:0 0 auto;height:min(36rem,100%);z-index:-1}
 .bk-ff-name{position:relative}
 .bk-ff-name h2{position:relative;text-shadow:.03em .05em .09em rgb(2 22 36/.45)}
@@ -37,7 +43,19 @@ function NameInFoam({ name }: { name: string }) {
   );
 }
 
-export const FoamHeader = (props: LookHeaderProps) => <Bar {...props} look="foam" css={CSS} dark />;
+export const FoamHeader = (props: LookHeaderProps) => (
+  <Bar
+    {...props}
+    look="foam"
+    css={CSS}
+    dark
+    menuArt={
+      <div className="bk-fm">
+        <Art tall={photo("foam-edge")} eager />
+      </div>
+    }
+  />
+);
 export const FoamFooter = (props: LookFooterProps) => (
   <Foot
     {...props}

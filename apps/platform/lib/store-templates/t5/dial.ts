@@ -49,6 +49,7 @@ export const dialTemplate = buildT4({
     aboutPhoto: photo("ask"),
     productPhoto: "portrait",
     productAfter: (s) => [s("big_facts"), s("wrist_ring")],
+    catalogLine: { ar: "", en: "", ku: "" },
     browseExtras: (s) => [s("cart_bar")],
     home: (s, grid) => [
         s("crown_dial"),

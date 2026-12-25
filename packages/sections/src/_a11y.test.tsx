@@ -125,6 +125,12 @@ const deviceShop: Partial<SectionRenderContext> = {
   category_product_ids: {},
 };
 
+/** Things with their measure in their names, for the scenes that draw them to size. */
+const measured = (...names: string[]): Partial<SectionRenderContext> => ({
+  product: undefined,
+  products: names.map((name, i) => ({ ...plainProduct, id: `measured-${i}`, slug: `measured-${i}`, name })),
+});
+
 /** The page a section sits on, where the perfume's page would leave it empty. */
 const PAGES: Record<string, Partial<SectionRenderContext>> = {
   booking_service: { product: service },
@@ -134,6 +140,9 @@ const PAGES: Record<string, Partial<SectionRenderContext>> = {
   setup_builder: deviceShop,
   fit_finder: deviceShop,
   job_picker: deviceShop,
+  wrist_ring: measured("ساعة 36 ملم", "ساعة 42 ملم"),
+  frame_numbers: measured("إطار 50-20-145", "إطار 54-18-145"),
+  feed_days: measured("أكل بزازين 3 كغم", "أكل چلاب 15 كغم"),
 };
 
 /** What each section needs beyond its own schema: names of records in `ctx`. */
