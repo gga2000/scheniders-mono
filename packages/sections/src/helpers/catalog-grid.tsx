@@ -490,7 +490,7 @@ export function CatalogGrid({
     >
       {/* Controls. Quiet by design — the grid below is the content. */}
       {toolbar && (
-      <div className={cn("mb-bk-md flex flex-col gap-3", sidePanel && "lg:contents")}>
+      <div data-catalog-tools="" className={cn("mb-bk-md flex flex-col gap-3", sidePanel && "lg:contents")}>
         {showSearch && !queryFromPage && (
           <div className={cn("relative", sidePanel && "lg:col-start-2 lg:mb-3")}>
             {/* The glyph is what makes an empty rounded box read as a search

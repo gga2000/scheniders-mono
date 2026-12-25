@@ -4,14 +4,18 @@ import { GhurzaFooter, GhurzaHeader } from "./ghurza/chrome.lazy";
 import stitchName from "./ghurza/stitch_name";
 import yarnBands from "./ghurza/yarn_bands";
 import productScene from "./product_scene";
+import { sandanaGrid } from "./sandana/card";
+import { SandanaFooter, SandanaHeader } from "./sandana/chrome.lazy";
+import lightSpots from "./sandana/light_spots";
+import waterGrow from "./sandana/water_grow";
 import { sangeenGrid } from "./sangeen/card";
 import { SangeenFooter, SangeenHeader } from "./sangeen/chrome.lazy";
 import cupCount from "./sangeen/cup_count";
 import teaStrength from "./sangeen/tea_strength";
 
 export const t6Looks: LookPack = {
-  sections: lookSections(productScene, teaStrength, cupCount, stitchName, yarnBands),
-  grids: { t6_sangeen: sangeenGrid, t6_ghurza: ghurzaGrid },
-  headers: { t6_sangeen: SangeenHeader, t6_ghurza: GhurzaHeader },
-  footers: { t6_sangeen: SangeenFooter, t6_ghurza: GhurzaFooter },
+  sections: lookSections(productScene, teaStrength, cupCount, stitchName, yarnBands, waterGrow, lightSpots),
+  grids: { t6_sangeen: sangeenGrid, t6_ghurza: ghurzaGrid, t6_sandana: sandanaGrid },
+  headers: { t6_sangeen: SangeenHeader, t6_ghurza: GhurzaHeader, t6_sandana: SandanaHeader },
+  footers: { t6_sangeen: SangeenFooter, t6_ghurza: GhurzaFooter, t6_sandana: SandanaFooter },
 };

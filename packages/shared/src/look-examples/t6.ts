@@ -136,22 +136,16 @@ export const T6_EXAMPLES: Record<string, LookExample[]> = {
   // Plants and what they stand in.
   t6_sandana: set("t6_sandana", [
     {
-      slug: "jasmine", photo: "jasmine", more: ["grow-4"], ar: "ياسمين", en: "Jasmine", price: 18000,
-      descAr: "ورد أبيض ريحته تطلع بالليل. يحب الشمس، ويوگف بالطارمة أو يم الباب.",
-      descEn: "White flowers that scent the evening. Loves the sun, on a porch or by the door.",
-      features: [["شمس", "أربع ساعات باليوم تكفي", "Sun", "Four hours a day is enough"], ["ماي كل يومين", "وبالصيف كل يوم", "Water every two days", "Every day in summer"]],
+      slug: "monstera", photo: "monstera", ar: "مونستيرا", en: "Monstera", price: 30000,
+      descAr: "ورق چبير ومخرّم. حطها يم الشباك وانطيها مكان تفتح بيه.",
+      descEn: "Big leaves with holes in them. Put it by a window and give it room to open.",
+      features: [["يم الشباك", "ضوه بلا شمس مباشرة", "By a window", "Light, not direct sun"], ["ماي كل أسبوع", "وامسح ورقها", "Water once a week", "And wipe the leaves"]],
     },
     {
       slug: "snake", photo: "snake", ar: "جلد النمر", en: "Snake plant", price: 15000,
       descAr: "ينسى الماي وما يزعل. يعيش بالغرفة حتى لو الضوه قليل.",
       descEn: "Forgives you when you forget the water. Lives indoors even when the light is low.",
       features: [["ظل", "أي زاوية بالبيت", "Shade", "Any corner of the house"], ["ماي كل أسبوعين", "شوية يكفي", "Water every two weeks", "A little is enough"]],
-    },
-    {
-      slug: "monstera", photo: "monstera", ar: "مونستيرا", en: "Monstera", price: 30000,
-      descAr: "ورق چبير ومخرّم. حطها يم الشباك وانطيها مكان تفتح بيه.",
-      descEn: "Big leaves with holes in them. Put it by a window and give it room to open.",
-      features: [["يم الشباك", "ضوه بلا شمس مباشرة", "By a window", "Light, not direct sun"], ["ماي كل أسبوع", "وامسح ورقها", "Water once a week", "And wipe the leaves"]],
     },
     {
       slug: "cactus", photo: "cactus", ar: "صبير", en: "Cactus", price: 8000,
@@ -170,6 +164,12 @@ export const T6_EXAMPLES: Record<string, LookExample[]> = {
       descAr: "شجرة صغيرة بورق فضي. للسطح والحديقة، وتعيش سنين بالسندانة.",
       descEn: "A small tree with silver leaves. For a roof or a garden, and it lives for years in its pot.",
       features: [["شمس", "برّه البيت", "Sun", "Outdoors"], ["ماي كل أسبوع", "وتتحمل العطش", "Water once a week", "It can take a drought"]],
+    },
+    {
+      slug: "jasmine", photo: "jasmine", more: ["grow-4"], ar: "ياسمين", en: "Jasmine", price: 18000,
+      descAr: "ورد أبيض ريحته تطلع بالليل. يحب الشمس، ويوگف بالطارمة أو يم الباب.",
+      descEn: "White flowers that scent the evening. Loves the sun, on a porch or by the door.",
+      features: [["شمس", "أربع ساعات باليوم تكفي", "Sun", "Four hours a day is enough"], ["ماي كل يومين", "وبالصيف كل يوم", "Water every two days", "Every day in summer"]],
     },
     {
       slug: "pots", photo: "pots", ar: "طقم سنادين فخار", en: "Set of clay pots", price: 12000,

@@ -1,0 +1,53 @@
+"use client";
+
+// Sandana's header and footer. On the home page the bar is written on the
+// pink wall itself; elsewhere it stands on the page's pale pink.
+
+import { cn } from "../../../helpers/utils";
+import type { LookFooterProps, LookHeaderProps } from "../../types";
+import { CartButton, LookFooterFrame, MenuButton, NavRow, SearchButton, Wordmark, useLookHeader } from "../../t3/chrome.client";
+import { say } from "../../t3/shared";
+import { skinOf } from "../skin";
+import { PHOTOS } from "./wall";
+
+// The shelves of products run along the wall from edge to edge, wherever
+// they are: the section takes the wall's colour and its ink.
+const SKIN = `${skinOf("999px", 700)}
+[data-store-root] [data-section-type=product_grid]{--bk-surface:#ee5a8b;--bk-surface-alt:#f27ba3;--bk-ink:#43081f;--bk-ink-soft:#5a0f2c;--bk-ink-faint:#6b1636;--bk-divider:rgb(67 8 31 / .28);--bk-primary:#43081f;--bk-on-primary:#fff4ea;--bk-danger:#6d0010;color:#43081f}
+[data-store-root] [data-section-type=product_grid]>section{padding-inline:0;padding-bottom:0;background:#fd5a8c url(${PHOTOS}/plaster.webp) 0 0/380px;background-blend-mode:multiply}
+[data-store-root] [data-section-type=product_grid] :is([data-catalog-tools],[data-category-links]){margin-inline:0;padding-inline:1.25rem}
+@media (min-width:1024px){[data-store-root] [data-section-type=product_grid] :is([data-catalog-tools],[data-category-links]){padding-inline:4rem}}
+`;
+
+export function SandanaHeader(p: LookHeaderProps) {
+  const h = useLookHeader(p);
+  return (
+    <header data-look-header="sandana" className={cn("z-40 w-full", h.isHome ? "absolute inset-x-0 top-0 text-[#fff4ea]" : "relative bg-bk-surface text-bk-ink")}>
+      <style href="bk-t6_sandana" precedence="bk-sections">{SKIN}</style>
+      <div className={cn("relative z-20 mx-auto grid h-16 max-w-[100rem] grid-cols-[1fr_auto_1fr] items-center px-3 lg:h-24 lg:px-16", h.rtl && "[direction:rtl]")}>
+        <div className="flex items-center">
+          <MenuButton h={h} className="lg:hidden" />
+          <NavRow h={h} className="[direction:ltr] lg:-mx-3" linkClassName="text-base font-semibold" />
+        </div>
+        <Wordmark h={h} className="max-w-[52vw] text-[1.7rem] font-bold [direction:ltr] lg:text-4xl" />
+        <div className="flex items-center justify-end">
+          {p.props.show_search && <SearchButton locale={h.locale} className="hidden sm:flex" />}
+          {p.props.show_cart && <CartButton locale={h.locale} badgeClassName={h.isHome ? "bg-[#fff4ea] text-[#43081f]" : undefined} />}
+        </div>
+      </div>
+      {h.drawer}
+    </header>
+  );
+}
+
+export function SandanaFooter(p: LookFooterProps) {
+  return (
+    <LookFooterFrame
+      p={p}
+      className="bg-bk-secondary text-bk-on-secondary"
+      nameClassName="text-6xl font-bold lg:text-8xl"
+      buttonClassName="bg-[#fff4ea] text-[#43081f]"
+      ask={say(p.ctx.runtime.locale, "اسألنا واتساب", "Ask us on WhatsApp")}
+    />
+  );
+}
