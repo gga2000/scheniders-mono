@@ -191,9 +191,10 @@ async function visit(browser, port, look, window, take) {
         page.on("pageerror", (error) => problems.add(error.message));
         page.on("response", (res) => res.status() >= 400 && !res.url().includes("/_vercel/") && problems.add(`${res.status()} ${res.url()}`));
         await page.goto(`http://preview-${look.replaceAll("_", "-")}.localhost:${port}/`, { waitUntil: "load", timeout: 120_000 });
-        // The line over a preview shop is not part of the look.
-        await page.locator("[data-look-strip]").waitFor({ state: "attached" });
-        await page.addStyleTag({ content: "nextjs-portal,[data-look-strip]{display:none!important}" });
+        // The line over a preview shop is not part of the look. It goes, not
+        // hides: an opening as tall as the screen leaves room for it while it is there.
+        await page.locator("[data-look-strip]").evaluate((strip) => strip.remove());
+        await page.addStyleTag({ content: "nextjs-portal{display:none!important}" });
         const taken = await take(page, problems);
         if (problems.size > 0) throw new Error([...problems].join("\n  "));
         return taken;
