@@ -14,7 +14,7 @@ interface MoneyBoxProps extends Omit<MoneyInputProps, "className"> {
 export function MoneyBox({ wrong = false, className, ...input }: MoneyBoxProps) {
   return (
     <label className={cn(FIELD, "flex h-10 cursor-text items-baseline gap-2 px-3 py-[7px]", wrong && "border-[var(--ink-red)] focus-within:border-[var(--ink-red)]", className)}>
-      <MoneyInput {...input} aria-invalid={wrong || undefined} className="text-[15px] font-semibold leading-6 tabular-nums" />
+      <MoneyInput {...input} aria-invalid={wrong || undefined} className="text-[15px] font-semibold leading-6 tabular-nums placeholder:font-normal placeholder:text-foreground/60" />
       <span className="shrink-0 text-[13px] font-normal leading-6 text-foreground/65">IQD</span>
     </label>
   );

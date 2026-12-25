@@ -18,6 +18,7 @@ const row = (n: number, name: string, left: SetupQueueRow["left"]): SetupQueueRo
     created_at: "2026-12-24T10:00:00Z",
     trial_ends_at: "2026-12-31T10:00:00Z",
     owner_phone: "07700000001",
+    setup_call_by: null,
     plan_price_iqd: 25_000,
     steps: [],
     check: { logo: false, products: 0, products_without_photo: 0, delivery_prices: false, store_visitors: 0, store_order: false, link_sent: false },
@@ -58,6 +59,22 @@ describe("the shops to set up", () => {
     fireEvent.click(screen.getByRole("button", { name: /Dijla Watches/ }));
     expect(onPick).toHaveBeenCalledWith(ROWS[1].track.tenant_id);
     expect(fold().getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it("says who is on the phone with a shop, in place of how old the shop is", () => {
+    const calling = { ...ROWS[1], track: { ...ROWS[1].track, setup_call_by: "Karrar" } };
+    for (const [lang, says, age] of [["en", "On call: Karrar", "2 h ago"], ["ar", "على الخط: Karrar", "قبل ساعتين"]] as const) {
+      render(
+        <ConsoleLangProvider lang={lang}>
+          <SetupQueue rows={[ROWS[0], calling]} now={NOW} picked={null} onPick={vi.fn()} />
+        </ConsoleLangProvider>,
+      );
+      expect(screen.getByRole("button", { name: /Rafidain/ }).textContent).toContain(age);
+      const busy = screen.getByRole("button", { name: /Dijla Watches/ }).textContent;
+      expect(busy).toContain(says);
+      expect(busy).not.toContain(age);
+      cleanup();
+    }
   });
 
   it("marks the open shop, and says in words what each shop has of the desk's five steps", () => {

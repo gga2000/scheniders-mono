@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { ChevronDown } from "lucide-react";
+import { LiveDot } from "@/components/shared/kit";
 import { ScrollBox } from "@/components/shared/kit/scroll-box";
 import { useConsoleLang, useT } from "@/lib/console-lang";
 import { formatAgo } from "@/lib/format";
@@ -11,7 +12,7 @@ import { STEP_WORDS } from "./step-words";
 
 /**
  * The shops still to set up, newest first: one icon for each of the desk's five
- * steps, green once the shop has it. Where the list stands over the open shop
+ * steps, green once the shop has it, and who is on the phone with it. Where the list stands over the open shop
  * (a phone) it is folded to its heading, so the shop comes first.
  */
 export function SetupQueue({ rows, now, picked, onPick }: { rows: SetupQueueRow[]; now: Date; picked: string | null; onPick: (shopId: string) => void }) {
@@ -62,9 +63,11 @@ export function SetupQueue({ rows, now, picked, onPick }: { rows: SetupQueueRow[
 }
 
 function QueueRow({ row, now, on, onPick }: { row: SetupQueueRow; now: Date; on: boolean; onPick: (shopId: string) => void }) {
+  const t = useT();
   const lang = useConsoleLang();
   const { track, left } = row;
   const name = track.name ?? `#${track.display_id}`;
+  const onCall = track.setup_call_by && t(`On call: ${track.setup_call_by}`, `على الخط: ${track.setup_call_by}`);
   return (
     <li>
       <button
@@ -83,7 +86,15 @@ function QueueRow({ row, now, on, onPick }: { row: SetupQueueRow; now: Date; on:
               <StepMark key={step} step={step} done={!left.includes(step)} on={on} />
             ))}
           </span>
-          <span className="shrink-0 text-[13px] opacity-70">{formatAgo(track.created_at, now, lang)}</span>
+          {/* Somebody is on the phone with it: nobody else should ring it now. */}
+          {onCall ? (
+            <span className="flex min-w-0 items-center gap-1.5 text-[13px] font-semibold">
+              <LiveDot />
+              <span className="name-dir truncate" title={onCall}>{onCall}</span>
+            </span>
+          ) : (
+            <span className="shrink-0 text-[13px] opacity-70">{formatAgo(track.created_at, now, lang)}</span>
+          )}
         </span>
       </button>
     </li>

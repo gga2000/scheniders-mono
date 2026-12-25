@@ -53,15 +53,28 @@ describe("the set-up desk", () => {
     expect(screen.queryByLabelText(/Baghdad/)).toBeNull();
   });
 
-  it("reads prices in Arabic digits, and refuses 5 for 5,000", () => {
+  it("starts with no price in the boxes, and saves only what was typed, in Arabic digits too", () => {
     const onSavePrices = vi.fn();
     desk({}, { onSavePrices });
-    fireEvent.change(screen.getByLabelText(/Baghdad/), { target: { value: "٣٬٠٠٠" } });
+    const [baghdad, others] = [screen.getByLabelText("Baghdad"), screen.getByLabelText("Everywhere else")] as HTMLInputElement[];
+    expect([baghdad.value, others.value, baghdad.placeholder]).toEqual(["", "", "5,000"]);
+    expect(head(/Type both prices first/)).toHaveProperty("disabled", true);
+    fireEvent.change(baghdad, { target: { value: "٣٬٠٠٠" } });
+    expect(head(/Type both prices first/)).toHaveProperty("disabled", true);
+    fireEvent.change(others, { target: { value: "5000" } });
     fireEvent.click(head(/Save prices/));
     expect(onSavePrices).toHaveBeenCalledWith({ baghdad: 3000, others: 5000 });
-    fireEvent.change(screen.getByLabelText(/Baghdad/), { target: { value: "5" } });
+  });
+
+  it("refuses 5 for 5,000, but not while the price is still being typed", () => {
+    desk();
+    const box = screen.getByLabelText("Baghdad");
+    fireEvent.focus(box);
+    fireEvent.change(box, { target: { value: "5" } });
+    expect(screen.queryByRole("alert")).toBeNull();
+    fireEvent.blur(box);
     expect(within(screen.getByRole("alert")).getByText(/whole price, like 5,000/)).toBeTruthy();
-    expect((head(/Save prices/) as HTMLButtonElement).disabled).toBe(true);
+    expect(head(/Type both prices first/)).toHaveProperty("disabled", true);
   });
 
   it("reads the saved prices back on the finished step", () => {
@@ -73,7 +86,7 @@ describe("the set-up desk", () => {
     expect(screen.getByText("Free")).toBeTruthy();
   });
 
-  it("rings the owner and starts the clock with one button, and rings again when the line drops", () => {
+  it("rings the owner and starts the clock with one button, ends the call from the same place, and rings again when the line drops", () => {
     const onStep = vi.fn();
     const { redraw } = desk({ call: null }, { onStep });
     const start = screen.getByRole("link", { name: "Start the call" });
@@ -84,6 +97,8 @@ describe("the set-up desk", () => {
     redraw({});
     expect(screen.queryByRole("link", { name: "Start the call" })).toBeNull();
     expect(screen.getByRole("link", { name: "Call again" }).getAttribute("href")).toBe("tel:+9647700000001");
+    fireEvent.click(head(/Finish the call/));
+    expect(onStep).toHaveBeenLastCalledWith("finish");
     // No number: the call can still be logged.
     redraw({ call: null, owner_phone: null });
     expect(head(/Start the call/)).toBeTruthy();

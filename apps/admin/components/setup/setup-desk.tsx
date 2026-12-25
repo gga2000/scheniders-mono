@@ -1,8 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { Check, Loader2 } from "lucide-react";
-import { LiveDot, MAIN_BUTTON, QUIET_BUTTON, ToneChip } from "@/components/shared/kit";
+import { LiveDot, ToneChip } from "@/components/shared/kit";
 import { useLiveTick } from "@/hooks/use-live-tick";
 import { useConsoleLang, useT } from "@/lib/console-lang";
 import { countAr, formatCount, formatIQD, formatWhen, type ArabicCount } from "@/lib/format";
@@ -46,7 +45,7 @@ export function SetupDesk({ facts, linkMessage, onStep, onSavePrices, saving }: 
 
   return (
     <div className="grid min-w-0 grid-cols-1 gap-4">
-      <SetupBand facts={facts} name={facts.name ?? `#${facts.display_id ?? ""}`} onStart={() => onStep("start")} starting={saving === "start"} busy={busy} />
+      <SetupBand facts={facts} name={facts.name ?? `#${facts.display_id ?? ""}`} onStep={onStep} saving={saving === "start" || saving === "finish" ? saving : null} busy={busy} />
       <section aria-label={title} className="pastel-card overflow-hidden p-0">
         <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-[var(--card-border)] px-6 py-3.5 max-sm:px-5">
           <h2 className="text-[15px] font-semibold text-foreground">{title}</h2>
@@ -76,7 +75,7 @@ export function SetupDesk({ facts, linkMessage, onStep, onSavePrices, saving }: 
             );
           })}
         </ol>
-        {(facts.call || current === null) && <DeskFoot facts={facts} onFinish={() => onStep("finish")} finishing={saving === "finish"} busy={busy} />}
+        {(facts.call || current === null) && <DeskFoot facts={facts} />}
       </section>
     </div>
   );
@@ -104,8 +103,8 @@ function DeliveryPrices({ from, to }: { from: number; to: number }) {
   return t(`${formatCount(from)} to ${formatIQD(to)}`, `من ${formatCount(from)} إلى ${formatIQD(to)}`);
 }
 
-/** The end of the call: what is still open, and the button that closes it. */
-function DeskFoot({ facts, onFinish, finishing, busy }: { facts: SetupFacts; onFinish: () => void; finishing: boolean; busy: boolean }) {
+/** Where the shop stands: what is still open, or that it is ready. The call itself ends from the band. */
+function DeskFoot({ facts }: { facts: SetupFacts }) {
   const t = useT();
   const left = SETUP_STEPS.filter((step) => !setupStepDone(facts, step));
   const ready = left.length === 0;
@@ -118,14 +117,8 @@ function DeskFoot({ facts, onFinish, finishing, busy }: { facts: SetupFacts; onF
           `باقي ${countAr(left.length, STEPS_AR)}. المتجر يبقى بالقائمة، وتكدر تكمله بعدين.`,
         );
   return (
-    <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--card-border)] bg-foreground/[0.02] px-6 py-4 max-sm:px-5">
+    <footer className="border-t border-[var(--card-border)] bg-foreground/[0.02] px-6 py-4 max-sm:px-5">
       <p className={ready ? "text-[14px] font-semibold text-foreground" : "text-[14px] text-foreground/75"}>{words}</p>
-      {facts.call && (
-        <button type="button" className={ready ? MAIN_BUTTON : QUIET_BUTTON} disabled={busy} aria-busy={finishing} onClick={onFinish}>
-          {finishing ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Check className="h-4 w-4" aria-hidden="true" />}
-          {t("Finish the call", "خلّص الاتصال")}
-        </button>
-      )}
     </footer>
   );
 }

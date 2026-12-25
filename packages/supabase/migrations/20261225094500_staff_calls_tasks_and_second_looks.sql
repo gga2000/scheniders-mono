@@ -1513,7 +1513,9 @@ BEGIN
             'call', (SELECT jsonb_build_object('id', c.id, 'started_at', c.started_at, 'link_sent_at', c.link_sent_at,
                                                'admin_name', coalesce(nullif(btrim(a.display_name), ''), nullif(split_part(a.email, '@', 1), ''), 'Staff'))
                        FROM public.shop_setup_calls c JOIN public.admin_users a ON a.user_id = c.admin_id
-                      WHERE c.tenant_id = t.id AND c.finished_at IS NULL),
+                      WHERE c.tenant_id = t.id AND c.finished_at IS NULL
+                        -- One nobody finished is not running: starting again restarts its clock (admin_setup_call_step).
+                        AND c.started_at >= now() - interval '3 hours'),
             'last_finished_at', (SELECT max(c.finished_at) FROM public.shop_setup_calls c WHERE c.tenant_id = t.id),
             'link_sent_at', (SELECT max(c.link_sent_at) FROM public.shop_setup_calls c WHERE c.tenant_id = t.id)
         )
@@ -1560,6 +1562,11 @@ BEGIN
                    'created_at', t.created_at,
                    'trial_ends_at', t.trial_ends_at,
                    'owner_phone', nullif(btrim(coalesce(t.contact_phone, '')), ''),
+                   -- Who is on a set-up call with it right now, as its desk says it (admin_setup_facts).
+                   'setup_call_by', (SELECT coalesce(nullif(btrim(a.display_name), ''), nullif(split_part(a.email, '@', 1), ''), 'Staff')
+                                       FROM public.shop_setup_calls sc JOIN public.admin_users a ON a.user_id = sc.admin_id
+                                      WHERE sc.tenant_id = t.id AND sc.finished_at IS NULL
+                                        AND sc.started_at >= now() - interval '3 hours'),
                    -- What a month costs once the trial ends, for the "ask to subscribe" text.
                    'plan_price_iqd', pl.base_price_iqd,
                    'steps', jsonb_build_array(

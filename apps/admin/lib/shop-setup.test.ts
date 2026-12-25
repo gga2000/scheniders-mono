@@ -9,7 +9,7 @@ const facts: SetupFacts = {
   products: 0, logo: false, delivery_prices: false, delivery_from_iqd: null, delivery_to_iqd: null, delivery_in_draft: false, store_order_at: null, call: null, last_finished_at: null, link_sent_at: null,
 };
 const track = (id: string, created: string, over: Partial<TrialTrack> = {}): TrialTrack => ({
-  tenant_id: id, display_id: 1, name: id, slug: id, created_at: created, trial_ends_at: "2026-12-30T00:00:00Z", owner_phone: null, plan_price_iqd: null, steps: [],
+  tenant_id: id, display_id: 1, name: id, slug: id, created_at: created, trial_ends_at: "2026-12-30T00:00:00Z", owner_phone: null, setup_call_by: null, plan_price_iqd: null, steps: [],
   check: { logo: false, products: 0, products_without_photo: 0, delivery_prices: false, store_visitors: 0, store_order: false, link_sent: false },
   orders: 0, delivered: 0, lock_reason: null, exit_reason: null, ...over,
 });

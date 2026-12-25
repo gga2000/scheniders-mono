@@ -51,6 +51,8 @@ export const trialTrackSchema = z.object({
   created_at: z.string(),
   trial_ends_at: z.string().nullable(),
   owner_phone: z.string().nullable(),
+  /** Who of the team is on a set-up call with this shop right now, by name. */
+  setup_call_by: z.string().nullable(),
   /** What a month costs once the trial ends (the shop's plan). */
   plan_price_iqd: z.number().nullable(),
   steps: z.array(stepSchema),

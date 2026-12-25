@@ -29,6 +29,7 @@ function track(over: Partial<TrialTrack> = {}, done: Partial<Record<(typeof STEP
     created_at: "2026-12-14T07:00:00Z",
     trial_ends_at: "2026-12-21T07:00:00Z",
     owner_phone: "07701234567",
+    setup_call_by: null,
     plan_price_iqd: 9000,
     steps: STEPS.map((key) => ({ key, done: key in done, at: done[key] ?? null })),
     check: { logo: true, products: 5, products_without_photo: 0, delivery_prices: true, store_visitors: 12, store_order: false, link_sent: false },

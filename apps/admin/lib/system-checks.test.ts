@@ -22,6 +22,7 @@ const TRACK = {
   created_at: "2026-12-22T09:00:00Z",
   trial_ends_at: "2026-12-29T09:00:00Z",
   owner_phone: null,
+  setup_call_by: null,
   plan_price_iqd: 9000,
   steps: [{ key: "delivery_prices", done: false, at: null }],
   check: { logo: false, products: 0, products_without_photo: 0, delivery_prices: false, store_visitors: 0, store_order: false, link_sent: false },

@@ -328,6 +328,19 @@ BEGIN
                                'store_order', _desk ->> 'store_order_at' IS NOT NULL, 'link', _desk ->> 'link_sent_at' IS NOT NULL) = _want);
     END LOOP;
 
+    -- Who is on the phone with the shop: said by both, until the call is finished or was left open for three hours.
+    FOREACH _step IN ARRAY ARRAY['finished', 'open', 'forgotten'] LOOP
+        UPDATE public.shop_setup_calls
+           SET finished_at = CASE WHEN _step = 'finished' THEN now() END,
+               started_at = now() - CASE WHEN _step = 'forgotten' THEN interval '3 hours 1 minute' ELSE interval '2 hours 59 minutes' END
+         WHERE tenant_id = _shop;
+        _track := pg_temp.track(pg_temp.svc('SELECT public.admin_trial_tracks()'), 'set-up trial');
+        _desk := pg_temp.svc(format('SELECT public.admin_setup_facts(%L)', _shop));
+        PERFORM pg_temp.check('who is on the call, ' || _step || ': ' || (_track -> 'setup_call_by')::text,
+            _track -> 'setup_call_by' = coalesce(_desk -> 'call' -> 'admin_name', 'null'::jsonb)
+            AND (_track ->> 'setup_call_by' IS NOT NULL) = (_step = 'open'));
+    END LOOP;
+
     DELETE FROM public.orders WHERE tenant_id = _shop;
     DELETE FROM public.products WHERE tenant_id = _shop;
     DELETE FROM public.tenants WHERE id = _shop;

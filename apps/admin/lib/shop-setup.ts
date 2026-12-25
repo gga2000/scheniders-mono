@@ -117,8 +117,8 @@ export function storeLinkMessage(facts: Pick<SetupFacts, "name" | "slug">, overr
 export const SETUP_PRICE_MAX = 50_000;
 /** The smallest note there is: under it, "5" was typed for 5,000. */
 const SETUP_PRICE_MIN = 250;
-/** What the boxes start with; staff confirm both with the owner before saving. */
-export const SETUP_PRICE_START = 5_000;
+/** The usual price, only as a grey hint: what a customer pays is the owner's to say. */
+export const SETUP_PRICE_HINT = 5_000;
 
 /** What a customer can pay for delivery: nothing, or a real amount. */
 export function isSetupPrice(amount: number): boolean {

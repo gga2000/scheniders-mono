@@ -29,6 +29,7 @@ function shop(
     created_at: new Date(created).toISOString(),
     trial_ends_at: new Date(created + 7 * DAY).toISOString(),
     owner_phone: "07701234567",
+    setup_call_by: null,
     plan_price_iqd: 9000,
     steps: TRIAL_STEPS.map((key) => {
       const day = done[key];
