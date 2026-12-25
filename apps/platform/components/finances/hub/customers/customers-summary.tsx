@@ -24,7 +24,7 @@ export function CustomersSummary({ data }: Props) {
             subtitle={t("finances.cust.sub", { count: data.total_customers, new: data.new_customers, returning: data.returning_customers })}
             icon={Users}
         >
-            <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
+            <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3">
                 <StatTile
                     icon={Users}
                     label={t("finances.cust.active")}

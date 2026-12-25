@@ -7,6 +7,7 @@ import Link from "next/link";
 import {
     Undo2, AlertTriangle, Clock, Package, MapPin, Search, ExternalLink,
 } from "lucide-react";
+import { axisDate } from "../primitives/axis-date";
 import { SectionCard } from "../primitives/section-card";
 import { FinanceValue } from "../primitives/finance-value";
 import { Delta } from "../primitives/delta";
@@ -51,7 +52,7 @@ function RefundsHero({ data }: { data: ReturnType<typeof useRefundAnalytics> }) 
     const rateDelta = data.refundRate - data.refundRatePrev;
 
     return (
-        <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
+        <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3">
             <HeroTile
                 label={t("finances.refundsTab.value")}
                 accent="rose"
@@ -149,8 +150,8 @@ export function RefundsTimeline({ data }: { data: ReturnType<typeof useRefundAna
     const { t, language } = useLanguage();
     const hasData = data.daily.some(d => d.value > 0);
     const series = useMemo(() => {
-        const fmt = new Intl.DateTimeFormat(language === "ar" ? "ar-IQ-u-nu-latn" : "en-US", { month: "short", day: "numeric", timeZone: "UTC" });
-        return data.daily.map((d) => ({ ...d, label: fmt.format(new Date(`${d.date}T00:00:00Z`)) }));
+        const locale = language === "ar" ? "ar-IQ-u-nu-latn" : "en-US";
+        return data.daily.map((d) => ({ ...d, label: axisDate(new Date(`${d.date}T00:00:00Z`), locale, { month: "short", day: "numeric" }) }));
     }, [data.daily, language]);
 
     return (
@@ -225,7 +226,8 @@ function RefundReasons({ rows, totalValue }: { rows: ReturnType<typeof useRefund
                                 <div className="absolute inset-y-0 left-0 bg-amber-500/10" style={{ width: `${pct}%` }} />
                                 <div className="relative flex items-center justify-between gap-3 px-3 py-2">
                                     <div className="min-w-0 flex-1">
-                                        <div className="text-[12.5px] font-medium text-foreground truncate" title={reasonText(r.reason)}>
+                                        {/* Its own direction, so a long reason is cut at its end and not at its first words. */}
+                                        <div dir="auto" className="truncate text-left text-[12.5px] font-medium text-foreground" title={reasonText(r.reason)}>
                                             {reasonText(r.reason)}
                                         </div>
                                         <div className="text-[10.5px] text-muted">

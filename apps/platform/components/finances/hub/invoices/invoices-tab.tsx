@@ -16,6 +16,7 @@ import { isRealizedRevenue } from "@/lib/order-revenue";
 import type { FinancePeriod } from "@/hooks/use-finance-period";
 import { SectionCard } from "../primitives/section-card";
 import { FinanceValue } from "../primitives/finance-value";
+import { useLedgerDate } from "../../summary/expenses/use-ledger-date";
 import { cn, formatIQD } from "@/lib/utils";
 
 const PENDING_STATUSES = new Set(["confirmed", "in_transit", "out_for_delivery"]);
@@ -372,6 +373,7 @@ function APInvoicesCard({
 }) {
     const { t } = useLanguage();
     const categoryLabel = useExpenseCategoryLabel();
+    const dayLabel = useLedgerDate();
     const [showAll, setShowAll] = useState(false);
     const visible = showAll ? rows : rows.slice(0, 12);
 
@@ -412,7 +414,7 @@ function APInvoicesCard({
                                         transition={{ delay: Math.min(i * 0.015, 0.2) }}
                                         className="border-b border-[var(--card-border)]/60 last:border-0 hover:bg-[var(--background)]/40"
                                     >
-                                        <td className="py-2.5 pr-2 text-muted tabular-nums">{r.date}</td>
+                                        <td className="py-2.5 pr-2 whitespace-nowrap text-muted tabular-nums"><bdi>{dayLabel(r.date)}</bdi></td>
                                         <td className="py-2 px-2">
                                             <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10.5px] font-semibold bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/30">
                                                 {categoryLabel(r.category)}

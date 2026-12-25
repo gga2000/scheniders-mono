@@ -48,7 +48,7 @@ export function MarginHeatmap({ data }: Props) {
     return (
         <SectionCard
             title={t("finances.heatmap.title")}
-            subtitle={t("finances.heatmap.sub", { count: products.length, periods: buckets.length })}
+            subtitle={t("finances.heatmap.sub", { count: products.length })}
             icon={Grid3x3}
         >
             <div className="overflow-x-auto -mx-2 px-2">

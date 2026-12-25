@@ -90,7 +90,7 @@ function MetricCard({ label, prev, curr, currency = "IQD" }: MetricCardProps) {
     return (
         <div className="rounded-xl border border-[var(--card-border)] bg-[var(--card-bg)] p-4">
             <div className="text-[11px] uppercase tracking-wider text-muted font-semibold mb-1.5">{label}</div>
-            <div className="flex items-baseline gap-2">
+            <div className="flex flex-wrap items-baseline gap-x-2">
                 <FinanceValue
                     value={curr}
                     currency={currency}

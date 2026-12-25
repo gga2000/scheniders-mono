@@ -10,6 +10,7 @@ import type { Order } from "@/lib/supabase";
 import type { Expense } from "@/types/expense";
 import type { FinancePeriod } from "@/hooks/use-finance-period";
 import { useLanguage } from "@/hooks/use-language";
+import { axisDate } from "../primitives/axis-date";
 import { SectionCard } from "../primitives/section-card";
 import { FinanceValue } from "../primitives/finance-value";
 import { FinanceTooltip } from "../primitives/finance-tooltip";
@@ -26,7 +27,7 @@ interface Props {
 }
 
 export function ForecastsTab({ orders, cashInTransit, expenses, period }: Props) {
-
+    const { language } = useLanguage();
     const forecast = useMemo(() => buildForecast(orders), [orders]);
 
     // Spending in the selected period, burned at that period's own daily rate.
@@ -36,13 +37,16 @@ export function ForecastsTab({ orders, cashInTransit, expenses, period }: Props)
         return { ...coverDays(cashInTransit, periodExpenses, days), inTransit: cashInTransit };
     }, [cashInTransit, expenses, period.start, period.end]);
 
-    const chart = useMemo(() => forecast.chart.map((p) => ({
-        label: shortDay(p.day),
-        historical: p.avg7,
-        best: p.best,
-        likely: p.likely,
-        worst: p.worst,
-    })), [forecast.chart]);
+    const chart = useMemo(() => {
+        const locale = language === "ar" ? "ar-IQ-u-nu-latn" : "en-US";
+        return forecast.chart.map((p) => ({
+            label: axisDate(new Date(`${p.day}T00:00:00Z`), locale, { month: "short", day: "numeric" }),
+            historical: p.avg7,
+            best: p.best,
+            likely: p.likely,
+            worst: p.worst,
+        }));
+    }, [forecast.chart, language]);
 
     const momentumPct = forecast.momentum * 100;
     const momentumTone = momentumPct >= 5 ? "emerald" : momentumPct >= -5 ? "amber" : "rose";
@@ -82,7 +86,7 @@ function ScenarioStrip({
     ];
 
     return (
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
             {cards.map((c) => {
                 const Icon = c.icon;
                 return (
@@ -99,7 +103,7 @@ function ScenarioStrip({
                             <div className="text-[10.5px] uppercase tracking-wider text-muted font-semibold">{c.label}</div>
                         </div>
                         <FinanceValue value={c.data.likely} className="text-2xl font-bold text-foreground tabular-nums block text-left" />
-                        <div className="text-[10.5px] text-muted mt-1 flex items-center gap-3">
+                        <div className="text-[10.5px] text-muted mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5">
                             <span>{t("finances.forecast.worst")} <bdi><FinanceValue value={c.data.worst} className="text-rose-600 dark:text-rose-400 inline" /></bdi></span>
                             <span>{t("finances.forecast.best")} <bdi><FinanceValue value={c.data.best} className="text-emerald-600 dark:text-emerald-400 inline" /></bdi></span>
                         </div>
@@ -161,7 +165,7 @@ function ProjectionChart({
                             </linearGradient>
                         </defs>
                         <CartesianGrid strokeDasharray="3 3" stroke="var(--card-border)" vertical={false} />
-                        <XAxis dataKey="label" tick={{ fontSize: 11, fill: "currentColor", opacity: 0.6 }} axisLine={false} tickLine={false} interval={13} />
+                        <XAxis dataKey="label" tick={{ fontSize: 11, fill: "currentColor", opacity: 0.6 }} axisLine={false} tickLine={false} interval="equidistantPreserveStart" minTickGap={24} />
                         <YAxis tick={{ fontSize: 11, fill: "currentColor", opacity: 0.6 }} axisLine={false} tickLine={false}
                             tickFormatter={(v) => v >= 1_000_000 ? `${(v / 1_000_000).toFixed(1)}M` : v >= 1000 ? `${Math.round(v / 1000)}K` : v}
                         />
@@ -302,9 +306,4 @@ function Row({ label, value }: { label: string; value: React.ReactNode }) {
             <span className="text-[13px]">{value}</span>
         </div>
     );
-}
-
-function shortDay(day: string): string {
-    const [, month, date] = day.split("-");
-    return `${Number(month)}/${Number(date)}`;
 }

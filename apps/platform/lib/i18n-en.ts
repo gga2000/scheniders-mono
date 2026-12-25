@@ -3216,7 +3216,7 @@ export const en: Record<string, string> = {
     "finances.heatmap.title": "Margin heatmap",
     "finances.heatmap.emptySub": "No delivered-order data in this range",
     "finances.heatmap.emptyBody": "Waiting for delivered or completed orders with product costs.",
-    "finances.heatmap.sub": "Top {count} products × {periods} periods, colored by margin",
+    "finances.heatmap.sub": "Top {count} products, colored by margin",
     "finances.heatmap.product": "Product",
     "finances.heatmap.avg": "Avg",
     "finances.heatmap.revenueSuffix": "revenue",

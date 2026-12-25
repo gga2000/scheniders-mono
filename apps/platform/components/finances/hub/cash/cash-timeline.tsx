@@ -60,7 +60,7 @@ export function CashTimeline({ data }: Props) {
                                 width={42}
                             />
                             <Tooltip
-                                content={(p) => <FinanceTooltip {...p} />}
+                                content={(p) => <FinanceTooltip {...p} title={shortDate(String(p.label ?? ""), locale)} />}
                                 cursor={{ fill: "currentColor", fillOpacity: 0.04 }}
                             />
                             <Area

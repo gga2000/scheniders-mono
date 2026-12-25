@@ -121,5 +121,9 @@ export const ar: Record<string, string> = {
     "finadv.print.quick.ship.sub": "{count} مطبوعة وجاهزة",
     "finadv.print.quick.cash": "تابع الفلوس اللي بالطريق",
     "finadv.print.old": "أقدم طلب بدون ملصق صارله {n} ساعة ينتظر.",
+    "finadv.print.oldDays": "أقدم طلب بدون ملصق صارله {count} يوم ينتظر.",
+    "finadv.print.oldDays.two": "أقدم طلب بدون ملصق صارله يومين ينتظر.",
+    "finadv.print.oldDays.few": "أقدم طلب بدون ملصق صارله {count} أيام ينتظر.",
+    "finadv.print.oldDays.many": "أقدم طلب بدون ملصق صارله {count} يوم ينتظر.",
     "finadv.print.old.sub": "اطبعه هسه حتى ما يتأخر على الزبون.",
 };

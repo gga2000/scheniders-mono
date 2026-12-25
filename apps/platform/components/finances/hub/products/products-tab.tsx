@@ -164,7 +164,7 @@ function QuadrantOverview({
     ];
 
     return (
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="grid grid-cols-2 xl:grid-cols-4 gap-3">
             {tiles.map((tile) => {
                 const Icon = tile.icon;
                 const ring = tile.tone === "emerald" ? "ring-emerald-500/20"
@@ -353,7 +353,7 @@ function QuadrantBadge({ quadrant }: { quadrant: SkuRow["quadrant"] }) {
     const { label, tone } = map[quadrant];
     return (
         <span className={cn(
-            "inline-flex items-center px-2 py-0.5 rounded-full text-[10.5px] font-semibold border",
+            "inline-flex items-center px-2 py-0.5 rounded-full text-[10.5px] font-semibold border whitespace-nowrap",
             tone
         )}>
             {label}

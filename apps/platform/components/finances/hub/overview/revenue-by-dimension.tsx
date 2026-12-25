@@ -3,8 +3,8 @@
 import { useState, useMemo } from "react";
 import { BarChart3 } from "lucide-react";
 import {
-    ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid,
-    LineChart, Line, Area, ComposedChart,
+    ResponsiveContainer, XAxis, YAxis, Tooltip, CartesianGrid,
+    Line, Area, ComposedChart,
 } from "recharts";
 import { SectionCard } from "../primitives/section-card";
 import { axisDate } from "../primitives/axis-date";
@@ -24,8 +24,7 @@ interface RevenueByDimensionProps {
 const DIMENSIONS: DimensionId[] = ["time", "channel", "city", "product", "payment"];
 
 export function RevenueByDimension({ data }: RevenueByDimensionProps) {
-    const { t, language } = useLanguage();
-    const locale = language === "ar" ? "ar-IQ-u-nu-latn" : "en-US";
+    const { t } = useLanguage();
     const [dim, setDim] = useState<DimensionId>("time");
 
     const content = useMemo(() => {
@@ -106,7 +105,7 @@ function TimeChart({ data }: { data: FinanceOverviewResult }) {
                         width={42}
                     />
                     <Tooltip
-                        content={(p) => <FinanceTooltip {...p} />}
+                        content={(p) => <FinanceTooltip {...p} title={shortLabel(String(p.label ?? ""), locale)} />}
                         cursor={{ fill: "currentColor", fillOpacity: 0.04 }}
                     />
                     <Area

@@ -18,6 +18,7 @@ import { SectionCard } from "@/components/finances/hub/primitives/section-card";
 import { FinanceValue } from "@/components/finances/hub/primitives/finance-value";
 import { Delta } from "@/components/finances/hub/primitives/delta";
 import { Sparkline } from "@/components/finances/hub/primitives/sparkline";
+import { useLedgerDate } from "@/components/finances/summary/expenses/use-ledger-date";
 import type { FinancePeriod } from "@/hooks/use-finance-period";
 import { cn } from "@/lib/utils";
 import { PlanLockedTile, PlanTabLock } from "@/components/plans/plan-gate";
@@ -58,7 +59,7 @@ export function ExpensesTab({ period, comparePeriod, dateRangeStrings }: Expense
 
     if (loading && expenses.length === 0) {
         return (
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 animate-pulse">
+            <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3 animate-pulse">
                 {[...Array(5)].map((_, i) => (
                     <div key={i} className="h-[140px] rounded-2xl bg-[var(--card-bg)]" />
                 ))}
@@ -230,7 +231,7 @@ function ExpensesSummaryStrip({
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.2 }}
-            className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3"
+            className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3"
         >
             {/* Total Spent */}
             <div className="relative rounded-2xl border p-4 overflow-hidden bg-[var(--card-bg)] border-[var(--card-border)]">
@@ -425,6 +426,7 @@ function CategoryShareCard({
 // =============================
 function RecurringRadar({ groups }: { groups: RecurringExpense[] }) {
     const { t } = useLanguage();
+    const dayLabel = useLedgerDate();
     const top = groups.slice(0, 6);
 
     return (
@@ -461,7 +463,7 @@ function RecurringRadar({ groups }: { groups: RecurringExpense[] }) {
                                     )}
                                 </div>
                                 <p className="text-[11px] text-muted">
-                                    <bdi>{t("finances.expense.radar.last", { count: row.occurrences, date: row.lastDate })}</bdi>
+                                    <bdi>{t("finances.expense.radar.last", { count: row.occurrences, date: dayLabel(row.lastDate) })}</bdi>
                                 </p>
                             </div>
                         </div>

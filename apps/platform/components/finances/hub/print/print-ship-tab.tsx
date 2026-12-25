@@ -15,7 +15,6 @@ import { fetchAllPages } from "@/lib/repositories/fetch-all-pages";
 import { toBaghdadDayKey } from "@/lib/order-window";
 import { SectionCard } from "@/components/finances/hub/primitives/section-card";
 import { FinanceValue } from "@/components/finances/hub/primitives/finance-value";
-import { Sparkline } from "@/components/finances/hub/primitives/sparkline";
 import { cn, formatIQD } from "@/lib/utils";
 import { useLanguage } from "@/hooks/use-language";
 import { governorateLabel } from "@scheniders/shared/governorates";
@@ -82,7 +81,7 @@ export function PrintShipTab() {
         // Baghdad days: a label printed at 01:00 belongs to that morning, not the day before.
         const sevenDays = Array.from({ length: PRINTED_DAYS }).map((_, i) => {
             const day = toBaghdadDayKey(new Date(today.getTime() - (PRINTED_DAYS - 1 - i) * 86_400_000));
-            return orders.filter((o) => o.printed_at && toBaghdadDayKey(o.printed_at) === day).length;
+            return { day, count: orders.filter((o) => o.printed_at && toBaghdadDayKey(o.printed_at) === day).length };
         });
 
         const cityMap = new Map<string, { count: number; value: number }>();
@@ -178,7 +177,7 @@ export function PrintShipTab() {
             <motion.div
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
-                className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"
+                className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3"
             >
                 {tiles.map((tile) => (
                     <div
@@ -256,21 +255,7 @@ export function PrintShipTab() {
                         subtitle={t("finadv.print.week.sub")}
                         icon={FileText}
                     >
-                        <div className="text-slate-600 dark:text-slate-400">
-                            <Sparkline
-                                data={stats.sevenDays}
-                                width={420}
-                                height={80}
-                                stroke="currentColor"
-                                fill="rgba(139,92,246,0.14)"
-                                showDot
-                            />
-                        </div>
-                        <div className="mt-3 grid grid-cols-7 gap-1 text-[10px] text-muted text-center tabular-nums">
-                            {stats.sevenDays.map((n, i) => (
-                                <div key={i}>{n}</div>
-                            ))}
-                        </div>
+                        <PrintedWeek days={stats.sevenDays} />
                     </SectionCard>
                 </div>
                 <div className="xl:col-span-3">
@@ -366,7 +351,7 @@ export function PrintShipTab() {
                     <AlertTriangle className="w-5 h-5 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
                     <div className="text-[13px]">
                         <span className="font-semibold text-rose-700 dark:text-rose-300">
-                            <bdi>{t("finadv.print.old", { n: stats.ageHours })}</bdi>
+                            <bdi>{stats.ageHours < 48 ? t("finadv.print.old", { n: stats.ageHours }) : t("finadv.print.oldDays", { count: Math.floor(stats.ageHours / 24) })}</bdi>
                         </span>{" "}
                         <span className="text-muted">
                             <bdi>{t("finadv.print.old.sub")}</bdi>
@@ -374,6 +359,30 @@ export function PrintShipTab() {
                     </div>
                 </motion.div>
             )}
+        </div>
+    );
+}
+
+/** Labels printed on each of the last days, oldest first: a bar, its count and the day's name. */
+function PrintedWeek({ days }: { days: Array<{ day: string; count: number }> }) {
+    const { language } = useLanguage();
+    const most = Math.max(1, ...days.map((d) => d.count));
+    const dayName = (day: string) =>
+        new Date(`${day}T00:00:00Z`).toLocaleDateString(language === "ar" ? "ar-IQ-u-nu-latn" : "en-GB", { weekday: "short", timeZone: "UTC" });
+    return (
+        <div className="grid grid-cols-7 gap-2 text-center">
+            {days.map((d) => (
+                <div key={d.day} className="flex min-w-0 flex-col items-center">
+                    <div className="flex h-20 w-full items-end justify-center">
+                        <div
+                            className={cn("w-full max-w-9 rounded-md", d.count > 0 ? "bg-slate-500/50" : "bg-slate-500/15")}
+                            style={{ height: `${Math.max(5, (d.count / most) * 100)}%` }}
+                        />
+                    </div>
+                    <span className="mt-1.5 text-[13px] font-semibold tabular-nums text-foreground">{d.count}</span>
+                    <span className="text-[10.5px] text-muted">{dayName(d.day)}</span>
+                </div>
+            ))}
         </div>
     );
 }
@@ -400,8 +409,8 @@ function QuickActionLink({
                 <Icon className={cn("w-4 h-4", accentText(accent))} />
             </div>
             <div className="min-w-0 flex-1">
-                <div className="text-[13px] font-semibold text-foreground truncate">{title}</div>
-                <div className="text-[11px] text-muted truncate"><bdi>{sub}</bdi></div>
+                <div className="text-[13px] font-semibold leading-snug text-foreground">{title}</div>
+                <div className="mt-0.5 text-[11px] text-muted"><bdi>{sub}</bdi></div>
             </div>
             <ArrowRight className="w-4 h-4 text-muted group-hover:text-foreground transition-colors shrink-0" />
         </Link>
