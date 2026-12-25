@@ -30,19 +30,31 @@ import { productAxes } from "../../helpers/variant-axes";
 import { resolveTenantWhatsapp } from "../../helpers/whatsapp";
 import type { Product } from "../../types";
 import { productStory, type ProductStory } from "../t4/shell/product-story";
+import { BoxesStyle } from "./boxes/skin";
 import { isCutOut } from "./cutout";
 import { OutfitStyle } from "./outfit/skin";
 import { productPhotos } from "./photos";
 import { toPiece } from "./piece";
 import { StagePanel, StagePhotos } from "./piece_stage.lazy";
-import type { SizeLine } from "./piece_stage.client";
+import type { PosterLines, SizeLine } from "./piece_stage.client";
 import { STAGE_CSS } from "./stage.css";
 import { kitWord } from "./words";
 
-const SCENES = ["outfit"] as const;
+const SCENES = ["outfit", "boxes"] as const;
+
+interface Room {
+  Style: ComponentType;
+  /** The piece's name in large type on a computer. */
+  poster: PosterLines;
+  /** An ordinary first photo stands in the room too, as a print. */
+  posed: boolean;
+}
 
 /** The look whose room the piece stands in. */
-const ROOM: Record<(typeof SCENES)[number], ComponentType> = { outfit: OutfitStyle };
+const ROOMS: Record<(typeof SCENES)[number], Room> = {
+  outfit: { Style: OutfitStyle, poster: [5, 3], posed: false },
+  boxes: { Style: BoxesStyle, poster: [14, 2], posed: true },
+};
 
 const schema = z.object({
   scene: z.enum(SCENES),
@@ -147,23 +159,23 @@ function PieceStage({ props, ctx }: { props: Props; ctx: SectionRenderContext })
   const field = (key: string) => product.attributes?.find((a) => a.def.key === key);
   const wears = field(MODEL_WEARS);
   const wearsLine = wears ? attributeValueText(wears, locale) : "";
-  const Room = ROOM[props.scene];
+  const { Style, poster, posed } = ROOMS[props.scene];
   const words = wordsFor(product, locale);
   return (
     <section
       data-piece-stage={props.scene}
       data-asks={colour || size || (product.variants?.length ?? 0) > 0 || undefined}
-      // The photo carries the name in the look's large type, so the title beside the price is small.
-      data-poster={photos.length === 0 || isCutOut(photos[0]) || undefined}
+      // The picture carries the name in the look's large type, so the title beside the price is small.
+      data-poster={posed || photos.length === 0 || isCutOut(photos[0]) || undefined}
       className={cn("t1s font-bk-body", readsRtl(locale) ? "[direction:rtl]" : "[direction:ltr]")}
       style={{ "--letters": Math.max(product.name.length, 1) } as CSSProperties}
     >
       <style href="bk-t1-stage" precedence="bk-sections">
         {STAGE_CSS}
       </style>
-      <Room />
+      <Style />
       <div className="t1s-side">
-        <StagePhotos product={product} photos={photos} hasWords={words !== null} locale={locale} />
+        <StagePhotos product={product} photos={photos} hasWords={words !== null} poster={poster} posed={posed} locale={locale} />
         {words && <StageWords title={product.description_title} words={words} locale={locale} />}
       </div>
       <StagePanel

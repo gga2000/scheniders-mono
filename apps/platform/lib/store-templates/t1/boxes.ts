@@ -104,6 +104,10 @@ const catalogue = (overrides: Record<string, unknown> = {}) =>
 const promises = () =>
     s("trust_strip", { style: "soft", wide: "row", pills: PROMISES.map((label_i18n) => ({ label_i18n, icon: trustIcon(label_i18n) })) });
 
+/** Payment, delivery and returns, answered on the label. The bar has the
+ *  WhatsApp button, so the pack's fourth, asking for help, is left out. */
+const beside = pack.pdp_policies.slice(0, 3);
+
 function buildBoxes(): StoreTemplate {
     const commerce = calmOrders(commercePages(s, { lookId: BOXES_ID, trust: PROMISES }));
     const story = storyPages(s, pack);
@@ -160,34 +164,7 @@ function buildBoxes(): StoreTemplate {
             ],
             category: [catalogue()],
             product: [
-                s("pdp_gallery", { layout: "stacked", show_zoom: true, show_thumbnails: true, aspect: "square", stage_tint: false, look: "plain" }),
-                s("pdp_info_block", { show_stock_urgency: false, show_5_star_rating: false, show_sku: false, look: "plain" }),
-                s("pdp_variants", { layout: "axes", low_stock_threshold: 3 }),
-                s("pdp_add_to_cart", {
-                    primary_label_i18n: { ar: "أضف للسلة", en: "Add to bag", ku: "بخە ناو سەبەتە" },
-                    show_quantity_picker: false,
-                    sticky_on_mobile: true,
-                }),
-                promises(),
-                s("box_inside"),
-                s("product_attributes", {
-                    layout: "table_folded",
-                    attribute_keys: ["size_chart", "model_wears"],
-                    heading_i18n: { ar: "دليل المقاسات", en: "Size guide", ku: "ڕێبەری قەبارە" },
-                    start_collapsed: true,
-                }),
-                s("product_attributes", {
-                    layout: "table_folded",
-                    attribute_keys: ["material", "season"],
-                    heading_i18n: { ar: "الخامة والتفاصيل", en: "Material and details", ku: "کەرەستە و وردەکاری" },
-                    start_collapsed: false,
-                }),
-                s("accordion_richtext", {
-                    layout: "quiet",
-                    heading_i18n: undefined,
-                    column: true,
-                    items: pack.pdp_policies.map((p) => ({ title_i18n: p.title_i18n, body_i18n: p.body_i18n })),
-                }),
+                s("piece_stage", { scene: "boxes", items: beside }),
                 shelf({
                     query: { sort: "bestsellers", limit: 4, exclude_out_of_stock: true },
                     heading_i18n: { ar: "علب ثانية", en: "More boxes", ku: "سندوقی تر" },

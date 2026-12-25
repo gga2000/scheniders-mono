@@ -156,4 +156,16 @@ describe("piece_stage", () => {
     expect(document.querySelector("[data-bare] [aria-hidden=true]")?.innerHTML).toContain("قميص");
     expect(screen.getAllByRole("heading", { name: "قميص أبيض" })).toHaveLength(1);
   });
+
+  it("stands a shop's own first photo in the boxes room as a print, under the piece's name", () => {
+    const own = plain({ gallery_urls: ["/back.webp"] });
+    open(own, { scene: "boxes" });
+    const [first, second] = document.querySelectorAll("[data-at]");
+    expect(first.hasAttribute("data-print")).toBe(true);
+    expect(first.querySelector("[aria-hidden=true]")?.innerHTML).toContain("قميص");
+    expect(second.hasAttribute("data-print")).toBe(false);
+    cleanup();
+    open(own, { scene: "outfit" });
+    expect(document.querySelector("[data-print]")).toBeNull();
+  });
 });

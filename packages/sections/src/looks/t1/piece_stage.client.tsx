@@ -30,7 +30,7 @@ import { stockLeftFor, useVariantStore, variantPickerAnchor } from "../../helper
 import { whatsappOrderLink } from "../../helpers/whatsapp";
 import { ZoomDialog } from "../../helpers/zoom-dialog";
 import type { Product } from "../../types";
-import { isCutOut } from "./cutout";
+import { isCutOut, isWideCutOut } from "./cutout";
 import { Fit, posterLines } from "../../helpers/fit";
 import { Money, PickSheet, PickStyle, usePicks, type Choice } from "./pick.client";
 import type { Piece } from "./piece";
@@ -39,22 +39,25 @@ import { kitWord } from "./words";
 const wide = () => window.matchMedia("(min-width: 1024px)").matches;
 const calm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-/** Letters in one line of the name behind a cut-out piece: over it on a
- *  phone, a stack of short lines around it on a computer. */
+/** The name in the picture's own type on a phone: at most two lines of about
+ *  this many letters. A piece that lies wide leaves more of the wall free. */
 const PHONE_LINE = 9;
-const WIDE_LINE = 5;
+const PHONE_LINE_FREE = 5;
+
+/** How a look sets the name on a computer: letters in one line, and lines. */
+export type PosterLines = readonly [letters: number, most: number];
 
 /** Arabic letters that end a word far below its line. */
 const HANGS = /[جحخچعغىيیېێ]$/;
 
 /** The product's name as the picture's own type. The page's title is in the
  *  panel, so this one is only drawn. */
-function NamePoster({ name }: { name: string }) {
-  const lines = posterLines(name, PHONE_LINE, 2);
-  const stack = posterLines(name, WIDE_LINE, 3);
+function NamePoster({ name, wide: [letters, most], free }: { name: string; wide: PosterLines; free?: boolean }) {
+  const lines = posterLines(name, free ? PHONE_LINE_FREE : PHONE_LINE, 2);
+  const stack = posterLines(name, letters, most);
   const hangs = stack[stack.length - 1]?.split(" ").some((word) => HANGS.test(word));
   return (
-    <span aria-hidden="true" data-hangs={hangs || undefined} className="t1s-poster font-bk-display" style={{ "--stack": stack.length } as CSSProperties}>
+    <span aria-hidden="true" data-hangs={hangs || undefined} className="t1s-poster font-bk-display" style={{ "--rows": lines.length, "--stack": stack.length } as CSSProperties}>
       <span className="t1s-poster-lines">
         {lines.map((line, i) => (
           <Fit key={i} text={line} ghost />
@@ -73,12 +76,18 @@ export function StagePhotos({
   product,
   photos,
   hasWords,
+  poster,
+  posed,
   locale,
 }: {
   product: Product;
   photos: string[];
   /** The shop's words follow as one more tile. */
   hasWords: boolean;
+  poster: PosterLines;
+  /** The look poses an ordinary first photo too: it stands in the room as a
+   *  print, with the name in large type, like a cut-out piece. */
+  posed: boolean;
   locale: LocaleCode;
 }) {
   const { id, name } = product;
@@ -135,16 +144,16 @@ export function StagePhotos({
       <div className="t1s-photos">
         <div className="t1s-track">
           <div data-bare className="t1s-cell">
-            <NamePoster name={name} />
+            <NamePoster name={name} wide={poster} />
           </div>
         </div>
       </div>
     );
   }
-  // On a computer the photos stand two to a row. A cut-out piece has the first
+  // On a computer the photos stand two to a row. A posed piece has the first
   // row to itself; beside an ordinary photo stands its name, unless that would
   // leave a place empty with no words to fill it.
-  const whole = isCutOut(list[0]);
+  const whole = posed || isCutOut(list[0]);
   const named = !whole && (hasWords || list.length % 2 === 1);
   const tiles = list.length + (whole ? -1 : named ? 1 : 0);
   return (
@@ -152,9 +161,11 @@ export function StagePhotos({
       <div ref={track} className="t1s-track">
         {list.map((src, i) => {
           const cut = isCutOut(src);
+          const print = posed && i === 0 && !cut;
+          const wideCut = isWideCutOut(src);
           return (
-            <div key={src} data-at={i} data-cut={cut || undefined} className="t1s-cell">
-              {cut && <NamePoster name={name} />}
+            <div key={src} data-at={i} data-cut={cut || undefined} data-wide={wideCut || undefined} data-print={print || undefined} className="t1s-cell">
+              {(cut || print) && <NamePoster name={name} wide={poster} free={wideCut} />}
               <button type="button" onClick={enlarge(src)} className="t1s-photo">
                 <Image
                   src={src}
@@ -174,7 +185,7 @@ export function StagePhotos({
         })}
         {named && (
           <div className="t1s-title">
-            <NamePoster name={name} />
+            <NamePoster name={name} wide={poster} />
           </div>
         )}
       </div>

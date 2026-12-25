@@ -29,7 +29,7 @@ export const room = (file: "m" | "d", at: string) =>
 const card = (part: "lid" | "front", face = "var(--face)") => `background:${face} url(/looks/t1/box-${part}.webp) 0 0/100% 100%;background-blend-mode:hard-light`;
 
 /** The same card with no end to it, for a side too large for the photo. */
-const BOARD = `background:linear-gradient(transparent var(--lid),rgb(0 0 0/.42) 0,transparent calc(var(--lid) + 1.75rem)),url(/looks/t1/box-board.webp) 0 0/20rem,var(--bk-primary);background-blend-mode:normal,hard-light`;
+const board = (face = "var(--face)") => `background:linear-gradient(transparent var(--lid),rgb(0 0 0/.42) 0,transparent calc(var(--lid) + 1.75rem)),url(/looks/t1/box-board.webp) 0 0/20rem,${face};background-blend-mode:normal,hard-light`;
 
 /** The label: white paper behind a thin frame. */
 const PAPER = `background:var(--bk-surface-alt);color:var(--bk-ink);box-shadow:0 0 0 3px var(--frame),0 0 0 4px var(--frame-edge),0 3px 6px rgb(0 0 0/.35)`;
@@ -37,12 +37,15 @@ const FRAME = `--frame:color-mix(in srgb,var(--bk-surface-alt) 84%,var(--bk-ink)
 
 /** A box, closed or open, and the label on it. */
 const BOXES = `
-:is(.t1b-stack,.t1b-wall){--t1-go:var(--bk-primary);--t1-on-go:var(--bk-on-primary);--t1-sheet:var(--bk-surface-alt);--t1-opt:var(--bk-surface);--t1-photo:var(--bk-surface);--t1-title-weight:800;${FRAME}}
+:is(.t1b-stack,.t1b-wall,[data-piece-stage=boxes]){--t1-go:var(--bk-primary);--t1-on-go:var(--bk-on-primary);--t1-sheet:var(--bk-surface-alt);--t1-opt:var(--bk-surface);--t1-photo:var(--bk-surface);--t1-title-weight:800;${FRAME}}
 [data-tone=blue]{--face:var(--bk-accent)}
 [data-tone=dark]{--face:var(--bk-primary)}
 .t1b-lid{display:block;position:relative;z-index:1;margin-inline:-1.1%;${card("lid")};border-radius:3px 3px 4px 4px}
 .t1b-front{display:block;position:relative;${card("front")};border-radius:0 0 3px 3px}
 .t1b-tag{${PAPER}}
+:is(.t1b-label,[data-piece-stage=boxes]) .t1-opt{border:2px solid currentColor;background:none;font-weight:700}
+:is(.t1b-label,[data-piece-stage=boxes]) .t1-opt[aria-pressed=true]{border-color:var(--bk-ink);background:var(--bk-ink);color:var(--bk-surface-alt)}
+:is(.t1b-label,[data-piece-stage=boxes]) .t1-opt:disabled{color:color-mix(in srgb,var(--bk-ink) 45%,var(--bk-surface-alt));border-width:1px}
 `;
 
 /** A page that opens in the room: the header lies over it. */
@@ -82,10 +85,8 @@ const STACK = `
 .t1b-label .t1-opts:has(>:nth-child(9)){grid-template-columns:repeat(5,1fr)}
 .t1b-label .t1-opts:has(>:nth-child(11)){grid-template-columns:repeat(6,1fr)}
 .t1b-label .t1-opts[data-wide]{display:flex;flex-wrap:wrap}
-.t1b-label .t1-opt{min-height:2.875rem;padding-inline:.25rem;border:2px solid currentColor;background:none;font-size:1.125rem;font-weight:700}
+.t1b-label .t1-opt{min-height:2.875rem;padding-inline:.25rem;font-size:1.125rem}
 .t1b-label [data-wide] .t1-opt{padding-inline:.75rem;font-size:1rem}
-.t1b-label .t1-opt[aria-pressed=true]{border-color:var(--bk-ink);background:var(--bk-ink);color:var(--bk-surface-alt)}
-.t1b-label .t1-opt:disabled{color:color-mix(in srgb,var(--bk-ink) 45%,var(--bk-surface-alt));border-width:1px}
 .t1b-label .t1-opts[data-want]{outline-offset:3px}
 .t1b-add{display:flex;align-items:center;justify-content:center;gap:.5rem;min-height:3.375rem;padding-inline:1.25rem;background:var(--bk-primary);color:var(--bk-on-primary);font-size:1.1875rem;font-weight:700;white-space:nowrap;transition:background-color .15s,transform .15s}
 .t1b-add:hover{background:color-mix(in srgb,var(--bk-primary) 84%,black)}
@@ -299,6 +300,104 @@ const DEPARTMENTS = `
 }
 `;
 
+/** The product page: the piece stands on its own box, as large as the screen,
+ *  and the label on the front is where it is chosen and bought. What the shop
+ *  wrote about it is the label of the next box down. */
+const P = "[data-piece-stage=boxes]";
+const FIRST = `${P} .t1s-cell:first-child:is([data-cut],[data-bare],[data-print])`;
+const LID = (rise: string) => `content:"";position:absolute;inset:0 ${rise} auto;height:var(--lid);${card("lid")};border-radius:3px 3px 4px 4px`;
+/** The room, fading into the page's own colour where the photo of it ends. */
+const wall = (file: "m" | "d", at: string) =>
+  `background:linear-gradient(transparent 82%,var(--bk-surface)),url(/looks/t1/boxes-room-${file}.webp) ${at}/cover,var(--bk-surface);background-blend-mode:normal,hard-light`;
+
+const STAGE = `
+${P}{--lid:2rem;--side:.625rem;--line:1.1;--face:var(--bk-accent);padding-bottom:1.75rem;background:var(--bk-surface)}
+${P}[data-asks]{--peek:10.5rem}
+${P} .t1s-photos{${wall("m", "50% 70%")}}
+${P} .t1s-photos::after{${LID("calc(var(--side) - 1.1%)")};top:auto;bottom:0}
+${P} .t1s-track{position:relative;z-index:1}
+${P} .t1s-cell{padding-bottom:var(--lid)}
+${P} .t1s-cell:is([data-cut],[data-print]){container-type:size}
+${P} .t1s-poster{--fit-max:calc(29cqh / var(--rows) / var(--line));color:var(--bk-ink);font-weight:800;text-align:center}
+${P} [data-wide] .t1s-poster{--fit-max:calc((100cqh - 57cqw) / var(--rows) / var(--line))}
+${P} .t1s-poster .fit{line-height:var(--line)}
+@media (max-width:1023px){
+${P} .t1s-poster-lines{display:block;padding:.625rem 1rem 0}
+${P} [data-bare] .t1s-poster{--fit-max:38vw}
+${P} .t1s-poster-stack{display:none}
+}
+${P} .t1s-photo{z-index:1}
+${P} [data-cut]>.t1s-photo{margin:-4vw 0 -.625rem}
+${P} [data-cut] img{object-position:50% 100%;mask-image:linear-gradient(to top,transparent,#000 2.6%)}
+${P} [data-print]>.t1s-photo{align-self:center;width:auto;max-width:calc(100% - 2rem);aspect-ratio:1;margin-top:.75rem;border:.5rem solid var(--bk-surface-alt);border-bottom:0;box-shadow:0 1px 2px rgb(0 0 0/.3),0 0 22px -6px rgb(0 0 0/.55)}
+${P} .t1s-marks{z-index:2;justify-content:center}
+${P} .t1s-marks button{flex:0 1 3.25rem;padding:0 .1875rem .875rem}
+${P} .t1s-marks i{background:color-mix(in srgb,var(--bk-ink) 30%,transparent)}
+${P} .t1s-marks [aria-current] i{background:var(--bk-ink)}
+${P} .t1s-say{padding:.5rem .875rem 1rem}
+${P} .t1s-price{font-family:var(--bk-font-display)}
+${P} .t1s-saved,${P} .t1s-left{color:var(--bk-danger);font-weight:700}
+${P} .t1s-colour{border:2px solid var(--bk-ink)}
+${P} .t1s-bar .t1s-wa{background:var(--bk-accent);color:var(--bk-ink)}
+${P} .t1s-words{--face:var(--bk-primary);--lid:1.75rem;--in:.5rem;position:relative;isolation:isolate;margin-inline:var(--side);padding:calc(var(--lid) + 2rem) calc(var(--in) + .875rem) 2.25rem;border-radius:0 0 3px 3px;${board()}}
+${P} .t1s-words::before{${LID("-1.1%")}}
+${P} .t1s-words::after{content:"";position:absolute;inset:calc(var(--lid) + .875rem) var(--in) .625rem;z-index:-1;${PAPER}}
+@media (max-width:1023px){
+${P} .t1s-track:not(:has([data-bare])){height:calc(clamp(80vw + var(--lid),calc(100svh - var(--t1-promo,0px) - var(--top) - var(--bar) - var(--peek)),133.4vw) + var(--over,0px))}
+${P} .t1s-panel{position:relative;margin-inline:var(--side);padding:.875rem .5rem .625rem;border-radius:0 0 3px 3px;--lid:0px;${board()}}
+${P} .t1s-say{${PAPER}}
+}
+@media (min-width:1024px){
+${P}{--panel:clamp(23rem,31vw,38rem);--floor:1.5rem;--face:var(--bk-primary);--box:clamp(8.5rem,24svh,20rem);--line:1.06;isolation:isolate;padding-bottom:0}
+${P}::before{content:"";position:absolute;inset:0 0 auto;z-index:-1;height:calc(var(--h) + var(--over,0px));${wall("d", "50% 100%")}}
+${P} .t1s-photos::after{content:none}
+${P} .t1s-cell{padding-bottom:0}
+${FIRST}{--face:var(--bk-accent);--lid:clamp(2.25rem,5svh,4.5rem);padding-bottom:var(--floor)}
+${FIRST} .t1s-poster{--under:0;--fit-max:calc((var(--box) - 3.75rem) / (var(--stack) * var(--line) + var(--under)));position:relative;inset:auto;order:2;align-self:center;align-content:stretch;width:min(76%,150svh);height:calc(var(--box) + var(--lid));padding:calc(var(--lid) + 1.25rem) 1.25rem 1.125rem;border-radius:0 0 3px 3px;${board()}}
+${FIRST} .t1s-poster[data-hangs]{--under:.26}
+${FIRST} .t1s-poster::before{${LID("-1.1%")}}
+${FIRST} .t1s-poster-stack{align-content:center;padding:0 1.5rem calc(var(--fit-max) * var(--under));${PAPER}}
+${FIRST}>.t1s-photo{align-self:center;margin-top:.5rem}
+${FIRST}[data-cut]>.t1s-photo{width:72%;margin-bottom:calc(var(--lid) * -.28)}
+${FIRST}[data-bare] .t1s-poster{--box:clamp(14rem,44svh,34rem);margin-top:auto}
+${P} .t1s-photos[data-odd]:not(:has(+.t1s-words)) .t1s-cell:not(:first-child):last-child{grid-column:1/-1;justify-self:center;width:50%!important;border:.625rem solid var(--bk-surface-alt);box-shadow:0 1px 2px rgb(0 0 0/.3),0 1.5rem 2.5rem -1.5rem rgb(0 0 0/.55);margin-block:1.5rem 2.5rem}
+${P} .t1s-panel-in{height:calc(100svh - var(--top) - var(--t1-promo,0px) - var(--floor));max-height:calc(var(--h) - var(--floor));isolation:isolate;margin-inline:1.25rem;padding:calc(var(--lid) + 1rem) .875rem .875rem;border-radius:0 0 3px 3px;${board()}}
+${P} .t1s-panel-in::before{${LID("-1.4%")}}
+${P} .t1s-panel-in::after{content:"";position:absolute;inset:calc(var(--lid) + 1rem) .875rem .875rem;z-index:-1;${PAPER}}
+${P} .t1s-say{padding:clamp(.75rem,2.4svh,1.5rem) 1.25rem 1rem}
+${P} .t1s-name{font-size:clamp(1.25rem,3vw * min(1,22 / var(--letters)),3.75rem);line-height:1.3}
+${P} .t1s-price{margin-top:0;font-size:clamp(1.75rem,2.5vw,3.25rem);line-height:1.4}
+${P} .t1s-asks:has(.t1s-ask~.t1s-ask){margin-top:0}
+${P} .t1s-say:has(.t1s-ask~.t1s-ask)>:is(.t1s-line,.t1s-notes){order:1}
+${P} .t1s-bar{padding:0 1.25rem 1.25rem}
+${P} .t1s-bar .t1-go{justify-content:center;padding-inline:1rem}
+${P} .t1s-bar .t1-go>bdi,${P} .t1s-bar:has(.t1s-in) .t1s-wa{display:none}
+${P} .t1s-bar:has(.t1s-in) .t1-go{justify-content:space-between;white-space:nowrap}
+}
+@media (min-width:1024px) and (max-height:47rem){
+${P}{--floor:1rem}
+${P} .t1s-panel-in{--lid:1.75rem;padding-top:calc(var(--lid) + .75rem)}
+${P} .t1s-panel-in::after{top:calc(var(--lid) + .75rem)}
+${P} .t1s-say{gap:.375rem;padding-block:.625rem .5rem}
+${P} .t1s-name{font-size:clamp(1.25rem,2.2vw * min(1,17 / var(--letters)),2.25rem)}
+${P} .t1s-price{font-size:clamp(1.5rem,2vw,2rem);line-height:1.35}
+${P} .t1s-asks{margin-top:0}
+${P} :is(.t1s-line,.t1s-notes){order:1}
+${P} .t1s-bar{padding:0 .875rem .875rem}
+${P} .t1s-bar .t1-go{min-height:4rem}
+}
+@media (prefers-reduced-motion:no-preference){
+${P} .t1s-photos:not([data-led]) .t1s-cell:first-child:is([data-cut],[data-print]) .t1s-photo{transform-origin:50% 100%;animation:t1b-land .72s backwards}
+}
+@keyframes t1b-land{0%{transform:translateY(-16%) rotate(-2.5deg);animation-timing-function:cubic-bezier(.5,0,.9,.6)}46%{transform:none;animation-timing-function:ease-out}60%{transform:scale(1.018,.972);animation-timing-function:ease-in-out}78%{transform:translateY(-1.2%) scale(.996,1.006);animation-timing-function:ease-in}to{transform:none}}
+@media (min-width:1024px) and (min-height:47.01rem){
+${P} .t1s-ask:only-of-type .t1-opts:not([data-wide]){grid-template-columns:repeat(var(--in-row,3),minmax(0,1fr))!important}
+${P} .t1-opts:has(>:is(:nth-child(4),:nth-child(7),:nth-child(8)):last-child){--in-row:4}
+${P} .t1-opts:has(>:is(:nth-child(5):last-child,:nth-child(10))){--in-row:5}
+${P} .t1s-ask:only-of-type .t1-opts:not([data-wide],:has(>:nth-child(13))) .t1-opt{min-height:4rem;font-size:1.5rem}
+}
+`;
+
 /** The shop around the boxes. The menu's departments are boxes too, and the
  *  page ends on the front of a very big one with the shop's name on its label. */
 const CHROME = `
@@ -317,7 +416,7 @@ ${OPEN} .t1b-stack{--top:0px;--lay:3.5rem}
 .t1-head .t1-menu-word::before,.t1-head .t1-menu-word::after{display:none}
 .t1-head .t1-menu-photo{background:none}
 .t1-head .t1-menu-photo img:is([src*="t1_boxes%2Fp"],[src*="t1_boxes/p"]){object-fit:contain;object-position:50% 100%;mask-image:linear-gradient(to top,transparent,#000 4%)}
-.t1-foot{${BOARD}}
+.t1-foot{${board("var(--bk-primary)")}}
 .t1-foot::before{content:"";display:block;position:relative;height:var(--lid);margin:0 -.25rem calc(var(--lid) * -1);${card("lid", "var(--bk-primary)")};box-shadow:0 .375rem .625rem rgb(0 0 0/.3)}
 .t1-foot-main{padding:3rem .875rem 1.5rem}
 .t1-foot-id{padding:.25rem 1rem .5rem;${PAPER}}
@@ -354,7 +453,7 @@ ${ROOT} [data-section-id=__default_promo_bar__] .animate-marquee>span+span,${ROO
 `;
 
 const sheet = (...parts: string[]) => parts.join("").replace(/\n/g, "");
-const PIECES_CSS = sheet(FIT_CSS, PROMO_CSS, BOXES, STACK, WALL, DEPARTMENTS);
+const PIECES_CSS = sheet(FIT_CSS, PROMO_CSS, BOXES, STACK, WALL, DEPARTMENTS, STAGE);
 const SHOP_CSS = sheet(CHROME, SHARED);
 
 export function BoxesStyle() {

@@ -11,6 +11,9 @@
 import { FIT_CSS } from "../../helpers/fit";
 import { PROMO_CSS } from "./page-parts";
 
+/** A piece that stands in the look's room, or its name where it has no photo. */
+const POSED = ":is([data-cut],[data-bare],[data-print])";
+
 export const STAGE_CSS = `${FIT_CSS}${PROMO_CSS}
 .t1s{--top:3.5rem;--bar:4.25rem;--peek:5.5rem;position:relative;display:flex;flex-direction:column;color:var(--bk-ink)}
 .t1s[data-asks]{--peek:9.75rem}
@@ -67,6 +70,7 @@ export const STAGE_CSS = `${FIT_CSS}${PROMO_CSS}
 [data-pictured]>.t1s-colour[aria-pressed=true]::after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 0 4px var(--bk-ink),inset 0 0 0 7px var(--t1s-ring,var(--bk-surface-alt))}
 .t1s-ask .t1-opts{margin-top:0}
 .t1s-ask .t1-opts:not([data-wide]):has(>:nth-child(6):last-child){grid-template-columns:repeat(6,minmax(0,1fr))}
+.t1s-ask .t1-opts:not([data-wide]):has(>:nth-child(4):last-child){grid-template-columns:repeat(4,minmax(0,1fr))}
 .t1s-ask .t1-opt{min-height:3.25rem;font-size:1.125rem}
 :is(.t1s-colour,.t1s-guide,.t1s-notes button):focus-visible{outline:3px solid var(--t1-focus,var(--bk-ink));outline-offset:2px}
 .t1s-ask[data-want] [role=group]{outline:3px solid var(--t1-go);outline-offset:4px}
@@ -104,7 +108,7 @@ export const STAGE_CSS = `${FIT_CSS}${PROMO_CSS}
 @keyframes t1s-paper{from{transform:translateX(var(--t1s-from))}}
 @media (min-width:640px) and (max-width:1023px){
 .t1s-track{height:calc(clamp(50vw,calc(100svh - var(--t1-promo,0px) - var(--top) - var(--bar) - var(--peek)),66.7vw) + var(--over,0px))}
-.t1s-cell:not([data-cut],[data-bare],:only-child){width:50%}
+.t1s-cell:not(${POSED},:only-child){width:50%}
 .t1s-say{padding-inline:2rem}
 .t1s-words{padding:3rem 2rem}
 }
@@ -114,10 +118,11 @@ export const STAGE_CSS = `${FIT_CSS}${PROMO_CSS}
 .t1s-photos,.t1s-track{display:contents}
 .t1s-marks{display:none}
 .t1s-cell{width:auto!important;aspect-ratio:4/5}
+.t1s-cell:not(:first-child){padding-top:0}
 .t1s-title{display:grid;align-content:center;aspect-ratio:4/5;overflow:hidden}
-.t1s-cell:first-child,.t1s-cell:first-child:not([data-cut],[data-bare])+*{height:calc(var(--h) + var(--over,0px));aspect-ratio:auto}
-.t1s-cell:first-child:is([data-cut],[data-bare]){grid-column:1/-1}
-.t1s-cell:is([data-cut],[data-bare]),.t1s-title{container-type:size}
+.t1s-cell:first-child,.t1s-cell:first-child:not(${POSED})+*{height:calc(var(--h) + var(--over,0px));aspect-ratio:auto}
+.t1s-cell:first-child${POSED}{grid-column:1/-1}
+.t1s-cell${POSED},.t1s-title{container-type:size}
 .t1s-cell .t1s-poster{--under:0;--most:calc((100cqh + var(--over,0px) - .75rem) / (var(--stack) * var(--line,1) + .3 + var(--under)));--fit-max:var(--most);position:absolute;inset:0;display:grid;align-content:center;padding-block:0 calc(var(--most) * var(--under))}
 .t1s-cell .t1s-poster[data-hangs]{--under:.34}
 .t1s[class*="direction:ltr"] .t1s-cell .t1s-poster{--most:calc((100cqh - .75rem) / (var(--stack) * var(--line,1) + .3 + var(--under)));top:var(--over,0px)}
