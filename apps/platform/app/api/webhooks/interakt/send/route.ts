@@ -3,13 +3,13 @@ import { z } from "zod";
 import { requireMeteredCaller } from "@/lib/auth/require-metered-caller";
 import { scheduleFollowUpAfterConfirmation } from "@/lib/follow-up-schedule";
 import { AUTO_SEND_SETTINGS_KEY, parseAutoSendSettings } from "@/lib/auto-send-settings";
-import { nothingToCollect, sendTemplateMessage, TEMPLATE_NAMES, type SendTemplateResult } from "@/lib/interakt";
+import { nothingToDiscount, sendTemplateMessage, TEMPLATE_NAMES, type SendTemplateResult } from "@/lib/interakt";
 import { recordContactOnOrder } from "@/lib/whatsapp-dispatcher";
 import type { Order } from "@/types/order";
 import { flagOrderForWhatsAppFailure, clearWhatsAppFailureFlags } from "@/lib/whatsapp-error-handler";
 import { createSupabaseServiceClient, createSupabaseServerClientWithToken } from "@/lib/supabase-server";
 import { normalizePhoneForSearch } from "@/lib/order-utils";
-import { followUpStamp, senderDisplayName } from "@/lib/follow-up-state";
+import { followUpStamp, senderDisplayName, type FollowUpKind } from "@/lib/follow-up-state";
 import { ORDER_READ_COLUMNS } from "@/lib/repositories/order-columns";
 import { withFailureReport } from "@/lib/job-monitor";
 import { writeOrReport } from "@/lib/write-or-report";
@@ -60,6 +60,40 @@ async function releaseConfirmation(order: Order, at: string): Promise<void> {
         .eq("tenant_id", order.tenant_id)
         .eq("confirmation_dispatched_at", at);
     if (error) console.error(`[Interakt Send API] Failed to free the confirmation of order ${order.order_id}:`, error.message);
+}
+
+/**
+ * Every other hand send counts itself on the order before it goes out, over the
+ * count it read, exactly like the automatic one (cron/auto-follow-up): of two
+ * people, or a person and the job, pressing at once, one sends.
+ */
+async function claimContact(order: Order, templateType: FollowUpKind, toSecondPhone: boolean): Promise<{ release: () => Promise<void> } | null> {
+    // The same message to the order's second number is a new send, not a repeat.
+    const sentAt = !toSecondPhone && order.last_followup_type === templateType && order.last_followup_at ? Date.parse(order.last_followup_at) : 0;
+    if (Date.now() - sentAt < CLAIM_RUNNING_MS) return null;
+    const before = order.contact_count ?? null;
+    const claimed = (before ?? 0) + 1;
+    const mine = supabaseAdmin()
+        .from("orders")
+        .update({ contact_count: claimed, last_contacted_at: new Date().toISOString() })
+        .eq("id", order.id)
+        .eq("tenant_id", order.tenant_id);
+    const { data, error } = await (before === null ? mine.is("contact_count", null) : mine.eq("contact_count", before)).select("id");
+    if (error) throw new Error(`Could not claim the ${templateType}: ${error.message}`);
+    if (!data || data.length === 0) return null;
+    return {
+        release: async () => {
+            await writeOrReport(
+                supabaseAdmin()
+                    .from("orders")
+                    .update({ contact_count: before, last_contacted_at: order.last_contacted_at ?? null })
+                    .eq("id", order.id)
+                    .eq("tenant_id", order.tenant_id)
+                    .eq("contact_count", claimed),
+                `${templateType} claim release of order ${order.id}`,
+            );
+        },
+    };
 }
 
 /**
@@ -138,9 +172,9 @@ async function handlePost(request: NextRequest) {
             );
         }
 
-        if (templateType === "discount" && nothingToCollect(order)) {
+        if (templateType === "discount" && nothingToDiscount(order)) {
             return NextResponse.json(
-                { success: false, error: "This order is already paid, there is no price to discount" },
+                { success: false, error: "This order has no price left to discount" },
                 { status: 422 }
             );
         }
@@ -175,6 +209,15 @@ async function handlePost(request: NextRequest) {
             );
         }
 
+        const toSecondPhone = !!overridePhone && normalizePhoneForSearch(overridePhone) !== normalizePhoneForSearch(order.phone);
+        const contact = claim ? null : await claimContact(order, templateType, toSecondPhone);
+        if (!claim && !contact) {
+            return NextResponse.json(
+                { success: false, error: "This message was just sent to the customer. Check the order" },
+                { status: 409 }
+            );
+        }
+
         // Send the template via Interakt (the shop's paid custom wording when it has one on)
         let result: SendTemplateResult;
         try {
@@ -184,6 +227,8 @@ async function handlePost(request: NextRequest) {
             result = { success: false, error: sendErr instanceof Error ? sendErr.message : "WhatsApp send failed" };
         }
         if (claim && !result.success) await releaseConfirmation(order, claim.at);
+        // Interakt may already have the message: then it stays counted.
+        if (contact && !result.success && !result.maybeSent) await contact.release();
         const templateName = result.templateName ?? TEMPLATE_NAMES[templateType];
 
         // Log the outbound message to supabase

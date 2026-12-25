@@ -1,0 +1,1533 @@
+{
+ "look_id": "gifts",
+ "look_name_i18n": {
+  "en": "Gifts",
+  "ar": "هدايا"
+ },
+ "shop_name": "لفّة",
+ "categories": [
+  {
+   "slug": "bouquets",
+   "name_ar": "باقات",
+   "name_en": "Bouquets",
+   "goods": [
+    "gifts/gifts-1",
+    "gifts/gifts-4"
+   ]
+  },
+  {
+   "slug": "gift-boxes",
+   "name_ar": "علب هدايا",
+   "name_en": "Gift boxes",
+   "goods": [
+    "gifts/gifts-2",
+    "gifts/gifts-3",
+    "perfume/perfume-4"
+   ]
+  },
+  {
+   "slug": "extras",
+   "name_ar": "إضافات",
+   "name_en": "Extras",
+   "goods": [
+    "general/general-3",
+    "kids/kids-2"
+   ]
+  }
+ ],
+ "config": {
+  "schema_version": 2,
+  "brand_kit": {
+   "colors": {
+    "primary": "#6f4aa8",
+    "secondary": "#2b2233",
+    "accent": "#f9e4e6",
+    "surface": "#fcf8f5",
+    "surface_alt": "#f1e9f5",
+    "ink": "#2b2233",
+    "success": "#2f7a57",
+    "danger": "#a23a22"
+   },
+   "typography": {
+    "display": "Beiruti",
+    "body": "Noto Sans Arabic",
+    "display_ar": "Beiruti",
+    "body_ar": "Noto Sans Arabic",
+    "scale": "comfortable"
+   },
+   "shape": {
+    "radius": "pill",
+    "border_thickness": "thin",
+    "shadow_style": "soft",
+    "rotation_intensity": "none"
+   },
+   "motion": {
+    "enabled": true,
+    "speed": "normal"
+   },
+   "voice": {
+    "formality": "casual"
+   },
+   "identity": {
+    "name": "لفّة"
+   }
+  },
+  "pages": [
+   {
+    "page_id": "home",
+    "sections": [
+     {
+      "id": "home-1",
+      "type": "hero_menu",
+      "enabled": true,
+      "base": {
+       "title_i18n": {
+        "ar": "خلّي الهدية تحجي عنك",
+        "en": "Let the gift speak for you",
+        "ku": "با دیارییەکە لە جیاتی تۆ قسە بکات"
+       },
+       "highlight_i18n": {
+        "ar": "تحجي",
+        "en": "speak",
+        "ku": "قسە"
+       },
+       "sub_i18n": {
+        "ar": "اختار المناسبة والهدية، واكتب الكارت بكلامك انت.",
+        "en": "Pick the occasion and the gift, and write the card in your own words.",
+        "ku": "بۆنە و دیارییەکە هەڵبژێرە، کارتەکەش بە قسەی خۆت بنووسە."
+       },
+       "cta_label_i18n": {
+        "ar": "شنو المناسبة؟",
+        "en": "What's the occasion?",
+        "ku": "بۆنەکە چییە؟"
+       },
+       "cta_href": "#occasion",
+       "products_fallback": true
+      }
+     },
+     {
+      "id": "home-2",
+      "type": "occasion_picker",
+      "enabled": true,
+      "base": {
+       "heading_i18n": {
+        "ar": "شنو المناسبة؟",
+        "en": "What's the occasion?",
+        "ku": "بۆنەکە چییە؟"
+       },
+       "occasions": [
+        {
+         "occasion": "birthday"
+        },
+        {
+         "occasion": "baby"
+        },
+        {
+         "occasion": "grad"
+        },
+        {
+         "occasion": "love"
+        }
+       ],
+       "limit": 12
+      }
+     },
+     {
+      "id": "home-3",
+      "type": "gift_flow",
+      "enabled": true,
+      "base": {
+       "teaser_heading_i18n": {
+        "ar": "الكارت بكلامك",
+        "en": "The card, in your words",
+        "ku": "کارتەکە بە قسەی خۆت"
+       },
+       "teaser_body_i18n": {
+        "ar": "اكتب اللي بقلبك، ونطبعه ونحطه ويّا الهدية.",
+        "en": "Write what you feel; we print it and put it with the gift.",
+        "ku": "ئەوەی لە دڵتدایە بنووسە، چاپی دەکەین و لەگەڵ دیارییەکە دایدەنێین."
+       },
+       "teaser_card_i18n": {
+        "ar": "كل سنة وانت أحلى، عيد ميلاد سعيد.",
+        "en": "Happy birthday, every year sweeter.",
+        "ku": "ساڵت پیرۆز، هەموو ساڵێک جوانتر."
+       },
+       "messages": [
+        {
+         "occasion": "birthday",
+         "text_i18n": {
+          "ar": "كل سنة وانت أحلى، عيد ميلاد سعيد.",
+          "en": "Happy birthday, every year sweeter.",
+          "ku": "ساڵت پیرۆز، هەموو ساڵێک جوانتر."
+         }
+        },
+        {
+         "occasion": "birthday",
+         "text_i18n": {
+          "ar": "عسى أيامك كلها ورد.",
+          "en": "May all your days bloom.",
+          "ku": "با هەموو ڕۆژەکانت گوڵ بن."
+         }
+        },
+        {
+         "occasion": "baby",
+         "text_i18n": {
+          "ar": "ألف مبروك المولود، يتربى بعزّكم.",
+          "en": "Congratulations on the new baby.",
+          "ku": "پیرۆز بێت منداڵە نوێیەکە."
+         }
+        },
+        {
+         "occasion": "baby",
+         "text_i18n": {
+          "ar": "الحمد لله على السلامة، نوّر البيت.",
+          "en": "So glad you are both well. Welcome, little one.",
+          "ku": "سوپاس بۆ خوا بۆ سەلامەتی، ماڵەکەتان ڕووناک بوو."
+         }
+        },
+        {
+         "occasion": "grad",
+         "text_i18n": {
+          "ar": "مبروك التخرج، تعبك ما راح بلاش.",
+          "en": "Congratulations, all that work paid off.",
+          "ku": "دەرچوونت پیرۆز بێت، ماندووبوونت بە فیڕۆ نەچوو."
+         }
+        },
+        {
+         "occasion": "grad",
+         "text_i18n": {
+          "ar": "فخورين بيك، والجاي أحلى.",
+          "en": "So proud of you. The best is ahead.",
+          "ku": "شانازیت پێوە دەکەین، داهاتوو جوانترە."
+         }
+        },
+        {
+         "occasion": "love",
+         "text_i18n": {
+          "ar": "آسف، وانت تستاهل كل الورد.",
+          "en": "I'm sorry. You deserve every flower.",
+          "ku": "ببورە، تۆ شایەنی هەموو گوڵێکیت."
+         }
+        },
+        {
+         "occasion": "love",
+         "text_i18n": {
+          "ar": "بس حبيت أذكّرك إنك غالي.",
+          "en": "Just reminding you how dear you are.",
+          "ku": "تەنها ویستم بیرت بخەمەوە کە چەند خۆشەویستیت."
+         }
+        },
+        {
+         "occasion": "wedding",
+         "text_i18n": {
+          "ar": "ألف مبروك، بالرفاه والبنين.",
+          "en": "Congratulations, wishing you a lifetime together.",
+          "ku": "پیرۆز بێت، ژیانێکی خۆش بەیەکەوە."
+         }
+        },
+        {
+         "occasion": "eid",
+         "text_i18n": {
+          "ar": "عيدكم مبارك، وكل عام وانتم بخير.",
+          "en": "Eid Mubarak, may every year find you well.",
+          "ku": "جەژنتان پیرۆز بێت."
+         }
+        },
+        {
+         "occasion": "mother",
+         "text_i18n": {
+          "ar": "كل عام وانتي تاج راسي يمّه.",
+          "en": "Happy Mother's Day, Mum.",
+          "ku": "ڕۆژی دایکان پیرۆز بێت دایکە."
+         }
+        },
+        {
+         "occasion": "thanks",
+         "text_i18n": {
+          "ar": "شكراً على كل شي، ما أنساها إلك.",
+          "en": "Thank you for everything. I won't forget it.",
+          "ku": "سوپاس بۆ هەموو شتێک، لەبیری ناکەم."
+         }
+        },
+        {
+         "occasion": "get_well",
+         "text_i18n": {
+          "ar": "سلامتك، ألف لا بأس عليك.",
+          "en": "Get well soon.",
+          "ku": "خوا شیفات بدات، زوو چاک ببیتەوە."
+         }
+        }
+       ],
+       "pay_by_transfer": true,
+       "pay_on_delivery": true
+      }
+     },
+     {
+      "id": "home-4",
+      "type": "order_timeline",
+      "enabled": true,
+      "base": {
+       "heading_i18n": {
+        "ar": "بثلاث خطوات",
+        "en": "In three steps",
+        "ku": "بە سێ هەنگاو"
+       },
+       "tone": "light",
+       "photos": [],
+       "steps": [
+        {
+         "title_i18n": {
+          "ar": "اختار الهدية",
+          "en": "Pick the gift",
+          "ku": "دیارییەکە هەڵبژێرە"
+         },
+         "body_i18n": {
+          "ar": "حسب المناسبة",
+          "en": "By the occasion",
+          "ku": "بەپێی بۆنەکە"
+         }
+        },
+        {
+         "title_i18n": {
+          "ar": "اكتب الكارت",
+          "en": "Write the card",
+          "ku": "کارتەکە بنووسە"
+         },
+         "body_i18n": {
+          "ar": "أو اختار رسالة جاهزة",
+          "en": "Or pick a ready message",
+          "ku": "یان نامەیەکی ئامادە هەڵبژێرە"
+         }
+        },
+        {
+         "title_i18n": {
+          "ar": "قول لمنو وإيمتى",
+          "en": "Say who and when",
+          "ku": "بڵێ بۆ کێ و کەی"
+         },
+         "body_i18n": {
+          "ar": "نوصلها، وانت تختار شلون تدفع",
+          "en": "We take it, and you choose how to pay",
+          "ku": "دەیگەیەنین، تۆش شێوەی پارەدان هەڵدەبژێریت"
+         }
+        }
+       ],
+       "lead_step": false
+      }
+     },
+     {
+      "id": "home-5",
+      "type": "trust_strip",
+      "enabled": true,
+      "base": {
+       "pills": [
+        {
+         "label_i18n": {
+          "ar": "كارت بكلامك",
+          "en": "A card in your words",
+          "ku": "کارت بە قسەی خۆت"
+         },
+         "icon": "edit_note"
+        },
+        {
+         "label_i18n": {
+          "ar": "نأكد وياك انت",
+          "en": "We confirm with you",
+          "ku": "لەگەڵ تۆ پشتڕاستی دەکەینەوە"
+         },
+         "icon": "verified_user"
+        },
+        {
+         "label_i18n": {
+          "ar": "الدفع بعد التأكيد",
+          "en": "Pay after we confirm",
+          "ku": "پارەدان دوای پشتڕاستکردنەوە"
+         },
+         "icon": "payments"
+        },
+        {
+         "label_i18n": {
+          "ar": "تتابع طلبك برقمه",
+          "en": "Track your order",
+          "ku": "بەدواداچوونی داواکاری"
+         },
+         "icon": "location_on"
+        }
+       ],
+       "style": "soft",
+       "wide": "row"
+      }
+     }
+    ]
+   },
+   {
+    "page_id": "category",
+    "sections": [
+     {
+      "id": "category-1",
+      "type": "product_grid",
+      "enabled": true,
+      "base": {
+       "mode": "auto",
+       "query": {
+        "sort": "newest",
+        "limit": 48,
+        "sold_out_last": true
+       },
+       "manual_product_ids": [],
+       "pinned_product_ids": [],
+       "enable_filters": false,
+       "scribble_color": "butter",
+       "card_style": "catalog",
+       "card_action": "gift",
+       "catalog_controls": true,
+       "catalog_page_size": 12
+      }
+     }
+    ]
+   },
+   {
+    "page_id": "product",
+    "sections": [
+     {
+      "id": "product-1",
+      "type": "pdp_gallery",
+      "enabled": true,
+      "base": {
+       "layout": "stacked",
+       "show_zoom": true,
+       "show_thumbnails": true,
+       "aspect": "square",
+       "low_stock_threshold": 5,
+       "stage_tint": false,
+       "look": "plain"
+      }
+     },
+     {
+      "id": "product-2",
+      "type": "pdp_info_block",
+      "enabled": true,
+      "base": {
+       "show_stock_urgency": false,
+       "show_5_star_rating": false,
+       "show_sku": false,
+       "sale_sticker_label_i18n": {
+        "en": "On sale",
+        "ar": "تخفيض"
+       },
+       "layout": "calm"
+      }
+     },
+     {
+      "id": "product-3",
+      "type": "pdp_variants",
+      "enabled": true,
+      "base": {
+       "layout": "axes",
+       "show_oos": true
+      }
+     },
+     {
+      "id": "product-4",
+      "type": "gift_flow",
+      "enabled": true,
+      "base": {
+       "teaser_heading_i18n": {
+        "ar": "الكارت بكلامك",
+        "en": "The card, in your words",
+        "ku": "کارتەکە بە قسەی خۆت"
+       },
+       "teaser_body_i18n": {
+        "ar": "اكتب اللي بقلبك، ونطبعه ونحطه ويّا الهدية.",
+        "en": "Write what you feel; we print it and put it with the gift.",
+        "ku": "ئەوەی لە دڵتدایە بنووسە، چاپی دەکەین و لەگەڵ دیارییەکە دایدەنێین."
+       },
+       "teaser_card_i18n": {
+        "ar": "كل سنة وانت أحلى، عيد ميلاد سعيد.",
+        "en": "Happy birthday, every year sweeter.",
+        "ku": "ساڵت پیرۆز، هەموو ساڵێک جوانتر."
+       },
+       "messages": [
+        {
+         "occasion": "birthday",
+         "text_i18n": {
+          "ar": "كل سنة وانت أحلى، عيد ميلاد سعيد.",
+          "en": "Happy birthday, every year sweeter.",
+          "ku": "ساڵت پیرۆز، هەموو ساڵێک جوانتر."
+         }
+        },
+        {
+         "occasion": "birthday",
+         "text_i18n": {
+          "ar": "عسى أيامك كلها ورد.",
+          "en": "May all your days bloom.",
+          "ku": "با هەموو ڕۆژەکانت گوڵ بن."
+         }
+        },
+        {
+         "occasion": "baby",
+         "text_i18n": {
+          "ar": "ألف مبروك المولود، يتربى بعزّكم.",
+          "en": "Congratulations on the new baby.",
+          "ku": "پیرۆز بێت منداڵە نوێیەکە."
+         }
+        },
+        {
+         "occasion": "baby",
+         "text_i18n": {
+          "ar": "الحمد لله على السلامة، نوّر البيت.",
+          "en": "So glad you are both well. Welcome, little one.",
+          "ku": "سوپاس بۆ خوا بۆ سەلامەتی، ماڵەکەتان ڕووناک بوو."
+         }
+        },
+        {
+         "occasion": "grad",
+         "text_i18n": {
+          "ar": "مبروك التخرج، تعبك ما راح بلاش.",
+          "en": "Congratulations, all that work paid off.",
+          "ku": "دەرچوونت پیرۆز بێت، ماندووبوونت بە فیڕۆ نەچوو."
+         }
+        },
+        {
+         "occasion": "grad",
+         "text_i18n": {
+          "ar": "فخورين بيك، والجاي أحلى.",
+          "en": "So proud of you. The best is ahead.",
+          "ku": "شانازیت پێوە دەکەین، داهاتوو جوانترە."
+         }
+        },
+        {
+         "occasion": "love",
+         "text_i18n": {
+          "ar": "آسف، وانت تستاهل كل الورد.",
+          "en": "I'm sorry. You deserve every flower.",
+          "ku": "ببورە، تۆ شایەنی هەموو گوڵێکیت."
+         }
+        },
+        {
+         "occasion": "love",
+         "text_i18n": {
+          "ar": "بس حبيت أذكّرك إنك غالي.",
+          "en": "Just reminding you how dear you are.",
+          "ku": "تەنها ویستم بیرت بخەمەوە کە چەند خۆشەویستیت."
+         }
+        },
+        {
+         "occasion": "wedding",
+         "text_i18n": {
+          "ar": "ألف مبروك، بالرفاه والبنين.",
+          "en": "Congratulations, wishing you a lifetime together.",
+          "ku": "پیرۆز بێت، ژیانێکی خۆش بەیەکەوە."
+         }
+        },
+        {
+         "occasion": "eid",
+         "text_i18n": {
+          "ar": "عيدكم مبارك، وكل عام وانتم بخير.",
+          "en": "Eid Mubarak, may every year find you well.",
+          "ku": "جەژنتان پیرۆز بێت."
+         }
+        },
+        {
+         "occasion": "mother",
+         "text_i18n": {
+          "ar": "كل عام وانتي تاج راسي يمّه.",
+          "en": "Happy Mother's Day, Mum.",
+          "ku": "ڕۆژی دایکان پیرۆز بێت دایکە."
+         }
+        },
+        {
+         "occasion": "thanks",
+         "text_i18n": {
+          "ar": "شكراً على كل شي، ما أنساها إلك.",
+          "en": "Thank you for everything. I won't forget it.",
+          "ku": "سوپاس بۆ هەموو شتێک، لەبیری ناکەم."
+         }
+        },
+        {
+         "occasion": "get_well",
+         "text_i18n": {
+          "ar": "سلامتك، ألف لا بأس عليك.",
+          "en": "Get well soon.",
+          "ku": "خوا شیفات بدات، زوو چاک ببیتەوە."
+         }
+        }
+       ],
+       "pay_by_transfer": true,
+       "pay_on_delivery": true
+      }
+     },
+     {
+      "id": "product-5",
+      "type": "accordion_richtext",
+      "enabled": true,
+      "base": {
+       "allow_multiple": false,
+       "items": [
+        {
+         "title_i18n": {
+          "ar": "الكارت",
+          "en": "The card",
+          "ku": "کارتەکە"
+         },
+         "body_i18n": {
+          "ar": "تكتب رسالتك لحد 140 حرف، ونطبعها ونحطها ويّا الهدية. تكدر تخليها بدون اسمك.",
+          "en": "Write up to 140 characters; we print it and put it with the gift. You can leave your name off.",
+          "ku": "تا 140 پیت نامەکەت بنووسە؛ چاپی دەکەین و لەگەڵ دیارییەکە دایدەنێین. دەتوانیت ناوت لێ لاببەیت."
+         }
+        },
+        {
+         "title_i18n": {
+          "ar": "الدفع",
+          "en": "Payment",
+          "ku": "پارەدان"
+         },
+         "body_i18n": {
+          "ar": "ما تدفع شي بالموقع. الدفع بعد ما نأكد الطلب، وطرق الدفع تبينلك وانت ترسل الهدية.",
+          "en": "Nothing is paid on the site. You pay after we confirm the order, and the ways to pay show as you send the gift.",
+          "ku": "هیچ شتێک لە ماڵپەڕەکە نادەیت. دوای پشتڕاستکردنەوەی داواکاری پارە دەدەیت، و ڕێگاکانی پارەدان لە کاتی ناردنی دیارییەکە دەردەکەون."
+         }
+        },
+        {
+         "title_i18n": {
+          "ar": "المفاجأة",
+          "en": "The surprise",
+          "ku": "سەرسوڕهێنەرەکە"
+         },
+         "body_i18n": {
+          "ar": "نأكد الطلب وياك انت، مو ويا المستلم. رقمه يروح للمندوب حتى يوصله الهدية.",
+          "en": "We confirm the order with you, not with them. Their number goes to the courier, to reach them with the gift.",
+          "ku": "داواکارییەکە لەگەڵ تۆ پشتڕاست دەکەینەوە، نەک لەگەڵ وەرگر. ژمارەکەی دەدرێت بە نێردەر بۆ ئەوەی دیارییەکەی پێ بگەیەنێت."
+         }
+        }
+       ],
+       "layout": "quiet",
+       "column": true
+      }
+     },
+     {
+      "id": "product-6",
+      "type": "product_grid",
+      "enabled": true,
+      "base": {
+       "mode": "auto",
+       "query": {
+        "sort": "newest",
+        "limit": 3,
+        "sold_out_last": true,
+        "same_category": true
+       },
+       "manual_product_ids": [],
+       "pinned_product_ids": [],
+       "heading_i18n": {
+        "ar": "هدايا ثانية",
+        "en": "More gifts",
+        "ku": "دیاری تر"
+       },
+       "enable_filters": false,
+       "scribble_color": "butter",
+       "card_style": "standard",
+       "layout": "list"
+      }
+     }
+    ]
+   },
+   {
+    "page_id": "search",
+    "sections": [
+     {
+      "id": "search-1",
+      "type": "product_grid",
+      "enabled": true,
+      "base": {
+       "mode": "auto",
+       "query": {
+        "sort": "newest",
+        "limit": 48,
+        "sold_out_last": true
+       },
+       "manual_product_ids": [],
+       "pinned_product_ids": [],
+       "enable_filters": false,
+       "scribble_color": "butter",
+       "card_style": "catalog",
+       "card_action": "gift",
+       "catalog_controls": true,
+       "catalog_page_size": 12,
+       "catalog_search": true
+      }
+     }
+    ]
+   },
+   {
+    "page_id": "cart",
+    "sections": [
+     {
+      "id": "cart-1",
+      "type": "cart_line_items",
+      "enabled": true,
+      "base": {
+       "show_thumbnails": true,
+       "empty_state_message_i18n": {
+        "en": "Your cart is empty.",
+        "ar": "ماكو شي بسلتك.",
+        "ku": "سەبەتەکە بەتاڵە."
+       }
+      }
+     },
+     {
+      "id": "cart-2",
+      "type": "cart_summary",
+      "enabled": true,
+      "base": {
+       "heading_i18n": {
+        "en": "Order summary",
+        "ar": "ملخّص الطلب"
+       },
+       "checkout_label_i18n": {
+        "en": "Finish your order",
+        "ar": "كمّل طلبك",
+        "ku": "داواکارییەکەت تەواو بکە"
+       },
+       "show_promo_input": false
+      }
+     },
+     {
+      "id": "cart-3",
+      "type": "trust_strip",
+      "enabled": true,
+      "base": {
+       "pills": [
+        {
+         "label_i18n": {
+          "ar": "كارت بكلامك",
+          "en": "A card in your words",
+          "ku": "کارت بە قسەی خۆت"
+         },
+         "icon": "edit_note"
+        },
+        {
+         "label_i18n": {
+          "ar": "نأكد وياك انت",
+          "en": "We confirm with you",
+          "ku": "لەگەڵ تۆ پشتڕاستی دەکەینەوە"
+         },
+         "icon": "verified_user"
+        },
+        {
+         "label_i18n": {
+          "ar": "الدفع بعد التأكيد",
+          "en": "Pay after we confirm",
+          "ku": "پارەدان دوای پشتڕاستکردنەوە"
+         },
+         "icon": "payments"
+        },
+        {
+         "label_i18n": {
+          "ar": "تتابع طلبك برقمه",
+          "en": "Track your order",
+          "ku": "بەدواداچوونی داواکاری"
+         },
+         "icon": "location_on"
+        }
+       ],
+       "style": "soft",
+       "wide": "row"
+      }
+     },
+     {
+      "id": "cart-4",
+      "type": "sticky_cta_bar",
+      "enabled": true,
+      "base": {
+       "primary_label_i18n": {
+        "ar": "كمّل طلبك",
+        "en": "Finish your order"
+       },
+       "primary_href": "/checkout",
+       "secondary_label_i18n": {
+        "en": "Chat",
+        "ar": "تواصل"
+       },
+       "secondary_kind": "whatsapp",
+       "show_total": false,
+       "show_product_price": false
+      }
+     }
+    ]
+   },
+   {
+    "page_id": "checkout",
+    "sections": [
+     {
+      "id": "checkout-1",
+      "type": "checkout_form",
+      "enabled": true,
+      "base": {
+       "require_email": false,
+       "require_notes": false,
+       "payment_methods": [
+        "cod"
+       ],
+       "call_promise_i18n": {
+        "ar": "راح نتواصل وياك حتى نأكد طلبك",
+        "en": "We'll contact you to confirm your order"
+       },
+       "call_promise_note_i18n": {
+        "ar": "ما تدفع شي هسه، تدفع للمندوب لما يوصلك الطلب.",
+        "en": "Nothing to pay now. You pay the courier when your order arrives."
+       },
+       "trust_pills": []
+      }
+     },
+     {
+      "id": "checkout-2",
+      "type": "checkout_order_summary",
+      "enabled": true,
+      "base": {
+       "heading_i18n": {
+        "en": "Order summary",
+        "ar": "ملخّص الطلب"
+       },
+       "cod_note_i18n": {
+        "ar": "تدفع نقداً لما يوصلك الطلب.",
+        "en": "You pay cash when your order arrives."
+       },
+       "sticky": true,
+       "show_thumbnails": true
+      }
+     },
+     {
+      "id": "checkout-3",
+      "type": "trust_strip",
+      "enabled": true,
+      "base": {
+       "pills": [
+        {
+         "label_i18n": {
+          "ar": "كارت بكلامك",
+          "en": "A card in your words",
+          "ku": "کارت بە قسەی خۆت"
+         },
+         "icon": "edit_note"
+        },
+        {
+         "label_i18n": {
+          "ar": "نأكد وياك انت",
+          "en": "We confirm with you",
+          "ku": "لەگەڵ تۆ پشتڕاستی دەکەینەوە"
+         },
+         "icon": "verified_user"
+        },
+        {
+         "label_i18n": {
+          "ar": "الدفع بعد التأكيد",
+          "en": "Pay after we confirm",
+          "ku": "پارەدان دوای پشتڕاستکردنەوە"
+         },
+         "icon": "payments"
+        },
+        {
+         "label_i18n": {
+          "ar": "تتابع طلبك برقمه",
+          "en": "Track your order",
+          "ku": "بەدواداچوونی داواکاری"
+         },
+         "icon": "location_on"
+        }
+       ],
+       "style": "soft",
+       "wide": "row"
+      }
+     }
+    ]
+   },
+   {
+    "page_id": "checkout_success",
+    "sections": [
+     {
+      "id": "checkout_success-1",
+      "type": "order_confirmation",
+      "enabled": true,
+      "base": {
+       "eyebrow_i18n": {
+        "ar": "طلبك وصلنا",
+        "en": "We have your order"
+       },
+       "heading_i18n": {
+        "ar": "شكراً على طلبك",
+        "en": "Thank you for your order"
+       },
+       "call_promise_i18n": {
+        "ar": "راح نتواصل وياك على رقمك حتى نأكد الطلب والعنوان قبل ما يطلع.",
+        "en": "We'll contact you on your number to confirm your order and address before it ships."
+       },
+       "copy_label_i18n": {
+        "ar": "انسخ",
+        "en": "Copy"
+       },
+       "copied_label_i18n": {
+        "ar": "انتسخ",
+        "en": "Copied"
+       },
+       "steps_heading_i18n": {
+        "ar": "شنو يصير هسه؟",
+        "en": "What happens next"
+       },
+       "eta_label_i18n": {
+        "ar": "وقت التوصيل",
+        "en": "Estimated delivery"
+       },
+       "whatsapp_label_i18n": {
+        "ar": "راسلنا واتساب",
+        "en": "Message us on WhatsApp"
+       },
+       "whatsapp_message_i18n": {
+        "ar": "هلا، عندي سؤال عن طلبي رقم {order}",
+        "en": "Hi! I have a question about my order {order}"
+       },
+       "continue_label_i18n": {
+        "ar": "كمّل التسوّق",
+        "en": "Continue shopping"
+       },
+       "referral_share_message_i18n": {
+        "ar": "اطلب من {store} واستعمل رمزي {code} حتى تاخذ {discount} خصم على أول طلب: {link}",
+        "en": "Order from {store} with my code {code} for {discount} off your first order: {link}"
+       },
+       "heading_named_i18n": {
+        "ar": "شكراً {name}",
+        "en": "Thanks, {name}"
+       },
+       "order_label_i18n": {
+        "ar": "رقم الطلب",
+        "en": "Order number"
+       },
+       "steps": [
+        {
+         "title_i18n": {
+          "ar": "نتواصل وياك حتى نأكد",
+          "en": "We contact you to confirm"
+         },
+         "body_i18n": {
+          "ar": "نراجع وياك الطلب والعنوان.",
+          "en": "We double-check your order and address with you."
+         }
+        },
+        {
+         "title_i18n": {
+          "ar": "نجهّز طلبك",
+          "en": "We prepare your order"
+         },
+         "body_i18n": {
+          "ar": "نغلّف طلبك زين ونسلّمه للمندوب.",
+          "en": "We pack it with care and hand it to the courier."
+         }
+        },
+        {
+         "title_i18n": {
+          "ar": "تستلم وتدفع عند الباب",
+          "en": "You receive and pay at the door"
+         },
+         "body_i18n": {
+          "ar": "تدفع نقداً للمندوب، وما تدفع شي قبلها.",
+          "en": "You pay the courier in cash, nothing upfront."
+         }
+        }
+       ],
+       "track_label_i18n": {
+        "ar": "تتبّع طلبك",
+        "en": "Track your order"
+       },
+       "referral_heading_i18n": {
+        "ar": "عندك رمز تشاركه",
+        "en": "You have a code to share"
+       },
+       "referral_body_i18n": {
+        "ar": "دز الرمز لصديق: ياخذ {discount} خصم على أول طلب، وانت تاخذ {points} لما يوصله الطلب.",
+        "en": "Send it to a friend: they get {discount} off their first order, and you get {points} when it is delivered."
+       },
+       "referral_share_label_i18n": {
+        "ar": "شارك على واتساب",
+        "en": "Share on WhatsApp"
+       },
+       "recap_heading_i18n": {
+        "ar": "ملخّص طلبك",
+        "en": "Your order"
+       },
+       "total_label_i18n": {
+        "ar": "المجموع",
+        "en": "Total"
+       },
+       "show_order_recap": true
+      }
+     },
+     {
+      "id": "checkout_success-2",
+      "type": "product_grid",
+      "enabled": true,
+      "base": {
+       "mode": "auto",
+       "query": {
+        "sort": "newest",
+        "limit": 8
+       },
+       "manual_product_ids": [],
+       "pinned_product_ids": [],
+       "heading_i18n": {
+        "en": "Just dropped",
+        "ar": "وصل جديد"
+       },
+       "enable_filters": false,
+       "scribble_color": "butter",
+       "card_style": "catalog"
+      }
+     }
+    ]
+   },
+   {
+    "page_id": "track",
+    "sections": [
+     {
+      "id": "track-1",
+      "type": "order_tracker",
+      "enabled": true,
+      "base": {
+       "heading_i18n": {
+        "en": "Track your order",
+        "ar": "تتبّع طلبك",
+        "ku": "شوێن داواکارییەکەت بکەوە"
+       },
+       "lookup_method": "both",
+       "show_timeline": true
+      }
+     }
+    ]
+   },
+   {
+    "page_id": "about",
+    "sections": [
+     {
+      "id": "about-1",
+      "type": "brand_story",
+      "enabled": true,
+      "base": {
+       "title_i18n": {
+        "ar": "منو احنا؟",
+        "en": "Who we are",
+        "ku": "ئێمە کێین؟"
+       },
+       "paragraphs_i18n": {
+        "ar": "متجر ورد وهدايا عراقي. تكتب الكارت بكلامك ونطبعه ويّا الهدية، ونأكد الطلب وياك انت، مو ويا المستلم، حتى تبقى مفاجأة لحد ما توصله.",
+        "en": "An Iraqi flower and gift shop. You write the card in your own words and we print it with the gift. We confirm the order with you, not with them, so it stays a surprise until it arrives.",
+        "ku": "فرۆشگایەکی گوڵ و دیاری عێراقین. کارتەکە بە قسەی خۆت دەنووسیت و لەگەڵ دیارییەکە چاپی دەکەین. داواکارییەکە لەگەڵ تۆ پشتڕاست دەکەینەوە نەک لەگەڵ وەرگر، بۆ ئەوەی تا دەگات سەرسوڕهێنەر بمێنێتەوە."
+       },
+       "link_label_i18n": {
+        "ar": "شوف كل الهدايا",
+        "en": "See every gift",
+        "ku": "هەموو دیارییەکان ببینە"
+       },
+       "link_href": "/products",
+       "look": "plain"
+      }
+     },
+     {
+      "id": "about-2",
+      "type": "trust_strip",
+      "enabled": true,
+      "base": {
+       "pills": [
+        {
+         "label_i18n": {
+          "ar": "كارت بكلامك",
+          "en": "A card in your words",
+          "ku": "کارت بە قسەی خۆت"
+         },
+         "icon": "edit_note"
+        },
+        {
+         "label_i18n": {
+          "ar": "نأكد وياك انت",
+          "en": "We confirm with you",
+          "ku": "لەگەڵ تۆ پشتڕاستی دەکەینەوە"
+         },
+         "icon": "verified_user"
+        },
+        {
+         "label_i18n": {
+          "ar": "الدفع بعد التأكيد",
+          "en": "Pay after we confirm",
+          "ku": "پارەدان دوای پشتڕاستکردنەوە"
+         },
+         "icon": "payments"
+        },
+        {
+         "label_i18n": {
+          "ar": "تتابع طلبك برقمه",
+          "en": "Track your order",
+          "ku": "بەدواداچوونی داواکاری"
+         },
+         "icon": "location_on"
+        }
+       ],
+       "style": "soft",
+       "wide": "row"
+      }
+     }
+    ]
+   },
+   {
+    "page_id": "faq",
+    "sections": [
+     {
+      "id": "faq-1",
+      "type": "faq_contact_split",
+      "enabled": true,
+      "base": {
+       "eyebrow_i18n": {
+        "ar": "أسئلة وأجوبة",
+        "en": "Questions & answers"
+       },
+       "title_i18n": {
+        "ar": "الأسئلة الأكثر شيوعاً",
+        "en": "Frequently asked questions"
+       },
+       "sub_i18n": {
+        "ar": "أجوبة أكثر الأسئلة اللي توصلنا",
+        "en": "Answers to the questions we hear most"
+       },
+       "items": [
+        {
+         "q_i18n": {
+          "ar": "المستلم راح يعرف منو أرسلها؟",
+          "en": "Will the receiver know who sent it?",
+          "ku": "وەرگر دەزانێت کێ ناردوویەتی؟"
+         },
+         "a_i18n": {
+          "ar": "إذا اخترت «بدون اسمي» ينكتب على الكارت «من شخص يحبك» بس. ونأكد الطلب وياك انت، مو وياه.",
+          "en": "If you choose \"Without my name\" the card only says \"From someone who loves you\". We confirm the order with you, not with them.",
+          "ku": "ئەگەر «بەبێ ناوی من» هەڵبژێریت، تەنها «لە کەسێک کە خۆشی دەوێیت» لەسەر کارتەکە دەنووسرێت. داواکارییەکە لەگەڵ تۆ پشتڕاست دەکەینەوە، نەک لەگەڵ ئەو."
+         }
+        },
+        {
+         "q_i18n": {
+          "ar": "شلون أدفع إذا الهدية لغيري؟",
+          "en": "How do I pay for a gift to someone else?",
+          "ku": "چۆن پارە بدەم ئەگەر دیارییەکە بۆ کەسێکی تر بێت؟"
+         },
+         "a_i18n": {
+          "ar": "تختار وانت ترسلها، حسب اللي يقبله المحل: تدفع انت بالتحويل بعد ما نأكد وياك، أو المستلم يدفع للمندوب لما يستلمها.",
+          "en": "You choose as you send it, from what the shop accepts: pay by transfer after we confirm with you, or they pay the courier when it arrives.",
+          "ku": "لە کاتی ناردندا هەڵدەبژێریت، بەپێی ئەوەی فرۆشگاکە وەریدەگرێت: دوای پشتڕاستکردنەوە بە گواستنەوە پارە دەدەیت، یان وەرگر لە کاتی گەیشتن بە نێردەر دەیدات."
+         }
+        },
+        {
+         "q_i18n": {
+          "ar": "أكدر أختار يوم التوصيل؟",
+          "en": "Can I choose the delivery day?",
+          "ku": "دەتوانم ڕۆژی گەیاندن هەڵبژێرم؟"
+         },
+         "a_i18n": {
+          "ar": "إذا المحل محدد أوقات توصيل، تختار يوم التوصيل ووقته وانت تكتب الهدية.",
+          "en": "If the shop has set delivery times, you pick the day and time while you write the gift.",
+          "ku": "ئەگەر فرۆشگاکە کاتی گەیاندنی دیاری کردبێت، لە کاتی نووسینی دیارییەکەدا ڕۆژ و کات هەڵدەبژێریت."
+         }
+        },
+        {
+         "q_i18n": {
+          "ar": "إيمتى تأكدون الطلب؟",
+          "en": "When do you confirm?",
+          "ku": "کەی پشتڕاستی دەکەنەوە؟"
+         },
+         "a_i18n": {
+          "ar": "بعد ما يوصلنا طلبك، نأكد وياك انت العنوان والوقت.",
+          "en": "Once your order reaches us, we confirm the address and time with you.",
+          "ku": "دوای ئەوەی داواکارییەکەت دەگات، ناونیشان و کات لەگەڵ تۆ پشتڕاست دەکەینەوە."
+         }
+        },
+        {
+         "q_i18n": {
+          "ar": "أكدر أغيّر الكارت بعد الطلب؟",
+          "en": "Can I change the card after ordering?",
+          "ku": "دەتوانم دوای داواکردن کارتەکە بگۆڕم؟"
+         },
+         "a_i18n": {
+          "ar": "إي، قلّنا لما نأكد وياك، قبل ما نجهّز الهدية.",
+          "en": "Yes, tell us when we confirm with you, before we prepare the gift.",
+          "ku": "بەڵێ، کاتێک لەگەڵت پشتڕاستی دەکەینەوە پێمان بڵێ، پێش ئامادەکردنی دیارییەکە."
+         }
+        },
+        {
+         "q_i18n": {
+          "ar": "شلون أتابع طلبي؟",
+          "en": "How do I track my order?",
+          "ku": "چۆن بەدواداچوون بۆ داواکارییەکەم بکەم؟"
+         },
+         "a_i18n": {
+          "ar": "من صفحة تتبع الطلب برقم موبايلك ورقم الطلب.",
+          "en": "From the order-tracking page with your phone and order number.",
+          "ku": "لە پەڕەی بەدواداچوونی داواکاری، بە ژمارەی مۆبایل و ژمارەی داواکارییەکەت."
+         }
+        }
+       ],
+       "contact": {
+        "title_i18n": {
+         "ar": "عندك سؤال؟",
+         "en": "Have a question?"
+        },
+        "sub_i18n": {
+         "ar": "اكتبلنا سؤالك على واتساب",
+         "en": "Send us your question on WhatsApp"
+        },
+        "cta_label_i18n": {
+         "ar": "راسلنا على واتساب",
+         "en": "Chat on WhatsApp"
+        },
+        "whatsapp_number": ""
+       },
+       "compact": true,
+       "column": true
+      }
+     }
+    ]
+   },
+   {
+    "page_id": "contact",
+    "sections": [
+     {
+      "id": "contact-1",
+      "type": "faq_contact_split",
+      "enabled": true,
+      "base": {
+       "eyebrow_i18n": {
+        "ar": "تواصل ويانا",
+        "en": "Contact us"
+       },
+       "title_i18n": {
+        "ar": "عندك سؤال؟ خلّي نساعدك",
+        "en": "Questions? Let us help"
+       },
+       "sub_i18n": {
+        "ar": "راسلنا بأي سؤال، وتكدر تشوف الأسئلة الشائعة هم.",
+        "en": "Send us any question — the FAQ may help too."
+       },
+       "items": [
+        {
+         "q_i18n": {
+          "ar": "المستلم راح يعرف منو أرسلها؟",
+          "en": "Will the receiver know who sent it?",
+          "ku": "وەرگر دەزانێت کێ ناردوویەتی؟"
+         },
+         "a_i18n": {
+          "ar": "إذا اخترت «بدون اسمي» ينكتب على الكارت «من شخص يحبك» بس. ونأكد الطلب وياك انت، مو وياه.",
+          "en": "If you choose \"Without my name\" the card only says \"From someone who loves you\". We confirm the order with you, not with them.",
+          "ku": "ئەگەر «بەبێ ناوی من» هەڵبژێریت، تەنها «لە کەسێک کە خۆشی دەوێیت» لەسەر کارتەکە دەنووسرێت. داواکارییەکە لەگەڵ تۆ پشتڕاست دەکەینەوە، نەک لەگەڵ ئەو."
+         }
+        },
+        {
+         "q_i18n": {
+          "ar": "شلون أدفع إذا الهدية لغيري؟",
+          "en": "How do I pay for a gift to someone else?",
+          "ku": "چۆن پارە بدەم ئەگەر دیارییەکە بۆ کەسێکی تر بێت؟"
+         },
+         "a_i18n": {
+          "ar": "تختار وانت ترسلها، حسب اللي يقبله المحل: تدفع انت بالتحويل بعد ما نأكد وياك، أو المستلم يدفع للمندوب لما يستلمها.",
+          "en": "You choose as you send it, from what the shop accepts: pay by transfer after we confirm with you, or they pay the courier when it arrives.",
+          "ku": "لە کاتی ناردندا هەڵدەبژێریت، بەپێی ئەوەی فرۆشگاکە وەریدەگرێت: دوای پشتڕاستکردنەوە بە گواستنەوە پارە دەدەیت، یان وەرگر لە کاتی گەیشتن بە نێردەر دەیدات."
+         }
+        },
+        {
+         "q_i18n": {
+          "ar": "أكدر أختار يوم التوصيل؟",
+          "en": "Can I choose the delivery day?",
+          "ku": "دەتوانم ڕۆژی گەیاندن هەڵبژێرم؟"
+         },
+         "a_i18n": {
+          "ar": "إذا المحل محدد أوقات توصيل، تختار يوم التوصيل ووقته وانت تكتب الهدية.",
+          "en": "If the shop has set delivery times, you pick the day and time while you write the gift.",
+          "ku": "ئەگەر فرۆشگاکە کاتی گەیاندنی دیاری کردبێت، لە کاتی نووسینی دیارییەکەدا ڕۆژ و کات هەڵدەبژێریت."
+         }
+        }
+       ],
+       "contact": {
+        "title_i18n": {
+         "ar": "عندك سؤال؟",
+         "en": "Have a question?"
+        },
+        "sub_i18n": {
+         "ar": "اكتبلنا سؤالك على واتساب",
+         "en": "Send us your question on WhatsApp"
+        },
+        "cta_label_i18n": {
+         "ar": "راسلنا على واتساب",
+         "en": "Chat on WhatsApp"
+        },
+        "whatsapp_number": ""
+       },
+       "compact": true,
+       "column": true
+      }
+     }
+    ]
+   },
+   {
+    "page_id": "policy_shipping",
+    "sections": [
+     {
+      "id": "policy_shipping-1",
+      "type": "policy_content",
+      "enabled": true,
+      "base": {
+       "heading_i18n": {},
+       "eyebrow_i18n": {
+        "en": "Policies",
+        "ar": "السياسات"
+       },
+       "body_md_i18n": {},
+       "last_updated_label_i18n": {
+        "en": "Last updated",
+        "ar": "آخر تحديث"
+       }
+      }
+     }
+    ]
+   },
+   {
+    "page_id": "policy_returns",
+    "sections": [
+     {
+      "id": "policy_returns-1",
+      "type": "policy_content",
+      "enabled": true,
+      "base": {
+       "heading_i18n": {},
+       "eyebrow_i18n": {
+        "en": "Policies",
+        "ar": "السياسات"
+       },
+       "body_md_i18n": {},
+       "last_updated_label_i18n": {
+        "en": "Last updated",
+        "ar": "آخر تحديث"
+       }
+      }
+     }
+    ]
+   },
+   {
+    "page_id": "policy_privacy",
+    "sections": [
+     {
+      "id": "policy_privacy-1",
+      "type": "policy_content",
+      "enabled": true,
+      "base": {
+       "heading_i18n": {},
+       "eyebrow_i18n": {
+        "en": "Policies",
+        "ar": "السياسات"
+       },
+       "body_md_i18n": {},
+       "last_updated_label_i18n": {
+        "en": "Last updated",
+        "ar": "آخر تحديث"
+       }
+      }
+     }
+    ]
+   },
+   {
+    "page_id": "policy_terms",
+    "sections": [
+     {
+      "id": "policy_terms-1",
+      "type": "policy_content",
+      "enabled": true,
+      "base": {
+       "heading_i18n": {},
+       "eyebrow_i18n": {
+        "en": "Policies",
+        "ar": "السياسات"
+       },
+       "body_md_i18n": {},
+       "last_updated_label_i18n": {
+        "en": "Last updated",
+        "ar": "آخر تحديث"
+       }
+      }
+     }
+    ]
+   },
+   {
+    "page_id": "not_found",
+    "sections": []
+   }
+  ],
+  "globals": {
+   "header": {
+    "id": "global-header",
+    "type": "site_header",
+    "enabled": true,
+    "base": {
+     "wordmark_style": "plain",
+     "nav_links": [
+      {
+       "label_i18n": {
+        "ar": "الرئيسية",
+        "en": "Home"
+       },
+       "href": "/"
+      },
+      {
+       "label_i18n": {
+        "ar": "المنتجات",
+        "en": "Shop"
+       },
+       "href": "/products"
+      },
+      {
+       "label_i18n": {
+        "ar": "تتبّع الطلب",
+        "en": "Track order"
+       },
+       "href": "/track"
+      }
+     ],
+     "show_search": false,
+     "show_cart": false,
+     "sticky": true,
+     "layout": "floating_pill",
+     "ask_label_i18n": {
+      "ar": "اسألنا",
+      "en": "Ask us",
+      "ku": "پرسیار بکە"
+     }
+    }
+   },
+   "footer": {
+    "id": "global-footer",
+    "type": "site_footer",
+    "enabled": true,
+    "base": {
+     "tagline_i18n": {
+      "ar": "هدية بكلامك، توصل للي تحبه.",
+      "en": "A gift in your words, to the one you love.",
+      "ku": "دیارییەک بە قسەی خۆت، بۆ ئەو کەسەی خۆشت دەوێت."
+     },
+     "columns": [
+      {
+       "heading_i18n": {
+        "ar": "تسوّق",
+        "en": "Shop"
+       },
+       "links": [
+        {
+         "label_i18n": {
+          "ar": "كل المنتجات",
+          "en": "All products"
+         },
+         "href": "/products"
+        },
+        {
+         "label_i18n": {
+          "ar": "بحث",
+          "en": "Search"
+         },
+         "href": "/search"
+        }
+       ]
+      },
+      {
+       "heading_i18n": {
+        "ar": "المساعدة",
+        "en": "Help"
+       },
+       "links": [
+        {
+         "label_i18n": {
+          "ar": "تتبّع الطلب",
+          "en": "Track order"
+         },
+         "href": "/track"
+        },
+        {
+         "label_i18n": {
+          "ar": "الأسئلة الشائعة",
+          "en": "FAQ"
+         },
+         "href": "/faq"
+        },
+        {
+         "label_i18n": {
+          "ar": "تواصل ويانا",
+          "en": "Contact"
+         },
+         "href": "/contact"
+        }
+       ]
+      },
+      {
+       "heading_i18n": {
+        "ar": "السياسات",
+        "en": "Policies"
+       },
+       "links": [
+        {
+         "label_i18n": {
+          "ar": "الشحن والتوصيل",
+          "en": "Shipping"
+         },
+         "href": "/policies/shipping"
+        },
+        {
+         "label_i18n": {
+          "ar": "الإرجاع والتبديل",
+          "en": "Returns"
+         },
+         "href": "/policies/returns"
+        },
+        {
+         "label_i18n": {
+          "ar": "الخصوصية",
+          "en": "Privacy"
+         },
+         "href": "/policies/privacy"
+        },
+        {
+         "label_i18n": {
+          "ar": "شروط الخدمة",
+          "en": "Terms"
+         },
+         "href": "/policies/terms"
+        }
+       ]
+      }
+     ],
+     "show_cod_badge": true,
+     "layout": "info_panel"
+    }
+   }
+  },
+  "experiments": [],
+  "segments": [],
+  "schedules": [],
+  "default_locale": "ar",
+  "enabled_locales": [
+   "ar"
+  ],
+  "commerce": {
+   "whatsapp_number": "07700000000",
+   "enable_whatsapp_order": true,
+   "shipping": {
+    "default_rate": {
+     "fee_iqd": 5000
+    }
+   }
+  },
+  "template": {
+   "direction_id": "gifts",
+   "pack_id": "gifts",
+   "version": 1,
+   "applied_at": "2026-12-25T00:00:00.000Z"
+  }
+ }
+}

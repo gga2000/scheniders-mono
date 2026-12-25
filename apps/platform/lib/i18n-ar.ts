@@ -44,6 +44,7 @@ import { ar as productClipAr } from "@/lib/i18n-product-clip";
 import { ar as goalsAr } from "@/lib/i18n-goals";
 import { ar as productToolsAr } from "@/lib/i18n-product-tools";
 import { ar as stockTabAr } from "@/lib/i18n-stock-tab";
+import { ar as storeLooksAr } from "@/lib/i18n-store-looks";
 import { ar as creditAr } from "@/lib/i18n-credit";
 import { ar as pieceCheckAr } from "@/lib/i18n-piece-check";
 import { ar as priceListAr } from "@/lib/i18n-price-list";
@@ -90,6 +91,7 @@ export const ar: Record<string, string> = {
     ...productEditorAr,
     ...productClipAr,
     ...goalsAr,
+    ...storeLooksAr,
     ...productToolsAr,
     ...stockTabAr,
     ...creditAr,
@@ -1454,6 +1456,7 @@ export const ar: Record<string, string> = {
     "intake.cockpit.openPage": "صفحة المرتجعات",
     "orders.card.attn.whatsapp_wallet_empty": "رصيد واتساب منتهي",
     "orders.card.attn.whatsapp_invalid_number": "رقم مو صحيح",
+    "orders.card.attn.whatsapp_undeliverable": "الرقم ما يستلم واتساب",
     "orders.card.attn.whatsapp_rate_limited": "حد الإرسال",
     "orders.card.attn.whatsapp_confirmation_not_queued": "ما انرسلت: ما دخلت بالدور",
     "orders.card.attn.whatsapp_network_error": "ما انرسلت: انكطع الاتصال",
@@ -2587,12 +2590,15 @@ export const ar: Record<string, string> = {
     "intake.legend": "المغلق يرجع للمخزون. المفتوح يروح لقسم المفتوح. التالف ينشطب. «ما رجع» يسدّ السطر. التالف و«ما رجع» يحطون علامة تحذير على الزبون.",
     "intake.done.sealed": "{name} رجع للمخزون",
     "intake.done.opened_usable": "{name} انتقل لقسم المفتوح",
+    "intake.done.notCounted": "{name}: انسجّل الرجوع، بس ما انحسب بالمخزون",
+    "intake.done.notCountedHint": "المنتج أو القياس ممسوح أو مو مربوط بالمخزون.",
     "intake.done.damaged": "{name} انشطب، وانضاف تحذير للزبون",
     "intake.done.missing": "{name} ما رجع، وانضاف تحذير للزبون",
     "intake.takenIn": "استلمتها بآخر {days} يوم · {count}",
     "intake.takenIn.all": "شوف الكل ({count})",
     "intake.takenIn.less": "عرض أقل",
     "intake.undo.done": "{name}: تراجعنا، رجع لقائمة الانتظار",
+    "intake.undo.checkShelf": "نقصناه من المخزون. إذا عدّيت الرف بعد ما استلمته، تأكد من العدد.",
     "intake.undo.failed": "ما كدرنا نتراجع. ما تغيّر شي.",
     "intake.error": "ما كدرنا نسجّل المنتج. ما تغيّر شي.",
     "intake.orderMissing": "ما كدرنا نفتح هذا الطلب. حدّث الصفحة.",
@@ -8835,9 +8841,7 @@ export const ar: Record<string, string> = {
     "wizard.intent.heading": "شنو تبيع؟",
     "wizard.intent.subtitle": "راح نقترح تصميم يناسبك. تكدر تغيّره بالخطوة الجاية.",
     "wizard.template.heading": "اختار شكل متجرك",
-    "wizard.template.subtitle": "الكلام والأقسام والفلاتر تجي من نوع تجارتك؛ هنا تختار الشكل بس. كل شي قابل للتعديل.",
-    "wizard.template.recommended": "ننصح بيه",
-    "wizard.template.sections": "{count} أقسام",
+    "wizard.template.subtitle": "كل صورة متجر كامل، افتحه وتمشّى بيه. الكلام والتصنيفات تجي من نوع تجارتك، والشكل تكدر تغيّره بأي وقت.",
     "wizard.basics.businessName": "اسم المتجر",
     "wizard.basics.businessNamePlaceholder": "اسم متجرك",
     "wizard.basics.sells": "شنو تبيع؟",

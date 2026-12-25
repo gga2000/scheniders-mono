@@ -1,0 +1,172 @@
+// =====================================================================
+// One example product, as the store's pages read a product
+// =====================================================================
+// Shared by the examples that fill a new store (lib/example-products) and by
+// the preview shops (lib/look-shops), which sell nothing else.
+// =====================================================================
+
+import {
+  CAR_FIT_KEY,
+  EXAMPLE_PRODUCT_ID_PREFIX,
+  type LookExample,
+  type I18nString,
+  type LocaleCode,
+} from "@scheniders/shared";
+import type { Category, Product } from "@/lib/types";
+import type { Product as SectionProduct } from "@scheniders/sections/types";
+
+/** An example with colours or sizes brings its variants along: the product
+ *  page picks from them. */
+export type ExampleStoreProduct = Product & Pick<SectionProduct, "variants">;
+
+function pick(s: I18nString, locale: LocaleCode): string {
+  return (locale === "ar" || locale === "ku" ? s.ar : s.en) ?? s.ar ?? s.en ?? "";
+}
+
+function exampleName(e: LookExample, locale: LocaleCode, live: boolean): string {
+  const name = pick(e.name_i18n, locale);
+  if (!live) return name;
+  return locale === "en" ? `${name} (example)` : `${name} · مثال`;
+}
+
+/** A look's example carries the colours and sizes its cards draw. */
+function exampleOptions(e: LookExample, locale: LocaleCode): Pick<Product, "options" | "variant_summary"> & Pick<SectionProduct, "variants"> {
+  const colours = (e.colours ?? []).map((c) => ({ label: pick(c.label_i18n, locale), hex: c.hex }));
+  const sizes = e.sizes ?? [];
+  if (colours.length === 0 && sizes.length === 0) return {};
+  const colourName = locale === "en" ? "Colour" : "اللون";
+  const sizeName = pick(e.sizes_name_i18n ?? { ar: "المقاس", en: "Size" }, locale);
+  const rows = (colours.length ? colours.map((c) => ({ [colourName]: c.label })) : [{}]).flatMap(
+    (c): Record<string, string>[] => (sizes.length ? sizes.map((s) => ({ ...c, [sizeName]: s })) : [c]),
+  );
+  return {
+    options: [
+      ...(colours.length
+        ? [{ name: colourName, option_type: "color", values: colours.map((c) => c.label), values_metadata: colours }]
+        : []),
+      ...(sizes.length ? [{ name: sizeName, option_type: "size", values: sizes }] : []),
+    ],
+    variant_summary: rows.map((option_values) => ({ option_values, available: 5, image_url: null })),
+    // The product page picks from these; without them it reads as sold out.
+    variants: rows.map((option_values, i) => ({
+      id: `${EXAMPLE_PRODUCT_ID_PREFIX}${e.slug}-v${i + 1}`,
+      product_id: `${EXAMPLE_PRODUCT_ID_PREFIX}${e.slug}`,
+      name: Object.values(option_values).join(" / "),
+      price: e.price,
+      stock_quantity: 5,
+      reserved_quantity: 0,
+      sku: null,
+      option_values,
+      image_url: null,
+    })),
+  };
+}
+
+/** The cars an example fits, as the detail a shop would have filled in. */
+function exampleCars(e: LookExample): Pick<Product, "attributes"> {
+  if (!e.fits_i18n) return {};
+  const def = {
+    id: `${EXAMPLE_PRODUCT_ID_PREFIX}${CAR_FIT_KEY}`,
+    key: CAR_FIT_KEY,
+    kind: "text" as const,
+    name_i18n: { ar: "يركب على", en: "Fits" },
+    is_filterable: false,
+    is_comparable: false,
+    display_order: 0,
+    category_ids: null,
+  };
+  return { attributes: [{ kind: "text", def, value: e.fits_i18n }] };
+}
+
+/** The notes field as the perfume pack gives it to a shop. */
+const NOTE_GROUPS = [
+  { key: "top", label_i18n: { ar: "المقدمة", en: "Top" } },
+  { key: "heart", label_i18n: { ar: "القلب", en: "Heart" } },
+  { key: "base", label_i18n: { ar: "القاعدة", en: "Base" } },
+];
+
+/** A perfume's example carries its notes the way a shop fills them in. */
+function exampleNotes(e: LookExample, locale: LocaleCode): Pick<Product, "attributes"> {
+  const notes = e.notes;
+  if (!notes) return {};
+  return {
+    attributes: [
+      {
+        kind: "group_list",
+        def: {
+          id: `${EXAMPLE_PRODUCT_ID_PREFIX}notes`,
+          key: "notes",
+          kind: "group_list",
+          name_i18n: { ar: "المكوّنات", en: "Notes" },
+          group_keys: NOTE_GROUPS,
+          is_filterable: false,
+          is_comparable: false,
+          display_order: 6,
+          category_ids: null,
+        },
+        value: Object.fromEntries(NOTE_GROUPS.map((g, i) => [g.key, (notes[i] ?? []).map((n) => pick(n, locale))])),
+      },
+    ],
+  };
+}
+
+export interface ExampleOptions {
+  live: boolean;
+  /** The store's own. */
+  categories: Pick<Category, "id" | "slug">[];
+}
+
+export function exampleProduct(
+  e: LookExample,
+  tenantId: string,
+  locale: LocaleCode,
+  order: number,
+  { live, categories }: ExampleOptions,
+): ExampleStoreProduct {
+  return {
+    id: `${EXAMPLE_PRODUCT_ID_PREFIX}${e.slug}`,
+    tenant_id: tenantId,
+    name: exampleName(e, locale, live),
+    slug: e.slug,
+    description: pick(e.description_i18n, locale),
+    price: e.price,
+    // A shopper must never see a sale that is not there.
+    compare_at_price: live ? null : (e.compare_at_price ?? null),
+    image_url: e.image_url,
+    gallery_urls: e.gallery_urls ?? [],
+    ...exampleOptions(e, locale),
+    ...exampleNotes(e, locale),
+    ...(e.ages ? { age_min_years: e.ages[0], age_max_years: e.ages[1] } : {}),
+    ...(e.size_cm ? { dimensions: e.size_cm } : {}),
+    ...exampleCars(e),
+    feature_cards: e.features.map((f) => ({
+      title: pick(f.title_i18n, locale),
+      body: pick(f.body_i18n, locale),
+      ...(f.image_url ? { image_url: f.image_url } : {}),
+    })),
+    stock_quantity: 20,
+    reserved_quantity: 0,
+    sku: null,
+    is_archived: false,
+    is_visible: true,
+    display_order: 10_000 + order,
+    category_id: categories.find((c) => c.slug === e.category)?.id ?? null,
+    gift_addon: false,
+    occasions: [],
+    // Live: no quick add; the card leads to the product's page instead.
+    ...(live || e.colours?.length || e.sizes?.length ? { sold_by_variant: true } : {}),
+  };
+}
+
+/** The biggest discount among the examples, worked out as the live store
+ *  works out its own (getMaxDiscountPercent), for the hero's «خصم لحد» badge. */
+export function exampleMaxDiscount(products: readonly Product[]): number | null {
+  let best: number | null = null;
+  for (const p of products) {
+    const compareAt = p.compare_at_price ?? 0;
+    if (!(p.price > 0) || !(compareAt > p.price)) continue;
+    const pct = Math.round(((compareAt - p.price) / compareAt) * 100);
+    if (best === null || pct > best) best = pct;
+  }
+  return best;
+}

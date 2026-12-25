@@ -1,6 +1,7 @@
 /**
  * The store hub's live preview adds `?sb_quiet=1` so the merchant's own
- * look at their store fires no pixels, funnel views or test exposures.
+ * look at their store fires no pixels, funnel views or test exposures. On
+ * /store/looks they walk around inside that frame, by the store's own links.
  * The proxy turns the flag into a request header and always sets it, so a
  * header the client sends never survives.
  */
@@ -22,8 +23,13 @@ describe("x-sb-quiet", () => {
     expect(quietHeader("localhost:3001", "/s/shop?sb_quiet=1")).toBe("1");
   });
 
+  it("is 1 for every page the merchant walks to inside a frame of the app", () => {
+    expect(quietHeader("shop.localhost:3001", "/products/a", { "sec-fetch-dest": "iframe" })).toBe("1");
+  });
+
   it("is 0 for a normal shopper visit", () => {
     expect(quietHeader("shop.localhost:3001", "/products/a")).toBe("0");
+    expect(quietHeader("shop.localhost:3001", "/products/a", { "sec-fetch-dest": "document" })).toBe("0");
   });
 
   it("overwrites a value the client sent", () => {
