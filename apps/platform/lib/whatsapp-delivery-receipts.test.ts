@@ -106,7 +106,7 @@ describe("interakt delivery receipts", () => {
         expect(receipts()[0]).toMatchObject({
             tenant_id: "tenant-from-url",
             order_id: "staff_alert:ecf63b78-c155-4aa3-89d2-70f01087607e",
-            template_name: null,
+            template_name: "unknown",
             status: "read",
         });
     });
@@ -121,7 +121,7 @@ describe("interakt delivery receipts", () => {
         sent("tenant-1");
         db.rows("orders").push({ id: ORDER, order_id: "7209", tenant_id: "tenant-1" });
         await recordWhatsAppDeliveryReceipt(DELIVERED_RECEIPT, "delivered", { kind: "shop", tenantId: "tenant-2" });
-        expect(receipts()).toMatchObject([{ tenant_id: "tenant-2", order_uuid: null, template_name: null }]);
+        expect(receipts()).toMatchObject([{ tenant_id: "tenant-2", order_uuid: null, template_name: "unknown" }]);
     });
 
     it("never throws, so a webhook is not retried over a logging failure", async () => {

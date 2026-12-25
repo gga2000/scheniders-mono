@@ -32,7 +32,7 @@ import { ProductScoreBreakdown } from "./product-score-breakdown";
 import { ProductStateChip } from "./product-state-chip";
 import { FillerBadge } from "./filler-badge";
 import { BatchBadge } from "./batch-tracking/batch-badge";
-import { CategoryCombobox } from "./category-combobox";
+import { CardCategoryPicker } from "./products-parts";
 import { productWriteErrorKey } from "@/lib/product-write-error";
 import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from "@scheniders/ui/popover";
 import { useCategoriesQuery } from "@/hooks/use-categories-query";
@@ -325,7 +325,7 @@ export const ProductGridCard = React.memo(function ProductGridCard({
                         onPointerDown={(e) => e.stopPropagation()}
                         onClick={(e) => e.stopPropagation()}
                     >
-                                <CategoryCombobox
+                                <CardCategoryPicker
                                     variant="anchored"
                                     open={categoryPickerOpen}
                                     onOpenChange={setCategoryPickerOpen}

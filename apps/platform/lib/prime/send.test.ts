@@ -6,17 +6,25 @@ vi.mock("@sentry/nextjs", () => ({ captureException: vi.fn() }));
 
 type Row = Record<string, unknown>;
 
+/** A second row breaks two rules at once, and this is the name a restored database gives. */
+const CASE_TAKEN = { code: "23505", message: 'duplicate key value violates unique constraint "prime_shipments_case_unique"' };
+
 /**
  * A stand-in for the service client: answers the orders and prime_shipments
  * selects from the given rows, records inserts, and answers each insert with
  * the next entry of `insertErrors` (null = saved).
  */
-function fakeDb(orders: Row[], existing: Row[] = [], insertErrors: ({ code: string; message: string } | null)[] = [], pickups: Row[] = []) {
+function fakeDb(orders: Row[], existing: Row[] = [], insertErrors: ({ code: string; message: string } | null)[] = [], pickups: Row[] = [], savedElsewhere: string[] = []) {
     const inserts: Row[] = [];
     const from = (table: string) => {
+        let orderId: unknown;
         const builder = {
             select: () => builder,
-            eq: () => builder,
+            eq: (column: string, value: unknown) => {
+                if (column === "order_id") orderId = value;
+                return builder;
+            },
+            limit: () => Promise.resolve({ data: savedElsewhere.filter((id) => id === orderId).map((id) => ({ id })), error: null }),
             is: () => builder,
             in: () => builder,
             order: () => builder,
@@ -178,10 +186,7 @@ describe("sendOrdersToPrime", () => {
     });
 
     it("keeps an order sent when its row already exists, and reports a receipt held by another order", async () => {
-        const { db } = fakeDb([order("o1"), order("o2")], [], [
-            { code: "23505", message: 'duplicate key value violates unique constraint "prime_shipments_order_unique"' },
-            { code: "23505", message: 'duplicate key value violates unique constraint "prime_shipments_case_unique"' },
-        ]);
+        const { db } = fakeDb([order("o1"), order("o2")], [], [CASE_TAKEN, CASE_TAKEN], [], ["o1"]);
         const client = clientWith(vi.fn(async () => 77));
         const outcome = await sendOrdersToPrime(db, client, "t1", merchant, ["o1", "o2"]);
 

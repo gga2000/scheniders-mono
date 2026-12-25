@@ -152,14 +152,23 @@ async function sendOne(
         outcome.sent.push({ orderId: order.id, caseId });
         return { result: "sent" };
     }
-    // A run sent twice at once: the other call already saved this order's shipment.
-    if (error.code === UNIQUE_VIOLATION && error.message.includes("prime_shipments_order_unique")) {
-        outcome.sent.push({ orderId: order.id, caseId });
-        return { result: "sent" };
-    }
-    // Another order already holds this case: two orders share a receipt number
-    // and Prime handed back the first one's shipment.
     if (error.code === UNIQUE_VIOLATION) {
+        // A run sent twice at once: the other call already saved this order's
+        // shipment. Asked of the table, not read from the rule's name: the row
+        // breaks two rules then, and which one Postgres names is not fixed.
+        const { data: saved, error: savedError } = await db
+            .from("prime_shipments")
+            .select("id")
+            .eq("tenant_id", tenantId)
+            .eq("order_id", order.id)
+            .limit(1);
+        if (savedError) throw new Error(savedError.message);
+        if (saved.length > 0) {
+            outcome.sent.push({ orderId: order.id, caseId });
+            return { result: "sent" };
+        }
+        // Another order already holds this case: two orders share a receipt
+        // number and Prime handed back the first one's shipment.
         outcome.failed.push({ orderId: order.id, reason: "duplicate_receipt" });
         return { result: "rejected" };
     }

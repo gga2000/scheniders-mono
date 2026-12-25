@@ -9,15 +9,16 @@ export const RTL = ":has([data-t4-rtl])";
 export const ORDER = ">main>[data-order-page]";
 export const ORDER_SHEET = `${ORDER}~dialog`;
 const CART_LINE = "[data-section-type=cart_line_items] li>div:has(>div>[data-cart-line-name])";
-/** Whatever is filled with the shop's green: the WhatsApp button, a step the
- *  parcel has passed. The server writes an inline style without the space. */
+/** Whatever is filled with the shop's green: the WhatsApp button. The server
+ *  writes an inline style without the space. */
 const ON_GREEN = ':is([style*="background-color:var(--bk-success"],[style*="background-color: var(--bk-success"])';
 
 // `data-own-focus`: the line or box around that field lights up instead.
 // The body grows by a floating bar's height and is not the shop's colour, so
 // the page's own colour is let down past its end.
 // The order form's fields are paler than any page colour, so they read as
-// empty places to write in.
+// empty places to write in. The order bar at the phone's edge is part of the
+// page, not of the form, and keeps the page's colour.
 // Grounds here run edge to edge and join (syrup into a cloth, a wall into a
 // floor), so sections don't float in one by one: that opens seams.
 // A name in the other language still sits on the page's own side: the page
@@ -38,7 +39,8 @@ const ON_GREEN = ':is([style*="background-color:var(--bk-success"],[style*="back
 // it, so a label there takes the ink only while it reads.
 // Whatever the store says above the header (an order on its way, a late road,
 // a code that is on, the shop's own bar) stays above a colour that a page
-// runs up behind the header.
+// runs up behind the header. The page's hidden mark up there says nothing: it
+// keeps lying over the page, taking no row of it.
 // The order buttons' words may take two lines on a small phone: the marks over
 // and under Arabic letters need the room between them.
 // The small things a browser would otherwise draw its own way, in the
@@ -50,7 +52,7 @@ ${T4_ROOT}{--t4-side:left;text-align:var(--t4-side)}
 ${T4_ROOT}${RTL}{--t4-side:right}
 ${T4_ROOT}${RTL} :is(.t4d-heading,.t4s-heading,.t4m-heading,.t4w-heading,.t4n-heading){direction:rtl}
 ${T4_ROOT} .schn-section.reveal-init{opacity:1;transform:none;will-change:auto}
-${T4_ROOT}>:has(~[data-section-type=site_header]){position:relative;z-index:1}
+${T4_ROOT}>:not([aria-hidden]):has(~[data-section-type=site_header]){position:relative;z-index:1}
 ${T4_ROOT} [data-sentence]{line-height:1.25}
 ${T4_ROOT} ::selection{background:var(--bk-primary);color:var(--bk-on-primary)}
 ${T4_ROOT} :is(a,button,input,select,textarea,summary):focus-visible:not([data-own-focus]){outline:2.5px solid currentColor;outline-offset:3px}
@@ -62,13 +64,11 @@ ${T4_ROOT} [data-section-type=faq_contact_split] summary>span:first-child{font-s
 ${T4_ROOT} [data-section-type=faq_contact_split] section{padding-block:2rem}
 ${T4_ROOT} [data-brand-story=plain]{gap:2.25rem;padding-block:2rem}
 ${T4_ROOT} [data-brand-story=plain] a{border-radius:var(--bk-radius-input)}
-${T4_ROOT} [data-section-type=order_tracker] section>div{padding:1.75rem 0 1rem;background:none!important;border:0!important;box-shadow:none!important}
-${T4_ROOT} [data-section-type=order_tracker] section>div>div:first-child{align-items:stretch}
+${T4_ROOT} [data-section-type=order_tracker] section>div{padding:1.75rem 0 1rem}
 ${T4_ROOT} [data-section-type=order_tracker] h1+p{max-width:none;line-height:1.75}
 ${T4_ROOT} [data-section-type=cart_line_items] h1{font-weight:var(--t4-head,800);font-size:clamp(2.3rem,10vw,4rem);line-height:1.3}
 @media (max-width:639px){${T4_ROOT}:has([data-section-type=sticky_cta_bar] a[href$="/checkout"]) [data-section-type=cart_summary] a[href$="/checkout"]{display:none}}
 ${T4_ROOT} [data-section-type=order_tracker] input{background-color:color-mix(in srgb,var(--bk-surface) 18%,white)!important;border:1px solid color-mix(in srgb,var(--bk-ink) 28%,transparent)!important}
-${T4_ROOT} [data-section-type=order_tracker] button{border-color:transparent!important}
 ${T4_ROOT} ${ON_GREEN}{color:var(--bk-ink-on-success)!important}
 ${T4_ROOT} [data-brand-story=plain] p{font-size:1.1875rem;line-height:1.95;color:var(--bk-ink)}
 @media (min-width:900px){${T4_ROOT} [data-brand-story=plain]{max-width:72rem;column-gap:5rem;padding-block:3.5rem}${T4_ROOT} [data-section-type=faq_contact_split] section{max-width:56rem;padding-block:4.5rem}}
