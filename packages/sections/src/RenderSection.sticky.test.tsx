@@ -12,7 +12,8 @@ import { describe, expect, it } from "vitest";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { StoreBaseProvider } from "./helpers/store-context";
-import { RenderSection } from "./RenderSection";
+import { RenderPage, RenderSection } from "./RenderSection";
+import search_bar_live from "./search_bar_live";
 import site_header from "./site_header";
 import type { SectionInstance, SectionRenderContext } from "./_types";
 
@@ -78,5 +79,27 @@ describe("RenderSection — sticky chrome", () => {
     const tag = wrapperOf(true);
     expect(tag).toContain('data-section-id="hdr"');
     expect(tag).not.toContain("display:contents");
+  });
+
+  it("gives a sticky search bar on the page a sticky box, which can travel the page's height", () => {
+    // RenderPage puts a box of its own around every section, as tall as the
+    // section, so a sticky inside it had nowhere to go either.
+    const page = (sticky: boolean) =>
+      renderToStaticMarkup(
+        React.createElement(
+          StoreBaseProvider,
+          { base: "", children: null },
+          React.createElement(RenderPage, {
+            page: {
+              page_id: "home",
+              sections: [{ id: "find", type: "search_bar_live", enabled: true, base: { ...search_bar_live.defaultProps, sticky } }],
+            },
+            runtime,
+            renderCtx,
+          } as never),
+        ),
+      );
+    expect(page(true)).toMatch(/^<div style="position:sticky;top:0;z-index:40">/);
+    expect(page(false)).toMatch(/^<div>/);
   });
 });

@@ -63,6 +63,7 @@ export function transactionLabel(
     }
     const whatsapp = /^WhatsApp message (\S*)$/.exec(description);
     if (whatsapp) return whatsapp[1] ? t("billing.tx.whatsappOrder", { id: whatsapp[1] }) : t("billing.tx.whatsapp");
+    if (description === "AI product photo") return t("billing.tx.photoEdit");
     // The staff's reason after the colon stays in the staff log (admin_take_back_topup).
     if (description.startsWith("Taken back: ")) return t("billing.tx.takenBack");
     if (description.startsWith("Monthly subscription")) return t("billing.tx.monthly");

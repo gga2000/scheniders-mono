@@ -58,6 +58,7 @@ const defaultProps: Props = {
 
 const definition: SectionDefinition<Props> = {
   type: "pdp_buy_box",
+  pinnedPart: true,
   category: "page",
   name: { en: "Buy box", ar: "صندوق الشراء" },
   description: {

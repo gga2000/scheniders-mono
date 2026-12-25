@@ -19,9 +19,13 @@ const H = vi.hoisted(() => ({
     configs: [] as unknown[],
     handlers: [] as Handler[],
     removed: 0,
-    notify: vi.fn<(options: { title: string; body: string; tag?: string; requireInteraction?: boolean }) => Promise<void>>(
+    notify: vi.fn<(options: { title: string; body: string; tag?: string; requireInteraction?: boolean; onClick?: () => void }) => Promise<void>>(
         async () => {},
     ),
+    allowed: true,
+    path: "/",
+    router: { push: vi.fn() },
+    toast: vi.fn<(options: { title: string; description?: string; action?: { label: string; onClick: () => void } }) => string>(() => "1"),
     subscribed: false,
     status: (() => {}) as (status: string) => void,
     queries: [] as unknown[][][],
@@ -69,8 +73,10 @@ vi.mock("@/lib/supabase", () => {
     };
 });
 vi.mock("@/lib/notification-service", () => ({
-    notificationService: { showNotification: H.notify },
+    notificationService: { showNotification: H.notify, isEnabled: () => H.allowed },
 }));
+vi.mock("@/hooks/use-toast", () => ({ toast: H.toast }));
+vi.mock("next/navigation", () => ({ useRouter: () => H.router, usePathname: () => H.path }));
 // Echoes the key and its values, so the test reads which words were picked.
 vi.mock("@/hooks/use-language", () => ({
     useLanguage: () => ({
@@ -95,6 +101,10 @@ beforeEach(() => {
     H.handlers.length = 0;
     H.removed = 0;
     H.notify.mockClear();
+    H.toast.mockClear();
+    H.router.push.mockClear();
+    H.allowed = true;
+    H.path = "/";
     refreshed.mockClear();
     H.subscribed = false;
     H.queries.length = 0;
@@ -133,6 +143,36 @@ describe("useNewOrderAlerts", () => {
         expect(shown.tag).toBe("order:u-1");
         expect(shown.requireInteraction).toBe(true);
         expect(`${shown.title} ${shown.body}`).not.toMatch(/New Order|\p{Extended_Pictographic}/u);
+    });
+
+    it("counts delivery in the amount, and opens the order when pressed", async () => {
+        open();
+        H.handlers[0]({ new: { id: "u-1", order_id: "42", price: 25000, delivery_fee: 5000, status: "new" } });
+        await flush();
+        const shown = H.notify.mock.calls[0][0];
+        expect(shown.title).toContain("30,000");
+        shown.onClick?.();
+        expect(H.router.push).toHaveBeenCalledWith("/orders?order=u-1");
+    });
+
+    it("says it inside the app where pop-ups are not allowed, but not over the orders list", async () => {
+        H.allowed = false;
+        const first = open();
+        H.handlers[0]({ new: { id: "u-1", order_id: "42", customer_name: "Sara", city: "الكرادة", price: 25000, status: "new" } });
+        await flush();
+        expect(H.notify).not.toHaveBeenCalled();
+        const shown = H.toast.mock.calls[0][0];
+        expect(shown.description).toBe("Sara · الكرادة · #42");
+        shown.action?.onClick();
+        expect(H.router.push).toHaveBeenCalledWith("/orders?order=u-1");
+        first.unmount();
+
+        H.toast.mockClear();
+        H.path = "/orders";
+        open();
+        H.handlers[1]({ new: { id: "u-2", order_id: "43", status: "new" } });
+        await flush();
+        expect(H.toast).not.toHaveBeenCalled();
     });
 
     it("stays silent for an archived insert, an unfinished checkout and a payload it cannot read", async () => {

@@ -56,12 +56,12 @@ export function NotificationCenter() {
                 <div className="p-4 border-b border-white/10 flex items-center justify-between">
                     <div>
                         <h3 className="font-semibold text-sm text-white flex items-center gap-2">
-                            Notifications
+                            {t("activity.inbox.title")}
                             <span className="px-2 py-0.5 rounded-full bg-white/10 text-[10px] text-zinc-300">
                                 {inbox.length}
                             </span>
                         </h3>
-                        <p className="text-xs text-zinc-500 mt-0.5">Your recent system activity</p>
+                        <p className="text-xs text-zinc-500 mt-0.5">{t("activity.inbox.hint")}</p>
                     </div>
                 </div>
 
@@ -71,8 +71,8 @@ export function NotificationCenter() {
                             <div className="w-12 h-12 rounded-full bg-white/5 flex items-center justify-center mb-3">
                                 <Bell className="w-5 h-5 text-zinc-600" />
                             </div>
-                            <p className="text-sm font-medium text-zinc-400">All caught up</p>
-                            <p className="text-xs text-zinc-600 mt-1">No recent notifications</p>
+                            <p className="text-sm font-medium text-zinc-400">{t("activity.inbox.empty")}</p>
+                            <p className="text-xs text-zinc-600 mt-1">{t("activity.inbox.emptyHint")}</p>
                         </div>
                     ) : (
                         inbox.map((toast, i) => (
@@ -101,7 +101,7 @@ export function NotificationCenter() {
                                         </p>
                                         <span className="text-[10px] text-zinc-500 flex items-center flex-shrink-0">
                                             <Clock className="w-3 h-3 mr-1 opacity-50" />
-                                            Just now
+                                            {t("activity.inbox.now")}
                                         </span>
                                     </div>
                                     {toast.description && (

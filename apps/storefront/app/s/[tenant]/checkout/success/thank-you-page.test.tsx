@@ -5,7 +5,7 @@
 // a builder config shows that same order confirmation in the pre-builder
 // chrome.
 
-import { describe, expect, it, vi } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { emptyStoreConfigV2, type StoreConfigV2 } from "@scheniders/shared";
@@ -72,6 +72,14 @@ function tenantWith(configure: (v2: StoreConfigV2) => void): Tenant {
     store_config_v2: v2,
   };
 }
+
+// The first load of the page compiles its whole import graph: every store
+// section and look, most of vitest's 5 s per-test limit on a CI runner. Load
+// it once here, under the hook's own limit, so the first test does not
+// carry that cost.
+beforeAll(async () => {
+  await import("./page");
+}, 60_000);
 
 async function thankYouMarkup(): Promise<string> {
   const { default: CheckoutSuccessPage } = await import("./page");

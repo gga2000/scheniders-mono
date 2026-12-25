@@ -19,7 +19,7 @@ import type { CartItem, LocaleCode } from "@scheniders/shared";
 import { CenteredSectionHeader, MaterialIcon } from "./helpers/primitives";
 import { ChapterHeading } from "./helpers/chapter-heading";
 import { formatPieces, formatPrice } from "./helpers/format";
-import { useCart } from "./helpers/cart-store";
+import { useCart, useCartHydrated } from "./helpers/cart-store";
 import { readingRowClass, readingTextClass, readsRtl } from "./helpers/reading";
 import { SOFT_RECEIPT } from "./helpers/soft-commerce";
 import { QuantityNumber } from "./helpers/quantity-number";
@@ -87,6 +87,7 @@ export function CartLineItemsRender({
         locale={locale}
         emptyMessage={emptyMessage}
         showThumbnails={props.show_thumbnails}
+        large={props.photo_size === "large"}
         onQuantity={(item, qty) => updateQuantity(item.product_id, item.variant_id, qty, item.line_key)}
         onRemove={(item) => removeItem(item.product_id, item.variant_id, item.line_key)}
         wrapToggle={wrapToggle}
@@ -247,6 +248,7 @@ function SoftCartLines({
   locale,
   emptyMessage,
   showThumbnails,
+  large,
   onQuantity,
   onRemove,
   wrapToggle,
@@ -255,26 +257,47 @@ function SoftCartLines({
   locale: LocaleCode;
   emptyMessage: string;
   showThumbnails: boolean;
+  /** Each product as a tall print, its name in the display face. */
+  large: boolean;
   onQuantity: (item: CartItem, qty: number) => void;
   onRemove: (item: CartItem) => void;
   wrapToggle: (item: CartItem) => ReactNode;
 }) {
   const rtl = readsRtl(locale);
-  if (items.length === 0) {
+  const cartLoaded = useCartHydrated();
+  // The large rows sit under a scene of their own, so the page waits for the
+  // saved cart before it calls it empty.
+  if (items.length === 0 && (cartLoaded || !large)) {
     return <EmptyCartState message={emptyMessage} locale={locale} soft />;
   }
   const itemCount = items.reduce((n, i) => n + i.quantity, 0);
+  const row = large
+    ? cn("grid gap-x-4", showThumbnails && "grid-cols-[7rem_minmax(0,1fr)] sm:grid-cols-[9rem_minmax(0,1fr)] sm:gap-x-6", rtl && "[direction:rtl]")
+    : cn("flex items-center gap-3 py-3", rtl && "flex-row-reverse");
   return (
     <section className="px-4 py-bk-section-dense" data-cart-style="soft">
-      <ChapterHeading as="h1" locale={locale} title={resolveI18n(STRINGS.heading, locale)} sub={itemCountLine(itemCount, locale)} />
-      <ul className={cn(SOFT_RECEIPT, "divide-y divide-bk-divider px-3")}>
+      <ChapterHeading
+        as="h1"
+        locale={locale}
+        title={resolveI18n(STRINGS.heading, locale)}
+        sub={itemCount > 0 ? itemCountLine(itemCount, locale) : undefined}
+      />
+      <ul className={large ? "flex flex-col gap-6 sm:gap-8" : cn(SOFT_RECEIPT, "divide-y divide-bk-divider px-3")}>
         {items.map((item) => (
           <li key={`${item.product_id}-${item.variant_id ?? "default"}-${item.line_key ?? ""}`}>
-            <div className={cn("flex items-center gap-3 py-3", rtl && "flex-row-reverse")}>
+            <div className={row}>
               {showThumbnails && (
-                <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-bk-input bg-bk-surface-alt">
+                <div
+                  className={cn(
+                    "relative",
+                    large ? "row-span-2 aspect-[4/5] self-start" : "h-16 w-16 shrink-0",
+                    "overflow-hidden",
+                    large ? "rounded-[1.1rem]" : "rounded-bk-input",
+                    "bg-bk-surface-alt",
+                  )}
+                >
                   {item.image_url ? (
-                    <Image src={item.image_url} alt="" fill sizes="64px" className="object-cover" />
+                    <Image src={item.image_url} alt="" fill sizes={large ? "(min-width:640px) 144px, 112px" : "64px"} className="object-cover" />
                   ) : (
                     <div className="flex h-full w-full items-center justify-center">
                       <MaterialIcon name="image" className="text-2xl text-bk-ink-faint" />
@@ -283,7 +306,16 @@ function SoftCartLines({
                 </div>
               )}
               <div className={cn("min-w-0 flex-1", rtl ? "text-right" : "text-left")}>
-                <p className="line-clamp-2 font-bk-body text-[15px] font-bold leading-snug text-bk-ink" data-cart-line-name="">
+                <p
+                  className={cn(
+                    large
+                      ? cn("text-pretty font-bk-display font-extrabold leading-[1.15]", item.name.length > 32 ? "text-xl sm:text-2xl" : "text-2xl sm:text-[1.9rem]")
+                      : "line-clamp-2 font-bk-body text-[15px] font-bold leading-snug",
+                    "text-bk-ink",
+                  )}
+                  dir={large ? "auto" : undefined}
+                  data-cart-line-name=""
+                >
                   {item.name}
                 </p>
                 {item.variant_name && (
@@ -294,15 +326,15 @@ function SoftCartLines({
                     {boxSummary(item.box_pieces)}
                   </p>
                 )}
-                <p className="mt-1 font-bk-display text-base font-black tabular-nums text-bk-ink">
+                <p className={cn("mt-1 font-bk-display", large ? "text-lg sm:text-xl" : "text-base", "font-black tabular-nums text-bk-ink")}>
                   <bdi>{formatPrice(item.price * item.quantity, locale)}</bdi>
                 </p>
               </div>
-              <div className={cn("flex shrink-0 flex-col gap-1", rtl ? "items-start" : "items-end")}>
+              <div className={large ? "flex items-center justify-between gap-2 self-end sm:justify-start sm:gap-4" : cn("flex shrink-0 flex-col gap-1", rtl ? "items-start" : "items-end")}>
                 <div
                   role="group"
                   aria-label={resolveI18n(STRINGS.quantity, locale)}
-                  className="flex items-center rounded-bk-input border-bk border-bk-divider bg-bk-surface"
+                  className={cn("flex items-center rounded-bk-input border-bk border-bk-divider bg-bk-surface", large && "[direction:ltr]")}
                 >
                   <button
                     type="button"

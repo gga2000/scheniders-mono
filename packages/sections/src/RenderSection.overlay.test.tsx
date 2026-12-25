@@ -3,10 +3,16 @@
 // `content-visibility: auto` lazy boundary: containment turns the wrapper
 // into the containing block for `position: fixed`, so the bar renders
 // inside the section box (off-screen) instead of pinned to the viewport.
+// The same goes for a section that is content and pins one part of itself
+// (a product page's buy bar). Until both said so, the basket bar of seven
+// store looks sat out of sight on the home page, and so did the buy bar on
+// the product pages of the looks that have no other.
 // Static-markup renders on purpose: no extra test deps, and the wrapper
 // attributes under test are all server-emitted.
 // =====================================================================
 
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -14,10 +20,13 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { RenderPage } from "./RenderSection";
 import { getSection } from "./_registry";
 import { StoreBaseProvider } from "./helpers/store-context";
+import "./index";
 import trust_strip from "./trust_strip";
 import sticky_cta_bar from "./sticky_cta_bar";
 import exit_intent_offer from "./exit_intent_offer";
 import countdown_announcement from "./countdown_announcement";
+import pdp_add_to_cart from "./pdp_add_to_cart";
+import pdp_buy_box from "./pdp_buy_box";
 
 const runtime = {
   page_id: "product" as const,
@@ -68,6 +77,88 @@ describe("overlay sections bypass the lazy boundary", () => {
     // storefront reveal script uses to skip it.
     expect(html).not.toContain('data-lazy-for="bar"');
     expect(html).toMatch(/data-section-id="bar"[^>]*data-section-overlay="true"/);
+  });
+});
+
+describe("sections that pin a part of themselves bypass it too", () => {
+  /** The section files that draw something fixed to the screen without
+   *  moving it to the end of the page first (createPortal). */
+  const drawsFixed = readdirSync(__dirname)
+    .filter((file) => file.endsWith(".client.tsx"))
+    .filter((file) => {
+      const source = readFileSync(join(__dirname, file), "utf8");
+      return /["'`\s]fixed (?:inset|bottom|top)/.test(source) && !source.includes("createPortal");
+    })
+    .map((file) => file.replace(".client.tsx", ""));
+
+  it.each(drawsFixed)("%s says that it draws something fixed to the screen", (type) => {
+    const def = getSection(type);
+    expect(def?.overlay === true || def?.pinnedPart === true).toBe(true);
+  });
+
+  it("finds the bars we know", () => {
+    expect(drawsFixed).toEqual(
+      expect.arrayContaining(["ask_pill", "booking_bar", "cart_bar", "pdp_add_to_cart", "pdp_buy_box", "sticky_cta_bar"]),
+    );
+  });
+
+  it("renders a below-the-fold buy section outside LazySection, marked for the reveal and still a block of the page", () => {
+    const html = renderPage([
+      section("a", "trust_strip", trust_strip.defaultProps),
+      section("b", "trust_strip", trust_strip.defaultProps),
+      section("buy", "pdp_add_to_cart", pdp_add_to_cart.defaultProps),
+      section("c", "trust_strip", trust_strip.defaultProps),
+    ]);
+    expect(html).toContain('data-lazy-for="c"');
+    expect(html).not.toContain('data-lazy-for="buy"');
+    expect(html).toMatch(/data-section-id="buy"[^>]*data-section-pinned-part="true"/);
+    expect(html).not.toMatch(/data-section-id="buy"[^>]*data-section-overlay/);
+  });
+
+  it("leaves no box behind for a section it cannot draw", () => {
+    const html = renderPage([
+      section("a", "trust_strip", trust_strip.defaultProps),
+      section("b", "trust_strip", trust_strip.defaultProps),
+      section("gone", "not_a_section", {}),
+    ]);
+    expect(html).not.toContain('data-lazy-for="gone"');
+  });
+});
+
+describe("one order bar at the bottom of the screen", () => {
+  const product = {
+    id: "p1",
+    slug: "p1",
+    name: "Oud",
+    price: 25000,
+    compare_at_price: null,
+    images: [],
+    stock_quantity: 5,
+    variants: [],
+  };
+  const buyPage = (type: string, base: unknown, ...rest: unknown[]) =>
+    renderToStaticMarkup(
+      React.createElement(
+        StoreBaseProvider,
+        { base: "", children: null },
+        React.createElement(RenderPage, {
+          page: { page_id: "product", sections: [section("buy", type, base), ...rest] },
+          runtime,
+          renderCtx: { ...renderCtx, product },
+        } as never),
+      ),
+    );
+  const bar = section("bar", "sticky_cta_bar", { ...sticky_cta_bar.defaultProps, primary_href: "/cart" });
+
+  it.each([
+    ["pdp_add_to_cart", pdp_add_to_cart.defaultProps],
+    ["pdp_buy_box", pdp_buy_box.defaultProps],
+  ])("%s pins its own button, and leaves it out where the page has the sticky bar", (type, base) => {
+    const pinned = /class="fixed (?:inset-x-0 )?bottom-0/g;
+    expect(buyPage(type, base).match(pinned) ?? []).toHaveLength(1);
+    const both = buyPage(type, base, bar);
+    expect(both).toContain('role="region"');
+    expect(both.slice(0, both.indexOf('data-section-id="bar"'))).not.toMatch(pinned);
   });
 });
 

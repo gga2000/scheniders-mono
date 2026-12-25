@@ -66,6 +66,7 @@ ${S} [data-section-type=pdp_info_block] h1{font-weight:900;--t4-name:clamp(2.4re
 ${S} [data-section-type=pdp_info_block] bdi{font-family:var(--bk-font-display);font-weight:900}
 ${S} [data-section-type=pdp_add_to_cart] button{border-color:transparent!important}
 ${S} [data-section-type=pdp_add_to_cart] section>div>div>div>div{border:0!important;box-shadow:none!important}
+${S} .p-label{font-size:13.2px;letter-spacing:0}
 @media (max-width:1023px){${S}:has([data-section-type=pdp_info_block]) :is(div:has(>[data-section-type=pdp_gallery])){margin-top:-4.2rem}}
 @media (min-width:1024px){
 ${photoToEdge(S)}
