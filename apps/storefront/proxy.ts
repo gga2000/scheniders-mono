@@ -4,7 +4,7 @@ import {
   parseAdUrlParams,
   serializeAdAttribution,
 } from "@scheniders/shared/ad-attribution";
-import { extractSlug, legacyStoreSlug, storefrontLegacyRootDomains, storefrontRootDomain } from "@/lib/store-host";
+import { extractSlug, isDeploymentHost, legacyStoreSlug, storefrontLegacyRootDomains, storefrontRootDomain } from "@/lib/store-host";
 import { QUIET_VIEW_HEADER, QUIET_VIEW_PARAM } from "@/lib/quiet-view";
 import { isAddressLinkPath } from "@scheniders/shared/address-link";
 import { BOTID_ROUTE_PREFIX } from "@/lib/checkout-bot-paths";
@@ -166,6 +166,27 @@ const TENANT_ROOT_FILES: ReadonlySet<string> = new Set([
   "/sitemap.xml",
 ]);
 
+/** Where a store's link-preview pictures live (lib/share-picture). */
+const SHARE_PICTURE_PATH = "/share-picture/";
+
+/**
+ * A store's documents and pictures, fetched by browsers and crawlers and never
+ * a visit. They carry no visitor cookies: an answer with a Set-Cookie is never
+ * kept by the CDN, so each ask for one ran the function and the database.
+ */
+function isStoreFile(storePagePath: string): boolean {
+  return TENANT_ROOT_FILES.has(storePagePath) || storePagePath.startsWith(SHARE_PICTURE_PATH);
+}
+
+/** Every cookie a store page sets on its visitor. */
+function setVisitorCookies(request: NextRequest, response: NextResponse): void {
+  ensureVisitorCookie(request, response);
+  ensureFirstSeenCookie(request, response);
+  ensureTrafficSourceCookie(request, response);
+  recordAdAttributionCookie(request, response);
+  ensureMetaCookies(request, response);
+}
+
 /**
  * The visitor's path and query as received, before any rewrite. A renamed
  * store's old link 308s to its new slug from inside the route
@@ -289,11 +310,7 @@ export function proxy(request: NextRequest) {
         requestHeaders.set(STORE_PATH_HEADER, storePath);
         requestHeaders.set(QUIET_VIEW_HEADER, quietFlag(request));
         const response = NextResponse.next({ request: { headers: requestHeaders } });
-        ensureVisitorCookie(request, response);
-        ensureFirstSeenCookie(request, response);
-        ensureTrafficSourceCookie(request, response);
-        recordAdAttributionCookie(request, response);
-        ensureMetaCookies(request, response);
+        if (!isStoreFile(url.pathname.slice(`/s/${tenantSlug}`.length))) setVisitorCookies(request, response);
         return response;
       }
     }
@@ -324,11 +341,10 @@ export function proxy(request: NextRequest) {
   requestHeaders.set(STORE_PATH_HEADER, storePath);
   requestHeaders.set(QUIET_VIEW_HEADER, quietFlag(request));
   const response = NextResponse.rewrite(url, { request: { headers: requestHeaders } });
-  ensureVisitorCookie(request, response);
-  ensureFirstSeenCookie(request, response);
-  ensureTrafficSourceCookie(request, response);
-  recordAdAttributionCookie(request, response);
-  ensureMetaCookies(request, response);
+  // One store, one address in search results: the copy on our hosting
+  // provider's address stays out of them.
+  if (isDeploymentHost(host)) response.headers.set("X-Robots-Tag", "noindex");
+  if (!isStoreFile(request.nextUrl.pathname)) setVisitorCookies(request, response);
   return response;
 }
 

@@ -7,7 +7,7 @@
 
 import { headers } from "next/headers";
 import { getSection, promiseSettingsOf, shownFaqItems, type FaqItemText, type SectionTenant } from "@scheniders/sections";
-import { isBuilderConfig, type LocaleCode, type PageConfig } from "@scheniders/shared";
+import { isBuilderConfig, type LocaleCode, type PageConfig, type StoreConfigV2 } from "@scheniders/shared";
 import { returnWindowDays, type PromiseSettings } from "@scheniders/shared/service-promises";
 
 /**
@@ -67,21 +67,6 @@ export async function getStorefrontBase(tenantParam: string): Promise<{
 }
 
 /**
- * `alternates.canonical` for a store page at `path` ("/about", "/categories/x").
- * Without it Google may index the same page under /s/<slug>, a subdomain and
- * a custom domain at once. Empty when the request has no host to build from.
- */
-export async function storeCanonical(
-  tenantParam: string,
-  path: string,
-): Promise<{ alternates?: { canonical: string } }> {
-  const { origin, baseUrl } = await getStorefrontBase(tenantParam);
-  if (!origin) return {};
-  return { alternates: { canonical: `${baseUrl}${path}` } };
-}
-
-/** Cart / checkout: no search value, but links out (products) still count. */
-/**
  * The store's name as its shoppers know it: the builder's brand name
  * (brand_kit.identity.name, e.g. «شنايدر»), else the legal business name.
  * Tab titles, og:site_name and structured data use this, so a store branded
@@ -132,6 +117,7 @@ export function metaDescription(text: string | null | undefined, max = 160): str
   return `${(space > max / 2 ? cut.slice(0, space) : cut).replace(/[\s،,.:;-]+$/, "")}…`;
 }
 
+/** Cart / checkout / search: no search value, but links out (products) still count. */
 export const NOINDEX_FOLLOW = { robots: { index: false, follow: true } } as const;
 
 type JsonLdObject = Record<string, unknown>;
@@ -141,13 +127,17 @@ export function organizationJsonLd(opts: {
   url: string;
   logo?: string | null;
   phone?: string | null;
+  /** The store's own social pages (`storeSocialProfiles`). */
+  profiles?: string[];
 }): JsonLdObject {
   return {
     "@context": "https://schema.org",
-    "@type": "Organization",
+    // Google asks for the most specific type that is true: these sell online.
+    "@type": "OnlineStore",
     name: opts.name,
     url: opts.url,
     ...(opts.logo ? { logo: opts.logo } : {}),
+    ...(opts.profiles?.length ? { sameAs: opts.profiles } : {}),
     ...(opts.phone
       ? {
           contactPoint: {
@@ -159,6 +149,20 @@ export function organizationJsonLd(opts: {
         }
       : {}),
   };
+}
+
+/**
+ * The store's own social pages, from the links its footer shows. Only full
+ * web addresses: a handle or a half-typed link names no page.
+ */
+export function storeSocialProfiles(v2: StoreConfigV2 | null | undefined): string[] {
+  const links = (v2?.globals?.footer?.base as { social_links?: unknown } | undefined)?.social_links;
+  if (typeof links !== "object" || links === null) return [];
+  const urls = Object.values(links)
+    .filter((v): v is string => typeof v === "string")
+    .map((v) => v.trim())
+    .filter((v) => URL.canParse(v) && new URL(v).protocol === "https:");
+  return [...new Set(urls)];
 }
 
 export function websiteJsonLd(opts: { name: string; url: string }): JsonLdObject {
@@ -257,8 +261,12 @@ export function productJsonLd(opts: {
   image?: string | string[] | null;
   description?: string | null;
   price: number;
+  /** The price it was, shown struck through. Emitted only above `price`. */
+  listPrice?: number | null;
   inStock: boolean;
   brand: string;
+  /** The store that sells it: never the brand, which another company owns. */
+  seller: string;
   /** Real approved-review aggregates — emitted only when count > 0. */
   ratingAverage?: number | null;
   ratingCount?: number | null;
@@ -297,10 +305,20 @@ export function productJsonLd(opts: {
       // Iraq market: prices are IQD, no tax/VAT.
       priceCurrency: "IQD",
       price: opts.price,
+      ...(typeof opts.listPrice === "number" && opts.listPrice > opts.price
+        ? {
+            priceSpecification: {
+              "@type": "UnitPriceSpecification",
+              priceType: "https://schema.org/StrikethroughPrice",
+              price: opts.listPrice,
+              priceCurrency: "IQD",
+            },
+          }
+        : {}),
       availability: opts.inStock
         ? "https://schema.org/InStock"
         : "https://schema.org/OutOfStock",
-      seller: { "@type": "Organization", name: opts.brand },
+      seller: { "@type": "Organization", name: opts.seller },
       // Google also reads `priceValidUntil` and `itemCondition`. Neither is
       // emitted: the merchant sets no price expiry, and a store may sell
       // open-box or used goods — a blanket "new" would be a claim we cannot

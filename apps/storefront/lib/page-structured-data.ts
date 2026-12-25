@@ -62,7 +62,7 @@ export function buildGridItemList(
     .filter((p) => p.slug || p.id)
     .map((p) => ({
       name: p.name,
-      url: `${baseUrl}/products/${p.slug ?? p.id}`,
+      url: `${baseUrl}/products/${encodeURIComponent(p.slug ?? p.id)}`,
     }));
 
   const heading = resolveI18n(

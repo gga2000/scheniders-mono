@@ -62,8 +62,8 @@ beforeEach(() => {
     vi.mocked(getTenantBySlug).mockResolvedValue(tenant as never);
     vi.mocked(getTenantByCustomDomain).mockResolvedValue(tenant as never);
     vi.mocked(listProductSitemapEntries).mockResolvedValue([
-        { id: "p1", slug: "oud", updated_at: "2026-09-05T10:00:00Z" },
-        { id: "p2", slug: null, updated_at: null },
+        { id: "p1", slug: "oud", updated_at: "2026-09-05T10:00:00Z", image_url: "https://cdn.example/a.png?x=1&y=2" },
+        { id: "p2", slug: null, updated_at: null, image_url: "/relative.png" },
     ]);
     vi.mocked(readCategories).mockResolvedValue([{ id: "c1", slug: "perfume" }] as never);
 });
@@ -75,6 +75,12 @@ describe("the sitemap exists at all", () => {
         const xml = await body();
         expect(xml).toContain('<?xml version="1.0" encoding="UTF-8"?>');
         expect(xml).toContain('xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"');
+    });
+
+    it("names each product's picture, and only a full address", async () => {
+        const xml = await body();
+        expect(xml).toContain("<image:image><image:loc>https://cdn.example/a.png?x=1&amp;y=2</image:loc></image:image>");
+        expect(xml).not.toContain("relative.png");
     });
 
     it("404s for a store that does not exist", async () => {
