@@ -1,0 +1,132 @@
+import { GIVE_UP_MS, type PhotoTry, type ReadyTry } from "./edit-groups";
+import type { PhotoBackground, PhotoEditOffer, PhotoEditRow } from "./edits";
+import type { PhotoLook } from "./looks";
+
+/**
+ * The photos of a product made in one sitting (product_photo_edits.set_id):
+ * the four of a set and whatever was added to them. They are decided together:
+ * the merchant uses the ones he ticks and the rest go. Pure rules, the same as
+ * in the database (keep_photo_edits); the reading is in hooks/use-photo-edits.
+ */
+
+export interface SetPhoto {
+    id: string;
+    look: PhotoLook;
+    /** The merchant's own words for the place, with the look `words`. */
+    words: string | null;
+    state: "ready" | "working" | "failed";
+    /** The new photo, once there is one. */
+    url: string | null;
+    failure: NonNullable<PhotoEditRow["failure"]> | null;
+    /** It is one of the four that share a price. */
+    inSet: boolean;
+    createdAt: number;
+}
+
+export interface PhotoSet {
+    id: string;
+    productId: string;
+    /** The merchant's photo they are all made of. */
+    original: string;
+    /** The photo on the product now, whose place the clean one takes. */
+    replaces: string;
+    /** The second photo, of another side, where one was given. */
+    side: string | null;
+    background: PhotoBackground;
+    /** In the order they were asked for. */
+    photos: readonly SetPhoto[];
+    working: number;
+    ready: number;
+    /** What was paid in this sitting before, for the four that share a price. */
+    paid: number;
+    /** The looks of the four that were used before. */
+    used: readonly PhotoLook[];
+}
+
+const lookKey = ({ look, words }: Pick<PhotoTry, "look" | "words">): string => `${look} ${words ?? ""}`;
+
+/** The sittings with something to look at or to wait for, the latest first. */
+export function groupSets(tries: readonly PhotoTry[], now: number): PhotoSet[] {
+    const bySet = new Map<string, PhotoTry[]>();
+    for (const row of [...tries].sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at))) {
+        if (row.set_id === null) continue;
+        const rows = bySet.get(row.set_id);
+        if (rows) rows.push(row);
+        else bySet.set(row.set_id, [row]);
+    }
+    return [...bySet.entries()]
+        .flatMap(([id, rows]) => {
+            const decided = rows.some(({ status }) => status === "kept" || status === "restored" || status === "dismissed");
+            const photos = rows.flatMap((row, place): SetPhoto[] => {
+                const state = stateOf(row, now);
+                if (!state) return [];
+                // A failure matters until the look is tried again or the sitting is decided.
+                if (state === "failed" && (decided || rows.slice(place + 1).some((later) => lookKey(later) === lookKey(row)))) return [];
+                return [{ id: row.id, look: row.look, words: row.words, state, url: state === "ready" ? row.result_url : null, failure: state === "failed" ? (row.failure ?? "error") : null, inSet: row.in_set, createdAt: Date.parse(row.created_at) }];
+            });
+            const newest = rows.at(-1);
+            if (!newest || photos.length === 0) return [];
+            const kept = rows.filter((row) => row.in_set && row.kept_at !== null);
+            const set: PhotoSet = {
+                id,
+                productId: newest.product_id,
+                original: newest.source_url,
+                replaces: newest.replaces_url,
+                side: rows.findLast((row) => row.side_url !== null)?.side_url ?? null,
+                background: newest.background,
+                photos,
+                working: photos.filter(({ state }) => state === "working").length,
+                ready: photos.filter(({ state }) => state === "ready").length,
+                paid: kept.reduce((sum, row) => sum + row.fee_iqd, 0),
+                used: kept.map(({ look }) => look),
+            };
+            return [set];
+        })
+        .sort((a, b) => b.photos[0].createdAt - a.photos[0].createdAt);
+}
+
+function stateOf(row: PhotoTry, now: number): SetPhoto["state"] | null {
+    if (row.status === "ready") return row.result_url ? "ready" : null;
+    if (row.status === "working") return now - Date.parse(row.created_at) < GIVE_UP_MS ? "working" : "failed";
+    return row.status === "failed" ? "failed" : null;
+}
+
+type Prices = Pick<PhotoEditOffer, "freeLeft" | "feeIqd" | "lookFeeIqd" | "setFeeIqd">;
+type Priced = Pick<SetPhoto, "look" | "inSet">;
+
+/** What using these photos costs: the free places go to the dearest, and the four of a set never cost more than their price together. */
+export function priceOf(photos: readonly Priced[], prices: Prices, before: Pick<PhotoSet, "paid" | "used"> = { paid: 0, used: [] }): number {
+    let free = prices.freeLeft;
+    let paid = before.paid;
+    let total = 0;
+    const seen = new Set(before.used);
+    for (const { look, inSet } of [...photos].sort((a, b) => Number(a.look === "clean") - Number(b.look === "clean"))) {
+        // A second photo of the same look is not one of the four.
+        const shares = inSet && !seen.has(look);
+        if (inSet) seen.add(look);
+        if (free > 0) {
+            free -= 1;
+            continue;
+        }
+        let fee = look === "clean" ? prices.feeIqd : prices.lookFeeIqd;
+        if (shares) {
+            fee = Math.min(fee, Math.max(0, prices.setFeeIqd - paid));
+            paid += fee;
+        }
+        total += fee;
+    }
+    return total;
+}
+
+/** The list as the server has it once a sitting was decided: `used` are on the product, the rest of it is gone, and what still runs is left alone. */
+export function afterSetDecision(tries: readonly PhotoTry[], setId: string, used: readonly string[], decidedAt: string): PhotoTry[] {
+    return tries.map((row): PhotoTry => {
+        if (row.set_id !== setId) return row;
+        if (used.includes(row.id)) return { ...row, status: "kept", kept_at: row.kept_at ?? decidedAt };
+        return row.status === "ready" || row.status === "failed" ? { ...row, status: "dismissed" } : row;
+    });
+}
+
+/** The clean photo among those used: the one that takes a place on the product. */
+export const cleanOf = (tries: readonly PhotoTry[], ids: readonly string[]): ReadyTry | null =>
+    tries.find((row): row is ReadyTry => ids.includes(row.id) && row.look === "clean" && row.result_url !== null) ?? null;

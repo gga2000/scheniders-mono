@@ -19,14 +19,15 @@ import { ComparePhotos } from "./compare-photos";
 import { GalleryPhotos } from "./gallery-photos";
 import type { PreviewPhoto } from "./photo-previews";
 import { PhotosHome } from "./photos-home";
+import { PhotoSetPage } from "./photo-set-page";
 import { ProPhotos } from "./pro-photos";
 import { ShelfCamera } from "./shelf-camera";
 
 const PAGE = "/products/photos";
 
-type Step = "camera" | "add" | "pro" | "compare";
+type Step = "camera" | "add" | "pro" | "compare" | "set";
 /** Steps that scroll as the page itself: they start at the top, and so does the home after them. */
-const startsAtTop = (step: string | null) => step === "add" || step === "pro";
+const startsAtTop = (step: string | null) => step === "add" || step === "pro" || step === "set";
 
 const addressOf = (step: Step, productId?: string) => `${PAGE}?${new URLSearchParams({ step, ...(productId ? { p: productId } : {}) })}`;
 
@@ -74,10 +75,10 @@ export function ProductPhotosPage() {
     // A product put away since has no name or photo here to show beside its new one.
     const edits = useMemo<PhotoEdits | null>(() => {
         const onShelf = new Set(shelf.products.map((p) => p.id));
-        return allEdits && { ...allEdits, groups: allEdits.groups.filter((group) => onShelf.has(group.productId)) };
+        return allEdits && { ...allEdits, groups: allEdits.groups.filter((group) => onShelf.has(group.productId)), sets: allEdits.sets.filter((set) => onShelf.has(set.productId)) };
     }, [allEdits, shelf.products]);
     /** New photos not decided yet, those only asked for on this phone too: they may take the free places first. */
-    const open = waiting.filter((photo) => photo.pro && !photo.pro.refused).length + (edits?.groups.filter((group) => group.state !== "failed").length ?? 0);
+    const open = waiting.filter((photo) => photo.pro && !photo.pro.refused).length + (edits?.groups.filter((group) => group.state !== "failed").length ?? 0) + (edits?.sets.reduce((sum, set) => sum + set.ready + set.working, 0) ?? 0);
 
     // Choosing a product starts at the photos, and ends where the page says how the sending goes. Closing the camera keeps the place in the list.
     const stepBefore = useRef(step);
@@ -159,10 +160,25 @@ export function ProductPhotosPage() {
             />
         );
     }
-    if (step === "pro" || step === "compare") {
+    if (step === "pro" || step === "compare" || step === "set") {
         if (editsLoading) return <PhotosSkeleton />;
         if (edits && step === "pro") {
             return <ProPhotos products={shelf.products} edits={edits} open={open} onBack={goHome} onCompare={(id) => goOn("compare", id)} onShoot={() => goOn("camera")} />;
+        }
+        if (edits && step === "set") {
+            return (
+                <PhotoSetPage
+                    key={productId}
+                    products={shelf.products}
+                    product={shelf.products.find((p) => p.id === productId && p.imageUrl) ?? null}
+                    edits={edits}
+                    open={open}
+                    onPick={(id) => goOn("set", id)}
+                    onChoose={() => goOn("set")}
+                    onShoot={() => goOn("camera")}
+                    onBack={goHome}
+                />
+            );
         }
         if (edits) return <ComparePhotos products={shelf.products} edits={edits} startWith={productId} onClose={goHome} onMore={() => goOn("pro")} />;
     }
@@ -211,6 +227,7 @@ export function ProductPhotosPage() {
             }}
             onPro={() => go("pro")}
             onCompare={() => go("compare")}
+            onSet={(id) => go("set", id)}
         />
     );
 }

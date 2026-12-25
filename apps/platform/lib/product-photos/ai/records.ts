@@ -10,9 +10,9 @@ import { PHOTO_EDIT_REFUSALS, photoEditRow, type photoEditRefused, type PhotoEdi
  */
 
 const refused = z.object({ ok: z.literal(false), why: z.enum(PHOTO_EDIT_REFUSALS) });
-const allowance = z.object({ free_left: z.number().int(), fee_iqd: z.number().int(), tries_each: z.number().int() });
+const allowance = z.object({ free_left: z.number().int(), fee_iqd: z.number().int(), look_fee_iqd: z.number().int(), set_fee_iqd: z.number().int(), tries_each: z.number().int() });
 const started = z.union([
-    z.object({ ok: z.literal(true), run: z.literal(true), source_url: z.string() }),
+    z.object({ ok: z.literal(true), run: z.literal(true), source_url: z.string(), side_url: z.string().optional() }),
     z.object({ ok: z.literal(true), run: z.literal(false), status: photoEditRow.shape.status }),
     refused,
 ]);
@@ -29,7 +29,7 @@ function read<T>(shape: z.ZodType<T>, { data, error }: { data: unknown; error: {
 /** What the shop may still have made. */
 export async function photoAllowance(tenantId: string): Promise<Omit<PhotoEditOffer, "on">> {
     const left = read(allowance, await createTypedSupabaseServiceClient().rpc("photo_edit_allowance", { p_tenant: tenantId }));
-    return { freeLeft: left.free_left, feeIqd: left.fee_iqd, triesEach: left.tries_each };
+    return { freeLeft: left.free_left, feeIqd: left.fee_iqd, lookFeeIqd: left.look_fee_iqd, setFeeIqd: left.set_fee_iqd, triesEach: left.tries_each };
 }
 
 /** Opens a try. `run` is true once for each id, for the call that has to make the photo. */
@@ -41,6 +41,11 @@ export async function startTry(shop: { tenantId: string; userId: string }, edit:
         p_product: edit.productId,
         p_photo: edit.photoUrl,
         p_background: edit.background,
+        p_look: edit.look,
+        p_words: edit.words,
+        p_side: edit.sideUrl,
+        p_set: edit.setId,
+        p_in_set: edit.inSet,
     }));
 }
 
@@ -58,15 +63,19 @@ export type Decision =
     | { ok: true; answer: { feeIqd: number; freeLeft: number } | Record<string, never>; drop: string[] }
     | { ok: false; why: PhotoEditRefusal };
 
+/** Uses the photos of one sitting that the merchant ticked: all of them, or none when the wallet is short. */
+export async function keepTries(tenantId: string, ids: string[]): Promise<Decision> {
+    const said = read(kept, await createTypedSupabaseServiceClient().rpc("keep_photo_edits", { p_tenant: tenantId, p_ids: ids }));
+    return said.ok ? { ok: true, answer: { feeIqd: said.fee_iqd, freeLeft: said.free_left }, drop: said.drop } : said;
+}
+
 /** What the merchant chose for a new photo. Sent twice, it counts once. */
 export async function decideTry(tenantId: string, id: string, action: PhotoEditAction): Promise<Decision> {
     const db = createTypedSupabaseServiceClient();
     const one = { p_tenant: tenantId, p_id: id };
     switch (action) {
-        case "keep": {
-            const said = read(kept, await db.rpc("keep_photo_edit", one));
-            return said.ok ? { ok: true, answer: { feeIqd: said.fee_iqd, freeLeft: said.free_left }, drop: said.drop } : said;
-        }
+        case "keep":
+            return keepTries(tenantId, [id]);
         case "dismiss":
             return { ok: true, answer: {}, drop: read(dismissed, await db.rpc("dismiss_photo_edit", one)).drop };
         case "restore": {

@@ -105,3 +105,43 @@ test("a photo shot on the shelf walk is made professional by itself", async ({ p
     await page.getByRole("button", { name: "استعمل الجديدة" }).click();
     await expect.poll(() => mainPhoto(product.id)).toContain("/ai-");
 });
+
+test("one shot becomes a set: a place in his own words is added, the ticked ones go on the product together", async ({ people }) => {
+    const shop = await openShop();
+    const product = await photographed(shop, "عطر الياسمين");
+    const page = await people.merchantOnPhone(shop.owner);
+    await openPhotos(page);
+
+    await page.getByTestId("set-card").getByRole("button", { name: "طقم صور لمنتجك" }).click();
+    await page.getByRole("button", { name: product.name }).click();
+    await page.getByRole("button", { name: "سوّي الطقم" }).click();
+    const ready = page.locator('[data-testid="set-tile"][data-state="ready"]');
+    await expect(ready).toHaveCount(4, { timeout: 30_000 });
+
+    await page.getByRole("button", { name: "ضيف مشهد أو زاوية" }).click();
+    await page.getByLabel("أو اكتب المكان بكلماتك").fill("يم الشباك والشمس داخلة");
+    await page.getByRole("button", { name: "سوّيها" }).click();
+    await expect(page.getByTestId("add-look")).toBeHidden();
+    await expect(ready).toHaveCount(5, { timeout: 30_000 });
+
+    // One is looked at up close and picked there, two are ticked in the grid.
+    await page.getByRole("button", { name: "كبّر: من الجانب" }).click();
+    await page.getByTestId("set-viewer").getByRole("button", { name: "أريد هاي" }).click();
+    await page.getByTestId("set-viewer").getByRole("button", { name: "سدّ" }).click();
+    await page.getByRole("button", { name: "اختار: نظيفة" }).click();
+    await page.getByRole("button", { name: "اختار: يم الشباك والشمس داخلة" }).click();
+    expect(await mainPhoto(product.id)).toBe(product.photo);
+    await page.getByRole("button", { name: "استعمل 3 صور" }).click();
+    await expect(page.getByTestId("compare-end")).toContainText("صور جديدة على المنتج");
+
+    const looks = await rows<{ data: { look: string; status: string; result_url: string }[] | null; error: { message: string } | null }>(
+        db.from("product_photo_edits").select("look, status, result_url").eq("product_id", product.id),
+    );
+    const used = looks.filter(({ status }) => status === "kept");
+    expect(used.map(({ look }) => look).sort()).toEqual(["clean", "side", "words"]);
+    expect(looks.filter(({ status }) => status === "dismissed").map(({ look }) => look).sort()).toEqual(["auto", "close"]);
+    expect(await mainPhoto(product.id)).toBe(used.find(({ look }) => look === "clean")?.result_url);
+    const strip = await rows<{ data: { image_url: string }[] | null; error: { message: string } | null }>(db.from("product_images").select("image_url").eq("product_id", product.id));
+    const onStrip = strip.map(({ image_url }) => image_url);
+    for (const { look, result_url } of used) if (look !== "clean") expect(onStrip).toContain(result_url);
+});

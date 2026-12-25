@@ -22,7 +22,10 @@ const JOB: PhotoJob = {
     productId: "22222222-2222-4222-8222-222222222222",
     tenantId: "11111111-1111-4111-8111-111111111111",
     sourceUrl: `${FOLDER}/mine.jpg`,
+    sideUrl: null,
     background: "studio",
+    look: "clean",
+    words: null,
 };
 const MUSE: PhotoAi = { name: "muse", token: "vercel-token" };
 
@@ -47,6 +50,7 @@ const sentTo = (what: keyof typeof world) => calls.filter((call) => call.what ==
 
 const ROUTES: Record<string, keyof typeof world> = {
     [`GET ${JOB.sourceUrl}`]: "read",
+    [`GET ${FOLDER}/back.jpg`]: "read",
     "POST https://ai-gateway.vercel.sh/v1/images/edits": "ask",
     [`POST ${NEW_PHOTO.replace("/public/", "/")}`]: "save",
     [`POST ${HOST}/rest/v1/rpc/finish_photo_edit`]: "finish",
@@ -111,6 +115,21 @@ describe("makePhoto", () => {
         calls = [];
         await makePhoto(MUSE, { ...JOB, background: "white" });
         expect(asked().images).toHaveLength(1);
+    });
+
+    it("sends the second photo for a photo from another side, and leaves a photo in a place as it was drawn", async () => {
+        await makePhoto(MUSE, { ...JOB, look: "back", sideUrl: `${FOLDER}/back.jpg` });
+        expect(asked().images).toHaveLength(3);
+        calls = [];
+        await makePhoto(MUSE, { ...JOB, look: "oud", sideUrl: `${FOLDER}/back.jpg` });
+        expect(asked().images).toHaveLength(2);
+        const [r, g, b] = await sharp(bytesOf(sentTo("save")[0])).extract({ left: 2, top: 2, width: 1, height: 1 }).raw().toBuffer();
+        expect([r, g, b]).toEqual([expect.closeTo(0xe6, -1), expect.closeTo(0xdf, -1), expect.closeTo(0xd1, -1)]);
+        // A clean photo keeps the merchant's angle: the second one would only confuse it.
+        calls = [];
+        await makePhoto(MUSE, { ...JOB, sideUrl: `${FOLDER}/back.jpg` });
+        expect(asked().images).toHaveLength(2);
+        expect(sentTo("finish")).toEqual([{ p_id: ID, p_result: NEW_PHOTO, p_failure: null }]);
     });
 
     it("writes down a refusal, and reports none: the merchant can shoot another photo", async () => {

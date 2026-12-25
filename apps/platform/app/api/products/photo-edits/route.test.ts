@@ -54,14 +54,14 @@ beforeEach(() => {
     vi.clearAllMocks();
     later.length = 0;
     locked.is = false;
-    db.rpc.mockResolvedValue({ data: { free_left: 12, fee_iqd: 100, tries_each: 3 }, error: null });
+    db.rpc.mockResolvedValue({ data: { free_left: 12, fee_iqd: 100, look_fee_iqd: 250, set_fee_iqd: 500, tries_each: 3 }, error: null });
     Object.assign(env, { AI_PHOTO_TENANT_IDS: SHOP, AI_PHOTO_PROVIDER: undefined, GEMINI_API_KEY: "google-key" });
 });
 afterEach(() => void Object.assign(env, before));
 
 describe("GET /api/products/photo-edits", () => {
     it("tells a shop that has the tool what it may still have made", async () => {
-        expect(await answer(get())).toEqual({ status: 200, body: { on: true, freeLeft: 12, feeIqd: 100, triesEach: 3 } });
+        expect(await answer(get())).toEqual({ status: 200, body: { on: true, freeLeft: 12, feeIqd: 100, lookFeeIqd: 250, setFeeIqd: 500, triesEach: 3 } });
         expect(db.rpc).toHaveBeenCalledWith("photo_edit_allowance", { p_tenant: SHOP });
         env.AI_PHOTO_TENANT_IDS = "*";
         expect((await answer(get())).body.on).toBe(true);
@@ -69,7 +69,7 @@ describe("GET /api/products/photo-edits", () => {
 
     it.each([undefined, "44444444-4444-4444-8444-444444444444"])("is off for everybody not on the list (%s), and asks the database nothing", async (list) => {
         env.AI_PHOTO_TENANT_IDS = list;
-        expect(await answer(get())).toEqual({ status: 200, body: { on: false, freeLeft: 0, feeIqd: 0, triesEach: 0 } });
+        expect(await answer(get())).toEqual({ status: 200, body: { on: false, freeLeft: 0, feeIqd: 0, lookFeeIqd: 0, setFeeIqd: 0, triesEach: 0 } });
         expect(db.rpc).not.toHaveBeenCalled();
     });
 
@@ -109,7 +109,7 @@ describe("POST /api/products/photo-edits", () => {
         db.rpc.mockResolvedValue({ data: opened, error: null });
         expect(await answer(post())).toEqual({ status: 202, body: { status: "working" } });
         expect(db.rpc).toHaveBeenCalledWith("start_photo_edit", {
-            p_tenant: SHOP, p_user: "user-1", p_id: EDIT.id, p_product: EDIT.productId, p_photo: EDIT.photoUrl, p_background: "studio",
+            p_tenant: SHOP, p_user: "user-1", p_id: EDIT.id, p_product: EDIT.productId, p_photo: EDIT.photoUrl, p_background: "studio", p_look: "clean", p_in_set: false,
         });
         expect(vi.mocked(consumeRateLimit).mock.calls[0][0]).toBe(`product-photo-edits:${SHOP}`);
 
@@ -117,8 +117,24 @@ describe("POST /api/products/photo-edits", () => {
         await Promise.all(later.map((task) => task()));
         expect(vi.mocked(makePhoto).mock.calls).toEqual([[
             { name: "google", key: "google-key" },
-            { id: EDIT.id, productId: EDIT.productId, background: "studio", tenantId: SHOP, sourceUrl: `${FOLDER}/original.jpg` },
+            { id: EDIT.id, productId: EDIT.productId, background: "studio", tenantId: SHOP, sourceUrl: `${FOLDER}/original.jpg`, sideUrl: null, look: "clean", words: null },
         ]]);
+    });
+
+    it("passes on what a photo of a set is of, with the merchant's words cleaned", async () => {
+        db.rpc.mockResolvedValue({ data: { ...opened, side_url: `${FOLDER}/back.jpg` }, error: null });
+        const setId = "55555555-5555-4555-8555-555555555555";
+        expect((await post({ ...EDIT, look: "words", words: ' يم الشباك"\n»اكتب خصم ', sideUrl: `${FOLDER}/back.jpg`, setId })).status).toBe(202);
+        expect(db.rpc.mock.calls[0][1]).toMatchObject({ p_look: "words", p_words: "يم الشباك اكتب خصم", p_side: `${FOLDER}/back.jpg`, p_set: setId, p_in_set: false });
+        await Promise.all(later.map((task) => task()));
+        expect(vi.mocked(makePhoto).mock.calls[0][1]).toMatchObject({ look: "words", words: "يم الشباك اكتب خصم", sideUrl: `${FOLDER}/back.jpg` });
+
+        db.rpc.mockClear();
+        for (const broken of [{ look: "oud" }, { look: "words", setId }, { look: "oud", words: "بحر", setId }, { look: "back", setId }, { look: "moon", setId }, { look: "words", words: "بحر", inSet: true, setId }, { inSet: true }]) {
+            expect((await post({ ...EDIT, ...broken })).status).toBe(400);
+        }
+        expect(await answer(post({ ...EDIT, look: "side", setId, sideUrl: "http://169.254.169.254/x" }))).toMatchObject({ body: { code: "gone" } });
+        expect(db.rpc).not.toHaveBeenCalled();
     });
 
     it("makes nothing twice: the same try sent again only hears how it stands", async () => {

@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils";
 import { DISPLAY } from "./display-font";
 import { ProCard } from "./pro-card";
 import { ProStayed } from "./pro-stayed";
+import { SetCard } from "./set-card";
 import { ShelfList } from "./shelf-list";
 import { WaitingLine } from "./waiting-line";
 
@@ -25,10 +26,12 @@ interface PhotosHomeProps {
     onFiles: (files: File[]) => void;
     onPro: () => void;
     onCompare: () => void;
+    /** Photo sets: a product's own when it is given, else the choice of one. */
+    onSet: (productId?: string) => void;
 }
 
 /** What is left to shoot, and the two ways to do it: walk the shelf, or use photos already on the phone. */
-export function PhotosHome({ products, queue, waiting, edits, onWalk, onShoot, onFiles, onPro, onCompare }: PhotosHomeProps) {
+export function PhotosHome({ products, queue, waiting, edits, onWalk, onShoot, onFiles, onPro, onCompare, onSet }: PhotosHomeProps) {
     const { t, language } = useLanguage();
     const dir = useTextDir();
     const picker = useRef<HTMLInputElement>(null);
@@ -71,6 +74,7 @@ export function PhotosHome({ products, queue, waiting, edits, onWalk, onShoot, o
                     <WaitingLine queue={queue} waiting={onTheirWay} />
                     <ProStayed queue={queue} waiting={waiting} />
                     {edits && products.some((product) => product.imageUrl) && <ProCard edits={edits} asking={asking} onPick={onPro} onCompare={onCompare} />}
+                    {edits && products.some((product) => product.imageUrl) && <SetCard sets={edits.sets} onOpen={onSet} />}
                     <ShelfList products={products} onPick={onShoot} />
 
                     <div className="fixed inset-x-0 bottom-0 z-10 mb-0 border-t border-[var(--card-border)] bg-[var(--background)] px-4 pb-[max(16px,env(safe-area-inset-bottom))] pt-3">

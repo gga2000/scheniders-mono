@@ -1,5 +1,6 @@
 -- Behaviour test for the professional photos
--- (20261225092858_product_photo_edits.sql), run against the newest function
+-- (20261225092858_product_photo_edits.sql) and the photo sets
+-- (20261225113000_photo_sets.sql), run against the newest function
 -- definitions in packages/supabase/migrations (see run.sh). Every check raises
 -- on a wrong result, so psql -v ON_ERROR_STOP=1 fails.
 --
@@ -17,7 +18,10 @@
 --   a month (three more for each it paid for, and once the free ones are
 --   used), 60 runs a day for a shop, 500 for all, 250 of them for the shops
 --   that never paid;
---   two taps at once never pass a limit or pay twice.
+--   two taps at once never pass a limit or pay twice;
+--   a set: a clean photo takes the original's place, every other look is added
+--   beside it; 100 and 250 IQD, the four never more than 500 together, all paid
+--   and used or none; a sitting is let go together and touches no other try.
 
 \set ON_ERROR_STOP 1
 -- Months and days are Baghdad's whatever clock the caller is on.
@@ -103,11 +107,11 @@ $$;
 DO $$
 DECLARE
     v_ours constant text[] := ARRAY[
-        'photo_edit_allowance(uuid)', 'start_photo_edit(uuid,uuid,uuid,uuid,text,text)', 'finish_photo_edit(uuid,text,text)',
-        'keep_photo_edit(uuid,uuid)', 'dismiss_photo_edit(uuid,uuid)', 'restore_photo_edit(uuid,uuid)'];
+        'photo_edit_allowance(uuid)', 'start_photo_edit(uuid,uuid,uuid,uuid,text,text,text,text,text,uuid,boolean)', 'finish_photo_edit(uuid,text,text)',
+        'keep_photo_edits(uuid,uuid[])', 'keep_photo_edit(uuid,uuid)', 'dismiss_photo_edit(uuid,uuid)', 'restore_photo_edit(uuid,uuid)'];
     v_inner constant text[] := ARRAY[
         'photo_edit_rules(uuid)', 'photo_edit_shop_paid(uuid)', 'product_has_photo(uuid,text)',
-        'replace_product_photo(uuid,text[],text)', 'clear_photo_edits(uuid,uuid,text)'];
+        'replace_product_photo(uuid,text[],text)', 'clear_photo_edits(uuid,uuid,text,uuid)'];
     v_fn text;
     v_role text;
 BEGIN
@@ -116,7 +120,7 @@ BEGIN
             PERFORM pg_temp.check(NOT has_function_privilege(v_role, 'public.' || v_fn, 'EXECUTE'), v_role || ' cannot call ' || v_fn);
         END LOOP;
         PERFORM pg_temp.check(has_function_privilege('service_role', 'public.' || v_fn, 'EXECUTE') = (v_fn = ANY (v_ours)),
-            'our server calls the six functions and none of their parts: ' || v_fn);
+            'our server calls the seven functions and none of their parts: ' || v_fn);
         PERFORM pg_temp.check((SELECT p.proconfig IS NOT NULL FROM pg_proc p WHERE p.oid = ('public.' || v_fn)::regprocedure),
             v_fn || ' has a fixed search_path');
     END LOOP;
@@ -177,8 +181,8 @@ BEGIN
     PERFORM pg_temp.check(v_codes = ARRAY['42501', '42501', '42501'], 'a member cannot add, change or delete a row');
 END $$;
 
--- The app calls as the service role: the six it uses work with that role's own
--- rights, and the five that only those six call are refused to it.
+-- The app calls as the service role: those it uses work with that role's own
+-- rights, and the five that only those call are refused to it.
 DO $$
 DECLARE
     v_shop constant uuid := pg_temp.shop();
@@ -204,7 +208,7 @@ BEGIN
         format('SELECT public.photo_edit_shop_paid(%L)', v_shop),
         format('SELECT public.product_has_photo(%L, ''s-main'')', v_product),
         format('SELECT public.replace_product_photo(%L, ARRAY[''s-main''], ''x'')', v_product),
-        format('SELECT public.clear_photo_edits(%L, %L, ''s-main'')', v_shop, v_product)] LOOP
+        format('SELECT public.clear_photo_edits(%L, %L, ''s-main'', NULL)', v_shop, v_product)] LOOP
         BEGIN
             EXECUTE v_sql;
             v_codes := v_codes || 'went through'::text;
@@ -612,7 +616,7 @@ DECLARE
     v_paid uuid;
     v_tx public.wallet_transactions;
 BEGIN
-    PERFORM pg_temp.check(public.photo_edit_allowance(v_a) = '{"free_left": 5, "fee_iqd": 100, "tries_each": 3}', 'allowance: a new shop');
+    PERFORM pg_temp.check(public.photo_edit_allowance(v_a) = '{"free_left": 5, "fee_iqd": 100, "look_fee_iqd": 250, "set_fee_iqd": 500, "tries_each": 3}', 'allowance: a new shop');
     -- Given once: a new month brings no new ones.
     PERFORM pg_temp.earlier(v_a, 4, 'kept', now() - interval '70 days');
     PERFORM pg_temp.check((public.photo_edit_allowance(v_a) ->> 'free_left')::integer = 1, 'allowance: those of long ago count');
@@ -663,13 +667,151 @@ BEGIN
 
     -- Our own house shops pay no fee of any kind.
     PERFORM pg_temp.earlier(v_house, 5, 'kept', now());
-    PERFORM pg_temp.check(public.photo_edit_allowance(v_house) = '{"free_left": 0, "fee_iqd": 0, "tries_each": 3}', 'house shop: the allowance says no fee');
+    PERFORM pg_temp.check(public.photo_edit_allowance(v_house) = '{"free_left": 0, "fee_iqd": 0, "look_fee_iqd": 0, "set_fee_iqd": 0, "tries_each": 3}', 'house shop: the allowance says no fee');
     PERFORM pg_temp.check(public.keep_photo_edit(v_house, pg_temp.made(v_house, pg_temp.product(v_house, 'h-main'), 'h-main', 'h-ai'))
                           = '{"ok": true, "fee_iqd": 0, "free_left": 0, "drop": []}' AND pg_temp.balance(v_house) = 0, 'house shop: nothing is charged');
 END $$;
 
 -- -----------------------------------------------------------------------------
--- 10. The ceilings.
+-- 10. A set: four looks of one photo, and more beside them.
+-- -----------------------------------------------------------------------------
+
+-- One photo of a set, saved at p_result.
+CREATE FUNCTION pg_temp.look(p_shop uuid, p_product uuid, p_photo text, p_set uuid, p_look text, p_result text,
+                             p_in_set boolean DEFAULT true, p_words text DEFAULT NULL, p_side text DEFAULT NULL) RETURNS uuid LANGUAGE plpgsql AS $$
+DECLARE
+    v_id constant uuid := gen_random_uuid();
+    v_said jsonb;
+BEGIN
+    v_said := public.start_photo_edit(p_shop, NULL, v_id, p_product, p_photo, 'studio', p_look, p_words, p_side, p_set, p_in_set);
+    PERFORM pg_temp.check(coalesce((v_said ->> 'run')::boolean, false), 'setup: ' || p_result || ' runs, said ' || v_said::text);
+    PERFORM public.finish_photo_edit(v_id, p_result, NULL);
+    RETURN v_id;
+END $$;
+
+DO $$
+DECLARE
+    v_a constant uuid := pg_temp.shop(2000);
+    v_b constant uuid := pg_temp.shop(2000);
+    v_p constant uuid := pg_temp.product(v_a, 'l-main', ARRAY['l-back']);
+    v_set constant uuid := gen_random_uuid();
+    v_alone uuid;
+    v_clean uuid;
+    v_scene uuid;
+    v_side uuid;
+    v_close uuid;
+    v_words uuid;
+    v_said jsonb;
+    v_row public.product_photo_edits;
+BEGIN
+    PERFORM pg_temp.earlier(v_a, 5, 'kept', now() - interval '70 days');
+    v_alone := pg_temp.made(v_a, v_p, 'l-back', 'l-alone');
+    v_clean := pg_temp.look(v_a, v_p, 'l-main', v_set, 'clean', 'l-clean');
+    v_scene := pg_temp.look(v_a, v_p, 'l-main', v_set, 'auto', 'l-scene');
+    v_side := pg_temp.look(v_a, v_p, 'l-main', v_set, 'side', 'l-side', true, NULL, 'l-back');
+    v_close := pg_temp.look(v_a, v_p, 'l-main', v_set, 'close', 'l-close');
+    v_words := pg_temp.look(v_a, v_p, 'l-main', v_set, 'words', 'l-words', false, 'on a beach');
+    v_row := pg_temp.edit(v_side);
+    PERFORM pg_temp.check((v_row.look, v_row.side_url, v_row.set_id, v_row.in_set) = ('side', 'l-back', v_set, true), 'set: the row says the look and the second photo');
+
+    PERFORM pg_temp.check(pg_temp.error_of(format('SELECT public.start_photo_edit(%L, NULL, gen_random_uuid(), %L, ''l-main'', ''studio'', ''water'', NULL, NULL, %L, true)', v_a, v_p, v_set)) = '22023',
+        'set: a fifth look does not get the price of the four');
+    PERFORM pg_temp.check(pg_temp.error_of(format('SELECT public.start_photo_edit(%L, NULL, gen_random_uuid(), %L, ''l-back'', ''studio'', ''water'', NULL, NULL, %L)', v_a, v_p, v_set)) = '22023',
+        'set: one sitting is of one photo');
+    PERFORM pg_temp.check(pg_temp.error_of(format('SELECT public.start_photo_edit(%L, NULL, gen_random_uuid(), %L, ''l-main'', ''studio'', ''water'')', v_a, v_p)) = '23514',
+        'set: a look beside the clean one belongs to a sitting');
+    PERFORM pg_temp.check(pg_temp.error_of(format('SELECT public.start_photo_edit(%L, NULL, gen_random_uuid(), %L, ''l-main'', ''studio'', ''words'', NULL, NULL, %L)', v_a, v_p, v_set)) = '23514',
+        'set: own words need words');
+    PERFORM pg_temp.check(public.start_photo_edit(v_a, NULL, gen_random_uuid(), v_p, 'l-main', 'studio', 'back', NULL, NULL, v_set) = pg_temp.no('gone'), 'set: no back view without a photo of it');
+    PERFORM pg_temp.check(public.start_photo_edit(v_a, NULL, gen_random_uuid(), v_p, 'l-main', 'studio', 'back', NULL, 'l-main', v_set) = pg_temp.no('gone'), 'set: the same photo is no second one');
+    PERFORM pg_temp.check(public.start_photo_edit(v_a, NULL, gen_random_uuid(), v_p, 'l-main', 'studio', 'back', NULL, 'not there', v_set) = pg_temp.no('gone'), 'set: the second photo is on the product');
+
+    PERFORM pg_temp.check(public.keep_photo_edits(v_b, ARRAY[v_clean, v_scene]) = pg_temp.no('gone'), 'set: another shop''s photos');
+    PERFORM pg_temp.check(public.keep_photo_edits(v_a, ARRAY[v_clean, gen_random_uuid()]) = pg_temp.no('gone'), 'set: one that is not there');
+    PERFORM pg_temp.check(public.keep_photo_edits(v_a, '{}') = pg_temp.no('gone'), 'set: none at all');
+    PERFORM pg_temp.check(pg_temp.error_of(format('SELECT public.keep_photo_edits(%L, ARRAY[%L, %L]::uuid[])', v_a, v_clean, v_alone)) = '22023', 'set: only photos of one sitting go together');
+    PERFORM pg_temp.check(pg_temp.photos(v_p) = 'l-main l-back' AND pg_temp.balance(v_a) = 2000, 'set: a refusal changes nothing');
+
+    v_said := public.keep_photo_edits(v_a, ARRAY[v_close, v_clean]);
+    PERFORM pg_temp.check((v_said ->> 'fee_iqd')::integer = 350, 'set: clean 100 and close up 250, said ' || v_said::text);
+    PERFORM pg_temp.check((SELECT array_agg(d ORDER BY d) FROM jsonb_array_elements_text(v_said -> 'drop') d) = ARRAY['l-scene', 'l-side', 'l-words'], 'set: the rest of the sitting goes');
+    PERFORM pg_temp.check((pg_temp.edit(v_alone)).status = 'ready', 'set: a photo made alone still waits');
+    PERFORM pg_temp.check(pg_temp.photos(v_p) = 'l-clean l-back l-close', 'set: the clean one takes the place of the original, the other is added: ' || pg_temp.photos(v_p));
+    PERFORM pg_temp.check(((pg_temp.edit(v_clean)).fee_iqd, (pg_temp.edit(v_close)).fee_iqd) = (100, 250) AND pg_temp.balance(v_a) = 1650
+                          AND (SELECT count(*) FROM public.wallet_transactions WHERE tenant_id = v_a) = 1, 'set: one charge, and each photo knows its part');
+    PERFORM pg_temp.check((public.keep_photo_edits(v_a, ARRAY[v_close, v_clean]) ->> 'fee_iqd')::integer = 0
+                          AND pg_temp.photos(v_p) = 'l-clean l-back l-close' AND pg_temp.balance(v_a) = 1650, 'set: the same tap again changes nothing');
+
+    -- A photo beside the others leaves without touching them, and comes back free.
+    PERFORM pg_temp.check(public.restore_photo_edit(v_a, v_close) = '{"ok": true}' AND pg_temp.photos(v_p) = 'l-clean l-back', 'set: taken off, the original does not come in its place');
+    PERFORM pg_temp.check(public.restore_photo_edit(v_a, v_close) = '{"ok": true}' AND pg_temp.photos(v_p) = 'l-clean l-back', 'set: the same tap again');
+    PERFORM pg_temp.check((public.keep_photo_edit(v_a, v_close) ->> 'fee_iqd')::integer = 0 AND pg_temp.photos(v_p) = 'l-clean l-back l-close', 'set: used again, free');
+
+    -- Clean again: it takes the clean one's place, never a scene's.
+    v_alone := pg_temp.made(v_a, v_p, 'l-clean', 'l-clean2');
+    PERFORM public.keep_photo_edit(v_a, v_alone);
+    PERFORM pg_temp.check(pg_temp.photos(v_p) = 'l-clean2 l-back l-close' AND (pg_temp.edit(v_close)).status = 'kept', 'set: a newer clean photo leaves the others: ' || pg_temp.photos(v_p));
+    PERFORM public.restore_photo_edit(v_a, v_alone);
+    PERFORM pg_temp.check(pg_temp.photos(v_p) = 'l-main l-back l-close', 'set: the original comes back, the others stay');
+END $$;
+
+-- What a set costs.
+DO $$
+DECLARE
+    v_a constant uuid := pg_temp.shop(5000);
+    v_p constant uuid := pg_temp.product(v_a, 'c-main');
+    v_set uuid := gen_random_uuid();
+    v_ids uuid[];
+    v_again uuid;
+    v_said jsonb;
+BEGIN
+    PERFORM pg_temp.earlier(v_a, 5, 'kept', now() - interval '70 days');
+    v_ids := ARRAY[pg_temp.look(v_a, v_p, 'c-main', v_set, 'clean', 'c1'), pg_temp.look(v_a, v_p, 'c-main', v_set, 'auto', 'c2'),
+                   pg_temp.look(v_a, v_p, 'c-main', v_set, 'side', 'c3'), pg_temp.look(v_a, v_p, 'c-main', v_set, 'close', 'c4')];
+    v_again := pg_temp.look(v_a, v_p, 'c-main', v_set, 'side', 'c5');
+    UPDATE public.wallet SET balance_iqd = -9700 WHERE tenant_id = v_a;
+    PERFORM pg_temp.check(public.keep_photo_edits(v_a, v_ids) = pg_temp.no('wallet') AND pg_temp.photos(v_p) = 'c-main'
+                          AND NOT EXISTS (SELECT 1 FROM public.product_photo_edits e WHERE e.id = ANY (v_ids) AND e.status <> 'ready'), 'cost: too little for all of them, so none is used');
+    UPDATE public.wallet SET balance_iqd = 5000 WHERE tenant_id = v_a;
+    v_said := public.keep_photo_edits(v_a, v_ids || v_again);
+    PERFORM pg_temp.check((v_said ->> 'fee_iqd')::integer = 750 AND pg_temp.balance(v_a) = 4250, 'cost: the four are 500, a second side view is 250 more: ' || v_said::text);
+    PERFORM pg_temp.check((SELECT sum(e.fee_iqd) FROM public.product_photo_edits e WHERE e.set_id = v_set) = 750, 'cost: the rows add up to the charge');
+
+    -- Two free places go to the dearest.
+    v_set := gen_random_uuid();
+    UPDATE public.product_photo_edits SET kept_at = NULL, status = 'dismissed' WHERE tenant_id = v_a AND source_url = 'old';
+    UPDATE public.product_photo_edits SET kept_at = NULL, status = 'dismissed' WHERE tenant_id = v_a AND result_url IN ('c4', 'c5');
+    v_ids := ARRAY[pg_temp.look(v_a, v_p, 'c1', v_set, 'clean', 'c6'), pg_temp.look(v_a, v_p, 'c1', v_set, 'auto', 'c7'),
+                   pg_temp.look(v_a, v_p, 'c1', v_set, 'side', 'c8'), pg_temp.look(v_a, v_p, 'c1', v_set, 'close', 'c9')];
+    v_said := public.keep_photo_edits(v_a, v_ids);
+    PERFORM pg_temp.check((v_said ->> 'fee_iqd')::integer = 350 AND (v_said ->> 'free_left')::integer = 0, 'cost: two of them free, one 250 and the clean one 100: ' || v_said::text);
+END $$;
+
+-- Letting a sitting go touches nothing else, and a look has tries of its own.
+DO $$
+DECLARE
+    v_a constant uuid := pg_temp.shop();
+    v_p constant uuid := pg_temp.product(v_a, 'j-main');
+    v_set constant uuid := gen_random_uuid();
+    v_alone uuid;
+    v_scene uuid;
+BEGIN
+    v_alone := pg_temp.made(v_a, v_p, 'j-main', 'j-alone');
+    v_scene := pg_temp.look(v_a, v_p, 'j-main', v_set, 'water', 'j1', false);
+    PERFORM pg_temp.look(v_a, v_p, 'j-main', v_set, 'water', 'j2', false);
+    PERFORM pg_temp.look(v_a, v_p, 'j-main', v_set, 'water', 'j3', false);
+    PERFORM pg_temp.check(public.start_photo_edit(v_a, NULL, gen_random_uuid(), v_p, 'j-main', 'studio', 'water', NULL, NULL, v_set) = pg_temp.no('tries'), 'looks: three of one look');
+    PERFORM pg_temp.look(v_a, v_p, 'j-main', v_set, 'gift', 'j4', false);
+    PERFORM pg_temp.look(v_a, v_p, 'j-main', v_set, 'words', 'j5', false, 'one place');
+    PERFORM pg_temp.look(v_a, v_p, 'j-main', v_set, 'words', 'j6', false, 'another place');
+    PERFORM public.dismiss_photo_edit(v_a, v_alone);
+    PERFORM pg_temp.check((SELECT count(*) FROM public.product_photo_edits WHERE set_id = v_set AND status = 'ready') = 6, 'looks: turning a clean photo down leaves the sitting');
+    PERFORM pg_temp.check(jsonb_array_length(public.dismiss_photo_edit(v_a, v_scene) -> 'drop') = 6, 'looks: the sitting goes together');
+    PERFORM pg_temp.check(pg_temp.photos(v_p) = 'j-main', 'looks: the product is untouched');
+END $$;
+
+-- -----------------------------------------------------------------------------
+-- 11. The ceilings.
 -- -----------------------------------------------------------------------------
 
 -- A month that began 20 days ago whatever the day, so rows can be this month's and not today's.
@@ -753,7 +895,7 @@ BEGIN
 END $$;
 
 -- -----------------------------------------------------------------------------
--- 11. Two taps at once.
+-- 12. Two taps at once.
 -- -----------------------------------------------------------------------------
 
 DELETE FROM public.product_photo_edits WHERE true;

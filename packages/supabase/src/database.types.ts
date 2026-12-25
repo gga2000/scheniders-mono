@@ -6869,13 +6869,18 @@ export type Database = {
           fee_iqd: number
           finished_at: string | null
           id: string
+          in_set: boolean
           kept_at: string | null
+          look: string
           product_id: string | null
           replaces_url: string
           result_url: string | null
+          set_id: string | null
+          side_url: string | null
           source_url: string
           status: string
           tenant_id: string
+          words: string | null
         }
         Insert: {
           background: string
@@ -6886,13 +6891,18 @@ export type Database = {
           fee_iqd?: number
           finished_at?: string | null
           id: string
+          in_set?: boolean
           kept_at?: string | null
+          look?: string
           product_id?: string | null
           replaces_url: string
           result_url?: string | null
+          set_id?: string | null
+          side_url?: string | null
           source_url: string
           status?: string
           tenant_id: string
+          words?: string | null
         }
         Update: {
           background?: string
@@ -6903,13 +6913,18 @@ export type Database = {
           fee_iqd?: number
           finished_at?: string | null
           id?: string
+          in_set?: boolean
           kept_at?: string | null
+          look?: string
           product_id?: string | null
           replaces_url?: string
           result_url?: string | null
+          set_id?: string | null
+          side_url?: string | null
           source_url?: string
           status?: string
           tenant_id?: string
+          words?: string | null
         }
         Relationships: [
           {
@@ -12344,10 +12359,15 @@ export type Database = {
         Args: {
           p_background: string
           p_id: string
+          p_in_set?: boolean
+          p_look?: string
           p_photo: string
           p_product: string
+          p_set?: string
+          p_side?: string
           p_tenant: string
           p_user: string
+          p_words?: string
         }
         Returns: Json
       }
@@ -12355,6 +12375,7 @@ export type Database = {
         Args: { p_failure: string | null; p_id: string; p_result: string | null }
         Returns: Json
       }
+      keep_photo_edits: { Args: { p_ids: string[]; p_tenant: string }; Returns: Json }
       keep_photo_edit: { Args: { p_id: string; p_tenant: string }; Returns: Json }
       dismiss_photo_edit: { Args: { p_id: string; p_tenant: string }; Returns: Json }
       restore_photo_edit: { Args: { p_id: string; p_tenant: string }; Returns: Json }

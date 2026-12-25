@@ -6,13 +6,17 @@ import type { ShelfProduct } from "./shelf";
 /**
  * The tries of product_photo_edits the way the phone shows them: together per
  * photo of the merchant, since one photo may have several tries to choose
- * from. Pure rules; the reading is in hooks/use-photo-edits.
+ * from. Photos of a set are decided together instead (photo-sets.ts). Pure rules; the reading is in hooks/use-photo-edits.
  */
 
 export const photoTry = photoEditRow.extend({
     finished_at: z.string().nullable(),
     /** When it was first put on its product. The tries of its photo are counted anew from there. */
     kept_at: z.string().nullable(),
+    /** What was paid for it. */
+    fee_iqd: z.number(),
+    /** A second photo of the merchant's it was made with. */
+    side_url: z.string().nullable(),
 });
 export type PhotoTry = z.infer<typeof photoTry>;
 /** A try that came back with a photo. */
@@ -64,10 +68,12 @@ export function nextGiveUp(tries: readonly PhotoTry[], now: number): number | nu
     return ends.length > 0 ? Math.min(...ends) : null;
 }
 
-/** The photos that are being made or wait for a choice; those decided are left out. The first to come back is first. */
+/** The clean photos made alone that are being made or wait for a choice; those decided are left out. The first to come back is first. */
 export function groupTries(tries: readonly PhotoTry[], now: number, triesEach: number): PhotoGroup[] {
     const byPhoto = new Map<string, PhotoTry[]>();
     for (const row of [...tries].sort((a, b) => at(a.created_at) - at(b.created_at))) {
+        // A clean photo of a set is counted among the tries, and used in its set.
+        if (row.look !== "clean" || (row.set_id !== null && row.status !== "kept" && row.status !== "restored")) continue;
         const key = photoKey(row);
         const rows = byPhoto.get(key);
         if (rows) rows.push(row);
@@ -113,13 +119,13 @@ export function afterDecision(tries: readonly PhotoTry[], id: string, action: Ex
     const chosen = tries.find((row) => row.id === id);
     if (!chosen) return [...tries];
     return tries.map((row): PhotoTry => {
-        if (photoKey(row) !== photoKey(chosen)) return row;
+        if (photoKey(row) !== photoKey(chosen) || row.look !== "clean") return row;
         if (action === "keep") {
             if (row.id === id) return { ...row, status: "kept", kept_at: row.kept_at ?? decidedAt };
             // The one it took the place of is off the product.
             if (row.status === "kept") return { ...row, status: "restored" };
         }
-        return row.status === "ready" || row.status === "failed" ? { ...row, status: "dismissed" } : row;
+        return row.set_id === null && (row.status === "ready" || row.status === "failed") ? { ...row, status: "dismissed" } : row;
     });
 }
 
@@ -143,7 +149,8 @@ export function photoTiles(products: readonly ShelfProduct[], groups: readonly P
     const byId = new Map(products.map((product) => [product.id, product]));
     const done = inUse.flatMap((row) => {
         const product = byId.get(row.product_id);
-        return product && row.result_url ? [tile(product, row.result_url, row)] : [];
+        // A photo beside the others is no other version of the merchant's: there is nothing to bring back in its place.
+        return product && row.result_url && row.look === "clean" ? [tile(product, row.result_url, row)] : [];
     });
     const professional = new Set(done.map(({ key }) => key));
     const own = products.flatMap((product) => (product.imageUrl ? [tile(product, product.imageUrl, null)] : [])).filter(({ key }) => !professional.has(key));

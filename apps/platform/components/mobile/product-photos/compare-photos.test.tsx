@@ -30,6 +30,12 @@ const tryOf = (product: string): ReadyTry => {
         created_at: "2026-12-25T08:00:00Z",
         finished_at: "2026-12-25T08:01:00Z",
         kept_at: null,
+        fee_iqd: 0,
+        look: "clean",
+        words: null,
+        side_url: null,
+        set_id: null,
+        in_set: false,
     };
 };
 const groupOf = (product: string, over: Partial<PhotoGroup> = {}): PhotoGroup => {
@@ -64,8 +70,12 @@ function Shop({ first, freeLeft }: { first: PhotoGroup[]; freeLeft: number }) {
     const [groups, setGroups] = useState(first);
     const without = (key: string) => setGroups((list) => list.filter((group) => group.key !== key));
     const edits: PhotoEdits = {
-        offer: { on: true, freeLeft, feeIqd: 100, triesEach: 3 },
+        offer: { on: true, freeLeft, feeIqd: 100, lookFeeIqd: 250, setFeeIqd: 500, triesEach: 3 },
         groups,
+        sets: [],
+        startSet: vi.fn(),
+        keepSet: vi.fn(),
+        dropSet: vi.fn(),
         start,
         keep: async (one) => {
             await keep(one);
