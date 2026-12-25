@@ -42,9 +42,7 @@ const balanceCalls = () =>
 /** What the order needs besides the name and the phone. */
 function fillAddress() {
   const set = (selector: string, value: string) => fireEvent.change(document.querySelector(selector) as HTMLElement, { target: { value } });
-  set('select[name="governorate"]', "BG");
-  set('input[name="city"]', "الكرادة");
-  set('textarea[name="address"]', "قرب الجسر");
+  set('textarea[name="address"]', "بغداد، الكرادة، قرب الجسر");
 }
 
 async function settle() {

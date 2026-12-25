@@ -20,7 +20,7 @@ const place = (governorate_code: string, name: string, chars: number, confidence
 
 let host: HTMLDivElement;
 let root: Root;
-let form: { governorate: string; settle: () => Promise<SettledAddress>; setText: (text: string) => void };
+let form: { governorate: string; settle: () => Promise<SettledAddress>; fill: (text: string, governorate: string) => void };
 /** What the places list was asked, and what it answers by the area's name. */
 let asked: { where: string; street: string; governorate: string | null }[];
 let places: Record<string, FoundPlace[] | "down">;
@@ -32,7 +32,11 @@ function Form({ remembered }: { remembered: string }) {
   const [text, setText] = useState("");
   const [governorate, setGovernorate] = useState(remembered);
   const finder = useAddressFinder({ text, governorate, setGovernorate });
-  form = { governorate, settle: finder.settle, setText };
+  const fill = (said: string, code: string) => {
+    setText(said);
+    setGovernorate(code);
+  };
+  form = { governorate, settle: finder.settle, fill };
   return (
     <AddressBox
       finder={finder}
@@ -49,9 +53,17 @@ async function open(remembered = "") {
   await act(async () => root.render(<Form remembered={remembered} />));
 }
 
-/** Types the text and lets the reader load, without the shopper's pause. */
+/** Writes in the box and lets the reader load, without the shopper's pause. */
 async function type(text: string) {
-  await act(async () => form.setText(text));
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!.call(box(), text);
+    box().dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  await act(async () => vi.dynamicImportSettled());
+}
+/** What this phone remembers, or a form emptied for somebody else. */
+async function fill(text: string, governorate: string) {
+  await act(async () => form.fill(text, governorate));
   await act(async () => vi.dynamicImportSettled());
 }
 const pause = () => act(async () => vi.advanceTimersByTimeAsync(500));
@@ -254,6 +266,54 @@ describe("the address box", () => {
       answer = await form.settle();
     });
     expect(answer).toEqual({ governorate: "BG", tellsMore: false });
+  });
+
+  it("takes an address this phone remembers with its governorate, asking nothing", async () => {
+    await open();
+    await fill("الكرادة، شارع 62", "BG");
+    await pause();
+    expect(asked).toEqual([]);
+    expect(read()).toContain("بغداد");
+    expect(read()).toContain("يوصلك باجر، السبت 26 كانون الأول");
+    expect(await form.settle()).toEqual({ governorate: "BG", tellsMore: true });
+    expect(asked).toEqual([]);
+  });
+
+  it("reads a remembered address once the shopper turns to it, and what stood there stays", async () => {
+    await open();
+    await fill("الكرادة، شارع 62", "BG");
+    await act(async () => box().focus());
+    expect(read()).toContain("بغداد");
+    await act(async () => vi.dynamicImportSettled());
+    expect(read()).toContain("بغداد");
+    await pause();
+    expect(asked).toHaveLength(1);
+    expect(read()).toContain("بغداد، الكرادة");
+    expect(form.governorate).toBe("BG");
+  });
+
+  it("holds a pick over a remembered address, whatever its text names", async () => {
+    await open();
+    await fill("شارع الموصل قرب الجامع", "BG");
+    await pickFromList("BA");
+    await act(async () => vi.dynamicImportSettled());
+    await pause();
+    expect(read()).toContain("البصرة");
+    expect(form.governorate).toBe("BA");
+    await type("شارع الموصل قرب الجامع القديم");
+    await pause();
+    expect(form.governorate).toBe("BA");
+  });
+
+  it("forgets the governorate with a form emptied for somebody else", async () => {
+    await open("BG");
+    await fill("الكرادة", "BG");
+    await fill("", "");
+    expect(form.governorate).toBe("");
+    await type("يم بيت أبو علي");
+    await pause();
+    expect(read()).toBe("");
+    expect(form.governorate).toBe("");
   });
 
   it("does not hold a pick over to another address", async () => {

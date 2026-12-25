@@ -90,6 +90,17 @@ export function clearOrderDraft(tenantId: string, productId: string): void {
   }
 }
 
+type Place = Pick<FormState, "governorate_code" | "address_details">;
+
+/** The address and governorate of a restored form. A written address comes with
+ *  its own governorate, also when none was known yet: the address box finds it. */
+export function draftPlace(current: Place, draft: Place): Place {
+  const { governorate_code, address_details } = draft;
+  return address_details
+    ? { governorate_code, address_details }
+    : { governorate_code: governorate_code || current.governorate_code, address_details: current.address_details };
+}
+
 /** The restored form: every non-empty draft field wins over what the first
  *  render had (at mount that is only the sb_gov governorate prefill). */
 export function mergeDraftForm(current: FormState, draft: FormState): FormState {
@@ -97,7 +108,6 @@ export function mergeDraftForm(current: FormState, draft: FormState): FormState 
     customer_name: draft.customer_name || current.customer_name,
     phone: draft.phone || current.phone,
     alt_phone: draft.alt_phone || current.alt_phone,
-    governorate_code: draft.governorate_code || current.governorate_code,
-    address_details: draft.address_details || current.address_details,
+    ...draftPlace(current, draft),
   };
 }

@@ -10,36 +10,18 @@
 // use-address-finder.ts; each order form owns the fields it writes to.
 // =====================================================================
 
-import { useEffect, useRef, type ComponentProps, type ReactNode } from "react";
-import { resolveI18n, type I18nString, type LocaleCode } from "@scheniders/shared";
+import { useEffect, useRef, type ComponentProps, type CSSProperties, type ReactNode } from "react";
+import { resolveI18n, type LocaleCode } from "@scheniders/shared";
 import { IRAQ_GOVERNORATES, governorateLabel, resolveGovernorate, type GovernorateCode } from "@scheniders/shared/governorates";
 import { roadNoticeFor } from "@scheniders/shared/road-notice";
 import { governorateDeliveryHours, type PromiseSettings } from "@scheniders/shared/service-promises";
 import { useArrivalDay } from "../pdp_express/arrival-day";
+import { ADDRESS_STRINGS } from "./address-strings";
 import { MaterialIcon } from "./primitives";
 import { readingRowClass, readingTextClass, readsRtl } from "./reading";
 import { RoadNotice } from "./road-notice";
 import type { AddressFinder } from "./use-address-finder";
 import { cn } from "./utils";
-
-const ADDRESS_STRINGS = {
-  label: { en: "Your address", ar: "عنوانك", ku: "ناونیشانەکەت" },
-  // The mark after the colon holds it at the end of its line: an empty box draws its text left to right.
-  placeholder: {
-    en: "Write it the way you tell the driver:\nBaghdad, Karrada, near Hurriya Square",
-    ar: "اكتبه مثل ما تكوله للمندوب:\u200f\nبغداد، الكرادة، قرب ساحة الحرية",
-    ku: "وەک چۆن بە شۆفێرەکە دەڵێیت بینووسە:\u200f\nهەولێر، عەنکاوە، نزیک کڵێسا",
-  },
-  governorate: { en: "Governorate", ar: "المحافظة", ku: "پارێزگا" },
-  change: { en: "Change", ar: "غيّره", ku: "بیگۆڕە" },
-  arrives: { en: "Arrives: {day}", ar: "يوصلك {day}", ku: "{day} دەگات" },
-  looking: { en: "Finding your area…", ar: "دا ندوّر منطقتك…", ku: "بەدوای ناوچەکەتدا دەگەڕێین…" },
-  whereIs: { en: "Which governorate is {area} in?", ar: "{area} بأي محافظة؟", ku: "{area} لە کام پارێزگایە؟" },
-  where: { en: "Which governorate?", ar: "بأي محافظة؟", ku: "لە کام پارێزگایت؟" },
-  inSeveral: { en: "There is more than one. Pick it once.", ar: "موجود بأكثر من وحدة، اختار مرة وحدة.", ku: "لە زیاتر لە یەکێکدا هەیە، یەک جار هەڵیبژێرە." },
-  other: { en: "Another", ar: "غيرها", ku: "هی تر" },
-  pick: { en: "Choose your governorate", ar: "اختار محافظتك", ku: "پارێزگاکەت هەڵبژێرە" },
-} satisfies Record<string, I18nString>;
 
 /** A field drawn as one box with its name inside: spread on its <label>, so a
  *  tap anywhere in the box starts writing. */
@@ -56,7 +38,7 @@ const CHIP =
   "inline-flex min-h-11 items-center rounded-bk-pill border-bk px-4 font-bk-body text-sm font-bold text-bk-ink transition-colors duration-bk-fast motion-reduce:transition-none";
 
 /** A field as the form that owns it names it: id, error marks, ref. */
-type FieldProps<T extends "textarea" | "select"> = Pick<ComponentProps<T>, "id" | "aria-invalid" | "aria-describedby" | "ref">;
+type FieldProps<T extends "textarea" | "select"> = Pick<ComponentProps<T>, "id" | "aria-invalid" | "aria-describedby" | "ref" | "onInvalid">;
 
 export interface AddressBoxProps {
   finder: AddressFinder;
@@ -68,6 +50,8 @@ export interface AddressBoxProps {
   promises: PromiseSettings;
   /** The governorate a notice on top of this page already speaks to. */
   barSaysFor?: string | null;
+  /** The box's own lines and fill, where the form's other fields have theirs. */
+  boxStyle?: CSSProperties;
   field: FieldProps<"textarea">;
   error?: ReactNode;
   /** The list of governorates, wherever it stands now. */
@@ -75,7 +59,7 @@ export interface AddressBoxProps {
   governorateError?: ReactNode;
 }
 
-export function AddressBox({ finder, value, onChange, onBlur, locale, promises, barSaysFor, field, error, governorateField, governorateError }: AddressBoxProps) {
+export function AddressBox({ finder, value, onChange, onBlur, locale, promises, barSaysFor, boxStyle, field, error, governorateField, governorateError }: AddressBoxProps) {
   const side = readingTextClass(locale);
   const found = finder.shown.state === "found" ? finder.shown.governorate : null;
   // A late road says the day itself, and why.
@@ -96,13 +80,12 @@ export function AddressBox({ finder, value, onChange, onBlur, locale, promises, 
 
   return (
     <div data-address-box="">
-      <label className={FIELD_BOX}>
+      <label className={FIELD_BOX} style={boxStyle}>
         <span className={cn(FIELD_BOX_NAME, side)}>{say("label")}</span>
         <textarea
           name="address"
           required
           rows={2}
-          dir="auto"
           autoComplete="street-address"
           enterKeyHint="done"
           placeholder={say("placeholder")}
@@ -111,7 +94,10 @@ export function AddressBox({ finder, value, onChange, onBlur, locale, promises, 
             left.current = false;
             finder.wake();
           }}
-          onChange={(e) => onChange(e.target.value)}
+          onChange={(e) => {
+            finder.wake();
+            onChange(e.target.value);
+          }}
           onBlur={(e) => {
             finder.leave();
             onBlur?.();

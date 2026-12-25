@@ -32,7 +32,7 @@ export const STRING_TABLE_FILES: readonly string[] = [
   "track_order_lookup.client.tsx",
   "helpers/live-results.tsx",
   "helpers/vcard.ts",
-  "helpers/address-box.tsx",
+  "helpers/address-strings.ts",
   "helpers/recipient-fields.tsx",
   "helpers/order-button.tsx",
   "group-basket/strings.ts",

@@ -60,7 +60,7 @@ export function useGroupOrder({ tenant, code, mark, items, governorate, locale }
   const sorryCredit = useSorryCredit(tenant.id, own.card ? own.card.phone : own.recipient.form.phone);
   const totals = basketTotals(tenant, items, coupon, own.governorate, sorryCredit.applies);
   const { credit } = totals;
-  const { agreed, setAgreed } = useAgreedTotal([mark, own.governorate, totals.code, credit].join());
+  const { agreed, setAgreed } = useAgreedTotal([mark, totals.code, credit].join(), own.governorate);
   const off = totals.offer + totals.discount;
   const bill: GroupBill = agreed
     ? { off, credit, delivery: { known: true, fee_iqd: agreed.deliveryFee }, total: agreed.total }
@@ -109,7 +109,7 @@ export function useGroupOrder({ tenant, code, mark, items, governorate, locale }
         return why === "changed" ? gw("changed", locale) : null;
       }
       const { totalChanged, couponRefused } = readOrderRefusal(data);
-      if (totalChanged) setAgreed(totalChanged);
+      if (totalChanged && sent.current) setAgreed(totalChanged, sent.current.governorate_code);
       if (couponRefused || totalChanged?.couponEnded) setCoupon(null);
       offersChanged(data);
       return undefined;

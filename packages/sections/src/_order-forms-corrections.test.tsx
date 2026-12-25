@@ -19,6 +19,9 @@ import type { Product } from "./types";
 import { fixtureTenant, plainProduct, productCtx, productRuntime } from "./_pdp-fixtures";
 
 interface OrderBody {
+  governorate_code: string;
+  city: string;
+  address_details: string;
   idempotency_key: string;
   shown_total?: number;
   items: Array<{ product_id: string; price: number; quantity: number }>;
@@ -101,9 +104,7 @@ describe("checkout_form", () => {
     );
     type('input[name="name"]', "زبون");
     type('input[name="phone"]', "07802301677");
-    type('select[name="governorate"]', "BG");
-    type('input[name="city"]', "الكرادة");
-    type('textarea[name="address"]', "قرب الجسر");
+    type('textarea[name="address"]', "بغداد، الكرادة، قرب الجسر");
     type('textarea[name="notes"]', "الطابق الثاني");
   }
   const submit = () =>
@@ -154,7 +155,7 @@ describe("checkout_form", () => {
     };
     await tap(2);
     await tap(4);
-    type('textarea[name="address"]', "عنوان مصحّح");
+    type('textarea[name="address"]', "بغداد، الكرادة، عنوان مصحّح");
     await tap(6);
     const keys = sent.map((b) => b.idempotency_key);
     expect(new Set(keys.slice(0, 4)).size).toBe(1);
@@ -173,6 +174,42 @@ describe("checkout_form", () => {
     expect([...document.querySelectorAll("[data-missing-field]")].map((line) => line.getAttribute("data-missing-field"))).toEqual(["name"]);
     expect(document.activeElement).toBe(q('input[name="name"]'));
     expect(sent).toHaveLength(0);
+  });
+
+  it("sends the address as written, with the governorate it names", async () => {
+    const sent = stubOrders([200, { success: true, duplicate: true }]);
+    mount();
+    type('textarea[name="address"]', "البصرة، العشار، يم جسر المقام");
+    await submit();
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0]).toMatchObject({ governorate_code: "BA", city: "البصرة", address_details: "البصرة، العشار، يم جسر المقام" });
+  });
+
+  it("asks for the governorate the address does not say, then orders with the picked one", async () => {
+    const sent = stubOrders([200, { success: true, duplicate: true }]);
+    mount();
+    type('textarea[name="address"]', "حي الجامعة قرب الجامع");
+    await submit();
+    await waitFor(() => expect(document.activeElement).toBe(q('select[name="governorate"]')));
+    expect(text()).toContain("اختار محافظتك.");
+    expect(sent).toHaveLength(0);
+    type('select[name="governorate"]', "NI");
+    expect(text()).not.toContain("اختار محافظتك.");
+    await submit();
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0]).toMatchObject({ governorate_code: "NI", city: "نينوى", address_details: "حي الجامعة قرب الجامع" });
+  });
+
+  it("asks for more than a governorate", async () => {
+    const sent = stubOrders([200, { success: true }]);
+    mount();
+    type('textarea[name="address"]', "بغداد");
+    await submit();
+    await waitFor(() => expect(text()).toContain("كمّل عنوانك"));
+    expect(document.activeElement).toBe(q('textarea[name="address"]'));
+    expect(sent).toHaveLength(0);
+    type('textarea[name="address"]', "بغداد، الكرادة");
+    expect(text()).not.toContain("كمّل عنوانك");
   });
 
   it("tells an English shopper the store is paused, with its WhatsApp", async () => {
@@ -201,8 +238,7 @@ describe("pdp_direct_order", () => {
     );
     type('input[name="name"]', "زبون");
     type('input[name="phone"]', "07802301677");
-    type("form#direct-order select", "BG");
-    type('form#direct-order input[name="street-address"], form#direct-order textarea, form#direct-order input[name="address"]', "قرب الجسر");
+    type('form#direct-order textarea[name="address"]', "بغداد، الكرادة، قرب الجسر");
   }
   const submit = () =>
     act(async () => {

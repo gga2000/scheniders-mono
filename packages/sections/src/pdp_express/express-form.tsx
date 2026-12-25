@@ -5,11 +5,11 @@
 // a specific reason when it cannot be an Iraqi mobile, and a hint that the
 // rest opens once it is complete. Then the details open in stages:
 //
-//   phone → name → governorate + area/street → landmark + backup number
+//   phone → name → address (one box) → backup number + notes
 //
 // The name stage opens on a valid number; the address stage once the name
 // has 2+ letters and the shopper paused or left the field; the last stage
-// once a governorate is chosen and an address typed. Every field stays in
+// once an address is typed. Every field stays in
 // the DOM (a closed stage is collapsed and inert), and each stage's
 // openness is derived from the current values, errors and focus — never a
 // one-way latch on typing — so a restored form or a submit error inside a
@@ -26,12 +26,8 @@ import {
   type ReactNode,
   type RefObject,
 } from "react";
-import {
-  IRAQ_GOVERNORATES,
-  governorateLabel,
-  cn,
-  resolveI18n,
-} from "@scheniders/shared";
+import { cn, resolveI18n } from "@scheniders/shared";
+import { AddressBox } from "../helpers/address-box";
 import {
   EXPRESS_VARIANTS_ID,
   useExpressOrderStore,
@@ -40,7 +36,6 @@ import { NOTES_MAX_LENGTH } from "../helpers/order-notes";
 import { StoreCodeEntry, hasStoreCodeEntry } from "../helpers/store-code-entry";
 import { EARLY_OPEN_ATTR, EARLY_ROOM_ATTR, NAME_SETTLE_MS } from "../helpers/early-steps";
 import { FloatingField } from "../helpers/floating-field";
-import { RoadNotice } from "../helpers/road-notice";
 import { MaterialIcon } from "../helpers/primitives";
 import type { FieldElement, FieldKey } from "../pdp_direct_order.client";
 import { formProgressReport } from "./form-progress";
@@ -135,15 +130,7 @@ function StageItem({
   );
 }
 
-export function ExpressForm({
-  m,
-  landmark,
-  setLandmark,
-}: {
-  m: ExpressModel;
-  landmark: string;
-  setLandmark: (v: string) => void;
-}) {
+export function ExpressForm({ m }: { m: ExpressModel }) {
   const { locale, form, fieldErrors } = m;
   const rtl = readsRtl(locale);
   const [altOpen, setAltOpen] = useState(false);
@@ -151,10 +138,6 @@ export function ExpressForm({
   const [touched, setTouched] = useState<Partial<Record<FieldKey, boolean>>>(
     {},
   );
-  // The governorate a returning shopper's cookie prefilled: it is not
-  // something typed this visit, so it alone does not open its stage.
-  const [initialGovernorate] = useState(form.governorate_code);
-
   // The name as it stood when the shopper last paused or left the field.
   // It only opens the address stage: a pause can land mid-word.
   const [settledName, setSettledName] = useState("");
@@ -203,6 +186,7 @@ export function ExpressForm({
     form,
     fieldError: m.fieldError,
     phoneComplete,
+    governorateAsked: m.finder.asks,
     fieldId: (k) => m.fieldA11yCore(k).id,
     submitLabel: resolveI18n(m.props.submit_label_i18n, locale),
     // The option is owed first, as the submit asks for it first; the form's
@@ -230,8 +214,7 @@ export function ExpressForm({
   // focus opens itself and every stage before it.
   const hasError = (k: FieldKey) => !!fieldErrors[k];
   const extrasOpen =
-    (form.governorate_code !== "" && form.address_details.trim() !== "") ||
-    landmark !== "" ||
+    form.address_details.trim() !== "" ||
     form.alt_phone !== "" ||
     m.notes !== "" ||
     hasError("alt_phone") ||
@@ -239,8 +222,6 @@ export function ExpressForm({
   const nameReady = name.length >= 2 && settledName.length >= 2;
   const addressOpen =
     nameReady ||
-    form.address_details !== "" ||
-    form.governorate_code !== initialGovernorate ||
     hasError("governorate_code") ||
     hasError("address_details") ||
     focusStage === "address" ||
@@ -525,70 +506,19 @@ export function ExpressForm({
           </p>
         </StageItem>
 
-        <StageItem open={addressOpen && !hideRest} className={text}>
-          <FloatingField
-            label={xs("governorateLabel", locale)}
-            htmlFor={m.fieldA11yCore("governorate_code").id}
-            filled={form.governorate_code !== ""}
-            rtl={rtl}
-          >
-            <select
-              name="governorate"
-              required
-              autoComplete="address-level1"
-              value={form.governorate_code}
-              onChange={(e) => m.set("governorate_code", e.target.value)}
-              onBlur={() => onBlur("governorate_code")}
-              className={cn(inputCls, "appearance-none", text, iconPad)}
-              {...m.fieldA11yCore("governorate_code")}
-            >
-              <option value="" disabled>
-                {m.s("governoratePlaceholder")}
-              </option>
-              {IRAQ_GOVERNORATES.map((g) => (
-                <option key={g.code} value={g.code}>
-                  {governorateLabel(g.code, locale)}
-                </option>
-              ))}
-            </select>
-            <span
-              aria-hidden="true"
-              className={cn(
-                "pointer-events-none absolute top-1/2 -translate-y-1/2 text-bk-ink-faint",
-                rtl ? "left-3" : "right-3",
-              )}
-            >
-              <MaterialIcon name="expand_more" className="text-xl" />
-            </span>
-          </FloatingField>
-          {err("governorate_code")}
-          <RoadNotice settings={m.promises} governorate={m.governorate} barSaysFor={m.rememberedGovernorate} locale={locale} className="mt-2" />
-        </StageItem>
-
-        <StageItem open={addressOpen && !hideRest} late className={text}>
-          <FloatingField
-            label={xs("addressLabel", locale)}
-            htmlFor={m.fieldA11yCore("address_details").id}
-            filled={form.address_details !== ""}
-            rtl={rtl}
-          >
-            <input
-              type="text"
-              name="address"
-              required
-              dir="auto"
-              autoComplete="street-address"
-              enterKeyHint="next"
-              placeholder={xs("addressPlaceholder", locale)}
-              value={form.address_details}
-              onChange={(e) => m.set("address_details", e.target.value)}
-              onBlur={() => onBlur("address_details")}
-              className={cn(inputCls, text, iconPad)}
-              {...m.fieldA11yCore("address_details")}
-            />
-            {tick(isValidNow("address_details"), false)}
-          </FloatingField>
-          {err("address_details")}
+        <StageItem open={addressOpen && !hideRest} late>
+          <AddressBox
+            finder={m.finder}
+            value={form.address_details}
+            onChange={(v) => m.set("address_details", v)}
+            locale={locale}
+            promises={m.promises}
+            barSaysFor={m.rememberedGovernorate}
+            field={m.fieldA11yCore("address_details")}
+            error={fieldErrors.address_details}
+            governorateField={m.fieldA11yCore("governorate_code")}
+            governorateError={fieldErrors.governorate_code}
+          />
         </StageItem>
       </Stage>
 
@@ -597,33 +527,7 @@ export function ExpressForm({
         step="extras"
         onFocusWithin={onStageFocus}
       >
-        <StageItem open={extrasOpen && !hideRest} className={text}>
-          <FloatingField
-            label={`${xs("landmarkLabel", locale)} (${xs("optional", locale)})`}
-            htmlFor={`${m.submitErrorId}-landmark`}
-            filled={landmark !== ""}
-            rtl={rtl}
-          >
-            <input
-              id={`${m.submitErrorId}-landmark`}
-              type="text"
-              name="landmark"
-              dir="auto"
-              autoComplete="off"
-              enterKeyHint="done"
-              placeholder={xs("landmarkPlaceholder", locale)}
-              value={landmark}
-              onChange={(e) => setLandmark(e.target.value)}
-              className={cn(inputCls, text)}
-            />
-          </FloatingField>
-        </StageItem>
-
-        <StageItem
-          open={extrasOpen && !hideRest}
-          late
-          className={altVisible ? text : undefined}
-        >
+        <StageItem open={extrasOpen && !hideRest} className={altVisible ? text : undefined}>
           {altVisible ? (
             <>
               <FloatingField

@@ -44,11 +44,9 @@ import { buildScentJourney } from "./scent-journey";
 import { ScentJourneyBlock } from "./scent-journey-block";
 import { NoteRow } from "./note-row";
 import { readsRtl, xs } from "./text";
-import { expressWhatsappHref } from "./whatsapp-href";
 
 export function PdpExpress({ model: m }: { model: ExpressModel }) {
   const { props, product, locale } = m;
-  const [landmark, setLandmark] = useState("");
   // The option pills carry the id a form-aware bar focuses only while one
   // watches, so server markup (and every page without that bar) is as before.
   const variantsWatched = useFormWatched(product.id);
@@ -68,12 +66,6 @@ export function PdpExpress({ model: m }: { model: ExpressModel }) {
     m.onSale &&
     m.compareAt !== null &&
     m.discountPct !== null;
-  // Express owns the landmark, so it builds the WhatsApp link: the message
-  // carries the same "<address> - <landmark>" the order posts.
-  const waHref = expressWhatsappHref(m, landmark);
-  // The unconfirmed-submit fallback carries the landmark too, so WhatsApp
-  // gets the same address the order would have posted.
-  const waFallbackHref = expressWhatsappHref({ ...m, waHref: m.waFallbackHref }, landmark);
   // On in express unless the merchant turns it off; pointless without a
   // form to scroll to (sold out).
   const showScrollHint = props.show_scroll_hint !== false && !m.oos;
@@ -216,7 +208,7 @@ export function PdpExpress({ model: m }: { model: ExpressModel }) {
               document.getElementById(m.fieldA11yCore("phone").id)?.focus();
               return;
             }
-            void m.onSubmit(e, { addressSuffix: landmark });
+            void m.onSubmit(e);
           }}
           onFocusCapture={m.onFormFocus}
           className="scroll-mt-24 space-y-bk-md pt-bk-xs"
@@ -233,10 +225,10 @@ export function PdpExpress({ model: m }: { model: ExpressModel }) {
                 setQty={m.setQty}
                 locale={locale}
               />
-              <ExpressForm m={m} landmark={landmark} setLandmark={setLandmark} />
+              <ExpressForm m={m} />
             </>
           ) : (
-            <ExpressForm m={m} landmark={landmark} setLandmark={setLandmark} />
+            <ExpressForm m={m} />
           )}
 
           {m.chosen.variants.length > 1 && !m.chosen.pickerMounted && (
@@ -307,7 +299,7 @@ export function PdpExpress({ model: m }: { model: ExpressModel }) {
             />
           )}
 
-          <CheckoutRow m={m} locale={locale} waHref={waHref} waFallbackHref={waFallbackHref} />
+          <CheckoutRow m={m} locale={locale} />
         </form>
 
         {/* One child slot for the card or the description: React's useId

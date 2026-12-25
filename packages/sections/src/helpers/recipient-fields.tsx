@@ -19,6 +19,7 @@ import { phoneDigits, phoneIssue } from "../pdp_express/phone";
 import { phoneIssueLine, xs } from "../pdp_express/text";
 import { usePhoneInput } from "../pdp_express/use-phone-input";
 import { AddressBox, CHANGE_LINK, FIELD_BOX, FIELD_BOX_INPUT, FIELD_BOX_NAME, FIELD_ERROR, PlaceCard } from "./address-box";
+import { ADDRESS_STRINGS } from "./address-strings";
 import { prefillFromMemory, type CustomerMemory } from "./customer-memory";
 import { orderFieldMessage } from "./order-submission";
 import { MaterialIcon } from "./primitives";
@@ -31,9 +32,6 @@ export const RECIPIENT_STRINGS = {
   callOn: { en: "We'll call you on", ar: "نتصل بيك على", ku: "پەیوەندیت پێوە دەکەین لەسەر" },
   addressKnown: { en: "We have your address", ar: "عنوانك مكتوب عدنا", ku: "ناونیشانەکەت لامانە" },
   phoneMissing: { en: "Write your mobile number.", ar: "اكتب رقم موبايلك.", ku: "ژمارەی مۆبایلەکەت بنووسە." },
-  addressMissing: { en: "Write your address.", ar: "اكتب عنوانك.", ku: "ناونیشانەکەت بنووسە." },
-  addressShort: { en: "Add your area and the nearest landmark.", ar: "كمّل عنوانك: المنطقة وأقرب نقطة.", ku: "ناونیشانەکەت تەواو بکە: ناوچە و نزیکترین شوێن." },
-  governorateMissing: { en: "Choose your governorate.", ar: "اختار محافظتك.", ku: "پارێزگاکەت هەڵبژێرە." },
 } satisfies Record<string, I18nString>;
 
 /** What the page has of the customer already. */
@@ -141,13 +139,13 @@ export function useRecipient(known: KnownRecipient, locale: LocaleCode): Recipie
 
       if (address.trim()) {
         const { governorate, tellsMore } = await finder.settle();
-        if (!governorate) wrong.governorate_code = say("governorateMissing");
-        else if (!tellsMore) wrong.address_details = say("addressShort");
+        if (!governorate) wrong.governorate_code = resolveI18n(ADDRESS_STRINGS.governorateMissing, locale);
+        else if (!tellsMore) wrong.address_details = resolveI18n(ADDRESS_STRINGS.short, locale);
         else {
           written.address_details = address.trim();
           written.governorate_code = governorate;
         }
-      } else if (!known.address) wrong.address_details = say("addressMissing");
+      } else if (!known.address) wrong.address_details = resolveI18n(ADDRESS_STRINGS.missing, locale);
 
       const first = ORDER.find((field) => wrong[field]);
       goTo.current = first ?? null;

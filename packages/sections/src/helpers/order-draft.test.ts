@@ -103,4 +103,10 @@ describe("order draft", () => {
       mergeDraftForm({ ...EMPTY, governorate_code: "BA" }, { ...EMPTY, phone: "07802301677" }),
     ).toEqual({ ...EMPTY, phone: "07802301677", governorate_code: "BA" });
   });
+
+  it("mergeDraftForm: a written address keeps its own governorate, also when none was known yet", () => {
+    const here = { ...EMPTY, governorate_code: "BA" };
+    expect(mergeDraftForm(here, { ...EMPTY, address_details: "حي العسكري" })).toEqual({ ...EMPTY, address_details: "حي العسكري" });
+    expect(mergeDraftForm(here, FILLED)).toEqual(FILLED);
+  });
 });

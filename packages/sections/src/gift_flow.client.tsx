@@ -513,7 +513,8 @@ export function GiftFlowClient({
   // The server found the gift costs more than the sheet worked out: once
   // told, the sender agrees to the server's numbers with the next tap.
   const { agreed, setAgreed } = useAgreedTotal(
-    JSON.stringify([item?.id, item?.variantId, item?.price, extra?.id, extra?.price, form.governorate]),
+    JSON.stringify([item?.id, item?.variantId, item?.price, extra?.id, extra?.price]),
+    form.governorate,
   );
   const pageFee = form.governorate
     ? offerDeliveryFee(
@@ -659,7 +660,7 @@ export function GiftFlowClient({
       // that hold now, and the next tap is a fresh order at that total.
       if (offersChanged(outcome.data)) keyRef.current = null;
       setStatus("error");
-      if (refusal.totalChanged) setAgreed(refusal.totalChanged);
+      if (refusal.totalChanged) setAgreed(refusal.totalChanged, form.governorate);
       setError(adoptCorrections(refusal.issues, item, extra) ?? refusalMessage(refusal, locale) ?? s("failed"));
       return;
     }

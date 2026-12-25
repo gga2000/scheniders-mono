@@ -59,7 +59,7 @@ const FORMS = [
   "helpers/format.ts",
   "helpers/road-notice.tsx",
   // The one address box and the short order pages that use it.
-  "helpers/address-box.tsx",
+  "helpers/address-strings.ts",
   "helpers/recipient-fields.tsx",
   "helpers/order-button.tsx",
   // The basket several people fill.

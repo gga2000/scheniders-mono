@@ -11,7 +11,9 @@
 // It never stands between a shopper and their order: an area that is in
 // several governorates is asked about once, and when nothing is recognised or
 // the list cannot be reached, the shopper picks from the 18 governorates.
-// What they wrote is never changed. The box itself is address-box.tsx.
+// What they wrote is never changed. An address this phone remembers comes with
+// its governorate, and is not read again until the shopper turns to the box.
+// The box itself is address-box.tsx.
 // =====================================================================
 
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -49,7 +51,9 @@ export interface SettledAddress {
 
 export interface AddressFinder {
   shown: AddressShown;
-  /** The shopper turned to the box. */
+  /** Only the shopper can say the governorate, and the box is asking them. */
+  asks: boolean;
+  /** The shopper turned to the box, or wrote in it. */
   wake: () => void;
   /** The shopper left the box. */
   leave: () => void;
@@ -61,12 +65,11 @@ export interface AddressFinder {
 
 interface Picked {
   code: GovernorateCode;
-  /** The governorate the text itself named then: another one named since wins over the pick. */
-  said: GovernorateCode | null;
+  /** What was written then: another governorate named since wins over the pick. */
+  text: string;
 }
 
 interface Asking {
-  said: GovernorateCode | null;
   reading: AddressReading;
   /** The lookup's body, also its key; null when the text names no place. */
   query: string | null;
@@ -75,10 +78,10 @@ interface Asking {
 function askingOf(reader: Reader, text: string, picked: Picked | null): Asking {
   const own = reader.readAddress(text);
   const said = own.governorate;
-  const held = picked && picked.said === said && picked.code !== said ? picked.code : null;
+  const held = picked && picked.code !== said && reader.readAddress(picked.text).governorate === said ? picked.code : null;
   const reading = held ? { ...own, governorate: held, governorateName: resolveGovernorate(held)?.name ?? "", maybe: null } : own;
   const { where, street, governorate } = reading;
-  return { said, reading, query: where ? JSON.stringify({ where, street, governorate }) : null };
+  return { reading, query: where ? JSON.stringify({ where, street, governorate }) : null };
 }
 
 /** One shopper's text grows and shrinks at its end: what was found in the shorter text is still in the longer one. */
@@ -122,6 +125,7 @@ export function useAddressFinder({ text, governorate, setGovernorate }: {
   const [answers, setAnswers] = useState<Readonly<Partial<Record<string, Places | null>>>>({});
   const [last, setLast] = useState<{ where: string; places: Places } | null>(null);
   const [picked, setPicked] = useState<Picked | null>(null);
+  const [awake, setAwake] = useState(false);
   const [left, setLeft] = useState(false);
   // What this box put in the form. Any other governorate there came from
   // elsewhere (the shopper's last order, a draft): it settles an area that is
@@ -133,6 +137,9 @@ export function useAddressFinder({ text, governorate, setGovernorate }: {
   const typed = text.trim() !== "";
   const outside = governorate === put ? null : (resolveGovernorate(governorate)?.code ?? null);
   if (outside && outside !== known) setKnown(outside);
+  // The form was emptied for somebody else.
+  if (known && governorate === "" && put !== "") setKnown(null);
+  const remembered = typed && !awake ? outside : null;
   // Another address starts from nothing.
   if (!typed && (picked || left)) {
     setPicked(null);
@@ -164,7 +171,7 @@ export function useAddressFinder({ text, governorate, setGovernorate }: {
     return answer;
   }, []);
 
-  const asking = typed && reader && reader !== "failed" ? askingOf(reader, text, picked) : null;
+  const asking = typed && !remembered && reader && reader !== "failed" ? askingOf(reader, text, picked) : null;
   const query = asking?.query ?? null;
   const where = asking?.reading.where ?? "";
   const places = query === null ? [] : answers[query];
@@ -175,14 +182,17 @@ export function useAddressFinder({ text, governorate, setGovernorate }: {
     const before = last && goesOn(last.where, where) ? last.places : null;
     if (places !== undefined) answer = reader.settleAddress(asking.reading, places ?? [], known);
     // Asked and not answered yet: what is already sure, and what was found so far.
-    else if (before || asking.reading.governorate) answer = reader.settleAddress(asking.reading, before ?? [], known);
-  } else if (typed && picked) {
-    answer = { state: "found", governorate: picked.code, governorateName: resolveGovernorate(picked.code)?.name ?? "", place: null, landmark: null };
+    else if (before || known || asking.reading.governorate) answer = reader.settleAddress(asking.reading, before ?? [], known);
+  } else if (typed) {
+    // Not read, or not yet: only what somebody chose.
+    const sure = picked?.code ?? (reader === "failed" ? remembered : known);
+    if (sure) answer = { state: "found", governorate: sure, governorateName: resolveGovernorate(sure)?.name ?? "", place: null, landmark: null };
   }
 
+  const unread = typed && !remembered && !reader;
   useEffect(() => {
-    if (typed && !reader) void load();
-  }, [typed, reader, load]);
+    if (unread) void load();
+  }, [unread, load]);
 
   const unanswered = query !== null && places === undefined;
   useEffect(() => {
@@ -208,7 +218,9 @@ export function useAddressFinder({ text, governorate, setGovernorate }: {
 
   return {
     shown,
+    asks: shown.state === "ask" || shown.state === "list",
     wake: () => {
+      setAwake(true);
       if (!reader || reader === "failed") void load();
     },
     leave: () => {
@@ -218,18 +230,29 @@ export function useAddressFinder({ text, governorate, setGovernorate }: {
       if (query !== null && !places) void ask(query, where);
     },
     pick: (code) => {
-      setPicked({ code, said: asking?.said ?? null });
+      setPicked({ code, text });
       setPut(code);
       setGovernorate(code);
     },
     settle: async () => {
+      if (remembered) return { governorate: remembered, tellsMore: true };
       setLeft(true);
       const loaded = await load();
       if (!loaded) return { governorate: resolveGovernorate(governorate)?.code ?? "", tellsMore: typed };
       const now = askingOf(loaded, text, picked);
-      const found = now.query === null ? [] : (answers[now.query] ?? (await ask(now.query, now.reading.where)) ?? []);
-      const sure = loaded.settleAddress(now.reading, found, known);
-      return { governorate: sure.state === "found" ? sure.governorate : "", tellsMore: now.reading.tellsMore };
+      let sure = now.reading.governorate;
+      // Written or picked, no place changes it: the order does not wait for the list.
+      if (!sure) {
+        const found = now.query === null ? [] : (answers[now.query] ?? (await ask(now.query, now.reading.where)) ?? []);
+        const answered = loaded.settleAddress(now.reading, found, known);
+        if (answered.state === "found") sure = answered.governorate;
+      }
+      if (sure && sure !== governorate) {
+        // At once: the button's total counts this delivery while the order is on its way.
+        setPut(sure);
+        setGovernorate(sure);
+      }
+      return { governorate: sure ?? "", tellsMore: now.reading.tellsMore };
     },
   };
 }
