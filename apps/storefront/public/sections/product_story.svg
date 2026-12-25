@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200" role="img" aria-label="Product story section preview">
+  <rect x="0" y="0" width="320" height="200" rx="0" fill="#fff"/>
+  <rect x="196" y="24" width="100" height="14" rx="5" fill="#10214d"/>
+  <rect x="80" y="48" width="216" height="7" rx="3" fill="#a9b3c9"/>
+  <rect x="120" y="62" width="176" height="7" rx="3" fill="#a9b3c9"/>
+  <rect x="24" y="92" width="130" height="78" rx="12" fill="#eaf3fb"/>
+  <rect x="166" y="92" width="130" height="78" rx="12" fill="#eaf3fb"/>
+  <rect x="72" y="112" width="66" height="10" rx="4" fill="#10214d"/>
+  <rect x="214" y="112" width="66" height="10" rx="4" fill="#10214d"/>
+  <rect x="92" y="130" width="46" height="6" rx="3" fill="#8d9ab8"/>
+  <rect x="234" y="130" width="46" height="6" rx="3" fill="#8d9ab8"/>
+</svg>
