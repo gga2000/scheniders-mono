@@ -184,6 +184,14 @@ BEGIN
     PERFORM pg_temp.eq('kept half', k.price, 25000::numeric);
     PERFORM pg_temp.eq('kept discount', k.discount_amount, 5000::numeric);
     PERFORM pg_temp.eq('returned half', (r->>'price')::numeric, 25000::numeric);
+    -- Two shirts can never become three.
+    INSERT INTO orders (tenant_id, order_id, status, items, price, discount_amount) VALUES (t, 'S0', 'delivered', jsonb_build_array(two), 60000, 0) RETURNING id INTO o;
+    BEGIN
+        PERFORM split_order_atomic(o, jsonb_build_array(one), jsonb_build_array(two), t);
+        RAISE EXCEPTION 'two shirts were split into three';
+    EXCEPTION WHEN sqlstate '22023' THEN
+        PERFORM pg_temp.eq('refused for its pieces', SQLERRM LIKE 'Kept and returned items do not match%', true);
+    END;
 
     INSERT INTO orders (tenant_id, order_id, status, items, price, discount_amount) VALUES (t, 'S2', 'delivered', jsonb_build_array(two), 57000, 3000) RETURNING id INTO o;
     r := split_order_atomic(o, jsonb_build_array(one), jsonb_build_array(one), t);

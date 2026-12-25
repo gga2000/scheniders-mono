@@ -1,4 +1,4 @@
--- Behaviour of iraq_find_address (20261225101000): the place an address names,
+-- Behaviour of iraq_find_address (20261225120000): the place an address names,
 -- with its governorate given or not. A failed check raises, and the suite
 -- fails.
 CREATE FUNCTION public.place(p_gov text, p_district text, VARIADIC p_names text[]) RETURNS void LANGUAGE plpgsql AS $$

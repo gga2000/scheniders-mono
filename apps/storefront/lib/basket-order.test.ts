@@ -10,6 +10,7 @@ vi.mock("./queries", () => ({ getProductImages: vi.fn() }));
 vi.mock("./checkout-bot-check", () => ({ checkoutIsBot: async () => M.bot }));
 vi.mock("./draft-view", () => ({ isDraftViewRequest: async () => M.draftView }));
 vi.mock("./order-confirmation-queue", () => ({ queueTeamAlert: M.queueTeamAlert }));
+vi.mock("./price-tests", () => ({ currentVisitorKey: async () => "this-visit" }));
 
 import { readBasketLink } from "./basket-link";
 import { basketOrderRequestSchema, placeBasketOrder, type BasketOrderRequest } from "./basket-order";
@@ -90,7 +91,9 @@ describe("placeBasketOrder", () => {
     expect(M.queueTeamAlert).toHaveBeenCalledWith(ORDER_ID);
     const before = shop.rpcCalls.length;
     await flushAfter();
-    expect(shop.rpcCalls.slice(before).map((c) => c.fn)).toEqual(["consume_rate_limit"]);
+    const after = shop.rpcCalls.slice(before);
+    expect(after.map((c) => c.fn).sort()).toEqual(["consume_rate_limit", "drop_visit_carts"]);
+    expect(after.find((c) => c.fn === "drop_visit_carts")?.args).toEqual({ _tenant_id: TENANT, _visitor_key: "this-visit", _keep_phone: ZAINAB.phone });
     expect(shop.tables.abandoned_carts[0].recovered_at).toEqual(expect.any(String));
   });
 

@@ -322,6 +322,8 @@ describe("telegram webhook: deactivated profiles (F-087)", () => {
         await POST(update("1"));
         expect(state.createOrder).toHaveBeenCalledTimes(1);
         expect(state.createOrder.mock.calls[0][1]).toBe(TENANT);
+        // The same photo answered twice is the same order.
+        expect(state.createOrder.mock.calls[0][0].idempotency_key).toMatch(/^telegram:.+/);
     });
 });
 

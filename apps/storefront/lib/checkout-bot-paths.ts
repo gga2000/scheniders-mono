@@ -1,11 +1,14 @@
+/** The routes the store's order pages post to, and wake with a GET when the shopper starts (warmOrderRoute). */
+export const ORDER_ROUTES = ["/api/checkout/orders", "/api/basket/order"] as const;
+
 /**
  * Paths whose POSTs carry a Vercel BotID token. The browser path is what
- * counts: v2 stores post to /api/checkout/orders, legacy checkout pages call
- * the submitCheckout server action on their own URL (custom domain or
- * /s/<tenant>/checkout). Booking stores post to /api/booking, a basket the
- * team sent to /api/basket/order.
+ * counts: v2 stores post to /api/checkout/orders and a basket the team sent to
+ * /api/basket/order, legacy checkout pages call the submitCheckout server
+ * action on their own URL (custom domain or /s/<tenant>/checkout). Booking
+ * stores post to /api/booking.
  */
-export const CHECKOUT_BOT_PROTECTED_PATHS = ["/api/checkout/orders", "/api/basket/order", "/api/booking", "/checkout", "/s/*/checkout"] as const;
+export const CHECKOUT_BOT_PROTECTED_PATHS = [...ORDER_ROUTES, "/api/booking", "/checkout", "/s/*/checkout"] as const;
 
 /**
  * First path segment of BotID's same-origin challenge and proxy routes, which

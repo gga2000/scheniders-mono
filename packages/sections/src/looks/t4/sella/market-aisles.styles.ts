@@ -1,3 +1,5 @@
+import { titleSize } from "../shell/title-size";
+
 // On a phone a room's photo fades into the room's own colour at its foot, so
 // the colour is one piece. On a computer one wide photo is the whole room:
 // its goods on the far side, the name and the products on its empty wall. A
@@ -10,7 +12,7 @@ export const AISLES_CSS = `
 .t4ai-photo img{object-position:50% 100%}
 .t4ai-photo .t4ai-wide{display:none}
 .t4ai-name{position:absolute;inset-inline:0;top:0;display:flex;flex-direction:column;align-items:flex-start;padding:5.75rem 1.25rem 0}
-.t4ai-name h2{font-family:var(--bk-font-display);font-weight:900;font-size:clamp(3.1rem,14.5vw,5.5rem);line-height:1.12;text-wrap:balance}
+.t4ai-name h2{font-family:var(--bk-font-display);font-weight:900;font-size:${titleSize("clamp(3.1rem,14.5vw,5.5rem)", "89vw", 3)};line-height:1.12;text-wrap:balance}
 .t4ai-name span{display:inline-flex;align-items:center;gap:.35rem;min-height:2.75rem;font-weight:600;font-size:1.0625rem}
 .t4ai-row{position:relative;display:flex;gap:.75rem;overflow-x:auto;scroll-snap-type:x proximity;scroll-padding-inline:1.25rem;padding-inline:1.25rem;scrollbar-width:none}
 .t4ai-row::-webkit-scrollbar{display:none}
@@ -29,7 +31,7 @@ export const AISLES_CSS = `
 .t4ai-full{grid-template-columns:.9fr 1.1fr}
 .t4ai-goods{--edge:max(2.5rem,calc((100vw - 84rem)/2));position:relative;min-width:0;padding:6.5rem 0 3rem;padding-inline-start:var(--edge)}
 .t4ai-name{position:static;padding:0}
-.t4ai-name h2{font-size:clamp(4rem,7vw,8rem);line-height:1.1}
+.t4ai-name h2{font-size:${titleSize("clamp(4rem,7vw,8rem)", "42vw", 3)};line-height:1.1}
 .t4ai-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.25rem;margin-top:1.75rem;padding:0;overflow:visible}
 .t4ai-row>*{max-width:none}
 .t4ai-row>:nth-child(n+4){display:none}

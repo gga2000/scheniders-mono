@@ -1,4 +1,4 @@
--- Fixture for basket-links.test.sql: only what 20261225101500 reads, shaped
+-- Fixture for basket-links.test.sql: only what 20261225120500 reads, shaped
 -- like live (25 Dec 2026).
 -- NEVER run this against Supabase: run.sh loads it into a throwaway database.
 CREATE SCHEMA auth;

@@ -10,6 +10,7 @@ import { useLanguage } from "@/components/providers/language-provider";
 import { ChatAvatar } from "./chat-avatar";
 import { ChatEmptyState } from "./chat-empty-state";
 import type { ChatSearchResult } from "@/types/chat";
+import { ReadFailed } from "@/components/ui/read-failed";
 
 /** Render a snippet that contains «highlighted» and »non-highlighted« segments.
  *  The delimiters «  and » are literal text from ts_headline — never HTML —
@@ -103,12 +104,13 @@ export function SearchPanel({ onClose }: { onClose: () => void }) {
         inputRef.current?.focus();
     }, []);
 
-    const { data: results, isFetching } = useMessageSearch(debouncedQuery);
+    const { data: results, isFetching, isError, refetch } = useMessageSearch(debouncedQuery);
 
     const isEmpty = inputValue.trim().length < 2;
     const showSkeleton = !isEmpty && isFetching;
-    const showNoResults = !isEmpty && !isFetching && (results?.length ?? 0) === 0;
-    const showResults = !isEmpty && !isFetching && (results?.length ?? 0) > 0;
+    const showFailed = !isEmpty && !isFetching && isError;
+    const showNoResults = !isEmpty && !isFetching && !isError && (results?.length ?? 0) === 0;
+    const showResults = !isEmpty && !isFetching && !isError && (results?.length ?? 0) > 0;
 
     return (
         <div className="flex min-h-0 flex-1 flex-col">
@@ -143,6 +145,8 @@ export function SearchPanel({ onClose }: { onClose: () => void }) {
                         ))}
                     </div>
                 )}
+
+                {showFailed && <ReadFailed onRetry={() => void refetch()} />}
 
                 {showNoResults && (
                     <ChatEmptyState

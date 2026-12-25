@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useLayoutEffect, useRef } from "react";
 import { useOrdersContext } from "@/components/providers/orders-provider";
 import { useOrderStore } from "@/store/use-order-store";
 import { useAuth } from "@/components/auth/auth-provider";
@@ -11,10 +11,10 @@ import type { Order } from "@/lib/supabase";
 import { getStatusLabel } from "@/lib/utils";
 import { reportOrderError } from "@/lib/order-telemetry";
 import { restoreDeletedOrders } from "@/app/actions/deleted-orders";
-import { canShipWithoutSelection, partitionByShipDay } from "@/lib/order-bulk-scope";
+import { canShipWithoutSelection, changedSince, partitionByShipDay, statusesOf } from "@/lib/order-bulk-scope";
 import { formatBulkProgress } from "@/lib/order-bulk-batches";
 import { formatScheduledDate } from "@/lib/order-format-utils";
-import { summarizeBulkFailures } from "@/lib/order-bulk-result";
+import { formatFailedOrderList, summarizeBulkFailures } from "@/lib/order-bulk-result";
 import type { BulkStatusResult } from "@/hooks/use-order-crud";
 import { downloadShippingSheet } from "@/lib/export-utils";
 import { fetchCourierRows } from "@/lib/shipping/fetch-courier-rows";
@@ -64,6 +64,29 @@ export function useOrderBulkOperations() {
     // Re-entry is checked against a ref, not the state: a retry button on a
     // toast keeps the closure it was created with, where the state is stale.
     const bulkRunningRef = useRef(false);
+    // The same goes for the orders a retry compares with.
+    const ordersRef = useRef(orders);
+    useLayoutEffect(() => {
+        ordersRef.current = orders;
+    });
+
+    /**
+     * What each order's status was when it was ticked. A tick means "this order
+     * as I see it": once its status changes (a colleague cancels it, or it is
+     * answered from its own card) it can leave the list while the tick stays,
+     * and the next bulk action would change an order nobody is looking at.
+     */
+    const tickedAs = useRef(new Map<string, Order["status"]>());
+
+    const sayChanged = (changed: readonly Order[]) => {
+        const list = changed.map((o) => ({ id: o.id, order_id: `${o.order_id} (${getStatusLabel(o.status)})` }));
+        toast({
+            title: t("bulkFail.unticked", { count: changed.length }),
+            description: t("bulkFail.untickedBody", { list: formatFailedOrderList(list.map((o) => o.id), list) }),
+            variant: "warning",
+            duration: 12000,
+        });
+    };
 
     /**
      * Run a bulk status change as background work.
@@ -80,11 +103,17 @@ export function useOrderBulkOperations() {
      * already passed.
      */
     const runBulkStatus = async (
-        ids: string[],
+        asked: string[],
         status: Order["status"],
         onSettled?: (result: BulkStatusResult) => void,
+        /** The statuses the merchant decided on; a later try leaves out orders that changed since. */
+        seenAs: ReadonlyMap<string, Order["status"]> = statusesOf(ordersRef.current, asked),
     ): Promise<BulkStatusResult | undefined> => {
-        if (bulkRunningRef.current || ids.length === 0) return undefined;
+        if (bulkRunningRef.current) return undefined;
+        const changed = changedSince(ordersRef.current, asked, seenAs);
+        if (changed.length > 0) sayChanged(changed);
+        const ids = asked.filter((id) => !changed.some((o) => o.id === id));
+        if (ids.length === 0) return undefined;
         bulkRunningRef.current = true;
         setIsBulkProcessing(true);
         const toastId = toast.loading(
@@ -119,7 +148,7 @@ export function useOrderBulkOperations() {
                     action: summary.retryableIds.length > 0
                         ? {
                             label: t("orders.bulk.retry").replace("{count}", String(summary.retryableIds.length)),
-                            onClick: () => { void runBulkStatus(summary.retryableIds, status, onSettled); },
+                            onClick: () => { void runBulkStatus(summary.retryableIds, status, onSettled, seenAs); },
                         }
                         : undefined,
                 });
@@ -137,11 +166,14 @@ export function useOrderBulkOperations() {
     };
 
     /**
-     * Selection after a run: the orders that did not change stay selected (so
-     * the bulk bar can retry them too), plus any the caller held back.
+     * Selection after a run: what is done is unticked. The orders that did not
+     * change stay (so the bulk bar can retry them too), and so do any held back
+     * or ticked while it ran.
      */
-    const keepSelected = (heldBack: readonly string[] = []) => (result: BulkStatusResult) => {
-        setSelectedOrders(new Set([...heldBack, ...result.failures.map(f => f.id)]));
+    const untickDone = (result: BulkStatusResult) => {
+        const left = new Set(useOrderStore.getState().selectedOrders);
+        for (const id of [...result.succeededIds, ...result.unchangedIds]) left.delete(id);
+        setSelectedOrders(left);
     };
 
     // Reschedule dialog: the dialog picks the day and the orders that may move.
@@ -200,7 +232,7 @@ export function useOrderBulkOperations() {
                         : undefined,
                 });
             }
-            keepSelected(skipped)(result);
+            untickDone(result);
             return result;
         } catch (error) {
             dismissToast(toastId);
@@ -220,7 +252,7 @@ export function useOrderBulkOperations() {
      * duplication and makes the message follow the status it actually applied.
      */
     const makeBulkStatusHandler = (status: Order["status"]) => async () => {
-        await runBulkStatus(Array.from(selectedOrders), status, keepSelected());
+        await runBulkStatus(Array.from(selectedOrders), status, untickDone);
     };
 
     const handleBulkConfirm = makeBulkStatusHandler("confirmed");
@@ -290,6 +322,28 @@ export function useOrderBulkOperations() {
         }
         return () => clearTimeout(timer);
     }, [deleteConfirmOpen, deleteCountdown]);
+
+    useEffect(() => {
+        const seen = tickedAs.current;
+        for (const id of [...seen.keys()]) if (!selectedOrders.has(id)) seen.delete(id);
+        for (const [id, status] of statusesOf(orders, selectedOrders)) if (!seen.has(id)) seen.set(id, status);
+        // A running action moves the statuses itself, and unticks what it did.
+        if (bulkRunningRef.current) return;
+        const changed = changedSince(orders, selectedOrders, seen);
+        if (changed.length === 0) return;
+        const left = new Set(selectedOrders);
+        for (const { id } of changed) left.delete(id);
+        setSelectedOrders(left);
+        sayChanged(changed);
+        // With nothing ticked the courier file means "the whole list": never
+        // let an open question turn into that one.
+        if (left.size === 0) {
+            setShipConfirmOpen(false);
+            setDeleteConfirmOpen(false);
+            setRescheduleOpen(false);
+        }
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- sayChanged only reads the language
+    }, [orders, selectedOrders, isBulkProcessing, setSelectedOrders]);
 
     const handleBulkDelete = async () => {
         setDeleteCountdown(5);
@@ -387,7 +441,7 @@ export function useOrderBulkOperations() {
         );
         if (ids.length === 0) return;
         // Leave the held-back orders selected so the merchant sees which they were.
-        await runBulkStatus(ids, "in_transit", keepSelected([...heldBack]));
+        await runBulkStatus(ids, "in_transit", untickDone);
     };
     const handleBulkCompleted = makeBulkStatusHandler("completed");
     const handleBulkNoResponse = makeBulkStatusHandler("no_response");
@@ -573,7 +627,7 @@ export function useOrderBulkOperations() {
         const courier = pendingTransitCourier;
         if (ids.length === 0) return;
 
-        const moved = await runBulkStatus(ids, "in_transit");
+        const moved = await runBulkStatus(ids, "in_transit", undefined, new Map(previousStatuses.map((o) => [o.id, o.status])));
         if (!moved) return;
         // Orders sent out again were in transit already: they did not move, but the courier is new.
         await markCourier(moved.unchangedIds, courier);

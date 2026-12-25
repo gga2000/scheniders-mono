@@ -1,15 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createSupabaseServiceClient } from "@/lib/supabase-server";
 import { requireRequestCaller } from "@/lib/auth/require-request-caller";
-import { iraqMobileE164, STAFF_ALERT_SETTINGS_KEY, type StaffNumberEntry, type StaffAlertSettings } from "@/lib/staff-alerts";
+import { getStaffAlertSettings, iraqMobileE164, STAFF_ALERT_SETTINGS_KEY, type StaffNumberEntry, type StaffAlertSettings } from "@/lib/staff-alerts";
 import { withFailureReport } from "@/lib/job-monitor";
 import { planLockedBody, shopHasFeature } from "@/lib/plan-gate";
 
 export const dynamic = "force-dynamic";
-
-function getDefault(): StaffAlertSettings {
-    return { enabled: false, numbers: [] };
-}
 
 /**
  * Any active member may read the list; only a store admin may change it. The
@@ -37,22 +33,6 @@ async function planRefusal(tenantId: string): Promise<NextResponse | null> {
     return plan.allowed ? null : NextResponse.json(planLockedBody("bots.staff"), { status: 403 });
 }
 
-async function readSettings(tenantId: string): Promise<StaffAlertSettings> {
-    const supabase = createSupabaseServiceClient();
-    const { data } = await supabase
-        .from("app_settings")
-        .select("value")
-        .eq("key", STAFF_ALERT_SETTINGS_KEY)
-        .eq("tenant_id", tenantId)
-        .maybeSingle();
-
-    const raw = data?.value as Partial<StaffAlertSettings> | undefined;
-    return {
-        enabled: raw?.enabled === true,
-        numbers: Array.isArray(raw?.numbers) ? (raw!.numbers as StaffNumberEntry[]) : [],
-    };
-}
-
 async function writeSettings(tenantId: string, value: StaffAlertSettings) {
     const supabase = createSupabaseServiceClient();
     const { error } = await supabase
@@ -70,9 +50,11 @@ async function handleGET(request: NextRequest) {
     const r = await resolveTenant(request, "member");
     if ("error" in r) return r.error;
     try {
-        return NextResponse.json(await readSettings(r.tenantId));
-    } catch {
-        return NextResponse.json(getDefault());
+        return NextResponse.json(await getStaffAlertSettings(r.tenantId));
+    } catch (err) {
+        // Never an empty list: it would read as "alerts are off".
+        console.error("[staff-alert] settings could not be read:", err);
+        return NextResponse.json({ error: "Failed to read the staff alerts" }, { status: 500 });
     }
 }
 
@@ -87,7 +69,7 @@ async function handlePUT(request: NextRequest) {
             const refused = await planRefusal(r.tenantId);
             if (refused) return refused;
         }
-        const next = await readSettings(r.tenantId);
+        const next = await getStaffAlertSettings(r.tenantId);
 
         if (typeof body.enabled === "boolean") next.enabled = body.enabled;
 
@@ -134,7 +116,7 @@ async function handlePOST(request: NextRequest) {
         const norm = iraqMobileE164(phone);
         if (!norm) return NextResponse.json({ error: `Invalid Iraqi phone: ${phone}` }, { status: 400 });
 
-        const current = await readSettings(r.tenantId);
+        const current = await getStaffAlertSettings(r.tenantId);
         if (current.numbers.some((n) => iraqMobileE164(n.phone) === norm)) {
             return NextResponse.json(current);
         }
@@ -162,7 +144,7 @@ async function handleDELETE(request: NextRequest) {
         const norm = iraqMobileE164(phone);
         if (!norm) return NextResponse.json({ error: "Invalid phone" }, { status: 400 });
 
-        const current = await readSettings(r.tenantId);
+        const current = await getStaffAlertSettings(r.tenantId);
         current.numbers = current.numbers.filter((n) => iraqMobileE164(n.phone) !== norm);
         await writeSettings(r.tenantId, current);
         return NextResponse.json(current);

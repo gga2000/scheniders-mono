@@ -7,7 +7,7 @@
 // the row, the actions and the meta line; this owns the words about the order.
 
 import { ThumbImg } from "@scheniders/ui/thumb-img";
-import { ArrowRight, Gift, Pencil, Plus, RefreshCw, Truck } from "lucide-react";
+import { ArrowRight, Gift, Pencil, Plus, RefreshCw, ShoppingCart, Truck } from "lucide-react";
 import type { ReactNode } from "react";
 import type { FeedNotification, FeedOrder } from "@/hooks/use-notification-feed";
 import { useLanguage } from "@/components/providers/language-provider";
@@ -33,7 +33,7 @@ const isPrimeLine = (type: string): type is PrimeLineType => type in PRIME_LINES
 
 /** Lines that are about one order and read as one: who, what happened, what is in it. */
 const ORDER_LINE_TYPES: ReadonlySet<string> = new Set([
-    "order.created", "order.status_changed", "order.updated", ...Object.keys(PRIME_LINES),
+    "order.created", "order.lead", "order.status_changed", "order.updated", ...Object.keys(PRIME_LINES),
 ]);
 
 /** The line is about one order the reader may see (the feed only sends the order to those who can). */
@@ -54,6 +54,7 @@ const payloadText = (n: FeedNotification, key: string): string | null => {
 function badgeFor(n: FeedNotification): { icon: ReactNode; bg: string } {
     if (n.type.startsWith("prime.")) return { icon: <Truck />, bg: "bg-[#315EA8]" };
     if (n.type === "order.created") return { icon: <Plus />, bg: "bg-emerald-500" };
+    if (n.type === "order.lead") return { icon: <ShoppingCart />, bg: "bg-gray-500" };
     if (n.type === "order.status_changed") return { icon: <RefreshCw />, bg: "bg-amber-500" };
     if (n.order?.edit && offerAddOn(n.order.edit)) return { icon: <Gift />, bg: "bg-amber-600" };
     return { icon: <Pencil />, bg: "bg-blue-500" };
@@ -264,6 +265,7 @@ export function OrderWho({ n, order, className }: { n: FeedNotification; order: 
 
 /** The body of an order line: who, what happened, what is in it. */
 export function OrderLineBody({ n }: { n: FeedNotification & { order: FeedOrder } }) {
+    const { t } = useLanguage();
     const order = n.order;
     const from = payloadText(n, "old_status");
     const to = payloadText(n, "new_status");
@@ -273,6 +275,7 @@ export function OrderLineBody({ n }: { n: FeedNotification & { order: FeedOrder 
             {n.type === "order.status_changed" && from && to && (
                 <StatusMove from={from} to={to} now={order.status} />
             )}
+            {n.type === "order.lead" && <p className="text-xs font-semibold text-muted-foreground">{t("notifications.lead")}</p>}
             {n.type === "order.updated" && <EditSummary order={order} />}
             {isPrimeLine(n.type) && <PrimeSummary n={n as FeedNotification & { type: PrimeLineType }} order={order} />}
             {n.type !== "order.updated" && <OrderContents order={order} />}

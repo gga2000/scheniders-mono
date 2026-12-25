@@ -2,7 +2,8 @@
 
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase";
-import type { Category, CategoryStatus } from "@/types/product";
+import type { Category } from "@/types/product";
+import { categoryListKey, readCategories, type CategoriesFilters } from "@/lib/products/list-read";
 import { useAuth } from "@/components/auth/auth-provider";
 import { CACHE_PRESETS } from "@/lib/query-config";
 import { ProductWriteDeniedError } from "@/lib/repositories/product-repository";
@@ -10,40 +11,14 @@ import { ProductWriteDeniedError } from "@/lib/repositories/product-repository";
 export const categoryKeys = {
     all: ["categories"] as const,
     lists: () => [...categoryKeys.all, "list"] as const,
-    list: (filters: CategoriesFilters) =>
-        [...categoryKeys.lists(), filters] as const,
 };
-
-export interface CategoriesFilters {
-    includeArchived?: boolean;
-    statuses?: CategoryStatus[];
-}
-
-async function fetchCategories(tenantId: string, filters: CategoriesFilters = {}): Promise<Category[]> {
-    let query = supabase
-        .from("categories")
-        .select("*")
-        .eq("tenant_id", tenantId)
-        .order("display_order", { ascending: true })
-        .order("name", { ascending: true });
-
-    if (filters.statuses && filters.statuses.length > 0) {
-        query = query.in("status", filters.statuses);
-    } else if (!filters.includeArchived) {
-        query = query.neq("status", "archived");
-    }
-
-    const { data, error } = await query;
-    if (error) throw error;
-    return (data || []) as unknown as Category[];
-}
 
 export function useCategoriesQuery(filters: CategoriesFilters = {}) {
     const { session, clientReady, tenantId } = useAuth();
 
     return useQuery({
-        queryKey: [...categoryKeys.list(filters), tenantId] as const,
-        queryFn: () => (tenantId ? fetchCategories(tenantId, filters) : Promise.resolve([])),
+        queryKey: categoryListKey(filters, tenantId),
+        queryFn: () => (tenantId ? readCategories(supabase, tenantId, filters) : Promise.resolve([])),
         enabled: !!session && clientReady && !!tenantId,
         staleTime: CACHE_PRESETS.STANDARD.staleTime * 2,
         gcTime: CACHE_PRESETS.STANDARD.gcTime * 2,

@@ -30,6 +30,7 @@ import { isDraftViewRequest } from "./draft-view";
 import { governorateCodeSchema } from "./governorate-code";
 import { queueTeamAlert } from "./order-confirmation-queue";
 import { DUPLICATE_ORDER_WINDOW_MINUTES, recordStoppedRepeat } from "./order-duplicate-guard";
+import { currentVisitorKey } from "./price-tests";
 import { consumeRateLimit } from "./rate-limit";
 import { BILLING_PAUSED_HINT, billingPausedMessage, orderPauseMessage, tenantOrderBlock, type TenantOrderGateRow } from "./tenant-order-gate";
 import { isTransientDbError } from "./transient-db-error";
@@ -131,10 +132,11 @@ export async function placeBasketOrder(body: BasketOrderRequest, requestHeaders:
     return { kind: "refused", error: "معلومات الطلب مو صحيحة. راجعها وجرّب مرة ثانية." };
   }
 
-  const [retryAfterSeconds, riskRead, draftView] = await Promise.all([
+  const [retryAfterSeconds, riskRead, draftView, visitorKey] = await Promise.all([
     checkoutRateLimited(requestHeaders, tenantId, phone),
     svc.rpc("cod_risk_signals", { _tenant_id: tenantId, _phone: phone, _address: address }),
     isDraftViewRequest(tenantId),
+    currentVisitorKey(),
   ]);
   if (retryAfterSeconds !== null) return { kind: "refused", error: BUSY, retryAfterSeconds };
   // As in the checkout, a failed look at the risk is no signal and never a refused order.
@@ -195,7 +197,7 @@ export async function placeBasketOrder(body: BasketOrderRequest, requestHeaders:
   after(() => countPlacedOrder(tenantId, phone));
   if (!isTest) {
     queueTeamAlert(made.id);
-    after(() => markCartRecovered(svc, { tenantId, phone, orderId: made.id }));
+    after(() => markCartRecovered(svc, { tenantId, phone, visitorKey, orderId: made.id }));
   }
   return {
     kind: "placed",

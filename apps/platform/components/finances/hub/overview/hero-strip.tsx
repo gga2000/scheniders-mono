@@ -81,7 +81,7 @@ export function HeroStrip({ data, onTheRoad, onTileClick, activeTile }: HeroStri
             prevValue: data.prev_cash_realized,
             series: deliveredSeries,
             Icon: Landmark,
-            accent: "cyan",
+            accent: "emerald",
         },
         {
             id: "cash_float",
@@ -91,7 +91,7 @@ export function HeroStrip({ data, onTheRoad, onTileClick, activeTile }: HeroStri
             prevValue: 0,
             series: [],
             Icon: Truck,
-            accent: "amber",
+            accent: "slate",
             inverseDelta: false,
         },
         {
@@ -102,7 +102,7 @@ export function HeroStrip({ data, onTheRoad, onTileClick, activeTile }: HeroStri
             prevValue: data.prev_aov,
             series: ordersSeries,
             Icon: HandCoins,
-            accent: "violet",
+            accent: "slate",
         },
         {
             id: "delivery_rate",
@@ -131,7 +131,7 @@ export function HeroStrip({ data, onTheRoad, onTileClick, activeTile }: HeroStri
             variants={container}
             initial="hidden"
             animate="show"
-            className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3"
+            className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3"
         >
             {tiles.map((tile) => {
                 const delta = tile.value !== null && tile.prevValue > 0 ? ((tile.value - tile.prevValue) / tile.prevValue) * 100 : null;
@@ -164,14 +164,13 @@ export function HeroStrip({ data, onTheRoad, onTileClick, activeTile }: HeroStri
                         </div>
                         <div className={cn("mt-1 flex items-baseline", tile.suffix === "%" ? "gap-0.5" : "gap-1")}>
                             {tile.value === null ? (
-                                <span className="text-[22px] leading-none text-muted">—</span>
+                                <span className="text-[20px] leading-none text-muted">—</span>
                             ) : (
                                 <FinanceValue
                                     value={tile.value}
                                     currency={tile.currency ?? "IQD"}
-                                    abbreviate
                                     decimals={tile.decimals}
-                                    className="text-[22px] leading-none text-foreground"
+                                    className="text-[20px] leading-none text-foreground"
                                 />
                             )}
                             {tile.value !== null && tile.suffix && (
@@ -205,7 +204,7 @@ export function netSublabel(
 ): string {
     if (data.delivered_revenue <= 0) return t("finances.hero.netNone");
     if (data.net_profit < 0 && data.cash_float > 0) {
-        const { body } = formatFinance(data.cash_float, { abbreviate: true });
+        const { body } = formatFinance(data.cash_float);
         return t("finances.hero.netPending", { amount: `${body} IQD` });
     }
     return t("finances.hero.netMargin", { pct: data.margin_pct.toFixed(1) });
@@ -215,9 +214,6 @@ function accentToBg(a: string): string {
     switch (a) {
         case "emerald": return "bg-emerald-500/10";
         case "rose": return "bg-rose-500/10";
-        case "amber": return "bg-amber-500/10";
-        case "violet": return "bg-violet-500/10";
-        case "cyan": return "bg-cyan-500/10";
         default: return "bg-slate-500/10";
     }
 }
@@ -225,9 +221,6 @@ function accentToText(a: string): string {
     switch (a) {
         case "emerald": return "text-emerald-600 dark:text-emerald-400";
         case "rose": return "text-rose-600 dark:text-rose-400";
-        case "amber": return "text-amber-600 dark:text-amber-400";
-        case "violet": return "text-violet-600 dark:text-violet-400";
-        case "cyan": return "text-cyan-600 dark:text-cyan-400";
         default: return "text-slate-600 dark:text-slate-400";
     }
 }
@@ -235,9 +228,6 @@ function accentToFill(a: string): string {
     switch (a) {
         case "emerald": return "rgba(16,185,129,0.14)";
         case "rose": return "rgba(244,63,94,0.14)";
-        case "amber": return "rgba(245,158,11,0.14)";
-        case "violet": return "rgba(139,92,246,0.14)";
-        case "cyan": return "rgba(6,182,212,0.14)";
         default: return "rgba(100,116,139,0.12)";
     }
 }

@@ -14,6 +14,7 @@ import { ATTRIBUTE_DEFS_UPSERT, attributeTemplatesFor, BUSINESS_TYPE_IDS, mergeA
 import { withFailureReport } from "@/lib/job-monitor";
 import { normalizeIraqiMobile, SHOP_NAME_MAX } from '@scheniders/shared';
 import { env } from '@/lib/env';
+import { TERMS_VERSION } from '@/lib/legal-contact';
 import { FIRST_TOUCH_COOKIE, readFirstTouchCookie, signupDoor } from '@scheniders/shared/signup-door';
 import { buildStorefrontUrl } from '@/lib/storefront-url';
 import { linkSignupProof, loadSignupWhatsApp, releaseSignupProof, sendSignupWelcome, spendSignupProof } from '@/lib/signup-phone-code';
@@ -87,6 +88,11 @@ const signupSchema = z.object({
      * (Fermi B11). Needed while the console's code switch is on.
      */
     phone_proof: z.uuid().optional(),
+    /**
+     * The terms the line under the button linked to. A page loaded before the
+     * line existed sends none, and that account is not marked as having agreed.
+     */
+    terms_version: z.string().max(20).optional(),
 });
 
 // Two sign-ups picking the same free slug at once: the loser's insert hits the
@@ -130,7 +136,7 @@ async function handlePOST(request: NextRequest) {
                 { status: 400 },
             );
         }
-        const { email, password, business_name, contact_phone: mobile, city, business_types, slug: chosenSlug, captcha_token, phone_proof } = parsed.data;
+        const { email, password, business_name, contact_phone: mobile, city, business_types, slug: chosenSlug, captcha_token, phone_proof, terms_version } = parsed.data;
 
         // This route creates the account with the service role, so Supabase's
         // own CAPTCHA never sees it: check the Turnstile token here first.
@@ -207,7 +213,11 @@ async function handlePOST(request: NextRequest) {
             email,
             password,
             email_confirm: false,
-            app_metadata: { signup_wait: waitTicket.hash },
+            app_metadata: {
+                signup_wait: waitTicket.hash,
+                // Only the server writes app_metadata, so an owner cannot change what they agreed to.
+                ...(terms_version === TERMS_VERSION && { terms: { version: TERMS_VERSION, accepted_at: new Date().toISOString() } }),
+            },
         });
 
         if (authError) {

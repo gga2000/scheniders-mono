@@ -40,6 +40,13 @@ export function isAutoExpense(expense: Pick<Expense, "source">): boolean {
     return expense.source != null && expense.source !== "";
 }
 
+/** The text key that says who wrote an automatic row. */
+export function autoExpenseTipKey(expense: Pick<Expense, "source">): string {
+    if (expense.source === "till") return "fin.exp.auto.till";
+    if (expense.source === PARTNER_PAYMENT_SOURCE) return "finances.expense.list.partnerTip";
+    return "finances.expense.list.autoTip";
+}
+
 // Category colors for charts
 export const expenseCategoryColors: Record<ExpenseCategory, string> = {
     product_cost: '#f59e0b',

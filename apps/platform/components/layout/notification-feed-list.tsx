@@ -9,7 +9,7 @@ import { ThumbImg } from "@scheniders/ui/thumb-img";
 import {
     Bell, Bot, Check, Clock, Plus, Package, RefreshCw,
     AtSign, X, Loader2, Layers, BellMinus, PackageX, Truck, Wallet, Star, Users,
-    TimerReset, ChevronDown, LifeBuoy, MessageSquareWarning,
+    TimerReset, ChevronDown, ShoppingCart, LifeBuoy, MessageSquareWarning,
 } from "lucide-react";
 import { useState } from "react";
 import { format, formatDistanceToNowStrict } from "date-fns";
@@ -147,6 +147,8 @@ export function NotificationFeedList({
                 return <TimerReset className="w-4 h-4 text-rose-500" />;
             case "order.status_changed":
                 return <RefreshCw className="w-4 h-4 text-amber-500" />;
+            case "order.lead":
+                return <ShoppingCart className="w-4 h-4 text-muted-foreground" />;
             case "order.created":
                 return <Plus className="w-4 h-4 text-emerald-500" />;
             case "order.updated":
@@ -169,7 +171,7 @@ export function NotificationFeedList({
     /** Who to name on the meta line: the shopper for their own add-on, the source for a new order. */
     const metaActor = (n: FeedNotification) => {
         if (isShopperEdit(n)) return t("notifications.actorStoreCustomer");
-        if (n.type === "order.created" && n.order) return orderSource(n);
+        if ((n.type === "order.created" || n.type === "order.lead") && n.order) return orderSource(n);
         return getActorName(n);
     };
 

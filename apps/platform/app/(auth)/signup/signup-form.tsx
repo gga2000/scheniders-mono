@@ -34,6 +34,7 @@ import {
     type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
+import { TERMS_VERSION } from "@/lib/legal-contact";
 import { useRouter } from "next/navigation";
 import { governorateLabel, IRAQ_GOVERNORATES, isValidIraqiMobile, normalizeIraqiMobile, resolveI18n, toLatinDigits } from "@scheniders/shared";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
@@ -164,6 +165,24 @@ function isConfirmedAnswer(body: unknown): boolean {
 const EMAIL_SHAPE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /** What is wrong with a field, right under it. */
+/** One line under the last button: pressing it agrees to the two pages, which open beside the form so nothing typed is lost. */
+function TermsLine({ dir }: { dir: "rtl" | "ltr" }) {
+    const { t, language } = useLanguage();
+    const hash = language === "ar" ? "#ar" : "";
+    const link = (href: string, label: string) => (
+        <a key={href} href={`${href}${hash}`} target="_blank" rel="noopener" className="font-semibold text-[#1E1E1E] underline underline-offset-4">
+            {label}
+        </a>
+    );
+    return (
+        <p dir={dir} data-testid="signup-terms" className="mt-3.5 text-center text-[13px] leading-relaxed text-[#1E1E1E]">
+            {t("signup.terms.line").split(/(\{terms\}|\{privacy\})/).map((part) =>
+                part === "{terms}" ? link("/legal/terms", t("signup.terms.terms")) : part === "{privacy}" ? link("/legal/privacy", t("signup.terms.privacy")) : part,
+            )}
+        </p>
+    );
+}
+
 function FieldError({ id, message, dir }: { id: string; message: string | null; dir: "rtl" | "ltr" }) {
     if (!message) return null;
     return (
@@ -621,6 +640,7 @@ export function SignupForm({ handover, draft, onShopReady }: {
                     city: city.trim() || undefined,
                     captcha_token: captcha.token,
                     phone_proof: phoneCode.on === true ? (phoneProof ?? undefined) : undefined,
+                    terms_version: TERMS_VERSION,
                 }),
             });
 
@@ -1126,6 +1146,7 @@ export function SignupForm({ handover, draft, onShopReady }: {
                                 </span>
                             )}
                         </button>
+                        {step === "account" && !fixing && <TermsLine dir={dir} />}
                         {fixing && (
                             <button
                                 type="button"

@@ -26,7 +26,7 @@ export function PageHeader({
             className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4"
         >
             <div className="flex items-center gap-3">
-                <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center shadow-lg shadow-emerald-500/25">
+                <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-[var(--ink)] dark:bg-white/10">
                     <Wallet className="w-5 h-5 text-white" />
                 </div>
                 <div>

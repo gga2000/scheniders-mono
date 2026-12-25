@@ -18,6 +18,7 @@ import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
 import { LookStyle } from "../shell/look-style";
 import { Photo } from "../shell/photo";
+import { Title } from "../shell/title";
 import { BOOK_WORLD_CSS } from "./book-world.styles";
 
 const schema = z.object({
@@ -54,7 +55,7 @@ function BookWorldRender({ props, ctx }: { props: Props; ctx: SectionRenderConte
     <section className={cn("t4bw", rtl && "[direction:rtl]")} data-latin={!rtl || undefined}>
       <LookStyle id="book-world" css={BOOK_WORLD_CSS} />
       <div className="t4bw-words">
-        <h1 data-i18n-field="heading_i18n">{resolveI18n(props.heading_i18n, locale)}</h1>
+        <Title as="h1" text={resolveI18n(props.heading_i18n, locale)} field="heading_i18n" />
         {sub && <p data-i18n-field="subheading_i18n">{sub}</p>}
       </div>
       <div className="t4bw-sky">

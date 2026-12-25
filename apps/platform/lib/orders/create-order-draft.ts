@@ -1,3 +1,4 @@
+import { OFFER_PLACEMENTS, type OfferPlacement } from "@scheniders/shared";
 import { z } from "zod";
 import { DeliverySlotSchema } from "@/lib/orders/delivery-slot";
 import { primeDistrictSchema } from "@/lib/prime/district";
@@ -52,10 +53,20 @@ const draftItemSchema = z.object({
     box_pieces: z.array(z.object({ product_id: z.string(), name: z.string() })).optional(),
     gift_wrap: z.boolean().optional(),
     gift_wrap_price: z.number().optional(),
+    offer: z
+        .object({
+            source: z.enum(["deal", "bump"]),
+            id: z.string(),
+            placement: z.enum(OFFER_PLACEMENTS as readonly [OfferPlacement, ...OfferPlacement[]]),
+            name: z.string().nullable().optional(),
+        })
+        .optional(),
+    added_after_order: z.string().optional(),
     note: z.string().optional(),
     unit: z.string().optional(),
     unit_step: z.number().optional(),
-}) satisfies z.ZodType<OrderItem>;
+    // Every key of a line is named here, or it is lost when the draft is opened again.
+} satisfies Record<keyof OrderItem, z.ZodType>) satisfies z.ZodType<OrderItem>;
 
 const draftFormSchema = z.object({
     customer_name: z.string(),

@@ -128,6 +128,9 @@ export async function POST(req: Request): Promise<NextResponse> {
 
     const parsed = checkoutOrderBodySchema.safeParse(body);
     if (!parsed.success) {
+      // Our own pages send this body: a field they no longer agree on would
+      // refuse every shopper. The names only, never what was typed.
+      console.error("[checkout] order body refused:", [...new Set(parsed.error.issues.map((i) => i.path.join(".")))].join(", "));
       return NextResponse.json(invalidBodyAnswer(parsed.error), { status: 400 });
     }
 
