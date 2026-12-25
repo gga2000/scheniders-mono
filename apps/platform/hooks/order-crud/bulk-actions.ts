@@ -50,13 +50,18 @@ export interface OrderCrudContext {
     session: AuthContextType["session"];
     authRef: MutableRefObject<Pick<AuthContextType, "user" | "profile" | "session">>;
     tRef: MutableRefObject<ReturnType<typeof useLanguage>["t"]>;
+    /** Why a write failed: for someone who may not edit orders, a refusal looks like a colleague's change (readRefusal). */
+    realReason: (error: unknown) => unknown;
     queryClient: QueryClient;
     /** Per order: the catch-up of our last write. The next change waits for it before reading the version. */
     catchUpRef: MutableRefObject<Map<string, Promise<void>>>;
     optimisticUpdate: (updater: (prev: Order[]) => Order[]) => void;
 }
 
-export function createBulkActions({ orders, tenantId, session, authRef, tRef, queryClient, catchUpRef, optimisticUpdate }: OrderCrudContext) {
+export function createBulkActions({ orders, tenantId, session, authRef, tRef, realReason, queryClient, catchUpRef, optimisticUpdate }: OrderCrudContext) {
+    const withRealReason = (failures: readonly BulkFailure[]): BulkFailure[] =>
+        failures.map(({ id, error }) => ({ id, error: realReason(error) }));
+
     /** Wait for our own earlier writes of these orders to be read back (never rejects). */
     async function ownWritesCaughtUp(orderIds: Iterable<string>): Promise<void> {
         const pending = new Set<Promise<void>>();
@@ -201,7 +206,7 @@ export function createBulkActions({ orders, tenantId, session, authRef, tRef, qu
                 },
             );
             successfulOperations.push(...outcome.successfulOperations);
-            failedOperations.push(...outcome.failedOperations);
+            failedOperations.push(...withRealReason(outcome.failedOperations));
         }
         catchUpAfterBulk("bulkStatus", successfulOperations);
 
@@ -287,7 +292,7 @@ export function createBulkActions({ orders, tenantId, session, authRef, tRef, qu
             count: successfulOperations.length,
             attempted: successfulOperations.length + failedOperations.length,
             succeededIds: successfulOperations.map(op => op.id),
-            failures: failedOperations,
+            failures: withRealReason(failedOperations),
             unchangedIds: [],
         };
     }

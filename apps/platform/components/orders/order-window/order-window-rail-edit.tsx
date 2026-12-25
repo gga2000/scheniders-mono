@@ -9,6 +9,7 @@ import { useGroupedPhoneInput } from "@/hooks/use-grouped-phone-input";
 import { validatePhoneDetailed } from "@/lib/order-utils";
 import { getGovernoratesInPickOrder, governorateName } from "@/lib/address-validator";
 import { parseDeliverySlot } from "@/lib/orders/delivery-slot";
+import { orderSourceName } from "@/lib/orders/source-name";
 import { scheduleDayFromToday } from "@/lib/order-format-utils";
 import { isWhatsAppSlot, swapPhones, type WhatsAppSlot } from "@/lib/whatsapp-contact";
 import { cn } from "@/lib/utils";
@@ -245,7 +246,7 @@ export function OrderWindowRailEdit({ m }: { m: OrderDetailsView }) {
                             className={cn(SOURCE_CHIP, source === choice && OW_ON)}
                         >
                             {sourceMark(choice, "h-3.5 w-3.5").icon}
-                            {t(`reports.source.name.${choice}`, choice)}
+                            {orderSourceName(choice, t)}
                         </button>
                     ))}
                     {/* The rest of the list, as a menu shaped like a chip. */}
@@ -253,7 +254,7 @@ export function OrderWindowRailEdit({ m }: { m: OrderDetailsView }) {
                         <DropdownMenuTrigger asChild>
                             <button type="button" aria-pressed={otherPicked} data-source-more="" className={cn(SOURCE_CHIP, "gap-1 px-2", otherPicked && OW_ON)}>
                                 {otherPicked && sourceMark(source, "h-3.5 w-3.5").icon}
-                                {otherPicked ? t(`reports.source.name.${source}`, source) : t("orderWindow.source.another")}
+                                {otherPicked ? orderSourceName(source, t) : t("orderWindow.source.another")}
                                 <ChevronDown aria-hidden="true" className="h-3.5 w-3.5 opacity-60" />
                             </button>
                         </DropdownMenuTrigger>
@@ -261,7 +262,7 @@ export function OrderWindowRailEdit({ m }: { m: OrderDetailsView }) {
                             {OTHER_SOURCES.filter((s) => !RETIRED_SOURCES.includes(s) || s === source).map((s) => (
                                 <DropdownMenuItem key={s} onSelect={() => updateFormData("source", s)} className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-[13px] font-medium">
                                     <span className="flex h-6 w-6 items-center justify-center rounded-[7px] bg-violet-100 text-violet-700 dark:bg-violet-400/15 dark:text-violet-300">{sourceMark(s, "h-3.5 w-3.5").icon}</span>
-                                    <span className="flex-1">{t(`reports.source.name.${s}`, s)}</span>
+                                    <span className="flex-1">{orderSourceName(s, t)}</span>
                                     {source === s && <Check aria-hidden="true" className="h-4 w-4 text-violet-600 dark:text-violet-300" />}
                                 </DropdownMenuItem>
                             ))}

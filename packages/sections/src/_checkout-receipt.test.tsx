@@ -191,7 +191,8 @@ describe("an order just placed", () => {
       window.dispatchEvent(Object.assign(new Event("pageshow"), { persisted: true }));
     });
     expect(document.querySelector("[data-order-bar]")).toBeNull();
-    expect($<HTMLButtonElement>("form button[type=submit]").disabled).toBe(true);
+    // As a fresh visit with an empty cart: the way to the products, not a button that can never work.
+    expect(document.querySelector("[data-cart-empty]")).not.toBeNull();
   });
 });
 

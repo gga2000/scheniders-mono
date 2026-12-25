@@ -171,11 +171,12 @@ export function useOrderBulkOperations() {
      * change stay (so the bulk bar can retry them too), and so do any held back
      * or ticked while it ran.
      */
-    const untickDone = (result: BulkStatusResult) => {
+    const untick = (done: readonly string[]) => {
         const left = new Set(useOrderStore.getState().selectedOrders);
-        for (const id of [...result.succeededIds, ...result.unchangedIds]) left.delete(id);
+        for (const id of done) left.delete(id);
         setSelectedOrders(left);
     };
+    const untickDone = (result: BulkStatusResult) => untick([...result.succeededIds, ...result.unchangedIds]);
 
     // Reschedule dialog: the dialog picks the day and the orders that may move.
     const [rescheduleOpen, setRescheduleOpen] = useState(false);
@@ -271,7 +272,8 @@ export function useOrderBulkOperations() {
             dismissToast(toastId);
             if (result.success) {
                 const archivedIds = result.archivedIds;
-                setSelectedOrders(new Set());
+                // The ones left behind stay ticked, so what stops them can be done without picking them again.
+                untick(archivedIds);
                 // None was written: the hook has already said which were left.
                 if (archivedIds.length === 0) return;
                 toast({
