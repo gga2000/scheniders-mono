@@ -88,13 +88,17 @@ export function OfferBuilderPage() {
     const [deleting, setDeleting] = useState<BuilderOfferRow | null>(null);
     // «/offers/builder?offer=<id>» (a coupon on the Offers page) opens that
     // offer once the list is in; later refetches never overwrite the edit.
-    // «?new=discount» (the kind picked on the Offers page) starts as a discount.
+    // «?new=discount» (the kind picked on the Offers page) starts as a discount,
+    // with «&product=<id>» (a sleeping product on the Stock tab) on that product alone.
     const askedOffer = useRef<string | null | undefined>(undefined);
     useEffect(() => {
         if (askedOffer.current === undefined) {
             const params = new URLSearchParams(window.location.search);
             askedOffer.current = params.get("offer");
-            if (params.get("new") === "discount") setDraft(NEW_DISCOUNT_DRAFT);
+            if (params.get("new") === "discount") {
+                const product = params.get("product");
+                setDraft(product ? { ...NEW_DISCOUNT_DRAFT, scopeKind: "products", productIds: [product], minSubtotalIqd: null } : NEW_DISCOUNT_DRAFT);
+            }
         }
         const id = askedOffer.current;
         if (!id || !offers.data) return;

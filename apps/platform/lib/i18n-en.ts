@@ -43,6 +43,7 @@ import { en as productEditorEn } from "@/lib/i18n-product-editor.en";
 import { en as productClipEn } from "@/lib/i18n-product-clip.en";
 import { en as goalsEn } from "@/lib/i18n-goals.en";
 import { en as productToolsEn } from "@/lib/i18n-product-tools.en";
+import { en as stockTabEn } from "@/lib/i18n-stock-tab.en";
 
 export const en: Record<string, string> = {
     ...orderStatusTranslations("en"),
@@ -87,6 +88,7 @@ export const en: Record<string, string> = {
     ...productClipEn,
     ...goalsEn,
     ...productToolsEn,
+    ...stockTabEn,
     // ── Navigation ──
     "nav.dashboard": "Dashboard",
     "nav.orders": "Orders",

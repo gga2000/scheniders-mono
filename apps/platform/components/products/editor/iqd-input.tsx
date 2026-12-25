@@ -3,7 +3,7 @@
 import { useLayoutEffect, useRef } from "react";
 import { formatCount, parseWholeNumber } from "@/lib/utils";
 
-interface IqdInputProps {
+export interface IqdInputProps {
     value: number;
     onChange: (value: number) => void;
     className?: string;
@@ -16,6 +16,7 @@ interface IqdInputProps {
     autoWidth?: boolean;
     /** Shown while empty (default "0"), e.g. an example price. */
     placeholder?: string;
+    onBlur?: () => void;
 }
 
 /**
@@ -45,7 +46,7 @@ function pastedAmount(text: string): number | null {
  * «4500» were hard to tell apart in a big price. The caret stays after the
  * same digit when a comma comes or goes.
  */
-export function IqdInput({ value, onChange, className, id, "aria-label": ariaLabel, "aria-describedby": describedBy, "aria-invalid": invalid, "aria-required": required, autoWidth = false, placeholder = "0" }: IqdInputProps) {
+export function IqdInput({ value, onChange, className, id, "aria-label": ariaLabel, "aria-describedby": describedBy, "aria-invalid": invalid, "aria-required": required, autoWidth = false, placeholder = "0", onBlur }: IqdInputProps) {
     const ref = useRef<HTMLInputElement>(null);
     // How many digits sat before the caret at the last keystroke; the caret goes back after them.
     const caretDigits = useRef<number | null>(null);
@@ -68,6 +69,7 @@ export function IqdInput({ value, onChange, className, id, "aria-label": ariaLab
             dir="ltr"
             value={shown}
             placeholder={placeholder}
+            onBlur={onBlur}
             aria-label={ariaLabel}
             aria-describedby={describedBy}
             aria-invalid={invalid}
