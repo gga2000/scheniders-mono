@@ -201,7 +201,7 @@ test("a creator's link opens its offer once per phone, and the order is marked f
     await fillCart(again, shop, await addProduct(shop, { name: "عطر العود", price: 40_000 }));
     await checkOut(again, shop, phone, "41,000");
     await expect(again.getByText(/هذا الكود انستعمل قبل بهذا الرقم/)).toBeVisible();
-    await expect(again.getByRole("button", { name: /ثبّت طلبي/ })).toContainText("45,000");
+    await expect(orderButton(again)).toContainText("45,000");
     expect(await ordersOf(shop)).toHaveLength(2);
 });
 
