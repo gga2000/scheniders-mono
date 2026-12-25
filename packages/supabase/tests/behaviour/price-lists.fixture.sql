@@ -22,6 +22,7 @@ CREATE TABLE public.orders (
     tenant_id  uuid NOT NULL REFERENCES public.tenants(id),
     deleted_at timestamptz
 );
+GRANT SELECT ON public.products, public.orders TO service_role;
 
 CREATE FUNCTION public.get_user_tenant_ids() RETURNS SETOF uuid LANGUAGE sql STABLE AS $$
     SELECT nullif(current_setting('test.member_of', true), '')::uuid

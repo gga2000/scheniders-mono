@@ -70,7 +70,7 @@ export const ListRow = memo(function ListRow({ kind, row, listed, canMove, onCha
                 <span
                     className={cn(
                         "grid h-[22px] w-[22px] shrink-0 place-items-center rounded-[7px] border-[1.5px] transition-colors",
-                        row.on ? "border-[#1e1a16] bg-[#1e1a16] text-[#efff00] dark:border-[#efff00] dark:bg-[#efff00] dark:text-[#1e1a16]" : "border-foreground/25 group-hover:border-foreground/60",
+                        row.on ? "border-[#1e1a16] bg-[#1e1a16] text-[#efff00] dark:border-primary dark:bg-primary dark:text-primary-foreground" : "border-foreground/25 group-hover:border-foreground/60",
                     )}
                 >
                     {row.on && <Check className="h-3.5 w-3.5" strokeWidth={3.2} aria-hidden />}

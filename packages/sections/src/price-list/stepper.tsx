@@ -56,13 +56,16 @@ const asAmount = (typed: string): string => /^\d{0,4}(\.\d{0,2})?/.exec(toLatinD
 /** Kept as typed until the buyer leaves it: an emptied box is not «none» yet. */
 function CountInput({ name, count, by, locale, onType }: { name: string; count: number; by: SoldBy | null; locale: LocaleCode; onType: (count: number) => void }) {
   const [draft, setDraft] = useState<string | null>(null);
+  const shown = draft ?? String(by ? amountOf(count, by.step) : count);
   return (
-    <span className="pl-amount">
+    <label className="pl-amount">
       <input
         type="text"
         inputMode={by ? "decimal" : "numeric"}
         aria-label={name}
-        value={draft ?? (by ? amountOf(count, by.step) : count)}
+        value={shown}
+        // As wide as the number, so its unit stands right beside it.
+        style={by ? { width: `${Math.max(1, shown.length)}ch` } : undefined}
         onChange={(e) => setDraft((by ? asAmount : asCount)(e.target.value))}
         onBlur={() => {
           if (draft !== null) onType(by ? stepsFor(Number(draft), by.step) : Number(draft));
@@ -70,6 +73,6 @@ function CountInput({ name, count, by, locale, onType }: { name: string; count: 
         }}
       />
       {by && <small>{unitName(by.unit, locale === "en" ? "en" : "ar")}</small>}
-    </span>
+    </label>
   );
 }

@@ -570,7 +570,7 @@ describe("sorry credit in the New order form", () => {
         items: [{ product_id: "p1", name: "Shirt", price: 20000, quantity: 1 }],
     };
     const open = (initialData = order) => {
-        const onCreate = vi.fn(async (_order: CreateOrderInput) => ({ success: true }));
+        const onCreate = vi.fn<(order: CreateOrderInput) => Promise<{ success: boolean }>>(async () => ({ success: true }));
         const { result } = renderHook(() => useCreateOrderModel({ open: true, onClose: vi.fn(), onCreate, initialData }));
         act(() => result.current.handleOrderTypeChange("shop"));
         return { result, onCreate };

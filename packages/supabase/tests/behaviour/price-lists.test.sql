@@ -125,6 +125,14 @@ SELECT pg_temp.check(NOT has_table_privilege(r, t, 'SELECT, INSERT, UPDATE, DELE
   FROM unnest(ARRAY['anon', 'authenticated']) r,
        unnest(ARRAY['public.price_lists', 'public.price_list_items', 'public.price_list_opens', 'public.price_list_orders']) t;
 
+-- The store's server, with its own rights and nothing more.
+BEGIN;
+SET LOCAL ROLE service_role;
+SELECT public.count_price_list_open(:a, :'code'), public.count_price_list_order(:a, :'code', '70000000-0000-4000-8000-000000000001');
+SELECT pg_temp.check(public.price_list_by_link(:a, :'code')->>'kind' = 'retail'
+  AND (SELECT l.opens = 3 FROM public.price_list_opens l WHERE l.tenant_id = :a AND l.kind = 'retail' AND l.day = (now() AT TIME ZONE 'Asia/Baghdad')::date), 'the server reads a list and counts for it');
+COMMIT;
+
 -- A deleted product leaves the lists by itself.
 DELETE FROM public.products WHERE id = '60000000-0000-4000-8000-000000000001';
 SELECT pg_temp.check(public.price_list_by_link(:a, :'fresh')->'items' = '[]', 'a deleted product leaves the list');

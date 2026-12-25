@@ -18,7 +18,7 @@ export function KindTabs({ kind, onKind }: { kind: PriceListKind; onKind: (kind:
                     onClick={() => onKind(option)}
                     className={cn(
                         "h-9 rounded-[10px] px-5 text-sm font-semibold transition-colors",
-                        option === kind ? "bg-[#1e1a16] text-white dark:bg-[#efff00] dark:text-[#1e1a16]" : "text-muted hover:text-foreground",
+                        option === kind ? "bg-[#1e1a16] text-white dark:bg-primary dark:text-primary-foreground" : "text-muted hover:text-foreground",
                     )}
                 >
                     {t(`priceList.kind.${option}`)}

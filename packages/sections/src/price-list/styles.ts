@@ -14,7 +14,7 @@ const SHARED = `
 .pl svg{display:block;flex:none}
 .pl dialog{direction:ltr}
 .pl-step input{width:38px;border:0;padding:0;background:none;color:inherit;text-align:center;direction:ltr;font:inherit;font-size:18px;font-weight:800;font-variant-numeric:tabular-nums;outline:none}
-.pl-amount{display:inline-flex;align-items:baseline}
+.pl-amount{display:inline-flex;align-items:baseline;justify-content:center;gap:4px;min-width:38px;padding:0 2px}
 .pl[data-reading=rtl] .pl-amount{direction:rtl}
 .pl-amount small{font-size:13px;font-weight:700}
 .pl-num{direction:ltr;unicode-bidi:isolate;font-variant-numeric:lining-nums tabular-nums;white-space:nowrap}
@@ -24,6 +24,8 @@ const SHARED = `
 .pl[data-reading=ltr] .pl-was{margin-left:.45em}
 .pl-from{font-size:.55em;font-weight:500;opacity:.75;margin-inline-end:.3em}
 .pl-name,.pl-detail{overflow:hidden;text-overflow:ellipsis;unicode-bidi:plaintext}
+.pl-detail{display:block;white-space:nowrap}
+.pl-phone .pl-detail{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;white-space:normal;text-wrap:balance}
 .pl-shop{unicode-bidi:plaintext;text-wrap:balance}
 .pl-logo{flex:none;border-radius:50%;object-fit:contain;background:#fffdf8}
 .pl-letter{display:grid;place-items:center;width:100%;height:100%;font-size:3.2em;opacity:.55}
@@ -46,7 +48,7 @@ const SHARED = `
 .pl-bar .pl-short{font-size:16px;font-weight:700;line-height:1.3}
 .pl-bar small{font-size:.72em;font-weight:600;margin-inline-start:.3em}
 @keyframes pl-rise{from{transform:translateY(120%)}}
-@media (prefers-reduced-motion:reduce){.pl-bar>*{animation:none}.pl-step,.pl-step button{transition:none}}
+@media (prefers-reduced-motion:reduce){.pl-bar>*{animation:none}.pl-step,.pl-step button,.pl .pl-link{transition:none}}
 `;
 
 /** «المنيو»: a restaurant's card, names and dotted prices. */
@@ -68,7 +70,7 @@ const MENU = `
 .pl-menu.pl-phone .pl-row{display:flex;align-items:center;gap:10px;min-height:58px;padding:7px 0;border-bottom:1px solid #e6d8c1}
 .pl-menu.pl-phone .pl-who{flex:1;min-width:0;display:block}
 .pl-menu.pl-phone .pl-name{display:block;font-size:22px;font-weight:700;line-height:1.15}
-.pl-menu.pl-phone .pl-detail{display:block;font-size:16px;line-height:1.2;color:#8a6d5d;white-space:nowrap}
+.pl-menu.pl-phone .pl-detail{font-size:16px;line-height:1.2;color:#8a6d5d}
 .pl-menu.pl-phone .pl-price{font-size:24px;font-weight:700;display:flex;flex-direction:column;align-items:flex-end;line-height:1.05}
 .pl-menu.pl-phone .pl-price .pl-was{font-size:16px;margin:0}
 .pl-menu .pl-step output,.pl-menu .pl-step input{font-size:21px}
@@ -85,7 +87,7 @@ const MENU = `
 .pl-menu.pl-pic .pl-group{font-size:44px;line-height:1.35;margin:30px 0 4px}
 .pl-menu.pl-pic .pl-row{display:flex;align-items:baseline;gap:14px;padding:var(--pl-air) 0}
 .pl-menu.pl-pic .pl-name{font-size:44px;font-weight:700;line-height:1.15;white-space:nowrap;min-width:0}
-.pl-menu.pl-pic .pl-detail{font-size:28px;color:#8a6d5d;white-space:nowrap;flex:none;max-width:200px}
+.pl-menu.pl-pic .pl-detail{font-size:28px;color:#8a6d5d;flex:none;max-width:200px}
 .pl-menu.pl-pic .pl-row i{flex:1;min-width:24px;border-bottom:3px dotted #b99f84;transform:translateY(-8px)}
 .pl-menu.pl-pic .pl-price{font-size:47px;font-weight:700;flex:none}
 .pl-menu.pl-pic .pl-price .pl-was{display:none}
@@ -112,7 +114,7 @@ const SHANASHEEL = `
 .pl-shanasheel .pl-price .pl-was{font-size:.68em;font-weight:600}
 .pl-shanasheel.pl-pic .pl-price .pl-was{display:none}
 .pl-shanasheel .pl-name{display:block;font-weight:800;color:#fff;line-height:1.15;word-spacing:.08em}
-.pl-shanasheel .pl-detail{display:block;color:#e3b9a4;line-height:1.25;white-space:nowrap;word-spacing:.08em}
+.pl-shanasheel .pl-detail{color:#e3b9a4;line-height:1.25;word-spacing:.08em}
 .pl-shanasheel.pl-phone .pl-top{padding:26px 22px 0}
 .pl-shanasheel.pl-phone .pl-logo{width:64px;height:64px;margin-bottom:8px}
 .pl-shanasheel.pl-phone .pl-shop{font-size:var(--pl-shop);line-height:1.2}
@@ -160,7 +162,7 @@ const POSTER = `
 .pl-poster .pl-round{position:absolute;border-radius:50%;overflow:hidden;background:#e8cfa6;color:#6a2a35}
 .pl-poster .pl-round img{width:100%;height:100%;object-fit:cover;display:block;mix-blend-mode:multiply}
 .pl-poster .pl-name{font-weight:700;line-height:1.3;position:relative;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
-.pl-poster .pl-detail{font-weight:500;opacity:.78;line-height:1.3;display:block;position:relative;white-space:nowrap}
+.pl-poster .pl-detail{font-weight:500;opacity:.78;line-height:1.3;position:relative}
 .pl-poster .pl-price{position:absolute;font-weight:800;line-height:1;display:flex;flex-direction:column-reverse}
 .pl-poster .pl-price .pl-was{font-size:.5em;font-weight:600;margin:0 0 .2em;opacity:.8}
 .pl-poster.pl-phone{padding:20px 14px 110px}
@@ -170,7 +172,7 @@ const POSTER = `
 .pl-poster.pl-phone .pl-sub{font-size:14px;max-width:132px;text-align:end;line-height:1.35}
 .pl-poster.pl-phone .pl-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .pl-poster.pl-phone .pl-tile{display:block;border-radius:22px;padding:14px 16px;height:172px}
-.pl-poster.pl-phone .pl-link{position:absolute;inset:0;padding:inherit}
+.pl-poster.pl-phone .pl-link{position:absolute;inset:0;padding:inherit;transition:padding .25s}
 .pl-poster.pl-phone .pl-tile:first-child{grid-column:span 2;height:212px}
 .pl-poster.pl-phone .pl-tile:last-child:nth-child(even){grid-column:span 2}
 .pl-poster.pl-phone .pl-name{font-size:18px;max-width:106px}
@@ -182,6 +184,8 @@ const POSTER = `
 .pl-poster.pl-phone .pl-tile:first-child .pl-price{font-size:50px;bottom:18px}
 .pl-poster.pl-phone .pl-tile:first-child .pl-round{width:230px;height:230px;inset-inline-end:-54px;bottom:-22px}
 .pl-poster .pl-add{position:absolute;top:10px;inset-inline-end:10px;z-index:2}
+.pl-poster.pl-phone .pl-tile:not(:first-child,:last-child:nth-child(even)):has(.pl-step[data-on]) .pl-link{padding-top:58px}
+.pl-poster.pl-phone .pl-tile:not(:first-child,:last-child:nth-child(even)):has(.pl-step[data-on]) .pl-detail{display:none}
 .pl-poster .pl-step{background:#fffdf8;color:#1d1715}
 .pl-poster .pl-step[data-on]{background:#1d1715;color:#ffd29a;box-shadow:0 0 0 2px #ffd29a}
 .pl-poster .pl-gone{background:#fffdf8;color:#1d1715;border-radius:99px;padding:2px 12px;opacity:1}

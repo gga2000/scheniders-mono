@@ -21,8 +21,10 @@ CREATE TABLE public.order_split_log (
 );
 CREATE TABLE public.order_events (order_id uuid, kind text, data jsonb, created_at timestamptz NOT NULL DEFAULT now());
 CREATE TABLE public.prime_shipments (order_id uuid, shipment_status text, status_changed_at timestamptz, cancelled_at timestamptz);
+CREATE TABLE public.inventory_ledger (tenant_id uuid, order_id uuid, delta_stock integer, delta_open_box integer, reason text, created_at timestamptz);
 GRANT USAGE ON SCHEMA public TO authenticated;
 GRANT SELECT, UPDATE ON public.orders TO authenticated;
+GRANT SELECT ON public.orders, public.prime_shipments TO service_role;
 
 -- The coupons stub, with the order's money kept too.
 CREATE OR REPLACE FUNCTION public.create_order_atomic(_order_data jsonb, _tenant_id uuid) RETURNS jsonb

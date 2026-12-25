@@ -267,3 +267,18 @@ VALUES ('40000000-0000-4000-8000-00000000000a', '07701110010', 'pending_checkout
 UPDATE public.orders SET status = 'new' WHERE phone = '07701110010';
 SELECT pg_temp.act('server');
 SELECT pg_temp.check((SELECT price = 0 AND discount_amount = 3000 FROM public.orders WHERE phone = '07701110010') AND pg_temp.left_of('07701110010') = 2000, '10d never more than it costs');
+
+-- 11. The server, with its own rights and nothing more.
+SELECT pg_temp.act('staff');
+SELECT pg_temp.give('07701110011', 5000)->>'link_code' AS link \gset
+SELECT pg_temp.act('server');
+\set shop '''40000000-0000-4000-8000-00000000000a'''
+BEGIN;
+SET LOCAL ROLE service_role;
+SELECT pg_temp.check((SELECT l.left_iqd = 5000 AND l.same_phone FROM public.customer_credit_by_link(:shop, :'link', '07701110011') l), '11a reads the credit behind a link');
+SELECT public.create_storefront_order_with_credit('{"phone":"07701110011","idempotency_key":"k11a","items":[],"discount_amount":2000,"credit_iqd":2000}', :shop, '{}', 10),
+       public.create_order_with_credit('{"phone":"07701110011","idempotency_key":"k11b","items":[],"discount_amount":1000,"credit_iqd":1000}', :shop);
+SELECT pg_temp.check((SELECT o.left_iqd = 2000 AND public.customer_credit_used(o.credit_id) = 3000 FROM public.customer_credit_open(:shop, '07701110011') o)
+  AND public.customer_credit_left(:shop, '07701110011') = 2000
+  AND (SELECT sum(public.customer_credit_held(u)) = 3000 FROM public.customer_credit_uses u JOIN public.customer_credits c ON c.id = u.credit_id WHERE c.link_code = :'link'), '11b and a store order and a typed one both take from it');
+COMMIT;

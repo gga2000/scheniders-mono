@@ -17,12 +17,14 @@ const ORDER = {
 } as unknown as Order;
 const t = (key: string) => key;
 
-function useWindow({ order, onUpdate, creditTaken }: { order: Order | null; onUpdate: () => Promise<{ success: boolean }>; creditTaken?: number }) {
+interface WindowProps { order: Order | null; onUpdate: () => Promise<{ success: boolean }>; creditTaken?: number }
+function useWindow({ order, onUpdate, creditTaken }: WindowProps) {
     const form = useOrderDetailsForm({ order, setOrder: () => undefined, onUpdate, t, discountFollowsItems: true, creditTaken });
     return { ...form, ...useKeptOrderEdit({ order, open: order !== null, ...form }) };
 }
 async function openWindow(order: Order | null = ORDER, onUpdate = async () => ({ success: true }), creditTaken?: number) {
-    const hook = renderHook(useWindow, { initialProps: { order, onUpdate, creditTaken } });
+    const initialProps: WindowProps = { order, onUpdate, creditTaken };
+    const hook = renderHook(useWindow, { initialProps });
     await act(async () => undefined);
     return hook;
 }
