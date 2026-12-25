@@ -25,10 +25,15 @@ export const HELPER_TOPICS: readonly HelperTopic[] = [
     ...QUICK_ANSWERS.map(({ id, href, needs, pays, question, answer }) => ({ id, href, needs, pays, title: question, steps: answer })),
     ...quickFindEntries({
         sections: NAV_SECTIONS,
-        // The two actions have written answers.
+        // Places only: the actions have written answers.
         canCreateOrder: false,
         canEditProducts: false,
+        canLinkPrime: false,
         canOpenSettings: true,
+        canSeeMoney: true,
         settingIcons: SETTINGS_SECTION_ICONS,
-    }).map((entry) => ({ id: entry.id, href: entry.href, title: { ar: placeName(entry, "ar"), en: placeName(entry, "en") }, steps: null })),
+    })
+        // An entry that does something in the search box (a status, the theme) has no page to open.
+        .filter((entry) => !entry.command)
+        .map((entry) => ({ id: entry.id, href: entry.href, title: { ar: placeName(entry, "ar"), en: placeName(entry, "en") }, steps: null })),
 ];
