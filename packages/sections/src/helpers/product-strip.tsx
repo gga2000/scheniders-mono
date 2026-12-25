@@ -104,7 +104,7 @@ export function ProductStrip({
     <ul
       className={cn(
         "flex gap-2.5",
-        !row && "-mx-4 snap-x overflow-x-auto px-4 pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+        !row && "-mx-4 snap-x overflow-x-auto scroll-px-4 px-4 pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
         readingRowClass(locale),
       )}
     >
