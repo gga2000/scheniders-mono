@@ -37,6 +37,7 @@ const opening = (slots: Place["slots"], more: Partial<Place> = {}): Place => ({ 
 const works = (slots: Place["slots"]): Place => opening(slots, { givesOnly: true });
 const CTA = { words: "cta_label_i18n", link: "cta_href" } as const;
 const LINK = { words: "link_label_i18n", link: "link_href" } as const;
+const BUTTON = { words: "button_label_i18n", link: "button_href" } as const;
 const STEPS: Place["rows"] = { field: "steps", item: { title: "title_i18n", body: "body_i18n" } };
 /** The five drawings of `shop_promises`, by the icon the other rows use. */
 const EMBLEMS: Readonly<Record<string, string>> = { payments: "cash", local_shipping: "map", location_on: "map", chat: "chat", fact_check: "open" };
@@ -57,8 +58,8 @@ export const PLACES: Readonly<Record<string, Place>> = {
     pegboard_hero: opening({ title: "headline_i18n", lead: "sub_i18n", ...CTA }),
     device_stage: opening({ title: "headline_i18n" }),
     clothes_rail: opening({ title: "headline_i18n" }),
-    patch_quilt: opening({ title: "heading_i18n", lead: "sub_i18n", words: "button_label_i18n", link: "button_href" }),
-    letter_blocks: opening({ title: "heading_i18n", lead: "sub_i18n", words: "button_label_i18n", link: "button_href" }),
+    patch_quilt: opening({ title: "heading_i18n", lead: "sub_i18n", ...BUTTON }),
+    letter_blocks: opening({ title: "heading_i18n", lead: "sub_i18n", ...BUTTON }),
     room_walk: opening({ title: "heading_i18n" }),
     sweet_tray_hero: opening({ title: "heading_i18n", lead: "subheading_i18n", ...CTA }),
     basket_list: opening({ title: "heading_i18n" }),
@@ -73,13 +74,18 @@ export const PLACES: Readonly<Record<string, Place>> = {
     bouquet_stage: works({}),
     box_stack: works({ title: "heading_i18n" }),
     car_picker: works({ title: "headline_i18n", photo: "image_url" }),
+    cover_spin: works({ title: "heading_i18n", ...BUTTON }),
     hero_color_field: works({}),
     jewel_tray: works({ title: "title_i18n" }),
+    laptop_open: works({ title: "heading_i18n", lead: "body_i18n" }),
     outfit_builder: works({ title: "heading_i18n" }),
     perfume_bottle: works({}),
+    power_back: works({ title: "dark_heading_i18n", ...BUTTON }),
+    press_drop: works({ title: "heading_i18n", ...BUTTON }),
     routine_switch: works({ title: "morning_heading_i18n", lead: "morning_sub_i18n" }),
     shop_the_look: works({ title: "title_i18n", photo: "image_url" }),
     size_lanes: works({ title: "heading_i18n", lead: "sub_i18n" }),
+    sound_up: works({ title: "heading_i18n", ...BUTTON }),
     stitch_name: works({ title: "heading_i18n" }),
     tea_strength: works({ title: "heading_i18n" }),
     water_grow: works({ title: "heading_i18n", lead: "body_i18n", ...CTA }),

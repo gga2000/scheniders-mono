@@ -286,6 +286,137 @@
   "product_path": "/products/perfume-1"
  },
  {
+  "id": "t8_takka",
+  "name_i18n": {
+   "en": "Takka",
+   "ar": "طكة"
+  },
+  "made_for_i18n": {
+   "ar": "كفرات موبايلات",
+   "en": "Phone covers"
+  },
+  "description_i18n": {
+   "en": "For phone covers and accessories: spin a phone with your finger, and each turn it wears another cover while the whole shop takes its colour. Then tap your phone and see what fits it.",
+   "ar": "لكفرات الموبايل وإكسسواراته: لفّ الموبايل بإصبعك وكل لفة يلبس كفر جديد والمتجر كله ياخذ لونه. وبعدها اضغط على موبايلك وشوف شنو يركب عليه."
+  },
+  "group": "devices",
+  "suits": [
+   "electronics"
+  ],
+  "orders": "cart",
+  "colors": [
+   "#a5134f",
+   "#3d0620",
+   "#ff9dc0"
+  ],
+  "product_path": "/products/takka-puffer"
+ },
+ {
+  "id": "t8_shasha",
+  "name_i18n": {
+   "en": "Shasha",
+   "ar": "شاشة"
+  },
+  "made_for_i18n": {
+   "ar": "لابتوبات وحاسبات",
+   "en": "Laptops and PCs"
+  },
+  "description_i18n": {
+   "en": "For laptops and computers: a laptop opens in a dark blue room, and its desktop has a folder for study, work, design and games. Shoppers move its arrow with the trackpad in the photo.",
+   "ar": "للابتوبات والحاسبات: لابتوب يفتح بغرفة زرگة، وعلى شاشته فولدر للدراسة والشغل والتصميم والألعاب. الزبون يحرّك السهم بالماوس پاد اللي بالصورة."
+  },
+  "group": "devices",
+  "suits": [
+   "electronics"
+  ],
+  "orders": "cart",
+  "colors": [
+   "#f2f5ff",
+   "#061048",
+   "#8fa8ff"
+  ],
+  "product_path": "/products/shasha-slim"
+ },
+ {
+  "id": "t8_sammia",
+  "name_i18n": {
+   "en": "Sammia",
+   "ar": "سمّيع"
+  },
+  "made_for_i18n": {
+   "ar": "سماعات وسبيكرات",
+   "en": "Headphones and speakers"
+  },
+  "description_i18n": {
+   "en": "For headphones and speakers: a red wall with a speaker and a volume knob. Shoppers turn it, the cone jumps, the letters grow, and each loudness shows the product for it.",
+   "ar": "للسماعات والسبيكرات: حايط أحمر بيه سبيكر ودگمة صوت. الزبون يفرّها، السبيكر ينبض والحروف تكبر، وكل درجة صوت تطلّع المنتج اللي يناسبها."
+  },
+  "group": "devices",
+  "suits": [
+   "electronics"
+  ],
+  "orders": "cart",
+  "colors": [
+   "#fff0ea",
+   "#2e0302",
+   "#ffb09c"
+  ],
+  "product_path": "/products/sammia-overear"
+ },
+ {
+  "id": "t8_fuse",
+  "name_i18n": {
+   "en": "Fuse",
+   "ar": "فيوز"
+  },
+  "made_for_i18n": {
+   "ar": "بطاريات وباور بانكات",
+   "en": "Batteries and power"
+  },
+  "description_i18n": {
+   "en": "For power banks, batteries and rechargeable lights: a dark room with one big lever. Shoppers throw it and the whole store lights up yellow, then see how long each battery runs their home.",
+   "ar": "للباور بانكات والبطاريات واللايتات: غرفة ظلمة بيها عتلة كبيرة. الزبون يسحبها والمتجر كله يضوي أصفر، وبعدها يشوف كل بطارية شكد تشغّل بيته."
+  },
+  "group": "devices",
+  "suits": [
+   "electronics"
+  ],
+  "orders": "cart",
+  "colors": [
+   "#14100a",
+   "#0a0c12",
+   "#ffe27a"
+  ],
+  "product_path": "/products/fuse-bank"
+ },
+ {
+  "id": "t8_dugma",
+  "name_i18n": {
+   "en": "Dugma",
+   "ar": "دكمة"
+  },
+  "made_for_i18n": {
+   "ar": "أجهزة صغيرة",
+   "en": "Small gadgets"
+  },
+  "description_i18n": {
+   "en": "For small gadgets of every kind: a green vending machine with your own products in it. Shoppers press a button and the product falls, then feed a note and see what it buys.",
+   "ar": "للأجهزة الصغيرة من كل نوع: ماكينة بيع خضرة بيها منتجاتك. الزبون يضغط دكمة والمنتج يطيح، وبعدها يدخّل ورقة ويشوف شتجيبله."
+  },
+  "group": "devices",
+  "suits": [
+   "electronics",
+   "home"
+  ],
+  "orders": "cart",
+  "colors": [
+   "#effff7",
+   "#00291d",
+   "#7dffc0"
+  ],
+  "product_path": "/products/dugma-blender"
+ },
+ {
   "id": "t2_volt",
   "name_i18n": {
    "ar": "فولت",

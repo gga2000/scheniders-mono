@@ -146,5 +146,25 @@
  "t6_sangeen": {
   "en": "Sangeen",
   "ar": "سنكين"
+ },
+ "t8_dugma": {
+  "en": "Dugma",
+  "ar": "دكمة"
+ },
+ "t8_fuse": {
+  "en": "Fuse",
+  "ar": "فيوز"
+ },
+ "t8_sammia": {
+  "en": "Sammia",
+  "ar": "سمّيع"
+ },
+ "t8_shasha": {
+  "en": "Shasha",
+  "ar": "شاشة"
+ },
+ "t8_takka": {
+  "en": "Takka",
+  "ar": "طكة"
  }
 }
