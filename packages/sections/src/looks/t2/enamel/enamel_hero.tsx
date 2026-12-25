@@ -50,7 +50,7 @@ function Pane({ src, nth }: { src: string; nth: number }) {
   const cut = isCutOut(src);
   return (
     <div className={cn("flex-1", cut ? "relative overflow-hidden bg-bk-surface-alt shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--bk-ink)_16%,transparent)]" : "en-panel !rounded-[20px]", nth === 1 && "hidden md:block", nth > 1 && "hidden lg:block")}>
-      {cut ? <Pic src={src} alt="" priority={first} sizes={sizes} className="p-6" /> : <WholePhoto src={src} alt="" priority={first} sizes={sizes} near={0.2} />}
+      {cut ? <Pic src={src} alt="" priority={first} sizes={sizes} className="p-6" /> : <WholePhoto src={src} alt="" priority={first} sizes={sizes} crop={0.2} />}
     </div>
   );
 }
@@ -105,7 +105,7 @@ function EnamelHero({ props, ctx }: { props: Props; ctx: SectionRenderContext })
         )}
       </div>
       {doors.length > 1 && (
-        <ul className="mt-9 flex snap-x gap-2.5 overflow-x-auto scroll-px-5 px-5 pb-2 [scrollbar-width:none] lg:flex-wrap lg:justify-center lg:overflow-visible">
+        <ul className="mx-auto mt-9 flex w-fit max-w-full snap-x gap-2.5 overflow-x-auto scroll-px-5 px-5 pb-2 [scrollbar-width:none] lg:flex-wrap lg:justify-center lg:overflow-visible">
           {doors.map((d) => (
             <li key={d.key} className="shrink-0 snap-start">
               <StoreLink href={d.href} className="en-plate inline-flex min-h-[52px] items-center px-7 font-bk-display text-[20px] font-semibold text-bk-primary-text transition-transform hover:-translate-y-0.5 motion-reduce:transition-none lg:px-9 lg:text-[24px]">

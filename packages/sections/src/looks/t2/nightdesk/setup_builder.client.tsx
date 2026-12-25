@@ -116,56 +116,58 @@ export function SetupBuilderClient({ parts, heading, sub, cta, locale }: { parts
             <SetTotal {...bill} className="mt-6 grid gap-5" />
           </div>
         </div>
-        <ul className={cn("grid grid-cols-2 gap-[3px]", parts.length === 2 || parts.length === 4 ? "lg:grid-cols-2" : "lg:grid-cols-3")}>
-          {shown.map(({ part, item, on }, i) => (
-            <li key={part.key} className={cn("relative overflow-hidden bg-bk-surface-alt", i === parts.length - 1 && parts.length % 2 === 1 && "col-span-2 lg:col-span-1")}>
-              <div key={item.id} className={cn("relative aspect-[6/5] overflow-hidden transition-[filter,opacity] duration-500 motion-reduce:transition-none motion-safe:animate-[nd-on_.7s_linear_both] lg:aspect-[8/9]", !on && "opacity-25 grayscale")}>
-                <Pic src={item.image_url} alt={item.title} mode="fill" sizes="(max-width:1024px) 50vw, 24vw" />
-              </div>
-              {part.options.length > 1 && (
+        {/* On a phone the total stays in reach while the parts scroll by, and never covers the line above them. */}
+        <div className="lg:contents">
+          <ul className={cn("grid grid-cols-2 gap-[3px]", parts.length === 2 || parts.length === 4 ? "lg:grid-cols-2" : "lg:grid-cols-3")}>
+            {shown.map(({ part, item, on }, i) => (
+              <li key={part.key} className={cn("relative overflow-hidden bg-bk-surface-alt", i === parts.length - 1 && parts.length % 2 === 1 && "col-span-2 lg:col-span-1")}>
+                <div key={item.id} className={cn("relative aspect-[6/5] overflow-hidden transition-[filter,opacity] duration-500 motion-reduce:transition-none motion-safe:animate-[nd-on_.7s_linear_both] lg:aspect-[8/9]", !on && "opacity-25 grayscale")}>
+                  <Pic src={item.image_url} alt={item.title} mode="fill" sizes="(max-width:1024px) 50vw, 24vw" />
+                </div>
+                {part.options.length > 1 && (
+                  <button
+                    type="button"
+                    disabled={!on}
+                    onClick={() => {
+                      setAt((s) => ({ ...s, [part.key]: ((s[part.key] ?? 0) + 1) % part.options.length }));
+                      setDone(false);
+                    }}
+                    aria-label={say("swap", locale, part.label)}
+                    className="absolute inset-0 z-[1] grid justify-items-end p-3 text-bk-ink disabled:hidden"
+                  >
+                    <span className="grid h-11 w-11 place-items-center bg-bk-surface/50 backdrop-blur-sm">
+                      <T2Icon name="swap" />
+                    </span>
+                  </button>
+                )}
+                <span aria-hidden="true" className={cn(isCutOut(item.image_url) ? "nd-shade" : "nd-shade-own", "absolute inset-0 hidden lg:block")} />
+                <div className="pointer-events-none relative px-3.5 pb-4 pt-3 lg:absolute lg:inset-x-0 lg:bottom-0 lg:p-5">
+                  <p className="pe-10 font-bk-display text-[23px] font-bold leading-[1.3] text-bk-ink lg:text-[30px]">{part.label}</p>
+                  <p className="truncate font-bk-body text-[12.5px] text-bk-ink-soft lg:pe-10 lg:text-[14px] lg:text-bk-ink">{item.title}</p>
+                  <p className={cn("whitespace-nowrap pe-9 font-bk-display text-[16px] font-semibold tabular-nums text-bk-ink lg:hidden", !on && "line-through opacity-50")}>
+                    <bdi>{formatPriceParts(item.price, locale).amount}</bdi>
+                  </p>
+                </div>
                 <button
                   type="button"
-                  disabled={!on}
+                  role="switch"
+                  aria-checked={on}
+                  aria-label={say(on ? "leave" : "take", locale, part.label)}
                   onClick={() => {
-                    setAt((s) => ({ ...s, [part.key]: ((s[part.key] ?? 0) + 1) % part.options.length }));
+                    setOut((s) => ({ ...s, [part.key]: on }));
                     setDone(false);
                   }}
-                  aria-label={say("swap", locale, part.label)}
-                  className="absolute inset-0 z-[1] grid justify-items-end p-3 text-bk-ink disabled:hidden"
+                  className={cn("absolute bottom-0 end-0 z-[2] flex items-end justify-end p-3.5 lg:p-5", part.options.length > 1 ? "h-1/2 w-1/2" : "inset-0")}
                 >
-                  <span className="grid h-11 w-11 place-items-center bg-bk-surface/50 backdrop-blur-sm">
-                    <T2Icon name="swap" />
+                  <span className={cn("grid h-7 w-7 place-items-center transition-colors motion-reduce:transition-none lg:h-8 lg:w-8", on ? "bg-bk-primary text-bk-on-primary" : "border-2 border-bk-ink/60 text-bk-ink")}>
+                    <T2Icon name={on ? "check" : "plus"} className="h-4 w-4" />
                   </span>
                 </button>
-              )}
-              <span aria-hidden="true" className={cn(isCutOut(item.image_url) ? "nd-shade" : "nd-shade-own", "absolute inset-0 hidden lg:block")} />
-              <div className="pointer-events-none relative px-3.5 pb-4 pt-3 lg:absolute lg:inset-x-0 lg:bottom-0 lg:p-5">
-                <p className="pe-10 font-bk-display text-[23px] font-bold leading-[1.3] text-bk-ink lg:text-[30px]">{part.label}</p>
-                <p className="truncate font-bk-body text-[12.5px] text-bk-ink-soft lg:pe-10 lg:text-[14px] lg:text-bk-ink">{item.title}</p>
-                <p className={cn("whitespace-nowrap pe-9 font-bk-display text-[16px] font-semibold tabular-nums text-bk-ink lg:hidden", !on && "line-through opacity-50")}>
-                  <bdi>{formatPriceParts(item.price, locale).amount}</bdi>
-                </p>
-              </div>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={on}
-                aria-label={say(on ? "leave" : "take", locale, part.label)}
-                onClick={() => {
-                  setOut((s) => ({ ...s, [part.key]: on }));
-                  setDone(false);
-                }}
-                className={cn("absolute bottom-0 end-0 z-[2] flex items-end justify-end p-3.5 lg:p-5", part.options.length > 1 ? "h-1/2 w-1/2" : "inset-0")}
-              >
-                <span className={cn("grid h-7 w-7 place-items-center transition-colors motion-reduce:transition-none lg:h-8 lg:w-8", on ? "bg-bk-primary text-bk-on-primary" : "border-2 border-bk-ink/60 text-bk-ink")}>
-                  <T2Icon name={on ? "check" : "plus"} className="h-4 w-4" />
-                </span>
-              </button>
-            </li>
-          ))}
-        </ul>
-        {/* On a phone the total stays in reach while the parts scroll by. */}
-        <SetTotal {...bill} className="sticky bottom-0 z-10 flex items-center justify-between gap-4 border-t-2 border-bk-primary-text bg-bk-surface-alt p-4 pb-[max(1rem,env(safe-area-inset-bottom))] ps-5 lg:hidden" />
+              </li>
+            ))}
+          </ul>
+          <SetTotal {...bill} className="sticky bottom-0 z-10 flex items-center justify-between gap-4 border-t-2 border-bk-primary-text bg-bk-surface-alt p-4 pb-[max(1rem,env(safe-area-inset-bottom))] ps-5 lg:hidden" />
+        </div>
       </div>
     </section>
   );

@@ -1,7 +1,7 @@
 "use client";
 
-// A whole photo in a box of another shape. Nothing is cut off, and there are
-// no bars beside it: what stands at the photo's two free edges (a white
+// A whole photo in a box of another shape. Nothing is cut off (or no more than
+// the caller allows), and there are no bars beside it: what stands at the photo's two free edges (a white
 // ground, a table, a wall) carries on to the edges of the box, as if the photo
 // had been taken for it. For photos a shop took itself, which come in every
 // shape and with a ground of their own.
@@ -28,30 +28,39 @@ export interface FreeEdges {
   /** How much of the box is free at each end, and how much more of it the photo melts over. */
   bar: number;
   melt: number;
+  /** How much larger than whole the photo is drawn: 1 when nothing may be cut off. */
+  zoom: number;
 }
 
+const zoomFor = (crop = 0) => 1 / (1 - crop);
+
 /** What a photo leaves free in its box, from the two shapes (width over height); null when it fills the box. */
-export function freeEdges(photo: number, box: number, near = NEAR): FreeEdges | null {
+export function freeEdges(photo: number, box: number, crop = 0): FreeEdges | null {
   const share = photo > box ? box / photo : photo / box;
-  if (!(share < 1 - near)) return null;
-  return { axis: photo > box ? "y" : "x", bar: (1 - share) / 2, melt: share * MELT };
+  if (!(share < 1 - Math.max(NEAR, crop))) return null;
+  const zoom = zoomFor(crop);
+  return { axis: photo > box ? "y" : "x", bar: (1 - share * zoom) / 2, melt: share * zoom * MELT, zoom };
 }
 
 const pc = (share: number) => `${Math.round(share * 1000) / 10}%`;
 
-export function meltMask({ axis, bar, melt }: FreeEdges): string {
-  return `linear-gradient(${axis === "y" ? "to bottom" : "to right"},transparent ${pc(bar)},#000 ${pc(bar + melt)},#000 ${pc(1 - bar - melt)},transparent ${pc(1 - bar)})`;
+export function meltMask({ axis, bar, melt, zoom }: FreeEdges): string {
+  // The mask grows with the photo, so its stops are where they were before.
+  const at = (share: number) => pc(0.5 - (0.5 - share) / zoom);
+  return `linear-gradient(${axis === "y" ? "to bottom" : "to right"},transparent ${at(bar)},#000 ${at(bar + melt)},#000 ${at(1 - bar - melt)},transparent ${at(1 - bar)})`;
 }
 
-/** Keeps the shades at one end of the photo: the whole photo is drawn so large that only its edge lands on the canvas. */
-function readEdge(canvas: HTMLCanvasElement, img: HTMLImageElement, axis: "x" | "y", end: "start" | "end"): void {
+/** Keeps the shades at one end of the photo: the photo is drawn so large that only its edge lands on the canvas. */
+function readEdge(canvas: HTMLCanvasElement, img: HTMLImageElement, { axis, zoom }: FreeEdges, end: "start" | "end"): void {
   const pen = canvas.getContext("2d");
   if (!pen) return;
   const length = 1 / EDGE;
   const at = end === "start" ? 0 : 1 - length;
+  const across = SHADES * zoom;
+  const from = (SHADES - across) / 2;
   pen.imageSmoothingQuality = "high";
-  if (axis === "y") pen.drawImage(img, 0, at, SHADES, length);
-  else pen.drawImage(img, at, 0, length, SHADES);
+  if (axis === "y") pen.drawImage(img, from, at, across, length);
+  else pen.drawImage(img, at, from, length, across);
 }
 
 interface WholePhotoProps {
@@ -59,8 +68,8 @@ interface WholePhotoProps {
   alt: string;
   sizes: string;
   priority?: boolean;
-  /** How much of the photo may be cut off for it to fill the box; past that it shows whole. */
-  near?: number;
+  /** How much of the photo may be cut off for it to stand larger in the box; left out, it shows whole. */
+  crop?: number;
   className?: string;
 }
 
@@ -69,16 +78,16 @@ export function WholePhoto(props: WholePhotoProps) {
   return <Photo key={props.src} {...props} />;
 }
 
-function Photo({ src, alt, sizes, priority = false, near, className }: WholePhotoProps) {
+function Photo({ src, alt, sizes, priority = false, crop, className }: WholePhotoProps) {
   // Undefined until the photo is measured: it shows whole from the start, and what surrounds it fades in.
   const [free, setFree] = useState<FreeEdges | null>();
   const photo = useRef<HTMLImageElement>(null);
   const measure = useCallback(() => {
     const img = photo.current;
     if (!img || !(img.naturalHeight > 0 && img.clientHeight > 0)) return;
-    const next = freeEdges(img.naturalWidth / img.naturalHeight, img.clientWidth / img.clientHeight, near);
+    const next = freeEdges(img.naturalWidth / img.naturalHeight, img.clientWidth / img.clientHeight, crop);
     setFree((was) => (was && next && was.axis === next.axis && was.bar === next.bar ? was : next));
-  }, [near]);
+  }, [crop]);
 
   useEffect(() => {
     const img = photo.current;
@@ -90,6 +99,9 @@ function Photo({ src, alt, sizes, priority = false, near, className }: WholePhot
     return () => box.disconnect();
   }, [measure]);
 
+  // Until it is measured the photo stands as large as it most likely will.
+  const zoom = free ? free.zoom : free === undefined ? zoomFor(crop) : 1;
+
   return (
     <>
       {free &&
@@ -97,7 +109,7 @@ function Photo({ src, alt, sizes, priority = false, near, className }: WholePhot
           <canvas
             key={`${free.axis}-${end}`}
             ref={(canvas) => {
-              if (canvas && photo.current) readEdge(canvas, photo.current, free.axis, end);
+              if (canvas && photo.current) readEdge(canvas, photo.current, free, end);
             }}
             aria-hidden="true"
             width={free.axis === "y" ? SHADES : 1}
@@ -120,7 +132,10 @@ function Photo({ src, alt, sizes, priority = false, near, className }: WholePhot
         priority={priority}
         unoptimized={!isOptimizableImageHost(src)}
         className={cn(free === null ? "object-cover" : "object-contain", className)}
-        style={free ? { maskImage: meltMask(free), WebkitMaskImage: meltMask(free) } : undefined}
+        style={{
+          ...(free ? { maskImage: meltMask(free), WebkitMaskImage: meltMask(free) } : {}),
+          ...(zoom > 1 ? { transform: `scale(${zoom})` } : {}),
+        }}
       />
     </>
   );

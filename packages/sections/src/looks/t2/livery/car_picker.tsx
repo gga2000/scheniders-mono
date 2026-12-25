@@ -18,10 +18,11 @@ import { cardName } from "../../../helpers/product-name";
 import { readsRtl } from "../../../helpers/reading";
 import { cn } from "../../../helpers/utils";
 import { resolveTenantWhatsapp, whatsappDigits } from "../../../helpers/whatsapp";
+import { WholePhoto } from "../../../helpers/whole-photo";
 import { LIVERY_ID } from "../ids";
 import { flow, longLine, productHref, showable, starterPhoto } from "../kit";
 import { Paint } from "../paint";
-import { Pic } from "../pic";
+import { isCutOut, Pic } from "../pic";
 import type { FitProduct } from "./car.client";
 import { CarHome } from "./car.lazy";
 import { LIVERY_PARTS } from "./css";
@@ -62,7 +63,7 @@ function CarPicker({ props, ctx }: { props: Props; ctx: SectionRenderContext }) 
       <Paint look="livery" css={LIVERY_PARTS} />
       {/* A long line makes the window taller, so the car search under it never covers a word. */}
       <div className={cn("relative min-h-[max(520px,min(82svh,760px))] lg:min-h-[max(440px,min(86svh,900px))]", product && "mx-auto flex max-w-[96rem] flex-col lg:block")}>
-        {!road && <span aria-hidden="true" className="lv-stripes lv-in absolute -inset-y-1/4 left-[40%] w-[20%] [--from:-200%] lg:left-[26%] lg:w-[16%]" />}
+        {!road && <span aria-hidden="true" className="lv-stripes lv-in absolute -inset-y-1/4 left-[28%] w-[20%] [--from:-200%] lg:left-[26%] lg:w-[16%]" />}
         {road && (
           // The starter car stands clear of the line: on the other side in a language read from the left.
           <div className={cn("absolute inset-0", !props.image_url.trim() && !readsRtl(locale) && "-scale-x-100")}>
@@ -83,7 +84,11 @@ function CarPicker({ props, ctx }: { props: Props; ctx: SectionRenderContext }) 
         )}
         {product && (
           <div className="lv-in relative mx-4 mb-24 mt-5 min-h-[220px] flex-1 overflow-hidden rounded-[28px] bg-bk-surface-alt lg:absolute lg:bottom-10 lg:end-10 lg:top-28 lg:m-0 lg:w-[38%] lg:rounded-[36px]">
-            <Pic src={product} alt="" priority sizes="(max-width:1024px) 100vw, 40vw" className="p-6 lg:p-10" />
+            {isCutOut(product) ? (
+              <Pic src={product} alt="" priority sizes="(max-width:1024px) 100vw, 40vw" className="p-6 lg:p-10" />
+            ) : (
+              <WholePhoto src={product} alt="" priority sizes="(max-width:1024px) 100vw, 40vw" crop={0.2} />
+            )}
           </div>
         )}
       </div>

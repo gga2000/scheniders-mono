@@ -39,7 +39,7 @@ const BESIDE = `${LARGE}
 & .nd-dark{display:none}
 & [data-name-letter]{bottom:0;inset-inline-start:26%}
 & .nd-words{inset-inline-end:auto;top:0;flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:20px}
-& .nd-name{-webkit-line-clamp:4}`;
+& .nd-name{-webkit-line-clamp:4;text-wrap:balance}`;
 
 const WALL = wallCss(".nd-wall", NIGHT_WALL, {
   phone: {
@@ -52,7 +52,7 @@ const WALL = wallCss(".nd-wall", NIGHT_WALL, {
   computer: {
     lying: `&{aspect-ratio:8/5}${BESIDE}
 & .nd-photo{width:64%}
-& .nd-words{width:49%;padding:28px;padding-inline-end:0}
+& .nd-words{width:46%;padding:28px;padding-inline-end:0}
 & .nd-name{font-size:38px;font-size:clamp(26px,5.8cqi,46px)}
 & .nd-price{font-size:28px;font-size:clamp(24px,4.4cqi,34px)}
 & .nd-add,& .nd-step{height:52px;font-size:17px}`,

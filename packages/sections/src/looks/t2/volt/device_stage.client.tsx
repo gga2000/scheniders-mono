@@ -3,6 +3,7 @@
 import type { LocaleCode } from "@scheniders/shared";
 import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
+import { WholePhoto } from "../../../helpers/whole-photo";
 import { T2Icon } from "../icons";
 import { flow, longLine, t2String } from "../kit";
 import { isCutOut, Pic } from "../pic";
@@ -34,14 +35,20 @@ export function DeviceStageClient({ slides, cta, locale }: { slides: StageSlide[
           return (
           <article key={s.id} className={cn("grid h-[min(calc(100svh_-_80px),780px)] min-h-[560px] w-full shrink-0 snap-center gap-1.5 lg:h-[min(calc(100svh_-_96px),820px)] lg:min-h-[470px] lg:grid-cols-[5fr_6fr] lg:grid-rows-[1fr_auto] lg:gap-2", own ? "grid-rows-[auto_1fr_auto]" : "grid-rows-[1fr_auto] md:max-lg:grid-rows-[auto_1fr_auto]")}>
             <div className={cn("relative col-start-1 overflow-hidden rounded-[28px] bg-bk-surface-alt lg:col-start-2 lg:row-span-2 lg:row-start-1", own ? "row-start-2" : "row-start-1 md:max-lg:row-start-2")}>
-              <Pic
-                src={s.image}
-                alt={s.name}
-                mode={s.scene ? "fill" : "cut"}
-                priority={i === 0}
-                sizes="(max-width:1024px) 100vw, 55vw"
-                className={cn(s.scene ? "object-[50%_70%]" : !own && "translate-y-[8%] scale-125 p-4 lg:translate-y-0 lg:scale-100 lg:p-14", i === 0 && "volt-photo")}
-              />
+              {own && s.image ? (
+                <div className={cn("absolute inset-0", i === 0 && "volt-photo")}>
+                  <WholePhoto src={s.image} alt={s.name} priority={i === 0} sizes="(max-width:1024px) 100vw, 55vw" crop={0.2} />
+                </div>
+              ) : (
+                <Pic
+                  src={s.image}
+                  alt={s.name}
+                  mode={s.scene ? "fill" : "cut"}
+                  priority={i === 0}
+                  sizes="(max-width:1024px) 100vw, 55vw"
+                  className={cn(s.scene ? "object-[50%_70%]" : "translate-y-[8%] scale-125 p-4 lg:translate-y-0 lg:scale-100 lg:p-14", i === 0 && "volt-photo")}
+                />
+              )}
             </div>
             {/* On a phone the line sits on a cut-out; anywhere wider it has a tile of its own. */}
             <div className={cn("pointer-events-none row-start-1 px-5 pt-6 max-lg:relative max-lg:col-start-1 lg:col-start-1", own ? "rounded-[28px] bg-bk-surface-alt pb-5" : "md:max-lg:rounded-[28px] md:max-lg:bg-bk-surface-alt md:max-lg:pb-5", "lg:flex lg:flex-col lg:justify-between lg:rounded-[28px] lg:bg-bk-surface-alt lg:px-10 lg:py-[clamp(24px,4.4svh,40px)]")}>

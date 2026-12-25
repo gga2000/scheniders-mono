@@ -133,9 +133,11 @@ describe("a shop's own photo", () => {
   it("covers a box of its own shape, and shows whole in any other", () => {
     expect(freeEdges(1, 1)).toBeNull();
     expect(freeEdges(1, 1.04)).toBeNull();
-    // How much may be cut is the caller's to say.
-    expect(freeEdges(0.75, 1)).toMatchObject({ axis: "x", bar: 0.125 });
+    expect(freeEdges(0.75, 1)).toMatchObject({ axis: "x", bar: 0.125, zoom: 1 });
+    // How much may be cut is the caller's to say: enough of it, and the photo covers the box;
+    // not enough, and the photo stands that much larger in it.
     expect(freeEdges(0.75, 1, 0.3)).toBeNull();
+    expect(freeEdges(0.5, 1, 0.2)).toMatchObject({ axis: "x", bar: 0.1875, zoom: 1.25 });
     // Not measured yet.
     expect(freeEdges(Number.NaN, 1)).toBeNull();
   });
@@ -145,5 +147,7 @@ describe("a shop's own photo", () => {
     expect(meltMask(freeEdges(1, 1 / 3)!)).toBe("linear-gradient(to bottom,transparent 33.3%,#000 35%,#000 65%,transparent 66.7%)");
     // A tall photo in a wide box melts at its sides.
     expect(meltMask(freeEdges(0.5, 1)!)).toMatch(/^linear-gradient\(to right,transparent 25%/);
+    // The mask grows with a photo that stands larger, so it melts at the same place on the photo.
+    expect(meltMask(freeEdges(0.5, 1, 0.2)!)).toBe(meltMask(freeEdges(0.5, 1)!));
   });
 });

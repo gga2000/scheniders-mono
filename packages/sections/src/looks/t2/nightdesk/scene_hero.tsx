@@ -15,6 +15,7 @@ import { registerSection } from "../../../_registry";
 import type { SectionDefinition, SectionRenderContext } from "../../../_types";
 import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
+import { WholePhoto } from "../../../helpers/whole-photo";
 import { T2Icon } from "../icons";
 import { NIGHTDESK_ID } from "../ids";
 import { flow, longLine, showable, starterPhoto } from "../kit";
@@ -90,7 +91,11 @@ function SceneHero({ props, ctx }: { props: Props; ctx: SectionRenderContext }) 
           <div className="relative -mx-5 -mb-8 mt-7 min-h-[280px] flex-1 lg:absolute lg:bottom-0 lg:end-0 lg:top-20 lg:m-0 lg:w-[50%]">
             <span aria-hidden="true" className="nd-beam absolute inset-x-0 top-0 z-[1] h-[3px] lg:inset-y-0 lg:end-auto lg:start-0 lg:h-auto lg:w-[3px]" />
             <div className="nd-on absolute inset-0 overflow-hidden">
-              <Pic src={photo} alt="" mode="fill" priority sizes="(max-width:1024px) 100vw, 50vw" />
+              {photo && !isCutOut(photo) ? (
+                <WholePhoto src={photo} alt="" priority sizes="(max-width:1024px) 100vw, 50vw" crop={0.2} />
+              ) : (
+                <Pic src={photo} alt="" mode="fill" priority sizes="(max-width:1024px) 100vw, 50vw" />
+              )}
             </div>
             <div className="nd-shade absolute inset-0 lg:hidden" aria-hidden="true" />
           </div>
