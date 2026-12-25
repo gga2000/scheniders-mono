@@ -178,6 +178,9 @@ async function visit(browser, port, look, window, take) {
         timezoneId: "Asia/Baghdad",
         // Parts show at rest, not halfway through coming in.
         reducedMotion: "reduce",
+        // A store of the test stack forbids its pages every outside address,
+        // the title fonts' too, and a look without its font still draws.
+        bypassCSP: true,
         ...window,
     });
     try {
