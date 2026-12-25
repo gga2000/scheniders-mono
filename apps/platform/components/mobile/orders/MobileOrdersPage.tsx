@@ -1,5 +1,7 @@
 "use client";
 
+import { PERMISSIONS } from "@/lib/permissions";
+import { usePermission } from "@/hooks/use-permission";
 import React, { useState, useMemo, useEffect } from "react";
 import { orderMatchesRiskLevel } from "@/lib/order-filter-utils";
 import { countVisibility, listCountVisible } from "@/lib/orders/count-visibility";
@@ -35,6 +37,7 @@ import { useShopChargesDelivery } from "@/hooks/use-shop-delivery-habit";
 
 export function MobileOrdersPage() {
     const { t } = useLanguage();
+    const { can } = usePermission();
     const {
         orders,
         filteredOrders: hookFilteredOrders,
@@ -419,7 +422,7 @@ export function MobileOrdersPage() {
                     onClose={closeOrderDetails}
                     onUpdate={updateOrder}
                     onStatusUpdate={guardedStatusUpdate}
-                    onDelete={deleteOrder}
+                    onDelete={can(PERMISSIONS.DELETE_ORDERS) ? deleteOrder : undefined}
                     checkOrderIdExists={checkOrderIdExists}
                     messageTemplates={messageTemplates}
                     onOpenTemplatePanel={(o) => {

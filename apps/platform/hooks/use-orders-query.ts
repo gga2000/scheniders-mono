@@ -34,7 +34,7 @@ import { belongsInWindow, windowCacheKey, type OrderWindow } from "@/lib/order-w
 import { reportOrderError } from "@/lib/order-telemetry";
 import type { OrderListPreview } from "@/lib/orders/list-preview";
 import { freshAccessToken } from "@/lib/authed-fetch";
-import { resendUntilAnswered } from "@/lib/connection";
+import { isConnectionFailure, resendUntilAnswered } from "@/lib/connection";
 import { inTurn } from "@/lib/order-turns";
 import { keepChange } from "@/lib/outbox";
 import { orderWriteErrorMessage } from "@/lib/order-status-guard";
@@ -278,8 +278,9 @@ async function readListMark(tenantId: string): Promise<string | null> {
         return await orderRepository.findLatestUpdatedAt(tenantId);
     } catch (err) {
         // The list fetch still runs; the previous watermark (older, so a safe
-        // lower bound) is kept, or a later delta falls back to a refetch.
-        reportOrderError(err, { operation: "orders-sync-watermark", tenantId });
+        // lower bound) is kept, or a later delta falls back to a refetch. No
+        // answer is a weak line, or a laptop just woken: nothing here to fix.
+        if (!isConnectionFailure(err)) reportOrderError(err, { operation: "orders-sync-watermark", tenantId });
         return null;
     }
 }

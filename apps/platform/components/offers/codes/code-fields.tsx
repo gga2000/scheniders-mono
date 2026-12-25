@@ -8,6 +8,7 @@ import type { BuilderOfferRow } from "@/lib/offers/builder-model";
 import { cleanCode, randomCode, type Give } from "@/lib/offers/offer-codes";
 import { parseAmount } from "@/lib/offers/offers-view";
 import { cn } from "@/lib/utils";
+import { WINE_SOFT } from "../offers-subpage";
 import { FIELD, ICON_BTN } from "../offers-ui";
 
 /** A named part of a form. */
@@ -34,7 +35,7 @@ export function Labelled({ label, hint, children }: { label: string; hint?: stri
     );
 }
 
-/** One picture choice; the picked one is yellow, as in the builder. */
+/** One picture choice; the picked one is filled in and outlined. */
 export function ChoiceTile({ icon: Icon, title, hint, on, onPick, testId }: { icon: LucideIcon; title: string; hint?: string; on: boolean; onPick: () => void; testId: string }) {
     return (
         <button
@@ -44,13 +45,13 @@ export function ChoiceTile({ icon: Icon, title, hint, on, onPick, testId }: { ic
             data-testid={testId}
             className={cn(
                 "flex min-h-[84px] flex-col items-start justify-between gap-2 rounded-2xl border p-3 text-left",
-                on ? "border-[#121212] bg-[#EFFF00] text-[#121212]" : "border-[var(--card-border)] text-foreground hover:border-[var(--ink)]/50",
+                on ? cn("border-current ring-1 ring-current", WINE_SOFT) : "border-[var(--card-border)] text-foreground hover:border-[var(--ink)]/50",
             )}
         >
             <Icon className="h-5 w-5" aria-hidden="true" />
             <span className="flex flex-col">
-                <span className="text-sm font-bold leading-5">{title}</span>
-                {hint && <span className={cn("text-xs", on ? "text-[#121212]/70" : "text-muted")}>{hint}</span>}
+                <span className="text-sm font-bold leading-5 text-foreground">{title}</span>
+                {hint && <span className="text-xs text-muted">{hint}</span>}
             </span>
         </button>
     );

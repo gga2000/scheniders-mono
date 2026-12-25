@@ -11,10 +11,11 @@ import {
 } from "@scheniders/shared";
 import type { BrandKit, StoreConfigV2 } from "@scheniders/shared";
 import { resolveStoreTenant, requireStoreTenant } from "@/lib/route-guards";
-import { getRequestOrigin, htmlLangFor, ogLocaleFor, getStorefrontBase, storeDisplayName, storeOgImage } from "@/lib/seo";
+import { getRequestOrigin, htmlLangFor, getStorefrontBase, storeOgImage } from "@/lib/seo";
+import { shareCard, storeDescription, storeTitle } from "@/lib/share-card";
+import { storeSharePicture } from "@/lib/share-picture";
 import { StoreBaseProvider } from "@/lib/store-context";
 import { isAddressLinkPath } from "@scheniders/shared/address-link";
-import { resolveV2PageMetadata } from "@/lib/storefront-runtime";
 import { BrokenImageGuard } from "@/components/broken-image-guard";
 import { CartHydrator } from "@/components/cart-hydrator";
 import { HtmlLang } from "@/components/html-lang";
@@ -23,6 +24,8 @@ import { offerStripFor } from "@/lib/offer-strip";
 import { SchneidersAnalyticsPixels } from "@/components/schneiders/analytics-pixels";
 import { visitorExternalIdHash } from "@/lib/capi-context";
 import { SchneidersNewsletterPopup } from "@/components/schneiders/newsletter-popup";
+import { OrderBar } from "@/components/order-page/order-bar";
+import { orderPageGrants } from "@/lib/order-page";
 import type { Tenant } from "@/lib/types";
 import { isQuietViewRequest } from "@/lib/draft-view";
 
@@ -224,6 +227,8 @@ export default async function TenantLayout({ params, children }: Props) {
   // The code or link this shopper came with ("Sara's discount is on").
   const offerStrip = merchantView ? null : await offerStripFor(tenant.id, currentLocale);
   const visitorExternalId = merchantView ? null : await visitorExternalIdHash(tenant.id);
+  // Read from the cookie alone: a browser with no order here costs nothing.
+  const holdsOrder = !merchantView && (await orderPageGrants(tenant.id)).length > 0;
 
   return (
     <StoreBaseProvider base={storeBase}>
@@ -301,6 +306,7 @@ export default async function TenantLayout({ params, children }: Props) {
             section (P1-6) — it reads `store_config_v2.enabled_locales` off
             the tenant in the section ctx and `runtime.locale`, so nothing
             floats over page content any more. */}
+        {holdsOrder && <OrderBar tenantId={tenant.id} locale={currentLocale} />}
         <OfferKeyStrip strip={offerStrip} />
         {children}
       </div>
@@ -352,7 +358,6 @@ export async function generateMetadata({ params }: { params: Promise<{ tenant: s
 
   if (!tenant) return { title: "Store not found" };
 
-  const seo = tenant.store_config?.seo;
   // Prefer the V2 brand kit identity (what the store builder edits) and fall
   // back to the legacy `store_config.seo`/`logo_url`. Without this, the OG image
   // and favicon a merchant uploads in the V2 builder never render, and the
@@ -365,22 +370,14 @@ export async function generateMetadata({ params }: { params: Promise<{ tenant: s
     v2Identity?.logo_url ||
     tenant.store_config?.logo_url ||
     tenant.branding?.logo_url;
-  const title = seo?.meta_title || v2Identity?.name || tenant.business_name;
-  // Pages without their own description inherit this one: the merchant's SEO
-  // text, else the home page's description from the builder, and only then a
-  // generic line.
-  const v2 = (tenant as Tenant & { store_config_v2?: StoreConfigV2 | null }).store_config_v2;
-  const homeDescription = resolveV2PageMetadata(v2, "home", v2?.default_locale ?? "ar").description;
-  const description =
-    seo?.meta_description ||
-    (typeof homeDescription === "string" && homeDescription.trim()) ||
-    `${storeDisplayName(tenant)} — شوف أفضل المنتجات واطلب الآن`;
+  const title = storeTitle(tenant);
+  // Pages without their own description inherit this one.
+  const description = storeDescription(tenant);
   const origin = await getRequestOrigin();
-  const ogImage = storeOgImage(tenant);
   // Home-screen install: the manifest is per tenant and lives under the
   // store's own root, so it resolves in both routing modes (path and
   // subdomain/custom domain).
-  const { storeBase } = await getStorefrontBase(tenantParam);
+  const { storeBase, baseUrl } = await getStorefrontBase(tenantParam);
 
   return {
     // metadataBase lets Next resolve relative OG/canonical URLs to absolutes.
@@ -404,22 +401,11 @@ export async function generateMetadata({ params }: { params: Promise<{ tenant: s
       title: shortTitle(title),
       statusBarStyle: "default",
     },
-    openGraph: {
-      type: "website",
-      locale: ogLocaleFor(
-        (tenant as Tenant & { store_config_v2?: StoreConfigV2 | null })
-          .store_config_v2?.default_locale,
-      ),
-      siteName: storeDisplayName(tenant),
+    ...shareCard({
+      tenant,
       title,
       description,
-      ...(ogImage ? { images: [{ url: ogImage }] } : {}),
-    },
-    twitter: {
-      card: ogImage ? "summary_large_image" : "summary",
-      title,
-      description,
-      ...(ogImage ? { images: [ogImage] } : {}),
-    },
+      picture: storeSharePicture(baseUrl, storeOgImage(tenant)),
+    }),
   };
 }

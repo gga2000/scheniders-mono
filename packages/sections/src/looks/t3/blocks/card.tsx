@@ -2,6 +2,7 @@
 // yellow button that is easy to hit.
 
 import type { LookCardProps, LookGrid } from "../../types";
+import { CardClip } from "../../../helpers/clip-mark";
 import { cardName } from "../../../helpers/product-name";
 import { readsRtl } from "../../../helpers/reading";
 import { StoreLink } from "../../../helpers/store-context";
@@ -18,6 +19,7 @@ function BlocksCard({ product, locale, priority, lowStockThreshold }: LookCardPr
           sizes="(min-width:1024px) 300px, 50vw"
           className="transition-transform duration-500 ease-out group-hover:scale-[1.05] group-active:scale-[1.03] motion-reduce:transition-none"
         />
+        <CardClip product={product} locale={locale} />
       </StoreLink>
       <div className="mt-3 flex flex-1 items-start justify-between gap-2 px-1">
         <StoreLink href={productHref(product)} className="min-w-0 flex-1">

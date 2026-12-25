@@ -3,7 +3,7 @@
 import "./day-brief.css";
 import { useMemo, useState } from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
-import { Eye, EyeOff, X } from "lucide-react";
+import { Eye, EyeOff, Trophy, X } from "lucide-react";
 import { HillChart } from "@scheniders/ui/hill-chart";
 import { balooArabic, balooDigits } from "@/app/fonts/baloo";
 import { useReducedMotion } from "@/components/first-run/film";
@@ -14,6 +14,7 @@ import { baghdadHour } from "@/lib/analytics/dashboard-calculations";
 import type { DayBriefLead, DayBriefRow, DayBriefView, HourCount } from "@/lib/day-brief/brief";
 import { greetingKey } from "@/lib/greeting";
 import { cn } from "@/lib/utils";
+import { useYesterdayWin } from "./use-yesterday-win";
 
 /** Fermi's display face, digits included. */
 const FACE = "font-[family-name:var(--font-fermi-digits),var(--font-fermi-display),var(--font-geist-sans)]";
@@ -71,6 +72,8 @@ function Morning({ view, name, owner, onGo }: CardProps) {
     const [skipped, setSkipped] = useState(false);
     const [greeting] = useState(() => t(greetingKey(baghdadHour(new Date()))));
     const { lead, yesterday, rows } = view;
+    const win = useYesterdayWin();
+    const looksBack = yesterday !== null || win !== null;
     const still = skipped || reduced;
 
     return (
@@ -97,9 +100,9 @@ function Morning({ view, name, owner, onGo }: CardProps) {
             {"hours" in lead ? <Hills hours={lead.hours} /> : <Horizon />}
 
             <div className="relative -mt-px grid shrink-0 gap-6 bg-[#1d1715] px-6 pb-6 pt-3 sm:px-11 sm:pb-9 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:items-end md:gap-12">
-                {yesterday && <Yesterday {...yesterday} />}
+                {looksBack && <Yesterday figures={yesterday} win={win} />}
                 {rows.length > 0 && (
-                    <ul className={cn("grid gap-2.5", !yesterday && "md:col-span-2")}>
+                    <ul className={cn("grid gap-2.5", !looksBack && "md:col-span-2")}>
                         {rows.map((row, i) => (
                             <WorkRow key={row.id} row={row} first={i === 0} order={i} onGo={onGo} />
                         ))}
@@ -204,19 +207,28 @@ function Horizon() {
     );
 }
 
-function Yesterday({ orders, delivered, sales }: NonNullable<DayBriefView["yesterday"]>) {
+/** `win`: what the day beat, in gold beside its name. */
+function Yesterday({ figures, win }: { figures: DayBriefView["yesterday"]; win: string | null }) {
     const { t } = useLanguage();
     const dir = useTextDir();
     return (
         <section className="day-brief-rise">
-            <h3 dir={dir} className="mb-1 text-left text-[17px] font-semibold text-[#d9c4ac]">
-                {t("dayBrief.yesterday")}
-            </h3>
-            <div className="flex flex-wrap items-end gap-x-8 gap-y-2">
-                {orders !== null && <Figure value={amount.format(orders)} label={t("dayBrief.yesterday.orders", { count: orders })} />}
-                <Figure value={amount.format(delivered)} label={t("dayBrief.yesterday.delivered")} />
-                {sales !== null && <Sales sales={sales} />}
+            <div className="mb-1 flex flex-wrap items-center gap-x-4 text-[17px] font-semibold text-[#d9c4ac]">
+                <h3 dir={dir}>{t("dayBrief.yesterday")}</h3>
+                {win && (
+                    <p className="flex items-center gap-1.5 text-[#ffd29a]" data-testid="day-brief-win">
+                        <Trophy className="h-4 w-4 shrink-0" aria-hidden="true" />
+                        <span dir={dir}>{win}</span>
+                    </p>
+                )}
             </div>
+            {figures && (
+                <div className="flex flex-wrap items-end gap-x-8 gap-y-2">
+                    {figures.orders !== null && <Figure value={amount.format(figures.orders)} label={t("dayBrief.yesterday.orders", { count: figures.orders })} />}
+                    <Figure value={amount.format(figures.delivered)} label={t("dayBrief.yesterday.delivered")} />
+                    {figures.sales !== null && <Sales sales={figures.sales} />}
+                </div>
+            )}
         </section>
     );
 }

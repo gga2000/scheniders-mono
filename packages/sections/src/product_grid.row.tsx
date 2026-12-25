@@ -19,6 +19,7 @@
 
 import Image from "next/image";
 import type { LocaleCode } from "@scheniders/shared";
+import { ClipMark } from "./helpers/clip-mark";
 import { MaterialIcon, Section, Stars } from "./helpers/primitives";
 import { StoreLink } from "./helpers/store-context";
 import { chromeString } from "./helpers/chrome-strings";
@@ -72,12 +73,13 @@ function RowCard({
             {product.image_url ? (
               <Image
                 src={product.image_url}
-                alt={name}
+                alt=""
                 fill
                 sizes="(max-width: 640px) 45vw, (max-width: 1024px) 30vw, 22vw"
                 className={cn("object-cover", !buyable && "opacity-60 grayscale")}
               />
             ) : null}
+            {buyable && <ClipMark product={product} corner={rtl ? "top-left" : "top-right"} />}
             {!buyable && (
               <span
                 className={cn(

@@ -22,6 +22,9 @@ export const en: Record<string, string> = {
     "dayBrief.yesterday.orders.one": "order",
     "dayBrief.yesterday.delivered": "delivered",
     "dayBrief.yesterday.sales": "Sales, IQD",
+    "dayBrief.win.ever": "Our best day yet",
+    "dayBrief.win.month": "Best day of the month",
+    "dayBrief.win.hour": "Our best hour: {count} orders at {hour}",
     "dayBrief.sales.show": "Show sales",
     "dayBrief.sales.hide": "Hide sales",
     // What waits now

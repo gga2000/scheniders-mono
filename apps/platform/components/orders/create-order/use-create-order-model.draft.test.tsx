@@ -40,7 +40,7 @@ beforeEach(() => {
     drafts.remove.mockReset().mockResolvedValue(undefined);
     toasts.success.mockReset();
     toasts.warning.mockReset();
-    useOrderStore.setState({ isCreateModalOpen: false, draftToOpen: null });
+    useOrderStore.setState({ isCreateModalOpen: false, draftToOpen: null, createPrefill: null });
 });
 
 const KEY = createOrderDraftKey("tenant-1", "user-1");
@@ -385,3 +385,44 @@ function draftOf(customer: string): CreateOrderDraft {
         pickedCreatedAt: null,
     };
 }
+
+describe("a New order started for a customer from the top search", () => {
+    const start = (h: Dialog) => {
+        act(() => {
+            useOrderStore.getState().requestNewOrderFor({ phone: "07701234567", customer_name: "زينب" });
+            useOrderStore.getState().openRequestedNewOrder();
+        });
+        reopen(h);
+    };
+
+    it("holds the customer, and closing it untouched saves nothing", async () => {
+        const h = dialog();
+        start(h);
+        expect(h.result.current.formData).toMatchObject({ phone: "07701234567", customer_name: "زينب" });
+        act(() => h.result.current.handleClose());
+        await settle();
+        expect(drafts.save).not.toHaveBeenCalled();
+        expect(window.localStorage.getItem(KEY)).toBeNull();
+    });
+
+    it("keeps what is typed in it, like any New order", async () => {
+        const h = dialog();
+        start(h);
+        act(() => h.result.current.setFormData((f) => ({ ...f, items: [shirt] })));
+        act(() => h.result.current.handleClose());
+        await settle();
+        expect(drafts.save).toHaveBeenCalledTimes(1);
+        expect(drafts.save.mock.calls[0][0].form).toMatchObject({ phone: "07701234567", items: [shirt] });
+    });
+
+    it("moves an order left on this device to the saved drafts instead of mixing the two", async () => {
+        const h = dialog();
+        typeOrder(h);
+        h.unmount();
+        const next = dialog();
+        start(next);
+        await settle();
+        expect(next.result.current.formData).toMatchObject({ phone: "07701234567", customer_name: "زينب", items: [] });
+        expect(drafts.save.mock.calls[0][0].form.customer_name).toBe("حيدر");
+    });
+});

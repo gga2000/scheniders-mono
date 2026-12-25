@@ -1,0 +1,18 @@
+// The photo's own blue is a little darker at the top than the page, so it
+// comes in softly instead of starting at a line.
+export const DESK_SKYLINE_CSS = `
+.t4ds{position:relative;isolation:isolate;overflow:hidden;height:min(92svh,58rem);min-height:36rem;color:var(--bk-ink)}
+.t4ds-photo{position:absolute;inset:0;z-index:-1;mask-image:linear-gradient(transparent,black 26%);-webkit-mask-image:linear-gradient(transparent,black 26%)}
+.t4ds-photo img{object-fit:cover;object-position:50% 100%}
+.t4ds-wide{display:none}
+.t4ds-words{padding:clamp(3.5rem,10svh,6rem) 1.25rem 0;display:grid;justify-items:start;gap:1rem}
+.t4ds h2{font-family:var(--bk-font-display);font-weight:900;font-size:clamp(3.1rem,15.5vw,6rem);line-height:1.2;text-wrap:balance}
+.t4ds a{display:inline-flex;align-items:center;gap:.6rem;min-height:3.4rem;padding-inline:1.75rem;border-radius:9rem;background:var(--bk-ink);color:var(--bk-surface);font-weight:800;font-size:1.0625rem}
+@media (min-width:700px){
+.t4ds{height:min(56vw,100svh,72rem)}
+.t4ds-tall{display:none}
+.t4ds-wide{display:block}
+.t4ds-words{justify-items:center;text-align:center;padding-top:clamp(2rem,5vw,5rem);gap:1.25rem}
+.t4ds h2{font-size:clamp(4rem,7.6vw,9rem);line-height:1.15}
+}
+`;

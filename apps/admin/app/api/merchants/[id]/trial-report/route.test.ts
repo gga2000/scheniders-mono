@@ -38,6 +38,12 @@ const facts: Row = {
   whatsapp_utility: 0,
   whatsapp_marketing: 0,
   prices: { plan_month_iqd: 9_000, per_delivered_iqd: 55, whatsapp_utility_iqd: 30, whatsapp_marketing_iqd: 80 },
+  by_day: [{ day: "2026-11-12", orders: 23 }],
+  customers: 19,
+  repeats_stopped: 0,
+  visitors: 240,
+  products: 12,
+  extra_days: null,
 };
 
 beforeEach(() => {

@@ -4,6 +4,7 @@ import { ICON_FONT_CSS } from "@/lib/icon-font";
 import { brandFontNoScriptCss, brandFontReleaseScript } from "@/lib/brand-font-release";
 import "./globals.css";
 import { earlyFormScript } from "@scheniders/sections/helpers/early-form";
+import { earlyStepsScript } from "@scheniders/sections/helpers/early-steps";
 import { dealCoverScript } from "@scheniders/sections/helpers/deal-cover";
 import { WebAnalytics } from "@/components/analytics/web-analytics";
 
@@ -35,7 +36,7 @@ export default function RootLayout({
         <script dangerouslySetInnerHTML={{ __html: dealCoverScript() }} />
         {/* Keeps what a shopper types or orders before the page's scripts
             run: see packages/sections/src/helpers/early-form.ts. */}
-        <script dangerouslySetInnerHTML={{ __html: earlyFormScript() }} />
+        <script dangerouslySetInnerHTML={{ __html: earlyFormScript() + earlyStepsScript() }} />
         {/* The icon font, from our own address: see lib/icon-font.ts. */}
         <style dangerouslySetInnerHTML={{ __html: ICON_FONT_CSS }} />
       </head>

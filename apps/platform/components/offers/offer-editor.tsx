@@ -2,7 +2,7 @@
 
 import { useId, useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { ArrowUpRight, Layers, Plus, ShoppingBag, Sparkles, Timer, X } from "lucide-react";
+import { ArrowUpRight, Plus, ShoppingBag, Sparkles, X } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@scheniders/ui/dialog";
 import { OFFER_WINDOW_CHOICES } from "@scheniders/shared";
 import type { Json } from "@scheniders/supabase";
@@ -41,7 +41,13 @@ export interface OfferPrefill {
 }
 
 export type EditorTarget =
-    | { kind: "new"; type: OfferType | null; prefill?: OfferPrefill }
+    | {
+          kind: "new";
+          type: OfferType;
+          /** The start the merchant picked: the add-on at 10% off, or the last chance already on. */
+          start?: "ten_percent" | "last_chance";
+          prefill?: OfferPrefill;
+      }
     | { kind: "deal"; row: DealRow }
     | { kind: "bump"; group: BumpGroup };
 
@@ -53,17 +59,7 @@ interface Props {
     /** This member may see product cost (the earn / lose line). */
     canSeeCost: boolean;
     onClose: () => void;
-    /** The «قطعتين بأقل» recipe: the quantity offer has its own editor. */
-    onQuantity?: () => void;
 }
-
-type Recipe = "after_other" | "after_last" | "qty" | "form";
-const RECIPES: ReadonlyArray<{ key: Recipe; icon: typeof Sparkles }> = [
-    { key: "after_other", icon: Sparkles },
-    { key: "after_last", icon: Timer },
-    { key: "qty", icon: Layers },
-    { key: "form", icon: ShoppingBag },
-];
 
 const DATES_PROBLEM_KEY: Record<DatesProblem, string> = {
     start_day: "offers.ed.dates.start_day",
@@ -110,7 +106,7 @@ function headlineOf(copy: unknown, language: string): string {
  * shopper's view. A price below cost asks first; a product with no cost on
  * file can be saved only as a draft (the database refuses to switch it on).
  */
-export function OfferEditor({ target, products, categories, allBumps, canSeeCost, onClose, onQuantity }: Props) {
+export function OfferEditor({ target, products, categories, allBumps, canSeeCost, onClose }: Props) {
     const { t, language } = useLanguage();
     const saveDeal = useSaveDeal();
     const saveBumps = useSaveBumpGroup();
@@ -121,16 +117,17 @@ export function OfferEditor({ target, products, categories, allBumps, canSeeCost
     const prefill = target.kind === "new" ? (target.prefill ?? null) : null;
     const saved = deal ?? group;
 
-    const [recipes, setRecipes] = useState(target.kind === "new" && target.type === null && prefill === null);
-    const [type, setType] = useState<OfferType | null>(deal ? "after" : group ? "form" : target.kind === "new" ? (prefill?.type ?? target.type) : null);
+    const start = target.kind === "new" ? target.start : undefined;
+
+    const [type, setType] = useState<OfferType>(target.kind === "new" ? (prefill?.type ?? target.type) : target.kind === "deal" ? "after" : "form");
     const [triggerProducts, setTriggerProducts] = useState<string[]>(deal?.trigger_product_ids ?? group?.trigger_product_ids ?? prefill?.triggerProductIds ?? []);
     const [triggerCategories, setTriggerCategories] = useState<string[]>(deal?.trigger_category_ids ?? []);
     const [offerId, setOfferId] = useState<string | null>(deal?.offer_product_id ?? group?.bump_product_id ?? prefill?.offerId ?? null);
-    const [priceMode, setPriceMode] = useState<"fixed" | "percent">(group && group.fixed_price === null ? "percent" : "fixed");
+    const [priceMode, setPriceMode] = useState<"fixed" | "percent">(start === "ten_percent" || (group && group.fixed_price === null) ? "percent" : "fixed");
     const [price, setPrice] = useState(String(deal?.offer_price ?? group?.fixed_price ?? prefill?.price ?? ""));
-    const [percent, setPercent] = useState(group && group.fixed_price === null ? String(group.discount_percentage) : "");
+    const [percent, setPercent] = useState(start === "ten_percent" ? "10" : group && group.fixed_price === null ? String(group.discount_percentage) : "");
     const [windowMinutes, setWindowMinutes] = useState<number>(deal?.window_minutes ?? 10);
-    const [lastOn, setLastOn] = useState(deal?.last_chance_product_id != null);
+    const [lastOn, setLastOn] = useState(start === "last_chance" || deal?.last_chance_product_id != null);
     const [lastId, setLastId] = useState<string | null>(deal?.last_chance_product_id ?? null);
     const [lastPrice, setLastPrice] = useState(deal?.last_chance_price != null ? String(deal.last_chance_price) : "");
     const [look, setLook] = useState<"card" | "story">(deal?.look ?? "card");
@@ -161,17 +158,15 @@ export function OfferEditor({ target, products, categories, allBumps, canSeeCost
         : null;
     const lastUnit = parseAmount(lastPrice);
 
-    const problem = type
-        ? offerDraftProblem({
-              type,
-              offerProduct: offered,
-              triggerCount: triggerProducts.length,
-              priceMode,
-              price: fixed,
-              percent: pct,
-              lastChance: type === "after" && lastOn ? { product: lastProduct, price: lastUnit } : null,
-          })
-        : "offer";
+    const problem = offerDraftProblem({
+        type,
+        offerProduct: offered,
+        triggerCount: triggerProducts.length,
+        priceMode,
+        price: fixed,
+        percent: pct,
+        lastChance: type === "after" && lastOn ? { product: lastProduct, price: lastUnit } : null,
+    });
     const datesResult = datesToSave(dates, openedAt, keepStart, keepEnd);
     const datesProblem = "problem" in datesResult ? datesResult.problem : null;
     const problemText = problem
@@ -190,7 +185,7 @@ export function OfferEditor({ target, products, categories, allBumps, canSeeCost
     const wasActive = deal?.is_active ?? group?.is_active ?? false;
 
     const write = async (active: boolean, confirmLoss: boolean) => {
-        if (!type || !offerId) return;
+        if (!offerId) return;
         const when = datesToSave(dates, Date.now(), keepStart, keepEnd, !active);
         if ("problem" in when) return;
         if (type === "after") {
@@ -281,27 +276,6 @@ export function OfferEditor({ target, products, categories, allBumps, canSeeCost
                             </DialogDescription>
                         </DialogHeader>
 
-                        {recipes ? (
-                            <Recipes
-                                onPick={(recipe) => {
-                                    if (recipe === "qty") {
-                                        onQuantity?.();
-                                        return;
-                                    }
-                                    if (recipe === "form") {
-                                        setType("form");
-                                        setPriceMode("percent");
-                                        setPercent("10");
-                                    } else {
-                                        setType("after");
-                                        if (recipe === "after_last") setLastOn(true);
-                                    }
-                                    setRecipes(false);
-                                }}
-                                onScratch={() => setRecipes(false)}
-                                showQuantity={onQuantity !== undefined}
-                            />
-                        ) : (
                         <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_252px]">
                             <div className="flex min-w-0 flex-col gap-6">
                                 <Step n={1} title={t("offers.ed.step1")}>
@@ -336,229 +310,227 @@ export function OfferEditor({ target, products, categories, allBumps, canSeeCost
                                     </div>
                                 </Step>
 
-                                {type && (
-                                    <Step n={2} title={t("offers.ed.step2")}>
-                                        <Field label={t("offers.ed.when")} hint={t(type === "after" ? "offers.ed.whenHintAfter" : "offers.ed.whenHintForm")}>
-                                            <div className="flex flex-wrap gap-2">
-                                                {triggerCategories.map((id) => (
-                                                    <Tag
-                                                        key={id}
-                                                        label={t("offers.card.category", { name: catName.get(id) ?? "…" })}
-                                                        removeLabel={t("offers.ed.remove", { name: catName.get(id) ?? "" })}
-                                                        onRemove={() => setTriggerCategories((ids) => ids.filter((x) => x !== id))}
-                                                    />
-                                                ))}
-                                                {triggerProducts.map((id) => (
-                                                    <Tag
-                                                        key={id}
-                                                        label={byId.get(id)?.name ?? "…"}
-                                                        removeLabel={t("offers.ed.remove", { name: byId.get(id)?.name ?? "" })}
-                                                        onRemove={() => setTriggerProducts((ids) => ids.filter((x) => x !== id))}
-                                                    />
-                                                ))}
-                                                {picking !== "trigger" && (
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => setPicking("trigger")}
-                                                        className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-dashed border-[var(--card-border)] px-3 text-sm font-semibold text-foreground"
-                                                        data-testid="offers-add-trigger"
-                                                    >
-                                                        <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                                                        {t(type === "after" ? "offers.ed.addTrigger" : "offers.ed.addTriggerProduct")}
-                                                    </button>
-                                                )}
-                                            </div>
-                                            {picking === "trigger" && (
-                                                <ProductSearch
-                                                    products={products}
-                                                    categories={type === "after" ? categories : undefined}
-                                                    excludeIds={triggerExclude}
-                                                    onPickProduct={(id) => {
-                                                        setTriggerProducts((ids) => [...ids, id]);
-                                                        setPicking(null);
-                                                    }}
-                                                    onPickCategory={
-                                                        type === "after"
-                                                            ? (id) => {
-                                                                  setTriggerCategories((ids) => [...ids, id]);
-                                                                  setPicking(null);
-                                                              }
-                                                            : undefined
-                                                    }
-                                                    onClose={() => setPicking(null)}
+                                <Step n={2} title={t("offers.ed.step2")}>
+                                    <Field label={t("offers.ed.when")} hint={t(type === "after" ? "offers.ed.whenHintAfter" : "offers.ed.whenHintForm")}>
+                                        <div className="flex flex-wrap gap-2">
+                                            {triggerCategories.map((id) => (
+                                                <Tag
+                                                    key={id}
+                                                    label={t("offers.card.category", { name: catName.get(id) ?? "…" })}
+                                                    removeLabel={t("offers.ed.remove", { name: catName.get(id) ?? "" })}
+                                                    onRemove={() => setTriggerCategories((ids) => ids.filter((x) => x !== id))}
                                                 />
+                                            ))}
+                                            {triggerProducts.map((id) => (
+                                                <Tag
+                                                    key={id}
+                                                    label={byId.get(id)?.name ?? "…"}
+                                                    removeLabel={t("offers.ed.remove", { name: byId.get(id)?.name ?? "" })}
+                                                    onRemove={() => setTriggerProducts((ids) => ids.filter((x) => x !== id))}
+                                                />
+                                            ))}
+                                            {picking !== "trigger" && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setPicking("trigger")}
+                                                    className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-dashed border-[var(--card-border)] px-3 text-sm font-semibold text-foreground"
+                                                    data-testid="offers-add-trigger"
+                                                >
+                                                    <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                                                    {t(type === "after" ? "offers.ed.addTrigger" : "offers.ed.addTriggerProduct")}
+                                                </button>
                                             )}
-                                        </Field>
-
-                                        <Field label={t("offers.ed.offer")}>
-                                            {picking === "offer" ? (
-                                                <ProductSearch
-                                                    products={products}
-                                                    excludeIds={new Set(triggerProducts)}
-                                                    onPickProduct={(id) => {
-                                                        setOfferId(id);
-                                                        setLastId((last) => last ?? (lastOn ? id : null));
-                                                        setPicking(null);
-                                                    }}
-                                                    onClose={() => setPicking(null)}
-                                                />
-                                            ) : (
-                                                <ChosenProduct
-                                                    product={offered}
-                                                    canSeeCost={canSeeCost}
-                                                    onChange={() => setPicking("offer")}
-                                                    testId="offers-offered"
-                                                />
-                                            )}
-                                        </Field>
-
-                                        {type === "form" && (
-                                            <div className="flex gap-2" role="radiogroup">
-                                                {(["fixed", "percent"] as const).map((mode) => (
-                                                    <button
-                                                        key={mode}
-                                                        type="button"
-                                                        role="radio"
-                                                        aria-checked={priceMode === mode}
-                                                        onClick={() => setPriceMode(mode)}
-                                                        data-testid={`offers-price-mode-${mode}`}
-                                                        className={cn(
-                                                            "min-h-9 rounded-full border px-3 text-sm font-semibold",
-                                                            priceMode === mode
-                                                                ? "border-[var(--ink)] bg-[var(--ink)] text-white dark:border-[#EFFF00] dark:bg-[#EFFF00] dark:text-[#121212]"
-                                                                : "border-[var(--card-border)] text-foreground",
-                                                        )}
-                                                    >
-                                                        {t(mode === "fixed" ? "offers.ed.priceFixed" : "offers.ed.pricePercent")}
-                                                    </button>
-                                                ))}
-                                            </div>
+                                        </div>
+                                        {picking === "trigger" && (
+                                            <ProductSearch
+                                                products={products}
+                                                categories={type === "after" ? categories : undefined}
+                                                excludeIds={triggerExclude}
+                                                onPickProduct={(id) => {
+                                                    setTriggerProducts((ids) => [...ids, id]);
+                                                    setPicking(null);
+                                                }}
+                                                onPickCategory={
+                                                    type === "after"
+                                                        ? (id) => {
+                                                              setTriggerCategories((ids) => [...ids, id]);
+                                                              setPicking(null);
+                                                          }
+                                                        : undefined
+                                                }
+                                                onClose={() => setPicking(null)}
+                                            />
                                         )}
+                                    </Field>
 
-                                        {type === "form" && priceMode === "percent" ? (
-                                            <Field label={t("offers.ed.percent")}>
-                                                <input
-                                                    inputMode="numeric"
-                                                    value={percent}
-                                                    onChange={(e) => setPercent(e.target.value)}
-                                                    className={FIELD}
-                                                    placeholder="20"
-                                                    data-testid="offers-percent"
-                                                />
-                                            </Field>
+                                    <Field label={t("offers.ed.offer")}>
+                                        {picking === "offer" ? (
+                                            <ProductSearch
+                                                products={products}
+                                                excludeIds={new Set(triggerProducts)}
+                                                onPickProduct={(id) => {
+                                                    setOfferId(id);
+                                                    setLastId((last) => last ?? (lastOn ? id : null));
+                                                    setPicking(null);
+                                                }}
+                                                onClose={() => setPicking(null)}
+                                            />
                                         ) : (
-                                            <Field label={t("offers.ed.price")}>
-                                                <input
-                                                    inputMode="numeric"
-                                                    value={price}
-                                                    onChange={(e) => setPrice(e.target.value)}
-                                                    className={FIELD}
-                                                    placeholder={offered ? String(Math.round(storePrice(offered) * 0.8)) : ""}
-                                                    data-testid="offers-price"
-                                                />
-                                            </Field>
+                                            <ChosenProduct
+                                                product={offered}
+                                                canSeeCost={canSeeCost}
+                                                onChange={() => setPicking("offer")}
+                                                testId="offers-offered"
+                                            />
                                         )}
-                                        <MoneyLine product={offered} unitPrice={unitPrice} canSeeCost={canSeeCost} />
+                                    </Field>
 
-                                        {type === "after" && (
-                                            <>
-                                                <Field label={t("offers.ed.clock")}>
-                                                    <div className="flex flex-wrap gap-2" role="radiogroup">
-                                                        {windowChoices.map((n) => (
-                                                            <button
-                                                                key={n}
-                                                                type="button"
-                                                                role="radio"
-                                                                aria-checked={windowMinutes === n}
-                                                                onClick={() => setWindowMinutes(n)}
-                                                                className={cn(
-                                                                    "min-h-10 rounded-full border px-4 text-sm font-semibold",
-                                                                    windowMinutes === n
-                                                                        ? "border-[var(--ink)] bg-[var(--ink)] text-white dark:border-[#EFFF00] dark:bg-[#EFFF00] dark:text-[#121212]"
-                                                                        : "border-[var(--card-border)] text-foreground",
-                                                                )}
-                                                            >
-                                                                {minutes(n)}
-                                                            </button>
-                                                        ))}
-                                                    </div>
-                                                </Field>
-
-                                                <Field label={t("offers.ed.lastChance")} hint={t("offers.ed.lastChanceHint")}>
-                                                    {!lastOn ? (
-                                                        <button
-                                                            type="button"
-                                                            onClick={() => {
-                                                                setLastOn(true);
-                                                                setLastId((id) => id ?? offerId);
-                                                            }}
-                                                            className="inline-flex min-h-9 items-center gap-1.5 self-start rounded-full border border-dashed border-[var(--card-border)] px-3 text-sm font-semibold text-foreground"
-                                                            data-testid="offers-last-on"
-                                                        >
-                                                            <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                                                            {t("offers.ed.lastChanceOn")}
-                                                        </button>
-                                                    ) : (
-                                                        <div className="flex flex-col gap-2">
-                                                            {picking === "last" ? (
-                                                                <ProductSearch
-                                                                    products={products}
-                                                                    onPickProduct={(id) => {
-                                                                        setLastId(id);
-                                                                        setPicking(null);
-                                                                    }}
-                                                                    onClose={() => setPicking(null)}
-                                                                />
-                                                            ) : (
-                                                                <ChosenProduct
-                                                                    product={lastProduct}
-                                                                    canSeeCost={canSeeCost}
-                                                                    onChange={() => setPicking("last")}
-                                                                    testId="offers-last"
-                                                                />
-                                                            )}
-                                                            <input
-                                                                inputMode="numeric"
-                                                                value={lastPrice}
-                                                                onChange={(e) => setLastPrice(e.target.value)}
-                                                                className={FIELD}
-                                                                placeholder={t("offers.ed.lastPrice")}
-                                                                aria-label={t("offers.ed.lastPrice")}
-                                                                data-testid="offers-last-price"
-                                                            />
-                                                            <MoneyLine product={lastProduct} unitPrice={lastUnit} canSeeCost={canSeeCost} />
-                                                            <button
-                                                                type="button"
-                                                                onClick={() => setLastOn(false)}
-                                                                className="self-start text-sm font-semibold text-muted underline underline-offset-4"
-                                                            >
-                                                                {t("offers.ed.lastChanceRemove")}
-                                                            </button>
-                                                        </div>
+                                    {type === "form" && (
+                                        <div className="flex gap-2" role="radiogroup">
+                                            {(["fixed", "percent"] as const).map((mode) => (
+                                                <button
+                                                    key={mode}
+                                                    type="button"
+                                                    role="radio"
+                                                    aria-checked={priceMode === mode}
+                                                    onClick={() => setPriceMode(mode)}
+                                                    data-testid={`offers-price-mode-${mode}`}
+                                                    className={cn(
+                                                        "min-h-9 rounded-full border px-3 text-sm font-semibold",
+                                                        priceMode === mode
+                                                            ? "border-[var(--ink)] bg-[var(--ink)] text-white dark:border-[#EFFF00] dark:bg-[#EFFF00] dark:text-[#121212]"
+                                                            : "border-[var(--card-border)] text-foreground",
                                                     )}
-                                                </Field>
-                                            </>
-                                        )}
+                                                >
+                                                    {t(mode === "fixed" ? "offers.ed.priceFixed" : "offers.ed.pricePercent")}
+                                                </button>
+                                            ))}
+                                        </div>
+                                    )}
 
-                                        <DatesField value={dates} onChange={setDates} />
-
-                                        <Field label={t("offers.ed.headline")}>
+                                    {type === "form" && priceMode === "percent" ? (
+                                        <Field label={t("offers.ed.percent")}>
                                             <input
-                                                value={headline}
-                                                onChange={(e) => setHeadline(e.target.value)}
-                                                maxLength={120}
+                                                inputMode="numeric"
+                                                value={percent}
+                                                onChange={(e) => setPercent(e.target.value)}
                                                 className={FIELD}
-                                                placeholder={t("offers.ed.headlinePlaceholder")}
-                                                dir="auto"
+                                                placeholder="20"
+                                                data-testid="offers-percent"
                                             />
                                         </Field>
-                                        {type === "after" && (
-                                            <Field label={t("offers.ed.name")} hint={t("offers.ed.nameHint")}>
-                                                <input value={name} onChange={(e) => setName(e.target.value)} maxLength={80} className={FIELD} dir="auto" />
+                                    ) : (
+                                        <Field label={t("offers.ed.price")}>
+                                            <input
+                                                inputMode="numeric"
+                                                value={price}
+                                                onChange={(e) => setPrice(e.target.value)}
+                                                className={FIELD}
+                                                placeholder={offered ? String(Math.round(storePrice(offered) * 0.8)) : ""}
+                                                data-testid="offers-price"
+                                            />
+                                        </Field>
+                                    )}
+                                    <MoneyLine product={offered} unitPrice={unitPrice} canSeeCost={canSeeCost} />
+
+                                    {type === "after" && (
+                                        <>
+                                            <Field label={t("offers.ed.clock")}>
+                                                <div className="flex flex-wrap gap-2" role="radiogroup">
+                                                    {windowChoices.map((n) => (
+                                                        <button
+                                                            key={n}
+                                                            type="button"
+                                                            role="radio"
+                                                            aria-checked={windowMinutes === n}
+                                                            onClick={() => setWindowMinutes(n)}
+                                                            className={cn(
+                                                                "min-h-10 rounded-full border px-4 text-sm font-semibold",
+                                                                windowMinutes === n
+                                                                    ? "border-[var(--ink)] bg-[var(--ink)] text-white dark:border-[#EFFF00] dark:bg-[#EFFF00] dark:text-[#121212]"
+                                                                    : "border-[var(--card-border)] text-foreground",
+                                                            )}
+                                                        >
+                                                            {minutes(n)}
+                                                        </button>
+                                                    ))}
+                                                </div>
                                             </Field>
-                                        )}
-                                    </Step>
-                                )}
+
+                                            <Field label={t("offers.ed.lastChance")} hint={t("offers.ed.lastChanceHint")}>
+                                                {!lastOn ? (
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => {
+                                                            setLastOn(true);
+                                                            setLastId((id) => id ?? offerId);
+                                                        }}
+                                                        className="inline-flex min-h-9 items-center gap-1.5 self-start rounded-full border border-dashed border-[var(--card-border)] px-3 text-sm font-semibold text-foreground"
+                                                        data-testid="offers-last-on"
+                                                    >
+                                                        <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                                                        {t("offers.ed.lastChanceOn")}
+                                                    </button>
+                                                ) : (
+                                                    <div className="flex flex-col gap-2">
+                                                        {picking === "last" ? (
+                                                            <ProductSearch
+                                                                products={products}
+                                                                onPickProduct={(id) => {
+                                                                    setLastId(id);
+                                                                    setPicking(null);
+                                                                }}
+                                                                onClose={() => setPicking(null)}
+                                                            />
+                                                        ) : (
+                                                            <ChosenProduct
+                                                                product={lastProduct}
+                                                                canSeeCost={canSeeCost}
+                                                                onChange={() => setPicking("last")}
+                                                                testId="offers-last"
+                                                            />
+                                                        )}
+                                                        <input
+                                                            inputMode="numeric"
+                                                            value={lastPrice}
+                                                            onChange={(e) => setLastPrice(e.target.value)}
+                                                            className={FIELD}
+                                                            placeholder={t("offers.ed.lastPrice")}
+                                                            aria-label={t("offers.ed.lastPrice")}
+                                                            data-testid="offers-last-price"
+                                                        />
+                                                        <MoneyLine product={lastProduct} unitPrice={lastUnit} canSeeCost={canSeeCost} />
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => setLastOn(false)}
+                                                            className="self-start text-sm font-semibold text-muted underline underline-offset-4"
+                                                        >
+                                                            {t("offers.ed.lastChanceRemove")}
+                                                        </button>
+                                                    </div>
+                                                )}
+                                            </Field>
+                                        </>
+                                    )}
+
+                                    <DatesField value={dates} onChange={setDates} />
+
+                                    <Field label={t("offers.ed.headline")}>
+                                        <input
+                                            value={headline}
+                                            onChange={(e) => setHeadline(e.target.value)}
+                                            maxLength={120}
+                                            className={FIELD}
+                                            placeholder={t("offers.ed.headlinePlaceholder")}
+                                            dir="auto"
+                                        />
+                                    </Field>
+                                    {type === "after" && (
+                                        <Field label={t("offers.ed.name")} hint={t("offers.ed.nameHint")}>
+                                            <input value={name} onChange={(e) => setName(e.target.value)} maxLength={80} className={FIELD} dir="auto" />
+                                        </Field>
+                                    )}
+                                </Step>
                             </div>
 
                             <aside className="flex flex-col gap-3">
@@ -583,22 +555,19 @@ export function OfferEditor({ target, products, categories, allBumps, canSeeCost
                                             ))}
                                         </div>
                                     )}
-                                    {type && (
-                                        <OfferPreview
-                                            type={type}
-                                            look={look}
-                                            productName={offered?.short_name || offered?.name || null}
-                                            image={offered?.image_url ?? null}
-                                            price={unitPrice}
-                                            storePrice={offered ? storePrice(offered) : null}
-                                            windowMinutes={windowMinutes}
-                                            headline={headline.trim()}
-                                        />
-                                    )}
+                                    <OfferPreview
+                                        type={type}
+                                        look={look}
+                                        productName={offered?.short_name || offered?.name || null}
+                                        image={offered?.image_url ?? null}
+                                        price={unitPrice}
+                                        storePrice={offered ? storePrice(offered) : null}
+                                        windowMinutes={windowMinutes}
+                                        headline={headline.trim()}
+                                    />
                                 </Step>
                             </aside>
                         </div>
-                        )}
 
                         {(showProblem && problemText) || refusal ? (
                             <p role="alert" className="rounded-2xl bg-[#E5243B]/10 px-4 py-3 text-left text-sm font-semibold text-[#E5243B]" dir="auto">
@@ -610,10 +579,10 @@ export function OfferEditor({ target, products, categories, allBumps, canSeeCost
                             <button type="button" onClick={onClose} disabled={busy} className={QUIET_BTN}>
                                 {t("offers.ed.close")}
                             </button>
-                            <button type="button" onClick={() => save(false)} disabled={busy || !type} className={QUIET_BTN} data-testid="offers-save-draft">
+                            <button type="button" onClick={() => save(false)} disabled={busy} className={QUIET_BTN} data-testid="offers-save-draft">
                                 {t("offers.ed.draft")}
                             </button>
-                            <button type="button" onClick={() => save(true)} disabled={busy || !type} className={PRIMARY_BTN} data-testid="offers-save-on">
+                            <button type="button" onClick={() => save(true)} disabled={busy} className={PRIMARY_BTN} data-testid="offers-save-on">
                                 {busy ? t("offers.ed.saving") : wasActive ? t("offers.ed.save") : t("offers.ed.launch")}
                             </button>
                         </DialogFooter>
@@ -735,45 +704,6 @@ function MoneyLine({ product, unitPrice, canSeeCost }: { product: OfferProduct |
                 ? t("offers.ed.loses", { amount: formatIQD(lose) })
                 : t("offers.ed.earns", { amount: formatIQD(unitPrice - Math.round(product.cost)) })}
         </p>
-    );
-}
-
-/** The recipes a new offer starts from: each fills the editor in. */
-function Recipes({ onPick, onScratch, showQuantity }: { onPick: (r: Recipe) => void; onScratch: () => void; showQuantity: boolean }) {
-    const { t } = useLanguage();
-    return (
-        <section className="flex flex-col gap-3" data-testid="offers-recipes">
-            <div>
-                <h3 className="text-left text-base font-bold text-foreground" dir="auto">
-                    {t("offers.recipes")}
-                </h3>
-                <p className="text-left text-xs text-muted" dir="auto">
-                    {t("offers.recipesHint")}
-                </p>
-            </div>
-            <div className="grid gap-3 md:grid-cols-2">
-                {RECIPES.filter((r) => showQuantity || r.key !== "qty").map(({ key, icon: Icon }) => (
-                    <button
-                        key={key}
-                        type="button"
-                        onClick={() => onPick(key)}
-                        data-testid={`offers-recipe-${key}`}
-                        className="flex min-h-24 items-start gap-3 rounded-2xl border border-[var(--card-border)] p-4 text-left text-foreground hover:border-[var(--ink)] dark:hover:border-[#EFFF00]"
-                    >
-                        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[var(--card-border)]/60">
-                            <Icon className="h-4 w-4" aria-hidden="true" />
-                        </span>
-                        <span className="flex flex-col gap-0.5" dir="auto">
-                            <span className="text-sm font-semibold">{t(`offers.recipe.${key}.title`)}</span>
-                            <span className="text-xs text-muted">{t(`offers.recipe.${key}.body`)}</span>
-                        </span>
-                    </button>
-                ))}
-            </div>
-            <button type="button" onClick={onScratch} className={cn(QUIET_BTN, "self-start")} data-testid="offers-recipe-scratch">
-                {t("offers.recipe.scratch")}
-            </button>
-        </section>
     );
 }
 

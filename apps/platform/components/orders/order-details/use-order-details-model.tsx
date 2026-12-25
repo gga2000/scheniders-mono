@@ -5,6 +5,7 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import { useLanguage } from "@/hooks/use-language";
 import { DialogContent, BottomSheetContent } from "@scheniders/ui/dialog";
 import { generateWhatsAppLink } from "@/lib/utils";
+import { helloByName } from "@/lib/greeting-name";
 import { formatPhoneForDisplay } from "@/lib/order-utils";
 import { getAllGovernorateCodes } from "@/lib/address-validator";
 import type { Order, MessageTemplate } from "@/lib/supabase";
@@ -125,7 +126,12 @@ export function useOrderDetailsModel(props: OrderDetailsModalProps) {
         discountFollowsItems: !isMobile,
     });
 
-    const { hasUnsavedEdits, broughtBack } = useKeptOrderEdit({ order, open, isEditing, changes, baseline, discountRule, savedFields, startEditing });
+    const { hasUnsavedEdits, broughtBack, forgetEdit } = useKeptOrderEdit({ order, open, isEditing, changes, baseline, discountRule, savedFields, startEditing });
+    /** Close by a close button: the person is done with the edit, saved or not. */
+    const closeByButton = () => {
+        forgetEdit();
+        onClose();
+    };
 
     const primeEdit = usePrimeEditReview({ order, formData: changes, isEditing, handleSave });
 
@@ -382,6 +388,7 @@ export function useOrderDetailsModel(props: OrderDetailsModalProps) {
         propOrder,
         open,
         onClose,
+        closeByButton,
         onUpdate,
         onStatusUpdate,
         onDelete,
@@ -515,7 +522,7 @@ export function buildOrderDetailsActions(m: OrderDetailsModel, order: Order) {
         } else {
             const link = generateWhatsAppLink(
                 order.phone,
-                `مرحباً ${order.customer_name}، بخصوص طلبك رقم ${order.order_id}`
+                `${helloByName(order.customer_name)}، بخصوص طلبك رقم ${order.order_id}`
             );
             window.open(link, "_blank");
             recordContact(order.id);

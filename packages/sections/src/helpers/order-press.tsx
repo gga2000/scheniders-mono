@@ -103,7 +103,7 @@ export function OrderPressBody({
               {typeof line === "string" ? <span className={textClass}>{line}</span> : line}
             </span>
           ) : (
-            <span key={i} className={cn("bk-press-line", placed && "text-bk-on-success")}>
+            <span key={i} className={cn("bk-press-line", placed && "text-bk-ink-on-success")}>
               <span className={cn("block", textClass)}>{line}</span>
               {placed && press.number && <OrderNumber {...press.number} rtl={rtl} />}
             </span>
@@ -117,7 +117,7 @@ export function OrderPressBody({
         className={cn(
           "flex shrink-0 items-center justify-center transition-colors duration-bk-fast",
           discClass,
-          placed ? cn("text-bk-on-success", discTint && "bg-bk-on-success/15") : discTint,
+          placed ? cn("text-bk-ink-on-success", discTint && "bg-bk-ink-on-success/15") : discTint,
         )}
       >
         <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">

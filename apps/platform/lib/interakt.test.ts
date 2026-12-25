@@ -178,6 +178,12 @@ describe("shopperName", () => {
     it("keeps a normal name", () => {
         expect(shopperName("علي حسن")).toBe("علي حسن");
     });
+
+    it("is empty for a stand-in, so the message says «زبوننا العزيز»", async () => {
+        expect(shopperName("بدون اسم")).toBe("");
+        await sendTemplateMessage(makeOrder({ customer_name: "بدون اسم" }), "confirmation");
+        expect(JSON.parse(fetchMock.mock.calls[0][1].body as string).template.bodyValues[0]).toBe("زبوننا العزيز");
+    });
 });
 
 describe("v3 templates name the store and give its own WhatsApp", () => {

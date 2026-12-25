@@ -107,6 +107,10 @@ const serverSchema = z.object({
     // together) the whole platform makes in a day. lib/anthropic-budget
     // holds the default used while this is unset.
     ANTHROPIC_DAILY_CALL_CAP: z.coerce.number().int().min(1).max(1_000_000).optional(),
+    ANTHROPIC_API_KEY: z.string().min(1).optional(),
+    // Fermi's helper for merchants (lib/helper): "true" opens it to the shops
+    // switched on in helper_settings. Unset = off for everyone.
+    FERMI_HELPER_ENABLED: z.enum(["true", "false"]).transform((v) => v === "true").optional(),
     TELEGRAM_BOT_TOKEN: z.string().min(1).optional(),
     TELEGRAM_WEBHOOK_SECRET: z.string().min(1).optional(),
     // Tenants whose STOREFRONT orders get the instant WhatsApp confirmation
@@ -168,6 +172,8 @@ function validateEnv() {
             META_PARTNER_ACCESS_TOKEN: orUndef(process.env.META_PARTNER_ACCESS_TOKEN),
             GEMINI_DAILY_CALL_CAP: orUndef(process.env.GEMINI_DAILY_CALL_CAP),
             ANTHROPIC_DAILY_CALL_CAP: orUndef(process.env.ANTHROPIC_DAILY_CALL_CAP),
+            ANTHROPIC_API_KEY: orUndef(process.env.ANTHROPIC_API_KEY),
+            FERMI_HELPER_ENABLED: orUndef(process.env.FERMI_HELPER_ENABLED),
             TELEGRAM_BOT_TOKEN: orUndef(process.env.TELEGRAM_BOT_TOKEN),
             TELEGRAM_WEBHOOK_SECRET: orUndef(process.env.TELEGRAM_WEBHOOK_SECRET),
             STOREFRONT_WA_CONFIRM_TENANT_IDS: orUndef(process.env.STOREFRONT_WA_CONFIRM_TENANT_IDS),

@@ -1,0 +1,92 @@
+name: Nightly copy
+
+# Every night: the whole database and every uploaded photo, encrypted here and
+# kept in Cloudflare R2, outside Supabase. scripts/backup/nightly-copy.sh does
+# the work; docs/RUNBOOK.md, "Backups", says how to bring a copy back.
+#
+# The keys are in the `backup` environment, which only `main` can use, so a
+# branch or a pull request never sees them. A pull request that changes these
+# files runs the same script on a made-up shop.
+
+on:
+  schedule:
+    - cron: "37 0 * * *" # 3:37 AM in Baghdad
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths: ["scripts/backup/**", "packages/e2e/stack/**", ".github/workflows/nightly-copy.yml"]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+
+permissions:
+  contents: read
+
+jobs:
+  copy:
+    name: copy outside Supabase
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    environment: backup
+    timeout-minutes: 60
+    services: &postgres
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: throwaway
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 2s --health-timeout 5s --health-retries 20
+    steps:
+      - &checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      # pg_dump must be at least as new as the live database (17).
+      - &tools
+        name: Install the Postgres 17 tools and age
+        run: |
+          sudo apt-get install -y postgresql-common age >/dev/null
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y >/dev/null
+          sudo apt-get install -y postgresql-client-17 >/dev/null
+          echo /usr/lib/postgresql/17/bin >>"$GITHUB_PATH"
+
+      - name: Copy
+        run: scripts/backup/nightly-copy.sh
+        env:
+          SOURCE_DB_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+          CHECK_DB_URL: postgresql://postgres:throwaway@localhost:5432/postgres
+          SUPABASE_URL: https://sduvpgqwhxragxtxztur.supabase.co
+          SUPABASE_BACKUP_KEY: ${{ secrets.BACKUP_SUPABASE_KEY }}
+          COPY_ENDPOINT: https://bf07047ab79447738b44b52ab7a832de.r2.cloudflarestorage.com
+          COPY_BUCKET: fermi-backup
+          # Locks the copies. The key that opens them is Ali's and is kept nowhere here.
+          COPY_PUBLIC_KEY: age1n3yrrl8r55cg6matnr9hs0fqpq8hrm4jrfcj7xh078g2s5jn6udq5g297r
+          AWS_ACCESS_KEY_ID: ${{ secrets.BACKUP_R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.BACKUP_R2_SECRET_ACCESS_KEY }}
+
+  test:
+    name: test the copy on a made-up shop
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    services: *postgres
+    steps:
+      - *checkout
+      - *tools
+      - run: scripts/backup/test.sh
+        env:
+          PGHOST: localhost
+          PGUSER: postgres
+          PGPASSWORD: throwaway
+
+  bring-back:
+    name: bring a copy back into an empty Supabase
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - *checkout
+      - *tools
+      - run: scripts/backup/test-bring-back.sh

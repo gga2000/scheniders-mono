@@ -103,6 +103,12 @@ function contrastRatio(a: Rgb, b: Rgb): number {
   return (hi + 0.05) / (lo + 0.05);
 }
 
+/** WCAG 2.x contrast ratio between two `#rrggbb` colours; null when either is not one. */
+export function hexContrast(a: string, b: string): number | null {
+  const [ra, rb] = [parseHex(a), parseHex(b)];
+  return ra && rb ? contrastRatio(ra, rb) : null;
+}
+
 /**
  * How readable the kit is on the storefront's page colour: body text
  * (`ink`) and the main colour (`primary`, used for buttons, prices and
@@ -440,15 +446,15 @@ export const BK_VAR_NAMES = [
   "--bk-decor-b",
   "--bk-decor-c",
   "--bk-on-decor",
-  // Colors — text that is safe on a filled swatch (3)
+  // Colors — text that is safe on a filled swatch (4)
   "--bk-ink-on-decor",
   "--bk-ink-on-accent",
   "--bk-ink-on-primary",
-  // Colors — derived (12)
+  "--bk-ink-on-success",
+  // Colors — derived (11)
   "--bk-on-primary",
   "--bk-on-secondary",
   "--bk-on-accent",
-  "--bk-on-success",
   "--bk-primary-hover",
   "--bk-primary-active",
   "--bk-primary-soft",
@@ -662,11 +668,11 @@ export function buildBrandKitVars(
     "--bk-ink-on-decor": inkOn([decorA, decorB, decorC], onDecor),
     "--bk-ink-on-accent": inkOn([accentHex], onColor(accent)),
     "--bk-ink-on-primary": inkOn([primaryHex], onColor(primary)),
+    "--bk-ink-on-success": inkOn([successHex], onColor(successC.rgb)),
     // Colors — derived
     "--bk-on-primary": onColor(primary),
     "--bk-on-secondary": onColor(secondary),
     "--bk-on-accent": onColor(accent),
-    "--bk-on-success": onColor(successC.rgb),
     "--bk-primary-hover": primaryHoverHex,
     "--bk-primary-active": primaryActiveHex,
     "--bk-primary-soft": primarySoft,

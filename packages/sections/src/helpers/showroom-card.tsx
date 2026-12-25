@@ -11,6 +11,7 @@
 
 import Image from "next/image";
 import { leadTimeLine, pieceSizeLine, type LocaleCode } from "@scheniders/shared";
+import { ClipMark } from "./clip-mark";
 import type { Product } from "../types";
 import { formatPriceParts } from "./format";
 import { isOptimizableImageHost } from "./image";
@@ -81,6 +82,7 @@ export function ShowroomCard({
             )}
           />
         )}
+        {!soldOut && <ClipMark product={product} corner={rtl ? "top-left" : "top-right"} className="overflow-hidden rounded-[1.5rem]" />}
       </span>
       <span className={cn("mt-3 flex items-end justify-between gap-2.5", rtl && "[direction:rtl]")}>
         <span className="min-w-0">

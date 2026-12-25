@@ -11,6 +11,8 @@ import { getStatusColor, getStatusBadgeStyle } from "@/lib/order-format-utils";
 
 import { Flag, Flame } from "lucide-react";
 import { CardStatusMenu } from "./status-menu";
+import { NeedsYouRing } from "./needs-you-ring";
+import { ShopperRequestChip } from "./shopper-request-chip";
 import { OrderIdChip } from "./order-id-chip";
 
 import { useOrderCardModel, type OrderCardProps } from "./use-order-card-model";
@@ -41,6 +43,7 @@ export function UltraCompactGridCard(props: OrderCardProps) {
                     onViewDetails(order);
                 }}
             >
+                {order.shopper_request && <NeedsYouRing />}
                 {/* Status bar top */}
                 <div className={cn("relative overflow-hidden h-1 w-full flex-shrink-0", getStatusColor(order.status, isReturn))}>
                     <AbandonedCartAccent order={order} orientation="horizontal" />
@@ -66,6 +69,8 @@ export function UltraCompactGridCard(props: OrderCardProps) {
                             </span>
                         </CardStatusMenu>
                     </div>
+
+                    {order.shopper_request && <ShopperRequestChip request={order.shopper_request} className="self-start" />}
 
                     {/* Row 2: Order ID + Priority */}
                     <div className="flex items-center gap-1.5">

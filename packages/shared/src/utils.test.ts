@@ -3,7 +3,7 @@
 // =====================================================================
 
 import { describe, expect, it } from "vitest";
-import { cn, formatIqdCompact, formatIqdNumber, isCanonicalSlug, slugify } from "./utils";
+import { cn, formatIQD, formatIqdCompact, formatIqdNumber, isCanonicalSlug, slugify } from "./utils";
 
 describe("slugify", () => {
   it("slugifies Latin text", () => {
@@ -108,6 +108,15 @@ describe("isCanonicalSlug", () => {
   it("is idempotent — validating a canonical slug never changes it", () => {
     const once = slugify("عطر ويفر انتنس الفاخر");
     expect(slugify(once)).toBe(once);
+  });
+});
+
+describe("formatIQD", () => {
+  it("puts no minus on nothing", () => {
+    expect(formatIQD(-5000)).toMatch(/^-IQD\s5,000$/);
+    // A refund with nothing to hand back is -0.
+    expect(formatIQD(-0)).toMatch(/^IQD\s0$/);
+    expect(formatIQD(-0.3)).toMatch(/^IQD\s0$/);
   });
 });
 

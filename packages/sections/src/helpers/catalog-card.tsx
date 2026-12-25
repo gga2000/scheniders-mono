@@ -18,6 +18,7 @@
 
 import Image from "next/image";
 import { isBookableService, type LocaleCode } from "@scheniders/shared";
+import { ClipMark } from "./clip-mark";
 import type { Product } from "../types";
 import { bookingString } from "./booking-strings";
 import { boxBuilderPath, isBoxProduct } from "./box";
@@ -102,6 +103,7 @@ export function CatalogCard({
               className={cn("object-contain p-3", soldOut && "opacity-50 grayscale")}
             />
           ) : null}
+          {!soldOut && <ClipMark product={product} corner={rtl ? "top-left" : "top-right"} />}
           {(soldOut || low) && (
             <span
               data-stock-tag={soldOut ? "sold_out" : "low"}

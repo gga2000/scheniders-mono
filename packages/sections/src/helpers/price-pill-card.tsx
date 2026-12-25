@@ -8,6 +8,7 @@
 
 import Image from "next/image";
 import type { LocaleCode } from "@scheniders/shared";
+import { ClipMark } from "./clip-mark";
 import { Stars } from "./primitives";
 import { StoreLink } from "./store-context";
 import { chromeString } from "./chrome-strings";
@@ -151,7 +152,7 @@ export function PricePillCard({
           {product.image_url ? (
             <Image
               src={product.image_url}
-              alt={product.name}
+              alt=""
               fill
               priority={priority}
               sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
@@ -165,6 +166,7 @@ export function PricePillCard({
               {t ? "ماكو صورة" : "No image"}
             </div>
           )}
+          {inStock && <ClipMark product={product} corner="top-right" />}
           {/* Sold-out chip — greying the photo alone was too subtle. */}
           {!inStock && (
             <span

@@ -139,8 +139,49 @@ dd,
 /* The order, or "add to cart", was tapped before the page's scripts arrived; it
    goes through as soon as they do (sections helpers/early-form.ts). */
 form[data-early-submit] [type="submit"],
-[data-early-tapped] {
+[data-early-tapped]:not([data-early-toggle]) {
   opacity: 0.6;
+}
+
+/* The order form's next step, opened before the scripts arrived
+   (sections helpers/early-steps.ts). Each rule is the end state that
+   express-form.tsx, floating-field.tsx or order-line.tsx draws by itself once
+   it is alive; lib/early-steps-css.test.ts holds the two together. */
+[data-early-open] {
+  grid-template-rows: 1fr !important;
+}
+[data-early-open] [data-stage-item] {
+  opacity: 1;
+  transform: none;
+}
+form:has([data-stage="name"][data-early-open]) [data-fold-fields] {
+  display: flex;
+}
+[data-early-floated] label {
+  transform: scale(0.86);
+}
+[data-early-floated] label > span > span > span {
+  transform: translateY(-44px);
+  color: var(--bk-ink-soft);
+}
+[data-floated][data-early-floated] select {
+  color: var(--bk-ink);
+}
+[data-floated][data-early-floated] :is(input, textarea)::placeholder {
+  color: var(--bk-ink-faint);
+}
+[data-early-floated]:focus-within [data-focus-line] {
+  transform: none;
+}
+[data-early-complete] [data-tick] {
+  display: block;
+}
+[data-layer="qty"]:has(> [data-early-open]) [data-early-toggle] > span {
+  border-color: var(--bk-ink);
+  background-color: var(--bk-surface-alt);
+}
+[data-layer="qty"]:has(> [data-early-open]) [data-early-toggle] .material-symbols-outlined {
+  transform: rotate(180deg);
 }
 
 /* The signature chunky-bordered card with hard offset shadow */

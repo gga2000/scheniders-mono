@@ -32,12 +32,23 @@ export interface HillLayout {
     dotted: boolean;
 }
 
+export interface HillFit {
+    /**
+     * How many equal places the hill has, from the left, with every point in the
+     * middle of its own: so links laid over it line up, and points still to come
+     * have their room.
+     */
+    places?: number;
+}
+
 const COMPACT_BELOW = 560;
 const EDGE = 8;
+/** The box was measured in whole pixels, rounded down: the hill runs this far past it, or a line of sky shows under it and beside it. */
+const PAST = 2;
 
 export const hillText = (p: HillPoint): string => p.text ?? p.value.toLocaleString("en-US");
 
-export function layoutHill(points: readonly HillPoint[], width: number, height: number, first: readonly number[] = []): HillLayout {
+export function layoutHill(points: readonly HillPoint[], width: number, height: number, first: readonly number[] = [], { places }: HillFit = {}): HillLayout {
     const n = points.length;
     const compact = width < COMPACT_BELOW;
     const side = compact ? 28 : 64;
@@ -45,7 +56,8 @@ export function layoutHill(points: readonly HillPoint[], width: number, height: 
     const base = height - (compact ? 50 : 64);
     // From zero: the hill is filled, so its height is the amount.
     const max = Math.max(0, ...points.map((p) => p.value));
-    const x = (i: number) => (n > 1 ? side + (i * (width - 2 * side)) / (n - 1) : width / 2);
+    const step = places ? width / places : (width - 2 * side) / Math.max(1, n - 1);
+    const x = (i: number) => (places ? (i + 0.5) * step : n > 1 ? side + i * step : width / 2);
     const y = (v: number) => (max > 0 ? base - (Math.max(0, v) / max) * (base - top) : base);
 
     const placed = points.map((p, i): PlacedPoint => {
@@ -86,7 +98,7 @@ export function layoutHill(points: readonly HillPoint[], width: number, height: 
     return {
         points: placed,
         compact,
-        dotted: n < 2 || (width - 2 * side) / (n - 1) >= 20,
+        dotted: n < 2 || step >= 20,
     };
 }
 
@@ -107,6 +119,7 @@ export function hillPaths(points: readonly { x: number; y: number }[], width: nu
         const a = points[i - 1], b = points[i], mid = (a.x + b.x) / 2;
         d += `C${mid},${a.y} ${mid},${b.y} ${b.x},${b.y}`;
     }
-    const line = `${d}L${width},${points[points.length - 1].y}`;
-    return { line, hill: `${line}L${width},${height}L0,${height}Z` };
+    const end = points[points.length - 1].y;
+    const line = `${d}L${width},${end}`;
+    return { line, hill: `${line}L${width + PAST},${end}L${width + PAST},${height + PAST}L0,${height + PAST}Z` };
 }

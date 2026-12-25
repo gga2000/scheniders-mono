@@ -11,6 +11,7 @@ import { PresenceAvatarGroup } from "../presence-avatar-group";
 import { AbandonedCartBadge } from "../abandoned-cart-badge";
 import { Calendar, MessageCircle, Edit2, X, CheckCircle, Flag, Flame, History, AlertTriangle, Minus, Sun, PackagePlus, Ban } from "lucide-react";
 import { RefundBanner } from "../refund-banner";
+import { ShopperRequests } from "../shopper-requests";
 import { RefundEntry } from "../refund-entry";
 import { ReplaceEntry } from "../replace-entry";
 import { ReplacementBanner } from "../replacement-banner";
@@ -23,7 +24,7 @@ import { OrderStatusIcon } from "@/lib/order-status-icons";
 export function OrderDetailsHeaderSection({ m }: { m: OrderDetailsView }) {
     const { language } = useLanguage();
     const dir = useTextDir();
-    const { onClose, onUpdate, onStatusUpdate, order, setOrder, showStatusDropdown, setShowStatusDropdown, t, orderStatusLabel, isEditing, handleEdit, isEditingId, tempOrderId, idError, isCheckingId, showIdWarning, setShowIdWarning, idCountdown, isSavingId, startIdEdit, cancelIdEdit, handleIdChange, initiateIdSave, confirmIdSave, isBlacklisted, canUnblock, canBlock, startOrderConv, setBlacklistDialogOpen, setBlacklistDialogMode, activeTab, setActiveTab, handleStatusChange, quickActions, handleReorder, handleDiscuss, getStatusBadgeStyle } = m;
+    const { closeByButton, onUpdate, onStatusUpdate, order, setOrder, showStatusDropdown, setShowStatusDropdown, t, orderStatusLabel, isEditing, handleEdit, isEditingId, tempOrderId, idError, isCheckingId, showIdWarning, setShowIdWarning, idCountdown, isSavingId, startIdEdit, cancelIdEdit, handleIdChange, initiateIdSave, confirmIdSave, isBlacklisted, canUnblock, canBlock, startOrderConv, setBlacklistDialogOpen, setBlacklistDialogMode, activeTab, setActiveTab, handleStatusChange, quickActions, handleReorder, handleDiscuss, getStatusBadgeStyle } = m;
     return (
         <>
             {/* Top Row: Order ID and Control Buttons */}
@@ -135,6 +136,7 @@ export function OrderDetailsHeaderSection({ m }: { m: OrderDetailsView }) {
                         <Calendar className="h-3 w-3" />
                         <bdi dir={dir}>{formatBaghdadShortDate(order.created_at, language)}</bdi>
                     </span>
+                    <ShopperRequests order={order} />
                     <RefundBanner order={order} />
                     <ReplacementBanner order={order} />
                     <AfterSaleLossChip phone={order.phone} />
@@ -301,7 +303,7 @@ export function OrderDetailsHeaderSection({ m }: { m: OrderDetailsView }) {
                     )}
                     {/* Close Button */}
                     <button
-                        onClick={onClose}
+                        onClick={closeByButton}
                         className="flex items-center justify-center w-8 h-8 max-md:ms-auto max-md:w-10 rounded-lg bg-red-50 border border-red-200 text-red-600 hover:bg-red-100 transition-all"
                         aria-label={t("orders.tip.close")}
                     >

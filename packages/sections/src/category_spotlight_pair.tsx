@@ -261,7 +261,7 @@ function CategorySpotlightPair({
                     // these cards sit below it on every page they appear on.
                     <Image
                       src={item.image_url}
-                      alt={label}
+                      alt=""
                       fill
                       unoptimized={!isOptimizableImageHost(item.image_url)}
                       sizes={cardSizes}

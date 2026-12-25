@@ -103,6 +103,15 @@ export function extractSlug(
   return { slug: hostNoPort, isCustom: true };
 }
 
+/**
+ * Our hosting provider's address of this app (`<project>.vercel.app`). A
+ * store can answer there, as a second copy of the one on its own address,
+ * which is the copy search engines should show.
+ */
+export function isDeploymentHost(host: string): boolean {
+  return host.split(":")[0].trim().toLowerCase().endsWith(".vercel.app");
+}
+
 /** A developer's own machine, where every store shares one address. */
 export function isLocalHost(host: string): boolean {
   return /^(?:localhost|127\.0\.0\.1)(?::\d+)?$/i.test(host.trim());

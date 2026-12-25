@@ -13,6 +13,8 @@ vi.mock("@/hooks/use-language", () => ({
             typeof arg === "object" ? `${key}:${arg.count}` : arg ?? key,
     }),
 }));
+const stops = vi.hoisted(() => ({ data: new Set<string>() as ReadonlySet<string> | undefined, isError: false, isFetching: false, refetch: vi.fn() }));
+vi.mock("@/hooks/use-win-back", () => ({ useStoppedPhones: () => stops }));
 vi.mock("@/hooks/use-toast", () => ({ toast: vi.fn() }));
 vi.mock("framer-motion", () => ({
     AnimatePresence: ({ children }: { children: React.ReactNode }) => <>{children}</>,
@@ -49,6 +51,62 @@ describe("BroadcastModal recipients", () => {
         render(<BroadcastModal isOpen onClose={onClose} canCopyNumbers={false} recipients={[{ phone: "7701234567", name: "A", is_blacklisted: false }]} />);
         fireEvent.click(screen.getByRole("button", { name: "common.cancel" }));
         expect(onClose).toHaveBeenCalledTimes(1);
+    });
+});
+
+describe("BroadcastModal greeting", () => {
+    const chatText = (link: Element) => new URL(link.getAttribute("href") ?? "").searchParams.get("text");
+
+    it("greets by the first name, and without a name for a customer saved without one", () => {
+        render(
+            <BroadcastModal
+                isOpen
+                onClose={() => {}}
+                canCopyNumbers={false}
+                recipients={[
+                    { phone: "7701234567", name: "علي حسن", is_blacklisted: false },
+                    { phone: "7701234568", name: "بدون اسم", is_blacklisted: false },
+                ]}
+            />,
+        );
+        fireEvent.change(screen.getByRole("textbox"), { target: { value: "هلا {name}، وصلتنا بضاعة جديدة" } });
+        fireEvent.click(screen.getByRole("button", { name: "customers.broadcast.next" }));
+
+        const links = screen.getAllByRole("link");
+        expect(links.map(chatText)).toEqual(["هلا علي، وصلتنا بضاعة جديدة", "هلا، وصلتنا بضاعة جديدة"]);
+        // The stand-in is not shown as if it were a name: the number stands in its place.
+        expect(document.body.textContent).toContain("علي حسن");
+        expect(document.body.textContent).not.toContain("بدون اسم");
+    });
+});
+
+describe("BroadcastModal and customers who asked for no more messages", () => {
+    afterEach(() => { Object.assign(stops, { data: new Set(), isError: false }); });
+    const two = [
+        { phone: "7701234567", name: "علي", is_blacklisted: false },
+        { phone: "7701234568", name: "نور", is_blacklisted: false },
+    ];
+    const next = () => screen.getByRole<HTMLButtonElement>("button", { name: "customers.broadcast.next" });
+    const write = () => fireEvent.change(screen.getByRole("textbox"), { target: { value: "هلا {name}" } });
+
+    it("leaves them out of the list and says so", () => {
+        stops.data = new Set(["7701234568"]);
+        render(<BroadcastModal isOpen onClose={() => {}} canCopyNumbers recipients={two} />);
+        expect(document.body.textContent).toContain("customers.broadcast.recipients:1");
+        expect(document.body.textContent).toContain("customers.broadcast.stoppedSkipped:1");
+        write();
+        fireEvent.click(next());
+        expect(screen.getAllByRole("link").map((a) => a.getAttribute("href")?.split("?")[0])).toEqual(["https://wa.me/9647701234567"]);
+    });
+
+    it("does not go on, or give the numbers, before it knows who they are", () => {
+        Object.assign(stops, { data: undefined, isError: true });
+        render(<BroadcastModal isOpen onClose={() => {}} canCopyNumbers recipients={two} />);
+        write();
+        expect(next().disabled).toBe(true);
+        expect(screen.getByRole<HTMLButtonElement>("button", { name: "customers.broadcast.copyNumbers" }).disabled).toBe(true);
+        fireEvent.click(screen.getByRole("button", { name: "customers.broadcast.stopCheckRetry" }));
+        expect(stops.refetch).toHaveBeenCalled();
     });
 });
 

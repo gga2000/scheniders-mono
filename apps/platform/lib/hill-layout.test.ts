@@ -48,6 +48,11 @@ describe("layoutHill", () => {
         const { line, hill } = hillPaths([{ x: 100, y: 50 }, { x: 300, y: 80 }], 400, 200);
         expect(line.startsWith("M0,50")).toBe(true);
         expect(line.endsWith("L400,80")).toBe(true);
-        expect(hill).toBe(`${line}L400,200L0,200Z`);
+        // A little past the box, which is measured in whole pixels, rounded down.
+        expect(hill).toBe(`${line}L402,80L402,202L0,202Z`);
+    });
+
+    it("puts each point in the middle of its place, with room for the points still to come", () => {
+        expect(layoutHill(days([5, 20, 4]), 700, 300, [], { places: 7 }).points.map((p) => p.x)).toEqual([50, 150, 250]);
     });
 });

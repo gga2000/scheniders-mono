@@ -23,9 +23,10 @@ describe("soft commerce", () => {
     expect(ar).toContain(">ثبّت طلبي<");
     expect(ar).toContain(">128,500 د.ع<");
     expect(ar).toContain(">arrow_back<");
-    const en = renderToStaticMarkup(<SoftPrimaryBody label="Place my order" rtl={false} />);
-    expect(en).toContain(">arrow_forward<");
+    const en = renderToStaticMarkup(<SoftPrimaryBody label="Place my order" rtl={false} busy />);
+    expect(en).toContain(">progress_activity<");
     expect(en).not.toContain("flex-row-reverse");
+    expect(en).toContain("animate-spin");
   });
 
   it("answers in the same row once the order is on its way", () => {

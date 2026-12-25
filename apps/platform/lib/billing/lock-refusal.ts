@@ -15,7 +15,7 @@ export const BILLING_LOCKED_CODE = "billing_locked";
 export const BILLING_LOCKED_MESSAGE =
     "This store is locked until its bill is paid. Orders, shipping and paying still work.";
 
-export type ServerBillingLock = { locked: false } | { locked: true; reason: "trial_ended" | "unpaid" };
+export type ServerBillingLock = { locked: false } | { locked: true; reason: "trial_ended" | "unpaid"; ordersLeft: number | null };
 
 /** The store's lock, read with the service role. An unknown store is not locked. */
 export async function readServerBillingLock(tenantId: string): Promise<ServerBillingLock> {
@@ -23,9 +23,13 @@ export async function readServerBillingLock(tenantId: string): Promise<ServerBil
         _tenant_id: tenantId,
     });
     if (error) throw new Error(`billing lock check failed: ${error.message}`);
-    const lock = data as { locked?: unknown; reason?: unknown } | null;
+    const lock = data as { locked?: unknown; reason?: unknown; orders_left?: unknown } | null;
     if (lock?.locked !== true) return { locked: false };
-    return { locked: true, reason: lock.reason === "unpaid" ? "unpaid" : "trial_ended" };
+    return {
+        locked: true,
+        reason: lock.reason === "unpaid" ? "unpaid" : "trial_ended",
+        ordersLeft: typeof lock.orders_left === "number" ? lock.orders_left : null,
+    };
 }
 
 /** Null when the store may use the route; the 402 answer when it is locked. */

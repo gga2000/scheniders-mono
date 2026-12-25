@@ -1,6 +1,6 @@
 "use client";
 
-import { LayoutDashboard, Paintbrush, Star, ShoppingCart } from "lucide-react";
+import { LayoutDashboard, Paintbrush, Star, ShoppingCart, MessageCircleQuestion } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/hooks/use-language";
@@ -15,6 +15,7 @@ const TABS = [
     { key: "nav.storeOverview", href: "/store", icon: LayoutDashboard },
     { key: "nav.storeEditor", href: "/store/edit", icon: Paintbrush },
     { key: "nav.reviews", href: "/store/reviews", icon: Star },
+    { key: "nav.shopperMessages", href: "/store/questions", icon: MessageCircleQuestion },
     { key: "nav.recovery", href: "/store/recovery", icon: ShoppingCart },
 ] as const;
 

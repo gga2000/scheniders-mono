@@ -49,13 +49,13 @@ describe("buildBrandKitVars — default snapshot", () => {
         "--bk-ink-on-accent": "#1a1a1a",
         "--bk-ink-on-decor": "#1a1a1a",
         "--bk-ink-on-primary": "#1a1a1a",
+        "--bk-ink-on-success": "#1a1a1a",
         "--bk-ink-soft": "rgb(26 26 26 / 0.7)",
         "--bk-motion": "auto",
         "--bk-on-accent": "#1a1a1a",
         "--bk-on-decor": "#463a0b",
         "--bk-on-primary": "#1a1a1a",
         "--bk-on-secondary": "#1a1a1a",
-        "--bk-on-success": "#1a1a1a",
         "--bk-primary": "#ff5a8a",
         "--bk-primary-active": "#d64e76",
         "--bk-primary-disabled": "rgb(255 90 138 / 0.4)",
@@ -451,8 +451,8 @@ describe("text on coloured blocks, and the main colour as text", () => {
     buildBrandKitVars({ ...EMPTY_BRAND_KIT, colors: { ...EMPTY_BRAND_KIT.colors, ...colors } });
 
   it("keeps a light kit's own ink on its tints, so existing shops look the same", () => {
-    const vars = withColors({ primary: "#f7db17", accent: "#fbb82e", surface: "#fdf8ef", surface_alt: "#f8efdf", ink: "#483b36" });
-    for (const name of ["--bk-ink-on-decor", "--bk-ink-on-accent", "--bk-ink-on-primary"]) {
+    const vars = withColors({ primary: "#f7db17", accent: "#fbb82e", surface: "#fdf8ef", surface_alt: "#f8efdf", ink: "#483b36", success: "#3ecf8e" });
+    for (const name of ["--bk-ink-on-decor", "--bk-ink-on-accent", "--bk-ink-on-primary", "--bk-ink-on-success"]) {
       expect(vars[name], name).toBe(vars["--bk-ink"]);
     }
   });
@@ -462,6 +462,13 @@ describe("text on coloured blocks, and the main colour as text", () => {
     expect(vars["--bk-ink-on-accent"]).toBe(vars["--bk-on-accent"]);
     expect(vars["--bk-ink-on-primary"]).toBe(vars["--bk-on-primary"]);
     expect(vars["--bk-ink-on-decor"]).toBe(vars["--bk-on-decor"]);
+  });
+
+  it("puts the light text on a deep green, and dark text on a mint, so a WhatsApp button reads", () => {
+    const deep = withColors({ surface: "#dcd8d0", ink: "#26211c", success: "#2f6b4f" });
+    expect(deep["--bk-ink-on-success"]).toBe("#dcd8d0");
+    const mint = withColors({ surface: "#004cc7", ink: "#ffffff", success: "#8ff0b4" });
+    expect(mint["--bk-ink-on-success"]).toBe("#004cc7");
   });
 
   it("reads a yellow main colour as ink in a total, and leaves a readable one alone", () => {

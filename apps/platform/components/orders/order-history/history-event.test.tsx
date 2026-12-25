@@ -47,6 +47,12 @@ describe("HistoryEvent", () => {
         expect(screen.queryByText("07702222222")).toBeNull();
     });
 
+    it("says the store stopped a repeat of this order, on every plan", () => {
+        show({ kind: "repeat_stopped", id: "r1", at: AT, actor: "system", actorKind: "automation" }, false);
+        expect(screen.getByText("orders.history.repeatStopped")).toBeDefined();
+        expect(screen.getByText("orders.history.repeatStopped.body")).toBeDefined();
+    });
+
     it("keeps the status change but not the time spent before it on Start", () => {
         show(status, false);
         expect(screen.getByText("confirmed")).toBeDefined();

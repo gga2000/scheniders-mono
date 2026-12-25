@@ -18,6 +18,9 @@ export const balooArabic = localFont({
     ],
 });
 
+/** Text in it, on or inside an element that carries `balooArabic.variable`. */
+export const FERMI_DISPLAY = "font-[family-name:var(--font-fermi-display),var(--font-geist-sans)]";
+
 // The same face, digits and the few signs numbers carry (. , : % + - K M),
 // cut from the Latin file usefermi.com serves: 7 KB instead of 35. For big
 // numbers, as in the hill chart (@scheniders/ui/hill-chart).

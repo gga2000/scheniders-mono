@@ -3,21 +3,27 @@
 import { useState, useEffect, useMemo } from "react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
+import { GoalHeaderButton } from "@/components/goals/goal-header-button";
+import { GoalSlot } from "@/components/goals/goal-slot";
+import { RecordsHeaderButton } from "@/components/goals/records-header-button";
 import { StatsGrid } from "@/components/dashboard/stats-grid";
 import { LazyPart } from "@/components/layout/lazy-part";
 import { WindowLoading } from "@/components/layout/window-loading";
 import { useWarmWhenQuiet } from "@/hooks/use-warm-when-quiet";
-import { useOrdersAggregates } from "@/hooks/use-orders-aggregates";
-import { Plus, Download } from "lucide-react";
+import { ChartColumn, Download, Plus, Store } from "lucide-react";
 import { DayBriefButton } from "@/components/day-brief/day-brief-button";
 import { greetingKey } from "@/lib/greeting";
 import { baghdadHour, ordersDrillQuery, type DateRangeKey } from "@/lib/analytics/dashboard-calculations";
-import { workQueueFromStatusCounts } from "@/lib/analytics/dashboard-work-queue";
+import { workQueueFromPipeline } from "@/lib/analytics/dashboard-work-queue";
 import { useGeoFacts } from "@/hooks/use-dashboard-order-facts";
 import { WidgetLoadError, WidgetPending } from "@/components/dashboard/widget-query-state";
 import { useAuth } from "@/hooks/use-auth";
 import { useFinancialVisibility } from "@/components/providers/financial-visibility-provider";
 import { RevealToggle } from "@/components/ui/reveal-toggle";
+import { FIRST_CUSTOMER_ID, FIRST_DAYS_ORDERS, inFirstDays, realOrders } from "@/lib/first-days";
+import { useStorePresence } from "@/hooks/use-store-presence";
+import { useTenant } from "@/hooks/use-tenant";
+import { useHomeView } from "@/components/dashboard/first-days/home-view-store";
 import { useViewport } from "@/hooks/use-viewport";
 import { DateRangeFilter, OLDER_RANGES } from "@/components/dashboard/widgets/date-range-filter";
 import { PlanLockedTile } from "@/components/plans/plan-gate";
@@ -26,6 +32,7 @@ import { WidgetBoundary } from "@/components/dashboard/widget-boundary";
 import { StoreOverviewRow } from "@/components/dashboard/bento/store-overview-row";
 import { useDashboardRange } from "@/hooks/use-dashboard-range";
 import type { RevenueWindowPick } from "@/lib/analytics/dashboard-bento";
+import { FermiCaught } from "@/components/dashboard/widgets/fermi-caught";
 import { TodayStrip } from "@/components/dashboard/widgets/today-strip";
 import { BuildStoreBanner } from "@/components/dashboard/build-store-banner";
 import { TrialReportSlot } from "@/components/billing/trial-report-slot";
@@ -33,7 +40,8 @@ import { OrderPipeline } from "@/components/dashboard/widgets/order-pipeline";
 import { PrimeHomeRow } from "@/components/dashboard/prime/prime-home-row";
 import { ShieldHomeRow } from "@/components/dashboard/shield/shield-home-row";
 import { ShopsLiveRow } from "@/components/dashboard/shops/shops-live-row";
-import { PageSkeleton } from "@scheniders/ui/skeletons";
+import { HomeLoading } from "@/components/dashboard/home-loading";
+import { useDropFirstText } from "@/hooks/use-first-text";
 import { useLanguage } from "@/hooks/use-language";
 import { useAnnouncements } from "@/hooks/use-announcements";
 import { perfTrace } from "@/lib/perf-trace";
@@ -44,6 +52,8 @@ import { baghdadDayKey } from "@/lib/order-window";
 
 // Only phones render it, so desktop never downloads the mobile dashboard.
 const MobileDashboardPage = dynamic(() => import("@/components/mobile/dashboard/MobileDashboardPage").then(mod => ({ default: mod.MobileDashboardPage })));
+// Only a shop in its first days renders it.
+const FirstDaysHome = dynamic(() => import("@/components/dashboard/first-days/first-days-home").then(mod => ({ default: mod.FirstDaysHome })), { ssr: false, loading: () => <div className="h-[560px] rounded-[32px] bg-[var(--card-bg)]" /> });
 // Dynamic imports — all chart + operational widgets
 const IraqMap = dynamic(() => import("@/components/shared/iraq-map").then(mod => ({ default: mod.IraqMap })), { ssr: false, loading: () => <div className="h-full bg-[var(--card-bg)] rounded-3xl animate-pulse" /> });
 const DeliverySuccessRate = dynamic(() => import("@/components/dashboard/widgets/delivery-success-rate").then(mod => ({ default: mod.DeliverySuccessRate })), { ssr: false, loading: () => <div className="h-full bg-[var(--card-bg)] rounded-3xl animate-pulse" /> });
@@ -61,6 +71,8 @@ const GovernorateCard = dynamic(() => import("@/components/dashboard/bento/gover
 const SeasonalityCard = dynamic(() => import("@/components/dashboard/bento/seasonality-card").then(mod => ({ default: mod.SeasonalityCard })), { ssr: false, loading: () => <div className="h-full bg-[var(--card-bg)] rounded-3xl animate-pulse" /> });
 const TeamAnnouncements = dynamic(() => import("@/components/dashboard/widgets/team-announcements").then(mod => ({ default: mod.TeamAnnouncements })), { ssr: false, loading: () => <div className="h-full bg-[var(--card-bg)] rounded-3xl animate-pulse" /> });
 
+/** A quiet button of the header, beside «طلب جديد». */
+const HEADER_BUTTON = "inline-flex h-12 items-center gap-2 rounded-2xl border border-[var(--card-border)] bg-[var(--card-bg)] px-5 font-semibold text-foreground shadow-sm hover:bg-[var(--background)]";
 const loadNewOrder = () => import("@/components/dashboard/new-order-window").then((m) => m.NewOrderWindow);
 
 export default function Home() {
@@ -96,10 +108,21 @@ export default function Home() {
   const [revenuePick, setRevenuePick] = useState<RevenueWindowPick>(null);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [isMounted, setIsMounted] = useState(false);
+  // The page is opened many times a day: which day of the shop it is needs no clock.
+  const [openedAt] = useState(() => Date.now());
+  const { data: tenant, isPending: tenantPending } = useTenant();
+  const { allNumbers, setAllNumbers } = useHomeView();
+  const hardlyAnyOrders = isAdmin && !!dashboardMetrics && realOrders(dashboardMetrics) < FIRST_DAYS_ORDERS;
+  const newShop = hardlyAnyOrders && !!tenant && inFirstDays(tenant, realOrders(dashboardMetrics), openedAt);
+  const presence = useStorePresence(newShop);
+  // Until it is known which Home a new shop gets, neither: the usual one would show and then jump away.
+  const homeUnknown = hardlyAnyOrders && (tenantPending || (newShop && presence.isPending));
 
   useEffect(() => {
     setIsMounted(true); // eslint-disable-line react-hooks/set-state-in-effect -- hydration guard
   }, []);
+
+  useDropFirstText(isMounted && !homeUnknown && !!dashboardMetrics);
 
   // Mark the moment the dashboard's first real (non-skeleton) render commits.
   // perfTrace.mark is first-wins, so this records only the initial paint and
@@ -127,10 +150,10 @@ export default function Home() {
   const rangeScoped = rangeQuery.data;
   const geoFacts = useGeoFacts(dateRange);
 
-  const aggregatesQuery = useOrdersAggregates({});
+  // Every date, and never a practice or test order: the same counts the rest of Home reads.
   const workQueue = useMemo(
-    () => aggregatesQuery.data ? workQueueFromStatusCounts(aggregatesQuery.data.status_counts) : undefined,
-    [aggregatesQuery.data],
+    () => dashboardMetrics ? workQueueFromPipeline(dashboardMetrics.pipeline) : undefined,
+    [dashboardMetrics],
   );
   // Refused at the door in the header's period: the same orders the Orders list
   // opens on «مرفوض» for those days (geo facts carry every order of the period).
@@ -143,12 +166,8 @@ export default function Home() {
     return <MobileDashboardPage />;
   }
 
-  if (!isMounted || (!dashboardMetrics && !metricsQuery.isError)) {
-    return (
-      <div className="min-h-screen bg-[var(--background)]">
-        <PageSkeleton />
-      </div>
-    );
+  if (!isMounted || homeUnknown || (!dashboardMetrics && !metricsQuery.isError)) {
+    return <HomeLoading />;
   }
 
   if (!dashboardMetrics) {
@@ -220,6 +239,70 @@ export default function Home() {
     router.push(`/orders?${query.toString()}`);
   };
 
+  const greeting = (
+    <div className="flex items-center gap-2">
+      <h1 className="text-3xl md:text-4xl font-bold text-foreground tracking-tight">
+        {/* «صباح الخير، علي»: the language's own comma, and the name after the greeting in Arabic order. */}
+        <bdi>
+          {profile?.display_name
+            ? t("dashboard.greeting.withName", { greeting: getGreeting(), name: profile.display_name })
+            : getGreeting()}
+        </bdi>
+      </h1>
+      <DayBriefButton />
+    </div>
+  );
+  const newOrderButton = (
+    <button
+      onClick={() => setIsCreateModalOpen(true)}
+      className="flex items-center gap-2 px-6 py-3 rounded-2xl bg-[var(--button-success)] text-white shadow-lg shadow-green-500/20 hover:bg-[var(--button-success-hover)] hover:shadow-green-500/30 hover:scale-[1.02] transition-all font-semibold"
+    >
+      <Plus className="h-5 w-5" />
+      <span>{t("dashboard.newOrder")}</span>
+    </button>
+  );
+  const newOrderWindow = (
+    <LazyPart
+      load={loadNewOrder}
+      when={isCreateModalOpen}
+      props={{ open: isCreateModalOpen, onClose: () => setIsCreateModalOpen(false) }}
+      onFail={() => setIsCreateModalOpen(false)}
+      fallback={<WindowLoading />}
+    />
+  );
+
+  // A new shop's Home was a wall of zeros: until its first few real orders it
+  // shows the shop and one step instead (lib/first-days.ts, Ali's vote 24 Dec).
+  const canStartSmall = newShop && !!presence.data?.published;
+  if (canStartSmall && !allNumbers) {
+    return (
+      <div className="bidi-text min-h-screen p-6 md:p-8 bg-[var(--background)]">
+        <div className="max-w-[1500px] mx-auto space-y-6">
+          <div className="flex items-center justify-between gap-4">
+            {greeting}
+            <div className="flex items-center gap-3">
+              <button type="button" onClick={() => setAllNumbers(true)} data-testid="home-all-numbers" className={HEADER_BUTTON}>
+                <ChartColumn className="h-5 w-5" aria-hidden="true" />
+                <span>{t("firstDays.allNumbers")}</span>
+              </button>
+              {newOrderButton}
+            </div>
+          </div>
+          <WidgetBoundary label="trial-report"><TrialReportSlot place="home" firstOrderHref={`#${FIRST_CUSTOMER_ID}`} /></WidgetBoundary>
+          <FirstDaysHome
+            tenant={tenant}
+            orders={realOrders(dashboardMetrics)}
+            recentOrders={dashboardMetrics.recentOrders}
+            updatedAt={metricsQuery.dataUpdatedAt}
+            now={openedAt}
+            onOrder={(order) => router.push(`/orders?order=${order.id}`)}
+          />
+          {newOrderWindow}
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="bidi-text min-h-screen p-6 md:p-8 bg-[var(--background)]">
       <div className="max-w-[1920px] mx-auto space-y-6">
@@ -227,17 +310,7 @@ export default function Home() {
         {/* Header */}
         <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
           <div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-3xl md:text-4xl font-bold text-foreground tracking-tight">
-                {/* «صباح الخير، علي»: the language's own comma, and the name after the greeting in Arabic order. */}
-                <bdi>
-                  {profile?.display_name
-                    ? t("dashboard.greeting.withName", { greeting: getGreeting(), name: profile.display_name })
-                    : getGreeting()}
-                </bdi>
-              </h1>
-              <DayBriefButton />
-            </div>
+            {greeting}
             <p className="text-muted mt-2 text-lg">
               {t("dashboard.subtitle")}
             </p>
@@ -266,6 +339,9 @@ export default function Home() {
                 the app shell's top bar. Removed rather than wired, so there is one
                 search and one bell in the product, not two. */}
 
+            <GoalHeaderButton />
+            <RecordsHeaderButton />
+
             <button
               onClick={handleExport}
               disabled={!rangeScoped}
@@ -276,15 +352,19 @@ export default function Home() {
               <Download className="w-5 h-5" />
             </button>
 
-            <button
-              onClick={() => setIsCreateModalOpen(true)}
-              className="flex items-center gap-2 px-6 py-3 rounded-2xl bg-[var(--button-success)] text-white shadow-lg shadow-green-500/20 hover:bg-[var(--button-success-hover)] hover:shadow-green-500/30 hover:scale-[1.02] transition-all font-semibold"
-            >
-              <Plus className="h-5 w-5" />
-              <span>{t("dashboard.newOrder")}</span>
-            </button>
+            {canStartSmall && (
+              <button type="button" onClick={() => setAllNumbers(false)} data-testid="home-first-days" className={HEADER_BUTTON}>
+                <Store className="h-5 w-5" aria-hidden="true" />
+                <span>{t("firstDays.back")}</span>
+              </button>
+            )}
+
+            {newOrderButton}
           </div>
         </div>
+
+        {/* Today's goal: the ring, what is left and the curve of the day */}
+        <WidgetBoundary label="goal"><GoalSlot /></WidgetBoundary>
 
         {/* Trial report: the shop's own trial numbers from day 5 until it pays (Fermi B12 item 2) */}
         <WidgetBoundary label="trial-report"><TrialReportSlot place="home" /></WidgetBoundary>
@@ -298,15 +378,12 @@ export default function Home() {
         {/* Today at a Glance */}
         <WidgetBoundary label="today-strip"><TodayStrip metrics={dashboardMetrics.todayStrip} /></WidgetBoundary>
 
+        {/* What Fermi did by itself this week: one quiet line, nothing on a quiet week */}
+        <WidgetBoundary label="fermi-caught"><FermiCaught /></WidgetBoundary>
+
         {/* Stats Grid: the two work queues now, refused at the door in the period */}
         <WidgetBoundary label="stats-grid">
-          {workQueue ? (
-            <StatsGrid stats={workQueue} rejectedInPeriod={rejectedInPeriod} periodLabel={periodLabel} onCardClick={handleStatCardClick} />
-          ) : aggregatesQuery.isError ? (
-            <WidgetLoadError onRetry={() => void aggregatesQuery.refetch()} className="min-h-[140px]" />
-          ) : (
-            <WidgetPending className="min-h-[140px]" />
-          )}
+          {workQueue && <StatsGrid stats={workQueue} rejectedInPeriod={rejectedInPeriod} periodLabel={periodLabel} onCardClick={handleStatCardClick} />}
         </WidgetBoundary>
 
         {/* Prime: what Prime holds, its delivery rate, where the parcels are (stores with the Prime link only) */}
@@ -434,13 +511,7 @@ export default function Home() {
           </div>
         </div>
 
-        <LazyPart
-          load={loadNewOrder}
-          when={isCreateModalOpen}
-          props={{ open: isCreateModalOpen, onClose: () => setIsCreateModalOpen(false) }}
-          onFail={() => setIsCreateModalOpen(false)}
-          fallback={<WindowLoading />}
-        />
+        {newOrderWindow}
       </div>
     </div>
   );

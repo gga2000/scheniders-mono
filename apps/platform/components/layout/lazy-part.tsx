@@ -1,14 +1,57 @@
 "use client";
 
-import { useEffect, useEffectEvent, useState, type ComponentType, type ReactNode } from "react";
+import { useCallback, useEffect, useEffectEvent, useState, type ComponentType, type ReactNode } from "react";
 import { useLanguage } from "@/components/providers/language-provider";
 import { toast } from "@/hooks/use-toast";
 import { reportError } from "@/lib/report-error";
 
-type LoadPart<P> = () => Promise<ComponentType<P>>;
+type Load<T> = () => Promise<T>;
+
+/** What is here already, by its loader: asked for again, it shows at once, without its placeholder first. */
+const downloaded = new WeakMap<object, unknown>();
+const partOf = <T,>(load: Load<T>) => (downloaded.get(load) as T | undefined) ?? null;
+
+/**
+ * Code the app shell needs only once it is used, or null until it is here.
+ * It downloads the first time `when` is true and stays after. A failed
+ * download tries again by itself when the connection or the tab comes back.
+ */
+export function useLazyPart<T>(load: Load<T>, when: boolean, onFail: (error: unknown) => void): { part: T | null; failed: boolean; retry: () => void } {
+    const [part, setPart] = useState<T | null>(() => (when ? partOf(load) : null));
+    const [attempt, setAttempt] = useState(0);
+    const [failedAttempt, setFailedAttempt] = useState<number | null>(null);
+    const tellFailure = useEffectEvent(onFail);
+    const retry = useCallback(() => setAttempt((n) => n + 1), []);
+
+    useEffect(() => {
+        if (!when || part) return;
+        let live = true;
+        load().then(
+            (loaded) => {
+                downloaded.set(load, loaded);
+                if (live) setPart(() => loaded);
+            },
+            (error: unknown) => {
+                if (!live) return;
+                setFailedAttempt(attempt);
+                tellFailure(error);
+                window.addEventListener("online", retry);
+                window.addEventListener("focus", retry);
+            },
+        );
+        return () => {
+            live = false;
+            window.removeEventListener("online", retry);
+            window.removeEventListener("focus", retry);
+        };
+    }, [when, part, load, attempt, retry]);
+
+    // Downloaded ahead of time: here from the first moment it is needed, not one frame later.
+    return { part: part ?? (when ? partOf(load) : null), failed: failedAttempt === attempt, retry };
+}
 
 interface LazyPartProps<P extends object> {
-    load: LoadPart<P>;
+    load: Load<ComponentType<P>>;
     /** Downloads the part the first time this is true. It stays mounted after, so closing can animate. */
     when: boolean;
     props: P;
@@ -32,38 +75,16 @@ interface LazyPartProps<P extends object> {
  */
 export function LazyPart<P extends object>({ load, when, props, onFail, fallback = null, silent = false }: LazyPartProps<P>) {
     const { t } = useLanguage();
-    const [Part, setPart] = useState<ComponentType<P> | null>(null);
-    const [attempt, setAttempt] = useState(0);
-    const failed = useEffectEvent((error: unknown) => {
+    const { part: Part } = useLazyPart(load, when, (error) => {
         reportError(error);
         if (!silent) toast.error(t("common.error"), t("common.loadFailedOfflineHint"));
         onFail?.();
     });
 
-    useEffect(() => {
-        if (!when || Part) return;
-        let live = true;
-        const retry = () => setAttempt((n) => n + 1);
-        load().then(
-            (loaded) => { if (live) setPart(() => loaded); },
-            (error: unknown) => {
-                if (!live) return;
-                failed(error);
-                window.addEventListener("online", retry);
-                window.addEventListener("focus", retry);
-            },
-        );
-        return () => {
-            live = false;
-            window.removeEventListener("online", retry);
-            window.removeEventListener("focus", retry);
-        };
-    }, [when, Part, load, attempt]);
-
     return Part ? <Part {...props} /> : when ? fallback : null;
 }
 
 /** Starts a part's download early (pointer over its button). Opening it retries and reports a failure. */
-export function warmPart<P>(load: LoadPart<P>): void {
-    load().catch(() => undefined);
+export function warmPart<T>(load: Load<T>): void {
+    load().then((loaded) => downloaded.set(load, loaded), () => undefined);
 }

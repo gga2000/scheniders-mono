@@ -44,6 +44,7 @@ export function SoftPrimaryBody({
   labelField,
   sub,
   rtl,
+  busy = false,
   press = null,
 }: {
   label: string;
@@ -52,6 +53,7 @@ export function SoftPrimaryBody({
   labelField?: string;
   sub?: ReactNode;
   rtl: boolean;
+  busy?: boolean;
   press?: OrderPress | null;
 }) {
   const words = (
@@ -73,7 +75,10 @@ export function SoftPrimaryBody({
             aria-hidden="true"
             className="flex h-9 w-9 shrink-0 items-center justify-center rounded-bk-pill bg-bk-on-primary/15"
           >
-            <MaterialIcon name={rtl ? "arrow_back" : "arrow_forward"} className="text-xl" />
+            <MaterialIcon
+              name={busy ? "progress_activity" : rtl ? "arrow_back" : "arrow_forward"}
+              className={cn("text-xl", busy && "animate-spin motion-reduce:animate-none")}
+            />
           </span>
         </>
       )}
