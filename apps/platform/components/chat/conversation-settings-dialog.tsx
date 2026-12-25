@@ -112,8 +112,8 @@ export function ConversationSettingsDialog({
             toast({ title: t("chat.save", "Save"), description: t("chat.rename", "Rename") });
         } catch (err) {
             toast({
-                title: t("chat.rename", "Rename"),
-                description: err instanceof Error ? err.message : String(err),
+                title: t("chatFail.rename"),
+                description: err instanceof Error ? err.message : t("common.loadFailedHint"),
                 variant: "error",
             });
         } finally {
@@ -138,8 +138,8 @@ export function ConversationSettingsDialog({
             setSelectedToAdd(new Set());
         } catch (err) {
             toast({
-                title: t("chat.addMembers", "Add members"),
-                description: err instanceof Error ? err.message : String(err),
+                title: t("chatFail.addMembers"),
+                description: err instanceof Error ? err.message : t("common.loadFailedHint"),
                 variant: "error",
             });
         } finally {
@@ -170,13 +170,8 @@ export function ConversationSettingsDialog({
         } catch (err) {
             setConfirmPending(false);
             toast({
-                title:
-                    confirmKind === "delete"
-                        ? t("chat.delete", "Delete")
-                        : confirmKind === "leave"
-                        ? t("chat.leave", "Leave")
-                        : t("chat.removeMember", "Remove"),
-                description: err instanceof Error ? err.message : String(err),
+                title: t(confirmKind === "delete" ? "chatFail.delete" : confirmKind === "leave" ? "chatFail.leave" : "chatFail.removeMember"),
+                description: err instanceof Error ? err.message : t("common.loadFailedHint"),
                 variant: "error",
             });
         }

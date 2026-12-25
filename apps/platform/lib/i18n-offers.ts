@@ -169,7 +169,7 @@ export const ar: Record<string, string> = {
     "orderDetail.helper.add": "ضيفه للطلب",
     "orderDetail.helper.copy": "انسخ الكلام للواتساب",
     "orderDetail.helper.copied": "انتسخ الكلام",
-    "orderDetail.helper.copyFailed": "ما كدرنا ننسخ الكلام.",
+    "orderDetail.helper.copyFailed": "ما كدرنا ننسخ الكلام. جرّب مرة ثانية.",
     "orderDetail.helper.no": "ما يريد",
     "orderDetail.helper.added": "انضاف. مجموع الطلب هسه {total}",
     "orderDetail.helper.err.order_changed": "الطلب تغيّر هسه. سدّه وافتحه مرة ثانية.",

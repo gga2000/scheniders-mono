@@ -149,7 +149,7 @@ export function BatchManager({ productId, productName, disabled }: BatchManagerP
             });
         },
         onError: (err: Error) => {
-            toast.error(t("products.batch.addFailed", { error: err.message }));
+            toast.error(t("products.batch.addFailed"), err.message);
         },
     });
 
@@ -169,7 +169,7 @@ export function BatchManager({ productId, productName, disabled }: BatchManagerP
             setWriteOffConfirm(null);
         },
         onError: (err: Error) => {
-            toast.error(t("products.batch.writeOffFailed", { error: err.message }));
+            toast.error(t("products.batch.writeOffFailed"), err.message);
         },
     });
 

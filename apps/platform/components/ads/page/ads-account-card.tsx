@@ -9,6 +9,7 @@ import { formatTime } from "@/lib/order-format-utils";
 import { formatWhole } from "@/components/finances/summary/money";
 import { useMetaAdsRate, type MetaAdsConnection } from "@/hooks/use-meta-ads";
 import { BUTTON, BUTTON_DARK, CARD, CARD_TITLE, PILL, PILL_BAD, PILL_GOOD } from "./ads-ui";
+import { useErrorText } from "@/hooks/use-error-text";
 
 interface AdsAccountCardProps {
     connection: MetaAdsConnection;
@@ -129,6 +130,7 @@ export function AdsAccountCard({ connection, healthy, onChangeAccount, onNewToke
 
 function RateEditor({ current, canEdit }: { current: number; canEdit: boolean }) {
     const { t } = useLanguage();
+    const readable = useErrorText();
     const dir = useTextDir();
     const rate = useMetaAdsRate();
     const [draft, setDraft] = useState(String(current));
@@ -174,7 +176,7 @@ function RateEditor({ current, canEdit }: { current: number; canEdit: boolean })
                 )}
             </form>
             <p className={cn("mt-1.5 text-left text-[12px] leading-relaxed", valid ? "text-muted" : "text-rose-600")} dir={dir}>
-                {valid ? (rate.isError ? rate.error.message : t("adsPage.account.rate.help")) : t("adsPage.account.rate.invalid")}
+                {valid ? (rate.isError ? readable(rate.error.message) : t("adsPage.account.rate.help")) : t("adsPage.account.rate.invalid")}
             </p>
         </div>
     );

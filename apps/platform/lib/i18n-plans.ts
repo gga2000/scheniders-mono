@@ -54,7 +54,7 @@ export const ar: Record<string, string> = {
     "plans.pause.notEnough": "بس صاحب المتجر يكدر يوقّف الباقين. خلّيه هو يسوّي هالتغيير.",
     "plans.dialog.confirm": "تأكيد",
     "plans.dialog.cancel": "إلغاء",
-    "plans.dialog.error": "صار خطأ. جرّب مرة ثانية.",
+    "plans.dialog.error": "ما كدرنا نغيّر الخطة. جرّب مرة ثانية.",
     "plans.done.pick": "تمام. بعد التجربة تدفع على {plan}.",
     "plans.done.pickLocked": "تمام. ادفع حتى تبدي {plan}.",
     "plans.done.keep": "تمام. تبقى على {plan}.",

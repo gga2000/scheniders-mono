@@ -10,6 +10,7 @@ import {
     MapPin, Save, Wifi, WifiOff, Settings2
 } from "lucide-react";
 import type { WaseetCity, WaseetRegion, WaseetCityMapping, WaseetPackageSize } from "@/types/waseet";
+import { useErrorText } from "@/hooks/use-error-text";
 
 interface CityMappingRow {
     governorate_code: string;
@@ -28,6 +29,7 @@ export function WaseetSettingsPanel() {
     } = useWaseet();
     const { settings, updateSetting, get } = useSettings();
     const { t } = useLanguage();
+    const readable = useErrorText();
 
     // Connection state
     const [connectionStatus, setConnectionStatus] = useState<"unknown" | "connected" | "failed">("unknown");
@@ -158,7 +160,7 @@ export function WaseetSettingsPanel() {
         }
 
         const result = await saveCityMappings(validMappings);
-        setSaveMessage(result.success ? t("waseet.savedSuccess", { count: String(validMappings.length) }) : t("waseet.savedFailed", { error: result.error || "" }));
+        setSaveMessage(result.success ? t("waseet.savedSuccess", { count: String(validMappings.length) }) : t("waseet.savedFailed", { error: readable(result.error || t("common.loadFailedHint")) }));
         setSaving(false);
     };
 

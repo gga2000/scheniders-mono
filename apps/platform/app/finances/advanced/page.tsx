@@ -23,6 +23,7 @@ import { PlanGate } from "@/components/plans/plan-gate";
 import { usePlanFeature } from "@/hooks/use-plan-feature";
 import { CommandPalette } from "@/components/finances/hub/command-palette";
 import { exportFinanceHubToCSV, printFinanceHubReport } from "@/lib/finance-hub-export";
+import { useErrorText } from "@/hooks/use-error-text";
 
 // Overview widgets (lazy-loaded)
 const HeroStrip = dynamic(
@@ -170,6 +171,7 @@ export default function FinancesPage() {
 
 function FinancesContent() {
     const { t, language } = useLanguage();
+    const readable = useErrorText();
     const fullFinance = usePlanFeature("finance.full");
     const searchParams = useSearchParams();
     const router = useRouter();
@@ -315,7 +317,7 @@ function FinancesContent() {
                 ) : loadError ? (
                     <div className="rounded-2xl border border-rose-500/30 bg-rose-500/5 p-6 max-w-md mx-auto text-center">
                         <h2 className="text-lg font-bold text-rose-700 dark:text-rose-300 mb-1">{t("finances.loadError")}</h2>
-                        <p className="text-sm text-muted">{loadError}</p>
+                        <p className="text-sm text-muted">{readable(loadError)}</p>
                     </div>
                 ) : loading ? (
                     <PageSkeleton />

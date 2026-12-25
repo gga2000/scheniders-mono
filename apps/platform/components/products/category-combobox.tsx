@@ -28,6 +28,9 @@ import { useLanguage } from "@/hooks/use-language";
 import { cn } from "@/lib/utils";
 import { slugify } from "@scheniders/shared";
 import type { Category } from "@/types/product";
+import { toast } from "@/hooks/use-toast";
+import { categoryWriteErrorKey } from "@/lib/product-write-error";
+import { ReadFailed } from "@/components/ui/read-failed";
 
 export interface CategoryComboboxProps {
     value: string | null;
@@ -99,7 +102,7 @@ export function CategoryCombobox({
     id,
 }: CategoryComboboxProps) {
     const { t } = useLanguage();
-    const { data: categories = [], isLoading } = useCategoriesQuery();
+    const { data: categories = [], isLoading, isLoadingError, refetch } = useCategoriesQuery();
     const addMutation = useAddCategoryMutation();
 
     const [internalOpen, setInternalOpen] = useState(false);
@@ -220,12 +223,14 @@ export function CategoryCombobox({
                     });
                     onChange(created.id);
                     setOpen(false);
+                } catch (error) {
+                    toast.error(t(categoryWriteErrorKey(error)));
                 } finally {
                     setCreating(false);
                 }
             }
         },
-        [addMutation, creating, onChange, setOpen]
+        [addMutation, creating, onChange, setOpen, t]
     );
 
     const handleKeyDown = useCallback(
@@ -391,6 +396,8 @@ export function CategoryCombobox({
                     <div className="px-4 py-6 text-center text-sm text-muted">
                         <Loader2 className="w-4 h-4 animate-spin inline-block" />
                     </div>
+                ) : isLoadingError ? (
+                    <ReadFailed onRetry={() => void refetch()} className="py-4" />
                 ) : rows.length === 0 ? (
                     <div className="px-4 py-6 text-center text-sm text-muted">
                         {categories.length === 0
