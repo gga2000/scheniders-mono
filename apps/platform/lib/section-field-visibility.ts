@@ -129,6 +129,17 @@ const RULE_SETS: readonly RuleSet[] = [
         },
     },
     {
+        // site_header: the see-through header takes no room of its own. A
+        // look puts it over a product page's full photo; on the whole shop
+        // it would cover the top of every other page. The form shows the two
+        // settings only where it is on, so that it can be turned off.
+        switchKey: "overlay_cart",
+        rules: {
+            surface: (s) => s.surface === "overlay",
+            overlay_cart: (s) => s.surface === "overlay",
+        },
+    },
+    {
         // Offer clocks (countdown_announcement, the express offer clock): the
         // end time belongs to a fixed end; the loop length and its opt-in
         // only to a stored loop.

@@ -104,6 +104,7 @@ describe("checkout_form", () => {
     type('select[name="governorate"]', "BG");
     type('input[name="city"]', "الكرادة");
     type('textarea[name="address"]', "قرب الجسر");
+    type('textarea[name="notes"]', "الطابق الثاني");
   }
   const submit = () =>
     act(async () => {
@@ -166,10 +167,11 @@ describe("checkout_form", () => {
     type('textarea[name="notes"]', "ا".repeat(501));
     await submit();
     expect(text()).toContain("الملاحظات طويلة");
-    type('textarea[name="notes"]', "");
+    type('textarea[name="notes"]', "الطابق الثاني");
     type('input[name="name"]', "   ");
     await submit();
-    expect(text()).toContain("اكتب اسمك.");
+    expect([...document.querySelectorAll("[data-missing-field]")].map((line) => line.getAttribute("data-missing-field"))).toEqual(["name"]);
+    expect(document.activeElement).toBe(q('input[name="name"]'));
     expect(sent).toHaveLength(0);
   });
 

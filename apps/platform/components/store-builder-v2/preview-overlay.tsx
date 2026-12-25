@@ -68,15 +68,14 @@ export interface PreviewOverlayProps {
     contextMenu?: PreviewOverlayContextMenu | null;
     onContextMenuClose?: () => void;
     onContextMenuAction?: (action: LivePreviewContextMenuAction) => void;
-    /** Ids of the page's own sections in their order on the page, switched-off
-     *  ones included: the places a new section can go are counted in it. */
-    page_section_ids?: readonly string[];
     /**
      * Click a Notion-style `+` between sections. `insertAt` is the index the
-     * new section should land at in `page_section_ids` (0 = before the first,
-     * length = after last).
+     * new section should land at in `page_section_ids`.
      */
     onAddAt?: (insertAt: number) => void;
+    /** The page's own sections, in order, hidden ones included. The canvas
+     *  also reports the top bar, header and footer, which take no `+`. */
+    page_section_ids?: readonly string[];
     /** Current bottom spacing (px) of the selected section — seeds the drag. */
     selectedSpacingBottomPx?: number;
     /** Live drag feedback — editor posts a transient config to the iframe. */
@@ -95,6 +94,7 @@ const SPACING_MAX_PX = 200;
 /* ─────────────────────────────────────────────────────────────────── */
 
 const SCROLL_HIDE_DEBOUNCE_MS = 120;
+const NO_IDS: readonly string[] = [];
 
 /* ─────────────────────────────────────────────────────────────────── */
 /* Component                                                            */
@@ -113,8 +113,8 @@ export function PreviewOverlay(props: PreviewOverlayProps): ReactElement | null 
         contextMenu,
         onContextMenuClose,
         onContextMenuAction,
-        page_section_ids,
         onAddAt,
+        page_section_ids = NO_IDS,
         selectedSpacingBottomPx,
         onSpacingPreview,
         onSpacingChange,
@@ -178,34 +178,30 @@ export function PreviewOverlay(props: PreviewOverlayProps): ReactElement | null 
         ? scaleRect(selected_rect_raw)
         : null;
 
-    // Insert-`+` gap slots derived from the sections' rects (document order):
-    // one above each of the page's sections, plus one below the last. The top
-    // bar, header and footer are measured too, but nothing can be added around
-    // them, and a switched-off section isn't drawn: so a gap's place is looked
-    // up in the page's own order, not counted from the rects. Coords are
-    // iframe-local, which map directly to this container (positioned at the
-    // iframe bounds).
+    // Insert-`+` gap slots derived from the rects of the page's own sections:
+    // one above each, plus one below the last. Coords are iframe-local, which
+    // map directly to this container (positioned at the iframe bounds).
     const insert_gaps = useMemo<{ top: number; left: number; width: number; insertAt: number }[]>(() => {
-        if (!onAddAt || !page_section_ids) return [];
         const drawn = state.all_rects.flatMap(({ section_id, rect }) => {
-            const index = page_section_ids.indexOf(section_id);
-            return index < 0 ? [] : [{ rect, index }];
+            const at = page_section_ids.indexOf(section_id);
+            return at === -1 ? [] : [{ rect: scaleRect(rect), at }];
         });
         const last = drawn.at(-1);
         if (!last) return [];
-        const gap = (rect: PreviewRect, top: number, insertAt: number) => ({
-            top: top * zoom,
-            left: rect.left * zoom,
-            width: rect.width * zoom,
-            insertAt,
-        });
         return [
             // A section that draws nothing has its top where the next one starts:
             // one `+` there is enough.
-            ...drawn.filter(({ rect }) => rect.height >= 1).map(({ rect, index }) => gap(rect, rect.top, index)),
-            gap(last.rect, last.rect.top + last.rect.height, last.index + 1),
+            ...drawn
+                .filter(({ rect }) => rect.height >= 1)
+                .map(({ rect, at }) => ({ top: rect.top, left: rect.left, width: rect.width, insertAt: at })),
+            {
+                top: last.rect.top + last.rect.height,
+                left: last.rect.left,
+                width: last.rect.width,
+                insertAt: last.at + 1,
+            },
         ];
-    }, [state.all_rects, page_section_ids, onAddAt, zoom]);
+    }, [state.all_rects, page_section_ids, scaleRect]);
 
     const handleEdit = useCallback(() => {
         if (selected_section_id) onEditRequest(selected_section_id);
@@ -330,17 +326,20 @@ export function PreviewOverlay(props: PreviewOverlayProps): ReactElement | null 
                         kind="selected"
                         testId="preview-overlay-selected-ring"
                     />
-                    <Toolbar
-                        rect={selected_rect}
-                        iframe_height={iframeBounds.height}
-                        section_label={selected_section_label ?? t(STRINGS.i18n_screen.section_fallback, locale)}
-                        onEdit={handleEdit}
-                        onDelete={handleDelete}
-                        onDuplicate={() => handleAction("duplicate")}
-                        onUp={() => handleAction("up")}
-                        onDown={() => handleAction("down")}
-                        editOnly={selected_is_sitewide}
-                    />
+                    {/* While a line is being typed its own bar sits there. */}
+                    {state.inline_editing ? null : (
+                        <Toolbar
+                            rect={selected_rect}
+                            iframe_height={iframeBounds.height}
+                            section_label={selected_section_label ?? t(STRINGS.i18n_screen.section_fallback, locale)}
+                            onEdit={handleEdit}
+                            onDelete={handleDelete}
+                            onDuplicate={() => handleAction("duplicate")}
+                            onUp={() => handleAction("up")}
+                            onDown={() => handleAction("down")}
+                            editOnly={selected_is_sitewide}
+                        />
+                    )}
                     {onSpacingChange && onSpacingPreview && !state.inline_editing && !selected_is_sitewide ? (
                         <SpacingHandle
                             rect={selected_rect}

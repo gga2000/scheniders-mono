@@ -57,6 +57,14 @@ describe("isFieldRelevant — layout and bar switches", () => {
         expect(isFieldRelevant("catalog_search", { catalog_controls: true }, grid)).toBe(true);
     });
 
+    it("offers the see-through header only where it is on already", () => {
+        const header = ["layout", "surface", "overlay_cart"];
+        expect(isFieldRelevant("surface", {}, header)).toBe(false);
+        expect(isFieldRelevant("overlay_cart", { surface: "solid" }, header)).toBe(false);
+        expect(isFieldRelevant("surface", { surface: "overlay" }, header)).toBe(true);
+        expect(isFieldRelevant("overlay_cart", { surface: "overlay" }, header)).toBe(true);
+    });
+
     it("hides the category-links limit while the links are off", () => {
         const grid = ["show_category_links", "category_links_limit"];
         expect(isFieldRelevant("category_links_limit", {}, grid)).toBe(false);

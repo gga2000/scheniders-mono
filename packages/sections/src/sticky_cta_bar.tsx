@@ -3,8 +3,8 @@
 // =====================================================================
 // Sticky bottom CTA bar (mobile only). Renders a primary action button
 // plus an optional secondary kind (WhatsApp, call, or none). When
-// `show_total` is enabled and the bar is on the cart/checkout page,
-// the live cart subtotal is read from `useCart()`. With
+// `show_total` is enabled and the bar is on the cart page, the live
+// cart subtotal is read from `useCart()`. With
 // `show_product_price` on a product page, the product's own price sits
 // beside the primary button and the bar steps aside while the in-page
 // order form's submit button is on screen (no duplicate CTA). A button
@@ -94,7 +94,8 @@ const definition: SectionDefinition<Props> = {
     ar: "شريط زر سفلي ثابت للموبايل مع واتساب أو اتصال اختياري.",
   },
   thumbnail: "/sections/sticky_cta_bar.svg",
-  valid_on: ["product", "cart", "checkout"],
+  // Not the checkout: its form has an order bar of its own.
+  valid_on: ["product", "cart"],
   schema,
   defaultProps,
   render: withClientContext(StickyCtaBarRender),

@@ -33,7 +33,7 @@ import {
   Sticker,
   WhatsAppIcon,
 } from "./helpers/primitives";
-import { cn } from "./helpers/utils";
+import { SCREEN_BAR_LAYER, cn } from "./helpers/utils";
 import { promiseSettingsOf } from "./helpers/promise-settings";
 import { formatPrice, formatSavings } from "./helpers/format";
 import { useCart } from "./helpers/cart-store";
@@ -490,7 +490,8 @@ export function PdpBuyBoxRender({
         <div
           aria-hidden={!showSticky}
           className={cn(
-            "fixed inset-x-0 bottom-0 z-40 transition-transform duration-bk-base ease-out motion-reduce:transition-none",
+            "fixed inset-x-0 bottom-0 transition-transform duration-bk-base ease-out motion-reduce:transition-none",
+            SCREEN_BAR_LAYER,
             showSticky ? "translate-y-0" : "translate-y-full pointer-events-none",
           )}
           style={{

@@ -93,7 +93,7 @@ function HeroButton({ href, label, delay, rtl }: { href: string; label: string; 
   const cls = cn(BUTTON_CLS, rtl ? "flex-row-reverse pl-2 pr-[22px]" : "pl-[22px] pr-2", PRESSABLE);
   const inner = (
     <>
-      <span data-i18n-field>{label}</span>
+      <span data-i18n-field="cta_label_i18n">{label}</span>
       <span className="grid size-[42px] place-items-center rounded-full bg-bk-primary text-bk-on-primary">
         <MaterialIcon
           name={href.startsWith("#") ? "arrow_downward" : "arrow_back"}

@@ -28,7 +28,7 @@ import { whatsappOrderLink, resolveTenantWhatsapp } from "./helpers/whatsapp";
 import { readsRtl } from "./helpers/reading";
 import { useReserveBottom } from "./helpers/reserve-bottom";
 import { pinsOwnBuyBar } from "./helpers/own-buy-bar";
-import { cn } from "./helpers/utils";
+import { SCREEN_BAR_LAYER, cn } from "./helpers/utils";
 import { OfferCards } from "./pdp_express/offer-cards.lazy";
 import type { ClientSectionContext } from "./_types";
 import type { Props } from "./pdp_add_to_cart";
@@ -256,7 +256,8 @@ export function PdpAddToCartRender({
           aria-hidden={inlineOnScreen || undefined}
           inert={inlineOnScreen || undefined}
           className={cn(
-            "fixed bottom-0 inset-x-0 z-40 bg-bk-surface-alt/95 backdrop-blur p-bk-sm shadow-[0_-6px_0_0_rgba(26,26,26,0.06)]",
+            "fixed bottom-0 inset-x-0 bg-bk-surface-alt/95 backdrop-blur p-bk-sm shadow-[0_-6px_0_0_rgba(26,26,26,0.06)]",
+            SCREEN_BAR_LAYER,
             "transition-[transform,opacity] duration-bk-base motion-reduce:transition-none",
             inlineOnScreen && "pointer-events-none translate-y-full opacity-0",
           )}

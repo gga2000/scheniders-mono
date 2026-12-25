@@ -94,7 +94,8 @@ export function categorizeWhatsAppFailure(
 /**
  * Flag order as needing attention due to WhatsApp failure.
  * Merges new attention_reasons with any existing ones (deduped).
- * Also logs the failure to order_status_history for the timeline.
+ * The failed send itself is on the order's message list (whatsapp_logs); its
+ * status did not change, so the status history gets no row.
  */
 export async function flagOrderForWhatsAppFailure(
     orderUuid: string,
@@ -137,19 +138,6 @@ export async function flagOrderForWhatsAppFailure(
     if (flagged) {
         console.log(`[WhatsApp Error Handler] Order ${orderId} flagged with: ${flags.attention_reasons[0]} (merged: ${merged.join(', ')})`);
     }
-
-    // Log to order_status_history so it shows in the timeline permanently
-    await writeOrReport(
-        supabaseAdmin.from("order_status_history").insert({
-            order_id: orderUuid,
-            from_status: null,
-            to_status: null,
-            changed_by: "whatsapp_bot",
-            notes: flags.delivery_note,
-            tenant_id: current.tenant_id,
-        }),
-        `WhatsApp failure timeline row of order ${orderId}`,
-    );
 }
 
 /**

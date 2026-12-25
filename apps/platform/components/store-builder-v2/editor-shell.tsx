@@ -14,7 +14,6 @@ import type {
     BrandKit,
     Breakpoint,
     CheckResult,
-    LocaleCode,
     PageId,
     PageMeta,
     RuntimeContext,
@@ -76,21 +75,25 @@ import { useUserPreferences, PREFERENCE_KEYS } from "@/hooks/use-user-preference
 import { STRINGS, t, tFormat } from "@/lib/editor-i18n";
 import { PublishConfirmSheet } from "./publish-confirm-sheet";
 import { runHealthChecks, blockingChecks } from "@scheniders/shared/health-rules";
+import { formFieldOf, inlineEditTarget, putBackPatch, typedLinePatch } from "@/lib/inline-edit-target";
 import {
+    SUPPORTED_LOCALES,
     activePageSections,
     withActivePageSections,
     withActivePageMeta,
-    customPageIndexById,
     starterPhotosToSwap,
     type EditTarget,
     type StarterPhotoSpot,
 } from "@scheniders/shared";
 import { useIsMobileEditor } from "@/hooks/use-is-mobile-editor";
+import { usePreviewToken } from "@/hooks/use-preview-token";
+import { useUndoAfterTyping } from "@/hooks/use-undo-after-typing";
 import {
     MobileEditorShell,
     MobileDesktopOnlyStub,
 } from "./mobile-editor-shell";
 import { SectionEditPanel } from "./section-edit-panel";
+import { CanvasTextHint } from "./canvas-text-hint";
 import {
     sitewideInstance,
     sitewideLabel,
@@ -116,7 +119,6 @@ import {
     deepCloneJson,
     generateSectionId,
     originOf,
-    parsePathSegments,
 } from "@/lib/editor-shell-utils";
 
 /* ─────────────────────────────────────────────────────────────────── */
@@ -129,6 +131,9 @@ import {
 const loadSystemScreens = () => import("./system-screen-router").then((m) => m.SystemScreenRouter);
 
 const NO_TRACKING_CHANNELS: Pick<TrackerChannels, "call" | "whatsapp"> = { call: null, whatsapp: null };
+
+/** The height of a common phone's screen, beside its 390 px width. */
+const PHONE_HEIGHT_PX = 844;
 
 export interface EditorShellTenant {
     id: string;
@@ -162,10 +167,10 @@ export interface EditorShellProps {
     /** Draft/live revision at hydration: a stale editor merges before it saves or publishes. */
     initialSyncRev?: number;
     /**
-     * Short-lived HMAC-signed preview token for the iframe. Minted
-     * server-side from `PREVIEW_TOKEN_SECRET` with a 1h TTL, scoped to
-     * this tenant. Optional so tests can omit it (a dev fallback token
-     * is used in that case).
+     * Short-lived HMAC-signed preview token for the iframe, scoped to this
+     * tenant (lib/editor-preview-token.ts); renewed while the editor is
+     * open. Optional so tests can omit it (a dev fallback token is used in
+     * that case).
      */
     previewToken?: string;
     /** Real catalog data for the inline preview. Empty arrays render empty
@@ -245,7 +250,7 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
         initialOpenPicker,
     } = props;
 
-    const activePreviewToken = previewToken ?? DEV_PREVIEW_TOKEN;
+    const activePreviewToken = usePreviewToken(tenant.id, previewToken ?? DEV_PREVIEW_TOKEN);
 
     // Always call hooks (Rules of Hooks). The override path simply ignores
     // the live builder/url and is intended only for tests.
@@ -405,7 +410,7 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
     // a breakpoint the toolbar can no longer represent.
     useEffect(() => {
         if (effective_mode === "simple" && builder.active_breakpoint === "tablet") {
-            builder.set_active_breakpoint("desktop");
+            builder.set_active_breakpoint("mobile");
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps -- react to mode flips only
     }, [effective_mode]);
@@ -471,6 +476,73 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
     // "Preview as" simulator state — drives runtime context to test variants.
     const [preview_as, set_preview_as] = useState<PreviewAsState>(EMPTY_PREVIEW_AS);
 
+    /* ── The canvas's frame ───────────────────────────────────────── */
+
+    // Phone-first shell below 1024px (MobileEditorShell), three panes above.
+    const isMobile = useIsMobileEditor();
+
+    // `storefrontUrl` (from useStorefrontUrl) is window-dependent: it resolves
+    // to the prod subdomain during SSR (no window) but to localhost:3001 on the
+    // client in dev. Emitting it directly makes the iframe `src` (and the Open
+    // link) hydrate-mismatch — React keeps the SSR (prod) value and "won't
+    // patch it up", so the local-dev preview loads prod + the bridge origin
+    // never matches. Gate every storefront URL behind a client-mount flag so
+    // SSR and the first client render agree on a placeholder, then swap in the
+    // real (client-resolved) URL post-mount.
+    const [client_mounted, set_client_mounted] = useState<boolean>(false);
+    useEffect(() => {
+        set_client_mounted(true);
+    }, []);
+
+    /** The product or the category the canvas shows, on the pages that have one. */
+    const [canvas_subject, set_canvas_subject] = useState<CanvasSubject>(
+        initialProductId ? { product: initialProductId } : {},
+    );
+    const canvas_page = canvasPageKey(builder.active_page, canvas_subject);
+
+    /** The page at hand: the canvas opens on it, and "Open" shows it in a tab. */
+    const previewUrl = useMemo(
+        () =>
+            client_mounted
+                ? buildPreviewUrl(
+                      storefrontUrl,
+                      tenant.slug,
+                      builder.active_page,
+                      builder.active_breakpoint,
+                      builder.active_locale,
+                      activePreviewToken,
+                      canvas_subject,
+                  )
+                : "",
+        [
+            client_mounted,
+            storefrontUrl,
+            tenant.slug,
+            builder.active_page,
+            builder.active_breakpoint,
+            builder.active_locale,
+            activePreviewToken,
+            canvas_subject,
+        ],
+    );
+
+    // A settings screen takes the canvas away, and the phone layout has its
+    // own: each opens a new frame, on the page at hand. While that frame
+    // stays, its address does too. What changes later (words, language, width)
+    // reaches it by message, and a renewed pass must not reload it.
+    const frame_key =
+        client_mounted && storefrontResolved && system_screen === null
+            ? `${isMobile ? "phone" : "desktop"} ${storefrontUrl}`
+            : null;
+    const [frame, set_frame] = useState<{ key: string | null; page: string; url: string }>({
+        key: null,
+        page: canvas_page,
+        url: "about:blank",
+    });
+    if (frame.key !== frame_key) {
+        set_frame({ key: frame_key, page: canvas_page, url: frame_key === null ? "about:blank" : previewUrl });
+    }
+
     /* ── Iframe bridge + overlay plumbing ─────────────────────────── */
 
     const iframe_ref = useRef<HTMLIFrameElement | null>(null);
@@ -481,7 +553,7 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
     // Trust exactly the origin the preview iframe is loaded from — the
     // tenant's own storefront host, which differs per store.
     const preview_origin = useMemo(() => originOf(storefrontUrl), [storefrontUrl]);
-    const bridge = useIframeBridge(iframe_ref, preview_origin);
+    const bridge = useIframeBridge(iframe_ref, preview_origin, frame.key);
     // `bridge` is a new object on every bridge state change (rects stream in
     // many times a second while the preview scrolls or animates). Effects
     // that post to the iframe depend on these stable callbacks and the
@@ -493,17 +565,23 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
     const {
         postPageConfigUpdate,
         postRuntimeUpdate,
-        postPageIdChange,
+        openPage,
         requestAllRects,
+        scrollToSection,
         setSelectedSection: postSelectedSection,
     } = bridge;
     const [iframe_bounds, set_iframe_bounds] = useState<DOMRect | null>(null);
 
+    // The page that decides which sections, templates and tabs are offered. A
+    // page of the merchant's own holds what the home page can: `active_page`
+    // stays at the system page opened before it, and says nothing about it.
+    const library_page_id: PageId = builder.active_custom_page ? "home" : builder.active_page;
+
     // BUG29: pages with no valid templates (category, product, cart…)
     // must not offer "start from a template" — the picker would be empty.
     const hasTemplatesForActivePage = useMemo(
-        () => templatesForPage(builder.active_page).length > 0,
-        [builder.active_page],
+        () => templatesForPage(library_page_id).length > 0,
+        [library_page_id],
     );
 
     /* ── Canvas zoom (A1) ─────────────────────────────────────────── */
@@ -512,14 +590,20 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
     // on-screen scale, shared by the frame and the click overlay.
     const [zoom_setting, set_zoom_setting] = useState<"fit" | 0.5 | 0.75 | 1>("fit");
     const [canvas_width, set_canvas_width] = useState<number>(0);
+    // The frame fills the canvas's height at any zoom.
+    const frame_height = iframe_bounds?.height ?? 0;
     const canvas_zoom = useMemo<number>(() => {
         if (zoom_setting !== "fit") return zoom_setting;
         const deviceW = BREAKPOINT_WIDTH_PX[builder.active_breakpoint];
         if (canvas_width <= 0) return 1;
         // 32px = the frame's padding (p-4 both sides); 2px = its border,
         // which sits outside the logical width (box-content).
-        return Math.min(1, (canvas_width - 34) / deviceW);
-    }, [zoom_setting, builder.active_breakpoint, canvas_width]);
+        const by_width = Math.min(1, (canvas_width - 34) / deviceW);
+        if (builder.active_breakpoint !== "mobile" || frame_height <= 0) return by_width;
+        // On a low window the phone shrinks a little, so it shows about what
+        // a real one does; any smaller and its words are hard to read.
+        return Math.min(by_width, Math.max(0.8, frame_height / PHONE_HEIGHT_PX));
+    }, [zoom_setting, builder.active_breakpoint, canvas_width, frame_height]);
 
     // Track the iframe's bounding rect so the overlay can position itself
     // in the editor viewport. We use a ResizeObserver on the iframe plus
@@ -555,7 +639,7 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
             window.removeEventListener("resize", update);
             container.removeEventListener("scroll", update, true);
         };
-    }, [system_screen, builder.active_breakpoint]);
+    }, [frame, builder.active_breakpoint]);
 
     // UX-09: switching breakpoint resizes the iframe and reflows its content,
     // but the overlay's rects (selection ring, floating toolbar, insert gaps)
@@ -609,10 +693,10 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
             }
             set_selected_section_id(e.section_id);
             // When another section's fields are open, follow the click so the
-            // panel never shows section A's fields while B is selected.
-            set_editing_section_id((curr) =>
-                curr !== null && curr !== e.section_id ? e.section_id : curr,
-            );
+            // panel never shows section A's fields while B is selected. A
+            // section still empty asks to be filled: its fields open at once.
+            if (e.unfilled) set_inspector_tab("blocks");
+            set_editing_section_id((curr) => (curr !== null || e.unfilled ? e.section_id : curr));
         });
     }, [bridge]);
 
@@ -650,12 +734,16 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
 
     // Mirror the editor's selection into the iframe so the bridge knows which
     // section's text is inline-editable and which to outline. Deduped via a
-    // ref so we don't re-post on every render.
+    // ref so we don't re-post on every render; a page that just opened has
+    // been told nothing yet.
     const last_posted_selection_ref = useRef<string | null | undefined>(
         undefined,
     );
     useEffect(() => {
-        if (!bridge_ready) return;
+        if (!bridge_ready) {
+            last_posted_selection_ref.current = undefined;
+            return;
+        }
         if (last_posted_selection_ref.current === selected_section_id) return;
         last_posted_selection_ref.current = selected_section_id;
         postSelectedSection(selected_section_id);
@@ -688,6 +776,11 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
             ) ?? null
         );
     }, [editTarget, builder.config.pages, builder.active_custom_page]);
+
+    const custom_page = builder.active_custom_page;
+    const page_label = custom_page
+        ? custom_page.title?.[builder.active_locale] || custom_page.title?.en || custom_page.slug
+        : getPageLabel(builder.active_page, builder.active_locale);
 
     // Runtime `page_id` for the iframe — the custom slug when authoring one.
     const activeRuntimePageId: PageId | (string & {}) =
@@ -760,67 +853,29 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
     const postGlobalsUpdate = bridge.postGlobalsUpdate;
     useEffect(() => {
         if (!bridge_ready) return;
+        // A header or footer line being typed on the page is the page's until
+        // it is done: sending it back would write over the other language.
+        if (bridge_inline_editing) return;
         const handle = setTimeout(() => {
             postGlobalsUpdate(builder.config.globals);
         }, 100);
         return () => clearTimeout(handle);
-    }, [builder.config.globals, bridge_ready, postGlobalsUpdate]);
+    }, [builder.config.globals, bridge_ready, bridge_inline_editing, postGlobalsUpdate]);
 
     /* ── Page navigation: full reload of the iframe ───────────────── */
     //
-    // When the merchant switches `active_page`, the iframe needs to
-    // re-fetch page-specific server data (products on Home, a specific
-    // product on PDP, etc.). The cleanest fix: send the new URL and let
-    // the iframe `location.replace` to it. After reload, the bridge
-    // re-establishes and live updates resume from the new page.
-    //
-    // The very first time we see a page (including the initial one on
-    // mount) we just record it — the iframe is already on that URL, so
-    // navigating would be a wasted reload. Only subsequent changes fire
-    // `page_id_change`.
-    const [canvas_subject, set_canvas_subject] = useState<CanvasSubject>(
-        initialProductId ? { product: initialProductId } : {},
-    );
-    const canvas_page = canvasPageKey(builder.active_page, canvas_subject);
-    const last_pushed_page_ref = useRef<string | null>(null);
+    // Another `active_page`, or another product or category on it, needs that
+    // page's own server data, so the frame opens its address. Live updates
+    // resume once the new page says it is ready.
+    const page_in_frame_ref = useRef<string>(frame.page);
     useEffect(() => {
-        if (last_pushed_page_ref.current === null) {
-            last_pushed_page_ref.current = canvas_page;
-            return;
-        }
-        if (last_pushed_page_ref.current === canvas_page) return;
-        // Wait for `ready` WITHOUT advancing the ref — otherwise a page switch
-        // during the ~1s before the bridge is ready would strand the iframe on
-        // the old page (the ref would already match `active_page`, so the
-        // ready-triggered re-run would skip the navigation). This effect
-        // re-runs when `ready` flips because `bridge_ready` is in its deps.
-        if (!bridge_ready) return;
-        last_pushed_page_ref.current = canvas_page;
-        // Build the URL inline (rather than reading `previewUrlRef`) so
-        // we never race the ref-sync effect, which commits in its own
-        // declaration order.
-        const nextUrl = buildPreviewUrl(
-            storefrontUrl,
-            tenant.slug,
-            builder.active_page,
-            builder.active_breakpoint,
-            builder.active_locale,
-            activePreviewToken,
-            canvas_subject,
-        );
-        postPageIdChange(nextUrl);
-    }, [
-        canvas_page,
-        canvas_subject,
-        builder.active_page,
-        builder.active_breakpoint,
-        builder.active_locale,
-        storefrontUrl,
-        tenant.slug,
-        bridge_ready,
-        postPageIdChange,
-        activePreviewToken,
-    ]);
+        page_in_frame_ref.current = frame.page;
+    }, [frame]);
+    useEffect(() => {
+        if (frame.key === null || page_in_frame_ref.current === canvas_page) return;
+        page_in_frame_ref.current = canvas_page;
+        openPage(previewUrl);
+    }, [frame, canvas_page, previewUrl, openPage]);
 
     const handleSelectSetting = useCallback(
         (id: SettingsSectionId): void => {
@@ -914,7 +969,7 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
         () => activePageSections(builder.config, editTarget),
         [builder.config, editTarget],
     );
-    const activeSectionIds = useMemo(() => activeSections.map((s) => s.id), [activeSections]);
+    const active_section_ids = useMemo(() => activeSections.map((s) => s.id), [activeSections]);
     const onProductPage = editTarget.kind === "system" && editTarget.page_id === "product";
 
     // A system page the store fills by itself while it has no sections (a
@@ -994,11 +1049,14 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
                       })()
                     : [...activeSections, instance];
             handleSectionsChange(next);
-            // Open edit panel for the newly added section.
+            // Its form opens, and the list and the canvas go to it.
+            set_inspector_tab("blocks");
             set_editing_section_id(instance.id);
+            set_selected_section_id(instance.id);
+            scrollToSection(instance.id);
             onEditSection?.(instance.id);
         },
-        [activeSections, builder.config, handleSectionsChange, onEditSection],
+        [activeSections, builder.config, handleSectionsChange, onEditSection, scrollToSection],
     );
 
     /* ── Spacing handle commit ─────────────────────────────────── */
@@ -1216,66 +1274,90 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
         [activeSections, editing_section_id, handleSectionsChange],
     );
 
-    /* ── Inline text editing → mutate the section's base config ──── */
+    /* ── Writing on the page itself ───────────────────────────────── */
     //
-    // Routes the edit through `builder.patchField` so the in-memory
-    // update is applied AND a small PATCH is fired to
-    // /api/store-config-v2/patch — avoiding the 50–100KB full-config
-    // round-trip on slow networks. The hook still has a debounced
-    // full-save as a safety net.
-    const handleInlineEdit = useCallback(
-        (
-            section_id: string,
-            field_path: string,
-            locale: LocaleCode,
-            next_value: string,
-        ): void => {
-            // Resolve the page's location in the config so we can build a
-            // path-based patch. Custom pages live under `custom_pages[]`
-            // (keyed by id), system pages under `pages[]` (keyed by page_id).
-            const rootKey =
-                editTarget.kind === "custom" ? "custom_pages" : "pages";
-            const page_idx =
-                editTarget.kind === "custom"
-                    ? customPageIndexById(
-                          builder.config.custom_pages,
-                          editTarget.id,
-                      )
-                    : builder.config.pages.findIndex(
-                          (p) => p.page_id === editTarget.page_id,
-                      );
-            if (page_idx < 0) return;
-            const sections = activePageSections(builder.config, editTarget);
-            const sec_idx = sections.findIndex((s) => s.id === section_id);
-            if (sec_idx < 0) return;
-            const baseSegs = parsePathSegments(field_path);
-            const absolutePath: (string | number)[] = [
-                rootKey,
-                page_idx,
-                "sections",
-                sec_idx,
-                "base",
-                ...baseSegs,
-                locale,
-            ];
-            builder.patchField(absolutePath, next_value);
-        },
-        [builder, editTarget, builder.config],
-    );
-
-    // Inline edits happen inside the iframe (contenteditable); the bridge
-    // streams committed values out. The editor supplies the active locale and
-    // routes them through the same patch path the legacy DOM preview used.
+    // A line tapped in the preview opens there with its words, and what is
+    // typed comes back here, to be saved as one field (`patchField`) rather
+    // than the whole 50–100KB config on a slow network.
+    //
+    // The open line is remembered with its page: the last words arrive after
+    // the click that ended the typing, which may have opened another page.
+    const open_line_ref = useRef<{
+        target: EditTarget;
+        section_id: string;
+        /** The section as stored when the line was opened, for Escape. */
+        stored: Record<string, unknown>;
+        saved: boolean;
+    } | null>(null);
+    const { onTextTapped, openInlineEdit, onInlineEditCommit, onInlineEditEnd } = bridge;
+    const { config: shop_config, patchField, active_locale: page_locale } = builder;
     useEffect(() => {
-        return bridge.onInlineEditCommit((e) => {
-            handleInlineEdit(
-                e.section_id,
-                e.field_path,
-                builder.active_locale,
-                e.value,
+        return onTextTapped(({ section_id, field_path, typable }) => {
+            const line = typable ? inlineEditTarget(shop_config, editTarget, section_id, field_path) : null;
+            if (!line) {
+                // Not a line to type on the page (inlineEditTarget says
+                // when), so the tap opens its field in the form.
+                set_inspector_tab("blocks");
+                handleEditSection(section_id);
+                set_focus_field(formFieldOf(field_path));
+                return;
+            }
+            open_line_ref.current = { target: editTarget, section_id, stored: line.stored, saved: false };
+            const others = SUPPORTED_LOCALES.filter(
+                (l) =>
+                    l !== page_locale &&
+                    (l === shop_config.default_locale || (shop_config.enabled_locales ?? []).includes(l)),
             );
+            openInlineEdit({
+                section_id,
+                field_path,
+                locale: page_locale,
+                locales: [page_locale, ...others],
+                values: line.values,
+                labels: {
+                    done: t(STRINGS.canvas_text.done, page_locale),
+                    undo: t(STRINGS.canvas_text.put_back, page_locale),
+                },
+                scale: canvas_zoom,
+            });
         });
-    }, [bridge, handleInlineEdit, builder.active_locale]);
+    }, [onTextTapped, openInlineEdit, handleEditSection, shop_config, page_locale, editTarget, canvas_zoom]);
+
+    useEffect(() => {
+        return onInlineEditCommit((typed) => {
+            const open = open_line_ref.current;
+            const patch = typedLinePatch(shop_config, open?.target ?? editTarget, typed);
+            if (!patch) return;
+            if (open) open.saved = true;
+            patchField(patch.path, patch.value);
+        });
+    }, [onInlineEditCommit, patchField, shop_config, editTarget]);
+
+    useEffect(() => {
+        return onInlineEditEnd(({ reverted }) => {
+            const open = open_line_ref.current;
+            open_line_ref.current = null;
+            if (!reverted || !open?.saved) return;
+            const patch = putBackPatch(shop_config, open.target, open.section_id, open.stored);
+            if (patch) patchField(patch.path, patch.value);
+        });
+    }, [onInlineEditEnd, patchField, shop_config]);
+
+    // Words typed on the page come over after a pause. The undo arrow waits for
+    // them, Publish counts them as a change, and closing the tab before that
+    // would lose them, so the browser asks first.
+    const unsent_words = bridge.state.unsent_words;
+    const history = useUndoAfterTyping(builder, unsent_words);
+    useEffect(() => {
+        if (!unsent_words) return;
+        const ask = (e: BeforeUnloadEvent): void => {
+            e.preventDefault();
+            // Older browsers ask only when this is set.
+            e.returnValue = "";
+        };
+        window.addEventListener("beforeunload", ask);
+        return () => window.removeEventListener("beforeunload", ask);
+    }, [unsent_words]);
 
     const handleAddVariant = useCallback(
         (section_id: string): void => {
@@ -1418,67 +1500,6 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
         return s?.spacing?.bottom_px ?? 0;
     }, [activeSections, selected_section_id]);
 
-    // `storefrontUrl` (from useStorefrontUrl) is window-dependent: it resolves
-    // to the prod subdomain during SSR (no window) but to localhost:3001 on the
-    // client in dev. Emitting it directly makes the iframe `src` (and the Open
-    // link) hydrate-mismatch — React keeps the SSR (prod) value and "won't
-    // patch it up", so the local-dev preview loads prod + the bridge origin
-    // never matches. Gate every storefront URL behind a client-mount flag so
-    // SSR and the first client render agree on a placeholder, then swap in the
-    // real (client-resolved) URL post-mount.
-    const [client_mounted, set_client_mounted] = useState<boolean>(false);
-    useEffect(() => {
-        set_client_mounted(true);
-    }, []);
-
-    const previewUrl = useMemo(
-        () =>
-            client_mounted
-                ? buildPreviewUrl(
-                      storefrontUrl,
-                      tenant.slug,
-                      builder.active_page,
-                      builder.active_breakpoint,
-                      builder.active_locale,
-                      activePreviewToken,
-                      canvas_subject,
-                  )
-                : "",
-        [
-            client_mounted,
-            storefrontUrl,
-            tenant.slug,
-            builder.active_page,
-            builder.active_breakpoint,
-            builder.active_locale,
-            activePreviewToken,
-            canvas_subject,
-        ],
-    );
-
-    // Stable iframe src for the in-canvas preview. Breakpoint width is
-    // applied by <PreviewFrame>; locale/page changes flow to the iframe via
-    // the runtime_update / page_id_change postMessage effects above — so a
-    // live edit never swaps `src` and reloads the frame. Only a storefront
-    // ORIGIN change (a custom domain resolving in prod) re-mints the URL.
-    const iframe_initial_page = useRef<PageId>(builder.active_page);
-    const iframe_initial_bp = useRef<Breakpoint>(builder.active_breakpoint);
-    const iframe_initial_locale = useRef<LocaleCode>(builder.active_locale);
-    const iframePreviewUrl = useMemo(
-        () =>
-            client_mounted && storefrontResolved
-                ? buildPreviewUrl(
-                      storefrontUrl,
-                      tenant.slug,
-                      iframe_initial_page.current,
-                      iframe_initial_bp.current,
-                      iframe_initial_locale.current,
-                      activePreviewToken,
-                  )
-                : "about:blank",
-        [client_mounted, storefrontResolved, storefrontUrl, tenant.slug, activePreviewToken],
-    );
-
     // Build the `_preview` URL for any device — the PreviewModal swaps the
     // breakpoint while keeping the current page/locale/token.
     const makePreviewUrl = useCallback(
@@ -1545,7 +1566,7 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
         [healthReport],
     );
     // Health no longer blocks publish — surfaced via PublishConfirmSheet.
-    const publishDisabled = !builder.has_unpublished_changes;
+    const publishDisabled = !builder.has_unpublished_changes && !unsent_words;
     // The setup guide's delivery prices walk ends once the new prices are live.
     const setGuideUnpublished = useGuideSetup((s) => s.setEditorUnpublished);
     useEffect(() => {
@@ -1577,10 +1598,6 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
             }) + more
         );
     }, [healthBlocking, builder.active_locale]);
-
-    // Phase 2d: detect mobile viewport. We keep the desktop 3-pane path
-    // unchanged for ≥1024px and swap to MobileEditorShell below.
-    const isMobile = useIsMobileEditor();
 
     // The setup guide's pill sits at the canvas's bottom-left corner, where the
     // zoom pill is: lift it above the zoom pill while that pill is on screen.
@@ -1745,6 +1762,14 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
     }, []);
 
     // The open settings screen, shared by the desktop canvas and the phone view.
+    const store_preview = useMemo(
+        () =>
+            client_mounted && storefrontResolved
+                ? { storefrontUrl, slug: tenant.slug, token: activePreviewToken }
+                : undefined,
+        [client_mounted, storefrontResolved, storefrontUrl, tenant.slug, activePreviewToken],
+    );
+
     const systemScreenView =
         system_screen === null ? null : (
             <LazyPart
@@ -1755,6 +1780,7 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
                     builder,
                     tenantId: tenant.id,
                     trackingChannels: tenant.tracking_channels ?? NO_TRACKING_CHANNELS,
+                    preview: store_preview,
                     onClose: handleCloseSystemScreen,
                     onBrandKitChange: handleBrandKitChange,
                     onSelectCustomPage: handleSelectCustomPage,
@@ -1849,6 +1875,7 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
                     <MobileEditorShell
                         tenant={tenant}
                         builder={builder}
+                        history={history}
                         activeSections={activeSections}
                         sectionCounts={sectionCounts}
                         onSectionsChange={handleSectionsChange}
@@ -1876,7 +1903,6 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
                         previewCategories={previewCategories}
                         previewAs={preview_as}
                         onChangePreviewAs={set_preview_as}
-                        onInlineEdit={handleInlineEdit}
                         onAddVariant={handleAddVariant}
                         onOverlayDelete={handleOverlayDelete}
                         onOverlayAction={(kind, section_id) =>
@@ -1901,7 +1927,7 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
                             >
                                 <PreviewFrame
                                     ref={iframe_ref}
-                                    url={iframePreviewUrl}
+                                    url={frame.url}
                                     breakpoint="mobile"
                                 />
                                 <PreviewOverlay
@@ -1934,9 +1960,10 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
                         set_picker_open(false);
                         set_picker_insert_at(null);
                     }}
-                    pageId={builder.active_page}
-                    pageLabel={getPageLabel(builder.active_page, builder.active_locale)}
+                    pageId={library_page_id}
+                    pageLabel={page_label}
                     storefrontUrl={storefrontUrl}
+                    preview={store_preview}
                     onAdd={(instance) => {
                         handleAddSection(instance, picker_insert_at ?? undefined);
                         set_picker_insert_at(null);
@@ -1950,7 +1977,7 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
 
                 <PageTemplatePicker
                     open={template_picker_open}
-                    activePageId={builder.active_page}
+                    activePageId={library_page_id}
                     onClose={() => set_template_picker_open(false)}
                     currentSectionCount={activeSections.length}
                     onApply={handleApplyTemplate}
@@ -2026,6 +2053,7 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
             <EditorToolbar
                 tenantName={tenant.business_name}
                 builder={builder}
+                history={history}
                 editorMode={effective_mode}
                 onChangeMode={set_editor_mode}
                 hideModeToggle={setupMode}
@@ -2150,18 +2178,12 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
                                         builder.active_page === "home" &&
                                         !builder.active_custom_page_id
                                     }
-                                    pageLabel={
-                                        builder.active_custom_page
-                                            ? (builder.active_custom_page.title?.[builder.active_locale] ??
-                                              builder.active_custom_page.title?.en ??
-                                              builder.active_custom_page.slug)
-                                            : getPageLabel(builder.active_page, builder.active_locale)
-                                    }
+                                    pageLabel={page_label}
                                 />
                                 <div className="relative flex flex-1 overflow-hidden">
                                     <PreviewFrame
                                         ref={iframe_ref}
-                                        url={iframePreviewUrl}
+                                        url={frame.url}
                                         breakpoint={builder.active_breakpoint}
                                         zoom={canvas_zoom}
                                         rtl={
@@ -2202,11 +2224,16 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
                                         </button>
                                     ))}
                                 </div>
-                                <CanvasSubjectPicker
-                                    page={builder.active_page}
-                                    value={canvas_subject}
-                                    onChange={set_canvas_subject}
-                                />
+                                {editTarget.kind === "system" && (
+                                    <CanvasSubjectPicker
+                                        page={editTarget.page_id}
+                                        value={canvas_subject}
+                                        onChange={set_canvas_subject}
+                                    />
+                                )}
+                                {bridge_ready && activeSections.length > 0 && !setupMode ? (
+                                    <CanvasTextHint locale={builder.active_locale} typing={bridge_inline_editing} />
+                                ) : null}
                                 {/* Click-to-edit overlay — positioned over the
                                     iframe via bounds relative to the canvas
                                     (preview_container_ref). Rings + section
@@ -2226,7 +2253,7 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
                                     onContextMenuAction={
                                         handlePreviewContextMenuAction
                                     }
-                                    page_section_ids={activeSectionIds}
+                                    page_section_ids={active_section_ids}
                                     onAddAt={(insertAt) => {
                                         set_picker_insert_at(insertAt);
                                         set_picker_open(true);
@@ -2325,9 +2352,10 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
                                 onChangeGlobal={handleGlobalChange}
                                 editingGlobal={editing_global}
                                 onEditGlobal={handleEditGlobal}
-                                pageId={builder.active_page}
+                                pageId={library_page_id}
+                                customPageSlug={builder.active_custom_page?.slug}
                                 livePage={activeRuntimePageId}
-                                pageLabel={getPageLabel(builder.active_page, builder.active_locale)}
+                                pageLabel={page_label}
                                 sections={activeSections}
                                 onChangeSections={handleSectionsChange}
                                 onAddSection={() => {
@@ -2431,9 +2459,10 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
                     set_picker_open(false);
                     set_picker_insert_at(null);
                 }}
-                pageId={builder.active_page}
-                pageLabel={getPageLabel(builder.active_page, builder.active_locale)}
+                pageId={library_page_id}
+                pageLabel={page_label}
                 storefrontUrl={storefrontUrl}
+                preview={store_preview}
                 onAdd={(instance) => {
                     handleAddSection(
                         instance,
@@ -2451,7 +2480,7 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
             {/* Page-template picker overlay */}
             <PageTemplatePicker
                 open={template_picker_open}
-                activePageId={builder.active_page}
+                activePageId={library_page_id}
                 onClose={() => set_template_picker_open(false)}
                 currentSectionCount={activeSections.length}
                 onApply={handleApplyTemplate}

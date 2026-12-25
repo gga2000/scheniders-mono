@@ -73,6 +73,11 @@ describe("previewRefund", () => {
         });
     });
 
+    it("keeps a free gift at the end at zero when the shares round up", () => {
+        const gift = refundableLines([item("A", 15000, 1), item("B", 15000, 1), item("C", 15000, 1), item("Gift", 0, 1)], 35000, []);
+        expect(gift.map((l) => l.paid)).toEqual([11667, 11667, 11666, 0]);
+    });
+
     it("drops lines with zero quantity", () => {
         expect(previewRefund(lines, [{ index: 0, quantity: 0 }], 0).lines).toEqual([]);
     });

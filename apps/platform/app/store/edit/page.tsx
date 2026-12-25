@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase-server";
 import { emptyStoreConfigV2, resolveShopIdentity } from "@scheniders/shared";
-import { resolvePreviewTokenSecret, signPreviewToken } from "@scheniders/shared/preview-token";
+import { editorPreviewToken } from "@/lib/editor-preview-token";
 import type { StoreConfigV2, PageId, TrackerChannels } from "@scheniders/shared";
 import type {
     Product as SectionProduct,
@@ -35,6 +35,8 @@ const DEEP_LINK_SCREENS: readonly SettingsSectionId[] = [
     "loyalty",
     "order_status",
     "free_gift",
+    "delivery_times",
+    "kids_sizes",
     "finding",
     "single_product",
     "template_updates",
@@ -51,17 +53,6 @@ const DEEP_LINK_SCREENS: readonly SettingsSectionId[] = [
 const DEEP_LINK_TABS: readonly InspectorTab[] = ["blocks", "style", "seo", "health"];
 
 const PREVIEW_PRODUCTS_LIMIT = 24;
-
-// 1-hour TTL for the editor's preview iframe. The editor session is
-// kept fresh by re-minting on full reload — page navigations stay
-// inside the iframe via postMessage and don't require a new token.
-const PREVIEW_TOKEN_TTL_SECONDS = 60 * 60;
-
-// Dev fallback so a developer running just the platform with no signing
-// key (no PREVIEW_TOKEN_SECRET and no service-role key) still gets a working
-// preview. The storefront accepts this exact string only when it has no key
-// either and NODE_ENV !== "production".
-const DEV_PREVIEW_TOKEN = "dev-preview-token";
 
 interface TenantMemberRow {
     tenant_id: string;
@@ -177,13 +168,6 @@ export default async function StoreV2Page({
     // whose copy is behind it is merged first, never written over it.
     const initialSyncRev = t.store_config_sync_rev ?? 0;
 
-    // Mint the preview token server-side. The client never sees the
-    // secret — only the resulting short-lived token.
-    const previewSecret = resolvePreviewTokenSecret();
-    const previewToken = previewSecret
-        ? signPreviewToken({ tenant_id: t.id }, previewSecret, PREVIEW_TOKEN_TTL_SECONDS)
-        : DEV_PREVIEW_TOKEN;
-
     // Fetch real products + categories so the inline LivePreview renders
     // actual content (not placeholder grids). Failures degrade to empty
     // arrays — sections render their own empty states.
@@ -250,7 +234,7 @@ export default async function StoreV2Page({
             initiallyDirty={initiallyDirty}
             initialRev={initialRev}
             initialSyncRev={initialSyncRev}
-            previewToken={previewToken}
+            previewToken={editorPreviewToken(t.id)}
             previewProducts={previewProducts}
             previewCategories={previewCategories}
             initialSystemScreen={initialSystemScreen}

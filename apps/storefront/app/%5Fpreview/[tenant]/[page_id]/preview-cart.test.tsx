@@ -54,7 +54,7 @@ vi.mock("@/components/schneiders-preview-bridge", () => ({
   SchneidersPreviewBridge: () => null,
 }));
 
-const BAR_PAGES: PageId[] = ["product", "cart", "checkout"];
+const BAR_PAGES: PageId[] = ["product", "cart"];
 
 /** A builder store whose product, cart and checkout pages hold the default
  *  sticky bar (the five templates seed it on the product page), with a
@@ -63,7 +63,7 @@ function storeWithBars(): Tenant {
   const v2: StoreConfigV2 = emptyStoreConfigV2();
   v2.default_locale = "ar";
   v2.enabled_locales = ["ar"];
-  v2.pages = BAR_PAGES.map((page_id) => ({
+  v2.pages = [...BAR_PAGES, "checkout" as const].map((page_id) => ({
     page_id,
     sections: [{ id: `bar-${page_id}`, type: "sticky_cta_bar", enabled: true, base: { ...stickyCtaBar.defaultProps } }],
   }));
@@ -143,6 +143,11 @@ describe("editor preview of a sticky bar that goes to the checkout", () => {
       expect(view.querySelector('a[href="/_preview/shop/checkout"]')?.textContent).toBe("كمّل طلبك");
     });
   }
+
+  it("draws none on the checkout page a store still holds one on: its form has an order bar", async () => {
+    const view = await mountPreview("checkout");
+    expect(view.querySelector('[data-section-type="sticky_cta_bar"]')?.childElementCount).toBe(0);
+  });
 });
 
 describe("editor preview of a store with no product yet", () => {

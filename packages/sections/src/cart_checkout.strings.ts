@@ -17,6 +17,9 @@ export const CART_STRINGS = {
   /** The shop's offer that the cart met ("10% off from 50,000"). */
   credit: { en: "Your credit", ar: "رصيدك من المتجر", ku: "باڵانسەکەت" },
   offerDiscount: { en: "Offer", ar: "خصم العرض", ku: "داشکاندنی ئۆفەر" },
+  /** The express receipt's words for the same two rows (pdp_express/strings). */
+  friendCode: { en: "Friend's code", ar: "خصم رمز صديقك", ku: "داشکاندنی کۆدی هاوڕێ" },
+  yourPoints: { en: "Your points", ar: "خصم نقاطك", ku: "داشکاندنی خاڵەکانت" },
   total: { en: "Total", ar: "المجموع", ku: "کۆی گشتی" },
   /** Under the delivery row while it shows the governorates' range. */
   deliveryVaries: { en: "Varies by governorate", ar: "يختلف حسب المحافظة", ku: "بەپێی پارێزگا دەگۆڕێت" },

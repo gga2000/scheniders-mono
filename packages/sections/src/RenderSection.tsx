@@ -26,6 +26,7 @@
 import * as React from "react";
 import { isSectionEnabled, resolveSection } from "@scheniders/shared";
 import type {
+  LocaleCode,
   PageConfig,
   RuntimeContext,
   SectionInstance,
@@ -47,6 +48,10 @@ interface RenderSectionProps {
    *  inline-edits, moves and deletes sections by: none of those has a
    *  section in the config to change, so the editor would drop them. */
   standIn?: boolean;
+  /** Keeps the place of a section that draws nothing, on the editor's canvas
+   *  (NEEDS_FILLING). It sits beside whatever the section draws, and shows
+   *  itself only when that is nothing (`:only-child`). */
+  whenEmpty?: React.ComponentType<{ type: string; locale: LocaleCode }>;
   /** Where RenderPage puts the section: on the page's first screens
    *  ("eager") or below them ("lazy"); it decides the box around the
    *  section. The header, the footer and the editor's preview draw their
@@ -62,6 +67,7 @@ function RenderSectionImpl({
   runtime,
   renderCtx,
   standIn = false,
+  whenEmpty: WhenEmpty,
   place,
 }: RenderSectionProps) {
   const def = getSection(instance.type);
@@ -113,6 +119,7 @@ function RenderSectionImpl({
       <SectionErrorBoundary sectionType={instance.type}>
         <Render props={parsed.data} ctx={{ ...renderCtx, runtime }} />
       </SectionErrorBoundary>
+      {WhenEmpty && <WhenEmpty type={instance.type} locale={runtime.locale} />}
     </div>
   );
   if (!place) return section;
