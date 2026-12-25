@@ -47,14 +47,14 @@ ${ROOT}:not(:has([data-cart-empty])) .sun-empty,${ROOT}:has([data-cart-empty]) .
 ${ROOT}:has([data-sunny-band=rtl]){--sun-side:right}
 ${TITLED}{z-index:1;margin-top:calc(-1*(var(--sun-edge) + 2.9*var(--sun-title)))}
 ${UNDER}${type("order_confirmation")}{--size:calc(.66*var(--sun-title));--most:min(6.4em,46vw)}
-${UNDER}${type("order_tracker")}{--most:min(5.6em,64vw)}
+${UNDER}${type("order_tracker")}{--size:calc(.7*var(--sun-title));--most:min(5.6em,48vw);--lead:1.14}
 ${UNDER}${EMPTY}{--size:calc(.84*var(--sun-title));--most:min(5.6em,54vw);--wide:72rem}
 ${TITLED} :is(section,[data-cart-empty]){padding-top:0}
-${BOX}{display:grid;grid-template-rows:calc(2.9*var(--sun-title)) calc(.42*var(--size,var(--sun-title)) + .4rem);grid-auto-rows:auto;align-content:start;gap:0;width:100%;max-width:var(--wide,none);min-height:calc(2.9*var(--sun-title) + var(--sun-edge));margin-bottom:0;padding:0!important;border:0!important;background:none!important;box-shadow:none!important;justify-items:var(--sun-side,left);text-align:var(--sun-side,left)}
+${BOX}{display:grid;grid-template-rows:calc(2.9*var(--sun-title)) calc(.42*var(--size,var(--sun-title)) + .7rem);grid-auto-rows:auto;align-content:start;gap:0;width:100%;max-width:var(--wide,none);min-height:calc(2.9*var(--sun-title) + var(--sun-edge));margin-bottom:0;padding:0!important;border:0!important;background:none!important;box-shadow:none!important;justify-items:var(--sun-side,left);text-align:var(--sun-side,left)}
 ${BOX}::before{content:"";grid-row:2}
 ${BOX}>*{margin-top:0;margin-inline:0}
 ${BOX} :is(p,span){color:var(--bk-ink)!important}
-${BOX}>h1{grid-row:1;align-self:end;max-width:var(--most,5.6em);margin:0 0 -.33em;color:#fff3dc!important;font-size:var(--size,var(--sun-title));line-height:.98;text-shadow:0 .03em .4em rgb(70 30 5/.4)}
+${BOX}>h1{grid-row:1;align-self:end;max-width:var(--most,5.6em);margin:0 0 -.33em;color:#fff3dc!important;font-size:var(--size,var(--sun-title));line-height:var(--lead,.98);text-shadow:0 .03em .4em rgb(70 30 5/.4)}
 ${BOX}>p{font-weight:500}
 ${BOX}>.material-symbols-outlined,${BOX}>span>[aria-hidden]{display:none}
 ${BOX}>span{margin-bottom:.35rem;padding:0;background:none!important;font-size:1.05rem;font-weight:700}
