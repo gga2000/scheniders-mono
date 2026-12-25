@@ -85,6 +85,22 @@ const open = () =>
     </QueryClientProvider>,
   );
 
+// First in the file: only a window that is still downloading appears outside the press itself.
+it("Escape works the moment the shortcuts appear", async () => {
+  open();
+  let pressed = false;
+  const seen = new MutationObserver(() => {
+    if (pressed || !screen.queryByRole("dialog")) return;
+    pressed = true;
+    fireEvent.keyDown(document, { key: "Escape" });
+  });
+  seen.observe(document.body, { childList: true, subtree: true });
+  fireEvent.keyDown(document, { key: "?" });
+  await waitFor(() => expect(pressed).toBe(true));
+  seen.disconnect();
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+});
+
 it("? opens the shortcuts, and Escape closes them without touching the picked shops", async () => {
   open();
   useAdminStore.setState({ selectedMerchants: new Set([SHOPS[0].id]) });
