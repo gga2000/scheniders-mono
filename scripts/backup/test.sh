@@ -40,7 +40,14 @@ export SUPABASE_URL="http://127.0.0.1:$port" SUPABASE_BACKUP_KEY=sb_secret_x COP
 export AWS_ACCESS_KEY_ID=x AWS_SECRET_ACCESS_KEY=x COPY_PUBLIC_KEY=$(age-keygen -y "$work/key.txt")
 run() { fresh copy_check; bash "$here/nightly-copy.sh"; }
 
+told() { # what the admin app must have heard last
+  local ok message
+  ok=$(tail -1 "$work/store-told" | jq -r ._ok) message=$(tail -1 "$work/store-told" | jq -r ._message)
+  [ "$ok" = "$1" ] && { [ "$ok" = true ] || [ "$message" = "Failed at: $2" ]; } || fail "the admin app heard: $ok, $message"
+}
+
 first=$(run); echo "$first"
+told true
 grep -q "3 in the app, 3 new" <<<"$first" || fail "first night should copy 3 files"
 second=$(run); echo "$second"
 grep -q "3 in the app, 0 new" <<<"$second" || fail "second night should copy no file again"
@@ -68,6 +75,7 @@ grep -q "5 in the app, 1 new, 1 failed" <<<"$third" || fail "one damaged photo s
 find "$work/store/copies/files" | grep -q later.webp || fail "the good photo was not sent"
 find "$work/store/copies/files" | grep -q private-name && fail "the damaged photo was sent"
 grep -q private-name <<<"$third" && fail "the log names a file"
+told false "copy new photos and files"
 rm "$work/store-damaged"
 
 if wrong=$(SUPABASE_BACKUP_KEY=sb_publishable_x SOURCE_DB_URL= run 2>&1); then fail "wrong keys must stop the copy"; fi
@@ -77,4 +85,5 @@ echo "$wrong"
 
 psql -q -d copy_live -c "truncate public.orders"
 if run >/dev/null 2>&1; then fail "an empty orders table must stop the copy"; fi
+told false "compare the copy with what came back"
 echo "TEST PASSED"
