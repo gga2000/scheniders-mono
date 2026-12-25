@@ -36,6 +36,11 @@ describe("tickedOnDesk", () => {
         expect(tickedOnDesk({ ...base, is_test: false, phone: "" }, false, NOW)).toBe(false);
     });
 
+    it("leaves an order whose customer asked to cancel unticked until someone answers", () => {
+        expect(tickedOnDesk({ ...base, is_test: false, shopper_request: "cancel" }, false, NOW)).toBe(false);
+        expect(tickedOnDesk({ ...base, is_test: false, shopper_request: null }, false, NOW)).toBe(true);
+    });
+
     it("while the guide practises on the desk, ticks the practice orders only, never a real one", () => {
         expect(tickedOnDesk({ ...base, is_test: true }, true, NOW)).toBe(true);
         expect(tickedOnDesk({ ...base, is_test: false }, true, NOW)).toBe(false);

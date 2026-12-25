@@ -39,6 +39,8 @@ const FILES = [
   "app/api/newsletter/route.ts",
   "lib/tenant-order-gate.ts",
   "lib/coupon-limits.ts",
+  // The shopper's own order page.
+  "components/order-page/strings.ts",
   "components/storefront/AddressForm.tsx",
 ] as const;
 
@@ -57,15 +59,22 @@ const FORMS = [
   "pdp_direct_order.client.tsx",
   "pdp_express/strings.ts",
   "order_tracker.client.tsx",
+  "order_tracker_open_page.client.tsx",
   "track_order_lookup.client.tsx",
   "newsletter_inline.client.tsx",
   "order_confirmation_call_card.client.tsx",
+  "order_confirmation_self_confirm.client.tsx",
   // The after-order offer: its fixed lines and its default words.
   "post_purchase_offer.tsx",
   "post_purchase_offer.client.tsx",
   "post_purchase_offer/deal-strings.ts",
   "post_purchase_offer/deal-copy.ts",
   "product_reviews.client.tsx",
+  // The parts that help a shopper find a product and ask about it.
+  "helpers/finding-strings.ts",
+  "ad_products.tsx",
+  "seen_lately.tsx",
+  "product_questions.tsx",
   // The return-window label of the checkout's pills and the order box.
   "helpers/promise-settings.ts",
   // The sections the contact, FAQ and thank-you pages are filled with.

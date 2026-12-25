@@ -7,10 +7,12 @@ import { type VirtualItem } from '@tanstack/react-virtual';
 import { useRef, memo, type CSSProperties } from 'react';
 import { cn, formatIQD, generateWhatsAppLink, getBaseOrderId } from '@/lib/utils';
 import { formatPhoneGrouped, validatePhoneDetailed } from '@/lib/order-utils';
+import { helloByName } from '@/lib/greeting-name';
 import { isWhatsAppSlot } from '@/lib/whatsapp-contact';
 import type { Order, OrderStatus } from '@/lib/supabase';
 import { MapPin as Pin, CopyPlus, TrendingUp, TrendingDown, Copy, Calendar, GripVertical, AlertTriangle } from 'lucide-react';
 import { RiskBadge } from '@/components/orders/risk-badge';
+import { ShopperRequestChip } from "@/components/orders/card/shopper-request-chip";
 import { AdChannelBadge } from '@/components/orders/ad-channel-badge';
 import { getOrderAge, getScheduledState, isScheduledToday, formatScheduledDate, formatTime } from '@/lib/order-format-utils';
 import { OrderInlineEdit } from './order-inline-edit';
@@ -228,7 +230,10 @@ export const VirtualTableRow = memo(function VirtualTableRow({
                         <div className={cn("rounded-full flex items-center justify-center font-bold shrink-0", dc.avatarSize, avatarColor.bg, avatarColor.text)}>
                             {getInitials(order.customer_name)}
                         </div>
-                        <span className="font-medium text-sm text-foreground truncate">{order.customer_name}</span>
+                        <span className="flex min-w-0 flex-col items-start gap-0.5">
+                            <span className="max-w-full truncate font-medium text-sm text-foreground">{order.customer_name}</span>
+                            <ShopperRequestChip request={order.shopper_request} className="py-0" />
+                        </span>
                         {getRiskLevel(order.phone) && (getRiskLevel(order.phone) === 'blocked') && (
                             <RiskBadge level="blocked" showLabel={true} />
                         )}
@@ -256,7 +261,7 @@ export const VirtualTableRow = memo(function VirtualTableRow({
                 <div className="relative inline-flex items-center gap-1 group/phone">
                     <span
                         className={cn("whitespace-nowrap font-mono text-xs hover:text-green-600 transition-colors cursor-pointer", !validatePhoneDetailed(order.phone).isValid ? "text-red-600 font-bold" : "text-foreground", isDuplicate && (duplicateSeverity === "critical" ? "text-rose-600 font-bold" : "text-amber-600 font-bold"), isWhatsAppSlot(order, "primary") && validatePhoneDetailed(order.phone).isValid && !isDuplicate && "text-emerald-600 font-bold")}
-                        onClick={(e) => { e.stopPropagation(); window.open(generateWhatsAppLink(order.phone, `مرحباً ${order.customer_name}`), "_blank"); onContactRecorded?.(order.id); }}
+                        onClick={(e) => { e.stopPropagation(); window.open(generateWhatsAppLink(order.phone, helloByName(order.customer_name)), "_blank"); onContactRecorded?.(order.id); }}
                     >
                         {formatPhoneGrouped(order.phone)}
                     </span>
@@ -279,7 +284,7 @@ export const VirtualTableRow = memo(function VirtualTableRow({
                     <div className="relative inline-flex items-center gap-1 cursor-pointer group/phone2">
                         <span
                             className={cn("whitespace-nowrap font-mono text-xs hover:text-green-600 transition-colors", !validatePhoneDetailed(order.secondary_phone).isValid ? "text-red-600 font-bold" : "text-muted", isWhatsAppSlot(order, "secondary") && validatePhoneDetailed(order.secondary_phone).isValid && "text-emerald-600 font-bold")}
-                            onClick={(e) => { e.stopPropagation(); window.open(generateWhatsAppLink(order.secondary_phone ?? "", `مرحباً ${order.customer_name}`), "_blank"); onContactRecorded?.(order.id); }}
+                            onClick={(e) => { e.stopPropagation(); window.open(generateWhatsAppLink(order.secondary_phone ?? "", helloByName(order.customer_name)), "_blank"); onContactRecorded?.(order.id); }}
                         >
                             {formatPhoneGrouped(order.secondary_phone)}
                         </span>

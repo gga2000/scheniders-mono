@@ -28,6 +28,13 @@ describe("the line for the customer", () => {
         expect(line({ stepCode: "RTN_INSTORE" })).toBeNull();
         expect(line({ cancelledAt: "2026-12-23T09:00:00Z" })).toBeNull();
     });
+
+    it("greets without a name when the order was saved without one", () => {
+        const delivered = view({ stepCode: "DLEIVERD", status: "DELIVERED" });
+        for (const customer_name of ["بدون اسم", "—", ""]) {
+            expect(primeCustomerLine(delivered, { customer_name, order_id: "77" }, 0, t, "en", NOW)).toBe("Hello, your order 77 was delivered. We hope you like it.");
+        }
+    });
 });
 
 describe("the address a customer sent back", () => {

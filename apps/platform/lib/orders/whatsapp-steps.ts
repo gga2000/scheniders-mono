@@ -136,7 +136,7 @@ export interface WaReply {
 /** The order fields the strip reads. */
 export type WaOrder = Pick<
     Order,
-    "id" | "status" | "created_at" | "contact_count" | "last_followup_by_name" | "last_followup_by_avatar" | "last_followup_at" | "last_followup_type"
+    "id" | "status" | "created_at" | "contact_count" | "last_followup_by_name" | "last_followup_by_avatar" | "last_followup_at" | "last_followup_type" | "self_confirmed_at"
 >;
 
 const ms = (iso: string) => new Date(iso).getTime();
@@ -391,7 +391,9 @@ export function buildWaView(input: {
 function runningStrip(order: WaOrder, messages: WaMessage[], replies: WaReply[], auto: WaAutoSend | null, now: Date): WaStrip {
     const nowMs = now.getTime();
     const created = ms(order.created_at);
-    const contacted = order.status === "contacted";
+    // A customer who confirmed on their order page gets no reminder and no
+    // discount (cron/auto-follow-up skips them too).
+    const contacted = order.status === "contacted" && !order.self_confirmed_at;
     const contactCount = order.contact_count ?? 0;
     const byHand = !auto?.enabled;
 
@@ -436,8 +438,8 @@ function runningStrip(order: WaOrder, messages: WaMessage[], replies: WaReply[],
     } else {
         if (!reminder && contacted) reminderDue = created + REMINDER_DELAY_HOURS * HOUR_MS;
         if (!discount && contacted) discountDue = created + DISCOUNT_DELAY_HOURS * HOUR_MS;
-        reminderOff = false;
-        discountOff = false;
+        reminderOff = !!order.self_confirmed_at;
+        discountOff = !!order.self_confirmed_at;
     }
 
     const stepOf = (key: StepKey, message: WaMessage | null, due: number | null, off: boolean): WaStep => ({

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200" role="img" aria-label="Departments as lids section preview">
+  <rect width="320" height="200" fill="#c1d6e4"/>
+  <rect width="140" height="200" fill="#a3c6d8"/>
+  <rect x="42" y="50" width="58" height="28" fill="#6fb3d3"/><rect x="38" y="80" width="58" height="30" fill="#4a2416"/><rect x="44" y="112" width="58" height="28" fill="#6fb3d3"/><rect x="40" y="142" width="58" height="30" fill="#4a2416"/>
+  <rect x="196" y="30" width="104" height="12" fill="#35180d"/>
+  <rect x="160" y="62" width="140" height="28" rx="2" fill="#4a2416"/><rect x="160" y="86" width="140" height="6" fill="#33170d"/><rect x="240" y="70" width="50" height="9" fill="#f8fafb"/>
+  <rect x="154" y="95" width="140" height="28" rx="2" fill="#6fb3d3"/><rect x="154" y="119" width="140" height="6" fill="#5e93ab"/><rect x="238" y="103" width="46" height="9" fill="#35180d"/>
+  <rect x="163" y="128" width="140" height="28" rx="2" fill="#4a2416"/><rect x="163" y="152" width="140" height="6" fill="#33170d"/><rect x="230" y="136" width="62" height="9" fill="#f8fafb"/>
+</svg>

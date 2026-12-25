@@ -9,6 +9,7 @@ import { useOrderStore } from "@/store/use-order-store";
 
 import { formatScheduledDate, getOrderAge, getAgeUrgency, getScheduledState, isScheduledToday, getItemsDisplay, getFullAddress, cleanSystemNotes, getActualNotes, showReorderNote, getOrderReasonInfo, orderReasonText, getGovernorateCode } from "@/lib/order-format-utils";
 import { useLanguage } from "@/hooks/use-language";
+import { helloByName } from "@/lib/greeting-name";
 import { openWhatsAppChat } from "@/lib/open-whatsapp-chat";
 import { manualConfirmMessage } from "@/lib/orders/whatsapp-unsent";
 
@@ -294,7 +295,7 @@ export function useOrderCardModel(props: OrderCardProps) {
     // in Arabic (the customer's language) and the contact recorded.
     const openWhatsApp = (phone: string | null | undefined) => {
         if (!phone) return;
-        openWhatsAppChat(phone, `مرحباً ${order.customer_name}، بخصوص طلبك رقم ${order.order_id}`, t, () => onContactRecorded?.(order.id));
+        openWhatsAppChat(phone, `${helloByName(order.customer_name)}، بخصوص طلبك رقم ${order.order_id}`, t, () => onContactRecorded?.(order.id));
     };
     // The automatic confirmation did not go out (B2): the merchant sends it
     // from their own WhatsApp, already typed.

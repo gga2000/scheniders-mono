@@ -22,7 +22,10 @@ vi.mock("@/lib/rate-limit", async (importOriginal) => {
   return { ...actual, consumeRateLimit, rateLimitSpent };
 });
 
+vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => undefined }) }));
+
 import { POST } from "./route";
+import { ORDER_PAGE_COOKIE, verifyOrderPageToken } from "@scheniders/shared/order-page-token";
 import { phoneBucket } from "@/lib/rate-limit";
 import { createSupabaseServiceClient } from "@/lib/supabase/server";
 import { createFakeSupabase, type FakeSupabaseOptions, type Row } from "@/lib/testing/fake-supabase";
@@ -108,6 +111,19 @@ describe("POST /api/orders/lookup", () => {
     expect(Object.keys(await res.json()).sort()).toEqual(
       ["confirmation_sent", "customer_name", "governorate", "order_number", "review_product_slug", "stage", "status"].sort(),
     );
+  });
+
+  it("opens the order's page to look only, and only when asked with a match", async () => {
+    vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "test-key");
+    install({ orders: [orderRow()] });
+    const ask = { tenant_id: TENANT, order_number: "4260910007", phone: "07701234567", open_page: true };
+    const cookie = (res: Response) => /fm_orders=([^;]+)/.exec(res.headers.get("set-cookie") ?? "")?.[1];
+    expect(ORDER_PAGE_COOKIE).toBe("fm_orders");
+    rpc.mockResolvedValue({ data: [ROW], error: null });
+    expect(verifyOrderPageToken(cookie(await POST(req(ask))), "test-key")).toMatchObject({ tenantId: TENANT, orderId: ORDER_ID, level: "view" });
+    expect(cookie(await POST(req({ ...ask, open_page: undefined })))).toBeUndefined();
+    rpc.mockResolvedValue({ data: [], error: null });
+    expect(cookie(await POST(req(ask)))).toBeUndefined();
   });
 
   it("404s when the phone does not own the order", async () => {

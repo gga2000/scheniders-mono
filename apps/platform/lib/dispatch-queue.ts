@@ -33,14 +33,14 @@ export function hasBlockingFlag(flags: QueueFlags): boolean {
 
 /**
  * Ticked on the desk until the user changes it: everything that can print and
- * isn't postponed to a later day. While the setup guide practises on the desk
+ * isn't postponed to a later day or waiting on a shopper who asked to cancel. While the setup guide practises on the desk
  * (`practiceOnly`), only test orders start ticked, so one click on the ship
  * button never takes a real order along with the practice ones (new-merchant
  * test, 29 Nov).
  */
-export function tickedOnDesk(order: FlagInput & Pick<Order, "is_test">, practiceOnly: boolean, now: number = Date.now()): boolean {
+export function tickedOnDesk(order: FlagInput & Pick<Order, "is_test" | "shopper_request">, practiceOnly: boolean, now: number = Date.now()): boolean {
     const flags = getQueueFlags(order, now);
-    return !hasBlockingFlag(flags) && !flags.scheduledLater && (!practiceOnly || order.is_test === true);
+    return !hasBlockingFlag(flags) && !flags.scheduledLater && order.shopper_request !== "cancel" && (!practiceOnly || order.is_test === true);
 }
 
 /**

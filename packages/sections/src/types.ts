@@ -21,6 +21,7 @@ import type {
   PieceSize,
   GiftOccasionId,
   ProductReview,
+  ShownClip,
   StoreConfigV2,
   LiveOffers,
 } from "@scheniders/shared";
@@ -96,6 +97,9 @@ export interface Product extends BaseProduct {
   /** Ordered gallery photo URLs (products.gallery_urls jsonb, coerced to a
    *  clean string[] by the consuming app before it reaches sections). */
   gallery_urls?: string[];
+  /** A few seconds of video that play inside the product's photo
+   *  (helpers/clip-mark). Absent = none. */
+  clip?: ShownClip;
   /** Per-product feature cards (note highlights) — hidden when absent. */
   feature_cards?: { image_url?: string; title: string; body: string }[];
   /** The shop's own names for the description, note cards and specs (its
