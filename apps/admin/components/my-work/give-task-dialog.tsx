@@ -1,10 +1,11 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Flag, Loader2 } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@scheniders/ui/dialog";
+import { FilterSelect } from "@/components/all-stores/parts";
 import { ErrorLine } from "@/components/merchants/detail/action-ui";
 import { MY_WORK_KEY } from "@/hooks/use-my-work";
 import { useConsoleLang, useT } from "@/lib/console-lang";
@@ -14,13 +15,14 @@ import { baghdadInputToIso, callBackPicks, isoToBaghdadInput } from "@/lib/shop-
 import { repeatWords, WEEK_ORDER, WEEKDAYS, type AddRepeat, type RepeatEvery } from "@/lib/staff-repeats";
 import { TASK_NOTE_MAX, TASK_TITLE_MAX, type GiveTask } from "@/lib/staff-tasks";
 import { cn } from "@/lib/utils";
+import { PickChip, PickRow } from "./pick-chip";
 
 type When = "none" | "hour" | "tomorrow" | "own";
 
 const WHEN: ReadonlyArray<{ value: Exclude<When, "own">; en: string; ar: string }> = [
-  { value: "none", en: "No time", ar: "بلا وقت" },
+  { value: "none", en: "No time", ar: "بلا وكت" },
   { value: "hour", en: "In an hour", ar: "بعد ساعة" },
-  { value: "tomorrow", en: "Tomorrow 10:00", ar: "باچر 10:00" },
+  { value: "tomorrow", en: "Tomorrow 10:00", ar: "باجر 10:00" },
 ];
 
 const EVERY: ReadonlyArray<{ value: RepeatEvery | "once"; en: string; ar: string }> = [
@@ -44,14 +46,16 @@ interface GiveTaskDialogProps {
 
 /**
  * Give someone a task (My work round 2, Ali 16 Dec 2026): who, what, a note
- * and an optional time, or a day it comes back on (round 1, 24 Dec). It goes on top of their My work in gold, marked
- * "from Ali", and their phone rings when it has the alerts on.
+ * and an optional time, or the days it comes back on (24 Dec). It goes on top
+ * of their My work in gold, marked "from Ali", and their phone rings when it
+ * has the alerts on.
  */
 export function GiveTaskDialog({ personId, people, onClose }: GiveTaskDialogProps) {
   const t = useT();
+  const lang = useConsoleLang();
   return (
     <Dialog open={personId !== null} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-[480px] md:max-w-[480px]">
+      <DialogContent lang={lang} className="max-w-[500px] md:max-w-[500px]">
         <DialogTitle className="flex items-center gap-2 text-[17px]">
           <Flag className="h-4 w-4 text-amber-600" aria-hidden="true" />
           {t("Give a task", "انطي شغلة")}
@@ -98,11 +102,11 @@ function GiveTaskForm({ firstPerson, people, onDone }: { firstPerson: string; pe
   });
 
   const field =
-    "w-full rounded-lg border border-[var(--card-border)] bg-transparent px-3 py-2 text-[14px] text-foreground outline-none placeholder:text-foreground/60 focus:border-foreground/40";
+    "w-full rounded-xl border border-[var(--card-border)] bg-transparent px-3 py-2.5 text-[14px] font-normal text-foreground outline-none placeholder:text-foreground/60 focus:border-foreground/40";
 
   return (
     <form
-      className="mt-2 grid gap-3"
+      className="mt-4 grid gap-4"
       onSubmit={(e) => {
         e.preventDefault();
         if (!ready || give.isPending) return;
@@ -110,78 +114,72 @@ function GiveTaskForm({ firstPerson, people, onDone }: { firstPerson: string; pe
         give.mutate(repeat ? { url: "/api/staff-repeats", body: { ...words, ...repeat } } : { url: "/api/staff-tasks", body: { ...words, due_at: dueAt } });
       }}
     >
-      <fieldset disabled={give.isPending} className="grid min-w-0 gap-3">
-        <label className="grid gap-1 text-[13px] font-semibold text-foreground/80">
-          {t("For", "لمنو")}
-          <select value={to} onChange={(e) => setTo(e.target.value)} className={field}>
-            {people.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="grid gap-1 text-[13px] font-semibold text-foreground/80">
-          {t("The task", "الشغلة")}
-          <input
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            maxLength={TASK_TITLE_MAX}
-            placeholder={t("Call Lamsa about renewing", "اتصل بلمسة عن التجديد")}
-            className={field}
-            autoFocus
+      <fieldset disabled={give.isPending} className="grid min-w-0 gap-4">
+        <PickRow label={t("For", "لمنو")}>
+          {people.map((p) => (
+            <PickChip key={p.id} on={to === p.id} onClick={() => setTo(p.id)}>
+              {p.name}
+            </PickChip>
+          ))}
+        </PickRow>
+        <div className="grid gap-2">
+          <label className="grid gap-1.5 text-[13px] font-semibold text-foreground/80">
+            {t("The task", "الشغلة")}
+            <input
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              maxLength={TASK_TITLE_MAX}
+              placeholder={t("Call Lamsa about renewing", "اتصل بلمسة عن التجديد")}
+              className={field}
+              autoFocus
+            />
+          </label>
+          <textarea
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+            maxLength={TASK_NOTE_MAX}
+            rows={2}
+            placeholder={t("More words (optional)", "تفاصيل (اختياري)")}
+            aria-label={t("Note", "ملاحظة")}
+            className={cn(field, "resize-none")}
           />
-        </label>
-        <textarea
-          value={note}
-          onChange={(e) => setNote(e.target.value)}
-          maxLength={TASK_NOTE_MAX}
-          rows={2}
-          placeholder={t("More words (optional)", "تفاصيل (اختياري)")}
-          aria-label={t("Note", "ملاحظة")}
-          className={cn(field, "resize-none text-[13px]")}
-        />
-        <div className="grid gap-1.5">
-          <span className="text-[13px] font-semibold text-foreground/80">{t("How often", "كل شوكت")}</span>
-          <div className="flex flex-wrap gap-1.5">
-            {EVERY.map((e) => (
-              <Pick key={e.value} on={every === e.value} onClick={() => setEvery(e.value)}>
-                {t(e.en, e.ar)}
-              </Pick>
-            ))}
-          </div>
         </div>
+        <PickRow label={t("How often", "كل شوكت")}>
+          {EVERY.map((e) => (
+            <PickChip key={e.value} on={every === e.value} onClick={() => setEvery(e.value)}>
+              {t(e.en, e.ar)}
+            </PickChip>
+          ))}
+        </PickRow>
         {repeat ? (
-          <div className="grid gap-1.5">
-            <div className="flex flex-wrap gap-2">
-              {every === "week" && (
-                <select value={weekday} onChange={(e) => setWeekday(Number(e.target.value))} aria-label={t("Day of the week", "يوم بالأسبوع")} className={cn(field, "w-auto text-[13px]")}>
-                  {WEEK_ORDER.map((d) => (
-                    <option key={d} value={d}>{t(WEEKDAYS[d].en, WEEKDAYS[d].ar)}</option>
-                  ))}
-                </select>
-              )}
+          <div className="grid gap-2">
+            <PickRow label={every === "day" ? t("At what time", "الساعة بيش") : t("On which day, at what time", "يا يوم والساعة بيش")}>
+              {every === "week" &&
+                WEEK_ORDER.map((d) => (
+                  <PickChip key={d} on={weekday === d} onClick={() => setWeekday(d)}>
+                    {t(WEEKDAYS[d].en, WEEKDAYS[d].ar)}
+                  </PickChip>
+                ))}
               {every === "month" && (
-                <select value={monthday} onChange={(e) => setMonthday(Number(e.target.value))} aria-label={t("Day of the month", "يوم بالشهر")} className={cn(field, "w-auto text-[13px]")}>
+                <FilterSelect label={t("Day of the month", "يوم بالشهر")} value={String(monthday)} onChange={(day) => setMonthday(Number(day))}>
                   {Array.from({ length: 31 }, (_, d) => d + 1).map((d) => (
                     <option key={d} value={d}>{d === 31 ? t("Last day", "آخر يوم") : t(`Day ${d}`, `يوم ${d}`)}</option>
                   ))}
-                </select>
+                </FilterSelect>
               )}
-              <input type="time" value={at} onChange={(e) => setAt(e.target.value)} aria-label={t("Time, Baghdad", "الوكت، بتوقيت بغداد")} className={cn(field, "w-auto text-[13px] tabular-nums")} />
-            </div>
+              <input type="time" value={at} onChange={(e) => setAt(e.target.value)} aria-label={t("Time, Baghdad", "الوكت، بتوقيت بغداد")} className={cn(field, "h-10 w-auto py-0 font-semibold tabular-nums")} />
+            </PickRow>
             {at !== "" && <p className="text-[13px] text-foreground/70">{t(`${repeatWords(repeat, lang)}, until you stop it.`, `${repeatWords(repeat, lang)}، لحد ما توكفها.`)}</p>}
           </div>
         ) : (
-          <div className="grid gap-1.5">
-            <span className="text-[13px] font-semibold text-foreground/80">{t("By when", "لحد شوكت")}</span>
-            <div className="flex flex-wrap gap-1.5">
+          <div className="grid gap-2">
+            <PickRow label={t("By when", "لحد شوكت")}>
               {WHEN.map((w) => (
-                <Pick key={w.value} on={when === w.value} onClick={() => setWhen(w.value)}>
+                <PickChip key={w.value} on={when === w.value} onClick={() => setWhen(w.value)}>
                   {t(w.en, w.ar)}
-                </Pick>
+                </PickChip>
               ))}
-              <Pick
+              <PickChip
                 on={when === "own"}
                 onClick={() => {
                   setWhen("own");
@@ -189,8 +187,8 @@ function GiveTaskForm({ firstPerson, people, onDone }: { firstPerson: string; pe
                 }}
               >
                 {t("Pick a time", "اختار وكت")}
-              </Pick>
-            </div>
+              </PickChip>
+            </PickRow>
             {when === "own" && (
               <input
                 type="datetime-local"
@@ -198,7 +196,7 @@ function GiveTaskForm({ firstPerson, people, onDone }: { firstPerson: string; pe
                 min={isoToBaghdadInput(now)}
                 onChange={(e) => setOwn(e.target.value)}
                 aria-label={t("By, Baghdad time", "لحد، بتوقيت بغداد")}
-                className={cn(field, "text-[13px] tabular-nums")}
+                className={cn(field, "tabular-nums")}
               />
             )}
             {dueAt && (
@@ -224,21 +222,5 @@ function GiveTaskForm({ firstPerson, people, onDone }: { firstPerson: string; pe
         </button>
       </div>
     </form>
-  );
-}
-
-function Pick({ on, onClick, children }: { on: boolean; onClick: () => void; children: ReactNode }) {
-  return (
-    <button
-      type="button"
-      aria-pressed={on}
-      onClick={onClick}
-      className={cn(
-        "rounded-lg px-2.5 py-1.5 text-[13px] font-semibold transition-colors",
-        on ? "bg-foreground text-background" : "bg-foreground/[0.05] text-foreground hover:bg-foreground/10",
-      )}
-    >
-      {children}
-    </button>
   );
 }

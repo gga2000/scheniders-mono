@@ -29,7 +29,7 @@ const OUTCOMES: ReadonlyArray<{ value: CallOutcome; icon: typeof PhoneCall }> = 
 
 const PICKS: ReadonlyArray<{ value: CallBackPick; en: string; ar: string }> = [
   { value: "hour", en: "In an hour", ar: "بعد ساعة" },
-  { value: "tomorrow", en: "Tomorrow 10:00", ar: "باچر 10:00" },
+  { value: "tomorrow", en: "Tomorrow 10:00", ar: "باجر 10:00" },
   { value: "two_days", en: "In 2 days", ar: "بعد يومين" },
 ];
 

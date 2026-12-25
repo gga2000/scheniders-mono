@@ -13,7 +13,7 @@ import { isStaffReason } from "@/lib/billing-lock-tools";
 import { StaffReasonInput } from "@/components/shared/staff-reason-input";
 import { postJson } from "@/lib/send-json";
 import { ConfirmButton, ErrorLine, WillHappen } from "./detail/action-ui";
-import { useT } from "@/lib/console-lang";
+import { useConsoleLang, useT } from "@/lib/console-lang";
 
 /** A menu row's plan pill: our own shops in slate, every paid plan in sky, as on the chip. */
 const planPillStyle = (plan: PlanTier) =>
@@ -66,6 +66,7 @@ export const MerchantPlanDropdown = memo(function MerchantPlanDropdown({
   const queryClient = useQueryClient();
   const can = useCan();
   const t = useT();
+  const lang = useConsoleLang();
   // The menu says a refusal while it is drawn. Once the card is gone (staff
   // left the page during "Moving..."), a toast says it instead: the refusal
   // was said nowhere, while a success still showed its toast (round 18).
@@ -178,6 +179,7 @@ export const MerchantPlanDropdown = memo(function MerchantPlanDropdown({
       </PopoverTrigger>
 
       <PopoverContent
+        lang={lang}
         align="end"
         aria-label={next ? t(`Move to ${PLAN_LABELS[next]}`, `انقل إلى ${PLAN_LABELS[next]}`) : t("Plan", "الباقة")}
         onClick={(e) => e.stopPropagation()}

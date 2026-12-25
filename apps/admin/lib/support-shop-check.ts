@@ -251,12 +251,12 @@ function errorsLine(c: ShopCheck, tenantId: string, nowMs: number): CheckLine {
   };
 }
 
-/** "اليوم"، "البارحة"، "قبل 3 أيام"; "باچر" or "بعد يومين" for the future: daysAgo in Arabic. */
+/** "اليوم"، "البارحة"، "قبل 3 أيام"; "باجر" or "بعد يومين" for the future: daysAgo in Arabic. */
 export function daysAgoAr(iso: string, nowMs: number): string {
   const days = Math.round((Date.parse(dayOf(nowMs)) - Date.parse(dayOf(iso))) / DAY_MS);
   if (days === 0) return "اليوم";
   if (days === 1) return "البارحة";
-  if (days === -1) return "باچر";
+  if (days === -1) return "باجر";
   return days > 0 ? `قبل ${countAr(days)}` : `بعد ${countAr(-days)}`;
 }
 

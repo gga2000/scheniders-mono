@@ -107,7 +107,7 @@ export const TRIAL_FILTER_LABEL_AR: Record<TrialFilter, string> = {
   all: "الكل",
   store_check_day: `اليوم ${TRIAL_CALL_DAY.store_check}`,
   first_order_day: `اليوم ${TRIAL_CALL_DAY.first_order}`,
-  last_day: "تخلص اليوم أو باچر",
+  last_day: "تخلص اليوم أو باجر",
   locked: "مقفول",
   paused: "متوقف مؤقتاً",
   not_called: "محد اتصل بيه",

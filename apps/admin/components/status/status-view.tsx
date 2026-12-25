@@ -215,7 +215,7 @@ export function StatusView({
         </div>
       ) : null}
 
-      <div className="grid gap-5 @min-[1180px]:grid-cols-[minmax(0,1fr)_320px]">
+      <div className="grid gap-5 @min-[1180px]:grid-cols-[minmax(0,1fr)_320px] @min-[1180px]:grid-rows-[auto_1fr]">
         <section aria-label={t("Parts", "الأجزاء")} className="min-w-0 space-y-2">
           <div className="@container">
             <div className={cn(ROW_GRID, "hidden pl-[26px] pr-4 text-xs text-foreground/70 @min-[780px]:grid")} aria-hidden="true">
@@ -243,13 +243,19 @@ export function StatusView({
           </p>
         </section>
 
-        <aside className="grid content-start gap-4 @min-[720px]:grid-cols-2 @min-[1180px]:grid-cols-1">
-          <IncidentsPanel incidents={board.incidents} nowMs={nowMs} />
-          <AlertsPanel test={admin?.testAlert} />
-          <OffPanel off={board.off} nowMs={nowMs} tools={admin?.switchPart} />
-          <GatesPanel counts={answer.gates} nowMs={nowMs} />
-          {admin && <PageOpensPanel summary={admin.pageOpens.summary} failed={admin.pageOpens.failed} />}
-        </aside>
+        {/* Under the parts: two columns that fill by height. On a wide screen the alerts
+            stand beside the parts, and the two cards about building go under them. */}
+        <div className="gap-4 @min-[720px]:columns-2 @min-[1180px]:contents @max-[1180px]:[&>*>*]:mb-4 @max-[1180px]:[&>*>*]:break-inside-avoid">
+          <aside className="contents @min-[1180px]:col-start-2 @min-[1180px]:row-span-2 @min-[1180px]:row-start-1 @min-[1180px]:grid @min-[1180px]:content-start @min-[1180px]:gap-4">
+            <IncidentsPanel incidents={board.incidents} nowMs={nowMs} />
+            <AlertsPanel test={admin?.testAlert} />
+            <OffPanel off={board.off} nowMs={nowMs} tools={admin?.switchPart} />
+          </aside>
+          <div className="contents @min-[1180px]:grid @min-[1180px]:grid-cols-2 @min-[1180px]:items-start @min-[1180px]:gap-4">
+            <GatesPanel counts={answer.gates} nowMs={nowMs} />
+            {admin && <PageOpensPanel summary={admin.pageOpens.summary} failed={admin.pageOpens.failed} />}
+          </div>
+        </div>
       </div>
     </div>
   );

@@ -326,6 +326,7 @@ const KEY_WORDS: Readonly<Record<string, string>> = {
   credited_iqd: "Added",
   apps_iqd: "Qi and Zain Cash",
   ours_iqd: "Approved here",
+  matches: "Matches our receipts",
   mode: "",
   ok: "The money arrived",
   refunded_iqd: "Refunded",
