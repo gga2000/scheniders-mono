@@ -9,7 +9,7 @@
 import { describe, expect, it } from "vitest";
 
 import { BUILTIN_SECTIONS, getSection, listSections } from "./index";
-import { LOOK_SECTIONS } from "./looks";
+import { LOOK_SECTIONS } from "./looks/sections";
 
 /** The looks list their own sections in their pack; the rest are named here. */
 const LOOK_TYPES = LOOK_SECTIONS.map((s) => s.type);

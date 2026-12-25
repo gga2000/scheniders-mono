@@ -1,7 +1,7 @@
 import { noFormula } from "@/lib/customer-csv";
 import { supabase } from "@/lib/supabase";
 import { ORDER_READ_COLUMNS } from "@/lib/repositories/order-columns";
-import { PRODUCT_READ_COLUMNS } from "@/lib/repositories/product-columns";
+import { PRODUCT_READ_COLUMNS, VARIANT_READ_COLUMNS } from "@/lib/repositories/product-columns";
 import { productRepository } from "@/lib/repositories/product-repository";
 import { restoreOrderRows } from "@/lib/backup-utils";
 import { encryptVaultData, decryptVaultData } from "./crypto-utils";
@@ -13,6 +13,7 @@ import {
     logVaultEventAction,
     restoreVaultRowsAction,
     restoreVaultExtrasAction,
+    restoreVaultProductPartsAction,
     type CloudVaultEntry,
 } from "@/app/actions/vault";
 import { VAULT_BUCKET, MAX_RESTORE_FILE_BYTES, backupFileNames, isVaultKeyLongEnough, restoreFileKind } from "./vault-paths";
@@ -21,8 +22,10 @@ import {
     EXTRAS_AFTER_CUSTOMERS,
     EXTRAS_AFTER_ORDERS,
     EXTRAS_BEFORE_PRODUCTS,
+    PRODUCT_PART_TABLES,
     RESTORE_ROWS_BATCH_SIZE,
     type ExtraTable,
+    type ProductPartTable,
 } from "./vault-restore";
 import { VaultError, type VaultProgress } from "./vault-progress";
 import { fromSheetRows, toSheetRows } from "./vault-sheets";
@@ -48,19 +51,16 @@ export interface VaultBackupOptions {
  * SELECT on their margin / cost columns and a `*` read of either table is
  * refused (migrations 20261021090000, 20261031004000).
  */
-async function fetchTableData(tableName: string, tenantId: string, orderBy: string, columns = "*"): Promise<VaultRow[]> {
+async function fetchTableData(tableName: string, tenantId: string, orderBy: string | readonly string[], columns = "*"): Promise<VaultRow[]> {
     let allData: VaultRow[] = [];
     let from = 0;
     const step = 1000;
     let keepFetching = true;
 
     while (keepFetching) {
-        const { data, error } = await supabase
-            .from(tableName)
-            .select(columns)
-            .eq("tenant_id", tenantId)
-            .order(orderBy, { ascending: true })
-            .range(from, from + step - 1);
+        let page = supabase.from(tableName).select(columns).eq("tenant_id", tenantId);
+        for (const column of [orderBy].flat()) page = page.order(column, { ascending: true });
+        const { data, error } = await page.range(from, from + step - 1);
 
         if (error) throw new Error(`Failed to fetch ${tableName}: ${error.message}`);
 
@@ -80,6 +80,37 @@ async function fetchProductsWithCost(tenantId: string) {
     const products = await fetchTableData("products", tenantId, "id", PRODUCT_READ_COLUMNS);
     const costs = await productRepository.getProductCosts(tenantId, products.map((p) => String(p.id)));
     return products.map((p) => ({ ...p, cost: costs.get(String(p.id)) ?? null }));
+}
+
+/** One value per table that hangs on a product, typed per table. */
+function partsRecord<T>(build: (table: ProductPartTable) => T): Record<ProductPartTable, T> {
+    return {
+        product_options: build("product_options"),
+        product_variants: build("product_variants"),
+        product_images: build("product_images"),
+        product_categories: build("product_categories"),
+        product_attribute_values: build("product_attribute_values"),
+    };
+}
+
+/** Sizes, options, gallery, extra categories and specs of every product of the store. */
+async function fetchProductParts(tenantId: string): Promise<Record<ProductPartTable, VaultRow[]>> {
+    const reading = partsRecord((table) =>
+        fetchTableData(
+            table,
+            tenantId,
+            table === "product_attribute_values" ? ["product_id", "attribute_def_id"] : "id",
+            table === "product_variants" ? VARIANT_READ_COLUMNS : "*",
+        ),
+    );
+    await Promise.all(Object.values(reading));
+    return {
+        product_options: await reading.product_options,
+        product_variants: await reading.product_variants,
+        product_images: await reading.product_images,
+        product_categories: await reading.product_categories,
+        product_attribute_values: await reading.product_attribute_values,
+    };
 }
 
 /**
@@ -114,9 +145,10 @@ async function fetchAllData(options: VaultBackupOptions, onProgress?: (progress:
     if (onProgress) onProgress({ step: "fetching" });
 
     const tenantId = await requireTenantId();
-    const [orders, products, customers, categories, expenses, customerTags, customerTagAssignments, customerNotes] = await Promise.all([
+    const [orders, products, parts, customers, categories, expenses, customerTags, customerTagAssignments, customerNotes] = await Promise.all([
         options.includeOrders ? fetchTableData("orders", tenantId, "id", ORDER_READ_COLUMNS) : Promise.resolve([]),
         options.includeProducts ? fetchProductsWithCost(tenantId) : Promise.resolve([]),
+        options.includeProducts ? fetchProductParts(tenantId) : Promise.resolve(partsRecord((): VaultRow[] => [])),
         options.includeCustomers ? fetchTableData("customer_metadata", tenantId, "customer_phone") : Promise.resolve([]),
         // Small tables a restore needs to be complete: product categories, expenses and the customer tags and notes.
         ...EXTRA_TABLES.map((table) => fetchTableData(table, tenantId, "id")),
@@ -135,6 +167,7 @@ async function fetchAllData(options: VaultBackupOptions, onProgress?: (progress:
                 customer_tags: customerTags.length,
                 customer_tag_assignments: customerTagAssignments.length,
                 customer_notes: customerNotes.length,
+                ...partsRecord((table) => parts[table].length),
             }
         },
         data: {
@@ -146,6 +179,7 @@ async function fetchAllData(options: VaultBackupOptions, onProgress?: (progress:
             customer_tags: customerTags,
             customer_tag_assignments: customerTagAssignments,
             customer_notes: customerNotes,
+            ...parts,
         }
     };
 }
@@ -218,6 +252,15 @@ const EXTRA_SHEET_NAMES: Record<ExtraTable, string> = {
     customer_notes: "CustomerNotes",
 };
 
+/** Sheet names of what hangs on a product. */
+const PART_SHEET_NAMES: Record<ProductPartTable, string> = {
+    product_options: "ProductOptions",
+    product_variants: "ProductSizes",
+    product_images: "ProductGallery",
+    product_categories: "ProductCategories",
+    product_attribute_values: "ProductSpecs",
+};
+
 /** The spreadsheet library (~135 kB): only an Excel or CSV backup needs it. */
 const loadXlsx = (): Promise<typeof XLSXTypes> => import("xlsx");
 
@@ -235,6 +278,10 @@ async function exportToExcel(vaultData: VaultData, filename: string) {
     for (const table of EXTRA_TABLES) {
         const rows = table === "categories" ? toSheetRows("categories", vaultData.data.categories) : vaultData.data[table];
         XLSX.utils.book_append_sheet(wb, sheet(rows), EXTRA_SHEET_NAMES[table]);
+    }
+
+    for (const table of PRODUCT_PART_TABLES) {
+        XLSX.utils.book_append_sheet(wb, sheet(toSheetRows(table, vaultData.data[table])), PART_SHEET_NAMES[table]);
     }
 
     // Write file
@@ -276,6 +323,14 @@ async function exportToCSV(vaultData: VaultData, prefix: string) {
             downloadBlob(new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8;" }), `${prefix}_${table}.csv`);
         }, 900 + index * 300);
     });
+
+    // Most shops use only some of these: an empty one is not worth a download.
+    PRODUCT_PART_TABLES.filter((table) => vaultData.data[table].length > 0).forEach((table, index) => {
+        const csv = toCsv(toSheetRows(table, vaultData.data[table]));
+        setTimeout(() => {
+            downloadBlob(new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8;" }), `${prefix}_${table}.csv`);
+        }, 900 + (EXTRA_TABLES.length + index) * 300);
+    });
 }
 
 function validateVaultData(raw: unknown): VaultData {
@@ -310,6 +365,8 @@ export async function parseVaultFile(file: File, password?: string): Promise<Vau
         const extras = extrasRecord((table) => readSheet(EXTRA_SHEET_NAMES[table]));
         extras.categories = fromSheetRows("categories", extras.categories);
 
+        const parts = partsRecord((table) => fromSheetRows(table, readSheet(PART_SHEET_NAMES[table])));
+
         if (orders.length === 0 && productsRaw.length === 0 && customersRaw.length === 0) {
             throw new VaultError("emptyExcel", "Excel file doesn't contain valid backup sheets (Orders, Products, Customers).");
         }
@@ -327,9 +384,10 @@ export async function parseVaultFile(file: File, password?: string): Promise<Vau
                     customer_tags: extras.customer_tags.length,
                     customer_tag_assignments: extras.customer_tag_assignments.length,
                     customer_notes: extras.customer_notes.length,
+                    ...partsRecord((table) => parts[table].length),
                 },
             },
-            data: { orders, products: productsRaw, customers: customersRaw, ...extras },
+            data: { orders, products: productsRaw, customers: customersRaw, ...extras, ...parts },
         });
     } else {
         throw new VaultError("unsupportedFormat", "Unsupported file format for restore. Please use a .fermi or .xlsx file.");
@@ -445,6 +503,18 @@ export async function executeVaultRestore(
         for (const table of EXTRAS_AFTER_CUSTOMERS) await restoreExtras(table, extras[table]);
         await restoreTable("products", products);
 
+        // Options, sizes, gallery, categories and specs need their product to exist.
+        let productParts = 0;
+        for (const table of scope.products ? PRODUCT_PART_TABLES : []) {
+            const rows = vaultData.data[table];
+            productParts += rows.length;
+            for (let start = 0; start < rows.length; start += RESTORE_ROWS_BATCH_SIZE) {
+                const result = await restoreVaultProductPartsAction(accessToken, { table, rows: rows.slice(start, start + RESTORE_ROWS_BATCH_SIZE) });
+                if (!result.success) throw new Error(result.error);
+                skipped += result.skipped;
+            }
+        }
+
         // 3. Restore Orders (Dependent on Products)
         if (orders && orders.length > 0) {
             if (onProgress) onProgress({ step: "restoring", table: "orders", count: orders.length });
@@ -462,6 +532,7 @@ export async function executeVaultRestore(
             products: products.length,
             customers: customers.length,
             extras: extraCount,
+            productParts,
             skipped,
         });
     } catch (e: unknown) {

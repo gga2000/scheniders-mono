@@ -139,7 +139,7 @@ export function FaqContactCompact({
               href={contact.href}
               external
               rtl={rtl}
-              icon={<WhatsAppIcon shadow={false} className="h-5 w-5 shrink-0 text-bk-success" />}
+              icon={<WhatsAppIcon shadow={false} className="h-5 w-5 shrink-0 text-bk-success-mark" />}
               label={contact.ctaLabel}
               labelField="contact.cta_label_i18n"
             />
