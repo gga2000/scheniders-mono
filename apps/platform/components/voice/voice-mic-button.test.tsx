@@ -136,6 +136,28 @@ describe("VoiceMicButton", () => {
         expect(toastError).not.toHaveBeenCalled();
     });
 
+    it("tells the screen around it when it opens and closes", () => {
+        const onListening = vi.fn();
+        render(<VoiceMicButton value="" onValueChange={vi.fn()} onListening={onListening} />);
+        expect(onListening).not.toHaveBeenCalled();
+        fireEvent.click(screen.getByRole("button"));
+        expect(onListening.mock.calls).toEqual([[true]]);
+        act(() => FakeSpeech.last?.onend?.());
+        expect(onListening.mock.calls).toEqual([[true], [false]]);
+    });
+
+    it("closes when the box is sent, and late words don't fill it again", () => {
+        const onChange = vi.fn();
+        const box = (disabled: boolean) => <VoiceMicButton value="" onValueChange={onChange} disabled={disabled} />;
+        const { rerender } = render(box(false));
+        fireEvent.click(screen.getByRole("button"));
+        const speech = FakeSpeech.last;
+        rerender(box(true));
+        expect(speech?.stop).toHaveBeenCalledTimes(1);
+        act(() => speech?.hear(["شلون الشغل", true]));
+        expect(onChange).not.toHaveBeenCalled();
+    });
+
     it("lets go of the mic when the box goes away", () => {
         const { unmount } = render(<Box onChange={vi.fn()} />);
         fireEvent.click(screen.getByRole("button"));
