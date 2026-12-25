@@ -55,6 +55,7 @@ import { ProductSheetBar } from "@/components/products/sheet/product-sheet-bar";
 import { ProductCapCard } from "@/components/plans/product-cap-card";
 import { parseFilterParam } from "@/lib/product-filter-param";
 import { useLinkedProductSearch } from "@/hooks/use-linked-product-search";
+import { FULL_PRODUCTS_HREF, opensFullProducts } from "@/lib/products/full-page";
 import { hasStockWithoutCost } from "@/lib/products/missing-cost";
 import { onOwnPage } from "@/lib/products/sheet-model";
 import { movesSizes } from "@/lib/products/size-price";
@@ -77,7 +78,7 @@ type ProductsTab = (typeof PRODUCTS_TABS)[number];
 // /products does not parse their code (supplies, QC, categories, attributes,
 // grouped/kanban/heatmap views: tens of thousands of lines).
 const tabFallback = () => <TableSkeleton rows={6} cols={4} />;
-// The phone list (under 768 px); the computer never downloads it.
+// The phone list in a narrow window; the computer never downloads it. A phone has its own route: app/phone/products.
 const PhoneProductsPage = dynamic(() => import("@/components/mobile/products/phone-products-page").then((m) => m.PhoneProductsPage), { loading: () => <ProductsPageSkeleton /> });
 const StockTab = dynamic(() => import("@/components/products/stock/stock-tab").then((m) => m.StockTab), { loading: tabFallback });
 const SuppliesTab = dynamic(() => import("@/components/products/supplies-tab").then((m) => m.SuppliesTab), { loading: tabFallback });
@@ -123,11 +124,8 @@ export default function ProductsPage() {
  */
 function ProductsEntry() {
     const isPhone = useIsMobile();
-    const searchParams = useSearchParams();
-    const [fullTools, setFullTools] = useState(false);
-    const linked = ["tab", "view", "filters", "filter"].some((key) => searchParams.has(key));
-    if (isPhone && !fullTools && !linked) return <PhoneProductsPage onFullTools={() => setFullTools(true)} />;
-    return <ProductsContent />;
+    const full = opensFullProducts(useSearchParams());
+    return isPhone && !full ? <PhoneProductsPage /> : <ProductsContent />;
 }
 
 // Memoized IQD formatter cache
@@ -1013,7 +1011,7 @@ function ProductsContent() {
                         {PRODUCTS_TABS.map((tab) => (
                             <button
                                 key={tab}
-                                onClick={() => router.push(tab === "products" ? "/products" : `/products?tab=${tab}`)}
+                                onClick={() => router.push(tab === "products" ? FULL_PRODUCTS_HREF : `/products?tab=${tab}`)}
                                 className={cn(
                                     "px-6 py-2.5 rounded-xl font-medium text-sm transition-all relative flex items-center gap-2 whitespace-nowrap",
                                     activeTab === tab

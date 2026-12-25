@@ -47,8 +47,8 @@ import { HomeLoading } from "@/components/dashboard/home-loading";
 import { useDropFirstText } from "@/hooks/use-first-text";
 import { useLanguage } from "@/hooks/use-language";
 import { useAnnouncements } from "@/hooks/use-announcements";
-import { perfTrace } from "@/lib/perf-trace";
 import { useDashboardMetricsQuery, useDashboardRefresh } from "@/hooks/use-dashboard-metrics-query";
+import { useHomeTracking } from "@/hooks/use-home-tracking";
 import { DASHBOARD_EVENTS, useTrackEvent } from "@/lib/analytics/track-event";
 import { buildDashboardCsv } from "@/lib/analytics/dashboard-export";
 import { baghdadDayKey } from "@/lib/order-window";
@@ -56,7 +56,8 @@ import { baghdadDayKey } from "@/lib/order-window";
 /** The bottom row: as tall as its longest list, which scrolls inside past this height. */
 const LIST_CARD = "flex max-h-[440px] flex-col [&>*]:min-h-0";
 
-// Only phones render it, so desktop never downloads the mobile dashboard.
+// Only a narrow window renders it, so desktop never downloads the mobile
+// dashboard. A phone has its own route: app/phone/dashboard.
 const MobileDashboardPage = dynamic(() => import("@/components/mobile/dashboard/MobileDashboardPage").then(mod => ({ default: mod.MobileDashboardPage })));
 // Only a shop in its first days renders it.
 const FirstDaysHome = dynamic(() => import("@/components/dashboard/first-days/first-days-home").then(mod => ({ default: mod.FirstDaysHome })), { ssr: false, loading: () => <div className="h-[560px] rounded-[32px] bg-[var(--card-bg)]" /> });
@@ -137,21 +138,7 @@ export default function Home() {
 
   useDropFirstText(isMounted && !homeUnknown && !!dashboardMetrics);
 
-  // Mark the moment the dashboard's first real (non-skeleton) render commits.
-  // perfTrace.mark is first-wins, so this records only the initial paint and
-  // auto-emits the critical-path summary to the console.
-  useEffect(() => {
-    if (isMounted && dashboardMetrics) {
-      perfTrace.mark('dashboard:first-paint');
-      track(DASHBOARD_EVENTS.opened, { is_mobile: isMobile });
-    }
-  }, [isMounted, dashboardMetrics]);   // eslint-disable-line react-hooks/exhaustive-deps -- first paint only
-
-  // OBS-D1: a metrics failure a merchant sees is recorded, once per failure.
-  const metricsFailedAt = metricsQuery.errorUpdatedAt;
-  useEffect(() => {
-    if (metricsFailedAt) track(DASHBOARD_EVENTS.metricsFailed, { is_mobile: isMobile });
-  }, [metricsFailedAt]);   // eslint-disable-line react-hooks/exhaustive-deps -- once per failure
+  useHomeTracking(isMobile);
 
   // DV-D1: the header's Today/7d/30d control re-scopes every widget whose question
   // is range-dependent. Widgets with an inherent window — today's strip, the

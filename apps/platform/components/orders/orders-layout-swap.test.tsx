@@ -6,6 +6,7 @@ const H = vi.hoisted(() => ({ isMobile: false, pathname: "/orders", mounts: 0, u
 
 vi.mock("@/hooks/use-mobile", () => ({ useIsMobile: () => H.isMobile }));
 vi.mock("next/navigation", () => ({ usePathname: () => H.pathname }));
+vi.mock("@/app/orders/page", () => ({ default: () => <div>wide page</div> }));
 vi.mock("@/components/providers/orders-provider", () => ({ OrdersProvider: ({ children }: { children: ReactNode }) => <>{children}</> }));
 vi.mock("@/components/orders/order-search-param-sync", () => ({ OrderSearchParamSync: () => null }));
 vi.mock("@/components/mobile/orders/MobileOrdersPage", () => ({ MobileOrdersPage: () => <div>phone page</div> }));
@@ -20,6 +21,7 @@ vi.mock("@/components/orders/orders-create-dialog", () => ({
 }));
 
 import OrdersLayout from "@/app/orders/layout";
+import PhoneOrdersPage from "@/app/phone/orders/page";
 
 afterEach(cleanup);
 beforeEach(() => {
@@ -39,18 +41,22 @@ const page = <div>wide page</div>;
  * layout, above the swap.
  */
 describe("orders layout", () => {
-    it("keeps the New order dialog mounted when the window crosses 768 px", () => {
-        const view = render(<OrdersLayout>{page}</OrdersLayout>);
+    it.each([
+        ["the computer's page", () => <OrdersLayout>{page}</OrdersLayout>],
+        ["the phone's own page", () => <PhoneOrdersPage />],
+    ])("keeps the New order dialog mounted when the window crosses 768 px on %s", async (_which, orders) => {
+        const view = render(orders());
         expect(H.mounts).toBe(1);
 
         H.isMobile = true;
-        act(() => view.rerender(<OrdersLayout>{page}</OrdersLayout>));
+        act(() => view.rerender(orders()));
+        expect(await view.findByText("phone page")).toBeTruthy();
         H.isMobile = false;
-        act(() => view.rerender(<OrdersLayout>{page}</OrdersLayout>));
+        act(() => view.rerender(orders()));
 
+        expect(await view.findByText("wide page")).toBeTruthy();
         expect(H.mounts).toBe(1);
         expect(H.unmounts).toBe(0);
-        expect(view.getByText("wide page")).toBeTruthy();
     });
 
     it("drops the dialog when the orders list is left", () => {

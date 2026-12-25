@@ -12,11 +12,11 @@ import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { useAuth } from "@/hooks/use-auth";
 import { useIsBookingStore } from "@/hooks/use-bookings";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
+import { useMayOpen } from "@/hooks/use-may-open";
 import { usePrimeConnection } from "@/hooks/use-prime-link";
 import { useTenantBrand } from "@/hooks/chat/use-tenant-brand";
 import { useTenant } from "@/hooks/use-tenant";
 import { COMPUTER_TOOL_KEYS } from "@/lib/phone-app";
-import { canAccessRoute } from "@/lib/route-permissions";
 import { cn } from "@/lib/utils";
 
 const PairCodeScanner = dynamic(() => import("@/components/computer-setup/pair-code-scanner").then((m) => ({ default: m.PairCodeScanner })), { ssr: false });
@@ -31,7 +31,8 @@ export function PhoneMorePage() {
     const { t, language } = useLanguage();
     const dir = useTextDir();
     const router = useRouter();
-    const { user, profile, role, permissions, signOut } = useAuth();
+    const { user, profile, signOut } = useAuth();
+    const mayOpen = useMayOpen();
     const { data: tenant } = useTenant();
     const shop = useTenantBrand();
     const prime = usePrimeConnection();
@@ -50,7 +51,7 @@ export function PhoneMorePage() {
         { href: "/bookings", labelKey: "nav.bookings", icon: CalendarClock, show: bookingStore },
         { href: "/team", labelKey: "nav.team", icon: UsersRound },
         { href: "/settings", labelKey: "phone.more.settings", icon: Settings },
-    ].filter((tile) => tile.show !== false && canAccessRoute(tile.href, role, permissions));
+    ].filter((tile) => tile.show !== false && mayOpen(tile.href));
 
     const name = profile?.display_name || user?.email || "";
 

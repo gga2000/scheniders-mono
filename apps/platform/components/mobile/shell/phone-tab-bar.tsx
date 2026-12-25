@@ -1,15 +1,15 @@
 "use client";
 
 import { Home, LayoutGrid, Package, Plus, ShoppingBag } from "lucide-react";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import type { ComponentType } from "react";
 import { QuietLink } from "@/components/layout/quiet-link";
-import { useAuth } from "@/hooks/use-auth";
+import { useAppPath } from "@/hooks/use-app-path";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
+import { useMayOpen } from "@/hooks/use-may-open";
 import { useOrdersAggregates } from "@/hooks/use-orders-aggregates";
 import { PHONE_LOOK } from "./phone-look";
 import { PHONE_TABS, phoneTabFor, type PhoneTab } from "@/lib/phone-app";
-import { canAccessRoute } from "@/lib/route-permissions";
 import { cn } from "@/lib/utils";
 import { useOrderStore } from "@/store/use-order-store";
 
@@ -33,16 +33,16 @@ function useNewOrdersCount(enabled: boolean): number {
  * by DashboardLayout under 768 px only, so the computer view never sees it.
  */
 export function PhoneTabBar() {
-    const pathname = usePathname() ?? "";
+    const pathname = useAppPath();
     const router = useRouter();
     const { t } = useLanguage();
     // Home sits where reading starts: on the right in Arabic.
     const dir = useTextDir();
-    const { role, permissions } = useAuth();
-    const mayOrders = canAccessRoute("/orders", role, permissions);
+    const mayOpen = useMayOpen();
+    const mayOrders = mayOpen("/orders");
     const newOrders = useNewOrdersCount(mayOrders);
     const active = phoneTabFor(pathname);
-    const tabs = PHONE_TABS.filter((tab) => canAccessRoute(tab.href, role, permissions));
+    const tabs = PHONE_TABS.filter((tab) => mayOpen(tab.href));
     const before = tabs.slice(0, Math.ceil(tabs.length / 2));
     const after = tabs.slice(before.length);
 

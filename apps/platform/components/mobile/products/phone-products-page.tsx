@@ -1,6 +1,7 @@
 "use client";
 
 import { Camera, ChevronLeft, ChevronRight, EyeOff, Package, Plus, SlidersHorizontal } from "lucide-react";
+import { useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
 import { balooArabic } from "@/app/fonts/baloo";
 import { QuietLink } from "@/components/layout/quiet-link";
@@ -9,9 +10,11 @@ import { PhoneSearchField } from "@/components/mobile/shell/phone-search-field";
 import { ProductThumb } from "@/components/products/product-thumb";
 import { StockQuickAdjust } from "@/components/products/stock-quick-adjust";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
+import { useLinkedProductSearch } from "@/hooks/use-linked-product-search";
 import { usePermission } from "@/hooks/use-permission";
 import { useProductsCrud } from "@/hooks/use-products-crud";
 import { PERMISSIONS } from "@/lib/permissions";
+import { FULL_PRODUCTS_HREF } from "@/lib/products/full-page";
 import { formatStockCount, getAvailableStock, getStockStatus, type Product } from "@/lib/supabase";
 import { cn, formatIQD } from "@/lib/utils";
 import { PageSkeleton } from "@scheniders/ui/skeletons";
@@ -28,15 +31,16 @@ const STOCK_TONE: Record<ReturnType<typeof getStockStatus>, string> = {
  * The phone app's Products tab: one list to check a price or fix a count while
  * standing at the shelf. Photo, name, price and stock on each row; a tap on
  * the stock opens the same count window the computer uses. Categories, bulk
- * edits, exports and the other tabs stay on the full page (`onFullTools`).
+ * edits, exports and the other tabs stay on the computer's page, one tap away.
  */
-export function PhoneProductsPage({ onFullTools }: { onFullTools: () => void }) {
+export function PhoneProductsPage() {
     const { t, language } = useLanguage();
     const dir = useTextDir();
     const { products, loading, error } = useProductsCrud();
     const { can } = usePermission();
     const canEdit = can(PERMISSIONS.EDIT_PRODUCTS);
     const [query, setQuery] = useState("");
+    useLinkedProductSearch(useSearchParams(), setQuery);
     const [filter, setFilter] = useState<StockFilter>("all");
     const [adjusting, setAdjusting] = useState<Product | null>(null);
     const Chevron = language === "ar" ? ChevronLeft : ChevronRight;
@@ -83,14 +87,13 @@ export function PhoneProductsPage({ onFullTools }: { onFullTools: () => void }) 
 
             <div className="flex items-center gap-2">
                 <PhoneSearchField value={query} onChange={setQuery} placeholder={t("phone.products.search")} clearLabel={t("phone.products.clearSearch")} />
-                <button
-                    type="button"
-                    onClick={onFullTools}
+                <QuietLink
+                    href={FULL_PRODUCTS_HREF}
                     aria-label={t("phone.products.fullTools")}
                     className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-[var(--card-bg)] text-foreground active:scale-95"
                 >
                     <SlidersHorizontal className="h-5 w-5" />
-                </button>
+                </QuietLink>
                 {canEdit && (
                     <QuietLink
                         href="/products/new"

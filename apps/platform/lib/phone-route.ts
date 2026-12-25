@@ -1,0 +1,31 @@
+// The phone app's own pages live in app/phone and are served at the computer
+// pages' addresses (next.config.ts looks at what the browser calls itself). So
+// a phone downloads its own page's code and nothing of the computer's, and is
+// drawn the phone's page before that code is in. No address shows the folder.
+
+/** The folder under app/ that holds the phone pages. */
+export const PHONE_SEGMENT = "phone";
+
+/** The addresses that have a page of their own for phones. */
+export const PHONE_ROUTES = ["/dashboard", "/orders", "/products", "/more"] as const;
+
+/**
+ * Which visits get them. What the browser calls itself decides, so the page
+ * still comes ready made from the edge. It is only a first guess: the page
+ * itself goes by the window's width, and an iPad, which can call itself a
+ * phone, has a wide one.
+ */
+export function phoneRewrites() {
+    return PHONE_ROUTES.map((path) => ({
+        source: path,
+        has: [{ type: "header" as const, key: "user-agent", value: ".*Mobi.*" }],
+        missing: [{ type: "header" as const, key: "user-agent", value: ".*iPad.*" }],
+        destination: `/${PHONE_SEGMENT}${path}`,
+    }));
+}
+
+/** The address a merchant sees for `pathname`: without the phone pages' folder. */
+export function appPath(pathname: string | null): string {
+    const path = pathname ?? "";
+    return path.startsWith(`/${PHONE_SEGMENT}/`) ? path.slice(PHONE_SEGMENT.length + 1) : path;
+}

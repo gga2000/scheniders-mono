@@ -1,7 +1,6 @@
 "use client";
 
 import { ArrowLeft, ArrowRight } from "lucide-react";
-import { usePathname } from "next/navigation";
 import { useSyncExternalStore } from "react";
 import { balooArabic } from "@/app/fonts/baloo";
 import { TrialChip } from "@/components/billing/trial-chip";
@@ -11,6 +10,7 @@ import { PhoneBell } from "@/components/mobile/notifications/phone-bell";
 import { SupportTrigger } from "@/components/support/support-trigger";
 import { useTenantBrand } from "@/hooks/chat/use-tenant-brand";
 import { useTenantMembers } from "@/hooks/chat/use-tenant-members";
+import { useAppPath } from "@/hooks/use-app-path";
 import { useAuth } from "@/hooks/use-auth";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { useWayBack } from "@/hooks/use-way-back";
@@ -49,7 +49,7 @@ function ShopTitle() {
  * it do not repeat their name.
  */
 export function PhoneTopBar() {
-    const pathname = usePathname() ?? "";
+    const pathname = useAppPath();
     const { t, language } = useLanguage();
     const dir = useTextDir();
     const place = phonePlace(pathname);

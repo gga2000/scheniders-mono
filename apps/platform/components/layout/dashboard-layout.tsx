@@ -2,10 +2,10 @@
 
 import React, { createContext, useContext, Suspense } from "react";
 import dynamic from "next/dynamic";
-import { usePathname } from "next/navigation";
 import { Sidebar } from "./sidebar";
 import { SidebarLoading } from "./sidebar-loading";
 import { TopBar } from "./global-search";
+import { useAppPath } from "@/hooks/use-app-path";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { setSidebarCollapsed, useHydrated, useSidebarCollapsed } from "@/hooks/use-sidebar-collapsed";
 import { cn } from "@/lib/utils";
@@ -19,26 +19,23 @@ import { BillingLockGate } from "@/components/billing/billing-lock-gate";
 import { ComputerSetupGate } from "@/components/computer-setup/computer-setup-gate";
 import { AmbientBackdrop } from "./ambient-backdrop";
 import { OrderRingCard } from "./order-ring-card";
+import { PhoneBar } from "./phone-bar";
 import { usePageTabTitle } from "@/hooks/use-page-tab-title";
 import { useJustChanged } from "@/hooks/use-just-changed";
 import { PhonePageGate } from "@/components/mobile/shell/phone-page-gate";
 import { hidesPhoneTabBar } from "@/lib/phone-app";
 
-// The phone app's bottom bar (lib/phone-app.ts). Only phones render it, so the
-// computer view never downloads it.
-const PhoneTabBar = dynamic(() => import("@/components/mobile/shell/phone-tab-bar").then((m) => ({ default: m.PhoneTabBar })), { ssr: false });
-// Its top bar, the same way; until it is there its place is kept, so the page does not jump.
-const PhoneTopBar = dynamic(() => import("@/components/mobile/shell/phone-top-bar").then((m) => ({ default: m.PhoneTopBar })), {
-    ssr: false,
-    loading: () => <div className="h-[calc(var(--mobile-header-height)+var(--safe-area-top))]" />,
-});
+// The phone app's two bars (lib/phone-app.ts). Only phones render them, so the
+// computer view never downloads them. The server draws them on the phone's own pages.
+const PhoneTabBar = dynamic(() => import("@/components/mobile/shell/phone-tab-bar").then((m) => ({ default: m.PhoneTabBar })));
+const PhoneTopBar = dynamic(() => import("@/components/mobile/shell/phone-top-bar").then((m) => ({ default: m.PhoneTopBar })));
 
 // Sidebar state context — lets child pages know if the sidebar is expanded
 const SidebarContext = createContext<{ sidebarExpanded: boolean }>({ sidebarExpanded: false });
 export function useSidebar() { return useContext(SidebarContext); }
 
 export function DashboardLayout({ children }: { children: React.ReactNode }) {
-    const pathname = usePathname();
+    const pathname = useAppPath();
     usePageTabTitle();
     // The first page shows at once; pages opened from it fade in.
     const moved = useJustChanged(pathname);
@@ -53,14 +50,14 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
     const ambient = pathname === "/orders";
 
     // Check if we are on an auth page
-    const isAuthPage = pathname?.startsWith('/login') ||
-        pathname?.startsWith('/forgot-password') ||
-        pathname?.startsWith('/reset-password') ||
-        pathname?.startsWith('/signup') ||
-        pathname?.startsWith('/join/') ||
-        pathname?.startsWith('/pair/') ||
-        pathname?.startsWith('/landing') ||
-        pathname?.startsWith('/legal/') ||
+    const isAuthPage = pathname.startsWith('/login') ||
+        pathname.startsWith('/forgot-password') ||
+        pathname.startsWith('/reset-password') ||
+        pathname.startsWith('/signup') ||
+        pathname.startsWith('/join/') ||
+        pathname.startsWith('/pair/') ||
+        pathname.startsWith('/landing') ||
+        pathname.startsWith('/legal/') ||
         // The Android app's install page: opened from a QR on a phone that may not be signed in.
         pathname === '/android';
 
@@ -84,7 +81,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
     if (pathname === "/till/customer") {
         return <PageGuard>{children}</PageGuard>;
     }
-    const isImmersivePage = pathname?.startsWith("/store/edit") || pathname === "/till";
+    const isImmersivePage = pathname.startsWith("/store/edit") || pathname === "/till";
     // A new shop's owner on a phone sets up on a computer first
     // (lib/computer-setup-gate.ts): ComputerSetupGate shows that screen in
     // place of the app until the basics are done. Everyone else: the app.
@@ -102,7 +99,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                     </div>
                     <div key={pathname} className="min-h-0 flex-1">
                         <BillingLockGate>
-                            <PhonePageGate pathname={pathname ?? ""} isPhone={isMobile}>{children}</PhonePageGate>
+                            <PhonePageGate pathname={pathname} isPhone={isMobile}>{children}</PhonePageGate>
                         </BillingLockGate>
                     </div>
                 </div>
@@ -112,7 +109,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
     }
 
     // Full-screen phone pages (the photo page's shutter) bring their own title and keep both edges for themselves.
-    const phoneBars = isMobile && !hidesPhoneTabBar(pathname ?? "");
+    const phoneBars = isMobile && !hidesPhoneTabBar(pathname);
 
     const getMainMargin = () => {
         if (!hydrated) return "0px";
@@ -154,19 +151,21 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                     <PasswordReminderBanner />
                     <AppPhoneLine />
                     <WaitingPhotos />
-                    {isMobile ? phoneBars && <PhoneTopBar /> : <TopBar />}
+                    {!isMobile ? <TopBar /> : phoneBars && (
+                        <PhoneBar meanwhile={<div className="h-[calc(var(--mobile-header-height)+var(--safe-area-top))]" />}><PhoneTopBar /></PhoneBar>
+                    )}
 
                     <OrderRingCard />
 
                     <div key={pathname} className={cn("max-w-[1800px] mx-auto", moved && "motion-page-in")}>
                         <PageGuard>
                             <BillingLockGate>
-                                <PhonePageGate pathname={pathname ?? ""} isPhone={isMobile}>{children}</PhonePageGate>
+                                <PhonePageGate pathname={pathname} isPhone={isMobile}>{children}</PhonePageGate>
                             </BillingLockGate>
                         </PageGuard>
                     </div>
                 </main>
-                {phoneBars && <PhoneTabBar />}
+                {phoneBars && <PhoneBar><PhoneTabBar /></PhoneBar>}
             </div>
         </SidebarContext.Provider>
         </ComputerSetupGate>
