@@ -146,3 +146,16 @@ test("the shipping desk prints the label and remembers it", async ({ people }) =
     await expect.poll(async () => (await orderById(order.id)).print_count).toBe(1);
     expect((await orderById(order.id)).printed_at).not.toBeNull();
 });
+
+test("with part of the run packed, the desk's ship button is still whole on a small laptop", async ({ people }) => {
+    const shop = await openShop();
+    const product = await addProduct(shop);
+    const packed = await haveOrder(shop, product);
+    await haveOrder(shop, product, { customer: "حيدر جواد" });
+    await rows(db.from("order_packs").insert({ order_id: packed.id, tenant_id: shop.id, state: "packed", verified: "barcode" }).select("order_id"));
+    const page = await people.merchant(shop.owner);
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await page.goto("/printing");
+    await expect(page.getByTestId("desk-ship-packed")).toBeInViewport({ ratio: 1 });
+    await expect(page.locator('[data-guide="desk-print"]')).toBeInViewport({ ratio: 1 });
+});

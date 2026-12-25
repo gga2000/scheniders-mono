@@ -184,13 +184,20 @@ export function OrdersPageToolbar({ m }: { m: OrdersPageModel }) {
                                     here — it paints over the cards scrolling beneath it; the
                                     edge fades below signal overflow instead. */}
                                     {/* The Export and Actions groups sit outside the scroll strip, so the
-                                        export buttons and «طلب جديد» stay in view when the other groups
-                                        overflow at 1440 px or with the sidebar open; only the strip scrolls
-                                        under the edge fade. On a tablet (768-1279 px) nothing scrolls:
+                                        export buttons and «طلب جديد» stay in view if the other groups
+                                        overflow; only the strip scrolls, under the edge fade. On a small
+                                        laptop the tools stand closer (orders-toolbar-close), so they fit.
+                                        On a tablet (768-1279 px) nothing scrolls:
                                         both wrappers step aside (display: contents) and the five groups
                                         flow onto two lines, so no button sits hidden off the side of a
                                         touch screen; Actions keeps the right-hand end. */}
-                                    <div className="flex items-start gap-3 w-full md:max-xl:flex-wrap md:max-xl:pt-2 md:max-xl:pb-6">
+                                    <div
+                                        className={cn(
+                                            "flex items-start gap-3 w-full md:max-xl:flex-wrap md:max-xl:pt-2 md:max-xl:pb-6",
+                                            // An open side bar takes room, so there it starts on a wider screen.
+                                            sidebarExpanded ? "xl:max-[1512px]:orders-toolbar-close" : "xl:max-[1440px]:orders-toolbar-close",
+                                        )}
+                                    >
                                     <div
                                         ref={toolbarScrollRef}
                                         className={cn(
@@ -588,7 +595,7 @@ export function OrdersPageToolbar({ m }: { m: OrdersPageModel }) {
                                                     title={t("orders.tip.returnsCockpit")}
                                                 >
                                                     <PackageX className="w-4 h-4" />
-                                                    <span className="whitespace-nowrap hidden lg:inline">{t("orders.ui.returns")}</span>
+                                                    <span className={cn("whitespace-nowrap hidden lg:inline", sidebarExpanded && "xl:max-[1440px]:hidden")}>{t("orders.ui.returns")}</span>
                                                 </button>
                                                 <button
                                                     onClick={() => setIsCreateModalOpen(true)}

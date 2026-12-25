@@ -32,7 +32,7 @@ const nextConfig: NextConfig = {
   // The drawn share pictures read their fonts from disk (lib/made-share-picture-render.ts, lib/price-list-cover-render.ts).
   outputFileTracingIncludes: {
     "/s/[[]tenant]/share-picture/made/*": ["./app/fonts/ibm-plex-sans-arabic/full-700.ttf"],
-    "/s/[[]tenant]/share-picture/list/*/*": ["../../packages/sections/src/price-list/fonts/*/full.ttf"],
+    "/s/[[]tenant]/share-picture/list/*/*": ["../../packages/sections/src/price-list/fonts/*/full*.ttf", "./app/fonts/ibm-plex-sans-arabic/full-700.ttf"],
   },
   // Readers that never run a page: their tags must be in the <head> they get.
   htmlLimitedBots: LINK_PREVIEW_BOTS,
