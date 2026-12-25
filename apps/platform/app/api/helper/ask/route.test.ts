@@ -28,7 +28,7 @@ beforeEach(() => {
     signedIn.mockResolvedValue({ ok: true, tenantId: "shop-a", userId: "u1" });
     key.mockReturnValue("k");
     take.mockResolvedValue({ ok: true, id: "q1", used: 5, limit: 30 });
-    answer.mockResolvedValue({ outcome: "answered", tokens, costMicroUsd: 900, tools: [] });
+    answer.mockResolvedValue({ outcome: "answered", tokens, costMicroUsd: 900, tools: [], nothing: true });
     close.mockResolvedValue(undefined);
     kept.length = 0;
 });
@@ -60,13 +60,13 @@ describe("asking the helper", () => {
 
     it("counts the shop from the session, and gives a failed question back only when it cost nothing", async () => {
         const read = async () => (await (await ask()).text()).trim().split("\n").map((line) => JSON.parse(line));
-        expect(await read()).toEqual([{ type: "done", used: 5, limit: 30 }]);
+        expect(await read()).toEqual([{ type: "done", used: 5, limit: 30, nothing: true }]);
         expect(take).toHaveBeenCalledWith("shop-a", "u1");
-        answer.mockResolvedValue({ outcome: "failed", tokens, costMicroUsd: 0, tools: [] });
-        expect(await read()).toEqual([{ type: "done", used: 4, limit: 30 }]);
-        expect(close).toHaveBeenLastCalledWith("q1", { outcome: "failed", tokens, costMicroUsd: 0, tools: [] });
-        answer.mockResolvedValue({ outcome: "failed", tokens, costMicroUsd: 900, tools: [] });
-        expect(await read()).toEqual([{ type: "done", used: 5, limit: 30 }]);
+        answer.mockResolvedValue({ outcome: "failed", tokens, costMicroUsd: 0, tools: [], nothing: false });
+        expect(await read()).toEqual([{ type: "done", used: 4, limit: 30, nothing: false }]);
+        expect(close).toHaveBeenLastCalledWith("q1", { outcome: "failed", tokens, costMicroUsd: 0, tools: [], nothing: false });
+        answer.mockResolvedValue({ outcome: "failed", tokens, costMicroUsd: 900, tools: [], nothing: false });
+        expect(await read()).toEqual([{ type: "done", used: 5, limit: 30, nothing: false }]);
     });
 
     it("keeps the server up until the cost is written, even when the person left", async () => {
@@ -74,7 +74,7 @@ describe("asking the helper", () => {
         answer.mockReturnValue(new Promise((done) => (answered = done)));
         const response = await ask();
         await response.body?.cancel();
-        answered({ outcome: "answered", tokens, costMicroUsd: 900, tools: [] });
+        answered({ outcome: "answered", tokens, costMicroUsd: 900, tools: [], nothing: false });
         await Promise.all(kept);
         expect(close).toHaveBeenCalledTimes(1);
     });

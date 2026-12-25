@@ -10,7 +10,7 @@ import { formatPhoneGrouped, validatePhoneDetailed } from '@/lib/order-utils';
 import { helloByName } from '@/lib/greeting-name';
 import { isWhatsAppSlot } from '@/lib/whatsapp-contact';
 import type { Order, OrderStatus } from '@/lib/supabase';
-import { MapPin as Pin, CopyPlus, TrendingUp, TrendingDown, Copy, Calendar, GripVertical, AlertTriangle } from 'lucide-react';
+import { MapPin as Pin, CopyPlus, TrendingUp, TrendingDown, Copy, Calendar, AlertTriangle } from 'lucide-react';
 import { RiskBadge } from '@/components/orders/risk-badge';
 import { ShopperRequestChip } from "@/components/orders/card/shopper-request-chip";
 import { AdChannelBadge } from '@/components/orders/ad-channel-badge';
@@ -60,7 +60,6 @@ export interface VirtualTableRowProps {
     gridTemplate: string;
     onMouseEnter: (e: React.MouseEvent, order: Order) => void;
     onMouseLeave: () => void;
-    onRowDrop?: (e: React.DragEvent, targetOrderId: string) => void;
 }
 
 export const VirtualTableRow = memo(function VirtualTableRow({
@@ -91,7 +90,6 @@ export const VirtualTableRow = memo(function VirtualTableRow({
     gridTemplate,
     onMouseEnter,
     onMouseLeave,
-    onRowDrop,
 }: VirtualTableRowProps) {
     const { t, language } = useLanguage();
     const proAllowed = usePlanFeature('orders.pro').allowed;
@@ -125,8 +123,6 @@ export const VirtualTableRow = memo(function VirtualTableRow({
                 e.preventDefault();
                 onContextMenu?.(e, order);
             }}
-            onDragOver={onRowDrop ? (e: React.DragEvent) => { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; } : undefined}
-            onDrop={onRowDrop ? (e: React.DragEvent) => onRowDrop(e, order.id) : undefined}
             className={cn(
                 "grid",
                 "items-center overflow-hidden",
@@ -146,12 +142,7 @@ export const VirtualTableRow = memo(function VirtualTableRow({
                 isCancelled && "bg-gray-50"
             )}>
                 <div className="flex items-center justify-center gap-0.5 group/num">
-                    {onRowDrop && (
-                        <span className="opacity-0 group-hover/num:opacity-100 transition-opacity cursor-grab active:cursor-grabbing shrink-0" draggable onDragStart={(e) => { e.dataTransfer.setData('text/plain', order.id); e.dataTransfer.effectAllowed = 'move'; }}>
-                            <GripVertical className="w-3 h-3 text-gray-300" />
-                        </span>
-                    )}
-                    <span className={cn(onRowDrop && "group-hover/num:hidden")}>{order.sequence_number || displayIndex || virtualRow.index + 1}</span>
+                    <span>{order.sequence_number || displayIndex || virtualRow.index + 1}</span>
                     <button
                         aria-label={t("orders.select.pin", { order: getBaseOrderId(order.order_id) })}
                         aria-pressed={!!order.is_pinned}

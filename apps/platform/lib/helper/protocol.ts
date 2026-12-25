@@ -131,7 +131,13 @@ export type HelperError = (typeof HELPER_ERRORS)[number];
 export const helperEventSchema = z.discriminatedUnion("type", [
     z.object({ type: z.literal("text"), text: z.string() }),
     z.object({ type: z.literal("card"), card: helperCardSchema }),
-    z.object({ type: z.literal("done"), used: z.number(), limit: z.number() }),
+    z.object({
+        type: z.literal("done"),
+        used: z.number(),
+        limit: z.number(),
+        /** He looked and it was not there: his face says so. Absent from a server one release behind. */
+        nothing: z.boolean().default(false),
+    }),
     z.object({ type: z.literal("error"), error: z.enum(HELPER_ERRORS) }),
 ]);
 export type HelperEvent = z.infer<typeof helperEventSchema>;

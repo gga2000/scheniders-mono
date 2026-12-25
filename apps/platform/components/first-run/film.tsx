@@ -25,6 +25,7 @@ export function FilmClip({
     name,
     active,
     still,
+    onPlaying,
     className,
 }: {
     /** public/onboarding/<name>.mp4, with its first frame at <name>.jpg. */
@@ -33,6 +34,8 @@ export function FilmClip({
     active: boolean;
     /** The frame to show when motion is off: "first" (default) or "end" (<name>-end.jpg). */
     still?: "first" | "end";
+    /** Called when the clip starts moving, and again after a stall; never for a clip that cannot play. */
+    onPlaying?: () => void;
     className?: string;
 }) {
     const reduced = useReducedMotion();
@@ -55,7 +58,7 @@ export function FilmClip({
     const picture = <Still name={still === "end" ? `${name}-end` : name} className={look} />;
     if (reduced) return picture;
     if (phase === "done") return null;
-    return <Player key={`${name} ${run}`} name={name} active={active} className={look} refused={picture} />;
+    return <Player key={`${name} ${run}`} name={name} active={active} onPlaying={onPlaying} className={look} refused={picture} />;
 }
 
 function Still({ name, className }: { name: string; className: string }) {
@@ -64,7 +67,19 @@ function Still({ name, className }: { name: string; className: string }) {
 }
 
 /** One showing of a clip: the player, then a picture of its last frame in its place. */
-function Player({ name, active, className, refused }: { name: string; active: boolean; className: string; refused: ReactNode }) {
+function Player({
+    name,
+    active,
+    onPlaying,
+    className,
+    refused,
+}: {
+    name: string;
+    active: boolean;
+    onPlaying?: () => void;
+    className: string;
+    refused: ReactNode;
+}) {
     const ref = useRef<HTMLVideoElement>(null);
     const [blocked, setBlocked] = useState(false);
     const [last, setLast] = useState<ImageBitmap | null>(null);
@@ -103,6 +118,7 @@ function Player({ name, active, className, refused }: { name: string; active: bo
             muted
             playsInline
             preload="auto"
+            onPlaying={onPlaying}
             onEnded={(event) => {
                 // A browser that cannot copy the frame keeps the player, which shows the same.
                 createImageBitmap(event.currentTarget).then(setLast, () => undefined);

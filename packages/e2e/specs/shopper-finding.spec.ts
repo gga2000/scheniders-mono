@@ -1,5 +1,5 @@
 import { db, rows, storeUrl } from "../src/backend";
-import { addProduct, openShop, uniquePhone, type Shop } from "../src/shop";
+import { addProduct, changeStore, openShop, uniquePhone, type Shop } from "../src/shop";
 import { expect, test, type } from "../src/test";
 
 /** Turns the parts of the "helping shoppers" screen on or off, as its switches save them. */
@@ -116,4 +116,27 @@ test("the home page shows the products in the ads and the ones this phone opened
     await seen.getByRole("button", { name: "امسح المنتجات اللي شفتها" }).click();
     await expect(seen).toHaveCount(0);
     expect((await page.context().cookies()).some((c) => c.name === "fm_seen" && c.value !== "")).toBe(false);
+});
+
+test("a product opened from far down a page starts at its top, and back returns to the same place", async ({ people }) => {
+    const shop = await openShop();
+    for (const name of ["عطر الورد", "عطر العود", "عطر المسك", "عطر العنبر", "عطر الياسمين", "عطر الليمون"]) await addProduct(shop, { name });
+    // Without the line above it the header is the first thing on the page, and it never leaves the screen.
+    const noLine = { id: "line", type: "announcement_bar", enabled: false, base: {} };
+    await changeStore(shop, (saved) => ({ ...saved, globals: { ...(saved.globals as object), promo_bar: noLine } }));
+    const page = await people.shopper();
+    const place = () => page.evaluate(() => Math.round(window.scrollY));
+
+    await page.goto(storeUrl(shop.slug));
+    // Where the shopper taps: the test's own click scrolls the card into view first.
+    await page.evaluate(() => addEventListener("click", () => sessionStorage.setItem("tapped at", String(Math.round(scrollY))), { capture: true, once: true }));
+    await page.locator("main a[href*='/products/']").last().click();
+    await page.waitForURL(/\/products\//);
+    const tapped = Number(await page.evaluate(() => sessionStorage.getItem("tapped at")));
+    expect(tapped).toBeGreaterThan(400);
+    await expect.poll(place).toBe(0);
+
+    await page.goBack();
+    await page.waitForURL((url) => !url.pathname.includes("/products/"));
+    await expect.poll(place).toBe(tapped);
 });

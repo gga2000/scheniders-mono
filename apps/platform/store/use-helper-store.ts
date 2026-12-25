@@ -4,7 +4,16 @@ import type { HelperCard, HelperError, HelperRunError } from "@/lib/helper/proto
 /** One line of the conversation. It lives in memory only: closing the app or signing out forgets it. */
 export type HelperLine =
     | { id: string; from: "me"; text: string }
-    | { id: string; from: "helper"; text: string; cards: HelperCard[]; error: HelperError | null; writing: boolean };
+    | {
+          id: string;
+          from: "helper";
+          text: string;
+          cards: HelperCard[];
+          error: HelperError | null;
+          writing: boolean;
+          /** Known once the answer is whole: did he look and find nothing? */
+          nothing?: boolean;
+      };
 
 /** What became of a change card, so closing the panel and coming back does not offer it again. */
 export type HelperCardState =

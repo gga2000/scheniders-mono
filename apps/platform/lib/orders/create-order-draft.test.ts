@@ -75,6 +75,13 @@ describe("create order draft", () => {
         expect(createOrderDraftKey("tenant-2", "user-1")).not.toBe(KEY);
     });
 
+    it("keeps a line's weight, note and offer", () => {
+        const storage = new MemoryStorage();
+        const line = { product_id: "p1", name: "بن", price: 3000, quantity: 1, unit: "kg", unit_step: 0.25, note: "مطحون ناعم", offer: { source: "deal" as const, id: "o1", placement: "confirm_helper" as const, name: "عرض" }, added_after_order: "2026-12-25" };
+        writeCreateOrderDraft(storage, KEY, draft({}, { items: [line] }));
+        expect(readCreateOrderDraft(storage, KEY, NOW)?.form.items).toEqual([line]);
+    });
+
     it("keeps a house-store test order a test", () => {
         writeCreateOrderDraft(storage, KEY, draft({}, { is_test: true }));
         expect(readCreateOrderDraft(storage, KEY, NOW)?.form.is_test).toBe(true);

@@ -13,13 +13,12 @@ export interface PrimeAddressAnswer {
 }
 
 /**
- * Whether the answer is still news: it came after the parcel's last move and
- * after our last request to send it again. Once the parcel goes out with it,
- * it is used up.
+ * Whether the answer is still news: we have not asked Prime to send the parcel
+ * again since it came. Prime moving the parcel by itself does not use it up:
+ * the driver still has the old address.
  */
-export function primeAnswerFresh(answer: PrimeAddressAnswer, view: Pick<PrimeShipmentView, "statusChangedAt" | "resentAt">): boolean {
-    const at = Date.parse(answer.answeredAt);
-    return [view.statusChangedAt, view.resentAt].every((moved) => moved === null || Date.parse(moved) < at);
+export function primeAnswerFresh(answer: PrimeAddressAnswer, view: Pick<PrimeShipmentView, "resentAt">): boolean {
+    return view.resentAt === null || Date.parse(view.resentAt) < Date.parse(answer.answeredAt);
 }
 
 /** The customer's pin on a map; null when they sent only words. */
