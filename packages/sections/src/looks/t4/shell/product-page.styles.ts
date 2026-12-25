@@ -36,7 +36,6 @@ ${BUY}>div>div{height:100%}
 ${BUY}>button{flex:1;min-width:9rem;min-height:3.9rem;padding-inline:1rem}
 ${BUY}>:is(a,:has(select)){flex:1 0 100%}
 ${BUY}>a{border-color:transparent!important;background:var(--bk-surface-alt)!important;color:var(--bk-ink)!important}
-${PDP}>main>div:has(>[data-section-type=pdp_add_to_cart]){content-visibility:visible!important}
 ${BAR}{padding:.6rem 1rem calc(.6rem + env(safe-area-inset-bottom,0px));border:0!important;box-shadow:0 -1rem 2rem -1.4rem rgb(0 0 0/.45);background:var(--bk-surface)}
 ${BAR} button{min-height:3.5rem}
 @media (min-width:1024px){${BAR}{display:none}}

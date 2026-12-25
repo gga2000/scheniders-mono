@@ -103,9 +103,9 @@ export function PriceQuickEdit({ product, cost, onClose }: PriceQuickEditProps) 
                         value={text}
                         onChange={(e) => setText(e.target.value)}
                         aria-invalid={invalid}
-                        className="flex-1 h-10 px-3 font-semibold tabular-nums bg-[var(--background)] border border-[var(--card-border)] rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--pastel-yellow)]"
+                        className="min-w-0 flex-1 h-10 px-3 font-semibold tabular-nums bg-[var(--background)] border border-[var(--card-border)] rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--pastel-yellow)]"
                     />
-                    <span className="text-xs font-medium text-muted">IQD</span>
+                    <span className="text-xs font-medium text-muted">{t("common.iqd")}</span>
                 </div>
             </label>
 

@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { useQuery } from "@tanstack/react-query";
 import { ArrowUpRight, Loader2, Truck } from "lucide-react";
 import {
     FLAT_DELIVERY_FEE_IQD,
@@ -12,11 +11,10 @@ import {
     type GovernorateCode,
     type GovernorateShippingConfig,
 } from "@scheniders/shared";
-import { useAuth } from "@/components/auth/auth-provider";
 import { WidgetLoadError } from "@/components/dashboard/widget-query-state";
 import { SettingsPreviewPane, SettingsWithPreview } from "@/components/settings/settings-preview";
 import { useLanguage } from "@/hooks/use-language";
-import { supabase } from "@/lib/supabase";
+import { useStoreShipping } from "@/hooks/use-store-shipping";
 import { cn, formatIQD } from "@/lib/utils";
 
 /** Where the fees are edited: the store editor's shipping screen, the one checkout reads. */
@@ -62,26 +60,6 @@ export function feesAtAGlance(fees: readonly GovernorateFee[]): { baghdad: numbe
 
 /** Cart sizes the checkout preview offers: the sample order's product, then two bigger carts. */
 export const PREVIEW_CARTS_IQD = [32_000, 80_000, 150_000] as const;
-
-/** The shop's published shipping config (tenants.store_config_v2.commerce.shipping), or null when it has none. */
-export function useStoreShipping() {
-    const { tenantId } = useAuth();
-    return useQuery({
-        queryKey: ["tenant", tenantId, "shipping"],
-        enabled: !!tenantId,
-        staleTime: 60_000,
-        queryFn: async (): Promise<GovernorateShippingConfig | null> => {
-            const { data, error } = await supabase
-                .from("tenants")
-                .select("shipping:store_config_v2->commerce->shipping")
-                .eq("id", tenantId!)
-                .maybeSingle();
-            if (error) throw error;
-            const shipping = (data as { shipping: GovernorateShippingConfig | null } | null)?.shipping;
-            return shipping && typeof shipping === "object" ? shipping : null;
-        },
-    });
-}
 
 /**
  * Settings › Delivery fees. Shows the fees checkout really charges, per
