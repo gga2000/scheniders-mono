@@ -64,7 +64,7 @@ ${T4_ROOT} [data-sentence]{line-height:1.25}
 ${T4_ROOT} [data-marked]{line-height:var(--t4-marked,1.25)}
 ${T4_ROOT} ::selection{background:var(--bk-primary);color:var(--bk-on-primary)}
 ${T4_ROOT} :is(a,button,input,select,textarea,summary):focus-visible:not([data-own-focus]){outline:2.5px solid currentColor;outline-offset:3px}
-${T4_ROOT} [data-section-type=checkout_form] .bg-bk-surface:not([data-order-bar]){background-color:color-mix(in srgb,var(--bk-surface) 18%,white)}
+${T4_ROOT} [data-section-type=checkout_form] .bg-bk-surface:not(:where([data-order-bar])){background-color:color-mix(in srgb,var(--bk-surface) 18%,white)}
 ${T4_ROOT} :is([data-brand-story=plain],[data-section-type=faq_contact_split],[data-section-type=policy_content],[data-section-type=order_tracker]) h1{font-weight:var(--t4-head,800);font-size:clamp(2.7rem,12vw,5.25rem);line-height:1.25}
 ${T4_ROOT} [data-section-type=faq_contact_split] h1+p{margin-top:1.25rem;font-size:1.0625rem;line-height:1.75}
 ${T4_ROOT} [data-section-type=faq_contact_split] summary{min-height:4.25rem}
