@@ -13,7 +13,9 @@ import type { LookShopFile } from "@scheniders/shared/look-shop";
 import { buildStarterStoreConfigV2 } from "@/lib/starter-store";
 import { getStoreTemplate, packForTemplate } from "@/lib/store-templates";
 import { resolveContentPack } from "@/lib/store-templates/content-packs";
-import type { LookPlan } from "./plans";
+import { orderingOf } from "@/lib/look-switch/ordering";
+import { LOOK_GROUPS, LOOK_PLANS, type LookPlan } from "./plans";
+import type { ListedLook } from "./wall-looks";
 
 /** Shown on the shop's contact lines. Nobody is called or messaged: a
  *  preview shop's own links to the outside are held back by the storefront. */
@@ -73,4 +75,24 @@ export function buildLookShopFile(lookId: string, plan: LookPlan): LookShopFile 
         ...(plan.booking ? { minutes: plan.booking.minutes } : {}),
         config,
     };
+}
+
+/** The wall's list: group by group, in the order the plans stand in. */
+export function listLooks(): ListedLook[] {
+    const all = Object.entries(LOOK_PLANS).map(([id, plan]): ListedLook => {
+        const look = getStoreTemplate(id);
+        if (!look || look.id !== id) throw new Error(`No store look is called ${id}`);
+        const [firstGood] = Object.values(plan.shelves).flat();
+        return {
+            id,
+            name_i18n: look.name_i18n,
+            made_for_i18n: plan.made_for_i18n,
+            description_i18n: look.description_i18n,
+            group: plan.group,
+            suits: plan.suits,
+            orders: orderingOf(buildLookShopFile(id, plan).config),
+            product_path: `/products/${firstGood.slice(firstGood.indexOf("/") + 1)}`,
+        };
+    });
+    return LOOK_GROUPS.flatMap((group) => all.filter((look) => look.group === group));
 }

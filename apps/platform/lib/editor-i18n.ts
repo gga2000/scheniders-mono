@@ -202,6 +202,7 @@ export const STRINGS = {
         tapped: { en: "{percent}% tapped", ar: "ضغط {percent}%", ku: "{percent}% کرتەیان کرد" },
         hidden: { en: "Hidden", ar: "مخفي", ku: "شاراوە" },
         not_counted: { en: "No numbers yet", ar: "بعد ماكو أرقام", ku: "هێشتا ژمارە نییە" },
+        floats: { en: "Stays on the screen, so it isn't counted", ar: "يبقى على الشاشة، فما ينحسب", ku: "لەسەر شاشە دەمێنێتەوە، بۆیە ناژمێردرێت" },
         stop_here: { en: "Most shoppers stop here", ar: "هنا يوكفون أكثر الزباين", ku: "زۆربەی کڕیاران لێرە دەوەستن" },
         tip_move: { en: "{percent}% of those who reach it go no further. Try moving it lower.", ar: "{percent}% من اللي يوصلوله ما ينزلون بعده. جرّب تنزّله جوّه.", ku: "{percent}% لەوانەی دەیگەنێ ناچنە خوارتر. هەوڵ بدە بیبەیتە خوارەوە." },
         tip_fix: { en: "{percent}% of those who reach it go no further. Try a shorter one or another picture.", ar: "{percent}% من اللي يوصلوله ما ينزلون بعده. جرّب تقصّره لو تبدّل صورته.", ku: "{percent}% لەوانەی دەیگەنێ ناچنە خوارتر. کورتی بکەرەوە یان وێنەکەی بگۆڕە." },
@@ -1000,6 +1001,12 @@ export const STRINGS = {
             en: "A shopper finds the last products they opened without searching. The list stays on their phone and they can clear it.",
             ar: "الزبون يلكى آخر منتجات فتحها بدون ما يدوّر. القائمة تبقى بموبايله ويكدر يمسحها.",
             ku: "کڕیار دوایین بەرهەمەکان دەبینێتەوە بەبێ گەڕان. لیستەکە لە مۆبایلەکەی دەمێنێتەوە.",
+        },
+        more: { en: "See these too", ar: "شوف هم", ku: "ئەمانەش ببینە" },
+        more_hint: {
+            en: "A small row of your other products at the very end of a product page, under the order part. A one-product store doesn't show it.",
+            ar: "صف صغير من باقي منتجاتك بآخر صفحة المنتج، جوه الطلب. ما يطلع بمتجر المنتج الواحد.",
+            ku: "ڕیزێکی بچووک لە بەرهەمەکانی ترت لە کۆتایی پەڕەی بەرهەم.",
         },
         wishes: { en: "Didn't find it", ar: "ما لكيته", ku: "نەیدۆزییەوە" },
         wishes_hint: {

@@ -6,14 +6,18 @@
 // by the storefront at preview-<look>.<root>) reads its name, its trade's
 // words and which example goods stand on which shelf.
 //
+// Within a group the wall keeps the order below, so a new look goes on top.
+//
 // A new look needs an entry here, then:
-//   pnpm exec vitest run apps/platform/lib/look-shops -u    (its shop file)
+//   pnpm exec vitest run apps/platform/lib/look-shops -u     (its shop, and the wall's list)
 //   node scripts/look-pictures.mjs <look id>                 (its pictures)
+//   pnpm exec vitest run apps/platform/lib/look-switch -u    (the words it opens with)
 // The tests name whatever is missing.
 // =====================================================================
 
 import type { I18nString, WeekHours } from "@scheniders/shared";
 import type { LookShopGood } from "@scheniders/shared/look-shop";
+import type { BusinessTypeId } from "@/lib/business-types";
 import { PACK_STARTER_PHOTOS } from "@/lib/store-templates/pack-starter-photos";
 
 /** The wall's groups, in the order it shows them. */
@@ -24,6 +28,8 @@ export interface LookPlan {
     /** The kind of shop the look was drawn for, in two or three words. */
     made_for_i18n: I18nString;
     group: LookGroup;
+    /** The kinds of shop it says «يناسب شغلك» to. */
+    suits: BusinessTypeId[];
     /** The content pack its preview shop opens with. */
     pack: string;
     /** The name over the preview shop's door. */
@@ -55,40 +61,340 @@ const PERFUME_SHELVES: LookPlan["shelves"] = {
 };
 
 export const LOOK_PLANS: Record<string, LookPlan> = {
-    scheniders_original: {
-        made_for_i18n: { ar: "عطور، وأي شغل", en: "Perfume, and any shop" },
-        group: "any",
-        pack: "perfume",
-        shop_name: "عطور دجلة",
-        shelves: PERFUME_SHELVES,
+    t1_outfit: {
+        made_for_i18n: { ar: "ملابس", en: "Clothes" },
+        group: "fashion",
+        suits: ["clothing"],
+        pack: "fashion",
+        shop_name: "طقم",
+        shelves: {
+            women: goods(
+                "t1_outfit",
+                "white-shirt", "ribbed-knit", "cropped-jacket", "satin-blouse", "wide-jeans", "pleated-skirt",
+                "tailored-trousers", "satin-skirt", "mary-jane", "white-sneakers", "slingback-heels", "suede-boots",
+            ),
+            new: goods("t1_outfit", "cropped-jacket", "pleated-skirt", "suede-boots", "satin-blouse"),
+            occasion: goods("t1_outfit", "satin-blouse", "satin-skirt", "slingback-heels", "mary-jane"),
+            everyday: goods("t1_outfit", "white-shirt", "wide-jeans", "white-sneakers", "ribbed-knit", "tailored-trousers"),
+        },
     },
-    soft_light: {
-        made_for_i18n: { ar: "أي شغل", en: "Any shop" },
-        group: "any",
+    t1_boxes: {
+        made_for_i18n: { ar: "أحذية وحقائب", en: "Shoes and bags" },
+        group: "fashion",
+        suits: ["clothing"],
+        pack: "fashion",
+        shop_name: "علبة",
+        shelves: {
+            women: goods("t1_boxes", "ballet-flat", "top-handle-bag", "hobo-bag", "crossbody", "tote"),
+            men: goods("t1_boxes", "loafer", "retro-runner", "chelsea-boot"),
+            new: goods("t1_boxes", "retro-runner", "hobo-bag", "ballet-flat"),
+            occasion: goods("t1_boxes", "loafer", "top-handle-bag"),
+            everyday: goods("t1_boxes", "retro-runner", "crossbody", "tote"),
+            accessories: goods("t1_boxes", "top-handle-bag", "hobo-bag", "crossbody", "tote"),
+        },
+    },
+    t1_lapis: {
+        made_for_i18n: { ar: "ذهب ومجوهرات", en: "Gold and jewellery" },
+        group: "fashion",
+        suits: ["accessories"],
         pack: "general",
-        shop_name: "ضوّه",
-        opening_photo: PACK_STARTER_PHOTOS.general.hero,
+        shop_name: "لازورد",
         shelves: {
-            new: [...four("general", 1, 2, 3, 4), ...four("gifts", 4), ...four("furniture", 4), ...four("coffee", 4)],
-            bestsellers: [...four("general", 1, 3), ...four("coffee", 4)],
-            offers: [...four("general", 1, 3), ...four("gifts", 4), ...four("coffee", 4)],
-            gifts: [...four("general", 3, 4), ...four("gifts", 4)],
-            essentials: [...four("general", 1, 2), ...four("furniture", 4)],
+            new: goods(
+                "t1_lapis",
+                "turquoise-ring", "small-hoops", "olive-pendant", "plain-bangle", "leather-watch", "steel-watch", "pearl-drops", "lapis-signet",
+            ),
+            bestsellers: goods("t1_lapis", "turquoise-ring", "pearl-drops", "lapis-signet", "small-hoops"),
+            gifts: goods("t1_lapis", "olive-pendant", "leather-watch", "pearl-drops"),
+            essentials: goods("t1_lapis", "small-hoops", "plain-bangle", "steel-watch"),
         },
     },
-    one_product: {
-        made_for_i18n: { ar: "منتج واحد", en: "One product" },
-        group: "any",
-        pack: "electronics",
-        shop_name: "نغم",
+    t1_rail: {
+        made_for_i18n: { ar: "عبايات وفساتين", en: "Abayas and dresses" },
+        group: "fashion",
+        suits: ["clothing"],
+        pack: "fashion",
+        shop_name: "تعليقة",
         shelves: {
-            audio: four("electronics", 1),
-            accessories: four("electronics", 4, 2),
+            women: goods(
+                "t1_rail",
+                "black-crepe-abaya", "olive-linen-open-abaya", "plum-embroidered-abaya", "belted-sand-abaya",
+                "navy-kimono-abaya", "dusty-rose-maxi-dress", "charcoal-coat-abaya", "three-scarves",
+            ),
+            new: goods("t1_rail", "belted-sand-abaya", "olive-linen-open-abaya", "dusty-rose-maxi-dress"),
+            occasion: goods("t1_rail", "plum-embroidered-abaya", "charcoal-coat-abaya", "dusty-rose-maxi-dress"),
+            everyday: goods("t1_rail", "black-crepe-abaya", "navy-kimono-abaya", "olive-linen-open-abaya"),
+            accessories: goods("t1_rail", "three-scarves"),
         },
+    },
+    t1_track: {
+        made_for_i18n: { ar: "ملابس وأحذية رياضة", en: "Sports wear" },
+        group: "fashion",
+        suits: ["clothing"],
+        pack: "general",
+        shop_name: "مضمار",
+        shelves: {
+            new: goods(
+                "t1_track",
+                "track-running-shoe", "track-running-shirt", "track-football-boot", "track-jacket",
+                "track-shorts", "track-light-runner", "track-joggers", "track-duffel",
+            ),
+            bestsellers: goods("t1_track", "track-running-shoe", "track-light-runner", "track-running-shirt", "track-joggers"),
+            gifts: goods("t1_track", "track-duffel", "track-jacket"),
+            essentials: goods("t1_track", "track-running-shirt", "track-shorts", "track-joggers", "track-jacket"),
+        },
+    },
+    t2_volt: {
+        made_for_i18n: { ar: "موبايلات وأجهزة", en: "Phones and gadgets" },
+        group: "devices",
+        suits: ["electronics"],
+        pack: "electronics",
+        shop_name: "فولت",
+        shelves: {
+            phones: goods("t2_volt", "volt-phone", "volt-tablet"),
+            audio: goods("t2_volt", "volt-headphones", "volt-earbuds", "volt-speaker"),
+            accessories: goods("t2_volt", "volt-powerbank", "volt-charger"),
+            wearables: goods("t2_volt", "volt-watch"),
+        },
+    },
+    t2_nightdesk: {
+        made_for_i18n: { ar: "كيمنك وحاسبات", en: "Gaming and PCs" },
+        group: "devices",
+        suits: ["electronics"],
+        pack: "electronics",
+        shop_name: "ليل",
+        shelves: {
+            "gaming-pcs": goods("t2_nightdesk", "desk-tower"),
+            monitors: goods("t2_nightdesk", "desk-monitor"),
+            keyboards: goods("t2_nightdesk", "desk-keyboard"),
+            mice: goods("t2_nightdesk", "desk-mouse"),
+            headsets: goods("t2_nightdesk", "desk-headset", "desk-mic"),
+            chairs: goods("t2_nightdesk", "desk-chair"),
+            controllers: goods("t2_nightdesk", "desk-controller"),
+        },
+    },
+    t2_enamel: {
+        made_for_i18n: { ar: "أجهزة منزلية", en: "Home appliances" },
+        group: "devices",
+        suits: ["home"],
+        pack: "general",
+        shop_name: "مينا",
+        shelves: {
+            fridges: goods("t2_enamel", "home-fridge"),
+            washers: goods("t2_enamel", "home-washer"),
+            cookers: goods("t2_enamel", "home-cooker", "home-microwave"),
+            kitchen: goods("t2_enamel", "home-mixer", "home-kettle", "home-microwave", "home-toaster", "home-blender"),
+            cleaning: [...goods("t2_enamel", "home-washer"), ...goods("t2_livery", "road-vacuum")],
+            cooling: goods("t2_enamel", "home-fridge"),
+        },
+    },
+    t2_livery: {
+        made_for_i18n: { ar: "ملحقات سيارات", en: "Car accessories" },
+        group: "devices",
+        suits: ["car"],
+        pack: "general",
+        shop_name: "طريق",
+        shelves: {
+            travel: goods("t2_livery", "road-roofbox"),
+            cameras: goods("t2_livery", "road-dashcam"),
+            mats: goods("t2_livery", "road-mats"),
+            lights: goods("t2_livery", "road-bulbs"),
+            "phone-holders": goods("t2_livery", "road-holder"),
+            tyres: goods("t2_livery", "road-inflator"),
+            cleaning: goods("t2_livery", "road-wash", "road-vacuum"),
+        },
+    },
+    t2_workshop: {
+        made_for_i18n: { ar: "عدّة وتصليح", en: "Tools and repair" },
+        group: "devices",
+        suits: ["car"],
+        pack: "general",
+        shop_name: "ورشة",
+        shelves: {
+            "power-tools": goods("t2_workshop", "shop-drill", "shop-saw"),
+            cutting: goods("t2_workshop", "shop-saw", "shop-pliers"),
+            "hand-tools": goods("t2_workshop", "shop-screwdrivers", "shop-pliers", "shop-hammer", "shop-spanners"),
+            measuring: goods("t2_workshop", "shop-tape", "shop-toolbox"),
+        },
+    },
+    t3_dawn: {
+        made_for_i18n: { ar: "عناية بالبشرة", en: "Skin care" },
+        group: "beauty",
+        suits: ["beauty"],
+        pack: "beauty",
+        shop_name: "فجر",
+        shelves: {
+            skincare: goods("t3_dawn", "dawn-cleanser", "dawn-toner", "dawn-serum", "dawn-sunscreen", "dawn-cream"),
+            makeup: goods("t3_dawn", "dawn-balm"),
+        },
+    },
+    t3_mist: {
+        made_for_i18n: { ar: "عطور", en: "Perfume" },
+        group: "beauty",
+        suits: ["perfume"],
+        pack: "perfume",
+        shop_name: "بخّة",
+        shelves: {
+            picked: goods("t3_mist", "mist-oud", "mist-rose", "mist-saffron", "mist-garden", "mist-jasmine", "mist-dusk", "mist-wave", "mist-honey"),
+            topsellers: goods("t3_mist", "mist-oud", "mist-saffron", "mist-rose"),
+            work: goods("t3_mist", "mist-garden", "mist-wave", "mist-jasmine"),
+            outings: goods("t3_mist", "mist-dusk", "mist-rose", "mist-honey"),
+            occasions: goods("t3_mist", "mist-oud", "mist-honey", "mist-dusk"),
+        },
+    },
+    t3_shelf: {
+        made_for_i18n: { ar: "صيدلية", en: "Pharmacy" },
+        group: "beauty",
+        suits: ["beauty"],
+        pack: "general",
+        shop_name: "كبسولة",
+        shelves: {
+            essentials: goods("t3_shelf", "shelf-vitamins", "shelf-fizz", "shelf-kit", "shelf-thermometer", "shelf-carton", "shelf-teeth"),
+            bestsellers: goods("t3_shelf", "shelf-vitamins", "shelf-lotion", "shelf-pressure"),
+            new: goods("t3_shelf", "shelf-pressure", "shelf-lotion", "shelf-fizz"),
+        },
+    },
+    t3_quilt: {
+        made_for_i18n: { ar: "رضّع وأمهات", en: "Babies and mothers" },
+        group: "kids",
+        suits: ["toys"],
+        pack: "kids",
+        shop_name: "لحاف",
+        shelves: {
+            baby: goods("t3_quilt", "quilt-bottle", "quilt-bowls", "quilt-muslin", "quilt-bath", "quilt-bag", "quilt-bodysuit"),
+            "clothes-shoes": goods("t3_quilt", "quilt-bodysuit", "quilt-shoes"),
+            toys: goods("t3_quilt", "quilt-rabbit"),
+        },
+    },
+    t3_blocks: {
+        made_for_i18n: { ar: "ألعاب", en: "Toys" },
+        group: "kids",
+        suits: ["toys"],
+        pack: "kids",
+        shop_name: "مكعبات",
+        shelves: {
+            toys: goods("t3_blocks", "blocks-dino", "blocks-car", "blocks-rings", "blocks-rocket", "blocks-train", "blocks-robot", "blocks-xylophone", "blocks-whale"),
+            baby: goods("t3_blocks", "blocks-rings", "blocks-dino", "blocks-xylophone"),
+        },
+    },
+    t4_dar: {
+        made_for_i18n: { ar: "أثاث وبيت", en: "Furniture and home" },
+        group: "home",
+        suits: ["home"],
+        pack: "furniture",
+        shop_name: "دار",
+        shelves: {
+            "living-room": goods("t4_dar", "dar-armchair", "dar-coffee-table", "dar-floor-lamp", "dar-pendant"),
+            bedroom: goods("t4_dar", "dar-bed", "dar-table-lamp"),
+            dining: goods("t4_dar", "dar-dining-table", "dar-chair", "dar-pendant"),
+            decor: goods("t4_dar", "dar-pendant", "dar-table-lamp", "dar-floor-lamp"),
+        },
+    },
+    t4_siniya: {
+        made_for_i18n: { ar: "حلويات ومعجنات", en: "Sweets and pastry" },
+        group: "food",
+        suits: ["food"],
+        pack: "food",
+        shop_name: "صينية",
+        shelves: {
+            sweets: goods(
+                "t4_siniya",
+                "siniya-baklava", "siniya-kunafa", "siniya-mann", "siniya-maamoul",
+                "siniya-turkish-delight", "siniya-stuffed-dates", "siniya-kleicha", "siniya-luqaimat",
+            ),
+            fresh: goods("t4_siniya", "siniya-kunafa", "siniya-luqaimat"),
+            snacks: goods("t4_siniya", "siniya-kleicha", "siniya-maamoul", "siniya-stuffed-dates"),
+        },
+    },
+    t4_sella: {
+        made_for_i18n: { ar: "بقالة ومسواك", en: "Grocery" },
+        group: "food",
+        suits: ["food"],
+        pack: "food",
+        shop_name: "سلة",
+        shelves: {
+            fresh: goods(
+                "t4_sella",
+                "sella-oranges", "sella-tomatoes", "sella-cucumbers", "sella-lemons", "sella-herbs",
+                "sella-eggs", "sella-cheese", "sella-yoghurt",
+            ),
+            pantry: goods("t4_sella", "sella-rice", "sella-oil", "sella-lentils", "sella-samoon", "sella-flatbread"),
+            drinks: goods("t4_sella", "sella-milk", "sella-tea"),
+            snacks: goods("t4_sella", "sella-kaak"),
+        },
+    },
+    t4_warda: {
+        made_for_i18n: { ar: "ورد وهدايا", en: "Flowers and gifts" },
+        group: "home",
+        suits: ["gifts"],
+        pack: "gifts",
+        shop_name: "وردة",
+        shelves: {
+            bouquets: goods("t4_warda", "warda-roses", "warda-tulips", "warda-delphinium", "warda-sunflowers", "warda-orchid"),
+            "gift-boxes": goods("t4_warda", "warda-hat-box", "warda-basket"),
+            extras: goods("t4_warda", "warda-candle"),
+        },
+    },
+    t4_daftar: {
+        made_for_i18n: { ar: "كتب وقرطاسية", en: "Books and stationery" },
+        group: "home",
+        suits: ["books"],
+        pack: "general",
+        shop_name: "دفتر",
+        shelves: {
+            new: goods("t4_daftar", "daftar-moon-book", "daftar-palm-book", "daftar-pen", "daftar-bookmarks"),
+            bestsellers: goods("t4_daftar", "daftar-pocket-books", "daftar-pencils", "daftar-moon-book"),
+            gifts: goods("t4_daftar", "daftar-embroidery", "daftar-pencil-roll", "daftar-pen", "daftar-bookmarks"),
+            essentials: goods("t4_daftar", "daftar-pencils", "daftar-pocket-books", "daftar-palm-book"),
+        },
+    },
+    boutique: {
+        made_for_i18n: { ar: "ملابس", en: "Clothes" },
+        group: "fashion",
+        suits: ["clothing"],
+        pack: "fashion",
+        shop_name: "بوتيك رند",
+        category_photos: true,
+        shelves: {
+            women: [
+                ...four("fashion", 1, 3),
+                ...goods("t1_outfit", "satin-blouse", "pleated-skirt", "wide-jeans", "satin-skirt", "cropped-jacket"),
+                ...goods("t1_rail", "dusty-rose-maxi-dress"),
+            ],
+            men: four("fashion", 2, 4),
+            new: [...goods("t1_outfit", "satin-blouse", "cropped-jacket", "suede-boots"), ...four("fashion", 3)],
+            occasion: [...four("fashion", 1), ...goods("t1_rail", "dusty-rose-maxi-dress"), ...goods("t1_outfit", "satin-skirt", "slingback-heels")],
+            everyday: [...four("fashion", 2, 4), ...goods("t1_outfit", "wide-jeans", "white-sneakers")],
+            accessories: [...goods("t1_rail", "three-scarves"), ...goods("t1_boxes", "top-handle-bag", "crossbody")],
+        },
+    },
+    beauty: {
+        made_for_i18n: { ar: "تجميل وعناية", en: "Beauty and care" },
+        group: "beauty",
+        suits: ["beauty"],
+        pack: "beauty",
+        shop_name: "ريحانة",
+        shelves: {
+            skincare: [
+                ...four("beauty", 1, 2, 4),
+                ...goods("t3_dawn", "dawn-cleanser", "dawn-toner", "dawn-serum", "dawn-cream", "dawn-sunscreen"),
+            ],
+            makeup: [...four("beauty", 3), ...goods("t3_dawn", "dawn-balm")],
+            fragrance: four("perfume", 1, 3),
+        },
+    },
+    scheniders_signature: {
+        made_for_i18n: { ar: "عطور", en: "Perfume" },
+        group: "beauty",
+        suits: ["perfume"],
+        pack: "perfume",
+        shop_name: "عطور بابل",
+        shelves: PERFUME_SHELVES,
     },
     souq: {
         made_for_i18n: { ar: "بضاعة هواية وأنواع", en: "Many kinds of goods" },
         group: "any",
+        suits: ["electronics", "books", "other"],
         pack: "electronics",
         shop_name: "سوق الباب",
         category_photos: true,
@@ -108,53 +414,10 @@ export const LOOK_PLANS: Record<string, LookPlan> = {
             wearables: [...four("electronics", 3), ...goods("t2_volt", "volt-watch")],
         },
     },
-    beauty: {
-        made_for_i18n: { ar: "تجميل وعناية", en: "Beauty and care" },
-        group: "beauty",
-        pack: "beauty",
-        shop_name: "ريحانة",
-        shelves: {
-            skincare: [
-                ...four("beauty", 1, 2, 4),
-                ...goods("t3_dawn", "dawn-cleanser", "dawn-toner", "dawn-serum", "dawn-cream", "dawn-sunscreen"),
-            ],
-            makeup: [...four("beauty", 3), ...goods("t3_dawn", "dawn-balm")],
-            fragrance: four("perfume", 1, 3),
-        },
-    },
-    boutique: {
-        made_for_i18n: { ar: "ملابس", en: "Clothes" },
-        group: "fashion",
-        pack: "fashion",
-        shop_name: "بوتيك رند",
-        category_photos: true,
-        shelves: {
-            women: [
-                ...four("fashion", 1, 3),
-                ...goods("t1_outfit", "satin-blouse", "pleated-skirt", "wide-jeans", "satin-skirt", "cropped-jacket"),
-                ...goods("t1_rail", "dusty-rose-maxi-dress"),
-            ],
-            men: four("fashion", 2, 4),
-            new: [...goods("t1_outfit", "satin-blouse", "cropped-jacket", "suede-boots"), ...four("fashion", 3)],
-            occasion: [...four("fashion", 1), ...goods("t1_rail", "dusty-rose-maxi-dress"), ...goods("t1_outfit", "satin-skirt", "slingback-heels")],
-            everyday: [...four("fashion", 2, 4), ...goods("t1_outfit", "wide-jeans", "white-sneakers")],
-            accessories: [...goods("t1_rail", "three-scarves"), ...goods("t1_boxes", "top-handle-bag", "crossbody")],
-        },
-    },
-    menu: {
-        made_for_i18n: { ar: "أكل وحلويات", en: "Food and sweets" },
-        group: "food",
-        pack: "food",
-        shop_name: "سفرة",
-        shelves: {
-            fresh: four("food", 1),
-            pantry: four("food", 2, 3, 4),
-            drinks: four("coffee", 3, 1),
-        },
-    },
     showroom: {
         made_for_i18n: { ar: "أثاث وديكور", en: "Furniture and decor" },
         group: "home",
+        suits: ["home"],
         pack: "furniture",
         shop_name: "ركن",
         shelves: {
@@ -166,6 +429,7 @@ export const LOOK_PLANS: Record<string, LookPlan> = {
     gifts: {
         made_for_i18n: { ar: "ورد وهدايا", en: "Flowers and gifts" },
         group: "home",
+        suits: ["gifts"],
         pack: "gifts",
         shop_name: "لفّة",
         shelves: {
@@ -177,6 +441,7 @@ export const LOOK_PLANS: Record<string, LookPlan> = {
     kids: {
         made_for_i18n: { ar: "أطفال", en: "Children" },
         group: "kids",
+        suits: ["toys"],
         pack: "kids",
         shop_name: "فرفور",
         shelves: {
@@ -185,9 +450,22 @@ export const LOOK_PLANS: Record<string, LookPlan> = {
             baby: [...four("kids", 4), ...goods("t3_quilt", "quilt-rabbit", "quilt-bowls", "quilt-muslin")],
         },
     },
+    menu: {
+        made_for_i18n: { ar: "أكل وحلويات", en: "Food and sweets" },
+        group: "food",
+        suits: ["food"],
+        pack: "food",
+        shop_name: "سفرة",
+        shelves: {
+            fresh: four("food", 1),
+            pantry: four("food", 2, 3, 4),
+            drinks: four("coffee", 3, 1),
+        },
+    },
     booking: {
         made_for_i18n: { ar: "صالونات وعيادات", en: "Salons and clinics" },
         group: "booking",
+        suits: ["booking"],
         pack: "booking",
         shop_name: "صالون ليلى",
         shelves: {
@@ -208,282 +486,38 @@ export const LOOK_PLANS: Record<string, LookPlan> = {
             },
         },
     },
-    scheniders_signature: {
-        made_for_i18n: { ar: "عطور", en: "Perfume" },
-        group: "beauty",
+    scheniders_original: {
+        made_for_i18n: { ar: "عطور، وأي شغل", en: "Perfume, and any shop" },
+        group: "any",
+        suits: ["perfume", "other"],
         pack: "perfume",
-        shop_name: "عطور بابل",
+        shop_name: "عطور دجلة",
         shelves: PERFUME_SHELVES,
     },
-
-    t1_outfit: {
-        made_for_i18n: { ar: "ملابس", en: "Clothes" },
-        group: "fashion",
-        pack: "fashion",
-        shop_name: "طقم",
-        shelves: {
-            women: goods(
-                "t1_outfit",
-                "white-shirt", "ribbed-knit", "cropped-jacket", "satin-blouse", "wide-jeans", "pleated-skirt",
-                "tailored-trousers", "satin-skirt", "mary-jane", "white-sneakers", "slingback-heels", "suede-boots",
-            ),
-            new: goods("t1_outfit", "cropped-jacket", "pleated-skirt", "suede-boots", "satin-blouse"),
-            occasion: goods("t1_outfit", "satin-blouse", "satin-skirt", "slingback-heels", "mary-jane"),
-            everyday: goods("t1_outfit", "white-shirt", "wide-jeans", "white-sneakers", "ribbed-knit", "tailored-trousers"),
-        },
-    },
-    t1_boxes: {
-        made_for_i18n: { ar: "أحذية وحقائب", en: "Shoes and bags" },
-        group: "fashion",
-        pack: "fashion",
-        shop_name: "علبة",
-        shelves: {
-            women: goods("t1_boxes", "ballet-flat", "top-handle-bag", "hobo-bag", "crossbody", "tote"),
-            men: goods("t1_boxes", "loafer", "retro-runner", "chelsea-boot"),
-            new: goods("t1_boxes", "retro-runner", "hobo-bag", "ballet-flat"),
-            occasion: goods("t1_boxes", "loafer", "top-handle-bag"),
-            everyday: goods("t1_boxes", "retro-runner", "crossbody", "tote"),
-            accessories: goods("t1_boxes", "top-handle-bag", "hobo-bag", "crossbody", "tote"),
-        },
-    },
-    t1_lapis: {
-        made_for_i18n: { ar: "ذهب ومجوهرات", en: "Gold and jewellery" },
-        group: "fashion",
+    soft_light: {
+        made_for_i18n: { ar: "أي شغل", en: "Any shop" },
+        group: "any",
+        suits: ["other"],
         pack: "general",
-        shop_name: "لازورد",
+        shop_name: "ضوّه",
+        opening_photo: PACK_STARTER_PHOTOS.general.hero,
         shelves: {
-            new: goods(
-                "t1_lapis",
-                "turquoise-ring", "small-hoops", "olive-pendant", "plain-bangle", "leather-watch", "steel-watch", "pearl-drops", "lapis-signet",
-            ),
-            bestsellers: goods("t1_lapis", "turquoise-ring", "pearl-drops", "lapis-signet", "small-hoops"),
-            gifts: goods("t1_lapis", "olive-pendant", "leather-watch", "pearl-drops"),
-            essentials: goods("t1_lapis", "small-hoops", "plain-bangle", "steel-watch"),
+            new: [...four("general", 1, 2, 3, 4), ...four("gifts", 4), ...four("furniture", 4), ...four("coffee", 4)],
+            bestsellers: [...four("general", 1, 3), ...four("coffee", 4)],
+            offers: [...four("general", 1, 3), ...four("gifts", 4), ...four("coffee", 4)],
+            gifts: [...four("general", 3, 4), ...four("gifts", 4)],
+            essentials: [...four("general", 1, 2), ...four("furniture", 4)],
         },
     },
-    t1_rail: {
-        made_for_i18n: { ar: "عبايات وفساتين", en: "Abayas and dresses" },
-        group: "fashion",
-        pack: "fashion",
-        shop_name: "تعليقة",
-        shelves: {
-            women: goods(
-                "t1_rail",
-                "black-crepe-abaya", "olive-linen-open-abaya", "plum-embroidered-abaya", "belted-sand-abaya",
-                "navy-kimono-abaya", "dusty-rose-maxi-dress", "charcoal-coat-abaya", "three-scarves",
-            ),
-            new: goods("t1_rail", "belted-sand-abaya", "olive-linen-open-abaya", "dusty-rose-maxi-dress"),
-            occasion: goods("t1_rail", "plum-embroidered-abaya", "charcoal-coat-abaya", "dusty-rose-maxi-dress"),
-            everyday: goods("t1_rail", "black-crepe-abaya", "navy-kimono-abaya", "olive-linen-open-abaya"),
-            accessories: goods("t1_rail", "three-scarves"),
-        },
-    },
-    t1_track: {
-        made_for_i18n: { ar: "ملابس وأحذية رياضة", en: "Sports wear" },
-        group: "fashion",
-        pack: "general",
-        shop_name: "مضمار",
-        shelves: {
-            new: goods(
-                "t1_track",
-                "track-running-shoe", "track-running-shirt", "track-football-boot", "track-jacket",
-                "track-shorts", "track-light-runner", "track-joggers", "track-duffel",
-            ),
-            bestsellers: goods("t1_track", "track-running-shoe", "track-light-runner", "track-running-shirt", "track-joggers"),
-            gifts: goods("t1_track", "track-duffel", "track-jacket"),
-            essentials: goods("t1_track", "track-running-shirt", "track-shorts", "track-joggers", "track-jacket"),
-        },
-    },
-
-    t2_volt: {
-        made_for_i18n: { ar: "موبايلات وأجهزة", en: "Phones and gadgets" },
-        group: "devices",
+    one_product: {
+        made_for_i18n: { ar: "منتج واحد", en: "One product" },
+        group: "any",
+        suits: ["other"],
         pack: "electronics",
-        shop_name: "فولت",
+        shop_name: "نغم",
         shelves: {
-            phones: goods("t2_volt", "volt-phone", "volt-tablet"),
-            audio: goods("t2_volt", "volt-headphones", "volt-earbuds", "volt-speaker"),
-            accessories: goods("t2_volt", "volt-powerbank", "volt-charger"),
-            wearables: goods("t2_volt", "volt-watch"),
-        },
-    },
-    t2_nightdesk: {
-        made_for_i18n: { ar: "كيمنك وحاسبات", en: "Gaming and PCs" },
-        group: "devices",
-        pack: "electronics",
-        shop_name: "ليل",
-        shelves: {
-            "gaming-pcs": goods("t2_nightdesk", "desk-tower"),
-            monitors: goods("t2_nightdesk", "desk-monitor"),
-            keyboards: goods("t2_nightdesk", "desk-keyboard"),
-            mice: goods("t2_nightdesk", "desk-mouse"),
-            headsets: goods("t2_nightdesk", "desk-headset", "desk-mic"),
-            chairs: goods("t2_nightdesk", "desk-chair"),
-            controllers: goods("t2_nightdesk", "desk-controller"),
-        },
-    },
-    t2_enamel: {
-        made_for_i18n: { ar: "أجهزة منزلية", en: "Home appliances" },
-        group: "devices",
-        pack: "general",
-        shop_name: "مينا",
-        shelves: {
-            fridges: goods("t2_enamel", "home-fridge"),
-            washers: goods("t2_enamel", "home-washer"),
-            cookers: goods("t2_enamel", "home-cooker", "home-microwave"),
-            kitchen: goods("t2_enamel", "home-mixer", "home-kettle", "home-microwave", "home-toaster", "home-blender"),
-            cleaning: [...goods("t2_enamel", "home-washer"), ...goods("t2_livery", "road-vacuum")],
-            cooling: goods("t2_enamel", "home-fridge"),
-        },
-    },
-    t2_livery: {
-        made_for_i18n: { ar: "ملحقات سيارات", en: "Car accessories" },
-        group: "devices",
-        pack: "general",
-        shop_name: "طريق",
-        shelves: {
-            travel: goods("t2_livery", "road-roofbox"),
-            cameras: goods("t2_livery", "road-dashcam"),
-            mats: goods("t2_livery", "road-mats"),
-            lights: goods("t2_livery", "road-bulbs"),
-            "phone-holders": goods("t2_livery", "road-holder"),
-            tyres: goods("t2_livery", "road-inflator"),
-            cleaning: goods("t2_livery", "road-wash", "road-vacuum"),
-        },
-    },
-    t2_workshop: {
-        made_for_i18n: { ar: "عدّة وتصليح", en: "Tools and repair" },
-        group: "devices",
-        pack: "general",
-        shop_name: "ورشة",
-        shelves: {
-            "power-tools": goods("t2_workshop", "shop-drill", "shop-saw"),
-            cutting: goods("t2_workshop", "shop-saw", "shop-pliers"),
-            "hand-tools": goods("t2_workshop", "shop-screwdrivers", "shop-pliers", "shop-hammer", "shop-spanners"),
-            measuring: goods("t2_workshop", "shop-tape", "shop-toolbox"),
-        },
-    },
-
-    t3_dawn: {
-        made_for_i18n: { ar: "عناية بالبشرة", en: "Skin care" },
-        group: "beauty",
-        pack: "beauty",
-        shop_name: "فجر",
-        shelves: {
-            skincare: goods("t3_dawn", "dawn-cleanser", "dawn-toner", "dawn-serum", "dawn-sunscreen", "dawn-cream"),
-            makeup: goods("t3_dawn", "dawn-balm"),
-        },
-    },
-    t3_gallery: {
-        made_for_i18n: { ar: "عطور", en: "Perfume" },
-        group: "beauty",
-        pack: "perfume",
-        shop_name: "رواق",
-        shelves: {
-            picked: goods("t3_gallery", "gallery-wine", "gallery-petrol", "gallery-saffron", "gallery-ink", "gallery-rose", "gallery-stone", "gallery-box"),
-            topsellers: goods("t3_gallery", "gallery-wine", "gallery-saffron"),
-            work: goods("t3_gallery", "gallery-petrol", "gallery-stone"),
-            outings: goods("t3_gallery", "gallery-rose", "gallery-petrol"),
-            occasions: goods("t3_gallery", "gallery-ink", "gallery-box"),
-        },
-    },
-    t3_shelf: {
-        made_for_i18n: { ar: "صيدلية", en: "Pharmacy" },
-        group: "beauty",
-        pack: "general",
-        shop_name: "كبسولة",
-        shelves: {
-            essentials: goods("t3_shelf", "shelf-vitamins", "shelf-fizz", "shelf-kit", "shelf-thermometer", "shelf-carton", "shelf-teeth"),
-            bestsellers: goods("t3_shelf", "shelf-vitamins", "shelf-lotion", "shelf-pressure"),
-            new: goods("t3_shelf", "shelf-pressure", "shelf-lotion", "shelf-fizz"),
-        },
-    },
-    t3_quilt: {
-        made_for_i18n: { ar: "رضّع وأمهات", en: "Babies and mothers" },
-        group: "kids",
-        pack: "kids",
-        shop_name: "لحاف",
-        shelves: {
-            baby: goods("t3_quilt", "quilt-bottle", "quilt-bowls", "quilt-muslin", "quilt-bath", "quilt-bag", "quilt-bodysuit"),
-            "clothes-shoes": goods("t3_quilt", "quilt-bodysuit", "quilt-shoes"),
-            toys: goods("t3_quilt", "quilt-rabbit"),
-        },
-    },
-    t3_blocks: {
-        made_for_i18n: { ar: "ألعاب", en: "Toys" },
-        group: "kids",
-        pack: "kids",
-        shop_name: "مكعبات",
-        shelves: {
-            toys: goods("t3_blocks", "blocks-dino", "blocks-car", "blocks-rings", "blocks-rocket", "blocks-train", "blocks-robot", "blocks-xylophone", "blocks-whale"),
-            baby: goods("t3_blocks", "blocks-rings", "blocks-dino", "blocks-xylophone"),
-        },
-    },
-
-    t4_dar: {
-        made_for_i18n: { ar: "أثاث وبيت", en: "Furniture and home" },
-        group: "home",
-        pack: "furniture",
-        shop_name: "دار",
-        shelves: {
-            "living-room": goods("t4_dar", "dar-armchair", "dar-coffee-table", "dar-floor-lamp", "dar-pendant"),
-            bedroom: goods("t4_dar", "dar-bed", "dar-table-lamp"),
-            dining: goods("t4_dar", "dar-dining-table", "dar-chair", "dar-pendant"),
-            decor: goods("t4_dar", "dar-pendant", "dar-table-lamp", "dar-floor-lamp"),
-        },
-    },
-    t4_siniya: {
-        made_for_i18n: { ar: "حلويات ومعجنات", en: "Sweets and pastry" },
-        group: "food",
-        pack: "food",
-        shop_name: "صينية",
-        shelves: {
-            sweets: goods(
-                "t4_siniya",
-                "siniya-baklava", "siniya-kunafa", "siniya-mann", "siniya-maamoul",
-                "siniya-turkish-delight", "siniya-stuffed-dates", "siniya-kleicha", "siniya-luqaimat",
-            ),
-            fresh: goods("t4_siniya", "siniya-kunafa", "siniya-luqaimat"),
-            snacks: goods("t4_siniya", "siniya-kleicha", "siniya-maamoul", "siniya-stuffed-dates"),
-        },
-    },
-    t4_sella: {
-        made_for_i18n: { ar: "بقالة ومسواك", en: "Grocery" },
-        group: "food",
-        pack: "food",
-        shop_name: "سلة",
-        shelves: {
-            fresh: goods(
-                "t4_sella",
-                "sella-oranges", "sella-tomatoes", "sella-cucumbers", "sella-lemons", "sella-herbs",
-                "sella-eggs", "sella-cheese", "sella-yoghurt",
-            ),
-            pantry: goods("t4_sella", "sella-rice", "sella-oil", "sella-lentils", "sella-samoon", "sella-flatbread"),
-            drinks: goods("t4_sella", "sella-milk", "sella-tea"),
-            snacks: goods("t4_sella", "sella-kaak"),
-        },
-    },
-    t4_warda: {
-        made_for_i18n: { ar: "ورد وهدايا", en: "Flowers and gifts" },
-        group: "home",
-        pack: "gifts",
-        shop_name: "وردة",
-        shelves: {
-            bouquets: goods("t4_warda", "warda-roses", "warda-tulips", "warda-delphinium", "warda-sunflowers", "warda-orchid"),
-            "gift-boxes": goods("t4_warda", "warda-hat-box", "warda-basket"),
-            extras: goods("t4_warda", "warda-candle"),
-        },
-    },
-    t4_daftar: {
-        made_for_i18n: { ar: "كتب وقرطاسية", en: "Books and stationery" },
-        group: "home",
-        pack: "general",
-        shop_name: "دفتر",
-        shelves: {
-            new: goods("t4_daftar", "daftar-moon-book", "daftar-palm-book", "daftar-pen", "daftar-bookmarks"),
-            bestsellers: goods("t4_daftar", "daftar-pocket-books", "daftar-pencils", "daftar-moon-book"),
-            gifts: goods("t4_daftar", "daftar-embroidery", "daftar-pencil-roll", "daftar-pen", "daftar-bookmarks"),
-            essentials: goods("t4_daftar", "daftar-pencils", "daftar-pocket-books", "daftar-palm-book"),
+            audio: four("electronics", 1),
+            accessories: four("electronics", 4, 2),
         },
     },
 };

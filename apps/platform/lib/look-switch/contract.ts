@@ -5,10 +5,7 @@ import { z } from "zod";
 import type { I18nString, PageId } from "@scheniders/shared";
 import type { BusinessTypeId } from "@/lib/business-types";
 import type { LookStatus } from "./change";
-
-/** How a customer orders: from the product's own page, through the cart, or by
- *  booking a time. */
-export type OrderingWay = "product" | "cart" | "booking";
+import type { OrderingWay } from "./ordering";
 
 /** GET /api/store-looks: the shop as the page opens. */
 export interface ShopLooksReply {

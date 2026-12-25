@@ -32,6 +32,7 @@ import { SpeedInsights } from "@vercel/speed-insights/next";
 import { WebAnalytics } from "@/components/analytics/web-analytics";
 import { BOOT_SCRIPT } from "@/lib/boot/script";
 import { NAV_ACCENT_SCRIPT } from "@/lib/nav-accent";
+import { SIDEBAR_SCRIPT } from "@/lib/sidebar-state";
 
 export const metadata: Metadata = {
   title: "نظام فيرمي المتطور لإدارة الطلبات",
@@ -87,8 +88,8 @@ export default function RootLayout({
             `async type="module"` runs it at once: a plain inline script waits
             for the stylesheets above it, over a second on a slow link. */}
         <script async type="module" dangerouslySetInnerHTML={{ __html: BOOT_SCRIPT }} />
-        {/* A saved Neon sidebar accent lands on <html> before the first paint. */}
-        <script dangerouslySetInnerHTML={{ __html: NAV_ACCENT_SCRIPT }} />
+        {/* The sidebar's saved accent and width land on <html> before the first paint. */}
+        <script dangerouslySetInnerHTML={{ __html: NAV_ACCENT_SCRIPT + SIDEBAR_SCRIPT }} />
         {/* Preconnect to the Supabase origin so DNS + TLS overlap with JS parse
             on cold loads — the first request (auth/orders/metrics) fires immediately. */}
         <link rel="preconnect" href={supabaseOrigin} crossOrigin="anonymous" />

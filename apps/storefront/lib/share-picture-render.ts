@@ -48,7 +48,8 @@ export async function lightJpeg(source: Uint8Array): Promise<Buffer> {
   return out;
 }
 
-async function readUpload(url: string): Promise<Uint8Array> {
+/** The bytes of an upload `storagePictureUrl` passed; throws when it is no photo. */
+export async function readUpload(url: string): Promise<Uint8Array> {
   const res = await fetch(url, {
     cache: "no-store",
     redirect: "error",
@@ -70,6 +71,21 @@ export function sharePictureNotFound(): NextResponse {
   return new NextResponse(null, { status: 404, headers: { "Cache-Control": "no-store" } });
 }
 
+/** A finished share picture. Its address changes with it, so the answer never
+ *  does. The merchant's draft view is theirs alone and never shared. */
+export function jpegResponse(jpeg: Buffer, opts: { draftView: boolean }): NextResponse {
+  return new NextResponse(new Uint8Array(jpeg), {
+    headers: {
+      "Content-Type": "image/jpeg",
+      "Content-Length": String(jpeg.length),
+      "Cache-Control": opts.draftView
+        ? "private, no-store"
+        : "public, max-age=2592000, s-maxage=2592000, immutable",
+      "X-Content-Type-Options": "nosniff",
+    },
+  });
+}
+
 /**
  * The answer for one share picture. When the upload cannot be made lighter
  * (storage is slow, the file is damaged or not a photo) the reader is sent to
@@ -84,18 +100,7 @@ export async function sharePictureResponse(
   if (!url) return sharePictureNotFound();
   try {
     const jpeg = await lightJpeg(await readUpload(url));
-    return new NextResponse(new Uint8Array(jpeg), {
-      headers: {
-        "Content-Type": "image/jpeg",
-        "Content-Length": String(jpeg.length),
-        // The address changes with the picture, so the answer never does. The
-        // merchant's draft view is theirs alone and never shared.
-        "Cache-Control": opts.draftView
-          ? "private, no-store"
-          : "public, max-age=2592000, s-maxage=2592000, immutable",
-        "X-Content-Type-Options": "nosniff",
-      },
-    });
+    return jpegResponse(jpeg, opts);
   } catch (error) {
     console.error("[share-picture] sending the upload as it is:", error);
     return NextResponse.redirect(url, { status: 302, headers: { "Cache-Control": "no-store" } });

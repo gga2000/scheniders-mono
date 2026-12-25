@@ -43,7 +43,7 @@ const LONG_FROM = 2600;
 const LONG_TO = 3600;
 const px = (css) => Math.round((css * PICTURE_WIDTH) / PHONE.width);
 
-const EVERY_LOOK = JSON.parse(readFileSync(join(STORE, "lib/look-shops/shops/index.json"), "utf8"));
+const EVERY_LOOK = Object.keys(JSON.parse(readFileSync(join(STORE, "lib/look-shops/shops/index.json"), "utf8")));
 const asked = process.argv.slice(2);
 const unknown = asked.filter((id) => !EVERY_LOOK.includes(id));
 if (unknown.length > 0) {
@@ -183,7 +183,9 @@ async function takePictures(browser, port, look) {
         page.on("pageerror", (error) => problems.add(error.message));
         page.on("response", (res) => res.status() >= 400 && !res.url().includes("/_vercel/") && problems.add(`${res.status()} ${res.url()}`));
         await page.goto(`http://preview-${look.replaceAll("_", "-")}.localhost:${port}/`, { waitUntil: "load", timeout: 120_000 });
-        await page.addStyleTag({ content: "nextjs-portal,[data-look-shop-bar]{display:none!important}" });
+        // The line over a preview shop is not part of the look.
+        await page.locator("[data-look-strip]").waitFor({ state: "attached" });
+        await page.addStyleTag({ content: "nextjs-portal,[data-look-strip]{display:none!important}" });
         const { height, starts } = await page.evaluate(walkDown, { step: PHONE.height / 2, from: LONG_FROM, to: LONG_TO });
         // Screen by screen: a part that is pinned, opens or turns while the
         // shopper scrolls only looks like itself where they would see it.

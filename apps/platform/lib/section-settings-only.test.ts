@@ -1,7 +1,8 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import ts from "typescript";
 import { describe, expect, it } from "vitest";
-import sectionSettingsOnly from "../build-loaders/section-settings-only.js";
+import sectionSettingsOnly from "../build-loaders/section-settings-only.mjs";
 
 const REPO = join(__dirname, "../../..");
 const read = (dir: string) =>
@@ -9,18 +10,52 @@ const read = (dir: string) =>
         .filter((file) => /\.tsx?$/.test(file) && !/\.test\.|node_modules|\.next/.test(file))
         .map((file) => ({ file, source: readFileSync(join(REPO, dir, file), "utf8") }));
 
+/** The names a set of files uses and nobody declares: TypeScript's "Cannot find name". */
+function missingNames(sources: Map<string, string>): string[] {
+    const program = ts.createProgram([...sources.keys()], { noResolve: true, noLib: true, jsx: ts.JsxEmit.Preserve, target: ts.ScriptTarget.ESNext }, {
+        getSourceFile: (name, target) => ts.createSourceFile(name, sources.get(name)!, target, false, ts.ScriptKind.TSX),
+        getDefaultLibFileName: () => "",
+        writeFile: () => {},
+        getCurrentDirectory: () => "/",
+        getCanonicalFileName: (name) => name,
+        useCaseSensitiveFileNames: () => true,
+        getNewLine: () => "\n",
+        fileExists: (name) => sources.has(name),
+        readFile: (name) => sources.get(name),
+    });
+    return [...sources.keys()].flatMap((name) =>
+        program
+            .getSemanticDiagnostics(program.getSourceFile(name))
+            .map((d) => ts.flattenDiagnosticMessageText(d.messageText, " "))
+            .filter((text) => /^(Cannot find name|No value exists in scope)/.test(text))
+            .map((text) => `${name}: ${text}`),
+    );
+}
+
 describe("section-settings-only loader", () => {
     const sections = read("packages/sections/src").filter(({ file, source }) => file.endsWith(".tsx") && /^registerSection\(/m.test(source));
 
-    it("takes the drawing out of every section, and nothing else", () => {
+    it("takes the drawing out of every section, with the parts only the drawing used", () => {
         expect(sections.length).toBeGreaterThan(100);
         for (const { file, source } of sections) {
             const before = source.split("\n");
             const after = sectionSettingsOnly(source).split("\n");
-            const changed = before.filter((line, i) => line !== after[i]);
             expect(after.length, file).toBe(before.length);
-            expect(changed, file).toEqual([expect.stringMatching(/^ {2}render: /)]);
+            const rewritten = after.filter((line, i) => !before[i].endsWith(line));
+            expect(rewritten, file).toEqual([expect.stringMatching(/^ {2}render: /)]);
+            // What reaches React or draws a look would come back to the store editor's download.
+            const imported = [...after.join("\n").matchAll(/^import (?!type )[\s\S]*? from "([^"]+)";/gm)].map((m) => m[1]);
+            expect(imported.filter((path) => /^(react|next)\b|\.(lazy|client)$|\/looks$/.test(path)), file).toEqual([]);
         }
+    });
+
+    it("never takes out a name the settings still use", () => {
+        const named = (edit: (source: string) => string) => new Map(sections.map(({ file, source }) => [`/${file}`, edit(source)]));
+        // The language's own names are unknown to this small check in both; `Error` is the stand-in's.
+        const before = new Set(missingNames(named((source) => `${source}\nnew Error();`)));
+        expect(missingNames(named(sectionSettingsOnly)).filter((line) => !before.has(line))).toEqual([]);
+        // The check itself works: a name taken out by hand is reported.
+        expect(missingNames(new Map([["/x.tsx", "const a = b;\n"]]))).toEqual(["/x.tsx: Cannot find name 'b'."]);
     });
 
     it("leaves a file that registers no section alone", () => {

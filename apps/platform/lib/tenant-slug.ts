@@ -34,6 +34,18 @@ export function normalizeSlug(raw: string): string {
     return raw.trim().toLowerCase();
 }
 
+/**
+ * An address as it is typed: Arabic spelled in Latin letters, an Instagram
+ * handle (@zainab.boutique) without its @ and dots, spaces as dashes. The
+ * dash at the end stays, so the next word can be typed after it.
+ */
+export function slugAsTyped(raw: string): string {
+    return transliterateArabic(raw.trimStart().toLowerCase())
+        .replace(/[\s._-]+/g, "-")
+        .replace(/[^a-z0-9-]/g, "")
+        .replace(/^-/, "");
+}
+
 /** Reserved platform subdomains, the preview shops' addresses (preview-…), a
  *  shop's own in a look being tried on (try-…), and anything posing as the
  *  platform's name. */
@@ -73,6 +85,14 @@ const AR_TO_LATIN: Record<string, string> = {
     "ۆ": "o", "ێ": "e",
 };
 
+/** Words shops put in their names, which letter by letter nobody can read aloud. */
+const SHOP_WORDS: Record<string, string> = {
+    "متجر": "store", "محل": "shop", "عطور": "perfume", "بوتيك": "boutique", "ملابس": "fashion", "ازياء": "fashion", "أزياء": "fashion",
+    "مكياج": "makeup", "اطفال": "kids", "أطفال": "kids", "احذية": "shoes", "أحذية": "shoes", "بغداد": "baghdad", "العراق": "iraq",
+};
+const spellShopWords = (name: string): string =>
+    name.split(/\s+/).map((word) => SHOP_WORDS[word] ?? word).join(" ");
+
 function transliterateArabic(input: string): string {
     let out = "";
     for (const ch of input) {
@@ -111,7 +131,7 @@ const SLUG_MAX = 30;
  * merchant can change it; the server checks it is free.
  */
 export function suggestSlug(name: string): string {
-    const base = transliterateArabic(name)
+    const base = transliterateArabic(spellShopWords(name))
         .toLowerCase()
         .trim()
         .replace(/\s+/g, "-")

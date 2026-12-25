@@ -1,7 +1,7 @@
 /// <reference types="vitest/globals" />
 
 import { describe, it, expect } from "vitest";
-import { isValidSlug, normalizeSlug, slugRejection, suggestSlug } from "./tenant-slug";
+import { isValidSlug, normalizeSlug, slugAsTyped, slugRejection, suggestSlug } from "./tenant-slug";
 
 describe("isValidSlug (handle claim, UX2-13)", () => {
     it("accepts readable handles", () => {
@@ -50,9 +50,18 @@ describe("platform-looking addresses (B11)", () => {
     });
 });
 
+describe("slugAsTyped: what the owner types in the link box", () => {
+    it("takes an Instagram handle, Arabic and spaces", () => {
+        expect(slugAsTyped("@zainab.boutique")).toBe("zainab-boutique");
+        expect(slugAsTyped("Noor Beauty")).toBe("noor-beauty");
+        expect(slugAsTyped("نور")).toBe("nwr");
+        expect(slugAsTyped("noor ")).toBe("noor-"); // the next word follows
+    });
+});
+
 describe("suggestSlug: the address offered at signup (B11)", () => {
     it("spells an Arabic store name in Latin letters", () => {
-        expect(suggestSlug("متجر زهراء")).toBe("mtjr-zhra");
+        expect(suggestSlug("متجر زهراء")).toBe("store-zhra");
         expect(suggestSlug("Noor Beauty")).toBe("noor-beauty");
     });
 

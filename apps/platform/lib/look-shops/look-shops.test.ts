@@ -1,17 +1,19 @@
 /// <reference types="vitest/globals" />
 
 // Every look has a preview shop, and the file the storefront serves for it
-// is the look as it is today. After changing a look or its plan, write the
-// files again: pnpm exec vitest run apps/platform/lib/look-shops -u
+// is the look as it is today; so is the line it has in the wall's own list.
+// After changing a look or its plan, write the files again:
+// pnpm exec vitest run apps/platform/lib/look-shops -u
 
 import { describe, expect, it } from "vitest";
 import { bookingSettings, exampleProductsFor, lookExamplesFor, EXAMPLE_PRODUCT_KINDS } from "@scheniders/shared";
 import type { LookShopFile } from "@scheniders/shared/look-shop";
+import { BUSINESS_TYPE_IDS } from "@/lib/business-types";
 import { STORE_TEMPLATES } from "@/lib/store-templates";
 import { resolveContentPack } from "@/lib/store-templates/content-packs";
 import { packForTemplate } from "@/lib/store-templates";
-import { buildLookShopFile } from "./build";
-import { LOOK_GROUPS, LOOK_PLANS } from "./plans";
+import { buildLookShopFile, listLooks } from "./build";
+import { LOOK_PLANS } from "./plans";
 
 const SHOPS = "../../../storefront/lib/look-shops/shops";
 const written = (value: unknown) => `${JSON.stringify(value, null, 1)}\n`;
@@ -39,6 +41,15 @@ it("the storefront's list of preview shops is the list of looks, by name", async
     await expect(written(Object.fromEntries(names))).toMatchFileSnapshot(`${SHOPS}/index.json`);
 });
 
+it("the wall's list is the looks as they are today, group by group", async () => {
+    await expect(written(listLooks())).toMatchFileSnapshot("./looks.json");
+});
+
+it("every kind of shop has a look that suits it", () => {
+    const suited = new Set(Object.values(LOOK_PLANS).flatMap((plan) => plan.suits));
+    expect(BUSINESS_TYPE_IDS.filter((id) => !suited.has(id))).toEqual([]);
+});
+
 describe.each(Object.entries(LOOK_PLANS))("%s", (lookId, plan) => {
     const file = buildLookShopFile(lookId, plan);
 
@@ -48,10 +59,6 @@ describe.each(Object.entries(LOOK_PLANS))("%s", (lookId, plan) => {
 
     it("is written the same way every time", () => {
         expect(written(buildLookShopFile(lookId, plan))).toBe(written(file));
-    });
-
-    it("stands in one of the wall's groups", () => {
-        expect(LOOK_GROUPS).toContain(plan.group);
     });
 
     it("fills every shelf, with goods that exist", () => {

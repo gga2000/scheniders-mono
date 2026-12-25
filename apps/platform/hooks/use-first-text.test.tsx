@@ -12,7 +12,7 @@ import { HomeLoading } from "@/components/dashboard/home-loading";
 import { PAINT_FIRST_GLOBAL } from "@/lib/boot/first-text";
 import { BOOT_SCRIPT } from "@/lib/boot/script";
 
-const HOME = { path: "/dashboard", page: <HomeLoading />, field: "value", first: [{ label: "زوار المتجر", value: "1,240" }, { label: "طلبات", value: "31" }] };
+const HOME = { path: "/dashboard", page: <HomeLoading />, field: "value", first: [{ look: "none", title: "", note: "" }, { label: "زوار المتجر", period: "اليوم", value: "1,240" }, { label: "طلبات", period: "اليوم", value: "31" }] };
 const CUSTOMERS = { path: "/customers", page: <CustomersLoading />, field: "phone", first: [{ name: "زينب", phone: "0770 000 0001" }] };
 
 /** Run the head script on `path` with the first load answering `first`; resolves once the answer is in. */
@@ -39,7 +39,7 @@ afterEach(() => {
 });
 
 describe.each([HOME, CUSTOMERS])("the first text on $path", ({ path, page, field, first }) => {
-    const values = first.map((row) => (row as Record<string, string>)[field]);
+    const values = first.map((row) => (row as Record<string, string>)[field]).filter(Boolean);
 
     it("is written into the outlines and stays when React takes the page over", async () => {
         const box = document.createElement("div");
@@ -89,5 +89,24 @@ describe("the first customers", () => {
         arrange();
         await open(path, CUSTOMERS.first);
         expect(filled()).toBe(0);
+    });
+});
+
+describe("Home's goal box", () => {
+    const ask = { look: "ask", title: "شكد هدفك باليوم؟", note: "", pick0: "5", name0: "عادي" };
+    const look = () => document.querySelector("[data-first=home]")?.getAttribute("data-filled");
+
+    it("takes the look the server names", async () => {
+        document.body.innerHTML = renderToString(HOME.page);
+        await open(HOME.path, [ask]);
+        expect(look()).toBe("ask");
+        expect(lines("pick0")).toEqual(["5"]);
+    });
+
+    it("stays away once this shop's question was closed on this device", async () => {
+        document.body.innerHTML = renderToString(HOME.page);
+        localStorage.setItem("fermiGoalAskClosed", "t-9,t-1");
+        await open(HOME.path, [ask]);
+        expect(look()).toBe("none");
     });
 });

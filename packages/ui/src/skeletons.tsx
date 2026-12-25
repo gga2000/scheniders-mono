@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "@scheniders/shared";
-import type { CSSProperties, ReactNode } from "react";
+import { CSSProperties } from "react";
 
 interface SkeletonProps {
     className?: string;
@@ -179,7 +179,7 @@ export function CustomerProfileSkeleton() {
 }
 
 // Page loading skeleton
-export function PageSkeleton({ stats = <StatCardsSkeleton /> }: { stats?: ReactNode }) {
+export function PageSkeleton() {
     return (
         <div className="p-6 space-y-6">
             {/* Header */}
@@ -195,7 +195,7 @@ export function PageSkeleton({ stats = <StatCardsSkeleton /> }: { stats?: ReactN
             </div>
 
             {/* Stats */}
-            {stats}
+            <StatCardsSkeleton />
 
             {/* Content */}
             <div className="grid lg:grid-cols-2 gap-6">

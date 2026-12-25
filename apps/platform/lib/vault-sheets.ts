@@ -7,6 +7,11 @@ interface SheetRows {
     products: Tables<"products">;
     customers: Tables<"customer_metadata">;
     categories: Tables<"categories">;
+    product_options: Tables<"product_options">;
+    product_variants: Tables<"product_variants">;
+    product_images: Tables<"product_images">;
+    product_categories: Tables<"product_categories">;
+    product_attribute_values: Tables<"product_attribute_values">;
 }
 
 export type SheetTable = keyof SheetRows;
@@ -33,6 +38,11 @@ const JSON_CELL_COLUMNS: { [Table in SheetTable]: Record<ObjectColumn<SheetRows[
     },
     customers: { ai_summary: true },
     categories: { page_config: true, page_config_draft: true },
+    product_options: { values: true, values_metadata: true },
+    product_variants: { dimensions_json: true, option_values: true },
+    product_images: {},
+    product_categories: {},
+    product_attribute_values: { value: true },
 };
 
 /** What an empty cell means for a column the store insists on having a value for. */

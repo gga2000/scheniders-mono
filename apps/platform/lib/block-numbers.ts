@@ -34,6 +34,16 @@ export interface PageReading {
     orderChanged: boolean;
 }
 
+/** A bar or window that floats over the page. It is on the screen wherever
+ *  the shopper is, so reaching it says nothing and the store never counts it
+ *  (RenderSection marks it, blocks-beacon leaves it out). */
+export function floats(section: SectionInstance): boolean {
+    const entry = getManifestEntry(section.type);
+    if (!entry?.stickyWrapper) return entry?.overlay === true;
+    const props = entry.schema.safeParse(section.base);
+    return props.success && entry.stickyWrapper(props.data);
+}
+
 const percent = (part: number, whole: number): number =>
     whole > 0 ? Math.min(100, Math.round((part / whole) * 100)) : 0;
 

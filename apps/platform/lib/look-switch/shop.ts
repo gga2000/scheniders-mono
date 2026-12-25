@@ -21,7 +21,6 @@ import { DEFAULT_PACK_ID } from "@/lib/store-templates/content-packs";
 import { buildStorefrontUrl } from "@/lib/storefront-url";
 import { FALLBACK_INDUSTRIES } from "@/lib/wizard-industry-types";
 import type { LookChange, ShopCopies, ShopLooks } from "./change";
-import type { OrderingWay } from "./contract";
 import type { ShopFacts } from "./switch-look";
 
 type Db = SupabaseClient<Database>;
@@ -135,13 +134,6 @@ export async function readProductPath(db: Db, tenantId: string): Promise<string 
         .maybeSingle();
     if (error) throw new Error(`Store looks: product read failed: ${error.message}`);
     return data ? `/products/${encodeURIComponent(data.slug || data.id)}` : null;
-}
-
-/** How customers order in a store: what its product page holds. */
-export function orderingOf(config: StoreConfigV2 | null): OrderingWay {
-    const parts = config?.pages.find((p) => p.page_id === "product")?.sections.filter((s) => s.enabled) ?? [];
-    if (parts.some((s) => s.type === "pdp_direct_order")) return "product";
-    return parts.some((s) => s.type === "booking_service") ? "booking" : "cart";
 }
 
 /** How long the link opens the shop for the browser that has it. */

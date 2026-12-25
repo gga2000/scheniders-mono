@@ -3,7 +3,8 @@ import { requireRequestCaller } from "@/lib/auth/require-request-caller";
 import { withFailureReport } from "@/lib/job-monitor";
 import { lookStatus, shownCopy } from "@/lib/look-switch/change";
 import type { ShopLooksReply } from "@/lib/look-switch/contract";
-import { orderingOf, readFreeLook, readProductPath, readShop } from "@/lib/look-switch/shop";
+import { orderingOf } from "@/lib/look-switch/ordering";
+import { readFreeLook, readProductPath, readShop } from "@/lib/look-switch/shop";
 import { createTypedSupabaseServiceClient } from "@/lib/supabase-server";
 
 export const dynamic = "force-dynamic";

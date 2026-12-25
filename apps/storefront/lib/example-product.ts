@@ -56,6 +56,38 @@ function exampleOptions(e: LookExample, locale: LocaleCode): Pick<Product, "opti
   };
 }
 
+/** The notes field as the perfume pack gives it to a shop. */
+const NOTE_GROUPS = [
+  { key: "top", label_i18n: { ar: "المقدمة", en: "Top" } },
+  { key: "heart", label_i18n: { ar: "القلب", en: "Heart" } },
+  { key: "base", label_i18n: { ar: "القاعدة", en: "Base" } },
+];
+
+/** A perfume's example carries its notes the way a shop fills them in. */
+function exampleNotes(e: LookExample, locale: LocaleCode): Pick<Product, "attributes"> {
+  const notes = e.notes;
+  if (!notes) return {};
+  return {
+    attributes: [
+      {
+        kind: "group_list",
+        def: {
+          id: `${EXAMPLE_PRODUCT_ID_PREFIX}notes`,
+          key: "notes",
+          kind: "group_list",
+          name_i18n: { ar: "المكوّنات", en: "Notes" },
+          group_keys: NOTE_GROUPS,
+          is_filterable: false,
+          is_comparable: false,
+          display_order: 6,
+          category_ids: null,
+        },
+        value: Object.fromEntries(NOTE_GROUPS.map((g, i) => [g.key, (notes[i] ?? []).map((n) => pick(n, locale))])),
+      },
+    ],
+  };
+}
+
 export function exampleProduct(
   e: LookExample,
   tenantId: string,
@@ -75,6 +107,7 @@ export function exampleProduct(
     image_url: e.image_url,
     gallery_urls: e.gallery_urls ?? [],
     ...exampleOptions(e, locale),
+    ...exampleNotes(e, locale),
     ...(e.ages ? { age_min_years: e.ages[0], age_max_years: e.ages[1] } : {}),
     ...(e.size_cm ? { dimensions: e.size_cm } : {}),
     feature_cards: e.features.map((f) => ({

@@ -1,0 +1,58 @@
+// =====================================================================
+// The looks on the wall
+// =====================================================================
+// What the wall of looks needs to know of each look, in the order it shows
+// them. The looks themselves are every page of every store, far too much for
+// a browser, so the wall reads a short list that look-shops.test.ts writes
+// from them (looks.json) and the colours scripts/look-pictures.mjs found in
+// their pictures (grounds.json).
+// =====================================================================
+
+import type { I18nString } from "@scheniders/shared";
+import type { BusinessTypeId } from "@/lib/business-types";
+import type { OrderingWay } from "@/lib/look-switch/ordering";
+import grounds from "./grounds.json";
+import looks from "./looks.json";
+import type { LookGroup } from "./plans";
+
+/** A look as looks.json has it. */
+export interface ListedLook {
+    id: string;
+    name_i18n: I18nString;
+    /** The kind of shop it was drawn for, in two or three words. */
+    made_for_i18n: I18nString;
+    description_i18n: I18nString;
+    group: LookGroup;
+    suits: BusinessTypeId[];
+    orders: OrderingWay;
+    /** The path of a product in its preview shop. */
+    product_path: string;
+}
+
+export interface WallLook extends ListedLook {
+    /** The colour most of its first screen has: it holds the picture's place
+     *  and stands behind the look when it is opened. */
+    ground: string;
+    /** Its home page's first screen, on a phone. */
+    picture: string;
+    /** The same picture, further down the page. */
+    long_picture: string;
+}
+
+const GROUNDS: Readonly<Record<string, string>> = grounds;
+
+export const WALL_LOOKS: readonly WallLook[] = (looks as ListedLook[]).map((look) => ({
+    ...look,
+    ground: GROUNDS[look.id] ?? "#f5efe4",
+    picture: `/looks/${look.id}-top.webp`,
+    long_picture: `/looks/${look.id}.webp`,
+}));
+
+/** The groups that have looks, in the wall's order. */
+export const WALL_GROUPS: readonly LookGroup[] = [...new Set(WALL_LOOKS.map((look) => look.group))];
+
+const BY_ID: ReadonlyMap<string, WallLook> = new Map(WALL_LOOKS.map((look) => [look.id, look]));
+
+export function wallLook(id: string | null | undefined): WallLook | null {
+    return (id && BY_ID.get(id)) || null;
+}

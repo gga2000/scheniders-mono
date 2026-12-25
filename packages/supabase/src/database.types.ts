@@ -6817,6 +6817,75 @@ export type Database = {
           },
         ]
       }
+      product_photo_edits: {
+        Row: {
+          background: string
+          created_at: string
+          created_by: string | null
+          decided_at: string | null
+          failure: string | null
+          fee_iqd: number
+          finished_at: string | null
+          id: string
+          kept_at: string | null
+          product_id: string | null
+          replaces_url: string
+          result_url: string | null
+          source_url: string
+          status: string
+          tenant_id: string
+        }
+        Insert: {
+          background: string
+          created_at?: string
+          created_by?: string | null
+          decided_at?: string | null
+          failure?: string | null
+          fee_iqd?: number
+          finished_at?: string | null
+          id: string
+          kept_at?: string | null
+          product_id?: string | null
+          replaces_url: string
+          result_url?: string | null
+          source_url: string
+          status?: string
+          tenant_id: string
+        }
+        Update: {
+          background?: string
+          created_at?: string
+          created_by?: string | null
+          decided_at?: string | null
+          failure?: string | null
+          fee_iqd?: number
+          finished_at?: string | null
+          id?: string
+          kept_at?: string | null
+          product_id?: string | null
+          replaces_url?: string
+          result_url?: string | null
+          source_url?: string
+          status?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "product_photo_edits_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "product_photo_edits_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       product_price_history: {
         Row: {
           changed_by: string | null
@@ -12231,6 +12300,25 @@ export type Database = {
         Args: { p_from: string; p_tenant_id: string; p_to: string }
         Returns: Json
       }
+      photo_edit_allowance: { Args: { p_tenant: string }; Returns: Json }
+      start_photo_edit: {
+        Args: {
+          p_background: string
+          p_id: string
+          p_photo: string
+          p_product: string
+          p_tenant: string
+          p_user: string
+        }
+        Returns: Json
+      }
+      finish_photo_edit: {
+        Args: { p_failure: string | null; p_id: string; p_result: string | null }
+        Returns: Json
+      }
+      keep_photo_edit: { Args: { p_id: string; p_tenant: string }; Returns: Json }
+      dismiss_photo_edit: { Args: { p_id: string; p_tenant: string }; Returns: Json }
+      restore_photo_edit: { Args: { p_id: string; p_tenant: string }; Returns: Json }
       post_purchase_append_line: {
         Args: {
           _delivery_fee: number
