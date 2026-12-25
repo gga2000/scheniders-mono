@@ -7,7 +7,7 @@ import Link from "next/link";
 import {
     Undo2, AlertTriangle, Clock, Package, MapPin, Search, ExternalLink,
 } from "lucide-react";
-import { axisDate } from "../primitives/axis-date";
+import { AXIS_TICK, axisDate } from "../primitives/axis-date";
 import { SectionCard } from "../primitives/section-card";
 import { FinanceValue } from "../primitives/finance-value";
 import { Delta } from "../primitives/delta";
@@ -171,13 +171,13 @@ export function RefundsTimeline({ data }: { data: ReturnType<typeof useRefundAna
                             <CartesianGrid strokeDasharray="3 3" stroke="var(--card-border)" vertical={false} />
                             <XAxis
                                 dataKey="label"
-                                tick={{ fontSize: 11, fill: "currentColor", opacity: 0.6 }}
+                                tick={AXIS_TICK}
                                 axisLine={false}
                                 tickLine={false}
                                 interval="preserveStartEnd"
                             />
                             <YAxis
-                                tick={{ fontSize: 11, fill: "currentColor", opacity: 0.6 }}
+                                tick={AXIS_TICK}
                                 axisLine={false}
                                 tickLine={false}
                                 tickFormatter={(v) => v >= 1_000_000 ? `${(v / 1_000_000).toFixed(1)}M` : v >= 1000 ? `${Math.round(v / 1000)}K` : v}

@@ -7,7 +7,7 @@ import {
 import { formatIqdCompact } from "@scheniders/shared";
 import { useLanguage } from "@/hooks/use-language";
 import { SectionCard } from "../primitives/section-card";
-import { axisDate } from "../primitives/axis-date";
+import { AXIS_TICK, axisDate } from "../primitives/axis-date";
 import { FinanceTooltip } from "../primitives/finance-tooltip";
 import type { CashPositionResult } from "@/hooks/use-cash-position";
 
@@ -47,13 +47,13 @@ export function CashTimeline({ data }: Props) {
                             <CartesianGrid stroke="currentColor" strokeOpacity={0.06} vertical={false} />
                             <XAxis
                                 dataKey="date"
-                                tick={{ fontSize: 11, fill: "currentColor", opacity: 0.6 }}
+                                tick={AXIS_TICK}
                                 axisLine={false}
                                 tickLine={false}
                                 tickFormatter={(k: string) => shortDate(k, locale)}
                             />
                             <YAxis
-                                tick={{ fontSize: 11, fill: "currentColor", opacity: 0.6 }}
+                                tick={AXIS_TICK}
                                 axisLine={false}
                                 tickLine={false}
                                 tickFormatter={(v) => formatIqdCompact(v as number)}

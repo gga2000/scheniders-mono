@@ -137,8 +137,8 @@ export function TabsShell({ activeTab, onChange }: TabsShellProps) {
                                 className={cn(
                                     "flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[13px] font-medium whitespace-nowrap border transition-colors",
                                     active
-                                        ? "bg-[var(--ink)] text-white border-[var(--ink)]"
-                                        : "text-muted border-[var(--card-border)] hover:text-foreground hover:border-[var(--ink)]"
+                                        ? "bg-[var(--ink)] text-white border-[var(--ink)] dark:border-transparent dark:bg-[#dcfb3a] dark:text-stone-900"
+                                        : "text-muted border-[var(--card-border)] hover:text-foreground hover:border-[var(--ink)] dark:hover:border-stone-500"
                                 )}
                             >
                                 <Icon className="w-3.5 h-3.5" />

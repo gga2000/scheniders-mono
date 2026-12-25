@@ -71,7 +71,7 @@ export function PageSettings() {
                                     return (
                                         <td key={role} className="py-2.5 text-center" title={label}>
                                             <Mark
-                                                className={cn("mx-auto size-4", open ? "text-emerald-600 dark:text-emerald-400" : "text-stone-300 dark:text-stone-600")}
+                                                className={cn("mx-auto size-4", open ? "text-emerald-600 dark:text-emerald-400" : "text-stone-400 dark:text-stone-500")}
                                                 aria-hidden="true"
                                             />
                                             <span className="sr-only">{label}</span>

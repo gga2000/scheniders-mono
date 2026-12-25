@@ -31,6 +31,13 @@ export function MarginHeatmap({ data }: Props) {
         return map;
     }, [cells]);
 
+    // Blank columns before the first sale and after the last one would push the real days off the screen.
+    const shown = useMemo(() => {
+        const sold = new Set(cells.filter((c) => c.revenue !== 0).map((c) => c.bucket));
+        const first = buckets.findIndex((b) => sold.has(b.key));
+        return first === -1 ? buckets : buckets.slice(first, buckets.findLastIndex((b) => sold.has(b.key)) + 1);
+    }, [buckets, cells]);
+
     if (products.length === 0 || buckets.length === 0) {
         return (
             <SectionCard
@@ -62,7 +69,7 @@ export function MarginHeatmap({ data }: Props) {
                                 <th className="text-right text-muted font-semibold px-2.5 py-2 whitespace-nowrap min-w-[80px] border-r border-[var(--card-border)]">
                                     {t("finances.heatmap.avg")}
                                 </th>
-                                {buckets.map((b) => (
+                                {shown.map((b) => (
                                     <th
                                         key={b.key}
                                         className="text-right text-muted font-semibold px-2 py-2 whitespace-nowrap min-w-[72px]"
@@ -84,7 +91,7 @@ export function MarginHeatmap({ data }: Props) {
                                     <td className="px-2.5 py-2 border-r border-[var(--card-border)] text-right tabular-nums font-semibold text-foreground">
                                         {p.total_margin_pct.toFixed(1)}%
                                     </td>
-                                    {buckets.map((b) => {
+                                    {shown.map((b) => {
                                         const cell = cellIndex.get(`${p.name}|${b.key}`);
                                         return (
                                             <td key={b.key} className="px-1 py-1">

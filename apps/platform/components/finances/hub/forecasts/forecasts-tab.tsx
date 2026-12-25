@@ -10,7 +10,7 @@ import type { Order } from "@/lib/supabase";
 import type { Expense } from "@/types/expense";
 import type { FinancePeriod } from "@/hooks/use-finance-period";
 import { useLanguage } from "@/hooks/use-language";
-import { axisDate } from "../primitives/axis-date";
+import { AXIS_TICK, axisDate } from "../primitives/axis-date";
 import { SectionCard } from "../primitives/section-card";
 import { FinanceValue } from "../primitives/finance-value";
 import { FinanceTooltip } from "../primitives/finance-tooltip";
@@ -165,8 +165,8 @@ function ProjectionChart({
                             </linearGradient>
                         </defs>
                         <CartesianGrid strokeDasharray="3 3" stroke="var(--card-border)" vertical={false} />
-                        <XAxis dataKey="label" tick={{ fontSize: 11, fill: "currentColor", opacity: 0.6 }} axisLine={false} tickLine={false} interval="equidistantPreserveStart" minTickGap={24} />
-                        <YAxis tick={{ fontSize: 11, fill: "currentColor", opacity: 0.6 }} axisLine={false} tickLine={false}
+                        <XAxis dataKey="label" tick={AXIS_TICK} axisLine={false} tickLine={false} interval="equidistantPreserveStart" minTickGap={24} />
+                        <YAxis tick={AXIS_TICK} axisLine={false} tickLine={false}
                             tickFormatter={(v) => v >= 1_000_000 ? `${(v / 1_000_000).toFixed(1)}M` : v >= 1000 ? `${Math.round(v / 1000)}K` : v}
                         />
                         <Tooltip content={(p) => <FinanceTooltip {...p} />} />

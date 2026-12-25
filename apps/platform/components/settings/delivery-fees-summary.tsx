@@ -165,7 +165,7 @@ export function DeliveryFeesSummary() {
                                     key={g.code}
                                     className={cn(
                                         "border-b border-(--card-border) last:border-0",
-                                        g.code === picked && "bg-(--pastel-yellow)/40",
+                                        g.code === picked && "bg-(--pastel-yellow)/40 dark:bg-(--pastel-yellow)/15",
                                     )}
                                 >
                                     <td className="p-0 font-medium text-foreground">
@@ -261,7 +261,7 @@ function CheckoutPreview({
                     <span className="text-muted-foreground">{t("settings.preview.products")}</span>
                     <span className="tabular-nums text-foreground">{formatIQD(cart)}</span>
                 </div>
-                <div className="-mx-1.5 flex justify-between gap-2 rounded-lg bg-(--pastel-yellow)/50 px-1.5 py-1">
+                <div className="-mx-1.5 flex justify-between gap-2 rounded-lg bg-(--pastel-yellow)/50 px-1.5 py-1 dark:bg-(--pastel-yellow)/20">
                     <span className="text-foreground"><bdi>{t("settings.preview.deliveryTo", { gov: name(gov) })}</bdi></span>
                     <span className="font-semibold tabular-nums text-foreground">{fee === 0 ? t("settings.fees.free") : formatIQD(fee)}</span>
                 </div>

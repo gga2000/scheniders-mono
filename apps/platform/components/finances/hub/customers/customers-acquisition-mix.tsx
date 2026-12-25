@@ -6,7 +6,7 @@ import {
     AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
 } from "recharts";
 import { SectionCard } from "../primitives/section-card";
-import { axisDate } from "../primitives/axis-date";
+import { AXIS_TICK, axisDate } from "../primitives/axis-date";
 import { FinanceTooltip } from "../primitives/finance-tooltip";
 import { FinanceValue } from "../primitives/finance-value";
 import { PROFIT_COLOR } from "@/components/finances/summary/colors";
@@ -90,12 +90,12 @@ export function CustomersAcquisitionMix({ data }: Props) {
                         <CartesianGrid strokeDasharray="3 3" stroke="var(--card-border)" vertical={false} />
                         <XAxis
                             dataKey="label"
-                            tick={{ fontSize: 11, fill: "currentColor", opacity: 0.6 }}
+                            tick={AXIS_TICK}
                             axisLine={false}
                             tickLine={false}
                         />
                         <YAxis
-                            tick={{ fontSize: 11, fill: "currentColor", opacity: 0.6 }}
+                            tick={AXIS_TICK}
                             axisLine={false}
                             tickLine={false}
                             tickFormatter={(v) => formatIqdCompact(v)}

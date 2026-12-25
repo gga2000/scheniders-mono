@@ -7,7 +7,7 @@ import {
     Line, Area, ComposedChart,
 } from "recharts";
 import { SectionCard } from "../primitives/section-card";
-import { axisDate } from "../primitives/axis-date";
+import { AXIS_TICK, axisDate } from "../primitives/axis-date";
 import { FinanceTooltip } from "../primitives/finance-tooltip";
 import { FinanceValue } from "../primitives/finance-value";
 import { formatIqdCompact } from "@scheniders/shared";
@@ -92,13 +92,13 @@ function TimeChart({ data }: { data: FinanceOverviewResult }) {
                     <CartesianGrid stroke="currentColor" strokeOpacity={0.06} vertical={false} />
                     <XAxis
                         dataKey="bucket"
-                        tick={{ fontSize: 11, fill: "currentColor", opacity: 0.6 }}
+                        tick={AXIS_TICK}
                         axisLine={false}
                         tickLine={false}
                         tickFormatter={(k: string) => shortLabel(k, locale)}
                     />
                     <YAxis
-                        tick={{ fontSize: 11, fill: "currentColor", opacity: 0.6 }}
+                        tick={AXIS_TICK}
                         axisLine={false}
                         tickLine={false}
                         tickFormatter={(v) => formatIqdCompact(v as number)}
