@@ -50,7 +50,7 @@ export function BoxCard({ product, locale, index, priority, lowStockThreshold }:
               alt={f.name}
               fill
               priority={priority}
-              sizes="(max-width: 767px) 50vw, (max-width: 1023px) 33vw, 280px"
+              sizes="(max-width: 767px) 50vw, (max-width: 1023px) 33vw, (max-width: 1599px) 280px, 18vw"
               unoptimized={!isOptimizableImageHost(product.image_url)}
               className={cn(
                 "transition-transform duration-500 ease-out motion-reduce:transform-none motion-reduce:transition-none",

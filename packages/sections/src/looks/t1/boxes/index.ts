@@ -14,6 +14,7 @@ export const boxesLook: LookPack = {
     t1_boxes: {
       Card: BoxCard,
       gridClassName: "grid grid-cols-2 gap-x-3 gap-y-7 md:grid-cols-3 md:gap-x-5 lg:grid-cols-4 lg:gap-x-6 lg:gap-y-10",
+      boxClassName: "mx-auto max-w-[var(--look-room,72rem)]",
       Heading: BoxHeading,
       CategoryHead: BoxCategoryHead,
     },

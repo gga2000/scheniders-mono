@@ -69,7 +69,7 @@ function LengthGuide({ props, ctx }: { props: Props; ctx: SectionRenderContext }
   return (
     <section className={cn("ra-wall overflow-x-clip px-5 py-16 lg:px-8 lg:py-28", readsRtl(locale) ? "[direction:rtl] text-right" : "text-left")}>
       <RailStyle />
-      <div className="mx-auto max-w-[80rem] lg:grid lg:grid-cols-[5fr_7fr] lg:items-center lg:gap-20">
+      <div className="mx-auto max-w-[var(--look-room,80rem)] lg:grid lg:grid-cols-[5fr_7fr] lg:items-center lg:gap-20">
         <div>
           {heading && (
             <h2 data-i18n-field="heading_i18n" className="text-balance font-bk-display text-[32px] leading-[1.6] text-bk-ink lg:text-[48px] lg:leading-[1.5]">

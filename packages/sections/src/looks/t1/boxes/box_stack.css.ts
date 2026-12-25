@@ -10,9 +10,12 @@
 export const CARD_GRAIN =
   "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .16 0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E\")";
 
+/** A size in the big-screen drawing: `px` on a normal computer screen. */
+const u = (px: number) => `calc(var(--u)*${px / 16})`;
+
 export const BOX_STACK_CSS = `
 .bxs{--dark:var(--bk-primary);--blue:var(--bk-accent);--paper:var(--bk-surface-alt);--lidh:20px;--pad:9px;padding:10px 16px 40px;color:var(--bk-ink);overflow:clip}
-.bxs-in{position:relative;max-width:72rem;margin:0 auto}
+.bxs-in{position:relative;max-width:var(--look-room,72rem);margin:0 auto}
 .bxs-rtl{direction:rtl}
 .bxs h1{font-family:var(--bk-font-display);font-weight:700;font-size:clamp(38px,11vw,48px);line-height:1.3;text-wrap:balance}
 .bxs-hint{margin-top:0;font-size:15px;line-height:1.6;color:var(--bk-ink-soft)}
@@ -81,33 +84,61 @@ export const BOX_STACK_CSS = `
 .bxs-in{max-width:40rem}
 }
 @media(min-width:1024px){
-.bxs{padding:36px 32px 64px}
-.bxs-in{display:grid;grid-template-columns:21rem minmax(0,1fr);column-gap:4rem;align-content:space-between;row-gap:1.5rem;min-height:clamp(34rem,calc(100svh - 11rem),46rem)}
+/* The opening is one drawing: on a bigger screen all of it grows, by --u. */
+.bxs{--above:8.75rem;--room:var(--look-room,72rem);--u:clamp(1rem,min(var(--room)/72,(100svh - 11rem)/41),1.5rem);--front:calc(var(--u)*9.5);--most:calc(var(--room)*.64);padding:36px 32px 64px}
+.bxs-in{display:grid;grid-template-columns:calc(var(--u)*21) minmax(0,1fr);column-gap:4rem;align-content:space-between;row-gap:1.5rem;min-height:clamp(26rem,calc(100svh - var(--above) - 2.25rem),var(--most))}
 .bxs-head{grid-column:1/-1;grid-row:1}
-.bxs h1{font-size:clamp(60px,5.6vw,84px);line-height:1.15}
-.bxs-hint{margin-top:2px;font-size:18px}
+.bxs h1{font-size:clamp(60px,5.6vw,${u(84)});line-height:1.15}
+.bxs-hint{margin-top:2px;font-size:${u(18)}}
 .bxs-list{grid-column:1;grid-row:2;align-self:end;margin:0}
-.bxs-list,.bxs-list:has(.bx[open]){--lidh:17px;--pad:10px}
-.bxs[data-count=many] .bxs-list{--lidh:13px;--pad:7px}
+.bxs-list,.bxs-list:has(.bx[open]){--lidh:${u(17)};--pad:${u(10)}}
+.bxs[data-count=many] .bxs-list{--lidh:${u(13)};--pad:${u(7)}}
 .bx-end{margin:0}
-.bx-name{font-size:15px}
+.bx-label{padding:${u(6)} ${u(10)} ${u(5)}}
+.bx-name{font-size:${u(15)}}
+.bx-cost{font-size:${u(18)}}
+.bx-label .bx-row{font-size:${u(12.5)}}
+.bx-label .bx-row[data-box-sizes]{font-size:${u(14)}}
+.bx-hole{width:${u(30)};height:${u(12)}}
 .bx[open] .bx-end{z-index:2;transform:translateX(var(--out))}
-.bx-open{position:absolute;inset-block-end:0;inset-inline-end:0;width:calc(100% - 25rem)}
-.bx-photo,.bx-photo[data-cut]{width:min(100%,90svh,46rem);margin:0 auto;aspect-ratio:1/.62}
-.bx-front{padding:32px 9px 9px;background:linear-gradient(var(--lid) 22px,color-mix(in srgb,var(--tone) 70%,black) 22px,var(--tone) 29px)}
-.bx-tag{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.3fr) auto;align-items:center;gap:6px 28px;padding:14px 22px}
+/* On the tower's floor, or at the foot of the first screen when the tower
+   is taller than that. The photo takes the height the screen leaves it. */
+.bx-open{position:absolute;inset-block-end:max(0px,calc(100% - 100svh + var(--above) + 1rem));inset-inline-end:0;width:calc(100% - var(--u)*21 - 4rem)}
+.bx-photo,.bx-photo[data-cut]{width:min(100%,var(--most),max(20rem,calc((100svh - var(--above) - var(--front) - var(--u)*8.5)/.62)));margin:0 auto;aspect-ratio:1/.62}
+.bx-front{padding:${u(32)} 9px 9px;background:linear-gradient(var(--lid) ${u(22)},color-mix(in srgb,var(--tone) 70%,black) ${u(22)},var(--tone) ${u(29)})}
+.bx-tag{display:grid;grid-template-columns:minmax(0,1fr) fit-content(52%) auto;align-items:center;gap:6px 28px;padding:${u(14)} ${u(22)}}
 .bx-top{flex-direction:column;gap:0}
-.bx-tag h2{font-size:25px}
-.bx-price{font-size:32px}
+.bx-tag h2{font-size:${u(25)}}
+.bx-price{font-size:${u(32)}}
 .bx-ruler{margin:0;border:0}
-.bx-ruler [data-box-sizes]>*{padding:4px 2px;font-size:25px}
+.bx-ruler [data-box-sizes]{gap:0 ${u(14)}}
+.bx-ruler [data-box-sizes]>*{flex:none;min-width:0;padding:4px 0;font-size:${u(24)}}
 .bx-ruler+.bx-colours{display:none}
-.bx-colours{font-size:16px}
-.bx-cta{margin:0;padding:0 26px;min-height:54px}
+.bx-colours{font-size:${u(16)}}
+.bx-cta{margin:0;padding:0 ${u(26)};min-height:${u(54)};font-size:${u(18)}}
+/* A few boxes make a low tower: the title stands over it, and the photo has
+   the whole height beside them. */
+.bxs[data-count=few] .bxs-head{grid-column:1;margin-inline-end:-3rem}
+.bxs[data-count=few] .bx-photo{width:min(100%,var(--most),max(20rem,calc((100svh - var(--above) - var(--front) - 1.5rem)/.62)))}
 }
-/* A tower taller than the screen: the open box hangs under the title
-   instead of standing on a floor the shopper has not reached yet. */
-@media(min-width:1024px){.bxs[data-count=many] .bx-open{inset-block:9rem auto}}
+/* A short laptop window: the title moves over the open box, so the tower
+   has the full height and the button is on the first screen. */
+@media(min-width:1024px) and (max-height:830px){
+.bxs{--above:7.75rem;--front:7.75rem;padding-block:20px 48px}
+.bxs h1{font-size:clamp(52px,9.5svh,76px)}
+.bxs-hint{margin-top:0;font-size:16px}
+.bxs .bxs-list{--lidh:13px;--pad:7px}
+.bx-front{padding:27px 8px 8px}
+.bx-tag{padding-block:7px}
+.bx-tag h2{font-size:22px}
+.bx-price{font-size:28px}
+.bx-cta{min-height:50px}
+.bxs:not([data-count=few]) .bxs-in{row-gap:0}
+.bxs:not([data-count=few]) .bxs-head{grid-column:2}
+.bxs:not([data-count=few]) .bxs-list{grid-row:1/span 2}
+.bxs:not([data-count=few]) .bx-photo{width:min(100%,var(--most),max(18rem,calc((100svh - var(--above) - var(--front) - 11svh - 4.75rem)/.62)))}
+.bxs:not([data-count=few]) .bx-photo[data-cut]{width:min(100%,var(--most),calc((100svh - var(--above) - var(--front) - 3.25rem)/.62));margin-inline:auto 2%}
+}
 [data-bk-motion=reduce] .bxs :is(*,*::before){animation:none!important;transition:none!important}
 @media(prefers-reduced-motion:reduce){.bxs *,.bxs *::before{animation:none!important;transition:none!important}.bx-end:hover{transform:translateX(var(--dx))}}
 `;

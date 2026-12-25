@@ -65,7 +65,7 @@ function PhotoPassage({ props, ctx }: { props: Props; ctx: SectionRenderContext 
         />
       </div>
       {words && (
-        <div className="relative -mt-14 me-10 bg-bk-surface px-5 pb-2 pt-7 lg:order-1 lg:m-0 lg:flex lg:flex-col lg:items-start lg:justify-center lg:bg-transparent lg:px-[max(2rem,calc((100vw-80rem)/2))] lg:pe-8 lg:py-16">
+        <div className="relative -mt-14 me-10 bg-bk-surface px-5 pb-2 pt-7 lg:order-1 lg:m-0 lg:flex lg:flex-col lg:items-start lg:justify-center lg:bg-transparent lg:px-[max(2rem,calc((100vw-var(--look-room,80rem))/2))] lg:pe-8 lg:py-16">
           {headline && (
             <h2 data-i18n-field="headline_i18n" className="max-w-[11em] text-balance font-bk-display text-[34px] leading-[1.6] text-bk-ink lg:text-[clamp(48px,5.2vw,92px)] lg:leading-[1.5]">
               {headline}
