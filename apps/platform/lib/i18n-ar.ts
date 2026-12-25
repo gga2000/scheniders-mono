@@ -37,6 +37,7 @@ import { ar as offerBuilderAr } from "@/lib/i18n-offer-builder";
 import { ar as offerResultsAr } from "@/lib/i18n-offer-results";
 import { ar as offerCodesAr } from "@/lib/i18n-offer-codes";
 import { ar as orderCodesAr } from "@/lib/i18n-order-codes";
+import { ar as orderDeskAr } from "@/lib/i18n-order-desk";
 import { ar as packingAr } from "@/lib/i18n-packing";
 import { ar as productPhotosAr } from "@/lib/i18n-product-photos";
 import { ar as productEditorAr } from "@/lib/i18n-product-editor";
@@ -86,6 +87,7 @@ export const ar: Record<string, string> = {
     ...offerResultsAr,
     ...offerCodesAr,
     ...orderCodesAr,
+    ...orderDeskAr,
     ...packingAr,
     ...productPhotosAr,
     ...productEditorAr,
@@ -1380,7 +1382,7 @@ export const ar: Record<string, string> = {
     "orders.primeQueue.fix.emptyHint": "كل طرد ما وصل أو تأجل أو توقف، انحلّ.",
     "orders.primeQueue.back.empty": "ماكو طرد راجع",
     "orders.primeQueue.back.emptyHint": "برايم ما يرجّع أي طرد هسه.",
-    "orders.primeQueue.backToList": "العودة إلى الطلبات",
+    "orders.primeQueue.backToList": "ارجع للطلبات",
     "orders.primeQueue.field.status": "المشكلة",
     "orders.primeQueue.field.step": "خطوة برايم",
     "orders.primeQueue.field.answer": "رد برايم",

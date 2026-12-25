@@ -31,6 +31,7 @@ import { useEffect } from "react";
 import { useOrderFilterState } from "@/hooks/use-order-filter-state";
 import { useServerOrderSearch } from "@/hooks/use-server-order-search";
 import { usePrimeQueueOrders } from "@/hooks/use-prime-queues";
+import { useWaitingBeforeList } from "@/hooks/use-waiting-before";
 import { useOrderStore } from "@/store/use-order-store";
 import { useOrderCodeMarks } from "@/hooks/use-order-code-marks";
 import { useInTransitOrders } from "@/hooks/use-in-transit-orders";
@@ -140,6 +141,19 @@ export function useOrders() {
     // like a search: the queue's rows replace the window's.
     const primeQueue = useOrderStore((s) => s.primeQueue);
     const primeQueueOrders = usePrimeQueueOrders(primeQueue, orders);
+    // So does the line above the list with the orders waiting from before today.
+    const waitingBefore = useWaitingBeforeList(useOrderStore((s) => s.waitingBefore), orders);
+
+    // Every order the page holds: the window's rows, and the ones a search, a
+    // Prime queue or the waiting list brought in from outside it. What asks
+    // about an order by id (the stock and second-courier questions, the bulk
+    // bar) looks here, or it passes those rows by in silence.
+    const outsideRows = orderSearch.active ? orderSearch.orders : primeQueueOrders ?? waitingBefore.read;
+    const heldOrders = useMemo(() => {
+        const inWindow = new Set(orders.map((o) => o.id));
+        const outside = outsideRows.filter((o) => !inWindow.has(o.id));
+        return outside.length === 0 ? orders : [...orders, ...outside];
+    }, [orders, outsideRows]);
 
     // The «قيد التوصيل» tab ignores the date filter (desktop): every in-transit
     // order shows, or only today's while the «اليوم فقط» toggle is on.
@@ -157,7 +171,7 @@ export function useOrders() {
     // 1. Filters — filter state, presets, persistence, derived lists
     const filterHook = useOrderFilters({
         orders,
-        searchResults: orderSearch.active ? orderSearch.orders : primeQueueOrders,
+        searchResults: orderSearch.active ? orderSearch.orders : primeQueueOrders ?? waitingBefore.shown,
         resultsAreSearch: orderSearch.active,
         filters,
         setFilters,
@@ -274,6 +288,8 @@ export function useOrders() {
     const contextValue = useMemo(() => ({
         // Core data
         orders,
+        /** `orders` and every row on screen from outside the window (search, Prime queue, waiting list). */
+        heldOrders,
         isRefreshing,
         ordersPending,
         // Taken over the same rows as `filteredOrders`, with the same predicate
@@ -422,6 +438,7 @@ export function useOrders() {
         checkOrderIdExists: crudHook.checkOrderIdExists,
     }), [
         orders,
+        heldOrders,
         archivedOrders,
         loading,
         isRefreshing,

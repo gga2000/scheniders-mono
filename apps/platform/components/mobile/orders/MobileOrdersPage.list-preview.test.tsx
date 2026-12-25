@@ -42,6 +42,8 @@ vi.mock("@/hooks/use-stock-shortfall-guard", () => ({
 }));
 vi.mock("@/components/orders/stock-shortfall-dialog", () => ({ StockShortfallDialog: () => null }));
 vi.mock("@/components/orders/stock-today-dialog", () => ({ StockTodayDialog: () => null }));
+vi.mock("@/components/orders/waiting-orders-line", () => ({ WaitingOrdersLine: () => null }));
+vi.mock("@/hooks/use-waiting-before", () => ({ useWaitingBeforePending: () => false }));
 
 import { useOrderStore } from "@/store/use-order-store";
 import { MobileOrdersPage } from "./MobileOrdersPage";

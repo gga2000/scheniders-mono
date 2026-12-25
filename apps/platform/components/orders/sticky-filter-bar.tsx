@@ -139,8 +139,10 @@ export const StickyFilterBar = memo(function StickyFilterBar({
         if (filtersLocked && !on) showUpgrade("orders.filters");
         else run();
     };
-    // A Prime queue chip («معالجة» / «راجع») replaces the status chips while on.
+    // A Prime queue chip («معالجة» / «راجع») replaces the status chips while on,
+    // and so does the line that opens the orders waiting from before today.
     const primeQueue = useOrderStore((s) => s.primeQueue);
+    const queueOpen = useOrderStore((s) => s.primeQueue !== null || s.waitingBefore);
     const setPrimeQueue = useOrderStore((s) => s.setPrimeQueue);
     // Queue toggles that live under «المزيد» on desktop.
     const queueFilterOn = useOrderStore((s) =>
@@ -224,7 +226,7 @@ export const StickyFilterBar = memo(function StickyFilterBar({
     ];
 
     const statusChip = (option: (typeof filterOptions)[number]) => {
-        const selected = primeQueue === null && (filters.status === option.id || (option.id === "all" && !filters.status));
+        const selected = !queueOpen && (filters.status === option.id || (option.id === "all" && !filters.status));
         const countPending = !countsHidden && transitCountPending && option.id === "in_transit";
         const countClass = cn(
             "px-2 py-0.5 rounded-full text-[12px] font-black min-w-[24px] text-center",
@@ -504,7 +506,7 @@ export const StickyFilterBar = memo(function StickyFilterBar({
     // with a dot, and names the status when the pick is one.
     const hiddenMainKeys = isMobile ? [] : mainKeys.slice(fitCount);
     const selectedStatus = filters.status ?? "all";
-    const hiddenStatus = primeQueue === null
+    const hiddenStatus = !queueOpen
         ? [...extraOptions, ...mainOptions.filter((o) => hiddenMainKeys.includes(o.id))].find((o) => o.id === selectedStatus)
         : undefined;
     const hiddenActive = !isMobile && (

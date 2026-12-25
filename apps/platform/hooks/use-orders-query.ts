@@ -988,6 +988,9 @@ export function useUpdateOrderMutation() {
                 );
                 return updated;
             });
+            // And the lists beside it (search, Prime queue, waiting orders): an
+            // order postponed or corrected from one of them must show it there too.
+            queryClient.setQueriesData<Order[]>({ queryKey: orderKeys.lists() }, (old) => patchRow(old, data));
             // A lower discount hands part of the credit in it back to the customer's number.
             if (updates.discount_amount !== undefined) void queryClient.invalidateQueries({ queryKey: creditKey(tenantId) });
         },
