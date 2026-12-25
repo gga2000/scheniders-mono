@@ -127,7 +127,7 @@ export function HomeLoading() {
                 <FirstGoalBox />
                 <FirstFigures />
                 <div className="pastel-card h-[130px] lg:h-[82px]" />
-                <div className="pastel-card h-[216px]" />
+                <div className="pastel-card h-[152px]" />
             </div>
         </div>
     );

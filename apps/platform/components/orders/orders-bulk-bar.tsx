@@ -49,8 +49,12 @@ const STATUS_ACTIONS: ReadonlyArray<{ status: OrderStatusKey; action: Exclude<ke
 /** From here on the count turns amber: one press changes every one of them. */
 const MANY = 20;
 
-/** On a page too narrow for the whole bar these buttons keep their icon and hide their word. */
-const WORD = "@max-[58rem]:sr-only";
+/**
+ * On a page too narrow for the whole bar these buttons keep their icon and hide
+ * their word. The widest bar has «select all» and the plan locks: 1,005 px in
+ * Arabic, 1,214 in English, and a little more once the counts grow.
+ */
+const WORD = { ar: "@max-[64rem]:sr-only", en: "@max-[78rem]:sr-only" } as const;
 
 const GHOST = "inline-flex h-10 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-xl px-3 text-sm font-semibold text-white/85 outline-none hover:bg-white/10 hover:text-white focus-visible:ring-2 focus-visible:ring-white/60 disabled:cursor-not-allowed disabled:opacity-50";
 
@@ -72,6 +76,7 @@ interface OrdersBulkBarProps {
 export function OrdersBulkBar({ selectedCount, actions, onSendTemplate, onClear, selectAll, disabled = false }: OrdersBulkBarProps) {
     const { t, language } = useLanguage();
     const open = selectedCount > 0;
+    const word = WORD[language];
 
     // The setup guide's pill and the connection note sit above the bar while it shows.
     const place = useRef<HTMLDivElement>(null);
@@ -142,17 +147,17 @@ export function OrdersBulkBar({ selectedCount, actions, onSendTemplate, onClear,
 
                         <button type="button" onClick={onSendTemplate} disabled={disabled} title={t("orders.bulk.sendTemplate")} className={GHOST}>
                             <MessageCircle className="h-4 w-4" aria-hidden="true" />
-                            <span className={WORD}>{t("orders.bulk.sendTemplate")}</span>
+                            <span className={word}>{t("orders.bulk.sendTemplate")}</span>
                             <PlanTabLock feature="whatsapp.broadcast" />
                         </button>
                         <button type="button" onClick={actions.reschedule} disabled={disabled} title={t("orders.bulk.reschedule")} className={GHOST}>
                             <CalendarClock className="h-4 w-4" aria-hidden="true" />
-                            <span className={WORD}>{t("orders.bulk.reschedule")}</span>
+                            <span className={word}>{t("orders.bulk.reschedule")}</span>
                             <PlanTabLock feature="orders.bulk" />
                         </button>
                         <button type="button" onClick={actions.archive} disabled={disabled} title={t("orders.bulk.archive")} className={GHOST}>
                             <Archive className="h-4 w-4" aria-hidden="true" />
-                            <span className={WORD}>{t("orders.bulk.archive")}</span>
+                            <span className={word}>{t("orders.bulk.archive")}</span>
                             <PlanTabLock feature="orders.bulk" />
                         </button>
                         {actions.remove && (
@@ -160,7 +165,7 @@ export function OrdersBulkBar({ selectedCount, actions, onSendTemplate, onClear,
                                 <span aria-hidden="true" className="mx-1 h-6 w-px shrink-0 bg-white/15" />
                                 <button type="button" onClick={actions.remove} disabled={disabled} title={t("orders.bulk.delete")} className={cn(GHOST, "text-rose-300 hover:bg-rose-500/20 hover:text-rose-200")}>
                                     <Trash2 className="h-4 w-4" aria-hidden="true" />
-                                    <span className={WORD}>{t("orders.bulk.delete")}</span>
+                                    <span className={word}>{t("orders.bulk.delete")}</span>
                                     <PlanTabLock feature="orders.bulk" />
                                 </button>
                             </>

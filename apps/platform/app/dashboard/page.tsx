@@ -53,6 +53,9 @@ import { DASHBOARD_EVENTS, useTrackEvent } from "@/lib/analytics/track-event";
 import { buildDashboardCsv } from "@/lib/analytics/dashboard-export";
 import { baghdadDayKey } from "@/lib/order-window";
 
+/** The bottom row: as tall as its longest list, which scrolls inside past this height. */
+const LIST_CARD = "flex max-h-[440px] flex-col [&>*]:min-h-0";
+
 // Only phones render it, so desktop never downloads the mobile dashboard.
 const MobileDashboardPage = dynamic(() => import("@/components/mobile/dashboard/MobileDashboardPage").then(mod => ({ default: mod.MobileDashboardPage })));
 // Only a shop in its first days renders it.
@@ -529,7 +532,7 @@ export default function Home() {
         {/* Operational Row: Recent Orders | Staff Leaderboard (admin) | Announcements (wider for non-admins) */}
         <WidgetRow cards={[
           {
-            key: "recent-orders", span: 5, className: "h-[440px]",
+            key: "recent-orders", span: 5, className: LIST_CARD,
             quiet: dashboardMetrics.recentOrders.length === 0 && { icon: Activity, title: t("dashboard.recent.title"), why: t("dashboard.recent.noOrders") },
             children: <WidgetBoundary label="recent-orders-feed">
               <RecentOrdersFeed
@@ -539,12 +542,12 @@ export default function Home() {
             </WidgetBoundary>,
           },
           ...(isAdmin ? [{
-            key: "staff", span: 4 as const, className: "h-[440px]",
+            key: "staff", span: 4 as const, className: LIST_CARD,
             quiet: dashboardMetrics.staffLeaderboard.length === 0 && { icon: Trophy, title: t("dashboard.staff.title"), why: t("dashboard.staff.noActivityDesc") },
             children: <WidgetBoundary label="staff-leaderboard"><StaffLeaderboard staff={dashboardMetrics.staffLeaderboard} /></WidgetBoundary>,
           }] : []),
           {
-            key: "announcements", span: isAdmin ? 3 : 7, className: "h-[440px]",
+            key: "announcements", span: isAdmin ? 3 : 7, className: LIST_CARD,
             quiet: !announcementsLoading && !announcementsError && announcements.length === 0 && !writingAnnouncement && {
               icon: Megaphone, title: t("dashboard.announcements.title"), why: t("dashboard.announcements.noAnnouncements"),
               action: isAdmin ? { label: t("dashboard.announcements.add"), onClick: () => setWritingAnnouncement(true) } : undefined,

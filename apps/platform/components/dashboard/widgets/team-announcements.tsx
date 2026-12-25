@@ -101,6 +101,7 @@ export function TeamAnnouncements({
                     <div className="flex justify-end gap-2">
                         <button
                             onClick={() => { setDraft(''); onComposing(false); }}
+                            aria-label={t("common.cancel")}
                             className="p-1.5 rounded-lg hover:bg-white/60 text-green-700 transition-colors"
                         >
                             <X className="w-3.5 h-3.5" />

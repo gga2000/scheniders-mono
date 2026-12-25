@@ -398,7 +398,9 @@ html.dark[data-screen="orders"] .orders-card-surface div.flex-1.min-w-0.space-y-
 html.dark[data-screen="orders"] .orders-card-surface div.space-y-1.flex-shrink-0 span{white-space:nowrap}
 html.dark[data-screen="orders"] .orders-card-surface div.space-y-1.flex-shrink-0 > div[data-name-line]{flex-wrap:nowrap;overflow:hidden}
 html.dark[data-screen="orders"] .orders-card-surface div.space-y-1.flex-shrink-0 > div[data-name-line] > *{flex-shrink:0}
-html.dark[data-screen="orders"] .orders-card-surface div.space-y-1.flex-shrink-0 > div[data-name-line] > span:last-child{flex-shrink:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+/* A long name goes to a second line, whole: the pin, the marks and the shield keep their places beside it. */
+html.dark[data-screen="orders"] .orders-card-surface div.space-y-1.flex-shrink-0 > div[data-name-line] > span.font-bold.tracking-tight{flex-shrink:1;min-width:0}
+html.dark[data-screen="orders"] .orders-card-surface div.space-y-1.flex-shrink-0 > div[data-name-line] > span.font-bold.tracking-tight,html.dark[data-screen="orders"] .orders-card-surface div.space-y-1.flex-shrink-0 > div[data-name-line] > span.font-bold.tracking-tight span{white-space:normal}
 /* --- i33 --- */
 /* i33: R26 fixes */
 /* export/Prime toggle on: selected recipe, not blue */
@@ -427,9 +429,9 @@ html.dark[data-screen="orders"] [role=dialog] [class*="border-dashed"] *{color:#
 /* action group: fixed slots, time label its own column */
 html.dark[data-screen="orders"] .orders-card-surface div.space-y-1.flex-shrink-0[class*="min-w-[160px]"]{width:275px!important;flex:0 0 275px!important}
 /* A line that needs more than the fixed column goes to a second line, never over the photo. */
-html.dark[data-screen="orders"] .orders-card-surface div.space-y-1.flex-shrink-0[class*="min-w-[160px]"]>div{flex-wrap:wrap}
-/* The classic and compact cards' button row: a width, never a flex-basis. The tray stacks it in a column, where a 440px basis made every card 490px tall. */
-html.dark[data-screen="orders"] .orders-card-surface div.flex-shrink-0.justify-end[class*="md:min-w-[280px]"]:not([class*="@container/new-card"] *):not(#a):not(#b):not(#c){width:440px!important;flex:0 0 auto!important;min-width:440px!important;overflow:hidden;background:transparent!important;border:0!important}
+html.dark[data-screen="orders"] .orders-card-surface div.space-y-1.flex-shrink-0[class*="min-w-[160px]"]>div:not([data-name-line]){flex-wrap:wrap}
+/* The classic and compact cards' button row keeps the width it has in light mode (280px, six buttons). */
+html.dark[data-screen="orders"] .orders-card-surface div.flex-shrink-0.justify-end[class*="md:min-w-[280px]"]:not([class*="@container/new-card"] *):not(#a):not(#b):not(#c){background:transparent!important;border:0!important}
 html.dark[data-screen="orders"] .orders-card-surface div.rounded-xl.border[class*="bg-[var(--background)]"].text-muted:not(#a):not(#b){width:118px;justify-content:flex-end;margin-inline-end:auto;flex-shrink:0}
 /* source chip: a raised chip, not a hole */
 html.dark[data-screen="orders"] .orders-card-surface div.text-right.flex-shrink-0 [class*="rounded-full"]:not(#a){background:#2d2c29!important;box-shadow:inset 0 0 0 1px #3a3833!important}
@@ -562,7 +564,8 @@ html.dark[data-screen="orders"] .orders-card-surface div[class*="md:min-w-[280px
 /* --- build 3: live critic round 33 --- */
 /* Card actions: one shape for every button (40px, 12px corners, hairline);
    the next step differs only by its tint. */
-html.dark[data-screen="orders"] .orders-card-surface div[class*="md:min-w-[280px]"] button:not(#a):not(#b):not(#c):not(#d):not(#e){width:40px!important;height:40px!important;border-radius:12px!important;border-width:1px!important;border-style:solid!important}
+html.dark[data-screen="orders"] .orders-card-surface div[class*="md:min-w-[280px]"] button:not(#a):not(#b):not(#c):not(#d):not(#e){height:40px!important;border-radius:12px!important;border-width:1px!important;border-style:solid!important}
+html.dark[data-screen="orders"] .orders-card-surface div[class*="md:min-w-[280px]"] button:not(.w-full):not(#a):not(#b):not(#c):not(#d):not(#e){width:40px!important}
 /* Store source chip: no white icon disc on a dark card. */
 html.dark[data-screen="orders"] .orders-card-surface span.grid.h-5.w-5.rounded-full.bg-white:not(#a):not(#b){background:#2d2c29!important;color:#e8e6e1!important}
 /* Returns button: neutral in every view (cards view already was). */

@@ -28,21 +28,21 @@ import { DateTimePicker } from "@scheniders/ui/datetime-picker";
 
 const ExportReportModal = withOrderModalBoundary(
     "ExportReportModal",
-    dynamic(
+    () => dynamic(
         () => import("@/components/orders/export-report-modal").then(mod => ({ default: mod.ExportReportModal })),
         { loading: () => null, ssr: false }
     )
 );
 const ShipExportConfirmationDialog = withOrderModalBoundary(
     "ShipExportConfirmationDialog",
-    dynamic(
+    () => dynamic(
         () => import("@/components/orders/ship-export-confirmation-dialog").then(mod => ({ default: mod.ShipExportConfirmationDialog })),
         { loading: () => null, ssr: false }
     )
 );
 const MoveToTransitDialog = withOrderModalBoundary(
     "MoveToTransitDialog",
-    dynamic(
+    () => dynamic(
         () => import("@/components/orders/move-to-transit-dialog").then(mod => ({ default: mod.MoveToTransitDialog })),
         { loading: () => null, ssr: false }
     )
