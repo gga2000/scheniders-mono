@@ -21,26 +21,16 @@ import { getStatusBadgeStyle } from "@/lib/order-format-utils";
 import { isRunStatus, type RunStatus } from "@/lib/orders/order-run";
 import { ALL_ORDER_STATUSES } from "@/lib/schemas";
 import { addDaysToDayKey, baghdadDayKey } from "@/lib/order-window";
+import type { Order } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
 import { useOrderStore } from "@/store/use-order-store";
 import { HILL_TONES, HillChart } from "@scheniders/ui/hill-chart";
 import { PageSkeleton } from "@scheniders/ui/skeletons";
 
-/** The stage names the computer's pipeline uses, so a stage reads the same on both. */
-const STAGE_LABEL_KEYS: Record<string, string> = {
-    new: "orders.status.new",
-    contacted: "orders.status.contacted",
-    confirmed: "orders.status.confirmed",
-    in_transit: "dashboard.pipeline.inTransit",
-    delivered: "orders.status.delivered",
-    completed: "orders.status.completed",
-};
+const isOrderStatus = (status: string): status is Order["status"] => ALL_ORDER_STATUSES.some((known) => known === status);
 
 /** The Orders chip colour of a status the server names; an unknown one stays plain. */
-function badgeStyle(status: string): string {
-    const known = ALL_ORDER_STATUSES.find((candidate) => candidate === status);
-    return known ? getStatusBadgeStyle(known) : "bg-foreground/10 text-foreground";
-}
+const badgeStyle = (status: string): string => isOrderStatus(status) ? getStatusBadgeStyle(status) : "bg-foreground/10 text-foreground";
 
 /** The last seven Baghdad days as hill points, today last; a day without orders is a zero. */
 function weekPoints(perDay: Record<string, number>, today: string, locale: string) {
@@ -120,7 +110,7 @@ export function MobileDashboardPage() {
 
     const today = metrics.todayStrip;
     // «حالات ثانية» gathers several statuses, so no one Orders chip shows it.
-    const stages = metrics.pipeline.filter((stage) => stage.count > 0 && stage.status in STAGE_LABEL_KEYS);
+    const stages = metrics.pipeline.filter((stage) => stage.count > 0 && isOrderStatus(stage.status));
 
     const recent = metrics.recentOrders.slice(0, 4);
     const week = weekQuery.data ? weekPoints(weekQuery.data, todayKey, language === "ar" ? "ar-IQ-u-nu-latn" : "en-GB") : null;
@@ -206,7 +196,7 @@ export function MobileDashboardPage() {
                                 className="flex min-h-[52px] shrink-0 items-center gap-2.5 rounded-full bg-[var(--card-bg)] px-5 active:scale-[0.98]"
                             >
                                 <span aria-hidden className="h-2.5 w-2.5 rounded-full" style={{ background: stage.color }} />
-                                <span className="text-[15px] font-medium text-foreground">{t(STAGE_LABEL_KEYS[stage.status])}</span>
+                                <span className="text-[15px] font-medium text-foreground">{statusLabel(stage.status)}</span>
                                 <span className="text-[17px] font-bold text-foreground tabular-nums">{stage.count}</span>
                             </QuietLink>
                         ))}
