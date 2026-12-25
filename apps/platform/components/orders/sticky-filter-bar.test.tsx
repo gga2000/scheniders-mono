@@ -332,3 +332,16 @@ describe("Team's filters on Start (orders.filters)", () => {
     });
 });
 
+describe("returns filter button", () => {
+    it("second press shows every order again, not every order but the returns", () => {
+        const setFilters = vi.fn();
+        renderBar({ setFilters });
+        fireEvent.click(screen.getByRole("button", { name: "الاسترجاعات" }));
+        expect(setFilters).toHaveBeenLastCalledWith({ status: "all", isReturn: true });
+
+        cleanup();
+        renderBar({ setFilters, filters: { status: "all", isReturn: true } });
+        fireEvent.click(screen.getByRole("button", { name: "الاسترجاعات" }));
+        expect(setFilters).toHaveBeenLastCalledWith({ status: "all", isReturn: undefined });
+    });
+});

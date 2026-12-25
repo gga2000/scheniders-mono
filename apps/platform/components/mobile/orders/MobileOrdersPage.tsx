@@ -128,11 +128,6 @@ export function MobileOrdersPage() {
     const [orderForTemplate, setOrderForTemplate] = useState<Order | null>(null);
 
 
-    // --- Pagination State ---
-    const ITEMS_PER_PAGE = 50;
-    const [currentPage, setCurrentPage] = useState(1);
-
-
     // Apply same filtering logic as desktop (Phase 4 placeholder/integration)
     const filteredOrders = useMemo(() => {
         let result = [...hookFilteredOrders];
@@ -195,20 +190,6 @@ export function MobileOrdersPage() {
         };
     }, []);
 
-    // Reset to page 1 when filters change
-    useEffect(() => {
-        setCurrentPage(1); // eslint-disable-line react-hooks/set-state-in-effect -- back to page 1 when the filtered list changes
-    }, [filteredOrders.length]);
-
-    const totalPages = Math.max(1, Math.ceil(filteredOrders.length / ITEMS_PER_PAGE));
-    const safeCurrentPage = Math.min(currentPage, totalPages);
-
-    // Paginate for view
-    const paginatedOrders = useMemo(() => {
-        const start = (safeCurrentPage - 1) * ITEMS_PER_PAGE;
-        return filteredOrders.slice(start, start + ITEMS_PER_PAGE);
-    }, [filteredOrders, safeCurrentPage]);
-
     // The head of a wide list fetch while the window loads: the newest rows,
     // read-only and never counted (lib/orders/list-preview.ts). Not with the
     // risk or due-today filter, which over a partial list show the wrong rows.
@@ -217,7 +198,7 @@ export function MobileOrdersPage() {
         return mobilePreviewRows(listPreview.rows, listPreview.newestCutoff);
     }, [listPreview, filters.riskLevel, filterDueToday]);
     const previewing = previewOrders !== null;
-    const shownOrders = previewOrders ?? paginatedOrders;
+    const shownOrders = previewOrders ?? filteredOrders;
     // The number badge is the list's length only once the list is the whole
     // window (or the server's search hits).
     const listCountShown = listCountVisible({ listCovered, searching: orderSearch.active });

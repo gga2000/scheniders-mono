@@ -125,6 +125,14 @@ describe("MobileOrdersPage list preview", () => {
         expect(screen.queryByTestId("order-list-preview-strip")).toBeNull();
         expect(badge()).toBe("2");
     });
+
+    it("lists every order of the window, however many", () => {
+        const rows = Array.from({ length: 120 }, (_, i) => o(`o${i}`, new Date(Date.UTC(2026, 9, 20) - i * 60_000).toISOString()));
+        H.ctx = context({ filteredOrders: rows, listCovered: true, loading: false, ordersPending: false, isRefreshing: false });
+        render(<MobileOrdersPage />);
+        expect(screen.getByTestId("list").querySelectorAll("li")).toHaveLength(120);
+        expect(badge()).toBe("120");
+    });
 });
 
 describe("MobileOrdersPage open order", () => {
