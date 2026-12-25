@@ -149,8 +149,10 @@ test("a customer who writes «وقف» days later is stopped, left out of group 
     await expect(page.getByText("ما ندزلهم (1)")).toBeVisible();
 
     await page.goto("/customers");
-    for (const name of ["سارة محمد", "كرار جواد"]) await page.getByRole("checkbox", { name: new RegExp(name) }).first().click();
-    await page.getByRole("button", { name: "واتساب", exact: false }).last().click();
+    const boxes = page.getByLabel("تحديد", { exact: true });
+    await expect(boxes).toHaveCount(2);
+    for (const box of await boxes.all()) await box.click();
+    await page.getByRole("button", { name: "رسالة واتساب" }).click();
     await expect(page.getByText("طلّعنا زبون طلب نوقف الرسائل")).toBeVisible();
 
     await page.goto("/customers/win-back");

@@ -49,19 +49,19 @@ function StopsWindow() {
 
     return (
         <div className="flex flex-col md:h-[min(620px,80vh)]">
-            <header className="border-b border-(--card-border) p-5 pr-16">
-                <DialogTitle className={cn("text-[27px] font-bold leading-9 text-foreground", DISPLAY)}>{t("winBack.stops.title")}</DialogTitle>
-                <DialogDescription className="mt-1 text-sm text-muted">{t("winBack.stops.sub")}</DialogDescription>
-                <label className="mt-4 flex min-h-12 items-center gap-2.5 rounded-2xl border border-(--card-border) px-4 focus-within:ring-2 focus-within:ring-[#1f7a4a]">
-                    <Search className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
+            <header className="border-b border-(--card-border) p-5">
+                <DialogTitle className={cn("pr-12 text-[27px] font-bold leading-9 text-foreground", DISPLAY)}>{t("winBack.stops.title")}</DialogTitle>
+                <DialogDescription className="mt-1 pr-12 text-sm text-muted">{t("winBack.stops.sub")}</DialogDescription>
+                <div className="relative mt-4">
+                    <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden="true" />
                     <input
                         value={search}
                         onChange={(e) => setSearch(e.target.value)}
                         placeholder={t("winBack.stops.search")}
                         aria-label={t("winBack.stops.search")}
-                        className="min-w-0 flex-1 bg-transparent text-left text-base text-foreground outline-none placeholder:text-muted-foreground"
+                        className="h-12 w-full rounded-2xl border border-(--card-border) bg-transparent pl-11 pr-4 text-left text-base text-foreground placeholder:text-muted-foreground"
                     />
-                </label>
+                </div>
             </header>
             <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-5" aria-busy={isFetching}>
                 {isError ? (
