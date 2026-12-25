@@ -15,7 +15,7 @@ import type { SectionDefinition, SectionRenderContext } from "../../../_types";
 import { readsRtl } from "../../../helpers/reading";
 import { toTile, type ProductTile } from "../../t4/shell/product-tile";
 import { isCalled, KILO, kilosOf, pickedOrAll } from "../facts";
-import { HeroStyle, Melt, OwnPhotoHero } from "../hero";
+import { HeroStyle, Melt, OwnPhotoHero, titleFit } from "../hero";
 import { Art, ownPhoto, photosOf } from "../scene";
 import type { BarProps } from "./bar.client";
 import { Bar } from "./bar.lazy";
@@ -27,10 +27,18 @@ const CSS = `
 .bk-lb{--weight:900;--ground:#8a2413;--ink:#fff4ea;--cta:#fff4ea;--cta-ink:#1b0f0b;--round:12px;--size:min(13.4cqw,8.6cqh);--size-wide:min(6.4cqw,14cqh);--line:1.1}
 .bk-lb-scene{--h:max(100cqh,177.78cqw);--cut:calc((var(--h) - 100cqh)*.9);position:absolute;left:50%;top:calc(var(--cut)*-1);height:var(--h);aspect-ratio:9/16;translate:-50% 0}
 .bk-lb-scene img{position:absolute;inset:0;width:100%;height:100%;display:block}
-.bk-lb-kilos{position:absolute;left:-10%;right:-10%;bottom:45.4%;margin:0;text-align:center;direction:ltr;font-family:Rubik,var(--bk-font-display);font-weight:900;font-size:min(74cqw,41cqh);line-height:.78;letter-spacing:-.04em;color:#fff4ea;font-variant-numeric:lining-nums}
+.bk-lb-wall{position:absolute;left:50%;top:var(--cut);bottom:45.4%;width:100cqw;translate:-50% 0;display:flex;flex-direction:column;align-items:flex-start;padding:min(6cqw,4cqh) 20px 0}
+.bk-lb-wall>.bk-h5-title{visibility:hidden}
+.bk-lb-room{container:bk-lb-room/size;flex:1;min-height:0;align-self:stretch;margin:min(2.4cqh,16px) -20px 0;display:flex;align-items:flex-end;justify-content:center}
+.bk-lb-kilos{position:relative;margin:0;white-space:nowrap;direction:ltr;font-family:Rubik,var(--bk-font-display);font-weight:900;translate:-.02em 0;font-size:min(calc(68cqw*var(--digits)),calc(128cqh - 38px));line-height:.78;letter-spacing:-.04em;color:#fff4ea;font-variant-numeric:lining-nums}
 .bk-lb-kilos span{${painted("150cqw auto")}}
-.bk-lb-kilos small{position:absolute;bottom:calc(100% + 8px);left:calc(8.34% + 20px);font-size:22px;letter-spacing:0;line-height:1;font-family:var(--bk-font-display)}
-.bk-lb-kilos[data-ltr] small{left:auto;right:calc(8.34% + 20px)}
+.bk-lb-kilos small{position:absolute;bottom:calc(100% + 8px);left:12px;font-size:22px;letter-spacing:0;line-height:1;font-family:var(--bk-font-display)}
+.bk-lb-kilos[data-ltr] small{left:auto;right:16px}
+@container bk-lb-room (min-aspect-ratio:21/10){
+.bk-lb-kilos{font-size:min(calc(54cqw*var(--digits)),128cqh)}
+.bk-lb-kilos small{bottom:auto;top:0;left:auto;right:calc(100% + 8px)}
+.bk-lb-kilos[data-ltr] small{right:auto;left:calc(100% + 12px)}
+}
 .bk-lb-shadow,.bk-lb-disc{position:absolute}
 .bk-lb-shadow{left:28.646%;top:40.205%;width:71.354%;height:59.795%;opacity:0;transition:opacity .3s .14s}
 .bk-lb-shadow[data-on]{opacity:1}
@@ -54,8 +62,12 @@ const CSS = `
 @media (min-width:760px){
 .bk-lb .bk-h5-ui{top:9cqh;bottom:9cqh;justify-content:space-between}
 .bk-lb-scene{--h:max(100cqh,56.25cqw);--cut:calc((var(--h) - 100cqh)*.55);left:auto;right:0;aspect-ratio:16/9;translate:none}
-.bk-lb-kilos{left:42%;right:14%;bottom:54%;font-size:min(38cqh,24cqw)}
+.bk-lb-wall{left:42%;right:14%;top:auto;bottom:54%;width:auto;translate:none;display:block;padding:0}
+.bk-lb-wall>.bk-h5-title{display:none}
+.bk-lb-room{container:none;display:block;margin:0}
+.bk-lb-kilos{text-align:center;font-size:min(38cqh,24cqw)}
 .bk-lb-kilos span{background-size:58cqw auto}
+@media (max-width:1023px){.bk-lb-wall{left:49%;right:7%}}
 .bk-lb-kilos small,.bk-lb-kilos[data-ltr] small{left:calc(100% - 7cqw);right:auto;bottom:auto;top:0;font-size:26px}
 .bk-lb-shadow{left:67.617%;top:28.646%;width:32.383%;height:71.354%}
 .bk-lb-disc1{left:69.298%;top:47.852%;width:21.966%;height:49.674%;--dx:118%;--dy:27.5%}
@@ -155,7 +167,7 @@ function LoadBarRender({ props, ctx }: { props: Props; ctx: SectionRenderContext
     );
   }
   return (
-    <section className="bk-h5 bk-lb">
+    <section className="bk-h5 bk-lb" style={titleFit(words.heading, 24)}>
       <HeroStyle />
       {style}
       <Bar

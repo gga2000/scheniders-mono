@@ -7,7 +7,7 @@ import type { Choice } from "../facts";
 import { wayOf } from "../hero";
 import { buzz, useStill } from "../press";
 import { Art } from "../scene";
-import { Picks } from "../stage";
+import { BigWord, Picks } from "../stage";
 
 export interface Muscle {
   id: string;
@@ -91,9 +91,7 @@ export function Muscles({ muscles, seeAll, rtl, photo, children }: MusclesProps)
       <div className={cn("bk-s5-ui", wayOf(rtl))}>
         <div>
           {children}
-          <p className="bk-mm-name" key={muscle.id} aria-live="polite">
-            {muscle.name}
-          </p>
+          <BigWord>{muscle.name}</BigWord>
         </div>
         <div key={muscle.id}>
           {muscle.items.length > 0 ? (

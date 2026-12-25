@@ -1,12 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { LocaleCode } from "@scheniders/shared";
 import { formatPrice } from "../../../helpers/format";
 import { cn } from "../../../helpers/utils";
 import type { ProductTile } from "../../t4/shell/product-tile";
 import { useAddAll } from "../../t4/shell/use-add-all";
-import { HeroWords } from "../hero";
+import { HeroWords, wayOf } from "../hero";
 import { buzz, useStill } from "../press";
 
 /** The bar and the plates of the photo, as the shop sells them. */
@@ -47,7 +47,8 @@ export function kilosOn(bar: number, plates: readonly number[], loaded: number):
 /**
  * An empty bar that loads itself once when it comes into view, then belongs
  * to the visitor: plus puts the next plate on, minus takes the last one off,
- * and the button buys what is on the bar.
+ * and the button buys what is on the bar. The number stands between the title
+ * and the bar, so a silent copy of the title keeps its place on the wall.
  */
 export function Bar({ bar, plates, unit, addLabel, removeLabel, base, shadow, discs, forSale, ...words }: BarProps) {
   const root = useRef<HTMLDivElement>(null);
@@ -59,6 +60,7 @@ export function Bar({ bar, plates, unit, addLabel, removeLabel, base, shadow, di
   const addAll = useAddAll();
   const still = useStill();
   const total = kilosOn(bar, plates, loaded);
+  const most = kilosOn(bar, plates, plates.length);
 
   // The first load happens by itself, one plate after the other.
   useEffect(() => {
@@ -127,10 +129,15 @@ export function Bar({ bar, plates, unit, addLabel, removeLabel, base, shadow, di
     <>
       <div className="bk-lb-scene" ref={root} data-loaded={loaded}>
         {base}
-        <p className="bk-lb-kilos" data-ltr={words.rtl ? undefined : ""} aria-hidden="true">
-          <span ref={number}>{bar}</span>
-          <small>{unit}</small>
-        </p>
+        <div className={cn("bk-lb-wall", wayOf(words.rtl))} aria-hidden="true">
+          <p className="bk-h5-title">{words.heading}</p>
+          <div className="bk-lb-room">
+            <p className="bk-lb-kilos" data-ltr={words.rtl ? undefined : ""} style={{ "--digits": most > 99 ? 0.66 : 1 } as CSSProperties}>
+              <span ref={number}>{bar}</span>
+              <small>{unit}</small>
+            </p>
+          </div>
+        </div>
         <p className="sr-only" aria-live="polite">
           {total} {unit}
         </p>

@@ -19,7 +19,7 @@ import { LensWall } from "./lens-wall.lazy";
 const photo = photosOf("t5_lens");
 
 const CSS = `
-.bk-lc{--ground:#ebe6df;--ink:#15130f}
+.bk-lc{--ground:#ebe6df;--ink:#15130f;--weight:700;--word:min(27cqw,17cqh);--word-wide:min(13cqw,30cqh);--word-line:1.35;--face:1.14}
 .bk-lc-all{position:absolute;inset:0}
 .bk-lc-scene{--h:max(100cqh,177.78cqw);position:absolute;left:50%;bottom:0;height:var(--h);aspect-ratio:1000/1781;translate:-50% 0}
 .bk-lc-scene>picture>img{position:absolute;inset:0;width:100%;height:100%;display:block}
@@ -29,7 +29,7 @@ const CSS = `
 .bk-lc-light[data-state=on]{z-index:1;animation:bk-lc-spread .9s cubic-bezier(.3,.1,.2,1)}
 @keyframes bk-lc-spread{from{clip-path:circle(0 at 46% 45%)}to{clip-path:circle(100% at 46% 45%)}}
 .bk-lc-lead{margin:0;font-size:19px;font-weight:600;line-height:1.5}
-.bk-lc-name{margin:0;font-family:var(--bk-font-display);font-weight:700;font-size:min(27cqw,17cqh);line-height:1.3;padding-top:.05em;color:var(--dot);transition:color .4s;animation:bk-s5-in .5s cubic-bezier(.2,.8,.2,1)}
+.bk-lc .bk-s5-word{color:var(--dot);transition:color .4s}
 .bk-lc-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .bk-lc-row>a{flex:0 1 184px;min-width:0;min-height:56px;padding:0 12px;border-radius:28px;background:#15130f;color:#f7f2e8;display:grid;place-items:center;font-weight:700;font-size:16px;white-space:nowrap}
 .bk-lc-row>div{display:flex}
@@ -40,12 +40,14 @@ const CSS = `
 .bk-lc-scene{--h:max(100cqh,56.14cqw);left:auto;right:0;bottom:calc((100cqh - var(--h))*.4);aspect-ratio:2200/1235;translate:none}
 .bk-lc-light{left:42%;top:10%;width:58%;height:90%}
 @keyframes bk-lc-spread{from{clip-path:circle(0 at 53% 60%)}to{clip-path:circle(100% at 53% 60%)}}
+.bk-lc{--word-line:1.65}
 .bk-lc-lead{font-size:22px}
-.bk-lc-name{font-size:min(13cqw,30cqh)}
+}
+@media (min-width:1024px){
 .bk-lc-row{justify-content:flex-start;gap:22px}
 .bk-lc-row button{width:48px}
 }
-@media (prefers-reduced-motion:reduce){.bk-lc-light[data-state=on],.bk-lc-name{animation:none}}
+@media (prefers-reduced-motion:reduce){.bk-lc-light[data-state=on]{animation:none}}
 `;
 
 const SHADES = ["amber", "green", "blue", "red"] as const;

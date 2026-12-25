@@ -7,7 +7,7 @@ import type { Choice } from "../facts";
 import { wayOf } from "../hero";
 import { buzz, clamp } from "../press";
 import { Art } from "../scene";
-import { Picks } from "../stage";
+import { BigWord, Picks } from "../stage";
 
 export interface BeardStop {
   id: string;
@@ -59,9 +59,7 @@ export function Beard({ stops, beards, king, kingWide, sliderLabel, seeAll, rtl,
       <div className={cn("bk-s5-ui", wayOf(rtl))}>
         <div>
           {children}
-          <p className="bk-bl-name" key={stop.id} aria-live="polite">
-            {stop.name}
-          </p>
+          <BigWord>{stop.name}</BigWord>
         </div>
         <div className="bk-s5-foot">
           <div key={stop.id}>

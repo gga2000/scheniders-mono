@@ -174,7 +174,7 @@ export function Walk({ eaters, paw, day, kilo, note, bagsLabel, eatersLabel, rtl
   if (!bag || !eater) return null;
   return (
     <div className={cn("bk-s5-ui bk-fd-ui", wayOf(rtl))}>
-      <div className="bk-fd-head">
+      <div>
         {children}
         <p className="bk-fd-days" data-rtl={rtl || undefined} aria-live="polite">
           {days} <small>{wordFor(days, day)}</small>

@@ -93,7 +93,13 @@ export function Shave({ razor, face, foam, heading, doneHeading, faceLabel, agai
 
   const rest = (): Spot => {
     const box = scene.current;
-    return box && box.offsetWidth > box.offsetHeight ? REST_WIDE : REST;
+    if (box && box.offsetWidth > box.offsetHeight) return REST_WIDE;
+    // The cart's bar pushes the button up; the razor's head stays above it.
+    const sheet = canvas.current;
+    const button = box?.closest("section")?.querySelector(".bk-h5-cta");
+    if (!sheet || !button || !tool.current) return REST;
+    const room = button.getBoundingClientRect().top - sheet.getBoundingClientRect().top - tool.current.offsetHeight * 0.14 - 8;
+    return { ...REST, y: Math.min(REST.y, room / sheet.offsetHeight) };
   };
 
   const lay = () => {
@@ -218,13 +224,16 @@ export function Shave({ razor, face, foam, heading, doneHeading, faceLabel, agai
     image.addEventListener("load", lay);
     let width = sheet.offsetWidth;
     const resized = new ResizeObserver(() => {
-      if (Math.abs(sheet.offsetWidth - width) < 2) return;
-      width = sheet.offsetWidth;
-      if (!work.current.done) lay();
-      if (!work.current.held) work.current.at = rest();
+      if (Math.abs(sheet.offsetWidth - width) >= 2) {
+        width = sheet.offsetWidth;
+        if (!work.current.done) lay();
+      }
+      if (!work.current.held && work.current.moves.length === 0) work.current.at = rest();
       place();
     });
     resized.observe(sheet);
+    const words = sheet.closest("section")?.querySelector(".bk-h5-ui");
+    if (words) resized.observe(words);
     return () => {
       image.removeEventListener("load", lay);
       resized.disconnect();

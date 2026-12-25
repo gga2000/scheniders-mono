@@ -12,7 +12,7 @@ import { i18nStringOptional, i18nStringSchema, urlString } from "../../../_schem
 import { registerSection } from "../../../_registry";
 import type { SectionDefinition, SectionRenderContext } from "../../../_types";
 import { readsRtl } from "../../../helpers/reading";
-import { DragHint, HeroStyle, HeroWords, Melt } from "../hero";
+import { DragHint, HeroStyle, HeroWords, Melt, titleFit } from "../hero";
 import { Scene, ownPhoto, photosOf } from "../scene";
 import { Glasses } from "./glasses.lazy";
 import { FRAME, LENSES } from "./lens-shape";
@@ -20,7 +20,7 @@ import { FRAME, LENSES } from "./lens-shape";
 const photo = photosOf("t5_lens");
 
 const CSS = `
-.bk-sg{--ground:#f7f2e8;--ink:#15130f;--cta:#15130f;--cta-ink:#fff;--title-z:1;--size:min(14.6cqw,10.4cqh);--size-wide:min(6.6cqw,15cqh);--gw:min(94cqw,62cqh);--gh:calc(var(--gw)/${FRAME.toFixed(4)});--gl:calc(50cqw - var(--gw)/2);--gt:45cqh;--x:0px;--y:0px;--a:0deg}
+.bk-sg{--ground:#f7f2e8;--ink:#15130f;--cta:#15130f;--cta-ink:#fff;--title-z:1;--size:min(14.6cqw,10.4cqh);--size-wide:min(6.6cqw,15cqh);--gw:min(94cqw,62cqh);--gh:calc(var(--gw)/${FRAME.toFixed(4)});--gl:calc(50cqw - var(--gw)/2);--gt:min(45cqh,calc(100cqh - var(--foot) - 168px - var(--gh)));--x:0px;--y:0px;--a:0deg}
 .bk-sg-wash{position:absolute;inset:0;background:rgb(255 251 242/.8)}
 .bk-sg-pair{position:absolute;z-index:3;left:var(--gl);top:var(--gt);width:var(--gw);height:var(--gh);transform:translate3d(var(--x),var(--y),0) rotate(var(--a));will-change:transform;touch-action:none;cursor:grab;user-select:none}
 .bk-sg-pair:active{cursor:grabbing}
@@ -30,7 +30,7 @@ const CSS = `
 .bk-sg-shine{position:absolute;inset:0;background:linear-gradient(112deg,transparent 8%,rgb(255 255 255/.26) 12%,rgb(255 255 255/.05) 19%,transparent 19.4%,transparent 55%,rgb(255 255 255/.26) 59%,rgb(255 255 255/.05) 66%,transparent 66.4%)}
 .bk-sg-frame{position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(10px 16px 10px rgb(40 30 10/.35))}
 .bk-sg-hint{position:absolute;z-index:2;left:var(--gl);width:var(--gw);top:calc(var(--gt) + var(--gh) + 2cqh);display:flex;justify-content:center;pointer-events:none}
-.bk-sg-dots{position:absolute;z-index:4;left:0;right:0;bottom:88px;display:flex;justify-content:center;gap:6px}
+.bk-sg-dots{position:absolute;z-index:4;left:0;right:0;bottom:calc(var(--foot) + 66px);display:flex;justify-content:center;gap:6px}
 .bk-sg-dots button{width:48px;height:48px;padding:0;border:0;background:none;display:grid;place-items:center;cursor:pointer}
 .bk-sg-dots button::before{content:"";width:34px;height:34px;border-radius:50%;background:var(--dot);box-shadow:0 0 0 3px #fff,0 5px 12px rgb(0 0 0/.24);transition:box-shadow .2s}
 .bk-sg-dots button[aria-pressed=true]::before{box-shadow:0 0 0 3px #fff,0 0 0 6px var(--ink)}
@@ -83,7 +83,7 @@ function SunGlassesRender({ props, ctx }: { props: Props; ctx: SectionRenderCont
   const clear = own ? { tall: own, wide: ownWide } : { tall: photo("clear"), wide: photo("clear-wide") };
   const bleached = own ? clear : { tall: photo("sun"), wide: photo("sun-wide") };
   return (
-    <section className="bk-h5 bk-sg" data-sun-glasses="">
+    <section className="bk-h5 bk-sg" data-sun-glasses="" style={titleFit(words.heading, 22)}>
       <HeroStyle />
       <style href="bk-sun-glasses" precedence="bk-sections">
         {CSS}

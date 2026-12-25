@@ -12,7 +12,7 @@ import { i18nStringOptional, i18nStringSchema, urlString } from "../../../_schem
 import { registerSection } from "../../../_registry";
 import type { SectionDefinition, SectionRenderContext } from "../../../_types";
 import { readsRtl } from "../../../helpers/reading";
-import { DragHint, HeroStyle, HeroWords, Melt, OwnPhotoHero } from "../hero";
+import { DragHint, HeroStyle, HeroWords, Melt, OwnPhotoHero, titleFit } from "../hero";
 import { Art, ownPhoto, photosOf } from "../scene";
 import { Pet } from "./pet.lazy";
 
@@ -88,7 +88,7 @@ function StrokePetRender({ props, ctx }: { props: Props; ctx: SectionRenderConte
     );
   }
   return (
-    <section className="bk-h5 bk-sp">
+    <section className="bk-h5 bk-sp" style={titleFit(words.heading, 18)}>
       <HeroStyle />
       {style}
       <div className="bk-sp-scene">

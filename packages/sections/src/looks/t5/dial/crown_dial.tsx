@@ -12,7 +12,7 @@ import { i18nStringOptional, i18nStringSchema, urlString } from "../../../_schem
 import { registerSection } from "../../../_registry";
 import type { SectionDefinition, SectionRenderContext } from "../../../_types";
 import { readsRtl } from "../../../helpers/reading";
-import { HeroStyle, HeroWords, Melt, OwnPhotoHero } from "../hero";
+import { HeroStyle, HeroWords, Melt, OwnPhotoHero, titleFit } from "../hero";
 import { Scene, ownPhoto, photosOf } from "../scene";
 import { Watch } from "./watch.lazy";
 
@@ -45,7 +45,7 @@ const CSS = `
 .bk-cd-hint svg{width:14px;height:32px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;animation:bk-cd-nudge 1.8s ease-in-out infinite}
 @keyframes bk-cd-nudge{50%{transform:translateY(-5px)}}
 .bk-cd[data-played] .bk-cd-hint{opacity:0}
-@media (min-width:760px){.bk-cd-watch{--w:min(50cqw,92cqh);left:74cqw;top:52cqh}.bk-cd-hint{font-size:15px}}
+@media (min-width:760px){.bk-cd-watch{--w:min(46cqw,92cqh);left:72.5cqw;top:52cqh}.bk-cd-hint{font-size:15px}}
 @media (prefers-reduced-motion:reduce){.bk-cd-seconds,.bk-cd-hint svg{animation:none}}
 `;
 
@@ -64,7 +64,7 @@ const schema = z.object({
 export type Props = z.infer<typeof schema>;
 
 const defaultProps: Props = {
-  heading_i18n: { ar: "الدقيقة صناعة عراقية", en: "The minute was made in Iraq", ku: "خولەک لە عێراق دروستکراوە" },
+  heading_i18n: { ar: "الدقيقة صناعة عراقية", en: "Iraq made the minute", ku: "خولەک لە عێراق دروستکراوە" },
   button_label_i18n: { ar: "شوف الساعات", en: "See the watches", ku: "کاتژمێرەکان ببینە" },
   button_href: "/products",
   glow_at_night: true,
@@ -99,7 +99,7 @@ function CrownDialRender({ props, ctx }: { props: Props; ctx: SectionRenderConte
   }
   const crown = resolveI18n(CROWN, locale);
   return (
-    <section className="bk-h5 bk-cd" data-crown-dial="">
+    <section className="bk-h5 bk-cd" data-crown-dial="" style={titleFit(words.heading, 26)}>
       <HeroStyle />
       {style}
       <Scene tall={photo("wall")} wide={photo("wall-wide")} vw={[115, 100]} eager />

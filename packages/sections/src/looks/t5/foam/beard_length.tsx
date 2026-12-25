@@ -20,7 +20,7 @@ import { Beard } from "./beard.lazy";
 const photo = photosOf("t5_foam");
 
 const CSS = `
-.bk-bl{word-spacing:.08em;--ground:#04324f;--ink:#fff;--size:clamp(26px,8.2cqw,36px);--size-wide:min(3.4cqw,7.6cqh);--pick:#fff;--pick-ink:#04324f;--pick-round:18px}
+.bk-bl{word-spacing:.08em;--ground:#04324f;--ink:#fff;--size:clamp(26px,8.2cqw,36px);--size-wide:min(3.4cqw,7.6cqh);--weight:900;--top:min(38px,4cqh);--word:min(34cqw,16cqh);--word-wide:min(15cqw,34cqh);--word-line:1.2;--face:.95;--pick:#fff;--pick-ink:#04324f;--pick-round:18px}
 .bk-bl-scene{--h:max(114cqh,177.78cqw);position:absolute;left:50%;top:calc((100cqh - var(--h))*.8);height:var(--h);aspect-ratio:1000/1781;translate:-50% 0}
 .bk-bl-scene>picture>img,.bk-bl-king img{position:absolute;inset:0;width:100%;height:100%;display:block}
 .bk-bl-chin{position:absolute;left:24.48%;top:50.48%;width:47.98%;height:25%}
@@ -28,18 +28,17 @@ const CSS = `
 .bk-bl-chin img{width:100%;height:100%;display:block}
 .bk-bl-king{position:absolute;inset:0;transition:opacity .45s}
 .bk-bl-scene[data-held] div{transition:none}
-.bk-bl-name{margin:0;font-family:var(--bk-font-display);font-weight:900;font-size:min(34cqw,17cqh);line-height:1.12;animation:bk-s5-in .4s cubic-bezier(.2,.8,.2,1)}
 .bk-bl-all{display:inline-flex;align-items:center;min-height:52px;padding:6px 26px;border-radius:26px;background:#fff;color:#04324f;font-size:16px;font-weight:700}
 .bk-bl .bk-s5-range{height:56px;border-radius:28px;background:radial-gradient(circle,#04324f 3.5px,transparent 4px) 28px 50%/calc((100% - 56px)/4) 100% #fff;background-position:calc(-16.6667% + 37.333px) 50%}
 .bk-bl .bk-s5-range::-webkit-slider-runnable-track{height:56px}
 .bk-bl .bk-s5-range::-webkit-slider-thumb{-webkit-appearance:none;width:56px;height:56px;border-radius:50%;background:#04324f;border:5px solid #fff;box-shadow:0 4px 14px rgb(0 20 36/.45)}
 .bk-bl .bk-s5-range::-moz-range-thumb{box-sizing:border-box;width:56px;height:56px;border-radius:50%;background:#04324f;border:5px solid #fff;box-shadow:0 4px 14px rgb(0 20 36/.45)}
 @media (min-width:760px){
-.bk-bl-scene{--h:max(134cqh,56.13cqw*1.34);left:auto;right:-9cqw;top:calc((100cqh - var(--h))*.62);aspect-ratio:2400/1347;translate:none}
+.bk-bl{--word-line:1.35}
+.bk-bl-scene{--h:max(134cqh,56.13cqw*1.34);left:auto;right:min(-9cqw,calc((100cqw - 1000px)*.32 - 9cqw));top:calc((100cqh - var(--h))*.62);aspect-ratio:2400/1347;translate:none}
 .bk-bl-chin{left:58.48%;top:50%;width:18.02%;height:27.47%}
-.bk-bl-name{font-size:min(15cqw,34cqh)}
 }
-@media (prefers-reduced-motion:reduce){.bk-bl-name{animation:none}.bk-bl-scene div{transition:none}}
+@media (prefers-reduced-motion:reduce){.bk-bl-scene div{transition:none}}
 `;
 
 const LENGTHS = ["zero", "day", "week", "month", "king"] as const;

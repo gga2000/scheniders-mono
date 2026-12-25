@@ -12,15 +12,17 @@ import { i18nStringOptional, i18nStringSchema, urlString } from "../../../_schem
 import { registerSection } from "../../../_registry";
 import type { SectionDefinition, SectionRenderContext } from "../../../_types";
 import { readsRtl } from "../../../helpers/reading";
-import { HeroStyle, Melt, OwnPhotoHero } from "../hero";
+import { HeroStyle, Melt, OwnPhotoHero, titleFit } from "../hero";
 import { Art, ownPhoto, photosOf } from "../scene";
 import { Shave } from "./shave.lazy";
 
 const photo = photosOf("t5_foam");
 
 const CSS = `
-.bk-fs{--weight:900;--ground:#04324f;--ink:#fff;--cta:#fff;--cta-ink:#04324f;--hint:#04263ce0;--size:min(27cqw,17cqh);--size-wide:min(10.5cqw,25cqh);--line:.96}
+.bk-fs{--weight:900;--ground:#04324f;--ink:#fff;--cta:#fff;--cta-ink:#04324f;--hint:#04263ce0;--size:min(27cqw,13.2cqh);--size-wide:min(10.5cqw,25cqh);--line:.96}
 .bk-fs{word-spacing:.08em}
+.bk-fs[data-one-line]{--size:min(27cqw,17cqh)}
+.bk-fs .bk-h5-title{padding-bottom:.08em}
 .bk-fs-scene{--h:max(100cqh,177.78cqw);--cut:calc((var(--h) - 100cqh)*.62);position:absolute;left:50%;top:calc(var(--cut)*-1);height:var(--h);aspect-ratio:9/16;translate:-50% 0}
 .bk-fs-base{position:absolute;inset:0;width:100%;height:100%;display:block}
 .bk-fs-foam{position:absolute;left:24.48%;top:50.48%;width:47.98%;height:25%}
@@ -95,7 +97,7 @@ function FoamShaveRender({ props, ctx }: { props: Props; ctx: SectionRenderConte
     );
   }
   return (
-    <section className="bk-h5 bk-fs">
+    <section className="bk-h5 bk-fs" data-one-line={words.heading.length < 9 || undefined} style={titleFit(words.heading, 18)}>
       <HeroStyle />
       {style}
       <Shave

@@ -41,7 +41,7 @@ export const CHROME_CSS = `
 .t5-foot .t4-foot-extras{margin-top:1.75rem}
 .t5-foot-rights{margin-top:1.75rem;font-size:.875rem;opacity:.8}
 @media (min-width:900px){
-.t5-bar{display:flex;gap:.5rem;height:64px;padding-inline:max(2rem,calc((100vw - 84rem)/2))}
+.t5-bar{display:flex;gap:.5rem;height:64px;padding-inline:5vw}
 .t5-toggle{display:none}
 .t5-mark{--t4-bar:42rem;font-size:1.9rem;text-align:start;margin-inline-end:2rem}
 .t5-links{display:flex;gap:1.75rem;flex:1;font-weight:600;font-size:1rem}

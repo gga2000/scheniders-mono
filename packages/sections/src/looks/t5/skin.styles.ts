@@ -102,11 +102,12 @@ ${S} [data-section-type=pdp_info_block] h1{--t4-name:4.5rem}
 // as large as theirs and its button where theirs is.
 const ASK = `${S} [data-photo-ask]`;
 const ASK_CSS = `
-${ASK}{aspect-ratio:auto;min-height:0;height:clamp(560px,calc(100svh - 24px),860px);background:var(--bk-secondary)}
+${ASK}{aspect-ratio:auto;min-height:0;height:clamp(540px,calc(100svh - 60px),860px);background:var(--bk-secondary)}
 ${ASK}>div:last-child{height:100%;padding:min(2.4rem,6svh) 1.25rem 1.4rem}
 ${ASK}>div:last-child>div{flex:1;display:flex;flex-direction:column}
 ${ASK} h2{font-weight:var(--t4-head);font-size:clamp(2.6rem,calc(12.6vw*var(--t4-ask,1)),4rem);line-height:var(--line5,1.16)}
 ${ASK} a{margin-top:auto;justify-content:center;min-height:3.5rem;border-radius:var(--round5,99px);background:var(--ask5);color:var(--ask5-ink);font-weight:700;font-size:1.125rem}
+@media (min-width:600px) and (max-width:1023px){${ASK} img{object-position:50% 45%}}
 @media (min-width:1024px){
 ${ASK}{height:clamp(480px,min(calc(100svh - 64px),54vw),900px)}
 ${ASK}>div:last-child{height:auto;padding-inline:max(3.5rem,5vw)}

@@ -22,7 +22,7 @@ import { Muscles } from "./muscles.lazy";
 const photo = photosOf("t5_iron");
 
 const CSS = `
-.bk-mm{--ground:#8a2413;--ink:#fff4ea;--weight:900;--size:clamp(30px,9.4cqw,42px);--size-wide:min(3.6cqw,8cqh);--pick:#fff4ea;--pick-ink:#1b0f0b;--pick-round:12px}
+.bk-mm{--ground:#8a2413;--ink:#fff4ea;--weight:900;--size:clamp(30px,9.4cqw,42px);--size-wide:min(3.6cqw,8cqh);--word:min(29cqw,19cqh);--word-wide:min(14cqw,32cqh);--face:1.12;--pick:#fff4ea;--pick-ink:#1b0f0b;--pick-round:12px}
 .bk-mm-all{position:absolute;inset:0}
 .bk-mm-scene{--h:max(106cqh,177.78cqw);position:absolute;left:50%;top:calc((100cqh - var(--h))*.7);height:var(--h);aspect-ratio:1000/1781;translate:-50% 0}
 .bk-mm-scene>picture>img{position:absolute;inset:0;width:100%;height:100%;display:block}
@@ -35,14 +35,12 @@ const CSS = `
 .bk-mm-body button[aria-pressed=true]::before{inset:9px;box-shadow:0 0 0 7px rgb(255 244 234/.35)}
 .bk-mm-body button[aria-pressed=true]::after{animation:none;opacity:0}
 @keyframes bk-mm-ring{from{opacity:.7}70%,to{opacity:0;transform:scale(2.3)}}
-.bk-mm-name{margin:0;font-family:var(--bk-font-display);font-weight:900;font-size:min(29cqw,19cqh);line-height:1.24;animation:bk-s5-in .4s cubic-bezier(.2,.8,.2,1)}
 .bk-mm-all-link{justify-self:start;display:inline-flex;align-items:center;min-height:52px;padding:6px 26px;border-radius:12px;background:#fff4ea;color:#1b0f0b;font-size:16px;font-weight:700}
 @media (min-width:760px){
-.bk-mm-scene{--h:max(118cqh,56.14cqw);left:auto;right:0;top:calc((100cqh - var(--h))*.6);aspect-ratio:2200/1235;translate:none}
+.bk-mm-scene{--h:max(118cqh,56.14cqw);left:auto;right:min(0px,calc((100cqw - 1000px)*.32));top:calc((100cqh - var(--h))*.6);aspect-ratio:2200/1235;translate:none}
 .bk-mm-body{left:57.018%;top:26.042%;width:30.702%;height:57.943%}
-.bk-mm-name{font-size:min(14cqw,32cqh)}
 }
-@media (prefers-reduced-motion:reduce){.bk-mm-name,.bk-mm-body button::after{animation:none}.bk-mm-lit{transition:none}}
+@media (prefers-reduced-motion:reduce){.bk-mm-body button::after{animation:none}.bk-mm-lit{transition:none}}
 `;
 
 const MUSCLES = ["chest", "shoulders", "arms", "belly"] as const;

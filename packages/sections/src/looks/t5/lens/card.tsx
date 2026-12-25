@@ -18,7 +18,7 @@ const CSS = `
 .bk-g5-lens .bk-c5-top{${RIM};padding:9px;background:#15130f;box-shadow:inset 0 2px 2px rgb(255 255 255/.34),inset 0 -3px 5px rgb(0 0 0/.55),.75rem 1rem 0 -.25rem rgb(91 82 63/.34),.75rem 1rem .9rem -.1rem rgb(91 82 63/.4)}
 .bk-g5-lens .bk-c5-shot{border-radius:19% 19% 45% 45%/20% 20% 53% 53%}
 .bk-g5-lens .bk-c5-shot::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1.5px rgb(0 0 0/.4),inset 0 .3rem .5rem rgb(0 0 0/.22)}
-.bk-g5-lens .bk-c5-top::before{content:"";position:absolute;top:13%;width:calc(var(--gap5)*.5 + 6px);height:1rem;background:#15130f;box-shadow:inset 0 2px 2px rgb(255 255 255/.34),.6rem .8rem .4rem -.1rem rgb(91 82 63/.34)}
+.bk-g5-lens .bk-c5-top::before{content:"";position:absolute;top:13%;width:1.25rem;height:1rem;background:#15130f;box-shadow:inset 0 2px 2px rgb(255 255 255/.34),.6rem .8rem .4rem -.1rem rgb(91 82 63/.34)}
 .bk-g5-lens>:nth-child(odd) .bk-c5-top::before{inset-inline-end:100%;margin-inline-end:-5px;border-start-start-radius:.5rem;border-end-start-radius:.35rem}
 .bk-g5-lens>:nth-child(even) .bk-c5-top::before{inset-inline-start:100%;margin-inline-start:-5px;border-start-end-radius:.5rem;border-end-end-radius:.35rem}
 .bk-g5-lens>:nth-child(odd):last-child .bk-c5-top::before{content:none}
@@ -30,7 +30,10 @@ const CSS = `
 .bk-g5-lens .bk-c5-price{justify-content:center}
 .bk-c5-52{display:block;direction:ltr;margin-top:.15rem;font-size:.875rem;font-weight:600;letter-spacing:.02em;opacity:.72}
 .bk-g5-lens>[data-load-more]{height:auto;align-self:flex-start;aspect-ratio:1/.88;min-height:0!important;${RIM}!important;background-color:#15130f!important;--bk-ink:#f7f2e8;--bk-ink-soft:#f7f2e8cc;--bk-surface:#15130f}
-@media (min-width:700px){.bk-g5-lens{--gap5:var(--col5-wide)}}
+@media (min-width:700px){
+.bk-g5-lens{--gap5:var(--col5-wide)}
+.bk-g5-lens .bk-c5-top::before{width:calc(var(--gap5)*.5 + 6px)}
+}
 `;
 
 function LensCard(props: LookCardProps) {

@@ -33,11 +33,11 @@ const CSS = `
 .bk-wr-head svg{position:absolute;width:73.7%;left:10.12%;top:50.07%;translate:0 -50%;overflow:visible}
 .bk-wr-panel{pointer-events:auto;background:#0b3527;color:#f3efe2;border-radius:22px;padding:16px 16px 10px;display:grid;gap:14px}
 .bk-wr-line{display:flex;justify-content:space-between;align-items:center;gap:12px}
-.bk-wr-line strong{font-family:var(--bk-font-display);font-size:27px;line-height:1.3;font-weight:800;animation:bk-s5-in .4s cubic-bezier(.2,.8,.2,1)}
+.bk-wr-line strong{font-family:var(--bk-font-display);font-size:min(27px,6.9cqw);line-height:1.3;font-weight:800;animation:bk-s5-in .4s cubic-bezier(.2,.8,.2,1)}
 .bk-wr-line a{display:flex;align-items:center;gap:10px;min-width:0;min-height:44px;font-size:14px;line-height:1.45}
 .bk-wr-line a img{flex:none;width:44px;height:52px;object-fit:cover;border-radius:6px}
 .bk-wr-line a span{min-width:0}
-.bk-wr-line b{display:block;font-weight:700}
+.bk-wr-line b{display:block;font-weight:700;white-space:nowrap}
 .bk-wr-line small{font-size:18px;font-weight:700}
 .bk-wr-sizes{display:flex;gap:8px;justify-content:space-between}
 .bk-wr-sizes button{flex:0 1 52px;aspect-ratio:1;border-radius:50%;border:1.5px solid rgb(243 239 226/.4);background:none;color:inherit;font:inherit;font-size:16px;font-weight:700;padding:0;cursor:pointer;transition:background .25s,color .25s}
@@ -53,6 +53,10 @@ const CSS = `
 .bk-wr{--x:73cqw;--y:59cqh;--d:max(27cqh,11.2cqw)}
 .bk-wr .bk-s5-ui{inset:8cqh auto 7cqh 5cqw;justify-content:space-between}
 .bk-wr-panel{width:min(430px,100%);padding:20px 22px 14px}
+}
+@media (min-width:760px) and (max-width:1023px){
+.bk-wr-panel{padding:16px 16px 10px}
+.bk-wr-line strong{font-size:23px}
 }
 @media (prefers-reduced-motion:reduce){.bk-wr-strap,.bk-wr-head{transition:none}.bk-wr-line strong{animation:none}}
 `;

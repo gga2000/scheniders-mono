@@ -36,6 +36,10 @@ const CSS = `
 .bk-ms-ui{position:absolute;inset:0;z-index:1;display:flex;flex-direction:column;justify-content:space-between;padding:min(38px,6cqh) 20px 26px}
 .bk-ms-ui p{margin:0;color:#0b3527;font-size:16px;font-weight:600;line-height:1.7;max-width:30ch}
 .bk-ms-time{position:absolute;z-index:1;left:20px;top:min(48px,7cqh);font-size:20px;font-weight:600;direction:ltr;font-variant-numeric:tabular-nums}
+@media (max-width:759px){
+.bk-ms .bk-s5-title::before{content:"";float:inline-end;width:64px;height:1em}
+.bk-ms[data-ltr] .bk-ms-time{left:auto;right:20px}
+}
 @media (min-width:760px){
 .bk-ms{--w:max(100cqw,178.1cqh);--mark:min(3.8cqw,8cqh)}
 .bk-ms-clay{left:calc(50% + var(--w)*.207);top:calc(50% - var(--w)*.5614*.03)}
@@ -64,16 +68,17 @@ const defaultProps: Props = {
 
 function MinuteStoryRender({ props, ctx }: { props: Props; ctx: SectionRenderContext }) {
   const locale = ctx.runtime.locale;
+  const rtl = readsRtl(locale);
   const body = resolveI18n(props.body_i18n, locale);
   return (
-    <section className="bk-s5 bk-ms">
+    <section className="bk-s5 bk-ms" data-ltr={rtl ? undefined : ""}>
       <StageStyle />
       <style href="bk-minute-story" precedence="bk-sections">
         {CSS}
       </style>
       <Scene tall={photo("clay")} wide={photo("clay-wide")} vw={[115, 100]} />
       <ClayClock one={photo("mark-one")} ten={photo("mark-ten")} />
-      <div className={cn("bk-ms-ui", wayOf(readsRtl(locale)))}>
+      <div className={cn("bk-ms-ui", wayOf(rtl))}>
         <h2 className="bk-s5-title" data-i18n-field="heading_i18n">
           {resolveI18n(props.heading_i18n, locale)}
         </h2>

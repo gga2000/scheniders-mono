@@ -6,6 +6,7 @@ import { cn } from "../../../helpers/utils";
 import { wayOf } from "../hero";
 import { buzz } from "../press";
 import { Art } from "../scene";
+import { BigWord } from "../stage";
 
 export interface LensColour {
   id: string;
@@ -51,9 +52,7 @@ export function LensWall({ colours, cta, coloursLabel, rtl, photo, children }: L
       <div className={cn("bk-s5-ui", wayOf(rtl))}>
         <div>
           {children}
-          <p className="bk-lc-name" key={colour.id} aria-live="polite">
-            {colour.name}
-          </p>
+          <BigWord>{colour.name}</BigWord>
         </div>
         <div className="bk-lc-row">
           {cta && (

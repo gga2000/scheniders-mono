@@ -21,6 +21,7 @@ ${S}{--t4-head:700;--t4-face:1.1;--line5:1.3;--round-line:1rem;--t4-corner:1.1re
 .bk-lf-pair p{position:absolute;inset:0;display:grid;place-items:center;clip-path:${LENSES};background:rgb(255 176 60/.42)}
 .bk-lf-pair p span{translate:0 -4%}
 .bk-lf-pair img{position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(1rem 1.3rem .5rem rgb(91 82 63/.42))}
+@media (min-width:1024px){${S} [data-photo-ask] img{object-position:0 22%}}
 `;
 
 function NameThroughGlasses({ name }: { name: string }) {
