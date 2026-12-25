@@ -27,7 +27,7 @@ const MERCHANT_APP = new Set([
   // Called by a signed-in member; tried in order-money, payroll, products-sold and price-test-report.test.sql.
   "merge_orders_atomic", "split_order_atomic", "payroll_order_facts", "run_payroll", "void_payroll", "get_product_sales", "price_test_report",
   // Called by a signed-in member, as the authenticated role in win-back-desk.test.sql.
-  "win_back_today", "win_back_mark", "win_back_undo", "win_back_save_message",
+  "win_back_today", "win_back_mark", "win_back_undo", "win_back_save_message", "win_back_contacts", "win_back_allow_again", "win_back_stopped",
   // No app role may call these: another function or pg_cron does (cash-on-the-road, payroll, public-stats and win-back-desk.test.sql).
   "cash_on_the_road_core", "payroll_settled_orders", "refresh_tenant_public_stats", "win_back_allowed",
 ]);
