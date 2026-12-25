@@ -125,3 +125,34 @@ test("a returned piece taken in by mistake can be taken back, then taken in righ
     ]);
     expect(events.every((e) => e.actor_name !== "System")).toBe(true);
 });
+
+test("the label of a swap opens the swap, and a refused one goes back on the shelf whole", async ({ people }) => {
+    const shop = await openPaidShop(10_000);
+    const product = await addProduct(shop, { price: 25_000, stock: 10 });
+    const sale = await haveOrder(shop, product, { status: "delivered", quantity: 1 });
+    await expect.poll(() => stockOf(product)).toMatchObject({ stock_quantity: 9 });
+    const made = await db.rpc("create_after_sale_order", {
+        _tenant_id: shop.id, _original_order_id: sale.id, _kind: "replacement",
+        _lines: [{ original_line: 0, qty: 1 }], _out_lines: [{ product_id: product.id, variant_id: null, qty: 1 }],
+    });
+    expect(made.error).toBeNull();
+    const swap = await rows(db.from("orders").select("id, order_id").eq("original_order_id", sale.id).single());
+    const sent = await shop.owner.api.from("orders").update({ status: "in_transit" }).eq("id", swap.id);
+    expect(sent.error).toBeNull();
+    await expect.poll(() => stockOf(product)).toMatchObject({ stock_quantity: 8 });
+
+    // Prime prints the first sale's number on it.
+    const page = await people.merchant(shop.owner);
+    await page.goto("/returns");
+    await page.getByPlaceholder(/اكتب أو الصق رقم الطلب/).fill(sale.order_id);
+    await page.getByRole("button", { name: "إضافة", exact: true }).click();
+    await expect(page.getByText(`طلب #${swap.order_id}`).first()).toBeVisible();
+    await page.getByRole("button", { name: "رجع الطرد كله، الزبون رفضه" }).click();
+    await page.getByRole("button", { name: "اختار السبب" }).click();
+    await page.getByRole("listbox").getByRole("option", { name: "رفض العميل" }).click();
+    await page.getByRole("button", { name: "تأكيد والتالي" }).click();
+
+    await expectStatus(swap.id, "rejected");
+    await expect.poll(() => stockOf(product)).toMatchObject({ stock_quantity: 9 });
+    expect((await orderById(sale.id)).status).toBe("delivered");
+});
