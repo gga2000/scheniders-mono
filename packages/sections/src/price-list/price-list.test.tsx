@@ -116,6 +116,10 @@ describe("a look", () => {
     expect(useCart.getState().items).toMatchObject([{ product_id: "a", quantity: 1 }]);
   });
 
+  it.each(PRICE_LIST_LOOKS)("%s says how wide its digits are, which keeps the order bar on one line", (look) => {
+    expect(priceListCss(look)).toMatch(new RegExp(`\\.pl-${look}\\{[^}]*--digit:`));
+  });
+
   it("brings its own rules to the store, and no other look's", () => {
     const css = priceListCss("hills");
     expect(css).toContain(".pl-hills");

@@ -8,7 +8,7 @@ const TONES = SHAPES.map((shape, tone) => `
 .pl-brand [data-tone="${tone}"]{--shape:${shape};--behind:var(--${tone % 2 ? "own" : "soft"});--ground:var(--${tone === 0 || tone === 3 ? "tint" : "dark"});--words:var(--${tone === 0 || tone === 3 ? "ink" : "tint"})}`).join("");
 
 export const BRAND_CSS = `${TONES}
-.pl-brand{--digit:.664;background:var(--own);color:var(--on);font-family:var(--pl-alexandria),var(--pl-alexandria-latin),"Noto Sans Arabic",sans-serif}
+.pl-brand{--letter:.63;--digit:.664;background:var(--own);color:var(--on);font-family:var(--pl-alexandria),var(--pl-alexandria-latin),"Noto Sans Arabic",sans-serif}
 .pl-brand .pl-top{position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end}
 .pl-brand .pl-top::before{content:"";position:absolute;z-index:-1;inset-inline-end:0;top:0;width:var(--square);height:var(--square);border-radius:50%;background:var(--shade);box-shadow:0 0 0 calc(var(--square)*.2) var(--own),0 0 0 calc(var(--square)*.4) var(--shade),0 0 0 calc(var(--square)*.6) var(--own),0 0 0 calc(var(--square)*.8) var(--shade)}
 .pl-brand .pl-shop{font-size:var(--pl-shop);font-weight:800;line-height:1.36;letter-spacing:-.01em}

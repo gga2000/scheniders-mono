@@ -24,7 +24,7 @@ export const LIST_STRINGS = {
   order: { en: "Order {count}", ar: "اطلب {count}", ku: "داوا بکە {count}" },
   orderPlain: { en: "Order", ar: "اطلب", ku: "داوا بکە" },
   short: { en: "{count} more {name} for the wholesale price", ar: "باقي {count} من {name} حتى يوصل سعر الجملة", ku: "{count} ی تر لە {name} بۆ نرخی کۆ" },
-  sendOrder: { en: "Send the order on WhatsApp", ar: "دز الطلب على واتساب", ku: "داواکارییەکە بە واتساپ بنێرە" },
+  sendOrder: { en: "Send on WhatsApp", ar: "دز الطلب على واتساب", ku: "بە واتساپ بنێرە" },
   empty: { en: "No products on this list yet", ar: "ماكو منتجات بهذي القائمة هسه", ku: "هێشتا هیچ بەرهەمێک لەم لیستەدا نییە" },
   send: { en: "{shop}'s prices today", ar: "هاي أسعار {shop} اليوم", ku: "نرخەکانی ئەمڕۆی {shop}" },
   sendWholesale: { en: "{shop}'s wholesale prices", ar: "أسعار الجملة من {shop}", ku: "نرخی کۆی {shop}" },

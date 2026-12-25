@@ -26,6 +26,11 @@ import { svgUrl } from "./svg";
 // digits (--n) than that. --digit is how wide one is in the look's face, in
 // ems; --around, in digits, what is drawn on both sides of a price.
 //
+// The order bar is one line in all sixteen: its words get smaller as its
+// letters (--l, --letter ems each) and the sum's digits need more room. The
+// window of a product's sizes is the store's own, so its buttons take the
+// store's colours and not the look's.
+//
 // The faces come from fonts.ts as CSS variables. Rows run the reading way by
 // the `direction` of .pl, never by the document's, and .pl sets every other
 // inherited part of its lettering, so a drawing is the same wherever it sits.
@@ -67,12 +72,16 @@ const SHARED = `
 .pl-step button:active{transform:scale(.84)}
 .pl-step output{min-width:20px;text-align:center;unicode-bidi:plaintext;font-size:18px;font-weight:800;font-variant-numeric:tabular-nums}
 .pl-step button:disabled{opacity:.35;cursor:default}
+.pl-line dialog .pl-step{background:none;color:inherit;font-family:var(--bk-font-body,inherit);border-radius:20px;box-shadow:inset 0 0 0 1.5px}
+.pl-line dialog .pl-step[data-on]{background:var(--bk-ink,#1a1a1a);color:var(--bk-surface,#fff);box-shadow:none}
+.pl-line dialog .pl-step :is(output,input){font-size:18px}
 .pl-pick{display:grid;place-items:center;min-width:40px;height:40px;font-size:18px;font-weight:800;font-variant-numeric:tabular-nums}
 .pl-gone{font-size:15px;font-weight:600;opacity:.75;white-space:nowrap}
 .pl-lock{display:flex;align-items:center;gap:8px;margin-top:12px}
 .pl-line .pl-price{font-size:min(var(--most),calc(var(--room)/((var(--n) + var(--around,0))*var(--digit))));white-space:nowrap}
 .pl-bar{position:fixed;z-index:20;left:0;right:0;bottom:0;padding:0 14px calc(14px + env(safe-area-inset-bottom));max-width:520px;margin:auto}
-.pl-bar>*{display:flex;align-items:center;gap:12px;width:100%;height:58px;padding:0 18px;border-radius:18px;font-weight:800;font-size:20px;animation:pl-rise .4s cubic-bezier(.2,.9,.3,1.1) both}
+.pl-bar>*{display:flex;align-items:center;container-type:inline-size;width:100%;height:58px;padding:0 18px;border-radius:18px;font-weight:800;font-size:20px;animation:pl-rise .4s cubic-bezier(.2,.9,.3,1.1) both}
+.pl-words{flex:1;display:flex;align-items:center;gap:12px;white-space:nowrap;font-size:min(1em,calc((100cqi - 48px)/(var(--l)*var(--letter,.51) + var(--n)*var(--digit) + 1.7)))}
 .pl[data-reading=rtl] .pl-total{margin-right:auto}
 .pl[data-reading=ltr] .pl-total{margin-left:auto}
 .pl-bar .pl-short{font-size:16px;font-weight:700;line-height:1.3}
@@ -83,7 +92,7 @@ const SHARED = `
 
 /** «المنيو»: a restaurant's card, names and dotted prices. */
 const MENU = `
-.pl-menu{background:#f7f0e3;color:#2a1b15;font-family:var(--pl-markazi),var(--pl-markazi-latin),"Noto Sans Arabic",serif}
+.pl-menu{--letter:.4;--digit:.42;background:#f7f0e3;color:#2a1b15;font-family:var(--pl-markazi),var(--pl-markazi-latin),"Noto Sans Arabic",serif}
 .pl-menu .pl-shop,.pl-menu .pl-group{font-family:var(--pl-ruqaa),var(--pl-ruqaa-latin),serif;font-weight:700;color:#6a2a35}
 .pl-menu .pl-top{display:flex;align-items:center;gap:.25em}
 .pl-menu .pl-sub{display:flex;align-items:center;color:#7a5c4d}
@@ -128,7 +137,7 @@ const MENU = `
 
 /** «الشناشيل»: every product in its own arched window. */
 const SHANASHEEL = `
-.pl-shanasheel{background:#611c2b ${svgUrl([66, 66, LATTICE])} 50% 0/66px 66px;color:#f6e3c5;font-family:var(--pl-beiruti),var(--pl-beiruti-latin),"Noto Sans Arabic",sans-serif}
+.pl-shanasheel{--letter:.4;--digit:.49;background:#611c2b ${svgUrl([66, 66, LATTICE])} 50% 0/66px 66px;color:#f6e3c5;font-family:var(--pl-beiruti),var(--pl-beiruti-latin),"Noto Sans Arabic",sans-serif}
 .pl-shanasheel .pl-top{text-align:center;display:flex;flex-direction:column;align-items:center}
 .pl-shanasheel .pl-shop{font-family:var(--pl-rakkas),var(--pl-rakkas-latin),serif;font-weight:400;color:#ffd29a}
 .pl-shanasheel .pl-sub{font-weight:600;word-spacing:.1em}
@@ -175,7 +184,7 @@ const SHANASHEEL = `
 
 /** «الملصق»: big prices on blocks of colour. */
 const POSTER = `
-.pl-poster{background:#f5efe4;color:#1d1715;font-family:var(--pl-baloo),var(--pl-baloo-latin),"Noto Sans Arabic",sans-serif}
+.pl-poster{--digit:.6;background:#f5efe4;color:#1d1715;font-family:var(--pl-baloo),var(--pl-baloo-latin),"Noto Sans Arabic",sans-serif}
 .pl-poster .pl-top{display:flex;align-items:center}
 .pl-poster .pl-shop{font-weight:800;line-height:1.25;flex:1;min-width:0}
 .pl-poster .pl-sub{font-weight:700}

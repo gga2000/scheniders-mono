@@ -21,7 +21,7 @@ const printed = (line: string, words: Record<string, string>): string =>
     .join("\n");
 
 export const DAFTAR_CSS = `
-.pl-daftar{--digit:.632;--around:1.96;color:${INK};font-family:var(--pl-playpen),var(--pl-playpen-latin),"Noto Sans Arabic",sans-serif}
+.pl-daftar{--letter:.58;--digit:.632;--around:1.96;color:${INK};font-family:var(--pl-playpen),var(--pl-playpen-latin),"Noto Sans Arabic",sans-serif}
 .pl-daftar .pl-top{position:relative;background:#f3b62f}
 .pl-daftar .pl-top::before{content:"";position:absolute;z-index:-1;background:#fffefa;border:solid ${INK};box-shadow:0 2px 0 #0002}
 .pl-daftar .pl-top{z-index:0}

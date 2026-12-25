@@ -2,10 +2,10 @@
 
 import { useState } from "react";
 import { productSoldBy, qtyLabel, type PriceListEntry } from "@scheniders/shared";
-import { formatPriceParts } from "../helpers/format";
 import { isOptimizableImageHost } from "../helpers/image";
 import { whatsappDigits } from "../helpers/whatsapp";
 import { pickKey, typedPieces, wholesaleMessage, wholesaleOrder, wholesaleStep, type PriceListOrderable, type WholesalePicks } from "./order";
+import { OrderWords } from "./order-words";
 import { Glyph, type PriceListSheet } from "./parts";
 import { PriceListPhone } from "./price-list-phone";
 import { SizeSheet } from "./size-sheet";
@@ -27,7 +27,6 @@ export function WholesalePriceList({ sheet, products, phone }: Props) {
   const { locale, entries } = sheet;
   const [picks, setPicks] = useState<WholesalePicks>({});
   const order = wholesaleOrder(entries, products, picks);
-  const total = formatPriceParts(order.total, locale);
 
   const step = (entry: PriceListEntry, variantId: string | null, change: 1 | -1) =>
     setPicks((old) => {
@@ -85,9 +84,12 @@ export function WholesalePriceList({ sheet, products, phone }: Props) {
             <p className="pl-short">{priceListString("short", locale, { count: order.short.count, name: `\u2068${order.short.name}\u2069` })}</p>
           ) : (
             <a href={`https://wa.me/${whatsappDigits(phone)}?text=${encodeURIComponent(wholesaleMessage(order, locale))}`} target="_blank" rel="noopener noreferrer">
-              <Glyph size={24}><path d="M12 3.5a8.5 8.5 0 0 0-7.4 12.7L3.5 20.5l4.4-1.1A8.5 8.5 0 1 0 12 3.5ZM9 8.5c0 3.5 3 6.5 6.5 6.5l1-2-2.3-1.2-1 1a5 5 0 0 1-2-2l1-1L11 7.5l-2 1Z" /></Glyph>
-              {priceListString("sendOrder", locale)}
-              <span className="pl-num pl-total">{total.amount}<small>{total.currency}</small></span>
+              <OrderWords
+                icon={<Glyph size={24}><path d="M12 3.5a8.5 8.5 0 0 0-7.4 12.7L3.5 20.5l4.4-1.1A8.5 8.5 0 1 0 12 3.5ZM9 8.5c0 3.5 3 6.5 6.5 6.5l1-2-2.3-1.2-1 1a5 5 0 0 1-2-2l1-1L11 7.5l-2 1Z" /></Glyph>}
+                words={priceListString("sendOrder", locale)}
+                sum={order.total}
+                locale={locale}
+              />
             </a>
           )
         )

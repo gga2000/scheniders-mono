@@ -13,7 +13,7 @@ export const FORK: Drawing = [20, 120, `<path fill='${CARD}' d='M3 2V34C3 44 7 4
 export const KNIFE: Drawing = [20, 120, `<path fill='${CARD}' d='M6 2C15 6 17 30 16 62H12.6L13.6 112A3.8 3.8 0 0 1 6 112Z'/>`];
 
 export const SUFRA_CSS = `
-.pl-sufra{--digit:.547;background:${svgUrl(CLOTH)} 50% 0/var(--check) var(--check);color:#4a1d12;font-family:var(--pl-marhey),var(--pl-marhey-latin),"Noto Sans Arabic",sans-serif;text-align:center}
+.pl-sufra{--letter:.58;--digit:.547;background:${svgUrl(CLOTH)} 50% 0/var(--check) var(--check);color:#4a1d12;font-family:var(--pl-marhey),var(--pl-marhey-latin),"Noto Sans Arabic",sans-serif;text-align:center}
 .pl-sufra .pl-top{position:relative;background:${RED};color:${CARD}}
 .pl-sufra .pl-top::after{content:"";position:absolute;left:0;right:0;top:100%;margin-top:-1px;background:${HEM} 50% 0/auto 100% repeat-x}
 .pl-sufra .pl-shop{font-family:var(--pl-lalezar),var(--pl-lalezar-latin),"Noto Sans Arabic",sans-serif;font-size:var(--pl-shop);font-weight:400;line-height:1.2}
@@ -50,6 +50,7 @@ export const SUFRA_CSS = `
 .pl-sufra .pl-add{position:absolute;top:88px;inset-inline-end:16px}
 .pl-sufra .pl-step{background:#4a1d12;color:${CARD};box-shadow:0 0 0 3px ${CARD}}
 .pl-sufra .pl-gone{background:#4a1d12;color:${CARD};box-shadow:0 0 0 3px ${CARD};border-radius:99px;padding:4px 14px;opacity:1}
+.pl-sufra .pl-bar{--digit:.67}
 .pl-sufra .pl-bar>*{background:#4a1d12;color:${CARD}}
 .pl-sufra.pl-phone .pl-none{margin:60px 22px;padding:26px;border-radius:14px;background:${CARD};font-size:18px;font-weight:600}
 .pl-sufra.pl-pic{--check:120px;--round:20px;--d:216px;display:flex;flex-direction:column}

@@ -30,7 +30,7 @@ export const LACE = ((): Drawing => {
 const RIBBON = "polygon(0 0,100% 0,calc(100% - .32em) 50%,100% 100%,0 100%,.32em 50%)";
 
 export const BOW_CSS = `
-.pl-bow{--digit:.664;--around:1.9;background:#f9dadf;color:#5b1322;font-family:var(--pl-marhey),var(--pl-marhey-latin),"Noto Sans Arabic",sans-serif}
+.pl-bow{--letter:.58;--digit:.664;--around:1.9;background:#f9dadf;color:#5b1322;font-family:var(--pl-marhey),var(--pl-marhey-latin),"Noto Sans Arabic",sans-serif}
 .pl-bow .pl-top{position:relative;text-align:center}
 .pl-bow .pl-top::before{content:"";display:block;margin:auto;background:${svgUrl(BOW)} 50% 0/100% 100% no-repeat}
 .pl-bow .pl-shop{font-family:var(--pl-lemonada),var(--pl-lemonada-latin),"Noto Sans Arabic",sans-serif;font-size:var(--pl-shop);font-weight:700;line-height:1.35;padding-bottom:.22em;color:${CHERRY}}
