@@ -33,11 +33,18 @@ interface OrdersDatePickerProps {
     onDateChange: (from: string | undefined, to: string | undefined, preset?: string) => void;
     /** Show «كل الطلبات», which clears the range. Reports always need a range, so they turn it off. */
     allowAll?: boolean;
+    /** The host is a popover that keeps itself on screen, so the panel does not move on its own. */
+    inPopover?: boolean;
 }
 
 const WIDE_KEY = "ordersDatePickerWide";
 const LOCALE = { ar: "ar-IQ-u-nu-latn", en: "en-US" } as const;
 const EDGE = 16;
+/** Tailwind's `sm`: narrower than this the quick picks sit above the month, not beside it. */
+const PHONE_WIDTH = 640;
+
+/** Where a panel of `size` that would open at `at` has to start to stay inside `room`. */
+const onScreen = (at: number, size: number, room: number) => Math.max(EDGE, Math.min(at, room - EDGE - size));
 
 /** Expanded or not is this person's choice, so it lives in this browser. */
 function readWide(): boolean {
@@ -70,7 +77,7 @@ const ordered = (a: string, b: string): DayRange => (a <= b ? [a, b] : [b, a]);
  * double-click shows one day, and a click on «من» or «إلى» changes only that
  * end. Days are Baghdad days, as the list counts them.
  */
-export function OrdersDatePicker({ dateFrom, dateTo, preset, onDateChange, allowAll = true }: OrdersDatePickerProps) {
+export function OrdersDatePicker({ dateFrom, dateTo, preset, onDateChange, allowAll = true, inPopover = false }: OrdersDatePickerProps) {
     const { t, language } = useLanguage();
     const weekStart = weekStartFor(language);
     const [today] = useState(() => baghdadDayKey());
@@ -86,7 +93,7 @@ export function OrdersDatePicker({ dateFrom, dateTo, preset, onDateChange, allow
         return opened !== null && EXTRA_DATE_PRESETS.includes(opened);
     });
     const [tip, setTip] = useState<{ day: string; x: number; y: number } | null>(null);
-    const [shift, setShift] = useState(0);
+    const [shift, setShift] = useState({ x: 0, y: 0 });
     const rootRef = useRef<HTMLDivElement>(null);
 
     const left = shiftMonth(right, -1);
@@ -126,17 +133,19 @@ export function OrdersDatePicker({ dateFrom, dateTo, preset, onDateChange, allow
     const weekdayOf = (day: string) => fmtWeekday.format(Date.parse(`${day}T00:00:00Z`));
     const dayNumbers = (day: string) => formatDayNumbers([day, day], today);
 
-    // Keep the panel on screen when the date button sits near the right edge:
-    // its host is placed at the button, so measure from the host, not the
-    // (already moved) panel.
+    // Keep the panel on screen when the date button sits near an edge: its host
+    // is placed at the button, so measure from the host, not the (already
+    // moved) panel. A popover is still finding its place at this point.
     useLayoutEffect(() => {
         const el = rootRef.current;
         const host = el?.parentElement;
-        if (!el || !host) return;
-        const naturalLeft = host.getBoundingClientRect().left;
-        const overflow = naturalLeft + el.offsetWidth - (window.innerWidth - EDGE);
-        setShift(Math.max(0, Math.min(overflow, naturalLeft - EDGE)));
-    }, [wide, moreOpen]);
+        if (!el || !host || inPopover) return;
+        const at = host.getBoundingClientRect();
+        setShift({
+            x: at.left - onScreen(at.left, el.offsetWidth, window.innerWidth),
+            y: window.innerWidth < PHONE_WIDTH ? at.top - onScreen(at.top, el.offsetHeight, window.innerHeight) : 0,
+        });
+    }, [wide, moreOpen, inPopover]);
 
     const shown: { range: DayRange | null; preview: boolean } = (() => {
         if (!from) return { range: null, preview: false };
@@ -217,7 +226,7 @@ export function OrdersDatePicker({ dateFrom, dateTo, preset, onDateChange, allow
                     setHover(null);
                 }}
                 className={cn(
-                    "flex w-[132px] flex-col rounded-xl border px-3 pb-2 pt-[7px] text-right transition-[border-color,box-shadow] duration-150",
+                    "flex w-[132px] flex-col max-sm:w-auto max-sm:flex-1 rounded-xl border px-3 pb-2 pt-[7px] text-right transition-[border-color,box-shadow] duration-150",
                     on
                         ? "border-[var(--nav-accent-deep)] shadow-[0_0_0_3px_color-mix(in_srgb,var(--nav-accent)_30%,transparent)]"
                         : "border-black/[0.08] hover:border-black/20 dark:border-white/10 dark:hover:border-white/25",
@@ -291,8 +300,8 @@ export function OrdersDatePicker({ dateFrom, dateTo, preset, onDateChange, allow
     return (
         <div
             ref={rootRef}
-            style={shift ? { transform: `translateX(-${shift}px)` } : undefined}
-            className="sb-bidi relative flex w-max rounded-[22px] border border-black/[0.06] bg-white text-foreground shadow-[0_1px_2px_rgba(30,28,10,0.05),0_14px_34px_-10px_rgba(30,28,10,0.18),0_40px_70px_-30px_rgba(30,28,10,0.22)] dark:border-white/[0.08] dark:bg-[#1C1C1F] dark:shadow-[0_28px_60px_-16px_rgba(0,0,0,0.7)]"
+            style={shift.x || shift.y ? { transform: `translate(${-shift.x}px, ${-shift.y}px)` } : undefined}
+            className="sb-bidi relative flex w-max max-sm:w-[calc(100vw-2rem)] max-sm:flex-col rounded-[22px] border border-black/[0.06] bg-white text-foreground shadow-[0_1px_2px_rgba(30,28,10,0.05),0_14px_34px_-10px_rgba(30,28,10,0.18),0_40px_70px_-30px_rgba(30,28,10,0.22)] dark:border-white/[0.08] dark:bg-[#1C1C1F] dark:shadow-[0_28px_60px_-16px_rgba(0,0,0,0.7)]"
         >
             <PresetRail
                 today={today}
@@ -307,7 +316,7 @@ export function OrdersDatePicker({ dateFrom, dateTo, preset, onDateChange, allow
                 onPick={(chosen) => apply(presetRange(chosen, today, weekStart), chosen)}
             />
 
-            <section className="flex flex-col px-[18px] py-4">
+            <section className="flex flex-col px-[18px] py-4 max-sm:px-3.5">
                 <div className="mb-3.5 flex items-stretch gap-2">
                     {field("from", shown.range?.[0] ?? null)}
                     <ArrowRight className="h-4 w-4 self-center text-muted-foreground/50" aria-hidden />
@@ -318,7 +327,7 @@ export function OrdersDatePicker({ dateFrom, dateTo, preset, onDateChange, allow
                         title={t("orders.datePicker.expandHint")}
                         aria-pressed={wide}
                         className={cn(
-                            "ml-auto inline-flex items-center gap-1.5 self-center rounded-[11px] border px-3 py-2 text-[13px] font-semibold transition-colors",
+                            "ml-auto inline-flex items-center gap-1.5 self-center rounded-[11px] border px-3 py-2 text-[13px] font-semibold transition-colors max-sm:hidden",
                             wide
                                 ? "border-transparent bg-neutral-900 text-white dark:bg-[var(--nav-accent)] dark:text-[var(--nav-accent-fg)]"
                                 : "border-black/[0.08] hover:bg-black/[0.03] dark:border-white/10 dark:hover:bg-white/[0.05]",
