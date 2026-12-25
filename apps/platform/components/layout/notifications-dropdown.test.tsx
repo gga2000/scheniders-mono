@@ -45,6 +45,7 @@ vi.mock("@/hooks/use-notification-push", () => ({
 vi.mock("@/hooks/use-notification-settings", () => ({
     useNotificationMute: () => ({ mute: vi.fn() }),
 }));
+vi.mock("@/hooks/use-warm-when-quiet", () => ({ useWarmWhenQuiet: () => {} }));
 vi.mock("@/hooks/use-title-badge", () => ({ useTitleBadge: () => {} }));
 vi.mock("@/hooks/use-prime-link", () => ({ usePrimeConnection: () => ({ checked: true, connected: false, branchName: null }) }));
 vi.mock("@/store/use-chat-store", () => ({ useChatStore: () => ({ open: vi.fn() }) }));
@@ -97,6 +98,8 @@ vi.mock("@/hooks/use-language", () => ({ useLanguage: () => language }));
 
 
 import { NotificationsDropdown } from "./notifications-dropdown";
+// Loaded here so no test waits for the bell to fetch it.
+import "./notifications-panel";
 import { notificationKind } from "@/lib/notification-kinds";
 
 // Anchored to midday so the fixtures land on the day they are meant to
@@ -140,27 +143,34 @@ beforeEach(() => {
     router.push.mockReset();
 });
 
+/** The bell with its panel downloaded. */
+async function renderBell() {
+    const rendered = render(<NotificationsDropdown />);
+    await screen.findByText("notifications.footer");
+    return rendered;
+}
+
 describe("NotificationsDropdown", () => {
-    it("separates the feed into days instead of one undifferentiated run", () => {
+    it("separates the feed into days instead of one undifferentiated run", async () => {
         feedState.notifications = [
             note({ id: "a", created_at: hoursAgo(1) }),
             note({ id: "b", created_at: hoursAgo(30) }),
         ];
 
-        render(<NotificationsDropdown />);
+        await renderBell();
 
         expect(screen.getByText("Today")).toBeDefined();
         expect(screen.getByText("Yesterday")).toBeDefined();
     });
 
-    it("keeps a row's DOM node when a newer entry folds into its group", () => {
+    it("keeps a row's DOM node when a newer entry folds into its group", async () => {
         const existing = [
             note({ id: "a", created_at: hoursAgo(1), group_key: "order:1" }),
             note({ id: "b", created_at: hoursAgo(2), group_key: "order:1" }),
         ];
         feedState.notifications = existing;
 
-        const { rerender, container } = render(<NotificationsDropdown />);
+        const { rerender, container } = await renderBell();
         const before = container.querySelector("[data-group-key]");
 
         feedState.notifications = [
@@ -175,7 +185,7 @@ describe("NotificationsDropdown", () => {
         expect(after?.textContent).toContain("+2 more updates");
     });
 
-    it("shows an hour of status changes as one line that opens to list them", () => {
+    it("shows an hour of status changes as one line that opens to list them", async () => {
         const hourStart = middayToday() - 3 * 3_600_000; // 9:00 local, whole-hour zone
         const at = (min: number) => new Date(hourStart + min * 60_000).toISOString();
         const status = (id: string, min: number, is_read = false) => note({
@@ -191,7 +201,7 @@ describe("NotificationsDropdown", () => {
             status("s1", 5, true),
         ];
 
-        const { container } = render(<NotificationsDropdown />);
+        const { container } = await renderBell();
         const hour = container.querySelector("[data-status-hour]");
         // Who moved them, and to what.
         expect(hour?.textContent).toContain("3 orders moved to Confirmed");
@@ -209,18 +219,18 @@ describe("NotificationsDropdown", () => {
         expect(feedState.dismiss).toHaveBeenCalledWith(["s3", "s2", "s1"]);
     });
 
-    it("holds new arrivals behind a pill rather than splicing them into the list", () => {
+    it("holds new arrivals behind a pill rather than splicing them into the list", async () => {
         feedState.notifications = [note({ id: "a", created_at: hoursAgo(1) })];
         feedState.pendingCount = 7;
 
-        render(<NotificationsDropdown />);
+        await renderBell();
         const pill = screen.getByText("Show 7 new");
         fireEvent.click(pill);
 
         expect(feedState.refresh).toHaveBeenCalled();
     });
 
-    it("does not reflow the row when the unread check button appears", () => {
+    it("does not reflow the row when the unread check button appears", async () => {
         // The complaint: marking everything read visibly re-laid-out the list.
         // An unread row carries an extra ✓ button, and while that button sat in
         // the row's flex flow it stole ~28px from a 384px row — enough to push
@@ -228,7 +238,7 @@ describe("NotificationsDropdown", () => {
         // buttons are positioned absolutely now, so the text column is the same
         // width whether or not they are there.
         feedState.notifications = [note({ id: "a", created_at: hoursAgo(1), is_read: false })];
-        const unread = render(<NotificationsDropdown />);
+        const unread = await renderBell();
         const unreadActions = unread.container.querySelector("[data-group-key] .absolute.top-2");
         const unreadText = unread.container.querySelector("[data-group-key] .flex-1");
         expect(unreadActions).not.toBeNull();
@@ -236,7 +246,7 @@ describe("NotificationsDropdown", () => {
 
         cleanup();
         feedState.notifications = [note({ id: "a", created_at: hoursAgo(1), is_read: true })];
-        const read = render(<NotificationsDropdown />);
+        const read = await renderBell();
         const readActions = read.container.querySelector("[data-group-key] .absolute.top-2");
         const readText = read.container.querySelector("[data-group-key] .flex-1");
 
@@ -247,10 +257,10 @@ describe("NotificationsDropdown", () => {
         expect(readText?.contains(readActions!)).toBe(false);
     });
 
-    it("shows no pill when nothing is waiting", () => {
+    it("shows no pill when nothing is waiting", async () => {
         feedState.notifications = [note({ id: "a", created_at: hoursAgo(1) })];
 
-        render(<NotificationsDropdown />);
+        await renderBell();
 
         expect(screen.queryByText(/Show \d+ new/)).toBeNull();
     });
@@ -262,16 +272,16 @@ describe("NotificationsDropdown billing lines", () => {
     const money = (over: Partial<FeedNotification> & { id: string }) =>
         note({ created_at: hoursAgo(1), category: "finance", actor_name: "Automation", actor_avatar: null, entity_type: "wallet", entity_id: "w1", entity_label: null, ...over });
 
-    it("a low wallet opens the pay form", () => {
+    it("a low wallet opens the pay form", async () => {
         feedState.notifications = [money({ id: "low", type: "finance.wallet_low", payload: { days: 2, daily: 900 } })];
-        render(<NotificationsDropdown />);
+        await renderBell();
         fireEvent.click(screen.getByText("billing.runway.low"));
         expect(router.push).toHaveBeenCalledWith("/settings?section=billing&pay=1");
     });
 
-    it("a renewal the wallet covers opens the billing page", () => {
+    it("a renewal the wallet covers opens the billing page", async () => {
         feedState.notifications = [money({ id: "renew", type: "billing.renewal_soon", entity_type: "subscription", payload: { due_at: hoursAgo(-48), price: 9000, short: 0 } })];
-        render(<NotificationsDropdown />);
+        await renderBell();
         fireEvent.click(screen.getByText("notifications.billing.renewalSoon"));
         expect(router.push).toHaveBeenCalledWith("/settings?section=billing");
     });
@@ -292,8 +302,8 @@ describe("NotificationsDropdown kind buttons and «يحتاجك»", () => {
 
     const lastQuery = () => feedCalls[feedCalls.length - 1] as { filter: string; unreadOnly: boolean };
 
-    it("asks the feed for the kind picked, and for unread lines only when switched", () => {
-        render(<NotificationsDropdown />);
+    it("asks the feed for the kind picked, and for unread lines only when switched", async () => {
+        await renderBell();
         expect(lastQuery()).toEqual({ filter: "all", unreadOnly: false });
 
         fireEvent.click(screen.getByText("notifications.kind.new_orders"));
@@ -303,11 +313,11 @@ describe("NotificationsDropdown kind buttons and «يحتاجك»", () => {
         expect(lastQuery()).toEqual({ filter: "new_orders", unreadOnly: true });
     });
 
-    it("remembers the button for next time", () => {
-        render(<NotificationsDropdown />);
+    it("remembers the button for next time", async () => {
+        await renderBell();
         fireEvent.click(screen.getByText("notifications.kind.changes"));
         cleanup();
-        render(<NotificationsDropdown />);
+        await renderBell();
         expect(lastQuery().filter).toBe("changes");
     });
 
@@ -324,14 +334,14 @@ describe("NotificationsDropdown kind buttons and «يحتاجك»", () => {
         ...over,
     });
 
-    it("puts the first three things that need someone on top of «الكل», each with its button", () => {
+    it("puts the first three things that need someone on top of «الكل», each with its button", async () => {
         center.lines = [
             line("orders.waiting", "orders.waiting", { payload: { count: 4, oldest: hoursAgo(3) } }),
             line("n1", "inventory.out_of_stock", { entity_type: "product", entity_id: "p1", entity_label: "Fusion" }),
             line("n2", "prime.cancelled", { entity_type: "order", entity_id: "o9", payload: { customer: "Husam" } }),
             line("n3", "prime.ticket_reply", { payload: { ticket: 12 } }),
         ];
-        const { container } = render(<NotificationsDropdown />);
+        const { container } = await renderBell();
         expect(container.querySelectorAll("[data-needs-key]")).toHaveLength(3);
         expect(screen.getByText("notifications.needs.more")).toBeDefined();
 
@@ -360,28 +370,28 @@ describe("NotificationsDropdown kind buttons and «يحتاجك»", () => {
         expect(router.push).toHaveBeenCalledWith("/prime?tab=tickets&ticket=12");
     });
 
-    it("names the WhatsApp bot as the one who confirmed orders, and Automation elsewhere", () => {
+    it("names the WhatsApp bot as the one who confirmed orders, and Automation elsewhere", async () => {
         const change = (id: string, to: string, min: number) => note({
             id, type: "order.status_changed", created_at: new Date(middayToday() - min * 60_000).toISOString(),
             actor_name: "Automation", entity_id: id, payload: { old_status: "new", new_status: to },
         });
         feedState.notifications = [change("a", "confirmed", 1), change("b", "cancelled", 2)];
-        const { container } = render(<NotificationsDropdown />);
+        const { container } = await renderBell();
         const [confirmed, cancelled] = Array.from(container.querySelectorAll("[data-group-key^='status:']"));
         expect(confirmed?.textContent).toContain("notifications.actorWhatsApp");
         expect(cancelled?.textContent).toContain("Automation");
         expect(cancelled?.textContent).not.toContain("notifications.actorWhatsApp");
     });
 
-    it("keeps the strip off the other buttons", () => {
+    it("keeps the strip off the other buttons", async () => {
         center.lines = [line("n1", "inventory.out_of_stock", { entity_type: "product", entity_id: "p1" })];
-        const { container } = render(<NotificationsDropdown />);
+        const { container } = await renderBell();
         expect(container.querySelectorAll("[data-needs-key]")).toHaveLength(1);
         fireEvent.click(screen.getByText("notifications.kind.changes"));
         expect(container.querySelectorAll("[data-needs-key]")).toHaveLength(0);
     });
 
-    it("says a new order the way the orders page does: who, where, what, how much, from where", () => {
+    it("says a new order the way the orders page does: who, where, what, how much, from where", async () => {
         feedState.notifications = [note({
             id: "o",
             type: "order.created",
@@ -392,7 +402,7 @@ describe("NotificationsDropdown kind buttons and «يحتاجك»", () => {
             is_read: false,
             order: { customer: "يونس علي", city: "بغداد", total: 44750, item: "Perseviron", qty: 2, lines: 3, image: null, source: "storefront", status: "new", edit: null },
         })];
-        const { container } = render(<NotificationsDropdown />);
+        const { container } = await renderBell();
         const row = container.querySelector("[data-group-key='o']");
         expect(row?.textContent).toContain("يونس علي");
         expect(row?.textContent).toContain("بغداد");

@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { CalendarDays, ChartNoAxesColumn, Clock, FlaskConical, Gift, Layers, Lock, PhoneCall, Plus, RotateCcw, ShoppingBag, ShoppingCart, Sparkles, TrendingUp, Undo2, Users, Wand2 } from "lucide-react";
+import { CalendarDays, ChartNoAxesColumn, Clock, FlaskConical, Gift, HandCoins, Layers, Lock, PhoneCall, Plus, RotateCcw, ShoppingBag, ShoppingCart, Sparkles, Ticket, TrendingUp, Undo2, Users, Wand2 } from "lucide-react";
 import { Switch } from "@scheniders/ui/switch";
 import { useCategoriesQuery } from "@/hooks/use-categories-query";
 import { useLanguage } from "@/hooks/use-language";
@@ -404,6 +404,16 @@ export function OffersPage() {
                                     data-testid="offers-pause-switch"
                                 />
                             </label>
+                            <Link href="/offers/codes" className={QUIET_BTN} data-testid="offers-codes-link">
+                                <Ticket className="h-4 w-4" aria-hidden="true" />
+                                {t("offers.cd.link")}
+                            </Link>
+                            {canSeeMoney && (
+                                <Link href="/offers/partners" className={QUIET_BTN} data-testid="offers-partners-link">
+                                    <HandCoins className="h-4 w-4" aria-hidden="true" />
+                                    {t("offers.pt.link")}
+                                </Link>
+                            )}
                             <Link href="/offers/results" className={QUIET_BTN} data-testid="offers-results-link">
                                 <ChartNoAxesColumn className="h-4 w-4" aria-hidden="true" />
                                 {t("offers.res.link")}

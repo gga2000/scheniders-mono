@@ -80,7 +80,7 @@ export function OrderFunnelCard({ funnel }: OrderFunnelCardProps) {
                     delay={0.05}
                 />
                 <StatusBox
-                    label={t("dashboard.pipeline.inTransit")}
+                    label={t("orders.status.in_transit")}
                     count={inTransitCount}
                     total={totalOrders}
                     colorTheme="blue"
