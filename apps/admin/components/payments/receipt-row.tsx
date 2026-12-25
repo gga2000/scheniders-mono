@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { AlertTriangle, Lock } from "lucide-react";
 import { formatIQD, formatWhen } from "@/lib/format";
@@ -49,6 +50,10 @@ export function ReceiptRow({ row, canDecide, canAddMore, myId, now, photo, read,
   const locked = lockedChip(row, lang);
   const warnings = topupWarnings(canDecide ? { ...row, same_file: notCredited(row.same_file) } : row, lang);
   const repeats = canDecide ? creditedRepeatsOf(row) : [];
+  const [changing, setChanging] = useState(false);
+  // The number the reader read is saved, and stands in the photo's facts: its own box only comes back to change it.
+  const stands = photo === "read" && row.transfer_no !== null && row.transfer_no === read?.transfer_no;
+  const folded = stands && !changing && !transfer.unsaved;
   const name = row.business_name ?? t("Shop", "متجر");
   const part = "border-t border-[var(--card-border)] pt-2.5";
   return (
@@ -96,10 +101,8 @@ export function ReceiptRow({ row, canDecide, canAddMore, myId, now, photo, read,
           </div>
           {/* Before anything else to read: this one may not be added like the others. */}
           {repeats.length > 0 && <ReceiptRepeatPanel repeats={repeats} canOverride={canAddMore} now={now} />}
-          {photo && <ReceiptReadFacts state={photo} read={read} />}
-          <div className={part}>
-            <ReceiptTransferNumber row={row} transfer={transfer} canWrite={canDecide} now={now} />
-          </div>
+          {photo && <ReceiptReadFacts state={photo} read={read} onChangeNumber={canDecide && folded ? () => setChanging(true) : undefined} />}
+          <ReceiptTransferNumber row={row} transfer={transfer} canWrite={canDecide} now={now} folded={folded} focus={changing} className={part} />
           <div className={part}>
             <ReceiptDecision row={row} transfer={transfer} photo={photo} canDecide={canDecide} canAddMore={canAddMore} now={now} {...decision} />
           </div>

@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { supportClockStart, supportWaitMinutes } from "@scheniders/shared/support-hours";
 import { lockedBecause } from "@/lib/billing-lock-label";
-import { RECEIPT_QUESTION_TOPICS } from "@/lib/receipt-questions";
+import { RECEIPT_QUESTION_TOPICS } from "@/lib/receipt-question-topics";
 import { STAFF_REASON_MIN, STAFF_REASON_TOO_SHORT, staffReasonLetters } from "@/lib/billing-lock-tools";
 import type { ConsoleLang } from "@/lib/console-lang";
 import { formatDay, formatIQD, iqdAr, spanWords } from "@/lib/format";
@@ -96,7 +96,7 @@ export const topupQueueRowSchema = z.object({
    * nobody checking, no transfer number and no notes, so the page and the bell
    * keep working in between.
    */
-  /** The shop owner's phone (tenants.contact_phone), for "Ask the shop". */
+  /** The shop owner's phone (tenants.contact_phone), for a message to them. */
   contact_phone: z.string().nullable().default(null),
   /** Who said "I'll check it", and when (wallet_topup_checks). */
   claimed_by: z.string().uuid().nullable().default(null),
@@ -471,7 +471,8 @@ export function repeatLines(repeats: readonly RepeatSummary[], now: Date, lang: 
             shop: other.business_name ?? (ar ? "متجر ثاني" : "another shop"),
             shopNo: other.display_id ? ` ${ar ? KEEP_HASH : ""}#${other.display_id}` : "",
           };
-    return { id: other.id, ...parts, after: `${sent}.`, text: `${parts.intro}${parts.shop}${parts.shopNo}${sent}.` };
+    const after = ar ? `${sent}، وفلوسه انضافت.` : `${sent}. Its money was added.`;
+    return { id: other.id, ...parts, after, text: `${parts.intro}${parts.shop}${parts.shopNo}${after}` };
   });
 }
 

@@ -10,13 +10,25 @@ import { FIELD, QUIET_BUTTON } from "@/components/shared/kit";
 
 const HEADING = "block text-xs font-semibold text-foreground/70";
 
+interface ReceiptTransferNumberProps {
+  row: TopupQueueItem;
+  transfer: TransferNumber;
+  canWrite: boolean;
+  now: number;
+  /** The number stands in the photo's facts already: only its warnings are left to say. */
+  folded: boolean;
+  /** Someone just asked to change it. */
+  focus: boolean;
+  className: string;
+}
+
 /**
  * The transfer number staff read off the receipt (money desk q5), typed once.
  * The database cleans it and checks every shop's receipts: a number already
  * on another receipt gets a warning line, a stronger one when that receipt is
  * another shop's.
  */
-export function ReceiptTransferNumber({ row, transfer, canWrite, now }: { row: TopupQueueItem; transfer: TransferNumber; canWrite: boolean; now: number }) {
+export function ReceiptTransferNumber({ row, transfer, canWrite, now, folded, focus, className }: ReceiptTransferNumberProps) {
   const t = useT();
   const lang = useConsoleLang();
   const { number, unsaved, saving, error } = transfer;
@@ -27,21 +39,23 @@ export function ReceiptTransferNumber({ row, transfer, canWrite, now }: { row: T
   }, [error]);
   const repeats = transferRepeatLines(canWrite ? notCredited(row.transfer_no_repeats) : row.transfer_no_repeats, new Date(now), lang);
   const inputId = `transfer-${row.id}`;
+  if (folded && repeats.length === 0) return null;
 
   return (
-    <section className="space-y-2" aria-label={t("Transfer number", "رقم التحويل")} data-testid="receipt-transfer-no">
-      {canWrite ? (
+    <section className={cn("space-y-2", className)} aria-label={t("Transfer number", "رقم التحويل")} data-testid="receipt-transfer-no">
+      {folded ? null : canWrite ? (
         <label htmlFor={inputId} className={HEADING}>
           {t("Transfer no.", "رقم التحويل")}
         </label>
       ) : (
         <h3 className={HEADING}>{t("Transfer no.", "رقم التحويل")}</h3>
       )}
-      {canWrite ? (
+      {folded ? null : canWrite ? (
         <div className="flex items-center gap-1.5">
           <input
             ref={box}
             id={inputId}
+            autoFocus={focus}
             value={number}
             onChange={(e) => transfer.type(e.target.value)}
             maxLength={TRANSFER_NO_TYPED_MAX}

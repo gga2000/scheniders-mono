@@ -66,7 +66,9 @@ const BACK = cn(RECEIPT_BUTTON, RECEIPT_PLAIN);
 const DARK = cn(RECEIPT_BUTTON, DARK_FILL, DEAD_BUTTON);
 
 /**
- * Approve what arrived, or refuse with a reason the shop reads.
+ * One question about the bank app, and its two answers: add what arrived, or
+ * refuse with a reason the shop reads. A receipt used before has its transfer
+ * in the app too (the one already added), so it asks for a second one.
  * `canAddMore`: the login may top up wallets (super admins). Without it,
  * staff may credit up to the shop's own figure; the database refuses more.
  * The same logins alone may add a receipt that was already credited, with a
@@ -178,6 +180,7 @@ export function ReceiptDecision({ row, transfer, photo, canDecide, canAddMore, n
   }
 
   const box = `amount-${row.id}`;
+  const app = METHOD_NAME[row.method];
   const refuse = () => {
     if (repeated && reason === "") setReason(REPEAT_REFUSAL_AR);
     setRefusing(true);
@@ -206,20 +209,23 @@ export function ReceiptDecision({ row, transfer, photo, canDecide, canAddMore, n
     else ask();
   };
   const addWords = () => {
-    if (reading) return t("Wait, reading the photo", "استنى، دا نقرا الصورة");
-    if (!amountOk) return t("Add", "ضيف");
-    return repeated ? t("Add it anyway", "ضيفه رغم هذا") : t(`Add ${formatIQD(amount)}`, `ضيف ${formatIQD(amount)}`);
+    if (reading) return t("Wait, or type the number", "استنى القراية أو اكتب الرقم");
+    if (!amountOk) return t("Yes, add it", "إي، ضيفه");
+    return repeated ? t("Yes, add it with a reason", "إي، ضيفه مع سبب") : t(`Yes, add ${formatIQD(amount)}`, `إي، ضيف ${formatIQD(amount)}`);
   };
 
   return (
     <div className="space-y-2.5">
       {found}
       {/* Five green checks say the photo is right, not that the money came. */}
-      {photo && (
-        <p className="name-dir text-sm font-semibold text-foreground">
-          {t(`Open ${METHOD_NAME[row.method]}. Is this transfer there?`, `افتح ${METHOD_NAME[row.method]}. التحويل موجود بيه؟`)}
-        </p>
-      )}
+      <p className="name-dir text-sm font-semibold text-foreground" data-testid="payment-question">
+        {repeated
+          ? t(
+              `Open ${app}. Is there a second transfer for the same amount, besides the one already added?`,
+              `افتح ${app}. اكو تحويل ثاني بنفس المبلغ، غير اللي انضاف من قبل؟`,
+            )
+          : t(`Open ${app}. Is this transfer there, with the same amount?`, `افتح ${app}. التحويل موجود بيه، وبنفس المبلغ؟`)}
+      </p>
       <label className="block text-xs font-semibold text-foreground/70" htmlFor={box}>
         {t("Amount that arrived", "المبلغ اللي وصل")}
       </label>
@@ -250,8 +256,8 @@ export function ReceiptDecision({ row, transfer, photo, canDecide, canAddMore, n
           onClick={refuse}
           className={repeated ? cn(DARK, "flex-1") : cn(RECEIPT_BUTTON, "border border-[var(--card-border)] text-[var(--ink-red)] hover:bg-red-500/10")}
         >
-          <X className="h-4 w-4" />
-          {t("Refuse", "ارفض")}
+          <X className="h-4 w-4 shrink-0" />
+          {t("No, refuse it", "لا، ارفضه")}
         </button>
         <button
           type="button"
@@ -261,7 +267,7 @@ export function ReceiptDecision({ row, transfer, photo, canDecide, canAddMore, n
           className={cn(repeated ? BACK : DARK, "flex-1")}
           data-testid="payment-approve"
         >
-          {transfer.saving ? <Loader2 className="h-4 w-4 motion-safe:animate-spin" /> : !reading && <Check className="h-4 w-4" />}
+          {transfer.saving ? <Loader2 className="h-4 w-4 shrink-0 motion-safe:animate-spin" /> : !reading && <Check className="h-4 w-4 shrink-0" />}
           {addWords()}
         </button>
       </div>

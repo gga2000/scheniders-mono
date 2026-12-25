@@ -7,7 +7,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 /*
  * The Receipts tab of the money desk (Ali's yes 29 Nov, q1-q5): who is
  * checking each receipt, how long it has waited, the team's notes, the
- * transfer number with its repeats, and "Ask the shop" on WhatsApp.
+ * transfer number with its repeats, and a message to the shop on WhatsApp.
  */
 
 const ME = "11111111-1111-4111-8111-111111111111";
@@ -385,7 +385,13 @@ describe("a receipt already credited (MD-03, Ali's rule of 30 Nov)", () => {
     queue = [repeatedRow()];
     answers[ROW.id] = () => json({ ok: true, outcome: "approved", credited: 9000, receipt_no: 12 });
     drawTab();
-    expect((await screen.findByTestId("payment-repeat")).textContent).toContain("You can add it anyway, with a reason.");
+    expect((await screen.findByTestId("payment-repeat")).textContent).toContain("Its money was added.");
+    // The transfer IS in the app, as the one already added: only a second one is worth a yes.
+    expect(screen.getByTestId("payment-question").textContent).toBe(
+      "Open Qi Card. Is there a second transfer for the same amount, besides the one already added?",
+    );
+    expect(screen.getByRole("button", { name: "No, refuse it" })).toBeTruthy();
+    expect(addButton().textContent).toBe("Yes, add it with a reason");
     fireEvent.click(addButton());
     const yes = () => screen.getByRole("button", { name: "Yes, add it" }) as HTMLButtonElement;
     expect(yes().disabled).toBe(true);
@@ -433,7 +439,7 @@ describe("a receipt already credited (MD-03, Ali's rule of 30 Nov)", () => {
   });
 });
 
-describe("Ask the shop", () => {
+describe("a message to the shop", () => {
   const open = async () => {
     drawTab();
     return screen.findByTestId("receipt-ask-shop");
@@ -520,6 +526,7 @@ describe("a receipt that reads itself (admin app round 2)", () => {
     paid_on: "2026-11-29",
     to_account: "6330 **** 9012",
     doubt: "المبلغ بخط ثاني",
+    doubt_about: null,
     checks: { amount: false, number: true, day: true, account: true, real: false },
     credited_at: null as string | null,
     receipt_url: null,
@@ -660,18 +667,18 @@ describe("a receipt that reads itself (admin app round 2)", () => {
     queue = [{ ...ROW, created_at: new Date().toISOString() }];
     reads = { mode: "read", by: "Ali", full: false, has_key: true, reads: [] };
     drawTab();
-    expect((await screen.findByTestId("receipt-not-read")).textContent).toContain("You can type the transfer number yourself.");
+    expect((await screen.findByTestId("receipt-not-read")).textContent).toContain("Type the transfer no. yourself.");
     const add = () => screen.getByTestId("payment-approve") as HTMLButtonElement;
-    expect(add().textContent).toBe("Wait, reading the photo");
+    expect(add().textContent).toBe("Wait, or type the number");
     expect(add().disabled).toBe(true);
     // Refusing waits for nothing.
-    expect((screen.getByRole("button", { name: "Refuse" }) as HTMLButtonElement).disabled).toBe(false);
+    expect((screen.getByRole("button", { name: "No, refuse it" }) as HTMLButtonElement).disabled).toBe(false);
     fireEvent.change(screen.getByLabelText("Transfer no."), { target: { value: "445566" } });
-    expect(add().textContent).toBe("Add 9,000 IQD");
+    expect(add().textContent).toBe("Yes, add 9,000 IQD");
     expect(add().disabled).toBe(false);
   });
 
-  it("shows the number the reader saved at once, not a minute later", async () => {
+  it("shows the number the reader saved at once, not a minute later, and opens its box only to change it", async () => {
     const saved = { ...ROW, transfer_no: READ.transfer_no };
     reads = { mode: "read", by: "Ali", full: false, has_key: true, reads: [READ] };
     const drawn = send.getMockImplementation();
@@ -682,19 +689,33 @@ describe("a receipt that reads itself (admin app round 2)", () => {
       return Promise.resolve(json({ requests: queueReads === 1 ? [ROW] : [saved] }));
     });
     drawTab();
-    await waitFor(() => expect((screen.getByLabelText("Transfer no.") as HTMLInputElement).value).toBe(READ.transfer_no));
+    fireEvent.click(await screen.findByRole("button", { name: "Change" }));
+    const box = screen.getByLabelText("Transfer no.") as HTMLInputElement;
+    expect(box.value).toBe(READ.transfer_no);
+    expect(document.activeElement).toBe(box);
+    expect(screen.queryByRole("button", { name: "Change" })).toBeNull();
     expect(queueReads).toBe(2);
   });
 
-  it("asks to look in the app itself while the reader is on: green checks are not money", async () => {
+  it("asks to look in the app itself, with the reader on or off: green checks are not money", async () => {
     reads = { mode: "read", by: "Ali", full: false, has_key: true, reads: [READ] };
     drawTab();
-    expect(await screen.findByText("Open Qi Card. Is this transfer there?")).toBeTruthy();
+    await screen.findByTestId("receipt-read");
+    expect(screen.getByTestId("payment-question").textContent).toBe("Open Qi Card. Is this transfer there, with the same amount?");
     cleanup();
     reads = { ...reads, mode: "off", reads: [] };
     drawTab();
-    await screen.findByTestId("payment-row");
-    expect(screen.queryByText(/Is this transfer there/)).toBeNull();
+    expect((await screen.findByTestId("payment-question")).textContent).toBe("Open Qi Card. Is this transfer there, with the same amount?");
+  });
+
+  it("keeps the warning about another receipt that waits when the number's box is folded away", async () => {
+    const waiting = { id: OTHER_SHOP, tenant_id: OTHER_SHOP, display_id: 100012, business_name: "Basra Shoes", amount_iqd: 9000, outcome: null, created_at: "2026-11-27T09:00:00Z", same_shop: false };
+    queue = [{ ...ROW, transfer_no: READ.transfer_no, transfer_no_repeats: [waiting] }];
+    reads = { mode: "read", by: "Ali", full: false, has_key: true, reads: [READ] };
+    drawTab();
+    expect(await screen.findByRole("button", { name: "Change" })).toBeTruthy();
+    expect(screen.queryByLabelText("Transfer no.")).toBeNull();
+    expect(screen.getByTestId("transfer-repeat").textContent).toContain("Same number on a receipt from another shop: Basra Shoes #100012");
   });
 
   it("says so when the receipts added by themselves could not be read", async () => {

@@ -14,15 +14,15 @@ import {
   RECEIPT_QUESTION_LABELS,
   RECEIPT_QUESTION_LABELS_AR,
   RECEIPT_QUESTION_TOPICS,
-  receiptQuestionText,
   type ReceiptQuestionTopic,
-} from "@/lib/receipt-questions";
+} from "@/lib/receipt-question-topics";
+import { receiptQuestionText } from "@/lib/receipt-questions";
 import { formatWhen } from "@/lib/format";
 import { useTopupRowPatch } from "@/hooks/use-topup-row-patch";
 import type { TopupQueueItem } from "@/lib/topup-queue";
 
 /**
- * "Ask the shop" (money desk q4): a ready message to the owner in Iraqi
+ * A message to the shop (money desk q4): ready words to the owner in Iraqi
  * Arabic for a wrong amount, an unclear photo or a transfer not found, which
  * staff may edit, then open in WhatsApp. Opening it notes the question on the
  * shop's timeline; a note that fails says so and never stops the message.
@@ -55,10 +55,10 @@ export function ReceiptAskShop({ row, now }: { row: TopupQueueItem; now: number 
   const message = text.trim();
 
   return (
-    <section className="space-y-2" aria-label={t("Ask the shop", "اسأل المتجر")} data-testid="receipt-ask-shop">
+    <section className="space-y-2" aria-label={t("Send the shop a message", "دز رسالة للمتجر")} data-testid="receipt-ask-shop">
       <h3 className={cn("flex items-center gap-1 text-xs font-semibold text-foreground/70", ar ? "tracking-normal" : "")}>
         <MessageCircle className="h-3 w-3" />
-        {t("Ask the shop", "اسأل المتجر")}
+        {t("Send the shop a message", "دز رسالة للمتجر")}
       </h3>
       {row.asked && (
         <p className="text-[13px] text-foreground/70" data-testid="receipt-asked">

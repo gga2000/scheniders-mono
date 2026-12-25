@@ -45,6 +45,8 @@ CREATE TABLE public.wallet_topup_reads (
     paid_on      date,
     to_account   text,
     doubt        text,
+    -- Which part of the receipt that doubt is about; null when it is about all of it, or there is none.
+    doubt_about  text CHECK (doubt_about IN ('amount', 'number', 'day', 'account')),
     -- Our checks: {amount, number, day, account, real}, each true or false.
     checks       jsonb,
     credited_at  timestamptz,
@@ -135,6 +137,8 @@ DECLARE
     v_theirs text;
     v_ours text;
     v_n integer;
+    v_doubt text;
+    v_about text;
     v_checks jsonb;
     v_go boolean;
     v_answer jsonb;
@@ -171,6 +175,12 @@ BEGIN
     v_theirs := substring(regexp_replace(translate(coalesce(p_read ->> 'to_account', ''), '٠١٢٣٤٥٦٧٨٩', '0123456789'),
                                          '[^0-9*xX•]', '', 'g') FROM '[0-9]*$');
     v_n := least(length(v_theirs), length(coalesce(v_ours, '')), 10);
+    v_doubt := left(nullif(btrim(p_read ->> 'doubt'), ''), 300);
+    -- A doubt about one part is shown on that part, and stops the money as any other does.
+    IF p_read ->> 'doubt_about' IN ('amount', 'number', 'day', 'account')
+       AND (v_doubt IS NOT NULL OR (p_read ->> 'looks_real')::boolean IS NOT TRUE) THEN
+        v_about := p_read ->> 'doubt_about';
+    END IF;
 
     v_checks := jsonb_build_object(
         'amount', coalesce(v_amount = v_req.amount_iqd, false),
@@ -183,17 +193,15 @@ BEGIN
         -- Paid the day it was sent, or the evening before.
         'day', coalesce(v_paid BETWEEN v_sent - 1 AND v_sent, false),
         'account', coalesce(v_n >= 4 AND right(v_ours, v_n) = right(v_theirs, v_n), false),
-        'real', coalesce((p_read ->> 'looks_real')::boolean AND (p_read ->> 'went_through')::boolean
-                         AND p_read ->> 'app' = v_req.method
-                         AND nullif(btrim(coalesce(p_read ->> 'doubt', '')), '') IS NULL, false));
-    v_go := NOT EXISTS (SELECT 1 FROM jsonb_each_text(v_checks) c WHERE c.value <> 'true');
+        'real', coalesce((p_read ->> 'went_through')::boolean AND p_read ->> 'app' = v_req.method
+                         AND (v_about IS NOT NULL OR ((p_read ->> 'looks_real')::boolean AND v_doubt IS NULL)), false));
+    v_go := v_about IS NULL AND NOT EXISTS (SELECT 1 FROM jsonb_each_text(v_checks) c WHERE c.value <> 'true');
 
     UPDATE public.wallet_topup_reads
        SET state = 'read', read_at = now(), model = left(p_model, 60),
            app = p_read ->> 'app', amount_iqd = v_amount, transfer_no = v_no, paid_on = v_paid,
            to_account = left(nullif(btrim(p_read ->> 'to_account'), ''), 60),
-           doubt = left(nullif(btrim(p_read ->> 'doubt'), ''), 300),
-           checks = v_checks
+           doubt = v_doubt, doubt_about = v_about, checks = v_checks
      WHERE request_id = v_req.id;
     IF v_req.decided_at IS NOT NULL THEN
         RETURN jsonb_build_object('credited', false, 'go_ahead', v_go);
@@ -276,7 +284,7 @@ BEGIN
                        -- A read that never came back is no longer being read.
                        'state', CASE WHEN d.state = 'reading' AND d.started_at < now() - interval '5 minutes' THEN 'failed' ELSE d.state END,
                        'app', d.app, 'amount_iqd', d.amount_iqd, 'transfer_no', d.transfer_no,
-                       'paid_on', d.paid_on, 'to_account', d.to_account, 'doubt', d.doubt, 'checks', d.checks,
+                       'paid_on', d.paid_on, 'to_account', d.to_account, 'doubt', d.doubt, 'doubt_about', d.doubt_about, 'checks', d.checks,
                        'credited_at', d.credited_at)
                      ORDER BY r.created_at)
               FROM public.wallet_topup_reads d

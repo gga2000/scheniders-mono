@@ -19,6 +19,7 @@ const READING = {
   went_through: true,
   looks_real: true,
   doubt: null,
+  doubt_about: "whole",
 };
 
 const saves: Record<string, unknown>[] = [];

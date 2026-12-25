@@ -202,12 +202,12 @@ export const STAFF_TEXTS = [
     body: `{hello} رصيد محفظتك {balance}، أقل من حد التنبيه {alert_amount}. تكدر تشحنها من ${WALLET_PAGE_AR}، وإذا تحتاج مساعدة إحنا وياك.`,
     placeholders: ["hello", "balance", "alert_amount"],
   },
-  // --- Money desk, "Ask the shop" on a receipt (lib/receipt-questions).
+  // --- Money desk, a message to the shop about its receipt (lib/receipt-questions).
   {
     key: "receipt.amount",
     group: "receipt",
     title: { en: "Receipt amount does not match", ar: "مبلغ الوصل ما يطابق" },
-    where: { en: "Payments, Ask the shop", ar: "المدفوعات، اسأل المتجر" },
+    where: { en: "Payments, message to the shop", ar: "المدفوعات، رسالة للمتجر" },
     body: "هلا، وياك فيرمي. وصلنا وصل التحويل بمبلغ {amount}، بس المبلغ اللي وصل لحسابنا مو نفسه. تكدر تتأكد من المبلغ اللي حولته وتدزلنا صورة الوصل؟",
     placeholders: ["amount"],
   },
@@ -215,7 +215,7 @@ export const STAFF_TEXTS = [
     key: "receipt.unclear",
     group: "receipt",
     title: { en: "Receipt photo not clear", ar: "صورة الوصل مو واضحة" },
-    where: { en: "Payments, Ask the shop", ar: "المدفوعات، اسأل المتجر" },
+    where: { en: "Payments, message to the shop", ar: "المدفوعات، رسالة للمتجر" },
     body: "هلا، وياك فيرمي. وصلنا وصل التحويل بمبلغ {amount}، بس الصورة مو واضحة. تكدر تدزلنا صورة أوضح حتى نضيف الرصيد بسرعة؟",
     placeholders: ["amount"],
   },
@@ -223,7 +223,7 @@ export const STAFF_TEXTS = [
     key: "receipt.not_found",
     group: "receipt",
     title: { en: "Transfer not found", ar: "التحويل ما لكيناه" },
-    where: { en: "Payments, Ask the shop", ar: "المدفوعات، اسأل المتجر" },
+    where: { en: "Payments, message to the shop", ar: "المدفوعات، رسالة للمتجر" },
     body: "هلا، وياك فيرمي. وصلنا طلب الشحن بمبلغ {amount}، بس ما لكينا التحويل بحسابنا لحد هسه. تكدر تتأكد منه وتدزلنا رقم العملية؟",
     placeholders: ["amount"],
   },

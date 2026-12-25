@@ -6,9 +6,9 @@ import { useConsoleLang, useT } from "@/lib/console-lang";
 
 /**
  * A receipt whose transfer number or file is on a receipt that was already
- * credited (MD-03): who had it, and who may add it anyway. Staff can still
- * refuse it. The database refuses to credit it unless a super admin gives a
- * reason.
+ * credited (MD-03): who had it, and that its money was added. Staff can still
+ * refuse it. The database refuses to credit it again unless a super admin
+ * gives a reason.
  */
 export function ReceiptRepeatPanel({ repeats, canOverride, now }: { repeats: readonly RepeatSummary[]; canOverride: boolean; now: number }) {
   const t = useT();
@@ -27,11 +27,7 @@ export function ReceiptRepeatPanel({ repeats, canOverride, now }: { repeats: rea
           {line.after}
         </p>
       ))}
-      <p className="text-foreground/80">
-        {canOverride
-          ? t("You can add it anyway, with a reason.", "تكدر تضيفه رغم هذا، مع سبب.")
-          : t("Only a super admin can add it again.", "بس السوبر أدمن يكدر يضيفه مرة ثانية.")}
-      </p>
+      {!canOverride && <p className="text-foreground/80">{t("Only a super admin can add it again.", "بس السوبر أدمن يكدر يضيفه مرة ثانية.")}</p>}
     </div>
   );
 }

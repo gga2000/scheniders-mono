@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { anyBeingRead, photoState, type ReceiptRead, type ReceiptReads } from "./receipt-reads";
+import { anyBeingRead, photoState, readLines, type CheckKey, type ReceiptRead, type ReceiptReads } from "./receipt-reads";
 
 const SENT = "2026-11-29T07:00:00Z";
 const later = (minutes: number) => Date.parse(SENT) + minutes * 60_000;
@@ -40,5 +40,50 @@ describe("anyBeingRead", () => {
     expect(anyBeingRead(reads([], "off"), waiting, later(1))).toBe(false);
     expect(anyBeingRead(undefined, waiting, later(1))).toBe(false);
     expect(anyBeingRead(reads([]), [], later(1))).toBe(false);
+  });
+});
+
+describe("readLines", () => {
+  const fine = { amount: true, number: true, day: true, account: true, real: true };
+  const FACTS = { app: "qi_card", amount_iqd: 9000, transfer_no: "TX1", paid_on: "2026-11-29", to_account: "9012", doubt: null, doubt_about: null } as const;
+  const lines = (over: Partial<ReceiptRead>, lang: "ar" | "en") => readLines(read({ ...FACTS, checks: fine, ...over }), lang);
+  const wrong = (over: Partial<ReceiptRead>, lang: "ar" | "en" = "ar") =>
+    Object.fromEntries(lines(over, lang).filter((line) => line.good === null).map((line) => [line.key, line.wrong])) as Partial<Record<CheckKey, string[]>>;
+
+  it("says what is good about every line when nothing is in doubt", () => {
+    expect(lines({}, "en").map((line) => line.good)).toEqual([
+      "Same amount",
+      "Number is new",
+      "Paid the day it was sent, or the day before",
+      "To our account",
+      "Looks real",
+    ]);
+  });
+
+  it("puts the red mark on the amount that looks edited, not on the receipt as a whole", () => {
+    const edited = { doubt: "الخط يختلف عن باقي الوصل.", doubt_about: "amount" } as const;
+    expect(wrong(edited)).toEqual({ amount: ["الخط يختلف عن باقي الوصل."] });
+    expect(wrong(edited, "en")).toEqual({ amount: ["Looks edited, see the photo", "الخط يختلف عن باقي الوصل."] });
+    expect(wrong({ doubt_about: "day" })).toEqual({ day: ["يبين معدّل، شوف الصورة"] });
+  });
+
+  it("says both when the amount is another one and looks edited too", () => {
+    expect(wrong({ doubt: "الخط يختلف.", doubt_about: "amount", checks: { ...fine, amount: false } })).toEqual({
+      amount: ["مو نفس اللي كتبه المتجر", "الخط يختلف."],
+    });
+  });
+
+  it("keeps a doubt about the whole receipt on its last line, and a line that could not be read on its own", () => {
+    expect(wrong({ doubt: "هذا رسم مو وصل.", checks: { ...fine, real: false } })).toEqual({ real: ["هذا رسم مو وصل."] });
+    expect(wrong({ doubt: "هذا رسم مو وصل.", checks: { ...fine, real: false } }, "en")).toEqual({
+      real: ["Look at the photo yourself", "هذا رسم مو وصل."],
+    });
+    expect(wrong({ transfer_no: null, checks: { ...fine, number: false } })).toEqual({ number: ["ما انقرى، شوف الصورة"] });
+    expect(wrong({ checks: { ...fine, number: false } })).toEqual({ number: ["مستعمل من قبل"] });
+    // The transfer is not finished: said on the last line, beside the doubt on the amount.
+    expect(wrong({ doubt: "الخط يختلف.", doubt_about: "amount", checks: { ...fine, real: false } })).toEqual({
+      amount: ["الخط يختلف."],
+      real: ["شوف الصورة بنفسك"],
+    });
   });
 });

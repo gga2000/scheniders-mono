@@ -127,6 +127,23 @@ SELECT pg_temp.only_wrong(23, '{"doubt": "The date is cut off"}', 'real');
 SELECT pg_temp.only_wrong(21, '{"app": "zain_cash"}', 'real');
 UPDATE public.wallet_topup_requests SET receipt_sha256 = repeat('c', 64) WHERE id = pg_temp.id(10);
 SELECT pg_temp.only_wrong(22, '{}', 'number', repeat('c', 64));
+-- A doubt about the receipt as a whole is the last check; one about a part names that part, and stops the money the same.
+SELECT pg_temp.only_wrong(24, '{"doubt": "It is a drawing", "doubt_about": "whole"}', 'real');
+CREATE FUNCTION pg_temp.doubted(n integer, p_change jsonb, p_about text) RETURNS void LANGUAGE plpgsql AS $$
+DECLARE v jsonb;
+BEGIN
+  PERFORM pg_temp.send(n, 2);
+  PERFORM public.receipt_read_next();
+  v := pg_temp.save(n, p_change);
+  PERFORM pg_temp.check(v = '{"credited": false, "go_ahead": false}' AND pg_temp.balance(2) = 1000, 'a doubt about its ' || p_about || ' stops it: ' || v::text);
+  PERFORM pg_temp.check((SELECT bool_and(value = 'true') FROM jsonb_each_text(pg_temp.checks(n))), 'and is no check of ours: ' || pg_temp.checks(n)::text);
+  PERFORM pg_temp.check((SELECT e ->> 'doubt_about' = p_about FROM jsonb_array_elements(public.admin_receipt_reads() -> 'reads') e
+                          WHERE e ->> 'id' = pg_temp.id(n)::text), 'the tab says which part');
+END $$;
+SELECT pg_temp.doubted(25, '{"looks_real": false, "doubt": "The amount is in another font", "doubt_about": "amount"}', 'amount');
+SELECT pg_temp.doubted(26, '{"looks_real": false, "doubt_about": "day"}', 'day');
+SELECT pg_temp.only_wrong(27, '{"amount_iqd": 2500, "doubt": "The amount is in another font", "doubt_about": "amount"}', 'amount');
+SELECT pg_temp.only_wrong(28, '{"went_through": false, "doubt": "The amount is in another font", "doubt_about": "amount"}', 'real');
 
 -- 4. All right: added at once, in the name of who turned it on, and said in the staff log.
 SELECT pg_temp.send(30, 3);

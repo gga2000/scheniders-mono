@@ -233,7 +233,8 @@ describe("the receipts a receipt repeats", () => {
     expect(creditedRepeatsOf(row)).toEqual([
       { id: OTHER, display_id: 100012, business_name: "Basra Shoes", same_shop: true, sent_at: SENT, same_transfer_no: true, same_file: true },
     ]);
-    expect(repeatLines(creditedRepeatsOf(row), NOW)[0].text).toBe("Same transfer number and file as another receipt from this shop, sent Fri 27 Nov.");
+    expect(repeatLines(creditedRepeatsOf(row), NOW)[0].text).toBe("Same transfer number and file as another receipt from this shop, sent Fri 27 Nov. Its money was added.");
+    expect(repeatLines(creditedRepeatsOf(row), NOW, "ar")[0].text).toBe("نفس رقم التحويل ونفس الملف مال وصل ثاني من هذا المتجر، انرسل الجمعة 27 تشرين الثاني، وفلوسه انضافت.");
     expect(notCredited(row.same_file)).toEqual([]);
   });
 
@@ -243,8 +244,8 @@ describe("the receipts a receipt repeats", () => {
       { id: TENANT, display_id: 100012, business_name: "عطور الكوت", same_shop: false, same_transfer_no: true, same_file: false },
     ], NOW);
     expect(lines.map((line) => line.text)).toEqual([
-      "Same file as the receipt from another shop.",
-      "Same transfer number as the receipt from عطور الكوت #100012.",
+      "Same file as the receipt from another shop. Its money was added.",
+      "Same transfer number as the receipt from عطور الكوت #100012. Its money was added.",
     ]);
     expect(lines[1]).toMatchObject({ shop: "عطور الكوت", shopNo: " #100012" });
   });

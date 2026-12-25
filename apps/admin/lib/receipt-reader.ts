@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { z } from "zod";
 import type { createAdminClient } from "@/lib/admin-supabase";
 import { env } from "@/lib/admin-env";
+import { DOUBT_PARTS } from "@/lib/receipt-reads";
 
 /**
  * Reads one waiting receipt with Claude and hands what it says to the
@@ -20,6 +21,8 @@ const READ_TIMEOUT_MS = 24_000;
 const nextSchema = z.object({ id: z.string().uuid(), receipt_path: z.string() }).nullable();
 const savedSchema = z.object({ credited: z.boolean(), go_ahead: z.boolean() });
 
+const DOUBT_ABOUT = [...DOUBT_PARTS, "whole"] as const;
+
 /** What Claude must answer with. A null is an honest "it does not say". */
 const readSchema = z.object({
   app: z.enum(["qi_card", "zain_cash", "other"]),
@@ -30,6 +33,7 @@ const readSchema = z.object({
   went_through: z.boolean(),
   looks_real: z.boolean(),
   doubt: z.string().nullable(),
+  doubt_about: z.enum(DOUBT_ABOUT),
 });
 export type ReceiptReading = z.infer<typeof readSchema>;
 
@@ -37,7 +41,7 @@ const nullable = (type: "string" | "integer", description: string) => ({ type: [
 const READ_JSON_SCHEMA = {
   type: "object",
   additionalProperties: false,
-  required: ["app", "amount_iqd", "transfer_no", "paid_on", "to_account", "went_through", "looks_real", "doubt"],
+  required: ["app", "amount_iqd", "transfer_no", "paid_on", "to_account", "went_through", "looks_real", "doubt", "doubt_about"],
   properties: {
     app: { type: "string", enum: ["qi_card", "zain_cash", "other"], description: "The app or card the receipt comes from: Qi (كي كارد, SuperQi) or Zain Cash (زين كاش)." },
     amount_iqd: nullable("integer", "The amount that was sent, in whole Iraqi dinars, without the fee."),
@@ -47,6 +51,11 @@ const READ_JSON_SCHEMA = {
     went_through: { type: "boolean", description: "True only when the receipt says the transfer is finished, not pending, failed or a form not yet sent." },
     looks_real: { type: "boolean", description: "True only when it is a genuine transfer receipt with no sign of editing." },
     doubt: nullable("string", "One short sentence in Iraqi Arabic on what looks wrong, or null when nothing does."),
+    doubt_about: {
+      type: "string",
+      enum: DOUBT_ABOUT,
+      description: "The one line the doubt is about, when it is about a single line: the amount, the transfer number, the day or the receiving account. Otherwise, and when there is no doubt, whole.",
+    },
   },
 } as const;
 

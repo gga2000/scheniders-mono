@@ -25,6 +25,8 @@ export const SECOND_LOOKS_MAX = 20;
 
 export const CHECK_KEYS = ["amount", "number", "day", "account", "real"] as const;
 export type CheckKey = (typeof CHECK_KEYS)[number];
+/** What a doubt can be about; "whole" is the receipt itself, and is saved as null. */
+export const DOUBT_PARTS = ["amount", "number", "day", "account"] as const;
 
 const readRowSchema = z.object({
   id: z.string().uuid(),
@@ -42,6 +44,8 @@ const readRowSchema = z.object({
   paid_on: z.string().nullable(),
   to_account: z.string().nullable(),
   doubt: z.string().nullable(),
+  /** The line that doubt is about: it may be what the shop wrote and still look edited. Null: the receipt as a whole. */
+  doubt_about: z.enum(DOUBT_PARTS).nullable(),
   checks: z.record(z.enum(CHECK_KEYS), z.boolean()).nullable(),
   /** Added by itself then; it waits for a second look. */
   credited_at: z.string().nullable(),
@@ -104,11 +108,35 @@ const CHECK_WORDS: Record<CheckKey, { good: [string, string]; bad: [string, stri
 };
 
 const NOT_READ: [string, string] = ["Could not read it, look at the photo", "ما انقرى، شوف الصورة"];
+const LOOKS_EDITED: [string, string] = ["Looks edited, see the photo", "يبين معدّل، شوف الصورة"];
+const READ_FIELD = { amount: "amount_iqd", number: "transfer_no", day: "paid_on", account: "to_account", real: "app" } as const satisfies Record<CheckKey, keyof ReceiptRead>;
 
-/** What one check found, in words. `read`: the photo gave something to check at all. */
-export function checkWords(key: CheckKey, ok: boolean, read: boolean, lang: ConsoleLang): string {
-  const words = ok ? CHECK_WORDS[key].good : read ? CHECK_WORDS[key].bad : NOT_READ;
-  return words[lang === "ar" ? 1 : 0];
+/** One line of what was read: good, with the words for it, or what is wrong with it. */
+export interface ReadLine {
+  key: CheckKey;
+  good: string | null;
+  wrong: string[];
+}
+
+/**
+ * Our check on each line, with the reader's doubt on the line it is about: a
+ * painted-over amount that equals the shop's must not wear a green tick.
+ */
+export function readLines(read: ReceiptRead, lang: ConsoleLang): ReadLine[] {
+  const say = (words: [string, string]) => words[lang === "ar" ? 1 : 0];
+  return CHECK_KEYS.map((key) => {
+    const checked = read.checks?.[key] === true;
+    const edited = read.doubt_about === key;
+    const doubt = edited || (key === "real" && !checked && read.doubt_about === null) ? read.doubt : null;
+    if (checked && !edited) return { key, good: say(CHECK_WORDS[key].good), wrong: [] };
+    // The reader writes its doubt in Arabic, so an English page keeps our own words above it.
+    const own = lang !== "ar" || !doubt;
+    const wrong: string[] = [];
+    if (!checked && (key !== "real" || own)) wrong.push(say(read[READ_FIELD[key]] === null ? NOT_READ : CHECK_WORDS[key].bad));
+    if (edited && own) wrong.push(say(LOOKS_EDITED));
+    if (doubt) wrong.push(doubt);
+    return { key, good: null, wrong };
+  });
 }
 
 /** The heading over the ones added by themselves: "2 added automatically, to check". */
