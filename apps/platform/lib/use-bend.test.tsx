@@ -63,14 +63,14 @@ describe("useBend", () => {
 
     it("shows a new line where it stands, with nothing moving", () => {
         const { result } = chart(line(7, 100));
-        expect(result.current).toEqual({ spots: line(7, 100), bending: null });
+        expect(result.current).toEqual({ spots: line(7, 100), bending: false, before: null });
         expect(frames).toHaveLength(0);
     });
 
     it("bends to other points and rests on exactly those", () => {
         const { result, rerender } = chart(line(7, 100));
         rerender({ spots: line(30, 20), box: "600x200" });
-        expect(result.current.bending).toBe("other");
+        expect(result.current).toMatchObject({ bending: true, before: null });
         expect(result.current.spots[29]).toEqual({ x: 600, y: 100 });
         play(1000);
         play(1300);
@@ -78,18 +78,26 @@ describe("useBend", () => {
         expect(y).toBeLessThan(100);
         expect(y).toBeGreaterThan(20);
         play(3000);
-        expect(result.current).toEqual({ spots: line(30, 20), bending: null });
+        expect(result.current).toEqual({ spots: line(30, 20), bending: false, before: null });
     });
 
-    it("tells newer numbers for the same days from another question", () => {
+    it("holds the points as they were while newer numbers for the same days move them", () => {
         const { result, rerender } = chart(line(7, 100));
         rerender({ spots: line(7, 40), box: "600x200" });
-        expect(result.current.bending).toBe("newer");
+        expect(result.current).toMatchObject({ bending: true, before: line(7, 100) });
         play(1000);
         play(3000);
-        expect(result.current.bending).toBeNull();
+        expect(result.current).toEqual({ spots: line(7, 40), bending: false, before: null });
+    });
+
+    it("holds none for another question, also when newer numbers land on the way to it", () => {
+        const { result, rerender } = chart(line(7, 100));
         rerender({ spots: line(7, 70), box: "600x200", asks: "Orders, last days" });
-        expect(result.current.bending).toBe("other");
+        expect(result.current).toMatchObject({ bending: true, before: null });
+        play(1000);
+        play(1300);
+        rerender({ spots: line(7, 60), box: "600x200", asks: "Orders, last days" });
+        expect(result.current).toMatchObject({ bending: true, before: null });
     });
 
     it("carries on from where it is when it is asked again on the way", () => {
@@ -105,9 +113,14 @@ describe("useBend", () => {
     it("stands in place when only the box changed, or when motion is off", () => {
         const { result, rerender } = chart(line(7, 100));
         rerender({ spots: line(7, 50), box: "300x200" });
-        expect(result.current).toEqual({ spots: line(7, 50), bending: null });
+        expect(result.current).toEqual({ spots: line(7, 50), bending: false, before: null });
+        // On the way when the box changes, and back to the first size later: nothing of the bend is left.
+        rerender({ spots: line(7, 90), box: "300x200" });
+        rerender({ spots: line(7, 60), box: "600x200" });
+        rerender({ spots: line(7, 90), box: "300x200" });
+        expect(result.current).toEqual({ spots: line(7, 90), bending: false, before: null });
         calm = true;
         rerender({ spots: line(30, 20), box: "300x200" });
-        expect(result.current).toEqual({ spots: line(30, 20), bending: null });
+        expect(result.current).toEqual({ spots: line(30, 20), bending: false, before: null });
     });
 });

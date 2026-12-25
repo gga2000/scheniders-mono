@@ -23,13 +23,14 @@ const FLAT = 2;
  * from the left edge (or fold back into it). A new box size is not a new shape:
  * there the line just stands in its new place.
  *
- * `asks` is what the chart answers ("Orders in the last 7 days"). `bending`
- * says whether it moves for another question, or for newer numbers to the same
- * one (an order came in), where every point is still the same day.
+ * `asks` is what the chart answers ("Orders in the last 7 days"). When it bends
+ * for newer numbers to the same question (an order came in), `before` holds the
+ * same points as they were; for another question it is null.
  */
-export function useBend(target: readonly Spot[], box: string, asks: string): { spots: readonly Spot[]; bending: "other" | "newer" | null } {
-    const [frame, setFrame] = useState<{ box: string; spots: Spot[]; newer: boolean } | null>(null);
-    const stands = useRef<{ box: string; asks: string; spots: readonly Spot[] } | null>(null);
+export function useBend<T extends Spot>(target: readonly T[], box: string, asks: string): { spots: readonly Spot[]; bending: boolean; before: readonly T[] | null } {
+    const [frame, setFrame] = useState<{ box: string; spots: Spot[]; before: readonly T[] | null } | null>(null);
+    // What is drawn now; `points` is null while it is on its way to the answer of another question.
+    const stands = useRef<{ box: string; asks: string; spots: readonly Spot[]; points: readonly T[] | null } | null>(null);
     const latest = useRef(target);
     useLayoutEffect(() => {
         latest.current = target;
@@ -39,34 +40,36 @@ export function useBend(target: readonly Spot[], box: string, asks: string): { s
     useLayoutEffect(() => {
         const to = latest.current;
         const from = stands.current;
-        stands.current = { box, asks, spots: to };
+        const rest = () => {
+            stands.current = { box, asks, spots: to, points: to };
+            setFrame(null);
+        };
         const calm = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? true;
-        if (!from || from.box !== box || from.spots.length === 0 || to.length === 0 || shapeOf(from.spots) === shape || calm) return;
+        if (!from || from.box !== box || from.spots.length === 0 || to.length === 0 || shapeOf(from.spots) === shape || calm) return rest();
 
-        const newer = from.asks === asks && from.spots.length === to.length;
+        const before = from.asks === asks && from.points?.length === to.length ? from.points : null;
+        const show = (t: number) => {
+            const spots = bentLine(from.spots, to, t);
+            // A change that comes while this one still moves carries on from here.
+            stands.current = { box, asks, spots, points: before && to };
+            setFrame({ box, spots, before });
+        };
         let next = 0;
         let began = 0;
         const draw = (now: number) => {
             began ||= now;
             const t = (now - began) / MS;
-            if (t >= 1) {
-                stands.current = { box, asks, spots: to };
-                setFrame(null);
-                return;
-            }
-            const spots = bentLine(from.spots, to, t);
-            // A change that comes while this one still moves carries on from here.
-            stands.current = { box, asks, spots };
-            setFrame({ box, spots, newer });
+            if (t >= 1) return rest();
+            show(t);
             next = requestAnimationFrame(draw);
         };
-        setFrame({ box, spots: bentLine(from.spots, to, 0), newer });
+        show(0);
         next = requestAnimationFrame(draw);
         return () => cancelAnimationFrame(next);
     }, [shape, box, asks]);
 
-    if (frame === null || frame.box !== box) return { spots: target, bending: null };
-    return { spots: frame.spots, bending: frame.newer ? "newer" : "other" };
+    if (frame === null || frame.box !== box) return { spots: target, bending: false, before: null };
+    return { spots: frame.spots, bending: true, before: frame.before };
 }
 
 const shapeOf = (line: readonly Spot[]) => line.map((p) => `${p.x},${p.y}`).join(" ");
