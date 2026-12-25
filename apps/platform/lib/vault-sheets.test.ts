@@ -20,6 +20,11 @@ const product: VaultRow = {
     feature_cards: [{ title: "Long lasting", icon: "clock" }],
     dimensions_json: { width: 5, height: 12 },
     lightfunnels_aliases: ["oud-50ml", "oud"],
+    occasions: ["birthday", "eid"],
+    label_warnings: [],
+    part_values: { "part-1": ["Candle", "Rose"], "part-2": "Handmade" },
+    scent_notes: ["oud", "amber"],
+    clip: { path: "shop/clip.mp4", seconds: 6, sound: true },
 };
 
 describe("spreadsheet round trip", () => {
@@ -42,6 +47,8 @@ describe("spreadsheet round trip", () => {
             attribution: { source: "instagram" },
             address_issues: ["no landmark"],
             attention_reasons: ["high value"],
+            prime_district: { id: 48, name: "الكوت" },
+            shopper_edited: ["address"],
         };
         expect(fromSheetRows("orders", throughWorkbook(toSheetRows("orders", [order])))[0]).toEqual(order);
     });

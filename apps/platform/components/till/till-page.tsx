@@ -422,6 +422,8 @@ export function TillPage() {
     }
 
     const isManager = session.cashier.role === "admin";
+    // Who can type a PIN here to allow what this cashier may not do alone.
+    const pinManagers = (members.data ?? []).filter((m) => m.role === "admin" && m.has_pin && m.user_id !== session.cashier.user_id);
     // Shops & rules opens under the signed-in account, so it shows only while a
     // manager is at the till and that account may manage shops: a cashier who
     // switched in by PIN does not get the owner's rules from here.
@@ -517,7 +519,7 @@ export function TillPage() {
                         cashierName={session.cashier.display_name}
                         sessionId={session.id}
                         overSold={overSold}
-                        managers={(members.data ?? []).filter((m) => m.role === "admin" && m.has_pin && m.user_id !== session.cashier.user_id)}
+                        managers={pinManagers}
                         onKeepAside={() => setHoldOpen(true)}
                         holdsCount={holds.data?.length ?? 0}
                         onHolds={() => setHoldsOpen(true)}
@@ -543,7 +545,7 @@ export function TillPage() {
                     sessionId={session.id}
                     products={shelf}
                     isManager={isManager}
-                    managers={(members.data ?? []).filter((m) => m.role === "admin" && m.has_pin && m.user_id !== session.cashier.user_id)}
+                    managers={pinManagers}
                     onClose={() => setTestersOpen(false)}
                 />
             )}
@@ -565,11 +567,24 @@ export function TillPage() {
                     sessionId={session.id}
                     isManager={isManager}
                     pinAbove={rules.data?.payout_pin_above ?? DEFAULT_TILL_RULES.payout_pin_above}
-                    managers={(members.data ?? []).filter((m) => m.role === "admin" && m.has_pin && m.user_id !== session.cashier.user_id)}
+                    managers={pinManagers}
                     onClose={() => setPayoutOpen(false)}
                 />
             )}
-            {historyOpen && <TillHistoryDialog sessionId={session.id} shop={shop} initialQuery={historyQuery} storeName={storeName.data ?? ""} onClose={() => setHistoryOpen(false)} />}
+            {historyOpen && (
+                <TillHistoryDialog
+                    sessionId={session.id}
+                    shop={shop}
+                    initialQuery={historyQuery}
+                    storeName={storeName.data ?? ""}
+                    managers={pinManagers}
+                    onLocked={() => {
+                        setHistoryOpen(false);
+                        lock(t("till.lock.timedOut"));
+                    }}
+                    onClose={() => setHistoryOpen(false)}
+                />
+            )}
         </TillFrame>
     );
 }

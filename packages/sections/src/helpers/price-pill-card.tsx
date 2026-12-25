@@ -152,7 +152,7 @@ export function PricePillCard({
           {product.image_url ? (
             <Image
               src={product.image_url}
-              alt={product.name}
+              alt=""
               fill
               priority={priority}
               sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"

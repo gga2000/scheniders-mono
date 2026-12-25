@@ -68,7 +68,7 @@ function HeroMarquee({
           <div className="overflow-hidden whitespace-nowrap">
             <div className="inline-block animate-marquee font-display font-black uppercase text-bk-hero leading-none tracking-tight">
               {Array.from({ length: 3 }).map((_, i) => (
-                <span key={i} className="px-6">
+                <span key={i} aria-hidden={i > 0 || undefined} className="px-6">
                   {text}
                 </span>
               ))}

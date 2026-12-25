@@ -183,6 +183,8 @@ export function OutfitBuilderClient({
   const Title = lead ? "h1" : "h2";
   const vars = {
     "--rows": strips.length,
+    // The title's length, for the size it can have beside the figure.
+    "--len": Math.max(heading.length, 1),
     ...(!figure && { "--sum": ratios.reduce((a, b) => a + b, 0) }),
   } as CSSProperties;
 

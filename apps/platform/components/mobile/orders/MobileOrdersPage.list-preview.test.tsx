@@ -8,11 +8,12 @@ import type { Order } from "@/lib/supabase";
  * to nothing shows the loading state, never "no orders".
  */
 
-const H = vi.hoisted(() => ({ ctx: {} as Record<string, unknown> }));
+const H = vi.hoisted(() => ({ ctx: {} as Record<string, unknown>, mayDelete: true }));
 
 vi.mock("@/components/providers/orders-provider", () => ({ useOrdersContext: () => H.ctx }));
 vi.mock("@/components/layout/dashboard-layout", () => ({ useSidebar: () => ({ setMobileMenuOpen: vi.fn() }) }));
 vi.mock("@/hooks/use-language", () => ({ useLanguage: () => ({ t: (k: string) => k }) }));
+vi.mock("@/hooks/use-permission", () => ({ usePermission: () => ({ can: () => H.mayDelete }) }));
 vi.mock("./MobileOrdersList", () => ({
     MobileOrdersList: ({ orders }: { orders: Order[] }) => (
         <ul data-testid="list">{orders.map((o) => <li key={o.id}>{o.id}</li>)}</ul>
@@ -21,8 +22,8 @@ vi.mock("./MobileOrdersList", () => ({
 vi.mock("./MobileSearchModal", () => ({ MobileSearchModal: () => null }));
 vi.mock("./MobileFilterModal", () => ({ MobileFilterModal: () => null }));
 vi.mock("@/components/orders/order-details-modal", () => ({
-    OrderDetailsModal: ({ order, onClose }: { order: Order; onClose: () => void }) => (
-        <button type="button" data-testid="details" onClick={onClose}>{order.id}</button>
+    OrderDetailsModal: ({ order, onClose, onDelete }: { order: Order; onClose: () => void; onDelete?: unknown }) => (
+        <button type="button" data-testid="details" data-can-delete={onDelete !== undefined} onClick={onClose}>{order.id}</button>
     ),
 }));
 vi.mock("@/components/orders/whatsapp-template-panel", () => ({ WhatsAppTemplatePanel: () => null }));
@@ -137,5 +138,17 @@ describe("MobileOrdersPage open order", () => {
         act(() => screen.getByTestId("details").click());
         expect(screen.queryByTestId("details")).toBeNull();
         expect(useOrderStore.getState().isModalOpen).toBe(false);
+    });
+
+    it("offers the bin only to who may delete orders", () => {
+        for (const mayDelete of [true, false]) {
+            H.mayDelete = mayDelete;
+            render(<MobileOrdersPage />);
+            act(() => useOrderStore.getState().openOrderDetails(o("tapped", "2026-12-24T07:00:00.000Z")));
+            expect(screen.getByTestId("details").dataset.canDelete).toBe(String(mayDelete));
+            act(() => screen.getByTestId("details").click());
+            cleanup();
+        }
+        H.mayDelete = true;
     });
 });

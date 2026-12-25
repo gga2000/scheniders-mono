@@ -147,7 +147,8 @@ END $$;
 
 -- save_quantity_ladder: a quantity offer is saved only after the same cost
 -- check as every offer: no cost on file is refused, a piece below cost only
--- with the member's yes. Members who may not see cost get the same answers.
+-- with the member's yes. For a member who may not see cost the cost is rounded
+-- up to a coarse step first, so trying prices does not find it (B-09).
 INSERT INTO public.products (id, tenant_id, cost) VALUES
   ('aaaaaaaa-0000-0000-0000-000000000001', '00000000-0000-0000-0000-0000000000a1', 10000),
   ('bbbbbbbb-0000-0000-0000-000000000002', '00000000-0000-0000-0000-0000000000a1', 0),
@@ -183,6 +184,32 @@ BEGIN
   PERFORM pg_temp.check(pg_temp.save('aaaaaaaa-0000-0000-0000-000000000001', '[{"min_quantity":2,"max_quantity":null,"price":0}]', true) = 'ladder_rows_invalid', 'a step never sells a piece free, even with a yes');
   -- Removing the ladder needs no cost; a one-piece row alone is not a ladder.
   PERFORM pg_temp.check(pg_temp.save('bbbbbbbb-0000-0000-0000-000000000002', '[{"min_quantity":1,"max_quantity":null,"price":9000}]') = 'saved', 'no ladder, no cost check');
+  RESET ROLE;
+END $$;
+DO $$
+DECLARE v numeric[];
+BEGIN
+  PERFORM set_config('test.member_of', '00000000-0000-0000-0000-0000000000a1', true);
+  PERFORM set_config('test.can_edit', 'yes', true);
+  PERFORM set_config('test.sees_cost', 'no', true);
+  SET LOCAL ROLE authenticated;
+  -- Costs 8,000: the refusals stop at 10,000, not at the cost.
+  PERFORM pg_temp.check(pg_temp.save('cccccccc-0000-0000-0000-000000000003', '[{"min_quantity":2,"max_quantity":null,"price":8000}]') = 'offer_below_cost', 'the cost itself is not told apart');
+  PERFORM pg_temp.check(pg_temp.save('cccccccc-0000-0000-0000-000000000003', '[{"min_quantity":2,"max_quantity":null,"price":9999}]') = 'offer_below_cost', 'nor is a price above it');
+  PERFORM pg_temp.check(pg_temp.save('cccccccc-0000-0000-0000-000000000003', '[{"min_quantity":2,"max_quantity":null,"price":10000}]') = 'saved', 'the step itself saves');
+  PERFORM pg_temp.check(pg_temp.save('cccccccc-0000-0000-0000-000000000003', '[{"min_quantity":2,"max_quantity":null,"price":9000}]', true) = 'saved', 'a yes still saves');
+  RESET ROLE;
+  SELECT array_agg(public.cost_for_loss_check('00000000-0000-0000-0000-0000000000a1', c) ORDER BY n) INTO v
+    FROM unnest(ARRAY[0, 1, 999, 1000, 1001, 1500, 7100, 23500, 250000]::numeric[]) WITH ORDINALITY x(c, n);
+  PERFORM pg_temp.check(v = '{0,1,1000,1000,1500,1500,10000,30000,300000}', 'the steps: ' || v::text);
+  SET LOCAL ROLE service_role;
+  PERFORM set_config('test.role', 'service_role', true);
+  PERFORM pg_temp.check(public.cost_for_loss_check('00000000-0000-0000-0000-0000000000a1', 8000) = 8000, 'our server compares with the real cost');
+  -- With our server's rights the ladder is held against the real cost: 9,000
+  -- is above 8,000 and saves with no yes, 7,999 does not.
+  PERFORM public.save_quantity_ladder('cccccccc-0000-0000-0000-000000000003', '[{"min_quantity":2,"max_quantity":null,"price":9000}]');
+  PERFORM pg_temp.check(pg_temp.save('cccccccc-0000-0000-0000-000000000003', '[{"min_quantity":2,"max_quantity":null,"price":7999}]') = 'offer_below_cost', 'our server is still held to the cost');
+  PERFORM set_config('test.role', '', true);
   RESET ROLE;
 END $$;
 SELECT pg_temp.check((SELECT array_agg(price ORDER BY min_quantity) FROM public.product_tiered_pricing WHERE product_id = 'aaaaaaaa-0000-0000-0000-000000000001') = '{15000,12000}', 'the saved ladder replaced the old rows');

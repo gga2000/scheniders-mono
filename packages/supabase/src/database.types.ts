@@ -7476,6 +7476,7 @@ export type Database = {
           product_type: string
           reorder_point: number | null
           reserved_quantity: number
+          scent_notes: string[]
           short_description: string | null
           short_name: string | null
           size_ml: number | null
@@ -7542,6 +7543,7 @@ export type Database = {
           product_type?: string
           reorder_point?: number | null
           reserved_quantity?: number
+          scent_notes?: string[]
           short_description?: string | null
           short_name?: string | null
           size_ml?: number | null
@@ -7608,6 +7610,7 @@ export type Database = {
           product_type?: string
           reorder_point?: number | null
           reserved_quantity?: number
+          scent_notes?: string[]
           short_description?: string | null
           short_name?: string | null
           size_ml?: number | null
