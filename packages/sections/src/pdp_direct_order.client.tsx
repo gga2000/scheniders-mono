@@ -2558,7 +2558,7 @@ export function PdpDirectOrderRender({
                 <p className="flex items-center justify-center gap-1.5 font-label font-bold text-sm">
                   <span
                     aria-hidden="true"
-                    style={{ color: "var(--bk-danger, #e2574c)" }}
+                    style={{ color: "var(--bk-danger-text, #e2574c)" }}
                   >
                     <MaterialIcon
                       name="local_fire_department"

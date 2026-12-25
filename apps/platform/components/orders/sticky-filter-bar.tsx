@@ -230,6 +230,9 @@ export const StickyFilterBar = memo(function StickyFilterBar({
             "px-2 py-0.5 rounded-full text-[12px] font-black min-w-[24px] text-center",
             selected
                 ? "bg-background/20 text-current"
+                // On a coloured chip a grey number reads at 2.6:1; it takes the chip's own text colour.
+                : useStatusColors && option.id !== "all"
+                ? "bg-white/50 text-current dark:bg-black/20"
                 : "bg-muted-foreground/20 text-muted-foreground group-hover/filters:bg-muted-foreground/30"
         );
         return (
@@ -260,7 +263,7 @@ export const StickyFilterBar = memo(function StickyFilterBar({
                             ? "ring-2 ring-current ring-offset-2 border-current! scale-105 font-bold shadow-lg"
                             // The badge style of «مكتمل» and «بانتظار الاسترجاع» carries its own ring
                             // and glow, which read as "selected" on a chip that is not.
-                            : "ring-0 shadow-none opacity-85 hover:opacity-100"
+                            : "ring-0 shadow-none"
                     ]
                 )}
             >

@@ -444,7 +444,7 @@ export function Sidebar({
                                 >
                                     <Settings className="w-[18px] h-[18px]" />
                                     {settingsAttention > 0 && (
-                                        <span className="absolute right-1 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-amber-500 px-1 text-[10px] font-bold leading-none text-white">
+                                        <span className="absolute right-1 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-amber-500 px-1 text-[10px] font-bold leading-none text-[#1F1F1F]">
                                             {settingsAttention}
                                         </span>
                                     )}

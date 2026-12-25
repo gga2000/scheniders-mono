@@ -9,8 +9,9 @@
 
 import type { Metadata } from "next";
 import type { PageId } from "@scheniders/shared";
-import { getStorefrontBase, ogLocaleFor, storeDisplayName, storeOgImage } from "./seo";
-import { storeSharePicture, type SharePicture } from "./share-picture";
+import { getStorefrontBase, ogLocaleFor, storeDisplayName } from "./seo";
+import { storeCardPicture } from "./made-share-picture";
+import type { SharePicture } from "./share-picture";
 import { pageSeo } from "./storefront-runtime";
 import type { Tenant } from "./types";
 
@@ -95,7 +96,7 @@ export async function storePageMetadata(opts: {
       title,
       description: description ?? storeDescription(tenant),
       url,
-      picture: storeSharePicture(baseUrl, opts.picture?.trim() || storeOgImage(tenant)),
+      picture: await storeCardPicture(tenant, baseUrl, opts.picture),
     }),
   };
 }

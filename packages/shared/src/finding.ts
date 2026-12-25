@@ -1,5 +1,5 @@
 // The parts of a store that help a shopper find a product and ask about it:
-// the ads shelf, the products seen lately, the empty search that takes a
+// the ads shelf, the products seen lately, more products under a product, the empty search that takes a
 // request, and the questions on the product page.
 
 import { normalizeIraqiMobile } from "./phone";
@@ -12,14 +12,16 @@ export interface FindingSettings {
   adsShelf: boolean;
   pinnedAdProducts: string[];
   seenLately: boolean;
+  moreProducts: boolean;
   wishes: boolean;
   questions: boolean;
 }
 
 /**
- * What the store does. The first three work without the merchant, so they are
+ * What the store does. Those that work without the merchant are
  * on until switched off. Questions wait for somebody to answer them, so they
- * are off until the merchant says so.
+ * are off until the merchant says so. A one-product store has nothing else to
+ * send its shoppers to.
  */
 export function findingSettings(commerce: StoreCommerceConfig | null | undefined): FindingSettings {
   const f = commerce?.finding;
@@ -28,6 +30,7 @@ export function findingSettings(commerce: StoreCommerceConfig | null | undefined
     adsShelf: f?.ads_shelf !== false,
     pinnedAdProducts: [...new Set(pinned.filter((id) => typeof id === "string"))].slice(0, MAX_PINNED_AD_PRODUCTS),
     seenLately: f?.seen_lately !== false,
+    moreProducts: f?.more_products !== false && !commerce?.single_product_id,
     wishes: f?.wishes !== false,
     questions: f?.questions === true,
   };

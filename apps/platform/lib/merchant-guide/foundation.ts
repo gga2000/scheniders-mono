@@ -52,6 +52,17 @@ export function foundationStatus(input: FoundationInput): FoundationStatus {
 }
 
 /**
+ * The product step, once done in the basics, stays done: hiding the shop's
+ * only product or selling it out later doesn't send the owner back to the
+ * product lesson (audit, 25 Dec). `productReadyBefore` is the saved moment
+ * the first product was ready (phases.product_ready_at). The other steps
+ * keep reading the shop as it is.
+ */
+export function withProductKept(status: FoundationStatus, productReadyBefore: boolean): FoundationStatus {
+    return productReadyBefore && !status.product ? { ...status, product: true } : status;
+}
+
+/**
  * The order the steps come in. A merchant with no logo yet can put the shop
  * step off («بعدين», Ali 28 Nov): the product comes first, and the logo
  * comes back before the shop opens, since opening needs it.

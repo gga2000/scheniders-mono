@@ -43,6 +43,7 @@ import order_tracker from "./order_tracker";
 import post_purchase_offer from "./post_purchase_offer";
 import pdp_buy_box from "./pdp_buy_box";
 import pdp_gallery from "./pdp_gallery";
+import pdp_related_products from "./pdp_related_products";
 import product_questions from "./product_questions";
 import seen_lately from "./seen_lately";
 
@@ -107,6 +108,17 @@ export function withOfferSection(page: PageConfig): PageConfig {
   return { ...page, sections };
 }
 
+/** Sections that already lead on to the rest of the shop: a second row under
+ *  one would repeat the same products. */
+const LISTS_PRODUCTS: ReadonlySet<string> = new Set(["product_grid", "menu_list"]);
+
+/** The related products as the store places them itself: one quiet row. */
+const MORE_PRODUCTS = {
+  heading_i18n: { ar: "شوف هم", en: "See these too", ku: "ئەمانەش ببینە" },
+  layout: "row",
+  limit: 6,
+} satisfies (typeof pdp_related_products)["defaultProps"];
+
 /** The id of a section the store placed by itself starts with this. The
  *  editor preview shows it as a stand-in: it has no entry in the config. */
 const AUTO_ID = "auto-";
@@ -116,15 +128,15 @@ export const isAutoSection = (instance: SectionInstance): boolean => instance.id
 /**
  * The page with the finding sections the merchant's switches ask for, where
  * he did not place them: the ads shelf and the products seen lately under the
- * home page's opening, the questions and the products seen lately at the end
- * of a product page (questions before the related products), the products
- * seen lately under the search results. A section he placed, shown or
- * switched off, stays as he left it. Each draws nothing without something to
- * show.
+ * home page's opening; the questions, a small row of other products (unless a
+ * product grid is already there) and the products seen lately at the end of a
+ * product page, the questions before the related products; the products seen
+ * lately under the search results. A section he placed, shown or switched
+ * off, stays as he left it. Each draws nothing without something to show.
  */
 export function withFindingSections(
   page: PageConfig,
-  settings: Pick<FindingSettings, "adsShelf" | "seenLately" | "questions">,
+  settings: Pick<FindingSettings, "adsShelf" | "seenLately" | "moreProducts" | "questions">,
 ): PageConfig {
   // An empty page is the merchant's to start; the store does not open it with a shelf.
   if (!Array.isArray(page.sections) || page.sections.length === 0) return page;
@@ -154,6 +166,9 @@ export function withFindingSections(
     if (settings.questions) {
       const related = sections.findIndex((s) => s.type === "pdp_related_products");
       place(product_questions, related < 0 ? end() : related);
+    }
+    if (settings.moreProducts && !sections.some((s) => s.enabled && LISTS_PRODUCTS.has(s.type))) {
+      place({ type: pdp_related_products.type, defaultProps: MORE_PRODUCTS }, end());
     }
     if (settings.seenLately) place(seen_lately, end());
   } else if (page.page_id === "search") {

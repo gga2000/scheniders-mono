@@ -1,5 +1,6 @@
 "use client";
 
+import { useCallback, useEffect } from "react";
 import { create } from "zustand";
 import type { FoundationStep } from "@/lib/merchant-guide/foundation";
 import type { ProductWalkDraft } from "@/lib/merchant-guide/product-walk";
@@ -52,6 +53,12 @@ interface GuideSetupState {
     sideFolded: boolean;
     /** Brings the basics back while the merchant looks around and the guide is folded away; null otherwise. */
     resume: (() => void) | null;
+    /**
+     * The basics card the merchant folded into its pill, by card; null when none is. Kept
+     * here, not in the card: the guide unmounts on some pages (and while Orders loads), and
+     * a fold should last from page to page until another card comes up (audit, 25 Dec).
+     */
+    folded: string | null;
     setSideSlot: (slot: HTMLElement | null) => void;
     setSideFolded: (folded: boolean) => void;
     setStep: (step: FoundationStep | null) => void;
@@ -62,6 +69,7 @@ interface GuideSetupState {
     setEditorShipping: (mode: ShippingMode | null) => void;
     setEditorUnpublished: (unpublished: boolean | null) => void;
     setResume: (resume: (() => void) | null) => void;
+    setFolded: (card: string | null) => void;
 }
 
 export const useGuideSetup = create<GuideSetupState>((set) => ({
@@ -75,6 +83,7 @@ export const useGuideSetup = create<GuideSetupState>((set) => ({
     sideSlot: null,
     sideFolded: false,
     resume: null,
+    folded: null,
     setSideSlot: (sideSlot) => set({ sideSlot }),
     setSideFolded: (sideFolded) => set({ sideFolded }),
     setStep: (step) => set({ step }),
@@ -85,7 +94,23 @@ export const useGuideSetup = create<GuideSetupState>((set) => ({
     setEditorShipping: (editorShipping) => set({ editorShipping }),
     setEditorUnpublished: (editorUnpublished) => set({ editorUnpublished }),
     setResume: (resume) => set({ resume }),
+    setFolded: (folded) => set({ folded }),
 }));
+
+/**
+ * Whether this basics card is folded into its pill, and the way to fold or open it. A fold
+ * lasts across pages; the next card the guide brings up comes open, and so does this one
+ * if it comes back later (a finished step opened again from the track).
+ */
+export function useFoldedCard(card: string): readonly [boolean, (fold: boolean) => void] {
+    const folded = useGuideSetup((s) => s.folded === card);
+    const setFolded = useGuideSetup((s) => s.setFolded);
+    useEffect(() => {
+        if (useGuideSetup.getState().folded !== card) setFolded(null);
+    }, [card, setFolded]);
+    const fold = useCallback((on: boolean) => setFolded(on ? card : null), [card, setFolded]);
+    return [folded, fold] as const;
+}
 
 /** The guide's pill, notes and list rest this far above the bottom edge. */
 const GUIDE_PILL_BOTTOM = 24;
