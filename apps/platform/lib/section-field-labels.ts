@@ -190,6 +190,7 @@ export const CATALOGUE_FIELD_LABELS: Record<string, EditorString> = {
     show_promo_input: { en: "Show discount code box", ar: "إظهار خانة كود الخصم", ku: "خانەی کۆدی داشکاندن پیشان بدە" },
     show_order_recap: { en: "Show order summary", ar: "إظهار ملخص الطلب", ku: "پوختەی داواکاری پیشان بدە" },
     show_call_card: { en: "Show call card", ar: "إظهار بطاقة الاتصال", ku: "کارتی پەیوەندی پیشان بدە" },
+    hide_parcel: { en: "Hide the parcel", ar: "إخفاء الكارتونة", ku: "کارتۆنەکە بشارەوە" },
     show_timeline: { en: "Show timeline", ar: "إظهار مراحل الطلب", ku: "قۆناغەکانی داواکاری پیشان بدە" },
     show_search: { en: "Show search", ar: "إظهار البحث", ku: "گەڕان پیشان بدە" },
     show_cart: { en: "Show cart", ar: "إظهار السلة", ku: "سەبەتە پیشان بدە" },

@@ -55,14 +55,14 @@ describe("the day's card", () => {
     it("counts sharing once the link is copied", async () => {
         const writeText = vi.fn(() => Promise.resolve());
         Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
-        show("ask", "share", 4, 4);
+        show("ask", "share", 5, 5);
         fireEvent.click(await screen.findByRole("button", { name: "Copy the shop link" }));
         expect(writeText).toHaveBeenCalledWith("https://noor.usefermi.com");
         await waitFor(() => expect(calls.onShared).toHaveBeenCalled(), { timeout: 2500 });
     });
 
     it("turns the ring on, then has the shop read again", async () => {
-        const { again } = show("ask", "ring", 5, 5);
+        const { again } = show("ask", "ring", 1, 1);
         fireEvent.click(await screen.findByRole("button", { name: "Turn the ring on" }));
         expect(push.toggle).toHaveBeenCalledOnce();
         expect(calls.onRung).not.toHaveBeenCalled();
@@ -73,21 +73,21 @@ describe("the day's card", () => {
 
     it("never switches a browser off that already rings", async () => {
         push.enabled = true;
-        show("ask", "ring", 5, 5);
+        show("ask", "ring", 1, 1);
         fireEvent.click(await screen.findByRole("button", { name: "Get Fermi on your phone" }));
         expect(push.toggle).not.toHaveBeenCalled();
     });
 
     it("leads to the phone app where this browser can't show pop-ups", async () => {
         push.availability = "blocked";
-        show("ask", "ring", 5, 5);
+        show("ask", "ring", 1, 1);
         expect(await screen.findByRole("button", { name: "Get Fermi on your phone" })).toBeTruthy();
     });
 });
 
 describe("a finished step", () => {
     it("shows the days in a row and what tomorrow holds", async () => {
-        show("finished", "delivery", 4, 3);
+        show("finished", "delivery", 5, 3);
         expect((await screen.findByTestId("daily-streak")).textContent).toBe("3");
         expect(screen.getByTestId("daily-tomorrow").textContent).toBe("Tomorrow: Share your shop link");
         fireEvent.click(screen.getByRole("button", { name: "Keep going now" }));

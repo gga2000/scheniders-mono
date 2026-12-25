@@ -46,7 +46,7 @@ function setup(withPrime: boolean) {
         recordPrimeRun: vi.fn(async () => true),
     };
     const prime = { connected: false, send: vi.fn() };
-    const bulkUpdateStatus = vi.fn(async (ids: string[]) => ({ count: ids.length }));
+    const bulkUpdateStatus = vi.fn(async (ids: string[]) => ({ count: ids.length, succeededIds: ids }));
     const { result } = renderHook(() =>
         useDispatchRun({
             printing: printing as unknown as RunOptions["printing"],

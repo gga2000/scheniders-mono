@@ -25,7 +25,7 @@ const TABS: { id: TeamViewMode; labelKey: string; icon: React.ElementType }[] = 
 export function TeamViewTabs({ value, onChange }: { value: TeamViewMode; onChange: (mode: TeamViewMode) => void }) {
     const { t } = useLanguage();
     return (
-        <div role="tablist" className="flex gap-6 border-b border-[#E8E4DC] dark:border-white/10 overflow-x-auto">
+        <div role="tablist" data-slide-pick="line" className="[--pick-bg:#1E1E1E] dark:[--pick-bg:white] flex gap-6 border-b border-[#E8E4DC] dark:border-white/10 overflow-x-auto">
             {TABS.map((tab) => {
                 const active = value === tab.id;
                 return (

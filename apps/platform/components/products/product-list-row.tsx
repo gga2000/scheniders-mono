@@ -3,7 +3,7 @@
 import { useLineAmount } from "@/hooks/use-line-amount";
 import React, { useState } from "react";
 import { Product, getAvailableStock, getStockStatus } from "@/lib/supabase";
-import { formatIQD, maskIQD } from "@/lib/utils";
+import { formatCount, formatIQD, maskIQD } from "@/lib/utils";
 import { useFinancialVisibility } from "@/components/providers/financial-visibility-provider";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/hooks/use-language";
@@ -26,12 +26,16 @@ import { StockIndicator } from "./stock-indicator";
 import { QuickActionsMenu } from "./quick-actions-menu";
 import { PriceQuickEdit } from "./price-quick-edit";
 import { StockQuickAdjust } from "./stock-quick-adjust";
-import { HealthScoreBadge } from "./health-score-badge";
+import { LIST_COLUMN, LIST_ROW } from "./product-list-columns";
+import { ProductScoreBreakdown } from "./product-score-breakdown";
+import { ProductStateChip } from "./product-state-chip";
 import { FillerBadge } from "./filler-badge";
 import { CategoryCombobox } from "./category-combobox";
 import { useCategoriesQuery } from "@/hooks/use-categories-query";
 import { useUpdateProductMutation } from "@/hooks/use-products-query";
-import { calculateProductScore, computeDailySalesRate, type ProductScoreInput } from "@/lib/utils/product-scoring";
+import { readProductState } from "@/lib/products/product-state";
+import { productMargin } from "@/lib/products/sort-products";
+import { Tooltip } from "@/components/ui/tooltip";
 import { ProductThumb } from "@/components/products/product-thumb";
 
 interface ProductListRowProps {
@@ -48,6 +52,21 @@ interface ProductListRowProps {
     onVisibilityToggle: (product: Product) => void;
     dragListeners?: React.HTMLAttributes<HTMLButtonElement>;
     isDragging?: boolean;
+    /** The list's last row closes the card. */
+    isLast?: boolean;
+}
+
+/** A whole percent, with a real minus sign when the product loses. */
+function marginText(margin: number): string {
+    const whole = Math.round(margin);
+    return `${whole < 0 ? "−" : ""}${Math.abs(whole)}%`;
+}
+
+function marginTone(margin: number): string {
+    if (margin > 30) return "text-emerald-700 dark:text-emerald-400";
+    if (margin > 15) return "text-amber-700 dark:text-amber-400";
+    if (margin > 0) return "text-orange-700 dark:text-orange-400";
+    return "text-rose-600 dark:text-rose-400";
 }
 
 export const ProductListRow = React.memo(function ProductListRow({
@@ -64,6 +83,7 @@ export const ProductListRow = React.memo(function ProductListRow({
     onVisibilityToggle,
     dragListeners,
     isDragging,
+    isLast,
 }: ProductListRowProps) {
     const { t } = useLanguage();
     const amount = useLineAmount();
@@ -82,23 +102,8 @@ export const ProductListRow = React.memo(function ProductListRow({
     const threshold = product.low_stock_threshold || 5;
     const stockRatio = Math.min(availableStock / threshold, 2);
     const hasReserved = (product.reserved_quantity || 0) > 0;
-    const margin = canSeeCost && product.cost && product.cost > 0 && product.price > 0
-        ? Math.round(((product.price - product.cost) / product.price) * 100)
-        : null;
-    const dailyRate = computeDailySalesRate(product.times_sold_30d || 0);
-    const scoreInput: ProductScoreInput = {
-        id: product.id,
-        price: product.price,
-        cost: product.cost,
-        stock_quantity: product.stock_quantity,
-        reserved_quantity: product.reserved_quantity,
-        low_stock_threshold: product.low_stock_threshold || 5,
-        times_sold: product.times_sold || 0,
-        total_revenue: product.total_revenue || 0,
-        created_at: product.created_at || new Date().toISOString(),
-        daily_sales_rate: dailyRate,
-    };
-    const healthScore = calculateProductScore(scoreInput);
+    const margin = canSeeCost ? productMargin(product) : null;
+    const { score, states } = readProductState(product, { canSeeCost });
     const [categoryPickerOpen, setCategoryPickerOpen] = useState(false);
     const { data: allCategories = [] } = useCategoriesQuery();
     const updateProductMutation = useUpdateProductMutation();
@@ -106,17 +111,19 @@ export const ProductListRow = React.memo(function ProductListRow({
     return (
         <div
             className={cn(
-                "bg-[var(--card-bg)] rounded-[20px] shadow-[var(--card-shadow)] overflow-hidden hover:shadow-[var(--card-shadow-hover)] transition-all",
-                isSelected && "ring-2 ring-[var(--foreground)]",
+                "border-[var(--card-border)] bg-[var(--card-bg)] transition-colors",
+                isLast ? "rounded-b-[20px]" : "border-b",
+                isSelected ? "bg-amber-50 dark:bg-amber-500/10" : "hover:bg-[var(--background)]",
                 isDragging && "opacity-50"
             )}
         >
-            <div className="flex items-center p-4 gap-4">
+            <div className={cn(LIST_ROW, "py-4 sm:py-1.5")}>
                 {/* Drag Handle */}
                 <button
                     {...dragListeners}
                     className={cn(
-                        "p-1 hover:bg-[var(--background)] rounded-lg transition-all flex-shrink-0",
+                        LIST_COLUMN.drag,
+                        "p-1 rounded-lg transition-all",
                         dragListeners
                             ? "opacity-40 hover:opacity-100 cursor-grab"
                             : "hidden"
@@ -128,7 +135,7 @@ export const ProductListRow = React.memo(function ProductListRow({
                 {/* Selection Checkbox */}
                 <button
                     onClick={(e) => onToggleSelection(product.id, e)}
-                    className="p-1 hover:bg-[var(--background)] rounded-lg transition-colors flex-shrink-0"
+                    className={cn(LIST_COLUMN.select, "p-1 rounded-lg transition-colors")}
                     aria-label={t(isSelected ? "products.selection.deselectOne" : "products.selection.selectOne", { name: product.name })}
                 >
                     {isSelected ? (
@@ -141,21 +148,22 @@ export const ProductListRow = React.memo(function ProductListRow({
                 {/* Product Image */}
                 <div
                     onClick={() => onViewDetails(product)}
-                    className="relative w-14 h-14 rounded-xl bg-[var(--background)] flex items-center justify-center flex-shrink-0 overflow-hidden cursor-pointer"
+                    className={cn(LIST_COLUMN.photo, "relative h-14 sm:h-10 rounded-xl sm:rounded-lg bg-[var(--background)] flex items-center justify-center overflow-hidden cursor-pointer")}
                 >
                     {product.image_url ? (
                         <ProductThumb src={product.image_url} alt={product.name} sizes="56px" />
                     ) : (
-                        <Package className="w-6 h-6 text-muted" />
+                        <Package className="w-5 h-5 text-muted" />
                     )}
                 </div>
 
                 {/* Product Info */}
-                <div className="flex-1 min-w-0">
+                <div className={LIST_COLUMN.name}>
                     <div className="flex items-center gap-2">
-                        <h3 dir="auto" className="font-bold text-foreground truncate">{product.name}</h3>
+                        <h3 dir="auto" className="truncate text-sm font-semibold leading-normal text-foreground">{product.name}</h3>
                         <FillerBadge isFiller={product.is_filler} className="shrink-0" />
-                        {/* Inline category picker — click chip to change this product's category. */}
+                    </div>
+                    <div className="mt-0.5 flex items-center gap-1.5">
                     {/* Category chip — inline picker */}
                     <Popover open={categoryPickerOpen} onOpenChange={setCategoryPickerOpen}>
                     <PopoverTrigger asChild>
@@ -164,23 +172,24 @@ export const ProductListRow = React.memo(function ProductListRow({
                         onClick={(e) => e.stopPropagation()}
                         onPointerDown={(e) => e.stopPropagation()}
                         onPointerUp={(e) => e.stopPropagation()}
-                        className="inline-flex items-center gap-1 px-2 py-0.5 bg-[var(--background)] border border-[var(--card-border)] rounded-md hover:bg-[var(--card-border)] cursor-pointer transition-colors group/catchip"
+                        className="inline-flex min-w-0 items-center gap-1 px-1.5 bg-[var(--background)] border border-[var(--card-border)] rounded-md hover:bg-[var(--card-border)] cursor-pointer transition-colors group/catchip"
                         disabled={!canEdit}
                         aria-haspopup="listbox"
                         aria-expanded={categoryPickerOpen}
                     >
-                        <Tag className="w-3 h-3 text-[var(--foreground-subtle)]" />
+                        <Tag className="w-3 h-3 text-muted-foreground" />
                         <span
+                            dir="auto"
                             className={cn(
-                                "text-[10px] font-medium truncate max-w-[140px]",
+                                "text-[11px] font-medium truncate max-w-[140px]",
                                 categoryName
-                                    ? "text-[var(--foreground-subtle)]"
+                                    ? "text-foreground"
                                     : "text-muted"
                             )}
                         >
                             {categoryName ?? t("products.category.uncategorized")}
                         </span>
-                        <ChevronDown className="w-3 h-3 text-[var(--foreground-subtle)] opacity-0 group-hover/catchip:opacity-100 transition-opacity" />
+                        <ChevronDown className="w-3 h-3 text-muted-foreground opacity-0 group-hover/catchip:opacity-100 transition-opacity" />
                     </button>
                     </PopoverTrigger>
                     <PopoverContent
@@ -224,11 +233,21 @@ export const ProductListRow = React.memo(function ProductListRow({
                                 />
                     </PopoverContent>
                     </Popover>
-                    </div>
-                    <div className="flex items-center gap-3 mt-1">
-                        {product.sku && (
-                            <span className="text-xs text-muted font-mono">{product.sku}</span>
+                        {states.length > 0 && (
+                            <Tooltip
+                                content={<ProductScoreBreakdown score={score} />}
+                                side="right"
+                                align="start"
+                                contentClassName="bg-[var(--card-bg)] border border-[var(--card-border)] shadow-lg rounded-xl p-3"
+                            >
+                                <span className="flex items-center gap-1.5">
+                                    {states.slice(0, 2).map((state) => (
+                                        <ProductStateChip key={state.key} state={state} className="py-0" />
+                                    ))}
+                                </span>
+                            </Tooltip>
                         )}
+                        {product.sku && <span className="hidden truncate font-mono text-[11px] text-muted 2xl:inline">{product.sku}</span>}
                     </div>
                     {/* Phone: price and stock live under the name; wider screens get their own columns. */}
                     <div className="flex items-center gap-3 mt-1 md:hidden text-xs">
@@ -241,7 +260,7 @@ export const ProductListRow = React.memo(function ProductListRow({
                 </div>
 
                 {/* Stock column with progress bar */}
-                <div className="hidden sm:flex flex-col items-center gap-1 w-[112px] shrink-0">
+                <div className={cn(LIST_COLUMN.stock, "gap-0.5")}>
                     <Popover open={stockAdjustOpen} onOpenChange={setStockAdjustOpen}>
                         <PopoverTrigger asChild>
                             <button
@@ -278,41 +297,43 @@ export const ProductListRow = React.memo(function ProductListRow({
                             />
                         </PopoverContent>
                     </Popover>
-                    <div className="h-1 w-16 bg-[var(--background)] rounded-full overflow-hidden">
-                        {availableStock <= 0 ? (
-                            <div
-                                className="h-full w-full rounded-full"
-                                style={{
-                                    backgroundImage:
-                                        "repeating-linear-gradient(45deg, rgba(244,63,94,0.85) 0 5px, rgba(225,29,72,0.85) 5px 10px)",
-                                }}
-                                title={t("products.status.outOfStock")}
-                            />
-                        ) : (
-                            <div
-                                className={cn(
-                                    "h-full rounded-full transition-all",
-                                    stockRatio > 1
-                                        ? "bg-blue-400"
-                                        : stockRatio > 0.5
-                                            ? "bg-green-400"
-                                            : stockRatio > 0.25
-                                                ? "bg-amber-400"
-                                                : "bg-red-400"
-                                )}
-                                style={{ width: `${Math.min(stockRatio * 50, 100)}%` }}
-                            />
+                    <div className="flex items-center gap-1.5">
+                        <div className="h-1 w-14 shrink-0 bg-[var(--card-border)] rounded-full overflow-hidden">
+                            {availableStock <= 0 ? (
+                                <div
+                                    className="h-full w-full rounded-full"
+                                    style={{
+                                        backgroundImage:
+                                            "repeating-linear-gradient(45deg, rgba(244,63,94,0.85) 0 5px, rgba(225,29,72,0.85) 5px 10px)",
+                                    }}
+                                    title={t("products.status.outOfStock")}
+                                />
+                            ) : (
+                                <div
+                                    className={cn(
+                                        "h-full rounded-full transition-all",
+                                        stockRatio > 1
+                                            ? "bg-blue-400"
+                                            : stockRatio > 0.5
+                                                ? "bg-green-400"
+                                                : stockRatio > 0.25
+                                                    ? "bg-amber-400"
+                                                    : "bg-red-400"
+                                    )}
+                                    style={{ width: `${Math.min(stockRatio * 50, 100)}%` }}
+                                />
+                            )}
+                        </div>
+                        {hasReserved && (
+                            <span className="whitespace-nowrap text-[11px] leading-none text-[var(--foreground-muted)] font-medium tabular-nums" title={t("products.stock.reservedStock")}>
+                                <bdi>{t("products.stock.reservedCount", { count: product.reserved_quantity || 0 })}</bdi>
+                            </span>
                         )}
                     </div>
-                    {hasReserved && (
-                        <span className="text-[10px] text-[var(--foreground-muted)] font-medium tabular-nums" title={t("products.stock.reservedStock")}>
-                            <bdi>{t("products.stock.reservedCount", { count: product.reserved_quantity || 0 })}</bdi>
-                        </span>
-                    )}
                 </div>
 
-                {/* Price + Margin */}
-                <div className="hidden md:flex flex-col items-end w-[120px] shrink-0">
+                {/* Price; the margin has its own column once there is room */}
+                <div className={LIST_COLUMN.price}>
                     <Popover open={priceEditOpen} onOpenChange={setPriceEditOpen}>
                         <PopoverTrigger asChild>
                             <button
@@ -320,7 +341,7 @@ export const ProductListRow = React.memo(function ProductListRow({
                                 onClick={(e) => e.stopPropagation()}
                                 disabled={!quickEditable}
                                 title={quickEditable ? t("products.actions.changePrice") : undefined}
-                                className="-mx-1 px-1 rounded-md text-lg font-bold text-foreground tabular-nums enabled:hover:bg-[var(--background)] enabled:cursor-text disabled:cursor-default"
+                                className="-mx-1 px-1 rounded-md text-sm font-bold text-foreground tabular-nums enabled:hover:bg-[var(--background)] enabled:cursor-text disabled:cursor-default"
                             >
                                 {amount.productPrice(product)}
                             </button>
@@ -342,45 +363,39 @@ export const ProductListRow = React.memo(function ProductListRow({
                         </PopoverContent>
                     </Popover>
                     {product.website_price != null && product.website_price !== product.price && (
-                        <span className="text-xs text-muted tabular-nums">
+                        <span className="whitespace-nowrap text-[11px] leading-tight text-muted tabular-nums">
                             {t("products.ed.storePrice", { price: formatIQD(product.website_price) })}
                         </span>
                     )}
                     {margin !== null && (
-                        <span className={cn(
-                            "text-xs font-medium",
-                            margin > 30 ? "text-emerald-600 dark:text-emerald-400" :
-                                margin > 15 ? "text-amber-600 dark:text-amber-400" :
-                                    margin > 0 ? "text-orange-600 dark:text-orange-400" : "text-rose-600 dark:text-rose-400"
-                        )}>
-                            {margin}% {t("products.margin")}
+                        <span className={cn("text-[11px] font-medium leading-tight tabular-nums lg:hidden", marginTone(margin))}>
+                            <bdi dir="ltr">{marginText(margin)}</bdi> {t("products.margin")}
                         </span>
                     )}
                 </div>
 
-                {/* Sales */}
-                <div className="hidden lg:flex flex-col items-center w-[72px] shrink-0">
-                    <p className="text-lg font-bold text-foreground">
-                        {product.times_sold || 0}
-                    </p>
-                    <p className="text-xs text-muted">{t("products.soldLabel")}</p>
+                {canSeeCost && (
+                    <div className={LIST_COLUMN.margin}>
+                        {margin === null ? (
+                            <span className="text-sm text-muted">—</span>
+                        ) : (
+                            <span className={cn("text-sm font-semibold tabular-nums", marginTone(margin))}>{marginText(margin)}</span>
+                        )}
+                    </div>
+                )}
+
+                <div className={LIST_COLUMN.sold}>
+                    <span className="text-sm font-semibold tabular-nums text-foreground">{formatCount(product.times_sold || 0)}</span>
                 </div>
 
-                {/* Revenue */}
-                <div className="hidden lg:flex flex-col items-end w-[120px] shrink-0">
-                    <p className="text-lg font-bold text-emerald-700 dark:text-emerald-300 tabular-nums">
+                <div className={LIST_COLUMN.revenue}>
+                    <span className="whitespace-nowrap text-sm font-semibold tabular-nums text-foreground">
                         {maskIQD(product.total_revenue || 0, showFinancials)}
-                    </p>
-                    <p className="text-xs text-muted">{t("products.revenue")}</p>
-                </div>
-
-                {/* Health Score */}
-                <div className="hidden xl:flex items-center justify-center w-[56px] shrink-0">
-                    <HealthScoreBadge score={healthScore} size="sm" />
+                    </span>
                 </div>
 
                 {/* Visibility */}
-                <div className="hidden xl:flex items-center justify-center w-[40px] shrink-0">
+                <div className={LIST_COLUMN.visibility}>
                     <button
                         onClick={(e) => {
                             e.stopPropagation();
@@ -400,18 +415,20 @@ export const ProductListRow = React.memo(function ProductListRow({
                 </div>
 
                 {/* Quick Actions — always visible */}
-                <QuickActionsMenu
-                    product={product}
-                    onEdit={() => onEdit(product)}
-                    onArchive={() => onArchive(product.id)}
-                    onRestore={() => onRestore(product.id)}
-                    onViewDetails={() => onViewDetails(product)}
-                    onDuplicate={onDuplicate ? () => onDuplicate(product) : undefined}
-                    onDelete={onDelete ? () => onDelete(product) : undefined}
-                    onChangePrice={() => setPriceEditOpen(true)}
-                    // A product sold in sizes changes stock size by size, on its page.
-                    onAdjustStock={product.stock_by_size ? undefined : () => setStockAdjustOpen(true)}
-                />
+                <div className={LIST_COLUMN.actions}>
+                    <QuickActionsMenu
+                        product={product}
+                        onEdit={() => onEdit(product)}
+                        onArchive={() => onArchive(product.id)}
+                        onRestore={() => onRestore(product.id)}
+                        onViewDetails={() => onViewDetails(product)}
+                        onDuplicate={onDuplicate ? () => onDuplicate(product) : undefined}
+                        onDelete={onDelete ? () => onDelete(product) : undefined}
+                        onChangePrice={() => setPriceEditOpen(true)}
+                        // A product sold in sizes changes stock size by size, on its page.
+                        onAdjustStock={product.stock_by_size ? undefined : () => setStockAdjustOpen(true)}
+                    />
+                </div>
             </div>
         </div>
     );
@@ -429,12 +446,16 @@ export const ProductListRow = React.memo(function ProductListRow({
         prev.product.is_visible === next.product.is_visible &&
         prev.product.is_archived === next.product.is_archived &&
         prev.product.times_sold === next.product.times_sold &&
+        prev.product.times_sold_30d === next.product.times_sold_30d &&
+        prev.product.variants === next.product.variants &&
+        prev.product.website_price === next.product.website_price &&
         prev.product.total_revenue === next.product.total_revenue &&
         prev.product.category_id === next.product.category_id &&
         prev.product.sku === next.product.sku &&
         prev.product.low_stock_threshold === next.product.low_stock_threshold &&
         prev.isSelected === next.isSelected &&
         prev.categoryName === next.categoryName &&
-        prev.isDragging === next.isDragging
+        prev.isDragging === next.isDragging &&
+        prev.isLast === next.isLast
     );
 });

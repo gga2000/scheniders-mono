@@ -9,12 +9,32 @@ import { useCart } from "@/lib/cart-store";
  * sections). This component triggers the one-time rehydrate from localStorage
  * after mount, populating the cart post-hydration.
  *
+ * It also starts the added product's flight into the cart, once the page is idle:
+ * the first view never carries it.
+ *
  * Mounted once in the storefront layout so it runs on every page — V2 and the
  * legacy template fallback alike.
  */
 export function CartHydrator() {
   useEffect(() => {
     void useCart.persist.rehydrate();
+  }, []);
+  useEffect(() => {
+    let stop: (() => void) | undefined;
+    let gone = false;
+    const start = () =>
+      void import("@scheniders/sections/helpers/cart-flight").then(({ watchCartAdds }) => {
+        if (!gone) stop = watchCartAdds();
+      });
+    // Safari has no requestIdleCallback.
+    const idle = typeof window.requestIdleCallback === "function";
+    const waiting = idle ? window.requestIdleCallback(start, { timeout: 4000 }) : window.setTimeout(start, 1500);
+    return () => {
+      gone = true;
+      if (idle) window.cancelIdleCallback(waiting);
+      else clearTimeout(waiting);
+      stop?.();
+    };
   }, []);
   return null;
 }

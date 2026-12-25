@@ -290,6 +290,16 @@ export function ReorderDrawer({
         [generatePO, t, canSeeCost, supplierLinksReady, draftBySupply]
     );
 
+    // «اطلب الكل»: one draft PO per supplier, for everything not on a draft yet.
+    const orderable = supplierGroups.filter(
+        (g) => g.supplierName !== NO_SUPPLIER_KEY && g.items.some((i) => !draftBySupply?.has(i.supply.id)),
+    );
+    const orderableCost = orderable.reduce((sum, g) => sum + g.toAddCost, 0);
+    const orderAll = async () => {
+        // One at a time: each refreshes the drafts the next one reads.
+        for (const group of orderable) await handleGenerate(group);
+    };
+
     return (
         <AnimatePresence>
             {open && (
@@ -545,6 +555,23 @@ export function ReorderDrawer({
                                 </div>
                             )}
                         </div>
+
+                        {orderable.length > 0 && (
+                            <div className="flex items-center justify-between gap-4 border-t border-[var(--card-border)] px-5 py-4">
+                                <p dir={textDir} className="text-left text-xs text-muted">
+                                    {t("supplies.ro.allHint")}
+                                </p>
+                                <button
+                                    type="button"
+                                    onClick={() => void orderAll()}
+                                    disabled={generating.size > 0}
+                                    className="inline-flex h-11 shrink-0 items-center gap-2 rounded-xl bg-[var(--ink)] px-5 text-sm font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-60"
+                                >
+                                    {generating.size > 0 ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <ShoppingCart className="h-4 w-4" aria-hidden />}
+                                    <span dir={textDir}>{t("supplies.ro.orderAll", { total: formatIQD(orderableCost) })}</span>
+                                </button>
+                            </div>
+                        )}
                     </motion.aside>
                     {confirmDraft && (
                         <PoSendConfirmDialog
@@ -772,7 +799,7 @@ function Stat({
 }) {
     return (
         <div className="rounded-lg bg-[var(--background)] px-2 py-1 ring-1 ring-[var(--card-border)]/60">
-            <div className="text-[10px] uppercase tracking-wide text-muted">{label}</div>
+            <div className="text-[11px] text-muted">{label}</div>
             <div
                 className={cn(
                     "text-sm font-semibold tabular-nums",
@@ -795,7 +822,7 @@ function UrgencyChip({
     const { t } = useLanguage();
     if (urgency === "critical") {
         return (
-            <span className="inline-flex items-center gap-1 rounded-full bg-rose-50 text-rose-700 ring-1 ring-rose-100 px-2 py-0.5 text-[10px] font-medium dark:bg-rose-500/15 dark:text-rose-300 dark:ring-rose-500/30">
+            <span className="inline-flex items-center gap-1 rounded-full bg-rose-50 text-rose-700 ring-1 ring-rose-100 px-2 py-0.5 text-[11px] font-medium dark:bg-rose-500/15 dark:text-rose-300 dark:ring-rose-500/30">
                 <AlertTriangle className="w-3 h-3" />
                 {days !== null
                     ? days <= 0
@@ -807,14 +834,14 @@ function UrgencyChip({
     }
     if (urgency === "warning") {
         return (
-            <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 text-amber-700 ring-1 ring-amber-100 px-2 py-0.5 text-[10px] font-medium dark:bg-amber-500/15 dark:text-amber-300 dark:ring-amber-500/30">
+            <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 text-amber-700 ring-1 ring-amber-100 px-2 py-0.5 text-[11px] font-medium dark:bg-amber-500/15 dark:text-amber-300 dark:ring-amber-500/30">
                 <Clock className="w-3 h-3" />
                 {days !== null ? t("supplies.ro.daysLeft", { days: t("supplies.sp.leadDays", { count: days }) }) : t("supplies.ro.atRisk")}
             </span>
         );
     }
     return (
-        <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 text-amber-700 ring-1 ring-amber-100 px-2 py-0.5 text-[10px] font-medium dark:bg-amber-500/15 dark:text-amber-300 dark:ring-amber-500/30">
+        <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 text-amber-700 ring-1 ring-amber-100 px-2 py-0.5 text-[11px] font-medium dark:bg-amber-500/15 dark:text-amber-300 dark:ring-amber-500/30">
             {t("supplies.ro.belowReorder")}
         </span>
     );

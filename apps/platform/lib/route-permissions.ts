@@ -42,6 +42,8 @@ export const ROUTE_PERMISSIONS: Readonly<Record<string, RouteRule>> = {
     "/shipping-export": { roles: STAFF },
     "/products": { roles: EVERYONE },
     "/orders": { roles: EVERYONE },
+    // Messages customers in the shop's name: staff only. An exact rule, so it wins over "/customers".
+    "/customers/win-back": { roles: STAFF },
     "/customers": { roles: EVERYONE },
     // Members read bookings like orders; RLS holds the writes to orders.create / orders.edit.
     "/bookings": { roles: EVERYONE },

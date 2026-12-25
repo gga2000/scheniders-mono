@@ -12,6 +12,7 @@ import { RefundBanner } from "../refund-banner";
 import { ReplacementBanner } from "../replacement-banner";
 import { PrimeEditReview } from "../order-details/prime-edit-review";
 import type { OrderDetailsView } from "../order-details/use-order-details-model";
+import { OrderEditBroughtBack } from "../order-details/order-edit-brought-back";
 import { OrderWindowHeader } from "./order-window-header";
 import { OrderWindowStatus } from "./order-window-status";
 import { OrderWindowProducts, type ZoomedImage } from "./order-window-products";
@@ -20,6 +21,7 @@ import { OrderWindowDelivery } from "./order-window-delivery";
 import { OrderWindowRail } from "./order-window-rail";
 import { OrderWindowRailEdit } from "./order-window-rail-edit";
 import { OrderWindowFooter } from "./order-window-footer";
+import { GrowFromCard } from "./grow-from-card";
 import { OW_CARD, OW_OVERLAY, OW_WINDOW_FRAME, OW_WINDOW_VARS } from "./ui";
 
 /**
@@ -61,9 +63,12 @@ export function OrderWindow({ m }: { m: OrderDetailsView }) {
                 isEditing && "h-[844px]",
             )}
         >
+            <GrowFromCard orderId={order.id} />
             <OrderWindowHeader m={m} />
             <DialogDescription className="sr-only">{t("orders.ui.detailsFor", { id: order.order_id })}</DialogDescription>
             <OrderWindowStatus m={m} />
+
+            <OrderEditBroughtBack m={m} className="mx-6 mb-3 shrink-0 py-2" />
 
             {activeTab === "timeline" ? (
                 <div className="min-h-0 flex-1 overflow-y-auto px-6 py-4">

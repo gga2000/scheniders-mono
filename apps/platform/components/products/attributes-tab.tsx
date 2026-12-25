@@ -19,9 +19,11 @@ import {
     type AttributeFormData,
 } from "@/components/products/attribute-form-modal";
 import { WidgetLoadError } from "@/components/dashboard/widget-query-state";
+import { ProductsTabHeader, TAB_PRIMARY_BTN } from "@/components/products/products-tab-header";
 import { useLanguage } from "@/hooks/use-language";
 import { toast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
+import { toLatinDigits } from "@scheniders/shared";
 
 /** A one-line preview of what the attribute holds, per kind. */
 function summarise(def: ProductAttributeDef, locale: string): string {
@@ -33,7 +35,7 @@ function summarise(def: ProductAttributeDef, locale: string): string {
         case "group_list":
             return def.group_keys.map((g) => label(g.label_i18n) || g.key).join(" → ");
         case "range":
-            return `${def.range_min} – ${def.range_max} ${label(def.unit_i18n)}`.trim();
+            return toLatinDigits(`${def.range_min} – ${def.range_max} ${label(def.unit_i18n)}`.trim());
         default:
             return "";
     }
@@ -112,26 +114,20 @@ export function AttributesTab() {
 
     return (
         <div className="space-y-5">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-                <div className="max-w-2xl">
-                    <h2 className="text-lg font-semibold flex items-center gap-2">
-                        <Tags className="w-5 h-5" />
-                        {t("attributes.title")}
-                    </h2>
-                    <p className="mt-1 text-sm text-muted">{t("attributes.intro")}</p>
-                </div>
+            <ProductsTabHeader icon={Tags} title={t("attributes.title")} hint={t("attributes.intro")}>
                 <button
+                    type="button"
                     onClick={() => {
                         setEditing(null);
                         setModalOpen(true);
                     }}
                     disabled={isLoadingError}
-                    className="flex items-center gap-2 px-4 py-2.5 bg-[var(--ink)] text-white rounded-xl font-medium text-sm disabled:opacity-50"
+                    className={cn(TAB_PRIMARY_BTN, "disabled:opacity-50")}
                 >
-                    <Plus className="w-4 h-4" />
+                    <Plus className="h-4 w-4" aria-hidden />
                     {t("attributes.add")}
                 </button>
-            </div>
+            </ProductsTabHeader>
 
             {!isLoading && !isLoadingError && (
                 <div data-testid="attribute-templates" className="rounded-xl border border-[var(--card-border)] bg-[var(--background)] p-4">
@@ -140,7 +136,7 @@ export function AttributesTab() {
                             <LayoutList className="w-4 h-4" />
                             {t("attributes.templates.title")}
                         </p>
-                        <p className="text-xs text-muted">{t("attributes.templates.hint")}</p>
+                        <p dir="auto" className="text-left text-xs text-muted">{t("attributes.templates.hint")}</p>
                     </div>
                     <div className="mt-3 flex flex-wrap gap-2">
                         {templates.map(({ tpl, mine }) => {
@@ -162,7 +158,7 @@ export function AttributesTab() {
                                     {complete ? <Check className="w-3.5 h-3.5" /> : <Plus className="w-3.5 h-3.5" />}
                                     <span>{resolveI18n(tpl.name_i18n, language)}</span>
                                     {mine && !complete && (
-                                        <span className="rounded-full bg-[var(--pastel-yellow)] px-1.5 text-[11px] font-medium text-foreground">
+                                        <span className="rounded-full bg-[var(--pastel-yellow)] px-1.5 text-[11px] font-medium text-[var(--ink)]">
                                             {t("attributes.templates.yours")}
                                         </span>
                                     )}
@@ -205,13 +201,12 @@ export function AttributesTab() {
                                     <div className="min-w-0">
                                         <div className="flex flex-wrap items-center gap-2">
                                             <span className="font-medium">{name(def)}</span>
-                                            <code className="text-xs text-muted font-mono">{def.key}</code>
-                                            <span className="text-[11px] uppercase tracking-wide px-1.5 py-0.5 rounded bg-[var(--background)] text-muted">
+                                            <span className="text-[11px] px-1.5 py-0.5 rounded bg-[var(--background)] text-muted">
                                                 {t(`attributes.kind.${def.kind}`)}
                                             </span>
                                         </div>
                                         {summarise(def, language) && (
-                                            <p className="mt-1 text-sm text-muted break-words">{summarise(def, language)}</p>
+                                            <p dir="auto" className="mt-1 text-left text-sm text-muted break-words">{summarise(def, language)}</p>
                                         )}
                                         <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-muted">
                                             <span>{t("attributes.usedOn", { count: used })}</span>
@@ -224,7 +219,7 @@ export function AttributesTab() {
                                             {def.is_comparable && (
                                                 <span className="inline-flex items-center gap-1">
                                                     <GitCompare className="w-3 h-3" />
-                                                    {t("attributes.comparable")}
+                                                    <bdi>{t("attributes.comparable")}</bdi>
                                                 </span>
                                             )}
                                         </div>

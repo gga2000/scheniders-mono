@@ -6,6 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 import { AlertTriangle, Check, ChevronRight, CircleCheck, type LucideIcon } from "lucide-react";
 import { planName } from "@scheniders/shared/plans";
 import { useAuth } from "@/components/auth/auth-provider";
+import { trialCalendarDaysLeft } from "@/components/settings/billing/billing-format";
 import { feesAtAGlance, governorateFees, useStoreShipping } from "@/components/settings/delivery-fees-summary";
 import { SETTINGS_SECTION_ICONS } from "@/components/settings/settings-icons";
 import { useBillingLock } from "@/hooks/use-billing-lock";
@@ -38,11 +39,6 @@ function useActiveMemberCount() {
             return count ?? 0;
         },
     });
-}
-
-function trialDaysLeft(trialEndsAt: string | null): number | null {
-    if (!trialEndsAt) return null;
-    return Math.max(0, Math.ceil((new Date(trialEndsAt).getTime() - Date.now()) / 86_400_000));
 }
 
 const hour = (h: number) => `${String(h === 24 ? 0 : h).padStart(2, "0")}:00`;
@@ -78,11 +74,11 @@ export function SettingsOverview() {
           ].filter(Boolean).join(sep)
         : null;
 
-    const days = tenant?.status === "trial" ? trialDaysLeft(tenant.trial_ends_at) : null;
+    const days = tenant?.status === "trial" ? trialCalendarDaysLeft(tenant.trial_ends_at) : null;
     const planLine = tenant
         ? [
               t("settings.biz.planName", { plan: planName(tenant.plan, language) }),
-              days !== null ? t("settings.biz.trialLeft", { count: days }) : t(`settings.biz.status.${tenant.status}`, tenant.status),
+              days !== null ? t("settings.biz.trialLeft", { count: Math.max(0, days) }) : t(`settings.biz.status.${tenant.status}`, tenant.status),
               lock?.balance_iqd == null
                   ? null
                   : lock.balance_iqd < 0

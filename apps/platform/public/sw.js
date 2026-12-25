@@ -17,6 +17,11 @@ const DYNAMIC_CACHE = 'schenider-dynamic-v4';
 // Signing out deletes every cache starting 'schenider-dynamic-' (components/auth/auth-provider.tsx):
 // keep that prefix when bumping the version.
 
+// Photos the phone's Share button sent, until the page takes them (lib/product-photos/shared-files.ts).
+const SHARED_PHOTOS_CACHE = 'fermi-shared-photos';
+const SHARE_PATH = '/products/photos/share';
+const MAX_SHARED_PHOTOS = 20;
+
 // Truly-static, version-independent assets safe to precache. NOTE: "/" is
 // intentionally excluded (see header) — never precache the HTML shell.
 const CORE_ASSETS = [
@@ -43,7 +48,7 @@ self.addEventListener('activate', (event) => {
             Promise.all(
                 keys.map((key) => {
                     // Delete every cache that isn't the current version (purges v1).
-                    if (key !== CACHE_NAME && key !== DYNAMIC_CACHE) {
+                    if (key !== CACHE_NAME && key !== DYNAMIC_CACHE && key !== SHARED_PHOTOS_CACHE) {
                         return caches.delete(key);
                     }
                     return undefined;
@@ -129,6 +134,11 @@ self.addEventListener('fetch', (event) => {
     // Skip cross-origin requests
     if (!event.request.url.startsWith(self.location.origin)) return;
 
+    if (event.request.method === 'POST' && new URL(event.request.url).pathname === SHARE_PATH) {
+        event.respondWith(takeSharedPhotos(event.request));
+        return;
+    }
+
     // Supabase / API requests: network only, never cache.
     if (event.request.url.includes('/supabase') || event.request.url.includes('/api/')) {
         return;
@@ -169,6 +179,25 @@ self.addEventListener('fetch', (event) => {
         event.waitUntil(keepPage(event.request.url));
     }
 });
+
+// The photos stay on the phone: the page asks which product they are for, and
+// sends them then. A new share replaces one that was never opened.
+async function takeSharedPhotos(request) {
+    const open = (query) => new Response(null, { status: 303, headers: { Location: '/products/photos?shared=' + query } });
+    try {
+        const form = await request.formData();
+        const photos = form.getAll('photos').filter((file) => typeof file !== 'string' && file.type.startsWith('image/')).slice(0, MAX_SHARED_PHOTOS);
+        await caches.delete(SHARED_PHOTOS_CACHE);
+        const cache = await caches.open(SHARED_PHOTOS_CACHE);
+        for (const [index, photo] of photos.entries()) {
+            await cache.put('/shared-photos/' + index, new Response(photo, { headers: { 'content-type': photo.type } }));
+        }
+        return open(photos.length > 0 ? 'photos' : 'missed');
+    } catch {
+        // No room on the phone, or a share the browser could not read: the page says to pick them there.
+        return open('missed');
+    }
+}
 
 // How long a page may take before the kept copy opens instead. A weak line
 // can hold a request for a minute; the copy opens at once and its own reads

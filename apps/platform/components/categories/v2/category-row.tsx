@@ -164,18 +164,18 @@ export function CategoryRow({
         <div className="flex items-center gap-2 min-w-0">
           <span className="font-medium truncate">{category.name}</span>
           {category.status === "draft" && (
-            <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300">
+            <span className="px-1.5 py-0.5 rounded text-[11px] font-medium bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300">
               {t("categories.status.draft")}
             </span>
           )}
           {category.status === "archived" && (
-            <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-gray-200 text-gray-700 dark:text-gray-300">
+            <span className="px-1.5 py-0.5 rounded text-[11px] font-medium bg-gray-200 text-gray-700 dark:text-gray-300">
               {t("categories.status.archived")}
             </span>
           )}
           {scheduled && (
             <span
-              className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-teal-100 text-teal-700 dark:bg-teal-500/15 dark:text-teal-300"
+              className="px-1.5 py-0.5 rounded text-[11px] font-medium bg-teal-100 text-teal-700 dark:bg-teal-500/15 dark:text-teal-300"
               title={
                 category.published_at
                   ? t("categories.publishesOn", { date: formatBaghdadDate(category.published_at, language) })
@@ -187,7 +187,7 @@ export function CategoryRow({
           )}
           {category.scope === "internal" && (
             <span
-              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium bg-violet-100 text-violet-700 dark:bg-violet-500/15 dark:text-violet-300"
+              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] font-medium bg-violet-100 text-violet-700 dark:bg-violet-500/15 dark:text-violet-300"
               title={t("categories.scope.internalHint") || undefined}
             >
               <Store className="w-2.5 h-2.5" />
@@ -196,7 +196,7 @@ export function CategoryRow({
           )}
           {category.scope === "website" && (
             <span
-              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium bg-sky-100 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300"
+              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] font-medium bg-sky-100 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300"
               title={t("categories.scope.websiteHint") || undefined}
             >
               <Globe className="w-2.5 h-2.5" />
@@ -223,7 +223,7 @@ export function CategoryRow({
       {healthGrade && (
         <span
           className={cn(
-            "hidden md:inline-flex shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold border",
+            "hidden md:inline-flex shrink-0 px-2 py-0.5 rounded-full text-[11px] font-bold border",
             GRADE_TONE[healthGrade],
           )}
         >

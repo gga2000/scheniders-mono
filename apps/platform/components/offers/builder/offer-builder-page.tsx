@@ -19,6 +19,7 @@ import { toast } from "@/hooks/use-toast";
 import { PERMISSIONS } from "@/lib/permissions";
 import { settingsHref } from "@/lib/settings-sections";
 import {
+    NEW_DISCOUNT_DRAFT,
     NEW_DRAFT,
     alreadyOffered,
     draftAsRule,
@@ -86,9 +87,14 @@ export function OfferBuilderPage() {
     const [deleting, setDeleting] = useState<BuilderOfferRow | null>(null);
     // «/offers/builder?offer=<id>» (a coupon on the Offers page) opens that
     // offer once the list is in; later refetches never overwrite the edit.
+    // «?new=discount» (the kind picked on the Offers page) starts as a discount.
     const askedOffer = useRef<string | null | undefined>(undefined);
     useEffect(() => {
-        if (askedOffer.current === undefined) askedOffer.current = new URLSearchParams(window.location.search).get("offer");
+        if (askedOffer.current === undefined) {
+            const params = new URLSearchParams(window.location.search);
+            askedOffer.current = params.get("offer");
+            if (params.get("new") === "discount") setDraft(NEW_DISCOUNT_DRAFT);
+        }
         const id = askedOffer.current;
         if (!id || !offers.data) return;
         askedOffer.current = null;
@@ -223,7 +229,7 @@ export function OfferBuilderPage() {
 
     const rows = offers.data ?? [];
     return (
-        <div className="flex w-full flex-col gap-5 px-6 pb-6 pt-4" data-testid="ob-page">
+        <div className="bidi-text flex w-full flex-col gap-5 px-6 pb-6 pt-4" data-testid="ob-page">
             <div className="flex items-center gap-10">
                 <header className="flex shrink-0 items-end justify-between gap-6">
                     <div className="flex items-center gap-4">
