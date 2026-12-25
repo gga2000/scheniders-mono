@@ -293,6 +293,7 @@ export function CheckoutFormRender({
   const setCoupon = useCart((st) => st.setCoupon);
   const base = useStoreBase();
   const phoneErrorId = useId();
+  const missingIdBase = useId();
   const submitErrorId = useId();
   const [status, setStatus] = useState<"idle" | "submitting" | "ok" | "duplicate" | "error">(
     "idle",
@@ -866,9 +867,11 @@ export function CheckoutFormRender({
   // own bubble names one field at a time and speaks the phone's language,
   // which on many Iraqi phones is English.
   const isMissing = (name: string, value: string) => missing.has(name) && value.trim() === "";
+  const missingId = (name: string) => `${missingIdBase}-${name}`;
   const requiredField = (name: string, value: string) => ({
     required: true,
     "aria-invalid": isMissing(name, value) || undefined,
+    "aria-describedby": isMissing(name, value) ? missingId(name) : undefined,
     onInvalid: (e: React.InvalidEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
       const field = e.currentTarget;
       if (!field.validity.valueMissing) return;
@@ -882,6 +885,7 @@ export function CheckoutFormRender({
   const missingLine = (name: string, value: string) =>
     isMissing(name, value) ? (
       <span
+        id={missingId(name)}
         role="alert"
         data-missing-field={name}
         className={cn("mt-bk-2xs block font-label font-bold text-xs text-bk-danger", readingTextClass(locale))}
@@ -1086,7 +1090,7 @@ export function CheckoutFormRender({
                         if (form.phone.trim() !== "") validatePhone();
                       }}
                       aria-invalid={phoneError || isMissing("phone", form.phone) || undefined}
-                      aria-describedby={phoneError ? phoneErrorId : undefined}
+                      aria-describedby={phoneError ? phoneErrorId : isMissing("phone", form.phone) ? missingId("phone") : undefined}
                       className="min-h-[52px] w-full min-w-0 bg-transparent px-4 font-bk-body text-base text-bk-ink placeholder:text-bk-ink-faint focus-visible:outline-none"
                     />
                   </div>
@@ -1121,7 +1125,7 @@ export function CheckoutFormRender({
                       if (form.phone.trim() !== "") validatePhone();
                     }}
                     aria-invalid={phoneError || isMissing("phone", form.phone) || undefined}
-                    aria-describedby={phoneError ? phoneErrorId : undefined}
+                    aria-describedby={phoneError ? phoneErrorId : isMissing("phone", form.phone) ? missingId("phone") : undefined}
                     className={cn(inputCls, "text-left")}
                     style={{
                       ...inputStyle,

@@ -88,9 +88,10 @@ function MarqueeStrip({
     props.speed === "slow" ? 36 : props.speed === "fast" ? 14 : 22;
 
   // Render the message list twice so the animation loop seam stays
-  // invisible regardless of viewport width.
-  const series = (
-    <span className="inline-flex items-center gap-6 px-6">
+  // invisible regardless of viewport width. The second is for the eye only:
+  // read out, every message would come twice.
+  const series = (again: boolean) => (
+    <span aria-hidden={again || undefined} className="inline-flex items-center gap-6 px-6">
       {messages.map((m, i) => (
         <span key={i} className="inline-flex items-center gap-6">
           <span className="font-label font-bold text-xs sm:text-sm uppercase tracking-[0.2em]">
@@ -114,8 +115,8 @@ function MarqueeStrip({
         className="inline-flex whitespace-nowrap animate-marquee"
         style={{ animationDuration: `${durationSec}s` }}
       >
-        {series}
-        {series}
+        {series(false)}
+        {series(true)}
       </div>
     </Section>
   );

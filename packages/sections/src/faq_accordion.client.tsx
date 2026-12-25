@@ -62,7 +62,7 @@ export function FaqAccordionRender({
     <Section>
       {heading && (
         <div data-i18n-field="heading_i18n" className={cn("mb-bk-md", t && "text-right")}>
-          <ScribbleHeading color="mint">{heading}</ScribbleHeading>
+          <ScribbleHeading color="mint" level={ctx.runtime.page_id === "faq" ? 1 : undefined}>{heading}</ScribbleHeading>
         </div>
       )}
 

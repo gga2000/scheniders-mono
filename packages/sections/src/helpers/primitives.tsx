@@ -61,12 +61,16 @@ export function ScribbleHeading({
   children,
   color = "butter",
   as: As = "h2",
+  level,
   tone = "ink",
   className,
 }: {
   children: ReactNode;
   color?: ScribbleColor;
   as?: "h1" | "h2" | "h3";
+  /** What a screen reader hears, where it differs from the size drawn: a
+   *  section's title that is the only title its page has. */
+  level?: 1;
   /** "inherit" on a tinted card: the card pins the text colour that reads
    *  on its own fill, and ink on a dark kit is the light one. */
   tone?: "ink" | "inherit";
@@ -74,6 +78,7 @@ export function ScribbleHeading({
 }) {
   return (
     <As
+      aria-level={level}
       className={cn(
         "font-display font-black tracking-tight inline-block scribble-underline",
         As === "h1" && "text-4xl sm:text-5xl",
