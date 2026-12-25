@@ -127,6 +127,24 @@ async function runFollowUp(request: Request) {
         return NextResponse.json({ skipped: true, reason: "customer_confirmed" });
     }
 
+    // The customer wrote back since the last message: a person answers them, not
+    // the next reminder. A failed read must not send either.
+    const { data: answers, error: answersErr } = await supabaseAdmin()
+        .from("whatsapp_logs")
+        .select("id")
+        .eq("tenant_id", order.tenant_id)
+        .eq("order_uuid", orderUuid)
+        .eq("direction", "inbound")
+        .gt("created_at", order.last_contacted_at ?? order.created_at)
+        .limit(1);
+    if (answersErr) {
+        console.error(`[Auto Follow-up] Replies read failed for order ${orderUuid}:`, answersErr);
+        return NextResponse.json({ success: false, error: "Replies read failed" }, { status: 500 });
+    }
+    if (answers && answers.length > 0) {
+        return NextResponse.json({ skipped: true, reason: "customer_answered" });
+    }
+
     // Validate contact_count matches expectation
     const contactCount = order.contact_count || 0;
     if (templateType === "reminder" && contactCount >= 2) {

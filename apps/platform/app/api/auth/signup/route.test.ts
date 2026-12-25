@@ -1,3 +1,4 @@
+import { TERMS_VERSION } from "@/lib/legal-contact";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const createUser = vi.fn();
@@ -104,6 +105,8 @@ describe("POST /api/auth/signup", () => {
         tableUpdates.length = 0;
         tableErrors.clear();
         tenantResults.length = 0;
+        // clearAllMocks keeps queued answers a test did not use.
+        slugs.mockReset();
         slugs.mockResolvedValueOnce("shop").mockResolvedValueOnce("shop-1").mockResolvedValue("shop-2");
         consumeRateLimit.mockResolvedValue({ allowed: true, remaining: 9, resetAt: null, retryAfterSeconds: 0 });
         createUser.mockResolvedValue({ data: { user: { id: "user-1" } }, error: null });
@@ -173,6 +176,15 @@ describe("POST /api/auth/signup", () => {
         expect(res.status).toBe(201);
         expect(createUser).toHaveBeenCalledWith(expect.objectContaining({ email: "a@b.co", email_confirm: false }));
         expect(await res.json()).toMatchObject({ confirm_email: true });
+    });
+
+    it("saves which terms the owner agreed to and when, only for the version the page shows", async () => {
+        await POST(request({ ...base, terms_version: TERMS_VERSION }));
+        expect(createUser.mock.calls[0][0].app_metadata.terms).toEqual({ version: TERMS_VERSION, accepted_at: expect.any(String) });
+        await POST(request({ ...base, terms_version: "2020-01-01" }));
+        await POST(request(base));
+        expect(createUser.mock.calls[1][0].app_metadata).not.toHaveProperty("terms");
+        expect(createUser.mock.calls[2][0].app_metadata).not.toHaveProperty("terms");
     });
 
     it("refuses a malformed body with 400 and creates nothing", async () => {

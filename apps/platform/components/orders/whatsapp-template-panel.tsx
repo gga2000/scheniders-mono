@@ -228,7 +228,7 @@ function PanelBody({
             }
         } catch (err) {
             console.error("Fetch error sending template:", err);
-            setError(t("orders.tpl.connectionError"));
+            setError(`${t("orders.tpl.connectionError")}. ${t("orders.tpl.connectionErrorBody")}`);
             toast.error(t("orders.tpl.connectionError"), t("orders.tpl.connectionErrorBody"));
         } finally {
             setSending(false);

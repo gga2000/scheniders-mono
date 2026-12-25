@@ -9,6 +9,7 @@ import { formatWhole } from "@/components/finances/summary/money";
 import type { AdsStopped } from "@/lib/ads-insights";
 import type { TokenWarning } from "@/lib/meta-token-warning";
 import { BANNER } from "./ads-ui";
+import { useErrorText } from "@/hooks/use-error-text";
 
 interface AdsAlertsProps {
     stopped: AdsStopped | null;
@@ -41,6 +42,7 @@ const TOKEN_KEY: Record<TokenWarning, string> = {
 /** What is wrong right now, before the numbers: ads off, old links, a token Meta refuses, a failed sync. */
 export function AdsAlerts(props: AdsAlertsProps) {
     const { t, language } = useLanguage();
+    const readable = useErrorText();
     const dir = useTextDir();
     const alerts: Alert[] = [];
 
@@ -56,7 +58,7 @@ export function AdsAlerts(props: AdsAlertsProps) {
         alerts.push({
             key: "sync",
             icon: RefreshCw,
-            text: t("adsPage.alert.syncFailed", { error: props.syncError }),
+            text: t("adsPage.alert.syncFailed", { error: readable(props.syncError) }),
             action: props.onRetrySync ? t("adsPage.alert.retry") : null,
             target: props.onRetrySync ? { onClick: props.onRetrySync } : null,
         });

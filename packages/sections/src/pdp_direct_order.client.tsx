@@ -1173,9 +1173,10 @@ export function PdpDirectOrderRender({
       locale,
       idempotency_key: orderKey.key,
       event_id: orderKey.eventId,
-      // The add-on box was on this form: the merchant's Offers page counts
-      // it as shown (the server checks it against the order).
-      ...(bumpAvailable && bumpOffer?.id ? { offer_shown: bumpOffer.id } : {}),
+      // The add-on box was on this form (the express form has none): the
+      // merchant's Offers page counts it as shown (the server checks it
+      // against the order).
+      ...(props.layout !== "express" && bumpAvailable && bumpOffer?.id ? { offer_shown: bumpOffer.id } : {}),
       ...offersShown(liveOffersOf(ctx.tenant), items, commerce?.shipping, form.governorate_code || null),
       ab_test_arms: ctx.runtime.ab_test_arms,
     });

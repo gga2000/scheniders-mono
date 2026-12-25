@@ -1,5 +1,6 @@
 "use client";
 
+import { useLanguage } from "@/hooks/use-language";
 import { InlineEditCell } from "@/components/orders/table/inline-edit-cell";
 import {
     useOrderInlineEdit,
@@ -26,6 +27,7 @@ export function OrderInlineEdit({
     value: string;
     className?: string;
 }) {
+    const { t } = useLanguage();
     const { saveField, stopEdit } = useOrderInlineEdit();
 
     return (
@@ -36,7 +38,7 @@ export function OrderInlineEdit({
             onSave={saveField}
             onClose={stopEdit}
             className={className}
-            validate={inlineFieldValidator(field)}
+            validate={inlineFieldValidator(field, t)}
         />
     );
 }
