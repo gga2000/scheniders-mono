@@ -94,6 +94,15 @@ describe("an order edit the person ended", () => {
         expect(window.localStorage.length).toBe(0);
     });
 
+    it("is not kept once left with the X, though a phone's sheet goes away with it", async () => {
+        const hook = await openWindow();
+        act(() => hook.result.current.handleEdit());
+        type(hook, "notes", "x");
+        hook.result.current.forgetEdit();
+        hook.unmount();
+        expect(window.localStorage.length).toBe(0);
+    });
+
     it("stays kept when the save is refused", async () => {
         vi.spyOn(console, "error").mockImplementation(() => undefined);
         const hook = await openWindow(ORDER, async () => ({ success: false }));

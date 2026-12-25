@@ -40,6 +40,7 @@ import {
   EMPTY_BRAND_KIT,
   buildBrandKitFontsUrl,
   buildBrandKitVars,
+  findingSettings,
   isBuilderConfig,
 } from "@scheniders/shared";
 import type {
@@ -54,6 +55,7 @@ import type {
 } from "@scheniders/shared";
 import { getTenantForPreview, getTenantByCustomDomainForPreview } from "@/lib/tenant";
 import { canPreviewDraft } from "@/lib/preview-access";
+import { adShelfProducts } from "@/lib/finding";
 import { isLocalHost, storeKeyFromHost } from "@/lib/store-host";
 import {
   listProducts,
@@ -63,6 +65,7 @@ import {
   listCategoryProductIds,
   getTenantPublicStats,
   getMaxDiscountPercent,
+  listProductQuestions,
   storeProductCount,
 } from "@/lib/queries";
 import { optionalPart } from "@/lib/catalog-lookup";
@@ -527,6 +530,15 @@ export default async function PreviewPage({
 
   /* ───── v2 render path ───── */
 
+  // The finding sections: the shop's own ads and answers. "Seen lately" is
+  // different on every phone, so the canvas shows a few of the shop's
+  // products where a shopper's own would stand.
+  const finding = findingSettings(v2.commerce);
+  const [adProducts, questions] = await Promise.all([
+    pageId === "home" && finding.adsShelf ? adShelfProducts(tenant.id, finding.pinnedAdProducts) : [],
+    finding.questions && product ? listProductQuestions(tenant.id, product.id) : undefined,
+  ]);
+
   // The page as the merchant built it. The live renderer shows it as the
   // live store does: a page the store fills when it has no sections (a
   // policy page, the thank-you page) shows those sections, as stand-ins the
@@ -563,6 +575,7 @@ export default async function PreviewPage({
     category_product_ids: categoryProductIds,
     max_discount_percent: (ownCount === 0 && examples.length > 0 ? exampleMaxDiscount(examples) : maxDiscountPct) ?? undefined,
     public_stats: publicStats ?? undefined,
+    finding: { ads: adProducts, seen: products.filter((p) => p !== product).slice(0, 4), questions },
   };
 
   // The editor's "add section" window: every section drawn as this shop

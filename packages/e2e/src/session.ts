@@ -6,6 +6,8 @@ export interface Session {
     userId: string;
     accessToken: string;
     cookies: { name: string; value: string; domain: string; path: string; sameSite: "Lax" }[];
+    /** The shop whose "first order ever" card this person has seen. Left out, the card comes up over the page, as it does for a new shop. */
+    sawFirstOrderOf?: string;
 }
 
 /** Signs in with email and password and returns the cookies the apps' own sign-in writes. */
@@ -29,4 +31,10 @@ export async function signIn(email: string, password: string): Promise<Session> 
 
 export async function openAs(context: BrowserContext, session: Session): Promise<void> {
     await context.addCookies(session.cookies);
+    if (!session.sawFirstOrderOf) return;
+    await context.addInitScript((key) => {
+        // A label is drawn in a sandboxed frame, which has no storage and shows no cards.
+        if (window.origin === "null") return;
+        if (localStorage.getItem(key) === null) localStorage.setItem(key, JSON.stringify({ first: true }));
+    }, `fermiWins:${session.sawFirstOrderOf}`);
 }

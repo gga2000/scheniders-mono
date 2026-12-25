@@ -1,8 +1,10 @@
-import { AuthCardShell } from "@/components/auth/auth-card-shell";
-import { AuthHero } from "@/components/auth/auth-hero";
 import { FermiSignupPixel } from "@/components/auth/fermi-signup-pixel";
+import { publicEnv } from "@/lib/env-public";
 import { readSignupHandover } from "@/lib/signup-handover";
-import { SignupForm } from "./signup-form";
+import { signupShopLooks } from "@/lib/signup-shop-looks";
+import { SignupStage } from "./signup-stage";
+
+const LOOKS = signupShopLooks(publicEnv.NEXT_PUBLIC_STOREFRONT_ROOT_DOMAIN);
 
 /**
  * Rendered on the server for each visit, with what the owner typed on
@@ -18,9 +20,9 @@ export default async function SignupPage({
 }) {
     const handover = readSignupHandover(await searchParams);
     return (
-        <AuthCardShell showBack={false} aside={<AuthHero variant="signup" />} bare>
+        <>
             <FermiSignupPixel />
-            <SignupForm handover={handover} />
-        </AuthCardShell>
+            <SignupStage handover={handover} looks={LOOKS} />
+        </>
     );
 }

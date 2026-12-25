@@ -712,6 +712,7 @@ export const ARABIC_GOOGLE_FONTS: readonly string[] = [
     "Cairo",
     "Tajawal",
     "Almarai",
+    "Beiruti",
     "IBM Plex Sans Arabic",
     "Readex Pro",
     "Noto Kufi Arabic",
@@ -719,6 +720,7 @@ export const ARABIC_GOOGLE_FONTS: readonly string[] = [
     "Noto Sans Arabic",
     "Changa",
     "El Messiri",
+    "Estedad",
     "Amiri",
     "Rubik",
 ];

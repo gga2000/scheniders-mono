@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200" role="img" aria-label="Seen lately section preview">
+  <rect width="320" height="200" fill="#faf6ef"/>
+  <rect x="176" y="48" width="120" height="14" rx="7" fill="#2a1d16"/>
+  <rect x="24" y="52" width="34" height="8" rx="4" fill="#8a7260"/>
+  <g fill="#ffffff" stroke="#e3d6c2"><rect x="232" y="78" width="64" height="78" rx="10"/><rect x="160" y="78" width="64" height="78" rx="10"/><rect x="88" y="78" width="64" height="78" rx="10"/><rect x="16" y="78" width="64" height="78" rx="10"/></g>
+  <g fill="#ede3d3"><rect x="238" y="84" width="52" height="42" rx="6"/><rect x="166" y="84" width="52" height="42" rx="6"/><rect x="94" y="84" width="52" height="42" rx="6"/><rect x="22" y="84" width="52" height="42" rx="6"/></g>
+  <g fill="#2a1d16"><rect x="256" y="133" width="34" height="6" rx="3"/><rect x="184" y="133" width="34" height="6" rx="3"/><rect x="112" y="133" width="34" height="6" rx="3"/><rect x="40" y="133" width="34" height="6" rx="3"/></g>
+</svg>

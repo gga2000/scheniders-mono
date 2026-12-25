@@ -44,7 +44,7 @@ export const SETTINGS_GROUPS: readonly SettingsGroup[] = [
         icon: ShoppingBag,
         labelKey: "settings_group_sell",
         tint: "sb-tile--conversion",
-        settings: ["discounts", "bundles", "loyalty", "free_gift", "cart_recovery", "kids_sizes", "booking"],
+        settings: ["discounts", "bundles", "loyalty", "free_gift", "cart_recovery", "finding", "kids_sizes", "booking"],
     },
     {
         id: "deliver",

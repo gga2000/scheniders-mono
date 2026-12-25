@@ -2,11 +2,12 @@
 // Node's own Blob and WebCrypto, as in the browser: under jsdom the Blob comes
 // from another realm, and Node 20's WebCrypto refuses its ArrayBuffer.
 import { describe, expect, it, vi } from "vitest";
+import type { TopupRequest } from "./use-wallet-topup";
 
 vi.mock("@/lib/supabase", () => ({ supabase: {} }));
 vi.mock("@/components/auth/auth-provider", () => ({ useAuth: () => ({ tenantId: null }) }));
 
-const { receiptSha256, suggestedTopup } = await import("./use-wallet-topup");
+const { followedTopup, receiptSha256, suggestedTopup } = await import("./use-wallet-topup");
 
 describe("receiptSha256", () => {
     it("hashes the receipt file so staff see the same file sent twice", async () => {
@@ -40,5 +41,19 @@ describe("suggestedTopup", () => {
 
     it("never suggests more than one top-up may carry", () => {
         expect(suggestedTopup(9000, 0, 1_000_000)).toEqual({ amount: 10_000_000, covers: "month" });
+    });
+});
+
+describe("followedTopup", () => {
+    const receipt = (id: string, outcome: TopupRequest["outcome"]): TopupRequest => ({
+        id, outcome, amount_iqd: 25_000, method: "zain_cash", created_at: "2026-12-24T09:00:00Z",
+        decided_at: null, credited_iqd: null, reject_reason: null, receipt_no: null,
+    });
+
+    it("follows the newest receipt while it waits or once it is refused, and nothing after an accepted one", () => {
+        expect(followedTopup([])).toBeNull();
+        expect(followedTopup([receipt("b", null), receipt("a", "rejected")])?.id).toBe("b");
+        expect(followedTopup([receipt("b", "rejected"), receipt("a", null)])?.id).toBe("b");
+        expect(followedTopup([receipt("b", "approved"), receipt("a", "rejected")])).toBeNull();
     });
 });

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200" role="img" aria-label="Steps on a house plan section preview">
+  <rect x="0" y="0" width="320" height="200" rx="0" fill="#ded8cf"/>
+  <rect x="200" y="20" width="96" height="14" rx="4" fill="#2a211c"/>
+  <path d="M30 56H290V182H30ZM130 56V120M130 150V182M130 120H220" fill="none" stroke="#2a211c" stroke-width="4"/>
+  <path d="M60 160C70 90 110 135 160 140S230 100 262 82" fill="none" stroke="#a4421f" stroke-width="4"/>
+  <circle cx="60" cy="160" r="9" fill="#a4421f"/>
+  <circle cx="160" cy="140" r="9" fill="#a4421f"/>
+  <circle cx="262" cy="82" r="9" fill="#a4421f"/>
+</svg>

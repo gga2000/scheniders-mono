@@ -7,7 +7,8 @@
 // except the "what stays with you" figure shown while a deal is written.
 // =====================================================================
 import { z } from "zod";
-import { NEW_DRAFT, type OfferDraft } from "./builder-model";
+import { NEW_DRAFT, type BuilderOfferRow, type OfferDraft } from "./builder-model";
+import { rewardWords } from "./builder-words";
 
 export const codeRowSchema = z.object({
     id: z.string(),
@@ -119,6 +120,15 @@ export interface CodeLine {
 }
 export type CodeState = "live" | "off" | "ended" | "used_up";
 
+/** What the merchant calls it: a code by itself, a link or a batch by its name. */
+export const lineName = ({ kind, first }: Pick<CodeLine, "kind" | "first">): string => (kind === "code" ? first.code : (first.label ?? first.code));
+
+/** Does the line hold these letters: in a code, its name or its partner's? */
+export function lineMatches(line: CodeLine, partnerName: string | undefined, find: string): boolean {
+    const text = find.trim().toLowerCase();
+    return [line.first.label, partnerName, ...line.codes.map((c) => c.code)].some((s) => s?.toLowerCase().includes(text));
+}
+
 export function codeState(row: CodeRow, used: number, now: number): CodeState {
     if (!row.is_active) return "off";
     if (row.ends_at && Date.parse(row.ends_at) <= now) return "ended";
@@ -202,6 +212,53 @@ export function giveDraft(give: Give): OfferDraft | null {
     };
 }
 
+/** Is it only a discount behind a code: the whole store, with no condition,
+ *  limit or dates? Codes that give the same thing share one such offer. */
+export function isPlainKeyOffer(o: BuilderOfferRow): boolean {
+    return (
+        o.access === "key" &&
+        o.scope_kind === "store" &&
+        !o.min_subtotal_iqd &&
+        !o.min_pieces &&
+        !o.governorates?.length &&
+        !o.starts_at &&
+        !o.ends_at &&
+        o.max_orders === null &&
+        !o.once_per_phone
+    );
+}
+
+/** The offer a code opens, as the choice that makes it. */
+export function giveOf(offer: BuilderOfferRow | undefined): Give {
+    if (!offer) return { kind: "none" };
+    if (isPlainKeyOffer(offer)) {
+        if (offer.reward_kind === "free_delivery") return { kind: "free_delivery" };
+        if (offer.reward_kind === "percent" || offer.reward_kind === "order_amount") return { kind: offer.reward_kind, value: offer.reward_value };
+    }
+    return { kind: "offer", offerId: offer.id };
+}
+
+/** What a code opens in the database: an offer the shop has, a new one, or none. */
+export type CodeOffer = { id: string } | { draft: OfferDraft; name: string } | null;
+
+/** The offer a give needs. A simple discount the shop already has is used
+ *  again, so ten codes for 10% are one offer on the Offers page. */
+export function offerForGive(give: Give, offers: readonly BuilderOfferRow[], t: (key: string, vars?: Record<string, string | number>) => string): CodeOffer {
+    if (give.kind === "offer") return { id: give.offerId };
+    const draft = giveDraft(give);
+    if (!draft) return null;
+    const same = offers.find((o) => o.is_active && isPlainKeyOffer(o) && o.reward_kind === draft.rewardKind && o.reward_value === draft.rewardValue);
+    return same ? { id: same.id } : { draft, name: rewardWords(draft, t) };
+}
+
+/** The simple discounts that only these codes open: they can go with them. */
+export function offersLeftBehind(leaving: readonly CodeRow[], codes: readonly CodeRow[], offers: readonly BuilderOfferRow[]): BuilderOfferRow[] {
+    const going = new Set(leaving.map((c) => c.id));
+    const theirs = new Set(leaving.map((c) => c.offer_id));
+    const kept = new Set(codes.filter((c) => !going.has(c.id)).map((c) => c.offer_id));
+    return offers.filter((o) => theirs.has(o.id) && !kept.has(o.id) && isPlainKeyOffer(o));
+}
+
 export function giveOk(give: Give): boolean {
     if (give.kind === "offer") return give.offerId !== "";
     if (give.kind === "none" || give.kind === "free_delivery") return true;
@@ -233,32 +290,42 @@ export interface DealFigures {
     kept: number;
 }
 
+/** Does every order get this same discount? An offer on some products, behind
+ *  a condition or with its own price has no single figure per order. */
+export const sameOnEveryOrder = (d: OfferDraft): boolean =>
+    d.scopeKind === "store" && !d.minSubtotalIqd && !d.minPieces && d.governorates.length === 0 && (d.rewardKind === "percent" || d.rewardKind === "order_amount" || d.rewardKind === "free_delivery");
+
 /**
  * One delivered order of one piece at the shop's middle price: what the
  * shopper saves, what the partner gets, what stays with the shop. The other
- * costs of an order are in the last figure and never named. Null when no
- * product has a saved cost.
+ * costs of an order are in the last figure and never named. No offer = the
+ * code only counts, no commission = it is nobody's. Null when no product has
+ * a saved cost.
  */
-export function dealFigures(products: readonly DealProduct[], give: Give, commission: Commission, perOrderIqd: number, deliveryFeeIqd: number): DealFigures | null {
+export function dealFigures(products: readonly DealProduct[], offer: Pick<OfferDraft, "rewardKind" | "rewardValue"> | null, commission: Commission | null, perOrderIqd: number, deliveryFeeIqd: number): DealFigures | null {
     const known = products.filter((p) => p.price > 0 && p.cost > 0).sort((a, b) => a.price - b.price);
     const p = known[Math.floor((known.length - 1) / 2)];
     if (!p) return null;
-    const off = give.kind === "percent" ? Math.ceil((p.price * (give.value ?? 0)) / 100 / 250) * 250 : give.kind === "order_amount" ? (give.value ?? 0) : 0;
+    const value = offer?.rewardValue ?? 0;
+    const off = offer?.rewardKind === "percent" ? Math.ceil((p.price * value) / 100 / 250) * 250 : offer?.rewardKind === "order_amount" ? value : 0;
     const discount = Math.min(p.price, off);
-    const delivery = give.kind === "free_delivery" ? deliveryFeeIqd : 0;
+    const delivery = offer?.rewardKind === "free_delivery" ? deliveryFeeIqd : 0;
     const goods = p.price - discount;
-    const partnerGets = commissionOf(commission, goods);
+    const partnerGets = commission ? commissionOf(commission, goods) : 0;
     return { price: p.price, shopperSaves: discount + delivery, partnerGets, kept: goods - p.cost - perOrderIqd - delivery - partnerGets };
 }
 
 const NO_BALANCE: Omit<Balance, "partner_id"> = { visits: 0, delivered: 0, open: 0, returned: 0, cancelled: 0, sales: 0, earned: 0, waiting: 0, paid: 0, owed: 0 };
 
-/** Partners with their balances, the most owed first. */
-export function sortPartners(partners: readonly Partner[], balances: readonly Balance[]): Array<{ partner: Partner; balance: Balance }> {
+/** Partners with their balances, the most owed first. One who stopped (no
+ *  running code) and is owed nothing goes last. */
+export function sortPartners(partners: readonly Partner[], balances: readonly Balance[], codes: readonly CodeRow[]): Array<{ partner: Partner; balance: Balance }> {
     const of = new Map(balances.map((b) => [b.partner_id, b]));
+    const running = new Set(codes.filter((c) => c.is_active).map((c) => c.partner_id));
+    const done = ({ partner, balance }: { partner: Partner; balance: Balance }) => Number(!running.has(partner.id) && balance.owed <= 0);
     return partners
         .map((partner) => ({ partner, balance: of.get(partner.id) ?? { ...NO_BALANCE, partner_id: partner.id } }))
-        .sort((a, b) => b.balance.owed - a.balance.owed || b.balance.sales - a.balance.sales);
+        .sort((a, b) => done(a) - done(b) || b.balance.owed - a.balance.owed || b.balance.sales - a.balance.sales);
 }
 
 /** The page's figures. What was paid ahead to one partner never hides what

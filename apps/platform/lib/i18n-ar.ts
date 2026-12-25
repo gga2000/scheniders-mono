@@ -10,9 +10,12 @@ import { ar as errorAr } from "@/lib/i18n-errors";
 import { ar as shieldAr } from "@/lib/i18n-shield";
 import { ar as stepUpAr } from "@/lib/i18n-step-up";
 import { ar as tillAr } from "@/lib/i18n-till";
+import { ar as firstDaysAr } from "@/lib/i18n-first-days";
+import { ar as stayingAr } from "@/lib/i18n-staying";
 import { ar as guideAr } from "@/lib/i18n-guide";
 import { ar as computerSetupAr } from "@/lib/i18n-computer-setup";
 import { ar as androidAppAr } from "@/lib/i18n-android-app";
+import { ar as helperAr } from "@/lib/i18n-helper";
 import { ar as manyItemsAr } from "@/lib/i18n-many-items";
 import { ar as winBackAr } from "@/lib/i18n-win-back";
 import { ar as connectionAr } from "@/lib/i18n-connection";
@@ -25,8 +28,10 @@ import { ar as planGateAr } from "@/lib/i18n-plan-gates";
 import { ar as whatsappAr } from "@/lib/i18n-whatsapp";
 import { ar as shipExportAr } from "@/lib/i18n-ship-export";
 import { ar as bookingsAr } from "@/lib/i18n-bookings";
+import { ar as shopperMessagesAr } from "@/lib/i18n-shopper-messages";
 import { ar as dayBriefAr } from "@/lib/i18n-day-brief";
 import { ar as notificationCenterAr } from "@/lib/i18n-notification-center";
+import { ar as shopperOrderPageAr } from "@/lib/i18n-shopper-order-page";
 import { ar as offersAr } from "@/lib/i18n-offers";
 import { ar as offerBuilderAr } from "@/lib/i18n-offer-builder";
 import { ar as offerResultsAr } from "@/lib/i18n-offer-results";
@@ -35,6 +40,9 @@ import { ar as orderCodesAr } from "@/lib/i18n-order-codes";
 import { ar as packingAr } from "@/lib/i18n-packing";
 import { ar as productPhotosAr } from "@/lib/i18n-product-photos";
 import { ar as productEditorAr } from "@/lib/i18n-product-editor";
+import { ar as productClipAr } from "@/lib/i18n-product-clip";
+import { ar as goalsAr } from "@/lib/i18n-goals";
+import { ar as productToolsAr } from "@/lib/i18n-product-tools";
 
 export const ar: Record<string, string> = {
     ...orderStatusTranslations("ar"),
@@ -46,9 +54,12 @@ export const ar: Record<string, string> = {
     ...shieldAr,
     ...stepUpAr,
     ...tillAr,
+    ...firstDaysAr,
+    ...stayingAr,
     ...guideAr,
     ...computerSetupAr,
     ...androidAppAr,
+    ...helperAr,
     ...manyItemsAr,
     ...winBackAr,
     ...connectionAr,
@@ -61,8 +72,10 @@ export const ar: Record<string, string> = {
     ...whatsappAr,
     ...shipExportAr,
     ...bookingsAr,
+    ...shopperMessagesAr,
     ...dayBriefAr,
     ...notificationCenterAr,
+    ...shopperOrderPageAr,
     ...offersAr,
     ...offerBuilderAr,
     ...offerResultsAr,
@@ -71,6 +84,9 @@ export const ar: Record<string, string> = {
     ...packingAr,
     ...productPhotosAr,
     ...productEditorAr,
+    ...productClipAr,
+    ...goalsAr,
+    ...productToolsAr,
     // ── Navigation ──
     "nav.dashboard": "لوحة التحكم",
     "nav.orders": "الطلبات",
@@ -1052,6 +1068,7 @@ export const ar: Record<string, string> = {
     "orders.trash.title": "سلة المحذوفات",
     "orders.trash.back": "ارجع للطلبات",
     "orders.trash.subtitle": "تكدر ترجّع الطلبات المحذوفة بآخر 30 يوم من هنا.",
+    "orders.trash.subtitleLookOnly": "الطلبات المحذوفة بآخر 30 يوم. ترجيعها يحتاج سماح من المدير.",
     "orders.trash.empty": "السلة فارغة",
     "orders.trash.emptyDesc": "ما انحذف أي طلب بهاي الفترة.",
     "orders.trash.deleted": "انحذف",
@@ -1812,6 +1829,7 @@ export const ar: Record<string, string> = {
     "orders.limit.tenant_not_found": "ما لكينا متجرك. سجّل دخول من جديد.",
     "orders.limit.suspended": "حسابك موقوف. تواصل ويا الدعم.",
     "orders.limit.cancelled": "اشتراكك ملغي. اشحن المحفظة حتى تكمل.",
+    "orders.limit.trial_orders_used": "تجربتك خلصت وطلباتها الباقية خلصت. ادفع باقتك حتى تضيف طلبات.",
     "orders.limit.monthly_limit_exceeded": "وصلت حد طلبات هذا الشهر ({used} من {limit}). رقّي باقتك حتى تكمل.",
     "orders.limit.monthly_limit_reached": "وصلت حد طلبات الشهر ({limit}). كل طلب زائد بـ {price} د.ع.",
     "orders.limit.monthly_limit_near": "استعملت {percent}% من طلبات هذا الشهر.",
@@ -3705,6 +3723,7 @@ export const ar: Record<string, string> = {
     "finances.expense.list.recurring": "متكرر",
     "finances.expense.list.auto": "تلقائي",
     "finances.expense.list.autoTip": "ينسجّل تلقائياً من حساب الإعلانات. للقراءة بس ويتحدّث وحده.",
+    "finances.expense.list.partnerTip": "دفعة لصانع محتوى، انسجّلت من صفحة صنّاع المحتوى. للقراءة هنا، وتلغيها من كشف حسابه.",
     "finances.expense.form.marketingAutoHint": "صرف إعلانات ميتا ينسجّل تلقائياً كل يوم. ضيف هنا بس الصرف الإعلاني الثاني.",
     "finances.expense.list.edit": "تعديل",
     "finances.expense.list.delete": "حذف",
@@ -3758,6 +3777,7 @@ export const ar: Record<string, string> = {
     "products.deleted": "انحذف المنتج",
     "products.errors.notPermitted": "صلاحياتك ما تسمح بهذا التعديل. اطلبه من مدير المتجر.",
     "products.errors.changedElsewhere": "واحد ثاني عدّل هذا المنتج وانت تعدّل. حدّث الصفحة حتى تشوف تعديلاته وبعدين عدّل من جديد.",
+    "products.errors.priceMoved": "واحد ثاني غيّر السعر قبل لا تحفظ، فما تغيّر شي. شوف السعر الجديد وجرّب مرة ثانية.",
     "products.ed.storePrice": "الموقع: {price}",
     "products.errors.storePaused": "متجرك واكف مؤقتاً، فما تكدر تعدّل المنتجات هسه.",
     "products.errors.saveFailed": "ما كدرنا نحفظ. تأكد من الإنترنت وجرّب مرة ثانية.",
@@ -4053,6 +4073,7 @@ export const ar: Record<string, string> = {
     "products.priceEdit.belowCost": "أقل من الكلفة ({cost}). راح تخسر بكل بيعة.",
     "products.priceEdit.save": "حفظ السعر",
     "products.priceEdit.saved": "تحدّث سعر {name}",
+    "products.priceEdit.bySize": "لكل مقاس أو لون سعره. غيّره من صفحة المنتج.",
     "products.ed.reorder.title": "إعادة الطلب",
     "products.ed.reorder.point": "إيمتى تطلب من المورّد",
     "products.ed.reorder.hint": "اقتراحات إعادة الطلب تبدي من هذا الحد.",
@@ -4432,7 +4453,7 @@ export const ar: Record<string, string> = {
     "supplies.err.generic": "صار خطأ. جرّب مرة ثانية.",
     "supplies.err.draftExists": "هذا المورد عنده مسودة أمر شراء. دزها أو احذفها أول.",
     "supplies.err.alreadyReceived": "هذا الاستلام انحفظ من قبل. سدّ أمر الشراء وافتحه مرة ثانية حتى تشوف شنو استلمت.",
-    "products.priceChangedSinceUndo": "اكو سعر تعدّل بعد التغيير الجماعي، فما تراجعنا عن شي.",
+    "products.priceChangedSinceUndo": "اكو سعر تعدّل بعد تغييرك، فما رجّعنا شي.",
     "supplies.sp.prev": "المستلزم السابق",
     "supplies.sp.next": "المستلزم التالي",
     "supplies.ro.perDay": "{n}/يوم",
@@ -4969,6 +4990,10 @@ export const ar: Record<string, string> = {
     "products.bulk.showSuccess": "المنتجات بانت بالمتجر ({count})",
     "products.bulk.hideSuccess": "المنتجات انخفت من المتجر ({count})",
     "products.bulk.priceSuccess": "تحدّث سعر المنتجات ({count})",
+    "products.bulk.priceLeftOut": "{count} منتج ما يتغيّر سعرها من هنا (لكل مقاس سعره، أو تنباع بالكيلو). غيّرها من صفحتها.",
+    "products.bulk.priceLeftOut.one": "منتج واحد ما يتغيّر سعره من هنا (لكل مقاس سعره، أو ينباع بالكيلو). غيّره من صفحته.",
+    "products.bulk.priceLeftOut.two": "منتجين ما يتغيّر سعرهم من هنا (لكل مقاس سعره، أو ينباعون بالكيلو). غيّرهم من صفحتهم.",
+    "products.bulk.priceLeftOut.few": "{count} منتجات ما يتغيّر سعرها من هنا (لكل مقاس سعره، أو تنباع بالكيلو). غيّرها من صفحتها.",
     "products.bulk.priceClearsCompare": "{count} راح ينمسح سعرها السابق (مو أعلى من السعر الجديد).",
     "products.bulk.priceClearsCompareOne": "منتج واحد راح ينمسح سعره السابق (مو أعلى من السعر الجديد).",
     "products.bulk.priceKeepsStoreOne": "منتج واحد إله سعر موقع خاص، فالموقع راح يبقى يبيعه بيه.",
@@ -6874,17 +6899,11 @@ export const ar: Record<string, string> = {
     "billing.method.qi_card": "كي كارد",
     "billing.method.manual": "يدوي",
     "billing.method.bank_transfer": "تحويل بنكي",
-    "billing.topup.title": "الشحن عبر زين كاش أو كي كارد",
-    "billing.topup.step1": "حوّل المبلغ لهذا الرقم",
-    "billing.topup.step2": "ارفع صورة الوصل (صورة أو PDF، حتى 5 ميغابايت)",
     "billing.topup.amount": "المبلغ اللي حوّلته",
-    "billing.topup.chooseFile": "اختار صورة الوصل",
     "billing.topup.copy": "نسخ",
     "billing.topup.copied": "انتسخ",
-    "billing.topup.submit": "إرسال للمراجعة",
     "billing.topup.cancel": "إلغاء",
     "billing.topup.noNumber": "رقم الدفع بعده مو جاهز. تواصل ويا الدعم.",
-    "billing.topup.sent": "اندز، نفعّل خلال ساعة بأوقات الدوام",
     "billing.topup.failed": "ما كدرنا ندز الوصل",
     "billing.topup.tooManyWaiting": "عندك 3 وصولات تنتظر المراجعة. انتظر لحد ما وحدة منها تنراجع.",
     "billing.topup.fileTooBig": "الملف أكبر من 5 ميغابايت",
@@ -6895,7 +6914,6 @@ export const ar: Record<string, string> = {
     "billing.topup.suggestedMonth": "يكفي {amount} لشهر: الباقة وأجور الطلبات والرسائل حسب آخر 7 أيام",
     "billing.topup.hours": "أوقات الدوام: {hours}",
     "billing.topup.whatsapp": "راسلنا على واتساب",
-    "billing.topup.done": "تمام",
     "billing.qi.title": "الدفع بكي كارد",
     "billing.qi.body": "تدفع بصفحة كي كارد الآمنة، ومحفظتك تنشحن أول ما ينجح الدفع.",
     "billing.qi.amount": "المبلغ",
@@ -6955,10 +6973,10 @@ export const ar: Record<string, string> = {
     "notifications.trialReminder.welcome": "هلا بيك بفيرمي. ابدأ بأول منتج، والخطوات كلها بصفحة الخطوات",
     "notifications.trialReminder.firstProduct": "باقيلك خطوة: ضيف أول منتج حتى يصير متجرك جاهز للطلبات",
     "notifications.trialReminder.firstOrder": "متجرك جاهز. انشر رابطه حتى يوصلك أول طلب",
-    "notifications.trialReminder.endsTomorrow": "تجربتك تخلص باجر. اشحن المحفظة حتى يبقى متجرك شغال",
+    "notifications.trialReminder.endsTomorrow": "تجربتك تخلص باجر. ادفع باقتك حتى تبقى أدواتك شغالة",
     "notifications.trialReminder.endsTomorrowPlay": "تجربتك تخلص باجر",
-    "notifications.trialReminder.locked": "متجرك واكف لأن التجربة خلصت. اشحن المحفظة ويرجع يشتغل",
-    "notifications.trialReminder.lockedPlay": "متجرك واكف لأن التجربة خلصت",
+    "notifications.trialReminder.locked": "تجربتك خلصت. ادفع باقتك وترجع كل أدواتك",
+    "notifications.trialReminder.lockedPlay": "تجربتك خلصت",
     "notifications.billing.renewalSoon": "باقتك تتجدد {date}، وينخصم {price} من محفظتك",
     "notifications.billing.renewalShort": "باقتك تتجدد {date} وسعرها {price}. اشحن {short} حتى يبقى متجرك شغّال",
     "notifications.wallet.topupRejected": "شحن {amount} انرفض. تأكد من الوصل ودزّه مرة ثانية",
@@ -8728,10 +8746,7 @@ export const ar: Record<string, string> = {
     "wizard.error.network": "خطأ بالشبكة. تأكد من الإنترنت وجرّب مرة ثانية.",
     // ── Signup (UX2-14) ──
     "signup.title": "سوّي حسابك",
-    "signup.section.store": "متجرك",
-    "signup.section.account": "حسابك",
     "signup.sells": "شنو تبيع؟",
-    "signup.sellsHint": "اختار واحد أو أكثر. نجهّزلك أمثلة ومقاسات تناسب بضاعتك.",
     "signup.subtitle": "ابدأ فترتك التجريبية المجانية {count} أيام",
     "signup.hero.badge": "{count} أيام ببلاش · بلا بطاقة دفع",
     "signup.hero.line1": "ما ينسى.",
@@ -8777,6 +8792,25 @@ export const ar: Record<string, string> = {
     "password.leaked.useStrong": "فحصنا كلمة المرور بأكبر قواعد البيانات العالمية للكلمات المسربة، وطلعت مسربة قبل. هاي الكلمات أول شي يجربها اللي يخترقون الحسابات، فما نكدر نقبلها. اختار كلمة ثانية، أو خلي هاي الكلمة القوية اللي سويناها الك.",
     "password.leaked.addWord": "فحصنا كلمة المرور بأكبر قواعد البيانات العالمية للكلمات المسربة، وطلعت مسربة قبل. هاي الكلمات أول شي يجربها اللي يخترقون الحسابات، فما نكدر نقبلها. زيد بآخرها كلمة بس انت تعرفها وتصير مقبولة.",
     "password.leaked.use": "خليها {password}",
+    "signup.step.sells": "شنو تبيع؟",
+    "signup.step.sells.hint": "اختار واحد أو أكثر، ومحلك يترتّب على شغلك.",
+    "signup.step.shop": "شنو اسم محلك؟",
+    "signup.step.shop.hint": "تكدر تغيّره بعدين.",
+    "signup.step.account": "وين نوصلك؟",
+    "signup.step.next": "التالي",
+    "signup.step.keep": "هذا محلي، كمّل",
+    "signup.step.back": "رجوع",
+    "signup.step.at": "{at} من {of}",
+    "signup.look.title": "هذا محلك",
+    "signup.look.name": "اسم محلك",
+    "signup.look.cash": "الدفع عند الاستلام",
+    "signup.look.everywhere": "توصيل لكل المحافظات",
+    "signup.look.best": "الأكثر مبيعاً",
+    "signup.look.addressSoon": "عنوان محلك يطلع هنا وانت تكتب الاسم.",
+    "signup.look.addressFree": "العنوان متاح",
+    "signup.look.addressChange": "غيّره",
+    "signup.shop.title": "محلك جاهز",
+    "signup.shop.open": "افتح محلك",
     "signup.wait.phoneTitle": "فتحت الإيميل على موبايلك؟",
     "signup.wait.phoneBody": "اضغط زر التأكيد هناك، وهاي الصفحة تكمّل وحدها.",
     "signup.wait.watching": "دا ننتظر التأكيد…",
@@ -8973,6 +9007,11 @@ export const ar: Record<string, string> = {
     "billing.lock.ordersLeft.one": "متجرك بعده يستقبل طلبات (باقي طلب واحد). ادفع حتى ترجع أدوات باقتك.",
     "billing.lock.ordersLeft.two": "متجرك بعده يستقبل طلبات (باقي طلبين). ادفع حتى ترجع أدوات باقتك.",
     "billing.lock.ordersLeft.few": "متجرك بعده يستقبل طلبات (باقي {count} طلبات). ادفع حتى ترجع أدوات باقتك.",
+    "billing.lock.trialOrdersLeft": "باقي {count} طلب، من المتجر أو تضيفها أنت. ادفع حتى تكمل وترجع أدوات باقتك.",
+    "billing.lock.trialOrdersLeft.one": "باقي طلب واحد، من المتجر أو تضيفه أنت. ادفع حتى تكمل وترجع أدوات باقتك.",
+    "billing.lock.trialOrdersLeft.two": "باقي طلبين، من المتجر أو تضيفهم أنت. ادفع حتى تكمل وترجع أدوات باقتك.",
+    "billing.lock.trialOrdersLeft.few": "باقي {count} طلبات، من المتجر أو تضيفها أنت. ادفع حتى تكمل وترجع أدوات باقتك.",
+    "billing.lock.trialPaused": "ماكو طلبات جديدة بعد، لا من المتجر ولا بالإيد. ادفع حتى تكمل وترجع أدوات باقتك.",
     "billing.lock.paused": "متجرك وقف يستقبل طلبات جديدة. ادفع حتى يرجع يستقبل وترجع أدوات باقتك.",
     "billing.lock.price": "الاشتراك {amount} بالشهر",
     "billing.lock.payFromWallet": "ادفع {amount} من المحفظة",
@@ -8980,11 +9019,9 @@ export const ar: Record<string, string> = {
     "billing.lock.askOwner": "صاحب المتجر يكدر يدفع من «الباقة والمحفظة».",
     "billing.lock.goToOrders": "روح للطلبات",
     // The trial report card (Fermi B12 item 2); its lines come from @scheniders/shared/trial-report.
-    "trialReport.title": "تقرير تجربتك",
     "trialReport.hideToday": "إخفاء لليوم",
-    "trialReport.choosePlan": "اختار باقتك",
     "billing.lock.stillOpen": "الطلبات والشحن والطباعة والتصدير شغالة.",
-    "billing.lock.paid": "الدفع صار. رجعت أدوات باقتك.",
+    "billing.lock.trialStillOpen": "طلباتك الحالية والشحن والطباعة والتصدير شغالة.",
     "billing.lock.payFailed": "الدفع ما صار. رصيد المحفظة ما يكفي.",
     "billing.lock.payError": "صار خطأ. جرّب مرة ثانية.",
     "billing.trialChip": "تجربة: {left}",

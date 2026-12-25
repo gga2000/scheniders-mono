@@ -10,7 +10,7 @@ const NAMES: Record<SettingsSectionId, string> = {
     health: "صحة المتجر", i18n: "ترجمة", shipping: "أجور التوصيل", discounts: "أكواد الخصم", bundles: "حزم",
     cart_recovery: "استرجاع السلات", pixels: "بكسل", loyalty: "نقاط الولاء", order_status: "رسائل تتبع",
     free_gift: "هدية", delivery_times: "مواعيد", kids_sizes: "قياسات", booking: "حجوزات", single_product: "منتج واحد",
-    template_updates: "تحديثات", custom_pages: "صفحات", nav: "قائمة", redirects: "تحويل",
+    template_updates: "تحديثات", custom_pages: "صفحات", nav: "قائمة", redirects: "تحويل", finding: "مساعدة الزبون",
 };
 const labelOf = (id: SettingsSectionId): { en: string; ar: string; ku: string } => ({ en: id, ar: NAMES[id], ku: id });
 

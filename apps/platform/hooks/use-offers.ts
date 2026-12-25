@@ -8,8 +8,10 @@
 // `products.edit` writes (offers, add-ons, the switches). The price guard
 // is the database's (tg_offer_value_guard): a price below cost needs a
 // fresh confirmation (`loss_confirmed_at`), a product with no cost on file
-// is refused; offerSaveRefusal reads both. Counts come from offer_stats,
-// which shows profit only to members who may see cost.
+// is refused; offerSaveRefusal reads both. For a member who may not see
+// costs it compares with the cost rounded up to a coarse step
+// (cost_for_loss_check), so the refusal never tells the cost. Counts come
+// from offer_stats, which shows profit only to members who may see cost.
 // =====================================================================
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -349,7 +351,8 @@ export function useOfferTiers({ enabled = true }: { enabled?: boolean } = {}) {
 /** Saves one product's ladder in one transaction (save_quantity_ladder
  *  replaces its price rows). The server checks cost like every offer: it
  *  refuses offer_cost_missing, and offer_below_cost unless confirmLoss
- *  (offerSaveRefusal reads both), also for members who may not see cost.
+ *  (offerSaveRefusal reads both). For members who may not see cost it
+ *  compares with the cost rounded up to a coarse step, so it can ask early.
  *  The product's rows are read fresh first, so a one-piece row set in the
  *  product editor meanwhile is kept (ladderSaveRows). Empty rungs = no ladder. */
 export function useSaveLadder() {

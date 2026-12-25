@@ -15,7 +15,7 @@ const debouncedLocalStorage: StateStorage = {
     removeItem: (name) => localStorage.removeItem(name),
 };
 
-export type ViewMode = "grid" | "list" | "category" | "kanban" | "heatmap";
+export type ViewMode = "grid" | "list" | "category" | "kanban" | "heatmap" | "sheet";
 export type SortField = "sales" | "revenue" | "price" | "stock" | "lowStock" | "newest" | "name" | "displayOrder" | "margin";
 export type GridDensity = "comfy" | "normal" | "compact" | "tight";
 

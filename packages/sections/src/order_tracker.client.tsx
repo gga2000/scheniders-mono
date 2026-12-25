@@ -47,11 +47,14 @@ import {
   type StoreConfigV2,
 } from "@scheniders/shared";
 import type { LocaleCode } from "@scheniders/shared";
+import type { PromiseSettings } from "@scheniders/shared/service-promises";
 import { CenteredSectionHeader, MaterialIcon } from "./helpers/primitives";
 import { EarlyForm } from "./helpers/early-form-element";
 import { formatPieces } from "./helpers/format";
 import { readingRowClass, readingTextClass, readsRtl } from "./helpers/reading";
 import { SOFT_CARD, SOFT_LABEL, SOFT_PRIMARY, SoftPrimaryBody, SoftWhatsappLink } from "./helpers/soft-commerce";
+import { OpenOrderPage } from "./order_tracker_open_page.client";
+import { RoadNotice } from "./helpers/road-notice";
 import { FIELD_BORDER, cn } from "./helpers/utils";
 import { resolveTenantWhatsapp, resolveTrackerContact, whatsappDigits } from "./helpers/whatsapp";
 import type { ClientSectionContext } from "./_types";
@@ -337,7 +340,7 @@ export interface LookupQuery {
 
 export type LookupOutcome = { ok: true; result: LookupResult } | { ok: false; error: LookupError };
 
-export async function requestLookup(tenantId: string, q: LookupQuery): Promise<LookupOutcome> {
+export async function requestLookup(tenantId: string, q: LookupQuery, openPage = false): Promise<LookupOutcome> {
   try {
     // SEC: POST, not GET. A query string carrying the customer's phone is
     // written to edge access logs and to any referrer sent onward. The body
@@ -349,6 +352,8 @@ export async function requestLookup(tenantId: string, q: LookupQuery): Promise<L
         tenant_id: tenantId,
         phone: q.phone,
         ...(q.orderNumber ? { order_number: q.orderNumber } : {}),
+        // Also lets this browser read the order's own page (/my-order).
+        ...(openPage ? { open_page: true } : {}),
       }),
     });
     if (!res.ok) return { ok: false, error: classifyLookupFailure(res.status, res.headers.get("Retry-After")) };
@@ -711,7 +716,17 @@ export function OrderTrackerRender({
               whatsapp={whatsapp}
               phone={phone_number}
               row={shownRow}
+              road={tenant.store_config_v2?.commerce}
             />
+            {result.kind === "single" && query?.orderNumber && (
+              <OpenOrderPage
+                locale={locale}
+                letIn={async () => {
+                  const outcome = await requestLookup(tenantId, query, true);
+                  return outcome.ok ? null : lookupErrorText(outcome.error, locale);
+                }}
+              />
+            )}
             {updatedAt !== null && (
               <p
                 data-tracker-live={live ? "on" : "off"}
@@ -900,6 +915,7 @@ export function OrderStatusPanel({
   whatsapp,
   phone,
   row = null,
+  road,
 }: {
   order: OrderResult;
   narrative: ResolvedNarrative;
@@ -909,6 +925,8 @@ export function OrderStatusPanel({
   phone: string | null;
   /** The order as a phone alone finds it: its day and pieces, no number. */
   row?: PhoneOrder | null;
+  /** The road notices in force (withRoadNow), for an order still to arrive. */
+  road?: PromiseSettings;
 }) {
   const rtl = readsRtl(locale);
   const stage = narrative.stage;
@@ -949,6 +967,9 @@ export function OrderStatusPanel({
       </div>
 
       <div className="space-y-4 px-4 py-4 sm:px-6">
+        {onPath && stage !== "delivered" && (
+          <RoadNotice settings={road} governorate={order.governorate} locale={locale} ordered />
+        )}
         {narrative.next && (
           <p className="font-bk-body text-sm leading-relaxed text-bk-ink-soft text-pretty">{narrative.next}</p>
         )}

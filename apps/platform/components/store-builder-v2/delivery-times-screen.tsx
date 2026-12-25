@@ -1,9 +1,14 @@
 "use client";
 
 // =====================================================================
-// DeliveryTimesScreen — the days and times the store delivers
+// DeliveryTimesScreen — when an order arrives
 // =====================================================================
-// Edits config.commerce.delivery_schedule. The storefront's delivery
+// How long delivery takes (DeliveryTimeCard) and the late roads
+// (RoadNoticeCard), for every shop; then, for shops that deliver
+// themselves, the days and times a shopper may pick.
+//
+// Edits config.commerce.delivery_schedule, and whether shoppers may open
+// the parcel before they pay (returns_policy.inspect_before_paying). The storefront's delivery
 // chips (delivery_when, and the same chips in the checkout form) and the
 // checkout server both read it through `parseDeliverySchedule`, which
 // drops anything malformed, so this screen says "not live yet" with the
@@ -18,12 +23,15 @@ import {
     parseDeliverySchedule,
     type ContactWeekday,
     type DeliveryWindow,
+    type StoreCommerceConfig,
     type StoreDeliveryScheduleConfig,
 } from "@scheniders/shared";
 import type { UseStoreBuilderV2Return } from "@/hooks/use-store-builder-v2";
 import { cn } from "@/lib/utils";
 import { STRINGS, t as tx, tFormat } from "@/lib/editor-i18n";
 import { useEditorLocale } from "@/lib/editor-locale-context";
+import { DeliveryTimeCard } from "./delivery-time-card";
+import { RoadNoticeCard } from "./road-notice-card";
 import { ScreenHeader, settingSwitchCls } from "./screen-header";
 
 export interface DeliveryTimesScreenProps {
@@ -68,6 +76,21 @@ export function DeliveryTimesScreen({ builder, onClose }: DeliveryTimesScreenPro
         [builder, locale],
     );
 
+    const editCommerce = (edit: (commerce: StoreCommerceConfig) => StoreCommerceConfig, name: string): void =>
+        builder.setConfig(
+            (prev) => ({ ...prev, commerce: edit(prev.commerce ?? {}) }),
+            tFormat(STRINGS.history.edit_named, locale, { name }),
+        );
+
+    const setDoorCheck = (on: boolean): void =>
+        builder.setConfig(
+            (prev) => ({
+                ...prev,
+                commerce: { ...prev.commerce, returns_policy: { ...prev.commerce?.returns_policy, inspect_before_paying: on } },
+            }),
+            tFormat(STRINGS.history.edit_named, locale, { name: tx(S.door_check, locale) }),
+        );
+
     const setWindow = (i: number, patch: Partial<DeliveryWindow>) =>
         update({ windows: windows.map((w, j) => (j === i ? { ...w, ...patch } : w)) });
     const toggleDay = (i: number, day: ContactWeekday) => {
@@ -91,14 +114,26 @@ export function DeliveryTimesScreen({ builder, onClose }: DeliveryTimesScreenPro
         <div data-testid="delivery-times-screen" className="flex h-full w-full flex-col bg-background">
             <ScreenHeader
                 setting="delivery_times"
-                subtitle={tx(S.intro, locale)}
+                subtitle={tx(S.subtitle, locale)}
                 onBack={onClose}
                 backTestId="delivery-times-close"
             />
 
             <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-5 *:max-w-3xl">
+                <DeliveryTimeCard
+                    commerce={builder.config.commerce}
+                    onChange={(edit) => editCommerce(edit, tx(S.promise_title, locale))}
+                />
+                <RoadNoticeCard
+                    commerce={builder.config.commerce}
+                    onChange={(road_notices) => editCommerce((c) => ({ ...c, road_notices }), tx(STRINGS.road_notice.title, locale))}
+                />
+
                 <label className={cn(cardCls, "flex items-center justify-between gap-3")}>
-                    <span className="text-left! text-sm font-medium text-foreground">{tx(S.enable, locale)}</span>
+                    <span className="min-w-0 text-left! text-sm font-medium text-foreground">
+                        {tx(S.enable, locale)}
+                        <span className="mt-0.5 block text-xs font-normal text-muted-foreground">{tx(S.intro, locale)}</span>
+                    </span>
                     <Switch
                         className={settingSwitchCls}
                         data-testid="delivery-times-enabled"
@@ -263,6 +298,19 @@ export function DeliveryTimesScreen({ builder, onClose }: DeliveryTimesScreenPro
                         </ul>
                     )}
                 </div>
+
+                <label className={cn(cardCls, "flex items-center justify-between gap-3")}>
+                    <span className="min-w-0 text-left! text-sm font-medium text-foreground">
+                        {tx(S.door_check, locale)}
+                        <span className="mt-0.5 block text-xs font-normal text-muted-foreground">{tx(S.door_check_hint, locale)}</span>
+                    </span>
+                    <Switch
+                        className={settingSwitchCls}
+                        data-testid="door-check-enabled"
+                        checked={builder.config.commerce?.returns_policy?.inspect_before_paying === true}
+                        onCheckedChange={setDoorCheck}
+                    />
+                </label>
 
                 {enabled && !live && (
                     <p role="status" data-testid="delivery-times-incomplete" className="text-xs text-amber-700">

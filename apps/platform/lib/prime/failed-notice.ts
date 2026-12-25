@@ -4,12 +4,14 @@
  * order goes back to the company without an answer before 8 pm. One message per
  * failure, only 10:00 to 20:00 Baghdad, only while nobody on the team has
  * handled the parcel, and only when the store switched it on
- * (app_settings `prime_failed_whatsapp`) with its WhatsApp bot on. The template is the store's own,
- * created and approved in Interakt.
+ * (app_settings `prime_failed_whatsapp`). On every plan: the shop's wallet pays
+ * each message (Ali, 2026-12-25). A shop whose plan has the WhatsApp bot also
+ * needs the bot's main switch on. The template is created and approved in Interakt.
  */
 import type { createSupabaseServiceClient } from "@/lib/supabase-server";
 import { env } from "@/lib/env";
 import { sendNamedTemplate } from "@/lib/interakt";
+import { shopHasFeature } from "@/lib/plan-gate";
 import { AUTO_SEND_SETTINGS_KEY, parseAutoSendSettings } from "@/lib/auto-send-settings";
 import { WHATSAPP_TEMPLATES } from "@scheniders/shared/whatsapp-templates";
 import { PRIME_RESENDABLE_STEPS } from "@/lib/prime/chip-state";
@@ -90,7 +92,9 @@ export async function sendPrimeFailedNotices(db: ServiceDb, tenantId: string, no
     const image = `https://${env.VERCEL_PROJECT_PRODUCTION_URL}${HEADER_IMAGE_PATH}`;
 
     // Its own switch, and the shop's main WhatsApp switch (the orders-page
-    // panel, Ali 12-07): with the bot off nothing goes out by itself.
+    // panel, Ali 12-07): with the bot off nothing goes out by itself. A shop
+    // whose plan has no bot cannot turn that main switch on, so for it the
+    // message's own switch is the only one.
     const { data: settings, error: settingError } = await db
         .from("app_settings")
         .select("key, value")
@@ -99,7 +103,11 @@ export async function sendPrimeFailedNotices(db: ServiceDb, tenantId: string, no
     if (settingError) throw new Error(settingError.message);
     const valueOf = (key: string) => settings?.find((row) => row.key === key)?.value;
     if (!primeFailedNoticeSetting(valueOf(PRIME_FAILED_NOTICE_KEY)).enabled) return outcome;
-    if (!parseAutoSendSettings(valueOf(AUTO_SEND_SETTINGS_KEY)).enabled) return outcome;
+    if (!parseAutoSendSettings(valueOf(AUTO_SEND_SETTINGS_KEY)).enabled) {
+        const bot = await shopHasFeature(db, tenantId, "whatsapp.auto");
+        if (!bot.ok) throw new Error(bot.error);
+        if (bot.allowed) return outcome;
+    }
 
     const { data, error } = await db
         .from("prime_shipments")

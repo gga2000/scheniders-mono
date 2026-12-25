@@ -13,7 +13,7 @@ export function OldCodes() {
     const codes = useStoreEditorCodes();
     if (!codes.data || codes.data.length === 0) return null;
     return (
-        <section className={cn(CARD, "flex flex-wrap items-center gap-x-6 gap-y-4 p-5")} data-testid="offer-codes-old">
+        <section className={cn(CARD, "flex flex-wrap items-center gap-x-6 gap-y-4 px-6 py-5")} data-testid="offer-codes-old">
             <div className="flex flex-col gap-1">
                 <h2 className="text-left text-sm font-black text-foreground">{t("offers.cd.old")}</h2>
                 <p className="text-left text-xs text-muted" dir="auto">

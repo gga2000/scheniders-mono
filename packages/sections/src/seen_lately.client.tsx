@@ -1,0 +1,49 @@
+"use client";
+
+// The browser half of `seen_lately`: the clear button. The products come
+// from the server as children.
+
+import { useState, type ReactNode } from "react";
+import { SEEN_COOKIE } from "@scheniders/shared";
+import type { LocaleCode } from "@scheniders/shared";
+import { Section } from "./helpers/primitives";
+import { ShelfHeading } from "./helpers/shelf-heading";
+
+export function SeenLatelyClient({
+  title,
+  clear,
+  clearLabel,
+  locale,
+  children,
+}: {
+  title: string;
+  clear: string;
+  clearLabel: string;
+  locale: LocaleCode;
+  children: ReactNode;
+}) {
+  const [cleared, setCleared] = useState(false);
+  if (cleared) return null;
+  return (
+    <Section density="dense">
+      <ShelfHeading
+        title={title}
+        locale={locale}
+        action={
+          <button
+            type="button"
+            aria-label={clearLabel}
+            onClick={() => {
+              document.cookie = `${SEEN_COOKIE}=; path=/; max-age=0; samesite=lax`;
+              setCleared(true);
+            }}
+            className="-my-2 min-h-11 shrink-0 px-2 font-bk-body text-sm font-bold text-bk-ink-soft underline underline-offset-4"
+          >
+            {clear}
+          </button>
+        }
+      />
+      {children}
+    </Section>
+  );
+}

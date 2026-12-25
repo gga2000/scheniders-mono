@@ -2,6 +2,7 @@
 // else. Photo, name, one fact, price, and the add button beside it.
 
 import type { LookCardProps, LookGrid } from "../../types";
+import { CardClip } from "../../../helpers/clip-mark";
 import { cardName } from "../../../helpers/product-name";
 import { readsRtl } from "../../../helpers/reading";
 import { StoreLink } from "../../../helpers/store-context";
@@ -14,6 +15,7 @@ function ShelfCard({ product, locale, priority, lowStockThreshold }: LookCardPro
     <article className={cn("flex flex-col", readsRtl(locale) ? "text-right [direction:rtl]" : "text-left")}>
       <StoreLink href={productHref(product)} aria-label={product.name} className={cn("group relative block aspect-square overflow-hidden rounded-[1.25rem] bg-bk-surface-alt lg:rounded-3xl", PHOTO_EDGE)}>
         <ProductPhoto product={product} priority={priority} sizes="(min-width:1024px) 300px, 50vw" className="transition-transform duration-500 group-hover:scale-[1.03] motion-reduce:transition-none" />
+        <CardClip product={product} locale={locale} />
       </StoreLink>
       <StoreLink href={productHref(product)} className="mt-3 flex flex-1 flex-col">
         <span className="font-semibold leading-snug text-pretty lg:text-lg">{cardName(product)}</span>

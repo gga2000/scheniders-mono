@@ -898,7 +898,7 @@ export function useStoreBuilderV2(
                 // BUG25: another editor published since we loaded — reject rather
                 // than clobber their work, and tell the UI to prompt a reload.
                 if (
-                    error.code === "40001" ||
+                    error.code === "PT409" ||
                     /config_conflict/i.test(error.message ?? "")
                 ) {
                     set_publish_conflict(true);

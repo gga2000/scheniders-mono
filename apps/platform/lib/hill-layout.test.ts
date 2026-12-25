@@ -42,4 +42,8 @@ describe("layoutHill", () => {
         expect(layoutHill([], 900, 400)).toMatchObject({ points: [], line: "", hill: "" });
         expect(layoutHill(days([7]), 900, 400).points).toHaveLength(1);
     });
+
+    it("puts each point in the middle of its place, with room for the points still to come", () => {
+        expect(layoutHill(days([5, 20, 4]), 700, 300, [], { places: 7 }).points.map((p) => p.x)).toEqual([50, 150, 250]);
+    });
 });

@@ -14,6 +14,7 @@ import { useCallback, useState } from "react";
 import { cn, resolveI18n, qtyLabel, perStepLabel } from "@scheniders/shared";
 import { ChapterHeading } from "../helpers/chapter-heading";
 import { PagePartsBlock, partsAt, withPartsAround } from "../helpers/page-parts-block";
+import { EARLY_FORM } from "../helpers/early-form";
 import { EXPRESS_VARIANTS_ID, useFormWatched } from "../helpers/express-order-store";
 import { formatPrice } from "../helpers/format";
 import { MaterialIcon } from "../helpers/primitives";
@@ -125,6 +126,7 @@ export function PdpExpress({ model: m }: { model: ExpressModel }) {
         <div className={cn("lg:sticky lg:top-24", rtl && "lg:col-start-2 lg:row-start-1")}>
           <HeroStage
             images={m.galleryImages}
+            product={product}
             alt={displayNameOf(product)}
             locale={locale}
             intervalMs={props.deck_rotate_ms ?? DEFAULT_DECK_ROTATE_MS}
@@ -201,6 +203,7 @@ export function PdpExpress({ model: m }: { model: ExpressModel }) {
         <form
           ref={m.formRef}
           id={DIRECT_ORDER_FORM_ID}
+          {...EARLY_FORM}
           suppressHydrationWarning // data-early-submit (helpers/early-form)
           noValidate
           onSubmit={(e) => {

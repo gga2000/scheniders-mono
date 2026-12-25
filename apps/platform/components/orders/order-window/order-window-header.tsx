@@ -30,7 +30,7 @@ const PRIORITIES = [
  */
 export function OrderWindowHeader({ m }: { m: OrderDetailsView }) {
     const dir = useTextDir();
-    const { onClose, onUpdate, order, setOrder, t, orderStatusLabel, isEditing, handleEdit, isEditingId, tempOrderId, idError, isCheckingId, showIdWarning, setShowIdWarning, idCountdown, isSavingId, startIdEdit, cancelIdEdit, handleIdChange, initiateIdSave, confirmIdSave, startOrderConv, activeTab, setActiveTab, handleDiscuss, getStatusBadgeStyle, pager } = m;
+    const { closeByButton, onUpdate, order, setOrder, t, orderStatusLabel, isEditing, handleEdit, isEditingId, tempOrderId, idError, isCheckingId, showIdWarning, setShowIdWarning, idCountdown, isSavingId, startIdEdit, cancelIdEdit, handleIdChange, initiateIdSave, confirmIdSave, startOrderConv, activeTab, setActiveTab, handleDiscuss, getStatusBadgeStyle, pager } = m;
 
     // One press saves the priority; the label moves at once and moves back if the save fails.
     const setPriority = async (priority: Order["priority"]) => {
@@ -171,7 +171,7 @@ export function OrderWindowHeader({ m }: { m: OrderDetailsView }) {
             )}
             <button
                 type="button"
-                onClick={onClose}
+                onClick={closeByButton}
                 className={cn(OW_ICON_BTN, "border-transparent bg-[var(--background)] hover:bg-[var(--card-border)]")}
                 title={t("orders.tip.close")}
                 aria-label={t("orders.tip.close")}

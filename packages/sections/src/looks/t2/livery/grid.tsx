@@ -3,13 +3,14 @@
 // two racing stripes running off the wide panels.
 
 import type { LookCardProps, LookGrid } from "../../types";
+import { CardClip } from "../../../helpers/clip-mark";
 import { formatPrice, formatPercent } from "../../../helpers/format";
 import { StoreLink } from "../../../helpers/store-context";
 import { readingTextClass } from "../../../helpers/reading";
 import { cn } from "../../../helpers/utils";
 import { AddButton } from "../add.lazy";
 import { cardFacts, flow, t2String, toAddItem, WIDE_BOX } from "../kit";
-import { isCutOut, Pic } from "../pic";
+import { isCutOut, PhotoLink, Pic } from "../pic";
 import { PricePlate } from "./plate";
 import { Paint } from "../paint";
 import { LIVERY_PARTS } from "./css";
@@ -42,6 +43,8 @@ function LiveryCard({ product, locale, index, priority, lowStockThreshold }: Loo
           sizes={wide ? "(max-width:1024px) 90vw, 45vw" : "(max-width:1024px) 45vw, 22vw"}
           className={cn("transition-transform duration-500 motion-reduce:transition-none", own ? "group-hover:scale-105" : "group-hover:-translate-x-2", index > 1 && !own && "lv-pass", f.soldOut && "opacity-40 grayscale")}
         />
+        <CardClip product={product} locale={locale} />
+        <PhotoLink href={f.href} />
       </div>
       {!wide && add && <span className="absolute start-2.5 top-2.5 z-10">{add}</span>}
       <div className={cn("relative mt-auto p-4 pt-0", wide && "p-5 pt-0 lg:p-10 lg:pt-0")}>
