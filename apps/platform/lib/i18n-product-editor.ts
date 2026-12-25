@@ -119,6 +119,7 @@ export const ar: Record<string, string> = {
     "productEditor.stock.outHint": "الزبون يشوفه خلصان وما يكدر يطلبه",
 
     "productEditor.parts.title": "صفحة المنتج بالمتجر",
+    "productEditor.parts.arrange": "رتّب الصفحة بمحرر المتجر",
     "productEditor.parts.description": "الوصف",
     "productEditor.parts.cards": "بطاقات الملاحظات",
     "productEditor.parts.specs": "المواصفات",

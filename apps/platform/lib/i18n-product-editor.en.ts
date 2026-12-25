@@ -117,6 +117,7 @@ export const en: Record<string, string> = {
 
     // Store page parts.
     "productEditor.parts.title": "Product page in the store",
+    "productEditor.parts.arrange": "Arrange the page in the store editor",
     "productEditor.parts.description": "Description",
     "productEditor.parts.cards": "Note cards",
     "productEditor.parts.specs": "Specs",

@@ -48,6 +48,7 @@ export const ICON_NAMES = [
   "error",
   "expand_less",
   "expand_more",
+  "fact_check",
   "favorite",
   "filter",
   "forum",

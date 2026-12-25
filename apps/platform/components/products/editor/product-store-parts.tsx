@@ -25,6 +25,7 @@ import { VariantChangesDialog } from "./variant-changes-dialog";
 import { CustomPartFields, customPartMeta, customPartPreview, isEmptyValue } from "./custom-part-fields";
 import { PartMenu } from "./part-menu";
 import { SizeFields } from "./size-fields";
+import { StorePageLink } from "./store-page-link";
 import type { SpecChanges } from "./use-spec-changes";
 
 const loadTextEditor = () => import("./rich-text-editor").then((m) => m.RichTextEditor);
@@ -59,6 +60,10 @@ interface ProductStorePartsProps {
     changed?: ReadonlySet<string>;
     /** The shop's look draws its products to scale: the size gets a part of its own, beside the specs. */
     asksSize?: boolean;
+    /** Shoppers can open this product's page: its card leads to the store editor, where the page's look is set. */
+    hasStorePage?: boolean;
+    /** Something on the page waits for «احفظ». */
+    unsaved?: boolean;
 }
 
 /**
@@ -72,7 +77,7 @@ interface ProductStorePartsProps {
  * gets the parts for its category. Each tile's ⋯ changes the list, and
  * «ضيف جزء» adds to it, from here.
  */
-export function ProductStoreParts({ editor, productId, specs, rows, readOnly, changed, asksSize = false }: ProductStorePartsProps) {
+export function ProductStoreParts({ editor, productId, specs, rows, readOnly, changed, asksSize = false, hasStorePage = false, unsaved = false }: ProductStorePartsProps) {
     const { t, language } = useLanguage();
     const textDir = useTextDir();
     const { formData: f, updateField } = editor;
@@ -384,7 +389,10 @@ export function ProductStoreParts({ editor, productId, specs, rows, readOnly, ch
     return (
         <section aria-labelledby="store-parts-title" className={cn(editorCard, "@container")}>
             <div id="store-parts-title">
-                <CardTitle title={t("productEditor.parts.title")} />
+                <CardTitle
+                    title={t("productEditor.parts.title")}
+                    aside={productId && hasStorePage && !readOnly ? <StorePageLink productId={productId} unsaved={unsaved} /> : undefined}
+                />
             </div>
             {/* Tiles sit two to a row and never move. An open part's fields take the full row right under
                 its tile's row: written row by row (two tiles, then the open fields), so Tab reads them in the
