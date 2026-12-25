@@ -6153,6 +6153,7 @@ export const en: Record<string, string> = {
     "billing.tx.whatsappOrder": "WhatsApp message, order #{id}",
     "billing.tx.whatsappConfirm": "WhatsApp confirmation, order #{id}",
     "billing.tx.whatsappOffer": "WhatsApp offer or reminder, order #{id}",
+    "billing.tx.photoEdit": "Professional product photo",
     "settings.title": "Settings",
     "settings.subtitle": "System Configuration",
     "settings.general": "General",

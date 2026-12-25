@@ -1,0 +1,82 @@
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { createTypedSupabaseServiceClient } from "@/lib/supabase-server";
+import { PHOTO_EDIT_REFUSALS, photoEditRow, type photoEditRefused, type PhotoEditAction, type PhotoEditOffer, type PhotoEditRefusal, type StartPhotoEdit } from "../edits";
+
+/**
+ * The tries, in the table product_photo_edits. The database holds every rule
+ * (the limits, the wallet, which photo is on the product) and decides each
+ * step in one go; this file asks it and checks the shape of what it says.
+ */
+
+const refused = z.object({ ok: z.literal(false), why: z.enum(PHOTO_EDIT_REFUSALS) });
+const allowance = z.object({ free_left: z.number().int(), fee_iqd: z.number().int(), tries_each: z.number().int() });
+const started = z.union([
+    z.object({ ok: z.literal(true), run: z.literal(true), source_url: z.string() }),
+    z.object({ ok: z.literal(true), run: z.literal(false), status: photoEditRow.shape.status }),
+    refused,
+]);
+const finished = z.object({ ok: z.boolean() });
+const kept = z.union([z.object({ ok: z.literal(true), fee_iqd: z.number().int(), free_left: z.number().int(), drop: z.array(z.string()) }), refused]);
+const dismissed = z.object({ ok: z.literal(true), drop: z.array(z.string()) });
+const restored = z.union([z.object({ ok: z.literal(true) }), refused]);
+
+function read<T>(shape: z.ZodType<T>, { data, error }: { data: unknown; error: { message: string } | null }): T {
+    if (error) throw new Error(`product photo edits: ${error.message}`);
+    return shape.parse(data);
+}
+
+/** What the shop may still have made this month. */
+export async function photoAllowance(tenantId: string): Promise<Omit<PhotoEditOffer, "on">> {
+    const left = read(allowance, await createTypedSupabaseServiceClient().rpc("photo_edit_allowance", { p_tenant: tenantId }));
+    return { freeLeft: left.free_left, feeIqd: left.fee_iqd, triesEach: left.tries_each };
+}
+
+/** Opens a try. `run` is true once for each id, for the call that has to make the photo. */
+export async function startTry(shop: { tenantId: string; userId: string }, edit: StartPhotoEdit): Promise<z.infer<typeof started>> {
+    return read(started, await createTypedSupabaseServiceClient().rpc("start_photo_edit", {
+        p_tenant: shop.tenantId,
+        p_user: shop.userId,
+        p_id: edit.id,
+        p_product: edit.productId,
+        p_photo: edit.photoUrl,
+        p_background: edit.background,
+    }));
+}
+
+/** Writes down how a try ended. False when it does not wait for an answer any more. */
+export async function finishTry(id: string, outcome: { photo: string } | { failure: "refused" | "error" }): Promise<boolean> {
+    return read(finished, await createTypedSupabaseServiceClient().rpc("finish_photo_edit", {
+        p_id: id,
+        p_result: "photo" in outcome ? outcome.photo : null,
+        p_failure: "failure" in outcome ? outcome.failure : null,
+    })).ok;
+}
+
+export type Decision =
+    /** `answer` is for the phone, `drop` the files nobody needs any more. */
+    | { ok: true; answer: { feeIqd: number; freeLeft: number } | Record<string, never>; drop: string[] }
+    | { ok: false; why: PhotoEditRefusal };
+
+/** What the merchant chose for a new photo. Sent twice, it counts once. */
+export async function decideTry(tenantId: string, id: string, action: PhotoEditAction): Promise<Decision> {
+    const db = createTypedSupabaseServiceClient();
+    const one = { p_tenant: tenantId, p_id: id };
+    switch (action) {
+        case "keep": {
+            const said = read(kept, await db.rpc("keep_photo_edit", one));
+            return said.ok ? { ok: true, answer: { feeIqd: said.fee_iqd, freeLeft: said.free_left }, drop: said.drop } : said;
+        }
+        case "dismiss":
+            return { ok: true, answer: {}, drop: read(dismissed, await db.rpc("dismiss_photo_edit", one)).drop };
+        case "restore": {
+            const said = read(restored, await db.rpc("restore_photo_edit", one));
+            return said.ok ? { ok: true, answer: {}, drop: [] } : said;
+        }
+    }
+}
+
+/** The no of the photo routes. The phone has its own words for each code. */
+export function photoRefusal(code: PhotoEditRefusal): NextResponse<z.infer<typeof photoEditRefused>> {
+    return NextResponse.json({ error: `Photo edit refused: ${code}`, code }, { status: 409 });
+}
