@@ -17,13 +17,16 @@
 import { IRAQ_GOVERNORATES } from "@scheniders/shared";
 import { resolveGovernorate } from "@scheniders/shared/governorates";
 
-export interface CustomerMemory {
+export interface CustomerDetails {
   customer_name: string;
   phone: string;
   alt_phone?: string;
   governorate_code: string;
   /** The whole address as the shopper wrote it. */
   address_details: string;
+}
+
+export interface CustomerMemory extends CustomerDetails {
   /** Epoch ms of the order that wrote this record. */
   saved_at: number;
 }
@@ -89,7 +92,7 @@ export function readCustomerMemory(
 /** Remember the details of an order this browser just placed. */
 export function writeCustomerMemory(
   tenantId: string,
-  memory: Omit<CustomerMemory, "saved_at">,
+  memory: CustomerDetails,
   now: number = Date.now(),
 ): void {
   try {
@@ -119,7 +122,7 @@ export function clearCustomerMemory(tenantId: string): void {
  */
 export function prefillFromMemory<T extends Record<string, unknown>>(
   form: T,
-  memory: Partial<CustomerMemory>,
+  memory: Partial<CustomerDetails>,
 ): { next: T; filled: boolean } {
   const next: Record<string, unknown> = { ...form };
   let filled = false;

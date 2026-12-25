@@ -18,6 +18,7 @@ vi.mock("@/lib/price-tests", async (importOriginal) => ({
 }));
 
 import { GET, POST } from "@/app/api/group-basket/route";
+import { CatalogLookupError } from "./catalog-lookup";
 import { groupMember, memberBasket, orderGroupBasket, readGroupBasket, viewGroupBasket, type GroupOrder } from "./group-basket";
 
 const OTHER_SHOP = "22222222-2222-4222-8222-222222222222";
@@ -262,7 +263,7 @@ describe("what is in it", () => {
     const ali = phone();
     await ali.start("علي", [line(A)]);
     M.client = createFakeSupabase(shop.tables, { failingTables: ["products"] }).client;
-    await expect(ali.sees()).rejects.toThrow("products read failed");
+    await expect(ali.sees()).rejects.toThrow(CatalogLookupError);
   });
 });
 

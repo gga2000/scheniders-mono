@@ -38,7 +38,7 @@ export async function POST(req: Request): Promise<NextResponse> {
       rememberOrdered(res, body.data.governorate_code);
       // The link can be passed on: a name or a number the team typed stays
       // hidden on the order's page too.
-      await grantOrderPage(res, { tenantId: body.data.tenant_id, orderId: id, level: answer.wroteItAll ? "full" : "view" });
+      await grantOrderPage(res, { tenantId: body.data.tenant_id, orderId: id, level: answer.wroteItAll ? "full" : "view", placed: true });
       return res;
     }
     case "repeat":

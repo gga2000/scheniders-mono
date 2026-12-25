@@ -15,16 +15,14 @@ import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { cache } from "react";
 import { cookies } from "next/headers";
 import { z } from "zod";
-import { cartLineKey, checkBoxLine, giftWrapPrice, governorateLabel, priceOrderLines, type GovernorateCode } from "@scheniders/shared";
+import { cartLineKey, governorateLabel, type GovernorateCode } from "@scheniders/shared";
 import { basketCodeSchema, makeBasketCode } from "@scheniders/shared/basket-link";
 import { GROUP_BASKET_PEOPLE, type GroupLine, type GroupState, type GroupSummary } from "@scheniders/shared/group-basket";
 import { groupMark, groupOrderKey, groupPartSchema, mergeParts, shareOut } from "@scheniders/shared/group-parts";
 import { submitCheckout, type SubmitCheckoutResult } from "@/app/actions/checkout";
 import { createSupabaseServiceClient } from "@/lib/supabase/server";
-import { readBoxPieces } from "./box-pieces";
-import { catalogueUnitPrice } from "./catalogue-line";
-import { readShopperCatalogue } from "./shopper-catalogue";
-import { storefrontAvailable } from "./storefront-stock";
+import { linePrices } from "./line-prices";
+import { linesToday } from "./lines-today";
 import type { Tenant } from "./types";
 
 type Svc = ReturnType<typeof createSupabaseServiceClient>;
@@ -229,56 +227,18 @@ export async function viewGroupBasket(tenant: Pick<Tenant, "id" | "store_config_
   const svc = createSupabaseServiceClient();
   const parts = basket.people.map((p) => p.part);
   const merged = mergeParts(parts);
-  const [catalogue, boxes, order] = await Promise.all([
-    readShopperCatalogue(svc, tenant.id, merged, new Date()),
-    readBoxPieces(svc, tenant.id, merged.flatMap((line) => line.box_pieces ?? [])),
-    basket.orderId ? readOrder(svc, tenant.id, basket.orderId) : null,
-  ]);
-  // A product that could not be read must not look sold out.
-  if (!catalogue || !boxes.rows) throw new Error("Group basket products read failed");
-  const { products, variants, soldByVariant, tiers } = catalogue;
-  const boxPieces = boxes.rows;
-  const wrapPrice = giftWrapPrice(tenant.store_config_v2?.commerce?.gift_wrap);
-
-  const now = merged.map((line) => {
-    const product = products.get(line.product_id);
-    const base = catalogueUnitPrice(line, product, variants, soldByVariant);
-    if (!product || base === null || storefrontAvailable(product) <= 0) return { taken: 0, base: 0 };
-    const isBox = typeof product.box_slots === "number" || line.box_pieces !== undefined;
-    if (isBox && checkBoxLine(product, line.box_pieces ?? [], boxPieces)) return { taken: 0, base };
-    return { taken: Math.min(line.quantity, 100, product.storefront_stock ?? 100), base };
-  });
-  const goods = priceOrderLines(
-    merged.map((line, i) => ({
-      productId: line.product_id,
-      basePrice: now[i].base,
-      quantity: now[i].taken,
-      shownPrice: now[i].base,
-      tiers: tiers.get(line.product_id),
-    })),
-    null,
-  );
-  const wrapOf = (line: GroupLine) => (line.gift_wrap && !line.box_pieces ? (wrapPrice ?? 0) : 0);
+  const [today, order] = await Promise.all([linesToday(svc, tenant, merged), basket.orderId ? readOrder(svc, tenant.id, basket.orderId) : null]);
   const placed = merged.map((line) => order?.lines.get(orderLineId(line)));
-  const taken = merged.map((_, i) => (order ? (placed[i]?.quantity ?? 0) : now[i].taken));
-  const prices = merged.map((line, i) => (order ? (placed[i]?.price ?? 0) : goods[i] + wrapOf(line)));
-
-  const looks = merged.map((line) => {
-    const product = products.get(line.product_id);
-    const variant = line.variant_id ? variants.get(line.variant_id) : undefined;
-    return {
-      title: product?.display_name?.trim() || product?.name || "",
-      variant: variant?.name?.trim() || null,
-      image: variant?.image_url || product?.image_url || null,
-      unit: product?.sell_unit ?? null,
-      unit_step: product?.unit_step ?? null,
-    };
-  });
+  const taken = merged.map((line, i) => (order ? (placed[i]?.quantity ?? 0) : Math.min(line.quantity, today[i].most)));
+  const prices = order ? placed.map((line) => line?.price ?? 0) : linePrices(today, taken);
   const shares = shareOut(parts, merged, taken);
   const me = personOf(basket, member);
   const people = basket.people.map((person, n): GroupPerson => {
     // A product the shop deleted has no name to show.
-    const pieces = shares[n].filter(({ at }) => looks[at].title !== "").map(({ at, asked, quantity }) => ({ ...looks[at], asked, quantity, price: prices[at] }));
+    const pieces = shares[n].filter(({ at }) => today[at].title !== "").map(({ at, asked, quantity }) => {
+      const { title, variant, image, unit, unit_step } = today[at];
+      return { title, variant, image, unit, unit_step, asked, quantity, price: prices[at] };
+    });
     return { name: person.name, me: person === me, pieces, sum: pieces.reduce((sum, p) => sum + p.price * p.quantity, 0) };
   });
   const left = merged.flatMap((line, i) => (taken[i] > 0 ? [{ line, i }] : []));
@@ -287,14 +247,14 @@ export async function viewGroupBasket(tenant: Pick<Tenant, "id" | "store_config_
     items: left.map(({ line, i }) => ({
       product_id: line.product_id,
       variant_id: line.variant_id,
-      name: looks[i].title,
-      variant_name: looks[i].variant,
+      name: today[i].title,
+      variant_name: today[i].variant,
       price: prices[i],
       quantity: taken[i],
       ...(line.box_pieces ? { box_pieces: line.box_pieces } : {}),
-      ...(line.gift_wrap ? { gift_wrap: true as const, gift_wrap_price: wrapOf(line) } : {}),
+      ...(line.gift_wrap ? { gift_wrap: true as const, gift_wrap_price: today[i].wrap } : {}),
     })),
-    photos: [...new Map(left.map(({ line, i }) => [line.product_id, { id: line.product_id, image: looks[i].image }])).values()],
+    photos: [...new Map(left.map(({ line, i }) => [line.product_id, { id: line.product_id, image: today[i].image }])).values()],
     mark: groupMark(merged, taken, prices),
     order: order && {
       total: order.total,

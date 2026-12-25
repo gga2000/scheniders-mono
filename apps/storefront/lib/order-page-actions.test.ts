@@ -20,7 +20,7 @@ const SMALL = "44444444-4444-4444-8444-444444444441";
 const LARGE = "44444444-4444-4444-8444-444444444442";
 const OFF = "44444444-4444-4444-8444-444444444443";
 const NOW = Date.UTC(2026, 11, 24, 9);
-const grant = (level: "full" | "view" = "full", tenantId = TENANT) => ({ tenantId, orderId: ORDER, level, exp: NOW + 1000 });
+const grant = (level: "full" | "view" = "full", tenantId = TENANT) => ({ tenantId, orderId: ORDER, level, placed: false, exp: NOW + 1000 });
 
 const product = (over: Row = {}): Row => ({
   id: SHIRT, tenant_id: TENANT, name: "Shirt", display_name: "قميص", short_name: null, image_url: null, tag_color: null,

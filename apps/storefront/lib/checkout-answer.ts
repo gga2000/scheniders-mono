@@ -43,9 +43,10 @@ export async function checkoutAnswer(
     const res = NextResponse.json(result, { status: 200 });
     rememberOrdered(res, governorate);
     // This browser placed the order, so it may open the order's private
-    // page. The soft duplicate guard's answer names no order (it only knows
-    // the phone matched) and so opens nothing.
-    if (result.orderId) await grantOrderPage(res, { tenantId, orderId: result.orderId, level: "full" });
+    // page and is offered the same order again. The soft duplicate guard's
+    // answer names no order (it only knows the phone matched) and so opens
+    // nothing.
+    if (result.orderId) await grantOrderPage(res, { tenantId, orderId: result.orderId, level: "full", placed: true });
     return res;
   }
   if (result.retryAfterSeconds !== undefined) {
