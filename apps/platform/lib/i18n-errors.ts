@@ -75,6 +75,7 @@ export const ar: Record<string, string> = {
     "errorText.partTitle": "ما كدرنا نفتح هذا الجزء",
     "errorText.adsSync": "ما كدرنا نجيب أرقام الإعلانات",
     "errorText.reasonSave": "ما كدرنا نحفظ الأسباب. جرّب مرة ثانية.",
+    "errorText.filterDelete": "ما كدرنا نحذف هذا الفلتر، ورجع لمكانه. جرّب مرة ثانية.",
     "chatFail.rename": "ما كدرنا نغيّر الاسم",
     "chatFail.addMembers": "ما كدرنا نضيف الأعضاء",
     "chatFail.removeMember": "ما كدرنا نشيل هذا العضو",

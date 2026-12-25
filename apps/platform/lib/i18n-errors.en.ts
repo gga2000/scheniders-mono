@@ -72,6 +72,7 @@ export const en: Record<string, string> = {
     "errorText.partTitle": "Couldn't open this part",
     "errorText.adsSync": "Couldn't get the ad numbers",
     "errorText.reasonSave": "Couldn't save the reasons. Try again.",
+    "errorText.filterDelete": "Could not delete this filter, so it is back in its place. Try again.",
     "chatFail.rename": "Couldn't change the name",
     "chatFail.addMembers": "Couldn't add the members",
     "chatFail.removeMember": "Couldn't remove this member",
