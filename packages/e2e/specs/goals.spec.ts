@@ -96,8 +96,16 @@ test("the first order ever and the day's goal are each celebrated once, by real 
     await setGoal(shop, 3);
     await haveOrder(shop, perfume, { status: "new" });
     await page.goto("/orders");
-    await expect(page.getByTestId("win-goal")).toBeVisible();
-    await page.getByTestId("win-goal").getByRole("button", { name: "سدّ" }).click();
+    const card = page.getByTestId("win-goal");
+    await expect(card).toBeVisible();
+    // Ticking orders brings their bar to the bottom of the page: the card rises above it.
+    await page.getByTitle("تحديد الكل").click();
+    const bar = page.getByRole("toolbar", { name: "3 محدد" });
+    await expect.poll(async () => {
+        const [above, below] = [await card.boundingBox(), await bar.boundingBox()];
+        return above && below ? below.y - (above.y + above.height) : null;
+    }).toBeGreaterThan(0);
+    await card.getByRole("button", { name: "سدّ" }).click();
     await home(page);
     await expect(page.getByTestId("goal-band")).toContainText("وصلت هدف اليوم");
     await noWin(page);
