@@ -3,15 +3,19 @@ import { PDP, photoToEdge } from "../shell/product-page.styles";
 import { titleSize } from "../shell/title-size";
 
 // The header floats over whatever comes first, so the page's ground shows
-// around it. On a product's page its photo fills the top of the screen; the
-// forms sit on pale round panels.
+// around it: `--t4m-over` is its height, and how far the opening, a list's
+// band of colour and a product's photo lie under it. What the shop shows above
+// the header (the order bar, a road notice) keeps its place. The forms sit on
+// pale round panels.
 const S = "[data-store-root]:has(.t4m-head)";
 
 // A page that lists products opens with a band of colour that runs up behind
 // the header, so it starts where the home page's rooms left off.
 const LIST = `${S} [data-section-type=product_grid]:has([data-catalog-grid])`;
+const FIRST_LIST = `${S}>main>div:first-of-type>[data-section-type=product_grid]:has(.t4m-heading)`;
 const LIST_CSS = `
-${LIST}{overflow-x:clip}
+${LIST}{overflow:clip}
+${FIRST_LIST}{margin-top:calc(var(--t4m-over)*-1);padding-top:var(--t4m-over)}
 ${LIST} .t4m-heading{--tone:var(--bk-accent);color:var(--bk-words-on-accent);position:relative;isolation:isolate;margin-bottom:1.75rem;padding:1rem 0 1.75rem}
 ${LIST} .t4m-heading[data-text=light]{color:color-mix(in srgb,var(--bk-light) 40%,white)}
 ${LIST} .t4m-heading[data-text=dark]{color:var(--bk-dark)}
@@ -57,7 +61,9 @@ ${S} [data-section-type=checkout_form] fieldset>div{background:none;border:2px s
 `;
 
 export const SELLA_SKIN_CSS = `
-${S}{--t4-head:900;--t4-marked:1.35;--t4-corner:1.35rem;--bk-radius-input:1.55rem!important;--bk-radius-card:1.9rem!important}
+${S}{--t4m-over:calc(4.2rem + env(safe-area-inset-top,0px));--t4-head:900;--t4-marked:1.35;--t4-corner:1.35rem;--bk-radius-input:1.55rem!important;--bk-radius-card:1.9rem!important}
+@media (min-width:900px){${S}{--t4m-over:5.25rem}}
+${S}>main>div:first-of-type .t4bl{--over:var(--t4m-over)}
 ${S} [data-section-type=site_header]{background:none!important}
 ${S} .bento-card,${S} main button{box-shadow:none!important}
 ${S} [data-lazy]:has(>[data-section-type=dish_basket]){content-visibility:visible!important}
@@ -72,10 +78,10 @@ ${S} [data-section-type=pdp_info_block] bdi{font-family:var(--bk-font-display);f
 ${S} [data-section-type=pdp_add_to_cart] button{border-color:transparent!important}
 ${S} [data-section-type=pdp_add_to_cart] section>div>div>div>div{border:0!important;box-shadow:none!important}
 ${S} .p-label{font-size:13.2px;letter-spacing:0}
-@media (max-width:1023px){${S}:has([data-section-type=pdp_info_block]) :is(div:has(>[data-section-type=pdp_gallery] .bento-card)){margin-top:-4.2rem}${S} [data-section-type=pdp_gallery] [data-name-letter]{top:3.5rem}}
+@media (max-width:1023px){${S}:has([data-section-type=pdp_info_block]) :is(div:has(>[data-section-type=pdp_gallery] .bento-card)){margin-top:calc(var(--t4m-over)*-1)}${S} [data-section-type=pdp_gallery] [data-name-letter]{top:3.5rem}}
 @media (min-width:1024px){
 ${photoToEdge(S)}
-${S}${PDP}>main>div:has(>[data-section-type=pdp_gallery]){margin-top:-5.25rem}
+${S}${PDP}>main>div:has(>[data-section-type=pdp_gallery]){margin-top:calc(var(--t4m-over)*-1)}
 ${S} [data-section-type=pdp_gallery] .bento-card{border-radius:0!important;max-width:none!important;aspect-ratio:auto!important;height:min(100svh,60rem)}
 ${S}${PDP}>main>div:has(>[data-section-type=pdp_info_block]){padding-top:clamp(3rem,13svh,8rem)}
 ${S} [data-section-type=pdp_info_block] h1{--t4-name:4rem;line-height:1.15}

@@ -1,7 +1,7 @@
 import { ORDER_SHEET, RTL } from "../shell/base.styles";
 import { QUESTION_FORM } from "../shell/finding.styles";
 import { PDP, photoToEdge } from "../shell/product-page.styles";
-import { INK, SHEET } from "./tones";
+import { INK, SHEET, SKY } from "./tones";
 
 // The page is the blue; whatever is filled in or added up lies on it as a
 // white sheet. A product's photo runs edge to edge on its own colour.
@@ -73,6 +73,7 @@ ${S} [data-section-type=trust_strip] li [aria-hidden]{font-size:1.5rem;color:var
 export const DAFTAR_SKIN_CSS = `
 ${S}{--t4-head:900;--t4-corner:.9rem;--t4n-blue:var(--bk-surface);--t4n-gold:var(--bk-primary);--t4n-on-gold:var(--bk-on-primary)}
 ${S} .bento-card,${S} main button{box-shadow:none!important}
+${S}:has(>main>div:first-of-type .t4bw) .t4n-head{background:${SKY}}
 ${LIST_CSS}${CART_CSS}${S} [data-brand-story=plain]>div:has(>img){border-radius:1.5rem!important}
 ${S} [data-section-type=pdp_gallery] section{padding:0}
 ${S} [data-section-type=pdp_gallery] .bento-card{border:0!important;border-radius:0!important;background:none!important;aspect-ratio:4/5!important}

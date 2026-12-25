@@ -7,6 +7,8 @@
 export const INK = "color-mix(in srgb,var(--bk-dark) 41%,black)";
 /** The blue at night: the menu, the footer. */
 export const NIGHT = "color-mix(in srgb,var(--bk-dark) 60%,black)";
+/** The top of the opening's sky, and the header over it. */
+export const SKY = "color-mix(in srgb,var(--bk-surface) 88%,black)";
 /** The gold on the night, never darker than it shows there. */
 export const GLOW = "oklch(from var(--bk-primary) max(l,.82) c h)";
 /** The white of a page, with a little of the shop's blue in it. */

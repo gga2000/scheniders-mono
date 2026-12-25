@@ -2,9 +2,10 @@ import { LONE_CHILD } from "../shell/base.styles";
 import { titleSize } from "../shell/title-size";
 import { sellaAcross } from "./card.styles";
 
-// On a phone a room's photo fades into the room's own colour at its foot, so
-// the colour is one piece. On a computer one wide photo is the whole room:
-// its goods on the far side, the name and the products on its empty wall,
+// Each room slides up over the one before it, or simply follows it where motion
+// is off. On a phone a room's photo fades into the room's own colour at its
+// foot, so the colour is one piece. On a computer one wide photo is the whole
+// room: its goods on the far side, the name and the products on its empty wall,
 // which gets a shade deeper where small light words lie on it. A room with no
 // wide photo fades the tall one in from its lit side. A plain wall with only a
 // product or two has them large beside its name, or most of a wide screen
@@ -30,7 +31,9 @@ export const AISLES_CSS = `
 .t4ai-plain .t4ai-name{position:static;padding-bottom:1.25rem}
 .t4ai-plain .t4ai-row>*{flex-basis:62vw;max-width:17rem}
 @media (max-width:899.98px){${LONE}>*{flex:1 1 auto;max-width:none}${sellaAcross(LONE)}}
-@media (min-height:38rem){.t4ai-room{position:sticky;top:0;min-height:100svh}.t4ai-plain{justify-content:center}}
+@media (min-height:38rem){.t4ai-room{min-height:100svh}.t4ai-plain{justify-content:center}}
+@media (min-height:38rem) and (prefers-reduced-motion:no-preference){.t4ai-room{position:sticky;top:0}}
+[data-bk-motion=reduce] .t4ai-room{position:relative}
 @media (min-width:900px){
 .t4ai-room{display:grid;grid-template-columns:1fr 1fr;align-items:center;padding:0;min-height:min(100svh,56rem);border-radius:3rem 3rem 0 0;margin-top:-3rem}
 .t4ai-photo{position:absolute;inset-block:0;inset-inline-end:0;width:58%;-webkit-mask:linear-gradient(90deg,transparent 4%,#000 38%);mask:linear-gradient(90deg,transparent 4%,#000 38%)}

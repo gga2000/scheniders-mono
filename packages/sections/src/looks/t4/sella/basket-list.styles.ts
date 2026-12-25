@@ -5,8 +5,9 @@ import { titleSize } from "../shell/title-size";
 // darken the ground of the suggestions under it. On a short phone the photo hangs a
 // little lower, so the fruit stays under the words; from a small tablet on,
 // and on a phone held sideways, the wide photo and centred words take over.
+// `--over` is how far it lies under a header that floats (the skin sets it).
 export const BASKET_LIST_CSS = `
-.t4bl{--on:var(--bk-words-on-accent);--on-small:var(--on);position:relative;isolation:isolate;display:flex;flex-direction:column;min-height:min(100svh,54rem);margin-top:-4.75rem;padding:6.5rem 1.25rem 46vw;background:var(--bk-accent);color:var(--on)}
+.t4bl{--over:0rem;--on:var(--bk-words-on-accent);--on-small:var(--on);position:relative;isolation:isolate;display:flex;flex-direction:column;min-height:calc(min(100svh,54rem) - 4.75rem + var(--over));margin-top:calc(var(--over)*-1);padding:calc(1.75rem + var(--over)) 1.25rem 46vw;background:var(--bk-accent);color:var(--on)}
 .t4bl:has(>.t4bl-photo){--on:color-mix(in srgb,var(--bk-dark) 80%,black);--on-small:color-mix(in srgb,var(--bk-dark) 50%,black)}
 .t4bl-photo{position:absolute;inset:0 0 calc(-1*clamp(0px,(46rem - 100svh)/1.7,4.5rem));z-index:-1}
 .t4bl-photo img{object-position:50% 100%}
@@ -43,7 +44,7 @@ export const BASKET_LIST_CSS = `
 .t4bl-tries{justify-content:center}
 }
 @media (min-width:900px){
-.t4bl{min-height:min(100svh,60rem);margin-top:-6rem;padding:min(19svh,12rem) 2rem 32vw}
+.t4bl{min-height:calc(min(100svh,60rem) - 6rem + var(--over));padding:calc(clamp(6.5rem,19svh,12rem) - 6rem + var(--over)) 2rem 32vw}
 .t4bl h1{font-size:${titleSize("clamp(5.5rem,9.4vw,10.5rem)", "90vw", 2)}}
 }
 @media (prefers-reduced-motion:reduce){.t4bl-line{animation:none}}

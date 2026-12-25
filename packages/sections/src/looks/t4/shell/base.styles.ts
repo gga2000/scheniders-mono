@@ -12,6 +12,7 @@ export const LONE_CHILD = ":not(:has(>:nth-child(2)))";
 export const ORDER = ">main>[data-order-page]";
 export const ORDER_SHEET = `${ORDER}~dialog`;
 const CART_LINE = "[data-section-type=cart_line_items] li>div:has(>div>[data-cart-line-name])";
+const TOP_LINE = "[data-section-type=announcement_bar]>div";
 /** Whatever is filled with the shop's green: the WhatsApp button. The server
  *  writes an inline style without the space. */
 const ON_GREEN = ':is([style*="background-color:var(--bk-success"],[style*="background-color: var(--bk-success"])';
@@ -44,10 +45,9 @@ const ON_GREEN = ':is([style*="background-color:var(--bk-success"],[style*="back
 // mark under a Kurdish ڕ stays clear of the line below it.
 // The green of these looks is deep, and the shop's dark ink can't be read on
 // it, so a label there takes the ink only while it reads.
-// Whatever the store says above the header (an order on its way, a late road,
-// a code that is on, the shop's own bar) stays above a colour that a page
-// runs up behind the header. The page's hidden mark up there says nothing: it
-// keeps lying over the page, taking no row of it.
+// The shop's own moving line over the header fills any screen, so it runs with
+// no gap. An Arabic one begins at the right and moves that way, so its words
+// come in in the order they are read.
 // The order buttons' words may take two lines on a small phone: the marks over
 // and under Arabic letters need the room between them.
 // A list with nothing to narrow it by has no row with only "All" in it.
@@ -62,7 +62,14 @@ ${T4_ROOT}{--t4-side:left;--bk-letter-weight:var(--t4-head,800);text-align:var(-
 ${T4_ROOT}${RTL}{--t4-side:right}
 ${T4_ROOT}${RTL} ${LIST_TITLE}{direction:rtl}
 ${T4_ROOT} .schn-section.reveal-init{opacity:1;transform:none;will-change:auto}
-${T4_ROOT}>:not([aria-hidden]):has(~[data-section-type=site_header]){position:relative;z-index:1}
+${T4_ROOT} ${TOP_LINE}{border:0!important;padding-block:.5rem}
+${T4_ROOT} ${TOP_LINE}[style*="--bk-accent"]{color:var(--bk-words-on-accent)!important}
+${T4_ROOT} ${TOP_LINE} .font-label{font-family:var(--bk-font-body);font-size:.8125rem;letter-spacing:0;text-transform:none}
+${T4_ROOT} ${TOP_LINE}>div>span{min-width:100vw;justify-content:space-around}
+${T4_ROOT}${RTL} ${TOP_LINE}{display:flex;justify-content:flex-end}
+${T4_ROOT}${RTL} ${TOP_LINE}>div{flex:none;animation-name:t4-line}
+${T4_ROOT}${RTL} ${TOP_LINE}>div>span{flex-direction:row-reverse}
+@keyframes t4-line{to{transform:translateX(50%)}}
 ${T4_ROOT} [data-sentence]{line-height:1.25}
 ${T4_ROOT} [data-marked]{line-height:var(--t4-marked,1.25)}
 ${T4_ROOT} ::selection{background:var(--bk-primary);color:var(--bk-on-primary)}
