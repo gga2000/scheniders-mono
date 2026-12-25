@@ -94,7 +94,7 @@ export function EditorialCard({
               style={
                 soldOut
                   ? { backgroundColor: "var(--bk-ink, #15171a)", color: "var(--bk-surface, #ffffff)" }
-                  : { backgroundColor: "var(--bk-surface, #ffffff)", color: "var(--bk-danger, #9a3b1e)" }
+                  : { backgroundColor: "var(--bk-surface, #ffffff)", color: "var(--bk-danger-text, #9a3b1e)" }
               }
             >
               {soldOut ? souqString("sold_out", locale) : souqString("left", locale, { count: left })}

@@ -12,6 +12,8 @@ const FADE_MS = 1100;
  * can play, and wherever the browser refuses to play it (power saving,
  * reduced motion), its still frame stands in, so the picture is never black.
  * A clip plays once and stays on its last frame: nothing loops (Ali, 16 Dec).
+ * It plays at its own speed and to its end, never slowed or sped up (Ali,
+ * 25 Dec).
  *
  * A loaded player holds about 55 MB of decoded 2K frames, playing or not, so
  * a clip has one from the moment it loads ahead until it has ended or faded

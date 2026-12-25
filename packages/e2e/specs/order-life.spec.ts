@@ -25,6 +25,7 @@ test("a new order is entered by hand", async ({ people }) => {
     await picker.getByRole("button", { name: "ضيف عطر العنبر" }).click();
     await picker.getByRole("button", { name: "إضافة (1)" }).click();
     await expect(form.getByText("عطر العنبر")).toBeVisible();
+    await form.getByRole("button", { name: "2,000", exact: true }).click();
     await form.getByRole("button", { name: "إنشاء الطلب" }).click();
 
     await expect(form).toBeHidden();
@@ -32,7 +33,7 @@ test("a new order is entered by hand", async ({ people }) => {
     const [order, ...others] = await ordersOf(shop);
     expect(others).toHaveLength(0);
     // The merchant already spoke to the customer, so an order typed in is a confirmed one.
-    expect(order).toMatchObject({ status: "confirmed", price: 25_000, customer_name: "سارة محمود" });
+    expect(order).toMatchObject({ status: "confirmed", price: 23_000, discount_amount: 2_000, customer_name: "سارة محمود" });
 });
 
 test("confirm, dispatch, deliver: the stock leaves once and the wallet pays one fee", async ({ people }) => {

@@ -75,7 +75,7 @@ export default async function ContactPage({ params }: { params: Promise<{ tenant
               rel="noreferrer"
               className="bento-card-sm bg-white text-bk-ink font-display font-black text-xs px-3 py-2 inline-flex items-center gap-1 rounded-xl uppercase hover:translate-y-[1px] hover:translate-x-[1px] hover:shadow-none transition-all"
             >
-              <WhatsAppIcon className="w-4 h-4 text-bk-success" />
+              <WhatsAppIcon className="w-4 h-4 text-bk-success-mark" />
               Open
             </a>
           )}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/components/auth/auth-provider";
 import { useLanguage } from "@/hooks/use-language";
@@ -29,6 +30,7 @@ interface ExpenseSummary {
 export function useExpenses(filters?: ExpenseFilters) {
     const { tenantId } = useAuth();
     const { t } = useLanguage();
+    const queryClient = useQueryClient();
     const [expenses, setExpenses] = useState<Expense[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
@@ -53,6 +55,12 @@ export function useExpenses(filters?: ExpenseFilters) {
         }
     }, [tenantId, filters?.startDate, filters?.endDate, filters?.category]);
 
+    // An expense changes the profit too, so the summary is read again with the list.
+    const showSaved = async () => {
+        void queryClient.invalidateQueries({ queryKey: ["finance-summary"] });
+        await fetchExpenses();
+    };
+
     // Add expense
     const addExpense = async (data: ExpenseFormData): Promise<Expense | null> => {
         try {
@@ -67,7 +75,7 @@ export function useExpenses(filters?: ExpenseFilters) {
                 return expense;
             });
 
-            await fetchExpenses();
+            await showSaved();
             return newExpense;
         } catch (err) {
             console.error("Error adding expense:", err);
@@ -88,7 +96,7 @@ export function useExpenses(filters?: ExpenseFilters) {
 
             if (updateError) throw updateError;
 
-            await fetchExpenses();
+            await showSaved();
             return true;
         } catch (err) {
             console.error("Error updating expense:", err);
@@ -109,7 +117,7 @@ export function useExpenses(filters?: ExpenseFilters) {
 
             if (deleteError) throw deleteError;
 
-            await fetchExpenses();
+            await showSaved();
             return true;
         } catch (err) {
             console.error("Error deleting expense:", err);

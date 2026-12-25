@@ -19,6 +19,12 @@ export const vaultFileSchema = z.object({
             customer_tags: z.number().int().nonnegative().default(0),
             customer_tag_assignments: z.number().int().nonnegative().default(0),
             customer_notes: z.number().int().nonnegative().default(0),
+            // Added 25 Dec 2026: before that a product was saved without its sizes, gallery and specs.
+            product_options: z.number().int().nonnegative().default(0),
+            product_variants: z.number().int().nonnegative().default(0),
+            product_images: z.number().int().nonnegative().default(0),
+            product_categories: z.number().int().nonnegative().default(0),
+            product_attribute_values: z.number().int().nonnegative().default(0),
         }),
     }),
     data: z.object({
@@ -30,6 +36,11 @@ export const vaultFileSchema = z.object({
         customer_tags: rowsSchema,
         customer_tag_assignments: rowsSchema,
         customer_notes: rowsSchema,
+        product_options: rowsSchema,
+        product_variants: rowsSchema,
+        product_images: rowsSchema,
+        product_categories: rowsSchema,
+        product_attribute_values: rowsSchema,
     }),
 });
 
