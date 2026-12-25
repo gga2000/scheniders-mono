@@ -2704,6 +2704,8 @@ export const ar: Record<string, string> = {
     "orders.edit.lineRefunded": "هاي القطعة صار عليها استرجاع أو تبديل، فتبقى بالطلب مثل ما انباعت.",
     "orders.edit.belowRefunded": "رجّعنا فلوس من هذا الطلب، فسعره ما ينزل عن المبلغ اللي رجع.",
     "orders.status.notACart": "هذا طلب حقيقي، ما يصير سلة متروكة.",
+    "orders.status.piecesMoved": "قطع هذا الطلب صارت بطلب ثاني (اندمج، أو انلغى تقسيمه)، فيبقى مسدود.",
+    "orders.status.saleCameBack": "الطلب الأصلي كله رجع للمخزون قبل. ألغي هذا الاسترجاع أو الاستبدال بداله.",
     "orders.status.calledOff": "هذا الاسترجاع أو التبديل ملغي، فقطعته ما ننتظرها.",
     "orders.status.secondRefund": "هاي القطع رجعت بطلب استرجاع أو استبدال ثاني. الغي ذاك الطلب أول.",
     "orders.error.conflict": "واحد ثاني عدّل هذا الطلب. حدّثناه، جرّب مرة ثانية.",

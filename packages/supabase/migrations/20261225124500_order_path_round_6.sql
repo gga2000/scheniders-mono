@@ -5,6 +5,13 @@
 --      discount's shares round up: the last priced line takes the rounding.
 --   3. The unfinished-checkout and no-answer jobs count as failed when every
 --      row failed, instead of reporting a good run that did nothing.
+--   4. Two rare ways to count a piece twice are closed: an order whose pieces
+--      moved to another order (a merge, or a split that was undone) cannot come
+--      back to life, and a sale cannot come back whole while a refund or swap
+--      of it still waits for its piece. A sale that is back on its way keeps
+--      its refunded lines as a delivered one does.
+
+SET lock_timeout = '5s';
 
 -- 1 ---------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.guard_variant_delete_reserved()
@@ -688,3 +695,463 @@ BEGIN
     RETURN v_moved;
 END;
 $function$;
+
+-- 4 ---------------------------------------------------------------------------
+CREATE FUNCTION public.orders_pieces_moved_on()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+BEGIN
+    -- A split that was undone put its pieces back on the first order.
+    IF OLD.deleted_at IS NOT NULL AND NEW.deleted_at IS NULL AND EXISTS (
+        SELECT 1 FROM public.order_split_log l
+         WHERE l.tenant_id = NEW.tenant_id AND l.return_order_id = NEW.id AND l.undone_at IS NOT NULL
+    ) THEN
+        RAISE EXCEPTION 'the pieces of order % are on another order now', NEW.order_id USING ERRCODE = '23514';
+    END IF;
+    -- A merged-away order lives on in the one it joined, until the merge is undone.
+    IF OLD.status = 'rejected' AND NEW.status <> 'rejected' AND EXISTS (
+        SELECT 1 FROM public.order_merge_log l
+         WHERE l.tenant_id = NEW.tenant_id AND l.archive_order_id = NEW.id AND l.undone_at IS NULL
+    ) THEN
+        RAISE EXCEPTION 'the pieces of order % are on another order now', NEW.order_id USING ERRCODE = '23514';
+    END IF;
+    RETURN NEW;
+END;
+$function$;
+REVOKE ALL ON FUNCTION public.orders_pieces_moved_on() FROM PUBLIC, anon, authenticated;
+
+CREATE TRIGGER trg_orders_pieces_moved_on
+    BEFORE UPDATE OF status, deleted_at ON public.orders
+    FOR EACH ROW
+    WHEN ((OLD.deleted_at IS NOT NULL AND NEW.deleted_at IS NULL)
+          OR (OLD.status = 'rejected' AND NEW.status <> 'rejected'))
+    EXECUTE FUNCTION public.orders_pieces_moved_on();
+
+CREATE OR REPLACE FUNCTION public.unmerge_orders_atomic(_merge_log_id uuid, _tenant_id uuid DEFAULT NULL::uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+DECLARE
+    _log record;
+    _keep record;
+BEGIN
+    IF auth.role() IS DISTINCT FROM 'service_role' THEN
+        IF _tenant_id IS NULL THEN
+            RAISE EXCEPTION 'tenant_id required' USING ERRCODE = '22023';
+        END IF;
+        IF _tenant_id NOT IN (SELECT public.get_user_tenant_ids()) THEN
+            RAISE EXCEPTION 'Unauthorized: not a member of tenant %', _tenant_id USING ERRCODE = '42501';
+        END IF;
+    END IF;
+
+    SELECT * INTO _log FROM public.order_merge_log
+     WHERE id = _merge_log_id
+       AND (_tenant_id IS NULL OR tenant_id = _tenant_id)
+       FOR UPDATE;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Merge record not found in this tenant' USING ERRCODE = '22023';
+    END IF;
+
+    IF _log.undone_at IS NOT NULL THEN
+        RAISE EXCEPTION 'This merge has already been undone' USING ERRCODE = '22023';
+    END IF;
+
+    SELECT * INTO _keep FROM public.orders WHERE id = _log.keep_order_id FOR UPDATE;
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'The merged order no longer exists' USING ERRCODE = '22023';
+    END IF;
+    IF _keep.status NOT IN ('new', 'contacted', 'no_response', 'suspended', 'confirmed') THEN
+        RAISE EXCEPTION 'The merged order has moved on to %, so this merge can no longer be undone', _keep.status
+            USING ERRCODE = '22023';
+    END IF;
+    IF _log.keep_before ? 'after' AND (
+           _keep.items IS DISTINCT FROM _log.keep_before->'after'->'items'
+           OR coalesce(_keep.price, 0) <> coalesce((_log.keep_before->'after'->>'price')::numeric, 0)
+           OR coalesce(_keep.discount_amount, 0) <> coalesce((_log.keep_before->'after'->>'discount_amount')::numeric, 0)
+           OR coalesce(_keep.delivery_fee, 0) <> coalesce((_log.keep_before->'after'->>'delivery_fee')::numeric, 0)) THEN
+        RAISE EXCEPTION 'The merged order was edited after the merge, so undoing it would lose that edit' USING ERRCODE = '22023';
+    END IF;
+
+    -- First: until the merge is undone, the merged-away order may not reopen.
+    UPDATE public.order_merge_log SET undone_at = now() WHERE id = _merge_log_id;
+
+    UPDATE public.orders
+       SET items           = (_log.keep_before->'items'),
+           price           = NULLIF(_log.keep_before->>'price','')::numeric,
+           discount_amount = NULLIF(_log.keep_before->>'discount_amount','')::numeric,
+           delivery_fee    = NULLIF(_log.keep_before->>'delivery_fee','')::numeric,
+           notes           = _log.keep_before->>'notes'
+     WHERE id = _log.keep_order_id;
+
+    UPDATE public.orders
+       SET is_archived      = coalesce((_log.archive_before->>'is_archived')::boolean, false),
+           status           = _log.archive_before->>'status',
+           rejection_reason = _log.archive_before->>'rejection_reason',
+           notes            = _log.archive_before->>'notes'
+     WHERE id = _log.archive_order_id;
+
+    RETURN jsonb_build_object(
+        'success', true,
+        'keep_order_id', _log.keep_order_id,
+        'archive_order_id', _log.archive_order_id
+    );
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.orders_guard_exchanged_original_status()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO 'public'
+AS $function$
+BEGIN
+    IF NOT COALESCE(OLD.is_return, false)
+       AND NEW.status::text IN ('rejected', 'no_response', 'cancelled')
+       AND (OLD.status::text IN ('delivered', 'completed')
+            OR public.order_was_delivered(OLD.id, OLD.delivered_at))
+       AND (EXISTS (SELECT 1 FROM public.orders c
+                     WHERE c.original_order_id = OLD.id
+                       AND c.tenant_id = OLD.tenant_id
+                       AND c.deleted_at IS NULL)
+            -- A replacement whose pieces were refunded or swapped again.
+            OR EXISTS (SELECT 1 FROM public.after_sale_items a
+                         JOIN public.orders c ON c.id = a.order_id
+                        WHERE a.original_order_id = OLD.id
+                          AND a.tenant_id = OLD.tenant_id
+                          AND c.deleted_at IS NULL)) THEN
+        RAISE EXCEPTION 'This order was delivered and has an exchange or return. Keep it delivered and record the outcome on the exchange or return order.'
+            USING ERRCODE = '23514';
+    END IF;
+    -- Any other way out of "delivered" gives all its pieces back to the shelf,
+    -- the ones a refund or swap already put there included.
+    IF NOT COALESCE(OLD.is_return, false)
+       AND OLD.status::text IN ('delivered', 'completed')
+       AND NEW.status::text NOT IN ('delivered', 'completed')
+       AND EXISTS (SELECT 1 FROM public.after_sale_items a
+                     JOIN public.orders c ON c.id = a.order_id
+                    WHERE a.original_order_id = OLD.id
+                      AND a.tenant_id = OLD.tenant_id
+                      AND a.direction = 'back'
+                      AND a.received_at IS NOT NULL
+                      AND c.deleted_at IS NULL) THEN
+        RAISE EXCEPTION 'This order was delivered and has an exchange or return. Keep it delivered and record the outcome on the exchange or return order.'
+            USING ERRCODE = '23514';
+    END IF;
+    -- And while a refund or swap still waits for its piece, the whole order
+    -- cannot come back too: the same piece would reach the shelf twice.
+    IF NOT COALESCE(OLD.is_return, false)
+       AND public.inv_phase(OLD.status::text) = 'FULFILLED'
+       AND public.inv_phase(NEW.status::text) <> 'FULFILLED'
+       AND EXISTS (SELECT 1 FROM public.after_sale_items a
+                     JOIN public.orders c ON c.id = a.order_id
+                    WHERE a.original_order_id = OLD.id
+                      AND a.tenant_id = OLD.tenant_id
+                      AND a.direction = 'back'
+                      AND c.deleted_at IS NULL
+                      AND c.status NOT IN ('cancelled', 'refund_failed', 'rejected')) THEN
+        RAISE EXCEPTION 'This order was delivered and has an exchange or return. Keep it delivered and record the outcome on the exchange or return order.'
+            USING ERRCODE = '23514';
+    END IF;
+    RETURN NEW;
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.receive_after_sale_item(_tenant_id uuid, _item_id uuid, _condition text, _note text DEFAULT NULL::text, _received_by text DEFAULT NULL::text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+DECLARE
+    _row   public.after_sale_items%ROWTYPE;
+    _disp  text;
+    _actor text := nullif(btrim(_received_by), '');
+    _child_status     text;
+    _child_deleted_at timestamptz;
+BEGIN
+    IF _tenant_id IS NULL THEN
+        RAISE EXCEPTION 'receive_after_sale_item: tenant_id is required' USING ERRCODE = '22023';
+    END IF;
+    IF auth.role() IS DISTINCT FROM 'service_role' THEN
+        IF _tenant_id NOT IN (SELECT public.get_user_tenant_ids())
+           OR NOT public.has_tenant_permission(_tenant_id, 'orders.edit') THEN
+            RAISE EXCEPTION 'Unauthorized: orders.edit permission required' USING ERRCODE = '42501';
+        END IF;
+        -- Only the server may say who it was; a signed-in person signs as themselves.
+        _actor := public.order_event_actor_name(auth.uid());
+    END IF;
+    _disp := CASE _condition
+        WHEN 'sealed' THEN 'restock'
+        WHEN 'opened_usable' THEN 'open_box'
+        WHEN 'damaged' THEN 'write_off'
+        WHEN 'missing' THEN 'not_returned'
+    END;
+    IF _disp IS NULL THEN
+        RAISE EXCEPTION 'condition must be sealed, opened_usable, damaged or missing' USING ERRCODE = '22023';
+    END IF;
+
+    -- The refund or swap itself first, as a status change locks it: one that is
+    -- called off at this moment either waits for the piece or is seen here.
+    SELECT o.status, o.deleted_at INTO _child_status, _child_deleted_at
+      FROM public.orders o
+      JOIN public.after_sale_items a ON a.order_id = o.id
+     WHERE a.id = _item_id AND a.tenant_id = _tenant_id AND o.tenant_id = _tenant_id
+       FOR NO KEY UPDATE OF o;
+    SELECT * INTO _row FROM public.after_sale_items
+     WHERE id = _item_id AND tenant_id = _tenant_id
+     FOR UPDATE;
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'after-sale line % not found', _item_id USING ERRCODE = '23503';
+    END IF;
+    IF _child_deleted_at IS NOT NULL OR _child_status IN ('cancelled', 'refund_failed', 'rejected') THEN
+        RAISE EXCEPTION 'this refund or replacement was called off, so its piece is not expected' USING ERRCODE = '22023';
+    END IF;
+    IF _row.direction <> 'back' OR NOT _row.expects_back THEN
+        RAISE EXCEPTION 'this line is not expected back' USING ERRCODE = '22023';
+    END IF;
+    IF _row.disposition IS NOT NULL THEN
+        RAISE EXCEPTION 'this line was already received' USING ERRCODE = '22023';
+    END IF;
+    -- The whole sale came back meanwhile (its refund was off at the time and
+    -- was opened again): its pieces are on the shelf already.
+    IF _disp IN ('restock', 'open_box') AND EXISTS (
+        SELECT 1 FROM public.orders o
+         WHERE o.id = _row.original_order_id AND o.tenant_id = _tenant_id
+           AND public.inv_phase(o.status) <> 'FULFILLED'
+    ) THEN
+        RAISE EXCEPTION 'the whole order of this piece already came back to the shelf' USING ERRCODE = '22023';
+    END IF;
+
+    IF _disp IN ('restock', 'open_box') AND coalesce(_row.variant_id, _row.product_id) IS NOT NULL THEN
+        IF _row.variant_id IS NOT NULL THEN
+            UPDATE public.product_variants
+               SET stock_quantity    = stock_quantity + CASE WHEN _disp = 'restock' THEN _row.qty ELSE 0 END,
+                   open_box_quantity = coalesce(open_box_quantity, 0) + CASE WHEN _disp = 'open_box' THEN _row.qty ELSE 0 END
+             WHERE id = _row.variant_id AND tenant_id = _tenant_id;
+        ELSE
+            UPDATE public.products
+               SET stock_quantity    = stock_quantity + CASE WHEN _disp = 'restock' THEN _row.qty ELSE 0 END,
+                   open_box_quantity = coalesce(open_box_quantity, 0) + CASE WHEN _disp = 'open_box' THEN _row.qty ELSE 0 END
+             WHERE id = _row.product_id AND tenant_id = _tenant_id;
+        END IF;
+        IF FOUND THEN
+            INSERT INTO public.inventory_ledger(tenant_id, product_id, variant_id, order_id, delta_reserved, delta_stock, delta_open_box, reason)
+            VALUES (_tenant_id, CASE WHEN _row.variant_id IS NULL THEN _row.product_id END, _row.variant_id, _row.order_id, 0,
+                    CASE WHEN _disp = 'restock' THEN _row.qty ELSE 0 END,
+                    CASE WHEN _disp = 'open_box' THEN _row.qty ELSE 0 END,
+                    'after_sale:' || _disp);
+        END IF;
+    END IF;
+
+    UPDATE public.after_sale_items
+       SET condition = CASE WHEN _disp = 'not_returned' THEN NULL ELSE _condition END,
+           disposition = _disp,
+           received_at = CASE WHEN _disp = 'not_returned' THEN NULL ELSE now() END,
+           settled_at = now(),
+           received_by = _actor,
+           inspected_note = _note
+     WHERE id = _item_id
+    RETURNING * INTO _row;
+
+    INSERT INTO public.order_events (tenant_id, order_id, kind, actor_id, actor_name, data)
+    VALUES (_tenant_id, _row.order_id, 'piece_received', auth.uid(), coalesce(_actor, 'System'),
+            jsonb_build_object('name', _row.name, 'variant', _row.variant_name, 'qty', _row.qty,
+                               'condition', _condition, 'note', _note));
+
+    RETURN to_jsonb(_row);
+END;
+$function$;
+
+DROP TRIGGER trg_orders_keep_refunded_lines ON public.orders;
+CREATE TRIGGER trg_orders_keep_refunded_lines
+    BEFORE UPDATE OF items, price ON public.orders
+    FOR EACH ROW WHEN (OLD.status IN ('in_transit', 'delivered', 'completed')
+                       AND (NEW.items IS DISTINCT FROM OLD.items OR NEW.price < OLD.price))
+    EXECUTE FUNCTION public.orders_keep_refunded_lines();
+
+CREATE OR REPLACE FUNCTION public.process_return(_order_id uuid, _tenant_id uuid, _reason_label text, _changed_by_name text, _changed_by_avatar text, _destinations jsonb)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+DECLARE
+    v_prev_status text;
+    v_order_tenant uuid;
+    d    jsonb;
+    pid  uuid;
+    vid  uuid;
+    qty  integer;
+    dest text;
+    is_ob boolean;
+    d_stock integer;
+    d_open_box integer;
+    owner_tenant uuid;
+    v_order public.orders%ROWTYPE;
+    v_key text;
+    v_ordered integer;
+    v_routed jsonb := '{}'::jsonb;
+BEGIN
+
+    -- >>> SEC-4 GUARD
+    IF auth.role() IS DISTINCT FROM 'service_role' THEN
+        IF _tenant_id IS NULL OR _tenant_id NOT IN (SELECT public.get_user_tenant_ids()) THEN
+            RAISE EXCEPTION 'Unauthorized: tenant membership required'
+                USING ERRCODE = '42501';
+        END IF;
+    END IF;
+    -- <<< SEC-4 GUARD
+    SELECT * INTO v_order
+      FROM public.orders WHERE id = _order_id AND tenant_id = _tenant_id
+       FOR UPDATE;
+    v_prev_status := v_order.status;
+    v_order_tenant := v_order.tenant_id;
+
+    IF v_prev_status IS NULL THEN
+        RAISE EXCEPTION 'order % not found', _order_id;
+    END IF;
+
+    IF v_order_tenant IS DISTINCT FROM _tenant_id THEN
+        RAISE EXCEPTION 'order not found in this store' USING ERRCODE = 'P0002';
+    END IF;
+
+    IF (v_order.is_return OR (v_order.is_replacement AND v_prev_status IN ('delivered', 'completed')))
+       AND EXISTS (SELECT 1 FROM public.after_sale_items a WHERE a.order_id = _order_id) THEN
+        RAISE EXCEPTION 'process_return: after-sale order %, take its pieces in on their after-sale lines', _order_id
+            USING ERRCODE = 'P0001';
+    END IF;
+
+    -- A merged-away order's pieces left with the order it joined.
+    IF EXISTS (SELECT 1 FROM public.order_merge_log l
+                WHERE l.tenant_id = _tenant_id AND l.archive_order_id = _order_id AND l.undone_at IS NULL) THEN
+        RAISE EXCEPTION 'the pieces of order % are on another order now', v_order.order_id USING ERRCODE = '23514';
+    END IF;
+
+    -- Already processed? The order row is locked above, so a concurrent second call
+    -- waits here and then sees the first call's ledger rows. Judged by the ledger, not
+    -- by status: an order can be 'rejected' for other reasons, and undo_return leaves
+    -- the original return:% rows in place and adds undo_return:% rows after them.
+    -- Goods that left the shop again after the take-in can come back again.
+    IF coalesce(
+           (SELECT max(created_at) FROM public.inventory_ledger
+             WHERE order_id = _order_id AND tenant_id = _tenant_id AND reason LIKE 'return:%'),
+           '-infinity'::timestamptz
+       ) > coalesce(
+           (SELECT max(created_at) FROM public.inventory_ledger
+             WHERE order_id = _order_id AND tenant_id = _tenant_id
+               AND (reason LIKE 'undo_return:%' OR reason = 'trigger:FULFILLED:apply')),
+           '-infinity'::timestamptz
+       ) THEN
+        RAISE EXCEPTION 'process_return: order % already processed', _order_id
+            USING ERRCODE = 'P0001';
+    END IF;
+
+    UPDATE public.orders
+       SET status = 'rejected',
+           rejection_reason = _reason_label,
+           reason_id = (
+               SELECT r.id FROM public.order_reasons r
+                WHERE r.kind NOT IN ('refund', 'replacement')
+                  AND (r.tenant_id = _tenant_id OR r.tenant_id IS NULL)
+                  AND nullif(btrim(_reason_label), '') IN (r.label_ar, r.label_en)
+                ORDER BY r.tenant_id NULLS LAST, r.is_active DESC, r.sort_order
+                LIMIT 1),
+           last_status_changed_by_name = _changed_by_name,
+           last_status_changed_by_avatar = _changed_by_avatar,
+           updated_at = now()
+     WHERE id = _order_id;
+
+    -- The parcel is in the shop: there is nothing left for Prime to stop.
+    UPDATE public.prime_shipments
+       SET cancel_needed_at = NULL
+     WHERE order_id = _order_id AND tenant_id = _tenant_id AND cancel_needed_at IS NOT NULL;
+
+    INSERT INTO public.order_status_history(order_id, from_status, to_status, changed_at, notes, changed_by, tenant_id)
+    VALUES (_order_id, v_prev_status, 'rejected', now(), _reason_label, _changed_by_name, _tenant_id);
+
+    IF _destinations IS NOT NULL AND jsonb_typeof(_destinations) = 'array' THEN
+        FOR d IN SELECT value FROM jsonb_array_elements(_destinations)
+        LOOP
+            qty  := COALESCE(round((d->>'quantity')::numeric)::integer, 0);
+            dest := d->>'dest';
+            IF qty <= 0 THEN CONTINUE; END IF;
+
+            vid := NULL; pid := NULL;
+            IF nullif(d->>'variant_id','') IS NOT NULL
+               AND (d->>'variant_id') ~ '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$' THEN
+                vid := (d->>'variant_id')::uuid;
+            ELSIF nullif(d->>'product_id','') IS NOT NULL
+                  AND (d->>'product_id') ~ '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$' THEN
+                pid := (d->>'product_id')::uuid;
+            ELSE
+                CONTINUE;
+            END IF;
+
+            -- F-001: the goods being routed must be this tenant's. Raising
+            -- rolls back the whole return, status change included. A product
+            -- deleted since the sale has no stock left to move.
+            owner_tenant := NULL;
+            IF vid IS NOT NULL THEN
+                SELECT tenant_id INTO owner_tenant FROM public.product_variants WHERE id = vid;
+            ELSE
+                SELECT tenant_id INTO owner_tenant FROM public.products WHERE id = pid;
+            END IF;
+            IF NOT FOUND THEN CONTINUE; END IF;
+            IF owner_tenant IS DISTINCT FROM _tenant_id THEN
+                RAISE EXCEPTION 'process_return: % % does not belong to tenant %',
+                    CASE WHEN vid IS NOT NULL THEN 'variant' ELSE 'product' END,
+                    coalesce(vid, pid), _tenant_id
+                    USING ERRCODE = '42501';
+            END IF;
+
+            -- No more pieces than the order holds of it, all lines together.
+            -- A line with a variant counts for the variant, as in inv_apply.
+            v_key := coalesce(vid, pid)::text;
+            SELECT coalesce(sum(round((it->>'quantity')::numeric)), 0)::integer INTO v_ordered
+              FROM jsonb_array_elements(CASE WHEN jsonb_typeof(v_order.items) = 'array' THEN v_order.items ELSE '[]'::jsonb END) it
+             WHERE lower(coalesce(nullif(it->>'variant_id', ''), it->>'product_id')) = v_key;
+            v_routed := jsonb_set(v_routed, ARRAY[v_key], to_jsonb(coalesce((v_routed->>v_key)::integer, 0) + qty));
+            IF (v_routed->>v_key)::integer > v_ordered THEN
+                RAISE EXCEPTION 'process_return: more pieces came back than order % holds', _order_id
+                    USING ERRCODE = '22023';
+            END IF;
+
+            -- The status change above already put the piece back where it was
+            -- sold from: new stock, or the open-box pile for an open-box line.
+            is_ob := coalesce((d->>'is_open_box')::boolean, false);
+            d_stock := 0;
+            d_open_box := 0;
+            IF dest = 'write_off' THEN
+                IF is_ob THEN d_open_box := -qty; ELSE d_stock := -qty; END IF;
+            ELSIF dest = 'open_box' AND NOT is_ob THEN
+                d_stock := -qty;
+                d_open_box := qty;
+            END IF;
+
+            IF d_stock <> 0 OR d_open_box <> 0 THEN
+                IF vid IS NOT NULL THEN
+                    UPDATE public.product_variants
+                       SET stock_quantity    = coalesce(stock_quantity, 0) + d_stock,
+                           open_box_quantity = coalesce(open_box_quantity, 0) + d_open_box
+                     WHERE id = vid AND tenant_id = _tenant_id;
+                ELSE
+                    UPDATE public.products
+                       SET stock_quantity    = coalesce(stock_quantity, 0) + d_stock,
+                           open_box_quantity = coalesce(open_box_quantity, 0) + d_open_box
+                     WHERE id = pid AND tenant_id = _tenant_id;
+                END IF;
+            END IF;
+            INSERT INTO public.inventory_ledger(tenant_id, product_id, variant_id, order_id, delta_reserved, delta_stock, delta_open_box, reason)
+            VALUES (_tenant_id, pid, vid, _order_id, 0, d_stock, d_open_box,
+                    'return:' || CASE WHEN dest IN ('write_off', 'open_box') THEN dest ELSE 'restock' END);
+        END LOOP;
+    END IF;
+END;
+$function$;
+
+RESET lock_timeout;
