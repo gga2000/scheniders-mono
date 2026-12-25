@@ -192,8 +192,9 @@ export function CallCard({
 }: {
   /** Shown above the heading. */
   lead?: ReactNode;
-  /** Resolved by the section (merchant copy + first name). */
-  heading: string;
+  /** Resolved by the section (merchant copy + first name); none when a look's
+   *  stage carries it. */
+  heading?: string;
   whatsappSentCopy: string;
   tenant: unknown;
   /** The store's `commerce.contact` (P4), as stored; validated here. */
@@ -293,17 +294,20 @@ export function CallCard({
   return (
     <div
       data-testid="call-card"
-      className="p-bk-lg text-center sm:p-bk-xl"
-      style={CARD_STYLE}
+      {...(heading === undefined
+        ? { "data-thanks-said": "" }
+        : { className: "p-bk-lg text-center sm:p-bk-xl", style: CARD_STYLE })}
     >
       {lead}
-      <h1
-        data-i18n-field="call_card_heading_i18n"
-        className="font-display text-bk-h1 font-black text-balance"
-        style={{ fontFamily: "var(--bk-font-display, inherit)" }}
-      >
-        {heading}
-      </h1>
+      {heading !== undefined && (
+        <h1
+          data-i18n-field="call_card_heading_i18n"
+          className="font-display text-bk-h1 font-black text-balance"
+          style={{ fontFamily: "var(--bk-font-display, inherit)" }}
+        >
+          {heading}
+        </h1>
+      )}
 
       {children}
 

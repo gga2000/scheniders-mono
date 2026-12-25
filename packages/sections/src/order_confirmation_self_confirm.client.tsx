@@ -6,7 +6,7 @@ import { shopperAddressLine } from "@scheniders/shared/order-page";
 import { formatPrice } from "./helpers/format";
 import { MaterialIcon } from "./helpers/primitives";
 import { readingRowClass, readingTextClass, readsRtl } from "./helpers/reading";
-import { SOFT_PRIMARY, SoftPrimaryBody } from "./helpers/soft-commerce";
+import { PriceParts, SOFT_PRIMARY, SoftPrimaryBody } from "./helpers/soft-commerce";
 import { StoreLink } from "./helpers/store-context";
 import { cn } from "./helpers/utils";
 
@@ -16,6 +16,7 @@ import { cn } from "./helpers/utils";
 
 const STRINGS = {
   title: { ar: "وصلنا طلبك، بعد خطوة", en: "We got your order, one step left", ku: "داواکارییەکەت گەیشت، یەک هەنگاو ماوە" },
+  left: { ar: "، بعد خطوة", en: ", one step left", ku: "، یەک هەنگاو ماوە" },
   phone: { ar: "رقمك", en: "Your number", ku: "ژمارەکەت" },
   address: { ar: "عنوانك", en: "Your address", ku: "ناونیشانەکەت" },
   pay: { ar: "تدفع عند الباب", en: "You pay at the door", ku: "لەبەر دەرگا پارە دەدەیت" },
@@ -46,8 +47,22 @@ async function ownOrder(res: Response, orderId: string): Promise<OwnOrder | null
   return body.orders?.find((o) => o.id === orderId) ?? null;
 }
 
-export function SelfConfirmStep({ tenantId, orderId, locale }: { tenantId: string; orderId: string; locale: LocaleCode }) {
-  const [order, setOrder] = useState<OwnOrder | null>(null);
+export function SelfConfirmStep({
+  tenantId,
+  orderId,
+  locale,
+  opening,
+}: {
+  tenantId: string;
+  orderId: string;
+  locale: LocaleCode;
+  /** In a look's dress this step opens the page's text: it begins with the
+   *  merchant's words that the order arrived, and its place is kept while
+   *  the answer is on its way. */
+  opening?: string;
+}) {
+  // Undefined until the store has answered.
+  const [order, setOrder] = useState<OwnOrder | null>();
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
@@ -58,12 +73,23 @@ export function SelfConfirmStep({ tenantId, orderId, locale }: { tenantId: strin
         if (active) setOrder(o);
       })
       .catch(() => {
-        /* The thank-you page stands on its own; the step just does not show. */
+        // The thank-you page stands on its own; the step just does not show.
+        if (active) setOrder(null);
       });
     return () => {
       active = false;
     };
   }, [tenantId, orderId]);
+  const dressed = opening !== undefined;
+  if (order === undefined && dressed) {
+    return (
+      <div data-self-confirm="waiting" aria-hidden="true">
+        <i />
+        <i />
+        <i />
+      </div>
+    );
+  }
   if (!order) return null;
 
   const t = (s: I18nString) => resolveI18n(s, locale);
@@ -112,9 +138,12 @@ export function SelfConfirmStep({ tenantId, orderId, locale }: { tenantId: strin
     : "";
   // A gift is paid by its sender's transfer or by the one receiving it.
   const pays = order.money !== null && order.money.collect > 0 && !order.is_gift;
+  const amount = order.money ? (pays ? order.money.collect : order.money.total) : 0;
   return (
     <section data-self-confirm="open" className="mt-bk-md rounded-bk-card border-bk border-bk-ink bg-bk-surface p-4 text-bk-ink">
-      <h2 className={cn("text-balance font-display text-xl font-black", side)}>{t(STRINGS.title)}</h2>
+      <h2 className={cn("text-balance font-display text-xl font-black", side)}>
+        {dressed ? `${opening.replace(/[\s.,،!]+$/, "")}${t(STRINGS.left)}` : t(STRINGS.title)}
+      </h2>
       <dl className="mt-2 divide-y divide-bk-divider">
         <div className={cn("py-3", side)}>
           <dt className="font-body text-[13px] text-bk-ink-soft">{t(STRINGS.phone)}</dt>
@@ -126,7 +155,7 @@ export function SelfConfirmStep({ tenantId, orderId, locale }: { tenantId: strin
         </div>
         <div className={cn("flex items-baseline justify-between gap-3 py-3", row)}>
           <dt className="font-body text-[13px] text-bk-ink-soft">{t(pays ? STRINGS.pay : STRINGS.total)}</dt>
-          <dd className="font-display text-xl font-black tabular-nums"><bdi>{formatPrice(order.money ? (pays ? order.money.collect : order.money.total) : 0, locale)}</bdi></dd>
+          <dd className="font-display text-xl font-black tabular-nums">{dressed ? <PriceParts amount={amount} locale={locale} /> : <bdi>{formatPrice(amount, locale)}</bdi>}</dd>
         </div>
       </dl>
       <button type="button" onClick={() => void confirm()} disabled={busy} aria-busy={busy || undefined} className={cn(SOFT_PRIMARY, "mt-3")}>

@@ -25,7 +25,7 @@ import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
 import type { Product } from "../../../types";
 import { isCutOut } from "../cutout";
-import { Fit, posterLines } from "../fit";
+import { Fit, posterLines } from "../../../helpers/fit";
 import { OutfitStyle } from "./skin";
 import { outfitString } from "./strings";
 

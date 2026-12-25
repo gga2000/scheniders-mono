@@ -21,10 +21,12 @@ import { ChapterHeading } from "./helpers/chapter-heading";
 import { formatPieces, formatPrice } from "./helpers/format";
 import { useCart, useCartHydrated } from "./helpers/cart-store";
 import { readingRowClass, readingTextClass, readsRtl } from "./helpers/reading";
-import { SOFT_RECEIPT } from "./helpers/soft-commerce";
+import { PriceParts, SOFT_RECEIPT, dressAs, tileSizes } from "./helpers/soft-commerce";
 import { QuantityNumber } from "./helpers/quantity-number";
 import { cn, PRESSABLE } from "./helpers/utils";
 import { EmptyCartState } from "./helpers/empty-cart";
+import { Poster } from "./helpers/fit";
+import { glide } from "./helpers/glide";
 import { GiftWrapToggle } from "./helpers/gift-wrap-toggle.client";
 import type { ClientSectionContext } from "./_types";
 import type { Props } from "./cart_line_items";
@@ -39,8 +41,10 @@ const STRINGS = {
   quantity: { en: "Quantity", ar: "الكمية", ku: "بڕ" },
 } as const;
 
-/** «قطعتين بسلتك»: the pieces counted the way the order tracker counts them. */
+/** «قطعتين بسلتك»: the pieces counted the way the order tracker counts them.
+ *  Kurdish nouns stay the same after any number. */
 function itemCountLine(count: number, locale: LocaleCode): string {
+  if (locale === "ku") return `${count} پارچە لە سەبەتەکەت`;
   const pieces = formatPieces(count, locale);
   return locale === "en" ? `${pieces} in your cart` : `${pieces} بسلتك`;
 }
@@ -55,9 +59,12 @@ const INK_BORDER =
 export function CartLineItemsRender({
   props,
   ctx,
+  pieces,
 }: {
   props: Props;
   ctx: ClientSectionContext;
+  /** The look's cards for a few of the shop's pieces, while the cart is empty. */
+  pieces?: ReactNode;
 }) {
   const locale = ctx.runtime.locale;
   const items = useCart((s) => s.items);
@@ -81,6 +88,11 @@ export function CartLineItemsRender({
   const emptyMessage = resolveI18n(props.empty_state_message_i18n, locale);
 
   if (props.style === "soft") {
+    const dressed = props.look_id !== undefined;
+    /** A look's tiles glide into the room of a piece that leaves. When the
+     *  last one goes, the page is another one, seen from its top. */
+    const top = items.length === 1 ? () => window.scrollTo(0, 0) : undefined;
+    const leaves = (gone: boolean, change: () => void) => (dressed && gone ? glide(change, top) : change());
     return (
       <SoftCartLines
         items={items}
@@ -88,8 +100,10 @@ export function CartLineItemsRender({
         emptyMessage={emptyMessage}
         showThumbnails={props.show_thumbnails}
         large={props.photo_size === "large"}
-        onQuantity={(item, qty) => updateQuantity(item.product_id, item.variant_id, qty, item.line_key)}
-        onRemove={(item) => removeItem(item.product_id, item.variant_id, item.line_key)}
+        dressed={dressed}
+        pieces={pieces}
+        onQuantity={(item, qty) => leaves(qty < 1, () => updateQuantity(item.product_id, item.variant_id, qty, item.line_key))}
+        onRemove={(item) => leaves(true, () => removeItem(item.product_id, item.variant_id, item.line_key))}
         wrapToggle={wrapToggle}
       />
     );
@@ -249,6 +263,8 @@ function SoftCartLines({
   emptyMessage,
   showThumbnails,
   large,
+  dressed,
+  pieces,
   onQuantity,
   onRemove,
   wrapToggle,
@@ -259,27 +275,32 @@ function SoftCartLines({
   showThumbnails: boolean;
   /** Each product as a tall print, its name in the display face. */
   large: boolean;
+  /** A look lays the list out (looks/order-pages): the photos are its tiles. */
+  dressed: boolean;
+  /** What stands beside an empty cart. */
+  pieces?: ReactNode;
   onQuantity: (item: CartItem, qty: number) => void;
   onRemove: (item: CartItem) => void;
   wrapToggle: (item: CartItem) => ReactNode;
 }) {
   const rtl = readsRtl(locale);
   const cartLoaded = useCartHydrated();
-  // The large rows sit under a scene of their own, so the page waits for the
-  // saved cart before it calls it empty.
-  if (items.length === 0 && (cartLoaded || !large)) {
-    return <EmptyCartState message={emptyMessage} locale={locale} soft />;
+  // The large rows sit under a scene of their own, and a look's cart fills the
+  // screen, so the page waits for the saved cart before it calls it empty.
+  if (items.length === 0 && (cartLoaded || !(large || dressed))) {
+    return <EmptyCartState message={emptyMessage} locale={locale} soft dressed={dressed} pieces={pieces} />;
   }
   const itemCount = items.reduce((n, i) => n + i.quantity, 0);
+  const heading = resolveI18n(STRINGS.heading, locale);
   const row = large
     ? cn("grid gap-x-4", showThumbnails && "grid-cols-[7rem_minmax(0,1fr)] sm:grid-cols-[9rem_minmax(0,1fr)] sm:gap-x-6", rtl && "[direction:rtl]")
     : cn("flex items-center gap-3 py-3", rtl && "flex-row-reverse");
   return (
-    <section className="px-4 py-bk-section-dense" data-cart-style="soft">
+    <section className="px-4 py-bk-section-dense" data-cart-style="soft" {...(dressed && dressAs("cart", locale))}>
       <ChapterHeading
         as="h1"
         locale={locale}
-        title={resolveI18n(STRINGS.heading, locale)}
+        title={dressed ? <Poster text={heading} perLine={5} /> : heading}
         sub={itemCount > 0 ? itemCountLine(itemCount, locale) : undefined}
       />
       <ul className={large ? "flex flex-col gap-6 sm:gap-8" : cn(SOFT_RECEIPT, "divide-y divide-bk-divider px-3")}>
@@ -297,7 +318,7 @@ function SoftCartLines({
                   )}
                 >
                   {item.image_url ? (
-                    <Image src={item.image_url} alt="" fill sizes={large ? "(min-width:640px) 144px, 112px" : "64px"} className="object-cover" />
+                    <Image src={item.image_url} alt="" fill sizes={dressed ? tileSizes(items.length) : large ? "(min-width:640px) 144px, 112px" : "64px"} className="object-cover" />
                   ) : (
                     <div className="flex h-full w-full items-center justify-center">
                       <MaterialIcon name="image" className="text-2xl text-bk-ink-faint" />
@@ -327,7 +348,7 @@ function SoftCartLines({
                   </p>
                 )}
                 <p className={cn("mt-1 font-bk-display", large ? "text-lg sm:text-xl" : "text-base", "font-black tabular-nums text-bk-ink")}>
-                  <bdi>{formatPrice(item.price * item.quantity, locale)}</bdi>
+                  {dressed ? <PriceParts amount={item.price * item.quantity} locale={locale} /> : <bdi>{formatPrice(item.price * item.quantity, locale)}</bdi>}
                 </p>
               </div>
               <div className={large ? "flex items-center justify-between gap-2 self-end sm:justify-start sm:gap-4" : cn("flex shrink-0 flex-col gap-1", rtl ? "items-start" : "items-end")}>

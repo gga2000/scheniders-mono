@@ -8,7 +8,7 @@
 // start. A computer keeps the buying side in place while the photos pass.
 // Where a look's header lies over the stage, `--over` is its height.
 
-import { FIT_CSS } from "./fit";
+import { FIT_CSS } from "../../helpers/fit";
 import { PROMO_CSS } from "./page-parts";
 
 export const STAGE_CSS = `${FIT_CSS}${PROMO_CSS}

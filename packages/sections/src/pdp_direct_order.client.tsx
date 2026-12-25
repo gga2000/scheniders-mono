@@ -1224,17 +1224,20 @@ export function PdpDirectOrderRender({
             // Lets the thank-you page greet the buyer by name; optional so
             // older readers of the stash keep working unchanged.
             customer_name: form.customer_name.trim(),
-            items: items.map((i) => ({
-              name: i.name,
-              // The name this page shows (slice 1h's soft recap reads it);
-              // the order itself keeps the catalogue's name.
-              display_name: displayNameOf(
-                acceptedBump && i.product_id === acceptedBump.product.id ? acceptedBump.product : product,
-              ),
-              variant: i.variant_name,
-              qty: i.quantity,
-              price: i.price,
-            })),
+            items: items.map((i) => {
+              const from = acceptedBump && i.product_id === acceptedBump.product.id ? acceptedBump.product : product;
+              return {
+                name: i.name,
+                // The name this page shows (slice 1h's soft recap reads it);
+                // the order itself keeps the catalogue's name.
+                display_name: displayNameOf(from),
+                variant: i.variant_name,
+                // The thank-you page stands the ordered pieces up in a look.
+                image: from.image_url ?? null,
+                qty: i.quantity,
+                price: i.price,
+              };
+            }),
             subtotal,
             // The receipt's delivery line, as the server recorded it.
             delivery_fee: data.deliveryFee ?? null,

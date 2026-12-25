@@ -1,9 +1,12 @@
 "use client";
 
+import type { ReactNode } from "react";
 import type { LocaleCode } from "@scheniders/shared";
 import { cs } from "../cart_checkout.strings";
+import { Poster } from "./fit";
 import { ChunkyLink, MaterialIcon } from "./primitives";
-import { SOFT_CARD } from "./soft-commerce";
+import { readsRtl } from "./reading";
+import { SOFT_CARD, SOFT_PRIMARY, SoftPrimaryBody, dressAs } from "./soft-commerce";
 import { useStoreBase } from "./store-context";
 import { cn } from "./utils";
 
@@ -16,15 +19,22 @@ export function EmptyCartState({
   message,
   locale,
   soft,
+  dressed,
+  pieces,
 }: {
   message: string;
   locale: LocaleCode;
   /** The soft (rounded card) style; otherwise the inked classic card. */
   soft?: boolean;
+  /** A look lays the page out (looks/order-pages): the message is a poster
+   *  and the way forward the page's one large button. */
+  dressed?: boolean;
+  /** A few of the shop's pieces, in the look's own cards. */
+  pieces?: ReactNode;
 }) {
   const base = useStoreBase();
   return (
-    <section className="px-4 py-bk-section" data-cart-empty="" data-cart-style={soft ? "soft" : undefined}>
+    <section className="px-4 py-bk-section" data-cart-empty="" data-cart-style={soft ? "soft" : undefined} {...(dressed && dressAs("empty", locale))}>
       <div
         className={cn(
           "mx-auto flex max-w-2xl flex-col items-center gap-bk-sm p-bk-xl text-center",
@@ -46,9 +56,14 @@ export function EmptyCartState({
           // text-bk-* size token as one group and would drop the colour.
           className={`${soft ? "font-bk-display text-bk-chapter" : "font-display text-bk-h2"} font-black text-bk-ink text-balance`}
         >
-          {message}
+          {dressed ? <Poster text={message.replace(/\.$/, "")} perLine={8} /> : message}
         </h1>
-        {soft ? (
+        {pieces}
+        {dressed ? (
+          <a href={`${base}/products`} className={SOFT_PRIMARY}>
+            <SoftPrimaryBody label={cs("browseProducts", locale)} rtl={readsRtl(locale)} />
+          </a>
+        ) : soft ? (
           <a
             href={`${base}/products`}
             className="inline-flex min-h-12 items-center justify-center rounded-bk-input border-bk border-bk-divider bg-bk-surface px-6 font-bk-body text-[15px] font-bold text-bk-ink transition-colors duration-bk-fast hover:bg-bk-surface-alt focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bk-focus motion-reduce:transition-none"

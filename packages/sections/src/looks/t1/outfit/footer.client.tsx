@@ -13,7 +13,7 @@ import { resolveTenantPhone, resolveTenantWhatsapp, whatsappDigits } from "../..
 import { InfoPanelNewsletterForm, SOCIAL_PLATFORMS, addressLinesFor } from "../../../site_footer.parts";
 import { chromeString } from "../../../helpers/chrome-strings";
 import type { LookFooterProps } from "../../types";
-import { Fit, posterLines } from "../fit";
+import { Fit, posterLines } from "../../../helpers/fit";
 import { OutfitShopStyle } from "./skin";
 import { outfitString } from "./strings";
 

@@ -9,7 +9,7 @@ import { readsRtl } from "../../../helpers/reading";
 import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
 import { isCutOut } from "../cutout";
-import { Fit, posterLines } from "../fit";
+import { Fit, posterLines } from "../../../helpers/fit";
 import { Money } from "../pick.client";
 import type { Piece } from "../piece";
 import { OutfitAdd } from "./outfit_add.client";

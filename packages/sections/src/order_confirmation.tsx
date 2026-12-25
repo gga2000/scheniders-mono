@@ -36,7 +36,7 @@ import { i18nStringOptional, i18nStringSchema } from "./_schema";
 import { registerSection } from "./_registry";
 import type { SectionDefinition } from "./_types";
 import { OrderConfirmationRender } from "./order_confirmation.lazy";
-import { withClientContext } from "./helpers/client-context";
+import { withOrderLook } from "./looks/order-pages";
 import { THANK_YOU_COPY, THANK_YOU_STEPS, withCurrentThankYouCopy } from "./order_confirmation.copy";
 
 /* ─── Props ─────────────────────────────────────────────────────────── */
@@ -109,6 +109,9 @@ const schema = z.object({
    *  WhatsApp as the soft green row and a quiet track link. The call card
    *  above is unchanged. A bad stored value falls back. */
   style: z.enum(["chunky", "soft"]).optional().catch(undefined),
+  /** The store template whose look dresses this section (looks/). Set by the
+   *  template; an unknown id draws the section's own layout. */
+  look_id: z.string().optional().catch(undefined),
 });
 
 export type Props = z.infer<typeof schema>;
@@ -144,7 +147,7 @@ const definition: SectionDefinition<Props> = {
   valid_on: ["checkout_success"],
   schema,
   defaultProps,
-  render: withClientContext(OrderConfirmationRender),
+  render: withOrderLook(OrderConfirmationRender),
   withCurrentCopy: withCurrentThankYouCopy,
 };
 

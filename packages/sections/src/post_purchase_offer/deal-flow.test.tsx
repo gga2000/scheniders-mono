@@ -108,7 +108,7 @@ describe("post-purchase deal on the thank-you page", () => {
     expect(after.deal_pending).toBe(false);
     expect(after.items).toEqual([
       { name: "فيوجن", variant: null, qty: 1, price: 36750 },
-      { name: "انفوي", variant: null, qty: 1, price: 19000, is_new: true },
+      { name: "انفوي", variant: null, image: null, qty: 1, price: 19000, is_new: true },
     ]);
 
     fireEvent.click(screen.getByRole("button", { name: "تمام، شوف طلبي" }));
@@ -231,7 +231,7 @@ describe("post-purchase deal on the thank-you page", () => {
   const lastChance = {
     product_id: "envoy",
     name: "انفوي",
-    image_url: null,
+    image_url: "/p/envoy.webp",
     base_price: 24000,
     offer_price: 17000,
     compare_at_price: 42000,
@@ -263,7 +263,7 @@ describe("post-purchase deal on the thank-you page", () => {
       { declined: true, step: "main" },
       { product_id: "envoy", placement: "last_chance" },
     ]);
-    expect(readStash().items).toContainEqual({ name: "انفوي", variant: null, qty: 1, price: 17000, is_new: true });
+    expect(readStash().items).toContainEqual({ name: "انفوي", variant: null, image: "/p/envoy.webp", qty: 1, price: 17000, is_new: true });
   });
 
   it("tells the store after the final no, so the order is confirmed without waiting", async () => {

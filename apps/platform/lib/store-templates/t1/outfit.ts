@@ -30,12 +30,14 @@ const SCENE =
 const s = makeSectionFactory(ID);
 const look = { look_id: ID };
 const pack = plainPack(fashionPack);
-const commerce = calmOrders(commercePages(s, { lookId: ID, trust: PLAIN_TRUST }));
+const commerce = calmOrders(commercePages(s, { lookId: ID, trust: PLAIN_TRUST }), look);
 const story = storyPages(s, pack);
 
 // No promise strip on any page: cash on delivery and every governorate
-// already stand in the top bar and the footer.
-const withoutPromises = (page: SectionInstance[] = []) => page.filter((x) => x.type !== "trust_strip");
+// already stand in the top bar and the footer. No second order bar on the
+// cart either: the look keeps the summary's own button in reach.
+const LEFT_OUT = new Set(["trust_strip", "sticky_cta_bar"]);
+const plain = (page: SectionInstance[] = []) => page.filter((x) => !LEFT_OUT.has(x.type));
 
 function grid(overrides: Record<string, unknown>) {
     return s("product_grid", {
@@ -121,11 +123,11 @@ const outfit: StoreTemplate = {
             }),
         ],
         ...commerce,
-        cart: withoutPromises(commerce.cart),
-        checkout: withoutPromises(commerce.checkout),
+        cart: plain(commerce.cart),
+        checkout: plain(commerce.checkout),
         search: [catalogue({ catalog_search: true })],
         ...story,
-        about: withoutPromises(story.about),
+        about: plain(story.about),
     },
 };
 

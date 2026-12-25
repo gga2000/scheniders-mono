@@ -28,7 +28,7 @@ import { ChapterHeading } from "./helpers/chapter-heading";
 import { formatPrice } from "./helpers/format";
 import { useCart, useCartHydrated } from "./helpers/cart-store";
 import { readingRowClass, readingTextClass, readsRtl } from "./helpers/reading";
-import { ReceiptRow, SOFT_RECEIPT } from "./helpers/soft-commerce";
+import { PriceParts, ReceiptRow, SOFT_RECEIPT, dressAs, tileSizes } from "./helpers/soft-commerce";
 import { cn } from "./helpers/utils";
 import { cs, deliveryRangeText } from "./cart_checkout.strings";
 import { withCurrentCheckoutSummaryCopy } from "./checkout_order_summary.copy";
@@ -117,6 +117,7 @@ export function CheckoutOrderSummaryRender({
         discountAmount={discountAmount}
         discountCode={discount?.code ?? null}
         total={total}
+        dressed={props.look_id !== undefined}
       />
     );
   }
@@ -299,6 +300,7 @@ function SoftOrderSummary({
   discountAmount,
   discountCode,
   total,
+  dressed,
 }: {
   locale: LocaleCode;
   heading: string;
@@ -313,14 +315,23 @@ function SoftOrderSummary({
   discountAmount: number;
   discountCode: string | null;
   total: number;
+  /** A look lays the summary out (looks/order-pages): its photos are tiles. */
+  dressed: boolean;
 }) {
   const rtl = readsRtl(locale);
+  // The caller draws nothing for an empty cart, so no lines here means the
+  // saved cart is still being read: a look keeps the zeros out of sight.
+  const waiting = items.length === 0;
   return (
-    <section className="px-4 py-bk-section-dense" data-checkout-style="soft">
+    <section
+      className="px-4 py-bk-section-dense"
+      data-checkout-style="soft"
+      {...(dressed && dressAs("order", locale, waiting))}
+    >
       <div className={sticky ? "lg:sticky lg:top-24" : undefined}>
         <ChapterHeading locale={locale} title={heading} titleField="heading_i18n" />
         <div className={cn(SOFT_RECEIPT, "divide-y divide-dashed divide-bk-divider px-4")}>
-          {items.length === 0 ? (
+          {waiting && !dressed ? (
             <p className={cn("py-3 font-bk-body text-sm text-bk-ink-soft", rtl ? "text-right" : "text-left")}>
               {cs("emptyCart", locale)}
             </p>
@@ -332,7 +343,7 @@ function SoftOrderSummary({
                     {showThumbnails && (
                       <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-bk-input bg-bk-surface-alt">
                         {item.image_url ? (
-                          <Image src={item.image_url} alt="" fill sizes="48px" className="object-cover" />
+                          <Image src={item.image_url} alt="" fill sizes={dressed ? tileSizes(items.length) : "48px"} className="object-cover" />
                         ) : (
                           <div className="flex h-full w-full items-center justify-center text-bk-ink-faint">
                             <MaterialIcon name="image" className="text-lg" />
@@ -348,7 +359,7 @@ function SoftOrderSummary({
                       </p>
                     </div>
                     <span className="shrink-0 whitespace-nowrap font-bk-body text-sm font-bold tabular-nums text-bk-ink">
-                      <bdi>{formatPrice(item.price * item.quantity, locale)}</bdi>
+                      {dressed ? <PriceParts amount={item.price * item.quantity} locale={locale} /> : <bdi>{formatPrice(item.price * item.quantity, locale)}</bdi>}
                     </span>
                   </div>
                 </li>

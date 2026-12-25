@@ -13,7 +13,10 @@
 // =====================================================================
 
 import type { ReactNode } from "react";
+import type { LocaleCode } from "@scheniders/shared";
+import { formatPriceParts } from "./format";
 import { MaterialIcon, WhatsAppIcon } from "./primitives";
+import { QuantityNumber } from "./quantity-number";
 import { cn } from "./utils";
 
 /** The receipt card: a hairline on the page surface, no fill, no shadow. */
@@ -100,6 +103,33 @@ export function SoftWhatsappLink({
     </a>
   );
 }
+
+/** A price a look can set as figures with a small currency beside them. The
+ *  figures tick when the amount changes. */
+export function PriceParts({ amount, locale }: { amount: number; locale: LocaleCode }) {
+  const price = formatPriceParts(amount, locale);
+  return (
+    <bdi>
+      <QuantityNumber value={price.amount} /> <small>{price.currency}</small>
+    </bdi>
+  );
+}
+
+/** What a look's stylesheet finds a section by (looks/order-pages), and the
+ *  language it reads in: the page's own `lang` is only set once it runs, and
+ *  the side things stand on may not wait for that. `waiting`: the saved cart
+ *  is still being read, so the amounts are not the shopper's yet. */
+export const dressAs = (part: string, locale: LocaleCode, waiting = false) => ({
+  "data-dressed": part,
+  "data-waiting": waiting ? "" : undefined,
+  lang: locale,
+});
+
+/** How wide a look draws one of `count` pieces on the cart and the checkout:
+ *  beside the words on a phone, a share of the room beside the panel on a
+ *  computer. */
+export const tileSizes = (count: number): string =>
+  `(min-width:1024px) ${count > 3 ? 20 : count === 3 ? 24 : 36}vw, (min-width:640px) 50vw, ${count === 1 ? 100 : 43}vw`;
 
 /** One receipt row: label (+ a quiet note) at the reading start, the value
  *  at the far end; `strong` is the total (15px label, 22px/900 figure). */

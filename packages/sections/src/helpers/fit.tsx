@@ -1,7 +1,7 @@
 // =====================================================================
 // Poster type: words set as wide as the box they stand in
 // =====================================================================
-// A title on these looks is a poster, so its size comes from the box and
+// A title on a look can be a poster: its size comes from the box and
 // from the words themselves, never from a guess at how wide they run. All
 // of it is CSS and drawn on the server: the hidden copy of the words
 // measures what is left of the line at 1em, and the visible one grows by
@@ -10,8 +10,8 @@
 // from its number of letters instead.
 // =====================================================================
 
-import type { CSSProperties } from "react";
-import { cn } from "../../helpers/utils";
+import { Fragment, type CSSProperties } from "react";
+import { cn } from "./utils";
 
 export const FIT_CSS = `
 @property --fit-w{syntax:"<length>";initial-value:0px;inherits:true}
@@ -62,4 +62,25 @@ export function posterLines(text: string, perLine: number, most = 3): string[] {
   };
   cut(0, count, []);
   return best.lines;
+}
+
+/** Letters that say part of what they are under the line: by their dots, or
+ *  by the bowl they end a word with. */
+const BELOW = /[بپجچيیېێإڕgjpqy]|[حخعغى](?=\s|$)/;
+
+/** A sentence as a stack of poster lines (`--stack` of them). The spaces stay
+ *  between the lines, so it is read, copied and edited as one sentence.
+ *  `data-hangs`: what stands under the last line may not cover its feet. */
+export function Poster({ text, perLine, most }: { text: string; perLine: number; most?: number }) {
+  const lines = posterLines(text, perLine, most);
+  return (
+    <span className="block" data-hangs={BELOW.test(lines.at(-1) ?? "") || undefined} style={{ "--stack": Math.max(lines.length, 1) } as CSSProperties}>
+      {lines.map((line, i) => (
+        <Fragment key={i}>
+          {i > 0 && " "}
+          <Fit text={line} />
+        </Fragment>
+      ))}
+    </span>
+  );
 }

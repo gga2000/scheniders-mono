@@ -11,7 +11,7 @@ import { i18nStringSchema } from "./_schema";
 import { registerSection } from "./_registry";
 import type { SectionDefinition } from "./_types";
 import { CartLineItemsRender } from "./cart_line_items.lazy";
-import { withClientContext } from "./helpers/client-context";
+import { withOrderLook } from "./looks/order-pages";
 import { CART_LINES_COPY, withCurrentCartLinesCopy } from "./cart_line_items.copy";
 
 const schema = z.object({
@@ -25,6 +25,9 @@ const schema = z.object({
   /** In the soft style: "large" shows each product as a tall print with its
    *  name in the display face and the stepper under it. */
   photo_size: z.enum(["small", "large"]).optional().catch(undefined),
+  /** The store template whose look dresses this section (looks/). Set by the
+   *  template; an unknown id draws the section's own layout. */
+  look_id: z.string().optional().catch(undefined),
 });
 
 export type Props = z.infer<typeof schema>;
@@ -48,7 +51,7 @@ const definition: SectionDefinition<Props> = {
   valid_on: ["cart"],
   schema,
   defaultProps,
-  render: withClientContext(CartLineItemsRender),
+  render: withOrderLook(CartLineItemsRender, { pieces: true }),
   withCurrentCopy: withCurrentCartLinesCopy,
 };
 

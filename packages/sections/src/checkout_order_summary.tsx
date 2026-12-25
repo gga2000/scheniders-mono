@@ -11,7 +11,7 @@ import { i18nStringSchema, i18nStringOptional } from "./_schema";
 import { registerSection } from "./_registry";
 import type { SectionDefinition } from "./_types";
 import { CheckoutOrderSummaryRender } from "./checkout_order_summary.lazy";
-import { withClientContext } from "./helpers/client-context";
+import { withOrderLook } from "./looks/order-pages";
 import { CHECKOUT_SUMMARY_COPY, withCurrentCheckoutSummaryCopy } from "./checkout_order_summary.copy";
 
 const schema = z.object({
@@ -23,6 +23,9 @@ const schema = z.object({
    *  express receipt — hairline card, names on up to two lines, ink
    *  figures and an ink COD note (D4: no yellow total, no green icon). */
   style: z.enum(["chunky", "soft"]).optional().catch(undefined),
+  /** The store template whose look dresses this section (looks/). Set by the
+   *  template; an unknown id draws the section's own layout. */
+  look_id: z.string().optional().catch(undefined),
 });
 
 export type Props = z.infer<typeof schema>;
@@ -48,7 +51,7 @@ const definition: SectionDefinition<Props> = {
   valid_on: ["checkout"],
   schema,
   defaultProps,
-  render: withClientContext(CheckoutOrderSummaryRender),
+  render: withOrderLook(CheckoutOrderSummaryRender),
   withCurrentCopy: withCurrentCheckoutSummaryCopy,
 };
 

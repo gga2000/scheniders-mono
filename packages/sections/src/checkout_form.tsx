@@ -22,7 +22,7 @@ import { i18nStringSchema, i18nStringOptional } from "./_schema";
 import { registerSection } from "./_registry";
 import type { SectionDefinition } from "./_types";
 import { CheckoutFormRender } from "./checkout_form.lazy";
-import { withClientContext } from "./helpers/client-context";
+import { withOrderLook } from "./looks/order-pages";
 import { CHECKOUT_CALLOUT_COPY, withCurrentCheckoutCopy } from "./checkout_form.copy";
 
 // "card" / "fastpay" stay in the enum so stored configs parse; the form
@@ -59,6 +59,9 @@ const schema = z.object({
    *  total under its label, WhatsApp as the soft green row, no fine print.
    *  A bad stored value falls back. */
   style: z.enum(["chunky", "soft"]).optional().catch(undefined),
+  /** The store template whose look dresses this section (looks/). Set by the
+   *  template; an unknown id draws the section's own layout. */
+  look_id: z.string().optional().catch(undefined),
 });
 
 export type Props = z.infer<typeof schema>;
@@ -90,7 +93,7 @@ const definition: SectionDefinition<Props> = {
   valid_on: ["checkout"],
   schema,
   defaultProps,
-  render: withClientContext(CheckoutFormRender),
+  render: withOrderLook(CheckoutFormRender),
   withCurrentCopy: withCurrentCheckoutCopy,
   promiseFields: {
     reassurance_text_i18n: { kind: "door_check_slot" },

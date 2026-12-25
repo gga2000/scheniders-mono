@@ -31,7 +31,7 @@ import { whatsappOrderLink } from "../../helpers/whatsapp";
 import { ZoomDialog } from "../../helpers/zoom-dialog";
 import type { Product } from "../../types";
 import { isCutOut } from "./cutout";
-import { Fit, posterLines } from "./fit";
+import { Fit, posterLines } from "../../helpers/fit";
 import { Money, PickSheet, PickStyle, usePicks, type Choice } from "./pick.client";
 import type { Piece } from "./piece";
 import { kitWord } from "./words";

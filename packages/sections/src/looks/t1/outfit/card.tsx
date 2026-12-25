@@ -22,7 +22,7 @@ import { cn } from "../../../helpers/utils";
 import { productAxes } from "../../../helpers/variant-axes";
 import type { LookCardProps, LookGrid } from "../../types";
 import { isCutOut } from "../cutout";
-import { Fit, posterLines } from "../fit";
+import { Fit, posterLines } from "../../../helpers/fit";
 import { secondPhoto } from "../photos";
 import { toPiece } from "../piece";
 import { QuickAdd } from "../pick.lazy";
@@ -34,8 +34,9 @@ const MAX_COLOURS = 4;
 const BLANK_LINE = 7;
 /** The tiles skin.tsx may draw big on the home page, by position. */
 const BIG = new Set([0, 7]);
+const gridSizes = (index: number) => (BIG.has(index) ? "(max-width: 767px) 100vw, 50vw" : "(max-width: 767px) 50vw, 25vw");
 
-function OutfitCard({ product, locale, index, priority, lowStockThreshold }: LookCardProps) {
+function OutfitCard({ product, locale, index, priority, lowStockThreshold, sizes = gridSizes(index) }: LookCardProps) {
   const name = cardName(product);
   const { colour } = productAxes(product);
   const left = editorialUnitsLeft(product);
@@ -45,7 +46,6 @@ function OutfitCard({ product, locale, index, priority, lowStockThreshold }: Loo
   const colours = colour?.values.slice(0, MAX_COLOURS) ?? [];
   const worn = secondPhoto(product);
   const piece = toPiece(product);
-  const sizes = BIG.has(index) ? "(max-width: 767px) 100vw, 50vw" : "(max-width: 767px) 50vw, 25vw";
   return (
     <article data-outfit-card={product.id} className="t1o-card">
       <div className="t1o-card-photo" data-cut={isCutOut(product.image_url) || undefined}>

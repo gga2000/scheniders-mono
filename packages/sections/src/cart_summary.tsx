@@ -13,7 +13,7 @@ import { i18nStringSchema } from "./_schema";
 import { registerSection } from "./_registry";
 import type { SectionDefinition } from "./_types";
 import { CartSummaryRender } from "./cart_summary.lazy";
-import { withClientContext } from "./helpers/client-context";
+import { withOrderLook } from "./looks/order-pages";
 import { CART_SUMMARY_COPY, withCurrentCartSummaryCopy } from "./cart_summary.copy";
 
 const schema = z.object({
@@ -25,6 +25,9 @@ const schema = z.object({
    *  ink figures (D4), the token-radius yellow action, WhatsApp as the soft
    *  green row, no fine print (the page's trust strip states the terms). */
   style: z.enum(["chunky", "soft"]).optional().catch(undefined),
+  /** The store template whose look dresses this section (looks/). Set by the
+   *  template; an unknown id draws the section's own layout. */
+  look_id: z.string().optional().catch(undefined),
 });
 
 export type Props = z.infer<typeof schema>;
@@ -49,7 +52,7 @@ const definition: SectionDefinition<Props> = {
   valid_on: ["cart"],
   schema,
   defaultProps,
-  render: withClientContext(CartSummaryRender),
+  render: withOrderLook(CartSummaryRender),
   withCurrentCopy: withCurrentCartSummaryCopy,
 };
 

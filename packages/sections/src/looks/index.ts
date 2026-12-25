@@ -1,6 +1,6 @@
 // How every look draws, joined (see ./types). A look's parts are found by the
-// `look_id` its template writes on the header, the footer and the grids. The
-// sections the looks bring are joined in ./sections.
+// `look_id` its template writes on the header, the footer, the grids and the
+// order pages. The sections the looks bring are joined in ./sections.
 
 import type { ComponentType } from "react";
 import type { LookFooterProps, LookGrid, LookHeaderProps, LookPack } from "./types";
@@ -27,3 +27,4 @@ function pick<T>(id: string | undefined, of: (pack: LookPack) => Record<string, 
 export const lookGrid = (id: string | undefined): LookGrid | null => pick(id, (p) => p.grids);
 export const lookHeader = (id: string | undefined): ComponentType<LookHeaderProps> | null => pick(id, (p) => p.headers);
 export const lookFooter = (id: string | undefined): ComponentType<LookFooterProps> | null => pick(id, (p) => p.footers);
+export const lookOrders = (id: string | undefined): ComponentType<{ cards?: boolean }> | null => pick(id, (p) => p.orders);

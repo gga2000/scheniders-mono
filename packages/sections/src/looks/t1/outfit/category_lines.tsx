@@ -18,7 +18,7 @@ import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
 import { buildDrawerCategories } from "../../../site_header.drawer-data";
 import { isCutOut } from "../cutout";
-import { Fit, posterLines } from "../fit";
+import { Fit, posterLines } from "../../../helpers/fit";
 import { secondPhoto } from "../photos";
 import { OutfitStyle } from "./skin";
 

@@ -18,7 +18,7 @@ import { cn } from "../../helpers/utils";
 import { whatsappDigits } from "../../helpers/whatsapp";
 import type { DrawerCategory } from "../../site_header.drawer";
 import { MenuCloseForReader, type NavLink } from "../../site_header.menu";
-import { Fit, posterLines } from "./fit";
+import { Fit, posterLines } from "../../helpers/fit";
 
 const MENU_CSS = `
 .t1-menu{position:absolute;inset-inline:0;top:100%;z-index:20;height:calc(100dvh - var(--t1-menu-top));overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column}

@@ -34,7 +34,7 @@ import { EyebrowChip, MaterialIcon, Section, WhatsAppButton } from "./helpers/pr
 import { ChapterHeading } from "./helpers/chapter-heading";
 import { Parcel } from "./helpers/parcel";
 import { readingRowClass, readingTextClass, readsRtl } from "./helpers/reading";
-import { ReceiptRow, SOFT_RECEIPT, SoftWhatsappLink } from "./helpers/soft-commerce";
+import { dressAs, PriceParts, ReceiptRow, SOFT_PRIMARY, SOFT_RECEIPT, SoftPrimaryBody, SoftWhatsappLink } from "./helpers/soft-commerce";
 import { ORDER_UPDATED_EVENT } from "./helpers/deal-cover";
 import { cn } from "./helpers/utils";
 import { PRESSABLE } from "./helpers/utils";
@@ -44,6 +44,7 @@ import { resolveTenantWhatsapp, whatsappDigits } from "./helpers/whatsapp";
 import { firstName } from "./pdp_express/text";
 import { CallCard, STRINGS as CALL_CARD_STRINGS } from "./order_confirmation_call_card.client";
 import { SelfConfirmStep } from "./order_confirmation_self_confirm.client";
+import { ThanksStage } from "./order_confirmation_stage";
 import { CARD_STYLE, INK_BORDER, LABEL_CLS } from "./order_confirmation.styles";
 import { withCurrentThankYouCopy } from "./order_confirmation.copy";
 import type { ClientSectionContext } from "./_types";
@@ -62,6 +63,9 @@ interface StashedItem {
    *  from cart orders, whose line names are already the page's. */
   display_name?: string;
   variant: string | null;
+  /** The photo the shopper ordered from. Read only in a look's dress; absent
+   *  from older stashes. */
+  image?: string;
   qty: number;
   price: number;
   /** Added after the order by the post-purchase deal: tagged "new". */
@@ -124,6 +128,7 @@ function parseStash(raw: string | null, now: number): StashedOrder | null {
         ? { display_name: i.display_name.trim() }
         : {}),
       variant: typeof i.variant === "string" ? i.variant : null,
+      ...(typeof i.image === "string" && i.image ? { image: i.image } : {}),
       qty: i.qty,
       price: i.price,
       ...(i.is_new === true ? { is_new: true } : {}),
@@ -197,11 +202,14 @@ function OrderNumber({
   label,
   copyLabel,
   copiedLabel,
+  dressed,
 }: {
   value: string;
   label: string;
   copyLabel: string;
   copiedLabel: string;
+  /** In a look's dress: bare parts for its stylesheet. */
+  dressed: boolean;
 }) {
   const [copied, setCopied] = useState(false);
   useEffect(() => {
@@ -220,6 +228,17 @@ function OrderNumber({
     );
   };
 
+  if (dressed) {
+    return (
+      <div data-order-number="">
+        <span>{label}</span>
+        <code className="select-all font-bk-display tabular-nums">{value}</code>
+        <button type="button" onClick={copy} aria-live="polite">
+          {copied ? copiedLabel : copyLabel}
+        </button>
+      </div>
+    );
+  }
   return (
     <div className="mt-bk-md flex flex-col items-center gap-bk-2xs">
       <span className={LABEL_CLS}>{label}</span>
@@ -260,10 +279,10 @@ function OrderNumber({
 
 /** The receipt's own words for the lines between the items and the total. */
 const RECEIPT_STRINGS = {
-  delivery: { ar: "التوصيل", en: "Delivery" },
-  free: { ar: "مجاني", en: "Free" },
-  discount: { ar: "الخصم", en: "Discount" },
-  added: { ar: "جديد", en: "New" },
+  delivery: { ar: "التوصيل", en: "Delivery", ku: "گەیاندن" },
+  free: { ar: "مجاني", en: "Free", ku: "بەخۆڕایی" },
+  discount: { ar: "الخصم", en: "Discount", ku: "داشکاندن" },
+  added: { ar: "جديد", en: "New", ku: "نوێ" },
 } satisfies Record<string, I18nString>;
 
 /** What sits between the items and the total, from the order as saved: the
@@ -365,14 +384,18 @@ function SoftRecap({
   locale,
   heading,
   totalLabel,
+  dressed,
 }: {
   order: StashedOrder;
   locale: LocaleCode;
   heading: string;
   totalLabel: string;
+  dressed: boolean;
 }) {
   const rtl = readsRtl(locale);
   const extras = receiptExtras(order);
+  const money = (amount: number) =>
+    dressed ? <PriceParts amount={amount} locale={locale} /> : <bdi>{formatPrice(amount, locale)}</bdi>;
   return (
     <div className="mt-bk-lg" data-recap-style="soft">
       <ChapterHeading locale={locale} title={heading} titleField="recap_heading_i18n" />
@@ -385,7 +408,7 @@ function SoftRecap({
                 label={it.variant ? `${it.display_name ?? it.name} · ${it.variant}` : (it.display_name ?? it.name)}
                 note={`× ${it.qty}`}
                 tag={it.is_new ? resolveI18n(RECEIPT_STRINGS.added, locale) : undefined}
-                value={<bdi>{formatPrice(it.price * it.qty, locale)}</bdi>}
+                value={money(it.price * it.qty)}
               />
             </li>
           ))}
@@ -394,7 +417,7 @@ function SoftRecap({
               <ReceiptRow
                 rtl={rtl}
                 label={resolveI18n(RECEIPT_STRINGS.delivery, locale)}
-                value={extras.delivery > 0 ? <bdi>{formatPrice(extras.delivery, locale)}</bdi> : resolveI18n(RECEIPT_STRINGS.free, locale)}
+                value={extras.delivery > 0 ? money(extras.delivery) : resolveI18n(RECEIPT_STRINGS.free, locale)}
               />
             </li>
           )}
@@ -404,7 +427,7 @@ function SoftRecap({
             </li>
           )}
         </ul>
-        <ReceiptRow rtl={rtl} strong label={totalLabel} value={<bdi>{formatPrice(order.total, locale)}</bdi>} />
+        <ReceiptRow rtl={rtl} strong label={totalLabel} value={money(order.total)} />
       </div>
     </div>
   );
@@ -424,12 +447,14 @@ export function OrderConfirmationRender({
   const props = withCurrentThankYouCopy(stored);
   const locale = ctx.runtime.locale;
   const stepsId = useId();
-  const [stash, setStash] = useState<StashedOrder | null>(null);
+  // Undefined until this browser's note about the order has been read.
+  const [held, setHeld] = useState<StashedOrder | null>();
+  const stash = held ?? null;
   useEffect(() => {
-    setStash(readStash());
+    setHeld(readStash());
     // A post-purchase add rewrites the stash: redraw the receipt from it, so
     // the new line and total show without a reload.
-    const refresh = () => setStash(readStash());
+    const refresh = () => setHeld(readStash());
     window.addEventListener(ORDER_UPDATED_EVENT, refresh);
     return () => window.removeEventListener(ORDER_UPDATED_EVENT, refresh);
   }, []);
@@ -444,17 +469,16 @@ export function OrderConfirmationRender({
     props.show_order_recap && stashIsThisOrder && stash.items.length > 0
       ? stash
       : null;
+  const soft = props.style === "soft";
+  // In a look's dress the thanks and the ordered pieces are the page's
+  // opening, and the rest stands beside it.
+  const dressed = soft && props.look_id !== undefined;
   // Same ownership rule for the greeting: never address the buyer by a
   // name stashed for a different order.
-  const heading = resolveGreeting(
-    props,
-    locale,
-    stashIsThisOrder ? stash.customer_name : undefined,
-  );
-  // The call card greets by FIRST name ("تم يا علي"), from the same stash
-  // under the same ownership rule as the default heading.
-  const callCardName =
-    stashIsThisOrder && stash.customer_name ? firstName(stash.customer_name) : undefined;
+  const buyer = stashIsThisOrder ? stash.customer_name : undefined;
+  // The call card ("تم يا علي") and a look's poster greet by FIRST name.
+  const buyerFirst = buyer && firstName(buyer);
+  const heading = resolveGreeting(props, locale, dressed ? buyerFirst : buyer);
   // P4's structured contact, read the way the PDP reads it; the call card
   // takes its number and its "who contacts you" line from it.
   const commerce = (
@@ -467,22 +491,50 @@ export function OrderConfirmationRender({
   const trackHref = orderNumber
     ? `/track?order=${encodeURIComponent(orderNumber)}`
     : "/track";
-  const soft = props.style === "soft";
   const rtl = readsRtl(locale);
   const parcel = props.hide_parcel === true ? null : <Parcel orderNumber={orderNumber} />;
+  const callCard = props.show_call_card === true;
+  const callHeading = greetingFrom(
+    props.call_card_heading_i18n ?? CALL_CARD_STRINGS.heading,
+    props.call_card_heading_named_i18n ?? CALL_CARD_STRINGS.headingNamed,
+    locale,
+    buyerFirst,
+  );
+  const photos = stashIsThisOrder ? stash.items.flatMap((i) => i.image ?? []) : [];
+  const number = orderNumber && (
+    <OrderNumber
+      value={orderNumber}
+      label={t(props.order_label_i18n)}
+      copyLabel={t(props.copy_label_i18n)}
+      copiedLabel={t(props.copied_label_i18n)}
+      dressed={dressed}
+    />
+  );
+  const confirmStep = stashIsThisOrder && stash.order_id && ctx.tenant?.id && (
+    <SelfConfirmStep
+      tenantId={ctx.tenant.id}
+      orderId={stash.order_id}
+      locale={locale}
+      opening={dressed ? t(props.eyebrow_i18n) : undefined}
+    />
+  );
 
   return (
-    <Section>
+    <Section {...(dressed && dressAs("thanks", locale))}>
       <div className="mx-auto max-w-2xl">
-        {props.show_call_card === true ? (
+        {dressed && (
+          <ThanksStage
+            heading={callCard ? callHeading : heading}
+            field={callCard ? "call_card_heading_i18n" : "heading_i18n"}
+            photos={[...new Set(photos)]}
+            otherwise={held === undefined ? null : parcel}
+          />
+        )}
+        {dressed && confirmStep}
+        {callCard ? (
           <CallCard
-            lead={parcel}
-            heading={greetingFrom(
-              props.call_card_heading_i18n ?? CALL_CARD_STRINGS.heading,
-              props.call_card_heading_named_i18n ?? CALL_CARD_STRINGS.headingNamed,
-              locale,
-              callCardName,
-            )}
+            lead={dressed ? null : parcel}
+            heading={dressed ? undefined : callHeading}
             whatsappSentCopy={t(
               props.call_card_whatsapp_sent_i18n ?? CALL_CARD_STRINGS.whatsappSent,
             )}
@@ -496,15 +548,16 @@ export function OrderConfirmationRender({
             copyLabel={t(props.copy_label_i18n)}
             copiedLabel={t(props.copied_label_i18n)}
           >
-            {orderNumber && (
-              <OrderNumber
-                value={orderNumber}
-                label={t(props.order_label_i18n)}
-                copyLabel={t(props.copy_label_i18n)}
-                copiedLabel={t(props.copied_label_i18n)}
-              />
-            )}
+            {number}
           </CallCard>
+        ) : dressed ? (
+          <div data-thanks-said="">
+            <p data-i18n-field="eyebrow_i18n" className="font-bk-display">
+              {t(props.eyebrow_i18n)}
+            </p>
+            <p data-i18n-field="call_promise_i18n">{t(props.call_promise_i18n)}</p>
+            {number}
+          </div>
         ) : (
           <div className="p-bk-lg text-center sm:p-bk-xl" style={CARD_STYLE}>
             {parcel}
@@ -524,20 +577,11 @@ export function OrderConfirmationRender({
             >
               {t(props.call_promise_i18n)}
             </p>
-            {orderNumber && (
-              <OrderNumber
-                value={orderNumber}
-                label={t(props.order_label_i18n)}
-                copyLabel={t(props.copy_label_i18n)}
-                copiedLabel={t(props.copied_label_i18n)}
-              />
-            )}
+            {number}
           </div>
         )}
 
-        {stashIsThisOrder && stash.order_id && ctx.tenant?.id && (
-          <SelfConfirmStep tenantId={ctx.tenant.id} orderId={stash.order_id} locale={locale} />
-        )}
+        {!dressed && confirmStep}
 
         {recap && soft && (
           <SoftRecap
@@ -545,6 +589,7 @@ export function OrderConfirmationRender({
             locale={locale}
             heading={t(props.recap_heading_i18n)}
             totalLabel={t(props.total_label_i18n)}
+            dressed={dressed}
           />
         )}
         {recap && !soft && (
@@ -638,8 +683,12 @@ export function OrderConfirmationRender({
 
         {eta && (
           <div
-            className={cn("mt-bk-md flex items-start gap-bk-sm p-bk-md", rtl && "flex-row-reverse text-right")}
-            style={CARD_STYLE}
+            {...(dressed
+              ? { "data-thanks-aside": "" }
+              : {
+                  className: cn("mt-bk-md flex items-start gap-bk-sm p-bk-md", rtl && "flex-row-reverse text-right"),
+                  style: CARD_STYLE,
+                })}
           >
             <MaterialIcon name="local_shipping" className="text-2xl" />
             <div>
@@ -661,6 +710,7 @@ export function OrderConfirmationRender({
             proof={stash.upsell_token}
             locale={locale}
             props={props}
+            dressed={dressed}
           />
         )}
 
@@ -687,34 +737,40 @@ export function OrderConfirmationRender({
               {t(props.whatsapp_label_i18n)}
             </WhatsAppButton>
           )}
-          <StoreLink
-            href={trackHref}
-            data-i18n-field="track_label_i18n"
-            className={
-              soft
-                ? cn(
-                    "flex min-h-[52px] w-full items-center justify-center gap-2 rounded-bk-input border-bk border-bk-divider bg-bk-surface px-4 font-bk-body text-[15px] font-bold text-bk-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bk-focus",
-                    PRESSABLE,
-                    rtl && "flex-row-reverse",
-                  )
-                : `inline-flex min-h-12 w-full items-center justify-center gap-2 px-6 py-3 font-display text-base font-bold ${PRESSABLE} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bk-focus`
-            }
-            style={
-              soft
-                ? undefined
-                : {
-                    backgroundColor: "var(--bk-surface, #ffffff)",
-                    color: "var(--bk-ink, #1a1a1a)",
-                    border: INK_BORDER,
-                    borderRadius: "var(--bk-radius-pill, 9999px)",
-                    boxShadow: "var(--bk-shadow-button, 2px 2px 0px 0px #1a1a1a)",
-                    fontFamily: "var(--bk-font-display, inherit)",
-                  }
-            }
-          >
-            <MaterialIcon name="package_2" className="text-xl" />
-            {t(props.track_label_i18n)}
-          </StoreLink>
+          {dressed ? (
+            <StoreLink href={trackHref} className={SOFT_PRIMARY}>
+              <SoftPrimaryBody label={t(props.track_label_i18n)} labelField="track_label_i18n" rtl={rtl} />
+            </StoreLink>
+          ) : (
+            <StoreLink
+              href={trackHref}
+              data-i18n-field="track_label_i18n"
+              className={
+                soft
+                  ? cn(
+                      "flex min-h-[52px] w-full items-center justify-center gap-2 rounded-bk-input border-bk border-bk-divider bg-bk-surface px-4 font-bk-body text-[15px] font-bold text-bk-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bk-focus",
+                      PRESSABLE,
+                      rtl && "flex-row-reverse",
+                    )
+                  : `inline-flex min-h-12 w-full items-center justify-center gap-2 px-6 py-3 font-display text-base font-bold ${PRESSABLE} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bk-focus`
+              }
+              style={
+                soft
+                  ? undefined
+                  : {
+                      backgroundColor: "var(--bk-surface, #ffffff)",
+                      color: "var(--bk-ink, #1a1a1a)",
+                      border: INK_BORDER,
+                      borderRadius: "var(--bk-radius-pill, 9999px)",
+                      boxShadow: "var(--bk-shadow-button, 2px 2px 0px 0px #1a1a1a)",
+                      fontFamily: "var(--bk-font-display, inherit)",
+                    }
+              }
+            >
+              <MaterialIcon name="package_2" className="text-xl" />
+              {t(props.track_label_i18n)}
+            </StoreLink>
+          )}
           <StoreLink
             href="/products"
             data-i18n-field="continue_label_i18n"
@@ -754,12 +810,14 @@ function ReferralShare({
   proof,
   locale,
   props,
+  dressed,
 }: {
   tenant: ReferralTenant;
   orderId: string;
   proof: string;
   locale: LocaleCode;
   props: Props;
+  dressed: boolean;
 }) {
   const base = useStoreBase();
   const program = resolveReferral(tenant.store_config_v2?.commerce?.referral, tenant.store_config_v2?.commerce?.loyalty);
@@ -809,8 +867,7 @@ function ReferralShare({
     <section
       data-testid="referral-share"
       aria-labelledby="referral-share-heading"
-      className="mt-bk-md p-bk-md"
-      style={CARD_STYLE}
+      {...(dressed ? { "data-thanks-aside": "" } : { className: "mt-bk-md p-bk-md", style: CARD_STYLE })}
     >
       <p id="referral-share-heading" className={LABEL_CLS} data-i18n-field="referral_heading_i18n">
         {t(props.referral_heading_i18n)}

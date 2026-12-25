@@ -14,10 +14,10 @@
 // =====================================================================
 
 import { catalogCss } from "../catalog.css";
-import { FIT_CSS } from "../fit";
+import { FIT_CSS } from "../../../helpers/fit";
 import { PROMO_CSS } from "../page-parts";
 
-const TOMATO = "var(--bk-accent,#d92b14)";
+export const TOMATO = "var(--bk-accent,#d92b14)";
 /** Tomato as small words: darker, so it reads on the pinks. */
 const TOMATO_INK = `color-mix(in srgb,${TOMATO} 78%,var(--bk-ink))`;
 const ROOT = "[data-store-root]";
@@ -25,7 +25,7 @@ const ROOT = "[data-store-root]";
 /** The room the look stands in. The files are maps of light, not colour
  *  (hard-light over the shop's own surface), so a merchant's palette paints
  *  the room too. */
-const room = (file: "m" | "d", at: string) =>
+export const room = (file: "m" | "d", at: string) =>
   `background:var(--bk-surface) url(/looks/t1/outfit-room-${file}.webp) ${at}/cover;background-blend-mode:hard-light`;
 
 /** The home page's grid has no last row with a hole in it: the one, two or
@@ -79,9 +79,9 @@ ${WIDE_BIG} [data-cut] .t1o-card-worn{display:block;opacity:1!important}
 const PIECES = `:is(.t1o-builder,.t1o-box,.t1o-rooms,.t1o-scene,[data-piece-stage=outfit]){--t1o-pale:color-mix(in srgb,var(--bk-surface-alt) 48%,#fff);--t1-go:${TOMATO};--t1-on-go:#fff;--t1-sheet:var(--t1o-pale);--t1-opt:var(--bk-surface-alt);--t1-title-weight:900}
 `;
 
-/** A page that opens in the pink room, on the builder or on a cut-out piece:
- *  the header lies over it. */
-const OPEN = `${ROOT}:has(>main>div:first-child :is([data-outfit-builder][data-lead],[data-piece-stage=outfit][data-poster]))`;
+/** A page that opens in the pink room, on the builder, on a cut-out piece or
+ *  on the thanks: the header lies over it. */
+const OPEN = `${ROOT}:has(>main>div:first-child :is([data-outfit-builder][data-lead],[data-piece-stage=outfit][data-poster],[data-dressed=thanks]))`;
 
 const BUILDER = `
 .t1o-builder{--top:3.5rem;--bar:4.5rem;--line:.86;position:relative;isolation:isolate;display:flex;flex-direction:column;height:calc(100svh - var(--t1-promo,0px) - var(--top));min-height:30rem;overflow:clip;color:var(--bk-ink);${room("m", "50% 100%")}}
@@ -383,6 +383,7 @@ const CHROME = `
 ${OPEN}>[data-section-type=site_header]{margin-bottom:-3.5rem}
 ${OPEN} .t1o-builder[data-lead]{--top:0px;padding-top:3.5rem}
 ${OPEN} [data-piece-stage][data-poster]{--over:var(--top)}
+${OPEN} [data-dressed=thanks]{--over:var(--o-top)}
 @supports (animation-timeline:scroll()){
 ${OPEN} .t1o-header::before{animation:t1o-solid linear both;animation-timeline:scroll(root);animation-range:0 5rem}
 }

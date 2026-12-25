@@ -6,7 +6,7 @@ import { useState } from "react";
  *  to land. The first number stands still: only a change made on the page
  *  moves. `bk-tick` lives in the storefront's globals.css; the kit's speed
  *  and reduced-motion settings both apply to it. */
-export function QuantityNumber({ value }: { value: number }) {
+export function QuantityNumber({ value }: { value: number | string }) {
   const [seen, setSeen] = useState({ value, changed: false });
   if (seen.value !== value) setSeen({ value, changed: true });
   return (

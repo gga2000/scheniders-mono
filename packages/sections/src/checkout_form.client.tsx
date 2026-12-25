@@ -78,17 +78,20 @@ import { ChapterHeading } from "./helpers/chapter-heading";
 import { DeliveryChips, useDeliveryOptions, useOpenDeliveryChoice } from "./helpers/delivery-chips.client";
 import { readingRowClass, readingTextClass, readsRtl } from "./helpers/reading";
 import {
+  PriceParts,
   SOFT_CARD,
   SOFT_FIELD,
   SOFT_LABEL,
   SOFT_PRIMARY,
   SoftPrimaryBody,
   SoftWhatsappLink,
+  dressAs,
 } from "./helpers/soft-commerce";
 import { FIELD_BORDER, cn } from "./helpers/utils";
 import { cs } from "./cart_checkout.strings";
 import { useCart, useCartHydrated } from "./helpers/cart-store";
 import { EmptyCartState } from "./helpers/empty-cart";
+import { Poster } from "./helpers/fit";
 import { useStoreBase } from "./helpers/store-context";
 import { whatsappCartLink } from "./helpers/whatsapp";
 import { useLoyaltyBalance } from "./helpers/loyalty-balance";
@@ -118,6 +121,8 @@ const STRINGS = {
   email: { en: "Email", ar: "البريد الإلكتروني", ku: "ئیمەیڵ" },
   governorate: { en: "Governorate", ar: "المحافظة", ku: "پارێزگا" },
   governoratePlaceholder: { en: "Choose a governorate", ar: "اختار المحافظة", ku: "پارێزگا هەڵبژێرە" },
+  /** The same, where the field's own name stands right over it. */
+  choose: { en: "Choose", ar: "اختار", ku: "هەڵبژێرە" },
   area: { en: "Area / District", ar: "المنطقة", ku: "ناوچە / گەڕەک" },
   address: { en: "Full address", ar: "العنوان بالتفصيل", ku: "ناونیشانی تەواو" },
   addressPlaceholder: {
@@ -269,6 +274,8 @@ export function CheckoutFormRender({
   // style "soft" (slice 1h): the express form's voice. Every switch below
   // keeps today's value when it is off, so the default markup is unchanged.
   const soft = props.style === "soft";
+  /** A look lays the page out (looks/order-pages). */
+  const dressed = soft && props.look_id !== undefined;
   const rtl = readsRtl(locale);
   // One name for the order action (F12): the merchant's label when set.
   const namedSubmit = resolveI18n(props.submit_label_i18n, locale);
@@ -813,6 +820,8 @@ export function CheckoutFormRender({
             variant: i.variant_name ?? null,
             qty: i.quantity,
             price: i.price,
+            // A look shows the ordered pieces on its thank-you page.
+            image: i.image_url ?? null,
           })),
           subtotal,
           // The receipt's delivery line, as the server recorded it.
@@ -919,11 +928,11 @@ export function CheckoutFormRender({
   // saved cart has loaded, and only at rest: a placed order clears the cart
   // while it is still "submitting", on its way to the thank-you page.
   if (cartLoaded && items.length === 0 && status === "idle") {
-    return <EmptyCartState message={cs("emptyCart", locale)} locale={locale} soft={soft} />;
+    return <EmptyCartState message={cs("emptyCart", locale)} locale={locale} soft={soft} dressed={dressed} />;
   }
 
   return (
-    <section className="px-4 py-bk-section-dense">
+    <section className="px-4 py-bk-section-dense" {...(dressed && dressAs("form", locale))}>
       <div className="mx-auto max-w-2xl space-y-bk-md">
         {/* Step indicator — not in soft: the express path has no steps,
             and «التأكيد» would be a third name for the order action. */}
@@ -1011,7 +1020,11 @@ export function CheckoutFormRender({
         >
           {/* The checkout page has no other heading, so this is its h1. */}
           {soft ? (
-            <ChapterHeading as="h1" locale={locale} title={s("deliveryDetails")} />
+            <ChapterHeading
+              as="h1"
+              locale={locale}
+              title={dressed ? <Poster text={s("deliveryDetails")} perLine={99} /> : s("deliveryDetails")}
+            />
           ) : (
           <CenteredSectionHeader
             as="h1"
@@ -1185,7 +1198,7 @@ export function CheckoutFormRender({
                   style={fieldStyle("governorate", form.governorate_code)}
                 >
                   <option value="" disabled>
-                    {s("governoratePlaceholder")}
+                    {s(dressed ? "choose" : "governoratePlaceholder")}
                   </option>
                   {IRAQ_GOVERNORATES.map((g) => (
                     <option key={g.code} value={g.code}>
@@ -1520,7 +1533,7 @@ export function CheckoutFormRender({
                   labelField={namedSubmit ? "submit_label_i18n" : undefined}
                   sub={
                     !submitting && items.length > 0 && delivery.known ? (
-                      <bdi>{formatPrice(payTotal, locale)}</bdi>
+                      dressed ? <PriceParts amount={payTotal} locale={locale} /> : <bdi>{formatPrice(payTotal, locale)}</bdi>
                     ) : undefined
                   }
                   rtl={rtl}

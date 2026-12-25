@@ -17,9 +17,13 @@ export function xs(
   return out;
 }
 
-/** First word of a typed name — the greeting never uses more than that. */
+/** Words that only begin a first name: «عبد» alone is not how anybody is called. */
+const BEGINS_A_NAME = /^(عبد|عبيد|أبو|ابو|أم|ام|abd|abdul|abdel|abu|umm?|om)$/i;
+
+/** The first name in a typed name — the greeting never uses more than that. */
 export function firstName(full: string): string {
-  return full.trim().split(/\s+/)[0] ?? "";
+  const [first = "", second] = full.trim().split(/\s+/);
+  return second && BEGINS_A_NAME.test(first) ? `${first} ${second}` : first;
 }
 
 export { readsRtl } from "../helpers/reading";

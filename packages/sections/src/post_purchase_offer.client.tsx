@@ -90,7 +90,7 @@ function recordAccepted(offer: Offer, added: Added): void {
       // the order once: only the total is refreshed, the line not repeated.
       items: added.alreadyAdded
         ? items
-        : [...items, { name: offer.name, variant: null, qty: 1, price: offer.offer_price, is_new: true }],
+        : [...items, { name: offer.name, variant: null, image: offer.image_url ?? null, qty: 1, price: offer.offer_price, is_new: true }],
       total: added.total,
       ...(added.deliveryFee !== null ? { delivery_fee: added.deliveryFee } : {}),
       deal_pending: false,

@@ -31,6 +31,8 @@ export interface LookCardProps {
   /** One of the page's first photos: load it eagerly. */
   priority: boolean;
   lowStockThreshold?: number;
+  /** The photo's width, where the card stands outside the look's own grid. */
+  sizes?: string;
 }
 
 /** How `product_grid` draws its cards for a look. */
@@ -72,4 +74,8 @@ export interface LookPack {
   /** Client components, reached through a `.lazy` module. */
   headers?: Record<string, ComponentType<LookHeaderProps>>;
   footers?: Record<string, ComponentType<LookFooterProps>>;
+  /** The stylesheet that dresses the cart, the checkout and the thank-you
+   *  page (./order-pages): the shared sections stay, money rules and all.
+   *  With `cards` the page also shows the look's product cards. */
+  orders?: Record<string, ComponentType<{ cards?: boolean }>>;
 }

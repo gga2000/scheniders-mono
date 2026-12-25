@@ -35,12 +35,14 @@ import { formatPrice } from "./helpers/format";
 import { useCart, useCartHydrated } from "./helpers/cart-store";
 import { readingRowClass, readingTextClass, readsRtl } from "./helpers/reading";
 import {
+  PriceParts,
   ReceiptRow,
   SOFT_FIELD,
   SOFT_PRIMARY,
   SOFT_RECEIPT,
   SoftPrimaryBody,
   SoftWhatsappLink,
+  dressAs,
 } from "./helpers/soft-commerce";
 import { FIELD_BORDER, cn } from "./helpers/utils";
 import { whatsappCartLink } from "./helpers/whatsapp";
@@ -198,6 +200,8 @@ export function CartSummaryRender({
         discountCode={discount?.code ?? null}
         total={total}
         waHref={waHref}
+        dressed={props.look_id !== undefined}
+        waiting={!cartLoaded}
         promo={
           props.show_promo_input
             ? {
@@ -454,6 +458,8 @@ function SoftCartSummary({
   discountCode,
   total,
   waHref,
+  dressed,
+  waiting,
   promo,
 }: {
   locale: LocaleCode;
@@ -470,6 +476,11 @@ function SoftCartSummary({
   discountCode: string | null;
   total: number;
   waHref: string | null;
+  /** A look lays the panel out (looks/order-pages): its order button carries
+   *  the total, so the one bar in reach says what is paid. */
+  dressed: boolean;
+  /** The saved cart is not read yet: a look keeps the zeros out of sight. */
+  waiting: boolean;
   promo: {
     value: string;
     status: "idle" | "applied" | "invalid";
@@ -478,8 +489,19 @@ function SoftCartSummary({
   } | null;
 }) {
   const rtl = readsRtl(locale);
+  const totalNote = delivery.known ? undefined : cs("totalBeforeDelivery", locale);
+  const inButton = dressed ? (
+    <>
+      <PriceParts amount={total} locale={locale} />
+      {totalNote ? <small> {totalNote}</small> : null}
+    </>
+  ) : undefined;
   return (
-    <section className="px-4 py-bk-section-dense" data-cart-style="soft">
+    <section
+      className="px-4 py-bk-section-dense"
+      data-cart-style="soft"
+      {...(dressed && dressAs("sum", locale, waiting))}
+    >
       <ChapterHeading locale={locale} title={heading} titleField="heading_i18n" />
       <div className={cn(SOFT_RECEIPT, "divide-y divide-dashed divide-bk-divider px-4")} data-receipt-soft="">
         <div>
@@ -525,7 +547,7 @@ function SoftCartSummary({
           rtl={rtl}
           strong
           label={cs("total", locale)}
-          note={delivery.known ? undefined : cs("totalBeforeDelivery", locale)}
+          note={totalNote}
           value={<bdi>{formatPrice(total, locale)}</bdi>}
         />
       </div>
@@ -569,11 +591,11 @@ function SoftCartSummary({
       <div className="mt-bk-md space-y-bk-xs">
         {checkoutHref ? (
           <a href={checkoutHref} className={SOFT_PRIMARY}>
-            <SoftPrimaryBody label={checkoutLabel} labelField="checkout_label_i18n" rtl={rtl} />
+            <SoftPrimaryBody label={checkoutLabel} labelField="checkout_label_i18n" sub={inButton} rtl={rtl} />
           </a>
         ) : (
           <button type="button" disabled className={SOFT_PRIMARY}>
-            <SoftPrimaryBody label={checkoutLabel} rtl={rtl} />
+            <SoftPrimaryBody label={checkoutLabel} sub={inButton} rtl={rtl} />
           </button>
         )}
         {waHref && <SoftWhatsappLink href={waHref} label={cs("orderOnWhatsapp", locale)} rtl={rtl} />}
