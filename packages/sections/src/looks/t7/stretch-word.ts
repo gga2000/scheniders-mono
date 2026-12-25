@@ -3,6 +3,8 @@
 // kashida) simply grows: «فرّيه» becomes «فرّيـــــه». Words that do not join
 // there, and words in other scripts, open between two words or two letters.
 
+import { emWidth } from "../t3/mist/letters";
+
 /** Joined to the next letter: every Arabic letter but the ones that stand alone. */
 const JOINS_ON = /[\u0626\u0628\u062a-\u062e\u0633-\u063a\u0641-\u0647\u0649\u064a\u067e\u0686\u06a4\u06a9\u06af\u06b5\u06be\u06cc\u06ce]/;
 const MARK = /[\u064b-\u065f\u0670]/;
@@ -18,29 +20,34 @@ export interface OpenWord {
   joined: boolean;
 }
 
-export function openWord(text: string): OpenWord {
+/** `at` says where one joined word opens: at the last place it can, as a
+ *  scribe would pull it, or where its two sides come out nearest in width. */
+export function openWord(text: string, at: "last" | "middle" = "last"): OpenWord {
   const t = text.trim();
   const words = t.split(/\s+/);
   if (words.length > 1) {
     // Where the two sides come out nearest in length.
-    const at = words
-      .map((_, i) => i)
-      .slice(1)
-      .reduce((best, i) => (lean(words, i) < lean(words, best) ? i : best), 1);
-    return { first: words.slice(0, at).join(" "), last: words.slice(at).join(" "), joined: false };
+    const [first, last] = evenest(words.slice(1).map((_, i) => [words.slice(0, i + 1).join(" "), words.slice(i + 1).join(" ")]));
+    return { first, last, joined: false };
   }
   const letters = [...t];
-  // The last place it joins, as a scribe would pull it.
+  const places: Pair[] = [];
   for (let i = letters.length - 1; i > 0; i--) {
     if (!LETTER.test(letters[i]) || MARK.test(letters[i])) continue;
     let before = i - 1;
     while (before > 0 && MARK.test(letters[before])) before -= 1;
     // «لا» is one drawn sign and never opens.
     if (letters[before] === LAM && ALEF.test(letters[i])) continue;
-    if (JOINS_ON.test(letters[before])) return { first: letters.slice(0, i).join(""), last: letters.slice(i).join(""), joined: true };
+    if (JOINS_ON.test(letters[before])) places.push([letters.slice(0, i).join(""), letters.slice(i).join("")]);
+  }
+  if (places.length > 0) {
+    const [first, last] = at === "last" ? places[0] : evenest(places);
+    return { first, last, joined: true };
   }
   const half = Math.ceil(letters.length / 2);
   return { first: letters.slice(0, half).join(""), last: letters.slice(half).join(""), joined: false };
 }
 
-const lean = (words: string[], at: number) => Math.abs(words.slice(0, at).join(" ").length - words.slice(at).join(" ").length);
+type Pair = [first: string, last: string];
+const lean = ([first, last]: Pair) => Math.abs(emWidth(first) - emWidth(last));
+const evenest = (pairs: Pair[]) => pairs.reduce((best, p) => (lean(p) < lean(best) ? p : best));
