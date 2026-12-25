@@ -239,7 +239,7 @@ export function CatalogGrid({
    * The shop takes requests, and the items are the whole store: a search it
    * cannot answer offers what is close and a place to say what is wanted.
    */
-  wish?: { tenantId: string; whatsapp: string | null };
+  wish?: { tenantId: string; whatsapp: string | null; nearSizes?: string };
   /** Draw the chips, sort and filter controls. Off, the grid still answers
    *  the page's search and need tiles (Beauty), with nothing of its own. */
   toolbar?: boolean;
@@ -880,6 +880,7 @@ export function CatalogGrid({
               allProducts={{ label: t("all_products", locale), onPress: clearAll }}
               whatsapp={wish.whatsapp ? { href: `https://wa.me/${wish.whatsapp}`, label: t("ask_us", locale) } : null}
               tenantId={wish.tenantId}
+              nearSizes={wish.nearSizes}
               locale={locale}
             />
           </Suspense>

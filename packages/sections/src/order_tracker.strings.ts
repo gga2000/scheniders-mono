@@ -1,19 +1,31 @@
-// What the order tracker says: its chrome, the short names of the steps, and
-// the times. Every string carries ar, en and ku (guarded by _kurdish-coverage
+// What the order tracker says: its chrome, and the short names and marks of
+// the steps. Every string carries ar, en and ku (guarded by _kurdish-coverage
 // via _string-tables.ts). The words for the step an order is at are the
 // shop's own (order-status narratives), not these.
 
-import type { LocaleCode, TimelineStage } from "@scheniders/shared";
+import type { CustomerOrderStage, TimelineStage } from "@scheniders/shared";
 
-/** Timeline labels + icons per happy-path stage. Copy for the CURRENT
- *  stage comes from the merchant's narratives; these are the short rung
- *  labels the timeline itself needs. */
-export const STAGE_LABEL: Record<TimelineStage, { en: string; ar: string; ku: string; icon: string }> = {
-  placed: { en: "Placed", ar: "وصل الطلب", ku: "داواکاری وەرگیرا", icon: "receipt_long" },
-  awaiting_confirmation: { en: "Your confirmation", ar: "تأكيدك", ku: "دڵنیاکردنەوەی تۆ", icon: "chat" },
-  confirmed: { en: "Confirmed", ar: "مؤكد", ku: "دڵنیاکراوە", icon: "check_circle" },
-  shipped: { en: "On the way", ar: "بالطريق", ku: "لە ڕێگایە", icon: "local_shipping" },
-  delivered: { en: "Delivered", ar: "تم التسليم", ku: "پێت گەیشت", icon: "task_alt" },
+/** The stops' own short labels. The words for the CURRENT stage come from
+ *  the merchant's narratives. */
+export const STAGE_STRINGS = {
+  placed: { en: "Placed", ar: "وصل الطلب", ku: "وەرگیرا" },
+  awaiting_confirmation: { en: "You confirm", ar: "تأكيدك", ku: "پەسەندی تۆ" },
+  confirmed: { en: "Confirmed", ar: "مؤكد", ku: "پەسەندکرا" },
+  shipped: { en: "On the way", ar: "بالطريق", ku: "لە ڕێگایە" },
+  delivered: { en: "Delivered", ar: "تم التسليم", ku: "گەیەندرا" },
+} as const satisfies Record<TimelineStage, { en: string; ar: string; ku: string }>;
+
+export const STAGE_ICON: Record<CustomerOrderStage, string> = {
+  placed: "receipt_long",
+  awaiting_confirmation: "chat",
+  confirmed: "check_circle",
+  shipped: "local_shipping",
+  delivered: "task_alt",
+  no_response: "phone_missed",
+  on_hold: "pause_circle",
+  returning: "undo",
+  refunded: "payments",
+  cancelled: "cancel",
 };
 
 export const TRACKER_STRINGS = {
@@ -22,7 +34,7 @@ export const TRACKER_STRINGS = {
     ar: "اكتب رقم الموبايل اللي طلبت بيه. رقم الطلب اختياري.",
     ku: "ئەو ژمارە مۆبایلەی پێی داواکاریت کردووە بنووسە. ژمارەی داواکاری ئارەزوومەندانەیە.",
   },
-  /** The first half alone, where the field itself says it is optional. */
+  /** Its first sentence, where the page asks for the phone number alone. */
   ask: {
     en: "Enter the phone number you ordered with",
     ar: "اكتب رقم الموبايل اللي طلبت بيه",
@@ -32,18 +44,36 @@ export const TRACKER_STRINGS = {
   orderNumber: { en: "Order number", ar: "رقم الطلب", ku: "ژمارەی داواکاری" },
   optional: { en: "optional", ar: "اختياري", ku: "ئارەزوومەندانە" },
   yourOrders: { en: "Your latest orders", ar: "آخر طلباتك", ku: "دوایین داواکارییەکانت" },
-  live: { en: "Updates by itself", ar: "تتحدّث وحدها", ku: "خۆی نوێ دەبێتەوە" },
+  addNumber: { en: "Have the order number? Add it", ar: "عندك رقم الطلب؟ ضيفه", ku: "ژمارەی داواکاریت هەیە؟ زیادی بکە" },
+  resultsFor: { en: "Orders for", ar: "طلبات الرقم", ku: "داواکارییەکانی ژمارە" },
+  change: { en: "Change", ar: "غيّر", ku: "بیگۆڕە" },
+  progress: { en: "Order progress", ar: "مراحل الطلب", ku: "قۆناغەکانی داواکاری" },
+  askUs: { en: "Message us on WhatsApp", ar: "راسلنا واتساب", ku: "لە واتسئاپ نامەمان بۆ بنێرە" },
+  live: { en: "Updates by itself", ar: "تتجدّد وحدها", ku: "خۆی نوێ دەبێتەوە" },
   updated: { en: "Updated {time}", ar: "آخر تحديث {time}", ku: "دوایین نوێکردنەوە {time}" },
+  /** Stands where the number would for an order found by phone alone. */
+  placedOn: { en: "Ordered on", ar: "تاريخ الطلب", ku: "بەرواری داواکاری" },
   changed: {
     en: "Your order {number} changed: {title}",
     ar: "تغيّرت حالة طلبك {number}: {title}",
     ku: "دۆخی داواکاری {number} گۆڕا: {title}",
   },
+  changedOne: {
+    en: "Your order changed: {title}",
+    ar: "تغيّرت حالة طلبك: {title}",
+    ku: "دۆخی داواکارییەکەت گۆڕا: {title}",
+  },
+  /** The WhatsApp message when there is no number to send. */
+  askAbout: { en: "Hi, I'm asking about my order", ar: "هلا، أسأل عن طلبي", ku: "سڵاو، دەربارەی داواکارییەکەم دەپرسم" },
   find: { en: "Find order", ar: "دوّر على طلبك", ku: "داواکاری بدۆزەرەوە" },
   searching: { en: "Searching…", ar: "دا ندوّر…", ku: "گەڕان…" },
-  order: { en: "Order", ar: "رقم الطلب", ku: "داواکاری" },
-  progress: { en: "Order progress", ar: "مراحل الطلب", ku: "قۆناغەکانی داواکاری" },
-  another: { en: "Find another order", ar: "دوّر على طلب ثاني", ku: "داواکارییەکی تر بدۆزەرەوە" },
+  order: { en: "Order", ar: "رقم الطلب", ku: "ژمارەی داواکاری" },
+  phoneAlone: { en: "Search with the phone alone", ar: "دوّر بالموبايل وحده", ku: "تەنها بە مۆبایل بگەڕێ" },
+  lastFive: {
+    en: "These are the last five orders of this number. For an older one, add its order number.",
+    ar: "هاي آخر خمس طلبات بهذا الموبايل. للأقدم، ضيف رقم الطلب.",
+    ku: "ئەمانە دوایین پێنج داواکاریی ئەم ژمارەیەن. بۆ کۆنتر، ژمارەی داواکاری زیاد بکە.",
+  },
   // One message per failure class so the shopper knows what to change.
   errInvalid: {
     en: "Check the phone number, then try again.",
@@ -54,6 +84,11 @@ export const TRACKER_STRINGS = {
     en: "No order matches those details.",
     ar: "ماكو طلب بهاي المعلومات.",
     ku: "هیچ داواکارییەک بەم زانیارییانە نەدۆزرایەوە.",
+  },
+  errPair: {
+    en: "This phone has no order with that number.",
+    ar: "ماكو طلب بهذا الرقم على هذا الموبايل.",
+    ku: "ئەم مۆبایلە هیچ داواکارییەکی بەو ژمارەیە نییە.",
   },
   errRate: {
     en: "Too many tries. Wait a few minutes, then try again.",
@@ -73,23 +108,3 @@ export const TRACKER_STRINGS = {
     ku: "نەتوانرا پەیوەندی بە ڕاژەکار بکرێت. دوای کەمێک دووبارە هەوڵ بدەرەوە.",
   },
 } as const;
-
-/** Baghdad wall-clock time with Latin digits, e.g. «10:42 ص». */
-export function clockTime(ms: number, locale: LocaleCode): string {
-  return new Intl.DateTimeFormat(locale === "en" ? "en" : "ar-u-nu-latn", {
-    hour: "numeric",
-    minute: "2-digit",
-    timeZone: "Asia/Baghdad",
-  }).format(new Date(ms));
-}
-
-/** «30 أكتوبر» — the day an order was placed, Baghdad time. */
-export function placedDay(iso: string, locale: LocaleCode): string {
-  const ms = Date.parse(iso);
-  if (Number.isNaN(ms)) return "";
-  return new Intl.DateTimeFormat(locale === "en" ? "en" : "ar-u-nu-latn", {
-    day: "numeric",
-    month: "long",
-    timeZone: "Asia/Baghdad",
-  }).format(new Date(ms));
-}

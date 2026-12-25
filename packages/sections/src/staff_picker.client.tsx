@@ -63,7 +63,7 @@ export function StaffPickerClient({
 
   return (
     <section data-staff-picker aria-labelledby={headingId} className="mx-auto max-w-2xl px-[18px] pt-[34px]">
-      <StepHeading n={2} heading={heading} sub={sub} id={headingId} locale={locale} />
+      <StepHeading n={2} heading={heading} sub={sub} subField="sub_i18n" id={headingId} locale={locale} />
       <div
         role="group"
         aria-labelledby={headingId}

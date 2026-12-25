@@ -48,6 +48,9 @@ export interface LookGrid {
   CategoryHead?: ComponentType<{ ctx: SectionRenderContext; count: number }>;
   /** The "see all" link under the cards, drawn whole by these classes. */
   moreClassName?: string;
+  /** The photos' `sizes` where a search finds nothing and the look shows the
+   *  closest products larger than the plain strip does. */
+  nearSizes?: string;
 }
 
 export interface LookHeaderProps {

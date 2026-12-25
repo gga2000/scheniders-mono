@@ -10,7 +10,7 @@ import { readsRtl } from "./helpers/reading";
 import { useReserveBottom } from "./helpers/reserve-bottom";
 import { itemsLabel, souqString } from "./helpers/souq-strings";
 import { StoreLink } from "./helpers/store-context";
-import { cn, PRESSABLE } from "./helpers/utils";
+import { cn, PRESSABLE, SCREEN_BAR_LAYER } from "./helpers/utils";
 
 export function CartBarRender({ props, ctx }: { props: Props; ctx: ClientSectionContext }) {
   const locale = ctx.runtime.locale;
@@ -31,7 +31,10 @@ export function CartBarRender({ props, ctx }: { props: Props; ctx: ClientSection
     <div
       ref={barRef}
       data-cart-bar
-      className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-bk-md pb-[max(0.75rem,env(safe-area-inset-bottom,0px))] motion-safe:animate-[bk-stage-enter_300ms_cubic-bezier(0.16,1,0.3,1)_both]"
+      className={cn(
+        "pointer-events-none fixed inset-x-0 bottom-0 px-bk-md pb-[max(0.75rem,env(safe-area-inset-bottom,0px))] motion-safe:animate-[bk-stage-enter_300ms_cubic-bezier(0.16,1,0.3,1)_both]",
+        SCREEN_BAR_LAYER,
+      )}
     >
       <StoreLink
         href="/cart"

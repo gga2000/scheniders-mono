@@ -63,9 +63,11 @@ export function Parcel({ orderNumber, typed = false }: { orderNumber: string; /*
 /* W 150, H 90, D 108: every plane is placed from the middle of the box. The
  * lengths are written in the parcel's own pixels, and `--u` is one of them: a
  * page that draws it larger sets that, so the number on its label stays sharp
- * (a parcel scaled up would show its small drawing stretched). */
+ * (a parcel scaled up would show its small drawing stretched). `--lift` keeps
+ * the tape and the flaps above each other in a small one too: planes closer
+ * than about half a pixel are drawn in the wrong order. */
 const CSS = `.bk-parcel{--u:1px}${`
-.bk-parcel{--w:150px;--h:90px;--d:108px;--red:#e5243b;--land:cubic-bezier(.22,1,.36,1);--fold:cubic-bezier(.45,.05,.3,1.12);--move:cubic-bezier(.4,0,.2,1);position:relative;height:202px;margin:0 auto;max-width:300px;direction:ltr;contain:layout style;pointer-events:none}
+.bk-parcel{--lift:max(1px,.0625rem);--w:150px;--h:90px;--d:108px;--red:#e5243b;--land:cubic-bezier(.22,1,.36,1);--fold:cubic-bezier(.45,.05,.3,1.12);--move:cubic-bezier(.4,0,.2,1);position:relative;height:202px;margin:0 auto;max-width:300px;direction:ltr;contain:layout style;pointer-events:none}
 .bk-parcel i,.bk-parcel div{position:absolute;display:block}
 .bk-parcel-view{inset:0;perspective:900px;perspective-origin:50% 30%;animation:p-fade .32s linear backwards,p-press .3s var(--land) 2.36s}
 .bk-parcel-box,.p-roll,.p-roll-turn{transform-style:preserve-3d}
@@ -84,17 +86,17 @@ const CSS = `.bk-parcel{--u:1px}${`
 .p-flap-left::after{animation-delay:.42s}
 .p-flap-right{transform:translateX(calc(var(--w)/2)) rotateY(90deg) rotateX(90deg);animation:p-right .4s var(--fold) .52s backwards}
 .p-flap-right::after{animation-delay:.52s}
-.p-flap-back{transform:translateZ(calc(var(--d)/-2)) translateY(-.8px) rotateX(-90deg);animation:p-back .4s var(--fold) .82s backwards}
+.p-flap-back{transform:translateZ(calc(var(--d)/-2)) translateY(calc(-.8*var(--lift))) rotateX(-90deg);animation:p-back .4s var(--fold) .82s backwards}
 .p-flap-back::after{animation-delay:.82s}
-.p-flap-front{transform:translateZ(calc(var(--d)/2)) translateY(-.8px) rotateX(90deg);animation:p-front .42s var(--fold) .96s backwards}
+.p-flap-front{transform:translateZ(calc(var(--d)/2)) translateY(calc(-.8*var(--lift))) rotateX(90deg);animation:p-front .42s var(--fold) .96s backwards}
 .p-flap-front::after{animation-delay:.96s}
 .p-paper{left:-52px;top:-74px;width:104px;height:62px;background:linear-gradient(108deg,rgb(120 96 60/.1) 0 17%,transparent 17% 38%,rgb(120 96 60/.08) 38% 55%,transparent 55% 78%,rgb(120 96 60/.1) 78%),linear-gradient(#fffdf8,#efe6d6);transform:translateY(54px);animation:p-paper .5s var(--move) .3s backwards}
 .p-paper-a{clip-path:polygon(0 100%,2% 46%,12% 24%,27% 31%,42% 9%,55% 22%,70% 12%,86% 30%,97% 42%,100% 100%)}
 .p-paper-b{transform:translateY(54px) rotateY(58deg);clip-path:polygon(0 100%,5% 34%,20% 16%,36% 25%,52% 6%,66% 18%,82% 22%,96% 40%,100% 100%);background:linear-gradient(74deg,rgb(120 96 60/.13) 0 21%,transparent 21% 44%,rgb(120 96 60/.1) 44% 63%,transparent 63%),linear-gradient(#f7f0e4,#ddd1bc);animation-name:p-paper-b}
-.p-tape{left:calc(var(--w)/-2);top:-11px;width:var(--w);height:22px;transform:translateY(calc(var(--h)/-2 - 1.8px)) rotateX(90deg);transform-origin:0 50%;background:linear-gradient(#f0445a,var(--red) 30%,#db1f36);animation:p-tape .56s var(--move) 1.42s backwards}
-.p-tape-end{left:-11px;top:calc(var(--h)/-2 - 1.8px);width:22px;height:27px;transform:translateX(calc(var(--w)/2 + .8px)) rotateY(90deg);transform-origin:50% 0;animation:p-tape-end .18s var(--land) 1.94s backwards}
+.p-tape{left:calc(var(--w)/-2);top:-11px;width:var(--w);height:22px;transform:translateY(calc(var(--h)/-2 - 1.8*var(--lift))) rotateX(90deg);transform-origin:0 50%;background:linear-gradient(#f0445a,var(--red) 30%,#db1f36);animation:p-tape .56s var(--move) 1.42s backwards}
+.p-tape-end{left:-11px;top:calc(var(--h)/-2 - 1.8*var(--lift));width:22px;height:27px;transform:translateX(calc(var(--w)/2 + .8*var(--lift))) rotateY(90deg);transform-origin:50% 0;animation:p-tape-end .18s var(--land) 1.94s backwards}
 .p-tape-end svg{display:block;width:100%;height:100%}
-.p-roll{left:0;top:calc(var(--h)/-2 - 1.8px);transform:translate3d(calc(var(--w)/2 + 26px),-44px,0);animation:p-roll .96s linear 1.22s both}
+.p-roll{left:0;top:calc(var(--h)/-2 - 1.8*var(--lift));transform:translate3d(calc(var(--w)/2 + 26px),-44px,0);animation:p-roll .96s linear 1.22s both}
 .p-roll-turn{animation:p-turn .56s var(--move) 1.42s backwards}
 .p-roll i{opacity:0;animation:p-roll-seen .96s linear 1.22s backwards;left:-19px;top:-19px;width:38px;height:38px;border-radius:50%;background:radial-gradient(circle,transparent 0 8.5px,#d8b183 9px 11.5px,#b9142a 12px 13px,var(--red) 13.5px)}
 .p-roll i:last-child{background:conic-gradient(from 20deg,rgb(255 255 255/.2),transparent 18% 50%,rgb(255 255 255/.14) 58%,transparent 72%),radial-gradient(circle,transparent 0 8.5px,#ecca9c 9px 11.5px,#c4162d 12px 13px,var(--red) 13.5px);-webkit-mask:radial-gradient(circle,transparent 8.5px,#000 9px);mask:radial-gradient(circle,transparent 8.5px,#000 9px)}
@@ -108,12 +110,12 @@ const CSS = `.bk-parcel{--u:1px}${`
 @keyframes p-shade{from{opacity:.3}}
 @keyframes p-left{from{transform:translateX(calc(var(--w)/-2)) rotateY(90deg) rotateX(34deg)}}
 @keyframes p-right{from{transform:translateX(calc(var(--w)/2)) rotateY(90deg) rotateX(-46deg)}}
-@keyframes p-back{from{transform:translateZ(calc(var(--d)/-2)) translateY(-.8px) rotateX(28deg)}}
-@keyframes p-front{from{transform:translateZ(calc(var(--d)/2)) translateY(-.8px) rotateX(-52deg)}}
+@keyframes p-back{from{transform:translateZ(calc(var(--d)/-2)) translateY(calc(-.8*var(--lift))) rotateX(28deg)}}
+@keyframes p-front{from{transform:translateZ(calc(var(--d)/2)) translateY(calc(-.8*var(--lift))) rotateX(-52deg)}}
 @keyframes p-paper{from{transform:none}}
 @keyframes p-paper-b{from{transform:rotateY(58deg)}}
-@keyframes p-tape{from{transform:translateY(calc(var(--h)/-2 - 1.8px)) rotateX(90deg) scaleX(0)}}
-@keyframes p-tape-end{from{transform:translateX(calc(var(--w)/2 + .8px)) rotateY(90deg) scaleY(0)}}
+@keyframes p-tape{from{transform:translateY(calc(var(--h)/-2 - 1.8*var(--lift))) rotateX(90deg) scaleX(0)}}
+@keyframes p-tape-end{from{transform:translateX(calc(var(--w)/2 + .8*var(--lift))) rotateY(90deg) scaleY(0)}}
 @keyframes p-roll-seen{0%{opacity:0}10%,80%{opacity:1}}
 @keyframes p-roll{0%{transform:translate3d(calc(var(--w)/-2 - 14px),-52px,0);animation-timing-function:var(--land)}21%{transform:translate3d(calc(var(--w)/-2),-19px,0);animation-timing-function:var(--move)}79%{transform:translate3d(calc(var(--w)/2),-19px,0);animation-timing-function:cubic-bezier(.4,0,.8,.5)}100%{transform:translate3d(calc(var(--w)/2 + 26px),-44px,0)}}
 @keyframes p-turn{from{transform:rotate(-450deg)}}

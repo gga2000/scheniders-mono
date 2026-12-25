@@ -64,12 +64,16 @@ export function StepHeading({
   n,
   heading,
   sub,
+  subField = "",
   id,
   locale,
 }: {
   n: number;
+  /** The section's own `heading_i18n`. */
   heading: string;
   sub: string;
+  /** The field the line is written in, when the merchant writes it. */
+  subField?: "sub_i18n" | "";
   id: string;
   locale: LocaleCode;
 }) {
@@ -84,11 +88,11 @@ export function StepHeading({
         {n}
       </b>
       <div className={rtl ? "text-right" : "text-left"}>
-        <h2 id={id} data-i18n-field className="font-bk-display text-[26px] font-semibold leading-[1.45] text-bk-ink">
+        <h2 id={id} data-i18n-field="heading_i18n" className="font-bk-display text-[26px] font-semibold leading-[1.45] text-bk-ink">
           {heading}
         </h2>
         {sub && (
-          <p data-i18n-field className="mt-0.5 font-bk-body text-[12.5px] text-bk-ink-soft">
+          <p data-i18n-field={subField} className="mt-0.5 font-bk-body text-[12.5px] text-bk-ink-soft">
             {sub}
           </p>
         )}

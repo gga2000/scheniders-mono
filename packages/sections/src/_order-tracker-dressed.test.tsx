@@ -18,7 +18,8 @@ const TENANT_ID = "77777777-7777-4777-8777-777777777777";
 const SHOP_NUMBER = "07701928374";
 
 const order = (stage: string, more: Record<string, unknown> = {}) => ({ order_number: NUMBER, status: stage, stage, customer_name: "سارة كاظم", governorate: "BG", ...more });
-const row = (stage: string, tail: string, day: string) => ({ order_number: `•••• ${tail}`, stage, placed_at: `${day}T09:00:00Z`, item_count: 2 });
+/** What a phone alone is told: dots where the number would be. */
+const row = (stage: string, day: string, pieces = 2) => ({ order_number: "•••", stage, placed_at: `${day}T09:00:00Z`, item_count: pieces });
 
 const lookup = vi.fn<(url: string, init: RequestInit) => Promise<Response>>();
 const answers = (body: unknown, status = 200, headers: Record<string, string> = {}) => lookup.mockResolvedValue(new Response(JSON.stringify(body), { status, headers }));
@@ -47,11 +48,20 @@ const bar = () => {
   return el;
 };
 
+/** The order number has no field until the shopper says they have one. */
+const typeNumber = (number: string) => {
+  const add = document.querySelector("[data-track-add]");
+  if (add) fireEvent.click(add);
+  const field = fields()[1];
+  if (!field) throw new Error("no field for the order number");
+  fireEvent.change(field, { target: { value: number } });
+};
+
 const search = async (number?: string) => {
-  const [phone, orderNumber] = fields();
-  if (!phone || !orderNumber) throw new Error("no form");
+  const [phone] = fields();
+  if (!phone) throw new Error("no form");
   fireEvent.change(phone, { target: { value: PHONE } });
-  if (number) fireEvent.change(orderNumber, { target: { value: number } });
+  if (number) typeNumber(number);
   await act(async () => fireEvent.click(within(bar()).getByRole("button")));
 };
 
@@ -59,6 +69,7 @@ beforeEach(() => {
   vi.stubGlobal("fetch", lookup);
   vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
   window.scrollTo = () => {};
+  Element.prototype.scrollIntoView = () => {};
 });
 afterEach(() => {
   cleanup();
@@ -75,20 +86,21 @@ describe("who gets the dress", () => {
       open({ look });
       expect(document.querySelector("[data-dressed]")).toBeNull();
       expect(document.querySelector("[data-parcel]")).toBeNull();
-      expect(fields()).toHaveLength(2);
+      expect(fields()).toHaveLength(1);
       cleanup();
     }
   });
 });
 
 describe("before a search", () => {
-  it("prints the order number on the parcel as it is typed", () => {
+  it("asks for the phone alone, and prints an order number on the parcel as it is typed", () => {
     open();
     expect(title().textContent?.trim()).toBe("تتبّع طلبك");
+    expect(fields()).toHaveLength(1);
     expect(label()).toBeNull();
-    const number = fields()[1];
-    if (!number) throw new Error("no field");
-    fireEvent.change(number, { target: { value: "42612" } });
+    typeNumber("42612");
+    expect(document.activeElement).toBe(fields()[1]);
+    expect(document.querySelector("[data-track-add]")).toBeNull();
     expect(label()).toBe("42612");
   });
 
@@ -101,14 +113,34 @@ describe("before a search", () => {
     expect(within(phone?.closest("label") as HTMLElement).getByRole("alert").textContent).toBe(TRACKER_STRINGS.errInvalid.ar);
   });
 
-  it("says anything else where the page asks for the number", async () => {
+  it("says anything else where the page asks for the number, with the shop to ask", async () => {
     open();
     answers({ error: "none" }, 404);
-    await search(NUMBER);
+    expect(bar().querySelector("a")).toBeNull();
+    await search();
     expect(screen.getByRole("alert").closest("label")).toBeNull();
     expect(screen.getByRole("alert").textContent).toBe(TRACKER_STRINGS.errNotFound.ar);
     expect(fields()[0]?.getAttribute("aria-invalid")).toBeNull();
     expect(screen.queryByText(TRACKER_STRINGS.ask.ar)).toBeNull();
+    expect(bar().querySelector("a")?.getAttribute("href")).toBe(`https://wa.me/964${SHOP_NUMBER.slice(1)}`);
+  });
+
+  it("offers the phone alone when the number is not one of its orders", async () => {
+    open();
+    answers({ error: "none" }, 404);
+    await search(NUMBER);
+    expect(screen.getByRole("alert").textContent).toBe(TRACKER_STRINGS.errPair.ar);
+    answers({ orders: [row("shipped", "2026-12-24")] });
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: TRACKER_STRINGS.phoneAlone.ar })));
+    expect(asked().at(-1)).toEqual({ tenant_id: TENANT_ID, phone: PHONE });
+    expect(title().textContent?.trim()).toBe("طلبك بالطريق");
+  });
+
+  it("leaves no empty place for the shop in one with no number to reach", async () => {
+    open({ number: null });
+    answers({ error: "none" }, 404);
+    await search();
+    expect(bar().querySelector("a")).toBeNull();
   });
 });
 
@@ -127,26 +159,62 @@ describe("the answer", () => {
     expect(document.querySelector("[data-order-number]")?.textContent).toContain("سارة كاظم، بغداد");
   });
 
-  it("goes back to the form for another order, and keeps the phone number", async () => {
+  it("goes back to the form for another phone, with what was typed still there", async () => {
     open();
     answers(order("placed"));
     await search(NUMBER);
-    fireEvent.click(screen.getByRole("button", { name: TRACKER_STRINGS.another.ar }));
-    expect(fields().map((f) => f.value)).toEqual([PHONE, ""]);
-    expect(label()).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: TRACKER_STRINGS.change.ar }));
+    expect(fields().map((f) => f.value)).toEqual([PHONE, NUMBER]);
     expect(title().textContent?.trim()).toBe("تتبّع طلبك");
   });
 
-  it("lets a phone's orders be picked, with the masked number on the parcel", async () => {
+  it("lets a phone's orders be picked by their day, and shows no dots for the number it holds back", async () => {
     open();
-    answers({ orders: [row("shipped", "4018", "2026-12-24"), row("delivered", "3287", "2026-11-30")] });
+    answers({ orders: [row("shipped", "2026-12-24"), row("delivered", "2026-11-30", 1)] });
     await search();
     const picks = within(screen.getByRole("group", { name: TRACKER_STRINGS.yourOrders.ar })).getAllByRole("button");
     expect(picks.map((b) => b.getAttribute("aria-pressed"))).toEqual(["true", "false"]);
-    expect(label()).toBe("•••• 4018");
+    expect(picks[1]?.textContent).toContain("30 تشرين الثاني");
     fireEvent.click(picks[1] as HTMLElement);
-    expect(label()).toBe("•••• 3287");
     expect(title().textContent).toContain("شكراً!");
+    expect(picks[1]?.getAttribute("aria-pressed")).toBe("true");
+    expect(label()).toBeNull();
+    expect(document.querySelector("section")?.textContent).not.toContain("•");
+  });
+
+  it("names a phone's only order by its day", async () => {
+    open();
+    answers({ orders: [row("shipped", "2026-12-24")] });
+    await search();
+    expect(screen.queryByRole("group", { name: TRACKER_STRINGS.yourOrders.ar })).toBeNull();
+    expect(document.querySelector("[data-order-number]")?.textContent).toBe("تاريخ الطلب24 كانون الأولقطعتين");
+  });
+
+  it("says that five orders are only the latest five", async () => {
+    const days = ["2026-12-24", "2026-12-20", "2026-12-11", "2026-11-30", "2026-11-02"];
+    for (const count of [4, 5]) {
+      open();
+      answers({ orders: days.slice(0, count).map((day) => row("delivered", day)) });
+      await search();
+      expect(screen.queryByText(TRACKER_STRINGS.lastFive.ar) !== null).toBe(count === 5);
+      cleanup();
+    }
+  });
+
+  it("draws the way only as far as the order went, and none for one that is over", async () => {
+    const reached = async (stage: string) => {
+      open();
+      answers(order(stage));
+      await search(NUMBER);
+      const steps = document.querySelector("[data-track-steps]");
+      const seen = steps && { reached: steps.querySelectorAll("[data-reached]").length, here: steps.querySelector("[aria-current=step]") !== null };
+      cleanup();
+      return seen;
+    };
+    expect(await reached("shipped")).toEqual({ reached: 4, here: true });
+    expect(await reached("returning")).toEqual({ reached: 4, here: false });
+    expect(await reached("cancelled")).toBeNull();
+    expect(await reached("refunded")).toBeNull();
   });
 
   it("carries no dash in any language, and no mark in a title", async () => {
@@ -189,7 +257,7 @@ describe("whose button leads", () => {
 
   it("the shop, quietly, for a shopper who gave only the phone number", async () => {
     open();
-    answers({ orders: [row("placed", "4018", "2026-12-24")] });
+    answers({ orders: [row("placed", "2026-12-24")] });
     await search();
     expect(read()).toMatchObject({ quiet: true, side: null, under: false });
   });
@@ -217,15 +285,15 @@ describe("the shopper's own order", () => {
   it("asks for nothing without a link, but has the phone number ready", () => {
     remember();
     open();
-    expect(fields().map((f) => f.value)).toEqual([PHONE, ""]);
+    expect(fields().map((f) => f.value)).toEqual([PHONE]);
     expect(lookup).not.toHaveBeenCalled();
   });
 
-  it("stays as it was in the plain card: the number is filled in and nothing is asked", () => {
+  it("stays as it was in the plain card: both are filled in and nothing is asked", () => {
     remember();
     window.history.replaceState(null, "", `/track?order=${NUMBER}`);
     open({ look: "" });
-    expect(fields().map((f) => f.value)).toEqual(["", NUMBER]);
+    expect(fields().map((f) => f.value)).toEqual([PHONE, NUMBER]);
     expect(lookup).not.toHaveBeenCalled();
   });
 });

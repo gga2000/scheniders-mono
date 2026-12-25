@@ -8,26 +8,22 @@
 // refreshes stays in order_tracker.client.tsx: this file only draws it.
 // =====================================================================
 
-import type { FormEventHandler, ReactNode, Ref } from "react";
-import {
-  TIMELINE_STAGES,
-  governorateLabel,
-  resolveI18n,
-  type I18nString,
-  type LocaleCode,
-  type ResolvedNarrative,
-} from "@scheniders/shared";
+import { useEffect, useRef, type FormEventHandler, type ReactNode, type Ref } from "react";
+import { flushSync } from "react-dom";
+import { TIMELINE_STAGES, formatIraqiPhoneDisplay, resolveI18n, type I18nString, type LocaleCode, type ResolvedNarrative } from "@scheniders/shared";
 import type { PromiseSettings } from "@scheniders/shared/service-promises";
+import { EarlyForm } from "./helpers/early-form-element";
 import { Poster } from "./helpers/fit";
 import { Parcel } from "./helpers/parcel";
 import { MaterialIcon, WhatsAppIcon } from "./helpers/primitives";
 import { readsRtl } from "./helpers/reading";
 import { RoadNotice } from "./helpers/road-notice";
 import { SOFT_PRIMARY, SoftPrimaryBody, dressAs } from "./helpers/soft-commerce";
+import { clockText } from "./helpers/store-date";
 import { StoreLink } from "./helpers/store-context";
-import { STAGE_LABEL, TRACKER_STRINGS, clockTime } from "./order_tracker.strings";
+import { STAGE_ICON, STAGE_STRINGS, TRACKER_STRINGS } from "./order_tracker.strings";
 import { OpenOrderPage } from "./order_tracker_open_page.client";
-import type { OrderResult, TrackerTone } from "./order_tracker.client";
+import type { LookupError } from "./order_tracker.client";
 
 /** One of the phone's orders, to pick from. */
 export interface OrderChoice {
@@ -40,31 +36,47 @@ export interface OrderChoice {
 
 interface Asking {
   phone: string;
-  setPhone: (value: string) => void;
+  phoneRef: Ref<HTMLInputElement>;
+  typePhone: (value: string) => void;
   orderNumber: string;
-  setOrderNumber: (value: string) => void;
+  typeNumber: (value: string) => void;
+  /** The order number is folded until asked for: the phone is enough. */
+  numberOpen: boolean;
+  openNumber: () => void;
   onSubmit: FormEventHandler<HTMLFormElement>;
   loading: boolean;
-  /** What went wrong, and whether it is the phone number itself. */
-  error: { text: string; phone: boolean } | null;
+  error: { kind: LookupError; text: string } | null;
   errorId: string;
+  searchPhoneAlone: () => void;
+  /** The shop's WhatsApp, for a search that found nothing. */
+  whatsapp: string | null;
 }
 
 interface Found {
-  order: OrderResult;
+  /** Null for an order found by the phone alone: it goes by its day. */
+  number: string | null;
+  day: string | null;
+  /** Who it is for and where, or how many pieces are in it. */
+  beside: string[];
+  governorate: string | undefined;
   narrative: ResolvedNarrative;
-  tone: TrackerTone;
   /** Where the step's own button leads; null when it leads nowhere. */
   href: string | null;
-  choices: OrderChoice[];
-  pick: (key: string) => void;
-  showSteps: boolean;
-  road: PromiseSettings;
+  /** The order waits for the shopper, and that button is how they answer. */
+  asks: boolean;
   /** Opens the order's own page, for a shopper who gave both numbers. */
   letIn: (() => Promise<string | null>) | null;
+  steps: { reached: number; current: boolean } | null;
+  road: PromiseSettings | undefined;
+  choices: OrderChoice[];
+  /** The phone may have older orders than those listed. */
+  mayHaveMore: boolean;
+  pick: (key: string) => void;
   updatedAt: number | null;
   live: boolean;
-  again: () => void;
+  /** The phone number asked for, and back to the form to change it. */
+  phone: string;
+  change: () => void;
 }
 
 /** A mark at the end of a title is a sign beside it: the poster would set it
@@ -90,7 +102,7 @@ export function DressedTracker({
   linked: string;
   announcement: string;
 }) {
-  const number = found ? found.order.order_number : ask.orderNumber.trim();
+  const number = found ? (found.number ?? "") : ask.orderNumber.trim();
   return (
     <section {...dressAs("track", locale)}>
       <div>
@@ -111,59 +123,120 @@ export function DressedTracker({
   );
 }
 
-function Question({ phone, setPhone, orderNumber, setOrderNumber, onSubmit, loading, error, errorId, locale }: Asking & { locale: LocaleCode }) {
+function Question({
+  phone,
+  phoneRef,
+  typePhone,
+  orderNumber,
+  typeNumber,
+  numberOpen,
+  openNumber,
+  onSubmit,
+  loading,
+  error,
+  errorId,
+  searchPhoneAlone,
+  whatsapp,
+  locale,
+}: Asking & { locale: LocaleCode }) {
   const say = (words: I18nString) => resolveI18n(words, locale);
+  const numberRef = useRef<HTMLInputElement>(null);
+  const addNumber = () => {
+    flushSync(openNumber);
+    numberRef.current?.focus();
+  };
+  const wrongPhone = error?.kind === "invalid";
   const complaint = error && (
     <p id={errorId} role="alert" className="text-bk-danger">
       {error.text}
     </p>
   );
   return (
-    <form onSubmit={onSubmit} noValidate>
+    <EarlyForm onSubmit={onSubmit} noValidate>
       {/* What the search answered stands where the page asks for the number. */}
-      {complaint && !error?.phone ? complaint : <p>{say(TRACKER_STRINGS.ask)}</p>}
+      {complaint && !wrongPhone ? complaint : <p>{say(TRACKER_STRINGS.ask)}</p>}
+      {error?.kind === "pair" && (
+        <button type="button" data-track-alone="" onClick={searchPhoneAlone}>
+          {say(TRACKER_STRINGS.phoneAlone)}
+        </button>
+      )}
       <label className="block">
         <span>{say(TRACKER_STRINGS.phone)}</span>
         <input
+          ref={phoneRef}
           type="tel"
           inputMode="tel"
           autoComplete="tel"
           dir="ltr"
           placeholder="0770 000 0000"
           value={phone}
-          onChange={(e) => setPhone(e.target.value)}
+          onChange={(e) => typePhone(e.target.value)}
           className="w-full"
           required
-          aria-invalid={error?.phone || undefined}
+          aria-invalid={wrongPhone || undefined}
           aria-describedby={error ? errorId : undefined}
         />
-        {error?.phone && complaint}
+        {wrongPhone && complaint}
       </label>
-      <label className="block">
-        <span>
-          {say(TRACKER_STRINGS.orderNumber)} <span>({say(TRACKER_STRINGS.optional)})</span>
-        </span>
-        <input
-          type="text"
-          inputMode="numeric"
-          autoComplete="off"
-          dir="ltr"
-          value={orderNumber}
-          onChange={(e) => setOrderNumber(e.target.value)}
-          className="w-full"
-        />
-      </label>
+      {numberOpen ? (
+        <label className="block">
+          <span>
+            {say(TRACKER_STRINGS.orderNumber)} <span>({say(TRACKER_STRINGS.optional)})</span>
+          </span>
+          <input
+            ref={numberRef}
+            type="text"
+            inputMode="numeric"
+            autoComplete="off"
+            dir="ltr"
+            value={orderNumber}
+            onChange={(e) => typeNumber(e.target.value)}
+            className="w-full"
+          />
+        </label>
+      ) : (
+        <button type="button" data-track-add="" onClick={addNumber}>
+          {say(TRACKER_STRINGS.addNumber)}
+          <MaterialIcon name="add" />
+        </button>
+      )}
       <div data-track-bar="">
         {/* Stays focusable while pending so focus isn't dropped mid-submit. */}
         <button type="submit" aria-busy={loading || undefined} aria-disabled={loading || undefined} className={SOFT_PRIMARY}>
           <SoftPrimaryBody label={say(loading ? TRACKER_STRINGS.searching : TRACKER_STRINGS.find)} rtl={readsRtl(locale)} busy={loading} />
         </button>
+        {/* A search that found nothing still leads to a person. */}
+        {error && !wrongPhone && whatsapp && (
+          <StepLink href={whatsapp} side>
+            <WhatsAppIcon shadow={false} />
+            {say(TRACKER_STRINGS.askUs)}
+          </StepLink>
+        )}
       </div>
-    </form>
+    </EarlyForm>
   );
 }
 
-function Answer({ order, narrative, tone, href, choices, pick, showSteps, road, letIn, updatedAt, live, again, locale }: Found & { locale: LocaleCode }) {
+function Answer({
+  number,
+  day,
+  beside,
+  governorate,
+  narrative,
+  href,
+  asks,
+  letIn,
+  steps,
+  road,
+  choices,
+  mayHaveMore,
+  pick,
+  updatedAt,
+  live,
+  phone,
+  change,
+  locale,
+}: Found & { locale: LocaleCode }) {
   const say = (words: I18nString) => resolveI18n(words, locale);
   const rtl = readsRtl(locale);
   const cta = narrative.cta && href ? { ...narrative.cta, href } : null;
@@ -171,70 +244,78 @@ function Answer({ order, narrative, tone, href, choices, pick, showSteps, road, 
   // order moves by itself, it stands beside the order's own page, or alone and
   // quiet for a shopper who gave their phone number only.
   const reach = cta?.kind === "whatsapp" || cta?.kind === "phone" ? cta.kind : null;
-  const asked = tone === "attention" || reach === null;
-  const leads = cta !== null && (asked || letIn === null);
-  const onPath = narrative.timeline_index >= 0;
+  const loud = asks || reach === null;
+  const leads = cta !== null && (loud || letIn === null);
+  const mark = reach === "whatsapp" ? <WhatsAppIcon shadow={false} className="h-7 w-7" /> : reach === "phone" ? <MaterialIcon name="call" /> : undefined;
+  const listed = choices.length > 1;
+  const named = number ? (
+    <code className="select-all font-bk-display tabular-nums">{number}</code>
+  ) : (
+    day && !listed && <strong className="font-bk-display tabular-nums">{day}</strong>
+  );
   return (
     <>
-      {choices.length > 1 && (
-        <div data-track-orders="" role="group" aria-label={say(TRACKER_STRINGS.yourOrders)}>
-          {choices.map(({ key, title, day, pieces, current }) => (
-            <button key={key} type="button" aria-pressed={current} onClick={() => pick(key)}>
-              <span>{title}</span>
-              <span>
-                <bdi>{day}</bdi> <bdi>{pieces}</bdi>
-              </span>
-            </button>
-          ))}
-        </div>
-      )}
+      {listed && <Orders label={say(TRACKER_STRINGS.yourOrders)} choices={choices} pick={pick} />}
       <div data-track-says="" data-stage={narrative.stage}>
         <p>{narrative.body}</p>
         {narrative.next && <p>{narrative.next}</p>}
         {leads && letIn && <OpenOrderPage locale={locale} letIn={letIn} />}
       </div>
-      {onPath && narrative.stage !== "delivered" && <RoadNotice settings={road} governorate={order.governorate} locale={locale} ordered />}
-      {showSteps && onPath && (
+      {narrative.timeline_index >= 0 && narrative.stage !== "delivered" && <RoadNotice settings={road} governorate={governorate} locale={locale} ordered />}
+      {steps && (
         <ol data-track-steps="" aria-label={say(TRACKER_STRINGS.progress)}>
-          {TIMELINE_STAGES.map((step, i) => (
-            <li key={step} data-reached={i <= narrative.timeline_index || undefined} aria-current={i === narrative.timeline_index ? "step" : undefined}>
-              <span>{say(STAGE_LABEL[step])}</span>
-              {i <= narrative.timeline_index && <MaterialIcon name={i === narrative.timeline_index ? STAGE_LABEL[step].icon : "check"} />}
-            </li>
-          ))}
+          {TIMELINE_STAGES.map((step, i) => {
+            const reached = i <= steps.reached;
+            const current = steps.current && i === steps.reached;
+            return (
+              <li key={step} data-reached={reached || undefined} aria-current={current ? "step" : undefined}>
+                <span>{say(STAGE_STRINGS[step])}</span>
+                {reached && <MaterialIcon name={current ? STAGE_ICON[step] : "check"} />}
+              </li>
+            );
+          })}
         </ol>
       )}
-      <div data-order-number="">
-        <span>{say(TRACKER_STRINGS.order)}</span>
-        <code className="select-all font-bk-display tabular-nums">{order.order_number}</code>
-        {order.customer_name && (
-          <p>
-            <bdi>{order.customer_name}</bdi>
-            {order.governorate && `${rtl ? "،" : ","} ${governorateLabel(order.governorate, locale)}`}
-          </p>
-        )}
-      </div>
+      {named && (
+        <div data-order-number="">
+          <span>{say(number ? TRACKER_STRINGS.order : TRACKER_STRINGS.placedOn)}</span>
+          {named}
+          {beside.length > 0 && (
+            <p>
+              {beside.map((part, i) => (
+                <bdi key={part}>{i < beside.length - 1 ? `${part}${rtl ? "،" : ","} ` : part}</bdi>
+              ))}
+            </p>
+          )}
+        </div>
+      )}
       {updatedAt !== null && (
         <p data-tracker-live={live ? "on" : "off"}>
           {live && <span>{say(TRACKER_STRINGS.live)}</span>}
-          <span>{say(TRACKER_STRINGS.updated).replace("{time}", `\u2068${clockTime(updatedAt, locale)}\u2069`)}</span>
+          <span>{say(TRACKER_STRINGS.updated).replace("{time}", `\u2068${clockText(new Date(updatedAt), locale)}\u2069`)}</span>
         </p>
       )}
-      <button type="button" data-track-again="" onClick={again}>
-        {say(TRACKER_STRINGS.another)}
-      </button>
+      <div data-track-for="">
+        <p>
+          {say(TRACKER_STRINGS.resultsFor)} <bdi className="tabular-nums">{formatIraqiPhoneDisplay(phone)}</bdi>
+        </p>
+        <button type="button" onClick={change}>
+          {say(TRACKER_STRINGS.change)}
+        </button>
+        {mayHaveMore && <p>{say(TRACKER_STRINGS.lastFive)}</p>}
+      </div>
       {(cta || letIn) && (
-        <div data-track-bar="" data-quiet={leads && !asked ? "" : undefined}>
+        <div data-track-bar="" data-quiet={leads && !loud ? "" : undefined}>
           {leads ? (
             <StepLink href={cta.href} className={SOFT_PRIMARY}>
-              <SoftPrimaryBody label={cta.label} rtl={rtl} />
+              <SoftPrimaryBody label={cta.label} rtl={rtl} mark={mark} />
             </StepLink>
           ) : (
             letIn && <OpenOrderPage locale={locale} letIn={letIn} />
           )}
           {!leads && cta && (
             <StepLink href={cta.href} side>
-              {reach === "whatsapp" ? <WhatsAppIcon shadow={false} /> : <MaterialIcon name="call" />}
+              {mark}
               {cta.label}
             </StepLink>
           )}
@@ -244,7 +325,31 @@ function Answer({ order, narrative, tone, href, choices, pick, showSteps, road, 
   );
 }
 
-/** The step's own button: to the shop's WhatsApp or phone, or on in the store. */
+/** The phone's latest orders. On a phone they stand in a row wider than the
+ *  screen, so the one that is shown is brought into view. */
+function Orders({ label, choices, pick }: { label: string; choices: OrderChoice[]; pick: (key: string) => void }) {
+  const shownRef = useRef<HTMLButtonElement>(null);
+  const shown = choices.find((order) => order.current)?.key;
+  useEffect(() => {
+    // In a block: newer browsers answer with a promise, which React would call
+    // as the effect's clean-up.
+    shownRef.current?.scrollIntoView({ block: "nearest", inline: "center" });
+  }, [shown]);
+  return (
+    <div data-track-orders="" role="group" aria-label={label}>
+      {choices.map(({ key, title, day, pieces, current }) => (
+        <button key={key} ref={current ? shownRef : undefined} type="button" aria-pressed={current} onClick={() => pick(key)}>
+          <span>{title}</span>
+          <span>
+            <bdi>{day}</bdi> <bdi>{pieces}</bdi>
+          </span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** To the shop's WhatsApp or phone, or on in the store. */
 function StepLink({ href, className, side, children }: { href: string; className?: string; side?: boolean; children: ReactNode }) {
   if (href.startsWith("/")) {
     return (
@@ -254,7 +359,12 @@ function StepLink({ href, className, side, children }: { href: string; className
     );
   }
   return (
-    <a href={href} target="_blank" rel="noopener noreferrer" className={className} data-side={side ? "" : undefined}>
+    <a
+      href={href}
+      className={className}
+      data-side={side ? "" : undefined}
+      {...(href.startsWith("tel:") ? {} : { target: "_blank", rel: "noopener noreferrer" })}
+    >
       {children}
     </a>
   );

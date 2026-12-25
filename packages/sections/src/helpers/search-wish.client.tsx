@@ -36,9 +36,11 @@ export interface SearchWishProps {
   whatsapp: { href: string; label: string } | null;
   tenantId: string;
   locale: LocaleCode;
+  /** The photos' `sizes`, where a look shows the close products larger. */
+  nearSizes?: string;
 }
 
-export function SearchWish({ query, products, emptyMessage, messageField, searchedFor, allProducts, whatsapp, tenantId, locale }: SearchWishProps) {
+export function SearchWish({ query, products, emptyMessage, messageField, searchedFor, allProducts, whatsapp, tenantId, locale, nearSizes }: SearchWishProps) {
   // Kept with the search it answered: the next search starts a new request.
   const [sent, setSent] = useState<(FindingSent & { query: string }) | null>(null);
   const near = useMemo(
@@ -66,7 +68,7 @@ export function SearchWish({ query, products, emptyMessage, messageField, search
               <button type="button" onClick={allProducts.onPress} className={allClass}>{allProducts.label}</button>
             )}
           </div>
-          <ProductStrip products={near.products} locale={locale} size="sm" layout="row" />
+          <ProductStrip products={near.products} locale={locale} size="sm" layout="row" sizes={nearSizes} />
         </div>
       ) : null}
 

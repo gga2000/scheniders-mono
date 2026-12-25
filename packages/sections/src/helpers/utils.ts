@@ -10,6 +10,10 @@ export { cn } from "@scheniders/shared";
 export const PRESSABLE =
   "transition-[transform,box-shadow,opacity] duration-bk-fast motion-reduce:transition-none hover:opacity-90 active:scale-[0.98]";
 
+/** Where a bar pinned to the bottom of the screen lies: over the page and under
+ *  the header, whose open menu fills the screen (headers are z-40). */
+export const SCREEN_BAR_LAYER = "z-[35]";
+
 /** The edge of a form field. The kit's own outline, or a thin readable line on
  *  a kit without outlines, where a field would otherwise be invisible on a
  *  card of its own colour (--bk-field-border). */

@@ -63,6 +63,7 @@ export function ProductStrip({
   locale,
   size = "md",
   layout = "shelf",
+  sizes,
 }: {
   products: readonly Product[];
   locale: LocaleCode;
@@ -71,6 +72,8 @@ export function ProductStrip({
   /** "shelf" scrolls sideways out over the page's 16px gutter. "row" is for
    *  up to three products inside something else: they share its width. */
   layout?: "shelf" | "row";
+  /** The photos' `sizes`, where a look shows them larger. */
+  sizes?: string;
 }) {
   // One product fills the row instead of leaving most of it empty.
   if (products.length === 1) {
@@ -111,7 +114,7 @@ export function ProductStrip({
       {products.map((product) => (
         <li key={product.id} className={cn("shrink-0 snap-start", row ? "w-[calc((100%-1.25rem)/3)]" : size === "sm" ? "w-[6.5rem]" : "w-[9rem] md:w-[11rem]")}>
           <StoreLink href={productHref(product)} className={cn("flex h-full flex-col overflow-hidden", PRESSABLE)} style={CARD_STYLE}>
-            <Photo product={product} locale={locale} sizes={row ? "(min-width: 768px) 220px, 33vw" : size === "sm" ? "104px" : "(min-width: 768px) 176px, 144px"} className="aspect-square w-full" />
+            <Photo product={product} locale={locale} sizes={sizes ?? (row ? "(min-width: 768px) 220px, 33vw" : size === "sm" ? "104px" : "(min-width: 768px) 176px, 144px")} className="aspect-square w-full" />
             <span className={cn("flex flex-1 flex-col justify-between gap-1 p-2", readingTextClass(locale))}>
               <span className={cn("line-clamp-2 font-bk-body font-semibold text-bk-ink", size === "sm" ? "text-xs leading-snug" : "text-[13px] leading-snug")}>
                 {cardName(product)}

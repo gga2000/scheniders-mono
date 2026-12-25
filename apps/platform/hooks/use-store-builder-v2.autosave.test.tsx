@@ -152,6 +152,8 @@ describe("builder autosave", () => {
     await act(async () => {
       await vi.advanceTimersByTimeAsync(100);
     });
+    // The arrow is live at once, not only when the debounce has passed.
+    expect(result.current.can_undo).toBe(true);
     act(() => {
       result.current.undo();
     });

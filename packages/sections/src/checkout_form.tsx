@@ -83,6 +83,8 @@ const defaultProps: Props = {
 
 const definition: SectionDefinition<Props> = {
   type: "checkout_form",
+  // The order bar (checkout_form/order-bar).
+  pinnedPart: true,
   category: "page",
   name: { en: "Checkout form", ar: "نموذج الدفع" },
   description: {

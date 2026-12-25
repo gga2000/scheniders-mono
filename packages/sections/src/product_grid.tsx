@@ -562,7 +562,7 @@ function ProductGridRender({
     const phone = resolveTenantWhatsapp(ctx.tenant);
     const wish =
       wholeStore && findingSettings(ctx.tenant.store_config_v2?.commerce).wishes
-        ? { tenantId: ctx.tenant.id, whatsapp: phone ? whatsappDigits(phone) : null }
+        ? { tenantId: ctx.tenant.id, whatsapp: phone ? whatsappDigits(phone) : null, nearSizes: look?.nearSizes }
         : undefined;
 
     const content = (

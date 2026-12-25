@@ -4,7 +4,7 @@ import { PAINT_FIRST_GLOBAL, type FirstPage } from "@/lib/boot/first-text";
 import { BOOT_REPORT_GLOBAL } from "@/lib/boot/report";
 import { BOOK_INDEX_KEY, BOOK_MAX_AGE_MS } from "@/lib/orders/persisted-book";
 import { SIDEBAR_STORAGE_KEY } from "@/lib/sidebar-state";
-import { GOAL_ASK_CLOSED_KEY } from "@/lib/goals/shop-day";
+import { GOAL_ASK_CLOSED_KEY, GOAL_SPAN_KEY } from "@/lib/goals/goal-top";
 import { FINANCE_PERIOD_STORAGE_KEY } from "@/lib/finance/period";
 
 /** Pages with no signed-in user to read for (the same list the app layout treats as auth pages, with the public /legal/ pages), and /offline. */
@@ -98,7 +98,10 @@ export const BOOT_SCRIPT = `(function () {
   try {
     if (path === "/dashboard" && arabicFrom(768)) paintFirst(${JSON.stringify(HOME)}, boot, function (body) {
       var home = ofSession(body), goal = home && home.first && home.first[0];
-      if (goal && goal.look === "ask" && (localStorage.getItem(${JSON.stringify(GOAL_ASK_CLOSED_KEY)}) || "").split(",").indexOf(home.tenantId) !== -1) goal.look = "none";
+      if (goal) {
+        var closed = (localStorage.getItem(${JSON.stringify(GOAL_ASK_CLOSED_KEY)}) || "").split(",").indexOf(home.tenantId) !== -1;
+        goal.look = (goal.looks[localStorage.getItem(${JSON.stringify(GOAL_SPAN_KEY)}) || ""] || goal.looks[""])[closed ? 1 : 0];
+      }
       return home;
     });
     if (path === "/customers" && !location.search && arabicFrom(localStorage.getItem(${JSON.stringify(SIDEBAR_STORAGE_KEY)}) === "false" ? 1376 : 1280) && (kept("customers-ui-store").viewMode || "cards") === "cards") paintFirst(${JSON.stringify(CUSTOMERS)}, boot, ofSession);

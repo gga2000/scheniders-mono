@@ -143,6 +143,7 @@ export const outfitGrid: LookGrid = {
   gridClassName: "t1o-grid",
   boxClassName: "t1o-box",
   moreClassName: "t1o-more font-bk-body",
+  nearSizes: "(min-width: 1024px) 24vw, 33vw",
   Heading: OutfitHeading,
   CategoryHead: OutfitCategoryHead,
 };

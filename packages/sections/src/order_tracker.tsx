@@ -30,7 +30,7 @@ const schema = z.object({
 export type Props = z.infer<typeof schema>;
 
 const defaultProps: Props = {
-  heading_i18n: { en: "Track your order", ar: "تتبّع طلبك" },
+  heading_i18n: { en: "Track your order", ar: "تتبّع طلبك", ku: "شوێن داواکارییەکەت بکەوە" },
   lookup_method: "both",
   show_timeline: true,
 };

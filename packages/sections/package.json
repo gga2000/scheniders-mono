@@ -6,6 +6,7 @@
   "types": "./src/index.ts",
   "exports": {
     ".": "./src/index.ts",
+    "./needs-filling": "./src/needs-filling.ts",
     "./helpers/icon-names": "./src/helpers/icon-names.ts",
     "./helpers/early-form": "./src/helpers/early-form.ts",
     "./helpers/format": "./src/helpers/format.ts",
@@ -23,6 +24,7 @@
     "./helpers/cart-flight": "./src/helpers/cart-flight.ts",
     "./helpers/cart-store": "./src/helpers/cart-store.ts",
     "./helpers/countdown": "./src/helpers/countdown.ts",
+    "./helpers/live-search": "./src/helpers/live-search.ts",
     "./helpers/pixels": "./src/helpers/pixels.ts",
     "./helpers/product-name": "./src/helpers/product-name.ts",
     "./helpers/image": "./src/helpers/image.ts",

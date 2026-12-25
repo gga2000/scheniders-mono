@@ -338,3 +338,25 @@ COMMIT;
 SELECT pg_temp.check((SELECT deleted_at IS NOT NULL FROM public.orders WHERE phone = '07701000005'), 'L3: an order under a third number lets the lead go');
 SELECT pg_temp.check((SELECT deleted_at IS NULL FROM public.orders WHERE phone = '07701000007'), 'L3: a card staff called is theirs');
 SELECT pg_temp.check(EXISTS (SELECT 1 FROM public.abandoned_carts WHERE phone = '07701000011'), 'L3: the same number in another spelling is kept');
+
+-- ---- Every cart failing is a broken job, and the run says so ------------------
+DELETE FROM public.abandoned_carts;
+DELETE FROM public.orders;
+SELECT pg_temp.visit('07701000021', 'w1');
+SELECT pg_temp.visit('07701000022', 'w2');
+SELECT pg_temp.idle();
+CREATE FUNCTION public.break_it() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'broken trigger'; END $$;
+CREATE TRIGGER trg_break_it BEFORE INSERT ON public.orders FOR EACH ROW EXECUTE FUNCTION public.break_it();
+DO $$
+BEGIN
+  BEGIN
+    PERFORM public.promote_abandoned_carts(5);
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM <> 'promote_abandoned_carts: all 2 carts failed, the last with: broken trigger' THEN RAISE; END IF;
+    RETURN;
+  END;
+  RAISE EXCEPTION 'a run that did nothing passed as good';
+END $$;
+DROP TRIGGER trg_break_it ON public.orders;
+SELECT public.promote_abandoned_carts(5);
+SELECT pg_temp.check((SELECT count(*) = 2 FROM public.abandoned_carts WHERE order_id IS NOT NULL), 'mended: both become leads');

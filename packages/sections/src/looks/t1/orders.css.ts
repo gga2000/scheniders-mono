@@ -178,6 +178,12 @@ const TELL = `${on("form")} form>div:not(.grid):has(>label.block)`;
 const FIELD = `${FORMS} form :is(label.block,[data-testid=referral-field])`;
 /** The points a shopper can spend. */
 const POINTS = `${on("form")} form>div:has(>div>input[type=number])`;
+/** What the shop still owes the shopper, taken off this order. */
+const CREDIT = `${on("form")} form>[data-sorry-credit]`;
+/** The shop's promise to call before it sends. */
+const CALL = `${on("form")}>div>div:first-child:not([data-checkout-style])`;
+/** The order button's own box. */
+const ORDER = `${on("form")} form>div:has(>[type=submit])`;
 
 const FORM = `
 ${on("form")}>div{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:repeat(24,auto) 1fr auto;max-width:none;margin:0;padding:0 var(--pad)}
@@ -189,6 +195,7 @@ ${FIELD}>:is(span,label):first-child{margin:0;padding:.5rem .75rem 0;color:inher
 ${FIELD}>span:first-child>span{color:inherit}
 ${FORMS} form :is(input,select,textarea){min-height:2.5rem;padding:0 .75rem .5rem;border:0;border-radius:var(--t1-r,0);background:transparent;color:inherit;font-size:1.125rem;font-weight:700;line-height:1.6;box-shadow:none}
 ${FORMS} form :is(input,textarea)::placeholder{color:color-mix(in srgb,currentColor 70%,transparent);font-weight:500}
+${on("form")} [name=referral_code]:placeholder-shown{direction:inherit}
 ${FORMS} form textarea{display:block;min-height:4.25rem;resize:none;field-sizing:content}
 ${FIELD}:focus-within{outline:3px solid var(--bk-ink);outline-offset:-3px}
 ${FORMS} form :is(input,select,textarea):focus-visible{outline:none;box-shadow:none}
@@ -214,24 +221,28 @@ ${on("form")} [data-delivery-chip][aria-pressed=true]{background:var(--bk-ink)}
 ${POINTS}>div:first-child{padding:.25rem .75rem 0}
 ${POINTS}>div:first-child>span{font-family:var(--bk-font-body);font-size:1rem;font-weight:700}
 ${POINTS}>div:first-child>button{font-family:var(--bk-font-body);font-size:1rem;font-weight:700;text-underline-offset:.35em}
-${POINTS} input{width:8rem}
+${POINTS} input{width:8rem;appearance:textfield}
+${POINTS} input::-webkit-inner-spin-button{display:none}
 ${POINTS}>div+div>span{padding:0 .75rem .5rem;font-family:var(--bk-font-body);font-size:.9375rem;font-weight:600}
 ${on("form")} fieldset{order:1;padding:0}
 ${on("form")} fieldset>legend{${HIDE}}
-${on("form")} fieldset>div{min-height:2.5rem;padding:0;gap:.75rem;border:0;background:none}
+${on("form")} fieldset>div{min-height:1.5rem;margin:0;padding:0;gap:.75rem;border:0;background:none}
 ${on("form")} fieldset>div>span:nth-child(2){font-size:1rem;font-weight:700}
 ${on("form")} fieldset>div>:last-child{display:none}
-${on("form")}>div>div:first-child:not([data-checkout-style]){order:2;grid-column:1/-1;gap:.75rem;margin:.25rem 0 0!important;padding:0 0 1rem;border-radius:0;background:none}
-${on("form")}>div>div:first-child:not([data-checkout-style]) p{font-family:var(--bk-font-body);font-size:1rem;font-weight:700;line-height:1.5}
-${on("form")}>div>div:first-child:not([data-checkout-style]) p+p{font-size:.9375rem;font-weight:400;color:inherit}
+${CALL}{order:2;grid-column:1/-1;gap:.75rem;padding:0 0 1rem;border-radius:0;background:none}
+${CALL} p{font-family:var(--bk-font-body);font-size:1rem;font-weight:700;line-height:1.5}
+${CALL} p+p{font-size:.9375rem;font-weight:400;color:inherit}
 ${on("form")} [data-testid=welcome-back]{gap:.75rem;padding:0 0 .25rem;border-radius:0;background:none;color:inherit;font-size:.9375rem;line-height:1.6}
 ${on("form")} [data-testid=welcome-back]>span>:first-child{display:none}
 ${on("form")} [data-testid=welcome-back]>button{min-height:2.75rem;font-weight:700;text-underline-offset:.35em}
 ${on("form")} [data-points-to-earn]{gap:.75rem;order:1;color:inherit;font-size:1rem}
 ${on("form")} [data-points-to-earn]>:first-child{font-size:1.5rem}
-${on("form")} form>:is([role=alert],p[role=status],p:not([class*=flex])){order:3;position:sticky;bottom:var(--bar);z-index:20;margin-inline:calc(var(--pad) * -1)!important;padding:.75rem var(--pad);background:var(--o-field);font-size:1rem;font-weight:700;line-height:1.5}
-${on("form")} form>button[type=submit]{order:4;grid-area:-2/1;position:sticky;bottom:0;z-index:20;width:auto;margin:0!important;margin-inline:calc(var(--pad) * -1) min(0px,calc(var(--side) - var(--pad)))!important}
-${on("form")} form>button[type=submit]:last-child{margin-inline-end:calc(var(--pad) * -1)!important}
+${CREDIT}{align-items:flex-start;gap:.75rem;padding:0;border-radius:0;background:none;color:inherit;font-size:1rem;line-height:1.5}
+${CREDIT}>:first-child{color:inherit;font-size:1.5rem}
+${CREDIT},${on("form")} form>:is(fieldset,[data-points-to-earn]),${CALL}{margin:.875rem 0 0!important}
+${on("form")} form>:is([role=alert],p[role=status]:not([data-sorry-credit]),p:not([class*=flex])){order:3;position:sticky;bottom:var(--bar);z-index:20;margin-inline:calc(var(--pad) * -1)!important;padding:.75rem var(--pad);background:var(--o-field);font-size:1rem;font-weight:700;line-height:1.5}
+${ORDER}{order:4;grid-area:-2/1;position:sticky;bottom:0;z-index:20;margin:0!important;margin-inline:calc(var(--pad) * -1) min(0px,calc(var(--side) - var(--pad)))!important}
+${ORDER}:last-child{margin-inline-end:calc(var(--pad) * -1)!important}
 ${on("form")} form>[data-soft-whatsapp]{order:4;grid-area:-2/2;justify-self:end;position:sticky;bottom:0;z-index:20;margin:0!important;margin-inline-end:calc(var(--pad) * -1)!important}
 ${on("form")} form :is(input,select,textarea){scroll-margin-block:7rem}
 `;
@@ -409,16 +420,28 @@ const STEPS = `${TRACK_IN}>[data-track-steps]`;
 /** The page's button, and beside it the way to reach the shop. */
 const TRACK_BAR = `${on("track")} [data-track-bar]`;
 
+/** The number the shopper may not have at hand: closed, it stands where its
+ *  field will be, at the field's own height, so nothing moves when it opens. */
+const ADD = `${on("track")} [data-track-add]`;
+/** A line of plain words to press. */
+const LINK = `${on("track")} :is([data-track-alone],[data-track-for]>button)`;
+
 /** The tracker: where the order is, over its own parcel. Before a search the
- *  two fields stand there, so the room leaves them their height. */
+ *  fields stand there, so the room leaves them their height. */
 const TRACK = `
-${on("track")}:has(form){--free:clamp(15rem,100svh - var(--t1-promo,0px) - var(--o-top) - var(--bar) - 14.25rem,38rem)}
+${on("track")}:has(form){--free:clamp(15rem,100svh - var(--t1-promo,0px) - var(--o-top) - var(--bar) - 14.25rem - var(--more,0px),38rem)}
+${on("track")}:has([data-track-alone]){--more:2.5rem}
 ${TRACK_IN}{min-height:calc(100svh - var(--t1-promo,0px) - var(--o-top) + var(--over))}
 ${STAGE}>h1:focus{outline:none}
 ${on("track")} form{display:contents}
 ${on("track")} form>*{grid-column:1/-1;margin:.5rem var(--pad) 0}
 ${on("track")} form>p{margin-bottom:.25rem;padding-top:.875rem;font-size:1.0625rem;font-weight:700;line-height:1.5;text-wrap:balance}
 ${on("track")}${READS_RTL} form input{text-align:right}
+${ADD}{display:flex;align-items:center;justify-content:space-between;gap:.75rem;min-height:4.3125rem;padding:0 .75rem;border-radius:var(--t1-r,0);background:color-mix(in srgb,var(--o-field) 55%,transparent);font-size:1rem;font-weight:700;text-align:start}
+${ADD} .material-symbols-outlined{font-size:1.75rem}
+${LINK}{justify-self:start;min-height:2.75rem;font-size:1rem;font-weight:700;text-decoration:underline;text-underline-offset:.35em}
+${on("track")} form>[data-track-alone]{margin-block:-.375rem}
+:is(${ADD},${LINK}):focus-visible{outline:3px solid var(--bk-ink);outline-offset:2px}
 ${TRACK_BAR}{grid-area:-2/1/auto/-1;position:sticky;bottom:0;z-index:20;display:flex;align-items:flex-end;margin:0}
 ${TRACK_BAR}[data-quiet],${SAYS}>div{--t1-go:var(--o-field);--t1-on-go:var(--bk-ink)}
 ${TRACK_BAR}>:is(a:not([data-side]),button,div){flex:1;min-width:0;margin:0}
@@ -446,11 +469,12 @@ ${on("track")} [data-road-notice]{margin-top:2rem;padding:1rem;border:0;border-r
 ${on("track")} [data-road-notice]>span{width:auto;height:auto;background:none}
 ${on("track")} [data-road-notice] p{font-size:1rem;line-height:1.6;text-align:start}
 ${on("track")} [data-order-number]{margin-top:2rem}
+${on("track")} [data-order-number]>strong{font-size:1.625rem;font-weight:900;line-height:1.4;unicode-bidi:isolate}
 ${on("track")} [data-order-number]>p{grid-column:1/-1;font-size:1rem;line-height:1.6;unicode-bidi:isolate}
 ${TRACK_IN}>[data-tracker-live]{display:flex;flex-wrap:wrap;gap:0 1rem;margin-top:.75rem;font-size:.9375rem;line-height:1.6}
 ${TRACK_IN}>[data-tracker-live=on]>:first-child::before{content:"";display:inline-block;width:.5rem;height:.5rem;margin-inline-end:.5rem;border-radius:50%;background:currentColor}
-${TRACK_IN}>[data-track-again]{justify-self:start;min-height:2.75rem;margin-block:.5rem 1.25rem;font-size:1rem;font-weight:700;text-decoration:underline;text-underline-offset:.35em}
-${TRACK_IN}>[data-track-again]:focus-visible{outline:3px solid var(--bk-ink);outline-offset:2px}
+${TRACK_IN}>[data-track-for]{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:0 1rem;margin-block:.25rem 1.25rem;font-size:1rem;line-height:1.6}
+${TRACK_IN}>[data-track-for]>:nth-child(3){grid-column:1/-1;font-size:.9375rem;text-wrap:pretty}
 `;
 
 /** What was found takes the place of the question: the parcel grows out of
@@ -497,11 +521,12 @@ ${on("order")}>div{display:flex;align-items:center;justify-content:space-between
 ${on("order")}>div>div:first-child{${HIDE}}
 ${on("order")}>div>div.divide-dashed{flex:1;display:flex;align-items:center;justify-content:space-between;gap:1rem}
 ${on("order")}>div>div.divide-dashed>div:last-child,${on("order")}>div>p{${HIDE}}
-${on("order")}>div>div.divide-dashed>div{flex:none;min-width:12.5rem;white-space:nowrap}
+${on("order")}>div>div.divide-dashed>div{flex:0 1 auto;min-width:12.5rem}
+${on("order")} .divide-dashed .justify-between>span:last-child{white-space:nowrap}
 ${on("order")} :is(ul,li):not(:has(img)){display:none}
 ${on("order")} ul:not(:has(img))+div{flex:1}
 ${on("order")} .divide-dashed .justify-between{padding:0}
-${on("order")} ul{display:flex;flex:0 1 auto;min-width:0;overflow:hidden}
+${on("order")} ul{display:flex;flex:none;overflow:hidden}
 ${on("order")} li{position:relative;flex:none}
 ${on("order")} li:first-child{z-index:2}
 ${on("order")} li:nth-child(2){z-index:1}
@@ -563,8 +588,9 @@ ${on("track")}:has(form){--free:calc(100svh - var(--o-top) - var(--t1-promo,0px)
 ${on("track")} form>*{grid-column:1/3}
 ${TRACK_IN}:has(>form){grid-template-rows:auto 1fr repeat(23,auto) auto}
 ${on("track")} form>p{padding-top:calc(var(--over) + 1.25rem);font-size:clamp(1.375rem,min(2.6vw,4.2vh),3rem);font-weight:900;line-height:1.25}
-${on("track")} form>p+label{align-self:end}
-${on("track")} form>label+label{margin-bottom:calc(var(--pad) + var(--t1-promo,0px))}
+${on("track")} form>p+*{align-self:end}
+${on("track")} form>[data-track-alone]{align-self:start}
+${on("track")} form>label+:is(label,button){margin-bottom:calc(var(--pad) + var(--t1-promo,0px))}
 ${TRACK_BAR}{grid-column:1/3}
 ${SAYS}>p:first-child{font-size:clamp(1.25rem,1.6vw,1.875rem);line-height:1.5}
 ${STAGE}+[data-track-orders]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin-top:var(--over);padding-top:0;overflow:visible}
