@@ -1,6 +1,6 @@
 -- =============================================================================
 -- Fixture for piece-check.test.sql: the shops, products, sizes and orders
--- «فحص القطعة الأصلية» (20261224235500_piece_check) reads, under the
+-- «فحص القطعة الأصلية» (20261225114204_piece_check) reads, under the
 -- serial-per-piece migration it stands on.
 -- =============================================================================
 --

@@ -1,4 +1,4 @@
--- Behaviour test for the price lists (20261224234500_price_lists).
+-- Behaviour test for the price lists (20261225114108_price_lists).
 --
 -- Rules under test:
 --   a list keeps its products in the order given, once each; another shop's

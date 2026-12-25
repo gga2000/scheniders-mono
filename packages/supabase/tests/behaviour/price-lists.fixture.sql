@@ -1,5 +1,5 @@
 -- Throwaway Postgres 16 database with the few objects the price lists touch
--- (20261224234500_price_lists): shops, products and orders, with only the
+-- (20261225114108_price_lists): shops, products and orders, with only the
 -- columns the functions read. auth and the two member checks are stubs: a
 -- person's shop is test.member_of, and test.viewer makes them unable to edit.
 -- NEVER run this against Supabase: it creates roles and an auth stub.

@@ -1,4 +1,4 @@
--- Behaviour test for the sorry credit (20261224233000_sorry_credit).
+-- Behaviour test for the sorry credit (20261225114011_sorry_credit).
 --
 -- Rules under test:
 --   staff give up to the shop's limit, counted on what waits on the number, so

@@ -7,7 +7,7 @@ import { greetingName } from "@/lib/greeting-name";
 // Sorry credit («رصيد ترضية») in the merchant's app
 // =====================================================================
 // A small amount left on a customer's number after something went wrong
-// (public.customer_credits, migration 20261224233000). It comes off their
+// (public.customer_credits, migration 20261225114011). It comes off their
 // next order by itself: in the store, or in the New order window.
 // The database holds every rule; this file words and shapes its answers.
 // =====================================================================

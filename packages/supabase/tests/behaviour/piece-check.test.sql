@@ -1,4 +1,4 @@
--- Behaviour test for «فحص القطعة الأصلية» (20261224235500_piece_check).
+-- Behaviour test for «فحص القطعة الأصلية» (20261225114204_piece_check).
 --
 -- Rules under test:
 --   the check needs the numbers written at packing;
