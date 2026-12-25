@@ -68,13 +68,14 @@ import { exportToCSV, exportToExcel, printProductReport } from "@/lib/export-uti
 import { TableSkeleton } from "@scheniders/ui/skeletons";
 import { ProductsPageSkeleton } from "@/components/products/products-page-skeleton";
 
-const PRODUCTS_TABS = ["products", "categories", "parts", "attributes", "supplies"] as const;
+const PRODUCTS_TABS = ["products", "categories", "parts", "attributes", "stock", "supplies"] as const;
 type ProductsTab = (typeof PRODUCTS_TABS)[number];
 
 // Tabs and views other than the default grid load on first use, so opening
 // /products does not parse their code (supplies, QC, categories, attributes,
 // grouped/kanban/heatmap views: tens of thousands of lines).
 const tabFallback = () => <TableSkeleton rows={6} cols={4} />;
+const StockTab = dynamic(() => import("@/components/products/stock/stock-tab").then((m) => m.StockTab), { loading: tabFallback });
 const SuppliesTab = dynamic(() => import("@/components/products/supplies-tab").then((m) => m.SuppliesTab), { loading: tabFallback });
 const AttributesTab = dynamic(() => import("@/components/products/attributes-tab").then((m) => m.AttributesTab), { loading: tabFallback });
 const PagePartsTab = dynamic(() => import("@/components/products/page-parts/page-parts-tab").then((m) => m.PagePartsTab), { loading: tabFallback });
@@ -1009,6 +1010,7 @@ function ProductsContent() {
                     {activeTab === "categories" && <CategoriesTabV2 />}
                     {activeTab === "parts" && <PagePartsTab />}
                     {activeTab === "attributes" && <AttributesTab />}
+                    {activeTab === "stock" && <StockTab />}
                     {activeTab === "supplies" && (
                         // Internal supplies (packaging and the like) are a Business tool (stock.pro).
                         <PlanGate feature="stock.pro">
