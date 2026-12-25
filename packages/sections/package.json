@@ -27,7 +27,6 @@
     "./helpers/pixels": "./src/helpers/pixels.ts",
     "./helpers/product-name": "./src/helpers/product-name.ts",
     "./helpers/image": "./src/helpers/image.ts",
-    "./helpers/reading": "./src/helpers/reading.ts",
     "./helpers/section-tenant": "./src/helpers/section-tenant.ts",
     "./helpers/stock": "./src/helpers/stock.ts",
     "./helpers/utils": "./src/helpers/utils.ts",
