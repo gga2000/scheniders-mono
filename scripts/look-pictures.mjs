@@ -103,8 +103,9 @@ async function openStore() {
 }
 
 /** Runs in the page: walks down it once so that every photo has started to
- *  come. Says where the picture ends, and the places in between where one
- *  part or one pinned scene hands over to the next. */
+ *  come. Says where the picture ends, the places in between where one part or
+ *  one pinned scene hands over to the next, and for each pinned scene where
+ *  it ends and where the shopper last sees it whole. */
 async function walkDown({ step, from, to }) {
     const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     for (let y = 0; y < Math.min(to, document.documentElement.scrollHeight); y += step) {
@@ -120,6 +121,7 @@ async function walkDown({ step, from, to }) {
     return {
         height: Math.min(document.documentElement.scrollHeight, ends.findLast((y) => y >= from && y <= to) ?? to),
         starts: [...parts, ...scenes].map((el) => at(el, "top")).sort((a, b) => a - b),
+        pinned: scenes.map((el) => at(el.parentElement, "bottom")).map((end) => ({ end, whole: end - innerHeight })),
     };
 }
 
@@ -204,18 +206,23 @@ async function visit(browser, port, look, window, take) {
 function onPhone(browser, port, look) {
     const window = { viewport: PHONE, deviceScaleFactor: PICTURE_WIDTH / PHONE.width, isMobile: true, hasTouch: true };
     return visit(browser, port, look, window, async (page, problems) => {
-        const { height, starts } = await page.evaluate(walkDown, { step: PHONE.height / 2, from: LONG_FROM, to: LONG_TO });
+        const { height, starts, pinned } = await page.evaluate(walkDown, { step: PHONE.height / 2, from: LONG_FROM, to: LONG_TO });
         // Screen by screen: a part that is pinned, opens or turns while the
         // shopper scrolls only looks like itself where they would see it.
         const screens = [];
+        let taken = 0;
         for (let y = 0, next; y < height; y = next) {
-            next = Math.min(height, starts.findLast((start) => start > y + PHONE.height / 3 && start <= y + PHONE.height) ?? y + PHONE.height);
-            const { stoodAt, missing } = await page.evaluate(standAt, y);
+            // A pinned scene on its way out would come without its top.
+            const leaving = pinned.find(({ end, whole }) => y > whole && y < end - PHONE.height / 3);
+            const from = leaving?.whole ?? y;
+            next = leaving?.end ?? Math.min(height, starts.findLast((start) => start > y + PHONE.height / 3 && start <= y + PHONE.height) ?? y + PHONE.height);
+            const { stoodAt, missing } = await page.evaluate(standAt, from);
             for (const src of missing) problems.add(`never loaded: ${src}`);
-            const clip = { x: 0, y: y - stoodAt, width: PHONE.width, height: next - y };
-            screens.push({ input: await page.screenshot({ animations: "disabled", clip }), left: 0, top: px(y) });
+            const clip = { x: 0, y: from - stoodAt, width: PHONE.width, height: next - from };
+            screens.push({ input: await page.screenshot({ animations: "disabled", clip }), left: 0, top: px(taken) });
+            taken += clip.height;
         }
-        return sharp({ create: { width: PICTURE_WIDTH, height: px(height), channels: 3, background: "#fff" } })
+        return sharp({ create: { width: PICTURE_WIDTH, height: px(taken), channels: 3, background: "#fff" } })
             .composite(screens)
             .png({ compressionLevel: 1 })
             .toBuffer();
