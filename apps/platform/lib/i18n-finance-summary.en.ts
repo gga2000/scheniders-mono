@@ -342,7 +342,6 @@ export const en: Record<string, string> = {
     "fin.exp.days": "{from} to {to}",
     "fin.exp.metaAds": "Meta ads",
     "fin.exp.auto.till": "Paid out of a shop till and saved here by itself. Read-only.",
-    "fin.exp.auto.partner": "A payment to an offer partner, saved here by itself. Read-only.",
     "fin.exp.autoDays": "{n} days",
     "fin.exp.autoDays.one": "1 day",
     "fin.exp.autoDays.two": "{n} days",

@@ -5,8 +5,9 @@ import { Loader2, X } from "lucide-react";
 import { formatIQD, parseWholeNumber } from "@/lib/utils";
 import { toast } from "@/hooks/use-toast";
 import { useLanguage } from "@/hooks/use-language";
-import { useUpdateProductMutation } from "@/hooks/use-products-query";
+import { useChangePriceMutation } from "@/hooks/use-products-query";
 import { productWriteErrorKey } from "@/lib/product-write-error";
+import { movesSizes } from "@/lib/products/size-price";
 import type { Product } from "@/lib/supabase";
 
 interface PriceQuickEditProps {
@@ -17,16 +18,17 @@ interface PriceQuickEditProps {
 }
 
 /**
- * Change one product's selling price without opening the editor. Saves only
- * if nobody else saved the product since it was loaded, and records the
- * change in the price history like the editor does.
+ * Change one product's selling price without opening the editor, its sizes
+ * with it. Saves only while the price is still the one shown, and records the
+ * change in the price history like the editor does. For products priced on
+ * their own page (onOwnPage in lib/products/sheet-model.ts) hosts do not open it.
  *
  * Hosts must pass `onOpenAutoFocus={(e) => e.preventDefault()}` to their
  * PopoverContent; otherwise Radix moves focus to the Close button.
  */
 export function PriceQuickEdit({ product, cost, onClose }: PriceQuickEditProps) {
     const { t } = useLanguage();
-    const update = useUpdateProductMutation();
+    const change = useChangePriceMutation();
     const [text, setText] = useState(String(product.price));
     const inputRef = useRef<HTMLInputElement | null>(null);
     const parsed = parseWholeNumber(text);
@@ -49,14 +51,13 @@ export function PriceQuickEdit({ product, cost, onClose }: PriceQuickEditProps) 
             return;
         }
         try {
-            await update.mutateAsync({
+            await change.mutateAsync({
                 id: product.id,
+                from: product.price,
+                price,
                 // A struck-through "was" price at or below the new price would read as a markup.
-                data:
-                    product.compare_at_price != null && product.compare_at_price <= price
-                        ? { price, compare_at_price: null }
-                        : { price },
-                expectedUpdatedAt: product.updated_at,
+                clearCompareAt: product.compare_at_price != null && product.compare_at_price <= price,
+                withSizes: movesSizes(product),
             });
         } catch (err) {
             toast.error(t(productWriteErrorKey(err)));
@@ -124,10 +125,10 @@ export function PriceQuickEdit({ product, cost, onClose }: PriceQuickEditProps) 
                 </button>
                 <button
                     type="submit"
-                    disabled={invalid || update.isPending}
+                    disabled={invalid || change.isPending}
                     className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[var(--ink)] text-white text-sm font-medium hover:opacity-90 disabled:opacity-50"
                 >
-                    {update.isPending && <Loader2 className="w-4 h-4 animate-spin" />}
+                    {change.isPending && <Loader2 className="w-4 h-4 animate-spin" />}
                     {t("products.priceEdit.save")}
                 </button>
             </div>

@@ -2,7 +2,7 @@ import { amountOf, priceForStep, pricePerUnit, stepsFor, type SellUnit } from "@
 import type { ProductEditorFormData } from "@/hooks/use-product-editor";
 
 /** The editor fields that are counted in steps when a product sells by an amount. */
-export type StepFields = Pick<ProductEditorFormData, "price" | "compare_at_price" | "cost" | "stock_quantity" | "low_stock_threshold" | "storefront_stock">;
+export type StepFields = Pick<ProductEditorFormData, "price" | "compare_at_price" | "cost" | "floor_price" | "stock_quantity" | "low_stock_threshold" | "storefront_stock">;
 
 export interface UnitChoice {
     unit: SellUnit | null;
@@ -25,6 +25,7 @@ export function rescaleForUnit(fields: StepFields, from: UnitChoice, to: UnitCho
         price: money(fields.price),
         compare_at_price: money(fields.compare_at_price),
         cost: money(fields.cost),
+        floor_price: money(fields.floor_price),
         stock_quantity: count(fields.stock_quantity),
         low_stock_threshold: count(fields.low_stock_threshold),
         storefront_stock: fields.storefront_stock == null ? null : count(fields.storefront_stock),

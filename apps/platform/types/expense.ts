@@ -28,11 +28,14 @@ export interface Expense {
     notes?: string;
     is_recurring: boolean;
     recurring_period?: string;
-    /** Who wrote the row: null/absent = typed by hand, otherwise an integration (e.g. 'meta_ads'). */
+    /** Who wrote the row: null/absent = typed by hand, otherwise an integration (e.g. 'meta_ads') or a creator's payment. */
     source?: string | null;
 }
 
-/** A row written for the merchant (by an integration, a till, a partner's payment); they cannot edit or delete it. */
+/** The expense record_partner_payment books with each payment to a creator. */
+export const PARTNER_PAYMENT_SOURCE = "offer_partner";
+
+/** A row Fermi posts and keeps in step with where it came from; the merchant cannot edit or delete it. */
 export function isAutoExpense(expense: Pick<Expense, "source">): boolean {
     return expense.source != null && expense.source !== "";
 }
@@ -40,7 +43,7 @@ export function isAutoExpense(expense: Pick<Expense, "source">): boolean {
 /** The text key that says who wrote an automatic row. */
 export function autoExpenseTipKey(expense: Pick<Expense, "source">): string {
     if (expense.source === "till") return "fin.exp.auto.till";
-    if (expense.source === "offer_partner") return "fin.exp.auto.partner";
+    if (expense.source === PARTNER_PAYMENT_SOURCE) return "finances.expense.list.partnerTip";
     return "finances.expense.list.autoTip";
 }
 

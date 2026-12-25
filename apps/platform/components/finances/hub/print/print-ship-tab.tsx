@@ -12,7 +12,7 @@ import { useAuth } from "@/components/auth/auth-provider";
 import { WidgetLoadError, WidgetPending } from "@/components/dashboard/widget-query-state";
 import { supabase } from "@/lib/supabase";
 import { fetchAllPages } from "@/lib/repositories/fetch-all-pages";
-import { toBaghdadDayKey } from "@/lib/order-window";
+import { addDaysToDayKey, baghdadDayKey, toBaghdadDayKey } from "@/lib/order-window";
 import { SectionCard } from "@/components/finances/hub/primitives/section-card";
 import { FinanceValue } from "@/components/finances/hub/primitives/finance-value";
 import { cn, formatIQD } from "@/lib/utils";
@@ -80,7 +80,7 @@ export function PrintShipTab() {
         const today = new Date();
         // Baghdad days: a label printed at 01:00 belongs to that morning, not the day before.
         const sevenDays = Array.from({ length: PRINTED_DAYS }).map((_, i) => {
-            const day = toBaghdadDayKey(new Date(today.getTime() - (PRINTED_DAYS - 1 - i) * 86_400_000));
+            const day = addDaysToDayKey(baghdadDayKey(today), i - PRINTED_DAYS + 1);
             return { day, count: orders.filter((o) => o.printed_at && toBaghdadDayKey(o.printed_at) === day).length };
         });
 

@@ -7,6 +7,8 @@ const KEY = "fermiGoalAskClosed";
 interface GoalUi {
     dialogOpen: boolean;
     setDialogOpen: (open: boolean) => void;
+    recordsOpen: boolean;
+    setRecordsOpen: (open: boolean) => void;
     /** Shops whose «شكد هدفك باليوم؟» was closed on this device. */
     askClosed: ReadonlySet<string>;
     closeAsk: (tenantId: string) => void;
@@ -25,6 +27,8 @@ function readClosed(): ReadonlySet<string> {
 export const useGoalUi = create<GoalUi>((set, get) => ({
     dialogOpen: false,
     setDialogOpen: (dialogOpen) => set({ dialogOpen }),
+    recordsOpen: false,
+    setRecordsOpen: (recordsOpen) => set({ recordsOpen }),
     askClosed: typeof window === "undefined" ? new Set() : readClosed(),
     closeAsk: (tenantId) => {
         const askClosed = new Set([...get().askClosed, tenantId]);

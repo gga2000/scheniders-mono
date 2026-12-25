@@ -460,7 +460,6 @@ export const ar: Record<string, string> = {
     "fin.exp.days": "{from} إلى {to}",
     "fin.exp.metaAds": "إعلانات ميتا",
     "fin.exp.auto.till": "انصرف من درج الكاشير وانحفظ هنا وحده. للقراءة بس.",
-    "fin.exp.auto.partner": "دفعة لشريك بالعروض وانحفظت هنا وحدها. للقراءة بس.",
     "fin.exp.autoDays": "{n} يوم",
     "fin.exp.autoDays.one": "يوم واحد",
     "fin.exp.autoDays.two": "يومين",
