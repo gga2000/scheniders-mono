@@ -110,6 +110,7 @@ export const EXPRESS_STRINGS = {
   offerRow: { en: "Offer", ar: "خصم العرض", ku: "داشکاندنی ئۆفەر" },
   referralRow: { en: "Friend's code", ar: "خصم رمز صديقك", ku: "داشکاندنی کۆدی هاوڕێ" },
   pointsRow: { en: "Your points", ar: "خصم نقاطك", ku: "داشکاندنی خاڵەکانت" },
+  creditRow: { en: "Your credit", ar: "رصيدك من المتجر", ku: "باڵانسەکەت" },
   pointsEarn: { en: "This order earns you {points}", ar: "هذا الطلب يعطيك {points}", ku: "ئەم داواکارییە {points}ت پێدەدات" },
   pointsHaveAsk: { en: "Points from an earlier order?", ar: "عندك نقاط من طلب سابق؟", ku: "خاڵت هەیە لە داواکارییەکی پێشوو؟" },
   pointsOrderField: { en: "Earlier order number", ar: "رقم طلب سابق", ku: "ژمارەی داواکارییەکی پێشوو" },

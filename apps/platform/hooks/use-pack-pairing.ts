@@ -6,7 +6,20 @@ import { useAuth } from "@/components/auth/auth-provider";
 import { returnsPairingTopic } from "@/lib/returns/pairing-topic";
 
 /** What the station answers the phone after each scan (worded on the phone, app/returns/scan). */
-export type PackAck = "pack_open" | "pack_line" | "pack_serial" | "pack_serial_twice" | "pack_serial_ask" | "pack_done" | "pack_wrong" | "pack_gone" | "pack_already" | "not_found";
+export type PackAck =
+    | "pack_open"
+    | "pack_line"
+    | "pack_serial"
+    | "pack_serial_twice"
+    | "pack_serial_ask"
+    | "pack_sticker"
+    | "pack_not_sticker"
+    | "pack_which"
+    | "pack_done"
+    | "pack_wrong"
+    | "pack_gone"
+    | "pack_already"
+    | "not_found";
 
 const TOKEN_KEY = "packing:lastToken";
 

@@ -37,7 +37,7 @@ export function OrderDetailsModal(props: OrderDetailsModalProps) {
         );
     }
     const m: OrderDetailsView = { ...base, ...buildOrderDetailsActions(base, order), order };
-    const { open, onStatusUpdate, checkOrderIdExists, isMobile, t, PromptComponent, recordContact, isEditing, formData, handleEdit, updateFormData, handleRemoveItem, handleUpdateItemQuantity, handleAddItem, handleProductSelect, showProductPicker, setShowProductPicker, orderDateError, hasUnsavedEdits, closeDialog, getBlacklistEntry, addToBlacklist, removeFromBlacklist, blacklistDialogOpen, setBlacklistDialogOpen, blacklistDialogMode, activeTab, isUpdatingStatus, showSplitDialog, setShowSplitDialog, handleSplitOrder, handleStatusChange, showCreateOrderModal, setShowCreateOrderModal, orderInitialData, setOrderInitialData, createOrder, ContentWrapper, primeEdit, setOrder, conflict, resolveConflict, dismissConflict } = m;
+    const { open, onStatusUpdate, checkOrderIdExists, isMobile, t, PromptComponent, recordContact, isEditing, formData, credit, handleEdit, updateFormData, handleRemoveItem, handleUpdateItemQuantity, handleAddItem, handleProductSelect, showProductPicker, setShowProductPicker, orderDateError, hasUnsavedEdits, closeDialog, getBlacklistEntry, addToBlacklist, removeFromBlacklist, blacklistDialogOpen, setBlacklistDialogOpen, blacklistDialogMode, activeTab, isUpdatingStatus, showSplitDialog, setShowSplitDialog, handleSplitOrder, handleStatusChange, showCreateOrderModal, setShowCreateOrderModal, orderInitialData, setOrderInitialData, createOrder, ContentWrapper, primeEdit, setOrder, conflict, resolveConflict, dismissConflict } = m;
 
     return (
         <>
@@ -116,6 +116,7 @@ export function OrderDetailsModal(props: OrderDetailsModalProps) {
                                 isEditing={isEditing}
                                 order={order}
                                 formData={formData}
+                                credit={credit}
                                 updateFormData={updateFormData}
                                 handleAddItem={handleAddItem}
                                 handleUpdateItemQuantity={handleUpdateItemQuantity}

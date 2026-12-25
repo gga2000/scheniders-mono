@@ -53,6 +53,8 @@ export const ar: Record<string, string> = {
     "productEditor.field.description": "الوصف",
     "productEditor.field.cards": "بطاقات الملاحظات",
     "productEditor.field.sizes": "المقاسات والألوان",
+    "productEditor.field.serials": "الرقم التسلسلي",
+    "productEditor.field.pieceCheck": "فحص القطعة",
     "productEditor.field.more": "خيارات أكثر",
 
     "productEditor.category": "التصنيف",

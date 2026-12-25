@@ -10,6 +10,7 @@ import { extractGovernorate } from "@/lib/address-validator";
 import { formatOrderNamedDateTime } from "@/lib/order-format-utils";
 import { isWhatsAppSlot, type WhatsAppSlot } from "@/lib/whatsapp-contact";
 import { cn } from "@/lib/utils";
+import { CreditButton } from "@/components/customers/credit/credit-button";
 import { AfterSaleLossChip } from "../after-sale-loss-chip";
 import { SelfConfirmedChip } from "../card/self-confirmed-chip";
 import { OrderPageLink } from "../order-page-link";
@@ -143,6 +144,10 @@ export function OrderWindowRail({ m }: { m: OrderDetailsView }) {
                         </button>
                     ) : null}
                     <SelfConfirmedChip order={order} />
+                    <CreditButton
+                        to={{ phone: order.phone, name: order.customer_name, order: { id: order.id, number: order.order_id } }}
+                        className={cn(OW_CHIP_BTN, "h-[26px] text-foreground/80")}
+                    />
                     <AfterSaleLossChip phone={order.phone} />
                 </div>
                 <div

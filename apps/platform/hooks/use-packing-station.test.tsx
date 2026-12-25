@@ -33,11 +33,25 @@ const actions = {
 const serialActions = {
     save: vi.fn(async (_order: string, line: { serials: readonly string[] }) => void calls.push(`save ${line.serials.join(",")}`)),
     findElsewhere: vi.fn(async (): Promise<SerialElsewhere | null> => null),
+    stickerProduct: vi.fn(async (code: string): Promise<string | null> => STICKERS[code] ?? null),
 };
+/** The shop's own stickers and the product each was printed for. */
+const STICKERS: Record<string, string> = { K7M2A9QXA4: "oud", P3WR8TNC6H: "oud", ZZQ4MBX7D2: "musk" };
+const link = (code: string) => `https://rafidain.usefermi.com/check/${code}`;
 
-function station(tracked: string[], orders: Order[] = [order()]) {
+interface Setup {
+    orders?: Order[];
+    /** Products whose number is a Fermi sticker. */
+    stickers?: string[];
+    barcodes?: Record<string, string>;
+}
+
+function station(tracked: string[], { orders = [order()], stickers = [], barcodes = {} }: Setup = {}) {
     return renderHook(() =>
-        usePackingStation({ orders, packs: new Map(), barcodes: new Map(), actions, serialProducts: new Set(tracked), serialActions, onDeskChanged: () => undefined }),
+        usePackingStation({
+            orders, packs: new Map(), barcodes: new Map(Object.entries(barcodes)), actions,
+            serialProducts: new Set(tracked), stickerProducts: new Set(stickers), serialActions, onDeskChanged: () => undefined,
+        }),
     );
 }
 
@@ -73,7 +87,7 @@ describe("packing a product with serial numbers", () => {
     });
 
     it("opens the next parcel when its label is scanned instead of a number", async () => {
-        const { result } = station(["phone"], [order(), order({ id: "o2", order_id: "4261224002", sequence_number: 7742 })]);
+        const { result } = station(["phone"], { orders: [order(), order({ id: "o2", order_id: "4261224002", sequence_number: 7742 })] });
         await act(() => result.current.scan("4261224001"));
         await act(() => result.current.scan("4261224002"));
         expect(result.current.parcel!.order.order_id).toBe("4261224002");
@@ -120,6 +134,99 @@ describe("packing a product with serial numbers", () => {
     });
 });
 
+describe("packing a product with a Fermi sticker", () => {
+    const oud = { name: "Oud", product_id: "oud", quantity: 1, price: 1 };
+    const wax = { name: "Wax", product_id: "wax", quantity: 1, price: 1 };
+    const withItems = (...items: object[]) => findByOrderId.mockImplementation(async (_t: string, id: string) => order({ order_id: id, items: items as Order["items"] }));
+    const numbers = (result: { current: ReturnType<typeof usePackingStation> }) => [...result.current.parcel!.serials.values()].flat();
+
+    it("closes on the sticker alone: it names the product and is the number", async () => {
+        withItems(oud);
+        const { result } = station(["oud"], { stickers: ["oud"], barcodes: { oud: "111" } });
+        await act(() => result.current.scan("4261224001"));
+        let ack;
+        await act(async () => { ack = await result.current.scan(link("K7M2A9QXA4")); });
+        expect(ack).toMatchObject({ result: "pack_done" });
+        expect(calls).toEqual(["save K7M2A9QXA4", "packed"]);
+        expect(actions.packed).toHaveBeenCalledWith("o1", "barcode", 0);
+    });
+
+    it("takes no other code for it: not the box's barcode, not a sticker nobody made", async () => {
+        withItems(oud);
+        const { result } = station(["oud"], { stickers: ["oud"] });
+        await act(() => result.current.scan("4261224001"));
+        for (const code of ["6291106812345", "AAAABBBBCC"]) {
+            let ack;
+            await act(async () => { ack = await result.current.scan(code); });
+            expect(ack, code).toMatchObject({ result: "pack_not_sticker" });
+            expect(result.current.notice).toEqual({ kind: "notSticker" });
+        }
+        expect(numbers(result)).toEqual([]);
+        expect(calls).toEqual([]);
+    });
+
+    it("says the keyboard is on Arabic instead of calling the right piece wrong", async () => {
+        withItems(oud);
+        const { result } = station(["oud"], { stickers: ["oud"], barcodes: { oud: "111" } });
+        await act(() => result.current.scan("4261224001"));
+        await act(() => result.current.scan("اففحس://قشبهيشهى.عسثبثقةه.ؤخة/ؤاثؤن/"));
+        expect(result.current.notice).toEqual({ kind: "arabicKeys" });
+        expect(result.current.parcel!.wrongScans).toBe(0);
+    });
+
+    it("stops the sticker of a product the parcel does not hold", async () => {
+        withItems(oud, wax);
+        const { result } = station(["oud"], { stickers: ["oud"] });
+        await act(() => result.current.scan("4261224001"));
+        await act(() => result.current.scan(link("ZZQ4MBX7D2")));
+        expect(result.current.notice).toEqual({ kind: "wrong", code: "ZZQ4MBX7D2" });
+        expect(result.current.parcel!.wrongScans).toBe(1);
+        expect(numbers(result)).toEqual([]);
+    });
+
+    it("stops one piece too many, and knows a double scan", async () => {
+        withItems(oud, wax);
+        const { result } = station(["oud"], { stickers: ["oud"] });
+        await act(() => result.current.scan("4261224001"));
+        await act(() => result.current.scan("K7M2A9QXA4"));
+        await act(() => result.current.scan("K7M2A9QXA4"));
+        expect(result.current.notice).toEqual({ kind: "serialTwice", code: "K7M2A9QXA4" });
+        await act(() => result.current.scan("P3WR8TNC6H"));
+        expect(result.current.notice).toEqual({ kind: "wrong", code: "P3WR8TNC6H" });
+        expect(numbers(result)).toEqual(["K7M2A9QXA4"]);
+    });
+
+    it("never lands on another product that waits for its box number", async () => {
+        withItems(oud, { name: "Phone", product_id: "phone", quantity: 1, price: 1 });
+        const { result } = station(["oud", "phone"], { stickers: ["oud"] });
+        await act(() => result.current.scan("4261224001"));
+        const [oudLine, phoneLine] = result.current.parcel!.lines;
+        await act(async () => result.current.tapLine(phoneLine.key));
+        await act(() => result.current.scan(link("K7M2A9QXA4")));
+        await act(async () => { await result.current.scan("35-209900 176148"); });
+        expect(calls).toEqual(["save K7M2A9QXA4", "save 35-209900 176148", "packed"]);
+        expect(oudLine.sticker).toBe(true);
+        expect(phoneLine.sticker).toBe(false);
+    });
+
+    it("asks which one when two sizes wait, and still wants the size confirmed after a sticker", async () => {
+        withItems({ ...oud, variant_id: "s" }, { ...oud, variant_id: "m" });
+        const { result } = station(["oud"], { stickers: ["oud"], barcodes: { "oud:s": "111", "oud:m": "222" } });
+        await act(() => result.current.scan("4261224001"));
+        let ack;
+        await act(async () => { ack = await result.current.scan(link("K7M2A9QXA4")); });
+        expect(ack).toMatchObject({ result: "pack_which" });
+        await act(async () => { ack = await result.current.scan("222"); });
+        expect(ack).toMatchObject({ result: "pack_sticker" });
+        await act(() => result.current.scan(link("K7M2A9QXA4")));
+        // The small one is the only one left to number: its sticker is kept, its size still needs a scan.
+        await act(() => result.current.scan(link("P3WR8TNC6H")));
+        expect(actions.packed).not.toHaveBeenCalled();
+        await act(() => result.current.scan("111"));
+        expect(calls).toEqual(["save P3WR8TNC6H", "save K7M2A9QXA4", "packed"]);
+    });
+});
+
 describe("packing without serial numbers", () => {
     it("closes on the photo tap as before, and reads or writes no numbers", async () => {
         const { result } = station([]);
@@ -134,5 +241,6 @@ describe("packing without serial numbers", () => {
         await act(() => result.current.scan("4261224001"));
         await act(() => result.current.scan("SN-1"));
         expect(result.current.notice).toEqual({ kind: "notFound", code: "SN-1" });
+        expect(serialActions.stickerProduct).not.toHaveBeenCalled();
     });
 });

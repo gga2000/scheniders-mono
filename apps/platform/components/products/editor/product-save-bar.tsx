@@ -29,6 +29,8 @@ const FIELD_NAME: Partial<Record<keyof ProductEditorFormData, string>> = {
     part_values: "parts",
     variant_options: "sizes",
     variants: "sizes",
+    track_serials: "serials",
+    check_by: "pieceCheck",
 };
 
 /** The changed fields as the merchant names them, each once, in the order they were found. */

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildPullList, pullPieces } from "@/lib/packing/pull-list";
-import { barcodeKey, classifyProductScan, findDeskOrder, packLines, serialsLeft, serialTaken, serialTarget, serialWrites, startSerials, packVerifiedBy, stillOnDesk } from "@/lib/packing/pack-scan";
+import { barcodeKey, classifyProductScan, findDeskOrder, packLines, serialsLeft, serialTaken, serialTarget, serialWrites, startSerials, stickerConfirms, stickerTarget, packVerifiedBy, stillOnDesk } from "@/lib/packing/pack-scan";
 import { readOrderPacks, summarizePacks, type OrderPack } from "@/lib/packing/order-packs";
 import { pullListDocument } from "@/lib/packing/pull-list-print";
 import type { StockTodayItem } from "@/lib/orders/stock-today";
@@ -182,6 +182,30 @@ describe("serial numbers at packing", () => {
         expect(serialTarget(withBarcode, new Set([withBarcode[0].key]), new Map())?.key).toBe(withBarcode[0].key);
         const twoPhones = packLines(order, new Map(), new Set(["phone", "case"]));
         expect(serialTarget(twoPhones, new Set(), new Map())).toBeNull();
+    });
+
+    it("puts a sticker on the line of its product, before or after that line is confirmed", () => {
+        const sized = { items: [item({ name: "Oud", product_id: "oud", quantity: 2 }), item({ name: "Shirt", product_id: "shirt", variant_id: "s" }), item({ name: "Shirt", product_id: "shirt", variant_id: "m" })] };
+        const stickers = new Set(["oud", "shirt"]);
+        const open = packLines(sized, new Map([["oud", "111"]]), stickers, stickers);
+        const [oud, small, medium] = open;
+        const none = new Set<string>();
+        expect(open.map((l) => l.sticker)).toEqual([true, true, true]);
+        expect(stickerTarget(open, none, new Map(), "oud")).toBe(oud);
+        expect(stickerTarget(open, none, new Map([[oud.key, ["A", "B"]]]), "oud")).toBeNull();
+        expect(stickerTarget(open, none, new Map(), "phone")).toBeNull();
+        // Its sticker does not say the size: the packer confirms one first.
+        expect(stickerTarget(open, none, new Map(), "shirt")).toBe("which");
+        expect(stickerTarget(open, new Set([medium.key]), new Map(), "shirt")).toBe(medium);
+        expect(stickerTarget(open, new Set([medium.key]), new Map([[medium.key, ["C"]]]), "shirt")).toBe(small);
+        expect([oud, small].map(stickerConfirms)).toEqual([true, false]);
+    });
+
+    it("counts a line confirmed by its sticker as scanned", () => {
+        const stickers = new Set(["oud"]);
+        const open = packLines({ items: [item({ name: "Oud", product_id: "oud" })] }, new Map(), stickers, stickers);
+        expect(packVerifiedBy(open, new Set())).toBe("barcode");
+        expect(packVerifiedBy(open, new Set([open[0].key]))).toBe("photo");
     });
 
     it("sees the same number typed another way", () => {

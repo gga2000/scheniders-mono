@@ -55,6 +55,14 @@ describe("createOrderForTenant follow-up work", () => {
         expect(queriesOn("increment_usage_tracking")).toHaveLength(0);
         expect(H.alert).not.toHaveBeenCalled();
     });
+
+    it("takes sorry credit through the function that takes it off the number too", async () => {
+        respond((q) => (q.target === "create_order_with_credit" ? { data: { id: "o1" }, error: null } : { data: null, error: null }));
+        const res = await createOrderForTenant({ ...input, credit_iqd: 5_000 }, TENANT);
+        expect(res.success).toBe(true);
+        expect(queriesOn("create_order_atomic")).toEqual([]);
+        expect(queriesOn("create_order_with_credit")).toHaveLength(1);
+    });
 });
 
 describe("amounts that pay money out (security audit 24 Dec 2026, C-01)", () => {
