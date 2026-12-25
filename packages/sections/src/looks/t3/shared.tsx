@@ -93,6 +93,14 @@ export function ScenePhoto({
 
 const isExample = (url: string) => url.startsWith("/example-products/");
 
+/** A photo we shot for one of the looks: tall, with room for words. */
+export const isLookPhoto = (url: string) => url.startsWith("/example-products/looks/");
+
+/** A hairline inside a photo's box, so a product shot on white still has an
+ *  edge on a light page. */
+export const PHOTO_EDGE =
+  "after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:ring-1 after:ring-inset after:ring-bk-ink/[.07] after:content-['']";
+
 /** The landscape photo that goes with a tall one. Our example landscape
  *  leaves with our example photo: a merchant who puts one photo of their
  *  own never keeps ours on computers. */
@@ -151,11 +159,25 @@ export function LookPrice({
 
 /** The card's way to buy: the cart stepper, or the product's page when it
  *  is sold in colours or sizes, or the word for sold out. */
-export function CardBuy({ product, locale }: { product: Product; locale: LocaleCode }) {
+export function CardBuy({
+  product,
+  locale,
+  onPhoto = false,
+}: {
+  product: Product;
+  locale: LocaleCode;
+  /** It rests on a photo, so its word needs a ground of its own. */
+  onPhoto?: boolean;
+}) {
   const left = unitsLeft(product);
   if (left <= 0) {
     return (
-      <span className="inline-flex h-11 items-center rounded-full border border-current px-3 text-xs font-bold opacity-70">
+      <span
+        className={cn(
+          "inline-flex h-11 items-center rounded-full px-3 text-xs font-bold",
+          onPhoto ? "bg-bk-primary text-bk-on-primary" : "border border-current opacity-70",
+        )}
+      >
         {say(locale, "خلص", "Sold out")}
       </span>
     );

@@ -2,6 +2,10 @@
 // colour (a white background melts into it); `lift` takes the white ground off
 // instead, so a pattern behind never shows through the product (it needs one
 // <LiftFilter/> on the page); `fill` covers the box.
+//
+// Only our own example photos are cut out for that. A shop's photo has a
+// ground of its own, so `cut` and `lift` let it cover its box, in its true
+// colours; the caller gives it a box worth covering (`isCutOut`).
 
 import Image from "next/image";
 import { isOptimizableImageHost } from "../../helpers/image";
@@ -12,6 +16,8 @@ const MODES = {
   lift: "object-contain [filter:url(#t2-lift)]",
   fill: "object-cover",
 } as const;
+
+export const isCutOut = (src: string | null | undefined): boolean => (src ?? "").includes("/example-products/looks/t2_");
 
 /** Near-white turns clear, everything darker stays solid and takes the page's
  *  own light, so a photo's soft shadow belongs to the ground it falls on. */
@@ -52,7 +58,7 @@ export function Pic({
       priority={priority}
       sizes={sizes}
       unoptimized={!isOptimizableImageHost(src)}
-      className={cn(MODES[mode], className)}
+      className={cn(MODES[mode], className, mode !== "fill" && !isCutOut(src) && "object-cover object-center p-0 mix-blend-normal [filter:none] lg:p-0")}
     />
   );
 }

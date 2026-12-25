@@ -10,7 +10,7 @@ import { cn } from "../../../helpers/utils";
 import { AddButton } from "../add.lazy";
 import { T2Icon } from "../icons";
 import { cardFacts, flow, t2String, toAddItem, WIDE_BOX } from "../kit";
-import { Pic } from "../pic";
+import { isCutOut, Pic } from "../pic";
 import { Paint } from "../paint";
 import { VOLT_PARTS } from "./css";
 
@@ -18,8 +18,10 @@ function VoltCard({ product, locale, index, priority, lowStockThreshold }: LookC
   const f = cardFacts(product, lowStockThreshold);
   const price = formatPriceParts(product.price, locale);
   const wide = index % 5 === 0;
-  // Beside the price on a wide tile. On a small one it stands on the photo's
-  // corner, so an open counter never squeezes the price.
+  const own = !isCutOut(product.image_url);
+  // Beside the price on a wide tile. On a small one, or on a shop's own photo,
+  // it stands on the photo's corner, so an open counter never squeezes the price.
+  const onPhoto = !wide || own;
   const action = f.soldOut ? null : f.needsChoice ? (
     <span aria-hidden="true" className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-bk-ink text-bk-surface">
       <T2Icon name={locale === "en" ? "forward" : "back"} className="h-4 w-4" />
@@ -40,11 +42,13 @@ function VoltCard({ product, locale, index, priority, lowStockThreshold }: LookC
         "volt-rise group relative flex flex-col overflow-hidden rounded-[24px] bg-bk-surface-alt",
         // With fewer than four tiles left to sit beside it, a wide tile takes one
         // row, so the last row has no hole.
-        wide && "col-span-2 min-h-[248px] lg:row-span-2 lg:min-h-[480px] lg:[&:nth-last-child(-n+4)]:row-span-1 lg:[&:nth-last-child(-n+4)]:min-h-[420px]",
+        wide && "col-span-2 min-h-[248px] lg:row-span-2 lg:min-h-[480px] lg:[&:nth-last-child(-n+4)]:row-span-1 lg:[&:nth-last-child(-n+4)]:min-h-[420px] lg:last:col-span-4 lg:last:flex-row-reverse",
+        // The odd one out on a phone takes the row.
+        index % 5 % 2 === 1 && "max-lg:last:col-span-2",
       )}
     >
       <Paint look="volt" css={VOLT_PARTS} />
-      <div className={cn("relative", wide ? "absolute inset-y-0 end-0 w-[56%] lg:relative lg:w-full lg:flex-1" : "aspect-square")}>
+      <div className={cn("relative", wide ? "absolute inset-y-0 end-0 w-[56%] lg:relative lg:w-full lg:flex-1 lg:group-last:w-[36%] lg:group-last:flex-none" : cn("aspect-square", index % 5 % 2 === 1 && "max-lg:group-last:aspect-[3/2]"))}>
         <Pic
           src={product.image_url}
           alt=""
@@ -56,9 +60,9 @@ function VoltCard({ product, locale, index, priority, lowStockThreshold }: LookC
             f.soldOut && "opacity-40 grayscale",
           )}
         />
-        {!wide && action && <div className="absolute bottom-0 end-3 z-10">{action}</div>}
+        {onPhoto && action && <div className={cn("absolute end-3 z-10", own ? "bottom-3" : "bottom-0")}>{action}</div>}
       </div>
-      <div className={cn("relative flex flex-1 flex-col p-4 pt-0", wide && "w-[54%] justify-between pt-4 lg:w-full lg:flex-none lg:p-7 lg:pt-0")}>
+      <div className={cn("relative flex flex-1 flex-col p-4 pt-0", own && "pt-3", wide && cn("justify-between pt-4 lg:w-full lg:flex-none lg:p-7 lg:group-last:w-[64%]", own ? "w-[44%] lg:pt-5" : "w-[54%] lg:pt-0 lg:group-last:pt-7"))}>
         <div>
           <h3 className={cn("line-clamp-2 font-bk-body text-[14px] font-medium leading-[1.55]", wide && "font-bk-display text-[21px] font-bold leading-[1.4] lg:text-[34px]", readingTextClass(locale))}>
             {/* The whole tile opens the product. */}
@@ -87,10 +91,10 @@ function VoltCard({ product, locale, index, priority, lowStockThreshold }: LookC
                 </b>
               </span>
             )}
-            <bdi className={cn("block whitespace-nowrap font-bk-display text-[21px] font-bold leading-tight tabular-nums", wide && (price.amount.length > 8 ? "text-[23px] lg:text-[40px]" : "text-[28px] lg:text-[40px]"))}>{price.amount}</bdi>
+            <bdi className={cn("block whitespace-nowrap font-bk-display text-[21px] font-bold leading-tight tabular-nums", wide && (price.amount.length > (own ? 7 : 8) ? "text-[23px] lg:text-[40px]" : "text-[28px] lg:text-[40px]"))}>{price.amount}</bdi>
             <span className="block font-bk-body text-[11px] text-bk-ink-soft">{price.currency}</span>
           </p>
-          {wide && action}
+          {!onPhoto && action}
         </div>
       </div>
     </article>

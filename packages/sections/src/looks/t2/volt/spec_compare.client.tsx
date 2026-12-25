@@ -95,7 +95,7 @@ export function SpecCompareClient({
                   disabled={contenders.length < 3}
                   className="group relative block aspect-square w-full rounded-[20px] disabled:cursor-default lg:aspect-[4/3]"
                 >
-                  <span key={c.id} className="absolute inset-0 motion-safe:animate-[volt-in_.45s_cubic-bezier(.2,.8,.2,1)_both]">
+                  <span key={c.id} className="absolute inset-0 overflow-hidden rounded-[20px] motion-safe:animate-[volt-in_.45s_cubic-bezier(.2,.8,.2,1)_both]">
                     <Pic src={c.image} alt={c.name} sizes="(max-width:1024px) 45vw, 28vw" className="p-2" />
                   </span>
                   {contenders.length > 2 && (

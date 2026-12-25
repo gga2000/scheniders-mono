@@ -23,7 +23,7 @@ import type { Order } from "@/types/order";
 import { WaAvatar } from "./whatsapp-steps-avatar";
 import { useWaPeople } from "./use-wa-people";
 import { useWaText, type WaLead } from "./whatsapp-steps-text";
-import { WhatsAppStepsPanel } from "./whatsapp-steps-panel";
+import { CardWhatsAppPanel } from "./card-parts";
 
 /** Re-render once a minute while the order waits, so "goes at 2:00" turns into "call them" on time. */
 function useMinuteClock(active: boolean): number {
@@ -126,7 +126,7 @@ export function WhatsAppStepsStrip({ order, docked, onOpenHistory }: { order: Or
                 onCloseAutoFocus={(e) => e.preventDefault()}
                 className="z-[9999] w-[380px] overflow-hidden rounded-2xl border-(--card-border) bg-[var(--card)] p-0 shadow-xl dark:bg-gray-900"
             >
-                <WhatsAppStepsPanel
+                <CardWhatsAppPanel
                     order={order}
                     view={view}
                     auto={auto}
