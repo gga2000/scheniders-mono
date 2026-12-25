@@ -198,7 +198,7 @@ function SortableValueChip({
 
             {/* Size measurement badge */}
             {optionType === "size" && metadata?.measurement && (
-                <span className="text-[10px] text-blue-600 opacity-75 dark:text-blue-300">
+                <span className="text-[10px] text-blue-600 opacity-75">
                     {metadata.measurement}
                 </span>
             )}
@@ -218,7 +218,7 @@ function SortableValueChip({
                 <button
                     type="button"
                     onClick={onRemove}
-                    className="text-blue-600 hover:text-blue-900 dark:text-blue-300 dark:hover:text-blue-300"
+                    className="text-blue-600 hover:text-blue-900"
                 >
                     <X className="w-3 h-3" />
                 </button>

@@ -112,15 +112,15 @@ html.dark[data-screen="orders"] div.fixed.top-24[class*="left-1/2"] button svg{w
 /* i19 selection mode: bulk action bars in dark tints, not 13 light pastel pills; no light banner */
 html.dark[data-screen="orders"] .orders-page .orders-search-panel button[class*="bg-[var(--pastel-"],html.dark[data-screen="orders"] .orders-page .orders-search-panel button[class*="-100 "],html.dark[data-screen="orders"] .orders-page .orders-search-panel button[class$="-100"],html.dark[data-screen="orders"] div.fixed.bottom-6 button[class*="-100"]{background:#2a2926!important;color:#d9d6cf!important;border:1px solid #3a3833!important}
 html.dark[data-screen="orders"] .orders-page .orders-search-panel button[class*="bg-red-100"],html.dark[data-screen="orders"] div.fixed.bottom-6 button[class*="bg-red-100"],html.dark[data-screen="orders"] .orders-page .orders-search-panel button[class*="pastel-pink"]{color:#f0a39d!important;border-color:rgba(235,130,123,.35)!important}
-html.dark[data-screen="orders"] .orders-page .orders-search-panel button[class*="pastel-green"],html.dark[data-screen="orders"] div.fixed.bottom-6 button[class*="bg-green-100"]{background:#E5243B!important;color:#ffffff!important;border-color:#E5243B!important}
+html.dark[data-screen="orders"] .orders-page .orders-search-panel button[class*="pastel-green"],html.dark[data-screen="orders"] div.fixed.bottom-6 button[class*="bg-green-100"]{background:#F4F2ED!important;color:#161513!important;border-color:#F4F2ED!important}
 html.dark[data-screen="orders"] div.fixed.bottom-6 > div.bg-white{background:#242320!important;border-color:#3a3833!important;box-shadow:0 20px 50px -12px rgba(0,0,0,.9)!important}
 html.dark[data-screen="orders"] .orders-page [class*="bg-blue-50"][class*="rounded"]:has(button),html.dark[data-screen="orders"] .orders-page div[class*="bg-blue-50"][class*="border-blue"]{background:rgba(229,36,59,.06)!important;border-color:rgba(229,36,59,.25)!important;color:#f0eee9!important}
 html.dark[data-screen="orders"] .orders-page div[class*="bg-blue-50"] *{color:#e8e6e1!important}
 html.dark[data-screen="orders"] .orders-page .orders-card-surface[class*="ring-"]{--tw-ring-color:rgba(229,36,59,.55)!important}
 /* --- i2 --- */
-/* i2 soft white text */
+/* i2 soft white text; words that name their own dark colour (black on a white button) keep it */
 html.dark[data-screen="orders"]{--foreground:#f0eee9;--foreground-muted:#a3a19a;--foreground-subtle:#7f7d77;}
-html.dark[data-screen="orders"] body,html.dark[data-screen="orders"] [class~="text-white"],html.dark[data-screen="orders"] [class~="dark:text-white"],html.dark[data-screen="orders"] .orders-page .orders-analytics-card h3{color:#f0eee9!important}
+html.dark[data-screen="orders"] body,html.dark[data-screen="orders"] [class~="text-white"]:where(:not([class*="dark:text-"],[class*="bg-[var(--ink)]"],[class*="bg-(--ink)"])),html.dark[data-screen="orders"] [class~="dark:text-white"],html.dark[data-screen="orders"] .orders-page .orders-analytics-card h3{color:#f0eee9!important}
 html.dark[data-screen="orders"] [class~="dark:text-[#A1A1A1]"],html.dark[data-screen="orders"] [class~="dark:text-[#D4D4D4]"]{color:#a3a19a!important}
 /* --- i20 --- */
 /* i20: grid view calm + pastel tabs neutral */
@@ -435,7 +435,7 @@ html.dark[data-screen="orders"] .orders-card-surface span.rounded-md.border.text
 html.dark[data-screen="orders"] .orders-card-surface span.px-1\.5.rounded.bg-emerald-100.text-emerald-700:not(#a):not(#b):not(#c){background:transparent!important;color:#8f8d86!important;padding-inline:2px!important}
 /* edit window: add-WhatsApp link quiet */
 html.dark[data-screen="orders"] [role=dialog] [class*="border-dashed"]:not(#a){color:#a8a59e!important;border-color:#3a3833!important}
-html.dark[data-screen="orders"] [role=dialog] [class*="border-dashed"] *{color:#a8a59e!important}
+html.dark[data-screen="orders"] [role=dialog] [class*="border-dashed"] *:where(:not(button[class*="bg-[var(--ink)]"],button[class*="bg-[var(--ink)]"] *,button[class*="dark:bg-(--primary)"],[class*="dark:bg-[#EFFF00]"] *,.bg-red-600,.bg-red-600 *)){color:#a8a59e!important}
 /* --- i34 --- */
 /* i34: R27 fixes */
 /* one order ID per card (short store ref hidden on cards; stays in table and order window) — Ali call */
@@ -559,7 +559,7 @@ html.dark[data-screen="orders"] [class~="dark:bg-[#FF8C69]"]{background:#e39a78!
 /* --- i6 --- */
 /* i6 selected tab: one style, solid yellow + dark text, no glow, no scale */
 html.dark[data-screen="orders"] .orders-page button[class*="bg-primary"][class*="border-primary"]{background:#F4F2ED!important;color:#161513!important;border-color:#F4F2ED!important;box-shadow:none!important;transform:none!important}
-html.dark[data-screen="orders"] .orders-page button[class*="bg-primary"][class*="border-primary"] span:last-child{background:rgba(255,255,255,.2)!important;color:#ffffff!important}
+html.dark[data-screen="orders"] .orders-page button[class*="bg-primary"][class*="border-primary"] span:last-child{background:rgba(22,21,19,.12)!important;color:#161513!important}
 /* --- i7 --- */
 /* i7 group labels neutral */
 html.dark[data-screen="orders"] .orders-page .orders-toolbar-group>span{color:#8f8d86!important;letter-spacing:.02em}

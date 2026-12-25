@@ -276,8 +276,8 @@ export function ProductImageUpload({ value, onChange, productId, hero = false, o
                                     hero ? "aspect-square rounded-2xl" : "aspect-[4/3]",
                                     "flex flex-col items-center justify-center gap-3",
                                     dragActive
-                                        ? "border-[var(--ink)] bg-[var(--ink)]/5"
-                                        : "border-[var(--card-border)] hover:border-[var(--ink)]/50 bg-[var(--card-bg)]",
+                                        ? "border-[var(--foreground)] bg-[var(--foreground)]/5"
+                                        : "border-[var(--card-border)] hover:border-[var(--foreground)]/50 bg-[var(--card-bg)]",
                                     uploading && "pointer-events-none opacity-50"
                                 )}
                             >

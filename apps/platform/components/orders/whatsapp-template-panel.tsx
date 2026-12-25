@@ -566,7 +566,7 @@ function Path({
                                 <span
                                     className={cn(
                                         "w-full truncate text-[12px] font-semibold",
-                                        on ? "text-stone-300 dark:text-stone-600" : tile.tone === "done" ? "text-green-700 dark:text-green-400" : tile.tone === "fail" ? "text-amber-700" : "text-muted-foreground",
+                                        on ? "text-stone-300 dark:text-inherit dark:opacity-75" : tile.tone === "done" ? "text-green-700 dark:text-green-400" : tile.tone === "fail" ? "text-amber-700" : "text-muted-foreground",
                                     )}
                                 >
                                     {tile.sub}

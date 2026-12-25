@@ -23,7 +23,8 @@ export function GuideMoment({ labelledBy, testId, children }: { labelledBy: stri
                 initial={{ y: 48, scale: 0.95 }}
                 animate={{ y: 0, scale: 1 }}
                 transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
-                className="h-[min(660px,calc(100dvh-32px))] w-full max-w-[1040px] overflow-y-auto rounded-[36px]! bg-[#fffdf8] text-[#1d1715] shadow-[0_60px_140px_-40px_rgba(0,0,0,0.95)] md:overflow-hidden"
+                // Cream in dark mode too, so what stands on it takes the light colours.
+                className="light h-[min(660px,calc(100dvh-32px))] w-full max-w-[1040px] overflow-y-auto rounded-[36px]! bg-[#fffdf8] text-[#1d1715] shadow-[0_60px_140px_-40px_rgba(0,0,0,0.95)] md:overflow-hidden"
             >
                 {children}
             </motion.section>

@@ -215,7 +215,7 @@ export function ReturnDetailPanel({
                                 )}
                                 <select value={destFor(idx)} disabled={!it.product_id}
                                     onChange={(e) => setPerItem((p) => ({ ...p, [idx]: e.target.value as ReturnDestination }))}
-                                    className="text-xs border border-[var(--card-border)] rounded-lg px-2 py-1 bg-white disabled:opacity-50 shrink-0 ml-2">
+                                    className="text-xs border border-[var(--card-border)] rounded-lg px-2 py-1 bg-white dark:bg-[#1A1A1A] disabled:opacity-50 shrink-0 ml-2">
                                     {DESTS.map((d) => <option key={d.key} value={d.key}>{t(d.label)}</option>)}
                                 </select>
                             </div>
@@ -259,9 +259,9 @@ export function ReturnDetailPanel({
                         <span className="text-[10px] text-muted uppercase tracking-wide text-center leading-tight">{t("intake.detail.scanInApp")}</span>
                         <div className="inline-flex rounded-lg border border-[var(--card-border)] overflow-hidden text-[10px] font-semibold">
                             <button type="button" onClick={() => setQrMode("order")}
-                                className={qrMode === "order" ? "px-2.5 py-1 bg-[var(--ink)] text-white" : "px-2.5 py-1 bg-white text-foreground"}>{t("intake.detail.qrOrder")}</button>
+                                className={qrMode === "order" ? "px-2.5 py-1 bg-[var(--ink)] text-white dark:bg-primary dark:text-primary-foreground" : "px-2.5 py-1 bg-white text-foreground dark:bg-[#1A1A1A]"}>{t("intake.detail.qrOrder")}</button>
                             <button type="button" onClick={() => setQrMode("phone")}
-                                className={qrMode === "phone" ? "px-2.5 py-1 bg-[var(--ink)] text-white" : "px-2.5 py-1 bg-white text-foreground"}>{t("intake.detail.qrPhone")}</button>
+                                className={qrMode === "phone" ? "px-2.5 py-1 bg-[var(--ink)] text-white dark:bg-primary dark:text-primary-foreground" : "px-2.5 py-1 bg-white text-foreground dark:bg-[#1A1A1A]"}>{t("intake.detail.qrPhone")}</button>
                         </div>
                         <Image src={orderQr} alt={`QR ${qrMode === "phone" ? order.phone : order.order_id}`} width={140} height={140} unoptimized className="rounded-lg" />
                         <span className="text-xs font-semibold text-foreground truncate max-w-full">{qrMode === "phone" ? order.phone : `#${order.order_id}`}</span>

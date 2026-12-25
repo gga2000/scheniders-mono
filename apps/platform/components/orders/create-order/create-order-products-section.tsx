@@ -18,7 +18,7 @@ export function CreateOrderProductsSection({ m }: { m: CreateOrderModel }) {
         <>
             {/* Products — Card */}
             <div className="rounded-xl border border-[var(--card-border)] bg-white overflow-hidden">
-                <div className="flex items-center justify-between px-4 py-2.5 bg-gray-50/80 border-b border-[var(--card-border)]">
+                <div className="flex items-center justify-between px-4 py-2.5 bg-gray-50/80 dark:bg-white/5 border-b border-[var(--card-border)]">
                     <div className="flex items-center gap-2">
                         <Package className="h-3.5 w-3.5 text-gray-500" />
                         <span className="text-xs font-semibold text-foreground">{t("orders.create.products")}</span>
@@ -75,7 +75,7 @@ export function CreateOrderProductsSection({ m }: { m: CreateOrderModel }) {
                                                     "shrink-0 px-1.5 py-0.5 rounded-full text-[11px] font-semibold transition-all",
                                                     item.is_open_box
                                                         ? "bg-amber-100 text-amber-700"
-                                                        : "bg-gray-100 text-gray-400 hover:bg-gray-200"
+                                                        : "bg-gray-100 text-gray-400 hover:bg-gray-200 dark:bg-white/10 dark:text-muted-foreground dark:hover:bg-white/15"
                                                 )}
                                                 title={item.is_open_box ? t("orders.create.openBox") : t("orders.create.newItem")}
                                             >

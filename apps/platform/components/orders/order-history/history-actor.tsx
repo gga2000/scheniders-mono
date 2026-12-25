@@ -26,10 +26,10 @@ export function useActorName(): (actor: string | null, kind: ActorKind) => strin
 
 const TONE: Record<ActorKind, string> = {
     staff: "bg-[var(--ink)] text-[var(--ink-contrast)]",
-    claude: "bg-[var(--pastel-purple)] text-violet-900",
+    claude: "bg-[var(--pastel-purple)] text-violet-900 dark:bg-violet-400/20 dark:text-violet-200",
     automation: "bg-[var(--card-border)] text-[var(--foreground-muted)]",
-    customer: "bg-[var(--pastel-green)] text-emerald-900",
-    courier: "bg-[var(--pastel-blue)] text-blue-900",
+    customer: "bg-[var(--pastel-green)] text-emerald-900 dark:bg-emerald-400/20 dark:text-emerald-200",
+    courier: "bg-[var(--pastel-blue)] text-blue-900 dark:bg-blue-400/20 dark:text-blue-200",
 };
 
 /** Who did it: an initial for a person, an icon for a machine, then the name. */

@@ -108,7 +108,7 @@ export function OrdersPageToolbar({ m }: { m: OrdersPageModel }) {
                                             title={t("orders.tip.selectAll")}
                                         >
                                             {selectedOrders.size === filteredOrders.length && filteredOrders.length > 0 && (
-                                                <div className="absolute inset-0 bg-gradient-to-br from-primary to-violet-600 opacity-100" />
+                                                <div className="absolute inset-0 bg-gradient-to-br from-primary to-violet-600 dark:from-violet-500 opacity-100" />
                                             )}
                                             <CheckSquare className={cn("w-3.5 h-3.5 z-10 transition-transform duration-300", selectedOrders.size > 0 ? "scale-100" : "scale-0")} />
                                         </button>

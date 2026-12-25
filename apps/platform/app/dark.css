@@ -1,4 +1,4 @@
-/* Dark mode for the whole merchant app. Light mode never reads a value from here. */
+/* Dark mode for the whole merchant app. Light mode never takes a colour from here. */
 
 @plugin "./dark-tints.mjs";
 
@@ -30,6 +30,17 @@
   --color-gray-800: var(--card-bg-hover);
   --color-gray-700: var(--card-border);
   --color-gray-600: var(--border-hover);
+}
+
+/* A part that stays on paper (class "light", the light colours in both modes) keeps the fonts of its page. */
+:is(.light, .dark) .light {
+  --font-sans: inherit;
+  --font-mono: inherit;
+}
+
+/* The gap between a ring and its box is white by itself. Here it is the page, unless the box names another colour. */
+@layer base {
+  .dark [class*="ring-offset-"] { --tw-ring-offset-color: var(--background); }
 }
 
 /* A trend pill's arrow takes the pill's colour, not its tile's. So does the bin that asks for a second press. */

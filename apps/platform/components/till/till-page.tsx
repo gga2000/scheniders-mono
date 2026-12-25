@@ -767,7 +767,7 @@ function ClockChip({ clock, chip }: { clock: NonNullable<Parameters<typeof TillF
                 setConfirming(false);
                 clock.onSet(false);
             }}
-            className={cn(chip, confirming && "border-[#FDE7EA] bg-[#FDE7EA] text-[#991B1B] hover:bg-[#FDE7EA]")}
+            className={cn(chip, confirming && "border-[#FDE7EA] bg-[#FDE7EA] text-[#991B1B] hover:bg-[#FDE7EA] dark:border-rose-500/40 dark:bg-rose-500/15 dark:text-rose-300 dark:hover:bg-rose-500/20")}
             aria-live="polite"
         >
             <Clock3 className="h-4 w-4" aria-hidden="true" />

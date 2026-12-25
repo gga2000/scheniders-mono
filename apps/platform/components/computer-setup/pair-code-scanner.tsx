@@ -68,10 +68,10 @@ export function PairCodeScanner({ onClose }: { onClose: () => void }) {
             </div>
             <div className="relative mt-auto px-4 pb-[max(24px,env(safe-area-inset-bottom))]">
                 {problem ? (
-                    <div role="alert" className="grid gap-3 rounded-2xl bg-white p-4 text-[#1E1E1E]">
+                    <div role="alert" className="grid gap-3 rounded-2xl bg-white p-4 text-[#1E1E1E] dark:text-foreground">
                         <p dir={dir} className="text-left text-[14px] leading-relaxed">{problem}</p>
                         {canRetry && (
-                            <button type="button" onClick={again} className="flex h-11 items-center justify-center gap-2 rounded-xl bg-[#1E1E1E] text-[14px] font-semibold text-white">
+                            <button type="button" onClick={again} className="flex h-11 items-center justify-center gap-2 rounded-xl bg-[#1E1E1E] text-[14px] font-semibold text-white dark:bg-primary dark:text-primary-foreground">
                                 <RotateCw className="h-4 w-4 text-[#E5243B]" aria-hidden />
                                 {t("computerSetup.scanner.retry")}
                             </button>

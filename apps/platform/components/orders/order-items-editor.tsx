@@ -116,7 +116,7 @@ export function OrderItemsEditor({
                                                 "shrink-0 px-1.5 py-0.5 rounded-full text-[11px] font-semibold transition-all",
                                                 item.is_open_box
                                                     ? "bg-amber-100 text-amber-700"
-                                                    : "bg-gray-100 text-gray-400 hover:bg-gray-200"
+                                                    : "bg-gray-100 text-gray-400 hover:bg-gray-200 dark:bg-white/10 dark:text-muted-foreground dark:hover:bg-white/15"
                                             )}
                                         >
                                             {item.is_open_box ? t("orderDetail.openBox") : t("orderDetail.newBox")}

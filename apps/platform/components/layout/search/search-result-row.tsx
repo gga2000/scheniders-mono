@@ -68,7 +68,8 @@ export function SearchResultRow({ result, recent, query, ...shell }: SearchRowPr
                 <span className="flex shrink-0 flex-col items-end gap-1">
                     <bdi className={cn("text-sm tabular-nums", result.type === "customer" ? QUIET : "font-bold")}>{result.meta}</bdi>
                     {result.type === "order" && (
-                        <span className="flex items-center gap-1">
+                        // The picked row is white in dark mode, and these are see-through there: they keep the dark of the other rows behind them.
+                        <span className="flex items-center gap-1 rounded-full dark:group-aria-selected/row:bg-(--card-bg)">
                             <OrderPlacementBadge order={result.order} />
                             <SearchStatusBadge order={result.order} />
                         </span>

@@ -55,6 +55,8 @@ const anyOf = (classes) => `:is(${classes.map((name) => `[class~="${name}"]`).jo
 const hovered = (classes) => `.dark ${anyOf(classes.map((name) => `hover:${name}`))}:hover`;
 
 const variables = (kind, values) => Object.fromEntries(Object.entries(values).map(([name, value]) => [`--dark-${kind}-${name}`, value]));
+/** `light` on paper that is a picture for the customer: in there the palette is as printed again. */
+const paper = Object.fromEntries(Object.keys({ ...variables("wash", wash), ...variables("ink", ink) }).map((name) => [name, "initial"]));
 /** What the classes of these steps read: the dark value where one is set, else the palette's own colour. */
 const reads = (kind, steps) => Object.fromEntries(HUES.flatMap((hue) => steps.map(([step, dark = step]) => [`${hue}-${step}`, `var(--dark-${kind}-${hue}-${dark}, var(--color-${hue}-${step}))`])));
 const line = reads("wash", [[100], [200], [300]]);
@@ -63,6 +65,7 @@ export default plugin(
     ({ addBase }) => {
         addBase({
             ".dark": { ...variables("wash", wash), ...variables("ink", ink) },
+            ".dark .light": paper,
             [`.dark ${anyOf(VIVID)}:not([class*="dark:bg-"]), ${hovered(MIDDLE)}`]: variables("ink", inkOnVivid),
             // Turning pastel under the mouse: the pale wash of it (dark.css), for the words are white or light ink.
             ...Object.fromEntries(PASTELS.map((name) => [hovered(pastel(name)), { [`--pastel-${name}`]: `var(--pastel-${name}-light)`, ...variables("ink", ink) }])),

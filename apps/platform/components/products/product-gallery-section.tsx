@@ -496,7 +496,7 @@ export function ProductGallerySection({ productId, compact = false, changes, onM
 /** A photo's small action: 24 px (WCAG 2.5.8), its focus a white ring the thumbnail does not clip. */
 // Focused, it turns white with a dark ring: a white ring alone vanished on a light photo.
 const thumbAction =
-    "w-6 h-6 inline-flex items-center justify-center rounded-full bg-black/60 text-white outline-none! focus-visible:bg-white focus-visible:text-[var(--foreground)] focus-visible:ring-2 focus-visible:ring-[var(--foreground)]";
+    "w-6 h-6 inline-flex items-center justify-center rounded-full bg-black/60 text-white outline-none! focus-visible:bg-white focus-visible:text-[var(--ink)] focus-visible:ring-2 focus-visible:ring-[var(--foreground)]";
 /** A photo taken out but not saved yet: still in its place, greyed. */
 const outImg = "opacity-35 grayscale";
 
@@ -612,7 +612,7 @@ function SortableImageItem({
                                 onPointerDown={(e) => e.stopPropagation()}
                                 aria-label={t("productEditor.photo.actions")}
                                 title={t("productEditor.photo.actions")}
-                                className={`pointer-events-auto absolute bottom-0 left-0 ${thumbAction} ${altOpen ? "bg-white! text-[var(--foreground)]!" : ""}`}
+                                className={`pointer-events-auto absolute bottom-0 left-0 ${thumbAction} ${altOpen ? "bg-white! text-[var(--ink)]!" : ""}`}
                             >
                                 <MoreHorizontal className="w-3.5 h-3.5" />
                             </button>

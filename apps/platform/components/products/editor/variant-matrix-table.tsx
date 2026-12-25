@@ -585,7 +585,7 @@ export function VariantMatrixTable({
                                 ? t("products.vm.variants")
                                 : t("products.vm.variant")}
                             {filterQuery && visibleIndices.length !== variants.length && (
-                                <span className="ml-1 text-blue-600 dark:text-blue-300">
+                                <span className="ml-1 text-blue-600">
                                     ({visibleIndices.length} shown)
                                 </span>
                             )}

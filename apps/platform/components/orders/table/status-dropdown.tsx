@@ -54,7 +54,7 @@ export const StatusDropdown = memo(function StatusDropdown({
                 <ChevronDown className={cn("w-3 h-3 transition-transform shrink-0", open && "rotate-180")} />
             </button>
             {open && (
-                <div className="absolute top-full left-0 mt-1 w-36 py-1 bg-white rounded-xl shadow-xl border border-gray-100 z-50 animate-in fade-in slide-in-from-top-2 duration-150">
+                <div className="absolute top-full left-0 mt-1 w-36 py-1 bg-white rounded-xl shadow-xl border border-gray-100 dark:border-white/10 dark:bg-[#242320] z-50 animate-in fade-in slide-in-from-top-2 duration-150">
                     {TABLE_STATUS_OPTIONS.map((opt) => (
                         <button
                             key={opt.value}
@@ -68,7 +68,7 @@ export const StatusDropdown = memo(function StatusDropdown({
                             }}
                             className={cn(
                                 "w-full px-3 py-1.5 text-xs font-medium flex items-center gap-2 transition-colors text-right",
-                                opt.value === status ? "bg-gray-50 font-bold" : "hover:bg-gray-50"
+                                opt.value === status ? "bg-gray-50 font-bold dark:bg-white/10" : "hover:bg-gray-50"
                             )}
                         >
                             <OrderStatusIcon status={opt.value} className="h-3.5 w-3.5 text-muted-foreground" />

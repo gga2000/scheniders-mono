@@ -76,7 +76,7 @@ export function FullCardActions({ m, footer }: { m: OrderCardModel; footer?: Rea
 
                     // Dynamic styling based on contact count
                     const getButtonStyle = () => {
-                        if (!isValidPhone) return "bg-gray-200 text-gray-400 cursor-not-allowed shadow-none";
+                        if (!isValidPhone) return "bg-gray-200 text-gray-400 dark:bg-white/10 dark:text-muted-foreground cursor-not-allowed shadow-none";
                         switch (contactCount) {
                             case 0: return "bg-[var(--primary)] text-[var(--primary-fg)] hover:shadow-[0_0_10px_rgba(229,36,59,0.4)] shadow-[0_0_10px_rgba(229,36,59,0.2)] font-bold dark:bg-[rgba(229,36,59,0.1)] dark:text-[#E5243B] dark:shadow-[0_0_10px_rgba(229,36,59,0.1)] dark:hover:shadow-[0_0_15px_rgba(229,36,59,0.3)] dark:hover:bg-[rgba(229,36,59,0.15)]"; // Neon - New
                             case 1: return "bg-yellow-500 text-white hover:bg-yellow-600 shadow-yellow-500/20 dark:bg-yellow-500/10 dark:text-yellow-400 dark:shadow-none"; // Yellow - Contacted once

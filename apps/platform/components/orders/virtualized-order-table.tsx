@@ -404,14 +404,14 @@ export const VirtualizedOrderTable = memo(function VirtualizedOrderTable({
                                         {/* Filter Dropdown */}
                                         {openFilterColumn === col.key && !col.noFilter && (
                                             <div
-                                                className="absolute top-full left-0 mt-1 w-48 p-2 bg-white rounded-xl shadow-xl border border-gray-100 z-50 cursor-default animate-in fade-in slide-in-from-top-2"
+                                                className="absolute top-full left-0 mt-1 w-48 p-2 bg-white rounded-xl shadow-xl border border-gray-100 dark:border-white/10 dark:bg-[#242320] z-50 cursor-default animate-in fade-in slide-in-from-top-2"
                                                 onClick={(e) => e.stopPropagation()}
                                             >
                                                 {col.filterType === 'select' ? (
                                                     <div className="flex flex-col gap-1 max-h-60 overflow-y-auto pr-1 custom-scrollbar">
                                                         <div
                                                             key="all"
-                                                            className={cn("px-2 py-1.5 rounded-lg cursor-pointer text-xs transition-colors flex items-center gap-2", !columnFilters[col.key] ? "bg-blue-50 text-blue-700 font-medium" : "hover:bg-gray-50 text-gray-700")}
+                                                            className={cn("px-2 py-1.5 rounded-lg cursor-pointer text-xs transition-colors flex items-center gap-2", !columnFilters[col.key] ? "bg-blue-50 text-blue-700 font-medium" : "hover:bg-gray-50 text-gray-700 dark:text-foreground dark:hover:bg-white/10")}
                                                             onClick={() => setColumnFilters({ ...columnFilters, [col.key]: '' })}
                                                         >
                                                             <span>{t("orders.filter.all")}</span>
@@ -420,7 +420,7 @@ export const VirtualizedOrderTable = memo(function VirtualizedOrderTable({
                                                         {(col.options || []).map((opt: string) => (
                                                             <div
                                                                 key={opt}
-                                                                className={cn("px-2 py-1.5 rounded-lg cursor-pointer text-xs transition-colors flex items-center gap-2", columnFilters[col.key] === opt ? "bg-blue-50 text-blue-700 font-medium" : "hover:bg-gray-50 text-gray-700")}
+                                                                className={cn("px-2 py-1.5 rounded-lg cursor-pointer text-xs transition-colors flex items-center gap-2", columnFilters[col.key] === opt ? "bg-blue-50 text-blue-700 font-medium" : "hover:bg-gray-50 text-gray-700 dark:text-foreground dark:hover:bg-white/10")}
                                                                 onClick={() => setColumnFilters({ ...columnFilters, [col.key]: opt })}
                                                             >
                                                                 <span className="truncate">{opt}</span>
@@ -434,7 +434,7 @@ export const VirtualizedOrderTable = memo(function VirtualizedOrderTable({
                                                         type="text"
                                                         aria-label={`${t("orders.filter.filterBy")} ${col.label}`}
                                                         placeholder={`${t("orders.filter.filterBy")} ${col.label}...`}
-                                                        className="w-full px-3 py-2 text-xs border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-400 transition-all bg-gray-50 focus:bg-white"
+                                                        className="w-full px-3 py-2 text-xs border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-400 transition-all bg-gray-50 focus:bg-white dark:bg-white/5 dark:focus:bg-white/10"
                                                         value={columnFilters[col.key] || ''}
                                                         onChange={(e) => setColumnFilters({ ...columnFilters, [col.key]: e.target.value })}
                                                     />
@@ -473,12 +473,12 @@ export const VirtualizedOrderTable = memo(function VirtualizedOrderTable({
                                     </button>
                                     {openFilterColumn === 'product' && (
                                         <div
-                                            className="absolute top-full left-0 mt-1 w-48 p-2 bg-white rounded-xl shadow-xl border border-gray-100 z-50 cursor-default animate-in fade-in slide-in-from-top-2"
+                                            className="absolute top-full left-0 mt-1 w-48 p-2 bg-white rounded-xl shadow-xl border border-gray-100 dark:border-white/10 dark:bg-[#242320] z-50 cursor-default animate-in fade-in slide-in-from-top-2"
                                             onClick={(e) => e.stopPropagation()}
                                         >
                                             <div className="flex flex-col gap-1 max-h-60 overflow-y-auto pr-1 custom-scrollbar">
                                                 <div
-                                                    className={cn("px-2 py-1.5 rounded-lg cursor-pointer text-xs transition-colors flex items-center gap-2", !filters.product ? "bg-blue-50 text-blue-700 font-medium" : "hover:bg-gray-50 text-gray-700")}
+                                                    className={cn("px-2 py-1.5 rounded-lg cursor-pointer text-xs transition-colors flex items-center gap-2", !filters.product ? "bg-blue-50 text-blue-700 font-medium" : "hover:bg-gray-50 text-gray-700 dark:text-foreground dark:hover:bg-white/10")}
                                                     onClick={() => setFilters({ ...filters, product: undefined })}
                                                 >
                                                     <span>{t("orders.filter.allProducts")}</span>
@@ -487,7 +487,7 @@ export const VirtualizedOrderTable = memo(function VirtualizedOrderTable({
                                                 {availableProducts.map((p) => (
                                                     <div
                                                         key={p}
-                                                        className={cn("px-2 py-1.5 rounded-lg cursor-pointer text-xs transition-colors flex items-center gap-2", filters.product === p ? "bg-blue-50 text-blue-700 font-medium" : "hover:bg-gray-50 text-gray-700")}
+                                                        className={cn("px-2 py-1.5 rounded-lg cursor-pointer text-xs transition-colors flex items-center gap-2", filters.product === p ? "bg-blue-50 text-blue-700 font-medium" : "hover:bg-gray-50 text-gray-700 dark:text-foreground dark:hover:bg-white/10")}
                                                         onClick={() => setFilters({ ...filters, product: p })}
                                                     >
                                                         <span className="truncate">{p}</span>
@@ -554,7 +554,7 @@ export const VirtualizedOrderTable = memo(function VirtualizedOrderTable({
                                                     )} />
                                                 )}
                                                 {groupBy === 'status' ? getOrderStatusLabel(item.groupName, language) : item.groupName}
-                                                <span className="text-xs bg-white border border-gray-200 px-2 py-0.5 rounded-full text-muted-foreground">{item.data}</span>
+                                                <span className="text-xs bg-white border border-gray-200 px-2 py-0.5 rounded-full text-muted-foreground dark:border-white/10 dark:bg-white/10">{item.data}</span>
                                             </div>
                                         </div>
                                     </div>

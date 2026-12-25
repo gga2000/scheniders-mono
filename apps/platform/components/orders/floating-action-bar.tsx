@@ -70,7 +70,7 @@ export function FloatingActionBar({
                     // Collapsed state - just show expand button
                     <button
                         onClick={toggleHidden}
-                        className="px-4 py-2 bg-white rounded-full shadow-2xl border border-[var(--card-border)] text-muted hover:text-foreground transition-all"
+                        className="px-4 py-2 bg-white dark:bg-[#242320] rounded-full shadow-2xl border border-[var(--card-border)] text-muted hover:text-foreground transition-all"
                     >
                         <Eye className="w-4 h-4" />
                     </button>

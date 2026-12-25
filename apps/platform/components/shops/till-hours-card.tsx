@@ -42,7 +42,7 @@ export function TillHoursCard({ members }: { members: TillMember[] }) {
                                 <span className="block truncate text-left text-sm font-semibold text-foreground" dir="auto">
                                     {nameOf(p.userId)}
                                     {p.onNow && (
-                                        <span className="ms-2 rounded-full bg-[#E3F6DA] px-2 py-0.5 text-xs font-semibold text-[#14532D]">{t("till.hours.onNow")}</span>
+                                        <span className="ms-2 rounded-full bg-[#E3F6DA] px-2 py-0.5 text-xs font-semibold text-[#14532D] dark:bg-emerald-500/15 dark:text-emerald-300">{t("till.hours.onNow")}</span>
                                     )}
                                 </span>
                                 <span className="block truncate text-left text-xs text-muted" dir="auto">

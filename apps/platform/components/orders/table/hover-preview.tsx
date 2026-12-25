@@ -57,7 +57,7 @@ export const RowHoverPreview = memo(function RowHoverPreview({ order, position }
                     <Package className="w-3 h-3 mt-0.5 shrink-0" />
                     <div className="flex flex-wrap gap-1">
                         {items.map((item, i) => (
-                            <span key={i} className="px-1.5 py-0.5 bg-gray-100 rounded text-[11px] font-medium">
+                            <span key={i} className="px-1.5 py-0.5 bg-gray-100 dark:bg-white/10 rounded text-[11px] font-medium">
                                 {item.name} ×{item.quantity}
                             </span>
                         ))}
@@ -66,7 +66,7 @@ export const RowHoverPreview = memo(function RowHoverPreview({ order, position }
             )}
 
             {/* Amount */}
-            <div className="flex items-center justify-between mt-2 pt-2 border-t border-gray-100">
+            <div className="flex items-center justify-between mt-2 pt-2 border-t border-gray-100 dark:border-white/10">
                 <div className="flex items-center gap-1.5 text-xs text-muted">
                     <Clock className="w-3 h-3" />
                     {/* Same Baghdad day and time as the order card, whatever the browser's zone. */}
@@ -79,7 +79,7 @@ export const RowHoverPreview = memo(function RowHoverPreview({ order, position }
 
             {/* Notes */}
             {notes && (
-                <div className="flex items-start gap-1.5 text-xs text-muted mt-2 pt-2 border-t border-gray-100">
+                <div className="flex items-start gap-1.5 text-xs text-muted mt-2 pt-2 border-t border-gray-100 dark:border-white/10">
                     <FileText className="w-3 h-3 mt-0.5 shrink-0" />
                     <span className="line-clamp-2 italic">{notes}</span>
                 </div>
