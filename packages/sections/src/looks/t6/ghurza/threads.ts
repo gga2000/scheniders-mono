@@ -15,7 +15,7 @@ export const THREADS: readonly Thread[] = [
   { id: "saffron", name: { ar: "زعفراني", en: "Saffron", ku: "زەعفەرانی" }, dye: "#f7a81b" },
   { id: "fuchsia", name: { ar: "فوشي", en: "Fuchsia", ku: "فوشی" }, dye: "#e0246f" },
   { id: "blue", name: { ar: "أزرق", en: "Blue", ku: "شین" }, dye: "#2a55b8" },
-  { id: "white", name: { ar: "أبيض", en: "White", ku: "سپی" }, dye: "#fbf6ea" },
+  { id: "milk", name: { ar: "أبيض", en: "White", ku: "سپی" }, dye: "#fbf6ea" },
 ];
 
 export const PHOTOS = "/example-products/looks/t6_ghurza";

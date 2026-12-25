@@ -57,7 +57,7 @@ export const kashtaTemplate: StoreTemplate = {
             danger: "#a3242a",
         },
         typography: { display: "Beiruti", body: "DM Sans", display_ar: "Beiruti", body_ar: "Noto Sans Arabic", scale: "comfortable" },
-        shape: { radius: "rounded", border_thickness: "thin", shadow_style: "soft", rotation_intensity: "none" },
+        shape: { radius: "round", border_thickness: "thin", shadow_style: "soft", rotation_intensity: "none" },
         motion: { enabled: true, speed: "normal" },
         voice: { formality: "casual" },
     },

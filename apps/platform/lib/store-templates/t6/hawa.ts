@@ -58,7 +58,7 @@ export const hawaTemplate: StoreTemplate = {
             danger: "#a5261e",
         },
         typography: { display: "Alexandria", body: "DM Sans", display_ar: "Alexandria", body_ar: "Noto Sans Arabic", scale: "comfortable" },
-        shape: { radius: "sharp", border_thickness: "thin", shadow_style: "soft", rotation_intensity: "none" },
+        shape: { radius: "none", border_thickness: "thin", shadow_style: "soft", rotation_intensity: "none" },
         motion: { enabled: true, speed: "normal" },
         voice: { formality: "casual" },
     },

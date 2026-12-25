@@ -28,7 +28,7 @@ export function SangeenHeader(p: LookHeaderProps) {
         <ShopName h={h} className="text-2xl font-black lg:text-4xl" />
         <div className="flex items-center justify-end">
           {p.props.show_search && <SearchButton locale={h.locale} className="hidden sm:flex" />}
-          {p.props.show_cart && <CartButton locale={h.locale} badgeClassName="bg-[#fff0d9] text-[#2f0f05]" />}
+          {p.props.show_cart && <CartButton locale={h.locale} badgeClassName={h.isHome ? "bg-[#fff0d9] text-[#2f0f05]" : "bg-[#a83a08] text-[#fff1da]"} />}
         </div>
       </div>
       {h.drawer}

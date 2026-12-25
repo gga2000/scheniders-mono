@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200" role="img" aria-label="Packing list section preview">
+  <defs><radialGradient id="l"><stop offset="0" stop-color="#ffb54f" stop-opacity=".9"/><stop offset="1" stop-color="#ffb54f" stop-opacity="0"/></radialGradient></defs>
+  <rect x="0" y="0" width="320" height="200" rx="0" fill="#050c2b"/>
+  <path d="M0 150Q120 128 320 152V200H0Z" fill="#5b3a1c"/>
+  <circle cx="78" cy="108" r="86" fill="url(#l)"/>
+  <path d="M58 74Q78 40 98 74" fill="none" stroke="#8a5a2c" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="60" y="72" width="36" height="12" rx="4" fill="#6b4320"/>
+  <rect x="56" y="84" width="44" height="46" rx="8" fill="#ffcf7d"/>
+  <path d="M78 122Q66 110 78 92Q90 110 78 122Z" fill="#fff6dc"/>
+  <rect x="52" y="130" width="52" height="16" rx="5" fill="#6b4320"/>
+  <rect x="206" y="24" width="88" height="22" rx="6" fill="#fff1df"/>
+  <circle cx="284" cy="70" r="8" fill="#ff9a3d"/><rect x="200" y="64" width="72" height="12" rx="5" fill="#ffd294"/>
+  <circle cx="284" cy="96" r="8" fill="#ff9a3d"/><rect x="200" y="90" width="72" height="12" rx="5" fill="#ffd294"/>
+  <circle cx="284" cy="122" r="7" fill="none" stroke="#b9b3a8" stroke-width="2"/><rect x="212" y="116" width="60" height="12" rx="5" fill="#8b8a96"/>
+  <rect x="206" y="150" width="88" height="28" rx="9" fill="#ff9a3d"/>
+</svg>
