@@ -59,14 +59,14 @@ test("a visit adds to the blocks it reached and the one it tapped", async ({ bro
     const grid = page.locator("[data-section-type='product_grid']");
     const id = await grid.getAttribute("data-section-id");
     const last = await page.locator("[data-section-id]").last().getAttribute("data-section-id");
-    const counted = page.waitForResponse("**/api/blocks");
+    const counts = async (blocks: (string | null)[]) => {
+        const { data } = await db.from("storefront_block_days").select("block_id, reached, tapped").eq("tenant_id", shop.id).eq("page", "home");
+        return data?.filter((r) => blocks.includes(r.block_id)).sort((a, b) => a.block_id.length - b.block_id.length);
+    };
+    // Counted with the page still open: the browser inside Instagram can close
+    // without telling it.
+    await expect.poll(() => counts([""])).toEqual([{ block_id: "", reached: 1, tapped: 0 }]);
     await grid.getByRole("link").first().click();
-    await counted;
-    await expect
-        .poll(async () => {
-            const { data } = await db.from("storefront_block_days").select("block_id, reached, tapped").eq("tenant_id", shop.id).eq("page", "home");
-            return data?.filter((r) => ["", id, last].includes(r.block_id)).sort((a, b) => a.block_id.length - b.block_id.length);
-        })
-        .toEqual([{ block_id: "", reached: 1, tapped: 0 }, { block_id: id, reached: 1, tapped: 1 }]);
+    await expect.poll(() => counts(["", id, last])).toEqual([{ block_id: "", reached: 1, tapped: 0 }, { block_id: id, reached: 1, tapped: 1 }]);
     await phone.close();
 });
