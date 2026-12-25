@@ -189,7 +189,7 @@ function ShopRow({ row, now, panel, canRemind, canAddMoney, onToggle }: ShopRowP
               className="rounded-full bg-foreground/[0.06] px-2 py-0.5 text-xs font-semibold text-foreground/80 whitespace-nowrap"
               title={t(
                 "Money alone does not open the shop: it presses Pay on its lock screen, or staff turn renewal on.",
-                "الفلوس وحدها ما تفتح المتجر: لازم يدوس ادفع بشاشة القفل، أو الموظفين يشغّلون التجديد.",
+                "الفلوس وحدها ما تفتح المتجر: لازم يضغط ادفع بشاشة القفل، أو الموظفين يشغّلون التجديد.",
               )}
             >
               {t("Renewal off", "التجديد مطفي")}

@@ -1,5 +1,5 @@
 import { staffActionText } from "@/lib/staff-actions";
-import { countAr, formatIQD, formatMonth, type ArabicCount } from "@/lib/format";
+import { countAr, formatMonth, iqdAr, type ArabicCount } from "@/lib/format";
 import { changeTitle } from "@/lib/shop-timeline";
 
 /*
@@ -35,9 +35,9 @@ export const TEAM_WORDS_AR: Readonly<Record<string, string>> = {
   reveal_customer_phone: "شاف رقم زبون كامل",
   customer_same_person: "جمع زبونين لأن هم نفس الشخص",
   customer_same_person_undone: "فصل زبونين انجمعوا باليد",
-  status_part_off: "طفى فحص جزء قصداً بحالة النظام",
-  plan_change_saved: "غيّر الخطط والأسعار",
-  plan_change_undone: "رجّع تغيير بالخطط والأسعار",
+  status_part_off: "وكف مراقبة جزء بحالة النظام",
+  plan_change_saved: "غيّر الباقات والأسعار",
+  plan_change_undone: "رجّع تغيير بالباقات والأسعار",
   tool_try_on: "خلّى متجر يجرب أداة",
   tool_try_end: "خلّص تجربة متجر لأداة",
   shop_message_try: "دز رسالة مجموعة لموبايله أول",
@@ -45,14 +45,18 @@ export const TEAM_WORDS_AR: Readonly<Record<string, string>> = {
   paying_goal_set: "حدد هدف المتاجر الدافعة",
   staff_task_given: "انطى شغلة",
   staff_task_done: "خلّص شغلة",
-  staff_task_reopened: "رجّع فتح شغلة",
+  staff_task_reopened: "رجّع شغلة للقائمة",
   staff_task_cancelled: "سحب شغلة",
   staff_repeat_added: "ضاف شغلة تتكرر",
   staff_repeat_ended: "وكف شغلة تتكرر",
   setup_call_started: "بدا اتصال تجهيز",
   setup_call_finished: "خلّص اتصال تجهيز",
+  money_day_closed: "سدّ حساب اليوم",
+  receipt_reader_set: "غيّر طريقة قراءة الوصولات",
+  receipt_added_by_itself: "وصل انضاف وحده",
+  receipt_second_look: "راجع وصل انضاف وحده",
   setup_delivery_prices: "حدد أسعار التوصيل لمتجر جديد",
-  status_part_on: "رجّع فحص جزء بحالة النظام",
+  status_part_on: "رجّع مراقبة جزء بحالة النظام",
   status_test_alert: "دز تنبيه تجربة",
   support_view_end: "خلّص مشاهدة المتجر مثل التاجر",
   shop_exit_reason: "كتب ليش طلع متجر",
@@ -90,7 +94,7 @@ export function staffStepTextAr(action: string, details: Record<string, unknown>
     const person = text(details?.person);
     const month = text(details?.month);
     const amount = details?.amount_iqd;
-    if (person && month && typeof amount === "number") return `${TEAM_WORDS_AR[action]}: ${person}، ${formatMonth(month, true, "ar")}، ${formatIQD(amount)}`;
+    if (person && month && typeof amount === "number") return `${TEAM_WORDS_AR[action]}: ${person}، ${formatMonth(month, true, "ar")}، ${iqdAr(amount)}`;
   }
   if (action === "edit_lead") return named("عدّل عميل محتمل", text(details?.merchant_name));
   if (action === "delete_lead" || action === "reassign_lead") return named(TEAM_WORDS_AR[action], text(details?.merchant_name));
@@ -102,4 +106,64 @@ export function staffStepTextAr(action: string, details: Record<string, unknown>
   if (Object.hasOwn(TEAM_WORDS_AR, action)) return TEAM_WORDS_AR[action];
   const words = changeTitle(action, details, "ar");
   return words && /[\u0600-\u06FF]/.test(words) ? words : staffActionText(action, details);
+}
+
+/** The first word of a step, "he did", as it is told to the person who did it: "you did". */
+const YOU_DID: Readonly<Record<string, string>> = {
+  اتصل: "اتصلت",
+  استلم: "استلمت",
+  استورد: "استوردت",
+  انطى: "انطيت",
+  بدا: "بديت",
+  تواصل: "تواصلت",
+  جمع: "جمعت",
+  حدد: "حددت",
+  حفظ: "حفظت",
+  حوّل: "حوّلت",
+  خلّص: "خلّصت",
+  خلّى: "خلّيت",
+  دز: "دزيت",
+  راجع: "راجعت",
+  ربط: "ربطت",
+  رجّع: "رجّعت",
+  رد: "رديت",
+  رفض: "رفضت",
+  سأل: "سألت",
+  سحب: "سحبت",
+  سدّ: "سدّيت",
+  سوى: "سويت",
+  شاف: "شفت",
+  شال: "شلت",
+  شغّل: "شغّلت",
+  ضاف: "ضفت",
+  طفى: "طفيت",
+  عدّل: "عدّلت",
+  علّم: "علّمت",
+  غيّر: "غيّرت",
+  فتح: "فتحت",
+  فصل: "فصلت",
+  كتب: "كتبت",
+  مسح: "مسحت",
+  نزّل: "نزّلت",
+  نقل: "نقلت",
+  وافق: "وافقت",
+  وكف: "وكّفت",
+};
+
+/** The steps with a second verb inside. */
+const YOU_DID_WHOLE: Readonly<Record<string, string>> = {
+  claim_topup_request: "بديت تدقق وصل دفع",
+  trial_reminder_switch: "شغّلت أو طفيت تذكير تجربة",
+};
+
+/**
+ * The same step told to the person who took it, for the list of their own
+ * work: there "رد على محادثة" reads as an order to go and reply. A step told
+ * without a "he", such as "انضافت فلوس", stays as it is.
+ */
+export function ownStepTextAr(action: string, details: Record<string, unknown> | null): string {
+  if (Object.hasOwn(YOU_DID_WHOLE, action)) return YOU_DID_WHOLE[action];
+  const words = staffStepTextAr(action, details);
+  const verb = words.split(" ", 1)[0];
+  return Object.hasOwn(YOU_DID, verb) ? YOU_DID[verb] + words.slice(verb.length) : words;
 }

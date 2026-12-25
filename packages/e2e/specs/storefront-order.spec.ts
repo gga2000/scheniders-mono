@@ -93,6 +93,25 @@ test("a shopper orders two products through the cart", async ({ people }) => {
     await expect(page.locator("body")).toContainText("عطر العود");
 });
 
+test("on a computer the order summary ends above the footer, in the cart and at checkout", async ({ people }) => {
+    const shop = await openShop();
+    const product = await addProduct(shop);
+    const page = await people.visitor();
+    await page.goto(storeUrl(shop.slug, `/products/${product.id}`));
+    await page.getByRole("button", { name: "أضف للسلة" }).click();
+    for (const [path, section] of [["/cart", "cart_summary"], ["/checkout", "checkout_order_summary"]]) {
+        await page.goto(storeUrl(shop.slug, path));
+        const summary = page.locator(`[data-section-type="${section}"]`);
+        await expect(summary).toBeVisible();
+        const reachIntoFooter = () => summary.evaluate((box) => {
+            window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" });
+            const footer = document.querySelector("footer");
+            return footer ? box.getBoundingClientRect().bottom - footer.getBoundingClientRect().top : NaN;
+        });
+        await expect.poll(reachIntoFooter, path).toBeLessThanOrEqual(0);
+    }
+});
+
 test("the price the shop set is charged, whatever the browser sends", async ({ people }) => {
     const shop = await openShop();
     const product = await addProduct(shop, { price: 25_000 });

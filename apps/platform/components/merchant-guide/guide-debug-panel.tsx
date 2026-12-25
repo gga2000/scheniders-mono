@@ -174,6 +174,7 @@ function Panel({ pathname, onRestart }: { pathname: string; onRestart: () => voi
             ? {
                   welcomed: !!progress.answers.channel,
                   logoLater: !!progress.phases.logo_later_at,
+                  lookPicked: !!progress.phases.look_picked_at,
                   foundationDoneAt: progress.foundation_done_at,
                   doneSeenAt: progress.done_seen_at,
               }

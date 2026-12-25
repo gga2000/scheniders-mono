@@ -41,7 +41,7 @@ export function StaffReasonInput({
     value,
     placeholder: placeholder ?? t("Reason (saved in the log)", "السبب (ينحفظ بالسجل)"),
     className:
-      "name-dir w-full resize-none rounded-lg border border-[var(--card-border)] bg-transparent px-3 py-2 text-[13px] text-foreground outline-none placeholder:text-foreground/60 focus:border-foreground/40 disabled:cursor-wait disabled:opacity-60",
+      "name-dir w-full resize-none rounded-xl border border-[var(--card-border)] bg-transparent px-3 py-2 text-[13px] text-foreground outline-none placeholder:text-foreground/60 focus:border-foreground/40 disabled:cursor-wait disabled:opacity-60",
   };
   return (
     <span className={cn("block", className)}>

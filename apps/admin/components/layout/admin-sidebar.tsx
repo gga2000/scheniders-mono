@@ -8,6 +8,7 @@ import { usePathname } from "next/navigation";
 import { m, AnimatePresence } from "framer-motion";
 import { useSupportWaitingCount } from "@/hooks/use-support-cases";
 import { useLeadsWithNoOwner } from "@/hooks/use-leads";
+import { useBellWork } from "@/components/layout/bell/use-bell-work";
 import { useTopupRequests } from "@/components/shared/topup-requests-section";
 import {
   menuFor,
@@ -50,11 +51,13 @@ function useWaiting(): Waiting {
   const leads = useLeadsWithNoOwner();
   const support = useSupportWaitingCount();
   const payments = useTopupRequests();
+  // The ones added by themselves wait for a second look, on the same page.
+  const secondLooks = useBellWork().data?.receipts.again ?? 0;
   return {
     leads: waitingBadge(leads, t("leads with no owner", "عملاء محتملين بلا مسؤول"), t("the leads with no owner", "العملاء المحتملين بلا مسؤول"), lang),
     support: waitingBadge(support, t("waiting on us", "تنتظر ردنا"), t("the support inbox", "محادثات الدعم"), lang),
     payments: waitingBadge(
-      { data: payments.data?.length, isError: payments.isError, errorUpdateCount: payments.errorUpdateCount },
+      { data: payments.data && payments.data.length + secondLooks, isError: payments.isError, errorUpdateCount: payments.errorUpdateCount },
       t("receipts to check", "وصولات للفحص"),
       t("the receipts", "الوصولات"),
       lang,

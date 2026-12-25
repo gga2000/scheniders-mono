@@ -80,28 +80,45 @@ export function foundationDoneCount(status: FoundationStatus): number {
     return FOUNDATION_STEPS.filter((step) => status[step]).length;
 }
 
-/** A card of the basics: one of the three steps, or the practice after the first product. */
-export type BasicsCard = FoundationStep | "practice";
+/**
+ * A card of the basics: one of the three steps, the look right after the
+ * logo, or the practice after the first product.
+ */
+export type BasicsCard = FoundationStep | "look" | "practice";
+
+/**
+ * The look card comes right after the logo (Ali's vote, 25 Dec): three whole
+ * looks for what the shop sells, each one as it was drawn, until the
+ * merchant picks one or carries on with the one the shop has. It is not a
+ * fourth step: the shop already has a look, so nothing waits on it. A shop
+ * its customers already see has a look they know, and is never asked.
+ */
+export function lookCardDue(status: FoundationStatus, lookPicked: boolean): boolean {
+    return status.shop && !status.open && !lookPicked;
+}
 
 /**
  * Where «رجوع» goes from a basics card (Ali, 29 Nov: back on every step).
  * It retraces the way the merchant came: the welcome questions before the
- * first step, the practice before opening, done or not (Ali, 16 Dec: it
- * went past the practice to the product). A logo put off for later comes
- * back once the product and its practice are done, so from there «رجوع»
- * goes to the practice; before that, the shop step is still the first one,
- * and goes to the welcome.
+ * first step, the look right after the logo, the practice before opening,
+ * done or not (Ali, 16 Dec: it went past the practice to the product). A
+ * logo put off for later comes back once the product and its practice are
+ * done, so from there «رجوع» goes to the practice, and its look comes
+ * before opening; before that, the shop step is still the first one, and
+ * goes to the welcome.
  */
 export function cardBefore(card: BasicsCard, { logoLater, practiceDone }: { logoLater: boolean; practiceDone: boolean }): BasicsCard | "welcome" {
     switch (card) {
         case "shop":
             return logoLater && practiceDone ? "practice" : "welcome";
-        case "product":
+        case "look":
             return "shop";
+        case "product":
+            return logoLater ? "shop" : "look";
         case "practice":
             return "product";
         case "open":
-            return logoLater ? "shop" : "practice";
+            return logoLater ? "look" : "practice";
     }
 }
 

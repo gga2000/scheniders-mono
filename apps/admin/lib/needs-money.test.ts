@@ -81,7 +81,7 @@ describe("the tag on a shop that is not running", () => {
 });
 
 describe("the payment reminder in Iraqi Arabic", () => {
-  const HOW = "تكدر تشحن من الإعدادات ← الفوترة، أو دزلنا صورة وصل التحويل ونضيفه خلال دقايق.";
+  const HOW = "تكدر تشحن من الإعدادات ← الباقة والمحفظة، أو دزلنا صورة وصل التحويل ونضيفه خلال دقايق.";
 
   it("tells the owner of a shop in debt what it owes and how to pay, never naming the shop twice", () => {
     expect(moneyReminderText("debt", SHOP)).toBe(`هلا، محفظة متجرك بالسالب 3,450 د.ع من أجور الطلبات الواصلة ورسائل واتساب. ${HOW}`);
@@ -130,17 +130,17 @@ describe("the payment reminder in Iraqi Arabic", () => {
   it("tells a shop running low how long its wallet lasts, as the row's chip counts it", () => {
     const low = { ...SHOP, balance_iqd: 300, owed_iqd: 0, short_iqd: null, daily_spend_iqd: 200, reasons: ["running_low" as const] };
     expect(moneyReminderText("running_low", low)).toBe(
-      "هلا، رصيد محفظة متجرك 300 د.ع ويكفي تقريباً يومين. اشحن من الإعدادات ← الفوترة حتى تبقى رسائل واتساب توصل لزبائنك.",
+      "هلا، رصيد محفظة متجرك 300 د.ع ويكفي تقريباً يومين. اشحن من الإعدادات ← الباقة والمحفظة حتى تبقى رسائل واتساب توصل لزبائنك.",
     );
     expect(moneyReminderText("running_low", { ...low, balance_iqd: 150 })).toBe(
-      "هلا، رصيد محفظة متجرك 150 د.ع ويكفي تقريباً يوم واحد. اشحن من الإعدادات ← الفوترة حتى تبقى رسائل واتساب توصل لزبائنك.",
+      "هلا، رصيد محفظة متجرك 150 د.ع ويكفي تقريباً يوم واحد. اشحن من الإعدادات ← الباقة والمحفظة حتى تبقى رسائل واتساب توصل لزبائنك.",
     );
   });
 
   it("tells a shop with an empty wallet that it is empty, never that 0 IQD lasts two days", () => {
     const empty = { ...SHOP, balance_iqd: 0, owed_iqd: 0, short_iqd: null, daily_spend_iqd: 200, reasons: ["running_low" as const] };
     expect(moneyReminderText("running_low", empty)).toBe(
-      "هلا، رصيد محفظة متجرك خلص. اشحن من الإعدادات ← الفوترة حتى تبقى رسائل واتساب توصل لزبائنك.",
+      "هلا، رصيد محفظة متجرك خلص. اشحن من الإعدادات ← الباقة والمحفظة حتى تبقى رسائل واتساب توصل لزبائنك.",
     );
   });
 

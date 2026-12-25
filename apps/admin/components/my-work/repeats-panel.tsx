@@ -6,6 +6,8 @@ import { Panel, ToneChip } from "@/components/shared/kit";
 import { useConsoleLang, useT } from "@/lib/console-lang";
 import { formatWhen } from "@/lib/format";
 import { repeatWords, type StaffRepeat } from "@/lib/staff-repeats";
+import { cn } from "@/lib/utils";
+import { ROW_QUIET } from "./row-buttons";
 
 /** The tasks that repeat, for a super admin on My work: who, how often, when it was last done, and Stop. */
 export function RepeatsPanel({
@@ -32,6 +34,7 @@ export function RepeatsPanel({
         <ul className="grid grid-cols-1 gap-3">
           {repeats.map((r) => {
             const words = repeatWords(r, lang);
+            const sure = asking === r.id;
             return (
               <li key={r.id} className="flex items-start gap-3">
                 <Repeat className="mt-1 h-4 w-4 shrink-0 text-foreground/50" aria-hidden="true" />
@@ -43,17 +46,22 @@ export function RepeatsPanel({
                   ) : (
                     r.last_done_at && <p className="text-[13px] text-foreground/65">{t(`Last done ${formatWhen(r.last_done_at, now, lang)}`, `آخر مرة خلصت ${formatWhen(r.last_done_at, now, lang)}`)}</p>
                   )}
+                  {sure && <p className="mt-1 text-[13px] text-foreground/80">{t("No new ones will land. One already on the list stays.", "بعد ما تنزل من جديد. والموجودة بالقائمة تبقى.")}</p>}
                 </div>
                 {onStop && (
                   <button
                     type="button"
                     disabled={stoppingId !== null}
-                    onClick={() => (asking === r.id ? onStop(r.id) : setAsking(r.id))}
+                    onClick={() => (sure ? onStop(r.id) : setAsking(r.id))}
                     onBlur={() => setAsking(null)}
-                    className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-[13px] font-semibold text-foreground/75 hover:bg-foreground/5 disabled:opacity-50"
+                    className={cn(
+                      ROW_QUIET,
+                      "shrink-0 disabled:opacity-50",
+                      sure && "border-red-600 bg-red-600 text-white hover:bg-red-700 dark:bg-red-600 dark:text-white dark:hover:bg-red-700",
+                    )}
                   >
                     {stoppingId === r.id && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />}
-                    {asking === r.id ? t("Stop it?", "أوكفها؟") : t("Stop", "وكف")}
+                    {sure ? t("Yes, stop", "إي، وكفها") : t("Stop", "وكفها")}
                   </button>
                 )}
               </li>

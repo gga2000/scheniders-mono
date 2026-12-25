@@ -5,7 +5,7 @@
  * For Ali's step-by-step test of a new store (16 Dec); merchants never see it.
  */
 import { GUIDE_EVENTS, type GuideEvent } from "./events";
-import { FOUNDATION_STEPS, nextFoundationStep, type FoundationStatus, type FoundationStep } from "./foundation";
+import { FOUNDATION_STEPS, lookCardDue, nextFoundationStep, type FoundationStatus, type FoundationStep } from "./foundation";
 
 /** The panel opens with ?guide-debug=1 on any page and stays open on this device. */
 export const GUIDE_DEBUG_PARAM = "guide-debug";
@@ -29,6 +29,8 @@ export interface GuideStageInput {
     progress: {
         welcomed: boolean;
         logoLater: boolean;
+        /** The look card after the logo is behind them (phases.look_picked_at). */
+        lookPicked: boolean;
         foundationDoneAt: string | null;
         doneSeenAt: string | null;
     } | null;
@@ -37,7 +39,7 @@ export interface GuideStageInput {
 }
 
 export type GuideStage =
-    | { kind: "signed_out" | "staff" | "hidden" | "loading" | "intro" | "saving" | "done_card" | "after_basics" }
+    | { kind: "signed_out" | "staff" | "hidden" | "loading" | "intro" | "saving" | "look_card" | "done_card" | "after_basics" }
     | { kind: "step"; step: FoundationStep; index: number };
 
 const STEP_LABEL: Record<FoundationStep, string> = {
@@ -59,6 +61,7 @@ export function guideStage(input: GuideStageInput): GuideStage {
     if (!input.status) return { kind: "loading" };
     const step = nextFoundationStep(input.status, p.logoLater);
     if (!step) return { kind: "saving" };
+    if (lookCardDue(input.status, p.lookPicked)) return { kind: "look_card" };
     return { kind: "step", step, index: FOUNDATION_STEPS.indexOf(step) + 1 };
 }
 
@@ -76,6 +79,8 @@ export function guideStageLabel(stage: GuideStage): string {
             return "Film intro, then the welcome questions";
         case "saving":
             return "All three basics done, saving";
+        case "look_card":
+            return "The look card right after the logo: three looks for the trade";
         case "done_card":
             return "Basics finished card";
         case "after_basics":

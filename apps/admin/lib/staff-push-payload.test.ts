@@ -3,6 +3,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { compose, deliveryOptions, parse } from "../../../supabase/functions/send-staff-push/payload";
 import { newestDefinition } from "./sql-migrations.test-data";
+import { TASK_TOPICS } from "./support";
 
 /*
  * Staff phone alerts (send-staff-push). The database posts the body and the
@@ -65,7 +66,7 @@ describe("every push the database sends, the edge function reads", () => {
 
   it("finds the senders: support messages, late replies, the weekly report, receipts and the system status", () => {
     expect(senders).toEqual(
-      expect.arrayContaining(["admin_staff_task_add", "staff_calls_ring", "staff_day_list", "support_alert_late", "support_notify_staff", "support_ring_team", "support_weekly_report", "system_status_push", "topup_alert_waiting", "topup_notify_staff"]),
+      expect.arrayContaining(["staff_calls_ring", "staff_day_list", "staff_task_ring", "support_alert_late", "support_notify_staff", "support_ring_team", "support_weekly_report", "system_status_push", "topup_alert_waiting", "topup_notify_staff"]),
     );
   });
 
@@ -83,11 +84,22 @@ describe("every push the database sends, the edge function reads", () => {
 });
 
 describe("a call due and the 9 AM list (round 1, 24 Dec)", () => {
-  const call = { kind: "call", task_id: UUID, tenant_id: UUID, call_kind: "call_back", shop: "ساعات دجلة", topic: "Prime", due_time: "11:30", recipients: [STAFF] };
+  const call = { kind: "call", task_id: UUID, tenant_id: UUID, call_kind: "call_back", shop: "ساعات دجلة", topic: "renewal_price", due_time: "11:30", recipients: [STAFF] };
 
   it("names the time, the shop and what the call is about", () => {
     const read = parse(call);
-    expect(read && compose(read)).toEqual({ title: "Call at 11:30 · ساعات دجلة", body: "Prime", url: "/my-work", tag: `call:${UUID}` });
+    expect(read && compose(read)).toEqual({ title: "Call at 11:30 · ساعات دجلة", body: "Turned renewal off: the price.", url: "/my-work", tag: `call:${UUID}` });
+    const setup = parse({ ...call, topic: "setup" });
+    expect(setup && compose(setup).body).toBe("The shop asked for help setting up.");
+    const plain = parse({ ...call, topic: "" });
+    expect(plain && compose(plain).body).toBe("The shop is waiting for this call.");
+  });
+
+  it("knows every reason a shop can give for turning its renewal off", () => {
+    for (const topic of TASK_TOPICS) {
+      const read = parse({ ...call, topic });
+      expect(read && compose(read).body, topic).not.toBe("The shop is waiting for this call.");
+    }
   });
 
   it("opens the set-up desk for a new shop's welcome call", () => {

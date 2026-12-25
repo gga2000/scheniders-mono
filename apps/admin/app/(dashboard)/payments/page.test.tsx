@@ -200,7 +200,7 @@ describe("Refuse a receipt", () => {
   it("waits for a reason with 3 letters, as its rule line says", async () => {
     send.mockResolvedValue(new Response(JSON.stringify({ requests: [REQUEST] }), { status: 200 }));
     render(createElement(QueryClientProvider, { client: new QueryClient() }, createElement(PaymentsPage)));
-    fireEvent.click(await screen.findByRole("button", { name: "Refuse" }));
+    fireEvent.click(await screen.findByRole("button", { name: "No, refuse it" }));
     const box = screen.getByPlaceholderText("Why? The shop will read this");
     const refuse = () => screen.getByRole("button", { name: "Refuse" }).matches(":disabled");
 
@@ -225,7 +225,7 @@ describe("Approve when no answer comes back", () => {
       init?.method === "POST" ? post() : Promise.resolve(new Response(JSON.stringify({ requests: [REQUEST] }), { status: 200 })),
     );
     render(createElement(QueryClientProvider, { client: new QueryClient() }, createElement(PaymentsPage)));
-    fireEvent.click(await screen.findByRole("button", { name: "Add 9,000 IQD" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Yes, add 9,000 IQD" }));
     fireEvent.click(screen.getByRole("button", { name: "Yes, add it" }));
   };
 
