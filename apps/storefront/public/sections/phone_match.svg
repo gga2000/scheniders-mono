@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200" role="img" aria-label="What phone do you have section preview">
+  <rect width="320" height="200" fill="#a5134f"/>
+  <rect x="28" y="14" width="116" height="200" rx="24" fill="#ffd9e6"/>
+  <rect x="64" y="24" width="44" height="8" rx="4" fill="#a5134f"/>
+  <g fill="#c22766">
+    <rect x="42" y="46" width="24" height="24" rx="7"/><rect x="74" y="46" width="24" height="24" rx="7"/><rect x="106" y="46" width="24" height="24" rx="7"/>
+    <rect x="42" y="84" width="24" height="24" rx="7"/><rect x="106" y="84" width="24" height="24" rx="7"/>
+    <rect x="42" y="122" width="24" height="24" rx="7"/><rect x="74" y="122" width="24" height="24" rx="7"/><rect x="106" y="122" width="24" height="24" rx="7"/>
+  </g>
+  <rect x="70" y="80" width="32" height="32" rx="9" fill="#e8432e"/>
+  <path d="M152 96H166" stroke="#ffd9e6" stroke-width="4" stroke-linecap="round" stroke-dasharray="1 9"/>
+  <g>
+    <rect x="172" y="34" width="56" height="104" rx="14" fill="#ffb3cf"/><rect x="179" y="42" width="22" height="25" rx="7" fill="#a5134f"/>
+    <rect x="240" y="34" width="56" height="104" rx="14" fill="#f5efe2"/><rect x="247" y="42" width="22" height="25" rx="7" fill="#26211f"/>
+  </g>
+  <rect x="172" y="150" width="48" height="8" rx="4" fill="#ffd9e6"/><rect x="240" y="150" width="48" height="8" rx="4" fill="#ffd9e6"/>
+  <rect x="172" y="166" width="32" height="8" rx="4" fill="#ffd9e6" fill-opacity=".6"/><rect x="240" y="166" width="32" height="8" rx="4" fill="#ffd9e6" fill-opacity=".6"/>
+</svg>

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200" role="img" aria-label="Open the laptop section preview">
+  <rect width="320" height="200" fill="#0b21b8"/>
+  <path d="M0 138H320V200H0Z" fill="#081a94"/>
+  <path d="M84 30A10 10 0 0 1 94 20H226A10 10 0 0 1 236 30V126H84Z" fill="#8fa3ff"/>
+  <path d="M92 34A6 6 0 0 1 98 28H222A6 6 0 0 1 228 34V120H92Z" fill="#f2f5ff"/>
+  <rect x="104" y="42" width="62" height="12" rx="6" fill="#0b21b8"/><rect x="104" y="60" width="42" height="12" rx="6" fill="#0b21b8"/>
+  <g fill="#8fa3ff">
+    <path d="M104 88H114L118 92H132V110H104Z"/><path d="M144 88H154L158 92H172V110H144Z"/><path d="M184 88H194L198 92H212V110H184Z"/>
+  </g>
+  <path d="M84 126H236L262 162H58Z" fill="#c7d2ff"/>
+  <path d="M98 132H222L232 146H88Z" fill="#0b21b8" fill-opacity=".45"/>
+  <path d="M58 162H262V166A4 4 0 0 1 258 170H62A4 4 0 0 1 58 166Z" fill="#8fa3ff"/>
+  <path d="M282 112V62M282 62L272 74M282 62L292 74" fill="none" stroke="#f2f5ff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

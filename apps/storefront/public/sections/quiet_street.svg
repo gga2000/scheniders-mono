@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200" role="img" aria-label="Quiet the street section preview">
+  <rect width="320" height="200" fill="#c40d08"/>
+  <path d="M0 200V96H26V72H60V96H78V58H112V96H160V200Z" fill="#8f0804"/>
+  <path d="M160 200V96H196V66H232V96H250V80H286V96H320V200Z" fill="#d92a20"/>
+  <g fill="none" stroke="#fff0ea" stroke-width="5" stroke-linecap="round">
+    <path d="M22 126L34 112L46 134L58 108L70 138L82 114L94 130"/>
+  </g>
+  <path d="M226 126H298" stroke="#fff0ea" stroke-width="5" stroke-linecap="round"/>
+  <path d="M106 112A54 54 0 0 1 214 112" fill="none" stroke="#fff0ea" stroke-width="13" stroke-linecap="round"/>
+  <rect x="90" y="100" width="32" height="54" rx="15" fill="#26100d"/><rect x="198" y="100" width="32" height="54" rx="15" fill="#26100d"/>
+  <rect x="126" y="156" width="68" height="32" rx="16" fill="#fff0ea"/><circle cx="178" cy="172" r="11" fill="#c40d08"/>
+</svg>

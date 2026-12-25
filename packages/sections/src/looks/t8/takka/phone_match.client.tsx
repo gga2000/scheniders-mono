@@ -98,7 +98,7 @@ const TILE = "flex aspect-square w-full flex-col items-center justify-center rou
 /** Each maker's apps in one of the room's own colours. */
 const TILE_OF: Record<string, string> = {
   iPhone: "bg-[var(--tk-ink,#3d0620)] text-[var(--tk-light,#ff9dc0)]",
-  Galaxy: "bg-white text-[var(--tk-ink,#3d0620)]",
+  Galaxy: "bg-[#fff5f9] text-[var(--tk-ink,#3d0620)]",
 };
 const tileOf = (maker: string) => TILE_OF[maker] ?? "bg-[var(--tk-deep,#c9376f)] text-white";
 
@@ -130,7 +130,7 @@ function Home({ apps, other, ask, away, onOpen, locale }: { apps: PhoneApp[]; ot
         ))}
       </ul>
       {ask && (
-        <a href={ask} target="_blank" rel="noopener noreferrer" className={cn("mt-auto flex min-h-[19cqw] items-center gap-[4cqw] rounded-[9cqw] bg-white/45 px-[3.4cqw] text-[6.4cqw] font-bold", rtl && "flex-row-reverse", PRESSABLE)}>
+        <a href={ask} target="_blank" rel="noopener noreferrer" className={cn("mt-auto flex min-h-[19cqw] items-center gap-[4cqw] rounded-[9cqw] bg-[#fff5f9]/45 px-[3.4cqw] text-[6.4cqw] font-bold", rtl && "flex-row-reverse", PRESSABLE)}>
           <span className="flex h-[13cqw] w-[13cqw] shrink-0 items-center justify-center rounded-[4cqw] bg-[var(--tk-ink,#3d0620)] text-[var(--tk-light,#ff9dc0)]">
             <WhatsAppIcon className="h-[7.6cqw] w-[7.6cqw]" />
           </span>

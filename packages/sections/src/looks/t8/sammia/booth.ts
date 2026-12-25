@@ -3,7 +3,7 @@
 // a whole number, and the drawing is handed the angle and the beat.
 
 import type { KeyboardEvent, PointerEvent } from "react";
-import { quiet } from "../takka/spin";
+import { quiet, since } from "../motion";
 import { beatAt } from "./drum";
 
 export const LOUDEST = 10;
@@ -35,7 +35,7 @@ export function makeBooth(draw: (at: number, beat: number, still: boolean) => vo
   let held: { angle: number; x: number; middle: boolean; far: number } | null = null;
 
   const step = (t: number) => {
-    const dt = Math.min(0.05, (t - last) / 1000);
+    const dt = since(last, t, 0.05);
     last = t;
     if (!held) at += (to - at) * (1 - Math.exp(-dt * 9));
     if (Math.abs(to - at) < 0.004) at = to;

@@ -25,8 +25,8 @@ export function PlayerFrame(p: FrameProps) {
           <span>{g.at + 1}</span>
           <div className="relative flex flex-1">
             <span aria-hidden="true" className="absolute inset-x-0 top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-black/30" />
-            <span aria-hidden="true" className="absolute start-0 top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-white transition-[width] duration-bk-base" style={{ width: `${((g.at + 0.5) / stops.length) * 100}%` }} />
-            <span aria-hidden="true" className="absolute top-1/2 h-5 w-5 -translate-y-1/2 rounded-full bg-white shadow-[0_2px_10px_rgb(50_0_0/.5)] transition-[inset] duration-bk-base" style={{ insetInlineStart: `calc(${((g.at + 0.5) / stops.length) * 100}% - .625rem)` }} />
+            <span aria-hidden="true" className="absolute start-0 top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-[#fff4ef] transition-[width] duration-bk-base" style={{ width: `${((g.at + 0.5) / stops.length) * 100}%` }} />
+            <span aria-hidden="true" className="absolute top-1/2 h-5 w-5 -translate-y-1/2 rounded-full bg-[#fff4ef] shadow-[0_2px_10px_rgb(50_0_0/.5)] transition-[inset] duration-bk-base" style={{ insetInlineStart: `calc(${((g.at + 0.5) / stops.length) * 100}% - .625rem)` }} />
             {stops.map((src, i) => (
               <button key={src} type="button" onClick={() => g.go(i)} aria-label={say(p.locale, `صورة ${i + 1}`, `Photo ${i + 1}`)} aria-current={i === g.at} className="relative h-12 flex-1 lg:h-14" />
             ))}

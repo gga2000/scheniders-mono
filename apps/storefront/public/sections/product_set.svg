@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200" role="img" aria-label="Product in a frame section preview">
+  <rect width="320" height="200" fill="#1734d6"/>
+  <rect x="22" y="22" width="158" height="156" rx="16" fill="#f2f5ff"/>
+  <path d="M22 38A16 16 0 0 1 38 22H164A16 16 0 0 1 180 38V44H22Z" fill="#c7d2ff"/>
+  <circle cx="36" cy="33" r="4" fill="#0b21b8"/><circle cx="48" cy="33" r="4" fill="#0b21b8"/><circle cx="60" cy="33" r="4" fill="#0b21b8"/>
+  <path d="M62 78A6 6 0 0 1 68 72H134A6 6 0 0 1 140 78V122H62Z" fill="#0b21b8"/>
+  <path d="M46 126H156L148 138H54Z" fill="#8fa3ff"/>
+  <circle cx="92" cy="162" r="4" fill="#0b21b8"/><circle cx="104" cy="162" r="4" fill="#8fa3ff"/><circle cx="116" cy="162" r="4" fill="#8fa3ff"/>
+  <rect x="204" y="34" width="94" height="13" rx="6.5" fill="#f2f5ff"/><rect x="204" y="54" width="62" height="13" rx="6.5" fill="#f2f5ff"/>
+  <rect x="204" y="82" width="76" height="20" rx="10" fill="#8fa3ff"/>
+  <rect x="204" y="116" width="28" height="18" rx="9" fill="none" stroke="#f2f5ff" stroke-width="3"/><rect x="240" y="116" width="28" height="18" rx="9" fill="#f2f5ff"/>
+  <rect x="204" y="148" width="94" height="30" rx="15" fill="#f2f5ff"/><rect x="230" y="159" width="42" height="8" rx="4" fill="#0b21b8"/>
+</svg>

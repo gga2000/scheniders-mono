@@ -9,7 +9,7 @@ import { StoreLink } from "../../../helpers/store-context";
 import { cn, PRESSABLE } from "../../../helpers/utils";
 import { FillPhoto, LookPrice, ScenePhoto, say, type SlimProduct } from "../../t3/shared";
 import { useAddProducts } from "../../t3/use-add";
-import { quiet } from "../takka/spin";
+import { quiet } from "../motion";
 import { MADA, titleType } from "../title";
 import { BOX_CSS, ProductBox, STANDING } from "./box";
 import { Led } from "./led";
@@ -159,7 +159,7 @@ export function PressDropClient({ heading, screen, products, button, locale }: {
               return (
                 <button key={slot} type="button" onClick={() => press(slot)} aria-label={`${CODES[slot]}: ${p.name}, ${price(p)}`} className={cn(`vend-slot dug-shade at-${slot} cursor-pointer`, !onPhone(slot) && "hidden lg:block")}>
                   {!gone && <ProductBox key={turns[slot]} product={p} sizes={BOX_PHOTO} className={turns[slot] > 0 ? "vend-up" : undefined} />}
-                  <span className="absolute left-1/2 top-full flex h-[1.35rem] items-stretch [transform:translate3d(-50%,-62%,2px)] overflow-hidden whitespace-nowrap rounded-[.3rem] bg-white text-[.75rem] font-extrabold leading-none text-[#00513a] shadow-[0_2px_6px_rgb(0_40_28/.35)] [direction:ltr] lg:h-8 lg:rounded-[.45rem] lg:text-lg">
+                  <span className="absolute left-1/2 top-full flex h-[1.35rem] items-stretch [transform:translate3d(-50%,-62%,2px)] overflow-hidden whitespace-nowrap rounded-[.3rem] bg-[#f6fffb] text-[.75rem] font-extrabold leading-none text-[#00513a] shadow-[0_2px_6px_rgb(0_40_28/.35)] [direction:ltr] lg:h-8 lg:rounded-[.45rem] lg:text-lg">
                     <span className="flex items-center bg-[#00684a] px-1.5 text-white lg:px-2">{CODES[slot]}</span>
                     <span className="flex items-center px-1.5 tabular-nums lg:px-2">{price(p)}</span>
                   </span>

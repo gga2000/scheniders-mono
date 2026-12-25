@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200" role="img" aria-label="How long does it last section preview">
+  <rect width="320" height="200" fill="#ffc814"/>
+  <rect x="24" y="28" width="108" height="144" rx="16" fill="#14100a"/>
+  <rect x="58" y="18" width="40" height="14" rx="6" fill="#14100a"/>
+  <rect x="36" y="42" width="84" height="26" rx="7" fill="#3b2f14"/><rect x="36" y="74" width="84" height="26" rx="7" fill="#ffc814"/><rect x="36" y="106" width="84" height="26" rx="7" fill="#ffc814"/><rect x="36" y="138" width="84" height="22" rx="7" fill="#ffc814"/>
+  <g fill="#14100a">
+    <path d="M160 34H172V66H160ZM180 34H204V44H192V46H198A10 10 0 0 1 198 66H180V57H196A2 2 0 0 0 196 53H180Z"/>
+  </g>
+  <rect x="216" y="50" width="52" height="16" rx="8" fill="#14100a"/>
+  <g>
+    <rect x="156" y="88" width="42" height="42" rx="12" fill="#14100a"/><rect x="206" y="88" width="42" height="42" rx="12" fill="#14100a"/><rect x="256" y="88" width="42" height="42" rx="12" fill="none" stroke="#14100a" stroke-width="4"/>
+    <circle cx="177" cy="109" r="5" fill="#ffc814"/><path d="M177 104C177 96 186 96 186 101C186 105 181 106 177 109M177 114C177 122 168 122 168 117C168 113 173 112 177 109" fill="none" stroke="#ffc814" stroke-width="4" stroke-linecap="round"/>
+    <path d="M216 116H238M221 116V102M233 116V102" stroke="#ffc814" stroke-width="4" stroke-linecap="round"/>
+    <path d="M268 100H286V118H268ZM274 124H280" fill="none" stroke="#14100a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <rect x="156" y="146" width="142" height="28" rx="14" fill="#14100a"/><rect x="164" y="153" width="84" height="14" rx="7" fill="#ffc814"/>
+</svg>

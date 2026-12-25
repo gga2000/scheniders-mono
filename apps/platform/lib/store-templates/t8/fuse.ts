@@ -43,8 +43,8 @@ const adapt = (from: ContentPack): ContentPack => ({
         {
             q_i18n: { ar: "شلون أحسب شكد تدوم البطارية؟", en: "How do I work out how long a battery lasts?" },
             a_i18n: {
-                ar: "اجمع واط الأجهزة اللي تريدها تشتغل، وقسّم الواط ساعة مال البطارية عليها. مثلاً بطارية 500 واط ساعة تشغّل بنكة 50 واط تقريباً 8 ساعات.",
-                en: "Add up the watts of what you want to run, and divide the battery's watt-hours by that. A 500 watt-hour battery runs a 50 watt fan for about 8 hours.",
+                ar: "اجمع واط الأجهزة اللي تريدها تشتغل، وقسّم الواط ساعة مال البطارية عليها. الناتج هو شكد تدوم تقريباً، وبالاستعمال يطلع أقل شوية.",
+                en: "Add up the watts of what you want to run, and divide the battery's watt-hours by that. The answer is about how many hours it lasts, a little less in real use.",
             },
         },
         {

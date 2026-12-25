@@ -122,7 +122,7 @@ export function SoundUpClient({ heading, bands, sound, button, locale }: { headi
           className="loud-knob absolute cursor-grab touch-pan-y rounded-full outline-offset-4 active:cursor-grabbing"
         >
           <span ref={mark} aria-hidden="true" className="pointer-events-none absolute inset-0" style={{ transform: `rotate(${angleOf(0)}deg)` }}>
-            <span className="absolute left-1/2 top-[18.5%] h-[13%] w-[3.6%] -translate-x-1/2 rounded-full bg-white shadow-[0_0_14px_#ffb29c]" />
+            <span className="absolute left-1/2 top-[18.5%] h-[13%] w-[3.6%] -translate-x-1/2 rounded-full bg-[#fff4ef] shadow-[0_0_14px_#ffb29c]" />
           </span>
         </div>
 
@@ -143,7 +143,7 @@ export function SoundUpClient({ heading, bands, sound, button, locale }: { headi
             }}
             className={cn("absolute top-[var(--knob-y)] flex w-[calc(50%-var(--r)*1.42-1rem)] -translate-y-1/2 flex-col gap-1.5 text-[.95rem] font-bold lg:top-auto lg:bottom-10 lg:w-24 lg:translate-y-0 lg:items-center lg:text-lg", rtl ? "left-4 items-start lg:left-10" : "right-4 items-end lg:right-10", PRESSABLE)}
           >
-            <span className={cn("flex h-14 w-14 items-center justify-center rounded-full", playing ? "bg-white text-[#a00502]" : "bg-black/25 ring-2 ring-inset ring-white/70")}>
+            <span className={cn("flex h-14 w-14 items-center justify-center rounded-full", playing ? "bg-[#fff4ef] text-[#a00502]" : "bg-black/25 ring-2 ring-inset ring-white/70")}>
               <MaterialIcon name={playing ? "volume_up" : "volume_off"} className="text-[1.7rem]" />
             </span>
             <span className="w-14 text-center lg:w-auto">{playing ? say(locale, "سكّته", "Mute") : say(locale, "اسمعه", "Listen")}</span>
@@ -163,7 +163,7 @@ function Dial({ level }: { level: number }) {
       {Array.from({ length: LOUDEST + 1 }, (_, i) => (
         <span
           key={i}
-          className={cn("loud-dot absolute rounded-full", i <= level && level > 0 ? "bg-white shadow-[0_0_12px_2px_#ff9d86]" : "bg-[#4a0200]")}
+          className={cn("loud-dot absolute rounded-full", i <= level && level > 0 ? "bg-[#fff4ef] shadow-[0_0_12px_2px_#ff9d86]" : "bg-[#4a0200]")}
           style={{ transform: `rotate(${angleOf(i)}deg) translateY(calc(var(--r)*-1.25))` }}
         />
       ))}

@@ -34,7 +34,7 @@ export function Desktop({ shop, line, folders, locale }: { shop: string; line: s
   const rtl = readsRtl(locale);
   return (
     <div className={cn("absolute inset-0 bg-[linear-gradient(165deg,#ffffff,#d5e0ff)] text-[#0a1a8c]", rtl && "[direction:rtl]")}>
-      <div className="flex h-[7.4cqw] items-center justify-between bg-white/70 px-[2.6cqw] text-[3.3cqw] font-semibold leading-none">
+      <div className="flex h-[7.4cqw] items-center justify-between bg-[#f7f9ff]/70 px-[2.6cqw] text-[3.3cqw] font-semibold leading-none">
         <span translate="no" className="truncate font-bold">{shop}</span>
         <span className="flex items-center gap-[2cqw] [direction:ltr]">
           <span aria-hidden="true" className="relative h-[2.7cqw] w-[5.2cqw] rounded-[.7cqw] border-[.35cqw] border-current p-[.35cqw]">
@@ -68,7 +68,7 @@ export function Desktop({ shop, line, folders, locale }: { shop: string; line: s
 
 function Window({ folder, onClose, locale }: { folder: Folder; onClose: () => void; locale: LocaleCode }) {
   return (
-    <div role="dialog" aria-label={folder.label} className="desk-window absolute inset-x-[2.2cqw] bottom-[2.2cqw] top-[5.2cqw] flex flex-col overflow-hidden rounded-[2.6cqw] bg-white shadow-[0_3cqw_9cqw_-2cqw_rgb(6_18_110/.65)]">
+    <div role="dialog" aria-label={folder.label} className="desk-window absolute inset-x-[2.2cqw] bottom-[2.2cqw] top-[5.2cqw] flex flex-col overflow-hidden rounded-[2.6cqw] bg-[#f7f9ff] shadow-[0_3cqw_9cqw_-2cqw_rgb(6_18_110/.65)]">
       <div className="flex min-h-[9.4cqw] items-center gap-[1cqw] border-b border-[#0a1fb0]/15 ps-[3.4cqw]">
         <span className="min-w-0 flex-1 truncate font-bk-display text-[5.2cqw] font-black leading-none lg:text-[4.2cqw]">{folder.label}</span>
         <button type="button" onClick={onClose} aria-label={say(locale, "سد النافذة", "Close the window")} className="desk-key flex min-h-[9.4cqw] w-[13cqw] items-center justify-center">

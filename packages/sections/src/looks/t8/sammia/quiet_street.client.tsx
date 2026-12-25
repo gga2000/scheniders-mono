@@ -64,14 +64,14 @@ export function QuietStreetClient({ loud, hush, label, products, locale }: { lou
         <div className="relative mt-auto flex flex-col gap-4 px-3 pb-3 lg:mx-auto lg:w-full lg:max-w-[92rem] lg:flex-row lg:items-end lg:gap-10 lg:px-12 lg:pb-12">
           <div className={cn("flex items-center gap-4 px-2 lg:order-2 lg:flex-1 lg:gap-8 lg:p-0", rtl && "flex-row-reverse")}>
             <button type="button" role="switch" aria-checked={quiet} onClick={() => setQuiet(!quiet)} className={cn("flex min-h-14 shrink-0 items-center gap-3 text-lg font-bold lg:text-2xl", rtl && "flex-row-reverse")}>
-              <span aria-hidden="true" className={cn("relative h-11 w-[5.2rem] rounded-full transition-colors duration-500 lg:h-14 lg:w-28", quiet ? "bg-white" : "bg-black/45 ring-2 ring-inset ring-white/70")}>
-                <span className={cn("absolute left-1 top-1 h-9 w-9 rounded-full transition-[translate,background-color] duration-500 lg:h-12 lg:w-12", quiet ? "translate-x-[2.7rem] bg-[#b50a05] lg:translate-x-[3.5rem]" : "bg-white")} />
+              <span aria-hidden="true" className={cn("relative h-11 w-[5.2rem] rounded-full transition-colors duration-500 lg:h-14 lg:w-28", quiet ? "bg-[#fff4ef]" : "bg-black/45 ring-2 ring-inset ring-white/70")}>
+                <span className={cn("absolute left-1 top-1 h-9 w-9 rounded-full transition-[translate,background-color] duration-500 lg:h-12 lg:w-12", quiet ? "translate-x-[2.7rem] bg-[#b50a05] lg:translate-x-[3.5rem]" : "bg-[#fff4ef]")} />
               </span>
               {label}
             </button>
             <span aria-hidden="true" className="flex h-14 min-w-0 flex-1 items-center justify-between lg:h-24">
               {NOISE.map((bar, i) => (
-                <span key={i} className={cn("street-bar w-[2px] shrink-0 rounded-full bg-white lg:w-1", i % 2 === 1 && "max-sm:hidden")} style={{ "--tall": bar.tall, "--fast": bar.fast } as CSSProperties} />
+                <span key={i} className={cn("street-bar w-[2px] shrink-0 rounded-full bg-[#fff4ef] lg:w-1", i % 2 === 1 && "max-sm:hidden")} style={{ "--tall": bar.tall, "--fast": bar.fast } as CSSProperties} />
               ))}
             </span>
           </div>

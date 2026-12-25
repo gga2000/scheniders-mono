@@ -4,7 +4,7 @@
 // React; what is pressed is a real link or button.
 
 import type { PointerEvent } from "react";
-import { quiet } from "../takka/spin";
+import { quiet } from "../motion";
 
 /** The arrow runs this much further than the finger, as on a real one. */
 const GAIN = 1.7;

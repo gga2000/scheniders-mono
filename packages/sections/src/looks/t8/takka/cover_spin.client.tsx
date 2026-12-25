@@ -237,8 +237,8 @@ function LockScreen({ shop, locale }: { shop: string; locale: LocaleCode }) {
       <span className="mt-[7cqw] h-[7.4cqw] w-[26cqw] rounded-full bg-[#0d0a0c]" />
       <span className="mt-[13cqw] text-[6.4cqw] font-semibold leading-none">{day}</span>
       <span className="font-bk-display text-[29cqw] font-extrabold leading-[1.1] tabular-nums [direction:ltr]">{clock(now)}</span>
-      <span translate="no" dir="auto" className="mb-[20cqw] mt-auto max-w-[78cqw] truncate rounded-full bg-white/25 px-[7cqw] py-[3.4cqw] font-bk-display text-[8.5cqw] font-bold leading-[1.3]">{shop}</span>
-      <span className="absolute bottom-[6.5cqw] h-[1.8cqw] w-[36cqw] rounded-full bg-white/90" />
+      <span translate="no" dir="auto" className="mb-[20cqw] mt-auto max-w-[78cqw] truncate rounded-full bg-[#fff5f9]/25 px-[7cqw] py-[3.4cqw] font-bk-display text-[8.5cqw] font-bold leading-[1.3]">{shop}</span>
+      <span className="absolute bottom-[6.5cqw] h-[1.8cqw] w-[36cqw] rounded-full bg-[#fff5f9]/90" />
     </span>
   );
 }

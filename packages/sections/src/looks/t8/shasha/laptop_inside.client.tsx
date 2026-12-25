@@ -6,7 +6,7 @@ import { MaterialIcon } from "../../../helpers/primitives";
 import { readsRtl } from "../../../helpers/reading";
 import { cn } from "../../../helpers/utils";
 import { FillPhoto } from "../../t3/shared";
-import { quiet } from "../takka/spin";
+import { quiet } from "../motion";
 import { VAZIR, titleType } from "../title";
 import type { Layer } from "./laptop_inside";
 

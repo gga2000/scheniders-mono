@@ -27,7 +27,10 @@ export function hoursText(hours: number, locale: LocaleCode): string {
     return say(locale, `${minutes} دقيقة`, `${minutes} minutes`);
   }
   const whole = Math.floor(hours);
-  if (whole >= 48) return say(locale, `${Math.floor(whole / 24)} أيام`, `${Math.floor(whole / 24)} days`).replace(/^2 أيام$/, "يومين");
+  if (whole >= 48) {
+    const days = Math.floor(whole / 24);
+    return say(locale, days === 2 ? "يومين" : `${days} ${days <= 10 ? "أيام" : "يوم"}`, `${days} days`);
+  }
   if (whole === 1) return say(locale, "ساعة", "1 hour");
   if (whole === 2) return say(locale, "ساعتين", "2 hours");
   return say(locale, `${whole} ${whole <= 10 ? "ساعات" : "ساعة"}`, `${whole} hours`);

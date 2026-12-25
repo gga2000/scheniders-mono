@@ -49,7 +49,7 @@ export function ShashaFooter(p: LookFooterProps) {
       p={p}
       className="bg-bk-secondary text-bk-on-secondary"
       nameClassName="text-7xl font-black leading-[1.15] lg:text-9xl lg:leading-[1.15]"
-      buttonClassName="bg-white text-[#0b21b8]"
+      buttonClassName="bg-[#f7f9ff] text-[#0b21b8]"
       ask={say(p.ctx.runtime.locale, "اسألنا واتساب", "Ask us on WhatsApp")}
     />
   );

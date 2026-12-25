@@ -23,7 +23,7 @@ const schema = z.object({
   /** On the slot's screen until a note goes in. */
   screen_i18n: i18nStringOptional,
   /** The sums on the notes. Empty means three that fit the shop's prices. */
-  sums: z.array(z.number().int().min(250).max(10_000_000)).max(3),
+  sums: z.array(z.number().int().min(0).max(10_000_000)).max(3),
 });
 
 export type Props = z.infer<typeof schema>;
@@ -38,7 +38,9 @@ function FeedNoteRender({ props, ctx }: { props: Props; ctx: SectionRenderContex
   const locale = ctx.runtime.locale;
   const products = chooseProducts([], ctx, ctx.products.length).filter((p) => p.price > 0);
   if (products.length === 0) return null;
-  const sums = props.sums.length > 0 ? [...new Set(props.sums)].sort((a, b) => a - b) : sumsFor(products.map((p) => p.price));
+  // A row just added in the editor is 0 until its sum is written.
+  const own = [...new Set(props.sums)].filter((sum) => sum > 0).sort((a, b) => a - b);
+  const sums = own.length > 0 ? own : sumsFor(products.map((p) => p.price));
   return (
     <FeedNoteClient
       heading={resolveI18n(props.heading_i18n, locale)}

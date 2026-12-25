@@ -18,7 +18,11 @@ import { registerSection } from "../../_registry";
 import type { SectionDefinition, SectionRenderContext } from "../../_types";
 import { BUYING_CSS, Buying, type NameType } from "../t6/buying";
 import type { FrameProps } from "./gallery";
-import { BatteryFrame, CaseFrame, PlayerFrame, SlotFrame, WindowFrame } from "./product_set.lazy";
+import { SlotFrame } from "./dugma/slot_frame.lazy";
+import { BatteryFrame } from "./fuse/battery_frame.lazy";
+import { PlayerFrame } from "./sammia/player_frame.lazy";
+import { WindowFrame } from "./shasha/window_frame.lazy";
+import { CaseFrame } from "./takka/case_frame.lazy";
 
 const schema = z.object({
   frame: z.enum(["case", "window", "player", "battery", "slot"]),
@@ -58,7 +62,7 @@ const DRESS: Record<Props["frame"], Dress> = {
   window: { Frame: WindowFrame, name: "font-black", leading: 1.2, stretch: [0.95, 1.08] },
   player: { Frame: PlayerFrame, name: "font-black", leading: 1.25, stretch: [1.06, 1.06] },
   battery: { Frame: BatteryFrame, name: "font-black", leading: 1.2, stretch: [1, 1.2] },
-  slot: { Frame: SlotFrame, name: "font-black", leading: 1.2, stretch: [0.95, 1.05] },
+  slot: { Frame: SlotFrame, name: "font-black", leading: 1.2, stretch: [0.95, 1.03] },
 };
 
 function ProductSetRender({ props, ctx }: { props: Props; ctx: SectionRenderContext }) {

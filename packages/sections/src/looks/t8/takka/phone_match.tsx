@@ -23,7 +23,7 @@ const schema = z.object({
   heading_i18n: i18nStringSchema,
   body_i18n: i18nStringOptional,
   /** Phones to show besides the ones found on the products. */
-  phone_models: z.array(z.string().trim().min(1).max(40)).max(12),
+  phone_models: z.array(z.string().trim().max(40)).max(12),
   /** The last app: «موبايلي مو هنا». */
   other_label_i18n: i18nStringSchema,
 });

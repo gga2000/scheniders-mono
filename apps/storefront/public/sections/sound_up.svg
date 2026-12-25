@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200" role="img" aria-label="Turn the sound up section preview">
+  <rect width="320" height="200" fill="#c40d08"/>
+  <path d="M0 158H320V200H0Z" fill="#a60a06"/>
+  <g fill="none" stroke="#ff6a4d" stroke-width="6" stroke-linecap="round">
+    <path d="M84 62C66 84 66 116 84 138"/><path d="M58 44C28 78 28 122 58 156"/>
+    <path d="M236 62C254 84 254 116 236 138"/><path d="M262 44C292 78 292 122 262 156"/>
+  </g>
+  <rect x="102" y="22" width="116" height="150" rx="22" fill="#26100d"/>
+  <circle cx="160" cy="58" r="17" fill="#c40d08"/><circle cx="160" cy="58" r="7" fill="#fff0ea"/>
+  <circle cx="160" cy="118" r="38" fill="#c40d08"/><circle cx="160" cy="118" r="24" fill="#26100d"/><circle cx="160" cy="118" r="10" fill="#fff0ea"/>
+  <rect x="60" y="184" width="200" height="7" rx="3.5" fill="#fff0ea" fill-opacity=".35"/><rect x="60" y="184" width="132" height="7" rx="3.5" fill="#fff0ea"/><circle cx="192" cy="187.5" r="9" fill="#fff0ea"/>
+</svg>

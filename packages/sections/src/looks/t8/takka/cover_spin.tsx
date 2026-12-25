@@ -64,7 +64,7 @@ export function resolveCovers(props: Props, ctx: SectionRenderContext): Cover[] 
   const locale = ctx.runtime.locale;
   return props.covers.flatMap((c) => {
     if (!c.image_url) return [];
-    const words = Object.values(c.big_word_i18n).filter((w): w is string => Boolean(w?.trim()));
+    const words = Object.values(c.big_word_i18n).filter((w): w is string => typeof w === "string" && w.trim() !== "");
     const found = findFor(ctx, { ids: c.product_ids, words, limit: 1, least: 1 });
     return {
       word: resolveI18n(c.big_word_i18n, locale),

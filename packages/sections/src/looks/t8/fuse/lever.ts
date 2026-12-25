@@ -3,7 +3,7 @@
 // weight, strikes its stop and bounces once. The page is told at the strike.
 
 import type { PointerEvent } from "react";
-import { quiet } from "../takka/spin";
+import { quiet, since } from "../motion";
 
 /** How far to each side it lies, in degrees from straight up. */
 const LIES = 47;
@@ -32,7 +32,7 @@ export function makeLever(on: 1 | -1, hub: () => HTMLElement | null, draw: (angl
   let held: { from: number; angle: number; far: number } | null = null;
 
   const step = (t: number) => {
-    const dt = Math.min(0.032, (t - last) / 1000);
+    const dt = since(last, t, 0.032);
     last = t;
     speed += side * WEIGHT * dt;
     angle += speed * dt;

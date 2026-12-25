@@ -1,5 +1,7 @@
 // The powder on the cone: every hit throws some of it out at the shopper.
 
+import { since } from "../motion";
+
 const MOST = 1300;
 
 export interface Powder {
@@ -19,7 +21,7 @@ export function makePowder(): Powder {
       const ctx = canvas.getContext("2d");
       if (!ctx) return;
       const now = performance.now();
-      const dt = Math.min(0.05, (now - last) / 1000);
+      const dt = since(last, now, 0.05);
       last = now;
       const dense = Math.min(2, window.devicePixelRatio || 1);
       const side = Math.round(canvas.clientWidth * dense);

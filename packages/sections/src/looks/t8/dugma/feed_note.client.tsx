@@ -7,7 +7,7 @@ import { readsRtl } from "../../../helpers/reading";
 import { StoreLink } from "../../../helpers/store-context";
 import { cn, PRESSABLE } from "../../../helpers/utils";
 import { FillPhoto, LookPrice, ScenePhoto, say, type SlimProduct } from "../../t3/shared";
-import { quiet } from "../takka/spin";
+import { quiet } from "../motion";
 import { MADA, titleType } from "../title";
 import { BOX_CSS, ProductBox } from "./box";
 import { Led } from "./led";

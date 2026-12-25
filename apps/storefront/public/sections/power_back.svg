@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200" role="img" aria-label="The power is back section preview">
+  <rect width="320" height="200" fill="#14100a"/>
+  <path d="M160 0H320V200H104Z" fill="#ffc814"/>
+  <rect x="112" y="22" width="96" height="156" rx="16" fill="#e8dfc9"/>
+  <rect x="122" y="32" width="76" height="136" rx="10" fill="#cfc4a8"/>
+  <rect x="136" y="44" width="16" height="22" rx="4" fill="#8a4b1f"/><rect x="168" y="44" width="16" height="22" rx="4" fill="#8a4b1f"/>
+  <rect x="136" y="134" width="16" height="22" rx="4" fill="#8a4b1f"/><rect x="168" y="134" width="16" height="22" rx="4" fill="#8a4b1f"/>
+  <path d="M144 100V140M176 100V140" stroke="#b86a2c" stroke-width="9" stroke-linecap="round"/>
+  <circle cx="144" cy="100" r="8" fill="#14100a"/><circle cx="176" cy="100" r="8" fill="#14100a"/>
+  <rect x="132" y="136" width="56" height="18" rx="9" fill="#14100a"/>
+  <path d="M270 46C254 46 244 58 244 72C244 84 254 90 256 100H284C286 90 296 84 296 72C296 58 286 46 270 46Z" fill="#14100a"/><rect x="258" y="105" width="24" height="6" rx="3" fill="#14100a"/><rect x="261" y="115" width="18" height="6" rx="3" fill="#14100a"/>
+  <path d="M50 46C34 46 24 58 24 72C24 84 34 90 36 100H64C66 90 76 84 76 72C76 58 66 46 50 46Z" fill="none" stroke="#5a4d2f" stroke-width="4"/><path d="M40 107H60M43 117H57" stroke="#5a4d2f" stroke-width="4" stroke-linecap="round"/>
+</svg>

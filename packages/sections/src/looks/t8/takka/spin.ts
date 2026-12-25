@@ -3,13 +3,13 @@
 // that happens while the screen side hides it.
 
 import type { KeyboardEvent, PointerEvent } from "react";
+import { quiet, since } from "../motion";
 
 const TURN = 360;
 /** Finger or mouse: this many degrees for every pixel. */
 const PER_PIXEL = 0.62;
 
 export const around = (i: number, n: number) => ((i % n) + n) % n;
-export const quiet = () => window.matchMedia("(prefers-reduced-motion:reduce)").matches;
 
 export interface Spin {
   /** Draws once and shows, a moment later, that the phone turns. */
@@ -55,7 +55,7 @@ export function makeSpin(count: number, draw: (angle: number, cover: number) => 
     }
     let last = performance.now();
     const step = (t: number) => {
-      const dt = Math.min(0.032, (t - last) / 1000);
+      const dt = since(last, t, 0.032);
       last = t;
       speed += (stiff * (to - angle) - damp * speed) * dt;
       angle += speed * dt;

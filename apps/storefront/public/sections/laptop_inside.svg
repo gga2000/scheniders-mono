@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200" role="img" aria-label="Inside the laptop section preview">
+  <rect width="320" height="200" fill="#0b21b8"/>
+  <path d="M116 26L214 26L176 58L52 58Z" transform="translate(8 -8)" fill="#f2f5ff"/>
+  <path d="M116 60L214 60L176 92L52 92Z" transform="translate(8 -8)" fill="#8fa3ff"/>
+  <path d="M116 94L214 94L176 126L52 126Z" transform="translate(8 -8)" fill="#1fb573"/>
+  <path d="M116 128L214 128L176 160L52 160Z" transform="translate(8 -8)" fill="#f2f5ff"/>
+  <path d="M116 162L214 162L176 194L52 194Z" transform="translate(8 -8)" fill="#8fa3ff"/>
+  <path d="M110 98H150L140 106H98Z" fill="#0b21b8"/><path d="M160 98H188L178 106H150Z" fill="#0b21b8"/>
+  <path d="M112 134H190L172 148H92Z" fill="#26211f"/>
+  <g fill="#0b21b8"><path d="M116 60H190L172 76H94Z" fill-opacity=".55"/></g>
+  <circle cx="222" cy="100" r="4" fill="#f2f5ff"/><path d="M222 100H246" stroke="#f2f5ff" stroke-width="3" stroke-linecap="round"/>
+  <rect x="252" y="86" width="46" height="10" rx="5" fill="#f2f5ff"/><rect x="252" y="102" width="32" height="8" rx="4" fill="#8fa3ff"/>
+</svg>
