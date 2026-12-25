@@ -80,16 +80,17 @@ function zipItems<T extends Base>(existing: unknown, fresh: T[]): Base[] {
  * another, and a fixed icon per slot put a truck beside the payment line.
  */
 export function trustIcon(label: I18nString): string {
-    const en = (label.en ?? "").toLowerCase();
+    // Packs write English; a merchant's own promise may be Arabic alone.
+    const words = (label.en?.trim() || label.ar || "").toLowerCase();
     // Cash first: "cash on delivery" is about paying, not the courier.
-    if (/cash|pay after|pay on/.test(en)) return "payments";
-    if (/deliver|same.day/.test(en)) return "local_shipping";
-    if (/whatsapp|reply|answer|\bask\b/.test(en)) return "chat";
-    if (/track/.test(en)) return "location_on";
-    if (/check|try|open|inspect/.test(en)) return "fact_check";
+    if (/cash|pay after|pay on|دفع|كاش/.test(words)) return "payments";
+    if (/deliver|same.day|توصيل|يوصل/.test(words)) return "local_shipping";
+    if (/whatsapp|reply|answer|\bask\b|واتساب|اسأل/.test(words)) return "chat";
+    if (/track|تتبع/.test(words)) return "location_on";
+    if (/check|try|open|inspect|افتح|افحص|جرّب|جرب/.test(words)) return "fact_check";
     // A gift's card in the sender's words; the order confirmed with them.
-    if (/\bcard\b/.test(en)) return "edit_note";
-    if (/confirm/.test(en)) return "verified_user";
+    if (/\bcard\b/.test(words)) return "edit_note";
+    if (/confirm/.test(words)) return "verified_user";
     return "verified";
 }
 

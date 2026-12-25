@@ -1685,6 +1685,10 @@ export const STRINGS = {
         health_full_checklist: { en: "Full checklist in editor", ar: "القائمة الكاملة بالمحرّر", ku: "لیستی تەواو لە دەستکاریکەردا" },
 
         /* Pages card */
+        /* Looks card */
+        looks_heading: { en: "Your store's look", ar: "شكل متجرك", ku: "شێوەی فرۆشگاکەت" },
+        // tFormat: {n}
+        looks_body: { en: "{n} looks, each one a whole shop you can open and walk around in.", ar: "{n} شكل، كل واحد متجر كامل تفتحه وتتمشّى بيه.", ku: "{n} شێوە، هەریەکەیان فرۆشگایەکی تەواوە، بیکەرەوە و تێیدا بگەڕێ." },
         pages_heading: { en: "Pages", ar: "الصفحات", ku: "پەڕەکان" },
         // tFormat: {n}
         pages_count: { en: "{n} pages", ar: "العدد: {n}", ku: "{n} پەڕە" },

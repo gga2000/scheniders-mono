@@ -44,6 +44,7 @@ import { ar as productClipAr } from "@/lib/i18n-product-clip";
 import { ar as goalsAr } from "@/lib/i18n-goals";
 import { ar as productToolsAr } from "@/lib/i18n-product-tools";
 import { ar as stockTabAr } from "@/lib/i18n-stock-tab";
+import { ar as storeLooksAr } from "@/lib/i18n-store-looks";
 import { ar as creditAr } from "@/lib/i18n-credit";
 import { ar as pieceCheckAr } from "@/lib/i18n-piece-check";
 import { ar as priceListAr } from "@/lib/i18n-price-list";
@@ -90,6 +91,7 @@ export const ar: Record<string, string> = {
     ...productEditorAr,
     ...productClipAr,
     ...goalsAr,
+    ...storeLooksAr,
     ...productToolsAr,
     ...stockTabAr,
     ...creditAr,
@@ -8835,9 +8837,7 @@ export const ar: Record<string, string> = {
     "wizard.intent.heading": "شنو تبيع؟",
     "wizard.intent.subtitle": "راح نقترح تصميم يناسبك. تكدر تغيّره بالخطوة الجاية.",
     "wizard.template.heading": "اختار شكل متجرك",
-    "wizard.template.subtitle": "الكلام والأقسام والفلاتر تجي من نوع تجارتك؛ هنا تختار الشكل بس. كل شي قابل للتعديل.",
-    "wizard.template.recommended": "ننصح بيه",
-    "wizard.template.sections": "{count} أقسام",
+    "wizard.template.subtitle": "كل صورة متجر كامل، افتحه وتمشّى بيه. الكلام والتصنيفات تجي من نوع تجارتك، والشكل تكدر تغيّره بأي وقت.",
     "wizard.basics.businessName": "اسم المتجر",
     "wizard.basics.businessNamePlaceholder": "اسم متجرك",
     "wizard.basics.sells": "شنو تبيع؟",
