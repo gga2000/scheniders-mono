@@ -29,6 +29,13 @@ export const HELPER_TOPICS: readonly HelperTopic[] = [
         canCreateOrder: false,
         canEditProducts: false,
         canOpenSettings: true,
+        // This list is the same for everyone, and only some may see what creators are owed.
+        canSeeMoney: false,
+        // The Prime page itself is in the sidebar's sections.
+        canLinkPrime: false,
         settingIcons: SETTINGS_SECTION_ICONS,
-    }).map((entry) => ({ id: entry.id, href: entry.href, title: { ar: placeName(entry, "ar"), en: placeName(entry, "en") }, steps: null })),
+    })
+        // Places only: what the search does itself (a filter, the theme) has no page to open.
+        .filter((entry) => entry.kind !== "action" && !entry.command && !entry.quiet)
+        .map((entry) => ({ id: entry.id, href: entry.href, title: { ar: placeName(entry, "ar"), en: placeName(entry, "en") }, steps: null })),
 ];
