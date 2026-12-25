@@ -4,10 +4,16 @@
 // cqh, so a short laptop window gets a smaller scene, not a cut one.
 // Server-safe.
 
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
 import { StoreLink } from "../../helpers/store-context";
 import { cn } from "../../helpers/utils";
+import { titleProps } from "../t4/shell/title";
+import { titleSize } from "../t4/shell/title-size";
 import { Scene } from "./scene";
+
+/** A title of the merchant's own takes no more room than two full lines of
+ *  ours, so it never runs into the scene below it. */
+const LINES = 2.8;
 
 const HERO_CSS = `
 .bk-h5{--foot:22px;position:relative;overflow:hidden;height:clamp(500px,calc(100svh - 60px),860px);container-type:size;background:var(--ground);color:var(--ink);font-family:var(--bk-font-body);-webkit-tap-highlight-color:transparent}
@@ -15,7 +21,7 @@ const HERO_CSS = `
 .bk-h5 :focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 .bk-h5-melt{position:absolute;left:0;right:0;top:var(--cut,0px);height:min(110px,18cqh);background:linear-gradient(var(--ground),transparent);pointer-events:none}
 .bk-h5-ui{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;padding:min(6cqw,4cqh) 20px var(--foot);pointer-events:none}
-.bk-h5-title{position:relative;z-index:var(--title-z,3);margin:0;font-family:var(--bk-font-display);font-weight:var(--weight,800);font-size:calc(var(--size)*var(--fit,1));line-height:var(--line,1.14);text-wrap:balance;overflow-wrap:anywhere}
+.bk-h5-title{position:relative;z-index:var(--title-z,3);margin:0;font-family:var(--bk-font-display);font-weight:var(--weight,800);font-size:${titleSize("var(--size)", "(100cqw - 40px)", LINES)};line-height:var(--line,1.14);text-wrap:balance;overflow-wrap:anywhere}
 .bk-h5-foot{position:relative;z-index:4;width:100%;display:grid;gap:14px;justify-items:center}
 .bk-h5-cta{pointer-events:auto;width:100%;min-height:56px;padding:8px 28px;border:0;border-radius:var(--round,28px);background:var(--cta);color:var(--cta-ink);display:grid;place-items:center;font:inherit;font-weight:700;font-size:18px;line-height:1.3;text-align:center;cursor:pointer;transition:scale .15s}
 .bk-h5-cta:active{scale:.985}
@@ -29,7 +35,7 @@ const HERO_CSS = `
 @media (min-width:760px){
 .bk-h5{height:clamp(440px,min(calc(100svh - 64px),60vw),1000px)}
 .bk-h5-ui{inset:0 auto 0 5cqw;width:43cqw;justify-content:center;gap:min(3cqw,5cqh);padding:0}
-.bk-h5-title{font-size:calc(var(--size-wide)*var(--fit,1))}
+.bk-h5-title{font-size:${titleSize("var(--size-wide)", "43cqw", LINES)}}
 .bk-h5-foot{width:auto;justify-items:start}
 .bk-h5-row{width:auto;order:-1}
 .bk-h5-cta{width:auto;min-width:220px;order:-1}
@@ -50,11 +56,6 @@ export function HeroStyle() {
 /** Arabic and Kurdish words lay themselves out from the right; the page
  *  itself stays left to right. */
 export const wayOf = (rtl: boolean) => (rtl ? "[direction:rtl]" : "[direction:ltr]");
-
-/** A title with more letters than its look has `room` for in two lines is set
- *  smaller, so it stays clear of the scene. Goes on the section. */
-export const titleFit = (heading: string, room: number) =>
-  ({ "--fit": Math.min(1, Math.max(0.5, room / heading.trim().length)).toFixed(2) }) as CSSProperties;
 
 export interface HeroWordsProps {
   heading: ReactNode;
@@ -114,7 +115,7 @@ export function HeroWords({ heading, cta, href, rtl, children, beside, action, p
  *  photo fills the rest as it is. */
 export function OwnPhotoHero({ image, className, ...words }: Pick<HeroWordsProps, "cta" | "href" | "rtl"> & { heading: string; image: string; className: string }) {
   return (
-    <section className={cn("bk-h5", className)} data-own-photo="" style={titleFit(words.heading, 26)}>
+    <section className={cn("bk-h5", className)} data-own-photo="" {...titleProps(words.heading)}>
       <HeroStyle />
       <HeroWords {...words} photo={<Scene tall={image} vw={[100, 50]} eager />} />
     </section>

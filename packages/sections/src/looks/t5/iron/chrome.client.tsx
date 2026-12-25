@@ -14,6 +14,7 @@ const S = rootOf("iron");
 // shop's name raised on it the way a maker casts his.
 const CSS = `
 ${S}{--t4-head:900;--line5:1.16;--round5:3px;--round-act:3px;--panel5:4px;--round-line:3px;--t4-corner:3px;--number5:Rubik,var(--bk-font-display);--foot5:#12100f;--foot5-ink:#fff1e6;--sheet:#fff1e6;--sheet-alt:#f5ddca;--sheet-ink:#1f0f09;--icon5:#ff7a45;--menu5-foot:#12100f}
+${S} [data-latin]{--t4-face:1.1}
 ${S} :is(.tabular-nums,.t5-foot-tel){font-variant-numeric:normal}
 .bk-if{position:absolute;inset:0;z-index:-1}
 .bk-if::after{content:"";position:absolute;inset:0;background:linear-gradient(rgb(12 9 8/.1),rgb(12 9 8/.72) 46%)}

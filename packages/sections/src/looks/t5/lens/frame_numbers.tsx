@@ -16,7 +16,7 @@ import { readsRtl } from "../../../helpers/reading";
 import { resolveTenantWhatsapp, whatsappDigits } from "../../../helpers/whatsapp";
 import { choiceOf, frameNumbers, pickedOrAll } from "../facts";
 import { Art, photosOf } from "../scene";
-import { StageStyle } from "../stage";
+import { StageStyle, StageTitle } from "../stage";
 import type { Frame, TempleProps } from "./temple.client";
 import { Temple } from "./temple.lazy";
 
@@ -39,6 +39,7 @@ const CSS = `
 .bk-fn-step button:disabled{opacity:.4;cursor:default}
 .bk-fn-step svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round}
 @media (min-width:760px){
+.bk-fn{--column:43cqw}
 .bk-fn-arm{--h:max(118cqh,66cqw);left:auto;right:-4cqw;top:calc(34cqh - var(--h)*.498)}
 .bk-fn-arm p{left:auto;right:calc(8cqw + 4cqw);font-size:min(7cqw,15cqh)}
 .bk-fn .bk-s5-ui{inset:auto 5cqw 7cqh;width:auto;max-width:none;flex-direction:row;align-items:flex-end;justify-content:space-between}
@@ -114,9 +115,7 @@ function FrameNumbersRender({ props, ctx }: { props: Props; ctx: SectionRenderCo
         rtl={readsRtl(locale)}
         photo={<Art tall={photo("temple")} vw={[300, 120]} />}
       >
-        <h2 className="bk-s5-title" data-i18n-field="heading_i18n">
-          {resolveI18n(props.heading_i18n, locale)}
-        </h2>
+        <StageTitle text={resolveI18n(props.heading_i18n, locale)} />
       </Temple>
     </section>
   );

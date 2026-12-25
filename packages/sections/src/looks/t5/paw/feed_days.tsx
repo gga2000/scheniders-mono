@@ -20,7 +20,7 @@ import { readsRtl } from "../../../helpers/reading";
 import { productHref } from "../../t3/shared";
 import { isCalled, KILO, pickedOrAll, weightsOf } from "../facts";
 import { Scene, photosOf } from "../scene";
-import { StageStyle } from "../stage";
+import { StageStyle, StageTitle } from "../stage";
 import type { Bag, Eater } from "./walk.client";
 import { Walk } from "./walk.lazy";
 
@@ -170,9 +170,7 @@ function FeedDaysRender({ props, ctx }: { props: Props; ctx: SectionRenderContex
         eatersLabel={resolveI18n(WORDS.eaters, locale)}
         rtl={readsRtl(locale)}
       >
-        <h2 className="bk-s5-title" data-i18n-field="heading_i18n">
-          {resolveI18n(props.heading_i18n, locale)}
-        </h2>
+        <StageTitle text={resolveI18n(props.heading_i18n, locale)} />
       </Walk>
     </section>
   );

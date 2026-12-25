@@ -1,6 +1,7 @@
 import { ORDER_SHEET } from "../t4/shell/base.styles";
 import { QUESTION_FORM } from "../t4/shell/finding.styles";
 import { PDP, photoToEdge } from "../t4/shell/product-page.styles";
+import { titleSize } from "../t4/shell/title-size";
 import { T5_ROOT as S } from "./look-root";
 
 // What the t5 looks share on the pages they do not draw themselves: the lists,
@@ -105,14 +106,16 @@ const ASK_CSS = `
 ${ASK}{aspect-ratio:auto;min-height:0;height:clamp(540px,calc(100svh - 60px),860px);background:var(--bk-secondary)}
 ${ASK}>div:last-child{height:100%;padding:min(2.4rem,6svh) 1.25rem 1.4rem}
 ${ASK}>div:last-child>div{flex:1;display:flex;flex-direction:column}
-${ASK} h2{font-weight:var(--t4-head);font-size:clamp(2.6rem,calc(12.6vw*var(--t4-ask,1)),4rem);line-height:var(--line5,1.16)}
+${ASK} h2{font-weight:var(--t4-head);font-size:${titleSize("clamp(2.6rem,12.6vw,4rem)", "(100vw - 2.5rem)", 3)};line-height:var(--line5,1.16)}
 ${ASK} a{margin-top:auto;justify-content:center;min-height:3.5rem;border-radius:var(--round5,99px);background:var(--ask5);color:var(--ask5-ink);font-weight:700;font-size:1.125rem}
+@media (max-width:599px){${ASK}:has(h2[data-sentence]) img{object-position:50% 45%}}
+@media (max-width:599px) and (max-height:640px){${ASK} img{object-position:50% 40%}}
 @media (min-width:600px) and (max-width:1023px){${ASK} img{object-position:50% 45%}}
 @media (min-width:1024px){
 ${ASK}{height:clamp(480px,min(calc(100svh - 64px),54vw),900px)}
 ${ASK}>div:last-child{height:auto;padding-inline:max(3.5rem,5vw)}
 ${ASK}>div:last-child>div{display:block}
-${ASK} h2{font-size:min(5.4vw,12svh,5.75rem)}
+${ASK} h2{font-size:${titleSize("min(5.4vw,12svh,5.75rem)", "min(38vw,33rem)", 3)}}
 ${ASK} a{margin-top:2rem;min-width:13.75rem}
 }
 `;

@@ -15,7 +15,8 @@ import type { SectionDefinition, SectionRenderContext } from "../../../_types";
 import { readsRtl } from "../../../helpers/reading";
 import { toTile, type ProductTile } from "../../t4/shell/product-tile";
 import { isCalled, KILO, kilosOf, pickedOrAll } from "../facts";
-import { HeroStyle, Melt, OwnPhotoHero, titleFit } from "../hero";
+import { titleProps } from "../../t4/shell/title";
+import { HeroStyle, Melt, OwnPhotoHero } from "../hero";
 import { Art, ownPhoto, photosOf } from "../scene";
 import type { BarProps } from "./bar.client";
 import { Bar } from "./bar.lazy";
@@ -167,7 +168,7 @@ function LoadBarRender({ props, ctx }: { props: Props; ctx: SectionRenderContext
     );
   }
   return (
-    <section className="bk-h5 bk-lb" style={titleFit(words.heading, 24)}>
+    <section className="bk-h5 bk-lb" {...titleProps(words.heading)}>
       <HeroStyle />
       {style}
       <Bar

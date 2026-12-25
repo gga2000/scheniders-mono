@@ -19,7 +19,7 @@ import { LensWall } from "./lens-wall.lazy";
 const photo = photosOf("t5_lens");
 
 const CSS = `
-.bk-lc{--ground:#ebe6df;--ink:#15130f;--weight:700;--word:min(27cqw,17cqh);--word-wide:min(13cqw,30cqh);--word-line:1.35;--face:1.14}
+.bk-lc{--ground:#ebe6df;--ink:#15130f;--weight:700;--word:min(27cqw,17cqh);--word-wide:min(13cqw,30cqh);--word-line:1.35}
 .bk-lc-all{position:absolute;inset:0}
 .bk-lc-scene{--h:max(100cqh,177.78cqw);position:absolute;left:50%;bottom:0;height:var(--h);aspect-ratio:1000/1781;translate:-50% 0}
 .bk-lc-scene>picture>img{position:absolute;inset:0;width:100%;height:100%;display:block}

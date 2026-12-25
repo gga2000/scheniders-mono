@@ -12,7 +12,8 @@ import { i18nStringOptional, i18nStringSchema, urlString } from "../../../_schem
 import { registerSection } from "../../../_registry";
 import type { SectionDefinition, SectionRenderContext } from "../../../_types";
 import { readsRtl } from "../../../helpers/reading";
-import { HeroStyle, HeroWords, Melt, OwnPhotoHero, titleFit } from "../hero";
+import { titleProps } from "../../t4/shell/title";
+import { HeroStyle, HeroWords, Melt, OwnPhotoHero } from "../hero";
 import { Scene, ownPhoto, photosOf } from "../scene";
 import { Watch } from "./watch.lazy";
 
@@ -23,6 +24,8 @@ const photo = photosOf("t5_dial");
 const CSS = `
 .bk-cd{--night:0;--ground:#0b3527;--ink:#f3efe2;--cta:#f3efe2;--cta-ink:#0b3527;--size:min(11.6cqw,8cqh);--size-wide:min(5.5cqw,13cqh)}
 .bk-cd .bk-h5-title{text-shadow:0 1px 18px rgb(3 26 18/.55)}
+/* On a short phone a whole sentence stops above the steel of the case. */
+@media (max-width:759px) and (max-height:640px){.bk-cd[data-sentence]{--size:6.4cqh}}
 .bk-cd-watch{--w:min(113cqw,72cqh);position:absolute;left:35.6cqw;top:58cqh;width:var(--w);aspect-ratio:1536/3656;transform:translate(-46.97%,-51.94%)}
 .bk-cd-watch img{display:block}
 .bk-cd-photo,.bk-cd-shadow,.bk-cd-hands{position:absolute;inset:0;width:100%;height:100%}
@@ -99,7 +102,7 @@ function CrownDialRender({ props, ctx }: { props: Props; ctx: SectionRenderConte
   }
   const crown = resolveI18n(CROWN, locale);
   return (
-    <section className="bk-h5 bk-cd" data-crown-dial="" style={titleFit(words.heading, 26)}>
+    <section className="bk-h5 bk-cd" data-crown-dial="" {...titleProps(words.heading)}>
       <HeroStyle />
       {style}
       <Scene tall={photo("wall")} wide={photo("wall-wide")} vw={[115, 100]} eager />

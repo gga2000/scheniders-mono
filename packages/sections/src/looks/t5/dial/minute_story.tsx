@@ -15,7 +15,7 @@ import { readsRtl } from "../../../helpers/reading";
 import { cn } from "../../../helpers/utils";
 import { wayOf } from "../hero";
 import { Scene, photosOf } from "../scene";
-import { StageStyle } from "../stage";
+import { StageStyle, StageTitle } from "../stage";
 import { ClayClock } from "./clay.lazy";
 
 const photo = photosOf("t5_dial");
@@ -79,9 +79,7 @@ function MinuteStoryRender({ props, ctx }: { props: Props; ctx: SectionRenderCon
       <Scene tall={photo("clay")} wide={photo("clay-wide")} vw={[115, 100]} />
       <ClayClock one={photo("mark-one")} ten={photo("mark-ten")} />
       <div className={cn("bk-ms-ui", wayOf(rtl))}>
-        <h2 className="bk-s5-title" data-i18n-field="heading_i18n">
-          {resolveI18n(props.heading_i18n, locale)}
-        </h2>
+        <StageTitle text={resolveI18n(props.heading_i18n, locale)} />
         {body && <p data-i18n-field="body_i18n">{body}</p>}
       </div>
     </section>

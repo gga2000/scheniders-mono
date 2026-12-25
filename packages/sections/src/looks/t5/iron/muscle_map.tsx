@@ -15,14 +15,14 @@ import type { Product } from "../../../types";
 import { readsRtl } from "../../../helpers/reading";
 import { choiceOf, isCalled, pickedOrAll } from "../facts";
 import { Art, photosOf } from "../scene";
-import { StageStyle } from "../stage";
+import { StageStyle, StageTitle } from "../stage";
 import type { Muscle } from "./muscles.client";
 import { Muscles } from "./muscles.lazy";
 
 const photo = photosOf("t5_iron");
 
 const CSS = `
-.bk-mm{--ground:#8a2413;--ink:#fff4ea;--weight:900;--size:clamp(30px,9.4cqw,42px);--size-wide:min(3.6cqw,8cqh);--word:min(29cqw,19cqh);--word-wide:min(14cqw,32cqh);--face:1.12;--pick:#fff4ea;--pick-ink:#1b0f0b;--pick-round:12px}
+.bk-mm{--ground:#8a2413;--ink:#fff4ea;--weight:900;--size:clamp(30px,9.4cqw,42px);--size-wide:min(3.6cqw,8cqh);--word:min(29cqw,19cqh);--word-wide:min(14cqw,32cqh);--pick:#fff4ea;--pick-ink:#1b0f0b;--pick-round:12px}
 .bk-mm-all{position:absolute;inset:0}
 .bk-mm-scene{--h:max(106cqh,177.78cqw);position:absolute;left:50%;top:calc((100cqh - var(--h))*.7);height:var(--h);aspect-ratio:1000/1781;translate:-50% 0}
 .bk-mm-scene>picture>img{position:absolute;inset:0;width:100%;height:100%;display:block}
@@ -109,9 +109,7 @@ function MuscleMapRender({ props, ctx }: { props: Props; ctx: SectionRenderConte
         rtl={readsRtl(locale)}
         photo={<Art tall={photo("torso")} wide={photo("torso-wide")} vw={[125, 118]} />}
       >
-        <h2 className="bk-s5-title" data-i18n-field="heading_i18n">
-          {resolveI18n(props.heading_i18n, locale)}
-        </h2>
+        <StageTitle text={resolveI18n(props.heading_i18n, locale)} />
       </Muscles>
     </section>
   );

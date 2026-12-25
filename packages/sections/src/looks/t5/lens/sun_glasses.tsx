@@ -12,7 +12,8 @@ import { i18nStringOptional, i18nStringSchema, urlString } from "../../../_schem
 import { registerSection } from "../../../_registry";
 import type { SectionDefinition, SectionRenderContext } from "../../../_types";
 import { readsRtl } from "../../../helpers/reading";
-import { DragHint, HeroStyle, HeroWords, Melt, titleFit } from "../hero";
+import { titleProps } from "../../t4/shell/title";
+import { DragHint, HeroStyle, HeroWords, Melt } from "../hero";
 import { Scene, ownPhoto, photosOf } from "../scene";
 import { Glasses } from "./glasses.lazy";
 import { FRAME, LENSES } from "./lens-shape";
@@ -83,7 +84,7 @@ function SunGlassesRender({ props, ctx }: { props: Props; ctx: SectionRenderCont
   const clear = own ? { tall: own, wide: ownWide } : { tall: photo("clear"), wide: photo("clear-wide") };
   const bleached = own ? clear : { tall: photo("sun"), wide: photo("sun-wide") };
   return (
-    <section className="bk-h5 bk-sg" data-sun-glasses="" style={titleFit(words.heading, 22)}>
+    <section className="bk-h5 bk-sg" data-sun-glasses="" {...titleProps(words.heading)}>
       <HeroStyle />
       <style href="bk-sun-glasses" precedence="bk-sections">
         {CSS}

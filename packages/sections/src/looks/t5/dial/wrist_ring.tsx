@@ -16,7 +16,7 @@ import type { SectionDefinition, SectionRenderContext } from "../../../_types";
 import { readsRtl } from "../../../helpers/reading";
 import { caseWidth, choiceOf, pickedOrAll } from "../facts";
 import { Art, ownPhoto, photosOf } from "../scene";
-import { StageStyle } from "../stage";
+import { StageStyle, StageTitle } from "../stage";
 import type { WristWatch } from "./wrist.client";
 import { Wrist } from "./wrist.lazy";
 
@@ -133,9 +133,7 @@ function WristRingRender({ props, ctx }: { props: Props; ctx: SectionRenderConte
         rtl={readsRtl(locale)}
         arm={<Art className="bk-wr-arm" tall={photo("arm")} wide={photo("arm-wide")} vw={[340, 115]} />}
       >
-        <h2 className="bk-s5-title" data-i18n-field="heading_i18n">
-          {resolveI18n(props.heading_i18n, locale)}
-        </h2>
+        <StageTitle text={resolveI18n(props.heading_i18n, locale)} />
       </Wrist>
     </section>
   );

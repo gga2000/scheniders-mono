@@ -12,7 +12,8 @@ import { i18nStringOptional, i18nStringSchema, urlString } from "../../../_schem
 import { registerSection } from "../../../_registry";
 import type { SectionDefinition, SectionRenderContext } from "../../../_types";
 import { readsRtl } from "../../../helpers/reading";
-import { HeroStyle, Melt, OwnPhotoHero, titleFit } from "../hero";
+import { titleProps } from "../../t4/shell/title";
+import { HeroStyle, Melt, OwnPhotoHero } from "../hero";
 import { Art, ownPhoto, photosOf } from "../scene";
 import { Shave } from "./shave.lazy";
 
@@ -97,7 +98,7 @@ function FoamShaveRender({ props, ctx }: { props: Props; ctx: SectionRenderConte
     );
   }
   return (
-    <section className="bk-h5 bk-fs" data-one-line={words.heading.length < 9 || undefined} style={titleFit(words.heading, 18)}>
+    <section className="bk-h5 bk-fs" data-one-line={words.heading.length < 9 || undefined} {...titleProps(words.heading)}>
       <HeroStyle />
       {style}
       <Shave

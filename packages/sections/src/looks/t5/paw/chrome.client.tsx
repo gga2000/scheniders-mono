@@ -11,6 +11,7 @@ const S = rootOf("paw");
 // The cat of the opening looks over the foot of every page, and blinks.
 const CSS = `
 ${S}{--t4-head:800;--line5:1.24;--panel5:2rem;--round-line:1.25rem;--t4-corner:1.5rem;--count5:var(--bk-primary);--count5-ink:var(--bk-on-primary);--foot5:#2c0f66;--foot5-ink:#fff;--name5:#ff8a1f;--wa5:#ff8a1f;--wa5-ink:#2a0f5c;--ask5:#ff8a1f;--ask5-ink:#2a0f5c;--menu5-foot:var(--foot5)}
+${S} [data-latin]{--t4-face:1.07}
 .bk-pf{position:relative;height:clamp(7.5rem,33vw,19rem);margin:-3.25rem -1.25rem 2.5rem;overflow:hidden;background:var(--bk-secondary)}
 .bk-pf-cat{position:absolute;top:8%;left:50%;width:clamp(17rem,74vw,42rem);translate:-50% 0}
 .bk-pf-cat img{display:block;width:100%;height:auto}

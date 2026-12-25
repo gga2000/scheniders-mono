@@ -14,13 +14,13 @@ import type { Product } from "../../../types";
 import { readsRtl } from "../../../helpers/reading";
 import { choiceOf, isCalled, pickedOrAll } from "../facts";
 import { Art, photosOf } from "../scene";
-import { StageStyle } from "../stage";
+import { StageStyle, StageTitle } from "../stage";
 import { Beard } from "./beard.lazy";
 
 const photo = photosOf("t5_foam");
 
 const CSS = `
-.bk-bl{word-spacing:.08em;--ground:#04324f;--ink:#fff;--size:clamp(26px,8.2cqw,36px);--size-wide:min(3.4cqw,7.6cqh);--weight:900;--top:min(38px,4cqh);--word:min(34cqw,16cqh);--word-wide:min(15cqw,34cqh);--word-line:1.2;--face:.95;--pick:#fff;--pick-ink:#04324f;--pick-round:18px}
+.bk-bl{word-spacing:.08em;--ground:#04324f;--ink:#fff;--size:clamp(26px,8.2cqw,36px);--size-wide:min(3.4cqw,7.6cqh);--weight:900;--top:min(38px,4cqh);--word:min(34cqw,16cqh);--word-wide:min(15cqw,34cqh);--word-line:1.2;--pick:#fff;--pick-ink:#04324f;--pick-round:18px}
 .bk-bl-scene{--h:max(114cqh,177.78cqw);position:absolute;left:50%;top:calc((100cqh - var(--h))*.8);height:var(--h);aspect-ratio:1000/1781;translate:-50% 0}
 .bk-bl-scene>picture>img,.bk-bl-king img{position:absolute;inset:0;width:100%;height:100%;display:block}
 .bk-bl-chin{position:absolute;left:24.48%;top:50.48%;width:47.98%;height:25%}
@@ -109,9 +109,7 @@ function BeardLengthRender({ props, ctx }: { props: Props; ctx: SectionRenderCon
         rtl={readsRtl(locale)}
         photo={<Art tall={photo("face")} wide={photo("face-wide")} vw={[125, 134]} />}
       >
-        <h2 className="bk-s5-title" data-i18n-field="heading_i18n">
-          {resolveI18n(props.heading_i18n, locale)}
-        </h2>
+        <StageTitle text={resolveI18n(props.heading_i18n, locale)} />
       </Beard>
     </section>
   );

@@ -17,7 +17,7 @@ import { cn } from "../../../helpers/utils";
 import { doorSchema, resolveDoors } from "../../t2/doors";
 import { wayOf } from "../hero";
 import { Art, ownPhoto } from "../scene";
-import { StageStyle } from "../stage";
+import { StageStyle, StageTitle } from "../stage";
 
 /* Our animals stand on the look's own violet, so a name can lie over them. A
    merchant's photo keeps its colours and has its name above it. */
@@ -75,11 +75,7 @@ function PetDoorsRender({ props, ctx }: { props: Props; ctx: SectionRenderContex
       <style href="bk-pet-doors" precedence="bk-sections">
         {CSS}
       </style>
-      {heading && (
-        <h2 className="bk-s5-title" data-i18n-field="heading_i18n">
-          {heading}
-        </h2>
-      )}
+      {heading && <StageTitle text={heading} />}
       <ul>
         {doors.map((door) => (
           <li key={door.key} data-own={!door.image || ownPhoto(door.image) ? "" : undefined}>
