@@ -140,3 +140,19 @@ test("a product opened from far down a page starts at its top, and back returns 
     await page.waitForURL((url) => !url.pathname.includes("/products/"));
     await expect.poll(place).toBe(tapped);
 });
+
+test("back from a product returns to the list of products when that list was the first page opened", async ({ people }) => {
+    const shop = await openShop();
+    await addProduct(shop, { name: "عطر الورد" });
+    const page = await people.shopper();
+    const list = page.locator("[data-catalog-tools]");
+
+    await page.goto(storeUrl(shop.slug, "/products"));
+    await expect(list).toBeVisible();
+    await page.locator("main a[href*='/products/']").filter({ hasText: "عطر الورد" }).first().click();
+    await page.waitForURL(/\/products\/./);
+    await expect(list).toHaveCount(0);
+
+    await page.goBack();
+    await expect(list).toBeVisible();
+});

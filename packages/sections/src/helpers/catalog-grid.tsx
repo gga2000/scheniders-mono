@@ -321,6 +321,7 @@ export function CatalogGrid({
   // This has to be an effect. `window` does not exist on the server, and
   // seeding the initial state from the URL during the first client render
   // would produce markup the server never sent, which is a hydration break.
+  const [addressRead, setAddressRead] = useState(false);
   useEffect(() => {
     if (typeof window === "undefined") return;
     const q = new URLSearchParams(window.location.search);
@@ -338,11 +339,17 @@ export function CatalogGrid({
     if (q.get("stock") === "1") setInStockOnly(true);
     const attrs = q.getAll("attr");
     if (attrs.length > 0) setSelectedFacets(new Set(attrs));
+    setAddressRead(true);
   }, [queryFromPage]);
 
+  // Written only once it has been read, and only when it changes. On the first
+  // page a shopper opens, this list's effects run before Next.js has wrapped
+  // `replaceState`: a write that early erases what Next.js keeps in the history
+  // entry, and going back to the page then changes the address and nothing else.
   useEffect(() => {
-    if (typeof window === "undefined") return;
+    if (!addressRead) return;
     const q = new URLSearchParams(window.location.search);
+    const before = q.toString();
     categoryHandle ? q.set("cat", categoryHandle) : q.delete("cat");
     sort === "bestsellers" ? q.delete("sort") : q.set("sort", sort);
     price ? q.set("price", price) : q.delete("price");
@@ -351,12 +358,13 @@ export function CatalogGrid({
     q.delete("attr");
     for (const id of selectedFacets) q.append("attr", id);
     const next = q.toString();
+    if (next === before) return;
     window.history.replaceState(
       null,
       "",
       next ? `${window.location.pathname}?${next}` : window.location.pathname,
     );
-  }, [categoryHandle, sort, price, query, selectedFacets, inStockOnly]);
+  }, [addressRead, categoryHandle, sort, price, query, selectedFacets, inStockOnly]);
 
   // The split has to divide the set the shopper is looking at, not the shop.
   // A search that leaves two perfumes cannot be halved at the catalogue's
