@@ -2,6 +2,7 @@
 
 import { Trophy } from "lucide-react";
 import { useLanguage } from "@/hooks/use-language";
+import { useMonthGoal } from "@/hooks/use-month-goal";
 import { useShopDay } from "@/hooks/use-shop-day";
 import { useShopRecords } from "@/hooks/use-shop-records";
 import { hasRecords } from "@/lib/goals/records";
@@ -12,9 +13,10 @@ import { HOME_HEADER_BUTTON } from "./home-header-button";
 export function RecordsHeaderButton() {
     const { t } = useLanguage();
     const { data: day } = useShopDay();
+    const { data: month } = useMonthGoal();
     const { data: records } = useShopRecords();
     const { setRecordsOpen } = useGoalUi();
-    if (!day || day.goal !== null || !records || !hasRecords(records)) return null;
+    if (!day || day.goal !== null || month || !records || !hasRecords(records)) return null;
     return (
         <button
             type="button"

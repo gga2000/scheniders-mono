@@ -13,7 +13,7 @@ import { HomeLoading } from "@/components/dashboard/home-loading";
 import { PAINT_FIRST_GLOBAL } from "@/lib/boot/first-text";
 import { BOOT_SCRIPT } from "@/lib/boot/script";
 
-const HOME = { path: "/dashboard", page: <HomeLoading />, field: "value", first: [{ look: "none", title: "", note: "" }, { label: "زوار المتجر", period: "اليوم", value: "1,240" }, { label: "طلبات", period: "اليوم", value: "31" }] };
+const HOME = { path: "/dashboard", page: <HomeLoading />, field: "value", first: [{ looks: { "": ["none", "none"] }, title: "", note: "" }, { label: "زوار المتجر", period: "اليوم", value: "1,240" }, { label: "طلبات", period: "اليوم", value: "31" }] };
 const CUSTOMERS = { path: "/customers", page: <CustomersLoading />, field: "phone", first: [{ name: "زينب", phone: "0770 000 0001" }] };
 const SHELF = [
     { look: "alert filler", total: "43", sold: "3,566", critical: "7 نفد مخزونها", warning: "2 مخزونها منخفض", info: "", filler: "منتجات إضافية (26)" },
@@ -108,7 +108,7 @@ describe("the first customers", () => {
 });
 
 describe("Home's goal box", () => {
-    const ask = { look: "ask", title: "شكد هدفك باليوم؟", note: "", pick0: "5", name0: "عادي" };
+    const ask = { looks: { "": ["ask", "none"], month: ["month", "month"] }, title: "شكد هدفك باليوم؟", note: "", pick0: "5", name0: "عادي" };
     const look = () => document.querySelector("[data-first=home]")?.getAttribute("data-filled");
 
     it("takes the look the server names", async () => {
@@ -123,6 +123,20 @@ describe("Home's goal box", () => {
         localStorage.setItem("fermiGoalAskClosed", "t-9,t-1");
         await open(HOME.path, [ask]);
         expect(look()).toBe("none");
+    });
+
+    it("is the month's where this device picked the month", async () => {
+        document.body.innerHTML = renderToString(HOME.page);
+        localStorage.setItem("fermiGoalSpan", "month");
+        await open(HOME.path, [ask]);
+        expect(look()).toBe("month");
+    });
+
+    it("is the usual one where this device keeps something it does not know", async () => {
+        document.body.innerHTML = renderToString(HOME.page);
+        localStorage.setItem("fermiGoalSpan", "year");
+        await open(HOME.path, [ask]);
+        expect(look()).toBe("ask");
     });
 });
 
