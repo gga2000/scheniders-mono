@@ -797,6 +797,12 @@ export const STRINGS = {
         },
         days_ahead: { en: "Days shoppers can choose", ar: "كم يوم قدّام يكدر يختار الزبون", ku: "چەند ڕۆژ کڕیار دەتوانێت هەڵبژێرێت" },
         days_ahead_hint: { en: "Counting today. From 1 to 14.", ar: "ويا اليوم. من 1 إلى 14.", ku: "لەگەڵ ئەمڕۆ. لە ١ تا ١٤." },
+        door_check: { en: "Shoppers may open the box before they pay", ar: "الزبون يفتح العلبة ويتأكد قبل ما يدفع", ku: "کڕیار دەتوانێت پێش پارەدان قوتووەکە بکاتەوە" },
+        door_check_hint: {
+            en: "Your store says so, and it shows on the shopper's door card. Turn it on only if your courier allows it.",
+            ar: "متجرك يكتبها، وتطلع بكارت الباب مال الزبون. شغّلها بس إذا شركة التوصيل تقبل.",
+            ku: "فرۆشگاکەت دەینووسێت و لە کارتی دەرگای کڕیاردا دەردەکەوێت. تەنها ئەگەر گەیاندنەکەت ڕێگەی پێبدات چالاکی بکە.",
+        },
         closed: { en: "Closed on", ar: "أيام العطلة", ku: "داخراوین لە" },
         closed_hint: { en: "Holidays and days off: no delivery is offered on these dates.", ar: "العطل والأيام اللي ما تشتغل بيها: ما ينعرض توصيل بهاي التواريخ.", ku: "پشووەکان: لەم ڕێکەوتانەدا گەیاندن نییە." },
         add_closed: { en: "Add date", ar: "ضيف تاريخ", ku: "ڕێکەوت زیاد بکە" },

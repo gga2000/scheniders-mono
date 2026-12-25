@@ -28,6 +28,7 @@ import { en as bookingsEn } from "@/lib/i18n-bookings.en";
 import { en as shopperMessagesEn } from "@/lib/i18n-shopper-messages.en";
 import { en as dayBriefEn } from "@/lib/i18n-day-brief.en";
 import { en as notificationCenterEn } from "@/lib/i18n-notification-center.en";
+import { en as shopperOrderPageEn } from "@/lib/i18n-shopper-order-page.en";
 import { en as offersEn } from "@/lib/i18n-offers.en";
 import { en as offerBuilderEn } from "@/lib/i18n-offer-builder.en";
 import { en as offerResultsEn } from "@/lib/i18n-offer-results.en";
@@ -65,6 +66,7 @@ export const en: Record<string, string> = {
     ...shopperMessagesEn,
     ...dayBriefEn,
     ...notificationCenterEn,
+    ...shopperOrderPageEn,
     ...offersEn,
     ...offerBuilderEn,
     ...offerResultsEn,

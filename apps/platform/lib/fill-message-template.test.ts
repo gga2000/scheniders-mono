@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fillMessageTemplate } from "./fill-message-template";
+import { usesOrderLink, fillMessageTemplate } from "./fill-message-template";
 import { SETTINGS_SAMPLE_ORDER } from "./settings-sample-order";
 import type { Order } from "@/lib/supabase";
 
@@ -37,5 +37,14 @@ describe("fillMessageTemplate", () => {
 
     it("turns emoji shortcodes into emoji", () => {
         expect(fillMessageTemplate("{e:heart}", SETTINGS_SAMPLE_ORDER, opts)).not.toContain("{e:");
+    });
+
+    it("puts the customer's order page where the text asks for it", () => {
+        const text = "تابع طلبك: {order_link}";
+        expect(usesOrderLink(text)).toBe(true);
+        expect(usesOrderLink("هلا {customer_name}")).toBe(false);
+        expect(fillMessageTemplate(text, SETTINGS_SAMPLE_ORDER, { ...opts, orderLink: "https://shop.example/my-order/open/x" })).toBe(
+            "تابع طلبك: https://shop.example/my-order/open/x",
+        );
     });
 });

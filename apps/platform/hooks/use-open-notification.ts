@@ -52,7 +52,7 @@ export function useOpenNotification(markAsRead: (id: string) => void) {
     const [openingId, setOpeningId] = useState<string | null>(null);
 
     const open = useCallback(
-        async (n: FeedNotification) => {
+        async (n: Pick<FeedNotification, "id" | "type" | "category" | "entity_type" | "entity_id" | "payload" | "is_read">) => {
             if (!n.is_read) markAsRead(n.id);
             if (openingId) return;
 
