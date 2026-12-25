@@ -74,11 +74,12 @@ const refused = (status: string, reasons: string[] = ["delivery_prime_cancel_by_
     orders: { id: "order-9", status, version: 4, attention_reasons: reasons },
 });
 
-const row = (over: Partial<{ shipment_status: string; step_code: string; attention_reasons: string[] | null }> = {}) => ({
+const row = (over: Partial<{ shipment_status: string; step_code: string; attention_reasons: string[] | null; checked_at: string | null }> = {}) => ({
     id: "ps1",
     case_id: 52176640,
     shipment_status: over.shipment_status ?? "ONWAY",
     step_code: over.step_code ?? "ONWAY",
+    checked_at: over.checked_at === undefined ? new Date(Date.now() - 15 * 60_000).toISOString() : over.checked_at,
     orders: {
         id: "order-1",
         order_id: "4261103016",
@@ -457,6 +458,15 @@ describe("trips Prime finished without a plain DELIVERED (audit OR-2)", () => {
         const { db, calls } = fakeDb([trip({ is_replacement: true, price: 0 })]);
         await syncPrimeTenant(db, client([{ ...partly, receiptAmtIqd: 5_000 }], history), "t1", steps);
         expect(updatesOf(calls, "orders")[0].payload).toMatchObject({ status: "delivered", delivered_at: FINISHED });
+    });
+
+    it("counts a sale read after an outage, or just found, on the day Prime delivered it", async () => {
+        const done: PrimeCaseMovement[] = [{ stepCode: "DLEIVERD", enteredAt: "2026-11-04 18:30:00", status: "DELIVERED" }];
+        for (const checked_at of [new Date(Date.now() - 5 * 3_600_000).toISOString(), null]) {
+            const { db, calls } = fakeDb([{ ...trip({}), checked_at }]);
+            await syncPrimeTenant(db, client([{ ...partly, shipmentStatus: "DELIVERED", stepCode: "DLEIVERD", receiptAmtIqd: 41_000 }], done), "t1", steps);
+            expect(updatesOf(calls, "orders")[0].payload).toMatchObject({ status: "delivered", delivered_at: FINISHED });
+        }
     });
 
     it("keeps a sale's partial delivery for a person", async () => {
