@@ -25,7 +25,7 @@ interface GoalPicksProps {
 export function GoalPicks({ picks, say, write = String, onPick, onPoint, disabled, chosen, className }: GoalPicksProps) {
     const dir = useTextDir();
     return (
-        <div className={cn("grid grid-cols-3 gap-3", className)} onPointerLeave={() => onPoint?.(null)}>
+        <div className={cn("grid grid-cols-3 gap-3 @max-[52rem]:gap-2", className)} onPointerLeave={() => onPoint?.(null)}>
             {GOAL_PICK_ORDER.map((id) => {
                 const on = chosen === picks[id];
                 return (
@@ -39,11 +39,11 @@ export function GoalPicks({ picks, say, write = String, onPick, onPoint, disable
                         onFocus={() => onPoint?.(picks[id])}
                         data-testid={`goal-pick-${id}`}
                         className={cn(
-                            "grid justify-items-center gap-1 rounded-2xl px-4 py-4 text-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1d1715] disabled:opacity-60",
+                            "grid justify-items-center gap-1 rounded-2xl px-4 py-4 text-center @max-[52rem]:px-1 @max-[52rem]:py-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1d1715] disabled:opacity-60",
                             on ? "bg-[#d91f36] text-white" : "bg-[#fffdf8] text-[#1d1715] hover:bg-white",
                         )}
                     >
-                        <span className={cn("text-[40px] font-bold leading-none", NUMBER_FACE, !on && "text-[#c9252f]")}>{write(picks[id])}</span>
+                        <span className={cn("text-[40px] font-bold leading-none @max-[52rem]:text-[32px]", NUMBER_FACE, !on && "text-[#c9252f]")}>{write(picks[id])}</span>
                         <span dir={dir} className="text-[13px] font-semibold">{say(id)}</span>
                     </button>
                 );

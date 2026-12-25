@@ -62,6 +62,11 @@ export function TopupForm({
     const [picking, setPicking] = useState(suggestion === null);
     const [file, setFile] = useState<File | null>(null);
     const [copied, setCopied] = useState(false);
+    useEffect(() => {
+        if (!copied) return;
+        const timer = setTimeout(() => setCopied(false), 1500);
+        return () => clearTimeout(timer);
+    }, [copied]);
 
     const number = paymentDetails?.[method] ?? null;
     const accountName = method === "qi_card" ? (paymentDetails?.qi_card_name ?? null) : null;
@@ -84,7 +89,6 @@ export function TopupForm({
         if (!number) return;
         await navigator.clipboard.writeText(number);
         setCopied(true);
-        setTimeout(() => setCopied(false), 1500);
     };
 
     const send = () => {

@@ -10,7 +10,7 @@ import { readingRowClass, readingTextClass, readsRtl } from "@scheniders/section
 import { ReceiptRow, SOFT_RECEIPT, SoftWhatsappLink } from "@scheniders/sections/helpers/soft-commerce";
 import { cn } from "@scheniders/sections/helpers/utils";
 import type { PromiseSettings } from "@scheniders/shared/service-promises";
-import type { NotHomeDetails } from "@scheniders/shared/order-page";
+import type { NotHomeDetails } from "@scheniders/shared/order-page-schemas";
 import type { OrderPageAction } from "@/lib/order-page-actions";
 import type { OrderPageData, OrderPageError, OrderPageOrder } from "@/lib/order-page-view";
 import { CancelForm, NotHomeForm, ProblemForm } from "./ask-forms";
