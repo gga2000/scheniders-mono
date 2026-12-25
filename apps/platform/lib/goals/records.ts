@@ -146,6 +146,21 @@ function bestDay(earlier: readonly number[], day: string, orders: number, record
     return { kind: "day", day, orders, ever: false, before: { day: addDaysToDayKey(monthOf(day), top), orders: earlier[top] }, days };
 }
 
+/** What yesterday beat. `month`: only the days of its month before it. */
+export type YesterdayWin = { kind: "ever" | "month" } | { kind: "hour"; hour: number; orders: number };
+
+/** For the morning card: the rarest thing yesterday beat, or null on most mornings. */
+export function yesterdayWin(records: ShopRecords, today: string): YesterdayWin | null {
+    if (!hasRecords(records) || !isUpToDate(records, today)) return null;
+    const { until, hour } = records;
+    const orders = records.days.at(-1) ?? 0;
+    // A record already holds yesterday, so the day itself is the one it has to be.
+    if (records.day?.day === until && orders >= FEWEST_ORDERS) return { kind: "ever" };
+    const earlier = records.days.slice(Math.max(0, daysBetween(records.from, monthOf(until))), -1);
+    if (bestDay(earlier, until, orders, records.day)) return { kind: "month" };
+    return hour?.day === until && hour.orders >= FEWEST_ORDERS ? { kind: "hour", hour: hour.hour, orders: hour.orders } : null;
+}
+
 const weekDays = (records: ShopRecords, week: string): number[] => {
     const from = daysBetween(records.from, week);
     return Array.from({ length: 7 }, (_, i) => records.days[from + i] ?? 0);

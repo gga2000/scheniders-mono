@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { hasRecords, liveRecords, monthParts, readShopRecords, recordWins, shopRecordsSchema, type RecordWin, type ShopRecords } from "./records";
+import { hasRecords, liveRecords, monthParts, readShopRecords, recordWins, shopRecordsSchema, yesterdayWin, type RecordWin, type ShopRecords } from "./records";
 import type { ShopDay } from "./shop-day";
 
 const zeros = (n: number) => Array.from({ length: n }, () => 0);
@@ -28,6 +28,38 @@ const today = (over: Partial<ShopDay> = {}): ShopDay => ({
     reached_at: null, last_order_at: null, first_order: null, ...over,
 });
 const find = <K extends RecordWin["kind"]>(wins: RecordWin[], kind: K) => wins.find((win): win is Extract<RecordWin, { kind: K }> => win.kind === kind);
+
+describe("yesterdayWin", () => {
+    const TODAY = "2026-12-24";
+    const five = { "2026-12-01": 6, "2026-12-03": 8, "2026-12-06": 30, "2026-12-09": 12, "2026-12-10": 4 };
+    const yesterday = { day: "2026-12-23", orders: 41 };
+    const hour = { day: "2026-12-23", hour: 21, orders: 14, hours: at(24, 21, 14) };
+
+    it("says the rarest: the best day of all, then of its month, then the best hour", () => {
+        const all = daysWith({ ...five, "2026-12-23": 41 });
+        expect(yesterdayWin(records({ days: all, day: yesterday, hour }), TODAY)).toEqual({ kind: "ever" });
+        const month = daysWith({ ...five, "2026-12-23": 31 });
+        expect(yesterdayWin(records({ days: month, hour }), TODAY)).toEqual({ kind: "month" });
+        const usual = daysWith({ ...five, "2026-12-23": 20 });
+        expect(yesterdayWin(records({ days: usual, hour }), TODAY)).toEqual({ kind: "hour", hour: 21, orders: 14 });
+    });
+
+    it("is silent on an ordinary day, a day that only equals the best, a luck of one or two orders, and in a shop's first two weeks", () => {
+        expect(yesterdayWin(records({ days: daysWith({ ...five, "2026-12-23": 30 }) }), TODAY)).toBeNull();
+        const few = { day: { day: "2026-12-23", orders: 2 }, hour: { day: "2026-12-23", hour: 9, orders: 2, hours: at(24, 9, 2) } };
+        expect(yesterdayWin(records({ days: daysWith({ "2026-12-23": 2 }), ...few }), TODAY)).toBeNull();
+        expect(yesterdayWin(records({ since: "2026-12-12", days: daysWith({ "2026-12-23": 41 }), day: yesterday }), TODAY)).toBeNull();
+    });
+
+    it("is silent when the records are not up to yesterday: around midnight they can be a day behind", () => {
+        expect(yesterdayWin(records({ days: daysWith({ "2026-12-23": 41 }), day: yesterday }), "2026-12-25")).toBeNull();
+    });
+
+    it("on the first of the month looks back at the whole month that ended", () => {
+        const days = [...daysWith(five), ...Array.from({ length: 7 }, () => 0), 33];
+        expect(yesterdayWin(records({ until: "2026-12-31", days }), "2027-01-01")).toEqual({ kind: "month" });
+    });
+});
 
 describe("recordWins", () => {
     it("an hour wins only by passing the best hour there was, never by equalling it", () => {
