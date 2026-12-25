@@ -5,7 +5,7 @@ import type { LocaleCode } from "@scheniders/shared";
 import { readsRtl } from "../../../helpers/reading";
 import { cn } from "../../../helpers/utils";
 import { ScenePhoto, say } from "../../t3/shared";
-import { largestType } from "../../t6/type-size";
+import { VAZIR, titleType } from "../title";
 import { DESKTOP_CSS, Desktop } from "./desktop";
 import type { Folder } from "./folders";
 import { makePad } from "./pad";
@@ -93,7 +93,7 @@ export function LaptopOpenClient({ heading, body, line, folders, shop, locale }:
         <div className={cn("lap-words pointer-events-none absolute inset-x-0 top-0 flex h-[calc(var(--high)-2.25rem-var(--lap)*.589)] flex-col justify-center px-5 pt-16 text-center lg:h-full lg:w-1/2 lg:px-[max(3rem,calc(50vw-43rem))] lg:pt-20", rtl ? "lg:left-auto lg:text-right" : "lg:right-auto lg:text-left")}>
           <h1
             className="font-bk-display text-[length:clamp(2.6rem,var(--phone),7.5rem)] font-black leading-[1.12] lg:text-[length:var(--wide)]"
-            style={{ "--phone": largestType(heading, { wide: "88vw", high: "(var(--high) - 2.25rem - var(--lap)*.589 - 7.5rem)", leading: 1.12, stretch: 0.95 }), "--wide": largestType(heading, { wide: "min(38vw,40rem)", high: "min(26rem,46svh)", leading: 1.12, stretch: 0.95 }) } as CSSProperties}
+            style={{ "--phone": titleType(heading, { wide: "88vw", high: "(var(--high) - 2.25rem - var(--lap)*.589 - 7.5rem)", leading: 1.12 }, VAZIR), "--wide": titleType(heading, { wide: "min(38vw,40rem)", high: "min(26rem,46svh)", leading: 1.12 }, VAZIR) } as CSSProperties}
           >
             {heading}
           </h1>

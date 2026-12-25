@@ -5,7 +5,7 @@ import type { LocaleCode } from "@scheniders/shared";
 import { readsRtl } from "../../../helpers/reading";
 import { cn } from "../../../helpers/utils";
 import { ScenePhoto, type SlimProduct } from "../../t3/shared";
-import { largestType } from "../../t6/type-size";
+import { CAIRO, titleType } from "../title";
 import { NowPlaying } from "./now_playing";
 
 /** The silence opens from the headphones: 50% across, 57% down the tall
@@ -40,8 +40,8 @@ export function QuietStreetClient({ loud, hush, label, products, locale }: { lou
   const rtl = readsRtl(locale);
   const size = (text: string) =>
     ({
-      "--phone": largestType(text, { wide: "90vw", high: "8.5rem", leading: 1.15, stretch: 0.9 }),
-      "--wide": largestType(text, { wide: "min(38vw,42rem)", high: "min(24rem,42svh)", leading: 1.15, stretch: 0.9 }),
+      "--phone": titleType(text, { wide: "90vw", high: "8.5rem", leading: 1.15 }, CAIRO),
+      "--wide": titleType(text, { wide: "min(38vw,42rem)", high: "min(24rem,42svh)", leading: 1.15 }, CAIRO),
     }) as CSSProperties;
   const word = cn("street-word col-start-1 row-start-1 text-balance font-bk-display text-[length:clamp(3rem,var(--phone),7rem)] font-black leading-[1.15] lg:text-[length:var(--wide)]");
   return (

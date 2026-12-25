@@ -198,4 +198,55 @@ export const T8_EXAMPLES: Record<string, LookExample[]> = {
       features: [["12 إنج بصندوگ", "جاهز للتركيب", "12 inch, boxed", "Ready to fit"], ["ياخذ مكان بالصندوگ", "قيس سيارتك قبل ما تطلب", "It takes boot space", "Measure your car first"]],
     },
   ]),
+  // What works when the grid does not.
+  t8_fuse: set("t8_fuse", [
+    {
+      slug: "bank", photo: "bank", more: ["bank-near", "bank-close"], ar: "باور بانك 20 ألف", en: "Power bank 20,000 mAh", price: 28000,
+      descAr: "يشحن الموبايل 4 مرات تقريباً. وبيه علّاگة تمسكه بيها.",
+      descEn: "Charges a phone about four times. With a loop to hold it by.",
+      features: [["20 ألف ملي أمبير", "74 واط ساعة، مكتوبة عليه", "20,000 mAh", "74 watt-hours, printed on it"], ["تايب سي سريع", "يشحن وينشحن من نفس الفتحة", "Fast USB-C", "One port charges and recharges"]],
+    },
+    {
+      slug: "station", photo: "station", ar: "محطة طاقة 500 واط", en: "500 W power station", price: 385000,
+      descAr: "بلكين وشاشة تگلك شكد باقي. تشغّل البنكة والتلفزيون والراوتر.",
+      descEn: "Two sockets, and a screen that says how much is left. Runs the fan, the TV and the router.",
+      features: [["512 واط ساعة", "بنكة 50 واط تقريباً 8 ساعات", "512 watt-hours", "A 50 watt fan for about 8 hours"], ["تنشحن من البلك أو الشمس", "ويا اللوح الشمسي", "Charges from the wall or the sun", "Works with the solar panel"]],
+    },
+    {
+      slug: "fan", photo: "fan", ar: "بنكة تنشحن", en: "Rechargeable fan", price: 45000,
+      descAr: "تشتغل والوطنية رايحة. وعلى السرعة الهادية تبقى لحد الصبح.",
+      descEn: "Runs with the grid off. On the gentle speed it lasts until morning.",
+      features: [["10 ساعات عالهادي", "و4 على أقوى سرعة", "10 hours on gentle", "And 4 on the strongest"], ["بيها لايت صغير", "تشوف دربك بيه", "A small light in it", "Enough to find your way"]],
+    },
+    {
+      slug: "lamp", photo: "lamp", ar: "فانوس ينشحن", en: "Rechargeable lantern", price: 22000,
+      descAr: "يضوي الغرفة كلها. تعلّگه لو تحطه عالميز.",
+      descEn: "Lights the whole room. Hang it up or stand it on the table.",
+      features: [["12 ساعة ضوة", "على نص القوة", "12 hours of light", "At half brightness"], ["يشحن موبايلك", "بيه فتحة USB", "Charges your phone", "It has a USB port"]],
+    },
+    {
+      slug: "router", photo: "router", ar: "يو بي إس للراوتر", en: "Router UPS", price: 32000,
+      descAr: "الإنترنت ما ينقطع من تروح الكهرباء. توصله بين الراوتر والبلك.",
+      descEn: "The internet stays on when the power goes. Plug it between the router and the wall.",
+      features: [["4 ساعات تقريباً", "حسب واط الراوتر", "About 4 hours", "Depends on the router"], ["12 و9 فولت", "شوف فولتية راوترك أول", "12 and 9 volts", "Check your router's voltage first"]],
+    },
+    {
+      slug: "solar", photo: "solar", ar: "لوح شمسي ينطوي 200 واط", en: "Folding solar panel 200 W", price: 195000,
+      descAr: "تفتحه بالسطح ويشحن المحطة. وينطوي مثل الجنطة.",
+      descEn: "Open it on the roof and it charges the station. Folds up like a bag.",
+      features: [["200 واط بالشمس القوية", "وأقل من تصير غيوم", "200 watts in full sun", "Less when it is cloudy"], ["ينطوي 3 طيات", "وينحط ورا الباب", "Folds in three", "Keeps behind a door"]],
+    },
+    {
+      slug: "battery", photo: "battery", ar: "إنفرتر وبطارية 100 أمبير", en: "Inverter and 100 Ah battery", price: 520000,
+      descAr: "تشغّل الثلاجة واللايتات سوه. تركيبها عند كهربائي.",
+      descEn: "Runs the fridge and the lights together. Fitted by an electrician.",
+      features: [["بطارية ليثيوم 1280 واط ساعة", "ثلاجة 130 واط تقريباً 8 ساعات", "1,280 watt-hour lithium", "A 130 watt fridge for about 8 hours"], ["إنفرتر 1000 واط", "ما يشغّل السبلت", "1,000 watt inverter", "Not for an air conditioner"]],
+    },
+    {
+      slug: "torch", photo: "torch", ar: "لايت راس ينشحن", en: "Rechargeable headlamp", price: 15000,
+      descAr: "إيدك فارغة وتشوف شدا تسوي. للمولدة وللكشتة.",
+      descEn: "Both hands free, and you see what you are doing. For the generator and for camping.",
+      features: [["3 درجات ضوة", "قوي ووسط وهادي", "Three strengths", "Strong, middle and gentle"], ["حزام ينقاس", "على گد راسك", "Adjustable strap", "Fits any head"]],
+    },
+  ]),
 };

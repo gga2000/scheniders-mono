@@ -8,7 +8,7 @@ import { readsRtl } from "../../../helpers/reading";
 import { StoreLink } from "../../../helpers/store-context";
 import { cn, PRESSABLE } from "../../../helpers/utils";
 import { FillPhoto, LookPrice, ScenePhoto, say, type SlimProduct } from "../../t3/shared";
-import { largestType } from "../../t6/type-size";
+import { TAKKA, titleType } from "../title";
 import type { Model } from "./models";
 import { TONE_CSS } from "./tones";
 
@@ -83,7 +83,7 @@ export function PhoneMatchClient({
           <h2
             key={title}
             className="font-bk-display text-[length:clamp(2rem,var(--phone),4.2rem)] font-extrabold leading-[1.15] lg:text-[length:var(--wide)] lg:leading-[1.15]"
-            style={{ "--phone": largestType(title, { wide: "88vw", high: "8rem", leading: 1.15, stretch: 1.04 }), "--wide": largestType(title, { wide: "min(36vw,38rem)", high: "min(20rem,44svh)", leading: 1.15, stretch: 1.04 }) } as CSSProperties}
+            style={{ "--phone": titleType(title, { wide: "88vw", high: "8rem", leading: 1.15 }, TAKKA), "--wide": titleType(title, { wide: "min(36vw,38rem)", high: "min(20rem,44svh)", leading: 1.15 }, TAKKA) } as CSSProperties}
           >
             {title}
           </h2>

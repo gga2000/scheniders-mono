@@ -6,8 +6,8 @@ import { MaterialIcon } from "../../../helpers/primitives";
 import { readsRtl } from "../../../helpers/reading";
 import { cn } from "../../../helpers/utils";
 import { FillPhoto } from "../../t3/shared";
-import { largestType } from "../../t6/type-size";
 import { quiet } from "../takka/spin";
+import { VAZIR, titleType } from "../title";
 import type { Layer } from "./laptop_inside";
 
 /** Each layer in the photo they were shot in together: where it begins and
@@ -81,7 +81,7 @@ export function LaptopInsideClient({ heading, body, parts, locale }: { heading: 
       <div className={cn("px-5 lg:absolute lg:inset-y-0 lg:w-[46%] lg:px-[max(3rem,calc(50vw-43rem))] lg:pt-[max(5rem,14svh)]", rtl ? "text-right lg:right-0" : "text-left lg:left-0")}>
         <h2
           className="font-bk-display text-[length:clamp(2.6rem,var(--phone),5rem)] font-black leading-[1.12] lg:text-[length:var(--wide)]"
-          style={{ "--phone": largestType(heading, { wide: "88vw", high: "9rem", leading: 1.12, stretch: 0.95 }), "--wide": largestType(heading, { wide: "min(38vw,40rem)", high: "min(20rem,34svh)", leading: 1.12, stretch: 0.95 }) } as CSSProperties}
+          style={{ "--phone": titleType(heading, { wide: "88vw", high: "9rem", leading: 1.12 }, VAZIR), "--wide": titleType(heading, { wide: "min(38vw,40rem)", high: "min(20rem,34svh)", leading: 1.12 }, VAZIR) } as CSSProperties}
         >
           {heading}
         </h2>

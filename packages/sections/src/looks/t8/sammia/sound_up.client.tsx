@@ -6,7 +6,7 @@ import { MaterialIcon } from "../../../helpers/primitives";
 import { readsRtl } from "../../../helpers/reading";
 import { cn, PRESSABLE } from "../../../helpers/utils";
 import { FillPhoto, ScenePhoto, say } from "../../t3/shared";
-import { largestType } from "../../t6/type-size";
+import { CAIRO, titleType } from "../title";
 import { angleOf, LOUDEST, makeBooth } from "./booth";
 import { makeDrum } from "./drum";
 import { bandAt, type Band } from "./loudness";
@@ -100,7 +100,7 @@ export function SoundUpClient({ heading, bands, sound, button, locale }: { headi
 
         <h1
           className={cn("pointer-events-none absolute inset-x-0 top-16 flex h-[calc(var(--cone-y)-var(--w)*.262-4rem)] items-center justify-center text-center font-bk-display text-[length:var(--phone)] leading-[1.12] lg:top-24 lg:h-[calc(var(--knob-y)-var(--r)*1.42-6.5rem)] lg:w-[48%] lg:text-[length:var(--wide)]", rtl ? "lg:left-auto lg:right-[var(--side)] lg:justify-start lg:text-right lg:[direction:rtl]" : "lg:left-[var(--side)] lg:right-auto lg:justify-start lg:text-left")}
-          style={{ "--phone": largestType(heading, { wide: "90vw", high: "(var(--cone-y) - var(--w)*.262 - 4rem)", leading: 1.1, stretch: 0.9 }), "--wide": largestType(heading, { wide: "min(44vw,46rem)", high: "(var(--knob-y) - var(--r)*1.42 - 6.5rem)", leading: 1.14, stretch: 0.9 }) } as CSSProperties}
+          style={{ "--phone": titleType(heading, { wide: "90vw", high: "(var(--cone-y) - var(--w)*.262 - 4rem)", leading: 1.1 }, CAIRO), "--wide": titleType(heading, { wide: "min(44vw,46rem)", high: "(var(--knob-y) - var(--r)*1.42 - 6.5rem)", leading: 1.14 }, CAIRO) } as CSSProperties}
         >
           <span ref={word} className="loud-word block text-balance" style={{ fontWeight: Math.min(900, 340 + level * 70), scale: `${(0.9 + level * 0.01).toFixed(3)}` }}>{heading}</span>
         </h1>
