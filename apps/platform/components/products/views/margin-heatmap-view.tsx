@@ -2,7 +2,7 @@
 
 import React, { useMemo, useState } from "react";
 import { Product } from "@/lib/supabase";
-import { cn, formatIQD, maskIQD } from "@/lib/utils";
+import { cn, formatCount, formatIQD, maskIQD } from "@/lib/utils";
 import { useFinancialVisibility } from "@/components/providers/financial-visibility-provider";
 import { useLanguage } from "@/hooks/use-language";
 import { ChevronDown, AlertTriangle, TrendingDown } from "lucide-react";
@@ -20,35 +20,36 @@ function getMargin(product: Product): number | null {
 }
 
 function getMarginColor(margin: number | null): string {
-  if (margin === null) return "bg-gray-400";
+  if (margin === null) return "bg-gray-200";
   if (margin < 0) return "bg-red-800";
-  if (margin < 10) return "bg-red-500";
+  if (margin < 10) return "bg-red-600";
   if (margin < 20) return "bg-orange-500";
   if (margin < 30) return "bg-amber-400";
   if (margin < 40) return "bg-green-400";
   if (margin < 50) return "bg-emerald-500";
-  return "bg-emerald-600";
+  return "bg-emerald-700";
 }
 
+/** Dark text on the light tiles, white on the dark ones. */
 function getMarginTextColor(margin: number | null): string {
-  if (margin === null) return "text-white";
-  if (margin < 0) return "text-white";
-  if (margin < 10) return "text-white";
-  if (margin < 20) return "text-white";
-  if (margin < 30) return "text-gray-900 dark:text-gray-300";
-  if (margin < 40) return "text-gray-900 dark:text-gray-300";
-  if (margin < 50) return "text-white";
-  return "text-white";
+  if (margin === null) return "text-gray-900";
+  if (margin < 10 || margin >= 50) return "text-white";
+  return "text-gray-900";
+}
+
+/** One decimal, with a true minus when the product sells at a loss. */
+function formatPercent(value: number): string {
+  return `${value < 0 ? "−" : ""}${Math.abs(value).toFixed(1)}%`;
 }
 
 const LEGEND_ITEMS = [
   { label: "< 0%", color: "bg-red-800" },
-  { label: "0-10%", color: "bg-red-500" },
+  { label: "0-10%", color: "bg-red-600" },
   { label: "10-20%", color: "bg-orange-500" },
   { label: "20-30%", color: "bg-amber-400" },
   { label: "30-40%", color: "bg-green-400" },
   { label: "40-50%", color: "bg-emerald-500" },
-  { label: "> 50%", color: "bg-emerald-600" },
+  { label: "> 50%", color: "bg-emerald-700" },
 ];
 
 export function MarginHeatmapView({
@@ -153,22 +154,21 @@ export function MarginHeatmapView({
           {/* Summary stats */}
           <div
             className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm"
-            style={{ color: "var(--ink)" }}
+            style={{ color: "var(--foreground)" }}
           >
-            <span>
-              {t("products.views.heatmap.avgMargin")}:{" "}
-              <strong>{stats.avg.toFixed(1)}%</strong>
-            </span>
+            <bdi>
+              {t("products.views.heatmap.avgMargin")}{" "}
+              <strong className="tabular-nums"><bdi dir="ltr">{formatPercent(stats.avg)}</bdi></strong>
+            </bdi>
             <span className="opacity-40">·</span>
             <span className="flex items-center gap-1">
               <AlertTriangle className="h-3.5 w-3.5 text-orange-500" />
-              {stats.belowThreshold}{" "}
-              {t("products.views.heatmap.belowThreshold")}
+              <bdi>{t("products.views.heatmap.belowThreshold", { n: formatCount(stats.belowThreshold) })}</bdi>
             </span>
             <span className="opacity-40">·</span>
             <span className="flex items-center gap-1">
               <TrendingDown className="h-3.5 w-3.5 text-red-500" />
-              {stats.negative} {t("products.views.heatmap.negative")}
+              <bdi>{t("products.views.heatmap.negative", { n: formatCount(stats.negative) })}</bdi>
             </span>
           </div>
 
@@ -177,7 +177,7 @@ export function MarginHeatmapView({
             {/* Low margin filter */}
             <label
               className="flex cursor-pointer items-center gap-2 text-sm"
-              style={{ color: "var(--ink)" }}
+              style={{ color: "var(--foreground)" }}
             >
               <input
                 type="checkbox"
@@ -196,7 +196,7 @@ export function MarginHeatmapView({
                 style={{
                   background: "var(--background)",
                   borderColor: "var(--card-border)",
-                  color: "var(--ink)",
+                  color: "var(--foreground)",
                 }}
               >
                 {sortLabels[sortBy]}
@@ -227,7 +227,7 @@ export function MarginHeatmapView({
                           "w-full px-3 py-1.5 text-start text-sm transition-colors hover:opacity-70",
                           sortBy === option && "font-semibold"
                         )}
-                        style={{ color: "var(--ink)" }}
+                        style={{ color: "var(--foreground)" }}
                       >
                         {sortLabels[option]}
                       </button>
@@ -246,17 +246,17 @@ export function MarginHeatmapView({
               <div className={cn("h-3 w-5 rounded-sm", item.color)} />
               <span
                 className="text-xs"
-                style={{ color: "var(--ink)", opacity: 0.7 }}
+                style={{ color: "var(--foreground)", opacity: 0.7 }}
               >
                 {item.label}
               </span>
             </div>
           ))}
           <div className="flex items-center gap-1">
-            <div className="h-3 w-5 rounded-sm bg-gray-400" />
+            <div className="h-3 w-5 rounded-sm bg-gray-200" />
             <span
               className="text-xs"
-              style={{ color: "var(--ink)", opacity: 0.7 }}
+              style={{ color: "var(--foreground)", opacity: 0.7 }}
             >
               {t("products.views.heatmap.noCost")}
             </span>
@@ -284,17 +284,17 @@ export function MarginHeatmapView({
             >
               {/* Default content */}
               <div className="min-w-0">
-                <p className="truncate text-xs font-semibold leading-tight">
+                <p dir="auto" className="truncate text-left text-xs font-semibold leading-tight">
                   {product.name}
                 </p>
               </div>
               <div className="flex items-end justify-between gap-1">
-                <span className="text-[10px] font-medium opacity-90">
+                <span className="text-[11px] font-medium">
                   {margin !== null
-                    ? `${margin.toFixed(1)}%`
+                    ? formatPercent(margin)
                     : t("products.views.heatmap.noCost")}
                 </span>
-                <span className="truncate text-[10px] opacity-80">
+                <span className="truncate text-[11px]">
                   {formatIQD(product.price)}
                 </span>
               </div>
@@ -308,34 +308,34 @@ export function MarginHeatmapView({
                 )}
               >
                 <div className="min-w-0">
-                  <p className="truncate text-xs font-bold leading-tight">
+                  <p dir="auto" className="truncate text-left text-xs font-bold leading-tight">
                     {product.name}
                   </p>
-                  <p className="mt-0.5 text-[10px] font-semibold">
-                    {t("products.views.heatmap.margin")}:{" "}
+                  <p dir="auto" className="mt-0.5 text-left text-[11px] font-semibold">
+                    {t("products.views.heatmap.margin")}{" "}
                     {margin !== null
-                      ? `${margin.toFixed(1)}%`
+                      ? formatPercent(margin)
                       : t("products.views.heatmap.noCost")}
                   </p>
                 </div>
-                <div className="space-y-0.5 text-[10px] opacity-90">
-                  <p>
-                    {t("products.views.heatmap.revenue")}:{" "}
+                <div className="space-y-0.5 text-left text-[11px]">
+                  <p dir="auto">
+                    {t("products.views.heatmap.revenue")}{" "}
                     {maskIQD(product.total_revenue ?? 0, showFinancials)}
                   </p>
-                  <p>
-                    {t("products.views.heatmap.cost")}:{" "}
+                  <p dir="auto">
+                    {t("products.views.heatmap.cost")}{" "}
                     {product.cost != null
                       ? maskIQD(product.cost, showFinancials)
                       : "—"}
                   </p>
-                  <p>
-                    {t("products.views.heatmap.sold")}:{" "}
-                    {product.times_sold ?? 0}
+                  <p dir="auto">
+                    {t("products.views.heatmap.sold")}{" "}
+                    {formatCount(product.times_sold ?? 0)}
                   </p>
                   {product.cost != null && product.price != null && (
-                    <p>
-                      {t("products.views.heatmap.profitPerUnit")}:{" "}
+                    <p dir="auto">
+                      {t("products.views.heatmap.profitPerUnit")}{" "}
                       {maskIQD(product.price - product.cost, showFinancials)}
                     </p>
                   )}
@@ -352,10 +352,10 @@ export function MarginHeatmapView({
           style={{
             background: "var(--card-bg)",
             borderColor: "var(--card-border)",
-            color: "var(--ink)",
+            color: "var(--foreground)",
           }}
         >
-          {t("products.views.heatmap.title")}
+          {t(showLowMarginOnly ? "products.views.heatmap.emptyLow" : "products.emptyState.title")}
         </div>
       )}
     </div>

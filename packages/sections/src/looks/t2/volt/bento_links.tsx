@@ -15,7 +15,7 @@ import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
 import { doorSchema, resolveDoors } from "../doors";
 import { flow } from "../kit";
-import { Pic } from "../pic";
+import { isCutOut, Pic } from "../pic";
 import { Paint } from "../paint";
 import { VOLT_PARTS } from "./css";
 
@@ -56,6 +56,7 @@ function BentoLinks({ props, ctx }: { props: Props; ctx: SectionRenderContext })
         <ul className={cn("grid grid-flow-dense grid-cols-2 gap-1.5 lg:gap-2", doors.length === 2 ? "lg:grid-cols-2" : doors.length === 3 ? "lg:grid-cols-3" : "lg:grid-cols-4")}>
           {doors.map((d, i) => {
             const wide = i === 3;
+            const own = !isCutOut(d.image);
             const last = i === doors.length - 1 && i > 3 && (doors.length - 4) % 2 === 1;
             return (
               <li key={d.key} className={cn("volt-rise", SPOTS[i], last && "col-span-2", doors.length <= 4 && "lg:row-span-2")}>
@@ -78,12 +79,15 @@ function BentoLinks({ props, ctx }: { props: Props; ctx: SectionRenderContext })
                   </span>
                   <span
                     className={cn(
-                      "absolute transition-transform duration-500 group-hover:-translate-y-2 motion-reduce:transition-none",
-                      i === 0
-                        ? "inset-x-2 bottom-20 top-3 lg:bottom-32 lg:top-8"
-                        : wide || last
-                          ? "-bottom-8 -top-2 end-3 w-[58%] lg:inset-x-6 lg:bottom-4 lg:top-[30%] lg:w-auto"
-                          : cn("-bottom-5 -end-2 h-[88%] w-[80%]", doors.length <= 4 && "lg:inset-x-6 lg:bottom-4 lg:top-[30%] lg:h-auto lg:w-auto"),
+                      "absolute transition-transform duration-500 motion-reduce:transition-none",
+                      !own && "group-hover:-translate-y-2",
+                      // A cut-out leans out of the tile; a shop's own photo fills the part under the name.
+                      own && i === 0 && "inset-x-0 bottom-[70px] top-0 overflow-hidden lg:bottom-[110px]",
+                      own && i > 0 && (wide || last) && "inset-y-0 end-0 w-[56%] overflow-hidden lg:start-0 lg:top-[84px] lg:w-auto",
+                      own && i > 0 && !wide && !last && "inset-x-0 bottom-0 top-[58px] overflow-hidden lg:top-[84px]",
+                      !own && i === 0 && "inset-x-2 bottom-20 top-3 lg:bottom-32 lg:top-8",
+                      !own && i > 0 && (wide || last) && "-bottom-8 -top-2 end-3 w-[58%] lg:inset-x-6 lg:bottom-4 lg:top-[30%] lg:w-auto",
+                      !own && i > 0 && !wide && !last && cn("-bottom-5 -end-2 h-[88%] w-[80%]", doors.length <= 4 && "lg:inset-x-6 lg:bottom-4 lg:top-[30%] lg:h-auto lg:w-auto"),
                     )}
                   >
                     <Pic src={d.image} alt="" sizes={i === 0 ? "(max-width:1024px) 50vw, 25vw" : "(max-width:1024px) 40vw, 22vw"} />

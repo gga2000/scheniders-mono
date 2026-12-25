@@ -213,6 +213,9 @@ body {
 @layer base {
     .bidi-text :where(p, h1, h2, h3, h4, label, button, a, li, td, th, dt, dd, span, option):where(:not([dir])) {
         unicode-bidi: plaintext;
+    }
+    /* Not on a button: its label is centred by the browser and would jump to the edge. */
+    .bidi-text :where(p, h1, h2, h3, h4, label, a, li, td, th, dt, dd, span, option):where(:not([dir])) {
         text-align: -webkit-match-parent;
         text-align: match-parent;
     }

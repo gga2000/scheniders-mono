@@ -44,21 +44,26 @@ const defaultProps: Props = {
 function EnamelHero({ props, ctx }: { props: Props; ctx: SectionRenderContext }) {
   const { locale } = ctx.runtime;
   const room = props.image_url.trim() || starterPhoto(ctx.products, ENAMEL_ID);
-  const product = room ? null : showable(ctx.products)[0];
+  // With no photo of a room, the products themselves stand in the window.
+  const panes = room ? [] : showable(ctx.products).filter((p) => p.image_url).slice(0, 3);
   const headline = resolveI18n(props.headline_i18n, locale).trim();
-  if (!room && !product && !headline) return null;
+  if (!room && panes.length === 0 && !headline) return null;
   const sub = resolveI18n(props.sub_i18n, locale).trim();
   const cta = resolveI18n(props.cta_label_i18n, locale).trim();
   const doors = resolveDoors(props.items, ctx, 8);
   return (
     <section className={cn("relative bg-bk-surface-alt pb-12 lg:pb-16", flow(locale))}>
       <Paint look="enamel" css={ENAMEL_PARTS} />
-      <div className={cn("relative overflow-hidden", room ? "h-[62svh] max-h-[640px] min-h-[380px] lg:h-[66svh] lg:max-h-[760px]" : "h-[46svh] min-h-[320px]")}>
+      <div className={cn("relative overflow-hidden", room ? "h-[62svh] max-h-[640px] min-h-[380px] lg:h-[66svh] lg:max-h-[760px]" : "h-[56svh] max-h-[640px] min-h-[340px]")}>
         {room ? (
           <Pic src={room} alt="" mode="fill" priority sizes="100vw" className="object-[12%_60%] lg:object-[50%_70%]" />
         ) : (
-          <div className="absolute inset-x-10 bottom-24 top-14 bg-bk-surface">
-            <Pic src={product?.image_url} alt="" priority sizes="100vw" className="p-6" />
+          <div className="flex h-full gap-2.5 bg-bk-surface p-2.5 pt-7 lg:gap-4 lg:p-4 lg:pt-9">
+            {panes.map((p, i) => (
+              <div key={p.id} className={cn("relative flex-1 overflow-hidden bg-bk-surface-alt shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--bk-ink)_16%,transparent)]", i > 0 && "hidden lg:block")}>
+                <Pic src={p.image_url} alt="" priority={i === 0} sizes={i === 0 ? "(max-width:1024px) 100vw, 34vw" : "34vw"} className="p-6" />
+              </div>
+            ))}
           </div>
         )}
       </div>

@@ -232,6 +232,27 @@ describe("GuideFoundationStep: going back", () => {
     });
 });
 
+describe("GuideFoundationStep: a menu item cut off by the menu's own list", () => {
+    it("is scrolled into view though it is inside the window", async () => {
+        const scrolled = vi.fn();
+        HTMLElement.prototype.scrollIntoView = scrolled;
+        HTMLElement.prototype.getBoundingClientRect = function (this: HTMLElement) {
+            // The list ends at 400, the item sits at 500, the window is 768 tall.
+            return this.dataset.testid === "menu-list"
+                ? DOMRect.fromRect({ x: 0, y: 0, width: 200, height: 400 })
+                : DOMRect.fromRect({ x: 0, y: 500, width: 200, height: 40 });
+        };
+        renderStep(
+            "open",
+            <nav data-testid="menu-list" style={{ overflowY: "auto" }}>
+                <a data-guide="nav-store" />
+            </nav>,
+        );
+        await waitFor(() => expect(caption()).toBe(line("route.store")));
+        await waitFor(() => expect(scrolled).toHaveBeenCalled());
+    });
+});
+
 describe("GuideFoundationStep: the first product walks itself", () => {
     it("keeps the light on the field being typed in, and moves on once the merchant leaves it", async () => {
         nav.pathname = "/products/new";
@@ -252,6 +273,51 @@ describe("GuideFoundationStep: the first product walks itself", () => {
         expect(caption()).toBe(line("product.name"));
         act(() => input.blur());
         await waitFor(() => expect(caption()).toBe(line("product.photo")));
+    });
+
+    it("Next while typing goes to the next field, never past it", async () => {
+        nav.pathname = "/products/new";
+        renderStep(
+            "product",
+            <>
+                <div data-guide="product-price">
+                    <input aria-label="price" />
+                </div>
+                <div data-guide="product-stock" />
+                <button data-guide="product-save" />
+            </>,
+        );
+        act(() => screen.getByLabelText("price").focus());
+        act(() => useGuideSetup.setState({ productDraft: { name: "u", imageUrl: "u.webp", price: 25000, stock: 0 } }));
+        await waitFor(() => expect(caption()).toBe(line("product.price")));
+        const next = screen.getByTestId("merchant-guide-next");
+        // A real press takes the focus from the field first, unless the button refuses it.
+        if (fireEvent.mouseDown(next)) act(() => screen.getByLabelText("price").blur());
+        fireEvent.click(next);
+        await waitFor(() => expect(caption()).toBe(line("product.stock")));
+    });
+
+    it("a product saved with no stock is finished on its own page", async () => {
+        nav.pathname = "/products/abc/edit";
+        useGuideSetup.setState({ productDraft: { name: "u", imageUrl: "u.webp", price: 25000, stock: 0 } });
+        renderStep(
+            "product",
+            <>
+                <a data-guide="nav-products" />
+                <div data-guide="product-stock" />
+                <button data-guide="product-save" />
+            </>,
+        );
+        await waitFor(() => expect(caption()).toBe(line("product.stock")));
+        act(() => useGuideSetup.setState({ productDraft: { name: "u", imageUrl: "u.webp", price: 25000, stock: 5 } }));
+        await waitFor(() => expect(caption()).toBe(line("product.save")));
+    });
+
+    it("a complete product just saved is not walked again on its page", async () => {
+        nav.pathname = "/products/abc/edit";
+        useGuideSetup.setState({ productDraft: { name: "u", imageUrl: "u.webp", price: 25000, stock: 5 } });
+        renderStep("product", <a data-guide="nav-products" />);
+        await waitFor(() => expect(caption()).toBe(line("route.products")));
     });
 });
 
