@@ -293,7 +293,7 @@ export function FullCardActions({ m, footer }: { m: OrderCardModel; footer?: Rea
                 {/* Quick Status Actions, each with the picture of the status it gives. The one that
                     moves the order to its next stage carries data-next-step="<target status>", so
                     dark mode can colour it and quiet the rest (orders-dark.css). */}
-                {order.status !== "completed" && order.status !== "rejected" && order.status !== "cancelled" && order.status !== "no_response" && (
+                {order.status !== "completed" && order.status !== "rejected" && order.status !== "cancelled" && (
                     <>
                         {/* Contacted - Pastel Yellow */}
                         {order.status === "new" && (
@@ -313,20 +313,20 @@ export function FullCardActions({ m, footer }: { m: OrderCardModel; footer?: Rea
                         )}
 
                         {/* Confirmed - Pastel Green */}
-                        {(order.status === "new" || order.status === "contacted") && (
+                        {(order.status === "new" || nextStep === "confirmed") && (
                             <button
                                 onClick={(e) => {
                                     e.stopPropagation();
                                     onStatusUpdate(order.id, "confirmed");
                                 }}
-                                data-next-step={order.status === "contacted" ? "confirmed" : undefined}
+                                data-next-step={nextStep === "confirmed" ? "confirmed" : undefined}
                                 data-guide={guideConfirmTarget(order) ? "practice-confirm" : undefined}
                                 disabled={isLoading}
-                                className={cn(order.status === "contacted" ? NEXT : fill, "h-10 rounded-xl bg-[var(--pastel-green)] text-green-800 hover:bg-[var(--pastel-green-dark)] transition-all flex items-center justify-center disabled:opacity-50")}
+                                className={cn(nextStep === "confirmed" ? NEXT : fill, "h-10 rounded-xl bg-[var(--pastel-green)] text-green-800 hover:bg-[var(--pastel-green-dark)] transition-all flex items-center justify-center disabled:opacity-50")}
                                 title={t("orders.tip.markConfirmed")}
                             >
                                 <OrderStatusIcon status="confirmed" className="w-4 h-4" />
-                                {order.status === "contacted" && <NextWord step="confirmed" t={t} />}
+                                {nextStep === "confirmed" && <NextWord step="confirmed" t={t} />}
                             </button>
                         )}
 
@@ -414,8 +414,8 @@ export function FullCardActions({ m, footer }: { m: OrderCardModel; footer?: Rea
                                 <OrderStatusIcon status="no_response" className="w-4 h-4" />
                             </button>
                         )}
-                        {/* Cancel Button - For new, contacted, and confirmed orders */}
-                        {(order.status === "new" || order.status === "contacted" || order.status === "confirmed") && (
+                        {/* Cancel Button - For new, contacted, unanswered and confirmed orders */}
+                        {(order.status === "new" || order.status === "contacted" || order.status === "no_response" || order.status === "confirmed") && (
                             <button
                                 onClick={(e) => {
                                     e.stopPropagation();

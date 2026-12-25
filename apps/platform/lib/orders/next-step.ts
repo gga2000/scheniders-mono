@@ -6,6 +6,8 @@ export function nextStepOf(order: Pick<Order, "status" | "is_test">, isReturn: b
         case "new":
             return "contacted";
         case "contacted":
+        // The customer answered after all.
+        case "no_response":
             return "confirmed";
         case "confirmed":
             return order.is_test ? null : "in_transit";
