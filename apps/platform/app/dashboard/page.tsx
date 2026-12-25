@@ -39,7 +39,8 @@ import { OrderPipeline } from "@/components/dashboard/widgets/order-pipeline";
 import { PrimeHomeRow } from "@/components/dashboard/prime/prime-home-row";
 import { ShieldHomeRow } from "@/components/dashboard/shield/shield-home-row";
 import { ShopsLiveRow } from "@/components/dashboard/shops/shops-live-row";
-import { PageSkeleton } from "@scheniders/ui/skeletons";
+import { HomeLoading } from "@/components/dashboard/home-loading";
+import { useDropFirstText } from "@/hooks/use-first-text";
 import { useLanguage } from "@/hooks/use-language";
 import { useAnnouncements } from "@/hooks/use-announcements";
 import { perfTrace } from "@/lib/perf-trace";
@@ -113,10 +114,14 @@ export default function Home() {
   const hardlyAnyOrders = isAdmin && !!dashboardMetrics && realOrders(dashboardMetrics) < FIRST_DAYS_ORDERS;
   const newShop = hardlyAnyOrders && !!tenant && inFirstDays(tenant, realOrders(dashboardMetrics), openedAt);
   const presence = useStorePresence(newShop);
+  // Until it is known which Home a new shop gets, neither: the usual one would show and then jump away.
+  const homeUnknown = hardlyAnyOrders && (tenantPending || (newShop && presence.isPending));
 
   useEffect(() => {
     setIsMounted(true); // eslint-disable-line react-hooks/set-state-in-effect -- hydration guard
   }, []);
+
+  useDropFirstText(isMounted && !homeUnknown && !!dashboardMetrics);
 
   // Mark the moment the dashboard's first real (non-skeleton) render commits.
   // perfTrace.mark is first-wins, so this records only the initial paint and
@@ -160,15 +165,8 @@ export default function Home() {
     return <MobileDashboardPage />;
   }
 
-  // Until it is known which Home a new shop gets, neither: the usual one would show and then jump away.
-  const homeUnknown = hardlyAnyOrders && (tenantPending || (newShop && presence.isPending));
-
   if (!isMounted || homeUnknown || (!dashboardMetrics && !metricsQuery.isError)) {
-    return (
-      <div className="min-h-screen bg-[var(--background)]">
-        <PageSkeleton />
-      </div>
-    );
+    return <HomeLoading />;
   }
 
   if (!dashboardMetrics) {
