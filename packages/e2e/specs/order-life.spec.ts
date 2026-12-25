@@ -116,6 +116,31 @@ test("confirm, dispatch, deliver: the stock leaves once and the wallet pays one 
     await expect.poll(() => stockOf(product)).toMatchObject({ stock_quantity: 10, reserved_quantity: 2 });
 });
 
+test("a shop with its own driver ticks the payment by pressing completed, a Prime shop still ticks it by hand", async ({ people }) => {
+    const paymentAfterCompleting = async (courier: "other" | "prime") => {
+        const shop = await openShop();
+        await rows(db.from("app_settings").upsert({ tenant_id: shop.id, key: "dispatch", value: { courier } }, { onConflict: "tenant_id,key" }).select("key"));
+        const order = await haveOrder(shop, await addProduct(shop), { status: "delivered" });
+        const page = await people.merchant(shop.owner);
+        await page.goto("/orders");
+        const tick = cardOf(page, order).getByRole("button", { name: /^(أشّر لما يتطابق مبلغ المندوب|تأكّدنا من الدفع)/ });
+        await expect(tick).toHaveAttribute("aria-pressed", "false");
+        await setStatus(page, order, "تم التوصيل", "مكتمل");
+        await expectStatus(order.id, "completed");
+        return { page, order, tick };
+    };
+
+    const own = await paymentAfterCompleting("other");
+    await expect(own.tick).toHaveAttribute("aria-pressed", "true");
+    // Pressed by mistake: the tick goes back with it.
+    await setStatus(own.page, own.order, "مكتمل", "تم التوصيل");
+    await expect(own.tick).toHaveAttribute("aria-pressed", "false");
+
+    const prime = await paymentAfterCompleting("prime");
+    await prime.page.reload();
+    await expect(prime.tick).toHaveAttribute("aria-pressed", "false");
+});
+
 /** Moves the ticked orders to a status from the menu in their bar. */
 async function moveTicked(page: Page, to: string): Promise<void> {
     await page.getByRole("button", { name: "غيّر الحالة" }).click();
