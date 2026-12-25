@@ -170,7 +170,7 @@ export function GuideDone({
                         type="button"
                         onClick={copy}
                         data-testid="merchant-guide-copy-link"
-                        className="inline-flex h-11 items-center justify-center gap-1.5 rounded-xl bg-neutral-900 px-3 text-sm font-semibold text-white hover:opacity-90 dark:bg-[#E5243B] dark:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5243B] dark:focus-visible:ring-white"
+                        className="inline-flex h-11 items-center justify-center gap-1.5 rounded-xl bg-neutral-900 px-3 text-sm font-semibold text-white hover:opacity-90 dark:bg-primary dark:text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5243B] dark:focus-visible:ring-white"
                     >
                         {copied === "yes" ? <Check className="h-4 w-4" aria-hidden="true" /> : <Copy className="h-4 w-4" aria-hidden="true" />}
                         {copied === "yes" ? t("guide.done.copied") : t("guide.done.copy")}

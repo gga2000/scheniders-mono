@@ -168,8 +168,8 @@ function ProjectionChart({
                         <Tooltip content={(p) => <FinanceTooltip {...p} />} />
                         <Area type="monotone" dataKey="best" name={t("finances.forecast.series.best")} stroke="#10b981" strokeWidth={1.5} fill="url(#bestGradient)" connectNulls />
                         <Area type="monotone" dataKey="worst" name={t("finances.forecast.series.worst")} stroke="#f43f5e" strokeWidth={1.5} fill="url(#worstGradient)" connectNulls strokeDasharray="3 3" />
-                        <Area type="monotone" dataKey="likely" name={t("finances.forecast.series.likely")} stroke="var(--foreground)" strokeWidth={2} fill="none" connectNulls />
-                        <Area type="monotone" dataKey="historical" name={t("finances.forecast.series.historical")} stroke="#6366f1" strokeWidth={2} fill="url(#histGradient)" />
+                        <Area type="monotone" dataKey="likely" name={t("finances.forecast.series.likely")} stroke="var(--foreground)" strokeWidth={2} strokeDasharray="6 4" fill="none" connectNulls />
+                        <Area type="monotone" dataKey="historical" name={t("finances.forecast.series.historical")} stroke="var(--foreground)" strokeWidth={2} fill="url(#histGradient)" />
                     </AreaChart>
                 </ResponsiveContainer>
             </div>

@@ -42,7 +42,7 @@ export function CustomersLtvDistribution({ buckets }: Props) {
             })()}
             icon={BarChart3}
         >
-            <div className="mb-2 grid grid-cols-[80px_1fr_56px_72px] gap-3 text-[10.5px] uppercase tracking-wider text-muted font-semibold">
+            <div className="mb-2 grid grid-cols-[80px_minmax(0,1fr)_40px_6.5rem] gap-3 text-[10.5px] uppercase tracking-wider text-muted font-semibold">
                 <div>{t("finances.cust.ltvDist.range")}</div>
                 <div>{t("finances.cust.ltvDist.customers")}</div>
                 <div className="text-right">{t("finances.cust.ltvDist.share")}</div>
@@ -58,7 +58,7 @@ export function CustomersLtvDistribution({ buckets }: Props) {
                             initial={{ opacity: 0, x: -8 }}
                             animate={{ opacity: 1, x: 0 }}
                             transition={{ duration: 0.22 }}
-                            className="grid grid-cols-[80px_1fr_56px_72px] items-center gap-3 text-[12px]"
+                            className="grid grid-cols-[80px_minmax(0,1fr)_40px_6.5rem] items-center gap-3 text-[12px]"
                         >
                             <div className="text-[11px] text-muted font-semibold tabular-nums">{b.label}</div>
                             <div className="relative h-6 rounded-md bg-[var(--background)]/50 overflow-hidden">
@@ -84,7 +84,6 @@ export function CustomersLtvDistribution({ buckets }: Props) {
 
 function bucketTone(idx: number, total: number) {
     const pct = idx / Math.max(total - 1, 1);
-    if (pct < 0.2) return { bg: "bg-slate-500/30", text: "text-foreground" };
     if (pct < 0.4) return { bg: "bg-slate-500/30", text: "text-foreground" };
     if (pct < 0.7) return { bg: "bg-slate-500/40", text: "text-foreground" };
     return { bg: "bg-emerald-500/40", text: "text-foreground" };

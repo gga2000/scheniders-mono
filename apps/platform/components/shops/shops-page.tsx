@@ -83,7 +83,7 @@ export function ShopsPage() {
                         {sell && (
                             <Link
                                 href="/till"
-                                className="inline-flex h-12 items-center gap-2 rounded-2xl bg-[var(--ink)] px-5 text-sm font-semibold text-white hover:opacity-90 dark:bg-[#E5243B] dark:text-white"
+                                className="inline-flex h-12 items-center gap-2 rounded-2xl bg-[var(--ink)] px-5 text-sm font-semibold text-white hover:opacity-90 dark:bg-primary dark:text-primary-foreground"
                             >
                                 <ScanBarcode className="h-4 w-4" aria-hidden="true" />
                                 {t("till.shops.openTill")}
@@ -109,7 +109,7 @@ export function ShopsPage() {
                                 <button
                                     type="button"
                                     onClick={add}
-                                    className="mt-1 inline-flex h-12 items-center gap-2 rounded-2xl bg-[var(--ink)] px-6 text-sm font-semibold text-white dark:bg-[#E5243B] dark:text-white"
+                                    className="mt-1 inline-flex h-12 items-center gap-2 rounded-2xl bg-[var(--ink)] px-6 text-sm font-semibold text-white dark:bg-primary dark:text-primary-foreground"
                                 >
                                     {t("till.shops.addFirst")}
                                     {costChip}
