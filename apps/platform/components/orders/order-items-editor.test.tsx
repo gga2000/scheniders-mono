@@ -1,11 +1,17 @@
-import { afterEach, describe, expect, it } from "vitest";
-import { cleanup, render } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { LanguageProvider } from "@/components/providers/language-provider";
 import { OrderItemsEditor } from "./order-items-editor";
 import { formatIQD } from "@/lib/utils";
 import type { Order } from "@/types/order";
 
-afterEach(cleanup);
+const waiting = vi.hoisted(() => ({ left: 0 }));
+vi.mock("@/hooks/use-customer-credit", () => ({ useCreditCard: () => ({ data: { left_iqd: waiting.left } }) }));
+
+afterEach(() => {
+    cleanup();
+    waiting.left = 0;
+});
 
 const noop = () => {};
 
@@ -18,6 +24,7 @@ function view(order: Partial<Order>, language: "ar" | "en" = "ar") {
                 isEditing={false}
                 order={full}
                 formData={{}}
+                credit={0}
                 updateFormData={noop}
                 handleAddItem={noop}
                 handleUpdateItemQuantity={noop}
@@ -78,5 +85,46 @@ describe("OrderItemsEditor totals", () => {
         expect(container.querySelector("[data-refund-fee-row]")).toBeNull();
         expect(container.querySelector("[data-refund-fee-over]")).toBeNull();
         expect(container.textContent).toContain(formatIQD(44_750));
+    });
+});
+
+describe("OrderItemsEditor and the customer's sorry credit", () => {
+    const sale = { id: "o1", order_id: "4261225001", items: [{ name: "عطر", price: 40_000, quantity: 1 }], price: 34_000, discount_amount: 6_000, delivery_fee: 5_000 } as unknown as Order;
+    const show = (order: Order, over: { isEditing?: boolean; credit?: number } = {}) => {
+        localStorage.setItem("schneiders_language", "ar");
+        const update = vi.fn();
+        const { container } = render(
+            <LanguageProvider>
+                <OrderItemsEditor isEditing={false} order={order} formData={{}} credit={0} updateFormData={update} handleAddItem={noop} handleUpdateItemQuantity={noop} handleRemoveItem={noop} {...over} />
+            </LanguageProvider>,
+        );
+        return { container, update };
+    };
+
+    it("stands on its own line, beside the shop's discount", () => {
+        const { container } = show(sale, { credit: 5_000 });
+        expect(container.querySelector("[data-credit-row]")?.textContent).toContain("5,000");
+        expect(container.textContent).toContain(formatIQD(-1_000));
+        expect(container.textContent).not.toContain(formatIQD(-6_000));
+    });
+
+    it("stays when the shop types another discount", () => {
+        const { update } = show(sale, { credit: 5_000, isEditing: true });
+        const field = screen.getByDisplayValue("1000");
+        fireEvent.change(field, { target: { value: "3000" } });
+        expect(update.mock.calls).toEqual([["discount_amount", 8_000], ["price", 32_000]]);
+    });
+
+    it("is said before an unfinished checkout becomes an order, never on one that did", () => {
+        waiting.left = 50_000;
+        const cart = { ...sale, price: 40_000, discount_amount: 0, status: "pending_checkout", abandoned_cart_at: "2026-12-25T08:00:00Z" } as Order;
+        // No more than the products cost comes off.
+        expect(show(cart).container.querySelector("[data-credit-waiting]")?.textContent).toContain("40,000");
+        cleanup();
+        for (const other of [{ status: "contacted" }, { abandoned_cart_at: null, status: "no_response" }] as Partial<Order>[]) {
+            expect(show({ ...cart, ...other }).container.querySelector("[data-credit-waiting]")).toBeNull();
+            cleanup();
+        }
+        expect(show({ ...cart, status: "no_response" }, { credit: 5_000 }).container.querySelector("[data-credit-waiting]")).toBeNull();
     });
 });

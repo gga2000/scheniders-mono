@@ -48,6 +48,8 @@ beforeEach(() => {
   stub = supabaseStub();
   stub.state.tables.tenants = [];
   stub.state.tables.subscriptions = [];
+  stub.state.tables.orders = [];
+  stub.state.tables.notifications = [];
   stub.state.tables.whatsapp_custom_templates = [];
   stub.state.functions.staff_cron_latest_runs = () => ({ data: [ran("lift-ended-pauses", 19), ran("refresh-lead-scores", 13)], error: null });
   stub.state.functions.staff_vercel_cron_runs = () => ({ data: [], error: null });
@@ -81,6 +83,53 @@ describe("GET /api/cron/hourly-jobs", () => {
       [
         "Error: The alert sender refused the database's call",
         { fingerprint: ["alerts-not-delivered", "refused"], extra: { count: 2, sample: "401 unauthorized" } },
+      ],
+    ]);
+  });
+
+  // Order audit F6: with the bell's own line missing, nothing else had anything to miss.
+  it("sends new orders that never got a line in the shop's bell", async () => {
+    const order = (id: string, minutes: number, more: Row = {}) => ({ id, tenant_id: "shop-1", created_at: minutesAgo(minutes), guide_practice: false, deleted_at: null, ...more });
+    stub.state.tables.orders = [
+      order("silent", 20),
+      order("told", 30),
+      order("lead", 31),
+      order("just-now", 2),
+      order("old", 90),
+      order("practice", 20, { guide_practice: true }),
+      order("trashed", 20, { deleted_at: minutesAgo(10) }),
+    ];
+    stub.state.tables.notifications = [
+      { entity_type: "order", type: "order.created", entity_id: "told" },
+      { entity_type: "order", type: "order.lead", entity_id: "lead" },
+      { entity_type: "order", type: "order.status_changed", entity_id: "silent" },
+    ];
+    expect(await (await run()).json()).toMatchObject({ alertProblems: 1 });
+    expect(sentry.captureException.mock.calls.map(([error, context]) => [String(error), context])).toEqual([
+      [
+        "Error: New orders have no line in the shop's bell",
+        { fingerprint: ["alerts-not-delivered", "no_bell"], extra: { count: 1, tenant_ids: ["shop-1"], oldest_at: minutesAgo(20) } },
+      ],
+    ]);
+  });
+
+  it("sends every database job that missed its schedule as one issue", async () => {
+    stub.state.functions.staff_cron_latest_runs = () => ({
+      data: [
+        ran("lift-ended-pauses", 19), ran("refresh-lead-scores", 13),
+        { ...ran("promote-abandoned-carts", 60), schedule: "* * * * *" },
+        { ...ran("auto-no-response", 90), schedule: "*/10 * * * *" },
+      ],
+      error: null,
+    });
+    expect(await (await run()).json()).toMatchObject({ jobs: 2 });
+    expect(sentry.captureException.mock.calls.map(([error, context]) => [String(error), context])).toEqual([
+      [
+        "Error: Database jobs have stopped running",
+        {
+          fingerprint: ["hourly-job", "stopped", "database"],
+          extra: { jobs: [`promote-abandoned-carts, last run ${minutesAgo(60)}`, `auto-no-response, last run ${minutesAgo(90)}`] },
+        },
       ],
     ]);
   });

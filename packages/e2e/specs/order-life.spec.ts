@@ -2,6 +2,7 @@ import { db, rows } from "../src/backend";
 import { cardOf, expectStatus, haveOrder, orderById, ordersOf, setStatus, stockOf } from "../src/orders";
 import { addProduct, balanceOf, openPaidShop, openShop, uniquePhone } from "../src/shop";
 import { expect, test, type, type People } from "../src/test";
+import type { Page } from "@playwright/test";
 
 const FEE = 55;
 
@@ -65,7 +66,13 @@ test("confirm, dispatch, deliver: the stock leaves once and the wallet pays one 
     await expect.poll(() => stockOf(product)).toMatchObject({ stock_quantity: 10, reserved_quantity: 2 });
 });
 
-/** Three orders of one shop, all ticked on the orders page, and the row of buttons that opens for them. */
+/** Moves the ticked orders to a status from the menu in their bar. */
+async function moveTicked(page: Page, to: string): Promise<void> {
+    await page.getByRole("button", { name: "غيّر الحالة" }).click();
+    await page.getByRole("menuitem", { name: to, exact: true }).click();
+}
+
+/** Three orders of one shop, all ticked on the orders page, and the bar that opens for them. */
 async function tickThree(people: People, status: string) {
     const shop = await openPaidShop(10_000);
     const product = await addProduct(shop, { stock: 10 });
@@ -89,13 +96,13 @@ test("many orders move at once, and the page says so", async ({ people }) => {
 
     // Again without a reload: the page must know the orders as its own first move left them.
     await page.getByTitle("تحديد الكل").click();
-    await bar.getByRole("button", { name: "قيد التوصيل", exact: true }).click();
+    await moveTicked(page, "قيد التوصيل");
     await expect(page.getByText("3 طلبات صارت قيد التوصيل", { exact: true })).toBeVisible();
     for (const order of [one, two, three]) await expectStatus(order.id, "in_transit");
 });
 
 test("many orders move at once, but not one a colleague just changed", async ({ people }) => {
-    const { shop, page, bar, one, two, three } = await tickThree(people, "confirmed");
+    const { shop, page, one, two, three } = await tickThree(people, "confirmed");
     // The colleague's edit lands just before the move does.
     await page.route("**/rest/v1/orders?*", async (route) => {
         if (route.request().method() === "PATCH") {
@@ -104,7 +111,7 @@ test("many orders move at once, but not one a colleague just changed", async ({ 
         }
         await route.continue();
     });
-    await bar.getByRole("button", { name: "قيد التوصيل", exact: true }).click();
+    await moveTicked(page, "قيد التوصيل");
     await expect(page.getByText("ما تحدّثت 1 من 3", { exact: true })).toBeVisible();
     await expect(page.getByText(`غيّرها أحد قبلك: 1. حدّث الصفحة وجرّب مرة ثانية. الطلبات: #${three.order_id}`, { exact: true })).toBeVisible();
     await expectStatus(one.id, "in_transit");

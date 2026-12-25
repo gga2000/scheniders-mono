@@ -57,6 +57,7 @@ const createOrderInputSchema = z
         price: money,
         delivery_fee: money.min(0).nullish(),
         discount_amount: money.min(0).nullish(),
+        credit_iqd: money.int().min(1).optional(),
         status: z.enum(ORDER_STATUSES).optional(),
         priority: z.enum(["normal", "high", "urgent"]).optional(),
         payment_status: z.enum(["pending", "cod", "prepaid", "partial", "paid"]).optional(),

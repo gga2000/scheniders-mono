@@ -73,10 +73,10 @@ export function KeyboardShortcutsOverlay({
   onClose,
 }: KeyboardShortcutsOverlayProps) {
   const t = useT();
-  // Close on Escape key
+  // Close on Escape, or on the "?" that opened it (the list's own keys wait while this is open)
   const handleKeyDown = useCallback(
     (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
+      if (e.key === "Escape" || e.key === "?") {
         e.preventDefault();
         e.stopImmediatePropagation();
         onClose();

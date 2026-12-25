@@ -33,6 +33,7 @@ import { desktopPreviewRows } from "@/lib/orders/list-preview";
 import { perfTrace } from "@/lib/perf-trace";
 import { orderRepository } from "@/lib/repositories/order-repository";
 import { useOrderBulkOperations } from "@/hooks/use-order-bulk-operations";
+import { PAGE_SELECT_LIMIT } from "@/lib/order-bulk-scope";
 import { reportOrderError } from "@/lib/order-telemetry";
 import { useSidebar } from "@/components/layout/dashboard-layout";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -139,7 +140,6 @@ export function useOrdersPageModel() {
         statusCounts,
         attentionCounts,
         countViewFacts,
-        ordersAreComplete,
         listCovered,
         listIsCurrent,
         listPreview,
@@ -770,8 +770,8 @@ export function useOrdersPageModel() {
      * Confirming or shipping an order whose 48h twin is already committed sends
      * a second courier to the same customer. Every way to confirm or move to In
      * Transit on this page comes through `duplicateGuard`: a card, the details
-     * modal, the table's status dropdown, the workflow tabs, the bulk bar and
-     * the floating selection bar. The courier export warns inside its own
+     * modal, the table's status dropdown, the workflow tabs and the bulk bar.
+     * The courier export warns inside its own
      * confirmation dialog instead (see ShipExportConfirmationDialog).
      */
     const duplicateGuard = useDuplicateDispatchGuard(orders, getConfirmBlockingTwin);
@@ -875,7 +875,8 @@ export function useOrdersPageModel() {
         useOrderStore.getState().toggleOrderSelection(orderId);
     }, []);
 
-    const PAGE_SELECT_LIMIT = 50;
+    // Switch between regular and archived orders
+    const displayedOrders = showArchived ? archivedOrders : filteredOrders;
 
     const selectAll = useCallback(() => {
         // Nothing to select from a preview: its rows are read-only.
@@ -884,13 +885,10 @@ export function useOrdersPageModel() {
         if (store.selectedOrders.size > 0) {
             store.clearSelection();
         } else {
-            // Select first PAGE_SELECT_LIMIT orders instead of all
-            const idsToSelect = filteredOrders.length > PAGE_SELECT_LIMIT
-                ? filteredOrders.slice(0, PAGE_SELECT_LIMIT).map(o => o.id)
-                : filteredOrders.map(o => o.id);
-            store.selectAll(idsToSelect);
+            // The first PAGE_SELECT_LIMIT rows on screen; the bulk bar offers the rest.
+            store.selectAll(displayedOrders.slice(0, PAGE_SELECT_LIMIT).map(o => o.id));
         }
-    }, [filteredOrders, previewing]);
+    }, [displayedOrders, previewing]);
 
     // ARCH-1: every bulk operation — the status handlers, archive, the soft
     // delete and its undo, the courier export and the post-export prompt — used
@@ -898,12 +896,7 @@ export function useOrdersPageModel() {
     // its own hook rather than being split between a file that holds the state
     // and a file that renders it.
     const bulk = useOrderBulkOperations();
-    const {
-        isBulkProcessing,
-        bulkActions,
-        setShipConfirmOpen,
-        setShipConfirmKey,
-    } = bulk;
+    const { bulkActions, setShipConfirmOpen, setShipConfirmKey } = bulk;
 
     /**
      * The raw updater, routed through the duplicate guard — for the table's
@@ -955,15 +948,12 @@ export function useOrdersPageModel() {
             await bulkActions.inTransit();
         },
     };
-    // The floating selection bar lives in OrderBulkDialogs and reads
-    // `bulk.bulkActions` — it must get the guarded set too, or bulk confirm
-    // from there walks straight past the guard.
+    // The bulk bar (OrderBulkDialogs) reads `bulk.bulkActions`: it gets the
+    // guarded set, or a bulk confirm walks straight past the guard.
     const guardedBulk = { ...bulk, bulkActions: guardedBulkActions };
 
     const [showMapPanel, setShowMapPanel] = useState(false);
 
-    // Switch between regular and archived orders
-    const displayedOrders = showArchived ? archivedOrders : filteredOrders;
     // What the list renders: the preview while the window loads.
     const listOrders = previewOrders ?? displayedOrders;
     // The first rows are read at once, so the list is not drawn a second time for them.
@@ -1187,7 +1177,6 @@ export function useOrdersPageModel() {
         statusCounts,
         attentionCounts,
         countViewFacts,
-        ordersAreComplete,
         listCovered,
         listIsCurrent,
         listPreview,
@@ -1321,15 +1310,10 @@ export function useOrdersPageModel() {
         mergeWithPrevious,
         openSplitDialog,
         toggleOrderSelection,
-        PAGE_SELECT_LIMIT,
         selectAll,
-        bulk,
-        isBulkProcessing,
-        bulkActions,
         setShipConfirmOpen,
         setShipConfirmKey,
         guardedStatusUpdate,
-        guardedBulkActions,
         guardedBulk,
         showMapPanel,
         setShowMapPanel,

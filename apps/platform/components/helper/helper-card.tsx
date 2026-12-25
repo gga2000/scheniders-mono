@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { amountOf, formatAmount } from "@scheniders/shared";
 import { ArrowUpRight, ChevronRight, ClipboardCheck, PackageSearch, Truck, Undo2, Warehouse, type LucideIcon } from "lucide-react";
+import { NUMBER_FACE } from "@/components/goals/number-face";
 import { HelperChangeCard } from "@/components/helper/helper-change-card";
 import { useLanguage } from "@/components/providers/language-provider";
 import { useStatusLabel } from "@/hooks/use-status-label";
@@ -12,7 +13,7 @@ import { OrderStatusIcon } from "@/lib/order-status-icons";
 import { cn } from "@/lib/utils";
 
 const BOX = "w-full overflow-hidden rounded-2xl border border-[var(--card-border)] bg-[var(--card-bg)]";
-const ROW = "flex items-center gap-3 px-3.5 py-2.5 text-sm text-foreground transition-colors hover:bg-foreground/5";
+const ROW = "flex items-center gap-3 px-3.5 py-2.5 text-sm text-foreground transition-colors hover:bg-[var(--card-border)]";
 
 type Card<K extends HelperCard["kind"]> = Extract<HelperCard, { kind: K }>;
 
@@ -45,7 +46,7 @@ function NumbersCard({ card }: { card: Card<"numbers"> }) {
                     {rows.map(([key, now, then]) => (
                         <tr key={key}>
                             <th scope="row" className="px-3.5 py-1.5 text-start font-normal text-muted">{t(`helper.numbers.${key}`)}</th>
-                            <td className="px-2 py-1.5 text-end text-base font-bold tabular-nums text-foreground">{now}</td>
+                            <td className={cn("px-2 py-1.5 text-end tabular-nums text-foreground", key === "orders" ? cn(NUMBER_FACE, "text-[40px] font-extrabold leading-none") : "text-base font-bold")}>{now}</td>
                             <td className="px-3.5 py-1.5 text-end tabular-nums text-muted">{then}</td>
                         </tr>
                     ))}

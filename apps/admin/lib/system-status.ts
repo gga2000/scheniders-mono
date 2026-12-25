@@ -36,6 +36,7 @@ export const detailSchema = z.discriminatedUnion("code", [
   z.object({ code: z.literal("store_slow"), ms: z.number() }),
   z.object({ code: z.literal("store_failed"), status: z.number().nullable() }),
   z.object({ code: z.literal("store_no_demo") }),
+  z.object({ code: z.literal("store_no_checkout"), error: z.string() }),
   // Prime courier link
   z.object({ code: z.literal("prime_ok"), syncedAt: z.string().nullable(), links: z.number() }),
   z.object({ code: z.literal("prime_login_refused"), links: z.number() }),
@@ -127,18 +128,21 @@ export const ORDERS_QUIET_MIN = 24 * 60;
  * Orders coming in: red when, in busy hours, no order came for three times
  * the usual gap for this hour of the week (the same hour of the same
  * weekday, last 4 weeks), and only when that hour usually brings 2 or more.
- * Amber outside those hours once a whole day passed with no order.
+ * Amber outside those hours once a whole day passed with no order, and at any
+ * hour when the demo store could still place one just now (`checkoutWorks`):
+ * a day of silence with a working checkout is missing shoppers, not a break.
  */
-export function judgeOrders(o: Signals["orders"], nowMs: number): Judged {
+export function judgeOrders(o: Signals["orders"], nowMs: number, checkoutWorks = false): Judged {
   const minutes = minutesSince(o.last_order_at, nowMs);
   const base = { lastHour: o.last_hour, usualHour: o.usual_hour };
   if (minutes === null) return { state: "warn", detail: { code: "orders_none", ...base } };
   const busy = baghdadHour(nowMs) >= BUSY_FROM_HOUR;
-  if (busy && o.usual_hour >= ORDERS_BUSY_ENOUGH) {
+  const quietDay = minutes >= ORDERS_QUIET_MIN;
+  if (busy && o.usual_hour >= ORDERS_BUSY_ENOUGH && !(quietDay && checkoutWorks)) {
     const limit = Math.max(ORDERS_STOP_FLOOR_MIN, (3 * 60) / o.usual_hour);
     if (minutes > limit) return { state: "down", detail: { code: "orders_stopped", minutes, ...base } };
   }
-  if (o.last_order_at !== null && minutes >= ORDERS_QUIET_MIN) {
+  if (o.last_order_at !== null && quietDay) {
     return { state: "warn", detail: { code: "orders_quiet", at: o.last_order_at, minutes, ...base } };
   }
   return { state: "ok", detail: { code: "orders_ok", minutes, ...base } };
@@ -154,11 +158,20 @@ export interface StoreTry {
   ms: number;
 }
 
+/** system_rehearse_order: an order placed at the demo store and taken back; null when it has nothing to sell. */
+export const rehearsalSchema = z.object({ ok: z.boolean(), error: z.string().optional() }).nullable();
+
+/** What stops the demo store from taking an order, or null when an order goes through. */
+export type CheckoutFault = string | null;
+
 /**
  * Store pages: the demo store's front page is opened, twice when the first
- * try fails or is past 5 seconds. Red when both fail; amber when slow.
+ * try fails or is past 5 seconds. Red when both fail; amber when slow. A
+ * store that opens but cannot take an order is red whatever the hour: no
+ * shopper has to be refused first.
  */
-export function judgeStore(tries: StoreTry[] | null): Judged {
+export function judgeStore(tries: StoreTry[] | null, checkoutFault: CheckoutFault): Judged {
+  if (checkoutFault !== null) return { state: "down", detail: { code: "store_no_checkout", error: checkoutFault } };
   if (tries === null) return { state: "unknown", detail: { code: "store_no_demo" } };
   const good = tries.filter((t) => t.status !== null && t.status < 400 && t.ms <= STORE_HARD_MS);
   if (good.length === 0) {
@@ -251,7 +264,7 @@ export function judgeWhatsapp(refusedAt: string | null, sentAt: string | null): 
 /** Each part's name and what it does, in both languages (Iraqi Arabic). */
 export const PART_WORDS: Record<Part, { en: [string, string]; ar: [string, string] }> = {
   orders: { en: ["Orders coming in", "Orders reach the shops"], ar: ["الطلبات الداخلة", "الطلبات توصل للمحلات"] },
-  store: { en: ["Store pages", "Customer stores open fast"], ar: ["صفحات المتاجر", "متاجر الزباين تفتح بسرعة"] },
+  store: { en: ["Store pages", "Customer stores open fast and take orders"], ar: ["صفحات المتاجر", "متاجر الزباين تفتح بسرعة وتاخذ طلبات"] },
   prime: { en: ["Prime courier link", "Parcels sent, status read back"], ar: ["ربط برايم", "نرسل الطرود ونقرا حالتها"] },
   hourly_jobs: { en: ["Hourly jobs", "Renewals, reminders, clean-up"], ar: ["الشغلات كل ساعة", "التجديد والتذكيرات والتنظيف"] },
   admin_lists: { en: ["Admin lists", "Every list in this app loads"], ar: ["قوائم الإدارة", "كل قائمة بهالتطبيق تفتح"] },
@@ -337,6 +350,8 @@ export function factLine(detail: CheckDetail, lang: ConsoleLang, nowMs: number =
       return ar ? `تفتح بـ ${seconds(detail.ms, lang)}` : `opens in ${seconds(detail.ms)}`;
     case "store_failed":
       return detail.status === null ? (ar ? "ما تجاوب" : "does not answer") : ar ? `ترجع خطأ ${detail.status}` : `answers error ${detail.status}`;
+    case "store_no_checkout":
+      return ar ? `تفتح بس ما تاخذ طلب: ${detail.error}` : `opens but takes no order: ${detail.error}`;
     case "store_no_demo":
       return ar ? "ماكو متجر تجريبي نفتحه" : "no demo store to open";
     case "prime_ok":

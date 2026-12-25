@@ -6,9 +6,9 @@
  */
 
 export const CUSTOMER_REPLY_REASONS = [
-    /** Pressed cancel after the order was confirmed or shipped. */
+    /** Pressed cancel after the order was confirmed, shipped, parked or given up on. */
     "reply_wants_cancel",
-    /** Pressed confirm after the order was given up on or cancelled. */
+    /** Pressed confirm after the order was given up on, parked or cancelled. */
     "reply_wants_confirm",
     /** Accepted the discount, but the price we promised no longer fits the order (or could not be read). */
     "reply_discount_check",
@@ -16,17 +16,20 @@ export const CUSTOMER_REPLY_REASONS = [
     "reply_deliver_again",
     /** Wrote something, or pressed a button that is neither yes nor no: someone has to read it. Dropped when staff move the order. */
     "reply_wrote",
+    /** Wrote the right address through the link staff sent. Dropped when the parcel is sent again. */
+    "reply_new_address",
 ] as const;
 
 export type CustomerReplyReason = (typeof CUSTOMER_REPLY_REASONS)[number];
 
 /** While each reason still needs someone; once the order moves past these, the card stops saying it. */
 const OPEN_WHILE: Record<CustomerReplyReason, readonly string[]> = {
-    reply_wants_cancel: ["confirmed", "in_transit"],
-    reply_wants_confirm: ["no_response", "cancelled"],
+    reply_wants_cancel: ["confirmed", "in_transit", "no_response", "suspended"],
+    reply_wants_confirm: ["no_response", "cancelled", "suspended"],
     reply_discount_check: ["confirmed", "in_transit"],
     reply_deliver_again: ["in_transit", "return_pending", "rejected"],
-    reply_wrote: ["contacted", "no_response", "confirmed", "in_transit", "suspended", "return_pending"],
+    reply_wrote: ["new", "contacted", "no_response", "confirmed", "in_transit", "suspended", "return_pending"],
+    reply_new_address: ["confirmed", "in_transit", "return_pending"],
 };
 
 /** Whether a reason is worth raising (or still showing) on an order in this status. */
@@ -38,6 +41,17 @@ export function replyReasonOpen(reason: CustomerReplyReason, status: string | nu
 export function contradictingReply(action: "confirmed" | "cancelled", status: string | null | undefined): CustomerReplyReason | null {
     const reason = action === "cancelled" ? "reply_wants_cancel" : "reply_wants_confirm";
     return replyReasonOpen(reason, status) ? reason : null;
+}
+
+/** The older answer a newer one takes back: the customer's last word is the one that counts. */
+export function takenBackBy(action: "confirmed" | "cancelled"): CustomerReplyReason {
+    return action === "confirmed" ? "reply_wants_cancel" : "reply_wants_confirm";
+}
+
+/** Whether the order already stands where the customer's answer wants it. */
+export function replyAgrees(action: "confirmed" | "cancelled", status: string | null | undefined): boolean {
+    const there = action === "confirmed" ? ["confirmed", "in_transit", "delivered", "completed"] : ["cancelled", "rejected"];
+    return there.includes(status ?? "");
 }
 
 /** What the card says now: the reasons on the order that its status has not settled yet. */

@@ -26,7 +26,7 @@ export function OrderEditConflictDialog({ conflict, onKeep, onClose }: {
     const dir = useTextDir();
     const fieldValue = useOrderFieldValue();
     const actorName = useActorName();
-    const { fresh, updates, fields } = conflict;
+    const { fresh, updates, fields, left } = conflict;
     const activity = useOrderActivity(fresh.id, fresh.version, true);
 
     const names = new Set(fields.map((field) => HISTORY_FIELD[field]));
@@ -46,7 +46,9 @@ export function OrderEditConflictDialog({ conflict, onKeep, onClose }: {
                 <DialogHeader>
                     <DialogTitle dir={dir} className="text-start">{t("orders.editConflict.title")}</DialogTitle>
                     <DialogDescription dir={dir} className="text-start">
-                        {edit
+                        {left
+                            ? t("orders.editConflict.left", { status: t(`orders.status.${fresh.status}`) })
+                            : edit
                             ? t("orders.editConflict.by", { name: actorName(edit.actor, actorKind(edit.actor)) })
                             : t("orders.editConflict.unknown")}
                     </DialogDescription>

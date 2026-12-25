@@ -9,6 +9,7 @@
 // returns a shopper to the view they left.
 // =====================================================================
 
+import { useEffect, type ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -58,21 +59,40 @@ const categoryProductIds = {
   gift: ["p4"],
 };
 
+const grid = (pageSize = 12, showSearch = false) => (
+  <CatalogGrid
+    showSearch={showSearch}
+    // Cards arrive rendered, exactly as a server component hands them over.
+    items={products.map((p) => ({
+      product: p,
+      card: <div data-card={p.id}>{p.name}</div>,
+    }))}
+    categories={categories}
+    categoryProductIds={categoryProductIds}
+    locale={"ar" as never}
+    pageSize={pageSize}
+  />
+);
+
 function mount(pageSize = 12, showSearch = false) {
-  return render(
-    <CatalogGrid
-      showSearch={showSearch}
-      // Cards arrive rendered, exactly as a server component hands them over.
-      items={products.map((p) => ({
-        product: p,
-        card: <div data-card={p.id}>{p.name}</div>,
-      }))}
-      categories={categories}
-      categoryProductIds={categoryProductIds}
-      locale={"ar" as never}
-      pageSize={pageSize}
-    />,
-  );
+  return render(grid(pageSize, showSearch));
+}
+
+/**
+ * Next.js around the page: what it needs to come back to a page is in that
+ * page's history entry, and it wraps `replaceState` to carry it along. It does
+ * so in an effect, which runs after the effects of everything inside it.
+ */
+function NextRouter({ children }: { children: ReactNode }) {
+  useEffect(() => {
+    const original = window.history.replaceState;
+    window.history.replaceState = (data, unused, url) =>
+      original.call(window.history, { ...data, ...window.history.state }, unused, url);
+    return () => {
+      window.history.replaceState = original;
+    };
+  }, []);
+  return children;
 }
 
 const cards = (root: HTMLElement) =>
@@ -162,6 +182,20 @@ describe("CatalogGrid", () => {
     expect(cards(container)).toEqual(["p3", "p2", "p1"]);
     expect(chip("ليلي").getAttribute("aria-pressed")).toBe("true");
   });
+
+  it.each(["/", "/?cat=night-perfumes&sort=price_desc", "/?fbclid=a%20b"])(
+    "leaves the history entry of the first page opened as it is, so back returns to %s",
+    (address) => {
+      window.history.replaceState({ __NA: true }, "", address);
+      render(grid(), { wrapper: NextRouter });
+      expect(window.history.state).toEqual({ __NA: true });
+      expect(window.location.pathname + window.location.search).toBe(address);
+
+      fireEvent.click(chip("هدية"));
+      expect(window.history.state).toEqual({ __NA: true });
+      expect(window.location.search).toContain("cat=gift-perfumes");
+    },
+  );
 
   it("names the price axis so it does not read as two more categories", () => {
     const { container } = mount();

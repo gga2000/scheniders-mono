@@ -53,6 +53,8 @@ export function useDescribeNotification(): (n: DescribableNotification) => strin
             switch (n.type) {
                 case "order.created":
                     return t("notifications.msgCreated", "New order {ref} created", { ref });
+                case "order.lead":
+                    return t("notifications.msgLead", { ref });
                 case "order.status_changed":
                     return t("notifications.msgStatusChanged", "Order {ref} status changed", { ref });
                 case "order.updated":

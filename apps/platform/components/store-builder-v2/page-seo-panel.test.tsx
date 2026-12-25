@@ -38,6 +38,22 @@ describe("PageSeoPanel", () => {
         expect(screen.getByTestId("seo-serp-preview").textContent).toContain("Acme");
     });
 
+    it("shows a page of the merchant's own at its real address", () => {
+        render(
+            <PageSeoPanel
+                pageId="home"
+                customPageSlug="our-story"
+                pageLabel="Our story"
+                meta={undefined}
+                onChange={() => {}}
+                storefrontUrl="https://shop.example.com"
+            />,
+        );
+        expect(screen.getByTestId("seo-serp-preview").textContent).toContain(
+            "shop.example.com › p › our-story",
+        );
+    });
+
     it("commits a meta title edit as an I18nString", () => {
         const onChange = vi.fn();
         render(

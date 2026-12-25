@@ -8,7 +8,7 @@
 // rows sit against the right edge without anything setting `dir`.
 // =====================================================================
 
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import React, { createRef } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { cleanup, fireEvent, render } from "@testing-library/react";
@@ -124,11 +124,27 @@ describe("OverlayHeader menu drawer", () => {
     );
   });
 
+  it("starts under the bar, also when a strip above pushes the bar down", () => {
+    const { container, getByRole } = renderOverlay("ar");
+    const header = container.querySelector("header") as HTMLElement;
+    const barSeen = (bottom: number): string => {
+      vi.spyOn(header, "getBoundingClientRect").mockReturnValue({ bottom } as DOMRect);
+      fireEvent.click(getByRole("button", { name: "menu" }));
+      const sheet = container.querySelector("[data-menu-drawer]") as HTMLElement;
+      const seen = sheet.style.getPropertyValue("--menu-bar");
+      fireEvent.click(getByRole("button", { name: "menu" }));
+      return seen;
+    };
+    expect(barSeen(64)).toBe("64px");
+    expect(barSeen(103)).toBe("103px");
+  });
+
   it("closes when a row is followed", () => {
     const { container, getByRole } = renderOverlay("ar");
     fireEvent.click(getByRole("button", { name: "menu" }));
     fireEvent.click(container.querySelector("[data-drawer-category]") as HTMLElement);
-    expect(container.querySelector("[data-menu-drawer]")).toBeNull();
+    expect(getByRole("button", { name: "menu" }).getAttribute("aria-expanded")).toBe("false");
+    expect(container.querySelector("[data-menu-drawer]")?.classList.contains("hidden")).toBe(true);
   });
 
   it("right-aligns Arabic rows without setting dir", () => {

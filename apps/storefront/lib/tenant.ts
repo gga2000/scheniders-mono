@@ -205,7 +205,9 @@ export async function withDraftView(
 }
 
 // Every store page's tenant carries the shop's live offers (lib/store-offers),
-// so a section prices delivery with them exactly as the checkout does.
+// so a section prices delivery with them exactly as the checkout does. The
+// editor's preview does too (the loaders below): a fee an offer waives must
+// not show there as charged.
 export const getTenantBySlug = cache(
   async (slug: string): Promise<Tenant | null> =>
     withLiveOffers(
@@ -283,7 +285,7 @@ export const getTenantForPreview = cache(async (slug: string): Promise<Tenant | 
   // Cross-version cast (see ServerClientLike) — same runtime API.
   const supabase =
     createSupabaseServiceClient() as unknown as ServerClientLike;
-  return selectTenant(supabase, { kind: "slug", value: slug }, { includeDraft: true });
+  return withLiveOffers(await selectTenant(supabase, { kind: "slug", value: slug }, { includeDraft: true }));
 });
 
 /**
@@ -312,6 +314,6 @@ export const getTenantByCustomDomainForPreview = cache(
     }
 
     if (!data?.tenant_id) return null;
-    return selectTenant(supabase, { kind: "id", value: data.tenant_id }, { includeDraft: true });
+    return withLiveOffers(await selectTenant(supabase, { kind: "id", value: data.tenant_id }, { includeDraft: true }));
   },
 );

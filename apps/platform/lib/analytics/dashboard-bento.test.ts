@@ -74,6 +74,16 @@ describe("revenueCardFigures", () => {
         expect(fig.previousTotal).toBe(0);
         expect(fig.deltaPct).toBeNull();
     });
+
+    it("names a week by its Baghdad days and longer windows by the date, ending today", () => {
+        // 23:30 UTC is already the next morning in Baghdad.
+        const late = new Date("2026-12-24T23:30:00Z");
+        const labels = (days: 7 | 14 | 30, locale: "ar" | "en") => revenueCardFigures([], days, "orders", locale, late).series.map((p) => p.label);
+        expect(labels(7, "ar")).toEqual(["السبت", "الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة"]);
+        expect(labels(7, "en").at(-1)).toBe("Fri");
+        expect(labels(14, "ar")[0]).toBe("12/12");
+        expect(labels(30, "ar").slice(-1)).toEqual(["25/12"]);
+    });
 });
 
 describe("orderLane", () => {

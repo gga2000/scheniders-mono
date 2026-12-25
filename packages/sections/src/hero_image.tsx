@@ -176,7 +176,6 @@ function HeroImageRender({
             href={props.cta_href}
             aria-label={ctaLabel}
             className="flex-grow sm:flex-grow-0"
-            data-i18n-field="cta_label_i18n"
           >
             {/* Primary CTA wears the tenant's brand primary (bg="pink" maps to
                 --bk-primary/--bk-on-primary) — the onboarding wizard promises
@@ -185,7 +184,7 @@ function HeroImageRender({
                 panel the button is ink: a kit's primary is often close to its
                 accent, or the same colour. */}
             <ChunkyButton bg={hasImage ? "pink" : "ink"} size="lg" fullWidth>
-              {ctaLabel}
+              <span data-i18n-field="cta_label_i18n">{ctaLabel}</span>
               <MaterialIcon name="shopping_cart" />
             </ChunkyButton>
           </StoreLink>

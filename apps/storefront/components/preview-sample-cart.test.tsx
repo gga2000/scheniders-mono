@@ -49,23 +49,25 @@ describe("PreviewSampleCart", () => {
     ]);
   });
 
-  it("fills an empty preview cart with the sample lines", async () => {
-    const unmount = await mount(sampleCartLines([product]));
-    expect(useCart.getState().items.map((i) => i.product_id)).toEqual(["p1"]);
-    unmount();
-  });
-
-  it("leaves a cart that already has lines alone", async () => {
+  it("gives each page its own sample, with nothing left of the page before", async () => {
     window.history.replaceState(null, "", "/_preview/shop-a/cart");
-    useCart.setState({ items: [{ ...sampleCartLines([product])[0], product_id: "mine" }] });
-    // Persist what the merchant already added in the preview.
+    // What a settings screen left: its lines, the code and the place it tried.
+    const code = { code: "SAVE10", kind: "percent", value: 10, enabled: true } as const;
     window.localStorage.setItem(
       "scheniders-cart:preview:shop-a",
-      JSON.stringify({ state: { items: useCart.getState().items }, version: 0 }),
+      JSON.stringify({
+        state: { items: [{ ...sampleCartLines([product])[0], product_id: "old" }], governorate: "BA", couponCode: "SAVE10", coupon: code },
+        version: 0,
+      }),
     );
-    const unmount = await mount(sampleCartLines([product]));
-    expect(useCart.getState().items.map((i) => i.product_id)).toEqual(["mine"]);
-    unmount();
+    const leaveCart = await mount(sampleCartLines([product]));
+    expect(useCart.getState()).toMatchObject({ governorate: null, couponCode: null, coupon: null });
+    expect(useCart.getState().items.map((i) => i.product_id)).toEqual(["p1"]);
+    leaveCart();
+
+    const leaveHome = await mount([]);
+    expect(useCart.getState().items).toEqual([]);
+    leaveHome();
     window.history.replaceState(null, "", "/");
   });
 });

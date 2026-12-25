@@ -15,12 +15,14 @@ import {
     serialTarget,
     serialWrites,
     startSerials,
+    stickerConfirms,
+    stickerTarget,
     stillOnDesk,
     type BarcodeBook,
     type PackLine,
     type ParcelSerials,
 } from "@/lib/packing/pack-scan";
-import { cleanSerial } from "@/lib/serials/serials";
+import { cleanSerial, stickerCodeOf, typedOnArabicKeys } from "@/lib/serials/serials";
 import type { OrderPack, PackReason } from "@/lib/packing/order-packs";
 import type { OrderPackActions } from "@/hooks/use-order-packs";
 import type { PackAck } from "@/hooks/use-pack-pairing";
@@ -46,6 +48,13 @@ function isComplete(parcel: OpenParcel): boolean {
     return parcel.lines.every((line) => parcel.confirmed.has(line.key) && serialsLeft(line, parcel.serials) === 0);
 }
 
+/** What the parcel waits for after a right scan, as the paired phone says it. */
+function nextStep(parcel: OpenParcel): PackAck {
+    const line = serialTarget(parcel.lines, parcel.confirmed, parcel.serials);
+    if (!line) return "pack_line";
+    return line.sticker ? "pack_sticker" : "pack_serial";
+}
+
 /** What the station says about the last thing that happened. */
 export type PackNotice =
     | { kind: "packed"; order: Order }
@@ -57,6 +66,12 @@ export type PackNotice =
     | { kind: "notFound"; code: string }
     /** This number is already on another piece of the same parcel. */
     | { kind: "serialTwice"; code: string }
+    /** The piece needs its Fermi sticker, and this code is not one of the shop's. */
+    | { kind: "notSticker" }
+    /** Same, and the scanner typed Arabic letters: the computer's keyboard is on Arabic. */
+    | { kind: "arabicKeys" }
+    /** A sticker of a product that is on two lines: which one is in hand. */
+    | { kind: "whichPiece" }
     | { kind: "failed"; message: string };
 
 interface StationInput {
@@ -67,6 +82,8 @@ interface StationInput {
     actions: OrderPackActions;
     /** The products that take a serial number per piece. */
     serialProducts: ReadonlySet<string>;
+    /** Those of them whose number is the code of the Fermi sticker on the piece. */
+    stickerProducts: ReadonlySet<string>;
     serialActions: SerialActions;
     /** The desk's list is out of date (an order left it): read it again. */
     onDeskChanged: () => void;
@@ -84,7 +101,7 @@ function messageOf(err: unknown): string {
  * lib/packing/pack-scan.ts; this adds the fresh read of the order, the save
  * and the sounds.
  */
-export function usePackingStation({ orders, packs, barcodes, actions, serialProducts, serialActions, onDeskChanged }: StationInput) {
+export function usePackingStation({ orders, packs, barcodes, actions, serialProducts, stickerProducts, serialActions, onDeskChanged }: StationInput) {
     const { tenantId } = useAuth();
     const [parcel, setParcel] = useState<OpenParcel | null>(null);
     const [notice, setNotice] = useState<PackNotice | null>(null);
@@ -133,18 +150,37 @@ export function usePackingStation({ orders, packs, barcodes, actions, serialProd
             setNotice(null);
             if (isComplete(next)) return (await finish(next)) ? "pack_done" : "not_found";
             playScanBeep();
-            return serialTarget(next.lines, next.confirmed, next.serials) ? "pack_serial" : "pack_line";
+            return nextStep(next);
         },
         [finish, put],
     );
 
-    /** Writes a number on a line of the open parcel. */
+    /** Says no to a scan; the parcel stays as it was. */
+    const refuse = useCallback((why: PackNotice, answer: PackAck): PackAck => {
+        setNotice(why);
+        playErrorBuzz();
+        return answer;
+    }, []);
+
+    /** A piece this parcel does not hold: counted, to show what scanning caught. */
+    const wrongPiece = useCallback(
+        (code: string): PackAck => {
+            const current = parcelRef.current;
+            if (current) put({ ...current, wrongScans: current.wrongScans + 1 });
+            return refuse({ kind: "wrong", code }, "pack_wrong");
+        },
+        [put, refuse],
+    );
+
+    /** Writes a number on a line of the open parcel. A sticker also says the product is the right one. */
     const addSerial = useCallback(
         async (lineKey: string, serial: string): Promise<PackAck> => {
             const current = parcelRef.current;
-            if (!current) return "not_found";
+            const line = current?.lines.find((l) => l.key === lineKey);
+            if (!current || !line) return "not_found";
             const next: OpenParcel = {
                 ...current,
+                confirmed: stickerConfirms(line) ? new Set(current.confirmed).add(lineKey) : current.confirmed,
                 serials: new Map(current.serials).set(lineKey, [...(current.serials.get(lineKey) ?? []), serial]),
                 serialAsk: null,
             };
@@ -152,24 +188,27 @@ export function usePackingStation({ orders, packs, barcodes, actions, serialProd
             setNotice(null);
             if (isComplete(next)) return (await finish(next)) ? "pack_done" : "not_found";
             playScanBeep();
-            return serialTarget(next.lines, next.confirmed, next.serials) ? "pack_serial" : "pack_line";
+            return nextStep(next);
         },
         [finish, put],
     );
 
-    /** A scanned number: refused when it is in this parcel already, asked about when another order still has it. */
+    /**
+     * A scanned number: refused when it is in this parcel already, asked about
+     * when another order still has it. `stickerOf` is the product a sticker was
+     * printed for: its code goes on that product's line and on no other.
+     */
     const takeSerial = useCallback(
-        async (orderId: string, serial: string): Promise<PackAck> => {
+        async (orderId: string, serial: string, stickerOf: string | null): Promise<PackAck> => {
             const elsewhere = await serialActions.findElsewhere(serial, orderId);
             // Read the parcel after the lookup: another scan may have landed meanwhile.
             const current = parcelRef.current;
-            const line = current && current.order.id === orderId ? serialTarget(current.lines, current.confirmed, current.serials) : null;
-            if (!current || !line) return "not_found";
-            if (serialTaken(serial, current.serials)) {
-                setNotice({ kind: "serialTwice", code: serial });
-                playErrorBuzz();
-                return "pack_serial_twice";
-            }
+            if (!current || current.order.id !== orderId) return "not_found";
+            if (serialTaken(serial, current.serials)) return refuse({ kind: "serialTwice", code: serial }, "pack_serial_twice");
+            const { lines, confirmed, serials } = current;
+            const line = stickerOf === null ? serialTarget(lines, confirmed, serials) : stickerTarget(lines, confirmed, serials, stickerOf);
+            if (line === "which") return refuse({ kind: "whichPiece" }, "pack_which");
+            if (!line) return stickerOf === null ? "not_found" : wrongPiece(serial);
             if (elsewhere) {
                 put({ ...current, serialAsk: { serial, lineKey: line.key, elsewhere } });
                 setNotice(null);
@@ -178,7 +217,7 @@ export function usePackingStation({ orders, packs, barcodes, actions, serialProd
             }
             return addSerial(line.key, serial);
         },
-        [addSerial, put, serialActions],
+        [addSerial, put, refuse, serialActions, wrongPiece],
     );
 
     const openOrder = useCallback(
@@ -206,14 +245,14 @@ export function usePackingStation({ orders, packs, barcodes, actions, serialProd
                 return { result: "pack_already", customer: fresh.customer_name };
             }
             if (!onDesk) onDeskChanged();
-            const lines = packLines(fresh, barcodes, serialProducts);
+            const lines = packLines(fresh, barcodes, serialProducts, stickerProducts);
             const saved = lines.some((line) => line.serials) ? await fetchOrderSerials(tenantId, fresh.id) : [];
             put({ order: fresh, lines, confirmed: new Set(), tapped: new Set(), wrongScans: 0, serials: startSerials(lines, saved), serialAsk: null });
             setNotice(null);
             playScanBeep();
             return { result: "pack_open", customer: fresh.customer_name };
         },
-        [tenantId, orders, packs, barcodes, serialProducts, put, onDeskChanged],
+        [tenantId, orders, packs, barcodes, serialProducts, stickerProducts, put, onDeskChanged],
     );
 
     /** One scanned or typed code. Answers what the paired phone should show. */
@@ -224,32 +263,32 @@ export function usePackingStation({ orders, packs, barcodes, actions, serialProd
             const current = parcelRef.current;
             try {
                 if (current) {
+                    const customer = current.order.customer_name;
                     const hit = classifyProductScan(code, current.lines, current.confirmed, barcodes);
-                    if (hit.kind === "line") return { result: await confirmLine(hit.key, false), customer: current.order.customer_name };
+                    if (hit.kind === "line") return { result: await confirmLine(hit.key, false), customer };
                     if (hit.kind === "repeat") {
                         playScanBeep();
-                        return { result: "pack_line", customer: current.order.customer_name };
+                        return { result: "pack_line", customer };
                     }
+                    if (hit.kind === "wrong") return { result: wrongPiece(code), customer };
+                    const awaitsSticker = current.lines.some((line) => line.sticker && serialsLeft(line, current.serials) > 0);
+                    if (awaitsSticker && typedOnArabicKeys(code)) return { result: refuse({ kind: "arabicKeys" }, "pack_not_sticker"), customer };
+                    // One of the shop's own stickers: it names its product, whichever line waits.
+                    const sticker = stickerCodeOf(code);
+                    const stickerOf = sticker && (await serialActions.stickerProduct(sticker));
+                    if (sticker && stickerOf) return { result: await takeSerial(current.order.id, sticker, stickerOf), customer };
                     // Not a barcode of the shop's and not a label on the desk: the number of the piece in hand.
                     // (A label's code is the long order or receipt number; a short number may be a serial.)
                     const label = findDeskOrder(orders, code);
                     const serial = cleanSerial(code);
-                    if (
-                        hit.kind === "unknown" &&
-                        serial &&
-                        (!label || String(label.sequence_number) === code) &&
-                        serialTarget(current.lines, current.confirmed, current.serials)
-                    ) {
-                        return { result: await takeSerial(current.order.id, serial), customer: current.order.customer_name };
+                    const target = serialTarget(current.lines, current.confirmed, current.serials);
+                    if (serial && target && (!label || String(label.sequence_number) === code)) {
+                        const result = target.sticker ? refuse({ kind: "notSticker" }, "pack_not_sticker") : await takeSerial(current.order.id, serial, null);
+                        return { result, customer };
                     }
                     // A code no order answers to, while a barcode is still awaited, is a product this parcel does not hold.
                     const awaitsBarcode = current.lines.some((line) => line.barcode !== null && !current.confirmed.has(line.key));
-                    if (hit.kind === "wrong" || (awaitsBarcode && !findDeskOrder(orders, code) && !(tenantId && (await orderRepository.findByScanRef(tenantId, code))))) {
-                        put({ ...current, wrongScans: current.wrongScans + 1 });
-                        setNotice({ kind: "wrong", code });
-                        playErrorBuzz();
-                        return { result: "pack_wrong", customer: current.order.customer_name };
-                    }
+                    if (awaitsBarcode && !label && !(tenantId && (await orderRepository.findByScanRef(tenantId, code)))) return { result: wrongPiece(code), customer };
                 }
                 return await openOrder(code);
             } catch (err) {
@@ -258,7 +297,7 @@ export function usePackingStation({ orders, packs, barcodes, actions, serialProd
                 return { result: "not_found" };
             }
         },
-        [barcodes, confirmLine, openOrder, orders, put, takeSerial, tenantId],
+        [barcodes, confirmLine, openOrder, orders, refuse, serialActions, takeSerial, tenantId, wrongPiece],
     );
 
     /** «ما أكدر أغلّفه»: the open parcel is set aside with its reason. */

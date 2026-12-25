@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { soldBy, type UnitLine } from "@scheniders/shared";
+import { isStickerCode, soldBy, stickerCodeFromScan, type UnitLine } from "@scheniders/shared";
 
 /**
  * Serial number per piece (many-item board, idea 20). A product with
@@ -10,6 +10,9 @@ import { soldBy, type UnitLine } from "@scheniders/shared";
 
 /** Longest number the database keeps (an IMEI is 15, most serials are under 20). */
 export const SERIAL_MAX = 64;
+
+/** The most a box takes for one number: a scanned sticker arrives as its link, shop address and all. */
+export const SERIAL_SCAN_MAX = 200;
 
 /** Arabic-Indic and Persian digits as typed on an Arabic keyboard. */
 function asciiDigits(value: string): string {
@@ -24,10 +27,21 @@ export function serialKey(serial: string): string {
     return asciiDigits(serial).replace(/[\s._:/-]/g, "").toUpperCase();
 }
 
-/** A scanned or typed number as it is kept; null when there is nothing in it. */
+/** A scanned or typed number as it is kept (a sticker's link as its code); null when there is nothing in it. */
 export function cleanSerial(raw: string): string | null {
-    const serial = asciiDigits(raw).trim();
+    const serial = stickerCodeFromScan(raw) ?? asciiDigits(raw).trim();
     return serial.length <= SERIAL_MAX && serialKey(serial) !== "" ? serial : null;
+}
+
+/** The code of a Fermi sticker, scanned as its link or typed by hand; null for a number that cannot be one. */
+export function stickerCodeOf(raw: string): string | null {
+    const code = stickerCodeFromScan(raw) ?? serialKey(raw);
+    return isStickerCode(code) ? code : null;
+}
+
+/** A scanner types letters as the computer's keyboard is set: Arabic letters are a Latin code read with the keyboard on Arabic. */
+export function typedOnArabicKeys(raw: string): boolean {
+    return /[\u0621-\u064A]/.test(raw);
 }
 
 export const ORDER_SERIAL_COLUMNS = "order_id, product_id, variant_id, serial, added_at";

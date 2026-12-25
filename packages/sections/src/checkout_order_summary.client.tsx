@@ -27,6 +27,7 @@ import { CenteredSectionHeader, MaterialIcon } from "./helpers/primitives";
 import { ChapterHeading } from "./helpers/chapter-heading";
 import { formatPrice } from "./helpers/format";
 import { useCart, useCartHydrated } from "./helpers/cart-store";
+import { useCheckoutReceipt } from "./helpers/checkout-receipt";
 import { readingRowClass, readingTextClass, readsRtl } from "./helpers/reading";
 import { ReceiptRow, SOFT_RECEIPT } from "./helpers/soft-commerce";
 import { cn } from "./helpers/utils";
@@ -40,6 +41,9 @@ const INK_BORDER =
 const DASHED_DIVIDER =
   "var(--bk-border-thickness, 3px) dashed var(--bk-divider, rgb(26 26 26 / 0.15))";
 
+/** Two boxes of one product, or a wrapped piece beside a plain one, are two lines. */
+const lineId = (item: CartItem): string => `${item.product_id}-${item.variant_id ?? "default"}-${item.line_key ?? ""}`;
+
 export function CheckoutOrderSummaryRender({
   props: stored,
   ctx,
@@ -52,9 +56,12 @@ export function CheckoutOrderSummaryRender({
   const props = withCurrentCheckoutSummaryCopy(stored);
   const locale = ctx.runtime.locale;
   const t = locale !== "en";
-  const items = useCart((s) => s.items);
+  const cartItems = useCart((s) => s.items);
   const cartLoaded = useCartHydrated();
-  const subtotal = useCart((s) => s.getTotal());
+  // What only the order form knows, so both name one total (checkout-receipt).
+  const { placed, agreed, referral: referralAmount, points: pointsAmount, credit: creditAmount } = useCheckoutReceipt();
+  const items = placed ?? cartItems;
+  const subtotal = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
   const governorate = useCart((s) => s.governorate);
   const storedCoupon = useCart((s) => s.coupon);
   // While the offer the shopper's own code opens is on, an older typed code
@@ -72,11 +79,13 @@ export function CheckoutOrderSummaryRender({
   const commerce = (
     ctx.tenant as { store_config_v2?: StoreConfigV2 | null } | undefined
   )?.store_config_v2?.commerce;
-  const delivery = quoteDelivery(
-    commerce,
-    { subtotalIqd: subtotal, itemCount: items.length, offers: offerBasket(ctx.tenant, items) },
-    governorate ? resolveGovernorate(governorate)?.code : null,
-  );
+  const delivery: DeliveryQuote = agreed
+    ? { known: true, fee_iqd: agreed.deliveryFee }
+    : quoteDelivery(
+        commerce,
+        { subtotalIqd: subtotal, itemCount: items.length, offers: offerBasket(ctx.tenant, items) },
+        governorate ? resolveGovernorate(governorate)?.code : null,
+      );
   const discount = computeDiscount(subtotal, couponCode, coupon ? [coupon] : null);
   const couponAmount = discount?.amount_iqd ?? 0;
   const bundleAmount = computeBundleDiscounts(
@@ -92,7 +101,9 @@ export function CheckoutOrderSummaryRender({
     bundleAmount,
   ]).applied;
   const discountAmount = couponApplied + bundleApplied;
-  const total = subtotal - offerAmount - discountAmount + (delivery.known ? delivery.fee_iqd : 0);
+  const total = agreed
+    ? agreed.total
+    : subtotal - offerAmount - discountAmount - referralAmount - pointsAmount - creditAmount + (delivery.known ? delivery.fee_iqd : 0);
   /** The default style's chrome: Arabic in every locale but English. */
   const chrome: LocaleCode = t ? "ar" : "en";
 
@@ -116,6 +127,9 @@ export function CheckoutOrderSummaryRender({
         offerAmount={offerAmount}
         discountAmount={discountAmount}
         discountCode={discount?.code ?? null}
+        referralAmount={referralAmount}
+        pointsAmount={pointsAmount}
+        creditAmount={creditAmount}
         total={total}
       />
     );
@@ -152,7 +166,7 @@ export function CheckoutOrderSummaryRender({
             <ul className="space-y-bk-sm mb-bk-md">
               {items.map((item) => (
                 <li
-                  key={`${item.product_id}-${item.variant_id ?? "default"}`}
+                  key={lineId(item)}
                   className={cn("flex items-center gap-bk-sm", readingRowClass(locale))}
                 >
                   {props.show_thumbnails && (
@@ -210,7 +224,7 @@ export function CheckoutOrderSummaryRender({
                 <bdi>{formatPrice(subtotal, locale)}</bdi>
               </dd>
             </div>
-            <div className={line}>
+            <div className={line} data-receipt-line="delivery">
               <dt className="text-bk-ink-soft">{t ? "التوصيل" : "Delivery"}</dt>
               <dd className="font-display font-black text-bk-ink">
                 {!delivery.known ? (
@@ -240,13 +254,37 @@ export function CheckoutOrderSummaryRender({
               </div>
             )}
             {discountAmount > 0 && (
-              <div className={line}>
+              <div className={line} data-receipt-line="discount">
                 <dt className="text-bk-ink-soft">
                   {t ? "الخصم" : "Discount"}
                   {discount ? ` (${discount.code})` : ""}
                 </dt>
                 <dd className="font-display font-black text-bk-success">
                   <bdi>−{formatPrice(discountAmount, locale)}</bdi>
+                </dd>
+              </div>
+            )}
+            {referralAmount > 0 && (
+              <div className={line} data-receipt-line="referral">
+                <dt className="text-bk-ink-soft">{cs("friendCode", chrome)}</dt>
+                <dd className="font-display font-black text-bk-success">
+                  <bdi>−{formatPrice(referralAmount, locale)}</bdi>
+                </dd>
+              </div>
+            )}
+            {pointsAmount > 0 && (
+              <div className={line} data-receipt-line="points">
+                <dt className="text-bk-ink-soft">{cs("yourPoints", chrome)}</dt>
+                <dd className="font-display font-black text-bk-success">
+                  <bdi>−{formatPrice(pointsAmount, locale)}</bdi>
+                </dd>
+              </div>
+            )}
+            {creditAmount > 0 && (
+              <div className={line} data-sorry-credit>
+                <dt className="text-bk-ink-soft">{cs("credit", chrome)}</dt>
+                <dd className="font-display font-black text-bk-success">
+                  <bdi>−{formatPrice(creditAmount, locale)}</bdi>
                 </dd>
               </div>
             )}
@@ -298,6 +336,9 @@ function SoftOrderSummary({
   offerAmount,
   discountAmount,
   discountCode,
+  referralAmount,
+  pointsAmount,
+  creditAmount,
   total,
 }: {
   locale: LocaleCode;
@@ -312,6 +353,9 @@ function SoftOrderSummary({
   offerAmount: number;
   discountAmount: number;
   discountCode: string | null;
+  referralAmount: number;
+  pointsAmount: number;
+  creditAmount: number;
   total: number;
 }) {
   const rtl = readsRtl(locale);
@@ -327,7 +371,7 @@ function SoftOrderSummary({
           ) : (
             <ul className="divide-y divide-bk-divider">
               {items.map((item) => (
-                <li key={`${item.product_id}-${item.variant_id ?? "default"}`}>
+                <li key={lineId(item)}>
                   <div className={cn("flex items-center gap-3 py-3", rtl && "flex-row-reverse")}>
                     {showThumbnails && (
                       <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-bk-input bg-bk-surface-alt">
@@ -359,6 +403,7 @@ function SoftOrderSummary({
             <ReceiptRow rtl={rtl} label={cs("subtotal", locale)} value={<bdi>{formatPrice(subtotal, locale)}</bdi>} />
             <ReceiptRow
               rtl={rtl}
+              line="delivery"
               label={cs("delivery", locale)}
               value={
                 !delivery.known ? (
@@ -388,10 +433,30 @@ function SoftOrderSummary({
             {discountAmount > 0 && (
               <ReceiptRow
                 rtl={rtl}
+                line="discount"
                 label={cs("discount", locale)}
                 note={discountCode ?? undefined}
                 value={<bdi>−{formatPrice(discountAmount, locale)}</bdi>}
               />
+            )}
+            {referralAmount > 0 && (
+              <ReceiptRow
+                rtl={rtl}
+                line="referral"
+                label={cs("friendCode", locale)}
+                value={<bdi>−{formatPrice(referralAmount, locale)}</bdi>}
+              />
+            )}
+            {pointsAmount > 0 && (
+              <ReceiptRow
+                rtl={rtl}
+                line="points"
+                label={cs("yourPoints", locale)}
+                value={<bdi>−{formatPrice(pointsAmount, locale)}</bdi>}
+              />
+            )}
+            {creditAmount > 0 && (
+              <ReceiptRow rtl={rtl} label={cs("credit", locale)} value={<bdi>−{formatPrice(creditAmount, locale)}</bdi>} />
             )}
           </div>
           <ReceiptRow

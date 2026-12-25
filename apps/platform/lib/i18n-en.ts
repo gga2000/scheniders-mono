@@ -44,6 +44,9 @@ import { en as productClipEn } from "@/lib/i18n-product-clip.en";
 import { en as goalsEn } from "@/lib/i18n-goals.en";
 import { en as productToolsEn } from "@/lib/i18n-product-tools.en";
 import { en as stockTabEn } from "@/lib/i18n-stock-tab.en";
+import { en as creditEn } from "@/lib/i18n-credit.en";
+import { en as pieceCheckEn } from "@/lib/i18n-piece-check.en";
+import { en as priceListEn } from "@/lib/i18n-price-list.en";
 
 export const en: Record<string, string> = {
     ...orderStatusTranslations("en"),
@@ -89,6 +92,9 @@ export const en: Record<string, string> = {
     ...goalsEn,
     ...productToolsEn,
     ...stockTabEn,
+    ...creditEn,
+    ...pieceCheckEn,
+    ...priceListEn,
     // ── Navigation ──
     "nav.dashboard": "Dashboard",
     "nav.orders": "Orders",
@@ -456,18 +462,12 @@ export const en: Record<string, string> = {
 
     // ── Dashboard Widgets ──
     // Stats Grid
-    "dashboard.stats.urgent": "Urgent",
     "dashboard.stats.pendingReview": "Pending Review",
     "dashboard.stats.waitingWhatsApp": "Waiting for WhatsApp message",
-    "dashboard.stats.awaitingContact": "Awaiting contact",
-    "dashboard.stats.ready": "Ready",
     "dashboard.stats.toBePacked": "To Be Packed",
     "dashboard.stats.boxesNeeded": "Boxes needed for packing",
-    "dashboard.stats.readyToPack": "Ready to pack",
-    "dashboard.stats.review": "Review",
     "dashboard.stats.flaggedFake": "Refused on delivery",
     "dashboard.stats.reviewBeforeBlocking": "The customer refused the parcel",
-    "dashboard.stats.needsReview": "Refused at the door",
 
     // Today Strip
     "dashboard.today": "Today",
@@ -655,6 +655,12 @@ export const en: Record<string, string> = {
     "dashboard.overview.epc": "Sales per visitor",
     "dashboard.overview.vsYesterday": "vs. yesterday",
     "dashboard.overview.today": "Today",
+    "dashboard.quiet.nextOrder": "Opens with your next order",
+    "dashboard.quiet.products": "Opens with the first “{status}” order in this period",
+    "dashboard.quiet.stageTimes": "No orders to time in this period yet",
+    "dashboard.quiet.months": "Opens when your first month with orders ends",
+    "dashboard.quiet.month": "No orders this month yet",
+    "dashboard.quiet.rejection": "Opens once a city has {count} orders and a refusal",
     "dashboard.stats.now": "now",
     "dashboard.overview.vsPrev7": "vs the 7 days before",
     "dashboard.overview.vsPrev30": "vs the 30 days before",
@@ -907,7 +913,6 @@ export const en: Record<string, string> = {
     "orders.toast.notUnarchivedDesc": "Not unarchived: {list}",
     "orders.toast.copied": "Copied {label}",
     "orders.toast.copyFailed": "Failed to copy. Try again.",
-    "orders.toast.rowReordered": "Row reordered",
     "orders.toast.updated": "Updated",
     "orders.toast.saveFailed": "Could not save",
     "orders.toast.notFound": "Order not found",
@@ -1264,11 +1269,12 @@ export const en: Record<string, string> = {
     "returnsPage.lookTitle": "Check the parcel",
     "returnsPage.fast": "Fast intake",
     "returnsPage.fastTip": "Each scan goes back on the shelf with Prime's reason at once. Odd parcels, or ones with no reason, stop for a look.",
+    "returnsPage.fastTipNoPrime": "Each scan goes back on the shelf at once with the reason you pick beside this. Odd parcels stop for a look.",
     "returnsPage.fastDone": "#{order} back on the shelf",
     "returnsPage.fastFailed": "#{order}: not taken in. Check it by hand.",
     "returnsPage.undo": "Undo",
     "returnsPage.undone": "#{order}: undone, back where it was",
-    "returnsPage.fallbackReason": "Reason when Prime gave none:",
+    "returnsPage.bulk.noReason": "{count} with no reason from Prime:",
     "returnsPage.ticked": "{count} ticked",
     "returnsPage.bulk.shelf": "All to shelf",
     "returnsPage.bulk.openBox": "All open box",
@@ -1287,6 +1293,7 @@ export const en: Record<string, string> = {
     "orders.card.attn.whatsapp_wallet_empty": "WhatsApp balance empty",
     "orders.card.attn.whatsapp_invalid_number": "Invalid number",
     "orders.card.attn.whatsapp_rate_limited": "Send limit hit",
+    "orders.card.attn.whatsapp_confirmation_not_queued": "Not sent: it never got in line",
     "orders.card.attn.whatsapp_network_error": "Not sent: connection dropped",
     "orders.card.attn.whatsapp_config_error": "Not sent: check the WhatsApp setup",
     "orders.card.attn.deliveryReview": "Delivery review",
@@ -1302,6 +1309,10 @@ export const en: Record<string, string> = {
     "orders.card.waN.zero": "WhatsApp - no message sent yet",
     "orders.card.waN.one": "WhatsApp - 1 message sent",
     "orders.card.undoStatus": "Undo status change",
+    "orders.card.undoStatusNone": "There is no earlier status to go back to",
+    "orders.card.undoStatusNoneDesc": "Pick the status from the menu.",
+    "orders.card.undoStatusFailed": "Could not undo the status change",
+    "orders.card.undoStatusFailedDesc": "Try again.",
     "orders.card.markComplete": "Mark as complete",
     // The order card's next-step button shows its word when the dock has room (Minors #3 round 2).
     "orders.card.next.contacted": "Called",
@@ -1386,8 +1397,6 @@ export const en: Record<string, string> = {
     "orders.ui.clone": "Duplicate order",
     "orders.ui.share": "Share",
     "orders.ui.selectedCount": "{count} selected",
-    "orders.ui.reject": "Reject",
-    "orders.ui.hideQuickActions": "Hide quick actions",
     "orders.ui.searchFailedOffline": "Search could not run. Check your connection and try again.",
     "orders.ui.searchFailedServer": "Search failed on our side. Try again.",
     "orders.ui.searchingFor": "Searching all orders for “{query}”…",
@@ -2005,8 +2014,7 @@ export const en: Record<string, string> = {
     "orders.showingOf": "Showing {shown} of {total} orders",
     "orders.total": "Total:",
     "orders.bulk.confirm": "Confirm",
-    "orders.bulk.deliver": "Deliver",
-    "orders.bulk.reject": "Reject",
+    "orders.bulk.changeStatus": "Change status",
     "orders.bulk.archive": "Archive",
     "orders.bulk.delete": "Delete",
     "orders.bulk.sendTemplate": "Send WhatsApp message",
@@ -2283,8 +2291,12 @@ export const en: Record<string, string> = {
     "intake.toast.bulkDone.one": "1 order back on the shelf",
     "intake.toast.bulkFailed": "{numbers}: not taken in. Open them one by one.",
     "intake.toast.bulkNoReason": "{numbers}: no reason from Prime. Pick a default reason or check them one by one.",
+    "returnsPage.bulkNoReason": "{numbers}: no reason from Prime. Pick one first.",
     "intake.toast.afterSaleSkipped": "{numbers}: a refund or replacement, so it was left alone. Take its piece in from «After sale».",
     "intake.afterSale.scanHint": "This is a refund or replacement order. Take its piece in here, the order itself stays as it is.",
+    "intake.afterSale.shared": "This number is on more than one open order. This is #{id}: skip it if it is not the one that came.",
+    "intake.afterSale.oldPiece": "The old piece came back",
+    "intake.afterSale.refused": "The whole parcel came back, refused",
     "intake.afterSale.noneWaiting": "No piece is waiting on this order. Nothing to take in.",
     "intake.toast.blacklistFailed": "Couldn't block this customer. Nothing changed. Try again.",
     "intake.customerLosses": "This customer returned {count} item(s) damaged or never sent them back on past swaps or refunds.",
@@ -2359,6 +2371,7 @@ export const en: Record<string, string> = {
     "orders.editConflict.title": "This order changed while you were editing",
     "orders.editConflict.by": "{name} changed the same thing you changed. Nothing is saved yet.",
     "orders.editConflict.unknown": "Someone changed the same thing you changed. Nothing is saved yet.",
+    "orders.editConflict.left": "The order became “{status}” while you were editing, and your change is about the parcel itself. Nothing is saved yet.",
     "orders.editConflict.now": "Now",
     "orders.editConflict.yours": "Yours",
     "orders.editConflict.otherField": "Another detail",
@@ -6914,6 +6927,8 @@ export const en: Record<string, string> = {
     "notifications.markRead": "Mark as read",
     "notifications.mentions": "Mentions",
     "notifications.footer": "Showing the last 90 days of activity",
+    "notifications.lead": "Started an order, did not finish",
+    "notifications.msgLead": "A customer left an unfinished order {ref}",
     "notifications.msgCreated": "New order {ref} created",
     "notifications.msgStatusChanged": "Order {ref} status changed",
     "notifications.statusHour": "{count} orders changed status",

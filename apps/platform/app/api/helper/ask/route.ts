@@ -59,7 +59,7 @@ async function handlePOST(request: NextRequest): Promise<Response> {
             await closeQuestion(taken.id, result).catch((err: unknown) => Sentry.captureException(err));
             costWritten();
             const givenBack = result.outcome === "failed" && result.costMicroUsd === 0;
-            emit({ type: "done", used: givenBack ? taken.used - 1 : taken.used, limit: taken.limit });
+            emit({ type: "done", used: givenBack ? taken.used - 1 : taken.used, limit: taken.limit, nothing: result.nothing });
             if (!signal.aborted) controller.close();
         },
         cancel() {

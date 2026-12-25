@@ -132,7 +132,7 @@ function BookingInfoRender({ props, ctx }: { props: Props; ctx: SectionRenderCon
       )}
       {props.show_hours && (
         <div data-booking-hours className="mx-[18px] mt-[30px] px-[18px] pb-3 pt-[18px]" style={{ borderRadius: 28, background: "var(--bk-accent, #f3ece2)", color: "var(--bk-on-accent, #142624)" }}>
-          <h3 data-i18n-field className={cn("mb-1.5 font-bk-display text-[19px] font-semibold leading-snug", rtl ? "text-right" : "text-left")}>
+          <h3 data-i18n-field="hours_heading_i18n" className={cn("mb-1.5 font-bk-display text-[19px] font-semibold leading-snug", rtl ? "text-right" : "text-left")}>
             {hoursHeading}
           </h3>
           {hoursRows(settings).map((row, i) => (
