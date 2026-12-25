@@ -10,7 +10,9 @@ import { useQueryClient } from "@tanstack/react-query";
 import { refreshAfterPriceChange, refreshProductRows } from "@/hooks/use-products-query";
 import { SERIAL_PRODUCTS_KEY } from "@/hooks/use-order-serials";
 import { guideShopKey } from "@/components/merchant-guide/use-merchant-guide-data";
+import { photoEditKeys } from "@/hooks/use-photo-edits";
 import { toast } from "@/hooks/use-toast";
+import { makePhotosPath } from "@/lib/product-photos/links";
 import type { Product, VariantOptionType, OptionValueMetadata, CostBreakdown } from "@/types/product";
 import { cleanOccasions, isCanonicalSlug, parsePartValues, parseProductClip, slugify, productSoldBy, type PartValues, type ProductClip, type SellUnit } from "@scheniders/shared";
 import { useProductsCrud } from "@/hooks/use-products-crud";
@@ -1187,7 +1189,16 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
                     return true;
                 }
                 // When something beside it failed, its own toast already says the product was added.
-                if (heldSent) toast.success(t("products.created"));
+                if (heldSent) {
+                    const addedId = newProduct?.id;
+                    const offered = queryClient.getQueryData<{ offer: { on: boolean } }>(photoEditKeys.offer(tenantId))?.offer.on === true;
+                    // Its photo is fresh in mind: one tap makes it professional.
+                    if (addedId && offered && formData.image_url && !formData.is_supply) {
+                        toast.success(t("products.created"), { duration: 12_000, action: { label: t("photos.pro.make"), onClick: () => router.push(makePhotosPath(addedId)) } });
+                    } else {
+                        toast.success(t("products.created"));
+                    }
+                }
                 if (newProduct) {
                     // The edit page finds the product in the list: put the row there first.
                     await refreshProductRows(queryClient, tenantId, [newProduct.id]);

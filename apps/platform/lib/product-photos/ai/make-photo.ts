@@ -6,7 +6,7 @@ import { finishPhoto, finishScene } from "./finish";
 import { isOnPlain, lookPrompt, sampleImage } from "./look-prompt";
 import { hasColorSample, photoPrompt } from "./prompt";
 import { askForPhoto, PhotoRefusedError, type PhotoAi, type Picture } from "./provider";
-import { finishTry } from "./records";
+import { finishTry, tellPhotosReady } from "./records";
 import { reportStep, stepWorked } from "./report";
 
 export interface PhotoJob extends AiPhoto {
@@ -44,6 +44,13 @@ export async function makePhoto(ai: PhotoAi, job: PhotoJob): Promise<void> {
         await writeDown(job.id, url, refused ? "refused" : "error");
         if (refused) console.warn(`[product-photos] ${error.message}`);
         else await reportStep("make", error, { id: job.id, tenantId: job.tenantId });
+    }
+    // After a failure too: it may be the last one that the others waited for.
+    try {
+        await tellPhotosReady(job.id);
+        stepWorked("tell");
+    } catch (error) {
+        await reportStep("tell", error, { id: job.id });
     }
 }
 

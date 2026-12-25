@@ -1,20 +1,23 @@
 "use client";
 
 import { ArrowLeft, ArrowRight, Images, ScanBarcode } from "lucide-react";
-import { useRef, type ReactNode } from "react";
+import { useMemo, useRef, type ReactNode } from "react";
 import { QuietLink } from "@/components/layout/quiet-link";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
-import type { PhotoEdits } from "@/hooks/use-photo-edits";
+import { usePhotosInUse, type PhotoEdits } from "@/hooks/use-photo-edits";
+import { useProductSalesQuery } from "@/hooks/use-product-sales-query";
+import { nextSteps, toChoose, type ToChoose } from "@/lib/product-photos/next-steps";
 import type { PhotoQueue, WaitingPhoto } from "@/lib/product-photos/queue";
 import type { ShelfProduct } from "@/lib/product-photos/shelf";
 import { cn } from "@/lib/utils";
 import { DISPLAY } from "./display-font";
+import { ExampleCard } from "./example-card";
+import { NextList } from "./next-list";
 import { PackCard } from "./pack-card";
 import { PhoneInvite } from "./phone-invite";
 import { PhotoDrop } from "./photo-drop";
-import { ProCard } from "./pro-card";
 import { ProStayed } from "./pro-stayed";
-import { SetCard } from "./set-card";
+import { ReadyCard } from "./ready-card";
 import { SetFooter } from "./set-footer";
 import { ShelfList } from "./shelf-list";
 import { WaitingLine } from "./waiting-line";
@@ -33,14 +36,19 @@ interface PhotosHomeProps {
     computer: boolean;
     /** Photos are being dragged over the page. */
     over: boolean;
-    onPro: () => void;
-    onCompare: () => void;
-    /** Photo sets: a product's own when it is given, else the choice of one. */
-    onSet: (productId?: string) => void;
+    /** Whether they are offered is not known yet. */
+    editsLoading: boolean;
+    /** Make many at one go. */
+    onMany: () => void;
+    onMake: (product: ShelfProduct) => void;
+    /** A product's new photos, finished or not. */
+    onOpen: (product: ShelfProduct) => void;
+    /** Choose from everything that is finished, this one first. */
+    onChoose: (first: ToChoose) => void;
 }
 
 /** What is left to shoot, and the two ways to do it: walk the shelf, or use photos already on the device. */
-export function PhotosHome({ products, queue, waiting, edits, onWalk, onShoot, onFiles, computer, over, onPro, onCompare, onSet }: PhotosHomeProps) {
+export function PhotosHome({ products, queue, waiting, edits, onWalk, onShoot, onFiles, computer, over, editsLoading, onMany, onMake, onOpen, onChoose }: PhotosHomeProps) {
     const { t } = useLanguage();
     const picker = useRef<HTMLInputElement>(null);
     const pickFor = useRef<string | undefined>(undefined);
@@ -48,6 +56,14 @@ export function PhotosHome({ products, queue, waiting, edits, onWalk, onShoot, o
     const done = products.length - left;
     const onTheirWay = waiting.filter((photo) => !photo.pro?.landed);
     const asking = waiting.filter((photo) => photo.pro?.landed && !photo.pro.refused).length;
+
+    const { photos: inUse, loading: inUseLoading } = usePhotosInUse(edits !== null);
+    const { sales, loaded: salesLoaded, unavailable: noSales } = useProductSalesQuery(edits !== null);
+    /** Nothing jumps under his finger: the list waits for all that it is ordered by. */
+    const ordering = editsLoading || (edits !== null && (inUseLoading || !(salesLoaded || noSales)));
+    const rows = useMemo(() => (edits ? nextSteps(products, edits, inUse, (id) => sales.get(id)?.timesSold ?? 0) : []), [products, edits, inUse, sales]);
+    const line = useMemo(() => (edits ? toChoose(edits) : []), [edits]);
+    const making = asking + (edits ? edits.groups.filter((group) => group.working).length + edits.sets.reduce((sum, set) => sum + set.working, 0) : 0);
 
     const canMake = products.some((product) => product.imageUrl);
 
@@ -79,12 +95,20 @@ export function PhotosHome({ products, queue, waiting, edits, onWalk, onShoot, o
             <ProStayed queue={queue} waiting={waiting} />
         </>
     );
+    const ready = <ReadyCard line={line} working={making} onChoose={() => onChoose(line[0])} />;
     const professional = edits && canMake && (
         <>
-            <ProCard edits={edits} asking={asking} onPick={onPro} onCompare={onCompare} />
-            <SetCard sets={edits.sets} onOpen={onSet} />
+            <ExampleCard offer={edits.offer} onMany={onMany} />
             <PackCard edits={edits} />
         </>
+    );
+    const addTo = computer ? ({ id }: ShelfProduct) => choose(id) : onShoot;
+    const list = ordering ? (
+        <div aria-hidden className="h-96 animate-pulse rounded-3xl bg-foreground/8" />
+    ) : edits ? (
+        <NextList rows={rows} files={computer} onPhotos={addTo} onOpen={onOpen} onMake={onMake} />
+    ) : (
+        <ShelfList files={computer} products={products} onPick={addTo} />
     );
     const input = (
         <input
@@ -113,13 +137,14 @@ export function PhotosHome({ products, queue, waiting, edits, onWalk, onShoot, o
     if (computer) {
         return (
             <HomeFrame wide>
+                {ready}
                 <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_400px]">
                     <PhotoDrop over={over} onChoose={() => choose()} />
-                    <PhoneInvite onCamera={onWalk} />
+                    <PhoneInvite quiet={line.length > 0} onCamera={onWalk} />
                 </div>
                 {sending}
                 <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_400px]">
-                    <ShelfList files products={products} onPick={({ id }) => choose(id)} />
+                    {list}
                     <div className="space-y-5 max-lg:order-first">
                         {progress}
                         {professional}
@@ -131,10 +156,11 @@ export function PhotosHome({ products, queue, waiting, edits, onWalk, onShoot, o
     }
     return (
         <HomeFrame>
+            {ready}
             {progress}
             {sending}
+            {list}
             {professional}
-            <ShelfList products={products} onPick={onShoot} />
             <SetFooter>
                 <div className="flex gap-2">
                     <button type="button" onClick={onWalk} className="flex h-14 min-w-0 flex-1 items-center justify-center gap-2 rounded-2xl bg-foreground px-3 text-base font-bold text-background active:scale-[0.99]">

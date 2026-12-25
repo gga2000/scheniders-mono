@@ -13023,6 +13023,7 @@ export type Database = {
           total_actions: number
         }[]
       }
+      tell_photos_ready: { Args: { p_id: string }; Returns: boolean }
       tenant_block_active: {
         Args: { p_block: string; p_tenant_id: string }
         Returns: boolean

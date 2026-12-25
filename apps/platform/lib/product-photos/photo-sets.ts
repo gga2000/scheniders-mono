@@ -127,6 +127,23 @@ export function priceOf(photos: readonly Priced[], prices: Prices, before: Pick<
     return price;
 }
 
+/** Photos decided together, with what their sitting was worth before. */
+export interface Batch {
+    photos: readonly Priced[];
+    before?: Pick<PhotoSet, "worth" | "used">;
+}
+
+/** What several sittings take when they are used one after the other: each leaves fewer free ones and less of a pack to the next. */
+export function priceOfAll(batches: readonly Batch[], prices: Prices): SetPrice {
+    return batches.reduce<SetPrice>(
+        (sum, { photos, before }) => {
+            const price = priceOf(photos, { ...prices, freeLeft: prices.freeLeft - sum.free, packLeft: prices.packLeft - sum.pack }, before);
+            return { free: sum.free + price.free, pack: sum.pack + price.pack, iqd: sum.iqd + price.iqd };
+        },
+        { free: 0, pack: 0, iqd: 0 },
+    );
+}
+
 /** The list as the server has it once a sitting was decided: `used` are on the product, the rest of it is gone, and what still runs is left alone. */
 export function afterSetDecision(tries: readonly PhotoTry[], setId: string, used: readonly string[], decidedAt: string): PhotoTry[] {
     return tries.map((row): PhotoTry => {

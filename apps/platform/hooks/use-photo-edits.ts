@@ -62,6 +62,13 @@ export interface PhotoEdits {
     restore: (one: PhotoTry) => Promise<void>;
 }
 
+/** Whether professional photos are offered to this shop, for the pages that only lead to them. */
+export function usePhotosOffered(enabled: boolean): boolean {
+    const { tenantId, clientReady } = useAuth();
+    const { data } = useQuery({ queryKey: photoEditKeys.offer(tenantId), enabled: enabled && clientReady && tenantId !== null, queryFn: loadPhotoEditOffer, staleTime: 5 * 60_000 });
+    return data?.offer.on ?? false;
+}
+
 /**
  * Professional photos (lib/product-photos/edits): what the shop may make, what
  * is being made and what waits for a choice. `edits` is null where the tool is
@@ -280,11 +287,11 @@ const inUseRow = photoTry.extend({
 });
 
 /** The professional photos on the shop's products now, the latest first. One taken off its product by hand is left out. */
-export function usePhotosInUse(): { photos: readonly PhotoTry[]; loading: boolean } {
+export function usePhotosInUse(enabled = true): { photos: readonly PhotoTry[]; loading: boolean } {
     const { tenantId, clientReady } = useAuth();
     const query = useQuery({
         queryKey: photoEditKeys.inUse(tenantId),
-        enabled: clientReady && tenantId !== null,
+        enabled: enabled && clientReady && tenantId !== null,
         queryFn: async () => {
             const rows = await fetchAllPages((from, to) =>
                 supabase

@@ -4,41 +4,43 @@ import { ArrowLeft, ArrowRight } from "lucide-react";
 import { useState } from "react";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import type { PhotoEdits } from "@/hooks/use-photo-edits";
-import { useComputer } from "@/hooks/use-phone-screen";
+import { toast } from "@/hooks/use-toast";
+import type { PhotoSet } from "@/lib/product-photos/photo-sets";
 import type { ShelfProduct } from "@/lib/product-photos/shelf";
 import { CompareEnd } from "./compare-end";
 import { SetOpen } from "./set-open";
-import { SetStart } from "./set-start";
-import { ShelfList } from "./shelf-list";
 
 interface PhotoSetPageProps {
-    products: readonly ShelfProduct[];
-    /** Null until one is chosen. It has a photo. */
-    product: ShelfProduct | null;
+    product: ShelfProduct;
+    /** Null once it is decided. */
+    set: PhotoSet | null;
     edits: PhotoEdits;
-    /** New photos not decided yet: they may take the free places first. */
-    open: number;
-    onPick: (productId: string) => void;
-    onChoose: () => void;
-    onShoot: () => void;
+    /** The new photos put on their products since the choosing began, single ones too. */
+    used: readonly string[];
+    onUsed: (urls: readonly string[]) => void;
+    /** Goes on to the next photos that wait for a choice. Null when these are the last. */
+    onNext: (() => void) | null;
+    /** Make more photos. */
+    onMore: () => void;
     onBack: () => void;
 }
 
-/** Several photos of one product out of one shot: choose it, have a set made, use the ones that came out well (Ali's pick C, 25 Dec 2026). */
-export function PhotoSetPage({ products, product, edits, open, onPick, onChoose, onShoot, onBack }: PhotoSetPageProps) {
+/** Several photos of one product out of one shot: use the ones that came out well (Ali's pick C, 25 Dec 2026), then on to the next product. */
+export function PhotoSetPage({ product, set, edits, used, onUsed, onNext, onMore, onBack }: PhotoSetPageProps) {
     const { t, language } = useLanguage();
     const dir = useTextDir();
-    const computer = useComputer();
-    /** What came of it: the photos put on the product, or none. */
-    const [used, setUsed] = useState<readonly string[] | null>(null);
+    const [ended, setEnded] = useState(false);
     const Back = language === "ar" ? ArrowRight : ArrowLeft;
-    const shot = products.filter(({ imageUrl }) => imageUrl);
-    const set = edits.sets.find(({ productId }) => productId === product?.id);
 
-    if (used) {
+    const goOn = () => {
+        if (onNext) onNext();
+        else setEnded(true);
+    };
+
+    if (ended || !set) {
         return (
             <div dir={dir} className="fixed inset-0 z-[60] flex flex-col">
-                <CompareEnd used={used} decided words={{ used: "photos.set.end", more: "photos.set.another" }} onMore={onChoose} onClose={onBack} />
+                <CompareEnd used={used} decided={ended} onMore={onMore} onClose={onBack} />
             </div>
         );
     }
@@ -48,20 +50,27 @@ export function PhotoSetPage({ products, product, edits, open, onPick, onChoose,
                 <button type="button" onClick={onBack} aria-label={t("photos.back")} className="-ms-2 grid h-12 w-12 shrink-0 place-items-center rounded-full text-foreground active:bg-foreground/5">
                     <Back className="h-6 w-6" aria-hidden />
                 </button>
-                <div className="min-w-0">
-                    <h1 className="text-2xl font-bold leading-tight text-foreground">{t(product ? "photos.set.title" : "photos.set.which")}</h1>
-                    {product && <p className="truncate text-sm text-[var(--foreground-muted)]">{product.name}</p>}
+                <div className="min-w-0 flex-1">
+                    <h1 className="text-2xl font-bold leading-tight text-foreground">{t("photos.set.title")}</h1>
+                    <p className="truncate text-sm text-[var(--foreground-muted)]">{product.name}</p>
                 </div>
+                {onNext && (
+                    <button type="button" onClick={onNext} className="h-12 shrink-0 rounded-full bg-foreground/8 px-4 text-base font-bold text-foreground">
+                        {t("photos.compare.later")}
+                    </button>
+                )}
             </header>
-            {product?.imageUrl && set && <SetOpen key={set.id} set={set} edits={edits} onUsed={setUsed} onDropped={() => setUsed([])} />}
-            {product?.imageUrl && !set && <SetStart productId={product.id} photo={product.imageUrl} edits={edits} open={open} />}
-            {!product && shot.length > 0 && <ShelfList products={shot} chosen={null} onPick={({ id }) => onPick(id)} />}
-            {!product && shot.length === 0 && (
-                <div className="space-y-4 rounded-3xl bg-[var(--card-bg)] p-6 text-center">
-                    <p className="text-base leading-relaxed text-foreground">{t("photos.set.noProducts")}</p>
-                    <button type="button" onClick={onShoot} className="h-12 rounded-2xl bg-foreground px-6 text-base font-bold text-background">{t(computer ? "photos.add.more" : "photos.startWalk")}</button>
-                </div>
-            )}
+            <SetOpen
+                key={set.id}
+                set={set}
+                edits={edits}
+                onUsed={(urls) => {
+                    onUsed(urls);
+                    if (onNext) toast.success(t("photos.compare.used"), product.name);
+                    goOn();
+                }}
+                onDropped={goOn}
+            />
         </div>
     );
 }

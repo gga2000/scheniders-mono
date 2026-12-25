@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { GIVE_UP_MS, type PhotoTry } from "./edit-groups";
 import type { PhotoLook } from "./looks";
-import { afterSetDecision, cleanOf, groupSets, priceOf } from "./photo-sets";
+import { afterSetDecision, cleanOf, groupSets, priceOf, priceOfAll } from "./photo-sets";
 
 const NOW = Date.parse("2026-12-25T09:00:00Z");
 const ago = (minutes: number) => new Date(NOW - minutes * 60_000).toISOString();
@@ -69,6 +69,13 @@ describe("what the ticked photos take", () => {
 
     it("is nothing for our own shop", () => {
         expect(priceOf(four, { ...prices, freeLeft: 5, feeIqd: 0, lookFeeIqd: 0, setFeeIqd: 0 })).toEqual(wallet(0));
+    });
+
+    it("adds up over several sittings: the first takes the free places, the next what is left", () => {
+        const one = [{ look: "clean", inSet: false }] as const;
+        expect(priceOfAll([{ photos: one }, { photos: four }], { ...prices, freeLeft: 2 })).toEqual({ free: 2, pack: 0, iqd: 250 });
+        expect(priceOfAll([{ photos: four, before: { worth: 250, used: ["auto"] } }], prices)).toEqual(wallet(500));
+        expect(priceOfAll([], prices)).toEqual(wallet(0));
     });
 });
 

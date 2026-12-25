@@ -77,6 +77,12 @@ export async function finishTry(id: string, outcome: { photo: string } | { failu
     })).ok;
 }
 
+/** Lets the person who asked for this photo know, once nothing they asked for is still being made. */
+export async function tellPhotosReady(id: string): Promise<void> {
+    const { error } = await createTypedSupabaseServiceClient().rpc("tell_photos_ready", { p_id: id });
+    if (error) throw new Error(`product photo edits: ${error.message}`);
+}
+
 export type Decision =
     /** `answer` is for the phone, `drop` the files nobody needs any more. */
     | { ok: true; answer: { feeIqd: number; freeLeft: number; packLeft: number } | Record<string, never>; drop: string[] }

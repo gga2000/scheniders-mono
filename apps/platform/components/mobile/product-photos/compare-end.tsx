@@ -10,18 +10,16 @@ import { DISPLAY } from "./display-font";
 const PEEK = 6;
 
 interface CompareEndProps {
-    /** The new photos put on their products just now. */
+    /** The new photos put on their products just now, single ones and those of sets. */
     used: readonly string[];
     /** There was something to choose from. */
     decided: boolean;
-    /** Said under the number, and on the way to more, where they are not single clean photos. */
-    words?: { used: "photos.set.end"; more: "photos.set.another" };
     onMore: () => void;
     onClose: () => void;
 }
 
 /** Nothing is left to choose: what came of it, and the two ways on. */
-export function CompareEnd({ used, decided, words, onMore, onClose }: CompareEndProps) {
+export function CompareEnd({ used, decided, onMore, onClose }: CompareEndProps) {
     const { t } = useLanguage();
     return (
         <div data-testid="compare-end" className="flex min-h-0 flex-1 flex-col overflow-y-auto bg-[#d91f36] px-5 pb-[max(20px,env(safe-area-inset-bottom))] pt-[max(28px,env(safe-area-inset-top))] text-white">
@@ -30,7 +28,7 @@ export function CompareEnd({ used, decided, words, onMore, onClose }: CompareEnd
                     <>
                         <p>
                             <span className={cn(DISPLAY, "block animate-pop-in text-[120px] leading-[0.95] tabular-nums")}>{used.length}</span>
-                            <span className={cn(DISPLAY, "block text-3xl leading-tight")}>{t(words?.used ?? "photos.compare.endUsed", { count: used.length })}</span>
+                            <span className={cn(DISPLAY, "block text-3xl leading-tight")}>{t("photos.compare.endUsed", { count: used.length })}</span>
                         </p>
                         <div className="flex flex-wrap justify-center gap-2.5">
                             {used.slice(-PEEK).map((url) => (
@@ -51,7 +49,7 @@ export function CompareEnd({ used, decided, words, onMore, onClose }: CompareEnd
                 )}
             </div>
             <div className="mx-auto w-full max-w-xl space-y-2.5">
-                <button type="button" onClick={onMore} className="h-14 w-full rounded-2xl bg-[#ffd29a] text-lg font-bold text-[#1d1715]">{t(words?.more ?? "photos.compare.more")}</button>
+                <button type="button" onClick={onMore} className="h-14 w-full rounded-2xl bg-[#ffd29a] text-lg font-bold text-[#1d1715]">{t("photos.compare.more")}</button>
                 <button type="button" onClick={onClose} className="h-14 w-full rounded-2xl text-base font-bold text-white active:bg-white/10">{t("photos.compare.home")}</button>
             </div>
         </div>

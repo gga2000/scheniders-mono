@@ -1123,4 +1123,55 @@ BEGIN
     PERFORM pg_temp.check((v_said[1] ->> 'run')::boolean AND v_said[2] = pg_temp.no('busy'), 'race: the day''s last run goes to one shop');
 END $$;
 
+-- Told once when everything asked for has ended ---------------------------------
+DO $$
+DECLARE
+    v_a constant uuid := pg_temp.shop();
+    v_p constant uuid := pg_temp.product(v_a, 't-main', ARRAY['t-side']);
+    v_p2 constant uuid := pg_temp.product(v_a, 't-two');
+    v_me constant uuid := gen_random_uuid();
+    v_colleague constant uuid := gen_random_uuid();
+    v_one constant uuid := gen_random_uuid();
+    v_two constant uuid := gen_random_uuid();
+    v_three constant uuid := gen_random_uuid();
+    v_line public.notifications;
+    v_said boolean[];
+BEGIN
+    DELETE FROM public.product_photo_edits WHERE true;
+    INSERT INTO auth.users VALUES (v_me), (v_colleague);
+    UPDATE public.products SET name = 'Envoy' WHERE id = v_p;
+    INSERT INTO public.product_photo_edits (id, tenant_id, product_id, source_url, replaces_url, background, created_by) VALUES
+        (v_one, v_a, v_p, 't-main', 't-main', 'studio', v_me), (v_two, v_a, v_p, 't-side', 't-side', 'studio', v_me);
+    -- A colleague's own photo is not waited for.
+    INSERT INTO public.product_photo_edits (id, tenant_id, product_id, source_url, replaces_url, background, created_by) VALUES (gen_random_uuid(), v_a, v_p2, 't-two', 't-two', 'studio', v_colleague);
+
+    SET LOCAL ROLE service_role;
+    PERFORM public.finish_photo_edit(v_one, 'ai-one', NULL);
+    v_said[1] := public.tell_photos_ready(v_one);
+    PERFORM public.finish_photo_edit(v_two, NULL, 'error');
+    v_said[2] := public.tell_photos_ready(v_two);
+    v_said[3] := public.tell_photos_ready(v_one);
+    RESET ROLE;
+    PERFORM pg_temp.check(NOT v_said[1], 'told: not while another is being made');
+    PERFORM pg_temp.check(v_said[2], 'told: when the last one ends, a failed one too');
+    PERFORM pg_temp.check(NOT v_said[3], 'told: once');
+    SELECT * INTO STRICT v_line FROM public.notifications WHERE tenant_id = v_a;
+    PERFORM pg_temp.check(v_line.recipient_id = v_me AND v_line.audience = 'user' AND v_line.entity_id = v_p AND v_line.entity_label = 'Envoy'
+        AND v_line.payload = '{"photos": 1, "products": 1}', 'told: the one who asked, with the name of the product');
+
+    INSERT INTO public.product_photo_edits (id, tenant_id, product_id, source_url, replaces_url, background, created_by, status, failure) VALUES
+        (v_three, v_a, v_p, 't-main', 't-main', 'studio', v_me, 'failed', 'error');
+    PERFORM pg_temp.check(NOT public.tell_photos_ready(v_three), 'told: nothing new came in, nothing is said');
+    UPDATE public.product_photo_edits SET status = 'ready', result_url = 'ai-three', failure = NULL, finished_at = clock_timestamp() WHERE id = v_three;
+    INSERT INTO public.product_photo_edits (id, tenant_id, product_id, source_url, replaces_url, background, created_by, status, result_url, finished_at)
+        VALUES (gen_random_uuid(), v_a, v_p2, 't-two', 't-two', 'studio', v_me, 'ready', 'ai-four', clock_timestamp());
+    PERFORM pg_temp.check(public.tell_photos_ready(v_three), 'told: again for the next ones');
+    SELECT * INTO STRICT v_line FROM public.notifications WHERE tenant_id = v_a ORDER BY created_at DESC LIMIT 1;
+    PERFORM pg_temp.check(v_line.entity_id IS NULL AND v_line.entity_label IS NULL AND v_line.payload = '{"photos": 2, "products": 2}', 'told: several products by their number');
+    PERFORM pg_temp.check((SELECT count(*) FROM public.notifications WHERE tenant_id = v_a) = 2, 'told: two lines in all');
+    PERFORM set_config('test.role', 'authenticated', true);
+    PERFORM pg_temp.check(pg_temp.error_of(format('SELECT public.tell_photos_ready(%L)', v_one)) IS NOT NULL, 'told: only by the server');
+    PERFORM set_config('test.role', '', true);
+END $$;
+
 SELECT 'PHOTO EDITS PASSED' AS status;

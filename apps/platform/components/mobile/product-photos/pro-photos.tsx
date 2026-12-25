@@ -32,13 +32,15 @@ interface ProPhotosProps {
     /** New photos not decided yet: they may take the free places first. */
     open: number;
     onBack: () => void;
-    /** Some are being made now, or the new one of this product was tapped. */
-    onCompare: (productId?: string) => void;
+    /** The new one of this product was tapped. */
+    onCompare: (productId: string) => void;
+    /** Some are being made now: he is told when they are ready. */
+    onStarted: () => void;
     onShoot: () => void;
 }
 
 /** The photos the shop already has, made professional on one background: pick one or many. */
-export function ProPhotos({ products, edits, open, onBack, onCompare, onShoot }: ProPhotosProps) {
+export function ProPhotos({ products, edits, open, onBack, onCompare, onStarted, onShoot }: ProPhotosProps) {
     const { t, language } = useLanguage();
     const dir = useTextDir();
     const computer = useComputer();
@@ -81,7 +83,10 @@ export function ProPhotos({ products, edits, open, onBack, onCompare, onShoot }:
         try {
             const refusals = await start(picked.map(({ product, photo }) => ({ productId: product.id, photo })), background);
             if (refusals.length > 0) toast.error(t("photos.pro.stayed", { count: refusals.length }), t(`photos.pro.refused.${refusals[0]}`));
-            if (refusals.length < picked.length) onCompare();
+            if (refusals.length < picked.length) {
+                toast.success(t("photos.make.started"), t("photos.make.startedHow"));
+                onStarted();
+            }
         } catch (error) {
             console.error("[product-photos] photos not started", error);
             toast.error(t("photos.pro.notStarted"));

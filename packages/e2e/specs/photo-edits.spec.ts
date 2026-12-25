@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { BACKEND_URL, db, rows } from "../src/backend";
 import { cameraLookingAt } from "../src/fake-camera";
 import { addProduct, openShop, type Product, type Shop } from "../src/shop";
@@ -34,6 +34,16 @@ async function openPhotos(page: Page): Promise<void> {
     await page.getByRole("button", { name: "افتح التطبيق" }).click();
 }
 
+/** The product's row on the photo page, by what it says to do next. */
+const nextRow = (page: Page, name: string, step: string): Locator => page.locator(`[data-testid="next-row"][data-step="${step}"]`).filter({ hasText: name });
+
+/** Four photos of a product, asked for from its own row. */
+async function startSet(page: Page, name: string): Promise<void> {
+    await nextRow(page, name, "make").getByRole("button", { name }).first().click();
+    await page.getByRole("radio", { name: "طقم 4 صور" }).click();
+    await page.getByRole("button", { name: "سوّي الطقم" }).click();
+}
+
 test("new photos of two products are compared: one is used and taken back, one is not wanted", async ({ people }) => {
     const shop = await openShop();
     const oud = await photographed(shop, "عطر العود");
@@ -41,16 +51,21 @@ test("new photos of two products are compared: one is used and taken back, one i
     const page = await people.merchantOnPhone(shop.owner);
     await openPhotos(page);
 
-    await page.getByTestId("pro-card").click();
+    await page.getByRole("button", { name: "سوّي هواية سوا" }).click();
+    await expect(page.getByTestId("next-row")).toHaveCount(0);
     await page.getByRole("button", { name: oud.name }).click();
     await page.getByRole("button", { name: musk.name }).click();
     await page.getByRole("radio", { name: "رملي" }).click();
     await page.getByRole("button", { name: "سوّي الصورتين" }).click();
 
+    // Nobody waits at the screen: the list says it is being done, and then that it can be chosen.
+    for (const { name } of [oud, musk]) await expect(nextRow(page, name, "choose")).toBeVisible({ timeout: 30_000 });
+    await page.getByRole("button", { name: "ابدأ الاختيار" }).click();
+
     // The new one slides in by itself; the merchant's own is one tap away, and both can be looked at up close.
     const stage = page.getByTestId("compare-stage");
     const useIt = page.getByRole("button", { name: "استعمل الجديدة" });
-    await expect(useIt).toBeEnabled({ timeout: 30_000 });
+    await expect(useIt).toBeEnabled();
     const [first] = await triesOf(oud.id);
     const [second] = await triesOf(musk.id);
     expect(first).toMatchObject({ background: "sand", status: "ready" });
@@ -97,11 +112,11 @@ test("a photo shot on the shelf walk is made professional by itself", async ({ p
     await page.getByRole("button", { name: "سدّ الكاميرا" }).click();
 
     // The shot itself goes on the product first; the new one waits for a yes.
-    await expect(page.getByTestId("pro-card")).toContainText("صورتك الجديدة جاهزة", { timeout: 40_000 });
+    await expect(page.getByTestId("ready-card")).toContainText("صور منتج جاهزة", { timeout: 40_000 });
     const own = await mainPhoto(product.id);
     expect(own).toContain(`gallery/${product.id}/`);
     expect(own).not.toContain("/ai-");
-    await page.getByTestId("pro-card").click();
+    await nextRow(page, "عطر العنبر", "choose").getByRole("button").first().click();
     await page.getByRole("button", { name: "استعمل الجديدة" }).click();
     await expect.poll(() => mainPhoto(product.id)).toContain("/ai-");
 });
@@ -112,9 +127,8 @@ test("one shot becomes a set: a place in his own words is added, the ticked ones
     const page = await people.merchantOnPhone(shop.owner);
     await openPhotos(page);
 
-    await page.getByTestId("set-card").getByRole("button", { name: "طقم صور لمنتجك" }).click();
-    await page.getByRole("button", { name: product.name }).click();
-    await page.getByRole("button", { name: "سوّي الطقم" }).click();
+    await startSet(page, product.name);
+    await page.getByRole("button", { name: "ابدأ الاختيار" }).click({ timeout: 30_000 });
     const ready = page.locator('[data-testid="set-tile"][data-state="ready"]');
     await expect(ready).toHaveCount(4, { timeout: 30_000 });
 
@@ -132,7 +146,7 @@ test("one shot becomes a set: a place in his own words is added, the ticked ones
     await page.getByRole("button", { name: "اختار: يم الشباك والشمس داخلة" }).click();
     expect(await mainPhoto(product.id)).toBe(product.photo);
     await page.getByRole("button", { name: "استعمل 3 صور" }).click();
-    await expect(page.getByTestId("compare-end")).toContainText("صور جديدة على المنتج");
+    await expect(page.getByTestId("compare-end")).toContainText("صور صارت احترافية");
 
     const looks = await rows<{ data: { look: string; status: string; result_url: string }[] | null; error: { message: string } | null }>(
         db.from("product_photo_edits").select("look, status, result_url").eq("product_id", product.id),
@@ -168,13 +182,54 @@ test("a pack is bought from the wallet, and a whole set takes two of it", async 
     await expect(card).toContainText("باقيلك 10 صور");
     expect(await walletOf()).toBe(4000);
 
-    await page.getByTestId("set-card").getByRole("button", { name: "طقم صور لمنتجك" }).click();
-    await page.getByRole("button", { name: product.name }).click();
-    await page.getByRole("button", { name: "سوّي الطقم" }).click();
+    await startSet(page, product.name);
+    await page.getByRole("button", { name: "ابدأ الاختيار" }).click({ timeout: 30_000 });
     await expect(page.locator('[data-testid="set-tile"][data-state="ready"]')).toHaveCount(4, { timeout: 30_000 });
     for (const look of ["نظيفة", "بمكان يناسبه", "من الجانب", "من قريب"]) await page.getByRole("button", { name: `اختار: ${look}` }).click();
     await expect(page.getByText("تنحسب 2 من رصيدك، ويبقالك 8.")).toBeVisible();
     await page.getByRole("button", { name: "استعمل 4 صور" }).click();
-    await expect(page.getByTestId("compare-end")).toContainText("صور جديدة على المنتج");
+    await expect(page.getByTestId("compare-end")).toContainText("صور صارت احترافية");
     expect(await walletOf()).toBe(4000);
+});
+
+test("the button on the product's own page makes the photo, the bell says when it is ready, and leads to the choice", async ({ people }) => {
+    const shop = await openShop();
+    const product = await photographed(shop, "عطر النرجس");
+    const page = await people.merchantOnPhone(shop.owner);
+    await page.goto(`/products/${product.id}/edit`);
+    await page.getByRole("button", { name: "افتح التطبيق" }).click();
+    await page.getByRole("button", { name: "خلّيها احترافية" }).click();
+
+    await expect(page).toHaveURL(/step=make/);
+    await page.getByRole("button", { name: "سوّي الصورة" }).click();
+    await expect(page).toHaveURL(new RegExp(`/products/${product.id}/edit$`));
+
+    await expect
+        .poll(async () => (await rows(db.from("notifications").select("type, recipient_id").eq("tenant_id", shop.id).eq("type", "product.photos_ready"))).length, { timeout: 30_000 })
+        .toBe(1);
+    await page.goto("/products/photos?step=ready");
+    await expect(page).toHaveURL(new RegExp(`step=compare&p=${product.id}`));
+    await page.getByRole("button", { name: "استعمل الجديدة" }).click();
+    await expect.poll(() => mainPhoto(product.id)).toContain("/ai-");
+});
+
+test("on a computer the photos of all products are used together, but for the ones taken off", async ({ people }) => {
+    const shop = await openShop();
+    const oud = await photographed(shop, "عطر العود");
+    const musk = await photographed(shop, "عطر المسك");
+    const page = await people.merchant(shop.owner);
+    await page.goto("/products/photos");
+    for (const { name } of [oud, musk]) {
+        await nextRow(page, name, "make").getByRole("button", { name }).first().click();
+        await page.getByRole("button", { name: "سوّي الصورة" }).click();
+        await expect(nextRow(page, name, "choose")).toBeVisible({ timeout: 30_000 });
+    }
+    await page.getByRole("button", { name: "ابدأ الاختيار" }).click();
+    await expect(page.getByTestId("review-row")).toHaveCount(2);
+    await page.getByTestId("review-row").filter({ hasText: musk.name }).getByRole("button", { pressed: true }).click();
+    await page.getByRole("button", { name: /^استعمل صورة وحدة/ }).click();
+
+    await expect.poll(() => mainPhoto(oud.id)).toContain("/ai-");
+    await expect(page.getByTestId("review-row")).toHaveCount(1);
+    expect(await mainPhoto(musk.id)).toBe(musk.photo);
 });

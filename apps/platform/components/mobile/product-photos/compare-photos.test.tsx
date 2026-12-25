@@ -66,7 +66,8 @@ const keep = vi.fn<PhotoEdits["keep"]>(async () => undefined);
 const turnDown = vi.fn<PhotoEdits["turnDown"]>(async () => undefined);
 
 /** The list as the hook keeps it: a decided photo leaves it. */
-function Shop({ first, freeLeft }: { first: PhotoGroup[]; freeLeft: number }) {
+function Shop({ first, freeLeft, onSet }: { first: PhotoGroup[]; freeLeft: number; onSet: (() => void) | null }) {
+    const [used, setUsed] = useState<string[]>([]);
     const [groups, setGroups] = useState(first);
     const without = (key: string) => setGroups((list) => list.filter((group) => group.key !== key));
     const edits: PhotoEdits = {
@@ -91,10 +92,10 @@ function Shop({ first, freeLeft }: { first: PhotoGroup[]; freeLeft: number }) {
         },
         restore: async () => undefined,
     };
-    return <ComparePhotos edits={edits} products={products} startWith={null} onClose={vi.fn()} onMore={vi.fn()} />;
+    return <ComparePhotos edits={edits} products={products} startWith={null} used={used} onUsed={(url) => setUsed((known) => [...known, url])} onSet={onSet} onClose={vi.fn()} onMore={vi.fn()} />;
 }
-const open = (first: PhotoGroup[], { freeLeft = 5, see = true }: { freeLeft?: number; see?: boolean } = {}) => {
-    render(<LanguageProvider><Shop first={first} freeLeft={freeLeft} /></LanguageProvider>);
+const open = (first: PhotoGroup[], { freeLeft = 5, see = true, onSet = null }: { freeLeft?: number; see?: boolean; onSet?: (() => void) | null } = {}) => {
+    render(<LanguageProvider><Shop first={first} freeLeft={freeLeft} onSet={onSet} /></LanguageProvider>);
     if (see) arrive();
 };
 
@@ -199,6 +200,15 @@ describe("looking through the new photos", () => {
         fireEvent.click(button("خلّي صورتي"));
         expect(screen.getByText("عطر الورد")).toBeTruthy();
         expect(screen.queryByRole("button", { name: "بعدين" })).toBeNull();
+    });
+
+    it("goes on to a set that waits once nothing here does", async () => {
+        const onSet = vi.fn();
+        open([groupOf("rose"), groupOf("oud")], { onSet });
+        fireEvent.click(button("خلّي صورتي"));
+        expect(onSet).not.toHaveBeenCalled();
+        fireEvent.click(button("خلّي صورتي"));
+        await waitFor(() => expect(onSet).toHaveBeenCalledOnce());
     });
 
     it("brings a photo back when turning it down got no answer", async () => {

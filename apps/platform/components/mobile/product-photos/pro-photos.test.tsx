@@ -41,6 +41,7 @@ const start = vi.fn<PhotoEdits["start"]>(async () => []);
 const keep = vi.fn<PhotoEdits["keep"]>(async () => undefined);
 const restore = vi.fn<PhotoEdits["restore"]>(async () => undefined);
 const onCompare = vi.fn();
+const onStarted = vi.fn();
 
 const open = (count: number, groups: PhotoEdits["groups"] = []) =>
     render(
@@ -51,6 +52,7 @@ const open = (count: number, groups: PhotoEdits["groups"] = []) =>
                 open={0}
                 onBack={vi.fn()}
                 onCompare={onCompare}
+                onStarted={onStarted}
                 onShoot={vi.fn()}
             />
         </LanguageProvider>,
@@ -90,7 +92,7 @@ describe("picking photos to make professional", () => {
         fireEvent.click(button("عطر 3"));
         fireEvent.click(screen.getByRole("radio", { name: "رملي" }));
         fireEvent.click(button("سوّي الصورتين"));
-        await waitFor(() => expect(onCompare.mock.calls).toEqual([[]]));
+        await waitFor(() => expect(onStarted).toHaveBeenCalledOnce());
         expect(start.mock.calls).toEqual([[[own(1), own(3)], "sand"]]);
     });
 
@@ -102,7 +104,7 @@ describe("picking photos to make professional", () => {
         fireEvent.click(button("سوّي 3 صور"));
         await waitFor(() => expect(toast.error.mock.calls).toEqual([["ما وصلنا جواب. اختيارك باقي، جرّب مرة ثانية."]]));
         expect(picked()).toBe(3);
-        expect(onCompare).not.toHaveBeenCalled();
+        expect(onStarted).not.toHaveBeenCalled();
     });
 
     it("tells how many stayed as they are and why, and goes on with the rest", async () => {
@@ -110,13 +112,13 @@ describe("picking photos to make professional", () => {
         start.mockResolvedValueOnce(["tries"]);
         fireEvent.click(button("كلها"));
         fireEvent.click(button("سوّي 3 صور"));
-        await waitFor(() => expect(onCompare).toHaveBeenCalledTimes(1));
+        await waitFor(() => expect(onStarted).toHaveBeenCalledTimes(1));
         expect(toast.error.mock.calls).toEqual([["صورة وحدة بقت مثل ما هي", "خلصت المرات لهاي الصورة هذا الشهر."]]);
 
         start.mockResolvedValueOnce(["busy", "busy", "busy"]);
         fireEvent.click(button("سوّي 3 صور"));
         await waitFor(() => expect(toast.error).toHaveBeenLastCalledWith("3 صور بقت مثل ما هي", "وصلنا لحد اليوم. جرّب باجر."));
-        expect(onCompare).toHaveBeenCalledTimes(1);
+        expect(onStarted).toHaveBeenCalledTimes(1);
     });
 
     it("opens a new photo that waits for a choice instead of picking it", () => {
