@@ -51,6 +51,8 @@ Always into a new, empty Supabase project, never over the live one: the script r
    ```
 
    It puts back the database, logins, access rights, Vault secrets, live-update rules, photos and files, and checks each against the copy. It ends with an error and a list if anything is missing.
+
+   To practise on your own machine instead: `GOTRUE_VERSION=<newest> STORAGE_VERSION=<newest> packages/e2e/stack/up.sh empty` gives an empty Supabase in Docker. The versions the tests use are older than live and miss some of its tables. Last done with a real copy on 25 December 2026: all 388 tables came back.
 3. By hand: sign-in settings, edge functions with their secrets, and the new project's address and keys in Vercel. Everyone signs in again with their old password. Shop copies in `vault_backups` are not in the outside copy.
 4. Check the addresses the database itself calls (`chat_push_config`): they still point at the old project.
 5. Last, start the timed jobs: `psql "$TARGET_DB_URL" -f db/timed-jobs.sql`. They message customers, so never on a practice project.

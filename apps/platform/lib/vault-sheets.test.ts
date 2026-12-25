@@ -53,6 +53,15 @@ describe("spreadsheet round trip", () => {
         expect(fromSheetRows("orders", throughWorkbook(toSheetRows("orders", [order])))[0]).toEqual(order);
     });
 
+    it("keeps an option's values, a size's choices and a spec of any kind", () => {
+        const option: VaultRow = { id: "o1", name: "الحجم", values: ["كبير", "42"], values_metadata: { "42": { hex: null } } };
+        const size: VaultRow = { id: "v1", name: "42", stock_quantity: 0, is_enabled: false, option_values: { "الحجم": "42" } };
+        const specs: VaultRow[] = [{ product_id: "p1", value: "12" }, { product_id: "p1", value: 12 }, { product_id: "p1", value: ["a"] }];
+        expect(fromSheetRows("product_options", throughWorkbook(toSheetRows("product_options", [option])))).toEqual([option]);
+        expect(fromSheetRows("product_variants", throughWorkbook(toSheetRows("product_variants", [size])))).toEqual([size]);
+        expect(fromSheetRows("product_attribute_values", throughWorkbook(toSheetRows("product_attribute_values", specs)))).toEqual(specs);
+    });
+
     it("gives a required column its empty value and leaves other empty cells out", () => {
         const back = fromSheetRows("orders", [{ id: "o2", items: "", risk_metadata: "", attribution: "" }]);
         expect(back[0]).toEqual({ id: "o2", items: [], risk_metadata: {} });

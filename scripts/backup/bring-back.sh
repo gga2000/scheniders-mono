@@ -45,7 +45,7 @@ awk '
   type == "EVENT TRIGGER" && $NF != "postgres" { next }
   type == "DEFAULT ACL" && $NF != "postgres" { next }
   / (SCHEMA|ACL|COMMENT) - (SCHEMA )?(auth|storage|cron|net|vault|realtime|extensions|graphql|graphql_public|pgbouncer) / { next }
-  $4 == "ACL" && $5 ~ /^(cron|net|vault|realtime|extensions|graphql|graphql_public|pgbouncer)$/ { next }
+  $4 == "ACL" && $5 ~ /^(pg_catalog|cron|net|vault|realtime|extensions|graphql|graphql_public|pgbouncer)$/ { next }
   / TABLE DATA (auth schema_migrations|storage migrations) / { next }
   # Who is signed in right now. The new project has its own signing key, so everyone signs in again.
   / TABLE DATA auth (sessions|refresh_tokens|mfa_amr_claims) / || / SEQUENCE SET auth / { next }
@@ -61,6 +61,18 @@ done
 # Replica: the rows go in as they are, without our triggers acting on each one.
 { echo "set session_replication_role = replica;"; cat "$work/ours.sql"; } |
   psql "$TARGET_DB_URL" -X -q >/dev/null 2>"$work/errors.log" || true
+
+step="put back the links between tables"
+# Live can hold a few rows that point at a row deleted long ago, and then the
+# database refuses the whole link. It goes back for every new row, and says so.
+target -c "select conrelid::regclass || ' ' || conname from pg_constraint where contype = 'f'" | sed 's/^public\.//' | LC_ALL=C sort >"$work/links"
+awk '/ FK CONSTRAINT public / { print $7 " " $8 "\t" $0 }' "$work/ours.list" | LC_ALL=C sort |
+  awk -F '\t' 'NR == FNR { have[$1]; next } !($1 in have) { print $2 }' "$work/links" - >"$work/refused.list"
+if [ -s "$work/refused.list" ]; then
+  pg_restore -L "$work/refused.list" -f - "$copy/db.dump" | sed -E '/ FOREIGN KEY /{/ NOT VALID;$/!s/;$/ NOT VALID;/}' | target >/dev/null
+  echo "These links hold for new rows only, some old rows in the copy point at nothing:"
+  awk '{ print "  " $7 " " $8 }' "$work/refused.list"
+fi
 
 step="put back what lives in Supabase's own schemas"
 target -1 -f "$copy/live-update-rules.sql" >/dev/null
@@ -79,7 +91,7 @@ grep -vE $'^(auth\\.(schema_migrations|sessions|refresh_tokens|mfa_amr_claims)|s
   LC_ALL=C comm -23 - "$work/rows.tsv" | sed 's/\t.*//; s/^/rows of /' >"$work/missing"
 pg_dump "$TARGET_DB_URL" --schema-only --format=custom --file="$work/back.dump" \
   --exclude-schema='(extensions|graphql|graphql_public|net|pgbouncer|realtime|vault|cron)'
-names() { grep -vE '^;| (TABLE DATA|SEQUENCE SET) ' | sed -E 's/^[0-9]+; [0-9]+ [0-9]+ //; s/ [^ ]*$//' | LC_ALL=C sort -u; }
+names() { grep -vE '^;| (TABLE DATA|SEQUENCE SET|MATERIALIZED VIEW DATA) ' | sed -E 's/^[0-9]+; [0-9]+ [0-9]+ //; s/ [^ ]*$//' | LC_ALL=C sort -u; }
 LC_ALL=C comm -23 <(names <"$work/ours.list") <(pg_restore -l "$work/back.dump" | names) >>"$work/missing"
 rights() { grep -E '^(GRANT|REVOKE|ALTER DEFAULT PRIVILEGES) ' | LC_ALL=C sort -u; }
 LC_ALL=C comm -23 <(rights <"$work/ours.sql") <(pg_restore -f - "$work/back.dump" | rights) >>"$work/missing"
