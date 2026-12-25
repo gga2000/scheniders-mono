@@ -1,3 +1,4 @@
+import { variantKey } from "@/lib/variant-options";
 import type { VariantFormData } from "@/hooks/use-product-editor";
 
 export type VariantPatch = Partial<Pick<VariantFormData, "name" | "price" | "cost" | "sku" | "option_values" | "image_url" | "is_enabled">>;
@@ -9,7 +10,7 @@ export function variantChanges(before: VariantFormData | undefined, after: Varia
     if (!before || before.price !== after.price) patch.price = after.price;
     // Spaces around a SKU are never meant: saved trimmed, like the product SKU.
     if (!before || before.sku.trim() !== after.sku.trim()) patch.sku = after.sku.trim();
-    if (!before || JSON.stringify(before.option_values ?? {}) !== JSON.stringify(after.option_values ?? {})) {
+    if (!before || variantKey(before.option_values) !== variantKey(after.option_values)) {
         patch.option_values = after.option_values;
     }
     if (!before || (before.image_url ?? "") !== (after.image_url ?? "")) patch.image_url = after.image_url;

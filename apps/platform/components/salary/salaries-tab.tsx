@@ -19,13 +19,14 @@ import { generatePayslipPDF } from "@/lib/payroll-pdf-generator";
 import { downloadPayslipBlob, fetchPayslipBlob } from "@/lib/payslip-download";
 import { readHiddenMembers, writeHiddenMembers } from "@/lib/hidden-payroll-members";
 import { exportCurrentPeriodCSV } from "@/lib/payroll-csv-export";
-import { payrollTotals } from "@/lib/payroll-totals";
+import { isPayable, payrollTotals } from "@/lib/payroll-totals";
 import { generatePayrollSummaryPDF, downloadSummaryBlob } from "@/lib/payroll-summary-pdf";
 
 import { SalaryOverviewCards } from "./salary-overview-cards";
 import { SalariesCommandBar } from "./salaries-command-bar";
 import { SalariesTabBar, type SalariesSort, type SalariesSubTab } from "./salaries-tab-bar";
 import { EmployeePayrollCard } from "./employee-payroll-card";
+import { QuietMembers } from "./quiet-members";
 import { PayrollHistoryTable } from "./payroll-history-table";
 import { SalaryDeductionsTab } from "./salary-deductions-tab";
 import { RoleDefaultsModal } from "./role-defaults-modal";
@@ -36,6 +37,8 @@ import type { EmployeePayrollData } from "@/types/salary";
 import { useLanguage } from "@/hooks/use-language";
 import { formatIqdNumber } from "@scheniders/shared";
 
+/** A computer shows three cards a row while each keeps the 352 px its buttons need: a small screen with the side bar open shows two. */
+const CARD_GRID = "grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-[repeat(auto-fill,minmax(max(22rem,calc((100%-2rem)/3)),1fr))]";
 
 function today() {
     return format(new Date(), "yyyy-MM-dd");
@@ -299,7 +302,7 @@ function SalariesTool() {
         async (paymentMethod: PaymentMethod) => {
             if (!user?.id) return;
             const eligible = effectiveEmployeeData.filter(
-                d => d.calculation.netSalary > 0 && !d.overlappingPayroll?.fullyCovered
+                isPayable
             );
             setBulkPayProgress({ done: 0, total: eligible.length });
             setBulkPayOpen(false);
@@ -343,7 +346,47 @@ function SalariesTool() {
         [user, t, effectiveEmployeeData, runPayroll, handleRefreshAll]
     );
 
-    const payableCount = effectiveEmployeeData.filter(d => d.calculation.netSalary > 0 && !d.overlappingPayroll?.fullyCovered).length;
+    // Who gets paid now, then everyone else folded to a line each. A member whose
+    // period was just changed by hand keeps the card, so it does not vanish mid-edit.
+    const payable = effectiveEmployeeData.filter(isPayable);
+    const hasCard = (d: EmployeePayrollData) => isPayable(d) || periodOverrides.has(d.employee.id);
+    const cards = effectiveEmployeeData.filter(hasCard);
+    const folded = effectiveEmployeeData.filter((d) => !hasCard(d));
+
+    const cardOf = (data: EmployeePayrollData, index: number) => (
+        <EmployeePayrollCard
+            key={data.employee.id}
+            index={index}
+            data={data}
+            globalPeriodStart={periodStart}
+            globalPeriodEnd={periodEnd}
+            onAddAdvance={async (id, amount, reason) => reportWrite(await addAdvance(id, amount, reason))}
+            onAddPenalty={async (id, amount, reason) => reportWrite(await addPenalty(id, amount, reason))}
+            onAddBonus={async (id, amount, reason) => reportWrite(await addBonus(id, amount, reason))}
+            onMarkAsPaid={handleMarkAsPaid}
+            onVoidPayment={handleVoidPayment}
+            onUpdateConfig={async (empId, config) => reportWrite(await upsertEmployeeConfig(empId, config))}
+            onPeriodOverride={(empId, start, end) => {
+                setPeriodOverrides(prev => {
+                    const next = new Map(prev);
+                    next.set(empId, { start, end });
+                    return next;
+                });
+            }}
+            onClearPeriodOverride={(empId) => {
+                setPeriodOverrides(prev => {
+                    const next = new Map(prev);
+                    next.delete(empId);
+                    return next;
+                });
+            }}
+            hasOverride={periodOverrides.has(data.employee.id)}
+            isPayingOut={payingEmployeeId === data.employee.id}
+            onHide={handleHideEmployee}
+            loadConfigHistory={fetchConfigHistory}
+            recentPayments={payrollHistory.filter(r => r.employee_id === data.employee.id && r.status === "paid")}
+        />
+    );
 
     return (
         <div className="space-y-3">
@@ -358,7 +401,8 @@ function SalariesTool() {
                 onAttributionModeChange={setAttributionMode}
                 onRefresh={handleRefreshAll}
                 onOpenRoleDefaults={() => setRoleDefaultsOpen(true)}
-                payableCount={payableCount}
+                payableCount={payable.length}
+                payableTotal={payable.reduce((sum, d) => sum + d.calculation.netSalary, 0)}
                 onPayAll={() => setBulkPayOpen(true)}
             />
 
@@ -413,7 +457,7 @@ function SalariesTool() {
                     {salariesFailed ? (
                         <p role="alert" className="py-12 text-center text-sm text-rose-600"><bdi>{t("payroll.loadFailed")}</bdi></p>
                     ) : isLoading ? (
-                        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+                        <div className={CARD_GRID}>
                             {[1, 2, 3].map(i => (
                                 <div key={i} className="h-64 skeleton rounded-2xl" />
                             ))}
@@ -424,44 +468,21 @@ function SalariesTool() {
                             <p className="font-medium">{t("payroll.empty")}</p>
                         </div>
                     ) : (
-                        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 items-start">
-                            {effectiveEmployeeData.map((data, i) => (
-                                <EmployeePayrollCard
-                                    key={data.employee.id}
-                                    index={i}
-                                    data={data}
-                                    globalPeriodStart={periodStart}
-                                    globalPeriodEnd={periodEnd}
-                                    onAddAdvance={async (id, amount, reason) => reportWrite(await addAdvance(id, amount, reason))}
-                                    onAddPenalty={async (id, amount, reason) => reportWrite(await addPenalty(id, amount, reason))}
-                                    onAddBonus={async (id, amount, reason) => reportWrite(await addBonus(id, amount, reason))}
-                                    onMarkAsPaid={handleMarkAsPaid}
-                                    onVoidPayment={handleVoidPayment}
-                                    onUpdateConfig={async (empId, config) => reportWrite(await upsertEmployeeConfig(empId, config))}
-                                    onPeriodOverride={(empId, start, end) => {
-                                        setPeriodOverrides(prev => {
-                                            const next = new Map(prev);
-                                            next.set(empId, { start, end });
-                                            return next;
-                                        });
-                                    }}
-                                    onClearPeriodOverride={(empId) => {
-                                        setPeriodOverrides(prev => {
-                                            const next = new Map(prev);
-                                            next.delete(empId);
-                                            return next;
-                                        });
-                                    }}
-                                    hasOverride={periodOverrides.has(data.employee.id)}
-                                    isPayingOut={payingEmployeeId === data.employee.id}
-                                    onHide={handleHideEmployee}
-                                    loadConfigHistory={fetchConfigHistory}
-                                    recentPayments={payrollHistory.filter(r => r.employee_id === data.employee.id && r.status === "paid")}
-                                />
-                            ))}
+                        <>
+                            {/* Asked of the whole team: a search for someone already paid must not say it of the others. */}
+                            {!shownMembers.some(isPayable) && (
+                                <p className="flex items-center gap-2.5 rounded-2xl border border-[var(--card-border)] bg-[var(--card-bg)] px-5 py-4 text-sm text-muted">
+                                    <CheckCircle className="size-4 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+                                    <bdi>{t("payroll.nobodyDue")}</bdi>
+                                </p>
+                            )}
+                            {cards.length > 0 && (
+                                <div className={cn(CARD_GRID, "items-start")}>{cards.map(cardOf)}</div>
+                            )}
+                            {folded.length > 0 && <QuietMembers members={folded} renderCard={cardOf} />}
                             {/* Unhide chips — shown when showHidden is on */}
                             {showHidden && hiddenEmployeeIds.size > 0 && (
-                                <div className="col-span-full flex flex-wrap gap-2 pt-2 border-t border-[var(--card-border)]">
+                                <div className="flex flex-wrap gap-2 pt-2 border-t border-[var(--card-border)]">
                                     <span className="text-xs text-muted self-center"><bdi>{t("payroll.hidden.label")}</bdi></span>
                                     {[...hiddenEmployeeIds].map(id => {
                                         const emp = employeePayrollData.find(d => d.employee.id === id);
@@ -479,7 +500,7 @@ function SalariesTool() {
                                     })}
                                 </div>
                             )}
-                        </div>
+                        </>
                     )}
                 </div>
             )}
@@ -551,7 +572,7 @@ function SalariesTool() {
             {/* Bulk Pay All dialog */}
             <BulkPayAllDialog
                 isOpen={bulkPayOpen}
-                employees={effectiveEmployeeData.filter(d => d.calculation.netSalary > 0 && !d.overlappingPayroll?.fullyCovered)}
+                employees={payable}
                 onConfirm={handleBulkPayAll}
                 onClose={() => setBulkPayOpen(false)}
             />

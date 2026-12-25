@@ -42,6 +42,7 @@ vi.mock("@/hooks/use-after-sale-intake", () => ({
         isLoading: false, error: null,
         data: {
             overdueDays: 10,
+            takenIn: [],
             items: [
                 { id: "l1", name: "Body mist", variant_name: null, qty: 1, amount: 9000, created_at: new Date().toISOString(), child: { id: "rtn-uuid", order_id: "RTN-1-1", status: "in_transit", customer_name: "Noor", is_return: true } },
                 { id: "l2", name: "Other order's piece", variant_name: null, qty: 1, amount: 9000, created_at: new Date().toISOString(), child: { id: "else", order_id: "RTN-2-1", status: "in_transit", customer_name: "Ali", is_return: true } },
@@ -49,6 +50,7 @@ vi.mock("@/hooks/use-after-sale-intake", () => ({
         },
     }),
     useReceiveAfterSaleItem: () => ({ mutate: vi.fn() }),
+    useUndoReceiveAfterSaleItem: () => ({ mutateAsync: vi.fn() }),
 }));
 
 const scan = (over: Partial<ScannedReturn>, order: Partial<Order>): ScannedReturn => ({

@@ -45,6 +45,16 @@ export function jobKey(run: Pick<JobRun, "jobid" | "jobname">): string {
 /** How a platform (Vercel) cron job is keyed in JobProblem: this prefix and its slug. */
 export const VERCEL_JOB_PREFIX = "vercel:";
 
+/**
+ * The nightly copy of everything outside Supabase (.github/workflows/nightly-copy.yml).
+ * It runs on GitHub, which may skip a night without a word, and reports itself
+ * the way a platform job does.
+ */
+const OUTSIDE_COPY = "outside-copy";
+const OUTSIDE_COPY_LABEL: Record<ConsoleLang, string> = { en: "The nightly copy outside Supabase", ar: "النسخة الليلية خارج سوبابيس" };
+/** One skipped night is already named: a day, and six hours because GitHub starts its jobs late at busy times. */
+const OUTSIDE_COPY_LATE_MS = 30 * 60 * 60 * 1000;
+
 /** Whether `job` is a platform cron job (vercelJobProblems) rather than a database one. */
 export function isVercelJob(job: string): boolean {
   return job.startsWith(VERCEL_JOB_PREFIX);
@@ -53,6 +63,7 @@ export function isVercelJob(job: string): boolean {
 /** A job's name as staff read it: an hourly job by what it does, any other by its pg_cron name, or its jobid when it has no name. */
 export function jobLabel(job: string, lang: ConsoleLang = "en"): string {
   const ar = lang === "ar";
+  if (job === `${VERCEL_JOB_PREFIX}${OUTSIDE_COPY}`) return OUTSIDE_COPY_LABEL[lang];
   if (isVercelJob(job)) return `${ar ? "الشغلة المجدولة" : "The scheduled job"} ${job.slice(VERCEL_JOB_PREFIX.length)}`;
   if (isHourlyJob(job)) return ar ? HOURLY_JOBS_AR[job] : HOURLY_JOBS[job];
   const unnamed = UNNAMED_JOB.exec(job);
@@ -135,13 +146,15 @@ const VERCEL_GRACE_MS = 15 * 60 * 1000;
  * monitors are off while the error quota is used up). Each job writes its
  * newest run when it ends (cron_last_runs); a job is named when that run
  * failed, or when no run came for twice its interval plus a quarter of an
- * hour. A job that has never written a row is not known here.
+ * hour. A job that has never written a row is not known here. The outside
+ * copy is named after one missed night.
  */
 export function vercelJobProblems(runs: readonly VercelRun[], nowMs: number): JobProblem[] {
   return runs.flatMap((run): JobProblem[] => {
     const job = `${VERCEL_JOB_PREFIX}${run.job}`;
     if (run.last_status === "failed") return [{ job, problem: "failed", last_run: run.last_run_at, message: run.last_message }];
-    if (nowMs - Date.parse(run.last_run_at) > 2 * run.every_seconds * 1000 + VERCEL_GRACE_MS) {
+    const lateAfter = run.job === OUTSIDE_COPY ? OUTSIDE_COPY_LATE_MS : 2 * run.every_seconds * 1000 + VERCEL_GRACE_MS;
+    if (nowMs - Date.parse(run.last_run_at) > lateAfter) {
       return [{ job, problem: "stopped", last_run: run.last_ok_at ?? run.last_run_at, message: null }];
     }
     return [];

@@ -1,13 +1,15 @@
+import { titleSize } from "../shell/title-size";
+
 // «دار»: a house you walk through. Bare walls, no boxes, no corners, big
 // round letters written on the wall itself.
 export const DAR_CSS = `
-[data-store-root]{--t4d-line:color-mix(in srgb,var(--bk-ink) 22%,transparent)}
+[data-store-root]{--t4-face:.82;--t4d-line:color-mix(in srgb,var(--bk-ink) 22%,transparent)}
 .t4d-head{position:relative;z-index:50;color:var(--bk-ink);transition:background-color .35s,color .35s}
 .t4d-head[data-over]{margin-bottom:-4rem}
 .t4d-head[data-wall=dark]{color:var(--bk-on-secondary)}
 .t4d-head:not([data-wall]){background:var(--bk-surface)}
 .t4d-bar{display:flex;align-items:center;gap:1.25rem;height:4rem;padding-inline:1.25rem;padding-top:env(safe-area-inset-top,0px);box-sizing:content-box}
-.t4d-mark{--t4-bar:11.2rem;--t4-face:.82;display:flex;align-items:center;gap:.6rem;min-height:2.75rem;font-family:var(--bk-font-display);font-weight:700;font-size:1.75rem;line-height:1.3}
+.t4d-mark{--t4-bar:11.2rem;display:flex;align-items:center;gap:.6rem;min-height:2.75rem;font-family:var(--bk-font-display);font-weight:700;font-size:1.75rem;line-height:1.3}
 .t4d-mark img{height:2rem;width:auto;max-width:7rem;object-fit:contain}
 .t4d-links{display:none;gap:1.75rem;margin-inline-start:2rem;font-size:.95rem}
 .t4d-links a{display:inline-flex;align-items:center;min-height:2.75rem;white-space:nowrap}
@@ -42,7 +44,7 @@ section:has(>.t4d-grid-box){padding-inline:0}
 .t4d-gone .t4d-shot img{opacity:.45}
 .t4d-note{position:absolute;inset-block-start:.85rem;inset-inline-start:1rem;font-size:.8125rem;font-weight:500}
 .t4d-heading{padding:3.5rem 1rem 1.75rem}
-.t4d-heading h1,.t4d-heading h2{font-family:var(--bk-font-display);font-weight:700;font-size:clamp(3.2rem,15.5vw,7rem);line-height:1.12;text-wrap:balance}
+.t4d-heading h1,.t4d-heading h2{font-family:var(--bk-font-display);font-weight:700;font-size:${titleSize("clamp(3.2rem,15.5vw,7rem)", "91vw")};line-height:1.12;text-wrap:balance}
 .t4d-heading p{max-width:34rem;margin-top:.5rem;color:var(--bk-ink-soft);line-height:1.8}
 @media (min-width:900px){
 .t4d-grid{grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-flow:dense}

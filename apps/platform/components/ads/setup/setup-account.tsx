@@ -7,6 +7,7 @@ import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { formatWhole } from "@/components/finances/summary/money";
 import type { MetaAdAccount } from "@/hooks/use-meta-ads";
 import { BUTTON, BUTTON_DARK, CARD_TITLE, PILL, PILL_BAD, PILL_GOOD, PILL_QUIET } from "@/components/ads/page/ads-ui";
+import { useErrorText } from "@/hooks/use-error-text";
 
 interface SetupAccountProps {
     accounts: readonly MetaAdAccount[] | null;
@@ -36,6 +37,7 @@ function usable(account: MetaAdAccount): boolean {
 /** Step 2: the ad accounts the token can read (or that the shop shared with Fermi), as cards, and the shop's dollar rate. */
 export function SetupAccount(props: SetupAccountProps) {
     const { t } = useLanguage();
+    const readable = useErrorText();
     const dir = useTextDir();
     const { accounts, selected, onSelect } = props;
 
@@ -61,7 +63,7 @@ export function SetupAccount(props: SetupAccountProps) {
                 </p>
             ) : props.error ? (
                 <p className="mt-6 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-left text-[13px] text-rose-700 dark:text-rose-300" dir={dir} role="alert">
-                    {t("adsPage.setup.connect.failed", { error: props.error })}
+                    {t("adsPage.setup.connect.failed", { error: readable(props.error) })}
                 </p>
             ) : accounts && accounts.length === 0 ? (
                 <p className="mt-6 rounded-xl border border-amber-500/25 bg-amber-500/10 px-3.5 py-2.5 text-left text-[13px] text-amber-900 dark:text-amber-100" dir={dir}>
@@ -90,16 +92,16 @@ export function SetupAccount(props: SetupAccountProps) {
                                 onClick={() => onSelect(a.id)}
                                 className={cn(
                                     "flex items-center gap-4 rounded-2xl border p-4 text-left transition-colors",
-                                    on ? "border-stone-900 ring-1 ring-stone-900 dark:border-[#dcfb3a] dark:ring-[#dcfb3a]" : "border-[var(--card-border)] hover:border-stone-400",
+                                    on ? "border-stone-900 ring-1 ring-stone-900 dark:border-primary dark:ring-primary" : "border-[var(--card-border)] hover:border-stone-400",
                                     !ok && "cursor-not-allowed opacity-60 hover:border-[var(--card-border)]",
                                 )}
                                 data-account={a.id}
                             >
                                 <span
-                                    className={cn("flex size-5 shrink-0 items-center justify-center rounded-full border-2", on ? "border-stone-900 dark:border-[#dcfb3a]" : "border-stone-300")}
+                                    className={cn("flex size-5 shrink-0 items-center justify-center rounded-full border-2", on ? "border-stone-900 dark:border-primary" : "border-stone-300")}
                                     aria-hidden="true"
                                 >
-                                    {on && <span className="size-2.5 rounded-full bg-stone-900 dark:bg-[#dcfb3a]" />}
+                                    {on && <span className="size-2.5 rounded-full bg-stone-900 dark:bg-primary" />}
                                 </span>
                                 <span className="min-w-0 flex-1">
                                     <span className="block truncate text-[14.5px] font-semibold" dir="auto">{a.name}</span>

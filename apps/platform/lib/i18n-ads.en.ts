@@ -47,7 +47,7 @@ export const en: Record<string, string> = {
     "adsPage.alert.tokenMissingAdsRead": "The saved token can't read ads (it needs the ads_read permission).",
     "adsPage.alert.tokenExpiring": "The saved token expires on {date}. Connect a new one before then.",
     "adsPage.alert.reconnect": "Reconnect",
-    "adsPage.alert.syncFailed": "The last sync failed: {error}",
+    "adsPage.alert.syncFailed": "The last sync failed. {error}",
     "adsPage.alert.retry": "Try again",
     "adsPage.openAdsManager": "Open Ads Manager",
     "adsPage.adsManager": "Ads Manager",

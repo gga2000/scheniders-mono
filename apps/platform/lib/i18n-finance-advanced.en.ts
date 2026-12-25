@@ -105,5 +105,7 @@ export const en: Record<string, string> = {
     "finadv.print.quick.ship.sub": "{count} printed and ready",
     "finadv.print.quick.cash": "Follow the money on the road",
     "finadv.print.old": "The oldest order without a label has waited {n} hours.",
+    "finadv.print.oldDays": "The oldest order without a label has waited {count} days.",
+    "finadv.print.oldDays.one": "The oldest order without a label has waited 1 day.",
     "finadv.print.old.sub": "Print it now so it is not late to the customer.",
 };

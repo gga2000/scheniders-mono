@@ -1,8 +1,9 @@
 import { SATIN } from "./styles";
+import { titleSize } from "../shell/title-size";
 
 export const CARD_WRITER_CSS = `
 .t4cw{background:var(--bk-accent);color:var(--bk-on-accent);padding:3.75rem 0 3.25rem;margin-top:1.5rem;overflow:hidden}
-.t4cw h2{padding-inline:1.25rem;font-family:var(--bk-font-display);font-weight:700;font-size:clamp(2.9rem,13.5vw,6.5rem);line-height:1.3;text-align:center;text-wrap:balance}
+.t4cw h2{padding-inline:1.25rem;font-family:var(--bk-font-display);font-weight:700;font-size:${titleSize("clamp(2.9rem,13.5vw,6.5rem)", "89vw")};line-height:1.3;text-align:center;text-wrap:balance}
 .t4cw-days{display:flex;justify-content:safe center;gap:1.4rem;overflow-x:auto;padding-inline:1.25rem;scrollbar-width:none}
 .t4cw-days::-webkit-scrollbar{display:none}
 .t4cw-days button{position:relative;flex:none;min-height:3rem;font-weight:600;font-size:1.0625rem}

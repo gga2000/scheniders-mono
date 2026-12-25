@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { BUTTON, BUTTON_DARK, CARD_TITLE, META_SYSTEM_USERS_URL } from "@/components/ads/page/ads-ui";
 import { SetupShare } from "./setup-share";
+import { useErrorText } from "@/hooks/use-error-text";
 
 type ConnectWay = "share" | "token";
 
@@ -100,6 +101,7 @@ interface TokenFormProps {
 
 function TokenForm({ checking, error, onBack, onSubmit, explain }: TokenFormProps) {
     const { t } = useLanguage();
+    const readable = useErrorText();
     const dir = useTextDir();
     const [token, setToken] = useState("");
     const [touched, setTouched] = useState(false);
@@ -152,7 +154,7 @@ function TokenForm({ checking, error, onBack, onSubmit, explain }: TokenFormProp
             </p>
             {error && (
                 <p className="mt-3 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-left text-[13px] text-rose-700 dark:text-rose-300" dir={dir} role="alert">
-                    {t("adsPage.setup.connect.failed", { error })}
+                    {t("adsPage.setup.connect.failed", { error: readable(error) })}
                 </p>
             )}
 

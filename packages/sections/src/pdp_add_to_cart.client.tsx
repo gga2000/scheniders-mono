@@ -15,7 +15,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { resolveI18n, pixelContentsFromItems, resolveTierPrice, qtyLabel, productSoldBy } from "@scheniders/shared";
 import { pickerOnPage, stockLeftFor, useSelectedVariant } from "./helpers/variant-store";
-import { trackPixel } from "./helpers/pixels";
+import { trackPixel, trackProductView } from "./helpers/pixels";
 import { AddToCartButton } from "./helpers/add-to-cart-button";
 import { ChunkyLink, MaterialIcon, WhatsAppIcon } from "./helpers/primitives";
 import { boxBuilderPath, isBoxProduct } from "./helpers/box";
@@ -66,6 +66,15 @@ export function PdpAddToCartRender({
   // The end of the page keeps room for the pinned bar.
   const box = product != null && isBoxProduct(product);
   useReserveBottom(barRef, pinned && product != null && !box);
+
+  // Pixel ViewContent: most templates sell with this section and no buy box.
+  // trackProductView counts one view when both are on the page.
+  const viewedId = product?.id;
+  const viewedPrice = product?.price;
+  useEffect(() => {
+    if (!viewedId || typeof viewedPrice !== "number") return;
+    trackProductView({ id: viewedId, price: viewedPrice });
+  }, [viewedId, viewedPrice]);
 
   if (!product) return null;
   const rtl = readsRtl(locale);
