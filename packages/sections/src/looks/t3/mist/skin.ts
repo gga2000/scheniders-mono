@@ -43,7 +43,6 @@ ${ROOT}${ROOT} :is([data-section-type^=cart_],[data-section-type^=checkout_],[da
 ${ROOT} [data-trust-style=soft] li{background:none}
 ${ROOT} [data-catalog-rail]:has(>:only-child),${ROOT}:has(.sun-bleed) [data-catalog-rail]:not(:has(>:nth-child(3))){display:none}
 ${ROOT} :is([data-catalog-filter-open],[data-catalog-sort],[data-catalog-rail]>[aria-pressed=false]){border-color:transparent!important;background-color:${CREAM}!important}
-${ROOT}:not(:has([data-cart-empty])) .sun-empty,${ROOT}:has([data-cart-empty]) .sun-full{display:none}
 ${ROOT}:has([data-sunny-band=rtl]){--sun-side:right}
 ${TITLED}{z-index:1;margin-top:calc(-1*(var(--sun-edge) + 2.9*var(--sun-title)))}
 ${UNDER}${type("order_confirmation")}{--size:calc(.66*var(--sun-title));--most:min(6.4em,46vw)}

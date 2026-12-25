@@ -12,6 +12,7 @@ import { z } from "zod";
 import { registerSection } from "../../../_registry";
 import { urlString } from "../../../_schema";
 import type { SectionDefinition, SectionRenderContext } from "../../../_types";
+import { cn } from "../../../helpers/utils";
 import { readsRtl } from "../../../helpers/reading";
 import { wideOf } from "../shared";
 import { SunTop } from "./sun_top";
@@ -25,6 +26,9 @@ const schema = z.object({
 export type Props = z.infer<typeof schema>;
 
 const defaultProps: Props = {};
+
+/** The cart says it is empty in the section under this one. */
+const EITHER = "[data-store-root]:not(:has([data-cart-empty])) .sun-empty,[data-store-root]:has([data-cart-empty]) .sun-full{display:none}";
 
 const PHOTO: Partial<Record<string, "bag" | "gift">> = { cart: "bag", checkout_success: "gift", track: "gift" };
 
@@ -40,9 +44,14 @@ function SunnyBandRender({ props, ctx }: { props: Props; ctx: SectionRenderConte
         src={own}
         wide={own && wideOf(own, props.image_wide_url)}
         rtl={rtl}
-        className={page === "checkout" ? "sun-full sun-low" : "sun-full"}
+        className={cn(canBeEmpty && "sun-full", page === "checkout" && "sun-low")}
       />
-      {canBeEmpty && <SunTop photo="empty" rtl={rtl} priority={false} className="sun-empty" />}
+      {canBeEmpty && (
+        <>
+          <style href="bk-sunny-band" precedence="bk-sections">{EITHER}</style>
+          <SunTop photo="empty" rtl={rtl} priority={false} className="sun-empty" />
+        </>
+      )}
     </div>
   );
 }
