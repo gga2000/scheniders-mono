@@ -1,0 +1,8 @@
+// A product photo with nothing behind it can stand straight on the page: it
+// overlaps its neighbour, hangs from a rail, steps out of its box. The looks'
+// own example photos of these four templates are cut out that way; a shop's
+// photo has its background, so it keeps a plate of its own.
+
+const CUT_OUT = /\/example-products\/looks\/t1_(?:outfit|rail|track|boxes)\/p\d+\.webp$/;
+
+export const isCutOut = (src: string | null | undefined): boolean => CUT_OUT.test(src ?? "");
