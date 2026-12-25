@@ -7,6 +7,7 @@ import { useLanguage } from "@/hooks/use-language";
 import { usePrimeAddressLink } from "@/hooks/use-prime-address";
 import { usePrimeCloseDelivered, usePrimeProblemMark } from "@/hooks/use-prime-shipments";
 import { toast } from "@/hooks/use-toast";
+import { fillName, savedName } from "@/lib/greeting-name";
 import { openWhatsAppChat } from "@/lib/open-whatsapp-chat";
 import { generateWhatsAppLink } from "@/lib/utils";
 import { primeAnswerMap, type PrimeAddressAnswer } from "@/lib/prime/address-answer";
@@ -83,7 +84,7 @@ export function PrimeRowActions({
     const parcel = { orderNumber: order.order_id, caseId: view.caseId, days };
     const topic = ASK_TOPIC[next.why];
     const day = primePostponedDay(view);
-    const whatsapp = () => openWhatsAppChat(order.phone, t(WHY_TEXT[next.why] ?? PRIME_WHATSAPP_TEXT[problem.kind], { name: order.customer_name, order: order.order_id, day: day ? formatPrimeDay(day, language) : "" }), t);
+    const whatsapp = () => openWhatsAppChat(order.phone, fillName(t(WHY_TEXT[next.why] ?? PRIME_WHATSAPP_TEXT[problem.kind], { order: order.order_id, day: day ? formatPrimeDay(day, language) : "" }), savedName(order.customer_name)), t);
     const save = async (body: Parameters<typeof mark>[0]) => {
         setBusy(true);
         try {
@@ -102,7 +103,7 @@ export function PrimeRowActions({
         setBusy(true);
         try {
             const link = await addressLink(order.id);
-            const text = t("prime.problems.wa.addressLink", { name: order.customer_name, order: order.order_id, link });
+            const text = fillName(t("prime.problems.wa.addressLink", { order: order.order_id, link }), savedName(order.customer_name));
             if (chat && !chat.closed) chat.location.href = generateWhatsAppLink(order.phone, text);
             else openWhatsAppChat(order.phone, text, t);
         } catch {

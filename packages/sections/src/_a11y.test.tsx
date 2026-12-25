@@ -100,6 +100,11 @@ const ctx: SectionRenderContext = {
   product: { ...product, reviews: BASELINE_REVIEWS } as Product,
   public_stats: { completed_orders: 900, customers: 500, governorates_served: 18 },
   max_discount_percent: 20,
+  finding: {
+    ads: [product, extra],
+    seen: [extra],
+    questions: [{ id: "q1", question: "شكد يثبت؟", answer: "من 6 إلى 8 ساعات." }],
+  },
   articles: [{ id: "a1", slug: "guide", title: { ar: "دليل العطور" }, excerpt: { ar: "شلون تختار" }, cover_url: "https://cdn.example.com/a.jpg" }],
 };
 
