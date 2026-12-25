@@ -2,6 +2,7 @@
 
 import { Check, Plus, Ruler } from "lucide-react";
 import { VoiceMicButton } from "@/components/voice/voice-mic-button";
+import { COMPUTER_FIELDS } from "@/components/mobile/shell/computer-fields";
 import { PhoneActionRow, PhoneActionSheet } from "@/components/mobile/shell/phone-action-sheet";
 import { PHONE_INPUT, PhoneField } from "@/components/mobile/shell/phone-field";
 import { BundleBuilderSection } from "@/components/products/editor/bundle-builder-section";
@@ -20,7 +21,7 @@ import { PhoneSheet } from "@/components/mobile/shell/phone-sheet";
 import { useCategoriesQuery } from "@/hooks/use-categories-query";
 import { useLanguage } from "@/hooks/use-language";
 import { cn, formatCount } from "@/lib/utils";
-import { COMPUTER_FIELDS, EditSheet } from "./edit-sheet";
+import { EditSheet } from "./edit-sheet";
 import { ProductCategorySheet } from "./product-category";
 import type { ProductNumber } from "./product-numbers";
 import { ProductGroup, ProductRow } from "./product-row";

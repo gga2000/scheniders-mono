@@ -10,7 +10,7 @@ export const PHONE_WIDTH = 768;
 export const PHONE_SEGMENT = "phone";
 
 /** The addresses that have a page of their own for phones, as their folders are named. */
-export const PHONE_ROUTES = ["/dashboard", "/orders", "/products", "/products/new", "/products/[id]/edit", "/more"] as const;
+export const PHONE_ROUTES = ["/dashboard", "/orders", "/products", "/products/new", "/products/[id]/edit", "/customers", "/customers/[phone]", "/more"] as const;
 
 /**
  * Which visits get them. What the browser calls itself decides, so the page
@@ -19,12 +19,13 @@ export const PHONE_ROUTES = ["/dashboard", "/orders", "/products", "/products/ne
  * phone, has a wide one.
  */
 export function phoneRewrites() {
-    // A folder's [id] is :id in a rewrite.
-    return PHONE_ROUTES.map((folder) => folder.replace(/\[(\w+)\]/g, ":$1")).map((path) => ({
-        source: path,
+    return PHONE_ROUTES.map((folder) => ({
+        // A folder's [id] is :id in a rewrite. A rewrite comes before the pages that
+        // have a name of their own, so /customers/win-back is kept out by its missing digit.
+        source: folder.replace("[phone]", ":phone([^/]*\\d[^/]*)").replace("[id]", ":id"),
         has: [{ type: "header" as const, key: "user-agent", value: ".*Mobi.*" }],
         missing: [{ type: "header" as const, key: "user-agent", value: ".*iPad.*" }],
-        destination: `/${PHONE_SEGMENT}${path}`,
+        destination: `/${PHONE_SEGMENT}${folder.replace(/\[(\w+)\]/g, ":$1")}`,
     }));
 }
 

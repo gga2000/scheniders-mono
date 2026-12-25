@@ -107,9 +107,9 @@ export const COMPUTER_TOOL_KEYS: readonly string[] = [
  * the bottom bar sits (the product photo page's shutter). Both bars hide on them.
  */
 export const PHONE_FULL_SCREEN_PAGES: readonly string[] = ["/products/photos", "/products/new"];
-/** One product's own page: its ink head and gold button take both bars' places. */
-const PRODUCT_PAGE = /^\/products\/[^/]+\/edit$/;
+/** One product's or one customer's own page: its ink head and its dock take both bars' places. */
+const OWN_PAGES = [/^\/products\/[^/]+\/edit$/, /^\/customers\/\+?\d+$/];
 
 export function hidesPhoneTabBar(pathname: string): boolean {
-    return PRODUCT_PAGE.test(pathname) || PHONE_FULL_SCREEN_PAGES.some((path) => pathname === path || pathname.startsWith(`${path}/`));
+    return OWN_PAGES.some((page) => page.test(pathname)) || PHONE_FULL_SCREEN_PAGES.some((path) => pathname === path || pathname.startsWith(`${path}/`));
 }

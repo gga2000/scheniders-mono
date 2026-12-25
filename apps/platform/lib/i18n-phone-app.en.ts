@@ -215,4 +215,18 @@ export const en: Record<string, string> = {
     "phone.product.sizeOff": "Off",
     "phone.product.keepSizes": "Keep them",
     "phone.product.dropSizes": "Take them out",
+
+    // Customers on a phone (components/mobile/customers).
+    "phone.customers.search": "Search a name or number",
+    "phone.customers.noMatch": "No customer matches",
+    "phone.customer.orders.one": "order",
+    "phone.customer.orders": "orders",
+    "phone.customer.pieces.one": "1 piece",
+    "phone.customer.pieces": "{count} pieces",
+    "phone.customer.allOrders": "See all their orders ({count})",
+    "phone.customer.spent": "Bought for",
+    "phone.customer.add": "Add",
+    "phone.customer.menu": "Customer options",
+    "phone.customer.loadFailed": "Couldn't load this customer",
+    "phone.customer.fullHint": "The computer's page, with every number and chart",
 };

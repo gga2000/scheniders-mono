@@ -10,23 +10,22 @@ import { useLanguage } from "@/hooks/use-language";
 import { supabase } from "@/lib/supabase";
 import {
     usePaginatedCustomers, useCustomerDashboardStats, toCustomerRpcArgs, mapCustomerRow,
-    type PaginatedCustomerFilters, type PaginatedCustomer, parseCustomerSort,
+    type PaginatedCustomer, parseCustomerSort,
 } from "@/hooks/use-paginated-customers";
 import { CUSTOMERS_PAGE_LIMIT } from "@/lib/customers/list-read";
 import { CustomersLoading, CustomerCardsLoading, CustomerViewsLoading } from "@/components/customers/customers-loading";
 import { csvDate, csvPhone, downloadCsv, toCsv } from "@/lib/customer-csv";
 import { toast } from "@/hooks/use-toast";
+import { useCustomerFilters } from "@/hooks/use-customer-filters";
 import { useCustomerUrlState } from "@/hooks/use-customer-url-state";
 import { useCustomerStore } from "@/store/use-customer-store";
-import {
-    CustomerSegmentTabs, type SegmentState, type LaneSegment, type ValueFilter, type RiskFilter,
-} from "@/components/customers/list/customer-segment-tabs";
+import { CustomerSegmentTabs } from "@/components/customers/list/customer-segment-tabs";
+import type { SegmentState } from "@/lib/customers/segments";
 import { CustomerToolbar } from "@/components/customers/list/customer-toolbar";
 import { CustomerGrid } from "@/components/customers/list/customer-grid";
 import { CustomerListTable } from "@/components/customers/list/customer-list-table";
 import { CustomerRowList } from "@/components/customers/list/customer-row-list";
 import { CustomerBulkBar } from "@/components/customers/list/customer-bulk-bar";
-import { usePlanFeature } from "@/hooks/use-plan-feature";
 import { CreditBookButton } from "@/components/customers/credit/credit-book";
 import { CustomerRatingHelp } from "@/components/customers/customer-rating-help";
 import { LazyPart } from "@/components/layout/lazy-part";
@@ -82,11 +81,7 @@ function CustomersPageContent() {
     // Two independent server-side axes + the date/delivery cohorts of the saved views.
     // Kept in the URL, so opening a profile and coming back (or a reload) keeps them.
     // Dormant VIPs is a VIP-only cohort whatever a hand-edited URL says.
-    // Value and risk views are Team's (customers.insights): on Start a link to one opens the whole list; Blocked stays open.
-    const insights = usePlanFeature("customers.insights");
-    const valueFilter: ValueFilter = !insights.allowed ? "all" : chips.lane === "vipsQuiet" ? "vip" : chips.value;
-    const riskFilter: RiskFilter = !insights.allowed && chips.risk !== "blocked" ? "all" : chips.risk;
-    const laneFilter: LaneSegment | null = !insights.allowed && chips.lane === "vipsQuiet" ? null : chips.lane;
+    const { valueFilter, riskFilter, laneFilter, filters, filtered } = useCustomerFilters(state, chips);
     const [selectedPhone, setSelectedPhone] = useState<string | null>(null);
     // The wide cards' «طلب جديد»: opens that customer's drawer with the New order window on top.
     const [newOrderFor, setNewOrderFor] = useState<string | null>(null);
@@ -100,24 +95,6 @@ function CustomersPageContent() {
     const [showBroadcast, setShowBroadcast] = useState(false);
     const [showBulkTag, setShowBulkTag] = useState(false);
     const { bulkAddTags, isTagging } = useCustomerBulkActions();
-
-    const filters = useMemo(() => {
-        const f: PaginatedCustomerFilters = {
-            search: state.search,
-            tagId: state.tagId,
-            sortBy: state.sortBy,
-            sortOrder: state.sortOrder,
-            valueFilter: valueFilter === "all" ? undefined : valueFilter,
-            riskFilter: riskFilter === "all" ? undefined : riskFilter,
-        };
-        // Cohort views filter server-side (exact across the whole cohort).
-        if (laneFilter === "vipsQuiet") { f.valueFilter = "vip"; f.lastOrderBeforeDays = 30; }
-        else if (laneFilter === "new") { f.firstOrderWithinDays = 30; }
-        else if (laneFilter === "firstDelivery") { f.firstDeliveryPending = true; }
-        return f;
-    }, [state.search, state.tagId, state.sortBy, state.sortOrder, valueFilter, riskFilter, laneFilter]);
-
-    const filtered = !!(state.search || state.tagId || filters.valueFilter || filters.riskFilter || laneFilter);
 
     const { data, error, isPending, isError, isFetchNextPageError, isRefetchError, refetch, isRefetching, isFetchingNextPage, fetchNextPage, hasNextPage } = usePaginatedCustomers(CUSTOMERS_PAGE_LIMIT, filters);
     useDropFirstText(!isPending);

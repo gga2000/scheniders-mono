@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import { translations } from "@/lib/i18n";
-import { describeFilter } from "./customer-segment-tabs";
+import { describeFilter } from "./segments";
 
 const tFor = (lang: "en" | "ar") => (key: string) => translations[lang][key] ?? key;
 

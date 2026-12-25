@@ -2,6 +2,7 @@
 
 import { Eye, EyeOff } from "lucide-react";
 import { useState } from "react";
+import { COMPUTER_FIELDS } from "@/components/mobile/shell/computer-fields";
 import { PhoneActionSheet } from "@/components/mobile/shell/phone-action-sheet";
 import { BIG_DIGITS } from "@/components/mobile/shell/phone-look";
 import { PhoneNumberSheet } from "@/components/mobile/shell/phone-number-sheet";
@@ -10,7 +11,6 @@ import type { ProductEditorPageModel } from "@/components/products/editor/use-pr
 import { VariantOptionsBuilder } from "@/components/products/editor/variant-options-builder";
 import { useLanguage } from "@/hooks/use-language";
 import { cn, formatCount } from "@/lib/utils";
-import { COMPUTER_FIELDS } from "./edit-sheet";
 import { useLast } from "./use-last";
 
 /** The number being typed: a size's place in the list, or every size at once. */

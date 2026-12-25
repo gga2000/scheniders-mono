@@ -15,7 +15,8 @@ const AGENTS = {
 /** The page a visit to `path` gets, by Next's rule: every `has` matches the whole header, no `missing` does. */
 function served(path: string, agent: string): string {
     const says = (value: string) => new RegExp(`^${value}$`).test(agent);
-    const rule = phoneRewrites().find(({ source, has, missing }) => source === path && has.every(({ value }) => says(value)) && !missing.some(({ value }) => says(value)));
+    const address = (source: string) => new RegExp(`^${source.replace(/:\w+(\([^)]+\))?/g, (_, own?: string) => own ?? "[^/]+")}$`);
+    const rule = phoneRewrites().find(({ source, has, missing }) => address(source).test(path) && has.every(({ value }) => says(value)) && !missing.some(({ value }) => says(value)));
     return rule?.destination ?? path;
 }
 
@@ -24,8 +25,11 @@ describe("the phone app's own pages", () => {
         expect(served("/orders", AGENTS.android)).toBe("/phone/orders");
         expect(served("/orders", AGENTS.iphone)).toBe("/phone/orders");
         for (const agent of [AGENTS.androidTablet, AGENTS.oldIpad, AGENTS.ipad, AGENTS.windows]) expect(served("/orders", agent)).toBe("/orders");
-        expect(served("/customers", AGENTS.android)).toBe("/customers");
-        expect(served("/products/:id/edit", AGENTS.android)).toBe("/phone/products/:id/edit");
+        expect(served("/settings", AGENTS.android)).toBe("/settings");
+        expect(served("/products/6f1c/edit", AGENTS.android)).toBe("/phone/products/:id/edit");
+        expect(served("/customers/7701234567", AGENTS.android)).toBe("/phone/customers/:phone");
+        // A page of its own beside the customers' addresses, not a customer.
+        expect(served("/customers/win-back", AGENTS.android)).toBe("/customers/win-back");
     });
 
     it("are the folders in app/phone, one for each address", () => {

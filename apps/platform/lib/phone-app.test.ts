@@ -34,6 +34,8 @@ describe("phone app map", () => {
         expect(hidesPhoneTabBar("/products/new")).toBe(true);
         expect(hidesPhoneTabBar("/products/6f1c/edit")).toBe(true);
         expect(hidesPhoneTabBar("/products/6f1c/report")).toBe(false);
+        expect(hidesPhoneTabBar("/customers/7701234567")).toBe(true);
+        expect(hidesPhoneTabBar("/customers/win-back")).toBe(false);
         expect(hidesPhoneTabBar("/products")).toBe(false);
         expect(hidesPhoneTabBar("/orders")).toBe(false);
     });
