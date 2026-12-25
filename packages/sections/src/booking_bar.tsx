@@ -42,6 +42,7 @@ function BookingBarRender({ props, ctx }: { props: Props; ctx: SectionRenderCont
 
 const definition: SectionDefinition<Props> = {
   type: "booking_bar",
+  overlay: true,
   category: "conversion",
   name: { en: "Booking bar", ar: "شريط الحجز" },
   description: {

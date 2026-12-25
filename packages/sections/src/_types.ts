@@ -141,6 +141,12 @@ export interface SectionDefinition<Props> {
    *  transform — both create a containing block that re-anchors `fixed`
    *  descendants to the section box (the bar then renders off-screen). */
   overlay?: boolean;
+  /** The section is part of the page and also pins something to the screen:
+   *  a product page's buy bar that rises once its button scrolls away. It
+   *  keeps clear of the lazy boundary and the scroll-reveal like an
+   *  `overlay`; unlike one it has its place on the page, so whatever reads
+   *  the page's blocks still counts it. */
+  pinnedPart?: boolean;
   /**
    * The section anchors itself to the top of the viewport (a sticky site
    * header). RenderSection must lift the sticky onto the SECTION WRAPPER

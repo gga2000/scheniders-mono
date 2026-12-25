@@ -14,6 +14,8 @@ type Row = {
   colours?: [ar: string, en: string, hex: string][];
   sizes?: string[];
   ages?: [number, number];
+  /** First breath, heart, base. */
+  notes?: [ar: string, en: string][][];
 };
 
 const set = (id: string, rows: Row[]): LookExample[] =>
@@ -28,6 +30,7 @@ const set = (id: string, rows: Row[]): LookExample[] =>
     ...(r.colours ? { colours: r.colours.map(([ar, en, hex]) => ({ label_i18n: { ar, en }, hex })) } : {}),
     ...(r.sizes ? { sizes: r.sizes } : {}),
     ...(r.ages ? { ages: r.ages } : {}),
+    ...(r.notes ? { notes: r.notes.map((g) => g.map(([ar, en]) => ({ ar, en }))) } : {}),
   }));
 
 export const T3_EXAMPLES: Record<string, LookExample[]> = {
@@ -71,49 +74,63 @@ export const T3_EXAMPLES: Record<string, LookExample[]> = {
     },
   ]),
 
-  // Perfume. Each stands in its own colour; the first four fill the halls.
-  t3_gallery: set("t3_gallery", [
+  // Perfume. What each one says it has in it is what its photo shows.
+  t3_mist: set("t3_mist", [
     {
-      slug: "wine", photo: "wine", more: ["hand", "note-oud"], ar: "عقيق", en: "Aqeeq", price: 95000,
-      descAr: "عود، ورد مجفف، ودخان. عطر ليل ثقيل بهدوء، يبدي بالورد وينام على خشب العود.",
-      descEn: "Oud, dried rose and smoke. A slow night scent that opens with rose and rests on oud wood.",
-      features: [["عود", "خشب دافي بآخر العطر", "Oud", "Warm wood at the end"], ["75 مل", "زجاج بغطا منحوت", "75 ml", "Glass with a carved cap"]],
+      slug: "oud", photo: "oud", ar: "خشب الليل", en: "Night wood", price: 95000,
+      notes: [[["زعفران", "Saffron"], ["هيل", "Cardamom"]], [["ورد", "Rose"], ["بخور", "Incense"]], [["عود", "Oud"], ["عنبر", "Amber"]]],
+      descAr: "عود، بخور، وعنبر. يبدي بهيل وزعفران، وبعدين يهدا على خشب العود. للسهرة والمسا.",
+      descEn: "Oud, incense and amber. It opens on cardamom and saffron, then settles into oud wood. For evenings.",
+      features: [["75 مل", "قنينة زجاج ببخّاخ", "75 ml", "A glass bottle with a pump"], ["للمسا", "دافي وثقيل", "For evenings", "Warm and deep"]],
     },
     {
-      slug: "petrol", photo: "petrol", more: ["note-cardamom"], ar: "نخيل", en: "Nakheel", price: 82000,
-      descAr: "هيل، خشب، وعشب بعد المطر. أخضر وهادي، يناسب الصبح والدوام.",
-      descEn: "Cardamom, wood and grass after rain. Green and calm, right for mornings and work.",
-      features: [["هيل", "أول ما ترشه", "Cardamom", "The first breath"], ["75 مل", "زجاج أخضر", "75 ml", "Green glass"]],
+      slug: "rose", photo: "rose", ar: "جوري", en: "Joori", price: 78000,
+      notes: [[["ليمون", "Lemon"], ["توت", "Berries"]], [["ورد جوري", "Damask rose"], ["فاوانيا", "Peony"]], [["مسك", "Musk"]]],
+      descAr: "ورد جوري، توت، ومسك. ورد حقيقي مو سكري، ناعم وقريب، يناسب النهار.",
+      descEn: "Damask rose, berries and musk. A true rose, never sugary, soft and close, right for the day.",
+      features: [["75 مل", "قنينة زجاج ببخّاخ", "75 ml", "A glass bottle with a pump"], ["للنهار", "خفيف وناعم", "For the day", "Light and soft"]],
     },
     {
-      slug: "saffron", photo: "saffron", more: ["note-saffron"], ar: "زعفران", en: "Zaafaran", price: 88000,
-      descAr: "زعفران، عنبر، وجلد ناعم. دافي مثل شمس العصر، يبين من أول رشة.",
-      descEn: "Saffron, amber and soft leather. Warm as late sun, clear from the first spray.",
-      features: [["زعفران", "حلو وحاد سوا", "Saffron", "Sweet and sharp at once"], ["75 مل", "زجاج عنبري", "75 ml", "Amber glass"]],
+      slug: "saffron", photo: "saffron", ar: "شمس العصر", en: "Late sun", price: 88000,
+      notes: [[["زعفران", "Saffron"], ["برتقال", "Orange"]], [["ورد", "Rose"], ["جلد", "Leather"]], [["عود", "Oud"], ["عنبر", "Amber"]]],
+      descAr: "زعفران، جلد، وعود. دافي مثل شمس آخر النهار، يبين من أول بخّة.",
+      descEn: "Saffron, leather and oud. Warm as the end of the day, clear from the first spray.",
+      features: [["75 مل", "قنينة زجاج ببخّاخ", "75 ml", "A glass bottle with a pump"], ["للشتا", "دافي ومميز", "For winter", "Warm and distinct"]],
     },
     {
-      slug: "ink", photo: "ink", ar: "منتصف الليل", en: "Midnight", price: 90000,
-      descAr: "بحر، بخور، وفلفل أسود. بارد من برّه ودافي من جوّه.",
-      descEn: "Sea, incense and black pepper. Cool outside, warm inside.",
-      features: [["بخور", "أثر خفيف يبقى", "Incense", "A light trace that stays"], ["75 مل", "غطا كرة مثلّجة", "75 ml", "A frosted sphere cap"]],
+      slug: "garden", photo: "cardamom", ar: "بستان", en: "Orchard", price: 72000,
+      notes: [[["هيل", "Cardamom"], ["تفاح", "Apple"]], [["لافندر", "Lavender"]], [["خشب الصندل", "Sandalwood"], ["باتشولي", "Patchouli"]]],
+      descAr: "هيل، تفاح، وخشب. أخضر وهادي مثل بستان الصبح، يناسب الدوام.",
+      descEn: "Cardamom, apple and wood. Green and calm as an orchard in the morning, right for work.",
+      features: [["75 مل", "قنينة زجاج ببخّاخ", "75 ml", "A glass bottle with a pump"], ["للدوام", "هادي وما يضايق", "For work", "Calm, never loud"]],
     },
     {
-      slug: "rose", photo: "rose", more: ["note-rose"], ar: "جوري", en: "Joori", price: 78000,
-      descAr: "ورد جوري، ليتشي، ومسك. ورد حقيقي مو سكري، ناعم وقريب.",
-      descEn: "Damask rose, lychee and musk. A true rose, never sugary, soft and close.",
-      features: [["ورد جوري", "وردة مقطوفة هسه", "Damask rose", "A rose just cut"], ["50 مل", "زجاج منفوخ", "50 ml", "Blown glass"]],
+      slug: "jasmine", photo: "jasmine", ar: "رازقي", en: "Razqi", price: 69000,
+      notes: [[["برتقال", "Orange"]], [["رازقي", "Arabian jasmine"], ["فاوانيا", "Peony"]], [["مسك", "Musk"], ["خشب", "Wood"]]],
+      descAr: "رازقي، برتقال، ومسك. ريحة الحديقة بالليل من يفتح الرازقي.",
+      descEn: "Arabian jasmine, orange and musk. The garden at night, when the jasmine opens.",
+      features: [["75 مل", "قنينة زجاج ببخّاخ", "75 ml", "A glass bottle with a pump"], ["لكل يوم", "أبيض ونظيف", "For every day", "White and clean"]],
     },
     {
-      slug: "stone", photo: "stone", ar: "رخام", en: "Rukham", price: 74000,
-      descAr: "مسك أبيض، قطن، وماي. نظيف وبسيط، لكل يوم ولكل واحد.",
-      descEn: "White musk, cotton and water. Clean and simple, for every day and everyone.",
-      features: [["مسك أبيض", "نظيف مثل قميص جديد", "White musk", "Clean as a new shirt"], ["75 مل", "زجاج شفاف", "75 ml", "Clear glass"]],
+      slug: "dusk", photo: "peony", ar: "شفق", en: "Dusk", price: 65000,
+      notes: [[["خوخ", "Peach"]], [["فاوانيا", "Peony"], ["ورد", "Rose"]], [["مسك", "Musk"], ["قطن", "Cotton"]]],
+      descAr: "فاوانيا، خوخ، ومسك. وردي وحلو بهدوء، مثل السما قبل الغروب.",
+      descEn: "Peony, peach and musk. Pink and quietly sweet, like the sky before sunset.",
+      features: [["50 مل", "قنينة زجاج ببخّاخ", "50 ml", "A glass bottle with a pump"], ["للهدية", "حلو على أول شمّة", "For a gift", "Easy to love"]],
     },
     {
-      slug: "box", photo: "box", ar: "صندوق هدية بعطرين", en: "Gift box with two scents", price: 150000,
-      descAr: "صندوق مقوّى بشريط أسود. تختار عطرين 50 مل، ويوصل مرتب وجاهز للتقديم.",
-      descEn: "A stiff box with a black ribbon. Pick two 50 ml scents, delivered ready to give.",
-      features: [["عطرين", "تختارهم إنت", "Two scents", "You pick them"], ["شريط أسود", "مربوط بالإيد", "Black ribbon", "Tied by hand"]],
+      slug: "wave", photo: "sea", ar: "موجة", en: "Wave", price: 62000,
+      notes: [[["ليمون", "Lemon"], ["نعناع", "Mint"]], [["لافندر", "Lavender"]], [["خشب", "Wood"], ["مسك", "Musk"]]],
+      descAr: "ليمون، نعناع، وهوا بحر. بارد ومنعش، لأيام الصيف.",
+      descEn: "Lemon, mint and sea air. Cool and fresh, for summer days.",
+      features: [["75 مل", "قنينة زجاج ببخّاخ", "75 ml", "A glass bottle with a pump"], ["للصيف", "بارد وخفيف", "For summer", "Cool and light"]],
+    },
+    {
+      slug: "honey", photo: "vanilla", ar: "كهرمانة", en: "Kahramana", price: 74000,
+      notes: [[["دارسين", "Cinnamon"]], [["فانيلا", "Vanilla"], ["كراميل", "Caramel"]], [["عنبر", "Amber"], ["عود", "Oud"]]],
+      descAr: "فانيلا، عسل، وعنبر. حلو ودافي مثل كعك العيد من يطلع من الفرن.",
+      descEn: "Vanilla, honey and amber. Sweet and warm as Eid cookies from the oven.",
+      features: [["75 مل", "قنينة زجاج ببخّاخ", "75 ml", "A glass bottle with a pump"], ["للشتا", "حلو ودافي", "For winter", "Sweet and warm"]],
     },
   ]),
 
