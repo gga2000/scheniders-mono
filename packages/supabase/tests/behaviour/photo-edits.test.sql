@@ -1,5 +1,5 @@
 -- Behaviour test for the professional photos
--- (20261225091000_product_photo_edits.sql), run against the newest function
+-- (20261225092858_product_photo_edits.sql), run against the newest function
 -- definitions in packages/supabase/migrations (see run.sh). Every check raises
 -- on a wrong result, so psql -v ON_ERROR_STOP=1 fails.
 --
