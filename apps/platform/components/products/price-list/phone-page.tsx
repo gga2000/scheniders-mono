@@ -1,6 +1,6 @@
 import type { ComponentProps } from "react";
 import { Glyph, PriceListPhone, type PriceListSheet } from "@scheniders/sections/price-list";
-import { isOptimizableImage } from "@scheniders/ui/thumb-img";
+import { isOptimizableImage } from "@scheniders/ui/optimizable-image";
 
 type Props = ComponentProps<typeof PriceListPhone>;
 

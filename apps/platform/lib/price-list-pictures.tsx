@@ -3,7 +3,7 @@ import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import type { PriceListEntry } from "@scheniders/shared";
 import { PriceListPicture, type PriceListSheet } from "@scheniders/sections/price-list";
-import { isOptimizableImage } from "@scheniders/ui/thumb-img";
+import { isOptimizableImage } from "@scheniders/ui/optimizable-image";
 
 // The price list as files a merchant can send: each picture is drawn off
 // screen at its real size, 1080 x 1350, and read back by the browser.

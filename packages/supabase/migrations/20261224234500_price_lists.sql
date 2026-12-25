@@ -8,6 +8,8 @@
 --
 -- Rollback: DROP the functions below, then the four tables.
 
+SET LOCAL lock_timeout = '3s';
+
 CREATE TABLE public.price_lists (
     tenant_id  uuid NOT NULL REFERENCES public.tenants(id) ON DELETE CASCADE,
     kind       text NOT NULL CHECK (kind IN ('retail', 'wholesale')),

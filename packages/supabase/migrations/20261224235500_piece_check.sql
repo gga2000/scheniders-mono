@@ -12,6 +12,8 @@
 -- Rollback: DROP the trigger, the functions below, the two tables, then the
 -- column.
 
+SET LOCAL lock_timeout = '3s';
+
 ALTER TABLE public.products
     ADD COLUMN check_by text,
     ADD CONSTRAINT products_check_by_check CHECK (check_by IN ('sticker', 'box')),

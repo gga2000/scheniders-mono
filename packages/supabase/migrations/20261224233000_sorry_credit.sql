@@ -23,6 +23,8 @@
 -- Rollback: DROP the two triggers and the functions below, then the three
 -- tables. Orders keep their discount.
 
+SET LOCAL lock_timeout = '3s';
+
 -- How much one staff member may leave on a number, and for how long.
 -- No row = the defaults (10,000 IQD, 60 days).
 CREATE TABLE public.customer_credit_rules (
