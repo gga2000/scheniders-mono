@@ -6,6 +6,7 @@ import type { I18nString, SectionInstance } from "@scheniders/shared";
 import type { StoreTemplate } from "../types";
 import type { ContentPack } from "../content-packs/types";
 import { trustIcon } from "../content-packs";
+import { generalPack } from "../content-packs/general";
 import { commercePages, makeSectionFactory, storyPages, type SectionFactory } from "../common";
 import { ADD_TO_CART, FAQ, MAY_LIKE, ORDER_FAQ, ORDER_WHATSAPP, POLICIES, TRUST } from "./words";
 
@@ -14,11 +15,14 @@ export interface T4Look {
     name_i18n: StoreTemplate["name_i18n"];
     description_i18n: I18nString;
     brand_kit: StoreTemplate["brand_kit"];
-    /** The trade's own categories and attributes; its words are replaced. */
+    /** The look's own trade: a shop of it, or of none in particular, opens
+     *  with these categories and attributes. Its words are replaced. */
     pack: ContentPack;
-    /** For a trade without a pack of its own: gives a general shop this
-     *  trade's categories and facts. */
-    trade?: (pack: ContentPack) => ContentPack;
+    /** The kind of shop such a trade is often set up as, when no pack is made
+     *  for it. That one opens as the look's own trade too, and its way of
+     *  speaking goes with its categories: the beauty pack talks to women, and
+     *  nobody shaves with its words. */
+    nearest?: ContentPack["id"];
     tagline: I18nString;
     story: ContentPack["story"];
     shopLabel: I18nString;
@@ -54,16 +58,24 @@ export function buildT4(look: T4Look): StoreTemplate {
 
     // No trade's pack can promise a check, a date or a return window here:
     // the shop's own words are only what every store does.
-    const adaptPack = (given: ContentPack): ContentPack => ({
-        ...(look.trade?.(given) ?? given),
-        story: look.story,
-        trust: TRUST,
-        trust_bottom: TRUST,
-        pdp_policies: POLICIES,
-        faq: FAQ,
-        faq_orders: ORDER_FAQ,
-        tagline_i18n: look.tagline,
-    });
+    const adaptPack = (given: ContentPack): ContentPack => {
+        const pack = given.id === look.nearest ? { ...look.pack, id: given.id, name_i18n: given.name_i18n } : given;
+        const trade = pack.id === look.pack.id || pack.id === generalPack.id ? look.pack : pack;
+        return {
+            ...pack,
+            categories: trade.categories,
+            spotlights: trade.spotlights,
+            collections: trade.collections,
+            attributes: trade.attributes,
+            story: look.story,
+            trust: TRUST,
+            trust_bottom: TRUST,
+            pdp_policies: POLICIES,
+            faq: FAQ,
+            faq_orders: ORDER_FAQ,
+            tagline_i18n: look.tagline,
+        };
+    };
     const pack = adaptPack(look.pack);
 
     const grid = (overrides: Record<string, unknown> = {}) =>
@@ -123,6 +135,7 @@ export function buildT4(look: T4Look): StoreTemplate {
                     aspect: look.productPhoto ?? "square",
                     stage_tint: false,
                     look: "plain",
+                    letter_without_photo: true,
                 }),
                 s("pdp_info_block", { layout: "calm", show_stock_urgency: false, show_5_star_rating: false, show_sku: false }),
                 s("pdp_variants", { layout: "axes" }),

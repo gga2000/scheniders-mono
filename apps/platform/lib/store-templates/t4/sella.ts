@@ -5,6 +5,7 @@
 
 import { buildT4 } from "./build";
 import { foodPack } from "../content-packs/food";
+import { packShelves } from "../content-packs/shelves";
 
 export const sellaTemplate = buildT4({
     id: "t4_sella",
@@ -30,7 +31,18 @@ export const sellaTemplate = buildT4({
         motion: { enabled: true, speed: "snappy" },
         voice: { formality: "casual" },
     },
-    pack: foodPack,
+    // Each has its own photo among the aisles.
+    pack: {
+        ...foodPack,
+        ...packShelves([
+            ["produce", "خضرة وفواكه", "Fruit and vegetables"],
+            ["dairy", "ألبان وبيض", "Dairy and eggs"],
+            ["bread", "خبز وصمون", "Bread"],
+            ["pantry", "مواد غذائية", "Pantry"],
+            ["drinks", "مشروبات", "Drinks"],
+            ["household", "منظفات", "Cleaning"],
+        ]),
+    },
     tagline: {
         ar: "مسواكك يوصلك للباب.",
         en: "Your shopping, brought to your door.",

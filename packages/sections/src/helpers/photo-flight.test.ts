@@ -158,6 +158,14 @@ describe("a tapped product's photo", () => {
     expect(find("section img").style.backgroundSize).toBe("100%");
   });
 
+  it("leaves a round plate as the circle it was", async () => {
+    show("/", card("20,200,100,100").replaceAll("radius:16px", "radius:50%"));
+    tap();
+    show(OUD, product());
+    await pass(16);
+    expect(way()).toEqual(["translate(20px,140px) scale(0.25,0.25) inset(0px 0px 0px 0px round 200px 200px 200px 200px)", ON_PAGE]);
+  });
+
   it("starts from where the shopper has scrolled its card to", async () => {
     tap();
     scrollCardTo(110);

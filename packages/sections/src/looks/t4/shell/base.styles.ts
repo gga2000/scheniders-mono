@@ -4,6 +4,10 @@ export const T4_ROOT = "[data-store-root]:has(:is(.t4d-head,.t4s-head,.t4m-head,
 /** Added to a selector on that root: the page reads from the right. The
  *  header says so, because `<html lang>` is only right once the page wakes. */
 export const RTL = ":has([data-t4-rtl])";
+/** The title over a list of products, in each look's own drawing. */
+export const LIST_TITLE = ":is(.t4d-heading,.t4s-heading,.t4m-heading,.t4w-heading,.t4n-heading,.bk-t5)";
+/** Added to what holds a list's cards: there is a single one. */
+export const LONE_CHILD = ":not(:has(>:nth-child(2)))";
 /** The shopper's own order (/my-order) and the panel that opens over it: the
  *  storefront's, drawn without sections. Added to a selector on the root. */
 export const ORDER = ">main>[data-order-page]";
@@ -18,13 +22,17 @@ const ON_GREEN = ':is([style*="background-color:var(--bk-success"],[style*="back
 // the page's own colour is let down past its end.
 // The order form's fields are paler than any page colour, so they read as
 // empty places to write in. The order bar at the phone's edge is part of the
-// page, not of the form, and keeps the page's colour.
+// page, not of the form, and keeps the page's colour; so does the button that
+// stands there while the cart is empty.
 // Grounds here run edge to edge and join (syrup into a cloth, a wall into a
 // floor), so sections don't float in one by one: that opens seams.
 // A name in the other language still sits on the page's own side: the page
 // is told which side that is, or each line would pick one by its letters.
 // The page about the shop and the questions open in the look's own large
 // heading (`--t4-head` is its weight), like the home page's parts.
+// A long title has more room between its lines, and so has a Kurdish one
+// with marks over and under its letters: as much as the look's face needs
+// for them not to touch (`--t4-marked`).
 // On a phone the cart's bar already holds the way to the order form, so the
 // same button is not drawn twice.
 // A small phone has no room for a cart line's photo, words and quantity side
@@ -43,22 +51,26 @@ const ON_GREEN = ':is([style*="background-color:var(--bk-success"],[style*="back
 // keeps lying over the page, taking no row of it.
 // The order buttons' words may take two lines on a small phone: the marks over
 // and under Arabic letters need the room between them.
+// A list with nothing to narrow it by has no row with only "All" in it.
+// Small figures (how many are in a category, the sum on the order button) are
+// as dark as the words beside them: paler, they can't be read on these colours.
 // The small things a browser would otherwise draw its own way, in the
 // shop's colours, and lists that hold only links: without isolation such a
 // line has no letter of its own to take its side from and goes left.
 export const BASE_CSS = `
 ${T4_ROOT}{box-shadow:0 7rem 0 var(--bk-surface);caret-color:var(--bk-primary);accent-color:var(--bk-primary)}
-${T4_ROOT}{--t4-side:left;text-align:var(--t4-side)}
+${T4_ROOT}{--t4-side:left;--bk-letter-weight:var(--t4-head,800);text-align:var(--t4-side)}
 ${T4_ROOT}${RTL}{--t4-side:right}
-${T4_ROOT}${RTL} :is(.t4d-heading,.t4s-heading,.t4m-heading,.t4w-heading,.t4n-heading){direction:rtl}
+${T4_ROOT}${RTL} ${LIST_TITLE}{direction:rtl}
 ${T4_ROOT} .schn-section.reveal-init{opacity:1;transform:none;will-change:auto}
 ${T4_ROOT}>:not([aria-hidden]):has(~[data-section-type=site_header]){position:relative;z-index:1}
 ${T4_ROOT} [data-sentence]{line-height:1.25}
+${T4_ROOT} [data-marked]{line-height:var(--t4-marked,1.25)}
 ${T4_ROOT} ::selection{background:var(--bk-primary);color:var(--bk-on-primary)}
 ${T4_ROOT} :is(a,button,input,select,textarea,summary):focus-visible:not([data-own-focus]){outline:2.5px solid currentColor;outline-offset:3px}
-${T4_ROOT} [data-section-type=checkout_form] .bg-bk-surface:not(:where([data-order-bar])){background-color:color-mix(in srgb,var(--bk-surface) 18%,white)}
+${T4_ROOT} [data-section-type=checkout_form] :where(form) .bg-bk-surface:not(:where([data-order-bar])){background-color:color-mix(in srgb,var(--bk-surface) 18%,white)}
 ${T4_ROOT} :is([data-brand-story=plain],[data-section-type=faq_contact_split],[data-section-type=policy_content],[data-section-type=order_tracker]) h1{font-weight:var(--t4-head,800);font-size:clamp(2.7rem,12vw,5.25rem);line-height:1.25}
-${T4_ROOT} [data-section-type=faq_contact_split] h1+p{font-size:1.0625rem;line-height:1.75}
+${T4_ROOT} [data-section-type=faq_contact_split] h1+p{margin-top:1.25rem;font-size:1.0625rem;line-height:1.75}
 ${T4_ROOT} [data-section-type=faq_contact_split] summary{min-height:4.25rem}
 ${T4_ROOT} [data-section-type=faq_contact_split] summary>span:first-child{font-size:1.1875rem}
 ${T4_ROOT} [data-section-type=faq_contact_split] section{padding-block:2rem}
@@ -82,6 +94,9 @@ ${T4_ROOT} ${CART_LINE}>div:last-child{flex:1 0 100%;flex-direction:row;align-it
 ${T4_ROOT}${RTL} ${CART_LINE}>div:last-child{flex-direction:row-reverse}
 }
 ${T4_ROOT} :is([data-t4-price] bdi,[data-self-confirm] dl>div>dt+dd>bdi){white-space:nowrap}
+${T4_ROOT} [data-catalog-rail]:not(:has(>button+button)){display:none}
+${T4_ROOT} [data-catalog-rail] button>span+span{opacity:1}
+${T4_ROOT} .bg-bk-primary [class*="text-bk-on-primary/"]{color:inherit}
 .t4-bar-name,.t4-foot-name{unicode-bidi:plaintext}
 .t4-bar-name{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;white-space:normal;overflow-wrap:anywhere;text-wrap:balance;padding-block:.15em;font-size:min(1em,max(1rem,calc((100vw - var(--t4-bar))/(var(--ems)*var(--t4-face,1)))))}
 .t4-foot-name{--t4-wide:min(100vw - 2.5rem,78rem);padding-bottom:.2em;font-size:min(var(--t4-foot),calc(var(--t4-wide)/(var(--word)*1.06)),max(2rem,calc(var(--t4-wide)*2.7/var(--ems))))}

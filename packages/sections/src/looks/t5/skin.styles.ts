@@ -13,10 +13,9 @@ const DARK = "[data-store-root]:has(.t5-head[data-dark])";
 
 const LIST_CSS = `
 ${S} [data-catalog-sort]{border-inline-end-width:.8rem!important}
-${S} [data-catalog-rail]:not(:has(button~button)),${S} .bk-cat5~* [data-catalog-rail]:not(:has(button~button~button)){display:none}
+${S} .bk-cat5~* [data-catalog-rail]:not(:has(button~button~button)){display:none}
 ${S} div:has(>[data-catalog-rail]){margin-bottom:1.25rem}
 ${S} [data-catalog-rail] button{border-radius:var(--round5,99px)!important;border-color:transparent!important;font-size:1rem}
-${S} [data-catalog-rail] button>span+span{opacity:.8}
 ${S} :is([data-catalog-rail] button[aria-pressed=false],[data-catalog-sort],[data-catalog-filter-open]){border-color:transparent!important;background-color:var(--bk-surface-alt)!important;color:var(--bk-ink)!important}
 ${S} [data-load-more]{border-radius:var(--more5-round,var(--round-shot,1rem))!important;background-color:var(--more5,var(--bk-surface-alt))!important;box-shadow:none!important}
 ${S} [data-search-wish] form :is(textarea,input):not([aria-invalid=true]){border-color:transparent!important}
@@ -153,7 +152,7 @@ ${S} .p-roll i{background:radial-gradient(circle,transparent 0 8.5px,#d8b183 9px
 `;
 
 export const SKIN_CSS = `
-${S}{--t4-head:800;--ask5:var(--bk-on-secondary);--ask5-ink:var(--bk-secondary);--sheet-act:var(--bk-primary);--sheet-act-ink:var(--bk-on-primary)}
+${S}{--t4-head:800;--t4-marked:max(1.25,var(--line5,1.16));--ask5:var(--bk-on-secondary);--ask5-ink:var(--bk-secondary);--sheet-act:var(--bk-primary);--sheet-act-ink:var(--bk-on-primary)}
 ${S} [data-section-type=site_header]{background:var(--bk-secondary)}
 ${S} .bento-card,${S} main button:not([data-catalog-add]){box-shadow:none!important}
 /* The order box that stays in view on a computer's cart page passes under the

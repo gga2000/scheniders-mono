@@ -7,7 +7,6 @@
 // result; the shop answers those itself.
 
 import { buildT4 } from "../t4/build";
-import { generalPack } from "../content-packs/general";
 import { eyewear } from "./trades";
 
 const photo = (name: string) => `/example-products/looks/t5_lens/${name}.webp`;
@@ -36,8 +35,8 @@ export const lensTemplate = buildT4({
         motion: { enabled: true, speed: "normal" },
         voice: { formality: "casual" },
     },
-    pack: generalPack,
-    trade: eyewear,
+    pack: eyewear,
+    nearest: "fashion",
     cardFact: "frame_size",
     tagline: { ar: "نظارات تليق لوجهك.", en: "Glasses that suit your face.", ku: "چاویلکەی گونجاو بۆ ڕووخسارت." },
     story: {

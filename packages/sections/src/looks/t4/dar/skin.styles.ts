@@ -9,13 +9,13 @@ const S = "[data-store-root]:has(.t4d-head)";
 // between words, and where the shared pages set them at reading size they
 // are a step larger.
 const LETTERS = `
-${S} :is(h1,h2,h3,.t4d-mark,.t4-menu-cats,.t4-menu-name,.t4d-foot-in>p,.t4d-st-lead,.t4rf-verdict,.font-bk-display,.font-display){word-spacing:.11em}
+${S} :is(h1,h2,h3,[data-catalog-search],.t4d-mark,.t4-menu-cats,.t4-menu-name,.t4d-foot-in>p,.t4d-st-lead,.t4rf-verdict,.font-bk-display,.font-display){word-spacing:.11em}
 ${S} :is([data-section-type=cart_summary],[data-section-type=checkout_order_summary],[data-section-type=checkout_form]) :is(h1,h2){font-size:clamp(2.1rem,9vw,2.6rem);line-height:1.2}
 ${S} :is([data-section-type=pdp_add_to_cart],[data-section-type=checkout_form],[data-section-type=cart_summary],[data-section-type=sticky_cta_bar],[data-brand-story=plain]) :is(button,a):is(.font-display,.font-bk-display),${S} [data-section-type=checkout_form] button .font-bk-display,${S}${ORDER} :is(h2,button .font-bk-display),${S}${ORDER_SHEET} :is(h2,button .font-bk-display){font-size:1.3rem;line-height:1.3}
 ${S}${ORDER} [role=status].font-bk-display{font-size:2rem}
 `;
 
-export const DAR_SKIN_CSS = `${LETTERS}${S}{--t4-head:700}
+export const DAR_SKIN_CSS = `${LETTERS}${S}{--t4-head:700;--t4-find:transparent;--t4-find-line:2px;--t4-find-in:0rem}
 ${S} [data-brand-story=plain]>div:has(>img){aspect-ratio:4/5;margin-inline:-1rem;border-radius:0!important}
 @media (min-width:900px){${S} [data-section-type=brand_story] section{padding:0;max-width:none}${S} [data-section-type=brand_story] [data-brand-story=plain]{max-width:none;gap:0;padding:0}${S} [data-brand-story=plain]>div:first-child{padding-inline:max(2.5rem,12%)}${S} [data-brand-story=plain]>div:has(>img){aspect-ratio:auto;height:calc(100svh - 4.5rem);margin:0}}
 ${S} :is(.bento-card,input,textarea,select,[data-catalog-rail] button){border-radius:0!important;box-shadow:none!important}

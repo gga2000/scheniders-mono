@@ -4,7 +4,6 @@
 // shelf is as large as it is in the hand.
 
 import { buildT4 } from "../t4/build";
-import { generalPack } from "../content-packs/general";
 import { gym } from "./trades";
 
 const photo = (name: string) => `/example-products/looks/t5_iron/${name}.webp`;
@@ -33,8 +32,7 @@ export const ironTemplate = buildT4({
         motion: { enabled: true, speed: "snappy" },
         voice: { formality: "casual" },
     },
-    pack: generalPack,
-    trade: gym,
+    pack: gym,
     cardFact: "weight",
     tagline: { ar: "حديد يوصل لباب البيت.", en: "Iron, brought to your door.", ku: "ئاسن دەگاتە بەر دەرگات." },
     story: {

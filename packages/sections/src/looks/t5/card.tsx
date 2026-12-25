@@ -8,8 +8,8 @@ import { CardClip } from "../../helpers/clip-mark";
 import { souqString } from "../../helpers/souq-strings";
 import { StoreLink } from "../../helpers/store-context";
 import { CardAction } from "../t4/shell/card-action";
-import { Photo } from "../t4/shell/photo";
 import { Price } from "../t4/shell/price";
+import { ProductPhoto } from "../t4/shell/product-photo";
 import { toTile } from "../t4/shell/product-tile";
 import type { LookCardProps } from "../types";
 import { ownPhoto } from "./scene";
@@ -20,7 +20,6 @@ const CARD_CSS = `
 .bk-c5-top{position:relative;flex:var(--fill,0) 1 auto;min-height:0}
 .bk-c5-shot{position:relative;display:block;overflow:hidden;width:100%;height:100%;aspect-ratio:var(--shot,var(--shot-one));border-radius:var(--round-shot,0);background:var(--bk-surface-alt)}
 .bk-c5-shot img{transition:transform .7s cubic-bezier(.2,.8,.2,1)}
-.bk-c5-letter{position:absolute;inset:0;display:grid;place-items:center;font-family:var(--bk-font-display);font-weight:var(--t4-head,800);font-size:4rem;opacity:.35}
 .bk-c5-words{display:flex;justify-content:space-between;align-items:flex-start;gap:.6rem;padding-top:.75rem}
 .bk-c5-words>div:first-child{min-width:0;flex:1}
 .bk-c5 h3{font-weight:600;font-size:1rem;line-height:1.5;text-wrap:pretty;overflow-wrap:anywhere}
@@ -62,18 +61,11 @@ export function Card5({ product, locale, index, priority, lowStockThreshold, mar
       </style>
       <div className="bk-c5-top">
         <div className="bk-c5-shot">
-          {tile.image ? (
-            <Photo
-              src={tile.image}
-              alt=""
-              priority={priority}
-              sizes={index % 5 === 0 ? "(max-width: 699px) 94vw, 38rem" : "(max-width: 699px) 47vw, 19rem"}
-            />
-          ) : (
-            <span className="bk-c5-letter" aria-hidden="true">
-              {tile.name.charAt(0)}
-            </span>
-          )}
+          <ProductPhoto
+            of={tile}
+            priority={priority}
+            sizes={index % 5 === 0 ? "(max-width: 699px) 94vw, 38rem" : "(max-width: 699px) 47vw, 19rem"}
+          />
           <CardClip product={product} locale={locale} />
         </div>
         {mark}

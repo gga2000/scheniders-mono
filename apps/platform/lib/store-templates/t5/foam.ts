@@ -4,7 +4,6 @@
 // day's stubble to an Assyrian king's, each length with what it needs.
 
 import { buildT4 } from "../t4/build";
-import { generalPack } from "../content-packs/general";
 import { grooming } from "./trades";
 
 const photo = (name: string) => `/example-products/looks/t5_foam/${name}.webp`;
@@ -33,8 +32,8 @@ export const foamTemplate = buildT4({
         motion: { enabled: true, speed: "normal" },
         voice: { formality: "casual" },
     },
-    pack: generalPack,
-    trade: grooming,
+    pack: grooming,
+    nearest: "beauty",
     tagline: { ar: "حلاقة الحلاق، بحمام البيت.", en: "A barber's shave, in your own bathroom.", ku: "تاشینی سەرتاش، لە گەرماوی ماڵەوە." },
     story: {
         title_i18n: { ar: "منو احنا؟", en: "Who we are", ku: "ئێمە کێین؟" },

@@ -4,7 +4,6 @@
 // on in its true size, and the hour as Babylon would have written it.
 
 import { buildT4 } from "../t4/build";
-import { generalPack } from "../content-packs/general";
 import { watches } from "./trades";
 
 const photo = (name: string) => `/example-products/looks/t5_dial/${name}.webp`;
@@ -33,8 +32,8 @@ export const dialTemplate = buildT4({
         motion: { enabled: true, speed: "normal" },
         voice: { formality: "casual" },
     },
-    pack: generalPack,
-    trade: watches,
+    pack: watches,
+    nearest: "fashion",
     cardFact: "case_width",
     tagline: { ar: "ساعات تنلبس كل يوم.", en: "Watches for every day.", ku: "کاتژمێر بۆ هەموو ڕۆژێک." },
     story: {

@@ -66,7 +66,7 @@ function WorldPagesRender({ props, ctx }: { props: Props; ctx: SectionRenderCont
       world: (
         <div className="t4wp-page t4wp-world" {...page}>
           {scene?.image_url && <Photo src={scene.image_url} alt="" sizes="(orientation: portrait) 100vw, 60vw" />}
-          {name && <WorldName as="h2" name={name} />}
+          <WorldName as="h2" name={name} />
         </div>
       ),
       goods: (

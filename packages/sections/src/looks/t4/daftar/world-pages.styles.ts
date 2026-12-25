@@ -1,15 +1,20 @@
+import { daftarAcross } from "./card.styles";
+
 // One big book, open in front of the shopper. On a phone its spine lies
 // across the screen: a world stands on the upper page and its products lie
 // on the lower one, and the lower page is lifted over the upper. On a
 // computer the spine stands up and pages turn from side to side, the way
 // the page is read (`--way`). A leaf has two faces: the products of one
 // world and, on its back, the next world. `--t` is how far it has turned.
+// On a phone a page's only product lies across it.
+const LONE = ".t4wp-row[data-count='1']";
+
 export const WORLD_PAGES_CSS = `
 .t4wp{--head:4rem;--way:-1;position:relative;height:calc(100svh - var(--head) + (var(--n) - 1)*92svh)}
 .t4wp[data-rtl]{--way:1}
 .t4wp-stage{position:sticky;top:var(--head);height:calc(100svh - var(--head));overflow:hidden;perspective:240vw;perspective-origin:50% 50%;background:color-mix(in srgb,var(--bk-surface) 60%,black)}
 .t4wp-half,.t4wp-leaf{position:absolute;inset-inline:0;height:50%}
-.t4wp-half{overflow:hidden}
+.t4wp-half{overflow:hidden;isolation:isolate}
 .t4wp-half:first-child{top:0}
 .t4wp-leaf,.t4wp-half:last-child:not(:first-child){top:50%}
 .t4wp-leaf{transform-style:preserve-3d;transform-origin:50% 0;transform:rotateX(calc(var(--t,0)*180deg));will-change:transform}
@@ -34,6 +39,7 @@ export const WORLD_PAGES_CSS = `
 .t4wp-row .t4n-price{font-size:min(1.45rem,14cqw);line-height:1.25}
 .t4wp-all{display:flex;align-items:center;justify-content:center;gap:.5rem;min-height:3rem;margin-top:.7rem;border-radius:9rem;background:color-mix(in srgb,var(--t4n-blue) 26%,black);color:white;font-weight:700}
 .t4wp-page[data-text=light] .t4wp-all{background:white;color:color-mix(in srgb,var(--bk-surface) 60%,black)}
+@media (max-width:899.98px) and (orientation:portrait){${LONE}{grid-template-columns:minmax(0,1fr)}${daftarAcross(LONE)}}
 @media (min-width:900px){.t4wp{--head:5rem}}
 @media (min-width:900px),(orientation:landscape){
 .t4wp{height:calc(100svh - var(--head) + (var(--n) - 1)*105svh)}

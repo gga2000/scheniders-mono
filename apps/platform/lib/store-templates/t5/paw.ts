@@ -4,7 +4,6 @@
 // and how many days a bag of food lasts them.
 
 import { buildT4 } from "../t4/build";
-import { generalPack } from "../content-packs/general";
 import { pets } from "./trades";
 
 const photo = (name: string) => `/example-products/looks/t5_paw/${name}.webp`;
@@ -38,8 +37,7 @@ export const pawTemplate = buildT4({
         motion: { enabled: true, speed: "snappy" },
         voice: { formality: "playful" },
     },
-    pack: generalPack,
-    trade: pets,
+    pack: pets,
     tagline: { ar: "كل اللي يحتاجه، وشوية دلال.", en: "Everything they need, and a little spoiling.", ku: "هەموو ئەوەی پێویستیەتی، و کەمێک ناز." },
     story: {
         title_i18n: { ar: "منو احنا؟", en: "Who we are", ku: "ئێمە کێین؟" },

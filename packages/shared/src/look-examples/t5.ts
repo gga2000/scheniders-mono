@@ -7,9 +7,34 @@ import { lookExampleImage, type LookExample } from "./types";
 type Feature = [arTitle: string, arBody: string, enTitle: string, enBody: string];
 type Row = [photo: string, ar: string, en: string, price: number, descAr: string, descEn: string, features: Feature[], sizes?: string[]];
 
+/** The starter category each product stands in, so a new shop opens with its
+ *  shelves filled. The categories are the look's own
+ *  (apps/platform/lib/store-templates/t5/trades.ts). */
+const SHELVES: Record<string, Record<string, string[]>> = {
+  t5_dial: { men: ["navy", "square"], women: ["rose", "gold"], classic: ["classic", "day"], sport: ["chrono"], digital: ["digital"] },
+  t5_lens: { sunglasses: ["amber", "black", "round", "pilot", "cat-eye"], frames: ["crystal", "wire"], sport: ["sport"] },
+  t5_paw: {
+    cats: ["cat-food", "scratcher", "litter", "toys"],
+    dogs: ["dog-food", "leash", "bowls"],
+    birds: ["bird-seed"],
+    fish: ["fish-flakes"],
+    travel: ["carrier"],
+  },
+  t5_iron: {
+    plates: ["plate-20", "plate-10", "plate-5"],
+    bars: ["barbell"],
+    dumbbells: ["dumbbells", "kettlebell"],
+    benches: ["bench"],
+    belts: ["belt"],
+  },
+  t5_foam: { shaving: ["razor-set", "brush", "soap"], beard: ["oil", "comb"], hair: ["wax"], trimmers: ["trimmer"], fragrance: ["cologne"] },
+};
+
 function set(templateId: string, rows: Row[]): LookExample[] {
+  const shelves = Object.entries(SHELVES[templateId] ?? {});
   return rows.map(([photo, ar, en, price, descAr, descEn, features, sizes]) => ({
     slug: `${templateId.slice(3)}-${photo}`,
+    category: shelves.find(([, photos]) => photos.includes(photo))?.[0],
     name_i18n: { ar, en },
     price,
     description_i18n: { ar: descAr, en: descEn },
