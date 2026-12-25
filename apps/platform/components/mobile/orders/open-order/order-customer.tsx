@@ -1,6 +1,7 @@
 "use client";
 
 import { BadgeCheck, Copy, MapPinPlus, Phone } from "lucide-react";
+import { CreditButton } from "@/components/customers/credit/credit-button";
 import { WhatsAppGlyph } from "@/components/orders/auto-send/whatsapp-glyph";
 import { OrderPageLink } from "@/components/orders/order-page-link";
 import type { OrderDetailsView } from "@/components/orders/order-details/use-order-details-model";
@@ -108,7 +109,14 @@ export function OrderCustomer({ m }: { m: OrderDetailsView }) {
                     {order.secondary_phone ? t("orders.phone.chooseWhatsApp") : t("orders.phone.addWhatsApp")}
                 </button>
             )}
-            <div className="mt-2 empty:hidden"><OrderPageLink order={order} /></div>
+            <div className="mt-2 flex flex-wrap items-center gap-2 empty:hidden">
+                <CreditButton
+                    to={{ phone: order.phone, name: order.customer_name, order: { id: order.id, number: order.order_id } }}
+                    className="inline-flex min-h-12 items-center gap-2 rounded-[18px] bg-foreground/[0.06] px-4 text-[16px] font-bold text-foreground active:scale-[0.98]"
+                    iconClassName="h-5 w-5"
+                />
+                <OrderPageLink order={order} />
+            </div>
         </OrderSection>
     );
 }

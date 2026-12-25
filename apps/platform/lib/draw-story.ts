@@ -1,6 +1,7 @@
-// A picture for an Instagram or TikTok story: the shop's name, one product with
-// its price, and the shop's address, on Fermi's red sky and dark hill. Drawn in
-// the browser, so nothing is uploaded.
+// Pictures for an Instagram or TikTok story, drawn in the browser, so nothing is
+// uploaded. `drawStory`: the shop's name, one product with its price, and the
+// shop's address, on Fermi's red sky and dark hill. The shop's wins have their
+// own (lib/goals/draw-win-story.ts), written with the same pen.
 
 import { HILL_TONES } from "@scheniders/ui/hill-chart";
 
@@ -8,7 +9,7 @@ export const STORY_W = 1080;
 export const STORY_H = 1920;
 
 const LOOK = HILL_TONES.red;
-const MID = STORY_W / 2;
+export const MID = STORY_W / 2;
 /** The apps cover about 250 px at the top and 340 at the bottom: everything that matters sits between. */
 const PHOTO = { size: 740, top: 450, radius: 64, frame: 14 };
 
@@ -35,13 +36,8 @@ export function loadStoryPhoto(url: string): Promise<HTMLImageElement | null> {
     });
 }
 
-export function drawStory(canvas: HTMLCanvasElement, { shop, product, price, address, photo, family }: StoryPicture): void {
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-    canvas.width = STORY_W;
-    canvas.height = STORY_H;
-    ground(ctx);
-
+/** Writes in the middle of the picture, and makes long words smaller instead of cutting them. */
+export function storyPen(ctx: CanvasRenderingContext2D, family: string) {
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     const write = (text: string, y: number, size: number, color: string, width = STORY_W * 0.84): void => {
@@ -63,6 +59,16 @@ export function drawStory(canvas: HTMLCanvasElement, { shop, product, price, add
         ctx.fill();
         write(text, y, size, color, w - size * 1.2);
     };
+    return { write, pill };
+}
+
+export function drawStory(canvas: HTMLCanvasElement, { shop, product, price, address, photo, family }: StoryPicture): void {
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    canvas.width = STORY_W;
+    canvas.height = STORY_H;
+    ground(ctx);
+    const { write, pill } = storyPen(ctx, family);
 
     if (!photo) {
         write(shop, 760, 190, LOOK.line);

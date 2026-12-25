@@ -128,6 +128,29 @@ const shipmentInfoSchema = z
     .transform(({ shipmentStatus, status, ...rest }) => ({ ...rest, shipmentStatus: shipmentStatus ?? status ?? null }));
 export type PrimeShipmentInfo = z.infer<typeof shipmentInfoSchema>;
 
+/**
+ * Each parcel of an answer read on its own: one odd line must not stop the
+ * other 99 from landing. A skipped line is logged by its case number and the
+ * field at fault; when no line can be read, Prime changed its answer and the
+ * read fails out loud.
+ */
+function readableShipments(rows: readonly unknown[]): PrimeShipmentInfo[] {
+    const infos: PrimeShipmentInfo[] = [];
+    let firstError: z.ZodError | null = null;
+    for (const row of rows) {
+        const read = shipmentInfoSchema.safeParse(row);
+        if (read.success) {
+            infos.push(read.data);
+            continue;
+        }
+        firstError ??= read.error;
+        const id = z.object({ caseid: z.unknown() }).safeParse(row);
+        console.error("Prime shipments-info: one line skipped", { caseid: id.success ? id.data.caseid : null, fields: read.error.issues.map((i) => i.path.join(".")) });
+    }
+    if (infos.length === 0 && firstError) throw firstError;
+    return infos;
+}
+
 /** search-shipments rows carry the shop (senderId) and our id, not the receipt. */
 const searchRowSchema = z.object({
     caseid: z.number().int().positive(),
@@ -542,7 +565,7 @@ export function createPrimeClient(config: PrimeConfig, fetchImpl: FetchLike = fe
         async shipmentsInfo(caseIds: number[]): Promise<PrimeShipmentInfo[]> {
             if (caseIds.length === 0) return [];
             if (caseIds.length > PRIME_INFO_BATCH) throw new Error(`shipmentsInfo takes at most ${PRIME_INFO_BATCH} ids`);
-            return call("POST", "/external/shipments-info", caseIds, z.array(shipmentInfoSchema));
+            return readableShipments(await call("POST", "/external/shipments-info", caseIds, z.array(z.unknown())));
         },
 
         /**

@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ComponentProps } from "react";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { LanguageProvider } from "@/components/providers/language-provider";
 import type { OrderDetailsView } from "@/components/orders/order-details/use-order-details-model";
 import { useLanguage } from "@/hooks/use-language";
-import { formatIQD } from "@/lib/utils";
+import { formatIQD, formatIQDChange } from "@/lib/utils";
 import type { PhoneMark } from "@/lib/orders/phone-marks";
 import { useOrderStore } from "@/store/use-order-store";
 import type { Order } from "@/types/order";
@@ -12,9 +12,23 @@ import { OrderAlerts } from "./order-alerts";
 import { OrderCustomer } from "./order-customer";
 import { OrderDock } from "./order-dock";
 import { OrderFacts } from "./order-facts";
+import { OrderMoreSheet } from "./order-more-sheet";
 import { OrderNotes } from "./order-notes";
 import { OrderProducts } from "./order-products";
 
+/** The sorry credit waiting on the customer's number, and the order's own past. */
+const db = vi.hoisted(() => ({ credit: 0, undoStep: { kind: "none" } as { kind: string; to?: string } }));
+vi.mock("@/hooks/use-customer-credit", () => ({
+    useCreditCard: () => ({ data: { left_iqd: db.credit, days: 60, can_give: true, room_iqd: 5_000, credits: [] } }),
+    useGiveCredit: () => ({ mutate: vi.fn(), isPending: false }),
+    useTakeBackCredit: () => ({ mutate: vi.fn(), isPending: false }),
+}));
+vi.mock("@/lib/orders/undo-status", async (real) => ({ ...(await real<typeof import("@/lib/orders/undo-status")>()), readUndoStep: async () => db.undoStep }));
+vi.mock("@/hooks/use-process-return", () => ({ useUndoReturn: () => ({ mutateAsync: vi.fn() }) }));
+vi.mock("@/components/orders/order-details/split-undo-entry", () => ({ SplitUndoEntry: () => null }));
+vi.mock("@/components/plans/plan-gate", () => ({ PlanTabLock: () => null }));
+vi.mock("@/hooks/use-auth", () => ({ useAuth: () => ({ tenantId: "t1", role: "admin", permissions: [] }) }));
+vi.mock("@/components/auth/auth-provider", () => ({ useAuth: () => ({ tenantId: "t1", role: "admin", permissions: [] }) }));
 vi.mock("@/components/providers/orders-provider", () => ({ useOrdersContext: () => ({ getCustomerHistory: () => [] }) }));
 vi.mock("@/components/orders/order-page-link", () => ({ OrderPageLink: () => null }));
 vi.mock("@/hooks/use-order-line-serials", () => ({ useOrderLineSerials: (_: Order, lines: unknown[]) => ({ views: lines.map(() => ({ serials: [], missing: 0 })), canWrite: false }) }));
@@ -24,7 +38,10 @@ vi.mock("@/hooks/use-order-code-marks", () => ({ useOrderCodeMark: () => null })
 vi.mock("@/hooks/chat/use-tenant-members", () => ({ useTenantMembers: () => ({ data: [] }) }));
 
 afterEach(cleanup);
-beforeEach(() => localStorage.setItem("schneiders_language", "ar"));
+beforeEach(() => {
+    localStorage.setItem("schneiders_language", "ar");
+    db.credit = 0;
+});
 
 const baseOrder = {
     id: "o1",
@@ -61,6 +78,7 @@ function renderPart(part: keyof typeof PARTS, order: Partial<Order> = {}, overri
         handleEdit: vi.fn(),
         handleWhatsApp: vi.fn(),
         recordContact: vi.fn(),
+        credit: 0,
         orderStatusLabel: (status) => `label:${status}`,
         ...overrides,
     };
@@ -197,6 +215,62 @@ describe("what is in the parcel", () => {
         renderPart("products", { items: [{ name: "بيرسيفيرون", price: 44_750, quantity: 3, note: "بدون كارتون" }] as Order["items"] });
         expect(screen.getByTestId("line-amount").textContent).toBe("×3");
         expect(screen.getByText("بدون كارتون")).toBeTruthy();
+    });
+});
+
+describe("the customer's sorry credit", () => {
+    const sale: Partial<Order> = { items: [{ name: "عطر", price: 40_000, quantity: 1 }] as Order["items"], price: 34_000, discount_amount: 6_000, delivery_fee: 5_000 };
+
+    it("stands on its own line of the bill, beside the shop's discount", () => {
+        const { container } = renderPart("products", sale, { credit: 5_000 });
+        expect(container.querySelector("[data-credit-row]")?.textContent).toContain(formatIQDChange(-5_000));
+        expect(container.textContent).toContain(formatIQDChange(-1_000));
+        expect(container.textContent).not.toContain(formatIQDChange(-6_000));
+    });
+
+    it("is said before an unfinished checkout becomes an order, never on one that did", () => {
+        db.credit = 50_000;
+        const cart: Partial<Order> = { ...sale, price: 40_000, discount_amount: 0, status: "pending_checkout", abandoned_cart_at: "2026-12-25T08:00:00Z" };
+        // No more than the products cost comes off.
+        expect(renderPart("products", cart).container.querySelector("[data-credit-waiting]")?.textContent).toContain("40,000");
+        cleanup();
+        expect(renderPart("products", { ...cart, status: "contacted" }).container.querySelector("[data-credit-waiting]")).toBeNull();
+    });
+
+    it("says beside the customer how much waits on the number", () => {
+        db.credit = 2_500;
+        renderPart("customer");
+        expect(screen.getByRole("button", { name: `رصيده ${formatIQD(2_500)}` })).toBeTruthy();
+    });
+});
+
+describe("a status set by mistake", () => {
+    function More({ m }: { m: Partial<OrderDetailsView> }) {
+        const { t } = useLanguage();
+        return <OrderMoreSheet m={{ ...m, t } as OrderDetailsView} open onClose={() => {}} onOpenHistory={() => {}} />;
+    }
+    const open = (order: Partial<Order>) => {
+        const m: Partial<OrderDetailsView> = {
+            order: { ...baseOrder, ...order },
+            onStatusUpdate: async () => ({ success: true }),
+            handleStatusChange: vi.fn(),
+            isBlacklisted: () => false,
+            startOrderConv: { isPending: false } as OrderDetailsView["startOrderConv"],
+        };
+        inArabic(<More m={m} />);
+        return m;
+    };
+
+    it("goes back to where the order really was", async () => {
+        db.undoStep = { kind: "status", to: "confirmed" };
+        const m = open({ status: "delivered" });
+        fireEvent.click(screen.getByRole("button", { name: "تراجع عن تغيير الحالة" }));
+        await waitFor(() => expect(m.handleStatusChange).toHaveBeenCalledWith("confirmed"));
+    });
+
+    it("is not offered on an order that is still on its road", () => {
+        open({ status: "confirmed" });
+        expect(screen.queryByRole("button", { name: "تراجع عن تغيير الحالة" })).toBeNull();
     });
 });
 

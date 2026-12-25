@@ -39,20 +39,27 @@ interface SidebarProps {
     setCollapsed: (v: boolean) => void;
 }
 
+/**
+ * Sub-links that are pages of their own, not tabs. Every screen of the advanced
+ * Finances page lights its one sub-link, whatever its own tab; the till section
+ * has only Shops & rules (the selling screen hides the sidebar).
+ */
+const PAGE_TABS: ReadonlyArray<readonly [path: string, tab: string]> = [
+    ["/finances/advanced", "advanced"],
+    ["/till/shops", "till-shops"],
+    ["/products/price-list", "price-list"],
+    ["/customers/win-back", "win-back"],
+    ["/customers", "customers"],
+];
+
 /** The computer's side menu. A phone has the bottom bar and its More page instead (components/mobile/shell). */
 export function Sidebar({ collapsed, setCollapsed }: SidebarProps) {
     const pathname = usePathname();
     const searchParams = useSearchParams();
     const router = useRouter();
-    // Every screen of the advanced Finances page lights its one sub-link, whatever its own tab;
-    // the till section has no tabs, only Shops & rules (the selling screen hides the sidebar).
-    const currentTab = pathname.startsWith("/finances/advanced")
-        ? "advanced"
-        : pathname.startsWith("/till/shops")
-            ? "till-shops"
-            : pathname.startsWith("/customers")
-                ? pathname.startsWith("/customers/win-back") ? "win-back" : "customers"
-                : searchParams?.get("tab") || (pathname.startsWith("/finances") ? "summary" : "products");
+    const currentTab = PAGE_TABS.find(([path]) => pathname.startsWith(path))?.[1]
+        || searchParams?.get("tab")
+        || (pathname.startsWith("/finances") ? "summary" : "products");
     const { user, profile, role, permissions, profileLoaded, signOut, isLoading: authLoading } = useAuth();
     const navSections = useNavSections();
     // Until the role is known, filtering keeps only the ungated links, which

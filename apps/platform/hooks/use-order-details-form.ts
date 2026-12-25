@@ -7,7 +7,7 @@ import { slotToSave } from "@/lib/whatsapp-contact";
 import { FUTURE_ORDER_DATE_CODE, isFutureInstant } from "@/lib/order-date-guard";
 import { discountForRule, inferDiscountRule, NO_DISCOUNT, type DiscountRule } from "@/lib/orders/discount-rule";
 import { discountForTotal, linesForTotal, orderDiscount } from "@/lib/orders/order-total";
-import { changedFields, clashingFields, takeFields, withoutFields } from "@/lib/orders/edit-merge";
+import { changedFields, clashingFields, leftWhileEditing, takeFields, withoutFields } from "@/lib/orders/edit-merge";
 import type { CustomerReplyReason } from "@/lib/orders/customer-reply-flags";
 import { withoutAttention } from "@/lib/prime/status-map";
 import { ORDER_CONFLICT_CODE } from "@/lib/order-status-guard";
@@ -30,6 +30,8 @@ export interface OrderEditConflict {
     updates: Partial<Order>;
     /** The fields both sides changed. */
     fields: (keyof Order)[];
+    /** The order left the shop, or was closed, while the form was open. */
+    left: boolean;
 }
 
 interface UseOrderDetailsFormProps {
@@ -37,16 +39,19 @@ interface UseOrderDetailsFormProps {
     setOrder: React.Dispatch<React.SetStateAction<Order | null>>;
     onUpdate: (orderId: string, updates: Partial<Order>, expectedVersion?: number) => Promise<{ success: boolean; error?: string; code?: string; data?: Order }>;
     t: (key: string) => string;
+    /** The sorry credit the order took (useOrderCredit): part of its discount, but the customer's own. */
+    creditTaken?: number;
 }
 
 const linesSubtotal = (items: OrderItem[]) => items.reduce((sum, item) => sum + (item.price * item.quantity), 0);
 
-export function useOrderDetailsForm({ order, setOrder, onUpdate, t }: UseOrderDetailsFormProps) {
+export function useOrderDetailsForm({ order, setOrder, onUpdate, t, creditTaken = 0 }: UseOrderDetailsFormProps) {
     const [isEditing, setIsEditing] = useState(false);
     const [isSaving, setIsSaving] = useState(false);
     const [formData, setFormData] = useState<Partial<Order>>({});
     // The row and the form as they were when Edit was pressed: a save sends the difference.
-    const [baseline, setBaseline] = useState<{ order: Order; seed: Partial<Order> } | null>(null);
+    // The credit with them: `discountRule` is the shop's own discount beside it, so an answer that comes later never counts it twice.
+    const [baseline, setBaseline] = useState<{ order: Order; seed: Partial<Order>; credit: number } | null>(null);
     const [conflict, setConflict] = useState<OrderEditConflict | null>(null);
     const [showProductPicker, setShowProductPicker] = useState(false);
     // Field-level error for the order date. Kept out of the toast stream so the
@@ -78,6 +83,8 @@ export function useOrderDetailsForm({ order, setOrder, onUpdate, t }: UseOrderDe
      * courier changed survives a line edit (audit OR-8).
      */
     const savedDiscount = !order ? 0 : isAfterSale ? Number(order.discount_amount) || 0 : orderDiscount(order);
+    /** The customer's sorry credit inside the discount: it comes off on top of whatever discount the shop agrees. */
+    const credit = baseline ? baseline.credit : isAfterSale ? 0 : Math.min(creditTaken, savedDiscount, Number(order?.discount_amount) || 0);
 
     /** The form's fields for the order as it is saved now. */
     const savedFields = (): Partial<Order> => {
@@ -106,14 +113,15 @@ export function useOrderDetailsForm({ order, setOrder, onUpdate, t }: UseOrderDe
     };
 
     /** Start editing; `broughtBack` is an earlier edit of this order whose page was gone before it was saved. */
-    const startEditing = (broughtBack?: Pick<OrderEditDraft, "changes" | "discountRule">) => {
+    const startEditing = (broughtBack?: Pick<OrderEditDraft, "changes" | "discountRule" | "credit">) => {
         if (!order) return;
         const seed = savedFields();
+        const creditBeside = broughtBack?.credit ?? credit;
         setFormData({ ...seed, ...broughtBack?.changes });
-        setBaseline({ order, seed });
+        setBaseline({ order, seed, credit: creditBeside });
         setConflict(null);
         setOrderDateError(null);
-        const ruleNow = () => inferDiscountRule(savedDiscount, (Number(order.price) || 0) + savedDiscount, Number(order.delivery_fee) || 0);
+        const ruleNow = () => inferDiscountRule(savedDiscount - creditBeside, (Number(order.price) || 0) + savedDiscount, Number(order.delivery_fee) || 0);
         setDiscountRule(broughtBack?.discountRule ?? ruleNow());
         setIsEditing(true);
     };
@@ -170,7 +178,7 @@ export function useOrderDetailsForm({ order, setOrder, onUpdate, t }: UseOrderDe
             }
             const fields = clashingFields(base, fresh, updates);
             if (fields.length > 0) {
-                setConflict({ fresh, updates, fields });
+                setConflict({ fresh, updates, fields, left: leftWhileEditing(base, fresh) });
                 return;
             }
             row = fresh;
@@ -232,7 +240,7 @@ export function useOrderDetailsForm({ order, setOrder, onUpdate, t }: UseOrderDe
         const { fresh, updates, fields } = conflict;
         setConflict(null);
         if (keep === "mine") {
-            setBaseline({ order: fresh, seed: baseline.seed });
+            setBaseline({ ...baseline, order: fresh });
             await saving(() => save(updates, fresh));
             return;
         }
@@ -243,7 +251,7 @@ export function useOrderDetailsForm({ order, setOrder, onUpdate, t }: UseOrderDe
             return;
         }
         setFormData((prev) => takeFields(prev, fresh, fields));
-        setBaseline({ order: fresh, seed: takeFields(baseline.seed, fresh, fields) });
+        setBaseline({ ...baseline, order: fresh, seed: takeFields(baseline.seed, fresh, fields) });
         await saving(() => save(rest, fresh));
     };
 
@@ -254,14 +262,15 @@ export function useOrderDetailsForm({ order, setOrder, onUpdate, t }: UseOrderDe
     };
 
     /**
-     * The money fields for a set of lines. Under a rule the discount follows the
-     * lines; without one only the price moves and the stored discount stays.
+     * The money fields for a set of lines. Under a rule the shop's discount
+     * follows the lines and the customer's credit comes off beside it; without
+     * one only the price moves and the stored discount stays.
      */
     const moneyFor = (items: OrderItem[], storedDiscount: number, rule: DiscountRule | null): Partial<Order> => {
         const subtotal = linesSubtotal(items);
         if (!rule) return { price: Math.max(0, subtotal - storedDiscount) };
-        const discount = discountForRule(rule, subtotal, Number(order?.delivery_fee) || 0);
-        return { discount_amount: discount, price: Math.max(0, subtotal - discount) };
+        const discount = Math.min(subtotal, discountForRule(rule, subtotal, Number(order?.delivery_fee) || 0) + credit);
+        return { discount_amount: discount, price: subtotal - discount };
     };
 
     /** Replace the lines and bring the price (and a rule's discount) with them. */
@@ -336,9 +345,11 @@ export function useOrderDetailsForm({ order, setOrder, onUpdate, t }: UseOrderDe
     /**
      * The total typed by hand (delivery included). Lower than the products is
      * a discount; higher raises the product prices and drops any discount.
+     * It is what the customer pays, so the sale itself is that and their credit.
      */
-    const setOrderTotal = (wanted: number, delivery: number) => {
+    const setOrderTotal = (toPay: number, delivery: number) => {
         if (!order || isAfterSale) return;
+        const wanted = toPay + credit;
         const items = (formData.items || order.items || []) as OrderItem[];
         const subtotal = linesSubtotal(items);
         if (wanted - delivery > subtotal) {
@@ -375,6 +386,7 @@ export function useOrderDetailsForm({ order, setOrder, onUpdate, t }: UseOrderDe
         joinedAt,
         discountRule,
         applyDiscountRule,
+        credit,
         setOrderTotal,
         showProductPicker,
         setShowProductPicker,

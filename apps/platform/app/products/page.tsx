@@ -50,6 +50,7 @@ import { RevealToggle } from "@/components/ui/reveal-toggle";
 
 // Import components
 import { LowStockAlert } from "@/components/products/low-stock-alert";
+import { CopiedPiecesStrip } from "@/components/products/copied-pieces/copied-pieces-strip";
 import { CostRiseStrip } from "@/components/products/cost-rise/cost-rise-strip";
 import { ProductSheetBar } from "@/components/products/sheet/product-sheet-bar";
 import { ProductCapCard } from "@/components/plans/product-cap-card";
@@ -1049,6 +1050,7 @@ function ProductsContent() {
                                 }
                             />
 
+                            <CopiedPiecesStrip products={products} />
                             <CostRiseStrip products={products} />
 
                             {/* Forecasting Cards — folded by default so the products come first */}

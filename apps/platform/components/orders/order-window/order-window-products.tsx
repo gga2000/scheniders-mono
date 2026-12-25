@@ -29,6 +29,7 @@ import { LineNoteButton, LineNoteField, LineNoteText, useOpenNotes } from "./lin
 import { useLineProfits } from "@/hooks/use-line-profits";
 import { useOrderLineSerials } from "@/hooks/use-order-line-serials";
 import { LineSerials } from "@/components/serials/line-serials";
+import { CreditWaitingLine } from "@/components/customers/credit/credit-waiting-line";
 import { useLineFloors } from "@/hooks/use-floor-prices";
 import { floorRoom } from "@/lib/orders/floor-room";
 import { LineFloor } from "./line-floor";
@@ -47,7 +48,7 @@ const itemsSubtotal = (items: OrderItem[]) => items.reduce((sum, item) => sum + 
 export function OrderWindowProducts({ m, onZoom }: { m: OrderDetailsView; onZoom: (image: ZoomedImage) => void }) {
     const dir = useTextDir();
     const amount = useLineAmount();
-    const { order, isEditing, formData, updateFormData, handleEdit, handleAddItem, handleProductSelect, handleUpdateItemQuantity, handleRemoveItem, handleReplaceItem, handleSendLineLater, handleItemNote, joinedAt, discountRule, applyDiscountRule, setOrderTotal, t } = m;
+    const { order, isEditing, formData, updateFormData, handleEdit, handleAddItem, handleProductSelect, handleUpdateItemQuantity, handleRemoveItem, handleReplaceItem, handleSendLineLater, handleItemNote, joinedAt, discountRule, applyDiscountRule, credit, setOrderTotal, t } = m;
 
     /** The item list being edited, or the saved one when not editing. */
     const currentItems = (): OrderItem[] => formData.items ?? order.items ?? [];
@@ -75,11 +76,15 @@ export function OrderWindowProducts({ m, onZoom }: { m: OrderDetailsView; onZoom
 
     // `price` is the items after discount WITHOUT delivery (lib/order-money).
     const receipt = orderReceipt(order);
+    // The customer's sorry credit is inside the discount: shown as its own line, and the shop's discount without it.
+    const shopDiscount = receipt.discount - credit;
     /** The pickup fee a refund keeps, shown as its own line; 0 on other orders. */
     const refundFeeKept = order.is_return ? Math.max(0, Math.round(Number(order.delivery_fee) || 0)) : 0;
     const refundFeeOver = order.is_return ? refundFeeOverItems(order) : 0;
 
-    const editedDiscount = Number(formData.discount_amount ?? order.discount_amount) || 0;
+    const editedWholeDiscount = Number(formData.discount_amount ?? order.discount_amount) || 0;
+    const editedCredit = Math.min(credit, editedWholeDiscount);
+    const editedDiscount = editedWholeDiscount - editedCredit;
     const editedPrice = Number(formData.price ?? order.price) || 0;
     const editedSubtotal = itemsSubtotal(currentItems());
     // A refund order hands money back; its pickup fee is not something the customer pays on top.
@@ -88,7 +93,7 @@ export function OrderWindowProducts({ m, onZoom }: { m: OrderDetailsView; onZoom
     const isGift = formData.is_gift ?? order.is_gift ?? false;
     /** What the courier would collect on delivery, with the edits as they stand. */
     const codAmount = computeCodAmount({ ...order, price: editedPrice, is_gift: isGift, payment_status: "cod" });
-    const savedDiscountIsRoundOff = inferDiscountRule(receipt.discount, receipt.subtotal, receipt.delivery).kind === "round";
+    const savedDiscountIsRoundOff = inferDiscountRule(shopDiscount, receipt.subtotal, receipt.delivery).kind === "round";
 
     // A refund or replacement is edited by its amount, not by a discount (Ali, 14 Dec 2026).
     const isAfterSale = Boolean(order.is_return || order.is_replacement);
@@ -329,6 +334,7 @@ export function OrderWindowProducts({ m, onZoom }: { m: OrderDetailsView; onZoom
                                     {[
                                         `${t("orderWindow.items.subtotal")} ${formatIQD(editedSubtotal)}`,
                                         editedDiscount > 0 && `${t("orderWindow.items.discount")} ${formatIQDChange(-editedDiscount)}`,
+                                        editedCredit > 0 && `${t("credit.title")} ${formatIQDChange(-editedCredit)}`,
                                         delivery > 0 && `${t("orderDetail.deliveryFee")} ${formatIQD(delivery)}`,
                                     ].filter(Boolean).join(" · ")}
                                 </bdi>
@@ -347,16 +353,22 @@ export function OrderWindowProducts({ m, onZoom }: { m: OrderDetailsView; onZoom
                                     <span className="font-semibold tabular-nums text-foreground">{formatIQD(receipt.subtotal)}</span>
                                 </div>
                             )}
-                            {receipt.discount > 0 && (
+                            {shopDiscount > 0 && (
                                 <div className={row} data-discount-row>
                                     <span className="flex items-center gap-2 text-muted">
                                         {t("orderWindow.items.discount")}
                                         {/* What kind of discount it is: information, so a tinted pill with no border. */}
                                         <span className="rounded-full bg-[var(--background)] px-2 py-0.5 text-[11px] font-semibold tabular-nums text-foreground/75">
-                                            {savedDiscountIsRoundOff ? t("orderWindow.discount.rounded") : `${discountShare(receipt.discount, receipt.subtotal)}%`}
+                                            {savedDiscountIsRoundOff ? t("orderWindow.discount.rounded") : `${discountShare(shopDiscount, receipt.subtotal)}%`}
                                         </span>
                                     </span>
-                                    <span className="font-bold tabular-nums text-red-700 dark:text-red-300">{formatIQDChange(-receipt.discount)}</span>
+                                    <span className="font-bold tabular-nums text-red-700 dark:text-red-300">{formatIQDChange(-shopDiscount)}</span>
+                                </div>
+                            )}
+                            {credit > 0 && (
+                                <div className={row} data-credit-row>
+                                    <span className="text-muted">{t("credit.title")}</span>
+                                    <span className="font-bold tabular-nums text-red-700 dark:text-red-300">{formatIQDChange(-credit)}</span>
                                 </div>
                             )}
                             {/* A refund keeps its pickup fee: named here, so the total equals the banner's payout. */}
@@ -397,6 +409,7 @@ export function OrderWindowProducts({ m, onZoom }: { m: OrderDetailsView; onZoom
                                 {formatIQD(order.is_return ? 0 - computeRefundPayout(order) : receipt.total)}
                             </span>
                         </div>
+                        <CreditWaitingLine order={order} credit={credit} />
                         {refundFeeOver > 0 && (
                             <p className="mt-1 text-xs text-muted" data-refund-fee-over>
                                 <bdi dir={dir}>{t("orderDetail.returnFeeOver", { amount: formatIQD(refundFeeOver) })}</bdi>

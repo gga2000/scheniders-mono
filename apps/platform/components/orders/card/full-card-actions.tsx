@@ -5,9 +5,10 @@ import { createPortal } from "react-dom";
 import { Order } from "@/lib/supabase";
 import { copyOrderToClipboard, cn } from "@/lib/utils";
 import { validatePhoneDetailed } from "@/lib/order-utils";
-import { MessageCircle, Edit, XCircle, Ban, ShieldCheck, PhoneCall, CheckCircle, Truck, RotateCcw, Pin, Copy, CopyPlus, MoreVertical, Camera, Scissors } from "lucide-react";
+import { MessageCircle, Edit, XCircle, Ban, ShieldCheck, PhoneCall, CheckCircle, Truck, Pin, Copy, CopyPlus, MoreVertical, Camera, Scissors } from "lucide-react";
 import type { OrderCardModel } from "./use-order-card-model";
 import { PrimeTrackToggle } from "./prime-track-toggle";
+import { UndoStatusButton } from "./undo-status-button";
 import { guideConfirmTarget } from "@/lib/merchant-guide/first-order";
 import { usePlanFeature } from "@/hooks/use-plan-feature";
 import { useUpgradeStore } from "@/store/use-upgrade-store";
@@ -329,25 +330,7 @@ export function FullCardActions({ m, footer }: { m: OrderCardModel; footer?: Rea
                 )}
 
                 {/* Undo Status Button - Only for terminal/advanced statuses */}
-                {["delivered", "completed", "rejected", "cancelled", "no_response", "return_pending"].includes(order.status) && (
-                    <button
-                        onClick={(e) => {
-                            e.stopPropagation();
-                            let prevStatus: Order["status"] = "in_transit";
-                            if (order.status === "cancelled" || order.status === "no_response") {
-                                prevStatus = "contacted";
-                            } else if (order.status === "return_pending") {
-                                prevStatus = "delivered";
-                            }
-                            onStatusUpdate(order.id, prevStatus);
-                        }}
-                        disabled={isLoading}
-                        className={cn(fill, "h-10 rounded-xl bg-slate-100 text-slate-600 border border-slate-200 hover:bg-slate-200 transition-all flex items-center justify-center disabled:opacity-50 dark:bg-white/10 dark:border-white/20 dark:text-[#A1A1A1] dark:hover:text-white dark:hover:bg-white/20")}
-                        title={t("orders.card.undoStatus")}
-                    >
-                        <RotateCcw className="w-4 h-4" />
-                    </button>
-                )}
+                <UndoStatusButton order={order} disabled={isLoading} onStatusUpdate={onStatusUpdate} className={fill} />
 
                 {/* Quick Status Actions. The one that moves the order to its next
                     stage carries data-next-step="<target status>", so dark mode can colour it

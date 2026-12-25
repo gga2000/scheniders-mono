@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200" role="img" aria-label="Tea strength section preview">
+  <defs><linearGradient id="t" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2a0703"/><stop offset="0.5" stop-color="#c24a0c"/><stop offset="1" stop-color="#ffd58a"/></linearGradient><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9560f"/><stop offset="1" stop-color="#8a2606"/></linearGradient></defs>
+  <rect x="0" y="0" width="320" height="200" rx="0" fill="#b9430a"/>
+  <path d="M0 132H320V200H0Z" fill="#f0811f"/>
+  <path d="M96 60H150L144 98Q138 108 146 124L148 148H98L100 124Q108 108 102 98Z" fill="url(#g)"/>
+  <ellipse cx="123" cy="60" rx="27" ry="6" fill="#f6b26a"/>
+  <ellipse cx="123" cy="152" rx="52" ry="10" fill="#ffd9a8" fill-opacity=".85"/>
+  <rect x="196" y="46" width="96" height="12" rx="6" fill="#fff0d9"/>
+  <rect x="176" y="66" width="116" height="40" rx="10" fill="#fff0d9"/>
+  <rect x="176" y="150" width="116" height="24" rx="12" fill="url(#t)"/>
+  <circle cx="234" cy="162" r="15" fill="#7a1d05"/>
+  <circle cx="234" cy="162" r="9" fill="#e8641a"/>
+</svg>

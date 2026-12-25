@@ -12,11 +12,20 @@ const ORDER_SERIALS_KEY = ["order-serials"] as const;
 
 const NONE: ReadonlySet<string> = new Set();
 
+const serialProductSchema = z.array(z.object({ id: z.string(), check_by: z.string().nullable() }));
+
+interface SerialProducts {
+    tracked: ReadonlySet<string>;
+    /** Those of them whose number is the code of the Fermi sticker on the piece («فحص القطعة الأصلية»). */
+    stickers: ReadonlySet<string>;
+    ready: boolean;
+}
+
 /**
  * The shop's products that take a serial number per piece. Empty for almost
  * every shop, and everything about serials stays off the screen then.
  */
-export function useSerialProducts(enabled = true): { tracked: ReadonlySet<string>; ready: boolean } {
+export function useSerialProducts(enabled = true): SerialProducts {
     const { tenantId } = useAuth();
     const query = useQuery({
         queryKey: [...SERIAL_PRODUCTS_KEY, tenantId],
@@ -24,13 +33,16 @@ export function useSerialProducts(enabled = true): { tracked: ReadonlySet<string
         staleTime: 5 * 60_000,
         queryFn: async () => {
             if (!tenantId) return [];
-            const { data, error } = await supabase.from("products").select("id").eq("tenant_id", tenantId).eq("track_serials", true).limit(1000);
+            const { data, error } = await supabase.from("products").select("id, check_by").eq("tenant_id", tenantId).eq("track_serials", true).limit(1000);
             if (error) throw error;
-            return z.array(z.object({ id: z.string() })).parse(data).map((row) => row.id);
+            return serialProductSchema.parse(data);
         },
     });
-    const tracked = useMemo(() => (query.data?.length ? new Set(query.data) : NONE), [query.data]);
-    return { tracked, ready: query.data !== undefined };
+    const { tracked, stickers } = useMemo(() => {
+        if (!query.data?.length) return { tracked: NONE, stickers: NONE };
+        return { tracked: new Set(query.data.map((row) => row.id)), stickers: new Set(query.data.filter((row) => row.check_by === "sticker").map((row) => row.id)) };
+    }, [query.data]);
+    return { tracked, stickers, ready: query.data !== undefined };
 }
 
 /** The numbers written on one order, oldest first. */
@@ -102,6 +114,8 @@ export interface SerialActions {
     save: (orderId: string, line: LineSerialsWrite) => Promise<void>;
     /** The order that already sent this piece out, when there is one. */
     findElsewhere: (serial: string, orderId: string) => Promise<SerialElsewhere | null>;
+    /** The product a sticker was printed for; null when the code is not one of the shop's stickers. */
+    stickerProduct: (code: string) => Promise<string | null>;
 }
 
 export function useSerialActions(): SerialActions {
@@ -142,5 +156,14 @@ export function useSerialActions(): SerialActions {
         },
         [tenantId],
     );
-    return useMemo(() => ({ save, findElsewhere }), [save, findElsewhere]);
+    const stickerProduct = useCallback<SerialActions["stickerProduct"]>(
+        async (code) => {
+            if (!tenantId) return null;
+            const { data, error } = await supabase.rpc("sticker_product", { p_tenant_id: tenantId, p_code: code });
+            if (error) throw error;
+            return z.string().nullable().parse(data);
+        },
+        [tenantId],
+    );
+    return useMemo(() => ({ save, findElsewhere, stickerProduct }), [save, findElsewhere, stickerProduct]);
 }

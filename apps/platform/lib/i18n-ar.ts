@@ -45,6 +45,9 @@ import { ar as productClipAr } from "@/lib/i18n-product-clip";
 import { ar as goalsAr } from "@/lib/i18n-goals";
 import { ar as productToolsAr } from "@/lib/i18n-product-tools";
 import { ar as stockTabAr } from "@/lib/i18n-stock-tab";
+import { ar as creditAr } from "@/lib/i18n-credit";
+import { ar as pieceCheckAr } from "@/lib/i18n-piece-check";
+import { ar as priceListAr } from "@/lib/i18n-price-list";
 
 export const ar: Record<string, string> = {
     ...orderStatusTranslations("ar"),
@@ -91,6 +94,9 @@ export const ar: Record<string, string> = {
     ...goalsAr,
     ...productToolsAr,
     ...stockTabAr,
+    ...creditAr,
+    ...pieceCheckAr,
+    ...priceListAr,
     // ── Navigation ──
     "nav.dashboard": "لوحة التحكم",
     "nav.orders": "الطلبات",
@@ -1452,6 +1458,7 @@ export const ar: Record<string, string> = {
     "orders.card.attn.whatsapp_wallet_empty": "رصيد واتساب منتهي",
     "orders.card.attn.whatsapp_invalid_number": "رقم مو صحيح",
     "orders.card.attn.whatsapp_rate_limited": "حد الإرسال",
+    "orders.card.attn.whatsapp_confirmation_not_queued": "ما انرسلت: ما دخلت بالدور",
     "orders.card.attn.whatsapp_network_error": "ما انرسلت: انكطع الاتصال",
     "orders.card.attn.whatsapp_config_error": "ما انرسلت: راجع ربط واتساب",
     "orders.card.attn.deliveryReview": "مراجعة توصيل",
@@ -1470,6 +1477,10 @@ export const ar: Record<string, string> = {
     "orders.card.waN.few": "واتساب · اندزت {count} رسائل",
     "orders.card.waN.many": "واتساب · اندزت {count} رسالة",
     "orders.card.undoStatus": "تراجع عن تغيير الحالة",
+    "orders.card.undoStatusNone": "ماكو حالة قبلها نرجع الها",
+    "orders.card.undoStatusNoneDesc": "اختار الحالة من القائمة.",
+    "orders.card.undoStatusFailed": "ما كدرنا نرجّع الحالة",
+    "orders.card.undoStatusFailedDesc": "جرّب مرة ثانية.",
     "orders.card.markComplete": "تحويل إلى مكتمل",
     // The order card's next-step button shows its word when the dock has room (Minors #3 round 2).
     "orders.card.next.contacted": "اتصلت",
@@ -2601,6 +2612,9 @@ export const ar: Record<string, string> = {
     "returnsPage.bulkNoReason": "{numbers}: ما بيها سبب من برايم. اختار السبب أول.",
     "intake.toast.afterSaleSkipped": "{numbers}: هذا استرجاع أو استبدال، ما لمسناه. استلم القطعة من «ما بعد البيع».",
     "intake.afterSale.scanHint": "هذا طلب استرجاع أو استبدال. استلم القطعة من هنا، والطلب نفسه يبقى مثل ما هو.",
+    "intake.afterSale.shared": "هذا الرقم على أكثر من طلب بعده مفتوح. هذا #{id}: إذا مو هو اللي وصل، تخطّاه.",
+    "intake.afterSale.oldPiece": "رجعت القطعة القديمة",
+    "intake.afterSale.refused": "رجع الطرد كله، الزبون رفضه",
     "intake.afterSale.noneWaiting": "ماكو قطعة تنتظر على هذا الطلب. ماكو شي تستلمه.",
     "intake.toast.blacklistFailed": "ما كدرنا نحظر الزبون. ما تغيّر شي. جرّب مرة ثانية.",
     "intake.customerLosses": "هذا الزبون رجّع {count} منتج تالف أو ما رجّعه باستبدالات أو استرجاعات قبل.",
@@ -2681,6 +2695,7 @@ export const ar: Record<string, string> = {
     "orders.editConflict.title": "الطلب تغيّر وانت دتعدّل",
     "orders.editConflict.by": "{name} غيّر نفس الشي اللي غيّرته. بعده ما انحفظ شي.",
     "orders.editConflict.unknown": "واحد ثاني غيّر نفس الشي اللي غيّرته. بعده ما انحفظ شي.",
+    "orders.editConflict.left": "الطلب صار «{status}» وانت دتعدّل، واللي غيّرته يخص الطرد نفسه. بعده ما انحفظ شي.",
     "orders.editConflict.now": "هسه",
     "orders.editConflict.yours": "تعديلك",
     "orders.editConflict.otherField": "تفصيل ثاني",

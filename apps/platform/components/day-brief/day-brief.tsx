@@ -48,7 +48,8 @@ export function DayBrief({ tenantId, userId, role }: { tenantId: string; userId:
 
     const guideUp = useGuideOnScreen();
     const windowOpen = usePageWindowOpen(null);
-    const settled = useSettled(`${day} ${pathname}`);
+    // At rest again after each window: one that closes may be handing over to the next.
+    const settled = useSettled(`${day} ${pathname} ${windowOpen}`);
     const due = comes && settled && !guideUp && !windowOpen;
     useEffect(() => {
         if (!due) return;

@@ -18,6 +18,7 @@ describe("productWriteErrorKey", () => {
 
     it("reports a record still in use elsewhere", () => {
         expect(productWriteErrorKey({ code: "23503" })).toBe("products.errors.inUse");
+        expect(productWriteErrorKey({ code: "23503", message: "buyers can check their pieces of product 1" })).toBe("pieceCheck.deleteRefused");
     });
 
     it("names the recipe rule a supply change broke", () => {

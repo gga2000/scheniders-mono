@@ -55,6 +55,8 @@ function order(id: string, orderId: string, tenant: string, status = "confirmed"
 }
 
 let env: ReturnType<typeof fakeDb>;
+/** Sorry credit waiting on every number. */
+let creditWaiting = 0;
 
 function asCaller(role: McpCaller["role"] = "admin") {
     resolveMcpCaller.mockResolvedValue({
@@ -81,11 +83,14 @@ const call = async (name: string, args: Record<string, unknown>) => {
 
 beforeEach(() => {
     vi.clearAllMocks();
+    creditWaiting = 0;
     env = fakeDb({
         orders: [order("o1", "1001", STORE), order("o2", "1002", STORE, "new"), order("x1", "1001-B", OTHER)],
         order_status_history: [],
         activity_logs: [],
         order_notes: [],
+    }, {
+        customer_credit_card: () => ({ left_iqd: creditWaiting, days: 60, can_give: true, room_iqd: null, credits: [] }),
     });
     asCaller();
 });
@@ -321,6 +326,18 @@ describe("create_order", () => {
         );
     });
 
+    it("takes the sorry credit waiting on the number, on top of the discount", async () => {
+        creditWaiting = 3000;
+        const args = { ...base, items: [{ product_id: "11111111-1111-4111-8111-111111111111", quantity: 2 }] };
+        const preview = await call("create_order", { ...args, confirm: false });
+        expect(preview.text).toContain("Items total 50,000 IQD − discount 5,000 IQD − sorry credit 3,000 IQD = 42,000 IQD");
+        // Claude's requests may POST nothing the database did not list for them.
+        expect(env.rpcCalls[0]).toEqual({ name: "customer_credit_card", args: { p_tenant_id: STORE, p_phone: "07801234567" }, options: { get: true } });
+        createOrderForTenant.mockResolvedValue({ success: true, data: { ...order("o9", "1009", STORE), price: 42000 } });
+        await call("create_order", { ...args, confirm: true });
+        expect(createOrderForTenant).toHaveBeenCalledWith(expect.objectContaining({ price: 42000, discount_amount: 8000, credit_iqd: 3000 }), STORE);
+    });
+
     it("schedules the new order and passes the slot through", async () => {
         const created = { ...order("o9", "1009", STORE), price: 25000, delivery_fee: 0 };
         env.tables.orders.push(created);
@@ -356,5 +373,19 @@ describe("update_order keeps price and discount in step (audit OR-8)", () => {
         Object.assign(env.tables.orders[0], { price: 22000, discount_amount: 0 });
         await call("update_order", { order: "1001", discount: 3000, confirm: true });
         expect(env.tables.orders[0]).toMatchObject({ price: 22000, discount_amount: 3000 });
+    });
+
+    it("keeps the customer's sorry credit on top of a new discount", async () => {
+        Object.assign(env.tables.orders[0], { price: 19000, discount_amount: 6000 });
+        env.tables.customer_credit_uses = [
+            { tenant_id: STORE, order_id: "o1", amount_iqd: 5000 },
+            { tenant_id: STORE, order_id: "o2", amount_iqd: 900 },
+            { tenant_id: OTHER, order_id: "o1", amount_iqd: 700 },
+        ];
+        const preview = await call("update_order", { order: "1001", discount: 2000 });
+        expect(preview.text).toContain("price: 19,000 IQD → 18,000 IQD");
+        expect(preview.text).toContain("5,000 IQD of the discount is the customer's sorry credit");
+        await call("update_order", { order: "1001", discount: 0, confirm: true });
+        expect(env.tables.orders[0]).toMatchObject({ price: 20000, discount_amount: 5000 });
     });
 });

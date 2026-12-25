@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { GoalHeaderButton } from "@/components/goals/goal-header-button";
 import { GoalSlot } from "@/components/goals/goal-slot";
 import { RecordsHeaderButton } from "@/components/goals/records-header-button";
+import { ShopRoadHost } from "@/components/road/shop-road-host";
 import { StatsGrid } from "@/components/dashboard/stats-grid";
 import { LazyPart } from "@/components/layout/lazy-part";
 import { WindowLoading } from "@/components/layout/window-loading";
@@ -72,7 +73,7 @@ const RejectionBreakdown = dynamic(() => import("@/components/dashboard/widgets/
 const ProductLeaderboard = dynamic(() => import("@/components/dashboard/widgets/product-leaderboard").then(mod => ({ default: mod.ProductLeaderboard })), { ssr: false, loading: () => <div className="h-full bg-[var(--card-bg)] rounded-3xl animate-pulse" /> });
 const RecentOrdersFeed = dynamic(() => import("@/components/dashboard/widgets/recent-orders-feed").then(mod => ({ default: mod.RecentOrdersFeed })), { ssr: false, loading: () => <div className="h-full bg-[var(--card-bg)] rounded-3xl animate-pulse" /> });
 const StaffLeaderboard = dynamic(() => import("@/components/dashboard/widgets/staff-leaderboard").then(mod => ({ default: mod.StaffLeaderboard })), { ssr: false, loading: () => <div className="h-full bg-[var(--card-bg)] rounded-3xl animate-pulse" /> });
-const RevenueCard = dynamic(() => import("@/components/dashboard/bento/revenue-card").then(mod => ({ default: mod.RevenueCard })), { ssr: false, loading: () => <div className="h-full bg-[var(--card-bg)] rounded-3xl animate-pulse" /> });
+const RevenueCard = dynamic(() => import("@/components/dashboard/bento/revenue-card").then(mod => ({ default: mod.RevenueCard })), { ssr: false, loading: () => <div className="h-full bg-[#d91f36] rounded-3xl animate-pulse" /> });
 const OrderWavesCard = dynamic(() => import("@/components/dashboard/bento/order-waves-card").then(mod => ({ default: mod.OrderWavesCard })), { ssr: false, loading: () => <div className="h-full bg-[var(--card-bg)] rounded-3xl animate-pulse" /> });
 const GovernorateCard = dynamic(() => import("@/components/dashboard/bento/governorate-card").then(mod => ({ default: mod.GovernorateCard })), { ssr: false, loading: () => <div className="h-full bg-[var(--card-bg)] rounded-3xl animate-pulse" /> });
 const SeasonalityCard = dynamic(() => import("@/components/dashboard/bento/seasonality-card").then(mod => ({ default: mod.SeasonalityCard })), { ssr: false, loading: () => <div className="h-full bg-[var(--card-bg)] rounded-3xl animate-pulse" /> });
@@ -286,7 +287,10 @@ export default function Home() {
       <div className="bidi-text min-h-screen p-6 md:p-8 bg-[var(--background)]">
         <div className="max-w-[1500px] mx-auto space-y-6">
           <div className="flex items-center justify-between gap-4">
-            {greeting}
+            <div className="@container/head flex min-w-0 flex-1 items-center gap-2">
+              {greeting}
+              <ShopRoadHost />
+            </div>
             <div className="flex items-center gap-3">
               <button type="button" onClick={() => setAllNumbers(true)} data-testid="home-all-numbers" className={HEADER_BUTTON}>
                 <ChartColumn className="h-5 w-5" aria-hidden="true" />
@@ -320,11 +324,17 @@ export default function Home() {
 
         {/* Header */}
         <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
-          <div>
-            {greeting}
-            <p className="text-muted mt-2 text-lg">
-              {t("dashboard.subtitle")}
-            </p>
+          <div className="@container/head w-full lg:w-auto lg:min-w-[380px] lg:flex-1">
+            {/* The shop's stage stands beside the greeting. Where both do not fit, it goes beside the line under it: the greeting keeps its one line. */}
+            <div className="grid grid-cols-[auto_minmax(52px,1fr)] items-center gap-x-3">
+              <div className="col-span-2 @min-[600px]/head:col-span-1">{greeting}</div>
+              <div className="col-start-2 row-start-2 -mb-1 mt-1 @min-[600px]/head:row-start-1 @min-[600px]/head:-mt-1">
+                <ShopRoadHost />
+              </div>
+              <p className="text-muted col-start-1 row-start-2 mt-2 text-lg @min-[600px]/head:col-span-2">
+                {t("dashboard.subtitle")}
+              </p>
+            </div>
           </div>
 
           <div className="flex items-center gap-3 flex-wrap">

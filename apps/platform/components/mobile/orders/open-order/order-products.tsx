@@ -3,6 +3,7 @@
 import { Package, Sparkles } from "lucide-react";
 import { ThumbImg } from "@scheniders/ui/thumb-img";
 import { isOfferLine, offerMarkOf } from "@scheniders/shared";
+import { CreditWaitingLine } from "@/components/customers/credit/credit-waiting-line";
 import type { OrderDetailsView } from "@/components/orders/order-details/use-order-details-model";
 import { LineNoteText } from "@/components/orders/order-window/line-note";
 import type { ZoomedImage } from "@/components/orders/order-window/photo-zoom";
@@ -35,7 +36,7 @@ function OfferTag({ item }: { item: OrderItem }) {
     );
 }
 
-function MoneyRow({ label, value, ...props }: { label: string; value: string; "data-delivery-fee-row"?: string; "data-refund-fee-row"?: string }) {
+function MoneyRow({ label, value, ...props }: { label: string; value: string; "data-delivery-fee-row"?: string; "data-refund-fee-row"?: string; "data-credit-row"?: string }) {
     return (
         <div className="flex items-center justify-between gap-4 py-1.5 text-[16px]" {...props}>
             <span className="text-[var(--foreground-muted)]">{label}</span>
@@ -57,7 +58,7 @@ function LinePhoto({ item, label, onZoom }: { item: OrderItem; label: string; on
 
 /** What is in the parcel, and how its money adds up to what the customer pays. */
 export function OrderProducts({ m, onZoom }: { m: OrderDetailsView; onZoom: (image: ZoomedImage) => void }) {
-    const { order, handleEdit, handleReplaceItem, handleRemoveItem, handleSendLineLater } = m;
+    const { order, credit, handleEdit, handleReplaceItem, handleRemoveItem, handleSendLineLater } = m;
     const { t } = useLanguage();
     const amount = useLineAmount();
     // Lines stored once per unit (historical LightFunnels orders) read as one line × N.
@@ -75,6 +76,8 @@ export function OrderProducts({ m, onZoom }: { m: OrderDetailsView; onZoom: (ima
     };
 
     const receipt = orderReceipt(order);
+    // The customer's sorry credit is inside the discount: a line of its own, and the shop's discount without it.
+    const shopDiscount = receipt.discount - credit;
     const isReturn = Boolean(order.is_return);
     // The pickup fee a refund keeps, and what it is over the items when they do not cover it.
     const feeKept = isReturn ? Math.max(0, Math.round(Number(order.delivery_fee) || 0)) : 0;
@@ -139,7 +142,8 @@ export function OrderProducts({ m, onZoom }: { m: OrderDetailsView; onZoom: (ima
 
             <div className="mt-2 border-t border-dashed border-[var(--card-border)] pt-3">
                 {addsUp && <MoneyRow label={t("orderWindow.items.subtotal")} value={formatIQD(receipt.subtotal)} />}
-                {receipt.discount > 0 && <MoneyRow label={t("orderWindow.items.discount")} value={formatIQDChange(-receipt.discount)} />}
+                {shopDiscount > 0 && <MoneyRow label={t("orderWindow.items.discount")} value={formatIQDChange(-shopDiscount)} />}
+                {credit > 0 && <MoneyRow data-credit-row="" label={t("credit.title")} value={formatIQDChange(-credit)} />}
                 {!isReturn && receipt.delivery > 0 && <MoneyRow data-delivery-fee-row="" label={t("orderDetail.deliveryFee")} value={formatIQD(receipt.delivery)} />}
                 {feeKept > 0 && <MoneyRow data-refund-fee-row="" label={t("orderDetail.returnFee")} value={formatIQD(feeKept)} />}
                 <div className="flex items-baseline justify-between gap-4 pt-1.5">
@@ -147,6 +151,7 @@ export function OrderProducts({ m, onZoom }: { m: OrderDetailsView; onZoom: (ima
                     {/* 0 − payout, not −payout: a payout of 0 would print as a minus zero. */}
                     <bdi data-testid="phone-order-total" className={cn(BIG_DIGITS, "text-[24px] font-extrabold text-foreground")}>{formatIQD(isReturn ? 0 - computeRefundPayout(order) : receipt.total)}</bdi>
                 </div>
+                <CreditWaitingLine order={order} credit={credit} />
                 {feeOver > 0 && <p data-refund-fee-over="" className="pt-1 text-[14px] text-[var(--foreground-muted)]">{t("orderDetail.returnFeeOver", { amount: formatIQD(feeOver) })}</p>}
             </div>
         </OrderSection>

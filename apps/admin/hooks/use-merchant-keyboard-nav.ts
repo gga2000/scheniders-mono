@@ -8,8 +8,11 @@ interface UseMerchantKeyboardNavOptions {
   onOpenDetail: (id: string) => void;
   onToggleShortcuts: () => void;
   /**
-   * A dialog is open over the list (a bulk step): the list's keys wait, so
-   * Escape or x never changes the picked shops under it (round 21, UX new 8).
+   * A window is open over the list (a bulk step, compare, filters, the list of
+   * shortcuts): the list's keys wait, so Escape or x never changes the picked
+   * shops under it (round 21, UX new 8). Escape also never reached the
+   * shortcuts window: clearing the picks redrew the page first, and took the
+   * window's own key listener away in the middle of the press.
    */
   paused?: boolean;
 }

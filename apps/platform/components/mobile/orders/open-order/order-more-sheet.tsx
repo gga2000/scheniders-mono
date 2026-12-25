@@ -1,11 +1,12 @@
 "use client";
 
-import { Ban, CalendarClock, Copy, Flag, Flame, History, MessagesSquare, Minus, PackagePlus, Scissors, Send, ShieldCheck, Trash2, type LucideIcon } from "lucide-react";
+import { Ban, CalendarClock, Copy, Flag, Flame, History, MessagesSquare, Minus, PackagePlus, RotateCcw, Scissors, Send, ShieldCheck, Trash2, type LucideIcon } from "lucide-react";
 import type { OrderDetailsView } from "@/components/orders/order-details/use-order-details-model";
 import { SplitUndoEntry } from "@/components/orders/order-details/split-undo-entry";
 import { PhoneActionRow, PhoneActionSheet } from "@/components/mobile/shell/phone-action-sheet";
 import { PlanTabLock } from "@/components/plans/plan-gate";
 import { toast } from "@/hooks/use-toast";
+import { useUndoStatus } from "@/hooks/use-undo-status";
 import { scheduleDayFromToday } from "@/lib/order-format-utils";
 import { canMoveToTrash } from "@/lib/order-trash";
 import { cn, copyOrderToClipboard } from "@/lib/utils";
@@ -28,7 +29,8 @@ interface OrderMoreSheetProps {
 
 /** Everything an order can do besides its next step. */
 export function OrderMoreSheet({ m, open, onClose, onOpenHistory }: OrderMoreSheetProps) {
-    const { order, setOrder, onUpdate, onDelete, t, isBlacklisted, canBlock, canUnblock, setBlacklistDialogMode, setBlacklistDialogOpen, startOrderConv, handleDiscuss, handleReorder, handleSendTemplate, isSendingTemplate, setShowSplitDialog, handleDeleteClick } = m;
+    const { order, setOrder, onUpdate, onDelete, t, isBlacklisted, canBlock, canUnblock, setBlacklistDialogMode, setBlacklistDialogOpen, startOrderConv, handleDiscuss, handleReorder, handleSendTemplate, isSendingTemplate, setShowSplitDialog, handleDeleteClick, onStatusUpdate, handleStatusChange } = m;
+    const { canUndo, undo } = useUndoStatus(order, (_, status) => handleStatusChange(status));
 
     /** Runs a choice and puts the sheet away. */
     const pick = (action: () => void) => () => {
@@ -92,6 +94,7 @@ export function OrderMoreSheet({ m, open, onClose, onOpenHistory }: OrderMoreShe
             </div>
 
             <div className="mt-4">
+                {onStatusUpdate && canUndo && <PhoneActionRow icon={<RotateCcw />} label={t("orders.card.undoStatus")} onClick={pick(() => void undo())} />}
                 {order.status === "new" && (
                     <PhoneActionRow icon={<Send />} label={t("orderWindow.sendTemplate")} hint={t("orderDetail.sendConfirmTooltip")} disabled={isSendingTemplate} onClick={pick(() => void handleSendTemplate())} />
                 )}

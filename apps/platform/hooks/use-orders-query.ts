@@ -38,6 +38,7 @@ import { isConnectionFailure, resendUntilAnswered } from "@/lib/connection";
 import { inTurn } from "@/lib/order-turns";
 import { keepChange } from "@/lib/outbox";
 import { orderWriteErrorMessage } from "@/lib/order-status-guard";
+import { creditKey } from "@/hooks/use-customer-credit";
 import { useLanguage } from "@/hooks/use-language";
 
 // Query keys for cache management
@@ -1007,7 +1008,7 @@ export function useUpdateOrderMutation() {
             return { previousOrders, release };
         },
         onSettled: (_data, _error, _variables, context) => context?.release?.(),
-        onSuccess: ({ orderId, data }) => {
+        onSuccess: ({ orderId, updates, data }) => {
             diag.log(`[Diag:RQ:UpdateMut] onSuccess orderId=${orderId}`);
             // Overwrite optimistic cache with actual server data to ensure consistency
             queryClient.setQueryData<Order[]>(orderKeys.lists(), (old) => {
@@ -1018,6 +1019,8 @@ export function useUpdateOrderMutation() {
             });
             queryClient.setQueriesData<Order[]>({ queryKey: orderRunKeys.all }, (old) => patchRow(old, data));
             patchWholeOrder(queryClient, data);
+            // A lower discount hands part of the credit in it back to the customer's number.
+            if (updates.discount_amount !== undefined) void queryClient.invalidateQueries({ queryKey: creditKey(tenantId) });
         },
         onError: (err, variables, context) => {
             diag.log(`[Diag:RQ:UpdateMut] onError orderId=${variables.orderId} err=${err instanceof Error ? err.message : err} rollingBack=${!!context?.previousOrders}`);
@@ -1318,6 +1321,8 @@ export async function catchUpAfterOwnWrite(
     void queryClient
         .invalidateQueries({ queryKey: orderSearchKeys.all })
         .catch((err: unknown) => { diag.error("[Diag:RQ:CatchUp] search refresh failed", err); });
+    // An order cancelled, brought back or made of an unfinished checkout gives its customer's credit back or takes it.
+    void queryClient.invalidateQueries({ queryKey: creditKey(tenantId) });
 }
 
 /** A new order with its form's key: without one, a repeat would be a second order. */
@@ -1375,7 +1380,11 @@ export function useCreateOrderMutation() {
 
             return { previousOrders, tempId, release };
         },
-        onSettled: (_data, _error, _variables, context) => context?.release(),
+        onSettled: (_data, _error, variables, context) => {
+            context?.release();
+            // The order took the customer's credit, or was refused because it changed.
+            if (variables.credit_iqd) void queryClient.invalidateQueries({ queryKey: creditKey(tenantId) });
+        },
         onSuccess: (realOrder, _variables, context) => {
             // Replace the temporary optimistic order with the real server data.
             // A replayed create (same idempotency key) returns an order the

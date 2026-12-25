@@ -110,8 +110,9 @@ export async function createOrderForTenant(
             is_archived: false,
         };
 
+        // Sorry credit is taken off the customer's number with the order, or not at all.
         const { data, error: insertError } = await supabase
-            .rpc('create_order_atomic', { _order_data: payload, _tenant_id: tenantId });
+            .rpc(orderData.credit_iqd ? 'create_order_with_credit' : 'create_order_atomic', { _order_data: payload, _tenant_id: tenantId });
 
         if (insertError) {
             throw insertError;
