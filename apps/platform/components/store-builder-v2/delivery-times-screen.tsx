@@ -3,7 +3,8 @@
 // =====================================================================
 // DeliveryTimesScreen — the days and times the store delivers
 // =====================================================================
-// Edits config.commerce.delivery_schedule. The storefront's delivery
+// Edits config.commerce.delivery_schedule, and whether shoppers may open
+// the parcel before they pay (returns_policy.inspect_before_paying). The storefront's delivery
 // chips (delivery_when, and the same chips in the checkout form) and the
 // checkout server both read it through `parseDeliverySchedule`, which
 // drops anything malformed, so this screen says "not live yet" with the
@@ -67,6 +68,15 @@ export function DeliveryTimesScreen({ builder, onClose }: DeliveryTimesScreenPro
         },
         [builder, locale],
     );
+
+    const setDoorCheck = (on: boolean): void =>
+        builder.setConfig(
+            (prev) => ({
+                ...prev,
+                commerce: { ...prev.commerce, returns_policy: { ...prev.commerce?.returns_policy, inspect_before_paying: on } },
+            }),
+            tFormat(STRINGS.history.edit_named, locale, { name: tx(S.door_check, locale) }),
+        );
 
     const setWindow = (i: number, patch: Partial<DeliveryWindow>) =>
         update({ windows: windows.map((w, j) => (j === i ? { ...w, ...patch } : w)) });
@@ -263,6 +273,19 @@ export function DeliveryTimesScreen({ builder, onClose }: DeliveryTimesScreenPro
                         </ul>
                     )}
                 </div>
+
+                <label className={cn(cardCls, "flex items-center justify-between gap-3")}>
+                    <span className="min-w-0 text-left! text-sm font-medium text-foreground">
+                        {tx(S.door_check, locale)}
+                        <span className="mt-0.5 block text-xs font-normal text-muted-foreground">{tx(S.door_check_hint, locale)}</span>
+                    </span>
+                    <Switch
+                        className={settingSwitchCls}
+                        data-testid="door-check-enabled"
+                        checked={builder.config.commerce?.returns_policy?.inspect_before_paying === true}
+                        onCheckedChange={setDoorCheck}
+                    />
+                </label>
 
                 {enabled && !live && (
                     <p role="status" data-testid="delivery-times-incomplete" className="text-xs text-amber-700">

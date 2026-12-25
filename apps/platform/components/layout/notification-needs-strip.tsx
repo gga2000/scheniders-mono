@@ -7,13 +7,13 @@
 // something new happens to it.
 
 import { useRouter, usePathname } from "next/navigation";
-import { AlertTriangle, Clock3, PackageX, Truck, Wallet, MessageSquareReply, X } from "lucide-react";
+import { AlertTriangle, Clock3, PackageX, Truck, Wallet, MessageSquareReply, MessageSquareWarning, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/components/providers/language-provider";
 import { useDescribeNotification } from "@/hooks/use-describe-notification";
 import { usePlayApp } from "@/hooks/use-play-app";
 import { useOrderStore } from "@/store/use-order-store";
-import { notificationPath } from "@/hooks/use-open-notification";
+import { notificationPath, useOpenNotification } from "@/hooks/use-open-notification";
 import { WAITING_ORDERS, type AttentionLine } from "@/hooks/use-notification-center";
 
 const PRIME_FLAGS: ReadonlySet<string> = new Set(["prime.returning", "prime.cancelled", "prime.price_changed", "prime.partial"]);
@@ -38,6 +38,7 @@ export function NotificationNeedsStrip({ lines, limit, onMore, onHide, onRead, o
     const router = useRouter();
     const pathname = usePathname();
     const playApp = usePlayApp();
+    const { open: openNotification } = useOpenNotification(onRead);
     const requestOrdersDrill = useOrderStore((s) => s.requestOrdersDrill);
 
     if (lines.length === 0) return null;
@@ -74,6 +75,17 @@ export function NotificationNeedsStrip({ lines, limit, onMore, onHide, onRead, o
             const path = notificationPath(line);
             return path ? { label: t("notifications.action.topUp"), run: () => go(line, path) } : null;
         }
+        // The shopper waits for an answer: straight into that order's window.
+        const { id } = line;
+        if (line.type === "order.shopper_request" && id) {
+            return {
+                label: t("notifications.action.reply"),
+                run: () => {
+                    void openNotification({ ...line, id, category: "orders", is_read: false });
+                    onNavigate?.();
+                },
+            };
+        }
         const path = notificationPath(line);
         if (!path) return null;
         return {
@@ -85,6 +97,7 @@ export function NotificationNeedsStrip({ lines, limit, onMore, onHide, onRead, o
     const iconOf = (line: AttentionLine) => {
         if (line.key === WAITING_ORDERS) return <Clock3 className="w-4 h-4 text-amber-600" />;
         if (line.type.startsWith("inventory.")) return <PackageX className="w-4 h-4 text-rose-500" />;
+        if (line.type === "order.shopper_request") return <MessageSquareWarning className="w-4 h-4 text-rose-600" />;
         if (line.type === "prime.ticket_reply") return <MessageSquareReply className="w-4 h-4 text-sky-600" />;
         if (line.type.startsWith("prime.") || line.type.startsWith("delivery.")) return <Truck className="w-4 h-4 text-orange-500" />;
         if (WALLET_LINES.has(line.type)) return <Wallet className="w-4 h-4 text-emerald-600" />;

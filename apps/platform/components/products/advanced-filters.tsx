@@ -39,6 +39,9 @@ export interface FilterValues {
     missingCost: boolean;
 }
 
+/** `categoryId` for the products that are in no category at all. */
+export const NO_CATEGORY = "none";
+
 export const EMPTY_ADVANCED_FILTERS: FilterValues = {
     priceMin: null,
     priceMax: null,
@@ -239,6 +242,7 @@ export function AdvancedFilters({ value, onApply, onReset, embedded = false, can
                                     className={cn(inputClasses, "w-full")}
                                 >
                                     <option value="">{t("products.filters.allCategories")}</option>
+                                    <option value={NO_CATEGORY}>{t("products.filters.noCategory")}</option>
                                     {categories?.map((cat) => (
                                         <option key={cat.id} value={cat.id}>{cat.name}</option>
                                     ))}

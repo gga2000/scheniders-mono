@@ -105,6 +105,7 @@ describe("Sidebar folded page stacks", () => {
         const { getByRole, queryByRole, container } = render(<Sidebar collapsed={true} setCollapsed={() => {}} />);
         const arrows = Array.from(container.querySelectorAll("[data-rail-stack-toggle]")).map((b) => b.getAttribute("aria-label"));
         expect(arrows).toEqual([
+            "nav.showPages nav.customers",
             "nav.showPages nav.products",
             "nav.showPages nav.finances",
             "nav.showPages nav.till",
