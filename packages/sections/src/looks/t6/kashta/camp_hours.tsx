@@ -87,7 +87,14 @@ function HourProduct({ product, locale }: { product: Product; locale: SectionRen
         <span className="line-clamp-2 text-[1.05rem] font-semibold leading-snug lg:line-clamp-1 lg:text-lg">{cardName(product)}</span>
         <LookPrice product={product} locale={locale} className="font-bk-display text-[min(1.95rem,8.4cqw)] font-black leading-tight lg:text-[2.1rem]" />
       </StoreLink>
-      <div className={cn("shrink-0 [--bk-on-primary:#2a1533] [--bk-primary:#ff9a3d] lg:absolute lg:top-3", rtl ? "lg:left-3" : "lg:right-3")}>
+      {/* With a piece in the bag the button is a counter. On a phone it
+          stands up beside the photo: lying down it would cover the price. */}
+      <div
+        className={cn(
+          "flex h-11 shrink-0 items-center [--bk-on-primary:#2a1533] [--bk-primary:#ff9a3d] max-lg:[&_[data-catalog-stepper]]:flex-col-reverse max-lg:[&_[data-catalog-stepper]]:gap-0 lg:absolute lg:top-3",
+          rtl ? "lg:left-3" : "lg:right-3",
+        )}
+      >
         <CardBuy product={product} locale={locale} onPhoto />
       </div>
     </div>

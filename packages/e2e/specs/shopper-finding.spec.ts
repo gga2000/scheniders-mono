@@ -141,18 +141,28 @@ test("a product opened from far down a page starts at its top, and back returns 
     await expect.poll(place).toBe(tapped);
 });
 
-test("back from a product returns to the list of products when that list was the first page opened", async ({ people }) => {
+test("back from a product returns to a home page that carries the list with its filters", async ({ people }) => {
     const shop = await openShop();
     await addProduct(shop, { name: "عطر الورد" });
+    // The products page waits for its list behind a loading screen. A home page starts all at once, the list first.
+    await changeStore(shop, (saved) => ({
+        ...saved,
+        pages: (saved.pages as { page_id: string; sections: { type: string; base: object }[] }[]).map((page) => ({
+            ...page,
+            sections: page.sections.map((section) =>
+                page.page_id === "home" && section.type === "product_grid" ? { ...section, base: { ...section.base, catalog_controls: true } } : section,
+            ),
+        })),
+    }));
     const page = await people.shopper();
-    const list = page.locator("[data-catalog-tools]");
+    const filters = page.locator("[data-catalog-tools]");
 
-    await page.goto(storeUrl(shop.slug, "/products"));
-    await expect(list).toBeVisible();
+    await page.goto(storeUrl(shop.slug));
+    await expect(filters).toBeVisible();
     await page.locator("main a[href*='/products/']").filter({ hasText: "عطر الورد" }).first().click();
     await page.waitForURL(/\/products\/./);
-    await expect(list).toHaveCount(0);
+    await expect(filters).toHaveCount(0);
 
     await page.goBack();
-    await expect(list).toBeVisible();
+    await expect(filters).toBeVisible();
 });

@@ -26,7 +26,9 @@ function SandanaCard({ product, locale, priority, lowStockThreshold }: LookCardP
           />
           <CardClip product={product} locale={locale} />
         </StoreLink>
-        <div className={cn("absolute bottom-0 z-[2] translate-y-1/2 rounded-full shadow-[0_6px_14px_rgb(90_4_40/.4)] [--bk-on-primary:#43081f] [--bk-primary:#fff4ea]", rtl ? "left-[clamp(.75rem,5cqw,1.25rem)]" : "right-[clamp(.75rem,5cqw,1.25rem)]")}>
+        {/* It hangs over the photo's edge by less than the room above the
+            name, so the counter it turns into never lies on the name. */}
+        <div className={cn("absolute bottom-0 z-[2] translate-y-[35%] rounded-full shadow-[0_6px_14px_rgb(90_4_40/.4)] [--bk-on-primary:#43081f] [--bk-primary:#fff4ea]", rtl ? "left-[clamp(.75rem,5cqw,1.25rem)]" : "right-[clamp(.75rem,5cqw,1.25rem)]")}>
           <CardBuy product={product} locale={locale} onPhoto />
         </div>
       </div>
