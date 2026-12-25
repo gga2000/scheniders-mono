@@ -14,10 +14,11 @@
 import type { StoreTemplate } from "../types";
 import { makeSectionFactory, storyPages } from "../common";
 import { electronicsPack } from "../content-packs/electronics";
+import type { Shelves } from "../content-packs/shelves";
 import type { ContentPack } from "../content-packs/types";
 import { lookCategory, lookCommerce, lookGrid, lookSearch, scene } from "../t3/shared";
 import { shopWords } from "../t6/shared";
-import { setProduct } from "./shared";
+import { setProduct, withShelves } from "./shared";
 
 export const SAMMIA_ID = "t8_sammia";
 
@@ -36,8 +37,15 @@ const words = shopWords({
         en: "An Iraqi shop for headphones and speakers. We try every piece before it leaves, and tell you honestly where it sounds good and where it does not. We confirm every order with you, and you pay on delivery.",
     },
 });
+const SHELVES: Shelves = [
+    ["headphones", "سماعات راس", "Headphones"],
+    ["speakers", "سبيكرات", "Speakers"],
+    ["earphones", "سماعات أذن", "Earphones"],
+    ["microphones", "مايكات", "Microphones"],
+    ["car-sound", "صوت السيارة", "Car sound"],
+];
 const adapt = (from: ContentPack): ContentPack => ({
-    ...words(from),
+    ...words(withShelves(from, SHELVES)),
     hero: { ...from.hero, cta_label_i18n: { ar: "شوف السماعات", en: "See the shop" } },
     faq: [
         {

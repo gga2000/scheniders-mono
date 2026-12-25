@@ -1,9 +1,12 @@
 // What the t8 templates share: the product page's order (the photo in the
 // look's own frame and the buying first, then the product's own words, then
-// the calm questions).
+// the calm questions), and the shelves a new shop opens with.
 
 import type { I18nString, SectionInstance } from "@scheniders/shared";
 import type { SectionFactory } from "../common";
+import { electronicsPack } from "../content-packs/electronics";
+import { generalPack } from "../content-packs/general";
+import { packShelves, type Shelves } from "../content-packs/shelves";
 import type { ContentPack } from "../content-packs/types";
 import { lookGrid } from "../t3/shared";
 
@@ -24,3 +27,8 @@ export function setProduct(s: SectionFactory, pack: ContentPack, opts: { lookId:
         }),
     ];
 }
+
+/** A shop of electronics, or of nothing in particular, opens with the look's
+ *  own shelves. Any other trade keeps its own. */
+export const withShelves = (from: ContentPack, shelves: Shelves): ContentPack =>
+    from.id === electronicsPack.id || from.id === generalPack.id ? { ...from, ...packShelves(shelves), attributes: electronicsPack.attributes } : from;

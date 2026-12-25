@@ -13,10 +13,11 @@
 import type { StoreTemplate } from "../types";
 import { makeSectionFactory, storyPages } from "../common";
 import { electronicsPack } from "../content-packs/electronics";
+import type { Shelves } from "../content-packs/shelves";
 import type { ContentPack } from "../content-packs/types";
 import { lookCategory, lookCommerce, lookGrid, lookSearch, scene } from "../t3/shared";
 import { shopWords } from "../t6/shared";
-import { setProduct } from "./shared";
+import { setProduct, withShelves } from "./shared";
 
 export const TAKKA_ID = "t8_takka";
 
@@ -35,8 +36,15 @@ const words = shopWords({
         en: "An Iraqi shop for phone covers and accessories. Pick your phone and see only what fits it. We confirm every order with you before it leaves, and you pay on delivery.",
     },
 });
+const SHELVES: Shelves = [
+    ["phone-covers", "كفرات", "Covers"],
+    ["chargers-cables", "شواحن وكيبلات", "Chargers and cables"],
+    ["stands-grips", "ستاندات ومسكات", "Stands and grips"],
+    ["screen-glass", "حماية الشاشة", "Screen glass"],
+    ["phone-straps", "علاگات", "Straps"],
+];
 const adapt = (from: ContentPack): ContentPack => ({
-    ...words(from),
+    ...words(withShelves(from, SHELVES)),
     hero: { ...from.hero, cta_label_i18n: { ar: "شوف الكفرات", en: "See the covers" } },
     faq: [
         {

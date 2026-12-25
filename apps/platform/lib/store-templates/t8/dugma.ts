@@ -13,10 +13,11 @@
 import type { StoreTemplate } from "../types";
 import { makeSectionFactory, storyPages } from "../common";
 import { electronicsPack } from "../content-packs/electronics";
+import type { Shelves } from "../content-packs/shelves";
 import type { ContentPack } from "../content-packs/types";
 import { lookCategory, lookCommerce, lookGrid, lookSearch, scene } from "../t3/shared";
 import { shopWords } from "../t6/shared";
-import { setProduct } from "./shared";
+import { setProduct, withShelves } from "./shared";
 
 export const DUGMA_ID = "t8_dugma";
 
@@ -35,8 +36,15 @@ const words = shopWords({
         en: "An Iraqi shop for small gadgets: for the kitchen, the bedroom and the bag. We try a piece before we list it, and write what it does and what it does not. We confirm every order with you, and you pay on delivery.",
     },
 });
+const SHELVES: Shelves = [
+    ["for-kitchen", "للمطبخ", "For the kitchen"],
+    ["for-room", "للغرفة", "For your room"],
+    ["for-bag", "للجنطة", "For your bag"],
+    ["for-clothes", "للملابس", "For clothes"],
+    ["for-rest", "للراحة", "For rest"],
+];
 const adapt = (from: ContentPack): ContentPack => ({
-    ...words(from),
+    ...words(withShelves(from, SHELVES)),
     hero: { ...from.hero, cta_label_i18n: { ar: "شوف كل شي عدنا", en: "See everything" } },
     faq: [
         {

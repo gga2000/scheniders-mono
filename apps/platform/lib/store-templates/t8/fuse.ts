@@ -14,10 +14,11 @@
 import type { StoreTemplate } from "../types";
 import { makeSectionFactory, storyPages } from "../common";
 import { electronicsPack } from "../content-packs/electronics";
+import type { Shelves } from "../content-packs/shelves";
 import type { ContentPack } from "../content-packs/types";
 import { lookCategory, lookCommerce, lookGrid, lookSearch, scene } from "../t3/shared";
 import { shopWords } from "../t6/shared";
-import { setProduct } from "./shared";
+import { setProduct, withShelves } from "./shared";
 
 export const FUSE_ID = "t8_fuse";
 
@@ -36,8 +37,15 @@ const words = shopWords({
         en: "An Iraqi shop for everything that works when the power goes. We write the real capacity as it is, and tell you what each battery runs and what it does not. We confirm every order with you, and you pay on delivery.",
     },
 });
+const SHELVES: Shelves = [
+    ["power-banks", "باور بانكات ومحطات", "Power banks and stations"],
+    ["home-batteries", "بطاريات وإنفرترات", "Batteries and inverters"],
+    ["rechargeable-lights", "لايتات وفوانيس", "Lights and lanterns"],
+    ["rechargeable-fans", "بنكات", "Fans"],
+    ["solar", "طاقة شمسية", "Solar"],
+];
 const adapt = (from: ContentPack): ContentPack => ({
-    ...words(from),
+    ...words(withShelves(from, SHELVES)),
     hero: { ...from.hero, cta_label_i18n: { ar: "شوف شنو يشغّل بيتك", en: "See what runs your home" } },
     faq: [
         {
