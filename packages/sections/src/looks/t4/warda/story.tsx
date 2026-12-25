@@ -19,7 +19,7 @@ export function WardaStory({ story, heading, locale }: StoryProps) {
             {story.features.map((f) => (
               <li key={f.title + f.body}>
                 <b>{f.title}</b>
-                {f.body && <span>{f.body}</span>}
+                {f.body && <p>{f.body}</p>}
               </li>
             ))}
           </ul>

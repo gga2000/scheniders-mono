@@ -7,16 +7,19 @@
 // merchant swaps it for their own tray, cake or plate.
 // =====================================================================
 
+import type { CSSProperties } from "react";
 import { z } from "zod";
 import { resolveI18n } from "@scheniders/shared";
 import { i18nStringOptional, i18nStringSchema } from "../../../_schema";
 import { registerSection } from "../../../_registry";
 import type { SectionDefinition, SectionRenderContext } from "../../../_types";
+import { nameWidth } from "../../../helpers/name-width";
 import { readsRtl } from "../../../helpers/reading";
 import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
 import { LookStyle } from "../shell/look-style";
 import { Photo } from "../shell/photo";
+import { Title } from "../shell/title";
 import { TRAY_HERO_CSS } from "./tray-hero.styles";
 
 const schema = z.object({
@@ -46,21 +49,28 @@ function SweetTrayHeroRender({ props, ctx }: { props: Props; ctx: SectionRenderC
     <section className={cn("t4th", rtl ? "[direction:rtl]" : "t4th-ltr")}>
       <LookStyle id="tray-hero" css={TRAY_HERO_CSS} />
       <div className="t4th-words">
-        <h1 data-i18n-field="heading_i18n">{resolveI18n(props.heading_i18n, locale)}</h1>
+        <Title as="h1" text={resolveI18n(props.heading_i18n, locale)} field="heading_i18n" />
         {sub && <p data-i18n-field="subheading_i18n">{sub}</p>}
       </div>
-      {props.image_url && (
-        <div className="t4th-tray">
-          <div className="t4th-spin">
-            <Photo src={props.image_url} alt="" priority sizes="(max-width: 899px) 154vw, 62vw" className="object-contain" />
+      <div className="t4th-plate">
+        {props.image_url && (
+          <div className="t4th-tray">
+            <div className="t4th-spin">
+              <Photo src={props.image_url} alt="" priority sizes="(max-width: 899px) 154vw, 62vw" className="object-contain" />
+            </div>
           </div>
-        </div>
-      )}
-      {cta && (
-        <StoreLink href={props.cta_href || "/products"} className="t4th-cta" data-i18n-field="cta_label_i18n">
-          {cta}
-        </StoreLink>
-      )}
+        )}
+        {cta && (
+          <StoreLink
+            href={props.cta_href || "/products"}
+            className="t4th-cta"
+            data-i18n-field="cta_label_i18n"
+            style={{ "--len": nameWidth(cta) } as CSSProperties}
+          >
+            {cta}
+          </StoreLink>
+        )}
+      </div>
     </section>
   );
 }
