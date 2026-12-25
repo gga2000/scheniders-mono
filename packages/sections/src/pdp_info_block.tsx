@@ -5,6 +5,7 @@
 // + optional stock-urgency line.
 // =====================================================================
 
+import type { CSSProperties } from "react";
 import { z } from "zod";
 import { leadTimeLine, resolveI18n } from "@scheniders/shared";
 import {
@@ -14,6 +15,7 @@ import {
   MaterialIcon,
 } from "./helpers/primitives";
 import { formatPrice, formatPriceParts, formatSavings } from "./helpers/format";
+import { nameWidth } from "./helpers/name-width";
 import { readsRtl } from "./helpers/reading";
 import { cn } from "./helpers/utils";
 import { i18nStringOptional } from "./_schema";
@@ -27,8 +29,9 @@ const schema = z.object({
   sale_sticker_label_i18n: i18nStringOptional,
   /** "calm" (Showroom): the category as a small kicker, the name in the
    *  display face, the short description, then the price with the making
-   *  time beside it when the product is made to order. Absent = the
-   *  original block, byte-identical. */
+   *  time beside it when the product is made to order. The name carries
+   *  how wide it is (`--name-ems`), for a look that sizes it by its length.
+   *  Absent = the original block, byte-identical. */
   layout: z.enum(["calm"]).optional().catch(undefined),
   /** "plain": the calm catalogue header (Souq). The name as a plain title,
    *  a flat sale tag, the price with the old one struck beside it and the
@@ -87,7 +90,12 @@ function PdpInfoBlockRender({
       <section data-pdp-info="calm" className="px-[22px] pb-2 pt-6 md:px-4">
         <div className={cn("mx-auto max-w-xl", rtl ? "text-right [direction:rtl]" : "text-left [direction:ltr]")}>
           {kicker && <p className="font-bk-body text-[12.5px] font-semibold text-bk-primary">{kicker}</p>}
-          <h1 className="font-bk-display text-[32px] font-semibold leading-[1.35] text-bk-ink text-balance">{product.name}</h1>
+          <h1
+            className="font-bk-display text-[32px] font-semibold leading-[1.35] text-bk-ink text-balance"
+            style={{ "--name-ems": nameWidth(product.name) } as CSSProperties}
+          >
+            {product.name}
+          </h1>
           {product.short_description && (
             <p className="mt-1 font-bk-body text-[14.5px] leading-[1.85] text-bk-ink-soft">{product.short_description}</p>
           )}

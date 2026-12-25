@@ -159,6 +159,9 @@ const restoreInput = z.discriminatedUnion("table", [
     }),
 ]);
 
+/** A product's links to categories: its own, and the one a build-your-own box takes its pieces from. */
+const PRODUCT_CATEGORY_COLUMNS = ["category_id", "box_category_id"] as const;
+
 /**
  * Restores a batch of products or customers into the caller's own store.
  *
@@ -210,8 +213,10 @@ export async function restoreVaultRowsAction(
     if (foreign > 0) return { success: false, error: `${foreign} product(s) in this backup belong to another store` };
 
     // A category deleted since the backup, or one that belongs to another store,
-    // would fail the foreign key or link across stores: the product restores uncategorised instead.
-    const categoryIds = [...new Set(parsed.data.rows.map((row) => row.category_id).filter((id): id is string => typeof id === "string"))];
+    // would fail the foreign key or link across stores: the product restores without that link instead.
+    const categoryIds = [
+        ...new Set(parsed.data.rows.flatMap((row) => PRODUCT_CATEGORY_COLUMNS.map((column) => row[column])).filter((id): id is string => typeof id === "string")),
+    ];
     const validCategories = new Set<string>();
     if (categoryIds.length > 0) {
         const { data: categories, error: categoriesError } = await supabase
@@ -226,7 +231,9 @@ export async function restoreVaultRowsAction(
     const existingIds = new Set((existing ?? []).map((row) => row.id));
     const writes = parsed.data.rows.map((row) => {
         const write = pickProductWrite(row, tenantId);
-        if ("category_id" in write && !validCategories.has(write.category_id as string)) write.category_id = null;
+        for (const column of PRODUCT_CATEGORY_COLUMNS) {
+            if (column in write && !validCategories.has(write[column] as string)) write[column] = null;
+        }
         return write;
     });
     const { error } = await supabase.from("products").upsert(writes, { onConflict: "id" });

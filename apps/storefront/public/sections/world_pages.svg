@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200" role="img" aria-label="A book of worlds section preview">
+  <rect width="320" height="200" fill="#003a9e"/>
+  <rect x="24" y="22" width="136" height="156" fill="#ffd64a"/>
+  <rect x="160" y="22" width="136" height="156" fill="#fecf2f"/>
+  <rect x="206" y="36" width="74" height="18" rx="6" fill="#06123f"/>
+  <path d="M160 178V132Q190 108 220 128T296 116V178Z" fill="#f0a90c"/>
+  <path d="M160 178V152Q200 134 236 150T296 144V178Z" fill="#d98a00"/>
+  <rect x="38" y="38" width="50" height="60" rx="7" fill="#004cc7"/>
+  <rect x="98" y="38" width="50" height="60" rx="7" fill="#fa5a63"/>
+  <rect x="38" y="108" width="50" height="60" rx="7" fill="#0fbad0"/>
+  <rect x="98" y="108" width="50" height="60" rx="7" fill="#ffffff"/>
+  <path d="M160 22L186 10V166L160 178Z" fill="#fa5a63"/>
+</svg>

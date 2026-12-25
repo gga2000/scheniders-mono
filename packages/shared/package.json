@@ -42,6 +42,7 @@
     "./order-status-words": "./src/order-status-words.ts",
     "./same-origin": "./src/same-origin.ts",
     "./service-promises": "./src/service-promises.ts",
+    "./road-notice": "./src/road-notice.ts",
     "./focus-trap": "./src/focus-trap.ts",
     "./supabase-fetch": "./src/supabase-fetch.ts",
     "./look-shop": "./src/look-shop.ts"

@@ -5,7 +5,7 @@ import { PERMISSIONS } from "@/lib/permissions";
 import { baghdadDayEnd, baghdadDayStart, baghdadToday, iqd, shopperText } from "@/lib/mcp/format";
 import { buildStatement, productRows, stockPurchases, type CostLineId, type CostPart } from "@/lib/finance/summary";
 import { readStatementSummary } from "@/lib/finance/summary-read";
-import { EXPENSE_CATEGORIES } from "@/types/expense";
+import { EXPENSE_CATEGORIES, PARTNER_PAYMENT_SOURCE, isAutoExpense } from "@/types/expense";
 import type { Order } from "@/types/order";
 
 const daySchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use YYYY-MM-DD");
@@ -54,10 +54,12 @@ type ExpenseRow = {
     amount: number;
     description: string | null;
     notes: string | null;
+    source: string | null;
 };
+const EXPENSE_COLUMNS = "id, expense_date, category, amount, description, notes, source";
 
 const expenseLine = (e: ExpenseRow) =>
-    `${e.expense_date} | ${e.category} | ${iqd(e.amount)}${e.description ? ` | ${e.description}` : ""}${e.notes ? ` | note: ${e.notes}` : ""} (id ${e.id})`;
+    `${e.expense_date} | ${e.category} | ${iqd(e.amount)}${e.description ? ` | ${e.description}` : ""}${e.notes ? ` | note: ${e.notes}` : ""}${isAutoExpense(e) ? " | automatic" : ""} (id ${e.id})`;
 
 /** The profit statement's cost lines, as Claude reads them. */
 const COST_LABELS: Record<CostLineId, string> = {
@@ -204,7 +206,7 @@ export function registerFinanceTools(server: ToolHost): void {
                 // Built per page: a PostgREST builder keeps every filter it is given.
                 const q = caller.db
                     .from("expenses")
-                    .select("id, expense_date, category, amount, description, notes")
+                    .select(EXPENSE_COLUMNS)
                     .eq("tenant_id", caller.tenantId)
                     .gte("expense_date", period.from)
                     .lte("expense_date", period.to);
@@ -285,7 +287,7 @@ export function registerFinanceTools(server: ToolHost): void {
         title: "Fix an expense",
         kind: "write",
         description:
-            "Change an expense's date, category, amount, description or note (ids come from list_expenses). Always returns a preview " +
+            "Change an expense's date, category, amount, description or note (ids come from list_expenses; one marked `automatic` cannot be changed). Always returns a preview " +
             "with the old and new values first; call again with confirm: true to save. Admins only.",
         input: z
             .object({
@@ -303,13 +305,22 @@ export function registerFinanceTools(server: ToolHost): void {
             requireMoney(caller);
             const { data: found, error: findError } = await caller.db
                 .from("expenses")
-                .select("id, expense_date, category, amount, description, notes")
+                .select(EXPENSE_COLUMNS)
                 .eq("tenant_id", caller.tenantId)
                 .eq("id", input.id)
                 .maybeSingle();
             if (findError) throw findError;
             if (!found) throw new McpToolError(`No expense ${input.id} in this store.`);
             const before = found as ExpenseRow;
+            // The app hides Edit on these too: the ad sync would overwrite the
+            // change, and a creator's payment would no longer match their account.
+            if (isAutoExpense(before)) {
+                throw new McpToolError(
+                    before.source === PARTNER_PAYMENT_SOURCE
+                        ? "This expense is a payment to a creator. It is taken back or recorded again on the Creators page (/offers/partners), not here."
+                        : "This expense is posted automatically and keeps itself up to date; it cannot be edited.",
+                );
+            }
 
             const patch: Record<string, unknown> = {};
             const changes: string[] = [];
