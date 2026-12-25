@@ -54,6 +54,40 @@ export const EXTRA_RESTORE_COLUMNS: Record<ExtraTable, readonly string[]> = {
     customer_notes: ["id", "customer_phone", "note", "created_at", "created_by"],
 };
 
+/**
+ * What hangs on a product: its options, its sizes and colours with their
+ * stock, its gallery, its extra categories and its specs. They travel with the
+ * products of a backup, not with the extras. A size's cost and reserved count
+ * are left out for the same reason as the product's.
+ */
+export const PRODUCT_PART_TABLES = ["product_options", "product_variants", "product_images", "product_categories", "product_attribute_values"] as const;
+export type ProductPartTable = (typeof PRODUCT_PART_TABLES)[number];
+
+export const PRODUCT_PART_RESTORE_COLUMNS: Record<ProductPartTable, readonly string[]> = {
+    product_options: ["id", "product_id", "name", "values", "values_metadata", "option_type", "display_order", "created_at"],
+    product_variants: [
+        "id", "product_id", "created_at", "name", "price", "stock_quantity", "sku", "compare_at_price", "weight", "dimensions_json",
+        "barcode", "low_stock_threshold", "display_order", "option_values", "image_url", "is_enabled", "open_box_quantity",
+    ],
+    product_images: ["id", "product_id", "image_url", "alt_text", "display_order", "created_at"],
+    // The link's own id and the automatic rule that made it are not kept: a product and a category meet once.
+    product_categories: ["product_id", "category_id", "is_primary", "is_featured", "featured_order", "source", "created_at"],
+    product_attribute_values: ["product_id", "attribute_def_id", "value", "created_at"],
+};
+
+/**
+ * What makes two rows of one product the same thing. Saving a product gives its
+ * options new ids, so a row is matched on this too: a restore must not leave
+ * a product with the size option twice.
+ */
+export const PRODUCT_PART_SAME: Record<ProductPartTable, string> = {
+    product_options: "name",
+    product_variants: "name",
+    product_images: "image_url",
+    product_categories: "category_id",
+    product_attribute_values: "attribute_def_id",
+};
+
 /** Order the extras go back in: categories before products, tags before their assignments, orders before expenses. */
 export const EXTRAS_BEFORE_PRODUCTS: readonly ExtraTable[] = ["categories"];
 export const EXTRAS_AFTER_CUSTOMERS: readonly ExtraTable[] = ["customer_tags", "customer_tag_assignments", "customer_notes"];
@@ -82,6 +116,10 @@ export function pickCustomerWrite(row: Record<string, unknown>, tenantId: string
 
 export function pickExtraWrite(table: ExtraTable, row: Record<string, unknown>, tenantId: string): Record<string, unknown> {
     return { ...pick(row, EXTRA_RESTORE_COLUMNS[table]), tenant_id: tenantId };
+}
+
+export function pickProductPartWrite(table: ProductPartTable, row: Record<string, unknown>, tenantId: string): Record<string, unknown> {
+    return { ...pick(row, PRODUCT_PART_RESTORE_COLUMNS[table]), tenant_id: tenantId };
 }
 
 /** Rows per restore call; server action bodies are capped at 1 MB. */
