@@ -77,6 +77,7 @@ import { RoadNotice } from "./helpers/road-notice";
 import { CenteredSectionHeader, ChunkyButton, MaterialIcon, WhatsAppButton } from "./helpers/primitives";
 import { ChapterHeading } from "./helpers/chapter-heading";
 import { DeliveryChips, useDeliveryOptions, useOpenDeliveryChoice } from "./helpers/delivery-chips.client";
+import { CHUNKY_PRESS, ORDER_PRESS, OrderPressBody, useReadyOnReturn, type OrderPress } from "./helpers/order-press";
 import { readingRowClass, readingTextClass, readsRtl } from "./helpers/reading";
 import {
   SOFT_CARD,
@@ -286,6 +287,7 @@ export function CheckoutFormRender({
   // The cart empties with the order; the page keeps showing what was ordered
   // until the thank-you page opens (helpers/checkout-receipt).
   const placed = useCheckoutReceipt((st) => st.placed);
+  const placedNumber = useCheckoutReceipt((st) => st.number);
   const items = placed ?? cartItems;
   const subtotal = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
   const clearCart = useCart((st) => st.clearCart);
@@ -313,7 +315,16 @@ export function CheckoutFormRender({
   const [status, setStatus] = useState<"idle" | "submitting" | "ok" | "duplicate" | "error">(
     "idle",
   );
-  const submitting = status === "submitting" || placed !== null;
+  // The order buttons from the tap to the thank-you page (helpers/order-press).
+  const press: OrderPress | null = placed
+    ? {
+        stage: "placed",
+        says: s("orderReceived"),
+        number: placedNumber ? { label: s("pointsOrderPlaceholder"), value: placedNumber } : undefined,
+      }
+    : status === "submitting"
+      ? { stage: "sending", says: s("placingOrder") }
+      : null;
   // EC24: specific, actionable error lines (which items changed and how)
   // instead of a generic "something went wrong" dead-end.
   const [errorLines, setErrorLines] = useState<string[]>([]);
@@ -593,17 +604,12 @@ export function CheckoutFormRender({
   useEffect(() => {
     useCheckoutReceipt.setState({ referral: referralAmount, points: pointsDiscount, credit: creditApplied, agreed });
   }, [referralAmount, pointsDiscount, creditApplied, agreed]);
-  useEffect(() => {
-    // Back from the thank-you page: the order is placed and the cart empty.
-    const onReturn = (e: PageTransitionEvent) => {
-      if (e.persisted) useCheckoutReceipt.setState({ placed: null });
-    };
-    window.addEventListener("pageshow", onReturn);
-    return () => {
-      window.removeEventListener("pageshow", onReturn);
-      useCheckoutReceipt.setState(EMPTY_RECEIPT);
-    };
-  }, []);
+  useEffect(() => () => useCheckoutReceipt.setState(EMPTY_RECEIPT), []);
+  // Back from the thank-you page: that order is done and the cart is empty.
+  useReadyOnReturn(() => {
+    useCheckoutReceipt.setState({ placed: null, number: "" });
+    setStatus((now) => (now === "ok" ? "idle" : now));
+  });
   // The window the policy pages name, by the same rule (returnWindowDays).
   const returnsLabel = returnWindowLabel(commerce, locale);
   // The line under the payment block is a door-check slot (doorCheckSlot):
@@ -671,7 +677,7 @@ export function CheckoutFormRender({
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     // Sent already, or placed and on the way to the thank-you page.
-    if (items.length === 0 || submitting) return;
+    if (items.length === 0 || press) return;
     // Spaces alone pass the browser's own check.
     const blank = Array.from(e.currentTarget.querySelectorAll<HTMLInputElement>("[required]")).filter((f) => f.value.trim() === "");
     if (blank.length > 0) {
@@ -876,7 +882,7 @@ export function CheckoutFormRender({
     }
     // The order is placed: settle the cart and keys now, before anything
     // async, so nothing later (a slow hash below) can leave them half-done.
-    useCheckoutReceipt.setState({ placed: items });
+    useCheckoutReceipt.setState({ placed: items, number: orderNumber });
     clearCart();
     // EC17: order placed — retire the key so a future order isn't deduped
     // against this one.
@@ -950,7 +956,6 @@ export function CheckoutFormRender({
   const rowCls = readingRowClass(locale);
 
   const steps = [s("stepCart"), s("stepDetails"), s("stepConfirm")];
-  const busyLabel = placed ? s("orderReceived") : s("placingOrder");
   // A pill is a label like any trust row's (shownLabel): a door-check pill
   // only while the door check is on, the delivery-time label as the shop's
   // delivery time, any other as written. A pill with no words shows
@@ -971,6 +976,20 @@ export function CheckoutFormRender({
   if (cartLoaded && items.length === 0 && status === "idle") {
     return <EmptyCartState message={cs("emptyCart", locale)} locale={locale} soft={soft} />;
   }
+
+  const chunkyLabel = (
+    <bdi>
+      {submitLabel}
+      {items.length > 0 && delivery.known && (
+        <>
+          {" — "}
+          <bdi className="tabular-nums">
+            {formatPrice(payTotal, locale)}
+          </bdi>
+        </>
+      )}
+    </bdi>
+  );
 
   return (
     <section className="px-4 py-bk-section-dense">
@@ -1564,10 +1583,10 @@ export function CheckoutFormRender({
             {soft ? (
               <button
                 type="submit"
-                className={SOFT_PRIMARY}
-                disabled={items.length === 0}
-                aria-busy={submitting || undefined}
-                aria-disabled={submitting || undefined}
+                className={cn(SOFT_PRIMARY, press && ORDER_PRESS)}
+                disabled={items.length === 0 && !press}
+                aria-busy={press?.stage === "sending" || undefined}
+                aria-disabled={press ? true : undefined}
                 aria-describedby={
                   status === "error" && errorLines.length > 0
                     ? submitErrorId
@@ -1575,15 +1594,15 @@ export function CheckoutFormRender({
                 }
               >
                 <SoftPrimaryBody
-                  label={submitting ? busyLabel : submitLabel}
+                  label={submitLabel}
                   labelField={namedSubmit ? "submit_label_i18n" : undefined}
                   sub={
-                    !submitting && items.length > 0 && delivery.known ? (
+                    items.length > 0 && delivery.known ? (
                       <bdi>{formatPrice(payTotal, locale)}</bdi>
                     ) : undefined
                   }
                   rtl={rtl}
-                  busy={submitting}
+                  press={press}
                 />
               </button>
             ) : (
@@ -1592,36 +1611,21 @@ export function CheckoutFormRender({
               bg="pink"
               size="lg"
               fullWidth
-              disabled={items.length === 0}
-              aria-busy={submitting || undefined}
-              aria-disabled={submitting || undefined}
+              className={press ? cn(ORDER_PRESS, rtl && "flex-row-reverse") : undefined}
+              disabled={items.length === 0 && !press}
+              aria-busy={press?.stage === "sending" || undefined}
+              aria-disabled={press ? true : undefined}
               aria-describedby={
                 status === "error" && errorLines.length > 0
                   ? submitErrorId
                   : undefined
               }
             >
-              {submitting ? (
-                <>
-                  <MaterialIcon
-                    name="progress_activity"
-                    className="animate-spin motion-reduce:animate-none"
-                  />
-                  {busyLabel}
-                </>
+              {press ? (
+                <OrderPressBody press={press} from={chunkyLabel} rtl={rtl} {...CHUNKY_PRESS} />
               ) : (
                 <span className={cn("inline-flex items-center gap-2", readingRowClass(locale))}>
-                  <bdi>
-                    {submitLabel}
-                    {items.length > 0 && delivery.known && (
-                      <>
-                        {" — "}
-                        <bdi className="tabular-nums">
-                          {formatPrice(payTotal, locale)}
-                        </bdi>
-                      </>
-                    )}
-                  </bdi>
+                  {chunkyLabel}
                   <MaterialIcon name={rtl ? "arrow_back" : "arrow_forward"} />
                 </span>
               )}
@@ -1671,7 +1675,7 @@ export function CheckoutFormRender({
             )}
 
             {status === "ok" && (
-              <p className="font-label font-bold text-sm text-bk-success">
+              <p role="status" className="sr-only">
                 {s("orderReceived")}
               </p>
             )}
@@ -1704,8 +1708,7 @@ export function CheckoutFormRender({
           delivery={deliveryFee === null ? "unknown" : deliveryFee === 0 ? "free" : "included"}
           deliveryTime={!needsDelivery ? "none" : deliveryPick ? "picked" : "missing"}
           label={namedSubmit || s("placeOrderShort")}
-          busyLabel={busyLabel}
-          busy={submitting}
+          press={press}
           soft={soft}
           locale={locale}
         />

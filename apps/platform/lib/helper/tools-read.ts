@@ -94,6 +94,7 @@ function top(names: readonly string[]): string {
 
 export const shopNumbers = defineHelperTool({
     name: "shop_numbers",
+    doing: "count",
     description:
         "The shop's orders between two Baghdad days (inclusive), by the day the order was made, next to the period before it: " +
         "how many orders, delivered, rejected, the delivery rate, best products, cities and reject reasons, plus the sales money when this person may see it. " +
@@ -170,6 +171,7 @@ const cityPattern = (city: string) => `%${city.replace(/[%_\\*]/g, " ").trim().r
 
 export const findOrders = defineHelperTool({
     name: "find_orders",
+    doing: "search",
     description:
         "Find orders, newest first, by order number, customer name or phone (`query`; pass a [phone-1] mark exactly as written), by city, by status, or by the days they were made. " +
         "For how many orders came or were rejected in a period, use `shop_numbers`. " +
@@ -325,6 +327,7 @@ async function readStock(caller: McpCaller): Promise<Stock> {
 
 export const stock = defineHelperTool({
     name: "stock",
+    doing: "stock",
     description:
         "Products with how many are left to sell and their price. `search` is part of the name or SKU; `low_only` lists what is about to run out. " +
         "When a person names a product, look it up here first to get its exact name. When nothing matches, the shop's product names come back: " +
@@ -356,6 +359,7 @@ const DEAD_CHILD_STATUSES = ["cancelled", "rejected", "refund_failed"];
 
 export const waitingNow = defineHelperTool({
     name: "waiting_now",
+    doing: "list",
     description:
         `What needs the team's hands right now: new orders to confirm, confirmed orders not sent yet, parcels out ${STUCK_TRANSIT_DAYS} days or more, pieces that must come back, and products running low. ` +
         "Use it for «شنو عليه هسه» and any question about what to do next.",
@@ -418,6 +422,7 @@ const ONLY_PLACE = "(Only the place is known. Say where it is, and nothing about
 
 export const howTo = defineHelperTool({
     name: "how_to",
+    doing: "steps",
     description:
         "How to do something in the app, or where a page or a setting is, with a button that opens it. Pick the topic that is exactly what the person asks about. " +
         "Topics that start with «/», «setting:» or «editor:» only say where a page or a setting is; the others have written steps, so they come first. " +

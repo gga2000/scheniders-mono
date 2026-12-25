@@ -38,7 +38,7 @@ export function DockCartSegment({
     <button
       type="button"
       onClick={add}
-      disabled={m.submitting}
+      disabled={m.press !== null}
       data-cart-add=""
       {...earlyTap}
       className={cn(DOCK_SEGMENT, "w-[72px] disabled:cursor-not-allowed disabled:opacity-50")}

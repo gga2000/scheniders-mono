@@ -41,7 +41,7 @@ function FullOrderCard(props: OrderCardProps) {
     // useNewCardRoom); tablets, phones and the semi-compact list keep the classic one. One click in the
     // toolbar brings the classic card back on any device.
     const newLook = look === "new" && room && props.compact !== 1;
-    const { actionsOpen, blacklistDialogMode, blacklistDialogOpen, blacklistEntry, compact, duplicateAlert, getLayoutId, hasDuplicates, hasRefund, isBlacklisted, isNew, isReturn, isSelected, isShopOrder, isUrgent, items, onAddToBlacklist, onCancelWithReason, onRemoveFromBlacklist, onShowDuplicates, onToggleSelection, onViewDetails, order, setBlacklistDialogOpen } = m;
+    const { blacklistDialogMode, blacklistDialogOpen, blacklistEntry, compact, duplicateAlert, getLayoutId, hasDuplicates, hasRefund, isBlacklisted, isNew, isReturn, isSelected, isShopOrder, isUrgent, items, onAddToBlacklist, onCancelWithReason, onRemoveFromBlacklist, onShowDuplicates, onToggleSelection, onViewDetails, order, setBlacklistDialogOpen } = m;
     return (
         <>
         <motion.div
@@ -82,8 +82,7 @@ function FullOrderCard(props: OrderCardProps) {
                 className={cn(
                     "relative orders-card-surface bg-[var(--card-bg)] rounded-[20px] shadow-[var(--card-shadow)] hover:shadow-[var(--card-shadow-hover)] transition-all",
                     // Mobile: vertical layout, Desktop: horizontal
-                    "flex flex-col md:flex-row",
-                    actionsOpen ? "overflow-visible z-50" : "overflow-hidden",
+                    "flex flex-col md:flex-row overflow-hidden",
                     // Priority order: blacklisted > return/rejected > urgent > shop > refunded > duplicates > new
                     isBlacklisted && "ring-2 ring-red-500",
                     !isBlacklisted && (isReturn || order.status === 'rejected') && "ring-2 ring-red-400",

@@ -14,6 +14,7 @@ import {
     DropdownMenuTrigger,
 } from "@scheniders/ui/dropdown-menu";
 import { OrderStatusIcon } from "@/lib/order-status-icons";
+import { offersStatus } from "@/lib/orders/offered-status";
 
 const CARD_STATUSES = [
     "new",
@@ -76,7 +77,7 @@ export function CardStatusMenu({
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="start" className="w-[180px] p-2 space-y-1 rounded-xl bg-[var(--card-bg)] border-[var(--card-border)] shadow-xl dark:shadow-[0_10px_40px_rgba(0,0,0,0.8)] dark:border-[#333]">
                     <div className="text-xs font-semibold text-muted px-2 py-1 mb-1">{t("orders.card.changeStatus")}</div>
-                    {CARD_STATUSES.map((status) => (
+                    {CARD_STATUSES.filter((status) => offersStatus(status, order.status)).map((status) => (
                         <DropdownMenuItem
                             key={status}
                             onClick={(e) => {

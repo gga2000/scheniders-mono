@@ -28,10 +28,6 @@ export interface PlacedPoint {
 
 export interface HillLayout {
     points: PlacedPoint[];
-    /** The ridge, running flat to both edges. */
-    line: string;
-    /** The hill under it, closed along the bottom. */
-    hill: string;
     /** A narrow box: smaller words and less margin. */
     compact: boolean;
     /** Points stand far enough apart for a dot each. */
@@ -130,12 +126,8 @@ export function layoutHill(points: readonly HillPoint[], width: number, height: 
         p.named = true;
     }
 
-    const line = ridge(placed, goal ? end : width);
-    const foot = goal ? end : width + PAST;
     return {
         points: placed,
-        line,
-        hill: n > 0 ? `${line}L${foot},${placed[n - 1].y}L${foot},${height + PAST}L0,${height + PAST}Z` : "",
         compact,
         dotted: !goal && (n < 2 || step >= 20),
         pace: goal ? `M0,${base}L${width},${y(goal)}` : null,
@@ -172,7 +164,7 @@ function ridgeCrosses(placed: readonly PlacedPoint[], i: number, above: boolean,
         const a = placed[j - 1], b = placed[j];
         if (b.x < p.textX - reach || a.x > p.textX + reach) continue;
         for (let k = 0; k <= RIDGE_STEPS; k++) {
-            // The same curve as ridge(): its two handles stand halfway, level with each end.
+            // The same curve as hillPaths(): its two handles stand halfway, level with each end.
             const t = k / RIDGE_STEPS;
             const x = a.x + (b.x - a.x) * (1.5 * t * (1 - t) + t ** 3);
             const y = a.y + (b.y - a.y) * (3 * t ** 2 - 2 * t ** 3);
@@ -182,13 +174,21 @@ function ridgeCrosses(placed: readonly PlacedPoint[], i: number, above: boolean,
     return false;
 }
 
-/** Flat at every point, so a top is a round top and never overshoots its value. Runs on to `until`. */
-function ridge(points: readonly PlacedPoint[], until: number): string {
-    if (points.length === 0) return "";
+/**
+ * The ridge through the points and the hill under it, closed along the bottom.
+ * It runs flat to both edges, or `stops` at its last point, on the way to a
+ * goal. Flat at every point, so a top is a round top and never overshoots its
+ * value.
+ */
+export function hillPaths(points: readonly { x: number; y: number }[], width: number, height: number, stops = false): { line: string; hill: string } {
+    if (points.length === 0) return { line: "", hill: "" };
     let d = `M0,${points[0].y}L${points[0].x},${points[0].y}`;
     for (let i = 1; i < points.length; i++) {
         const a = points[i - 1], b = points[i], mid = (a.x + b.x) / 2;
         d += `C${mid},${a.y} ${mid},${b.y} ${b.x},${b.y}`;
     }
-    return `${d}L${until},${points[points.length - 1].y}`;
+    const end = points[points.length - 1];
+    const line = `${d}L${stops ? end.x : width},${end.y}`;
+    const foot = stops ? end.x : width + PAST;
+    return { line, hill: `${line}L${foot},${end.y}L${foot},${height + PAST}L0,${height + PAST}Z` };
 }
