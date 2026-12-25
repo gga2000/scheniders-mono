@@ -14,6 +14,8 @@ const BUY_ROW = "[data-section-type=pdp_add_to_cart] section>div>div";
 const BUY = `${T4_ROOT} ${BUY_ROW}`;
 const BAR = `${T4_ROOT} [data-section-type=pdp_add_to_cart] .fixed`;
 
+const BLANK = `${T4_ROOT} [data-section-type=pdp_gallery] .bento-card:has(>[data-name-letter])`;
+
 // A shop's names run from one word to a whole sentence. `--t4-name` is the
 // size a look sets a short one in; a long one gets smaller, so that it takes
 // about three lines and the button stays near. `--t4-room` is the width it
@@ -23,6 +25,10 @@ const BAR = `${T4_ROOT} [data-section-type=pdp_add_to_cart] .fixed`;
 // button waits at the foot of the screen while that row is out of sight: the
 // page skips drawing sections it can't see, and a section that may be skipped
 // holds its fixed parts inside itself, so this one never is.
+// A product with no photo has the first letter of its name in that place, on
+// the look's own colour (`--t4-blank`), and on a phone it takes less of the
+// screen (`--t4-blank-shape`). One that is sold out is not counted or bought,
+// so its button is only a sign.
 export const PRODUCT_PAGE_CSS = `
 ${T4_ROOT}{--t4-room:min(222vw,90rem)}
 ${T4_ROOT} [data-section-type=pdp_info_block] h1{font-size:min(var(--t4-name),max(1.75rem,calc(var(--t4-room)/var(--name-ems,1))))}
@@ -39,6 +45,12 @@ ${BUY}>a{border-color:transparent!important;background:var(--bk-surface-alt)!imp
 ${BAR}{padding:.6rem 1rem calc(.6rem + env(safe-area-inset-bottom,0px));border:0!important;box-shadow:0 -1rem 2rem -1.4rem rgb(0 0 0/.45);background:var(--bk-surface)}
 ${BAR} button{min-height:3.5rem}
 @media (min-width:1024px){${BAR}{display:none}}
+${BUY}>[data-choose-first]{flex:1 0 100%;font-size:1rem;font-weight:700}
+${BUY}>button:disabled{background:none!important;border:1.5px solid color-mix(in srgb,currentColor 26%,transparent)!important;color:var(--bk-ink)!important;cursor:default}
+${BUY}>button:disabled>:first-child{display:none}
+${BUY}:has(>button:disabled)>div:not(:has(select)),${BAR}:has(button:disabled){display:none}
+${BLANK}{background:var(--t4-blank,var(--bk-surface-alt))!important}
+@media (max-width:1023px){${BLANK}{aspect-ratio:var(--t4-blank-shape,4/3)!important}}
 ${T4_ROOT} [data-variant-picker] button{min-height:3rem;padding-inline:1.15rem;font-size:1rem}
 ${T4_ROOT} [data-variant-picker] button[aria-pressed=false]{border-color:transparent!important;background-color:var(--bk-surface-alt)!important}
 @media (max-width:1023px){${T4_ROOT} [data-section-type=pdp_gallery] .bento-card+div{padding:.25rem 1.1rem}}

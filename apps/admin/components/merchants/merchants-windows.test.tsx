@@ -85,6 +85,22 @@ const open = () =>
     </QueryClientProvider>,
   );
 
+// First in the file: only here is the window's code still to come, so React shows it before it runs plain effects.
+it("the shortcuts hear a key from the moment they show", async () => {
+  open();
+  const shown = new Promise<void>((resolve) => {
+    new MutationObserver((_, watch) => {
+      if (!screen.queryByRole("dialog")) return;
+      watch.disconnect();
+      document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+      resolve();
+    }).observe(document.body, { childList: true, subtree: true });
+  });
+  document.dispatchEvent(new KeyboardEvent("keydown", { key: "?" }));
+  await shown;
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+});
+
 it("? opens the shortcuts, and Escape closes them without touching the picked shops", async () => {
   open();
   useAdminStore.setState({ selectedMerchants: new Set([SHOPS[0].id]) });

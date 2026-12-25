@@ -700,7 +700,8 @@ function ProductGridRender({
                 product,
                 card: cards[i],
               }))}
-              categories={ctx.categories}
+              // On its own page a category's chip holds the same products as «الكل».
+              categories={look && category ? ctx.categories.filter((c) => c.id !== category.id) : ctx.categories}
               categoryProductIds={ctx.category_product_ids}
               locale={locale}
               pageSize={props.catalog_page_size ?? 12}
