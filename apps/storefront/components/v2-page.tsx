@@ -1,8 +1,11 @@
 import type { ReactNode } from "react";
 import { cookies, headers } from "next/headers";
-import { RenderPage, toSectionTenant, withFindingSections } from "@scheniders/sections";
+import { headerOverHero, RenderPage, toSectionTenant, withFindingSections } from "@scheniders/sections";
 import { ClipPlayerLoader } from "@scheniders/sections/helpers/clip-player-loader";
 import { GroupLayer } from "@scheniders/sections/group-basket/layer";
+import { EmptyCartOffer } from "@scheniders/sections/helpers/empty-cart";
+import { resolveTenantWhatsapp } from "@scheniders/sections/helpers/whatsapp";
+import { resolveGovernorate } from "@scheniders/shared/governorates";
 import {
   assignAbArm,
   evaluateSegments,
@@ -23,9 +26,12 @@ import { PagePlace } from "./page-place";
 import { SeenRecorder } from "./seen-recorder";
 import { SpeedBeacon } from "./speed-beacon";
 import { findingFor } from "@/lib/finding";
+import { globalSlotInstance } from "@/lib/global-slots";
 import { memberBasket } from "@/lib/group-basket";
 import { loadPickedProducts, menuCovers } from "@/lib/page-data";
+import { lastOrder } from "@/lib/reorder";
 import { speedPageOf } from "@/lib/store-speed";
+import { ReorderCard } from "./reorder/reorder-card";
 import { SectionReveal } from "./section-reveal";
 import { PoweredByFermi } from "./powered-by-fermi";
 import { isDraftViewRequest, isQuietViewRequest } from "@/lib/draft-view";
@@ -41,6 +47,9 @@ import type { SectionRenderContext } from "@scheniders/sections";
 const SAYS_ROAD_ITSELF: ReadonlySet<string> = new Set(["checkout", "track"]);
 /** Pages with a last step of their own, where a shared basket's bar would stand in its way. */
 const OWN_LAST_STEP: ReadonlySet<string> = new Set(["cart", "checkout", "checkout_success", "track"]);
+
+/** Where a customer who comes back starts, or finds nothing in the cart. */
+const REORDER_PAGES: ReadonlySet<string> = new Set(["home", "cart", "checkout"]);
 
 /** Renders a v2 page body wrapped by the global promo/header (top) and footer
  *  (bottom). Caller resolves the page via pickV2Page and builds runtime + renderCtx.
@@ -152,7 +161,8 @@ export async function V2Page({
   // client section's `ctx` is serialised into the RSC payload, so handing it
   // the whole row would ship the entire page tree to the browser on every
   // request. `toSectionTenant` keeps exactly the fields sections read.
-  const [finding, category_covers, picked_products, inBasket] = await Promise.all([
+  const pageId = String(runtime.page_id);
+  const [finding, category_covers, picked_products, inBasket, last] = await Promise.all([
     findingFor({
       tenantId: renderCtx.tenant.id,
       v2,
@@ -165,6 +175,8 @@ export async function V2Page({
     renderCtx.picked_products ?? loadPickedProducts(renderCtx.tenant.id, page.sections, renderCtx.products),
     // Read only for a phone whose cookie names a shared basket.
     quietView ? null : memberBasket(renderCtx.tenant.id),
+    // And this one only for a phone that placed an order here.
+    quietView || !REORDER_PAGES.has(pageId) || !findingSettings(v2.commerce).reorder ? null : lastOrder({ id: renderCtx.tenant.id, store_config_v2: v2 }),
   ]);
   const sectionCtx: Omit<SectionRenderContext, "runtime"> = {
     ...renderCtx,
@@ -207,6 +219,28 @@ export async function V2Page({
     // shopper outside Baghdad can't submit with the wrong fee by default.
     ...(govRaw ? { governorate: govRaw as RuntimeContext["governorate"] } : {}),
   };
+
+  // In a basket with others the next order is that one.
+  const again = last && !inBasket && (
+    <ReorderCard
+      tenant={sectionCtx.tenant}
+      last={last}
+      governorate={resolveGovernorate(govRaw ?? "")?.code ?? null}
+      whatsapp={resolveTenantWhatsapp(renderCtx.tenant)}
+      locale={resolvedLocale}
+      className={pageId === "home" ? "px-4 pb-3 pt-3.5" : "pt-3.5"}
+    />
+  );
+  const onTop = again && pageId === "home" ? again : null;
+  const body = (
+    <RenderPage
+      page={page}
+      runtime={enrichedRuntime}
+      renderCtx={sectionCtx}
+      guest={onTop}
+      guestAfter={onTop && headerOverHero(globalSlotInstance(v2.globals, "header")?.base) ? 1 : 0}
+    />
+  );
 
   return (
     <>
@@ -253,7 +287,7 @@ export async function V2Page({
           (globals.css puts the cart and checkout sections on its grid). */}
       <main id="main" className="contents">
         {lead ? lead(enrichedRuntime) : null}
-        <RenderPage page={page} runtime={enrichedRuntime} renderCtx={sectionCtx} />
+        {again && !onTop ? <EmptyCartOffer offer={again}>{body}</EmptyCartOffer> : body}
       </main>
       <StorefrontGlobals
         globals={v2.globals}

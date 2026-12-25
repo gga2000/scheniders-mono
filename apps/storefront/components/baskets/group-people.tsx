@@ -1,16 +1,15 @@
 import type { ReactNode } from "react";
-import Image from "next/image";
 import { resolveI18n, type LocaleCode } from "@scheniders/shared";
 import { lineQuantityText, qtyLabel } from "@scheniders/shared/sell-unit";
 import { Face } from "@scheniders/sections/group-basket/faces";
 import { formatPrice } from "@scheniders/sections/helpers/format";
-import { MaterialIcon } from "@scheniders/sections/helpers/primitives";
 import { readingRowClass, readingTextClass } from "@scheniders/sections/helpers/reading";
 import { SOFT_RECEIPT } from "@scheniders/sections/helpers/soft-commerce";
 import { StoreLink } from "@scheniders/sections/helpers/store-context";
 import { cn } from "@scheniders/sections/helpers/utils";
 import type { GroupPerson, GroupPiece } from "@/lib/group-basket";
 import { gw } from "./group-strings";
+import { PiecePhoto } from "./piece-photo";
 import { Amount } from "./receipt";
 import { S } from "./strings";
 
@@ -82,9 +81,7 @@ function Piece({ piece, end, locale }: { piece: GroupPiece; end: ReactNode; loca
   const gone = quantity === 0;
   return (
     <li className={cn("flex items-center gap-3 py-2.5", readingRowClass(locale))}>
-      <span className="relative flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-bk-surface-alt text-bk-ink-faint">
-        {image ? <Image src={image} alt="" fill sizes="56px" className={cn("object-cover", gone && "opacity-45 grayscale")} /> : <MaterialIcon name="package_2" className="text-2xl" />}
-      </span>
+      <PiecePhoto image={image} size={56} off={gone} />
       <div className={cn("min-w-0 flex-1 font-bk-body text-[13px]", readingTextClass(locale))}>
         <p className={cn("text-pretty text-[15px] font-bold leading-snug", gone && "text-bk-ink-faint line-through")}>
           {title}

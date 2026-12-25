@@ -10,7 +10,7 @@ import { StoreLink } from "@scheniders/sections/helpers/store-context";
 import { cn } from "@scheniders/sections/helpers/utils";
 import { resolveTenantWhatsapp, whatsappLink } from "@scheniders/sections/helpers/whatsapp";
 import { BASKET_BODY, BASKET_PAGE } from "@/components/baskets/basket-page";
-import { BillLines, BillTotal, type GroupBill } from "@/components/baskets/group-bill";
+import { BillLines, BillTotal, type Bill } from "@/components/baskets/bill";
 import { GroupHead } from "@/components/baskets/group-head";
 import { GroupInside } from "@/components/baskets/group-inside";
 import { GroupJoin } from "@/components/baskets/group-join";
@@ -99,7 +99,7 @@ export default async function GroupBasketPage({ params }: Props) {
       }
       const mine = grants.some((grant) => grant.orderId === basket.orderId);
       // What came off the order, the payer's credit in it.
-      const bill: GroupBill = { off: order.discount, credit: 0, delivery: { known: true, fee_iqd: order.deliveryFee }, total: order.total };
+      const bill: Bill = { off: order.discount, credit: 0, delivery: { known: true, fee_iqd: order.deliveryFee }, total: order.total };
       return (
         <div className={BASKET_PAGE}>
           <div className={BASKET_BODY}>
@@ -107,7 +107,7 @@ export default async function GroupBasketPage({ params }: Props) {
             <GroupPeople people={view.people} changing={false} locale={locale} />
             <div className="mt-3">
               <BasketReceipt>
-                <BillLines bill={bill} locale={locale} />
+                <BillLines bill={bill} delivery={gw("delivery", locale)} locale={locale} />
                 <BillTotal bill={bill} atDoor={mine} locale={locale} />
               </BasketReceipt>
             </div>

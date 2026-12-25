@@ -35,6 +35,7 @@ export const STRING_TABLE_FILES: readonly string[] = [
   "helpers/address-strings.ts",
   "helpers/recipient-fields.tsx",
   "helpers/order-button.tsx",
+  "helpers/soft-stepper.tsx",
   "group-basket/strings.ts",
   "image_gallery.strings.ts",
   "faq_contact_split.strings.ts",

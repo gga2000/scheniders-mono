@@ -3,12 +3,11 @@ import { resolveI18n } from "@scheniders/shared";
 import { cs, deliveryRangeText } from "@scheniders/sections/cart_checkout.strings";
 import { readingTextClass } from "@scheniders/sections/helpers/reading";
 import { cn } from "@scheniders/sections/helpers/utils";
-import { gw } from "./group-strings";
 import { Amount, OffLine, ReceiptLine, TotalLine } from "./receipt";
 import { S } from "./strings";
 
-/** What everybody's pieces come to as one order. */
-export interface GroupBill {
+/** What the pieces of a page come to as one order. */
+export interface Bill {
   /** The shop's offers and the shopper's code. */
   off: number;
   /** The shop's sorry credit on the payer's number. */
@@ -19,22 +18,24 @@ export interface GroupBill {
   total: number;
 }
 
-/** What is added to everybody's sums, and taken off them. */
-export function BillLines({ bill: { off, credit, delivery }, locale }: { bill: GroupBill; locale: LocaleCode }) {
+/** What is added to the pieces, and taken off them. `delivery`: what the page calls it, or null to leave it out. */
+export function BillLines({ bill: { off, credit, delivery: quote }, delivery, locale }: { bill: Bill; delivery: string | null; locale: LocaleCode }) {
   return (
     <>
       <OffLine name={resolveI18n(S.discount, locale)} of={off} locale={locale} />
       <OffLine name={cs("credit", locale)} of={credit} locale={locale} />
-      <ReceiptLine locale={locale} value={delivery.known ? <Amount of={delivery.fee_iqd} locale={locale} /> : <bdi>{deliveryRangeText(delivery.range, locale)}</bdi>}>
-        <p>{gw("delivery", locale)}</p>
-        {delivery.known ? null : <p className={cn("text-[13px]", readingTextClass(locale))}>{cs("deliveryVaries", locale)}</p>}
-      </ReceiptLine>
+      {delivery === null ? null : (
+        <ReceiptLine locale={locale} value={quote.known ? <Amount of={quote.fee_iqd} locale={locale} /> : <bdi>{deliveryRangeText(quote.range, locale)}</bdi>}>
+          <p>{delivery}</p>
+          {quote.known ? null : <p className={cn("text-[13px]", readingTextClass(locale))}>{cs("deliveryVaries", locale)}</p>}
+        </ReceiptLine>
+      )}
     </>
   );
 }
 
 /** `atDoor`: whoever reads it is the one who pays. */
-export function BillTotal({ bill: { delivery, total }, atDoor, locale }: { bill: GroupBill; atDoor: boolean; locale: LocaleCode }) {
+export function BillTotal({ bill: { delivery, total }, atDoor, locale }: { bill: Bill; atDoor: boolean; locale: LocaleCode }) {
   return (
     <TotalLine
       locale={locale}

@@ -15,19 +15,21 @@ import { roadNoticeFor } from "@scheniders/shared/road-notice";
 import { governorateDeliveryHours, type PromiseSettings } from "@scheniders/shared/service-promises";
 import { useArrivalDay } from "../pdp_express/arrival-day";
 import { CHANGE_LINK, PlaceCard } from "./address-box";
-import type { CustomerMemory } from "./customer-memory";
+import type { CustomerDetails } from "./customer-memory";
 import { readsRtl } from "./reading";
 import { RECIPIENT_STRINGS, RecipientFields, useRecipient, type Recipient, type WrittenRecipient } from "./recipient-fields";
 import { RoadNotice } from "./road-notice";
 import { cn } from "./utils";
 
-export type OwnDetails = Required<WrittenRecipient>;
+/** The backup number comes along unseen, so only with the card as it stood. */
+export type OwnDetails = Required<WrittenRecipient> & Pick<CustomerDetails, "alt_phone">;
 
-/** What this phone remembers, when an order could go out with it as it is. */
-function detailsOf(memory: CustomerMemory | null): OwnDetails | null {
+/** What is remembered of the customer, when an order could go out with it as it is. */
+function detailsOf(memory: CustomerDetails | null): OwnDetails | null {
   const governorate = memory && resolveGovernorate(memory.governorate_code)?.code;
   if (!memory || !governorate || !memory.customer_name || !memory.address_details || !maskIraqiMobile(memory.phone)) return null;
-  return { customer_name: memory.customer_name, phone: memory.phone, address_details: memory.address_details, governorate_code: governorate };
+  const { customer_name, phone, address_details, alt_phone } = memory;
+  return { customer_name, phone, address_details, governorate_code: governorate, ...(alt_phone ? { alt_phone } : {}) };
 }
 
 export interface OwnRecipient {
@@ -37,17 +39,19 @@ export interface OwnRecipient {
   /** Where it goes, as far as that is known. */
   governorate: GovernorateCode | null;
   /** Takes in what the phone remembers, else the name the customer gave on this page; what was typed stays. */
-  recall: (memory: CustomerMemory | null, name?: string) => void;
+  recall: (memory: CustomerDetails | null, name?: string) => void;
   change: () => void;
   /** What to order with, or null after showing the first thing to fix. */
   check: () => Promise<OwnDetails | null>;
 }
 
-/** `governorate`: where it is expected to go before anything is known of the customer. */
-export function useOwnRecipient(governorate: GovernorateCode | null, locale: LocaleCode): OwnRecipient {
-  const [memory, setMemory] = useState<CustomerMemory | null>(null);
+/** `governorate`: where it is expected to go before anything is known of the customer. `remembered`: what the page itself has of them. */
+export function useOwnRecipient(governorate: GovernorateCode | null, locale: LocaleCode, remembered: CustomerDetails | null = null): OwnRecipient {
+  const [memory, setMemory] = useState(remembered);
   const [changing, setChanging] = useState(false);
-  const recipient = useRecipient({ name: false, phone: null, address: false, arrivalHours: null, governorate }, locale);
+  // Behind a card the fields stay empty: nothing reads an address nobody is asked for.
+  const start = detailsOf(remembered) ? null : remembered;
+  const recipient = useRecipient({ name: false, phone: null, address: false, arrivalHours: null, governorate }, locale, start ?? undefined);
   const card = changing ? null : detailsOf(memory);
   return {
     card,

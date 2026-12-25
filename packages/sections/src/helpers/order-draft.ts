@@ -90,6 +90,17 @@ export function clearOrderDraft(tenantId: string, productId: string): void {
   }
 }
 
+/** Every product's. */
+export function clearOrderDrafts(tenantId: string): void {
+  try {
+    for (const key of Object.keys(window.sessionStorage)) {
+      if (key.startsWith(orderDraftKey(tenantId, ""))) window.sessionStorage.removeItem(key);
+    }
+  } catch {
+    // Storage blocked: nothing was ever saved to clear.
+  }
+}
+
 type Place = Pick<FormState, "governorate_code" | "address_details">;
 
 /** The address and governorate of a restored form. A written address comes with

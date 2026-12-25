@@ -141,8 +141,9 @@ describe("ordering for everybody", () => {
     expect(field("name")).toBeNull();
     await order();
     expect(orders.mock.calls).toHaveLength(1);
-    const { event_id, ...sent } = orders.mock.calls[0][0];
+    const { event_id, idempotency_key, ...sent } = orders.mock.calls[0][0];
     expect(sent).toEqual({ tenant_id: T, mark: "m1", ...ALI, shown_total: 85_000 });
+    expect(idempotency_key).toBeTruthy();
     // The browser's purchase event and the server's are one.
     expect(vi.mocked(handOffPurchase).mock.calls[0][0]).toMatchObject({ tenantId: T, phone: ALI.phone, eventId: event_id, data: { value: 80_000 } });
     expect(vi.mocked(goToThankYou).mock.calls[0].slice(1)).toEqual([

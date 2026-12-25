@@ -8,12 +8,13 @@ import { readCustomerMemory } from "@scheniders/sections/helpers/customer-memory
 import { readsRtl } from "@scheniders/sections/helpers/reading";
 import { SOFT_PRIMARY, SoftPrimaryBody } from "@scheniders/sections/helpers/soft-commerce";
 import { warmOrderRoute } from "@scheniders/sections/helpers/submit-order";
+import { whatsappLink } from "@scheniders/sections/helpers/whatsapp";
 import type { GroupItem } from "@/lib/group-basket";
 import { BASKET_BODY, BASKET_PAGE, BottomBar } from "./basket-page";
-import { BillLines, BillTotal } from "./group-bill";
+import { BillLines, BillTotal } from "./bill";
 import { AddLink, ShareLink } from "./group-links";
-import { GroupOrderSheet } from "./group-order-sheet";
 import { gw } from "./group-strings";
+import { OrderSheet } from "./order-sheet";
 import { BasketReceipt } from "./receipt";
 import { GROUP_ORDER_URL, useGroupOrder } from "./use-group-order";
 
@@ -63,7 +64,7 @@ export function GroupInside({ tenant, code, mark, url, name, role, full, items, 
         {some ? (
           <div className="mt-3">
             <BasketReceipt>
-              <BillLines bill={bill} locale={locale} />
+              <BillLines bill={bill} delivery={gw("delivery", locale)} locale={locale} />
               <BillTotal bill={bill} atDoor={role !== "member"} locale={locale} />
             </BasketReceipt>
           </div>
@@ -90,7 +91,15 @@ export function GroupInside({ tenant, code, mark, url, name, role, full, items, 
         )}
       </BottomBar>
       {ordering && some ? (
-        <GroupOrderSheet order={order} promises={tenant.store_config_v2?.commerce} url={url} whatsapp={whatsapp} locale={locale} onClose={() => setOrdering(false)} />
+        <OrderSheet
+          title={gw("where", locale)}
+          order={order}
+          tenant={tenant}
+          delivery={gw("delivery", locale)}
+          whatsappHref={whatsappLink(whatsapp, `${gw("sayOrder", locale)}\n${url}\n${(own.card ?? own.recipient.form).address_details}`.trim())}
+          onClose={() => setOrdering(false)}
+          locale={locale}
+        />
       ) : null}
     </div>
   );

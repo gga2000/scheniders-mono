@@ -65,12 +65,8 @@ import {
   writeCheckoutDraft,
 } from "./helpers/checkout-draft";
 import { captureReferral, clearCapturedReferral } from "./helpers/referral-capture";
-import {
-  clearCustomerMemory,
-  prefillFromMemory,
-  readCustomerMemory,
-  writeCustomerMemory,
-} from "./helpers/customer-memory";
+import { prefillFromMemory, readCustomerMemory, writeCustomerMemory } from "./helpers/customer-memory";
+import { forgetCustomer } from "./helpers/forget-customer";
 import type { StoreConfigV2, LocaleCode } from "@scheniders/shared";
 import { OrderBar } from "./checkout_form/order-bar.client";
 import { AddressBox, CARD_ON_SOFT } from "./helpers/address-box";
@@ -440,7 +436,7 @@ export function CheckoutFormRender({
   /** Around the form's own order button (the bottom bar watches it). */
   const ownButtonRef = useRef<HTMLDivElement>(null);
   function forgetMe(): void {
-    clearCustomerMemory(tenantId);
+    void forgetCustomer(tenantId);
     setRecognised(false);
     setForm((prev) => ({
       ...prev,

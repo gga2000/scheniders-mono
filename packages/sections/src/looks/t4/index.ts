@@ -27,5 +27,6 @@ export const t4Looks: LookPack = {
     t4_daftar: { ...lookGridOf("t4n", DaftarCard, "mx-auto max-w-[80rem]"), CategoryHead: DaftarCategoryHead },
   },
   headers: { t4_dar: DarHeader, t4_siniya: SiniyaHeader, t4_sella: SellaHeader, t4_warda: WardaHeader, t4_daftar: DaftarHeader },
+  headerOverHero: ["t4_dar", "t4_sella"],
   footers: { t4_dar: DarFooter, t4_siniya: SiniyaFooter, t4_sella: SellaFooter, t4_warda: WardaFooter, t4_daftar: DaftarFooter },
 };

@@ -44,6 +44,8 @@ const FILES = [
   // The baskets sent as a link.
   "components/baskets/strings.ts",
   "components/baskets/group-strings.ts",
+  // The last order made again.
+  "components/reorder/strings.ts",
   "components/storefront/AddressForm.tsx",
 ] as const;
 

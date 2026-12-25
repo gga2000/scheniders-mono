@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { checkoutAnswer } from "@/lib/checkout-answer";
+import { deliveryTimeSchema } from "@/lib/delivery-time";
 import { governorateCodeSchema } from "@/lib/governorate-code";
 import { memberCookie, orderGroupBasket, type GroupOrderAnswer } from "@/lib/group-basket";
 
@@ -14,6 +15,7 @@ const bodySchema = z.object({
   phone: z.string().trim().min(1).max(32),
   address_details: z.string().trim().min(1).max(1000),
   governorate_code: governorateCodeSchema,
+  delivery: deliveryTimeSchema.optional(),
   shown_total: z.number().finite().min(0),
   offers_shown: z.array(z.string().uuid()).max(20).optional(),
   coupon_code: z.string().trim().min(1).max(64).optional(),
@@ -43,6 +45,7 @@ export async function POST(request: Request): Promise<NextResponse> {
       phone: body.phone,
       address: body.address_details,
       governorate: body.governorate_code,
+      delivery: body.delivery,
       shownTotal: body.shown_total,
       offersShown: body.offers_shown,
       couponCode: body.coupon_code,

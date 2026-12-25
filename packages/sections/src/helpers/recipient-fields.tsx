@@ -20,7 +20,7 @@ import { phoneIssueLine, xs } from "../pdp_express/text";
 import { usePhoneInput } from "../pdp_express/use-phone-input";
 import { AddressBox, CHANGE_LINK, FIELD_BOX, FIELD_BOX_INPUT, FIELD_BOX_NAME, FIELD_ERROR, PlaceCard } from "./address-box";
 import { ADDRESS_STRINGS } from "./address-strings";
-import { prefillFromMemory, type CustomerMemory } from "./customer-memory";
+import { prefillFromMemory, type CustomerDetails } from "./customer-memory";
 import { orderFieldMessage } from "./order-submission";
 import { MaterialIcon } from "./primitives";
 import { readingRowClass, readingTextClass } from "./reading";
@@ -71,7 +71,7 @@ export interface Recipient {
   finder: AddressFinder;
   set: (field: Field, value: string) => void;
   /** Fills in what this browser remembers of its own customer; what was typed stays. */
-  fill: (memory: Partial<CustomerMemory>) => void;
+  fill: (memory: Partial<CustomerDetails>) => void;
   /** «غيّره»: opens the field and moves into it. */
   change: (what: "phone" | "address") => void;
   /** What to order with, or null after showing the first thing to fix. */
@@ -80,8 +80,9 @@ export interface Recipient {
   bind: (field: Field) => (el: HTMLElement | null) => void;
 }
 
-export function useRecipient(known: KnownRecipient, locale: LocaleCode): Recipient {
-  const [form, setForm] = useState<RecipientForm>({ ...EMPTY, governorate_code: known.governorate ?? "" });
+/** `remembered`: details the page already has of its customer, to stand in the fields from the first look. */
+export function useRecipient(known: KnownRecipient, locale: LocaleCode, remembered: Partial<CustomerDetails> = {}): Recipient {
+  const [form, setForm] = useState<RecipientForm>(() => prefillFromMemory({ ...EMPTY, governorate_code: known.governorate ?? "" }, remembered).next);
   const [changing, setChanging] = useState({ phone: false, address: false });
   const [errors, setErrors] = useState<Errors>({});
   const places = useRef<Partial<Record<Field, HTMLElement | null>>>({});
@@ -94,7 +95,7 @@ export function useRecipient(known: KnownRecipient, locale: LocaleCode): Recipie
     places.current[field]?.focus();
   });
 
-  const fill = useCallback((memory: Partial<CustomerMemory>) => setForm((was) => prefillFromMemory(was, memory).next), []);
+  const fill = useCallback((memory: Partial<CustomerDetails>) => setForm((was) => prefillFromMemory(was, memory).next), []);
   function set(field: Field, value: string) {
     setForm((was) => ({ ...was, [field]: value }));
     setErrors((was) => (was[field] ? { ...was, [field]: undefined } : was));

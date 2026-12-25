@@ -6,6 +6,7 @@ import type { I18nString } from "@scheniders/shared";
 export const S = {
   // The receipt
   delivery: { ar: "التوصيل", en: "Delivery", ku: "گەیاندن" },
+  when: { ar: "وقت التوصيل", en: "Delivery time", ku: "کاتی گەیاندن" },
   free: { ar: "مجاني", en: "Free", ku: "بەخۆڕایی" },
   discount: { ar: "الخصم", en: "Discount", ku: "داشکاندن" },
   atDoor: { ar: "تدفع عند الباب", en: "You pay at the door", ku: "لەبەر دەرگا پارە دەدەیت" },

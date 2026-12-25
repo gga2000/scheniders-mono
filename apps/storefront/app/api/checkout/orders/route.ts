@@ -3,6 +3,7 @@ import { z } from "zod";
 import { normalizeIraqiMobile } from "@scheniders/shared";
 import { submitCheckout } from "@/app/actions/checkout";
 import { checkoutAnswer } from "@/lib/checkout-answer";
+import { deliveryTimeSchema } from "@/lib/delivery-time";
 import { governorateCodeSchema } from "@/lib/governorate-code";
 
 export const dynamic = "force-dynamic";
@@ -46,9 +47,7 @@ export const checkoutOrderBodySchema = z.object({
     )
     .min(1),
   /** The delivery day and window chosen in `delivery_when` (Menu template). */
-  delivery: z
-    .object({ date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), window_id: z.string().min(1).max(40) })
-    .optional(),
+  delivery: deliveryTimeSchema.optional(),
   /** A gift (Gifts template): the card, the receiver and who pays. The
    *  buyer fields above are the SENDER; the address is the receiver's. */
   gift: z

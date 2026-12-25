@@ -78,12 +78,8 @@ import { focusVariantPicker, stockLeftFor, useSelectedVariant, variantPickerAnch
 import { AddressBox, CARD_ON_SOFT } from "./helpers/address-box";
 import { ADDRESS_STRINGS } from "./helpers/address-strings";
 import { useAddressFinder } from "./helpers/use-address-finder";
-import {
-  clearCustomerMemory,
-  prefillFromMemory,
-  readCustomerMemory,
-  writeCustomerMemory,
-} from "./helpers/customer-memory";
+import { prefillFromMemory, readCustomerMemory, writeCustomerMemory } from "./helpers/customer-memory";
+import { forgetCustomer } from "./helpers/forget-customer";
 import {
   clearOrderDraft,
   mergeDraftForm,
@@ -575,7 +571,7 @@ export function PdpDirectOrderRender({
   const formRef = useRef<HTMLFormElement>(null);
   useEarlyFormInput(formRef);
   function forgetMe(): void {
-    clearCustomerMemory(ctx.tenant.id);
+    void forgetCustomer(ctx.tenant.id);
     setRecognised(false);
     setForm({
       customer_name: "",

@@ -21,6 +21,7 @@ import { GROUP_BASKET_PEOPLE, type GroupLine, type GroupState, type GroupSummary
 import { groupMark, groupOrderKey, groupPartSchema, mergeParts, shareOut } from "@scheniders/shared/group-parts";
 import { submitCheckout, type SubmitCheckoutResult } from "@/app/actions/checkout";
 import { createSupabaseServiceClient } from "@/lib/supabase/server";
+import type { DeliveryTime } from "./delivery-time";
 import { linePrices } from "./line-prices";
 import { linesToday } from "./lines-today";
 import type { Tenant } from "./types";
@@ -361,6 +362,7 @@ export interface GroupOrder {
   phone: string;
   address: string;
   governorate: GovernorateCode;
+  delivery?: DeliveryTime;
   /** The total on the button: an order that comes to more is not placed. */
   shownTotal: number;
   offersShown?: string[];
@@ -415,6 +417,7 @@ export async function orderGroupBasket(tenantId: string, order: GroupOrder): Pro
         city: governorateLabel(order.governorate, "ar"),
         address_details: order.address,
       },
+      delivery: order.delivery,
       items: items.map(({ gift_wrap_price: _price, ...item }) => item),
     });
     // A price or a stock that moved in this very second.

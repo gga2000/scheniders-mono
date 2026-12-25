@@ -2,18 +2,18 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { GovernorateCode } from "@scheniders/shared/governorates";
-import type { CustomerMemory } from "./customer-memory";
+import type { CustomerDetails, CustomerMemory } from "./customer-memory";
 import { OwnRecipientFields, useOwnRecipient, type OwnDetails, type OwnRecipient } from "./own-recipient";
 
 const ZAINAB: CustomerMemory = { customer_name: "زينب علي", phone: "07701234567", governorate_code: "BA", address_details: "العشار يم الجسر", saved_at: 1 };
 const DETAILS: OwnDetails = { customer_name: "زينب علي", phone: "07701234567", governorate_code: "BA", address_details: "العشار يم الجسر" };
 
 let own: OwnRecipient;
-function Page({ governorate }: { governorate: GovernorateCode | null }) {
-  own = useOwnRecipient(governorate, "ar");
+function Page({ governorate, remembered }: { governorate: GovernorateCode | null; remembered?: CustomerDetails }) {
+  own = useOwnRecipient(governorate, "ar", remembered);
   return <OwnRecipientFields own={own} promises={{ delivery_promise: { baghdad_hours: 24, provinces_hours: 48 } }} locale="ar" id="to" />;
 }
-const open = (governorate: GovernorateCode | null = null) => render(<Page governorate={governorate} />);
+const open = (governorate: GovernorateCode | null = null, remembered?: CustomerDetails) => render(<Page governorate={governorate} remembered={remembered} />);
 const field = (name: string) => document.querySelector<HTMLInputElement | HTMLTextAreaElement>(`[name=${name}]`);
 async function check(): Promise<OwnDetails | null> {
   let answer: OwnDetails | null = null;
@@ -70,6 +70,24 @@ describe("who an order of this phone's own goes to", () => {
     // The name they ordered with, not the one they go by on the page.
     expect(field("name")?.value).toBe("زينب علي");
     expect(field("phone")?.value).toBe("07701234567");
+  });
+
+  it("starts with the card for a customer the page itself knows, and sends their backup number along", async () => {
+    open(null, { ...DETAILS, alt_phone: "07809876543" });
+    expect(document.body.textContent).toContain("زينب علي، 0770 ••• 4567");
+    expect(await check()).toEqual({ ...DETAILS, alt_phone: "07809876543" });
+  });
+
+  it("sends no backup number nobody sees once the card is opened", async () => {
+    open(null, { ...DETAILS, alt_phone: "07809876543" });
+    await act(async () => void fireEvent.click(screen.getByRole("button", { name: "غيّره" })));
+    expect(await check()).toEqual(DETAILS);
+  });
+
+  it("starts with the fields filled in when the page knows only some of it", () => {
+    open(null, { ...DETAILS, phone: "" });
+    expect(field("name")?.value).toBe("زينب علي");
+    expect(field("address")?.value).toBe("العشار يم الجسر");
   });
 
   it("leaves what was typed when the card is asked for again", () => {
