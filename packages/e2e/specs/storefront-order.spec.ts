@@ -77,6 +77,8 @@ test("on a computer the order summary ends above the footer, in the cart and at 
     const page = await people.visitor();
     await page.goto(storeUrl(shop.slug, `/products/${product.id}`));
     await page.getByRole("button", { name: "أضف للسلة" }).click();
+    // The press waits for the page's scripts: leaving before it lands leaves the cart empty.
+    await expect(page.getByRole("link", { name: /\(1\)/ })).toBeVisible();
     for (const [path, section] of [["/cart", "cart_summary"], ["/checkout", "checkout_order_summary"]]) {
         await page.goto(storeUrl(shop.slug, path));
         const summary = page.locator(`[data-section-type="${section}"]`);
