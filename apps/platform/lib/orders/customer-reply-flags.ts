@@ -12,6 +12,8 @@ export const CUSTOMER_REPLY_REASONS = [
     "reply_wants_confirm",
     /** Accepted the discount, but the price we promised no longer fits the order (or could not be read). */
     "reply_discount_check",
+    /** Said yes to a message sent before staff raised the price: they agreed to less than the courier will ask. */
+    "reply_old_price",
     /** Pressed "deliver it again" on the failed-delivery notice. */
     "reply_deliver_again",
     /** Wrote something, or pressed a button that is neither yes nor no: someone has to read it. Dropped when staff move the order. */
@@ -27,6 +29,7 @@ const OPEN_WHILE: Record<CustomerReplyReason, readonly string[]> = {
     reply_wants_cancel: ["confirmed", "in_transit", "no_response", "suspended"],
     reply_wants_confirm: ["no_response", "cancelled", "suspended"],
     reply_discount_check: ["confirmed", "in_transit"],
+    reply_old_price: ["confirmed"],
     reply_deliver_again: ["in_transit", "return_pending", "rejected"],
     reply_wrote: ["new", "contacted", "no_response", "confirmed", "in_transit", "suspended", "return_pending"],
     reply_new_address: ["confirmed", "in_transit", "return_pending"],

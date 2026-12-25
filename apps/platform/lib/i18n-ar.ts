@@ -2582,6 +2582,7 @@ export const ar: Record<string, string> = {
     "intake.condition.opened_usable": "مفتوح",
     "intake.condition.damaged": "تالف",
     "intake.condition.missing": "ما رجع",
+    "intake.wasOpenBox": "انباعت علبة مفتوحة",
     "intake.legend": "المغلق يرجع للمخزون. المفتوح يروح لقسم المفتوح. التالف ينشطب. «ما رجع» يسدّ السطر. التالف و«ما رجع» يحطون علامة تحذير على الزبون.",
     "intake.done.sealed": "{name} رجع للمخزون",
     "intake.done.opened_usable": "{name} انتقل لقسم المفتوح",

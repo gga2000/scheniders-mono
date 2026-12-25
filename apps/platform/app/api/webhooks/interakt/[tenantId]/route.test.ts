@@ -326,6 +326,48 @@ describe("«تأكيد بالخصم» (D2)", () => {
     });
 });
 
+describe("a yes to a message sent before the price went up", () => {
+    const STAFF = "f0000000-0000-4000-8000-000000000001";
+    const sent = (created_at: string, id: string | null = null) =>
+        db.rows("whatsapp_logs").push({ direction: "outbound", status: "sent", tenant_id: HOME, order_uuid: ORDER, interakt_message_id: id, created_at });
+    const edited = (fields: MemoryRow[], values: MemoryRow = {}) =>
+        db.rows("order_events").push({ tenant_id: HOME, order_id: ORDER, kind: "edit", actor_id: STAFF, created_at: "2026-12-20T11:00:00Z", data: { fields }, ...values });
+    const price = (old: number, now: number) => [{ f: "items", old: "عطر", new: "عطر ×2" }, { f: "price", old, new: now }];
+
+    beforeEach(() => {
+        shopAddress(HOME, "internal");
+        db.rows("orders").push(order());
+    });
+
+    it("confirms, and asks staff to tell the customer the new price", async () => {
+        sent("2026-12-20T10:00:00Z");
+        edited(price(20000, 29750));
+        await post(press("تأكيد الطلب"));
+        expect(find()).toMatchObject({ status: "confirmed", price: 29750, needs_attention: true, attention_reasons: ["reply_old_price"] });
+        expect(bell()).toMatchObject([{ tenant_id: HOME, entity_id: ORDER, payload: { reason: "reply_old_price" } }]);
+    });
+
+    it.each([
+        ["the price went down", () => { sent("2026-12-20T10:00:00Z"); edited(price(35000, 29750)); }],
+        ["a new message went out after the raise", () => { sent("2026-12-20T10:00:00Z"); edited(price(20000, 29750)); sent("2026-12-20T12:00:00Z"); }],
+        ["the customer added the piece themselves", () => { sent("2026-12-20T10:00:00Z"); edited(price(20000, 29750), { actor_id: null }); }],
+        ["only the address changed", () => { sent("2026-12-20T10:00:00Z"); edited([{ f: "address", old: "أ", new: "ب" }]); }],
+    ])("says nothing when %s", async (_name, before) => {
+        before();
+        await post(press("تأكيد الطلب"));
+        expect(find()).toMatchObject({ status: "confirmed", needs_attention: false });
+        expect(bell()).toHaveLength(0);
+    });
+
+    it("judges by the message that was pressed, not the newest one", async () => {
+        sent("2026-12-20T10:00:00Z", "old");
+        edited(price(20000, 29750));
+        sent("2026-12-20T12:00:00Z", "new");
+        await post(press("تأكيد الطلب", ORDER, "old"));
+        expect(find().attention_reasons).toEqual(["reply_old_price"]);
+    });
+});
+
 describe("trashed and archived orders (D3)", () => {
     it.each([["trashed", { deleted_at: "2026-12-06T14:13:00Z" }], ["archived", { is_archived: true }]])("a press never confirms a %s order", async (_name, closed) => {
         shopAddress(HOME, "internal");
