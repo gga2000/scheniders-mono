@@ -6,7 +6,7 @@ const NOW = new Date("2026-12-24T09:00:00Z");
 const facts: SetupFacts = {
   tenant_id: "11111111-1111-4111-8111-111111111111",
   name: "Rafidain", display_id: 100301, slug: "rafidain", owner_phone: "07700000001",
-  products: 0, logo: false, delivery_prices: false, store_order_at: null, call: null, last_finished_at: null, link_sent_at: null,
+  products: 0, logo: false, delivery_prices: false, delivery_in_draft: false, store_order_at: null, call: null, last_finished_at: null, link_sent_at: null,
 };
 const track = (id: string, created: string, over: Partial<TrialTrack> = {}): TrialTrack => ({
   tenant_id: id, display_id: 1, name: id, slug: id, created_at: created, trial_ends_at: "2026-12-30T00:00:00Z", owner_phone: null, plan_price_iqd: null, steps: [],
@@ -46,10 +46,10 @@ describe("the set-up call desk", () => {
     expect(storeLinkMessage(facts)).not.toContain("{");
   });
 
-  it("takes whole prices up to 50,000 and says why a save was refused", () => {
+  it("takes free delivery or a whole price from 250 to 50,000, and says why a save was refused", () => {
     expect(setupPricesSchema.safeParse({ baghdad: 5000, others: 0 }).success).toBe(true);
-    expect(setupPricesSchema.safeParse({ baghdad: 50001, others: 0 }).success).toBe(false);
-    expect(setupPricesSchema.safeParse({ baghdad: 5000.5, others: 0 }).success).toBe(false);
+    // "5" is how people say 5,000; saved as typed, every customer would pay five dinars.
+    for (const wrong of [5, 50001, 5000.5, -1]) expect(setupPricesSchema.safeParse({ baghdad: wrong, others: 0 }).success).toBe(false);
     expect(setupRefusal({ code: "P0001", message: "setup_prices_already_set" })?.status).toBe(409);
     expect(setupRefusal({ code: "XX000", message: "boom" })).toBeNull();
   });

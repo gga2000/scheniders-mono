@@ -1,13 +1,13 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Loader2 } from "lucide-react";
+import { Check, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { z } from "zod";
 import { MerchantsLangSwitch } from "@/components/merchants/merchants-lang-switch";
-import { PageHead } from "@/components/shared/kit";
+import { EmptyState, PageHead } from "@/components/shared/kit";
 import { LoadError } from "@/components/shared/load-error";
 import { StaleLine } from "@/components/shared/stale-line";
 import { useLiveTick } from "@/hooks/use-live-tick";
@@ -18,11 +18,12 @@ import { okOrLoadFailure, pollEvery } from "@/lib/load-failure";
 import { sendStep } from "@/lib/send-json";
 import { setupFactsSchema, setupQueue, storeLinkMessage } from "@/lib/shop-setup";
 import { trialTracksSchema } from "@/lib/trial-tracks";
-import { SetupDesk, SetupDeskEmpty, SetupQueue, type SetupStepAction } from "./setup-view";
+import { SetupDesk, type SetupStepAction } from "./setup-desk";
+import { SetupQueue } from "./setup-queue";
 
 const SETUP_KEY = ["admin", "setup"] as const;
 
-/** Set-up calls: ?shop=<id> opens a shop's desk, from the list, My work or a phone alert. */
+/** Set-up calls: the newest shop's desk, or the one ?shop=<id> names (from the list, My work or a phone alert). */
 export function SetupPage() {
   const [lang, setLang] = useMerchantsLang();
   return (
@@ -37,8 +38,7 @@ export function SetupPage() {
 function SetupScreen({ lang, onLang }: { lang: ConsoleLang; onLang: (lang: ConsoleLang) => void }) {
   const t = useT();
   const router = useRouter();
-  const asked = useSearchParams().get("shop");
-  const picked = z.string().uuid().safeParse(asked).data ?? null;
+  const asked = z.string().uuid().safeParse(useSearchParams().get("shop")).data ?? null;
   const tick = useLiveTick(60_000);
   const now = useMemo(() => new Date(tick), [tick]);
 
@@ -50,6 +50,12 @@ function SetupScreen({ lang, onLang }: { lang: ConsoleLang; onLang: (lang: Conso
     },
     refetchInterval: pollEvery(60_000),
   });
+  const rows = useMemo(() => (tracks.data ? setupQueue(tracks.data, now) : []), [tracks.data, now]);
+
+  // The page opens on the shop to call next, and stays on it when a newer one signs up.
+  const [next, setNext] = useState<string | null>(null);
+  if (next === null && rows.length > 0) setNext(rows[0].track.tenant_id);
+  const picked = asked ?? next;
 
   return (
     <div className="mx-auto grid max-w-[1400px] grid-cols-1 gap-5">
@@ -57,16 +63,27 @@ function SetupScreen({ lang, onLang }: { lang: ConsoleLang; onLang: (lang: Conso
         <MerchantsLangSwitch lang={lang} onChange={onLang} />
       </PageHead>
       <StaleLine read={tracks} what={t("the new shops", "المتاجر الجديدة")} kept="list" />
-      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[320px_minmax(0,1fr)]">
-        {tracks.isLoading ? (
-          <Loading />
-        ) : !tracks.data ? (
-          <LoadError what={t("the new shops", "المتاجر الجديدة")} shows="list" error={tracks.error} onRetry={() => tracks.refetch()} retrying={tracks.isFetching} />
-        ) : (
-          <SetupQueue rows={setupQueue(tracks.data, now)} now={now} picked={picked} onPick={(id) => router.replace(`/setup?shop=${id}`, { scroll: false })} />
-        )}
-        {picked ? <ShopDesk key={picked} shopId={picked} /> : <SetupDeskEmpty lang={lang} />}
-      </div>
+      {tracks.data && rows.length === 0 && !picked ? (
+        <div className="pastel-card">
+          <EmptyState icon={Check} title={t("Every new shop is set up", "كل المتاجر الجديدة جاهزة")}>
+            {t(
+              "A shop shows here when it signs up, until it has products, a logo, delivery prices and its first order.",
+              "المتجر يطلع هنا من يسجل، لحد ما يصير عنده منتجات وشعار وأسعار توصيل وأول طلب.",
+            )}
+          </EmptyState>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[320px_minmax(0,1fr)]">
+          {tracks.isLoading ? (
+            <Loading />
+          ) : !tracks.data ? (
+            <LoadError what={t("the new shops", "المتاجر الجديدة")} shows="list" error={tracks.error} onRetry={() => tracks.refetch()} retrying={tracks.isFetching} />
+          ) : (
+            <SetupQueue rows={rows} now={now} picked={picked} onPick={(id) => router.replace(`/setup?shop=${id}`, { scroll: false })} />
+          )}
+          {picked && <ShopDesk key={picked} shopId={picked} />}
+        </div>
+      )}
     </div>
   );
 }

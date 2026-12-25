@@ -45,7 +45,10 @@ export const WindowFactsDbSchema = z.object({
       preview: z.string().nullable(),
     })
     .nullable(),
+  /** A call staff promised the shop. */
   call_back: z.object({ task_id: z.string().uuid(), due_at: iso }).nullable(),
+  /** The shop turned its renewal off and nobody has talked to it yet; the topic is its reason. */
+  renewal_call: z.object({ due_at: iso, topic: z.string() }).nullable(),
 });
 export type WindowFactsDb = z.infer<typeof WindowFactsDbSchema>;
 

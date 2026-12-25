@@ -89,7 +89,7 @@ export function PlansMatrix({
       {/* Plan heads */}
       <div className={cn(GRID, "border-b border-[var(--card-border)]")}>
         <div className="px-5 py-4">
-          <p className="name-dir text-[13px] text-foreground/70">{t("Click a cell to change it", "دوس على أي خانة حتى تغيرها")}</p>
+          <p className="name-dir text-[13px] text-foreground/70">{t("Click a cell to change it", "اضغط على أي خانة حتى تغيرها")}</p>
         </div>
         {plans.map((plan) => (
           <div key={plan.plan} className={cn("border-l border-[var(--card-border)] px-4 py-4", plan.plan === "growth" && "bg-[#EFFF00]/25")}>

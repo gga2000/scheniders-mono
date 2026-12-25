@@ -18,6 +18,8 @@ export const setupFactsSchema = z.object({
   products: z.number().int().min(0),
   logo: z.boolean(),
   delivery_prices: z.boolean(),
+  /** Set in the store editor and not published: customers see none yet. */
+  delivery_in_draft: z.boolean(),
   store_order_at: z.string().nullable(),
   call: z
     .object({ id: z.string().uuid(), started_at: z.string(), link_sent_at: z.string().nullable(), admin_name: z.string() })
@@ -50,18 +52,28 @@ export function currentSetupStep(facts: SetupFacts): SetupStepKey | null {
   return SETUP_STEPS.find((step) => !setupStepDone(facts, step)) ?? null;
 }
 
-/** What a trial shop still lacks before it can sell, out of the four its trial track knows. */
-export function setupLeft(track: TrialTrack): SetupStepKey[] {
-  const left: SetupStepKey[] = [];
-  if (track.check.products === 0) left.push("products");
-  if (!track.check.logo) left.push("logo");
-  if (!track.check.delivery_prices) left.push("delivery");
-  if (track.orders === 0) left.push("test_order");
-  return left;
+/** The steps the list of shops knows, out of a shop's trial track: all but the store link. */
+export const SETUP_LIST_STEPS = ["products", "logo", "delivery", "test_order"] as const satisfies readonly SetupStepKey[];
+export type SetupListStep = (typeof SETUP_LIST_STEPS)[number];
+
+/** What a trial shop still lacks before it can sell. */
+export function setupLeft(track: TrialTrack): SetupListStep[] {
+  const has: Record<SetupListStep, boolean> = {
+    products: track.check.products > 0,
+    logo: track.check.logo,
+    delivery: track.check.delivery_prices,
+    test_order: track.orders > 0,
+  };
+  return SETUP_LIST_STEPS.filter((step) => !has[step]);
+}
+
+export interface SetupQueueRow {
+  track: TrialTrack;
+  left: SetupListStep[];
 }
 
 /** Trial shops still to set up, newest first: the sooner the call, the likelier the shop starts. */
-export function setupQueue(tracks: readonly TrialTrack[], now: Date): { track: TrialTrack; left: SetupStepKey[] }[] {
+export function setupQueue(tracks: readonly TrialTrack[], now: Date): SetupQueueRow[] {
   return tracks
     .filter((track) => {
       const state = trackState(track, now);
@@ -94,10 +106,17 @@ export function storeLinkMessage(facts: Pick<SetupFacts, "name" | "slug">, overr
 }
 
 export const SETUP_PRICE_MAX = 50_000;
+/** The smallest note there is: under it, "5" was typed for 5,000. */
+const SETUP_PRICE_MIN = 250;
 /** What the boxes start with; staff confirm both with the owner before saving. */
 export const SETUP_PRICE_START = 5_000;
 
-const price = z.number().int().min(0).max(SETUP_PRICE_MAX);
+/** What a customer can pay for delivery: nothing, or a real amount. */
+export function isSetupPrice(amount: number): boolean {
+  return Number.isInteger(amount) && (amount === 0 || (amount >= SETUP_PRICE_MIN && amount <= SETUP_PRICE_MAX));
+}
+
+const price = z.number().refine(isSetupPrice);
 export const setupPricesSchema = z.object({ baghdad: price, others: price });
 export const setupStepSchema = z.object({ step: z.enum(["start", "link_sent", "finish"]) });
 

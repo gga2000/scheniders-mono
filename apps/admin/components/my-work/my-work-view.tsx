@@ -16,6 +16,7 @@ import {
   Phone,
   PhoneCall,
   Plus,
+  ScanText,
   Store,
   Target,
   Users,
@@ -342,7 +343,7 @@ interface EntryGroup {
 }
 
 const GROUPS: Record<string, Omit<EntryGroup, "key" | "entries">> = {
-  task: { en: "Tasks for you", ar: "شغلات الك", tone: "amber" },
+  task: { en: "Tasks for you", ar: "شغلات إلك", tone: "amber" },
   late: { en: "Late calls", ar: "اتصالات متأخرة", tone: "red" },
   chat: { en: "Chats waiting", ar: "محادثات تنتظر", tone: "violet" },
   receipt: { en: "Receipts to check", ar: "وصولات للفحص", tone: "green" },
@@ -463,7 +464,7 @@ function TodoList({
         )}
         {hidden > 0 && (
           <p className="px-5 pb-3 text-[13px] text-foreground/70">
-            {t(`${hidden} more on their pages: use the counts above.`, `اكو ${hidden} بعد بصفحاتها: دوس على الأرقام فوق.`)}
+            {t(`${hidden} more on their pages: use the counts above.`, `اكو ${hidden} بعد بصفحاتها: اضغط على الأرقام فوق.`)}
           </p>
         )}
       </div>
@@ -638,7 +639,7 @@ function EntryRow({
     const r = entry.receipt;
     return (
       <Line
-        mark={<KindMark icon={FileText} tone="green" />}
+        mark={<KindMark icon={r.second_look ? ScanText : FileText} tone="green" />}
         title={<ShopName name={r.business_name} number={r.display_id} />}
         titleText={r.business_name}
         line={
@@ -648,7 +649,15 @@ function EntryRow({
           </>
         }
         lineText={formatIQD(r.amount_iqd)}
-        side={r.mine ? <ToneChip tone="green">{t("Taken by you", "أخذته انت")}</ToneChip> : <ToneChip tone="grey">{t("Nobody took it", "محد أخذه")}</ToneChip>}
+        side={
+          r.second_look ? (
+            <ToneChip tone="blue">{t("Added by itself, look again", "انضاف وحده، شوفه")}</ToneChip>
+          ) : r.mine ? (
+            <ToneChip tone="green">{t("Taken by you", "أخذته انت")}</ToneChip>
+          ) : (
+            <ToneChip tone="grey">{t("Nobody took it", "محد أخذه")}</ToneChip>
+          )
+        }
         action={
           <Link href="/payments?tab=receipts" className={r.mine ? BUTTON_MAIN : BUTTON_QUIET}>
             <Check className="h-4 w-4" aria-hidden="true" />

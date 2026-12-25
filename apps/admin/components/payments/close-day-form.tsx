@@ -6,15 +6,9 @@ import { cn } from "@/lib/utils";
 import { useT } from "@/lib/console-lang";
 import { formatCount } from "@/lib/format";
 import { CLOSE_APP_NAME, CLOSE_APPS, CLOSE_NOTE_MAX, gapsOf, otherApp, type CloseApp, type DayClose, type SaveClose } from "@/lib/money-close";
-import { readAmount } from "@/lib/product-import";
+import { typedAmount } from "@/lib/read-amount";
 import { CLOSE_AMOUNT, CLOSE_LABEL, CLOSE_LINE, CloseAppCard } from "./close-app-card";
 import { CloseVerdict } from "./close-verdict";
-
-/** Whole dinars as staff type them ("25,000", "٢٥٠٠٠"); null while it is not an amount. */
-function figure(typed: string): number | null {
-  const read = readAmount(typed);
-  return read.kind === "number" ? read.value : null;
-}
 
 /** An open day, or one being corrected: type what each app says, and see at once whether it matches. */
 export function CloseDayForm({
@@ -36,7 +30,7 @@ export function CloseDayForm({
     zain: day.close ? formatCount(day.close.zain_iqd) : "",
   });
   const [note, setNote] = useState(day.close?.note ?? "");
-  const said = { qi: figure(typed.qi), zain: figure(typed.zain) };
+  const said = { qi: typedAmount(typed.qi), zain: typedAmount(typed.zain) };
   const both = said.qi !== null && said.zain !== null ? { qi: said.qi, zain: said.zain } : null;
   const gapOf = (app: CloseApp) => {
     const amount = said[app];

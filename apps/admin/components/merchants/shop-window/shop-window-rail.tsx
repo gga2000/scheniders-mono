@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarClock, Info, KeyRound, Lock, MessageCircle, Phone, Pin, User } from "lucide-react";
+import { CalendarClock, CalendarX, Info, KeyRound, Lock, MessageCircle, Phone, Pin, User } from "lucide-react";
 import type { MerchantDetail } from "@/hooks/use-merchant-detail";
 import type { DeskShop } from "@/lib/subscription-desk";
 import { CopyableText } from "@/components/shared/copyable-text";
@@ -9,6 +9,7 @@ import { cityName } from "@/lib/shop-city";
 import { ownerWhatsAppNumber } from "@/lib/owner-whatsapp";
 import { formatCount, formatDay, formatDayTime, formatWhen } from "@/lib/format";
 import type { WindowFacts } from "@/lib/shop-window-facts";
+import { renewalOffWords } from "@/lib/support";
 import { useShopWindow } from "@/store/use-shop-window";
 import { cn } from "@/lib/utils";
 import { useConsoleLang, useT } from "@/lib/console-lang";
@@ -170,6 +171,18 @@ export function OwnerCard({
               </button>
             </>
           )}
+        </div>
+      )}
+      {/* The open call form says it itself. */}
+      {facts?.renewal_call && steps?.open !== "call" && (
+        <div className="mt-2.5 flex items-start gap-1.5 rounded-lg bg-amber-100 px-2.5 py-1.5 text-[13px] text-amber-900 dark:bg-amber-400/15 dark:text-amber-200" data-testid="renewal-call">
+          <CalendarX className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+          <p className="min-w-0">
+            <span className="block font-semibold">{renewalOffWords(facts.renewal_call.topic, lang)}</span>
+            <span className="block">
+              {t(`Call them ${formatDayTime(facts.renewal_call.due_at)}`, `اتصل بيه ${formatDayTime(facts.renewal_call.due_at, new Date(), "ar")}`)}
+            </span>
+          </p>
         </div>
       )}
       {facts?.call_back && (

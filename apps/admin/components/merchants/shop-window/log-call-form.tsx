@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { ArrowRight, CalendarClock, Pencil, PhoneCall, PhoneMissed, PhoneOff } from "lucide-react";
+import { ArrowRight, CalendarClock, CalendarX, Pencil, PhoneCall, PhoneMissed, PhoneOff } from "lucide-react";
 import { formatDayTime, formatWhen, minutesAr } from "@/lib/format";
 import { useConsoleLang, useT } from "@/lib/console-lang";
 import { postJson } from "@/lib/send-json";
@@ -17,7 +17,7 @@ import {
   type CallBackPick,
   type MyRecentCall,
 } from "@/lib/shop-window-facts";
-import { CALL_OUTCOME_LABELS, CALL_OUTCOME_LABELS_AR, type CallOutcome } from "@/lib/support";
+import { CALL_OUTCOME_LABELS, CALL_OUTCOME_LABELS_AR, renewalOffWords, type CallOutcome } from "@/lib/support";
 import { cn } from "@/lib/utils";
 import { ConfirmButton, ErrorLine, PanelFields, PanelTitle, useStillDrawn, useWriteFailed } from "@/components/merchants/detail/action-ui";
 
@@ -32,6 +32,13 @@ const PICKS: ReadonlyArray<{ value: CallBackPick; en: string; ar: string }> = [
   { value: "tomorrow", en: "Tomorrow 10:00", ar: "باچر 10:00" },
   { value: "two_days", en: "In 2 days", ar: "بعد يومين" },
 ];
+
+/** What saving does to the open call about a renewal the shop turned off (support_call_answer). */
+const RENEWAL_CALL_AFTER: Record<CallOutcome, { en: string; ar: string }> = {
+  done: { en: "This also closes the call about their renewal.", ar: "وهذا هم يسد اتصال التجديد." },
+  no_answer: { en: "The call about their renewal comes back in 3 hours.", ar: "اتصال التجديد يرجع بعد 3 ساعات." },
+  later: { en: "The call about their renewal moves to that time.", ar: "اتصال التجديد يصير بهذا الوكت." },
+};
 
 /** Call after call: the form stands in a round, so saving can open the next shop. */
 export interface CallRoundSteps {
@@ -53,6 +60,8 @@ interface LogCallFormProps {
   recent: MyRecentCall | null;
   /** A call back already promised on this shop: a new "call later" moves it. */
   promised: string | null;
+  /** Why the shop turned its renewal off, while nobody has talked to it: this call answers that one too. */
+  renewalTopic: string | null;
   now: Date;
   /** The round this form stands in; absent, the form saves and closes. */
   round?: CallRoundSteps | null;
@@ -68,7 +77,7 @@ interface LogCallFormProps {
  * list, and the line lands on the shop's timeline with the note. The caller
  * may change their own call for 10 minutes, while nobody logged a newer one.
  */
-export function LogCallForm({ shopId, shopName, recent, promised, now, round = null, onTouched, onDone }: LogCallFormProps) {
+export function LogCallForm({ shopId, shopName, recent, promised, renewalTopic, now, round = null, onTouched, onDone }: LogCallFormProps) {
   const t = useT();
   const lang = useConsoleLang();
   const editLeft = recent ? minutesLeft(recent.created_at, CALL_EDIT_MINUTES, now) : 0;
@@ -155,6 +164,16 @@ export function LogCallForm({ shopId, shopName, recent, promised, now, round = n
         <p className="mb-3 flex items-center gap-2 rounded-xl bg-amber-100 px-3 py-2 text-[13px] font-medium text-amber-900 dark:bg-amber-400/15 dark:text-amber-200">
           <PhoneOff className="h-4 w-4 shrink-0" aria-hidden />
           <span className="name-dir min-w-0">{t("No mobile number for this shop. You can skip it.", "ماكو رقم موبايل لهذا المتجر. تكدر تعبره.")}</span>
+        </p>
+      )}
+
+      {renewalTopic && !editing && (
+        <p className="mb-3 flex items-start gap-2 rounded-xl bg-amber-100 px-3 py-2 text-[13px] text-amber-900 dark:bg-amber-400/15 dark:text-amber-200" data-testid="call-renewal">
+          <CalendarX className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+          <span className="min-w-0">
+            <span className="name-dir block font-semibold">{renewalOffWords(renewalTopic, lang)}</span>
+            <span className="name-dir block">{t("Ask what would make them stay.", "اسأله شنو يخليه يبقى.")}</span>
+          </span>
         </p>
       )}
 
@@ -249,8 +268,11 @@ export function LogCallForm({ shopId, shopName, recent, promised, now, round = n
       />
       {promised && !editing && outcome !== "later" && outcome !== null && (
         <p className="mb-2 text-[13px] text-foreground/70">
-          {t(`This also closes the call back on ${formatDayTime(promised)}.`, `وهذا يسكّر الاتصال المحدد ${formatDayTime(promised, new Date(), "ar")}.`)}
+          {t(`This also closes the call back on ${formatDayTime(promised)}.`, `وهذا هم يسد الاتصال المحدد ${formatDayTime(promised, new Date(), "ar")}.`)}
         </p>
+      )}
+      {renewalTopic && !editing && outcome !== null && (
+        <p className="mb-2 text-[13px] text-foreground/70">{t(RENEWAL_CALL_AFTER[outcome].en, RENEWAL_CALL_AFTER[outcome].ar)}</p>
       )}
       <ErrorLine error={save.error} />
       {round && !editing ? (

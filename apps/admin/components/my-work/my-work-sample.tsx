@@ -64,9 +64,13 @@ export const SAMPLE_WORK: MyWork = {
     ],
   },
   receipts: {
-    count: 1,
+    count: 2,
     mine: 0,
-    items: [{ id: uid(31), tenant_id: uid(109), business_name: "Najaf Gifts", display_id: 100211, amount_iqd: 25000, method: "qi_transfer", created_at: at(25), mine: false }],
+    again: 1,
+    items: [
+      { id: uid(31), tenant_id: uid(109), business_name: "Najaf Gifts", display_id: 100211, amount_iqd: 25000, method: "qi_transfer", created_at: at(25), mine: false, second_look: false },
+      { id: uid(32), tenant_id: uid(114), business_name: "Samarra Fabrics", display_id: 100226, amount_iqd: 9000, method: "zaincash_transfer", created_at: at(70), mine: false, second_look: true },
+    ],
   },
   done: {
     count: 4,
