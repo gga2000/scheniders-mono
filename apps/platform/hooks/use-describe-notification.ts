@@ -111,7 +111,8 @@ export function useDescribeNotification(): (n: DescribableNotification) => strin
                     if (short <= 0) return t("notifications.billing.renewalSoon", vars);
                     return t(playApp ? "androidApp.play.renewalShort" : "notifications.billing.renewalShort", vars);
                 }
-                // Staff console trial reminders (trial_reminders_send). The Play
+                // Staff console trial reminders (trial_reminders_send), and the days a
+                // shop with no order gets by itself (give_first_order_days). The Play
                 // copy sells nothing, so its lines leave out how to pay.
                 case "billing.trial_reminder": {
                     const reminder = payloadText(n, "reminder");
@@ -121,6 +122,7 @@ export function useDescribeNotification(): (n: DescribableNotification) => strin
                             ? "notifications.trialReminder.firstProduct"
                             : "notifications.trialReminder.firstOrder");
                     }
+                    if (reminder === "first_order_days") return t("notifications.trialReminder.firstOrderDays", { count: payloadNumber(n, "days") });
                     if (reminder === "day6_ends_tomorrow") {
                         return t(playApp ? "notifications.trialReminder.endsTomorrowPlay" : "notifications.trialReminder.endsTomorrow");
                     }

@@ -108,6 +108,12 @@ export function atGoalPage(goal: RouteGoal, pathname: string): boolean {
     return pathname.startsWith(FOUNDATION_PLACES[goal].path);
 }
 
+/** The pages the way to a step passes through; anywhere else the merchant is only looking around. */
+export function onTheWay(step: PagedFoundationStep, pathname: string): boolean {
+    const root = step === "product" ? "/products" : "/store";
+    return pathname === root || pathname.startsWith(`${root}/`);
+}
+
 /**
  * The next thing to click on the way to `goal`, from where the merchant is.
  *

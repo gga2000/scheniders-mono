@@ -36,6 +36,7 @@ import { submitCheckout } from "./checkout";
 import { createSupabaseServiceClient } from "@/lib/supabase/server";
 import { queueOrderConfirmation } from "@/lib/order-confirmation-queue";
 import { DUPLICATE_ORDER_WINDOW_MINUTES } from "@/lib/order-duplicate-guard";
+import { flushAfter } from "@/lib/testing/after-tasks";
 
 const TENANT = "f1e2d3c4-b5a6-4789-8f12-cd34ef567890";
 const PERFUME = "a1b2c3d4-e5f6-4789-ab12-cd34ef567890";
@@ -166,6 +167,11 @@ describe("submitCheckout → create_storefront_order", () => {
     expect(fake.rpcCalls.some((c) => c.fn === "adjust_customer_points")).toBe(false);
     expect(fake.writes.some((w) => w.table === "abandoned_carts")).toBe(false);
     expect(fake.writes.some((w) => w.table === "referrals")).toBe(false);
+    // The order that stayed keeps that its repeat was stopped (Home shows it).
+    await flushAfter();
+    expect(fake.writes.filter((w) => w.table === "order_events")).toEqual([
+      { table: "order_events", op: "insert", payload: { tenant_id: TENANT, order_id: EXISTING, kind: "repeat_stopped", actor_name: "Storefront" }, matched: 1 },
+    ]);
     // The existing order had its WhatsApp confirmation when it was placed.
     expect(queueOrderConfirmation).not.toHaveBeenCalled();
     vi.unstubAllEnvs();
