@@ -59,7 +59,7 @@ const STEPS = (() => {
 })();
 
 export const SADU_CSS = `
-.pl-sadu{--digit:.625;background:#d9bd8c;color:${CREAM};font-family:var(--pl-changa),var(--pl-changa-latin),"Noto Sans Arabic",sans-serif}
+.pl-sadu{--letter:.58;--digit:.625;background:#d9bd8c;color:${CREAM};font-family:var(--pl-changa),var(--pl-changa-latin),"Noto Sans Arabic",sans-serif}
 .pl-sadu .pl-top{position:relative;background:${RED};text-align:center}
 .pl-sadu .pl-top::before,.pl-sadu .pl-top::after{content:"";display:block;background:${svgUrl(DIAMONDS)} 50% 0/auto 100%}
 .pl-sadu .pl-top::after{background-image:${svgUrl(CAMELS)}}
