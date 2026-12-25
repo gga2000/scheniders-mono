@@ -4,7 +4,7 @@
 // and painted wherever the shop lists its sizes: on the cards' labels and
 // under the same size on a product's page. Never chosen for him.
 
-import { takeLane, useTakenLanes } from "../../t1/track/lane-memory";
+import { takeLane, useTakenLanes } from "../t1/track/lane-memory";
 
 export const rememberSize = takeLane;
 

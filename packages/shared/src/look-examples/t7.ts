@@ -152,4 +152,64 @@ export const T7_EXAMPLES: Record<string, LookExample[]> = {
       sizes: ["S", "M", "L", "XL"],
     },
   ]),
+  // Children's clothes, worn by the bear: what a mother asks for first is an
+  // outfit, then something for rain, for Eid, for sleep.
+  t7_shibr: set("t7_shibr", [
+    {
+      slug: "dungarees", photo: "dungarees", ar: "سالوبيت جينز وتيشيرت مقلّم", en: "Denim dungarees and a striped tee", price: 28000,
+      descAr: "جينز ناعم وأزرار عالجتف، والتيشيرت وياه.",
+      descEn: "Soft denim with buttons at the shoulder, and the tee comes with it.",
+      features: [["جينز ناعم", "يلعب ويگعد براحته", "Soft denim", "Easy to play and sit in"], ["أزرار عالجتف", "ينلبس وينزع بسرعة", "Shoulder buttons", "On and off quickly"]],
+      sizes: ["1-2", "3-4", "5-6"],
+    },
+    {
+      slug: "rain", photo: "rain", ar: "كوت مطر أحمر بقبوعة", en: "Red raincoat with a hood", price: 32000,
+      descAr: "كوت لمّاع والماي ينزل عنه، بقبوعة وأزرار كبار.",
+      descEn: "A shiny coat the water runs off, with a hood and big buttons.",
+      features: [["أزرار كبار", "يسدها وحده", "Big buttons", "They can close it alone"], ["قبوعة واسعة", "تغطي الراس كله", "Wide hood", "It covers the whole head"]],
+      sizes: ["3-4", "5-6", "7-8"],
+    },
+    {
+      slug: "dress", photo: "dress", ar: "نفنوف أبيض بورد أحمر", en: "White dress with red flowers", price: 30000,
+      descAr: "كم منفوخ وورد مطرّز، وتنورة تفتر وياها.",
+      descEn: "Puffed sleeves, stitched flowers and a skirt that turns with her.",
+      features: [["ورد مطرّز", "مو طبع", "Stitched flowers", "Not printed"], ["مبطّن قطن", "ما يحك", "Cotton lining", "It does not scratch"]],
+      sizes: ["1-2", "3-4", "5-6", "7-8"],
+    },
+    {
+      slug: "sleep", photo: "sleep", ar: "بجامة نجوم حمرة", en: "Pyjamas with red stars", price: 18000,
+      descAr: "قطن خفيف بأزرار، للنوم وللبيت.",
+      descEn: "Light cotton with buttons, for bed and for home.",
+      features: [["قطن", "ناعم عالجلد", "Cotton", "Soft on the skin"], ["لاستيك عالخصر", "ما يضغط", "Elastic waist", "It does not press"]],
+      sizes: ["1-2", "3-4", "5-6"],
+    },
+    {
+      slug: "eid", photo: "eid", ar: "دشداشة ويلگ للعيد", en: "Eid dishdasha with a waistcoat", price: 35000,
+      descAr: "دشداشة بيضة ويلگ جوزي، لبسة العيد كاملة.",
+      descEn: "A white dishdasha and a brown waistcoat, the whole Eid outfit.",
+      features: [["قطعتين", "الدشداشة واليلگ", "Two pieces", "The dishdasha and the waistcoat"], ["ياخة واگفة", "مرتبة بالصور", "Stand collar", "Neat in the photos"]],
+      sizes: ["1-2", "3-4", "5-6", "7-8"],
+    },
+    {
+      slug: "winter", photo: "winter", ar: "قمصلة منفوخة ولفّاف أحمر", en: "Puffer jacket with a red scarf", price: 45000,
+      descAr: "قمصلة نيلي خفيفة ودافية، ووياها لفّاف وشفقة صوف.",
+      descEn: "A light, warm navy jacket with a wool scarf and hat.",
+      features: [["ثلاث قطع", "القمصلة واللفّاف والشفقة", "Three pieces", "Jacket, scarf and hat"], ["خفيفة", "يركض بيها", "Light", "They can run in it"]],
+      sizes: ["3-4", "5-6", "7-8"],
+    },
+    {
+      slug: "sweater", photo: "sweater", ar: "بلوز صوف بگلب أحمر", en: "Knit jumper with a red heart", price: 22000,
+      descAr: "حياچة كريمية سميچة، والگلب مطرّز.",
+      descEn: "Thick cream knit with a stitched heart.",
+      features: [["حياچة سميچة", "دافي للشتا", "Thick knit", "Warm in winter"], ["ياخة واسعة", "يدخل الراس بسهولة", "Wide neck", "It goes over the head easily"]],
+      sizes: ["1-2", "3-4", "5-6"],
+    },
+    {
+      slug: "boots", photo: "boots", ar: "جزمة مطر حمرة", en: "Red rain boots", price: 16000,
+      descAr: "جزمة لمّاعة بمسكة، يلبسها وحده.",
+      descEn: "Shiny boots with a pull tab, easy to put on alone.",
+      features: [["مسكة من ورا", "يسحبها ويلبسها", "Pull tab", "They pull it and it is on"], ["أرضية خشنة", "ما تزحلگ", "Rough sole", "It grips"]],
+      sizes: ["24", "26", "28", "30"],
+    },
+  ]),
 };

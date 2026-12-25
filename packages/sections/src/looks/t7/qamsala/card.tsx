@@ -12,25 +12,16 @@ import { readsRtl } from "../../../helpers/reading";
 import { cn } from "../../../helpers/utils";
 import { productAxes } from "../../../helpers/variant-axes";
 import { CardBuy, LookPrice, LowStock, ProductPhoto, productHref, say } from "../../t3/shared";
+import { sizeRow } from "../size-row";
 
-/** What fits under a photo half a phone wide, in pixels. */
-const ROOM = 160;
 const tagWidth = (label: string) => Math.max(24, label.length * 8.2 + 8) + 3;
-
-/** As many sizes as fit in one row, and how many are left out. */
-export function sizeRow<T extends { label: string }>(sizes: T[], room = ROOM): { shown: T[]; more: number } {
-  let used = 0;
-  const n = sizes.findIndex((s) => (used += tagWidth(s.label)) > room);
-  const shown = n < 0 ? sizes : sizes.slice(0, Math.max(1, n));
-  return { shown, more: sizes.length - shown.length };
-}
 
 /** On a blue photo the button is white. */
 const WHITE = { "--bk-primary": "#ffffff", "--bk-on-primary": "#0a2fd6" } as CSSProperties;
 
 function QamsalaCard({ product, locale, priority, lowStockThreshold }: LookCardProps) {
   const rtl = readsRtl(locale);
-  const { shown, more } = sizeRow(productAxes(product).size?.values ?? []);
+  const { shown, more } = sizeRow(productAxes(product).size?.values ?? [], tagWidth);
   return (
     <article className="flex flex-col [container-type:inline-size]">
       <div className="relative">

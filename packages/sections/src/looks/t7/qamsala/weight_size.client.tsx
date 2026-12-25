@@ -9,7 +9,7 @@ import { cn, PRESSABLE } from "../../../helpers/utils";
 import { focusVariantPicker } from "../../../helpers/variant-store";
 import { FillPhoto, ScenePhoto, say, type SlimProduct } from "../../t3/shared";
 import { largestType } from "../../t6/type-size";
-import { rememberSize, useMySize } from "./my-size";
+import { rememberSize, useMySize } from "../my-size";
 import { HEAVIEST, LIGHTEST, plainSize, sizeFor, weightFor, type SizeUpTo } from "./sizes";
 import { PHOTOS } from "./zip";
 
@@ -188,6 +188,7 @@ export function WeightSizeClient({
     settle(dial.current.goal + by);
   };
 
+  // On a product that has his size there is nothing else to show him.
   const mine = pieces.filter((p) => p.sizes.includes(size)).slice(0, 4);
   const here = own?.sizes.find((s) => plainSize(s.size) === plainSize(size));
   const message = say(locale, `مرحبا، وزني ${kg} كغ، شنو المقاس اللي يناسبني؟`, `Hi, I weigh ${kg} kg. Which size suits me?`);
@@ -258,7 +259,7 @@ export function WeightSizeClient({
             )}
           </div>
         ) : null}
-        {mine.length > 0 ? (
+        {here?.available ? null : mine.length > 0 ? (
           <ul className={cn("grid grid-cols-4 gap-[1.6cqw] md:gap-[1cqw]", rtl && "[direction:rtl]")}>
             {mine.map(({ product: p }) => (
               <li key={p.id}>

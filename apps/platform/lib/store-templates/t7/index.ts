@@ -1,5 +1,6 @@
 import type { StoreTemplate } from "../types";
 import { nafnufTemplate } from "./nafnuf";
 import { qamsalaTemplate } from "./qamsala";
+import { shibrTemplate } from "./shibr";
 
-export const T7_TEMPLATES: StoreTemplate[] = [nafnufTemplate, qamsalaTemplate];
+export const T7_TEMPLATES: StoreTemplate[] = [nafnufTemplate, qamsalaTemplate, shibrTemplate];

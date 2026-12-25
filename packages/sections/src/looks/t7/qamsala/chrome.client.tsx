@@ -12,7 +12,7 @@ import { findingCss } from "../../t6/finding";
 import { ShopName } from "../../t6/shop-name";
 import { lineInTheSun, skinOf } from "../../t6/skin";
 import { KurdishLetters } from "../kurdish";
-import { MySize } from "./my-size";
+import { MySize } from "../my-size";
 import { PHOTOS } from "./zip";
 
 const SKIN = `${skinOf("999px", 900)}${lineInTheSun("rgb(0 20 120 / .6)")}${findingCss({ photo: "3/4", corner: "1rem", weight: 900, box: "1.25rem" })}
