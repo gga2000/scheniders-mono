@@ -235,13 +235,13 @@ export function OrderWindowHeader({ m }: { m: OrderDetailsView }) {
                                 <AlertTriangle className="h-8 w-8 text-red-600" />
                             </div>
                             <div>
-                                <h3 className="text-xl font-bold text-gray-900">{t("orderDetail.warningChangeId")}</h3>
-                                <p className="mt-2 text-sm text-gray-500">{t("orderDetail.warningChangeIdDesc")}</p>
-                                <div className="mt-4 rounded-xl border border-gray-100 bg-gray-50 p-3">
+                                <h3 className="text-xl font-bold text-gray-900 dark:text-foreground">{t("orderDetail.warningChangeId")}</h3>
+                                <p className="mt-2 text-sm text-gray-500 dark:text-muted-foreground">{t("orderDetail.warningChangeIdDesc")}</p>
+                                <div className="mt-4 rounded-xl border border-gray-100 bg-gray-50 p-3 dark:border-white/10 dark:bg-white/5">
                                     <div className="flex items-center justify-center gap-2 text-sm">
-                                        <span className="text-gray-500 line-through">#{order.order_id}</span>
+                                        <span className="text-gray-500 dark:text-muted-foreground line-through">#{order.order_id}</span>
                                         <span className="text-gray-400">→</span>
-                                        <span className="font-bold text-gray-900">#{tempOrderId}</span>
+                                        <span className="font-bold text-gray-900 dark:text-foreground">#{tempOrderId}</span>
                                     </div>
                                 </div>
                             </div>
@@ -254,7 +254,7 @@ export function OrderWindowHeader({ m }: { m: OrderDetailsView }) {
                                 >
                                     {idCountdown > 0 ? t("orderDetail.waitConfirm", { count: idCountdown }) : isSavingId ? t("orderDetail.saving") : t("orderDetail.confirmChange")}
                                 </button>
-                                <button type="button" onClick={() => setShowIdWarning(false)} className="mt-3 text-sm font-medium text-gray-500 hover:text-gray-900">
+                                <button type="button" onClick={() => setShowIdWarning(false)} className="mt-3 text-sm font-medium text-gray-500 hover:text-gray-900 dark:text-muted-foreground dark:hover:text-foreground">
                                     {t("orderDetail.cancel")}
                                 </button>
                             </div>

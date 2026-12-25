@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import type { HelperCard, HelperError, HelperRunError } from "@/lib/helper/protocol";
+import type { HelperCard, HelperError, HelperRunError, HelperWork } from "@/lib/helper/protocol";
 
 /** One line of the conversation. It lives in memory only: closing the app or signing out forgets it. */
 export type HelperLine =
@@ -11,6 +11,8 @@ export type HelperLine =
           cards: HelperCard[];
           error: HelperError | null;
           writing: boolean;
+          /** What he looks up right now, until his next word. */
+          doing?: HelperWork | null;
           /** Known once the answer is whole: did he look and find nothing? */
           nothing?: boolean;
       };
@@ -28,7 +30,7 @@ interface HelperUIState {
     /** The person and shop the conversation belongs to: anyone else, or another shop, starts a new one. */
     owner: string | null;
     lines: HelperLine[];
-    /** By the card's token; a card not here is still waiting. */
+    /** By the card's token, the one that changed last at the end; a card not here is still waiting. */
     cardStates: Record<string, HelperCardState>;
     setCardState: (token: string, state: HelperCardState) => void;
     open: () => void;
@@ -47,7 +49,8 @@ export const useHelperStore = create<HelperUIState>()((set) => ({
     owner: null,
     lines: [],
     cardStates: {},
-    setCardState: (token, state) => set((s) => ({ cardStates: { ...s.cardStates, [token]: state } })),
+    setCardState: (token, state) =>
+        set((s) => ({ cardStates: Object.fromEntries([...Object.entries(s.cardStates).filter(([other]) => other !== token), [token, state]]) })),
     open: () => set({ isOpen: true }),
     close: () => set({ isOpen: false }),
     startFor: (owner) => set({ owner, lines: [], cardStates: {} }),

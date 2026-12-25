@@ -30,7 +30,7 @@ const STATUS_TONE: Record<BookingStatus, string> = {
     booked: "bg-[#EFFF00] text-[#121212]",
     done: "bg-[var(--card-border)] text-foreground",
     cancelled: "bg-[var(--card-border)] text-muted line-through",
-    no_show: "bg-[#E5243B]/10 text-[#E5243B]",
+    no_show: "bg-[#E5243B]/10 text-[#E5243B] dark:text-red-400",
 };
 
 /**
@@ -148,7 +148,7 @@ export function BookingsPage() {
                                             className={cn(
                                                 "flex min-w-[88px] flex-1 flex-col items-center gap-0.5 rounded-2xl border px-2 py-2 text-sm",
                                                 on
-                                                    ? "border-[var(--ink)] bg-[var(--ink)] text-white dark:border-[#EFFF00] dark:bg-[#EFFF00] dark:text-[#121212]"
+                                                    ? "border-[var(--ink)] bg-[var(--ink)] text-white dark:border-primary dark:bg-primary dark:text-primary-foreground"
                                                     : "border-[var(--card-border)] text-foreground",
                                             )}
                                         >
@@ -156,7 +156,7 @@ export function BookingsPage() {
                                                 {dayName(d, today, language, t)}
                                             </span>
                                             <span className="text-xs tabular-nums opacity-70">{dayMonth(d)}</span>
-                                            <span className={cn("text-[11px] font-semibold", n === 0 && "opacity-40")} dir="auto">
+                                            <span className={cn("text-[11px] font-semibold", n === 0 && "opacity-40 dark:opacity-60")} dir="auto">
                                                 {t("bookings.dayCount", { count: n })}
                                             </span>
                                         </button>
@@ -192,7 +192,7 @@ export function BookingsPage() {
                                                 <TimeText start={start} t={t} className="text-base font-bold text-foreground" />
                                                 <p className="text-xs text-muted">{t("bookings.minutes", { n: bookingLength(row) })}</p>
                                             </div>
-                                            <div className={cn("min-w-0 flex-1", !open && "opacity-70")}>
+                                            <div className={cn("min-w-0 flex-1", !open && "opacity-70 dark:opacity-90")}>
                                                 <div className="flex flex-wrap items-center gap-2">
                                                     <span className="text-left text-sm font-semibold text-foreground" dir="auto">
                                                         {row.customer_name}

@@ -64,7 +64,7 @@ export function OrderWindowStatus({ m }: { m: OrderDetailsView }) {
         const Icon = action.icon;
         return (
             <DropdownMenuItem key={status} data-status-option={status} onSelect={() => handleStatusChange(status)} className="gap-2.5 rounded-lg py-2 text-[13px] font-semibold">
-                <span aria-hidden="true" className={cn("flex h-6 w-6 items-center justify-center rounded-md", action.bgColor, action.textColor)}>
+                <span aria-hidden="true" className={cn("flex h-6 w-6 items-center justify-center rounded-md", action.bgColor, action.textColor, "dark:bg-white/10 dark:text-inherit")}>
                     <Icon className="h-3.5 w-3.5" />
                 </span>
                 {action.label}
@@ -77,7 +77,7 @@ export function OrderWindowStatus({ m }: { m: OrderDetailsView }) {
             {STATUS_PATH.map((status, i) => (
                 <Fragment key={status}>
                     {i > 0 && (
-                        <span aria-hidden="true" className={cn("h-0.5 w-4 shrink-0 rounded-full", pathIndex >= i ? "bg-foreground" : "bg-[var(--card-border)]")} />
+                        <span aria-hidden="true" className={cn("h-0.5 w-4 shrink-0 rounded-full", pathIndex >= i ? "bg-foreground dark:bg-foreground" : "bg-[var(--card-border)]")} />
                     )}
                     {pill(status)}
                 </Fragment>

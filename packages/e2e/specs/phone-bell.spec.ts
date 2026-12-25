@@ -14,7 +14,7 @@ test("the bell opens a list a phone can read", async ({ people }) => {
 
     const panel = page.getByRole("dialog");
     await expect(panel.getByText("زهراء محمد").first()).toBeInViewport();
-    const box = await panel.boundingBox();
-    expect(box).toMatchObject({ x: 0, width: 390 });
-    expect(box?.height).toBeGreaterThan(600);
+    // It grows into place as it opens: its size counts once it stands still.
+    await expect.poll(() => panel.boundingBox()).toMatchObject({ x: 0, width: 390 });
+    expect((await panel.boundingBox())?.height).toBeGreaterThan(600);
 });

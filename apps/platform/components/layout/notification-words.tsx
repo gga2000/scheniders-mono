@@ -7,7 +7,7 @@
 
 import {
     AtSign, Bell, Layers, LifeBuoy, MessageSquareWarning, Package, PackageX, Plus, RefreshCw, ShoppingCart, Star, TimerReset,
-    Truck, Users, Wallet, type LucideIcon,
+    Truck, Users, Wallet, WandSparkles, type LucideIcon,
 } from "lucide-react";
 import { format, formatDistanceToNowStrict } from "date-fns";
 import { enUS as enLocale } from "date-fns/locale";
@@ -17,6 +17,7 @@ import { arIQ as arLocale } from "@/lib/date-fns-iraqi";
 import type { FeedSection } from "@/lib/notification-feed-sections";
 import { SHOPPER_ACTOR } from "@/lib/order-edit";
 import { isSystemActor } from "@/lib/order-format-utils";
+import { PHOTOS_READY } from "@/lib/product-photos/links";
 import { cn } from "@/lib/utils";
 import { isShopperEdit, payloadText } from "./notification-order-line";
 
@@ -102,6 +103,7 @@ const CATEGORY_LOOK: Partial<Record<NotificationCategory, Look>> = {
 };
 
 const TYPE_LOOK: Partial<Record<string, Look>> = {
+    [PHOTOS_READY]: [WandSparkles, "text-rose-500"],
     "order.shopper_request": [MessageSquareWarning, "text-rose-500"],
     "order.sla_breached": [TimerReset, "text-rose-500"],
     "order.status_changed": [RefreshCw, "text-amber-500"],

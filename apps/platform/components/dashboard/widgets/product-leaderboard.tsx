@@ -7,7 +7,7 @@ import { useLanguage } from "@/hooks/use-language";
 import { PeriodTag } from "@/components/dashboard/period-tag";
 
 const RANK_COLORS = ['bg-amber-400', 'bg-gray-300', 'bg-amber-600', 'bg-gray-200', 'bg-gray-200'];
-const RANK_TEXT = ['text-amber-900', 'text-gray-700', 'text-amber-900', 'text-gray-600', 'text-gray-600'];
+const RANK_TEXT = ['text-amber-900', 'text-gray-700', 'text-amber-900 dark:text-amber-950', 'text-gray-600', 'text-gray-600'];
 
 interface ProductLeaderboardProps {
     products: EnhancedProductItem[];
@@ -24,7 +24,7 @@ export function ProductLeaderboard({ products, onProductClick, periodLabel }: Pr
     return (
         <div className="pastel-card p-5 flex flex-col h-full min-h-[400px]">
             <div className="flex items-center gap-2 mb-4">
-                <div className="w-8 h-8 rounded-xl bg-[var(--pastel-blue)]/40 flex items-center justify-center">
+                <div className="w-8 h-8 rounded-xl bg-[var(--pastel-blue)]/40 dark:bg-[var(--pastel-blue)]/15 flex items-center justify-center">
                     <Package className="w-4 h-4 text-blue-700" />
                 </div>
                 <div>

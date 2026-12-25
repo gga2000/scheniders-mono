@@ -170,7 +170,7 @@ function SettingsPageContent() {
     return (
         <div className="flex h-[calc(100vh-4rem)] flex-col bg-background">
             <div className="flex shrink-0 items-center gap-3 px-6 py-4 max-md:hidden">
-                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-(--ink)">
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-(--ink) dark:bg-white/10">
                     <Settings className="h-5 w-5 text-white" />
                 </div>
                 <h1 className="text-xl font-bold leading-tight text-foreground">{t("settings.page.title")}</h1>

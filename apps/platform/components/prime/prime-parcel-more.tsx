@@ -98,7 +98,7 @@ function LastMessages({ ticket }: { ticket: PrimeTicketView | null }) {
                     key={m.id ?? i}
                     className={cn("max-w-[85%] rounded-2xl px-3.5 py-2 text-[13px]", m.fromPrime ? "self-start bg-[#F1F5FB] text-foreground dark:bg-sky-400/10" : "self-end bg-[#1E1E1E] text-white")}
                 >
-                    <span dir={dir} className="block text-left text-[11px] opacity-70">
+                    <span dir={dir} className="block text-left text-[11px] opacity-70 dark:opacity-100">
                         {m.fromPrime ? t("prime.page.title") : t("prime.page.you")}
                         {m.at && <> · {primeWhen(m.at, t, language)}</>}
                     </span>

@@ -15,10 +15,12 @@ import { orderRepository } from "@/lib/repositories/order-repository";
 import { toast } from "@/hooks/use-toast";
 import { useLanguage } from "@/components/providers/language-provider";
 import { billingNotificationPath } from "@/lib/billing/lock-routes";
+import { PHOTOS_READY, READY_PHOTOS_PATH } from "@/lib/product-photos/links";
 import { CUSTOM_WHATSAPP_SETTINGS_PATH } from "@/hooks/use-custom-whatsapp-templates";
 
 /** The page a line that is not about one order opens, or null when it is about an order (or nothing). */
 export function notificationPath(n: Pick<FeedNotification, "type" | "entity_type" | "entity_id" | "payload">): string | null {
+    if (n.type === PHOTOS_READY) return READY_PHOTOS_PATH;
     // Prime answered a ticket: open that ticket's chat on the Prime page.
     if (n.type === "prime.ticket_reply") {
         const ticket = typeof n.payload.ticket === "number" ? n.payload.ticket : null;

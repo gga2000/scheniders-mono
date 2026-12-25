@@ -333,7 +333,7 @@ function PrimeTicketChat({ ticket, board, nudgeDays }: { ticket: PrimeTicketView
                                     m.fromPrime ? "self-start bg-[#F1F5FB] text-foreground dark:bg-sky-400/10" : "self-end bg-[#1E1E1E] text-white",
                                 )}
                             >
-                                <span dir={dir} className="block text-left text-[11px] opacity-70">
+                                <span dir={dir} className="block text-left text-[11px] opacity-70 dark:opacity-100">
                                     {m.sender ?? (m.fromPrime ? t("prime.page.title") : t("prime.page.you"))}
                                     {m.at && <> · {primeWhen(m.at, t, language)}</>}
                                 </span>

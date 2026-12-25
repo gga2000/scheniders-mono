@@ -198,7 +198,7 @@ export function UltraCompactCard(props: OrderCardProps) {
                             "w-8 h-8 rounded-lg transition-all flex items-center justify-center",
                             isValidPhone
                                 ? "bg-[var(--primary)] text-[var(--primary-fg)] hover:shadow-[0_0_10px_rgba(229,36,59,0.4)] shadow-sm dark:hover:shadow-none"
-                                : "bg-gray-200 text-gray-400 cursor-not-allowed"
+                                : "bg-gray-200 text-gray-400 dark:bg-white/10 dark:text-muted-foreground cursor-not-allowed"
                         )}
                         title={t("orders.tip.whatsapp")}
                     >

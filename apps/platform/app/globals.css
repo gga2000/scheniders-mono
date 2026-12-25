@@ -24,6 +24,7 @@ body {
 
 /* Design system tokens & component classes from @scheniders/ui */
 @import "@scheniders/ui/styles";
+@import "./dark.css";
 
 /* Override Tailwind v4 dark mode to use class-based selector
    instead of prefers-color-scheme, matching our ThemeProvider config */
@@ -602,11 +603,11 @@ body {
 }
 
 .dark div[class*="bg-white"][class*="rounded-[24px]"] p[class*="text-zinc-500"] {
-  color: #6B6B6B !important;
+  color: #A1A1A1 !important;
 }
 
 .dark div[class*="bg-white"][class*="rounded-[24px]"] p[class*="text-zinc-400"] {
-  color: #555555 !important;
+  color: #929292 !important;
 }
 
 .dark div[class*="bg-white"][class*="rounded-[24px]"] div[class*="bg-white/50"] {
@@ -648,11 +649,12 @@ body {
 }
 
 .dark .recharts-cartesian-axis-tick-value {
-  fill: #6B6B6B !important;
+  fill: #A1A1A1 !important;
+  opacity: 1;
 }
 
 .dark .recharts-cartesian-grid line {
-  stroke: #2A2A2A !important;
+  stroke: #3F3F3F !important;
 }
 
 /* Tab bar background override */
@@ -661,14 +663,10 @@ body {
   border-color: #3F3F3F !important;
 }
 
-/* Active tab → accent (only buttons whose background IS --ink, not those that just hover-border it) */
-.dark button[class*="bg-[var(--ink)]"][class*="rounded-lg"] {
-  background: var(--primary) !important;
-  color: var(--primary-fg) !important;
-}
-
-/* Add Expense button (same precise targeting) */
-.dark button[class*="bg-[var(--ink)]"][class*="rounded-xl"] {
+/* Main buttons and switched-on options: ink with white words in light mode. In dark mode ink is the page itself,
+   so they turn around, white with ink words, and so do links drawn as buttons. One with a dark fill of its own keeps it. */
+.dark button[class*="bg-[var(--ink)]"]:is([class*="rounded-lg"], [class*="rounded-xl"]),
+.dark :is(a, button):is([class~="bg-[var(--ink)]"], [class~="bg-(--ink)"]):is([class~="text-white"], [class~="text-[var(--ink-contrast)]"], [class~="text-(--ink-contrast)"]):not([class*="dark:bg-"]) {
   background: var(--primary) !important;
   color: var(--primary-fg) !important;
 }
@@ -1066,14 +1064,11 @@ html:lang(ar) :is(.customers-page, .customer-modal-surface) :is(.uppercase, [cla
   outline-color: color-mix(in oklab, var(--foreground) 60%, transparent);
 }
 
-/* In dark, two attribute rules further down this file ("Pastel action buttons" and
-   "Current status ring", both for any button inside a [role=dialog]) also match the
-   shared dialog's close button through its focus-ring classes, so the X wears a
-   permanent neon-yellow tile, icon and ring. In the customers' confirm the X is a
-   plain muted icon with a quiet ring on keyboard focus. Other dialogs (the Orders
-   page's included) are unchanged. */
+/* In dark, a rule further down this file ("Pastel action buttons", for any button
+   inside a [role=dialog]) also matches the shared dialog's close button through its
+   focus-ring classes, so the X wears a permanent tile. In the customers' confirm the
+   X is a plain muted icon with a quiet ring on keyboard focus. */
 .dark [role="dialog"].customer-confirm-dialog button[class*="ring-"][class*="foreground"] {
-  box-shadow: none !important;
   background: transparent !important;
   color: var(--foreground-muted) !important;
 }
@@ -1097,7 +1092,7 @@ html:lang(ar) :is(.customers-page, .customer-modal-surface) :is(.uppercase, [cla
 }
 
 /* Sheet handle */
-.dark div[class*="bg-"][class*="card-border"][class*="rounded-full"][class*="w-10"] {
+.dark div[class*="bg-"][class*="card-border"][class*="rounded-full"][class~="w-10"][class~="h-1"] {
   background: #555555 !important;
 }
 
@@ -1389,12 +1384,12 @@ html:lang(ar) :is(.customers-page, .customer-modal-surface) :is(.uppercase, [cla
   box-shadow: 0 15px 35px rgba(0, 0, 0, 0.5) !important;
 }
 
-/* Main buttons (ink, foreground or accent filled) keep their own colours. */
-.dark div[class*="bg-"][class*="card-bg"][class*="shadow-lg"] button:not(:where([class*="bg-[var(--ink)]"],[class~="bg-foreground"],[class~="bg-[var(--foreground)]"],[class*="dark:bg-(--primary)"])) {
+/* The quiet rows of a floating card. A button with a fill of its own keeps its own words and hover. */
+.dark div[class*="bg-"][class*="card-bg"][class*="shadow-lg"] button:where(:not([class^="bg-"], [class*=" bg-"], [class*="dark:bg-"]), [class*="bg-transparent"]) {
   color: #D4D4D4 !important;
 }
 
-.dark div[class*="bg-"][class*="card-bg"][class*="shadow-lg"] button:not(:where([class*="bg-[var(--ink)]"],[class~="bg-foreground"],[class~="bg-[var(--foreground)]"],[class*="dark:bg-(--primary)"])):hover {
+.dark div[class*="bg-"][class*="card-bg"][class*="shadow-lg"] button:where(:not([class^="bg-"], [class*=" bg-"], [class*="dark:bg-"]), [class*="bg-transparent"]):hover {
   background: #333333 !important;
   color: #FFFFFF !important;
 }
@@ -1415,21 +1410,23 @@ html:lang(ar) :is(.customers-page, .customer-modal-surface) :is(.uppercase, [cla
 
 /* Dialog surface override — deep charcoal with subtle glow border.
    Full-screen backdrops that carry role="dialog" (bg-black/NN) are excluded:
-   they must stay translucent so the page behind still shows. */
-.dark [role="dialog"][class*="bg-"]:not([class*="bg-black"]) {
+   they must stay translucent so the page behind still shows. So is a window
+   drawn in a fixed colour, by a class (the guide's cream one) or by its own
+   style (the red sky over a shop's road): its words are fixed too. */
+.dark [role="dialog"][class*="bg-"]:not([class*="bg-black"], [class*="bg-[#"], [style*="background:"]) {
   background: #1A1A1A !important;
   border-color: #3F3F3F !important;
   box-shadow: 0 25px 60px rgba(0, 0, 0, 0.6), 0 0 0 1px color-mix(in srgb, var(--primary) 8%, transparent) !important;
 }
 
-/* Dialog close button hover — cyan accent */
-.dark [role="dialog"] button[class*="absolute"][class*="right-"] {
+/* Dialog close button: gray, white under the mouse. A round button with a fill of its own is not one. */
+.dark [role="dialog"] button[class*="absolute"][class*="right-"]:where(:not([class^="bg-"], [class*=" bg-"])) {
   color: #A1A1A1;
 }
 
-.dark [role="dialog"] button[class*="absolute"][class*="right-"]:hover {
-  color: #00FFFF;
-  background: rgba(0, 255, 255, 0.08);
+.dark [role="dialog"] button[class*="absolute"][class*="right-"]:where(:not([class^="bg-"], [class*=" bg-"])):hover {
+  color: var(--foreground);
+  background: rgba(255, 255, 255, 0.08);
 }
 
 /* Bottom sheet drag handle */
@@ -1485,11 +1482,6 @@ html:lang(ar) :is(.customers-page, .customer-modal-surface) :is(.uppercase, [cla
 .dark [role="dialog"] button[class*="bg-orange-100"] {
   background: rgba(255, 140, 66, 0.12) !important;
   color: #FFB380 !important;
-}
-
-/* Current status ring — accent glow */
-.dark [role="dialog"] button[class*="ring-"][class*="foreground"] {
-  box-shadow: 0 0 0 2px var(--primary) !important;
 }
 
 /* Priority icons hover */
@@ -1738,8 +1730,8 @@ html:lang(ar) :is(.customers-page, .customer-modal-surface) :is(.uppercase, [cla
   color: #FF8899 !important;
 }
 
-/* Disabled delete button */
-.dark [role="dialog"] button[class*="bg-rose-200"] {
+/* Disabled delete button. One that is rose-200 only while it is disabled, or under the mouse, keeps its red until then. */
+.dark [role="dialog"] button:is([class~="bg-rose-200"], [class~="disabled:bg-rose-200"]:disabled) {
   background: rgba(255, 80, 100, 0.15) !important;
   color: rgba(255, 80, 100, 0.4) !important;
 }
@@ -1830,7 +1822,7 @@ html:lang(ar) :is(.customers-page, .customer-modal-surface) :is(.uppercase, [cla
 /* ID edit cancel button */
 .dark [role="dialog"] button[class*="bg-gray-100"][class*="text-gray-700"] {
   background: #3F3F3F !important;
-  color: #A1A1A1 !important;
+  color: #D4D4D4 !important;
 }
 
 /* --- Refund Status Buttons (Customer Card) --- */

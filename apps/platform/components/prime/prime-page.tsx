@@ -217,11 +217,11 @@ export function PrimePage() {
                                     onClick={refreshNow}
                                     disabled={refresh === "busy"}
                                     data-prime-refresh={refresh}
-                                    className="font-semibold text-[#315EA8] hover:underline disabled:opacity-60"
+                                    className="font-semibold text-[#315EA8] dark:text-sky-300 hover:underline disabled:opacity-60"
                                 >
                                     {refresh === "busy" ? t("prime.page.refreshing") : t("prime.page.refresh")}
                                 </button>
-                                {refresh === "failed" && <span role="alert" className="ms-2 text-[#B42318]">{t("prime.page.refreshFailed")}</span>}
+                                {refresh === "failed" && <span role="alert" className="ms-2 text-[#B42318] dark:text-red-400">{t("prime.page.refreshFailed")}</span>}
                             </p>
                         </div>
                     </div>

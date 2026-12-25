@@ -80,7 +80,7 @@ export function CustomerCard({ customer, onClick, isSelected, onToggleSelect }: 
                                 "absolute inset-0 rounded-xl border flex items-center justify-center transition-opacity",
                                 isSelected
                                     ? "opacity-100 bg-foreground border-foreground text-background"
-                                    : "opacity-0 group-hover:opacity-100 bg-(--card-bg) border-(--card-border) text-muted-foreground/40",
+                                    : "opacity-0 group-hover:opacity-100 bg-(--card-bg) border-(--card-border) text-muted-foreground/40 dark:text-muted-foreground/70",
                             )}
                             aria-label={t("customers.bulk.select", "Select")}
                             aria-pressed={!!isSelected}
