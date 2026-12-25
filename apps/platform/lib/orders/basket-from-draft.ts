@@ -27,6 +27,8 @@ export interface BasketSourceProduct extends BasketProduct {
  */
 export function basketFromDraft(
     draft: CreateOrderDraft,
+    /** The sorry credit the window took off. */
+    credit: number,
     products: readonly BasketSourceProduct[],
     variants: readonly BasketVariant[],
     now: number,
@@ -62,6 +64,8 @@ export function basketFromDraft(
                 };
             }),
         discount: draft.discount,
+        // It waits on a number, so without one there is none.
+        credit: phone ? credit : 0,
         delivery_fee: draft.includeDeliveryFee ? draft.deliveryFee : 0,
         order: {
             customer_name: form.customer_name,

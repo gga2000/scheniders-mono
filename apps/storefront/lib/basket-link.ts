@@ -49,8 +49,9 @@ export const readBasketLink = cache(async (tenantId: string, code: string): Prom
   if (!row) return null;
 
   const basket = basketSchema.parse(row.basket);
+  const { phone } = basketRecipient(basket);
   const productIds = [...new Set(basket.lines.map((line) => line.product_id))];
-  const [products, variants] = await Promise.all([
+  const [products, variants, credit] = await Promise.all([
     svc
       .from("products")
       .select("id, name, display_name, price, image_url, is_archived, stock_quantity, reserved_quantity, open_box_quantity")
@@ -61,12 +62,13 @@ export const readBasketLink = cache(async (tenantId: string, code: string): Prom
       .select("id, product_id, name, price, image_url, is_enabled, stock_quantity, reserved_quantity, open_box_quantity")
       .eq("tenant_id", tenantId)
       .in("product_id", productIds),
+    phone && basket.credit > 0 ? svc.rpc("customer_credit_left", { _tenant_id: tenantId, _phone: phone }) : { data: 0, error: null },
   ]);
-  // A product that could not be read must not look sold out.
-  const unread = products.error ?? variants.error;
-  if (unread) throw new Error(`Basket link products read failed: ${unread.message}`);
+  // A product that could not be read must not look sold out, nor the credit used up.
+  const unread = products.error ?? variants.error ?? credit.error;
+  if (unread) throw new Error(`Basket link could not be checked: ${unread.message}`);
 
-  const checked = checkBasket(basket, products.data ?? [], variants.data ?? []);
+  const checked = checkBasket(basket, products.data ?? [], variants.data ?? [], credit.data ?? 0);
   let state: BasketState = checked.lines.some((l) => l.quantity > 0) ? "ready" : "gone";
   if (Date.parse(row.expires_at) <= Date.now()) state = "ended";
   if (row.ordered_at !== null) state = "ordered";

@@ -16,7 +16,7 @@ const SENDS_PER_DAY = 500;
 const DAY_SECONDS = 24 * 60 * 60;
 
 const bodySchema = z.discriminatedUnion("action", [
-    z.object({ action: z.literal("send"), id: z.uuid(), draft: z.unknown() }),
+    z.object({ action: z.literal("send"), id: z.uuid(), draft: z.unknown(), credit: z.number().int().min(0) }),
     z.object({ action: z.literal("renew"), id: z.uuid() }),
 ]);
 
@@ -51,7 +51,7 @@ async function handlePOST(request: NextRequest) {
     const db = createTypedSupabaseServiceClient();
     const asked = { tenantId, id: body.data.id, host: request.nextUrl.host, now: Date.now() };
     const result = body.data.action === "send"
-        ? await sendBasketLink(db, { ...asked, userId, form: body.data.draft })
+        ? await sendBasketLink(db, { ...asked, userId, form: body.data.draft, credit: body.data.credit })
         : await renewBasketLink(db, asked);
     if (result.ok) return NextResponse.json({ success: true, basket: result.basket });
     return NextResponse.json(

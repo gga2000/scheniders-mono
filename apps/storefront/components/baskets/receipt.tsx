@@ -21,6 +21,16 @@ export function Amount({ of, locale }: { of: number; locale: LocaleCode }) {
   return of === 0 ? resolveI18n(S.free, locale) : <bdi>{formatPriceParts(of, locale).amount}</bdi>;
 }
 
+/** What comes off the total, when something does. */
+export function OffLine({ name, of, locale }: { name: string; of: number; locale: LocaleCode }) {
+  if (of === 0) return null;
+  return (
+    <ReceiptLine locale={locale} value={<bdi>−<Amount of={of} locale={locale} /></bdi>}>
+      <p>{name}</p>
+    </ReceiptLine>
+  );
+}
+
 /** The last line: what is paid at the door, or what it all came to. */
 export function TotalLine({ locale, total, atDoor = true, beside }: {
   locale: LocaleCode;

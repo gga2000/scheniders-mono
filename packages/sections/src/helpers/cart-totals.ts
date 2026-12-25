@@ -32,6 +32,8 @@ export interface BasketTotals {
   discount: number;
   /** The code, when it takes something off. */
   code: string | null;
+  /** What the shop's sorry credit takes off, last. */
+  credit: number;
   /** The delivery is in it once it is known. */
   total: number;
 }
@@ -41,6 +43,8 @@ export function basketTotals(
   items: ReadonlyArray<{ product_id: string; price: number; quantity: number; gift_wrap?: boolean; gift_wrap_price?: number }>,
   storedCoupon: DiscountCode | null,
   governorate: GovernorateCode | null,
+  /** The sorry credit that waits on the shopper's number (use-sorry-credit). */
+  waiting = 0,
 ): BasketTotals {
   const commerce = tenant.store_config_v2?.commerce;
   const subtotal = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
@@ -50,11 +54,13 @@ export function basketTotals(
   // steps aside: the two never add up, and the checkout holds the same rule.
   const coupon = codeOfferOn(tenant) ? null : storedCoupon;
   const coded = computeDiscount(subtotal, coupon?.code, coupon ? [coupon] : null);
-  const [offer, code, bundles] = stackDiscounts(subtotal, [
+  const [offer, code, bundles, credit] = stackDiscounts(subtotal, [
     offerDiscount(tenant, items, governorate).amount,
     coded?.amount_iqd ?? 0,
     computeBundleDiscounts(items, commerce?.bundles).total_amount_iqd,
+    waiting,
   ]).applied;
   const discount = code + bundles;
-  return { subtotal, basket, delivery, offer, discount, code: coded?.code ?? null, total: subtotal - offer - discount + (delivery.known ? delivery.fee_iqd : 0) };
+  const total = subtotal - offer - discount - credit + (delivery.known ? delivery.fee_iqd : 0);
+  return { subtotal, basket, delivery, offer, discount, code: coded?.code ?? null, credit, total };
 }

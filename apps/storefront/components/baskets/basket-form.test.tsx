@@ -35,7 +35,7 @@ const field = (name: string) => host.querySelector<HTMLInputElement | HTMLTextAr
 async function press() {
   const button = host.querySelector<HTMLButtonElement>("button[type=submit]")!;
   await act(async () => button.click());
-  await vi.waitFor(() => act(async () => expect(!button.disabled || goToThankYou.mock.calls.length > 0).toBe(true)));
+  await vi.waitFor(() => act(async () => expect(button.getAttribute("aria-disabled") !== "true" || goToThankYou.mock.calls.length > 0).toBe(true)));
 }
 const said = () => host.querySelector("[role=alert]")?.textContent;
 

@@ -1225,7 +1225,7 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
      * the chat, starting inside the click; null when it was not sent, and the
      * form stays as it is.
      */
-    const sendAsBasket = async (send: (id: string, form: CreateOrderDraft) => Promise<SentBasketCard | null>) => {
+    const sendAsBasket = async (send: (id: string, form: CreateOrderDraft, credit: number) => Promise<SentBasketCard | null>) => {
         if (busy) return;
         const phone = normalizeIraqiPhone(formData.phone);
         const items = wrongItems();
@@ -1243,7 +1243,7 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
         setErrors({});
         setSendingBasket(true);
         try {
-            const card = await send(id, currentDraft());
+            const card = await send(id, currentDraft(), creditApplied);
             if (!card) return;
             // The basket holds this order now: its drafts go, and an order made from this form closes the basket.
             idempotencyKeyRef.current = basketOrderKey(id);

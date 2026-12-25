@@ -14,7 +14,7 @@ export const line = (product_id: string, over: object = {}) => ({
 });
 
 export const basket = (lines: object[], order: object = {}) => ({
-  v: 1, lines, discount: 0, delivery_fee: 5000,
+  v: 1, lines, discount: 0, credit: 0, delivery_fee: 5000,
   order: {
     customer_name: null, phone: null, secondary_phone: null, governorate_code: null, address_details: null, notes: null, internal_notes: null,
     source: "whatsapp", payment_status: "cod", delivery_slot: null, is_gift: false, prime_district: null, scheduled_date: null, is_test: false, ...order,

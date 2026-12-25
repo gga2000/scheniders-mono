@@ -38,4 +38,9 @@ describe("basketTotals", () => {
     expect(both.total).toBe(80_000 - both.offer - both.discount + 5000);
     expect(both.discount).toBeGreaterThan(0);
   });
+
+  it("takes the shop's sorry credit off last, and never the delivery", () => {
+    expect(basketTotals(shop(), ITEMS, TEN, null, 5000)).toMatchObject({ discount: 8000, credit: 5000, total: 72_000 });
+    expect(basketTotals(shop(), ITEMS, TEN, null, 90_000)).toMatchObject({ credit: 72_000, total: 5000 });
+  });
 });

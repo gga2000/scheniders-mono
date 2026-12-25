@@ -33,8 +33,8 @@ import BasketLinkPage, { generateMetadata } from "./page";
 
 const params = Promise.resolve({ tenant: "shop", code: CODE });
 /** The page of a basket: its row, and the shop's shelves today. */
-async function page(over: Row = {}, products: Row[] = [product(A), product(B, { display_name: "خير فيوجن", price: 36_750 })], query: Record<string, string> = {}) {
-  db.client = createFakeSupabase({ basket_links: [linkRow(over)], products, product_variants: [] }).client;
+async function page(over: Row = {}, products: Row[] = [product(A), product(B, { display_name: "خير فيوجن", price: 36_750 })], query: Record<string, string> = {}, credit = 0) {
+  db.client = createFakeSupabase({ basket_links: [linkRow(over)], products, product_variants: [] }, { rpc: { customer_credit_left: () => ({ data: credit, error: null }) } }).client;
   const html = renderToStaticMarkup(await BasketLinkPage({ params, searchParams: Promise.resolve(query) }));
   return { html, text: html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ") };
 }
@@ -62,6 +62,12 @@ describe("the basket page", () => {
     const sent = basket([line(A, { quantity: 3 }), line(B), line(B, { price: 0, follows_price: false, tracks_stock: false })]);
     const { text } = await page({ basket: { ...sent, discount: 2000, delivery_fee: 0 } }, [product(A, { stock_quantity: 2 }), product(B, { display_name: "خير فيوجن", stock_quantity: 0 })]);
     expect(text).toContain("انفوي بلو ×2 بقى منها 2 بس 62,000 خير فيوجن خلصت، شلناها من السلة خير فيوجن مجاني الخصم − 2,000 التوصيل مجاني تدفع عند الباب 60,000 د.ع");
+  });
+
+  it("names the customer's credit apart from the discount, as much of it as waits now", async () => {
+    const sent = { ...basket([line(A)], { phone: "07712345678" }), discount: 1000, credit: 5000 };
+    expect((await page({ basket: sent }, undefined, undefined, 3000)).text).toContain("الخصم − 1,000 رصيدك من المتجر − 3,000 التوصيل 5,000 تدفع عند الباب 32,000 د.ع");
+    expect((await page({ basket: sent })).text).not.toContain("رصيدك");
   });
 
   it("asks nobody for money twice", async () => {

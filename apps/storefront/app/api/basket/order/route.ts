@@ -33,8 +33,8 @@ export async function POST(req: Request): Promise<NextResponse> {
 
   switch (answer.kind) {
     case "placed": {
-      const { id, number, total, deliveryFee } = answer.order;
-      const res = NextResponse.json({ success: true, orderId: id, orderNumber: number, total, deliveryFee });
+      const { id, number, ...money } = answer.order;
+      const res = NextResponse.json({ success: true, orderId: id, orderNumber: number, ...money });
       rememberOrdered(res, body.data.governorate_code);
       // The link can be passed on: a name or a number the team typed stays
       // hidden on the order's page too.

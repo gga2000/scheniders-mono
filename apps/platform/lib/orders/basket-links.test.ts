@@ -22,7 +22,7 @@ const form = {
 };
 
 /** The shop's tables; `answers` overrides a table, or one write of it. */
-function shop(answers: Record<string, (call: FakeCall) => FakeResult> = {}) {
+function shop(answers: Record<string, (call: FakeCall) => FakeResult> = {}, functions: Record<string, unknown> = {}) {
     const usual: Record<string, (call: FakeCall) => FakeResult> = {
         products: () => ({ data: [product] }),
         product_variants: () => ({ data: [] }),
@@ -30,10 +30,10 @@ function shop(answers: Record<string, (call: FakeCall) => FakeResult> = {}) {
         tenants: () => ({ data: { locale: "ar" } }),
         basket_links: (call) => ({ data: { id: ID, code: (call.payload as { code?: string }).code ?? "kept234567", expires_at: "2026-12-28T09:00:00Z" } }),
     };
-    const fake = fakeServiceClient((call) => (answers[`${call.table}.${call.op}`] ?? answers[call.table] ?? usual[call.table])(call));
+    const fake = fakeServiceClient((call) => (answers[`${call.table}.${call.op}`] ?? answers[call.table] ?? usual[call.table])(call), { rpc: (name) => ({ data: functions[name] }) });
     return { ...fake, db: fake.client as unknown as SupabaseClient<Database>, writes: () => fake.calls.filter((call) => call.op !== "select") };
 }
-const send = (db: SupabaseClient<Database>) => sendBasketLink(db, { ...asked, userId: "user-1", form });
+const send = (db: SupabaseClient<Database>, credit = 0) => sendBasketLink(db, { ...asked, userId: "user-1", form, credit });
 const filters = (call: FakeCall) => call.filters.map(({ method, args }) => [method, ...args]);
 
 const fetched = vi.fn(async (_url: string) => new Response("ok"));
@@ -55,6 +55,12 @@ describe("sending a basket", () => {
         expect(result).toMatchObject({ ok: true, basket: { url, title: "سلتك جاهزة: 59,500 د.ع", line: "انفوي بلو، التوصيل مجاني", phone: "07701234567", message: expect.stringMatching(new RegExp(`${url}$`)) } });
         // WhatsApp reads both the moment the chat opens.
         expect(fetched.mock.calls.map(([asked]) => asked)).toEqual([url, expect.stringContaining(`https://shop.example/share-picture/basket/${payload.code}/`)]);
+    });
+
+    it("costs what the window says, the customer's credit off it", async () => {
+        const { db, writes } = shop();
+        expect(await send(db, 5_000)).toMatchObject({ ok: true, basket: { title: "سلتك جاهزة: 54,500 د.ع" } });
+        expect(writes()[0]).toMatchObject({ payload: { total: 54_500, basket: { credit: 5_000 } } });
     });
 
     it("keeps the link when the same form is sent again", async () => {
@@ -92,7 +98,7 @@ describe("sending a basket", () => {
 
 describe("reminding of a basket", () => {
     const basket = {
-        v: 1, discount: 0, delivery_fee: 0,
+        v: 1, discount: 0, credit: 0, delivery_fee: 0,
         lines: [{ product_id: ENVOY, variant_id: null, name: "انفوي", variant_name: null, price: 25_000, quantity: 1, follows_price: true, tracks_stock: true, open_box: false, note: null, unit: null, unit_step: null, image_url: null, tag_color: null }],
         order: { customer_name: null, phone: "07701234567", secondary_phone: null, governorate_code: null, address_details: null, notes: null, internal_notes: null, source: "whatsapp", payment_status: "cod", delivery_slot: null, is_gift: false, prime_district: null, scheduled_date: null, is_test: false },
     };
@@ -102,6 +108,12 @@ describe("reminding of a basket", () => {
         const { db, writes } = shop({ basket_links: () => kept() });
         expect(await renewBasketLink(db, asked)).toMatchObject({ ok: true, basket: { url: "https://shop.example/b/kept234567", title: "سلتك جاهزة: 29,750 د.ع", message: expect.stringContaining("بانتظارك") } });
         expect(writes()[0]).toMatchObject({ op: "update", payload: { total: 29_750, expires_at: "2026-12-28T09:00:00.000Z" } });
+    });
+
+    it("takes off no more credit than waits on the number now", async () => {
+        const { db, rpcCalls } = shop({ basket_links: () => ({ data: { ...kept().data, basket: { ...basket, credit: 5_000 } } }) }, { customer_credit_left: 2_000 });
+        expect(await renewBasketLink(db, asked)).toMatchObject({ ok: true, basket: { title: "سلتك جاهزة: 27,750 د.ع" } });
+        expect(rpcCalls).toEqual([{ name: "customer_credit_left", args: { _tenant_id: TENANT, _phone: "07701234567" } }]);
     });
 
     it("does not send a basket that sold out, or one already ordered", async () => {

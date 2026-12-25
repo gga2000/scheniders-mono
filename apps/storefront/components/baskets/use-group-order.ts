@@ -17,6 +17,7 @@ import { useOwnRecipient, type OwnDetails, type OwnRecipient } from "@scheniders
 import { handOffPurchase } from "@scheniders/sections/helpers/pixels";
 import { useStoreBase } from "@scheniders/sections/helpers/store-context";
 import { goToThankYou, type OrderReceipt } from "@scheniders/sections/helpers/thank-you";
+import { useSorryCredit, type SorryCredit } from "@scheniders/sections/helpers/use-sorry-credit";
 import type { GroupItem } from "@/lib/group-basket";
 import type { GroupBill } from "./group-bill";
 import { gw } from "./group-strings";
@@ -27,6 +28,8 @@ export const GROUP_ORDER_URL = "/api/group-basket/order";
 export interface GroupOrder {
   own: OwnRecipient;
   bill: GroupBill;
+  /** The payer's, when they came by the link the shop sent with it. */
+  sorryCredit: SorryCredit;
   press: () => Promise<void>;
   answer: OrderPress | null;
   /** The page is bringing what changed. */
@@ -54,12 +57,14 @@ export function useGroupOrder({ tenant, code, mark, items, governorate, locale }
   const coupon = useCart((s) => s.coupon);
   const setCoupon = useCart((s) => s.setCoupon);
   const own = useOwnRecipient(governorate, locale);
-  const totals = basketTotals(tenant, items, coupon, own.governorate);
-  const { agreed, setAgreed } = useAgreedTotal([mark, own.governorate, totals.code].join());
+  const sorryCredit = useSorryCredit(tenant.id, own.card ? own.card.phone : own.recipient.form.phone);
+  const totals = basketTotals(tenant, items, coupon, own.governorate, sorryCredit.applies);
+  const { credit } = totals;
+  const { agreed, setAgreed } = useAgreedTotal([mark, own.governorate, totals.code, credit].join());
   const off = totals.offer + totals.discount;
   const bill: GroupBill = agreed
-    ? { off, delivery: { known: true, fee_iqd: agreed.deliveryFee }, total: agreed.total }
-    : { off, delivery: totals.delivery, total: totals.total };
+    ? { off, credit, delivery: { known: true, fee_iqd: agreed.deliveryFee }, total: agreed.total }
+    : { off, credit, delivery: totals.delivery, total: totals.total };
   const key = useRef<OrderKey | null>(null);
   const sent = useRef<OwnDetails | null>(null);
 
@@ -85,7 +90,7 @@ export function useGroupOrder({ tenant, code, mark, items, governorate, locale }
       writeCustomerMemory(tenant.id, sent.current);
       const receipt: OrderReceipt = {
         items: items.map(({ name, variant_name, quantity, price }) => ({ name, variant: variant_name, qty: quantity, price })),
-        subtotal: totals.subtotal - off,
+        subtotal: totals.subtotal - off - credit,
         delivery_fee: bill.delivery.known ? bill.delivery.fee_iqd : 0,
         total: bill.total,
       };
@@ -110,5 +115,5 @@ export function useGroupOrder({ tenant, code, mark, items, governorate, locale }
       return undefined;
     },
   });
-  return { own, bill, press, answer, refreshing, trouble };
+  return { own, bill, sorryCredit, press, answer, refreshing, trouble };
 }

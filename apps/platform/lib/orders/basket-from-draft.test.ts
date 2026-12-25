@@ -24,7 +24,7 @@ function draft(over: Partial<CreateOrderDraft> = {}, form: Partial<CreateOrderDr
         discount: 0, deliveryFee: 5_000, includeDeliveryFee: false, pickedCreatedAt: null, ...over,
     };
 }
-const made = (d: CreateOrderDraft, products = [product()], variants: BasketVariant[] = []) => basketFromDraft(d, products, variants, NOW);
+const made = (d: CreateOrderDraft, products = [product()], variants: BasketVariant[] = [], credit = 0) => basketFromDraft(d, credit, products, variants, NOW);
 
 describe("the New order form as a basket", () => {
     it("follows the shop's price, and keeps one the team typed", () => {
@@ -36,6 +36,11 @@ describe("the New order form as a basket", () => {
     it("charges the delivery only when the team put it on the order", () => {
         expect(made(draft())?.delivery_fee).toBe(0);
         expect(made(draft({ includeDeliveryFee: true }))?.delivery_fee).toBe(5_000);
+    });
+
+    it("takes the credit the window took, which waits on a number", () => {
+        expect(made(draft(), undefined, undefined, 5_000)?.credit).toBe(5_000);
+        expect(made(draft({}, { phone: "" }), undefined, undefined, 5_000)?.credit).toBe(0);
     });
 
     it("does not say later that a line ran out when it was sent short on purpose", () => {

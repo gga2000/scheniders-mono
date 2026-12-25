@@ -12,6 +12,7 @@ import {
     checkBasket,
     makeBasketCode,
     type Basket,
+    type CheckedBasket,
 } from "@scheniders/shared/basket-link";
 import type { LocaleCode } from "@scheniders/shared";
 import type { Database, Json } from "@scheniders/supabase";
@@ -58,6 +59,13 @@ async function loadProducts(db: Db, tenantId: string, ids: readonly string[]) {
     return { products: products.data satisfies BasketSourceProduct[], variants: variants.data };
 }
 
+/** The sorry credit on a number now: another order may have used it since the basket was sent. */
+async function creditWaiting(db: Db, tenantId: string, phone: string): Promise<number> {
+    const { data, error } = await db.rpc("customer_credit_left", { _tenant_id: tenantId, _phone: phone });
+    if (error) throw new Error(`Basket: credit read failed: ${error.message}`);
+    return data;
+}
+
 /** The order already made with this form's key, before or after it became a basket. */
 async function orderMadeFrom(db: Db, tenantId: string, id: string) {
     const { data, error } = await db
@@ -98,8 +106,7 @@ async function warm(basket: SentBasket): Promise<void> {
 }
 
 /** The link as the team's card shows it: what its customer reads in the chat. */
-function sentBasket(kind: "ready" | "waiting", store: Store, row: { id: string; code: string; expires_at: string }, basket: Basket, catalogue: Awaited<ReturnType<typeof loadProducts>>): SentBasket {
-    const checked = checkBasket(basket, catalogue.products, catalogue.variants);
+function sentBasket(kind: "ready" | "waiting", store: Store, row: { id: string; code: string; expires_at: string }, basket: Basket, checked: CheckedBasket): SentBasket {
     const url = `${store.address}${basketLinkPath(row.code)}`;
     return {
         id: row.id,
@@ -118,7 +125,7 @@ function sentBasket(kind: "ready" | "waiting", store: Store, row: { id: string; 
  * same form keeps its link whatever was changed in it, and every send gives
  * the link three more days.
  */
-export async function sendBasketLink(db: Db, { tenantId, id, host, now, userId, form }: Asked & { userId: string; form: unknown }): Promise<BasketLinkResult> {
+export async function sendBasketLink(db: Db, { tenantId, id, host, now, userId, form, credit }: Asked & { userId: string; form: unknown; credit: number }): Promise<BasketLinkResult> {
     const draft = parseCreateOrderDraft(form);
     if (!draft) return { ok: false, reason: "invalid" };
     const [catalogue, order, store] = await Promise.all([
@@ -127,13 +134,14 @@ export async function sendBasketLink(db: Db, { tenantId, id, host, now, userId, 
         loadStore(db, tenantId, host),
     ]);
     if (order) return { ok: false, reason: "ordered", order };
-    const basket = basketFromDraft(draft, catalogue.products, catalogue.variants, now);
+    const basket = basketFromDraft(draft, credit, catalogue.products, catalogue.variants, now);
     if (!basket) return { ok: false, reason: "invalid" };
 
+    const checked = checkBasket(basket, catalogue.products, catalogue.variants);
     const saved = {
         customer_name: basket.order.customer_name,
         phone: basket.order.phone,
-        total: checkBasket(basket, catalogue.products, catalogue.variants).total,
+        total: checked.total,
         basket: basket as Json,
         draft: draft satisfies object as Json,
         sent_at: new Date(now).toISOString(),
@@ -160,7 +168,7 @@ export async function sendBasketLink(db: Db, { tenantId, id, host, now, userId, 
     if (kept.error) throw new Error(`Basket: change failed: ${kept.error.message}`);
     if (!kept.data) return { ok: false, reason: "ordered", order: await orderMadeFrom(db, tenantId, id) };
 
-    const sent = sentBasket("ready", store, kept.data, basket, catalogue);
+    const sent = sentBasket("ready", store, kept.data, basket, checked);
     await warm(sent);
     return { ok: true, basket: sent };
 }
@@ -176,13 +184,17 @@ export async function renewBasketLink(db: Db, { tenantId, id, host, now }: Asked
     if (row.data.ordered_at) return { ok: false, reason: "ordered", order: await orderMadeFrom(db, tenantId, id) };
 
     const basket = basketSchema.parse(row.data.basket);
-    const catalogue = await loadProducts(db, tenantId, basket.lines.map((line) => line.product_id));
-    const { lines, total } = checkBasket(basket, catalogue.products, catalogue.variants);
-    if (lines.every((line) => line.quantity === 0)) return { ok: false, reason: "gone" };
+    const { phone } = basket.order;
+    const [catalogue, waiting] = await Promise.all([
+        loadProducts(db, tenantId, basket.lines.map((line) => line.product_id)),
+        phone && basket.credit > 0 ? creditWaiting(db, tenantId, phone) : 0,
+    ]);
+    const checked = checkBasket(basket, catalogue.products, catalogue.variants, waiting);
+    if (checked.lines.every((line) => line.quantity === 0)) return { ok: false, reason: "gone" };
 
     const kept = await db
         .from("basket_links")
-        .update({ total, sent_at: new Date(now).toISOString(), expires_at: linkEnds(now) })
+        .update({ total: checked.total, sent_at: new Date(now).toISOString(), expires_at: linkEnds(now) })
         .eq("id", id)
         .eq("tenant_id", tenantId)
         .is("ordered_at", null)
@@ -191,7 +203,7 @@ export async function renewBasketLink(db: Db, { tenantId, id, host, now }: Asked
     if (kept.error) throw new Error(`Basket: renew failed: ${kept.error.message}`);
     if (!kept.data) return { ok: false, reason: "ordered", order: await orderMadeFrom(db, tenantId, id) };
 
-    const sent = sentBasket("waiting", store, kept.data, basket, catalogue);
+    const sent = sentBasket("waiting", store, kept.data, basket, checked);
     await warm(sent);
     return { ok: true, basket: sent };
 }

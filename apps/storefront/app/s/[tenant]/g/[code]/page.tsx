@@ -98,7 +98,8 @@ export default async function GroupBasketPage({ params }: Props) {
         return <BasketNote icon="shopping_basket" title={went} body={say("orderedBody")} locale={locale} whatsappHref={whatsappLink(whatsapp, `${say("sayAbout")}\n${url}`)} />;
       }
       const mine = grants.some((grant) => grant.orderId === basket.orderId);
-      const bill: GroupBill = { off: order.discount, delivery: { known: true, fee_iqd: order.deliveryFee }, total: order.total };
+      // What came off the order, the payer's credit in it.
+      const bill: GroupBill = { off: order.discount, credit: 0, delivery: { known: true, fee_iqd: order.deliveryFee }, total: order.total };
       return (
         <div className={BASKET_PAGE}>
           <div className={BASKET_BODY}>

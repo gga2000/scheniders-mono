@@ -40,6 +40,7 @@ const basket = (lines: BasketLine[], more: Partial<Basket> = {}): Basket => ({
   v: 1,
   lines,
   discount: 0,
+  credit: 0,
   delivery_fee: 0,
   order: {
     customer_name: null,
@@ -138,6 +139,14 @@ describe("a basket opened again", () => {
     expect(checkBasket(basket([line()], { discount: 99_000, delivery_fee: 5_000 }), [product()], [])).toMatchObject({ discount: 30_000, total: 5_000 });
   });
 
+  it("takes the customer's credit off last: no more than waits on the number now, and never the delivery", () => {
+    const sent = basket([line()], { discount: 5_000, credit: 10_000, delivery_fee: 5_000 });
+    expect(checkBasket(sent, [product()], [])).toMatchObject({ discount: 5_000, credit: 10_000, total: 20_000 });
+    expect(checkBasket(sent, [product()], [], 3_000)).toMatchObject({ credit: 3_000, total: 27_000 });
+    expect(checkBasket(sent, [product()], [], 50_000).credit).toBe(10_000);
+    expect(checkBasket({ ...sent, discount: 28_000 }, [product()], [])).toMatchObject({ credit: 2_000, total: 5_000 });
+  });
+
   it("makes the order's lines, the shop's own names on them", () => {
     const lines = [line({ note: "الأسود مو الأزرق", open_box: true, tag_color: "#22c55e" }), line({ product_id: ID(2), unit: "kg", unit_step: 0.25, quantity: 6 })];
     const checked = checkBasket(basket(lines), [product({ open_box_quantity: 1 }), product({ id: ID(2), image_url: null })], []);
@@ -188,9 +197,10 @@ describe("what the chat writes under the picture", () => {
       mark([product({ stock_quantity: 0 }), products[1]]),
       mark([product({ image_url: "https://cdn/new.webp" }), products[1]]),
       mark(products, { discount: 1_000 }),
+      mark(products, { credit: 1_000 }),
       mark(products, { delivery_fee: 5_000 }),
     ];
-    expect(new Set([sent, ...changed]).size).toBe(6);
+    expect(new Set([sent, ...changed]).size).toBe(7);
   });
 });
 

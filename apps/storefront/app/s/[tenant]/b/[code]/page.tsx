@@ -5,12 +5,13 @@ import { BASKET_LINK_DAYS, basketLinkPath, basketMark, basketPicturePath, basket
 import { withRoadNow } from "@scheniders/shared/road-notice";
 import { lineQuantityText, qtyLabel } from "@scheniders/shared/sell-unit";
 import { governorateDeliveryHours, type PromiseSettings } from "@scheniders/shared/service-promises";
+import { cs } from "@scheniders/sections/cart_checkout.strings";
 import { resolveTenantWhatsapp, whatsappLink } from "@scheniders/sections/helpers/whatsapp";
 import { BasketForm } from "@/components/baskets/basket-form";
 import { BasketOpened } from "@/components/baskets/basket-opened";
 import { BasketNote } from "@/components/baskets/note";
 import { BasketPhotos } from "@/components/baskets/photos";
-import { Amount, BasketReceipt, ReceiptLine, TotalLine } from "@/components/baskets/receipt";
+import { Amount, BasketReceipt, OffLine, ReceiptLine, TotalLine } from "@/components/baskets/receipt";
 import { S } from "@/components/baskets/strings";
 import { StoreFrame } from "@/components/store-frame";
 import { agreedDay, basketPhotos, basketProducts, basketRecipient, readBasketLink, type BasketLink } from "@/lib/basket-link";
@@ -139,7 +140,7 @@ export default async function BasketLinkPage({ params, searchParams }: Props) {
         promises={promises}
         receipt={{
           items: checked.lines.filter((l) => l.quantity > 0).map((l) => ({ name: l.title, variant: l.line.variant_name, qty: l.quantity, price: l.price })),
-          subtotal: checked.goods - checked.discount,
+          subtotal: checked.goods - checked.discount - checked.credit,
           delivery_fee: checked.delivery,
           total: checked.total,
         }}
@@ -152,11 +153,8 @@ export default async function BasketLinkPage({ params, searchParams }: Props) {
           {checked.lines.map((line, i) => (
             <BasketLine key={i} line={line} locale={locale} />
           ))}
-          {checked.discount > 0 ? (
-            <ReceiptLine locale={locale} value={<bdi>−<Amount of={checked.discount} locale={locale} /></bdi>}>
-              <p>{say("discount")}</p>
-            </ReceiptLine>
-          ) : null}
+          <OffLine name={say("discount")} of={checked.discount} locale={locale} />
+          <OffLine name={cs("credit", locale)} of={checked.credit} locale={locale} />
           <ReceiptLine locale={locale} value={<Amount of={checked.delivery} locale={locale} />}>
             <p>{say("delivery")}</p>
           </ReceiptLine>

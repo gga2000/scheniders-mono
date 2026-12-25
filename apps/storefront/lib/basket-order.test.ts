@@ -11,6 +11,7 @@ vi.mock("./checkout-bot-check", () => ({ checkoutIsBot: async () => M.bot }));
 vi.mock("./draft-view", () => ({ isDraftViewRequest: async () => M.draftView }));
 vi.mock("./order-confirmation-queue", () => ({ queueTeamAlert: M.queueTeamAlert }));
 vi.mock("./price-tests", () => ({ currentVisitorKey: async () => "this-visit" }));
+vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => undefined }) }));
 
 import { readBasketLink } from "./basket-link";
 import { basketOrderRequestSchema, placeBasketOrder, type BasketOrderRequest } from "./basket-order";
@@ -148,6 +149,45 @@ describe("placeBasketOrder", () => {
     expect(await press({ code: "zzzzzzzzzz" })).toEqual({ kind: "stale", why: "ended" });
     expect(await press({ tenant_id: "22222222-2222-4222-8222-222222222222" })).toEqual({ kind: "stale", why: "ended" });
     expect(placed()).toEqual([]);
+  });
+});
+
+describe("the customer's sorry credit", () => {
+  const waits = (left: number, order: FakeSupabaseOptions["rpc"] = {}) => ({ customer_credit_left: () => ({ data: left, error: null }), create_storefront_order_with_credit: () => NEW_ORDER, ...order });
+  const withCredit = () => shop.rpcCalls.filter((c) => c.fn === "create_storefront_order_with_credit").map((c) => c.args._order_data as Row);
+  const known = { ...basket([line(A)], ZAINAB), discount: 1000, credit: 5000 };
+
+  it("comes off as the team sent it, no more than waits now", async () => {
+    open({ basket: known }, { rpc: waits(8000) });
+    expect(await press()).toMatchObject({ kind: "placed", order: { total: 30_000, deliveryFee: 5000, credit: 5000 } });
+    expect(withCredit()).toEqual([expect.objectContaining({ price: 25_000, discount_amount: 6000, credit_iqd: 5000 })]);
+    open({ basket: known }, { rpc: waits(2000) });
+    expect(await press()).toMatchObject({ order: { total: 33_000, credit: 2000 } });
+    // Used up since: an order like any other.
+    open({ basket: known }, { rpc: waits(0) });
+    await press();
+    expect(placed()).toEqual([expect.objectContaining({ price: 30_000, discount_amount: 1000 })]);
+    expect(placed()[0]).not.toHaveProperty("credit_iqd");
+  });
+
+  it("stays on the number when the team left it for another time", async () => {
+    open({ basket: { ...known, credit: 0 } }, { rpc: waits(5000) });
+    expect(await press()).toMatchObject({ order: { total: 35_000 } });
+    expect(withCredit()).toEqual([]);
+  });
+
+  it("comes off a number only the customer knew, as in the checkout", async () => {
+    open({ basket: basket([line(A)]) }, { rpc: waits(5000) });
+    expect(await press(ZAINAB)).toMatchObject({ kind: "placed", order: { total: 31_000, credit: 5000 } });
+    expect(withCredit()).toEqual([expect.objectContaining({ phone: ZAINAB.phone, price: 26_000, credit_iqd: 5000 })]);
+  });
+
+  it("places nothing when another order takes it first, and shows what the basket costs now", async () => {
+    const taken = { create_storefront_order_with_credit: () => ({ data: null, error: { message: "CREDIT_CHANGED", hint: "CREDIT_CHANGED" } }) };
+    open({ basket: known }, { rpc: waits(5000, taken) });
+    expect(await press()).toEqual({ kind: "stale", why: "changed" });
+    open({ basket: basket([line(A)]) }, { rpc: waits(5000, taken) });
+    expect(await press(ZAINAB)).toEqual({ kind: "refused", error: expect.stringContaining("رصيدك تغيّر") });
   });
 });
 

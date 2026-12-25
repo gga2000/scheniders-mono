@@ -73,6 +73,8 @@ const SCRIM_FOREGROUNDS: Record<
   "helpers/clip-mark.tsx": { rule: "white-literal", count: 1, scrim: "rgb(20 16 14 / 0.62)" },
   // The story's words and its progress bars, over a fixed black gradient.
   "hero_stories.client.tsx": { rule: "white-literal", count: 2, scrim: "rgb(0 0 0 / 0.55)" },
+  // The first letter of each name in a shared basket, on that person's own dark colour.
+  "group-basket/faces.tsx": { rule: "text-white", count: 1, scrim: "#b0552b" },
 };
 
 function sourceFiles(dir: string): string[] {

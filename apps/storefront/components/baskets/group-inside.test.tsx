@@ -2,6 +2,7 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { CREDIT_COOKIE, creditCookieValue } from "@scheniders/shared";
 import type { SectionTenant } from "@scheniders/sections";
 import { useGroupStore } from "@scheniders/sections/group-basket/store";
 import { useCart } from "@scheniders/sections/helpers/cart-store";
@@ -28,6 +29,7 @@ const ITEMS = [
 const ALI = { customer_name: "علي حسن", phone: "07701234567", governorate_code: "BG", address_details: "بغداد، زيونة شارع الربيعي" };
 
 const orders = vi.fn<(body: Record<string, unknown>) => Response>();
+let credit: { left: number; samePhone: boolean };
 let host: HTMLDivElement;
 let root: Root;
 
@@ -47,7 +49,7 @@ const said = () => [...document.querySelectorAll("[role=alert]")].map((line) => 
 async function order() {
   const button = document.querySelector<HTMLButtonElement>("button[type=submit]")!;
   await act(async () => button.click());
-  await vi.waitFor(() => act(async () => expect(!button.disabled || vi.mocked(goToThankYou).mock.calls.length > 0).toBe(true)));
+  await vi.waitFor(() => act(async () => expect(button.getAttribute("aria-disabled") !== "true" || vi.mocked(goToThankYou).mock.calls.length > 0).toBe(true)));
 }
 
 beforeAll(() => {
@@ -63,7 +65,11 @@ beforeEach(() => {
   useCart.setState({ items: [], coupon: null, couponCode: null });
   useGroupStore.setState({ record: { tenantId: T, group: { code: CODE, owner: "علي", names: ["علي", "نور"], pieces: 3, version: 7 }, sent: [], at: 0, aside: [] }, over: null });
   orders.mockImplementation(() => Response.json({ success: true, orderId: "o1", orderNumber: "4261", total: 85_000, deliveryFee: 5000 }));
-  vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => (init?.method === "POST" && url === "/api/group-basket/order" ? orders(JSON.parse(String(init.body))) : Response.json({ places: [] }))));
+  credit = { left: 0, samePhone: false };
+  vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
+    if (init?.method === "POST" && url === "/api/group-basket/order") return orders(JSON.parse(String(init.body)));
+    return Response.json(url === "/api/credit" ? credit : { places: [] });
+  }));
   host = document.createElement("div");
   document.body.append(host);
   root = createRoot(host);
@@ -216,6 +222,24 @@ describe("ordering for everybody", () => {
     await order();
     expect(orders.mock.calls[1][0]).toMatchObject({ shown_total: 88_000 });
     expect(goToThankYou).toHaveBeenCalledOnce();
+  });
+
+  it("takes the credit off that the shop left on their number, for a phone that came by its link", async () => {
+    writeCustomerMemory(T, ALI);
+    document.cookie = `${CREDIT_COOKIE}=${creditCookieValue(T, "0123456789abcdef0123")}`;
+    credit = { left: 5000, samePhone: true };
+    vi.useFakeTimers();
+    await open();
+    await tap("اطلبها كلها سوا");
+    // It asks once the number has stood still for a moment.
+    await act(async () => vi.advanceTimersByTimeAsync(300));
+    vi.useRealTimers();
+    document.cookie = `${CREDIT_COOKIE}=; max-age=0`;
+    const sheet = document.querySelector("dialog")!.textContent;
+    expect(sheet).toContain("انخصم من هذا الطلب");
+    expect(sheet).toContain("رصيدك من المتجر−5,000");
+    await order();
+    expect(orders.mock.calls[0][0]).toMatchObject({ shown_total: 80_000 });
   });
 
   it("sends them to the shop's chat with the basket and the address when the store cannot take it", async () => {

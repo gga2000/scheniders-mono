@@ -3,8 +3,9 @@ import { act } from "react";
 import { hydrateRoot, type Root } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { cartKeyFor, useCart } from "./cart-store";
+import { useCart } from "./cart-store";
 import { earlyFormScript } from "./early-form";
+import { cartKeyFor } from "./phone-storage";
 import { useEarlyTap } from "./use-early-tap";
 
 const LINE = { variant_id: null, variant_name: null, price: 1000, quantity: 1, image_url: null };

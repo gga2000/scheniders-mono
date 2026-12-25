@@ -82,7 +82,7 @@ export function useBasketChat(viewOrder: (id: string) => void) {
 
     return {
         pending: isPending,
-        send: (id: string, draft: CreateOrderDraft) => ask({ action: "send", id, draft }, draft.form.phone.trim() !== ""),
+        send: (id: string, draft: CreateOrderDraft, credit: number) => ask({ action: "send", id, draft, credit }, draft.form.phone.trim() !== ""),
         renew: (row: { id: string; phone: string | null }) => ask({ action: "renew", id: row.id }, row.phone !== null),
     };
 }

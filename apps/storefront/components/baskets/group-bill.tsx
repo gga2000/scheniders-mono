@@ -4,13 +4,15 @@ import { cs, deliveryRangeText } from "@scheniders/sections/cart_checkout.string
 import { readingTextClass } from "@scheniders/sections/helpers/reading";
 import { cn } from "@scheniders/sections/helpers/utils";
 import { gw } from "./group-strings";
-import { Amount, ReceiptLine, TotalLine } from "./receipt";
+import { Amount, OffLine, ReceiptLine, TotalLine } from "./receipt";
 import { S } from "./strings";
 
 /** What everybody's pieces come to as one order. */
 export interface GroupBill {
   /** The shop's offers and the shopper's code. */
   off: number;
+  /** The shop's sorry credit on the payer's number. */
+  credit: number;
   /** Unknown until it is known where it goes, in a shop whose fees differ. */
   delivery: DeliveryQuote;
   /** The delivery is in it once it is known. */
@@ -18,14 +20,11 @@ export interface GroupBill {
 }
 
 /** What is added to everybody's sums, and taken off them. */
-export function BillLines({ bill: { off, delivery }, locale }: { bill: GroupBill; locale: LocaleCode }) {
+export function BillLines({ bill: { off, credit, delivery }, locale }: { bill: GroupBill; locale: LocaleCode }) {
   return (
     <>
-      {off > 0 ? (
-        <ReceiptLine locale={locale} value={<bdi>−<Amount of={off} locale={locale} /></bdi>}>
-          <p>{resolveI18n(S.discount, locale)}</p>
-        </ReceiptLine>
-      ) : null}
+      <OffLine name={resolveI18n(S.discount, locale)} of={off} locale={locale} />
+      <OffLine name={cs("credit", locale)} of={credit} locale={locale} />
       <ReceiptLine locale={locale} value={delivery.known ? <Amount of={delivery.fee_iqd} locale={locale} /> : <bdi>{deliveryRangeText(delivery.range, locale)}</bdi>}>
         <p>{gw("delivery", locale)}</p>
         {delivery.known ? null : <p className={cn("text-[13px]", readingTextClass(locale))}>{cs("deliveryVaries", locale)}</p>}

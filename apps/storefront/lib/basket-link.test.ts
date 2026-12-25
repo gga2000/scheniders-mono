@@ -47,7 +47,7 @@ describe("readBasketLink", () => {
     expect((await readBasketLink(TENANT, store({}, { products: [product(A, { stock_quantity: 0 })] })))?.state).toBe("gone");
   });
   it("fails rather than calling a product it could not read sold out", async () => {
-    await expect(readBasketLink(TENANT, store({}, { failing: ["products"] }))).rejects.toThrow("products read failed");
+    await expect(readBasketLink(TENANT, store({}, { failing: ["products"] }))).rejects.toThrow("could not be checked");
   });
 });
 

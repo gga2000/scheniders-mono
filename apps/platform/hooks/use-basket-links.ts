@@ -69,7 +69,8 @@ export type BasketAnswer =
     /** `order`: the one already made, when the reason is "ordered" and it still exists. */
     | { ok: false; reason: BasketRefusal; order: { id: string; number: string } | null };
 
-type Ask = { action: "send"; id: string; draft: CreateOrderDraft } | { action: "renew"; id: string };
+/** `credit`: the sorry credit the window took off, or 0. */
+type Ask = { action: "send"; id: string; draft: CreateOrderDraft; credit: number } | { action: "renew"; id: string };
 
 async function ask(body: Ask): Promise<BasketAnswer> {
     // Safe to send again: the form made the basket's id, so a repeat finds the same basket and the same link.

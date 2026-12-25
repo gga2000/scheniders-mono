@@ -106,6 +106,8 @@ export const basketSchema = z.object({
   v: z.literal(1),
   lines: z.array(basketLineSchema).min(1).max(100),
   discount: iqd,
+  /** The most that comes off for the sorry credit on the team's number; 0 when they left it for another time. */
+  credit: iqd,
   delivery_fee: iqd,
   order: basketOrderSchema,
 });
@@ -150,6 +152,8 @@ export interface CheckedBasket {
   /** The goods before the discount. */
   goods: number;
   discount: number;
+  /** The customer's sorry credit, after the discount. */
+  credit: number;
   delivery: number;
   /** What the order comes to; 0 when nothing is left. */
   total: number;
@@ -157,8 +161,8 @@ export interface CheckedBasket {
   paid: boolean;
 }
 
-/** The basket at today's prices and stock. */
-export function checkBasket(basket: Basket, products: readonly BasketProduct[], variants: readonly BasketVariant[]): CheckedBasket {
+/** The basket at today's prices and stock. `waiting` is the credit on the team's number now: another order may have used it since. */
+export function checkBasket(basket: Basket, products: readonly BasketProduct[], variants: readonly BasketVariant[], waiting: number = basket.credit): CheckedBasket {
   const productById = new Map(products.map((p) => [p.id, p]));
   const variantById = new Map(variants.map((v) => [v.id, v]));
   // Two lines of one product (one with a note) share what is left of it.
@@ -184,14 +188,16 @@ export function checkBasket(basket: Basket, products: readonly BasketProduct[], 
 
   const goods = lines.reduce((sum, l) => sum + l.price * l.quantity, 0);
   const discount = Math.min(basket.discount, goods);
+  // Credit is counted in whole dinars.
+  const credit = Math.min(basket.credit, waiting, Math.floor(goods - discount));
   const delivery = lines.some((l) => l.quantity > 0) ? basket.delivery_fee : 0;
-  return { lines, goods, discount, delivery, total: Math.round(goods - discount + delivery), paid: isPrepaid(basket.order.payment_status) };
+  return { lines, goods, discount, credit, delivery, total: Math.round(goods - discount - credit + delivery), paid: isPrepaid(basket.order.payment_status) };
 }
 
 /** A short mark of what the customer is shown: another one as soon as a product, a price or what is left changes. */
-export function basketMark({ lines, discount, delivery, paid }: CheckedBasket): string {
+export function basketMark({ lines, discount, credit, delivery, paid }: CheckedBasket): string {
   const shown = lines.map((l) => [l.line.product_id, l.line.variant_id, l.title, l.image, l.price, l.quantity]);
-  return hashToBucket(JSON.stringify([shown, discount, delivery, paid]), 0x7fffffff).toString(36);
+  return hashToBucket(JSON.stringify([shown, discount, credit, delivery, paid]), 0x7fffffff).toString(36);
 }
 
 /** The order's lines, in the shape orders.items keeps. */

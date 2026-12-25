@@ -30,6 +30,7 @@ import { isDraftViewRequest } from "./draft-view";
 import { governorateCodeSchema } from "./governorate-code";
 import { queueTeamAlert } from "./order-confirmation-queue";
 import { DUPLICATE_ORDER_WINDOW_MINUTES, recordStoppedRepeat } from "./order-duplicate-guard";
+import { CREDIT_CHANGED_MESSAGE, CREDIT_UNREAD_MESSAGE, creditChanged, readCustomerCredit } from "./customer-credit";
 import { currentVisitorKey } from "./price-tests";
 import { consumeRateLimit } from "./rate-limit";
 import { BILLING_PAUSED_HINT, billingPausedMessage, orderPauseMessage, tenantOrderBlock, type TenantOrderGateRow } from "./tenant-order-gate";
@@ -53,7 +54,7 @@ export type BasketOrderRequest = z.infer<typeof basketOrderRequestSchema>;
 export type BasketOrderAnswer =
   | {
       kind: "placed";
-      order: { id: string; number: string; total: number; deliveryFee: number };
+      order: { id: string; number: string; total: number; deliveryFee: number; credit?: number };
       /** The name, the number and the address are all this browser's own, so it may see them on the order's page. */
       wroteItAll: boolean;
     }
@@ -132,16 +133,22 @@ export async function placeBasketOrder(body: BasketOrderRequest, requestHeaders:
     return { kind: "refused", error: "معلومات الطلب مو صحيحة. راجعها وجرّب مرة ثانية." };
   }
 
-  const [retryAfterSeconds, riskRead, draftView, visitorKey] = await Promise.all([
+  const [retryAfterSeconds, riskRead, draftView, visitorKey, waiting] = await Promise.all([
     checkoutRateLimited(requestHeaders, tenantId, phone),
     svc.rpc("cod_risk_signals", { _tenant_id: tenantId, _phone: phone, _address: address }),
     isDraftViewRequest(tenantId),
     currentVisitorKey(),
+    // The team saw what waits on a number they typed; on one the customer wrote it comes off by itself, as in the checkout.
+    team.phone ? { left: checked.credit } : readCustomerCredit(svc, tenantId, phone),
   ]);
   if (retryAfterSeconds !== null) return { kind: "refused", error: BUSY, retryAfterSeconds };
   // As in the checkout, a failed look at the risk is no signal and never a refused order.
   if (riskRead.error) console.error("[basket-order] cod_risk_signals failed:", riskRead.error);
   const risk = riskRead.error ? null : stampCodRisk(riskRead.data);
+  if (waiting === null) return { kind: "refused", error: CREDIT_UNREAD_MESSAGE };
+  const goods = checked.goods - checked.discount;
+  const credit = Math.min(waiting.left, Math.floor(goods));
+  const price = Math.round(goods - credit);
 
   const { order } = basket;
   const day = agreedDay(basket, Date.now());
@@ -149,7 +156,7 @@ export async function placeBasketOrder(body: BasketOrderRequest, requestHeaders:
   // The courier's district was picked for the team's own address, or for the
   // governorate when they had none.
   const sameDistrict = governorate === team.governorate && (written.address === undefined || team.address === null);
-  const { data, error } = await svc.rpc("create_storefront_order", {
+  const { data, error } = await svc.rpc(credit > 0 ? "create_storefront_order_with_credit" : "create_storefront_order", {
     _tenant_id: tenantId,
     _paid_product_ids: [...new Set(items.map((item) => item.product_id))],
     _duplicate_window_minutes: DUPLICATE_ORDER_WINDOW_MINUTES,
@@ -162,9 +169,10 @@ export async function placeBasketOrder(body: BasketOrderRequest, requestHeaders:
       city: governorateLabel(governorate, "ar"),
       address_details: address,
       items,
-      price: checked.total - checked.delivery,
+      price,
       delivery_fee: checked.delivery,
-      discount_amount: checked.discount,
+      discount_amount: checked.discount + credit,
+      ...(credit > 0 ? { credit_iqd: credit } : {}),
       status: "confirmed",
       payment_status: order.payment_status,
       source: order.source,
@@ -181,6 +189,8 @@ export async function placeBasketOrder(body: BasketOrderRequest, requestHeaders:
     },
   });
   if (error?.hint === BILLING_PAUSED_HINT) return { kind: "refused", error: billingPausedMessage(storeNumber), ...paused };
+  // Another order took it first: nothing was placed, and the basket costs more now.
+  if (creditChanged(error)) return team.phone ? { kind: "stale", why: "changed" } : { kind: "refused", error: CREDIT_CHANGED_MESSAGE };
   if (error) {
     if (isTransientDbError(error)) throw new Error(`create_storefront_order did not answer: ${error.message}`);
     console.error("[basket-order] create_storefront_order failed:", error);
@@ -201,7 +211,7 @@ export async function placeBasketOrder(body: BasketOrderRequest, requestHeaders:
   }
   return {
     kind: "placed",
-    order: { id: made.id, number: made.order_id, total: checked.total, deliveryFee: checked.delivery },
+    order: { id: made.id, number: made.order_id, total: price + checked.delivery, deliveryFee: checked.delivery, ...(credit > 0 ? { credit } : {}) },
     wroteItAll: wroteItAll(written),
   };
 }
