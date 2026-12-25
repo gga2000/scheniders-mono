@@ -52,6 +52,32 @@ describe("BroadcastModal recipients", () => {
     });
 });
 
+describe("BroadcastModal greeting", () => {
+    const chatText = (link: Element) => new URL(link.getAttribute("href") ?? "").searchParams.get("text");
+
+    it("greets by the first name, and without a name for a customer saved without one", () => {
+        render(
+            <BroadcastModal
+                isOpen
+                onClose={() => {}}
+                canCopyNumbers={false}
+                recipients={[
+                    { phone: "7701234567", name: "علي حسن", is_blacklisted: false },
+                    { phone: "7701234568", name: "بدون اسم", is_blacklisted: false },
+                ]}
+            />,
+        );
+        fireEvent.change(screen.getByRole("textbox"), { target: { value: "هلا {name}، وصلتنا بضاعة جديدة" } });
+        fireEvent.click(screen.getByRole("button", { name: "customers.broadcast.next" }));
+
+        const links = screen.getAllByRole("link");
+        expect(links.map(chatText)).toEqual(["هلا علي، وصلتنا بضاعة جديدة", "هلا، وصلتنا بضاعة جديدة"]);
+        // The stand-in is not shown as if it were a name: the number stands in its place.
+        expect(document.body.textContent).toContain("علي حسن");
+        expect(document.body.textContent).not.toContain("بدون اسم");
+    });
+});
+
 describe("BroadcastModal message field direction", () => {
     afterEach(() => { ui.language = "en"; });
     const one = [{ phone: "7701234567", name: "A", is_blacklisted: false }];

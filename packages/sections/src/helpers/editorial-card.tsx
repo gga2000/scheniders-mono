@@ -12,6 +12,7 @@
 
 import Image from "next/image";
 import type { LocaleCode } from "@scheniders/shared";
+import { ClipMark } from "./clip-mark";
 import type { Product } from "../types";
 import { formatPrice } from "./format";
 import { isOptimizableImageHost } from "./image";
@@ -81,6 +82,7 @@ export function EditorialCard({
               )}
             />
           ) : null}
+          {!soldOut && <ClipMark product={product} corner={readsRtl(locale) ? "top-left" : "top-right"} />}
           {(soldOut || low) && (
             <span
               data-stock-tag={soldOut ? "sold_out" : "low"}

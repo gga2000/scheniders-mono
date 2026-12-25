@@ -41,6 +41,8 @@ export const S = {
   door: { ar: "كارت الباب", en: "Door card" },
   doorNote: { ar: "افتحه من يوصل المندوب", en: "Open it when the driver arrives" },
   doorPay: { ar: "تدفع للمندوب", en: "Pay the driver" },
+  doorPaid: { ar: "طلبك مدفوع، ما تدفع شي", en: "Your order is paid, nothing to pay" },
+  doorBack: { ar: "المندوب يرجعلك", en: "The driver gives you back" },
   doorNothingMore: { ar: "ولا دينار فوكاها", en: "Not a dinar more" },
   doorInside: { ar: "شنو بالعلبة", en: "In the box" },
   doorAllowed: { ar: "المتجر موافق على", en: "The shop agrees to" },
@@ -59,7 +61,10 @@ export const S = {
   delivery: { ar: "التوصيل", en: "Delivery" },
   free: { ar: "مجاني", en: "Free" },
   discount: { ar: "الخصم", en: "Discount" },
+  oldPiece: { ar: "قيمة القطعة القديمة", en: "The old piece's value" },
+  adjustment: { ar: "تعديل من المتجر", en: "Changed by the shop" },
   total: { ar: "المجموع", en: "Total" },
+  totalPaid: { ar: "المجموع (مدفوع)", en: "Total (paid)" },
 
   // Requests
   requests: { ar: "رسائلك للمتجر", en: "Your messages to the shop" },

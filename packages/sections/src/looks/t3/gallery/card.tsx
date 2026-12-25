@@ -2,6 +2,7 @@
 // a catalogue of an exhibition prints them.
 
 import type { LookCardProps, LookGrid } from "../../types";
+import { CardClip } from "../../../helpers/clip-mark";
 import { cardName } from "../../../helpers/product-name";
 import { StoreLink } from "../../../helpers/store-context";
 import { CardBuy, LookPrice, LowStock, ProductPhoto, cardLine, productHref } from "../shared";
@@ -27,6 +28,7 @@ function GalleryCard({ product, locale, priority, lowStockThreshold }: LookCardP
             sizes="(min-width:1024px) 640px, 100vw"
             className="object-[50%_62%] transition-transform duration-1000 group-hover:scale-[1.04] motion-reduce:transition-none"
           />
+          <CardClip product={product} locale={locale} />
         </StoreLink>
         <div className="absolute inset-x-0 bottom-3 flex justify-center">
           <CardBuy product={product} locale={locale} onPhoto />

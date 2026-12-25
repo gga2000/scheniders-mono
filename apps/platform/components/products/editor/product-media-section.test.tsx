@@ -13,6 +13,7 @@ vi.mock("../product-image-upload", () => ({
         </button>
     ),
 }));
+vi.mock("./product-clip-field", () => ({ ProductClipField: () => <div data-testid="clip" /> }));
 vi.mock("../product-gallery-section", () => ({ ProductGallerySection: () => null }));
 vi.mock("@/lib/upload-product-image", () => ({ uploadProductImage: vi.fn() }));
 
@@ -56,5 +57,20 @@ describe("ProductMediaSection main photo swap", () => {
         fireEvent.click(screen.getByTestId("main"));
         expect(cancelSwap).toHaveBeenCalledTimes(1);
         expect(updateField).toHaveBeenCalledWith("image_url", "https://img.example/new.jpg");
+    });
+});
+
+describe("ProductMediaSection short clip", () => {
+    const shown = (over: Partial<ProductEditorFormData>) => {
+        render(<ProductMediaSection formData={{ ...form, ...over }} updateField={vi.fn()} productId="p1" bare />);
+        return screen.queryByTestId("clip") !== null;
+    };
+
+    it("asks for a clip only once there is a photo to play it in, and never on a supply", () => {
+        expect(shown({})).toBe(true);
+        cleanup();
+        expect(shown({ image_url: "" })).toBe(false);
+        cleanup();
+        expect(shown({ is_supply: true })).toBe(false);
     });
 });

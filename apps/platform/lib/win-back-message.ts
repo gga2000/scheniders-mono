@@ -1,3 +1,5 @@
+import { greetingName } from "./greeting-name";
+
 /**
  * The message a quiet customer gets on the win-back page («رجّع زباينك»). It
  * goes from the shop's own WhatsApp to a customer, so it is Arabic in both app
@@ -39,16 +41,6 @@ export function arabicMonths(months: number): string {
     if (months === 11) return "11\u00a0شهر";
     if (months === 1) return "شهر";
     return months === 2 ? "شهرين" : `${months}\u00a0أشهر`;
-}
-
-/** Name parts that mean nothing alone: «أبو علي», «عبد الله», «ام حسين». */
-const JOINED = /^(ابو|أبو|ام|أم|عبد|بنت|ابن)$/;
-
-/** The name to greet by, or "" when what was typed is not a name. */
-export function greetingName(fullName: string | null): string {
-    const parts = (fullName ?? "").trim().split(/\s+/);
-    const name = JOINED.test(parts[0]) && parts[1] ? `${parts[0]} ${parts[1]}` : parts[0];
-    return name.length > 1 && !/\d|@/.test(name) ? name : "";
 }
 
 export interface WinBackCustomer {

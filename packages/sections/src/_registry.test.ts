@@ -110,6 +110,9 @@ const EXPECTED_TYPES = [
   "fit_preview",
   "order_timeline",
   "ask_pill",
+  "ad_products",
+  "seen_lately",
+  "product_questions",
   "occasion_picker",
   "gift_flow",
   "age_picker",
@@ -125,9 +128,9 @@ const EXPECTED_TYPES = [
 ];
 
 describe("section registry", () => {
-  it("registers exactly 93 built-in sections, then the looks' own", () => {
-    expect(BUILTIN_SECTIONS).toHaveLength(93 + LOOK_TYPES.length);
-    expect(listSections()).toHaveLength(93 + LOOK_TYPES.length);
+  it("registers exactly 96 built-in sections, then the looks' own", () => {
+    expect(BUILTIN_SECTIONS).toHaveLength(96 + LOOK_TYPES.length);
+    expect(listSections()).toHaveLength(96 + LOOK_TYPES.length);
     expect(new Set(BUILTIN_SECTIONS.map((s) => s.type)).size).toBe(BUILTIN_SECTIONS.length);
   });
 
@@ -184,9 +187,9 @@ describe("section registry", () => {
     expect(home.map((s) => s.type)).toContain("hero_image");
   });
 
-  it("listSections({ category: 'products' }) returns the product_grid, the need tiles that filter it, the shoppable look, the menu, the box builder, the fit preview, the occasion picker, the gift flow, the age picker, the age grid, the kids buy panel, and the booking service, staff and time pickers", () => {
+  it("listSections({ category: 'products' }) returns the product_grid, the need tiles that filter it, the shoppable look, the menu, the box builder, the fit preview, the ads shelf, the products seen lately, the occasion picker, the gift flow, the age picker, the age grid, the kids buy panel, and the booking service, staff and time pickers", () => {
     const products = listSections({ category: "products" });
-    expect(ownOnly(products.map((s) => s.type))).toEqual(["product_grid", "need_tiles", "shop_the_look", "menu_list", "box_builder", "fit_preview", "occasion_picker", "gift_flow", "age_picker", "age_grid", "kids_buy", "service_picker", "staff_picker", "booking_slots"]);
+    expect(ownOnly(products.map((s) => s.type))).toEqual(["product_grid", "need_tiles", "shop_the_look", "menu_list", "box_builder", "fit_preview", "ad_products", "seen_lately", "occasion_picker", "gift_flow", "age_picker", "age_grid", "kids_buy", "service_picker", "staff_picker", "booking_slots"]);
   });
 
   it("listSections() filters compose (for_page AND category)", () => {

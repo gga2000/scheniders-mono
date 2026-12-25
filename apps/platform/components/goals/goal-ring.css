@@ -1,0 +1,3 @@
+/* The last order closes the ring: from where it stood to full, once. */
+@keyframes goal-ring-close { from { stroke-dashoffset: var(--goal-ring-from); } }
+.goal-ring-close { animation: goal-ring-close var(--motion-roll) var(--motion-ease-move) 400ms backwards; }
