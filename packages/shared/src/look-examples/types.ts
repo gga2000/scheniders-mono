@@ -15,6 +15,8 @@ export interface LookExample extends Omit<ExampleProduct, "features" | "gallery_
   colours?: { label_i18n: I18nString; hex: string }[];
   /** Sizes as the shop writes them ("M", "40"). */
   sizes?: string[];
+  /** What the shop calls them when they are not sizes («الموبايل»). */
+  sizes_name_i18n?: I18nString;
   /** The ages it suits, whole years. */
   ages?: [min: number, max: number];
   /** A perfume's notes in the order they come out: first, heart, base. */

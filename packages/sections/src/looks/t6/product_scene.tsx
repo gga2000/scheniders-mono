@@ -4,27 +4,18 @@
 // The top of a product page: the photo as large as the screen allows, and
 // everything needed to buy on a sheet that slides up over its foot. On a
 // computer the photo fills its half of the window edge to edge and stays
-// there while the buying side scrolls. The options and the buy button are
-// the store's own (`pdp_variants`, `pdp_add_to_cart`), so stock, choices,
-// the pinned bar and the cart work exactly as they do everywhere else.
+// there while the buying side scrolls (./buying).
 // =====================================================================
 
 import { z } from "zod";
-import { resolveI18n } from "@scheniders/shared";
 import { i18nStringOptional, i18nStringSchema } from "../../_schema";
 import { registerSection } from "../../_registry";
 import type { SectionDefinition, SectionRenderContext } from "../../_types";
-import { discountPercent, formatPriceParts, formatSavings } from "../../helpers/format";
-import { MaterialIcon } from "../../helpers/primitives";
-import { cardName } from "../../helpers/product-name";
 import { readsRtl } from "../../helpers/reading";
 import { isBuyable } from "../../helpers/stock";
 import { cn } from "../../helpers/utils";
-import addToCart from "../../pdp_add_to_cart";
-import variants from "../../pdp_variants";
-import { LowStock, cardLine, say } from "../t3/shared";
+import { BUYING_CSS, Buying, type NameType } from "./buying";
 import { SceneGallery } from "./product_scene.lazy";
-import { largestType } from "./type-size";
 
 const schema = z.object({
   scene: z.enum(["tea", "thread", "garden", "ride", "camp"]),
@@ -55,12 +46,10 @@ const TALL = {
 };
 
 /** The shape of each scene: its photo on a phone, the sheet's shoulders, the
- *  small photos' corners, the weight of its name, and on a computer how the
- *  two sides share the window and how tall the still photo is. A bike is
- *  longer than it is tall, so its photo stays wide there.
- *  `leading` is the room its title letters need between two lines of Arabic,
- *  `stretch` how much wider they are than the measured ones: Arabic, Latin. */
-const SCENES: Record<Props["scene"], { photo: string; sheet: string; thumb: string; name: string; leading: number; stretch: [number, number]; sides: string; still: string }> = {
+ *  small photos' corners, how its name is set, and on a computer how the two
+ *  sides share the window and how tall the still photo is. A bike is longer
+ *  than it is tall, so its photo stays wide there. */
+const SCENES: Record<Props["scene"], { photo: string; sheet: string; thumb: string; sides: string; still: string } & NameType> = {
   tea: { ...TALL, sheet: "rounded-t-[2rem]", thumb: "rounded-2xl", name: "font-black", leading: 1.25, stretch: [1, 1] },
   thread: { ...TALL, sheet: "rounded-t-[2rem]", thumb: "rounded-full", name: "font-extrabold", leading: 1.25, stretch: [0.93, 1.2] },
   garden: { ...TALL, sheet: "rounded-t-[2.5rem]", thumb: "rounded-2xl", name: "font-bold", leading: 1.25, stretch: [0.97, 1.17] },
@@ -68,44 +57,16 @@ const SCENES: Record<Props["scene"], { photo: string; sheet: string; thumb: stri
   camp: { ...TALL, sheet: "rounded-t-[1.5rem]", thumb: "rounded-xl", name: "font-black", leading: 1.2, stretch: [0.74, 0.86] },
 };
 
-/** A name is as large as its letters allow in about two lines, so the long
- *  names shops really write leave the price and the button on the screen. */
-function nameSize(name: string, { leading, stretch }: { leading: number; stretch: [number, number] }): string {
-  const wider = stretch[/\p{Script=Arabic}/u.test(name) ? 0 : 1];
-  return `clamp(1.3rem, ${largestType(name, { wide: "100cqw", high: "var(--tall)", leading, stretch: wider })}, var(--most))`;
-}
-
-/** The shared buy box with its hard outlines off: the counter is a soft
- *  pill, and the bar that follows the shopper has a hairline over it. That
- *  bar stays down while the buy box is on the screen, so the box begins at
- *  the button and not at the counter over it: on a short phone the counter
- *  alone would keep the bar away while there is no button to press. */
-const CSS = `
-.scene-buy>section:has(+.fixed){margin-top:3.25rem}
-.scene-buy>section:has(+.fixed)>div{margin-top:-3.25rem}
-.scene-buy .bg-bk-surface-alt{border:0!important;border-radius:var(--look-r,999px)!important;box-shadow:none!important}
-.scene-buy .fixed{background:var(--bk-surface)!important;border-top:1px solid var(--bk-divider)!important;box-shadow:none!important}
-.scene-buy [data-axes-stock]:empty{position:absolute}
-`;
-
 function ProductSceneRender({ props, ctx }: { props: Props; ctx: SectionRenderContext }) {
   const p = ctx.product;
   if (!p) return null;
   const locale = ctx.runtime.locale;
   const rtl = readsRtl(locale);
   const scene = SCENES[props.scene];
-  const now = formatPriceParts(p.price, locale);
-  const off = discountPercent(p.price, p.compare_at_price);
-  const saved = off === null ? null : formatSavings(p.compare_at_price ?? 0, p.price, locale);
-  const line = cardLine(p);
-  const name = cardName(p);
-  const note = resolveI18n(props.note_i18n, locale);
   const photos = [...new Set([p.image_url, ...(p.images ?? []), ...(p.gallery_urls ?? [])].filter((u): u is string => Boolean(u)))];
-  const Variants = variants.render;
-  const Add = addToCart.render;
   return (
     <section data-product-scene={props.scene} className="bg-bk-surface text-bk-ink">
-      <style href="bk-product-scene" precedence="bk-sections">{CSS}</style>
+      <style href="bk-product-scene" precedence="bk-sections">{BUYING_CSS}</style>
       <div className={cn("lg:grid", scene.sides, rtl && "lg:[direction:rtl]")}>
         <SceneGallery
           productId={p.id}
@@ -121,42 +82,7 @@ function ProductSceneRender({ props, ctx }: { props: Props; ctx: SectionRenderCo
         />
         <div className={cn("relative bg-bk-surface [direction:ltr] lg:rounded-none", scene.sheet, scene.sheet && "-mt-8 lg:mt-0")}>
           <div className="mx-auto max-w-[38rem] lg:px-10 lg:py-20">
-            <div className={cn("px-5 pt-7 [container-type:inline-size] lg:px-0 lg:pt-0", rtl ? "text-right" : "text-left")}>
-              <h1 className={cn("break-words text-balance font-bk-display [--most:2.6rem] [--tall:6.8rem] lg:[--most:4.5rem] lg:[--tall:12rem]", scene.name)} style={{ fontSize: nameSize(name, scene), lineHeight: scene.leading }}>{name}</h1>
-              {line && <p className="mt-2 text-pretty text-[1.05rem] leading-relaxed text-bk-ink-soft lg:mt-4 lg:text-xl lg:leading-relaxed">{line}</p>}
-              <p className={cn("mt-5 flex flex-wrap items-baseline gap-x-3 gap-y-1 font-bk-display text-[2.6rem] leading-none tabular-nums lg:mt-8 lg:text-6xl", rtl && "flex-row-reverse", scene.name)}>
-                <span className={cn("inline-flex items-baseline gap-2", rtl && "flex-row-reverse")}>
-                  <bdi>{now.amount}</bdi>
-                  <span className="font-bk-body text-[0.4em] font-semibold">{now.currency}</span>
-                </span>
-                {off !== null && (
-                  <s className="font-bk-body text-xl font-normal opacity-60">
-                    <bdi>{formatPriceParts(p.compare_at_price ?? 0, locale).amount}</bdi>
-                  </s>
-                )}
-                {saved && <span className="font-bk-body text-base font-semibold text-bk-danger">{say(locale, `توفّر ${saved}`, `Save ${saved}`)}</span>}
-              </p>
-              <LowStock product={p} threshold={p.sold_by_variant ? 0 : props.low_stock_threshold} locale={locale} />
-            </div>
-            <div className="scene-buy pt-4 lg:pt-6 lg:[&_section]:px-0 [&_section>div]:max-w-none">
-              <Variants props={{ ...variants.defaultProps, layout: "axes" }} ctx={ctx} />
-              <Add
-                props={{
-                  ...addToCart.defaultProps,
-                  primary_label_i18n: props.add_label_i18n,
-                  whatsapp_label_i18n: props.whatsapp_label_i18n,
-                  show_quantity_picker: true,
-                  sticky_on_mobile: true,
-                }}
-                ctx={ctx}
-              />
-              {note && (
-                <p className={cn("flex items-center gap-2 px-5 pb-4 text-sm font-semibold lg:px-0", rtl && "flex-row-reverse")}>
-                  <MaterialIcon name="payments" className="text-xl" />
-                  {note}
-                </p>
-              )}
-            </div>
+            <Buying product={p} type={scene} props={props} ctx={ctx} />
           </div>
         </div>
       </div>

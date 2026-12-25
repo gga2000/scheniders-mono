@@ -1,0 +1,6 @@
+import { lookSections } from "../types";
+import productSet from "./product_set";
+import coverSpin from "./takka/cover_spin";
+import phoneMatch from "./takka/phone_match";
+
+export const t8Sections = lookSections(productSet, coverSpin, phoneMatch);

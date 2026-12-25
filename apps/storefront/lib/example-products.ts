@@ -42,7 +42,7 @@ function exampleOptions(e: LookExample, locale: LocaleCode): Pick<Product, "opti
   const sizes = e.sizes ?? [];
   if (colours.length === 0 && sizes.length === 0) return {};
   const colourName = locale === "en" ? "Colour" : "اللون";
-  const sizeName = locale === "en" ? "Size" : "المقاس";
+  const sizeName = pick(e.sizes_name_i18n ?? { ar: "المقاس", en: "Size" }, locale);
   const rows = (colours.length ? colours.map((c) => ({ [colourName]: c.label })) : [{}]).flatMap(
     (c): Record<string, string>[] => (sizes.length ? sizes.map((s) => ({ ...c, [sizeName]: s })) : [c]),
   );

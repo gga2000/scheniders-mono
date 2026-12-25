@@ -30,6 +30,7 @@ import { T2_TEMPLATES } from "./t2";
 import { T3_TEMPLATES } from "./t3";
 import { T4_TEMPLATES } from "./t4";
 import { T6_TEMPLATES } from "./t6";
+import { T8_TEMPLATES } from "./t8";
 import type { StoreTemplate } from "./types";
 
 export type { StoreTemplate, BrandKitPreset } from "./types";
@@ -42,6 +43,7 @@ export const LOOK_TEMPLATES: StoreTemplate[] = [
     ...T3_TEMPLATES,
     ...T4_TEMPLATES,
     ...T6_TEMPLATES,
+    ...T8_TEMPLATES,
 ];
 
 /** First is the default: sign-up publishes it and the wizard starts on it. */
