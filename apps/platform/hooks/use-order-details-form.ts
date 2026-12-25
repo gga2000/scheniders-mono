@@ -7,7 +7,7 @@ import { slotToSave } from "@/lib/whatsapp-contact";
 import { FUTURE_ORDER_DATE_CODE, isFutureInstant } from "@/lib/order-date-guard";
 import { discountForRule, inferDiscountRule, NO_DISCOUNT, type DiscountRule } from "@/lib/orders/discount-rule";
 import { discountForTotal, linesForTotal, orderDiscount } from "@/lib/orders/order-total";
-import { changedFields, clashingFields, takeFields, withoutFields } from "@/lib/orders/edit-merge";
+import { changedFields, clashingFields, leftWhileEditing, takeFields, withoutFields } from "@/lib/orders/edit-merge";
 import type { CustomerReplyReason } from "@/lib/orders/customer-reply-flags";
 import { withoutAttention } from "@/lib/prime/status-map";
 import { ORDER_CONFLICT_CODE } from "@/lib/order-status-guard";
@@ -30,6 +30,8 @@ export interface OrderEditConflict {
     updates: Partial<Order>;
     /** The fields both sides changed. */
     fields: (keyof Order)[];
+    /** The order left the shop, or was closed, while the form was open. */
+    left: boolean;
 }
 
 interface UseOrderDetailsFormProps {
@@ -176,7 +178,7 @@ export function useOrderDetailsForm({ order, setOrder, onUpdate, t, discountFoll
             }
             const fields = clashingFields(base, fresh, updates);
             if (fields.length > 0) {
-                setConflict({ fresh, updates, fields });
+                setConflict({ fresh, updates, fields, left: leftWhileEditing(base, fresh) });
                 return;
             }
             row = fresh;

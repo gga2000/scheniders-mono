@@ -119,7 +119,7 @@ export function ReturnsPage({ initialOrder = "" }: { /** An order number to star
         setKnown(new Set([...known, ...fresh.map((i) => i.key)]));
         for (const item of fresh) {
             if (item.result === "done") continue;
-            const eligible = fast && item.order && item.result === "needs_action" && reasonFor(item.order.id);
+            const eligible = fast && !item.shared && item.order && item.result === "needs_action" && reasonFor(item.order.id);
             if (eligible) setFastQueue((q) => [...q, item.key]);
             else setLookKey(item.key);
         }
@@ -185,6 +185,21 @@ export function ReturnsPage({ initialOrder = "" }: { /** An order number to star
             },
         );
     };
+
+    /** The parcel panel: what came back, why, and where each piece goes. */
+    const parcelPanel = (item: ScannedReturn, order: Order) => (
+        <ReturnDetailPanel
+            key={order.id}
+            order={order}
+            isAnomaly={item.result === "anomaly" || item.result === "never_shipped"}
+            isProcessing={processReturn.isPending}
+            defaultReasonLabel={fallbackReason}
+            courierReason={courierReturnReason(viewOf(order.id))}
+            primeReturning={(() => { const v = viewOf(order.id); return !!v && primeTrack(v).state === "returning"; })()}
+            onConfirm={confirmLook}
+            onSkip={() => { session.removeItem(item.key); setLookKey(null); }}
+        />
+    );
 
     const undo = (orderId: string, orderNumber: string, onDone?: () => void) => {
         setUndoingId(orderId);
@@ -383,7 +398,7 @@ export function ReturnsPage({ initialOrder = "" }: { /** An order number to star
                     parcels={onTheWay}
                     ticked={ticked}
                     onTick={toggleTick}
-                    onArrived={(n) => void session.addByOrderId(n)}
+                    onArrived={(n) => void session.addByOrderId(n, { exact: true })}
                     state={laneState}
                     empty={prime.connected ? t("returnsPage.lane.empty") : t("returnsPage.lane.noPrime")}
                 />
@@ -395,7 +410,7 @@ export function ReturnsPage({ initialOrder = "" }: { /** An order number to star
                     count={ready.length + handedBack.length}
                     ticked={ticked}
                     onTick={toggleTick}
-                    onArrived={(n) => void session.addByOrderId(n)}
+                    onArrived={(n) => void session.addByOrderId(n, { exact: true })}
                     state={laneState}
                     empty={prime.connected ? t("returnsPage.lane.empty") : t("returnsPage.lane.noPrime")}
                     top={handedBack.length > 0 ? (
@@ -486,22 +501,13 @@ export function ReturnsPage({ initialOrder = "" }: { /** An order number to star
                         <AfterSaleScanPanel
                             key={look.key}
                             order={look.order}
+                            shared={look.shared}
+                            refused={parcelPanel(look, look.order)}
                             onAllReceived={() => finishLook(look)}
                             onSkip={() => { session.removeItem(look.key); setLookKey(null); }}
                         />
-                    ) : look?.order ? (
-                        <ReturnDetailPanel
-                            key={look.order.id}
-                            order={look.order}
-                            isAnomaly={look.result === "anomaly" || look.result === "never_shipped"}
-                            isProcessing={processReturn.isPending}
-                            defaultReasonLabel={fallbackReason}
-                            courierReason={courierReturnReason(viewOf(look.order.id))}
-                            primeReturning={(() => { const v = viewOf(look.order.id); return !!v && primeTrack(v).state === "returning"; })()}
-                            onConfirm={confirmLook}
-                            onSkip={() => { session.removeItem(look.key); setLookKey(null); }}
-                        />
-                    ) : look ? (
+                    ) : look?.order ? parcelPanel(look, look.order)
+                    : look ? (
                         <div className="flex items-center gap-3 text-sm text-rose-600">
                             {t("intake.cockpit.orderNotFound", { id: look.orderId })}
                             <button type="button" onClick={() => { session.removeItem(look.key); setLookKey(null); }} className="ms-auto rounded-lg border border-(--card-border) px-3 py-1 text-xs text-foreground">
