@@ -71,7 +71,7 @@ const definition: SectionDefinition<Props> = {
   name: { en: "Turn the sound up", ar: "علّي الصوت" },
   description: {
     en: "A speaker and a volume knob the shopper turns. The cone jumps, the letters grow, and each loudness shows your product for it.",
-    ar: "سبيكر ودگمة صوت الزبون يفرّها بإصبعه. السبيكر ينبض والحروف تكبر، وكل درجة صوت تطلّع منتجك اللي يناسبها.",
+    ar: "سبيكر ودكمة صوت الزبون يفرّها بإصبعه. السبيكر ينبض والحروف تكبر، وكل درجة صوت تطلّع منتجك اللي يناسبها.",
   },
   thumbnail: "/sections/sound_up.svg",
   valid_on: ["home"],

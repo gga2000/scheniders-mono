@@ -57,6 +57,11 @@ const nextConfig: NextConfig = {
         source: "/icon-font/:path*",
         headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
       },
+      // Letters that belong to one look (public/look-fonts/<font>-<version>).
+      {
+        source: "/look-fonts/:path*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+      },
       // The features page's images and link preview, versioned the same way
       // (public/features/v1).
       {

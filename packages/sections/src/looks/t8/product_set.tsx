@@ -18,10 +18,10 @@ import { registerSection } from "../../_registry";
 import type { SectionDefinition, SectionRenderContext } from "../../_types";
 import { BUYING_CSS, Buying, type NameType } from "../t6/buying";
 import type { FrameProps } from "./gallery";
-import { BatteryFrame, CaseFrame, PlayerFrame, WindowFrame } from "./product_set.lazy";
+import { BatteryFrame, CaseFrame, PlayerFrame, SlotFrame, WindowFrame } from "./product_set.lazy";
 
 const schema = z.object({
-  frame: z.enum(["case", "window", "player", "battery"]),
+  frame: z.enum(["case", "window", "player", "battery", "slot"]),
   add_label_i18n: i18nStringSchema,
   whatsapp_label_i18n: i18nStringSchema,
   /** One short line under the buttons («تدفع من توصلك»). */
@@ -58,6 +58,7 @@ const DRESS: Record<Props["frame"], Dress> = {
   window: { Frame: WindowFrame, name: "font-black", leading: 1.2, stretch: [0.95, 1.08] },
   player: { Frame: PlayerFrame, name: "font-black", leading: 1.25, stretch: [1.06, 1.06] },
   battery: { Frame: BatteryFrame, name: "font-black", leading: 1.2, stretch: [1, 1.2] },
+  slot: { Frame: SlotFrame, name: "font-black", leading: 1.2, stretch: [0.95, 1.05] },
 };
 
 function ProductSetRender({ props, ctx }: { props: Props; ctx: SectionRenderContext }) {

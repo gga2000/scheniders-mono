@@ -249,4 +249,54 @@ export const T8_EXAMPLES: Record<string, LookExample[]> = {
       features: [["3 درجات ضوة", "قوي ووسط وهادي", "Three strengths", "Strong, middle and gentle"], ["حزام ينقاس", "على گد راسك", "Adjustable strap", "Fits any head"]],
     },
   ]),
+  t8_dugma: set("t8_dugma", [
+    {
+      slug: "blender", photo: "blender", more: ["blender-near", "blender-close"], ar: "خلاط صغير ينشحن", en: "Small rechargeable blender", price: 24000,
+      descAr: "عصير بدقيقة، وتاخذه وياك للدوام. تشرب من نفس الكلاص.",
+      descEn: "A juice in a minute, and it goes to work with you. You drink from the same cup.",
+      features: [["400 مل", "كلاص كامل", "400 ml", "One full cup"], ["تايب سي", "شحنة وحدة تكفي 10 عصاير تقريباً", "USB-C", "One charge makes about 10 juices"]],
+    },
+    {
+      slug: "printer", photo: "printer", ar: "طابعة جيب للموبايل", en: "Pocket printer for your phone", price: 32000,
+      descAr: "تطبع ملاحظاتك وصورك أبيض وأسود، وما تحتاج حبر.",
+      descEn: "Prints notes and pictures in black and white, and needs no ink.",
+      features: [["بلوتوث", "من تطبيق بالموبايل", "Bluetooth", "From an app on your phone"], ["ورق حراري", "وياها رول واحد", "Thermal paper", "One roll in the box"]],
+    },
+    {
+      slug: "sunset", photo: "sunset", ar: "لايت الغروب", en: "Sunset lamp", price: 12000,
+      descAr: "دائرة ضوة كبيرة عالحايط. للتصوير وللنوم الهادي.",
+      descEn: "A big circle of light on the wall. For photos and quiet evenings.",
+      features: [["يفتر وين ما تريد", "حايط أو سگف", "Turns any way", "Wall or ceiling"], ["يشتغل عالـ USB", "شاحنة موبايل تكفيه", "Runs on USB", "A phone charger is enough"]],
+    },
+    {
+      slug: "massage", photo: "massage", ar: "مسدس مساج", en: "Massage gun", price: 38000,
+      descAr: "للظهر والرجلين بعد يوم طويل أو بعد الجم.",
+      descEn: "For your back and legs after a long day or a workout.",
+      features: [["4 روس", "وحدة لكل مكان", "4 heads", "One for each place"], ["6 سرعات", "ابدي من الهادية", "6 speeds", "Start on the gentle one"]],
+    },
+    {
+      slug: "steamer", photo: "steamer", ar: "مكوى بخار يد", en: "Handheld steamer", price: 29000,
+      descAr: "تكوي القميص وهو معلّگ. يحمى بنص دقيقة.",
+      descEn: "Irons a shirt while it hangs. Warm in half a minute.",
+      features: [["1500 واط", "يحتاج كهرباء وطنية أو مولدة", "1,500 watts", "Needs the wall socket"], ["خزان 200 مل", "يكفي 3 قطع تقريباً", "200 ml tank", "Enough for about 3 pieces"]],
+    },
+    {
+      slug: "chopper", photo: "chopper", ar: "فرّامة ثوم وخضرة", en: "Garlic and herb chopper", price: 14000,
+      descAr: "ضغطة وحدة وينفرم. تنغسل بسرعة.",
+      descEn: "One press and it is chopped. Rinses clean in seconds.",
+      features: [["250 مل", "بصلة وثوم وكزبرة", "250 ml", "An onion, garlic and herbs"], ["تنشحن", "ما بيها واير", "Rechargeable", "No cable while you cook"]],
+    },
+    {
+      slug: "projector", photo: "projector", ar: "بروجكتر صغير", en: "Small projector", price: 95000,
+      descAr: "سينما على حايط الغرفة. تربطه بالموبايل أو اللابتوب.",
+      descEn: "A cinema on your bedroom wall. Connects to a phone or a laptop.",
+      features: [["لحد 100 إنج", "أوضح شي بالظلمة", "Up to 100 inches", "Clearest in the dark"], ["HDMI وواي فاي", "بيه سماعة صغيرة", "HDMI and Wi-Fi", "With a small speaker in it"]],
+    },
+    {
+      slug: "watch", photo: "watch", ar: "ساعة ذكية خفيفة", en: "Light smart watch", price: 42000,
+      descAr: "تعد خطواتك وتطلعلك إشعارات الموبايل.",
+      descEn: "Counts your steps and shows your phone's messages.",
+      features: [["بطارية 7 أيام", "بالاستعمال العادي", "7 day battery", "In normal use"], ["آيفون وأندرويد", "تطبيقها مجاني", "iPhone and Android", "The app is free"]],
+    },
+  ]),
 };
