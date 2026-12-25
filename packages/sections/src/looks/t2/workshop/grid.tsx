@@ -24,7 +24,7 @@ function WorkshopCard({ product, locale, index, priority, lowStockThreshold }: L
       <span aria-hidden="true" className="ws-hook mx-auto block" />
       <div className="relative -mt-2.5 aspect-square">
         <div className="ws-nudge absolute inset-0">
-          <Hung src={product.image_url} priority={priority} sizes={wallSizes("(max-width:1024px) 48vw, 24vw")} className={cn(f.soldOut && "opacity-40 grayscale")}>
+          <Hung src={product.image_url} name={f.name} priority={priority} sizes={wallSizes("(max-width:1024px) 48vw, 24vw")} className={cn(f.soldOut && "opacity-40 grayscale")}>
             <CardClip product={product} locale={locale} />
           </Hung>
         </div>

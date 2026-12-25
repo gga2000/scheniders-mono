@@ -14,10 +14,11 @@ import { registerSection } from "../../../_registry";
 import type { SectionDefinition, SectionRenderContext } from "../../../_types";
 import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
+import { WholePhoto } from "../../../helpers/whole-photo";
 import { doorPicks, doorSchema, resolveDoors } from "../doors";
 import { ENAMEL_ID } from "../ids";
 import { flow, showable, starterPhoto } from "../kit";
-import { Pic } from "../pic";
+import { isCutOut, Pic } from "../pic";
 import { Paint } from "../paint";
 import { ENAMEL_PARTS } from "./css";
 
@@ -41,6 +42,18 @@ const defaultProps: Props = {
   items: [],
 };
 
+/** One pane of the window. Our cut-out examples stand in it; a shop's own
+ *  photo, with its own ground, is an enamel panel that fills it. */
+function Pane({ src, first }: { src: string; first: boolean }) {
+  const sizes = first ? "(max-width:1024px) 100vw, 34vw" : "34vw";
+  const cut = isCutOut(src);
+  return (
+    <div className={cn("flex-1", cut ? "relative overflow-hidden bg-bk-surface-alt shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--bk-ink)_16%,transparent)]" : "en-panel !rounded-[20px]", !first && "hidden lg:block")}>
+      {cut ? <Pic src={src} alt="" priority={first} sizes={sizes} className="p-6" /> : <WholePhoto src={src} alt="" priority={first} sizes={sizes} near={0.2} />}
+    </div>
+  );
+}
+
 function EnamelHero({ props, ctx }: { props: Props; ctx: SectionRenderContext }) {
   const { locale } = ctx.runtime;
   const room = props.image_url.trim() || starterPhoto(ctx.products, ENAMEL_ID);
@@ -60,9 +73,7 @@ function EnamelHero({ props, ctx }: { props: Props; ctx: SectionRenderContext })
         ) : (
           <div className="flex h-full gap-2.5 bg-bk-surface p-2.5 pt-7 lg:gap-4 lg:p-4 lg:pt-9">
             {panes.map((p, i) => (
-              <div key={p.id} className={cn("relative flex-1 overflow-hidden bg-bk-surface-alt shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--bk-ink)_16%,transparent)]", i > 0 && "hidden lg:block")}>
-                <Pic src={p.image_url} alt="" priority={i === 0} sizes={i === 0 ? "(max-width:1024px) 100vw, 34vw" : "34vw"} className="p-6" />
-              </div>
+              <Pane key={p.id} src={p.image_url ?? ""} first={i === 0} />
             ))}
           </div>
         )}

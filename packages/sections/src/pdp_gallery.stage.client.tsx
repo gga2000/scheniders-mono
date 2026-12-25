@@ -20,6 +20,7 @@ import { fillCount, VIEWER_STRINGS } from "./image-gallery-viewer-strings";
 import { chromeString } from "./helpers/chrome-strings";
 import { ClipStage } from "./helpers/clip-mark";
 import { isOptimizableImageHost } from "./helpers/image";
+import { NameLetter } from "./helpers/name-letter";
 import { MaterialIcon } from "./helpers/primitives";
 import { productTint } from "./helpers/product-tint";
 import { readsRtl } from "./helpers/reading";
@@ -51,7 +52,7 @@ export function GalleryStage({
   const rail = useRef<HTMLDivElement>(null);
   const [onShow, setOnShow] = useState(0);
   const [zoomed, setZoomed] = useState(false);
-  const last = images.length - 1;
+  const last = Math.max(images.length - 1, 0);
   const at = Math.min(onShow, last);
   const rtl = readsRtl(locale);
   const words = VIEWER_STRINGS[locale === "en" ? "en" : "ar"];
@@ -108,6 +109,12 @@ export function GalleryStage({
         )}
         style={props.stage_tint ? { backgroundColor: productTint(product) } : undefined}
       >
+        {images.length === 0 && (
+          <>
+            <NameLetter name={name} />
+            {inStock && <ClipStage product={product} locale={locale} />}
+          </>
+        )}
         <div
           ref={track}
           onScroll={(e) => {
@@ -195,7 +202,7 @@ export function GalleryStage({
           ))}
         </div>
       )}
-      {props.show_zoom && (
+      {props.show_zoom && images.length > 0 && (
         <ZoomDialog
           src={images[at]}
           alt={label("zoomed_image_of", locale).replace("{name}", name)}

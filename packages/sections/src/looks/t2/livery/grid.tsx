@@ -33,6 +33,7 @@ function LiveryCard({ product, locale, index, priority, lowStockThreshold }: Loo
           src={product.image_url}
           alt=""
           priority={priority}
+          name={f.name}
           sizes={wallSizes(wide ? "(max-width:1024px) 70vw, 36vw" : "(max-width:1024px) 46vw, 23vw")}
           className={cn("transition-transform duration-500 motion-reduce:transition-none", own ? "group-hover:scale-105" : "lv-drives group-hover:-translate-x-2", f.soldOut && "opacity-40 grayscale")}
         />

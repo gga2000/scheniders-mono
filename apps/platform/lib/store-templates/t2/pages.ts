@@ -60,6 +60,7 @@ export function lookPages(
                 aspect: "square",
                 stage_tint: false,
                 look: "stage",
+                letter_without_photo: true,
                 ...opts.gallery,
             }),
             s("pdp_info_block", { show_stock_urgency: false, show_5_star_rating: false, show_sku: false, look: "plain" }),

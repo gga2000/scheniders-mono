@@ -9,6 +9,7 @@
 
 import Image from "next/image";
 import { isOptimizableImageHost } from "../../helpers/image";
+import { NameLetter } from "../../helpers/name-letter";
 import { StoreLink } from "../../helpers/store-context";
 import { cn } from "../../helpers/utils";
 
@@ -41,6 +42,7 @@ export function Pic({
   sizes,
   mode = "cut",
   priority = false,
+  name,
   className,
 }: {
   src: string | null | undefined;
@@ -48,9 +50,11 @@ export function Pic({
   sizes: string;
   mode?: keyof typeof MODES;
   priority?: boolean;
+  /** The product's name: its first letter stands in for a missing photo. */
+  name?: string;
   className?: string;
 }) {
-  if (!src) return null;
+  if (!src) return name ? <NameLetter name={name} /> : null;
   return (
     <Image
       src={src}

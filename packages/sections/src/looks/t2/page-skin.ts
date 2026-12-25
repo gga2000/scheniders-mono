@@ -14,7 +14,8 @@
 //   --t2-tile, --t2-edge        a tile's ground and its line
 //   --t2-picked, --t2-on-picked a picked tile's ground and its words
 //   --t2-stage, --t2-thumb      the photo's frame and the small photos
-//   --t2-top        what the header covers of a computer's window
+//   --t2-bar, --t2-gap          what the header covers of a computer's window,
+//                               and the room between it and the photo
 
 const PDP = '[data-store-root]:has([data-section-type="product_facts"])';
 const ARABIC = ":is(:lang(ar),:lang(ckb),:lang(ku))";
@@ -42,7 +43,7 @@ const PICKED = ':is([data-section-type="pdp_variants"] [data-axis-value][aria-pr
 export const PRODUCT_PAGE_CSS = `
 [data-section-type="pdp_info_block"]>section{padding-bottom:0}
 [data-section-type="pdp_variants"]>section{padding-block:1.25rem 0}
-[data-section-type="pdp_add_to_cart"]>section{padding-block:1.5rem 1rem}
+[data-section-type="pdp_add_to_cart"]>section{padding-block:1.75rem 1rem}
 ${TILES}{background-color:var(--t2-tile)!important;border:2px solid var(--t2-edge)!important;color:var(--bk-ink)!important;box-shadow:none!important}
 ${PICKED}{background-color:var(--t2-picked)!important;border-color:var(--t2-picked-edge,var(--t2-picked))!important;color:var(--t2-on-picked)!important}
 [data-section-type="pdp_variants"] [role="group"]>p{margin-bottom:10px;font-size:16px}
@@ -62,7 +63,7 @@ ${PICKED}{background-color:var(--t2-picked)!important;border-color:var(--t2-pick
 [data-buy-quantity] button{width:46px;height:100%}
 [data-buy-button]{flex:1 1 11rem}
 [data-buy-button] button{height:100%;min-height:60px;padding-block:12px;font-size:18px;border-radius:var(--t2-button)!important}
-[data-buy-bar]{border-top:0!important;background-color:var(--bk-surface)!important;box-shadow:0 -14px 34px -18px rgb(0 0 0/.45)!important;-webkit-backdrop-filter:none;backdrop-filter:none;padding-bottom:max(10px,env(safe-area-inset-bottom))}
+[data-buy-bar]{border-top:0!important;background-color:var(--bk-surface)!important;box-shadow:0 -1px 0 color-mix(in srgb,var(--bk-ink) 9%,transparent),0 -10px 28px -14px rgb(0 0 0/.24)!important;-webkit-backdrop-filter:none;backdrop-filter:none;padding-bottom:max(10px,env(safe-area-inset-bottom))}
 [data-buy-bar] button{min-height:52px;font-size:16px;border-radius:var(--t2-button)!important}
 [data-bar-product]>:first-child>span:first-child:has(img){border-radius:var(--t2-thumb);background-color:var(--bk-surface-alt)}
 [data-store-root]${ARABIC} :is([data-buy-cluster],[data-buy-button] button,[data-buy-bar] button,[data-buy-cluster]>a){flex-direction:row-reverse}
@@ -85,11 +86,12 @@ ${PDP}{display:grid;grid-auto-flow:row dense;align-content:start;grid-template-c
 ${PDP}${ARABIC}{grid-template-columns:[full-start] minmax(1rem,1fr) [buy-start] minmax(0,32rem) [buy-end] 2.5rem [photo-start] minmax(0,52rem) [photo-end] minmax(1rem,1fr) [full-end]}
 ${PDP}>*,${PDP}>:where(main)>*{grid-column:full;min-width:0}
 ${PDP} ${boxOf("pdp_gallery")}{grid-column:photo;grid-row:span ${BUY.length + LAST_ROWS}}
-${PDP} [data-section-type="pdp_gallery"]{position:sticky!important;top:var(--t2-top);--small:0rem}
+${PDP} [data-section-type="pdp_gallery"]{position:sticky!important;top:var(--t2-bar);padding-top:0;--small:0rem}
 ${PDP} [data-section-type="pdp_gallery"]:has([data-gallery-thumbs]){--small:6rem}
-${PDP} [data-section-type="pdp_gallery"] section{padding-inline:0}
+${PDP} [data-section-type="pdp_gallery"] section{padding-inline:0;padding-top:var(--t2-gap)}
+${PDP} [data-section-type="pdp_info_block"]>section{padding-top:max(var(--t2-gap),1rem)}
 ${PDP} [data-section-type="pdp_gallery"] section>div{max-width:none}
-${PDP} [data-gallery-stage]{aspect-ratio:auto;height:clamp(22rem,calc(100dvh - var(--t2-top) - var(--small) - 1.5rem),52rem)}
+${PDP} [data-gallery-stage]{aspect-ratio:auto;height:clamp(22rem,calc(100dvh - var(--t2-bar) - var(--t2-gap) - var(--small) - 1.25rem),52rem)}
 ${BUY_BOXES},${LIST_UNDER}{grid-column:buy}
 ${LAST_BOX},${LIST_UNDER}{grid-row:span ${LAST_ROWS}}
 :is(${BUY_BOXES},${LIST_UNDER})>*>section{padding-inline:0}

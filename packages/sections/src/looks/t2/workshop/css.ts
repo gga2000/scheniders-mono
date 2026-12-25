@@ -32,7 +32,7 @@ ${moreTileCss(".ws-wall", { ground: "var(--bk-primary)", ink: "var(--bk-on-prima
 
 /** The rest of the page, only in a store that wears this look. */
 export const WORKSHOP_CSS = `
-[data-store-root]{--t2-corner:4px;--t2-button:4px;--t2-pick:4px;--t2-card:4px;--t2-tile:var(--bk-surface-alt);--t2-edge:var(--bk-ink);--t2-picked:var(--bk-primary);--t2-picked-edge:var(--bk-ink);--t2-on-picked:var(--bk-on-primary);--t2-stage:3px;--t2-thumb:3px;--t2-top:7.5rem}
+[data-store-root]{--t2-corner:4px;--t2-button:4px;--t2-pick:4px;--t2-card:4px;--t2-tile:var(--bk-surface-alt);--t2-edge:var(--bk-ink);--t2-picked:var(--bk-primary);--t2-picked-edge:var(--bk-ink);--t2-on-picked:var(--bk-on-primary);--t2-stage:3px;--t2-thumb:3px;--t2-bar:100px;--t2-gap:28px}
 :has(>[data-section-type="shop_promises"]:last-child)+[data-section-type="site_footer"]>footer{margin-top:0}
 [data-store-root]{background:var(--bk-surface)}
 [data-pdp-info-plain] h1{font-size:clamp(32px,9.5vw,58px);line-height:1.4;font-weight:900}

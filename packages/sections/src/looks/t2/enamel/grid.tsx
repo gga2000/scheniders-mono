@@ -25,6 +25,7 @@ function EnamelCard({ product, locale, priority, lowStockThreshold }: LookCardPr
           src={product.image_url}
           alt=""
           priority={priority}
+          name={f.name}
           sizes={wallSizes("(max-width:1024px) 48vw, 24vw")}
           className={cn("en-stand object-bottom transition-transform duration-300 motion-reduce:transition-none", own ? "group-hover:scale-105" : "group-hover:-translate-y-1", f.soldOut && "opacity-45 grayscale")}
         />

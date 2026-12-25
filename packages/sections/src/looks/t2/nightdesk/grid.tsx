@@ -33,6 +33,7 @@ function NightCard({ product, locale, index, priority, lowStockThreshold }: Look
           alt=""
           mode="fill"
           priority={priority}
+          name={f.name}
           sizes={wallSizes(index % NIGHT_WALL.group === 0 ? "(max-width:1024px) 100vw, 50vw" : "(max-width:1024px) 50vw, 25vw")}
           className={cn("object-[50%_30%] transition-transform duration-700 group-hover:scale-105 motion-reduce:transition-none", f.soldOut && "opacity-40 grayscale")}
         />

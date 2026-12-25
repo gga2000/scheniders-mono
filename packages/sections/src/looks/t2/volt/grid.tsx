@@ -33,6 +33,7 @@ function VoltCard({ product, locale, index, priority, lowStockThreshold }: LookC
           src={product.image_url}
           alt=""
           priority={priority}
+          name={f.name}
           sizes={wallSizes(index % VOLT_WALL.group === 0 ? "(max-width:1024px) 56vw, 48vw" : "(max-width:1024px) 48vw, 24vw")}
           className={cn("p-[--pad] transition-transform duration-500 group-hover:scale-105 motion-reduce:transition-none", f.soldOut && "opacity-40 grayscale")}
         />

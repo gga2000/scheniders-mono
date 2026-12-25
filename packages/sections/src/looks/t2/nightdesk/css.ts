@@ -91,7 +91,7 @@ ${WALL}${moreTileCss(".nd-wall", { ground: "color-mix(in srgb,var(--bk-ink) 8%,v
 
 /** The rest of the page, only in a store that wears this look. */
 export const NIGHT_CSS = `
-[data-store-root]{--t2-corner:0px;--t2-button:0px;--t2-pick:0px;--t2-card:0px;--t2-tile:transparent;--t2-edge:color-mix(in srgb,var(--bk-ink) 32%,transparent);--t2-picked:var(--bk-ink);--t2-on-picked:var(--bk-surface);--t2-stage:0px;--t2-thumb:0px;--t2-top:5.5rem}
+[data-store-root]{--t2-corner:0px;--t2-button:0px;--t2-pick:0px;--t2-card:0px;--t2-tile:transparent;--t2-edge:color-mix(in srgb,var(--bk-ink) 32%,transparent);--t2-picked:var(--bk-ink);--t2-on-picked:var(--bk-surface);--t2-stage:0px;--t2-thumb:0px;--t2-bar:80px;--t2-gap:0px}
 [data-store-root]{background:var(--bk-surface);color-scheme:dark}
 /* A main colour as dark as the room (black, navy): its buttons keep an edge of light. */
 [data-store-root] :is(a,button).bg-bk-primary{outline:1.5px solid var(--bk-primary-text);outline-offset:-1.5px}
@@ -99,6 +99,7 @@ export const NIGHT_CSS = `
 [data-section-type="pdp_gallery"] section>div{max-width:none;border-radius:0}
 [data-gallery-thumbs]{padding-inline:16px}
 [data-pdp-info-plain] h1{font-size:clamp(34px,10vw,58px);line-height:1.2;font-weight:700}
+[data-pdp-info-plain] h1+div{margin-top:.75rem}
 [data-pdp-info-plain] h1+div>bdi{font-size:clamp(28px,7vw,40px);font-weight:600;color:var(--bk-primary-text)}
 [data-buy-button] button{box-shadow:0 0 44px color-mix(in srgb,var(--bk-primary) 35%,transparent)}
 ${PRODUCT_PAGE_CSS}

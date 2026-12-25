@@ -38,9 +38,12 @@ ${moreTileCss(".en-cupboards", { ground: "none", ink: "var(--bk-ink)", number: "
 
 /** The rest of the page, only in a store that wears this look. */
 export const ENAMEL_CSS = `
-[data-store-root]{--t2-corner:999px;--t2-button:999px;--t2-pick:999px;--t2-card:24px;--t2-tile:transparent;--t2-edge:var(--bk-primary);--t2-picked:var(--bk-primary);--t2-on-picked:var(--bk-on-primary);--t2-stage:26px;--t2-thumb:14px;--t2-top:8rem}
+[data-store-root]{--t2-corner:999px;--t2-button:999px;--t2-pick:999px;--t2-card:24px;--t2-tile:transparent;--t2-edge:var(--bk-primary);--t2-picked:var(--bk-primary);--t2-on-picked:var(--bk-on-primary);--t2-stage:26px;--t2-thumb:14px;--t2-bar:96px;--t2-gap:24px}
 :has(>[data-section-type="shop_promises"]:last-child)+[data-section-type="site_footer"]>footer{margin-top:0}
 [data-store-root]{background:var(--bk-surface)}
+/* This title font has a narrow space: «ضيف للسلة» read as one word. */
+[data-store-root] :is(.font-bk-display,.font-display,.font-headline){word-spacing:.16em}
+[data-store-root] :is(.font-bk-body,.font-body){word-spacing:0}
 [data-pdp-info-plain] h1{font-size:clamp(34px,10vw,60px);line-height:1.3;font-weight:700;color:var(--bk-primary-text)}
 [data-pdp-info-plain] h1+div>bdi{font-size:clamp(26px,7vw,38px);font-weight:700}
 [data-section-type="pdp_gallery"] section{padding-inline:16px}
