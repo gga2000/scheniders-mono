@@ -12,7 +12,7 @@ export const ACTION_WORDS: Record<AdminAction, { label: string; group: ActionGro
   top_up_wallet: { label: "Add money to a wallet", group: "Money" },
   adjust_balance: { label: "Fix a wallet balance", group: "Money" },
   check_payments: { label: "Approve transfer receipts", group: "Money" },
-  manage_commissions: { label: "Edit commissions", group: "Money" },
+  manage_commissions: { label: "Edit commissions, mark staff pay as paid", group: "Money" },
   take_back_money: { label: "Take back money added by mistake", group: "Money" },
   change_plan: { label: "Change a shop's plan", group: "Plans and trials" },
   extend_trial: { label: "Give trial days or extra store orders", group: "Plans and trials" },

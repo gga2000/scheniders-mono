@@ -16,7 +16,7 @@ import { cn } from "@/lib/utils";
 import { useT } from "@/lib/console-lang";
 import type { WindowFacts } from "@/lib/shop-window-facts";
 import { shortFor } from "./shop-verdict";
-import { LogCallForm } from "./log-call-form";
+import { LogCallForm, type CallRoundSteps } from "./log-call-form";
 import { LoginLinkForm, OwnerContactForm } from "./owner-forms";
 import { SW_CARD } from "./ui";
 
@@ -49,6 +49,8 @@ interface ShopWindowFormProps {
   /** The four facts' read: the owner's login, a call still changeable, a promised call. */
   facts: WindowFacts | null;
   now: Date;
+  /** Call after call: the round the call form stands in, and what it tells the window. */
+  call: { round: CallRoundSteps | null; onTouched: (touched: boolean) => void; onSaved: (next: boolean) => void };
   onDone: () => void;
   onClose: () => void;
 }
@@ -59,7 +61,7 @@ interface ShopWindowFormProps {
  * says why. The forms are the shop page's own, so both places ask the same
  * questions and write through the same routes.
  */
-export function ShopWindowForm({ form, data, daysKind, requestIds, writing, facts, now, onDone, onClose }: ShopWindowFormProps) {
+export function ShopWindowForm({ form, data, daysKind, requestIds, writing, facts, now, call, onDone, onClose }: ShopWindowFormProps) {
   const { tenant, subscription, wallet, billingLock } = data;
   const shop = { shopId: tenant.id, shopName: tenant.business_name };
   const balance = wallet?.balance_iqd ?? 0;
@@ -136,7 +138,9 @@ export function ShopWindowForm({ form, data, daysKind, requestIds, writing, fact
             recent={facts?.my_recent_call ?? null}
             promised={facts?.call_back?.due_at ?? null}
             now={now}
-            onDone={onDone}
+            round={call.round}
+            onTouched={call.onTouched}
+            onDone={call.onSaved}
           />
         )}
         {form === "login-link" && <LoginLinkForm shopId={tenant.id} ownerEmail={facts?.owner.email ?? null} onDone={onDone} />}

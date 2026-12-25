@@ -103,9 +103,6 @@ export const en: Record<string, string> = {
     "shield.excuse.sub": "Turn on \"Our fault\" when the store or the courier caused it. That order then costs nothing.",
     "shield.excuse.ourFault": "Our fault",
     "shield.excuse.failed": "Couldn't save. Try again.",
-    "shield.excuse.status.rejected": "Rejected",
-    "shield.excuse.status.cancelled": "Cancelled",
-    "shield.excuse.status.no_response": "No answer",
 
     "shield.home.callTitle": "{count} open orders from the last 14 days: call before you confirm",
     "shield.home.callTitle.one": "1 open order from the last 14 days: call before you confirm",

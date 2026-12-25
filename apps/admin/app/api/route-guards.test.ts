@@ -105,6 +105,8 @@ const GUARDS: Record<string, AdminAction | typeof ANY_ADMIN> = {
   "support/view/route.ts DELETE": "handle_support",
   "system-status/parts/route.ts PUT": "update_settings",
   "system-status/test-alert/route.ts POST": "update_settings",
+  "staff-pay/paid/[id]/route.ts DELETE": "manage_commissions",
+  "staff-pay/paid/route.ts POST": "manage_commissions",
   "team/commissions/route.ts POST": "manage_commissions",
   "trial-checks/[id]/route.ts POST": "review_trials",
   "trials/exit-reason/route.ts POST": "handle_support",

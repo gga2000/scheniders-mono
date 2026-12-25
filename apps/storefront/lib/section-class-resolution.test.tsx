@@ -102,7 +102,10 @@ function ctxFor(page: string, locale: string): SectionRenderContext {
 }
 
 /** Every class the section puts in the HTML, across the pages it is valid on. */
-function emittedClasses(section: ReturnType<typeof listSections>[number]): Set<string> {
+function emittedClasses(
+    section: ReturnType<typeof listSections>[number],
+    ownRules = new Set<string>(),
+): Set<string> {
     const found = new Set<string>();
     const pages = section.valid_on?.length ? section.valid_on : ["home"];
     for (const page of pages) {
@@ -117,6 +120,11 @@ function emittedClasses(section: ReturnType<typeof listSections>[number]): Set<s
                     } as never),
                 ),
             );
+            // A look's section may ship its own drawings in a <style> it renders;
+            // those rules travel with the markup, so they count too.
+            for (const m of html.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)) {
+                for (const r of m[1].matchAll(/\.([A-Za-z][\w-]*)/g)) ownRules.add(r[1]);
+            }
             for (const m of html.matchAll(/class="([^"]*)"/g)) {
                 // React escapes `&` in attributes, so an arbitrary variant like
                 // `[&::-webkit-scrollbar]:hidden` arrives as `&amp;`. The class
@@ -161,9 +169,10 @@ describe("the section library", () => {
 describe("every emitted class resolves to a rule", () => {
     it.each(sections.map((s) => s.type))("%s", (type) => {
         const section = sections.find((s) => s.type === type)!;
-        const missing = [...emittedClasses(section)]
+        const own = new Set<string>();
+        const missing = [...emittedClasses(section, own)]
             .filter((c) => !NO_RULE_BY_DESIGN.test(c))
-            .filter((c) => !cssClasses.has(c))
+            .filter((c) => !cssClasses.has(c) && !own.has(c))
             .sort();
         // A class here is in the shipped HTML and matches nothing in the
         // stylesheet — it does exactly nothing, silently.

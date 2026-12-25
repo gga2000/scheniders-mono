@@ -4,6 +4,7 @@ import { useState, useMemo, useDeferredValue, useRef, useLayoutEffect, useEffect
 import { sideRead } from "@/lib/side-read";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/components/auth/auth-provider";
+import { narrowToCode, pickedCodeName, summarizeCodes, type CodeMarks } from "@/lib/orders/code-marks";
 import { useSideReadsHeld } from "@/lib/first-load-hold";
 import { reportOrderError } from "@/lib/order-telemetry";
 import { useLanguage } from "@/hooks/use-language";
@@ -71,6 +72,8 @@ interface UseOrderFiltersOptions {
      * "any" shows every in-transit order, "today" only those that arrived today.
      */
     inTransit?: { extras: Order[]; loaded: boolean; scope: "any" | "today" } | null;
+    /** Which order came with which code or creator (hooks/use-order-code-marks.ts); null until read. */
+    codeMarks?: CodeMarks | null;
 }
 
 /** The preview the list may show: the head, through the list's own filter and sort. */
@@ -100,7 +103,7 @@ export interface CountViewFacts {
     transitReady: boolean;
 }
 
-export function useOrderFilters({ orders, searchResults, resultsAreSearch = true, filters, setFilters, clearFilters, loadedWindowKey, preview = null, inTransit = null }: UseOrderFiltersOptions) {
+export function useOrderFilters({ orders, searchResults, resultsAreSearch = true, filters, setFilters, clearFilters, loadedWindowKey, preview = null, inTransit = null, codeMarks = null }: UseOrderFiltersOptions) {
 
     // WF-3: saved views used to live only in localStorage, so they did not follow
     // a user to another device or browser and were lost when site data was
@@ -174,12 +177,32 @@ export function useOrderFilters({ orders, searchResults, resultsAreSearch = true
     // TOGETHER, so no render pairs one window's rows with another's coverage,
     // or shows the preview beside a list that already covers the window.
     const snapshot = useMemo(() => ({ orders, loadedWindowKey, preview, inTransit }), [orders, loadedWindowKey, preview, inTransit]);
-    const deferredSnapshot = useDeferredValue(snapshot);
-    const deferredOrders = deferredSnapshot.orders;
-    const deferredInTransit = deferredSnapshot.inTransit;
+    const heldSnapshot = useDeferredValue(snapshot);
+    // The first rows are not deferred: only placeholders are on screen, and
+    // drawing the whole page around them once more kept the rows waiting.
+    const nothingShown = heldSnapshot.orders.length === 0 && !heldSnapshot.preview;
+    const deferredSnapshot = nothingShown ? snapshot : heldSnapshot;
     const deferredSearchResults = useDeferredValue(searchResults);
     const deferredResultsAreSearch = useDeferredValue(resultsAreSearch);
-    const deferredFilters = useDeferredValue(filters);
+    // Read together with the rows: the saved filter lands just before them, and
+    // the opening filter would hide every one of the first rows.
+    const heldFilters = useDeferredValue(filters);
+    const deferredFilters = nothingShown ? filters : heldFilters;
+    const deferredCodeMarks = useDeferredValue(codeMarks);
+
+    // A picked code or creator narrows the rows before anything is listed or
+    // counted: the mark lives beside the orders (lib/orders/code-marks.ts), so
+    // the list and every count below start from the same narrowed rows.
+    const dOfferCode = deferredFilters.offerCode;
+    const deferredOrders = useMemo(
+        () => narrowToCode(deferredSnapshot.orders, dOfferCode, deferredCodeMarks),
+        [deferredSnapshot.orders, dOfferCode, deferredCodeMarks],
+    );
+    const deferredInTransit = useMemo(
+        () => deferredSnapshot.inTransit && { ...deferredSnapshot.inTransit, extras: narrowToCode(deferredSnapshot.inTransit.extras, dOfferCode, deferredCodeMarks) },
+        [deferredSnapshot.inTransit, dOfferCode, deferredCodeMarks],
+    );
+    const codesUnread = !!dOfferCode && deferredCodeMarks === null;
 
     // =============================================
     // DERIVED COMPUTATIONS
@@ -288,7 +311,7 @@ export function useOrderFilters({ orders, searchResults, resultsAreSearch = true
         // The in-transit tab's list is the whole of it only once every
         // in-transit order has been read, not just the window's.
         const transitCovered = !deferredInTransit || dStatus !== "in_transit" || deferredInTransit.loaded;
-        const covered = (deferredLoadedKey === undefined || listCovers(deferredLoadedKey, windowCacheKey(window))) && transitCovered;
+        const covered = (deferredLoadedKey === undefined || listCovers(deferredLoadedKey, windowCacheKey(window))) && transitCovered && !codesUnread;
         return {
             // Search hits are not narrowed by status, channel or product, so no
             // count describes them. A Prime queue is left by any filter pick,
@@ -299,7 +322,7 @@ export function useOrderFilters({ orders, searchResults, resultsAreSearch = true
             windowIsAll: window === null,
             transitReady: !deferredInTransit || deferredInTransit.loaded,
         };
-    }, [deferredSearchResults, deferredResultsAreSearch, deferredLoadedKey, deferredInTransit, dDateFrom, dDateTo, dStatus]);
+    }, [deferredSearchResults, deferredResultsAreSearch, deferredLoadedKey, deferredInTransit, codesUnread, dDateFrom, dDateTo, dStatus]);
 
     // Whether the list on screen is the answer for the current filter: its
     // deferred render holds the window just loaded, the current filter and the
@@ -323,10 +346,10 @@ export function useOrderFilters({ orders, searchResults, resultsAreSearch = true
     const listPreview = useMemo<FilteredListPreview | null>(() => {
         if (!deferredPreview || countViewFacts.covered || deferredSearchResults !== null) return null;
         return {
-            rows: sortPinnedNewestFirst(filterOrders(deferredPreview.rows, { ...nonStatusFilters, status: dStatus })),
+            rows: sortPinnedNewestFirst(filterOrders(narrowToCode(deferredPreview.rows, dOfferCode, deferredCodeMarks), { ...nonStatusFilters, status: dStatus })),
             newestCutoff: deferredPreview.newestCutoff,
         };
-    }, [deferredPreview, countViewFacts.covered, deferredSearchResults, nonStatusFilters, dStatus]);
+    }, [deferredPreview, countViewFacts.covered, deferredSearchResults, nonStatusFilters, dStatus, dOfferCode, deferredCodeMarks]);
 
     const availableCities = useMemo(() => {
         return [...new Set(deferredOrders.map((o) => o.city).filter(Boolean))] as string[];
@@ -387,6 +410,21 @@ export function useOrderFilters({ orders, searchResults, resultsAreSearch = true
                 ?? filterOrders(deferredOrders, { ...nonStatusFilters, status: dStatus, adCampaign: undefined }),
         );
     }, [deferredOrders, deferredSearchResults, nonStatusFilters, dStatus]);
+
+    // Orders per code and creator over the CURRENT view minus the code filter
+    // itself. On the in-transit tab the view is that tab's own rows.
+    const codeSummary = useMemo(() => {
+        if (!deferredCodeMarks || deferredCodeMarks.size === 0) return null;
+        if (deferredSearchResults) return summarizeCodes(deferredSearchResults, deferredCodeMarks);
+        const transit = deferredSnapshot.inTransit;
+        const onTransit = dStatus === "in_transit" && transit;
+        const rows = onTransit ? [...deferredSnapshot.orders, ...transit.extras] : deferredSnapshot.orders;
+        return summarizeCodes(filterOrders(rows, { ...nonStatusFilters, status: dStatus }, onTransit ? { inTransit: transit.scope } : {}), deferredCodeMarks);
+    }, [deferredCodeMarks, deferredSearchResults, deferredSnapshot, nonStatusFilters, dStatus]);
+    const pickedCode = useMemo(
+        () => (filters.offerCode ? pickedCodeName(filters.offerCode, codeMarks) : null),
+        [filters.offerCode, codeMarks],
+    );
 
     // How the pinned campaign's leads ended, over the campaign's whole view (every status tab).
     const adCampaignQuality = useMemo(
@@ -499,6 +537,8 @@ export function useOrderFilters({ orders, searchResults, resultsAreSearch = true
         adChannelSummary,
         adCampaignSummary,
         adCampaignQuality,
+        codeSummary,
+        pickedCode,
         ...stableAPI,
     };
 }
