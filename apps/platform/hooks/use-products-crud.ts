@@ -54,7 +54,7 @@ interface UseProductsCrudOptions {
 export function useProductsCrud({ withSales = false }: UseProductsCrudOptions = {}) {
     const queryClient = useQueryClient();
     const { data: rawProducts, isLoading: loading, isPending: pending, error: queryError } = useProductsQuery();
-    const { sales: salesByProductId, unavailable: salesUnavailable, retry: retrySales } = useProductSalesQuery(withSales);
+    const { sales: salesByProductId, loaded: salesLoaded, unavailable: salesUnavailable, retry: retrySales } = useProductSalesQuery(withSales);
 
     // Mutations
     const addProductMutation = useAddProductMutation();
@@ -87,12 +87,13 @@ export function useProductsCrud({ withSales = false }: UseProductsCrudOptions = 
                 times_sold: salesData.timesSold,
                 total_revenue: salesData.totalRevenue,
                 average_order_value: salesData.averageOrderValue,
-                times_sold_30d: salesData.timesSold30d,
-                revenue_30d: salesData.revenue30d,
+                // Left out until sales load, so no screen reads "not loaded" as "did not sell".
+                times_sold_30d: salesLoaded ? salesData.timesSold30d : undefined,
+                revenue_30d: salesLoaded ? salesData.revenue30d : undefined,
                 profit_margin: profitMargin,
             };
         });
-    }, [rawProducts, salesByProductId]);
+    }, [rawProducts, salesByProductId, salesLoaded]);
 
     // =============================================
     // CRUD Operations Wrappers

@@ -1,6 +1,6 @@
 "use client";
 
-import { Search, X, Grid3X3, ListTree, Keyboard, Plus, Store, Globe, Layers } from "lucide-react";
+import { Search, X, Grid3X3, ListTree, Keyboard, Store, Globe, Layers } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/hooks/use-language";
 import { ViewSwitcher } from "@/components/ui/view-switcher";
@@ -11,8 +11,6 @@ import {
 import type { CategoryStatus } from "@scheniders/shared";
 
 interface CategoryFiltersBarProps {
-  /** Hidden for users who cannot edit categories. */
-  onNewCategory?: () => void;
   onOpenShortcuts?: () => void;
 }
 
@@ -36,10 +34,7 @@ const STATUS_CHIPS: { value: CategoryStatus; label: string; tone: string }[] = [
   { value: "archived", label: "Archived", tone: "bg-gray-100 text-gray-600 border-gray-300 dark:bg-gray-500/15 dark:text-gray-300" },
 ];
 
-export function CategoryFiltersBar({
-  onNewCategory,
-  onOpenShortcuts,
-}: CategoryFiltersBarProps) {
+export function CategoryFiltersBar({ onOpenShortcuts }: CategoryFiltersBarProps) {
   const { t } = useLanguage();
   const viewMode = useCategoryStore((s) => s.viewMode);
   const setViewMode = useCategoryStore((s) => s.setViewMode);
@@ -60,6 +55,7 @@ export function CategoryFiltersBar({
     filters.hasRules !== "all" ||
     filters.parent !== "all" ||
     filters.scope !== "all" ||
+    filters.gap !== "all" ||
     filters.statuses.length !== 2 ||
     !filters.statuses.includes("published") ||
     !filters.statuses.includes("draft");
@@ -141,7 +137,11 @@ export function CategoryFiltersBar({
 
         <button
           type="button"
-          onClick={() => setFilter("navOnly", !filters.navOnly)}
+          onClick={() => {
+            // "In the menu" and "left out of the menu" cannot both hold.
+            if (!filters.navOnly && filters.gap === "hidden") setFilter("gap", "all");
+            setFilter("navOnly", !filters.navOnly);
+          }}
           className={cn(
             "px-3 py-1.5 rounded-full text-xs font-medium border transition-all",
             filters.navOnly
@@ -183,17 +183,6 @@ export function CategoryFiltersBar({
           value={viewMode}
           onChange={setViewMode}
         />
-
-        {onNewCategory && (
-        <button
-          type="button"
-          onClick={onNewCategory}
-          className="inline-flex h-10 items-center gap-2 px-4 rounded-xl bg-[var(--ink)] text-white text-sm font-medium hover:opacity-90 transition-opacity"
-        >
-          <Plus className="h-4 w-4" aria-hidden />
-          {t("categories.new")}
-        </button>
-        )}
       </div>
     </div>
   );

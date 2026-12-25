@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { CalendarDays, ChartNoAxesColumn, Clock, FlaskConical, Gift, HandCoins, Layers, Lock, PhoneCall, Plus, RotateCcw, ShoppingBag, ShoppingCart, Sparkles, Ticket, TrendingUp, Undo2, Users, Wand2 } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { CalendarDays, ChartNoAxesColumn, Clock, FlaskConical, Gift, HandCoins, Layers, Lock, PhoneCall, Plus, RotateCcw, ShoppingBag, ShoppingCart, Sparkles, Ticket, TrendingUp, Undo2, Users } from "lucide-react";
 import { Switch } from "@scheniders/ui/switch";
 import { useCategoriesQuery } from "@/hooks/use-categories-query";
 import { useLanguage } from "@/hooks/use-language";
@@ -52,6 +53,7 @@ import { EMPTY_INSIGHTS, buildSuggestions } from "@/lib/offers/offer-suggestions
 import { type TierRow } from "@/lib/offers/quantity-ladder";
 import { cn, formatIQD } from "@/lib/utils";
 import { BuilderOfferTile } from "./builder-offer-tile";
+import { NewOfferDialog, type NewOfferKind } from "./new-offer-dialog";
 import { OfferCard, type OfferCardFact, type OfferCardNote } from "./offer-card";
 import { DeleteOfferDialog, LossDialog } from "./offer-dialogs";
 import { OfferEditor, type EditorTarget, type OfferType } from "./offer-editor";
@@ -125,6 +127,9 @@ export function OffersPage() {
         return () => window.clearInterval(id);
     }, []);
 
+    const router = useRouter();
+    // The kind picker behind «عرض جديد».
+    const [picking, setPicking] = useState(false);
     const [editor, setEditor] = useState<EditorTarget | null>(null);
     const [deleting, setDeleting] = useState<{ source: "deal" | "bump"; ids: string[]; title: string } | null>(null);
     const [lossToggle, setLossToggle] = useState<Toggle | null>(null);
@@ -363,7 +368,17 @@ export function OffersPage() {
         );
     };
 
-    const openNew = (type: OfferType | null) => setEditor({ kind: "new", type });
+    const openNew = (type: OfferType) => setEditor({ kind: "new", type });
+    const startOffer = (kind: NewOfferKind) => {
+        if (kind === "free_delivery" || kind === "discount") {
+            router.push(`/offers/builder?new=${kind}`);
+            return;
+        }
+        setPicking(false);
+        if (kind === "qty") setQuantity({ productId: null });
+        else if (kind === "form") setEditor({ kind: "new", type: "form", start: "ten_percent" });
+        else setEditor({ kind: "new", type: "after", start: kind === "after_last" ? "last_chance" : undefined });
+    };
 
     const lanes = {
         page: ladders.length + builderByStep.page.length,
@@ -424,16 +439,8 @@ export function OffersPage() {
                                     {t("offers.priceTest")}
                                 </Link>
                             )}
-                            <Link
-                                href="/offers/builder"
-                                className="inline-flex h-12 items-center justify-center gap-2 rounded-2xl bg-[#EFFF00] px-5 text-sm font-bold text-[#121212] ring-1 ring-[#121212]/15 transition-[filter] hover:brightness-95"
-                                data-testid="offers-builder-link"
-                            >
-                                <Wand2 className="h-4 w-4" aria-hidden="true" />
-                                {t("ob.title")}
-                            </Link>
                             {canEdit && (
-                                <button type="button" onClick={() => openNew(null)} className={PRIMARY_BTN} data-testid="offers-new">
+                                <button type="button" onClick={() => setPicking(true)} className={PRIMARY_BTN} data-testid="offers-new">
                                     <Plus className="h-4 w-4" aria-hidden="true" />
                                     {t("offers.new")}
                                 </button>
@@ -558,6 +565,7 @@ export function OffersPage() {
                 )}
             </div>
 
+            {picking && <NewOfferDialog onPick={startOffer} onClose={() => setPicking(false)} />}
             {editor && (
                 <OfferEditor
                     target={editor}
@@ -566,10 +574,6 @@ export function OffersPage() {
                     allBumps={bumps.data ?? []}
                     canSeeCost={stats.can_see_cost}
                     onClose={() => setEditor(null)}
-                    onQuantity={() => {
-                        setEditor(null);
-                        setQuantity({ productId: null });
-                    }}
                 />
             )}
             {quantity && <QuantityEditor productId={quantity.productId} products={products} tiers={tiers.data ?? []} canSeeCost={stats.can_see_cost} onClose={() => setQuantity(null)} />}

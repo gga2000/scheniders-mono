@@ -121,6 +121,12 @@ async function runFollowUp(request: Request) {
         return NextResponse.json({ skipped: true, reason: `status_is_${order.status}` });
     }
 
+    // The customer already said yes on their order page: "please confirm" makes
+    // no sense to them, and a discount would give money away on a sold order.
+    if (order.self_confirmed_at) {
+        return NextResponse.json({ skipped: true, reason: "customer_confirmed" });
+    }
+
     // Validate contact_count matches expectation
     const contactCount = order.contact_count || 0;
     if (templateType === "reminder" && contactCount >= 2) {

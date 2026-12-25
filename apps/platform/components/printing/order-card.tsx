@@ -8,6 +8,7 @@ import { getQueueFlags, hasBlockingFlag } from "@/lib/dispatch-queue";
 import { doorCash, labelReceiptNumber } from "@/lib/dispatch-label";
 import { useLanguage } from "@/hooks/use-language";
 import { DeskChip as Chip } from "@/components/printing/desk-chip";
+import { ShopperRequestChip } from "@/components/orders/card/shopper-request-chip";
 import { PrimeDeskLine } from "@/components/printing/prime-desk-line";
 import { BoxCount } from "@/components/printing/box-count";
 import { orderBoxes } from "@/lib/shipping-labels";
@@ -83,8 +84,9 @@ export function OrderCard({ order, selected, focused, showItems, onToggle, onFoc
             {(showItems || pieces > 1) && (
                 <p className="truncate text-xs text-foreground">{showItems ? items : t("printing.cardPieces", { count: pieces })}</p>
             )}
-            {(blocked || flags.reprint || flags.scheduledLater || cash.direction !== "collect" || giftWrap || openBox || pack) && (
+            {(blocked || flags.reprint || flags.scheduledLater || cash.direction !== "collect" || giftWrap || openBox || pack || order.shopper_request) && (
                 <div className="flex flex-wrap gap-1">
+                    <ShopperRequestChip request={order.shopper_request} />
                     {pack?.state === "packed" && <Chip tone="good">{t("packing.chip.packed")}</Chip>}
                     {pack?.state === "cannot" && <Chip tone="warn">{t("packing.chip.cannot")}{pack.reason ? ` · ${t(`packing.reason.${pack.reason}`)}` : ""}</Chip>}
                     {giftWrap && <Chip tone="info">{t("packing.chip.giftWrap")}</Chip>}

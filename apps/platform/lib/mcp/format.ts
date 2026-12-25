@@ -72,11 +72,13 @@ export function itemsText(items: readonly OrderItem[] | null | undefined): strin
 
 /** The columns every order summary line needs. */
 export const ORDER_SUMMARY_COLUMNS =
-    "id, order_id, created_at, customer_name, phone, city, address_details, items, price, delivery_fee, status, is_return, is_replacement, delivery_company, waseet_status_text";
+    "id, order_id, created_at, customer_name, phone, city, address_details, items, price, delivery_fee, status, is_return, is_replacement, delivery_company, waseet_status_text, self_confirmed_at, shopper_request";
 
 export type OrderSummaryRow = Pick<
     Order,
     | "id"
+    | "self_confirmed_at"
+    | "shopper_request"
     | "order_id"
     | "created_at"
     | "customer_name"
@@ -95,7 +97,8 @@ export type OrderSummaryRow = Pick<
 
 export function orderLine(o: OrderSummaryRow, showMoney: boolean): string {
     const kind = o.is_return ? " [return]" : o.is_replacement ? " [replacement]" : "";
+    const asked = `${o.self_confirmed_at ? " | customer confirmed it themselves" : ""}${o.shopper_request ? ` | customer waits for an answer: ${o.shopper_request}` : ""}`;
     const place = [o.city ? shopperText(o.city, 60) : null, o.address_details ? shopperText(o.address_details) : null].filter(Boolean).join(", ");
     const money = showMoney ? ` | ${iqd(o.price)} + delivery ${iqd(o.delivery_fee)}` : "";
-    return `#${o.order_id}${kind} | ${baghdadTime(o.created_at)} | ${o.status} | ${shopperText(o.customer_name, 80)} ${o.phone} | ${place || "no address"} | ${itemsText(o.items)}${money}`;
+    return `#${o.order_id}${kind} | ${baghdadTime(o.created_at)} | ${o.status} | ${shopperText(o.customer_name, 80)} ${o.phone} | ${place || "no address"} | ${itemsText(o.items)}${money}${asked}`;
 }

@@ -67,6 +67,10 @@ export function useDescribeNotification(): (n: DescribableNotification) => strin
                         { count, status: to ? orderStatusLabel(to) : "" },
                     );
                 }
+                case "order.shopper_request": {
+                    const request = payloadText(n, "request");
+                    return t("notifications.msgShopperRequest", { ref, request: request ? t(`orders.shopperRequest.title.${request}`) : "" });
+                }
                 case "order.sla_breached": {
                     const count = typeof n.payload.count === "number" ? n.payload.count : 0;
                     const hours = typeof n.payload.hours === "number" ? n.payload.hours : 2;

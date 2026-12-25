@@ -27,6 +27,9 @@ import {
     DropdownMenuTrigger,
 } from "@scheniders/ui/dropdown-menu";
 import { RefundOrderChip, OriginalRefundChip } from "@/components/orders/refund-chips";
+import { SelfConfirmedChip } from "@/components/orders/card/self-confirmed-chip";
+import { ShopperBand } from "@/components/orders/card/shopper-band";
+import { NeedsYouRing } from "@/components/orders/card/needs-you-ring";
 import { CourierNameChip } from "@/components/orders/card/courier-name-chip";
 import { guideConfirmTarget } from "@/lib/merchant-guide/first-order";
 import { orderListTotal } from "@/lib/order-money";
@@ -99,7 +102,7 @@ export const MobileOrderCard = memo(function MobileOrderCard({
      
 
     // Determine which follow-up cue to show
-    const isContacted = order.status === "contacted";
+    const isContacted = order.status === "contacted" && !order.self_confirmed_at;
     const needsDiscount = isContacted && hoursSinceCreated >= DISCOUNT_DELAY_HOURS;
     const needsReminder = isContacted && !needsDiscount && hoursSinceCreated >= REMINDER_DELAY_HOURS;
     const needsFollowUp = needsReminder || needsDiscount;
@@ -147,6 +150,7 @@ export const MobileOrderCard = memo(function MobileOrderCard({
         <div
             className="bg-(--card-bg) border border-(--card-border)/60 rounded-2xl p-3 pr-3 pl-4 shadow-sm transition-all relative overflow-hidden flex flex-col gap-2"
         >
+            {order.shopper_request && <NeedsYouRing />}
             {/* Status Side Color Accent — pulses amber/red when follow-up needed */}
             <div
                 className={cn(
@@ -243,6 +247,13 @@ export const MobileOrderCard = memo(function MobileOrderCard({
                     {(isReturn || (order.refund_status && order.refund_status !== "none" && order.refund_status !== "failed")) && (
                         <div className="flex flex-wrap gap-1.5 items-center mt-1">
                             {isReturn ? <RefundOrderChip /> : <OriginalRefundChip refundStatus={order.refund_status} />}
+                        </div>
+                    )}
+
+                    {/* The shopper confirmed it on their own page */}
+                    {order.self_confirmed_at && (
+                        <div className="flex flex-wrap gap-1.5 items-center mt-1 empty:hidden">
+                            <SelfConfirmedChip order={order} />
                         </div>
                     )}
 
@@ -515,6 +526,11 @@ export const MobileOrderCard = memo(function MobileOrderCard({
                         </div>
                     )}
                 </div>
+            </div>
+
+            {/* What the shopper asked or changed on their own page */}
+            <div className="flex flex-col gap-2 empty:hidden">
+                <ShopperBand order={order} onOpen={() => onViewDetails(order)} />
             </div>
         </div>
     );
