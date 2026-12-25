@@ -25,8 +25,8 @@ export interface OrderPress {
 /** What the button itself needs while it answers: the fill and the green stay inside it. */
 export const ORDER_PRESS = "relative isolate overflow-hidden cursor-progress";
 
-/** The chunky button has no disc of its own: the ring stands where its arrow does, one line high. */
-export const CHUNKY_PRESS = { linesClass: "h-7 justify-items-center text-center", discClass: "h-7 w-7" };
+/** The chunky button has no disc of its own: the ring takes the place of its arrow, one line high. */
+export const CHUNKY_PRESS = { discClass: "h-7 w-6" };
 
 /** Two marks of the same path length, so the styles can draw both in percent. */
 const LENGTH = 100;
@@ -65,50 +65,72 @@ export function OrderPressBody({
   from,
   rtl,
   textClass,
-  linesClass = "justify-items-center text-center",
+  atEdge = false,
   discClass,
   discTint,
+  centered = false,
 }: {
   press: OrderPress;
   /** What the button showed when it was tapped; it leaves as the first words come in. */
   from: ReactNode;
   rtl: boolean;
   textClass?: string;
-  linesClass?: string;
+  /** The words begin at the button's edge, not in the middle of their room. */
+  atEdge?: boolean;
   /** Size and shape of the disc the ring turns in. */
   discClass: string;
   /** Its colours while sending. Without them the ring stands on the button itself. */
   discTint?: string;
+  /** The label stood alone in the middle, with no arrow beside it: as much room on its other side keeps the words there. */
+  centered?: boolean;
 }) {
   const placed = press.stage === "placed";
-  // Every line stays in the same cell after it left, so the disc beside them never jumps.
-  const [lines, setLines] = useState<ReactNode[]>([from, press.says]);
-  if (lines[lines.length - 1] !== press.says) setLines([...lines, press.says]);
+  // What it said before stays in the same place, so each line leaves as the next one comes in.
+  const [said, setSaid] = useState([press.says]);
+  if (said[said.length - 1] !== press.says) setSaid([...said, press.says]);
 
   const green = useRef<HTMLSpanElement>(null);
   const disc = useRef<HTMLSpanElement>(null);
+  /** Where the disc stood beside the words before. */
+  const stood = useRef<number>(undefined);
   useLayoutEffect(() => {
-    if (placed && green.current && disc.current) openFrom(disc.current, green.current);
-  }, [placed]);
+    if (!disc.current) return;
+    const stands = disc.current.getBoundingClientRect().x;
+    if (stood.current !== undefined) glide(disc.current, stood.current - stands);
+    stood.current = stands;
+    if (green.current) openFrom(disc.current, green.current);
+  }, [press.says, placed]);
 
   return (
     <>
       <style href="bk-order-press" precedence="bk-sections">
         {CSS}
       </style>
-      <span className={cn("grid min-w-0 items-center leading-tight", linesClass)} data-order-press={press.stage}>
-        {lines.map((line, i) =>
-          i < lines.length - 1 ? (
-            <span key={i} className="bk-press-line bk-press-left" aria-hidden="true">
-              {typeof line === "string" ? <Words textClass={textClass} onItsWay>{line}</Words> : line}
-            </span>
-          ) : (
-            <span key={i} className={cn("bk-press-line", placed && "text-bk-ink-on-success")}>
-              <Words textClass={textClass} onItsWay={!placed}>{line}</Words>
-              {placed && press.number && <OrderNumber {...press.number} rtl={rtl} />}
-            </span>
-          ),
+      {centered && <span aria-hidden="true" className={cn("shrink-0", discClass)} />}
+      <span
+        className={cn(
+          "grid min-w-0 items-center",
+          !atEdge ? "justify-items-center text-center" : rtl ? "justify-items-end text-right" : "justify-items-start text-left",
         )}
+        data-order-press={press.stage}
+      >
+        {/* The label keeps its room after it left. It alone sets the height, whatever is said over it: the button never jumps. */}
+        <span className="bk-press-line bk-press-left" aria-hidden="true">
+          {typeof from === "string" ? <span className={cn("block text-center", textClass)}>{from}</span> : from}
+        </span>
+        {said.map((words, i) => {
+          const now = i === said.length - 1;
+          return (
+            <span
+              key={i}
+              aria-hidden={now ? undefined : true}
+              className={cn("bk-press-line -my-12 leading-tight", !now && "bk-press-left", now && placed && "text-bk-ink-on-success")}
+            >
+              <Words textClass={textClass} onItsWay={!(now && placed)}>{words}</Words>
+              {now && placed && press.number && <OrderNumber {...press.number} rtl={rtl} atEdge={atEdge} />}
+            </span>
+          );
+        })}
       </span>
       <span
         ref={disc}
@@ -135,25 +157,57 @@ export function OrderPressBody({
   );
 }
 
+/** Smaller than this share of their size the words would be hard to read. */
+const SMALLEST = 0.7;
+
+/**
+ * As large as the room beside the disc allows: on one line, or on two where one
+ * line would make the words clearly smaller and the button is high enough.
+ */
+function fit(words: HTMLElement, size: number): void {
+  const line = words.closest<HTMLElement>(".bk-press-line");
+  const room = line?.parentElement?.clientWidth;
+  const button = line?.closest("button");
+  if (!line || !room || !button) return;
+  const fits = (share: number, wraps: boolean) => {
+    words.style.fontSize = `${size * share}em`;
+    words.style.whiteSpace = wraps ? "normal" : "nowrap";
+    return words.offsetWidth <= room && line.offsetHeight <= button.clientHeight - 6;
+  };
+  if (fits(1, false)) return;
+  const oneLine = Math.min(1, (room - 1) / words.offsetWidth);
+  if (oneLine < 0.8) {
+    for (let share = 1; share > Math.max(oneLine, SMALLEST); share -= 0.05) if (fits(share, true)) return;
+  }
+  fits(Math.max(oneLine, SMALLEST), oneLine < SMALLEST);
+}
+
 /**
  * What the button says. <bdi>: the page is left to right, and the words end in
- * "…" or "!". On its way they are a little smaller than the button's own label,
- * so they stay on one line beside two more buttons on a phone.
+ * "…" or "!". On its way they are a little smaller than the button's own label.
  */
 function Words({ textClass, onItsWay, children }: { textClass?: string; onItsWay: boolean; children: ReactNode }) {
+  const size = onItsWay ? 0.88 : 1;
+  const words = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    if (words.current) fit(words.current, size);
+  }, [size]);
   return (
-    <bdi className={cn("block text-balance", textClass)}>
-      <span className={onItsWay ? "text-[0.88em]" : undefined}>{children}</span>
+    <bdi className={cn("block", textClass)}>
+      <span ref={words} className="inline-block text-balance" style={{ fontSize: `${size}em`, whiteSpace: "nowrap" }}>
+        {children}
+      </span>
     </bdi>
   );
 }
 
 /** One line high whatever the room: in a narrow button the words in front fall away, never the number. */
-function OrderNumber({ label, value, rtl }: { label: string; value: string; rtl: boolean }) {
+function OrderNumber({ label, value, rtl, atEdge }: { label: string; value: string; rtl: boolean; atEdge: boolean }) {
   return (
     <span
       className={cn(
-        "flex h-[1.3em] flex-wrap justify-center gap-x-1.5 overflow-hidden font-bk-body text-[13px] font-bold leading-[1.3] tracking-normal",
+        "flex h-[1.3em] flex-wrap gap-x-1.5 overflow-hidden font-bk-body text-[13px] font-bold leading-[1.3] tracking-normal",
+        atEdge ? "justify-end" : "justify-center",
         !rtl && "flex-row-reverse",
       )}
     >
@@ -161,6 +215,13 @@ function OrderNumber({ label, value, rtl }: { label: string; value: string; rtl:
       <span>{label}</span>
     </span>
   );
+}
+
+/** Wider words push the disc aside: it glides there instead of jumping. */
+function glide(disc: HTMLElement, from: number): void {
+  const speed = motionSpeed();
+  if (speed === 0 || Math.abs(from) < 1) return;
+  disc.animate({ transform: [`translateX(${from}px)`, "none"] }, { duration: 320 * speed, easing: "cubic-bezier(.3,0,.2,1)" });
 }
 
 /** Green opens from the disc until it covers the button, which gives a little. */

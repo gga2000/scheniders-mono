@@ -113,7 +113,7 @@ export function ExpressDock({
               from={submitLabel}
               rtl={rtl}
               textClass={LABEL}
-              linesClass={rtl ? "justify-items-end text-right" : "justify-items-start text-left"}
+              atEdge
               discClass="h-11 w-11 rounded-full"
               discTint="bg-bk-secondary text-bk-primary"
             />

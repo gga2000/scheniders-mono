@@ -170,7 +170,7 @@ export function OrderPage({
             {hero.title}
           </p>
           <p className={cn("mt-1 text-pretty font-bk-body text-[15px] text-bk-ink-soft", side)}>{hero.body}</p>
-          <Journey stage={order.stage} locale={locale} t={t} />
+          <Journey key={order.id} stage={order.stage} locale={locale} t={t} />
           {can.confirm && address ? (
             <div className="mt-4">
               <div className="divide-y divide-bk-divider rounded-bk-card bg-bk-surface px-4">

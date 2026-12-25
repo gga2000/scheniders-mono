@@ -31,6 +31,8 @@
     "./helpers/deal-cover": "./src/helpers/deal-cover.ts",
     "./helpers/desk-parcel": "./src/helpers/desk-parcel.tsx",
     "./helpers/parcel": "./src/helpers/parcel.tsx",
+    "./helpers/order-road": "./src/helpers/order-road.tsx",
+    "./helpers/van-shape": "./src/helpers/van-shape.ts",
     "./post_purchase_offer/deal-copy": "./src/post_purchase_offer/deal-copy.ts"
   },
   "scripts": {

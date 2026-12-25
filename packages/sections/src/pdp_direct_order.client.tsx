@@ -2460,7 +2460,7 @@ export function PdpDirectOrderRender({
                 }
               >
                 {press ? (
-                  <OrderPressBody press={press} from={submitLabel} rtl={rtl} {...CHUNKY_PRESS} />
+                  <OrderPressBody press={press} from={submitLabel} rtl={rtl} centered {...CHUNKY_PRESS} />
                 ) : oos ? (
                   s("outOfStock")
                 ) : awaitingVariant ? (
