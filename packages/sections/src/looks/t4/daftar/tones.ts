@@ -18,7 +18,7 @@ export const SHEET = [
   "--bk-surface-alt:color-mix(in srgb,var(--t4n-blue) 11%,white)",
   `--bk-ink:${INK}`,
   "--bk-ink-soft:color-mix(in srgb,var(--t4n-blue) 34%,color-mix(in srgb,black 62%,white))",
-  "--bk-ink-faint:color-mix(in srgb,var(--t4n-blue) 30%,color-mix(in srgb,black 48%,white))",
+  "--bk-ink-faint:color-mix(in srgb,var(--t4n-blue) 30%,color-mix(in srgb,black 55%,white))",
   "--bk-divider:color-mix(in srgb,var(--t4n-blue) 20%,white)",
   "--bk-danger:color-mix(in srgb,red 72%,black)",
   "--bk-danger-text:var(--bk-danger)",
