@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { EXAMPLE_PRODUCT_ID_PREFIX, EXAMPLE_PRODUCT_KINDS, LOOK_EXAMPLES, exampleProductsFor } from "@scheniders/shared";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
+import type { Product } from "@/lib/types";
 
 const count = vi.hoisted(() => ({ value: 0 }));
 const NOTEBOOKS = vi.hoisted(() => ({ id: "c1", slug: "notebooks" }));
@@ -14,6 +15,7 @@ import {
   examplesToShow,
   isExampleProduct,
   liveStoreExamples,
+  onTheirShelves,
 } from "./example-products";
 
 const LIVE = { live: true, categories: [] };
@@ -127,5 +129,16 @@ describe("example products", () => {
       ["daftar-palm-book", NOTEBOOKS.id],
       ["daftar-pocket-books", NOTEBOOKS.id],
     ]);
+  });
+
+  it("counts them in those categories, after the store's own products", async () => {
+    const examples = [
+      { id: "example-1", category_id: "c1" },
+      { id: "example-2", category_id: null },
+      { id: "example-3", category_id: "c2" },
+    ] as Product[];
+    const placed = { c1: ["own"] };
+    expect(onTheirShelves(placed, examples)).toEqual({ c1: ["own", "example-1"], c2: ["example-3"] });
+    expect(placed).toEqual({ c1: ["own"] });
   });
 });

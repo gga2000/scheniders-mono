@@ -8,7 +8,7 @@
 // products beside it, and its thank-you page had no products at all.
 // =====================================================================
 
-import { withOfferPrice, type GlobalSections, type SectionInstance } from "@scheniders/shared";
+import { withOfferPrice, type SectionInstance, type StoreConfigV2 } from "@scheniders/shared";
 import { pageNeedsProductAttributes, pagePicks } from "@scheniders/sections";
 import {
   getProductImages,
@@ -22,6 +22,7 @@ import {
   listProductsInCategory,
 } from "@/lib/queries";
 import { optionalPart } from "@/lib/catalog-lookup";
+import { liveStoreExamples } from "@/lib/example-products";
 import { storeOffersOn } from "@/lib/offer-gate";
 import { shopperOffers } from "@/lib/store-offers";
 import { globalSlotInstance } from "@/lib/global-slots";
@@ -114,7 +115,19 @@ export const loadThankYouProducts = (tenantId: string): Promise<Product[]> =>
   optionalPart(listProducts(tenantId, { limit: THANK_YOU_POOL }), []);
 
 /** The categories' counts and photos, for a store whose header lists them: a
- *  look's own header does (looks/types), the others read what they need. */
-export async function menuCovers(tenantId: string, globals: GlobalSections | null | undefined) {
-  return globalSlotInstance(globals, "header")?.base.look_id ? listCategoryCovers(tenantId) : undefined;
+ *  look's own header does (looks/types), the others read what they need. A new
+ *  store's examples count in theirs, so its menu does not open empty. */
+export async function menuCovers(tenantId: string, v2: Pick<StoreConfigV2, "globals" | "template" | "default_locale">) {
+  if (!globalSlotInstance(v2.globals, "header")?.base.look_id) return undefined;
+  const [own, examples] = await Promise.all([
+    listCategoryCovers(tenantId),
+    optionalPart(liveStoreExamples({ id: tenantId, store_config_v2: v2 }), []),
+  ]);
+  const covers = { ...own };
+  for (const { category_id, image_url } of examples) {
+    if (!category_id) continue;
+    const cover = covers[category_id];
+    covers[category_id] = { count: (cover?.count ?? 0) + 1, image: cover?.image ?? image_url };
+  }
+  return covers;
 }

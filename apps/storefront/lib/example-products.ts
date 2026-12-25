@@ -210,6 +210,16 @@ export async function liveStoreExamples(
   return examplesToShow(cfg, count, tenant.id, cfg.default_locale ?? "ar", { live: true, categories });
 }
 
+/** The products placed in each category, with the examples in theirs: what the
+ *  list's chips and a page's category parts count. */
+export function onTheirShelves(placed: Record<string, string[]>, examples: readonly Product[]): Record<string, string[]> {
+  const shelves = { ...placed };
+  for (const { id, category_id } of examples) {
+    if (category_id) shelves[category_id] = [...(shelves[category_id] ?? []), id];
+  }
+  return shelves;
+}
+
 /** The biggest discount among the examples, worked out as the live store
  *  works out its own (getMaxDiscountPercent), for the hero's «خصم لحد» badge. */
 export function exampleMaxDiscount(products: readonly Product[]): number | null {
