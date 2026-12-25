@@ -8,9 +8,13 @@ import type { LookFooterProps, LookHeaderProps } from "../../types";
 import { CartButton, LookFooterFrame, MenuButton, NavRow, SearchButton, useLookHeader } from "../../t3/chrome.client";
 import { say } from "../../t3/shared";
 import { ShopName } from "../shop-name";
+import { findingCss } from "../finding";
 import { skinOf } from "../skin";
 
-const SKIN = skinOf("999px", 800);
+// The tile that opens the rest of the list is round, like the hoops.
+const SKIN = `${skinOf("999px", 800)}${findingCss({ photo: "1", corner: "50%", weight: 800, centred: true })}
+[data-store-root] [data-load-more]{align-self:start;height:auto;min-height:0!important;aspect-ratio:1;border-radius:50%!important}
+`;
 
 export function GhurzaHeader(p: LookHeaderProps) {
   const h = useLookHeader(p);

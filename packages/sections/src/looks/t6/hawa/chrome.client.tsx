@@ -8,16 +8,24 @@ import type { LookFooterProps, LookHeaderProps } from "../../types";
 import { CartButton, LookFooterFrame, MenuButton, NavRow, SearchButton, useLookHeader } from "../../t3/chrome.client";
 import { say } from "../../t3/shared";
 import { ShopName } from "../shop-name";
-import { skinOf } from "../skin";
+import { SHELVES, findingCss } from "../finding";
+import { moreOnTheGround, skinOf } from "../skin";
 import { ASPHALT, GLOW, TAR } from "./street";
 
 // Black buttons say their word in lime; the shelves of products lie on the
 // road from edge to edge.
-const SKIN = `${skinOf("999px", 900)}
+const ROAD = `[data-store-root] :is([data-section-type=product_grid],${SHELVES})`;
+const SKIN = `${skinOf("999px", 900)}${moreOnTheGround}${findingCss({ photo: "4/3", corner: "0", tile: ["10.5rem", "14rem"], weight: 900, box: "0", toEdge: true })}
 [data-store-root]{--bk-on-primary:${GLOW}!important}
 [data-store-root]:has([data-hold-ride]){background-color:${TAR}!important}
-[data-store-root] [data-section-type=product_grid]{--bk-surface:${TAR};--bk-surface-alt:#23281a;--bk-ink:#f4f7dc;--bk-ink-soft:#d5dab4;--bk-ink-faint:#aab088;--bk-divider:rgb(244 247 220 / .24);--bk-primary:${GLOW};--bk-on-primary:${TAR};--bk-danger:#ffb09c;color:#f4f7dc}
-[data-store-root] [data-section-type=product_grid]>section{padding-inline:0;padding-bottom:0;background:${ASPHALT}}
+${ROAD}{--bk-surface:${TAR};--bk-surface-alt:#23281a;--bk-ink:#f4f7dc;--bk-ink-soft:#d5dab4;--bk-ink-faint:#aab088;--bk-divider:rgb(244 247 220 / .24);--bk-primary:${GLOW};--bk-on-primary:${TAR};--bk-danger:#ffb09c;color:#f4f7dc}
+${ROAD}>section{background:${ASPHALT}}
+[data-store-root] [data-section-type=product_grid]>section{padding-inline:0;padding-bottom:0}
+[data-store-root] ${SHELVES} :is(h2,.tabular-nums>bdi){color:${GLOW}}
+[data-store-root] :is(${SHELVES} h2,[data-remaining]){transform:skewX(-9deg)}
+[data-store-root] [data-load-more]>[data-remaining]{color:${GLOW}!important}
+[data-store-root] [data-load-more]>span:last-child{background-color:${GLOW}!important}
+@media (max-width:1023px){[data-store-root] ${SHELVES} h2{font-size:clamp(1.5rem,6.9vw,2rem)}}
 [data-store-root] [data-section-type=product_grid] :is([data-catalog-tools],[data-category-links]){margin-inline:0;padding-inline:1.25rem}
 @media (min-width:1024px){[data-store-root] [data-section-type=product_grid] :is([data-catalog-tools],[data-category-links]){padding-inline:4rem}}
 `;

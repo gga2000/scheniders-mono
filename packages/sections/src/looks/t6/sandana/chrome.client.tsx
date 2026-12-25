@@ -8,16 +8,19 @@ import type { LookFooterProps, LookHeaderProps } from "../../types";
 import { CartButton, LookFooterFrame, MenuButton, NavRow, SearchButton, useLookHeader } from "../../t3/chrome.client";
 import { say } from "../../t3/shared";
 import { ShopName } from "../shop-name";
-import { lineInTheSun, skinOf } from "../skin";
+import { SHELVES, findingCss } from "../finding";
+import { lineInTheSun, moreOnTheGround, skinOf } from "../skin";
 import { PHOTOS } from "./wall";
 
 // The shelves of products run along the wall from edge to edge, wherever
 // they are: the section takes the wall's colour and its ink.
-const SKIN = `${skinOf("999px", 700)}${lineInTheSun("rgb(122 6 56 / .55)")}
-[data-store-root] [data-section-type=product_grid]{--bk-surface:#ee5a8b;--bk-surface-alt:#f27ba3;--bk-ink:#43081f;--bk-ink-soft:#43081f;--bk-ink-faint:#4d0b26;--bk-divider:rgb(67 8 31 / .28);--bk-primary:#43081f;--bk-on-primary:#fff4ea;--bk-danger:#6d0010;color:#43081f}
-[data-store-root] [data-section-type=product_grid]>section{padding-inline:0;padding-bottom:0;background:#fd5a8c url(${PHOTOS}/plaster.webp) 0 0/380px;background-blend-mode:multiply}
+const WALL = `[data-store-root] :is([data-section-type=product_grid],${SHELVES})`;
+const SKIN = `${skinOf("999px", 700)}${moreOnTheGround}${lineInTheSun("rgb(122 6 56 / .55)")}${findingCss({ photo: "4/5", corner: "0", weight: 700, box: "0.5rem", toEdge: true })}
+${WALL}{--bk-surface:#ee5a8b;--bk-surface-alt:#f27ba3;--bk-ink:#43081f;--bk-ink-soft:#43081f;--bk-ink-faint:#4d0b26;--bk-divider:rgb(67 8 31 / .28);--bk-primary:#43081f;--bk-on-primary:#fff4ea;--bk-danger:#6d0010;color:#43081f}
+${WALL}>section{background:#fd5a8c url(${PHOTOS}/plaster.webp) 0 0/380px;background-blend-mode:multiply}
+[data-store-root] [data-section-type=product_grid]>section{padding-inline:0;padding-bottom:0}
 [data-store-root] [data-section-type=product_grid] :is([data-catalog-tools],[data-category-links]){margin-inline:0;padding-inline:1.25rem}
-[data-store-root] [data-section-type=product_grid] [data-catalog-tools] button[aria-pressed=true]{color:#fff4ea!important}
+[data-store-root] [data-section-type=product_grid] :is([data-catalog-tools] button[aria-pressed=true],[data-load-more]>span:last-child,[data-search-wish] button[type=submit]){color:#fff4ea!important}
 @media (min-width:1024px){[data-store-root] [data-section-type=product_grid] :is([data-catalog-tools],[data-category-links]){padding-inline:4rem}}
 `;
 

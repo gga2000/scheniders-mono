@@ -9,21 +9,21 @@ import type { LookFooterProps, LookHeaderProps } from "../../types";
 import { CartButton, LookFooterFrame, MenuButton, NavRow, SearchButton, useLookHeader } from "../../t3/chrome.client";
 import { say } from "../../t3/shared";
 import { ShopName } from "../shop-name";
+import { findingCss } from "../finding";
 import { skinOf } from "../skin";
-import { CREAM, DUSK } from "./desert";
+import { CREAM, DUSK, SHEET } from "./desert";
 
 // The bar's own box is empty on the home page, so it is the box around it
-// that holds on to the window. The shelf slides up over the camp like a
-// sheet, in the morning's light.
+// that holds on to the window.
 const CAMP = "[data-store-root]:has([data-camp-hours])";
-const SHELF = "[data-store-root] :has(>[data-section-type=camp_hours])+div>[data-section-type=product_grid]";
-const SKIN = `${skinOf("1.1rem", 900)}
+
+const SKIN = `${skinOf("1.1rem", 900)}${findingCss({ photo: "3/4", corner: "1.4rem", weight: 900 })}
 [data-store-root]{--bk-on-primary:${CREAM}!important}
 ${CAMP} [data-section-type=site_header]{position:sticky!important;top:0;z-index:40}
-${SHELF}{z-index:1;margin-top:-2rem;overflow:hidden;border-radius:2rem 2rem 0 0;background:var(--bk-surface)}
+${SHEET}{position:relative;z-index:1;margin-top:-2rem;overflow:hidden;border-radius:2rem 2rem 0 0;background:var(--bk-surface)}
 .kashta-bar{color:${CREAM};transition:color 500ms;transform:translateY(var(--camp-gone,0px))}
 [data-store-root]:has([data-camp-hours][data-hour=morning]) .kashta-bar{color:${DUSK}}
-@media (min-width:1024px){${SHELF}{margin-top:-3rem;border-radius:3rem 3rem 0 0}}
+@media (min-width:1024px){${SHEET}{margin-top:-3rem;border-radius:3rem 3rem 0 0}}
 `;
 
 export function KashtaHeader(p: LookHeaderProps) {
