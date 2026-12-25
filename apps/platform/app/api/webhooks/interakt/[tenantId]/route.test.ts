@@ -533,6 +533,8 @@ describe("answers that used to be lost (round 3, D6 to D10)", () => {
     it("the last word counts: yes, cancel, yes leaves no cancel mark (D7)", async () => {
         db.rows("orders").push(order({ attention_reasons: ["duplicate_order"], needs_attention: true }));
         await post(press("تأكيد الطلب", ORDER, "p-1"));
+        // Half a minute between the presses; the newest answer is told by its time.
+        inbound()[0].created_at = new Date(Date.now() - 30_000).toISOString();
         await post(press("إلغاء الطلب", ORDER, "p-2"));
         expect(find().attention_reasons).toEqual(["duplicate_order", "reply_wants_cancel"]);
         await post(press("تأكيد الطلب", ORDER, "p-3"));
