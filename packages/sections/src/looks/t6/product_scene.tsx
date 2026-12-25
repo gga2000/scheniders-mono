@@ -26,6 +26,7 @@ import variants from "../../pdp_variants";
 import type { Product } from "../../types";
 import { LowStock, cardLine, say } from "../t3/shared";
 import { RougeSeam } from "../t9/humra/rouge_seam";
+import { StrandSeam } from "../t9/khusla/strand_seam";
 import { SceneGallery } from "./product_scene.lazy";
 import { largestType } from "./type-size";
 
@@ -70,7 +71,7 @@ const SCENES: Record<Props["scene"], { photo: string; sheet: string; thumb: stri
   ride: { photo: "aspect-[4/3.4] max-h-[max(74vw,calc(100svh-17rem))] lg:max-h-none", sheet: "", thumb: "", name: "font-black", leading: 1.45, stretch: [1.16, 1.21], sides: "lg:grid-cols-[1.4fr_1fr]", still: "lg:aspect-[4/3.4] lg:max-h-[100svh]" },
   camp: { ...TALL, sheet: "rounded-t-[1.5rem]", thumb: "rounded-xl", name: "font-black", leading: 1.2, stretch: [0.74, 0.86] },
   rouge: { ...TALL, sheet: "rounded-t-[2rem]", thumb: "rounded-2xl", name: "font-bold", leading: 1.4, stretch: [1.08, 1.2] },
-  strand: { ...TALL, sheet: "rounded-t-[2rem]", thumb: "rounded-full", name: "font-black", leading: 1.3, stretch: [0.95, 1.05] },
+  strand: { ...TALL, sheet: "", thumb: "rounded-full", name: "font-black", leading: 1.3, stretch: [0.95, 1.05] },
   enamel: { ...TALL, sheet: "rounded-t-[2rem]", thumb: "rounded-full", name: "font-extrabold", leading: 1.3, stretch: [0.95, 1.05] },
   satin: { ...TALL, sheet: "rounded-t-[1.25rem]", thumb: "rounded-lg", name: "font-black", leading: 1.25, stretch: [0.85, 1] },
   zip: { ...TALL, sheet: "", thumb: "rounded-xl", name: "font-extrabold", leading: 1.3, stretch: [1, 1.1] },
@@ -78,8 +79,9 @@ const SCENES: Record<Props["scene"], { photo: string; sheet: string; thumb: stri
 
 /** What lies over the edge between the photo and the sheet. It is placed on a
  *  line: along the sheet's top on a phone, down its side on a computer. */
-const SEAMS: Partial<Record<Props["scene"], (props: { product: Product }) => ReactNode>> = {
+const SEAMS: Partial<Record<Props["scene"], (props: { product: Product; rtl: boolean }) => ReactNode>> = {
   rouge: RougeSeam,
+  strand: StrandSeam,
 };
 
 /** A name is as large as its letters allow in about two lines, so the long
@@ -137,7 +139,7 @@ function ProductSceneRender({ props, ctx }: { props: Props; ctx: SectionRenderCo
         <div className={cn("relative bg-bk-surface [direction:ltr] lg:rounded-none", scene.sheet, scene.sheet && "-mt-8 lg:mt-0")}>
           {Seam && (
             <div aria-hidden="true" className={cn("pointer-events-none absolute inset-x-0 top-0 lg:bottom-0 lg:w-0", rtl ? "lg:left-auto" : "lg:right-auto")}>
-              <Seam product={p} />
+              <Seam product={p} rtl={rtl} />
             </div>
           )}
           <div className="mx-auto max-w-[38rem] lg:px-10 lg:py-20">

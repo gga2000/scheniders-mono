@@ -8,8 +8,8 @@ import { FRAGMENT, noise, openGl, photo, PIXELS, program, quiet, texture } from 
 export type Curl = "straight" | "wavy" | "curly";
 
 export interface Hair {
-  /** 0 = closed over the whole stage, 1 = parted. */
-  part(open: number): void;
+  /** Parted from the top down to this part of the height; past 1, all of it. */
+  part(depth: number): void;
   curl(how: Curl): void;
   comb(x: number, y: number): void;
   letGo(): void;
@@ -23,6 +23,8 @@ export interface HairPlan {
   /** Where the hair is parted, and how far each side opens, in parts of the width. */
   at: number;
   opens: number;
+  /** Where the parting begins: over it the hair stays closed. */
+  top: number;
   locks: number;
 }
 
@@ -136,12 +138,14 @@ export function hairCurtain(canvas: HTMLCanvasElement, strands: HTMLImageElement
   /** Where a lock hangs by itself: straight down, or drawn to its side. */
   const rest = (k: number, j: number): number => {
     const here = home(k);
-    if (open <= 0) return here;
     const t = j / (ROWS - 1);
+    const past = t - plan.top / plan.h;
+    const far = Math.min(1, (open - t) / 0.22);
+    if (past <= 0 || far <= 0) return here;
     const middle = plan.at * W;
     const side = here < middle ? -1 : 1;
     const outer = side < 0 ? from : from + K * lock;
-    const wide = plan.opens * W * open * (1 - Math.exp(-t / 0.13)) * (1 - 0.12 * Math.max(0, t - 0.55));
+    const wide = plan.opens * W * far * far * (3 - 2 * far) * (1 - Math.exp(-past / 0.08)) * (1 - 0.12 * Math.max(0, t - 0.55));
     const share = (Math.abs(middle - outer) - wide) / Math.abs(middle - outer);
     return outer + (here - outer) * share;
   };
@@ -223,7 +227,7 @@ export function hairCurtain(canvas: HTMLCanvasElement, strands: HTMLImageElement
     const dt = Math.min(0.034, (now - before) / 1000 || 0.016);
     before = now;
     calm = finger.on ? 0 : Math.min(1, calm + dt / 1.1);
-    open += (opening - open) * (1 - Math.exp(-dt * 2.6));
+    open += (opening - open) * (1 - Math.exp(-dt * 9));
     const morph = 1 - Math.exp(-dt * 4);
     curl.out += (kind.out - curl.out) * morph;
     curl.turns += (kind.turns - curl.turns) * morph;

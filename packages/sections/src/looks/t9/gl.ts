@@ -4,9 +4,10 @@
 
 export type Gl = WebGL2RenderingContext;
 
-/** No WebGL (an old phone, a blocked page): the caller keeps its still photo. */
-export function openGl(canvas: HTMLCanvasElement, see_through: boolean): Gl | null {
-  return canvas.getContext("webgl2", { alpha: see_through, antialias: false, depth: false, stencil: false, premultipliedAlpha: true });
+/** No WebGL (an old phone, a blocked page): the caller keeps its still photo.
+ *  `solid` is for things that lie over and under each other. */
+export function openGl(canvas: HTMLCanvasElement, see_through: boolean, solid = false): Gl | null {
+  return canvas.getContext("webgl2", { alpha: see_through, antialias: solid, depth: solid, stencil: false, premultipliedAlpha: true });
 }
 
 export interface Program {
