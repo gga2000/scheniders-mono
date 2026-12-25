@@ -165,6 +165,23 @@ describe("showroom cards", () => {
     expect(html).not.toContain('data-list-row="bed"');
     expect(html).not.toContain('data-list-row="sofa"');
   });
+
+  it("finishes a short row with the shop's other pieces, the room's first", () => {
+    const html = renderSection(
+      product_grid,
+      {
+        ...product_grid.defaultProps,
+        mode: "auto",
+        layout: "list",
+        query: { sort: "newest", limit: 2, sold_out_last: true, same_category: true, fill_from_all: true },
+      },
+      { product: sofa, runtime: { ...runtime, page_id: "product" } },
+    );
+    const rows = [...html.matchAll(/data-list-row="([^"]+)"/g)].map((m) => m[1]);
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toBe("chair");
+    expect(rows).not.toContain("sofa");
+  });
 });
 
 describe("calm product title", () => {

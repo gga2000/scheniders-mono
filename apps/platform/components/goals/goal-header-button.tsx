@@ -6,6 +6,7 @@ import { useLanguage } from "@/hooks/use-language";
 import { useShopDay } from "@/hooks/use-shop-day";
 import { isAdminRole } from "@/lib/permissions";
 import { useGoalUi } from "./goal-ui-store";
+import { HOME_HEADER_BUTTON } from "./home-header-button";
 
 /** The way back to setting a goal once the question on Home was closed. */
 export function GoalHeaderButton() {
@@ -21,7 +22,7 @@ export function GoalHeaderButton() {
             title={t("goals.today")}
             aria-label={t("goals.today")}
             data-testid="goal-header-button"
-            className="grid size-12 place-items-center rounded-2xl border border-[var(--card-border)] bg-[var(--card-bg)] text-foreground shadow-sm hover:bg-[var(--background)]"
+            className={HOME_HEADER_BUTTON}
         >
             <Target className="size-5" aria-hidden="true" />
         </button>

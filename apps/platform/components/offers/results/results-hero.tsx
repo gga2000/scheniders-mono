@@ -37,7 +37,7 @@ export function ResultsHero({ group, bars, weekly, best }: { group: ResultGroup;
                             <span dir="auto">{t("offers.res.keptHint")}</span>
                             {(group.cost_missing ?? 0) > 0 && (
                                 <span dir="auto" className="font-bold text-[#121212]">
-                                    {t("offers.res.noCost", { n: group.cost_missing ?? 0 })}
+                                    {t("offers.res.noCost", { count: group.cost_missing ?? 0 })}
                                 </span>
                             )}
                         </p>

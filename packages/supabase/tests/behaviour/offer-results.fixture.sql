@@ -88,6 +88,11 @@ CREATE TABLE public.coupon_redemptions (
     own_order boolean NOT NULL DEFAULT false,
     UNIQUE (tenant_id, code_lower, order_id)
 );
+-- Creators; what one earned is under test in the offer-codes suite.
+CREATE TABLE public.offer_partners (
+    id uuid PRIMARY KEY,
+    tenant_id uuid NOT NULL REFERENCES public.tenants(id)
+);
 CREATE TABLE public.order_merge_log (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     tenant_id uuid NOT NULL,

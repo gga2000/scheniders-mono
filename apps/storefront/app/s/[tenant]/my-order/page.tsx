@@ -7,6 +7,7 @@ import {
   type ResolvedNarrative,
   type StoreConfigV2,
 } from "@scheniders/shared";
+import { withRoadNow } from "@scheniders/shared/road-notice";
 import { resolveTenantWhatsapp, resolveTrackerContact, whatsappDigits } from "@scheniders/sections/helpers/whatsapp";
 import { V2Page } from "@/components/v2-page";
 import { SchneidersPageShell } from "@/components/schneiders/page-shell";
@@ -56,9 +57,10 @@ export default async function MyOrderPage({ params }: Props) {
     listCategories(tenant.id),
   ]);
   const whatsapp = resolveTenantWhatsapp(tenant);
+  const road_now = withRoadNow(v2?.commerce, new Date())?.road_now;
   const body = (locale: LocaleCode) =>
     data ? (
-      <OrderPage tenantId={tenant.id} locale={locale} initial={data} narratives={stageWords(tenant, v2, locale)} whatsapp={whatsapp ? whatsappDigits(whatsapp) : null} />
+      <OrderPage tenantId={tenant.id} locale={locale} initial={data} narratives={stageWords(tenant, v2, locale)} whatsapp={whatsapp ? whatsappDigits(whatsapp) : null} road={road_now ? { road_now } : null} />
     ) : (
       <NoOrder locale={locale} />
     );

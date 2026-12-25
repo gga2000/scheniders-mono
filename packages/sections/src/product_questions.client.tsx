@@ -118,7 +118,7 @@ export function ProductQuestionsClient({
             <p className="whitespace-pre-line font-bk-body text-[15px] font-bold leading-snug text-bk-ink">{w.text}</p>
             <p className={cn("mt-2 flex items-center gap-1.5 font-bk-body text-sm text-bk-ink-soft", readingRowClass(locale))}>
               <MaterialIcon name="schedule" className="text-base" />
-              <span>{findingString("askPending", locale)}</span>
+              <span className="[unicode-bidi:plaintext]">{findingString("askPending", locale)}</span>
             </p>
           </div>
         ))}

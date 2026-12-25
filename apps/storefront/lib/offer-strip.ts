@@ -1,5 +1,6 @@
 import { governorateLabel, offerIsLive, type GovernorateCode, type LocaleCode, type OfferRule } from "@scheniders/shared";
 import { formatPrice } from "@scheniders/sections/helpers/format";
+import { readsRtl } from "@scheniders/sections/helpers/reading";
 import { storeOffersOn } from "./offer-gate";
 import { offerKeyForPages, visitorOffers, type OfferKeyAnswer } from "./offer-key";
 
@@ -12,6 +13,8 @@ export interface OfferStrip {
   /** What it gives and its condition; empty when it only names a creator. */
   detail: string;
   remove: string;
+  /** Its words read right to left. */
+  rtl: boolean;
 }
 
 type Words = Record<LocaleCode, string>;
@@ -55,7 +58,7 @@ export function offerWords(rule: OfferRule, left: number | null, locale: LocaleC
 }
 
 export function offerStrip(answer: OfferKeyAnswer, locale: LocaleCode, now: Date): OfferStrip | null {
-  const remove = say(W.remove, locale);
+  const line = { remove: say(W.remove, locale), rtl: readsRtl(locale) };
   const { key, code, kind } = answer;
   const rule = key?.rule ?? null;
   if (rule && offerIsLive(rule, now) === "live") {
@@ -64,12 +67,12 @@ export function offerStrip(answer: OfferKeyAnswer, locale: LocaleCode, now: Date
       : kind === "link"
         ? say(W.linkOn, locale)
         : say(W.codeOn, locale, code);
-    return { tone: "on", title, detail: offerWords(rule, key?.left ?? null, locale), remove };
+    return { tone: "on", title, detail: offerWords(rule, key?.left ?? null, locale), ...line };
   }
   // A code that opens nothing: typed, the shopper is told it was taken; a
   // link promised nothing, so nothing is said.
-  if (!answer.over) return kind === "code" ? { tone: "on", title: say(W.codeOn, locale, code), detail: "", remove } : null;
-  return { tone: "ended", title: kind === "link" ? say(W.endedLink, locale) : say(W.ended, locale, code), detail: "", remove };
+  if (!answer.over) return kind === "code" ? { tone: "on", title: say(W.codeOn, locale, code), detail: "", ...line } : null;
+  return { tone: "ended", title: kind === "link" ? say(W.endedLink, locale) : say(W.ended, locale, code), detail: "", ...line };
 }
 
 /** The strip for this request's shopper; null when they came with no code. */

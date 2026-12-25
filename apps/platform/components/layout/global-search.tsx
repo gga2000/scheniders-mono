@@ -42,6 +42,7 @@ import { QuickFindRow } from "./quick-find-row";
 import { ThemeToggle } from "./theme-toggle";
 import { NavAccentPicker } from "./nav-accent-picker";
 import { LanguageToggle } from "./language-toggle";
+import { GoalMiniHost } from "@/components/goals/goal-mini-host";
 import { ChatTrigger } from "@/components/chat/chat-trigger";
 import { SupportTrigger } from "@/components/support/support-trigger";
 import { HelperTrigger } from "@/components/helper/helper-trigger";
@@ -586,6 +587,7 @@ export function TopBar({ onMenuClick, isMobile }: TopBarProps) {
                     <div className="hidden md:flex items-center gap-2">
                         {/* Chat (who is online lives inside it) · Notifications · Help.
                             The WhatsApp auto-send switch lives in the orders page «أدوات». */}
+                        <GoalMiniHost />
                         <ChatTrigger />
                         <NotificationsDropdown onOpenChange={setNotifOpen} ownsTitleBadge />
                         <SupportTrigger />
