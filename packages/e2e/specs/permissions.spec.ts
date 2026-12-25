@@ -1,6 +1,6 @@
 import { anonymous, db, rows } from "../src/backend";
 import { haveOrder, orderById } from "../src/orders";
-import { addProduct, hire, openShop } from "../src/shop";
+import { addProduct, hire, openPaidShop, openShop } from "../src/shop";
 import { expect, test } from "../src/test";
 
 test("a viewer sees orders and can change nothing", async () => {
@@ -34,11 +34,15 @@ test("an employee works on orders but cannot make themselves an admin or read th
 });
 
 test("one shop can never see or touch another shop's data", async () => {
-    const [mine, theirs] = await Promise.all([openShop("متجري"), openShop("متجرهم")]);
+    const [mine, theirs] = await Promise.all([openShop("متجري"), openPaidShop()]);
     const product = await addProduct(theirs);
     const order = await haveOrder(theirs, product);
+    await rows(db.from("customer_metadata").insert({ tenant_id: theirs.id, customer_phone: order.phone }).select("customer_phone"));
     const { api } = mine.owner;
-    for (const table of ["orders", "products", "customer_metadata", "wallet", "wallet_transactions", "tenant_members", "subscriptions", "print_batches", "order_events"]) {
+    // Rows that are really there: an empty table would hide nothing and prove nothing.
+    for (const table of ["orders", "products", "customer_metadata", "wallet", "wallet_transactions", "tenant_members", "subscriptions"]) {
+        const there = await db.from(table).select("*", { count: "exact", head: true }).eq("tenant_id", theirs.id);
+        expect(there.count ?? 0, `${table} holds something to hide`).toBeGreaterThan(0);
         const seen = await api.from(table).select("*", { count: "exact", head: true }).eq("tenant_id", theirs.id);
         expect(seen.count ?? 0, `${table} of another shop`).toBe(0);
     }

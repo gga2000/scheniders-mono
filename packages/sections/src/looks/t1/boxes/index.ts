@@ -1,15 +1,11 @@
 // The Boxes look («علبة»): every product lives in a shoe box.
 
-import { lookSections, type LookPack } from "../../types";
+import type { LookPack } from "../../types";
 import { BoxCard, BoxCategoryHead, BoxHeading } from "./card";
-import boxInside from "./box_inside";
-import boxLids from "./box_lids";
-import boxStack from "./box_stack";
 import { BoxesFooter } from "./footer.lazy";
 import { BoxesHeader } from "./header.lazy";
 
 export const boxesLook: LookPack = {
-  sections: lookSections(boxStack, boxLids, boxInside),
   grids: {
     t1_boxes: {
       Card: BoxCard,

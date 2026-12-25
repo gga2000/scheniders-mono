@@ -475,6 +475,23 @@ describe("P1-2: products sold by variant", () => {
     return baseTables({ products: [product(SHIRT, 25000)], product_variants: variants });
   }
 
+  it.each([
+    ["the merchant's switch", { storefront_sold_out: true, stock_quantity: 9 }],
+    ["the shop's own number for the store at 0", { storefront_stock: 0, stock_quantity: 9 }],
+  ])("refuses a product closed by %s, from a cart or page of before", async (_label, over) => {
+    const fake = install(baseTables({ products: [product(SHIRT, 25000, over)] }));
+    const res = await submitCheckout({ tenantId: TENANT, customer, items: [line(SHIRT, 25000, 1)] });
+    expect(res.issues).toEqual([{ product_id: SHIRT, variant_id: null, reason: "unavailable" }]);
+    expect(recordedOrder(fake)).toBeUndefined();
+  });
+
+  it("still sells a product whose counted stock ran out", async () => {
+    const fake = install(baseTables({ products: [product(SHIRT, 25000, { stock_quantity: 0 })] }));
+    const res = await submitCheckout({ tenantId: TENANT, customer, items: [line(SHIRT, 25000, 1)] });
+    expect(res.success).toBe(true);
+    expect(recordedOrder(fake)).toBeDefined();
+  });
+
   it("refuses a variant-less line, which would buy the XL at the parent price", async () => {
     const fake = install(
       variantTables([{ id: "v-xl", tenant_id: TENANT, product_id: SHIRT, price: 32000, is_enabled: true }]),

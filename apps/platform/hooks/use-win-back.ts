@@ -153,7 +153,12 @@ export function useWinBackStop() {
         },
         // The button waits for the lists, so the person is seen to move.
         onSettled: () => Promise.all(
-            [keyOf, contactsKeyOf, stoppedKeyOf].map((key) => queryClient.invalidateQueries({ queryKey: key(tenantId) })),
+            [keyOf, contactsKeyOf, stoppedKeyOf].map(async (key) => {
+                const queryKey = key(tenantId);
+                // Asking again joins a first read that is still out, and that one left before the stop was saved.
+                await queryClient.cancelQueries({ queryKey });
+                await queryClient.invalidateQueries({ queryKey });
+            }),
         ),
     });
 }
