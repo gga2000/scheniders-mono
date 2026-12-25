@@ -10,12 +10,15 @@ import { useAuth } from "@/hooks/use-auth";
 import { useDashboardMetricsQuery } from "@/hooks/use-dashboard-metrics-query";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { useStatusLabel } from "@/hooks/use-status-label";
+import { useOrdersPerDay } from "@/hooks/use-orders-per-day";
 import { useOrdersAggregates } from "@/hooks/use-orders-aggregates";
 import { baghdadHour, ordersDrillQuery } from "@/lib/analytics/dashboard-calculations";
 import { workQueueFromStatusCounts } from "@/lib/analytics/dashboard-work-queue";
 import { getStatusBadgeStyle } from "@/lib/order-format-utils";
 import { ALL_ORDER_STATUSES } from "@/lib/schemas";
+import { addDaysToDayKey, baghdadDayKey } from "@/lib/order-window";
 import { cn } from "@/lib/utils";
+import { HILL_TONES, HillChart } from "@scheniders/ui/hill-chart";
 import { PageSkeleton } from "@scheniders/ui/skeletons";
 
 /** The stage names the computer's pipeline uses, so a stage reads the same on both. */
@@ -32,6 +35,15 @@ const STAGE_LABEL_KEYS: Record<string, string> = {
 function badgeStyle(status: string): string {
     const known = ALL_ORDER_STATUSES.find((candidate) => candidate === status);
     return known ? getStatusBadgeStyle(known) : "bg-foreground/10 text-foreground";
+}
+
+/** The last seven Baghdad days as hill points, today last; a day without orders is a zero. */
+function weekPoints(perDay: Record<string, number>, today: string, locale: string) {
+    const weekday = new Intl.DateTimeFormat(locale, { weekday: "short", timeZone: "UTC" });
+    return Array.from({ length: 7 }, (_, index) => {
+        const day = addDaysToDayKey(today, index - 6);
+        return { label: weekday.format(new Date(`${day}T12:00:00Z`)), value: perDay[day] ?? 0 };
+    });
 }
 
 interface Need {
@@ -53,6 +65,8 @@ export function MobileDashboardPage() {
     const metricsQuery = useDashboardMetricsQuery("all");
     const metrics = metricsQuery.data;
     const aggregatesQuery = useOrdersAggregates({});
+    const todayKey = baghdadDayKey();
+    const weekQuery = useOrdersPerDay(addDaysToDayKey(todayKey, -6), todayKey);
     const { t, language } = useLanguage();
     const dir = useTextDir();
     const statusLabel = useStatusLabel();
@@ -101,6 +115,7 @@ export function MobileDashboardPage() {
     const stages = metrics.pipeline.filter((stage) => stage.count > 0 && stage.status in STAGE_LABEL_KEYS);
 
     const recent = metrics.recentOrders.slice(0, 4);
+    const week = weekQuery.data ? weekPoints(weekQuery.data, todayKey, language === "ar" ? "ar-IQ-u-nu-latn" : "en-GB") : null;
     const waiting = needs?.reduce((sum, need) => sum + need.count, 0) ?? 0;
 
     return (
@@ -172,6 +187,13 @@ export function MobileDashboardPage() {
                     <FinancialValue amount={today.revenueToday} className="block text-[24px] font-extrabold leading-tight text-foreground tabular-nums" iconSize={18} />
                 </div>
             </section>
+
+            {week && week.some((point) => point.value > 0) && (
+                <section aria-labelledby="phone-home-week" className="flex h-[230px] flex-col overflow-hidden rounded-[32px] text-white" style={{ background: HILL_TONES.night.sky }}>
+                    <h2 id="phone-home-week" className={cn(PHONE_DISPLAY, "px-6 pt-5 text-[20px] font-bold leading-tight")}>{t("phone.home.week")}</h2>
+                    <HillChart points={week} label={t("phone.home.week")} tone="night" highlight={week.length - 1} className="min-h-0 flex-1" />
+                </section>
+            )}
 
             {stages.length > 0 && (
                 <section aria-labelledby="phone-home-pipeline" className="space-y-2">

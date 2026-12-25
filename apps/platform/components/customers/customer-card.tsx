@@ -169,7 +169,7 @@ export function CustomerCard({ customer, onClick, isSelected, onToggleSelect }: 
                         {canEdit && (
                             <button
                                 onClick={(e) => { e.stopPropagation(); setQuickOpen(true); }}
-                                className="w-9 h-9 rounded-lg border border-(--card-border) text-muted-foreground flex items-center justify-center hover:bg-muted/40 transition-colors"
+                                className="w-9 h-9 max-md:h-12 max-md:w-12 max-md:rounded-full rounded-lg border border-(--card-border) text-muted-foreground flex items-center justify-center hover:bg-muted/40 transition-colors"
                                 aria-label={t("customers.quick.title", "Tag or note")}
                             >
                                 <Tag className="w-4 h-4" />
@@ -177,14 +177,14 @@ export function CustomerCard({ customer, onClick, isSelected, onToggleSelect }: 
                         )}
                         <button
                             onClick={(e) => { e.stopPropagation(); window.open(`https://wa.me/${e164}`, "_blank"); }}
-                            className={cn("w-9 h-9 rounded-lg flex items-center justify-center transition-colors", WHATSAPP_TONE)}
+                            className={cn("w-9 h-9 max-md:h-12 max-md:w-12 max-md:rounded-full rounded-lg flex items-center justify-center transition-colors", WHATSAPP_TONE)}
                             aria-label={t("customers.actions.whatsapp")}
                         >
                             <MessageCircle className="w-4 h-4" />
                         </button>
                         <button
                             onClick={(e) => { e.stopPropagation(); window.location.href = `tel:+${e164}`; }}
-                            className="w-9 h-9 rounded-lg border border-(--card-border) text-muted-foreground flex items-center justify-center hover:bg-muted/40 transition-colors"
+                            className="w-9 h-9 max-md:h-12 max-md:w-12 max-md:rounded-full rounded-lg border border-(--card-border) text-muted-foreground flex items-center justify-center hover:bg-muted/40 transition-colors"
                             aria-label={t("customers.actions.call")}
                         >
                             <Phone className="w-4 h-4" />

@@ -105,7 +105,7 @@ export function PhoneTabBar() {
                             onClick={newOrder}
                             aria-label={t("phone.tab.newOrder")}
                             data-testid="phone-new-order"
-                            className="grid h-[52px] w-[52px] place-items-center rounded-[20px] bg-[var(--nav-accent)] text-[var(--nav-accent-fg)] active:scale-95"
+                            className="grid h-[52px] w-[52px] place-items-center rounded-[20px] bg-[#d91f36] text-white active:scale-95"
                         >
                             <Plus className="h-7 w-7" strokeWidth={2.6} />
                         </button>

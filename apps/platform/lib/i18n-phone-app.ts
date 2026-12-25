@@ -33,6 +33,7 @@ export const ar: Record<string, string> = {
     "phone.products.stockOf": "مخزون {name}: {count}",
     "phone.home.recent": "آخر الطلبات",
     "phone.home.allOrders": "كل الطلبات",
+    "phone.home.week": "طلبات آخر 7 أيام",
     "phone.home.waiting": "طلبات تنتظر شغلك",
     "phone.home.needsYou": "يحتاجك هسه",
     "phone.home.allClear": "ماكو شي يحتاجك هسه",

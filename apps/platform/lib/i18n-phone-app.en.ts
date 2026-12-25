@@ -31,6 +31,7 @@ export const en: Record<string, string> = {
     "phone.products.stockOf": "Stock of {name}: {count}",
     "phone.home.recent": "Latest orders",
     "phone.home.allOrders": "All orders",
+    "phone.home.week": "Orders, last 7 days",
     "phone.home.waiting": "waiting on you",
     "phone.home.needsYou": "Needs you now",
     "phone.home.allClear": "Nothing needs you right now",

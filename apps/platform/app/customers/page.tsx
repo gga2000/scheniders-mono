@@ -307,7 +307,7 @@ function CustomersPageContent() {
                     className="flex items-center justify-between gap-4"
                 >
                     <div className="flex items-baseline gap-x-4 gap-y-1 flex-wrap min-w-0">
-                        <h1 className="text-3xl font-bold tracking-tight text-foreground">{t("customers.title")}</h1>
+                        <h1 className="text-3xl font-bold tracking-tight text-foreground max-md:w-full">{t("customers.title")}</h1>
                         {subtitle && <p dir="auto" className="text-muted-foreground text-sm tabular-nums">{subtitle}</p>}
                         {/* What the pills, the score, the dot and the views below mean */}
                         <CustomerRatingHelp showLabel className="self-center" />
@@ -316,7 +316,7 @@ function CustomersPageContent() {
                         <button
                             onClick={exportCsv}
                             disabled={listFailed || totalCount === 0 || exporting}
-                            className="shrink-0 inline-flex items-center gap-2 h-10 px-4 rounded-xl border border-(--card-border) bg-(--card-bg) text-sm font-semibold text-foreground hover:bg-muted/30 disabled:opacity-40 transition-colors"
+                            className="shrink-0 inline-flex items-center gap-2 h-10 max-md:h-12 max-md:self-start px-4 rounded-xl border border-(--card-border) bg-(--card-bg) text-sm font-semibold text-foreground hover:bg-muted/30 disabled:opacity-40 transition-colors"
                         >
                             <Download className="w-4 h-4" /> {t("customers.export")}
                         </button>

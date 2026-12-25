@@ -175,7 +175,7 @@ export function CreateOrderModal(props: CreateOrderModalProps) {
                                 {m.orderType === "take" ? t("orders.create.takeCreate") : t("orders.create.create")}
                             </button>
                         </div>
-                        <div className="flex w-full items-center gap-2">
+                        <div className="flex w-full items-center gap-1.5">
                             <button
                                 type="button"
                                 onClick={handleCancel}
@@ -193,7 +193,7 @@ export function CreateOrderModal(props: CreateOrderModalProps) {
                                     onClick={handleSaveDraft}
                                     disabled={isCreating || !hasTyped}
                                     title={t("orders.drafts.saveTip")}
-                                    className="flex h-11 items-center gap-1.5 whitespace-nowrap rounded-xl border border-blue-200 bg-blue-50 px-2.5 text-[13px] font-semibold text-blue-700 disabled:opacity-50"
+                                    className="flex h-11 min-w-0 flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-xl border border-blue-200 bg-blue-50 px-1.5 text-[12px] font-semibold text-blue-700 disabled:opacity-50"
                                 >
                                     <FilePen className="h-4 w-4" />
                                     {t("orders.drafts.saveButton")}
@@ -203,7 +203,7 @@ export function CreateOrderModal(props: CreateOrderModalProps) {
                                 type="button"
                                 onClick={() => handleCreate(true)}
                                 disabled={isCreating || !!limitBlocked}
-                                className="flex h-11 items-center gap-1.5 whitespace-nowrap rounded-xl border border-gray-200 bg-gray-100 px-2.5 text-[13px] font-semibold text-gray-700 disabled:opacity-50"
+                                className="flex h-11 min-w-0 flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-xl border border-gray-200 bg-gray-100 px-1.5 text-[12px] font-semibold text-gray-700 disabled:opacity-50"
                             >
                                 {isCreating && createAndNew ? (
                                     <div className="h-4 w-4 animate-spin rounded-full border-2 border-gray-400/30 border-t-gray-500" />
