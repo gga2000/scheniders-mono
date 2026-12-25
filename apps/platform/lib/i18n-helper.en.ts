@@ -7,6 +7,8 @@ export const en: Record<string, string> = {
     "helper.restart": "Start over",
     "helper.hello": "Hi, I'm Bimo",
     "helper.helloBody": "Type or talk the way you like. I answer from your real numbers and change nothing until you tap.",
+    "helper.listening": "I'm listening",
+    "helper.listeningBody": "Go ahead, I'm with you.",
     "helper.placeholder": "Ask anything about your shop",
     "helper.send": "Send",
     "helper.stop": "Stop",

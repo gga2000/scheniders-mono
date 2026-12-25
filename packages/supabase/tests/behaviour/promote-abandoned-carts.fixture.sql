@@ -112,6 +112,8 @@ CREATE TABLE public.abandoned_carts (
     consent_at timestamptz,
     consent_text_version text,
     delivery_fee_iqd integer,
+    discount_iqd integer NOT NULL DEFAULT 0,
+    visitor_key text,
     UNIQUE (tenant_id, phone)
 );
 

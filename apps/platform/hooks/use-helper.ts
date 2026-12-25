@@ -132,6 +132,7 @@ export function useHelperAsk() {
                     else if (event.type === "error") fail(event.error);
                     else {
                         finished = true;
+                        patchAnswer(id, () => ({ nothing: event.nothing }));
                         queryClient.setQueryData<HelperStatus>(statusKey(tenantId), { on: true, used: event.used, limit: event.limit });
                     }
                 });

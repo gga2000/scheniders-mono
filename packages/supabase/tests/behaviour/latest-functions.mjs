@@ -7,6 +7,9 @@
 // Migrations apply in file-name order (timestamp prefix); the last
 // CREATE [OR REPLACE] FUNCTION public.<name>( wins. A name that no migration
 // defines is an error, so a rename cannot silently leave a test empty.
+// A later migration that patches the live text in place (pg_get_functiondef and
+// EXECUTE) is an error too: its result is not in any file, so the suite would
+// test the text from before the patch. Write the function out in full instead.
 // It comes out as CREATE OR REPLACE: a migration that changed the arguments
 // drops the old signature and uses plain CREATE, and a suite that loads that
 // migration whole (for its grants) already holds the function.
@@ -34,13 +37,25 @@ export function definitionsOf(sql, name) {
     return out;
 }
 
+/** Whether `sql` rewrites the live text of public.`name` without writing it out. */
+export function patchesInPlace(sql, name) {
+    const code = sql.replace(/--[^\n]*/g, "");
+    return /pg_get_functiondef/i.test(code) && new RegExp(`'public\\.${name}\\s*\\((?!_|p_)[^']*\\)'`, "i").test(code);
+}
+
 export function latestDefinition(name, dir = MIGRATIONS) {
     let latest = null;
+    let patchedBy = null;
     for (const file of readdirSync(dir).filter((f) => /^\d{14}_.*\.sql$/.test(f)).sort()) {
-        const found = definitionsOf(readFileSync(join(dir, file), "utf8"), name);
-        if (found.length) latest = { file, sql: found[found.length - 1] };
+        const text = readFileSync(join(dir, file), "utf8");
+        const found = definitionsOf(text, name);
+        if (found.length) {
+            latest = { file, sql: found[found.length - 1] };
+            patchedBy = null;
+        } else if (patchesInPlace(text, name)) patchedBy = file;
     }
     if (!latest) throw new Error(`no migration defines public.${name}`);
+    if (patchedBy) throw new Error(`public.${name} is written out in ${latest.file} and patched in place by ${patchedBy}: write it out in full in a new migration`);
     return latest;
 }
 
