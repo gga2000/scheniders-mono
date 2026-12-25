@@ -6,6 +6,7 @@ import { T2_EXAMPLES } from "./t2";
 import { T3_EXAMPLES } from "./t3";
 import { T4_EXAMPLES } from "./t4";
 import { T6_EXAMPLES } from "./t6";
+import { T7_EXAMPLES } from "./t7";
 
 export type { LookExample } from "./types";
 
@@ -15,6 +16,7 @@ export const LOOK_EXAMPLES: Record<string, LookExample[]> = {
   ...T3_EXAMPLES,
   ...T4_EXAMPLES,
   ...T6_EXAMPLES,
+  ...T7_EXAMPLES,
 };
 
 /** The template's own examples; none for a template without a set. */

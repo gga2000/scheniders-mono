@@ -27,7 +27,7 @@ import { SceneGallery } from "./product_scene.lazy";
 import { largestType } from "./type-size";
 
 const schema = z.object({
-  scene: z.enum(["tea", "thread", "garden", "ride", "camp"]),
+  scene: z.enum(["tea", "thread", "garden", "ride", "camp", "dress", "jacket", "bear", "silk", "bale"]),
   add_label_i18n: i18nStringSchema,
   whatsapp_label_i18n: i18nStringSchema,
   /** One short line under the buttons («تدفع من توصلك»). */
@@ -54,6 +54,9 @@ const TALL = {
   still: "lg:h-[min(100svh,64rem)]",
 };
 
+/** Clothes are taller than most things: the same, a little longer. */
+const WORN = { ...TALL, photo: "aspect-[3/4] max-h-[max(92vw,calc(100svh-17rem))] lg:max-h-none" };
+
 /** The shape of each scene: its photo on a phone, the sheet's shoulders, the
  *  small photos' corners, the weight of its name, and on a computer how the
  *  two sides share the window and how tall the still photo is. A bike is
@@ -66,6 +69,13 @@ const SCENES: Record<Props["scene"], { photo: string; sheet: string; thumb: stri
   garden: { ...TALL, sheet: "rounded-t-[2.5rem]", thumb: "rounded-2xl", name: "font-bold", leading: 1.25, stretch: [0.97, 1.17] },
   ride: { photo: "aspect-[4/3.4] max-h-[max(74vw,calc(100svh-17rem))] lg:max-h-none", sheet: "", thumb: "", name: "font-black", leading: 1.45, stretch: [1.16, 1.21], sides: "lg:grid-cols-[1.4fr_1fr]", still: "lg:aspect-[4/3.4] lg:max-h-[100svh]" },
   camp: { ...TALL, sheet: "rounded-t-[1.5rem]", thumb: "rounded-xl", name: "font-black", leading: 1.2, stretch: [0.74, 0.86] },
+  // Clothes: the photo is as tall as the piece. Each look cuts the sheet's
+  // top edge its own way, in its skin.
+  dress: { ...WORN, sheet: "pt-1", thumb: "rounded-lg", name: "font-extrabold", leading: 1.32, stretch: [0.94, 1.02] },
+  jacket: { ...WORN, sheet: "", thumb: "", name: "font-black", leading: 1.3, stretch: [0.98, 1.18] },
+  bear: { ...WORN, sheet: "rounded-t-[2.5rem]", thumb: "rounded-2xl", name: "font-black", leading: 1.3, stretch: [1, 1.08] },
+  silk: { ...WORN, sheet: "pt-1", thumb: "rounded-full", name: "font-bold", leading: 1.5, stretch: [1.33, 1.29] },
+  bale: { ...WORN, sheet: "", thumb: "", name: "font-normal", leading: 1.22, stretch: [0.77, 0.91] },
 };
 
 /** A name is as large as its letters allow in about two lines, so the long
@@ -119,7 +129,7 @@ function ProductSceneRender({ props, ctx }: { props: Props; ctx: SectionRenderCo
           clip={isBuyable(p) ? p.clip : undefined}
           locale={locale}
         />
-        <div className={cn("relative bg-bk-surface [direction:ltr] lg:rounded-none", scene.sheet, scene.sheet && "-mt-8 lg:mt-0")}>
+        <div data-scene-sheet="" className={cn("relative bg-bk-surface [direction:ltr] lg:rounded-none", scene.sheet, scene.sheet && "-mt-8 lg:mt-0")}>
           <div className="mx-auto max-w-[38rem] lg:px-10 lg:py-20">
             <div className={cn("px-5 pt-7 [container-type:inline-size] lg:px-0 lg:pt-0", rtl ? "text-right" : "text-left")}>
               <h1 className={cn("break-words text-balance font-bk-display [--most:2.6rem] [--tall:6.8rem] lg:[--most:4.5rem] lg:[--tall:12rem]", scene.name)} style={{ fontSize: nameSize(name, scene), lineHeight: scene.leading }}>{name}</h1>

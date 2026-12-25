@@ -6,9 +6,10 @@ import { T2_LABELS } from "./t2";
 import { T3_LABELS } from "./t3";
 import { T4_LABELS } from "./t4";
 import { T6_LABELS } from "./t6";
+import { T7_LABELS } from "./t7";
 import type { LookLabels } from "./types";
 
-const PACKS: LookLabels[] = [T1_LABELS, T2_LABELS, T3_LABELS, T4_LABELS, T6_LABELS];
+const PACKS: LookLabels[] = [T1_LABELS, T2_LABELS, T3_LABELS, T4_LABELS, T6_LABELS, T7_LABELS];
 
 export const LOOK_FIELD_LABELS: LookLabels["fields"] = Object.assign({}, ...PACKS.map((p) => p.fields));
 export const LOOK_ENUM_LABELS: LookLabels["options"] = Object.assign({}, ...PACKS.map((p) => p.options));
