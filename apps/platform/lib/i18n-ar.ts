@@ -39,6 +39,7 @@ import { ar as orderCodesAr } from "@/lib/i18n-order-codes";
 import { ar as packingAr } from "@/lib/i18n-packing";
 import { ar as productPhotosAr } from "@/lib/i18n-product-photos";
 import { ar as productEditorAr } from "@/lib/i18n-product-editor";
+import { ar as goalsAr } from "@/lib/i18n-goals";
 
 export const ar: Record<string, string> = {
     ...orderStatusTranslations("ar"),
@@ -79,6 +80,7 @@ export const ar: Record<string, string> = {
     ...packingAr,
     ...productPhotosAr,
     ...productEditorAr,
+    ...goalsAr,
     // ── Navigation ──
     "nav.dashboard": "لوحة التحكم",
     "nav.orders": "الطلبات",

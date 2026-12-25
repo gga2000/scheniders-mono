@@ -8782,6 +8782,32 @@ export type Database = {
           },
         ]
       }
+      store_goals: {
+        Row: {
+          created_at: string
+          daily_orders: number
+          tenant_id: string
+        }
+        Insert: {
+          created_at?: string
+          daily_orders: number
+          tenant_id: string
+        }
+        Update: {
+          created_at?: string
+          daily_orders?: number
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "store_goals_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: true
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       store_pages: {
         Row: {
           body: string | null
@@ -11554,6 +11580,7 @@ export type Database = {
         }[]
       }
       get_seed_automation_status: { Args: never; Returns: Json }
+      get_shop_day: { Args: { p_tenant_id: string }; Returns: Json }
       get_stock_today: {
         Args: { p_tenant_id: string }
         Returns: {
