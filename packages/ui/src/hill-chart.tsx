@@ -47,12 +47,12 @@ interface HillChartProps extends HillFit {
  * come back once it rests. Newer numbers for the same days bend it too: words
  * that keep their side of the ridge ride on their points.
  */
-export function HillChart({ points, label, tone = "red", highlight, draw = false, places, goal, most, className = "h-full min-h-40", children }: HillChartProps) {
+export function HillChart({ points, label, tone = "red", highlight, draw = false, places, goal, most, strip, className = "h-full min-h-40", children }: HillChartProps) {
     const [ref, { width, height }] = useElementSize<HTMLDivElement>();
     const [pointed, setPointed] = useState<number | null>(null);
     const look = HILL_TONES[tone];
     const first = [pointed, highlight].filter((i): i is number => typeof i === "number");
-    const hill = width > 0 && height > 0 ? layoutHill(points, width, height, first, { places, goal, most }) : null;
+    const hill = width > 0 && height > 0 ? layoutHill(points, width, height, first, { places, goal, most, strip }) : null;
     const { spots, bending, before } = useBend(hill?.points ?? [], `${width}x${height}`, label);
     const paths = hillPaths(spots, width, height, Boolean(goal));
     // While the hill bends it may hold more points than it ends with: the last ones are these.
@@ -92,7 +92,7 @@ export function HillChart({ points, label, tone = "red", highlight, draw = false
                     {hill.points.map((p, i) => {
                         const marked = i === highlight;
                         const active = i === pointed;
-                        if (!hill.dotted && !p.named) return null;
+                        if (!hill.dotted && !p.named && !(strip && marked)) return null;
                         const was = before?.[i];
                         const rides = was?.named && was.above === p.above;
                         const stands = rides ? spot(i).y : p.y;
