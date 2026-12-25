@@ -19,6 +19,10 @@ import { formatIQD } from "@/lib/utils";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/hooks/use-language";
 
+/** The header and every order share these columns. The first ones never shrink into each other: a long order number stays clear of the name. */
+const COLUMNS =
+    "grid grid-cols-[minmax(6.25rem,1fr)_minmax(6.5rem,3fr)_minmax(6rem,2fr)_minmax(6rem,2fr)_minmax(6.75rem,2fr)_minmax(3.25rem,2fr)] gap-2 px-4";
+
 interface ProfitBreakdownTableProps {
     breakdowns: OrderCostBreakdown[];
     maxRows?: number;
@@ -55,134 +59,139 @@ export function ProfitBreakdownTable({ breakdowns, maxRows = 10 }: ProfitBreakdo
 
     return (
         <div className="space-y-2">
-            {/* Header */}
-            <div className="grid grid-cols-12 gap-2 px-4 py-2 text-xs font-semibold text-muted uppercase tracking-wider">
-                <div className="col-span-1">#</div>
-                <div className="col-span-3">{t("finadv.table.customer")}</div>
-                <div className="col-span-2 text-right">{t("finadv.sales")}</div>
-                <div className="col-span-2 text-right">{t("finadv.table.cost")}</div>
-                <div className="col-span-2 text-right">{t("finadv.table.profit")}</div>
-                <div className="col-span-2 text-right">{t("finadv.table.marginCol")}</div>
-            </div>
-
-            {/* Rows */}
-            {displayedRows.map((order, index) => {
-                const isExpanded = expandedRows.has(order.orderId);
-                const isProfitable = order.grossProfit >= 0;
-
-                return (
-                    <div key={order.orderId} className="bg-[var(--card-bg)] rounded-xl border border-[var(--card-border)] overflow-hidden">
-                        {/* Main Row */}
-                        <button
-                            onClick={() => toggleRow(order.orderId)}
-                            className="w-full grid grid-cols-12 gap-2 px-4 py-3 items-center hover:bg-[var(--background)] transition-colors"
-                        >
-                            <div className="col-span-1 flex items-center gap-2">
-                                <motion.div
-                                    animate={{ rotate: isExpanded ? 180 : 0 }}
-                                    transition={{ duration: 0.2 }}
-                                >
-                                    <ChevronDown className="w-4 h-4 text-muted" />
-                                </motion.div>
-                                <span className="text-xs text-muted">
-                                    #{order.orderNumber || index + 1}
-                                </span>
-                            </div>
-                            <div className="col-span-3 text-left">
-                                <p className="font-medium text-foreground truncate">
-                                    {order.customerName}
-                                </p>
-                                <p className="text-xs text-muted">
-                                    <bdi>{new Date(order.orderDate).toLocaleDateString(dateLocale)}</bdi>
-                                </p>
-                            </div>
-                            <div className="col-span-2 text-right font-semibold text-foreground">
-                                {formatIQD(order.revenue)}
-                            </div>
-                            <div className="col-span-2 text-right text-rose-600 font-medium">
-                                {formatIQD(order.totalCost)}
-                            </div>
-                            <div className={cn(
-                                "col-span-2 text-right font-bold flex items-center justify-end gap-1",
-                                isProfitable ? "text-emerald-700 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"
-                            )}>
-                                {isProfitable ? (
-                                    <TrendingUp className="w-3 h-3" />
-                                ) : (
-                                    <TrendingDown className="w-3 h-3" />
-                                )}
-                                {formatIQD(order.grossProfit)}
-                            </div>
-                            <div className={cn(
-                                "col-span-2 text-right font-semibold",
-                                isProfitable ? "text-emerald-700 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"
-                            )}>
-                                {order.profitMargin.toFixed(1)}%
-                            </div>
-                        </button>
-
-                        {/* Expanded Details */}
-                        <AnimatePresence>
-                            {isExpanded && (
-                                <motion.div
-                                    initial={{ height: 0, opacity: 0 }}
-                                    animate={{ height: "auto", opacity: 1 }}
-                                    exit={{ height: 0, opacity: 0 }}
-                                    transition={{ duration: 0.2 }}
-                                    className="overflow-hidden"
-                                >
-                                    <div className="px-4 pb-4 pt-2 bg-[var(--background)] border-t border-[var(--card-border)]">
-                                        <p className="text-xs font-semibold text-muted uppercase tracking-wider mb-3">
-                                            {t("finadv.costs.title")}
-                                        </p>
-                                        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
-                                            <CostItem
-                                                icon={Package}
-                                                label={t("finadv.cost.product")}
-                                                value={order.productCost}
-                                                color="amber"
-                                            />
-                                            <CostItem
-                                                icon={Truck}
-                                                label={t("finadv.cost.delivery")}
-                                                value={order.deliveryCost}
-                                                color="indigo"
-                                            />
-                                            <CostItem
-                                                icon={Box}
-                                                label={t("finadv.cost.packaging")}
-                                                value={order.packagingCost}
-                                                color="violet"
-                                                subtitle={t("finadv.table.bags", { count: order.itemCount })}
-                                            />
-                                            <CostItem
-                                                icon={FlaskConical}
-                                                label={t("finadv.cost.vials")}
-                                                value={order.vialCost}
-                                                color="cyan"
-                                                subtitle={t("finadv.table.vials", { count: order.uniqueProductCount })}
-                                            />
-                                            <CostItem
-                                                icon={Droplet}
-                                                label={t("finadv.cost.samplePerfume")}
-                                                value={order.samplePerfumeCost}
-                                                color="pink"
-                                                subtitle={t("finadv.table.ml", { n: order.uniqueProductCount })}
-                                            />
-                                            <CostItem
-                                                icon={Candy}
-                                                label={t("finadv.cost.sweets")}
-                                                value={order.sweetsCost}
-                                                color="orange"
-                                            />
-                                        </div>
-                                    </div>
-                                </motion.div>
-                            )}
-                        </AnimatePresence>
+            <div className="overflow-x-auto">
+                <div className="min-w-[39rem] space-y-2">
+                    {/* Header */}
+                    <div className={cn(COLUMNS, "py-2 text-xs font-semibold text-muted uppercase tracking-wider")}>
+                        <div>#</div>
+                        <div>{t("finadv.table.customer")}</div>
+                        <div className="text-right">{t("finadv.sales")}</div>
+                        <div className="text-right">{t("finadv.table.cost")}</div>
+                        <div className="text-right">{t("finadv.table.profit")}</div>
+                        <div className="text-right">{t("finadv.table.marginCol")}</div>
                     </div>
-                );
-            })}
+
+                    {/* Rows */}
+                    {displayedRows.map((order, index) => {
+                        const isExpanded = expandedRows.has(order.orderId);
+                        const isProfitable = order.grossProfit >= 0;
+
+                        return (
+                            <div key={order.orderId} className="bg-[var(--card-bg)] rounded-xl border border-[var(--card-border)] overflow-hidden">
+                                {/* Main Row */}
+                                <button
+                                    onClick={() => toggleRow(order.orderId)}
+                                    aria-expanded={isExpanded}
+                                    className={cn(COLUMNS, "w-full items-center whitespace-nowrap py-3 tabular-nums hover:bg-[var(--background)] transition-colors")}
+                                >
+                                    <div className="flex items-center gap-1">
+                                        <motion.div
+                                            animate={{ rotate: isExpanded ? 180 : 0 }}
+                                            transition={{ duration: 0.2 }}
+                                        >
+                                            <ChevronDown className="w-4 h-4 text-muted" />
+                                        </motion.div>
+                                        <span className="text-xs text-muted">
+                                            #{order.orderNumber || index + 1}
+                                        </span>
+                                    </div>
+                                    <div className="min-w-0 text-left">
+                                        <p className="font-medium text-foreground truncate">
+                                            {order.customerName}
+                                        </p>
+                                        <p className="text-xs text-muted">
+                                            <bdi>{new Date(order.orderDate).toLocaleDateString(dateLocale)}</bdi>
+                                        </p>
+                                    </div>
+                                    <div className="text-right font-semibold text-foreground">
+                                        {formatIQD(order.revenue)}
+                                    </div>
+                                    <div className="text-right text-rose-600 dark:text-rose-400 font-medium">
+                                        {formatIQD(order.totalCost)}
+                                    </div>
+                                    <div className={cn(
+                                        "text-right font-bold flex items-center justify-end gap-1",
+                                        isProfitable ? "text-emerald-700 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"
+                                    )}>
+                                        {isProfitable ? (
+                                            <TrendingUp className="w-3 h-3" />
+                                        ) : (
+                                            <TrendingDown className="w-3 h-3" />
+                                        )}
+                                        {formatIQD(order.grossProfit)}
+                                    </div>
+                                    <div className={cn(
+                                        "text-right font-semibold",
+                                        isProfitable ? "text-emerald-700 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"
+                                    )}>
+                                        {order.profitMargin.toFixed(1)}%
+                                    </div>
+                                </button>
+
+                                {/* Expanded Details */}
+                                <AnimatePresence>
+                                    {isExpanded && (
+                                        <motion.div
+                                            initial={{ height: 0, opacity: 0 }}
+                                            animate={{ height: "auto", opacity: 1 }}
+                                            exit={{ height: 0, opacity: 0 }}
+                                            transition={{ duration: 0.2 }}
+                                            className="overflow-hidden"
+                                        >
+                                            <div className="px-4 pb-4 pt-2 bg-[var(--background)] border-t border-[var(--card-border)]">
+                                                <p className="text-xs font-semibold text-muted uppercase tracking-wider mb-3">
+                                                    {t("finadv.costs.title")}
+                                                </p>
+                                                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+                                                    <CostItem
+                                                        icon={Package}
+                                                        label={t("finadv.cost.product")}
+                                                        value={order.productCost}
+                                                        color="amber"
+                                                    />
+                                                    <CostItem
+                                                        icon={Truck}
+                                                        label={t("finadv.cost.delivery")}
+                                                        value={order.deliveryCost}
+                                                        color="indigo"
+                                                    />
+                                                    <CostItem
+                                                        icon={Box}
+                                                        label={t("finadv.cost.packaging")}
+                                                        value={order.packagingCost}
+                                                        color="violet"
+                                                        subtitle={t("finadv.table.bags", { count: order.itemCount })}
+                                                    />
+                                                    <CostItem
+                                                        icon={FlaskConical}
+                                                        label={t("finadv.cost.vials")}
+                                                        value={order.vialCost}
+                                                        color="cyan"
+                                                        subtitle={t("finadv.table.vials", { count: order.uniqueProductCount })}
+                                                    />
+                                                    <CostItem
+                                                        icon={Droplet}
+                                                        label={t("finadv.cost.samplePerfume")}
+                                                        value={order.samplePerfumeCost}
+                                                        color="pink"
+                                                        subtitle={t("finadv.table.ml", { n: order.uniqueProductCount })}
+                                                    />
+                                                    <CostItem
+                                                        icon={Candy}
+                                                        label={t("finadv.cost.sweets")}
+                                                        value={order.sweetsCost}
+                                                        color="orange"
+                                                    />
+                                                </div>
+                                            </div>
+                                        </motion.div>
+                                    )}
+                                </AnimatePresence>
+                            </div>
+                        );
+                    })}
+                </div>
+            </div>
 
             {/* Show More Button */}
             {breakdowns.length > maxRows && (

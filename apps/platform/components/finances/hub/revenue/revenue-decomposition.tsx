@@ -5,10 +5,9 @@ import { TrendingUp, Users, Tag } from "lucide-react";
 import { SectionCard } from "../primitives/section-card";
 import { FinanceValue } from "../primitives/finance-value";
 import { Delta } from "../primitives/delta";
-import { cn } from "@/lib/utils";
+import { cn, formatCount, formatIQD, formatIQDChange, formatSigned } from "@/lib/utils";
 import { useLanguage } from "@/hooks/use-language";
 import type { RevenueDecomposition as Decomp } from "@/hooks/use-finance-revenue";
-import { formatIqdCompact } from "@scheniders/shared";
 
 interface Props {
     data: Decomp;
@@ -23,7 +22,6 @@ export function RevenueDecomposition({ data }: Props) {
             title={t("finances.decomp.title")}
             subtitle={noPrev ? t("finances.decomp.noPrev") : t("finances.decomp.sub")}
             icon={TrendingUp}
-            accent="emerald"
         >
             {noPrev ? (
                 <div className="py-10 text-center text-sm text-muted">
@@ -61,14 +59,14 @@ export function RevenueDecomposition({ data }: Props) {
                         <EffectCard
                             icon={Users}
                             label={t("finances.decomp.volumeEffect")}
-                            sublabel={t("finances.decomp.volumeSub", { orders: formatSignedNumber(data.deltaOrders), aov: formatIqdCompact(data.aovPrev) })}
+                            sublabel={t("finances.decomp.volumeSub", { orders: formatSigned(data.deltaOrders), aov: formatIQD(data.aovPrev) })}
                             value={data.volumeEffect}
                             tone={data.volumeEffect >= 0 ? "emerald" : "rose"}
                         />
                         <EffectCard
                             icon={Tag}
                             label={t("finances.decomp.priceEffect")}
-                            sublabel={t("finances.decomp.priceSub", { aov: formatSignedIqd(data.deltaAov), orders: data.ordersCurr.toLocaleString("en-US") })}
+                            sublabel={t("finances.decomp.priceSub", { aov: formatIQDChange(data.deltaAov), orders: formatCount(data.ordersCurr) })}
                             value={data.priceEffect}
                             tone={data.priceEffect >= 0 ? "emerald" : "rose"}
                         />
@@ -92,11 +90,10 @@ function MetricCard({ label, prev, curr, currency = "IQD" }: MetricCardProps) {
     return (
         <div className="rounded-xl border border-[var(--card-border)] bg-[var(--card-bg)] p-4">
             <div className="text-[11px] uppercase tracking-wider text-muted font-semibold mb-1.5">{label}</div>
-            <div className="flex items-baseline gap-2">
+            <div className="flex flex-wrap items-baseline gap-x-2">
                 <FinanceValue
                     value={curr}
                     currency={currency}
-                    abbreviate={currency !== "none"}
                     decimals={currency === "none" ? 0 : undefined}
                     className="text-xl font-bold text-foreground tabular-nums"
                 />
@@ -107,7 +104,6 @@ function MetricCard({ label, prev, curr, currency = "IQD" }: MetricCardProps) {
                 <FinanceValue
                     value={prev}
                     currency={currency}
-                    abbreviate={currency !== "none"}
                     decimals={currency === "none" ? 0 : undefined}
                     className="tabular-nums"
                 />
@@ -136,7 +132,6 @@ function EffectCard({ icon: Icon, label, sublabel, value, tone }: EffectCardProp
                 <FinanceValue
                     value={value}
                     signed
-                    abbreviate
                     className={cn("text-lg font-bold tabular-nums", tone === "emerald" ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400")}
                 />
                 <div className="text-[10.5px] text-muted truncate"><bdi>{sublabel}</bdi></div>
@@ -191,7 +186,7 @@ function WaterfallBridge({ data }: { data: Decomp }) {
                         className="flex-1 flex flex-col items-center justify-end gap-1.5 min-w-0"
                     >
                         <div className="text-[10px] font-semibold text-foreground/80 tabular-nums whitespace-nowrap">
-                            {s.isAnchor ? formatIqdCompact(s.value) : formatSignedShortIqd(s.delta)}
+                            {s.isAnchor ? formatCount(s.value) : bridgeStep(s.delta)}
                         </div>
                         {/* A fixed-height track: a percentage height needs a parent with a definite height. */}
                         <div className="h-24 w-full flex items-end">
@@ -208,21 +203,7 @@ function WaterfallBridge({ data }: { data: Decomp }) {
     );
 }
 
-function formatSignedShortIqd(n: number): string {
-    // Treat sub-currency-rounding values as zero so the bridge doesn't show "+0".
-    if (Math.round(n) === 0) return "—";
-    const sign = n > 0 ? "+" : "-";
-    return `${sign}${formatIqdCompact(Math.abs(n))}`;
-}
-
-function formatSignedIqd(n: number): string {
-    if (n === 0) return "0";
-    const sign = n > 0 ? "+" : "-";
-    return `${sign}${formatIqdCompact(Math.abs(n))}`;
-}
-
-function formatSignedNumber(n: number): string {
-    if (n === 0) return "0";
-    const sign = n > 0 ? "+" : "";
-    return `${sign}${n.toLocaleString("en-US")}`;
+/** A step's own part of the change; one that rounds to nothing is a dash, not "+0". */
+function bridgeStep(delta: number): string {
+    return Math.round(delta) === 0 ? "—" : formatSigned(Math.round(delta));
 }

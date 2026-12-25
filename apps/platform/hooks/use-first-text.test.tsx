@@ -8,12 +8,19 @@ const auth = vi.hoisted(() => ({ user: null as { id: string } | null, tenantId: 
 vi.mock("@/components/auth/auth-provider", () => ({ useAuth: () => auth }));
 
 import { CustomersLoading } from "@/components/customers/customers-loading";
+import { ProductsPageSkeleton } from "@/components/products/products-page-skeleton";
 import { HomeLoading } from "@/components/dashboard/home-loading";
 import { PAINT_FIRST_GLOBAL } from "@/lib/boot/first-text";
 import { BOOT_SCRIPT } from "@/lib/boot/script";
 
 const HOME = { path: "/dashboard", page: <HomeLoading />, field: "value", first: [{ looks: { "": ["none", "none"] }, title: "", note: "" }, { label: "زوار المتجر", period: "اليوم", value: "1,240" }, { label: "طلبات", period: "اليوم", value: "31" }] };
 const CUSTOMERS = { path: "/customers", page: <CustomersLoading />, field: "phone", first: [{ name: "زينب", phone: "0770 000 0001" }] };
+const SHELF = [
+    { look: "alert filler", total: "43", sold: "3,566", critical: "7 نفد مخزونها", warning: "2 مخزونها منخفض", info: "", filler: "منتجات إضافية (26)" },
+    { look: "low", name: "عطر ورد", price: "36,750 د.ع", category: "عطور", stock: "مخزون منخفض (5)", photo: "/a.webp 256w" },
+    { look: "in", name: "عطر عود", price: "44,750 د.ع", category: "عطور", stock: "متوفر (12)", photo: "" },
+];
+const PRODUCTS = { path: "/products", page: <ProductsPageSkeleton />, field: "name", first: SHELF };
 
 /** Run the head script on `path` with the first load answering `first`; resolves once the answer is in. */
 async function open(path: string, first: unknown) {
@@ -38,7 +45,7 @@ afterEach(() => {
     vi.restoreAllMocks();
 });
 
-describe.each([HOME, CUSTOMERS])("the first text on $path", ({ path, page, field, first }) => {
+describe.each([HOME, CUSTOMERS, PRODUCTS])("the first text on $path", ({ path, page, field, first }) => {
     const values = first.map((row) => (row as Record<string, string>)[field]).filter(Boolean);
 
     it("is written into the outlines and stays when React takes the page over", async () => {
@@ -60,6 +67,14 @@ describe.each([HOME, CUSTOMERS])("the first text on $path", ({ path, page, field
         expect(lines(field)).toEqual([]);
         expect(filled()).toBe(0);
         await act(async () => root?.unmount());
+    });
+
+    it("lands in both sets of outlines while the page is still arriving, so dropping one leaves the other filled", async () => {
+        document.body.innerHTML = `<div id="fallback">${renderToString(page)}</div><div>${renderToString(page)}</div>`;
+        await open(path, first);
+        expect(filled()).toBe(first.length * 2);
+        document.getElementById("fallback")?.remove();
+        expect(lines(field)).toEqual(values);
     });
 
     it("is left out in English and on a phone", async () => {
@@ -122,5 +137,46 @@ describe("Home's goal box", () => {
         localStorage.setItem("fermiGoalSpan", "year");
         await open(HOME.path, [ask]);
         expect(look()).toBe("ask");
+    });
+});
+
+describe("the first products", () => {
+    const show = async (kept: Record<string, unknown> = {}, path = "/products") => {
+        localStorage.setItem("products-ui-store", JSON.stringify({ state: kept }));
+        document.body.innerHTML = renderToString(<ProductsPageSkeleton />);
+        await open(path, structuredClone(SHELF));
+    };
+    const look = () => document.querySelector("[data-first=products]")?.getAttribute("data-filled");
+    const photos = () => [...document.querySelectorAll("img[data-line=photo]")].map((img) => img.getAttribute("srcset")).filter((set) => set !== null);
+
+    it("bring their photo, and none where the product has none", async () => {
+        await show();
+        expect(photos()).toEqual(["/a.webp 256w"]);
+        // Another shop's page: the photo goes with the text.
+        act(() => window[PAINT_FIRST_GLOBAL]?.("u-1", "t-2"));
+        expect(photos()).toEqual([]);
+    });
+
+    it("are left out where this browser opens the page on another view, order or tab", async () => {
+        const others = [{ viewMode: "list" }, { sortBy: "name" }, { sortReversed: true }, { gridDensity: "comfortable" }, { gridGroupByCategory: true }, { showInsights: true }, { hiddenCardFacts: { "u-1": ["cost"] } }];
+        for (const kept of others) {
+            await show(kept);
+            expect(filled(), JSON.stringify(kept)).toBe(0);
+        }
+        await show({}, "/products?tab=categories");
+        expect(filled()).toBe(0);
+        await show({ viewMode: "grid", sortBy: "sales", hiddenCardFacts: { "u-1": [] } });
+        expect(filled()).toBe(SHELF.length);
+    });
+
+    it("leave out a low-stock warning that was put off, and the strip with it once none is left", async () => {
+        const later = Date.now() + 60_000;
+        await show({ alertSnooze: { critical: later, warning: Date.now() - 1 } });
+        expect(lines("critical")).toEqual([]);
+        expect(lines("warning")).toEqual(["2 مخزونها منخفض"]);
+        expect(look()).toContain("alert");
+        await show({ alertSnooze: { critical: later, warning: later } });
+        expect(look()).not.toContain("alert");
+        expect(look()).toContain("filler");
     });
 });

@@ -1,7 +1,9 @@
+import { titleSize } from "../shell/title-size";
+
 export const GUEST_TABLE_CSS = `
 .t4gt{position:relative;background:var(--bk-secondary);color:var(--bk-primary);padding:7.25rem 0 3rem;overflow:hidden}
 .t4gt-words{padding-inline:1.25rem;text-align:center}
-.t4gt h2{font-family:var(--bk-font-display);font-weight:800;font-size:clamp(3rem,14vw,6.5rem);line-height:1.08;text-wrap:balance}
+.t4gt h2{font-family:var(--bk-font-display);font-weight:800;font-size:${titleSize("clamp(3rem,14vw,6.5rem)", "89vw")};line-height:1.08;text-wrap:balance}
 .t4gt-words p{margin:.6rem auto 0;max-width:26rem;font-size:1.0625rem;font-weight:500;line-height:1.75;text-wrap:balance}
 .t4gt-table{container-type:inline-size;position:relative;width:min(100% - .5rem,40rem);aspect-ratio:1;margin:1rem auto 0}
 .t4gt-cloth{position:absolute;inset:-2%;width:104%;height:104%;color:var(--bk-surface-alt);filter:drop-shadow(0 1rem 1.2rem color-mix(in srgb,var(--bk-primary) 35%,transparent))}
@@ -35,6 +37,7 @@ export const GUEST_TABLE_CSS = `
 @media (min-width:900px){
 .t4gt{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,42rem);grid-template-areas:"w t" "s t";gap:2rem 4rem;align-items:center;padding:9rem max(2.5rem,calc((100% - 78rem)/2)) 6rem}
 .t4gt-words{grid-area:w;align-self:end;padding:0;text-align:var(--t4-side,start)}
+.t4gt h2{font-size:${titleSize("clamp(3.4rem,7.2vw,6.5rem)", "calc(min(100vw - 5rem,78rem) - 46rem)")}}
 .t4gt-words p{margin-inline:0;font-size:1.25rem}
 .t4gt-table{grid-area:t;margin:0 auto;width:min(100%,82svh)}
 .t4gt-side{grid-area:s;align-self:start;margin:0}

@@ -11,12 +11,12 @@ import { FIRST_DAYS_ORDERS, realOrders } from "@/lib/first-days";
 import { goalTop, type GoalSpan, type GoalTop } from "@/lib/goals/goal-top";
 import { monthGoalKey, type MonthGoal } from "@/lib/goals/month-goal";
 import { GOAL_PICK_ORDER, daysSince, goalPicks, shopDayKey, type ShopDay } from "@/lib/goals/shop-day";
-import { ar } from "@/lib/i18n-ar";
 import { addressParts } from "@/lib/orders/address-area";
 import { isAdminRole } from "@/lib/permissions";
 import { canAccessRoute } from "@/lib/route-permissions";
-import { interpolate, lookup } from "@/lib/translate";
 import { FINANCIAL_MASK } from "@/lib/utils";
+import { text } from "@/lib/boot/arabic";
+import { firstProducts, type FirstProducts } from "@/lib/boot/first-products";
 import { bootDashboardRange, type BootRequest, type BootSession } from "@/lib/boot/schema";
 
 /** One customer as ready text (components/customers/customers-loading.tsx). */
@@ -58,11 +58,6 @@ export type FirstHome = [FirstGoal, ...FirstFigure[]];
 
 /** The outlines on the loading Customers page. */
 export const FIRST_CUSTOMERS = 5;
-
-/** Only the Arabic page is drawn early (lib/boot/script.ts). */
-function text(key: keyof typeof ar, vars?: Record<string, string | number>): string {
-    return interpolate(lookup(ar, "ar", key, vars) ?? "", vars);
-}
 
 function customerText(customer: PaginatedCustomer): FirstCustomer {
     const governorate = customer.governorate ? governorateLabel(customer.governorate, "ar") || customer.governorate : "";
@@ -117,7 +112,7 @@ function goalText(day: ShopDay | undefined, month: MonthGoal | null | undefined,
  * role it is closed to, a billing-locked shop, a new shop's own Home, or a
  * period the shop's plan may not open on.
  */
-export function firstOfPage(cache: QueryClient, request: BootRequest, session: BootSession): FirstCustomer[] | FirstHome | [] {
+export function firstOfPage(cache: QueryClient, request: BootRequest, session: BootSession): FirstCustomer[] | FirstHome | FirstProducts | [] {
     const { tenantId } = session;
     if (!session.role || !canAccessRoute(request.path, session.role, session.permissions)) return [];
     if (cache.getQueryData<BillingLock>(billingLockKey(tenantId))?.locked !== false) return [];
@@ -125,6 +120,7 @@ export function firstOfPage(cache: QueryClient, request: BootRequest, session: B
         const list = cache.getQueryData<InfiniteData<CustomersListPage>>(customersListKey(tenantId, CUSTOMERS_PAGE_LIMIT, OPENING_CUSTOMER_FILTERS));
         return (list?.pages[0]?.customers ?? []).slice(0, FIRST_CUSTOMERS).map(customerText);
     }
+    if (request.path === "/products") return tenantId ? firstProducts(cache, tenantId) : [];
     if (request.path === "/dashboard") {
         // An owner with hardly any orders may get the first-days Home, which has no such figures.
         const allTime = cache.getQueryData<DashboardMetrics>(dashboardMetricsKey("all", tenantId));

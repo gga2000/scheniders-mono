@@ -31,7 +31,7 @@ export function SiniyaStory({ story, heading, locale }: StoryProps) {
                   </span>
                 )}
                 {f.image && <b>{f.title}</b>}
-                {f.body && <span>{f.body}</span>}
+                {f.body && <p>{f.body}</p>}
               </li>
             ))}
           </ul>

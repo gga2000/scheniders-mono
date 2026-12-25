@@ -16,6 +16,7 @@ import { readsRtl } from "../../../helpers/reading";
 import { cn } from "../../../helpers/utils";
 import { LookStyle } from "../shell/look-style";
 import { ORDER_STEPS, resolveSteps } from "../shell/order-steps";
+import { Title } from "../shell/title";
 import { HousePlan } from "./house-plan";
 import { PLAN_STEPS_CSS } from "./plan-steps.styles";
 
@@ -39,7 +40,7 @@ function FloorPlanStepsRender({ props, ctx }: { props: Props; ctx: SectionRender
   return (
     <section className={cn("t4ps", readsRtl(locale) && "[direction:rtl]")}>
       <LookStyle id="plan-steps" css={PLAN_STEPS_CSS} />
-      {heading && <h2 data-i18n-field="heading_i18n">{heading}</h2>}
+      {heading && <Title text={heading} field="heading_i18n" />}
       <HousePlan steps={steps.length} />
       <ol>
         {steps.map((s, i) => (

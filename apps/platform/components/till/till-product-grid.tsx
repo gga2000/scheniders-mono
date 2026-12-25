@@ -141,7 +141,7 @@ export function TillProductGrid({ products, loading, overview, sound, compact, o
     return (
         <div className="relative flex min-h-0 min-w-0 flex-1 flex-col gap-3 p-5">
             <form onSubmit={submit}>
-                <label className="flex h-14 items-center gap-3 rounded-2xl border border-[var(--card-border)] bg-[var(--card-bg)] px-4 transition-colors focus-within:border-[var(--ink)] dark:focus-within:border-[#E5243B]">
+                <label className="flex h-14 items-center gap-3 rounded-2xl border border-[var(--card-border)] bg-[var(--card-bg)] px-4 transition-colors focus-within:border-[var(--ink)] dark:focus-within:border-primary">
                     <ScanLine className="h-5 w-5 shrink-0 text-muted" aria-hidden="true" />
                     <input
                         ref={searchRef}
@@ -334,7 +334,7 @@ function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; chi
             className={cn(
                 "inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full border px-4 text-sm font-semibold transition-colors",
                 on
-                    ? "border-transparent bg-[var(--ink)] text-white dark:bg-[#E5243B] dark:text-white"
+                    ? "border-transparent bg-[var(--ink)] text-white dark:bg-primary dark:text-primary-foreground"
                     : "border-[var(--card-border)] bg-[var(--card-bg)] text-foreground hover:border-[var(--ink)]/30 dark:hover:border-white/25",
             )}
         >

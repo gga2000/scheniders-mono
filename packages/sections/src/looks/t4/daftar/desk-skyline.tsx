@@ -16,6 +16,7 @@ import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
 import { LookStyle } from "../shell/look-style";
 import { Photo } from "../shell/photo";
+import { Title } from "../shell/title";
 import { DESK_SKYLINE_CSS } from "./desk-skyline.styles";
 
 const schema = z.object({
@@ -50,7 +51,7 @@ function DeskSkylineRender({ props, ctx }: { props: Props; ctx: SectionRenderCon
         </div>
       )}
       <div className="t4ds-words">
-        <h2 data-i18n-field="heading_i18n">{resolveI18n(props.heading_i18n, locale)}</h2>
+        <Title text={resolveI18n(props.heading_i18n, locale)} field="heading_i18n" />
         {link && (
           <StoreLink href="/products">
             <span data-i18n-field="link_label_i18n">{link}</span>

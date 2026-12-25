@@ -36,14 +36,14 @@ export function PrimaryResultCard({
                 isPositive ? "border-emerald-500/40" : "border-rose-500/40"
             )}
         >
-            <div className="flex items-center justify-between mb-3">
-                <div className="flex items-center gap-3">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+                <div className="flex min-w-0 flex-1 basis-56 items-center gap-3">
                     {isPositive ? (
-                        <div className="p-2.5 rounded-xl bg-emerald-500/10">
+                        <div className="shrink-0 rounded-xl bg-emerald-500/10 p-2.5">
                             <TrendingUp className="w-6 h-6 text-emerald-600 dark:text-emerald-400" />
                         </div>
                     ) : (
-                        <div className="p-2.5 rounded-xl bg-rose-500/10">
+                        <div className="shrink-0 rounded-xl bg-rose-500/10 p-2.5">
                             <TrendingDown className="w-6 h-6 text-rose-600 dark:text-rose-400" />
                         </div>
                     )}
@@ -55,7 +55,7 @@ export function PrimaryResultCard({
                 <div className="text-right">
                     <p
                         className={cn(
-                            "text-2xl font-bold tabular-nums",
+                            "whitespace-nowrap text-2xl font-bold tabular-nums",
                             isPositive
                                 ? "text-emerald-600 dark:text-emerald-400"
                                 : "text-rose-600 dark:text-rose-400"
