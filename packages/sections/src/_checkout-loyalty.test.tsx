@@ -128,18 +128,12 @@ describe("checkout_form loyalty", () => {
     fireEvent.click(screen.getByRole("button", { name: "استعمل الكل" }));
     fireEvent.change(document.querySelector('input[name="name"]') as HTMLInputElement, { target: { value: "زبون" } });
     fillAddress();
-    await act(async () => {
-      fireEvent.submit(document.querySelector("form") as HTMLFormElement);
-      await Promise.resolve();
-    });
+    fireEvent.submit(document.querySelector("form") as HTMLFormElement);
     // The order POST, not the GET that warms the route when the form opens.
-    const order = vi.mocked(fetch).mock.calls.find(
-      ([url, init]) => String(url) === "/api/checkout/orders" && init?.method === "POST",
-    ) as
-      | [string, RequestInit]
-      | undefined;
-    expect(order).toBeDefined();
-    expect(JSON.parse(String(order?.[1].body))).toMatchObject({
+    const order = () => vi.mocked(fetch).mock.calls.find(([url, init]) => String(url) === "/api/checkout/orders" && init?.method === "POST");
+    // It goes out once the address is read.
+    await act(() => vi.waitFor(() => expect(order()).toBeDefined()));
+    expect(JSON.parse(String(order()?.[1]?.body))).toMatchObject({
       redeem_points: 40,
       loyalty_order_number: "4260910007",
     });

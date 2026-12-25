@@ -810,7 +810,7 @@ export function GiftFlowClient({
           locale={locale}
           // The sender picks the day below, and the sheet promises no other.
           promises={null}
-          dress={{ label: LABEL, input: INPUT }}
+          dress={{ label: LABEL, input: INPUT, card: "rounded-[18px] bg-bk-surface-alt" }}
         />
       </div>
       {needsWhen && options && (

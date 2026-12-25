@@ -14,7 +14,7 @@ ${S} [data-brand-story=plain]>div:has(>img){aspect-ratio:1;background:none;overf
 ${S} [data-brand-story=plain]>div:has(>img)>img{object-fit:contain;filter:drop-shadow(0 1.4rem 1.2rem color-mix(in srgb,var(--bk-ink) 32%,transparent))}
 ${S}{--t4-photo:.75}
 ${S} .bento-card{box-shadow:none!important}
-${S} :is(a,button,input,select){--bk-radius-pill:0px}
+${S} :is(a,button,input,select,[data-address] span){--bk-radius-pill:0px}
 ${S} [data-section-type=pdp_gallery] section{padding:0}
 ${S} [data-section-type=pdp_gallery] .bento-card{border:0!important;border-radius:0!important}
 ${S} [data-section-type=pdp_gallery] .bento-card img{object-fit:cover!important}

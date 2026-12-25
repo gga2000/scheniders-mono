@@ -75,7 +75,7 @@ import { useCart } from "./helpers/cart-store";
 import { trackPixel, trackProductView, handOffPurchase } from "./helpers/pixels";
 import { captureReferral, clearCapturedReferral } from "./helpers/referral-capture";
 import { focusVariantPicker, stockLeftFor, useSelectedVariant, variantPickerAnchor } from "./helpers/variant-store";
-import { AddressBox } from "./helpers/address-box";
+import { AddressBox, CARD_ON_SOFT } from "./helpers/address-box";
 import { ADDRESS_STRINGS } from "./helpers/address-strings";
 import { useAddressFinder } from "./helpers/use-address-finder";
 import {
@@ -1869,7 +1869,7 @@ export function PdpDirectOrderRender({
                 locale={locale}
                 promises={commerce}
                 barSaysFor={ctx.runtime.governorate}
-                dress={{ label: labelCls, input: cn(inputCls, "px-4"), style: fieldA11y("address_details").style }}
+                dress={{ label: labelCls, input: cn(inputCls, "px-4"), style: fieldA11y("address_details").style, card: CARD_ON_SOFT }}
                 field={fieldA11yCore("address_details")}
                 error={fieldErrors.address_details}
                 governorateField={fieldA11yCore("governorate_code")}
@@ -1891,6 +1891,7 @@ export function PdpDirectOrderRender({
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
                   className={cn(inputCls, "resize-none px-4 py-3")}
+                  style={inputStyle}
                 />
               </div>
             </div>

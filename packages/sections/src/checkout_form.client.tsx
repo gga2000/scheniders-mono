@@ -73,7 +73,7 @@ import {
 } from "./helpers/customer-memory";
 import type { StoreConfigV2, LocaleCode } from "@scheniders/shared";
 import { OrderBar } from "./checkout_form/order-bar.client";
-import { AddressBox } from "./helpers/address-box";
+import { AddressBox, CARD_ON_SOFT } from "./helpers/address-box";
 import { useAddressBox } from "./helpers/use-address-box";
 import { CenteredSectionHeader, ChunkyButton, MaterialIcon, WhatsAppButton } from "./helpers/primitives";
 import { ChapterHeading } from "./helpers/chapter-heading";
@@ -1254,7 +1254,12 @@ export function CheckoutFormRender({
               onChange={(text) => set("address_details", text)}
               locale={locale}
               promises={commerce}
-              dress={{ label: labelCls, input: inputCls, style: fieldStyle("address", form.address_details) }}
+              dress={{
+                label: labelCls,
+                input: inputCls,
+                style: fieldStyle("address", form.address_details),
+                ...(soft ? { card: CARD_ON_SOFT } : {}),
+              }}
               field={{ ...requiredField("address", form.address_details), ...address.box.field }}
               error={isMissing("address", form.address_details) ? s("required") : address.box.error}
             />

@@ -34,8 +34,16 @@ export const FIELD_ERROR = "mt-1 font-bk-body text-xs font-bold text-bk-danger";
 /** «غيّره» beside what it changes: a full-height tap area that moves nothing. */
 export const CHANGE_LINK = "-my-3 min-h-11 shrink-0 items-center px-1 font-bk-body text-sm font-bold text-bk-ink";
 
+/** The card for a form that stands on the soft colour itself: it takes the page's, its choices the soft one. */
+export const CARD_ON_SOFT = "rounded-bk-card bg-bk-surface [--place-choice:var(--bk-surface-alt)]";
+/** What can be picked inside the card. */
+const CHOICE = "border-bk-divider bg-[var(--place-choice,var(--bk-surface))]";
+
 const CHIP =
   "inline-flex min-h-11 items-center rounded-bk-pill border-bk px-4 font-bk-body text-sm font-bold text-bk-ink transition-colors duration-bk-fast motion-reduce:transition-none";
+
+/** Every order route takes an address this long. */
+const ADDRESS_MAX_LENGTH = 500;
 
 /** A field as the form that owns it names it: id, error marks, ref. */
 type FieldProps<T extends "textarea" | "select"> = Pick<ComponentProps<T>, "id" | "aria-invalid" | "aria-describedby" | "ref" | "onInvalid">;
@@ -45,6 +53,8 @@ export interface FieldDress {
   label: string;
   input: string;
   style?: CSSProperties;
+  /** The fill and corners of the card under the box, where the usual ones do not go with the form's own. */
+  card?: string;
 }
 
 export interface AddressBoxProps {
@@ -95,6 +105,7 @@ export function AddressBox({ finder, someoneElse, value, onChange, onBlur, local
           name="address"
           required
           rows={2}
+          maxLength={ADDRESS_MAX_LENGTH}
           autoComplete={someoneElse ? "off" : "street-address"}
           enterKeyHint="done"
           placeholder={say("placeholder")}
@@ -132,7 +143,7 @@ export function AddressBox({ finder, someoneElse, value, onChange, onBlur, local
       </label>
       {error ? <p id={field["aria-describedby"]} role="alert" className={cn(FIELD_ERROR, side)}>{error}</p> : null}
       <div ref={card} aria-live="polite" className="scroll-mb-32">
-        <Understood finder={finder} locale={locale} day={day} someoneElse={someoneElse} governorateField={governorateField} governorateError={governorateError} />
+        <Understood finder={finder} locale={locale} day={day} someoneElse={someoneElse} cardClass={dress?.card} governorateField={governorateField} governorateError={governorateError} />
         <RoadNotice settings={promises} governorate={found} barSaysFor={barSaysFor} locale={locale} className="mt-2" />
       </div>
     </div>
@@ -140,7 +151,7 @@ export function AddressBox({ finder, someoneElse, value, onChange, onBlur, local
 }
 
 /** Where the order goes, and the day it arrives: a soft card with one thing to change. */
-export function PlaceCard({ title, sub, change, day, locale, large = false, children }: {
+export function PlaceCard({ title, sub, change, day, locale, large = false, className = "rounded-bk-card bg-bk-surface-alt", children }: {
   title: ReactNode;
   sub?: ReactNode;
   /** «غيّره» (CHANGE_LINK). */
@@ -149,12 +160,14 @@ export function PlaceCard({ title, sub, change, day, locale, large = false, chil
   locale: LocaleCode;
   /** The place itself, in the store's display letters. */
   large?: boolean;
+  /** Its fill and corners. */
+  className?: string;
   children?: ReactNode;
 }) {
   const row = readingRowClass(locale);
   const side = readingTextClass(locale);
   return (
-    <div className="rounded-bk-card bg-bk-surface-alt px-4 py-3.5 text-bk-ink">
+    <div className={cn("px-4 py-3.5 text-bk-ink", className)}>
       <div className={cn("flex items-start gap-3", row)}>
         <MaterialIcon name="location_on" className="shrink-0 text-[22px]" />
         <div className={cn("min-w-0 flex-1", side)}>
@@ -175,7 +188,10 @@ export function PlaceCard({ title, sub, change, day, locale, large = false, chil
 }
 
 /** What the text was understood as, or the one question left. */
-function Understood({ finder, locale, day, someoneElse, governorateField, governorateError }: Pick<AddressBoxProps, "finder" | "locale" | "someoneElse" | "governorateField" | "governorateError"> & { day: string | null }) {
+function Understood({ finder, locale, day, someoneElse, cardClass, governorateField, governorateError }: Pick<AddressBoxProps, "finder" | "locale" | "someoneElse" | "governorateField" | "governorateError"> & {
+  day: string | null;
+  cardClass?: string;
+}) {
   const { shown } = finder;
   const say = (key: keyof typeof ADDRESS_STRINGS) => resolveI18n(ADDRESS_STRINGS[key], locale);
   if (shown.state === "quiet") return null;
@@ -189,7 +205,7 @@ function Understood({ finder, locale, day, someoneElse, governorateField, govern
 
   let card: ReactNode;
   if (shown.state === "looking") {
-    card = <PlaceCard title={<span className="font-normal text-bk-ink-soft">{say("looking")}</span>} locale={locale} />;
+    card = <PlaceCard title={<span className="font-normal text-bk-ink-soft">{say("looking")}</span>} locale={locale} className={cardClass} />;
   } else if (shown.state === "found") {
     const { governorate, place, landmark } = shown;
     // The customer's own name for it («الموصل»), in the language they wrote it in.
@@ -207,6 +223,7 @@ function Understood({ finder, locale, day, someoneElse, governorateField, govern
         }
         day={day}
         locale={locale}
+        className={cardClass}
       >
         {wrong}
       </PlaceCard>
@@ -215,7 +232,13 @@ function Understood({ finder, locale, day, someoneElse, governorateField, govern
     const area = shown.state === "ask" ? shown.word : null;
     const several = shown.state === "ask" && shown.options.length > 1;
     card = (
-      <PlaceCard large title={area ? say("whereIs").replace("{area}", () => area) : say("where")} sub={area ? say(several ? "inSeveral" : "mayBeSeveral") : null} locale={locale}>
+      <PlaceCard
+        large
+        title={area ? say("whereIs").replace("{area}", () => area) : say("where")}
+        sub={area ? say(several ? "inSeveral" : "mayBeSeveral") : null}
+        locale={locale}
+        className={cardClass}
+      >
         {wrong}
         {shown.state === "ask" ? (
           <div className={cn("mt-3 flex flex-wrap gap-2", readingRowClass(locale))}>
@@ -224,12 +247,12 @@ function Understood({ finder, locale, day, someoneElse, governorateField, govern
                 key={code}
                 type="button"
                 onClick={() => finder.pick(code)}
-                className={cn(CHIP, "border-bk-divider bg-bk-surface active:bg-bk-ink active:text-bk-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bk-focus")}
+                className={cn(CHIP, CHOICE, "active:bg-bk-ink active:text-bk-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bk-focus")}
               >
                 {governorateLabel(code, locale)}
               </button>
             ))}
-            <GovernorateList {...list} value="" className={cn(CHIP, "border-dashed border-bk-ink/40")}>
+            <GovernorateList {...list} value="" className={cn(CHIP, "border-[length:max(1px,var(--bk-border-thickness))] border-dashed border-bk-ink/40")}>
               {say("other")}
             </GovernorateList>
           </div>
@@ -237,7 +260,7 @@ function Understood({ finder, locale, day, someoneElse, governorateField, govern
           <GovernorateList
             {...list}
             value=""
-            className={cn("mt-3 min-h-[52px] w-full items-center justify-between gap-2 rounded-bk-input border-bk border-bk-divider bg-bk-surface px-4 font-bk-body text-base text-bk-ink-soft", readingRowClass(locale))}
+            className={cn("mt-3 min-h-[52px] w-full items-center justify-between gap-2 rounded-bk-input border-bk px-4 font-bk-body text-base text-bk-ink-soft", CHOICE, readingRowClass(locale))}
           >
             {say("pick")}
             <MaterialIcon name="expand_more" className="text-xl" />
