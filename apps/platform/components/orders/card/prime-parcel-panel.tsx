@@ -2,14 +2,17 @@
 
 import { MessageSquareText } from "lucide-react";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
+import { usePrimeAddressAnswers } from "@/hooks/use-prime-address";
 import { usePrimeCustomerRecord } from "@/hooks/use-prime-shipments";
 import type { PrimeShipmentView } from "@/lib/prime/chip-state";
+import { primeAnswerFresh } from "@/lib/prime/address-answer";
 import { primeMessageLink } from "@/lib/prime/message-link";
 import { primeCollectIqd } from "@/lib/prime/pay-placeholder";
 import { cn } from "@/lib/utils";
 import type { Order } from "@/types/order";
 import { PrimeJourneyList } from "./prime-journey-list";
 import { PrimePullBackButton } from "./prime-pull-back-button";
+import { PrimeNewAddress } from "@/components/prime/prime-new-address";
 import { PrimeResendForm, type PrimeResendOrder } from "./prime-resend-form";
 import { usePlanFeature } from "@/hooks/use-plan-feature";
 import { PlanLockedRow } from "@/components/plans/plan-gate";
@@ -53,6 +56,10 @@ export function PrimeParcelPanel({
     // or on a parcel where the driver pays the customer (lib/prime/pay-placeholder).
     const collect = primeCollectIqd(view.receiptAmountIqd, order);
     const fee = view.shipmentCharge;
+    // Opened from the Prime page the address comes along; on the orders page it is read here.
+    const answers = usePrimeAddressAnswers(canResend && newAddress === undefined);
+    const sent = answers.get(order.id);
+    const answer = sent && primeAnswerFresh(sent, view) ? sent : null;
 
     return (
         <div data-prime-panel={focus} className="grid grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] gap-5 border-t border-[#EFECE6] px-6 pb-6 pt-5 dark:border-white/10">
@@ -90,7 +97,8 @@ export function PrimeParcelPanel({
                     )}
                 </section>
 
-                {canResend && <PrimeResendForm order={order} autoFocus={focus === "resend"} newAddress={newAddress} />}
+                {answer && <PrimeNewAddress answer={answer} />}
+                {canResend && <PrimeResendForm key={answer?.answeredAt ?? "own"} order={order} autoFocus={focus === "resend"} newAddress={newAddress ?? answer?.address} />}
 
                 <div className="flex flex-wrap gap-2">
                     {order.status === "in_transit" && !returning && view.cancelledAt === null && <PrimePullBackButton orderId={order.id} caseId={view.caseId} />}

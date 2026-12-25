@@ -1439,13 +1439,17 @@ export async function submitCheckout(
         : null;
     const tenantId = payload.tenantId;
     after(async () => {
-      const [recoverRead, analytics] = await Promise.all([
+      const [recoverRead, visitRead, analytics] = await Promise.all([
         supabase
           .from("abandoned_carts")
           .update({ recovered_at: new Date().toISOString() })
           .eq("tenant_id", tenantId)
           .eq("phone", phone)
           .is("recovered_at", null),
+        // The same visit under a number the shopper corrected is no lead either.
+        visitorKey
+          ? supabase.rpc("drop_visit_carts", { _tenant_id: tenantId, _visitor_key: visitorKey, _keep_phone: phone })
+          : null,
         pixelBase ? withCapiKeys(pixelBase, tenantId) : null,
       ]);
       if (recoverRead.error) {
@@ -1453,6 +1457,9 @@ export async function submitCheckout(
           `[checkout] could not mark abandoned cart recovered for order ${orderId ?? "(no id)"}:`,
           recoverRead.error,
         );
+      }
+      if (visitRead?.error) {
+        console.error(`[checkout] could not drop the visit's other carts for order ${orderId ?? "(no id)"}:`, visitRead.error);
       }
       if (!analytics) return;
       if (purchase) {
