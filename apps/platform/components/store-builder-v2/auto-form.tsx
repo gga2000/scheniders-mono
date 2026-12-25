@@ -324,10 +324,20 @@ function GroupedFormRenderer(p: GroupedFormRendererProps): ReactElement {
         logic: tx(STRINGS.section_edit.group_logic, locale),
     };
 
+    const shapeKeys = Object.keys(p.shape);
+
     return (
         <div className="flex flex-col gap-2" data-testid="auto-form-grouped">
             {FIELD_GROUPS_ORDER.map((group) => {
-                const fields = p.buckets[group];
+                // UX-18: dependents of a "<base>_kind" enum hide while the
+                // kind is "none", and a field a sibling switch makes inert
+                // hides with it (lib/section-field-visibility). Evaluated per
+                // render so flipping the switch reveals them instantly.
+                const fields = p.buckets[group].filter(
+                    (key) =>
+                        isFieldEnabledBySiblings(key, p.value) &&
+                        isFieldRelevant(key, p.value ?? {}, shapeKeys),
+                );
                 if (fields.length === 0) return null;
                 return (
                     <GroupAccordion
@@ -337,18 +347,7 @@ function GroupedFormRenderer(p: GroupedFormRendererProps): ReactElement {
                         defaultOpen={group === "essential"}
                     >
                         <div className="flex flex-col gap-3 px-3 py-3">
-                            {fields
-                                // UX-18: dependents of a "<base>_kind" enum hide
-                                // while the kind is "none" — evaluated per render
-                                // so flipping the kind reveals them instantly.
-                                .filter(
-                                    (key) =>
-                                        isFieldEnabledBySiblings(key, p.value) &&
-                                        // Inert next to a sibling switch
-                                        // (lib/section-field-visibility).
-                                        isFieldRelevant(key, p.value ?? {}, Object.keys(p.shape)),
-                                )
-                                .map((key) => (
+                            {fields.map((key) => (
                                 <FieldRenderer
                                     key={key}
                                     schema={p.shape[key]}
