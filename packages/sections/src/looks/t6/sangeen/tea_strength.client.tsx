@@ -205,9 +205,11 @@ function TeaBar({ levels, now, label, locale }: { levels: TeaLevel[]; now: Stren
         // The bar is the tea itself, from honey to mahogany.
         style={{ background: `linear-gradient(to ${rtl ? "left" : "right"},#ffd487 6%,#f08a24 34%,#c43c06 58%,#3a0b02 94%)` }}
       >
+        {/* The press goes to the bar, not to the glass: a mouse that takes hold
+            of a photo drags the photo out of the page. */}
         <span
           aria-hidden="true"
-          className="tea-knob absolute top-1/2 aspect-square h-[158%] -translate-x-1/2 -translate-y-1/2 drop-shadow-[0_6px_10px_rgb(40_10_0/.45)]"
+          className="tea-knob pointer-events-none absolute top-1/2 aspect-square h-[158%] -translate-x-1/2 -translate-y-1/2 drop-shadow-[0_6px_10px_rgb(40_10_0/.45)]"
           style={{ left: `calc(var(--h) / 2 + (100% - var(--h)) * ${at / 100})` }}
         >
           {/* Only the saucer: the paper it was shot on stays behind. */}
