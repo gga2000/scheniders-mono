@@ -35,6 +35,13 @@ vi.mock("@/hooks/use-storefront-url", () => ({
 vi.mock("@/hooks/use-editor-co-editors", () => ({
     useEditorCoEditors: () => ({ others: [], otherTab: false }),
 }));
+// The shop's products, which the shell reads through react-query.
+const shop = vi.hoisted(() => ({ products: [] as object[] }));
+vi.mock("@/hooks/use-builder-resources", () => ({
+    useBuilderProducts: () => ({ data: shop.products }),
+    useBuilderCategories: () => ({ data: [] }),
+    useBuilderAttributes: () => ({ data: [] }),
+}));
 // The pass to the preview: the first one, until a test renews it.
 const pass = vi.hoisted(() => ({ current: null as string | null }));
 vi.mock("@/hooks/use-preview-token", () => ({
@@ -262,6 +269,7 @@ beforeEach(() => {
 afterEach(() => {
     cleanup();
     useGuideSetup.setState({ step: null, openRequest: null });
+    shop.products = [];
 });
 
 /* ─────────────────────────────────────────────────────────────────── */
@@ -765,6 +773,22 @@ describe("EditorShell", () => {
             expect(src()).toBe(opened);
             rerender(shell({ ...builder, active_page: "cart" as PageId }, { previewToken: "first" }));
             expect(getBridgeSpies().openPage.mock.calls[0][0]).toContain("token=second");
+        });
+
+        it("opens the product page on the product the merchant picks, and offers none on their own page", () => {
+            shop.products = ["iron", "kettle"].map((id) => ({ id, name: id, slug: id, image_url: null, price: 1000, is_visible: true }));
+            const builder = makeBuilder({ active_page: "product" });
+            const { rerender } = render(shell(builder));
+            fireEvent.click(screen.getByTestId("canvas-subject-open"));
+            fireEvent.click(screen.getByText("kettle"));
+            expect(getBridgeSpies().openPage).toHaveBeenCalledTimes(1);
+            expect(getBridgeSpies().openPage.mock.calls[0][0]).toContain("/_preview/test-store/product");
+            expect(getBridgeSpies().openPage.mock.calls[0][0]).toContain("product_slug=kettle");
+
+            // Their own page opened next keeps active_page at product.
+            const custom = { id: "cp1", slug: "our-story", title: { en: "Our story" }, sections: [] };
+            rerender(shell({ ...builder, active_custom_page_id: "cp1", active_custom_page: custom }));
+            expect(screen.queryByTestId("canvas-subject-open")).toBeNull();
         });
     });
 

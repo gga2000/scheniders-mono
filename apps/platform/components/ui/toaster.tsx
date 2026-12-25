@@ -11,8 +11,10 @@ import {
 import { PhoneToast } from "@/components/ui/phone-toast";
 import { useToast, dismissToast, updateToast, type ToastVariant } from "@/hooks/use-toast";
 import { useErrorText } from "@/hooks/use-error-text";
+import { useNoticePlace } from "@/hooks/use-notice-place";
 import { useLanguage } from "@/hooks/use-language";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { useGuideSetup } from "@/components/merchant-guide/guide-setup-store";
 import { AnimatePresence } from "framer-motion";
 
 export function Toaster() {
@@ -20,6 +22,8 @@ export function Toaster() {
     const { t } = useLanguage();
     const isMobile = useIsMobile();
     const errorText = useErrorText();
+    const place = useNoticePlace(toasts.length > 0);
+    const barHeight = useGuideSetup((s) => s.bottomInset);
     // Callers hand over whatever the server said; a failure is read here in the app's language.
     const shown = (variant: ToastVariant | undefined, text: string) =>
         variant === "error" || variant === "warning" ? errorText(text) : text;
@@ -52,6 +56,7 @@ export function Toaster() {
                     <Toast
                         key={t.id}
                         index={index}
+                        place={place}
                         variant={t.variant}
                         open={t.open}
                         duration={t.duration}
@@ -91,7 +96,7 @@ export function Toaster() {
                 ))}
             </AnimatePresence>
             {/* Radix names this region "Notifications ({hotkey})", English with "F8", by default. */}
-            <ToastViewport label={t("toast.regionLabel")} />
+            <ToastViewport label={t("toast.regionLabel")} place={place} barHeight={barHeight} />
         </ToastProvider>
     );
 }

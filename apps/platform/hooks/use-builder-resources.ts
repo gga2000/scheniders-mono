@@ -20,6 +20,8 @@ export interface BuilderCategory {
     name: string;
     slug: string | null;
     image_url: string | null;
+    /** Shoppers can open its page (the storefront's own rule, getCategoryBySlug). */
+    in_store: boolean;
 }
 
 export const builderResourceKeys = {
@@ -51,12 +53,15 @@ async function fetchProducts(tenantId: string): Promise<BuilderProduct[]> {
 async function fetchCategories(tenantId: string): Promise<BuilderCategory[]> {
     const { data, error } = await supabase
         .from("categories")
-        .select("id, name, slug, image_url")
+        .select("id, name, slug, image_url, is_visible, status, scope")
         .eq("tenant_id", tenantId)
         .order("display_order", { ascending: true })
         .order("name", { ascending: true });
     if (error) throw error;
-    return (data ?? []) as BuilderCategory[];
+    return (data ?? []).map(({ is_visible, status, scope, ...category }) => ({
+        ...category,
+        in_store: is_visible && status === "published" && (scope === "website" || scope === "both"),
+    }));
 }
 
 export function useBuilderProducts() {

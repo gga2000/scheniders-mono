@@ -14,6 +14,7 @@ import type { z } from "zod";
 import type { PageId, RuntimeContext } from "@scheniders/shared";
 import type { Tenant, Product, Category } from "./types";
 import type { PromiseField } from "./helpers/promise-fields";
+import type { CategoryCover } from "./site_header.drawer-data";
 
 /**
  * Context handed to a section's render component at request time.
@@ -31,6 +32,12 @@ export interface SectionRenderContext {
    * search of the store. Absent means the list is the whole catalogue.
    */
   products_partial?: boolean;
+  /**
+   * The products this page's sections pick by hand (`SectionDefinition.picks`)
+   * that `products` does not hold. Found with `pickedProducts(keys, ctx)`
+   * (helpers/picked-products), which looks in both.
+   */
+  picked_products?: Product[];
   /** All visible categories for this tenant. */
   categories: Category[];
   /** Single product when on PDP. */
@@ -45,6 +52,12 @@ export interface SectionRenderContext {
    * every section and every test constructs this context.
    */
   category_product_ids?: Record<string, string[]>;
+  /**
+   * How many products each category holds in the whole store, and a photo
+   * from one of them. Given to every page of a store whose header lists the
+   * categories, so its menu says the same wherever the shopper is.
+   */
+  category_covers?: Record<string, CategoryCover>;
   /**
    * Best discount across the WHOLE catalogue, as a whole percent.
    *
@@ -107,6 +120,22 @@ export type ClientSectionContext = Pick<
 >;
 
 /**
+ * What a section must have before it draws anything. Without it the section
+ * leaves the page, and the store editor tells the merchant so in these
+ * words, with a way to the place it is set right.
+ */
+export interface SectionNeeds {
+  en: string;
+  ar: string;
+  /** Where in the merchant app it is set right. */
+  at?: "products" | "categories";
+  /** Nothing is missing in the shop: the section comes up on the products
+   *  that have what it shows, or by itself at its moment (once the shopper
+   *  has opened a product, while an ad runs). */
+  waitsFor?: "product" | "moment";
+}
+
+/**
  * One registered section type.
  *
  * - `type` — stable string id, referenced by `SectionInstance.type`.
@@ -128,6 +157,11 @@ export interface SectionDefinition<Props> {
     | "page";
   name: { en: string; ar?: string };
   description: { en: string; ar?: string };
+  /** What the section must have before it draws anything (SectionNeeds). */
+  showsWhen?: SectionNeeds;
+  /** The id of the element the section draws, for a link on the same page
+   *  that goes to it («#menu»). Tested in `_a11y.test.tsx`. */
+  anchor?: string;
   /** Path to a 320x200 SVG preview shown in the editor sidebar. */
   thumbnail: string;
   /** Pages this section is allowed to be placed on. */
@@ -175,6 +209,19 @@ export interface SectionDefinition<Props> {
    * `pageNeedsFullCatalogue` and loads up to its menu cap instead.
    */
   needsFullCatalogue?: boolean;
+  /**
+   * The products the section shows by the merchant's own pick (ids, or slugs
+   * where the pick is a link), read off the stored props as they are. A route
+   * loads part of a big catalogue, so it reads these as well (`pagePicks`)
+   * and a pick shows whatever the size of the shop.
+   */
+  picks?: (rawProps: unknown) => string[];
+  /**
+   * The section draws products to scale from their real size: a shop whose
+   * look has one is asked for the size on each product (the platform's
+   * LOOKS_THAT_DRAW_SIZES).
+   */
+  drawsSize?: true;
   /**
    * What some unset settings read as when that depends on other settings,
    * so the editor shows a switch the way the render treats it. Settings

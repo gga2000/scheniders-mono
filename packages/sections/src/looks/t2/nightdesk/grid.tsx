@@ -52,12 +52,12 @@ function NightCard({ product, locale, index, priority, lowStockThreshold }: Look
                 <s>
                   <bdi>{formatPrice(product.compare_at_price ?? 0, locale)}</bdi>
                 </s>{" "}
-                <bdi className="font-bold text-bk-primary">{formatPercent(f.off, locale)}</bdi>
+                <bdi className="font-bold text-bk-primary-text">{formatPercent(f.off, locale)}</bdi>
               </span>
             )}
           </p>
           {(f.soldOut || f.low) && (
-            <p className="font-bk-body text-[12px] font-bold text-bk-primary">{f.soldOut ? t2String("sold_out", locale) : t2String("left", locale, { n: f.left })}</p>
+            <p className="font-bk-body text-[12px] font-bold text-bk-primary-text">{f.soldOut ? t2String("sold_out", locale) : t2String("left", locale, { n: f.left })}</p>
           )}
         </div>
         {!f.soldOut && !f.needsChoice && (
@@ -107,7 +107,7 @@ export const nightGrid: LookGrid = {
         <div className={cn(isCutOut(lead) ? "nd-shade" : "nd-shade-own", "absolute inset-0")} aria-hidden="true" />
         <div className="relative p-5 lg:p-10">
           <h1 className="font-bk-display text-[56px] font-bold leading-[1.15] text-bk-ink lg:text-[120px]">
-            {ctx.category?.name} <bdi className="align-top font-bk-body text-[16px] font-medium tabular-nums text-bk-primary">{count}</bdi>
+            {ctx.category?.name} <bdi className="align-top font-bk-body text-[16px] font-medium tabular-nums text-bk-primary-text">{count}</bdi>
           </h1>
           {ctx.category?.description && <p className="max-w-prose font-bk-body text-[15px] leading-relaxed text-bk-ink-soft">{ctx.category.description}</p>}
         </div>

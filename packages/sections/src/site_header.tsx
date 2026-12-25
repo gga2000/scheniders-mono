@@ -19,7 +19,7 @@ import { i18nStringSchema, i18nStringOptional } from "./_schema";
 import { registerSection } from "./_registry";
 import type { SectionDefinition, SectionRenderContext } from "./_types";
 import { SiteHeaderRender } from "./site_header.client";
-import { buildDrawerCategories } from "./site_header.drawer-data";
+import { buildDrawerCategories, drawerRows } from "./site_header.drawer-data";
 import { toClientContext } from "./helpers/client-context";
 import { lookHeader } from "./looks";
 
@@ -88,11 +88,18 @@ const defaultProps: Props = {
 function SiteHeader({ props, ctx }: { props: Props; ctx: SectionRenderContext }) {
   const Look = lookHeader(props.look_id);
   if (Look) {
+    // Every page loads its own products; a menu built from those would list
+    // the categories on the home page and none on a product's.
+    const covers = ctx.category_covers;
     return (
       <Look
         props={props}
         ctx={toClientContext(ctx)}
-        categories={buildDrawerCategories(ctx.categories, ctx.products, ctx.category_product_ids)}
+        categories={
+          covers
+            ? drawerRows(ctx.categories, (id) => covers[id])
+            : buildDrawerCategories(ctx.categories, ctx.products, ctx.category_product_ids)
+        }
       />
     );
   }

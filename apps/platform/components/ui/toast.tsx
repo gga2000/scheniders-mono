@@ -7,24 +7,35 @@ import { X, AlertTriangle, XCircle, Info, RotateCcw, Loader2 } from "lucide-reac
 import { DrawnTick } from "@scheniders/ui/drawn-tick";
 import { MOTION, SPRING_MOVE } from "@scheniders/ui/motion";
 import { cn } from "@/lib/utils";
+import type { NoticePlace } from "@/hooks/use-notice-place";
 import type { ToastVariant } from "@/hooks/use-toast";
 import { useLanguage } from "@/hooks/use-language";
 
 /* ============================================
    Toast Viewport
    ============================================ */
+interface ToastViewportProps extends React.ComponentPropsWithoutRef<typeof ToastPrimitive.Viewport> {
+    place?: NoticePlace;
+    /** Height of a bar fixed to the bottom of the screen, so a notice down there stands above it. */
+    barHeight?: number;
+}
+
 export const ToastViewport = React.forwardRef<
     React.ComponentRef<typeof ToastPrimitive.Viewport>,
-    React.ComponentPropsWithoutRef<typeof ToastPrimitive.Viewport>
->(({ className, ...props }, ref) => (
+    ToastViewportProps
+>(({ className, place = "corner", barHeight = 0, style, ...props }, ref) => (
     <ToastPrimitive.Viewport
         ref={ref}
+        data-place={place}
         className={cn(
             "toast-viewport",
-            "fixed z-[100] max-h-screen w-full p-4 sm:p-0 pointer-events-none",
-            "top-0 left-0 sm:left-auto sm:top-5 sm:right-5 sm:max-w-[380px]",
+            "fixed z-[100] max-h-screen w-full p-4 sm:p-0 pointer-events-none sm:max-w-[380px]",
+            place === "bottom"
+                ? "left-1/2 -translate-x-1/2 bottom-[calc(1.25rem+var(--bar))]"
+                : "top-0 left-0 sm:left-auto sm:top-5 sm:right-5",
             className
         )}
+        style={{ ...style, ["--bar" as string]: `${barHeight}px` }}
         {...props}
     />
 ));
@@ -79,30 +90,35 @@ interface ToastProps
     extends React.ComponentPropsWithoutRef<typeof ToastPrimitive.Root> {
     variant?: ToastVariant;
     index?: number;
+    place?: NoticePlace;
 }
 
 export const Toast = React.forwardRef<
     React.ComponentRef<typeof ToastPrimitive.Root>,
     ToastProps
->(({ className, variant = "default", index = 0, children, ...props }, ref) => {
+>(({ className, variant = "default", index = 0, place = "corner", children, ...props }, ref) => {
     const config = variantConfig[variant];
+    const atBottom = place === "bottom";
     const { t } = useLanguage();
 
     return (
         <ToastPrimitive.Root ref={ref} asChild forceMount {...props}>
             <motion.li
-                layout
+                // Its size only: a notice that gives way to a window must not fly across it.
+                layout="size"
                 initial={{ opacity: 0, y: -12, scale: 0.96 }}
                 animate={{
                     opacity: index > 2 ? 0 : 1,
-                    y: index * 18,
+                    // Older ones look out from behind the newest, away from the screen's edge.
+                    y: index * (atBottom ? -18 : 18),
                     scale: 1 - (index * 0.05),
                     zIndex: 100 - index
                 }}
                 exit={{ opacity: 0, x: 24, transition: { duration: MOTION.exit } }}
                 transition={SPRING_MOVE}
                 className={cn(
-                    "toast-card group pointer-events-auto absolute top-0 left-0 w-full",
+                    "toast-card group pointer-events-auto absolute left-0 w-full",
+                    atBottom ? "bottom-0" : "top-0",
                     "flex w-full overflow-hidden rounded-2xl",
                     "p-3.5 pl-4 items-center gap-3",
                     // Frosted glass effect

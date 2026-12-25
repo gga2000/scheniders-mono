@@ -11,19 +11,29 @@ import type { RunStatus } from "@/lib/orders/order-run";
 // Debounced Storage Adapter
 // Batches localStorage writes to avoid blocking the main thread on rapid
 // state changes (search keystrokes, filter toggles, modal opens).
-// Reads are instant; writes are coalesced with a 1s trailing debounce.
+// Reads are instant; writes are coalesced with a 1s trailing debounce, and
+// written at once when the page is left: a chip switched off just before a
+// reload was back on after it.
 // ---------------------------------------------------------------------------
-const debouncedLocalStorage: StateStorage = {
-  getItem: (name) => localStorage.getItem(name),
-  setItem: (() => {
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    return (name: string, value: string) => {
+function debouncedLocalStorage(): StateStorage {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let waiting: { name: string; value: string } | null = null;
+  const write = () => {
+    clearTimeout(timer);
+    if (waiting) localStorage.setItem(waiting.name, waiting.value);
+    waiting = null;
+  };
+  if (typeof window !== "undefined") window.addEventListener("pagehide", write);
+  return {
+    getItem: (name) => localStorage.getItem(name),
+    setItem: (name, value) => {
+      waiting = { name, value };
       clearTimeout(timer);
-      timer = setTimeout(() => localStorage.setItem(name, value), 1000);
-    };
-  })(),
-  removeItem: (name) => localStorage.removeItem(name),
-};
+      timer = setTimeout(write, 1000);
+    },
+    removeItem: (name) => localStorage.removeItem(name),
+  };
+}
 
 // ---------------------------------------------------------------------------
 // Slice Types
@@ -518,7 +528,7 @@ export const useOrderStore = create<OrderStore>()(
     }),
     {
       name: "orders-ui-store",
-      storage: createJSONStorage(() => debouncedLocalStorage),
+      storage: createJSONStorage(debouncedLocalStorage),
       // Only persist view preferences — everything else is transient
       partialize: (state) => ({
         viewMode: state.viewMode,

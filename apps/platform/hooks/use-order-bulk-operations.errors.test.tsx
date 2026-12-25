@@ -71,6 +71,13 @@ describe("bulk archive", () => {
         expect(ctx.bulkUnarchive).toHaveBeenCalledWith(["o1"]);
     });
 
+    it("leaves ticked the ones that could not be archived", async () => {
+        ctx.bulkArchive.mockResolvedValueOnce({ success: true, archivedIds: ["o1"] });
+        const { result } = renderHook(() => useOrderBulkOperations());
+        await act(async () => { await result.current.bulkActions.archive(); });
+        expect([...useOrderStore.getState().selectedOrders]).toEqual(["o2"]);
+    });
+
     it("does not claim success when none was archived", async () => {
         ctx.bulkArchive.mockResolvedValueOnce({ success: true, archivedIds: [] });
         const { result } = renderHook(() => useOrderBulkOperations());

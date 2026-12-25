@@ -730,11 +730,12 @@ export function useOrdersPageModel() {
             if (!stockGuard.holdStatusChange(orderId, status, proceed)) proceed();
         }) || stockGuard.holdStatusChange(orderId, status, proceed);
 
-    const statusUpdateNow = async (orderId: string, status: Order["status"], reason?: string, reasonId?: string) => {
+    const statusUpdateNow = async (orderId: string, status: Order["status"], reason?: string, reasonId?: string, announce = true) => {
+        // Held: nothing is written yet, and the answer to the question announces itself.
         if (holdStatusChange(orderId, status, () => { void runStatusUpdate(orderId, status, reason, reasonId); })) {
-            return;
+            return { success: false };
         }
-        await runStatusUpdate(orderId, status, reason, reasonId);
+        return runStatusUpdate(orderId, status, reason, reasonId, announce);
     };
     // Every card gets this handler. It reads the latest orders through a ref so
     // its identity never changes: a new function each render made every visible
@@ -748,8 +749,15 @@ export function useOrdersPageModel() {
             statusUpdateRef.current(orderId, status, reason, reasonId),
         [],
     );
+    // For the cancel and reject windows: they say it themselves, with the reason
+    // and an undo (useCloseOrder), so a second notice here would repeat them.
+    const writeStatusQuietly = useCallback(
+        (orderId: string, status: Order["status"], reason?: string, reasonId?: string) =>
+            statusUpdateRef.current(orderId, status, reason, reasonId, false),
+        [],
+    );
 
-    const runStatusUpdate = async (orderId: string, status: Order["status"], reason?: string, reasonId?: string) => {
+    const runStatusUpdate = async (orderId: string, status: Order["status"], reason?: string, reasonId?: string, announce = true) => {
         setLoadingId(orderId);
         // The status before the change, so the success toast can undo it (a
         // swipe on mobile commits with no other acknowledgement).
@@ -761,11 +769,12 @@ export function useOrdersPageModel() {
             // success is announced here, so a failure is one message.
             const result = await updateOrderStatus(orderId, status, reason, reasonId);
             if (result && !result.success) forgetMove(orderId);
-            if (result?.success || result === undefined) {
+            if (announce && (result?.success || result === undefined)) {
                 announceStatus(t, status, previousStatus && previousStatus !== status
                     ? () => { void updateOrderStatus(orderId, previousStatus); }
                     : undefined);
             }
+            return result;
         } finally {
             setLoadingId(null);
         }
@@ -1238,6 +1247,7 @@ export function useOrdersPageModel() {
         statusUpdateNow,
         statusUpdateRef,
         handleStatusUpdate,
+        writeStatusQuietly,
         runStatusUpdate,
         openScanner,
         openReturns,

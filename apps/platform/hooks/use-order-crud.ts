@@ -38,7 +38,9 @@ import { classifyTransition, resolveStatusForOrder } from "@/lib/order-status-ma
 import { reportOrderError } from "@/lib/order-telemetry";
 import { scheduleDayFromToday } from "@/lib/order-format-utils";
 import { routeCreateOrderDate, FutureOrderDateError, FUTURE_ORDER_DATE_CODE } from "@/lib/order-date-guard";
-import { ORDER_CONFLICT_CODE, orderWriteErrorMessage } from "@/lib/order-status-guard";
+import { ORDER_CONFLICT_CODE, orderWriteErrorMessage, readRefusal } from "@/lib/order-status-guard";
+import { PERMISSIONS } from "@/lib/permissions";
+import { usePermission } from "@/hooks/use-permission";
 import { useLanguage } from "@/hooks/use-language";
 import { toBaghdadDayKey } from "@/lib/order-window";
 import { duplicateCandidateKeys } from "@/hooks/use-duplicate-window-alerts";
@@ -73,6 +75,7 @@ export type { BulkStatusResult } from "@/hooks/order-crud/bulk-actions";
 export function useOrderCrud({ orders = [] }: UseOrderCrudOptions = {}) {
     const queryClient = useQueryClient();
     const { user, profile, session, tenantId } = useAuth();
+    const { can } = usePermission();
 
     // Stable Auth Ref to prevent stale closures in stableAPI proxy
     const authRef = useRef({ user, profile, session });
@@ -81,9 +84,13 @@ export function useOrderCrud({ orders = [] }: UseOrderCrudOptions = {}) {
     });
     const { t, language } = useLanguage();
     const tRef = useRef(t);
+    const canRef = useRef(can);
     useLayoutEffect(() => {
         tRef.current = t;
+        canRef.current = can;
     });
+    /** Why a write failed: for someone who may not edit orders, a refusal looks like a colleague's change. */
+    const realReason = (error: unknown) => readRefusal(error, () => canRef.current(PERMISSIONS.EDIT_ORDERS));
 
     // Helper: optimistically update the React Query orders cache
     const optimisticUpdate = (updater: (prev: Order[]) => Order[]) => {
@@ -125,6 +132,7 @@ export function useOrderCrud({ orders = [] }: UseOrderCrudOptions = {}) {
         session,
         authRef,
         tRef,
+        realReason,
         queryClient,
         catchUpRef,
         optimisticUpdate,
@@ -333,7 +341,7 @@ export function useOrderCrud({ orders = [] }: UseOrderCrudOptions = {}) {
                     }
                     diag.log(`[Diag:StatusUpdate] MUTATION_ERR orderId=${orderId} seq=${mySeq} err=${err instanceof Error ? err.message : err} totalTime=${(performance.now() - _t0).toFixed(1)}ms`);
                     console.error("Error updating order status:", err);
-                    const msg = orderWriteErrorMessage(err, tRef.current);
+                    const msg = orderWriteErrorMessage(realReason(err), tRef.current);
                     toast.error(msg);
                     resolve({ success: false, error: msg });
                 }
@@ -397,7 +405,8 @@ export function useOrderCrud({ orders = [] }: UseOrderCrudOptions = {}) {
             // trigger log_order_events in the same transaction as the update.
             diag.log(`[Diag:UpdateOrder] MUTATION_OK orderId=${orderId} took=${(performance.now() - _tUpdate).toFixed(1)}ms`);
             return { success: true };
-        } catch (err) {
+        } catch (cause) {
+            const err = realReason(cause);
             const conflict = err instanceof Error && err.message === "CONFLICT_DETECTED";
             if (conflict && heldVersion !== undefined) {
                 return { success: false, error: orderWriteErrorMessage(err, tRef.current), code: ORDER_CONFLICT_CODE };

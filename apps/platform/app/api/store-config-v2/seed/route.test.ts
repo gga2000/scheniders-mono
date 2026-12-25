@@ -29,6 +29,9 @@ const state = {
     seeded: true,
     failTable: null as string | null,
     upserts: [] as Upsert[],
+    /** The pack of the default store published at sign-up. */
+    signupPack: null as string | null,
+    moves: [] as Array<Record<string, unknown>>,
 };
 
 function makeFakeSupabase() {
@@ -37,6 +40,19 @@ function makeFakeSupabase() {
         rpc: async () => ({ data: state.seeded, error: null }),
         from(table: string) {
             return {
+                select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { pack_id: state.signupPack }, error: null }) }) }),
+                update(row: Record<string, unknown>) {
+                    const move = { ...row };
+                    const chain = {
+                        error: null,
+                        eq(column: string, value: unknown) {
+                            move[column] = value;
+                            return chain;
+                        },
+                    };
+                    state.moves.push(move);
+                    return chain;
+                },
                 upsert(rows: Array<Record<string, unknown>>, options: unknown) {
                     state.upserts.push({ table, rows, options });
                     return {
@@ -67,8 +83,8 @@ function post(body: unknown): Promise<Response> {
     );
 }
 
-function bodyFor(packId: string) {
-    const taxonomy = starterTaxonomy(packId);
+function bodyFor(packId: string, templateId?: string) {
+    const taxonomy = starterTaxonomy(packId, templateId);
     return {
         tenant_id: TENANT,
         config: { schema_version: 2 },
@@ -82,6 +98,8 @@ beforeEach(() => {
     state.seeded = true;
     state.failTable = null;
     state.upserts = [];
+    state.signupPack = null;
+    state.moves = [];
     vi.spyOn(console, "error").mockImplementation(() => undefined);
 });
 
@@ -108,6 +126,22 @@ describe("POST /api/store-config-v2/seed — starter taxonomy", () => {
             attribute_defs: body.attribute_defs.length,
             errors: [],
         });
+    });
+
+    it("moves the sign-up store's own categories behind the chosen template's", async () => {
+        state.signupPack = "electronics";
+        const body = bodyFor("electronics", "t2_nightdesk");
+        await post(body);
+        const { length } = body.categories;
+        expect(body.categories.map((c) => c.slug)).toContain("gaming-pcs");
+        expect(state.moves[0]).toEqual({ display_order: length, tenant_id: TENANT, slug: "phones", name: "موبايلات" });
+        expect(state.moves.map((m) => m.display_order)).toEqual(state.moves.map((_, i) => length + i));
+    });
+
+    it("moves nothing when the template keeps the same categories", async () => {
+        state.signupPack = "coffee";
+        await post(bodyFor("coffee", "souq"));
+        expect(state.moves).toEqual([]);
     });
 
     it("writes no taxonomy when the store already existed", async () => {

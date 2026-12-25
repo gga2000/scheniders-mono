@@ -7,6 +7,7 @@ import { useLanguage } from "@/hooks/use-language";
 import { useStatusLabel } from "@/hooks/use-status-label";
 import { getDropdownItemStyle } from "@/lib/order-format-utils";
 import { OrderStatusIcon } from "@/lib/order-status-icons";
+import { offersStatus } from "@/lib/orders/offered-status";
 import type { Order } from "@/types/order";
 
 interface OrderStatusSheetProps {
@@ -48,7 +49,7 @@ export function OrderStatusSheet({ order, open, onClose, onPick, busy = false }:
         <PhoneActionSheet open={open} onClose={onClose} title={t("phone.orders.changeStatus")} data-testid="phone-status-sheet">
             {STATUS_PATH.map(row)}
             <p className="px-2.5 pb-1 pt-4 text-[14px] font-bold text-[var(--foreground-muted)]">{t("orderWindow.status.other")}</p>
-            {STATUS_SIDE.map(row)}
+            {STATUS_SIDE.filter((status) => offersStatus(status, order?.status)).map(row)}
             {STATUS_ENDS.map(row)}
         </PhoneActionSheet>
     );
