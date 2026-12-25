@@ -133,7 +133,8 @@ export async function recordWhatsAppDeliveryReceipt(
             phone,
             // Was hardcoded to "cod_order_confirm" on every receipt, including
             // receipts for staff alerts.
-            template_name: origin?.template_name ?? null,
+            // The column is required: a receipt whose send was not logged is kept, not dropped.
+            template_name: origin?.template_name ?? "unknown",
             direction: "status_update",
             status,
             interakt_message_id: messageId,

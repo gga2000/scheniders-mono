@@ -1950,6 +1950,7 @@ export const en: Record<string, string> = {
     "orders.stockShortfall.needs": "Needs {count}",
     "orders.stockShortfall.alreadyOver": "Already {count} over",
     "orders.stockShortfall.onlyLeft": "Only {count} left",
+    "orders.stockShortfall.gone": "Removed from the shop: pick the right one in the order",
     "orders.stockShortfall.cancel": "Cancel",
     "orders.stockShortfall.confirmAnyway": "Confirm anyway",
     "orders.stockToday.showing": "Showing {shown} of {total}",

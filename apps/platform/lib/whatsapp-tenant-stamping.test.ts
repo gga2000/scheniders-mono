@@ -77,16 +77,14 @@ describe("WhatsApp bot writes carry the order's tenant", () => {
         for (const row of logs) expect(row.tenant_id).toBe(TENANT);
     });
 
-    it("error handler: the failure timeline row is tenant-stamped", async () => {
+    it("error handler: a failed send changes no status, so it writes no status row", async () => {
         await flagOrderForWhatsAppFailure(
             ORDER.id,
             { success: false, error: "invalid number", statusCode: 400 },
             ORDER.order_id,
             ORDER.phone,
         );
-        const history = insertedRows("order_status_history");
-        expect(history).toHaveLength(1);
-        expect(history[0]).toMatchObject({ order_id: ORDER.id, tenant_id: TENANT });
+        expect(insertedRows("order_status_history")).toEqual([]);
     });
 });
 

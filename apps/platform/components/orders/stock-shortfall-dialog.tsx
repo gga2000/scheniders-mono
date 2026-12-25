@@ -43,10 +43,12 @@ export function StockShortfallDialog({ open, onOpenChange, shortfalls, onConfirm
                             </span>
                             <span className="shrink-0 text-right text-xs tabular-nums">
                                 <span className="block font-semibold">{t("orders.stockShortfall.needs", "Needs {count}", { count: s.need })}</span>
-                                <span className={s.left < 0 ? "text-red-600 dark:text-red-400" : "text-amber-700 dark:text-amber-400"}>
-                                    {s.left < 0
-                                        ? t("orders.stockShortfall.alreadyOver", "Already {count} over", { count: Math.abs(s.left) })
-                                        : t("orders.stockShortfall.onlyLeft", "Only {count} left", { count: s.left })}
+                                <span className={s.gone || s.left < 0 ? "text-red-600 dark:text-red-400" : "text-amber-700 dark:text-amber-400"}>
+                                    {s.gone
+                                        ? t("orders.stockShortfall.gone", "Removed from the shop: pick the right one in the order")
+                                        : s.left < 0
+                                          ? t("orders.stockShortfall.alreadyOver", "Already {count} over", { count: Math.abs(s.left) })
+                                          : t("orders.stockShortfall.onlyLeft", "Only {count} left", { count: s.left })}
                                 </span>
                             </span>
                         </li>

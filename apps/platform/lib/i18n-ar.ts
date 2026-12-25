@@ -2191,6 +2191,7 @@ export const ar: Record<string, string> = {
     "orders.stockShortfall.needs": "يحتاج {count}",
     "orders.stockShortfall.alreadyOver": "مباع بزيادة {count} أصلاً",
     "orders.stockShortfall.onlyLeft": "باقي {count} بس",
+    "orders.stockShortfall.gone": "انحذف من المتجر: اختار البديل من الطلب",
     "orders.stockShortfall.cancel": "إلغاء",
     "orders.stockShortfall.confirmAnyway": "تأكيد على أي حال",
     "orders.stockToday.showing": "عرض {shown} من {total}",
