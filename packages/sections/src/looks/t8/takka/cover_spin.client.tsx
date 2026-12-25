@@ -258,10 +258,10 @@ function LockScreen({ shop, locale }: { shop: string; locale: LocaleCode }) {
   );
 }
 
-/** Five rounds of the covers themselves. */
+/** Five rounds of the covers themselves. They stand over the wide place where the hand takes the phone. */
 function Samples({ covers, on, onPick, rtl }: { covers: Cover[]; on: number; onPick: (cover: number) => void; rtl: boolean }) {
   return (
-    <div className={cn("absolute top-[55%] flex -translate-y-1/2 flex-col gap-2.5 lg:static lg:mt-[min(3.5rem,6svh)] lg:translate-y-0 lg:flex-row lg:gap-5", rtl ? "right-[max(.875rem,50%-13rem)] lg:flex-row-reverse" : "left-[max(.875rem,50%-13rem)]")}>
+    <div className={cn("absolute top-[55%] z-10 flex -translate-y-1/2 flex-col gap-2.5 lg:static lg:mt-[min(3.5rem,6svh)] lg:translate-y-0 lg:flex-row lg:gap-5", rtl ? "right-[max(.875rem,50%-13rem)] lg:flex-row-reverse" : "left-[max(.875rem,50%-13rem)]")}>
       {covers.map((c, i) => (
         <button
           key={c.image}
@@ -286,7 +286,7 @@ function Foot({ cover, button, locale, rtl }: { cover: Cover; button: { label: s
   const [added, setAdded] = useState(false);
   const p = cover.product;
   const pill = cn("inline-flex min-h-[3.25rem] shrink-0 items-center gap-2 rounded-full bg-[var(--tk-ink,var(--bk-ink))] px-[clamp(1.1rem,5.8vw,1.5rem)] text-base font-bold text-[var(--tk-light,var(--bk-surface))] lg:min-h-16 lg:px-9 lg:text-xl", PRESSABLE);
-  const box = cn("spin-foot absolute inset-x-0 bottom-0 flex items-center justify-between gap-4 px-5 pb-[max(1rem,2.6svh)] lg:static lg:mt-[min(1.5rem,3svh)] lg:justify-start lg:gap-10 lg:p-0", rtl ? "text-right [direction:rtl]" : "text-left");
+  const box = cn("spin-foot absolute inset-x-0 bottom-0 z-10 flex items-center justify-between gap-4 px-5 pb-[max(1rem,2.6svh)] lg:static lg:mt-[min(1.5rem,3svh)] lg:justify-start lg:gap-10 lg:p-0", rtl ? "text-right [direction:rtl]" : "text-left");
   if (!p) {
     return button ? (
       <div className={cn(box, "justify-center")}>
