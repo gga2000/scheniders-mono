@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
@@ -9,7 +9,7 @@ import { LanguageProvider, loadEnglish } from "@/components/providers/language-p
 import { ar } from "@/lib/i18n-guide";
 import { en } from "@/lib/i18n-guide.en";
 import type { OrderCardProps } from "@/components/orders/card/use-order-card-model";
-import { DEFAULT_SHOP_FILM } from "@/lib/merchant-guide/intro-films";
+import { DEFAULT_SHOP_FILM, shopFilmFor } from "@/lib/merchant-guide/intro-films";
 import { GuideIntro, INTRO_CHAPTERS } from "./guide-intro";
 
 // The real order card reads the signed-in shop; here it only says which order it holds.
@@ -54,6 +54,16 @@ function renderIntro() {
         </LanguageProvider>,
     );
     return { onContinue };
+}
+
+/** A clip's length in ms, from its mp4 movie header (mvhd: version, flags, then times, timescale and duration). */
+function clipMs(name: string): number {
+    const file = readFileSync(resolve(__dirname, "../../public/onboarding", `${name}.mp4`));
+    const at = file.indexOf("mvhd");
+    const wide = file[at + 4] === 1;
+    const timescale = file.readUInt32BE(at + (wide ? 24 : 16));
+    const duration = wide ? Number(file.readBigUInt64BE(at + 28)) : file.readUInt32BE(at + 20);
+    return (duration / timescale) * 1000;
 }
 
 /** A title's words, as read: they are joined by no-break spaces so each word can move on its own. */
@@ -112,6 +122,21 @@ describe("GuideIntro: Fermi's own film before the app (Ali, 16 Dec: show, not te
             const name = chapter.id === "shop" ? DEFAULT_SHOP_FILM : chapter.id;
             for (const file of [`${name}.mp4`, `${name}.jpg`, `${name}-end.jpg`]) {
                 expect(existsSync(resolve(__dirname, "../../public/onboarding", file)), file).toBe(true);
+            }
+        }
+    });
+
+    it("lets each clip play to its end at its own speed before the next chapter begins", () => {
+        const films: Record<string, string[]> = {
+            old: ["old"],
+            night: ["night"],
+            shop: ["perfume", "clothing", "beauty", "electronics"].map((kind) => shopFilmFor([kind])),
+            road: ["road"],
+        };
+        for (const [id, names] of Object.entries(films)) {
+            const chapter = INTRO_CHAPTERS.find((c) => c.id === id);
+            for (const name of names) {
+                expect(chapter?.ms ?? 0, name).toBeGreaterThanOrEqual(clipMs(name));
             }
         }
     });

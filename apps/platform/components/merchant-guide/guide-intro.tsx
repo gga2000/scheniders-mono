@@ -16,22 +16,23 @@ import { DISPLAY, GOLD_TEXT, KineticTitle, MorningNotices, NightClock, OldDayClo
 
 /**
  * The chapters of the film, in order, and how long each holds before the next begins.
- * The clips run at 60% of the speed they were made at (Ali, 25 Dec: they went "very very
- * fast"), so they run 6.5 to 11.5 s; a chapter moves on once its moment has landed, with
- * the rest of its clip still moving under the fade (magic's app covers its clip by then).
+ * Each clip plays at its own speed and to its end, then its last frame holds a moment
+ * before the next fades in (Ali, 25 Dec: the clips take their time, never cut short,
+ * never slowed). Clips: old, night and shop 6 s, road 7 s. Magic's 4 s clip ends in a
+ * burst of light and the app rises out of it, so that chapter is the app's time.
  */
 export const INTRO_CHAPTERS = [
-    { id: "old", ms: 8000 },
-    { id: "magic", ms: 9000 },
-    { id: "night", ms: 8500 },
-    { id: "shop", ms: 8500 },
-    { id: "road", ms: 9000 },
+    { id: "old", ms: 6600 },
+    { id: "magic", ms: 8200 },
+    { id: "night", ms: 6600 },
+    { id: "shop", ms: 6600 },
+    { id: "road", ms: 7600 },
     { id: "dusk", ms: 0 },
 ] as const;
 export type IntroChapter = (typeof INTRO_CHAPTERS)[number]["id"];
 
-/** When, into the magic chapter, the light gives way to the app: just before the clip's burst of light peaks, at 4 s. */
-const MAGIC_REVEAL_MS = 3850;
+/** When, into the magic chapter, the light gives way to the app (the clip ends in a burst of light). */
+const MAGIC_REVEAL_MS = 2300;
 
 /**
  * The first thing a new owner sees, before the app (Ali, 16 Dec: "show
