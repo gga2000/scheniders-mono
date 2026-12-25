@@ -21,6 +21,7 @@ const USE_CLIENT = /^\s*(?:\/\/[^\n]*\n|\/\*[\s\S]*?\*\/\s*)*["']use client["']/
 const USE_SERVER = /^\s*(?:\/\/[^\n]*\n|\/\*[\s\S]*?\*\/\s*)*["']use server["']/;
 const SERVER_ONLY_MODULES = new Set(["next/headers", "server-only", ...builtinModules]);
 const isServerOnly = (spec: string) => spec.startsWith("node:") || SERVER_ONLY_MODULES.has(spec);
+const BOTH_DICTIONARIES = /^\s*import\s*\{[^}]*\btranslations\b[^}]*\}\s*from\s*["']@\/lib\/i18n["']/m;
 const VALUE_IMPORT = /^\s*(?:import|export)\s+(?!type\b)(?:[^"';]*?\sfrom\s+)?["']([^"']+)["']/gm;
 
 function sourceFiles(dir: string, out: string[] = []): string[] {
@@ -82,6 +83,9 @@ describe("server-only code and \"use client\" modules", () => {
      *
      * Nor Node's own modules: the build does not fail on those, it ships a
      * browser stand-in, and node:crypto alone is 133 KB zipped.
+     *
+     * Nor a module that holds both dictionaries: lib/i18n-split.guard.test.ts
+     * lets named server code do that, and this keeps that code on the server.
      */
     it("no \"use client\" module reaches server-only code", () => {
         const files = ["app", "components", "hooks", "lib", "store"]
@@ -97,6 +101,7 @@ describe("server-only code and \"use client\" modules", () => {
             const src = readFileSync(file, "utf8");
             // A "use server" module reaches the browser only as references to its actions.
             if (USE_SERVER.test(src)) return;
+            if (BOTH_DICTIONARIES.test(src)) offenders.add(`${relative(root, start)} -> ... -> ${relative(root, file)} imports both dictionaries`);
             for (const [, spec] of src.matchAll(VALUE_IMPORT)) {
                 if (isServerOnly(spec)) {
                     offenders.add(`${relative(root, start)} -> ... -> ${relative(root, file)} imports ${spec}`);
