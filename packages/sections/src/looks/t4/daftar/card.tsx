@@ -1,4 +1,5 @@
 import type { LookCardProps } from "../../types";
+import { CardClip } from "../../../helpers/clip-mark";
 import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
 import { CardAction } from "../shell/card-action";
@@ -14,6 +15,7 @@ export function DaftarCard({ product, locale, priority }: LookCardProps) {
     <article className={cn("t4n-card", t.left === 0 && "t4n-gone")}>
       <div className="t4n-shot">
         {t.image && <Photo src={t.image} alt="" priority={priority} sizes="(max-width: 899px) 62vw, 24rem" />}
+        <CardClip product={product} locale={locale} side="start" />
       </div>
       <h3>
         <StoreLink href={t.href}>{t.name}</StoreLink>

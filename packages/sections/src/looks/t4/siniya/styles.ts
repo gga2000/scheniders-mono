@@ -34,6 +34,7 @@ export const SINIYA_CSS = `
 .t4s-plate{position:relative;width:100%;aspect-ratio:1}
 .t4s-disc{position:absolute;inset:0;border-radius:50%;overflow:hidden;background:var(--bk-surface-alt);box-shadow:0 1.1rem 1.6rem -.9rem color-mix(in srgb,var(--bk-ink) 55%,transparent);transition:transform .9s cubic-bezier(.2,.8,.2,1)}
 .t4s-disc img{scale:1.045}
+.t4s-disc [data-clip-badge]{top:auto;bottom:24%;margin-inline:9%}
 .t4s-card:hover .t4s-disc{transform:rotate(16deg)}
 .t4s-mast{position:absolute;top:-.55rem;inset-inline:0 -.75rem;display:grid;grid-template-columns:minmax(0,calc(42% - .3rem)) auto 1fr;pointer-events:none}
 .t4s-flag{position:relative;grid-column:2;height:4.1rem;padding-inline-start:.16rem;transform-origin:0 100%;transform:rotate(5deg);transition:transform .5s cubic-bezier(.2,.8,.2,1);filter:drop-shadow(0 .2rem .15rem rgb(0 0 0/.25))}

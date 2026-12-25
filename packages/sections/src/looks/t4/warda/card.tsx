@@ -1,4 +1,5 @@
 import type { LookCardProps } from "../../types";
+import { CardClip } from "../../../helpers/clip-mark";
 import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
 import { CardAction } from "../shell/card-action";
@@ -13,6 +14,7 @@ export function WardaCard({ product, locale, priority }: LookCardProps) {
     <article className={cn("t4w-card", t.left === 0 && "t4w-gone")}>
       <div className="t4w-shot">
         {t.image && <Photo src={t.image} alt="" priority={priority} sizes="(max-width: 899px) 50vw, 25vw" />}
+        <CardClip product={product} locale={locale} side="start" />
         <div className="t4w-tag">
           <Price price={t.price} compareAt={t.compareAt} locale={locale} />
         </div>

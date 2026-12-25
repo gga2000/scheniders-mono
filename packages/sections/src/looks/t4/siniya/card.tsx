@@ -1,4 +1,5 @@
 import type { LookCardProps } from "../../types";
+import { CardClip } from "../../../helpers/clip-mark";
 import { StoreLink } from "../../../helpers/store-context";
 import { readsRtl } from "../../../helpers/reading";
 import { cn } from "../../../helpers/utils";
@@ -15,6 +16,7 @@ export function SiniyaCard({ product, locale, priority }: LookCardProps) {
       <div className="t4s-plate">
         <div className="t4s-disc">
           {t.image && <Photo src={t.image} alt="" priority={priority} sizes="(max-width: 899px) 50vw, 25vw" />}
+          <CardClip product={product} locale={locale} side="start" />
         </div>
         <div className="t4s-mast">
           <div className="t4s-flag">

@@ -19,6 +19,7 @@ ${S}${ORDER} button.bg-bk-surface,${S}${ORDER_SHEET} button.bg-bk-surface{backgr
 ${S} [data-section-type=pdp_gallery] section{padding:4.25rem 1.25rem .5rem}
 ${S} [data-section-type=pdp_gallery] .bento-card{border-radius:50%!important;border:0!important;aspect-ratio:1!important;box-shadow:0 2.2rem 2.6rem -1.8rem color-mix(in srgb,var(--bk-ink) 70%,transparent)!important}
 ${S} [data-section-type=pdp_gallery] .bento-card img{object-fit:cover!important;scale:1.045}
+${S} [data-section-type=pdp_gallery] [data-clip-badge]{right:auto;left:50%;translate:-50%;bottom:1.25rem}
 ${S} [data-section-type=pdp_info_block] h1{font-weight:800;--t4-name:clamp(2.4rem,11vw,3.75rem);line-height:1.12}
 ${S} [data-section-type=pdp_info_block] section>div{text-align:center}
 ${S} [data-section-type=pdp_info_block] section>div>div{justify-content:center}
