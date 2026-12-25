@@ -13,9 +13,11 @@ import { CARD, DISPLAY } from "./win-back-look";
 const QUIET_BUTTON = "inline-flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-semibold text-foreground/80 hover:bg-foreground/[0.07] hover:text-foreground";
 
 /** One customer: who they are, exactly what will be written to them, and the one green button. */
-export function WinBackPersonCard({ person, message, hasNext, onSend, onSkip, onStop, onUndo, onNext, onEdit }: {
+export function WinBackPersonCard({ person, message, replaced, hasNext, onSend, onSkip, onStop, onUndo, onNext, onEdit }: {
     person: WinBackPerson;
     message: string;
+    /** The shop's own text names a product this customer cannot get now, so Fermi's text without one goes. */
+    replaced: boolean;
     hasNext: boolean;
     onSend: () => void;
     onSkip: () => void;
@@ -53,6 +55,7 @@ export function WinBackPersonCard({ person, message, hasNext, onSend, onSkip, on
                 <p dir="rtl" lang="ar" data-win-back-message className="ml-auto max-w-[440px] whitespace-pre-line rounded-2xl rounded-br-md bg-[#dcf8c9] px-4 py-3 text-right text-base leading-[1.75] text-[#1d1715]">
                     {message}
                 </p>
+                {replaced && <p className="ml-auto mt-2 max-w-[440px] text-[13px] text-[#4c443c] dark:text-white/70">{t("winBack.noProduct")}</p>}
             </div>
 
             <div className="grid gap-2">
