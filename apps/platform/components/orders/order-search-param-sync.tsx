@@ -56,8 +56,13 @@ export function OrderSearchParamSync() {
     }, [term, filtersSettled, setFilters, searchParams, pathname, router]);
 
     useEffect(() => {
-        if (!newOrder || pathname !== "/orders") return;
-        useOrderStore.getState().setIsCreateModalOpen(true);
+        if (!newOrder) {
+            // The link was consumed: the next New order is for nobody yet.
+            useOrderStore.getState().requestNewOrderFor(null);
+            return;
+        }
+        if (pathname !== "/orders") return;
+        useOrderStore.getState().openRequestedNewOrder();
         const rest = new URLSearchParams(searchParams.toString());
         rest.delete("new");
         const query = rest.toString();

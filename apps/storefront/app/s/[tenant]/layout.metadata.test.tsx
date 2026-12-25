@@ -16,7 +16,7 @@ vi.mock("@/lib/seo", () => ({
   storeDisplayName: () => "Oasis",
   storeOgImage: () => null,
 }));
-vi.mock("@/lib/storefront-runtime", () => ({ resolveV2PageMetadata: () => ({}) }));
+vi.mock("@/lib/storefront-runtime", () => ({ pageSeo: () => ({}) }));
 vi.mock("@/components/cart-hydrator", () => ({ CartHydrator: () => null }));
 vi.mock("@/components/html-lang", () => ({ HtmlLang: () => null }));
 vi.mock("@/components/schneiders/analytics-pixels", () => ({ SchneidersAnalyticsPixels: () => null }));

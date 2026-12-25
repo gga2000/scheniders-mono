@@ -510,6 +510,9 @@ function FaqContactSplit({
               )}
               {contactTitle && (
                 <h3
+                  // Straight under the page's h1 on /faq and /contact. The level
+                  // changes, not the tag: a look may dress h2 and h3 differently.
+                  aria-level={headingAs === "h1" ? 2 : undefined}
                   data-i18n-field="contact.title_i18n"
                   className="font-display text-bk-h3 font-black text-balance"
                   style={{

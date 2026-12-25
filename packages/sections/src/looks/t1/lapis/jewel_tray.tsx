@@ -83,9 +83,9 @@ function JewelTray({ props, ctx }: { props: Props; ctx: SectionRenderContext }) 
       <style href="bk-jewel-tray" precedence="bk-sections">
         {TRAY_CSS}
       </style>
-      <div className={cn("mx-auto max-w-[72rem]", pieces.length === 1 && "md:max-w-3xl", readsRtl(locale) && "[direction:rtl]")}>
+      <div className={cn("lz-in mx-auto", pieces.length === 1 ? "max-w-3xl" : "lz-wide", readsRtl(locale) && "[direction:rtl]")}>
         {(title || hint) && (
-          <div className="mb-4 flex flex-col gap-x-8 gap-y-1 px-2 md:mb-6 md:flex-row md:items-baseline md:justify-between md:px-0">
+          <div className="lz-head mb-4 flex flex-col gap-x-8 gap-y-1 px-2 md:mb-6 md:flex-row md:items-baseline md:justify-between md:px-0">
             {title && (
               <h1 data-i18n-field="title_i18n" className="text-balance font-bk-display text-[2.125rem] font-medium leading-[1.25] text-bk-ink md:text-[3.25rem] md:leading-[1.15]">
                 {title}

@@ -130,6 +130,37 @@ test("the shop writes its own message, and an order after it counts as coming ba
     await expect(page.getByText("ما عندك زبون منقطع")).toBeVisible();
 });
 
+test("a customer who writes «وقف» days later is stopped, left out of group messages, and can be let back", async ({ people }) => {
+    const shop = await openPaidShop();
+    const perfume = await addProduct(shop, { stock: 10 });
+    const stopped = await quietCustomer(shop, perfume, "سارة محمد", 90);
+    const other = await quietCustomer(shop, perfume, "كرار جواد", 80);
+    await refreshCustomers();
+    await rows(db.from("win_back_messages").insert({ tenant_id: shop.id, customer_phone: stopped, action: "opened", created_at: new Date(Date.now() - 5 * DAY).toISOString() }).select("id"));
+
+    const page = await people.merchant(shop.owner);
+    await page.goto("/customers/win-back");
+    await expect(person(page, other)).toBeVisible();
+    await page.getByRole("button", { name: "زبون كتبلك «وقف»؟" }).click();
+    const row = page.locator(`[data-win-back-contact="${stopped}"]`);
+    await expect(row).toContainText("سارة محمد");
+    await page.getByRole("textbox", { name: "اسم الزبون أو رقمه" }).fill("ساره");
+    await row.getByRole("button", { name: "لا تدزله بعد" }).click();
+    await expect(page.getByText("ما ندزلهم (1)")).toBeVisible();
+
+    await page.goto("/customers");
+    const boxes = page.getByLabel("تحديد", { exact: true });
+    await expect(boxes).toHaveCount(2);
+    for (const box of await boxes.all()) await box.click();
+    await page.getByRole("button", { name: "رسالة واتساب" }).click();
+    await expect(page.getByText("طلّعنا زبون طلب نوقف الرسائل")).toBeVisible();
+
+    await page.goto("/customers/win-back");
+    await page.getByRole("button", { name: "زبون كتبلك «وقف»؟" }).click();
+    await row.getByRole("button", { name: "رجّعه" }).click();
+    await expect(row.getByRole("button", { name: "لا تدزله بعد" })).toBeVisible();
+});
+
 test("one shop cannot read or mark another shop's customers", async () => {
     const [mine, theirs] = await Promise.all([openShop(), openShop()]);
     const product = await addProduct(theirs);

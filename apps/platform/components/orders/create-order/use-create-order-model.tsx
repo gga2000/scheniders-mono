@@ -237,6 +237,7 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
     const draftActions = useOrderDraftActions();
     const { data: savedDrafts } = useOrderDrafts(keepsDraft);
     const draftToOpen = useOrderStore((s) => s.draftToOpen);
+    const createPrefill = useOrderStore((s) => s.createPrefill);
     const openSavedOrderDraft = useOrderStore((s) => s.openSavedOrderDraft);
     /** draftIdRef for rendering: the drafts list leaves out the draft this form holds. */
     const [formDraftId, setFormDraftId] = useState(() => crypto.randomUUID());
@@ -409,6 +410,15 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
             resumeSavedDraft(draftToOpen);
             return;
         }
+        if (createPrefill) {
+            // Started for one customer (the top search): an order left on this
+            // device is somebody else's, so it goes to the saved drafts.
+            if (local) keepSavedDraft({ ...local, draftId: local.draftId ?? crypto.randomUUID() }, false);
+            const form = { ...formData, ...createPrefill };
+            setFormData(form);
+            draftAsOpened.current = draftFingerprint({ ...currentDraft(), form });
+            return;
+        }
         if (local) {
             applyDraft(local);
             setRestored(true);
@@ -416,7 +426,7 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
     });
     useEffect(() => {
         restoreDraft();
-    }, [keepsDraft, draftToOpen?.id]);
+    }, [keepsDraft, draftToOpen?.id, createPrefill]);
 
     // Keep the draft as the merchant types. Two commits hold an empty form
     // that is not the merchant's: the one in which the form starts keeping a
@@ -509,6 +519,8 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
         if (keepsDraft && hasTyped) {
             const draft = currentDraft();
             if (draftFingerprint(draft) !== draftAsOpened.current) keepSavedDraft(draft, true);
+            // Only the customer it was started for, and nothing typed: no order to bring back.
+            else if (draftKey && !draftMayBeSaved.current) withDraftStorage("clear", (storage) => clearCreateOrderDraftIf(storage, draftKey, draft.draftId));
         }
         closeDialog();
     };

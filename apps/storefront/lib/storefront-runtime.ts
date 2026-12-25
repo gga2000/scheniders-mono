@@ -72,38 +72,59 @@ export function pickCustomPage(
   return isBuilderConfig(v2) ? findCustomPage(v2.custom_pages, slug) : undefined;
 }
 
+/** A built-in page's own words for search results and share cards, as the
+ *  merchant wrote them in the builder. Fields left empty are absent. */
+export interface PageSeo {
+  title?: string;
+  description?: string;
+  /** The page's own share picture (an upload's address). */
+  picture?: string;
+  noindex?: boolean;
+}
+
+export function pageSeo(
+  v2: StoreConfigV2 | null | undefined,
+  pageId: PageId,
+  locale: LocaleCode,
+): PageSeo {
+  // EC7: guard non-array `pages` (malformed config) — this runs inside
+  // generateMetadata, which has no error boundary, so a throw is a hard 500.
+  const m = isBuilderConfig(v2)
+    ? v2.pages.find((p) => p.page_id === pageId)?.meta
+    : undefined;
+  if (!m) return {};
+  const title = m.title ? resolveI18n(m.title, locale) : undefined;
+  const description = m.description ? resolveI18n(m.description, locale) : undefined;
+  return {
+    ...(title ? { title } : {}),
+    ...(description ? { description } : {}),
+    ...(m.og_image_url ? { picture: m.og_image_url } : {}),
+    ...(m.noindex ? { noindex: true } : {}),
+  };
+}
+
 /**
  * Build Next.js Metadata from a V2 page's PageMeta, if present.
  * Returns `{}` when the page has no meta so the layout's tenant-level
- * metadata applies unchanged — no page regresses.
+ * metadata applies unchanged — no page regresses. For the pages kept out of
+ * search (cart, checkout, search); the others build a whole share card with
+ * lib/share-card.
  */
 export function resolveV2PageMetadata(
   v2: StoreConfigV2 | null | undefined,
   pageId: PageId,
   locale: LocaleCode,
 ): Metadata {
-  // EC7: guard non-array `pages` (malformed config) — this runs inside
-  // generateMetadata, which has no error boundary, so a throw is a hard 500.
-  const page = isBuilderConfig(v2)
-    ? v2.pages.find((p) => p.page_id === pageId)
-    : undefined;
-  const m = page?.meta;
-  if (!m) return {};
-
-  const title = m.title ? resolveI18n(m.title, locale) : undefined;
-  const description = m.description
-    ? resolveI18n(m.description, locale)
-    : undefined;
-
+  const { title, description, picture, noindex } = pageSeo(v2, pageId, locale);
   const md: Metadata = {};
   if (title) md.title = title;
   if (description) md.description = description;
-  if (m.noindex) md.robots = { index: false, follow: false };
-  if (title || description || m.og_image_url) {
+  if (noindex) md.robots = { index: false, follow: false };
+  if (title || description || picture) {
     md.openGraph = {
       ...(title ? { title } : {}),
       ...(description ? { description } : {}),
-      ...(m.og_image_url ? { images: [m.og_image_url] } : {}),
+      ...(picture ? { images: [picture] } : {}),
     };
   }
   return md;
