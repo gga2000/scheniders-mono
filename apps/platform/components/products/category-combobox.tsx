@@ -282,7 +282,7 @@ export function CategoryCombobox({
         const baseClass = cn(
             "mx-2 px-3 py-2 rounded-xl cursor-pointer flex items-center gap-2.5 transition-colors",
             isActive
-                ? "bg-[var(--pastel-yellow)]/30"
+                ? "bg-[var(--pastel-yellow)]/30 dark:bg-[var(--pastel-yellow)]/15"
                 : "hover:bg-[var(--background)]"
         );
 

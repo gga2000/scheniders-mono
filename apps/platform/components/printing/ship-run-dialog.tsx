@@ -240,7 +240,7 @@ export function ShipRunDialog({
                             {t(primeLinked ? "printing.shipStepsNoteLinked" : withPrime ? "printing.shipStepsNote" : "printing.shipStepsNotePdf")}
                         </p>
                         {!primeLinked && withPrime && (
-                            <Link href="/prime" className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-[#315EA8] hover:underline">
+                            <Link href="/prime" className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-[#315EA8] dark:text-sky-300 hover:underline">
                                 <Link2 className="h-3.5 w-3.5" aria-hidden="true" />
                                 {t("printing.linkPrime")}
                             </Link>

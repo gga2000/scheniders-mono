@@ -47,7 +47,7 @@ export function TillHoursCard({ members }: { members: TillMember[] }) {
                                 </span>
                                 <span className="block truncate text-left text-xs text-muted" dir="auto">
                                     {t("till.hours.days", { n: p.days })}
-                                    {p.forgot > 0 && <span className="text-[#991B1B]"> · <bdi>{t("till.hours.forgot", { n: p.forgot })}</bdi></span>}
+                                    {p.forgot > 0 && <span className="text-[#991B1B] dark:text-red-400"> · <bdi>{t("till.hours.forgot", { n: p.forgot })}</bdi></span>}
                                 </span>
                             </span>
                             <span className="shrink-0 text-base font-bold tabular-nums text-foreground" dir="auto">

@@ -422,7 +422,7 @@ export function OffersPage() {
                             <label
                                 className={cn(
                                     "inline-flex h-12 cursor-pointer items-center gap-3 rounded-2xl border px-4 text-sm font-bold",
-                                    paused ? "border-[#E5243B]/40 bg-[#E5243B]/10 text-[#E5243B]" : "border-[var(--card-border)] bg-[var(--card-bg)] text-foreground",
+                                    paused ? "border-[#E5243B]/40 bg-[#E5243B]/10 text-[#E5243B] dark:text-red-400" : "border-[var(--card-border)] bg-[var(--card-bg)] text-foreground",
                                 )}
                                 data-testid="offers-pause"
                             >

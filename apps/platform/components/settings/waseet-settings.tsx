@@ -338,7 +338,7 @@ export function WaseetSettingsPanel() {
                 <div className="flex items-center justify-between p-3 rounded-xl bg-gray-50 border border-gray-200">
                     <div>
                         <div className="text-sm font-semibold flex items-center gap-1.5">
-                            <Settings2 className="h-4 w-4 text-gray-500" />
+                            <Settings2 className="h-4 w-4 text-gray-500 dark:text-gray-400" />
                             {t("waseet.defaultPackageSize")}
                         </div>
                     </div>

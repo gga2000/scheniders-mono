@@ -68,7 +68,7 @@ export function FinanceValue({
         >
             <bdi dir="ltr">{body}</bdi>
             {unit && (
-                <span className={cn("ms-1 font-medium opacity-75", compact ? "text-[max(11px,0.75em)]" : "text-[max(11px,0.6em)]")}>
+                <span className={cn("ms-1 font-medium opacity-75 dark:opacity-100", compact ? "text-[max(11px,0.75em)]" : "text-[max(11px,0.6em)]")}>
                     {unit}
                 </span>
             )}

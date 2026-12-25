@@ -61,7 +61,7 @@ export function NotificationCenter() {
                                 {inbox.length}
                             </span>
                         </h3>
-                        <p className="text-xs text-zinc-500 mt-0.5">{t("activity.inbox.hint")}</p>
+                        <p className="text-xs text-zinc-500 mt-0.5 dark:text-zinc-400">{t("activity.inbox.hint")}</p>
                     </div>
                 </div>
 
@@ -69,10 +69,10 @@ export function NotificationCenter() {
                     {inbox.length === 0 ? (
                         <div className="py-12 px-4 flex flex-col items-center justify-center text-center">
                             <div className="w-12 h-12 rounded-full bg-white/5 flex items-center justify-center mb-3">
-                                <Bell className="w-5 h-5 text-zinc-600" />
+                                <Bell className="w-5 h-5 text-zinc-600 dark:text-zinc-400" />
                             </div>
                             <p className="text-sm font-medium text-zinc-400">{t("activity.inbox.empty")}</p>
-                            <p className="text-xs text-zinc-600 mt-1">{t("activity.inbox.emptyHint")}</p>
+                            <p className="text-xs text-zinc-600 mt-1 dark:text-zinc-400">{t("activity.inbox.emptyHint")}</p>
                         </div>
                     ) : (
                         inbox.map((toast, i) => (
@@ -99,7 +99,7 @@ export function NotificationCenter() {
                                                 </span>
                                             )}
                                         </p>
-                                        <span className="text-[10px] text-zinc-500 flex items-center flex-shrink-0">
+                                        <span className="text-[10px] text-zinc-500 dark:text-zinc-400 flex items-center flex-shrink-0">
                                             <Clock className="w-3 h-3 mr-1 opacity-50" />
                                             {t("activity.inbox.now")}
                                         </span>

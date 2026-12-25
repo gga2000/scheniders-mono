@@ -89,7 +89,7 @@ export function QuickActionsMenu({
                         onClick={(e) => e.stopPropagation()}
                         className={cn(
                             "group/menu flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--foreground)]",
-                            !onPhoto && "p-2 opacity-60 hover:bg-[var(--background)] hover:opacity-100 focus-visible:opacity-100"
+                            !onPhoto && "p-2 opacity-60 dark:opacity-80 hover:bg-[var(--background)] hover:opacity-100 focus-visible:opacity-100"
                         )}
                         aria-label={t("products.actions.menuTooltip")}
                     >

@@ -94,7 +94,7 @@ function CompactLineItem({
             </span>
             {/* fixed chevron slot keeps the amount column aligned across clickable + static rows */}
             <span className="w-3 shrink-0 flex items-center justify-center">
-                {onClick && <ChevronRight className="w-3 h-3 text-muted opacity-50 group-hover/row:opacity-100 transition-opacity" />}
+                {onClick && <ChevronRight className="w-3 h-3 text-muted opacity-50 dark:opacity-80 group-hover/row:opacity-100 transition-opacity" />}
             </span>
         </>
     );
@@ -288,7 +288,7 @@ export function EmployeePayrollCard({
                                     {t(`payroll.roles.${employee.role}`, employee.role)}
                                 </span>
                             </div>
-                            <div className="flex items-center gap-0.5 shrink-0 opacity-50 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
+                            <div className="flex items-center gap-0.5 shrink-0 opacity-50 dark:opacity-80 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
                                 <button
                                     onClick={() => setConfigOpen(true)}
                                     className="p-1.5 rounded-lg hover:bg-[var(--background)] text-muted hover:text-foreground transition-colors"

@@ -41,7 +41,7 @@ export function RecentOrdersFeed({ orders, updatedAt, onOrderClick }: RecentOrde
     return (
         <div className="pastel-card p-5 md:p-6 h-full flex flex-col">
             <div className="flex items-center gap-2 mb-4">
-                <div className="w-8 h-8 rounded-xl bg-[var(--pastel-blue)]/40 flex items-center justify-center">
+                <div className="w-8 h-8 rounded-xl bg-[var(--pastel-blue)]/40 dark:bg-[var(--pastel-blue)]/15 flex items-center justify-center">
                     <Activity className="w-4 h-4 text-blue-700" />
                 </div>
                 <div>

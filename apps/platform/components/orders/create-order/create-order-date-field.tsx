@@ -294,7 +294,7 @@ export function CreateOrderDateField({
                             <button type="button" onClick={cancel} className="h-9 rounded-[11px] border border-[var(--card-border)] bg-[var(--card-bg)] px-3.5 text-[13px] font-bold text-foreground hover:bg-[var(--background)]">
                                 {t("common.cancel")}
                             </button>
-                            <button type="button" onClick={done} className="h-9 rounded-[11px] bg-[#1E1E1E] px-5 text-[13px] font-extrabold text-white hover:bg-black dark:bg-[#E5243B] dark:hover:bg-[#cf1f34]">
+                            <button type="button" onClick={done} className="h-9 rounded-[11px] bg-[#1E1E1E] px-5 text-[13px] font-extrabold text-white hover:bg-black dark:bg-[#F4F2ED] dark:text-[#161513] dark:hover:bg-[#DDDAD3]">
                                 {t("orders.create.date.done")}
                             </button>
                         </div>

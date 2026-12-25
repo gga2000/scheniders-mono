@@ -75,7 +75,7 @@ export function TeamAnnouncements({
                 {isAdmin && !isComposing && (
                     <button
                         onClick={() => { setIsComposing(true); setTimeout(() => textareaRef.current?.focus(), 50); }}
-                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/50 hover:bg-white/70 text-green-800 text-xs font-semibold transition-all"
+                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/50 hover:bg-white/70 dark:bg-white/10 dark:hover:bg-white/20 text-green-800 text-xs font-semibold transition-all"
                     >
                         <Plus className="w-3.5 h-3.5" />
                         {t("dashboard.announcements.add")}

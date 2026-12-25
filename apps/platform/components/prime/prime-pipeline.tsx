@@ -61,7 +61,7 @@ export function PrimePipeline({
             >
                 <span dir={dir}>{label}</span>
                 <b className="tabular-nums">{count}</b>
-                {busy && money !== null && money > 0 && <span className="text-xs font-medium tabular-nums opacity-70">· {formatIQD(money)}</span>}
+                {busy && money !== null && money > 0 && <span className="text-xs font-medium tabular-nums opacity-70 dark:opacity-100">· {formatIQD(money)}</span>}
                 {busy && age !== null && age > 0 && (
                     <span data-prime-age={primeAgeTone(age)} className={cn("rounded-full px-1.5 py-px text-[11px] font-semibold", AGE_TONE[primeAgeTone(age)])}>
                         {t("prime.page.oldestAge", { count: age })}

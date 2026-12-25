@@ -1,5 +1,6 @@
 "use client";
 
+import type { CSSProperties } from "react";
 import { ChevronRight } from "lucide-react";
 import type { DateRangeKey, PipelineStage } from "@/lib/analytics/dashboard-calculations";
 import { PIPELINE_STAGE_REGISTRY, type PipelineStageId } from "@/lib/order-pipeline";
@@ -35,7 +36,9 @@ export function OrderPipeline({ stages, period, onStageClick }: OrderPipelinePro
     };
 
     // The colours of the Orders chips, so a stage looks the same on both pages.
-    const stageFill = (stage: PipelineStage) => PIPELINE_STAGE_REGISTRY[stage.status as PipelineStageId]?.fill ?? stage.color;
+    // 'other' has no colour of its own: the database sends a line colour for it, which dark mode swaps (dark.css).
+    const stageLook = (stage: PipelineStage) => PIPELINE_STAGE_REGISTRY[stage.status as PipelineStageId] ?? { fill: `var(--dark-stage-other, ${stage.color})`, deep: "#5D5D5D" };
+    const stageFill = (stage: PipelineStage) => stageLook(stage).fill;
     const getLabel = (stage: PipelineStage) => PIPELINE_LABELS[stage.status] ?? stage.label;
     // 'other' gathers several statuses and the refunded and replacement orders Orders keeps out of «مكتمل»: no one chip shows it.
     const isOther = (stage: PipelineStage) => stage.status === OTHER_STAGE;
@@ -77,16 +80,16 @@ export function OrderPipeline({ stages, period, onStageClick }: OrderPipelinePro
                     return (
                         <div
                             key={stage.status}
-                            className={`relative flex flex-col items-center justify-center gap-0.5 overflow-hidden transition-all ${isLinked(stage) ? "cursor-pointer hover:brightness-95 active:scale-95" : ""} ${i > 0 ? "border-l border-white/40" : ""}`}
-                            style={{ flexBasis: `${width}%`, minWidth: '2px', background: stageFill(stage) }}
+                            className={`relative flex flex-col items-center justify-center gap-0.5 overflow-hidden bg-(--stage) text-(--stage-ink) transition-all dark:bg-(--stage-deep) dark:text-white dark:shadow-[inset_0_-4px_0_var(--stage)] ${isLinked(stage) ? "cursor-pointer hover:brightness-95 active:scale-95 dark:hover:brightness-110" : ""} ${i > 0 ? "border-l border-white/40 dark:border-(--card-bg)" : ""}`}
+                            style={{ flexBasis: `${width}%`, minWidth: '2px', "--stage": stageFill(stage), "--stage-deep": stageLook(stage).deep, "--stage-ink": stage.textColor } as CSSProperties}
                             onClick={() => openStage(stage)}
                             title={stageTitle(stage)}
                         >
                             {/* A sliver cannot hold its words: they spilled over the next segment. The legend below names it. */}
                             {pct >= MIN_LABELLED_PCT && (
                                 <>
-                                    <span className="text-xs font-bold leading-none" style={{ color: stage.textColor }}>{count(stage.count)}</span>
-                                    <span className="text-[10px] font-semibold leading-none opacity-70 truncate px-1 max-w-full" style={{ color: stage.textColor }}>{getLabel(stage)}</span>
+                                    <span className="text-xs font-bold leading-none">{count(stage.count)}</span>
+                                    <span className="text-[10px] font-semibold leading-none opacity-70 dark:opacity-100 truncate px-1 max-w-full">{getLabel(stage)}</span>
                                 </>
                             )}
                         </div>
@@ -135,7 +138,7 @@ export function OrderPipeline({ stages, period, onStageClick }: OrderPipelinePro
                         >
                             <span className="w-2 h-2 rounded-full shrink-0" style={{ background: stageFill(stage) }} />
                             <span>{getLabel(stage)}</span>
-                            <ChevronRight className="w-3 h-3 opacity-50" />
+                            <ChevronRight className="w-3 h-3 opacity-50 dark:opacity-80" />
                         </button>
                     ),
                 )}

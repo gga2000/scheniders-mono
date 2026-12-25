@@ -1,0 +1,73 @@
+/* Dark mode for the whole merchant app. Light mode never reads a value from here. */
+
+@plugin "./dark-tints.mjs";
+
+.dark {
+  /* The faintest text. The shared #6B6B6B was 2.7:1 on a card, this is 4.6:1. */
+  --foreground-subtle: #929292;
+
+  /* The last piece of the dashboard's order strip: as a line colour it was black on black. */
+  --dark-stage-other: #D4D4D4;
+
+  /* The pale pastels sit under the theme's own (white and gray) text: rows, the marked line of a menu.
+     As page-white tints they hid it. Each is as strong as gray text on it allows (4.5:1). */
+  --pastel-yellow-light: color-mix(in oklab, var(--color-amber-500) 12%, var(--card-bg));
+  --pastel-pink-light: color-mix(in oklab, var(--color-pink-500) 16%, var(--card-bg));
+  --pastel-green-light: color-mix(in oklab, var(--color-green-500) 12%, var(--card-bg));
+  --pastel-mint-light: color-mix(in oklab, var(--color-teal-500) 12%, var(--card-bg));
+  --pastel-purple-light: color-mix(in oklab, var(--color-purple-500) 17%, var(--card-bg));
+  --pastel-blue-light: color-mix(in oklab, var(--color-blue-500) 16%, var(--card-bg));
+
+  /* Slate and gray are blue: on this theme's charcoal their dark steps are odd patches.
+     Here they are the theme's own surfaces and lines. */
+  --color-slate-950: var(--background);
+  --color-slate-900: var(--background-soft);
+  --color-slate-800: var(--card-bg-hover);
+  --color-slate-700: var(--card-border);
+  --color-slate-600: var(--border-hover);
+  --color-gray-950: var(--background);
+  --color-gray-900: var(--background-soft);
+  --color-gray-800: var(--card-bg-hover);
+  --color-gray-700: var(--card-border);
+  --color-gray-600: var(--border-hover);
+}
+
+/* A trend pill's arrow takes the pill's colour, not its tile's. So does the bin that asks for a second press. */
+.dark [class*="pastel-card-"] :is(.rounded-full, .text-rose-600) > svg {
+  color: inherit !important;
+}
+
+/* The icon squares and tracks of the three tiles that had no rule for them. */
+.dark :is(.pastel-card-blue, .pastel-card-mint, .pastel-card-purple) div[class*="bg-white/"] {
+  background: rgba(255, 255, 255, 0.08) !important;
+}
+
+/* White is 2:1 on these two fills. A place with its own `dark:` look keeps it, and Orders has its own rules. */
+.dark :is(.bg-amber-500, .bg-orange-500).text-white:not([class*="dark:"], .orders-page *) {
+  color: #161513;
+}
+
+/* White on these two reds is 3.8:1, one step darker it is 4.6:1. */
+.dark .bg-red-500.text-white:not([class*="dark:bg-"]) {
+  background-color: var(--color-red-600);
+  &[class*="hover:bg-"]:hover { background-color: var(--color-red-700); }
+}
+
+.dark .bg-rose-500.text-white:not([class*="dark:bg-"]) {
+  background-color: var(--color-rose-600);
+  &[class*="hover:bg-"]:hover { background-color: var(--color-rose-700); }
+}
+
+/* The grey hint in an empty field was 2.5:1. */
+.dark [class~="placeholder:text-zinc-500"]::placeholder {
+  color: var(--foreground-subtle);
+}
+
+/* Under the mouse: rows and quiet buttons that turn page-white in light mode hid their own white words.
+   A light button that stays light carries dark text and is left alone. */
+.dark :is([class~="hover:bg-white"], [class~="hover:bg-white/50"], [class~="hover:bg-white/60"], [class~="hover:bg-white/70"], [class~="hover:bg-white/80"],
+  [class*="hover:bg-gray-50"], [class*="hover:bg-gray-1"], [class~="hover:bg-gray-200"], [class*="hover:bg-slate-50"], [class*="hover:bg-slate-1"], [class~="hover:bg-slate-200"],
+  [class*="hover:bg-stone-50"], [class*="hover:bg-stone-1"], [class*="hover:bg-neutral-50"], [class*="hover:bg-neutral-1"], [class*="hover:bg-zinc-50"], [class*="hover:bg-zinc-1"]
+):not([class~="bg-white"], [class*="dark:hover:bg-"], [class*="text-gray-"], [class*="text-slate-"], [class*="text-stone-"], [class*="text-neutral-"], [class*="text-zinc-"], [class*="text-black"], [class*="text-[#"], [class*="text-[var(--ink)]"]):hover {
+  background-color: rgba(255, 255, 255, 0.08);
+}

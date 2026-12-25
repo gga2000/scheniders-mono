@@ -189,7 +189,7 @@ export function CustomerBlacklist() {
                                 key={entry.phone}
                                 className="flex items-center gap-3 px-4 py-3 rounded-xl bg-(--pastel-pink-light) border border-(--card-border) hover:bg-(--pastel-pink) transition-colors group"
                             >
-                                <div className="w-8 h-8 rounded-lg bg-(--pastel-pink) flex items-center justify-center shrink-0">
+                                <div className="w-8 h-8 rounded-lg bg-(--pastel-pink) dark:bg-(--pastel-pink)/15 flex items-center justify-center shrink-0">
                                     <Phone className="h-3.5 w-3.5 text-rose-700" />
                                 </div>
                                 <div className="flex-1 min-w-0">

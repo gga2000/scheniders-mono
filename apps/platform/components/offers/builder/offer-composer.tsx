@@ -52,7 +52,7 @@ const typicalPrice = (products: readonly OfferProduct[]): number | null => {
     return prices.length ? prices[Math.floor(prices.length / 2)] : null;
 };
 
-const INK_ON = "border-[var(--ink)] bg-[var(--ink)] text-white dark:border-[#EFFF00] dark:bg-[#EFFF00] dark:text-[#121212]";
+const INK_ON = "border-[var(--ink)] bg-[var(--ink)] text-white dark:border-primary dark:bg-primary dark:text-primary-foreground";
 
 /** One choice in a step: a pill. */
 function Choice({ on, onClick, icon, children, testId }: { on: boolean; onClick: () => void; icon?: ReactNode; children: ReactNode; testId?: string }) {

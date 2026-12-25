@@ -45,7 +45,7 @@ export function MessageLane<V extends string>({
                             )}
                         >
                             {v.label}
-                            <span className="tabular-nums opacity-70">{v.count}</span>
+                            <span className="tabular-nums opacity-70 dark:opacity-100">{v.count}</span>
                         </button>
                     ))}
                 </div>
