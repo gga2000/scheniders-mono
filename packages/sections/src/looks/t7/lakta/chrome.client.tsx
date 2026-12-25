@@ -9,20 +9,22 @@ import { CartButton, LookFooterFrame, MenuButton, NavRow, SearchButton, useLookH
 import { ScenePhoto } from "../../t3/shared";
 import { SHELVES, findingCss } from "../../t6/finding";
 import { ShopName } from "../../t6/shop-name";
-import { lineInTheSun, skinOf } from "../../t6/skin";
+import { lineInTheSun } from "../../t6/skin";
 import { KurdishLetters } from "../kurdish";
+import { wearSkin } from "../skin";
 import { tell } from "../tell";
 import { PHOTOS } from "./tag";
 
 const WALL = `[data-store-root] :is([data-section-type=product_grid],${SHELVES},[data-product-scene=bale])`;
 const PAPER_LINE = (side: "right" | "left") =>
   `border-image:url(${PHOTOS}/tag-${side}.webp) 0 ${side === "right" ? "145 0 43" : "43 0 145"} fill/0 ${side === "right" ? "var(--string) 0 var(--edge)" : "var(--edge) 0 var(--string)"} stretch;padding-${side}:calc(var(--string) + 4px);padding-${side === "right" ? "left" : "right"}:18px`;
-const SKIN = `${skinOf("999px", 400)}${lineInTheSun("rgb(0 60 24 / .6)")}${findingCss({ photo: "3/4", corner: ".75rem", weight: 400, box: "1rem" })}
+const SKIN = `${wearSkin(400)}${lineInTheSun("rgb(0 60 24 / .6)")}${findingCss({ photo: "3/4", corner: ".75rem", weight: 400, box: "1rem" })}
 [data-store-root]{font-synthesis:none}
-${WALL}{--bk-surface:#0d6a33;--bk-surface-alt:#187f40;--bk-ink:#f3fff0;--bk-ink-soft:#dcf3d9;--bk-ink-faint:#c3e4c1;--bk-divider:rgb(243 255 240 / .28);--bk-danger:#ffd3c6;color:#f3fff0}
+${WALL}{--bk-surface:#0d6a33;--bk-surface-alt:#187f40;--bk-ink:#f3fff0;--bk-ink-soft:#dcf3d9;--bk-ink-faint:#c3e4c1;--bk-divider:rgb(243 255 240 / .28);--bk-danger:#ffd3c6;--bk-success:#c9f7c0;color:#f3fff0}
 ${WALL}>section{background:var(--bk-surface)}
 [data-store-root] [data-photo-ask] h2{font-size:clamp(3.6rem,18vw,5rem);line-height:1.15}
-@media (min-width:1024px){[data-store-root] [data-photo-ask] h2{font-size:8rem}}
+[data-store-root] [data-photo-ask]::before{content:"";position:absolute;inset-inline:0;top:0;height:1.75rem;background:url(${PHOTOS}/strap.webp) 0 0/auto 100%;box-shadow:0 .25rem .7rem rgb(0 40 16/.5)}
+@media (min-width:1024px){[data-store-root] [data-photo-ask] h2{font-size:8rem}[data-store-root] [data-photo-ask]::before{height:2.75rem}}
 .price-tag{filter:drop-shadow(0 2px 2px rgb(0 40 16/.35)) drop-shadow(0 6px 8px rgb(0 40 16/.28));rotate:-3deg}
 @keyframes tag-pass{from{rotate:-15deg}45%{rotate:5deg}75%{rotate:-6deg}to{rotate:-3deg}}
 @keyframes tag-swing{0%{rotate:-3deg}22%{rotate:10deg}45%{rotate:-11deg}68%{rotate:3deg}85%{rotate:-6deg}100%{rotate:-3deg}}

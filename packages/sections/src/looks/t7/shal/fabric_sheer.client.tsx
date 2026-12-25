@@ -22,13 +22,13 @@ const SAY = { wide: "calc(var(--wide)*.84)", high: "5.2rem", leading: 1.5 };
 /** On a phone one cloth hangs in the middle and the next peeps in beside it;
  *  on a computer they all hang in view. The drawing reads these same boxes. */
 const CSS = `
-.sheer{--tall:clamp(34rem,calc(100svh - 3rem),46rem);height:var(--tall);--line:8.75rem;--wide:min(72vw,22rem);--pitch:min(83vw,26rem);--long:calc(var(--tall) - 20.5rem);--arm:calc(var(--tall) - var(--line) - 6.4rem);--title-wide:88vw;--title-high:6.25rem}
+.sheer{--tall:clamp(35.25rem,calc(100svh - 1.75rem),47.25rem);height:var(--tall);--line:8.75rem;--wide:min(72vw,22rem);--pitch:min(83vw,26rem);--long:calc(var(--tall) - 21.75rem);--arm:calc(var(--tall) - var(--line) - 7.65rem);--title-wide:88vw;--title-high:6.25rem}
 .sheer-cloth,.sheer-buy{--from:calc(var(--i)*var(--dir)*var(--pitch))}
 .sheer-cloths{transform:translateX(calc(var(--on)*var(--dir)*var(--pitch)*-1));transition:transform .7s cubic-bezier(.3,1.2,.4,1)}
 .sheer-cloth{position:absolute;top:var(--line);width:var(--wide);height:var(--long);left:calc(50% - var(--wide)/2 + var(--from))}
-.sheer-arm{height:var(--arm);width:calc(var(--arm)*${(ARM.w / ARM.h).toFixed(4)});bottom:-1.5rem;left:calc(50% - var(--arm)*${((ARM.w / ARM.h) * PALM).toFixed(4)})}
+.sheer-arm{height:var(--arm);width:calc(var(--arm)*${(ARM.w / ARM.h).toFixed(4)});bottom:-.25rem;left:calc(50% - var(--arm)*${((ARM.w / ARM.h) * PALM).toFixed(4)})}
 @media (min-width:1024px){
-.sheer{--tall:clamp(38rem,calc(100svh - 3rem),52rem);--line:12.5rem;--pitch:min(calc(94vw/var(--n)),25rem);--wide:calc(var(--pitch)*.86);--long:calc(var(--tall) - 21.75rem);--arm:calc(var(--tall) - var(--line) - 6.9rem);--title-wide:58vw;--title-high:9rem}
+.sheer{--tall:clamp(39.5rem,calc(100svh - 1.5rem),53.5rem);--line:12.5rem;--pitch:min(calc(94vw/var(--n)),25rem);--wide:calc(var(--pitch)*.86);--long:calc(var(--tall) - 23.25rem);--arm:calc(var(--tall) - var(--line) - 8.4rem);--title-wide:58vw;--title-high:9rem}
 .sheer-cloth,.sheer-buy{--from:calc((var(--i) - (var(--n) - 1)/2)*var(--dir)*var(--pitch))}
 .sheer-cloths{transform:none}
 .sheer-buy{position:absolute;bottom:0;left:calc(50% - var(--wide)/2 + var(--from));width:var(--wide)}
@@ -190,7 +190,7 @@ export function FabricSheerClient({ heading, fabrics, start, ask, locale }: { he
         {heading}
       </h2>
       <div aria-hidden="true" onPointerDown={press} onPointerMove={move} onPointerUp={(e) => up(e)} onPointerCancel={(e) => up(e, true)} className="absolute inset-0 cursor-grab touch-pan-y select-none active:cursor-grabbing" />
-      <div className="pointer-events-none absolute inset-x-0 bottom-5 flex flex-col items-center gap-3 px-4 lg:bottom-9 lg:px-0">
+      <div className="pointer-events-none absolute inset-x-0 bottom-10 flex flex-col items-center gap-3 px-4 lg:bottom-[3.75rem] lg:px-0">
         <div role="group" aria-label={tell(locale, "الأقمشة", "Fabrics", "قوماشەکان")} className={cn("pointer-events-auto flex max-w-full gap-1.5 overflow-x-auto rounded-full bg-[#fbf7ff] p-1.5 [scrollbar-width:none] lg:hidden", rtl && "flex-row-reverse")}>
           {fabrics.map((f, i) => (
             <button key={i} type="button" aria-pressed={i === on} onClick={() => bring(i)} className={cn("h-11 shrink-0 rounded-full px-4 text-base font-bold transition-colors duration-300", i === on ? "bg-bk-primary text-bk-on-primary" : "text-[#2b0c4d]")}>

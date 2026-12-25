@@ -10,13 +10,14 @@ import { CartButton, LookFooterFrame, MenuButton, NavRow, SearchButton, useLookH
 import { ScenePhoto } from "../../t3/shared";
 import { findingCss } from "../../t6/finding";
 import { ShopName } from "../../t6/shop-name";
-import { lineInTheSun, skinOf } from "../../t6/skin";
+import { lineInTheSun } from "../../t6/skin";
 import { KurdishLetters } from "../kurdish";
 import { MySize } from "../my-size";
+import { wearSkin } from "../skin";
 import { tell } from "../tell";
 import { PHOTOS } from "./zip";
 
-const SKIN = `${skinOf("999px", 900)}${lineInTheSun("rgb(0 20 120 / .6)")}${findingCss({ photo: "3/4", corner: "1rem", weight: 900, box: "1.25rem" })}
+const SKIN = `${wearSkin(900)}${lineInTheSun("rgb(0 20 120 / .6)")}${findingCss({ photo: "3/4", corner: "1rem", weight: 900, box: "1.25rem" })}
 .snap{background:rgb(11 13 18/.62);border-radius:999px}
 .woven{filter:drop-shadow(0 2px 3px rgb(0 8 50/.45));border-style:solid;border-width:0;border-image:url(${PHOTOS}/label.webp) 0 64 fill/0 .85rem/0 stretch;color:#0b0d12}
 `;
@@ -33,7 +34,7 @@ export function QamsalaHeader(p: LookHeaderProps) {
           <MenuButton h={h} className={cn("lg:hidden", h.isHome && "snap")} />
           <NavRow h={h} className={cn("[direction:ltr] lg:-mx-3", h.isHome && "snap")} linkClassName="text-base font-semibold" />
         </div>
-        <ShopName h={h} className="woven px-6 text-[1.35rem] font-black lg:px-9 lg:py-1 lg:text-3xl" />
+        <ShopName h={h} className="woven px-6 text-[1.35rem] font-black lg:px-9 lg:text-[1.875rem] lg:leading-normal" />
         <div className="flex items-center justify-end">
           {p.props.show_search && <SearchButton locale={h.locale} className={cn("hidden sm:flex", h.isHome && "snap mr-2")} />}
           {p.props.show_cart && <CartButton locale={h.locale} className={h.isHome ? "snap" : undefined} badgeClassName={h.isHome ? "bg-white text-[#0a2fd6]" : undefined} />}

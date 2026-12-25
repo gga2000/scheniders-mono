@@ -34,7 +34,7 @@ function LaktaCard({ product, locale, priority, lowStockThreshold }: LookCardPro
           <CardBuy product={product} locale={locale} onPhoto />
         </div>
       </div>
-      <StoreLink href={productHref(product)} className={cn("flex flex-1 flex-col items-start px-1 pt-1.5 lg:pt-3", rtl ? "text-right [direction:rtl]" : "text-left")}>
+      <StoreLink href={productHref(product)} className={cn("flex flex-1 flex-col items-start px-1 pt-3 lg:pt-5", rtl ? "text-right [direction:rtl]" : "text-left")}>
         <span className="text-[clamp(1rem,7.2cqw,1.35rem)] font-semibold leading-snug text-pretty">{cardName(product)}</span>
         {unitsLeft(product) === 1 ? (
           <span className="mt-0.5 text-sm font-semibold text-bk-danger">{tell(locale, "قطعة وحدة", "Only one", "تەنها یەک دانە")}</span>

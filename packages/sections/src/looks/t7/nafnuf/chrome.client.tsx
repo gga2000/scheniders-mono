@@ -9,12 +9,13 @@ import type { LookFooterProps, LookHeaderProps } from "../../types";
 import { CartButton, LookFooterFrame, MenuButton, NavRow, SearchButton, useLookHeader } from "../../t3/chrome.client";
 import { findingCss } from "../../t6/finding";
 import { ShopName } from "../../t6/shop-name";
-import { lineInTheSun, skinOf } from "../../t6/skin";
+import { lineInTheSun } from "../../t6/skin";
 import { KurdishLetters } from "../kurdish";
+import { wearSkin } from "../skin";
 import { tell } from "../tell";
 import { HEM_UP, hemMask } from "./hem";
 
-const SKIN = `${skinOf("999px", 800)}${lineInTheSun("rgb(90 0 4 / .55)")}${findingCss({ photo: "3/4", corner: "0", weight: 800, box: "1.5rem" })}
+const SKIN = `${wearSkin(800)}${lineInTheSun("rgb(90 0 4 / .55)")}${findingCss({ photo: "3/4", corner: "0", weight: 800, box: "1.5rem" })}
 @property --hem{syntax:"<length>";inherits:true;initial-value:0px}
 .hem-photo{${hemMask("3.75rem", "1.1rem")}}
 @keyframes hem-sway{0%{--hem:0px}30%{--hem:14px}62%{--hem:-9px}84%{--hem:4px}100%{--hem:0px}}
@@ -36,7 +37,7 @@ export function NafnufHeader(p: LookHeaderProps) {
           <MenuButton h={h} className="lg:hidden" />
           <NavRow h={h} className="[direction:ltr] lg:-mx-3" linkClassName="text-base font-semibold" />
         </div>
-        <ShopName h={h} className={cn("text-[1.7rem] font-extrabold lg:text-4xl", !h.isHome && "text-bk-primary")} />
+        <ShopName h={h} className={cn("text-[1.7rem] font-extrabold leading-normal lg:text-[2.25rem]", !h.isHome && "text-bk-primary")} />
         <div className="flex items-center justify-end">
           {p.props.show_search && <SearchButton locale={h.locale} className="hidden sm:flex" />}
           {p.props.show_cart && <CartButton locale={h.locale} badgeClassName={h.isHome ? "bg-[#fff0e2] text-[#8c0b10]" : undefined} />}

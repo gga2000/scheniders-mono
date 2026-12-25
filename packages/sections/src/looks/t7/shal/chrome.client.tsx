@@ -10,12 +10,13 @@ import { CartButton, LookFooterFrame, MenuButton, NavRow, SearchButton, useLookH
 import { ScenePhoto } from "../../t3/shared";
 import { SHELVES, findingCss } from "../../t6/finding";
 import { ShopName } from "../../t6/shop-name";
-import { lineInTheSun, skinOf } from "../../t6/skin";
+import { lineInTheSun } from "../../t6/skin";
 import { KurdishLetters } from "../kurdish";
+import { wearSkin } from "../skin";
 import { tell } from "../tell";
-import { RISES, SAMPLE, waveMask } from "./cut";
+import { HANGS, RISES, SAMPLE, waveMask } from "./cut";
 
-const SKIN = `${skinOf("999px", 700)}${lineInTheSun("rgb(70 30 120 / .5)")}${findingCss({ photo: "3/4", corner: "1.25rem", weight: 700, box: "1.5rem" })}
+const SKIN = `${wearSkin(700)}${lineInTheSun("rgb(70 30 120 / .5)")}${findingCss({ photo: "3/4", corner: "1.25rem", weight: 700, box: "1.5rem" })}
 ${SAMPLE}@property --wave{syntax:"<length>";inherits:true;initial-value:0px}
 .scarf-photo{${waveMask("1.5rem")}}
 @keyframes scarf-run{from{--wave:0px}to{--wave:calc(100cqw)}}
@@ -27,8 +28,11 @@ ${SAMPLE}@property --wave{syntax:"<length>";inherits:true;initial-value:0px}
 [data-store-root]:has([data-silk-touch][data-pale]) [data-look-header=shal]{color:#fbf7ff}
 [data-product-scene=silk] [data-scene-sheet]::before{content:"";position:absolute;inset-inline:0;bottom:calc(100% - 1px);height:1.75rem;background:var(--bk-surface);-webkit-mask:${RISES} 0 0/100% 100%;mask:${RISES} 0 0/100% 100%}
 [data-product-scene=silk] [data-scene-sheet]{margin-top:0}
+[data-store-root] [data-fabric-sheer]::after,[data-store-root] [data-photo-ask]::before{content:"";position:absolute;inset-inline:0;height:var(--ribbon,1.6rem);background:var(--bk-surface);pointer-events:none}
+[data-store-root] [data-fabric-sheer]::after{bottom:-1px;-webkit-mask:${RISES} 0 0/100% 100%;mask:${RISES} 0 0/100% 100%}
+[data-store-root] [data-photo-ask]::before{top:-1px;-webkit-mask:${HANGS} 0 0/100% 100%;mask:${HANGS} 0 0/100% 100%}
 .silk-foot{-webkit-mask:${RISES} 0 0/100% 2.5rem no-repeat,linear-gradient(#000 0 0) 0 2.45rem/100% 100% no-repeat;mask:${RISES} 0 0/100% 2.5rem no-repeat,linear-gradient(#000 0 0) 0 2.45rem/100% 100% no-repeat}
-@media (min-width:1024px){[data-product-scene=silk] [data-scene-sheet]::before{display:none}
+@media (min-width:1024px){[data-store-root]{--ribbon:3rem}[data-product-scene=silk] [data-scene-sheet]::before{display:none}
 .silk-foot{-webkit-mask:${RISES} 0 0/100% 6rem no-repeat,linear-gradient(#000 0 0) 0 5.9rem/100% 100% no-repeat;mask:${RISES} 0 0/100% 6rem no-repeat,linear-gradient(#000 0 0) 0 5.9rem/100% 100% no-repeat}}
 `;
 

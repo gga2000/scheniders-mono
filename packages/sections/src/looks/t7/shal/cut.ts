@@ -3,7 +3,8 @@
 
 const wave = (d: string) => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 10' preserveAspectRatio='none'><path d='${d}'/></svg>`)}")`;
 
-const HANGS = wave("M0 0H100V5C82 -1 68 -1 50 5S18 11 0 5Z");
+/** A wave with everything above it. */
+export const HANGS = wave("M0 0H100V5C82 -1 68 -1 50 5S18 11 0 5Z");
 /** The same wave, for what begins under a scarf. */
 export const RISES = wave("M0 10H100V5C82 -1 68 -1 50 5S18 11 0 5Z");
 

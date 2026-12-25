@@ -9,14 +9,15 @@ import type { LookFooterProps, LookHeaderProps } from "../../types";
 import { CartButton, LookFooterFrame, MenuButton, NavRow, SearchButton, useLookHeader } from "../../t3/chrome.client";
 import { findingCss } from "../../t6/finding";
 import { ShopName } from "../../t6/shop-name";
-import { lineInTheSun, skinOf } from "../../t6/skin";
+import { lineInTheSun } from "../../t6/skin";
 import { KurdishLetters } from "../kurdish";
 import { MySize } from "../my-size";
+import { wearSkin } from "../skin";
 import { tell } from "../tell";
 import { HEAD, PHOTOS } from "./bear";
 
 const EARS = ".eared::before,.eared::after{content:\"\";position:absolute;z-index:-1;top:calc(var(--ear)*-.42);width:var(--ear);aspect-ratio:1;border-radius:50%;background:inherit}.eared::before{left:var(--in)}.eared::after{right:var(--in)}";
-const SKIN = `${skinOf("999px", 900)}${lineInTheSun("rgb(150 70 0 / .5)")}${findingCss({ photo: "3/4", corner: "1.75rem", weight: 900, box: "1.75rem" })}
+const SKIN = `${wearSkin(900)}${lineInTheSun("rgb(150 70 0 / .5)")}${findingCss({ photo: "3/4", corner: "1.75rem", weight: 900, box: "1.75rem" })}
 ${EARS}
 .eared{position:relative;isolation:isolate}
 .ear{width:27%;height:auto;transition:transform .45s cubic-bezier(.3,2.2,.5,1)}
@@ -30,6 +31,8 @@ ${EARS}
 [data-product-scene=bear] [data-scene-sheet]::before,[data-product-scene=bear] [data-scene-sheet]::after{content:"";position:absolute;pointer-events:none;top:-1.9rem;width:var(--ear);aspect-ratio:1;border-radius:50%;background:var(--bk-surface);clip-path:inset(0 0 2rem)}
 [data-product-scene=bear] [data-scene-sheet]::before{left:var(--in)}
 [data-product-scene=bear] [data-scene-sheet]::after{right:var(--in)}
+[data-bear-outfits]{border-radius:0 0 2.25rem 2.25rem}[data-photo-ask]{border-radius:2.25rem}
+@media (min-width:1024px){[data-bear-outfits]{border-radius:0 0 5rem 5rem}[data-hand-spans],[data-photo-ask]{border-radius:5rem}[data-photo-ask]{margin-top:1rem}}
 @media (min-width:1024px){[data-product-scene=bear] [data-scene-sheet]::before,[data-product-scene=bear] [data-scene-sheet]::after{display:none}}
 `;
 
@@ -45,7 +48,7 @@ export function ShibrHeader(p: LookHeaderProps) {
           <MenuButton h={h} className="lg:hidden" />
           <NavRow h={h} className="[direction:ltr] lg:-mx-3" linkClassName="text-base font-bold" />
         </div>
-        <ShopName h={h} className="eared rounded-full bg-[#4a1c00] px-5 pb-1.5 pt-1 text-[1.35rem] font-black text-[#ffe9a8] [--ear:1.35rem] [--in:.5rem] lg:px-8 lg:pb-3 lg:pt-2 lg:text-3xl lg:[--ear:2.1rem] lg:[--in:.9rem]" />
+        <ShopName h={h} className="eared rounded-full bg-[#4a1c00] px-5 pb-1.5 pt-1 text-[1.35rem] font-black text-[#ffe9a8] [--ear:1.35rem] [--in:.5rem] lg:px-8 lg:pb-2 lg:pt-1 lg:text-[1.875rem] lg:leading-normal lg:[--ear:2.1rem] lg:[--in:.9rem]" />
         <div className="flex items-center justify-end">
           {p.props.show_search && <SearchButton locale={h.locale} className="hidden sm:flex" />}
           {p.props.show_cart && <CartButton locale={h.locale} />}
