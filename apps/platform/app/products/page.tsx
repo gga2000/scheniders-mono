@@ -54,6 +54,8 @@ import { ProductSheetBar } from "@/components/products/sheet/product-sheet-bar";
 import { ProductCapCard } from "@/components/plans/product-cap-card";
 import { parseFilterParam } from "@/lib/product-filter-param";
 import { hasStockWithoutCost } from "@/lib/products/missing-cost";
+import { onOwnPage } from "@/lib/products/sheet-model";
+import { movesSizes } from "@/lib/products/size-price";
 import { sortProducts } from "@/lib/products/sort-products";
 import { AdvancedFilters, EMPTY_ADVANCED_FILTERS, FilterValues, NO_CATEGORY } from "@/components/products/advanced-filters";
 import { ActiveFilterPills } from "@/components/products/active-filter-pills";
@@ -543,8 +545,9 @@ function ProductsContent() {
     // Bulk action handlers. BulkActionsBar reports success (with its own undo
     // countdown for archive) or the failure, so these only do the work and let
     // a failed write reject.
+    // Kilos, and sizes with prices of their own, are priced on the product's page.
     const selectedForPrice = useMemo(
-        () => products.filter((p) => selectedIds.has(p.id)),
+        () => products.filter((p) => selectedIds.has(p.id) && !onOwnPage(p, "price")),
         [products, selectedIds],
     );
 
@@ -554,7 +557,8 @@ function ProductsContent() {
         keepsStorePrice: selectedForPrice.filter((p) => p.website_price != null && p.website_price !== newPrice).length,
         // Cost is absent for members who can't see it, so they get no warning.
         belowCostNames: selectedForPrice.filter((p) => p.cost != null && p.cost > 0 && newPrice < p.cost).map((p) => p.name),
-    }), [selectedForPrice]);
+        leftOut: selectedIds.size - selectedForPrice.length,
+    }), [selectedForPrice, selectedIds.size]);
 
     const handleBulkUpdatePrice = useCallback(async (newPrice: number, { alsoWebsite }: { alsoWebsite: boolean }) => {
         // Kept for the Undo toast: each product's own price, "was" price and website price.
@@ -566,13 +570,14 @@ function ProductsContent() {
             currentPrice: newPrice,
             restoreCompareAt: clearsCompareAt(p, newPrice, alsoWebsite),
             restoreWebsite: alsoWebsite && p.website_price != null,
+            withSizes: movesSizes(p),
         }));
         await bulkUpdatePrices(
             selectedForPrice.map((p) => ({
                 id: p.id,
-                oldPrice: p.price,
                 clearCompareAt: clearsCompareAt(p, newPrice, alsoWebsite),
                 clearWebsitePrice: alsoWebsite && p.website_price != null,
+                withSizes: movesSizes(p),
             })),
             newPrice,
         );
@@ -584,7 +589,7 @@ function ProductsContent() {
     const lastUndoableRef = useRef<
         | { kind: "archive"; ids: string[] }
         | { kind: "visibility"; previous: { id: string; was_visible: boolean }[] }
-        | { kind: "price"; previous: { id: string; price: number; compare_at_price: number | null; website_price: number | null; currentPrice: number; restoreCompareAt: boolean; restoreWebsite: boolean }[] }
+        | { kind: "price"; previous: Parameters<typeof restorePrices>[0] }
         | null
     >(null);
 

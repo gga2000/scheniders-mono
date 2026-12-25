@@ -3,11 +3,13 @@
 import { useState } from "react";
 import Link from "next/link";
 import { ArrowRight, TrendingDown, TrendingUp } from "lucide-react";
+import type { SoldBy } from "@scheniders/shared";
 import { CARD, QUIET_BTN } from "@/components/offers/offers-ui";
 import { CostRiseDialog } from "@/components/products/cost-rise/cost-rise-dialog";
 import { useLanguage } from "@/hooks/use-language";
+import type { LoadedReport } from "@/hooks/use-product-report";
 import type { RiseRow } from "@/lib/products/cost-rise";
-import { reportDate, steps, type ProductReport } from "@/lib/products/product-report";
+import { reportDate, steps } from "@/lib/products/product-report";
 import { cn, formatCount } from "@/lib/utils";
 import { CostPriceChart } from "./cost-price-chart";
 
@@ -15,20 +17,24 @@ const SHOWN = 6;
 
 interface ReportCostsProps {
     productId: string;
-    report: ProductReport & { costs: NonNullable<ProductReport["costs"]> };
+    report: LoadedReport & { costs: NonNullable<LoadedReport["costs"]> };
+    /** Null = by the piece. */
+    by: SoldBy | null;
     /** The cost went up and nobody decided on the price yet. */
     rise: RiseRow | undefined;
-    now: number;
 }
 
 /** What the product cost over time beside its price, and each time the cost changed. */
-export function ReportCosts({ productId, report, rise, now }: ReportCostsProps) {
+export function ReportCosts({ productId, report, by, rise }: ReportCostsProps) {
     const { t } = useLanguage();
     const [deciding, setDeciding] = useState(false);
     const rows = report.costs;
     const known = rows.some((r) => r.cost !== null);
+    const times = [...rows, ...report.prices].map((r) => Date.parse(r.at));
+    // This device's clock can run behind the database's: a price changed a moment ago still ends the line.
+    const now = Math.max(report.readAt, ...times);
     // From the first price or cost on file, so the whole story shows whatever the period above.
-    const from = Math.min(now - 14 * 86_400_000, ...[...rows, ...report.prices].map((r) => Date.parse(r.at)));
+    const from = Math.min(now - 14 * 86_400_000, ...times);
     const cost = steps(rows.map((r) => ({ at: r.at, value: r.cost })), from, now);
     const price = steps(report.prices.map((r) => ({ at: r.at, value: r.price })), from, now);
     const changes = rows
@@ -39,7 +45,10 @@ export function ReportCosts({ productId, report, rise, now }: ReportCostsProps) 
 
     return (
         <section className={cn(CARD, "flex flex-col gap-6 p-7")} data-testid="product-report-costs">
-            <h2 className="text-left text-lg font-black text-foreground">{t("productReport.costs")}</h2>
+            <h2 className="flex items-baseline gap-2 text-left text-lg font-black text-foreground">
+                {t("productReport.costs")}
+                {by && <span className="text-sm font-semibold text-muted">{t("costRise.perUnit", { unit: t(`sellUnit.${by.unit}`) })}</span>}
+            </h2>
             {rise && (
                 <div className="flex items-center gap-3 rounded-2xl bg-[#E5243B]/8 px-5 py-3 dark:bg-[#F87171]/12" data-testid="product-report-rise">
                     <TrendingUp className="h-5 w-5 shrink-0 text-[#C81E32] dark:text-[#F87171]" aria-hidden="true" />

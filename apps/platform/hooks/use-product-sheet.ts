@@ -3,8 +3,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/use-auth";
 import { useLanguage } from "@/hooks/use-language";
-import { refreshPriceStories } from "@/hooks/use-cost-rises";
-import { productKeys, refreshProductRows } from "@/hooks/use-products-query";
+import { productKeys, refreshAfterPriceChange } from "@/hooks/use-products-query";
 import { toast } from "@/hooks/use-toast";
 import { productWriteErrorKey } from "@/lib/product-write-error";
 import { changeCount, missingPrices, rebase, SHEET_LIMIT, sheetRows, undoRows, type SheetEdits, type SheetRow } from "@/lib/products/sheet-model";
@@ -14,11 +13,11 @@ import { useProductSheetStore } from "@/store/use-product-sheet-store";
 
 const NONE: SheetEdits = {};
 
-/** What Postgres says when a cell was changed by someone else meanwhile, with the product's id. */
+/** What save_product_sheet says when a cell was changed by someone else meanwhile, with the product's id. */
 function changedElsewhere(err: unknown): string | null {
     if (typeof err !== "object" || err === null) return null;
     const { code, details } = err as { code?: unknown; details?: unknown };
-    return code === "40001" && typeof details === "string" ? details : null;
+    return code === "PT409" && typeof details === "string" ? details : null;
 }
 
 /** «جدول تعديل»: what was typed so far, and saving it all in one go with undo. */
@@ -37,13 +36,13 @@ export function useProductSheet() {
         try {
             await productRepository.saveSheet(tenantId, rows, reason);
         } finally {
-            await Promise.all([refreshProductRows(client, tenantId, rows.map((r) => r.id)), refreshPriceStories(client, tenantId)]);
+            await refreshAfterPriceChange(client, tenantId, rows.map((r) => r.id));
         }
     };
 
-    const undo = async (rows: readonly SheetRow[]) => {
+    const undo = async (back: readonly SheetRow[]) => {
         try {
-            await write(undoRows(rows), "Products sheet undone");
+            await write(back, "Products sheet undone");
             toast.success(t("sheet.undone"));
         } catch (err) {
             toast.error(t(changedElsewhere(err) ? "sheet.undoLate" : productWriteErrorKey(err)));
@@ -61,11 +60,13 @@ export function useProductSheet() {
         try {
             await write(rows, "Products sheet");
             setEdits(tenantId, NONE);
+            const back = undoRows(rows);
             toast({
                 title: t("sheet.saved", { count }),
                 variant: "success",
                 duration: 10000,
-                action: { label: t("products.bulk.undo"), onClick: () => void undo(rows) },
+                // A product given its first price has nothing to go back to.
+                ...(back.length > 0 && { action: { label: t("products.bulk.undo"), onClick: () => void undo(back) } }),
             });
         } catch (err) {
             const stale = changedElsewhere(err);

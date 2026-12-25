@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
-import type { Product } from "@/lib/supabase";
+import type { Product, ProductVariant } from "@/types/product";
 import { canType, changeCount, missingPrices, pasteCells, rebase, rowNow, sheetRows, typeCell, undoRows, type SheetEdits } from "./sheet-model";
 
 const product = (id: string, over: Partial<Product> = {}): Product =>
     ({ id, name: id, price: 30000, cost: 9000, stock_quantity: 10, reserved_quantity: 0, is_visible: true, ...over }) as Product;
+const sizes = (...prices: number[]) => prices.map((price, i) => ({ id: `s${i}`, price, cost: 9000 }) as ProductVariant);
 const ALL = { manage: true, edit: true };
 const NONE: SheetEdits = {};
 
@@ -40,9 +41,13 @@ describe("rowNow", () => {
 });
 
 describe("canType", () => {
-    it("leaves sizes and weights to the product's page", () => {
-        expect(canType(product("a", { stock_by_size: true }), "stock", ALL)).toBe(false);
-        expect(canType(product("a", { stock_by_size: true }), "price", ALL)).toBe(true);
+    it("leaves weights, and sizes with numbers of their own, to the product's page", () => {
+        const shirt = product("a", { stock_by_size: true, variants: sizes(30000, 30000) });
+        expect(canType(shirt, "stock", ALL)).toBe(false);
+        expect(canType(shirt, "price", ALL)).toBe(true);
+        const mixed = product("a", { stock_by_size: true, variants: sizes(30000, 34000) });
+        expect(canType(mixed, "price", ALL)).toBe(false);
+        expect(canType(mixed, "cost", ALL)).toBe(true);
         expect(canType(product("a", { sell_unit: "kg" }), "price", ALL)).toBe(false);
         expect(canType(product("a", { sell_unit: "kg" }), "is_visible", ALL)).toBe(true);
     });
@@ -70,6 +75,13 @@ describe("the save", () => {
         expect(undoRows(rows)[1]).toEqual({ id: "b", was: { stock: 0 }, now: { stock: 10 } });
     });
 
+    it("undoes to zero what stood below it, and leaves a price that was missing", () => {
+        const draft = product("a", { price: 0, stock_quantity: -3 });
+        const typed = typeCell(typeCell(NONE, draft, "price", 25000), draft, "stock", 8);
+        expect(undoRows(sheetRows(typed))).toEqual([{ id: "a", was: { stock: 8 }, now: { stock: 0 } }]);
+        expect(undoRows(sheetRows(typeCell(NONE, draft, "price", 25000)))).toEqual([]);
+    });
+
     it("waits for a price that was emptied", () => {
         expect(missingPrices(edits)).toEqual([]);
         expect(missingPrices(typeCell(edits, b, "price", 0))).toEqual(["b"]);
@@ -80,25 +92,45 @@ describe("the save", () => {
         // b is gone, and a is already hidden.
         expect(next).toEqual({ a: { price: { was: 31000, now: 28000 } } });
     });
+
+    it("drops a price when a size got its own meanwhile", () => {
+        expect(rebase(edits, [product("a", { variants: sizes(30000, 34000) })])).toEqual({ a: { is_visible: { was: true, now: false } } });
+    });
 });
 
 describe("pasteCells", () => {
     const rows = [product("a"), product("b", { stock_by_size: true }), product("c")];
+    const paste = (text: string, field: "price" | "cost" | "stock" = "price") => pasteCells(NONE, rows, { row: 0, field }, text, ALL);
 
-    it("leaves a single value to the box itself", () => {
-        expect(pasteCells(NONE, rows, { row: 0, field: "price" }, "28,000", ALL)).toBeNull();
+    it("leaves one plain number to the box itself", () => {
+        expect(paste("28,000")).toBeNull();
     });
 
-    it("pastes a column down, Arabic digits too, and skips what is not a number", () => {
-        const next = pasteCells(NONE, rows, { row: 0, field: "price" }, "28,000\r\nمنتج\r\n٢٧٠٠٠\r\n26000\r\n", ALL);
-        expect(next?.a.price?.now).toBe(28000);
-        expect(next?.b).toBeUndefined();
-        expect(next?.c.price?.now).toBe(27000);
+    it("pastes a column down, Arabic digits too, and counts what is not a number", () => {
+        const got = paste("28,000\r\nمنتج\r\n٢٧٠٠٠\r\n26000\r\n");
+        expect(got?.edits.a.price?.now).toBe(28000);
+        expect(got?.edits.b).toBeUndefined();
+        expect(got?.edits.c.price?.now).toBe(27000);
+        expect(got?.left).toBe(1);
     });
 
-    it("pastes across the number columns and leaves locked cells alone", () => {
-        const next = pasteCells(NONE, rows, { row: 0, field: "cost" }, "8000\t5\t999\n0\t7", ALL);
-        expect(next?.a).toEqual({ cost: { was: 9000, now: 8000 }, stock: { was: 10, now: 5 } });
-        expect(next?.b).toEqual({ cost: { was: 9000, now: null } });
+    it("pastes across the number columns and counts the cells kept on the product's page", () => {
+        const got = paste("8000\t5\t999\n0\t7", "cost");
+        expect(got?.edits.a).toEqual({ cost: { was: 9000, now: 8000 }, stock: { was: 10, now: 5 } });
+        expect(got?.edits.b).toEqual({ cost: { was: 9000, now: null } });
+        expect(got?.left).toBe(1);
+    });
+
+    it.each(["25,000.00", "25,000 IQD", "٢٥٬٠٠٠ د.ع.", "د.ع.\u200f 25,000.000", "25000.0"])("reads %s as 25 thousand, alone or in a column", (text) => {
+        expect(paste(text)?.edits.a.price?.now).toBe(25000);
+        expect(paste(`${text}\n${text}`)?.edits.b.price?.now).toBe(25000);
+    });
+
+    it.each(["25.000", "24.50", "$25", "-5"])("does not guess at %s", (text) => {
+        expect(paste(text)).toEqual({ edits: {}, left: 1 });
+    });
+
+    it("passes over empty cells without a word", () => {
+        expect(paste("\n\n26000")).toMatchObject({ left: 0, edits: { c: { price: { now: 26000 } } } });
     });
 });

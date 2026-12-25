@@ -1,3 +1,4 @@
+import { pricePerUnit, type SoldBy } from "@scheniders/shared";
 import { z } from "zod";
 
 // =====================================================================
@@ -44,6 +45,22 @@ export const productReportSchema = z.object({
 export type ProductReport = z.infer<typeof productReportSchema>;
 export type ReportMark = ProductReport["marks"][number];
 export type ReportDay = ProductReport["days"][number];
+
+/**
+ * The report in the amounts people read. Something sold by weight keeps its
+ * prices and costs by its smallest amount; the shop reads them by the kilo.
+ */
+export function reportByUnit<Report extends ProductReport>(report: Report, by: SoldBy | null): Report {
+    if (!by) return report;
+    const read = (amount: number) => pricePerUnit(amount, by.step);
+    const readText = (amount: string | null) => (amount === null ? null : String(read(Number(amount))));
+    return {
+        ...report,
+        marks: report.marks.map((m) => (m.kind === "price" || m.kind === "store_price" ? { ...m, before: readText(m.before), after: readText(m.after) } : m)),
+        costs: report.costs && report.costs.map((c) => ({ ...c, cost: c.cost === null ? null : read(c.cost) })),
+        prices: report.prices.map((p) => ({ ...p, price: read(p.price) })),
+    };
+}
 
 const DAY_MS = 86_400_000;
 const dayNumber = (d: string) => Date.parse(`${d}T00:00:00Z`) / DAY_MS;

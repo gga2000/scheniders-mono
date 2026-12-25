@@ -158,6 +158,29 @@ async function setProductFields(
     if (error) throw error;
 }
 
+/** One product's part of set_product_prices; what is left out stays as it is. */
+interface PriceChange {
+    id: string;
+    price: number;
+    /** The price this one replaces: refused (PT409) when someone changed it meanwhile. */
+    expected_price?: number;
+    set_compare_at: boolean;
+    compare_at_price: number | null;
+    set_website?: boolean;
+    website_price?: number | null;
+    /** Every size stands at the product's price and moves with it (lib/products/size-price.ts). */
+    with_sizes: boolean;
+}
+
+/** New prices in one database transaction, all of them or none; the price history keeps `reason`. */
+async function setProductPrices(op: string, reason: string, changes: PriceChange[]): Promise<void> {
+    return withRetry(op, async () => {
+        const { error } = await supabase.rpc("set_product_prices", { p_changes: changes.map((change) => ({ ...change })), p_reason: reason });
+        if (error?.code === INSUFFICIENT_PRIVILEGE) throw new ProductWriteDeniedError(op);
+        if (error) throw error;
+    }, WRITE_ONCE);
+}
+
 /** The fields the catalogue list leaves out; see PRODUCT_DETAIL_FIELDS. */
 export type ProductDetails = Pick<Product, "description" | "dimensions_json" | "feature_cards" | "part_values" | "clip">;
 type ProductDetailsRow = ProductDetails & { id: string };
@@ -452,7 +475,7 @@ export const productRepository = {
             p_main: args.mainUrl,
             p_expected_updated_at: args.expectedUpdatedAt,
         });
-        if (error?.code === "40001") throw new ProductChangedElsewhereError();
+        if (error?.code === "PT409") throw new ProductChangedElsewhereError();
         if (error) throw error;
         return data as { image_url: string; updated_at: string };
     },
@@ -499,59 +522,54 @@ export const productRepository = {
         }, WRITE_ONCE);
     },
 
-    /**
-     * Bulk price change with its side effects, in one database transaction
-     * (set_product_prices): a compare-at ("was") price that is no longer above
-     * the new price is cleared, and each changed price lands in the price
-     * history. Either everything applies or nothing does.
-     */
-    async bulkChangePrice(
-        changes: { id: string; oldPrice: number; clearCompareAt: boolean; clearWebsitePrice: boolean }[],
-        price: number,
-    ): Promise<void> {
-        return withRetry('productRepository.bulkChangePrice', async () => {
-            const { error } = await supabase.rpc("set_product_prices", {
-                p_changes: changes.map((c) => ({
-                    id: c.id,
-                    price,
-                    set_compare_at: c.clearCompareAt,
-                    compare_at_price: null,
-                    // Cleared = the website charges the new price too.
-                    set_website: c.clearWebsitePrice,
-                    website_price: null,
-                })),
-                p_reason: "Bulk price change",
-            });
-            if (error?.code === INSUFFICIENT_PRIVILEGE) throw new ProductWriteDeniedError("productRepository.bulkChangePrice");
-            if (error) throw error;
-        }, WRITE_ONCE);
+    /** One product's price. Refused when it is no longer `from`. */
+    async changePrice({ id, from, price, clearCompareAt, withSizes }: { id: string; from: number; price: number; clearCompareAt: boolean; withSizes: boolean }): Promise<void> {
+        await setProductPrices("productRepository.changePrice", "Manual price update", [
+            { id, price, expected_price: from, set_compare_at: clearCompareAt, compare_at_price: null, with_sizes: withSizes },
+        ]);
     },
 
     /**
-     * Undo of a bulk price change: each product gets its own previous price back,
-     * and its "was" / website price only where the bulk change cleared them, so
-     * an edit made to those since is not overwritten.
+     * Bulk price change with its side effects, in one database transaction: a
+     * compare-at ("was") price that is no longer above the new price is
+     * cleared, and each changed price lands in the price history. Either
+     * everything applies or nothing does.
+     */
+    async bulkChangePrice(
+        changes: { id: string; clearCompareAt: boolean; clearWebsitePrice: boolean; withSizes: boolean }[],
+        price: number,
+    ): Promise<void> {
+        await setProductPrices("productRepository.bulkChangePrice", "Bulk price change", changes.map((c) => ({
+            id: c.id,
+            price,
+            set_compare_at: c.clearCompareAt,
+            compare_at_price: null,
+            // Cleared = the website charges the new price too.
+            set_website: c.clearWebsitePrice,
+            website_price: null,
+            with_sizes: c.withSizes,
+        })));
+    },
+
+    /**
+     * Undo of a price change: each product gets its own previous price back,
+     * and its "was" / website price only where the change cleared them, so an
+     * edit made to those since is not overwritten. Refused when someone edited
+     * a price since.
      */
     async restorePrices(
-        previous: { id: string; price: number; compare_at_price: number | null; website_price: number | null; currentPrice: number; restoreCompareAt: boolean; restoreWebsite: boolean }[],
+        previous: { id: string; price: number; compare_at_price: number | null; website_price: number | null; currentPrice: number; restoreCompareAt: boolean; restoreWebsite: boolean; withSizes: boolean }[],
     ): Promise<void> {
-        return withRetry('productRepository.restorePrices', async () => {
-            const { error } = await supabase.rpc("set_product_prices", {
-                p_changes: previous.map((p) => ({
-                    id: p.id,
-                    price: p.price,
-                    // Refuse (40001) if someone edited the price since the bulk change.
-                    expected_price: p.currentPrice,
-                    set_compare_at: p.restoreCompareAt,
-                    compare_at_price: p.compare_at_price,
-                    set_website: p.restoreWebsite,
-                    website_price: p.website_price,
-                })),
-                p_reason: "Bulk price change undone",
-            });
-            if (error?.code === INSUFFICIENT_PRIVILEGE) throw new ProductWriteDeniedError("productRepository.restorePrices");
-            if (error) throw error;
-        }, WRITE_ONCE);
+        await setProductPrices("productRepository.restorePrices", "Bulk price change undone", previous.map((p) => ({
+            id: p.id,
+            price: p.price,
+            expected_price: p.currentPrice,
+            set_compare_at: p.restoreCompareAt,
+            compare_at_price: p.compare_at_price,
+            set_website: p.restoreWebsite,
+            website_price: p.website_price,
+            with_sizes: p.withSizes,
+        })));
     },
 
     /** Products whose cost rose while the price stayed (products.manage). */
@@ -565,22 +583,16 @@ export const productRepository = {
 
     /** New prices after a cost rise, each product its own, all in one transaction. */
     async raisePrices(raises: readonly PriceRaise[]): Promise<void> {
-        return withRetry('productRepository.raisePrices', async () => {
-            const { error } = await supabase.rpc("set_product_prices", {
-                p_changes: raises.map((r) => ({
-                    id: r.id,
-                    price: r.price,
-                    expected_price: r.expectedPrice,
-                    set_compare_at: r.clearCompareAt,
-                    compare_at_price: null,
-                    set_website: r.websitePrice !== null,
-                    website_price: r.websitePrice,
-                })),
-                p_reason: "Cost went up",
-            });
-            if (error?.code === INSUFFICIENT_PRIVILEGE) throw new ProductWriteDeniedError("productRepository.raisePrices");
-            if (error) throw error;
-        }, WRITE_ONCE);
+        await setProductPrices("productRepository.raisePrices", "Cost went up", raises.map((r) => ({
+            id: r.id,
+            price: r.price,
+            expected_price: r.expectedPrice,
+            set_compare_at: r.clearCompareAt,
+            compare_at_price: null,
+            set_website: r.websitePrice !== null,
+            website_price: r.websitePrice,
+            with_sizes: r.withSizes,
+        })));
     },
 
     /** «خليها مثل ما هي»: the merchant saw the rise and keeps the price. */

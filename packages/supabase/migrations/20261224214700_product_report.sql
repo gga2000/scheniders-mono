@@ -155,11 +155,11 @@ BEGIN
             SELECT coalesce(jsonb_agg(jsonb_build_object('at', at, 'kind', kind, 'before', before, 'after', after) ORDER BY at), '[]'::jsonb)
               FROM (SELECT * FROM marks ORDER BY at DESC LIMIT 100) m),
         'costs', CASE WHEN v_cost THEN (
-            SELECT coalesce(jsonb_agg(jsonb_build_object('at', h.created_at, 'cost', h.new_cost) ORDER BY h.created_at), '[]'::jsonb)
-              FROM (SELECT ch.created_at, ch.new_cost
+            SELECT coalesce(jsonb_agg(jsonb_build_object('at', h.created_at, 'cost', h.new_cost) ORDER BY h.created_at, h.seq), '[]'::jsonb)
+              FROM (SELECT ch.created_at, ch.seq, ch.new_cost
                       FROM public.product_cost_history ch
                      WHERE ch.product_id = p_product_id AND ch.variant_id IS NULL
-                     ORDER BY ch.created_at DESC
+                     ORDER BY ch.created_at DESC, ch.seq DESC
                      LIMIT 200) h) END,
         'prices', (
             SELECT coalesce(jsonb_agg(jsonb_build_object('at', h.created_at, 'price', h.new_price) ORDER BY h.created_at), '[]'::jsonb)

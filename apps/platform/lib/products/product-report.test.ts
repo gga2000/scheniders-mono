@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { aroundChange, curvePoints, dayPlace, groupMarks, orderCount, otherChangeNear, refusedShare, reportDay, steps, type ReportDay, type ReportMark } from "./product-report";
+import { aroundChange, curvePoints, dayPlace, groupMarks, orderCount, otherChangeNear, refusedShare, reportByUnit, reportDay, steps, type ProductReport, type ReportDay, type ReportMark } from "./product-report";
 
 const DAY = 86_400_000;
 const day = (i: number) => new Date(Date.UTC(2026, 8, 12) + i * DAY).toISOString().slice(0, 10);
@@ -63,6 +63,26 @@ describe("figures", () => {
         expect(orderCount(o)).toBe(314);
         expect(refusedShare(o)).toBeCloseTo(0.143, 3);
         expect(refusedShare({ delivered: 0, returned: 0 })).toBeNull();
+    });
+});
+
+describe("reportByUnit", () => {
+    const at = "2026-12-01T09:00:00Z";
+    const report = {
+        marks: [{ at, kind: "price", before: "2000", after: "2200" }, { at, kind: "store_price", before: null, after: null }, { at, kind: "name", before: "2000", after: "2200" }],
+        costs: [{ at, cost: null }, { at, cost: 1500 }],
+        prices: [{ at, price: 2000 }],
+    } as ProductReport;
+
+    it("reads something sold by 100 grams as the kilo", () => {
+        const kilo = reportByUnit(report, { unit: "kg", step: 0.1 });
+        expect(kilo.marks.map((m) => m.after)).toEqual(["22000", null, "2200"]);
+        expect(kilo.costs?.map((c) => c.cost)).toEqual([null, 15000]);
+        expect(kilo.prices[0].price).toBe(20000);
+    });
+
+    it("leaves something sold by the piece as it is", () => {
+        expect(reportByUnit(report, null)).toBe(report);
     });
 });
 

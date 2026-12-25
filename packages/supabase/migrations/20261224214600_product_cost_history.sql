@@ -27,7 +27,10 @@ CREATE TABLE public.product_cost_history (
     changed_by  uuid,
     created_at  timestamptz NOT NULL DEFAULT now(),
     -- The merchant saw this rise and kept the price.
-    reviewed_at timestamptz
+    reviewed_at timestamptz,
+    -- The order of writing: changes of one transaction share created_at (a
+    -- received order with the product on two lines writes two).
+    seq         bigint GENERATED ALWAYS AS IDENTITY
 );
 
 CREATE INDEX product_cost_history_product_idx ON public.product_cost_history (product_id, created_at DESC);
@@ -119,7 +122,7 @@ BEGIN
                    SELECT ph.old_price FROM public.product_price_history ph
                     WHERE ph.product_id = h.product_id AND ph.variant_id IS NULL AND ph.created_at >= h.created_at
                     ORDER BY ph.created_at LIMIT 1), q.price)
-         ORDER BY h.product_id, h.created_at
+         ORDER BY h.product_id, h.created_at, h.seq
     )
     SELECT p.id, o.base, p.cost, p.price, p.website_price, o.at
       FROM opened o

@@ -1,18 +1,20 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
+import { productSoldBy } from "@scheniders/shared";
 import { ArrowLeft, ChartNoAxesColumn, PenLine } from "lucide-react";
 import { balooArabic, balooDigits } from "@/app/fonts/baloo";
 import { CARD, ProductThumb, QUIET_BTN } from "@/components/offers/offers-ui";
 import { useLanguage } from "@/hooks/use-language";
+import { useLineAmount } from "@/hooks/use-line-amount";
 import { usePermission } from "@/hooks/use-permission";
 import { useCostRises } from "@/hooks/use-cost-rises";
 import { useProductReport } from "@/hooks/use-product-report";
 import { useProductsCrud } from "@/hooks/use-products-crud";
 import { PERMISSIONS } from "@/lib/permissions";
-import { REPORT_PERIODS, orderCount, type ReportPeriod } from "@/lib/products/product-report";
-import { cn, formatIQD } from "@/lib/utils";
+import { REPORT_PERIODS, orderCount, reportByUnit, type ReportPeriod } from "@/lib/products/product-report";
+import { cn } from "@/lib/utils";
 import { ReportCosts } from "./report-costs";
 import { ReportHill } from "./report-hill";
 import { ReportKept } from "./report-kept";
@@ -26,14 +28,15 @@ import { ReportRefusals } from "./report-refusals";
  */
 export function ProductReportPage({ productId }: { productId: string }) {
     const { t } = useLanguage();
+    const amount = useLineAmount();
     const [period, setPeriod] = useState<ReportPeriod>(90);
-    const [now] = useState(() => Date.now());
     const report = useProductReport(productId, period);
     const { products } = useProductsCrud();
     const product = products.find((p) => p.id === productId);
     const rise = useCostRises(products).find((r) => r.id === productId);
     const canEdit = usePermission().can(PERMISSIONS.EDIT_PRODUCTS);
-    const data = report.data;
+    const by = useMemo(() => productSoldBy(product), [product]);
+    const data = useMemo(() => report.data && reportByUnit(report.data, by), [report.data, by]);
     const costs = data?.costs;
 
     return (
@@ -48,7 +51,7 @@ export function ProductReportPage({ productId }: { productId: string }) {
                             </h1>
                             <p className="flex items-center gap-2 text-sm font-semibold text-muted">
                                 {t("productReport.title")}
-                                {product && <span className="tabular-nums">· {formatIQD(product.price)}</span>}
+                                {product && <span className="tabular-nums">· {amount.productPrice(product)}</span>}
                             </p>
                         </div>
                     </div>
@@ -118,7 +121,7 @@ export function ProductReportPage({ productId }: { productId: string }) {
                                 </div>
                             </>
                         )}
-                        {costs && <ReportCosts productId={productId} report={{ ...data, costs }} rise={rise} now={now} />}
+                        {costs && <ReportCosts productId={productId} report={{ ...data, costs }} by={by} rise={rise} />}
                     </div>
                 )}
             </div>

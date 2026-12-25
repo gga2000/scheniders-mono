@@ -4,11 +4,12 @@ import { useState } from "react";
 import { TrendingUp } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@scheniders/ui/dialog";
 import { PRIMARY_BTN, QUIET_BTN } from "@/components/offers/offers-ui";
-import { useKeepPrices, useRaisePrices, useUndoRaise } from "@/hooks/use-cost-rises";
+import { useKeepPrices, useRaisePrices } from "@/hooks/use-cost-rises";
 import { useLanguage } from "@/hooks/use-language";
+import { useRestorePricesMutation } from "@/hooks/use-products-query";
 import { toast } from "@/hooks/use-toast";
-import { productWriteErrorKey } from "@/lib/product-write-error";
-import { priceRaise, type RiseRow } from "@/lib/products/cost-rise";
+import { productWriteErrorKey, undoErrorKey } from "@/lib/product-write-error";
+import { priceRaise, undoRaise, type RiseRow } from "@/lib/products/cost-rise";
 import { CostRiseTableRow } from "./cost-rise-table-row";
 
 /**
@@ -21,7 +22,7 @@ export function CostRiseDialog({ rows, onClose }: { rows: readonly RiseRow[]; on
     const [off, setOff] = useState<ReadonlySet<string>>(new Set());
     const [typed, setTyped] = useState<Readonly<Record<string, number>>>({});
     const raise = useRaisePrices();
-    const undo = useUndoRaise();
+    const undo = useRestorePricesMutation();
     const keep = useKeepPrices();
     const busy = raise.isPending || keep.isPending;
     const ticked = rows.filter((r) => !off.has(r.id));
@@ -43,15 +44,7 @@ export function CostRiseDialog({ rows, onClose }: { rows: readonly RiseRow[]; on
 
     const raiseTicked = async () => {
         const raises = ticked.map((r) => priceRaise(r, priceOf(r)));
-        const previous = ticked.map((r, i) => ({
-            id: r.id,
-            price: r.product.price,
-            compare_at_price: r.product.compare_at_price ?? null,
-            website_price: r.product.website_price ?? null,
-            currentPrice: raises[i].price,
-            restoreCompareAt: raises[i].clearCompareAt,
-            restoreWebsite: raises[i].websitePrice !== null,
-        }));
+        const previous = ticked.map((r, i) => undoRaise(r, raises[i]));
         try {
             await raise.mutateAsync(raises);
         } catch (err) {
@@ -64,7 +57,7 @@ export function CostRiseDialog({ rows, onClose }: { rows: readonly RiseRow[]; on
             duration: 10000,
             action: {
                 label: t("products.bulk.undo"),
-                onClick: () => undo.mutate(previous, { onError: (err) => toast.error(t(productWriteErrorKey(err))) }),
+                onClick: () => void undo.mutateAsync(previous).catch((err: unknown) => toast.error(t(undoErrorKey(err)))),
             },
         });
         done();

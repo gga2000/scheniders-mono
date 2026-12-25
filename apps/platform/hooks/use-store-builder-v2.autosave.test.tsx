@@ -174,7 +174,7 @@ describe("builder autosave", () => {
     const rpc = vi.mocked(supabase.rpc);
     const { result } = render();
 
-    rpc.mockResolvedValueOnce({ data: null, error: { code: "40001", message: "config_conflict" } } as never);
+    rpc.mockResolvedValueOnce({ data: null, error: { code: "PT409", message: "config_conflict" } } as never);
     let ok = true;
     await act(async () => {
       ok = await result.current.publish();

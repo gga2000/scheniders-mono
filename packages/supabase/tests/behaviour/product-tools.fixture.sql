@@ -21,6 +21,7 @@ $$;
 ALTER TABLE public.products
     ADD COLUMN name text NOT NULL DEFAULT 'product',
     ADD COLUMN price numeric NOT NULL DEFAULT 0,
+    ADD COLUMN compare_at_price numeric,
     ADD COLUMN website_price numeric,
     ADD COLUMN stock_quantity integer DEFAULT 0,
     ADD COLUMN is_visible boolean DEFAULT true,
@@ -29,6 +30,7 @@ ALTER TABLE public.products
     ADD COLUMN is_filler boolean NOT NULL DEFAULT false,
     ADD COLUMN created_at timestamptz NOT NULL DEFAULT now();
 ALTER TABLE public.product_variants
+    ADD COLUMN price numeric,
     ADD COLUMN stock_quantity integer DEFAULT 0,
     ADD COLUMN is_enabled boolean DEFAULT true;
 ALTER TABLE public.offers
@@ -107,7 +109,9 @@ CREATE TRIGGER log_product_price_change AFTER UPDATE OF price ON public.products
 CREATE FUNCTION public.enforce_parent_same_tenant() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RETURN NEW; END $$;
 
 -- What a member may read; the live row rules have their own suites.
-GRANT SELECT ON public.products, public.product_price_history, public.inventory_history TO authenticated;
+GRANT SELECT ON public.products, public.product_variants, public.product_price_history, public.inventory_history TO authenticated;
+-- set_product_prices writes as its caller.
+GRANT UPDATE ON public.products, public.product_variants TO authenticated;
 
 -- A product that had a cost before the history began.
 INSERT INTO public.tenants VALUES ('00000000-0000-0000-0000-0000000000a1'), ('00000000-0000-0000-0000-0000000000b2');
@@ -115,6 +119,11 @@ INSERT INTO public.products (id, tenant_id, name, price, cost, stock_quantity, c
     ('10000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-0000000000a1', 'Oud', 30000, 10000, 10, now() - interval '200 days'),
     ('10000000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-0000000000a1', 'Musk', 20000, 4000, 5, now() - interval '200 days'),
     ('10000000-0000-0000-0000-000000000003', '00000000-0000-0000-0000-0000000000a1', 'Amber', 15000, NULL, 5, now() - interval '200 days'),
+    ('10000000-0000-0000-0000-000000000004', '00000000-0000-0000-0000-0000000000a1', 'Shirt', 20000, 8000, 0, now() - interval '200 days'),
     ('10000000-0000-0000-0000-000000000009', '00000000-0000-0000-0000-0000000000b2', 'Other shop', 15000, 5000, 5, now());
-INSERT INTO public.product_variants (id, product_id, tenant_id, cost) VALUES
-    ('20000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-0000000000a1', 4500);
+INSERT INTO public.product_variants (id, product_id, tenant_id, price, cost) VALUES
+    ('20000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-0000000000a1', 24000, 4500),
+    -- One price and one cost for every size; the last one has none of its own.
+    ('20000000-0000-0000-0000-000000000002', '10000000-0000-0000-0000-000000000004', '00000000-0000-0000-0000-0000000000a1', 20000, 8000),
+    ('20000000-0000-0000-0000-000000000003', '10000000-0000-0000-0000-000000000004', '00000000-0000-0000-0000-0000000000a1', 20000, 8000),
+    ('20000000-0000-0000-0000-000000000004', '10000000-0000-0000-0000-000000000004', '00000000-0000-0000-0000-0000000000a1', NULL, NULL);

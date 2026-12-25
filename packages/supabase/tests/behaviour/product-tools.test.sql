@@ -6,7 +6,8 @@
 -- the shop's own products; every cost change is written down whoever makes it;
 -- a rise asks for a new price until the price moves or the merchant keeps it,
 -- and a raise that was undone asks again; the sheet saves all rows or none,
--- never over someone else's change, each field by its own right; the report
+-- never over someone else's change, each field by its own right; a price or a
+-- cost that is one number for every size moves on all of them; the report
 -- counts each order once by how it ended and hides cost from those who may not
 -- see it; another shop's member gets nothing.
 
@@ -34,6 +35,7 @@ $$;
 \set P '10000000-0000-0000-0000-000000000001'
 \set Q '10000000-0000-0000-0000-000000000002'
 \set N '10000000-0000-0000-0000-000000000003'
+\set S '10000000-0000-0000-0000-000000000004'
 \set X '10000000-0000-0000-0000-000000000009'
 
 SELECT set_config('test.uid', '90000000-0000-0000-0000-000000000001', false), set_config('test.member_of', :'A', false),
@@ -50,7 +52,7 @@ SELECT pg_temp.fails($$INSERT INTO public.product_floor_prices (product_id, tena
 SELECT pg_temp.fails($$UPDATE public.product_floor_prices SET set_by = NULL$$, '42501', 'the browser cannot say who set it');
 
 -- 2. Costs are written down ----------------------------------------------------------
-SELECT pg_temp.eq((SELECT string_agg(coalesce(old_cost::text, '-') || '>' || new_cost, ',' ORDER BY new_cost) FROM public.product_cost_history), '->4000,->4500,->10000', 'one first row for each cost on file');
+SELECT pg_temp.eq((SELECT string_agg(coalesce(old_cost::text, '-') || '>' || new_cost, ',' ORDER BY new_cost) FROM public.product_cost_history), '->4000,->4500,->8000,->8000,->8000,->10000', 'one first row for each cost on file');
 SELECT pg_temp.fails($$UPDATE public.product_cost_history SET old_cost = 1$$, '42501', 'nobody rewrites the history');
 RESET ROLE;
 -- The past, so what happens now comes after it.
@@ -63,7 +65,7 @@ SELECT pg_temp.eq(pg_temp.sheet('[{"id":"10000000-0000-0000-0000-000000000001","
 SELECT pg_temp.eq((SELECT price::int || '/' || cost::int || '/' || stock_quantity || '/' || is_visible FROM public.products WHERE id = :'N'), '16000/6000/9/false', 'sheet: every field');
 SELECT pg_temp.eq((SELECT quantity_before || '>' || quantity_after || ' ' || notes FROM public.inventory_history), '5>9 sheet', 'sheet: stock through the count, with its history');
 SELECT pg_temp.eq((SELECT reason FROM public.product_price_history), 'sheet', 'sheet: the price says why');
-SELECT pg_temp.fails($$SELECT pg_temp.sheet('[{"id":"10000000-0000-0000-0000-000000000001","was":{"price":30000},"now":{"price":31000}},{"id":"10000000-0000-0000-0000-000000000003","was":{"price":15000},"now":{"price":17000}}]')$$, '40001', 'sheet: someone else changed one of them');
+SELECT pg_temp.fails($$SELECT pg_temp.sheet('[{"id":"10000000-0000-0000-0000-000000000001","was":{"price":30000},"now":{"price":31000}},{"id":"10000000-0000-0000-0000-000000000003","was":{"price":15000},"now":{"price":17000}}]')$$, 'PT409', 'sheet: someone else changed one of them');
 SELECT pg_temp.eq((SELECT price::int FROM public.products WHERE id = :'P'), 30000, 'sheet: then nothing is saved');
 SELECT pg_temp.fails($$SELECT pg_temp.sheet('[{"id":"10000000-0000-0000-0000-000000000001","was":{"price":30000},"now":{"price":0}}]')$$, '22023', 'sheet: price zero');
 SELECT pg_temp.fails($$SELECT pg_temp.sheet('[{"id":"10000000-0000-0000-0000-000000000001","was":{"price":30000},"now":{"price":null}}]')$$, '22023', 'sheet: no price');
@@ -71,6 +73,17 @@ SELECT pg_temp.fails($$SELECT pg_temp.sheet('[{"id":"10000000-0000-0000-0000-000
 SELECT pg_temp.fails($$SELECT pg_temp.sheet('[{"id":"10000000-0000-0000-0000-000000000001","was":{"name":"Oud"},"now":{"name":"x"}}]')$$, '22023', 'sheet: a field it does not hold');
 SELECT pg_temp.fails($$SELECT pg_temp.sheet('[{"id":"10000000-0000-0000-0000-000000000002","was":{"stock":5},"now":{"stock":6}}]')$$, '22023', 'sheet: stock of a product with sizes');
 SELECT pg_temp.fails($$SELECT pg_temp.sheet('[{"id":"10000000-0000-0000-0000-000000000009","was":{"price":15000},"now":{"price":1}}]')$$, 'P0002', 'sheet: another shop''s product');
+-- Sizes that all stand at the product's price and cost move with it, and back.
+CREATE FUNCTION pg_temp.sizes() RETURNS text LANGUAGE sql AS $$
+    SELECT string_agg(coalesce(price::int::text, '-') || '/' || coalesce(cost::int::text, '-'), ' ' ORDER BY id)
+      FROM public.product_variants WHERE product_id = '10000000-0000-0000-0000-000000000004'
+$$;
+SELECT pg_temp.eq(pg_temp.sheet('[{"id":"10000000-0000-0000-0000-000000000004","was":{"price":20000,"cost":8000},"now":{"price":22000,"cost":9000}}]'), 1, 'sheet: a product with sizes');
+SELECT pg_temp.eq(pg_temp.sizes(), '22000/9000 22000/9000 -/-', 'sheet: its sizes move with it');
+SELECT pg_temp.eq(pg_temp.sheet('[{"id":"10000000-0000-0000-0000-000000000004","was":{"price":22000,"cost":9000},"now":{"price":20000,"cost":8000}}]'), 1, 'sheet: undo with sizes');
+SELECT pg_temp.eq(pg_temp.sizes(), '20000/8000 20000/8000 -/-', 'sheet: undo brings the sizes back');
+SELECT pg_temp.fails($$SELECT pg_temp.sheet('[{"id":"10000000-0000-0000-0000-000000000002","was":{"price":20000},"now":{"price":21000}}]')$$, 'PT409', 'sheet: a size with a price of its own');
+SELECT pg_temp.fails($$SELECT pg_temp.sheet('[{"id":"10000000-0000-0000-0000-000000000002","was":{"cost":4000},"now":{"cost":4200}}]')$$, 'PT409', 'sheet: a size with a cost of its own');
 SELECT set_config('test.rights', 'products.edit', false);
 SELECT pg_temp.fails($$SELECT pg_temp.sheet('[{"id":"10000000-0000-0000-0000-000000000001","was":{"price":30000},"now":{"price":31000}}]')$$, '42501', 'sheet: price without products.manage');
 SELECT pg_temp.eq(pg_temp.sheet('[{"id":"10000000-0000-0000-0000-000000000001","was":{"stock":10},"now":{"stock":11}}]'), 1, 'sheet: stock with products.edit');
@@ -90,6 +103,36 @@ SELECT pg_temp.eq(pg_temp.sheet('[{"id":"10000000-0000-0000-0000-000000000001","
 SELECT pg_temp.eq((SELECT old_cost::int || '>' || new_cost::int FROM public.cost_rises(:'A')), '12000>13000', 'only the new part');
 SELECT pg_temp.eq(pg_temp.sheet('[{"id":"10000000-0000-0000-0000-000000000001","was":{"cost":13000},"now":{"cost":10000}}]'), 1, 'the cost comes back');
 SELECT pg_temp.eq((SELECT count(*) FROM public.cost_rises(:'A')), 0::bigint, 'nothing to raise');
+
+-- A received order with the shirt on several lines: one transaction, one time on every row.
+BEGIN;
+UPDATE public.products SET cost = 8100 WHERE id = :'S';
+UPDATE public.products SET cost = 8300 WHERE id = :'S';
+UPDATE public.products SET cost = 8200 WHERE id = :'S';
+UPDATE public.products SET cost = 8700 WHERE id = :'S';
+UPDATE public.products SET cost = 8600 WHERE id = :'S';
+COMMIT;
+SELECT pg_temp.eq((SELECT old_cost::int || '>' || new_cost::int FROM public.cost_rises(:'A') WHERE product_id = :'S'), '8000>8600', 'the rise starts at the cost before the first line');
+SELECT pg_temp.eq((SELECT string_agg(c ->> 'cost', ' ' ORDER BY n) FROM jsonb_array_elements(public.product_report(:'A', :'S', 30) -> 'costs') WITH ORDINALITY AS x(c, n)), '8000 9000 8000 8100 8300 8200 8700 8600', 'the report lists them as written');
+
+-- 4b. Prices changed from the list -------------------------------------------------------
+CREATE FUNCTION pg_temp.prices(p_changes text) RETURNS integer LANGUAGE sql AS $$ SELECT public.set_product_prices(p_changes::jsonb, 'list') $$;
+SELECT pg_temp.eq(pg_temp.prices('[{"id":"10000000-0000-0000-0000-000000000004","price":25000,"with_sizes":true}]'), 1, 'list: one price for every size');
+SELECT pg_temp.eq((SELECT price::int FROM public.products WHERE id = :'S') || ' ' || pg_temp.sizes(), '25000 25000/8000 25000/8000 -/-', 'list: the sizes move with the product');
+SELECT pg_temp.eq(pg_temp.prices('[{"id":"10000000-0000-0000-0000-000000000004","price":20000,"expected_price":25000,"with_sizes":true}]'), 1, 'list: undo');
+SELECT pg_temp.eq(pg_temp.sizes(), '20000/8000 20000/8000 -/-', 'list: undo brings the sizes back');
+SELECT pg_temp.fails($$SELECT pg_temp.prices('[{"id":"10000000-0000-0000-0000-000000000004","price":21000,"expected_price":25000}]')$$, 'PT409', 'list: someone changed the price first');
+SELECT pg_temp.fails($$SELECT pg_temp.prices('[{"id":"10000000-0000-0000-0000-000000000002","price":21000,"with_sizes":true}]')$$, 'PT409', 'list: a size with a price of its own');
+SELECT pg_temp.eq(pg_temp.prices('[{"id":"10000000-0000-0000-0000-000000000002","price":21000}]'), 1, 'list: a product whose sizes have their own prices');
+SELECT pg_temp.eq((SELECT price::int FROM public.product_variants WHERE product_id = :'Q'), 24000, 'list: a size keeps its own price');
+SELECT set_config('test.rights', 'products.edit', false);
+SELECT pg_temp.eq(pg_temp.prices('[{"id":"10000000-0000-0000-0000-000000000004","price":21000,"expected_price":20000,"with_sizes":true}]'), 1, 'list: staff change one price');
+SELECT pg_temp.eq(pg_temp.sizes(), '21000/8000 21000/8000 -/-', 'list: with its sizes');
+SELECT pg_temp.fails($$SELECT pg_temp.prices('[{"id":"10000000-0000-0000-0000-000000000004","price":1},{"id":"10000000-0000-0000-0000-000000000002","price":1}]')$$, '42501', 'list: staff do not change many at once');
+SELECT set_config('test.rights', '', false);
+SELECT pg_temp.fails($$SELECT pg_temp.prices('[{"id":"10000000-0000-0000-0000-000000000004","price":1}]')$$, '42501', 'list: a viewer changes nothing');
+SELECT set_config('test.rights', 'products.edit,products.manage', false);
+SELECT pg_temp.fails($$SELECT pg_temp.prices('[{"id":"10000000-0000-0000-0000-000000000009","price":1}]')$$, '42501', 'list: another shop''s product');
 
 -- 5. The report ------------------------------------------------------------------------
 RESET ROLE;

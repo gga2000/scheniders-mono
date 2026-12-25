@@ -6,7 +6,7 @@ import { COUNT_NOTE } from "@/lib/products/stock-count";
 import { useState, useEffect, useCallback, useRef, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
-import { refreshProductRows } from "@/hooks/use-products-query";
+import { refreshAfterPriceChange, refreshProductRows } from "@/hooks/use-products-query";
 import { SERIAL_PRODUCTS_KEY } from "@/hooks/use-order-serials";
 import { guideShopKey } from "@/components/merchant-guide/use-merchant-guide-data";
 import { toast } from "@/hooks/use-toast";
@@ -1524,7 +1524,7 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
         } finally {
             setSaving(false);
             // Once per save, also after a failure half-way: the list shows what was written.
-            if (refreshRowOf) void refreshProductRows(queryClient, tenantId, [refreshRowOf]);
+            if (refreshRowOf) void refreshAfterPriceChange(queryClient, tenantId, [refreshRowOf]);
             // The packing station and the order window ask for numbers by this list.
             if (formData.track_serials !== (product?.track_serials ?? false)) void queryClient.invalidateQueries({ queryKey: SERIAL_PRODUCTS_KEY });
         }

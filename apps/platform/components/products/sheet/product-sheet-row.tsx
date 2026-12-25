@@ -5,7 +5,7 @@ import { Switch } from "@scheniders/ui/switch";
 import { ProductThumb } from "@/components/offers/offers-ui";
 import { useLanguage } from "@/hooks/use-language";
 import { useLineAmount } from "@/hooks/use-line-amount";
-import { canType, rowNow, type RowEdit, type SheetField, type SheetRights, type SheetValues } from "@/lib/products/sheet-model";
+import { canType, onOwnPage, rowNow, type RowEdit, type SheetField, type SheetRights, type SheetValues } from "@/lib/products/sheet-model";
 import type { Product } from "@/lib/supabase";
 import { cn, formatCount } from "@/lib/utils";
 import { SheetNumberCell } from "./sheet-number-cell";
@@ -26,8 +26,10 @@ export function ProductSheetRow({ product, edit, index, rights, showCost, grid, 
     const { t } = useLanguage();
     const amount = useLineAmount();
     const now = rowNow(product, edit);
-    const profit = now.cost === null || now.price === 0 ? null : now.price - now.cost;
+    const profit = now.cost === null || now.price === 0 || onOwnPage(product, "price") || onOwnPage(product, "cost") ? null : now.price - now.cost;
     const page = `/products/${product.id}/edit`;
+    /** Why a number opens the product's page: its sizes have their own. Something sold by weight says its unit in the number. */
+    const bySize = (field: "price" | "cost") => (!product.sell_unit && onOwnPage(product, field) ? t(field === "price" ? "sheet.sizePrices" : "sheet.sizeCosts") : null);
     return (
         <div className={cn(grid, "h-full", !last && "border-b border-[var(--card-border)]")} data-testid={`sheet-row-${product.id}`}>
             <Link href={page} className="group flex min-w-0 items-center gap-3 px-4">
@@ -40,8 +42,8 @@ export function ProductSheetRow({ product, edit, index, rights, showCost, grid, 
                 value={now.price}
                 was={edit?.price?.was}
                 locked={canType(product, "price", rights) ? null : amount.productPrice(product)}
-                href={product.sell_unit ? page : null}
-                note={product.website_price != null && product.website_price !== now.price ? t("sheet.website", { price: formatCount(product.website_price) }) : null}
+                href={onOwnPage(product, "price") ? page : null}
+                note={bySize("price") ?? (product.website_price != null && product.website_price !== now.price ? t("sheet.website", { price: formatCount(product.website_price) }) : null)}
                 invalid={now.price === 0}
                 onChange={(v) => onType(product, "price", v)}
             />
@@ -54,11 +56,12 @@ export function ProductSheetRow({ product, edit, index, rights, showCost, grid, 
                         was={edit?.cost ? (edit.cost.was ?? 0) : undefined}
                         placeholder={t("sheet.addCost")}
                         locked={canType(product, "cost", rights) ? null : now.cost === null ? "–" : amount.productPrice({ ...product, price: now.cost })}
-                        href={product.sell_unit ? page : null}
+                        href={onOwnPage(product, "cost") ? page : null}
+                        note={bySize("cost")}
                         onChange={(v) => onType(product, "cost", v || null)}
                     />
                     <span className={cn("flex items-center px-4 text-sm font-semibold tabular-nums", profit !== null && profit < 0 ? "text-[#C81E32] dark:text-[#F87171]" : "text-foreground")}>
-                        {profit === null || product.sell_unit ? <span className="text-muted">–</span> : `${profit < 0 ? "−" : ""}${formatCount(Math.abs(profit))}`}
+                        {profit === null ? <span className="text-muted">–</span> : `${profit < 0 ? "−" : ""}${formatCount(Math.abs(profit))}`}
                     </span>
                 </>
             )}
@@ -69,7 +72,7 @@ export function ProductSheetRow({ product, edit, index, rights, showCost, grid, 
                 was={edit?.stock?.was}
                 zero
                 locked={canType(product, "stock", rights) ? null : (amount.productCount(product, now.stock) ?? formatCount(now.stock))}
-                href={product.sell_unit || product.stock_by_size ? page : null}
+                href={onOwnPage(product, "stock") ? page : null}
                 note={product.stock_by_size ? t("sheet.bySize") : product.reserved_quantity > 0 ? t("products.stock.reservedCount", { count: product.reserved_quantity }) : null}
                 onChange={(v) => onType(product, "stock", v)}
             />

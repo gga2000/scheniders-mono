@@ -7,6 +7,7 @@ import { useDocumentOffsetTop } from "@/hooks/use-document-offset-top";
 import { useLanguage } from "@/hooks/use-language";
 import { usePermission } from "@/hooks/use-permission";
 import { useProductSheet } from "@/hooks/use-product-sheet";
+import { toast } from "@/hooks/use-toast";
 import { PERMISSIONS } from "@/lib/permissions";
 import { canType, NUMBER_FIELDS, pasteCells, typeCell, type NumberField, type SheetField, type SheetRights, type SheetValues } from "@/lib/products/sheet-model";
 import type { Product } from "@/lib/supabase";
@@ -66,10 +67,11 @@ export function ProductSheetView({ products, stickyTop }: ProductSheetViewProps)
 
     const onPaste = (e: ClipboardEvent<HTMLDivElement>) => {
         const at = cellOf(e.target);
-        const next = at && pasteCells(edits, products, at, e.clipboardData.getData("text"), rights);
-        if (!next) return;
+        const pasted = at && pasteCells(edits, products, at, e.clipboardData.getData("text"), rights);
+        if (!pasted) return;
         e.preventDefault();
-        change(next);
+        change(pasted.edits);
+        if (pasted.left > 0) toast.warning(t("sheet.pasteLeft", { count: pasted.left }));
     };
 
     const type = <F extends SheetField>(product: Product, field: F, value: SheetValues[F]) => change(typeCell(edits, product, field, value));

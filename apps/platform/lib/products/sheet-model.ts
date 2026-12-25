@@ -1,4 +1,5 @@
 import type { Product } from "@/lib/supabase";
+import { sameForEverySize } from "@/lib/products/size-price";
 import { parseWholeNumber } from "@/lib/utils";
 
 // «جدول تعديل»: many products typed into like a sheet. Pure: what was typed and
@@ -43,16 +44,22 @@ export const sheetValues = (p: Pick<Product, "price" | "cost" | "stock_quantity"
     is_visible: p.is_visible !== false,
 });
 
+type CellProduct = Pick<Product, "sell_unit" | "stock_by_size" | "price" | "cost" | "variants">;
+
 /**
- * Whether this person may type in this cell. Something sold by weight takes
- * its numbers in kilos on its own page, and a product in sizes keeps its stock
- * per size.
+ * Whether this number of the product is changed on its own page: something
+ * sold by weight takes its numbers in kilos there, and a product in sizes its
+ * stock per size, and its price or cost too when the sizes differ.
  */
-export function canType(p: Pick<Product, "sell_unit" | "stock_by_size">, field: SheetField, rights: SheetRights): boolean {
+export function onOwnPage(p: CellProduct, field: NumberField): boolean {
+    if (p.sell_unit) return true;
+    return field === "stock" ? !!p.stock_by_size : !sameForEverySize(p, field);
+}
+
+/** Whether this person may type in this cell. */
+export function canType(p: CellProduct, field: SheetField, rights: SheetRights): boolean {
     if (field === "is_visible") return rights.edit;
-    if (p.sell_unit) return false;
-    if (field === "stock") return rights.edit && !p.stock_by_size;
-    return rights.manage;
+    return (field === "stock" ? rights.edit : rights.manage) && !onOwnPage(p, field);
 }
 
 /** Types a value into a cell. Typing the value it had takes the change away. */
@@ -92,38 +99,78 @@ export const sheetRows = (edits: SheetEdits): SheetRow[] =>
         now: Object.fromEntries(Object.entries(row).map(([field, cell]) => [field, cell.now])),
     }));
 
-export const undoRows = (rows: readonly SheetRow[]): SheetRow[] => rows.map(({ id, was, now }) => ({ id, was: now, now: was }));
+/**
+ * The save turned around. The database takes no price of zero, so a product
+ * that had none keeps the new one, and stock that stood below zero comes back
+ * as zero.
+ */
+export function undoRows(rows: readonly SheetRow[]): SheetRow[] {
+    return rows.flatMap(({ id, was, now }) => {
+        const back = { ...was };
+        const typed = { ...now };
+        if (back.price === 0) {
+            delete back.price;
+            delete typed.price;
+        }
+        if (back.stock !== undefined) back.stock = Math.max(0, back.stock);
+        return Object.keys(back).length > 0 ? [{ id, was: typed, now: back }] : [];
+    });
+}
 
-/** After someone else saved: what was typed stays, over the values as they are now. */
+/**
+ * After someone else saved: what was typed stays, over the values as they are
+ * now. A number that moved to the product's page meanwhile (a size got its own
+ * price) is dropped.
+ */
 export function rebase(edits: SheetEdits, products: readonly Product[]): SheetEdits {
     const byId = new Map(products.map((p) => [p.id, p]));
     let next: SheetEdits = {};
     for (const [id, row] of Object.entries(edits)) {
         const product = byId.get(id);
         if (!product) continue;
-        if (row.price) next = typeCell(next, product, "price", row.price.now);
-        if (row.cost) next = typeCell(next, product, "cost", row.cost.now);
-        if (row.stock) next = typeCell(next, product, "stock", row.stock.now);
+        if (row.price && !onOwnPage(product, "price")) next = typeCell(next, product, "price", row.price.now);
+        if (row.cost && !onOwnPage(product, "cost")) next = typeCell(next, product, "cost", row.cost.now);
+        if (row.stock && !onOwnPage(product, "stock")) next = typeCell(next, product, "stock", row.stock.now);
         if (row.is_visible) next = typeCell(next, product, "is_visible", row.is_visible.now);
     }
     return next;
 }
 
-/** Cells copied from Excel, pasted from one cell on: down the rows and across the number columns. Null when it is a single value. */
-export function pasteCells(edits: SheetEdits, rows: readonly Product[], from: { row: number; field: NumberField }, text: string, rights: SheetRights): SheetEdits | null {
+/**
+ * A number as Excel copies it: «25,000.00», «25,000 IQD», or «25,000.000» with
+ * the three decimals Excel gives dinars. Null when it is not a whole number:
+ * «25.000» alone can mean 25 or 25 thousand, so it is not guessed.
+ */
+function pastedNumber(cell: string): number | null {
+    const bare = cell.replace(/[\u200e\u200f\u061c]|IQD|د\.?\s?ع\.?|دينار/gi, "").trim();
+    return parseWholeNumber(bare.replace(/[,٬]/.test(bare) ? /[.٫][0٠۰]+$/ : /[.٫][0٠۰]{1,2}$/, ""));
+}
+
+export interface Pasted {
+    edits: SheetEdits;
+    /** Cells with something in them that changed nothing: not a whole number, or a number kept on the product's page. */
+    left: number;
+}
+
+/** Cells copied from Excel, pasted from one cell on: down the rows and across the number columns. Null for one plain number, which the box takes itself. */
+export function pasteCells(edits: SheetEdits, rows: readonly Product[], from: { row: number; field: NumberField }, text: string, rights: SheetRights): Pasted | null {
     const lines = text.replace(/\r/g, "").replace(/\n+$/, "").split("\n").map((line) => line.split("\t"));
-    if (lines.length === 1 && lines[0].length === 1) return null;
+    if (lines.length === 1 && lines[0].length === 1 && parseWholeNumber(text) !== null) return null;
     const first = NUMBER_FIELDS.indexOf(from.field);
     let next = edits;
+    let left = 0;
     lines.forEach((cells, down) => {
         const product = rows[from.row + down];
-        if (!product) return;
         cells.forEach((cell, across) => {
             const field = NUMBER_FIELDS[first + across];
-            const value = parseWholeNumber(cell);
-            if (field === undefined || value === null || !canType(product, field, rights)) return;
+            if (!product || field === undefined || cell.trim() === "") return;
+            const value = pastedNumber(cell);
+            if (value === null || (field === "stock" && value > STOCK_MAX) || !canType(product, field, rights)) {
+                left++;
+                return;
+            }
             next = typeCell(next, product, field, field === "cost" ? value || null : value);
         });
     });
-    return next;
+    return { edits: next, left };
 }
