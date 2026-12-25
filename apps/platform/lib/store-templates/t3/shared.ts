@@ -53,11 +53,14 @@ export function lookProduct(
     pack: ContentPack,
     opts: {
         lookId: string;
-        scene: "sky" | "museum" | "counter" | "patchwork" | "toy_box";
-        highlights: "lines" | "plaques" | "labels" | "patches" | "blocks";
+        scene: "sky" | "sunlit" | "counter" | "patchwork" | "toy_box";
+        highlights?: "lines" | "labels" | "patches" | "blocks";
         add_i18n: I18nString;
         whatsapp_i18n: I18nString;
         more_i18n: I18nString;
+        /** The look's own telling of the product, in place of the shared
+         *  story and details table. */
+        story?: SectionInstance[];
         /** Sections between the product's story and the rest of the shop. */
         between?: SectionInstance[];
     },
@@ -68,9 +71,11 @@ export function lookProduct(
             add_label_i18n: opts.add_i18n,
             whatsapp_label_i18n: opts.whatsapp_i18n,
         }),
-        s("product_story", { highlight_style: opts.highlights }),
-        ...(opts.between ?? []),
-        s("product_attributes", { layout: "table", heading_i18n: { ar: "التفاصيل", en: "Details", ku: "وردەکاری" } }),
+        ...(opts.story ?? [
+            s("product_story", { highlight_style: opts.highlights ?? "lines" }),
+            ...(opts.between ?? []),
+            s("product_attributes", { layout: "table", heading_i18n: { ar: "التفاصيل", en: "Details", ku: "وردەکاری" } }),
+        ]),
         s("accordion_richtext", {
             layout: "quiet",
             heading_i18n: undefined,

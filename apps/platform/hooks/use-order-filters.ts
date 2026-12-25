@@ -480,7 +480,8 @@ export function useOrderFilters({ orders, searchResults, resultsAreSearch = true
     }
 
     function deleteFilterPreset(presetId: string) {
-        const updated = filterPresets.filter((p) => p.id !== presetId);
+        const before = filterPresets;
+        const updated = before.filter((p) => p.id !== presetId);
         setFilterPresets(updated);
         saveFilterPresetsToStorage(updated);
 
@@ -488,6 +489,9 @@ export function useOrderFilters({ orders, searchResults, resultsAreSearch = true
             const { error } = await supabase.from("filter_presets").delete().eq("id", presetId);
             if (error) {
                 reportOrderError(error, { operation: "orders-filter-preset-delete", tenantId });
+                setFilterPresets(before);
+                saveFilterPresetsToStorage(before);
+                toast.error(t("errorText.filterDelete"));
             }
         })();
     }

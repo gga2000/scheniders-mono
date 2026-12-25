@@ -11,6 +11,7 @@ import type { Order } from "@/lib/supabase";
 
 const H = vi.hoisted(() => ({
     ctx: {} as Record<string, unknown>,
+    mayDelete: true,
     hasAnyOrder: true as boolean | undefined,
     stuck: { stuckIds: [] as string[], state: "ready", retry: () => {} },
     prime: { failed: false, retry: () => {} },
@@ -19,6 +20,7 @@ const H = vi.hoisted(() => ({
 
 vi.mock("@/components/providers/orders-provider", () => ({ useOrdersContext: () => H.ctx }));
 vi.mock("@/hooks/use-language", () => ({ useLanguage: () => ({ t: (k: string) => k, language: "ar" }), useTextDir: () => "rtl" }));
+vi.mock("@/hooks/use-permission", () => ({ usePermission: () => ({ can: () => H.mayDelete }) }));
 vi.mock("@/app/fonts/baloo", () => ({ balooArabic: { variable: "" } }));
 vi.mock("./MobileOrdersList", () => ({
     MobileOrdersList: ({ orders }: { orders: Order[] }) => (
@@ -29,8 +31,8 @@ vi.mock("./MobileOrdersList", () => ({
 vi.mock("./orders-header", () => ({ OrdersHeader: ({ listed }: { listed: number | null }) => <p data-testid="listed">{listed ?? "unknown"}</p> }));
 vi.mock("./orders-tools", () => ({ OrdersTools: () => null }));
 vi.mock("@/components/orders/order-details-modal", () => ({
-    OrderDetailsModal: ({ order, onClose }: { order: Order; onClose: () => void }) => (
-        <button type="button" data-testid="details" onClick={onClose}>{order.id}</button>
+    OrderDetailsModal: ({ order, onClose, onDelete }: { order: Order; onClose: () => void; onDelete?: unknown }) => (
+        <button type="button" data-testid="details" data-can-delete={onDelete !== undefined} onClick={onClose}>{order.id}</button>
     ),
 }));
 vi.mock("@/components/orders/whatsapp-template-panel", () => ({ WhatsAppTemplatePanel: () => null }));
@@ -93,6 +95,7 @@ const listed = () => screen.getByTestId("listed").textContent;
 
 beforeEach(() => {
     H.ctx = context({});
+    H.mayDelete = true;
     H.hasAnyOrder = true;
     H.stuck = { stuckIds: [], state: "ready", retry: () => {} };
     H.prime = { failed: false, retry: () => {} };
@@ -243,5 +246,16 @@ describe("MobileOrdersPage open order", () => {
         act(() => screen.getByTestId("details").click());
         expect(screen.queryByTestId("details")).toBeNull();
         expect(useOrderStore.getState().isModalOpen).toBe(false);
+    });
+
+    it("offers the bin only to who may delete orders", () => {
+        for (const mayDelete of [true, false]) {
+            H.mayDelete = mayDelete;
+            render(<MobileOrdersPage />);
+            act(() => useOrderStore.getState().openOrderDetails(o("tapped", "2026-12-24T07:00:00.000Z")));
+            expect(screen.getByTestId("details").dataset.canDelete).toBe(String(mayDelete));
+            act(() => screen.getByTestId("details").click());
+            cleanup();
+        }
     });
 });

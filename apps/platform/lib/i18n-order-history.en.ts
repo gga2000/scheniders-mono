@@ -102,8 +102,14 @@ export const en: Record<string, string> = {
     "orders.history.company.prime": "Prime",
     "orders.history.company.waseet": "Al-Waseet",
 
+    "orders.history.piece.received": "Returned item taken in",
+    "orders.history.piece.missing": "Item never came back",
+    "orders.history.piece.undone": "Intake undone",
     "orders.history.payment.checked": "Payment checked",
     "orders.history.payment.unchecked": "Payment check removed",
+
+    "orders.history.repeatStopped": "Fermi stopped a repeat of this order",
+    "orders.history.repeatStopped.body": "The customer sent the same order again. It stayed one order.",
 
     "orders.history.refund": "Refund {status}",
     "orders.history.refund.pending": "pending",

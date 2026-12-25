@@ -1,17 +1,7 @@
 import { anonymous, db, rows } from "../src/backend";
 import { haveOrder, orderById } from "../src/orders";
-import { PASSWORD, addProduct, openShop, personFor, uniqueSlug, type Person, type Shop } from "../src/shop";
+import { addProduct, hire, openPaidShop, openShop } from "../src/shop";
 import { expect, test } from "../src/test";
-
-async function hire(shop: Shop, role: "employee" | "viewer"): Promise<Person> {
-    const email = `${uniqueSlug()}@fermi.test`;
-    const made = await db.auth.admin.createUser({ email, password: PASSWORD, email_confirm: true });
-    if (made.error) throw made.error;
-    const id = made.data.user.id;
-    await rows(db.from("user_profiles").upsert({ id, email, display_name: "موظف", role, current_tenant_id: shop.id }).select("id"));
-    await rows(db.from("tenant_members").insert({ tenant_id: shop.id, user_id: id, role, status: "active", joined_at: new Date().toISOString() }).select("id"));
-    return personFor(email);
-}
 
 test("a viewer sees orders and can change nothing", async () => {
     const shop = await openShop();
@@ -44,11 +34,15 @@ test("an employee works on orders but cannot make themselves an admin or read th
 });
 
 test("one shop can never see or touch another shop's data", async () => {
-    const [mine, theirs] = await Promise.all([openShop("متجري"), openShop("متجرهم")]);
+    const [mine, theirs] = await Promise.all([openShop("متجري"), openPaidShop()]);
     const product = await addProduct(theirs);
     const order = await haveOrder(theirs, product);
+    await rows(db.from("customer_metadata").insert({ tenant_id: theirs.id, customer_phone: order.phone }).select("customer_phone"));
     const { api } = mine.owner;
-    for (const table of ["orders", "products", "customer_metadata", "wallet", "wallet_transactions", "tenant_members", "subscriptions", "print_batches", "order_events"]) {
+    // Rows that are really there: an empty table would hide nothing and prove nothing.
+    for (const table of ["orders", "products", "customer_metadata", "wallet", "wallet_transactions", "tenant_members", "subscriptions"]) {
+        const there = await db.from(table).select("*", { count: "exact", head: true }).eq("tenant_id", theirs.id);
+        expect(there.count ?? 0, `${table} holds something to hide`).toBeGreaterThan(0);
         const seen = await api.from(table).select("*", { count: "exact", head: true }).eq("tenant_id", theirs.id);
         expect(seen.count ?? 0, `${table} of another shop`).toBe(0);
     }

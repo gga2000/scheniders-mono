@@ -1,46 +1,43 @@
 "use client";
 
 import { ThumbImg } from "@scheniders/ui/thumb-img";
-import { useState, useEffect, useId, useMemo, useRef } from "react";
-import { useRouter } from "next/navigation";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
 import { useAuth } from "@/components/auth/auth-provider";
 import { useLanguage } from "@/components/providers/language-provider";
-import { motion, AnimatePresence } from "framer-motion";
+import { AnimatePresence, motion, PresenceContext } from "framer-motion";
+import { useTheme } from "next-themes";
+import { EASE_OUT, MOTION } from "@scheniders/ui/motion";
+import { Skeleton } from "@scheniders/ui/skeletons";
 import {
     Search,
     X,
-    Package,
-    Users,
-    ShoppingBag,
-    Phone,
-    User,
-    Hash,
     MoreHorizontal,
     Settings as SettingsIcon,
     LogOut,
-    ChevronRight,
-    Loader2,
     RotateCw,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { formatIQD, getBaseOrderId } from "@/lib/utils";
-import { orderListTotal } from "@/lib/order-money";
 import { useDebounce } from "@/hooks/use-debounce";
 import { useServerOrderSearch } from "@/hooks/use-server-order-search";
 import { useProductNameSearch } from "@/hooks/use-product-name-search";
-import { useQuickFind } from "@/hooks/use-quick-find";
-import { useStatusLabel } from "@/hooks/use-status-label";
-import { matchQuickFind, quickFindStart, type QuickFindEntry } from "@/lib/quick-find";
-import { foldDigits, MAX_SEARCH_RESULTS } from "@/lib/order-server-search";
-import { formatPhoneGrouped, normalizePhoneForSearch } from "@/lib/order-utils";
-import { getStatusBadgeStyle } from "@/lib/order-format-utils";
-import { OrderPlacementBadge } from "@/components/orders/order-placement-badge";
-import type { Order } from "@/types/order";
-import { QuickFindRow } from "./quick-find-row";
+import { useQuickFindAccess } from "@/hooks/use-quick-find-access";
+import { useWarmWhenQuiet } from "@/hooks/use-warm-when-quiet";
+import { useXlWindow } from "@/hooks/use-phone-screen";
+import type { QuickFindEntry } from "@/lib/quick-find";
+import { MAX_SEARCH_RESULTS, parseOrderSearchTerm } from "@/lib/order-server-search";
+import { reportError } from "@/lib/report-error";
+import { useOrderStore, type NewOrderCustomer } from "@/store/use-order-store";
+import { useSearchRecents } from "@/store/use-search-recents";
+import { useSupportStore } from "@/store/use-support-store";
+import { FermiName } from "./fermi-logo";
+import { LazyPart, useLazyPart, warmPart } from "./lazy-part";
+import type { SearchCategory, SearchResult, SearchRow } from "./search/search-rows";
 import { ThemeToggle } from "./theme-toggle";
 import { NavAccentPicker } from "./nav-accent-picker";
 import { LanguageToggle } from "./language-toggle";
+import { GoalMiniHost } from "@/components/goals/goal-mini-host";
 import { ChatTrigger } from "@/components/chat/chat-trigger";
 import { SupportTrigger } from "@/components/support/support-trigger";
 import { HelperTrigger } from "@/components/helper/helper-trigger";
@@ -52,52 +49,31 @@ import { DemoStoreChip } from "./demo-store-chip";
 import { useHeadroom } from "@/hooks/use-headroom";
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from "@scheniders/ui/dropdown-menu";
 import { HEADER_ACTION_CLASS } from "./header-action-button";
-import { OrderStatusIcon } from "@/lib/order-status-icons";
-
-type SearchCategory = "all" | "orders" | "customers" | "products";
 
 const MAX_RESULTS = 8;
 
-interface SearchResult {
-    type: "order" | "customer" | "product";
-    id: string;
-    title: string;
-    subtitle: string;
-    meta?: string;
-    href: string;
-    /** Order results: its status, shown as a badge. */
-    status?: Order["status"];
-    isReturn?: boolean;
-    /** Order results: archived or trashed orders are labelled, not hidden. */
-    placementOrder?: Pick<Order, "is_archived" | "deleted_at">;
-}
-
-/** One line of the results list, in the order it is shown and walked with the arrows. */
-type Row = {
-    key: string;
-    href: string;
-    /** Right whatever the server answers: a place named by what was typed. */
-    sure: boolean;
-} & ({ entry: QuickFindEntry } | { result: SearchResult });
-
-const entryRow = (entry: QuickFindEntry, sure: boolean): Row => ({ key: entry.id, href: entry.href, sure, entry });
-const resultRow = (result: SearchResult): Row => ({ key: `${result.type}-${result.id}`, href: result.href, sure: false, result });
-
 export function GlobalSearch({ onOpenChange }: { onOpenChange?: (open: boolean) => void }) {
     const router = useRouter();
-    const { t } = useLanguage();
-    const statusLabel = useStatusLabel();
+    const pathname = usePathname() ?? "";
+    const { t, language, setLanguage } = useLanguage();
+    const { resolvedTheme, setTheme } = useTheme();
+    const { tenantId, user } = useAuth();
     const [query, setQuery] = useState("");
     const [category, setCategory] = useState<SearchCategory>("all");
     const [isOpen, setIsOpen] = useState(false);
     const inputRef = useRef<HTMLInputElement>(null);
     const containerRef = useRef<HTMLDivElement>(null);
+    // Room for the preview beside the list.
+    const wide = useXlWindow() === true;
+    // The words of every page and the rows are not in the page's first download: this bar is on every page.
+    const { part: parts, failed: partsFailed, retry: retryParts } = useLazyPart(loadParts, isOpen, reportError);
+    useWarmWhenQuiet(loadParts);
 
     const categories = [
         { id: "all" as const, label: t("common.all") },
-        { id: "orders" as const, label: t("nav.orders"), icon: Package },
-        { id: "customers" as const, label: t("nav.customers"), icon: Users },
-        { id: "products" as const, label: t("nav.products"), icon: ShoppingBag },
+        { id: "orders" as const, label: t("nav.orders") },
+        { id: "customers" as const, label: t("nav.customers") },
+        { id: "products" as const, label: t("nav.products") },
     ];
 
     // Everything here comes from the server. The top bar is rendered by the root
@@ -112,104 +88,51 @@ export function GlobalSearch({ onOpenChange }: { onOpenChange?: (open: boolean) 
     // Customers tab looks wider so one customer's many orders do not crowd out
     // the rest.
     const debouncedQuery = useDebounce(query, 250);
-    const searchOrders = category === "all" || category === "orders";
-    const searchCustomers = category === "all" || category === "customers";
     const searchProducts = category === "all" || category === "products";
-    const orderSearch = useServerOrderSearch(
-        searchOrders || searchCustomers ? debouncedQuery : "",
-        { limit: category === "customers" ? MAX_SEARCH_RESULTS : MAX_RESULTS },
-    );
+    const ordersLimit = category === "customers" ? MAX_SEARCH_RESULTS : MAX_RESULTS;
+    const orderSearch = useServerOrderSearch(category !== "products" ? debouncedQuery : "", { limit: ordersLimit });
     // Products: the catalogue by name, which is what the products page the
     // result links to searches.
     const productSearch = useProductNameSearch(searchProducts ? debouncedQuery : "", MAX_RESULTS);
 
-    const results = useMemo<SearchResult[]>(() => {
-        if (!query.trim()) return [];
-        const searchResults: SearchResult[] = [];
-        const lowerQuery = query.toLowerCase();
-        const phoneQuery = normalizePhoneForSearch(foldDigits(query));
-
-        if (searchOrders) {
-            for (const order of orderSearch.orders) {
-                searchResults.push({
-                    type: "order",
-                    id: order.id,
-                    title: `#${getBaseOrderId(order.order_id)} - ${order.customer_name ?? ""}`,
-                    subtitle: formatPhoneGrouped(order.phone),
-                    // What the customer pays, delivery included, as the order card lists it.
-                    meta: formatIQD(orderListTotal(order)),
-                    // The orders page honours ?search= and ranks the exact order
-                    // number first, without touching its date filter.
-                    href: `/orders?search=${encodeURIComponent(order.order_id)}`,
-                    status: order.status,
-                    isReturn: order.is_return,
-                    placementOrder: order,
-                });
-            }
-        }
-
-        // Customers (unique by phone), from the matched orders. An order can
-        // match on its number alone; its customer is only listed when the name
-        // or phone is what matched, as before.
-        if (searchCustomers) {
-            const matches = orderSearch.orders;
-            const seenPhones = new Set<string>();
-            matches.forEach((order) => {
-                if (seenPhones.has(order.phone)) return;
-
-                const matchesPhone = phoneQuery.length >= 4 && normalizePhoneForSearch(order.phone).includes(phoneQuery);
-                const matchesName = (order.customer_name ?? "").toLowerCase().includes(lowerQuery);
-
-                if (matchesPhone || matchesName) {
-                    seenPhones.add(order.phone);
-                    const customerOrders = matches.filter((o) => o.phone === order.phone);
-                    searchResults.push({
-                        type: "customer",
-                        id: order.phone,
-                        title: order.customer_name,
-                        subtitle: formatPhoneGrouped(order.phone),
-                        meta: t("search.customerOrders", { count: customerOrders.length }),
-                        href: `/customers?search=${order.phone}`,
-                    });
-                }
-            });
-        }
-
-        // Products. The previous term's matches are held while the next loads;
-        // only those that still match the text on screen are shown.
-        if (searchProducts) {
-            const seenProducts = new Set<string>();
-            for (const product of productSearch.products) {
-                const key = product.name.toLowerCase();
-                if (seenProducts.has(key) || !key.includes(lowerQuery)) continue;
-                seenProducts.add(key);
-                searchResults.push({
-                    type: "product",
-                    id: product.id,
-                    title: product.name,
-                    subtitle: formatIQD(product.price),
-                    href: `/products?search=${encodeURIComponent(product.name)}`,
-                });
-            }
-        }
-
-        return searchResults.slice(0, MAX_RESULTS);
-    }, [query, searchOrders, searchCustomers, searchProducts, orderSearch.orders, productSearch.products, t]);
-
-    // Actions, pages and settings: in the browser already, so they show at once.
-    // The ones named by what was typed stand above the orders; those that only
-    // share a keyword with it go under them.
-    const places = useQuickFind();
     const typed = query.trim();
-    const rows = useMemo<Row[]>(() => {
-        if (!typed) return quickFindStart(places).map((entry) => entryRow(entry, true));
-        const found = category === "all" ? matchQuickFind(typed, places, t) : [];
-        return [
-            ...found.filter((m) => m.strong).map((m) => entryRow(m.entry, true)),
-            ...results.map(resultRow),
-            ...found.filter((m) => !m.strong).map((m) => entryRow(m.entry, false)),
-        ];
-    }, [typed, places, category, t, results]);
+    // What is on screen can still be the previous term's while this one loads.
+    const loading = typed !== "" && ((!parts && !partsFailed) || query !== debouncedQuery || orderSearch.pending || productSearch.pending);
+    // A search that did not answer is said under the rows: "nothing found" would read as "no such order".
+    const failure = typed === "" ? null : orderSearch.failure ?? productSearch.failure ?? (partsFailed ? "network" : null);
+    const retrySearch = () => {
+        if (partsFailed) retryParts();
+        if (orderSearch.failure) orderSearch.retry();
+        if (productSearch.failure) productSearch.retry();
+    };
+    // Orders and customers are searched from two letters on; one letter looks among the products only.
+    const tooShort = typed !== "" && category !== "products" && parseOrderSearchTerm(typed) === null;
+
+    // The previous term's products are held while the next loads: until then
+    // only those whose name still fits. Once it has answered, all of them: a
+    // product is also found by its short name or its code, which its row does not show.
+    const products = useMemo(
+        () => (loading ? productSearch.products.filter((p) => p.name.toLowerCase().includes(typed.toLowerCase())) : productSearch.products),
+        [loading, productSearch.products, typed],
+    );
+    const results = useMemo(
+        () => parts?.foundResults({ query, orders: orderSearch.orders, ordersLimit, products, category, t, limit: MAX_RESULTS }) ?? NO_RESULTS,
+        [parts, query, orderSearch.orders, ordersLimit, products, category, t],
+    );
+
+    const access = useQuickFindAccess();
+    const places = useMemo(
+        () => (parts && access ? parts.quickFindEntries({ ...access, settingIcons: parts.SETTINGS_SECTION_ICONS }) : NO_PLACES),
+        [parts, access],
+    );
+    const canDo = (id: "new-order" | "new-product") => places.some((entry) => entry.id === id);
+    const recentsOwner = tenantId && user ? `${tenantId}:${user.id}` : null;
+    const recents = useSearchRecents((s) => (recentsOwner !== null && s.owner === recentsOwner ? s.rows : NO_ROWS));
+    const rows = useMemo(
+        () => parts?.listRows({ typed, category, places, recents, results, t }) ?? NO_ROWS,
+        [parts, typed, category, places, recents, results, t],
+    );
+    const meant = parts && typed && !loading && !failure && rows.length === 0 ? parts.likelyMeant(typed) : null;
 
     // The highlighted row. Kept by its key, so rows arriving from the server do
     // not move it; anything typed since puts it back on the first row.
@@ -218,12 +141,9 @@ export function GlobalSearch({ onOpenChange }: { onOpenChange?: (open: boolean) 
     const pickedIndex = picked && picked.query === query ? rows.findIndex((row) => row.key === picked.key) : -1;
     const activeIndex = pickedIndex >= 0 ? pickedIndex : 0;
     const activeRow = rows[activeIndex];
-    const pick = (row: Row) => {
+    const pick = (row: SearchRow) => {
         if (activeRow?.key !== row.key || pickedIndex < 0) setPicked({ query, key: row.key });
     };
-
-    // The orders on screen can still be the previous term's while this one loads.
-    const loading = typed !== "" && (query !== debouncedQuery || orderSearch.pending || productSearch.pending);
 
     // Close on click outside
     useEffect(() => {
@@ -237,14 +157,29 @@ export function GlobalSearch({ onOpenChange }: { onOpenChange?: (open: boolean) 
         return () => document.removeEventListener("mousedown", handleClickOutside);
     }, []);
 
-    useEffect(() => { onOpenChange?.(isOpen); }, [isOpen, onOpenChange]);
+    // Before the next paint: the top bar has to be back in place by the first letter typed.
+    useLayoutEffect(() => { onOpenChange?.(isOpen); }, [isOpen, onOpenChange]);
 
-    // Keyboard shortcuts
+    // The bar is on screen before its code is here (seconds, on weak internet). Whoever
+    // is in it by then keeps what they typed, and it opens, as if the code had been waiting.
+    useEffect(() => {
+        const input = inputRef.current;
+        if (!input || document.activeElement !== input) return;
+        setQuery(input.value);
+        setIsOpen(true);
+    }, []);
+
+    // Ctrl/⌘ K opens the search, by the key's place: on an Arabic layout the
+    // same key types «ن». The advanced finances page has its own box on it.
+    const hasOwnPalette = pathname.startsWith("/finances/advanced");
     useEffect(() => {
         function handleKeyDown(event: KeyboardEvent) {
-            if ((event.metaKey || event.ctrlKey) && event.key === "k") {
+            if ((event.metaKey || event.ctrlKey) && event.code === "KeyK" && !hasOwnPalette) {
                 event.preventDefault();
-                inputRef.current?.focus();
+                // A window is open over the page: the search would open behind it, out of reach.
+                if (inputRef.current?.closest('[aria-hidden="true"], [inert]')) return;
+                // The bar hides while the page scrolls down: bringing it into view would throw the page back to its top.
+                inputRef.current?.focus({ preventScroll: true });
                 setIsOpen(true);
             }
             if (event.key === "Escape") {
@@ -255,25 +190,60 @@ export function GlobalSearch({ onOpenChange }: { onOpenChange?: (open: boolean) 
 
         document.addEventListener("keydown", handleKeyDown);
         return () => document.removeEventListener("keydown", handleKeyDown);
-    }, []);
-
-    const openRow = (row: Row) => {
-        router.push(row.href);
-        setIsOpen(false);
-        setQuery("");
-        enterFor.current = null;
-        inputRef.current?.blur();
-    };
+    }, [hasOwnPalette]);
 
     // Enter pressed before the answer came (a number typed or scanned in one
     // go): remembered for that text, and it opens the first row when it lands.
     const enterFor = useRef<string | null>(null);
+
+    const close = () => {
+        setIsOpen(false);
+        setQuery("");
+        // The next search looks everywhere again, not only in the kind picked for this one.
+        setCategory("all");
+        enterFor.current = null;
+        inputRef.current?.blur();
+    };
+    const go = (href: string) => {
+        router.push(href);
+        close();
+    };
+    const newOrderFor = (customer: NewOrderCustomer) => {
+        useOrderStore.getState().requestNewOrderFor(customer);
+        go("/orders?new=1");
+    };
+    const openEntry = ({ command, href }: QuickFindEntry) => {
+        switch (command?.do) {
+            case "theme": setTheme(resolvedTheme === "dark" ? "light" : "dark"); return close();
+            case "language": setLanguage(language === "ar" ? "en" : "ar"); return close();
+            case "help": useSupportStore.getState().open(); return close();
+            case "orderFor": return newOrderFor({ phone: command.phone });
+            // The days on screen stay as they are, as when the status is pressed on the page.
+            case "status": useOrderStore.getState().requestOrdersDrill(command.status, { keepDates: true });
+        }
+        go(href);
+    };
+    const remember = (row: SearchRow | undefined) => {
+        if (parts && recentsOwner && row && "result" in row) useSearchRecents.getState().remember(recentsOwner, parts.resultRow(row.result));
+    };
+    const openRow = (row: SearchRow) => {
+        remember(row);
+        if ("entry" in row) openEntry(row.entry);
+        else go(row.result.href);
+    };
+
     useEffect(() => {
         if (enterFor.current === null || loading) return;
-        const answered = enterFor.current === query && isOpen;
+        // With the orders unanswered, the first row on screen is not what was asked for.
+        const answered = enterFor.current === query && isOpen && !orderSearch.failure;
         enterFor.current = null;
         if (answered && activeRow) openRow(activeRow);
     });
+
+    const takeMeant = (text: string) => {
+        setQuery(text);
+        inputRef.current?.focus();
+    };
 
     const handleInputKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
         // Enter also ends an input method's own word choice; that one is not ours.
@@ -290,35 +260,62 @@ export function GlobalSearch({ onOpenChange }: { onOpenChange?: (open: boolean) 
             event.preventDefault();
             if (activeRow && (!loading || pickedIndex >= 0 || activeRow.sure)) openRow(activeRow);
             else if (loading) enterFor.current = query;
+            else if (meant) takeMeant(meant);
         }
     };
 
-    const getResultIcon = (type: SearchResult["type"]) => {
-        switch (type) {
-            case "order": return Hash;
-            case "customer": return User;
-            case "product": return ShoppingBag;
-        }
-    };
-
-    const getResultColor = (type: SearchResult["type"]) => {
-        switch (type) {
-            case "order": return "bg-[var(--pastel-yellow)] text-amber-900";
-            case "customer": return "bg-[var(--pastel-green)] text-green-900";
-            case "product": return "bg-[var(--pastel-mint)] text-teal-900";
-        }
-    };
+    const showsPreview = wide && (activeRow !== undefined || loading);
+    const openPanel = isOpen && (typed !== "" || rows.length > 0);
+    // Wide: the bar becomes the head of the window, so it moves there instead of jumping.
+    const barRef = useRef<HTMLDivElement>(null);
+    const inWindow = wide && openPanel;
+    useGlide(barRef, inWindow);
+    const scrimRef = useRef<HTMLDivElement>(null);
+    useBarTop(scrimRef, openPanel);
+    const previewRef = useRef<HTMLDivElement>(null);
 
     return (
-        <div ref={containerRef} className="relative w-full max-w-2xl">
+        // Wide: the window is measured from the whole top bar, not from the search field, so the preview has room.
+        <div ref={containerRef} className={cn("w-full max-w-2xl", !wide && "relative")}>
+            <AnimatePresence>
+                {openPanel && (
+                    <motion.div
+                        ref={scrimRef}
+                        aria-hidden
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        // Leaving, it no longer catches the click meant for the page.
+                        exit={{ opacity: 0, pointerEvents: "none", transition: { duration: MOTION.exit } }}
+                        transition={{ duration: MOTION.base }}
+                        onMouseDown={() => setIsOpen(false)}
+                        // The page behind steps back. Fixed to the top bar (its glass holds fixed parts inside it),
+                        // which is as wide as the page but for the sidebar's gutter in browsers that measure from the row.
+                        // It ends with the window (useBarTop): reaching below it, it would give a short page a scrollbar.
+                        className="fixed -top-[50vh] right-0 h-[calc(100dvh+50vh-var(--bar-top,0px))] bg-[#1d1715]/40"
+                        style={{ zIndex: "var(--z-header-overlay)", left: "calc(-1 * var(--app-sidebar-gutter, 0px))" }}
+                    />
+                )}
+            </AnimatePresence>
+
+            {/* Keeps the bar's place while the bar is in the window. */}
+            {inWindow && <div aria-hidden className="h-[54px]" />}
             {/* Search Bar */}
-            <div className={cn(
-                "flex items-center gap-3 max-xl:gap-2 bg-(--card-bg) rounded-full border border-(--card-border) px-4 max-xl:px-2.5 py-2.5 transition-all",
-                isOpen && "ring-2 ring-(--pastel-yellow) border-transparent shadow-lg"
-            )}>
+            <div
+                ref={barRef}
+                onPointerEnter={warmSearch}
+                className={cn(
+                    // No fade of its own: inside the window it has no colour, and a fading one would show past the edges.
+                    "@container/search flex items-center gap-3 rounded-full border px-4 transition-none! max-xl:gap-2 max-xl:px-2.5",
+                    inWindow
+                        ? cn("absolute inset-x-0 top-2 mx-auto h-[68px] border-transparent !px-6", WINDOW_WIDTH)
+                        : "border-(--card-border) bg-(--card-bg) py-2.5",
+                    isOpen && !inWindow && "relative shadow-lg",
+                )}
+                style={openPanel ? { zIndex: "calc(var(--z-header-overlay) + 2)" } : undefined}
+            >
                 {/* Search Icon */}
-                <div className="w-8 h-8 rounded-full bg-(--ink) flex items-center justify-center shrink-0">
-                    <Search className="w-4 h-4 text-white" />
+                <div className={cn("flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-white", isOpen ? "bg-[#d91f36]" : "bg-(--ink)")}>
+                    <Search className="h-4 w-4" />
                 </div>
 
                 {/* Input */}
@@ -326,8 +323,14 @@ export function GlobalSearch({ onOpenChange }: { onOpenChange?: (open: boolean) 
                     ref={inputRef}
                     type="text"
                     value={query}
-                    onChange={(e) => setQuery(e.target.value)}
-                    onFocus={() => setIsOpen(true)}
+                    onChange={(e) => {
+                        setQuery(e.target.value);
+                        setIsOpen(true);
+                    }}
+                    onFocus={() => {
+                        warmSearch();
+                        setIsOpen(true);
+                    }}
                     onKeyDown={handleInputKeyDown}
                     role="combobox"
                     aria-label={t("search.placeholder")}
@@ -340,39 +343,49 @@ export function GlobalSearch({ onOpenChange }: { onOpenChange?: (open: boolean) 
                     // w-0 + flex-1: the input takes the space left over. Its intrinsic width
                     // would otherwise set the bar's minimum and, at 1280px, push the bar
                     // under the header actions.
-                    className="flex-1 w-0 min-w-0 bg-transparent text-foreground placeholder:text-[var(--foreground-muted)] outline-none! text-sm"
+                    className={cn(
+                        "w-0 min-w-0 flex-1 bg-transparent text-foreground caret-[#d91f36] outline-none! placeholder:text-[var(--foreground-muted)]",
+                        inWindow ? "text-xl font-semibold placeholder:font-normal" : "text-sm",
+                    )}
                 />
 
                 {/* Clear Button */}
                 {query && (
                     <button
+                        type="button"
                         onClick={() => {
                             setQuery("");
                             inputRef.current?.focus();
                         }}
-                        className="p-1 hover:bg-background rounded-full transition-colors"
+                        aria-label={t("products.clearSearch")}
+                        title={t("products.clearSearch")}
+                        className="rounded-full p-1.5 transition-colors hover:bg-background"
                     >
-                        <X className="w-4 h-4 text-muted" />
+                        <X className="h-4 w-4 text-muted" aria-hidden />
                     </button>
                 )}
-
+                {!query && !isOpen && !hasOwnPalette && <OpenKey />}
             </div>
 
-            {/* Search Results Dropdown */}
+            {/* The window */}
             <AnimatePresence>
-                {isOpen && (typed || rows.length > 0) && (
+                {openPanel && (
                     <motion.div
-                        initial={{ opacity: 0, y: -10 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, y: -10 }}
-                        transition={{ duration: 0.15 }}
-                        className="absolute top-full left-0 right-0 mt-2 bg-(--card-bg) rounded-2xl border border-(--card-border) shadow-xl overflow-hidden"
-                        style={{ zIndex: "var(--z-header-overlay)" }}
+                        initial={{ opacity: 0, y: -8, scale: 0.98 }}
+                        animate={{ opacity: 1, y: 0, scale: 1 }}
+                        exit={{ opacity: 0, y: -8, transition: { duration: MOTION.exit } }}
+                        transition={{ duration: MOTION.base, ease: EASE_OUT }}
+                        className={cn(
+                            "absolute origin-top overflow-hidden bg-(--card-bg) shadow-2xl shadow-black/25 dark:border dark:border-(--card-border)",
+                            wide ? cn("inset-x-0 top-2 mx-auto rounded-[30px] pt-[68px]", WINDOW_WIDTH) : "left-0 right-0 top-full mt-2 rounded-3xl",
+                        )}
+                        style={{ zIndex: "calc(var(--z-header-overlay) + 1)" }}
                     >
+                        {/* The marks that slide inside are not part of the window's leaving: it would wait for them for good. */}
+                        <PresenceContext.Provider value={null}>
                         {/* Where to search: in the results box, not the bar, so the bar is all
                             typing space even with the sidebar open (critic r18, Ali's yes 26 Nov). */}
-                        {typed ? <div className="flex items-center gap-1 px-4 pt-3 pb-2 border-b border-(--card-border)" data-search-scopes>
-                            <span className="text-xs text-muted font-medium me-1">{t("search.in")}</span>
+                        {typed && <div className="flex items-center gap-1 px-4 pb-1 max-xl:pt-3" data-search-scopes>
                             {categories.map((cat) => (
                                 <button
                                     key={cat.id}
@@ -382,110 +395,185 @@ export function GlobalSearch({ onOpenChange }: { onOpenChange?: (open: boolean) 
                                         setCategory(cat.id);
                                         inputRef.current?.focus();
                                     }}
-                                    className={cn(
-                                        "px-3 py-1.5 rounded-full text-xs font-medium transition-all",
-                                        category === cat.id
-                                            ? "bg-(--ink) text-white"
-                                            : "bg-background text-muted hover:text-foreground border border-(--card-border)"
-                                    )}
+                                    className={cn("relative isolate rounded-full px-4 py-2 text-[13px] font-semibold", category === cat.id ? "text-foreground" : "text-muted hover:text-foreground")}
                                 >
+                                    {category === cat.id && (
+                                        <motion.span layoutId={`${listId}-scope`} aria-hidden transition={{ duration: MOTION.base, ease: EASE_OUT }} className="absolute inset-0 -z-10 rounded-full bg-background" />
+                                    )}
                                     {cat.label}
                                 </button>
                             ))}
-                        </div> : (
-                            <p className="px-4 pt-3 text-xs font-medium text-muted-foreground"><bdi>{t("search.goTo")}</bdi></p>
-                        )}
-                        {rows.length > 0 && (
-                            <div id={listId} role="listbox" aria-label={t("search.placeholder")} className="max-h-[60vh] overflow-y-auto py-2">
-                                {rows.map((row, index) => {
-                                    const active = index === activeIndex;
-                                    const rowProps = {
-                                        id: `${listId}-${row.key}`,
-                                        onClick: () => openRow(row),
-                                        // Not onMouseEnter: a list that scrolls under a resting mouse must not steal the row.
-                                        onMouseMove: () => pick(row),
-                                    };
-                                    if ("entry" in row) return <QuickFindRow key={row.key} entry={row.entry} active={active} {...rowProps} />;
-                                    const { result } = row;
-                                    const Icon = getResultIcon(result.type);
-                                    return (
+                        </div>}
+                        {/* A thin line runs while an answer is on its way; the rows stay where they are. */}
+                        <div className="relative h-0.5 overflow-hidden" aria-hidden>
+                            {loading && <div className="motion-sweep absolute inset-0 -translate-x-full"><div className="mx-auto h-full w-2/5 rounded-full bg-[#d91f36]" /></div>}
+                        </div>
+                        {/* One height while wide, so the box does not jump between searches or between long and short previews. */}
+                        <div className={cn(wide && "grid h-[min(35rem,68vh)]", showsPreview && "grid-cols-[minmax(0,1fr)_26rem]")}>
+                            <motion.div layoutScroll className={cn("overflow-y-auto", wide ? rows.length === 0 && !loading && "grid items-center" : "max-h-[60vh]")}>
+                                {parts && rows.length > 0 && (
+                                    <parts.SearchList
+                                        id={listId}
+                                        rows={rows}
+                                        activeIndex={activeIndex}
+                                        query={typed}
+                                        headings={category === "all" || !typed}
+                                        beside={previewRef}
+                                        onPick={pick}
+                                        onOpen={openRow}
+                                    />
+                                )}
+                                {/* Under any pages found: what became of the orders, customers and products. */}
+                                {!typed ? null : failure ? (
+                                    <div role="alert" className={cn("text-center", rows.length > 0 ? "px-4 pb-5 pt-2" : "py-8")}>
+                                        <p className="text-sm font-medium text-[#c9252f] dark:text-rose-300">
+                                            <bdi>{t(failure === "network" ? "orders.ui.searchFailedOffline" : "orders.ui.searchFailedServer")}</bdi>
+                                        </p>
                                         <button
-                                            key={row.key}
                                             type="button"
-                                            role="option"
-                                            aria-selected={active}
-                                            tabIndex={-1}
-                                            {...rowProps}
-                                            className={cn("w-full flex items-center gap-3 px-4 py-3 text-left", active && "bg-background")}
+                                            onClick={retrySearch}
+                                            className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-background px-4 py-2 text-sm font-semibold text-foreground"
                                         >
-                                            <div className={cn(
-                                                "w-10 h-10 rounded-xl flex items-center justify-center shrink-0",
-                                                getResultColor(result.type)
-                                            )}>
-                                                <Icon className="w-5 h-5" />
-                                            </div>
-                                            <div className="flex-1 min-w-0">
-                                                <p className="font-semibold text-foreground truncate">
-                                                    {result.title}
-                                                </p>
-                                                <p className="text-sm text-muted truncate flex items-center gap-2">
-                                                    {result.type !== "product" && <Phone className="w-3 h-3" />}
-                                                    {result.subtitle}
-                                                    {result.status && (
-                                                        <span className={cn("inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold", getStatusBadgeStyle(result.status))}>
-                                                            <OrderStatusIcon status={result.status} isReturn={result.isReturn} className="h-2.5 w-2.5" />
-                                                            {statusLabel(result.status, result.isReturn)}
-                                                        </span>
-                                                    )}
-                                                    {result.placementOrder && <OrderPlacementBadge order={result.placementOrder} />}
-                                                </p>
-                                            </div>
-                                            {result.meta && (
-                                                <span className="text-sm font-medium text-foreground">
-                                                    {result.meta}
-                                                </span>
-                                            )}
-                                            <ChevronRight className={cn("w-4 h-4 text-muted-foreground", !active && "opacity-0")} />
+                                            <RotateCw className="h-3.5 w-3.5" aria-hidden /> {t("orders.ui.tryAgain")}
                                         </button>
-                                    );
-                                })}
-                            </div>
-                        )}
-                        {/* Under any pages found: what became of the orders, customers and products. */}
-                        {!typed || results.length > 0 ? null : orderSearch.failure ? (
-                            <div className="py-8 text-center">
-                                <p className="text-rose-600 text-sm">
-                                    <bdi>{t(orderSearch.failure === "network" ? "orders.ui.searchFailedOffline" : "orders.ui.searchFailedServer")}</bdi>
-                                </p>
-                                <button
-                                    type="button"
-                                    onClick={orderSearch.retry}
-                                    className="mt-2 inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-semibold text-foreground hover:bg-[var(--background)]"
-                                >
-                                    <RotateCw className="w-3.5 h-3.5" aria-hidden /> {t("orders.ui.tryAgain")}
-                                </button>
-                            </div>
-                        ) : loading ? (
-                            <div className="py-8 text-center" aria-busy="true">
-                                <Loader2 className="w-6 h-6 text-muted mx-auto mb-2 animate-spin" />
-                            </div>
-                        ) : !rows.some((row) => row.sure) ? (
-                            <div className="py-8 text-center">
-                                <Search className="w-8 h-8 text-muted mx-auto mb-2" />
-                                <p className="text-muted text-sm">{t("search.noResults")} «<bdi>{query}</bdi>»</p>
-                            </div>
-                        ) : null}
+                                    </div>
+                                ) : results.length > 0 ? null : loading ? (
+                                    <WaitingRows />
+                                ) : rows.length > 0 ? null : tooShort ? (
+                                    <p className="px-6 py-10 text-center text-sm font-medium text-muted"><bdi>{t("search.typeMore")}</bdi></p>
+                                ) : (
+                                    <LazyPart
+                                        load={loadEmpty}
+                                        when
+                                        silent
+                                        // The same words without the display face, should its download fail.
+                                        fallback={<p className="px-6 py-10 text-center text-sm font-medium text-muted"><bdi>{t("search.noResults")} {typed}</bdi></p>}
+                                        props={{ query: typed, meant, onUseMeant: takeMeant }}
+                                    />
+                                )}
+                            </motion.div>
+                            {showsPreview && (
+                                // A column: what the preview shows scrolls by itself, its buttons stay at the foot.
+                                <div ref={previewRef} className="flex min-h-0 flex-col overflow-hidden p-2.5 pt-1" data-search-preview>
+                                    {activeRow ? (
+                                        <LazyPart
+                                            load={loadPreview}
+                                            when
+                                            silent
+                                            fallback={PREVIEW_WAITING}
+                                            props={{
+                                                row: activeRow,
+                                                places,
+                                                actions: {
+                                                    go: (href: string) => {
+                                                        remember(activeRow);
+                                                        go(href);
+                                                    },
+                                                    openRow: () => openRow(activeRow),
+                                                    openEntry,
+                                                    newOrderFor: canDo("new-order") ? newOrderFor : undefined,
+                                                    canEditProducts: canDo("new-product"),
+                                                },
+                                            }}
+                                        />
+                                    ) : PREVIEW_WAITING}
+                                </div>
+                            )}
+                        </div>
 
                         {/* Keyboard Hint */}
-                        <div className="px-4 py-2 bg-background border-t border-(--card-border) flex items-center justify-between text-xs text-muted">
+                        <div className="flex items-center gap-5 border-t border-(--card-border) px-5 py-2.5 text-xs text-muted">
                             {/* One isolated phrase per hint, key inside it: in Arabic it reads «اضغط ↵ للاختيار» from the right. */}
                             <KeyHint text={t("search.hint.select")} keyLabel="↵" />
                             <KeyHint text={t("search.hint.close")} keyLabel="esc" />
+                            <FermiName className="ms-auto h-4 text-muted opacity-60" />
                         </div>
+                        </PresenceContext.Provider>
                     </motion.div>
                 )}
             </AnimatePresence>
         </div>
+    );
+}
+
+const WINDOW_WIDTH = "w-[min(66rem,calc(100%-2rem))]";
+
+const loadParts = () => import("./search/search-parts");
+// Downloaded only when the search is about to open: they carry the display font.
+// As LazyParts: on a dropped connection the list goes on working without them, and they come once it is back.
+const loadPreview = () => import("./search/search-preview").then((m) => m.SearchPreview);
+const loadEmpty = () => import("./search/search-empty").then((m) => m.SearchEmpty);
+const warmSearch = () => {
+    warmPart(loadParts);
+    warmPart(loadPreview);
+    warmPart(loadEmpty);
+};
+const PREVIEW_WAITING = <Skeleton className="h-52 w-full shrink-0 rounded-[22px]" />;
+
+/**
+ * Tells the dimmed layer how far below the top of the window the top bar
+ * stands (a banner can sit above it until the page scrolls). The layer hangs
+ * from the bar, so without this it would reach that far below the window.
+ */
+function useBarTop(layer: React.RefObject<HTMLElement | null>, shown: boolean) {
+    useLayoutEffect(() => {
+        const el = layer.current;
+        const bar = el?.closest("header");
+        if (!shown || !el || !bar) return;
+        const measure = () => el.style.setProperty("--bar-top", `${Math.max(0, bar.getBoundingClientRect().top)}px`);
+        measure();
+        window.addEventListener("scroll", measure, { passive: true });
+        window.addEventListener("resize", measure);
+        return () => {
+            window.removeEventListener("scroll", measure);
+            window.removeEventListener("resize", measure);
+        };
+    }, [layer, shown]);
+}
+
+/** Slides an element from where it was to where a change of `moved` put it. */
+function useGlide(ref: React.RefObject<HTMLElement | null>, moved: boolean) {
+    const last = useRef<{ moved: boolean; left: number } | null>(null);
+    useLayoutEffect(() => {
+        const el = ref.current;
+        if (!el) return;
+        const left = el.getBoundingClientRect().left;
+        const from = last.current;
+        last.current = { moved, left };
+        if (!from || from.moved === moved || from.left === left || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+        el.animate([{ transform: `translateX(${from.left - left}px)` }, { transform: "none" }], { duration: MOTION.base * 1000, easing: `cubic-bezier(${EASE_OUT.join(",")})` });
+    });
+}
+
+/** The shape of the rows to come. */
+function WaitingRows() {
+    return (
+        <div aria-busy="true" className="space-y-1 px-2.5 pt-4">
+            {["w-40", "w-52", "w-36", "w-44"].map((width) => (
+                <div key={width} className="flex items-center gap-3 px-3 py-2">
+                    <Skeleton className="h-11 w-11 rounded-xl" />
+                    <div className="space-y-2">
+                        <Skeleton className={cn("h-3.5", width)} />
+                        <Skeleton className="h-3 w-28" />
+                    </div>
+                </div>
+            ))}
+        </div>
+    );
+}
+
+const NO_ROWS: SearchRow[] = [];
+const NO_RESULTS: SearchResult[] = [];
+const NO_PLACES: QuickFindEntry[] = [];
+const noChange = () => () => {};
+
+/** The key that opens the search, shown in the bar only when it leaves the bar's words whole. */
+function OpenKey() {
+    const isMac = useSyncExternalStore(noChange, () => /Mac|iPhone|iPad/.test(navigator.userAgent), () => false);
+    return (
+        <kbd className="hidden shrink-0 rounded-md border border-(--card-border) bg-background px-1.5 py-0.5 font-mono text-[11px] text-muted @md/search:block">
+            {isMac ? "⌘ K" : "Ctrl K"}
+        </kbd>
     );
 }
 
@@ -532,7 +620,7 @@ export function TopBar() {
     }, []);
 
     return (
-        <header className="app-header backdrop-blur-md backdrop-saturate-150" data-scrolled={scrolled} data-hidden={hidden}>
+        <header className="app-header backdrop-blur-md backdrop-saturate-150" data-scrolled={scrolled} data-hidden={hidden} data-search-open={searchOpen || undefined}>
             {/* Header Content */}
             {/* "topbar" container: the store-number side sizes itself to the bar, not the window (change-request-button). */}
             {/* The page a server sends starts as the computer's. On a phone this bar only holds the place, unseen, until the phone's own is there. */}
@@ -561,6 +649,7 @@ export function TopBar() {
                     <div className="hidden md:flex items-center gap-2">
                         {/* Chat (who is online lives inside it) · Notifications · Help.
                             The WhatsApp auto-send switch lives in the orders page «أدوات». */}
+                        <GoalMiniHost />
                         <ChatTrigger />
                         <NotificationsDropdown onOpenChange={setNotifOpen} ownsTitleBadge />
                         <SupportTrigger />

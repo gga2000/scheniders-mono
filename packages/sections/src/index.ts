@@ -109,6 +109,9 @@ import hero_menu from "./hero_menu";
 import fit_preview from "./fit_preview";
 import order_timeline from "./order_timeline";
 import ask_pill from "./ask_pill";
+import ad_products from "./ad_products";
+import seen_lately from "./seen_lately";
+import product_questions from "./product_questions";
 import occasion_picker from "./occasion_picker";
 import gift_flow from "./gift_flow";
 import age_picker from "./age_picker";
@@ -127,7 +130,7 @@ import hero_color_block from "./hero_color_block";
 import scroll_story from "./scroll_story";
 
 // The looks' own sections (one store template each; see looks/types)
-import { LOOK_SECTIONS } from "./looks";
+import { LOOK_SECTIONS } from "./looks/sections";
 
 export {
   getSection,
@@ -157,7 +160,7 @@ export { selectProducts } from "./product_grid";
 /** A page with no sections that the store fills: the built policy, the
  *  default checkout, cart, tracking and thank-you sections, and the store's
  *  own questions on the contact and FAQ pages. */
-export { withDefaultSections, hasDefaultSections, withOfferSection } from "./default-pages";
+export { withDefaultSections, hasDefaultSections, isAutoSection, withFindingSections, withOfferSection } from "./default-pages";
 /** Lets a page emit FAQ structured data for the answers its FAQ shows,
  *  decided by the settings the sections read them with. */
 export { shownFaqItems, type FaqItemText, type ShownFaqItem } from "./helpers/faq-items";
@@ -246,6 +249,9 @@ export const BUILTIN_SECTIONS = [
   fit_preview,
   order_timeline,
   ask_pill,
+  ad_products,
+  seen_lately,
+  product_questions,
   occasion_picker,
   gift_flow,
   age_picker,

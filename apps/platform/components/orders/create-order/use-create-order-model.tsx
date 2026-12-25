@@ -34,11 +34,14 @@ import { readPhoneMessage } from "@/lib/orders/read-phone-message";
 import { clearCreateOrderDraft, clearCreateOrderDraftIf, createOrderDraftKey, draftHasContent, readCreateOrderDraft, writeCreateOrderDraft, type CreateOrderDraft } from "@/lib/orders/create-order-draft";
 import { isOrderDraftsFull, type SavedOrderDraft } from "@/lib/orders/order-drafts";
 import { useOrderDraftActions, useOrderDrafts } from "@/hooks/use-order-drafts";
+import { useStoreShipping } from "@/hooks/use-store-shipping";
+import { shopDeliveryFee } from "@/lib/orders/shop-delivery-fee";
 import { useOrderStore } from "@/store/use-order-store";
 import { reportOrderError } from "@/lib/order-telemetry";
 import { planLimitOf } from "@/lib/plan-limit-reply";
 import { planAllowanceKey } from "@/hooks/use-plan-allowance";
 import { useUpgradeStore } from "@/store/use-upgrade-store";
+import { useErrorText } from "@/hooks/use-error-text";
 
 // TikTok icon component
 export const TikTokIcon = ({ className }: { className?: string }) => (
@@ -125,11 +128,13 @@ function keepsHeld(held: string, issue: PhoneIssue | null): boolean {
 
 /**
  * A draft's content, without when it was written: two equal fingerprints are
- * the same order. Keys are sorted, since a draft read back from the database
- * (jsonb) does not keep the order the form wrote them in.
+ * the same order. A fee that follows the shop's price is left out: the shop
+ * changing its price is not the merchant changing this order. Keys are
+ * sorted, since a draft read back from the database (jsonb) does not keep the
+ * order the form wrote them in.
  */
 function draftFingerprint(draft: CreateOrderDraft): string {
-    return JSON.stringify({ ...draft, savedAt: 0 }, (_key, value: unknown) =>
+    return JSON.stringify({ ...draft, savedAt: 0, deliveryFee: draft.deliveryFeeTyped ? draft.deliveryFee : null }, (_key, value: unknown) =>
         value !== null && typeof value === "object" && !Array.isArray(value)
             ? Object.fromEntries(Object.entries(value).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)))
             : value);
@@ -147,6 +152,7 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
     onRetryBlacklist,
 } = props;
     const { t, language } = useLanguage();
+    const readable = useErrorText();
     const router = useRouter();
     const { session, tenantId, user } = useAuth();
     const queryClient = useQueryClient();
@@ -189,7 +195,13 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
     const [discount, setDiscount] = useState(0);
     const [orderIdStatus, setOrderIdStatus] = useState<"idle" | "checking" | "available" | "exists">("idle");
     const [isCheckingId, setIsCheckingId] = useState(false);
-    const [deliveryFee, setDeliveryFee] = useState(5000);
+    // The delivery the customer pays on top. It follows the shop's own price
+    // for the governorate, as its store charges it, until one is typed here.
+    const [typedDeliveryFee, setTypedDeliveryFee] = useState<number | null>(null);
+    const { data: shopShipping } = useStoreShipping();
+    const subtotal = calculateTotal(formData.items);
+    const shopFee = shopDeliveryFee(shopShipping, formData.city, subtotal - discount);
+    const deliveryFee = typedDeliveryFee ?? shopFee;
     const [includeDeliveryFee, setIncludeDeliveryFee] = useState(false);
     const [editingPriceIndex, setEditingPriceIndex] = useState<number | null>(null);
     const [isAnalyzingImage, setIsAnalyzingImage] = useState(false);
@@ -235,6 +247,7 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
     const draftActions = useOrderDraftActions();
     const { data: savedDrafts } = useOrderDrafts(keepsDraft);
     const draftToOpen = useOrderStore((s) => s.draftToOpen);
+    const createPrefill = useOrderStore((s) => s.createPrefill);
     const openSavedOrderDraft = useOrderStore((s) => s.openSavedOrderDraft);
     /** draftIdRef for rendering: the drafts list leaves out the draft this form holds. */
     const [formDraftId, setFormDraftId] = useState(() => crypto.randomUUID());
@@ -275,6 +288,7 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
         form: formData,
         discount,
         deliveryFee,
+        deliveryFeeTyped: typedDeliveryFee !== null,
         includeDeliveryFee,
         pickedCreatedAt: dateTouched ? customCreatedAt : null,
     });
@@ -316,14 +330,16 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
         if (draft.draftId) draftIdRef.current = draft.draftId;
         setFormDraftId(draftIdRef.current);
         draftMayBeSaved.current = true;
-        draftAsOpened.current = draftFingerprint({ ...draft, draftId: draftIdRef.current });
+        // A draft from before the fee followed the shop's price says nothing about it: a fee that was on is the merchant's.
+        const deliveryFeeTyped = draft.deliveryFeeTyped ?? draft.includeDeliveryFee;
+        draftAsOpened.current = draftFingerprint({ ...draft, deliveryFeeTyped, draftId: draftIdRef.current });
         setOrderType(draft.orderType);
         setTakeKind(draft.takeKind);
         setTakenBy(draft.takenBy);
         setTakePricing(draft.takePricing);
         setFormData(draft.form);
         setDiscount(draft.discount);
-        setDeliveryFee(draft.deliveryFee);
+        setTypedDeliveryFee(deliveryFeeTyped ? draft.deliveryFee : null);
         setIncludeDeliveryFee(draft.includeDeliveryFee);
         if (draft.pickedCreatedAt) {
             setCustomCreatedAt(draft.pickedCreatedAt);
@@ -407,6 +423,15 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
             resumeSavedDraft(draftToOpen);
             return;
         }
+        if (createPrefill) {
+            // Started for one customer (the top search): an order left on this
+            // device is somebody else's, so it goes to the saved drafts.
+            if (local) keepSavedDraft({ ...local, draftId: local.draftId ?? crypto.randomUUID() }, false);
+            const form = { ...formData, ...createPrefill };
+            setFormData(form);
+            draftAsOpened.current = draftFingerprint({ ...currentDraft(), form });
+            return;
+        }
         if (local) {
             applyDraft(local);
             setRestored(true);
@@ -414,7 +439,7 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
     });
     useEffect(() => {
         restoreDraft();
-    }, [keepsDraft, draftToOpen?.id]);
+    }, [keepsDraft, draftToOpen?.id, createPrefill]);
 
     // Keep the draft as the merchant types. Two commits hold an empty form
     // that is not the merchant's: the one in which the form starts keeping a
@@ -484,7 +509,7 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
         });
         setErrors({});
         setDiscount(0);
-        setDeliveryFee(5000);
+        setTypedDeliveryFee(null);
         setIncludeDeliveryFee(false);
         setOrderIdStatus("idle");
         setEditingPriceIndex(null);
@@ -507,6 +532,8 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
         if (keepsDraft && hasTyped) {
             const draft = currentDraft();
             if (draftFingerprint(draft) !== draftAsOpened.current) keepSavedDraft(draft, true);
+            // Only the customer it was started for, and nothing typed: no order to bring back.
+            else if (draftKey && !draftMayBeSaved.current) withDraftStorage("clear", (storage) => clearCreateOrderDraftIf(storage, draftKey, draft.draftId));
         }
         closeDialog();
     };
@@ -687,7 +714,7 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
         setVoiceFilled(false);
         setPrepaidHeard(false);
         setDiscount(0);
-        setDeliveryFee(5000);
+        setTypedDeliveryFee(null);
         setIncludeDeliveryFee(false);
         setCustomCreatedAt(new Date().toISOString());
         setDateTouched(false);
@@ -824,7 +851,7 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
                 const refused = geminiRefusalCode(result);
                 toast.error(refused
                     ? t(GEMINI_REFUSAL_MESSAGE_KEY[refused])
-                    : t("orders.create.analyzeFailed", { error: result.error || t("orders.create.unknownError") }));
+                    : t("orders.create.analyzeFailed", { error: result.error ? readable(result.error) : t("orders.create.unknownError") }));
                 return;
             }
             const read = parsed.data;
@@ -1147,7 +1174,6 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
         return () => window.removeEventListener('keydown', handler);
     }, [open, isCreating]);
 
-    const subtotal = calculateTotal(formData.items);
     const actualDeliveryFee = orderType === "shop" ? 0 : (includeDeliveryFee ? deliveryFee : 0);
     const total = Math.max(0, subtotal - discount + actualDeliveryFee);
 
@@ -1196,8 +1222,9 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
         setOrderIdStatus,
         isCheckingId,
         setIsCheckingId,
+        shopFee,
         deliveryFee,
-        setDeliveryFee,
+        setDeliveryFee: setTypedDeliveryFee,
         includeDeliveryFee,
         setIncludeDeliveryFee,
         editingPriceIndex,

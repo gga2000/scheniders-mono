@@ -42,6 +42,8 @@ const phasesSchema = z.object({
     find_product: tourRecordSchema.optional(),
     /** The merchant had no logo yet and put it off: it comes back before the shop opens. */
     logo_later_at: z.string().optional(),
+    /** The first ready product, during the basics: the product step stays done from then on (foundation.ts). */
+    product_ready_at: z.string().optional(),
     /** «دليلك» hidden for good from its list; Settings brings it back. */
     list_hidden_at: z.string().optional(),
     /** No laptop or iPad: the owner chose to set up on the phone (components/computer-setup). */

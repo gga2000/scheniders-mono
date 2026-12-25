@@ -4,7 +4,8 @@ import { ThumbImg } from "@scheniders/ui/thumb-img";
 import { useLineAmount } from "@/hooks/use-line-amount";
 import { useState } from "react";
 import { Minus, Mic, Package, Plus, Trash2, Truck } from "lucide-react";
-import { useTextDir } from "@/hooks/use-language";
+import { governorateLabel } from "@scheniders/shared";
+import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { toWholeIqd } from "@/lib/order-money";
 import { orderItemLabel } from "@/lib/orders/item-label";
 import { discountForRule, inferDiscountRule, NO_DISCOUNT, type DiscountRule } from "@/lib/orders/discount-rule";
@@ -20,6 +21,9 @@ import type { CreateOrderModel } from "./use-create-order-model";
 import { describedByError, FieldError } from "./field-error";
 import { PrimeFeeLine } from "./prime-fee-line";
 import { FillMark } from "./fill-effect";
+import { LineFloor } from "../order-window/line-floor";
+import { useLineFloors } from "@/hooks/use-floor-prices";
+import { floorRoom } from "@/lib/orders/floor-room";
 import { LineNoteButton, LineNoteField, useOpenNotes } from "../order-window/line-note";
 import { LINE_TABLE_FROM, totalPieces } from "@/lib/orders/fold-lines";
 
@@ -33,10 +37,11 @@ const PHOTO_DENSE = "h-10 w-10 shrink-0 rounded-[10px]";
  */
 export function CreateOrderWindowProducts({ m }: { m: CreateOrderModel }) {
     const dir = useTextDir();
+    const { language } = useLanguage();
     const amount = useLineAmount();
     const {
         t, orderType, formData, errors, updateField, setShowProductPicker, handleProductSelect, updateItem, removeItem,
-        editingPriceIndex, setEditingPriceIndex, discount, setDiscount, deliveryFee, setDeliveryFee,
+        editingPriceIndex, setEditingPriceIndex, discount, setDiscount, shopFee, deliveryFee, setDeliveryFee,
         includeDeliveryFee, setIncludeDeliveryFee, subtotal, actualDeliveryFee, total, prepaidHeard, confirmPrepaidHeard, setFormData, joinedAt, setItemNote,
     } = m;
     const items = formData.items;
@@ -44,6 +49,8 @@ export function CreateOrderWindowProducts({ m }: { m: CreateOrderModel }) {
     // Ideas 6 and 19: a tight table from four lines, a note per line.
     const dense = items.length >= LINE_TABLE_FROM;
     const notes = useOpenNotes();
+    // «آخر سعر»: how low staff may go. Handing stock out has no price to bargain over.
+    const floors = useLineFloors(items, !isTake);
 
     // The rule the discount chips show. A discount set from elsewhere (a reader,
     // a draft, «مسح») does not match the remembered rule, so the chips then
@@ -139,7 +146,7 @@ export function CreateOrderWindowProducts({ m }: { m: CreateOrderModel }) {
                                             </span>
                                         )}
                                     </div>
-                                    <div className={cn("flex items-center gap-2 text-xs text-muted tabular-nums", dense ? "mt-0.5" : "mt-1")}>
+                                    <div className={cn("flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted tabular-nums", dense ? "mt-0.5" : "mt-1")}>
                                         {/* The unit price, changed in place: a reseller's price, a gift at 0. */}
                                         {editingPriceIndex === index ? (
                                             <input
@@ -154,10 +161,11 @@ export function CreateOrderWindowProducts({ m }: { m: CreateOrderModel }) {
                                                 className={cn(OW_FIELD, "h-7 w-28 rounded-lg px-2 text-xs tabular-nums")}
                                             />
                                         ) : (
-                                            <button type="button" onClick={() => setEditingPriceIndex(index)} title={t("orders.create.win.unitPrice")} className="rounded-md px-1 -mx-1 hover:bg-[var(--background)] hover:text-foreground">
+                                            <button type="button" onClick={() => setEditingPriceIndex(index)} title={t("orders.create.win.unitPrice")} className="shrink-0 whitespace-nowrap rounded-md px-1 -mx-1 hover:bg-[var(--background)] hover:text-foreground">
                                                 {amount.price(item)}
                                             </button>
                                         )}
+                                        <LineFloor line={item} floor={floors[index] ?? null} />
                                         <button
                                             type="button"
                                             onClick={() => updateItem(index, "is_open_box", !item.is_open_box)}
@@ -225,7 +233,7 @@ export function CreateOrderWindowProducts({ m }: { m: CreateOrderModel }) {
             {!isTake && items.length > 0 && (
                 <>
                     <div className="border-t border-[var(--card-border)] px-[18px] py-2.5">
-                        <OrderWindowDiscount subtotal={subtotal} delivery={actualDeliveryFee} discount={discount} rule={shownRule} onRule={applyRule} />
+                        <OrderWindowDiscount subtotal={subtotal} delivery={actualDeliveryFee} discount={discount} rule={shownRule} onRule={applyRule} floorRoom={floorRoom(items, floors, discount)} />
                     </div>
                     <div className="relative isolate border-t border-[var(--card-border)] px-[18px] py-2.5">
                         <OrderWindowPayment
@@ -275,7 +283,7 @@ export function CreateOrderWindowProducts({ m }: { m: CreateOrderModel }) {
                                         <Truck className="h-3 w-3" />
                                         {t("orderDetail.deliveryFee")}
                                     </button>
-                                    {includeDeliveryFee && (
+                                    {includeDeliveryFee ? (
                                         <input
                                             type="number"
                                             min={0}
@@ -284,7 +292,11 @@ export function CreateOrderWindowProducts({ m }: { m: CreateOrderModel }) {
                                             aria-label={t("orderDetail.deliveryFee")}
                                             className={cn(OW_FIELD, "h-6 w-20 rounded-[7px] px-2 text-right text-[11.5px] tabular-nums")}
                                         />
-                                    )}
+                                    ) : formData.city && shopFee > 0 ? (
+                                        <bdi dir={dir} data-delivery-not-added="">
+                                            {t("orders.create.deliveryNotAdded", { place: governorateLabel(formData.city, language), fee: formatIQD(shopFee) })}
+                                        </bdi>
+                                    ) : null}
                                 </span>
                             )}
                         </div>

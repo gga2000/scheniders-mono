@@ -16,7 +16,8 @@ interface UseKeptOrderEditProps extends Form {
  * Keeps an order's unsaved edit on the device (lib/orders/order-edit-draft)
  * while it is typed, and puts it back when the order is opened after its page
  * reloaded or died. Saving, «إلغاء» and closing the window end the edit, and
- * its copy with it.
+ * its copy with it. A phone's sheet also goes at a stray swipe or tap beside
+ * it, so there only its close buttons (`forgetEdit`) end the edit.
  */
 export function useKeptOrderEdit({ order, open, isEditing, changes, baseline, discountRule, savedFields, startEditing }: UseKeptOrderEditProps) {
     const { user, tenantId } = useAuth();
@@ -42,14 +43,17 @@ export function useKeptOrderEdit({ order, open, isEditing, changes, baseline, di
         }
     };
 
+    const forgetEdit = () => {
+        const last = written.current;
+        if (!last) return;
+        withStorage((storage) => storage.removeItem(last.key));
+        last.releaseLock();
+        written.current = null;
+    };
+
     const kept = edit === null ? null : JSON.stringify([edit, discountRule]);
     const keep = useEffectEvent(() => {
-        const last = written.current;
-        if (last && (edit === null || last.key !== key)) {
-            withStorage((storage) => storage.removeItem(last.key));
-            last.releaseLock();
-            written.current = null;
-        }
+        if (edit === null || written.current?.key !== key) forgetEdit();
         if (edit === null || key === null) return;
         written.current ??= { key, releaseLock: holdPageLock() };
         withStorage((storage) => writeOrderEditDraft(storage, key, { v: 1, savedAt: Date.now(), pageId, ...edit, discountRule }));
@@ -91,6 +95,8 @@ export function useKeptOrderEdit({ order, open, isEditing, changes, baseline, di
     return {
         /** Whether something typed waits to be saved. */
         hasUnsavedEdits: edit !== null,
+        /** Delete the kept copy, for a close that takes this window away before the edit itself can end. */
+        forgetEdit,
         /** Set while the open edit is one that was put back; "order-changed" when somebody changed the same fields since. */
         broughtBack: restored && restored.orderId === orderId ? (restored.orderChanged ? "order-changed" as const : "unsaved" as const) : null,
     };

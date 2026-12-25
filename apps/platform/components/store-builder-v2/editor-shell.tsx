@@ -838,6 +838,7 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
                 id === "delivery_times" ||
                 id === "kids_sizes" ||
                 id === "booking" ||
+                id === "finding" ||
                 id === "single_product" ||
                 id === "template_updates" ||
                 id === "custom_pages" ||
@@ -1762,6 +1763,7 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
         "delivery_times",
         "kids_sizes",
         "booking",
+        "finding",
         "single_product",
         "template_updates",
         "custom_pages",
@@ -2280,6 +2282,7 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
                                 editingGlobal={editing_global}
                                 onEditGlobal={handleEditGlobal}
                                 pageId={builder.active_page}
+                                livePage={activeRuntimePageId}
                                 pageLabel={getPageLabel(builder.active_page, builder.active_locale)}
                                 sections={activeSections}
                                 onChangeSections={handleSectionsChange}

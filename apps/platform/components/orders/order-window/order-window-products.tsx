@@ -29,7 +29,13 @@ import { LineNoteButton, LineNoteField, LineNoteText, useOpenNotes } from "./lin
 import { useLineProfits } from "@/hooks/use-line-profits";
 import { useOrderLineSerials } from "@/hooks/use-order-line-serials";
 import { LineSerials } from "@/components/serials/line-serials";
+import { useLineFloors } from "@/hooks/use-floor-prices";
+import { floorRoom } from "@/lib/orders/floor-room";
+import { LineFloor } from "./line-floor";
 import { LINE_TABLE_FROM, totalPieces } from "@/lib/orders/fold-lines";
+
+/** Before the parcel leaves, the customer may still ask for less. */
+const BARGAIN_STATUSES: ReadonlySet<string> = new Set(["new", "contacted", "no_response"]);
 
 const itemsSubtotal = (items: OrderItem[]) => items.reduce((sum, item) => sum + item.price * item.quantity, 0);
 
@@ -64,6 +70,8 @@ export function OrderWindowProducts({ m, onZoom }: { m: OrderDetailsView; onZoom
     // Profit is worked out on the saved lines; shown only where they are the lines on screen.
     const profitAt = (index: number) => (!isEditing && items.length === saved.length ? lineProfits[index] ?? null : null);
     const notes = useOpenNotes();
+    // «آخر سعر»: how low staff may go, while the price can still be talked about.
+    const floors = useLineFloors(items, !order.is_return && !order.is_replacement && (isEditing || BARGAIN_STATUSES.has(order.status)));
 
     // `price` is the items after discount WITHOUT delivery (lib/order-money).
     const receipt = orderReceipt(order);
@@ -175,11 +183,12 @@ export function OrderWindowProducts({ m, onZoom }: { m: OrderDetailsView; onZoom
                                     </span>
                                 )}
                             </div>
-                            <div className={cn("flex items-center gap-2 text-xs text-muted tabular-nums max-md:mt-1.5 max-md:flex-wrap max-md:text-[15px]", dense ? "mt-0.5" : "mt-1")}>
+                            <div className={cn("flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted tabular-nums max-md:mt-1.5 max-md:text-[15px]", dense ? "mt-0.5" : "mt-1")}>
                                 {!isEditing && (
                                     <span className="rounded-full bg-[var(--background)] px-2 py-0.5 text-[11.5px] font-bold text-foreground" data-testid="line-amount">{amount.qty(item)}</span>
                                 )}
-                                <span>{amount.price(item)}</span>
+                                <span className="whitespace-nowrap">{amount.price(item)}</span>
+                                <LineFloor line={item} floor={floors[index] ?? null} />
                                 {isEditing && (
                                     <button
                                         type="button"
@@ -272,6 +281,7 @@ export function OrderWindowProducts({ m, onZoom }: { m: OrderDetailsView; onZoom
                                 discount={editedDiscount}
                                 rule={discountRule ?? inferDiscountRule(editedDiscount, editedSubtotal, delivery)}
                                 onRule={applyDiscountRule}
+                                floorRoom={floorRoom(items, floors, editedDiscount)}
                             />
                         </div>
                     )}

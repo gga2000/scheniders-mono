@@ -263,6 +263,8 @@ export function useNotificationFeed(
     const {
         data,
         isLoading,
+        isLoadingError,
+        refetch,
         fetchNextPage,
         hasNextPage,
         isFetchingNextPage,
@@ -540,6 +542,9 @@ export function useNotificationFeed(
         /** Pull the held arrivals in — and whatever else changed meanwhile. */
         refresh,
         isLoading,
+        /** The first page did not arrive: nothing is known, so nothing may read as empty. */
+        failed: isLoadingError,
+        retry: () => void refetch(),
         hasMore: !!hasNextPage,
         isLoadingMore: isFetchingNextPage,
         loadMore: () => void fetchNextPage(),

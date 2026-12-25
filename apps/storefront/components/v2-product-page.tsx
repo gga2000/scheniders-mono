@@ -9,7 +9,7 @@
 // lands on the same offer as the product URL, with no redirect.
 // =====================================================================
 
-import { summarizeDelivery, withOfferPrice, type PageConfig, type StoreConfigV2 } from "@scheniders/shared";
+import { summarizeDelivery, withRoadNow, withOfferPrice, type PageConfig, type StoreConfigV2 } from "@scheniders/shared";
 import { getTenantPublicStats, listApprovedReviews, listProducts } from "@/lib/queries";
 import { optionalPart } from "@/lib/catalog-lookup";
 import { shopperOffers } from "@/lib/store-offers";
@@ -78,7 +78,7 @@ export async function V2ProductPage({
   // Delivery and returns in the rich result come from the SAME config the
   // checkout charges and the product page shows — never a default. Both are
   // omitted when the merchant has not configured them.
-  const commerce = v2.commerce;
+  const commerce = withRoadNow(v2.commerce, now);
   // The offer is one unit at the offer price, so the fee is the one that
   // basket pays — a free-delivery threshold the price already clears is
   // honoured here exactly as the checkout honours it.
@@ -102,8 +102,10 @@ export async function V2ProductPage({
             image: images.length > 0 ? images : product.image_url,
             description: product.description ?? null,
             price: product.price,
+            listPrice: product.compare_at_price ?? null,
             inStock,
             brand: product.brand?.trim() || storeDisplayName(tenant),
+            seller: storeDisplayName(tenant),
             ratingAverage: product.avg_rating ?? null,
             ratingCount: product.review_count ?? null,
             sku: product.sku ?? null,

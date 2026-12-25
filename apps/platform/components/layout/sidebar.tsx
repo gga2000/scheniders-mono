@@ -15,7 +15,7 @@ import { useNavSections } from "@/hooks/use-nav-sections";
 import { usePrefetchProducts } from "@/hooks/use-products-query";
 import { useLanguage } from "@/hooks/use-language";
 import { useState } from "react";
-import { NAV_SECTIONS, type NavItem } from "@/lib/nav-sections";
+import { type NavItem } from "@/lib/nav-sections";
 import { canAccessRoute } from "@/lib/route-permissions";
 import { FermiMark, FermiName } from "./fermi-logo";
 import { NotificationCenter } from "@/components/ui/notification-center";
@@ -24,10 +24,8 @@ import { useScrollEdgeFade } from "@/hooks/use-scroll-edge-fade";
 import { QuietLink } from "./quiet-link";
 import { TransitionLink } from "./transition-link";
 import { NavInkIcon } from "./nav-ink-icon";
+import { NavItemsLoading } from "./sidebar-loading";
 import { RailStack, RailStackToggle, RailTip, railPageClass, useRailStacks } from "@scheniders/ui/rail-stack";
-
-// Flat list for the loading placeholder.
-const NAV_ITEMS: NavItem[] = NAV_SECTIONS.flatMap(section => section.items);
 
 /** The setup guide finds a menu item by its page: "/products" is "nav-products" (lib/merchant-guide/route.ts). */
 function navGuideId(href: string): string {
@@ -58,16 +56,7 @@ export function Sidebar({ collapsed, setCollapsed }: SidebarProps) {
     const navSections = useNavSections();
     // Until the role is known, filtering keeps only the ungated links, which
     // then jump to the full list. Hold placeholder rows in their place instead.
-    const navPlaceholder = (
-        <div aria-hidden className="space-y-0">
-            {NAV_ITEMS.map((item) => (
-                <div key={item.href} className={cn("flex items-center py-2.5", collapsed ? "justify-center" : "gap-3 px-3")}>
-                    <div className="w-[22px] h-[22px] rounded-md bg-white/[0.06] animate-pulse flex-shrink-0" />
-                    {!collapsed && <div className="h-3 w-24 rounded bg-white/[0.06] animate-pulse" />}
-                </div>
-            ))}
-        </div>
-    );
+    const navPlaceholder = <NavItemsLoading rowClassName={collapsed ? "justify-center" : "gap-3 px-3"} nameClassName={collapsed ? "hidden" : ""} />;
     const canOpenSettings = canAccessRoute("/settings", role, permissions);
     // The number on the gear: Settings items that need the shop (wallet running
     // out, no staff alert number, no WhatsApp number). See lib/settings-attention.ts.
@@ -422,7 +411,7 @@ export function Sidebar({ collapsed, setCollapsed }: SidebarProps) {
                             >
                                 <Settings className="w-[18px] h-[18px]" />
                                 {settingsAttention > 0 && (
-                                    <span className="absolute right-1 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-amber-500 px-1 text-[10px] font-bold leading-none text-white">
+                                    <span className="absolute right-1 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-amber-500 px-1 text-[10px] font-bold leading-none text-[#1F1F1F]">
                                         {settingsAttention}
                                     </span>
                                 )}

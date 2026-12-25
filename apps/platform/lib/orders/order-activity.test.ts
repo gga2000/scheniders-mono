@@ -67,8 +67,30 @@ describe("buildActivityFeed", () => {
         expect(wa?.kind === "whatsapp" && wa.state).toBe("read");
     });
 
+    it("tells a piece taken in from one undone, with its size", () => {
+        const data = { name: "Envoy", variant: "100ml", qty: 1, condition: "sealed" as const, note: null };
+        const feed = buildActivityFeed([
+            { id: "p1", type: "piece_received", at: at("17:00"), actor: "Karrar", data },
+            { id: "p2", type: "piece_undone", at: at("17:01"), actor: "Noor", data },
+        ]);
+        expect(feed).toMatchObject([
+            { kind: "piece", undone: true, actor: "Noor", item: "Envoy (100ml)" },
+            { kind: "piece", undone: false, actor: "Karrar", condition: "sealed" },
+        ]);
+        expect(filterCounts(feed).delivery).toBe(2);
+    });
+
     it("counts each filter", () => {
         expect(filterCounts(feed)).toEqual({ all: 6, status: 3, edits: 1, whatsapp: 1, delivery: 1, notes: 0 });
+    });
+
+    // The store's repeat guard writes it on the order it kept (checkout.ts).
+    it("keeps a stopped repeat as the system's own line", () => {
+        const parsed = orderActivitySchema.parse({
+            order: { created_at: at("16:02"), source: "storefront", created_via: null, entered_by: null, price: 34750, items: "انفوي", pieces: 1, is_replacement: false, is_return: false, original: null },
+            events: [{ id: "r", type: "repeat_stopped", at: at("16:05"), actor: "system", data: {} }],
+        });
+        expect(buildActivityFeed(parsed.events)).toEqual([{ kind: "repeat_stopped", id: "r", at: at("16:05"), actor: "system", actorKind: "automation" }]);
     });
 });
 

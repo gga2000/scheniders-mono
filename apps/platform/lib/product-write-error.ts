@@ -6,8 +6,8 @@ const PG_INSUFFICIENT_PRIVILEGE = "42501";
 const PG_UNIQUE_VIOLATION = "23505";
 /** Postgres foreign_key_violation: another record (purchase order, stock count) still points at it. */
 const PG_FOREIGN_KEY_VIOLATION = "23503";
-/** Postgres serialization_failure: set_product_prices found the price edited since the bulk change. */
-const PG_SERIALIZATION_FAILURE = "40001";
+/** set_product_prices found another price than the one this change replaces; it wrote nothing. */
+const PRICE_MOVED = "PT409";
 /** Postgres check_violation: e.g. a recipe row naming a product that is not a supply. */
 const PG_CHECK_VIOLATION = "23514";
 
@@ -32,11 +32,17 @@ export function productWriteErrorKey(err: unknown): string {
         if (code === PG_FOREIGN_KEY_VIOLATION && typeof message === "string" && /used in recipes/i.test(message)) return "products.errors.supplyInRecipe";
         if (code === PG_CHECK_VIOLATION && typeof message === "string" && /is not a supply/i.test(message)) return "products.errors.recipeNotSupply";
         if (code === PG_FOREIGN_KEY_VIOLATION) return "products.errors.inUse";
-        if (code === PG_SERIALIZATION_FAILURE) return "products.priceChangedSinceUndo";
+        if (code === PRICE_MOVED) return "products.errors.priceMoved";
         if (typeof message === "string" && /tenant is paused/i.test(message)) return "products.errors.storePaused";
         if (typeof message === "string" && /stock cannot go below zero/i.test(message)) return "products.stockAdjust.belowZero";
     }
     return "products.errors.saveFailed";
+}
+
+/** Same as productWriteErrorKey, for a change that is being taken back. */
+export function undoErrorKey(err: unknown): string {
+    const key = productWriteErrorKey(err);
+    return key === "products.errors.priceMoved" ? "products.priceChangedSinceUndo" : key;
 }
 
 /**

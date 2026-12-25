@@ -2,8 +2,8 @@
 
 import type { ReactNode } from "react";
 import {
-    ArrowRight, BadgeCheck, CircleSlash, Copy, Flag, Gift, Link2, MessageCircle, MessageSquareWarning, PackagePlus, PencilLine,
-    Pin, Printer, Reply, StickyNote, Truck, Undo2, UserCheck,
+    ArrowRight, BadgeCheck, CircleSlash, Copy, Flag, Gift, Link2, MessageCircle, MessageSquareWarning, PackageCheck, PackagePlus,
+    PencilLine, Pin, Printer, Reply, ShieldCheck, StickyNote, Truck, Undo2, UserCheck,
 } from "lucide-react";
 import { whatsappPurposeOf } from "@scheniders/shared/whatsapp-templates";
 import { cn, formatIQD, getBaseOrderId } from "@/lib/utils";
@@ -30,6 +30,8 @@ const TONES: Record<string, Tone> = {
     payment: { icon: BadgeCheck, ring: "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-200" },
     self_confirmed: { icon: UserCheck, ring: "bg-sky-100 text-sky-700 dark:bg-sky-500/15 dark:text-sky-200" },
     shopper_request: { icon: MessageSquareWarning, ring: "bg-rose-100 text-rose-700 dark:bg-rose-500/15 dark:text-rose-200" },
+    repeat_stopped: { icon: ShieldCheck, ring: "bg-teal-100 text-teal-700 dark:bg-teal-500/15 dark:text-teal-200" },
+    piece: { icon: PackageCheck, ring: "bg-lime-100 text-lime-800 dark:bg-lime-500/15 dark:text-lime-200" },
     refund: { icon: Undo2, ring: "bg-pink-100 text-pink-700 dark:bg-pink-500/15 dark:text-pink-200" },
     whatsapp: { icon: MessageCircle, ring: "bg-green-100 text-green-700 dark:bg-green-500/15 dark:text-green-200" },
     whatsapp_reply: { icon: Reply, ring: "bg-green-100 text-green-700 dark:bg-green-500/15 dark:text-green-200" },
@@ -217,6 +219,25 @@ function EventBody({ e, order, isReturn, details }: { e: ActivityEvent; order: O
                     {title(t(e.done === null ? "orders.history.shopperRequest" : e.done ? "orders.history.shopperRequestDone" : "orders.history.shopperRequestDeclined"))}
                     <Chip className="bg-rose-100 text-rose-800 dark:bg-rose-500/15 dark:text-rose-200"><bdi>{t(`orders.shopperRequest.title.${e.request}`)}</bdi></Chip>
                 </div>
+            );
+        case "repeat_stopped":
+            return (
+                <>
+                    {title(t("orders.history.repeatStopped"))}
+                    {sub(t("orders.history.repeatStopped.body"))}
+                </>
+            );
+        case "piece":
+            return (
+                <>
+                    <div className="flex flex-wrap items-center gap-2">
+                        {title(t(e.undone ? "orders.history.piece.undone" : e.condition === "missing" ? "orders.history.piece.missing" : "orders.history.piece.received"))}
+                        {(e.undone || e.condition !== "missing") && (
+                            <Chip className="bg-lime-100 text-lime-800 dark:bg-lime-500/15 dark:text-lime-200"><bdi>{t(`intake.condition.${e.condition}`)}</bdi></Chip>
+                        )}
+                    </div>
+                    {sub([e.qty > 1 ? `${e.item} × ${e.qty}` : e.item, e.note].filter(Boolean).join(" · "))}
+                </>
             );
         case "refund":
             return (

@@ -1,13 +1,17 @@
 "use client";
 
 import { useEffect, useId, useRef } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 import { useAuth } from "@/components/auth/auth-provider";
 import { useLanguage } from "@/hooks/use-language";
+import { toast } from "@/hooks/use-toast";
 import { supabase } from "@/lib/supabase";
 import { notificationService } from "@/lib/notification-service";
 import { formatIQD } from "@/lib/utils";
 import { diag } from "@/lib/diag";
+import { shopDayKey } from "@/lib/goals/shop-day";
 
 /** The part of a realtime INSERT payload the alert reads. */
 const NewOrderRowSchema = z.object({
@@ -16,6 +20,7 @@ const NewOrderRowSchema = z.object({
     customer_name: z.string().nullish(),
     city: z.string().nullish(),
     price: z.coerce.number().nullish(),
+    delivery_fee: z.coerce.number().nullish(),
     status: z.string().nullish(),
     priority: z.enum(["normal", "high", "urgent"]).nullish(),
     is_archived: z.boolean().nullish(),
@@ -23,8 +28,17 @@ const NewOrderRowSchema = z.object({
 });
 type NewOrderRow = z.infer<typeof NewOrderRowSchema>;
 
+/** What the order comes to, delivery included, as its card says. */
+const orderTotal = (order: NewOrderRow): number => (order.price ?? 0) + (order.delivery_fee ?? 0);
+
 /** Statuses a new order rings for; an unfinished checkout is not an order yet. */
 const RINGING_STATUSES = new Set(["new", "confirmed"]);
+
+/** Orders that land together (a busy minute) ask for the shop's day once. */
+const DAY_REFRESH_MS = 1_500;
+
+/** How long the in-app message stays: as long as the pop-up. */
+const IN_APP_MS = 10_000;
 
 /**
  * Whether this browser holds a web push subscription. When it does, the server
@@ -47,7 +61,9 @@ function orderLine(order: NewOrderRow, t: (key: string) => string): string {
 /**
  * The new-order pop-up from an open tab, on every route, for browsers that do
  * not have web push switched on (most shops). Worded like the server push and
- * the phone card: «طلب جديد · 34,000 د.ع», customer and place.
+ * the phone card: «طلب جديد · 34,000 د.ع», customer and place. Pressing it
+ * opens the order. Where pop-ups are not allowed the same words show inside the
+ * app, except on Orders, where the order itself lands in the list.
  *
  * Scoped to the active tenant: RLS admits every tenant the user belongs to, and
  * another tenant's orders must not be announced here. Archived inserts and
@@ -55,19 +71,36 @@ function orderLine(order: NewOrderRow, t: (key: string) => string): string {
  *
  * Realtime does not replay what was missed, so after a dropped connection the
  * orders that came in meanwhile are read once and announced in ONE pop-up.
+ *
+ * Both also refresh the shop's day (the goal band and the celebrations), push
+ * or no push.
  */
 export function useNewOrderAlerts(): void {
     const { tenantId } = useAuth();
     const { t } = useLanguage();
+    const queryClient = useQueryClient();
     const instanceId = useId();
     // Read at alert time, so a language switch applies without resubscribing.
     const tRef = useRef(t);
     useEffect(() => {
         tRef.current = t;
     }, [t]);
+    const router = useRouter();
+    const pathname = usePathname();
+    const pathRef = useRef(pathname);
+    useEffect(() => {
+        pathRef.current = pathname;
+    }, [pathname]);
 
     useEffect(() => {
         if (!tenantId) return;
+        let refresh: ReturnType<typeof setTimeout> | undefined;
+        const refreshDay = () => {
+            refresh ??= setTimeout(() => {
+                refresh = undefined;
+                void queryClient.invalidateQueries({ queryKey: shopDayKey(tenantId) });
+            }, DAY_REFRESH_MS);
+        };
         let stopped = false;
         let dropped = false;
         let catchUps = Promise.resolve();
@@ -79,15 +112,29 @@ export function useNewOrderAlerts(): void {
             if (at > seenUpTo) seenUpTo = Math.min(at, Math.max(seenUpTo, Date.now()));
         };
 
+        const show = ({ href, ...alert }: { title: string; body: string; tag: string; requireInteraction?: boolean; href: string }) => {
+            const onClick = () => router.push(href);
+            if (notificationService.isEnabled()) return notificationService.showNotification({ ...alert, onClick });
+            if (pathRef.current?.startsWith("/orders")) return;
+            toast({
+                title: alert.title,
+                description: alert.body,
+                duration: IN_APP_MS,
+                action: { label: tRef.current("notifications.popup.open"), onClick },
+            });
+        };
+
         const announceOne = (order: NewOrderRow) => {
             const tr = tRef.current;
-            return notificationService.showNotification({
-                title: order.price && order.price > 0
-                    ? tr("notifications.popup.newOrderAmount", { amount: formatIQD(order.price) })
+            const total = orderTotal(order);
+            return show({
+                title: total > 0
+                    ? tr("notifications.popup.newOrderAmount", { amount: formatIQD(total) })
                     : tr("notifications.popup.newOrder"),
                 body: orderLine(order, tr),
                 tag: `order:${order.id ?? order.order_id}`,
                 requireInteraction: order.priority === "urgent",
+                href: order.id ? `/orders?order=${order.id}` : `/orders?search=${encodeURIComponent(order.order_id)}`,
             });
         };
 
@@ -95,7 +142,7 @@ export function useNewOrderAlerts(): void {
             if (stopped || await browserHasPush()) return;
             const { data, count, error } = await supabase
                 .from("orders")
-                .select("id, order_id, customer_name, city, price, status, priority, is_archived, created_at", { count: "exact" })
+                .select("id, order_id, customer_name, city, price, delivery_fee, status, priority, is_archived, created_at", { count: "exact" })
                 .eq("tenant_id", tenantId)
                 .eq("is_archived", false)
                 .is("deleted_at", null)
@@ -116,10 +163,11 @@ export function useNewOrderAlerts(): void {
             const missed = count ?? 1;
             if (missed === 1) return announceOne(newest.data);
             const tr = tRef.current;
-            return notificationService.showNotification({
+            return show({
                 title: tr("notifications.popup.missed", { count: missed }),
                 body: tr("notifications.popup.missedBody", { order: orderLine(newest.data, tr) }),
                 tag: "orders:missed",
+                href: "/orders",
             });
         };
 
@@ -138,6 +186,7 @@ export function useNewOrderAlerts(): void {
                     markSeen(order.created_at);
                     if (order.is_archived) return;
                     if (!RINGING_STATUSES.has(order.status ?? "new")) return;
+                    refreshDay();
                     void browserHasPush().then((hasPush) => {
                         if (hasPush) return;
                         return announceOne(order);
@@ -148,6 +197,7 @@ export function useNewOrderAlerts(): void {
                 if (status === "SUBSCRIBED") {
                     if (!dropped) return;
                     dropped = false;
+                    refreshDay();
                     catchUps = catchUps.then(catchUp).catch((e: unknown) => {
                         dropped = true;
                         diag.warn(`[new-order-alerts] catch-up failed: ${String(e)}`);
@@ -161,7 +211,8 @@ export function useNewOrderAlerts(): void {
             });
         return () => {
             stopped = true;
+            clearTimeout(refresh);
             void supabase.removeChannel(channel);
         };
-    }, [tenantId, instanceId]);
+    }, [tenantId, instanceId, queryClient, router]);
 }

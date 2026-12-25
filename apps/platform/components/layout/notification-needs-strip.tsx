@@ -63,7 +63,7 @@ export function NotificationNeedsStrip({ lines, limit, onMore, onHide, onRead, o
                 },
             };
         }
-        if (line.type.startsWith("inventory.") && line.entity_id) {
+        if (line.type.startsWith("inventory.") && line.type !== "inventory.ad_low_stock" && line.entity_id) {
             return { label: t("notifications.action.restock"), run: () => go(line, `/products/${line.entity_id}/edit`) };
         }
         if (PRIME_FLAGS.has(line.type)) {

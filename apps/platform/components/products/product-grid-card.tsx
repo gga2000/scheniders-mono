@@ -23,6 +23,7 @@ import {
     ChevronDown,
 } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
+import { IncomingNote } from "./stock/incoming-note";
 import { StockIndicator } from "./stock-indicator";
 import { StockQuickAdjust } from "./stock-quick-adjust";
 import { PriceQuickEdit } from "./price-quick-edit";
@@ -38,6 +39,7 @@ import { useCategoriesQuery } from "@/hooks/use-categories-query";
 import { useUpdateProductMutation } from "@/hooks/use-products-query";
 import { useCardFacts } from "@/hooks/use-card-facts";
 import { readProductState } from "@/lib/products/product-state";
+import { onOwnPage } from "@/lib/products/sheet-model";
 import { computeDailySalesRate } from "@/lib/utils/product-scoring";
 import { Tooltip } from "@/components/ui/tooltip";
 import { ProductThumb } from "@/components/products/product-thumb";
@@ -90,6 +92,9 @@ export const ProductGridCard = React.memo(function ProductGridCard({
     const dailyRate = computeDailySalesRate(product.times_sold_30d || 0);
     const { score, states } = readProductState(product, { canSeeCost });
     const [topState, ...otherStates] = states;
+    // Kilos, and sizes with prices of their own, are priced on its page.
+    const priceHere = canEdit && !product.is_archived && !onOwnPage(product, "price");
+    const oneByOne = !product.sell_unit && onOwnPage(product, "price");
     const { shows } = useCardFacts();
     const [menuOpen, setMenuOpen] = useState(false);
     const [stockAdjustOpen, setStockAdjustOpen] = useState(false);
@@ -154,7 +159,7 @@ export const ProductGridCard = React.memo(function ProductGridCard({
                     onViewDetails={() => onViewDetails(product)}
                     onDuplicate={onDuplicate ? () => onDuplicate(product) : undefined}
                     onDelete={onDelete ? () => onDelete(product) : undefined}
-                    onChangePrice={() => setPriceEditOpen(true)}
+                    onChangePrice={priceHere ? () => setPriceEditOpen(true) : undefined}
                     // A product sold in sizes changes stock size by size, on its page.
                     onAdjustStock={product.stock_by_size ? undefined : () => setStockAdjustOpen(true)}
                     open={menuOpen}
@@ -213,7 +218,7 @@ export const ProductGridCard = React.memo(function ProductGridCard({
                 {/* Name on its own (two lines), then price · margin. Sharing one row
                     with the price cut names to about ten characters. */}
                 <div className="space-y-1.5">
-                    <h3 dir="auto" className="text-[15px] font-semibold text-foreground leading-snug line-clamp-2 min-h-[2.5em] text-start">
+                    <h3 dir="auto" onClick={() => onViewDetails(product)} className="cursor-pointer text-[15px] font-semibold text-foreground leading-snug line-clamp-2 min-h-[2.5em] text-start">
                         <bdi>{product.name}</bdi>
                         <FillerBadge isFiller={product.is_filler} className="align-middle mr-1.5" />
                         {/* A draft is not on the store even when its eye says visible. */}
@@ -232,8 +237,8 @@ export const ProductGridCard = React.memo(function ProductGridCard({
                                         onClick={(e) => e.stopPropagation()}
                                         onPointerDown={(e) => e.stopPropagation()}
                                         onPointerUp={(e) => e.stopPropagation()}
-                                        disabled={!canEdit || product.is_archived || !!product.sell_unit}
-                                        title={canEdit ? t("products.actions.changePrice") : undefined}
+                                        disabled={!priceHere}
+                                        title={oneByOne ? t("products.priceEdit.bySize") : priceHere ? t("products.actions.changePrice") : undefined}
                                         className="-mx-1 px-1 rounded-md text-base font-bold text-foreground whitespace-nowrap leading-tight tabular-nums enabled:hover:bg-[var(--background)] enabled:cursor-text disabled:cursor-default"
                                     >
                                         {amount.productPrice(product)}
@@ -403,6 +408,7 @@ export const ProductGridCard = React.memo(function ProductGridCard({
                     </PopoverContent>
                     </Popover>
 
+                    {shows("stock") && <IncomingNote product={product} />}
                     {shows("reserved") && hasReserved && (
                         <span
                             className="text-[11px] bg-[var(--background)] border border-[var(--card-border)] text-[var(--foreground-muted)] px-1.5 py-0.5 rounded-md font-medium tabular-nums"
@@ -479,7 +485,7 @@ export const ProductGridCard = React.memo(function ProductGridCard({
         prev.product.id === next.product.id &&
         prev.product.name === next.product.name &&
         prev.product.price === next.product.price &&
-        // Quick price edits save against updated_at; a stale one would read as "changed elsewhere".
+        // Duplicate copies the product as it is held here, so any saved change counts.
         prev.product.updated_at === next.product.updated_at &&
         prev.product.website_price === next.product.website_price &&
         prev.product.status === next.product.status &&

@@ -429,7 +429,7 @@ export const getStatusBadgeStyle = (status: Order["status"]) => {
         case "no_response": return "bg-slate-200 text-slate-600";
         case "return_pending": return "bg-rose-200 text-rose-900 ring-2 ring-rose-400/50";
         // Abandoned checkout — uses unique terracotta theme to distinguish from other statuses
-        case "pending_checkout": return "bg-[#FFEBEE] text-[#D84315] dark:bg-[#D84315]/25 dark:text-[#FFAB91]";
+        case "pending_checkout": return "bg-[#FFEBEE] text-[#BF360C] dark:bg-[#D84315]/25 dark:text-[#FFAB91]";
         default: return "bg-gray-100 text-gray-700";
     }
 };

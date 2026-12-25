@@ -10,14 +10,24 @@ import type { FoundationStatus } from "@/lib/merchant-guide/foundation";
 import { GuideShopStep } from "./guide-shop-step";
 
 const upload = vi.hoisted(() => vi.fn<(tenantId: string, file: File, name: string) => Promise<string>>());
-vi.mock("@/lib/tenant-asset-upload", async (importOriginal) => ({
-    ...(await importOriginal<typeof import("@/lib/tenant-asset-upload")>()),
-    uploadTenantAsset: upload,
-}));
+// jsdom can't draw a picture smaller: a big logo's shrinking is told what to give back (the
+// shrinking itself: lib/tenant-asset-upload.test.ts). Small files go through it untouched.
+const shrink = vi.hoisted(() => vi.fn<(file: File) => Promise<File>>());
+vi.mock("@/lib/tenant-asset-upload", async (importOriginal) => {
+    const real = await importOriginal<typeof import("@/lib/tenant-asset-upload")>();
+    shrink.mockImplementation(real.shrinkLogo);
+    return { ...real, uploadTenantAsset: upload, shrinkLogo: shrink };
+});
 
 // The card saves through the shop's one name-and-logo save (lib/shop-identity).
 vi.mock("@/lib/authed-fetch", () => ({
     authedFetch: (input: string, init: RequestInit) => fetch(input, init),
+}));
+
+// jsdom draws nothing: the file only says which logo of which name it is.
+vi.mock("@/lib/merchant-guide/draw-name-logo", () => ({
+    drawNameLogo: () => undefined,
+    nameLogoFile: async (id: string, name: string) => new File(["x"], `${id}-${name}.png`, { type: "image/png" }),
 }));
 
 const toastError = vi.hoisted(() => vi.fn());
@@ -44,6 +54,7 @@ let fetchMock: ReturnType<typeof vi.fn>;
 beforeEach(() => {
     toastError.mockReset();
     upload.mockReset();
+    shrink.mockClear();
     updates.mockReset();
     updates.mockReturnValue({ error: null });
     fetchMock = vi.fn(async () => new Response(JSON.stringify(SAVED), { status: 200 }));
@@ -201,6 +212,9 @@ describe("GuideShopStep: name and logo on the card", () => {
         expect(saveButton().disabled).toBe(true);
         fireEvent.click(saveButton());
         expect(onReturn).not.toHaveBeenCalled();
+        // The upload starts once the logo was checked for size (shrinkLogo).
+        await waitFor(() => expect(upload).toHaveBeenCalledTimes(1));
+        expect(saveButton().disabled).toBe(true);
         uploaded(LOGO);
         await waitFor(() => expect(saveButton().disabled).toBe(false));
         fireEvent.click(saveButton());
@@ -225,6 +239,35 @@ describe("GuideShopStep: name and logo on the card", () => {
         expect(upload).not.toHaveBeenCalled();
     });
 
+    it("makes a logo over 2 MB smaller in the browser and uploads that, instead of turning it away", async () => {
+        const big = new File([new Uint8Array(3 * 1024 * 1024)], "sign.png", { type: "image/png" });
+        const smaller = new File(["x"], "sign.webp", { type: "image/webp" });
+        shrink.mockResolvedValueOnce(smaller);
+        upload.mockResolvedValue(LOGO);
+        renderShop();
+        pickLogo(big);
+        await waitFor(() => expect(saveButton().disabled).toBe(false));
+        expect(shrink).toHaveBeenCalledWith(big);
+        expect(upload.mock.calls[0][1]).toBe(smaller);
+        expect(screen.queryByRole("alert")).toBeNull();
+    });
+
+    it("turns away a big file the browser can't open as a picture", async () => {
+        shrink.mockRejectedValueOnce(new Error("the file is not a picture this browser can open"));
+        renderShop();
+        pickLogo(new File([new Uint8Array(3 * 1024 * 1024)], "broken.png", { type: "image/png" }));
+        await waitFor(() => expect(screen.getByRole("alert").textContent).toBe("guide.shop.logoType"));
+        expect(upload).not.toHaveBeenCalled();
+    });
+
+    it("says the logo is too big only when even the smaller one is over 2 MB", async () => {
+        shrink.mockResolvedValueOnce(new File([new Uint8Array(3 * 1024 * 1024)], "huge.png", { type: "image/png" }));
+        renderShop();
+        pickLogo(new File([new Uint8Array(3 * 1024 * 1024)], "huge.png", { type: "image/png" }));
+        await waitFor(() => expect(screen.getByRole("alert").textContent).toBe("guide.shop.logoSize"));
+        expect(upload).not.toHaveBeenCalled();
+    });
+
     it("says so when the upload fails, and keeps Save held", async () => {
         upload.mockRejectedValue(new Error("storage down"));
         renderShop();
@@ -235,6 +278,41 @@ describe("GuideShopStep: name and logo on the card", () => {
 });
 
 describe("GuideShopStep: no logo yet", () => {
+    it("no logo: one of four made from the name is taken with a tap and saved", async () => {
+        upload.mockResolvedValue(LOGO);
+        renderShop();
+        expect(screen.getByTestId("merchant-guide-name-logos").querySelectorAll("button")).toHaveLength(4);
+        fireEvent.click(screen.getByTestId("merchant-guide-name-logo-ring"));
+        await waitFor(() => expect(saveButton().disabled).toBe(false));
+        expect(upload.mock.calls[0][1].name).toBe("ring-Perfume House.png");
+        expect(screen.getByTestId("merchant-guide-name-logo-ring").getAttribute("aria-pressed")).toBe("true");
+        fireEvent.click(saveButton());
+        await waitFor(() => expect(saves()[0]).toMatchObject({ logo_url: LOGO }));
+    });
+
+    it("a logo made from the name follows the name, and Save waits for it", async () => {
+        upload.mockResolvedValue(LOGO);
+        renderShop();
+        fireEvent.click(screen.getByTestId("merchant-guide-name-logo-name"));
+        await waitFor(() => expect(saveButton().disabled).toBe(false));
+        fireEvent.change(screen.getByTestId("merchant-guide-shop-name"), { target: { value: "Perfume Palace" } });
+        expect(saveButton().disabled).toBe(true);
+        await waitFor(() => expect(upload).toHaveBeenCalledTimes(2));
+        expect(upload.mock.calls[1][1].name).toBe("name-Perfume Palace.png");
+        await waitFor(() => expect(saveButton().disabled).toBe(false));
+    });
+
+    it("someone with their own logo is not offered one", async () => {
+        upload.mockResolvedValue(LOGO);
+        renderShop({ working: named(LOGO), done: true, revisit: true });
+        expect(screen.queryByTestId("merchant-guide-name-logos")).toBeNull();
+        cleanup();
+        renderShop();
+        pickLogo(png());
+        expect(screen.queryByTestId("merchant-guide-name-logos")).toBeNull();
+        await waitFor(() => expect(saveButton().disabled).toBe(false));
+    });
+
     it("offers «Later», and it puts the logo off", () => {
         const onLater = vi.fn();
         renderShop({ onLater });

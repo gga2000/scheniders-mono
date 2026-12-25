@@ -5,6 +5,8 @@
  * merchant's own WhatsApp.
  */
 
+import { helloByName } from "@/lib/greeting-name";
+
 /** Every reason the send path writes, the one to show first leading. */
 export const WHATSAPP_UNSENT_REASONS = [
     "whatsapp_paused",
@@ -58,6 +60,5 @@ export function canConfirmByHand(reason: WhatsAppUnsentReason | null, status: st
 
 /** What the merchant sends from their own WhatsApp, in the customer's language. */
 export function manualConfirmMessage(order: { customer_name: string | null; order_id: string }): string {
-    const name = order.customer_name?.trim();
-    return `${name ? `مرحباً ${name}` : "مرحباً"}، وصلنا طلبك رقم ${order.order_id}. تأكّد الطلب؟ ردّ بكلمة «نعم» حتى نجهزه ونشحنه.`;
+    return `${helloByName(order.customer_name)}، وصلنا طلبك رقم ${order.order_id}. تأكّد الطلب؟ ردّ بكلمة «نعم» حتى نجهزه ونشحنه.`;
 }

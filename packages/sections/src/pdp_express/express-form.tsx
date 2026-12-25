@@ -24,6 +24,7 @@ import {
   useRef,
   useState,
   type ReactNode,
+  type RefObject,
 } from "react";
 import {
   IRAQ_GOVERNORATES,
@@ -37,7 +38,9 @@ import {
 } from "../helpers/express-order-store";
 import { NOTES_MAX_LENGTH } from "../helpers/order-notes";
 import { StoreCodeEntry, hasStoreCodeEntry } from "../helpers/store-code-entry";
+import { EARLY_OPEN_ATTR, EARLY_ROOM_ATTR, NAME_SETTLE_MS } from "../helpers/early-steps";
 import { FloatingField } from "../helpers/floating-field";
+import { RoadNotice } from "../helpers/road-notice";
 import { MaterialIcon } from "../helpers/primitives";
 import type { FieldElement, FieldKey } from "../pdp_direct_order.client";
 import { formProgressReport } from "./form-progress";
@@ -56,11 +59,6 @@ const inputCls =
 const errorCls = "mt-1 font-bk-body text-xs font-bold text-bk-danger";
 /** Grouped phone digits read left to right in every locale. */
 const phoneInputCls = "pr-10 text-left tabular-nums";
-
-/** How long a typed name (2+ letters) rests before the address stage
- *  opens without waiting for the shopper to leave the field. Input
- *  debounce, not an animation — motion durations come from --bk-*. */
-const NAME_SETTLE_MS = 900;
 
 const ISSUE_KEY: Record<
   PhoneIssue,
@@ -81,17 +79,22 @@ type StageStep = "name" | "address" | "extras";
 function Stage({
   open,
   step,
+  stageRef,
   onFocusWithin,
   children,
 }: {
   open: boolean;
   step: StageStep;
+  stageRef?: RefObject<HTMLDivElement | null>;
   onFocusWithin: (step: StageStep, inside: boolean) => void;
   children: ReactNode;
 }) {
   return (
     <div
+      ref={stageRef}
       data-stage={step}
+      {...{ [EARLY_ROOM_ATTR]: "" }}
+      suppressHydrationWarning // opened before the scripts ran (helpers/early-steps)
       data-open={open ? "true" : "false"}
       className="grid transition-[grid-template-rows] duration-bk-base ease-out motion-reduce:transition-none"
       style={{ gridTemplateRows: open ? "1fr" : "0fr" }}
@@ -103,7 +106,7 @@ function Stage({
         }
       }}
     >
-      <div className="-mx-1 min-h-0 overflow-hidden" inert={!open}>
+      <div className="-mx-1 min-h-0 overflow-hidden" inert={!open} suppressHydrationWarning>
         <div className="space-y-bk-sm px-1 pb-1 pt-bk-sm">{children}</div>
       </div>
     </div>
@@ -125,6 +128,7 @@ function StageItem({
 }) {
   return (
     <div
+      data-stage-item=""
       className={cn(
         "transition-[opacity,transform] duration-bk-base ease-out motion-reduce:transition-none",
         open ? "translate-y-0 opacity-100" : "translate-y-1 opacity-0",
@@ -174,6 +178,16 @@ export function ExpressForm({
     const timer = window.setTimeout(() => setSettledName(name), NAME_SETTLE_MS);
     return () => window.clearTimeout(timer);
   }, [name, settledName]);
+
+  // The address opened before the page's scripts ran: the name had settled.
+  const addressStage = useRef<HTMLDivElement | null>(null);
+  const nameId = m.fieldA11yCore("customer_name").id;
+  useLayoutEffect(() => {
+    const typed = document.getElementById(nameId);
+    if (addressStage.current?.hasAttribute(EARLY_OPEN_ATTR) && typed instanceof HTMLInputElement) {
+      setSettledName(typed.value.trim());
+    }
+  }, [nameId]);
 
   const phone = usePhoneInput(form.phone, (v) => m.set("phone", v));
   const altPhone = usePhoneInput(form.alt_phone, (v) => m.set("alt_phone", v));
@@ -258,7 +272,6 @@ export function ExpressForm({
     !hasError("governorate_code") &&
     !hasError("address_details") &&
     !hasError("alt_phone");
-  const canFold = m.props.collapsible_fields === true && nameOpen;
   const altVisible = altOpen || form.alt_phone !== "" || hasError("alt_phone");
 
   // The backup number field replaces the button that opened it, so focus
@@ -321,12 +334,15 @@ export function ExpressForm({
   }
 
   /** The check icon. LTR phone inputs pin it right (their digits start on
-   *  the left in every locale); other inputs put it on the end side. */
-  function tick(show: boolean, ltrInput: boolean) {
-    return show ? (
+   *  the left in every locale); other inputs put it on the end side. One that
+   *  `waits` is in the page unseen, for helpers/early-steps to show. */
+  function tick(show: boolean, ltrInput: boolean, waits = false) {
+    return show || waits ? (
       <span
         aria-hidden="true"
+        data-tick={waits ? "" : undefined}
         className={cn(
+          !show && "hidden",
           "pointer-events-none absolute top-1/2 -translate-y-1/2 text-bk-success",
           ltrInput || !rtl ? "right-3" : "left-3",
         )}
@@ -417,7 +433,7 @@ export function ExpressForm({
               phone.bind(el instanceof HTMLInputElement ? el : null);
             }}
           />
-          {tick(phoneComplete && !fieldErrors.phone, true)}
+          {tick(phoneComplete && !fieldErrors.phone, true, true)}
         </FloatingField>
         {phoneMessage ? (
           <p id={m.errorId("phone")} role="alert" className={errorCls}>
@@ -446,14 +462,17 @@ export function ExpressForm({
         )}
       </div>
 
-      {canFold && (
+      {/* In the page from the start, so a name step opened before the scripts
+          ran (helpers/early-steps) has it too and nothing moves later. */}
+      {m.props.collapsible_fields === true && (
         <button
           type="button"
           data-fold-fields=""
           aria-expanded={!hideRest}
           onClick={() => setFolded((f) => !f)}
           className={cn(
-            "mt-1 flex min-h-11 w-full items-center gap-1.5 font-bk-body text-sm font-bold text-bk-ink-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bk-focus",
+            "mt-1 min-h-11 w-full items-center gap-1.5 font-bk-body text-sm font-bold text-bk-ink-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bk-focus",
+            nameOpen ? "flex" : "hidden",
             rtl && "flex-row-reverse",
           )}
         >
@@ -499,6 +518,7 @@ export function ExpressForm({
       <Stage
         open={addressOpen && !hideRest}
         step="address"
+        stageRef={addressStage}
         onFocusWithin={onStageFocus}
       >
         <StageItem open={addressOpen && !hideRest}>
@@ -553,6 +573,7 @@ export function ExpressForm({
             </span>
           </FloatingField>
           {err("governorate_code")}
+          <RoadNotice settings={m.promises} governorate={m.governorate} barSaysFor={m.rememberedGovernorate} locale={locale} className="mt-2" />
         </StageItem>
 
         <StageItem open={addressOpen && !hideRest} late className={text}>

@@ -15,6 +15,7 @@ import {
     AlertTriangle,
     Tag,
     PackagePlus,
+    ChartNoAxesColumn,
 } from "lucide-react";
 import { Product } from "@/lib/supabase";
 import { useLanguage } from "@/hooks/use-language";
@@ -172,6 +173,12 @@ export function QuickActionsMenu({
                         <ShoppingBag className="w-4 h-4" />
                         {t("products.actions.viewOrders")}
                     </DropdownMenu.Item>
+                    {!product.is_supply && (
+                        <DropdownMenu.Item className={cn(itemClasses, "text-foreground")} onSelect={() => router.push(`/products/${product.id}/report`)}>
+                            <ChartNoAxesColumn className="w-4 h-4" />
+                            {t("productReport.title")}
+                        </DropdownMenu.Item>
+                    )}
 
                     <DropdownMenu.Separator className="h-px bg-[var(--card-border)] my-1" />
 

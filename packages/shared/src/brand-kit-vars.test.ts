@@ -11,6 +11,7 @@ import {
   BRAND_KIT_FONT_WEIGHTS,
   buildBrandKitFontsUrl,
   buildBrandKitVars,
+  hexContrast,
   fontStack,
 } from "./brand-kit-vars";
 
@@ -30,6 +31,7 @@ describe("buildBrandKitVars — default snapshot", () => {
         "--bk-border-thickness": "3px",
         "--bk-border-thickness-bold": "4px",
         "--bk-danger": "#ef4444",
+        "--bk-danger-text": "#be3a3a",
         "--bk-decor-a": "#f2e4b0",
         "--bk-decor-b": "#d2f2b0",
         "--bk-decor-c": "#b8b0f2",
@@ -45,10 +47,11 @@ describe("buildBrandKitVars — default snapshot", () => {
         "--bk-font-display": "var(--font-bricolage, 'Bricolage Grotesque'), var(--font-bricolage, 'Bricolage Grotesque'), var(--font-noto-arabic, 'Noto Sans Arabic'), sans-serif",
         "--bk-font-display-ar": "var(--font-bricolage, 'Bricolage Grotesque'), var(--font-bricolage, 'Bricolage Grotesque'), var(--font-noto-arabic, 'Noto Sans Arabic'), sans-serif",
         "--bk-ink": "#1a1a1a",
-        "--bk-ink-faint": "rgb(26 26 26 / 0.47)",
+        "--bk-ink-faint": "rgb(26 26 26 / 0.61)",
         "--bk-ink-on-accent": "#1a1a1a",
         "--bk-ink-on-decor": "#1a1a1a",
         "--bk-ink-on-primary": "#1a1a1a",
+        "--bk-ink-on-success": "#1a1a1a",
         "--bk-ink-soft": "rgb(26 26 26 / 0.7)",
         "--bk-motion": "auto",
         "--bk-on-accent": "#1a1a1a",
@@ -70,6 +73,7 @@ describe("buildBrandKitVars — default snapshot", () => {
         "--bk-shadow-button": "2px 2px 0px 0px var(--bk-ink)",
         "--bk-shadow-card": "4px 4px 0px 0px var(--bk-ink)",
         "--bk-success": "#7cf0bd",
+        "--bk-success-text": "#467a63",
         "--bk-surface": "#fff7ed",
         "--bk-surface-alt": "#ffffff",
         "--bk-wedge-multiplier": "1",
@@ -155,8 +159,8 @@ describe("buildBrandKitVars — color derivations", () => {
     k.colors.ink = "#000000";
     const v = buildBrandKitVars(k) as Record<string, string>;
     expect(v["--bk-ink-soft"]).toBe("rgb(0 0 0 / 0.7)");
-    // 0.38 black on white is 2.9:1, under the 3:1 non-text floor.
-    expect(v["--bk-ink-faint"]).toBe("rgb(0 0 0 / 0.42)");
+    // 0.38 black on white is 2.9:1; faint ink carries words, so it goes to 4.5:1.
+    expect(v["--bk-ink-faint"]).toBe("rgb(0 0 0 / 0.54)");
     expect(v["--bk-divider"]).toBe("rgb(0 0 0 / 0.1)");
   });
 });
@@ -450,8 +454,8 @@ describe("text on coloured blocks, and the main colour as text", () => {
     buildBrandKitVars({ ...EMPTY_BRAND_KIT, colors: { ...EMPTY_BRAND_KIT.colors, ...colors } });
 
   it("keeps a light kit's own ink on its tints, so existing shops look the same", () => {
-    const vars = withColors({ primary: "#f7db17", accent: "#fbb82e", surface: "#fdf8ef", surface_alt: "#f8efdf", ink: "#483b36" });
-    for (const name of ["--bk-ink-on-decor", "--bk-ink-on-accent", "--bk-ink-on-primary"]) {
+    const vars = withColors({ primary: "#f7db17", accent: "#fbb82e", surface: "#fdf8ef", surface_alt: "#f8efdf", ink: "#483b36", success: "#3ecf8e" });
+    for (const name of ["--bk-ink-on-decor", "--bk-ink-on-accent", "--bk-ink-on-primary", "--bk-ink-on-success"]) {
       expect(vars[name], name).toBe(vars["--bk-ink"]);
     }
   });
@@ -463,10 +467,31 @@ describe("text on coloured blocks, and the main colour as text", () => {
     expect(vars["--bk-ink-on-decor"]).toBe(vars["--bk-on-decor"]);
   });
 
+  it("puts the light text on a deep green, and dark text on a mint, so a WhatsApp button reads", () => {
+    const deep = withColors({ surface: "#dcd8d0", ink: "#26211c", success: "#2f6b4f" });
+    expect(deep["--bk-ink-on-success"]).toBe("#dcd8d0");
+    const mint = withColors({ surface: "#004cc7", ink: "#ffffff", success: "#8ff0b4" });
+    expect(mint["--bk-ink-on-success"]).toBe("#004cc7");
+  });
+
   it("reads a yellow main colour as ink in a total, and leaves a readable one alone", () => {
     const yellow = withColors({ primary: "#f7db17", surface: "#fdf8ef", surface_alt: "#f8efdf", ink: "#483b36" });
     expect(yellow["--bk-primary-text"]).toBe(yellow["--bk-ink"]);
     const green = withColors({ primary: "#1f4d3a", surface: "#fbfaf7", surface_alt: "#e9e7e1", ink: "#15171a" });
     expect(green["--bk-primary-text"]).toBe("#1f4d3a");
+  });
+
+  it("keeps a status colour that reads, and darkens one that does not without losing its hue", () => {
+    const mint = withColors({ success: "#3ecf8e", danger: "#e2574c", surface: "#fdf8ef", surface_alt: "#f8efdf", ink: "#483b36" });
+    for (const name of ["--bk-success-text", "--bk-danger-text"] as const) {
+      for (const ground of ["#fdf8ef", "#f8efdf"]) {
+        expect(hexContrast(String(mint[name]), ground)).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+    expect(mint["--bk-success-text"]).not.toBe(mint["--bk-ink"]);
+    expect(mint["--bk-success"]).toBe("#3ecf8e");
+    const deep = withColors({ success: "#1f5d3a", danger: "#8f1d14", surface: "#ffffff", surface_alt: "#fafafa", ink: "#111111" });
+    expect(deep["--bk-success-text"]).toBe("#1f5d3a");
+    expect(deep["--bk-danger-text"]).toBe("#8f1d14");
   });
 });

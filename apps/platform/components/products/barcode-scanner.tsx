@@ -274,7 +274,7 @@ export function BarcodeScanner({ isOpen, onClose, onScan }: BarcodeScannerProps)
                                             transition={{ delay: 0.1 }}
                                             className="text-sm font-semibold text-white"
                                         >
-                                            Barcode scanned!
+                                            <bdi>{t("scanner.detected")}</bdi>
                                         </motion.p>
                                     </motion.div>
                                 )}

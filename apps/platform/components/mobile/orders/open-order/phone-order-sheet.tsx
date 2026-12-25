@@ -62,7 +62,7 @@ interface PhoneOrderSheetProps {
  * at the bottom, under the thumb, the one thing it waits for in gold.
  */
 export function PhoneOrderSheet({ m, run }: PhoneOrderSheetProps) {
-    const { order, setOrder, onClose, t, isEditing, isSaving, handleEdit, primeEdit, formData, handleStatusChange, isUpdatingStatus, closeDialog, setCloseDialog, closeOrder } = m;
+    const { order, setOrder, onClose, closeByButton, t, isEditing, isSaving, handleEdit, primeEdit, formData, handleStatusChange, isUpdatingStatus, closeDialog, setCloseDialog, closeOrder } = m;
     const { language } = useLanguage();
     const dir = useTextDir();
     const [sheet, setSheet] = useState<"status" | "more" | "history" | null>(null);
@@ -120,7 +120,7 @@ export function PhoneOrderSheet({ m, run }: PhoneOrderSheetProps) {
                             <button type="button" onClick={() => setSheet("more")} aria-label={t("phone.order.options")} data-testid="phone-order-more" className={HEADER_BUTTON}><MoreHorizontal /></button>
                         </>
                     )}
-                    <button type="button" onClick={onClose} aria-label={t("orders.tip.close")} className={HEADER_BUTTON}><X /></button>
+                    <button type="button" onClick={closeByButton} aria-label={t("orders.tip.close")} className={HEADER_BUTTON}><X /></button>
                 </div>
                 <DialogDescription className="sr-only">{t("orders.ui.detailsFor", { id: order.order_id })}</DialogDescription>
             </BottomSheetGrip>

@@ -72,6 +72,21 @@ export interface SectionRenderContext {
    * the payload of the page that lists them.
    */
   articles?: ArticleSummary[];
+  /** What the finding sections show, resolved per visitor by the app:
+   *  the products now in the shop's ads, the ones this phone opened lately,
+   *  and the answered questions of the product on the page. */
+  finding?: {
+    ads?: Product[];
+    seen?: Product[];
+    questions?: ProductQuestion[];
+  };
+}
+
+/** A question the shop answered and chose to show. */
+export interface ProductQuestion {
+  id: string;
+  question: string;
+  answer: string;
 }
 
 /**
@@ -126,6 +141,12 @@ export interface SectionDefinition<Props> {
    *  transform — both create a containing block that re-anchors `fixed`
    *  descendants to the section box (the bar then renders off-screen). */
   overlay?: boolean;
+  /** The section is part of the page and also pins something to the screen:
+   *  a product page's buy bar that rises once its button scrolls away. It
+   *  keeps clear of the lazy boundary and the scroll-reveal like an
+   *  `overlay`; unlike one it has its place on the page, so whatever reads
+   *  the page's blocks still counts it. */
+  pinnedPart?: boolean;
   /**
    * The section anchors itself to the top of the viewport (a sticky site
    * header). RenderSection must lift the sticky onto the SECTION WRAPPER

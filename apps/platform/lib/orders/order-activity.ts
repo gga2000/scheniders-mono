@@ -1,7 +1,9 @@
 import { z } from "zod";
 import { SHOPPER_REQUEST_KINDS, type ShopperRequestKind } from "@scheniders/shared/order-page";
+import type { IntakeCondition } from "@/lib/after-sale/intake";
 import type { OrderStatusKey } from "@/lib/order-status-labels";
 import { addDaysToDayKey, baghdadDayKey } from "@/lib/order-window";
+import { orderItemLabel } from "@/lib/orders/item-label";
 
 /**
  * The order history (السجل) feed: what get_order_activity returns, and the
@@ -35,6 +37,8 @@ const rawEventSchema = z.discriminatedUnion("type", [
     z.object({ ...base, type: z.literal("self_confirmed") }),
     z.object({ ...base, type: z.literal("shopper_request"), data: z.object({ request: z.enum(SHOPPER_REQUEST_KINDS) }) }),
     z.object({ ...base, type: z.literal("shopper_request_answered"), data: z.object({ request: z.enum(SHOPPER_REQUEST_KINDS), done: z.boolean() }) }),
+    z.object({ ...base, type: z.literal("repeat_stopped") }),
+    z.object({ ...base, type: z.enum(["piece_received", "piece_undone"]), data: z.object({ name: z.string(), variant: text, qty: z.number(), condition: z.enum(["sealed", "opened_usable", "damaged", "missing"]), note: text }) }),
     z.object({ ...base, type: z.literal("refund_status"), data: z.object({ old: text, new: text, amount: num }) }),
     z.object({
         ...base, type: z.literal("whatsapp"),
@@ -89,6 +93,10 @@ export type ActivityEvent =
     | { kind: "self_confirmed"; id: string; at: string; actor: string | null; actorKind: ActorKind }
     /** `done` is the shop's answer, null while this row is the ask itself. */
     | { kind: "shopper_request"; id: string; at: string; actor: string | null; actorKind: ActorKind; request: ShopperRequestKind; done: boolean | null }
+    /** The store answered the same order, sent again, with this one instead of making a second. */
+    | { kind: "repeat_stopped"; id: string; at: string; actor: string | null; actorKind: ActorKind }
+    /** `undone` when the row is the undo of an earlier answer, which `condition` then names. */
+    | { kind: "piece"; id: string; at: string; actor: string | null; actorKind: ActorKind; undone: boolean; item: string; qty: number; condition: IntakeCondition; note: string | null }
     | { kind: "refund"; id: string; at: string; actor: string | null; actorKind: ActorKind; from: string | null; to: string | null; amount: number | null }
     | { kind: "whatsapp"; id: string; at: string; actor: string | null; actorKind: ActorKind; template: string | null; state: "sent" | "delivered" | "read" | "failed"; deliveredAt: string | null; readAt: string | null; reason: string | null }
     | { kind: "whatsapp_reply"; id: string; at: string; actor: string | null; actorKind: ActorKind; button: string | null }
@@ -243,6 +251,16 @@ export function buildActivityFeed(raw: RawActivityEvent[]): ActivityEvent[] {
             case "shopper_request_answered":
                 out.push({ kind: "shopper_request", ...who, request: e.data.request, done: e.data.done });
                 break;
+            case "repeat_stopped":
+                out.push({ kind: "repeat_stopped", ...who });
+                break;
+            case "piece_received":
+            case "piece_undone":
+                out.push({
+                    kind: "piece", ...who, undone: e.type === "piece_undone", qty: e.data.qty, condition: e.data.condition, note: e.data.note,
+                    item: orderItemLabel({ name: e.data.name, variant_name: e.data.variant }),
+                });
+                break;
             case "refund_status":
                 out.push({ kind: "refund", ...who, from: e.data.old, to: e.data.new, amount: e.data.amount });
                 break;
@@ -275,6 +293,7 @@ export function eventFilter(e: ActivityEvent): Exclude<ActivityFilter, "all"> {
             return "whatsapp";
         case "label_printed":
         case "courier":
+        case "piece":
             return "delivery";
         default:
             return "status";

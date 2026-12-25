@@ -13,7 +13,7 @@ import { isProductCapError, productCapKey } from "@/hooks/use-product-cap";
 import { useUpgradeStore } from "@/store/use-upgrade-store";
 
 // Query keys
-export type BulkPriceChange = { id: string; oldPrice: number; clearCompareAt: boolean; clearWebsitePrice: boolean };
+export type BulkPriceChange = Parameters<typeof productRepository.bulkChangePrice>[0][number];
 
 export const productKeys = {
     all: ["products"] as const,
@@ -37,6 +37,9 @@ export async function refreshProductRows(
     ids: string[],
 ): Promise<void> {
     if (!tenantId) return;
+    // The Stock tab's numbers (what sells, what sleeps, where pieces went) come from the same stock; nothing waits for them.
+    void queryClient.invalidateQueries({ queryKey: ["stock-pulse", tenantId] });
+    void queryClient.invalidateQueries({ queryKey: ["stock-exits", tenantId] });
     const key = productKeys.list(tenantId);
     const unique = [...new Set(ids)];
     if (!queryClient.getQueryData(key) || unique.length === 0 || unique.length > ROW_REFRESH_LIMIT) {
@@ -69,6 +72,20 @@ export async function refreshProductRows(
 
 /** More rows than this and one full read is cheaper than many single ones. */
 const ROW_REFRESH_LIMIT = 10;
+
+/** What the app reads from prices and costs over time: the rises left to decide on, and the products' reports. */
+export const priceStoryKeys = {
+    rises: (tenantId: string | null) => ["cost-rises", tenantId] as const,
+    reports: (tenantId: string | null) => ["product-report", tenantId] as const,
+};
+
+/** After a price or a cost was saved: the products' rows, and everything read from those numbers. */
+export const refreshAfterPriceChange = (queryClient: QueryClient, tenantId: string | null, ids: string[]) =>
+    Promise.all([
+        refreshProductRows(queryClient, tenantId, ids),
+        queryClient.invalidateQueries({ queryKey: priceStoryKeys.rises(tenantId) }),
+        queryClient.invalidateQueries({ queryKey: priceStoryKeys.reports(tenantId) }),
+    ]);
 
 // Hook
 export function useProductsQuery() {
@@ -191,7 +208,10 @@ export function useUpdateProductMutation() {
             }
         },
         // refresh: false when the caller (the editor's save) re-reads the row once itself.
-        onSettled: (_data, _err, { id, refresh }) => (refresh === false ? undefined : refreshProductRows(queryClient, tenantId, [id])),
+        onSettled: async (_data, _err, { id, data, refresh }) => {
+            if (refresh === false) return;
+            await ("price" in data || "cost" in data ? refreshAfterPriceChange : refreshProductRows)(queryClient, tenantId, [id]);
+        },
     });
 }
 
@@ -290,17 +310,28 @@ export function useBulkUpdatePricesMutation() {
             await productRepository.bulkChangePrice(changes, price);
             return { ids: changes.map((c) => c.id), price };
         },
-        onSettled: (_data, _err, { changes }) => refreshProductRows(queryClient, tenantId, changes.map((c) => c.id))
+        onSettled: (_data, _err, { changes }) => refreshAfterPriceChange(queryClient, tenantId, changes.map((c) => c.id)),
     });
 }
 
+/** One product's price, from the quick box in the lists. */
+export function useChangePriceMutation() {
+    const queryClient = useQueryClient();
+    const { tenantId } = useAuth();
+    return useMutation({
+        mutationFn: (change: Parameters<typeof productRepository.changePrice>[0]) => productRepository.changePrice(change),
+        onSettled: (_data, _err, { id }) => refreshAfterPriceChange(queryClient, tenantId, [id]),
+    });
+}
+
+/** Undo of a price change: every product gets back the prices it had. */
 export function useRestorePricesMutation() {
     const queryClient = useQueryClient();
     const { tenantId } = useAuth();
     return useMutation({
         mutationFn: (previous: Parameters<typeof productRepository.restorePrices>[0]) =>
             productRepository.restorePrices(previous),
-        onSettled: (_data, _err, previous) => refreshProductRows(queryClient, tenantId, previous.map((p) => p.id)),
+        onSettled: (_data, _err, previous) => refreshAfterPriceChange(queryClient, tenantId, previous.map((p) => p.id)),
     });
 }
 

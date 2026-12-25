@@ -130,18 +130,54 @@ SET test.tenant = '00000000-0000-0000-0000-0000000000a1';
 SELECT public.win_back_save_message('');
 SELECT pg_temp.ok('empty goes back to Fermi''s', public.win_back_today() ->> 'message' IS NULL);
 
+-- «وقف» days later: find them, stop them, take it back.
+CREATE FUNCTION pg_temp.contacts(p_search text, p_list text) RETURNS text[] LANGUAGE sql AS $$
+    SELECT coalesce(array_agg(p ->> 'phone' ORDER BY n), '{}')
+      FROM jsonb_array_elements(public.win_back_contacts(p_search) -> p_list) WITH ORDINALITY AS e(p, n);
+$$;
+TRUNCATE public.win_back_messages;
+UPDATE public.mv_customer_metrics SET latest_name = 'أحمد كريم' WHERE customer_phone = '7700000001';
+INSERT INTO public.win_back_messages (tenant_id, customer_phone, action, created_at) VALUES
+    ('00000000-0000-0000-0000-0000000000a1', '7700000001', 'opened', now() - interval '40 days'),
+    ('00000000-0000-0000-0000-0000000000a1', '7700000001', 'opened', now() - interval '5 days'),
+    ('00000000-0000-0000-0000-0000000000a1', '7700000002', 'opened', now() - interval '2 days'),
+    ('00000000-0000-0000-0000-0000000000a1', '7700000003', 'skipped', now() - interval '1 day'),
+    ('00000000-0000-0000-0000-0000000000a2', '7720000001', 'opened', now() - interval '1 day');
+SELECT pg_temp.ok('everyone messaged, once each, latest first; not the skipped, not another shop''s',
+    pg_temp.contacts('', 'messaged') = ARRAY['7700000002', '7700000001'] AND pg_temp.contacts(NULL, 'messaged') = ARRAY['7700000002', '7700000001']);
+SELECT pg_temp.ok('found by: ' || q, pg_temp.contacts(q, 'messaged') = ARRAY['7700000001'])
+  FROM unnest(ARRAY['احمد', ' أحمد ', '07700000001', '+964 770 000 0001', '٠٧٧٠٠٠٠٠٠٠١', '0001']) q;
+SELECT pg_temp.ok('nobody by that name', pg_temp.contacts('سعاد', 'messaged') = '{}');
+SELECT pg_temp.ok('a sign alone matches nothing by number', pg_temp.contacts('+', 'messaged') = '{}');
+SELECT pg_temp.ok('stopped days after the message', public.win_back_mark('7700000001', 'stop') ->> 'state' = 'saved');
+SELECT pg_temp.ok('moves to the stopped', pg_temp.contacts('', 'messaged') = ARRAY['7700000002'] AND pg_temp.contacts('', 'stopped') = ARRAY['7700000001']);
+SELECT pg_temp.ok('the total does not follow the search',
+    pg_temp.contacts('سعاد', 'stopped') = '{}' AND (public.win_back_contacts('سعاد') ->> 'stopped_total')::int = 1);
+SELECT pg_temp.ok('a group message leaves them out, however the number is written',
+    public.win_back_stopped(ARRAY['07700000001', '7700000002', '+9647700000001']) = ARRAY['07700000001', '+9647700000001']);
+SELECT pg_temp.ok('no numbers, no answer', public.win_back_stopped('{}') = '{}' AND public.win_back_stopped(NULL) = '{}');
+SET test.tenant = '00000000-0000-0000-0000-0000000000a2';
+SELECT pg_temp.ok('another shop neither sees the stop nor lifts it',
+    public.win_back_stopped(ARRAY['7700000001']) = '{}' AND NOT public.win_back_allow_again('7700000001') AND pg_temp.contacts('', 'stopped') = '{}');
+SET test.tenant = '00000000-0000-0000-0000-0000000000a1';
+UPDATE public.win_back_messages SET created_at = now() - interval '3 days' WHERE action = 'stop';
+SELECT pg_temp.ok('lifted on a later day', public.win_back_allow_again('07700000001') AND NOT public.win_back_allow_again('07700000001'));
+SELECT pg_temp.ok('and the 30 days still count', NOT '7700000001' = ANY (pg_temp.phones()) AND public.win_back_mark('7700000001', 'opened') ->> 'state' = 'already');
+
 -- Who may: the permission and the plan, on every call.
 SET test.can = 'customers.view';
 SELECT pg_temp.ok('no permission: ' || call, pg_temp.refused('SELECT public.' || call, 'not allowed'))
-  FROM unnest(ARRAY['win_back_today()', $$win_back_mark('7700000001', 'opened')$$, $$win_back_undo('7700000001')$$, $$win_back_save_message('x')$$]) call;
+  FROM unnest(ARRAY['win_back_today()', $$win_back_mark('7700000001', 'opened')$$, $$win_back_undo('7700000001')$$, $$win_back_save_message('x')$$, $$win_back_contacts('')$$, $$win_back_allow_again('7700000001')$$]) call;
 SET test.can = 'customers.edit';
 SET test.plan = '';
 SELECT pg_temp.ok('no plan: ' || call, pg_temp.refused('SELECT public.' || call, 'plan_locked_%'))
-  FROM unnest(ARRAY['win_back_today()', $$win_back_mark('7700000001', 'opened')$$, $$win_back_undo('7700000001')$$, $$win_back_save_message('x')$$]) call;
+  FROM unnest(ARRAY['win_back_today()', $$win_back_mark('7700000001', 'opened')$$, $$win_back_undo('7700000001')$$, $$win_back_save_message('x')$$, $$win_back_contacts('')$$, $$win_back_allow_again('7700000001')$$]) call;
 
 SELECT pg_temp.ok('the tables are read only through the functions',
     NOT has_table_privilege('authenticated', 'public.win_back_messages', 'SELECT') AND NOT has_table_privilege('anon', 'public.win_back_messages', 'INSERT')
     AND NOT has_table_privilege('authenticated', 'public.win_back_wording', 'UPDATE')
+    AND NOT has_function_privilege('anon', 'public.win_back_contacts(text)', 'EXECUTE') AND NOT has_function_privilege('anon', 'public.win_back_allow_again(text)', 'EXECUTE')
+    AND NOT has_function_privilege('anon', 'public.win_back_stopped(text[])', 'EXECUTE')
     AND NOT has_function_privilege('anon', 'public.win_back_today()', 'EXECUTE') AND NOT has_function_privilege('anon', 'public.win_back_mark(text,text)', 'EXECUTE'));
 
 -- With the app's own rights, not the owner's.
@@ -154,6 +190,10 @@ BEGIN
     IF public.win_back_today() ->> 'opened' <> '1' THEN RAISE EXCEPTION 'FAILED: a member cannot read the day'; END IF;
     IF NOT public.win_back_undo('7700000005') THEN RAISE EXCEPTION 'FAILED: a member cannot take a mark back'; END IF;
     PERFORM public.win_back_save_message('hello');
+    PERFORM public.win_back_mark('7700000005', 'stop');
+    IF public.win_back_stopped(ARRAY['7700000005']) <> ARRAY['7700000005'] THEN RAISE EXCEPTION 'FAILED: a member cannot read a stop'; END IF;
+    IF public.win_back_contacts('') ->> 'stopped_total' <> '1' THEN RAISE EXCEPTION 'FAILED: a member cannot read the stopped'; END IF;
+    IF NOT public.win_back_allow_again('7700000005') THEN RAISE EXCEPTION 'FAILED: a member cannot lift a stop'; END IF;
     BEGIN
         PERFORM public.win_back_allowed('00000000-0000-0000-0000-0000000000a1');
         RAISE EXCEPTION 'FAILED: the inner check is open to members';

@@ -1,7 +1,7 @@
 "use client";
 
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
-import { BarChart3, Check, ChevronDown, Columns3, FolderTree, Grid3X3, List } from "lucide-react";
+import { BarChart3, Check, ChevronDown, Columns3, FolderTree, Grid3X3, List, Table2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/hooks/use-language";
 import { useProductStore, type ViewMode } from "@/store/use-product-store";
@@ -15,6 +15,7 @@ const PRIMARY = [
 ] as const;
 
 const MORE = [
+    { mode: "sheet", icon: Table2, label: "products.views.sheet" },
     { mode: "category", icon: FolderTree, label: "products.views.category" },
     { mode: "kanban", icon: Columns3, label: "products.views.kanban" },
     { mode: "heatmap", icon: BarChart3, label: "products.views.heatmap" },
@@ -26,17 +27,19 @@ const itemClasses =
 interface ViewModeSwitcherProps {
     /** The margin heatmap shows cost, so only products.manage gets it. */
     canSeeHeatmap: boolean;
+    /** The sheet is for typing in, so people who only look don't get it. */
+    canEdit: boolean;
 }
 
 /**
  * Grid and list stay one click away; the rarer views sit in one labelled
  * menu, which names the active one when it is in use.
  */
-export function ViewModeSwitcher({ canSeeHeatmap }: ViewModeSwitcherProps) {
+export function ViewModeSwitcher({ canSeeHeatmap, canEdit }: ViewModeSwitcherProps) {
     const { t } = useLanguage();
     const viewMode = useProductStore((s) => s.viewMode);
     const setViewMode = useProductStore((s) => s.setViewMode);
-    const more = MORE.filter((v) => v.mode !== "heatmap" || canSeeHeatmap);
+    const more = MORE.filter((v) => (v.mode !== "heatmap" || canSeeHeatmap) && (v.mode !== "sheet" || canEdit));
     // The margin heatmap is Business's advanced analytics; on a lower plan it carries the lock.
     const analyticsPro = usePlanFeature("analytics.pro");
     const showUpgrade = useUpgradeStore((s) => s.show);
@@ -86,7 +89,7 @@ export function ViewModeSwitcher({ canSeeHeatmap }: ViewModeSwitcherProps) {
                     >
                         <DropdownMenu.RadioGroup value={viewMode} onValueChange={(v) => choose(v as ViewMode)}>
                             {more.map(({ mode, icon: Icon, label }) => (
-                                <DropdownMenu.RadioItem key={mode} value={mode} className={itemClasses}>
+                                <DropdownMenu.RadioItem key={mode} value={mode} className={cn(itemClasses, mode === "sheet" && "max-lg:hidden")}>
                                     <Icon className="w-4 h-4 text-muted" />
                                     <span className="flex-1">{t(label)}</span>
                                     {mode === "heatmap" && <PlanTabLock feature="analytics.pro" />}

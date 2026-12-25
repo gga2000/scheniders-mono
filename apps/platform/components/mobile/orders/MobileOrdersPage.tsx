@@ -16,8 +16,10 @@ import { useOpenOrder } from "@/hooks/use-open-order";
 import { useOrderRun } from "@/hooks/use-order-run";
 import { useOrdersDrill } from "@/hooks/use-orders-drill";
 import { useOrdersNarrowing } from "@/hooks/use-orders-narrowing";
+import { usePermission } from "@/hooks/use-permission";
 import { usePhoneMarkFacts } from "@/hooks/use-phone-mark-facts";
 import { isRunStatus } from "@/lib/orders/order-run";
+import { PERMISSIONS } from "@/lib/permissions";
 import type { Order } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
 import { useOrderStore } from "@/store/use-order-store";
@@ -35,6 +37,7 @@ import { usePhoneStatusChanges } from "./use-phone-status-changes";
 
 export function MobileOrdersPage() {
     const dir = useTextDir();
+    const { can } = usePermission();
     const {
         orders,
         filteredOrders,
@@ -169,11 +172,11 @@ export function MobileOrdersPage() {
                         onClose={() => (openRun ? run.leave(openOrder.id) : closeOrderDetails())}
                         onUpdate={updateOrder}
                         onStatusUpdate={statusChanges.change}
-                        onDelete={async (id) => {
+                        onDelete={can(PERMISSIONS.DELETE_ORDERS) ? async (id) => {
                             const result = await deleteOrder(id);
                             if (result.success) run.drop(id);
                             return result;
-                        }}
+                        } : undefined}
                         checkOrderIdExists={checkOrderIdExists}
                         messageTemplates={messageTemplates}
                         onOpenTemplatePanel={openTemplatePanel}

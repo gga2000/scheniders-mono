@@ -16,7 +16,7 @@ import {
 import { optionalPart } from "@/lib/catalog-lookup";
 import { getTemplate } from "@/templates/registry";
 import type { TemplateName } from "@/lib/types";
-import { buildRuntimeContext, pickV2Page, resolveV2PageMetadata } from "@/lib/storefront-runtime";
+import { buildRuntimeContext, pageSeo, pickV2Page } from "@/lib/storefront-runtime";
 import { V2Page } from "@/components/v2-page";
 import { V2ProductPage } from "@/components/v2-product-page";
 import type { Tenant } from "@/lib/types";
@@ -28,12 +28,13 @@ import {
 } from "@/lib/page-structured-data";
 import {
   getStorefrontBase,
-  ogLocaleFor,
   organizationJsonLd,
   websiteJsonLd,
   storeDisplayName,
-  storeOgImage,
+  storeSocialProfiles,
 } from "@/lib/seo";
+import { shareCard, storeDescription, storeTitle } from "@/lib/share-card";
+import { storeCardPicture } from "@/lib/made-share-picture";
 
 /** Products the home page loads; sections show a slice of the store. */
 const HOME_PRODUCT_LIMIT = 24;
@@ -60,22 +61,23 @@ export async function generateMetadata({
     ? await getTenantByCustomDomain(tenantParam.replace("__domain__", ""))
     : await getTenantBySlug(tenantParam);
   const v2 = tenant?.store_config_v2 ?? null;
-  const base = resolveV2PageMetadata(v2, "home", v2?.default_locale ?? "ar");
+  const own = pageSeo(v2, "home", v2?.default_locale ?? "ar");
   const { baseUrl } = await getStorefrontBase(tenantParam);
-  const ogImage = tenant ? storeOgImage(tenant) : undefined;
-  // A page-level openGraph replaces (not merges) the layout's, so re-apply the
-  // og defaults (type/locale/siteName) here, keeping the page's title/image.
   return {
-    ...base,
+    // Absent fields inherit the layout's title and description.
+    ...(own.title ? { title: own.title } : {}),
+    ...(own.description ? { description: own.description } : {}),
+    ...(own.noindex ? { robots: { index: false, follow: false } } : {}),
     ...(baseUrl ? { alternates: { canonical: baseUrl } } : {}),
-    openGraph: {
-      type: "website",
-      locale: ogLocaleFor(v2?.default_locale),
-      ...(tenant ? { siteName: storeDisplayName(tenant) } : {}),
-      ...(ogImage ? { images: [{ url: ogImage }] } : {}),
-      ...(base.openGraph ?? {}),
-      ...(baseUrl ? { url: baseUrl } : {}),
-    },
+    ...(tenant
+      ? shareCard({
+          tenant,
+          title: own.title ?? storeTitle(tenant),
+          description: own.description ?? storeDescription(tenant),
+          url: baseUrl || undefined,
+          picture: await storeCardPicture(tenant, baseUrl, own.picture),
+        })
+      : {}),
   };
 }
 
@@ -185,8 +187,12 @@ export default async function StorefrontHome({
     });
     const { baseUrl, origin } = await getStorefrontBase(tenantParam);
     const orgUrl = baseUrl || origin || "/";
+    // The brand kit first: it is what the header shows (the layout's order).
     const logo =
-      tenant.store_config?.logo_url ?? tenant.branding?.logo_url ?? null;
+      v2.brand_kit?.identity?.logo_url ||
+      tenant.store_config?.logo_url ||
+      tenant.branding?.logo_url ||
+      null;
     const renderCtx = {
       tenant,
       products,
@@ -206,6 +212,7 @@ export default async function StorefrontHome({
         url: orgUrl,
         logo,
         phone: tenant.contact_phone ?? null,
+        profiles: storeSocialProfiles(v2),
       }),
       websiteJsonLd({ name: storeDisplayName(tenant), url: orgUrl }),
       // Examples are not the store's products: never in its structured data.

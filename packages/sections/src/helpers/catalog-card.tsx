@@ -18,6 +18,7 @@
 
 import Image from "next/image";
 import { isBookableService, type LocaleCode } from "@scheniders/shared";
+import { ClipMark } from "./clip-mark";
 import type { Product } from "../types";
 import { bookingString } from "./booking-strings";
 import { boxBuilderPath, isBoxProduct } from "./box";
@@ -102,6 +103,7 @@ export function CatalogCard({
               className={cn("object-contain p-3", soldOut && "opacity-50 grayscale")}
             />
           ) : null}
+          {!soldOut && <ClipMark product={product} corner={rtl ? "top-left" : "top-right"} />}
           {(soldOut || low) && (
             <span
               data-stock-tag={soldOut ? "sold_out" : "low"}
@@ -112,7 +114,7 @@ export function CatalogCard({
               style={
                 soldOut
                   ? { backgroundColor: "var(--bk-ink, #0e1420)", color: "var(--bk-surface-alt, #ffffff)" }
-                  : { backgroundColor: "var(--bk-surface-alt, #ffffff)", color: "var(--bk-danger, #b54708)" }
+                  : { backgroundColor: "var(--bk-surface-alt, #ffffff)", color: "var(--bk-danger-text, #b54708)" }
               }
             >
               {soldOut ? souqString("sold_out", locale) : souqString("left", locale, { count: left })}

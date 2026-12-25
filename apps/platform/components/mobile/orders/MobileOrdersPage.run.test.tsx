@@ -22,7 +22,7 @@ vi.mock("@/hooks/use-language", () => ({
     useLanguage: () => ({ t: (key: string, params?: Record<string, unknown>) => (params ? `${key} ${Object.values(params).join("/")}` : key), language: "ar" }),
     useTextDir: () => "rtl",
 }));
-vi.mock("@/components/auth/auth-provider", () => ({ useAuth: () => ({ tenantId: "t1", session: {}, clientReady: true }) }));
+vi.mock("@/components/auth/auth-provider", () => ({ useAuth: () => ({ tenantId: "t1", session: {}, clientReady: true, role: "admin", permissions: [] }) }));
 vi.mock("@/hooks/orders-list-coverage", () => ({ useOrdersListSettledOnce: () => true }));
 vi.mock("@/hooks/use-auto-no-response", () => ({ resolveStaleContacted: (rows: unknown[]) => rows }));
 vi.mock("@/lib/repositories/order-repository", () => ({

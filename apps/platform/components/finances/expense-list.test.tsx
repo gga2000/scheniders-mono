@@ -65,4 +65,20 @@ describe("ExpenseList", () => {
         // One actions button, for the hand-typed row only.
         expect(document.querySelectorAll("button.p-2")).toHaveLength(1);
     });
+
+    it("says a creator's payment came from the creators page, not from the ad account", () => {
+        render(
+            <ExpenseList
+                expenses={[
+                    expense({ id: "ads", category: "marketing", source: "meta_ads" }),
+                    expense({ id: "sara", category: "marketing", description: "سارة", source: "offer_partner" }),
+                ]}
+                onEdit={() => {}}
+                onDelete={() => {}}
+            />,
+        );
+        expect(screen.getAllByTitle(/حساب الإعلانات/)).toHaveLength(1);
+        expect(screen.getAllByTitle(/صنّاع المحتوى/)).toHaveLength(1);
+        expect(document.querySelectorAll("button.p-2")).toHaveLength(0);
+    });
 });

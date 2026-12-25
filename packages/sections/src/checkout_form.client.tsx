@@ -56,6 +56,7 @@ import {
   type OrderKey,
 } from "./helpers/order-submission";
 import { NOTES_MAX_LENGTH } from "./helpers/order-notes";
+import { EARLY_FORM } from "./helpers/early-form";
 import { useEarlyFormInput } from "./helpers/use-early-form-input";
 import {
   clearCheckoutDraft,
@@ -71,6 +72,7 @@ import {
   writeCustomerMemory,
 } from "./helpers/customer-memory";
 import type { StoreConfigV2, LocaleCode } from "@scheniders/shared";
+import { RoadNotice } from "./helpers/road-notice";
 import { CenteredSectionHeader, ChunkyButton, MaterialIcon, WhatsAppButton } from "./helpers/primitives";
 import { ChapterHeading } from "./helpers/chapter-heading";
 import { DeliveryChips, useDeliveryOptions, useOpenDeliveryChoice } from "./helpers/delivery-chips.client";
@@ -293,6 +295,7 @@ export function CheckoutFormRender({
   const setCoupon = useCart((st) => st.setCoupon);
   const base = useStoreBase();
   const phoneErrorId = useId();
+  const missingIdBase = useId();
   const submitErrorId = useId();
   const [status, setStatus] = useState<"idle" | "submitting" | "ok" | "duplicate" | "error">(
     "idle",
@@ -866,9 +869,11 @@ export function CheckoutFormRender({
   // own bubble names one field at a time and speaks the phone's language,
   // which on many Iraqi phones is English.
   const isMissing = (name: string, value: string) => missing.has(name) && value.trim() === "";
+  const missingId = (name: string) => `${missingIdBase}-${name}`;
   const requiredField = (name: string, value: string) => ({
     required: true,
     "aria-invalid": isMissing(name, value) || undefined,
+    "aria-describedby": isMissing(name, value) ? missingId(name) : undefined,
     onInvalid: (e: React.InvalidEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
       const field = e.currentTarget;
       if (!field.validity.valueMissing) return;
@@ -882,6 +887,7 @@ export function CheckoutFormRender({
   const missingLine = (name: string, value: string) =>
     isMissing(name, value) ? (
       <span
+        id={missingId(name)}
         role="alert"
         data-missing-field={name}
         className={cn("mt-bk-2xs block font-label font-bold text-xs text-bk-danger", readingTextClass(locale))}
@@ -1017,6 +1023,7 @@ export function CheckoutFormRender({
           )}
           <form
             ref={formRef}
+            {...EARLY_FORM}
             suppressHydrationWarning // data-early-submit (helpers/early-form)
             onSubmit={onSubmit}
             className="space-y-bk-sm"
@@ -1086,7 +1093,7 @@ export function CheckoutFormRender({
                         if (form.phone.trim() !== "") validatePhone();
                       }}
                       aria-invalid={phoneError || isMissing("phone", form.phone) || undefined}
-                      aria-describedby={phoneError ? phoneErrorId : undefined}
+                      aria-describedby={phoneError ? phoneErrorId : isMissing("phone", form.phone) ? missingId("phone") : undefined}
                       className="min-h-[52px] w-full min-w-0 bg-transparent px-4 font-bk-body text-base text-bk-ink placeholder:text-bk-ink-faint focus-visible:outline-none"
                     />
                   </div>
@@ -1121,7 +1128,7 @@ export function CheckoutFormRender({
                       if (form.phone.trim() !== "") validatePhone();
                     }}
                     aria-invalid={phoneError || isMissing("phone", form.phone) || undefined}
-                    aria-describedby={phoneError ? phoneErrorId : undefined}
+                    aria-describedby={phoneError ? phoneErrorId : isMissing("phone", form.phone) ? missingId("phone") : undefined}
                     className={cn(inputCls, "text-left")}
                     style={{
                       ...inputStyle,
@@ -1188,6 +1195,12 @@ export function CheckoutFormRender({
                 </select>
                 {missingLine("governorate", form.governorate_code)}
               </label>
+              <RoadNotice
+                settings={commerce}
+                governorate={form.governorate_code}
+                locale={locale}
+                className="sm:order-last sm:col-span-2"
+              />
               <label className="block">
                 <span className={labelCls}>{s("area")}</span>
                 <input

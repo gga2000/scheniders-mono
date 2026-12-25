@@ -1,3 +1,5 @@
+import { greetingName } from "./greeting-name";
+
 /**
  * The message a quiet customer gets on the win-back page («رجّع زباينك»). It
  * goes from the shop's own WhatsApp to a customer, so it is Arabic in both app
@@ -41,21 +43,16 @@ export function arabicMonths(months: number): string {
     return months === 2 ? "شهرين" : `${months}\u00a0أشهر`;
 }
 
-/** Name parts that mean nothing alone: «أبو علي», «عبد الله», «ام حسين». */
-const JOINED = /^(ابو|أبو|ام|أم|عبد|بنت|ابن)$/;
-
-/** The name to greet by, or "" when what was typed is not a name. */
-export function greetingName(fullName: string | null): string {
-    const parts = (fullName ?? "").trim().split(/\s+/);
-    const name = JOINED.test(parts[0]) && parts[1] ? `${parts[0]} ${parts[1]}` : parts[0];
-    return name.length > 1 && !/\d|@/.test(name) ? name : "";
-}
-
 export interface WinBackCustomer {
     name: string | null;
     boughtAt: string;
     /** What they took last, only while the shop can sell it. */
     productName: string | null;
+}
+
+/** A text about the product cannot be sent to somebody whose product is gone. */
+export function needsGoneProduct(text: string, productName: string | null): boolean {
+    return !productName && text.includes("{المنتج}");
 }
 
 /** The whole message for one customer. `wording` is the shop's own text; without one, Fermi's. */
@@ -65,8 +62,7 @@ export function winBackMessage(
     now: Date = new Date(),
 ): string {
     const chosen = shop.wording ?? readyWinBackText(shop.businessTypes);
-    // A text about the product cannot be sent to somebody whose product is gone.
-    const text = !productName && chosen.includes("{المنتج}") ? NO_PRODUCT : chosen;
+    const text = needsGoneProduct(chosen, productName) ? NO_PRODUCT : chosen;
     const values: Record<string, string> = {
         "{الاسم}": greetingName(name),
         "{المتجر}": shop.name.trim(),

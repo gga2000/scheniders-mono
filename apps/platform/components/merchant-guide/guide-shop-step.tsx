@@ -6,14 +6,17 @@ import { ImagePlus, Loader2 } from "lucide-react";
 import { SHOP_NAME_MAX, type StoreConfigV2 } from "@scheniders/shared";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { toast } from "@/hooks/use-toast";
+import type { NameLogoId } from "@/lib/merchant-guide/name-logo";
 import { foundationDoneCount, FOUNDATION_STEPS, type FoundationStatus } from "@/lib/merchant-guide/foundation";
 import { lineText, type GuideLocale } from "@/lib/merchant-guide/script";
 import { FOUNDATION_LABELS } from "@/lib/merchant-guide/steps";
 import { ShopIdentitySaveError } from "@/lib/shop-identity";
-import { LOGO_TYPES, logoProblem, uploadTenantAsset } from "@/lib/tenant-asset-upload";
+import { LOGO_TYPES, logoProblem, shrinkLogo, uploadTenantAsset } from "@/lib/tenant-asset-upload";
 import { cn } from "@/lib/utils";
 import { GuideCoachCard } from "./guide-coach-card";
+import { GuideNameLogos } from "./guide-name-logos";
 import { GuidePill } from "./guide-pill";
+import { useFoldedCard } from "./guide-setup-store";
 import { GuideShopBar } from "./guide-shop-bar";
 import type { GuideTrackStep } from "./guide-track";
 import { guideShopKey, saveShopDetails, shopNameKeys, type ShopDetailsChange } from "./use-merchant-guide-data";
@@ -24,7 +27,8 @@ const NAME_MAX = 80;
 
 /**
  * The shop step, done on the guide card itself: the shop's name and logo,
- * a small picture of the shop's top bar with both, and «حفظ».
+ * a small picture of the shop's top bar with both, and «حفظ». Someone with
+ * no logo takes one of four drawn from the name (Ali's vote, 24 Dec).
  *
  * It used to walk the merchant to the store editor through the «المتجر»
  * tab, but on a brand-new shop that tab opens the store picker, where the
@@ -76,13 +80,15 @@ export function GuideShopStep({
     const dir = useTextDir();
     const queryClient = useQueryClient();
     const inputId = useId();
-    const [minimized, setMinimized] = useState(false);
+    // Folded into its pill: it stays folded from page to page until another card comes up.
+    const [minimized, setMinimized] = useFoldedCard("shop");
 
     const savedName = working?.brand_kit?.identity?.name?.trim() ?? "";
     const savedLogo = working?.brand_kit?.identity?.logo_url?.trim() ?? "";
     const [name, setName] = useState(savedName || businessName.trim());
     // A logo picked on this card: shown at once from the file while it uploads.
-    const [picked, setPicked] = useState<{ preview: string; url: string | null } | null>(null);
+    // `drawn`: one of the four made from the name, and the name it says.
+    const [picked, setPicked] = useState<{ preview: string; url: string | null; drawn: { id: NameLogoId; name: string } | null } | null>(null);
     const [logoError, setLogoError] = useState<string | null>(null);
     const [dragging, setDragging] = useState(false);
     const [saving, setSaving] = useState(false);
@@ -104,25 +110,41 @@ export function GuideShopStep({
         return <GuidePill left={pillLeft} label={label} done={doneCount} total={FOUNDATION_STEPS.length} onOpen={() => setMinimized(false)} />;
     }
 
-    const pick = async (file: File | undefined): Promise<void> => {
+    const pick = async (file: File | undefined, drawn: { id: NameLogoId; name: string } | null = null): Promise<void> => {
         if (!file) return;
-        const problem = logoProblem(file);
-        if (problem) {
-            setLogoError(t(problem === "type" ? "guide.shop.logoType" : "guide.shop.logoSize"));
+        if (logoProblem(file) === "type") {
+            setLogoError(t("guide.shop.logoType"));
             return;
         }
         setLogoError(null);
         if (previewRef.current) URL.revokeObjectURL(previewRef.current);
         const preview = URL.createObjectURL(file);
         previewRef.current = preview;
-        setPicked({ preview, url: null });
-        try {
-            const url = await uploadTenantAsset(tenantId, file, "brand-identity-logo");
-            // A second pick while this one uploaded wins.
-            setPicked((now) => (now?.preview === preview ? { preview, url } : now));
-        } catch {
+        setPicked({ preview, url: null, drawn });
+        const turnAway = (message: string): void => {
             setPicked((now) => (now?.preview === preview ? null : now));
-            setLogoError(t("guide.shop.logoFailed"));
+            // A second pick since then answers for itself.
+            if (previewRef.current === preview) setLogoError(t(message));
+        };
+        let logo: File;
+        try {
+            // A big picture is made smaller here, not turned away (audit, 25 Dec).
+            logo = await shrinkLogo(file);
+        } catch {
+            // The browser couldn't open it as a picture.
+            turnAway("guide.shop.logoType");
+            return;
+        }
+        if (logoProblem(logo)) {
+            turnAway("guide.shop.logoSize");
+            return;
+        }
+        try {
+            const url = await uploadTenantAsset(tenantId, logo, "brand-identity-logo");
+            // A second pick while this one uploaded wins.
+            setPicked((now) => (now?.preview === preview ? { preview, url, drawn } : now));
+        } catch {
+            turnAway("guide.shop.logoFailed");
         }
     };
 
@@ -133,7 +155,8 @@ export function GuideShopStep({
     };
 
     const trimmed = name.trim().replace(/\s+/g, " ");
-    const uploading = picked !== null && picked.url === null;
+    // A logo made from the name waits for its new name too: it is drawn again once the typing stops.
+    const uploading = picked !== null && (picked.url === null || (picked.drawn !== null && trimmed !== "" && picked.drawn.name !== trimmed));
     const logoShown = picked?.preview ?? savedLogo;
     const change: ShopDetailsChange = {
         ...(trimmed && trimmed !== savedName ? { name: trimmed } : {}),
@@ -269,6 +292,14 @@ export function GuideShopStep({
                             }}
                         />
                     </label>
+                    {savedLogo === "" && (picked === null || picked.drawn !== null) && (
+                        <GuideNameLogos
+                            name={trimmed}
+                            colors={working?.brand_kit?.colors}
+                            picked={picked?.drawn ?? null}
+                            onPick={(id, says, file) => void pick(file, { id, name: says })}
+                        />
+                    )}
                     {logoError && (
                         <p role="alert" dir={dir} className="-mt-1 text-left text-xs font-medium text-[#FF5A6E]">
                             {logoError}

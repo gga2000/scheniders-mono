@@ -70,8 +70,8 @@ export function ProductEditorPage({ product, mode, defaultIsSupply = false, read
     const { tenantId } = useAuth();
     const storefrontUrl = useStorefrontUrl(useTenant().data?.slug ?? "", tenantId);
     const storeUrl =
-        product?.slug && !product.is_supply && product.is_visible !== false && product.status === "active" && storefrontUrl
-            ? `${storefrontUrl}/products/${encodeURIComponent(product.slug)}`
+        product && !product.is_supply && product.is_visible !== false && product.status === "active" && storefrontUrl
+            ? `${storefrontUrl}/products/${encodeURIComponent(product.slug || product.id)}`
             : undefined;
 
     // The setup guide's first product: only the fields a first sale needs
@@ -193,6 +193,7 @@ export function ProductEditorPage({ product, mode, defaultIsSupply = false, read
         price: "product-price",
         compareAt: "product-price",
         cost: "product-price",
+        floor: "product-price",
         stock: "product-stock",
         alert: "product-stock",
         storeShows: "product-stock",
@@ -207,7 +208,7 @@ export function ProductEditorPage({ product, mode, defaultIsSupply = false, read
             revealRow(part, `${part}-tile`);
             return;
         }
-        const el = document.getElementById(FOCUS_OF[key] ?? (key === "photo" || key === "photos" ? "section-daily" : "section-more"));
+        const el = document.getElementById(FOCUS_OF[key] ?? (key === "photo" || key === "photos" || key === "clip" ? "section-daily" : "section-more"));
         el?.scrollIntoView({ behavior: "smooth", block: "center" });
         if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || el instanceof HTMLButtonElement) el.focus({ preventScroll: true });
     };
@@ -243,6 +244,7 @@ export function ProductEditorPage({ product, mode, defaultIsSupply = false, read
                 onRestore={archived ? () => updateField("status", "active") : undefined}
                 visible={formData.is_supply || archived ? undefined : { on: shownInStore, onChange: setShownInStore }}
                 storeUrl={storeUrl}
+                reportUrl={productId && !formData.is_supply ? `/products/${productId}/report` : undefined}
                 readOnly={readOnly}
             />
 
@@ -323,9 +325,10 @@ export function ProductEditorPage({ product, mode, defaultIsSupply = false, read
                                 profitAmount={editor.profitAmount}
                                 discountPercentage={editor.discountPercentage}
                                 showCost={editor.showCost}
+                                showFloor={editor.canSetFloor}
                                 priceError={refusedWith("price")}
                                 onWebsitePrice={guideFocus ? undefined : () => revealRow(MORE_ROW.storePrice, "product-website-price")}
-                                changed={anyChanged("price", "compare_at_price", "cost")}
+                                changed={anyChanged("price", "compare_at_price", "cost", "floor_price")}
                                 shortPrice={priceToCheck ? { asked: priceAsked, onKeep: () => setSmallPriceOk(formData.price) } : null}
                                 sellUnit={formData.product_type === "physical" && !formData.is_supply ? {
                                     lockedReason: formData.variants.length > 0

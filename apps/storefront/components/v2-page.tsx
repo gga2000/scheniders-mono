@@ -1,22 +1,30 @@
 import type { ReactNode } from "react";
 import { cookies, headers } from "next/headers";
-import { RenderPage, toSectionTenant } from "@scheniders/sections";
+import { RenderPage, toSectionTenant, withFindingSections } from "@scheniders/sections";
+import { ClipPlayerLoader } from "@scheniders/sections/helpers/clip-player-loader";
 import {
   assignAbArm,
   evaluateSegments,
   resolveVisitorLocale,
   LOCALE_COOKIE,
+  SEEN_COOKIE,
+  findingSettings,
   listArticleSummaries,
 } from "@scheniders/shared";
 import { StorefrontGlobals } from "./storefront-globals";
 import { ExperimentBeacon } from "./experiment-beacon";
 import { CartSignal } from "./cart-signal";
+import { RoadNotice } from "@scheniders/sections/helpers/road-notice";
+import { BlocksBeacon } from "./blocks-beacon";
 import { FunnelBeacon } from "./funnel-beacon";
+import { SeenRecorder } from "./seen-recorder";
 import { SpeedBeacon } from "./speed-beacon";
+import { findingFor } from "@/lib/finding";
 import { speedPageOf } from "@/lib/store-speed";
 import { SectionReveal } from "./section-reveal";
 import { PoweredByFermi } from "./powered-by-fermi";
 import { isDraftViewRequest, isQuietViewRequest } from "@/lib/draft-view";
+import { FIRST_SEEN_COOKIE, FIRST_VISIT_HEADER } from "@/lib/first-visit";
 import type {
   StoreConfigV2,
   PageConfig,
@@ -24,6 +32,8 @@ import type {
   SegmentEvalContext,
 } from "@scheniders/shared";
 import type { SectionRenderContext } from "@scheniders/sections";
+
+const SAYS_ROAD_ITSELF: ReadonlySet<string> = new Set(["checkout", "track"]);
 
 /** Renders a v2 page body wrapped by the global promo/header (top) and footer
  *  (bottom). Caller resolves the page via pickV2Page and builds runtime + renderCtx.
@@ -33,7 +43,8 @@ import type { SectionRenderContext } from "@scheniders/sections";
  *  - audience segment membership (evaluateSegments)
  *
  *  Signals collected from cookies:
- *  - sb_first: first-visit timestamp (middleware-set); absence = new visitor
+ *  - sb_first: first-visit timestamp (proxy-set); the proxy's header says
+ *    whether this page is that first visit
  *  - sb_ordered: set on first order — has_ordered_before signal
  *  - sb_src: first-touch traffic source
  *  - sb_cart: cart total + timestamp, written client-side by <CartSignal>
@@ -45,7 +56,7 @@ import type { SectionRenderContext } from "@scheniders/sections";
  *  (the catalogue page's h1, the 404 fallback copy). */
 export async function V2Page({
   v2,
-  page,
+  page: builtPage,
   runtime,
   renderCtx,
   lead,
@@ -57,6 +68,7 @@ export async function V2Page({
   lead?: (runtime: RuntimeContext) => ReactNode;
 }) {
   const c = await cookies();
+  const page = withFindingSections(builtPage, findingSettings(v2.commerce));
 
   // Read the stable visitor key written by middleware. Falls back to "anon"
   // when the cookie is absent (e.g. bot traffic that bypassed the middleware
@@ -78,10 +90,11 @@ export async function V2Page({
   const draftView =
     (await isDraftViewRequest(renderCtx.tenant.id)) || (await isQuietViewRequest());
 
-  // Build the segment evaluation context from cookies set by middleware.
-  // sb_first is set only on second+ visits (response-only on first visit),
-  // so its absence → new visitor (is_returning = false).
-  const firstRaw = c.get("sb_first")?.value;
+  // Build the segment evaluation context from cookies set by the proxy. The
+  // first page already reads the sb_first its own answer sets, so the
+  // proxy's header says whether the visitor came with it.
+  const firstVisit = (await headers()).get(FIRST_VISIT_HEADER) === "1";
+  const firstRaw = firstVisit ? undefined : c.get(FIRST_SEEN_COOKIE)?.value;
   const isReturning = Boolean(firstRaw);
   const minutesSinceFirst = firstRaw
     ? Math.max(0, Math.floor((Date.now() - Number(firstRaw)) / 60000))
@@ -134,6 +147,14 @@ export async function V2Page({
   // request. `toSectionTenant` keeps exactly the fields sections read.
   const sectionCtx: Omit<SectionRenderContext, "runtime"> = {
     ...renderCtx,
+    finding: await findingFor({
+      tenantId: renderCtx.tenant.id,
+      v2,
+      page,
+      products: renderCtx.products,
+      productId: runtime.product_id,
+      seenCookie: c.get(SEEN_COOKIE)?.value,
+    }),
     tenant: toSectionTenant(renderCtx.tenant, v2.brand_kit?.identity),
     // Published guides, resolved once here rather than at each of the ~19
     // routes. Summaries only, for the same reason the tenant is pruned: a
@@ -141,6 +162,9 @@ export async function V2Page({
     // links to into the payload of the page doing the listing.
     articles: listArticleSummaries(v2.custom_pages, { now: new Date() }),
   };
+
+  const { shipping, delivery_promise, road_now } = sectionCtx.tenant.store_config_v2?.commerce ?? {};
+  const road = govRaw && road_now ? { shipping, delivery_promise, road_now } : null;
 
   // EC13: resolve the locale to actually render for THIS visitor — explicit
   // switcher cookie, else Accept-Language, else the store default — constrained
@@ -176,10 +200,24 @@ export async function V2Page({
             pageId={String(runtime.page_id)}
             productId={runtime.product_id}
           />
+          <BlocksBeacon
+            tenantId={renderCtx.tenant.id}
+            pageId={String(runtime.page_id)}
+            blockIds={page.sections.map((s) => s.id)}
+          />
+          {runtime.product_id ? <SeenRecorder productId={runtime.product_id} /> : null}
           <SpeedBeacon page={speedPageOf(String(runtime.page_id))} />
         </>
       )}
       <SectionReveal />
+      {/* A shopper who ordered before is remembered by governorate, so the
+          late road is said the moment they arrive. The checkout says it
+          under the governorate they pick; the order page on the order. The
+          thank-you page may be opened again days later, so it names no day. */}
+      {road && !SAYS_ROAD_ITSELF.has(String(runtime.page_id)) ? (
+        <RoadNotice settings={road} governorate={govRaw} locale={resolvedLocale} ordered={runtime.page_id === "checkout_success"} bar />
+      ) : null}
+      {(renderCtx.product?.clip || renderCtx.products.some((p) => p.clip)) && <ClipPlayerLoader />}
       {Object.keys(abArms).length > 0 && !draftView && (
         <ExperimentBeacon tenantId={renderCtx.tenant.id} arms={abArms} />
       )}

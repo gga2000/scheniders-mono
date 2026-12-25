@@ -4,6 +4,7 @@ import React, { createContext, useContext, Suspense } from "react";
 import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import { Sidebar } from "./sidebar";
+import { SidebarLoading } from "./sidebar-loading";
 import { TopBar } from "./global-search";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { setSidebarCollapsed, useHydrated, useSidebarCollapsed } from "@/hooks/use-sidebar-collapsed";
@@ -130,7 +131,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
             <div className={cn("flex min-h-screen bg-background text-foreground", ambient && "ambient-page isolate")}>
                 {ambient && <AmbientBackdrop />}
                 {!isMobile && (
-                    <Suspense fallback={<div className={cn("shrink-0 transition-all duration-500", isCollapsed ? "w-[88px]" : "w-[272px]")} />}>
+                    <Suspense fallback={<SidebarLoading />}>
                         <Sidebar key={hydrated ? "client" : "server"} collapsed={isCollapsed} setCollapsed={setSidebarCollapsed} />
                     </Suspense>
                 )}

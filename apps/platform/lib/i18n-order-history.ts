@@ -106,8 +106,14 @@ export const ar: Record<string, string> = {
     "orders.history.company.prime": "Prime",
     "orders.history.company.waseet": "الوسيط",
 
+    "orders.history.piece.received": "استلمنا القطعة الراجعة",
+    "orders.history.piece.missing": "القطعة ما رجعت",
+    "orders.history.piece.undone": "تراجعنا عن استلام القطعة",
     "orders.history.payment.checked": "تأكّدنا من الدفع",
     "orders.history.payment.unchecked": "انلغى التحقق من الدفع",
+
+    "orders.history.repeatStopped": "فيرمي وقّف طلب مكرر",
+    "orders.history.repeatStopped.body": "الزبون دز نفس الطلب مرة ثانية، وبقى طلب واحد.",
 
     "orders.history.refund": "الاسترجاع {status}",
     "orders.history.refund.pending": "معلّق",

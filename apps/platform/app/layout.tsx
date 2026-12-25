@@ -16,6 +16,7 @@ import { ConnectionStatus } from "@/components/connection/connection-status";
 import { OutboxSender } from "@/components/connection/outbox-sender";
 import { PWAProvider } from "@/components/pwa/pwa-provider";
 import { AuthProvider } from "@/components/auth/auth-provider";
+import { CelebrationHost } from "@/components/celebrations/celebration-host";
 import { NewOrderAlerts } from "@/components/orders/new-order-alerts";
 import { AppDeviceLink } from "@/components/android/app-device-link";
 import { QueryProvider } from "@/components/providers/query-provider";
@@ -31,6 +32,7 @@ import { SpeedInsights } from "@vercel/speed-insights/next";
 import { WebAnalytics } from "@/components/analytics/web-analytics";
 import { BOOT_SCRIPT } from "@/lib/boot/script";
 import { NAV_ACCENT_SCRIPT } from "@/lib/nav-accent";
+import { SIDEBAR_SCRIPT } from "@/lib/sidebar-state";
 
 export const metadata: Metadata = {
   title: "نظام فيرمي المتطور لإدارة الطلبات",
@@ -82,10 +84,12 @@ export default function RootLayout({
     <html lang="ar" suppressHydrationWarning>
       <head>
         {/* Starts the first-load read (lib/boot) while the page's code downloads:
-            the server reads who the user is and the page's first figures. */}
-        <script dangerouslySetInnerHTML={{ __html: BOOT_SCRIPT }} />
-        {/* A saved Neon sidebar accent lands on <html> before the first paint. */}
-        <script dangerouslySetInnerHTML={{ __html: NAV_ACCENT_SCRIPT }} />
+            the server reads who the user is and the page's first figures.
+            `async type="module"` runs it at once: a plain inline script waits
+            for the stylesheets above it, over a second on a slow link. */}
+        <script async type="module" dangerouslySetInnerHTML={{ __html: BOOT_SCRIPT }} />
+        {/* The sidebar's saved accent and width land on <html> before the first paint. */}
+        <script dangerouslySetInnerHTML={{ __html: NAV_ACCENT_SCRIPT + SIDEBAR_SCRIPT }} />
         {/* Preconnect to the Supabase origin so DNS + TLS overlap with JS parse
             on cold loads — the first request (auth/orders/metrics) fires immediately. */}
         <link rel="preconnect" href={supabaseOrigin} crossOrigin="anonymous" />
@@ -128,6 +132,8 @@ export default function RootLayout({
                         <DashboardLayout>
                           {children}
                           <ChatRuntime />
+                          {/* Goal reached and the first order ever, in the corner, once. */}
+                          <CelebrationHost />
                           <SupportHost />
                           <HelperHost />
                           {/* The one upgrade panel: a locked tool or a reached limit opens it. */}

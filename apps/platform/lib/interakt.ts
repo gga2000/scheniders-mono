@@ -13,12 +13,13 @@ import { allowlistIncludes, parseTenantAllowlist } from "@/lib/tenant-allowlist"
 import { env, providerBaseUrls } from "./env";
 import type { Order } from "@/types/order";
 import { formatPhoneForDisplay } from "@/lib/order-utils";
+import { isNoName } from "@/lib/greeting-name";
 import { mergeOrderItems } from "@/lib/merge-order-items";
 import { computeCodAmount, isPrepaid } from "@/lib/order-money";
 import { discountedPriceText, offeredPrice, offerTotal } from "@/lib/whatsapp-message-text";
 import type { WhatsAppOfferQuote } from "@/lib/whatsapp-offer";
 import { SHOP_DAILY_CAP_REACHED, SHOP_DEMO_NOT_SENT, takeDailySendSlot, whatsappSendRefusal } from "@/lib/whatsapp-wallet";
-import { giftPaidBySender, lineQuantityText, maskIraqiMobile, normalizeIraqiMobile, resolveShopIdentity, soldBy } from "@scheniders/shared";
+import { giftPaidBySender, isPlausiblePhone, lineQuantityText, maskIraqiMobile, normalizeIraqiMobile, resolveShopIdentity, soldBy } from "@scheniders/shared";
 import { createSupabaseServiceClient } from "@/lib/supabase-server";
 import { ORDER_TEMPLATES, WHATSAPP_TEMPLATES, type PlatformWhatsAppTemplate, type WhatsAppCategory, type WhatsAppTemplate } from "@scheniders/shared/whatsapp-templates";
 import { CUSTOM_TEMPLATE_LANGUAGE, customTemplateVariables, type CustomTemplateField } from "@scheniders/shared/whatsapp-custom-templates";
@@ -169,7 +170,7 @@ export const STORE_WHATSAPP_MISSING = "Add the store's WhatsApp number in Settin
 export async function loadStoreContact(tenantId: string): Promise<StoreContact | null> {
     const { data, error } = await createSupabaseServiceClient()
         .from("tenants")
-        .select("business_name, contact_phone, store_config, identity_name:store_config_v2->brand_kit->identity->>name")
+        .select("business_name, contact_phone, store_config, identity_name:store_config_v2->brand_kit->identity->>name, store_whatsapp:store_config_v2->commerce->>whatsapp_number")
         .eq("id", tenantId)
         .maybeSingle();
     if (error) throw error;
@@ -183,12 +184,17 @@ export function storeContactFrom(row: {
     store_config: unknown;
     /** The live store's `brand_kit.identity.name`. */
     identity_name?: string | null;
+    /** The live store's `commerce.whatsapp_number`: the number its own buttons open. */
+    store_whatsapp?: string | null;
 }): StoreContact | null {
     const config = row.store_config as { contact?: { whatsapp_number?: string | null } | null } | null;
     // The store types both, and both go to its customers from the shared
     // number: a short plain name (no links, no line breaks) and a real Iraqi
     // mobile, or the store is not ready to send.
-    const whatsapp = normalizeIraqiMobile(config?.contact?.whatsapp_number?.trim() || row.contact_phone?.trim() || "");
+    // The store's number comes first, as on its buttons (resolveTenantWhatsapp).
+    const whatsapp =
+        (isPlausiblePhone(row.store_whatsapp) && normalizeIraqiMobile(row.store_whatsapp)) ||
+        normalizeIraqiMobile(config?.contact?.whatsapp_number?.trim() || row.contact_phone?.trim() || "");
     const name = shopperText(resolveShopIdentity({ identityName: row.identity_name, businessName: row.business_name }).name, STORE_NAME_MAX);
     if (!whatsapp || !name) return null;
     return { name, whatsapp };
@@ -346,8 +352,10 @@ export function shopperText(value: string, max: number): string {
  * A shopper's name for a template variable: shopperText without any digits,
  * so a "name" like «اتصل 07701234567» cannot carry a phone number to every
  * customer the store messages. Addresses keep their digits (house numbers).
+ * "" for a stand-in («بدون اسم»), so the caller's own word goes instead.
  */
 export function shopperName(value: string): string {
+    if (isNoName(value)) return "";
     return shopperText(value.normalize("NFKC").replace(/\p{N}/gu, " "), NAME_MAX);
 }
 

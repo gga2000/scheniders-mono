@@ -107,6 +107,17 @@ const serverSchema = z.object({
     // together) the whole platform makes in a day. lib/anthropic-budget
     // holds the default used while this is unset.
     ANTHROPIC_DAILY_CALL_CAP: z.coerce.number().int().min(1).max(1_000_000).optional(),
+    // Shops whose phone app offers professional photos made by an AI
+    // (lib/product-photos/ai). Unset = nobody; "*" = every shop. Each photo
+    // costs us money; the database caps how many a shop and a day may have.
+    AI_PHOTO_TENANT_IDS: tenantIdListOrAll.optional(),
+    // The AI that makes those photos. Unset = "google", paid through
+    // GEMINI_API_KEY. "muse" is Meta's, through the Vercel AI Gateway, paid
+    // from the Vercel team's prepaid AI balance.
+    AI_PHOTO_PROVIDER: z.enum(["google", "muse"]).optional(),
+    // Who we are to the AI Gateway, on a developer's machine only (`vercel env
+    // pull`). A deployed function gets it as a header of each request.
+    VERCEL_OIDC_TOKEN: z.string().min(1).optional(),
     ANTHROPIC_API_KEY: z.string().min(1).optional(),
     // Fermi's helper for merchants (lib/helper): "true" opens it to the shops
     // switched on in helper_settings. Unset = off for everyone.
@@ -172,6 +183,9 @@ function validateEnv() {
             META_PARTNER_ACCESS_TOKEN: orUndef(process.env.META_PARTNER_ACCESS_TOKEN),
             GEMINI_DAILY_CALL_CAP: orUndef(process.env.GEMINI_DAILY_CALL_CAP),
             ANTHROPIC_DAILY_CALL_CAP: orUndef(process.env.ANTHROPIC_DAILY_CALL_CAP),
+            AI_PHOTO_TENANT_IDS: orUndef(process.env.AI_PHOTO_TENANT_IDS),
+            AI_PHOTO_PROVIDER: orUndef(process.env.AI_PHOTO_PROVIDER),
+            VERCEL_OIDC_TOKEN: orUndef(process.env.VERCEL_OIDC_TOKEN),
             ANTHROPIC_API_KEY: orUndef(process.env.ANTHROPIC_API_KEY),
             FERMI_HELPER_ENABLED: orUndef(process.env.FERMI_HELPER_ENABLED),
             TELEGRAM_BOT_TOKEN: orUndef(process.env.TELEGRAM_BOT_TOKEN),
@@ -220,6 +234,7 @@ export const PLATFORM_PROVIDER_DEFAULTS = {
     WASEET_API_BASE_URL: "https://api.alwaseet-iq.net",
     GEMINI_API_BASE_URL: "https://generativelanguage.googleapis.com",
     ANTHROPIC_API_BASE_URL: "https://api.anthropic.com",
+    AI_GATEWAY_BASE_URL: "https://ai-gateway.vercel.sh",
 } as const;
 
 export function parsePlatformProviderBaseUrls(raw: RawEnv) {
@@ -232,6 +247,7 @@ export function parsePlatformProviderBaseUrls(raw: RawEnv) {
             WASEET_API_BASE_URL: providerBaseUrlSchema(d.WASEET_API_BASE_URL, production),
             GEMINI_API_BASE_URL: providerBaseUrlSchema(d.GEMINI_API_BASE_URL, production),
             ANTHROPIC_API_BASE_URL: providerBaseUrlSchema(d.ANTHROPIC_API_BASE_URL, production),
+            AI_GATEWAY_BASE_URL: providerBaseUrlSchema(d.AI_GATEWAY_BASE_URL, production),
         }),
     );
 }

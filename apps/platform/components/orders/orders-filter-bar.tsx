@@ -58,7 +58,8 @@ export interface OrdersBulkActions {
     noResponse: () => void;
     setNew: () => void;
     archive: () => void;
-    remove: () => void;
+    /** Absent when this person may not delete orders. */
+    remove?: () => void;
     suspend: () => void;
     reschedule: () => void;
 }
@@ -575,17 +576,21 @@ export function OrdersFilterBar({
                                         <PlanTabLock feature="orders.bulk" />
                                     </button>
 
-                                    {/* Divider */}
-                                    <div className="h-6 w-px bg-[var(--card-border)] flex-shrink-0" />
+                                    {bulkActions.remove && (
+                                        <>
+                                            {/* Divider */}
+                                            <div className="h-6 w-px bg-[var(--card-border)] flex-shrink-0" />
 
-                                    {/* Destructive Action */}
-                                    <button
-                                        onClick={bulkActions.remove}
-                                        className="px-3 py-1.5 rounded-lg bg-red-100 text-red-700 text-sm font-medium hover:bg-red-200 transition-all whitespace-nowrap flex items-center gap-1.5"
-                                    >
-                                        {t("orders.bulk.delete")}
-                                        <PlanTabLock feature="orders.bulk" />
-                                    </button>
+                                            {/* Destructive Action */}
+                                            <button
+                                                onClick={bulkActions.remove}
+                                                className="px-3 py-1.5 rounded-lg bg-red-100 text-red-700 text-sm font-medium hover:bg-red-200 transition-all whitespace-nowrap flex items-center gap-1.5"
+                                            >
+                                                {t("orders.bulk.delete")}
+                                                <PlanTabLock feature="orders.bulk" />
+                                            </button>
+                                        </>
+                                    )}
                                 </motion.div>
                             )}
                         </AnimatePresence>

@@ -47,14 +47,16 @@ import {
     FOUNDATION_STEPS,
     canRevisit,
     cardBefore,
+    foundationDoneCount,
     nextFoundationStep,
+    withProductKept,
     type BasicsCard,
     type FoundationStep,
 } from "@/lib/merchant-guide/foundation";
 import { FOUNDATION_LABELS, STORE_EDITOR_PATH, guideHiddenOn } from "@/lib/merchant-guide/steps";
-import type { GuideAnswers } from "@/lib/merchant-guide/progress";
+import type { GuideAnswers, GuideProgress } from "@/lib/merchant-guide/progress";
 import type { OrdersBand } from "@/lib/merchant-guide/value";
-import { shopFilmFor } from "@/lib/merchant-guide/intro-films";
+import { forgetIntroSeen, readIntroSeen, shopFilmFor, writeIntroSeen, type IntroSeen } from "@/lib/merchant-guide/intro-films";
 import { ownerNameGuess } from "@/lib/merchant-guide/welcome-path";
 import { LazyPart } from "@/components/layout/lazy-part";
 import { GuideDone } from "./guide-done";
@@ -65,9 +67,12 @@ import { useBillingLock } from "@/hooks/use-billing-lock";
 import { useTenant } from "@/hooks/use-tenant";
 import { isBillingExempt } from "@/lib/billing-exempt";
 import { GuideOpenShop } from "./guide-open-shop";
+import { GuidePill } from "./guide-pill";
+import { GuideProductLanded } from "./guide-product-landed";
 import { GuideShopStep } from "./guide-shop-step";
 import { GuideStaffTour } from "./guide-staff-tour";
 import { useGuideEventLog } from "./use-guide-event-log";
+import { useLookAround } from "./use-look-around";
 import { reachedGuideEvents } from "@/lib/merchant-guide/events";
 import { GuideWelcome } from "./guide-welcome";
 import { useGuideSetup } from "./guide-setup-store";
@@ -138,10 +143,16 @@ export function MerchantGuide() {
     // «رجوع» from the first step: the welcome questions again, answers kept.
     const [askAgain, setAskAgain] = useState(false);
     const [savingName, setSavingName] = useState(false);
-    // «كم طلب يجيك باليوم؟», answered (or left) on the intro that opens the first visit.
-    const [ordersBand, setOrdersBand] = useState<OrdersBand | null>(null);
-    // The moving intro was watched to its end (or skipped to it) in this visit.
-    const [introDone, setIntroDone] = useState(false);
+    // The moving intro that opens the first visit, watched to its end (or skipped to it), with
+    // «كم طلب يجيك باليوم؟» as answered (or left) on it. Kept on this device for this person,
+    // so a reload before the questions doesn't play the film again (audit, 25 Dec).
+    const introOwner = tenantId && userId ? `${tenantId}:${userId}` : null;
+    const [intro, setIntro] = useState<{ owner: string | null; seen: IntroSeen | null }>({ owner: null, seen: null });
+    if (intro.owner !== introOwner) {
+        setIntro({ owner: introOwner, seen: tenantId && userId ? readIntroSeen(tenantId, userId) : null });
+    }
+    const introDone = intro.seen !== null;
+    const ordersBand = intro.seen?.band ?? null;
     // The intro's morning shop is the merchant's own kind of shop.
     const shopFilm = shopFilmFor(useBusinessTypes());
 
@@ -160,11 +171,14 @@ export function MerchantGuide() {
         if (!replayRequested || !enabled || !progressQ.isSuccess || replayed.current) return;
         replayed.current = true;
         persist({ answers: {}, foundation_done_at: null, done_seen_at: null, phases: {} });
+        // From the very start: the film too.
+        if (tenantId && userId) forgetIntroSeen(tenantId, userId);
+        setIntro({ owner: introOwner, seen: null });
         const rest = new URLSearchParams(searchParams?.toString());
         rest.delete("guide");
         const query = rest.toString();
         router.replace(query ? `${pathname}?${query}` : pathname);
-    }, [replayRequested, enabled, progressQ.isSuccess, persist, searchParams, router, pathname]);
+    }, [replayRequested, enabled, progressQ.isSuccess, persist, searchParams, router, pathname, tenantId, userId, introOwner]);
 
     // ?guide=show (from Settings) brings «دليلك» back after it was hidden.
     const showRequested = searchParams?.get("guide") === "show";
@@ -181,7 +195,10 @@ export function MerchantGuide() {
         router.replace(query ? `${pathname}?${query}` : pathname);
     }, [showRequested, enabled, progressQ.isSuccess, progress?.phases, persist, searchParams, router, pathname]);
 
-    const status = shopQ.data?.status ?? null;
+    // The product step, once done in the basics, stays done (withProductKept).
+    const shopStatus = shopQ.data?.status ?? null;
+    const productKept = !!progress?.phases.product_ready_at;
+    const status = useMemo(() => (shopStatus ? withProductKept(shopStatus, productKept) : null), [shopStatus, productKept]);
     const logoLater = logoLaterNow || !!progress?.phases.logo_later_at;
     const next = status ? nextFoundationStep(status, logoLater) : null;
     const welcomed = !!progress?.answers.channel;
@@ -197,6 +214,16 @@ export function MerchantGuide() {
         setStep(setupStep);
         return () => setStep(null);
     }, [setupStep, setStep]);
+
+    // The first ready product in the basics, saved once. A save that crossed another write of
+    // the phases can lose it: it is written again when the next saved progress lacks it.
+    const productMarkedOn = useRef<GuideProgress | null>(null);
+    useEffect(() => {
+        if (!progress || !welcomed || finished || !shopStatus?.product || progress.phases.product_ready_at) return;
+        if (productMarkedOn.current === progress) return;
+        productMarkedOn.current = progress;
+        persist({ phases: { ...progress.phases, product_ready_at: new Date().toISOString() } });
+    }, [progress, welcomed, finished, shopStatus?.product, persist]);
 
     // The basics just finished: remember it once, so the guide stops checking.
     const markedDone = useRef(false);
@@ -223,6 +250,26 @@ export function MerchantGuide() {
         [storyShowing, introDone, progress?.answers.orders, welcomed, status, finished, progress?.done_seen_at],
     );
     useGuideEventLog(tenantId, userId, enabled && isAdmin && progressQ.isSuccess, reached);
+
+    // The first product went in while the guide was watching: shown once, there and then.
+    const [productSeen, setProductSeen] = useState<boolean | null>(null);
+    const [landed, setLanded] = useState(false);
+    if (status && status.product !== productSeen) {
+        setProductSeen(status.product);
+        if (productSeen === false && status.product && setupStep !== null) setLanded(true);
+    }
+
+    const practiceDone = !!progress?.phases.find_product?.done_at;
+    const stepShown = viewing !== null && next !== null && status && canRevisit(viewing, next, status) ? viewing : next;
+    // The first product is in: a short practice, from Orders to adding the second one.
+    const practising = viewing === null && !!status?.product && (!practiceDone || practiceAgain !== "no");
+    const pagedStep = setupStep !== null && !practising && stepShown !== "shop" ? stepShown : null;
+    const { looking, resume } = useLookAround(pagedStep, pathname);
+    const setResume = useGuideSetup((s) => s.setResume);
+    useEffect(() => {
+        setResume(looking ? resume : null);
+        return () => setResume(null);
+    }, [looking, resume, setResume]);
 
     if (!enabled || !progressQ.isSuccess || !tenantId || !userId || lock?.locked) return null;
 
@@ -271,8 +318,6 @@ export function MerchantGuide() {
                 slug={shopQ.data?.slug ?? ""}
                 tenantId={tenantId}
                 shopName={shopQ.data?.working?.brand_kit?.identity?.name?.trim() ?? ""}
-                logoUrl={shopQ.data?.working?.brand_kit?.identity?.logo_url?.trim() ?? ""}
-                firstProduct={shopQ.data?.firstProduct ?? null}
                 soundOn={soundOn}
                 onToggleSound={toggleSound}
                 onClose={() => persist({ done_seen_at: new Date().toISOString() })}
@@ -318,12 +363,13 @@ export function MerchantGuide() {
                     props={{
                         shopFilm,
                         onContinue: (band: OrdersBand | null) => {
-                            setOrdersBand(band);
-                            setIntroDone(true);
+                            writeIntroSeen(tenantId, userId, { band });
+                            setIntro({ owner: introOwner, seen: { band } });
                         },
                     }}
-                    // No film on a dropped connection: the questions come straight away.
-                    onFail={() => setIntroDone(true)}
+                    // No film on a dropped connection: the questions come straight away. Not kept:
+                    // the film was never seen, so a later visit still opens with it.
+                    onFail={() => setIntro({ owner: introOwner, seen: { band: null } })}
                     silent
                 />
             );
@@ -342,9 +388,19 @@ export function MerchantGuide() {
         );
     }
 
-    if (next === null) return null;
+    if (next === null || stepShown === null) return null;
 
-    const practiceDone = !!phases.find_product?.done_at;
+    if (landed && shop.firstProduct) {
+        return (
+            <GuideProductLanded
+                shopName={shop.working?.brand_kit?.identity?.name?.trim() || shop.businessName}
+                logoUrl={shop.working?.brand_kit?.identity?.logo_url?.trim() ?? ""}
+                product={shop.firstProduct}
+                onNext={() => setLanded(false)}
+            />
+        );
+    }
+
     // Moving to another card drops a pending «نشر» from the editor: nothing was published.
     const showStep = (step: FoundationStep): void => {
         setOpenRequest(null);
@@ -396,8 +452,7 @@ export function MerchantGuide() {
         );
     }
 
-    // The first product is in: a short practice, from Orders to adding the second one.
-    if (viewing === null && status.product && (!practiceDone || practiceAgain !== "no")) {
+    if (practising) {
         return (
             <GuideFindProduct
                 record={phases.find_product}
@@ -420,7 +475,6 @@ export function MerchantGuide() {
         );
     }
 
-    const stepShown = viewing !== null && canRevisit(viewing, next, status) ? viewing : next;
     const putLogoOff = (): void => {
         setLogoLaterNow(true);
         persist({ phases: { ...phases, logo_later_at: new Date().toISOString() } });
@@ -445,6 +499,18 @@ export function MerchantGuide() {
                 soundOn={soundOn}
                 onToggleSound={toggleSound}
                 pillLeft={pillLeft}
+            />
+        );
+    }
+
+    if (looking) {
+        return (
+            <GuidePill
+                left={pillLeft}
+                label={t("guide.phase.foundation")}
+                done={foundationDoneCount(status)}
+                total={FOUNDATION_STEPS.length}
+                onOpen={resume}
             />
         );
     }

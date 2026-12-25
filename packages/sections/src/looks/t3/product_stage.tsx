@@ -9,6 +9,7 @@
 // computer the photos stay on one side while the buying side scrolls.
 // =====================================================================
 
+import type { CSSProperties } from "react";
 import { z } from "zod";
 import { resolveI18n } from "@scheniders/shared";
 import { i18nStringOptional, i18nStringSchema } from "../../_schema";
@@ -18,14 +19,17 @@ import { discountPercent, formatPriceParts, formatSavings } from "../../helpers/
 import { MaterialIcon } from "../../helpers/primitives";
 import { cardName } from "../../helpers/product-name";
 import { readsRtl } from "../../helpers/reading";
+import { isBuyable } from "../../helpers/stock";
 import { cn } from "../../helpers/utils";
 import addToCart from "../../pdp_add_to_cart";
 import variants from "../../pdp_variants";
 import { LowStock, cardLine, say } from "./shared";
+import { sizeFor } from "./mist/letters";
+import { SunnyWall } from "./mist/sunlit";
 import { StageGallery } from "./product_stage.lazy";
 
 const schema = z.object({
-  scene: z.enum(["sky", "museum", "counter", "patchwork", "toy_box"]),
+  scene: z.enum(["sky", "sunlit", "counter", "patchwork", "toy_box"]),
   add_label_i18n: i18nStringSchema,
   whatsapp_label_i18n: i18nStringSchema,
   /** One short line under the buttons («تدفع من توصلك»). */
@@ -47,11 +51,22 @@ const defaultProps: Props = {
 /** How each scene sets its words. */
 const PLATE: Record<Scene, { name: string; price: string }> = {
   sky: { name: "text-[2.1rem] font-semibold leading-[1.25] lg:text-5xl lg:leading-[1.25]", price: "text-2xl font-medium" },
-  museum: { name: "text-[2.6rem] font-semibold leading-[1.3] lg:text-6xl lg:leading-[1.3]", price: "text-2xl" },
+  sunlit: { name: "text-[length:var(--name)] font-black leading-[1.05] lg:text-[length:var(--name-lg)] lg:leading-none", price: "font-bk-display text-[2.1rem] font-black leading-none lg:text-[2.8rem]" },
   counter: { name: "text-[1.8rem] font-bold leading-[1.3] lg:text-[2.75rem]", price: "text-[1.9rem] font-bold" },
   patchwork: { name: "text-[2.1rem] font-bold leading-[1.4] lg:text-5xl lg:leading-[1.35]", price: "text-2xl font-semibold" },
   toy_box: { name: "text-[2.4rem] font-bold leading-[1.15] lg:text-6xl lg:leading-[1.2]", price: "text-[1.8rem] font-bold" },
 };
+
+/** How a scene sets its two sides on a computer: the photos lead on the
+ *  reading side, or stand on the left, where the sunny wall is lit. */
+const SIDES = {
+  box: "lg:grid-cols-[1.15fr_1fr] lg:gap-14 lg:py-8",
+  sunlit: "lg:grid-cols-2 lg:gap-16 lg:pb-52 lg:pt-32",
+};
+
+/** In the sun a name is as large as three lines of it can be. */
+const sunnyName = (name: string) =>
+  ({ "--name": sizeFor(name, 3, "(100vw - 2.5rem)", 1.9, 3.1), "--name-lg": sizeFor(name, 3, "32rem", 2.4, 5.5) }) as CSSProperties;
 
 /** The shared buy box with its hard outlines off: the counter is a soft
  *  pill, and the bar that follows the shopper has a hairline over it. */
@@ -75,23 +90,26 @@ function ProductStageRender({ props, ctx }: { props: Props; ctx: SectionRenderCo
   const photos = [...new Set([p.image_url, ...(p.images ?? []), ...(p.gallery_urls ?? [])].filter((u): u is string => Boolean(u)))];
   const Variants = variants.render;
   const Add = addToCart.render;
+  const sunlit = props.scene === "sunlit";
   return (
-    <section data-product-stage={props.scene} className="text-bk-ink">
+    <section data-product-stage={props.scene} className={cn("text-bk-ink", sunlit && "sunlit")}>
       <style href="bk-product-stage" precedence="bk-sections">{CSS}</style>
-      <div className={cn("mx-auto lg:grid lg:max-w-[84rem] lg:grid-cols-[1.15fr_1fr] lg:items-start lg:gap-14 lg:px-8 lg:py-8", rtl && "lg:[direction:rtl]")}>
+      {sunlit && <SunnyWall />}
+      <div className={cn("mx-auto lg:grid lg:max-w-[84rem] lg:items-start lg:px-8", sunlit ? SIDES.sunlit : SIDES.box, rtl && !sunlit && "lg:[direction:rtl]")}>
         <div className="[direction:ltr] lg:sticky lg:top-6">
           <StageGallery
             productId={p.id}
             name={p.name}
             photos={photos}
+            clip={isBuyable(p) ? p.clip : undefined}
             variantPhotos={Object.fromEntries((p.variants ?? []).flatMap((v) => (v.image_url ? [[v.id, v.image_url]] : [])))}
             scene={props.scene}
             locale={locale}
           />
         </div>
-        <div className="[direction:ltr] lg:pt-6">
+        <div className={cn("[direction:ltr]", sunlit ? cn("sunlit-words lg:w-full lg:max-w-[32rem]", rtl && "lg:ml-auto") : "lg:pt-6")}>
           <div className={cn("px-5 pt-6 lg:px-0 lg:pt-0", rtl ? "text-right" : "text-left")}>
-            <h1 className={cn("font-bk-display text-balance", plate.name)}>{cardName(p)}</h1>
+            <h1 dir="auto" style={sunlit ? sunnyName(cardName(p)) : undefined} className={cn("font-bk-display text-balance", plate.name)}>{cardName(p)}</h1>
             {line && <p className="mt-1.5 text-pretty leading-relaxed text-bk-ink-soft lg:mt-3 lg:text-lg">{line}</p>}
             <p className={cn("mt-4 flex flex-wrap items-baseline gap-x-3 gap-y-1 tabular-nums", rtl && "flex-row-reverse", plate.price)}>
               <span className={cn("inline-flex items-baseline gap-1.5", rtl && "flex-row-reverse")}>

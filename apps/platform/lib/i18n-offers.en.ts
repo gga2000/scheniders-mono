@@ -144,8 +144,9 @@ export const en: Record<string, string> = {
     "offers.preview.note": "Your product's photo and real price, from your store",
 
     "offers.loss.title": "This offer sells below cost",
+    "offers.loss.titleUnknown": "This offer may sell below cost",
     "offers.loss.body": "You lose {amount} on each delivered order. It stays marked «Loses money» on the Offers page.",
-    "offers.loss.bodyUnknown": "The price is below this product's cost. It stays marked «Loses money» on the Offers page.",
+    "offers.loss.bodyUnknown": "The price may be below this product's cost. Check with the shop owner before you save it.",
     "offers.loss.confirm": "Yes, save it",
     "offers.loss.back": "Change the price",
 
@@ -166,7 +167,7 @@ export const en: Record<string, string> = {
     "orderDetail.helper.add": "Add it to the order",
     "orderDetail.helper.copy": "Copy the words for WhatsApp",
     "orderDetail.helper.copied": "Words copied",
-    "orderDetail.helper.copyFailed": "Could not copy the words.",
+    "orderDetail.helper.copyFailed": "Could not copy the words. Try again.",
     "orderDetail.helper.no": "They don't want it",
     "orderDetail.helper.added": "Added. The order total is now {total}",
     "orderDetail.helper.err.order_changed": "The order just changed. Close it and open it again.",
@@ -252,7 +253,7 @@ export const en: Record<string, string> = {
     "offers.qty.err.cost_missing": "This product has no cost saved. Save its cost on its product page first.",
     "offers.qty.ed.top": "The offer goes up to {count} pieces, as set on the product page.",
     "offers.qty.loss.body": "A piece sells below cost: you lose up to {amount} on each piece delivered.",
-    "offers.qty.loss.bodyUnknown": "A piece comes out below this product's cost.",
+    "offers.qty.loss.bodyUnknown": "A piece may come out below this product's cost. Check with the shop owner before you save it.",
     "offers.qty.saved": "Quantity offer saved",
     "offers.qty.removed": "Quantity offer removed",
     "offers.priceTest": "Price test",

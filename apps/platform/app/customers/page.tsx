@@ -29,6 +29,7 @@ import { CustomerBulkBar } from "@/components/customers/list/customer-bulk-bar";
 import { usePlanFeature } from "@/hooks/use-plan-feature";
 import { CustomerRatingHelp } from "@/components/customers/customer-rating-help";
 import { LazyPart } from "@/components/layout/lazy-part";
+import { useDropFirstText } from "@/hooks/use-first-text";
 import { WindowLoading } from "@/components/layout/window-loading";
 import { useWarmWhenQuiet } from "@/hooks/use-warm-when-quiet";
 import { useCustomerBulkActions } from "@/hooks/use-bulk-actions";
@@ -113,6 +114,7 @@ function CustomersPageContent() {
     const filtered = !!(state.search || state.tagId || filters.valueFilter || filters.riskFilter || laneFilter);
 
     const { data, error, isPending, isError, isFetchNextPageError, isRefetchError, refetch, isRefetching, isFetchingNextPage, fetchNextPage, hasNextPage } = usePaginatedCustomers(CUSTOMERS_PAGE_LIMIT, filters);
+    useDropFirstText(!isPending);
     const { data: stats } = useCustomerDashboardStats();
 
     const allCustomers = useMemo(() => data?.pages.flatMap((p) => p.customers) || [], [data]);

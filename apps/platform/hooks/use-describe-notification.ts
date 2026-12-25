@@ -84,6 +84,13 @@ export function useDescribeNotification(): (n: DescribableNotification) => strin
                     return t("notifications.msgLowStock",
                         "{ref} is low — {stock} left", { ref, stock });
                 }
+                case "inventory.ad_low_stock": {
+                    const count = payloadNumber(n, "stock");
+                    if (n.payload.closed === true) return t("notifications.msgAdClosed", { ref });
+                    if (count <= 0) return t("notifications.msgAdNoStock", { ref });
+                    // Sold by the kilo or the metre: the count is of its smallest amounts, not of pieces.
+                    return payloadText(n, "unit") ? t("notifications.msgAdStockEnds", { ref }) : t("notifications.msgAdLowStock", { ref, count });
+                }
                 case "inventory.bulk_low": {
                     const count = typeof n.payload.count === "number" ? n.payload.count : 0;
                     return t("notifications.msgBulkLowStock",
@@ -115,7 +122,8 @@ export function useDescribeNotification(): (n: DescribableNotification) => strin
                     if (short <= 0) return t("notifications.billing.renewalSoon", vars);
                     return t(playApp ? "androidApp.play.renewalShort" : "notifications.billing.renewalShort", vars);
                 }
-                // Staff console trial reminders (trial_reminders_send). The Play
+                // Staff console trial reminders (trial_reminders_send), and the days a
+                // shop with no order gets by itself (give_first_order_days). The Play
                 // copy sells nothing, so its lines leave out how to pay.
                 case "billing.trial_reminder": {
                     const reminder = payloadText(n, "reminder");
@@ -125,6 +133,7 @@ export function useDescribeNotification(): (n: DescribableNotification) => strin
                             ? "notifications.trialReminder.firstProduct"
                             : "notifications.trialReminder.firstOrder");
                     }
+                    if (reminder === "first_order_days") return t("notifications.trialReminder.firstOrderDays", { count: payloadNumber(n, "days") });
                     if (reminder === "day6_ends_tomorrow") {
                         return t(playApp ? "notifications.trialReminder.endsTomorrowPlay" : "notifications.trialReminder.endsTomorrow");
                     }
@@ -161,6 +170,10 @@ export function useDescribeNotification(): (n: DescribableNotification) => strin
                     return t("notifications.msgReview",
                         "New {rating}★ review on {ref}", { rating: rating ?? "?", ref });
                 }
+                case "customer.question_asked":
+                    return t("notifications.msgQuestion", { ref, preview: payloadText(n, "preview") ?? "" });
+                case "customer.wish_left":
+                    return t("notifications.msgWish", { preview: payloadText(n, "preview") ?? "" });
                 case "customer.cart_recovered": {
                     // Since 7 Dec only real comebacks are written, with the buyer's name.
                     const name = payloadText(n, "customer");

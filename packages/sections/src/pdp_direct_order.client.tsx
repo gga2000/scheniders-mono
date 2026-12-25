@@ -70,6 +70,7 @@ import {
   governorateDeliveryHours,
   shownLabel,
 } from "@scheniders/shared/service-promises";
+import { ClipStage } from "./helpers/clip-mark";
 import { useCart } from "./helpers/cart-store";
 import { trackPixel, trackProductView, handOffPurchase } from "./helpers/pixels";
 import { captureReferral, clearCapturedReferral } from "./helpers/referral-capture";
@@ -94,8 +95,10 @@ import {
   useAgreedTotal,
   type OrderKey,
 } from "./helpers/order-submission";
+import { EARLY_FORM } from "./helpers/early-form";
 import { useEarlyFormInput } from "./helpers/use-early-form-input";
 import { ORDER_ENDPOINT, postOrderWithResubmit, readPlacedOrder, warmOrderRoute } from "./helpers/submit-order";
+import { RoadNotice } from "./helpers/road-notice";
 import {
   BentoCard,
   ChunkyButton,
@@ -822,6 +825,11 @@ export function PdpDirectOrderRender({
   const quote = quoteDelivery(commerce, basket, chosenGovernorate);
   // The free-delivery threshold and the delivery times, for the note.
   const deliverySummary = summarizeDelivery(commerce, basket);
+  // Before a governorate is picked the expected day leaves late roads out:
+  // most shoppers do not live there, and the notice says it once picked.
+  const usualHours = commerce?.road_now
+    ? summarizeDelivery({ ...commerce, road_now: undefined }, basket).eta_hours
+    : deliverySummary.eta_hours;
   const flatFeeKnown = chosenGovernorate === null && quote.known;
   // The server found the order costs more than this page worked out (a fee
   // or an offer changed since it loaded): once told, the shopper agrees to
@@ -1151,9 +1159,10 @@ export function PdpDirectOrderRender({
       locale,
       idempotency_key: orderKey.key,
       event_id: orderKey.eventId,
-      // The add-on box was on this form: the merchant's Offers page counts
-      // it as shown (the server checks it against the order).
-      ...(bumpAvailable && bumpOffer?.id ? { offer_shown: bumpOffer.id } : {}),
+      // The add-on box was on this form (the express form has none): the
+      // merchant's Offers page counts it as shown (the server checks it
+      // against the order).
+      ...(props.layout !== "express" && bumpAvailable && bumpOffer?.id ? { offer_shown: bumpOffer.id } : {}),
       ...offersShown(liveOffersOf(ctx.tenant), items, commerce?.shipping, form.governorate_code || null),
       ab_test_arms: ctx.runtime.ab_test_arms,
     });
@@ -1458,7 +1467,10 @@ export function PdpDirectOrderRender({
           delivery: displayedDelivery,
           total,
           shipping: commerce?.shipping,
-          arrivalHours: chosenGovernorate ? etaHours : (deliverySummary.eta_hours?.max ?? null),
+          arrivalHours: chosenGovernorate ? etaHours : (usualHours?.max ?? null),
+          promises: commerce,
+          governorate: chosenGovernorate,
+          rememberedGovernorate: ctx.runtime.governorate,
           reviewCount,
           avgRating,
           form,
@@ -1547,6 +1559,7 @@ export function PdpDirectOrderRender({
                   className="object-cover"
                 />
               )}
+              {mainImage === galleryImages[0] && <ClipStage product={product} locale={locale} />}
             </div>
             {/* Thumbnail strip — only when the product actually has extra
                 gallery photos; tapping a thumb swaps the main image. */}
@@ -1712,6 +1725,7 @@ export function PdpDirectOrderRender({
           <form
             ref={formRef}
             id={DIRECT_ORDER_FORM_ID}
+            {...EARLY_FORM}
             suppressHydrationWarning // data-early-submit (helpers/early-form)
             // onSubmit validates every field and renders inline errors;
             // without noValidate the browser's constraint tooltip fires first
@@ -1859,6 +1873,7 @@ export function PdpDirectOrderRender({
                   </select>
                 </IconField>
                 {renderFieldError("governorate_code")}
+                <RoadNotice settings={commerce} governorate={chosenGovernorate} barSaysFor={ctx.runtime.governorate} locale={locale} className="mt-2" />
               </div>
 
               <div>
@@ -2544,7 +2559,7 @@ export function PdpDirectOrderRender({
                 <p className="flex items-center justify-center gap-1.5 font-label font-bold text-sm">
                   <span
                     aria-hidden="true"
-                    style={{ color: "var(--bk-danger, #e2574c)" }}
+                    style={{ color: "var(--bk-danger-text, #e2574c)" }}
                   >
                     <MaterialIcon
                       name="local_fire_department"

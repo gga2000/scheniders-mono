@@ -400,7 +400,21 @@ export interface StoreCommerceConfig {
      */
     inspect_before_paying?: boolean;
   };
-  delivery_promise?: { baghdad_hours?: number; provinces_hours?: number; governorates_covered?: number };
+  delivery_promise?: {
+    baghdad_hours?: number;
+    provinces_hours?: number;
+    governorates_covered?: number;
+    /** Governorates that take longer or shorter than the two times above, by
+     *  governorate code, in hours. Read by `governorateDeliveryHours`. */
+    by_governorate?: Record<string, number>;
+  };
+  /** Late roads (a pilgrimage, rain, a closed road): which governorates, how
+   *  many days later, and the day each ends by itself. Stored as the merchant
+   *  wrote them; read through `withRoadNow` (road-notice). */
+  road_notices?: StoreRoadNotice[];
+  /** Never stored: the notices in force at the moment of the render, put here
+   *  by `withRoadNow`. Every delivery time of the store counts them. */
+  road_now?: ActiveRoadNotice[];
   /** Per-governorate shipping rates (EC2/EC16 engine). */
   shipping?: GovernorateShippingConfig;
   /** Coupon / discount codes. */
@@ -438,6 +452,25 @@ export interface StoreCommerceConfig {
    * visible, = the normal home page.
    */
   single_product_id?: string;
+  /** The parts that help a shopper find a product and ask about it. Read by
+   *  `findingSettings`, which holds what an unset switch means. */
+  finding?: StoreFindingConfig;
+}
+
+export interface StoreFindingConfig {
+  /** «شفته بالإعلان؟»: the products now running in the shop's ads. */
+  ads_shelf?: boolean;
+  /** Products the merchant adds to that shelf by hand (an ad the Meta link
+   *  cannot see, such as TikTok), shown first. */
+  ads_products?: string[];
+  /** «شفتها قبل شوية»: the products this phone opened lately. */
+  seen_lately?: boolean;
+  /** «شوف هم»: a small row of other products at the end of a product page. */
+  more_products?: boolean;
+  /** An empty search takes a request instead of ending there. */
+  wishes?: boolean;
+  /** Questions and the shop's answers on the product page. */
+  questions?: boolean;
 }
 
 /** One delivery window: the weekdays it runs and its hours, 24-hour. */
@@ -448,6 +481,33 @@ export interface DeliveryWindow {
   /** "HH:mm", before `to` (no overnight windows). */
   from: string;
   to: string;
+}
+
+/** One late road as the merchant wrote it (commerce.road_notices). */
+export interface StoreRoadNotice {
+  id: string;
+  /** Off keeps it for next time without showing it. */
+  enabled?: boolean;
+  /** Governorate codes ("KE", "NA"). */
+  governorates: string[];
+  /** The reason, in the shop's words; empty says only that delivery is later. */
+  text_i18n?: I18nString;
+  /** Days added to the delivery time, 1 to 14. */
+  delay_days: number;
+  /** "YYYY-MM-DD", Baghdad. First day; absent = right away. */
+  from?: string;
+  /** "YYYY-MM-DD", Baghdad. Last day, included. A notice without one never
+   *  runs, so none is ever forgotten on. */
+  until?: string;
+}
+
+/** A notice in force now: checked, with only real governorates. */
+export interface ActiveRoadNotice {
+  id: string;
+  governorates: string[];
+  text_i18n: I18nString;
+  delay_days: number;
+  until: string;
 }
 
 export interface StoreDeliveryScheduleConfig {

@@ -146,8 +146,9 @@ export const ar: Record<string, string> = {
     "offers.preview.note": "صورة المنتج والسعر الحقيقي من متجرك",
 
     "offers.loss.title": "هذا العرض أقل من الكلفة",
+    "offers.loss.titleUnknown": "هذا العرض يمكن أقل من الكلفة",
     "offers.loss.body": "تخسر {amount} بكل طلب يوصل. يبقى عليه علامة «يخسر» بصفحة العروض.",
-    "offers.loss.bodyUnknown": "السعر أقل من كلفة المنتج. يبقى عليه علامة «يخسر» بصفحة العروض.",
+    "offers.loss.bodyUnknown": "السعر يمكن أقل من كلفة المنتج. اسأل صاحب المتجر قبل ما تحفظه.",
     "offers.loss.confirm": "إي، احفظه",
     "offers.loss.back": "غيّر السعر",
 
@@ -168,7 +169,7 @@ export const ar: Record<string, string> = {
     "orderDetail.helper.add": "ضيفه للطلب",
     "orderDetail.helper.copy": "انسخ الكلام للواتساب",
     "orderDetail.helper.copied": "انتسخ الكلام",
-    "orderDetail.helper.copyFailed": "ما كدرنا ننسخ الكلام.",
+    "orderDetail.helper.copyFailed": "ما كدرنا ننسخ الكلام. جرّب مرة ثانية.",
     "orderDetail.helper.no": "ما يريد",
     "orderDetail.helper.added": "انضاف. مجموع الطلب هسه {total}",
     "orderDetail.helper.err.order_changed": "الطلب تغيّر هسه. سدّه وافتحه مرة ثانية.",
@@ -261,7 +262,7 @@ export const ar: Record<string, string> = {
     "offers.qty.err.cost_missing": "المنتج ما مسجّلة كلفته. سجّل كلفته بصفحة المنتج أول.",
     "offers.qty.ed.top": "العرض يمشي لحد {count} قطع، مثل ما محدد بصفحة المنتج.",
     "offers.qty.loss.body": "القطعة تطلع أقل من الكلفة: تخسر لحد {amount} بكل قطعة توصل.",
-    "offers.qty.loss.bodyUnknown": "القطعة تطلع أقل من كلفة المنتج.",
+    "offers.qty.loss.bodyUnknown": "القطعة يمكن تطلع أقل من كلفة المنتج. اسأل صاحب المتجر قبل ما تحفظه.",
     "offers.qty.saved": "انحفظ عرض الكمية",
     "offers.qty.removed": "انشال عرض الكمية",
     "offers.priceTest": "اختبار السعر",

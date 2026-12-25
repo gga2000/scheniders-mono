@@ -116,7 +116,7 @@ describe("TrialBanner", () => {
         render(<TrialBanner />);
         const text = screen.getByTestId("billing-lock-banner").textContent ?? "";
         expect(text).toContain("billing.lock.titleTrial");
-        expect(text).toContain('billing.lock.ordersLeft:{"count":12}');
+        expect(text).toContain('billing.lock.trialOrdersLeft:{"count":12}');
         // An empty wallet cannot pay the month: the action is to top it up.
         expect(text).toContain("billing.lock.topUp");
     });

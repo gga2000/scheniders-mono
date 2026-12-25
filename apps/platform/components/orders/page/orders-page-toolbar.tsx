@@ -1,5 +1,6 @@
 "use client";
 
+import { useAuth } from "@/hooks/use-auth";
 import { ordersDateLabel } from "@/lib/orders-date-label";
 import { createPortal } from "react-dom";
 import Link from "next/link";
@@ -33,6 +34,7 @@ export function OrdersPageToolbar({ m }: { m: OrdersPageModel }) {
     const { sidebarExpanded, setIsReturnsOpen, setIsStockTodayOpen, setIsScannerOpen, showSubFilters, toggleSubFilters, showAdChannels, toggleAdChannels, showAdsChips, toggleAdsChips, showPipeline, togglePipeline, filters, setFilters, clearFilters, filterPresets, saveFilterPreset, loadFilterPreset, deleteFilterPreset, archivedOrders, fetchArchivedOrders, undoLastAction, canUndo, statusCounts, attentionCounts, oversoldCount, t, language, datePreset, viewMode, setViewMode, compactView, setCompactView, compactGrid, setCompactGrid, showSearchBar, setShowSearchBar, analyticsLevel, setAnalyticsLevel, toolbarCollapsed, toggleToolbarCollapse, setSoundEnabled, showFilters, setShowFilters, groupBy, setGroupBy, filterDuplicatesOnly, setFilterDuplicatesOnly, filterDueToday, setFilterDueToday, activePresetId, setActivePresetId, setIsCreateModalOpen, setIsExportModalOpen, can, showDatePicker, setShowDatePicker, datePickerPos, selectedOrders, showArchived, setShowArchived, isHeaderAnimating, setIsHeaderAnimating, notificationsEnabled, setNotificationsEnabled, dateButtonRef, datePickerRef, toolbarScrollRef, toolbarFade, filteredOrders, flaggedCount, dueTodayCount, totalRiskCount, countVis, previewing, listCountShown, openScanner, openReturns, openCreateModal, selectAll, isBulkProcessing, setShipConfirmOpen, setShipConfirmKey, guardedBulkActions, showMapPanel, setShowMapPanel, hasActiveFilters, dangerBandCounts, dangerListTotal, dangerReady, dangerFailed, retryDanger } = m;
     // The shop's "export orders" switch per person (Settings › Team).
     const canExport = can(PERMISSIONS.EXPORT_DATA);
+    const { user } = useAuth();
     const [cardLook, setCardLook] = useCardLook();
     const showDangerPanel = useOrderStore((s) => s.showDangerPanel);
     const setShowDangerPanel = useOrderStore((s) => s.setShowDangerPanel);
@@ -200,7 +202,7 @@ export function OrdersPageToolbar({ m }: { m: OrdersPageModel }) {
                                         group's blur makes its own layer, so the saved views menu opened
                                         here would slide under the groups below; z-20 keeps it on top. */}
                                     <div className="flex flex-col gap-2 p-2 rounded-2xl bg-white/40 backdrop-blur-md border border-white/20 shadow-sm orders-toolbar-group [&>div]:min-h-[42px] flex-shrink-0 min-w-min md:max-xl:relative md:max-xl:z-20">
-                                        <span className="text-[11px] font-bold text-muted-foreground/70 uppercase tracking-widest px-2">{t("orders.toolbar.view")}</span>
+                                        <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-widest px-2">{t("orders.toolbar.view")}</span>
                                         <div className="flex items-center gap-1.5">
                                             {/* Saved Views Dropdown */}
                                             <SavedViewsTabs
@@ -214,6 +216,7 @@ export function OrdersPageToolbar({ m }: { m: OrdersPageModel }) {
                                                     const preset = saveFilterPreset(name);
                                                     setActivePresetId(preset.id);
                                                 }}
+                                                canDelete={(preset) => can(PERMISSIONS.EDIT_ORDERS) || (!!user && preset.created_by === user.id)}
                                                 onDelete={(presetId) => {
                                                     deleteFilterPreset(presetId);
                                                     if (activePresetId === presetId) {
@@ -322,7 +325,7 @@ export function OrdersPageToolbar({ m }: { m: OrdersPageModel }) {
 
                                     {/* Filter Group */}
                                     <div className="flex flex-col gap-2 p-2 rounded-2xl bg-white/40 backdrop-blur-md border border-white/20 shadow-sm orders-toolbar-group [&>div]:min-h-[42px] flex-shrink-0">
-                                        <span className="text-[11px] font-bold text-muted-foreground/70 uppercase tracking-widest px-2">{t("orders.toolbar.filter")}</span>
+                                        <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-widest px-2">{t("orders.toolbar.filter")}</span>
                                         <div className="flex items-center gap-1.5">
                                             {/* Date Picker */}
                                             <div>
@@ -442,7 +445,7 @@ export function OrdersPageToolbar({ m }: { m: OrdersPageModel }) {
 
                                     {/* Tools Group - NEW */}
                                     <div className="flex flex-col gap-2 p-2 rounded-2xl bg-white/40 backdrop-blur-md border border-white/20 shadow-sm orders-toolbar-group [&>div]:min-h-[42px] flex-shrink-0">
-                                        <span className="text-[11px] font-bold text-muted-foreground/70 uppercase tracking-widest px-2">{t("orders.toolbar.tools")}</span>
+                                        <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-widest px-2">{t("orders.toolbar.tools")}</span>
                                         <div className="flex items-center gap-1.5">
                                             {/* WhatsApp auto-send: moved here from the top bar (Ali, 28 Nov) */}
                                             <AutoSendToggle variant="toolbar" />
@@ -548,7 +551,7 @@ export function OrdersPageToolbar({ m }: { m: OrdersPageModel }) {
                                             file button never scrolls out of view (critic r18). */}
                                         {canExport && (
                                         <div className="flex flex-col gap-2 p-2 rounded-2xl bg-white/40 backdrop-blur-md border border-white/20 shadow-sm orders-toolbar-group [&>div]:min-h-[42px] flex-shrink-0">
-                                            <span className="text-[11px] font-bold text-muted-foreground/70 uppercase tracking-widest px-2">{t("orders.toolbar.export")}</span>
+                                            <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-widest px-2">{t("orders.toolbar.export")}</span>
                                             <div className="flex items-center gap-1.5">
 
                                                 <button
@@ -574,11 +577,11 @@ export function OrdersPageToolbar({ m }: { m: OrdersPageModel }) {
                                         </div>
                                         )}
                                         <div className="flex flex-col gap-2 p-2 rounded-2xl bg-white/40 backdrop-blur-md border border-white/20 shadow-sm orders-toolbar-group [&>div]:min-h-[42px] flex-shrink-0 md:max-xl:ms-auto">
-                                            <span className="text-[11px] font-bold text-muted-foreground/70 uppercase tracking-widest px-2">{t("orders.toolbar.actions")}</span>
+                                            <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-widest px-2">{t("orders.toolbar.actions")}</span>
                                             <div className="flex items-center gap-1.5">
                                                 <button
                                                     onClick={() => setIsReturnsOpen(true)}
-                                                    className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-orange-500 text-white hover:bg-orange-600 hover:-translate-y-0.5 transition-all duration-300 font-bold text-sm"
+                                                    className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-orange-500 text-[#1F1F1F] hover:bg-orange-400 hover:-translate-y-0.5 transition-all duration-300 font-bold text-sm"
                                                     title={t("orders.tip.returnsCockpit")}
                                                 >
                                                     <PackageX className="w-4 h-4" />

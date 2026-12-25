@@ -6,7 +6,7 @@ import { AlertTriangle, Plus, Minus, Check, X } from "lucide-react";
 import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/hooks/use-language";
-import type { VariantDiff } from "@/hooks/use-product-editor";
+import type { VariantDiff } from "@/lib/variant-options";
 import type { VariantFormData } from "@/hooks/use-product-editor";
 
 interface VariantChangesDialogProps {

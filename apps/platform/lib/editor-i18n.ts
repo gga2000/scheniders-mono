@@ -174,6 +174,7 @@ export const STRINGS = {
         setting_delivery_times: { en: "Delivery times", ar: "مواعيد التوصيل", ku: "کاتەکانی گەیاندن" },
         setting_kids_sizes: { en: "Sizes & gift wrap", ar: "القياسات والتغليف", ku: "قەبارە و پێچانەوە" },
         setting_booking: { en: "Bookings & hours", ar: "الحجوزات وأوقات الدوام", ku: "کاتگرتن و کاتی کارکردن" },
+        setting_finding: { en: "Helping shoppers", ar: "مساعدة الزبون", ku: "یارمەتیدانی کڕیار" },
         setting_single_product: { en: "One-product home", ar: "واجهة منتج واحد", ku: "سەرەکی یەک بەرهەم" },
         setting_template_updates: { en: "Template updates", ar: "تحديثات القالب", ku: "نوێکارییەکانی ڕووکار" },
         setting_custom_pages: { en: "Custom pages", ar: "صفحات مخصّصة", ku: "پەڕە تایبەتەکان" },
@@ -186,6 +187,33 @@ export const STRINGS = {
     },
 
     /* ── Section list panel (Inspector "Blocks" tab) ───────────── */
+    block_numbers: {
+        tab_edit: { en: "Edit", ar: "التعديل", ku: "دەستکاری" },
+        tab_numbers: { en: "Where they stop", ar: "وين يوكفون", ku: "لە کوێ دەوەستن" },
+        tabs: { en: "Edit the page or see where shoppers stop", ar: "عدّل الصفحة لو شوف وين يوكفون الزباين", ku: "پەڕەکە دەستکاری بکە یان ببینە کڕیار لە کوێ دەوەستێت" },
+        period: { en: "Period", ar: "الفترة", ku: "ماوە" },
+        today: { en: "Today", ar: "اليوم", ku: "ئەمڕۆ" },
+        week: { en: "7 days", ar: "7 أيام", ku: "7 ڕۆژ" },
+        month: { en: "30 days", ar: "30 يوم", ku: "30 ڕۆژ" },
+        // tFormat: {count} is a formatted number of visits
+        visits: { en: "Visits: {count}", ar: "الزيارات: {count}", ku: "سەردان: {count}" },
+        reached: { en: "reached it", ar: "وصلوله", ku: "گەیشتنێ" },
+        // tFormat: {percent} is a whole number without the sign
+        tapped: { en: "{percent}% tapped", ar: "ضغط {percent}%", ku: "{percent}% کرتەیان کرد" },
+        hidden: { en: "Hidden", ar: "مخفي", ku: "شاراوە" },
+        not_counted: { en: "No numbers yet", ar: "بعد ماكو أرقام", ku: "هێشتا ژمارە نییە" },
+        floats: { en: "Stays on the screen, so it isn't counted", ar: "يبقى على الشاشة، فما ينحسب", ku: "لەسەر شاشە دەمێنێتەوە، بۆیە ناژمێردرێت" },
+        stop_here: { en: "Most shoppers stop here", ar: "هنا يوكفون أكثر الزباين", ku: "زۆربەی کڕیاران لێرە دەوەستن" },
+        tip_move: { en: "{percent}% of those who reach it go no further. Try moving it lower.", ar: "{percent}% من اللي يوصلوله ما ينزلون بعده. جرّب تنزّله جوّه.", ku: "{percent}% لەوانەی دەیگەنێ ناچنە خوارتر. هەوڵ بدە بیبەیتە خوارەوە." },
+        tip_fix: { en: "{percent}% of those who reach it go no further. Try a shorter one or another picture.", ar: "{percent}% من اللي يوصلوله ما ينزلون بعده. جرّب تقصّره لو تبدّل صورته.", ku: "{percent}% لەوانەی دەیگەنێ ناچنە خوارتر. کورتی بکەرەوە یان وێنەکەی بگۆڕە." },
+        move_down: { en: "Move one step lower", ar: "نزّله خطوة", ku: "هەنگاوێک بیبە خوارەوە" },
+        order_changed: { en: "The order changed during this period. After you publish, choose Today to see the new order.", ar: "الترتيب تغيّر بهاي الفترة. بعد ما تنشر، اختار «اليوم» حتى تشوف الترتيب الجديد.", ku: "ڕیزبەندی لەم ماوەیەدا گۆڕاوە. دوای بڵاوکردنەوە، ئەمڕۆ هەڵبژێرە." },
+        few_visits: { en: "Few visits so far, so the numbers can still change a lot.", ar: "الزيارات بعدها قليلة، فالأرقام ممكن تتغيّر هواي.", ku: "سەردانەکان هێشتا کەمن، بۆیە ژمارەکان دەگۆڕێن." },
+        empty_title: { en: "No visits counted yet", ar: "بعد ماكو زيارات محسوبة", ku: "هێشتا هیچ سەردانێک نەژمێردراوە" },
+        empty_hint: { en: "When shoppers open this page, you see how far down they get.", ar: "أول ما الزباين يفتحون هاي الصفحة، تشوف لوين يوصلون.", ku: "کاتێک کڕیاران ئەم پەڕەیە دەکەنەوە، دەبینیت تا کوێ دەگەن." },
+        error: { en: "We couldn't load the numbers.", ar: "ما كدرنا نجيب الأرقام.", ku: "نەمانتوانی ژمارەکان بهێنین." },
+        retry: { en: "Try again", ar: "جرّب مرة ثانية", ku: "دووبارە هەوڵ بدەرەوە" },
+    },
     section_list: {
         heading: { en: "Sections", ar: "الأقسام", ku: "بەشەکان" },
         aria_label: { en: "Page sections", ar: "أقسام الصفحة", ku: "بەشەکانی پەڕە" },
@@ -396,7 +424,7 @@ export const STRINGS = {
         editor_priority: { en: "Order", ar: "الترتيب", ku: "ڕیزبەندی" },
         editor_priority_hint: { en: "Top wins when multiple versions match.", ar: "النسخة اللي فوق تفوز لما تتطابق أكثر من نسخة.", ku: "ئەو وەشانە سەرکەوتوو دەبێت کە لە سەرەوەیە، کاتێک چەند وەشانێک یەکدەگرنەوە." },
         editor_enabled: { en: "Status", ar: "الحالة", ku: "دۆخ" },
-        editor_field_schema_missing: { en: "Field schema not resolvable from path.", ar: "ما كدرنا نطلّع مخطط الحقل من المسار.", ku: "نەخشەی خانە لە ڕێگاوە دەستەبەر نابێت." },
+        editor_field_schema_missing: { en: "Couldn't open this field. Refresh the page.", ar: "ما كدرنا نفتح هذا الحقل. حدّث الصفحة.", ku: "نەخشەی خانە لە ڕێگاوە دەستەبەر نابێت." },
 
         // Wizard step labels
         wizard_locale_prompt: { en: "Which languages?", ar: "بأي لغات؟", ku: "کام زمانەکان؟" },
@@ -782,6 +810,18 @@ export const STRINGS = {
             ar: "للمتاجر اللي توصّل بنفسها داخل المدينة: الأيام والأوقات اللي توصّل بيها. الزبون يختار وقت قبل ما يطلب، والطلب ينتظر لذاك اليوم. الأوقات بتوقيت بغداد.",
             ku: "بۆ فرۆشگاکان کە خۆیان لە ناو شار دەگەیەنن: ڕۆژ و کاتەکانی گەیاندن. کڕیار پێش داواکردن یەکێک هەڵدەبژێرێت. کات بە کاتی بەغدایە.",
         },
+        subtitle: { en: "How long you take, and what shoppers read when a road is late.", ar: "شكد ياخذ التوصيل، وشنو يقرا الزبون لما الطريق يتأخر.", ku: "گەیاندن چەند دەخایەنێت، و کڕیار چی دەخوێنێتەوە کاتێک ڕێگا دوادەکەوێت." },
+        promise_title: { en: "How long does delivery take?", ar: "شكد ياخذ التوصيل؟", ku: "گەیاندن چەند دەخایەنێت؟" },
+        promise_hint: { en: "Your store says this time everywhere: the product page, the cart and the delivery page.", ar: "متجرك يكتب هذا الوقت بكل مكان: صفحة المنتج والسلة وصفحة التوصيل.", ku: "فرۆشگاکەت ئەم کاتە لە هەموو شوێنێک دەنووسێت." },
+        promise_unset: { en: "Your store says no delivery time yet, so shoppers have to ask you.", ar: "متجرك بعده ما يكول شكد ياخذ التوصيل، فالزبون لازم يسألك.", ku: "فرۆشگاکەت هێشتا کاتی گەیاندن ناڵێت، بۆیە کڕیار دەبێت لێت بپرسێت." },
+        promise_start: { en: "24 hours to all of Iraq", ar: "24 ساعة لكل العراق", ku: "24 کاتژمێر بۆ هەموو عێراق" },
+        promise_rest: { en: "Other governorates", ar: "باقي المحافظات", ku: "پارێزگاکانی تر" },
+        promise_differ: { en: "Governorates with their own time", ar: "محافظات وقتها يختلف", ku: "پارێزگاکان بە کاتی جیاواز" },
+        promise_add_differ: { en: "A governorate takes longer or less?", ar: "اكو محافظة وقتها يختلف؟", ku: "پارێزگایەک کاتی جیاوازە؟" },
+        promise_pick_gov: { en: "Choose the governorate", ar: "اختار المحافظة", ku: "پارێزگا هەڵبژێرە" },
+        promise_clear: { en: "Say no time", ar: "لا تكتب وقت", ku: "کات مەنووسە" },
+        shopper_reads: { en: "The shopper reads", ar: "الزبون يقرا", ku: "کڕیار دەخوێنێتەوە" },
+        shopper_reads_road: { en: "The shopper reads now, with the road notice counted", ar: "الزبون يقرا هسه، ومحسوب وياها تنبيه الطريق", ku: "کڕیار ئێستا دەیخوێنێتەوە، لەگەڵ ئاگاداری ڕێگا" },
         enable: { en: "Let shoppers choose a delivery time", ar: "خلّي الزبون يختار وقت التوصيل", ku: "با کڕیار کاتی گەیاندن هەڵبژێرێت" },
         windows: { en: "Delivery times", ar: "أوقات التوصيل", ku: "کاتەکانی گەیاندن" },
         from: { en: "From", ar: "من", ku: "لە" },
@@ -818,6 +858,30 @@ export const STRINGS = {
         thu: { en: "Thu", ar: "الخميس", ku: "پێنجشەممە" },
         fri: { en: "Fri", ar: "الجمعة", ku: "هەینی" },
         sat: { en: "Sat", ar: "السبت", ku: "شەممە" },
+    },
+    road_notice: {
+        title: { en: "Road notice", ar: "تنبيه الطريق", ku: "ئاگاداری ڕێگا" },
+        hint: { en: "A pilgrimage, rain or a closed road? Shoppers in those governorates see why, their arrival day moves, and it ends by itself.", ar: "زيارة لو مطر لو طريق مسدود؟ زباين هاي المحافظات يشوفون السبب، ويوم وصولهم يتغيّر، والتنبيه ينتهي وحده.", ku: "زیارەت، باران یان ڕێگای داخراو؟ کڕیارانی ئەو پارێزگایانە هۆکارەکە دەبینن و خۆی کۆتایی دێت." },
+        add: { en: "Add a road notice", ar: "ضيف تنبيه طريق", ku: "ئاگادارییەکی ڕێگا زیاد بکە" },
+        remove: { en: "Delete this notice", ar: "شيل التنبيه", ku: "ئەم ئاگادارییە بسڕەوە" },
+        pick_first: { en: "Choose the governorates", ar: "اختار المحافظات", ku: "پارێزگاکان هەڵبژێرە" },
+        where: { en: "Governorates", ar: "المحافظات", ku: "پارێزگاکان" },
+        reason: { en: "What do we tell the shopper?", ar: "شنو نكول للزبون؟", ku: "چی بە کڕیار بڵێین؟" },
+        reason_visit: { en: "Delivery is slower because of the pilgrimage", ar: "بسبب الزيارة، التوصيل يتأخر", ku: "بەهۆی زیارەتەوە گەیاندن دوادەکەوێت" },
+        reason_rain: { en: "Delivery is slower because of the rain", ar: "بسبب المطر، التوصيل يتأخر", ku: "بەهۆی بارانەوە گەیاندن دوادەکەوێت" },
+        reason_closed: { en: "Delivery is slower because the road is closed", ar: "الطريق مسدود، والتوصيل يتأخر", ku: "ڕێگا داخراوە و گەیاندن دوادەکەوێت" },
+        delay: { en: "How much later?", ar: "شكد يتأخر؟", ku: "چەند دوادەکەوێت؟" },
+        from: { en: "Starts", ar: "يبدي", ku: "دەستپێک" },
+        today: { en: "Today", ar: "اليوم", ku: "ئەمڕۆ" },
+        until: { en: "Last day", ar: "آخر يوم", ku: "دوا ڕۆژ" },
+        other_day: { en: "Another day", ar: "يوم ثاني", ku: "ڕۆژێکی تر" },
+        later: { en: "{days} later than usual", ar: "يتأخر {days} عن الوقت المعتاد", ku: "{days} درەنگتر لە ئاسایی" },
+        summary: { en: "{days} later, until {date}", ar: "يتأخر {days}، لحد {date}", ku: "{days} درەنگتر، تا {date}" },
+        state_live: { en: "Running", ar: "شغّال", ku: "کارایە" },
+        state_scheduled: { en: "Not started yet", ar: "بعده ما بدا", ku: "هێشتا دەستی پێنەکردووە" },
+        state_incomplete: { en: "Not complete", ar: "ناقص", ku: "ناتەواوە" },
+        state_ended: { en: "Ended", ar: "خلص", ku: "کۆتایی هات" },
+        state_off: { en: "Off", ar: "مطفي", ku: "کوژاوە" },
     },
     booking_settings: {
         intro: {
@@ -913,6 +977,49 @@ export const STRINGS = {
         threshold: { en: "Spend at least (IQD)", ar: "أقل مبلغ للطلب (د.ع)", ku: "لانیکەم بخەرجێنە (دینار)" },
         threshold_hint: { en: "Item subtotal, before delivery. The gift itself never counts toward it.", ar: "مجموع المنتجات قبل التوصيل. الهدية نفسها ما تنحسب.", ku: "کۆی کاڵاکان پێش گەیاندن." },
         incomplete: { en: "Not live yet — the store will not promise a gift until all three are set.", ar: "بعدها مو شغّالة. المتجر ما يعرض الهدية حتى تكمّل الحقول الثلاثة.", ku: "هێشتا کارا نییە — فرۆشگا بەڵێنی دیاری نادات هەتا هەرسێکیان دانەنرێن." },
+    },
+    finding: {
+        intro: {
+            en: "Small parts that help a shopper reach the product they want, and ask you about it.",
+            ar: "أجزاء صغيرة توصّل الزبون للمنتج اللي يريده، وتخلّيه يسألك عنه.",
+            ku: "بەشی بچووک کە یارمەتی کڕیار دەدەن بگاتە بەرهەمەکە و پرسیارت لێ بکات.",
+        },
+        ads: { en: "Saw it in an ad?", ar: "شفته بالإعلان؟", ku: "لە ڕیکلامدا بینیت؟" },
+        ads_hint: {
+            en: "Your home page shows the products in the Meta ads you're running now. They come in by themselves if your ads are linked, and leave when the ad stops.",
+            ar: "الصفحة الرئيسية تعرض المنتجات اللي إعلانات ميتا مالتها شغالة هسه. تنزل وحدها إذا إعلاناتك مربوطة، وتروح من يوكف الإعلان.",
+            ku: "پەڕەی سەرەکی ئەو بەرهەمانە پیشان دەدات کە ئێستا ڕیکلامی مێتایان هەیە.",
+        },
+        ads_pick: { en: "Add products yourself", ar: "ضيف منتجات بيدك", ku: "خۆت بەرهەم زیاد بکە" },
+        ads_pick_hint: {
+            en: "For TikTok or any other ad. They show first, up to {max}, until you take them out.",
+            ar: "لإعلانات تيك توك أو غيرها. تطلع بالأول، لحد {max}، وتبقى لحد ما تشيلها.",
+            ku: "بۆ ڕیکلامی تیکتۆک یان هی تر. سەرەتا دەردەکەون، تا {max}.",
+        },
+        seen: { en: "What they saw lately", ar: "شفتها قبل شوية", ku: "ئەوانەی پێش کەمێک بینیویەتی" },
+        seen_hint: {
+            en: "A shopper finds the last products they opened without searching. The list stays on their phone and they can clear it.",
+            ar: "الزبون يلكى آخر منتجات فتحها بدون ما يدوّر. القائمة تبقى بموبايله ويكدر يمسحها.",
+            ku: "کڕیار دوایین بەرهەمەکان دەبینێتەوە بەبێ گەڕان. لیستەکە لە مۆبایلەکەی دەمێنێتەوە.",
+        },
+        more: { en: "See these too", ar: "شوف هم", ku: "ئەمانەش ببینە" },
+        more_hint: {
+            en: "A small row of your other products at the very end of a product page, under the order part. A one-product store doesn't show it.",
+            ar: "صف صغير من باقي منتجاتك بآخر صفحة المنتج، جوه الطلب. ما يطلع بمتجر المنتج الواحد.",
+            ku: "ڕیزێکی بچووک لە بەرهەمەکانی ترت لە کۆتایی پەڕەی بەرهەم.",
+        },
+        wishes: { en: "Didn't find it", ar: "ما لكيته", ku: "نەیدۆزییەوە" },
+        wishes_hint: {
+            en: "When a search finds nothing, the shopper sees what is close to it and can write what they want. You see it under Store, Questions & requests.",
+            ar: "إذا البحث ما لكى شي، الزبون يشوف القريب منه ويكدر يكتب شنو يريد. يوصلك بالمتجر، الأسئلة والطلبات.",
+            ku: "کاتێک گەڕان هیچ نادۆزێتەوە، کڕیار دەتوانێت بنووسێت چی دەوێت.",
+        },
+        questions: { en: "Product questions", ar: "أسئلة عن المنتج", ku: "پرسیار دەربارەی بەرهەم" },
+        questions_hint: {
+            en: "Shoppers ask on the product page and you answer from Store, Questions & requests. Switch it on if somebody answers every day.",
+            ar: "الزبون يسأل بصفحة المنتج وتجاوبه من المتجر، الأسئلة والطلبات. شغّله إذا أكو أحد يجاوب كل يوم.",
+            ku: "کڕیار لە پەڕەی بەرهەم پرسیار دەکات و تۆ وەڵام دەدەیتەوە. ئەگەر کەسێک هەموو ڕۆژ وەڵام دەداتەوە پێی بکە.",
+        },
     },
     single_product: {
         intro: {
@@ -1359,6 +1466,9 @@ export const STRINGS = {
     /* ── Brand-kit editor body (agent A region — UX2-06/07/08/09) ── */
     /* ── Brand-kit live preview card (S3-03 localization) ────────── */
     brand_kit_preview: {
+        logo_palette: { en: "Logo colours", ar: "ألوان الشعار", ku: "ڕەنگەکانی لۆگۆ" },
+        palette_dismiss: { en: "Dismiss", ar: "إغلاق", ku: "داخستن" },
+        apply_to: { en: "Apply to…", ar: "استعمله لـ", ku: "بەکارهێنان بۆ" },
         heading: { en: "Live preview", ar: "معاينة مباشرة", ku: "پێشبینینی ڕاستەوخۆ" },
         realtime: { en: "Real-time", ar: "مباشر", ku: "ڕاستەوخۆ" },
         wordmark_caption: { en: "Brand wordmark + body type", ar: "شعار العلامة وخط النص", ku: "لۆگۆی برێند و فۆنتی دەق" },
@@ -1412,7 +1522,7 @@ export const STRINGS = {
         upload_missing_tenant: { en: "Missing tenant context for upload", ar: "ما كدرنا نرفع الصورة. حدّث الصفحة وجرّب مرة ثانية.", ku: "زانیاری فرۆشگا بەردەست نییە — بارکردن نەکرا" },
         upload_success: { en: "{label} uploaded", ar: "{label} انرفع", ku: "{label} بارکرا" },
         upload_failed_title: { en: "Upload failed", ar: "ما انرفع", ku: "بارکردن شکستی هێنا" },
-        upload_failed_body: { en: "Something went wrong while uploading. Please try again.", ar: "صار خطأ وقت الرفع. جرّب مرة ثانية.", ku: "هەڵەیەک ڕوویدا لە کاتی بارکردندا. تکایە دووبارە هەوڵبدەوە." },
+        upload_failed_body: { en: "Couldn't upload the file. Try again.", ar: "ما كدرنا نرفع الملف. جرّب مرة ثانية.", ku: "هەڵەیەک ڕوویدا لە کاتی بارکردندا. تکایە دووبارە هەوڵبدەوە." },
     },
 
     /* ── Store Command Center hub chrome (UX2-14) ────────────────── */
@@ -1540,7 +1650,7 @@ export const STRINGS = {
         domain_connect: { en: "Connect", ar: "ربط", ku: "بەستنەوە" },
         domain_cancel: { en: "Cancel", ar: "إلغاء", ku: "پاشگەزبوونەوە" },
         domain_toast_added: { en: "Domain added. Configure your DNS to complete setup.", ar: "الدومين انضاف. ظبّط إعدادات DNS حتى يكمل الإعداد.", ku: "دۆمەین زیادکرا. DNS ڕێکبخە بۆ تەواوکردنی ڕێکخستن." },
-        domain_toast_add_failed: { en: "Failed to add domain", ar: "ما كدرنا نضيف الدومين", ku: "زیادکردنی دۆمەین سەرکەوتوو نەبوو" },
+        domain_toast_add_failed: { en: "Couldn't add the domain. Try again.", ar: "ما كدرنا نضيف الدومين. جرّب مرة ثانية.", ku: "زیادکردنی دۆمەین سەرکەوتوو نەبوو" },
         domain_toast_verified: { en: "Domain verified!", ar: "تأكدنا من الدومين!", ku: "دۆمەین پشتڕاست کرایەوە!" },
         domain_toast_ssl_pending: {
             en: "Domain connected. Its SSL certificate is being issued, this takes a few minutes.",
@@ -1552,7 +1662,7 @@ export const STRINGS = {
             ar: "تأكدنا من الدومين، بس إعدادات DNS بعدها ما تأشر على فيرمي.",
             ku: "دۆمەین پشتڕاست کرایەوە، بەڵام DNS هێشتا ئاماژە بە Fermi ناکات.",
         },
-        domain_toast_verify_failed: { en: "Verification failed", ar: "ما كدرنا نتأكد من الدومين", ku: "پشتڕاستکردنەوە سەرکەوتوو نەبوو" },
+        domain_toast_verify_failed: { en: "Couldn't verify the domain. Try again.", ar: "ما كدرنا نتأكد من الدومين. جرّب مرة ثانية.", ku: "پشتڕاستکردنەوە سەرکەوتوو نەبوو" },
         domain_toast_not_pointing: { en: "Not verified yet. Make sure the CNAME (or A) record is saved; DNS can take up to 48 hours.", ar: "بعدنا ما كدرنا نتأكد من الدومين. شوف إذا سجل CNAME (أو A) محفوظ؛ DNS ممكن ياخذ لحد 48 ساعة.", ku: "هێشتا پشتڕاست نەکراوەتەوە. دڵنیابە تۆماری CNAME (یان A) پاشەکەوت کراوە؛ DNS دەکرێت تا ٤٨ کاتژمێر بخایەنێت." },
         domain_steps_heading: { en: "How to connect, step by step", ar: "خطوات الربط", ku: "هەنگاوەکانی بەستنەوە" },
         domain_step_open: {
@@ -1839,17 +1949,17 @@ export const STRINGS = {
         sched_err_pick_section: { en: "Pick a section", ar: "اختار قسم", ku: "بەشێک هەڵبژێرە" },
         sched_err_pick_variant: { en: "Pick or create a variant", ar: "اختار نسخة أو سوّيها", ku: "وەشانێک هەڵبژێرە یان دروستی بکە" },
         sched_create_submit: { en: "Create schedule", ar: "سوّي الجدولة", ku: "دروستکردنی خشتە" },
-        sched_error_load: { en: "Failed to load schedules", ar: "ما كدرنا نحمّل الجدولات", ku: "بارکردنی خشتەکان سەرکەوتوو نەبوو" },
-        sched_error_end: { en: "Failed to end schedule", ar: "ما كدرنا نوقّف الجدولة", ku: "کۆتاییهێنانی خشتە سەرکەوتوو نەبوو" },
-        sched_error_cancel: { en: "Failed to cancel schedule", ar: "ما كدرنا نلغي الجدولة", ku: "هەڵوەشاندنەوەی خشتە سەرکەوتوو نەبوو" },
-        sched_error_delete: { en: "Failed to delete schedule", ar: "ما كدرنا نحذف الجدولة", ku: "سڕینەوەی خشتە سەرکەوتوو نەبوو" },
-        sched_error_update: { en: "Failed to update", ar: "ما كدرنا نحدّث", ku: "نوێکردنەوە سەرکەوتوو نەبوو" },
-        sched_error_create: { en: "Failed to create schedule", ar: "ما كدرنا نسوّي الجدولة", ku: "دروستکردنی خشتە سەرکەوتوو نەبوو" },
+        sched_error_load: { en: "Couldn't load the schedules. Refresh the page.", ar: "ما كدرنا نحمّل الجدولات. حدّث الصفحة.", ku: "بارکردنی خشتەکان سەرکەوتوو نەبوو" },
+        sched_error_end: { en: "Couldn't end the schedule. Try again.", ar: "ما كدرنا نوقّف الجدولة. جرّب مرة ثانية.", ku: "کۆتاییهێنانی خشتە سەرکەوتوو نەبوو" },
+        sched_error_cancel: { en: "Couldn't cancel the schedule. Try again.", ar: "ما كدرنا نلغي الجدولة. جرّب مرة ثانية.", ku: "هەڵوەشاندنەوەی خشتە سەرکەوتوو نەبوو" },
+        sched_error_delete: { en: "Couldn't delete the schedule. Try again.", ar: "ما كدرنا نحذف الجدولة. جرّب مرة ثانية.", ku: "سڕینەوەی خشتە سەرکەوتوو نەبوو" },
+        sched_error_update: { en: "Couldn't update the schedule. Try again.", ar: "ما كدرنا نحدّث الجدولة. جرّب مرة ثانية.", ku: "نوێکردنەوە سەرکەوتوو نەبوو" },
+        sched_error_create: { en: "Couldn't create the schedule. Try again.", ar: "ما كدرنا نسوّي الجدولة. جرّب مرة ثانية.", ku: "دروستکردنی خشتە سەرکەوتوو نەبوو" },
 
         // Version-history screen (extends STRINGS.version_history)
-        vh_error_load: { en: "Failed to load versions", ar: "ما كدرنا نحمّل النسخ", ku: "بارکردنی وەشانەکان سەرکەوتوو نەبوو" },
-        vh_error_snapshot: { en: "Snapshot failed", ar: "ما كدرنا نحفظ اللقطة", ku: "هەڵگرتنی وێنە سەرکەوتوو نەبوو" },
-        vh_error_restore: { en: "Restore failed", ar: "ما كدرنا نرجّعها", ku: "گەڕاندنەوە سەرکەوتوو نەبوو" },
+        vh_error_load: { en: "Couldn't load the versions. Refresh the page.", ar: "ما كدرنا نحمّل النسخ. حدّث الصفحة.", ku: "بارکردنی وەشانەکان سەرکەوتوو نەبوو" },
+        vh_error_snapshot: { en: "Couldn't save this version. Try again.", ar: "ما كدرنا نحفظ النسخة. جرّب مرة ثانية.", ku: "هەڵگرتنی وێنە سەرکەوتوو نەبوو" },
+        vh_error_restore: { en: "Couldn't restore this version. Try again.", ar: "ما كدرنا نرجّع النسخة. جرّب مرة ثانية.", ku: "گەڕاندنەوە سەرکەوتوو نەبوو" },
         vh_error_no_config: { en: "Version has no config payload", ar: "هاي النسخة ما محفوظ بيها شي. اختار نسخة ثانية.", ku: "ئەم وەشانە داتای ڕێکخستنی نییە" },
         // tFormat: {label}
         vh_restored_label: { en: "Restored \"{label}\"", ar: "«{label}» رجعت", ku: "\"{label}\" گەڕێنرایەوە" },
@@ -1900,7 +2010,7 @@ export const STRINGS = {
         disc_usage_count: { en: "Used {times}", ar: "انستعمل {times}", ku: "{times} بەکارهاتووە" },
         disc_usage_of: { en: "Used {count} of {max}", ar: "انستعمل {times} من {max}", ku: "{count} لە {max} جار بەکارهاتووە" },
         disc_usage_full: { en: "used up, customers can't use it now", ar: "خلص، الزباين ما يكدرون يستعملوه هسه", ku: "تەواو بوو، کڕیاران ئێستا ناتوانن بەکاری بهێنن" },
-        disc_usage_error: { en: "Couldn't load how many times the codes were used.", ar: "ما كدرنا نجيب شكد انستعملت الأكواد.", ku: "نەمانتوانی ژمارەی بەکارهێنانی کۆدەکان بهێنین." },
+        disc_usage_error: { en: "Couldn't load how many times the codes were used. Refresh the page.", ar: "ما كدرنا نجيب شكد انستعملت الأكواد. حدّث الصفحة.", ku: "نەمانتوانی ژمارەی بەکارهێنانی کۆدەکان بهێنین." },
         disc_usage_retry: { en: "Try again", ar: "جرّب مرة ثانية", ku: "دووبارە هەوڵ بدەرەوە" },
         disc_code_too_long: { en: "This code is longer than {max} characters, so checkout can't take it. Shorten it.", ar: "هذا الكود أطول من {max} حرف، فالطلب ما يكدر يستعمله. قصّره.", ku: "ئەم کۆدە لە {max} پیت درێژترە، بۆیە لە داواکردندا وەرناگیرێت. کورتی بکەرەوە." },
 

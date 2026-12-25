@@ -80,7 +80,8 @@ export function ReturnsPage({ initialOrder = "" }: { /** An order number to star
     const [ticked, setTicked] = useState<Set<string>>(() => new Set());
     const [showPair, setShowPair] = useState(false);
     const [showAfterSale, setShowAfterSale] = useState(false);
-    const afterSaleWaiting = useAfterSaleIntake(true).data?.items.length ?? 0;
+    const afterSale = useAfterSaleIntake(true).data;
+    const afterSaleWaiting = afterSale?.items.length ?? 0;
     const [qr, setQr] = useState("");
     const [undoingId, setUndoingId] = useState<string | null>(null);
     const inputRef = useRef<HTMLInputElement>(null);
@@ -258,7 +259,7 @@ export function ReturnsPage({ initialOrder = "" }: { /** An order number to star
                     <span className="whitespace-nowrap text-xs text-muted">{t("returnsPage.fallbackReason")}</span>
                     <ReturnReasonPicker value={fallbackReason} onChange={setFallbackReason} options={reasonOptions} />
                 </div>
-                {afterSaleWaiting > 0 && (
+                {(afterSaleWaiting > 0 || (afterSale?.takenIn.length ?? 0) > 0) && (
                     <button
                         type="button"
                         data-after-sale-waiting
@@ -268,7 +269,7 @@ export function ReturnsPage({ initialOrder = "" }: { /** An order number to star
                     >
                         <ArrowLeftRight className="h-3.5 w-3.5 text-muted" aria-hidden="true" />
                         {t("intake.tab.afterSale")}
-                        <span className="rounded-full bg-foreground/10 px-1.5 text-[11px] font-semibold tabular-nums">{afterSaleWaiting}</span>
+                        {afterSaleWaiting > 0 && <span className="rounded-full bg-foreground/10 px-1.5 text-[11px] font-semibold tabular-nums">{afterSaleWaiting}</span>}
                     </button>
                 )}
                 <button

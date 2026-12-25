@@ -10,11 +10,13 @@ import { cn } from "@/lib/utils";
 /** Which plain name each changed field shows under in the bar; any other field is «خيارات أكثر». */
 const FIELD_NAME: Partial<Record<keyof ProductEditorFormData, string>> = {
     image_url: "photo",
+    clip: "clip",
     name: "name",
     price: "price",
     stock_quantity: "stock",
     compare_at_price: "compareAt",
     cost: "cost",
+    floor_price: "floor",
     low_stock_threshold: "alert",
     storefront_stock: "storeShows",
     storefront_sold_out: "storeShows",
@@ -69,12 +71,13 @@ interface ProductSaveBarProps {
     onJump?: (key: string) => void;
 }
 
-const bar =
+/** The dark bar at the bottom that holds unsaved changes; «جدول تعديل» uses the same one. */
+export const SAVE_BAR =
     // Dark mode: a step lighter than the cards with a clear edge, so the bar stands off the page (it matched the cards).
     "pointer-events-auto flex max-w-full items-center gap-4 rounded-2xl border border-white/10 bg-neutral-900 py-2 dark:border-white/30 dark:bg-[#3d3d3d] ps-5 pe-2 text-white shadow-[0_12px_40px_-12px_rgba(0,0,0,0.45)] dark:shadow-[0_12px_40px_-8px_rgba(0,0,0,0.9)]";
-const quietButton =
+export const SAVE_BAR_QUIET =
     "h-10 shrink-0 rounded-xl px-4 text-sm font-medium text-white/75 transition-colors hover:bg-white/10 hover:text-white disabled:opacity-60";
-const saveButton =
+export const SAVE_BAR_SAVE =
     "h-10 shrink-0 rounded-xl bg-[var(--nav-accent)] px-5 text-sm font-semibold text-[var(--nav-accent-fg)] transition-opacity hover:opacity-90 disabled:opacity-60";
 
 /**
@@ -125,7 +128,7 @@ export function ProductSaveBar({ editor, mode, hasStock, priceToCheck = false, p
         status = added ? `${t("productEditor.addedNext", { name: added.name })}` : head;
         content = (
             // One width in every state: the two buttons never move under the cursor between products.
-            <div key="create" className={cn(bar, "w-full")}>
+            <div key="create" className={cn(SAVE_BAR, "w-full")}>
                 {added ? (
                     <p dir={textDir} className="flex min-w-0 flex-1 items-center gap-2 text-sm">
                         <CircleCheck aria-hidden className="h-4 w-4 shrink-0 text-emerald-400" />
@@ -186,11 +189,11 @@ export function ProductSaveBar({ editor, mode, hasStock, priceToCheck = false, p
                 </ul>
                 {onSaveNext && (
                     // A button that looks like one in every state (plain text read as a caption beside «ضيف المنتج»).
-                    <button type="button" onClick={onSaveNext} disabled={saving} className={cn(quietButton, "bg-white/10 inset-ring-1 inset-ring-white/20 hover:bg-white/15")}>
+                    <button type="button" onClick={onSaveNext} disabled={saving} className={cn(SAVE_BAR_QUIET, "bg-white/10 inset-ring-1 inset-ring-white/20 hover:bg-white/15")}>
                         {t("productEditor.bar.addNext")}
                     </button>
                 )}
-                <button type="button" onClick={save} disabled={saving} data-guide="product-save" className={saveButton}>
+                <button type="button" onClick={save} disabled={saving} data-guide="product-save" className={SAVE_BAR_SAVE}>
                     {saveLabel}
                 </button>
             </div>
@@ -205,7 +208,7 @@ export function ProductSaveBar({ editor, mode, hasStock, priceToCheck = false, p
         const changed = names.length + Math.max(0, photosChanged - 1) + Math.max(0, specsChanged - 1);
         status = `${t("productEditor.bar.changed", { count: changed })} ${names.join(comma)}`;
         content = (
-            <div key="edit" className={bar}>
+            <div key="edit" className={SAVE_BAR}>
                 <p dir={textDir} className="min-w-0 truncate text-left text-sm">
                     <span className="font-semibold">{t("productEditor.bar.changed", { count: changed })}</span>{" "}
                     {/* Each name is a way back to what changed. */}
@@ -222,10 +225,10 @@ export function ProductSaveBar({ editor, mode, hasStock, priceToCheck = false, p
                         </span>
                     ))}
                 </p>
-                <button type="button" onClick={onDiscard} disabled={saving} className={quietButton}>
+                <button type="button" onClick={onDiscard} disabled={saving} className={SAVE_BAR_QUIET}>
                     {changed > 1 ? t("productEditor.bar.undoAll") : t("productEditor.bar.undo")}
                 </button>
-                <button type="button" onClick={save} disabled={saving} data-guide="product-save" className={saveButton}>
+                <button type="button" onClick={save} disabled={saving} data-guide="product-save" className={SAVE_BAR_SAVE}>
                     {saveLabel}
                 </button>
             </div>

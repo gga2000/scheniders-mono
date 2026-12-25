@@ -17,7 +17,7 @@ import { useState, useCallback, useMemo, useRef, useEffect } from "react";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { toast } from "@/hooks/use-toast";
 import { cn, formatCount, formatIQD, parseWholeNumber } from "@/lib/utils";
-import { productWriteErrorKey } from "@/lib/product-write-error";
+import { productWriteErrorKey, undoErrorKey } from "@/lib/product-write-error";
 
 interface BulkActionsBarProps {
     selectedCount: number;
@@ -26,9 +26,12 @@ interface BulkActionsBarProps {
     /** Absent when the user's role may not bulk-change prices. */
     /** alsoWebsite: products with their own website price move to the new price too. */
     onUpdatePrice?: (newPrice: number, opts: { alsoWebsite: boolean }) => Promise<void> | void;
-    /** Side effects of a bulk price, shown under the input before Apply. */
-    /** What the new price does to the selection; belowCostNames names the products that would sell at a loss. */
-    describePrice?: (newPrice: number, alsoWebsite: boolean) => { clearsCompareAt: number; keepsStorePrice: number; belowCostNames: string[] };
+    /**
+     * What the new price does to the selection, shown under the input before
+     * Apply. belowCostNames: the products that would sell at a loss. leftOut:
+     * how many are priced on their own page only.
+     */
+    describePrice?: (newPrice: number, alsoWebsite: boolean) => { clearsCompareAt: number; keepsStorePrice: number; belowCostNames: string[]; leftOut: number };
     onArchive: () => Promise<void> | void;
     onExport: () => void;
     onShowOnStore?: () => Promise<void> | void;
@@ -116,7 +119,7 @@ export function BulkActionsBar({
                 await onUndo();
                 toast.success(t("products.bulk.undone"));
             } catch (err) {
-                toast.error(t(productWriteErrorKey(err)));
+                toast.error(t(undoErrorKey(err)));
             }
         }
     }, [onUndo, t]);
@@ -148,9 +151,10 @@ export function BulkActionsBar({
     const priceImpact = useMemo(() => {
         const price = parseWholeNumber(newPrice);
         if (!describePrice || price === null || price <= 0) return null;
-        const { clearsCompareAt, keepsStorePrice, belowCostNames } = describePrice(price, alsoWebsite);
+        const { clearsCompareAt, keepsStorePrice, belowCostNames, leftOut } = describePrice(price, alsoWebsite);
         const belowCost = belowCostNames.length;
         const parts: string[] = [];
+        if (leftOut > 0) parts.push(t("products.bulk.priceLeftOut", { count: leftOut }));
         // Name the products, so the merchant knows which ones before pressing Apply anyway.
         if (belowCost === 1) parts.push(t("products.bulk.priceBelowCostOne", { name: belowCostNames[0] }));
         else if (belowCost > 1) {
@@ -161,18 +165,19 @@ export function BulkActionsBar({
         else if (clearsCompareAt > 1) parts.push(t("products.bulk.priceClearsCompare", { count: clearsCompareAt }));
         if (!alsoWebsite && keepsStorePrice === 1) parts.push(t("products.bulk.priceKeepsStoreOne"));
         else if (!alsoWebsite && keepsStorePrice > 1) parts.push(t("products.bulk.priceKeepsStore", { count: keepsStorePrice }));
-        return { text: parts.length > 0 ? parts.join(" ") : null, belowCost, keepsStorePrice };
+        return { text: parts.length > 0 ? parts.join(" ") : null, belowCost, keepsStorePrice, leftOut };
     }, [newPrice, describePrice, t, language, alsoWebsite]);
 
     // A price under cost needs a second, deliberate press ("Apply anyway").
     // Typing a new price asks again.
     const [belowCostPrice, setBelowCostPrice] = useState<string | null>(null);
     const needsBelowCostConfirm = (priceImpact?.belowCost ?? 0) > 0 && belowCostPrice !== newPrice;
+    const pricedCount = selectedCount - (priceImpact?.leftOut ?? 0);
 
     const handlePriceSubmit = useCallback(async () => {
         // Whole IQD only: the price columns reject fractions.
         const price = parseWholeNumber(newPrice);
-        if (!onUpdatePrice || price === null || price <= 0) return;
+        if (!onUpdatePrice || price === null || price <= 0 || pricedCount === 0) return;
         if (needsBelowCostConfirm) {
             setBelowCostPrice(newPrice);
             return;
@@ -181,13 +186,13 @@ export function BulkActionsBar({
         const ok = await runAction(
             "price",
             () => onUpdatePrice(price, { alsoWebsite }),
-            t("products.bulk.priceSuccess", { count: selectedCount }),
+            t("products.bulk.priceSuccess", { count: pricedCount }),
             true
         );
         if (!ok) return;
         setShowPriceInput(false);
         setNewPrice("");
-    }, [newPrice, onUpdatePrice, selectedCount, runAction, t, needsBelowCostConfirm, alsoWebsite]);
+    }, [newPrice, onUpdatePrice, pricedCount, runAction, t, needsBelowCostConfirm, alsoWebsite]);
 
     const handleConfirmArchive = useCallback(async () => {
         setConfirmAction(null);
@@ -363,7 +368,7 @@ export function BulkActionsBar({
                                 />
                                 <button
                                     onClick={handlePriceSubmit}
-                                    disabled={isLoading}
+                                    disabled={isLoading || pricedCount === 0}
                                     className={cn(
                                         "flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium transition-colors disabled:opacity-50",
                                         belowCostPrice === newPrice && (priceImpact?.belowCost ?? 0) > 0

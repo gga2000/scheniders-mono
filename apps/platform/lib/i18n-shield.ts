@@ -109,7 +109,7 @@ export const ar: Record<string, string> = {
     "shield.report.networkNoneTitle": "ماكو سجل يكفي بعد",
     "shield.report.networkNone": "يطلع لما يشوف الرقم متجرين ثانيين أو أكثر.",
     "shield.footer": "أسماء المتاجر الثانية ما تنذكر أبداً، والمنتجات والأسعار والعناوين ما تنشارك. الدرع ينبّه بس، والقرار إلك.",
-    "shield.loadFailed": "ما كدرنا نحمّل سجل الدرع.",
+    "shield.loadFailed": "ما كدرنا نحمّل سجل الدرع. حدّث الصفحة.",
     "shield.excuse.switch": "غلط منّا: لا تنقّص ثقة الزبون",
     "shield.excuse.switchHint": "مثلاً المندوب تأخر أو الطلب ما طلع. ثقة الزبون تبقى مثل ما هي.",
     "shield.excuse.title": "طلبات خصمت نقاط في متجرك",

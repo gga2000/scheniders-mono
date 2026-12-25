@@ -138,8 +138,9 @@ function createToast(options: ToastOptions & { id?: string }) {
     }
     const duration = options.duration ?? DURATIONS[variant];
 
-    // Smart Aggregation (Throttle identical toasts)
-    if (variant !== "loading") {
+    // Smart Aggregation (Throttle identical toasts). One with a button is about
+    // one thing, so it is never folded into an older one that looks the same.
+    if (variant !== "loading" && !options.action) {
         const identicalToast = memoryState.toasts.find(
             (t) =>
                 t.title === options.title &&
@@ -155,8 +156,6 @@ function createToast(options: ToastOptions & { id?: string }) {
                 toast: {
                     id: identicalToast.id,
                     count: newCount,
-                    // Undo takes back the change just made, not the first of them.
-                    action: options.action,
                 },
             });
             return identicalToast.id;

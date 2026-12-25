@@ -9,7 +9,7 @@
 // showed the builder's header and footer around a store whose other pages
 // were the pre-builder ones, and the preview threw on `pages.find`.
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { emptyStoreConfigV2, type StoreConfigV2 } from "@scheniders/shared";
@@ -31,6 +31,9 @@ vi.mock("@/lib/queries", () => ({
   listCategoryProductIds: async () => ({}),
   getTenantPublicStats: async () => null,
   getMaxDiscountPercent: async () => null,
+  listAdProductIds: async () => [],
+  listProductsByIds: async () => [],
+  listProductQuestions: async () => [],
   storeProductCount: async () => 99,
   getProductBySlug: async () => null,
   getCategoryBySlug: async () => null,
@@ -122,6 +125,20 @@ const ROUTES = {
     );
   },
 };
+
+// The first load of a page compiles its whole import graph: every store
+// section and look, past vitest's 5 s per-test limit on a CI runner. Load the
+// routes once here, under the hook's own limit, so no single test carries that
+// cost, however many looks there are.
+beforeAll(async () => {
+  await Promise.all([
+    import("./page"),
+    import("./products/(catalogue)/page"),
+    import("./not-found"),
+    import("./p/[slug]/page"),
+    import("../../%5Fpreview/[tenant]/[page_id]/page"),
+  ]);
+}, 60_000);
 
 beforeEach(() => {
   // The preview uses the dev token, which only works when no signing key is set.

@@ -47,6 +47,12 @@ describe("HistoryEvent", () => {
         expect(screen.queryByText("07702222222")).toBeNull();
     });
 
+    it("says the store stopped a repeat of this order, on every plan", () => {
+        show({ kind: "repeat_stopped", id: "r1", at: AT, actor: "system", actorKind: "automation" }, false);
+        expect(screen.getByText("orders.history.repeatStopped")).toBeDefined();
+        expect(screen.getByText("orders.history.repeatStopped.body")).toBeDefined();
+    });
+
     it("keeps the status change but not the time spent before it on Start", () => {
         show(status, false);
         expect(screen.getByText("confirmed")).toBeDefined();
@@ -54,5 +60,21 @@ describe("HistoryEvent", () => {
         cleanup();
         show(status, true);
         expect(screen.getByText(/orders\.history\.stayed/)).toBeDefined();
+    });
+
+    it("says how a returned piece came back, and when that was taken back", () => {
+        const piece: ActivityEvent = { kind: "piece", id: "p1", at: AT, actor: "Noor", actorKind: "staff", undone: false, item: "Envoy", qty: 2, condition: "sealed", note: null };
+        show(piece, true);
+        expect(screen.getByText("orders.history.piece.received")).toBeDefined();
+        expect(screen.getByText("intake.condition.sealed")).toBeDefined();
+        expect(screen.getByText("Envoy × 2")).toBeDefined();
+        cleanup();
+        show({ ...piece, condition: "missing" }, true);
+        expect(screen.getByText("orders.history.piece.missing")).toBeDefined();
+        expect(screen.queryByText("intake.condition.missing")).toBeNull();
+        cleanup();
+        show({ ...piece, undone: true, condition: "missing" }, true);
+        expect(screen.getByText("orders.history.piece.undone")).toBeDefined();
+        expect(screen.getByText("intake.condition.missing")).toBeDefined();
     });
 });

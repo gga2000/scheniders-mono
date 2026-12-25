@@ -41,15 +41,17 @@ export interface TenantRow extends ShopIdentityRow {
     /** What the store sells, ticked at signup (Fermi B10); empty for older stores. */
     business_types: string[];
     city?: string | null;
-    /** The storefront's WhatsApp number (store_config.contact.whatsapp_number). */
+    /** The account's WhatsApp number (store_config.contact.whatsapp_number). */
     whatsapp?: string | null;
+    /** The live store's own (store_config_v2.commerce.whatsapp_number): its buttons open this one first (lib/shop-whatsapp.ts). */
+    store_whatsapp?: string | null;
     /** The published booking rules (store_config_v2.commerce.booking), unchecked. */
     booking?: unknown;
 }
 
 // JSON paths, so the store config (tens of KB on a built-out store) never
 // crosses the wire for a few short fields.
-const TENANT_COLUMNS = `id, slug, status, trial_ends_at, plan, restrictions, display_id, is_demo, created_at, business_types, city, ${SHOP_IDENTITY_COLUMNS}, whatsapp:store_config->contact->>whatsapp_number, booking:store_config_v2->commerce->booking`;
+const TENANT_COLUMNS = `id, slug, status, trial_ends_at, plan, restrictions, display_id, is_demo, created_at, business_types, city, ${SHOP_IDENTITY_COLUMNS}, whatsapp:store_config->contact->>whatsapp_number, store_whatsapp:store_config_v2->commerce->>whatsapp_number, booking:store_config_v2->commerce->booking`;
 
 export const tenantKey = (tenantId: string | null) => ["tenant", tenantId] as const;
 
@@ -76,7 +78,8 @@ export async function readPlanSwitches(client: SupabaseClient, tenantId: string)
  * (20261116014641_billing_lock_instead_of_suspend.sql). A shop whose trial
  * ended, or whose month could not be paid, is locked: orders, shipping and
  * paying stay open, everything else shows the lock screen, and the storefront
- * takes `orders_left` more orders before it pauses.
+ * takes `orders_left` more orders before it pauses. After a trial, orders typed
+ * in by hand use the same number.
  */
 const billingLockSchema = z.object({
     locked: z.boolean(),

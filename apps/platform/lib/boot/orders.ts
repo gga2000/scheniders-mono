@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { baghdadDayKey, windowFromDateFilter, type OrderWindow } from "@/lib/order-window";
 import { windowWantsPreview } from "@/lib/orders/list-preview";
+import type { FirstRow } from "@/lib/boot/first-rows";
 import type { Order } from "@/types/order";
 
 /**
@@ -13,15 +14,29 @@ import type { Order } from "@/types/order";
 
 const DaySchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 
-/** The saved date filter of each user who has used this device: `[userId, dateFrom, dateTo]`, empty when not set. */
-const SavedFiltersSchema = z.array(z.tuple([z.string().max(64), DaySchema.or(z.literal("")), DaySchema.or(z.literal(""))])).max(5);
+/** Sent in place of the saved status when the saved filter also narrows by something else (a city, a product…). */
+export const NARROWED = "+";
 
 /**
- * The window the page will open on for `userId`: their saved filter, else
- * today. Null when the list is not one this read serves: a request that does
- * not parse, or a wide window, which the page loads in stages of its own.
+ * The saved filter of each user who has used this device:
+ * `[userId, dateFrom, dateTo, status]`, empty when not set. A page opened
+ * before the status was sent has three parts.
  */
-export function bootOrdersWindow(savedFilters: string | null, userId: string, now: number): NonNullable<OrderWindow> | null {
+const SavedFiltersSchema = z.array(z.tuple([
+    z.string().max(64), DaySchema.or(z.literal("")), DaySchema.or(z.literal("")), z.string().max(40).optional(),
+])).max(5);
+
+/** The view the page opens on for one user. */
+export interface OpeningView {
+    from: string;
+    to: string;
+    status: string;
+    /** Filtered by more than dates and status: only the page works that list out. */
+    narrowed: boolean;
+}
+
+/** The view `userId` opens on: their saved filter, else today's orders. Null when the request does not parse. */
+export function openingView(savedFilters: string | null, userId: string, now: number): OpeningView | null {
     let raw: unknown;
     try {
         raw = JSON.parse(savedFilters ?? "[]");
@@ -32,8 +47,17 @@ export function bootOrdersWindow(savedFilters: string | null, userId: string, no
     const parsed = SavedFiltersSchema.safeParse(raw);
     if (!parsed.success) return null;
     const today = baghdadDayKey(now);
-    const [, from, to] = parsed.data.find(([user]) => user === userId) ?? [userId, today, today];
-    const window = windowFromDateFilter(from, to);
+    const [, from, to, status] = parsed.data.find(([user]) => user === userId) ?? [userId, today, today, ""];
+    // A page from before the status was sent does not say, so its view is not known.
+    return { from, to, status: status || "all", narrowed: status === undefined || status === NARROWED };
+}
+
+/**
+ * The window of the opening view. Null when the list is not one this read
+ * serves: a wide window, which the page loads in stages of its own.
+ */
+export function bootOrdersWindow(view: OpeningView): NonNullable<OrderWindow> | null {
+    const window = windowFromDateFilter(view.from, view.to);
     return window && !windowWantsPreview(window) ? window : null;
 }
 
@@ -50,6 +74,12 @@ export const BootOrdersSchema = z.object({
     rows: z.custom<Order[]>((value) => z.array(RowSchema).safeParse(value).success),
 });
 export type BootOrders = z.infer<typeof BootOrdersSchema>;
+
+/** What the server answers: the list, and its top as text for the loading outlines (lib/boot/first-rows.ts), which the head script alone reads. */
+export type BootOrdersAnswer = BootOrders & { first: FirstRow[] };
+
+/** An answer older than this is not used: the list is opened long after the page load that asked for it. */
+export const BOOT_ORDERS_MAX_AGE_MS = 60_000;
 
 /** The global the head script leaves the pending list on. */
 export const BOOT_ORDERS_GLOBAL = "__fermiBootOrders";

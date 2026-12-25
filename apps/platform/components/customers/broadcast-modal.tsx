@@ -7,7 +7,9 @@ import { X, Send, MessageCircle, Check, Copy, Ban } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/hooks/use-language";
 import { toast } from "@/hooks/use-toast";
+import { useStoppedPhones } from "@/hooks/use-win-back";
 import { formatPhoneDisplay, toIraqE164 } from "@/lib/customer-format";
+import { fillName, greetingName, savedName } from "@/lib/greeting-name";
 import { MessageTextarea } from "@/components/customers/message-textarea";
 
 // An Iraqi mobile in E.164 (9647XXXXXXXXX). Phones are normalized first, so a number
@@ -28,17 +30,17 @@ interface BroadcastModalProps {
     canCopyNumbers: boolean;
 }
 
-/** "{name}" in the message becomes the customer's first name, or nothing when no order carried a name. */
+/** "{name}" in the message becomes the customer's first name. Without one the gap closes: «هلا {name}، وصلتنا» is «هلا، وصلتنا». */
 function personalise(message: string, name: string): string {
-    const first = name.trim().split(/\s+/)[0] ?? "";
-    return message.replaceAll("{name}", first);
+    return fillName(message, greetingName(name));
 }
 
 /**
  * WhatsApp campaign for the selected customers. There is no WhatsApp Business
  * API behind this, so it is a send queue: one tap per customer opens WhatsApp
  * with the message filled in, and the row is marked sent. Blocked customers are
- * left out.
+ * left out, and so is anyone who asked for no more messages («وقف»): nothing
+ * goes on before that is known.
  */
 export function BroadcastModal({ isOpen, onClose, recipients, canCopyNumbers }: BroadcastModalProps) {
     const modalRef = useModalFocus<HTMLElement>(isOpen, () => close());
@@ -47,9 +49,16 @@ export function BroadcastModal({ isOpen, onClose, recipients, canCopyNumbers }: 
     const [step, setStep] = useState<"compose" | "send">("compose");
     const [sent, setSent] = useState<Set<string>>(new Set());
 
-    const sendable = useMemo(() => recipients.filter((r) => !r.is_blacklisted && IRAQ_MOBILE_E164.test(toIraqE164(r.phone))), [recipients]);
-    const blockedCount = recipients.filter((r) => r.is_blacklisted).length;
-    const invalidCount = recipients.length - blockedCount - sendable.length;
+    const phones = useMemo(() => recipients.map((r) => r.phone), [recipients]);
+    const { data: stopped, isError: stopCheckFailed, isFetching: checkingStops, refetch: checkStops } = useStoppedPhones(phones, isOpen);
+
+    const notBlocked = recipients.filter((r) => !r.is_blacklisted);
+    const reachable = notBlocked.filter((r) => IRAQ_MOBILE_E164.test(toIraqE164(r.phone)));
+    const sendable = reachable.filter((r) => !stopped?.has(r.phone));
+    const blockedCount = recipients.length - notBlocked.length;
+    const invalidCount = notBlocked.length - reachable.length;
+    const stoppedCount = reachable.length - sendable.length;
+    const ready = stopped !== undefined && sendable.length > 0;
 
     if (!isOpen) return null;
 
@@ -99,7 +108,16 @@ export function BroadcastModal({ isOpen, onClose, recipients, canCopyNumbers }: 
                                 {t("customers.broadcast.recipients", { count: sendable.length })}
                                 {blockedCount > 0 && ` · ${t("customers.broadcast.blockedSkipped", { count: blockedCount })}`}
                                 {invalidCount > 0 && ` · ${t("customers.broadcast.invalidSkipped", { count: invalidCount })}`}
+                                {stoppedCount > 0 && ` · ${t("customers.broadcast.stoppedSkipped", { count: stoppedCount })}`}
                             </p>
+                            {stopCheckFailed && (
+                                <p role="alert" className="mt-2 text-sm text-red-700 dark:text-red-300">
+                                    {t("customers.broadcast.stopCheckFailed")}{" "}
+                                    <button onClick={() => void checkStops()} disabled={checkingStops} className="min-h-11 font-semibold underline underline-offset-4 disabled:opacity-50">
+                                        {t("customers.broadcast.stopCheckRetry")}
+                                    </button>
+                                </p>
+                            )}
                         </div>
                         <button
                             onClick={close}
@@ -136,7 +154,7 @@ export function BroadcastModal({ isOpen, onClose, recipients, canCopyNumbers }: 
                                 return (
                                     <li key={r.phone} className="flex items-center gap-3 px-5 py-2">
                                         <div className="min-w-0 flex-1">
-                                            <p className="text-sm font-semibold text-foreground truncate">{r.name || formatPhoneDisplay(r.phone)}</p>
+                                            <p className="text-sm font-semibold text-foreground truncate">{savedName(r.name) || formatPhoneDisplay(r.phone)}</p>
                                             <p className="text-xs text-muted-foreground tabular-nums">{formatPhoneDisplay(r.phone)}</p>
                                         </div>
                                         <a
@@ -164,7 +182,7 @@ export function BroadcastModal({ isOpen, onClose, recipients, canCopyNumbers }: 
                                 {canCopyNumbers ? (
                                     <button
                                         onClick={copyNumbers}
-                                        disabled={sendable.length === 0}
+                                        disabled={!ready}
                                         className="min-h-11 px-4 inline-flex items-center gap-2 rounded-xl border border-(--card-border) text-sm font-medium text-foreground hover:bg-muted/30 disabled:opacity-50"
                                     >
                                         <Copy className="w-4 h-4" />
@@ -181,7 +199,7 @@ export function BroadcastModal({ isOpen, onClose, recipients, canCopyNumbers }: 
                                     </button>
                                     <button
                                         onClick={() => setStep("send")}
-                                        disabled={!message.trim() || sendable.length === 0}
+                                        disabled={!message.trim() || !ready}
                                         className="min-h-11 px-5 inline-flex items-center gap-2 rounded-xl bg-green-600 text-white text-sm font-semibold hover:bg-green-700 disabled:opacity-50"
                                     >
                                         <Send className="w-4 h-4" />

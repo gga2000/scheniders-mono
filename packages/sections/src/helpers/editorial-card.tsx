@@ -12,6 +12,7 @@
 
 import Image from "next/image";
 import type { LocaleCode } from "@scheniders/shared";
+import { ClipMark } from "./clip-mark";
 import type { Product } from "../types";
 import { formatPrice } from "./format";
 import { isOptimizableImageHost } from "./image";
@@ -81,6 +82,7 @@ export function EditorialCard({
               )}
             />
           ) : null}
+          {!soldOut && <ClipMark product={product} corner={readsRtl(locale) ? "top-left" : "top-right"} />}
           {(soldOut || low) && (
             <span
               data-stock-tag={soldOut ? "sold_out" : "low"}
@@ -92,7 +94,7 @@ export function EditorialCard({
               style={
                 soldOut
                   ? { backgroundColor: "var(--bk-ink, #15171a)", color: "var(--bk-surface, #ffffff)" }
-                  : { backgroundColor: "var(--bk-surface, #ffffff)", color: "var(--bk-danger, #9a3b1e)" }
+                  : { backgroundColor: "var(--bk-surface, #ffffff)", color: "var(--bk-danger-text, #9a3b1e)" }
               }
             >
               {soldOut ? souqString("sold_out", locale) : souqString("left", locale, { count: left })}

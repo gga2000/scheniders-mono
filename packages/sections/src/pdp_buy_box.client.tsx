@@ -38,6 +38,7 @@ import { promiseSettingsOf } from "./helpers/promise-settings";
 import { formatPrice, formatSavings } from "./helpers/format";
 import { useCart } from "./helpers/cart-store";
 import { whatsappOrderLink, resolveTenantWhatsapp } from "./helpers/whatsapp";
+import { pinsOwnBuyBar } from "./helpers/own-buy-bar";
 import type { ClientSectionContext } from "./_types";
 import type { Props } from "./pdp_buy_box";
 
@@ -118,16 +119,17 @@ export function PdpBuyBoxRender({
   // Sticky slab visibility — surfaces the CTA whenever the inline one is off-screen.
   const inlineCtaRef = useRef<HTMLDivElement>(null);
   const [showSticky, setShowSticky] = useState(false);
+  const pinned = pinsOwnBuyBar(ctx.runtime);
   useEffect(() => {
     const el = inlineCtaRef.current;
-    if (!el || typeof IntersectionObserver === "undefined") return;
+    if (!pinned || !el || typeof IntersectionObserver === "undefined") return;
     const io = new IntersectionObserver(
       (entries) => setShowSticky(!entries.at(-1)?.isIntersecting),
       { threshold: 0 },
     );
     io.observe(el);
     return () => io.disconnect();
-  }, []);
+  }, [pinned]);
 
   if (!product) {
     if (process.env.NODE_ENV !== "production") {
@@ -321,9 +323,9 @@ export function PdpBuyBoxRender({
             {props.show_variant_picker && sizeVariants.length > 0 && (
               <div data-layer="variants" data-layer-label="Size pills" {...variantPickerAnchor(product.id)}>
                 <div className="flex justify-between items-end mb-bk-xs">
-                  <h3 className="font-display font-black text-lg uppercase">
+                  <h2 className="font-display font-black text-lg uppercase">
                     {t ? "المقاس" : "Size"}
-                  </h3>
+                  </h2>
                   {props.show_size_guide !== false && (
                     <span className="font-label font-bold text-xs text-bk-ink-soft underline decoration-2 underline-offset-2">
                       {t ? "دليل المقاسات" : "Size Guide"}
@@ -340,9 +342,9 @@ export function PdpBuyBoxRender({
 
             {props.show_variant_picker && otherVariants.length > 0 && (
               <div data-layer="variants" data-layer-label="Option pills" {...variantPickerAnchor(product.id)}>
-                <h3 className="font-display font-black text-lg uppercase mb-bk-xs">
+                <h2 className="font-display font-black text-lg uppercase mb-bk-xs">
                   {t ? "الخيار" : "Option"}
-                </h3>
+                </h2>
                 <div className="flex gap-bk-xs flex-wrap">
                   {otherVariants.map((v) => (
                     <VariantPill key={v.id} v={v} />
@@ -353,9 +355,9 @@ export function PdpBuyBoxRender({
 
             {props.show_qty_stepper && (
               <div data-layer="qty" data-layer-label="Quantity stepper">
-                <h3 className="font-display font-black text-lg uppercase mb-bk-xs">
+                <h2 className="font-display font-black text-lg uppercase mb-bk-xs">
                   {t ? "الكمية" : "Quantity"}
-                </h3>
+                </h2>
                 <div
                   className="inline-flex items-center bg-bk-surface-alt"
                   style={{
@@ -484,40 +486,42 @@ export function PdpBuyBoxRender({
       </section>
 
       {/* ── Full-bleed mint sticky slab — TOTAL + WhatsApp + ADD TO CART ── */}
-      <div
-        aria-hidden={!showSticky}
-        className={cn(
-          "fixed inset-x-0 bottom-0 z-40 transition-transform duration-bk-base ease-out motion-reduce:transition-none",
-          showSticky ? "translate-y-0" : "translate-y-full pointer-events-none",
-        )}
-        style={{
-          backgroundColor: "var(--bk-decor-a, #7cf0bd)",
-          color: "var(--bk-ink-on-decor, var(--bk-ink, #1a1a1a))",
-          borderTop: "var(--bk-border-thickness-bold, 4px) solid var(--bk-ink, #1a1a1a)",
-          boxShadow: "0 -4px 0 0 var(--bk-ink, #1a1a1a)",
-        }}
-      >
-        <div className="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 py-3">
-          <div className="flex flex-col leading-tight min-w-0">
-            <span className="font-label font-bold text-[10px] uppercase tracking-[0.2em]">
-              {t ? "الإجمالي" : "Total"}
-            </span>
-            <span className="font-display font-black text-xl sm:text-2xl">
-              <bdi>{formatPrice(unitPrice * qty, locale)}</bdi>
-            </span>
-          </div>
-          <div className="shrink-0">
-            <AddToCartButton bg="pink" size="md" onAdd={handleAdd} disabled={oos || needsVariant}>
-              <MaterialIcon name="shopping_bag" />
-              {oos
-                ? t ? "نفد" : "Sold Out"
-                : needsVariant
-                  ? t ? "اختار الخيار" : "Choose an option"
-                  : ctaLabel}
-            </AddToCartButton>
+      {pinned && (
+        <div
+          aria-hidden={!showSticky}
+          className={cn(
+            "fixed inset-x-0 bottom-0 z-40 transition-transform duration-bk-base ease-out motion-reduce:transition-none",
+            showSticky ? "translate-y-0" : "translate-y-full pointer-events-none",
+          )}
+          style={{
+            backgroundColor: "var(--bk-decor-a, #7cf0bd)",
+            color: "var(--bk-ink-on-decor, var(--bk-ink, #1a1a1a))",
+            borderTop: "var(--bk-border-thickness-bold, 4px) solid var(--bk-ink, #1a1a1a)",
+            boxShadow: "0 -4px 0 0 var(--bk-ink, #1a1a1a)",
+          }}
+        >
+          <div className="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 py-3">
+            <div className="flex flex-col leading-tight min-w-0">
+              <span className="font-label font-bold text-[10px] uppercase tracking-[0.2em]">
+                {t ? "الإجمالي" : "Total"}
+              </span>
+              <span className="font-display font-black text-xl sm:text-2xl">
+                <bdi>{formatPrice(unitPrice * qty, locale)}</bdi>
+              </span>
+            </div>
+            <div className="shrink-0">
+              <AddToCartButton bg="pink" size="md" onAdd={handleAdd} disabled={oos || needsVariant}>
+                <MaterialIcon name="shopping_bag" />
+                {oos
+                  ? t ? "نفد" : "Sold Out"
+                  : needsVariant
+                    ? t ? "اختار الخيار" : "Choose an option"
+                    : ctaLabel}
+              </AddToCartButton>
+            </div>
           </div>
         </div>
-      </div>
+      )}
     </>
   );
 }

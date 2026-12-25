@@ -34,6 +34,8 @@ interface VariantFormData {
     option_values?: Record<string, string>;
     image_url?: string;
     is_enabled?: boolean;
+    /** Its place among the product's sizes. */
+    display_order?: number;
 }
 
 interface UseProductsCrudOptions {

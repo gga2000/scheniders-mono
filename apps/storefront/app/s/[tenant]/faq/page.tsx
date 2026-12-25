@@ -2,10 +2,11 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTenantBySlug, getTenantByCustomDomain } from "@/lib/tenant";
 import { listCategories } from "@/lib/queries";
-import { pickV2Page, buildRuntimeContext, resolveV2PageMetadata } from "@/lib/storefront-runtime";
+import { pickV2Page, buildRuntimeContext } from "@/lib/storefront-runtime";
 import { V2Page } from "@/components/v2-page";
 import { JsonLd } from "@/components/json-ld";
-import { faqItemsFromPage, faqJsonLd, storeCanonical, storeDisplayName } from "@/lib/seo";
+import { faqItemsFromPage, faqJsonLd, storeDisplayName } from "@/lib/seo";
+import { builtInPageMetadata } from "@/lib/share-card";
 import { SchneidersPageShell } from "@/components/schneiders/page-shell";
 import { PageHeader } from "@/components/schneiders/content-page";
 import { FaqAccordion } from "@/components/schneiders/faq-accordion";
@@ -24,11 +25,13 @@ export async function generateMetadata({
   const locale = v2?.default_locale ?? "ar";
   // Fallback title: localised page name + the tenant's own name.
   const pageName = locale === "en" ? "FAQ" : "الأسئلة الشائعة";
-  return {
+  return builtInPageMetadata({
+    tenant,
+    tenantParam,
+    pageId: "faq",
+    path: "/faq",
     title: tenant ? `${pageName} — ${storeDisplayName(tenant)}` : pageName,
-    ...(await storeCanonical(tenantParam, "/faq")),
-    ...resolveV2PageMetadata(v2, "faq", locale),
-  };
+  });
 }
 
 const FAQ: { q: string; a: string }[] = [
@@ -113,7 +116,7 @@ export default async function FaqPage({ params }: { params: Promise<{ tenant: st
             rel="noreferrer"
             className="bento-card bg-white text-bk-ink font-display font-black text-base px-5 py-3 inline-flex items-center gap-2 hover:translate-y-[1px] hover:translate-x-[1px] hover:shadow-none transition-all rounded-xl uppercase tracking-tight"
           >
-            <WhatsAppIcon className="w-5 h-5 text-bk-success" />
+            <WhatsAppIcon className="w-5 h-5 text-bk-success-mark" />
             Chat with us
           </a>
         ) : (

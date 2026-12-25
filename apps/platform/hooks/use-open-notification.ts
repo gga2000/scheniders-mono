@@ -29,6 +29,10 @@ export function notificationPath(n: Pick<FeedNotification, "type" | "entity_type
     if (billingPath) return billingPath;
     // The shop's own wording for an order message was approved or refused: open where it is managed.
     if (n.type.startsWith("whatsapp.custom_")) return CUSTOM_WHATSAPP_SETTINGS_PATH;
+    // A shopper asked about a product or did not find one: where the shop answers.
+    if (n.type === "customer.question_asked" || n.type === "customer.wish_left") return "/store/questions";
+    // An ad runs while its product ends: the Ads page has both ways out, order more or open the ad.
+    if (n.type === "inventory.ad_low_stock") return "/ads";
     // A product ran out or low: its page, where the stock is.
     if (n.type.startsWith("inventory.") && n.entity_type === "product" && n.entity_id) {
         return `/products/${n.entity_id}/edit`;

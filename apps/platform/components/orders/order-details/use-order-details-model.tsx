@@ -4,6 +4,7 @@ import { useState, useEffect, type ReactNode } from "react";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useLanguage } from "@/hooks/use-language";
 import { generateWhatsAppLink } from "@/lib/utils";
+import { helloByName } from "@/lib/greeting-name";
 import { formatPhoneForDisplay } from "@/lib/order-utils";
 import type { Order, MessageTemplate } from "@/lib/supabase";
 import { supabase } from "@/lib/supabase";
@@ -126,7 +127,12 @@ export function useOrderDetailsModel(props: OrderDetailsModalProps) {
         t,
     });
 
-    const { hasUnsavedEdits, broughtBack } = useKeptOrderEdit({ order, open, isEditing, changes, baseline, discountRule, savedFields, startEditing });
+    const { hasUnsavedEdits, broughtBack, forgetEdit } = useKeptOrderEdit({ order, open, isEditing, changes, baseline, discountRule, savedFields, startEditing });
+    /** Close by a close button: the person is done with the edit, saved or not. */
+    const closeByButton = () => {
+        forgetEdit();
+        onClose();
+    };
 
     const primeEdit = usePrimeEditReview({ order, formData: changes, isEditing, handleSave });
 
@@ -368,6 +374,7 @@ export function useOrderDetailsModel(props: OrderDetailsModalProps) {
     return {
         open,
         onClose,
+        closeByButton,
         onUpdate,
         onStatusUpdate,
         onDelete,
@@ -479,7 +486,13 @@ export function buildOrderDetailsActions(m: OrderDetailsModel, order: Order) {
             showUpgrade("team.chat");
             return;
         }
-        const convId = await startOrderConv.mutateAsync(order.id);
+        let convId: string;
+        try {
+            convId = await startOrderConv.mutateAsync(order.id);
+        } catch {
+            toast.error(t("chatFail.open"));
+            return;
+        }
         // The team chat is its own window under the app layout. The order
         // window is a modal dialog: left open, it covers the chat and blocks
         // clicks on it. Hand over to the chat, as the bell's chat link does.
@@ -493,7 +506,7 @@ export function buildOrderDetailsActions(m: OrderDetailsModel, order: Order) {
         } else {
             const link = generateWhatsAppLink(
                 order.phone,
-                `مرحباً ${order.customer_name}، بخصوص طلبك رقم ${order.order_id}`
+                `${helloByName(order.customer_name)}، بخصوص طلبك رقم ${order.order_id}`
             );
             window.open(link, "_blank");
             recordContact(order.id);
@@ -522,7 +535,7 @@ export function buildOrderDetailsActions(m: OrderDetailsModel, order: Order) {
 
             toast.success(t("orderDetail.templateSent"));
         } catch (error) {
-            toast.error(t("orderDetail.templateFailed"), error instanceof Error ? error.message : "Unknown error");
+            toast.error(t("orderDetail.templateFailed"), error instanceof Error ? error.message : t("common.loadFailedHint"));
         } finally {
             setIsSendingTemplate(false);
         }

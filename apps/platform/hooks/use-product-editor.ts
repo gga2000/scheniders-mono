@@ -1,17 +1,18 @@
 "use client";
 
+import { calculateVariantDiff, generateVariantCombinations, type VariantDiff } from "@/lib/variant-options";
 import { variantChanges } from "@/lib/variant-changes";
 import { bySizeOrder } from "@/lib/products/size-stock";
 import { COUNT_NOTE } from "@/lib/products/stock-count";
 import { useState, useEffect, useCallback, useRef, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
-import { refreshProductRows } from "@/hooks/use-products-query";
+import { refreshAfterPriceChange, refreshProductRows } from "@/hooks/use-products-query";
 import { SERIAL_PRODUCTS_KEY } from "@/hooks/use-order-serials";
 import { guideShopKey } from "@/components/merchant-guide/use-merchant-guide-data";
 import { toast } from "@/hooks/use-toast";
 import type { Product, VariantOptionType, OptionValueMetadata, CostBreakdown } from "@/types/product";
-import { cleanOccasions, isCanonicalSlug, parsePartValues, slugify, productSoldBy, type PartValues, type SellUnit } from "@scheniders/shared";
+import { cleanOccasions, isCanonicalSlug, parsePartValues, parseProductClip, slugify, productSoldBy, type PartValues, type ProductClip, type SellUnit } from "@scheniders/shared";
 import { useProductsCrud } from "@/hooks/use-products-crud";
 import { useAutoSave } from "@/hooks/use-auto-save";
 import { productRepository } from "@/lib/repositories/product-repository";
@@ -20,6 +21,7 @@ import { useLanguage } from "@/hooks/use-language";
 import { productWriteErrorKey } from "@/lib/product-write-error";
 import { productLabelRule, productLabelWarnings } from "@/lib/label-marks";
 import { usePermission } from "@/hooks/use-permission";
+import { floorPricesKey } from "@/hooks/use-floor-prices";
 import { uniqueCopyValue } from "@/lib/unique-copy-value";
 import { PERMISSIONS } from "@/lib/permissions";
 
@@ -56,11 +58,15 @@ export interface ProductEditorFormData {
 
     // Media
     image_url: string;
+    // The short clip that plays inside the photo (products.clip jsonb)
+    clip: ProductClip | null;
 
     // Pricing
     price: number;
     compare_at_price: number;
     cost: number;
+    /** «آخر سعر»: the lowest price staff may give; 0 = not set. Kept in product_floor_prices. */
+    floor_price: number;
 
     // Inventory
     stock_quantity: number;
@@ -277,6 +283,7 @@ export const DEFAULT_FORM_DATA: ProductEditorFormData = {
     price: 0,
     compare_at_price: 0,
     cost: 0,
+    floor_price: 0,
     stock_quantity: 0,
     low_stock_threshold: 5,
     reorder_point: null,
@@ -326,163 +333,12 @@ export const DEFAULT_FORM_DATA: ProductEditorFormData = {
     order_bumps: [],
     feature_cards: [],
     part_values: {},
+    clip: null,
     inventory_history: [],
     suppliers: [],
     activity_log: [],
     price_history: [],
 };
-
-/**
- * Generate all variant combinations from option groups.
- * Preserves existing variant data (price, cost, stock, SKU, image) when options change.
- */
-function generateVariantCombinations(
-    options: ProductOptionFormData[],
-    existingVariants: VariantFormData[],
-    defaultPrice: number,
-    defaultCost: number
-): VariantFormData[] {
-    if (options.length === 0) return [];
-
-    // Build cartesian product of option values
-    const combinations: Record<string, string>[] = options.reduce<Record<string, string>[]>(
-        (acc, option) => {
-            if (option.values.length === 0) return acc;
-            if (acc.length === 0) {
-                return option.values.map(v => ({ [option.name]: v }));
-            }
-            const result: Record<string, string>[] = [];
-            for (const existing of acc) {
-                for (const value of option.values) {
-                    result.push({ ...existing, [option.name]: value });
-                }
-            }
-            return result;
-        },
-        []
-    );
-
-    // Map existing variants by their option_values key for data preservation
-    const existingByKey = new Map<string, VariantFormData>();
-    for (const v of existingVariants) {
-        if (v.option_values) {
-            const key = JSON.stringify(v.option_values);
-            existingByKey.set(key, v);
-        }
-    }
-
-    return combinations.map((combo) => {
-        const key = JSON.stringify(combo);
-        const existing = existingByKey.get(key);
-        const name = Object.values(combo).join(" / ");
-
-        if (existing) {
-            return { ...existing, name, option_values: combo };
-        }
-
-        return {
-            name,
-            price: defaultPrice,
-            cost: defaultCost,
-            stock_quantity: 0,
-            sku: "",
-            option_values: combo,
-            is_enabled: true,
-        };
-    });
-}
-
-export interface VariantDiff {
-    added: VariantFormData[];
-    removed: VariantFormData[];
-    unchanged: VariantFormData[];
-    hasStockAtRisk: boolean;
-    stockAtRiskCount: number;
-}
-
-function calculateVariantDiff(
-    currentVariants: VariantFormData[],
-    newOptions: ProductOptionFormData[],
-    defaultPrice: number,
-    defaultCost: number
-): VariantDiff {
-    const validOptions = newOptions.filter(o => o.name.trim() && o.values.length > 0);
-
-    if (validOptions.length === 0) {
-        return {
-            added: [],
-            removed: currentVariants.length > 0 ? [...currentVariants] : [],
-            unchanged: [],
-            hasStockAtRisk: currentVariants.some(v => v.stock_quantity > 0),
-            stockAtRiskCount: currentVariants.filter(v => v.stock_quantity > 0).length,
-        };
-    }
-
-    // Build new combinations
-    const combinations: Record<string, string>[] = validOptions.reduce<Record<string, string>[]>(
-        (acc, option) => {
-            if (option.values.length === 0) return acc;
-            if (acc.length === 0) {
-                return option.values.map(v => ({ [option.name]: v }));
-            }
-            const result: Record<string, string>[] = [];
-            for (const existing of acc) {
-                for (const value of option.values) {
-                    result.push({ ...existing, [option.name]: value });
-                }
-            }
-            return result;
-        },
-        []
-    );
-
-    const newKeys = new Set(combinations.map(c => JSON.stringify(c)));
-    const existingByKey = new Map<string, VariantFormData>();
-    for (const v of currentVariants) {
-        if (v.option_values) {
-            existingByKey.set(JSON.stringify(v.option_values), v);
-        }
-    }
-
-    const added: VariantFormData[] = [];
-    const unchanged: VariantFormData[] = [];
-
-    for (const combo of combinations) {
-        const key = JSON.stringify(combo);
-        const existing = existingByKey.get(key);
-        if (existing) {
-            unchanged.push(existing);
-        } else {
-            added.push({
-                name: Object.values(combo).join(" / "),
-                price: defaultPrice,
-                cost: defaultCost,
-                stock_quantity: 0,
-                sku: "",
-                option_values: combo,
-                is_enabled: true,
-            });
-        }
-    }
-
-    const removed: VariantFormData[] = [];
-    for (const v of currentVariants) {
-        if (v.option_values) {
-            const key = JSON.stringify(v.option_values);
-            if (!newKeys.has(key)) {
-                removed.push(v);
-            }
-        }
-    }
-
-    return {
-        added,
-        removed,
-        unchanged,
-        hasStockAtRisk: removed.some(v => v.stock_quantity > 0),
-        stockAtRiskCount: removed.filter(v => v.stock_quantity > 0).length,
-    };
-}
 
 /** A saved product as the editor's form holds it. Sizes come in the merchant's order (bySizeOrder), as in the stock count and the order picker. */
 export function productToFormData(product: Product): ProductEditorFormData {
@@ -496,6 +352,7 @@ export function productToFormData(product: Product): ProductEditorFormData {
         price: product.price,
         compare_at_price: product.compare_at_price || 0,
         cost: product.cost || 0,
+        floor_price: 0, // loaded separately from product_floor_prices
         stock_quantity: product.stock_quantity,
         low_stock_threshold: product.low_stock_threshold,
         reorder_point: product.reorder_point ?? null,
@@ -554,6 +411,7 @@ export function productToFormData(product: Product): ProductEditorFormData {
         order_bumps: [], // loaded separately from product_order_bumps table
         feature_cards: coerceFeatureCards(product.feature_cards), // jsonb column on products
         part_values: parsePartValues(product.part_values),
+        clip: parseProductClip(product.clip),
         inventory_history: [], // loaded separately from inventory_history table
         suppliers: [], // loaded separately from product_suppliers table
         activity_log: [], // loaded separately from product_activity_log table
@@ -657,6 +515,8 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
     // the cost field (the row's own cost is writable) but not this section.
     const canEditSuppliers = can(PERMISSIONS.MANAGE_PRODUCTS) || can(PERMISSIONS.VIEW_FINANCIALS)
         || !!product?.is_supply;
+    // «آخر سعر» is set by whoever sets the price; the rest of the shop reads it in the order window.
+    const canSetFloor = can(PERMISSIONS.MANAGE_PRODUCTS);
 
     // Variant SKUs other products use; variant SKUs are unique per store.
     const takenVariantSkus = useMemo(
@@ -716,6 +576,7 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
                     activityLog,
                     priceHistory,
                     bundleItems,
+                    floorPrice,
                 ] = await Promise.all([
                     productRepository.getProductOptions(product!.id),
                     productRepository.getTieredPrices(product!.id),
@@ -725,11 +586,13 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
                     productRepository.getActivityLog(product!.id),
                     productRepository.getPriceHistory(product!.id),
                     productRepository.getBundleItems(product!.id),
+                    productRepository.getFloorPrice(product!.id),
                 ]);
 
                 if (cancelled) return;
 
                 const relatedUpdates: Partial<ProductEditorFormData> = {
+                    floor_price: floorPrice ?? 0,
                     variant_options: options.map((o) => ({
                         id: o.id,
                         name: o.name,
@@ -923,6 +786,10 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
     // Advanced variant option management
     const updateVariantOptions = useCallback((options: ProductOptionFormData[]) => {
         setFormData((prev) => {
+            // An option whose name is being retyped is blank for a moment: its sizes wait for the name.
+            if (prev.variants.length > 0 && options.some(o => !o.name.trim() && o.values.length > 0)) {
+                return { ...prev, variant_options: options };
+            }
             const validOptions = options.filter(o => o.name.trim() && o.values.length > 0);
 
             // If no current variants or all options cleared, apply directly
@@ -1036,6 +903,12 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
     const handleRestoreDraft = useCallback(() => {
         const draft = restoreDraft();
         if (draft) {
+            // A new product has no stock anywhere yet: the number typed is the only one there is.
+            if (mode === "create") {
+                setFormData(draft);
+                toast.success(t("products.ed.draftRestored"));
+                return;
+            }
             // Stock is never restored: it moves with every order, and the
             // editor saves a changed stock as a shelf count. The draft's
             // number would overwrite today's stock.
@@ -1050,7 +923,7 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
             });
             toast.success(t("products.ed.draftRestored"));
         }
-    }, [restoreDraft, t]);
+    }, [restoreDraft, t, mode]);
 
     const dismissDraft = useCallback(() => {
         clearDraft();
@@ -1097,7 +970,14 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
                 display_order: b.display_order,
             })),
         });
-    }, [formData, canEditSuppliers]);
+        // Its own table and its own right: written only when it changed (on a new product or a copy: when set).
+        const floor = formData.is_supply ? 0 : formData.floor_price;
+        const savedFloor = productId === product?.id ? initialDataRef.current.floor_price : 0;
+        if (tenantId && canSetFloor && floor !== savedFloor) {
+            await productRepository.setFloorPrice(tenantId, productId, floor > 0 ? floor : null);
+            void queryClient.invalidateQueries({ queryKey: floorPricesKey(tenantId) });
+        }
+    }, [formData, canEditSuppliers, canSetFloor, product?.id, tenantId, queryClient]);
 
     // Save
     /**
@@ -1251,6 +1131,7 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
                     booking_enabled: formData.booking_enabled,
                     feature_cards: serializeFeatureCards(formData.feature_cards),
                     part_values: formData.part_values,
+                    clip: formData.clip,
                 }, NO_ROW_REFRESH);
 
                 if (newProduct) {
@@ -1258,7 +1139,7 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
                     try {
                         // Add variants
                         if (formData.variants.length > 0) {
-                            for (const variant of formData.variants) {
+                            for (const [place, variant] of formData.variants.entries()) {
                                 await addVariant(newProduct.id, {
                                     name: variant.name,
                                     price: variant.price,
@@ -1268,6 +1149,8 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
                                     option_values: variant.option_values,
                                     image_url: variant.image_url,
                                     is_enabled: variant.is_enabled ?? true,
+                                    // The store lists the sizes in the order they stand here.
+                                    display_order: place,
                                 }, NO_ROW_REFRESH);
                             }
                         }
@@ -1389,6 +1272,7 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
                     booking_enabled: formData.booking_enabled,
                     feature_cards: serializeFeatureCards(formData.feature_cards),
                     part_values: formData.part_values,
+                    clip: formData.clip,
                 }, { expectedUpdatedAt: baseUpdatedAtRef.current ?? undefined, refresh: false });
                 baseUpdatedAtRef.current = savedUpdatedAt;
 
@@ -1428,7 +1312,7 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
                     }
                 }
 
-                for (const variant of formData.variants) {
+                for (const [place, variant] of formData.variants.entries()) {
                     if (variant.id && existingVariantIds.has(variant.id)) {
                         // Send only what this editor changed: resending every
                         // field would silently undo a price someone else (or
@@ -1457,6 +1341,8 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
                             option_values: variant.option_values,
                             image_url: variant.image_url,
                             is_enabled: variant.is_enabled ?? true,
+                            // The store lists the sizes in the order they stand here.
+                            display_order: place,
                         }, NO_ROW_REFRESH);
                         // Keep the new id, so the next save updates this
                         // variant instead of creating it again.
@@ -1501,7 +1387,7 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
         } finally {
             setSaving(false);
             // Once per save, also after a failure half-way: the list shows what was written.
-            if (refreshRowOf) void refreshProductRows(queryClient, tenantId, [refreshRowOf]);
+            if (refreshRowOf) void refreshAfterPriceChange(queryClient, tenantId, [refreshRowOf]);
             // The packing station and the order window ask for numbers by this list.
             if (formData.track_serials !== (product?.track_serials ?? false)) void queryClient.invalidateQueries({ queryKey: SERIAL_PRODUCTS_KEY });
         }
@@ -1563,13 +1449,14 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
                 booking_enabled: formData.booking_enabled,
                 feature_cards: serializeFeatureCards(formData.feature_cards),
                 part_values: formData.part_values,
+                clip: formData.clip,
             }, NO_ROW_REFRESH);
 
             copyId = newProduct?.id ?? null;
             if (newProduct && formData.variants.length > 0) {
                 // Variant SKUs are unique per store, like product SKUs: each copy takes a free "-copy" name.
                 const takenVariantSkus = new Set(catalogue.flatMap((p) => (p.variants ?? []).flatMap((v) => (v.sku ? [v.sku] : []))));
-                for (const variant of formData.variants) {
+                for (const [place, variant] of formData.variants.entries()) {
                     const copySku = variant.sku ? uniqueCopyValue(variant.sku, takenVariantSkus) : "";
                     if (copySku) takenVariantSkus.add(copySku);
                     await addVariant(newProduct.id, {
@@ -1581,6 +1468,8 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
                         option_values: variant.option_values,
                         image_url: variant.image_url,
                         is_enabled: variant.is_enabled ?? true,
+                        // The store lists the sizes in the order they stand here.
+                        display_order: place,
                     }, NO_ROW_REFRESH);
                 }
             }
@@ -1610,6 +1499,7 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
         takenVariantSkus,
         canReclassifySupply,
         canEditSuppliers,
+        canSetFloor,
         formData,
         setFormData,
         updateField,

@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
-import { animate, motion } from "framer-motion";
+import { AnimatePresence, animate, motion } from "framer-motion";
+import { FERMI_DISPLAY } from "@/app/fonts/baloo";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { hoursAndMinutes } from "@/lib/merchant-guide/value";
 import { cn, formatIQD } from "@/lib/utils";
@@ -10,7 +11,7 @@ import { ExampleOrders } from "@/components/first-run/scenes/example-orders";
 import { useReducedMotion } from "@/components/first-run/film";
 
 const EASE = [0.2, 0.8, 0.2, 1] as const;
-export const DISPLAY = "font-[family-name:var(--font-fermi-display),var(--font-geist-sans)]";
+export const DISPLAY = FERMI_DISPLAY;
 /**
  * Gold the light in the film is: the accent of the intro. The gradient only
  * paints inside the word's box, and the Arabic face's dots and heads stand
@@ -150,6 +151,52 @@ export function RisingApp() {
                 <span className="fr-sheen pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-white/45 to-transparent" />
             </motion.div>
         </div>
+    );
+}
+
+/** When, into the night chapter, the customer taps to order and the clock turns to the minute of the first notice. */
+const NIGHT_ORDER_MS = 2600;
+
+/**
+ * Chapter 3: the shop's night. A quiet clock that turns over to 2:14 as
+ * the customer orders: the minute of the first notice the morning shows.
+ */
+export function NightClock() {
+    const { t } = useLanguage();
+    const dir = useTextDir();
+    const reduced = useReducedMotion();
+    const [ordered, setOrdered] = useState(false);
+    useEffect(() => {
+        if (reduced) return;
+        const id = window.setTimeout(() => setOrdered(true), NIGHT_ORDER_MS);
+        return () => window.clearTimeout(id);
+    }, [reduced]);
+    // With less motion the clock shows the order's minute at once, also when that setting arrives late.
+    const time = ordered || reduced ? NIGHT[0].time : "2:13";
+    return (
+        <motion.div
+            dir={dir}
+            initial={{ opacity: 0, y: 18, scale: 0.94 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            transition={{ delay: 0.4, duration: 0.8, ease: EASE }}
+            className={cn("inline-flex items-center gap-3 rounded-full py-2.5 pl-5 pr-5 text-[#F4EFE9]", glass)}
+        >
+            {/* The night's light, not an icon (Ali, 16 Dec: no icons here). */}
+            <span className="h-2.5 w-2.5 rounded-full bg-[#c9d6ff] shadow-[0_0_14px_rgba(170,195,255,0.9)]" />
+            <AnimatePresence mode="popLayout" initial={false}>
+                <motion.span
+                    key={time}
+                    initial={{ opacity: 0, y: -14 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: 14 }}
+                    transition={{ duration: 0.45, ease: EASE }}
+                    className="text-[34px] font-extrabold leading-none tabular-nums"
+                    data-testid="intro-night-clock"
+                >
+                    {t("guide.intro.shop.at", { time })}
+                </motion.span>
+            </AnimatePresence>
+        </motion.div>
     );
 }
 

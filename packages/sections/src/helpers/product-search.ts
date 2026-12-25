@@ -14,7 +14,7 @@
 // exactly one definition of "the same word".
 // =====================================================================
 
-import { matchesAllTokens, resolveI18n, searchTokens } from "@scheniders/shared";
+import { matchesAllTokens, normalizeArabic, resolveI18n, searchTokens, wordLikeness } from "@scheniders/shared";
 import type { LocaleCode } from "@scheniders/shared";
 import type { Product } from "../types";
 
@@ -82,4 +82,40 @@ export function filterByQuery(
   const tokens = searchTokens(query);
   if (tokens.length === 0) return products;
   return products.filter((p) => matchesAllTokens(searchableText(p, locale), tokens));
+}
+
+/** Two words this alike are taken for the same word spelled another way. */
+const SAME_WORD = 0.55;
+
+/**
+ * Products worth offering when nothing matched the whole query: those that
+ * hold some of its words, then those whose name is spelled like one of them
+ * («برسفرون» for «بيرسيفيرون»). `close` is false when none does and the list
+ * is only the start of the catalogue, so the page never calls that a match.
+ */
+export function nearMatches(
+  products: Product[],
+  query: string,
+  limit: number,
+  locale?: LocaleCode,
+): { products: Product[]; close: boolean } {
+  const tokens = searchTokens(query).filter((t) => t.length >= 2);
+  const scored = products
+    .map((product) => {
+      const text = normalizeArabic(searchableText(product, locale));
+      const names = searchTokens(`${product.name} ${product.display_name ?? ""}`);
+      let score = 0;
+      for (const token of tokens) {
+        if (token.length >= 3 && text.includes(token)) score += 1;
+        else {
+          const alike = Math.max(0, ...names.map((name) => wordLikeness(name, token)));
+          if (alike >= SAME_WORD) score += alike;
+        }
+      }
+      return { product, score };
+    })
+    .filter((s) => s.score > 0)
+    .sort((a, b) => b.score - a.score);
+  if (scored.length > 0) return { products: scored.slice(0, limit).map((s) => s.product), close: true };
+  return { products: products.slice(0, limit), close: false };
 }

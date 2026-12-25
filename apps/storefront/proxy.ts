@@ -4,7 +4,8 @@ import {
   parseAdUrlParams,
   serializeAdAttribution,
 } from "@scheniders/shared/ad-attribution";
-import { extractSlug, legacyStoreSlug, storefrontLegacyRootDomains, storefrontRootDomain } from "@/lib/store-host";
+import { extractSlug, isDeploymentHost, legacyStoreSlug, storefrontLegacyRootDomains, storefrontRootDomain } from "@/lib/store-host";
+import { FIRST_SEEN_COOKIE, FIRST_VISIT_HEADER } from "@/lib/first-visit";
 import { QUIET_VIEW_HEADER, QUIET_VIEW_PARAM } from "@/lib/quiet-view";
 import { isAddressLinkPath } from "@scheniders/shared/address-link";
 import { BOTID_ROUTE_PREFIX } from "@/lib/checkout-bot-paths";
@@ -24,42 +25,47 @@ const TRAFFIC_SOURCE_MAX_AGE = 60 * 60 * 24 * 30;
 /** 30 days in seconds — last-touch ad window */
 const AD_ATTRIBUTION_MAX_AGE = 60 * 60 * 24 * 30;
 
-/**
- * Ensure every storefront request carries a stable first-party visitor key.
- * The cookie is set httpOnly + secure-in-production so only the server reads it.
- * It is also written onto `request.cookies` so server components in this same
- * request can read it via `(await cookies()).get("sb_vid")` without a round-trip.
- */
-function ensureVisitorCookie(
-  request: NextRequest,
-  response: NextResponse,
-): void {
-  if (!request.cookies.has(VISITOR_COOKIE)) {
-    const visitorId = crypto.randomUUID();
-    response.cookies.set(VISITOR_COOKIE, visitorId, {
-      maxAge: VISITOR_MAX_AGE,
-      path: "/",
-      sameSite: "lax",
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-    });
-    // Propagate into request so the current request's server components can
-    // immediately read the new value without needing a second request.
-    request.cookies.set(VISITOR_COOKIE, visitorId);
-  }
+interface NewCookie {
+  name: string;
+  value: string;
+  maxAge: number;
+  path: "/";
+  sameSite: "lax";
+  secure: boolean;
+  httpOnly?: true;
 }
 
 /**
- * Set on the RESPONSE only (not propagated into request.cookies) so the very
- * first page render correctly sees "no first-seen cookie" = new visitor.
- * Subsequent requests will carry the cookie = returning visitor.
+ * The cookies this request lacks and the store's code reads in it: the stable
+ * first-party visitor key (httpOnly, so only the server reads it) and Meta's
+ * `_fbc` / `_fbp` as first-party server cookies (see lib/meta-cookies).
+ */
+function missingVisitorCookies(request: NextRequest): NewCookie[] {
+  const shared = { path: "/", sameSite: "lax", secure: process.env.NODE_ENV === "production" } as const;
+  const missing: NewCookie[] = metaCookieUpdates({
+    fbclid: request.nextUrl.searchParams.get("fbclid"),
+    fbc: request.cookies.get(FBC_COOKIE)?.value,
+    fbp: request.cookies.get(FBP_COOKIE)?.value,
+    nowMs: Date.now(),
+    random: randomFbpId(),
+  }).map(({ name, value }) => ({ name, value, maxAge: META_COOKIE_MAX_AGE, ...shared }));
+  if (!request.cookies.has(VISITOR_COOKIE)) {
+    missing.push({ name: VISITOR_COOKIE, value: crypto.randomUUID(), maxAge: VISITOR_MAX_AGE, httpOnly: true, ...shared });
+  }
+  return missing;
+}
+
+/**
+ * When the visitor first came. Set with the answer to their first page; the
+ * page itself learns that it is the first from FIRST_VISIT_HEADER, because
+ * Next already shows a page the cookies its own answer sets.
  */
 function ensureFirstSeenCookie(
   request: NextRequest,
   response: NextResponse,
 ): void {
-  if (!request.cookies.has("sb_first")) {
-    response.cookies.set("sb_first", Date.now().toString(), {
+  if (!request.cookies.has(FIRST_SEEN_COOKIE)) {
+    response.cookies.set(FIRST_SEEN_COOKIE, Date.now().toString(), {
       maxAge: VISITOR_MAX_AGE,
       path: "/",
       sameSite: "lax",
@@ -84,10 +90,7 @@ function bucketsTrafficSource(
   return "direct";
 }
 
-/**
- * First-touch traffic source: only recorded once (if absent) on the response.
- * Not propagated into request.cookies — first-page render stays clean.
- */
+/** First-touch traffic source: only recorded once (if absent). */
 function ensureTrafficSourceCookie(
   request: NextRequest,
   response: NextResponse,
@@ -125,30 +128,6 @@ function recordAdAttributionCookie(
   });
 }
 
-/**
- * Meta's `_fbc` / `_fbp` as first-party server cookies (see lib/meta-cookies).
- * Written onto the request too, so this same render and a checkout in it
- * already see them.
- */
-function ensureMetaCookies(request: NextRequest, response: NextResponse): void {
-  const updates = metaCookieUpdates({
-    fbclid: request.nextUrl.searchParams.get("fbclid"),
-    fbc: request.cookies.get(FBC_COOKIE)?.value,
-    fbp: request.cookies.get(FBP_COOKIE)?.value,
-    nowMs: Date.now(),
-    random: randomFbpId(),
-  });
-  for (const { name, value } of updates) {
-    response.cookies.set(name, value, {
-      maxAge: META_COOKIE_MAX_AGE,
-      path: "/",
-      sameSite: "lax",
-      secure: process.env.NODE_ENV === "production",
-    });
-    request.cookies.set(name, value);
-  }
-}
-
 const ROOT_DOMAIN = storefrontRootDomain();
 /** No subdomains on a local root (localhost:3001), so stores use /s/<slug>. */
 const ROOT_IS_LOCAL = ROOT_DOMAIN.startsWith("localhost");
@@ -165,6 +144,18 @@ const TENANT_ROOT_FILES: ReadonlySet<string> = new Set([
   "/manifest.webmanifest",
   "/sitemap.xml",
 ]);
+
+/** Where a store's link-preview pictures live (lib/share-picture). */
+const SHARE_PICTURE_PATH = "/share-picture/";
+
+/**
+ * A store's documents and pictures, fetched by browsers and crawlers and never
+ * a visit. They carry no visitor cookies: an answer with a Set-Cookie is never
+ * kept by the CDN, so each ask for one ran the function and the database.
+ */
+function isStoreFile(storePagePath: string): boolean {
+  return TENANT_ROOT_FILES.has(storePagePath) || storePagePath.startsWith(SHARE_PICTURE_PATH);
+}
 
 /**
  * The visitor's path and query as received, before any rewrite. A renamed
@@ -210,6 +201,40 @@ function isPreviewPath(pathname: string): boolean {
  * the whole "page not found" page (20 KB).
  */
 const META_CRAWLER_FILE = "/meta.json";
+
+/**
+ * Hands a shopper's request to the store with what its code reads: the base of
+ * its links, the path as received, whether this view counts, whether it is the
+ * visitor's first, and the visitor's cookies.
+ *
+ * New cookies go on the request BEFORE its headers are copied. A page sees the
+ * answer's cookies anyway, a route handler sees only the request: without
+ * this, whoever met the store through a creator's link (/o/<code>) had no
+ * visitor key there and was never counted.
+ */
+function toStore(
+  request: NextRequest,
+  storeBase: string,
+  storePath: string,
+  answer: (init: { request: { headers: Headers } }) => NextResponse,
+): NextResponse {
+  const cookies = missingVisitorCookies(request);
+  for (const { name, value } of cookies) request.cookies.set(name, value);
+
+  const headers = new Headers(request.headers);
+  headers.set("x-store-base", storeBase);
+  headers.set(STORE_PATH_HEADER, storePath);
+  headers.set(QUIET_VIEW_HEADER, quietFlag(request));
+  headers.set(FIRST_VISIT_HEADER, request.cookies.has(FIRST_SEEN_COOKIE) ? "0" : "1");
+
+  const response = answer({ request: { headers } });
+  if (isStoreFile(request.nextUrl.pathname.slice(storeBase.length))) return response;
+  for (const cookie of cookies) response.cookies.set(cookie);
+  ensureFirstSeenCookie(request, response);
+  ensureTrafficSourceCookie(request, response);
+  recordAdAttributionCookie(request, response);
+  return response;
+}
 
 export function proxy(request: NextRequest) {
   if (request.nextUrl.pathname === META_CRAWLER_FILE) return new NextResponse(null, { status: 404 });
@@ -283,19 +308,7 @@ export function proxy(request: NextRequest) {
         const rest = url.pathname.slice(`/s/${tenantSlug}`.length) || "/";
         return NextResponse.redirect(`https://${tenantSlug.toLowerCase()}.${ROOT_DOMAIN}${rest}${url.search}`, 308);
       }
-      if (tenantSlug) {
-        const requestHeaders = new Headers(request.headers);
-        requestHeaders.set("x-store-base", `/s/${tenantSlug}`);
-        requestHeaders.set(STORE_PATH_HEADER, storePath);
-        requestHeaders.set(QUIET_VIEW_HEADER, quietFlag(request));
-        const response = NextResponse.next({ request: { headers: requestHeaders } });
-        ensureVisitorCookie(request, response);
-        ensureFirstSeenCookie(request, response);
-        ensureTrafficSourceCookie(request, response);
-        recordAdAttributionCookie(request, response);
-        ensureMetaCookies(request, response);
-        return response;
-      }
+      if (tenantSlug) return toStore(request, `/s/${tenantSlug}`, storePath, (init) => NextResponse.next(init));
     }
     // The root domain's home is Fermi's landing page, /features its full
     // features page, and /pricing the landing page's pricing section.
@@ -319,16 +332,10 @@ export function proxy(request: NextRequest) {
   // x-store-base = "" means links stay root-relative (proxy handles rewrites)
   const tenantKey = isCustom ? `__domain__${slug}` : slug;
   url.pathname = `/s/${tenantKey}${url.pathname}`;
-  const requestHeaders = new Headers(request.headers);
-  requestHeaders.set("x-store-base", "");
-  requestHeaders.set(STORE_PATH_HEADER, storePath);
-  requestHeaders.set(QUIET_VIEW_HEADER, quietFlag(request));
-  const response = NextResponse.rewrite(url, { request: { headers: requestHeaders } });
-  ensureVisitorCookie(request, response);
-  ensureFirstSeenCookie(request, response);
-  ensureTrafficSourceCookie(request, response);
-  recordAdAttributionCookie(request, response);
-  ensureMetaCookies(request, response);
+  const response = toStore(request, "", storePath, (init) => NextResponse.rewrite(url, init));
+  // One store, one address in search results: the copy on our hosting
+  // provider's address stays out of them.
+  if (isDeploymentHost(host)) response.headers.set("X-Robots-Tag", "noindex");
   return response;
 }
 

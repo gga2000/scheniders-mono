@@ -65,9 +65,8 @@ export function useOrdersDrill({ filtersSettled, setFilters }: UseOrdersDrillOpt
         setFilters(prev => ({
             ...prev,
             status: ordersDrillRequest.status as OrderFilters['status'],
-            dateFrom: undefined,
-            dateTo: undefined,
+            ...(ordersDrillRequest.keepDates ? {} : { dateFrom: undefined, dateTo: undefined }),
         }));
-        useOrderStore.getState().setDatePreset(null);
+        if (!ordersDrillRequest.keepDates) useOrderStore.getState().setDatePreset(null);
     }, [filtersSettled, ordersDrillRequest, setFilters]);
 }

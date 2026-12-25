@@ -30,6 +30,7 @@ import {
 import type { StoreConfigV2, AnalyticsConfig, BoxPieceRow } from "@scheniders/shared";
 import { GIFT_WRAP_LINE_KEY, boxLineKey, checkBoxLine, findDeliveryOption, giftWrapPrice, normalizeGiftMessage, parseDeliverySchedule, productSoldBy } from "@scheniders/shared";
 import { AD_ATTRIBUTION_COOKIE, deserializeAdAttribution } from "@scheniders/shared/ad-attribution";
+import { resolveTenantWhatsapp } from "@scheniders/sections/helpers/whatsapp";
 import { createSupabaseServiceClient } from "@/lib/supabase/server";
 import { sendPurchaseCapi } from "@/lib/capi";
 import { capiRequestContext } from "@/lib/capi-context";
@@ -44,7 +45,7 @@ import { catalogueUnitPrice } from "@/lib/catalogue-line";
 import { signUpsellProof, upsellProofSecret } from "@/lib/order-upsell-proof";
 import { isTransientDbError, readOrFailure } from "@/lib/transient-db-error";
 import { storefrontAvailable } from "@/lib/storefront-stock";
-import { DUPLICATE_ORDER_WINDOW_MINUTES, isDuplicateGuardRow } from "@/lib/order-duplicate-guard";
+import { DUPLICATE_ORDER_WINDOW_MINUTES, isDuplicateGuardRow, recordStoppedRepeat } from "@/lib/order-duplicate-guard";
 import { queueOrderConfirmation } from "@/lib/order-confirmation-queue";
 import { DEAL_COLUMNS, dealHoldMinutes, dealHoldSeconds, dealsOpenAtCheckout, thankYouPageShowsOffers } from "@/lib/post-purchase-deals";
 import { readStoreOffersOnStrict } from "@/lib/offer-gate";
@@ -68,7 +69,7 @@ type CheckoutItem = SubmitCheckoutPayload["items"][number];
 /** EC24: why a specific cart line couldn't be ordered, so the client can act
  *  (remove it / update its price) instead of dead-ending on a generic error. */
 export type CheckoutIssueReason =
-  | "unavailable" // archived / hidden / deleted / supply / bad variant
+  | "unavailable" // archived / hidden / deleted / supply / sold out / bad variant
   | "price_changed" // merchant repriced since add-to-cart
   | "invalid_quantity";
 
@@ -416,7 +417,7 @@ export async function submitCheckout(
     store_config_v2: StoreConfigV2 | null;
   };
 
-  const storeNumber = tenant.store_config?.contact?.whatsapp_number?.trim();
+  const storeNumber = resolveTenantWhatsapp(tenant)?.trim();
   const storeWhatsapp = storeNumber ? { storeWhatsapp: storeNumber } : {};
   const commerce = tenant.store_config_v2?.commerce;
 
@@ -445,6 +446,23 @@ export async function submitCheckout(
     });
   };
 
+  // EC17 replay: this key already placed an order (the response was lost and
+  // the shopper tapped again). Answer with THAT order: no new post-purchase
+  // proof, no second CAPI purchase, and its confirmation only if the first
+  // call never got to it. Asked before anything can refuse: the order exists,
+  // even when the store paused or the delivery window closed meanwhile.
+  if (existingRead) {
+    const { data: existing, error: existingErr } = existingRead;
+    if (existingErr) {
+      console.error("[checkout] idempotency lookup failed:", existingErr);
+      return { success: false, error: "ما كدرنا نسجّل طلبك. جرّب مرة ثانية.", retryable: isTransientDbError(existingErr) };
+    }
+    if (existing) {
+      queueMissedConfirmation(existing, tenant.id);
+      return replayResult(existing);
+    }
+  }
+
   // Inactive, or paused by an admin with new orders blocked.
   const blocked = tenantOrderBlock(tenant);
   if (blocked) {
@@ -465,22 +483,6 @@ export async function submitCheckout(
       return { success: false, error: "موعد التوصيل اللي اخترته ما بقى متوفر. اختار موعد ثاني." };
     }
     delivery = { date: option.date, slot: option.from };
-  }
-
-  // EC17 replay: this key already placed an order (the response was lost and
-  // the shopper tapped again). Answer with THAT order: no new post-purchase
-  // proof, no second CAPI purchase, and its confirmation only if the first
-  // call never got to it.
-  if (existingRead) {
-    const { data: existing, error: existingErr } = existingRead;
-    if (existingErr) {
-      console.error("[checkout] idempotency lookup failed:", existingErr);
-      return { success: false, error: "ما كدرنا نسجّل طلبك. جرّب مرة ثانية.", retryable: isTransientDbError(existingErr) };
-    }
-    if (existing) {
-      queueMissedConfirmation(existing, tenant.id);
-      return replayResult(existing);
-    }
   }
 
   // Invisible bot check (Vercel BotID): scripted fake orders are refused
@@ -513,7 +515,7 @@ export async function submitCheckout(
   const [productsRead, soldByVariantRead, variantsRead, tiersRead, bumpsRead, dealsRead, offersOnRead, priceTestsRead, visitorKey, liveOffersRead] = await Promise.all([
     supabase
       .from("products")
-      .select("id, tenant_id, name, short_name, price, website_price, status, is_visible, is_archived, is_supply, image_url, tag_color, box_slots, box_category_id, sell_unit, unit_step")
+      .select("id, tenant_id, name, short_name, price, website_price, status, is_visible, is_archived, is_supply, image_url, tag_color, box_slots, box_category_id, sell_unit, unit_step, stock_quantity, reserved_quantity, storefront_stock, storefront_sold_out")
       .in("id", productIds)
       .eq("tenant_id", payload.tenantId),
     productsSoldByVariant(supabase, payload.tenantId, productIds).then(
@@ -774,14 +776,16 @@ export async function submitCheckout(
       variantMap,
       soldByVariant,
     );
-    if (unitPrice === null) {
+    // Sold out as the storefront shows it: a cart or a page from before the
+    // merchant closed the product does not reopen it.
+    const product = productMap.get(i.product_id);
+    if (unitPrice === null || !product || storefrontAvailable(product) <= 0) {
       issue("unavailable");
       continue;
     }
     // A box is bought only full, with live pieces from its own category;
     // and a box product is never bought empty as a plain line.
-    const product = productMap.get(i.product_id);
-    if (product && (typeof product.box_slots === "number" || i.box_pieces)) {
+    if (typeof product.box_slots === "number" || i.box_pieces) {
       const problem = checkBoxLine(
         { id: product.id, box_slots: product.box_slots, box_category_id: product.box_category_id },
         i.box_pieces ?? [],
@@ -792,7 +796,10 @@ export async function submitCheckout(
         continue;
       }
     }
-    if (!Number.isInteger(i.quantity) || i.quantity <= 0 || i.quantity > 100) {
+    // No more than the merchant's own number for the page, never the real count
+    // (lib/storefront-stock).
+    const most = Math.min(100, product.storefront_stock ?? 100);
+    if (!Number.isInteger(i.quantity) || i.quantity <= 0 || i.quantity > most) {
       issue("invalid_quantity");
       continue;
     }
@@ -1305,6 +1312,7 @@ export async function submitCheckout(
   // order came back instead of a new one. None of a new order's side effects
   // apply. The answer names no order (see SubmitCheckoutResult.duplicate).
   if (orderRow && isDuplicateGuardRow(orderRow)) {
+    if (orderId) after(() => recordStoppedRepeat(supabase, tenant.id, orderId));
     queueMissedConfirmation(orderRow, tenant.id);
     return { success: true, replayed: true, duplicate: true };
   }
