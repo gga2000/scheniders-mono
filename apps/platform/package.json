@@ -72,6 +72,7 @@
     "react": "19.2.1",
     "react-dom": "19.2.1",
     "recharts": "^2.15.4",
+    "sharp": "^0.35.5",
     "tailwindcss-animate": "^1.0.7",
     "xlsx": "npm:@e965/xlsx@0.20.3",
     "zod": "^4.6.6",

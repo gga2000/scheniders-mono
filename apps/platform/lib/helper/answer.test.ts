@@ -187,14 +187,14 @@ describe("one question", () => {
     });
 
     it("makes the last round answer instead of looking up for ever", async () => {
-        turns = Array.from({ length: 20 }, () => ({ stop: "tool_use", blocks: [{ tool: "how_to", input: { topic: "طباعة" } }] }));
+        turns = Array.from({ length: 20 }, () => ({ stop: "tool_use", blocks: [{ tool: "how_to", input: { topic: "print_labels" } }] }));
         expect((await ask("؟")).result.outcome).toBe("failed");
         expect(sent.map((s) => s.tool_choice.type)).toEqual(["auto", "auto", "auto", "auto", "auto", "none"]);
     });
 
     it("stops looking up once the question has cost enough", async () => {
         turns = [
-            { stop: "tool_use", output: 6_000, blocks: [{ tool: "how_to", input: { topic: "طباعة" } }] },
+            { stop: "tool_use", output: 6_000, blocks: [{ tool: "how_to", input: { topic: "print_labels" } }] },
             { stop: "end_turn", blocks: [{ text: "هذا اللي لكيته" }] },
         ];
         expect((await ask("؟")).result.outcome).toBe("answered");
@@ -217,7 +217,7 @@ describe("one question", () => {
 
     it("sends back only what another model may read when it took over, and prices it as dearer", async () => {
         turns = [
-            { stop: "tool_use", model: "claude-opus-4-8", blocks: [{ text: "لحظة" }, { tool: "how_to", input: { topic: "طباعة" } }, { fallback: true }, { tool: "how_to", input: { topic: "ملصق" } }] },
+            { stop: "tool_use", model: "claude-opus-4-8", blocks: [{ text: "لحظة" }, { tool: "how_to", input: { topic: "print_labels" } }, { fallback: true }, { tool: "how_to", input: { topic: "setting:label-shop-logo" } }] },
             { stop: "end_turn", blocks: [{ text: "تمام" }] },
         ];
         const { result } = await ask("؟");

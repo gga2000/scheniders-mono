@@ -22,6 +22,7 @@ import {
 import { toast } from "@/hooks/use-toast";
 import { productWriteErrorKey } from "@/lib/product-write-error";
 import { Popover, PopoverContent, PopoverTrigger } from "@scheniders/ui/popover";
+import { IncomingNote } from "./stock/incoming-note";
 import { StockIndicator } from "./stock-indicator";
 import { QuickActionsMenu } from "./quick-actions-menu";
 import { PriceQuickEdit } from "./price-quick-edit";
@@ -333,6 +334,7 @@ export const ProductListRow = React.memo(function ProductListRow({
                             </span>
                         )}
                     </div>
+                    <IncomingNote product={product} className="mt-1 leading-none" />
                 </div>
 
                 {/* Price; the margin has its own column once there is room */}

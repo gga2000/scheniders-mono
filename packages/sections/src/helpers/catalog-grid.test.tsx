@@ -10,8 +10,10 @@
 // =====================================================================
 
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { parseProductAttributeDefs, resolveProductAttributes } from "@scheniders/shared";
+import { SearchBarLiveRender } from "../search_bar_live.client";
 import { CatalogGrid } from "./catalog-grid";
 import type { Category, Product } from "../types";
 
@@ -368,6 +370,96 @@ describe("CatalogGrid — search", () => {
     expect(cards(container)).toEqual([]);
     expect(container.textContent).toContain("ما لكينا منتج بهذا الاسم");
     expect(container.textContent).not.toContain("المنتجات: ما لكينا بهذا الفلتر");
+  });
+});
+
+describe("CatalogGrid — a search the store cannot answer", () => {
+  const named = (id: string, name: string): Product => ({ ...product(id, 30000), name });
+  const shop = [named("a", "بيرسيفيرون"), named("b", "ساعة جلد"), named("c", "عطر العود")];
+  const grid = (extra: Partial<Parameters<typeof CatalogGrid>[0]> = {}) => (
+    <CatalogGrid
+      showSearch
+      items={shop.map((p) => ({ product: p, card: <div data-card={p.id}>{p.name}</div> }))}
+      categories={[category("watch", "ساعات")]}
+      categoryProductIds={{ watch: ["b"] }}
+      locale={"ar" as never}
+      wish={{ tenantId: "t1", whatsapp: "9647700000000" }}
+      {...extra}
+    />
+  );
+  const search = (root: HTMLElement, value: string) =>
+    fireEvent.change(root.querySelector("[data-catalog-search]")!, { target: { value } });
+
+  it("offers the close product and a request holding the search", () => {
+    const { container } = render(grid());
+    const columns = container.querySelector("[data-catalog-grid]")!.className;
+    search(container, "برسفرون");
+    // At computer width the search box stays put while the shopper types.
+    expect(container.querySelector("[data-catalog-grid]")!.className).toBe(columns);
+    expect(screen.getByRole("link", { name: /بيرسيفيرون/ })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: /ساعة جلد/ })).toBeNull();
+    expect((screen.getByLabelText("شنو تدوّر؟") as HTMLTextAreaElement).value).toBe("برسفرون");
+    // The next letters move the request along with the search, until the
+    // shopper writes it in their own words. The number typed below stays.
+    const wanted = (): HTMLTextAreaElement => screen.getByLabelText("شنو تدوّر؟");
+    fireEvent.change(screen.getByLabelText(/رقمك حتى نخبرك/), { target: { value: "0770" } });
+    search(container, "برسفرونز");
+    expect(wanted().value).toBe("برسفرونز");
+    fireEvent.change(wanted(), { target: { value: "عطر برسفرون 50 مل" } });
+    search(container, "برسفرونزز");
+    expect(wanted().value).toBe("عطر برسفرون 50 مل");
+    expect((screen.getByLabelText(/رقمك حتى نخبرك/) as HTMLInputElement).value).toBe("0770");
+    press(screen.getByRole("button", { name: "شوف كل المنتجات" }));
+    expect(cards(container)).toHaveLength(3);
+    expect(container.querySelector("[data-search-wish]")).toBeNull();
+  });
+
+  it("blames the filter, not the store, when the product is only filtered out", () => {
+    const { container } = render(grid());
+    fireEvent.click(chip("ساعات"));
+    search(container, "بيرسيفيرون");
+    expect(container.querySelector("[data-search-wish]")).toBeNull();
+    expect(container.querySelector("[data-catalog-clear-all]")).toBeTruthy();
+  });
+
+  it("takes no request when the shop switched that off", () => {
+    const { container } = render(grid({ wish: undefined }));
+    search(container, "برسفرون");
+    expect(container.querySelector("[data-search-wish]")).toBeNull();
+    expect(container.querySelector("[data-catalog-empty]")!.textContent).toContain("ما لكينا منتج بهذا الاسم");
+  });
+
+  it("sends a search that misses in one category to the rest of the store", () => {
+    const { container } = render(grid({ wish: undefined, oneCategory: true }));
+    search(container, "حذاء رياضي");
+    expect(container.querySelector("[data-catalog-empty-search-all]")!.getAttribute("href")).toBe(
+      `/search?q=${encodeURIComponent("حذاء رياضي")}`,
+    );
+  });
+
+  it("empties the page's own search bar with the way back to every product", async () => {
+    const { container } = render(
+      <>
+        <SearchBarLiveRender
+          props={{ show_cart: false, sticky: false }}
+          ctx={{ runtime: { locale: "ar" } } as never}
+          hintNames={[]}
+          partial={false}
+        />
+        {grid({ showSearch: false, queryFromPage: true })}
+      </>,
+    );
+    const bar = container.querySelector<HTMLInputElement>("[data-search-live-input]")!;
+    fireEvent.change(bar, { target: { value: "برسفرون" } });
+    press(await screen.findByRole("button", { name: "شوف كل المنتجات" }));
+    await waitFor(() => expect(bar.value).toBe(""));
+    expect(cards(container)).toHaveLength(3);
+  });
+
+  it("answers what /search was asked for in the page's first html", () => {
+    const html = renderToStaticMarkup(grid({ initialQuery: "ساعة" }));
+    expect([...html.matchAll(/data-card="(\w+)"/g)].map((m) => m[1])).toEqual(["b"]);
+    expect(renderToStaticMarkup(grid({ initialQuery: "برسفرون" }))).toContain("data-search-wish");
   });
 });
 

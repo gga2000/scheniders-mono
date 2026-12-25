@@ -90,8 +90,9 @@ function AnnouncementBar({
 
   // Render the message list twice so the translateX(-50%) marquee loop
   // (see tailwind keyframes.marquee) seams invisibly at any viewport width.
-  const series = (
-    <span className="inline-flex items-center">
+  // The second is for the eye only: read out, every message would come twice.
+  const series = (again: boolean) => (
+    <span aria-hidden={again || undefined} className="inline-flex items-center">
       {messages.map((m, i) => (
         <span key={i} className="inline-flex items-center">
           <span className="font-label font-bold text-[11px] sm:text-xs uppercase tracking-[0.18em] px-4">
@@ -121,8 +122,8 @@ function AnnouncementBar({
         className="inline-flex whitespace-nowrap animate-marquee will-change-transform motion-reduce:animate-none"
         style={{ animationDuration: `${durationSec}s` }}
       >
-        {series}
-        {series}
+        {series(false)}
+        {series(true)}
       </div>
     </div>
   );

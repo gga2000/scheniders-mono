@@ -26,7 +26,7 @@ describe("productRepository.searchByName", () => {
         expect(rows).toEqual([{ id: "p1", name: "Rose Oil", price: 1000 }]);
         const [q] = queriesOn("products");
         expect(hasEq(q, "tenant_id", TENANT)).toBe(true);
-        expect(q.ops).toContainEqual({ op: "select", args: ["id, name, price"] });
+        expect(q.ops).toContainEqual({ op: "select", args: ["id, name, price, image_url, stock_quantity, reserved_quantity, is_visible, is_archived, is_supply, sell_unit"] });
         expect(q.ops).toContainEqual({
             op: "or",
             args: ['name.ilike."*rose*",display_name.ilike."*rose*",short_name.ilike."*rose*",sku.ilike."*rose*",lightfunnels_aliases.cs.{"rose"}'],

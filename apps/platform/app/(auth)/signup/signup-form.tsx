@@ -34,12 +34,14 @@ import {
     type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
+import { TERMS_VERSION } from "@/lib/legal-contact";
 import { useRouter } from "next/navigation";
 import { governorateLabel, IRAQ_GOVERNORATES, isValidIraqiMobile, normalizeIraqiMobile, resolveI18n, toLatinDigits } from "@scheniders/shared";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { BUSINESS_TYPES, type BusinessTypeId } from "@/lib/business-types";
 import { SIGNUP_STEPS, type SignupStep } from "@/lib/signup-draft";
 import type { SignupHandover } from "@/lib/signup-handover";
+import { forgetWaitingSignup, keepWaitingSignup, readWaitingSignup } from "@/lib/signup-waiting";
 import type { SignupDraft } from "@/hooks/use-signup-draft";
 import { WaitingShopCard, type NewShop } from "@/components/auth/waiting-shop";
 import { useViewport } from "@/hooks/use-viewport";
@@ -150,6 +152,8 @@ const WAIT_SLOW_EVERY_MS = 10_000;
 /** Every 4 s for the first 10 minutes, then every 10 s, then not at all after 30 minutes. */
 const WAIT_FAST_MS = 10 * 60_000;
 const WAIT_GIVE_UP_MS = 30 * 60_000;
+/** The mail server sends one confirm link a minute to an address. */
+const RESEND_AFTER_MS = 60_000;
 
 function isConfirmedAnswer(body: unknown): boolean {
     if (typeof body !== "object" || body === null || !("data" in body)) return false;
@@ -161,6 +165,24 @@ function isConfirmedAnswer(body: unknown): boolean {
 const EMAIL_SHAPE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /** What is wrong with a field, right under it. */
+/** One line under the last button: pressing it agrees to the two pages, which open beside the form so nothing typed is lost. */
+function TermsLine({ dir }: { dir: "rtl" | "ltr" }) {
+    const { t, language } = useLanguage();
+    const hash = language === "ar" ? "#ar" : "";
+    const link = (href: string, label: string) => (
+        <a key={href} href={`${href}${hash}`} target="_blank" rel="noopener" className="font-semibold text-[#1E1E1E] underline underline-offset-4">
+            {label}
+        </a>
+    );
+    return (
+        <p dir={dir} data-testid="signup-terms" className="mt-3.5 text-center text-[13px] leading-relaxed text-[#1E1E1E]">
+            {t("signup.terms.line").split(/(\{terms\}|\{privacy\})/).map((part) =>
+                part === "{terms}" ? link("/legal/terms", t("signup.terms.terms")) : part === "{privacy}" ? link("/legal/privacy", t("signup.terms.privacy")) : part,
+            )}
+        </p>
+    );
+}
+
 function FieldError({ id, message, dir }: { id: string; message: string | null; dir: "rtl" | "ltr" }) {
     if (!message) return null;
     return (
@@ -220,6 +242,16 @@ export function SignupForm({ handover, draft, onShopReady }: {
     const [savedDetails, setSavedDetails] = useState<SignupDetails | null>(null);
     /** Back on the form to fix the email or phone: everything else is already the store's, and locked. */
     const [fixing, setFixing] = useState(false);
+    /** When the next confirm link can go out, and the seconds left until then. */
+    const [resendAt, setResendAt] = useState(0);
+    const [resendIn, setResendIn] = useState(0);
+    useEffect(() => {
+        const tick = () => setResendIn(Math.max(0, Math.ceil((resendAt - Date.now()) / 1000)));
+        tick();
+        if (resendAt <= Date.now()) return;
+        const timer = setInterval(tick, 1000);
+        return () => clearInterval(timer);
+    }, [resendAt]);
     const captcha = useAuthCaptcha();
     // While the console's switch is on, the owner proves their WhatsApp number with a code (B11).
     const phoneCode = useSignupPhoneCodeSwitch();
@@ -251,6 +283,22 @@ export function SignupForm({ handover, draft, onShopReady }: {
         if (early.phone !== null) setContactPhone(toLatinDigits(early.phone));
         if (early.city !== null) setCity(early.city);
     }, [setBusinessName]);
+
+    // A refresh brings "check your email" back. Read after the first render: the server HTML carries the form.
+    useEffect(() => {
+        const waiting = readWaitingSignup();
+        if (!waiting) return;
+        setSentTo(waiting.email);
+        setEmail(waiting.email);
+        setContactPhone(waiting.phone ?? "");
+        setSavedDetails({ email: waiting.email, phone: waiting.phone });
+        setWaitTicket(waiting.ticket);
+        if (waiting.shop) {
+            setBusinessName(waiting.shop.name);
+            setShop(waiting.shop);
+            onShopReady(waiting.shop);
+        }
+    }, [setBusinessName, onShopReady]);
 
     // Every new mistake brings its field into view and puts the cursor in it,
     // so one far up the form is never missed below the button.
@@ -313,6 +361,7 @@ export function SignupForm({ handover, draft, onShopReady }: {
         const captchaToken = await captcha.fresh();
         const resendError = await sendSignupConfirmMail(address, captchaToken);
         captcha.reset();
+        if (!resendError) setResendAt(Date.now() + RESEND_AFTER_MS);
         return !resendError;
     };
 
@@ -334,6 +383,12 @@ export function SignupForm({ handover, draft, onShopReady }: {
      */
     const continueHere = useCallback(async () => {
         if (!sentTo) return;
+        // After a refresh the password is not here any more: the login page asks for it.
+        if (password === "") {
+            forgetWaitingSignup();
+            router.push("/login");
+            return;
+        }
         setError(null);
         setIsLoading(true);
         const captchaToken = await captcha.fresh();
@@ -349,6 +404,7 @@ export function SignupForm({ handover, draft, onShopReady }: {
             setIsLoading(false);
             return;
         }
+        forgetWaitingSignup();
         // Where the confirm link would have opened the app (sendConfirmMail).
         router.push(FIRST_PAGE);
     }, [sentTo, password, captcha, t, router]);
@@ -384,6 +440,7 @@ export function SignupForm({ handover, draft, onShopReady }: {
             } else if (res && res.status !== 429) {
                 // The ticket is not known or has run out: the owner signs in from the link or the login page.
                 stopped = true;
+                forgetWaitingSignup();
                 return;
             }
             const waited = Date.now() - started;
@@ -409,6 +466,8 @@ export function SignupForm({ handover, draft, onShopReady }: {
     /** A fix was saved: the page shows what the account holds now, and where the new link went. */
     const onFixed = (details: SignupDetails, field: SignupFixField) => {
         setSavedDetails(details);
+        keepWaitingSignup({ email: details.email, phone: details.phone, ticket: waitTicket, shop });
+        if (field === "email") setResendAt(Date.now() + RESEND_AFTER_MS);
         setSentTo(details.email);
         setEmail(details.email);
         setContactPhone(details.phone ?? "");
@@ -581,6 +640,7 @@ export function SignupForm({ handover, draft, onShopReady }: {
                     city: city.trim() || undefined,
                     captcha_token: captcha.token,
                     phone_proof: phoneCode.on === true ? (phoneProof ?? undefined) : undefined,
+                    terms_version: TERMS_VERSION,
                 }),
             });
 
@@ -643,16 +703,21 @@ export function SignupForm({ handover, draft, onShopReady }: {
             const sent = await sendConfirmMail(address);
             setSentTo(address);
             // As the server saved them: the email in small letters, the mobile as 07XXXXXXXXX.
-            setSavedDetails({ email: address.toLowerCase(), phone: normalizeIraqiMobile(contactPhone) });
+            const details = { email: address.toLowerCase(), phone: normalizeIraqiMobile(contactPhone) };
+            setSavedDetails(details);
             // Live at its address from this moment, email confirmed or not.
-            if (typeof data.tenant_slug === "string" && !data.partial_failure) {
-                const ready = { name: businessName.trim(), slug: data.tenant_slug };
+            const ready = typeof data.tenant_slug === "string" && !data.partial_failure
+                ? { name: businessName.trim(), slug: data.tenant_slug }
+                : null;
+            if (ready) {
                 setShop(ready);
                 onShopReady(ready);
             }
-            if (typeof data.user_id === "string" && typeof data.wait_ticket === "string") {
-                setWaitTicket({ userId: data.user_id, ticket: data.wait_ticket });
-            }
+            const ticket = typeof data.user_id === "string" && typeof data.wait_ticket === "string"
+                ? { userId: data.user_id, ticket: data.wait_ticket }
+                : null;
+            if (ticket) setWaitTicket(ticket);
+            keepWaitingSignup({ ...details, ticket, shop: ready });
             if (!sent) setError(t("signup.confirmSendFailed"));
             setIsLoading(false);
         } catch {
@@ -805,7 +870,7 @@ export function SignupForm({ handover, draft, onShopReady }: {
                         <button
                             type="button"
                             onClick={handleResend}
-                            disabled={isLoading}
+                            disabled={isLoading || resendIn > 0}
                             className="w-full h-[54px] rounded-2xl font-semibold text-[15px] text-[#1E1E1E] bg-white border border-[#E2DCCF] hover:border-[#1E1E1E] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                         >
                             {isLoading ? (
@@ -814,7 +879,7 @@ export function SignupForm({ handover, draft, onShopReady }: {
                                     {t("signup.confirmSending")}
                                 </span>
                             ) : (
-                                t("signup.confirmResend")
+                                resendIn > 0 ? t("signup.confirmResendIn", { seconds: resendIn }) : t("signup.confirmResend")
                             )}
                         </button>
                         )}
@@ -891,7 +956,7 @@ export function SignupForm({ handover, draft, onShopReady }: {
 
                         {/* Store address (B11) */}
                         {addressOpen ? (
-                            <StoreAddressField address={storeAddress} t={t} dir={dir} />
+                            <StoreAddressField address={storeAddress} wrong={fieldError?.field === "storeAddress"} t={t} dir={dir} />
                         ) : (
                             <StoreAddressLine address={storeAddress} onChange={() => setAddressOpen(true)} t={t} dir={dir} />
                         )}
@@ -1021,10 +1086,11 @@ export function SignupForm({ handover, draft, onShopReady }: {
                                         }}
                                         placeholder="07XXXXXXXXX"
                                         aria-invalid={errorFor("phone") ? true : undefined}
-                                        aria-describedby={errorFor("phone") ? "signup-phone-error" : undefined}
+                                        aria-describedby={errorFor("phone") ? "signup-phone-error" : "signup-phone-note"}
                                         className={`w-full h-[52px] pl-10 pr-3 rounded-2xl bg-white border ${borderFor("phone")} text-[15.5px] text-[#1E1E1E] placeholder:text-[#C2BCB0] shadow-[0_1px_2px_rgba(30,30,30,0.04)] focus:outline-none focus:ring-4 focus:ring-[#E5243B]/50 transition`}
                                     />
                                 </div>
+                                {!errorFor("phone") && <p id="signup-phone-note" dir={dir} className="mt-1.5 text-left text-xs text-[#6B665C]">{t("signup.phoneNote")}</p>}
                                 <FieldError id="signup-phone-error" message={errorFor("phone")} dir={dir} />
                             </div>
                             {cityField}
@@ -1080,6 +1146,7 @@ export function SignupForm({ handover, draft, onShopReady }: {
                                 </span>
                             )}
                         </button>
+                        {step === "account" && !fixing && <TermsLine dir={dir} />}
                         {fixing && (
                             <button
                                 type="button"

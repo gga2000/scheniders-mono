@@ -1,6 +1,6 @@
 # Browser tests
 
-A real browser walks the paths that must never break, across the merchant app, the shopper store and the staff console: signup and trial, an order typed by hand, a store order, confirm, print, dispatch, delivered, return, refund, wallet fee, plan lock, staff rights, admin top-up. `specs/pictures.spec.ts` compares a picture of each main page with the one in `pictures/`.
+A real browser walks the paths that must never break, across the merchant app, the shopper store and the staff console: signup and trial, an order typed by hand, a store order, confirm, print, dispatch, delivered, return, refund, wallet fee, plan lock, staff rights, admin top-up, a lost password, an invited employee, products and sizes, order search, the money page. `specs/pictures.spec.ts` compares a picture of each main page with the one in `pictures/`.
 
 CI runs all of it on every pull request and on main (`browser tests + page pictures` in `ci.yml`).
 

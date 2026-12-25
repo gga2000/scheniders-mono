@@ -34,11 +34,14 @@ env:
   # dying out of memory; runners have 16 GB.
   NODE_OPTIONS: --max-old-space-size=6144
 
+# Every job has a time limit, about twice its slowest green run: one stuck
+# machine must not hold main for GitHub's default of six hours.
 jobs:
   pr:
     name: ${{ matrix.name }}
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
@@ -78,6 +81,7 @@ jobs:
     name: guard tests (always)
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
@@ -111,6 +115,7 @@ jobs:
     name: staff console tests (always)
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
@@ -135,6 +140,7 @@ jobs:
   db-behaviour:
     name: database behaviour tests
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     # Money rules live in SQL (run_payroll, void_payroll, ...). Each suite in
     # packages/supabase/tests/behaviour runs the newest definition from the
     # migrations against a throwaway Postgres, so a wrong formula in a new
@@ -169,6 +175,7 @@ jobs:
     name: lint changed files
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -290,6 +297,7 @@ jobs:
     name: ${{ matrix.name }}
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
@@ -344,6 +352,7 @@ jobs:
     name: build + bundle budget
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:

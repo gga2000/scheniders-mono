@@ -28,7 +28,7 @@ export const ar: Record<string, string> = {
     "orders.card.attn.whatsapp_trial_cap": "ما انرسلت: خلصت رسائل التجربة",
     "orders.card.attn.whatsapp_paused": "ما انرسلت: الرسائل موقوفة",
     "orders.card.confirmByHand": "أكّد يدوياً",
-    "orders.card.confirmByHandTip": "ما انرسل تأكيد واتساب، أكّد يدوياً من واتسابك",
+    "orders.card.confirmByHandTip": "ما انرسل تأكيد واتساب، أكّد بإيدك من واتسابك",
     "orders.filter.whatsappUnsent": "واتساب ما انرسل",
     "orders.filter.whatsappUnsentTip": "طلبات تنتظر الزبون وما انرسل إلها واتساب تلقائي، خلال آخر {days} يوم",
 };

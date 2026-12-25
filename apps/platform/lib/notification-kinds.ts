@@ -27,6 +27,7 @@ export const ATTENTION_TYPES: ReadonlySet<string> = new Set([
     "inventory.low_stock",
     "inventory.low",
     "inventory.bulk_low",
+    "inventory.ad_low_stock",
     "order.sla_breached",
     "order.customer_reply",
     "order.shopper_request",

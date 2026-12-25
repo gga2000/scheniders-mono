@@ -154,7 +154,7 @@ export function PricePillCard({
           {product.image_url ? (
             <Image
               src={product.image_url}
-              alt={product.name}
+              alt=""
               fill
               priority={priority}
               sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
@@ -385,7 +385,7 @@ export function PricePillCard({
             data-low-stock
             className="font-body text-xs font-semibold"
             style={{
-              color: "var(--bk-danger, #e2574c)",
+              color: "var(--bk-danger-text, #e2574c)",
               fontFamily: "var(--bk-font-body, inherit)",
             }}
           >

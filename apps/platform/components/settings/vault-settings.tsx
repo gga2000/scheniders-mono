@@ -44,6 +44,7 @@ import {
     fetchVaultActivity,
     type VaultActivityEntry
 } from "@/lib/vault-utils";
+import { useErrorText } from "@/hooks/use-error-text";
 
 // Types mapping for Export Format
 type ExportFormat = "vault" | "excel" | "csv";
@@ -58,6 +59,7 @@ type CloudVault = Awaited<ReturnType<typeof fetchCloudVaults>>[number];
  */
 export function VaultSettings() {
     const { t } = useLanguage();
+    const readable = useErrorText();
     // Backup State
     const [exportFormat, setExportFormat] = useState<ExportFormat>("vault");
     const [vaultKey, setVaultKey] = useState("");
@@ -303,7 +305,7 @@ export function VaultSettings() {
         } catch (error: unknown) {
             toast.dismiss("restore-progress");
             const message = describeVaultError(error, t, t("vault.error.unknown", "Unknown error"));
-            toast.error(t("vault.toast.restoreFailed", "Restore failed: {message}", { message }));
+            toast.error(t("vault.toast.restoreFailed", "Couldn't restore your data. {message}", { message: readable(message) }));
         } finally {
             setIsRestoring(false);
         }

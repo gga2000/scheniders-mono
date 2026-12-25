@@ -35,15 +35,16 @@ export function SectionReveal() {
     }
 
     const sections = Array.from(
-      // Overlay sections (sticky bar, exit-intent) are skipped: the reveal
-      // `transform` would become the containing block for their
-      // `position: fixed` root and drag it off-screen. So is a section with
-      // a part fixed to the screen (the checkout's order bar). Sticky chrome (the
+      // Overlay sections (sticky bar, exit-intent) and sections with a part
+      // pinned to the screen (a product page's buy bar) are skipped: the
+      // reveal `transform` would become the containing block for their
+      // `position: fixed` part and drag it off-screen, and a section still
+      // waiting to be revealed would hide it. Sticky chrome (the
       // site header) is skipped too — the wrapper IS the sticky element,
       // and animating its transform fights the stick. A site header should
       // not fade in on scroll anyway; it is already on screen.
       document.querySelectorAll<HTMLElement>(
-        ".schn-section:not([data-section-overlay], [data-section-fixed-part], [data-section-chrome])",
+        ".schn-section:not([data-section-overlay]):not([data-section-pinned-part]):not([data-section-chrome])",
       ),
     );
     if (sections.length === 0) return;

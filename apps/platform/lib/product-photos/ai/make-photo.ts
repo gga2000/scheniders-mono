@@ -1,0 +1,74 @@
+import sharp from "sharp";
+import { BACKGROUND_COLOR, type PhotoBackground } from "../edits";
+import { aiPhotoUrl, deleteAiPhotos, readPhoto, saveAiPhoto, type AiPhoto } from "./files";
+import { finishPhoto } from "./finish";
+import { hasColorSample, photoPrompt } from "./prompt";
+import { askForPhoto, PhotoRefusedError, type PhotoAi, type Picture } from "./provider";
+import { finishTry } from "./records";
+import { reportStep, stepWorked } from "./report";
+
+export interface PhotoJob extends AiPhoto {
+    tenantId: string;
+    /** The merchant's original, never a photo the AI made from it. */
+    sourceUrl: string;
+    background: PhotoBackground;
+}
+
+/** The longest side of the photo the AI gets, as large as the largest it draws. */
+const SENT_SIDE = 2048;
+/** More than any photo a phone sends us; stops a small file that unpacks into something huge. */
+const PHOTO_MAX_PIXELS = 100_000_000;
+
+/**
+ * Makes one photo, from the merchant's file to the finished one, and writes
+ * down how it ended. It runs after the phone got its answer and never throws:
+ * a failure is written on the try, where the phone reads it. A try that cannot
+ * even be written down gives up by itself after ten minutes.
+ */
+export async function makePhoto(ai: PhotoAi, job: PhotoJob): Promise<void> {
+    const url = aiPhotoUrl(job);
+    try {
+        await saveAiPhoto(job, await drawPhoto(ai, job));
+        // Nobody waits for it any more, so the file is of no use.
+        if (!(await finishTry(job.id, { photo: url }))) await deleteAiPhotos([url]);
+        stepWorked("make");
+    } catch (error) {
+        const refused = error instanceof PhotoRefusedError;
+        await writeDown(job.id, url, refused ? "refused" : "error");
+        if (refused) console.warn(`[product-photos] ${error.message}`);
+        else await reportStep("make", error, { id: job.id, tenantId: job.tenantId });
+    }
+}
+
+async function writeDown(id: string, url: string, failure: "refused" | "error"): Promise<void> {
+    try {
+        // A try that is not waiting any more has its photo: only our answer to that was lost, and the file stays.
+        if (await finishTry(id, { failure })) await deleteAiPhotos([url]);
+    } catch (error) {
+        await reportStep("write-down", error, { id });
+    }
+}
+
+async function drawPhoto(ai: PhotoAi, { sourceUrl, background, tenantId }: PhotoJob): Promise<Buffer> {
+    const color = BACKGROUND_COLOR[background];
+    const pictures = [await toSend(await readPhoto(sourceUrl))];
+    if (hasColorSample(background)) pictures.push(await colorSample(color));
+    const drawn = await askForPhoto(ai, { prompt: photoPrompt(background), pictures, shop: tenantId });
+    return (await finishPhoto(drawn, color)).jpeg;
+}
+
+/** The merchant's photo as it leaves us: upright, not too large, and without the place and time the phone wrote in it. */
+async function toSend(photo: Uint8Array): Promise<Picture> {
+    const bytes = await sharp(photo, { limitInputPixels: PHOTO_MAX_PIXELS })
+        .rotate()
+        .resize({ width: SENT_SIDE, height: SENT_SIDE, fit: "inside", withoutEnlargement: true })
+        .flatten({ background: "#ffffff" })
+        .jpeg({ quality: 92 })
+        .toBuffer();
+    return { bytes, type: "image/jpeg" };
+}
+
+async function colorSample(color: string): Promise<Picture> {
+    const bytes = await sharp({ create: { width: 512, height: 512, channels: 3, background: color } }).png().toBuffer();
+    return { bytes, type: "image/png" };
+}

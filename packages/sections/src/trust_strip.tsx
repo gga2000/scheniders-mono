@@ -161,7 +161,9 @@ function TrustStripRender({
   return (
     <Section density="dense" bleed className="text-bk-ink">
       <div className="relative">
-        <ul className="flex gap-3 overflow-x-auto px-4 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        {/* Nothing inside takes focus, so the row itself does: without it the
+            pills past the edge cannot be reached from a keyboard or switch. */}
+        <ul tabIndex={0} className="flex gap-3 overflow-x-auto px-4 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {pills.map(({ pill, i, label, field }) => (
             // Pills are informational, not tappable — no press feedback.
             <li

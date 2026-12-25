@@ -51,7 +51,15 @@ interface RenderSectionProps {
    *  (NEEDS_FILLING). It sits beside whatever the section draws, and shows
    *  itself only when that is nothing (`:only-child`). */
   whenEmpty?: React.ComponentType<{ type: string; locale: LocaleCode }>;
+  /** Where RenderPage puts the section: on the page's first screens
+   *  ("eager") or below them ("lazy"); it decides the box around the
+   *  section. The header, the footer and the editor's preview draw their
+   *  sections with no box. */
+  place?: "eager" | "lazy";
 }
+
+/** The site header or a search bar that travels with the page. */
+const STICKY_CHROME: React.CSSProperties = { position: "sticky", top: 0, zIndex: 40 };
 
 function RenderSectionImpl({
   instance,
@@ -59,6 +67,7 @@ function RenderSectionImpl({
   renderCtx,
   standIn = false,
   whenEmpty: WhenEmpty,
+  place,
 }: RenderSectionProps) {
   const def = getSection(instance.type);
   if (!def) {
@@ -85,9 +94,7 @@ function RenderSectionImpl({
   // see SectionDefinition.stickyWrapper for why the inner element cannot
   // hold it. Everything else keeps the plain relative box.
   const stickyChrome = def.stickyWrapper?.(parsed.data) === true;
-  const wrapperStyle: React.CSSProperties = stickyChrome
-    ? { position: "sticky", top: 0, zIndex: 40 }
-    : { position: "relative" };
+  const wrapperStyle: React.CSSProperties = stickyChrome ? { ...STICKY_CHROME } : { position: "relative" };
   if (instance.spacing) {
     if (typeof instance.spacing.top_px === "number") {
       wrapperStyle.marginTop = `${instance.spacing.top_px}px`;
@@ -96,7 +103,7 @@ function RenderSectionImpl({
       wrapperStyle.marginBottom = `${instance.spacing.bottom_px}px`;
     }
   }
-  return (
+  const section = (
     <div
       className="schn-section"
       data-section-id={standIn ? undefined : instance.id}
@@ -104,7 +111,7 @@ function RenderSectionImpl({
       data-section-type={instance.type}
       data-section-enabled={instance.enabled ? "true" : "false"}
       data-section-overlay={def.overlay ? "true" : undefined}
-      data-section-fixed-part={def.fixedPart ? "true" : undefined}
+      data-section-pinned-part={def.pinnedPart ? "true" : undefined}
       data-section-chrome={stickyChrome ? "true" : undefined}
       style={wrapperStyle}
     >
@@ -113,6 +120,26 @@ function RenderSectionImpl({
       </SectionErrorBoundary>
       {WhenEmpty && <WhenEmpty type={instance.type} locale={runtime.locale} />}
     </div>
+  );
+  if (!place) return section;
+  // The box RenderPage puts around the section is exactly as tall as the
+  // section, so sticky chrome could not travel inside it: the box itself
+  // is the sticky one.
+  if (stickyChrome) return <div style={STICKY_CHROME}>{section}</div>;
+  // Above-fold sections render eagerly so initial paint hits LCP fast.
+  // Below-fold sections wrap in a `content-visibility: auto` boundary so the
+  // browser can skip their layout/paint cost until they near the viewport.
+  // SSR emits the full HTML either way: this is purely a paint-side
+  // optimization and keeps SEO crawlers happy.
+  // A section that draws something fixed to the screen (a bar, a modal) is
+  // never lazy-wrapped: `content-visibility: auto` implies containment, which
+  // would turn the wrapper into the containing block for `position: fixed`
+  // and pin the bar inside the section's box instead of the viewport.
+  if (place === "eager" || def.overlay || def.pinnedPart) return <div>{section}</div>;
+  return (
+    <LazySection sectionId={instance.id} intrinsicSize={`auto ${estimateSectionHeight(instance.type)}px`}>
+      {section}
+    </LazySection>
   );
 }
 
@@ -185,39 +212,15 @@ export function RenderPage({ page, runtime, renderCtx }: RenderPageProps) {
   const sectionRuntime = pageRuntime(runtime, visible);
   return (
     <>
-      {visible.map((s, idx) => {
-        const node = (
-          <RenderSection
-            instance={s}
-            runtime={sectionRuntime}
-            renderCtx={renderCtx}
-          />
-        );
-        // Above-fold sections (first EAGER_SECTION_COUNT) render eagerly
-        // so initial paint hits LCP fast. Below-fold sections wrap in a
-        // `content-visibility: auto` boundary so the browser can skip
-        // their layout/paint cost until they near the viewport. SSR
-        // emits the full HTML either way — this is purely a paint-side
-        // optimization and keeps SEO crawlers happy.
-        // Overlay sections (fixed bars, modals), and sections with a part
-        // fixed to the screen, are never lazy-wrapped:
-        // `content-visibility: auto` implies containment, which would turn
-        // the wrapper into the containing block for `position: fixed` and
-        // pin the overlay inside the section box instead of the viewport.
-        const def = getSection(s.type);
-        if (idx < EAGER_SECTION_COUNT || def?.overlay || def?.fixedPart) {
-          return <div key={s.id}>{node}</div>;
-        }
-        return (
-          <LazySection
-            key={s.id}
-            sectionId={s.id}
-            intrinsicSize={`auto ${estimateSectionHeight(s.type)}px`}
-          >
-            {node}
-          </LazySection>
-        );
-      })}
+      {visible.map((s, idx) => (
+        <RenderSection
+          key={s.id}
+          instance={s}
+          runtime={sectionRuntime}
+          renderCtx={renderCtx}
+          place={idx < EAGER_SECTION_COUNT ? "eager" : "lazy"}
+        />
+      ))}
     </>
   );
 }

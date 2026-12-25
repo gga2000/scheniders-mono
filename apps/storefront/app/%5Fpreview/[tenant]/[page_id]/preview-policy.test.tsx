@@ -85,13 +85,15 @@ function tenant(published: StoreConfigV2, draft: StoreConfigV2 | null): Tenant {
   };
 }
 
-/** Loaded once, in a hook: its first import takes most of a test's 5 s
- *  (preview-cart.test.tsx). */
+// The first load of the preview route compiles its whole import graph: every store
+// section and look, most of vitest's 5 s per-test limit on a CI runner. Load
+// it once here, under the hook's own limit, so the first test does not
+// carry that cost.
 let PreviewPage: typeof import("./page").default;
 
 beforeAll(async () => {
   PreviewPage = (await import("./page")).default;
-}, 30_000);
+}, 60_000);
 
 async function previewMarkup(pageId: string): Promise<string> {
   const tree = await PreviewPage({

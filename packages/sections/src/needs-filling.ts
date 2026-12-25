@@ -27,7 +27,6 @@ export const NEEDS_FILLING: ReadonlySet<string> = new Set([
   "stage_tape",
   "testimonials_carousel",
   "texture_words",
-  "torch_notes",
   "track_photo",
   "video_block",
 ]);

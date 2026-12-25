@@ -1,12 +1,12 @@
 import { T4_ROOT } from "./base.styles";
 
 // The shelves a store places by itself (what runs in its ads, what this
-// phone opened lately) and the questions on a product's page. They stand
+// phone opened lately, a row of other products) and the questions on a product's page. They stand
 // between the look's own parts, so they keep its voice and stay quieter:
 // photos in the look's own shape (`--t4-corner`, `--t4-photo`) with nothing
 // drawn around them, and what is asked on the paler ground. A look whose
 // forms lie on a paper of their own names it (`--t4-form`, `--t4-field`).
-export const SHELVES = ":is([data-section-type=ad_products],[data-section-type=seen_lately])";
+export const SHELVES = ":is([data-section-type=ad_products],[data-section-type=seen_lately],[data-section-type=pdp_related_products]:has([data-shelf-row]))";
 export const QUESTION_FORM = "[data-section-type=product_questions] details>div";
 const SHELF = `${T4_ROOT} ${SHELVES}`;
 const ASK = `${T4_ROOT} [data-section-type=product_questions]`;
@@ -28,6 +28,6 @@ ${ASK} :is(li,[role=status]>div,details>div){border-color:transparent!important;
 ${ASK} :is(textarea,input){border:1px solid var(--t4-field-line,color-mix(in srgb,var(--bk-ink) 28%,transparent))!important;background-color:var(--t4-field,color-mix(in srgb,var(--bk-surface) 18%,white))!important}
 @media (min-width:900px){
 ${SHELF} li,${T4_ROOT} [data-section-type=ad_products] li{width:11rem}
-${ASK} section{max-width:56rem;padding-block:3.5rem}
+${ASK} section{padding-block:3.5rem}
 }
 `;

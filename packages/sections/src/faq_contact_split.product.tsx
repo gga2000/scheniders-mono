@@ -130,7 +130,7 @@ export function ContactRow({ data, locale }: { data: ContactRowData; locale: Loc
             data-contact="whatsapp"
             className={button}
           >
-            <WhatsAppIcon shadow={false} className="h-5 w-5 shrink-0 text-bk-success" />
+            <WhatsAppIcon shadow={false} className="h-5 w-5 shrink-0 text-bk-success-mark" />
             <span>{fs("whatsapp", locale)}</span>
           </a>
         )}
@@ -234,7 +234,7 @@ export function FaqProductView({
                 href={whatsappCard.href}
                 external
                 rtl={rtl}
-                icon={<WhatsAppIcon shadow={false} className="h-5 w-5 shrink-0 text-bk-success" />}
+                icon={<WhatsAppIcon shadow={false} className="h-5 w-5 shrink-0 text-bk-success-mark" />}
                 label={whatsappCard.ctaLabel}
                 labelField="contact.cta_label_i18n"
               />

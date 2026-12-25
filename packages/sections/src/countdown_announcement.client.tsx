@@ -127,7 +127,7 @@ export function CountdownAnnouncement({
       className="relative z-30 py-1.5"
       style={{ backgroundColor: band.bg, color: band.fg }}
       role="region"
-      aria-label={t ? "إعلان" : "Announcement"}
+      aria-label={t ? "وقت العرض" : "Offer countdown"}
     >
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-center gap-x-2 gap-y-1 px-4">
         {props.show_flame && <FlameIcon className="shrink-0" />}

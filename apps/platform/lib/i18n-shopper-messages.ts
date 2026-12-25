@@ -42,6 +42,7 @@ export const ar: Record<string, string> = {
     "shopperMsgs.w.searched": "دوّر على: {text}",
     "shopperMsgs.w.count": "طلبوه {count}",
     "shopperMsgs.w.noPhone": "ما ترك رقم",
+    "shopperMsgs.w.noPhones": "{count} ما تركوا رقم",
     "shopperMsgs.w.tell": "خبره صار عدنا",
     "shopperMsgs.w.markDone": "خلص",
     "shopperMsgs.w.reopen": "رجّعه",

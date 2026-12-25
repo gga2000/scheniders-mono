@@ -52,6 +52,13 @@ export function FindingForm({
   const formRef = useRef<HTMLFormElement>(null);
   const textRef = useRef<HTMLTextAreaElement>(null);
   const phoneRef = useRef<HTMLInputElement>(null);
+  // A search box that answers letter by letter changes the text to start
+  // from. The field follows it until the shopper writes in it.
+  const startedFrom = useRef(initialText);
+  useEffect(() => {
+    if (textRef.current?.value === startedFrom.current) textRef.current.value = initialText;
+    startedFrom.current = initialText;
+  }, [initialText]);
   // Until the scripts are ready a press would reload the page and lose the text.
   const [ready, setReady] = useState(false);
   useEffect(() => setReady(true), []);

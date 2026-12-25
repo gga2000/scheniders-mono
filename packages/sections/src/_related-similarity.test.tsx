@@ -46,13 +46,13 @@ function make(id: string, name: string, values?: Record<string, unknown>, catego
   };
 }
 
-function order(ctx: Partial<SectionRenderContext>): string[] {
+function order(ctx: Partial<SectionRenderContext>, layout: "carousel" | "row" = "carousel"): string[] {
   const html = renderToStaticMarkup(
     React.createElement(
       StoreBaseProvider,
       { base: "", children: null },
       React.createElement(pdp_related_products.render, {
-        props: pdp_related_products.defaultProps,
+        props: { ...pdp_related_products.defaultProps, layout },
         ctx: {
           tenant: { id: "t1", business_name: "متجر" } as never,
           runtime: {
@@ -129,6 +129,14 @@ describe("pdp_related_products — attribute similarity", () => {
     // categoryless product ahead of the one filed under cat-b.
     const pool = [make("b", "ب", undefined, "cat-b"), make("a", "أ")];
     expect(order({ product: current, products: [current, ...pool] })).toEqual(["a", "b"]);
+  });
+
+  it("keeps the small row to what can be bought now and was not seen lately", () => {
+    const soldOut = { ...make("gone", "خلص"), stock_quantity: 1, reserved_quantity: 1 };
+    const seen = make("seen", "شافه");
+    const products = [current, soldOut, seen, make("new", "جديد")];
+    expect(order({ product: current, products, finding: { ads: [], seen: [seen] } }, "row")).toEqual(["new"]);
+    expect(order({ product: current, products: [current, soldOut] }, "row")).toEqual([]);
   });
 
   it("renders nothing when there is nothing to relate to", () => {

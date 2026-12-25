@@ -491,7 +491,7 @@ export function useOrderFilters({ orders, searchResults, resultsAreSearch = true
                 reportOrderError(error, { operation: "orders-filter-preset-delete", tenantId });
                 setFilterPresets(before);
                 saveFilterPresetsToStorage(before);
-                toast.error(t("toast.deleteFailed"));
+                toast.error(t("errorText.filterDelete"));
             }
         })();
     }

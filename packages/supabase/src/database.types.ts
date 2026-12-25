@@ -306,6 +306,48 @@ export type Database = {
           },
         ]
       }
+      ad_products: {
+        Row: {
+          level: string
+          meta_id: string
+          product_id: string | null
+          set_at: string
+          set_by: string | null
+          tenant_id: string
+        }
+        Insert: {
+          level: string
+          meta_id: string
+          product_id?: string | null
+          set_at?: string
+          set_by?: string | null
+          tenant_id: string
+        }
+        Update: {
+          level?: string
+          meta_id?: string
+          product_id?: string | null
+          set_at?: string
+          set_by?: string | null
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ad_products_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ad_products_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       ad_spend_daily: {
         Row: {
           campaign_id: string
@@ -6817,6 +6859,75 @@ export type Database = {
           },
         ]
       }
+      product_photo_edits: {
+        Row: {
+          background: string
+          created_at: string
+          created_by: string | null
+          decided_at: string | null
+          failure: string | null
+          fee_iqd: number
+          finished_at: string | null
+          id: string
+          kept_at: string | null
+          product_id: string | null
+          replaces_url: string
+          result_url: string | null
+          source_url: string
+          status: string
+          tenant_id: string
+        }
+        Insert: {
+          background: string
+          created_at?: string
+          created_by?: string | null
+          decided_at?: string | null
+          failure?: string | null
+          fee_iqd?: number
+          finished_at?: string | null
+          id: string
+          kept_at?: string | null
+          product_id?: string | null
+          replaces_url: string
+          result_url?: string | null
+          source_url: string
+          status?: string
+          tenant_id: string
+        }
+        Update: {
+          background?: string
+          created_at?: string
+          created_by?: string | null
+          decided_at?: string | null
+          failure?: string | null
+          fee_iqd?: number
+          finished_at?: string | null
+          id?: string
+          kept_at?: string | null
+          product_id?: string | null
+          replaces_url?: string
+          result_url?: string | null
+          source_url?: string
+          status?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "product_photo_edits_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "product_photo_edits_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       product_price_history: {
         Row: {
           changed_by: string | null
@@ -11253,6 +11364,47 @@ export type Database = {
         Returns: Json
       }
       admin_whatsapp_report: { Args: { p_month: string }; Returns: Json }
+      ads_live_products: {
+        Args: { p_tenant_id: string }
+        Returns: {
+          ad_ids: string[]
+          closed: boolean
+          free: number
+          product_id: string
+        }[]
+      }
+      ads_low_stock: {
+        Args: { p_tenant_id: string }
+        Returns: {
+          ad_ids: string[]
+          closed: boolean
+          coming: number
+          coming_on: string
+          days_left: number
+          image_url: string
+          name: string
+          pieces: number
+          product_id: string
+          sell_unit: string
+          unit_step: number
+        }[]
+      }
+      ads_low_stock_rows: {
+        Args: { p_days?: number; p_tenant_id: string }
+        Returns: {
+          ad_ids: string[]
+          closed: boolean
+          coming: number
+          coming_on: string
+          days_left: number
+          image_url: string
+          name: string
+          pieces: number
+          product_id: string
+          sell_unit: string
+          unit_step: number
+        }[]
+      }
       aggregate_experiment_stats: {
         Args: { p_experiment_id: string; p_tenant_id: string }
         Returns: {
@@ -11264,6 +11416,7 @@ export type Database = {
           visitors: number
         }[]
       }
+      alert_ads_low_stock: { Args: never; Returns: number }
       alert_delivery_problems: { Args: { p_now?: string }; Returns: Json }
       apply_store_config_v2_patch: {
         Args: {
@@ -11943,6 +12096,10 @@ export type Database = {
         Args: { p_product_ids: string[]; p_tenant_id: string }
         Returns: number
       }
+      link_ads: {
+        Args: { p_links: Json; p_tenant_id: string }
+        Returns: number
+      }
       log_shipping_export: {
         Args: {
           p_company: string
@@ -12182,6 +12339,25 @@ export type Database = {
         Args: { p_from: string; p_tenant_id: string; p_to: string }
         Returns: Json
       }
+      photo_edit_allowance: { Args: { p_tenant: string }; Returns: Json }
+      start_photo_edit: {
+        Args: {
+          p_background: string
+          p_id: string
+          p_photo: string
+          p_product: string
+          p_tenant: string
+          p_user: string
+        }
+        Returns: Json
+      }
+      finish_photo_edit: {
+        Args: { p_failure: string | null; p_id: string; p_result: string | null }
+        Returns: Json
+      }
+      keep_photo_edit: { Args: { p_id: string; p_tenant: string }; Returns: Json }
+      dismiss_photo_edit: { Args: { p_id: string; p_tenant: string }; Returns: Json }
+      restore_photo_edit: { Args: { p_id: string; p_tenant: string }; Returns: Json }
       post_purchase_append_line: {
         Args: {
           _delivery_fee: number
@@ -12207,6 +12383,18 @@ export type Database = {
           _tenant_id: string
         }
         Returns: undefined
+      }
+      product_ad_limits: {
+        Args: { p_product_ids: string[]; p_tenant_id: string }
+        Returns: {
+          cancelled: number
+          ended: number
+          kept: number
+          paid: number
+          product_id: string
+          refused: number
+          uncosted: number
+        }[]
       }
       product_report: {
         Args: { p_days?: number; p_product_id: string; p_tenant_id: string }
@@ -12850,9 +13038,12 @@ export type Database = {
         Args: { p_id: string }
         Returns: Json
       }
+      win_back_allow_again: { Args: { p_phone: string }; Returns: boolean }
       win_back_allowed: { Args: { p_tenant: string }; Returns: undefined }
+      win_back_contacts: { Args: { p_search?: string }; Returns: Json }
       win_back_mark: { Args: { p_action: string; p_phone: string }; Returns: Json }
       win_back_save_message: { Args: { p_message: string }; Returns: undefined }
+      win_back_stopped: { Args: { p_phones: string[] }; Returns: string[] }
       win_back_today: { Args: never; Returns: Json }
       win_back_undo: { Args: { p_phone: string }; Returns: boolean }
     }

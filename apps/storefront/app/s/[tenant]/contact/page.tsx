@@ -3,12 +3,13 @@ import { notFound } from "next/navigation";
 import { resolveSchneidersConfig } from "@scheniders/shared";
 import { getTenantBySlug, getTenantByCustomDomain } from "@/lib/tenant";
 import { listCategories } from "@/lib/queries";
-import { pickV2Page, buildRuntimeContext, resolveV2PageMetadata } from "@/lib/storefront-runtime";
+import { pickV2Page, buildRuntimeContext } from "@/lib/storefront-runtime";
 import { V2Page } from "@/components/v2-page";
 import { SchneidersPageShell } from "@/components/schneiders/page-shell";
 import { PageHeader } from "@/components/schneiders/content-page";
 import { BentoCard, ChunkyLink, MaterialIcon, WhatsAppIcon } from "@/components/schneiders/primitives";
-import { storeCanonical, storeDisplayName } from "@/lib/seo";
+import { storeDisplayName } from "@/lib/seo";
+import { builtInPageMetadata } from "@/lib/share-card";
 
 export async function generateMetadata({
   params,
@@ -23,11 +24,13 @@ export async function generateMetadata({
   const locale = v2?.default_locale ?? "ar";
   // Fallback title: localised page name + the tenant's own name.
   const pageName = locale === "en" ? "Contact" : "تواصل ويانا";
-  return {
+  return builtInPageMetadata({
+    tenant,
+    tenantParam,
+    pageId: "contact",
+    path: "/contact",
     title: tenant ? `${pageName} — ${storeDisplayName(tenant)}` : pageName,
-    ...(await storeCanonical(tenantParam, "/contact")),
-    ...resolveV2PageMetadata(v2, "contact", locale),
-  };
+  });
 }
 
 export default async function ContactPage({ params }: { params: Promise<{ tenant: string }> }) {
@@ -72,7 +75,7 @@ export default async function ContactPage({ params }: { params: Promise<{ tenant
               rel="noreferrer"
               className="bento-card-sm bg-white text-bk-ink font-display font-black text-xs px-3 py-2 inline-flex items-center gap-1 rounded-xl uppercase hover:translate-y-[1px] hover:translate-x-[1px] hover:shadow-none transition-all"
             >
-              <WhatsAppIcon className="w-4 h-4 text-bk-success" />
+              <WhatsAppIcon className="w-4 h-4 text-bk-success-mark" />
               Open
             </a>
           )}

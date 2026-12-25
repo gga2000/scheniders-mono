@@ -16,7 +16,8 @@ vi.mock("@/lib/seo", () => ({
   storeDisplayName: () => "Oasis",
   storeOgImage: () => null,
 }));
-vi.mock("@/lib/storefront-runtime", () => ({ resolveV2PageMetadata: () => ({}) }));
+vi.mock("@/lib/made-share-picture", () => ({ storeCardPicture: async () => undefined }));
+vi.mock("@/lib/storefront-runtime", () => ({ pageSeo: () => ({}) }));
 vi.mock("@/components/cart-hydrator", () => ({ CartHydrator: () => null }));
 vi.mock("@/components/html-lang", () => ({ HtmlLang: () => null }));
 vi.mock("@/components/schneiders/analytics-pixels", () => ({ SchneidersAnalyticsPixels: () => null }));
@@ -27,10 +28,10 @@ vi.mock("@/lib/draft-view", () => ({ isQuietViewRequest: () => false }));
 import { generateMetadata } from "./layout";
 
 describe("store layout metadata", () => {
-  it("names the tab «Shop · Fermi» and keeps the shop's name alone on share cards", async () => {
+  it("names the tab, the share card and the home-screen label after the shop alone", async () => {
     const meta = await generateMetadata({ params: Promise.resolve({ tenant: "oasis" }) });
     if (!("openGraph" in meta)) throw new Error("the store was not found");
-    expect(meta.title).toEqual({ default: "Oasis · Fermi", template: "%s · Fermi" });
+    expect(meta.title).toBe("Oasis");
     expect(meta.openGraph?.title).toBe("Oasis");
     expect(meta.twitter?.title).toBe("Oasis");
     expect(meta.appleWebApp?.title).toBe("Oasis");

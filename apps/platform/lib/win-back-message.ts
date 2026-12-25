@@ -50,6 +50,11 @@ export interface WinBackCustomer {
     productName: string | null;
 }
 
+/** A text about the product cannot be sent to somebody whose product is gone. */
+export function needsGoneProduct(text: string, productName: string | null): boolean {
+    return !productName && text.includes("{المنتج}");
+}
+
 /** The whole message for one customer. `wording` is the shop's own text; without one, Fermi's. */
 export function winBackMessage(
     { name, boughtAt, productName }: WinBackCustomer,
@@ -57,8 +62,7 @@ export function winBackMessage(
     now: Date = new Date(),
 ): string {
     const chosen = shop.wording ?? readyWinBackText(shop.businessTypes);
-    // A text about the product cannot be sent to somebody whose product is gone.
-    const text = !productName && chosen.includes("{المنتج}") ? NO_PRODUCT : chosen;
+    const text = needsGoneProduct(chosen, productName) ? NO_PRODUCT : chosen;
     const values: Record<string, string> = {
         "{الاسم}": greetingName(name),
         "{المتجر}": shop.name.trim(),
