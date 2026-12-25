@@ -4,6 +4,7 @@ import { ExternalLink, Truck } from "lucide-react";
 import { AdChannelBadge } from "@/components/orders/ad-channel-badge";
 import { PrimeChip } from "../prime-chip";
 import { PaymentCheckButton } from "../payment-check-button";
+import { PrintLabelButton } from "../print-label-button";
 import { DeliverySlotChip } from "../delivery-slot-chip";
 import { GuaranteeChip } from "../guarantee-chip";
 import { OrderCodeChip } from "../order-code-chip";
@@ -15,12 +16,12 @@ import type { OrderCardModel } from "../use-order-card-model";
 /**
  * The new card's top-right line, above the buttons tray, always one row (Ali,
  * round 7): importance («عالي»/«عاجل», round 16), the payment check, the delivery facts (Prime, delivery day and
- * slot, guarantee, courier), then the shop's small order number, then the ad that brought the
- * order. Never wrapped: it hangs from the right column's top corner and
+ * slot, guarantee, courier), the label's print button on a confirmed order (over «للتوصيل»), then the
+ * shop's small order number, then the ad that brought the order. Never wrapped: it hangs from the right column's top corner and
  * reaches left over the money column when it is long.
  */
 export function NewCardTopLine({ m }: { m: OrderCardModel }) {
-    const { onToggleReviewed, order, t } = m;
+    const { onPrintLabel, onToggleReviewed, order, t } = m;
     return (
         <div data-card-area="top-line" className="absolute right-0 top-0 flex flex-nowrap items-center justify-end gap-1.5 whitespace-nowrap empty:hidden">
             <ImportanceChip priority={order.priority} />
@@ -55,6 +56,7 @@ export function NewCardTopLine({ m }: { m: OrderCardModel }) {
                     {order.delivery_order_id}
                 </span>
             )}
+            {onPrintLabel && <PrintLabelButton order={order} onPrint={onPrintLabel} />}
             {order.sequence_number && (
                 <span data-card-seq="" className="inline-flex h-6 items-center rounded-md bg-emerald-100 px-2 font-mono text-[11.5px] font-bold text-emerald-700">
                     #{order.sequence_number}

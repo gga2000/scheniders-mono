@@ -44,6 +44,7 @@ const OrderRowSchema = z.object({
     customer_name: z.string().nullish(),
     city: z.string().nullish(),
     price: z.coerce.number().nullish(),
+    delivery_fee: z.coerce.number().nullish(),
     items: z.array(z.unknown()).nullish(),
 });
 
@@ -106,7 +107,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
     if (needsOrder(n)) {
         const { data: row, error } = await sb
             .from("orders")
-            .select("order_id, customer_name, city, price, items")
+            .select("order_id, customer_name, city, price, delivery_fee, items")
             .eq("id", n.entity_id ?? "")
             .eq("tenant_id", n.tenant_id ?? "")
             .maybeSingle();

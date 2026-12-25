@@ -23,7 +23,7 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 import { z } from "npm:zod@3.25.76";
 import { alertPicture } from "../_shared/alert-picture.ts";
 import { deliverAll, SEND_LIMIT_MS } from "../_shared/deliver.ts";
-import { compose, type DispatchPayload } from "../_shared/push-compose.ts";
+import { compose, orderAmount, type DispatchPayload } from "../_shared/push-compose.ts";
 
 const EDGE_PUSH_SECRET = Deno.env.get("EDGE_PUSH_SECRET");
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
@@ -149,6 +149,7 @@ const OrderSchema = z.object({
     city: z.string().nullish(),
     phone: z.string().nullish(),
     price: z.coerce.number().nullish(),
+    delivery_fee: z.coerce.number().nullish(),
     items: z.array(z.unknown()).nullish(),
 });
 type Order = z.infer<typeof OrderSchema>;
@@ -423,7 +424,7 @@ function composeOrder(
     const ref = `#${order.order_id}`;
     const who = order.customer_name?.trim() || t.customer;
     const place = order.city?.trim() ?? "";
-    const amount = typeof order.price === "number" && order.price > 0 ? iqd(order.price, locale) : "";
+    const amount = orderAmount(order, locale);
     const items = (order.items ?? [])
         .map((raw) => ItemSchema.safeParse(raw))
         .flatMap((r) => (r.success ? [r.data] : []));
@@ -702,7 +703,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
         orderId = n.order_id;
         const [{ data: orderRow, error: orderError }, { data: historyRows, error: historyError }] = await Promise.all([
             sb.from("orders")
-                .select("order_id, customer_name, city, phone, price, items")
+                .select("order_id, customer_name, city, phone, price, delivery_fee, items")
                 .eq("id", n.order_id)
                 .eq("tenant_id", n.tenant_id)
                 .maybeSingle(),

@@ -98,11 +98,11 @@ export function useOfferBumps({ enabled = true }: { enabled?: boolean } = {}) {
 }
 
 /** Pause-all and the confirm helper; both off until the merchant turns them on. */
-export function useOfferSettings() {
+export function useOfferSettings({ enabled = true }: { enabled?: boolean } = {}) {
     const { tenantId } = useAuth();
     return useQuery({
         queryKey: keys.settings(tenantId),
-        enabled: !!tenantId,
+        enabled: enabled && !!tenantId,
         queryFn: async (): Promise<OfferSettings> => {
             const { data, error } = await supabase
                 .from("offer_settings")

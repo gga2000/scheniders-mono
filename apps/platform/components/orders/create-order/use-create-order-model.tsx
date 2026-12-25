@@ -36,8 +36,8 @@ import { readPhoneMessage } from "@/lib/orders/read-phone-message";
 import { clearCreateOrderDraft, clearCreateOrderDraftIf, createOrderDraftKey, draftHasContent, readCreateOrderDraft, writeCreateOrderDraft, type CreateOrderDraft } from "@/lib/orders/create-order-draft";
 import { isOrderDraftsFull, type SavedOrderDraft } from "@/lib/orders/order-drafts";
 import { useOrderDraftActions, useOrderDrafts } from "@/hooks/use-order-drafts";
-import { useStoreShipping } from "@/hooks/use-store-shipping";
-import { shopDeliveryFee } from "@/lib/orders/shop-delivery-fee";
+import { useTypedDelivery, saidDelivery } from "./use-typed-delivery";
+import { useAgreedTotal } from "./use-agreed-total";
 import { useOrderStore } from "@/store/use-order-store";
 import { reportOrderError } from "@/lib/order-telemetry";
 import { planLimitOf } from "@/lib/plan-limit-reply";
@@ -54,7 +54,13 @@ export const TikTokIcon = ({ className }: { className?: string }) => (
 /** Prefill accepted by the create-order modal, exported so callers can type
  *  their own state instead of casting at the call site. */
 export type CreateOrderModalInitialData = Partial<
-    OrderFormData & { secondary_phone?: string; source?: OrderSource; order_id?: string }
+    OrderFormData & {
+        secondary_phone?: string;
+        source?: OrderSource;
+        order_id?: string;
+        /** The rest of an order that is already on its way: its customer pays the delivery there, so this one starts without. */
+        delivery_paid_elsewhere?: boolean;
+    }
 >;
 export interface CreateOrderModalProps {
     open: boolean;
@@ -130,13 +136,21 @@ function keepsHeld(held: string, issue: PhoneIssue | null): boolean {
 
 /**
  * A draft's content, without when it was written: two equal fingerprints are
- * the same order. A fee that follows the shop's price is left out: the shop
- * changing its price is not the merchant changing this order. Keys are
- * sorted, since a draft read back from the database (jsonb) does not keep the
- * order the form wrote them in.
+ * the same order. Delivery that follows the shop (its price, whether it is
+ * added) is left out: the shop changing its rule is not the merchant changing
+ * this order. Keys are sorted, since a draft read back from the database
+ * (jsonb) does not keep the order the form wrote them in.
  */
 function draftFingerprint(draft: CreateOrderDraft): string {
-    return JSON.stringify({ ...draft, savedAt: 0, deliveryFee: draft.deliveryFeeTyped ? draft.deliveryFee : null }, (_key, value: unknown) =>
+    const said = saidDelivery(draft);
+    const mine = {
+        ...draft,
+        ...said,
+        savedAt: 0,
+        deliveryFee: said.deliveryFeeTyped ? draft.deliveryFee : null,
+        includeDeliveryFee: said.deliveryPicked ? draft.includeDeliveryFee : null,
+    };
+    return JSON.stringify(mine, (_key, value: unknown) =>
         value !== null && typeof value === "object" && !Array.isArray(value)
             ? Object.fromEntries(Object.entries(value).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)))
             : value);
@@ -202,14 +216,28 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
     const [creditSkippedFor, setCreditSkippedFor] = useState<string | null>(null);
     const [orderIdStatus, setOrderIdStatus] = useState<"idle" | "checking" | "available" | "exists">("idle");
     const [isCheckingId, setIsCheckingId] = useState(false);
-    // The delivery the customer pays on top. It follows the shop's own price
-    // for the governorate, as its store charges it, until one is typed here.
-    const [typedDeliveryFee, setTypedDeliveryFee] = useState<number | null>(null);
-    const { data: shopShipping } = useStoreShipping();
     const subtotal = calculateTotal(formData.items);
-    const shopFee = shopDeliveryFee(shopShipping, formData.city, subtotal - discount);
-    const deliveryFee = typedDeliveryFee ?? shopFee;
-    const [includeDeliveryFee, setIncludeDeliveryFee] = useState(false);
+    const delivery = useTypedDelivery({
+        open,
+        orderType,
+        city: formData.city,
+        items: formData.items,
+        discount,
+        paidElsewhere: initialData?.delivery_paid_elsewhere === true,
+    });
+    const { actualDeliveryFee } = delivery;
+    const creditPhoneTyped = creditPhone(formData.phone);
+    const creditSkipped = creditSkippedFor !== null && creditSkippedFor === creditPhoneTyped;
+    const creditLeft = creditCard?.left_iqd ?? 0;
+    const creditApplied = creditSkipped ? 0 : Math.min(creditLeft, Math.max(0, subtotal - discount));
+    const { agreeTotal, forgetTotal } = useAgreedTotal({
+        items: formData.items,
+        discount,
+        delivery: actualDeliveryFee,
+        credit: creditApplied,
+        setItems: (items) => setFormData((f) => ({ ...f, items })),
+        setDiscount,
+    });
     const [editingPriceIndex, setEditingPriceIndex] = useState<number | null>(null);
     const [isAnalyzingImage, setIsAnalyzingImage] = useState(false);
     const [uploadedImage, setUploadedImage] = useState<string | null>(null);
@@ -294,9 +322,7 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
         takePricing,
         form: formData,
         discount,
-        deliveryFee,
-        deliveryFeeTyped: typedDeliveryFee !== null,
-        includeDeliveryFee,
+        ...delivery.draft,
         pickedCreatedAt: dateTouched ? customCreatedAt : null,
     });
     const hasTyped = draftHasContent({ form: formData });
@@ -337,17 +363,14 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
         if (draft.draftId) draftIdRef.current = draft.draftId;
         setFormDraftId(draftIdRef.current);
         draftMayBeSaved.current = true;
-        // A draft from before the fee followed the shop's price says nothing about it: a fee that was on is the merchant's.
-        const deliveryFeeTyped = draft.deliveryFeeTyped ?? draft.includeDeliveryFee;
-        draftAsOpened.current = draftFingerprint({ ...draft, deliveryFeeTyped, draftId: draftIdRef.current });
+        draftAsOpened.current = draftFingerprint({ ...draft, draftId: draftIdRef.current });
         setOrderType(draft.orderType);
         setTakeKind(draft.takeKind);
         setTakenBy(draft.takenBy);
         setTakePricing(draft.takePricing);
         setFormData(draft.form);
         setDiscount(draft.discount);
-        setTypedDeliveryFee(deliveryFeeTyped ? draft.deliveryFee : null);
-        setIncludeDeliveryFee(draft.includeDeliveryFee);
+        delivery.restore(draft);
         if (draft.pickedCreatedAt) {
             setCustomCreatedAt(draft.pickedCreatedAt);
             setDateTouched(true);
@@ -466,24 +489,16 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
     });
     useEffect(() => {
         saveDraft();
-    }, [keepsDraft, formData, orderType, takeKind, takenBy, takePricing, discount, deliveryFee, includeDeliveryFee, customCreatedAt, dateTouched]);
+    }, [keepsDraft, formData, orderType, takeKind, takenBy, takePricing, discount, delivery.draft.deliveryFee, delivery.draft.includeDeliveryFee, delivery.draft.deliveryPicked, customCreatedAt, dateTouched]);
 
     // Handle order type change
     const handleOrderTypeChange = (type: OrderType) => {
         setOrderType(type);
-        if (type === "take") {
-            updateField("source", "shop");
-            setIncludeDeliveryFee(false);
-            setDiscount(0);
-        } else if (type === "shop") {
-            // Shop orders: auto-set source, disable delivery fee
-            updateField("source", "shop");
-            setIncludeDeliveryFee(false);
-        } else {
-            updateField("source", "whatsapp");
-            setIncludeDeliveryFee(false);
-            setDiscount(0);
-        }
+        // Only a delivery order carries delivery, and it starts on the shop's rule again.
+        delivery.followShop();
+        forgetTotal();
+        updateField("source", type === "delivery" ? "whatsapp" : "shop");
+        if (type !== "shop") setDiscount(0);
     };
 
     const resetForm = () => {
@@ -516,8 +531,8 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
         });
         setErrors({});
         setDiscount(0);
-        setTypedDeliveryFee(null);
-        setIncludeDeliveryFee(false);
+        delivery.reset();
+        forgetTotal();
         setOrderIdStatus("idle");
         setEditingPriceIndex(null);
         setCustomCreatedAt(new Date().toISOString());
@@ -721,8 +736,8 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
         setVoiceFilled(false);
         setPrepaidHeard(false);
         setDiscount(0);
-        setTypedDeliveryFee(null);
-        setIncludeDeliveryFee(false);
+        delivery.reset();
+        forgetTotal();
         setCustomCreatedAt(new Date().toISOString());
         setDateTouched(false);
     };
@@ -1048,7 +1063,6 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
 
             // Calculate total price from items
             const itemsTotal = formData.items.reduce((sum, item) => sum + (item.price * item.quantity), 0);
-            const actualDeliveryFee = orderType === "shop" ? 0 : (includeDeliveryFee ? deliveryFee : 0);
             // `price` stores the discounted line-item subtotal WITHOUT delivery —
             // the canonical convention shared with the storefront and every
             // courier export (see lib/order-money). Delivery rides along in
@@ -1185,13 +1199,7 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
         return () => window.removeEventListener('keydown', handler);
     }, [open, isCreating]);
 
-    const actualDeliveryFee = orderType === "shop" ? 0 : (includeDeliveryFee ? deliveryFee : 0);
-    const creditPhoneTyped = creditPhone(formData.phone);
-    const creditSkipped = creditSkippedFor !== null && creditSkippedFor === creditPhoneTyped;
-    const creditLeft = creditCard?.left_iqd ?? 0;
-    const creditApplied = creditSkipped ? 0 : Math.min(creditLeft, Math.max(0, subtotal - discount));
     const total = Math.max(0, subtotal - discount - creditApplied + actualDeliveryFee);
-
 
     return {
         open,
@@ -1245,11 +1253,21 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
         setOrderIdStatus,
         isCheckingId,
         setIsCheckingId,
-        shopFee,
-        deliveryFee,
-        setDeliveryFee: setTypedDeliveryFee,
-        includeDeliveryFee,
-        setIncludeDeliveryFee,
+        shopFee: delivery.shopFee,
+        deliveryFee: delivery.deliveryFee,
+        includeDeliveryFee: delivery.includeDeliveryFee,
+        shopAddsDelivery: delivery.shopAdds,
+        canStopDeliveryForAll: delivery.canStopForAll,
+        setShopAddsDelivery: delivery.setShopAdds,
+        setDeliveryFee: (fee: number) => {
+            forgetTotal();
+            delivery.setDeliveryFee(fee);
+        },
+        setIncludeDeliveryFee: (on: boolean) => {
+            forgetTotal();
+            delivery.setIncludeDeliveryFee(on);
+        },
+        agreeTotal,
         editingPriceIndex,
         setEditingPriceIndex,
         isAnalyzingImage,

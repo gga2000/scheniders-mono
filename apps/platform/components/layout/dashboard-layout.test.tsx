@@ -24,6 +24,9 @@ vi.mock("@/components/billing/tenant-paused-banner", () => ({
 vi.mock("@/components/auth/password-reminder-banner", () => ({
     PasswordReminderBanner: () => <div data-testid="password-reminder-banner" />,
 }));
+vi.mock("@/components/auth/confirm-email-strip", () => ({
+    ConfirmEmailStrip: () => <div data-testid="confirm-email-strip" />,
+}));
 // The lock gate has its own tests (billing-lock-gate.test.tsx); here it lets the page through.
 vi.mock("@/components/mobile/product-photos/waiting-photos", () => ({ WaitingPhotos: () => null }));
 vi.mock("@/components/billing/billing-lock-gate", () => ({
@@ -55,6 +58,7 @@ describe("DashboardLayout", () => {
         expect(screen.getByTestId("oms-sidebar")).toBeTruthy();
         expect(screen.getByTestId("oms-topbar")).toBeTruthy();
         expect(screen.getByTestId("page")).toBeTruthy();
+        expect(screen.getByTestId("confirm-email-strip")).toBeTruthy();
     });
 
     it("gives /store/edit the full viewport but keeps the billing banners (UX-21)", () => {

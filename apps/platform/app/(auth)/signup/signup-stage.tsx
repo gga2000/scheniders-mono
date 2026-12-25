@@ -7,6 +7,7 @@ import { AuthCardShell } from "@/components/auth/auth-card-shell";
 import { AuthHero } from "@/components/auth/auth-hero";
 import { WaitingShop, type NewShop } from "@/components/auth/waiting-shop";
 import { useSignupDraft } from "@/hooks/use-signup-draft";
+import type { GoogleAtSignup } from "@/hooks/use-signup-google";
 import { useViewport } from "@/hooks/use-viewport";
 import { packIdFor } from "@/lib/business-types";
 import { publicEnv } from "@/lib/env-public";
@@ -14,14 +15,20 @@ import type { ShopLooks } from "@/lib/signup-draft";
 import type { SignupHandover } from "@/lib/signup-handover";
 import { SignupForm } from "./signup-form";
 
+/** As tall on a phone as the drawing it waits for (ShopInTheMakingBand), so the question under it stays where it is. */
+const Drawing = () => (
+    <div className="h-52 lg:h-full">
+        <AuthHero variant="signup" />
+    </div>
+);
 // Fetched once a kind of shop is picked, so the first question does not wait for the drawing.
 const ShopInTheMaking = dynamic(() => import("@/components/auth/shop-in-the-making").then((m) => m.ShopInTheMaking), {
     ssr: false,
-    loading: () => <AuthHero variant="signup" />,
+    loading: Drawing,
 });
 const ShopInTheMakingBand = dynamic(() => import("@/components/auth/shop-in-the-making").then((m) => m.ShopInTheMakingBand), {
     ssr: false,
-    loading: () => <AuthHero variant="signup" />,
+    loading: Drawing,
 });
 
 /**
@@ -31,7 +38,7 @@ const ShopInTheMakingBand = dynamic(() => import("@/components/auth/shop-in-the-
  * one on (the first is a long list, and nothing may move under the thumb), and
  * the live one under the email card (SignupForm).
  */
-export function SignupStage({ handover, looks }: { handover: SignupHandover; looks: ShopLooks }) {
+export function SignupStage({ handover, google, looks }: { handover: SignupHandover; google: GoogleAtSignup; looks: ShopLooks }) {
     const draft = useSignupDraft(handover);
     const [shop, setShop] = useState<NewShop | null>(null);
     const { isDesktop } = useViewport();
@@ -49,7 +56,7 @@ export function SignupStage({ handover, looks }: { handover: SignupHandover; loo
     }
     return (
         <AuthCardShell showBack={false} aside={aside} bare>
-            <SignupForm handover={handover} draft={draft} onShopReady={setShop} />
+            <SignupForm handover={handover} googleAtSignup={google} draft={draft} onShopReady={setShop} />
         </AuthCardShell>
     );
 }

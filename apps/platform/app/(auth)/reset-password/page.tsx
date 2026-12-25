@@ -16,7 +16,9 @@ import { ResetPasskeysNote } from "@/components/auth/reset-passkeys-note";
 import { StepUpDialog } from "@/components/auth/step-up-dialog";
 import { useLeakedPassword } from "@/hooks/use-leaked-password";
 import { PASSWORD_MIN_LENGTH, passwordIsWeak, passwordLongEnough, WEAK_PASSWORD_MESSAGE_KEYS, weakPasswordReason } from "@/lib/password-policy";
+import { EMAIL_UNPROVEN } from "@/lib/email-unproven";
 import { saveNewPassword } from "@/lib/password-change-client";
+import { useConfirmEmailStore } from "@/store/use-confirm-email-store";
 import Link from "next/link";
 
 /** Same role names the Team page shows, so Arabic readers see Arabic. */
@@ -130,6 +132,11 @@ export default function ResetPasswordPage() {
                 if (result.code === "step_up_required") {
                     setIsLoading(false);
                     setAskingProof(true);
+                    return;
+                }
+                if (result.code === EMAIL_UNPROVEN) {
+                    setIsLoading(false);
+                    useConfirmEmailStore.getState().show("password");
                     return;
                 }
                 if (result.code === "reauthentication_needed") setNeedsLink(true);

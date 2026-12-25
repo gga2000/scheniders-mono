@@ -18,6 +18,8 @@ import { MobileOrdersList } from "./MobileOrdersList";
 import { MobileSearchModal } from "./MobileSearchModal";
 import { OrderSearchBanner } from "@/components/orders/order-search-banner";
 import { OrdersBlacklistNote } from "@/components/orders/orders-blacklist-note";
+import { QueueDone } from "@/components/orders/queue-done";
+import { WaitingOrdersLine } from "@/components/orders/waiting-orders-line";
 import { MobileFilterModal } from "./MobileFilterModal";
 import { OrderDetailsModal } from "@/components/orders/order-details-modal";
 import { Order } from "@/lib/supabase";
@@ -34,12 +36,13 @@ import { StockShortfallDialog } from "@/components/orders/stock-shortfall-dialog
 import { StockTodayDialog } from "@/components/orders/stock-today-on-demand";
 import { useProductsCrud } from "@/hooks/use-products-crud";
 import { useShopChargesDelivery } from "@/hooks/use-shop-delivery-habit";
+import { useWaitingBeforePending } from "@/hooks/use-waiting-before";
 
 export function MobileOrdersPage() {
     const { t } = useLanguage();
     const { can } = usePermission();
     const {
-        orders,
+        heldOrders,
         filteredOrders: hookFilteredOrders,
         fetchOrders,
         updateOrderStatus,
@@ -68,10 +71,10 @@ export function MobileOrdersPage() {
     } = useOrdersContext();
 
     // Same 48h confirm/ship guard as the desktop page.
-    const duplicateGuard = useDuplicateDispatchGuard(orders, getConfirmBlockingTwin);
+    const duplicateGuard = useDuplicateDispatchGuard(heldOrders, getConfirmBlockingTwin);
     // Same stock warning as the desktop page, asked after the duplicate question.
     const { products } = useProductsCrud();
-    const stockGuard = useStockShortfallGuard(orders, products);
+    const stockGuard = useStockShortfallGuard(heldOrders, products);
     const holdStatusChange = (id: string, status: Order["status"], proceed: () => void): boolean =>
         duplicateGuard.holdStatusChange(id, status, () => {
             if (!stockGuard.holdStatusChange(id, status, proceed)) proceed();
@@ -98,6 +101,9 @@ export function MobileOrdersPage() {
         selectedOrder,
         openOrderDetails,
         closeOrderDetails,
+        queueOpen,
+        waitingBefore,
+        setPrimeQueue,
     } = useOrderStore(
         useShallow((state) => ({
             localSearchQuery: state.localSearchQuery,
@@ -117,6 +123,9 @@ export function MobileOrdersPage() {
             selectedOrder: state.selectedOrder,
             openOrderDetails: state.openOrderDetails,
             closeOrderDetails: state.closeOrderDetails,
+            queueOpen: state.primeQueue !== null || state.waitingBefore,
+            waitingBefore: state.waitingBefore,
+            setPrimeQueue: state.setPrimeQueue,
         })),
     );
 
@@ -183,7 +192,8 @@ export function MobileOrdersPage() {
         riskLevel: filters.riskLevel,
         duplicatesOnly: false,
         dueToday: filterDueToday,
-    }), [countViewFacts, filters.riskLevel, filterDueToday]);
+        queueOpen,
+    }), [countViewFacts, filters.riskLevel, filterDueToday, queueOpen]);
 
     // ARCH-6: the order store is module-level, so an open modal, a bulk
     // selection or a half-finished inline edit outlived this page and came back
@@ -222,7 +232,8 @@ export function MobileOrdersPage() {
     // window (or the server's search hits).
     const listCountShown = listCountVisible({ listCovered, searching: orderSearch.active });
     // An empty list while rows are still arriving is not "no orders".
-    const listLoading = shownOrders.length === 0 && (previewing || loading || ordersPending || isRefreshing);
+    const waitingPending = useWaitingBeforePending(waitingBefore);
+    const listLoading = shownOrders.length === 0 && (previewing || loading || ordersPending || isRefreshing || waitingPending);
 
     useEffect(() => {
         if (!previewing) return;
@@ -368,6 +379,7 @@ export function MobileOrdersPage() {
                 <div className="px-3">
                     <OrderSearchBanner count={filteredOrders.length} />
                     <OrdersBlacklistNote />
+                    <WaitingOrdersLine />
                 </div>
                 {previewing && <OrderListPreviewStrip aboveMobileNav />}
                 {listLoading ? (
@@ -376,6 +388,8 @@ export function MobileOrdersPage() {
                             <div key={i} className="w-full h-36 animate-pulse bg-muted/20 rounded-2xl" />
                         ))}
                     </div>
+                ) : waitingBefore && shownOrders.length === 0 ? (
+                    <QueueDone title={t("orders.waiting.done")} hint={t("orders.waiting.doneHint")} onBack={() => setPrimeQueue(null)} />
                 ) : (
                     // While previewing, every row is inert: no swipe, status
                     // action or details until the window has loaded.

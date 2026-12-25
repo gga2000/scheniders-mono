@@ -26,6 +26,7 @@ import { useScrollEdgeFade } from "@/hooks/use-scroll-edge-fade";
 import { QuietLink } from "./quiet-link";
 import { TransitionLink } from "./transition-link";
 import { NavInkIcon } from "./nav-ink-icon";
+import { NavMark } from "./nav-mark";
 import { NavItemsLoading } from "./sidebar-loading";
 import { RailStack, RailStackToggle, RailTip, railPageClass, useRailStacks } from "@scheniders/ui/rail-stack";
 
@@ -157,7 +158,7 @@ export function Sidebar({
                             ? "text-white"
                             : "text-zinc-500 hover:text-white hover:bg-white/[0.03]"
                     )}
-                    title={collapsed ? t(item.key) : undefined}
+                    title={collapsed ? [item.key, ...(item.mark ? [item.mark] : [])].map((key) => t(key)).join(" · ") : undefined}
                 >
                     {isActive && (
                         <motion.span
@@ -192,7 +193,18 @@ export function Sidebar({
                     >
                         {t(item.key)}
                     </motion.span>
-
+                    {item.mark && (
+                        <motion.span
+                            initial={false}
+                            animate={collapsed ? "collapsed" : "expanded"}
+                            variants={labelVariants}
+                            className={cn("flex overflow-hidden whitespace-nowrap", !collapsed && "ml-auto")}
+                        >
+                            <NavMark>{t(item.mark)}</NavMark>
+                        </motion.span>
+                    )}
+                    {/* Folded there is no room for the words: a dot on the icon, the words in its title. */}
+                    {item.mark && collapsed && <span aria-hidden="true" className="absolute right-2.5 top-2 h-2 w-2 rounded-full bg-[#ffd29a]" />}
                 </TransitionLink>
                 {stacked && (
                     <RailStackToggle
@@ -577,8 +589,9 @@ export function Sidebar({
                                             <span className="font-medium text-base">
                                                 {t(item.key)}
                                             </span>
+                                            {item.mark && <span className="ml-auto flex"><NavMark>{t(item.mark)}</NavMark></span>}
                                             {isActive && (
-                                                <div className="ml-auto w-2 h-2 rounded-[2px] bg-[var(--nav-accent)] shadow-[0_0_10px_color-mix(in_srgb,var(--nav-accent)_60%,transparent)]" />
+                                                <div className={cn("w-2 h-2 rounded-[2px] bg-[var(--nav-accent)] shadow-[0_0_10px_color-mix(in_srgb,var(--nav-accent)_60%,transparent)]", !item.mark && "ml-auto")} />
                                             )}
                                         </TransitionLink>
                                         );

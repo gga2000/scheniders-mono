@@ -11942,8 +11942,21 @@ export type Database = {
         }
         Returns: number
       }
+      auth_claim_unproven_account: {
+        Args: { p_session_id: string; p_user_id: string }
+        Returns: boolean
+      }
+      auth_close_unproven_account: {
+        Args: { p_new_address: boolean; p_user_id: string }
+        Returns: boolean
+      }
       auth_invite_link_is_fresh: { Args: { p_token_hash: string }; Returns: boolean }
       auth_mailbox_proven: { Args: { p_user_id: string }; Returns: boolean }
+      auth_open_unproven_account: {
+        Args: { p_user_id: string }
+        Returns: boolean
+      }
+      auth_prove_email_by_link: { Args: { p_token: string }; Returns: Json }
       book_slot: {
         Args: {
           _booking: Json

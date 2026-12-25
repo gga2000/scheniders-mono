@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const authedFetch = vi.fn<(input: string, init?: RequestInit) => Promise<Response>>();
 vi.mock("@/lib/authed-fetch", () => ({ authedFetch: (input: string, init?: RequestInit) => authedFetch(input, init) }));
 
-import { asksForStepUp, changeMemberRole, withStepUpToken } from "./team-admin-client";
+import { asksForOwnEmail, asksForStepUp, changeMemberRole, withStepUpToken } from "./team-admin-client";
 
 function answer(status: number, body: unknown) {
     authedFetch.mockResolvedValueOnce(new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } }));
@@ -18,6 +18,13 @@ describe("team admin client", () => {
         expect(asksForStepUp({ error: "Admins only" })).toBe(false);
         expect(asksForStepUp({ code: "team_limit" })).toBe(false);
         expect(asksForStepUp(null)).toBe(false);
+    });
+
+    it("tells a refusal over the owner's own email from any other", () => {
+        expect(asksForOwnEmail({ success: false, error: "…", code: "email_unproven" })).toBe(true);
+        expect(asksForOwnEmail({ error: "…", code: "step_up_required" })).toBe(false);
+        expect(asksForOwnEmail({ error: "Admins only" })).toBe(false);
+        expect(asksForOwnEmail(null)).toBe(false);
     });
 
     it("adds the step-up token to a body only when there is one", () => {
