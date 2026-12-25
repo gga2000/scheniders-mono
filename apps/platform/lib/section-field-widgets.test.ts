@@ -64,6 +64,11 @@ describe("classifyHref", () => {
         }
     });
 
+    it("reads #name as a section of the same page", () => {
+        expect(classifyHref("#setup")).toEqual({ kind: "section", value: "setup" });
+        expect(classifyHref("/products#reviews")).toEqual({ kind: "page", value: "/products#reviews" });
+    });
+
     it("treats a bare word as external rather than silently rewriting it", () => {
         expect(classifyHref("shop")).toEqual({ kind: "external", value: "shop" });
     });
@@ -85,6 +90,7 @@ describe("buildHref", () => {
             ["category", "work"],
             ["product", "fusion"],
             ["custom_page", "eid-sale"],
+            ["section", "book-when"],
             ["external", "https://example.com"],
         ];
         for (const [kind, value] of cases) {

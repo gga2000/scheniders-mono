@@ -151,48 +151,42 @@
           "ar": "الكيسة",
           "en": "PC"
          },
-         "href": "/categories/gaming-pcs",
-         "image_url": ""
+         "href": "/categories/gaming-pcs"
         },
         {
          "label_i18n": {
           "ar": "الشاشة",
           "en": "Screen"
          },
-         "href": "/categories/monitors",
-         "image_url": ""
+         "href": "/categories/monitors"
         },
         {
          "label_i18n": {
           "ar": "الماوس",
           "en": "Mouse"
          },
-         "href": "/categories/mice",
-         "image_url": ""
+         "href": "/categories/mice"
         },
         {
          "label_i18n": {
           "ar": "السماعة",
           "en": "Headset"
          },
-         "href": "/categories/headsets",
-         "image_url": ""
+         "href": "/categories/headsets"
         },
         {
          "label_i18n": {
           "ar": "الكيبورد",
           "en": "Keyboard"
          },
-         "href": "/categories/keyboards",
-         "image_url": ""
+         "href": "/categories/keyboards"
         },
         {
          "label_i18n": {
           "ar": "الكرسي",
           "en": "Chair"
          },
-         "href": "/categories/chairs",
-         "image_url": ""
+         "href": "/categories/chairs"
         }
        ],
        "cta_label_i18n": {
@@ -357,7 +351,8 @@
         "ar": "اطلب عبر واتساب"
        },
        "show_quantity_picker": true,
-       "sticky_on_mobile": true
+       "sticky_on_mobile": true,
+       "show_price_breaks": true
       }
      },
      {

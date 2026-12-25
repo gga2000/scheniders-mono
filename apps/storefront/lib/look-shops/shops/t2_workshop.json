@@ -306,7 +306,8 @@
         "ar": "اطلب عبر واتساب"
        },
        "show_quantity_picker": true,
-       "sticky_on_mobile": true
+       "sticky_on_mobile": true,
+       "show_price_breaks": true
       }
      },
      {

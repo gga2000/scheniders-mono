@@ -47,7 +47,9 @@ import { NEEDS_FILLING } from "@scheniders/sections/needs-filling";
 import { PreviewUnfilledSection } from "@/components/preview-unfilled-section";
 import { isAllowedParentOrigin, isSafePreviewNavUrl } from "@/lib/preview-origin";
 import { globalSlotInstance, type GlobalSlot } from "@/lib/global-slots";
+import { useEditorPicks } from "@/lib/use-editor-picks";
 import { TYPED_LINE_EVENT, type TypedLine } from "@/lib/inline-text-edit";
+import { HtmlLang } from "@/components/html-lang";
 
 export interface SchneidersPreviewLiveRendererProps {
   /** Server-rendered initial config (used until the parent sends an update). */
@@ -56,6 +58,9 @@ export interface SchneidersPreviewLiveRendererProps {
   initialRuntime: RuntimeContext;
   /** Render context (tenant, products, categories — passed verbatim from server). */
   renderCtx: Omit<SectionRenderContext, "runtime">;
+  /** Where a product picked in the editor after the page loaded is read
+   *  (/api/preview-products with the store and the token filled in). */
+  productsUrl: string;
   /** Site-wide sections (promo bar, header, footer) drawn around the page,
    *  as on the live store. Omitted → the page renders alone. */
   initialGlobals?: GlobalSections;
@@ -122,18 +127,24 @@ function withTypedLine<T extends SectionInstance | null | undefined>(section: T,
 export function SchneidersPreviewLiveRenderer({
   initialPageConfig,
   initialRuntime,
-  renderCtx: initialRenderCtx,
+  renderCtx: loadedCtx,
+  productsUrl,
   initialGlobals,
 }: SchneidersPreviewLiveRendererProps): React.ReactElement {
   const [pageConfig, setPageConfig] = useState<PageConfig>(initialPageConfig);
   const [runtime, setRuntime] = useState<RuntimeContext>(initialRuntime);
   const [globals, setGlobals] = useState<GlobalSections | null>(initialGlobals ?? null);
   const [commerce, setCommerce] = useState<StoreConfigV2["commerce"] | null>(null);
+  const loaded = useMemo(() => [...loadedCtx.products, ...(loadedCtx.picked_products ?? [])], [loadedCtx]);
+  const newPicks = useEditorPicks({ url: productsUrl, sections: pageConfig.sections, loaded });
   const renderCtx = useMemo(() => {
-    const v2 = initialRenderCtx.tenant.store_config_v2;
-    if (!commerce || !v2) return initialRenderCtx;
-    return { ...initialRenderCtx, tenant: { ...initialRenderCtx.tenant, store_config_v2: { ...v2, commerce } } };
-  }, [initialRenderCtx, commerce]);
+    const v2 = loadedCtx.tenant.store_config_v2;
+    return {
+      ...loadedCtx,
+      ...(newPicks.length > 0 ? { picked_products: [...(loadedCtx.picked_products ?? []), ...newPicks] } : {}),
+      ...(commerce && v2 ? { tenant: { ...loadedCtx.tenant, store_config_v2: { ...v2, commerce } } } : {}),
+    };
+  }, [loadedCtx, newPicks, commerce]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -250,11 +261,20 @@ export function SchneidersPreviewLiveRenderer({
     />
   );
 
+  // Boxed as the live page boxes them (v2-page and RenderPage): the page's
+  // sections in a <main> that draws no box, each in a wrapper of its own.
+  // The looks lay a page out by those wrappers, so without them the canvas
+  // shows a product page in one column that shoppers see in two.
   return (
     <>
-      {(renderCtx.product?.clip || renderCtx.products.some((p) => p.clip)) && <ClipPlayerLoader />}
+      <HtmlLang lang={runtime.locale} />
+      {[renderCtx.product, ...loaded, ...newPicks].some((p) => p?.clip) && <ClipPlayerLoader />}
       {chrome(TOP_SLOTS).map((instance) => render(instance, runtime, false))}
-      {pageSections.map((instance) => render(instance, sectionRuntime, pageIsEmpty || isAutoSection(instance)))}
+      <main id="main" className="contents">
+        {pageSections.map((instance) => (
+          <div key={instance.id}>{render(instance, sectionRuntime, pageIsEmpty || isAutoSection(instance))}</div>
+        ))}
+      </main>
       {chrome(BOTTOM_SLOTS).map((instance) => render(instance, runtime, false))}
     </>
   );

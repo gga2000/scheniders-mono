@@ -13,7 +13,7 @@
 // examples and generic presets it saw before.
 // =====================================================================
 
-import { resolveI18n, type I18nString, type LocaleCode } from "@scheniders/shared";
+import { CAR_FIT_KEY, resolveI18n, type I18nString, type LocaleCode } from "@scheniders/shared";
 import type { PackAttribute } from "@/lib/store-templates/content-packs";
 import { fashionPack } from "@/lib/store-templates/content-packs/fashion";
 import { electronicsPack } from "@/lib/store-templates/content-packs/electronics";
@@ -221,18 +221,8 @@ const CAR_TEMPLATE: AttributeTemplate = {
     id: "car",
     name_i18n: { ar: "إكسسوارات سيارات", en: "Car accessories" },
     attributes: [
-        {
-            key: "fits_car",
-            name_i18n: { ar: "يناسب السيارة", en: "Fits" },
-            kind: "group_list",
-            group_keys: [
-                groupKey("make", "الشركة", "Make"),
-                groupKey("model", "الموديل", "Model"),
-                groupKey("year", "السنة", "Year"),
-            ],
-            is_filterable: false,
-            display_order: 1,
-        },
+        // The product page asks for this one car by car, and the store answers the shopper's own car from it.
+        { key: CAR_FIT_KEY, name_i18n: { ar: "يركب على", en: "Fits" }, kind: "text", is_filterable: false, display_order: 1 },
     ],
 };
 

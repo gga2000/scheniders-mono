@@ -125,48 +125,42 @@
           "ar": "ثلاجات",
           "en": "Fridges"
          },
-         "href": "/categories/fridges",
-         "image_url": ""
+         "href": "/categories/fridges"
         },
         {
          "label_i18n": {
           "ar": "غسالات",
           "en": "Washers"
          },
-         "href": "/categories/washers",
-         "image_url": ""
+         "href": "/categories/washers"
         },
         {
          "label_i18n": {
           "ar": "طباخات",
           "en": "Cookers"
          },
-         "href": "/categories/cookers",
-         "image_url": ""
+         "href": "/categories/cookers"
         },
         {
          "label_i18n": {
           "ar": "أجهزة مطبخ",
           "en": "Kitchen"
          },
-         "href": "/categories/kitchen",
-         "image_url": ""
+         "href": "/categories/kitchen"
         },
         {
          "label_i18n": {
           "ar": "تنظيف",
           "en": "Cleaning"
          },
-         "href": "/categories/cleaning",
-         "image_url": ""
+         "href": "/categories/cleaning"
         },
         {
          "label_i18n": {
           "ar": "تبريد وتدفئة",
           "en": "Cooling and heating"
          },
-         "href": "/categories/cooling",
-         "image_url": ""
+         "href": "/categories/cooling"
         }
        ]
       }
@@ -361,7 +355,8 @@
         "ar": "اطلب عبر واتساب"
        },
        "show_quantity_picker": true,
-       "sticky_on_mobile": true
+       "sticky_on_mobile": true,
+       "show_price_breaks": true
       }
      },
      {

@@ -113,8 +113,27 @@ export function placeFit(
   return placed;
 }
 
+/** What a drawing needs of a product. */
+export type SizedProduct = Pick<Product, "options" | "dimensions">;
+
+/** A piece whose front can be drawn: it has a width and a height. */
+export type DrawnSize = PieceSize & { height_cm: number };
+const drawable = (size: PieceSize | null | undefined): size is DrawnSize => !!size && size.height_cm !== null;
+
+/** The size option's values that carry a size of their own. */
+const optionSizes = (product: SizedProduct) =>
+  (product.options ?? [])
+    .filter((o) => o.option_type === "size")
+    .flatMap((o) => (o.values_metadata ?? []).flatMap((m) => (drawable(m.size) ? [{ option: o.name, label: m.label, size: m.size }] : [])));
+
+/** Every size the product can be drawn at: its own, and its size option's. */
+export const drawnSizes = (product: SizedProduct): DrawnSize[] => [
+  ...(drawable(product.dimensions) ? [product.dimensions] : []),
+  ...optionSizes(product).map((x) => x.size),
+];
+
 export interface ShownSize {
-  size: PieceSize;
+  size: DrawnSize;
   /** The size option value it belongs to («3 مقاعد»), or null for the product's own. */
   label: string | null;
 }
@@ -124,15 +143,11 @@ export interface ShownSize {
  * else the first size option value that has one (named, so the shopper
  * sees which size is drawn). Null when nothing has a width and height.
  */
-export function shownSize(product: Product, picks: Record<string, string | null> | undefined): ShownSize | null {
-  const sized = (product.options ?? [])
-    .filter((o) => o.option_type === "size")
-    .flatMap((o) => (o.values_metadata ?? []).map((m) => ({ option: o.name, label: m.label, size: m.size ?? null })))
-    .filter((x): x is { option: string; label: string; size: PieceSize } => x.size !== null && x.size.height_cm !== null);
+export function shownSize(product: SizedProduct, picks: Record<string, string | null> | undefined): ShownSize | null {
+  const sized = optionSizes(product);
   const picked = sized.find((x) => picks?.[x.option] === x.label);
   if (picked) return { size: picked.size, label: picked.label };
-  const own = product.dimensions;
-  if (own && own.height_cm !== null) return { size: own, label: null };
+  if (drawable(product.dimensions)) return { size: product.dimensions, label: null };
   const first = sized[0];
   return first ? { size: first.size, label: first.label } : null;
 }

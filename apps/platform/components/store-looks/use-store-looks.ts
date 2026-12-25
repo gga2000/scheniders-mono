@@ -34,7 +34,7 @@ const send = <T>(step: "try" | "change" | "back", body: object = {}): Promise<T>
 /** One after another: a shop has one look being tried on, and one look. */
 const IN_TURN = { id: "store-looks" };
 
-const looksKey = (tenantId: string | null) => ["store-looks", tenantId] as const;
+const looksKey = (tenantId: string | null) => ["shop-looks", tenantId] as const;
 
 /** The shop's own look, for its admins: which it is, which one waits, which one to go back to. */
 export function useShopLooks() {
@@ -55,6 +55,8 @@ function useSettle() {
         queryClient.setQueryData<ShopLooksReply>(looksKey(tenantId), (was) => was && { ...was, status });
         void queryClient.invalidateQueries({ queryKey: looksKey(tenantId) });
         void queryClient.invalidateQueries({ queryKey: ["tenant-store", tenantId] });
+        // The product page asks for a size where the look draws it (hooks/use-store-looks).
+        void queryClient.invalidateQueries({ queryKey: ["store-looks", tenantId] });
     };
 }
 

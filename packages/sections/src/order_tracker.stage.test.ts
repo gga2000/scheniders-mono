@@ -67,6 +67,7 @@ function panel(stage: CustomerOrderStage, locale: LocaleCode = "ar"): string {
           call: "0770 123 4567",
           whatsapp: "07701234567",
           confirmationSent: false,
+          doorCash: "collect",
         }),
         showTimeline: true,
         locale,

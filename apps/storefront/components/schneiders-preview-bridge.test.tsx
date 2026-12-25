@@ -645,6 +645,41 @@ describe("SchneidersPreviewBridge", () => {
     );
   });
 
+  it("sends the section rects by itself when the page changes height, not on every frame", () => {
+    vi.useFakeTimers();
+    let grow: () => void = () => {};
+    const disconnect = vi.fn();
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(onResize: () => void) {
+          grow = onResize;
+        }
+        observe = vi.fn();
+        disconnect = disconnect;
+      },
+    );
+    try {
+      mountBridge();
+      makeSection("grown");
+      parentPostMessage.mockClear();
+      const sent = () => parentPostMessage.mock.calls.filter(([m]) => m?.type === "all_rects");
+      for (let frame = 0; frame < 6; frame++) {
+        grow();
+        vi.advanceTimersByTime(16);
+      }
+      expect(sent()).toHaveLength(0);
+      vi.advanceTimersByTime(200);
+      expect(sent()).toHaveLength(1);
+      expect(sent()[0][0].rects[0].section_id).toBe("grown");
+      unmountBridge();
+      expect(disconnect).toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+      vi.useRealTimers();
+    }
+  });
+
   it("posts section_context_menu on right-click", () => {
     mountBridge();
     const section = makeSection("ctx-sec");

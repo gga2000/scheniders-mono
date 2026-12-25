@@ -167,10 +167,10 @@ export function OnboardingWizard({
         // resolver matches on the NAME (works for slug fallbacks too).
         const industryName = industry?.name ?? vertical ?? undefined;
         // Niche → content pack: the words, the starter categories and the
-        // attributes; the template is only the look.
+        // attributes, as the chosen template words them.
         const signupPackId = vertical && vertical === signupIndustryId ? packIdFor(businessTypes) : undefined;
         const pack = resolveContentPack(signupPackId ?? industryName);
-        const taxonomy = starterTaxonomy(pack.id);
+        const taxonomy = starterTaxonomy(pack.id, templateId);
         // The pack's attributes, then the ready sets for what the store sells
         // (a key both name is written once).
         const attributeDefs = mergeAttributeSets(

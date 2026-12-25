@@ -146,7 +146,7 @@ export function LiveryFooter({ props, ctx }: LookFooterProps) {
             <nav key={c.heading} aria-label={c.heading}>
               <p className="font-bk-display text-[18px] font-extrabold">{c.heading}</p>
               {c.links.map((l) => (
-                <StoreLink key={l.href} href={l.href} className="flex min-h-11 items-center font-bk-body text-[15px] opacity-80 hover:opacity-100">
+                <StoreLink key={l.href} href={l.href} className="flex min-h-11 items-center font-bk-body text-[15px] hover:underline">
                   {l.label}
                 </StoreLink>
               ))}
@@ -155,7 +155,7 @@ export function LiveryFooter({ props, ctx }: LookFooterProps) {
           <FactLines facts={f} className="font-bk-body text-sm leading-relaxed" linkClassName="rounded-xl border border-current" />
         </div>
         <Newsletter props={props} ctx={ctx} />
-        <p className="mt-10 flex flex-wrap justify-between gap-2 font-bk-body text-[13px] opacity-80">
+        <p className="mt-10 flex flex-wrap justify-between gap-2 font-bk-body text-[13px]">
           <span>{f.rights}</span>
           {f.cod && <span>{t2String("cod", locale)}</span>}
         </p>

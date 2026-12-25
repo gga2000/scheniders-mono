@@ -11,8 +11,11 @@
 //     &breakpoint=mobile|tablet|desktop
 //     &locale=ar|en|ku
 //     &governorate=...           (optional)
-//     &product_slug=...          (when page_id=product)
-//     &category_slug=...         (when page_id=category)
+//     &product_slug=...          (when page_id=product; the slug or the id;
+//                                 left out = the store's first product)
+//     &category_slug=...         (when page_id=category; empty = all the
+//                                 products; left out = the first category
+//                                 that holds any)
 //     &order=...                 (when page_id=checkout_success)
 //     &view=pictures             (home only: the editor's section pictures)
 //
@@ -34,7 +37,6 @@
 // =====================================================================
 
 import type { Metadata } from "next";
-import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import {
   EMPTY_BRAND_KIT,
@@ -53,10 +55,9 @@ import type {
   RuntimeContext,
   StoreConfigV2,
 } from "@scheniders/shared";
-import { getTenantForPreview, getTenantByCustomDomainForPreview } from "@/lib/tenant";
 import { canPreviewDraft } from "@/lib/preview-access";
+import { isOwnAddress, resolvePreviewTenant } from "@/lib/preview-tenant";
 import { adShelfProducts } from "@/lib/finding";
-import { isLocalHost, storeKeyFromHost } from "@/lib/store-host";
 import {
   listProducts,
   listCategories,
@@ -69,6 +70,7 @@ import {
   storeProductCount,
 } from "@/lib/queries";
 import { optionalPart } from "@/lib/catalog-lookup";
+import { loadCategoryProducts, loadPickedProducts, loadProductPage, loadThankYouProducts, menuCovers } from "@/lib/page-data";
 import { StoreBaseProvider } from "@/lib/store-context";
 import { pickV2Page } from "@/lib/storefront-runtime";
 // Import from the barrel (not RenderSection directly) so the section
@@ -89,7 +91,7 @@ import { exampleMaxDiscount } from "@/lib/example-product";
 import { exampleProducts, examplesToShow } from "@/lib/example-products";
 import { sampleProducts } from "@/lib/section-picture-samples";
 import { getTemplate } from "@/templates/registry";
-import type { Tenant, Product, Category } from "@/lib/types";
+import type { Product, Category } from "@/lib/types";
 
 /* ─────────────────────────────────────────────────────────────────── */
 /* Constants                                                            */
@@ -145,29 +147,6 @@ function firstParam(
 ): string | undefined {
   if (Array.isArray(v)) return v[0];
   return v;
-}
-
-async function resolveTenant(tenantParam: string): Promise<Tenant | null> {
-  if (tenantParam.startsWith("__domain__")) {
-    return getTenantByCustomDomainForPreview(tenantParam.replace("__domain__", ""));
-  }
-  // Use the draft-inclusive loader so the editor can render unpublished changes.
-  return getTenantForPreview(tenantParam);
-}
-
-/**
- * Whether this address is the previewed store's own. A preview token opens
- * its shop's draft anywhere the path is typed, and a draft can carry custom
- * code, so on another shop's address it would run beside that shop's
- * shoppers. Ids are compared, not keys: the editor names the slug in the path
- * on a custom domain too. Local development serves every store on localhost.
- */
-async function isOwnAddress(tenantId: string): Promise<boolean> {
-  const host = (await headers()).get("host") ?? "";
-  if (isLocalHost(host)) return true;
-  const key = storeKeyFromHost(host);
-  if (!key) return false;
-  return (await resolveTenant(key))?.id === tenantId;
 }
 
 /* ─────────────────────────────────────────────────────────────────── */
@@ -323,7 +302,7 @@ export default async function PreviewPage({
   // Tenant resolution itself doesn't leak data — it only returns a row
   // from the public.tenants table — and matching the token to the URL
   // tenant is what closes the IDOR hole.
-  const tenant = await resolveTenant(tenantParam);
+  const tenant = await resolvePreviewTenant(tenantParam);
   if (!tenant) notFound();
 
   /* ───── Token gate ───── */
@@ -336,7 +315,8 @@ export default async function PreviewPage({
   // Dev fallback: if `PREVIEW_TOKEN_SECRET` is unset AND we're not in
   // production, accept the literal `dev-preview-token` so the local-dev
   // storefront keeps working without the platform running.
-  if (!canPreviewDraft(firstParam(sp.token), tenant.id)) {
+  const token = firstParam(sp.token);
+  if (!canPreviewDraft(token, tenant.id)) {
     return <UnauthorizedPage />;
   }
   if (!(await isOwnAddress(tenant.id))) notFound();
@@ -386,28 +366,24 @@ export default async function PreviewPage({
 
   switch (pageId) {
     case "product": {
-      if (productSlug) {
-        const p = await getProductBySlug(tenant.id, productSlug);
-        if (p) product = p;
+      // The page a shopper gets for this product, or for the store's first
+      // when the editor named none (or one that is no longer for sale).
+      const named = productSlug ? await getProductBySlug(tenant.id, productSlug) : null;
+      const [first] = named ? [] : await listProducts(tenant.id, { limit: 1 });
+      const chosen = named ?? (first ? await getProductBySlug(tenant.id, first.id) : null);
+      if (chosen) {
+        const shown = await loadProductPage(tenant.id, chosen);
+        product = shown.product;
+        products = shown.related;
       }
-      if (!product) {
-        // Fall back to first available product so editor sees something.
-        const list = await listProducts(tenant.id, { limit: 1 });
-        if (list.length) product = list[0];
-      }
-      products = product ? [product] : [];
       break;
     }
     case "category": {
-      if (categorySlug) {
-        const c = await getCategoryBySlug(tenant.id, categorySlug);
-        if (c) category = c;
-      }
-      products = await listProducts(tenant.id, {
-        limit: 24,
-        categoryId: category?.id,
-        withAttributes: true,
-      });
+      if (categorySlug === undefined) category = categories.find((c) => (categoryProductIds[c.id]?.length ?? 0) > 0);
+      else if (categorySlug) category = (await getCategoryBySlug(tenant.id, categorySlug)) ?? undefined;
+      products = category
+        ? await loadCategoryProducts(tenant.id, category.id)
+        : await listProducts(tenant.id, { limit: 24, withAttributes: true });
       break;
     }
     case "home":
@@ -423,6 +399,9 @@ export default async function PreviewPage({
       // Mirrors the live about route, which loads products only for the finder.
       products = await listProducts(tenant.id, { limit: 48, withAttributes: true });
       break;
+    case "checkout_success":
+      products = await loadThankYouProducts(tenant.id);
+      break;
     default:
       products = [];
       break;
@@ -431,8 +410,8 @@ export default async function PreviewPage({
   if (examples.length > 0) {
     if (pageId === "product") {
       if (!product) product = examples.find((p) => p.slug === productSlug) ?? examples[0];
-      products = [...(product ? [product] : []), ...examples.filter((e) => e !== product)];
-    } else if (pageId === "home" || pageId === "search" || pageId === "about" || pageId === "category") {
+      products = [...products, ...examples.filter((e) => e !== product)];
+    } else if (pageId === "home" || pageId === "search" || pageId === "about" || (pageId === "category" && !category)) {
       products = [...products, ...examples];
     }
   }
@@ -530,9 +509,10 @@ export default async function PreviewPage({
   // different on every phone, so the canvas shows a few of the shop's
   // products where a shopper's own would stand.
   const finding = findingSettings(v2.commerce);
-  const [adProducts, questions] = await Promise.all([
+  const [adProducts, questions, categoryCovers] = await Promise.all([
     pageId === "home" && finding.adsShelf ? adShelfProducts(tenant.id, finding.pinnedAdProducts) : [],
     finding.questions && product ? listProductQuestions(tenant.id, product.id) : undefined,
+    menuCovers(tenant.id, v2.globals),
   ]);
 
   // The page as the merchant built it. The live renderer shows it as the
@@ -555,6 +535,8 @@ export default async function PreviewPage({
     );
   }
 
+  const picked = await loadPickedProducts(tenant.id, pageConfig.sections, products);
+
   const renderCtx = {
     // Pruned: the live renderer is a client component, so this
     // whole object is serialised into the page. Sections read only
@@ -565,13 +547,15 @@ export default async function PreviewPage({
     // lines shown here are the ones the merchant is about to publish.
     tenant: toSectionTenant({ ...tenant, store_config_v2: v2 }, v2.brand_kit?.identity),
     products,
+    picked_products: picked,
     categories,
     product,
     category,
     category_product_ids: categoryProductIds,
+    category_covers: categoryCovers,
     max_discount_percent: (ownCount === 0 && examples.length > 0 ? exampleMaxDiscount(examples) : maxDiscountPct) ?? undefined,
     public_stats: publicStats ?? undefined,
-    finding: { ads: adProducts, seen: products.filter((p) => p !== product).slice(0, 4), questions },
+    finding: { ads: adProducts, seen: products.filter((p) => p.id !== product?.id).slice(0, 4), questions },
   };
 
   // The editor's "add section" window: every section drawn as this shop
@@ -613,6 +597,7 @@ export default async function PreviewPage({
           initialPageConfig={pageConfig}
           initialGlobals={v2.globals}
           initialRuntime={runtime}
+          productsUrl={`/api/preview-products?${new URLSearchParams({ tenant: tenantParam, token: token ?? "" })}`}
           renderCtx={renderCtx}
         />
       </PreviewBrandSurface>

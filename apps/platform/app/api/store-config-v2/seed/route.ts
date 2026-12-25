@@ -3,7 +3,7 @@ import { createSupabaseServerClient } from "@/lib/supabase-server";
 import { z } from "zod";
 import { withFailureReport } from "@/lib/job-monitor";
 import { ATTRIBUTE_DEFS_UPSERT } from "@/lib/business-types";
-import { CATEGORIES_UPSERT } from "@/lib/starter-store";
+import { CATEGORIES_UPSERT, SIGNUP_TEMPLATE_ID, starterTaxonomy } from "@/lib/starter-store";
 import { billingLockRefusal } from "@/lib/billing/lock-refusal";
 import { refuseCrossSiteWrite } from "@/lib/auth/own-page-write";
 
@@ -65,6 +65,38 @@ const bodySchema = z.object({
     attribute_defs: z.array(attributeSchema).max(40).optional(),
 });
 
+/**
+ * The default store published at sign-up opens starter categories of its own,
+ * so they stay until the merchant publishes. They step behind the chosen
+ * template's, so the merchant's list and the store's menu open on those. A
+ * category the merchant renamed is theirs, and keeps its place.
+ */
+async function moveSignupCategoriesLast(
+    supabase: Awaited<ReturnType<typeof createSupabaseServerClient>>,
+    tenantId: string,
+    chosen: ReadonlyArray<{ slug: string }>,
+): Promise<string | null> {
+    const { data, error } = await supabase
+        .from("tenants")
+        .select("pack_id:store_config_v2->template->>pack_id")
+        .eq("id", tenantId)
+        .maybeSingle<{ pack_id: string | null }>();
+    if (error) return error.message;
+    if (!data?.pack_id) return null;
+    const own = new Set(chosen.map((c) => c.slug));
+    const left = starterTaxonomy(data.pack_id, SIGNUP_TEMPLATE_ID).categories.filter((c) => !own.has(c.slug));
+    const moves = await Promise.all(
+        left.map((c, i) =>
+            supabase
+                .from("categories")
+                .update({ display_order: chosen.length + i })
+                .eq("tenant_id", tenantId)
+                .eq("slug", c.slug)
+                .eq("name", c.name),
+        ),
+    );
+    return moves.find((m) => m.error)?.error?.message ?? null;
+}
 
 async function handlePOST(request: Request): Promise<NextResponse> {
     const crossSite = refuseCrossSiteWrite(request);
@@ -155,6 +187,11 @@ async function handlePOST(request: Request): Promise<NextResponse> {
                 taxonomy.errors.push("categories");
             } else {
                 taxonomy.categories = rows?.length ?? 0;
+                const orderErr = await moveSignupCategoriesLast(supabase, tenant_id, categories);
+                if (orderErr) {
+                    console.error("[seed] category order failed:", orderErr);
+                    taxonomy.errors.push("category_order");
+                }
             }
         }
         if (attribute_defs?.length) {

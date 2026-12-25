@@ -31,7 +31,7 @@ export const NIGHT_CSS = `
 [data-section-type="pdp_gallery"] section>div{max-width:none;border-radius:0}
 [data-section-type="pdp_gallery"] img{object-fit:cover}
 [data-pdp-info-plain] h1{font-size:clamp(34px,10vw,58px);line-height:1.2;font-weight:700}
-[data-pdp-info-plain] h1+div>bdi{font-size:clamp(28px,7vw,40px);font-weight:600;color:var(--bk-primary)}
+[data-pdp-info-plain] h1+div>bdi{font-size:clamp(28px,7vw,40px);font-weight:600;color:var(--bk-primary-text)}
 [data-section-type="pdp_add_to_cart"] section button[type=button].w-full{min-height:62px;font-size:18px;box-shadow:0 0 44px color-mix(in srgb,var(--bk-primary) 35%,transparent)}
 ${PRODUCT_PAGE_CSS}
 `;

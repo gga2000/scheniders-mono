@@ -67,14 +67,20 @@ describe.each(Object.keys(lookNames))("the preview shop of %s", (lookId) => {
   });
 
   it("answers every loader of the store without the database", async () => {
-    const { tenant, products, categories } = await shopOf(lookId);
-    const [first] = products;
+    const { tenant, products, categories, productIdsByCategory } = await shopOf(lookId);
+    const [first, second] = products;
     expect(await getTenantBySlug(lookShopSlug(lookId))).toBe(tenant);
     expect((await queries.listProducts(tenant.id, { limit: 2 })).map((p) => p.id)).toEqual(products.slice(0, 2).map((p) => p.id));
     expect((await queries.getProductBySlug(tenant.id, first.slug ?? first.id))?.id).toBe(first.id);
+    // A pick on a page names a product by its id, or by its slug from a link.
+    expect((await queries.listProductsByKeys(tenant.id, [second.slug ?? second.id, first.id])).map((p) => p.id)).toEqual([first.id, second.id]);
     expect((await queries.listCategories(tenant.id)).map((c) => c.id)).toEqual(categories.map((c) => c.id));
     expect((await queries.getCategoryBySlug(tenant.id, categories[0].slug))?.id).toBe(categories[0].id);
     expect((await queries.listProductsInCategory(tenant.id, categories[0].id)).length).toBeGreaterThan(0);
+    expect((await queries.listCategoryCovers(tenant.id))[categories[0].id]).toEqual({
+      count: productIdsByCategory[categories[0].id].length,
+      image: expect.stringMatching(/^\/example-products\//),
+    });
     expect(await queries.storeProductCount(tenant.id)).toBe(products.length);
     expect(await queries.listApprovedReviews(tenant.id, first.id)).toEqual([]);
     expect(await queries.getTenantPublicStats(tenant.id)).toBeNull();

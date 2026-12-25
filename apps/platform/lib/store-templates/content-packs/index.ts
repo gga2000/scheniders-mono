@@ -217,6 +217,22 @@ export function applyContentPack(cfg: StoreConfigV2, pack: ContentPack): void {
                 Object.assign(b, H.collections);
                 b.items = zipItems(b.items, pack.collections.map((c) => ({ title_i18n: c.title_i18n, sub_i18n: c.sub_i18n, cta_label_i18n: c.cta_label_i18n, href: `/categories/${c.slug}` })));
                 break;
+            case "bento_links":
+            case "enamel_hero":
+            case "job_picker":
+            case "route_list":
+            case "setup_builder": {
+                // A look's doors open the categories of its own trade (a desk's
+                // parts, a toolbox's jobs), in the look's words. A shop that
+                // sells something else gets doors to its own categories: one to
+                // a category it does not have never opens.
+                const doors = Array.isArray(b.items) ? (b.items as Base[]) : [];
+                const own = new Set(pack.categories.map((c) => `/categories/${c.slug}`));
+                if (doors.every((d) => typeof d.href !== "string" || !d.href.startsWith("/categories/") || own.has(d.href))) break;
+                const icon = section.type === "job_picker" ? { job_icon: "none" } : {};
+                b.items = pack.categories.slice(0, doors.length).map((c) => ({ label_i18n: c.name_i18n, href: `/categories/${c.slug}`, ...icon }));
+                break;
+            }
             case "testimonials_carousel":
                 // Honesty: no invented reviews. Empty → the section renders nothing.
                 b.items = pack.testimonials.map((t) => ({ author_name: t.name_i18n.ar ?? t.name_i18n.en ?? "", author_city: "", avatar_url: undefined, rating: 5, quote_i18n: t.quote_i18n, verified: true }));

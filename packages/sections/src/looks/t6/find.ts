@@ -3,7 +3,7 @@
 // Only the first two may be called what the section calls them.
 
 import { matchesAllTokens, searchTokens } from "@scheniders/shared";
-import type { SectionRenderContext } from "../../_types";
+import { pickedProducts, type PickSource } from "../../helpers/picked-products";
 import type { Product } from "../../types";
 import { chooseProducts } from "../t3/shared";
 
@@ -21,7 +21,7 @@ export interface Found {
 }
 
 export function findFor(
-  ctx: Pick<SectionRenderContext, "products">,
+  ctx: PickSource,
   {
     ids,
     words,
@@ -41,8 +41,7 @@ export function findFor(
     least?: number;
   },
 ): Found {
-  const byId = new Set(ctx.products.map((p) => p.id));
-  if (ids.some((id) => byId.has(id))) return { products: chooseProducts(ids, ctx, limit), sure: true };
+  if (pickedProducts(ids, ctx).length > 0) return { products: chooseProducts(ids, ctx, limit), sure: true };
   const buyable = chooseProducts([], ctx, ctx.products.length);
   const hits = buyable.filter((p) => named(p, words) && !named(p, not) && !starts(p, notFirst));
   if (hits.length >= least) return { products: hits.slice(0, limit), sure: true };

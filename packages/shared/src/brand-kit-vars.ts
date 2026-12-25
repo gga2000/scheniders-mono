@@ -40,6 +40,8 @@ interface Rgb {
   g: number;
   b: number;
 }
+const WHITE: Rgb = { r: 255, g: 255, b: 255 };
+const BLACK: Rgb = { r: 0, g: 0, b: 0 };
 
 /** Parse `#rrggbb`. Returns null on any malformed input. */
 function parseHex(hex: string | undefined | null): Rgb | null {
@@ -109,21 +111,47 @@ export function hexContrast(a: string, b: string): number | null {
   return ra && rb ? contrastRatio(ra, rb) : null;
 }
 
+/** A colour in OKLab, where equal steps look equal to the eye. */
+function oklab({ r, g, b }: Rgb): [number, number, number] {
+  const [lr, lg, lb] = [r, g, b].map((c) => {
+    const s = c / 255;
+    return s <= 0.04045 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+  }) as [number, number, number];
+  const l = Math.cbrt(0.4122214708 * lr + 0.5363325363 * lg + 0.0514459929 * lb);
+  const m = Math.cbrt(0.2119034982 * lr + 0.6806995451 * lg + 0.1073969566 * lb);
+  const s = Math.cbrt(0.0883024619 * lr + 0.2817188376 * lg + 0.6299787005 * lb);
+  return [
+    0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s,
+    1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s,
+    0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s,
+  ];
+}
+
+/** How far apart two colours look: 0 is the same colour, black to white is 1. */
+function colorDistance(a: Rgb, b: Rgb): number {
+  const [x, y] = [oklab(a), oklab(b)];
+  return Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]);
+}
+
 /**
- * How readable the kit is on the storefront's page colour: body text
- * (`ink`) and the main colour (`primary`, used for buttons, prices and
- * links), each as a WCAG contrast ratio against `surface`. Invalid colours
- * read as the storefront's own defaults, as they render.
+ * How the kit reads on the storefront's page colour. `inkOnSurface`: body
+ * text, as a WCAG contrast ratio. `primaryFromSurface`: how clearly a button
+ * filled with the main colour stands out from the page (0 to 1). The main
+ * colour needs no contrast ratio: a button takes a label that reads on it
+ * (`--bk-on-primary`) and words in the main colour take a shade that reads
+ * (`--bk-primary-text`), so a yellow button on cream is fine and a cream one
+ * is not. Invalid colours read as the storefront's own defaults, as they
+ * render.
  */
 export function brandKitContrast(kit: Pick<BrandKit, "colors"> | undefined): {
   inkOnSurface: number;
-  primaryOnSurface: number;
+  primaryFromSurface: number;
 } {
   const d = EMPTY_BRAND_KIT.colors;
   const surface = safeColor(kit?.colors?.surface, d.surface).rgb;
   return {
     inkOnSurface: contrastRatio(safeColor(kit?.colors?.ink, d.ink).rgb, surface),
-    primaryOnSurface: contrastRatio(safeColor(kit?.colors?.primary, d.primary).rgb, surface),
+    primaryFromSurface: colorDistance(safeColor(kit?.colors?.primary, d.primary).rgb, surface),
   };
 }
 
@@ -147,6 +175,8 @@ const FAINT_INK_MIN_CONTRAST = 4.5;
 const FIELD_EDGE_MIN_CONTRAST = 3;
 /** Text in a brand hue, or on a brand-coloured block: WCAG AA. */
 const BRAND_TEXT_MIN_CONTRAST = 4.5;
+/** A headline's letters (24px and up): WCAG AA for large text. */
+const DISPLAY_TEXT_MIN_CONTRAST = 3;
 
 /**
  * The alpha at which `ink`, composited over each of `grounds`, reaches
@@ -179,11 +209,11 @@ function readableInkAlpha(
  * stays green and red stays red, which falling back to ink would lose. Each
  * ground is also tried with a light tint of the hue, the badge behind it.
  */
-function readableHue(hue: Rgb, ink: Rgb, surfaces: readonly Rgb[]): string {
+function readableHue(hue: Rgb, ink: Rgb, surfaces: readonly Rgb[], minContrast = BRAND_TEXT_MIN_CONTRAST): string {
   const grounds = surfaces.flatMap((g) => [g, mix(g, hue, 0.1)]);
   for (let step = 0; step < 100; step += 1) {
     const words = mix(hue, ink, step / 100);
-    if (grounds.every((g) => contrastRatio(words, g) >= BRAND_TEXT_MIN_CONTRAST)) return toHex(words);
+    if (grounds.every((g) => contrastRatio(words, g) >= minContrast)) return toHex(words);
   }
   return toHex(ink);
 }
@@ -479,8 +509,10 @@ export const BK_VAR_NAMES = [
   "--bk-ink-soft",
   "--bk-ink-faint",
   "--bk-divider",
-  // Colors — a brand hue used AS TEXT, only where it reads (4)
+  // Colors — a brand hue used AS TEXT, only where it reads (6)
   "--bk-primary-text",
+  "--bk-primary-display",
+  "--bk-primary-on-ink",
   "--bk-success-text",
   "--bk-danger-text",
   "--bk-accent-on-ink",
@@ -572,6 +604,13 @@ export function buildBrandKitVars(
   // light primary at about 1.1:1.
   const onColor = (c: Rgb): string =>
     contrastRatio(c, ink) >= contrastRatio(c, surface) ? inkHex : surfaceHex;
+  // Buttons carry small words. Where neither of the two reads on the main
+  // colour (a red shop on a pale blue page), plain white or black does.
+  const onPrimary = [ink, surface].some((c) => contrastRatio(primary, c) >= BRAND_TEXT_MIN_CONTRAST)
+    ? onColor(primary)
+    : contrastRatio(primary, WHITE) >= contrastRatio(primary, BLACK)
+      ? toHex(WHITE)
+      : toHex(BLACK);
 
   const [decorA, decorB, decorC] = DECOR_HUE_OFFSETS.map((o) =>
     decorSurface(accent, o),
@@ -605,7 +644,13 @@ export function buildBrandKitVars(
   const primaryText = textGrounds.every((g) => contrastRatio(primary, g) >= BRAND_TEXT_MIN_CONTRAST)
     ? primaryHex
     : inkHex;
-  const accentOnInk = contrastRatio(accent, ink) >= BRAND_TEXT_MIN_CONTRAST ? accentHex : surfaceHex;
+  // The same hue in a headline: large letters read at 3:1, so the colour
+  // stays and only deepens as far as it must.
+  const primaryDisplay = readableHue(primary, ink, [surface], DISPLAY_TEXT_MIN_CONTRAST);
+  // A hue as words on a bar filled with ink; the page colour reads there
+  // whenever ink reads on the page.
+  const onInk = (rgb: Rgb, hex: string) => (contrastRatio(rgb, ink) >= BRAND_TEXT_MIN_CONTRAST ? hex : surfaceHex);
+  const accentOnInk = onInk(accent, accentHex);
 
   // Typography
   const latinDisplay = fontStack(kit.typography?.display, "Bricolage Grotesque", "display");
@@ -685,10 +730,10 @@ export function buildBrandKitVars(
     // Colors — text on a filled swatch
     "--bk-ink-on-decor": inkOn([decorA, decorB, decorC], onDecor),
     "--bk-ink-on-accent": inkOn([accentHex], onColor(accent)),
-    "--bk-ink-on-primary": inkOn([primaryHex], onColor(primary)),
+    "--bk-ink-on-primary": inkOn([primaryHex], onPrimary),
     "--bk-ink-on-success": inkOn([successHex], onColor(successC.rgb)),
     // Colors — derived
-    "--bk-on-primary": onColor(primary),
+    "--bk-on-primary": onPrimary,
     "--bk-on-secondary": onColor(secondary),
     "--bk-on-accent": onColor(accent),
     "--bk-primary-hover": primaryHoverHex,
@@ -700,6 +745,8 @@ export function buildBrandKitVars(
     "--bk-ink-faint": inkFaint,
     "--bk-divider": divider,
     "--bk-primary-text": primaryText,
+    "--bk-primary-display": primaryDisplay,
+    "--bk-primary-on-ink": onInk(primary, primaryHex),
     "--bk-success-text": readableHue(successC.rgb, ink, textGrounds),
     "--bk-danger-text": readableHue(dangerC.rgb, ink, textGrounds),
     "--bk-accent-on-ink": accentOnInk,

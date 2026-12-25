@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { computeCodAmount, courierAmount, doorCashAmounts, isPrepaid } from "./order-money";
+import { computeCodAmount, courierAmount, doorCash, doorCashAmounts, isPrepaid } from "./order-money";
 
 // The merchant app's own tests (apps/platform/lib/order-money.test.ts) hold
 // every edge of these amounts. These pin the rule where it now lives, for the
@@ -23,5 +23,16 @@ describe("doorCashAmounts", () => {
     expect(courierAmount({ price: -10000, delivery_fee: 5000 })).toBe(-5000);
     expect(doorCashAmounts({ price: -10000, delivery_fee: 5000, is_replacement: true })).toEqual({ collect: 0, pay: 5000 });
     expect(doorCashAmounts({ price: -30000, delivery_fee: 5000, is_return: true })).toEqual({ collect: 0, pay: 25000 });
+  });
+});
+
+describe("doorCash", () => {
+  it("names the way the cash goes, by the same rule", () => {
+    expect(doorCash({ price: 20000, delivery_fee: 5000, payment_status: "pending" })).toBe("collect");
+    expect(doorCash({ price: 20000, delivery_fee: 5000, payment_status: "prepaid" })).toBe("none");
+    expect(doorCash({ price: 20000, is_gift: true, payer: "sender" })).toBe("none");
+    expect(doorCash({ price: -30000, delivery_fee: 5000, is_return: true })).toBe("pay");
+    // The fee the store keeps is all the piece was worth.
+    expect(doorCash({ price: -5000, delivery_fee: 5000, is_return: true })).toBe("none");
   });
 });
