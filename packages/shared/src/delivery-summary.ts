@@ -21,7 +21,6 @@
 // =====================================================================
 
 import {
-  FREE_DELIVERY_THRESHOLD_IQD,
   computeDeliveryFee,
   resolveShippingRate,
 } from "./delivery";
@@ -51,15 +50,13 @@ export interface DeliverySummary {
   eta_hours: Range | null;
 }
 
-/** The free-delivery threshold the engine applies to a governorate, legacy
- *  fallback included; null when its rate has none. */
+/** The free-delivery threshold of a governorate's rate; null when it has none. */
 function freeThreshold(
   shipping: GovernorateShippingConfig | null | undefined,
   code: GovernorateCode,
 ): number | null {
   const rate = resolveShippingRate(shipping, code);
-  if (!rate) return FREE_DELIVERY_THRESHOLD_IQD;
-  const threshold = rate.free_threshold_iqd;
+  const threshold = rate?.free_threshold_iqd;
   return typeof threshold === "number" && threshold > 0 ? threshold : null;
 }
 

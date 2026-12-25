@@ -16,7 +16,6 @@ import {
 import type { DateRangeKey } from "@/lib/analytics/dashboard-calculations";
 import { formatIQD } from "@/lib/utils";
 import { BentoCard } from "./bento-card";
-import { CountUp } from "./count-up";
 import { Delta } from "./delta";
 import { RevenueLine } from "./revenue-line";
 import { Segmented } from "./segmented";
@@ -25,6 +24,7 @@ import { usePlanFeature } from "@/hooks/use-plan-feature";
 import { useUpgradeStore } from "@/store/use-upgrade-store";
 import { useChartTooltip } from "./chart-tooltip";
 import { formatIqdCompact } from "@scheniders/shared";
+import { RollingNumber } from "@scheniders/ui/rolling-number";
 
 const WINDOWS: RevenueWindow[] = [7, 14, 30];
 const whole = (n: number) => Math.round(n).toLocaleString("en-US");
@@ -74,7 +74,7 @@ export function RevenueCard({ range, pick, onPick }: { range: DateRangeKey; pick
     }, [fig, measure, t]);
 
     return (
-        <BentoCard label={t("dashboard.bento.revenue")} order={0} className="flex flex-col">
+        <BentoCard label={t("dashboard.bento.revenue")} className="flex flex-col">
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <h3 className="m-0 text-[13px] font-medium tracking-[-0.01em] text-[var(--foreground-muted)]">
                     {measure === "revenue" ? t("dashboard.bento.revenue") : t("dashboard.bento.orders")}
@@ -118,7 +118,7 @@ export function RevenueCard({ range, pick, onPick }: { range: DateRangeKey; pick
                     <div className="mt-2.5 flex flex-wrap items-baseline gap-x-2.5 font-mono text-[46px] font-medium leading-none tracking-[-0.04em] tabular-nums">
                         {/* The unit in the page's language, laid out its way: the number first in Arabic too. */}
                         <span dir={dir} className="inline-flex items-baseline gap-x-2.5">
-                            <CountUp value={fig.total} format={whole} />
+                            <RollingNumber from={0} value={fig.total} format={whole} />
                             {measure === "revenue" && <span className="font-sans text-[13px] font-normal tracking-normal text-[var(--foreground-muted)]">{t("common.iqd")}</span>}
                         </span>
                         <Delta pct={fig.deltaPct} className="self-center text-sm" />

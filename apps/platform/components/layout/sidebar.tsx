@@ -61,7 +61,9 @@ export function Sidebar({
         ? "advanced"
         : pathname.startsWith("/till/shops")
             ? "till-shops"
-            : searchParams?.get("tab") || (pathname.startsWith("/finances") ? "summary" : "products");
+            : pathname.startsWith("/customers")
+                ? pathname.startsWith("/customers/win-back") ? "win-back" : "customers"
+                : searchParams?.get("tab") || (pathname.startsWith("/finances") ? "summary" : "products");
     const { user, profile, role, permissions, profileLoaded, signOut, isLoading: authLoading } = useAuth();
     const navSections = useNavSections();
     // Until the role is known, filtering keeps only the ungated links, which

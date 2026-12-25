@@ -28,6 +28,7 @@ import {
     MapPinned,
     Monitor,
     PackageOpen,
+    MessageCircleHeart,
 } from "lucide-react";
 
 export type NavItem = {
@@ -52,7 +53,15 @@ export const NAV_SECTIONS: { titleKey: string; items: NavItem[] }[] = [
         items: [
             { key: "nav.dashboard", icon: LayoutDashboard, href: "/dashboard" },
             { key: "nav.orders", icon: Package, href: "/orders" },
-            { key: "nav.customers", icon: Users, href: "/customers" },
+            {
+                key: "nav.customers",
+                icon: Users,
+                href: "/customers",
+                subItems: [
+                    { key: "nav.allCustomers", label: "All customers", href: "/customers", tab: "customers", icon: Users },
+                    { key: "nav.winBack", label: "Win them back", href: "/customers/win-back", tab: "win-back", icon: MessageCircleHeart, feature: "whatsapp.broadcast" },
+                ],
+            },
             // Shown only to a store that takes bookings (see Sidebar).
             { key: "nav.bookings", icon: CalendarClock, href: "/bookings" },
             {

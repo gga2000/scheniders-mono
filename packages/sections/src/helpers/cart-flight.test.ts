@@ -1,0 +1,91 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { CartItem } from "@scheniders/shared";
+import { cartFlight } from "./cart-bump";
+import { watchCartAdds } from "./cart-flight";
+import { useCart } from "./cart-store";
+
+const LINE: CartItem = {
+  product_id: "11111111-1111-4111-8111-111111111111",
+  variant_id: null,
+  name: "عطر",
+  variant_name: null,
+  price: 25000,
+  quantity: 1,
+  image_url: "https://x.supabase.co/storage/v1/object/public/p/oud.webp",
+  base_price: 25000,
+};
+
+const flying = () => document.querySelectorAll("[data-cart-flight]").length;
+let stop: () => void;
+let land: (() => void)[] = [];
+let still = false;
+
+/** jsdom lays nothing out: every element gets the box its data-box names. */
+function layOut() {
+  vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+    const [x, y, w, h] = (this.getAttribute("data-box") ?? "0,0,0,0").split(",").map(Number);
+    return { x, y, width: w, height: h, left: x, top: y, right: x + w, bottom: y + h, toJSON: () => "" };
+  });
+}
+
+function page({ cart = "300,10,44,44", photo = "/_next/image?url=https%3A%2F%2Fx.supabase.co%2Fstorage%2Fv1%2Fobject%2Fpublic%2Fp%2Foud.webp&w=640", motion = "full" } = {}) {
+  document.body.innerHTML = `<div data-bk-motion="${motion}"><header><a href="/cart" data-box="${cart}">cart</a></header><img data-box="20,200,160,160" src="${photo}"></div>`;
+  const image = document.images[0];
+  Object.defineProperties(image, { complete: { value: true }, naturalWidth: { value: 640 } });
+}
+
+beforeEach(() => {
+  layOut();
+  still = false;
+  vi.stubGlobal("matchMedia", () => ({ matches: still }));
+  vi.stubGlobal("DOMRect", class { constructor(public x: number, public y: number, public width: number, public height: number) {} });
+  Element.prototype.animate = vi.fn(() => ({ finished: new Promise<void>((done) => land.push(done)) }) as unknown as Animation);
+  cartFlight.landsAt = 0;
+  useCart.setState({ items: [] });
+  stop = watchCartAdds();
+});
+afterEach(async () => {
+  stop();
+  land.forEach((done) => done());
+  land = [];
+  await Promise.resolve();
+  expect(flying()).toBe(0);
+  Reflect.deleteProperty(Element.prototype, "animate");
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+
+describe("cart flight", () => {
+  it("sends a copy of the photo the page shows, hidden from screen readers, and tells the badge when it lands", () => {
+    page();
+    useCart.getState().addItem(LINE);
+    const flight = document.querySelector("[data-cart-flight]");
+    expect(flight?.getAttribute("aria-hidden")).toBe("true");
+    expect(flight?.querySelector("img")?.src).toContain("oud.webp");
+    expect(cartFlight.landsAt).toBeGreaterThan(performance.now());
+    // The piece is in the cart from the tap, not from the landing.
+    expect(useCart.getState().getItemCount()).toBe(1);
+  });
+
+  it.each([
+    ["the shopper's phone asks for less motion", () => { still = true; page(); }],
+    ["the merchant turned motion off", () => page({ motion: "reduce" })],
+    ["the cart is scrolled away", () => page({ cart: "300,-200,44,44" })],
+    ["the page shows no photo of the piece", () => page({ photo: "/other.webp" })],
+  ])("nothing flies when %s", (_, scene) => {
+    scene();
+    useCart.getState().addItem(LINE);
+    expect(flying()).toBe(0);
+    expect(useCart.getState().getItemCount()).toBe(1);
+  });
+
+  it("a quantity change in the cart is not an add, and fast taps send three at most", () => {
+    page();
+    useCart.getState().addItem(LINE);
+    useCart.getState().updateQuantity(LINE.product_id, null, 4);
+    expect(flying()).toBe(1);
+    for (let i = 0; i < 5; i++) useCart.getState().addItem(LINE);
+    expect(flying()).toBe(3);
+  });
+});

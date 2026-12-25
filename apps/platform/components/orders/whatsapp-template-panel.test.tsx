@@ -7,6 +7,7 @@ import type { Order } from "@/lib/supabase";
 import { authedFetch } from "@/lib/authed-fetch";
 import { WhatsAppTemplatePanel } from "./whatsapp-template-panel";
 
+vi.mock("@/hooks/use-order-page-url", () => ({ useOrderPageUrl: () => async () => "https://shop.example/my-order/open/x" }));
 vi.mock("@/hooks/use-language", () => ({
     useLanguage: () => ({ t: (key: string, params?: Record<string, unknown>) => (params ? `${key} ${JSON.stringify(params)}` : key), language: "en" }),
     useTextDir: () => "ltr",

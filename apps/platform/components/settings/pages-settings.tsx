@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils";
 export const ROUTE_LABEL_KEYS: Readonly<Record<string, string>> = {
     "/orders": "nav.orders",
     "/customers": "nav.customers",
+    "/customers/win-back": "nav.winBack",
     "/bookings": "nav.bookings",
     "/products": "nav.products",
     "/offers": "nav.offers",

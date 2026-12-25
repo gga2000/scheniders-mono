@@ -40,7 +40,7 @@ export function TeamAnalyticsTab({ range, insights, loading, failed, className }
                     <p className="text-sm text-[#6B6B6B] dark:text-gray-400 mt-0.5">{t(`team.analytics.window.${range}`)}</p>
                 </div>
 
-                <div role="tablist" className="flex bg-[#FAF8F5] dark:bg-white/5 border border-[#E8E4DC] dark:border-white/10 p-1 rounded-xl">
+                <div role="tablist" data-slide-pick="" className="flex bg-[#FAF8F5] dark:bg-white/5 border border-[#E8E4DC] dark:border-white/10 p-1 rounded-xl [--pick-bg:white] dark:[--pick-bg:#1A1A1A] [--pick-radius:8px] [--pick-shadow:var(--pick-soft)]">
                     {CHARTS.map((chart) => (
                         <button
                             key={chart.key}

@@ -23,6 +23,9 @@ import {
     FileText,
     AlertTriangle,
 } from "lucide-react";
+import { MoneyArrived } from "@/components/celebrations/money-arrived";
+import { daysHill } from "@/lib/goals/money-hill";
+import { useFinancialVisibility } from "@/components/providers/financial-visibility-provider";
 import { useDeliveryImport, type ImportStep } from "@/hooks/use-delivery-import";
 import { allowanceFull, usePlanAllowance } from "@/hooks/use-plan-allowance";
 import { PlanLockedRow } from "@/components/plans/plan-gate";
@@ -63,6 +66,10 @@ export function DeliveryImportModal({
         reset,
     } = useDeliveryImport();
     const statements = usePlanAllowance("prime_statements");
+    const { canReveal } = useFinancialVisibility();
+    // What the file paid out, as Finances counts it. A file that was already
+    // imported brought its money the first time.
+    const moneyIn = canReveal && parsedPDF && !existingImport && confirmResult && confirmResult.processed > 0 ? parsedPDF.footerTotal : 0;
 
     const [dragActive, setDragActive] = useState(false);
     const [reviewTab, setReviewTab] = useState<ReviewTab>("summary");
@@ -236,7 +243,7 @@ export function DeliveryImportModal({
 
                 {/* New import / Past imports: only before an import starts, so a running one is never hidden. */}
                 {step === "upload" && (
-                    <div role="tablist" className="flex gap-5 border-b border-[var(--card-border)] text-sm">
+                    <div role="tablist" data-slide-pick="line" className="[--pick-bg:var(--color-teal-600)] flex gap-5 border-b border-[var(--card-border)] text-sm">
                         {(["new", "history"] as const).map((v) => (
                             <button
                                 key={v}
@@ -437,8 +444,12 @@ export function DeliveryImportModal({
 
                 {/* Step: Done */}
                 {step === "done" && confirmResult && (
-                    <div className="flex-1 flex flex-col items-center justify-center py-12">
-                        {confirmResult.processed > 0 ? (
+                    <div className={cn("flex-1 flex flex-col items-center justify-center", moneyIn > 0 ? "py-4" : "py-12")}>
+                        {moneyIn > 0 && parsedPDF ? (
+                            <div className="mb-4 flex w-full justify-center">
+                                <MoneyArrived amount={moneyIn} orders={parsedPDF.rows.length} hill={daysHill(parsedPDF.rows)} />
+                            </div>
+                        ) : confirmResult.processed > 0 ? (
                             <CheckCircle className="w-20 h-20 text-emerald-500 mb-6" />
                         ) : (
                             <XCircle className="w-20 h-20 text-rose-500 mb-6" />

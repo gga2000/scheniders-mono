@@ -32,6 +32,7 @@ import { formatPoints, referralShareUrl, resolveI18n, resolveReferral } from "@s
 import type { I18nString, LocaleCode, StoreConfigV2 } from "@scheniders/shared";
 import { EyebrowChip, MaterialIcon, Section, WhatsAppButton } from "./helpers/primitives";
 import { ChapterHeading } from "./helpers/chapter-heading";
+import { Parcel } from "./helpers/parcel";
 import { readingRowClass, readingTextClass, readsRtl } from "./helpers/reading";
 import { ReceiptRow, SOFT_RECEIPT, SoftWhatsappLink } from "./helpers/soft-commerce";
 import { ORDER_UPDATED_EVENT } from "./helpers/deal-cover";
@@ -42,6 +43,7 @@ import { formatPrice } from "./helpers/format";
 import { resolveTenantWhatsapp, whatsappDigits } from "./helpers/whatsapp";
 import { firstName } from "./pdp_express/text";
 import { CallCard, STRINGS as CALL_CARD_STRINGS } from "./order_confirmation_call_card.client";
+import { SelfConfirmStep } from "./order_confirmation_self_confirm.client";
 import { CARD_STYLE, INK_BORDER, LABEL_CLS } from "./order_confirmation.styles";
 import { withCurrentThankYouCopy } from "./order_confirmation.copy";
 import type { ClientSectionContext } from "./_types";
@@ -467,12 +469,14 @@ export function OrderConfirmationRender({
     : "/track";
   const soft = props.style === "soft";
   const rtl = readsRtl(locale);
+  const parcel = props.hide_parcel === true ? null : <Parcel orderNumber={orderNumber} />;
 
   return (
     <Section>
       <div className="mx-auto max-w-2xl">
         {props.show_call_card === true ? (
           <CallCard
+            lead={parcel}
             heading={greetingFrom(
               props.call_card_heading_i18n ?? CALL_CARD_STRINGS.heading,
               props.call_card_heading_named_i18n ?? CALL_CARD_STRINGS.headingNamed,
@@ -503,6 +507,7 @@ export function OrderConfirmationRender({
           </CallCard>
         ) : (
           <div className="p-bk-lg text-center sm:p-bk-xl" style={CARD_STYLE}>
+            {parcel}
             <EyebrowChip glyph="sparkle" data-i18n-field="eyebrow_i18n">
               {t(props.eyebrow_i18n)}
             </EyebrowChip>
@@ -528,6 +533,10 @@ export function OrderConfirmationRender({
               />
             )}
           </div>
+        )}
+
+        {stashIsThisOrder && stash.order_id && ctx.tenant?.id && (
+          <SelfConfirmStep tenantId={ctx.tenant.id} orderId={stash.order_id} locale={locale} />
         )}
 
         {recap && soft && (

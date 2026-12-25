@@ -22,9 +22,12 @@
 // this section deliberately fires nothing — a second event would double
 // count every order.
 //
+// The lead opens with a parcel that shuts, is taped and gets the order number
+// (./helpers/parcel); `hide_parcel` leaves it out.
+//
 // Call card (opt-in, `show_call_card`): replaces the head card with the
 // brief for the confirmation call — see order_confirmation_call_card.
-// Off or absent, the section renders exactly as before (frozen in
+// Off or absent, the rest of the section renders exactly as before (frozen in
 // _order-confirmation-baseline-snapshot).
 // =====================================================================
 
@@ -96,6 +99,9 @@ const schema = z.object({
   call_card_heading_named_i18n: i18nStringOptional.catch(undefined),
   /** Shown only once the WhatsApp confirmation is logged as sent. */
   call_card_whatsapp_sent_i18n: i18nStringOptional.catch(undefined),
+  /** The parcel that closes above the heading. Shown unless the merchant hides
+   *  it, so absent = shown. */
+  hide_parcel: z.boolean().optional().catch(undefined),
   /** "chunky" (default): today's thank-you below the head card. "soft"
    *  (slice 1h): the redesigned PDP's voice — the recap as the express
    *  receipt (the product named as its page names it, the total in ink,

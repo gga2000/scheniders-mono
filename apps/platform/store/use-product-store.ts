@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { persist, createJSONStorage, type StateStorage } from "zustand/middleware";
+import type { CardFact } from "@/lib/products/card-facts";
 
 // Debounced localStorage to avoid excessive writes
 const debouncedLocalStorage: StateStorage = {
@@ -15,7 +16,7 @@ const debouncedLocalStorage: StateStorage = {
 };
 
 export type ViewMode = "grid" | "list" | "category" | "kanban" | "heatmap";
-export type SortField = "sales" | "revenue" | "price" | "stock" | "lowStock" | "newest" | "health" | "name" | "displayOrder";
+export type SortField = "sales" | "revenue" | "price" | "stock" | "lowStock" | "newest" | "name" | "displayOrder" | "margin";
 export type GridDensity = "comfy" | "normal" | "compact" | "tight";
 
 // Rich preset shape: captures the full filter bar state (search + advanced + sort)
@@ -56,6 +57,10 @@ export interface FilterState {
 interface ViewPreferencesSlice {
     viewMode: ViewMode;
     sortBy: SortField;
+    /** The sort turned around: a second tap on a list column name. */
+    sortReversed: boolean;
+    /** What each person (by user id) took off their product cards. */
+    hiddenCardFacts: Record<string, CardFact[]>;
     savedFilterPresets: SavedFilterPreset[];
     recentSearches: string[];
     collapsedCategories: Set<string>;
@@ -65,7 +70,10 @@ interface ViewPreferencesSlice {
     showInsights: boolean;
     setShowInsights: (on: boolean) => void;
     setViewMode: (mode: ViewMode) => void;
+    /** Sorts by a field its natural way round. */
     setSortBy: (sort: SortField) => void;
+    reverseSort: () => void;
+    toggleCardFact: (personId: string, fact: CardFact) => void;
     addFilterPreset: (preset: SavedFilterPreset) => void;
     removeFilterPreset: (id: string) => void;
     addRecentSearch: (q: string) => void;
@@ -134,6 +142,8 @@ export const useProductStore = create<ProductStore>()(
             // --- View Preferences ---
             viewMode: "grid",
             sortBy: "sales",
+            sortReversed: false,
+            hiddenCardFacts: {},
             savedFilterPresets: [] as SavedFilterPreset[],
             recentSearches: [] as string[],
             collapsedCategories: new Set(),
@@ -142,7 +152,14 @@ export const useProductStore = create<ProductStore>()(
             showInsights: false,
 
             setViewMode: (mode) => set({ viewMode: mode }),
-            setSortBy: (sort) => set({ sortBy: sort }),
+            setSortBy: (sort) => set({ sortBy: sort, sortReversed: false }),
+            reverseSort: () => set((state) => ({ sortReversed: !state.sortReversed })),
+            toggleCardFact: (personId, fact) =>
+                set((state) => {
+                    const hidden = state.hiddenCardFacts[personId] ?? [];
+                    const next = hidden.includes(fact) ? hidden.filter((f) => f !== fact) : [...hidden, fact];
+                    return { hiddenCardFacts: { ...state.hiddenCardFacts, [personId]: next } };
+                }),
             setGridDensity: (density) => set({ gridDensity: density }),
             setGridGroupByCategory: (on) => set({ gridGroupByCategory: on }),
             setShowInsights: (on) => set({ showInsights: on }),
@@ -279,6 +296,8 @@ export const useProductStore = create<ProductStore>()(
             partialize: (state) => ({
                 viewMode: state.viewMode,
                 sortBy: state.sortBy,
+                sortReversed: state.sortReversed,
+                hiddenCardFacts: state.hiddenCardFacts,
                 savedFilterPresets: state.savedFilterPresets,
                 // Convert Set to array for JSON serialization
                 collapsedCategories: Array.from(state.collapsedCategories),

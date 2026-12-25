@@ -306,7 +306,7 @@ export function TillPayView({ ticket, total, pending, print, onPrint, hasPhone, 
                             <p className={cn("text-5xl font-bold tabular-nums tracking-tight", partEmpty ? "text-muted-foreground" : "text-foreground")}>{partEmpty ? "—" : formatIqdNumber(due)}</p>
                         </div>
                         <div className="flex items-center gap-3">
-                            <div role="radiogroup" className="flex rounded-2xl border border-stone-400 dark:border-white/25 p-1">
+                            <div role="radiogroup" data-slide-pick="" className="flex rounded-2xl border border-stone-400 dark:border-white/25 p-1 [--pick-bg:var(--ink)] dark:[--pick-bg:var(--primary)] [--pick-radius:12px]">
                                 {[
                                     { all: true, label: t("till.pay.allOfIt") },
                                     { all: false, label: t("till.pay.partOnly") },

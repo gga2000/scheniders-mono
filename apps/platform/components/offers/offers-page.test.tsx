@@ -22,6 +22,7 @@ const state = vi.hoisted(() => ({
     tiers: [] as unknown[],
     builderOffers: [] as unknown[],
     builderOrders: new Map<string, number>(),
+    push: vi.fn<(href: string) => void>(),
 }));
 
 // The switches read from the database is not part of this test: as when it fails, the starting rule in code answers.
@@ -36,6 +37,7 @@ vi.mock("@/hooks/use-price-tests", () => ({ usePriceTests: () => ({ data: [] }) 
 vi.mock("@/hooks/use-tenant", () => ({ useTenant: () => ({ data: { plan: state.plan }, isSuccess: true }) }));
 vi.mock("@/hooks/use-products-crud", () => ({ useProductsCrud: () => ({ products: state.products }) }));
 vi.mock("@/hooks/use-categories-query", () => ({ useCategoriesQuery: () => ({ data: [{ id: "c1", name: "Care" }] }) }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: state.push }) }));
 vi.mock("next/link", () => ({
     default: ({ href, children, ...rest }: { href: string; children: React.ReactNode } & Record<string, unknown>) => (
         <a href={href} {...rest}>
@@ -290,7 +292,32 @@ describe("OffersPage", () => {
         expect((getByTestId("offers-qty-total-0") as HTMLInputElement).value).toBe("45000");
     });
 
-    it("a new offer starts from recipes; «2 pieces for less» opens the quantity editor", () => {
+    it("one door to a new offer: each kind opens its own screen", () => {
+        state.products = [envoy, fusion];
+        const { getByTestId, queryByTestId } = render(<OffersPage />);
+        expect(queryByTestId("offers-builder-link")).toBeNull();
+        const pick = (kind: string) => {
+            fireEvent.click(getByTestId("offers-new"));
+            fireEvent.click(getByTestId(`offers-recipe-${kind}`));
+        };
+        pick("form");
+        expect(queryByTestId("offers-recipes")).toBeNull();
+        expect(getByTestId("offers-type-form").getAttribute("aria-checked")).toBe("true");
+        expect((getByTestId("offers-percent") as HTMLInputElement).value).toBe("10");
+        fireEvent.keyDown(getByTestId("offers-editor"), { key: "Escape" });
+        pick("after_last");
+        expect(getByTestId("offers-last-price")).toBeTruthy();
+        fireEvent.keyDown(getByTestId("offers-editor"), { key: "Escape" });
+        pick("free_delivery");
+        expect(state.push).toHaveBeenLastCalledWith("/offers/builder?new=free_delivery");
+        cleanup();
+        const again = render(<OffersPage />);
+        fireEvent.click(again.getByTestId("offers-new"));
+        fireEvent.click(again.getByTestId("offers-recipe-discount"));
+        expect(state.push).toHaveBeenLastCalledWith("/offers/builder?new=discount");
+    });
+
+    it("«2 pieces for less» opens the quantity editor", () => {
         state.products = [envoy, fusion];
         const { getByTestId, queryByTestId } = render(<OffersPage />);
         fireEvent.click(getByTestId("offers-new"));

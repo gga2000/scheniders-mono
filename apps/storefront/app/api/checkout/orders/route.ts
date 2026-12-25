@@ -9,6 +9,7 @@ import {
   type Experiment,
 } from "@scheniders/shared";
 import { submitCheckout } from "@/app/actions/checkout";
+import { grantOrderPage } from "@/lib/order-page";
 import { createSupabaseServiceClient } from "@/lib/supabase/server";
 import { isDraftViewRequest } from "@/lib/draft-view";
 import { noKeyCookie, offCookie, readVisitorOffers } from "@/lib/offer-key";
@@ -228,6 +229,10 @@ export async function POST(req: Request): Promise<NextResponse> {
         sameSite: "lax",
         httpOnly: true,
       });
+      // This browser placed the order, so it may open the order's private
+      // page. The soft duplicate guard's answer names no order (it only knows
+      // the phone matched) and so opens nothing.
+      if (result.orderId) await grantOrderPage(res, { tenantId: parsed.data.tenant_id, orderId: result.orderId, level: "full" });
       return res;
     }
     if (result.retryAfterSeconds !== undefined) {
