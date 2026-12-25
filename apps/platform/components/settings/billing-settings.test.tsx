@@ -17,6 +17,8 @@ const state: {
     tenant: TenantRow;
     balance: number;
     transactions: WalletTransaction[];
+    /** The month that is open could not be read. */
+    monthFails: boolean;
     trialOrders: number;
     payment: TopupPaymentDetails;
     requests: TopupRequest[];
@@ -125,13 +127,32 @@ vi.mock("@/hooks/use-billing", () => ({
         wallet: { balance_iqd: state.balance, threshold_iqd: 5000, total_charged_iqd: 0, total_topped_up_iqd: 0 },
         subscription: state.sub,
         allPlans: PLANS,
-        transactions: state.transactions,
         isLoading: false,
         refetch: () => undefined,
     }),
     useTrialOrderCount: (enabled: boolean) => ({ data: enabled ? state.trialOrders : undefined }),
 }));
 
+const readMonthAgain = vi.fn();
+vi.mock("@/hooks/use-wallet-month", () => ({
+    // Newest first in the state, oldest first from the read. Every row sits in the month that is open.
+    useWalletMonth: (_tenant: string, _month: string, current: boolean, wanted: boolean) => {
+        const failed = current && state.monthFails;
+        return {
+            data: wanted && !failed ? { transactions: current ? [...state.transactions].reverse() : [], openingBalance: 0 } : undefined,
+            isError: failed,
+            refetch: readMonthAgain,
+        };
+    },
+}));
+/** Whether the wallet history is near the screen: it reads nothing before. */
+let nearScreen = true;
+class ScreenWatcher {
+    constructor(private readonly seen: (entries: { target: Element; isIntersecting: boolean }[]) => void) {}
+    observe(target: Element) { this.seen([{ target, isIntersecting: nearScreen }]); }
+    unobserve() {}
+    disconnect() {}
+}
 vi.mock("@/hooks/use-billing-lock", async (importOriginal) => {
     const real = await importOriginal<typeof import("@/hooks/use-billing-lock")>();
     return { ...real, useBillingLock: () => ({ data: state.lock }) };
@@ -263,10 +284,19 @@ async function openPayForm() {
     return screen.findByTestId("topup-form");
 }
 
+/** The wallet history is one line a month: this opens the current one. */
+function openMonth() {
+    fireEvent.click(within(screen.getByTestId("wallet-history")).getAllByRole("button")[0]);
+}
+
 beforeEach(() => {
+    nearScreen = true;
+    vi.stubGlobal("IntersectionObserver", ScreenWatcher);
     state.tenant = tenant("active", null);
     state.balance = 20_000;
     state.transactions = [];
+    state.monthFails = false;
+    readMonthAgain.mockReset();
     state.trialOrders = 0;
     state.payment = {
         zain_cash: "07701234567",
@@ -401,6 +431,7 @@ describe("BillingSettings", () => {
             tx({ type: "topup", amount_iqd: 25_000, payment_method: "zain_cash", description: "Top-up by Zain Cash" }),
         ];
         show();
+        openMonth();
         expect(screen.getByText("طلب واصل #4370")).toBeTruthy();
         expect(screen.getByText("رسالة واتساب، طلب #4371")).toBeTruthy();
         expect(screen.getByText("واتساب تأكيد، طلب #4372")).toBeTruthy();
@@ -408,6 +439,38 @@ describe("BillingSettings", () => {
         expect(screen.getByText("الاشتراك الشهري")).toBeTruthy();
         expect(screen.getByText("صورة منتج احترافية")).toBeTruthy();
         expect(screen.getByText("شحن · زين كاش")).toBeTruthy();
+    });
+
+    it("a busy month opens on its newest ten movements and shows a hundred more at a time", () => {
+        state.transactions = Array.from({ length: 130 }, (_, i) => tx({ id: `m${i}`, description: `Delivered order ${i}` }));
+        show();
+        openMonth();
+        const rows = () => screen.queryAllByText(/^طلب واصل #/).length;
+        expect(rows()).toBe(10);
+        expect(screen.getByText("طلب واصل #0")).toBeTruthy();
+        fireEvent.click(screen.getByText("اعرض أكثر (باقي 120)"));
+        expect(rows()).toBe(110);
+        fireEvent.click(screen.getByText("اعرض أكثر (باقي 20)"));
+        expect(rows()).toBe(130);
+        fireEvent.click(screen.getByText("اعرض أقل"));
+        expect(rows()).toBe(10);
+    });
+
+    it("the months are read only once their card is near the screen", () => {
+        nearScreen = false;
+        state.transactions = [tx({ description: "Delivered order 4370" })];
+        show();
+        expect((within(screen.getByTestId("wallet-history")).getAllByRole("button")[0] as HTMLButtonElement).disabled).toBe(true);
+    });
+
+    it("a month that could not be read says so, and a press reads it again", () => {
+        state.monthFails = true;
+        show();
+        const [month] = within(screen.getByTestId("wallet-history")).getAllByRole("button");
+        expect(month.textContent).toContain("ما كدرنا نحمّل هذا الشهر. اضغط حتى نجرّب مرة ثانية.");
+        fireEvent.click(month);
+        expect(readMonthAgain).toHaveBeenCalledTimes(1);
+        expect(month.getAttribute("aria-expanded")).toBe("false");
     });
 
     it("top-up form shows our number, and says so when the number is not set", async () => {
@@ -845,6 +908,7 @@ describe("BillingSettings plans (Fermi B1)", () => {
             tx({ id: "g3", type: "gift", amount_iqd: 0, gift_kind: "free_unlock", gift_days: 14, gift_worth_iqd: 0, gift_until: "2026-12-20T10:00:00Z" }),
         ];
         show();
+        openMonth();
         const gifts = screen.getAllByTestId("wallet-gift");
         expect(gifts.map((row) => row.querySelector("bdi")?.textContent)).toEqual([
             "هدية من فيرمي: 7 أيام مجاناً بقيمة ⁧2,100 د.ع⁩، لغاية 10 كانون الأول",
@@ -878,6 +942,7 @@ describe("BillingSettings plans (Fermi B1)", () => {
     it("a top-up our staff took back is named plainly, never with the staff's reason", () => {
         state.transactions = [tx({ type: "adjustment", amount_iqd: -50_000, description: "Taken back: wrong shop", reference_id: "take_back:t1" })];
         show();
+        openMonth();
         expect(screen.getByText("شحن رجعناه")).toBeTruthy();
         expect(screen.queryByText(/wrong shop/)).toBeNull();
     });
@@ -889,6 +954,7 @@ describe("BillingSettings plans (Fermi B1)", () => {
             tx({ amount_iqd: -2500, description: "Add-on extra_member x2 (rest of this month)" }),
         ];
         show();
+        openMonth();
         expect(screen.getByText("رجّعنا رسم الطلب #4370")).toBeTruthy();
         expect(screen.getByText("ترقية إلى الفريق (باقي الشهر)")).toBeTruthy();
         expect(screen.getByText("أعضاء إضافيين بالفريق +2 (باقي الشهر)")).toBeTruthy();

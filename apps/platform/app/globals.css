@@ -902,9 +902,9 @@ body {
   border-color: rgba(0, 255, 255, 0.3) !important;
 }
 
-/* Dark mode scrollbar — accent accent on hover */
+/* Dark mode scrollbar */
 .dark ::-webkit-scrollbar-thumb:hover {
-  background: var(--primary);
+  background: #6B6B6B;
 }
 
 /* ============================================

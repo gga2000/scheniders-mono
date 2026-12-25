@@ -733,7 +733,7 @@ function OverridePathRow(p: OverridePathRowProps): ReactElement {
                     />
                 ) : (
                     <p className="text-[11px] italic text-muted-foreground">
-                        Field schema not resolvable from path.
+                        {t(STRINGS.variant.editor_field_schema_missing, locale)}
                     </p>
                 )}
             </div>

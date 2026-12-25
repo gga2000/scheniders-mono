@@ -16,7 +16,8 @@ import { isRealizedRevenue } from "@/lib/order-revenue";
 import type { FinancePeriod } from "@/hooks/use-finance-period";
 import { SectionCard } from "../primitives/section-card";
 import { FinanceValue } from "../primitives/finance-value";
-import { cn } from "@/lib/utils";
+import { useLedgerDate } from "../../summary/expenses/use-ledger-date";
+import { cn, formatIQD } from "@/lib/utils";
 
 const PENDING_STATUSES = new Set(["confirmed", "in_transit", "out_for_delivery"]);
 
@@ -153,23 +154,21 @@ function KpiStrip({
     const { t } = useLanguage();
     const tiles = [
         { label: t("finances.invoices.kpi.out"), icon: ArrowDownToLine, value: outboundValue, sub: t("finances.invoices.kpi.outSub", { count: outboundCount }), tone: "amber" as const },
-        { label: t("finances.invoices.kpi.in"), icon: ArrowUpFromLine, value: inboundValue, sub: t("finances.invoices.kpi.inSub", { count: inboundCount }), tone: "violet" as const },
+        { label: t("finances.invoices.kpi.in"), icon: ArrowUpFromLine, value: inboundValue, sub: t("finances.invoices.kpi.inSub", { count: inboundCount }), tone: "slate" as const },
         { label: t("finances.invoices.kpi.receipts"), icon: Receipt, value: receiptsValue, sub: t("finances.invoices.kpi.inPeriod"), tone: "emerald" as const },
         { label: t("finances.invoices.kpi.overdue"), icon: AlertCircle, value: overdueValue, sub: t("finances.invoices.kpi.attention"), tone: overdueValue > 0 ? "rose" as const : "slate" as const },
     ];
 
     return (
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="grid grid-cols-2 xl:grid-cols-4 gap-3">
             {tiles.map((tile) => {
                 const Icon = tile.icon;
                 const ring = tile.tone === "emerald" ? "ring-emerald-500/20"
-                    : tile.tone === "violet" ? "ring-violet-500/20"
-                        : tile.tone === "amber" ? "ring-amber-500/20"
+                    : tile.tone === "amber" ? "ring-amber-500/20"
                             : tile.tone === "rose" ? "ring-rose-500/20"
                                 : "ring-[var(--card-border)]";
                 const iconClr = tile.tone === "emerald" ? "text-emerald-600 dark:text-emerald-400 bg-emerald-500/10"
-                    : tile.tone === "violet" ? "text-violet-600 dark:text-violet-400 bg-violet-500/10"
-                        : tile.tone === "amber" ? "text-amber-600 dark:text-amber-400 bg-amber-500/10"
+                    : tile.tone === "amber" ? "text-amber-600 dark:text-amber-400 bg-amber-500/10"
                             : tile.tone === "rose" ? "text-rose-600 dark:text-rose-400 bg-rose-500/10"
                                 : "text-slate-600 dark:text-slate-400 bg-slate-500/10";
                 return (
@@ -188,7 +187,7 @@ function KpiStrip({
                             </div>
                             <div className="text-[10.5px] uppercase tracking-wider text-muted font-semibold">{tile.label}</div>
                         </div>
-                        <FinanceValue value={tile.value} abbreviate className="text-2xl font-bold text-foreground tabular-nums block text-left" />
+                        <FinanceValue value={tile.value} className="text-2xl font-bold text-foreground tabular-nums block text-left" />
                         <div className="text-[10.5px] text-muted"><bdi>{tile.sub}</bdi></div>
                     </motion.div>
                 );
@@ -221,7 +220,6 @@ function ARTable({ rows }: { rows: ARRow[] }) {
             title={t("finances.invoices.ar.title")}
             subtitle={rows.length === 0 ? t("finances.invoices.ar.none") : rows.length === 1 ? t("finances.invoices.ar.subOne") : t("finances.invoices.ar.sub", { count: rows.length })}
             icon={ArrowUpFromLine}
-            accent="violet"
             action={
                 <div className="relative">
                     <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted" />
@@ -230,7 +228,7 @@ function ARTable({ rows }: { rows: ARRow[] }) {
                         value={query}
                         onChange={(e) => setQuery(e.target.value)}
                         placeholder={t("finances.invoices.search")}
-                        className="pl-8 pr-3 py-1.5 text-[12px] rounded-lg border border-[var(--card-border)] bg-[var(--background)] text-foreground placeholder:text-[var(--foreground-muted)] focus:outline-none focus:border-violet-500/50 w-44"
+                        className="pl-8 pr-3 py-1.5 text-[12px] rounded-lg border border-[var(--card-border)] bg-[var(--background)] text-foreground placeholder:text-[var(--foreground-muted)] focus:outline-none focus:border-slate-500/50 w-44"
                     />
                 </div>
             }
@@ -268,12 +266,12 @@ function ARTable({ rows }: { rows: ARRow[] }) {
                                         </td>
                                         <td className="py-2 px-2 text-muted">{r.city || "—"}</td>
                                         <td className="py-2 px-2">
-                                            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10.5px] font-semibold border bg-violet-500/10 text-violet-700 dark:text-violet-300 border-violet-500/30">
+                                            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10.5px] font-semibold border bg-slate-500/10 text-slate-700 dark:text-slate-300 border-slate-500/30">
                                                 {statusLabel(r.status)}
                                             </span>
                                         </td>
                                         <td className="py-2 px-2 text-right tabular-nums">
-                                            <FinanceValue value={r.amount} abbreviate className="text-foreground font-medium" />
+                                            <FinanceValue value={r.amount} className="text-foreground font-medium" />
                                         </td>
                                         <td className={cn(
                                             "py-2 px-2 text-right tabular-nums font-medium",
@@ -333,9 +331,8 @@ function ARAgingCard({
     return (
         <SectionCard
             title={t("finances.invoices.aging.title")}
-            subtitle={totalValue > 0 ? t("finances.invoices.aging.sub", { value: Math.round(totalValue / 1000) }) : t("finances.invoices.aging.none")}
+            subtitle={totalValue > 0 ? t("finances.invoices.aging.sub", { value: formatIQD(totalValue) }) : t("finances.invoices.aging.none")}
             icon={AlertCircle}
-            accent="amber"
         >
             {totalValue === 0 ? (
                 <div className="py-12 text-center text-sm text-muted"><bdi>{t("finances.invoices.aging.empty")}</bdi></div>
@@ -349,7 +346,7 @@ function ARAgingCard({
                                 <div className="flex items-center justify-between text-[11.5px]">
                                     <span className="text-foreground font-medium"><bdi>{labels[b]}</bdi></span>
                                     <span className="tabular-nums text-muted">
-                                        {count} · <FinanceValue value={value} abbreviate className="text-foreground inline" />
+                                        {count} · <FinanceValue value={value} className="text-foreground inline" />
                                     </span>
                                 </div>
                                 <div className="h-2 rounded-full bg-[var(--background)] overflow-hidden">
@@ -376,6 +373,7 @@ function APInvoicesCard({
 }) {
     const { t } = useLanguage();
     const categoryLabel = useExpenseCategoryLabel();
+    const dayLabel = useLedgerDate();
     const [showAll, setShowAll] = useState(false);
     const visible = showAll ? rows : rows.slice(0, 12);
 
@@ -384,7 +382,6 @@ function APInvoicesCard({
             title={t("finances.invoices.ap.title")}
             subtitle={rows.length === 0 ? t("finances.invoices.ap.none") : rows.length === 1 ? t("finances.invoices.ap.subOne") : t("finances.invoices.ap.sub", { count: rows.length })}
             icon={Inbox}
-            accent="amber"
             action={
                 <Link
                     href="/finances/advanced?tab=expenses"
@@ -417,7 +414,7 @@ function APInvoicesCard({
                                         transition={{ delay: Math.min(i * 0.015, 0.2) }}
                                         className="border-b border-[var(--card-border)]/60 last:border-0 hover:bg-[var(--background)]/40"
                                     >
-                                        <td className="py-2.5 pr-2 text-muted tabular-nums">{r.date}</td>
+                                        <td className="py-2.5 pr-2 whitespace-nowrap text-muted tabular-nums"><bdi>{dayLabel(r.date)}</bdi></td>
                                         <td className="py-2 px-2">
                                             <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10.5px] font-semibold bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/30">
                                                 {categoryLabel(r.category)}
@@ -426,11 +423,11 @@ function APInvoicesCard({
                                         <td className="py-2 px-2 text-foreground truncate max-w-[300px]">
                                             {r.description || "—"}
                                             {r.isRecurring && (
-                                                <span className="ml-2 text-[10px] text-violet-600 dark:text-violet-400 font-medium">{t("finances.invoices.ap.recurring")}</span>
+                                                <span className="ml-2 text-[10px] text-slate-600 dark:text-slate-400 font-medium">{t("finances.invoices.ap.recurring")}</span>
                                             )}
                                         </td>
                                         <td className="py-2 px-2 text-right tabular-nums">
-                                            <FinanceValue value={r.amount} abbreviate className="text-foreground font-medium" />
+                                            <FinanceValue value={r.amount} className="text-foreground font-medium" />
                                         </td>
                                     </motion.tr>
                                 ))}

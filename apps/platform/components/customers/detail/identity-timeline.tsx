@@ -6,6 +6,7 @@ import { Clock, User, MapPin, Phone, Home } from "lucide-react";
 import { useLanguage } from "@/hooks/use-language";
 import { formatBaghdadDate } from "@/lib/customer-format";
 import { useIdentityTimeline, type IdentityEvent } from "@/hooks/use-identity-timeline";
+import { ReadFailed } from "@/components/ui/read-failed";
 
 /** Entries shown before "Show all": three rows of the two-column timeline. */
 const VISIBLE_EVENTS = 6;
@@ -49,9 +50,13 @@ function getIconColor(type: IdentityEvent["type"]): string {
 
 export function IdentityTimeline({ phone }: IdentityTimelineProps) {
     const { t, language } = useLanguage();
-    const { data, isLoading } = useIdentityTimeline(phone);
+    const { data, isLoading, isLoadingError, refetch } = useIdentityTimeline(phone);
     const [expanded, setExpanded] = useState(false);
     const shown = data ? (expanded ? data : data.slice(0, VISIBLE_EVENTS)) : [];
+
+    if (isLoadingError) {
+        return <ReadFailed onRetry={() => void refetch()} className="rounded-2xl border border-(--card-border) bg-(--card-bg)" />;
+    }
 
     // Nothing recorded: one line, not a full empty card.
     if (!isLoading && (!data || data.length === 0)) {

@@ -1,6 +1,8 @@
+import { titleSize } from "../shell/title-size";
+
 export const PLAN_STEPS_CSS = `
 .t4ps{background:var(--bk-surface-alt);color:var(--bk-ink);padding:4rem 1.25rem 3rem}
-.t4ps h2{font-family:var(--bk-font-display);font-weight:700;font-size:clamp(3rem,14.5vw,6.5rem);line-height:1.12;text-wrap:balance;max-width:14ch}
+.t4ps h2{font-family:var(--bk-font-display);font-weight:700;font-size:${titleSize("clamp(3rem,14.5vw,6.5rem)", "89vw")};line-height:1.12;text-wrap:balance;max-width:14ch}
 .t4ps-plan{display:block;width:100%;height:auto;max-width:36rem;margin-block:2rem 1.5rem;margin-inline:auto}
 .t4ps-plan text{font-family:var(--bk-font-display);font-size:18px;font-weight:700;fill:var(--bk-on-primary);stroke:none;text-anchor:middle}
 .t4ps-living{fill:var(--bk-surface)}
@@ -17,5 +19,5 @@ export const PLAN_STEPS_CSS = `
 .t4ps-walked{stroke-dasharray:1;animation:t4ps-walk linear both;animation-timeline:view();animation-range:entry 70% cover 62%}
 }}
 @keyframes t4ps-walk{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
-@media (min-width:900px){.t4ps{display:grid;grid-template-columns:1.15fr 1fr;grid-template-areas:"p h" "p l";gap:1.5rem 5rem;padding:7rem 2.5rem;align-content:center}.t4ps h2{grid-area:h;align-self:end}.t4ps-plan{grid-area:p;max-width:none;margin:0;align-self:center}.t4ps ol{grid-area:l}}
+@media (min-width:900px){.t4ps{display:grid;grid-template-columns:1.15fr 1fr;grid-template-areas:"p h" "p l";gap:1.5rem 5rem;padding:7rem 2.5rem;align-content:center}.t4ps h2{grid-area:h;align-self:end;font-size:${titleSize("6.5rem", "40vw")}}.t4ps-plan{grid-area:p;max-width:none;margin:0;align-self:center}.t4ps ol{grid-area:l}}
 `;

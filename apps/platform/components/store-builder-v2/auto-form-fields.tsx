@@ -920,7 +920,7 @@ export function BooleanControl(p: BooleanControlProps): ReactElement {
                 <span
                     className={cn(
                         "inline-block h-5 w-5 rounded-full bg-white shadow transition-transform",
-                        on ? "translate-x-[18px] dark:bg-(--primary-fg)" : "translate-x-0.5",
+                        on ? "translate-x-[18px] dark:bg-zinc-900" : "translate-x-0.5",
                     )}
                 />
             </button>

@@ -341,14 +341,26 @@ describe("a quiet list on a wide screen", () => {
   const onProduct = { ...runtime, page_id: "product" as const };
 
   it("keeps to the page's buy column on a product page, and to the reading column elsewhere", () => {
-    expect(narrowColumnClass({ ...onProduct, page_section_types: ["pdp_gallery", "pdp_add_to_cart", "accordion_richtext"] })).toBe(
-      "mx-auto max-w-[38rem]",
+    expect(narrowColumnClass({ ...onProduct, page_section_types: ["pdp_gallery", "pdp_add_to_cart", "accordion_richtext"] })).toContain(
+      "max-w-[38rem]",
     );
     // The express box's column is wider, with its padding inside.
-    expect(narrowColumnClass({ ...onProduct, page_section_types: ["pdp_express", "accordion_richtext"] })).toBe("mx-auto max-w-2xl");
+    expect(narrowColumnClass({ ...onProduct, page_section_types: ["pdp_express", "accordion_richtext"] })).toContain("max-w-2xl");
     // Not known (a section rendered on its own): today's width.
-    expect(narrowColumnClass(onProduct)).toBe("mx-auto max-w-2xl");
-    expect(narrowColumnClass({ ...runtime, page_id: "faq", page_section_types: ["faq_contact_split"] })).toBe("mx-auto max-w-2xl");
+    expect(narrowColumnClass(onProduct)).toContain("max-w-2xl");
+    expect(narrowColumnClass({ ...runtime, page_id: "faq", page_section_types: ["faq_contact_split"] })).toContain("max-w-2xl");
+  });
+
+  it("keeps 1rem at its sides on a computer: the page's own gutter there is wider than the column", () => {
+    const outer = (html: string) => /<section class="([^"]+)"/.exec(html)?.[1]?.split(" ") ?? [];
+    const quiet = { ...accordion_richtext.defaultProps, layout: "quiet" as const };
+    for (const page_id of ["product", "faq"] as const) {
+      const ctx = { runtime: { ...runtime, page_id } };
+      const narrow = outer(renderSection(accordion_richtext, { ...quiet, column: true }, ctx));
+      expect(narrow).toContain("px-4");
+      expect(narrow.filter((c) => c.startsWith("lg:px-"))).toEqual(["lg:px-4"]);
+      expect(outer(renderSection(accordion_richtext, quiet, ctx)).join(" ")).toContain("72rem");
+    }
   });
 
   it("the quiet accordion takes that column only when asked", () => {

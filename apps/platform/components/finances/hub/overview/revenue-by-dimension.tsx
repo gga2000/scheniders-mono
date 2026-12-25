@@ -3,11 +3,11 @@
 import { useState, useMemo } from "react";
 import { BarChart3 } from "lucide-react";
 import {
-    ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid,
-    LineChart, Line, Area, ComposedChart,
+    ResponsiveContainer, XAxis, YAxis, Tooltip, CartesianGrid,
+    Line, Area, ComposedChart,
 } from "recharts";
 import { SectionCard } from "../primitives/section-card";
-import { axisDate } from "../primitives/axis-date";
+import { AXIS_TICK, axisDate } from "../primitives/axis-date";
 import { FinanceTooltip } from "../primitives/finance-tooltip";
 import { FinanceValue } from "../primitives/finance-value";
 import { formatIqdCompact } from "@scheniders/shared";
@@ -24,8 +24,7 @@ interface RevenueByDimensionProps {
 const DIMENSIONS: DimensionId[] = ["time", "channel", "city", "product", "payment"];
 
 export function RevenueByDimension({ data }: RevenueByDimensionProps) {
-    const { t, language } = useLanguage();
-    const locale = language === "ar" ? "ar-IQ-u-nu-latn" : "en-US";
+    const { t } = useLanguage();
     const [dim, setDim] = useState<DimensionId>("time");
 
     const content = useMemo(() => {
@@ -44,7 +43,6 @@ export function RevenueByDimension({ data }: RevenueByDimensionProps) {
             title={t("finances.overview.dim.title")}
             subtitle={t("finances.overview.dim.sub")}
             icon={BarChart3}
-            accent="violet"
             action={
                 <div className="flex items-center gap-0.5 p-0.5 rounded-lg border border-[var(--card-border)] bg-[var(--background)] overflow-x-auto max-w-full">
                     {DIMENSIONS.map((d) => (
@@ -94,20 +92,20 @@ function TimeChart({ data }: { data: FinanceOverviewResult }) {
                     <CartesianGrid stroke="currentColor" strokeOpacity={0.06} vertical={false} />
                     <XAxis
                         dataKey="bucket"
-                        tick={{ fontSize: 11, fill: "currentColor", opacity: 0.6 }}
+                        tick={AXIS_TICK}
                         axisLine={false}
                         tickLine={false}
                         tickFormatter={(k: string) => shortLabel(k, locale)}
                     />
                     <YAxis
-                        tick={{ fontSize: 11, fill: "currentColor", opacity: 0.6 }}
+                        tick={AXIS_TICK}
                         axisLine={false}
                         tickLine={false}
                         tickFormatter={(v) => formatIqdCompact(v as number)}
                         width={42}
                     />
                     <Tooltip
-                        content={(p) => <FinanceTooltip {...p} />}
+                        content={(p) => <FinanceTooltip {...p} title={shortLabel(String(p.label ?? ""), locale)} />}
                         cursor={{ fill: "currentColor", fillOpacity: 0.04 }}
                     />
                     <Area
@@ -121,7 +119,7 @@ function TimeChart({ data }: { data: FinanceOverviewResult }) {
                     <Line
                         type="monotone"
                         dataKey="profit"
-                        stroke="#8b5cf6"
+                        stroke="var(--foreground)"
                         strokeWidth={2}
                         dot={false}
                         name={t("finances.overview.dim.profit")}
@@ -144,11 +142,11 @@ function BarRows({ rows }: { rows: Array<{ label: string; value: number; seconda
                     <div key={r.label} className="group">
                         <div className="flex items-center justify-between text-[12px] mb-0.5">
                             <span className="truncate text-foreground font-medium">{r.label}</span>
-                            <span className="tabular-nums text-foreground font-semibold shrink-0 ml-2"><FinanceValue value={r.value} abbreviate compact /></span>
+                            <span className="tabular-nums text-foreground font-semibold shrink-0 ml-2"><FinanceValue value={r.value} compact /></span>
                         </div>
                         <div className="relative h-2 rounded-full bg-[var(--background)] overflow-hidden">
                             <div
-                                className="absolute inset-y-0 left-0 bg-gradient-to-r from-violet-500/60 to-violet-400/40 rounded-full"
+                                className="absolute inset-y-0 left-0 bg-gradient-to-r from-slate-500/60 to-slate-400/40 rounded-full"
                                 style={{ width: `${w}%` }}
                             />
                         </div>

@@ -21,7 +21,7 @@ interface Props {
 }
 
 const FIELD =
-    "h-12 w-full rounded-2xl border border-[var(--card-border)] bg-transparent px-4 text-sm text-foreground outline-none focus:border-[var(--ink)] dark:focus:border-(--primary)";
+    "h-12 w-full rounded-2xl border border-[var(--card-border)] bg-transparent px-4 text-sm text-foreground outline-none focus:border-[var(--ink)] dark:focus:border-primary";
 
 type QrField = "fib_qr_url" | "zaincash_qr_url";
 type FieldName = Exclude<keyof ShopFormInput, QrField>;
@@ -224,7 +224,7 @@ export function ShopDialog({ shop, members, onClose }: Props) {
                                             className={cn(
                                                 "inline-flex h-12 items-center gap-2 rounded-full border px-4 text-sm font-semibold",
                                                 on
-                                                    ? "border-[var(--ink)] bg-[var(--ink)] text-white dark:border-(--primary) dark:bg-(--primary) dark:text-(--primary-fg)"
+                                                    ? "border-[var(--ink)] bg-[var(--ink)] text-white dark:border-primary dark:bg-primary dark:text-primary-foreground"
                                                     : "border-[var(--card-border)] text-foreground",
                                             )}
                                         >
@@ -248,7 +248,7 @@ export function ShopDialog({ shop, members, onClose }: Props) {
                         <button
                             type="submit"
                             disabled={save.isPending || uploading !== null}
-                            className="h-12 rounded-2xl bg-[var(--ink)] px-6 text-sm font-semibold text-white disabled:opacity-50 dark:bg-(--primary) dark:text-(--primary-fg)"
+                            className="h-12 rounded-2xl bg-[var(--ink)] px-6 text-sm font-semibold text-white disabled:opacity-50 dark:bg-primary dark:text-primary-foreground"
                         >
                             <bdi>{save.isPending ? t("till.shops.saving") : t("till.shops.save")}</bdi>
                         </button>

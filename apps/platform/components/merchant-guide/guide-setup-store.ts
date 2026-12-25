@@ -47,6 +47,10 @@ interface GuideSetupState {
     editorShipping: ShippingMode | null;
     /** The open store editor holds changes customers don't see yet; null off the editor (the prices walk). */
     editorUnpublished: boolean | null;
+    /** The place in the app's side bar kept for the guide's button; null where there is no side bar (phones, the store editor). */
+    sideSlot: HTMLElement | null;
+    /** The side bar is folded to icons. */
+    sideFolded: boolean;
     /** Brings the basics back while the merchant looks around and the guide is folded away; null otherwise. */
     resume: (() => void) | null;
     /**
@@ -55,6 +59,8 @@ interface GuideSetupState {
      * a fold should last from page to page until another card comes up (audit, 25 Dec).
      */
     folded: string | null;
+    setSideSlot: (slot: HTMLElement | null) => void;
+    setSideFolded: (folded: boolean) => void;
     setStep: (step: FoundationStep | null) => void;
     setProductDraft: (draft: GuideProductDraft | null) => void;
     setBottomInset: (px: number) => void;
@@ -74,8 +80,12 @@ export const useGuideSetup = create<GuideSetupState>((set) => ({
     practiceDesk: false,
     editorShipping: null,
     editorUnpublished: null,
+    sideSlot: null,
+    sideFolded: false,
     resume: null,
     folded: null,
+    setSideSlot: (sideSlot) => set({ sideSlot }),
+    setSideFolded: (sideFolded) => set({ sideFolded }),
     setStep: (step) => set({ step }),
     setProductDraft: (productDraft) => set({ productDraft }),
     setBottomInset: (bottomInset) => set({ bottomInset }),

@@ -22,8 +22,13 @@ export interface RefundOrderRow {
     status: string;
     is_return: boolean;
     items: number;
+    lines: Array<{ name: string; value: number }>;
+    /** Where it came back from, as the shop reads it. */
+    governorate: string;
     reason?: string;
     refunded_at: string;
+    /** False for a return still open that was written before the period: it is owed now, but it did not come back in it. */
+    in_period: boolean;
     days_since: number;
 }
 
@@ -90,9 +95,13 @@ function isOpenReturn(o: Order): boolean {
     return isRefund(o) && OPEN_RETURN_STATUSES.includes(o.status);
 }
 
-/** When the refunds tab files an order: a paid refund on the day the customer was paid, anything else on its last change. */
+/**
+ * When the refunds tab files an order: a paid refund on the day the customer
+ * was paid, any other return on the day it was written (writing its reason
+ * later must not move it to that day), and a sale on its last change.
+ */
 function filedAt(o: Order): Date {
-    return refundPaidAt(o) ?? new Date(o.updated_at || o.created_at);
+    return refundPaidAt(o) ?? new Date((!isRefund(o) && o.updated_at) || o.created_at);
 }
 
 export function useRefundAnalytics(
@@ -169,6 +178,8 @@ export function useRefundAnalytics(
                 dailyMap.set(dateKey, day);
             }
 
+            const govKey = normalizeGovernorate(o.governorate_code || o.city);
+
             // Open and failed refunds have moved no money: they stay out of the
             // breakdowns below so every share adds up to the paid total.
             if (paid) {
@@ -182,7 +193,6 @@ export function useRefundAnalytics(
 
                 // City aggregation — normalize so Arabic / 3-letter / canonical codes
                 // collapse into one row per governorate.
-                const govKey = normalizeGovernorate(o.governorate_code || o.city);
                 const c = cityMap.get(govKey) || { count: 0, value: 0 };
                 c.count += 1;
                 c.value += value;
@@ -210,8 +220,11 @@ export function useRefundAnalytics(
                 status: o.status,
                 is_return: !!o.is_return,
                 items: (o.items || []).reduce((s, it) => s + it.quantity, 0),
+                lines: (o.items || []).map((it) => ({ name: it.name || "Unknown", value: Math.abs((it.price || 0) * it.quantity) })),
+                governorate: governorateLabel(govKey),
                 reason: o.rejection_reason,
                 refunded_at: filed.toISOString(),
+                in_period: inPeriod,
                 days_since: ageInDays(filed.toISOString(), now),
             });
         }

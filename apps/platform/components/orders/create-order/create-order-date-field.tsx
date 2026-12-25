@@ -21,8 +21,8 @@ const DAY_MS = 24 * HOUR_MS;
 
 const sameDay = (a: Date, b: Date) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
 
-/** The picked one in a grid: ink on light, a tint of the dark theme's main colour on dark (the window's own «on» colours). */
-const ON = "bg-[#1E1E1E] text-white dark:bg-(--primary)/14 dark:text-(--primary) dark:ring-1 dark:ring-inset dark:ring-(--primary)/40";
+/** The picked one in a grid: ink on light, a tint of the page's main button on dark (the window's own «on» colours). */
+const ON = "bg-[#1E1E1E] text-white dark:bg-primary/14 dark:text-primary dark:ring-1 dark:ring-inset dark:ring-primary/40";
 const CELL = "flex items-center justify-center rounded-[9px] text-[13px] font-semibold tabular-nums transition-colors";
 const CHIP = "h-[30px] rounded-[9px] border border-[var(--card-border)] bg-[var(--card-bg)] px-2.5 text-[12.5px] font-bold text-foreground transition-colors hover:bg-[var(--background)]";
 const NAV = "flex h-[30px] w-[30px] items-center justify-center rounded-[9px] border border-[var(--card-border)] text-muted-foreground transition-colors hover:bg-[var(--background)] hover:text-foreground";
@@ -294,7 +294,7 @@ export function CreateOrderDateField({
                             <button type="button" onClick={cancel} className="h-9 rounded-[11px] border border-[var(--card-border)] bg-[var(--card-bg)] px-3.5 text-[13px] font-bold text-foreground hover:bg-[var(--background)]">
                                 {t("common.cancel")}
                             </button>
-                            <button type="button" onClick={done} className="h-9 rounded-[11px] bg-[#1E1E1E] px-5 text-[13px] font-extrabold text-white hover:bg-black dark:bg-(--primary) dark:text-(--primary-fg) dark:hover:bg-(--button-primary-hover)">
+                            <button type="button" onClick={done} className="h-9 rounded-[11px] bg-[#1E1E1E] px-5 text-[13px] font-extrabold text-white hover:bg-black dark:bg-primary dark:text-primary-foreground dark:hover:bg-(--button-primary-hover)">
                                 {t("orders.create.date.done")}
                             </button>
                         </div>

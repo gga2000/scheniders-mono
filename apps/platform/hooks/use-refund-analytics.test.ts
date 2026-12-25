@@ -65,10 +65,16 @@ describe("useRefundAnalytics", () => {
         expect(r).toMatchObject({ pendingReturns: 1, pendingReturnsValue: 7000, totalCount: 0 });
     });
 
-    it("keeps an open return in sight whatever month it began in", () => {
-        const r = run([refund({ id: "old-road", status: "in_transit", price: -30000, updated_at: "2026-09-28T10:00:00.000Z" })]);
+    it("keeps an open return in sight whatever month it began in, and says it did not come back in this one", () => {
+        const r = run([refund({ id: "old-road", status: "in_transit", price: -30000, created_at: "2026-09-28T10:00:00.000Z" })]);
         expect(r).toMatchObject({ pendingReturns: 1, pendingReturnsValue: 30000, totalCount: 0 });
-        expect(r.orders).toHaveLength(1);
+        expect(r.orders).toMatchObject([{ id: "old-road", in_period: false }]);
+        expect(run([refund({ id: "new-road", status: "in_transit" })]).orders).toMatchObject([{ in_period: true }]);
+    });
+
+    it("keeps a failed return in the month it was written when its reason is written later", () => {
+        const [failed] = run([refund({ id: "failed", status: "refund_failed", updated_at: "2026-12-25T10:00:00.000Z" })]).orders;
+        expect(failed.refunded_at).toBe("2026-10-05T10:00:00.000Z");
     });
 
     it("counts no test return and no sale that carries a refund status", () => {

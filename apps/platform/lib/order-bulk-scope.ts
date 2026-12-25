@@ -91,3 +91,22 @@ export function partitionForReschedule<T extends { status: Order["status"] }>(
     }
     return { reschedulable, skipped };
 }
+
+/** The status of each of these orders, as the list holds them now. */
+export function statusesOf<S extends string>(
+    orders: readonly { id: string; status: S }[],
+    ids: Iterable<string>,
+): Map<string, S> {
+    const wanted = new Set(ids);
+    return new Map(orders.filter((o) => wanted.has(o.id)).map((o) => [o.id, o.status]));
+}
+
+/** Of these orders, those whose status is no longer the one the merchant saw. */
+export function changedSince<T extends { id: string; status: string }>(
+    orders: readonly T[],
+    ids: Iterable<string>,
+    seenAs: ReadonlyMap<string, string>,
+): T[] {
+    const wanted = new Set(ids);
+    return orders.filter((o) => wanted.has(o.id) && seenAs.has(o.id) && seenAs.get(o.id) !== o.status);
+}

@@ -13,13 +13,15 @@ import { cn } from "@/lib/utils";
  * under it. The courier's reason, when there is one, is first and marked.
  */
 export function ReturnReasonPicker({
-    value, onChange, options, courierReason, className,
+    value, onChange, options, courierReason, label: name, className,
 }: {
     value: string;
     onChange: (label: string) => void;
     /** The shop's reject reasons, in the shop's order. */
     options: readonly string[];
     courierReason?: string | null;
+    /** Names the button for screen readers where several stand in a list; its own text is enough elsewhere. */
+    label?: string;
     className?: string;
 }) {
     const { t } = useLanguage();
@@ -49,6 +51,7 @@ export function ReturnReasonPicker({
                     type="button"
                     data-testid="return-reason-picker"
                     aria-haspopup="listbox"
+                    aria-label={name && (value ? `${name}: ${value}` : name)}
                     className={cn(
                         "inline-flex h-10 min-w-64 max-w-sm max-md:w-full max-md:min-w-0 max-md:max-w-none items-center gap-2 rounded-xl border px-3 text-sm transition-colors",
                         value

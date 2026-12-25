@@ -36,6 +36,21 @@ export function isSecondRefundViolation(error: unknown): boolean {
     return code === "23514" && typeof message === "string" && message.includes("already taken back by another refund");
 }
 
+/** What the database says when it refuses a write that would undo another step, and the sentence staff read for it. */
+const REFUSALS: readonly (readonly [part: string, key: string])[] = [
+    ["is already taken in: undo that first", "orders.status.pieceTakenIn"],
+    ["already taken in at the returns desk: undo that first", "orders.status.pieceTakenIn"],
+    ["its line stays as it was sold", "orders.edit.lineRefunded"],
+    ["its price cannot go below that", "orders.edit.belowRefunded"],
+    ["is a real order, not an unfinished checkout", "orders.status.notACart"],
+    ["was called off, so its piece is not expected", "orders.status.calledOff"],
+];
+
+const messageOf = (error: unknown): string => {
+    const message = typeof error === "object" && error !== null ? (error as { message?: unknown }).message : null;
+    return typeof message === "string" ? message : "";
+};
+
 /**
  * The message staff see for a failed order write, in their language: the
  * exchange guard, a second refund, an ended trial with no orders left and a
@@ -51,6 +66,8 @@ export function orderWriteErrorMessage(error: unknown, t: (key: string) => strin
     if (error instanceof Error && error.message === "CONFLICT_DETECTED") return t("orders.error.conflict");
     // No answer: the browser's own words for it are English and say nothing useful.
     if (isConnectionFailure(error)) return t("connection.noAnswer");
+    const refusal = REFUSALS.find(([part]) => messageOf(error).includes(part));
+    if (refusal) return t(refusal[1]);
     if (error instanceof Error && error.message) return error.message;
     return t("orders.error.updateFailed");
 }

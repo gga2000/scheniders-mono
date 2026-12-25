@@ -158,21 +158,21 @@ function QuadrantOverview({
     const { t } = useLanguage();
     const tiles = [
         { key: "star", label: t("finances.products.q.star"), value: counts.star, sub: t("finances.products.q.starSub"), icon: Sparkles, tone: "emerald" as const },
-        { key: "cow", label: t("finances.products.q.cow"), value: counts.cow, sub: t("finances.products.q.cowSub"), icon: TrendingUp, tone: "violet" as const },
+        { key: "cow", label: t("finances.products.q.cow"), value: counts.cow, sub: t("finances.products.q.cowSub"), icon: TrendingUp, tone: "slate" as const },
         { key: "question", label: t("finances.products.q.question"), value: counts.question, sub: t("finances.products.q.questionSub"), icon: AlertCircle, tone: "amber" as const },
         { key: "dog", label: t("finances.products.q.dog"), value: counts.dog, sub: t("finances.products.q.dogSub"), icon: TrendingDown, tone: "rose" as const },
     ];
 
     return (
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="grid grid-cols-2 xl:grid-cols-4 gap-3">
             {tiles.map((tile) => {
                 const Icon = tile.icon;
                 const ring = tile.tone === "emerald" ? "ring-emerald-500/20"
-                    : tile.tone === "violet" ? "ring-violet-500/20"
+                    : tile.tone === "slate" ? "ring-slate-500/20"
                         : tile.tone === "amber" ? "ring-amber-500/20"
                             : "ring-rose-500/20";
                 const iconClr = tile.tone === "emerald" ? "text-emerald-600 dark:text-emerald-400 bg-emerald-500/10"
-                    : tile.tone === "violet" ? "text-violet-600 dark:text-violet-400 bg-violet-500/10"
+                    : tile.tone === "slate" ? "text-slate-600 dark:text-slate-400 bg-slate-500/10"
                         : tile.tone === "amber" ? "text-amber-600 dark:text-amber-400 bg-amber-500/10"
                             : "text-rose-600 dark:text-rose-400 bg-rose-500/10";
                 return (
@@ -225,7 +225,6 @@ function UnitEconomicsTable({ rows }: { rows: SkuRow[] }) {
             title={t("finances.products.table.title")}
             subtitle={rows.length === 0 ? t("finances.products.table.none") : rows.length === 1 ? t("finances.products.table.soldOne") : t("finances.products.table.soldCount", { count: rows.length })}
             icon={Package}
-            accent="violet"
             action={
                 <div className="relative">
                     <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted" />
@@ -234,7 +233,7 @@ function UnitEconomicsTable({ rows }: { rows: SkuRow[] }) {
                         value={query}
                         onChange={(e) => setQuery(e.target.value)}
                         placeholder={t("finances.products.table.search")}
-                        className="pl-8 pr-3 py-1.5 text-[12px] rounded-lg border border-[var(--card-border)] bg-[var(--background)] text-foreground placeholder:text-[var(--foreground-muted)] focus:outline-none focus:border-violet-500/50 w-44"
+                        className="pl-8 pr-3 py-1.5 text-[12px] rounded-lg border border-[var(--card-border)] bg-[var(--background)] text-foreground placeholder:text-[var(--foreground-muted)] focus:outline-none focus:border-slate-500/50 w-44"
                     />
                 </div>
             }
@@ -278,11 +277,11 @@ function UnitEconomicsTable({ rows }: { rows: SkuRow[] }) {
                                         </td>
                                         <td className="py-2 px-2 text-right tabular-nums text-foreground">{r.units}</td>
                                         <td className="py-2 px-2 text-right tabular-nums">
-                                            <FinanceValue value={r.revenue} abbreviate className="text-foreground" />
+                                            <FinanceValue value={r.revenue} className="text-foreground" />
                                         </td>
                                         <td className="py-2 px-2 text-right tabular-nums">
                                             {r.cogs > 0 ? (
-                                                <FinanceValue value={r.cogs} abbreviate className="text-muted" />
+                                                <FinanceValue value={r.cogs} className="text-muted" />
                                             ) : (
                                                 <span className="text-muted-foreground/60">—</span>
                                             )}
@@ -290,7 +289,6 @@ function UnitEconomicsTable({ rows }: { rows: SkuRow[] }) {
                                         <td className="py-2 px-2 text-right tabular-nums">
                                             <FinanceValue
                                                 value={r.grossProfit}
-                                                abbreviate
                                                 className={r.grossProfit >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}
                                             />
                                         </td>
@@ -348,14 +346,14 @@ function QuadrantBadge({ quadrant }: { quadrant: SkuRow["quadrant"] }) {
     const { t } = useLanguage();
     const map = {
         star: { label: t("finances.products.q.badgeStar"), tone: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30" },
-        cow: { label: t("finances.products.q.badgeCow"), tone: "bg-violet-500/10 text-violet-700 dark:text-violet-300 border-violet-500/30" },
+        cow: { label: t("finances.products.q.badgeCow"), tone: "bg-slate-500/10 text-slate-700 dark:text-slate-300 border-slate-500/30" },
         question: { label: t("finances.products.q.badgeQuestion"), tone: "bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30" },
         dog: { label: t("finances.products.q.badgeDog"), tone: "bg-rose-500/10 text-rose-700 dark:text-rose-300 border-rose-500/30" },
     };
     const { label, tone } = map[quadrant];
     return (
         <span className={cn(
-            "inline-flex items-center px-2 py-0.5 rounded-full text-[10.5px] font-semibold border",
+            "inline-flex items-center px-2 py-0.5 rounded-full text-[10.5px] font-semibold border whitespace-nowrap",
             tone
         )}>
             {label}

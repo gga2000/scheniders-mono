@@ -3,7 +3,7 @@
 \ir coupons.fixture.sql
 
 ALTER TABLE public.orders
-  ADD COLUMN governorate_code text, ADD COLUMN scheduled_date date,
+  ADD COLUMN governorate_code text, ADD COLUMN address_details text, ADD COLUMN delivery_slot text, ADD COLUMN scheduled_date date,
   ADD COLUMN is_gift boolean NOT NULL DEFAULT false, ADD COLUMN gift_message text,
   ADD COLUMN gift_anonymous boolean NOT NULL DEFAULT false, ADD COLUMN gift_surprise boolean NOT NULL DEFAULT false,
   ADD COLUMN recipient_name text, ADD COLUMN recipient_phone text, ADD COLUMN payer text;

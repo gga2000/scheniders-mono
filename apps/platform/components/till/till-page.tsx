@@ -367,7 +367,7 @@ export function TillPage() {
                     {activeShops.length === 0 ? (
                         <>
                             <p className="text-lg font-semibold text-foreground"><bdi>{t("till.top.noShops")}</bdi></p>
-                            <Link href="/till/shops" className="inline-flex h-12 items-center rounded-2xl bg-[var(--ink)] px-6 text-sm font-semibold text-white dark:bg-(--primary) dark:text-(--primary-fg)">
+                            <Link href="/till/shops" className="inline-flex h-12 items-center rounded-2xl bg-[var(--ink)] px-6 text-sm font-semibold text-white dark:bg-primary dark:text-primary-foreground">
                                 {t("till.shops.addFirst")}
                             </Link>
                         </>
@@ -683,7 +683,7 @@ function TillFrame({
                                 {t("till.top.today", { n: today.count, count: today.count })}
                             </span>
                             {goal ? (
-                                <span className="whitespace-nowrap rounded-full bg-[#E5243B]/15 px-2 py-0.5 text-xs font-bold tabular-nums text-[#E5243B] dark:bg-(--primary)/15 dark:text-(--primary)" dir="auto">
+                                <span className="whitespace-nowrap rounded-full bg-[#E5243B]/15 px-2 py-0.5 text-xs font-bold tabular-nums text-[#E5243B]" dir="auto">
                                     {t("till.top.goalPct", { pct: Math.min(999, Math.round((today.total / goal) * 100)) })}
                                 </span>
                             ) : null}
@@ -730,7 +730,7 @@ function GoalBar({ goal, total }: { goal: number; total: number }) {
             aria-label={label}
             title={label}
         >
-            <div className={cn("h-full transition-[width] duration-700", pct >= 100 ? "bg-[#8FE3A8]" : "bg-[#E5243B] dark:bg-(--primary)")} style={{ width: `${pct}%` }} />
+            <div className={cn("h-full transition-[width] duration-700", pct >= 100 ? "bg-[#8FE3A8]" : "bg-[#E5243B]")} style={{ width: `${pct}%` }} />
         </div>
     );
 }
@@ -750,7 +750,7 @@ function ClockChip({ clock, chip }: { clock: NonNullable<Parameters<typeof TillF
                 type="button"
                 disabled={clock.pending}
                 onClick={() => clock.onSet(true)}
-                className="inline-flex h-11 items-center gap-2 whitespace-nowrap rounded-full bg-[#E5243B] px-4 text-sm font-bold text-white disabled:opacity-60 dark:bg-(--primary) dark:text-(--primary-fg)"
+                className="inline-flex h-11 items-center gap-2 whitespace-nowrap rounded-full bg-[#E5243B] px-4 text-sm font-bold text-white disabled:opacity-60 dark:bg-primary dark:text-primary-foreground"
             >
                 <Clock3 className="h-4 w-4" aria-hidden="true" />
                 {t("till.clock.in")}
@@ -963,7 +963,7 @@ function TillSettings({
                             void install.prompt();
                             setInstall(null);
                         }}
-                        className="flex h-12 items-center justify-center gap-2 rounded-2xl bg-[var(--ink)] px-4 text-sm font-semibold text-white dark:bg-(--primary) dark:text-(--primary-fg)"
+                        className="flex h-12 items-center justify-center gap-2 rounded-2xl bg-[var(--ink)] px-4 text-sm font-semibold text-white dark:bg-primary dark:text-primary-foreground"
                     >
                         <Download className="h-4 w-4" aria-hidden="true" />
                         {t("till.settings.install")}
@@ -990,7 +990,7 @@ function PrefSwitch({ on, onChange, icon, label }: { on: boolean; onChange: () =
                 {icon}
                 {label}
             </span>
-            <span aria-hidden="true" className={cn("flex h-7 w-12 items-center rounded-full p-1 transition-colors", on ? "bg-[var(--ink)] dark:bg-(--primary)" : "bg-stone-400 dark:bg-white/25")}>
+            <span aria-hidden="true" className={cn("flex h-7 w-12 items-center rounded-full p-1 transition-colors", on ? "bg-[var(--ink)] dark:bg-primary" : "bg-stone-400 dark:bg-white/25")}>
                 <span className={cn("h-5 w-5 rounded-full bg-white shadow-sm transition-transform dark:bg-zinc-900", on && "translate-x-5")} />
             </span>
         </button>

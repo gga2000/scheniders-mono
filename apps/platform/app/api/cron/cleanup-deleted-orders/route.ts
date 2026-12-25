@@ -61,11 +61,14 @@ async function runScheduled(request: Request) {
             });
         }
 
+        // The trash rule again: an order taken out of the trash since the read stays.
         const { data: deletedOrders, error } = await supabase
             .from('orders')
             .delete()
             .in('id', expiredIds)
-            .select('id');
+            .not('deleted_at', 'is', null)
+            .lt('deleted_at', thresholdIso)
+            .select('id, order_id, tenant_id');
 
         if (error) {
             console.error('[Cron: cleanup-deleted-orders] Error deleting orders:', error.message);
@@ -79,7 +82,7 @@ async function runScheduled(request: Request) {
         // existed. `order_deletion_log.tenant_id` is NOT NULL and this sweep
         // spans tenants, so write one row per tenant.
         const byTenant = new Map<string, { ids: string[]; numbers: string[] }>();
-        for (const order of expiredOrders ?? []) {
+        for (const order of deletedOrders ?? []) {
             const tenantId = (order as { tenant_id: string | null }).tenant_id;
             if (!tenantId) continue;
             const entry = byTenant.get(tenantId) ?? { ids: [], numbers: [] };

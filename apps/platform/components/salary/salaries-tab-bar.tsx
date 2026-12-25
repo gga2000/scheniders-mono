@@ -63,7 +63,7 @@ export function SalariesTabBar({
 
     return (
         <div className="flex flex-wrap items-center gap-2 border-b border-[var(--card-border)]">
-            <nav className="flex items-center gap-1" aria-label={t("payroll.tab.label")}>
+            <nav className="flex items-center gap-1 max-md:flex-wrap" aria-label={t("payroll.tab.label")}>
                 {SALARIES_SUB_TABS.map((tab) => (
                     <button
                         key={tab}
@@ -81,8 +81,8 @@ export function SalariesTabBar({
             </nav>
 
             {activeTab === "current" && (
-                <div className="ms-auto flex items-center gap-2 pb-2">
-                    <label className="relative">
+                <div className="ms-auto flex items-center gap-2 pb-2 max-md:w-full max-md:flex-wrap">
+                    <label className="relative max-md:w-full">
                         <span className="sr-only">{t("payroll.searchLabel")}</span>
                         <Search className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted" aria-hidden="true" />
                         <input
@@ -90,7 +90,7 @@ export function SalariesTabBar({
                             value={search}
                             onChange={(e) => onSearchChange(e.target.value)}
                             placeholder={t("payroll.searchPlaceholder")}
-                            className={cn(control, "w-48 ps-8 pe-3 placeholder:text-[var(--foreground-muted)]")}
+                            className={cn(control, "w-48 ps-8 pe-3 max-md:w-full placeholder:text-[var(--foreground-muted)]")}
                         />
                     </label>
                     <select
