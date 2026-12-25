@@ -1,25 +1,29 @@
 /* ============================================================
-   Orders page: the full order card at tablet widths (iPad)
+   Orders page: the classic order card where it is short of room: an iPad,
+   or a laptop with the menu open
 
-   Only 768-1279 px wide screens (Tailwind md:max-xl). At 1280 px and
-   wider none of this applies and the card is the one-line computer card.
-   The hooks are data-card-* attributes in components/orders/order-card.tsx
-   and components/orders/card/full-card-{customer,details,price}.tsx.
+   The new card never comes here: it is only shown where it has its room
+   (hooks/use-card-look.ts). The hooks are data-card-* attributes in
+   components/orders/order-card.tsx and
+   components/orders/card/full-card-{customer,details,price}.tsx.
 
-   The card row is a named container (card-row, set with the
-   md:max-xl:@container/card-row class), so the card takes its shape from
-   the room it really gets (menu open or folded, iPad upright or sideways),
-   not from the screen width. Sizes below are the row's inside width.
+   The card row is a named container (the md:@container/card-row class), so
+   the card takes its shape from the room it really gets (menu open or
+   folded, iPad upright or sideways), not from the screen width. Sizes below
+   are the row's inside width; from 1160 px none of this applies and the card
+   is the one-line computer card.
 
    Ali, 12-07 (thread "Fix the merchant app on iPad"): no empty floors.
    Price and buttons fill the room beside the customer and the product
    instead of getting a line of their own.
 
-     920 px and up   (11 inch sideways, menu folded): one line like the
-                     computer, the address under the phone.
-     700 to 919 px   (13 inch upright, 11 inch sideways with the menu
-                     open): customer | product, phone, address | price
-                     over the buttons; the ad badge sits left of the price.
+     952 to 1159 px  (11 inch sideways, menu folded; a 1366 px laptop, menu
+                     open): one line like the computer, the address under
+                     the phone.
+     700 to 951 px   (13 inch upright; 11 inch sideways or a 1280 px screen
+                     with the menu open): customer | product, phone, address |
+                     price over the buttons; the ad badge sits left of the
+                     price.
      under 700 px    (11 inch upright, 13 inch upright with the menu
                      open): customer with the address under it on the
                      left; product and phone with the price beside them on
@@ -29,40 +33,50 @@
    on the same elements, at these sizes only.
    ============================================================ */
 
-@media (width >= 48rem) and (width < 80rem) {
-  /* Every tablet size: the address gets a line of its own under the phone
-     (two at most) instead of the few letters left beside it. */
-  [data-card-area="contact"] {
-    flex-wrap: wrap;
-    row-gap: 0.25rem;
-  }
-  [data-card-area="phones"] {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    column-gap: 1rem;
-    row-gap: 0.25rem;
-  }
-  [data-card-area="address-divider"] {
-    display: none;
-  }
-  [data-card-area="address"] {
-    flex-basis: 100%;
-  }
-  [data-card-area="address-text"] {
-    white-space: normal;
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
+@media (width >= 48rem) {
+  @container card-row (width < 1160px) {
+    /* Every such size: the address gets a line of its own under the phone
+       (two at most) instead of the few letters left beside it. */
+    [data-card-area="contact"] {
+      flex-wrap: wrap;
+      row-gap: 0.25rem;
+    }
+    [data-card-area="phones"] {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      column-gap: 1rem;
+      row-gap: 0.25rem;
+    }
+    [data-card-area="address-divider"] {
+      display: none;
+    }
+    [data-card-area="address"] {
+      flex-basis: 100%;
+    }
+    [data-card-area="address-text"] {
+      white-space: normal;
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+      line-clamp: 2;
+    }
+    /* The customer column is narrow at these sizes: a line that is too long
+       goes on to a second one, and no chip breaks inside. */
+    [data-card-area="customer"] > :not([data-name-line]) {
+      flex-wrap: wrap;
+    }
+    [data-card-area="customer"] > :not([data-name-line]) span {
+      white-space: nowrap;
+    }
   }
 
-  /* One line (920 px and up): if a long name still leaves no room, the
-     buttons wrap to a second line instead of being cut off. */
-  @container card-row (width >= 920px) {
-    [data-card-row] {
-      flex-wrap: wrap;
-      row-gap: 0.75rem;
+  /* One line (952 to 1159 px). The widths add up to 951 with the gaps, so
+     neither a long name nor many chips can push the buttons off the card:
+     they go to a second line inside their own column. */
+  @container card-row (952px <= width < 1160px) {
+    [data-card-area="customer"] {
+      max-width: 288px;
     }
     [data-card-area="details"] {
       min-width: 180px;
@@ -70,13 +84,10 @@
     [data-card-area="money"] {
       max-width: 136px;
     }
-    [data-card-area="actions"] {
-      margin-inline-start: auto;
-    }
   }
 
-  /* Under 920 px: the card is a grid. */
-  @container card-row (width < 920px) {
+  /* Under 952 px: the card is a grid. */
+  @container card-row (width < 952px) {
     [data-card-grid] {
       display: grid;
       flex: 1 1 0%;
@@ -94,7 +105,7 @@
     /* A discounted price takes two lines, not four: the amount saved and the
        old price side by side, the total under them; the "Total" word goes
        (the struck old price already says what the big number is). Ali 12-07:
-       a discount must not leave a gap under the customer. (On one line, 920
+       a discount must not leave a gap under the customer. (On one line, 952
        px and up, the four lines fit beside the customer as on the computer.) */
     [data-card-price]:has(> [data-card-price-part="was"]) {
       display: grid;
@@ -131,8 +142,8 @@
     }
   }
 
-  /* 700 to 919 px: three columns, price over the buttons. */
-  @container card-row (700px <= width < 920px) {
+  /* 700 to 951 px: three columns, price over the buttons. */
+  @container card-row (700px <= width < 952px) {
     [data-card-grid] {
       grid-template-columns: fit-content(300px) 1px minmax(0, 1fr) auto;
       grid-template-rows: auto 1fr;

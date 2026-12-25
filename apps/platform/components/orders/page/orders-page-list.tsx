@@ -11,10 +11,9 @@ import { PrimeHandledFold } from "@/components/orders/prime-handled-fold";
 import { usePrimeQueueHandledIds, usePrimeQueuePending } from "@/hooks/use-prime-queues";
 import { useMemo } from "react";
 import { EASE_CHROME } from "@/components/layout/page-transition";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 import { CopyPlus, X } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { canOfferSelectAll } from "@/lib/order-bulk-scope";
 import { AbandonedCartRecoveryStrip } from "@/components/orders/page/lazy";
 // Imported directly, not through next/dynamic: as a lazy component the list
 // suspended on its first render with rows, even with its code already loaded,
@@ -34,7 +33,7 @@ const loadTable = () => import("@/components/orders/virtualized-order-table").th
 
 /** One section of the orders page; see app/orders/page.tsx. */
 export function OrdersPageList({ m }: { m: OrdersPageModel }) {
-    const { recordContact, isRefreshing, ordersPending, listIsCurrent, orderSearch, availableCities, availableProducts, filters, setFilters, getDuplicateWindowAlert, togglePin, ordersAreComplete, t, viewMode, compactView, compactGrid, groupBy, filterDuplicatesOnly, setFilterDuplicatesOnly, sortConfig, toggleSort, columnFilters, setColumnFilters, openFilterColumn, setOpenFilterColumn, setIsModalOpen, setShowDuplicateModal, setDuplicateOrder, selectedOrders, setSelectedOrders, showArchived, setSelectedOrderWithFetch, emptyStateFiltered, emptyStatePeriodOnly, isFirstRun, setIsCreateModalOpen, filteredOrders, previewing, toggleOrderSelection, PAGE_SELECT_LIMIT, selectAll, guardedStatusUpdate, listOrders, getRiskLevelByPhone, groupedOrders, modePrice, cardListProps } = m;
+    const { recordContact, isRefreshing, ordersPending, listIsCurrent, orderSearch, availableCities, availableProducts, filters, setFilters, getDuplicateWindowAlert, togglePin, t, viewMode, compactView, compactGrid, groupBy, filterDuplicatesOnly, setFilterDuplicatesOnly, sortConfig, toggleSort, columnFilters, setColumnFilters, openFilterColumn, setOpenFilterColumn, setIsModalOpen, setShowDuplicateModal, setDuplicateOrder, selectedOrders, showArchived, setSelectedOrderWithFetch, emptyStateFiltered, emptyStatePeriodOnly, isFirstRun, setIsCreateModalOpen, filteredOrders, previewing, toggleOrderSelection, selectAll, guardedStatusUpdate, listOrders, getRiskLevelByPhone, groupedOrders, modePrice, cardListProps } = m;
     useWarmWhenQuiet(loadTable);
     useWarmWhenQuiet(loadWhatsAppStepsPanel);
     useWarmWhenQuiet(loadPrimeParcelPanel);
@@ -102,46 +101,6 @@ export function OrdersPageList({ m }: { m: OrdersPageModel }) {
                     {/* While searching, the list is a lookup across every date and status. */}
                     {!showArchived && <OrderSearchBanner count={filteredOrders.length} />}
                     <OrdersBlacklistNote />
-
-                            {/* Selection Banner */}
-                            <AnimatePresence>
-                                {selectedOrders.size > 0 && (
-                                    <motion.div
-                                        initial={{ opacity: 0, height: 0 }}
-                                        animate={{ opacity: 1, height: 'auto' }}
-                                        exit={{ opacity: 0, height: 0 }}
-                                        className={cn(
-                                            "flex items-center justify-center gap-3 py-2.5 px-4 rounded-xl text-sm font-medium mb-3",
-                                            selectedOrders.size > 20
-                                                ? "bg-amber-100 text-amber-800 border border-amber-200"
-                                                : "bg-blue-50 text-blue-700 border border-blue-100"
-                                        )}
-                                    >
-                                        {/* The count itself lives once, in the bulk action row above. */}
-                                        {canOfferSelectAll({
-                                            selectedCount: selectedOrders.size,
-                                            loadedCount: filteredOrders.length,
-                                            pageSelectLimit: PAGE_SELECT_LIMIT,
-                                            ordersAreComplete,
-                                        }) && (
-                                            <button
-                                                onClick={() => {
-                                                    useOrderStore.getState().selectAll(filteredOrders.map(o => o.id));
-                                                }}
-                                                className="underline font-bold hover:opacity-80 transition-opacity"
-                                            >
-                                                {t("orders.ui.selectAllN", { count: filteredOrders.length })}
-                                            </button>
-                                        )}
-                                        <button
-                                            onClick={() => setSelectedOrders(new Set())}
-                                            className="text-xs underline opacity-70 hover:opacity-100 transition-opacity"
-                                        >
-                                            {t("orders.ui.clearSelection")}
-                                        </button>
-                                    </motion.div>
-                                )}
-                            </AnimatePresence>
 
                             {previewing && <OrderListPreviewStrip />}
 

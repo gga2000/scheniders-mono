@@ -12,6 +12,9 @@ interface Props {
     name: string;
     /** Dismisses the modal so the orders page underneath stays usable. */
     onClose?: () => void;
+    /** The modal is only being fetched ahead: nobody opened it, so its failure is reported and not shown. */
+    ahead?: boolean;
+    onFail?: () => void;
 }
 
 interface State {
@@ -43,8 +46,16 @@ export class OrderModalBoundary extends Component<Props, State> {
             extra: { componentStack: errorInfo.componentStack },
         });
 
+        this.props.onFail?.();
+        if (this.props.ahead) return;
+
         // A class component above the language hook: the page's lang says which words to use.
-        if (document.documentElement.lang === "en") {
+        const en = document.documentElement.lang === "en";
+        if (error.name === "ChunkLoadError") {
+            // Its code did not arrive: the connection, not the window.
+            if (en) toast.error("Couldn't connect", "Check your internet and open it again.");
+            else toast.error("ما كدرنا نتصل", "تأكد من الإنترنت وافتحها مرة ثانية.");
+        } else if (en) {
             toast.error("This window did not open", "We got the error report. Your orders are fine.");
         } else {
             toast.error("ما انفتحت هاي النافذة", "وصلنا الخلل. طلباتك ما بيها شي.");
@@ -64,6 +75,7 @@ type ModalLikeProps = {
     open?: boolean;
     isOpen?: boolean;
     onClose?: () => void;
+    onOpenChange?: (open: boolean) => void;
 };
 
 /** True once the modal is first opened, or once the page has its own data, whichever is sooner. */
@@ -86,16 +98,31 @@ function useWorthHaving(isOpen: boolean): boolean {
  * A closed modal is left out until the page is quiet: rendering it is what
  * downloads its code, and on a slow link the code of seven windows nobody had
  * opened arrived before the orders did.
+ *
+ * `make` builds the `dynamic()` component. One that failed to download (no
+ * internet for a moment) stays failed until the page is reloaded, so a failure
+ * makes a new one for the next open.
  */
 export function withOrderModalBoundary<P extends ModalLikeProps>(
     name: string,
-    Modal: React.ComponentType<P>,
+    make: () => React.ComponentType<P>,
 ): React.ComponentType<P> {
+    const current = { Modal: make() };
+    const renew = () => {
+        current.Modal = make();
+    };
     function BoundedModal(props: P) {
         const isOpen = props.open ?? props.isOpen ?? false;
         if (!useWorthHaving(isOpen)) return null;
+        const { Modal } = current;
         return (
-            <OrderModalBoundary key={`${name}-${isOpen}`} name={name} onClose={props.onClose}>
+            <OrderModalBoundary
+                key={`${name}-${isOpen}`}
+                name={name}
+                ahead={!isOpen}
+                onClose={props.onClose ?? (() => props.onOpenChange?.(false))}
+                onFail={renew}
+            >
                 <Modal {...props} />
             </OrderModalBoundary>
         );

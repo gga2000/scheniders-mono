@@ -35,7 +35,7 @@ export function OrderNotes({
             {/* Order Notes - Shown on invoice */}
             <div data-note="invoice" className="bg-white rounded-xl border border-amber-200 overflow-hidden">
                 <div className="flex items-center gap-3 px-4 py-3 bg-amber-50 border-b border-amber-200">
-                    <FileText className="h-4 w-4 text-amber-600" />
+                    <FileText className="h-4 w-4 text-amber-600 dark:text-[#E9B949]" />
                     <div>
                         <span className="font-semibold text-amber-900">{t("orderDetail.orderNotes")}</span>
                         <span className="text-xs text-amber-600 mr-2">{t("orderDetail.invoiceNote")}</span>
