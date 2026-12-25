@@ -4,7 +4,7 @@ import { useState } from "react";
 import { MerchantsLangSwitch } from "@/components/merchants/merchants-lang-switch";
 import { dayOf } from "@/lib/baghdad-day";
 import { ConsoleLangProvider, useMerchantsLang } from "@/lib/console-lang";
-import type { ReaderMode, ReceiptRead } from "@/lib/receipt-reads";
+import { photoState, type ReaderMode, type ReceiptRead } from "@/lib/receipt-reads";
 import type { TopupQueueItem } from "@/lib/topup-queue";
 import { DESK, ReceiptList } from "./receipt-list";
 import { ReceiptReaderSwitch } from "./receipt-reader-switch";
@@ -14,12 +14,12 @@ import { ReceiptSecondLook } from "./receipt-second-look";
 /* Invented receipts for the Previews page: two shops waiting, one added by itself for a second look. */
 
 /** A drawn receipt, so no real person's transfer is shown. */
-function drawnReceipt(amount: string, no: string, day: string, oddAmount: boolean): string {
+function drawnReceipt(app: "Qi" | "Zain Cash", amount: string, no: string, day: string, oddAmount = false): string {
   const line = (y: number, label: string, value: string) =>
     `<text x="20" y="${y}" font-size="12" fill="#6b7280">${label}</text><text x="20" y="${y + 18}" font-size="15" font-weight="600" fill="#111827">${value}</text>`;
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="288" height="384" font-family="sans-serif"><rect width="288" height="384" fill="#fff"/><rect width="288" height="66" fill="#f5c518"/><text x="20" y="42" font-size="22" font-weight="700" fill="#111827">Qi</text><text x="20" y="112" ${
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="288" height="384" font-family="sans-serif"><rect width="288" height="384" fill="#fff"/><rect width="288" height="66" fill="${app === "Qi" ? "#f5c518" : "#3b1d5e"}"/><text x="20" y="42" font-size="22" font-weight="700" fill="${app === "Qi" ? "#111827" : "#fff"}">${app}</text><text x="20" y="112" ${
     oddAmount ? 'font-family="serif" font-size="31" fill="#374151"' : 'font-size="28" font-weight="700" fill="#111827"'
-  }>${amount} IQD</text>${line(152, "Transfer no.", no)}${line(204, "Date", day)}${line(256, "To card", "6330 **** **** 9012")}${line(308, "Status", "Completed")}</svg>`;
+  }>${amount} IQD</text>${line(152, "Transfer no.", no)}${line(204, "Date", day)}${app === "Qi" ? line(256, "To card", "6330 **** **** 9012") : line(256, "To wallet", "0780 *** 4417")}${line(308, "Status", "Completed")}</svg>`;
   return `data:image/svg+xml,${encodeURIComponent(svg)}`;
 }
 
@@ -42,7 +42,7 @@ function sample(now: number) {
     doubt: null,
     checks: { amount: true, number: true, day: true, account: true, real: true },
     credited_at: new Date(now - 12 * 60_000).toISOString(),
-    receipt_url: drawnReceipt("25,000", "QI7741920035", today, false),
+    receipt_url: drawnReceipt("Qi", "25,000", "QI7741920035", today),
     receipt_kind: "image",
   };
   const doubtful: ReceiptRead = {
@@ -57,7 +57,7 @@ function sample(now: number) {
     doubt: "رقم المبلغ بخط يختلف عن باقي الوصل.",
     checks: { amount: true, number: false, day: true, account: true, real: false },
     credited_at: null,
-    receipt_url: drawnReceipt("89,000", "QI7741918820", today, true),
+    receipt_url: drawnReceipt("Qi", "89,000", "QI7741918820", today, true),
   };
   const waiting: TopupQueueItem = {
     id: doubtful.id,
@@ -107,7 +107,7 @@ function sample(now: number) {
     billing: { locked: true, reason: "unpaid", plan: "growth", price_iqd: 25000, renewal_off: false },
     transfer_no: null,
     transfer_no_repeats: [],
-    receipt_url: drawnReceipt("25,000", "ZC118204417", today, false),
+    receipt_url: drawnReceipt("Zain Cash", "25,000", "ZC118204417", today),
   };
   return { now, looks: [read], reads: [doubtful], waiting: [waiting, plain] };
 }
@@ -120,6 +120,7 @@ export function ReceiptReadsSample() {
   const [openId, setOpenId] = useState(waiting[0].id);
   const left = looked ? [] : looks;
   const open = waiting.find((row) => row.id === openId);
+  const openRead = reads.find((read) => read.id === openId);
   const look = left.find((read) => read.id === openId);
   const next = () => setOpenId(waiting[0].id);
   return (
@@ -128,7 +129,7 @@ export function ReceiptReadsSample() {
         <div className="flex justify-end">
           <MerchantsLangSwitch lang={lang} onChange={setLang} />
         </div>
-        <ReceiptReaderSwitch reads={{ mode, has_key: true }} onChange={setMode} />
+        <ReceiptReaderSwitch reads={{ mode, has_key: true, by: "Ali" }} onChange={setMode} />
         <div className={DESK}>
           <ReceiptList waiting={waiting} looks={left} openId={openId} myId={null} now={now} onOpen={(receipt) => setOpenId(receipt.id)} />
           <div className="min-w-0">
@@ -154,7 +155,8 @@ export function ReceiptReadsSample() {
                 canAddMore={false}
                 myId={null}
                 now={now}
-                read={reads.find((read) => read.id === open.id)}
+                photo={photoState({ mode, has_key: true }, openRead, open.created_at, now)}
+                read={openRead}
                 shown
                 resting={false}
                 gone={false}

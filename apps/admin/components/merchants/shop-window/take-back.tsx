@@ -5,7 +5,7 @@ import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Lock, Undo2 } from "lucide-react";
 import { ToneChip } from "@/components/shared/kit";
-import { formatIQD, formatWhen, minutesAr } from "@/lib/format";
+import { formatIQD, formatSignedIQD, formatWhen, minutesAr } from "@/lib/format";
 import { useConsoleLang, useT } from "@/lib/console-lang";
 import { postJson } from "@/lib/send-json";
 import { shopActionKey } from "@/lib/shop-actions";
@@ -108,8 +108,8 @@ export function TakeBackStrip({
         <div className={cn("min-w-0", compact ? "grow basis-48" : "flex-1")}>
           {/* In a timeline row the row itself says the amount and who. */}
           {!compact && (
-            <p className="truncate text-[13px] font-semibold text-foreground" title={`+${formatIQD(line.amount)}${who}`}>
-              {t("Money added", "انضافت فلوس")} <span className="tabular-nums text-[var(--ink-green)]">+{formatIQD(line.amount)}</span>
+            <p className="truncate text-[13px] font-semibold text-foreground" title={`${formatSignedIQD(line.amount)}${who}`}>
+              {t("Money added", "انضافت فلوس")} <span className="tabular-nums text-[var(--ink-green)]">{formatSignedIQD(line.amount)}</span>
               {who}
               <span className="font-normal text-foreground/70"> · {formatWhen(line.at, now, lang)}</span>
             </p>

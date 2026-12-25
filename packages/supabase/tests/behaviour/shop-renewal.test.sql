@@ -35,8 +35,7 @@ SELECT pg_temp.act(1);
 SELECT set_config('test.locked', pg_temp.shop(1)::text, false);
 SELECT pg_temp.check(public.set_shop_renewal(pg_temp.shop(1), false, 'price')->>'error' = 'no_paid_month', 'a locked shop pays from the lock screen');
 SELECT set_config('test.locked', '', false);
-SELECT pg_temp.check(pg_temp.code(format('SELECT public.set_shop_renewal(%L, false)', pg_temp.shop(1))) = '22023'
-  AND pg_temp.code(format('SELECT public.set_shop_renewal(%L, false, %L)', pg_temp.shop(1), 'bored')) = '22023', 'off needs one of the reasons');
+SELECT pg_temp.check(pg_temp.code(format('SELECT public.set_shop_renewal(%L, false, %L)', pg_temp.shop(1), 'bored')) = '22023', 'a reason is one of ours');
 SELECT pg_temp.check((SELECT bool_and(auto_renew) FROM public.subscriptions)
   AND NOT EXISTS (SELECT 1 FROM public.admin_activity_logs) AND NOT EXISTS (SELECT 1 FROM public.support_tasks), 'refusals change nothing');
 
@@ -84,6 +83,19 @@ UPDATE public.subscriptions SET auto_renew = true WHERE tenant_id = pg_temp.shop
 UPDATE public.subscriptions SET auto_renew = false WHERE tenant_id = pg_temp.shop(1);
 COMMIT;
 SELECT pg_temp.check(pg_temp.open_calls(1) = 1, 'a payment that did not go through keeps the call');
+
+-- A shop may stop without saying why. It still gets a call, and a reason it gave earlier that day stays.
+SELECT public.set_shop_renewal(pg_temp.shop(1), true);
+SELECT public.set_shop_renewal(pg_temp.shop(1), false);
+SELECT pg_temp.check((SELECT topic = 'renewal_closing' FROM public.support_tasks
+  WHERE tenant_id = pg_temp.shop(1) AND topic IS NOT NULL AND done_at IS NULL), 'off again without a word keeps the reason it gave');
+SELECT public.set_shop_renewal(pg_temp.shop(1), true);
+UPDATE public.support_tasks SET done_by = gen_random_uuid() WHERE tenant_id = pg_temp.shop(1) AND topic IS NOT NULL;
+SELECT public.set_shop_renewal(pg_temp.shop(1), false);
+SELECT pg_temp.check((SELECT topic = 'renewal_unsaid' FROM public.support_tasks
+  WHERE tenant_id = pg_temp.shop(1) AND topic IS NOT NULL AND done_at IS NULL), 'off without a reason is still a call');
+SELECT pg_temp.check((SELECT count(*) >= 1 FROM public.admin_activity_logs
+  WHERE tenant_id = pg_temp.shop(1) AND details->>'reason' LIKE '%did not say why'), 'and the log says none was given');
 
 SELECT pg_temp.act(4);
 SELECT public.set_shop_renewal(pg_temp.shop(4), false, 'other');

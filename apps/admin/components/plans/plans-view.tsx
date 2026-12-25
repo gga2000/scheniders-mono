@@ -131,10 +131,10 @@ export function PlansView({
   return (
     <div className="space-y-5 pb-24">
       <PageHead
-        title={t("Plans and prices", "الخطط والأسعار")}
+        title={t("Plans and prices", "الباقات والأسعار")}
         note={t(
           "What each plan costs and holds. The landing page's prices are typed by hand: change them there too.",
-          "شكد تكلف كل خطة وشنو بيها. أسعار صفحة الهبوط مكتوبة بالإيد: غيّرها هناك هم.",
+          "شكد تكلف كل باقة وشنو بيها. أسعار صفحة الهبوط مكتوبة بالإيد: غيّرها هناك هم.",
         )}
       >
         <ToneChip tone="violet" icon={Lock}>
@@ -147,14 +147,14 @@ export function PlansView({
         {langSwitch}
       </PageHead>
 
-      <HeroStrip label={t("Plans now", "الخطط هسه")}>
+      <HeroStrip label={t("Plans now", "الباقات هسه")}>
         <HeroCell
           wide
           label={t("Right now", "هسه")}
           value={
             changes.length > 0
               ? t(`${changeCount(changes.length, t)} not saved`, `${changeCount(changes.length, t)} ما انحفظ بعد`)
-              : t(`${shopCount(shopsOnPlans, t)} on 3 plans`, `${shopCount(shopsOnPlans, t)} على 3 خطط`)
+              : t(`${shopCount(shopsOnPlans, t)} on 3 plans`, `${shopCount(shopsOnPlans, t)} على 3 باقات`)
           }
           note={
             <span className="name-dir">{savedNote ??

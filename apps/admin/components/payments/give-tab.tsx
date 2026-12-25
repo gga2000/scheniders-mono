@@ -156,7 +156,7 @@ function ShopGive({ shop, can, reread }: { shop: GiftShop; can: (action: AdminAc
         <p className="mt-1 text-[13px] text-foreground/80">
           {plan && (
             <>
-              {t(`${plan} plan, ${formatIQD(shop.price_iqd)} a month`, `خطة ${plan}، ${formatIQD(shop.price_iqd)} بالشهر`)} ·{" "}
+              {t(`${plan} plan, ${formatIQD(shop.price_iqd)} a month`, `باقة ${plan}، ${formatIQD(shop.price_iqd)} بالشهر`)} ·{" "}
             </>
           )}
           {t("Wallet", "المحفظة")}{" "}

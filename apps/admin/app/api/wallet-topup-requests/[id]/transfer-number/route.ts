@@ -54,7 +54,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     }
     if (result.error === "repeat_needs_super_admin") {
       return NextResponse.json(
-        { error: "This number is on a receipt that was already credited. Only a super admin can change it." },
+        { error: "This number is on a receipt that was already added. Only a super admin can change it." },
         { status: 403 },
       );
     }

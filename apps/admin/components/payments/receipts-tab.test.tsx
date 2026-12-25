@@ -25,6 +25,7 @@ const toasts = vi.hoisted(() => ({ success: vi.fn(), info: vi.fn(), error: vi.fn
 vi.mock("sonner", () => ({ toast: toasts }));
 
 const { ReceiptsTab } = await import("./receipts-tab");
+const { REPEAT_REFUSAL_AR } = await import("@/lib/topup-queue");
 const { ReceiptWaitChip } = await import("./receipt-wait-chip");
 
 const ROW = {
@@ -55,7 +56,7 @@ const ROW = {
 /** What the queue read answers; a test changes it as the server would. */
 let queue: (typeof ROW)[];
 /** What was read off the receipts; off, as it is until Ali turns it on. */
-let reads: { mode: string; full: boolean; has_key: boolean; reads: unknown[] };
+let reads: { mode: string; by: string | null; full: boolean; has_key: boolean; reads: unknown[] };
 /** The answer to each step's POST, by the step's last path part. */
 let answers: Record<string, () => Response>;
 
@@ -68,7 +69,7 @@ const posts = (step: string) =>
 beforeEach(() => {
   queue = [{ ...ROW }];
   answers = {};
-  reads = { mode: "off", full: false, has_key: true, reads: [] };
+  reads = { mode: "off", by: null, full: false, has_key: true, reads: [] };
   send.mockImplementation((url: string, init?: RequestInit) => {
     if (init?.method === "POST") {
       const step = url.split("/").pop() ?? "";
@@ -222,9 +223,10 @@ describe("the transfer number", () => {
   };
 
   it("saves what staff typed and warns, louder, when another shop's receipt has the same number", async () => {
+    const waiting = { ...repeat, outcome: null };
     answers["transfer-number"] = () => {
-      queue = [{ ...ROW, transfer_no: "445566", transfer_no_repeats: [repeat] }];
-      return json({ ok: true, transfer_no: "445566", repeats: [repeat] });
+      queue = [{ ...ROW, transfer_no: "445566", transfer_no_repeats: [waiting] }];
+      return json({ ok: true, transfer_no: "445566", repeats: [waiting] });
     };
     drawTab();
     const box = await screen.findByLabelText("Transfer no.");
@@ -232,7 +234,7 @@ describe("the transfer number", () => {
     fireEvent.change(box, { target: { value: "445 566" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     const warning = await screen.findByTestId("transfer-repeat");
-    expect(warning.textContent).toBe("Same number on a receipt from another shop: Basra Shoes #100012, Fri 27 Nov, approved. Check before adding money.");
+    expect(warning.textContent).toBe("Same number on a receipt from another shop: Basra Shoes #100012, Fri 27 Nov, waiting. Check before adding money.");
     expect(posts("transfer-number")).toEqual([{ transfer_no: "445 566" }]);
     expect((box as HTMLInputElement).value).toBe("445566");
   });
@@ -268,14 +270,20 @@ describe("a receipt already credited (MD-03, Ali's rule of 30 Nov)", () => {
   const repeatedRow = () => ({ ...ROW, transfer_no: "445566", transfer_no_repeats: [credited] });
   const addButton = () => screen.getByTestId("payment-approve") as HTMLButtonElement;
 
-  it("tells support the number was already credited, keeps Add shut, and leaves Refuse open", async () => {
+  it("tells support the number was already credited, and leaves only Refuse, with the shop's words ready", async () => {
     queue = [repeatedRow()];
     drawTab();
     const panel = await screen.findByTestId("payment-repeat");
-    expect(panel.textContent).toContain("Same transfer number as a receipt already credited to Basra Shoes #100012");
-    expect(panel.textContent).toContain("Only a super admin can add it. You can refuse it.");
-    expect(addButton().disabled).toBe(true);
-    expect((screen.getByRole("button", { name: "Refuse" }) as HTMLButtonElement).disabled).toBe(false);
+    expect(panel.textContent).toContain("Same transfer number as the receipt from Basra Shoes #100012, sent Fri 27 Nov.");
+    expect(panel.textContent).toContain("Only a super admin can add it again.");
+    // Said once: the box, and no second warning under the number.
+    expect(screen.queryByTestId("transfer-repeat")).toBeNull();
+    expect(screen.queryByTestId("payment-approve")).toBeNull();
+    expect(screen.queryByLabelText(/Amount that arrived/)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Refuse the receipt" }));
+    expect((screen.getByLabelText("Reason") as HTMLTextAreaElement).value).toBe(REPEAT_REFUSAL_AR);
+    // The number stays open: a misread one can be put right, and Add comes back.
+    expect(screen.getByLabelText("Transfer no.")).toBeTruthy();
   });
 
   it("shows a refused or waiting receipt with the same number as only a warning: Add stays open", async () => {
@@ -330,11 +338,12 @@ describe("a receipt already credited (MD-03, Ali's rule of 30 Nov)", () => {
     fireEvent.click(await screen.findByTestId("payment-approve"));
     fireEvent.click(screen.getByRole("button", { name: "Yes, add it" }));
     const panel = await screen.findByTestId("payment-repeat");
-    expect(panel.textContent).toContain("Same file as a receipt already credited to Basra Shoes #100012");
-    expect(panel.textContent).toContain("Only a super admin can add it");
+    expect(panel.textContent).toContain("Same file as the receipt from Basra Shoes #100012.");
+    expect(panel.textContent).toContain("Only a super admin can add it again.");
     // Back on the decision, where the money was not added.
     expect(screen.queryByTestId("payment-confirm")).toBeNull();
-    expect(addButton().disabled).toBe(true);
+    expect(screen.queryByTestId("payment-approve")).toBeNull();
+    expect(screen.getByRole("button", { name: "Refuse the receipt" })).toBeTruthy();
   });
 });
 
@@ -432,21 +441,31 @@ describe("a receipt that reads itself (admin app round 2)", () => {
   };
 
   it("shows what was read beside the photo, and which checks failed", async () => {
-    reads = { mode: "read", full: false, has_key: true, reads: [READ] };
+    reads = { mode: "read", by: "Ali", full: false, has_key: true, reads: [READ] };
     drawTab();
     const box = await screen.findByTestId("receipt-read");
     expect(box.textContent).toContain("900 IQD");
-    expect(box.textContent).toContain("Another amount");
+    expect(box.textContent).toContain("Not what the shop wrote");
     expect(box.textContent).toContain("To our account");
     expect(box.textContent).toContain(READ.doubt);
     expect(screen.queryByTestId("second-look")).toBeNull();
+  });
+
+  it("tells a number it could not read from one used before", async () => {
+    const checks = { ...READ.checks, amount: true, number: false, real: true };
+    reads = { mode: "read", by: "Ali", full: false, has_key: true, reads: [{ ...READ, amount_iqd: 9000, transfer_no: null, doubt: null, checks }] };
+    drawTab();
+    const box = await screen.findByTestId("receipt-read");
+    expect(box.textContent).toContain("1 of 5 in doubt");
+    expect(box.textContent).toContain("Could not read it, look at the photo");
+    expect(box.textContent).not.toContain("Used before");
   });
 
   const ADDED = { ...READ, doubt: null, credited_at: "2026-11-29T07:02:00Z" };
 
   it("takes money back only with a reason the shop can read", async () => {
     queue = [];
-    reads = { mode: "credit", full: false, has_key: true, reads: [ADDED] };
+    reads = { mode: "credit", by: "Ali", full: false, has_key: true, reads: [ADDED] };
     answers = { [ROW.id]: () => json({ success: true }) };
     drawTab();
     fireEvent.click(await screen.findByRole("button", { name: "Something is wrong" }));
@@ -460,7 +479,7 @@ describe("a receipt that reads itself (admin app round 2)", () => {
   it("puts second looks under the shops that wait, and opens the next one with its buttons resting", async () => {
     const other = { ...ADDED, id: "7a1c2d3e-0000-4000-8000-00000000000b", business_name: "Basra Shoes" };
     const first = { ...ADDED, id: "7a1c2d3e-0000-4000-8000-00000000000a", business_name: "Najaf Gifts" };
-    reads = { mode: "credit", full: false, has_key: true, reads: [first, other] };
+    reads = { mode: "credit", by: "Ali", full: false, has_key: true, reads: [first, other] };
     answers = {
       [first.id]: () => {
         reads = { ...reads, reads: [other] };
@@ -489,7 +508,7 @@ describe("a receipt that reads itself (admin app round 2)", () => {
   });
 
   it("turns a waiting receipt into a second look when it was added by itself meanwhile", async () => {
-    reads = { mode: "credit", full: false, has_key: true, reads: [{ ...ADDED, id: ROW.id }] };
+    reads = { mode: "credit", by: "Ali", full: false, has_key: true, reads: [{ ...ADDED, id: ROW.id }] };
     drawTab();
     expect(await screen.findByTestId("second-look")).toBeTruthy();
     expect(screen.queryByTestId("payment-approve")).toBeNull();
@@ -497,9 +516,9 @@ describe("a receipt that reads itself (admin app round 2)", () => {
   });
 
   it("says when so many wait that nothing more is added by itself", async () => {
-    reads = { mode: "credit", full: true, has_key: true, reads: [ADDED] };
+    reads = { mode: "credit", by: "Ali", full: true, has_key: true, reads: [ADDED] };
     drawTab();
-    expect((await screen.findByTestId("second-looks-full")).textContent).toContain("nothing more is added by itself");
+    expect((await screen.findByTestId("second-looks-full")).textContent).toContain("nothing more is added automatically");
   });
 
   it("gives the switch to super admins only, and none without a key", async () => {
@@ -508,17 +527,53 @@ describe("a receipt that reads itself (admin app round 2)", () => {
     expect(screen.queryByTestId("receipt-reader-switch")).toBeNull();
     cleanup();
     auth.role = "super_admin";
-    reads = { mode: "off", full: false, has_key: false, reads: [] };
+    reads = { mode: "off", by: null, full: false, has_key: false, reads: [] };
     drawTab();
     const box = await screen.findByTestId("receipt-reader-switch");
     expect(box.textContent).toContain("Needs the Claude key first");
-    expect(within(box).queryAllByRole("button")).toHaveLength(0);
+    expect(within(box).queryByRole("combobox")).toBeNull();
+  });
+
+  it("asks before money is added without a person, and says in whose name it is", async () => {
+    auth.role = "super_admin";
+    reads = { mode: "read", by: "Ali", full: false, has_key: true, reads: [] };
+    drawTab();
+    const box = await screen.findByTestId("receipt-reader-switch");
+    const choice = () => within(box).getByRole("combobox") as HTMLSelectElement;
+    const saves = () => send.mock.calls.filter(([, init]) => init?.method === "PUT").map(([, init]) => JSON.parse(String(init?.body)));
+
+    fireEvent.change(choice(), { target: { value: "credit" } });
+    expect(within(box).getByRole("alert").textContent).toContain("before a person looks, and in your name");
+    expect(saves()).toEqual([]);
+    fireEvent.click(within(box).getByRole("button", { name: "No" }));
+    expect(choice().value).toBe("read");
+
+    fireEvent.change(choice(), { target: { value: "credit" } });
+    reads = { ...reads, mode: "credit" };
+    fireEvent.click(within(box).getByRole("button", { name: "Yes, turn it on" }));
+    await waitFor(() => expect(saves()).toEqual([{ mode: "credit" }]));
+    await waitFor(() => expect(box.textContent).toContain("in Ali's name"));
+
+    // Turning it down moves nothing, so nobody is asked.
+    fireEvent.change(choice(), { target: { value: "off" } });
+    await waitFor(() => expect(saves()).toEqual([{ mode: "credit" }, { mode: "off" }]));
+  });
+
+  it("says when the reader is on and this photo was not read", async () => {
+    reads = { mode: "read", by: "Ali", full: false, has_key: true, reads: [] };
+    drawTab();
+    expect((await screen.findByTestId("receipt-not-read")).textContent).toContain("This photo was not read");
+    cleanup();
+    reads = { ...reads, mode: "off" };
+    drawTab();
+    await screen.findByTestId("payment-row");
+    expect(screen.queryByTestId("receipt-not-read")).toBeNull();
   });
 
   it("says so when the receipts added by themselves could not be read", async () => {
-    reads = { mode: "nonsense", full: false, has_key: true, reads: [] };
+    reads = { mode: "nonsense", by: null, full: false, has_key: true, reads: [] };
     render(createElement(QueryClientProvider, { client: new QueryClient({ defaultOptions: { queries: { retry: false } } }) }, createElement(ReceiptsTab)));
-    expect(await screen.findByText(/the receipts added by themselves/)).toBeTruthy();
+    expect(await screen.findByText(/the receipts added automatically/)).toBeTruthy();
   });
 });
 
@@ -616,9 +671,9 @@ describe("the open receipt beside the list", () => {
     fireEvent.change(openRow().getByLabelText("Amount that arrived"), { target: { value: "500000" } });
     fireEvent.click(line("Shop 2"));
     expect(openName()).toBe("Shop 2");
-    expect((openRow().getByLabelText("Amount that arrived") as HTMLInputElement).value).toBe("2000");
+    expect((openRow().getByLabelText("Amount that arrived") as HTMLInputElement).value).toBe("2,000");
     fireEvent.click(line("Shop 1"));
-    expect((openRow().getByLabelText("Amount that arrived") as HTMLInputElement).value).toBe("500000");
+    expect((openRow().getByLabelText("Amount that arrived") as HTMLInputElement).value).toBe("500,000");
   });
 
   it("leaves the receipt staff opened meanwhile alone when the answer lands, and says a failure from another one", async () => {
@@ -654,8 +709,8 @@ describe("the open receipt beside the list", () => {
     ];
     drawTab();
     await screen.findByTestId("payments-list");
-    expect(line("Shop 1").textContent).toMatch(/Asked.*Locked.*Omar/);
-    expect(line("Shop 2").textContent).not.toMatch(/Asked|Locked|Omar/);
+    expect(line("Shop 1").textContent).toMatch(/Asked.*Shop locked.*Omar/);
+    expect(line("Shop 2").textContent).not.toMatch(/Asked|locked|Omar/);
     expect(openRow().getByTestId("receipt-asked").textContent).toContain("Asked: Transfer not found");
   });
 });

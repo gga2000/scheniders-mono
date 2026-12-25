@@ -1,18 +1,24 @@
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
+/** The dark band's ink, the menu's own; in dark mode, like the menu, a hairline sets it off from the page. */
+export const INK_BAND = "bg-[#1E1E1E] text-white shadow-lg shadow-black/10 dark:ring-1 dark:ring-inset dark:ring-white/10";
+
 /**
  * The dark band at the top of a page: the one thing the page is for, as a
  * sentence or a big number, then up to four more numbers (build plan, look
  * rule 1). Same ink as the menu, so a page reads as part of the frame.
- * Cells sit side by side from 1024 px and stack two by two below.
+ * Cells sit side by side from 1024 px and stack two by two below. From there
+ * the room at the strip's two ends is the cells' own, so every number gets
+ * the same width, and so the same size.
  */
 export function HeroStrip({ label, children, className }: { label: string; children: ReactNode; className?: string }) {
   return (
     <section
       aria-label={label}
       className={cn(
-        "grid grid-cols-2 gap-y-5 rounded-[28px] bg-[#1E1E1E] px-6 py-5 text-white shadow-lg shadow-black/10 lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-none lg:gap-y-0",
+        INK_BAND,
+        "grid grid-cols-2 gap-y-5 rounded-[28px] px-6 py-5 lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-none lg:gap-y-0 lg:px-0",
         className,
       )}
     >
@@ -58,7 +64,7 @@ export function HeroCell({
   return (
     <div
       className={cn(
-        "@container min-w-0 lg:border-l lg:border-white/10 lg:px-6 lg:first:border-l-0 lg:first:pl-0 lg:last:pr-0",
+        "@container min-w-0 lg:border-l lg:border-white/10 lg:px-6 lg:first:border-l-0",
         wide && "col-span-2 lg:col-span-2",
       )}
     >

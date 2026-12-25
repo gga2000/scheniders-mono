@@ -3,12 +3,13 @@
 import Link from "next/link";
 import { AlertTriangle, Lock } from "lucide-react";
 import { formatIQD, formatWhen } from "@/lib/format";
-import { billingLine, lockedChip, METHOD_NAME, topupWarnings, type TopupQueueItem } from "@/lib/topup-queue";
+import { billingLine, creditedRepeatsOf, lockedChip, METHOD_NAME, notCredited, topupWarnings, type TopupQueueItem } from "@/lib/topup-queue";
 import { ReceiptFile } from "@/components/payments/receipt-file";
 import { ReceiptReadFacts } from "@/components/payments/receipt-read-facts";
 import { ReceiptDecision } from "@/components/payments/receipt-decision";
 import { ReceiptClaim } from "@/components/payments/receipt-claim";
 import { ReceiptNotes } from "@/components/payments/receipt-notes";
+import { ReceiptRepeatPanel } from "@/components/payments/receipt-repeat-panel";
 import { ReceiptTransferNumber } from "@/components/payments/receipt-transfer-number";
 import { ReceiptAskShop } from "@/components/payments/receipt-ask-shop";
 import { useConsoleLang, useT } from "@/lib/console-lang";
@@ -24,7 +25,8 @@ interface ReceiptRowProps {
   myId: string | null;
   /** The page's live tick. */
   now: number;
-  /** What was read off the photo, when the reader is on. */
+  /** Where the reader is with the photo, null while it is off, and what it read. */
+  photo: ReceiptRead["state"] | null;
   read?: ReceiptRead;
   /** This, `resting`, `gone`, `onDecided` and `onLeave` are the decision's (see ReceiptDecision). */
   shown: boolean;
@@ -39,11 +41,12 @@ interface ReceiptRowProps {
  * shop and its billing, the transfer number, Add, Refuse and Ask), the team's
  * notes below.
  */
-export function ReceiptRow({ row, canDecide, canAddMore, myId, now, read, ...decision }: ReceiptRowProps) {
+export function ReceiptRow({ row, canDecide, canAddMore, myId, now, photo, read, ...decision }: ReceiptRowProps) {
   const t = useT();
   const lang = useConsoleLang();
   const locked = lockedChip(row, lang);
-  const warnings = topupWarnings(row, lang);
+  const warnings = topupWarnings(canDecide ? { ...row, same_file: notCredited(row.same_file) } : row, lang);
+  const repeats = canDecide ? creditedRepeatsOf(row) : [];
   const name = row.business_name ?? t("Shop", "متجر");
   const part = "border-t border-[var(--card-border)] pt-2.5";
   return (
@@ -89,12 +92,14 @@ export function ReceiptRow({ row, canDecide, canAddMore, myId, now, read, ...dec
             ))}
             <ReceiptClaim row={row} myId={myId} canClaim={canDecide && !decision.gone} now={now} />
           </div>
-          {read && <ReceiptReadFacts read={read} />}
+          {/* Before anything else to read: this one may not be added like the others. */}
+          {repeats.length > 0 && <ReceiptRepeatPanel repeats={repeats} canOverride={canAddMore} now={now} />}
+          {photo && <ReceiptReadFacts state={photo} read={read} />}
           <div className={part}>
             <ReceiptTransferNumber row={row} canWrite={canDecide} now={now} />
           </div>
           <div className={part}>
-            <ReceiptDecision row={row} canDecide={canDecide} canAddMore={canAddMore} {...decision} />
+            <ReceiptDecision row={row} canDecide={canDecide} canAddMore={canAddMore} now={now} {...decision} />
           </div>
           {canDecide && (
             <div className={part}>

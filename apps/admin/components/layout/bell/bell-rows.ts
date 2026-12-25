@@ -119,7 +119,7 @@ export function bellRows(facts: BellFacts, { can, lang, now }: { can: (action: A
       icon: ScanText,
       tone: "blue",
       title: t(
-        again === 1 ? "1 receipt added by itself" : `${formatCount(again)} receipts added by themselves`,
+        `${many(again, "receipt", "receipts")} added automatically`,
         again === 1 ? "وصل انضاف وحده" : again === 2 ? "وصلين انضافوا وحدهم" : `${countAr(again, RECEIPTS_AR)} انضافت وحدها`,
       ),
       facts: [t("Look at the photo once more", "شوف الصورة مرة ثانية")],

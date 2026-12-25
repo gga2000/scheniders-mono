@@ -50,12 +50,12 @@ function SetupScreen({ lang, onLang }: { lang: ConsoleLang; onLang: (lang: Conso
     },
     refetchInterval: pollEvery(60_000),
   });
-  const rows = useMemo(() => (tracks.data ? setupQueue(tracks.data, now) : []), [tracks.data, now]);
-
   // The page opens on the shop to call next, and stays on it when a newer one signs up.
   const [next, setNext] = useState<string | null>(null);
-  if (next === null && rows.length > 0) setNext(rows[0].track.tenant_id);
   const picked = asked ?? next;
+  const rows = useMemo(() => (tracks.data ? setupQueue(tracks.data, now, picked) : []), [tracks.data, now, picked]);
+  const first = rows.find((row) => row.left.length > 0);
+  if (next === null && first) setNext(first.track.tenant_id);
 
   return (
     <div className="mx-auto grid max-w-[1400px] grid-cols-1 gap-5">
@@ -115,7 +115,7 @@ function ShopDesk({ shopId }: { shopId: string }) {
   const step = useMutation({
     mutationFn: (name: SetupStepAction) => sendStep(`/api/setup/${shopId}/step`, { step: name }, "POST", undefined, t("The step was not saved.", "الخطوة ما انحفظت.")),
     onSuccess: (_, name) => {
-      if (name === "finish") toast.success(t("Call finished. The welcome call is ticked off.", "خلص الاتصال، وانشطب اتصال الترحيب."));
+      if (name === "finish") toast.success(t("Call finished. The welcome call is ticked off.", "خلص الاتصال، وتأشر اتصال الترحيب."));
       return reread();
     },
     onError: (error) => {

@@ -4,9 +4,10 @@ import type { ReactNode } from "react";
 import { Check, CreditCard, Smartphone, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useConsoleLang, useT } from "@/lib/console-lang";
-import { formatIQD } from "@/lib/format";
-import { appWords, CLOSE_APP_NAME, signedIQD, type AppSums, type CloseApp } from "@/lib/money-close";
+import { formatIQD, formatSignedIQD } from "@/lib/format";
+import { appWords, CLOSE_APP_NAME, type CloseApp, type DayClose, type DayReceipt } from "@/lib/money-close";
 import { IconTile } from "@/components/shared/kit";
+import { CloseReceipts } from "./close-receipts";
 
 const ICON: Record<CloseApp, LucideIcon> = { qi: CreditCard, zain: Smartphone };
 
@@ -15,10 +16,11 @@ export const CLOSE_LINE = "flex min-h-11 items-center justify-between gap-3 px-3
 export const CLOSE_LABEL = "shrink-0 text-[13px] text-foreground/70";
 export const CLOSE_AMOUNT = "text-[17px] font-semibold tabular-nums text-foreground";
 
-/** One app on one day, as a sum on paper: our receipts, what the app says, the difference, and what explains it. */
+/** One app on one day, as a sum on paper: our receipts, what the app says, the difference, what explains it, and the receipts one by one. */
 export function CloseAppCard({
   app,
-  ours,
+  day,
+  receipts,
   gap,
   otherGap,
   early,
@@ -26,7 +28,9 @@ export function CloseAppCard({
   children,
 }: {
   app: CloseApp;
-  ours: AppSums;
+  day: DayClose;
+  /** The whole day's: the card shows its own app's. */
+  receipts: DayReceipt[];
   /** Null until the app's figure is typed. */
   gap: number | null;
   otherGap: number | null;
@@ -38,6 +42,7 @@ export function CloseAppCard({
   children: ReactNode;
 }) {
   const t = useT();
+  const ours = day.ours[app];
   const words = appWords({ app, gap, otherGap, ours, early }, useConsoleLang());
   return (
     <div className="flex flex-col rounded-2xl border border-[var(--card-border)] p-2" data-testid={`close-${app}`}>
@@ -59,7 +64,7 @@ export function CloseAppCard({
             {t("Matches", "مطابق")}
           </span>
         )}
-        {gap !== null && gap !== 0 && <span className={cn(CLOSE_AMOUNT, "text-[var(--ink-amber)]")}>{signedIQD(gap)}</span>}
+        {gap !== null && gap !== 0 && <span className={cn(CLOSE_AMOUNT, "text-[var(--ink-amber)]")}>{formatSignedIQD(gap)}</span>}
       </div>
       {problem && (
         <p id={problem.id} className="name-dir mt-1 rounded-xl bg-red-500/10 px-3 py-2 text-[13px] text-[var(--ink-red)]">
@@ -71,6 +76,7 @@ export function CloseAppCard({
           {words}
         </p>
       )}
+      <CloseReceipts receipts={receipts.filter((receipt) => receipt.app === app)} day={day.day} gap={gap} />
     </div>
   );
 }

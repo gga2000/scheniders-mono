@@ -14,6 +14,7 @@ const CALL_TOPICS: Record<string, string> = {
     renewal_too_hard: "Turned renewal off: too hard to use.",
     renewal_closing: "Turned renewal off: closing the shop.",
     renewal_other: "Turned renewal off: another reason.",
+    renewal_unsaid: "Turned renewal off and did not say why.",
 };
 const callWords = (topic: string): string => CALL_TOPICS[topic] ?? "The shop is waiting for this call.";
 

@@ -9,7 +9,7 @@ import { PageHead } from "@/components/shared/kit";
 import { LoadError } from "@/components/shared/load-error";
 import { StaleLine } from "@/components/shared/stale-line";
 import { adminFetch } from "@/lib/admin-fetch";
-import { ConsoleLangProvider, useMerchantsLang } from "@/lib/console-lang";
+import { ConsoleLangProvider, inLang, useMerchantsLang } from "@/lib/console-lang";
 import { growBoardSchema, sendAnswerSchema, testAnswerSchema } from "@/lib/grow";
 import { okOrLoadFailure } from "@/lib/load-failure";
 import { sendStep } from "@/lib/send-json";
@@ -41,7 +41,7 @@ export default function GrowPage() {
       queryClient.invalidateQueries({ queryKey: ["admin", "paying-goal"] }),
     ]);
   }, [queryClient]);
-  const t = useCallback((en: string, ar: string) => (lang === "ar" ? ar : en), [lang]);
+  const t = useCallback((en: string, ar: string) => inLang(lang, en, ar), [lang]);
 
   const actions = useMemo<GrowActions>(
     () => ({

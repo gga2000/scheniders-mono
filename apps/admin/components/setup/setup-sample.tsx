@@ -52,6 +52,8 @@ function sampleFacts(moment: Moment, now: number): SetupFacts {
     products: 0,
     logo: false,
     delivery_prices: false,
+    delivery_from_iqd: null,
+    delivery_to_iqd: null,
     delivery_in_draft: false,
     store_order_at: null,
     call: null,
@@ -62,7 +64,7 @@ function sampleFacts(moment: Moment, now: number): SetupFacts {
   const call = { id: uid(90), started_at: ago(4.2), link_sent_at: null, admin_name: "Noor" };
   if (moment === "call") return { ...facts, products: 4, logo: true, call };
   if (moment === "draft") return { ...facts, products: 4, logo: true, delivery_in_draft: true, call };
-  return { ...facts, products: 4, logo: true, delivery_prices: true, store_order_at: ago(3), link_sent_at: ago(1), call: { ...call, link_sent_at: ago(1) } };
+  return { ...facts, products: 4, logo: true, delivery_prices: true, delivery_from_iqd: 3000, delivery_to_iqd: 5000, store_order_at: ago(3), link_sent_at: ago(1), call: { ...call, link_sent_at: ago(1) } };
 }
 
 export function SetupSample() {
@@ -88,7 +90,7 @@ export function SetupSample() {
           <MerchantsLangSwitch lang={lang} onChange={setLang} />
         </div>
         <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[320px_minmax(0,1fr)]">
-          <SetupQueue rows={setupQueue(tracks, new Date(now))} now={new Date(now)} picked={uid(1)} onPick={() => undefined} />
+          <SetupQueue rows={setupQueue(tracks, new Date(now), uid(1))} now={new Date(now)} picked={uid(1)} onPick={() => undefined} />
           <SetupDesk
             key={moment}
             facts={facts}
@@ -98,7 +100,9 @@ export function SetupSample() {
               if (step === "finish") show("before");
               if (step === "link_sent") setFacts((f) => ({ ...f, link_sent_at: new Date().toISOString() }));
             }}
-            onSavePrices={() => setFacts((f) => ({ ...f, delivery_prices: true }))}
+            onSavePrices={({ baghdad, others }) =>
+              setFacts((f) => ({ ...f, delivery_prices: true, delivery_from_iqd: Math.min(baghdad, others), delivery_to_iqd: Math.max(baghdad, others) }))
+            }
             saving={null}
           />
         </div>

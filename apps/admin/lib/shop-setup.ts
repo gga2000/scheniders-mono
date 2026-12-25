@@ -18,6 +18,9 @@ export const setupFactsSchema = z.object({
   products: z.number().int().min(0),
   logo: z.boolean(),
   delivery_prices: z.boolean(),
+  /** What a customer pays, from the cheapest governorate to the dearest; null without prices. */
+  delivery_from_iqd: z.number().nullable(),
+  delivery_to_iqd: z.number().nullable(),
   /** Set in the store editor and not published: customers see none yet. */
   delivery_in_draft: z.boolean(),
   store_order_at: z.string().nullable(),
@@ -72,15 +75,19 @@ export interface SetupQueueRow {
   left: SetupListStep[];
 }
 
-/** Trial shops still to set up, newest first: the sooner the call, the likelier the shop starts. */
-export function setupQueue(tracks: readonly TrialTrack[], now: Date): SetupQueueRow[] {
+/**
+ * Trial shops still to set up, newest first: the sooner the call, the likelier
+ * the shop starts. `open` is the shop on the desk: its row stays when its last
+ * thing is there, so it does not vanish while the owner is still on the phone.
+ */
+export function setupQueue(tracks: readonly TrialTrack[], now: Date, open: string | null = null): SetupQueueRow[] {
   return tracks
     .filter((track) => {
       const state = trackState(track, now);
       return state !== "ended" && state !== "locked";
     })
     .map((track) => ({ track, left: setupLeft(track) }))
-    .filter((row) => row.left.length > 0)
+    .filter((row) => row.left.length > 0 || row.track.tenant_id === open)
     .sort((a, b) => Date.parse(b.track.created_at) - Date.parse(a.track.created_at) || a.track.tenant_id.localeCompare(b.track.tenant_id));
 }
 

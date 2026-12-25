@@ -6,7 +6,7 @@ const NOW = new Date("2026-12-24T09:00:00Z");
 const facts: SetupFacts = {
   tenant_id: "11111111-1111-4111-8111-111111111111",
   name: "Rafidain", display_id: 100301, slug: "rafidain", owner_phone: "07700000001",
-  products: 0, logo: false, delivery_prices: false, delivery_in_draft: false, store_order_at: null, call: null, last_finished_at: null, link_sent_at: null,
+  products: 0, logo: false, delivery_prices: false, delivery_from_iqd: null, delivery_to_iqd: null, delivery_in_draft: false, store_order_at: null, call: null, last_finished_at: null, link_sent_at: null,
 };
 const track = (id: string, created: string, over: Partial<TrialTrack> = {}): TrialTrack => ({
   tenant_id: id, display_id: 1, name: id, slug: id, created_at: created, trial_ends_at: "2026-12-30T00:00:00Z", owner_phone: null, plan_price_iqd: null, steps: [],
@@ -33,6 +33,12 @@ describe("the set-up call desk", () => {
       NOW,
     );
     expect(rows.map((r) => r.track.tenant_id)).toEqual(["new", "old"]);
+  });
+
+  it("keeps the shop on the desk in the list when its last thing is there, until another is opened", () => {
+    const ready = track("ready", "2026-12-24T08:00:00Z", { check: { logo: true, products: 3, products_without_photo: 0, delivery_prices: true, store_visitors: 0 }, orders: 1 });
+    expect(setupQueue([ready], NOW, "ready").map((r) => [r.track.tenant_id, r.left])).toEqual([["ready", []]]);
+    expect(setupQueue([ready], NOW, "other")).toEqual([]);
   });
 
   it("counts the call up, past the hour too", () => {

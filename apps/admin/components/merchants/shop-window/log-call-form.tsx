@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { ArrowRight, CalendarClock, CalendarX, Pencil, PhoneCall, PhoneMissed, PhoneOff } from "lucide-react";
-import { formatDayTime, formatWhen, minutesAr } from "@/lib/format";
+import { formatDueTime, formatWhen, minutesAr } from "@/lib/format";
 import { useConsoleLang, useT } from "@/lib/console-lang";
 import { postJson } from "@/lib/send-json";
 import { shopActionKey } from "@/lib/shop-actions";
@@ -24,7 +24,7 @@ import { ConfirmButton, ErrorLine, PanelFields, PanelTitle, useStillDrawn, useWr
 const OUTCOMES: ReadonlyArray<{ value: CallOutcome; icon: typeof PhoneCall }> = [
   { value: "done", icon: PhoneCall },
   { value: "no_answer", icon: PhoneMissed },
-  { value: "later", icon: PhoneOff },
+  { value: "later", icon: CalendarClock },
 ];
 
 const PICKS: ReadonlyArray<{ value: CallBackPick; en: string; ar: string }> = [
@@ -88,11 +88,19 @@ export function LogCallForm({ shopId, shopName, recent, promised, renewalTopic, 
   const [own, setOwn] = useState("");
   // One id per call: a retry after a lost answer logs it once.
   const [requestId] = useState(() => crypto.randomUUID());
+  const askId = useId();
 
   const picks = callBackPicks(now);
   const callBackAt =
     outcome !== "later" ? null : pick === "own" ? baghdadInputToIso(own) : pick ? picks[pick].toISOString() : null;
-  const ready = outcome !== null && (outcome !== "later" || callBackAt !== null);
+  // What is still to pick; the save button says it while it waits.
+  const missing =
+    outcome === null
+      ? t("Pick what happened first", "اختار شنو صار أول")
+      : outcome === "later" && callBackAt === null
+        ? t("Pick when to call back", "اختار شوكت نرجع نتصل")
+        : null;
+  const ready = missing === null;
 
   const touched = outcome !== null || note.trim() !== "";
   useEffect(() => {
@@ -113,7 +121,7 @@ export function LogCallForm({ shopId, shopName, recent, promised, renewalTopic, 
       if (callBackAt || !next || !stillDrawn()) {
         toast.success(
           callBackAt
-            ? t(`Saved. Call back ${formatDayTime(callBackAt)} is in your calls due.`, `انحفظ. الاتصال ${formatDayTime(callBackAt, new Date(), "ar")} صار بمكالماتك.`)
+            ? t(`Saved. The call back ${formatDueTime(callBackAt)} is in your calls due.`, `انحفظ. الاتصال ${formatDueTime(callBackAt, new Date(), "ar")} صار باتصالاتك.`)
             : editing
               ? t("Call changed.", "تغيّر الاتصال.")
               : t(`Call to ${shopName} logged.`, `انسجل الاتصال ويا ${shopName}.`),
@@ -177,7 +185,8 @@ export function LogCallForm({ shopId, shopName, recent, promised, renewalTopic, 
         </p>
       )}
 
-      <div className="mb-2.5 grid grid-cols-3 gap-1.5" role="radiogroup" aria-label={t("How the call went", "شلون صار الاتصال")}>
+      <p id={askId} className="mb-1.5 text-[13px] font-semibold text-foreground/80">{t("What happened?", "شنو صار؟")}</p>
+      <div className="mb-2.5 grid grid-cols-3 gap-1.5" role="radiogroup" aria-labelledby={askId}>
         {OUTCOMES.map(({ value, icon: Icon }) => (
           <button
             key={value}
@@ -244,14 +253,14 @@ export function LogCallForm({ shopId, shopName, recent, promised, renewalTopic, 
           {callBackAt ? (
             <p className="flex items-center gap-1.5 text-[13px] font-semibold text-[var(--ink-blue)]">
               <CalendarClock className="h-4 w-4" aria-hidden />
-              {t(`Next call: ${formatDayTime(callBackAt)}`, `الاتصال الجاي: ${formatDayTime(callBackAt, new Date(), "ar")}`)}
+              {t(`Next call: ${formatDueTime(callBackAt)}`, `الاتصال الجاي: ${formatDueTime(callBackAt, new Date(), "ar")}`)}
             </p>
           ) : (
-            <p className="text-[13px] text-foreground/70">{t("Pick when; it goes in your calls due.", "اختار شوكت؛ يروح لمكالماتك.")}</p>
+            <p className="text-[13px] text-foreground/70">{t("It goes on your list for that time.", "ينزل بقائمتك بهذا الوكت.")}</p>
           )}
           {promised && !editing && (
             <p className="mt-1 text-[13px] text-foreground/70">
-              {t(`Replaces the call back on ${formatDayTime(promised)}.`, `يبدّل الاتصال المحدد ${formatDayTime(promised, new Date(), "ar")}.`)}
+              {t(`Replaces the call back set for ${formatDueTime(promised)}.`, `يبدّل الاتصال المحدد ${formatDueTime(promised, new Date(), "ar")}.`)}
             </p>
           )}
         </div>
@@ -268,7 +277,7 @@ export function LogCallForm({ shopId, shopName, recent, promised, renewalTopic, 
       />
       {promised && !editing && outcome !== "later" && outcome !== null && (
         <p className="mb-2 text-[13px] text-foreground/70">
-          {t(`This also closes the call back on ${formatDayTime(promised)}.`, `وهذا هم يسد الاتصال المحدد ${formatDayTime(promised, new Date(), "ar")}.`)}
+          {t(`This also closes the call back set for ${formatDueTime(promised)}.`, `وهذا هم يسد الاتصال المحدد ${formatDueTime(promised, new Date(), "ar")}.`)}
         </p>
       )}
       {renewalTopic && !editing && outcome !== null && (
@@ -285,6 +294,8 @@ export function LogCallForm({ shopId, shopName, recent, promised, renewalTopic, 
           >
             {save.isPending ? (
               t("Saving...", "دا نحفظ…")
+            ) : missing ? (
+              missing
             ) : round.last ? (
               t("Save, finish the round", "احفظ وخلّص الجولة")
             ) : (
@@ -313,7 +324,7 @@ export function LogCallForm({ shopId, shopName, recent, promised, renewalTopic, 
         </>
       ) : (
         <ConfirmButton disabled={!ready || save.isPending} onClick={() => save.mutate(false)}>
-          {save.isPending ? t("Saving...", "دا نحفظ…") : editing ? t("Save the change", "احفظ التعديل") : t("Save the call", "احفظ الاتصال")}
+          {save.isPending ? t("Saving...", "دا نحفظ…") : (missing ?? (editing ? t("Save the change", "احفظ التعديل") : t("Save the call", "احفظ الاتصال")))}
         </ConfirmButton>
       )}
       {editing && (

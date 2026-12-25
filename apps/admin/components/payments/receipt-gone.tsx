@@ -1,6 +1,7 @@
 "use client";
 
 import { CheckCheck } from "lucide-react";
+import { MAIN_BUTTON } from "@/components/shared/kit";
 import { useT } from "@/lib/console-lang";
 
 /** In place of the buttons of a receipt that left the list while it was open: what happened, and the way on. */
@@ -18,7 +19,7 @@ export function ReceiptGone({ onLeave }: { onLeave: () => void }) {
       <button
         type="button"
         onClick={onLeave}
-        className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-foreground px-3 py-2 text-[13px] font-semibold text-background hover:opacity-90"
+        className={MAIN_BUTTON}
       >
         {t("Go to the next one", "روح للي بعده")}
       </button>

@@ -8,6 +8,7 @@ import { useOpenReceipt } from "@/hooks/use-open-receipt";
 import { useSecondLook } from "@/hooks/use-second-look";
 import { useLiveTick } from "@/hooks/use-live-tick";
 import { hasPermission } from "@/lib/admin-permissions";
+import { photoState } from "@/lib/receipt-reads";
 import { deskReceipts, isSecondLook, isWaiting, secondLooks } from "@/lib/receipt-desk";
 import { EmptyState } from "@/components/shared/kit";
 import { LoadError } from "@/components/shared/load-error";
@@ -54,14 +55,14 @@ export function ReceiptsTab() {
       <p className="text-[13px] text-foreground/70 max-w-2xl">
         {t(
           "Check the money arrived, then add what came in. A payment that covers the plan opens a locked shop at once, unless its renewal is off. Refuse with a reason and the shop can send again.",
-          "شوف الفلوس وصلت، وبعدين ضيف اللي وصل. الدفعة اللي تغطي الخطة تفتح المتجر المقفول فوراً، إلا إذا التجديد مطفي. ارفض مع سبب والمتجر يكدر يدز مرة ثانية.",
+          "شوف الفلوس وصلت، وبعدين ضيف اللي وصل. الدفعة اللي تغطي الباقة تفتح المتجر المقفول فوراً، إلا إذا التجديد مطفي. ارفض مع سبب والمتجر يكدر يدز مرة ثانية.",
         )}
       </p>
       <StaleLine read={pageRead} what={t("the payments", "الدفعات")} kept="list" />
       {reads.isError && !reads.data && (
-        <LoadError compact what={t("the receipts added by themselves", "الوصولات اللي انضافت وحدها")} onRetry={() => reads.refetch()} retrying={reads.isFetching} error={reads.error} />
+        <LoadError compact what={t("the receipts added automatically", "الوصولات اللي انضافت وحدها")} onRetry={() => reads.refetch()} retrying={reads.isFetching} error={reads.error} />
       )}
-      <StaleLine read={reads} what={t("the receipts added by themselves", "الوصولات اللي انضافت وحدها")} kept="list" />
+      <StaleLine read={reads} what={t("the receipts added automatically", "الوصولات اللي انضافت وحدها")} kept="list" />
       {reads.data && <ReceiptReadsTop reads={reads.data} canSwitch={canAddMore} />}
 
       {isLoading || (reads.isLoading && data?.length === 0) ? (
@@ -98,6 +99,7 @@ export function ReceiptsTab() {
                       canAddMore={canAddMore}
                       myId={user?.id ?? null}
                       now={now}
+                      photo={photoState(reads.data, readOf.get(receipt.id), receipt.created_at, now)}
                       read={readOf.get(receipt.id)}
                       shown={shown}
                       onDecided={desk.decided}

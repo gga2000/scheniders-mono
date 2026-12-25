@@ -16,6 +16,7 @@ import {
   topupDecisionSchema,
   topupNoteBodySchema,
   topupQueueRowSchema,
+  notCredited,
   topupWarnings,
   transferNoSchema,
   transferRepeatLines,
@@ -184,13 +185,15 @@ describe("topupDecisionSchema", () => {
 });
 
 describe("the receipts a receipt repeats", () => {
+  const NOW = new Date("2026-11-29T12:00:00Z");
+  const SENT = "2026-11-27T09:00:00Z";
   type Outcome = "approved" | "rejected" | null;
   const sameFile = (outcome: Outcome, extra: { id?: string; display_id?: number | null; business_name?: string | null } = {}) => ({
     id: OTHER,
     display_id: 100012 as number | null,
     business_name: "Basra Shoes" as string | null,
     outcome,
-    created_at: "2026-11-27T09:00:00Z",
+    created_at: SENT,
     ...extra,
   });
   const byNumber = (outcome: Outcome, extra: { id?: string; same_shop?: boolean } = {}) => ({
@@ -215,8 +218,8 @@ describe("the receipts a receipt repeats", () => {
       transfer_no_repeats: [byNumber("approved")],
     };
     expect(creditedRepeatsOf(row)).toEqual([
-      { id: OTHER, display_id: 100012, business_name: "Basra Shoes", same_shop: false, same_transfer_no: true, same_file: false },
-      { id: TENANT, display_id: 100200, business_name: "Kut Perfumes", same_shop: null, same_transfer_no: false, same_file: true },
+      { id: OTHER, display_id: 100012, business_name: "Basra Shoes", same_shop: false, sent_at: SENT, same_transfer_no: true, same_file: false },
+      { id: TENANT, display_id: 100200, business_name: "Kut Perfumes", same_shop: null, sent_at: SENT, same_transfer_no: false, same_file: true },
     ]);
   });
 
@@ -226,25 +229,22 @@ describe("the receipts a receipt repeats", () => {
       transfer_no_repeats: [byNumber("approved", { same_shop: true })],
     };
     expect(creditedRepeatsOf(row)).toEqual([
-      { id: OTHER, display_id: 100012, business_name: "Basra Shoes", same_shop: true, same_transfer_no: true, same_file: true },
+      { id: OTHER, display_id: 100012, business_name: "Basra Shoes", same_shop: true, sent_at: SENT, same_transfer_no: true, same_file: true },
     ]);
-    expect(repeatLines(creditedRepeatsOf(row))[0]).toMatchObject({
-      id: OTHER,
-      shop: "Basra Shoes",
-      shopNo: " #100012",
-      text: "Same transfer number and same file as a receipt already credited to Basra Shoes #100012 (this shop)",
-    });
+    expect(repeatLines(creditedRepeatsOf(row), NOW)[0].text).toBe("Same transfer number and file as another receipt from this shop, sent Fri 27 Nov.");
+    expect(notCredited(row.same_file)).toEqual([]);
   });
 
   it("says why each one counts, in the shop's own direction", () => {
     const lines = repeatLines([
       { id: OTHER, display_id: null, business_name: null, same_shop: null, same_transfer_no: false, same_file: true },
       { id: TENANT, display_id: 100012, business_name: "عطور الكوت", same_shop: false, same_transfer_no: true, same_file: false },
-    ]);
+    ], NOW);
     expect(lines.map((line) => line.text)).toEqual([
-      "Same file as a receipt already credited to a shop",
-      "Same transfer number as a receipt already credited to عطور الكوت #100012",
+      "Same file as the receipt from another shop.",
+      "Same transfer number as the receipt from عطور الكوت #100012.",
     ]);
+    expect(lines[1]).toMatchObject({ shop: "عطور الكوت", shopNo: " #100012" });
   });
 
   it("reads the console's 422 answer, and nothing else", () => {
@@ -409,6 +409,13 @@ describe("receiptWait", () => {
     expect(receiptWait("2026-11-29T07:00:00Z", at("2026-11-29T10:00:30"))).toEqual({ minutes: 0, label: "Just in" });
     expect(receiptWait("2026-11-29T07:00:00Z", at("2026-11-29T12:05:00"))).toEqual({ minutes: 125, label: "Waiting 2 h 5 min" });
     expect(receiptWait("2026-11-29T07:00:00Z", at("2026-11-29T12:00:00"))).toEqual({ minutes: 120, label: "Waiting 2 h" });
+  });
+
+  it("says it in whole Arabic words", () => {
+    const wait = (now: string) => receiptWait("2026-11-29T07:00:00Z", at(now), "ar").label;
+    expect(wait("2026-11-29T10:04:00")).toBe("ينتظر 4 دقايق");
+    expect(wait("2026-11-29T12:05:00")).toBe("ينتظر ساعتين و5 دقايق");
+    expect(wait("2026-11-30T21:00:00")).toBe("ينتظر يوم و11 ساعة");
   });
 
   it("starts a receipt sent at night at 9 AM", () => {

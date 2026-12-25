@@ -3,7 +3,9 @@
 -- beside what our receipts say and keeps who closed the day, when, and a note.
 --
 --   money_day_closes            one row per closed day; closing again corrects it.
---   admin_money_close(day)      ours for the day, the close, and the last days.
+--   admin_money_close(day)      ours for the day, the close, and the last days;
+--                               and that day's receipts one by one, to hold
+--                               against each app's own list.
 --   admin_money_close_save(...) writes it, one staff log row each time.
 --
 -- Ours is counted where staff will find it in the two apps: by the day and the
@@ -12,7 +14,8 @@
 -- never by the day staff approved it. A receipt paid at 23:50, sent at 00:10
 -- and approved next morning is in the first day's Qi app. What still waits,
 -- and what staff refused, are told apart for each app, as they explain a
--- difference. It reads live, so a receipt approved after the close counts.
+-- difference; so does money staff added by hand, which names no app. It reads
+-- live, so a receipt approved after the close counts.
 --
 -- Service role only. Rollback: drop the two functions and the table.
 
@@ -48,11 +51,15 @@ BEGIN
     END IF;
     v_first := least(v_day, v_today - 6);
 
-    WITH receipts AS (
-        SELECT CASE WHEN p.paid_on BETWEEN s.day - 3 AND s.day THEN p.paid_on ELSE s.day END AS day,
+    WITH lines AS (
+        SELECT r.id, r.tenant_id, t.business_name AS shop, r.created_at AS sent_at, false AS online,
+               CASE WHEN p.paid_on BETWEEN s.day - 3 AND s.day THEN p.paid_on ELSE s.day END AS day,
                CASE WHEN p.app IN ('qi_card', 'zain_cash') THEN p.app ELSE r.method END AS method,
-               r.outcome, r.amount_iqd AS asked,
-               CASE WHEN f.undone IS NULL THEN f.amount_iqd END AS came_in
+               CASE WHEN r.outcome IS NULL THEN 'waiting'
+                    WHEN r.outcome <> 'approved' THEN 'refused'
+                    WHEN f.id IS NOT NULL AND f.undone IS NULL THEN 'in'
+                    ELSE 'taken_back' END AS state,
+               CASE WHEN f.undone IS NULL THEN coalesce(f.amount_iqd, r.amount_iqd) ELSE r.amount_iqd END AS iqd
           FROM public.wallet_topup_requests r
           CROSS JOIN LATERAL (SELECT (r.created_at AT TIME ZONE 'Asia/Baghdad')::date AS day) s
           JOIN public.tenants t ON t.id = r.tenant_id
@@ -63,45 +70,56 @@ BEGIN
           LEFT JOIN public.admin_money_in_facts f ON f.id = w.id
          WHERE NOT t.is_demo AND NOT coalesce(t.is_prospect, false)
            AND r.created_at >= v_first::timestamp AT TIME ZONE 'Asia/Baghdad'
-    ),
-    rows AS (
-        SELECT day, method, 'in' AS kind, came_in AS iqd FROM receipts WHERE came_in IS NOT NULL
         UNION ALL
-        SELECT day, method, CASE WHEN outcome IS NULL THEN 'waiting' ELSE 'refused' END, asked
-          FROM receipts WHERE outcome IS DISTINCT FROM 'approved'
-        UNION ALL
-        SELECT (f.created_at AT TIME ZONE 'Asia/Baghdad')::date, 'qi_card', 'in', f.amount_iqd
+        SELECT f.id, f.tenant_id, t.business_name, f.created_at, true,
+               (f.created_at AT TIME ZONE 'Asia/Baghdad')::date, 'qi_card', 'in', f.amount_iqd
           FROM public.admin_money_in_facts f
+          JOIN public.tenants t ON t.id = f.tenant_id
          WHERE f.source = 'qi_online' AND f.undone IS NULL
            AND f.created_at >= v_first::timestamp AT TIME ZONE 'Asia/Baghdad'
     ),
-    apps AS (
+    by_hand AS (
+        SELECT (f.created_at AT TIME ZONE 'Asia/Baghdad')::date AS day, sum(f.amount_iqd) AS iqd
+          FROM public.admin_money_in_facts f
+         WHERE f.source = 'by_hand' AND f.undone IS NULL
+           AND f.created_at >= v_first::timestamp AT TIME ZONE 'Asia/Baghdad'
+         GROUP BY 1
+    ),
+    sums AS (
         SELECT d.day, a.app,
                jsonb_build_object(
-                   'in_iqd', coalesce(sum(r.iqd) FILTER (WHERE r.kind = 'in'), 0),
-                   'waiting_iqd', coalesce(sum(r.iqd) FILTER (WHERE r.kind = 'waiting'), 0),
-                   'refused_iqd', coalesce(sum(r.iqd) FILTER (WHERE r.kind = 'refused'), 0)) AS sums
+                   'in_iqd', coalesce(sum(l.iqd) FILTER (WHERE l.state = 'in'), 0),
+                   'waiting_iqd', coalesce(sum(l.iqd) FILTER (WHERE l.state = 'waiting'), 0),
+                   'refused_iqd', coalesce(sum(l.iqd) FILTER (WHERE l.state = 'refused'), 0)) AS ours
           FROM (SELECT v_day AS day UNION SELECT v_today - n FROM generate_series(0, 6) n) d
          CROSS JOIN (VALUES ('qi', 'qi_card'), ('zain', 'zain_cash')) a(app, method)
-          LEFT JOIN rows r ON r.day = d.day AND r.method = a.method
+          LEFT JOIN lines l ON l.day = d.day AND l.method = a.method
          GROUP BY d.day, a.app
     ),
     days AS (
-        SELECT p.day, jsonb_object_agg(p.app, p.sums) AS ours FROM apps p GROUP BY p.day
+        SELECT m.day, jsonb_object_agg(m.app, m.ours) AS ours FROM sums m GROUP BY m.day
     )
     SELECT jsonb_build_object(
         'today', v_today,
         'days', jsonb_agg(jsonb_build_object(
             'day', d.day,
             'ours', d.ours,
+            'by_hand_iqd', coalesce(h.iqd, 0),
             'close', CASE WHEN c.day IS NOT NULL THEN jsonb_build_object(
                 'qi_iqd', c.qi_iqd, 'zain_iqd', c.zain_iqd, 'note', c.note, 'closed_at', c.closed_at,
                 'closed_by', coalesce((SELECT coalesce(nullif(btrim(a.display_name), ''), nullif(split_part(a.email, '@', 1), ''))
                                          FROM public.admin_users a WHERE a.user_id = c.closed_by), 'Staff')) END)
-            ORDER BY d.day))
+            ORDER BY d.day),
+        'receipts', (SELECT coalesce(jsonb_agg(jsonb_build_object(
+                            'id', l.id, 'tenant_id', l.tenant_id, 'shop', l.shop,
+                            'app', CASE l.method WHEN 'qi_card' THEN 'qi' ELSE 'zain' END,
+                            'state', l.state, 'iqd', l.iqd, 'sent_at', l.sent_at, 'online', l.online)
+                            ORDER BY l.sent_at, l.id), '[]'::jsonb)
+                       FROM lines l WHERE l.day = v_day))
       INTO v_result
       FROM days d
-      LEFT JOIN public.money_day_closes c ON c.day = d.day;
+      LEFT JOIN public.money_day_closes c ON c.day = d.day
+      LEFT JOIN by_hand h ON h.day = d.day;
 
     RETURN v_result || jsonb_build_object('day', v_day);
 END;

@@ -1,13 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { Loader2 } from "lucide-react";
+import { MAIN_BUTTON } from "@/components/shared/kit";
+import { MoneyBox } from "@/components/shared/money-box";
 import { useT } from "@/lib/console-lang";
 import { formatCount, formatIQD } from "@/lib/format";
 import { typedAmount } from "@/lib/read-amount";
 import { isSetupPrice, SETUP_PRICE_MAX, SETUP_PRICE_START } from "@/lib/shop-setup";
-import { cn } from "@/lib/utils";
-import { DARK } from "./setup-buttons";
 
 /** A delivery price as staff type it ("5,000", "٥٠٠٠"); null while it is not one. */
 function typedPrice(typed: string): number | null {
@@ -33,7 +33,7 @@ export function PriceForm({ onSave, saving, busy }: { onSave: (prices: { baghdad
       <div className="flex flex-wrap items-end gap-3">
         <PriceBox label={t("Baghdad", "بغداد")} value={typed.baghdad} wrong={baghdad === null} onChange={(text) => setTyped({ ...typed, baghdad: text })} />
         <PriceBox label={t("Everywhere else", "باقي المحافظات")} value={typed.others} wrong={others === null} onChange={(text) => setTyped({ ...typed, others: text })} />
-        <button type="submit" className={DARK} disabled={!ready || busy}>
+        <button type="submit" className={MAIN_BUTTON} disabled={!ready || busy} aria-busy={saving}>
           {saving && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
           {t("Save prices", "احفظ الأسعار")}
         </button>
@@ -51,22 +51,13 @@ export function PriceForm({ onSave, saving, busy }: { onSave: (prices: { baghdad
 }
 
 function PriceBox({ label, value, wrong, onChange }: { label: string; value: string; wrong: boolean; onChange: (value: string) => void }) {
+  const id = useId();
   return (
-    <label className="grid gap-1.5 text-[13px] font-semibold text-foreground/80">
-      {label}
-      <span className={cn("flex h-10 w-[150px] items-center gap-2 rounded-xl border bg-[var(--card-bg)] px-3", wrong ? "border-[var(--ink-red)]" : "border-[var(--card-border)] focus-within:border-foreground/40")}>
-        <input
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          onFocus={(e) => e.target.select()}
-          inputMode="numeric"
-          autoComplete="off"
-          aria-invalid={wrong || undefined}
-          maxLength={12}
-          className="w-full min-w-0 bg-transparent text-[15px] font-semibold tabular-nums text-foreground outline-none"
-        />
-        <span className="shrink-0 text-[13px] font-normal text-foreground/65">IQD</span>
-      </span>
-    </label>
+    <div className="grid gap-1.5">
+      <label htmlFor={id} className="text-[13px] font-semibold text-foreground/80">
+        {label}
+      </label>
+      <MoneyBox id={id} value={value} onChange={onChange} wrong={wrong} onFocus={(e) => e.target.select()} maxLength={12} className="w-[150px]" />
+    </div>
   );
 }

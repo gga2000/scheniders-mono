@@ -1278,6 +1278,17 @@ CREATE FUNCTION pg_temp.close_day(_day text) RETURNS jsonb LANGUAGE sql AS $$
   SELECT d FROM jsonb_array_elements(public.admin_money_close(_day::date)->'days') d WHERE d->>'day' = _day $$;
 SELECT pg_temp.check(pg_temp.close_day('2025-12-05')->'ours' = '{"qi": {"in_iqd": 25000, "waiting_iqd": 0, "refused_iqd": 7000}, "zain": {"in_iqd": 0, "waiting_iqd": 9000, "refused_iqd": 0}}'
     AND pg_temp.close_day('2025-12-05')->'close' = 'null', 'the day the shop sent it: ' || pg_temp.close_day('2025-12-05')::text);
+-- The day's receipts one by one, in the order the shops sent them, each as its sum counts it.
+SELECT pg_temp.check((SELECT array_agg(concat_ws(' ', r->>'shop', r->>'app', r->>'state', r->>'iqd') ORDER BY n)
+                        FROM jsonb_array_elements(public.admin_money_close('2025-12-05')->'receipts') WITH ORDINALITY a(r, n))
+    = ARRAY['Shop B zain waiting 9000', 'Shop B qi refused 7000', 'Shop B qi in 25000'],
+  'the receipts behind the day: ' || (public.admin_money_close('2025-12-05')->'receipts')::text);
+-- Money added by hand names no app: told beside them, as the day's own page counts it. A card payment is a line of the Qi app.
+SELECT pg_temp.check(pg_temp.close_day('2025-11-20')->'by_hand_iqd' =
+      (SELECT s->'iqd' FROM jsonb_array_elements(public.admin_money_in_day('2025-11-20')->'by_source') s WHERE s->>'source' = 'by_hand')
+    AND pg_temp.close_day('2025-12-05')->>'by_hand_iqd' = '0', 'added by hand: ' || pg_temp.close_day('2025-11-20')::text);
+SELECT pg_temp.check(EXISTS (SELECT 1 FROM jsonb_array_elements(public.admin_money_close('2025-11-20')->'receipts') r
+                              WHERE r @> '{"online": true, "app": "qi", "state": "in", "iqd": 15000, "shop": "Shop A"}'), 'a card payment is in the list');
 SELECT pg_temp.check(jsonb_array_length(public.admin_money_close('2025-12-05')->'days') = 8
     AND jsonb_array_length(public.admin_money_close()->'days') = 7, 'the last seven days, and the day asked');
 

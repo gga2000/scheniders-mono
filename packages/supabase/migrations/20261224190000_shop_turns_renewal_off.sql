@@ -1,6 +1,6 @@
 -- Admin app round 2, idea 8 (Ali's yes 24 Dec 2026): a shop's admin turns its
--- own monthly renewal off and on, and says why it stops. Staff get a call to
--- make the same day (9 AM for one turned off at night).
+-- own monthly renewal off and on, and says why it stops if it wants to. Staff
+-- get a call to make the same day (9 AM for one turned off at night).
 --
 --   set_shop_renewal(shop, on, reason)   for the shop's admins, in a paid month
 --       only: a trial or a locked month has nothing to renew, and paying the
@@ -25,7 +25,7 @@
 
 ALTER TABLE public.support_tasks DROP CONSTRAINT support_tasks_topic_check;
 ALTER TABLE public.support_tasks ADD CONSTRAINT support_tasks_topic_check
-    CHECK (topic IN ('setup', 'renewal_no_orders', 'renewal_price', 'renewal_too_hard', 'renewal_closing', 'renewal_other'));
+    CHECK (topic IN ('setup', 'renewal_no_orders', 'renewal_price', 'renewal_too_hard', 'renewal_closing', 'renewal_other', 'renewal_unsaid'));
 ALTER TABLE public.support_tasks DROP CONSTRAINT support_tasks_topic_on_call_back;
 ALTER TABLE public.support_tasks ADD CONSTRAINT support_tasks_topic_on_call_back
     CHECK (topic IS NULL
@@ -85,8 +85,8 @@ BEGIN
     IF p_on IS NULL THEN
         RAISE EXCEPTION 'on or off required' USING ERRCODE = '22023';
     END IF;
-    IF NOT p_on AND (p_reason IS NULL OR p_reason NOT IN ('no_orders', 'price', 'too_hard', 'closing', 'other')) THEN
-        RAISE EXCEPTION 'reason required' USING ERRCODE = '22023';
+    IF NOT p_on AND p_reason NOT IN ('no_orders', 'price', 'too_hard', 'closing', 'other') THEN
+        RAISE EXCEPTION 'unknown reason' USING ERRCODE = '22023';
     END IF;
 
     -- Lock order as change_plan, renewal and the billing lock.
@@ -113,6 +113,7 @@ BEGIN
         VALUES (NULL, NULL, 'The shop', p_tenant_id, 'auto_renew_toggle',
                 jsonb_build_object('auto_renew', p_on, 'source', 'shop_settings',
                     'reason', CASE WHEN p_on THEN 'The shop turned it back on itself'
+                                   WHEN p_reason IS NULL THEN 'The shop turned it off itself and did not say why'
                                    ELSE 'The shop turned it off itself: '
                                         || CASE p_reason
                                                WHEN 'no_orders' THEN 'no orders came'
@@ -124,9 +125,10 @@ BEGIN
                               END));
 
         IF NOT p_on AND NOT coalesce(public.tenant_is_demo(p_tenant_id), false) THEN
-            v_topic := 'renewal_' || p_reason;
-            -- Closed by the switch, not by a call, within the last day: the same call again.
-            UPDATE public.support_tasks s SET done_at = NULL, topic = v_topic
+            v_topic := 'renewal_' || coalesce(p_reason, 'unsaid');
+            -- Closed by the switch, not by a call, within the last day: the same call
+            -- again, with the reason it gave before when it gives none now.
+            UPDATE public.support_tasks s SET done_at = NULL, topic = CASE WHEN p_reason IS NULL THEN s.topic ELSE v_topic END
              WHERE s.id = (SELECT x.id FROM public.support_tasks x
                             WHERE x.tenant_id = p_tenant_id AND x.kind = 'staff_call_back'
                               AND x.topic LIKE 'renewal\_%' AND x.done_by IS NULL
@@ -146,7 +148,7 @@ REVOKE ALL ON FUNCTION public.set_shop_renewal(uuid, boolean, text) FROM PUBLIC,
 GRANT EXECUTE ON FUNCTION public.set_shop_renewal(uuid, boolean, text) TO authenticated;
 
 COMMENT ON FUNCTION public.set_shop_renewal(uuid, boolean, text) IS
-    'The shop''s admin turns its monthly renewal on or off in a paid month. Off needs a reason and gives staff a call to make; on closes that call.';
+    'The shop''s admin turns its monthly renewal on or off in a paid month. Off may say why and gives staff a call to make; on closes that call.';
 
 CREATE OR REPLACE FUNCTION public.qi_auto_refill_due()
 RETURNS TABLE (tenant_id uuid, token text, amount_iqd integer, requested_by uuid)

@@ -2,21 +2,16 @@
 
 import { useState } from "react";
 import { toast } from "sonner";
-import { BellRing, CheckCircle2, Loader2, Smartphone, Sunrise, Power } from "lucide-react";
-import { EmptyState, IconTile, MeterRow, Panel, ToneChip } from "@/components/shared/kit";
+import { BellRing, CheckCircle2, Loader2, Smartphone, Sunrise } from "lucide-react";
+import { EmptyState, IconTile, MAIN_BUTTON, MeterRow, Panel, QUIET_BUTTON, ToneChip } from "@/components/shared/kit";
 import { useSupportPush } from "@/hooks/use-support-push";
 import { useConsoleLang, useT } from "@/lib/console-lang";
 import { formatDayTime } from "@/lib/format";
 import { pageNameAr } from "@/lib/admin-menu";
 import { FEW_OPENS, RULE_DAYS, type PageOpenLine, type PageOpenSummary } from "@/lib/page-open-summary";
-import { PARTS, partName, type Part } from "@/lib/system-status";
-import { lastedWords, type Incident } from "@/lib/system-status-board";
+import { factLine, partName } from "@/lib/system-status";
+import { lastedWords, readDetail, type Incident } from "@/lib/system-status-board";
 import { cn } from "@/lib/utils";
-
-const BUTTON =
-  "inline-flex items-center justify-center gap-2 rounded-full border border-[var(--card-border)] bg-[var(--card-bg)] px-3.5 py-1.5 text-sm font-semibold text-foreground transition-colors hover:bg-foreground/5 disabled:opacity-60";
-const DARK_BUTTON =
-  "inline-flex items-center justify-center gap-2 rounded-full bg-[#1E1E1E] px-3.5 py-1.5 text-sm font-semibold text-white transition-colors hover:bg-[#2D2D2D] disabled:bg-foreground/10 disabled:text-foreground/60 dark:bg-white dark:text-[#1E1E1E] dark:disabled:bg-foreground/10 dark:disabled:text-foreground/60";
 
 /** The red stretches of the last 35 days, newest first: open ones on top in red, fixed ones grey. */
 export function IncidentsPanel({ incidents, nowMs }: { incidents: Incident[]; nowMs: number }) {
@@ -34,6 +29,9 @@ export function IncidentsPanel({ incidents, nowMs }: { incidents: Incident[]; no
           {incidents.map((incident) => {
             const open = incident.ended_at === null;
             const started = Date.parse(incident.started_at);
+            const detail = readDetail(incident.detail);
+            // A stop still open has its reason, and what to do, on its own row.
+            const reason = open ? null : detail ? factLine(detail, lang, started) : incident.fact;
             // A red stretch of orders ends with an order or with its busy hour, so it is never called fixed.
             const meta = open
               ? `${formatDayTime(incident.started_at, now, lang)} · ${t("still open", "بعده واكف")}`
@@ -47,12 +45,12 @@ export function IncidentsPanel({ incidents, nowMs }: { incidents: Incident[]; no
                 <div className="min-w-0">
                   <p className="text-sm font-semibold text-foreground">
                     {partName(incident.part, lang)}
-                    {lang === "en" && <span className="font-normal text-foreground/80">, {incident.fact}</span>}
+                    {lang === "en" && reason && <span className="font-normal text-foreground/80">, {reason}</span>}
                   </p>
-                  {/* The reason is stored in English only. */}
-                  {lang === "ar" && incident.fact && (
-                    <p lang="en" className="text-xs text-foreground/80">
-                      {incident.fact}
+                  {/* An old row has its reason in English only. */}
+                  {lang === "ar" && reason && (
+                    <p lang={detail ? "ar" : "en"} className="text-xs text-foreground/80">
+                      {reason}
                     </p>
                   )}
                   <p className="text-xs text-foreground/70">{meta}</p>
@@ -113,8 +111,9 @@ export function AlertsPanel({ test }: { test?: TestAlertTools }) {
         {device.state === "on" || device.state === "off" ? (
           <button
             type="button"
-            className={deviceOn ? BUTTON : DARK_BUTTON}
+            className={deviceOn ? QUIET_BUTTON : MAIN_BUTTON}
             disabled={device.busy}
+            aria-busy={device.busy}
             onClick={() =>
               void (deviceOn ? device.turnOff() : device.turnOn()).then(
                 () => toast.success(deviceOn ? t("Alerts off on this device.", "التنبيهات انطفت بهالجهاز.") : t("Alerts on for this device.", "التنبيهات اشتغلت بهالجهاز.")),
@@ -135,7 +134,7 @@ export function AlertsPanel({ test }: { test?: TestAlertTools }) {
           )
         )}
         {test && (
-          <button type="button" className={BUTTON} disabled={test.sending} onClick={test.onSend}>
+          <button type="button" className={QUIET_BUTTON} disabled={test.sending} onClick={test.onSend}>
             {test.sending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
             {t("Send a test alert", "دز تنبيه تجربة")}
           </button>
@@ -147,106 +146,6 @@ export function AlertsPanel({ test }: { test?: TestAlertTools }) {
             ? t("Sent. It should ring on every super admin's phone within a minute.", "انرسل. لازم يرن على موبايل كل سوبر أدمن خلال دقيقة.")
             : t("Not sent: no super admin has alerts on a device yet.", "ما انرسل: ولا سوبر أدمن مشغل التنبيهات على جهاز.")}
         </p>
-      )}
-    </Panel>
-  );
-}
-
-/** Super admins' switch for a part that is off on purpose. */
-export interface SwitchTools {
-  onSwitch: (part: Part, off: boolean, note: string) => void;
-  switching: boolean;
-}
-
-/**
- * Parts switched off on purpose (grey, never an alert), and the way to switch
- * one off or back on. WhatsApp is off since 14 Dec, on purpose.
- */
-export function OffPanel({
-  off,
-  nowMs,
-  tools,
-}: {
-  off: Array<{ part: Part; off_since: string; note: string }>;
-  nowMs: number;
-  tools?: SwitchTools;
-}) {
-  const lang = useConsoleLang();
-  const t = useT();
-  const offParts = new Set(off.map((o) => o.part));
-  const canTurnOff = PARTS.filter((p) => !offParts.has(p));
-  const [picked, setPicked] = useState<Part | "">("");
-  const [note, setNote] = useState("");
-
-  return (
-    <Panel title={t("Off on purpose", "مطفي عن قصد")} aside={<ToneChip tone="grey">{t("No alerts", "بلا تنبيهات")}</ToneChip>}>
-      {off.length === 0 ? (
-        <p className="text-sm text-foreground/70">{t("Every part is watched.", "كل الأجزاء تحت المراقبة.")}</p>
-      ) : (
-        <ul className="space-y-3">
-          {off.map((o) => (
-            <li key={o.part} className="flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <p className="text-sm font-semibold text-foreground">{partName(o.part, lang)}</p>
-                <p className="text-xs text-foreground/70">
-                  {t("Since", "من")} {formatDayTime(o.off_since, new Date(nowMs), lang)}
-                </p>
-                {o.note && <p className="text-xs text-foreground/70">{o.note}</p>}
-              </div>
-              {tools && (
-                <button
-                  type="button"
-                  className={cn(BUTTON, "shrink-0 whitespace-nowrap")}
-                  disabled={tools.switching}
-                  onClick={() => tools.onSwitch(o.part, false, "")}
-                >
-                  <Power className="h-4 w-4" aria-hidden="true" />
-                  {t("Watch again", "رجّع راقبه")}
-                </button>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
-      {tools && canTurnOff.length > 0 && (
-        <form
-          className="mt-4 grid gap-2 border-t border-[var(--card-border)] pt-4"
-          onSubmit={(event) => {
-            event.preventDefault();
-            if (picked === "") return;
-            tools.onSwitch(picked, true, note.trim());
-            setPicked("");
-            setNote("");
-          }}
-        >
-          <label className="text-xs text-foreground/70" htmlFor="status-off-part">
-            {t("Switch a part off on purpose", "اطفي جزء عن قصد")}
-          </label>
-          <select
-            id="status-off-part"
-            value={picked}
-            onChange={(event) => setPicked(event.target.value as Part | "")}
-            className="rounded-xl border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2 text-sm text-foreground"
-          >
-            <option value="">{t("Pick a part", "اختار جزء")}</option>
-            {canTurnOff.map((part) => (
-              <option key={part} value={part}>
-                {partName(part, lang)}
-              </option>
-            ))}
-          </select>
-          <input
-            value={note}
-            maxLength={200}
-            onChange={(event) => setNote(event.target.value)}
-            placeholder={t("Why, in a few words", "ليش، بكم كلمة")}
-            className="rounded-xl border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2 text-sm text-foreground placeholder:text-foreground/60"
-          />
-          <button type="submit" className={DARK_BUTTON} disabled={picked === "" || tools.switching}>
-            {tools.switching && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-            {t("Switch off", "اطفيه")}
-          </button>
-        </form>
       )}
     </Panel>
   );

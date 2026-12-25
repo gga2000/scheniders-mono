@@ -40,7 +40,7 @@ export const PREVIEW_SCREENS: readonly PreviewScreen[] = [
     key: "status",
     title: "System status",
     page: "/status",
-    note: "Prime refusing our login for 90 minutes, WhatsApp off on purpose, everything else running. The buttons change nothing here.",
+    note: "Prime refusing our login for 90 minutes, two receipts waiting too long, WhatsApp not watched. The buttons change nothing here.",
     render: () => <StatusSample />,
   },
   {
@@ -66,9 +66,9 @@ export const PREVIEW_SCREENS: readonly PreviewScreen[] = [
   },
   {
     key: "receipt-reads",
-    title: "Receipts read themselves",
+    title: "Receipts are read automatically",
     page: "/payments",
-    note: "Payments, Receipts tab: one receipt was added by itself and waits for a second look; the other has two red checks, so a person decides. The buttons save nothing here.",
+    note: "Payments, Receipts tab: one receipt was added automatically and waits for a second look; the other has two red checks, so a person decides. The buttons save nothing here.",
     render: () => <ReceiptReadsSample />,
   },
   {

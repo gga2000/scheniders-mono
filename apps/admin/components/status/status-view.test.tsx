@@ -1,0 +1,101 @@
+// @vitest-environment jsdom
+import { createElement, type ComponentProps } from "react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { sampleStatus } from "@/components/preview/status-sample";
+import { ConsoleLangProvider, type ConsoleLang } from "@/lib/console-lang";
+import type { CheckDetail, Part, PartState } from "@/lib/system-status";
+import type { StatusAnswer } from "@/lib/system-status-board";
+import { StatusView } from "./status-view";
+
+vi.mock("@/hooks/use-support-push", () => ({ useSupportPush: () => ({ state: "on", busy: false }) }));
+
+const NOW = Date.parse("2026-12-25T10:00:00Z");
+const onSwitch = vi.fn();
+const ADMIN: NonNullable<ComponentProps<typeof StatusView>["admin"]> = {
+  switchPart: { onSwitch, switching: false },
+  testAlert: { onSend: () => undefined, sending: false, result: null },
+  pageOpens: { summary: null, failed: false },
+};
+
+/** The sample board with one part as the check found it. */
+function withPart(part: Part, state: PartState, detail: CheckDetail): StatusAnswer {
+  const answer = sampleStatus(NOW, "en");
+  return { ...answer, board: { ...answer.board, parts: answer.board.parts.map((row) => (row.part === part ? { ...row, state, detail } : row)) } };
+}
+
+const draw = (props: Partial<ComponentProps<typeof StatusView>> = {}, lang: ConsoleLang = "en") =>
+  render(createElement(ConsoleLangProvider, { lang, children: createElement(StatusView, { answer: sampleStatus(NOW, lang), nowMs: NOW, admin: ADMIN, ...props }) }));
+
+const row = (name: string) => {
+  const found = screen.getAllByText(name).map((el) => el.closest("li")).find((li) => li?.querySelector("[role=img]"));
+  if (!found) throw new Error(`no row for ${name}`);
+  return within(found);
+};
+
+beforeEach(() => {
+  onSwitch.mockReset();
+  vi.stubGlobal("matchMedia", () => ({ matches: true, addEventListener: () => undefined, removeEventListener: () => undefined }));
+});
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+describe("a part that stopped", () => {
+  it("says what it means and what to do on its own row, and nothing under a running part", () => {
+    draw();
+    const prime = row("Prime courier link");
+    expect(prime.getByText("Not working")).toBeTruthy();
+    expect(prime.getByText("Prime refuses our login")).toBeTruthy();
+    expect(prime.getByText(/New parcels do not reach Prime/)).toBeTruthy();
+    expect(prime.getByText(/Ask Prime for new login keys/)).toBeTruthy();
+    expect(row("Orders coming in").queryByText("What to do")).toBeNull();
+  });
+
+  it("opens the receipts from the receipts row", () => {
+    draw();
+    expect(row("Receipts queue").getByRole("link", { name: "Open the receipts" }).getAttribute("href")).toBe("/payments");
+  });
+
+  it("gives staff the words for a merchant, never a super admin's step", () => {
+    draw({ admin: undefined });
+    expect(row("Prime courier link").getByText(/say we are working on it/)).toBeTruthy();
+    expect(screen.queryByText(/Vercel/)).toBeNull();
+    expect(screen.queryByText("Stop watching a part")).toBeNull();
+  });
+
+  it("names each stopped job on the hourly jobs row, with what it said", () => {
+    draw({
+      answer: withPart("hourly_jobs", "down", { code: "jobs_failed", problems: 1, first: "The pause lift", job: "lift-ended-pauses" }),
+      jobs: [{ job: "lift-ended-pauses", problem: "failed", last_run: "2026-12-25T09:00:00Z", message: "deadlock detected" }],
+    });
+    const jobs = row("Hourly jobs");
+    expect(jobs.getByText("The pause lift did not run")).toBeTruthy();
+    expect(jobs.getByText(/failed at .*It said: deadlock detected/)).toBeTruthy();
+  });
+
+  it("counts an amber part beside the red one in the band", () => {
+    draw();
+    expect(screen.getByText("1 part needs you")).toBeTruthy();
+    expect(screen.getByText("1 more needs a look")).toBeTruthy();
+  });
+});
+
+describe("parts we do not watch", () => {
+  it("says the part itself keeps working, and asks for the part first", () => {
+    draw();
+    expect(screen.getByText(/The part itself keeps working/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Pick a part first" })).toHaveProperty("disabled", true);
+    fireEvent.change(screen.getByRole("combobox", { name: "Pick a part" }), { target: { value: "store" } });
+    fireEvent.change(screen.getByRole("textbox", { name: "Why, in a few words" }), { target: { value: " moving servers " } });
+    fireEvent.click(screen.getByRole("button", { name: "Stop watching it" }));
+    expect(onSwitch).toHaveBeenCalledWith("store", true, "moving servers");
+  });
+
+  it("watches a part again with one press", () => {
+    draw({}, "ar");
+    fireEvent.click(screen.getByRole("button", { name: "رجّع راقبه" }));
+    expect(onSwitch).toHaveBeenCalledWith("whatsapp", false, "");
+  });
+});

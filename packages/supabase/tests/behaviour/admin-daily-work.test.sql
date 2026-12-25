@@ -236,7 +236,7 @@ BEGIN
     INSERT INTO public.support_tasks (tenant_id, kind, topic, phone, due_at) VALUES (shop, 'call_back', 'setup', '07701234567', noon);
     INSERT INTO public.products (tenant_id, is_archived) VALUES (shop, false), (shop, true);
     j := public.admin_setup_facts(shop);
-    IF (j->>'products')::integer <> 1 OR (j->>'delivery_prices')::boolean OR (j->>'delivery_in_draft')::boolean OR (j->>'logo')::boolean OR j->>'store_order_at' IS NOT NULL OR j->>'call' IS NOT NULL THEN
+    IF (j->>'products')::integer <> 1 OR (j->>'delivery_prices')::boolean OR (j->>'delivery_in_draft')::boolean OR j->>'delivery_from_iqd' IS NOT NULL OR (j->>'logo')::boolean OR j->>'store_order_at' IS NOT NULL OR j->>'call' IS NOT NULL THEN
         RAISE EXCEPTION 'fresh shop facts wrong: %', j;
     END IF;
     -- A logo set in the store editor counts: the store shows that one.
@@ -279,7 +279,8 @@ BEGIN
     IF public.admin_setup_facts(shop)->>'store_order_at' IS NOT NULL THEN RAISE EXCEPTION 'a practice order ticked the step'; END IF;
     INSERT INTO public.orders (tenant_id, order_id, source, is_test) VALUES (shop, 'T1', 'storefront', true);
     j := public.admin_setup_facts(shop);
-    IF j->>'store_order_at' IS NULL OR NOT (j->>'delivery_prices')::boolean OR (j->>'delivery_in_draft')::boolean OR j->'call'->>'link_sent_at' IS NULL THEN RAISE EXCEPTION 'facts after the steps wrong: %', j; END IF;
+    IF j->>'store_order_at' IS NULL OR NOT (j->>'delivery_prices')::boolean OR (j->>'delivery_in_draft')::boolean
+       OR (j->>'delivery_from_iqd')::integer IS DISTINCT FROM 4000 OR (j->>'delivery_to_iqd')::integer IS DISTINCT FROM 6000 OR j->'call'->>'link_sent_at' IS NULL THEN RAISE EXCEPTION 'facts after the steps wrong: %', j; END IF;
 
     PERFORM public.admin_setup_call_step(noor, shop, 'finish');
     IF (SELECT count(*) FROM public.support_tasks WHERE tenant_id = shop AND done_by = noor AND done_at IS NOT NULL AND kind IN ('welcome_call', 'call_back')) <> 2 THEN RAISE EXCEPTION 'the welcome call and the help the shop asked for were not both ticked off'; END IF;

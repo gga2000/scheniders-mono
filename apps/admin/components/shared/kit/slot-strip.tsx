@@ -1,6 +1,7 @@
+import type { ConsoleLang } from "@/lib/console-lang";
 import { cn } from "@/lib/utils";
 
-/** What one slot of a strip was: fine, needed a look, broken, switched off on purpose, or not checked. */
+/** What one slot of a strip was: fine, needed a look, broken, not watched (a super admin's choice), or not checked. */
 export type SlotState = "ok" | "warn" | "down" | "off" | "none";
 
 const SLOT: Record<SlotState, string> = {
@@ -11,12 +12,9 @@ const SLOT: Record<SlotState, string> = {
   none: "bg-foreground/[0.07]",
 };
 
-const WORD: Record<SlotState, string> = {
-  ok: "running",
-  warn: "needed a look",
-  down: "not working",
-  off: "off on purpose",
-  none: "not checked",
+const WORD: Record<ConsoleLang, Record<SlotState, string>> = {
+  en: { ok: "running", warn: "needed a look", down: "not working", off: "not watched", none: "not checked" },
+  ar: { ok: "شغال", warn: "احتاج نظرة", down: "واكف", off: "ما نراقبه", none: "ما انفحص" },
 };
 
 export interface Slot {
@@ -30,12 +28,28 @@ export interface Slot {
  * 7 for a week. A red run reads at a glance; each bar names its time on
  * hover. Screen readers get one sentence instead of 96 bars.
  */
-export function SlotStrip({ slots, summary, className }: { slots: Slot[]; summary: string; className?: string }) {
+export function SlotStrip({ slots, summary, lang = "en", className }: { slots: Slot[]; summary: string; lang?: ConsoleLang; className?: string }) {
   return (
     <div role="img" aria-label={summary} className={cn("flex h-7 min-w-0 items-stretch", slots.length > 48 ? "gap-px" : "gap-[2px]", className)}>
       {slots.map((slot, i) => (
-        <span key={i} title={`${slot.label}: ${WORD[slot.state]}`} className={cn("min-w-px flex-1 rounded-[2px]", SLOT[slot.state])} />
+        <span key={i} title={`${slot.label}: ${WORD[lang][slot.state]}`} className={cn("min-w-px flex-1 rounded-[2px]", SLOT[slot.state])} />
       ))}
     </div>
+  );
+}
+
+const LEGEND: readonly SlotState[] = ["ok", "warn", "down", "off", "none"];
+
+/** What each colour of a strip says, beside a small bar of it: true in light and dark. */
+export function SlotLegend({ lang = "en" }: { lang?: ConsoleLang }) {
+  return (
+    <ul className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-foreground/70">
+      {LEGEND.map((state) => (
+        <li key={state} className="inline-flex items-center gap-1.5">
+          <span className={cn("h-3.5 w-1.5 shrink-0 rounded-[2px]", SLOT[state])} aria-hidden="true" />
+          <span className="first-letter:uppercase">{WORD[lang][state]}</span>
+        </li>
+      ))}
+    </ul>
   );
 }

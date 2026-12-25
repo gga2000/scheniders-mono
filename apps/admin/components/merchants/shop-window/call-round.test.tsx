@@ -160,10 +160,20 @@ describe("the call form in a round", () => {
     expect(round.onSkip).toHaveBeenCalledTimes(1);
   });
 
+  it("says on the save button what is still to pick", () => {
+    show(null);
+    expect(screen.getByRole("button", { name: "Pick what happened first" })).toHaveProperty("disabled", true);
+    fireEvent.click(screen.getByRole("radio", { name: "Call later" }));
+    expect(screen.getByRole("button", { name: "Pick when to call back" })).toHaveProperty("disabled", true);
+    fireEvent.click(screen.getByRole("button", { name: "Tomorrow 10:00" }));
+    expect(screen.getByRole("button", { name: "Save the call" })).toHaveProperty("disabled", false);
+  });
+
   it("looks as before without a round", () => {
     show(null);
-    expect(screen.getByRole("button", { name: "Save the call" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: /next shop|Skip/ })).toBeNull();
+    fireEvent.click(screen.getByRole("radio", { name: "No answer" }));
+    expect(screen.getByRole("button", { name: "Save the call" })).toHaveProperty("disabled", false);
   });
 });
 

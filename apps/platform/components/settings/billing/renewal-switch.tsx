@@ -1,49 +1,62 @@
 "use client";
 
 import { useState } from "react";
-import { Loader2 } from "lucide-react";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@scheniders/ui/dialog";
+import { CalendarClock, CalendarX2 } from "lucide-react";
 import { Switch } from "@scheniders/ui/switch";
 import { cn, formatIQD } from "@/lib/utils";
 import { useLanguage } from "@/hooks/use-language";
 import { toast } from "@/hooks/use-toast";
-import { RENEWAL_STOP_REASONS, useSetRenewal, type RenewalStopReason } from "@/hooks/use-shop-renewal";
+import { useSetRenewal, type RenewalStopReason } from "@/hooks/use-shop-renewal";
 import { formatBillingDate } from "./billing-format";
+import { RenewalStopDialog } from "./renewal-stop-dialog";
 
 /**
  * The shop's own monthly renewal, on or off (set_shop_renewal). Turning it off
- * says what happens on the last day and asks what was missing, because our
- * team calls about it; turning it on needs only the switch.
+ * asks in a window first (RenewalStopDialog); turning it on needs only the switch.
  */
-export function RenewalSwitch({ on, amount, periodEnd }: { on: boolean; amount: number; periodEnd: string }) {
+export function RenewalSwitch({
+    on,
+    amount,
+    periodEnd,
+    ordersAfter,
+}: {
+    on: boolean;
+    amount: number;
+    periodEnd: string;
+    /** Orders the store still takes once a month ends unpaid (billing_lock_status.allowance). */
+    ordersAfter: number;
+}) {
     const { t, language } = useLanguage();
     const [asking, setAsking] = useState(false);
-    const [reason, setReason] = useState<RenewalStopReason | null>(null);
     const save = useSetRenewal();
     const date = formatBillingDate(periodEnd, language);
+    const Icon = on ? CalendarClock : CalendarX2;
 
-    const close = () => {
-        setAsking(false);
-        setReason(null);
-    };
-    const send = (next: { on: true } | { on: false; reason: RenewalStopReason }) =>
+    const send = (next: { on: true } | { on: false; reason: RenewalStopReason | null }) =>
         save.mutate(next, {
             onSuccess: (result) => {
                 if (!result.success) {
                     toast({ title: t("billing.renewal.error"), variant: "error" });
                     return;
                 }
-                toast({ title: next.on ? t("billing.renewal.doneOn", { date }) : t("billing.renewal.doneOff", { date }), variant: "success" });
-                close();
+                toast({ title: t(next.on ? "billing.renewal.doneOn" : "billing.renewal.doneOff", { date }), variant: "success" });
+                setAsking(false);
             },
             onError: () => toast({ title: t("billing.renewal.error"), variant: "error" }),
         });
 
     return (
-        <div className="flex items-center justify-between gap-4 rounded-xl border border-(--card-border) bg-muted/20 p-4" data-testid="renewal-switch">
-            <div className="min-w-0">
-                <p className="text-sm font-medium text-foreground">{t("billing.renewal.title")}</p>
-                <p className="text-xs text-muted-foreground">
+        <div
+            className={cn(
+                "flex items-center gap-3 rounded-xl border p-4 transition-colors",
+                on ? "border-(--card-border) bg-muted/20" : "border-amber-200 bg-amber-50 dark:border-amber-900 dark:bg-amber-950/30",
+            )}
+            data-testid="renewal-switch"
+        >
+            <Icon className={cn("h-4 w-4 shrink-0", on ? "text-muted-foreground" : "text-amber-700 dark:text-amber-300")} aria-hidden="true" />
+            <div className="min-w-0 flex-1">
+                <p className="text-sm font-semibold text-foreground">{t("billing.renewal.title")}</p>
+                <p className={cn("mt-0.5 text-[13px] leading-relaxed text-pretty", on ? "text-muted-foreground" : "text-amber-900 dark:text-amber-200")}>
                     <bdi>{on ? t("billing.renewal.on", { amount: formatIQD(amount), date }) : t("billing.renewal.off", { date })}</bdi>
                 </p>
             </div>
@@ -51,62 +64,18 @@ export function RenewalSwitch({ on, amount, periodEnd }: { on: boolean; amount: 
                 checked={on}
                 disabled={save.isPending}
                 aria-label={t("billing.renewal.title")}
+                // Off, on the amber row, the shared pale track could not be seen.
+                className="data-[state=unchecked]:bg-foreground/50"
                 onCheckedChange={(next) => (next ? send({ on: true }) : setAsking(true))}
             />
-
-            <Dialog open={asking} onOpenChange={(open) => !open && !save.isPending && close()}>
-                <DialogContent className="max-w-md" data-testid="renewal-dialog">
-                    <DialogHeader>
-                        <DialogTitle>{t("billing.renewal.askTitle")}</DialogTitle>
-                        <DialogDescription>
-                            <bdi>{t("billing.renewal.askNote", { date })}</bdi>
-                        </DialogDescription>
-                    </DialogHeader>
-                    <div className="space-y-3 py-2">
-                        <p className="text-sm font-semibold text-foreground">{t("billing.renewal.why")}</p>
-                        <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={t("billing.renewal.why")}>
-                            {RENEWAL_STOP_REASONS.map((key) => (
-                                <button
-                                    key={key}
-                                    type="button"
-                                    role="radio"
-                                    aria-checked={reason === key}
-                                    onClick={() => setReason(key)}
-                                    className={cn(
-                                        "rounded-full border px-3.5 py-2 text-sm font-medium transition-colors",
-                                        reason === key
-                                            ? "border-foreground bg-foreground text-background"
-                                            : "border-(--card-border) text-foreground hover:bg-muted/40",
-                                    )}
-                                >
-                                    {t(`billing.renewal.reason.${key}`)}
-                                </button>
-                            ))}
-                        </div>
-                        <p className="text-xs text-muted-foreground"><bdi>{t("billing.renewal.weCall")}</bdi></p>
-                    </div>
-                    <div className="mt-2 flex gap-2">
-                        <button
-                            type="button"
-                            onClick={close}
-                            disabled={save.isPending}
-                            className="flex-1 rounded-xl bg-foreground py-2.5 text-sm font-semibold text-background transition-opacity hover:opacity-90 disabled:opacity-50"
-                        >
-                            {t("billing.renewal.keep")}
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => reason && send({ on: false, reason })}
-                            disabled={!reason || save.isPending}
-                            className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-(--card-border) py-2.5 text-sm font-semibold text-foreground transition-colors hover:bg-muted/40 disabled:opacity-50"
-                            data-testid="renewal-stop"
-                        >
-                            {save.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
-                            {t("billing.renewal.stop")}
-                        </button>
-                    </div>
-                </DialogContent>
-            </Dialog>
+            <RenewalStopDialog
+                open={asking}
+                date={date}
+                ordersAfter={ordersAfter}
+                saving={save.isPending}
+                onStop={(reason) => send({ on: false, reason })}
+                onClose={() => setAsking(false)}
+            />
         </div>
     );
 }

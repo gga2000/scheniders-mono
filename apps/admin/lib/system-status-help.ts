@@ -1,0 +1,158 @@
+import type { ConsoleLang } from "@/lib/console-lang";
+import { LIST_PAGES, listNames, type CheckDetail } from "@/lib/system-status";
+
+/**
+ * What a red or amber part means for shops and staff, and the next step, for
+ * its row on «System status». Each line is true of what the check really saw
+ * (lib/system-status.ts), and a guess is written as one. Undoing an update is
+ * docs/RUNBOOK.md's "Undo a bad deploy" in one line.
+ */
+export interface PartHelp {
+  means: string;
+  /** null: nothing for this person to do now. */
+  todo: string | null;
+  /** Where the step is done; null when it is not a page of ours. */
+  link: { href: string; label: string; newTab: boolean } | null;
+}
+
+export interface HelpFor {
+  lang: ConsoleLang;
+  /** A super admin can undo an update or change a setting; staff are told who has it in hand. */
+  superAdmin: boolean;
+  /** The demo store's address, or null when there is none. */
+  demoStore: string | null;
+}
+
+/** The help for what a check found, or null for a part that runs or has nothing to say. */
+export function partHelp(detail: CheckDetail, { lang, superAdmin, demoStore }: HelpFor): PartHelp | null {
+  const t = (en: string, ar: string) => (lang === "ar" ? ar : en);
+  const demoLink = demoStore === null ? null : { href: demoStore, label: t("Open the demo store", "افتح المتجر التجريبي"), newTab: true };
+  const page = (href: string, label: string) => ({ href, label, newTab: false });
+
+  // A red part rings every super admin's phone; staff only need the words for a merchant who asks.
+  const red = (means: string, todo: string, link: PartHelp["link"] = null): PartHelp =>
+    superAdmin
+      ? { means, todo, link }
+      : {
+          means,
+          todo: t(
+            "The super admins get an alert on the phone for this. If a merchant asks, say we are working on it.",
+            "السوبر أدمن يوصلهم تنبيه عالموبايل. إذا سألك تاجر، كله دا نشتغل عليها.",
+          ),
+          link: null,
+        };
+  const amber = (means: string, todo: string): PartHelp => ({ means, todo: superAdmin ? todo : null, link: null });
+
+  switch (detail.code) {
+    case "orders_stopped":
+      return red(
+        t("Either shoppers cannot order, or few people are coming to the stores.", "لو الزباين ما يكدرون يطلبون، لو قليل اللي دا يدخلون المتاجر."),
+        t(
+          "Try an order in the demo store. If it does not go through, take back the last update: Vercel, Instant Rollback.",
+          "جرّب طلب بالمتجر التجريبي. إذا ما عبر، رجّع آخر تحديث: Vercel، زر Instant Rollback.",
+        ),
+        demoLink,
+      );
+    case "orders_quiet":
+    case "orders_none":
+      return {
+        means: t(
+          "It can be the ads or quiet days, or a fault that stops people from ordering.",
+          "يمكن الإعلانات أو أيام هادية، ويمكن خلل يمنع الزباين من الطلب.",
+        ),
+        todo: t("Try an order in the demo store, to be sure ordering works.", "جرّب طلب بالمتجر التجريبي، حتى تتأكد الطلب يمشي."),
+        link: demoLink,
+      };
+    case "store_failed":
+      return red(
+        t(
+          "The demo store does not open. Every store runs on the same app, so the others are likely down too.",
+          "المتجر التجريبي ما يفتح. كل المتاجر على نفس التطبيق، فعلى الأغلب هي هم ما تفتح.",
+        ),
+        t(
+          "Open it on your phone. If it does not open, take back the last update: Vercel, Instant Rollback.",
+          "افتحه من موبايلك. إذا ما فتح، رجّع آخر تحديث: Vercel، زر Instant Rollback.",
+        ),
+        demoLink,
+      );
+    case "store_slow":
+      return amber(
+        t("Shoppers wait for a store to open, and some leave.", "الزباين ينتظرون المتجر يفتح، وبعضهم يطلعون."),
+        t(
+          "Wait for the next checks. If it stays for an hour, look at Supabase, Reports: the database may be busy.",
+          "انتظر الفحوصات الجاية. إذا بقى ساعة، شوف Supabase، قسم Reports: يمكن قاعدة البيانات مضغوطة.",
+        ),
+      );
+    case "prime_login_refused":
+      return red(
+        t("New parcels do not reach Prime, and statuses and payments are not read back.", "الطرود الجديدة ما توصل لبرايم، والحالات والدفعات ما تنقري."),
+        t(
+          "Ask Prime for new login keys and save them in Vercel. They work from the app's next update.",
+          "اطلب من برايم مفاتيح دخول جديدة واحفظها بـ Vercel. تشتغل ويا التحديث الجاي للتطبيق.",
+        ),
+      );
+    case "prime_stale":
+      return red(
+        t("The parcel statuses and Prime's payments in the app are old.", "حالات الطرود ودفعات برايم بالتطبيق قديمة."),
+        t(
+          "Open Prime's own site. If it does not open either, wait for them. If it does, look at Hourly jobs on this page.",
+          "افتح موقع برايم. إذا هو هم ما يفتح، انتظرهم. إذا يفتح، شوف «الشغلات كل ساعة» بهالصفحة.",
+        ),
+      );
+    case "prime_errors":
+      return amber(
+        t("Some parcels did not reach Prime, or their status was not read back.", "بعض الطرود ما وصلت لبرايم، أو حالتها ما انقرت."),
+        t(
+          "It is tried again every 5 minutes. If a shop writes about it, «Check this shop» in its Support chat shows what Prime answered.",
+          "يجرّب وحده كل 5 دقايق. إذا كتبلنا متجر عنها، زر «افحص هذا المتجر» بمحادثته يراويك شنو جاوب برايم.",
+        ),
+      );
+    case "jobs_failed":
+      return red(
+        detail.problems === 1
+          ? t("The work of this job waits until it runs again.", "شغلها ينتظر لحد ما ترجع تشتغل.")
+          : t("The work of these jobs waits until they run again.", "شغلهن ينتظر لحد ما يرجعن يشتغلن."),
+        t("It tries again at its next time. If it does not run then, it needs a fix in the code.", "تجرّب من جديد بوكتها الجاي. إذا ما اشتغلت هم، يرادلها تصليح بالكود."),
+      );
+    case "lists_failed": {
+      const names = listNames(detail.failed, lang);
+      const first = detail.failed.map((name) => LIST_PAGES[name]).find((found) => found !== undefined);
+      return red(
+        t(`Staff see an error instead of ${names}.`, `الفريق يشوف خطأ بدل ${names}.`),
+        t("Open the page to be sure. If it shows an error, it needs a fix in the code.", "افتح الصفحة حتى تتأكد. إذا بيها خطأ، يرادلها تصليح بالكود."),
+        first ? page(first.href, t("Open the page", "افتح الصفحة")) : null,
+      );
+    }
+    case "lists_slow":
+      return amber(
+        t("The page opens, but staff wait for it.", "الصفحة تفتح، بس الفريق ينتظرها."),
+        t("Nothing now. If it stays for a day, it needs a look in the code.", "ماكو شي هسه. إذا بقت يوم كامل، يرادلها نظرة بالكود."),
+      );
+    case "receipts_long":
+      return {
+        means: t("Shops paid, and the money is not in their wallets yet.", "متاجر دفعت، والفلوس بعدها ما وصلت لمحافظها."),
+        todo: t("Check the receipts, the oldest first.", "افحص الوصولات، الأقدم أول."),
+        link: page("/payments", t("Open the receipts", "افتح الوصولات")),
+      };
+    case "phone_failing":
+      return red(
+        t("Merchants' phones do not ring for new orders. The orders still show in their app.", "موبايلات التجار ما ترن للطلب الجديد. الطلبات نفسها تبين بتطبيقهم."),
+        t(
+          "If it is still red in an hour, it needs a fix in the code. Each alert that did not go is kept with its reason.",
+          "إذا بقى أحمر ساعة، يرادله تصليح بالكود. كل تنبيه ما راح محفوظ وياه السبب.",
+        ),
+      );
+    case "phone_some_failed":
+      return amber(
+        t("Some phones did not ring for a new order. The orders still show in the app.", "بعض الموبايلات ما رنت لطلب جديد. الطلبات نفسها تبين بالتطبيق."),
+        t("Nothing now. It turns red when no phone rings.", "ماكو شي هسه. يصير أحمر إذا ولا موبايل رن."),
+      );
+    case "whatsapp_refused":
+      return red(
+        t("Order messages do not reach customers: Interakt says its balance is empty.", "رسائل الطلبات ما توصل للزباين: إنتراكت يكول الرصيد خلصان."),
+        t("They go out again once the balance is topped up.", "ترجع تطلع بس ينشحن الرصيد."),
+      );
+    default:
+      return null;
+  }
+}

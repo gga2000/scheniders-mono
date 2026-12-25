@@ -1,12 +1,12 @@
 "use client";
 
 import { ExternalLink, FileSpreadsheet, Send } from "lucide-react";
+import { MAIN_BUTTON, QUIET_BUTTON } from "@/components/shared/kit";
 import { useT } from "@/lib/console-lang";
 import { OWNER_APP } from "@/lib/owner-app-words";
 import { ownerWhatsAppNumber, whatsAppChatLink } from "@/lib/owner-whatsapp";
 import { setupStepDone, storeAddress, type SetupFacts, type SetupStepKey } from "@/lib/shop-setup";
 import { PriceForm } from "./price-form";
-import { DARK, QUIET } from "./setup-buttons";
 
 export interface StepBodyProps {
   facts: SetupFacts;
@@ -60,12 +60,12 @@ function ProductsStep({ facts }: { facts: SetupFacts }) {
             ? t("More products? Take the owner's Excel file on WhatsApp and add them all at once.", "عنده منتجات بعد؟ خليه يدز ملف الإكسل واتساب وضيفهن كلهن سوة.")
             : t(
                 `Ask the owner to open |${products.en}|, press |${addProduct.en}|, and add one with a photo and a price. If they have an Excel file, take it on WhatsApp and add it for them.`,
-                `كله: افتح |${products.ar}|، اضغط |${addProduct.ar}|، وحط صورة وسعر. وإذا عنده ملف إكسل خليه يدزه واتساب وانت ضيفه.`,
+                `كول له: افتح |${products.ar}|، اضغط |${addProduct.ar}|، وحط صورة وسعر. وإذا عنده ملف إكسل خليه يدزه واتساب وانت ضيفه.`,
               )
         }
       />
       <div>
-        <a href={`/merchants/${facts.tenant_id}/import`} target="_blank" rel="noopener" className={QUIET}>
+        <a href={`/merchants/${facts.tenant_id}/import`} target="_blank" rel="noopener" className={QUIET_BUTTON}>
           <FileSpreadsheet className="h-4 w-4" aria-hidden="true" />
           {t("Add from Excel", "ضيف من إكسل")}
         </a>
@@ -79,8 +79,8 @@ function LogoStep() {
   return (
     <Say
       text={t(
-        `Ask the owner to open |${store.en}|, then |${storeEditor.en}|, then |${brand.en}|, put their logo and press |${publish.en}|. No logo yet? The store name is fine for now.`,
-        `كله: افتح |${store.ar}|، بعدين |${storeEditor.ar}|، بعدين |${brand.ar}|، حط شعارك واضغط |${publish.ar}|. ما عنده شعار؟ اسم المتجر يكفي هسه.`,
+        `Ask the owner to open |${store.en}|, then |${storeEditor.en}|, then |${brand.en}|, add their logo and press |${publish.en}|. No logo yet? The store name is fine for now.`,
+        `كول له: افتح |${store.ar}|، بعدين |${storeEditor.ar}|، بعدين |${brand.ar}|، حط شعارك واضغط |${publish.ar}|. ما عنده شعار؟ اسم المتجر يكفي هسه.`,
       )}
     />
   );
@@ -93,7 +93,7 @@ function DeliveryStep({ facts, onSavePrices, savingPrices, busy }: StepBodyProps
       <Say
         text={t(
           `The owner set the prices but did not publish them, so customers do not see them yet. Ask them to open |${store.en}|, then |${storeEditor.en}|, and press |${publish.en}|.`,
-          `صاحب المتجر حدد الأسعار بس بعده ما نشرها، فالزبون ما يشوفها. كله: افتح |${store.ar}|، بعدين |${storeEditor.ar}|، واضغط |${publish.ar}|.`,
+          `صاحب المتجر حدد الأسعار بس بعده ما نشرها، فالزبون ما يشوفها. كول له: افتح |${store.ar}|، بعدين |${storeEditor.ar}|، واضغط |${publish.ar}|.`,
         )}
       />
     );
@@ -118,7 +118,7 @@ function TestOrderStep({ slug }: { slug: string | null }) {
       />
       {slug && (
         <div>
-          <a href={`https://${storeAddress(slug)}`} target="_blank" rel="noopener" className={QUIET}>
+          <a href={`https://${storeAddress(slug)}`} target="_blank" rel="noopener" className={QUIET_BUTTON}>
             <ExternalLink className="h-4 w-4" aria-hidden="true" />
             {t("Open the store", "افتح المتجر")}
           </a>
@@ -150,7 +150,7 @@ function StoreLinkStep({ facts, linkMessage, onLinkSent }: StepBodyProps) {
           href={whatsAppChatLink(number, linkMessage)}
           target="_blank"
           rel="noopener"
-          className={sent ? QUIET : DARK}
+          className={sent ? QUIET_BUTTON : MAIN_BUTTON}
           onClick={() => {
             if (facts.call && !sent) onLinkSent();
           }}
@@ -158,7 +158,7 @@ function StoreLinkStep({ facts, linkMessage, onLinkSent }: StepBodyProps) {
           <Send className="h-4 w-4" aria-hidden="true" />
           {sent ? t("Send it again", "دزه مرة ثانية") : t("Send on WhatsApp", "دزه بالواتساب")}
         </a>
-        {!facts.call && !sent && <p className="text-[13px] text-foreground/65">{t("Start the call first, so this step ticks itself.", "ابدي الاتصال أول، حتى الخطوة تنشطب وحدها.")}</p>}
+        {!facts.call && !sent && <p className="text-[13px] text-foreground/65">{t("Start the call first, so this step ticks itself.", "ابدي الاتصال أول، حتى الخطوة تتأشر وحدها.")}</p>}
       </div>
     </>
   );

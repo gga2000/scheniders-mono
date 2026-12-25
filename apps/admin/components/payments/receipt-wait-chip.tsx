@@ -8,8 +8,8 @@ import { waitTone } from "@/lib/wait-tone";
 import { useConsoleLang, useT } from "@/lib/console-lang";
 
 /**
- * How long a receipt has waited for the team, counted in support hours as a
- * support chat is: amber at 5 minutes, red at 15. `now` is the page's live
+ * How long a receipt has waited for the team, counted as a support chat is:
+ * amber at 5 minutes, red at 15. `now` is the page's live
  * tick, so the chip moves on without a new read.
  */
 export function ReceiptWaitChip({ createdAt, now }: { createdAt: string; now: number }) {
@@ -20,8 +20,8 @@ export function ReceiptWaitChip({ createdAt, now }: { createdAt: string; now: nu
   return (
     <span
       title={t(
-        `Sent ${sent}. Counted in support hours, 9 AM to midnight Baghdad.`,
-        `انرسل ${sent}. ينحسب بساعات الدعم، من 9 الصبح لنص الليل بتوقيت بغداد.`,
+        `Sent ${sent}. One sent at night starts waiting at 9 AM.`,
+        `انرسل ${sent}. الوصل اللي ينرسل بالليل يبدي ينتظر من 9 الصبح.`,
       )}
       className={cn(
         "inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums",

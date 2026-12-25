@@ -158,6 +158,7 @@ export function BillingSettings() {
                         paidMonth={paidMonth}
                         renewalOff={lock?.renewal_off ?? false}
                         canSwitchRenewal={paidMonth && canChange && !playApp}
+                        ordersAfter={lock?.allowance ?? 0}
                         playApp={playApp}
                     />
                     </div>

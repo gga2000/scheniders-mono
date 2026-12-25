@@ -6,7 +6,7 @@
  * table is still complete; the page groups order fees into one line per day.
  */
 
-import { daysAr, formatCount, formatDay, formatDayTime } from "@/lib/format";
+import { daysAr, formatCount, formatDay, formatDayTime, iqdAr } from "@/lib/format";
 import type { ConsoleLang } from "@/lib/console-lang";
 import { dayOf } from "@/lib/baghdad-day";
 import { giftTitle, type GiftKind } from "@/lib/gift-words";
@@ -465,7 +465,7 @@ function changeTitleAr(action: string, details: Record<string, unknown> | null):
     }
     case "take_back_topup": {
       const amount = num(d.amount_iqd);
-      return amount === null ? "انسحبت فلوس انضافت بالغلط" : `انسحبت فلوس انضافت بالغلط: ${formatCount(amount)} IQD`;
+      return amount === null ? "انسحبت فلوس انضافت بالغلط" : `انسحبت فلوس انضافت بالغلط: ${iqdAr(amount)}`;
     }
     case "owner_phone_changed":
       return "تغيّر رقم صاحب المتجر";

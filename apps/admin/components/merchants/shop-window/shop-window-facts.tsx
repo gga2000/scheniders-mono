@@ -133,7 +133,7 @@ function Fact({
       <div className="flex min-h-[34px] items-end justify-between gap-2">
         <span
           title={valueText}
-          className={cn("min-w-0 truncate text-[22px] font-bold leading-tight tracking-tight tabular-nums", tone === "grey" ? "text-foreground" : TONE[tone].ink)}
+          className={cn("name-dir min-w-0 truncate text-[22px] font-bold leading-tight tracking-tight tabular-nums", tone === "grey" ? "text-foreground" : TONE[tone].ink)}
         >
           {value}
         </span>

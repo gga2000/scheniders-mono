@@ -1283,19 +1283,19 @@ html:lang(ar) :is(.customers-page, .customer-modal-surface) :is(.uppercase, [cla
 /* In dark, two attribute rules further down this file ("Pastel action buttons" and
    "Current status ring", both for any button inside a [role=dialog]) also match the
    shared dialog's close button through its focus-ring classes, so the X wears a
-   permanent neon-yellow tile, icon and ring. In the customers' confirm the X is a
-   plain muted icon with a quiet ring on keyboard focus. Other dialogs (the Orders
-   page's included) are unchanged. */
-.dark [role="dialog"].customer-confirm-dialog button[class*="ring-"][class*="foreground"] {
+   permanent neon-yellow tile, icon and ring. In the customers' confirm and in the
+   window that stops the monthly renewal the X is a plain muted icon with a quiet
+   ring on keyboard focus. Other dialogs (the Orders page's included) are unchanged. */
+.dark [role="dialog"]:is(.customer-confirm-dialog, .renewal-stop-dialog) button[class*="ring-"][class*="foreground"] {
   box-shadow: none !important;
   background: transparent !important;
   color: var(--foreground-muted) !important;
 }
-.dark [role="dialog"].customer-confirm-dialog button[class*="ring-"][class*="foreground"]:hover {
+.dark [role="dialog"]:is(.customer-confirm-dialog, .renewal-stop-dialog) button[class*="ring-"][class*="foreground"]:hover {
   background: var(--background) !important;
   color: var(--foreground) !important;
 }
-.dark [role="dialog"].customer-confirm-dialog button[class*="ring-"][class*="foreground"]:focus-visible {
+.dark [role="dialog"]:is(.customer-confirm-dialog, .renewal-stop-dialog) button[class*="ring-"][class*="foreground"]:focus-visible {
   box-shadow: 0 0 0 2px color-mix(in oklab, var(--foreground) 45%, transparent) !important;
 }
 

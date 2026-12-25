@@ -5,19 +5,22 @@ import { Loader2, Lock } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useT } from "@/lib/console-lang";
 import { formatCount } from "@/lib/format";
-import { CLOSE_APP_NAME, CLOSE_APPS, CLOSE_NOTE_MAX, gapsOf, otherApp, type CloseApp, type DayClose, type SaveClose } from "@/lib/money-close";
+import { CLOSE_APP_NAME, CLOSE_APPS, CLOSE_NOTE_MAX, otherApp, type CloseApp, type DayClose, type DayReceipt, type SaveClose } from "@/lib/money-close";
 import { typedAmount } from "@/lib/read-amount";
+import { MoneyInput } from "@/components/shared/money-input";
 import { CLOSE_AMOUNT, CLOSE_LABEL, CLOSE_LINE, CloseAppCard } from "./close-app-card";
-import { CloseVerdict } from "./close-verdict";
+import { CloseVerdict, typeBothWords } from "./close-verdict";
 
 /** An open day, or one being corrected: type what each app says, and see at once whether it matches. */
 export function CloseDayForm({
   day,
+  receipts,
   saving,
   onSave,
   onBack,
 }: {
   day: DayClose;
+  receipts: DayReceipt[];
   saving: boolean;
   onSave: (body: SaveClose) => void;
   /** Correcting a closed day: leave it as it was. */
@@ -36,7 +39,11 @@ export function CloseDayForm({
     const amount = said[app];
     return amount === null ? null : amount - day.ours[app].in_iqd;
   };
-  const type = (app: CloseApp, value: string) => setTyped((was) => ({ ...was, [app]: value }));
+  const differs = CLOSE_APPS.some((app) => gapOf(app));
+  const untyped = said.qi === null && said.zain === null;
+  const missing = untyped
+    ? t("Type both figures first", "اكتب الرقمين أول")
+    : t(`Type ${CLOSE_APP_NAME[said.qi === null ? "qi" : "zain"]} first`, `اكتب رقم ${CLOSE_APP_NAME[said.qi === null ? "qi" : "zain"]} أول`);
 
   return (
     <form
@@ -46,6 +53,7 @@ export function CloseDayForm({
         if (both && !saving) onSave({ day: day.day, qi_iqd: both.qi, zain_iqd: both.zain, note: note.trim() || null });
       }}
     >
+      {untyped && <p className="name-dir text-[13px] text-foreground/75 @xl:hidden">{typeBothWords(t)}</p>}
       {CLOSE_APPS.map((app) => {
         const amount = said[app];
         const wrong = typed[app].trim() !== "" && amount === null;
@@ -53,7 +61,8 @@ export function CloseDayForm({
           <CloseAppCard
             key={app}
             app={app}
-            ours={day.ours[app]}
+            day={day}
+            receipts={receipts}
             gap={gapOf(app)}
             otherGap={gapOf(otherApp(app))}
             early={false}
@@ -68,35 +77,32 @@ export function CloseDayForm({
               )}
             >
               <span className={CLOSE_LABEL}>{t("The app says", "التطبيق يكول")}</span>
-              <span className={cn(CLOSE_AMOUNT, "flex min-w-0 flex-1 items-center gap-[0.26em]")}>
-                <input
+              <span className={cn(CLOSE_AMOUNT, "flex min-w-0 flex-1 items-baseline gap-[0.26em]")}>
+                <MoneyInput
                   value={typed[app]}
-                  onChange={(event) => type(app, event.target.value)}
-                  onBlur={() => amount !== null && type(app, formatCount(amount))}
-                  inputMode="numeric"
-                  autoComplete="off"
-                  placeholder="0"
+                  onChange={(value) => setTyped((was) => ({ ...was, [app]: value }))}
+                  placeholder={t("Type the amount", "اكتب المبلغ")}
                   aria-label={t(`${CLOSE_APP_NAME[app]}: what the app says, in IQD`, `${CLOSE_APP_NAME[app]}: شكد يكول التطبيق، بالدينار`)}
                   aria-invalid={wrong}
                   aria-describedby={wrong ? `${hint}-${app}` : undefined}
-                  className="w-full min-w-0 bg-transparent text-right outline-none placeholder:text-foreground/30"
+                  className="text-right placeholder:text-[14px] placeholder:font-normal placeholder:text-foreground/60"
                 />
-                <span className={cn(amount === null && "text-foreground/40")}>IQD</span>
+                <span className={cn(amount === null && "text-[14px] font-normal text-foreground/60")}>IQD</span>
               </span>
             </label>
           </CloseAppCard>
         );
       })}
-      <CloseVerdict gaps={both && gapsOf(both, day.ours)} early={false}>
+      <CloseVerdict day={day} said={said} early={false}>
         <div className="grid gap-2">
           <textarea
             value={note}
             onChange={(event) => setNote(event.target.value)}
             maxLength={CLOSE_NOTE_MAX}
             rows={2}
-            placeholder={t("Note (you can leave it empty)", "ملاحظة (تكدر تتركها فارغة)")}
+            placeholder={differs ? t("Why is there a difference? (optional)", "شنو سبب الفرق؟ (اختياري)") : t("Note (optional)", "ملاحظة (اختياري)")}
             aria-label={t("Note", "ملاحظة")}
-            className="w-full resize-none rounded-xl bg-white/10 px-3 py-2 text-left text-[14px] leading-snug text-white outline-none [unicode-bidi:plaintext] placeholder:text-white/60 focus:bg-white/15 focus:ring-1 focus:ring-white/40"
+            className="w-full resize-none rounded-xl border border-white/25 bg-transparent! px-3 py-2 text-left text-[14px] leading-snug text-white outline-none transition-colors [unicode-bidi:plaintext] placeholder:text-[#C4C4C4] focus:border-white/60"
           />
           <div className="flex gap-2">
             {onBack && (
@@ -107,10 +113,12 @@ export function CloseDayForm({
             <button
               type="submit"
               disabled={!both || saving}
-              className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-white px-4 text-[14px] font-semibold text-[#1E1E1E] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
+              aria-busy={saving}
+              className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-white px-4 text-[14px] font-semibold text-[#1E1E1E] transition-colors hover:bg-white/90 disabled:cursor-not-allowed disabled:not-aria-busy:bg-white/10 disabled:not-aria-busy:text-[#C4C4C4]"
             >
-              {saving ? <Loader2 className="h-4 w-4 motion-safe:animate-spin" aria-hidden /> : <Lock className="h-4 w-4" aria-hidden />}
-              {day.close ? t("Save the correction", "احفظ التصحيح") : t("Close the day", "سد اليوم")}
+              {saving && <Loader2 className="h-4 w-4 motion-safe:animate-spin" aria-hidden />}
+              {both && !saving && <Lock className="h-4 w-4" aria-hidden />}
+              <span className="name-dir">{!both ? missing : day.close ? t("Save the correction", "احفظ التصحيح") : t("Close the day", "سد اليوم")}</span>
             </button>
           </div>
         </div>

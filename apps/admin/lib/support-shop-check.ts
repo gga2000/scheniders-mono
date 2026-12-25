@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { dayOf, TRIAL_ENDING_DAYS, trialClock } from "./baghdad-day";
 import { lockedBecause } from "./billing-lock-label";
-import { formatUntilDay } from "./format";
+import { formatUntilDay, iqdAr } from "./format";
 import { pauseLiftOverdue } from "./tenant-pause";
 import type { ConsoleLang } from "./console-lang";
 
@@ -331,8 +331,8 @@ function walletLineAr(c: ShopCheck, tenantId: string): CheckLine {
   const base = { key: "wallet", label: "المحفظة", href: `/merchants/${tenantId}` } as const;
   if (!c.wallet) return { ...base, state: "look", text: "ماكو محفظة بعد." };
   const { balance_iqd: balance } = c.wallet;
-  if (balance <= 0) return { ...base, state: "broken", text: `الأجور والرسائل ما تندفع، بيها ${iqd(balance)}.` };
-  if (balance < LOW_WALLET_IQD) return { ...base, state: "look", text: `دتخلص، باقي ${iqd(balance)}.` };
+  if (balance <= 0) return { ...base, state: "broken", text: `الأجور والرسائل ما تندفع، بيها ${iqdAr(balance)}.` };
+  if (balance < LOW_WALLET_IQD) return { ...base, state: "look", text: `دتخلص، باقي ${iqdAr(balance)}.` };
   return { ...base, state: "ok", text: iqd(balance) };
 }
 

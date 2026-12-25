@@ -62,10 +62,22 @@ const issue = (kind: string) => ({
 const closeOf = (day: string, over: Record<string, unknown> = {}) => ({
   day,
   ours: { qi: { in_iqd: 18000, waiting_iqd: 0, refused_iqd: 0 }, zain: { in_iqd: 0, waiting_iqd: 0, refused_iqd: 0 } },
+  by_hand_iqd: 0,
   close: null,
   ...over,
 });
+const receiptOf = (id: string, shop: string, iqd: number, state: string) => ({
+  id,
+  tenant_id: `shop-${id}`,
+  shop,
+  app: "qi",
+  state,
+  iqd,
+  sent_at: "2026-11-29T09:40:00Z",
+  online: false,
+});
 let closes: ReturnType<typeof closeOf>[];
+let receipts: ReturnType<typeof receiptOf>[];
 let days: Record<string, ReturnType<typeof dayOf>>;
 let issues: unknown[];
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
@@ -74,12 +86,13 @@ const dayReads = () => send.mock.calls.map(([url]) => String(url)).filter((url) 
 beforeEach(() => {
   days = { today: dayOf("2026-11-29"), "2026-11-28": dayOf("2026-11-28", { total_iqd: 9000, by_source: [{ source: "zain_cash", count: 1, iqd: 9000 }] }) };
   issues = [];
+  receipts = [];
   closes = [closeOf("2026-11-28", { close: { qi_iqd: 43000, zain_iqd: 0, note: "Asked Kut Perfumes", closed_by: "Karrar", closed_at: "2026-11-28T19:05:00Z" } }), closeOf("2026-11-29")];
   send.mockImplementation((url: string) => {
     if (url === "/api/billing-check") return Promise.resolve(json({ trialsNotBilled: [], renewalsMissed: [], moneyIssues: issues }));
     if (url.startsWith("/api/money-desk/close")) {
       const day = new URL(url, "http://admin.test").searchParams.get("day") ?? "2026-11-29";
-      return Promise.resolve(json({ day, today: "2026-11-29", days: closes }));
+      return Promise.resolve(json({ day, today: "2026-11-29", days: closes, receipts }));
     }
     const asked = new URL(url, "http://admin.test").searchParams.get("day") ?? "today";
     const day = days[asked];
@@ -205,21 +218,47 @@ describe("close the day", () => {
   it("checks each app beside its own receipts, says what a difference means, and sends whole dinars", async () => {
     drawTab();
     const qi = await screen.findByLabelText("Qi Card: what the app says, in IQD");
-    const press = within(screen.getByTestId("close-day")).getByRole("button", { name: "Close the day" }) as HTMLButtonElement;
+    const press = within(screen.getByTestId("close-day")).getByRole("button", { name: "Type both figures first" }) as HTMLButtonElement;
     expect(press.disabled).toBe(true);
     expect(screen.getByTestId("close-not-over").textContent).toContain("This day is not over yet.");
+    expect(screen.getByTestId("close-verdict").textContent).toContain("Type both figures");
 
     fireEvent.change(qi, { target: { value: "٤٣٠٠٠" } });
-    fireEvent.blur(qi);
     expect((qi as HTMLInputElement).value).toBe("43,000");
+    // What keeps the button dead is in words over it, and on it.
+    expect(screen.getByTestId("close-verdict").textContent).toContain("Zain Cash is left");
+    expect(press.textContent).toBe("Type Zain Cash first");
     expect(screen.getByTestId("close-qi").textContent).toContain("Someone may have paid and sent no receipt.");
     expect(press.disabled).toBe(true);
 
     fireEvent.change(screen.getByLabelText("Zain Cash: what the app says, in IQD"), { target: { value: "0" } });
     expect(screen.getByTestId("close-zain").textContent).toContain("Matches");
-    expect(screen.getByTestId("close-verdict").textContent).toContain("+25,000 IQD");
+    const verdict = screen.getByTestId("close-verdict").textContent;
+    expect(verdict).toContain("+25,000 IQD");
+    // Both sides of the difference stand under it.
+    expect(verdict).toContain("The two apps43,000 IQD");
+    expect(press.textContent).toBe("Close the day");
     fireEvent.click(press);
     await waitFor(() => expect(posts()).toEqual([{ day: "2026-11-29", qi_iqd: 43000, zain_iqd: 0, note: null }]));
+  });
+
+  it("lists the day's receipts, and points at the one as large as the difference", async () => {
+    receipts = [receiptOf("a", "Kut Perfumes", 9000, "in"), receiptOf("b", "ساعات بابل", 25000, "refused"), receiptOf("c", "Tigris Watches", 9000, "in")];
+    drawTab();
+    fireEvent.change(await screen.findByLabelText("Qi Card: what the app says, in IQD"), { target: { value: "43000" } });
+    fireEvent.change(screen.getByLabelText("Zain Cash: what the app says, in IQD"), { target: { value: "0" } });
+    const qi = within(screen.getByTestId("close-qi"));
+    expect(screen.getByPlaceholderText("Why is there a difference? (optional)")).toBeTruthy();
+    const list = qi.getByRole("button", { name: /^Receipts/ });
+    expect(list.textContent).toContain("One is the difference");
+    expect(qi.queryByRole("list")).toBeNull();
+    fireEvent.click(list);
+    const lines = within(qi.getByRole("list")).getAllByRole("listitem");
+    expect(lines.map((line) => line.textContent?.includes("the difference"))).toEqual([false, true, false]);
+    expect(lines[1].textContent).toContain("Sent 12:40, refused");
+    expect(within(lines[1]).getByRole("link", { name: "ساعات بابل" }).getAttribute("href")).toBe("/merchants/shop-b");
+    // No receipt in the other app: nothing to open there.
+    expect(within(screen.getByTestId("close-zain")).queryByRole("button")).toBeNull();
   });
 
   it("never closes on something that is not an amount", async () => {
@@ -227,7 +266,7 @@ describe("close the day", () => {
     fireEvent.change(await screen.findByLabelText("Qi Card: what the app says, in IQD"), { target: { value: "18k?" } });
     fireEvent.change(screen.getByLabelText("Zain Cash: what the app says, in IQD"), { target: { value: "0" } });
     expect(screen.getByText("Digits only, such as 25,000.")).toBeTruthy();
-    expect((within(screen.getByTestId("close-day")).getByRole("button", { name: "Close the day" }) as HTMLButtonElement).disabled).toBe(true);
+    expect((within(screen.getByTestId("close-day")).getByRole("button", { name: "Type Qi Card first" }) as HTMLButtonElement).disabled).toBe(true);
   });
 
   it("shows a closed day with who closed it, and opens it to correct", async () => {

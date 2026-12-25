@@ -2,17 +2,19 @@
 
 import type { ReactNode } from "react";
 import { Activity } from "lucide-react";
-import { CountUp, EmptyState, HeroCell, HeroStrip, HourBars, LiveDot, PageHead, type HeroNoteTone } from "@/components/shared/kit";
-import { monthOf } from "@/lib/baghdad-day";
+import { jobLine } from "@/components/shared/hourly-jobs-alert";
+import { CountUp, EmptyState, HeroCell, HeroStrip, HourBars, LiveDot, PageHead, SlotLegend, type HeroNoteTone } from "@/components/shared/kit";
 import { useConsoleLang, useT } from "@/lib/console-lang";
-import { SHOPS_AR, countAr, formatCount, formatMonth, formatTime, formatWhen, type ArabicCount } from "@/lib/format";
+import { SHOPS_AR, countAr, formatCount, formatTime, formatWhen, type ArabicCount } from "@/lib/format";
+import type { JobProblem } from "@/lib/hourly-jobs";
 import type { PageOpenSummary } from "@/lib/page-open-summary";
 import { baghdadHour, factLine, partName } from "@/lib/system-status";
 import { boardLead, openSince, partsInOrder, readDetail, slotLabels, type StatusAnswer } from "@/lib/system-status-board";
 import { cn } from "@/lib/utils";
 import { GatesPanel } from "./gates-panel";
-import { PartRow, partRowId, ROW_GRID } from "./part-row";
-import { AlertsPanel, IncidentsPanel, OffPanel, PageOpensPanel, type SwitchTools, type TestAlertTools } from "./status-panels";
+import { PartRow, partRowId, ROW_GRID, type RowHelp } from "./part-row";
+import { AlertsPanel, IncidentsPanel, PageOpensPanel, type TestAlertTools } from "./status-panels";
+import { WatchPanel, type SwitchTools } from "./watch-panel";
 
 const PARTS_AR: ArabicCount = { one: "جزء", two: "جزئين", few: "أجزاء" };
 
@@ -47,11 +49,14 @@ function LeadDot({ tone }: { tone: "red" | "amber" | "green" }) {
 export function StatusView({
   answer,
   nowMs,
+  jobs = [],
   admin,
   langSwitch,
 }: {
   answer: StatusAnswer;
   nowMs: number;
+  /** What the bell knows of the stopped jobs: which, since when and what each said. */
+  jobs?: readonly JobProblem[];
   admin?: StatusAdminTools;
   /** The عربي / EN switch, drawn at the top right. */
   langSwitch?: ReactNode;
@@ -64,6 +69,11 @@ export function StatusView({
   const labels = slotLabels(nowMs, lang);
   const parts = partsInOrder(board);
   const hour = baghdadHour(nowMs);
+  const help: RowHelp = {
+    superAdmin: admin !== undefined,
+    demoStore: answer.demo_store,
+    jobLines: jobs.map((job) => jobLine(job, new Date(nowMs), lang)),
+  };
 
   // The lead: the job stopped beats everything, then red, then amber.
   let leadTone: "red" | "amber" | "green" = "green";
@@ -106,6 +116,18 @@ export function StatusView({
       );
     }
     leadNoteTone = "bad";
+    if (lead.warn.length > 0) {
+      leadNote = (
+        <>
+          {leadNote}
+          <span className="block text-white/60">
+            {lead.warn.length === 1
+              ? t("1 more needs a look", "وجزء ثاني يحتاج نظرة")
+              : t(`${lead.warn.length} more need a look`, `و${countAr(lead.warn.length, PARTS_AR)} ثانية تحتاج نظرة`)}
+          </span>
+        </>
+      );
+    }
   } else if (lead.warn.length > 0) {
     leadTone = "amber";
     leadText = t("All parts running", "كل الأجزاء شغالة");
@@ -141,8 +163,6 @@ export function StatusView({
           : lastOrderMin < 24 * 60
             ? `${Math.floor(lastOrderMin / 60)} h`
             : `${Math.floor(lastOrderMin / 1440)} d`;
-
-  const monthName = formatMonth(monthOf(nowMs), false, lang);
 
   return (
     <div className="@container space-y-5" lang={lang}>
@@ -198,9 +218,9 @@ export function StatusView({
           </div>
         </HeroCell>
         <HeroCell
-          label={t(`All parts up, ${monthName}`, "كل الأجزاء شغالة، هالشهر")}
+          label={t("No part stopped", "ولا جزء وكف")}
           value={board.month_up_pct === null ? "—" : `${board.month_up_pct.toFixed(1)}%`}
-          note={t("of the checks this month", "من فحوصات هالشهر")}
+          note={t("of checks this month", "من فحوصات هالشهر")}
         />
       </HeroStrip>
 
@@ -232,15 +252,13 @@ export function StatusView({
           </div>
           <ul className="space-y-2">
             {parts.map(({ part, row }) => (
-              <PartRow key={part} part={part} row={row} labels={labels} nowMs={nowMs} />
+              <PartRow key={part} part={part} row={row} labels={labels} nowMs={nowMs} help={help} />
             ))}
           </ul>
-          <p className="px-1 pt-1 text-xs text-foreground/70">
-            {t(
-              "Each bar is 15 minutes. Green running, amber needed a look, red not working, beige off on purpose, faint not checked.",
-              "كل خط 15 دقيقة. الأخضر شغال، البرتقالي احتاج نظرة، الأحمر واكف، البيج مطفي عن قصد، الباهت ما انفحص.",
-            )}
-          </p>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-1 pt-1">
+            <p className="text-xs text-foreground/70">{t("Each bar is 15 minutes:", "كل خط 15 دقيقة:")}</p>
+            <SlotLegend lang={lang} />
+          </div>
         </section>
 
         {/* Under the parts: two columns that fill by height. On a wide screen the alerts
@@ -249,7 +267,7 @@ export function StatusView({
           <aside className="contents @min-[1180px]:col-start-2 @min-[1180px]:row-span-2 @min-[1180px]:row-start-1 @min-[1180px]:grid @min-[1180px]:content-start @min-[1180px]:gap-4">
             <IncidentsPanel incidents={board.incidents} nowMs={nowMs} />
             <AlertsPanel test={admin?.testAlert} />
-            <OffPanel off={board.off} nowMs={nowMs} tools={admin?.switchPart} />
+            <WatchPanel off={board.off} nowMs={nowMs} tools={admin?.switchPart} />
           </aside>
           <div className="contents @min-[1180px]:grid @min-[1180px]:grid-cols-2 @min-[1180px]:items-start @min-[1180px]:gap-4">
             <GatesPanel counts={answer.gates} nowMs={nowMs} />

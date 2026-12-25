@@ -128,7 +128,10 @@ describe("Prime courier link", () => {
 describe("hourly jobs, admin lists, receipts, phone alerts, WhatsApp", () => {
   it("jobs: any failed job is red", () => {
     expect(judgeJobs([])).toMatchObject({ state: "ok" });
-    expect(judgeJobs([{ label: "Renewals" }, { label: "Clean-up" }])).toMatchObject({ state: "down", detail: { problems: 2, first: "Renewals" } });
+    expect(judgeJobs([{ job: "lift-ended-pauses" }, { job: "clean-up" }])).toMatchObject({
+      state: "down",
+      detail: { problems: 2, first: "The pause lift", job: "lift-ended-pauses" },
+    });
   });
 
   it("lists: one list with an error is red (the 14 Dec outage), a slow one needs a look", () => {
@@ -171,10 +174,28 @@ describe("words", () => {
     }
   });
 
-  it("says off on purpose and never red words for a part switched off", () => {
+  it("never says a part is off when we only stopped watching it", () => {
     const off: CheckDetail = { code: "off" };
-    expect(stateWord("off", off, "en")).toBe("Off on purpose");
+    expect(stateWord("off", off, "en")).toBe("Not watched");
+    expect(stateWord("off", off, "ar")).toBe("ما نراقبه");
     expect(factLine(off, "en")).toBe("silent, no alerts");
+  });
+
+  it("keeps the reason out of the chip, which stands beside it", () => {
+    const refused: CheckDetail = { code: "prime_login_refused", links: 4 };
+    expect(stateWord("down", refused, "en")).toBe("Not working");
+    expect(factLine(refused, "en")).toBe("Prime refuses our login");
+    // A check that broke is not "nothing to check".
+    expect(stateWord("unknown", { code: "check_failed" }, "en")).toBe("Not checked");
+  });
+
+  it("names a stopped job and a broken list in the page's language", () => {
+    const job: CheckDetail = { code: "jobs_failed", problems: 1, first: "The pause lift", job: "lift-ended-pauses" };
+    expect(factLine(job, "en")).toBe("The pause lift did not run");
+    expect(factLine(job, "ar")).toBe("شغلة رفع الإيقاف ما اشتغلت");
+    // A row from before the job's key was kept.
+    expect(factLine({ code: "jobs_failed", problems: 1, first: "The pause lift" }, "en")).toBe("The pause lift did not run");
+    expect(factLine({ code: "lists_failed", total: 11, failed: ["Subscriptions", "Trials"] }, "ar")).toBe("ما تفتح: الاشتراكات، التجارب");
   });
 
   it("writes the stopped-orders fact a person can act on", () => {

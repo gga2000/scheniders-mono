@@ -62,7 +62,7 @@ describe("the bell's rows", () => {
       tasks: { open: [], done: [], team: {} },
     };
     expect(one(rowsFor("support_staff", { work }), "second-looks")).toMatchObject({
-      title: "2 receipts added by themselves",
+      title: "2 receipts added automatically",
       count: 2,
       mine: true,
       href: "/payments?tab=receipts",

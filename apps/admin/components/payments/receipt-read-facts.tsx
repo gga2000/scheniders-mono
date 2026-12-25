@@ -9,33 +9,30 @@ import { METHOD_NAME } from "@/lib/topup-queue";
 import { ToneChip } from "@/components/shared/kit";
 
 /** What was read off the photo, each line with our own check on it: quiet when it is fine, red with the reason where to look. */
-export function ReceiptReadFacts({ read }: { read: ReceiptRead }) {
+export function ReceiptReadFacts({ state, read }: { state: ReceiptRead["state"]; read?: ReceiptRead }) {
   const t = useT();
   const lang = useConsoleLang();
-  const { checks } = read;
-  if (read.state === "reading") {
+  const checks = read?.checks;
+  if (state !== "read" || !read || !checks) {
+    const Icon = state === "reading" ? Loader2 : ScanText;
     return (
-      <p className="flex items-center gap-1.5 text-[13px] text-foreground/70">
-        <Loader2 className="h-3.5 w-3.5 shrink-0 motion-safe:animate-spin" aria-hidden />
-        {t("Reading the photo…", "دا نقرا الصورة…")}
+      <p className="flex items-start gap-2 rounded-xl bg-foreground/[0.04] p-3 text-[13px] text-foreground/80" data-testid="receipt-not-read">
+        <Icon className={cn("mt-0.5 h-4 w-4 shrink-0 text-foreground/70", state === "reading" && "motion-safe:animate-spin")} aria-hidden />
+        <span className="name-dir">
+          {state === "reading"
+            ? t("Reading the photo…", "دا نقرا الصورة…")
+            : t("This photo was not read. Check it yourself and type its transfer number.", "ما انقرت هالصورة. افحصها بنفسك واكتب رقم التحويل بإيدك.")}
+        </span>
       </p>
     );
   }
-  if (read.state === "failed" || !checks) {
-    return (
-      <p className="flex items-center gap-1.5 text-[13px] text-foreground/70">
-        <ScanText className="h-3.5 w-3.5 shrink-0" aria-hidden />
-        {t("The photo could not be read. Check it yourself.", "ما كدرنا نقرا الصورة. افحصها بنفسك.")}
-      </p>
-    );
-  }
-  const none = t("Not on it", "ما مكتوب");
-  const facts: Record<CheckKey, { label: string; value: string }> = {
-    amount: { label: t("Amount", "المبلغ"), value: read.amount_iqd === null ? none : formatIQD(read.amount_iqd) },
-    number: { label: t("Transfer no.", "رقم التحويل"), value: read.transfer_no ?? none },
-    day: { label: t("Day", "اليوم"), value: read.paid_on ? formatDateKey(read.paid_on, true, lang) : none },
-    account: { label: t("Sent to", "انرسل إلى"), value: read.to_account ?? none },
-    real: { label: t("Photo", "الصورة"), value: read.app === "other" ? t("Another app", "تطبيق ثاني") : read.app ? METHOD_NAME[read.app] : none },
+  // Null: the photo does not show it, or not clearly.
+  const facts: Record<CheckKey, { label: string; value: string | null }> = {
+    amount: { label: t("Amount", "المبلغ"), value: read.amount_iqd === null ? null : formatIQD(read.amount_iqd) },
+    number: { label: t("Transfer no.", "رقم التحويل"), value: read.transfer_no },
+    day: { label: t("Date", "التاريخ"), value: read.paid_on ? formatDateKey(read.paid_on, true, lang) : null },
+    account: { label: t("Sent to", "انرسل إلى"), value: read.to_account },
+    real: { label: t("Looks like", "شكل الوصل"), value: read.app === "other" ? t("Another app", "تطبيق ثاني") : read.app ? METHOD_NAME[read.app] : null },
   };
   const wrong = CHECK_KEYS.filter((key) => !checks[key]).length;
   return (
@@ -48,27 +45,33 @@ export function ReceiptReadFacts({ read }: { read: ReceiptRead }) {
         {wrong === 0 ? (
           <ToneChip tone="green">{t("Every check is fine", "كل الفحوصات تمام")}</ToneChip>
         ) : (
-          <ToneChip tone="red">{t(`Look at ${wrong} of ${CHECK_KEYS.length}`, `شوف ${wrong} من ${CHECK_KEYS.length}`)}</ToneChip>
+          <ToneChip tone="red">{t(`${wrong} of ${CHECK_KEYS.length} in doubt`, `${wrong} من ${CHECK_KEYS.length} بيها شك`)}</ToneChip>
         )}
       </div>
       <dl className="space-y-1.5 text-[13px]">
         {CHECK_KEYS.map((key) => {
           const ok = checks[key] === true;
-          const words = checkWords(key, ok, lang);
+          const { label, value } = facts[key];
+          const words = checkWords(key, ok, value !== null, lang);
+          const doubt = key === "real" ? read.doubt : null;
           return (
             <div key={key} className="grid grid-cols-[8rem_minmax(0,1fr)] gap-x-2">
               <dt className="flex items-start gap-2 text-foreground/70">
                 <span className={cn("mt-px flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full", ok ? "bg-emerald-500/20 text-[var(--ink-green)]" : "bg-red-500/15 text-[var(--ink-red)]")}>
                   {ok ? <Check className="h-3 w-3" strokeWidth={3} aria-hidden /> : <X className="h-3 w-3" strokeWidth={3} aria-hidden />}
                 </span>
-                {facts[key].label}
+                {label}
               </dt>
               <dd className="min-w-0 break-words tabular-nums">
-                <bdi className="font-semibold text-foreground">{facts[key].value}</bdi>
+                {value !== null && <bdi className="font-semibold text-foreground">{value}</bdi>}
                 {ok ? (
                   <span className="sr-only">, {words}</span>
                 ) : (
-                  <span className="name-dir block font-medium text-[var(--ink-red)]">{(key === "real" && read.doubt) || words}</span>
+                  <span className="block font-medium text-[var(--ink-red)]">
+                    {/* The reader writes its doubt in Arabic, so an English page keeps our own words above it. */}
+                    {(lang !== "ar" || !doubt) && <span className="name-dir block">{words}</span>}
+                    {doubt && <span className="name-dir block">{doubt}</span>}
+                  </span>
                 )}
               </dd>
             </div>

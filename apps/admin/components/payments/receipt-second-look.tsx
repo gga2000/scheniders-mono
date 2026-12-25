@@ -8,12 +8,14 @@ import { useConsoleLang, useT } from "@/lib/console-lang";
 import { formatIQD, formatWhen } from "@/lib/format";
 import type { ReceiptRead, SecondLook } from "@/lib/receipt-reads";
 import { METHOD_NAME, REJECT_REASON_MAX } from "@/lib/topup-queue";
+import { cn } from "@/lib/utils";
+import { DARK_FILL, DEAD_BUTTON } from "@/components/shared/kit";
 import { StaffReasonInput } from "@/components/shared/staff-reason-input";
 import { ReceiptFile } from "./receipt-file";
 import { ReceiptGone } from "./receipt-gone";
 import { ReceiptReadFacts } from "./receipt-read-facts";
 
-const BUTTON = "inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-[13px] font-semibold disabled:opacity-40";
+const BUTTON = "inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl px-4 text-[14px] font-semibold transition-colors";
 
 /** The open receipt when it was added by itself: its photo beside what was read, and the one question left for a person. */
 export function ReceiptSecondLook({
@@ -61,11 +63,11 @@ export function ReceiptSecondLook({
               <bdi className="text-2xl font-bold tabular-nums text-foreground">{amount}</bdi>
               <span className="name-dir text-foreground/70">
                 {t("by", "عن طريق")} {app}
-                {read.credited_at && <> · {t("added by itself", "انضاف وحده")} {formatWhen(read.credited_at, new Date(now), lang)}</>}
+                {read.credited_at && <> · {t("added automatically", "انضاف وحده")} {formatWhen(read.credited_at, new Date(now), lang)}</>}
               </span>
             </p>
           </div>
-          <ReceiptReadFacts read={read} />
+          <ReceiptReadFacts state="read" read={read} />
           <div className="border-t border-[var(--card-border)] pt-4">
             {gone && !saving ? (
               <ReceiptGone onLeave={onLeave} />
@@ -73,16 +75,17 @@ export function ReceiptSecondLook({
               <div className="space-y-2.5">
                 <StaffReasonInput rows={3} value={reason} onChange={setReason} placeholder={t("What is wrong? The shop will read this", "شنو الغلط؟ المتجر راح يقرا هذا")} />
                 <div className="flex gap-2">
-                  <button type="button" disabled={saving} onClick={() => setWrong(false)} className={`${BUTTON} border border-[var(--card-border)] hover:bg-foreground/5`}>
+                  <button type="button" disabled={saving} onClick={() => setWrong(false)} className={cn(BUTTON, "border border-[var(--card-border)] hover:bg-foreground/5")}>
                     {t("Back", "رجوع")}
                   </button>
                   <button
                     type="button"
                     disabled={!reasonOk || saving}
+                    aria-busy={saving}
                     onClick={() => onLook({ ok: false, reason: reason.trim() })}
-                    className={`${BUTTON} flex-1 bg-rose-700 text-white hover:bg-rose-800`}
+                    className={cn(BUTTON, "flex-1 bg-rose-700 text-white hover:bg-rose-800", DEAD_BUTTON)}
                   >
-                    {saving ? <Loader2 className="h-3.5 w-3.5 motion-safe:animate-spin" /> : <Undo2 className="h-3.5 w-3.5" />}
+                    {saving ? <Loader2 className="h-4 w-4 motion-safe:animate-spin" /> : <Undo2 className="h-4 w-4" />}
                     {t(`Take back ${amount}`, `اسحب ${amount}`)}
                   </button>
                 </div>
@@ -97,17 +100,18 @@ export function ReceiptSecondLook({
                     type="button"
                     disabled={saving || resting}
                     onClick={() => setWrong(true)}
-                    className={`${BUTTON} border border-[var(--card-border)] text-[var(--ink-red)] hover:bg-red-500/10`}
+                    className={cn(BUTTON, "border border-[var(--card-border)] text-[var(--ink-red)] hover:bg-red-500/10")}
                   >
                     {t("Something is wrong", "اكو شي غلط")}
                   </button>
                   <button
                     type="button"
                     disabled={saving || resting}
+                    aria-busy={saving || resting}
                     onClick={() => onLook({ ok: true })}
-                    className={`${BUTTON} flex-1 bg-foreground text-background hover:opacity-90`}
+                    className={cn(BUTTON, DARK_FILL, "flex-1")}
                   >
-                    {saving ? <Loader2 className="h-3.5 w-3.5 motion-safe:animate-spin" /> : <Check className="h-3.5 w-3.5" />}
+                    {saving ? <Loader2 className="h-4 w-4 motion-safe:animate-spin" /> : <Check className="h-4 w-4" />}
                     {t("Yes, the money arrived", "إي، الفلوس وصلت")}
                   </button>
                 </div>

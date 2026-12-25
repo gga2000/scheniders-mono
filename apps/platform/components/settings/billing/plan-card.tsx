@@ -26,6 +26,7 @@ export function PlanCard({
     paidMonth,
     renewalOff,
     canSwitchRenewal = false,
+    ordersAfter = 0,
     playApp = false,
 }: {
     plan: PlanLimitsData | null;
@@ -41,6 +42,8 @@ export function PlanCard({
     renewalOff: boolean;
     /** In a paid month the shop's admin turns renewal on and off here (set_shop_renewal). */
     canSwitchRenewal?: boolean;
+    /** Orders the store still takes once a month ends unpaid (billing_lock_status.allowance). */
+    ordersAfter?: number;
     /** Google Play's copy of the app: say the payment failed, not how to pay (hooks/use-play-app.ts). */
     playApp?: boolean;
 }) {
@@ -128,7 +131,7 @@ export function PlanCard({
                 ) : null}
 
                 {canSwitchRenewal && subscription && (
-                    <RenewalSwitch on={!renewalOff} amount={next} periodEnd={subscription.current_period_end} />
+                    <RenewalSwitch on={!renewalOff} amount={next} periodEnd={subscription.current_period_end} ordersAfter={ordersAfter} />
                 )}
 
                 {pending && (

@@ -2,12 +2,11 @@
 
 import { useState, type ReactNode } from "react";
 import { Check, Loader2 } from "lucide-react";
-import { LiveDot, ToneChip } from "@/components/shared/kit";
+import { LiveDot, MAIN_BUTTON, QUIET_BUTTON, ToneChip } from "@/components/shared/kit";
 import { useLiveTick } from "@/hooks/use-live-tick";
 import { useConsoleLang, useT } from "@/lib/console-lang";
-import { countAr, formatWhen, type ArabicCount } from "@/lib/format";
+import { countAr, formatCount, formatIQD, formatWhen, type ArabicCount } from "@/lib/format";
 import { currentSetupStep, SETUP_STEPS, setupStepDone, type SetupFacts, type SetupStepKey } from "@/lib/shop-setup";
-import { DARK, QUIET } from "./setup-buttons";
 import { SetupBand } from "./setup-band";
 import { SetupStep } from "./setup-step";
 import { StepBody, stepOpens } from "./step-body";
@@ -53,7 +52,7 @@ export function SetupDesk({ facts, linkMessage, onStep, onSavePrices, saving }: 
           <h2 className="text-[15px] font-semibold text-foreground">{title}</h2>
           <p className="flex items-center gap-2 text-[13px] text-foreground/65">
             {facts.call && <LiveDot />}
-            {t("A step ticks itself when the store has it", "الخطوة تنشطب وحدها من تصير بالمتجر")}
+            {t("Each step ticks itself once the shop has it", "الخطوة تتأشر وحدها من تخلص بالمتجر")}
           </p>
         </header>
         <ol className="grid grid-cols-1 px-6 py-5 max-sm:px-5" aria-label={title}>
@@ -92,8 +91,17 @@ function StepResult({ step, facts, now }: { step: SetupStepKey; facts: SetupFact
   if (step === "products" && facts.products > 0) {
     return t(`${facts.products} ${facts.products === 1 ? "product" : "products"}`, countAr(facts.products, PRODUCTS_AR));
   }
+  if (step === "delivery" && facts.delivery_from_iqd !== null && facts.delivery_to_iqd !== null) return <DeliveryPrices from={facts.delivery_from_iqd} to={facts.delivery_to_iqd} />;
   if (step === "delivery" && facts.delivery_in_draft) return <ToneChip tone="amber">{t("Not published yet", "بعدها ما منشورة")}</ToneChip>;
   return null;
+}
+
+/** What customers pay for delivery, to read back to the owner. */
+function DeliveryPrices({ from, to }: { from: number; to: number }) {
+  const t = useT();
+  if (to === 0) return t("Free", "مجاني");
+  if (from === to) return formatIQD(to);
+  return t(`${formatCount(from)} to ${formatIQD(to)}`, `من ${formatCount(from)} إلى ${formatIQD(to)}`);
 }
 
 /** The end of the call: what is still open, and the button that closes it. */
@@ -113,9 +121,9 @@ function DeskFoot({ facts, onFinish, finishing, busy }: { facts: SetupFacts; onF
     <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--card-border)] bg-foreground/[0.02] px-6 py-4 max-sm:px-5">
       <p className={ready ? "text-[14px] font-semibold text-foreground" : "text-[14px] text-foreground/75"}>{words}</p>
       {facts.call && (
-        <button type="button" className={ready ? DARK : QUIET} disabled={busy} onClick={onFinish}>
+        <button type="button" className={ready ? MAIN_BUTTON : QUIET_BUTTON} disabled={busy} aria-busy={finishing} onClick={onFinish}>
           {finishing ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Check className="h-4 w-4" aria-hidden="true" />}
-          {t("Finish the call", "خلص الاتصال")}
+          {t("Finish the call", "خلّص الاتصال")}
         </button>
       )}
     </footer>

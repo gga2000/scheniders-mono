@@ -68,9 +68,9 @@ export function CloseDayView({
       )}
       <div className="grid grid-cols-1 gap-3 @xl:grid-cols-2 @4xl:grid-cols-[1fr_1fr_1.1fr]">
         {day.close && !editing ? (
-          <CloseDayClosed day={day} close={day.close} onCorrect={() => setEditing(true)} />
+          <CloseDayClosed day={day} close={day.close} receipts={data.receipts} onCorrect={() => setEditing(true)} />
         ) : (
-          <CloseDayForm day={day} saving={saving} onSave={onSave} onBack={day.close ? () => setEditing(false) : undefined} />
+          <CloseDayForm day={day} receipts={data.receipts} saving={saving} onSave={onSave} onBack={day.close ? () => setEditing(false) : undefined} />
         )}
       </div>
     </section>

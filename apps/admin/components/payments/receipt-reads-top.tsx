@@ -33,7 +33,7 @@ export function ReceiptReadsTop({ reads, canSwitch }: { reads: ReceiptReads; can
           <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
           <span className="name-dir">
             {t(
-              `${SECOND_LOOKS_MAX} receipts wait for a second look, so nothing more is added by itself until some are checked.`,
+              `${SECOND_LOOKS_MAX} receipts wait for a second look, so nothing more is added automatically until some are checked.`,
               `${SECOND_LOOKS_MAX} وصل ينتظر نظرة ثانية، فما ينضاف شي وحده لحد ما تنفحص.`,
             )}
           </span>

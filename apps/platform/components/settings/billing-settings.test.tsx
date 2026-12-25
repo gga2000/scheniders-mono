@@ -329,26 +329,29 @@ describe("BillingSettings", () => {
         expect(card).not.toContain("تخلص اليوم");
     });
 
-    it("the shop's admin turns renewal off only after saying why, and back on with one press", () => {
+    it("the shop's admin turns renewal off, saying why only if it wants to, and back on with one press", () => {
         show();
         const row = screen.getByTestId("renewal-switch");
         expect(row.textContent).toContain("يتجدد وحده كل شهر");
         fireEvent.click(within(row).getByRole("switch"));
         const dialog = screen.getByTestId("renewal-dialog");
-        expect(dialog.textContent).toContain("متجرك يبقى شغّال ليوم");
+        expect(dialog.textContent).toContain("متجرك يبقى شغّال بكل أدواته ليوم");
+        // The month's end locks the tools; the store itself still takes its plan's allowance of orders.
+        expect(dialog.textContent).toContain("ومتجرك يستقبل 50 طلب بس");
         const stop = within(dialog).getByTestId("renewal-stop") as HTMLButtonElement;
-        expect(stop.disabled).toBe(true);
         expect(setRenewal).not.toHaveBeenCalled();
-        fireEvent.click(within(dialog).getByRole("radio", { name: "ما إجتني طلبات" }));
         fireEvent.click(stop);
-        expect(setRenewal.mock.calls[0][0]).toEqual({ on: false, reason: "no_orders" });
+        expect(setRenewal.mock.calls[0][0]).toEqual({ on: false, reason: null });
+        fireEvent.click(within(dialog).getByRole("button", { name: "ما إجتني طلبات" }));
+        fireEvent.click(stop);
+        expect(setRenewal.mock.calls[1][0]).toEqual({ on: false, reason: "no_orders" });
         cleanup();
 
         state.lock = { ...LOCK, renewal_off: true };
         show();
         expect(screen.getByTestId("renewal-switch").textContent).toContain("مطفي");
         fireEvent.click(screen.getByRole("switch", { name: "يتجدد وحده كل شهر" }));
-        expect(setRenewal.mock.calls[1][0]).toEqual({ on: true });
+        expect(setRenewal.mock.calls[2][0]).toEqual({ on: true });
     });
 
     it("no renewal switch in a trial, while locked, or for someone who may not pay", () => {

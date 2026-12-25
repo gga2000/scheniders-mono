@@ -21,9 +21,9 @@ import {
   Target,
   Users,
 } from "lucide-react";
-import { CountUp, EmptyState, ToneChip, TONE, type Tone } from "@/components/shared/kit";
+import { CountUp, DARK_FILL, EmptyState, QUIET_FILL, ScrollBox, ToneChip, TONE, type Tone } from "@/components/shared/kit";
 import { useConsoleLang, useT, type ConsoleLang } from "@/lib/console-lang";
-import { CALLS_AR, SHOPS_AR, countAr, daysAr, formatCount, formatDayTime, formatIQD, formatTime, formatUntil, formatWhen, minutesAr, type ArabicCount } from "@/lib/format";
+import { CALLS_AR, SHOPS_AR, countAr, daysAr, formatCount, formatDayTime, formatDueTime, formatIQD, formatTime, formatUntil, formatWhen, minutesAr, type ArabicCount } from "@/lib/format";
 import { goalMath, type GoalAnswer } from "@/lib/grow";
 import {
   dayProgress,
@@ -37,6 +37,7 @@ import {
 } from "@/lib/my-work";
 import type { StaffTask } from "@/lib/staff-tasks";
 import { staffActionText } from "@/lib/staff-actions";
+import { staffStepTextAr } from "@/lib/staff-step-words-ar";
 import {
   CALL_OUTCOME_LABELS,
   CALL_OUTCOME_LABELS_AR,
@@ -85,8 +86,9 @@ export interface MyWorkViewProps {
  * cards. On top a dark band with the day (done against open) and the
  * paying-shops goal; under it one list sorted by what matters, tasks from Ali
  * first in gold, then late calls, chats, receipts, calls on time and shops in
- * trouble; small count chips stand in for the lists that are empty. The list
- * scrolls inside its card, so the page fits one screen.
+ * trouble; small count chips stand in for the lists that are empty and add up
+ * to the band's "to go". Beside the team the list scrolls inside its card, so
+ * the page fits one screen; on a phone the page itself scrolls.
  */
 export function MyWorkView({ work, now, goal, onOpenShop, onPickPerson, personId, onGiveTask, onTickTask, tickingTaskId, repeats }: MyWorkViewProps) {
   const t = useT();
@@ -116,8 +118,8 @@ export function MyWorkView({ work, now, goal, onOpenShop, onPickPerson, personId
 
 const BUTTON =
   "inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-[13px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground/40";
-const BUTTON_MAIN = cn(BUTTON, "bg-[#1E1E1E] text-white hover:bg-[#2D2D2D] dark:bg-white dark:text-[#1E1E1E]");
-const BUTTON_QUIET = cn(BUTTON, "border border-[var(--card-border)] bg-[var(--card-bg)] text-foreground hover:bg-foreground/5");
+const BUTTON_MAIN = cn(BUTTON, DARK_FILL);
+const BUTTON_QUIET = cn(BUTTON, QUIET_FILL);
 
 function OpenShopButton({ shopId, main, onOpenShop }: { shopId: string; main?: boolean; onOpenShop?: (id: string) => void }) {
   const t = useT();
@@ -152,6 +154,9 @@ function outcomeWords(outcome: string, lang: ConsoleLang): string {
   return lang === "ar" ? CALL_OUTCOME_LABELS_AR[known] : CALL_OUTCOME_LABELS[known].toLowerCase();
 }
 
+/** Between two parts of one line. The dot holds on to the words before it, so no line starts with a dot. */
+const DOT = "\u00a0· ";
+
 const HOURS_LATE_AR: ArabicCount = { one: "ساعة", two: "ساعتين", few: "ساعات" };
 const TASKS_AR: ArabicCount = { one: "شغلة", two: "شغلتين", few: "شغلات" };
 const CHATS_AR: ArabicCount = { one: "محادثة", two: "محادثتين", few: "محادثات" };
@@ -178,7 +183,7 @@ function callLine(call: MyWorkCall, now: Date, lang: ConsoleLang): string {
     const outcome = outcomeWords(call.last_call.outcome, lang);
     parts.push(lang === "ar" ? `آخر اتصال ${formatWhen(call.last_call.created_at, now, lang)}: ${outcome}` : `last call ${formatWhen(call.last_call.created_at, now, lang)}: ${outcome}`);
   }
-  return parts.join(" · ");
+  return parts.join(DOT);
 }
 
 const isProblem = (code: string): code is ShopProblemCode => (SHOP_PROBLEMS as readonly string[]).includes(code);
@@ -408,6 +413,7 @@ function TodoList({
       <header className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-[var(--card-border)] px-5 py-3.5">
         <h2 className="text-[15px] font-semibold text-foreground">{t("My list today", "شغلي اليوم")}</h2>
         <div className="ms-auto flex flex-wrap gap-1.5">
+          <CountChip icon={Flag} count={work.tasks.open.length} tone="amber" label={t("Tasks", "شغلات")} />
           <CountLink href="/support?view=today" icon={Phone} count={work.calls.count} tone={work.calls.late > 0 ? "red" : "amber"} label={t("Calls", "اتصالات")} />
           <CountLink href="/support" icon={MessageSquare} count={work.chats.count} tone="violet" label={t("Chats", "محادثات")} />
           <CountLink href="/payments?tab=receipts" icon={FileText} count={work.receipts.count} tone="green" label={t("Receipts", "وصولات")} />
@@ -415,7 +421,7 @@ function TodoList({
         </div>
       </header>
 
-      <div className="max-h-[calc(100dvh-300px)] min-h-[240px] overflow-y-auto">
+      <ScrollBox className="min-h-[240px] xl:max-h-[calc(100dvh-300px)]">
         {work.calls.unowned > 0 && (
           <p className="mx-3 mt-3 rounded-xl bg-foreground/[0.04] px-3 py-2 text-[13px] text-foreground/70">
             {t(
@@ -435,7 +441,7 @@ function TodoList({
             )}
           </EmptyState>
         ) : (
-          <div className="grid grid-cols-1 gap-4 p-3">
+          <div className="grid grid-cols-1 gap-4 p-3 max-sm:p-2.5">
             {groupEntries(entries).map((group) => (
               <section key={group.key} aria-label={t(group.en, group.ar)}>
                 <GroupHead tone={group.tone} count={group.entries.length}>
@@ -467,7 +473,7 @@ function TodoList({
             {t(`${hidden} more on their pages: use the counts above.`, `اكو ${hidden} بعد بصفحاتها: اضغط على الأرقام فوق.`)}
           </p>
         )}
-      </div>
+      </ScrollBox>
     </section>
   );
 }
@@ -476,22 +482,35 @@ const CHIP_TONE: Record<string, string> = {
   violet: "bg-violet-100 text-violet-800 dark:bg-violet-400/15 dark:text-violet-300",
 };
 
-function CountLink({ href, icon: Icon, count, tone, label }: { href: string; icon: LucideIcon; count: number; tone: Tone | "violet"; label: string }) {
+interface CountProps {
+  icon: LucideIcon;
+  count: number;
+  tone: Tone | "violet";
+  label: string;
+}
+
+/** How many of one kind are on the list, in the kind's colour; grey at none. */
+function CountChip({ icon: Icon, count, tone, label }: CountProps) {
   const soft = count === 0 ? TONE.grey.soft : tone === "violet" ? CHIP_TONE.violet : TONE[tone].soft;
   return (
-    <Link
-      href={href}
-      title={label}
-      className={cn("inline-flex h-7 items-center gap-1.5 rounded-full px-2.5 text-[13px] font-semibold transition-opacity hover:opacity-80", soft)}
-    >
+    <span className={cn("inline-flex h-7 items-center gap-1.5 rounded-full px-2.5 text-[13px] font-semibold", soft)}>
       <Icon className="h-3.5 w-3.5" aria-hidden="true" />
       <span>{label}</span>
       <span className="tabular-nums">{count}</span>
+    </span>
+  );
+}
+
+/** The same chip, for a kind that has a page of its own to open. */
+function CountLink({ href, ...chip }: CountProps & { href: string }) {
+  return (
+    <Link href={href} title={chip.label} className="rounded-full transition-opacity hover:opacity-80">
+      <CountChip {...chip} />
     </Link>
   );
 }
 
-/** One line of the list: a mark, the shop and what to do, a time chip and one button. */
+/** One line of the list: a mark, the shop and what to do, a time chip and one button. On a phone the words take the whole width, the chip and the button go under them. */
 function Line({
   mark,
   highlight,
@@ -514,7 +533,7 @@ function Line({
   return (
     <li
       className={cn(
-        "flex items-center gap-3 rounded-xl px-3 py-2.5 transition-colors",
+        "flex items-center gap-x-3 gap-y-2 rounded-xl px-3 py-2.5 transition-colors max-sm:flex-wrap max-sm:px-2.5",
         highlight
           ? "border border-amber-300 bg-amber-50 dark:border-amber-400/40 dark:bg-amber-400/10"
           : "border border-[var(--card-border)] bg-[var(--card-bg)] hover:bg-foreground/[0.03]",
@@ -526,13 +545,17 @@ function Line({
           {title}
         </div>
         {line && (
-          <div className="name-dir mt-0.5 truncate text-[13px] text-foreground/70" title={lineText}>
+          <div className="name-dir mt-0.5 text-[13px] text-foreground/70 max-sm:line-clamp-3 sm:truncate" title={lineText}>
             {line}
           </div>
         )}
       </div>
-      {side && <div className="hidden shrink-0 items-center gap-2 sm:flex">{side}</div>}
-      {action && <div className="shrink-0">{action}</div>}
+      {(side || action) && (
+        <div className="flex shrink-0 items-center gap-3 max-sm:w-full max-sm:shrink max-sm:gap-2 max-sm:ps-11">
+          {side && <div className="flex min-w-0 flex-wrap items-center gap-2 max-sm:gap-1.5">{side}</div>}
+          {action && <div className="ms-auto shrink-0">{action}</div>}
+        </div>
+      )}
     </li>
   );
 }
@@ -645,17 +668,17 @@ function EntryRow({
         line={
           <>
             <span lang="en" className="inline-block font-semibold tabular-nums text-foreground">{formatIQD(r.amount_iqd)}</span>
-            <span> · {t(`receipt sent ${formatWhen(r.created_at, now, lang)}`, `وصل انرسل ${formatWhen(r.created_at, now, lang)}`)}</span>
+            <span>{DOT}{t(`receipt sent ${formatWhen(r.created_at, now, lang)}`, `وصل انرسل ${formatWhen(r.created_at, now, lang)}`)}</span>
           </>
         }
         lineText={formatIQD(r.amount_iqd)}
         side={
           r.second_look ? (
-            <ToneChip tone="blue">{t("Added by itself, look again", "انضاف وحده، شوفه")}</ToneChip>
+            <ToneChip tone="blue">{t("Added automatically", "انضاف وحده")}</ToneChip>
           ) : r.mine ? (
             <ToneChip tone="green">{t("Taken by you", "أخذته انت")}</ToneChip>
           ) : (
-            <ToneChip tone="grey">{t("Nobody took it", "محد أخذه")}</ToneChip>
+            <ToneChip tone="blue">{t("Free to take", "محد أخذه")}</ToneChip>
           )
         }
         action={
@@ -670,7 +693,7 @@ function EntryRow({
 
   const shop = entry.shop;
   const red = shop.problems.some((p) => RED_PROBLEMS.has(p.code));
-  const words = shop.problems.map((p) => problemWord(p.code, lang)).join(" · ");
+  const words = shop.problems.map((p) => problemWord(p.code, lang)).join(DOT);
   return (
     <Line
       mark={<KindMark icon={AlertTriangle} tone={red ? "red" : "amber"} />}
@@ -700,7 +723,7 @@ function TaskRow({
   const t = useT();
   const lang = useConsoleLang();
   const done = task.done_at !== null;
-  const lineText = [task.note, task.business_name].filter(Boolean).join(" · ");
+  const lineText = [task.note, task.business_name].filter(Boolean).join(DOT);
   return (
     <Line
       highlight={!done}
@@ -712,28 +735,33 @@ function TaskRow({
           aria-label={done ? t("Mark as not done", "رجّعها ما خالصة") : t("Mark as done", "خلصت")}
           disabled={!onTickTask || ticking}
           onClick={() => onTickTask?.(task.id, !done)}
-          className={cn(
-            "flex h-6 w-6 shrink-0 items-center justify-center rounded-md border-2 transition-colors disabled:cursor-default",
-            done ? "border-emerald-500 bg-emerald-500 text-white" : "border-amber-500/70 bg-white hover:bg-amber-100 dark:bg-transparent",
-          )}
+          className="group/tick flex h-8 w-8 shrink-0 items-center justify-center rounded-lg disabled:cursor-default"
         >
-          {ticking ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : done ? <Check className="h-4 w-4" aria-hidden="true" /> : null}
+          <span
+            aria-hidden="true"
+            className={cn(
+              "flex h-6 w-6 items-center justify-center rounded-md border-2 transition-colors",
+              done ? "border-emerald-500 bg-emerald-500 text-white" : "border-amber-500/70 bg-white group-enabled/tick:group-hover/tick:bg-amber-100 dark:bg-transparent",
+            )}
+          >
+            {ticking ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : done ? <Check className="h-4 w-4" /> : null}
+          </span>
         </button>
       }
       title={
-        <>
+        <span className="flex min-w-0 items-center gap-x-2 gap-y-1 max-sm:flex-wrap">
           <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-400 px-2 py-0.5 text-[13px] font-bold text-amber-950">
             <Flag className="h-3 w-3" aria-hidden="true" />
-            {t(`From ${task.from_name}`, `من ${task.from_name}`)}
+            <span className="name-dir">{t(`From ${task.from_name}`, `من ${task.from_name}`)}</span>
           </span>
-          <span className={cn("name-dir min-w-0 truncate", done && "text-foreground/70 line-through")} title={task.title}>{task.title}</span>
-        </>
+          <span className={cn("name-dir min-w-0 max-sm:line-clamp-3 max-sm:basis-full max-sm:whitespace-normal sm:truncate", done && "text-foreground/70 line-through")} title={task.title}>{task.title}</span>
+        </span>
       }
       titleText={task.title}
       line={
         lineText ? (
-          <span className="flex min-w-0 items-baseline gap-2">
-            <span className="name-dir min-w-0 truncate" title={lineText}>{lineText}</span>
+          <span className="min-w-0 items-baseline gap-2 sm:flex">
+            <span className="name-dir min-w-0 max-sm:me-2 sm:truncate" title={lineText}>{lineText}</span>
             {task.business_name && task.display_id !== null && <ShopNumber number={task.display_id} />}
           </span>
         ) : undefined
@@ -745,7 +773,7 @@ function TaskRow({
         ) : task.late && task.due_at ? (
           <ToneChip tone="red">{lateWords(task.due_at, now, lang)}</ToneChip>
         ) : task.due_at ? (
-          <ToneChip tone="amber">{t(`By ${formatDayTime(task.due_at, now, lang)}`, `لحد ${formatDayTime(task.due_at, now, lang)}`)}</ToneChip>
+          <ToneChip tone="amber">{t(`Due ${formatDueTime(task.due_at, now, lang)}`, `لحد ${formatDueTime(task.due_at, now, lang)}`)}</ToneChip>
         ) : null
       }
       action={task.tenant_id && !done ? <OpenShopButton shopId={task.tenant_id} onOpenShop={onOpenShop} /> : undefined}
@@ -755,31 +783,8 @@ function TaskRow({
 
 /* ---------------------------------- done ---------------------------------- */
 
-const DONE_AR: Record<string, string> = {
-  support_reply: "رد على محادثة",
-  support_task_logged: "سجّل اتصال",
-  support_shop_call_logged: "سجّل اتصال",
-  support_case_solved: "حل محادثة",
-  approve_topup_request: "وافق على وصل",
-  reject_topup_request: "رفض وصل",
-  claim_topup_request: "أخذ وصل للفحص",
-  take_over_topup_request: "أخذ وصل من زميل",
-  update_tags: "غيّر علامات متجر",
-  add_note: "كتب ملاحظة",
-  extend_trial: "مدّد تجربة",
-  link_prime: "ربط متجر بـ Prime",
-  convert_lead: "حوّل عميل لمتجر",
-  edit_lead: "عدّل عميل",
-  money_reminder: "ذكّر متجر بالدفع",
-  staff_task_done: "خلّص شغلة",
-  staff_task_given: "انطى شغلة",
-};
-
-function doneWords(item: MyWorkDone, lang: ConsoleLang): string {
-  if (item.action === "support_reply") return lang === "ar" ? DONE_AR.support_reply : "Answered a chat";
-  if (lang === "ar" && DONE_AR[item.action]) return DONE_AR[item.action];
-  return staffActionText(item.action, item.details);
-}
+const doneWords = (item: MyWorkDone, lang: ConsoleLang): string =>
+  lang === "ar" ? staffStepTextAr(item.action, item.details) : staffActionText(item.action, item.details);
 
 function DoneToday({ items, count, now }: { items: MyWorkDone[]; count: number; now: Date }) {
   const t = useT();
@@ -877,16 +882,16 @@ function TeamToday({
                 {(Array.from(m.name.trim())[0] ?? "?").toUpperCase()}
               </span>
               <span className="min-w-0 flex-1 text-start">
-                <span className="flex items-baseline gap-2 text-[13px]">
+                <span className="flex items-center gap-2 text-[13px]">
                   <span className="name-dir min-w-0 flex-1 truncate font-semibold text-foreground" title={m.name}>{m.name}</span>
                   {!alertsOn.includes(m.id) && (
-                    <span className="shrink-0 self-center text-[var(--ink-amber)]" title={t("No alerts on any device", "ماكو تنبيهات على أي جهاز")}>
+                    <span className="shrink-0 text-[var(--ink-amber)]" title={t("No alerts on any device", "ماكو تنبيهات على أي جهاز")}>
                       <BellOff className="h-4 w-4" role="img" aria-label={t("Alerts are off", "التنبيهات مطفية")} />
                     </span>
                   )}
                   <span className="inline-flex shrink-0 items-center gap-1 tabular-nums text-foreground/70" title={t("Done today", "خلصت اليوم")}>
                     <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span className="name-dir">{t(`${m.done} done`, `خلص ${m.done}`)}</span>
+                    <span className="name-dir">{t(`${m.done} done`, `خلّص ${m.done}`)}</span>
                   </span>
                 </span>
                 {parts.length === 0 ? (
@@ -907,30 +912,28 @@ function TeamToday({
           );
           return (
             <li key={m.id} className="flex items-center gap-1">
-              <div className="min-w-0 flex-1">
               {onPickPerson ? (
                 <button
                   type="button"
                   onClick={() => onPickPerson(m.id)}
                   aria-current={me ? "true" : undefined}
                   className={cn(
-                    "flex w-full items-center gap-3 rounded-xl px-2 py-2 transition-colors hover:bg-foreground/5",
+                    "flex min-w-0 flex-1 items-center gap-3 rounded-xl px-2 py-2 transition-colors hover:bg-foreground/5",
                     me && "bg-foreground/[0.04]",
                   )}
                 >
                   {body}
                 </button>
               ) : (
-                <div className={cn("flex items-center gap-3 rounded-xl px-2 py-2", me && "bg-foreground/[0.04]")}>{body}</div>
+                <div className={cn("flex min-w-0 flex-1 items-center gap-3 rounded-xl px-2 py-2", me && "bg-foreground/[0.04]")}>{body}</div>
               )}
-              </div>
               {onGiveTask && (
                 <button
                   type="button"
                   onClick={() => onGiveTask(m.id)}
                   title={t(`Give ${m.name} a task`, `انطي ${m.name} شغلة`)}
                   aria-label={t(`Give ${m.name} a task`, `انطي ${m.name} شغلة`)}
-                  className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#1E1E1E] text-white transition-colors hover:bg-[#2D2D2D] dark:bg-white dark:text-[#1E1E1E] dark:hover:bg-white/90"
+                  className={cn("inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-colors", DARK_FILL)}
                 >
                   <Plus className="h-4 w-4" aria-hidden="true" />
                 </button>

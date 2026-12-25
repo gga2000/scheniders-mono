@@ -107,18 +107,20 @@ export function TrialToolsSample() {
   const numbers = useMemo(() => sampleNumbers(), []);
   return (
     <ConsoleLangProvider lang={lang}>
-      <div className="mb-4 flex justify-end">
-        <MerchantsLangSwitch lang={lang} onChange={setLang} />
+      <div lang={lang}>
+        <div className="mb-4 flex justify-end">
+          <MerchantsLangSwitch lang={lang} onChange={setLang} />
+        </div>
+        <TrialToolsView
+          tracks={{ data: tracks }}
+          numbers={{ data: numbers }}
+          reminders={{ data: REMINDERS }}
+          overrides={{}}
+          now={now}
+          canMarkLeft
+          canSwitchReminders
+        />
       </div>
-      <TrialToolsView
-        tracks={{ data: tracks }}
-        numbers={{ data: numbers }}
-        reminders={{ data: REMINDERS }}
-        overrides={{}}
-        now={now}
-        canMarkLeft
-        canSwitchReminders
-      />
     </ConsoleLangProvider>
   );
 }
@@ -129,21 +131,23 @@ export function StaffTextsSample() {
   const now = useMemo(() => new Date(), []);
   return (
     <ConsoleLangProvider lang={lang}>
-      <div className="mb-4 flex justify-end">
-        <MerchantsLangSwitch lang={lang} onChange={setLang} />
+      <div lang={lang}>
+        <div className="mb-4 flex justify-end">
+          <MerchantsLangSwitch lang={lang} onChange={setLang} />
+        </div>
+        <StaffTextsView
+          rows={[
+            {
+              key: "trial.on_track",
+              body: "{hello} مبروك أول طلب! إذا تحتاج مساعدة بالتوصيل أو المنتجات احنا هنا.",
+              updated_by_email: "super.admin@example.com",
+              updated_at: new Date(now.getTime() - 3 * 3_600_000).toISOString(),
+            },
+          ]}
+          canEdit
+          now={now}
+        />
       </div>
-      <StaffTextsView
-        rows={[
-          {
-            key: "trial.on_track",
-            body: "{hello} مبروك أول طلب! إذا تحتاج مساعدة بالتوصيل أو المنتجات احنا هنا.",
-            updated_by_email: "super.admin@example.com",
-            updated_at: new Date(now.getTime() - 3 * 3_600_000).toISOString(),
-          },
-        ]}
-        canEdit
-        now={now}
-      />
     </ConsoleLangProvider>
   );
 }

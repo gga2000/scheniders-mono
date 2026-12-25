@@ -737,7 +737,7 @@ export const SUPPORT_TASK_LABELS_AR: Record<SupportTaskKind, { title: string; hi
   welcome_call: { title: "اتصال ترحيب", hint: `اليوم ${TRIAL_CALL_DAY.welcome_call}. سلّم عليه، كله اسمك، واسأله شنو يبيع.` },
   store_check: { title: "فحص المتجر", hint: `اليوم ${TRIAL_CALL_DAY.store_check}. شغّل افحص هذا المتجر وصلّح وياه اللي أحمر.` },
   first_order: { title: "أول طلب", hint: `اليوم ${TRIAL_CALL_DAY.first_order}. إجاه طلب؟ إذا لا، ساعده يجيب واحد.` },
-  trial_end: { title: "قبل لا تخلص التجربة", hint: "قبلها بيوم. جاوب أسئلته عن الخطط." },
+  trial_end: { title: "قبل لا تخلص التجربة", hint: "قبلها بيوم. جاوب أسئلته عن الباقات." },
   call_back: { title: "رد اتصال", hint: "التاجر طلب اتصال من محادثة المساعدة. اتصل على الرقم اللي جوه." },
   staff_call_back: { title: "اتصال وعدنا بيه", hint: "زميلك كال لصاحب المتجر راح نتصل بيك. ملاحظته على سجل المتجر." },
 };
@@ -760,9 +760,10 @@ export const RENEWAL_REASONS = {
   renewal_too_hard: { en: "too hard to use", ar: "صعب عليه" },
   renewal_closing: { en: "closing the shop", ar: "راح يسد المتجر" },
   renewal_other: { en: "another reason", ar: "سبب ثاني" },
+  renewal_unsaid: { en: "did not say", ar: "ما كال ليش" },
 } as const;
 type RenewalTopic = keyof typeof RENEWAL_REASONS;
-export const TASK_TOPICS = ["setup", "renewal_no_orders", "renewal_price", "renewal_too_hard", "renewal_closing", "renewal_other"] as const;
+export const TASK_TOPICS = ["setup", "renewal_no_orders", "renewal_price", "renewal_too_hard", "renewal_closing", "renewal_other", "renewal_unsaid"] as const;
 const isRenewalTopic = (topic: string | null): topic is RenewalTopic => topic !== null && topic in RENEWAL_REASONS;
 
 /** The shop's reason on a stopped-renewal call; null on any other call. */

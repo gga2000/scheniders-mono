@@ -3,12 +3,22 @@
 import { Lock, Pencil } from "lucide-react";
 import { useConsoleLang, useT } from "@/lib/console-lang";
 import { formatDayTime, formatIQD } from "@/lib/format";
-import { CLOSE_APPS, closedEarly, gapsOf, otherApp, type DayClose } from "@/lib/money-close";
+import { CLOSE_APPS, closedEarly, gapsOf, otherApp, type DayClose, type DayReceipt } from "@/lib/money-close";
 import { CLOSE_AMOUNT, CLOSE_LABEL, CLOSE_LINE, CloseAppCard } from "./close-app-card";
 import { CloseVerdict } from "./close-verdict";
 
 /** A closed day: the two figures it was closed with, who closed it, and the way to correct it. */
-export function CloseDayClosed({ day, close, onCorrect }: { day: DayClose; close: NonNullable<DayClose["close"]>; onCorrect: () => void }) {
+export function CloseDayClosed({
+  day,
+  close,
+  receipts,
+  onCorrect,
+}: {
+  day: DayClose;
+  close: NonNullable<DayClose["close"]>;
+  receipts: DayReceipt[];
+  onCorrect: () => void;
+}) {
   const t = useT();
   const lang = useConsoleLang();
   const said = { qi: close.qi_iqd, zain: close.zain_iqd };
@@ -17,14 +27,14 @@ export function CloseDayClosed({ day, close, onCorrect }: { day: DayClose; close
   return (
     <>
       {CLOSE_APPS.map((app) => (
-        <CloseAppCard key={app} app={app} ours={day.ours[app]} gap={gaps[app]} otherGap={gaps[otherApp(app)]} early={early}>
+        <CloseAppCard key={app} app={app} day={day} receipts={receipts} gap={gaps[app]} otherGap={gaps[otherApp(app)]} early={early}>
           <div className={CLOSE_LINE}>
             <span className={CLOSE_LABEL}>{t("The app says", "التطبيق يكول")}</span>
             <span className={CLOSE_AMOUNT}>{formatIQD(said[app])}</span>
           </div>
         </CloseAppCard>
       ))}
-      <CloseVerdict gaps={gaps} early={early}>
+      <CloseVerdict day={day} said={said} early={early}>
         <div className="grid gap-3">
           {close.note && (
             <p className="max-h-40 overflow-y-auto whitespace-pre-line rounded-xl bg-white/10 px-3 py-2 text-left text-[14px] text-white/90 [unicode-bidi:plaintext]">
@@ -43,7 +53,7 @@ export function CloseDayClosed({ day, close, onCorrect }: { day: DayClose; close
           <button
             type="button"
             onClick={onCorrect}
-            className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-white/10 px-4 text-[14px] font-semibold text-white transition-colors hover:bg-white/20"
+            className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-white/30 px-4 text-[14px] font-semibold text-white transition-colors hover:bg-white/10"
           >
             <Pencil className="h-4 w-4" aria-hidden />
             {t("Correct it", "صححه")}

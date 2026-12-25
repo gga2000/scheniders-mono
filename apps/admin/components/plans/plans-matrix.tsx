@@ -85,7 +85,7 @@ export function PlansMatrix({
     });
 
   return (
-    <section aria-label={t("Plans side by side", "الخطط جنب بعض")} className="pastel-card overflow-hidden p-0">
+    <section aria-label={t("Plans side by side", "الباقات جنب بعض")} className="pastel-card overflow-hidden p-0">
       {/* Plan heads */}
       <div className={cn(GRID, "border-b border-[var(--card-border)]")}>
         <div className="px-5 py-4">
@@ -128,7 +128,7 @@ export function PlansMatrix({
       ))}
 
       <SectionHead
-        title={t(`Tools in each plan · ${board.features.length} switches`, `الأدوات بكل خطة · ${board.features.length} مفتاح`)}
+        title={t(`Tools in each plan · ${board.features.length} switches`, `الأدوات بكل باقة · ${board.features.length} مفتاح`)}
         aside={
           <button
             type="button"

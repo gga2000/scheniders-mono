@@ -74,7 +74,7 @@ CREATE FUNCTION pg_temp.balance(s integer) RETURNS numeric LANGUAGE sql AS $$
 
 -- 1. Off until a super admin turns it on.
 SELECT pg_temp.send(1, 1);
-SELECT pg_temp.check(public.receipt_read_next() IS NULL AND public.admin_receipt_reads() = '{"mode": "off", "full": false, "reads": []}', 'off at first');
+SELECT pg_temp.check(public.receipt_read_next() IS NULL AND public.admin_receipt_reads() = '{"mode": "off", "by": null, "full": false, "reads": []}', 'off at first');
 SELECT pg_temp.check(pg_temp.refused($$SELECT public.admin_receipt_reader_set('e4000000-0000-4000-8000-000000000002', 'credit')$$) LIKE 'not an active staff member%',
   'support staff cannot turn it on');
 SELECT pg_temp.check(pg_temp.refused($$SELECT public.admin_receipt_reader_set('e4000000-0000-4000-8000-000000000001', 'all')$$) = 'off, read or credit', 'a mode it knows');
@@ -95,7 +95,8 @@ SELECT pg_temp.check(pg_temp.save(1) = '{"credited": false, "go_ahead": true}' A
   AND pg_temp.checks(1) = '{"amount": true, "number": true, "day": true, "account": true, "real": true}', 'read, checked, nothing added: ' || pg_temp.checks(1)::text);
 SELECT pg_temp.check((SELECT transfer_no = 'TX000001' FROM public.wallet_topup_checks WHERE request_id = pg_temp.id(1)), 'the number is filled in for staff');
 SELECT pg_temp.check(pg_temp.save(1) = '{"credited": false, "go_ahead": false}', 'a late second answer changes nothing');
-SELECT pg_temp.check((public.admin_receipt_reads() #>> '{reads,0,transfer_no}') = 'TX000001' AND public.admin_receipt_reads() ->> 'mode' = 'read', 'the tab reads it');
+SELECT pg_temp.check((public.admin_receipt_reads() #>> '{reads,0,transfer_no}') = 'TX000001' AND public.admin_receipt_reads() ->> 'mode' = 'read'
+  AND public.admin_receipt_reads() ->> 'by' = 'ali', 'the tab reads it, and in whose name');
 SELECT pg_temp.check((public.decide_wallet_topup_request(pg_temp.id(1), false, 'e4000000-0000-4000-8000-000000000002', NULL, 'Not clear')) ->> 'success' = 'true', 'staff decide');
 SELECT pg_temp.check(public.admin_receipt_reads() -> 'reads' = '[]', 'a decided one leaves the tab');
 

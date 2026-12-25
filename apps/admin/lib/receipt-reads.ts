@@ -46,8 +46,8 @@ const readRowSchema = z.object({
   /** Added by itself then; it waits for a second look. */
   credited_at: z.string().nullable(),
 });
-/** admin_receipt_reads()'s answer. */
-export const receiptReadsRowsSchema = z.object({ mode: z.enum(READER_MODES), full: z.boolean(), reads: z.array(readRowSchema) });
+/** admin_receipt_reads()'s answer. `by`: who turned the reader on; what it adds by itself is saved in that name. */
+export const receiptReadsRowsSchema = z.object({ mode: z.enum(READER_MODES), by: z.string().nullable(), full: z.boolean(), reads: z.array(readRowSchema) });
 
 const receiptReadSchema = readRowSchema
   .omit({ receipt_path: true })
@@ -58,8 +58,23 @@ export type ReceiptRead = z.infer<typeof receiptReadSchema>;
  * What the page receives. `has_key`: the server holds a Claude key, so turning
  * it on does something. `full`: SECOND_LOOKS_MAX wait for a second look.
  */
-export const receiptReadsSchema = z.object({ mode: z.enum(READER_MODES), full: z.boolean(), has_key: z.boolean(), reads: z.array(receiptReadSchema) });
+export const receiptReadsSchema = receiptReadsRowsSchema.extend({ has_key: z.boolean(), reads: z.array(receiptReadSchema) });
 export type ReceiptReads = z.infer<typeof receiptReadsSchema>;
+
+/** Longer than this with nothing read, and the reader is not coming (it takes a waiting photo within a minute). */
+const READ_SOON_MS = 3 * 60_000;
+
+/** Where the reader is with a waiting receipt's photo; null while it is switched off. */
+export function photoState(
+  reader: Pick<ReceiptReads, "mode" | "has_key"> | undefined,
+  read: ReceiptRead | undefined,
+  sentAt: string,
+  nowMs: number,
+): ReceiptRead["state"] | null {
+  if (read) return read.state === "read" && !read.checks ? "failed" : read.state;
+  if (!reader?.has_key || reader.mode === "off") return null;
+  return nowMs - Date.parse(sentAt) < READ_SOON_MS ? "reading" : "failed";
+}
 
 /** Each row without its storage path, with a short-lived link. */
 export function withLinks(rows: z.infer<typeof readRowSchema>[], urlByPath: ReadonlyMap<string | null, string>): ReceiptRead[] {
@@ -85,19 +100,24 @@ export const secondLookSchema = z.discriminatedUnion("ok", [
 export type SecondLook = z.infer<typeof secondLookSchema>;
 
 const CHECK_WORDS: Record<CheckKey, { good: [string, string]; bad: [string, string] }> = {
-  amount: { good: ["Same amount", "نفس المبلغ"], bad: ["Another amount", "المبلغ يختلف"] },
-  number: { good: ["Number is new", "الرقم جديد"], bad: ["Number or photo used before, or not readable", "الرقم أو الصورة مستعملين من قبل، أو ما ينقرون"] },
-  day: { good: ["Paid today or yesterday", "تحول اليوم أو البارحة"], bad: ["Another day", "بيوم ثاني"] },
+  amount: { good: ["Same amount", "نفس المبلغ"], bad: ["Not what the shop wrote", "مو نفس اللي كتبه المتجر"] },
+  number: { good: ["Number is new", "الرقم جديد"], bad: ["Used before", "مستعمل من قبل"] },
+  day: { good: ["Paid the day it was sent, or the day before", "تحول بيوم الإرسال أو قبله بيوم"], bad: ["Not the day it was sent", "مو يوم الإرسال"] },
   account: { good: ["To our account", "على حسابنا"], bad: ["Not our account", "مو على حسابنا"] },
   real: { good: ["Looks real", "يبين حقيقي"], bad: ["Look at the photo yourself", "شوف الصورة بنفسك"] },
 };
 
-/** What one check found, in words. */
-export const checkWords = (key: CheckKey, ok: boolean, lang: ConsoleLang): string => CHECK_WORDS[key][ok ? "good" : "bad"][lang === "ar" ? 1 : 0];
+const NOT_READ: [string, string] = ["Could not read it, look at the photo", "ما انقرى، شوف الصورة"];
 
-/** The heading over the ones added by themselves: "2 added by themselves, to check". */
+/** What one check found, in words. `read`: the photo gave something to check at all. */
+export function checkWords(key: CheckKey, ok: boolean, read: boolean, lang: ConsoleLang): string {
+  const words = ok ? CHECK_WORDS[key].good : read ? CHECK_WORDS[key].bad : NOT_READ;
+  return words[lang === "ar" ? 1 : 0];
+}
+
+/** The heading over the ones added by themselves: "2 added automatically, to check". */
 export function addedAloneWords(count: number, lang: ConsoleLang): string {
-  if (lang !== "ar") return `${count} added by ${count === 1 ? "itself" : "themselves"}, to check`;
+  if (lang !== "ar") return `${count} added automatically, to check`;
   if (count === 1) return "وصل انضاف وحده، افحصه";
   if (count === 2) return "وصلين انضافوا وحدهم، افحصهم";
   return `${count} انضافت وحدها، افحصها`;

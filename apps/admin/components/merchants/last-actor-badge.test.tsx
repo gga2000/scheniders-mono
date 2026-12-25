@@ -46,7 +46,7 @@ describe("the last-done-by badge's card", () => {
     const read = step({ display_name: "Receipt reader", email: null, action: "receipt_added_by_itself", is_system: true });
     open(read);
     expect(screen.getByText("Receipt reader")).toBeTruthy();
-    expect(screen.getByText("A receipt was added by itself")).toBeTruthy();
+    expect(screen.getByText("A receipt was added automatically")).toBeTruthy();
     cleanup();
     open(read, "ar");
     expect(screen.getByText("قارئ الوصولات")).toBeTruthy();

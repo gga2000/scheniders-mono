@@ -1,18 +1,18 @@
 "use client";
 
-import { CalendarClock, CalendarX, Info, KeyRound, Lock, MessageCircle, Phone, Pin, User } from "lucide-react";
+import { Info, KeyRound, Lock, MessageCircle, Phone, Pin, User } from "lucide-react";
 import type { MerchantDetail } from "@/hooks/use-merchant-detail";
 import type { DeskShop } from "@/lib/subscription-desk";
 import { CopyableText } from "@/components/shared/copyable-text";
 import { outcomeWords } from "@/components/merchants/subscriptions/shop-facts";
 import { cityName } from "@/lib/shop-city";
 import { ownerWhatsAppNumber } from "@/lib/owner-whatsapp";
-import { formatCount, formatDay, formatDayTime, formatWhen } from "@/lib/format";
+import { formatCount, formatDay, formatWhen } from "@/lib/format";
 import type { WindowFacts } from "@/lib/shop-window-facts";
-import { renewalOffWords } from "@/lib/support";
 import { useShopWindow } from "@/store/use-shop-window";
 import { cn } from "@/lib/utils";
 import { useConsoleLang, useT } from "@/lib/console-lang";
+import { NextCall } from "./next-call";
 import { SectionTitle } from "./section-title";
 import type { RailForm } from "./shop-window-forms";
 import { SW_CARD, SW_ICON_BTN, SW_LABEL, SW_ROW, SW_VALUE } from "./ui";
@@ -114,7 +114,7 @@ export function OwnerCard({
         </p>
       )}
       {facts && facts.owner.other_shops.length > 0 && (
-        <div className="mt-1.5 text-[13px] text-foreground/70">
+        <div className="name-dir mt-1.5 text-[13px] text-foreground/70">
           {t("This login also opens:", "هذا الحساب يفتح هم:")}{" "}
           {facts.owner.other_shops.map((shop, i) => (
             <span key={shop.id}>
@@ -173,24 +173,7 @@ export function OwnerCard({
           )}
         </div>
       )}
-      {/* The open call form says it itself. */}
-      {facts?.renewal_call && steps?.open !== "call" && (
-        <div className="mt-2.5 flex items-start gap-1.5 rounded-lg bg-amber-100 px-2.5 py-1.5 text-[13px] text-amber-900 dark:bg-amber-400/15 dark:text-amber-200" data-testid="renewal-call">
-          <CalendarX className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
-          <p className="min-w-0">
-            <span className="block font-semibold">{renewalOffWords(facts.renewal_call.topic, lang)}</span>
-            <span className="block">
-              {t(`Call them ${formatDayTime(facts.renewal_call.due_at)}`, `اتصل بيه ${formatDayTime(facts.renewal_call.due_at, new Date(), "ar")}`)}
-            </span>
-          </p>
-        </div>
-      )}
-      {facts?.call_back && (
-        <p className="mt-2.5 flex items-center gap-1.5 rounded-lg bg-indigo-50 px-2.5 py-1.5 text-[13px] font-semibold text-[var(--ink-blue)] dark:bg-indigo-400/10">
-          <CalendarClock className="h-4 w-4 shrink-0" aria-hidden />
-          {t(`Call back promised: ${formatDayTime(facts.call_back.due_at)}`, `وعدناه نتصل: ${formatDayTime(facts.call_back.due_at, new Date(), "ar")}`)}
-        </p>
-      )}
+      {facts && <NextCall renewal={facts.renewal_call} promised={facts.call_back} formOpen={steps?.open === "call"} />}
       {desk && (
         <p className="mt-2.5 border-t border-[var(--card-border)] pt-2.5 text-[13px] text-foreground/75">
           {desk.last_call ? (

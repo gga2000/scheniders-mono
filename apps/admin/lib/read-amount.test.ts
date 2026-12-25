@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readAmount, typedAmount } from "./read-amount";
+import { caretAfterCommas, readAmount, typedAmount, withCommas } from "./read-amount";
 
 describe("readAmount", () => {
   it.each([
@@ -30,5 +30,34 @@ describe("typedAmount", () => {
     expect(typedAmount("0")).toBe(0);
     expect(typedAmount("")).toBeNull();
     expect(typedAmount("5,0a")).toBeNull();
+  });
+});
+
+describe("withCommas", () => {
+  it.each([
+    ["25000", "25,000"],
+    ["25,0000", "250,000"],
+    ["٢٥٠٠٠", "25,000"],
+    ["05", "5"],
+    ["0", "0"],
+    ["", ""],
+    // Dots may be thousands or a slip: they stay until the box is left.
+    ["1.5", "1.5"],
+    ["25 الف", "25 الف"],
+  ])("writes %s as %s", (typed, written) => {
+    expect(withCommas(typed)).toBe(written);
+  });
+});
+
+describe("caretAfterCommas", () => {
+  it("keeps the cursor on its digit while commas come and go", () => {
+    // 1|000 typed in front of 000: "1,000" with the cursor after the 1.
+    expect(caretAfterCommas("1000", 1, "1,000")).toBe(1);
+    expect(caretAfterCommas("10000", 5, "10,000")).toBe(6);
+    // The 2 of 12,345 erased: 1,345 with the cursor after the 1.
+    expect(caretAfterCommas("1,345", 1, "1,345")).toBe(1);
+    expect(caretAfterCommas("٢٥٠٠٠", 5, "25,000")).toBe(6);
+    // A leading zero that went: the cursor stands at the end, never past it.
+    expect(caretAfterCommas("05", 2, "5")).toBe(1);
   });
 });

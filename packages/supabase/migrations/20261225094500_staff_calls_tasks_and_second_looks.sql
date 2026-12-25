@@ -30,13 +30,16 @@
 --       the shop itself asked for on the set-up steps.
 --   admin_setup_facts            delivery_in_draft: the owner set delivery
 --       prices in the store editor and did not publish, so the store has none
---       and the desk's own prices cannot be saved over them.
+--       and the desk's own prices cannot be saved over them. delivery_from_iqd
+--       and delivery_to_iqd: the prices the store has, to read back.
+--   system_status_board          each red stretch carries what its first check
+--       found, so the Arabic status page says it in Arabic.
 --
 -- No row changes. Service role only, as before. Rollback: run the bodies this
 -- file replaces again (20261224172600, 172700, 172800, 173500, 20261224162213,
--- 20261224164546, 20261216030500, 20261216040000, 20261216041000 and
--- 20261129230113), drop the two new functions and the index, and schedule
--- 'staff-task-repeats' at '5 21 * * *'.
+-- 20261224164546, 20261216010000, 20261216030500, 20261216040000,
+-- 20261216041000 and 20261129230113), drop the two new functions and the index,
+-- and schedule 'staff-task-repeats' at '5 21 * * *'.
 
 CREATE INDEX IF NOT EXISTS shop_setup_calls_admin ON public.shop_setup_calls (admin_id);
 
@@ -1482,6 +1485,9 @@ BEGIN
             'logo', nullif(btrim(coalesce(t.store_config_v2 -> 'brand_kit' -> 'identity' ->> 'logo_url', '')), '') IS NOT NULL
                 OR nullif(btrim(coalesce(t.branding ->> 'logo_url', '')), '') IS NOT NULL,
             'delivery_prices', priced.live,
+            -- What a customer pays, from the cheapest governorate to the dearest.
+            'delivery_from_iqd', fees.lowest,
+            'delivery_to_iqd', fees.highest,
             -- Set in the store editor and not published: the store still has none.
             'delivery_in_draft', priced.draft AND NOT priced.live,
             -- The order made on the store itself, test or real; the guide's own practice orders do not count.
@@ -1502,9 +1508,104 @@ BEGIN
                        OR coalesce(ship.live -> 'rates', '{}'::jsonb) <> '{}'::jsonb AS live,
                        jsonb_typeof(ship.draft -> 'default_rate') IS NOT DISTINCT FROM 'object'
                        OR coalesce(ship.draft -> 'rates', '{}'::jsonb) <> '{}'::jsonb AS draft) priced
+         CROSS JOIN LATERAL (
+                SELECT min((r.rate ->> 'fee_iqd')::numeric) AS lowest, max((r.rate ->> 'fee_iqd')::numeric) AS highest
+                  FROM (SELECT ship.live -> 'default_rate' AS rate
+                        UNION ALL
+                        SELECT g.value FROM jsonb_each(CASE WHEN jsonb_typeof(ship.live -> 'rates') = 'object'
+                                                            THEN ship.live -> 'rates' ELSE '{}'::jsonb END) g) r
+                 WHERE jsonb_typeof(r.rate -> 'fee_iqd') = 'number') fees
          WHERE t.id = _tenant
     );
 END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.system_status_board(p_now timestamptz DEFAULT now())
+RETURNS jsonb
+LANGUAGE sql
+STABLE
+SECURITY INVOKER
+SET search_path TO ''
+AS $function$
+    WITH slots AS (
+        SELECT date_bin(interval '15 minutes', p_now, timestamptz '2000-01-01') - interval '15 minutes' * (95 - i) AS slot_start, i
+        FROM generate_series(0, 95) AS i
+    ), day_rows AS (
+        SELECT c.part, c.state, date_bin(interval '15 minutes', c.checked_at, timestamptz '2000-01-01') AS slot_start
+        FROM public.system_checks c
+        WHERE c.checked_at > p_now - interval '24 hours 15 minutes'
+    ), worst AS (
+        SELECT part, slot_start,
+               (array['unknown', 'off', 'ok', 'warn', 'down'])[max(CASE state WHEN 'down' THEN 5 WHEN 'warn' THEN 4 WHEN 'ok' THEN 3 WHEN 'off' THEN 2 ELSE 1 END)] AS state
+        FROM day_rows
+        GROUP BY part, slot_start
+    ), parts AS (
+        SELECT DISTINCT c.part FROM public.system_checks c WHERE c.checked_at > p_now - interval '35 days'
+    ), newest AS (
+        SELECT DISTINCT ON (c.part) c.part, c.state, c.fact, c.checked_at, c.detail
+        FROM public.system_checks c
+        ORDER BY c.part, c.checked_at DESC
+    ), month AS (
+        SELECT c.part,
+               round(100.0 * count(*) FILTER (WHERE c.state <> 'down') / nullif(count(*) FILTER (WHERE c.state <> 'off'), 0), 1) AS up_pct
+        FROM public.system_checks c
+        WHERE c.checked_at >= date_trunc('month', p_now AT TIME ZONE 'Asia/Baghdad') AT TIME ZONE 'Asia/Baghdad'
+          AND c.state <> 'off'
+        GROUP BY c.part
+    ), ordered AS (
+        SELECT c.part, c.state, c.checked_at, c.fact, c.detail,
+               CASE WHEN c.state = 'down' AND lag(c.state) OVER w IS DISTINCT FROM 'down' THEN 1 ELSE 0 END AS starts,
+               lead(c.checked_at) OVER w AS next_at
+        FROM public.system_checks c
+        WHERE c.checked_at > p_now - interval '35 days'
+        WINDOW w AS (PARTITION BY c.part ORDER BY c.checked_at)
+    ), islands AS (
+        SELECT part, state, checked_at, fact, detail, next_at,
+               sum(starts) OVER (PARTITION BY part ORDER BY checked_at) AS island
+        FROM ordered
+    ), incidents AS (
+        SELECT part,
+               min(checked_at) AS started_at,
+               CASE WHEN bool_or(next_at IS NULL) THEN NULL ELSE max(next_at) END AS ended_at,
+               (array_agg(fact ORDER BY checked_at))[1] AS fact,
+               (array_agg(detail ORDER BY checked_at))[1] AS detail
+        FROM islands
+        WHERE state = 'down'
+        GROUP BY part, island
+    )
+    SELECT jsonb_build_object(
+        'checked_at', (SELECT max(checked_at) FROM newest),
+        'parts', COALESCE((
+            SELECT jsonb_agg(jsonb_build_object(
+                'part', n.part,
+                'state', n.state,
+                'fact', n.fact,
+                'checked_at', n.checked_at,
+                'detail', n.detail,
+                'month_up_pct', m.up_pct,
+                'slots', (SELECT jsonb_agg(w.state ORDER BY s.i)
+                          FROM slots s LEFT JOIN worst w ON w.part = n.part AND w.slot_start = s.slot_start)
+            ) ORDER BY n.part)
+            FROM newest n
+            JOIN parts p ON p.part = n.part
+            LEFT JOIN month m ON m.part = n.part
+        ), '[]'::jsonb),
+        'month_up_pct', (
+            SELECT round(100.0 * count(*) FILTER (WHERE c.state <> 'down') / nullif(count(*), 0), 1)
+            FROM public.system_checks c
+            WHERE c.checked_at >= date_trunc('month', p_now AT TIME ZONE 'Asia/Baghdad') AT TIME ZONE 'Asia/Baghdad'
+              AND c.state <> 'off'
+        ),
+        'incidents', COALESCE((
+            SELECT jsonb_agg(jsonb_build_object('part', i.part, 'started_at', i.started_at, 'ended_at', i.ended_at, 'fact', i.fact, 'detail', i.detail)
+                             ORDER BY i.started_at DESC)
+            FROM (SELECT * FROM incidents ORDER BY started_at DESC LIMIT 10) i
+        ), '[]'::jsonb),
+        'off', COALESCE((
+            SELECT jsonb_agg(jsonb_build_object('part', o.part, 'off_since', o.off_since, 'note', o.note) ORDER BY o.part)
+            FROM public.system_parts_off o
+        ), '[]'::jsonb)
+    );
 $function$;
 
 -- Rights: every function above is called by the console (service role) or by pg_cron, never by a shop.
@@ -1535,3 +1636,5 @@ REVOKE ALL ON FUNCTION public.admin_setup_call_step(uuid, uuid, text) FROM PUBLI
 GRANT EXECUTE ON FUNCTION public.admin_setup_call_step(uuid, uuid, text) TO service_role;
 REVOKE ALL ON FUNCTION public.admin_setup_facts(uuid) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.admin_setup_facts(uuid) TO service_role;
+REVOKE ALL ON FUNCTION public.system_status_board(timestamptz) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.system_status_board(timestamptz) TO service_role;

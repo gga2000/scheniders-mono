@@ -18,7 +18,7 @@ export async function GET(request: NextRequest) {
     const supabase = createAdminClient();
     const { data, error } = await supabase.rpc("admin_receipt_reads");
     if (error) throw error;
-    const { mode, full, reads } = receiptReadsRowsSchema.parse(data);
+    const { reads, ...reader } = receiptReadsRowsSchema.parse(data);
     const urlByPath = new Map<string | null, string>();
     if (reads.length > 0) {
       const signed = await supabase.storage
@@ -27,7 +27,7 @@ export async function GET(request: NextRequest) {
       if (signed.error) throw signed.error;
       for (const link of signed.data) urlByPath.set(link.path, link.signedUrl);
     }
-    return NextResponse.json({ mode, full, has_key: receiptReaderHasKey(), reads: withLinks(reads, urlByPath) });
+    return NextResponse.json({ ...reader, has_key: receiptReaderHasKey(), reads: withLinks(reads, urlByPath) });
   } catch (error) {
     console.error("[receipt-reads] read failed:", error);
     return NextResponse.json({ error: "Failed to load what was read off the receipts" }, { status: 500 });

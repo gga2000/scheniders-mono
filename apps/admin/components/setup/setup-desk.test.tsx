@@ -8,7 +8,7 @@ import { SetupDesk, type SetupDeskProps } from "./setup-desk";
 const facts: SetupFacts = {
   tenant_id: "11111111-1111-4111-8111-111111111111",
   name: "Rafidain", display_id: 100301, slug: "rafidain", owner_phone: "07700000001",
-  products: 4, logo: true, delivery_prices: false, delivery_in_draft: false, store_order_at: null,
+  products: 4, logo: true, delivery_prices: false, delivery_from_iqd: null, delivery_to_iqd: null, delivery_in_draft: false, store_order_at: null,
   call: { id: "22222222-2222-4222-8222-222222222222", started_at: new Date().toISOString(), link_sent_at: null, admin_name: "Noor" },
   last_finished_at: null, link_sent_at: null,
 };
@@ -62,6 +62,31 @@ describe("the set-up desk", () => {
     fireEvent.change(screen.getByLabelText(/Baghdad/), { target: { value: "5" } });
     expect(within(screen.getByRole("alert")).getByText(/whole price, like 5,000/)).toBeTruthy();
     expect((head(/Save prices/) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("reads the saved prices back on the finished step", () => {
+    const { redraw } = desk({ delivery_prices: true, delivery_from_iqd: 3000, delivery_to_iqd: 5000 });
+    expect(screen.getByText("3,000 to 5,000 IQD")).toBeTruthy();
+    redraw({ delivery_prices: true, delivery_from_iqd: 5000, delivery_to_iqd: 5000 });
+    expect(screen.getByText("5,000 IQD")).toBeTruthy();
+    redraw({ delivery_prices: true, delivery_from_iqd: 0, delivery_to_iqd: 0 });
+    expect(screen.getByText("Free")).toBeTruthy();
+  });
+
+  it("rings the owner and starts the clock with one button, and rings again when the line drops", () => {
+    const onStep = vi.fn();
+    const { redraw } = desk({ call: null }, { onStep });
+    const start = screen.getByRole("link", { name: "Start the call" });
+    expect(start.getAttribute("href")).toBe("tel:+9647700000001");
+    start.addEventListener("click", (e) => e.preventDefault());
+    fireEvent.click(start);
+    expect(onStep).toHaveBeenCalledWith("start");
+    redraw({});
+    expect(screen.queryByRole("link", { name: "Start the call" })).toBeNull();
+    expect(screen.getByRole("link", { name: "Ring again" }).getAttribute("href")).toBe("tel:+9647700000001");
+    // No number: the call can still be logged.
+    redraw({ call: null, owner_phone: null });
+    expect(head(/Start the call/)).toBeTruthy();
   });
 
   it("says in the owner's language what is left at the end of the call", () => {

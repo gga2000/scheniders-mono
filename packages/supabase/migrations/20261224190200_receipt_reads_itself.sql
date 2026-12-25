@@ -264,6 +264,10 @@ BEGIN
     END IF;
     RETURN jsonb_build_object(
         'mode', coalesce((SELECT s.value ->> 'mode' FROM public.admin_settings s WHERE s.key = 'receipt_reader'), 'off'),
+        -- Whose name what it adds by itself is saved under.
+        'by', (SELECT coalesce(nullif(btrim(a.display_name), ''), split_part(a.email, '@', 1))
+                 FROM public.admin_settings s JOIN public.admin_users a ON a.user_id::text = s.value ->> 'by'
+                WHERE s.key = 'receipt_reader'),
         'full', public.receipt_reader_full(),
         'reads', coalesce((
             SELECT jsonb_agg(jsonb_build_object(

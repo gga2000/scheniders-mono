@@ -57,7 +57,7 @@ function MyWorkScreen({ lang, onLang }: { lang: ConsoleLang; onLang: (lang: Cons
   const [giveTo, setGiveTo] = useState<string | null>(null);
   const tick = useMutation({
     mutationFn: ({ id, done }: { id: string; done: boolean }) =>
-      sendStep(`/api/staff-tasks/${id}`, { done }, "PATCH", undefined, t("The tick was not saved.", "الشطب ما انحفظ.")),
+      sendStep(`/api/staff-tasks/${id}`, { done }, "PATCH", undefined, t("The tick was not saved.", "العلامة ما انحفظت.")),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: MY_WORK_KEY }),
     onError: (error) => toast.error(error.message),
   });

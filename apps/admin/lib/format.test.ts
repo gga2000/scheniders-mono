@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { formatCount, formatDateKey, formatDay, formatDayTime, formatIQD, formatMonth, formatUntil, formatUntilDay, formatWhen } from "./format";
+import { formatCount, formatDateKey, formatDay, formatDayTime, formatDueTime, formatIQD, formatMonth, formatSignedIQD, formatUntil, formatUntilDay, formatWhen } from "./format";
 
 describe("formatIQD", () => {
   it("writes whole dinars with commas and IQD after", () => {
@@ -15,6 +15,14 @@ describe("formatIQD", () => {
 
   it("rounds a fraction away", () => {
     expect(formatIQD(54.6)).toBe("55 IQD");
+  });
+});
+
+describe("formatSignedIQD", () => {
+  it("writes a change with its sign, and holds the sign on its number inside an Arabic line", () => {
+    expect(formatSignedIQD(25_000)).toBe("\u200E+25,000 IQD");
+    expect(formatSignedIQD(-5_000)).toBe("\u200E-5,000 IQD");
+    expect(formatSignedIQD(0.4)).toBe("0 IQD");
   });
 });
 
@@ -55,6 +63,19 @@ describe("formatDay", () => {
 
   it("adds the Baghdad time when asked", () => {
     expect(formatDayTime("2026-11-15T11:05:00Z", now)).toBe("Sun 15 Nov, 14:05");
+  });
+});
+
+describe("formatDueTime", () => {
+  // 23:30 in Baghdad on 16 Dec is still the 16th in UTC too; 21:30 UTC is already the 17th there.
+  const now = new Date("2026-12-16T20:30:00Z");
+
+  it("says today and tomorrow on the Baghdad calendar, and any other day by its date", () => {
+    expect(formatDueTime("2026-12-16T15:00:00Z", now)).toBe("today 18:00");
+    expect(formatDueTime("2026-12-16T21:30:00Z", now)).toBe("tomorrow 00:30");
+    expect(formatDueTime("2026-12-17T07:00:00Z", now, "ar")).toBe("باجر 10:00");
+    expect(formatDueTime("2026-12-18T07:00:00Z", now)).toBe("Fri 18 Dec, 10:00");
+    expect(formatDueTime("2026-12-15T07:00:00Z", now, "ar")).toBe("الثلاثاء 15 كانون الأول، 10:00");
   });
 });
 

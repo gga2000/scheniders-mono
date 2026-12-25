@@ -65,10 +65,10 @@ export const SAMPLE_WORK: MyWork = {
   },
   receipts: {
     count: 2,
-    mine: 0,
+    mine: 1,
     again: 1,
     items: [
-      { id: uid(31), tenant_id: uid(109), business_name: "Najaf Gifts", display_id: 100211, amount_iqd: 25000, method: "qi_transfer", created_at: at(25), mine: false, second_look: false },
+      { id: uid(31), tenant_id: uid(109), business_name: "Najaf Gifts", display_id: 100211, amount_iqd: 25000, method: "qi_transfer", created_at: at(25), mine: true, second_look: false },
       { id: uid(32), tenant_id: uid(114), business_name: "Samarra Fabrics", display_id: 100226, amount_iqd: 9000, method: "zaincash_transfer", created_at: at(70), mine: false, second_look: true },
     ],
   },
@@ -76,13 +76,13 @@ export const SAMPLE_WORK: MyWork = {
     count: 4,
     items: [
       { action: "support_reply", tenant_id: uid(110), business_name: "Kufa Fashion", display_id: 100150, details: null, at: at(20) },
-      { action: "support_task_logged", tenant_id: uid(111), business_name: "Hilla Phones", display_id: 100171, details: { outcome: "answered" }, at: at(55) },
+      { action: "support_task_logged", tenant_id: uid(111), business_name: "Hilla Phones", display_id: 100171, details: { outcome: "done" }, at: at(55) },
       { action: "approve_topup_request", tenant_id: uid(112), business_name: "Duhok Books", display_id: 100133, details: { amount_iqd: 9000 }, at: at(80) },
       { action: "add_note", tenant_id: uid(113), business_name: "Amara Store", display_id: 100140, details: null, at: at(130) },
     ],
   },
   team: [
-    { id: NOOR, name: "Noor", role: "support_staff", calls: 3, chats: 2, shops: 3, receipts: 1, done: 4 },
+    { id: NOOR, name: "Noor", role: "support_staff", calls: 3, chats: 1, shops: 3, receipts: 1, done: 4 },
     { id: uid(2), name: "Karrar", role: "support_staff", calls: 1, chats: 0, shops: 2, receipts: 3, done: 9 },
     { id: uid(3), name: "Mohammed", role: "support_staff", calls: 4, chats: 1, shops: 1, receipts: 0, done: 2 },
   ],

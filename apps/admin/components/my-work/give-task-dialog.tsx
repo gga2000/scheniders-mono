@@ -7,9 +7,10 @@ import { Flag, Loader2 } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@scheniders/ui/dialog";
 import { FilterSelect } from "@/components/all-stores/parts";
 import { ErrorLine } from "@/components/merchants/detail/action-ui";
+import { MAIN_BUTTON } from "@/components/shared/kit";
 import { MY_WORK_KEY } from "@/hooks/use-my-work";
 import { useConsoleLang, useT } from "@/lib/console-lang";
-import { formatDayTime } from "@/lib/format";
+import { formatDueTime } from "@/lib/format";
 import { sendStep } from "@/lib/send-json";
 import { baghdadInputToIso, callBackPicks, isoToBaghdadInput } from "@/lib/shop-window-facts";
 import { repeatWords, WEEK_ORDER, WEEKDAYS, type AddRepeat, type RepeatEvery } from "@/lib/staff-repeats";
@@ -56,12 +57,12 @@ export function GiveTaskDialog({ personId, people, onClose }: GiveTaskDialogProp
   return (
     <Dialog open={personId !== null} onOpenChange={(open) => !open && onClose()}>
       <DialogContent lang={lang} className="max-w-[500px] md:max-w-[500px]">
-        <DialogTitle className="flex items-center gap-2 text-[17px]">
+        <DialogTitle className="flex min-h-9 items-center gap-2 text-[17px]">
           <Flag className="h-4 w-4 text-amber-600" aria-hidden="true" />
           {t("Give a task", "انطي شغلة")}
         </DialogTitle>
         <DialogDescription className="text-[13px] text-foreground/70">
-          {t("It shows on top of their list, marked from you, until they tick it off.", "تطلع فوق قائمته، مكتوب عليها منك، لحد ما يشطبها.")}
+          {t("It shows on top of their list, marked from you, until they tick it off.", "تطلع فوق قائمته، مكتوب عليها منك، لحد ما يأشرها خلصت.")}
         </DialogDescription>
         {personId !== null && <GiveTaskForm key={personId} firstPerson={personId} people={people} onDone={onClose} />}
       </DialogContent>
@@ -88,8 +89,14 @@ function GiveTaskForm({ firstPerson, people, onDone }: { firstPerson: string; pe
     when === "hour" ? picks.hour.toISOString() : when === "tomorrow" ? picks.tomorrow.toISOString() : when === "own" ? baghdadInputToIso(own) : null;
   const repeat =
     every === "once" ? null : { every, weekday: every === "week" ? weekday : null, monthday: every === "month" ? monthday : null, at };
-  const ready = title.trim().length > 0 && (repeat ? at !== "" : when !== "own" || dueAt !== null);
   const name = people.find((p) => p.id === to)?.name ?? "";
+  // What is still to fill in; the button says it while it waits.
+  const missing =
+    title.trim() === ""
+      ? t("Write the task first", "اكتب الشغلة أول")
+      : (repeat ? at === "" : when === "own" && dueAt === null)
+        ? t("Pick the time first", "اختار الوكت أول")
+        : null;
 
   const give = useMutation({
     mutationFn: (send: { url: "/api/staff-tasks"; body: GiveTask } | { url: "/api/staff-repeats"; body: AddRepeat }) =>
@@ -109,7 +116,7 @@ function GiveTaskForm({ firstPerson, people, onDone }: { firstPerson: string; pe
       className="mt-4 grid gap-4"
       onSubmit={(e) => {
         e.preventDefault();
-        if (!ready || give.isPending) return;
+        if (missing || give.isPending) return;
         const words = { to, title: title.trim(), note: note.trim() || null };
         give.mutate(repeat ? { url: "/api/staff-repeats", body: { ...words, ...repeat } } : { url: "/api/staff-tasks", body: { ...words, due_at: dueAt } });
       }}
@@ -139,12 +146,12 @@ function GiveTaskForm({ firstPerson, people, onDone }: { firstPerson: string; pe
             onChange={(e) => setNote(e.target.value)}
             maxLength={TASK_NOTE_MAX}
             rows={2}
-            placeholder={t("More words (optional)", "تفاصيل (اختياري)")}
+            placeholder={t("Details (optional)", "تفاصيل (اختياري)")}
             aria-label={t("Note", "ملاحظة")}
             className={cn(field, "resize-none")}
           />
         </div>
-        <PickRow label={t("How often", "كل شوكت")}>
+        <PickRow label={t("How often", "كل شكد")}>
           {EVERY.map((e) => (
             <PickChip key={e.value} on={every === e.value} onClick={() => setEvery(e.value)}>
               {t(e.en, e.ar)}
@@ -201,7 +208,7 @@ function GiveTaskForm({ firstPerson, people, onDone }: { firstPerson: string; pe
             )}
             {dueAt && (
               <p className="text-[13px] text-foreground/70">
-                {t(`By ${formatDayTime(dueAt, now)}`, `لحد ${formatDayTime(dueAt, now, "ar")}`)}
+                {t(`Due ${formatDueTime(dueAt, now)}`, `لحد ${formatDueTime(dueAt, now, "ar")}`)}
               </p>
             )}
           </div>
@@ -214,11 +221,12 @@ function GiveTaskForm({ firstPerson, people, onDone }: { firstPerson: string; pe
         </button>
         <button
           type="submit"
-          disabled={!ready || give.isPending}
-          className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-[#1E1E1E] px-4 text-[14px] font-semibold text-white transition-colors hover:bg-[#2D2D2D] disabled:bg-foreground/10 disabled:text-foreground/60 dark:bg-white dark:text-[#1E1E1E] dark:disabled:bg-foreground/10 dark:disabled:text-foreground/60"
+          disabled={missing !== null || give.isPending}
+          aria-busy={give.isPending}
+          className={MAIN_BUTTON}
         >
           {give.isPending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-          {name ? t(`Give it to ${name}`, `انطيها لـ ${name}`) : t("Give it", "انطيها")}
+          <span className="name-dir">{missing ?? (name ? t(`Give it to ${name}`, `انطيها لـ ${name}`) : t("Give it", "انطيها"))}</span>
         </button>
       </div>
     </form>

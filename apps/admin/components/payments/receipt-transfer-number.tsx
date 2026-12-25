@@ -7,6 +7,7 @@ import { z } from "zod";
 import { cn } from "@/lib/utils";
 import { failureOf, sendJson } from "@/lib/send-json";
 import {
+  notCredited,
   TOPUP_QUEUE_KEY,
   TRANSFER_NO_TYPED_MAX,
   transferRepeatLines,
@@ -15,6 +16,7 @@ import {
 } from "@/lib/topup-queue";
 import { useTopupRowPatch } from "@/hooks/use-topup-row-patch";
 import { useConsoleLang, useT } from "@/lib/console-lang";
+import { FIELD, MAIN_BUTTON } from "@/components/shared/kit";
 
 const HEADING = "block text-xs font-semibold text-foreground/70";
 
@@ -59,7 +61,7 @@ export function ReceiptTransferNumber({ row, canWrite, now }: { row: TopupQueueI
     },
   });
   const unchanged = number.trim() === (row.transfer_no ?? "");
-  const repeats = transferRepeatLines(row.transfer_no_repeats, new Date(now), lang);
+  const repeats = transferRepeatLines(canWrite ? notCredited(row.transfer_no_repeats) : row.transfer_no_repeats, new Date(now), lang);
   const inputId = `transfer-${row.id}`;
 
   return (
@@ -81,15 +83,16 @@ export function ReceiptTransferNumber({ row, canWrite, now }: { row: TopupQueueI
             autoComplete="off"
             spellCheck={false}
             placeholder={t("From the receipt", "من الوصل")}
-            className="min-w-0 flex-1 rounded-xl bg-white/80 px-3 py-1.5 text-sm font-semibold tabular-nums ring-1 ring-foreground/10 outline-none focus:ring-foreground/30 dark:bg-white/10"
+            className={cn(FIELD, "h-10 min-w-0 flex-1 px-3 text-sm font-semibold tabular-nums placeholder:font-normal")}
           />
           <button
             type="button"
             onClick={() => save.mutate(number.trim())}
             disabled={unchanged || save.isPending}
-            className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-foreground px-2.5 py-1.5 text-xs font-semibold text-background disabled:opacity-40"
+            aria-busy={save.isPending}
+            className={cn(MAIN_BUTTON, "shrink-0")}
           >
-            {save.isPending && <Loader2 className="h-3 w-3 motion-safe:animate-spin" />}
+            {save.isPending && <Loader2 className="h-4 w-4 motion-safe:animate-spin" />}
             {t("Save", "احفظ")}
           </button>
         </div>

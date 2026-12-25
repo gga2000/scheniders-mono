@@ -15,12 +15,12 @@ export const renewalResultSchema = z.discriminatedUnion("success", [
     z.object({ success: z.literal(false), error: z.string() }),
 ]);
 
-/** Turns the shop's monthly renewal on, or off with its reason. Safe to send twice: the second changes nothing. */
+/** Turns the shop's monthly renewal on, or off with its reason if it gave one. Safe to send twice: the second changes nothing. */
 export function useSetRenewal() {
     const { tenantId } = useAuth();
     const refresh = useRefreshBilling();
     return useMutation({
-        mutationFn: async (next: { on: true } | { on: false; reason: RenewalStopReason }) => {
+        mutationFn: async (next: { on: true } | { on: false; reason: RenewalStopReason | null }) => {
             if (!tenantId) throw new Error("no store");
             const { data, error } = await supabase.rpc("set_shop_renewal", {
                 p_tenant_id: tenantId,
