@@ -21,7 +21,9 @@ interface GiftFlowState {
   productId: string | null;
   /** The occasion the shopper had picked, so the card offers its messages. */
   occasion: GiftOccasionId | null;
-  open: (productId: string, occasion?: GiftOccasionId | null) => void;
+  /** Words already written for the card elsewhere on the page; empty = none. */
+  draft: string;
+  open: (productId: string, occasion?: GiftOccasionId | null, draft?: string) => void;
   close: () => void;
 }
 
@@ -33,6 +35,7 @@ export const useGiftFlow = create<GiftFlowState>()((set) => ({
   },
   productId: null,
   occasion: null,
-  open: (productId, occasion = null) => set({ productId, occasion }),
+  draft: "",
+  open: (productId, occasion = null, draft = "") => set({ productId, occasion, draft }),
   close: () => set({ productId: null }),
 }));

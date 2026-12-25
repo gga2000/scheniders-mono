@@ -1,15 +1,17 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { MessageCircle, Printer, Search } from "lucide-react";
+import { MessageCircle, Printer, Search, Undo2 } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@scheniders/ui/dialog";
 import { normalizeIraqiMobile } from "@scheniders/shared";
 import { useLanguage } from "@/hooks/use-language";
-import { RECEIPT_CODE, useTillFindSale, useTillSalesToday, type TillHistorySale } from "@/hooks/use-till";
-import type { Shop } from "@/hooks/use-shops";
+import { RECEIPT_CODE, useTillFindSale, useTillRefundRule, useTillSalesToday, type TillHistorySale } from "@/hooks/use-till";
+import type { Shop, TillMember } from "@/hooks/use-shops";
 import { dateLocale, type PayMethod } from "@/lib/till/cart";
 import { formatIqdNumber } from "@scheniders/shared";
+import { cn } from "@/lib/utils";
 import { printReceipt, receiptDocument, receiptWhatsAppText, whatsAppReceiptLink, type ReceiptData } from "@/lib/till/receipt";
+import { TillRefundDialog } from "./till-refund-dialog";
 
 interface Props {
     sessionId: string;
@@ -17,6 +19,10 @@ interface Props {
     storeName: string;
     /** A receipt number scanned on the sell screen: the dialog opens searching for it. */
     initialQuery?: string;
+    /** Managers with a PIN who can allow a refund on this till. */
+    managers: TillMember[];
+    /** The till locked itself meanwhile: the page shows the PIN screen. */
+    onLocked: () => void;
     onClose: () => void;
 }
 
@@ -43,12 +49,15 @@ function toReceipt(s: TillHistorySale, shop: Shop, storeName: string): ReceiptDa
 }
 
 /**
- * Today's sales at this shop: find one by number, phone or product, then reprint or resend it.
+ * Today's sales at this shop: find one by number, phone or product, then reprint it, resend it or give money back.
  * A full receipt number (typed or scanned from the receipt QR) also finds older sales from any shop.
  */
-export function TillHistoryDialog({ sessionId, shop, storeName, initialQuery = "", onClose }: Props) {
+export function TillHistoryDialog({ sessionId, shop, storeName, initialQuery = "", managers, onLocked, onClose }: Props) {
     const { t } = useLanguage();
     const sales = useTillSalesToday(sessionId, true);
+    const rule = useTillRefundRule(sessionId);
+    const [refunding, setRefunding] = useState<TillHistorySale | null>(null);
+    const onRefund = rule.data?.can_refund ? setRefunding : undefined;
     const [q, setQ] = useState(initialQuery);
     const code = q.trim();
     const inToday = (sales.data ?? []).some((s) => s.order_id === code);
@@ -68,10 +77,28 @@ export function TillHistoryDialog({ sessionId, shop, storeName, initialQuery = "
         );
     }, [sales.data, q]);
 
-    const total = (sales.data ?? []).reduce((sum, s) => sum + s.total, 0);
+    // Refunds stand in the list on their own: the sales count and total are what was sold.
+    const sold = (sales.data ?? []).filter((s) => !s.is_return);
+    const total = sold.reduce((sum, s) => sum + s.total, 0);
+    const refunded = (sales.data ?? []).reduce((sum, s) => sum + (s.is_return ? -s.total : 0), 0);
     // What each way of paying brought in, so the drawer can be checked against cash alone.
     const byMethod = new Map<PayMethod, number>();
     for (const s of sales.data ?? []) for (const p of s.payments) byMethod.set(p.method as PayMethod, (byMethod.get(p.method as PayMethod) ?? 0) + p.amount);
+    if (refunded > 0) byMethod.set("cash", (byMethod.get("cash") ?? 0) - refunded);
+
+    // The refund replaces this list while it is open, like the PIN pad does with the pay-out.
+    if (refunding && rule.data) {
+        return (
+            <TillRefundDialog
+                sessionId={sessionId}
+                sale={refunding}
+                rule={rule.data}
+                managers={managers}
+                onLocked={onLocked}
+                onClose={() => setRefunding(null)}
+            />
+        );
+    }
 
     return (
         <Dialog open onOpenChange={(open) => !open && onClose()}>
@@ -83,8 +110,9 @@ export function TillHistoryDialog({ sessionId, shop, storeName, initialQuery = "
                             <span dir="auto">{t("till.history.foundSub", { cashier: past.data.cashier || "—" })}</span>
                         ) : !past.isSuccess && sales.data ? (
                             <>
-                                <Stat label={t("till.history.count")} value={String(sales.data.length)} />
+                                <Stat label={t("till.history.count")} value={String(sold.length)} />
                                 <Stat label={t("till.cart.total")} value={formatIqdNumber(total)} />
+                                {refunded > 0 && <Stat label={t("till.refund.tag")} value={formatIqdNumber(-refunded)} />}
                                 {[...byMethod].map(([m, amount]) => (
                                     <Stat key={m} label={t(`till.pay.method.${m}`)} value={formatIqdNumber(amount)} />
                                 ))}
@@ -116,7 +144,7 @@ export function TillHistoryDialog({ sessionId, shop, storeName, initialQuery = "
                         <p className="py-10 text-center text-sm text-muted"><bdi>{t("till.history.failed")}</bdi></p>
                     ) : past.data ? (
                         <ul className="flex flex-col">
-                            <SaleRow sale={past.data} receipt={toReceipt(past.data, shop, storeName)} withDay />
+                            <SaleRow sale={past.data} receipt={toReceipt(past.data, shop, storeName)} onRefund={onRefund} withDay />
                         </ul>
                     ) : past.isFetching ? (
                         <div className="h-16 animate-pulse rounded-2xl bg-[var(--card-border)]/40" aria-busy="true" />
@@ -140,7 +168,7 @@ export function TillHistoryDialog({ sessionId, shop, storeName, initialQuery = "
                     ) : (
                         <ul className="flex flex-col divide-y divide-[var(--card-border)]">
                             {shown.map((s) => (
-                                <SaleRow key={s.id} sale={s} receipt={toReceipt(s, shop, storeName)} />
+                                <SaleRow key={s.id} sale={s} receipt={toReceipt(s, shop, storeName)} onRefund={onRefund} />
                             ))}
                         </ul>
                     )}
@@ -150,7 +178,18 @@ export function TillHistoryDialog({ sessionId, shop, storeName, initialQuery = "
     );
 }
 
-function SaleRow({ sale, receipt, withDay = false }: { sale: TillHistorySale; receipt: ReceiptData; withDay?: boolean }) {
+function SaleRow({
+    sale,
+    receipt,
+    onRefund,
+    withDay = false,
+}: {
+    sale: TillHistorySale;
+    receipt: ReceiptData;
+    /** Absent when this cashier may not give refunds. */
+    onRefund?: (sale: TillHistorySale) => void;
+    withDay?: boolean;
+}) {
     const { t, language } = useLanguage();
     const phone = sale.phone ? normalizeIraqiMobile(sale.phone) : null;
     const methods = [...new Set(sale.payments.map((p) => p.method))] as PayMethod[];
@@ -171,36 +210,58 @@ function SaleRow({ sale, receipt, withDay = false }: { sale: TillHistorySale; re
                 </span>
             </span>
             <span className="hidden shrink-0 gap-1 sm:flex">
+                {sale.is_return && (
+                    <span className="flex items-center gap-1 rounded-full bg-rose-50 px-2 py-0.5 text-xs font-semibold text-rose-700 dark:bg-rose-500/10 dark:text-rose-300">
+                        <Undo2 className="h-3 w-3" aria-hidden="true" />
+                        {t("till.refund.tag")}
+                    </span>
+                )}
                 {methods.map((m) => (
                     <span key={m} className="rounded-full bg-[var(--card-border)]/40 px-2 py-0.5 text-xs font-semibold text-muted">
                         {t(`till.pay.method.${m}`)}
                     </span>
                 ))}
             </span>
-            <span className="w-24 shrink-0 text-right text-base font-bold tabular-nums text-foreground">{formatIqdNumber(sale.total)}</span>
-            <span className="flex shrink-0 gap-1">
-                <button
-                    type="button"
-                    onClick={() => printReceipt(receiptDocument(receipt))}
-                    aria-label={t("till.history.reprint")}
-                    title={t("till.history.reprint")}
-                    className="flex h-11 w-11 items-center justify-center rounded-xl border border-[var(--card-border)] text-foreground"
-                >
-                    <Printer className="h-4 w-4" aria-hidden="true" />
-                </button>
-                {phone ? (
-                    <a
-                        href={whatsAppReceiptLink(phone, receiptWhatsAppText(receipt))}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        aria-label={t("till.history.resend")}
-                        title={t("till.history.resend")}
-                        className="flex h-11 w-11 items-center justify-center rounded-xl border border-[var(--card-border)] text-foreground"
-                    >
-                        <MessageCircle className="h-4 w-4" aria-hidden="true" />
-                    </a>
-                ) : (
-                    <span className="h-11 w-11" aria-hidden="true" />
+            <bdi dir="ltr" className={cn("w-24 shrink-0 text-right text-base font-bold tabular-nums", sale.is_return ? "text-rose-700 dark:text-rose-300" : "text-foreground")}>{formatIqdNumber(sale.total)}</bdi>
+            {/* A refund is not a receipt: its row keeps the room of the buttons, so the amounts line up. */}
+            <span className={cn("flex shrink-0 justify-end gap-1", onRefund ? "w-[140px]" : "w-[92px]")}>
+                {!sale.is_return && (
+                    <>
+                        {onRefund && (
+                            <button
+                                type="button"
+                                onClick={() => onRefund(sale)}
+                                aria-label={t("till.refund.open")}
+                                title={t("till.refund.open")}
+                                className="flex h-11 w-11 items-center justify-center rounded-xl border border-[var(--card-border)] text-rose-700 dark:text-rose-300"
+                            >
+                                <Undo2 className="h-4 w-4" aria-hidden="true" />
+                            </button>
+                        )}
+                        <button
+                            type="button"
+                            onClick={() => printReceipt(receiptDocument(receipt))}
+                            aria-label={t("till.history.reprint")}
+                            title={t("till.history.reprint")}
+                            className="flex h-11 w-11 items-center justify-center rounded-xl border border-[var(--card-border)] text-foreground"
+                        >
+                            <Printer className="h-4 w-4" aria-hidden="true" />
+                        </button>
+                        {phone ? (
+                            <a
+                                href={whatsAppReceiptLink(phone, receiptWhatsAppText(receipt))}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                aria-label={t("till.history.resend")}
+                                title={t("till.history.resend")}
+                                className="flex h-11 w-11 items-center justify-center rounded-xl border border-[var(--card-border)] text-foreground"
+                            >
+                                <MessageCircle className="h-4 w-4" aria-hidden="true" />
+                            </a>
+                        ) : (
+                            <span className="h-11 w-11" aria-hidden="true" />
+                        )}
+                    </>
                 )}
             </span>
         </li>

@@ -11,8 +11,8 @@ beforeEach(() => rpc.mockReset());
 
 describe("billing lock on the server (Fermi A1)", () => {
     it("reads the lock with billing_lock_snapshot for the caller's own store", async () => {
-        rpc.mockResolvedValue({ data: { locked: true, reason: "unpaid" }, error: null });
-        expect(await readServerBillingLock(TENANT)).toEqual({ locked: true, reason: "unpaid" });
+        rpc.mockResolvedValue({ data: { locked: true, reason: "unpaid", orders_left: 12 }, error: null });
+        expect(await readServerBillingLock(TENANT)).toEqual({ locked: true, reason: "unpaid", ordersLeft: 12 });
         expect(rpc).toHaveBeenCalledWith("billing_lock_snapshot", { _tenant_id: TENANT });
     });
 

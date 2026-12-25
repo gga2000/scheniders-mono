@@ -66,15 +66,30 @@ describe("what the subscription card says of a shop", () => {
     expect(lastSeen(shop({ last_seen_at: "2026-12-03T20:00:00Z" }), NOW)).toEqual({ text: "Signed in 10 days ago", tone: "amber" });
   });
 
-  it("says what a locked store may still sell, and nothing for a shop that is not locked", () => {
-    expect(storeLine(shop({ lock_orders_left: 38 }))).toEqual({
+  it("says what a store locked for an unpaid month may still sell, and nothing for a shop that is not locked", () => {
+    const unpaid = (left: number | null) => shop({ state: "unpaid_locked", lock_orders_left: left });
+    expect(storeLine(unpaid(38))).toEqual({
       short: "Store: 38 left",
       full: "The locked store takes 38 more orders, then stops",
       tone: "plain",
     });
-    expect(storeLine(shop({ lock_orders_left: 1 }))?.full).toBe("The locked store takes 1 more order, then stops");
-    expect(storeLine(shop({ lock_orders_left: 0 }))).toEqual({ short: "Store stopped", full: "The locked store stopped taking orders", tone: "red" });
-    expect(storeLine(shop({ lock_orders_left: null }))).toBeNull();
+    expect(storeLine(unpaid(1))?.full).toBe("The locked store takes 1 more order, then stops");
+    expect(storeLine(unpaid(0))).toEqual({ short: "Store stopped", full: "The locked store stopped taking orders", tone: "red" });
+    expect(storeLine(unpaid(null))).toBeNull();
+  });
+
+  it("says that after an ended trial the orders left are for every new order, not the store alone", () => {
+    expect(storeLine(shop({ state: "trial_unpaid", lock_orders_left: 38 }))).toEqual({
+      short: "Orders: 38 left",
+      full: "The trial ended: it takes 38 more orders from the store, the till or typed in, then stops",
+      tone: "plain",
+    });
+    expect(storeLine(shop({ state: "trial_unpaid", lock_orders_left: 0 }))).toEqual({
+      short: "Orders stopped",
+      full: "The trial ended and its orders are used: no new orders until it pays",
+      tone: "red",
+    });
+    expect(storeLine(shop({ state: "trial_unpaid", lock_orders_left: 2 }), "ar")?.short).toBe("الطلبات: باقي 2");
   });
 
   it("says when the last order came and how many there ever were", () => {

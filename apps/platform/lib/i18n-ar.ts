@@ -42,6 +42,7 @@ import { ar as productPhotosAr } from "@/lib/i18n-product-photos";
 import { ar as productEditorAr } from "@/lib/i18n-product-editor";
 import { ar as productClipAr } from "@/lib/i18n-product-clip";
 import { ar as goalsAr } from "@/lib/i18n-goals";
+import { ar as productToolsAr } from "@/lib/i18n-product-tools";
 
 export const ar: Record<string, string> = {
     ...orderStatusTranslations("ar"),
@@ -85,6 +86,7 @@ export const ar: Record<string, string> = {
     ...productEditorAr,
     ...productClipAr,
     ...goalsAr,
+    ...productToolsAr,
     // ── Navigation ──
     "nav.dashboard": "لوحة التحكم",
     "nav.orders": "الطلبات",
@@ -1066,6 +1068,7 @@ export const ar: Record<string, string> = {
     "orders.trash.title": "سلة المحذوفات",
     "orders.trash.back": "ارجع للطلبات",
     "orders.trash.subtitle": "تكدر ترجّع الطلبات المحذوفة بآخر 30 يوم من هنا.",
+    "orders.trash.subtitleLookOnly": "الطلبات المحذوفة بآخر 30 يوم. ترجيعها يحتاج سماح من المدير.",
     "orders.trash.empty": "السلة فارغة",
     "orders.trash.emptyDesc": "ما انحذف أي طلب بهاي الفترة.",
     "orders.trash.deleted": "انحذف",
@@ -1826,6 +1829,7 @@ export const ar: Record<string, string> = {
     "orders.limit.tenant_not_found": "ما لكينا متجرك. سجّل دخول من جديد.",
     "orders.limit.suspended": "حسابك موقوف. تواصل ويا الدعم.",
     "orders.limit.cancelled": "اشتراكك ملغي. اشحن المحفظة حتى تكمل.",
+    "orders.limit.trial_orders_used": "تجربتك خلصت وطلباتها الباقية خلصت. ادفع باقتك حتى تضيف طلبات.",
     "orders.limit.monthly_limit_exceeded": "وصلت حد طلبات هذا الشهر ({used} من {limit}). رقّي باقتك حتى تكمل.",
     "orders.limit.monthly_limit_reached": "وصلت حد طلبات الشهر ({limit}). كل طلب زائد بـ {price} د.ع.",
     "orders.limit.monthly_limit_near": "استعملت {percent}% من طلبات هذا الشهر.",
@@ -3773,6 +3777,7 @@ export const ar: Record<string, string> = {
     "products.deleted": "انحذف المنتج",
     "products.errors.notPermitted": "صلاحياتك ما تسمح بهذا التعديل. اطلبه من مدير المتجر.",
     "products.errors.changedElsewhere": "واحد ثاني عدّل هذا المنتج وانت تعدّل. حدّث الصفحة حتى تشوف تعديلاته وبعدين عدّل من جديد.",
+    "products.errors.priceMoved": "واحد ثاني غيّر السعر قبل لا تحفظ، فما تغيّر شي. شوف السعر الجديد وجرّب مرة ثانية.",
     "products.ed.storePrice": "الموقع: {price}",
     "products.errors.storePaused": "متجرك واكف مؤقتاً، فما تكدر تعدّل المنتجات هسه.",
     "products.errors.saveFailed": "ما كدرنا نحفظ. تأكد من الإنترنت وجرّب مرة ثانية.",
@@ -4068,6 +4073,7 @@ export const ar: Record<string, string> = {
     "products.priceEdit.belowCost": "أقل من الكلفة ({cost}). راح تخسر بكل بيعة.",
     "products.priceEdit.save": "حفظ السعر",
     "products.priceEdit.saved": "تحدّث سعر {name}",
+    "products.priceEdit.bySize": "لكل مقاس أو لون سعره. غيّره من صفحة المنتج.",
     "products.ed.reorder.title": "إعادة الطلب",
     "products.ed.reorder.point": "إيمتى تطلب من المورّد",
     "products.ed.reorder.hint": "اقتراحات إعادة الطلب تبدي من هذا الحد.",
@@ -4447,7 +4453,7 @@ export const ar: Record<string, string> = {
     "supplies.err.generic": "صار خطأ. جرّب مرة ثانية.",
     "supplies.err.draftExists": "هذا المورد عنده مسودة أمر شراء. دزها أو احذفها أول.",
     "supplies.err.alreadyReceived": "هذا الاستلام انحفظ من قبل. سدّ أمر الشراء وافتحه مرة ثانية حتى تشوف شنو استلمت.",
-    "products.priceChangedSinceUndo": "اكو سعر تعدّل بعد التغيير الجماعي، فما تراجعنا عن شي.",
+    "products.priceChangedSinceUndo": "اكو سعر تعدّل بعد تغييرك، فما رجّعنا شي.",
     "supplies.sp.prev": "المستلزم السابق",
     "supplies.sp.next": "المستلزم التالي",
     "supplies.ro.perDay": "{n}/يوم",
@@ -4984,6 +4990,10 @@ export const ar: Record<string, string> = {
     "products.bulk.showSuccess": "المنتجات بانت بالمتجر ({count})",
     "products.bulk.hideSuccess": "المنتجات انخفت من المتجر ({count})",
     "products.bulk.priceSuccess": "تحدّث سعر المنتجات ({count})",
+    "products.bulk.priceLeftOut": "{count} منتج ما يتغيّر سعرها من هنا (لكل مقاس سعره، أو تنباع بالكيلو). غيّرها من صفحتها.",
+    "products.bulk.priceLeftOut.one": "منتج واحد ما يتغيّر سعره من هنا (لكل مقاس سعره، أو ينباع بالكيلو). غيّره من صفحته.",
+    "products.bulk.priceLeftOut.two": "منتجين ما يتغيّر سعرهم من هنا (لكل مقاس سعره، أو ينباعون بالكيلو). غيّرهم من صفحتهم.",
+    "products.bulk.priceLeftOut.few": "{count} منتجات ما يتغيّر سعرها من هنا (لكل مقاس سعره، أو تنباع بالكيلو). غيّرها من صفحتها.",
     "products.bulk.priceClearsCompare": "{count} راح ينمسح سعرها السابق (مو أعلى من السعر الجديد).",
     "products.bulk.priceClearsCompareOne": "منتج واحد راح ينمسح سعره السابق (مو أعلى من السعر الجديد).",
     "products.bulk.priceKeepsStoreOne": "منتج واحد إله سعر موقع خاص، فالموقع راح يبقى يبيعه بيه.",
@@ -8997,6 +9007,11 @@ export const ar: Record<string, string> = {
     "billing.lock.ordersLeft.one": "متجرك بعده يستقبل طلبات (باقي طلب واحد). ادفع حتى ترجع أدوات باقتك.",
     "billing.lock.ordersLeft.two": "متجرك بعده يستقبل طلبات (باقي طلبين). ادفع حتى ترجع أدوات باقتك.",
     "billing.lock.ordersLeft.few": "متجرك بعده يستقبل طلبات (باقي {count} طلبات). ادفع حتى ترجع أدوات باقتك.",
+    "billing.lock.trialOrdersLeft": "باقي {count} طلب، من المتجر أو تضيفها أنت. ادفع حتى تكمل وترجع أدوات باقتك.",
+    "billing.lock.trialOrdersLeft.one": "باقي طلب واحد، من المتجر أو تضيفه أنت. ادفع حتى تكمل وترجع أدوات باقتك.",
+    "billing.lock.trialOrdersLeft.two": "باقي طلبين، من المتجر أو تضيفهم أنت. ادفع حتى تكمل وترجع أدوات باقتك.",
+    "billing.lock.trialOrdersLeft.few": "باقي {count} طلبات، من المتجر أو تضيفها أنت. ادفع حتى تكمل وترجع أدوات باقتك.",
+    "billing.lock.trialPaused": "ماكو طلبات جديدة بعد، لا من المتجر ولا بالإيد. ادفع حتى تكمل وترجع أدوات باقتك.",
     "billing.lock.paused": "متجرك وقف يستقبل طلبات جديدة. ادفع حتى يرجع يستقبل وترجع أدوات باقتك.",
     "billing.lock.price": "الاشتراك {amount} بالشهر",
     "billing.lock.payFromWallet": "ادفع {amount} من المحفظة",
@@ -9006,6 +9021,7 @@ export const ar: Record<string, string> = {
     // The trial report card (Fermi B12 item 2); its lines come from @scheniders/shared/trial-report.
     "trialReport.hideToday": "إخفاء لليوم",
     "billing.lock.stillOpen": "الطلبات والشحن والطباعة والتصدير شغالة.",
+    "billing.lock.trialStillOpen": "طلباتك الحالية والشحن والطباعة والتصدير شغالة.",
     "billing.lock.payFailed": "الدفع ما صار. رصيد المحفظة ما يكفي.",
     "billing.lock.payError": "صار خطأ. جرّب مرة ثانية.",
     "billing.trialChip": "تجربة: {left}",

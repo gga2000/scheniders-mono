@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200" role="img" aria-label="Shopping list section preview">
+  <rect x="0" y="0" width="320" height="200" rx="0" fill="#ff7d0f"/>
+  <rect x="188" y="24" width="108" height="20" rx="6" fill="#3b0d10"/>
+  <rect x="28" y="60" width="268" height="40" rx="20" fill="#fff8f0"/>
+  <rect x="180" y="75" width="92" height="10" rx="5" fill="#3b0d10"/>
+  <rect x="236" y="112" width="60" height="20" rx="10" fill="#ffb514"/>
+  <rect x="168" y="112" width="60" height="20" rx="10" fill="#ffb514"/>
+  <rect x="100" y="112" width="60" height="20" rx="10" fill="#ffb514"/>
+  <circle cx="62" cy="196" r="44" fill="#f23a12"/>
+  <circle cx="132" cy="206" r="40" fill="#ffb514"/>
+  <circle cx="200" cy="196" r="42" fill="#d8570a"/>
+  <circle cx="270" cy="204" r="46" fill="#f23a12"/>
+</svg>

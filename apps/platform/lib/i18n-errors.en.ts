@@ -11,6 +11,7 @@ export const en: Record<string, string> = {
     "bulkFail.reason.missing": "No longer there: {count}.",
     "bulkFail.reason.network": "The connection dropped: {count}.",
     "bulkFail.reason.exchanged": "Delivered with an exchange or return: {count}. Keep them delivered and record the outcome on the exchange or return order.",
+    "bulkFail.reason.trialUsed": "The trial has ended and its last orders are used: {count}. Pay your plan to take them.",
     "bulkFail.reason.unknown": "Failed for an unknown reason: {count}.",
     "deliveryImport.toast.check": "Check the numbers in this statement",
     "deliveryImport.toast.parseFailed": "Could not read the file",

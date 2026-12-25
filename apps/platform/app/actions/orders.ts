@@ -7,6 +7,7 @@ import { PERMISSIONS } from "@/lib/permissions";
 import type { CreateOrderInput } from "@/types/order";
 import { Order, OrderItem } from "@/lib/supabase";
 import { canCreateOrder, type OrderLimitCheck } from "@/lib/tenant";
+import { readServerBillingLock } from "@/lib/billing/lock-refusal";
 import { createOrderForTenant, type CreateOrderResult } from "@/lib/order-service";
 import { assertNotBlocked, TenantBlockedError } from "@/lib/restrictions";
 import { isPastDaySystemOrderNumber, isSystemOrderNumber, merchantOrderNumberSchema } from "@/lib/order-number";
@@ -25,7 +26,14 @@ export async function checkOrderLimitsAction(
 ): Promise<OrderLimitCheck> {
     const resolved = await resolveCaller(accessToken);
     if ("error" in resolved) return { allowed: false, reason: resolved.error };
-    return canCreateOrder(resolved.caller.tenantId);
+    const { tenantId } = resolved.caller;
+    const check = await canCreateOrder(tenantId);
+    if (!check.allowed) return check;
+    const lock = await readServerBillingLock(tenantId);
+    if (lock.locked && lock.reason === "trial_ended" && lock.ordersLeft === 0) {
+        return { allowed: false, code: "trial_orders_used", reason: "The free trial has ended and its last orders are used." };
+    }
+    return check;
 }
 
 // =============================================

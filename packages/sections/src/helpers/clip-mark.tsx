@@ -96,9 +96,11 @@ export function ClipMark({ product, corner = "top-left", className }: ClipMarkPr
 }
 
 /** In a look's card, right after the photo: the badge sits where a line of
- *  text ends, away from the tags, and a sold-out product plays nothing. */
-export function CardClip({ product, locale }: { product: Product; locale: LocaleCode }) {
-  return isBuyable(product) ? <ClipMark product={product} corner={readsRtl(locale) ? "top-left" : "top-right"} /> : null;
+ *  text ends, away from the tags, and a sold-out product plays nothing. A card
+ *  whose own tag or button hangs there puts it where a line starts. */
+export function CardClip({ product, locale, side = "end" }: { product: Product; locale: LocaleCode; side?: "start" | "end" }) {
+  const onLeft = readsRtl(locale) === (side === "end");
+  return isBuyable(product) ? <ClipMark product={product} corner={onLeft ? "top-left" : "top-right"} /> : null;
 }
 
 /** On the product page: the badge is a button. It starts the clip when it is

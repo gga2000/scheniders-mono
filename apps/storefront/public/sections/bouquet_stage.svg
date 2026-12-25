@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200" role="img" aria-label="Bouquet per occasion section preview">
+  <rect x="0" y="0" width="320" height="200" rx="0" fill="#f5de84"/>
+  <rect x="70" y="18" width="180" height="44" rx="10" fill="#4a0d1c"/>
+  <path d="M120 104H200L176 176H144Z" fill="#e9c965" stroke="none" stroke-width="0"/>
+  <circle cx="160" cy="72" r="24" fill="#b3202c"/>
+  <circle cx="130" cy="88" r="20" fill="#d4455a"/>
+  <circle cx="190" cy="88" r="20" fill="#8e1230"/>
+  <circle cx="148" cy="104" r="16" fill="#f2b51d"/>
+  <circle cx="176" cy="106" r="16" fill="#b3202c"/>
+  <rect x="0" y="164" width="320" height="24" rx="0" fill="#8e1230"/>
+  <rect x="216" y="172" width="34" height="8" rx="4" fill="#f5de84"/>
+  <rect x="144" y="172" width="34" height="8" rx="4" fill="#f5de84"/>
+  <rect x="72" y="172" width="34" height="8" rx="4" fill="#f5de84"/>
+</svg>

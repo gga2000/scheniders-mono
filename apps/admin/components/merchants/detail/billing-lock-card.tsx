@@ -41,9 +41,11 @@ const UNLOCK_PRESETS = [7, 30];
 type Action = { kind: "orders"; orders: number } | { kind: "unlock"; days: number };
 
 /**
- * A locked store (Fermi A1): what the lock is, how many storefront orders it
- * has left before the storefront pauses, and the staff tools to give more
- * orders or unlock it for free. Each tool needs a reason and is logged.
+ * A locked store (Fermi A1): what the lock is, how many orders it has left
+ * before it stops, and the staff tools to give more orders or unlock it for
+ * free. After an ended trial the orders left are for the store, the till and
+ * the orders the shop types in; an unpaid month limits the storefront alone.
+ * Each tool needs a reason and is logged.
  * Free trial days (which also open a store locked at the end of its trial)
  * are under Give free days at the top of the page.
  */
@@ -97,6 +99,8 @@ export function BillingLockCard({ merchantId, lock, canForceUnlock, shopPaused }
     Number.isInteger(customOrdersN) && customOrdersN >= 1 && customOrdersN <= MAX_LOCK_ORDERS_GRANT;
   const ordersLeft = lock.orders_left ?? 0;
   const paused = ordersLeft <= 0;
+  // An ended trial counts every new order; an unpaid month only the storefront's.
+  const everyOrder = lock.reason === "trial_ended";
   const disabled = writing || !reasonOk;
   const canGiveOrders = lock.reason !== "unpaid" || canForceUnlock;
 
@@ -125,7 +129,7 @@ export function BillingLockCard({ merchantId, lock, canForceUnlock, shopPaused }
         <div className="shrink-0 text-right">
           <p className="flex items-center justify-end gap-1.5 text-[13px] text-foreground/70">
             <ShoppingBag className="h-4 w-4" aria-hidden />
-            {t("Store orders left", "طلبات المتجر الباقية")}
+            {everyOrder ? t("Orders left", "الطلبات الباقية") : t("Store orders left", "طلبات المتجر الباقية")}
           </p>
           <p
             className={cn(
@@ -137,16 +141,27 @@ export function BillingLockCard({ merchantId, lock, canForceUnlock, shopPaused }
             <span className="ml-1 text-[15px] font-medium text-foreground/70">/ {lock.allowance}</span>
           </p>
           <p className="mt-1 text-[13px] text-foreground/70">
-            {paused ? t("Storefront paused", "واجهة المتجر متوقفة") : t("Then the storefront pauses", "بعدين واجهة المتجر تتوقف")}
+            {everyOrder
+              ? paused
+                ? t("No new orders until it pays", "ماكو طلبات جديدة لحد ما يدفع")
+                : t("Then new orders stop", "بعدين الطلبات الجديدة توكف")
+              : paused
+                ? t("Storefront paused", "واجهة المتجر متوقفة")
+                : t("Then the storefront pauses", "بعدين واجهة المتجر تتوقف")}
           </p>
         </div>
       </div>
 
       <p className="mb-4 text-[13px] text-foreground/70">
-        {t(
-          "Orders, shipping, labels, export and paying stay open for the merchant. Everything else shows the lock screen.",
-          "الطلبات والشحن والملصقات والتصدير والدفع تبقى مفتوحة للتاجر. كل شي ثاني تطلع بيه شاشة القفل.",
-        )}
+        {everyOrder
+          ? t(
+              "Orders, shipping, labels, export and paying stay open for the merchant. A new order from the store, the till or typed in takes one of the orders left. Everything else shows the lock screen.",
+              "الطلبات والشحن والملصقات والتصدير والدفع تبقى مفتوحة للتاجر. كل طلب جديد من المتجر أو الكاشير أو اللي يكتبه ياخذ واحد من الطلبات الباقية. كل شي ثاني تطلع بيه شاشة القفل.",
+            )
+          : t(
+              "Orders, shipping, labels, export and paying stay open for the merchant. Everything else shows the lock screen.",
+              "الطلبات والشحن والملصقات والتصدير والدفع تبقى مفتوحة للتاجر. كل شي ثاني تطلع بيه شاشة القفل.",
+            )}
       </p>
 
       {canGiveOrders ? (
@@ -160,7 +175,9 @@ export function BillingLockCard({ merchantId, lock, canForceUnlock, shopPaused }
 
           <div className="space-y-4">
             <div>
-              <p className="mb-2 text-[13px] font-medium text-foreground">{t("Give more store orders", "ضيف طلبات للمتجر")}</p>
+              <p className="mb-2 text-[13px] font-medium text-foreground">
+                {everyOrder ? t("Give more orders", "ضيف طلبات") : t("Give more store orders", "ضيف طلبات للمتجر")}
+              </p>
               <div className="flex flex-wrap items-center gap-1.5">
                 {ORDER_PRESETS.map((n) => (
                   <button
