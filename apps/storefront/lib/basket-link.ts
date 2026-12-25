@@ -123,11 +123,13 @@ export function basketProducts({ lines }: CheckedBasket): PicturedProduct[] {
   return [...new Map(shown.map((l) => [`${l.line.product_id}:${l.image}`, { id: l.line.product_id, image: l.image }])).values()];
 }
 
-/** Their photos. One product alone brings its second photo too. */
+/** Their photos. One product alone brings another photo of its own. */
 export async function basketPhotos(tenantId: string, products: readonly PicturedProduct[]): Promise<string[]> {
   const photos = products.flatMap((p) => p.image ?? []);
   if (products.length !== 1) return photos;
-  return [...new Set([...photos, ...(await getProductImages(tenantId, products[0].id))])].slice(0, 2);
+  // A gallery often opens with the main photo again, uploaded a second time: the one after it goes first.
+  const [first, ...rest] = await getProductImages(tenantId, products[0].id);
+  return [...new Set([...photos, ...rest, ...(first ? [first] : [])])].slice(0, 2);
 }
 
 /** What a picture of these products shows, in the store's colours and language. */

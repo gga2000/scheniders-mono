@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { resolveGovernorate, resolveI18n, type LocaleCode } from "@scheniders/shared";
-import { GROUP_BASKET_DAYS, groupBasketPath, groupPicturePath, groupPreview, groupTitle } from "@scheniders/shared/group-basket";
+import { GROUP_BASKET_DAYS, GROUP_BASKET_PEOPLE, groupBasketPath, groupPicturePath, groupPreview, groupTitle } from "@scheniders/shared/group-basket";
 import { toSectionTenant } from "@scheniders/sections";
 import { gs } from "@scheniders/sections/group-basket/strings";
 import { StoreLink } from "@scheniders/sections/helpers/store-context";
@@ -132,6 +132,7 @@ export default async function GroupBasketPage({ params }: Props) {
         url={url}
         name={names[me]}
         role={alone ? "alone" : me === 0 ? "host" : "member"}
+        full={names.length >= GROUP_BASKET_PEOPLE}
         items={view.items}
         governorate={resolveGovernorate(jar.get("sb_gov")?.value ?? "")?.code ?? null}
         whatsapp={whatsapp}

@@ -26,7 +26,7 @@ export type GroupRole = "alone" | "host" | "member";
  * sends the link, for the one whose basket it is it orders everything, and for
  * the others it leads back to the store. Anybody in it can be the one who pays.
  */
-export function GroupInside({ tenant, code, mark, url, name, role, items, governorate, whatsapp, locale, children }: {
+export function GroupInside({ tenant, code, mark, url, name, role, full, items, governorate, whatsapp, locale, children }: {
   tenant: SectionTenant;
   code: string;
   mark: string;
@@ -35,6 +35,8 @@ export function GroupInside({ tenant, code, mark, url, name, role, items, govern
   /** What this phone's shopper goes by in the basket. */
   name: string;
   role: GroupRole;
+  /** Nobody else fits in it. */
+  full: boolean;
   items: readonly GroupItem[];
   /** Where this phone's last order went. */
   governorate: GovernorateCode | null;
@@ -57,7 +59,7 @@ export function GroupInside({ tenant, code, mark, url, name, role, items, govern
     <div className={BASKET_PAGE}>
       <div className={BASKET_BODY}>
         {children}
-        {role === "alone" ? null : <ShareLink url={url} main={false} locale={locale} />}
+        {role === "alone" || full ? null : <ShareLink url={url} main={false} locale={locale} />}
         {some ? (
           <div className="mt-3">
             <BasketReceipt>

@@ -34,7 +34,7 @@ let root: Root;
 const open = (over: Partial<Parameters<typeof GroupInside>[0]> = {}) =>
   act(async () =>
     root.render(
-      <GroupInside tenant={tenant} code={CODE} mark="m1" url={LINK} name="علي" role="host" items={ITEMS} governorate={null} whatsapp="07801234567" locale="ar" {...over}>
+      <GroupInside tenant={tenant} code={CODE} mark="m1" url={LINK} name="علي" role="host" full={false} items={ITEMS} governorate={null} whatsapp="07801234567" locale="ar" {...over}>
         <h1>سلة علي</h1>
       </GroupInside>,
     ),
@@ -100,6 +100,13 @@ describe("sending the link", () => {
     const list = share(async () => undefined);
     expect(await followed()).toBe(false);
     expect(list.mock.calls).toEqual([[{ text: SHARED }]]);
+  });
+
+  it("is not offered once nobody else fits in", async () => {
+    await open();
+    expect(named("دز الرابط لواحد ثاني")).toBeDefined();
+    await open({ full: true });
+    expect(named("دز الرابط")).toBeUndefined();
   });
 
   it("does nothing more when they close the list, and opens WhatsApp when it fails", async () => {

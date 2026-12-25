@@ -88,8 +88,15 @@ describe("basketLinkPicture", () => {
     expect(none).toMatchObject({ photos: [`${STORAGE}/${A}.jpg`], badge: null });
     expect((await basketLinkPicture(shop, await checked(basket([line(A)], { payment_status: "prepaid" })))).badge).toBeNull();
   });
-  it("puts a lone product's second photo beside its first", async () => {
-    getProductImages.mockResolvedValue([`${STORAGE}/${A}.jpg`, `${STORAGE}/back.jpg`, `${STORAGE}/box.jpg`]);
-    expect((await basketLinkPicture(shop, await checked(basket([line(A)])))).photos).toEqual([`${STORAGE}/${A}.jpg`, `${STORAGE}/back.jpg`]);
+  it("puts another photo of a lone product beside its first, not the first one uploaded again", async () => {
+    const pictured = async (...gallery: string[]) => {
+      getProductImages.mockResolvedValue(gallery.map((name) => `${STORAGE}/${name}.jpg`));
+      const { photos } = await basketLinkPicture(shop, await checked(basket([line(A)])));
+      return photos.map((url) => url.slice(STORAGE.length + 1));
+    };
+    expect(await pictured(A, "back", "box")).toEqual([`${A}.jpg`, "back.jpg"]);
+    expect(await pictured("copy-of-the-first", "back", "box")).toEqual([`${A}.jpg`, "back.jpg"]);
+    expect(await pictured("back")).toEqual([`${A}.jpg`, "back.jpg"]);
+    expect(await pictured()).toEqual([`${A}.jpg`]);
   });
 });

@@ -56,10 +56,11 @@ export function GroupBar({ group, product, locale }: { group: GroupSummary; prod
   return (
     <Bar locale={locale} slim={!product}>
       <StoreLink href={groupBasketPath(group.code)} className={cn("flex min-w-0 items-center gap-2.5 rounded-xl", !product && "min-h-11 flex-1", row, FOCUS)}>
-        <Faces names={group.names} rtl={rtl} ring="border-bk-secondary" />
-        <span className={cn("min-w-0 flex-1", words(locale))}>
-          <span className="block font-bk-display text-[17px] font-bold leading-[1.3]">{groupTitle(group.owner, locale)}</span>
-          <span className={cn("block font-bk-body text-[13px] opacity-90", product && "underline underline-offset-4")}>
+        {/* Beside the button there is room for the words first: faces that do not fit wrap out of sight. */}
+        <Faces names={group.names} rtl={rtl} ring="border-bk-secondary" className="h-9 min-w-9 shrink-[9999] flex-wrap overflow-hidden" />
+        <span className={cn("min-w-0", !product && "flex-1", words(locale))}>
+          <span className="block truncate font-bk-display text-[17px] font-bold leading-[1.3]">{groupTitle(group.owner, locale)}</span>
+          <span className={cn("block truncate font-bk-body text-[13px] opacity-90", product && "underline underline-offset-4")}>
             {count === 0 ? gs("empty", locale) : gs(product ? "inItSee" : "inIt", locale, { pieces })}
           </span>
         </span>
