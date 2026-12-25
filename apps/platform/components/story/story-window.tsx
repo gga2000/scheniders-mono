@@ -65,7 +65,7 @@ export function StoryWindow({ first, onClose }: { first: StoryFactId; onClose: (
 
     return (
         <Dialog open onOpenChange={(open) => !open && onClose()}>
-            <DialogContent data-testid="story-window" className={cn("md:max-w-[900px]", balooArabic.variable, balooDigits.variable)}>
+            <DialogContent data-testid="story-window" className={cn("own-colours md:max-w-[900px]", balooArabic.variable, balooDigits.variable)}>
                 <div className="pr-10 text-left" dir={dir}>
                     <DialogTitle className={cn("text-[34px] font-bold leading-tight text-foreground", NUMBER_FACE)}>{t("story.make")}</DialogTitle>
                     <DialogDescription className="text-[15px] text-muted">{t("story.about")}</DialogDescription>

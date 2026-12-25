@@ -35,7 +35,7 @@ export function GoalDialog({ span, onSpan, day, month, saving, onSaveDay, onSave
     );
     return (
         <Dialog open onOpenChange={(open) => !open && onClose()}>
-            <DialogContent data-testid="goal-dialog" className={cn("md:max-w-[560px]", balooArabic.variable, balooDigits.variable)}>
+            <DialogContent data-testid="goal-dialog" className={cn("own-colours md:max-w-[560px]", balooArabic.variable, balooDigits.variable)}>
                 {span === "day"
                     ? <DayGoalForm day={day} switches={switches} saving={saving} onSave={onSaveDay} />
                     : <MonthGoalForm goal={month} today={day.day} switches={switches} saving={saving} onSave={onSaveMonth} />}
