@@ -42,6 +42,8 @@ export function lidOnPot(
   let frame = 0;
   let hop = 1.2;
   let told = false;
+  /** When it came off: the first cloud is thick, then the dish can be seen. */
+  let since = 0;
 
   const show = () => {
     el.style.transform = `translate3d(${at.x.toFixed(2)}px,${at.y.toFixed(2)}px,0) rotate(${at.turn.toFixed(3)}deg)`;
@@ -62,7 +64,8 @@ export function lidOnPot(
     const n = Math.ceil(dt / 0.006);
     for (let i = 0; i < n; i++) move(dt / n);
     const lift = Math.min(1, Math.max(0, at.y / plan.off.y));
-    steam?.heat(way === "on" ? 0 : Math.min(1, lift * 2.4));
+    const thin = way === "off" ? Math.max(0.22, 1.15 - (clock - since) * 0.75) : 1;
+    steam?.heat(way === "on" ? 0 : Math.min(1, lift * 2.4) * thin);
     if (Math.abs(go.x) + Math.abs(go.y) > 60) steam?.push(plan.half + at.x, at.y, go.x, go.y);
     show();
     const still = way === "on" && at.y === 0 && Math.abs(go.turn) < 2 && Math.abs(at.turn) < 0.05;
@@ -115,6 +118,7 @@ export function lidOnPot(
     if (!frame) frame = requestAnimationFrame(step);
   };
   const off = () => {
+    if (way !== "off") since = clock;
     way = "off";
     if (!told) {
       told = true;

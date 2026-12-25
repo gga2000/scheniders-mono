@@ -1,5 +1,6 @@
 import type { StoreTemplate } from "../types";
 import { humraTemplate } from "./humra";
+import { jidirTemplate } from "./jidir";
 import { khuslaTemplate } from "./khusla";
 
-export const T9_TEMPLATES: StoreTemplate[] = [humraTemplate, khuslaTemplate];
+export const T9_TEMPLATES: StoreTemplate[] = [humraTemplate, khuslaTemplate, jidirTemplate];
