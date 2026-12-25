@@ -416,6 +416,29 @@ describe("his life on the Orders page", () => {
         }
         expect(stood).toContain("order-6");
     });
+    it("waits for the card of a new order, which comes a moment after the news", () => {
+        const after = ordersPage(700);
+        const before = { ...after, ledges: after.ledges.filter(({ id }) => id !== "order-4") };
+        const life = lives(before, 0.2, { each: isThere });
+        life.hears({ what: "new", ledge: "order-4" });
+        const stood = new Set<string | undefined>();
+        for (let i = 0; i < 60 * 9; i++) {
+            if (i === 30) life.bimo.see(after);
+            life.step(TICK);
+            if (life["answering"] === "new") stood.add(life.bimo.ledge?.id);
+        }
+        expect(stood).toContain("order-4");
+    });
+    it("is glad about a new order even where its card does not show", () => {
+        const life = lives(ordersPage(700), 0.2, { each: isThere });
+        life.hears({ what: "new", ledge: "further-up" });
+        const answered: boolean[] = [];
+        for (let i = 0; i < 60 * 3; i++) {
+            life.step(TICK);
+            answered.push(life["answering"] === "new");
+        }
+        expect(answered).toContain(true);
+    });
     it("gets more and more into it, stamp after stamp", () => {
         const life = lives(ordersPage(700), 0.2, { each: isThere });
         for (const count of [1, 2, 3]) {

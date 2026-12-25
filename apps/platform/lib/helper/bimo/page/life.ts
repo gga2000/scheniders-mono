@@ -38,6 +38,8 @@ const FOLLOWS_AFTER = 0.7;
 const SERIES = 14;
 /** How far he runs for a place with enough room to answer. */
 const RUNS_FOR = 240;
+/** The news of an order is there before its card is: he waits so many seconds for it. */
+const CARD_COMES = 1;
 /** How much he likes to be there. */
 const LIKES = { card: 4, panel: 2, bar: 1 } as const satisfies Record<Ledge["kind"], number>;
 /** What he needs to stand anywhere. */
@@ -67,7 +69,7 @@ export class Life {
     private outOfSight = 0;
     private asleepSince: number | null = null;
 
-    private news: News[] = [];
+    private news: (News & { at: number })[] = [];
     private answering: News["what"] | null = null;
     private series = { count: 0, at: -Infinity };
     private search: { open: boolean; found: number | null } | null = null;
@@ -102,7 +104,7 @@ export class Life {
     hears(news: News): void {
         if (this.staysHome) return;
         // Twice the same before he could answer is one answer. The newest matters most.
-        this.news = [...this.news.filter(({ what }) => what !== news.what).slice(-2), news];
+        this.news = [...this.news.filter(({ what }) => what !== news.what).slice(-2), { ...news, at: this.clock }];
         if (news.what === "confirmed") this.series = { count: (this.clock - this.series.at < SERIES ? this.series.count : 0) + (news.count ?? 1), at: this.clock };
     }
     /** The merchant looks for an order. Closed with what was found, or null when they gave up. */
@@ -293,11 +295,13 @@ export class Life {
         if (!heard || !bimo.ledge || bimo.onTheWay) return false;
         // One answer after the other, but a second stamp comes right on the first.
         if (this.answering && bimo.busy && !(heard.what === "confirmed" && this.answering === "confirmed")) return false;
-        this.news.shift();
-        this.asleepSince = null;
         const { play, needs } = ANSWERS[ANSWER[heard.what]];
         const about = heard.what === "new" || heard.what === "late" ? bimo.world.ledges.find(({ id }) => id === heard.ledge) : undefined;
-        const way = (about && this.wayTo(about, needs)) ?? (heard.what === "late" ? null : this.nearby(needs));
+        const there = about ? this.wayTo(about, needs) : null;
+        if (heard.what === "new" && heard.ledge && !there && this.clock - heard.at < CARD_COMES) return false;
+        this.news.shift();
+        this.asleepSince = null;
+        const way = there ?? (heard.what === "late" ? null : this.nearby(needs));
         if (!way) return false;
         const count = this.series.count;
         this.begin(() => this.at(way, needs, heard.what === "confirmed" ? (b) => stamps(b, count) : play, true), heard.what);
