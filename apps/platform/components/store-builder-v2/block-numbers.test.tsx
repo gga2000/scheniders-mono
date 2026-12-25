@@ -14,6 +14,7 @@ const sections: SectionInstance[] = [
     { id: "hero", type: "hero_image", enabled: true, base: {} },
     { id: "story", type: "brand_story", enabled: true, base: {} },
     { id: "hidden", type: "trust_strip", enabled: false, base: {} },
+    { id: "bar", type: "sticky_cta_bar", enabled: true, base: {} },
     { id: "grid", type: "product_grid", enabled: true, base: {} },
 ];
 const onChange = vi.fn<(next: SectionInstance[]) => void>();
@@ -33,7 +34,7 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-it("shows the live page's numbers beside each block and moves the worst one below the next shown", async () => {
+it("shows the live page's numbers beside each block and moves the worst one below the next on the page", async () => {
     rpc.mockResolvedValue({
         data: [
             { block_id: "", reached: 200, tapped: 0 },
@@ -47,9 +48,10 @@ it("shows the live page's numbers beside each block and moves the worst one belo
     expect((await screen.findByTestId("block-number-story")).dataset.stop).toBe("true");
     expect(screen.getByTestId("block-number-story").textContent).toContain("82%reached it");
     expect(screen.getByTestId("block-number-hero").textContent).toContain("4% tapped");
+    expect(screen.getByTestId("block-number-bar").textContent).toContain("Stays on the screen");
     expect(rpc).toHaveBeenCalledWith("storefront_block_numbers", { _tenant_id: "t1", _page: "my-page", _days: 7 });
     fireEvent.click(screen.getByTestId("block-numbers-move"));
-    expect(onChange.mock.calls[0]?.[0].map((s) => s.id)).toEqual(["hero", "hidden", "grid", "story"]);
+    expect(onChange.mock.calls[0]?.[0].map((s) => s.id)).toEqual(["hero", "hidden", "bar", "grid", "story"]);
     fireEvent.click(screen.getByTestId("block-numbers-days-1"));
     expect(rpc).toHaveBeenLastCalledWith("storefront_block_numbers", { _tenant_id: "t1", _page: "my-page", _days: 1 });
 });

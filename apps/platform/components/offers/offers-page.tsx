@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CalendarDays, ChartNoAxesColumn, Clock, FlaskConical, Gift, HandCoins, Layers, Lock, PhoneCall, Plus, RotateCcw, ShoppingBag, ShoppingCart, Sparkles, Ticket, TrendingUp, Undo2, Users } from "lucide-react";
@@ -49,6 +49,7 @@ import {
 } from "@/lib/offers/offers-view";
 import { draftFromRow, offerState, offerStep, type BuilderOfferRow } from "@/lib/offers/builder-model";
 import { scheduleOf, shortDay, type Schedule } from "@/lib/offers/offer-dates";
+import { addOnFromSearch } from "@/lib/offers/add-on-link";
 import { EMPTY_INSIGHTS, buildSuggestions } from "@/lib/offers/offer-suggestions";
 import { type TierRow } from "@/lib/offers/quantity-ladder";
 import { cn, formatIQD } from "@/lib/utils";
@@ -133,6 +134,22 @@ export function OffersPage() {
     const [editor, setEditor] = useState<EditorTarget | null>(null);
     const [deleting, setDeleting] = useState<{ source: "deal" | "bump"; ids: string[]; title: string } | null>(null);
     const [lossToggle, setLossToggle] = useState<Toggle | null>(null);
+
+    // An add-on asked for from the Stock tab opens once the products are in, and once only.
+    const linkRead = useRef(false);
+    useEffect(() => {
+        if (linkRead.current || !canEdit || !tenantLoaded || products.length === 0) return;
+        linkRead.current = true;
+        const asked = addOnFromSearch(window.location.search, new Set(products.map((p) => p.id)));
+        if (!asked) return;
+        setEditor({
+            kind: "new",
+            type: "form",
+            start: asked.price === undefined ? "ten_percent" : undefined,
+            prefill: { type: "form", triggerProductIds: asked.withIds, offerId: asked.offerId, price: asked.price },
+        });
+        window.history.replaceState(null, "", "/offers");
+    }, [canEdit, tenantLoaded, products]);
 
     const stats = statsQuery.data ?? EMPTY_STATS;
     const byId = useMemo(() => new Map<string, OfferProduct>(products.map((p) => [p.id, p])), [products]);

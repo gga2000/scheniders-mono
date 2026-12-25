@@ -1,6 +1,7 @@
 import { SETTINGS_SECTION_ICONS } from "@/components/settings/settings-icons";
 import { translations, type Locale } from "@/lib/i18n";
 import { NAV_SECTIONS } from "@/lib/nav-sections";
+import { PERMISSIONS } from "@/lib/permissions";
 import { quickFindEntries, type QuickFindEntry } from "@/lib/quick-find";
 import { QUICK_ANSWERS, type QuickAnswer } from "@/lib/support/quick-answers";
 
@@ -29,13 +30,19 @@ export const HELPER_TOPICS: readonly HelperTopic[] = [
         canCreateOrder: false,
         canEditProducts: false,
         canOpenSettings: true,
-        // This list is the same for everyone, and only some may see what creators are owed.
-        canSeeMoney: false,
-        // The Prime page itself is in the sidebar's sections.
+        canSeeMoney: true,
+        // A page is a page before Prime is linked too.
         canLinkPrime: false,
         settingIcons: SETTINGS_SECTION_ICONS,
     })
-        // Places only: what the search does itself (a filter, the theme) has no page to open.
-        .filter((entry) => entry.kind !== "action" && !entry.command && !entry.quiet)
-        .map((entry) => ({ id: entry.id, href: entry.href, title: { ar: placeName(entry, "ar"), en: placeName(entry, "en") }, steps: null })),
+        // A list narrowed to a status and a switch have no address of their own.
+        .filter((entry) => !entry.command)
+        .map((entry) => ({
+            id: entry.id,
+            href: entry.href,
+            // What each creator is owed is the shop's money.
+            needs: entry.href === "/offers/partners" ? PERMISSIONS.VIEW_FINANCIALS : undefined,
+            title: { ar: placeName(entry, "ar"), en: placeName(entry, "en") },
+            steps: null,
+        })),
 ];
