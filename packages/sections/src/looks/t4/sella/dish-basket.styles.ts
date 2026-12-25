@@ -21,6 +21,7 @@ export const DISH_BASKET_CSS = `
 .t4di li [aria-pressed=true] i{background:var(--bk-primary);color:var(--bk-on-primary);box-shadow:none}
 .t4di li button:disabled i{visibility:hidden}
 .t4di-thumb{position:relative;width:3.3rem;height:3.3rem;flex:none;border-radius:.95rem;overflow:hidden}
+.t4di-thumb:has([data-name-letter]){background:var(--bk-surface-alt)}
 .t4di-name{flex:1;min-width:0;font-weight:600;font-size:1.0625rem;line-height:1.45}
 .t4di li [aria-pressed=false] :is(.t4di-name,small){color:var(--bk-ink-soft)}
 .t4di li [aria-pressed=false] .t4di-thumb{opacity:.45}

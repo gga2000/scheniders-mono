@@ -7,7 +7,8 @@
 // no discount and no way to buy them (the card sends the shopper to the
 // product's page, which says it is an example). They match no stored
 // product, so no order can be placed for one, and they stay out of
-// structured data and the sitemap.
+// structured data and the sitemap. A look's example that names one of its
+// starter categories stands in it, in a store that still has that category.
 // =====================================================================
 
 import {
@@ -20,8 +21,8 @@ import {
   type LocaleCode,
   type StoreConfigV2,
 } from "@scheniders/shared";
-import { storeProductCount } from "@/lib/queries";
-import type { Product } from "@/lib/types";
+import { listCategories, storeProductCount } from "@/lib/queries";
+import type { Category, Product } from "@/lib/types";
 import type { Product as SectionProduct } from "@scheniders/sections/types";
 
 /** Examples fill the store up to this many products. */
@@ -118,7 +119,13 @@ function exampleNotes(e: LookExample, locale: LocaleCode): Pick<Product, "attrib
   };
 }
 
-function toProduct(e: LookExample, tenantId: string, locale: LocaleCode, order: number, live: boolean): Product {
+interface ExampleOptions {
+  live: boolean;
+  /** The store's own. */
+  categories: Pick<Category, "id" | "slug">[];
+}
+
+function toProduct(e: LookExample, tenantId: string, locale: LocaleCode, order: number, { live, categories }: ExampleOptions): Product {
   return {
     id: `${EXAMPLE_PRODUCT_ID_PREFIX}${e.slug}`,
     tenant_id: tenantId,
@@ -146,7 +153,7 @@ function toProduct(e: LookExample, tenantId: string, locale: LocaleCode, order: 
     is_archived: false,
     is_visible: true,
     display_order: 10_000 + order,
-    category_id: null,
+    category_id: categories.find((c) => c.slug === e.category)?.id ?? null,
     gift_addon: false,
     occasions: [],
     // Live: no quick add; the card leads to the product's page instead.
@@ -160,11 +167,11 @@ export function exampleProducts(
   packId: string | undefined,
   tenantId: string,
   locale: LocaleCode,
-  opts: { live: boolean; templateId?: string },
+  opts: ExampleOptions & { templateId?: string },
 ): Product[] {
   const own = lookExamplesFor(opts.templateId);
   const list: LookExample[] = own.length > 0 ? own : exampleProductsFor(packId);
-  return list.map((e, i) => toProduct(e, tenantId, locale, i, opts.live));
+  return list.map((e, i) => toProduct(e, tenantId, locale, i, opts));
 }
 
 /** Whether a product is one of the examples. */
@@ -183,7 +190,7 @@ export function examplesToShow(
   ownCount: number,
   tenantId: string,
   locale: LocaleCode,
-  opts: { live: boolean },
+  opts: ExampleOptions,
 ): Product[] {
   if (!cfg?.template) return [];
   if (ownCount >= EXAMPLE_TOP_UP) return [];
@@ -198,7 +205,9 @@ export async function liveStoreExamples(
   const cfg = tenant.store_config_v2;
   if (!cfg?.template) return [];
   const count = await storeProductCount(tenant.id);
-  return examplesToShow(cfg, count, tenant.id, cfg.default_locale ?? "ar", { live: true });
+  if (count >= EXAMPLE_TOP_UP) return [];
+  const categories = await listCategories(tenant.id);
+  return examplesToShow(cfg, count, tenant.id, cfg.default_locale ?? "ar", { live: true, categories });
 }
 
 /** The biggest discount among the examples, worked out as the live store

@@ -5,8 +5,8 @@ import { CardClip } from "../../../helpers/clip-mark";
 import { souqString } from "../../../helpers/souq-strings";
 import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
-import { Photo } from "../shell/photo";
 import { Price } from "../shell/price";
+import { ProductPhoto } from "../shell/product-photo";
 import { toTile } from "../shell/product-tile";
 
 /** A piece on the wall: the photo touches its neighbours, the words sit
@@ -17,7 +17,7 @@ export function DarCard({ product, locale, priority, lowStockThreshold }: LookCa
   return (
     <StoreLink href={t.href} className={cn("t4d-card", t.left === 0 && "t4d-gone")}>
       <div className="t4d-shot">
-        {t.image && <Photo src={t.image} alt={t.name} priority={priority} sizes="(max-width: 899px) 100vw, 50vw" />}
+        <ProductPhoto of={t} alt={t.name} priority={priority} sizes="(max-width: 899px) 100vw, 50vw" />
         <CardClip product={product} locale={locale} />
         {(t.left === 0 || low) && (
           <span className="t4d-note">

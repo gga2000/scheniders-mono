@@ -8,6 +8,7 @@ import { cn } from "../../../helpers/utils";
 import { LookStyle } from "../shell/look-style";
 import { Photo } from "../shell/photo";
 import { Price } from "../shell/price";
+import { ProductPhoto } from "../shell/product-photo";
 import type { ProductTile } from "../shell/product-tile";
 import { Title } from "../shell/title";
 import { STAGE_CSS } from "./bouquet-stage.styles";
@@ -83,7 +84,9 @@ export function BouquetStageClient({ bouquets, cta, locale }: { bouquets: Bouque
             {now.gifts.map((g) => (
               <li key={g.id}>
                 <StoreLink href={g.href}>
-                  <span className="t4bs-thumb">{g.image && <Photo src={g.image} alt="" sizes="64px" />}</span>
+                  <span className="t4bs-thumb">
+                    <ProductPhoto of={g} sizes="64px" />
+                  </span>
                   <span>
                     <b>{g.name}</b>
                     <Price price={g.price} compareAt={g.compareAt} locale={locale} />

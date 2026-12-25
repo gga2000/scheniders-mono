@@ -7,8 +7,8 @@ import { readsRtl } from "../../../helpers/reading";
 import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
 import { LookStyle } from "../shell/look-style";
-import { Photo } from "../shell/photo";
 import { Price } from "../shell/price";
+import { ProductPhoto } from "../shell/product-photo";
 import type { ProductTile } from "../shell/product-tile";
 import { t4String } from "../shell/strings";
 import { Title } from "../shell/title";
@@ -107,7 +107,9 @@ export function CardWriterClient({
             {gifts.map((gift) => {
               const inside = (
                 <>
-                  <span className="t4cw-shot">{gift.image && <Photo src={gift.image} alt="" sizes="(max-width: 899px) 30vw, 11rem" />}</span>
+                  <span className="t4cw-shot">
+                    <ProductPhoto of={gift} sizes="(max-width: 899px) 30vw, 11rem" />
+                  </span>
                   <b>{gift.name}</b>
                   <Price price={gift.price} compareAt={gift.compareAt} locale={locale} />
                 </>

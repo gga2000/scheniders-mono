@@ -3,7 +3,7 @@ import { sceneFor } from "../shell/scene";
 import { shopWith } from "../shell/test-shop";
 import { WORLDS, worldsOf } from "./worlds";
 
-const worldOf = (...names: string[]) => sceneFor(names, WORLDS)?.image_url.match(/world-(\w+)\./)?.[1] ?? null;
+const worldOf = (...names: string[]) => sceneFor(names, WORLDS)?.image_url.match(/(\w+)\.webp$/)?.[1] ?? null;
 
 describe("a category's paper world", () => {
   it("follows the category's name in any language", () => {
@@ -11,6 +11,7 @@ describe("a category's paper world", () => {
     expect(worldOf("Pens & pencils")).toBe("forest");
     expect(worldOf("شغل يدوي")).toBe("marsh");
     expect(worldOf("دیاری")).toBe("garden");
+    expect(worldOf("روايات وكتب")).toBe("city");
   });
   it("does not guess for a name it does not know", () => {
     expect(worldOf("إلكترونيات")).toBeNull();

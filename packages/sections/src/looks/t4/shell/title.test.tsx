@@ -32,11 +32,12 @@ describe("a large title", () => {
     expect(w["--two"]).toBeLessThan(w["--len"] ?? 0);
   });
 
-  it("marks a sentence, and words in Latin letters", () => {
+  it("says when it is a sentence, has Kurdish marks over or under its line, or Latin letters", () => {
     const html = (text: string) => renderToStaticMarkup(<Title text={text} />);
-    expect(html("وصل جديد")).not.toMatch(/data-sentence|data-latin/);
+    expect(html("وصل جديد")).not.toMatch(/data-sentence|data-marked|data-latin/);
     expect(html("Just dropped")).toContain("data-latin");
     expect(html("أحلى الهدايا والورد الطبيعي توصل لباب البيت بنفس اليوم بكل بغداد")).toContain("data-sentence");
+    expect(html("سفرەکەت بڕازێنەوە")).toContain("data-marked");
   });
 
   it("takes its full size while it fits, and gives some up to stand on two lines, not three", () => {

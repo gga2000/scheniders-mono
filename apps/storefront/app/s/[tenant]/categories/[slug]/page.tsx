@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { optionalPart } from "@/lib/catalog-lookup";
+import { liveStoreExamples } from "@/lib/example-products";
 import { resolveStoreTenant, requireCategory } from "@/lib/route-guards";
 import { getCategoryBySlug, listCategories } from "@/lib/queries";
 import { loadCategoryProducts } from "@/lib/page-data";
@@ -62,6 +64,8 @@ export default async function CategoryPage({ params }: Props) {
       now: new Date(),
       categoryId: category.id,
     });
+    // The home of a new store may show marked examples in this category.
+    const examples = (await optionalPart(liveStoreExamples(tenant), [])).filter((p) => p.category_id === category.id);
     const { baseUrl } = await getStorefrontBase(tenantParam);
     const collection = itemListJsonLd({
       name: category.name,
@@ -81,7 +85,7 @@ export default async function CategoryPage({ params }: Props) {
           v2={v2}
           page={v2Page}
           runtime={runtime}
-          renderCtx={{ tenant, products, categories, category }}
+          renderCtx={{ tenant, products: [...products, ...examples], categories, category }}
         />
       </>
     );
