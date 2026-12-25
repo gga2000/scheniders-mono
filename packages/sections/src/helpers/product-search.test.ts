@@ -68,6 +68,12 @@ describe("matchesQuery", () => {
     expect(matchesQuery(oud, "sch-100")).toBe(true);
   });
 
+  it("knows the short name a card shows and the brand", () => {
+    const branded = product({ name: "Perseveron Intense 100ml", display_name: "برسيفيرون", brand: "Paris Corner" });
+    expect(matchesQuery(branded, "برسيفيرون")).toBe(true);
+    expect(matchesQuery(branded, "paris corner intense")).toBe(true);
+  });
+
   it("treats an empty or blank query as no filter at all", () => {
     expect(matchesQuery(oud, "")).toBe(true);
     expect(matchesQuery(oud, "   ")).toBe(true);

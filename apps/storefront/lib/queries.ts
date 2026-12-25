@@ -19,7 +19,10 @@ import {
   pieceSizeFromDimensions,
   pieceSizeFromMeta,
   productClipUrl,
+  isRichText,
+  readRichText,
   resolveProductAttributes,
+  richTextToPlain,
   showsForCategory,
   storePageParts,
 } from "@scheniders/shared";
@@ -425,7 +428,7 @@ async function withPageParts(supabase: PublicClient, tenantId: string, product: 
   return {
     ...base,
     // Off the page, still in Google and link previews: the page part goes, not the words.
-    ...(page.hidden.includes("description") ? { description: null, meta_description: product.description } : {}),
+    ...(page.hidden.includes("description") ? { description: null, description_rich: undefined, meta_description: product.description } : {}),
     ...(page.hidden.includes("cards") ? { feature_cards: [] } : {}),
     ...(page.hidden.includes("specs") ? { attributes: undefined } : {}),
     ...(page.names.description ? { description_title: page.names.description } : {}),
@@ -707,7 +710,7 @@ function productBySlug(tenantId: string, key: string): Promise<Product | null> {
         const withReviews = await withVariantFlags(
           supabase,
           tenantId,
-          await withReviewStats(supabase, [normalizeProduct(row)]),
+          await withReviewStats(supabase, [{ ...normalizeProduct(row), ...shapedDescription(row.description) }]),
         );
         const withAttrs = await withAttributes(supabase, tenantId, withReviews);
         const withTiers = (await withPriceTiers(supabase, tenantId, withAttrs))[0] ?? null;
@@ -803,25 +806,48 @@ export const listAdProductIds = cache((tenantId: string): Promise<string[]> =>
   }),
 );
 
-/** The visible products among `ids` (at most 20), in no order. */
-export const listProductsByIds = (tenantId: string, ids: string[]): Promise<Product[]> => {
+/** Most products read by key in one go: as many as fit in one request's URL. */
+const BY_KEY_LIMIT = 100;
+
+/**
+ * The visible products among `keys` (the first 100), in no order. A key is a
+ * product's id, or its slug where it came out of a link. The review stars and
+ * the products' details come when asked for, as listProducts gives them.
+ */
+export const listProductsByKeys = (
+  tenantId: string,
+  keys: readonly string[],
+  opts: { withReviews?: boolean; withAttributes?: boolean } = {},
+): Promise<Product[]> => {
   // Sorted, so the same few products share one cached read.
-  const wanted = [...new Set(ids)].sort().slice(0, 20);
-  return publicCache(["listProductsByIds", tenantId, wanted.join(",")], async (supabase) => {
-    const { data, error } = await supabase
-      .from("products")
-      .select(PRODUCT_COLUMNS)
-      .eq("tenant_id", tenantId)
-      .in("id", wanted)
-      .eq("is_visible", true)
-      .eq("status", "active")
-      .eq("is_archived", false)
-      .not("is_supply", "is", true);
-    if (error) {
-      console.error("[queries.listProductsByIds]", error);
-      return [];
-    }
-    return withVariantFlags(supabase, tenantId, (data ?? []).map(normalizeProduct));
+  const wanted = [...new Set(keys)].slice(0, BY_KEY_LIMIT).sort();
+  if (wanted.length === 0) return Promise.resolve([]);
+  return publicCache(["listProductsByKeys", tenantId, JSON.stringify([wanted, opts])], async (supabase) => {
+    const read = async (column: "id" | "slug", values: string[]) => {
+      if (values.length === 0) return [];
+      const { data, error } = await supabase
+        .from("products")
+        .select(PRODUCT_COLUMNS)
+        .eq("tenant_id", tenantId)
+        .in(column, values)
+        .eq("is_visible", true)
+        .eq("status", "active")
+        .eq("is_archived", false)
+        .not("is_supply", "is", true);
+      if (error) {
+        console.error("[queries.listProductsByKeys]", error);
+        return [];
+      }
+      return (data ?? []).map(normalizeProduct);
+    };
+    const found = (
+      await Promise.all([
+        read("id", wanted.filter((key) => UUID_RE.test(key))),
+        read("slug", wanted.filter((key) => !UUID_RE.test(key))),
+      ])
+    ).flat();
+    const products = await withVariantFlags(supabase, tenantId, opts.withReviews ? await withReviewStats(supabase, found) : found);
+    return opts.withAttributes ? withAttributes(supabase, tenantId, products) : products;
   }).then((products) => withShopperPrices(tenantId, products));
 };
 
@@ -933,6 +959,40 @@ export const listCategoryProductIds = cache(
         (byCategory[row.category_id] ??= []).push(row.product_id);
       }
       return byCategory;
+    }),
+);
+
+/**
+ * What a header's menu says about each category: how many products it holds,
+ * and the photo of the first that has one. Read from the whole store, not the
+ * page's own products, so the menu is the same on every page. The menu is
+ * enrichment: a failed read leaves the categories out of it.
+ */
+export const listCategoryCovers = cache(
+  (tenantId: string): Promise<Record<string, { count: number; image: string | null }>> =>
+    publicCache(["listCategoryCovers", tenantId], async (supabase) => {
+      const { data, error } = await supabase
+        .from("product_categories")
+        .select("category_id, products!inner(image_url, display_order)")
+        .eq("tenant_id", tenantId)
+        .eq("products.status", "active")
+        .eq("products.is_visible", true)
+        .eq("products.is_archived", false)
+        .not("products.is_supply", "is", true)
+        .order("products(display_order)", { ascending: true });
+
+      if (error) {
+        console.error("[queries.listCategoryCovers]", error);
+        return {};
+      }
+
+      const covers: Record<string, { count: number; image: string | null }> = {};
+      for (const row of data ?? []) {
+        const cover = (covers[row.category_id] ??= { count: 0, image: null });
+        cover.count += 1;
+        cover.image ??= row.products.image_url;
+      }
+      return covers;
     }),
 );
 
@@ -1156,6 +1216,12 @@ function coerceFeatureCards(
   });
 }
 
+/** The headings, lists and bold words of a description, for the product's own
+ *  page alone: everywhere else shows the words. */
+function shapedDescription(value: unknown): Pick<Product, "description_rich"> {
+  return typeof value === "string" && isRichText(value) ? { description_rich: readRichText(value) } : {};
+}
+
 function normalizeProduct(row: Record<string, unknown>): Product {
   // What every section shows and sells against: the merchant's out-of-stock
   // switch or storefront stock, else the real count — never closed by it
@@ -1168,6 +1234,8 @@ function normalizeProduct(row: Record<string, unknown>): Product {
     ...r,
     // Use website_price if set, else fall back to internal price
     price: r.website_price ?? r.price,
+    // The editor saves markup, and every reader here prints text.
+    description: r.description && richTextToPlain(r.description),
     gallery_urls: coerceGalleryUrls(row.gallery_urls),
     feature_cards: coerceFeatureCards(row.feature_cards),
     gender: coerceGender(row.gender),

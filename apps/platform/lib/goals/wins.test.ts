@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import type { ShopDay } from "./shop-day";
 import type { ShopRecords } from "./records";
-import { isTimeForWin, nextWin, readSeenWins, rememberWin, skipGoalAlreadyMet, type Win } from "./wins";
+import { isTimeForWin, nextWin, readSeenWins, rememberStage, rememberWin, skipGoalAlreadyMet, skipMonthAlreadyMet, type MonthClimbing, type Win } from "./wins";
 
 const zeros = (n: number) => Array.from({ length: n }, () => 0);
 const day = (over: Partial<ShopDay> = {}): ShopDay => ({
@@ -80,8 +80,40 @@ describe("records", () => {
     });
 });
 
+describe("the month's goal", () => {
+    const month = (over: Partial<MonthClimbing["goal"]> = {}, days = [20, 30, 50]): MonthClimbing => ({
+        goal: { kind: "orders", amount: 100, ...over }, run: { days, before: 0, best: 0 },
+    });
+
+    it("comes before the day's goal, once for a month and a goal", () => {
+        const win = nextWin(day(), readSeenWins("m"), undefined, month());
+        expect(win).toMatchObject({ kind: "month", goal: { kind: "orders", amount: 100 }, day: "2026-12-24" });
+        if (win) rememberWin("m", win, 0);
+        expect(nextWin(day(), readSeenWins("m"), undefined, month())?.kind).toBe("goal");
+        // Another goal, the same number in sales, or a new month is another win.
+        expect(nextWin(day(), readSeenWins("m"), undefined, month({ amount: 90 }))?.kind).toBe("month");
+        expect(nextWin(day(), readSeenWins("m"), undefined, month({ kind: "sales" }))?.kind).toBe("month");
+        expect(nextWin(day({ day: "2027-01-03" }), readSeenWins("m"), undefined, month())?.kind).toBe("month");
+    });
+
+    it("says nothing before it is reached, or for a goal set under what already came in", () => {
+        expect(nextWin(day({ goal: null }), {}, undefined, month({ amount: 101 }))).toBeNull();
+        skipMonthAlreadyMet("n", "2026-12-24", month());
+        expect(nextWin(day({ goal: null }), readSeenWins("n"), undefined, month())).toBeNull();
+        skipMonthAlreadyMet("o", "2026-12-24", month({ amount: 101 }));
+        expect(readSeenWins("o")).toEqual({});
+    });
+});
+
+it("a stage told holds the next win back like any other, and is kept beside the rest", () => {
+    rememberWin("u", { kind: "goal", day: day(), goal: 3, at: "" }, 0);
+    rememberStage("u", 4, 5_000_000);
+    expect(readSeenWins("u")).toEqual({ goal: "2026-12-24:3", stage: 4 });
+    expect(isTimeForWin(5_010_000)).toBe(false);
+});
+
 it("two wins of the same minute come apart", () => {
-    rememberWin("t", { kind: "goal", day: day(), goal: 3, at: "" }, 1_000_000);
-    expect(isTimeForWin(1_010_000)).toBe(false);
-    expect(isTimeForWin(1_045_000)).toBe(true);
+    rememberWin("t", { kind: "goal", day: day(), goal: 3, at: "" }, 9_000_000);
+    expect(isTimeForWin(9_010_000)).toBe(false);
+    expect(isTimeForWin(9_045_000)).toBe(true);
 });

@@ -2,9 +2,12 @@
 // product grid to a store template's own drawing. A store must never lose
 // one of them because its look is unknown to this deploy.
 
+import type { ReactElement } from "react";
 import { describe, expect, it } from "vitest";
+import type { SectionRenderContext } from "./_types";
 import { getSection } from "./index";
 import { lookFooter, lookGrid, lookHeader } from "./looks";
+import type { Category } from "./types";
 
 describe("looks", () => {
   it("an unknown look, or none, leaves the section to draw itself", () => {
@@ -24,5 +27,20 @@ describe("looks", () => {
       expect(broken.success, type).toBe(true);
       expect((broken.data as Record<string, unknown>).look_id, type).toBeUndefined();
     }
+  });
+
+  it("a look's menu lists the same categories on every page of the store", () => {
+    const header = getSection("site_header")!;
+    const category: Category = { id: "c1", name: "موبايلات", slug: "phones", image_url: null };
+    // A product's page: it loaded its own products, none of this category's.
+    const ctx = {
+      tenant: { id: "t", slug: "s", business_name: "متجر" },
+      products: [],
+      categories: [category],
+      category_covers: { c1: { count: 3, image: "/phone.webp" } },
+      runtime: { locale: "ar", page_id: "product" },
+    } as unknown as SectionRenderContext;
+    const drawn = header.render({ props: header.schema.parse({ ...(header.defaultProps as object), look_id: "t2_volt" }), ctx }) as ReactElement<{ categories: unknown[] }>;
+    expect(drawn.props.categories).toEqual([expect.objectContaining({ id: "c1", count: 3, image: "/phone.webp" })]);
   });
 });

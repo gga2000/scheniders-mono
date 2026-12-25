@@ -39,6 +39,14 @@ function element() {
 const balanceCalls = () =>
   vi.mocked(fetch).mock.calls.filter(([url]) => String(url).includes("/api/loyalty/balance"));
 
+/** What the order needs besides the name and the phone. */
+function fillAddress() {
+  const set = (selector: string, value: string) => fireEvent.change(document.querySelector(selector) as HTMLElement, { target: { value } });
+  set('select[name="governorate"]', "BG");
+  set('input[name="city"]', "الكرادة");
+  set('textarea[name="address"]', "قرب الجسر");
+}
+
 async function settle() {
   await act(async () => {
     vi.advanceTimersByTime(700);
@@ -121,6 +129,7 @@ describe("checkout_form loyalty", () => {
     await settle();
     fireEvent.click(screen.getByRole("button", { name: "استعمل الكل" }));
     fireEvent.change(document.querySelector('input[name="name"]') as HTMLInputElement, { target: { value: "زبون" } });
+    fillAddress();
     await act(async () => {
       fireEvent.submit(document.querySelector("form") as HTMLFormElement);
       await Promise.resolve();
@@ -152,6 +161,7 @@ describe("checkout_form loyalty", () => {
     set("name", "علي");
     set("phone", "07701234567");
     set("loyalty_order_number", "4260910007");
+    fillAddress();
     await settle();
     fireEvent.click(screen.getByRole("button", { name: "استعمل الكل" }));
     // 25,500 + 5,000 delivery, less 40 points at 100 IQD.

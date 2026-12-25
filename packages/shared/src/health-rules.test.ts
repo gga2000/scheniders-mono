@@ -806,6 +806,40 @@ describe("runHealthChecks — conversion checks see every section that does the 
         expect(status(cfg, "home_has_newsletter")).toBe("warn");
     });
 
+    it("a look's opening, promises and trade list do the job of the hero, the trust row and the grid", () => {
+        const cfg = freshEmpty();
+        setPage(cfg, "home", [s("device_stage"), s("menu_list"), s("shop_promises")]);
+        for (const id of ["home_has_hero", "home_has_product_grid", "home_has_trust_strip"]) {
+            expect(status(cfg, id), id).toBe("pass");
+        }
+    });
+
+    it("a room photo opens the page only in its hero layout", () => {
+        const cfg = freshEmpty();
+        setPage(cfg, "home", [s("shop_the_look", { layout: "hero" })]);
+        expect(status(cfg, "home_has_hero")).toBe("pass");
+        setPage(cfg, "home", [s("shop_the_look", { layout: "split" })]);
+        expect(status(cfg, "home_has_hero")).toBe("fail");
+    });
+
+    it("a footer the template draws itself has a newsletter row, once it is switched on", () => {
+        const cfg = freshEmpty();
+        cfg.globals.footer = s("site_footer", { look_id: "t2_volt", layout: "bento", newsletter: { enabled: true } });
+        expect(status(cfg, "home_has_newsletter")).toBe("pass");
+        cfg.globals.footer = s("site_footer", { look_id: "t2_volt", layout: "bento", newsletter: { enabled: false } });
+        expect(status(cfg, "home_has_newsletter")).toBe("warn");
+    });
+
+    it("calls a section empty only when it has words to write and none are written", () => {
+        const cfg = freshEmpty();
+        setPage(cfg, "home", [s("cart_bar", { show_total: true })]);
+        expect(status(cfg, "every_section_enabled_has_content")).toBe("pass");
+        for (const heading_i18n of [{}, { ar: " " }]) {
+            setPage(cfg, "home", [s("founder_note", { heading_i18n })]);
+            expect(status(cfg, "every_section_enabled_has_content")).toBe("warn");
+        }
+    });
+
     it("an order card with an empty delivery line does not count as a delivery promise", () => {
         const cfg = storeLikeScheniders();
         setPage(cfg, "product", [s("pdp_direct_order", { delivery_sla_i18n: { ar: " " } })]);
@@ -943,17 +977,25 @@ describe("runHealthChecks — brand_colors_readable", () => {
         expect(find(cfg)?.status).toBe("pass");
     });
 
-    it("warns when the main colour is weak but visible", () => {
+    it("passes a bright main colour: its buttons stand out, its labels and words take a shade that reads", () => {
+        for (const [primary, surface] of [["#f7db17", "#fdf8ef"], ["#ffc21a", "#ebe5d8"], ["#d4a017", "#ffffff"]]) {
+            const cfg = fullyPopulatedConfig();
+            cfg.brand_kit = { ...cfg.brand_kit, colors: { ...cfg.brand_kit.colors, surface, ink: "#111111", primary } };
+            expect(find(cfg)?.status, primary).toBe("pass");
+        }
+    });
+
+    it("warns when buttons in the main colour hardly stand out from the page", () => {
         const cfg = fullyPopulatedConfig();
-        cfg.brand_kit = { ...cfg.brand_kit, colors: { ...cfg.brand_kit.colors, surface: "#ffffff", ink: "#111111", primary: "#d4a017" } };
+        cfg.brand_kit = { ...cfg.brand_kit, colors: { ...cfg.brand_kit.colors, surface: "#ffffff", ink: "#111111", primary: "#ffe4ec" } };
         const c = find(cfg);
         expect(c?.status).toBe("warn");
         expect(c?.fix_action?.go_to).toEqual({ kind: "settings", key: "brand_kit" });
     });
 
-    it("fails when the main colour nearly disappears into the page", () => {
+    it("fails when the main colour is all but the page's own", () => {
         const cfg = fullyPopulatedConfig();
-        cfg.brand_kit = { ...cfg.brand_kit, colors: { ...cfg.brand_kit.colors, surface: "#ffffff", ink: "#111111", primary: "#f7db17" } };
+        cfg.brand_kit = { ...cfg.brand_kit, colors: { ...cfg.brand_kit.colors, surface: "#fdf8ef", ink: "#111111", primary: "#f5efe0" } };
         const c = find(cfg);
         expect(c?.status).toBe("fail");
         expect(c?.blocks_publish).toBeUndefined();
@@ -980,7 +1022,7 @@ describe("healthBand", () => {
 
     it("caps a high score at almost while any check fails", () => {
         const cfg = fullyPopulatedConfig();
-        cfg.brand_kit = { ...cfg.brand_kit, colors: { ...cfg.brand_kit.colors, surface: "#ffffff", ink: "#111111", primary: "#f7db17" } };
+        cfg.brand_kit = { ...cfg.brand_kit, colors: { ...cfg.brand_kit.colors, surface: "#ffffff", ink: "#111111", primary: "#fdfdfd" } };
         const report = runHealthChecks(cfg);
         expect(report.score).toBeGreaterThanOrEqual(85);
         expect(healthBand(report)).toBe("almost");

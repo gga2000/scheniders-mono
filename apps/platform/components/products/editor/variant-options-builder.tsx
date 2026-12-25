@@ -92,6 +92,9 @@ const METADATA_INPUT =
 /** A size value's own outer size, in cm (read by pieceSizeFromMeta). */
 const SIZE_CM_FIELDS = ["width_cm", "depth_cm", "height_cm"] as const;
 
+/** The cm a size has so far, «60 × 68 × 180»: which sizes have their own shows without opening each. */
+const cmLine = (meta?: OptionValueMetadata) => SIZE_CM_FIELDS.flatMap((f) => meta?.[f] ?? []).join(" × ");
+
 /** An empty box clears the number; anything else must be a positive cm. */
 function cmValue(raw: string): number | undefined {
     const n = Number(raw);
@@ -164,6 +167,7 @@ function SortableValueChip({
     };
 
     const hexColor = metadata?.hex || "#cccccc";
+    const ownSize = optionType === "size" ? [metadata?.measurement, cmLine(metadata)].filter(Boolean).join(" · ") : "";
 
     return (
         <div
@@ -196,12 +200,8 @@ function SortableValueChip({
 
             <span>{value}</span>
 
-            {/* Size measurement badge */}
-            {optionType === "size" && metadata?.measurement && (
-                <span className="text-[10px] text-blue-600 opacity-75 dark:text-blue-300">
-                    {metadata.measurement}
-                </span>
-            )}
+            {/* What this size measures */}
+            {ownSize && <span className="text-[11px] tabular-nums text-blue-700 dark:text-blue-300">{ownSize}</span>}
 
             {/* Material description tooltip indicator */}
             {optionType === "material" && metadata?.description && (
@@ -314,13 +314,14 @@ function SortableValueChip({
                 </div>
             )}
 
-            {/* Context click to edit metadata for size/material */}
+            {/* Always in sight: some stores draw each size to scale, and this ruler is the only way to its numbers. */}
             {optionType === "size" && !editingMeasurement && !disabled && (
                 <button
                     type="button"
                     onClick={() => setEditingMeasurement(true)}
-                    className="opacity-0 group-hover:opacity-100 text-blue-500 hover:text-blue-700 transition-opacity dark:hover:text-blue-300"
+                    className="text-blue-600 transition-colors hover:text-blue-900 dark:text-blue-300"
                     title={t("products.variants.editMeasurement")}
+                    aria-label={`${t("products.variants.editMeasurement")}: ${value}`}
                 >
                     <Ruler className="w-3 h-3" />
                 </button>
@@ -351,7 +352,8 @@ interface SortableOptionGroupProps {
     valueInput: string;
     onValueInputChange: (value: string) => void;
     onUpdateName: (name: string) => void;
-    onUpdateType: (type: VariantOptionType) => void;
+    /** `name`: what an unnamed option is called from now on, in the same change. */
+    onUpdateType: (type: VariantOptionType, name?: string) => void;
     onAddValue: (raw: string) => void;
     onRemoveValue: (valueIndex: number) => void;
     onReorderValues: (oldIndex: number, newIndex: number) => void;
@@ -424,11 +426,8 @@ function SortableOptionGroup({
     };
 
     const handleTypeSelect = (type: VariantOptionType) => {
-        onUpdateType(type);
-        const config = OPTION_TYPE_CONFIG[type];
-        if (config.namesOption && !option.name) {
-            onUpdateName(t(config.labelKey));
-        }
+        const { namesOption, labelKey } = OPTION_TYPE_CONFIG[type];
+        onUpdateType(type, namesOption && !option.name ? t(labelKey) : undefined);
         setTypeDropdownOpen(false);
     };
 
@@ -682,9 +681,9 @@ export function VariantOptionsBuilder({
     );
 
     const updateOptionType = useCallback(
-        (index: number, option_type: VariantOptionType) => {
+        (index: number, option_type: VariantOptionType, name?: string) => {
             const updated = options.map((opt, i) =>
-                i === index ? { ...opt, option_type } : opt
+                i === index ? { ...opt, option_type, name: name ?? opt.name } : opt
             );
             onChange(updated);
         },
@@ -905,7 +904,7 @@ export function VariantOptionsBuilder({
                                             }))
                                         }
                                         onUpdateName={(name) => updateOptionName(index, name)}
-                                        onUpdateType={(type) => updateOptionType(index, type)}
+                                        onUpdateType={(type, name) => updateOptionType(index, type, name)}
                                         onAddValue={(raw) => addValue(index, raw)}
                                         onRemoveValue={(vi) => removeValue(index, vi)}
                                         onReorderValues={(oldI, newI) =>

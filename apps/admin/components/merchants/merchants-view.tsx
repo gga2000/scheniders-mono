@@ -13,16 +13,11 @@ import { MerchantBulkBar } from "@/components/merchants/merchant-bulk-bar";
 import { BulkActionDialog } from "@/components/merchants/bulk-action-dialog";
 import { ExportButton } from "@/components/shared/export-button";
 import { VirtualizedMerchantTable } from "@/components/merchants/virtualized-merchant-table";
-import { MerchantSheetView } from "@/components/merchants/merchant-sheet-view";
 import { MerchantDensityToggle } from "@/components/merchants/merchant-density-toggle";
 import { MerchantColumnVisibility } from "@/components/merchants/merchant-column-visibility";
-import { AdvancedFilterBuilder } from "@/components/merchants/advanced-filter-builder";
 import { SmartAlertRules } from "@/components/merchants/smart-alert-rules";
 import { MerchantsDigestBanner, MerchantsDigestToggle } from "@/components/merchants/merchants-digest-banner";
 import { MerchantsRollupStrip } from "@/components/merchants/merchants-rollup-strip";
-import { MerchantsMapView } from "@/components/merchants/merchants-map-view";
-import { MerchantsCompareDialog } from "@/components/merchants/merchants-compare-dialog";
-import { MerchantsKanbanView } from "@/components/merchants/merchants-kanban-view";
 import { MerchantsViewSwitch } from "@/components/merchants/merchants-view-switch";
 import { MerchantsCollapsedBar } from "@/components/merchants/merchants-collapsed-bar";
 import { MerchantsThinBar } from "@/components/merchants/merchants-thin-bar";
@@ -36,8 +31,8 @@ import { ToolbarIconButton } from "@/components/shared/toolbar/toolbar-icon-butt
 import { SubscriptionsDesk } from "@/components/merchants/subscriptions/subscriptions-desk";
 import { MerchantEmptyState } from "@/components/merchants/merchant-empty-state";
 import { MerchantCardGridSkeleton } from "@/components/merchants/merchant-card-skeleton";
-import { KeyboardShortcutsOverlay } from "@/components/merchants/keyboard-shortcuts-overlay";
 import { ErrorBoundary } from "@/components/shared/error-boundary";
+import { LazyPart } from "@/components/shared/lazy-part";
 import { LoadError } from "@/components/shared/load-error";
 import { LoadFailedLine } from "@/components/shared/load-failed-line";
 import { StaleLine } from "@/components/shared/stale-line";
@@ -53,6 +48,17 @@ import { Building2, Loader2, SlidersHorizontal, CheckSquare, Columns3, RefreshCw
 import { cn } from "@/lib/utils";
 import { ConsoleLangProvider, useConsoleLang, useMerchantsLang, useT } from "@/lib/console-lang";
 import { MerchantsLangSwitch } from "@/components/merchants/merchants-lang-switch";
+
+// Views and windows that open on a press: each downloads the first time it is asked for, not with the page.
+const loadMap = () => import("@/components/merchants/merchants-map-view").then((m) => m.MerchantsMapView);
+const loadKanban = () => import("@/components/merchants/merchants-kanban-view").then((m) => m.MerchantsKanbanView);
+const loadSheet = () => import("@/components/merchants/merchant-sheet-view").then((m) => m.MerchantSheetView);
+const loadCompare = () => import("@/components/merchants/merchants-compare-dialog").then((m) => m.MerchantsCompareDialog);
+const loadAdvancedFilters = () => import("@/components/merchants/advanced-filter-builder").then((m) => m.AdvancedFilterBuilder);
+const loadShortcuts = () => import("@/components/merchants/keyboard-shortcuts-overlay").then((m) => m.KeyboardShortcutsOverlay);
+
+/** In a view's place until its code is here: the outlines the list itself loads with. */
+const VIEW_COMING = <MerchantCardGridSkeleton count={8} />;
 
 /**
  * The Merchants page in Arabic by default (Ali, 14 Dec 2026), or in English
@@ -224,7 +230,7 @@ function MerchantsPage({ langSwitch }: { langSwitch: ReactNode }) {
     merchants,
     onOpenDetail: handleOpenDetail,
     onToggleShortcuts: handleToggleShortcuts,
-    paused: bulkAction !== null || viewMode === "subscriptions",
+    paused: bulkAction !== null || compareOpen || showAdvancedFilters || showShortcuts || viewMode === "subscriptions",
   });
 
   // The Subscriptions view is a page of its own: its numbers, chips, list and bulk bar.
@@ -501,7 +507,7 @@ function MerchantsPage({ langSwitch }: { langSwitch: ReactNode }) {
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2, ease: EASE_CROSSFADE as unknown as number[] }}
           >
-            <MerchantsMapView />
+            <LazyPart name="Merchants map" load={loadMap} when props={{}} fallback={VIEW_COMING} />
           </motion.div>
         ) : viewMode === "kanban" ? (
           <motion.div
@@ -511,9 +517,12 @@ function MerchantsPage({ langSwitch }: { langSwitch: ReactNode }) {
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2, ease: EASE_CROSSFADE as unknown as number[] }}
           >
-            <MerchantsKanbanView
-              merchants={merchants}
-              onOpenDetail={handleOpenDetail}
+            <LazyPart
+              name="Merchants board"
+              load={loadKanban}
+              when
+              props={{ merchants, onOpenDetail: handleOpenDetail }}
+              fallback={VIEW_COMING}
             />
           </motion.div>
         ) : viewMode === "table" ? (
@@ -548,16 +557,22 @@ function MerchantsPage({ langSwitch }: { langSwitch: ReactNode }) {
             exit={{ opacity: 0 }}
             transition={{ duration: 0.15, ease: EASE_CROSSFADE as unknown as number[] }}
           >
-            <MerchantSheetView
-              merchants={merchants}
-              sortConfig={sortConfig}
-              selectedMerchants={selectedMerchants}
-              starredMerchants={starredMerchants}
-              onToggleSelect={toggleMerchantSelection}
-              onToggleSort={toggleSort}
-              onToggleStar={toggleStar}
-              onOpenDetail={handleOpenDetail}
-              onSelectWithShift={handleSelectWithShift}
+            <LazyPart
+              name="Merchants sheet"
+              load={loadSheet}
+              when
+              props={{
+                merchants,
+                sortConfig,
+                selectedMerchants,
+                starredMerchants,
+                onToggleSelect: toggleMerchantSelection,
+                onToggleSort: toggleSort,
+                onToggleStar: toggleStar,
+                onOpenDetail: handleOpenDetail,
+                onSelectWithShift: handleSelectWithShift,
+              }}
+              fallback={VIEW_COMING}
             />
           </motion.div>
         )}
@@ -592,26 +607,42 @@ function MerchantsPage({ langSwitch }: { langSwitch: ReactNode }) {
         onSuccess={() => clearSelection()}
       />
 
-      <MerchantsCompareDialog
-        open={compareOpen}
-        merchants={merchants.filter((m) => selectedMerchants.has(m.id)).slice(0, 4)}
-        onClose={() => setCompareOpen(false)}
-        onOpenDetail={handleOpenDetail}
+      {/* Here as soon as there is something to compare, so its button opens it at once. */}
+      <LazyPart
+        name="Compare merchants"
+        load={loadCompare}
+        when={canCompare || compareOpen}
+        props={{
+          open: compareOpen,
+          merchants: merchants.filter((m) => selectedMerchants.has(m.id)).slice(0, 4),
+          onClose: () => setCompareOpen(false),
+          onOpenDetail: handleOpenDetail,
+        }}
+        onFail={() => setCompareOpen(false)}
       />
 
       {/* ── Advanced Filter Builder ─────────────────────────────────── */}
       {showAdvancedFilters && (
-        <AdvancedFilterBuilder
-          applied={advancedFilters}
-          onClose={() => setShowAdvancedFilters(false)}
-          onApply={setAdvancedFilters}
+        <LazyPart
+          name="Advanced filters"
+          load={loadAdvancedFilters}
+          when
+          props={{
+            applied: advancedFilters,
+            onClose: () => setShowAdvancedFilters(false),
+            onApply: setAdvancedFilters,
+          }}
+          onFail={() => setShowAdvancedFilters(false)}
         />
       )}
 
       {/* ── Keyboard Shortcuts Overlay ─────────────────────────────── */}
-      <KeyboardShortcutsOverlay
-        isOpen={showShortcuts}
-        onClose={() => setShowShortcuts(false)}
+      <LazyPart
+        name="Keyboard shortcuts"
+        load={loadShortcuts}
+        when={showShortcuts}
+        props={{ isOpen: showShortcuts, onClose: () => setShowShortcuts(false) }}
+        onFail={() => setShowShortcuts(false)}
       />
     </div>
   );

@@ -96,6 +96,7 @@ import {
   type OrderKey,
 } from "./helpers/order-submission";
 import { EARLY_FORM } from "./helpers/early-form";
+import { inEditorPreview } from "./helpers/editor-preview";
 import { useEarlyFormInput } from "./helpers/use-early-form-input";
 import { ORDER_ENDPOINT, postOrderWithResubmit, readPlacedOrder, warmOrderRoute } from "./helpers/submit-order";
 import { RoadNotice } from "./helpers/road-notice";
@@ -124,6 +125,7 @@ import { returnWindowLabel } from "./helpers/promise-settings";
 import { isOptimizableImageHost } from "./helpers/image";
 import { ContactLine } from "./helpers/contact-line";
 import { PagePartsBlock, partsAt } from "./helpers/page-parts-block";
+import { RichText } from "./helpers/rich-text";
 import type { ClientSectionContext } from "./_types";
 import type { Props } from "./pdp_direct_order";
 // Value import from our own definition half: `defaultProps` needs the same
@@ -163,7 +165,7 @@ export const STRINGS = {
     ar: "أقرب نقطة دالة، الشارع، رقم الدار…",
     ku: "نزیکترین شوێنی ناسراو، شەقام، ژمارەی خانوو…",
   },
-  required: { en: "This field is required.", ar: "لازم تعبّي هذا الحقل.", ku: "ئەم خانەیە پێویستە." },
+  required: { en: "This field is required.", ar: "لازم تعبّي هاي الخانة.", ku: "ئەم خانەیە پێویستە." },
   phoneInvalid: {
     en: "Enter a valid Iraqi mobile number, e.g. 0770 123 4567.",
     // The example number sits in an LTR isolate, or the Arabic line shows it as «4567 123 0770».
@@ -734,7 +736,7 @@ export function PdpDirectOrderRender({
       ? resolveI18n(props.capture_consent_i18n, locale) || s("captureConsent")
       : null;
   useEffect(() => {
-    if (!captureConsent || !interacted) return;
+    if (!captureConsent || !interacted || inEditorPreview()) return;
     if (status !== "idle" && status !== "error") return;
     const recoveryPhone = normalizeIraqiMobile(form.phone);
     if (!recoveryPhone) return;
@@ -2592,9 +2594,15 @@ export function PdpDirectOrderRender({
           {/* ── Description ── */}
           {props.show_description && product.description && (
             <div className="border-t border-bk-divider pt-bk-md">
-              <p className="whitespace-pre-line font-body text-sm leading-relaxed text-bk-ink-soft">
-                {product.description}
-              </p>
+              {product.description_rich ? (
+                <div className="font-body text-sm leading-relaxed text-bk-ink-soft">
+                  <RichText blocks={product.description_rich} locale={locale} headingClassName="font-display" />
+                </div>
+              ) : (
+                <p className="whitespace-pre-line font-body text-sm leading-relaxed text-bk-ink-soft">
+                  {product.description}
+                </p>
+              )}
             </div>
           )}
 

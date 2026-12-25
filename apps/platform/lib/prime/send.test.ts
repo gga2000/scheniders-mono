@@ -6,25 +6,34 @@ vi.mock("@sentry/nextjs", () => ({ captureException: vi.fn() }));
 
 type Row = Record<string, unknown>;
 
+/** A second row breaks two rules at once, and this is the name a restored database gives. */
+const CASE_TAKEN = { code: "23505", message: 'duplicate key value violates unique constraint "prime_shipments_case_unique"' };
+
 /**
  * A stand-in for the service client: answers the orders and prime_shipments
  * selects from the given rows, records inserts, and answers each insert with
  * the next entry of `insertErrors` (null = saved).
  */
-function fakeDb(orders: Row[], existing: Row[] = [], insertErrors: ({ code: string; message: string } | null)[] = []) {
+function fakeDb(orders: Row[], existing: Row[] = [], insertErrors: ({ code: string; message: string } | null)[] = [], pickups: Row[] = [], savedElsewhere: string[] = []) {
     const inserts: Row[] = [];
     const from = (table: string) => {
+        let orderId: unknown;
         const builder = {
             select: () => builder,
-            eq: () => builder,
+            eq: (column: string, value: unknown) => {
+                if (column === "order_id") orderId = value;
+                return builder;
+            },
+            limit: () => Promise.resolve({ data: savedElsewhere.filter((id) => id === orderId).map((id) => ({ id })), error: null }),
             is: () => builder,
             in: () => builder,
+            order: () => builder,
             insert: (row: Row) => {
                 inserts.push(row);
                 return Promise.resolve({ error: insertErrors.shift() ?? null });
             },
             then: (resolve: (r: { data: unknown; error: null }) => void) =>
-                resolve({ data: table === "orders" ? orders : existing, error: null }),
+                resolve({ data: table === "orders" ? orders : table === "after_sale_items" ? pickups : existing, error: null }),
         };
         return builder;
     };
@@ -67,6 +76,16 @@ describe("sendOrdersToPrime", () => {
         expect(outcome).toEqual({ sent: [{ orderId: "o2", caseId: 202 }], skipped: [], failed: [] });
         expect(create).toHaveBeenCalledWith(expect.objectContaining({ custReceiptNoOri: "4136", receiptAmtIqd: 1, haveReturnItems: "Y", rmk: expect.stringContaining("ادفع للزبون 31,750") }));
         expect(inserts).toEqual([expect.objectContaining({ order_id: "o2", receipt_no: "4136", case_id: 202, receipt_amount_iqd: 1 })]);
+    });
+
+    it("names the old piece of a swap as the one to bring back", async () => {
+        const { db } = fakeDb(
+            [order("o3", { order_id: "RPL-4136-1", is_replacement: true })], [], [],
+            [{ order_id: "o3", name: "قميص أزرق", variant_name: null, qty: 1, expects_back: true, original: { order_id: "4136" } }],
+        );
+        const create = vi.fn(async () => 203);
+        await sendOrdersToPrime(db, clientWith(create), "t1", merchant, ["o3"]);
+        expect(create).toHaveBeenCalledWith(expect.objectContaining({ productInfo: "Envoy", haveReturnItems: "Y", haveReturnItemsDesc: "قميص أزرق" }));
     });
 
     it("sends each confirmed order once and saves Prime's case", async () => {
@@ -167,10 +186,7 @@ describe("sendOrdersToPrime", () => {
     });
 
     it("keeps an order sent when its row already exists, and reports a receipt held by another order", async () => {
-        const { db } = fakeDb([order("o1"), order("o2")], [], [
-            { code: "23505", message: 'duplicate key value violates unique constraint "prime_shipments_order_unique"' },
-            { code: "23505", message: 'duplicate key value violates unique constraint "prime_shipments_case_unique"' },
-        ]);
+        const { db } = fakeDb([order("o1"), order("o2")], [], [CASE_TAKEN, CASE_TAKEN], [], ["o1"]);
         const client = clientWith(vi.fn(async () => 77));
         const outcome = await sendOrdersToPrime(db, client, "t1", merchant, ["o1", "o2"]);
 

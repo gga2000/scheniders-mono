@@ -19,8 +19,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useModalFocus } from "@scheniders/ui/focus-return";
 import type { ReactElement } from "react";
 import { Check, Layout, LayoutTemplate, X } from "lucide-react";
-import type { LocaleCode, PageId, SectionInstance } from "@scheniders/shared";
-import { getManifestEntry, sectionDisplayName } from "@/lib/sections-manifest";
+import type { PageId, SectionInstance } from "@scheniders/shared";
 import {
     PAGE_TEMPLATES,
     applyTemplate,
@@ -30,6 +29,7 @@ import {
 import { STRINGS, sectionCount, t as tx, tFormat } from "@/lib/editor-i18n";
 import { useEditorLocale } from "@/lib/editor-locale-context";
 import { TemplateSketch } from "./template-sketch";
+import { sectionList, sectionName, templateName } from "./template-words";
 import { usePlanFeature } from "@/hooks/use-plan-feature";
 import { useUpgradeStore } from "@/store/use-upgrade-store";
 import { PlanLockedRow } from "@/components/plans/plan-gate";
@@ -48,24 +48,6 @@ export interface PageTemplatePickerProps {
     activePageId?: PageId;
     /** Test-only — override the template list. */
     templatesOverride?: PageTemplate[];
-}
-
-/** A section's name as the left rail shows it, never its code. */
-function sectionName(type: string, locale: LocaleCode): string {
-    const entry = getManifestEntry(type);
-    return entry ? sectionDisplayName(entry, locale) : type;
-}
-
-/** The card's summary is its real section list, so it can never promise
- *  a section the template does not hold. */
-function sectionList(template: PageTemplate, locale: LocaleCode): string {
-    const names = template.sections.map((s) => sectionName(s.type, locale));
-    return new Intl.ListFormat(locale, { type: "conjunction" }).format(names);
-}
-
-/** The editor language's text, falling back to English. */
-function pickText(text: Partial<Record<string, string>>, locale: string): string {
-    return text[locale] ?? text.en ?? "";
 }
 
 export function PageTemplatePicker(
@@ -178,7 +160,7 @@ export function PageTemplatePicker(
                         className="flex flex-1 flex-col gap-3 overflow-y-auto p-5"
                     >
                         <h3 className="text-base font-semibold">
-                            {tFormat(STRINGS.page_template.apply_title, locale, { name: pickText(pending.name_i18n, locale) || pending.id })}
+                            {tFormat(STRINGS.page_template.apply_title, locale, { name: templateName(pending, locale) })}
                         </h3>
                         {currentSectionCount > 0 && (
                             <div
@@ -253,7 +235,7 @@ export function PageTemplatePicker(
                                         <TemplateSketch types={t.sections.map((s) => s.type)} />
                                         <div className="flex items-center justify-between gap-2">
                                             <span className="truncate text-sm font-semibold">
-                                                {pickText(t.name_i18n, locale) || t.id}
+                                                {templateName(t, locale)}
                                             </span>
                                             <span
                                                 className="inline-flex h-5 shrink-0 items-center rounded-full bg-muted/60 px-1.5 text-[10px] font-semibold text-muted-foreground tabular-nums"

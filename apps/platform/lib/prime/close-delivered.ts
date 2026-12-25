@@ -20,7 +20,8 @@ type Row = {
 export type PrimeCloseDeliveredResult = { ok: true; status: Order["status"] } | { ok: false; reason: "not_found" | "not_waiting" | "amount_differs" | "conflict" };
 
 /**
- * A person confirms an order Prime delivered in part or at another price: it
+ * A person confirms an order Prime delivered while ours is still open (in
+ * part, at another price, or opened again after its delivery): it
  * moves to delivered (a refund to refund_delivered). Refused while Prime's
  * amount is not the order's, so the price is put right first and the payment
  * matches later. The press can come weeks after the trip, so the order takes
@@ -40,7 +41,8 @@ export async function closePrimeDelivered(db: ServiceDb, client: PrimeClient | n
     if (!data) return { ok: false, reason: "not_found" };
     const row = data as unknown as Row;
     const order = row.orders;
-    if (!primeDeliveredOtherwise(row.shipment_status) || (order.status !== "confirmed" && order.status !== "in_transit")) return { ok: false, reason: "not_waiting" };
+    const delivered = row.shipment_status === "DELIVERED" || primeDeliveredOtherwise(row.shipment_status);
+    if (!delivered || (order.status !== "confirmed" && order.status !== "in_transit")) return { ok: false, reason: "not_waiting" };
     if (!primeAmountAgrees(row.receipt_amount_iqd, order)) return { ok: false, reason: "amount_differs" };
 
     const status = resolveStatusForOrder(order, "delivered");

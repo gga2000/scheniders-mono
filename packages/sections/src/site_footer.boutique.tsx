@@ -38,7 +38,8 @@ import { chromeString } from "./helpers/chrome-strings";
 const STRINGS = {
   reachUs: { en: "Talk to us", ar: "تحب تحجي ويانا؟", ku: "دەتەوێت قسە لەگەڵمان بکەیت؟" },
   whatsapp: { en: "WhatsApp", ar: "واتساب", ku: "واتسئاپ" },
-  call: { en: "Call us", ar: "اتصل بينا", ku: "پەیوەندیمان پێوە بکە" },
+  // Shorter than elsewhere in Kurdish: it shares half a phone's width with the number.
+  call: { en: "Call us", ar: "اتصل بينا", ku: "پەیوەندی بکە" },
   address: { en: "Address", ar: "العنوان", ku: "ناونیشان" },
   map: { en: "Open in maps", ar: "افتح بالخريطة", ku: "لە نەخشەدا بیکەرەوە" },
   follow: { en: "Follow us", ar: "تابعنا", ku: "فۆڵۆمان بکە" },

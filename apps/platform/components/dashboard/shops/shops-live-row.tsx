@@ -6,7 +6,7 @@ import { FinancialValue } from "@/components/ui/financial-value";
 import { WidgetLoadError, WidgetPending } from "@/components/dashboard/widget-query-state";
 import { useLanguage } from "@/hooks/use-language";
 import { usePermission } from "@/hooks/use-permission";
-import { useShopsLive, type LiveShop } from "@/hooks/use-shops";
+import { useShopsLive, type LiveShop } from "@/hooks/use-shops-live";
 import { PERMISSIONS } from "@/lib/permissions";
 import { cn } from "@/lib/utils";
 

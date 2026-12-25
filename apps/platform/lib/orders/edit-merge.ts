@@ -17,6 +17,20 @@ const FIELD_GROUPS: readonly (readonly OrderField[])[] = [
     ["created_at", "original_created_at"],
 ];
 
+/** What the parcel or its label holds: once it left the shop, writing over one of these is a choice, not a merge. */
+const ON_THE_PARCEL: ReadonlySet<OrderField> = new Set<OrderField>([
+    "items", "price", "discount_amount", "delivery_fee",
+    "customer_name", "phone", "secondary_phone", "city", "governorate_code", "prime_district", "address_details",
+]);
+const STILL_IN_THE_SHOP: ReadonlySet<Order["status"]> = new Set<Order["status"]>([
+    "new", "contacted", "confirmed", "no_response", "suspended", "pending_checkout",
+]);
+
+/** The order left the shop, or was closed, while the form was open. */
+export function leftWhileEditing(base: Order, fresh: Order): boolean {
+    return STILL_IN_THE_SHOP.has(base.status) && !STILL_IN_THE_SHOP.has(fresh.status);
+}
+
 function groupOf(field: OrderField): readonly OrderField[] {
     return FIELD_GROUPS.find((group) => group.includes(field)) ?? [field];
 }
@@ -56,12 +70,18 @@ export function changedFields(row: Order, seed: Partial<Order>, form: Partial<Or
 /**
  * Fields changed underneath (`base` → `fresh`) that `updates` would write over
  * with something else. A column `base` was read without is unknown, not changed.
+ * On an order that left meanwhile (leftWhileEditing) every field of the parcel counts.
  */
 export function clashingFields(base: Order, fresh: Order, updates: Partial<Order>): OrderField[] {
+    const left = leftWhileEditing(base, fresh);
     const groups = new Set((Object.keys(updates) as OrderField[]).map(groupOf));
     return [...groups].flatMap((group) => {
         const agreed = group.every((field) => !(field in updates) || sameValue(fresh[field], updates[field]));
-        return agreed ? [] : group.filter((field) => field in base && !sameValue(base[field], fresh[field]));
+        if (agreed) return [];
+        if (left && group.some((field) => ON_THE_PARCEL.has(field))) {
+            return group.filter((field) => field in updates && !sameValue(fresh[field], updates[field]));
+        }
+        return group.filter((field) => field in base && !sameValue(base[field], fresh[field]));
     });
 }
 

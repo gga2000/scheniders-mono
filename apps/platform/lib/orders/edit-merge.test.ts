@@ -26,6 +26,17 @@ describe("changedFields", () => {
 });
 
 describe("clashingFields", () => {
+    it("asks before new lines or a new address go on an order that shipped meanwhile", () => {
+        const open = { ...row, status: "confirmed" } as Order;
+        const shipped = { ...open, version: 4, status: "in_transit" } as Order;
+        const two = [{ name: "a", price: 1000, quantity: 2 }] as unknown as Order["items"];
+        expect(clashingFields(open, shipped, { items: two, price: 2000, discount_amount: 0 })).toEqual(["items", "price"]);
+        expect(clashingFields(open, shipped, { address_details: "y" })).toEqual(["address_details"]);
+        // A note is not on the parcel, a move inside the shop is no news, and an order opened on the road is edited knowingly.
+        expect(clashingFields(open, shipped, { internal_notes: "n" })).toEqual([]);
+        expect(clashingFields(open, { ...open, version: 4, status: "contacted" } as Order, { items: two, price: 2000 })).toEqual([]);
+        expect(clashingFields(shipped, { ...shipped, version: 5 }, { items: two, price: 2000 })).toEqual([]);
+    });
     it("ignores newer changes to other fields", () => {
         expect(clashingFields(row, { ...row, version: 4, price: 2000 }, { notes: "n" })).toEqual([]);
     });

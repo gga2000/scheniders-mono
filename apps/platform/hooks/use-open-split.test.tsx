@@ -10,8 +10,8 @@ vi.mock("@/hooks/use-toast", () => ({ toast: { error: vi.fn(), success: vi.fn() 
 import { fetchOpenSplit } from "./use-open-split";
 
 const child = { status: "rejected", deleted_at: null, waseet_qr_id: null, refund_status: "none" };
-const answer = (row: unknown) => respond((q) => ({
-    data: q.target === "order_split_log" ? { id: "log1", return_order_id: "r1" } : row,
+const answer = (row: unknown, moves: unknown[] = []) => respond((q) => ({
+    data: q.target === "order_split_log" ? { id: "log1", return_order_id: "r1" } : q.target === "inventory_ledger" ? moves : row,
     error: null,
 }));
 
@@ -32,6 +32,17 @@ describe("fetchOpenSplit", () => {
     ])("does not when the return order %s", async (_name, row) => {
         answer(row);
         expect(await fetchOpenSplit("t1", "o1")).toBeNull();
+    });
+
+    it("does not once the desk took the returned half in as damaged, until that is undone", async () => {
+        const damaged = { reason: "return:write_off", delta_stock: -1, delta_open_box: 0 };
+        answer(child, [damaged]);
+        expect(await fetchOpenSplit("t1", "o1")).toBeNull();
+        answer(child, [{ reason: "undo_return:write_off", delta_stock: 1, delta_open_box: 0 }, damaged]);
+        expect(await fetchOpenSplit("t1", "o1")).toBe("log1");
+        // Back on the shelf as new moves nothing the split had not moved already.
+        answer(child, [{ reason: "return:restock", delta_stock: 0, delta_open_box: 0 }]);
+        expect(await fetchOpenSplit("t1", "o1")).toBe("log1");
     });
 
     it("does not look for a return order when nothing was split", async () => {

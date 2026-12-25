@@ -8,7 +8,8 @@ import { primeTrack } from "@/lib/prime/track";
  * The delivery page's work list: the Orders page's «معالجة» queue plus three
  * reasons only this page watches.
  * not_picked: sent to Prime, and a day later Prime still has not taken it.
- * settle: Prime delivered it in part or at another price, and our order is still open.
+ * settle: Prime delivered it, and our order is still open: in part, at another price, or an order somebody opened again.
+ * cancelled_by_prime also holds an order that is on its way here while its parcel was deleted at Prime.
  * late: moving, but on the way longer than its governorate usually takes.
  */
 export const PRIME_WORK_KINDS = ["failed", "confirm", "returning", "not_picked", "settle", "cancelled_by_prime", "postponed", "late", "stuck"] as const satisfies readonly (PrimeProblemKind | "not_picked" | "settle" | "late")[];
@@ -48,9 +49,11 @@ export function primeTripStart(view: Pick<PrimeShipmentView, "resentAt" | "sentA
 const OPEN_ORDER = new Set(["confirmed", "in_transit"]);
 const RANK = new Map(PRIME_WORK_KINDS.map((kind, i) => [kind, i]));
 
-function extraKind(view: PrimeShipmentView, orderStatus: string, norm: PrimeAreaNorm | undefined, now: number): "not_picked" | "settle" | "late" | null {
-    if (!OPEN_ORDER.has(orderStatus) || view.cancelledAt !== null) return null;
-    if (primeDeliveredOtherwise(view.status)) return "settle";
+function extraKind(view: PrimeShipmentView, orderStatus: string, norm: PrimeAreaNorm | undefined, now: number): "not_picked" | "settle" | "late" | "cancelled_by_prime" | null {
+    if (!OPEN_ORDER.has(orderStatus)) return null;
+    // A confirmed order whose parcel was taken back simply waits to be sent again.
+    if (view.cancelledAt !== null) return orderStatus === "in_transit" ? "cancelled_by_prime" : null;
+    if (view.status === "DELIVERED" || primeDeliveredOtherwise(view.status)) return "settle";
     const { state, stop } = primeTrack(view);
     if (state !== "moving") return null;
     const age = now - Date.parse(primeTripStart(view));

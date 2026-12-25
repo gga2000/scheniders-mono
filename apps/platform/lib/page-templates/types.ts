@@ -15,8 +15,6 @@ export interface PageTemplate {
     id: string;
     /** Localized human name shown in the picker. */
     name_i18n: I18nString;
-    /** Localized one-liner description. */
-    description_i18n: I18nString;
     /** Page this template is intended for. */
     page_id: PageId;
     /**

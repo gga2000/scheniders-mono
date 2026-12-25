@@ -43,7 +43,10 @@ export interface InspectorRailProps {
     onChangeTab: (tab: InspectorTab) => void;
 
     /* ── Blocks tab ─────────────────────────────────────────────── */
+    /** The page that is open. A page of the merchant's own counts as "home". */
     pageId: PageId;
+    /** Set when the page is one of the merchant's own. */
+    customPageSlug?: string;
     pageLabel: string;
     /** The page as the live store names it (a custom page's slug). */
     livePage?: string;
@@ -120,6 +123,7 @@ export function InspectorRail(props: InspectorRailProps): React.ReactElement {
         activeTab,
         onChangeTab,
         pageId,
+        customPageSlug,
         pageLabel,
         livePage,
         sections,
@@ -278,6 +282,7 @@ export function InspectorRail(props: InspectorRailProps): React.ReactElement {
                 ) : effectiveTab === "seo" ? (
                     <PageSeoPanel
                         pageId={pageId}
+                        customPageSlug={customPageSlug}
                         pageLabel={pageLabel}
                         meta={pageMeta}
                         onChange={onChangePageMeta}

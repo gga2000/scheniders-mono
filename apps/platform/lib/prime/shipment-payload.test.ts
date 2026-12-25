@@ -119,7 +119,7 @@ describe("buildPrimeShipment", () => {
     });
 
     it("prepaid with no goods value cannot go through the API", () => {
-        expect(buildPrimeShipment(order({ payment_status: "paid", price: 0 }), merchant)).toEqual({ ok: false, reason: "no_value" });
+        expect(buildPrimeShipment(order({ payment_status: "paid", price: 0, items: [{ name: "Gift", quantity: 1, price: 0 }] as CourierSheetOrder["items"] }), merchant)).toEqual({ ok: false, reason: "no_value" });
     });
 
     it("adds a valid second phone, drops an invalid or repeated one", () => {
@@ -178,6 +178,30 @@ describe("buildPrimeShipment for refunds and replacements", () => {
         const built = buildPrimeShipment(order({ order_id: "RTN-4200-1", is_return: true, price: -5000, delivery_fee: 5000 }), merchant);
         expect(built.ok && built.payload.receiptAmtIqd).toBe(0);
         expect(built.ok && built.payload.undeclaredShipmentValue).toBe(5000);
+    });
+
+    const cheaperHat = order({
+        order_id: "RPL-4030-1", is_replacement: true, price: -15000, delivery_fee: 0, notes: "",
+        items: [{ name: "قبعة", quantity: 1, price: 10000 }] as CourierSheetOrder["items"],
+    });
+
+    it("on a swap tells the driver to take the old piece back, not the new one", () => {
+        const built = buildPrimeShipment(cheaperHat, merchant, { originalOrderNumber: "4030", items: [{ name: "قميص أزرق", qty: 2 }] });
+        expect(built.ok && built.payload).toMatchObject({ productInfo: "قبعة", haveReturnItems: "Y", haveReturnItemsDesc: "قميص أزرق ×2" });
+        expect(built.ok && built.payload.rmk).toBe("تنبيه: ادفع للزبون 15,000 د.ع · لا تستلم أي مبلغ · استلم من الزبون: قميص أزرق ×2");
+    });
+
+    it("asks for nothing back when the customer keeps the piece", () => {
+        const built = buildPrimeShipment(cheaperHat, merchant, { originalOrderNumber: "4030", items: [] });
+        expect(built.ok && built.payload.haveReturnItems).toBe("N");
+        expect(built.ok && built.payload.haveReturnItemsDesc).toBeUndefined();
+        expect(built.ok && built.payload.rmk).not.toContain("استلم من الزبون");
+    });
+
+    it("an even swap the shop pays for declares what its lines are worth", () => {
+        const built = buildPrimeShipment(order({ order_id: "RPL-5-2", is_replacement: true, price: 0, delivery_fee: 0 }), merchant);
+        expect(built.ok && built.payload.receiptAmtIqd).toBe(0);
+        expect(built.ok && built.payload.undeclaredShipmentValue).toBe(50000);
     });
 
     it.each<[string, number, number, number]>([
