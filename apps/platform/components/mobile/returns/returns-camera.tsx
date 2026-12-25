@@ -3,6 +3,7 @@
 import { Flashlight, RotateCw, X } from "lucide-react";
 import { useRef } from "react";
 import { balooArabic } from "@/app/fonts/baloo";
+import { BigSwitch } from "@/components/mobile/shell/big-switch";
 import { INK_ROUND } from "@/components/mobile/shell/ink-head";
 import { PHONE_DISPLAY, PHONE_LOOK } from "@/components/mobile/shell/phone-look";
 import { useContinuousScanner } from "@/hooks/use-continuous-scanner";
@@ -21,10 +22,13 @@ interface ReturnsCameraProps {
     says: string | null;
     /** The parcel looked at last: its label may still be before the camera, and must not open it again. */
     seen: string | null;
+    /** Every parcel scanned goes straight back on the shelf. */
+    fast: boolean;
+    onFast: (on: boolean) => void;
 }
 
 /** The phone's own camera over the returns page, reading one parcel's label after another. */
-export function ReturnsCamera({ onScan, onClose, says, seen }: ReturnsCameraProps) {
+export function ReturnsCamera({ onScan, onClose, says, seen, fast, onFast }: ReturnsCameraProps) {
     const { t } = useLanguage();
     const last = useRef<{ number: string; at: number } | null>(seen === null ? null : { number: seen, at: Infinity });
     const { videoRef, status, errorType, retry, torchSupported, torchOn, toggleTorch } = useContinuousScanner({
@@ -66,6 +70,10 @@ export function ReturnsCamera({ onScan, onClose, says, seen }: ReturnsCameraProp
                 ) : (
                     <p role="status" className="min-h-7 text-[18px] font-bold leading-relaxed">{status !== "active" ? t("intake.phone.starting") : says ?? t("phone.returns.point")}</p>
                 )}
+                <div className="mt-3 flex items-center gap-3 border-t border-white/15 pt-1 text-start">
+                    <span className="min-w-0 flex-1 text-[16px] font-bold">{t("returnsPage.fast")}<span className="block text-[14px] font-medium text-white/70">{t("phone.returns.fastSays")}</span></span>
+                    <BigSwitch label={t("returnsPage.fast")} on={fast} onFlip={onFast} />
+                </div>
             </div>
         </div>
     );

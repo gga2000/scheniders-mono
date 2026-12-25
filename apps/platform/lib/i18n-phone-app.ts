@@ -263,5 +263,7 @@ export const ar: Record<string, string> = {
     "phone.returns.scan": "امسح طرد راجع",
     "phone.returns.point": "حط باركود الملصق داخل الإطار",
     "phone.returns.read": "انقرى طلب {order}",
+    "phone.returns.fastSays": "كل طرد تمسحه يرجع للرف وحده",
+    "phone.returns.several": "اختار أكثر من واحد",
     "phone.returns.already": "طلب {order} مستلم من قبل",
 };

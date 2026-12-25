@@ -248,5 +248,7 @@ export const en: Record<string, string> = {
     "phone.returns.scan": "Scan a returned parcel",
     "phone.returns.point": "Put the label's barcode inside the frame",
     "phone.returns.read": "Read order {order}",
+    "phone.returns.fastSays": "Each parcel you scan goes straight to the shelf",
+    "phone.returns.several": "Pick several",
     "phone.returns.already": "Order {order} was already taken in",
 };

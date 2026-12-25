@@ -115,6 +115,7 @@ export function ReturnsPage({ initialOrder = "", scanning = false }: {
     const [cameraSays, setCameraSays] = useState<string | null>(null);
     const [lastLabel, setLastLabel] = useState<string | null>(null);
     const [pickedLane, setPickedLane] = useState<Lane | null>(null);
+    const [ticking, setTicking] = useState(false);
 
     useEffect(() => { primeOnFirstGesture(); }, []);
     useEffect(() => {
@@ -292,10 +293,19 @@ export function ReturnsPage({ initialOrder = "", scanning = false }: {
     const handedNoReason = handedBack.filter((p) => !reasonFor(p.orderId)).length;
     const filing = takingIn || bulk.running;
 
+    const flipFast = (on: boolean) => { setFast(on); window.localStorage.setItem(FAST_KEY, on ? "true" : "false"); };
+
+    const hasAfterSale = afterSaleWaiting > 0 || (afterSale?.takenIn.length ?? 0) > 0;
+
     // ── On a phone ──
     const laneCounts: Record<Lane, number> = { onTheWay: onTheWay.length, ready: ready.length + handedBack.length, today: today.length };
     // The parcels that can be fetched now, else the ones coming, else what is done. Without Prime the first two stay empty.
     const lane: Lane = pickedLane ?? (laneCounts.ready > 0 ? "ready" : laneCounts.onTheWay > 0 ? "onTheWay" : "today");
+    const pickLane = (id: Lane) => {
+        setPickedLane(id);
+        // Nothing is ticked among the ones already taken in.
+        if (id === "today") { setTicking(false); setTicked(new Set()); }
+    };
     const inLane = (id: Lane) => cn("contents", lane !== id && "max-md:hidden", prime.connected && "max-md:[&>section>header]:hidden");
     /** The camera waits while a parcel is being looked at, and is back for the next one. */
     const scanLabel = (orderNumber: string) => {
@@ -324,12 +334,12 @@ export function ReturnsPage({ initialOrder = "", scanning = false }: {
                     {t("phone.returns.scan")}
                 </button>
             )}
-            <header dir={isMobile ? dir : undefined} className="flex flex-wrap items-center gap-3">
+            <header dir={isMobile ? dir : undefined} className={cn("flex flex-wrap items-center gap-3", !hasAfterSale && !fast && "max-md:hidden")}>
                 <div className="min-w-0 flex-1 max-md:hidden">
                     <h1 className="text-3xl font-bold tracking-tight text-foreground">{t("returnsPage.title")}</h1>
                     <p className="mt-1 text-sm text-muted">{t("returnsPage.sub")}</p>
                 </div>
-                {(afterSaleWaiting > 0 || (afterSale?.takenIn.length ?? 0) > 0) && (
+                {hasAfterSale && (
                     <button
                         type="button"
                         data-after-sale-waiting
@@ -356,12 +366,12 @@ export function ReturnsPage({ initialOrder = "", scanning = false }: {
                 </button>
                 {/* Before the switch, so the switch stays under the mouse when it opens this. */}
                 {fast && noPrime && <ReturnReasonPicker value={scanReason} onChange={setScanReason} options={reasonOptions} className="h-9" />}
-                <label title={t(noPrime ? "returnsPage.fastTipNoPrime" : "returnsPage.fastTip")} className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-full border border-(--card-border) px-3 text-xs font-semibold text-foreground">
+                <label title={t(noPrime ? "returnsPage.fastTipNoPrime" : "returnsPage.fastTip")} className={cn("inline-flex h-9 cursor-pointer items-center gap-2 rounded-full border border-(--card-border) px-3 text-xs font-semibold text-foreground", !fast && "max-md:hidden")}>
                     <Zap className={cn("h-3.5 w-3.5", fast ? "text-amber-500" : "text-muted")} aria-hidden="true" />
                     {t("returnsPage.fast")}
                     <Switch
                         checked={fast}
-                        onCheckedChange={(on) => { setFast(on); window.localStorage.setItem(FAST_KEY, on ? "true" : "false"); }}
+                        onCheckedChange={flipFast}
                         aria-label={t("returnsPage.fast")}
                     />
                 </label>
@@ -382,7 +392,7 @@ export function ReturnsPage({ initialOrder = "", scanning = false }: {
             )}
 
             {prime.connected && (
-                <div data-returns-stats dir={dir} className="flex flex-wrap items-center gap-x-5 gap-y-2 rounded-2xl bg-[var(--ink)] px-5 py-3 text-white dark:bg-white/[0.06]">
+                <div data-returns-stats dir={dir} className="flex flex-wrap items-center gap-x-5 gap-y-2 rounded-2xl bg-[var(--ink)] px-5 py-3 text-white max-md:gap-x-3 max-md:gap-y-1 dark:bg-white/[0.06]">
                     {prime.failed ? (
                         <>
                             <span role="alert" className="text-sm font-semibold">{t("returnsPage.primeFailed")}</span>
@@ -453,8 +463,13 @@ export function ReturnsPage({ initialOrder = "", scanning = false }: {
                 <PhonePills
                     className="-mx-4 shrink-0"
                     data-testid="phone-returns-lanes"
-                    pills={LANES.map((id) => ({ id, label: t(`returnsPage.lane.${id}`), count: laneCounts[id], on: lane === id, pick: () => setPickedLane(id) }))}
+                    pills={LANES.map((id) => ({ id, label: t(`returnsPage.lane.${id}`), count: laneCounts[id], on: lane === id, pick: () => pickLane(id) }))}
                 />
+            )}
+            {isMobile && lane !== "today" && laneCounts[lane] > 1 && (
+                <button type="button" dir={dir} onClick={() => { setTicking((on) => !on); setTicked(new Set()); }} className="-my-2 self-end px-2 text-[15px] font-bold text-foreground underline underline-offset-4">
+                    {t(ticking ? "phone.number.done" : "phone.returns.several")}
+                </button>
             )}
             <div dir={dir} className="grid grid-cols-1 gap-4 md:h-[calc(100vh-21rem)] md:min-h-[480px] md:grid-cols-3">
                 <div className={inLane("onTheWay")}>
@@ -465,6 +480,7 @@ export function ReturnsPage({ initialOrder = "", scanning = false }: {
                         parcels={onTheWay}
                         ticked={ticked}
                         onTick={toggleTick}
+                        ticking={ticking}
                         onArrived={(n) => void session.addByOrderId(n, { exact: true })}
                         state={laneState}
                         empty={prime.connected ? t("returnsPage.lane.empty") : t("returnsPage.lane.noPrime")}
@@ -479,6 +495,7 @@ export function ReturnsPage({ initialOrder = "", scanning = false }: {
                         count={ready.length + handedBack.length}
                         ticked={ticked}
                         onTick={toggleTick}
+                        ticking={ticking}
                         onArrived={(n) => void session.addByOrderId(n, { exact: true })}
                         state={laneState}
                         empty={prime.connected ? t("returnsPage.lane.empty") : t("returnsPage.lane.noPrime")}
@@ -556,7 +573,7 @@ export function ReturnsPage({ initialOrder = "", scanning = false }: {
                 </div>
             )}
 
-            {isMobile && camera && !look && <ReturnsCamera onScan={scanLabel} onClose={() => setCamera(false)} says={cameraSays} seen={lastLabel} />}
+            {isMobile && camera && !look && <ReturnsCamera onScan={scanLabel} onClose={() => setCamera(false)} says={cameraSays} seen={lastLabel} fast={fast} onFast={flipFast} />}
 
             <Dialog open={showAfterSale} onOpenChange={setShowAfterSale}>
                 <DialogContent dir={isMobile ? dir : undefined} className={cn("md:max-w-4xl", isMobile && PHONE_SIZES)}>
@@ -568,7 +585,7 @@ export function ReturnsPage({ initialOrder = "", scanning = false }: {
             </Dialog>
 
             <Dialog open={look !== null} onOpenChange={(o) => { if (!o) { setLookKey(null); inputRef.current?.focus(); } }}>
-                <DialogContent dir={isMobile ? dir : undefined} className={cn("md:max-w-4xl", isMobile && PHONE_SIZES)}>
+                <DialogContent onOpenAutoFocus={isMobile ? (e) => e.preventDefault() : undefined} dir={isMobile ? dir : undefined} className={cn("md:max-w-4xl", isMobile && PHONE_SIZES, "max-md:[&>.overflow-y-auto]:flex max-md:[&>.overflow-y-auto]:flex-col max-md:[&>.overflow-y-auto]:gap-4")}>
                     <DialogHeader>
                         <DialogTitle className="flex items-center gap-3 max-md:pr-10">
                             {t("returnsPage.lookTitle")}
@@ -577,7 +594,7 @@ export function ReturnsPage({ initialOrder = "", scanning = false }: {
                                     href={`/orders?order=${look.order.id}`}
                                     target="_blank"
                                     rel="noreferrer"
-                                    className="me-10 max-md:me-0 whitespace-nowrap ms-auto inline-flex items-center gap-1 text-xs font-semibold text-muted hover:text-foreground"
+                                    className="me-10 max-md:me-2 whitespace-nowrap ms-auto inline-flex items-center gap-1 text-xs font-semibold text-muted hover:text-foreground"
                                 >
                                     <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                                     {t("returnsPage.openOrder")}
