@@ -9,6 +9,7 @@ import type { LocaleCode } from "@scheniders/shared";
 import { MaterialIcon } from "../../../helpers/primitives";
 import { readsRtl } from "../../../helpers/reading";
 import { cn } from "../../../helpers/utils";
+import { emWidth } from "../../t3/mist/letters";
 import { ScenePhoto } from "../../t3/shared";
 import { CREAM, DUSK, PHOTOS } from "./desert";
 import { HOURS, LAST, clockAt, photoAt, sandAt, stays, thereAt, type Hour } from "./hours";
@@ -47,7 +48,7 @@ const PICTURES: Record<Hour, [tall: string, wide: string]> = {
 };
 
 /** As large as the window's sky allows, and smaller when the words are many. */
-const fit = (words: string) => 100 / (Math.max(words.length, 6) * 0.46);
+const fit = (words: string) => 100 / Math.max(emWidth(words) * 0.88, 2.6);
 
 export function CampHoursClient({ words, hint, products, locale }: { words: string[]; hint: string; products: (ReactNode | null)[]; locale: LocaleCode }) {
   const section = useRef<HTMLElement>(null);

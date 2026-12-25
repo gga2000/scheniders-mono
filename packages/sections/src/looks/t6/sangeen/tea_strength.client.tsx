@@ -4,6 +4,7 @@ import { useEffect, useRef, type CSSProperties, type KeyboardEvent, type Pointer
 import type { LocaleCode } from "@scheniders/shared";
 import { readsRtl } from "../../../helpers/reading";
 import { cn } from "../../../helpers/utils";
+import { emWidth } from "../../t3/mist/letters";
 import { FillPhoto, ScenePhoto, say, type SlimProduct } from "../../t3/shared";
 import { SlimCard } from "../slim-card";
 import { TEA_PAGE } from "./skin";
@@ -31,16 +32,10 @@ const CSS = `${TEA_PAGE}
 @media (prefers-reduced-motion:reduce){.tea-word,.tea-knob{transition:none}.tea-shelf{animation:none}}
 `;
 
-/** About how wide a word stands in the heavy title letters, in its own size. */
-function emsOf(word: string, rtl: boolean): number {
-  if (rtl) return word.length * 0.56;
-  return [...word].reduce((sum, c) => sum + (/[mw]/i.test(c) ? 1 : /[ijltfr]/i.test(c) ? 0.42 : /[A-Z]/.test(c) ? 0.74 : 0.66), 0);
-}
-
 /** As big as the widest word allows, on a phone and on half a computer. */
-function wordSize(levels: TeaLevel[], rtl: boolean): CSSProperties {
-  const widest = Math.max(...levels.map((l) => emsOf(l.word, rtl)), 1);
-  return { "--word": `${Math.min(31, 86 / widest).toFixed(2)}vw`, "--word-wide": `${Math.min(16, 45 / widest).toFixed(2)}vw` } as CSSProperties;
+function wordSize(levels: TeaLevel[]): CSSProperties {
+  const widest = Math.max(...levels.map((l) => emWidth(l.word)), 1) * 1.05;
+  return { "--word": `${Math.min(31, 85 / widest).toFixed(2)}vw`, "--word-wide": `min(${Math.min(16, 45 / widest).toFixed(2)}vw,${(41 / widest).toFixed(2)}rem)` } as CSSProperties;
 }
 
 const quiet = () => window.matchMedia("(prefers-reduced-motion:reduce)").matches;
@@ -83,15 +78,15 @@ export function TeaStrengthClient({
     // follow it with or without that.
     <section data-tea={tintPage ? now : undefined} data-tea-photo={now} className="bg-bk-surface text-bk-ink">
       <style href="bk-tea-strength" precedence="bk-sections">{CSS}</style>
-      <div className="relative h-[min(100svh,54rem)] min-h-[39rem] overflow-hidden text-[var(--tea-on-photo)] lg:h-[min(100svh,58rem)] lg:min-h-[33rem]">
+      <div className="relative h-[min(calc(100svh-2.25rem),54rem)] min-h-[30rem] overflow-hidden text-[var(--tea-on-photo)] lg:h-[min(100svh,58rem)] lg:min-h-[33rem]">
         <TeaPhotos levels={levels} />
-        <div className={cn("relative mx-auto flex h-full max-w-[90rem] flex-col items-end px-6 pb-7 pt-24 lg:px-16 lg:pb-[min(3.5rem,7svh)] lg:pt-[min(8rem,18svh)]", rtl ? "text-right" : "text-left")}>
+        <div className={cn("relative mx-auto flex h-full max-w-[90rem] flex-col items-end px-6 pb-[min(1.75rem,4svh)] pt-[min(6rem,15svh)] lg:px-16 lg:pb-[min(3.5rem,7svh)] lg:pt-[min(8rem,18svh)]", rtl ? "text-right" : "text-left")}>
           <div className="w-full lg:my-auto lg:w-1/2">
             <h1 className="text-xl font-semibold lg:text-3xl">{heading}</h1>
             <div
               aria-hidden="true"
-              className={cn("grid grid-cols-[minmax(0,1fr)] font-bk-display text-[length:min(var(--word),9rem)] font-black leading-[1.32] lg:text-[length:min(var(--word-wide),30svh)]", rtl ? "justify-items-end" : "justify-items-start")}
-              style={wordSize(levels, rtl)}
+              className={cn("grid grid-cols-[minmax(0,1fr)] font-bk-display text-[length:min(var(--word),17svh,9rem)] font-black leading-[1.32] lg:text-[length:min(var(--word-wide),30svh)]", rtl ? "justify-items-end" : "justify-items-start")}
+              style={wordSize(levels)}
             >
               {levels.map((l) => (
                 <span
@@ -135,7 +130,7 @@ function TeaPhotos({ levels }: { levels: TeaLevel[] }) {
   const shown = [1, value / 50, (value - 50) / 50].map((o) => Math.min(1, Math.max(0, o)));
   return levels.map((l, i) => (
     <div key={l.strength} aria-hidden="true" className="absolute inset-0 [mask-image:linear-gradient(#000_84%,transparent)]" style={{ opacity: shown[i], willChange: "opacity" }}>
-      <ScenePhoto src={l.image} wide={l.imageWide} priority={i === 1} className="object-[34%_100%] lg:object-[0%_70%]" />
+      <ScenePhoto src={l.image} wide={l.imageWide} priority={i === 1} className="object-[34%_100%] max-lg:[@media(min-aspect-ratio:3/5)]:object-[34%_70%] lg:object-[0%_70%]" />
     </div>
   ));
 }

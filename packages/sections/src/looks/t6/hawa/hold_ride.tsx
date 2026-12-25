@@ -32,8 +32,8 @@ const schema = z.object({
 export type Props = z.infer<typeof schema>;
 
 const defaultProps: Props = {
-  heading_i18n: { ar: "الشارع إلك", en: "The street is yours", ku: "شەقام هی تۆیە" },
-  body_i18n: { ar: "بايسكلات وسكوترات، توصلك للباب", en: "Bikes and scooters, brought to your door", ku: "پاسکیل و سکوتەر، تا بەر دەرگا" },
+  heading_i18n: { ar: "الشارع إلك", en: "Own the street", ku: "شەقام هی تۆیە" },
+  body_i18n: { ar: "بايسكلات وسكوترات، توصلك للباب", en: "Bikes and scooters, to your door", ku: "پاسکیل و سکوتەر، تا بەر دەرگا" },
   hold_label_i18n: { ar: "دوس", en: "Ride", ku: "لێخوڕە" },
   product_ids: [],
 };

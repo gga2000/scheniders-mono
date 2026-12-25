@@ -37,20 +37,33 @@ const WIDE: Scene = {
     [0.276, 0.194],
   ],
 };
+/** The tall photo in a low phone window: slid up under the shop's bar, with
+ *  the word small enough to stay clear of it. */
+const LOW: Scene = { ...TALL, word: { x: 0.06, y: 0.32, w: 0.88, h: 0.145 } };
 /** Waterings until it flowers. */
 const LAST = TALL.pours.length;
 
 const WIDE_SCREEN = "(min-width:1024px)";
+const LOW_SCREEN = "(min-aspect-ratio:3/5) and (max-width:1023px)";
 const watchScreen = (changed: () => void) => {
-  const screen = window.matchMedia(WIDE_SCREEN);
-  screen.addEventListener("change", changed);
-  return () => screen.removeEventListener("change", changed);
+  const screens = [WIDE_SCREEN, LOW_SCREEN].map((s) => window.matchMedia(s));
+  screens.forEach((s) => s.addEventListener("change", changed));
+  return () => screens.forEach((s) => s.removeEventListener("change", changed));
 };
+const sceneNow = () => (window.matchMedia(WIDE_SCREEN).matches ? WIDE : window.matchMedia(LOW_SCREEN).matches ? LOW : TALL);
 
 // The home page is the same wall from top to bottom, also between two
-// sections and before the next one has come up.
+// sections and before the next one has come up. On a phone the photo slides
+// up under the shop's bar, and the button up to the pot's foot, as far as the
+// window needs to show them both.
 const CSS = `
 [data-store-root]:has([data-water-grow]){background:${SUNLIT} url(${PHOTOS}/plaster.webp) 0 0/380px!important;background-blend-mode:multiply!important}
+.water-grow{--up:clamp(-41vw,calc(100svh - 177.78vw - 4.4rem),-28vw);--lift:clamp(2.5rem,calc(7rem + var(--up) + 177.78vw - 100svh),15.8vw)}
+.water-stage{margin-top:var(--up)}
+.water-pour{margin-top:calc(var(--lift)*-1)}
+.water-pour>:first-child{height:4rem}
+@media ${LOW_SCREEN}{.water-pour>:first-child{height:3.5rem}}
+@media (min-width:1024px){.water-stage,.water-pour{margin-top:0}.water-pour>:first-child{height:4.5rem}}
 .sandana-can{transform:rotate(${UPRIGHT}deg)}
 .sandana-can[data-waits]{animation:sandana-nudge 4.6s 2.4s ease-in-out infinite}
 @keyframes sandana-nudge{0%,80%,100%{transform:rotate(${UPRIGHT}deg)}86%{transform:rotate(${UPRIGHT - 11}deg)}92%{transform:rotate(${UPRIGHT + 2}deg)}}
@@ -71,8 +84,7 @@ export function WaterGrowClient({
   shop: { label: string; href: string } | null;
   locale: LocaleCode;
 }) {
-  const wide = useSyncExternalStore(watchScreen, () => window.matchMedia(WIDE_SCREEN).matches, () => false);
-  const scene = wide ? WIDE : TALL;
+  const scene = useSyncExternalStore(watchScreen, sceneNow, () => TALL);
   const [drunk, setDrunk] = useState(0);
   const [busy, setBusy] = useState(false);
   const [painted, setPainted] = useState(false);
@@ -132,9 +144,9 @@ export function WaterGrowClient({
   const photo = stills ? "grow-4" : "grow-0";
   const flowers = drunk === LAST && !busy;
   return (
-    <section data-water-grow="" className="relative overflow-hidden text-[#fff4ea] lg:h-[min(56.15vw,calc(100svh-2.25rem))]" style={plaster(SUNLIT)}>
+    <section data-water-grow="" className="water-grow relative overflow-hidden text-[#fff4ea] lg:h-[min(56.15vw,calc(100svh-2.25rem))]" style={plaster(SUNLIT)}>
       <style href="bk-water-grow" precedence="bk-sections">{CSS}</style>
-      <div ref={stage} className="relative -mt-[28%] aspect-[1080/1920] w-full lg:absolute lg:inset-x-0 lg:bottom-0 lg:mt-0 lg:aspect-[2000/1123]">
+      <div ref={stage} className="water-stage relative aspect-[1080/1920] w-full lg:absolute lg:inset-x-0 lg:bottom-0 lg:aspect-[2000/1123]">
         {/* The front of the ledge runs out into the wall's own plaster. */}
         <div className="absolute inset-0 [mask-image:linear-gradient(#000_92.5%,transparent)]">
           <ScenePhoto src={`${PHOTOS}/${photo}.webp`} wide={`${PHOTOS}/${photo}-wide.webp`} priority />
@@ -160,9 +172,9 @@ export function WaterGrowClient({
         </div>
       </div>
 
-      <div className={cn("relative -mt-10 flex flex-col items-center gap-3 px-5 pb-9 text-center lg:absolute lg:bottom-[17%] lg:right-[6%] lg:mt-0 lg:gap-5 lg:p-0", rtl ? "lg:items-end lg:text-right" : "lg:items-end lg:text-left")}>
+      <div className={cn("water-pour relative flex flex-col items-center gap-3 px-5 pb-9 text-center lg:absolute lg:bottom-[17%] lg:right-[6%] lg:gap-5 lg:p-0", rtl ? "lg:items-end lg:text-right" : "lg:items-end lg:text-left")}>
         {flowers && shop ? (
-          <StoreLink href={shop.href} className={cn("inline-flex h-16 items-center gap-2.5 rounded-full bg-[#fff4ea] px-9 font-bk-display text-xl font-bold text-[#43081f] shadow-[0_10px_24px_rgb(90_4_40/.35)] lg:order-2 lg:h-[4.5rem] lg:px-12 lg:text-2xl", rtl && "flex-row-reverse", PRESSABLE)}>
+          <StoreLink href={shop.href} className={cn("inline-flex items-center gap-2.5 rounded-full bg-[#fff4ea] px-9 font-bk-display text-xl font-bold text-[#43081f] shadow-[0_10px_24px_rgb(90_4_40/.35)] lg:order-2 lg:px-12 lg:text-2xl", rtl && "flex-row-reverse", PRESSABLE)}>
             {shop.label}
             <MaterialIcon name={rtl ? "arrow_back" : "arrow_forward"} className="text-2xl" />
           </StoreLink>
@@ -172,7 +184,7 @@ export function WaterGrowClient({
             onClick={() => void pour()}
             aria-disabled={busy || undefined}
             aria-label={say(locale, `${pourLabel}، ${drunk} من ${LAST}`, `${pourLabel}, ${drunk} of ${LAST}`)}
-            className={cn("inline-flex h-16 items-center gap-2.5 rounded-full bg-[#fff4ea] px-9 font-bk-display text-xl font-bold text-[#43081f] shadow-[0_10px_24px_rgb(90_4_40/.35)] lg:order-2 lg:h-[4.5rem] lg:px-12 lg:text-2xl", rtl && "flex-row-reverse", PRESSABLE)}
+            className={cn("inline-flex items-center gap-2.5 rounded-full bg-[#fff4ea] px-9 font-bk-display text-xl font-bold text-[#43081f] shadow-[0_10px_24px_rgb(90_4_40/.35)] lg:order-2 lg:px-12 lg:text-2xl", rtl && "flex-row-reverse", PRESSABLE)}
           >
             <MaterialIcon name="water_drop" className="text-2xl text-[#d02a66]" />
             {pourLabel}

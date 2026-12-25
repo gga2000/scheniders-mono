@@ -8,30 +8,35 @@ import { readsRtl } from "../../../helpers/reading";
 import { StoreLink } from "../../../helpers/store-context";
 import { cn, PRESSABLE } from "../../../helpers/utils";
 import { FillPhoto, LookPrice, say, type SlimProduct } from "../../t3/shared";
+import { largestType } from "../type-size";
 import { rideAlong, type Ride } from "./riding";
 import { BIKE, GLOW, LEAN, LIME, PHOTOS, TAR } from "./street";
 
 // Everything is placed from the bike's foot: the wall meets the ground a
 // little above it, and what hangs on the wall ends where the bike begins.
+const TALL = `var(--bike)*${BIKE.tall.toFixed(3)}`;
 const CSS = `
-.hold-ride{height:min(calc(100svh - 2.25rem),47rem);min-height:34rem}
-.ride-stage{container-type:size;--bike:min(92cqw,78cqh);--foot:7.4rem;--rest:50%;--poster:min(74cqw,(100cqh - var(--foot) - var(--bike)*${BIKE.tall.toFixed(3)} - 10.4rem)*1.333)}
+.hold-ride{height:min(calc(100svh - 2.25rem),max(47rem,112vw));min-height:30rem}
+.ride-stage{container-type:size;--bike:min(92cqw,52cqh);--foot:clamp(5.5rem,17cqh,7.4rem);--rest:50%;--across:88cqw}
 .ride-stage{--ground:calc(var(--foot) + var(--bike)*${BIKE.ground.toFixed(4)})}
-.ride-stop{top:4.4rem;bottom:calc(var(--foot) + var(--bike)*${BIKE.tall.toFixed(3)} + .5rem);left:var(--rest);margin-left:-50cqw;width:100cqw}
+.ride-stage{--free:calc(100cqh - var(--foot) - ${TALL} - 4.9rem);--poster:min(74cqw,(var(--free) - 4.6rem)*1.333)}
+.ride-stop{--words:calc(var(--free) - 3rem);top:4.4rem;bottom:calc(var(--foot) + ${TALL} + .5rem);left:var(--rest);margin-left:-50cqw;width:100cqw}
+.ride-hold{height:clamp(3.8rem,11.5cqh,4.75rem);bottom:clamp(.75rem,2.4cqh,1.25rem)}
 @media (min-width:1024px){
-.hold-ride{height:min(calc(100svh - 2.25rem),62rem);min-height:30rem}
-.ride-stage{--bike:min(45cqw,84cqh);--foot:7cqh;--rest:72.5%;--poster:min(40cqw,(100cqh - var(--ground) - 13rem)*1.333)}
-.ride-stop{top:6.5rem;bottom:calc(var(--ground) + 1rem)}
+.hold-ride{height:min(calc(100svh - 2.25rem),62rem)}
+.ride-stage{--bike:min(45cqw,84cqh);--foot:7cqh;--rest:72.5%;--across:46cqw;--free:calc(100cqh - var(--ground) - 7.5rem);--poster:min(40cqw,(var(--free) - 5.5rem)*1.333)}
+.ride-stop{--words:calc(var(--free) - 4.6rem);top:6.5rem;bottom:calc(var(--ground) + 1rem)}
+.ride-hold{height:5.2rem;bottom:calc(var(--ground)/2 - 2.6rem)}
 }
+/* A low phone window has room for the big words alone. */
+@container (max-width:1023px) and (max-height:35rem){.ride-line{display:none}.ride-stop{--words:var(--free)}}
 .ride-poster{container-type:inline-size}
+@container (max-width:13rem){.ride-go{display:none}}
 .ride-hold{touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 .ride-hold[data-waits]{animation:ride-nudge 3.4s 1.8s cubic-bezier(.3,0,.2,1) infinite}
 @keyframes ride-nudge{0%,72%,100%{transform:none}80%{transform:translateX(9px)}88%{transform:translateX(-3px)}}
 @media (prefers-reduced-motion:reduce){.ride-hold[data-waits]{animation:none}}
 `;
-
-/** Letters in the longest word: the heading is as large as that one fits. */
-const longest = (text: string) => Math.max(...text.split(/\s+/).map((w) => w.length), 3);
 
 export function HoldRideClient({
   heading,
@@ -101,9 +106,9 @@ export function HoldRideClient({
             {p ? (
               <Poster product={p} locale={locale} near={i < 2} />
             ) : (
-              <div className={cn("flex h-full w-[90cqw] flex-col justify-center lg:w-[48cqw]", rtl ? "items-end text-right" : "items-start text-left")}>
-                {i === 0 ? <h1 className={cn("mb-[.24em] font-bk-display font-black leading-[1.16]", LEAN, rtl && "[direction:rtl]")} style={{ fontSize: `min(${(150 / longest(heading)).toFixed(1)}cqw,18cqh,11rem)` }}>{heading}</h1> : <p aria-hidden="true" className={cn("font-bk-display text-7xl font-black", LEAN)}>{heading}</p>}
-                {line && <p className="text-lg font-semibold lg:text-2xl">{line}</p>}
+              <div className={cn("flex h-full w-[var(--across)] flex-col justify-center", rtl ? "items-end text-right" : "items-start text-left")}>
+                {i === 0 ? <h1 className={cn("mb-[.24em] font-bk-display font-black leading-[1.16]", LEAN, rtl && "[direction:rtl]")} style={{ fontSize: `min(11rem, ${largestType(heading, { wide: "var(--across)", high: "var(--words)", leading: 1.16, stretch: rtl ? 1.2 : 1.34 })})` }}>{heading}</h1> : <p aria-hidden="true" className={cn("font-bk-display text-7xl font-black", LEAN)}>{heading}</p>}
+                {line && <p className="ride-line text-lg font-semibold lg:text-2xl">{line}</p>}
               </div>
             )}
           </div>
@@ -142,7 +147,7 @@ export function HoldRideClient({
           onBlur={letGo}
           data-waits={tried ? undefined : ""}
           aria-label={say(locale, `${label}: خليك دايس حتى تمشي وتشوف المنتجات`, `${label}: keep holding to ride past the products`)}
-          className="ride-hold absolute bottom-5 left-1/2 -ml-[min(41cqw,10.5rem)] flex h-[4.75rem] w-[min(82cqw,21rem)] items-center justify-center rounded-full font-bk-display text-[1.9rem] font-black lg:bottom-[calc(var(--ground)/2-2.6rem)] lg:left-[72.5%] lg:-ml-[11.5rem] lg:h-[5.2rem] lg:w-[23rem] lg:text-[2.2rem]"
+          className="ride-hold absolute left-1/2 -ml-[min(41cqw,10.5rem)] flex w-[min(82cqw,21rem)] items-center justify-center rounded-full font-bk-display text-[1.9rem] font-black lg:left-[72.5%] lg:-ml-[11.5rem] lg:w-[23rem] lg:text-[2.2rem]"
           style={{ backgroundColor: TAR, color: GLOW }}
         >
           {/* The arrow points where the bike goes, in every language. */}
@@ -173,7 +178,7 @@ function Poster({ product: p, locale, near }: { product: SlimProduct; locale: Lo
           <span className="line-clamp-1 text-[clamp(1rem,5.4cqw,1.5rem)] font-bold leading-snug">{p.name}</span>
           <LookPrice product={{ price: p.price, compare_at_price: p.compare }} locale={locale} className={cn("font-bk-display text-[clamp(1.5rem,10.4cqw,3.2rem)] font-black leading-tight", LEAN)} />
         </span>
-        <span className="mt-1 flex aspect-square w-[clamp(2.75rem,14cqw,4rem)] shrink-0 items-center justify-center rounded-full" style={{ backgroundColor: TAR, color: GLOW }}>
+        <span className="ride-go mt-1 flex aspect-square w-[clamp(2.75rem,14cqw,4rem)] shrink-0 items-center justify-center rounded-full" style={{ backgroundColor: TAR, color: GLOW }}>
           <MaterialIcon name={rtl ? "arrow_back" : "arrow_forward"} className="text-[clamp(1.25rem,7cqw,1.9rem)]" />
         </span>
       </span>

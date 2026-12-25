@@ -79,13 +79,13 @@ function forHours(props: Props, ctx: SectionRenderContext): (Product | null)[] {
 function HourProduct({ product, locale }: { product: Product; locale: SectionRenderContext["runtime"]["locale"] }) {
   const rtl = readsRtl(locale);
   return (
-    <div className={cn("flex items-center gap-4 lg:relative lg:block", rtl && "flex-row-reverse")}>
-      <StoreLink href={productHref(product)} aria-label={product.name} className="relative block h-[6.25rem] w-[6.25rem] shrink-0 overflow-hidden rounded-[1.4rem] bg-[#c07a55] shadow-[0_10px_26px_-6px_rgb(10_4_20/.55)] lg:aspect-square lg:h-auto lg:w-full lg:rounded-[1.75rem]">
+    <div className={cn("flex max-w-[30rem] items-center gap-4 lg:relative lg:block", rtl && "ml-auto flex-row-reverse")}>
+      <StoreLink href={productHref(product)} aria-label={product.name} className="relative block aspect-square w-[min(6.25rem,26cqw)] shrink-0 overflow-hidden rounded-[1.4rem] bg-[#c07a55] shadow-[0_10px_26px_-6px_rgb(10_4_20/.55)] lg:w-full lg:rounded-[1.75rem]">
         <ProductPhoto product={product} sizes="(min-width:1024px) 18rem, 7rem" />
       </StoreLink>
       <StoreLink href={productHref(product)} className={cn("block min-w-0 flex-1 lg:mt-2.5", rtl ? "text-right [direction:rtl]" : "text-left")}>
         <span className="line-clamp-2 text-[1.05rem] font-semibold leading-snug lg:line-clamp-1 lg:text-lg">{cardName(product)}</span>
-        <LookPrice product={product} locale={locale} className="font-bk-display text-[1.95rem] font-black leading-tight lg:text-[2.1rem]" />
+        <LookPrice product={product} locale={locale} className="font-bk-display text-[min(1.95rem,8.4cqw)] font-black leading-tight lg:text-[2.1rem]" />
       </StoreLink>
       <div className={cn("shrink-0 [--bk-on-primary:#2a1533] [--bk-primary:#ff9a3d] lg:absolute lg:top-3", rtl ? "lg:left-3" : "lg:right-3")}>
         <CardBuy product={product} locale={locale} onPhoto />

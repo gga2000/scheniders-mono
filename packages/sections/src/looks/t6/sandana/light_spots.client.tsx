@@ -70,7 +70,7 @@ export function LightSpotsClient({
                 aria-pressed={s.id === spot.id}
                 onClick={() => setAt(i)}
                 className={cn(
-                  "min-h-14 whitespace-nowrap rounded-full px-[1.1rem] font-bk-display text-[1.5rem] font-bold leading-none transition-colors duration-300 lg:min-h-20 lg:px-9 lg:text-[2.4rem]",
+                  "min-h-14 whitespace-nowrap rounded-full px-[min(1.1rem,4.2vw)] font-bk-display text-[min(1.5rem,6.4vw)] font-bold leading-none transition-colors duration-300 lg:min-h-20 lg:px-9 lg:text-[2.4rem]",
                   s.id === spot.id ? "bg-[#fff4ea] text-[#43081f]" : "text-[#fff4ea]",
                   PRESSABLE,
                 )}

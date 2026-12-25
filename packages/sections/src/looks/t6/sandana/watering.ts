@@ -86,10 +86,12 @@ export function plantScene(
   /** Lays the whole wall again: first time, another size, a photo that came. */
   const lay = () => {
     if (!painter || !alive || !word) return;
+    const photo = seen();
+    // A turned phone fetches a larger photo first. Until it is there the photo
+    // under the canvas and the words over it stand in.
+    if (!photo) return onPainted(false);
     size();
     painter.write(cut());
-    const photo = seen();
-    if (!photo) return;
     painter.paint(photo, 1);
     onPainted(true);
   };
