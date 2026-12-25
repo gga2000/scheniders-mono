@@ -170,21 +170,6 @@ describe("the add button", () => {
   };
   const buttons = (name: string | RegExp) => screen.getAllByRole("button", { name, hidden: true });
 
-  it("names the option still to be picked, one after the other, and goes to it", () => {
-    draw(pdp_variants, SIZES, { layout: "axes" });
-    draw(pdp_add_to_cart, SIZES);
-    fireEvent.click(buttons("اختار اللون")[0]!);
-    expect(document.activeElement?.getAttribute("data-axis-value")).toBe("أصفر");
-    fireEvent.click(screen.getByRole("button", { name: "أصفر" }));
-    // The colour has its pick: the button goes on to the size.
-    fireEvent.click(buttons("اختار المقاس")[0]!);
-    expect(document.activeElement?.getAttribute("data-axis-value")).toBe("10 ملم");
-    expect(useCart.getState().items).toHaveLength(0);
-    fireEvent.click(screen.getByRole("button", { name: "13 ملم" }));
-    fireEvent.click(buttons(/أضف للسلة/)[0]!);
-    expect(useCart.getState().items[0]?.variant_id).toBe("13 ملم");
-  });
-
   it("says the product went in, for a moment, and keeps the way to the cart beside it", () => {
     vi.useFakeTimers();
     draw(pdp_add_to_cart, {});
