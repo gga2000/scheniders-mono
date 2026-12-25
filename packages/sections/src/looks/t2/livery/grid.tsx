@@ -9,7 +9,7 @@ import { readingTextClass } from "../../../helpers/reading";
 import { cn } from "../../../helpers/utils";
 import { AddButton } from "../add.lazy";
 import { cardFacts, flow, t2String, toAddItem, WIDE_BOX } from "../kit";
-import { Pic } from "../pic";
+import { isCutOut, Pic } from "../pic";
 import { PricePlate } from "./plate";
 import { Paint } from "../paint";
 import { LIVERY_PARTS } from "./css";
@@ -18,6 +18,9 @@ function LiveryCard({ product, locale, index, priority, lowStockThreshold }: Loo
   const f = cardFacts(product, lowStockThreshold);
   const lead = index % 8 === 0;
   const wide = lead || index % 8 === 5;
+  const own = !isCutOut(product.image_url);
+  // The odd one out on a phone takes the row.
+  const odd = !wide && [1, 3, 6].includes(index % 8);
   const add = !f.soldOut && !f.needsChoice && (
     <AddButton
       item={toAddItem(product)}
@@ -28,16 +31,16 @@ function LiveryCard({ product, locale, index, priority, lowStockThreshold }: Loo
     />
   );
   return (
-    <article className={cn("group relative flex flex-col overflow-hidden rounded-[26px] bg-bk-surface-alt", wide && "col-span-2", lead && "lg:row-span-2 lg:min-h-[520px]")}>
+    <article className={cn("group relative flex flex-col overflow-hidden rounded-[26px] bg-bk-surface-alt", wide && "col-span-2", odd && "max-lg:last:col-span-2", lead && "lg:row-span-2 lg:min-h-[520px]")}>
       <Paint look="livery" css={LIVERY_PARTS} />
       {wide && <span aria-hidden="true" className="lv-stripes absolute -inset-y-1/4 end-[4%] w-[15%]" />}
-      <div className={cn("relative", wide ? "mb-4 me-[27%] ms-4 mt-5 aspect-square lg:mb-4 lg:me-[24%] lg:ms-6 lg:mt-6 lg:aspect-auto lg:min-h-72 lg:flex-1" : "mx-2 mb-3 mt-11 aspect-[6/5] lg:m-7 lg:mt-14 lg:aspect-auto lg:min-h-[190px] lg:flex-1")}>
+      <div className={cn("relative", own && "overflow-hidden", wide && own && "rounded-[20px]", wide ? cn("mb-4 me-[27%] ms-4 mt-5 aspect-square lg:mb-4 lg:me-[24%] lg:ms-6 lg:mt-6 lg:aspect-auto lg:flex-1", own ? "lg:min-h-[360px]" : "lg:min-h-72") : cn("mb-3 aspect-[6/5] lg:aspect-auto lg:flex-1", odd && "max-lg:group-last:aspect-[3/2]", own ? "lg:mb-5 lg:min-h-[260px]" : "mx-2 mt-11 lg:m-7 lg:mt-14 lg:min-h-[190px]"))}>
         <Pic
           src={product.image_url}
           alt=""
           priority={priority}
           sizes={wide ? "(max-width:1024px) 90vw, 45vw" : "(max-width:1024px) 45vw, 22vw"}
-          className={cn("transition-transform duration-500 group-hover:-translate-x-2 motion-reduce:transition-none", index > 1 && "lv-pass", f.soldOut && "opacity-40 grayscale")}
+          className={cn("transition-transform duration-500 motion-reduce:transition-none", own ? "group-hover:scale-105" : "group-hover:-translate-x-2", index > 1 && !own && "lv-pass", f.soldOut && "opacity-40 grayscale")}
         />
       </div>
       {!wide && add && <span className="absolute start-2.5 top-2.5 z-10">{add}</span>}
