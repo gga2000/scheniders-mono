@@ -4,13 +4,16 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { X } from "lucide-react";
 import { CAR_FIT_KEY, showsForCategory, toLatinDigits, type ProductAttributeDef } from "@scheniders/shared";
+import { LazyPart } from "@/components/layout/lazy-part";
 import { useAttributeDefsQuery } from "@/hooks/use-product-attributes-query";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
-import { CarFitField } from "./car-fit-field";
 import { EditorChapter } from "./editor-chapter";
 import { NumberBox } from "./number-box";
 import type { SpecChanges } from "./use-spec-changes";
 import { cn } from "@/lib/utils";
+
+/** The car names and the code that reads them: only a shop that sells car parts downloads them. */
+const loadCarFitField = () => import("./car-fit-field").then((m) => m.CarFitField);
 
 /** Pick the merchant's own label, falling back across languages. */
 export function attributeLabel(i18n: Record<string, string> | undefined, lang: string, fallback = ""): string {
@@ -148,7 +151,19 @@ function AttributeField({
         }
 
         case "text": {
-            if (def.key === CAR_FIT_KEY) return <CarFitField name={name} value={value} onSave={onSave} onClear={onClear} />;
+            if (def.key === CAR_FIT_KEY)
+                return (
+                    <LazyPart
+                        load={loadCarFitField}
+                        when
+                        props={{ name, value, onSave, onClear }}
+                        fallback={
+                            <Field name={name}>
+                                <div className="h-10 animate-pulse rounded-xl border border-[var(--card-border)] bg-[var(--card-bg)]" />
+                            </Field>
+                        }
+                    />
+                );
             const current = (value ?? {}) as Record<string, string>;
             const write = (lang: "ar" | "en", text: string) => {
                 const next = { ...current, [lang]: text };

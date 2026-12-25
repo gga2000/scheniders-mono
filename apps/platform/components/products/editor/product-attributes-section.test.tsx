@@ -15,7 +15,8 @@ const notes = {
     options: [],
 };
 const watts = { id: "def-watts", key: "watts", kind: "range", name_i18n: { en: "Power" }, unit_i18n: { en: "W" }, range_min: 1, range_max: 3000 };
-vi.mock("@/hooks/use-product-attributes-query", () => ({ useAttributeDefsQuery: () => ({ data: [notes, watts], refetch: vi.fn() }) }));
+const cars = { id: "def-cars", key: "fits_car", kind: "text", name_i18n: { en: "Fits these cars" } };
+vi.mock("@/hooks/use-product-attributes-query", () => ({ useAttributeDefsQuery: () => ({ data: [notes, watts, cars], refetch: vi.fn() }) }));
 
 afterEach(cleanup);
 
@@ -88,5 +89,16 @@ describe("ProductAttributesSection: a number", () => {
 
     it("moves by a step that suits the range", () => {
         expect([5, 10, 50, 100, 200, 1000, 3000, 10_000].map(sliderStep)).toEqual([0.1, 0.1, 0.5, 0.5, 1, 5, 20, 50]);
+    });
+});
+
+describe("ProductAttributesSection: the cars a part fits", () => {
+    it("opens the car list once its code is here, and holds what it writes", async () => {
+        let last: Record<string, unknown> = {};
+        render(<Harness seen={(v) => (last = v)} />);
+        expect(screen.getByText("Fits these cars")).toBeTruthy();
+
+        fireEvent.click(await screen.findByRole("button", { name: "attributes.cars.all" }));
+        expect(last).toEqual({ "def-cars": { ar: "كل السيارات", en: "All cars" } });
     });
 });
