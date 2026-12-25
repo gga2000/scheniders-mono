@@ -1,7 +1,6 @@
 "use client";
 
 import { RollingNumber } from "@scheniders/ui/rolling-number";
-import { ThumbImg } from "@scheniders/ui/thumb-img";
 import { useState } from "react";
 import {
     CheckCircle, Settings, TrendingDown, AlertCircle, Star,
@@ -17,6 +16,7 @@ import { useLanguage } from "@/hooks/use-language";
 import type { EmployeePayrollData, PayrollRecord } from "@/types/salary";
 import type { SalaryConfigHistoryRow } from "@/hooks/use-salary-config";
 import { PayrollAdjustmentModal } from "./payroll-adjustment-modal";
+import { MemberAvatar } from "./member-avatar";
 import { SalaryConfigForm } from "./salary-config-form";
 import { OrderBreakdownModal } from "./order-breakdown-modal";
 import { formatPayrollDate } from "@/lib/payroll-date";
@@ -34,22 +34,6 @@ function fmtDate(d: string | null | undefined, fmt: string, locale: Locale | und
 function daysInclusive(start: string, end: string): number {
     const days = differenceInCalendarDays(new Date(`${end}T00:00:00`), new Date(`${start}T00:00:00`)) + 1;
     return Number.isNaN(days) ? 0 : days;
-}
-
-// ─── Avatar ──────────────────────────────────────────────────────────────────
-
-function Avatar({ name, avatarUrl }: { name: string; avatarUrl: string | null }) {
-    // First letter of the first two words; brackets and digits ("Hassan (packing)") are skipped.
-    const initials = name.split(/\s+/).map(p => p.match(/\p{L}/u)?.[0] ?? "").join("").toUpperCase().slice(0, 2) || "?";
-
-    if (avatarUrl) {
-        return <ThumbImg size={44} src={avatarUrl} alt={name} className="w-11 h-11 rounded-xl object-cover shrink-0 ring-1 ring-[var(--card-border)]" />;
-    }
-    return (
-        <div role="img" aria-label={name} className="w-11 h-11 rounded-xl bg-[var(--background)] border border-[var(--card-border)] flex items-center justify-center text-foreground font-semibold text-sm shrink-0">
-            <span aria-hidden="true">{initials}</span>
-        </div>
-    );
 }
 
 // ─── Compact ledger line item ────────────────────────────────────────────────
@@ -271,7 +255,7 @@ export function EmployeePayrollCard({
                 {/* ── A. Header — identity ── */}
                 <div className="p-4 pb-3 flex items-start gap-3">
                     <div className="relative shrink-0">
-                        <Avatar name={displayName} avatarUrl={employee.avatarUrl} />
+                        <MemberAvatar name={displayName} avatarUrl={employee.avatarUrl} />
                         {employee.isActive && (
                             <span
                                 role="img"
@@ -652,7 +636,7 @@ export function EmployeePayrollCard({
                                         )}
                                     >
                                         {isPayingOut ? (
-                                            <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                                            <div className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
                                         ) : (
                                             <>
                                                 <CheckCircle className="w-4 h-4" />
@@ -688,7 +672,7 @@ export function EmployeePayrollCard({
                 </div>
 
                 {/* ── F. Action buttons + Details toggle ── */}
-                <div className="px-4 py-3 border-t border-[var(--card-border)] flex max-xl:flex-wrap gap-2">
+                <div className="px-4 py-3 border-t border-[var(--card-border)] flex flex-wrap gap-2">
                     <button
                         onClick={() => setAdvanceOpen(true)}
                         className="flex-1 flex items-center justify-center gap-1.5 px-2 py-1.5 rounded-xl text-xs font-medium border border-[var(--card-border)] bg-[var(--background)] text-foreground hover:border-[var(--ink)]/30 transition-colors"

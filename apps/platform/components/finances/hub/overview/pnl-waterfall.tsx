@@ -54,7 +54,6 @@ export function PnLWaterfall({ data }: PnLWaterfallProps) {
             title={t("finances.pnl.title")}
             subtitle={t("finances.pnl.subtitle")}
             icon={GitFork}
-            accent="emerald"
             action={
                 <div className="flex items-center gap-0.5 p-0.5 rounded-lg border border-[var(--card-border)] bg-[var(--background)]">
                     <button
@@ -98,7 +97,7 @@ export function PnLWaterfall({ data }: PnLWaterfallProps) {
                             animate={{ opacity: 1, x: 0 }}
                             className="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1 sm:flex"
                         >
-                            <div className={cn("sm:w-44 sm:shrink-0 text-[13px] font-medium", toneClass)}>
+                            <div className={cn("sm:w-44 sm:shrink-0 text-[13px] text-foreground", s.kind === "result" ? "font-semibold" : "font-medium")}>
                                 {s.label}
                             </div>
                             <div className="relative h-6 rounded-md bg-[var(--background)] overflow-hidden col-span-2 row-start-2 sm:flex-1">
@@ -109,7 +108,7 @@ export function PnLWaterfall({ data }: PnLWaterfallProps) {
                             </div>
                             <div className={cn("sm:w-28 text-right tabular-nums text-[13px] font-semibold", toneClass)}>
                                 {mode === "abs" ? (
-                                    <FinanceValue value={s.value} currency="IQD" abbreviate signed={s.kind === "deduction" || s.kind === "addition"} />
+                                    <FinanceValue value={s.value} currency="IQD" signed={s.kind === "deduction" || s.kind === "addition"} />
                                 ) : (
                                     <span>{pctOfGross >= 0 ? "" : "-"}{Math.abs(pctOfGross).toFixed(1)}%</span>
                                 )}
@@ -161,6 +160,6 @@ function toneBarFor(s: Step): string {
     if (s.id === "net_profit") return s.value >= 0
         ? "bg-emerald-500/45 dark:bg-emerald-500/55"
         : "bg-rose-500/45 dark:bg-rose-500/55";
-    if (s.kind === "result") return "bg-emerald-500/30 dark:bg-emerald-500/40";
-    return "bg-emerald-500/35 dark:bg-emerald-500/45";
+    if (s.kind === "result") return "bg-stone-400/40 dark:bg-stone-400/35";
+    return "bg-stone-400/60 dark:bg-stone-400/55";
 }

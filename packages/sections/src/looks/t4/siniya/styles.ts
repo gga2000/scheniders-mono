@@ -1,3 +1,5 @@
+import { titleSize } from "../shell/title-size";
+
 // «صينية»: everything round, everything big. Plum syrup runs down from the
 // header over a pistachio cloth, sweets come on plates with the price on a
 // paper flag stuck in them.
@@ -12,10 +14,11 @@ export const DRIP = tile(
 export const SCALLOP = tile("M0 0H40A20 20 0 0 1 0 0Z", 40, 20);
 
 export const SINIYA_CSS = `
+[data-store-root]{--t4-face:1}
 .t4s-head{position:relative;z-index:50;background:var(--bk-primary);color:var(--bk-surface-alt)}
 .t4s-head::after{content:"";position:absolute;inset-inline:0;top:calc(100% - 1px);height:3.4rem;background:var(--bk-primary);-webkit-mask:${DRIP} 0 0/12rem auto repeat-x;mask:${DRIP} 0 0/12rem auto repeat-x;pointer-events:none}
 .t4s-bar{display:grid;grid-template-columns:1fr auto 1fr;column-gap:.5rem;align-items:center;height:3.75rem;padding-inline:1rem;padding-top:env(safe-area-inset-top,0px);box-sizing:content-box}
-.t4s-mark{--t4-bar:9.2rem;--t4-face:1.03;text-align:center;font-family:var(--bk-font-display);font-weight:800;font-size:1.5rem;line-height:1.3;color:var(--bk-secondary);display:flex;align-items:center;min-height:2.75rem}
+.t4s-mark{--t4-bar:9.2rem;text-align:center;font-family:var(--bk-font-display);font-weight:800;font-size:1.5rem;line-height:1.3;color:var(--bk-secondary);display:flex;align-items:center;min-height:2.75rem}
 .t4s-mark img{height:2.5rem;width:auto;max-width:9rem;object-fit:contain}
 .t4s-toggle{justify-self:start;width:2.75rem;height:2.75rem;display:grid;place-content:center;grid-template-columns:repeat(2,.55rem);gap:.32rem}
 .t4s-toggle i{width:.55rem;height:.55rem;border-radius:50%;background:currentColor}
@@ -54,7 +57,7 @@ export const SINIYA_CSS = `
 .t4s-gone .t4s-disc{filter:saturate(.25) opacity(.6)}
 .t4s-act-out{white-space:nowrap;inset-inline:auto;left:50%;translate:-50% 0;align-items:center;min-height:2.5rem;padding-inline:1.1rem;border-radius:99px;background:var(--bk-surface-alt);font-weight:700}
 .t4s-heading{padding:3.25rem 0 2.75rem;text-align:center}
-.t4s-heading :is(h1,h2){font-family:var(--bk-font-display);font-weight:800;font-size:clamp(3rem,14vw,6.5rem);line-height:1.08;text-wrap:balance}
+.t4s-heading :is(h1,h2){font-family:var(--bk-font-display);font-weight:800;font-size:${titleSize("clamp(3rem,14vw,6.5rem)", "91vw")};line-height:1.08;text-wrap:balance}
 .t4s-heading p{margin-top:.6rem;font-size:1.0625rem;line-height:1.75;max-width:32rem;margin-inline:auto}
 @media (min-width:900px){.t4s-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:4rem 2.25rem;padding-bottom:3.5rem}.t4s-grid>*:nth-child(even){transform:translateY(3.5rem)}.t4s-heading{padding:5rem 0 3.5rem}.t4s-name{font-size:1.4rem}.t4s-flag{height:5rem}.t4s-flag [data-t4-price]{font-size:1.2rem}}
 

@@ -50,6 +50,7 @@ ${SUMS}>div:last-child span:last-child{font-size:1.25rem;font-weight:900;line-he
 ${SUMS}>div:last-child>span:last-child{font-size:min(1.9rem,7.8vw)}
 ${SUMS}>div:last-child{flex-wrap:wrap;justify-content:space-between}
 ${FORM} section>div>div:first-child{background:none;padding:.25rem .5rem}
+@media (max-width:899px){${FORM} section>div>div:first-child{padding-right:3.75rem}${S}${RTL} [data-section-type=checkout_form] section>div>div:first-child{padding-inline:3.75rem .5rem}}
 ${FORM} [data-checkout-style]{${SHEET};background:var(--bk-surface);border-radius:1.75rem;padding:1.75rem 1.25rem}
 ${FORM} form :is(input,select,textarea,.border-bk){border-color:transparent}
 ${FORM} form :is(input,select,textarea,div:has(>input)){background-color:var(--bk-surface-alt)}

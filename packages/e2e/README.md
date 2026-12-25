@@ -35,7 +35,7 @@ Look at them, then commit them with your change. Take them from CI rather than f
 
 - Every test makes its own shop (`openShop`, `openPaidShop`), so tests run side by side and in any order.
 - Set the scene through `src/`, do the step under test in the browser, and check the row it leaves in the database.
-- There are no retries. A test that fails now and then is a bug, in the test or in the app.
+- There are no retries. A test that fails now and then is a bug, in the test or in the app. `diary.txt`, beside the failed test's picture in the run's `browser-tests` download, lists what its pages asked the server and when.
 - `src/steady.ts` writes over times, dates and order numbers before a picture. Something else that changes by itself goes there or in the `mask` list.
 
 ## The backend copy

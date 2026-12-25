@@ -1,3 +1,5 @@
+import { titleSize } from "../shell/title-size";
+
 // The city stands in front of the moon and the moon in front of the page, so
 // the photo of the city has no sky of its own. On an upright screen the moon
 // comes up where the photo's hills are low; on a wide one, in the middle of
@@ -10,8 +12,8 @@ export const BOOK_WORLD_CSS = `
 .t4bw{--h:clamp(20rem,calc(100svh - 4rem),60rem);--hills:min(114.3vw,calc(var(--h)*.6));--moon:46vw;position:relative;isolation:isolate;overflow:hidden;display:grid;grid-template-rows:auto minmax(0,1fr);min-height:var(--h);background:linear-gradient(color-mix(in srgb,var(--bk-surface) 88%,black),var(--bk-surface) 45%);color:var(--bk-ink)}
 .t4bw-sky{position:relative;min-height:calc(var(--moon) + 4rem)}
 .t4bw-words{position:relative;z-index:1;padding:clamp(1rem,3.4svh,2.25rem) 1.25rem .5rem;display:grid;justify-items:start}
-.t4bw-words h1{font-family:var(--bk-font-display);font-weight:900;font-size:clamp(3.1rem,17vw,6rem);line-height:1.2;text-wrap:balance}
-.t4bw[data-latin] h1{font-size:clamp(2.8rem,15vw,5.5rem);line-height:1.08}
+.t4bw-words h1{font-family:var(--bk-font-display);font-weight:900;font-size:${titleSize("clamp(3.1rem,17vw,6rem)", "89vw")};line-height:1.2;text-wrap:balance}
+.t4bw[data-latin] h1{font-size:${titleSize("clamp(2.8rem,15vw,5.5rem)", "89vw")};line-height:1.08}
 .t4bw-words p{font-size:1.125rem;line-height:1.7;font-weight:500}
 .t4bw-go{position:absolute;z-index:3;inset-inline:1.25rem;bottom:calc(1.1rem + env(safe-area-inset-bottom,0px));display:flex;align-items:center;justify-content:center;gap:.6rem;min-height:3.6rem;border-radius:9rem;background:var(--bk-ink);color:var(--bk-surface);font-weight:800;font-size:1.125rem}
 .t4bw-city,.t4bw-moon{position:absolute;pointer-events:none}
@@ -25,7 +27,7 @@ export const BOOK_WORLD_CSS = `
 @media (orientation:landscape){
 .t4bw{--moon:min(19vw,34svh);--sunk:min(0px,50svh - 38.9vw,100% - 38.9vw)}
 .t4bw-words{padding-top:clamp(1rem,3svh,2.5rem);justify-items:center;text-align:center}
-.t4bw .t4bw-words h1{font-size:clamp(4rem,min(9.6vw,17svh),11rem);line-height:1.15}
+.t4bw .t4bw-words h1{font-size:${titleSize("clamp(3.4rem,min(9.6vw,17svh),11rem)", "94vw", 2)};line-height:1.15}
 .t4bw-words p{font-size:1.25rem}
 .t4bw-tall{display:none}
 .t4bw-wide{display:block}

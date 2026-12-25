@@ -184,6 +184,12 @@ describe("column", () => {
     expect(outer(render(COMPACT))).not.toContain("max-w-2xl");
   });
 
+  it("leaves the page's wide gutter out of that column, or a large screen has no room for the words", () => {
+    const outer = (html: string) => /^<section class="([^"]+)"/.exec(html)?.[1] ?? "";
+    expect(outer(render({ ...COMPACT, column: true }))).not.toContain("72rem");
+    expect(outer(render(COMPACT))).toContain("72rem");
+  });
+
   it("a malformed value parses to undefined", () => {
     expect(faq_contact_split.schema.parse({ ...COMPACT, column: "wide" }).column).toBeUndefined();
   });
