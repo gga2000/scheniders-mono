@@ -84,7 +84,7 @@ export function useDailySteps({
     const { data: tenant } = useTenant();
     const inTrial = enabled && inRunningTrial(tenant);
 
-    const { tenantId: visitOf, askedDay, opened, finished, start, look, setAskedDay, setOpened, clearFinished } = useDailyVisit();
+    const { tenantId: visitOf, askedDay, opened, finished, start, look, setAskedDay, setOpened, clearFinished, setView, onHome } = useDailyVisit();
     useEffect(() => start(tenantId, readAskedDay(tenantId)), [start, tenantId]);
 
     const [shared, setShared] = useState(false);
@@ -123,11 +123,14 @@ export function useDailySteps({
     useEffect(() => {
         if (visiting && view) look(view.steps);
     }, [visiting, view, look]);
+    useEffect(() => {
+        if (visiting) setView(view);
+    }, [visiting, view, setView]);
 
     const aside = usePageWindowOpen(null);
     const settled = useSettled(`${today} ${pathname}`);
     const mayAsk = inTrial && visiting && !busy && calmPage(pathname) && askedDay !== today;
-    const due = mayAsk && !!view?.next && !view.doneToday;
+    const due = mayAsk && !onHome && !!view?.next && !view.doneToday;
     const card = useMemo((): DailyCardShown | null => {
         if (!view || !visiting || busy || aside) return null;
         if (finished) return { kind: "finished", step: finished };
@@ -153,7 +156,7 @@ export function useDailySteps({
         view,
         shop,
         card,
-        waiting: due || closedOn === pathname || (mayAsk && (eventsQ.isPending || shopLoading || loading)),
+        waiting: onHome || due || closedOn === pathname || (mayAsk && (eventsQ.isPending || shopLoading || loading)),
         markShared,
         recheck,
         open,

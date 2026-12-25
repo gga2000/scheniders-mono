@@ -7,6 +7,7 @@ import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { cn, formatCount } from "@/lib/utils";
 import { IqdInput } from "./iqd-input";
 import { SellUnitFields } from "./sell-unit-fields";
+import { FloorPriceField } from "./floor-price-field";
 import { priceForStep, pricePerUnit, productSoldBy } from "@scheniders/shared";
 import { CardTitle, EditCue, FieldError, editorCard, fieldBox, fieldLabel, invalidBox } from "./editor-card";
 
@@ -17,6 +18,8 @@ interface ProductPriceCardProps {
     discountPercentage: number | null;
     /** Cost and profit are for admins only (products.manage). */
     showCost: boolean;
+    /** «آخر سعر», the lowest price staff may give: set by whoever may set the price. */
+    showFloor?: boolean;
     /** A save was refused for the price: its box turns red, with what to do under it, until a price is typed. */
     priceError?: string | null;
     /** Opens the row that holds the website price, when one overrides this price on the store. */
@@ -35,7 +38,7 @@ interface ProductPriceCardProps {
  * that opens with «عدّل» (Ali, 7 Dec). A supply has no selling price: its cost
  * is the one number.
  */
-export function ProductPriceCard({ formData, updateField, profitAmount, discountPercentage, showCost, priceError = null, onWebsitePrice, changed, shortPrice = null, sellUnit }: ProductPriceCardProps) {
+export function ProductPriceCard({ formData, updateField, profitAmount, discountPercentage, showCost, showFloor = false, priceError = null, onWebsitePrice, changed, shortPrice = null, sellUnit }: ProductPriceCardProps) {
     const { t } = useLanguage();
     const textDir = useTextDir();
     const [open, setOpen] = useState(false);
@@ -81,7 +84,8 @@ export function ProductPriceCard({ formData, updateField, profitAmount, discount
     const refused = !!priceError && formData.price <= 0;
     const before = shown(formData.compare_at_price);
     const cost = showCost ? shown(formData.cost) : 0;
-    const anyExtra = before > 0 || cost > 0;
+    const floor = showFloor ? shown(formData.floor_price) : 0;
+    const anyExtra = before > 0 || cost > 0 || floor > 0;
     const profitShown = profitAmount === null ? null : by ? Math.round(profitAmount / by.step) : profitAmount;
     const profit =
         showCost && profitShown !== null && formData.price > 0 ? (
@@ -101,15 +105,20 @@ export function ProductPriceCard({ formData, updateField, profitAmount, discount
                     : t("productEditor.price.profit", { amount: formatCount(profitShown) })}
             </span>
         ) : null;
-    const extrasTitle = showCost ? t("productEditor.price.extras") : t("productEditor.price.extrasNoCost");
+    const extrasTitle = showFloor ? t("floor.extras") : showCost ? t("productEditor.price.extras") : t("productEditor.price.extrasNoCost");
+    const saved = showCost ? (
+        t("productEditor.price.summary", { before: before > 0 ? formatCount(before) : "-", cost: cost > 0 ? formatCount(cost) : "-" })
+    ) : (
+        t("productEditor.price.summaryNoCost", { before: before > 0 ? formatCount(before) : "-" })
+    );
     const summary = !anyExtra ? (
         <>
             {extrasTitle} <span className="text-muted">· {t("productEditor.price.optional")}</span>
         </>
-    ) : showCost ? (
-        t("productEditor.price.summary", { before: before > 0 ? formatCount(before) : "-", cost: cost > 0 ? formatCount(cost) : "-" })
+    ) : floor > 0 ? (
+        `${saved} · ${t("floor.line", { price: formatCount(floor) })}`
     ) : (
-        t("productEditor.price.summaryNoCost", { before: formatCount(before) })
+        saved
     );
 
     return (
@@ -241,6 +250,15 @@ export function ProductPriceCard({ formData, updateField, profitAmount, discount
                             </div>
                         )}
                     </div>
+                    {showFloor && (
+                        <FloorPriceField
+                            value={floor}
+                            price={shown(formData.price)}
+                            cost={cost}
+                            hasSizes={formData.variants.length > 0}
+                            onChange={(v) => updateField("floor_price", stored(v))}
+                        />
+                    )}
                     {discountPercentage !== null && (
                         <p dir={textDir} className="mt-2.5 text-left text-[14px] tabular-nums text-foreground/85">
                             {t("productEditor.price.discount", { amount: formatCount(before - shown(formData.price)), pct: String(discountPercentage) })}

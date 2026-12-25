@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200" role="img" aria-label="Aisles in colour section preview">
+  <rect x="0" y="0" width="320" height="200" rx="0" fill="#f23a12"/>
+  <rect x="190" y="18" width="106" height="18" rx="6" fill="#fff8f0"/>
+  <circle cx="40" cy="74" r="24" fill="#b81c0a"/>
+  <circle cx="86" cy="82" r="18" fill="#ff7d0f"/>
+  <rect x="252" y="52" width="44" height="44" rx="9" fill="#ff7d0f"/>
+  <rect x="200" y="52" width="44" height="44" rx="9" fill="#5fae4b"/>
+  <rect x="148" y="52" width="44" height="44" rx="9" fill="#ffd23a"/>
+  <path d="M0 136Q0 116 20 116H300Q320 116 320 136V200H0Z" fill="#a3c8e2" stroke="none" stroke-width="0" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="206" y="132" width="90" height="16" rx="6" fill="#3b0d10"/>
+  <rect x="252" y="162" width="44" height="38" rx="9" fill="#fff8f0"/>
+  <rect x="200" y="162" width="44" height="38" rx="9" fill="#ffd23a"/>
+  <rect x="148" y="162" width="44" height="38" rx="9" fill="#e8f1f8"/>
+  <circle cx="52" cy="176" r="24" fill="#fff8f0"/>
+</svg>

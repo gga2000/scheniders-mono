@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/components/auth/auth-provider";
-import { refreshProductRows } from "@/hooks/use-products-query";
+import { refreshAfterPriceChange } from "@/hooks/use-products-query";
 import {
     receivePurchaseOrder,
     setPurchaseOrderStatus,
@@ -9,8 +9,9 @@ import {
 } from "@/lib/repositories/purchase-orders";
 
 /**
- * Purchase order status changes and receiving. Receiving moves stock, so the
- * product list and the supply histories are refreshed with the PO queries.
+ * Purchase order status changes and receiving. Receiving moves stock and
+ * costs, so the product list, what is read from the costs and the supply
+ * histories are refreshed with the PO queries.
  */
 export function usePurchaseOrderActions() {
     const queryClient = useQueryClient();
@@ -38,7 +39,7 @@ export function usePurchaseOrderActions() {
         onSuccess: (_status, { productIds }) => {
             void Promise.all([
                 refreshPurchaseOrders(),
-                refreshProductRows(queryClient, tenantId, productIds),
+                refreshAfterPriceChange(queryClient, tenantId, productIds),
                 queryClient.invalidateQueries({ queryKey: ["supply-history"] }),
                 queryClient.invalidateQueries({ queryKey: ["po-lines"] }),
                 queryClient.invalidateQueries({ queryKey: ["tenant-supply-history"] }),

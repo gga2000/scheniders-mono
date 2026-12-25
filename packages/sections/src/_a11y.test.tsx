@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
-// =====================================================================
+// ==============================================================  },
 // axe over every store section, filled in, in every layout
-// =====================================================================
+// ==============================================================  },
 // Catches what a screen reader cannot use: a control or picture without a
 // name, a field without a label, broken lists, aria that means nothing. Two
 // checks are off because jsdom draws nothing to measure: colour contrast and
@@ -9,7 +9,7 @@
 //
 // A new section or layout is covered by itself (see `_filled-props.ts`). If
 // it renders nothing here, add the store data it needs to `ctx` below.
-// =====================================================================
+// ==============================================================  },
 
 import type { ComponentType } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -128,6 +128,8 @@ const deviceShop: Partial<SectionRenderContext> = {
 /** The page a section sits on, where the perfume's page would leave it empty. */
 const PAGES: Record<string, Partial<SectionRenderContext>> = {
   booking_service: { product: service },
+  // One category alone draws no lanes.
+  category_lanes: { categories: [category, { ...category, id: "c2", name: "بخور", slug: "incense" }], category_product_ids: { c1: [product.id], c2: [extra.id] } },
   spec_compare: deviceShop,
   setup_builder: deviceShop,
   fit_finder: deviceShop,
@@ -138,6 +140,9 @@ const PAGES: Record<string, Partial<SectionRenderContext>> = {
 const RECORDS: Record<string, Record<string, unknown>> = {
   category_spotlight_pair: { category_slugs: ["perfume"] },
   category_grid: { manual_category_ids: ["c1"] },
+  dish_basket: {
+    dishes: [{ name_i18n: { ar: "ريوك" }, ingredients_i18n: { ar: `${product.name}، ${extra.name}` }, image_url: "https://cdn.example.com/dish.jpg" }],
+  },
   // These two only show words that a product in `ctx` carries.
   stage_tape: {
     items: ["علبة", "قص"].map((word) => ({ label_i18n: { ar: word }, search_word_i18n: { ar: word } })),

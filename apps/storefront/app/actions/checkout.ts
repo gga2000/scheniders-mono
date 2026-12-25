@@ -44,7 +44,7 @@ import { catalogueUnitPrice } from "@/lib/catalogue-line";
 import { signUpsellProof, upsellProofSecret } from "@/lib/order-upsell-proof";
 import { isTransientDbError, readOrFailure } from "@/lib/transient-db-error";
 import { storefrontAvailable } from "@/lib/storefront-stock";
-import { DUPLICATE_ORDER_WINDOW_MINUTES, isDuplicateGuardRow } from "@/lib/order-duplicate-guard";
+import { DUPLICATE_ORDER_WINDOW_MINUTES, isDuplicateGuardRow, recordStoppedRepeat } from "@/lib/order-duplicate-guard";
 import { queueOrderConfirmation } from "@/lib/order-confirmation-queue";
 import { DEAL_COLUMNS, dealHoldMinutes, dealHoldSeconds, dealsOpenAtCheckout, thankYouPageShowsOffers } from "@/lib/post-purchase-deals";
 import { readStoreOffersOnStrict } from "@/lib/offer-gate";
@@ -1305,6 +1305,7 @@ export async function submitCheckout(
   // order came back instead of a new one. None of a new order's side effects
   // apply. The answer names no order (see SubmitCheckoutResult.duplicate).
   if (orderRow && isDuplicateGuardRow(orderRow)) {
+    if (orderId) after(() => recordStoppedRepeat(supabase, tenant.id, orderId));
     queueMissedConfirmation(orderRow, tenant.id);
     return { success: true, replayed: true, duplicate: true };
   }

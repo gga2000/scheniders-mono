@@ -14,9 +14,11 @@ import {
   PAGE_PART_COLUMNS,
   parsePageParts,
   parsePartValues,
+  parseProductClip,
   parseProductAttributeDefs,
   pieceSizeFromDimensions,
   pieceSizeFromMeta,
+  productClipUrl,
   resolveProductAttributes,
   showsForCategory,
   storePageParts,
@@ -255,7 +257,7 @@ export function parseOption(o: {
  *  20260817125055_anon_products_column_lockdown.sql and later grants) —
  *  an ungranted column fails the whole anon select. */
 export const PRODUCT_COLUMNS =
-  "id, tenant_id, name, slug, description, short_description, price, website_price, compare_at_price, image_url, gallery_urls, feature_cards, stock_quantity, reserved_quantity, storefront_stock, storefront_sold_out, sku, is_archived, is_visible, display_order, category_id, created_at, bestseller_rank, brand, size_ml, display_name, gender, box_slots, box_category_id, dimensions_json, made_to_order, lead_days_min, lead_days_max, occasions, gift_addon, age_min_years, age_max_years, product_type, duration_minutes, booking_enabled, sell_unit, unit_step";
+  "id, tenant_id, name, slug, description, short_description, price, website_price, compare_at_price, image_url, gallery_urls, clip, feature_cards, stock_quantity, reserved_quantity, storefront_stock, storefront_sold_out, sku, is_archived, is_visible, display_order, category_id, created_at, bestseller_rank, brand, size_ml, display_name, gender, box_slots, box_category_id, dimensions_json, made_to_order, lead_days_min, lead_days_max, occasions, gift_addon, age_min_years, age_max_years, product_type, duration_minutes, booking_enabled, sell_unit, unit_step";
 
 /**
  * Add-on offers attached to one product. PDP only, like tiers — and like
@@ -612,7 +614,7 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 /** Decode a route param that may still be percent-encoded. A no-op for plain
  *  ASCII (no "%"). try/catch is deliberate — a malformed sequence from a junk
  *  URL falls back to the raw value, which simply won't match (→ 404). */
-function decodeSlugParam(value: string): string {
+export function decodeSlugParam(value: string): string {
   if (!value.includes("%")) return value;
   try {
     return decodeURIComponent(value);
@@ -1127,6 +1129,7 @@ function normalizeProduct(row: Record<string, unknown>): Product {
   const r = withStorefrontStock(
     row as unknown as Product & { website_price?: number | null; storefront_stock: number | null; storefront_sold_out: boolean | null },
   );
+  const clip = parseProductClip(row.clip);
   return {
     ...r,
     // Use website_price if set, else fall back to internal price
@@ -1137,6 +1140,7 @@ function normalizeProduct(row: Record<string, unknown>): Product {
     dimensions: pieceSizeFromDimensions(row.dimensions_json),
     occasions: cleanOccasions(row.occasions),
     gift_addon: row.gift_addon === true,
+    clip: clip ? { url: productClipUrl(process.env.NEXT_PUBLIC_SUPABASE_URL!, clip.path), seconds: clip.seconds, sound: clip.sound } : undefined,
   };
 }
 

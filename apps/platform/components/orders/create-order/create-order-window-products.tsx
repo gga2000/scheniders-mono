@@ -20,6 +20,9 @@ import type { CreateOrderModel } from "./use-create-order-model";
 import { describedByError, FieldError } from "./field-error";
 import { PrimeFeeLine } from "./prime-fee-line";
 import { FillMark } from "./fill-effect";
+import { LineFloor } from "../order-window/line-floor";
+import { useLineFloors } from "@/hooks/use-floor-prices";
+import { floorRoom } from "@/lib/orders/floor-room";
 import { LineNoteButton, LineNoteField, useOpenNotes } from "../order-window/line-note";
 import { LINE_TABLE_FROM, totalPieces } from "@/lib/orders/fold-lines";
 
@@ -44,6 +47,8 @@ export function CreateOrderWindowProducts({ m }: { m: CreateOrderModel }) {
     // Ideas 6 and 19: a tight table from four lines, a note per line.
     const dense = items.length >= LINE_TABLE_FROM;
     const notes = useOpenNotes();
+    // «آخر سعر»: how low staff may go. Handing stock out has no price to bargain over.
+    const floors = useLineFloors(items, !isTake);
 
     // The rule the discount chips show. A discount set from elsewhere (a reader,
     // a draft, «مسح») does not match the remembered rule, so the chips then
@@ -139,7 +144,7 @@ export function CreateOrderWindowProducts({ m }: { m: CreateOrderModel }) {
                                             </span>
                                         )}
                                     </div>
-                                    <div className={cn("flex items-center gap-2 text-xs text-muted tabular-nums", dense ? "mt-0.5" : "mt-1")}>
+                                    <div className={cn("flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted tabular-nums", dense ? "mt-0.5" : "mt-1")}>
                                         {/* The unit price, changed in place: a reseller's price, a gift at 0. */}
                                         {editingPriceIndex === index ? (
                                             <input
@@ -154,10 +159,11 @@ export function CreateOrderWindowProducts({ m }: { m: CreateOrderModel }) {
                                                 className={cn(OW_FIELD, "h-7 w-28 rounded-lg px-2 text-xs tabular-nums")}
                                             />
                                         ) : (
-                                            <button type="button" onClick={() => setEditingPriceIndex(index)} title={t("orders.create.win.unitPrice")} className="rounded-md px-1 -mx-1 hover:bg-[var(--background)] hover:text-foreground">
+                                            <button type="button" onClick={() => setEditingPriceIndex(index)} title={t("orders.create.win.unitPrice")} className="shrink-0 whitespace-nowrap rounded-md px-1 -mx-1 hover:bg-[var(--background)] hover:text-foreground">
                                                 {amount.price(item)}
                                             </button>
                                         )}
+                                        <LineFloor line={item} floor={floors[index] ?? null} />
                                         <button
                                             type="button"
                                             onClick={() => updateItem(index, "is_open_box", !item.is_open_box)}
@@ -225,7 +231,7 @@ export function CreateOrderWindowProducts({ m }: { m: CreateOrderModel }) {
             {!isTake && items.length > 0 && (
                 <>
                     <div className="border-t border-[var(--card-border)] px-[18px] py-2.5">
-                        <OrderWindowDiscount subtotal={subtotal} delivery={actualDeliveryFee} discount={discount} rule={shownRule} onRule={applyRule} />
+                        <OrderWindowDiscount subtotal={subtotal} delivery={actualDeliveryFee} discount={discount} rule={shownRule} onRule={applyRule} floorRoom={floorRoom(items, floors, discount)} />
                     </div>
                     <div className="relative isolate border-t border-[var(--card-border)] px-[18px] py-2.5">
                         <OrderWindowPayment

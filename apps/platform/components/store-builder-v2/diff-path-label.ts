@@ -56,8 +56,8 @@ const COMMERCE_AREAS: Record<string, EditorString> = {
     whatsapp_templates: STRINGS.version_history.area_whatsapp,
     socials: STRINGS.version_history.area_socials,
     returns_policy: STRINGS.version_history.area_returns,
-    // The store's delivery time («وقت التوصيل») is set on Delivery fees.
-    delivery_promise: STRINGS.page_tree.setting_shipping,
+    delivery_promise: STRINGS.page_tree.setting_delivery_times,
+    road_notices: STRINGS.road_notice.title,
     finding: STRINGS.page_tree.setting_finding,
     contact: STRINGS.version_history.area_contact,
     referral: STRINGS.version_history.area_referral,

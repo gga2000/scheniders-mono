@@ -175,7 +175,7 @@ export function withBuiltPolicy(page: PageConfig): PageConfig {
 export interface PolicyFacts {
   /** The name the store shows. "" → the text speaks as «احنا» / "we". */
   shopName: string;
-  commerce: Pick<StoreCommerceConfig, "shipping" | "returns_policy" | "delivery_promise" | "socials"> | null | undefined;
+  commerce: Pick<StoreCommerceConfig, "shipping" | "returns_policy" | "delivery_promise" | "road_now" | "socials"> | null | undefined;
   /** The WhatsApp number the store shows, or null. */
   whatsapp: string | null;
   /** The number shoppers can call, or null. */
