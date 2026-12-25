@@ -21,6 +21,9 @@ export function FunnelBeacon({
   productId?: string;
 }) {
   useEffect(() => {
+    // Only Fermi may frame a shop (next.config frame-ancestors): the merchant
+    // looking at their own shop in a preview, never a shopper.
+    if (window.self !== window.top) return;
     let queue: FunnelEvent[] = [];
     let timer: ReturnType<typeof setTimeout> | null = null;
     const flush = () => {

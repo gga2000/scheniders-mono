@@ -10,6 +10,8 @@ import { ar as errorAr } from "@/lib/i18n-errors";
 import { ar as shieldAr } from "@/lib/i18n-shield";
 import { ar as stepUpAr } from "@/lib/i18n-step-up";
 import { ar as tillAr } from "@/lib/i18n-till";
+import { ar as firstDaysAr } from "@/lib/i18n-first-days";
+import { ar as stayingAr } from "@/lib/i18n-staying";
 import { ar as guideAr } from "@/lib/i18n-guide";
 import { ar as computerSetupAr } from "@/lib/i18n-computer-setup";
 import { ar as androidAppAr } from "@/lib/i18n-android-app";
@@ -38,6 +40,7 @@ import { ar as orderCodesAr } from "@/lib/i18n-order-codes";
 import { ar as packingAr } from "@/lib/i18n-packing";
 import { ar as productPhotosAr } from "@/lib/i18n-product-photos";
 import { ar as productEditorAr } from "@/lib/i18n-product-editor";
+import { ar as productClipAr } from "@/lib/i18n-product-clip";
 import { ar as goalsAr } from "@/lib/i18n-goals";
 
 export const ar: Record<string, string> = {
@@ -50,6 +53,8 @@ export const ar: Record<string, string> = {
     ...shieldAr,
     ...stepUpAr,
     ...tillAr,
+    ...firstDaysAr,
+    ...stayingAr,
     ...guideAr,
     ...computerSetupAr,
     ...androidAppAr,
@@ -78,6 +83,7 @@ export const ar: Record<string, string> = {
     ...packingAr,
     ...productPhotosAr,
     ...productEditorAr,
+    ...productClipAr,
     ...goalsAr,
     // ── Navigation ──
     "nav.dashboard": "لوحة التحكم",
@@ -6883,17 +6889,11 @@ export const ar: Record<string, string> = {
     "billing.method.qi_card": "كي كارد",
     "billing.method.manual": "يدوي",
     "billing.method.bank_transfer": "تحويل بنكي",
-    "billing.topup.title": "الشحن عبر زين كاش أو كي كارد",
-    "billing.topup.step1": "حوّل المبلغ لهذا الرقم",
-    "billing.topup.step2": "ارفع صورة الوصل (صورة أو PDF، حتى 5 ميغابايت)",
     "billing.topup.amount": "المبلغ اللي حوّلته",
-    "billing.topup.chooseFile": "اختار صورة الوصل",
     "billing.topup.copy": "نسخ",
     "billing.topup.copied": "انتسخ",
-    "billing.topup.submit": "إرسال للمراجعة",
     "billing.topup.cancel": "إلغاء",
     "billing.topup.noNumber": "رقم الدفع بعده مو جاهز. تواصل ويا الدعم.",
-    "billing.topup.sent": "اندز، نفعّل خلال ساعة بأوقات الدوام",
     "billing.topup.failed": "ما كدرنا ندز الوصل",
     "billing.topup.tooManyWaiting": "عندك 3 وصولات تنتظر المراجعة. انتظر لحد ما وحدة منها تنراجع.",
     "billing.topup.fileTooBig": "الملف أكبر من 5 ميغابايت",
@@ -6904,7 +6904,6 @@ export const ar: Record<string, string> = {
     "billing.topup.suggestedMonth": "يكفي {amount} لشهر: الباقة وأجور الطلبات والرسائل حسب آخر 7 أيام",
     "billing.topup.hours": "أوقات الدوام: {hours}",
     "billing.topup.whatsapp": "راسلنا على واتساب",
-    "billing.topup.done": "تمام",
     "billing.qi.title": "الدفع بكي كارد",
     "billing.qi.body": "تدفع بصفحة كي كارد الآمنة، ومحفظتك تنشحن أول ما ينجح الدفع.",
     "billing.qi.amount": "المبلغ",
@@ -6964,10 +6963,10 @@ export const ar: Record<string, string> = {
     "notifications.trialReminder.welcome": "هلا بيك بفيرمي. ابدأ بأول منتج، والخطوات كلها بصفحة الخطوات",
     "notifications.trialReminder.firstProduct": "باقيلك خطوة: ضيف أول منتج حتى يصير متجرك جاهز للطلبات",
     "notifications.trialReminder.firstOrder": "متجرك جاهز. انشر رابطه حتى يوصلك أول طلب",
-    "notifications.trialReminder.endsTomorrow": "تجربتك تخلص باجر. اشحن المحفظة حتى يبقى متجرك شغال",
+    "notifications.trialReminder.endsTomorrow": "تجربتك تخلص باجر. ادفع باقتك حتى تبقى أدواتك شغالة",
     "notifications.trialReminder.endsTomorrowPlay": "تجربتك تخلص باجر",
-    "notifications.trialReminder.locked": "متجرك واكف لأن التجربة خلصت. اشحن المحفظة ويرجع يشتغل",
-    "notifications.trialReminder.lockedPlay": "متجرك واكف لأن التجربة خلصت",
+    "notifications.trialReminder.locked": "تجربتك خلصت. ادفع باقتك وترجع كل أدواتك",
+    "notifications.trialReminder.lockedPlay": "تجربتك خلصت",
     "notifications.billing.renewalSoon": "باقتك تتجدد {date}، وينخصم {price} من محفظتك",
     "notifications.billing.renewalShort": "باقتك تتجدد {date} وسعرها {price}. اشحن {short} حتى يبقى متجرك شغّال",
     "notifications.wallet.topupRejected": "شحن {amount} انرفض. تأكد من الوصل ودزّه مرة ثانية",
@@ -8757,10 +8756,7 @@ export const ar: Record<string, string> = {
     "wizard.error.network": "خطأ بالشبكة. تأكد من الإنترنت وجرّب مرة ثانية.",
     // ── Signup (UX2-14) ──
     "signup.title": "سوّي حسابك",
-    "signup.section.store": "متجرك",
-    "signup.section.account": "حسابك",
     "signup.sells": "شنو تبيع؟",
-    "signup.sellsHint": "اختار واحد أو أكثر. نجهّزلك أمثلة ومقاسات تناسب بضاعتك.",
     "signup.subtitle": "ابدأ فترتك التجريبية المجانية {count} أيام",
     "signup.hero.badge": "{count} أيام ببلاش · بلا بطاقة دفع",
     "signup.hero.line1": "ما ينسى.",
@@ -8806,6 +8802,25 @@ export const ar: Record<string, string> = {
     "password.leaked.useStrong": "فحصنا كلمة المرور بأكبر قواعد البيانات العالمية للكلمات المسربة، وطلعت مسربة قبل. هاي الكلمات أول شي يجربها اللي يخترقون الحسابات، فما نكدر نقبلها. اختار كلمة ثانية، أو خلي هاي الكلمة القوية اللي سويناها الك.",
     "password.leaked.addWord": "فحصنا كلمة المرور بأكبر قواعد البيانات العالمية للكلمات المسربة، وطلعت مسربة قبل. هاي الكلمات أول شي يجربها اللي يخترقون الحسابات، فما نكدر نقبلها. زيد بآخرها كلمة بس انت تعرفها وتصير مقبولة.",
     "password.leaked.use": "خليها {password}",
+    "signup.step.sells": "شنو تبيع؟",
+    "signup.step.sells.hint": "اختار واحد أو أكثر، ومحلك يترتّب على شغلك.",
+    "signup.step.shop": "شنو اسم محلك؟",
+    "signup.step.shop.hint": "تكدر تغيّره بعدين.",
+    "signup.step.account": "وين نوصلك؟",
+    "signup.step.next": "التالي",
+    "signup.step.keep": "هذا محلي، كمّل",
+    "signup.step.back": "رجوع",
+    "signup.step.at": "{at} من {of}",
+    "signup.look.title": "هذا محلك",
+    "signup.look.name": "اسم محلك",
+    "signup.look.cash": "الدفع عند الاستلام",
+    "signup.look.everywhere": "توصيل لكل المحافظات",
+    "signup.look.best": "الأكثر مبيعاً",
+    "signup.look.addressSoon": "عنوان محلك يطلع هنا وانت تكتب الاسم.",
+    "signup.look.addressFree": "العنوان متاح",
+    "signup.look.addressChange": "غيّره",
+    "signup.shop.title": "محلك جاهز",
+    "signup.shop.open": "افتح محلك",
     "signup.wait.phoneTitle": "فتحت الإيميل على موبايلك؟",
     "signup.wait.phoneBody": "اضغط زر التأكيد هناك، وهاي الصفحة تكمّل وحدها.",
     "signup.wait.watching": "دا ننتظر التأكيد…",
@@ -9009,11 +9024,8 @@ export const ar: Record<string, string> = {
     "billing.lock.askOwner": "صاحب المتجر يكدر يدفع من «الباقة والمحفظة».",
     "billing.lock.goToOrders": "روح للطلبات",
     // The trial report card (Fermi B12 item 2); its lines come from @scheniders/shared/trial-report.
-    "trialReport.title": "تقرير تجربتك",
     "trialReport.hideToday": "إخفاء لليوم",
-    "trialReport.choosePlan": "اختار باقتك",
     "billing.lock.stillOpen": "الطلبات والشحن والطباعة والتصدير شغالة.",
-    "billing.lock.paid": "الدفع صار. رجعت أدوات باقتك.",
     "billing.lock.payFailed": "الدفع ما صار. رصيد المحفظة ما يكفي.",
     "billing.lock.payError": "صار خطأ. جرّب مرة ثانية.",
     "billing.trialChip": "تجربة: {left}",

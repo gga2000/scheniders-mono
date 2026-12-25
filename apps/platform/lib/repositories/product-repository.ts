@@ -158,7 +158,7 @@ async function setProductFields(
 }
 
 /** The fields the catalogue list leaves out; see PRODUCT_DETAIL_FIELDS. */
-export type ProductDetails = Pick<Product, "description" | "dimensions_json" | "feature_cards" | "part_values">;
+export type ProductDetails = Pick<Product, "description" | "dimensions_json" | "feature_cards" | "part_values" | "clip">;
 type ProductDetailsRow = ProductDetails & { id: string };
 const DETAIL_ID_CHUNK = 200;
 
