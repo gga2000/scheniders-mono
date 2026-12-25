@@ -19,6 +19,9 @@ import { storeDisplayName } from "./seo";
 import { storagePictureUrl } from "./share-picture";
 import type { Tenant } from "./types";
 
+/** What is behind the link: something to order, all of it sold out, its days over, or an order already. */
+export type BasketState = "ready" | "gone" | "ended" | "ordered";
+
 export interface BasketLink {
   id: string;
   code: string;
@@ -27,12 +30,9 @@ export interface BasketLink {
   basket: Basket;
   /** At this minute's prices and stock. */
   checked: CheckedBasket;
-  /** An order was made from it already, by the customer or by the team. */
-  ordered: boolean;
-  /** That order; null when there is none, or when it was deleted since. */
+  state: BasketState;
+  /** The order made from it, by the customer or by the team; null when there is none, or when it was deleted since. */
   orderId: string | null;
-  /** Its 3 days are over. */
-  ended: boolean;
 }
 
 /** This shop's basket with this code, or null when there is none. Read once per request. */
@@ -66,16 +66,11 @@ export const readBasketLink = cache(async (tenantId: string, code: string): Prom
   const unread = products.error ?? variants.error;
   if (unread) throw new Error(`Basket link products read failed: ${unread.message}`);
 
-  return {
-    id: row.id,
-    code: row.code,
-    sentBy: row.created_by,
-    basket,
-    checked: checkBasket(basket, products.data ?? [], variants.data ?? []),
-    ordered: row.ordered_at !== null,
-    orderId: row.order_id,
-    ended: Date.parse(row.expires_at) <= Date.now(),
-  };
+  const checked = checkBasket(basket, products.data ?? [], variants.data ?? []);
+  let state: BasketState = checked.lines.some((l) => l.quantity > 0) ? "ready" : "gone";
+  if (Date.parse(row.expires_at) <= Date.now()) state = "ended";
+  if (row.ordered_at !== null) state = "ordered";
+  return { id: row.id, code: row.code, sentBy: row.created_by, basket, checked, state, orderId: row.order_id };
 });
 
 /** What the team knows of who it goes to: null for what the customer is still asked. */
@@ -116,23 +111,32 @@ function storeColours(tenant: Tenant): PictureColours {
   };
 }
 
+interface PicturedProduct {
+  id: string;
+  image: string | null;
+}
+
+/** The products a basket is pictured by: what is left of it, or all of them when nothing is. Two lines of one product (one with a note) are one photo. */
+export function basketProducts({ lines }: CheckedBasket): PicturedProduct[] {
+  const left = lines.filter((l) => l.quantity > 0);
+  const shown = left.length > 0 ? left : lines;
+  return [...new Map(shown.map((l) => [`${l.line.product_id}:${l.image}`, { id: l.line.product_id, image: l.image }])).values()];
+}
+
+/** Their photos. One product alone brings its second photo too. */
+export async function basketPhotos(tenantId: string, products: readonly PicturedProduct[]): Promise<string[]> {
+  const photos = products.flatMap((p) => p.image ?? []);
+  if (products.length !== 1) return photos;
+  return [...new Set([...photos, ...(await getProductImages(tenantId, products[0].id))])].slice(0, 2);
+}
+
 /** What a picture of these products shows, in the store's colours and language. */
-export async function storeBasketPicture(
-  tenant: Tenant,
-  products: readonly { id: string; image: string | null }[],
-  badge: BasketPicture["badge"],
-): Promise<BasketPicture> {
-  const uploads = (images: readonly (string | null)[]) => images.map(storagePictureUrl).filter((url) => url !== null);
-  let photos = uploads(products.map((p) => p.image)).slice(0, PHOTOS_SHOWN);
-  // One product alone shows its second photo beside the first.
-  if (products.length === 1 && photos.length === 1) {
-    const more = uploads(await getProductImages(tenant.id, products[0].id));
-    photos = [...new Set([...photos, ...more])].slice(0, 2);
-  }
+export async function storeBasketPicture(tenant: Tenant, products: readonly PicturedProduct[], badge: BasketPicture["badge"]): Promise<BasketPicture> {
+  const photos = (await basketPhotos(tenant.id, products)).map(storagePictureUrl).filter((url) => url !== null);
   const v2 = tenant.store_config_v2;
   const identity = isBuilderConfig(v2) ? v2.brand_kit?.identity : undefined;
   return {
-    photos,
+    photos: photos.slice(0, PHOTOS_SHOWN),
     products: products.length,
     badge,
     locale: v2?.default_locale ?? "ar",
@@ -145,10 +149,7 @@ export async function storeBasketPicture(
 }
 
 /** The chat picture of a basket the team sent. What sold out since is off it; all of it sold out keeps the photos and names no total. */
-export function basketLinkPicture(tenant: Tenant, { lines, total, paid }: CheckedBasket): Promise<BasketPicture> {
-  const left = lines.filter((l) => l.quantity > 0);
-  const shown = left.length > 0 ? left : lines;
-  // Two lines of one product (one with a note) are one photo.
-  const products = new Map(shown.map((l) => [`${l.line.product_id}:${l.image}`, { id: l.line.product_id, image: l.image }]));
-  return storeBasketPicture(tenant, [...products.values()], paid || left.length === 0 ? null : { total });
+export function basketLinkPicture(tenant: Tenant, checked: CheckedBasket): Promise<BasketPicture> {
+  const open = checked.lines.some((l) => l.quantity > 0);
+  return storeBasketPicture(tenant, basketProducts(checked), checked.paid || !open ? null : { total: checked.total });
 }

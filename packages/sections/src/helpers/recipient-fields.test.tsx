@@ -2,7 +2,7 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { RecipientFields, useRecipient, type KnownRecipient, type Recipient, type WrittenRecipient } from "./recipient-fields.client";
+import { RecipientFields, useRecipient, type KnownRecipient, type Recipient, type WrittenRecipient } from "./recipient-fields";
 
 const STRANGER: KnownRecipient = { name: false, phone: null, address: false, arrivalHours: null };
 const ALL_KNOWN: KnownRecipient = { name: true, phone: "07•• ••• ••67", address: true, arrivalHours: 24 };

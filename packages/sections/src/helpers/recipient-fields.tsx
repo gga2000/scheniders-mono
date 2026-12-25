@@ -10,7 +10,7 @@
 // A field opened by «غيّره» and left empty keeps what was known.
 // =====================================================================
 
-import { useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { normalizeIraqiMobile, resolveI18n, type I18nString, type LocaleCode } from "@scheniders/shared";
 import type { GovernorateCode } from "@scheniders/shared/governorates";
 import type { PromiseSettings } from "@scheniders/shared/service-promises";
@@ -18,7 +18,7 @@ import { useArrivalDay } from "../pdp_express/arrival-day";
 import { phoneDigits, phoneIssue } from "../pdp_express/phone";
 import { phoneIssueLine, xs } from "../pdp_express/text";
 import { usePhoneInput } from "../pdp_express/use-phone-input";
-import { AddressBox, CHANGE_LINK, FIELD_BOX, FIELD_BOX_INPUT, FIELD_BOX_NAME, FIELD_ERROR, PlaceCard } from "./address-box.client";
+import { AddressBox, CHANGE_LINK, FIELD_BOX, FIELD_BOX_INPUT, FIELD_BOX_NAME, FIELD_ERROR, PlaceCard } from "./address-box";
 import { prefillFromMemory, type CustomerMemory } from "./customer-memory";
 import { orderFieldMessage } from "./order-submission";
 import { MaterialIcon } from "./primitives";
@@ -26,7 +26,7 @@ import { readingRowClass, readingTextClass } from "./reading";
 import { useAddressFinder, type AddressFinder } from "./use-address-finder";
 import { cn } from "./utils";
 
-const WORDS = {
+const RECIPIENT_STRINGS = {
   change: { en: "Change", ar: "غيّره", ku: "بیگۆڕە" },
   callOn: { en: "We'll call you on", ar: "نتصل بيك على", ku: "پەیوەندیت پێوە دەکەین لەسەر" },
   addressKnown: { en: "We have your address", ar: "عنوانك مكتوب عدنا", ku: "ناونیشانەکەت لامانە" },
@@ -44,6 +44,8 @@ export interface KnownRecipient {
   address: boolean;
   /** Hours an order to that address takes, as the store promises; the address itself stays on the server. */
   arrivalHours: number | null;
+  /** Where it is expected to go when the address is not known yet: settles an area that is in several governorates. */
+  governorate?: GovernorateCode | null;
 }
 
 /** What the customer wrote; what they left is not in it. */
@@ -81,7 +83,7 @@ export interface Recipient {
 }
 
 export function useRecipient(known: KnownRecipient, locale: LocaleCode): Recipient {
-  const [form, setForm] = useState(EMPTY);
+  const [form, setForm] = useState<RecipientForm>({ ...EMPTY, governorate_code: known.governorate ?? "" });
   const [changing, setChanging] = useState({ phone: false, address: false });
   const [errors, setErrors] = useState<Errors>({});
   const places = useRef<Partial<Record<Field, HTMLElement | null>>>({});
@@ -94,6 +96,7 @@ export function useRecipient(known: KnownRecipient, locale: LocaleCode): Recipie
     places.current[field]?.focus();
   });
 
+  const fill = useCallback((memory: CustomerMemory) => setForm((was) => prefillFromMemory(was, memory).next), []);
   function set(field: Field, value: string) {
     setForm((was) => ({ ...was, [field]: value }));
     setErrors((was) => (was[field] ? { ...was, [field]: undefined } : was));
@@ -107,7 +110,7 @@ export function useRecipient(known: KnownRecipient, locale: LocaleCode): Recipie
     governorate: form.governorate_code,
     setGovernorate: (code) => set("governorate_code", code),
   });
-  const say = (key: keyof typeof WORDS) => resolveI18n(WORDS[key], locale);
+  const say = (key: keyof typeof RECIPIENT_STRINGS) => resolveI18n(RECIPIENT_STRINGS[key], locale);
 
   return {
     known,
@@ -116,7 +119,7 @@ export function useRecipient(known: KnownRecipient, locale: LocaleCode): Recipie
     errors,
     finder,
     set,
-    fill: (memory) => setForm((was) => prefillFromMemory(was, memory).next),
+    fill,
     change(what) {
       goTo.current = what === "phone" ? "phone" : "address_details";
       setChanging((was) => ({ ...was, [what]: true }));
@@ -162,7 +165,7 @@ export function RecipientFields({ recipient, promises, locale, id }: { recipient
   const { known, form, asks, errors, finder, set, change, bind } = recipient;
   const row = readingRowClass(locale);
   const side = readingTextClass(locale);
-  const say = (key: keyof typeof WORDS) => resolveI18n(WORDS[key], locale);
+  const say = (key: keyof typeof RECIPIENT_STRINGS) => resolveI18n(RECIPIENT_STRINGS[key], locale);
   const phone = usePhoneInput(form.phone, (value) => set("phone", value));
   const knownDay = useArrivalDay(asks.address ? null : known.arrivalHours, locale);
 

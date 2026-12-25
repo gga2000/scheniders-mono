@@ -30,7 +30,7 @@ afterEach(() => vi.unstubAllEnvs());
 describe("readBasketLink", () => {
   it("prices the basket at today's price", async () => {
     const link = await readBasketLink(TENANT, store());
-    expect(link).toMatchObject({ sentBy: "noor", ordered: false, ended: false, checked: { goods: 31_000, delivery: 5000, total: 36_000 } });
+    expect(link).toMatchObject({ sentBy: "noor", state: "ready", checked: { goods: 31_000, delivery: 5000, total: 36_000 } });
     expect(link?.checked.lines[0]).toMatchObject({ title: "انفوي بلو", state: "ready" });
   });
   it("finds nothing under another shop, an unknown code or a code nobody could be sent", async () => {
@@ -40,8 +40,11 @@ describe("readBasketLink", () => {
     expect(await readBasketLink(TENANT, "../../etc")).toBeNull();
   });
   it("says when its days are over and when an order was made from it, also one deleted since", async () => {
-    expect((await readBasketLink(TENANT, store({ expires_at: new Date(Date.now() - 1000).toISOString() })))?.ended).toBe(true);
-    expect(await readBasketLink(TENANT, store({ ordered_at: new Date().toISOString() }))).toMatchObject({ ordered: true, orderId: null });
+    expect((await readBasketLink(TENANT, store({ expires_at: new Date(Date.now() - 1000).toISOString() })))?.state).toBe("ended");
+    expect(await readBasketLink(TENANT, store({ ordered_at: new Date().toISOString() }))).toMatchObject({ state: "ordered", orderId: null });
+  });
+  it("says when nothing in it is left", async () => {
+    expect((await readBasketLink(TENANT, store({}, { products: [product(A, { stock_quantity: 0 })] })))?.state).toBe("gone");
   });
   it("fails rather than calling a product it could not read sold out", async () => {
     await expect(readBasketLink(TENANT, store({}, { failing: ["products"] }))).rejects.toThrow("products read failed");

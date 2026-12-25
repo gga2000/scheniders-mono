@@ -11,7 +11,7 @@
 // It never stands between a shopper and their order: an area that is in
 // several governorates is asked about once, and when nothing is recognised or
 // the list cannot be reached, the shopper picks from the 18 governorates.
-// What they wrote is never changed. The box itself is address-box.client.tsx.
+// What they wrote is never changed. The box itself is address-box.tsx.
 // =====================================================================
 
 import { useCallback, useEffect, useRef, useState } from "react";

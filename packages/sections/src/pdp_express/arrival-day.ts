@@ -18,10 +18,11 @@ import { xs } from "./text";
 
 const BAGHDAD = "Asia/Baghdad";
 
-/** Latin digits, like every price and order number in the store. */
-function localeTag(locale: LocaleCode): string {
+/** Latin digits, like every price and order number in the store. A browser
+ *  that knows no Kurdish dates writes them in Arabic. */
+function localeTag(locale: LocaleCode): string | string[] {
   if (locale === "ar") return "ar-IQ-u-nu-latn";
-  if (locale === "ku") return "ckb-IQ-u-nu-latn";
+  if (locale === "ku") return ["ckb-IQ-u-nu-latn", "ar-IQ-u-nu-latn"];
   return "en-GB";
 }
 

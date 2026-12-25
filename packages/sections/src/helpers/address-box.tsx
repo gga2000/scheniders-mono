@@ -10,7 +10,7 @@
 // use-address-finder.ts; each order form owns the fields it writes to.
 // =====================================================================
 
-import type { ComponentProps, ReactNode } from "react";
+import { useEffect, useRef, type ComponentProps, type ReactNode } from "react";
 import { resolveI18n, type I18nString, type LocaleCode } from "@scheniders/shared";
 import { IRAQ_GOVERNORATES, governorateLabel, resolveGovernorate, type GovernorateCode } from "@scheniders/shared/governorates";
 import { roadNoticeFor } from "@scheniders/shared/road-notice";
@@ -22,12 +22,13 @@ import { RoadNotice } from "./road-notice";
 import type { AddressFinder } from "./use-address-finder";
 import { cn } from "./utils";
 
-const WORDS = {
+const ADDRESS_STRINGS = {
   label: { en: "Your address", ar: "عنوانك", ku: "ناونیشانەکەت" },
+  // The mark after the colon holds it at the end of its line: an empty box draws its text left to right.
   placeholder: {
     en: "Write it the way you tell the driver:\nBaghdad, Karrada, near Hurriya Square",
-    ar: "اكتبه مثل ما تكوله للمندوب:\nبغداد، الكرادة، قرب ساحة الحرية",
-    ku: "وەک چۆن بە شۆفێرەکە دەڵێیت بینووسە:\nهەولێر، عەنکاوە، نزیک کڵێسا",
+    ar: "اكتبه مثل ما تكوله للمندوب:\u200f\nبغداد، الكرادة، قرب ساحة الحرية",
+    ku: "وەک چۆن بە شۆفێرەکە دەڵێیت بینووسە:\u200f\nهەولێر، عەنکاوە، نزیک کڵێسا",
   },
   governorate: { en: "Governorate", ar: "المحافظة", ku: "پارێزگا" },
   change: { en: "Change", ar: "غيّره", ku: "بیگۆڕە" },
@@ -80,7 +81,19 @@ export function AddressBox({ finder, value, onChange, onBlur, locale, promises, 
   // A late road says the day itself, and why.
   const late = roadNoticeFor(promises, found) !== null && barSaysFor !== found;
   const day = useArrivalDay(found && !late ? governorateDeliveryHours(promises, found) : null, locale);
-  const say = (key: keyof typeof WORDS) => resolveI18n(WORDS[key], locale);
+  const say = (key: keyof typeof ADDRESS_STRINGS) => resolveI18n(ADDRESS_STRINGS[key], locale);
+
+  // What was understood opens under the box, where the page's button bar may
+  // cover it. Once they stop writing it is brought on the screen to be checked.
+  const card = useRef<HTMLDivElement>(null);
+  const left = useRef(false);
+  const showCard = () => {
+    if (!left.current) return;
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    card.current?.scrollIntoView({ block: "nearest", behavior: calm ? "auto" : "smooth" });
+  };
+  useEffect(showCard, [finder.shown.state]);
+
   return (
     <div data-address-box="">
       <label className={FIELD_BOX}>
@@ -94,11 +107,17 @@ export function AddressBox({ finder, value, onChange, onBlur, locale, promises, 
           enterKeyHint="done"
           placeholder={say("placeholder")}
           value={value}
-          onFocus={finder.wake}
+          onFocus={() => {
+            left.current = false;
+            finder.wake();
+          }}
           onChange={(e) => onChange(e.target.value)}
-          onBlur={() => {
+          onBlur={(e) => {
             finder.leave();
             onBlur?.();
+            // On their way to another field, the page follows them there.
+            left.current = e.relatedTarget === null;
+            showCard();
           }}
           // One address, not a letter: Enter is «done» and puts the keyboard away.
           onKeyDown={(e) => {
@@ -112,7 +131,7 @@ export function AddressBox({ finder, value, onChange, onBlur, locale, promises, 
         />
       </label>
       {error ? <p id={field["aria-describedby"]} role="alert" className={cn(FIELD_ERROR, side)}>{error}</p> : null}
-      <div aria-live="polite">
+      <div ref={card} aria-live="polite" className="scroll-mb-32">
         <Understood finder={finder} locale={locale} day={day} governorateField={governorateField} governorateError={governorateError} />
         <RoadNotice settings={promises} governorate={found} barSaysFor={barSaysFor} locale={locale} className="mt-2" />
       </div>
@@ -148,7 +167,7 @@ export function PlaceCard({ title, sub, change, day, locale, large = false, chil
       {day ? (
         <div className={cn("mt-3 flex items-center gap-3 border-t border-dashed border-bk-ink/20 pt-2.5", row)}>
           <MaterialIcon name="local_shipping" className="shrink-0 text-[22px]" />
-          <p className={cn("font-bk-body text-sm font-bold", side)}>{resolveI18n(WORDS.arrives, locale).replace("{day}", () => day)}</p>
+          <p className={cn("font-bk-body text-sm font-bold", side)}>{resolveI18n(ADDRESS_STRINGS.arrives, locale).replace("{day}", () => day)}</p>
         </div>
       ) : null}
     </div>
@@ -158,7 +177,7 @@ export function PlaceCard({ title, sub, change, day, locale, large = false, chil
 /** What the text was understood as, or the one question left. */
 function Understood({ finder, locale, day, governorateField, governorateError }: Pick<AddressBoxProps, "finder" | "locale" | "governorateField" | "governorateError"> & { day: string | null }) {
   const { shown } = finder;
-  const say = (key: keyof typeof WORDS) => resolveI18n(WORDS[key], locale);
+  const say = (key: keyof typeof ADDRESS_STRINGS) => resolveI18n(ADDRESS_STRINGS[key], locale);
   if (shown.state === "quiet") return null;
 
   const wrong = governorateError ? (
@@ -242,7 +261,7 @@ function GovernorateList({ finder, locale, value, field, className, children }: 
   className: string;
   children: ReactNode;
 }) {
-  const label = resolveI18n(WORDS.governorate, locale);
+  const label = resolveI18n(ADDRESS_STRINGS.governorate, locale);
   return (
     <span className={cn("relative inline-flex has-[:focus-visible]:outline-none has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-bk-focus", className)}>
       {children}

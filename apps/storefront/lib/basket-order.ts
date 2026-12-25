@@ -108,18 +108,18 @@ export async function placeBasketOrder(body: BasketOrderRequest, requestHeaders:
     | (TenantOrderGateRow & { store_config: { contact?: { whatsapp_number?: string | null } } | null; store_config_v2: StoreConfigV2 | null })
     | null;
   if (!tenant || !link) return { kind: "stale", why: "ended" };
-  if (link.ordered) return orderJustMade(svc, tenantId, link.orderId, written);
+  if (link.state === "ordered") return orderJustMade(svc, tenantId, link.orderId, written);
 
   const storeNumber = resolveTenantWhatsapp(tenant)?.trim();
   const paused = { paused: true, ...(storeNumber ? { storeWhatsapp: storeNumber } : {}) } as const;
   const blocked = tenantOrderBlock(tenant);
   if (blocked) return { kind: "refused", error: blocked, ...(orderPauseMessage(tenant) === null ? {} : paused) };
-  if (link.ended) return { kind: "stale", why: "ended" };
+  if (link.state === "ended") return { kind: "stale", why: "ended" };
   if (isBot) return { kind: "refused", error: "ما كدرنا ندز طلبك. حدّث الصفحة وجرّب مرة ثانية." };
 
   const { basket, checked } = link;
+  if (link.state === "gone" || body.mark !== basketMark(checked)) return { kind: "stale", why: "changed" };
   const items = basketOrderItems(checked);
-  if (items.length === 0 || body.mark !== basketMark(checked)) return { kind: "stale", why: "changed" };
 
   const team = basketRecipient(basket);
   const name = written.name ?? team.name;

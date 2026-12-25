@@ -4,7 +4,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { FoundPlace } from "@scheniders/shared/address-text";
 import type { PromiseSettings } from "@scheniders/shared/service-promises";
-import { AddressBox } from "./address-box.client";
+import { AddressBox } from "./address-box";
 import { useAddressFinder, type SettledAddress } from "./use-address-finder";
 
 const place = (governorate_code: string, name: string, chars: number, confidence = "contains"): FoundPlace => ({
@@ -25,6 +25,8 @@ let form: { governorate: string; settle: () => Promise<SettledAddress>; setText:
 let asked: { where: string; street: string; governorate: string | null }[];
 let places: Record<string, FoundPlace[] | "down">;
 let promises: PromiseSettings;
+/** What was brought on the screen, by its words. */
+let shown: string[];
 
 function Form({ remembered }: { remembered: string }) {
   const [text, setText] = useState("");
@@ -91,6 +93,11 @@ beforeEach(() => {
     }),
   );
   vi.spyOn(console, "warn").mockImplementation(() => {});
+  vi.stubGlobal("matchMedia", (media: string) => ({ matches: false, media }));
+  shown = [];
+  Element.prototype.scrollIntoView = function scrollIntoView(this: Element) {
+    shown.push(this.textContent ?? "");
+  };
   host = document.createElement("div");
   document.body.append(host);
   root = createRoot(host);
@@ -176,6 +183,25 @@ describe("the address box", () => {
     expect(read()).toContain("البصرة");
     expect(form.governorate).toBe("BA");
     expect(box().value).toBe("الشارع مال بيتنا");
+  });
+
+  it("brings what it understood on the screen once the shopper stops writing, never while they write", async () => {
+    await open();
+    await act(async () => box().focus());
+    await type("الكرادة");
+    await pause();
+    expect(read()).toContain("بغداد، الكرادة");
+    expect(shown).toEqual([]);
+    await leave();
+    expect(shown.at(-1)).toContain("بغداد، الكرادة");
+
+    // Back in the box: the card changes and the page stays where they write.
+    shown = [];
+    await act(async () => box().focus());
+    await type("البصرة العشار");
+    await pause();
+    expect(read()).toContain("البصرة، العشار");
+    expect(shown).toEqual([]);
   });
 
   it("falls back to the list when the places list cannot be reached", async () => {
