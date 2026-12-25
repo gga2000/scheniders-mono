@@ -70,6 +70,8 @@ import { EditorLinkTargetsProvider } from "@/lib/editor-link-targets-context";
 import { EditorStoreLocalesProvider } from "@/lib/editor-store-locales-context";
 import { EditorPolicyProvider, type EditorPolicyContextValue } from "@/lib/editor-policy-context";
 import { EditorPreviewProvider } from "@/lib/editor-preview-context";
+import { EditorShippedSettingsProvider, type ShippedSettings } from "@/lib/editor-shipped-settings-context";
+import { inStoreLook, storeLookId } from "@/lib/store-look";
 import { useUserPreferences, PREFERENCE_KEYS } from "@/hooks/use-user-preferences";
 import { STRINGS, t, tFormat } from "@/lib/editor-i18n";
 import { PublishConfirmSheet } from "./publish-confirm-sheet";
@@ -980,7 +982,8 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
     );
 
     const handleAddSection = useCallback(
-        (instance: SectionInstance, insertAt?: number): void => {
+        (added: SectionInstance, insertAt?: number): void => {
+            const instance = inStoreLook(added, storeLookId(builder.config));
             const next =
                 typeof insertAt === "number" && insertAt >= 0
                     ? (() => {
@@ -995,7 +998,7 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
             set_editing_section_id(instance.id);
             onEditSection?.(instance.id);
         },
-        [activeSections, handleSectionsChange, onEditSection],
+        [activeSections, builder.config, handleSectionsChange, onEditSection],
     );
 
     /* ── Spacing handle commit ─────────────────────────────────── */
@@ -1154,7 +1157,8 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
             // Replace the current page's sections wholesale. The picker
             // warned the merchant; the toast lets them put the old ones back.
             const previous = activePageSections(builder.config, editTarget);
-            handleSectionsChange(sections);
+            const look = storeLookId(builder.config);
+            handleSectionsChange(sections.map((s) => inStoreLook(s, look)));
             set_editing_section_id(null);
             set_selected_section_id(null);
             if (previous.length === 0) return;
@@ -1522,6 +1526,14 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
         }),
         [editTarget, tenant, builder.config],
     );
+    // The templates are heavy and only a reset needs them, so they load then.
+    const shippedSettings = useCallback<ShippedSettings>(
+        async (section_id) => {
+            const { shippedBase } = await import("@/lib/store-templates/upgrade");
+            return shippedBase(builder.config, section_id);
+        },
+        [builder.config],
+    );
     const healthBlocking = useMemo(
         () => blockingChecks(healthReport),
         [healthReport],
@@ -1801,6 +1813,7 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
                 enabledLocales={builder.config.enabled_locales}
             >
             <EditorPolicyProvider value={policyContext}>
+            <EditorShippedSettingsProvider value={shippedSettings}>
             <EditorPreviewProvider sections={activeSections} onProductPage={onProductPage} rects={bridge.state.all_rects}>
             <DndContext
                 sensors={dnd_sensors}
@@ -1966,6 +1979,7 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
                 </span>
             </DndContext>
             </EditorPreviewProvider>
+            </EditorShippedSettingsProvider>
             </EditorPolicyProvider>
             </EditorStoreLocalesProvider>
 </EditorLinkTargetsProvider>
@@ -1983,6 +1997,7 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
                 enabledLocales={builder.config.enabled_locales}
             >
         <EditorPolicyProvider value={policyContext}>
+        <EditorShippedSettingsProvider value={shippedSettings}>
         <EditorPreviewProvider sections={activeSections} onProductPage={onProductPage} rects={bridge.state.all_rects}>
         <DndContext
             sensors={dnd_sensors}
@@ -2469,6 +2484,7 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
         </div>
         </DndContext>
         </EditorPreviewProvider>
+        </EditorShippedSettingsProvider>
         </EditorPolicyProvider>
         </EditorStoreLocalesProvider>
 </EditorLinkTargetsProvider>

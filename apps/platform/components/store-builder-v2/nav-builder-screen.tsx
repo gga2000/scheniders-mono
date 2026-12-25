@@ -16,6 +16,7 @@ import type { I18nString } from "@scheniders/shared";
 import { cn } from "@/lib/utils";
 import { STRINGS, t, tFormat } from "@/lib/editor-i18n";
 import { useResolvedEditorLocale } from "@/lib/editor-locale-context";
+import { inStoreLook, storeLookId } from "@/lib/store-look";
 import type { UseStoreBuilderV2Return } from "@/hooks/use-store-builder-v2";
 import { ScreenHeader, screenHeaderActionCls } from "./screen-header";
 import { removeWithUndo } from "./undo-toast";
@@ -56,17 +57,20 @@ export function NavBuilderScreen({
                 const prevBase = (existing?.base ?? {}) as Record<string, unknown>;
                 const nextHeader = existing
                     ? { ...existing, base: { ...prevBase, nav_links: next } }
-                    : {
-                          id: newId(),
-                          type: "site_header",
-                          enabled: true,
-                          base: {
-                              ...((getSection("site_header")?.defaultProps as
-                                  | Record<string, unknown>
-                                  | undefined) ?? {}),
-                              nav_links: next,
+                    : inStoreLook(
+                          {
+                              id: newId(),
+                              type: "site_header",
+                              enabled: true,
+                              base: {
+                                  ...((getSection("site_header")?.defaultProps as
+                                      | Record<string, unknown>
+                                      | undefined) ?? {}),
+                                  nav_links: next,
+                              },
                           },
-                      };
+                          storeLookId(prev),
+                      );
                 return {
                     ...prev,
                     globals: { ...prev.globals, header: nextHeader },

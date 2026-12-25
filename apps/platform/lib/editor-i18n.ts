@@ -1083,6 +1083,7 @@ export const STRINGS = {
     auto_form: {
         reset: { en: "Reset to default", ar: "رجّع للوضع الافتراضي", ku: "گەڕاندنەوە بۆ بنەڕەت" },
         reset_title: { en: "Reset this section to its default content", ar: "رجّع هذا القسم لمحتواه الافتراضي", ku: "گەڕاندنەوەی ئەم بەشە بۆ ناوەڕۆکی بنەڕەتی" },
+        reset_failed: { en: "We couldn't reset this section. Try again.", ar: "ما كدرنا نرجّع القسم. جرّب مرة ثانية.", ku: "نەمانتوانی بەشەکە بگەڕێنینەوە. دووبارە هەوڵ بدەرەوە." },
         set: { en: "Add", ar: "إضافة", ku: "زیادکردن" },
         clear: { en: "Clear", ar: "مسح", ku: "سڕینەوە" },
         // Field-header link on optional fields: unsets the value so the section's own default shows.

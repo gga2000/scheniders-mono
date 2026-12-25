@@ -41,8 +41,11 @@ import { useEditorMode } from "@/lib/editor-mode-context";
 import {
     isFieldEnabledBySiblings,
 } from "@/lib/section-field-meta";
+import { useShippedSettings } from "@/lib/editor-shipped-settings-context";
 import { getManifestEntry } from "@/lib/sections-manifest";
 import { isFieldRelevant } from "@/lib/section-field-visibility";
+import { lookOf, withLook } from "@/lib/store-look";
+import { toast } from "@/hooks/use-toast";
 import {
     FieldRenderer,
     FormSectionContext,
@@ -169,13 +172,16 @@ export function AutoForm<T>(props: AutoFormProps<T>): ReactElement {
     // own definition (zero drift via the manifest). Shown only when the current
     // props actually differ from the defaults. Reset is undoable (the caller
     // routes through setConfig), so no confirm dialog is needed.
+    // The store's look is its design, not a setting of the section, so the
+    // defaults wear it too.
+    const look = lookOf(value as unknown as Record<string, unknown> | undefined);
     const sectionDefaults = useMemo<Record<string, unknown> | undefined>(() => {
         if (!sectionType) return undefined;
         const d = getManifestEntry(sectionType)?.defaultProps as
             | Record<string, unknown>
             | undefined;
-        return d;
-    }, [sectionType]);
+        return d && look ? withLook(d, look) : d;
+    }, [sectionType, look]);
     // What an unset on/off setting means right now: the defaults, plus any
     // the section derives from its other settings (`unsetReads`).
     const unsetValues = useMemo<Record<string, unknown> | undefined>(() => {
@@ -203,6 +209,28 @@ export function AutoForm<T>(props: AutoFormProps<T>): ReactElement {
             return false;
         }
     }, [sectionDefaults, value]);
+    // A section the store's template placed goes back to what the template
+    // ships, not to the definition's defaults.
+    const shippedSettings = useShippedSettings();
+    const [resetting, setResetting] = useState(false);
+    // Clone so callers can't mutate the shared default.
+    const putBack = (settings: Record<string, unknown> | undefined): void =>
+        onChange(JSON.parse(JSON.stringify(settings)) as T);
+    const reset = async (): Promise<void> => {
+        if (!shippedSettings || !sectionInstance) {
+            putBack(sectionDefaults);
+            return;
+        }
+        setResetting(true);
+        try {
+            putBack((await shippedSettings(sectionInstance.id)) ?? sectionDefaults);
+        } catch (err) {
+            console.error("[auto-form] reset failed:", err);
+            toast.error(tx(STRINGS.auto_form.reset_failed, chromeLocale));
+        } finally {
+            setResetting(false);
+        }
+    };
     const resetHeader =
         sectionDefaults && dirtyVsDefault ? (
             <div className="flex justify-end">
@@ -210,13 +238,9 @@ export function AutoForm<T>(props: AutoFormProps<T>): ReactElement {
                     type="button"
                     data-testid="auto-form-reset-default"
                     title={tx(STRINGS.auto_form.reset_title, chromeLocale)}
-                    onClick={() =>
-                        onChange(
-                            // Clone so callers can't mutate the shared default.
-                            JSON.parse(JSON.stringify(sectionDefaults)) as T,
-                        )
-                    }
-                    className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium text-muted-foreground transition-colors hover:bg-black/5 hover:text-foreground"
+                    onClick={() => void reset()}
+                    disabled={resetting}
+                    className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium text-muted-foreground transition-colors hover:bg-black/5 hover:text-foreground disabled:opacity-50"
                 >
                     <RotateCcw className="h-3 w-3" aria-hidden="true" />
                     {tx(STRINGS.auto_form.reset, chromeLocale)}

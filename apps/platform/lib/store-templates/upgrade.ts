@@ -108,6 +108,32 @@ function slots(sections: SectionInstance[]): Map<string, SectionInstance[]> {
 }
 
 /**
+ * A section's settings as the store's template ships them, with the pack's
+ * copy: what "Reset to default" puts back. A section is matched to the
+ * template's by its type and its turn among that type on the page. Null for
+ * a section the template doesn't place, or a store of unknown origin.
+ */
+export function shippedBase(cfg: StoreConfigV2, sectionId: string): Record<string, unknown> | null {
+    const stamp = cfg.template;
+    const ref = stamp?.direction_id ? buildReference(stamp.direction_id, stamp.pack_id) : null;
+    if (!ref) return null;
+    for (const slot of ["promo_bar", "header", "footer"] as const) {
+        const mine = cfg.globals[slot];
+        if (mine?.id !== sectionId) continue;
+        const theirs = ref.globals[slot];
+        return theirs?.type === mine.type ? theirs.base : null;
+    }
+    for (const page of cfg.pages) {
+        const mine = page.sections.find((s) => s.id === sectionId);
+        if (!mine) continue;
+        const turn = (slots(page.sections).get(mine.type) ?? []).indexOf(mine);
+        const refPage = ref.pages.find((p) => p.page_id === page.page_id);
+        return slots(refPage?.sections ?? []).get(mine.type)?.[turn]?.base ?? null;
+    }
+    return null;
+}
+
+/**
  * What the current template offers this store. Returns null when the store
  * carries no template stamp, or names a direction that no longer exists —
  * there is nothing honest to say about a store of unknown origin.

@@ -2,7 +2,7 @@
 // @vitest-environment jsdom
 
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render as rtlRender, screen, fireEvent, cleanup } from "@testing-library/react";
+import { render as rtlRender, screen, fireEvent, cleanup, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 /**
@@ -35,6 +35,7 @@ vi.mock("@/hooks/use-toast", () => ({
 }));
 
 import { AutoForm } from "./auto-form";
+import { EditorShippedSettingsProvider } from "@/lib/editor-shipped-settings-context";
 import { getManifestEntry } from "@/lib/sections-manifest";
 import { DELIVERY_TIME_LABEL, DOOR_CHECK_LABELS } from "@scheniders/shared/service-promises";
 
@@ -230,6 +231,42 @@ describe("AutoForm", () => {
         );
         fireEvent.click(screen.getByTestId("auto-form-reset-default"));
         expect(onChange).toHaveBeenCalledWith(defaults);
+    });
+
+    it("Reset keeps the store's look, which is no setting of the section", () => {
+        const entry = getManifestEntry("product_grid");
+        if (!entry) throw new Error("no product_grid");
+        const onChange = vi.fn();
+        render(<AutoForm schema={entry.schema} value={{ mode: "manual", look_id: "t2_volt" }} sectionType="product_grid" onChange={onChange} />);
+        fireEvent.click(screen.getByTestId("auto-form-reset-default"));
+        const back: unknown = onChange.mock.calls[0]?.[0];
+        expect(back).toEqual({ ...(entry.defaultProps as Record<string, unknown>), look_id: "t2_volt" });
+        // Back at the default, with only the look on top: nothing to reset.
+        cleanup();
+        render(<AutoForm schema={entry.schema} value={back} sectionType="product_grid" onChange={onChange} />);
+        expect(screen.queryByTestId("auto-form-reset-default")).toBeNull();
+    });
+
+    it("Reset puts back what the store's template ships for this section", async () => {
+        const entry = getManifestEntry("product_grid");
+        if (!entry) throw new Error("no product_grid");
+        const shipped = { mode: "auto", catalog_controls: true, look_id: "t2_volt" };
+        const instance = { id: "grid-1", type: "product_grid", enabled: true, base: { mode: "auto", look_id: "t2_volt" } };
+        const onChange = vi.fn();
+        const ask = vi.fn(async (id: string) => (id === "grid-1" ? shipped : null));
+        const form = (section: typeof instance) => (
+            <EditorShippedSettingsProvider value={ask}>
+                <AutoForm schema={entry.schema} value={section.base} sectionType="product_grid" sectionInstance={section} onChange={onChange} />
+            </EditorShippedSettingsProvider>
+        );
+        render(form(instance));
+        fireEvent.click(screen.getByTestId("auto-form-reset-default"));
+        await waitFor(() => expect(onChange).toHaveBeenCalledWith(shipped));
+        // A section the template doesn't place goes back to its own defaults.
+        cleanup();
+        render(form({ ...instance, id: "added" }));
+        fireEvent.click(screen.getByTestId("auto-form-reset-default"));
+        await waitFor(() => expect(onChange).toHaveBeenLastCalledWith({ ...(entry.defaultProps as Record<string, unknown>), look_id: "t2_volt" }));
     });
 
     it("hides Reset to default when props already equal the default (C2)", () => {
