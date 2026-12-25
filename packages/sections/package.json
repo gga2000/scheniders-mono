@@ -39,6 +39,7 @@
     "./piece-check/strings": "./src/piece-check/strings.ts",
     "./price-list": "./src/price-list/index.ts",
     "./price-list/store": "./src/price-list/store.ts",
+    "./price-list/cover": "./src/price-list/cover.ts",
     "./price-list/fonts": "./src/price-list/fonts.ts"
   },
   "scripts": {

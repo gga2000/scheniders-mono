@@ -2,10 +2,12 @@
 
 import { useMemo, useState } from "react";
 import { Copy } from "lucide-react";
+import { LazyPart, warmPart } from "@/components/layout/lazy-part";
 import { useLanguage } from "@/hooks/use-language";
 import { useCopiedPieces } from "@/hooks/use-piece-check";
 import type { Product } from "@/lib/supabase";
-import { CopiedPiecesDialog } from "./copied-pieces-dialog";
+
+const loadDialog = () => import("./copied-pieces-dialog").then((m) => m.CopiedPiecesDialog);
 
 /** One quiet row above the products: a piece's code was copied onto pieces that are not the shop's. Nothing when none was. */
 export function CopiedPiecesStrip({ products }: { products: readonly Product[] }) {
@@ -14,6 +16,7 @@ export function CopiedPiecesStrip({ products }: { products: readonly Product[] }
     const pieces = useCopiedPieces(checking);
     const [open, setOpen] = useState(false);
     const byId = useMemo(() => new Map(products.map((p) => [p.id, p])), [products]);
+    const close = () => setOpen(false);
     if (pieces.length === 0) return null;
     const [first] = pieces;
     return (
@@ -31,6 +34,7 @@ export function CopiedPiecesStrip({ products }: { products: readonly Product[] }
                 </p>
                 <button
                     type="button"
+                    onPointerEnter={() => warmPart(loadDialog)}
                     onClick={() => setOpen(true)}
                     className="shrink-0 rounded-lg px-2.5 py-1.5 text-xs font-bold text-foreground hover:bg-[var(--background)]"
                     data-testid="copied-pieces-open"
@@ -38,7 +42,7 @@ export function CopiedPiecesStrip({ products }: { products: readonly Product[] }
                     {t("pieceCheck.copied.open")}
                 </button>
             </section>
-            {open && <CopiedPiecesDialog pieces={pieces} productOf={(id) => byId.get(id)} onClose={() => setOpen(false)} />}
+            {open && <LazyPart load={loadDialog} when props={{ pieces, productOf: (id: string) => byId.get(id), onClose: close }} onFail={close} />}
         </>
     );
 }
