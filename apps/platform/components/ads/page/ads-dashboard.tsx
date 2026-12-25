@@ -9,6 +9,10 @@ import { addDaysToDayKey, baghdadDayKey } from "@/lib/order-window";
 import { presetRange, weekStartFor } from "@/lib/orders/date-presets";
 import { breakEvenCostPerDelivered, type DayRange } from "@/lib/ads-report";
 import { adsStopped, adsTips, linksNeedUpdate, ordersBeforeAndSince, readProfit, type AdStat } from "@/lib/ads-insights";
+import { adRunningSince } from "@/lib/ads-products";
+import { worstLosingAd } from "../products/losing-ad";
+import { AdsStockBand } from "../products/ads-stock-band";
+import { useAdsAndProducts } from "../products/use-ads-and-products";
 import { tokenWarning } from "@/lib/meta-token-warning";
 import { useNetProfitForRange } from "@/hooks/use-net-profit-for-range";
 import { usePlanFeature } from "@/hooks/use-plan-feature";
@@ -30,6 +34,7 @@ import { AdsVerdict, type VerdictBlocker } from "./ads-verdict";
 import { AdsPath } from "./ads-path";
 import { AdsDayChart } from "./ads-day-chart";
 import { AdsNextSteps } from "./ads-next-steps";
+import { adsRows } from "./ads-rows";
 import { AdsTable } from "./ads-table";
 import { AdsLinkCard } from "./ads-link-card";
 import { AdsAccountCard, AdsTrust } from "./ads-account-card";
@@ -110,17 +115,29 @@ export function AdsDashboard({ connection, onOpenSetup }: AdsDashboardProps) {
                 : null;
 
     const adsets = useMemo(() => (insights.data ? [...insights.data.values()].flat().sort((a, b) => b.spendIqd - a.spendIqd) : null), [insights.data]);
-    const adStats: AdStat[] = useMemo(
-        () => (adsets ?? []).flatMap((s) => s.ads).map((a) => ({ id: a.adId, name: a.adName, spendIqd: a.spendIqd, results: a.results, fatigued: a.fatigued })),
-        [adsets],
-    );
-    const tips = adsTips({ stopped, ordersBefore: drop?.before ?? null, profit: reading, ads: adStats });
+    const known = useAdsAndProducts(report, adsets, admin && adsPlan.allowed);
+    const yesterday = addDaysToDayKey(today, -1);
+    const runningSince = range.until >= yesterday ? yesterday : null;
+    // Told to stop: only an ad that still spends, so one stopped last night is out of it this morning.
+    const spendingSince = adRunningSince(today, connection.last_synced_at);
+    const stoppable = range.until >= spendingSince ? spendingSince : null;
+    const { adStats, losing } = useMemo(() => {
+        const rows = (report ? adsRows("ads", report, adsets) : []).map((row) => ({ row, answer: known?.of(row) ?? null }));
+        const stats: AdStat[] = rows.map(({ row, answer }) => ({
+            id: row.id,
+            name: row.name,
+            spendIqd: row.spendIqd,
+            results: row.results,
+            fatigued: row.fatigued,
+            losing: answer?.reading?.verdict === "losing",
+        }));
+        return { adStats: stats, losing: worstLosingAd(rows, stoppable) };
+    }, [report, adsets, known, stoppable]);
+    const tips = adsTips({ stopped, ordersBefore: drop?.before ?? null, profit: reading, ads: adStats, losing });
 
     const warning = tokenWarning(connection.tokenHealth, now);
     const healthy = warning === null && !connection.last_error;
     const adsHref = adsManagerUrl(connection.ad_account_id);
-    const yesterday = addDaysToDayKey(today, -1);
-    const runningSince = range.until >= yesterday ? yesterday : null;
     const adCount = adsets ? adsets.reduce((n, s) => n + s.ads.length, 0) : null;
 
     return (
@@ -139,6 +156,7 @@ export function AdsDashboard({ connection, onOpenSetup }: AdsDashboardProps) {
                 now={now}
             />
             <AdsTabs active={tab} onChange={openTab} adCount={adCount} />
+            {tab !== "link" && <AdsStockBand today={today} adAccountId={connection.ad_account_id} />}
 
             {current.isError ? (
                 <p className="rounded-2xl border border-rose-500/30 bg-rose-500/10 p-4 text-left text-[13.5px] text-rose-700 dark:text-rose-300" dir={dir}>
@@ -177,7 +195,7 @@ export function AdsDashboard({ connection, onOpenSetup }: AdsDashboardProps) {
                                 <AdsDayChart points={report.daily} stoppedAfter={stopped?.lastSpendDay ?? null} today={today} />
                                 <AdsNextSteps tips={tips} hasAds={adStats.length > 0 || report.campaigns.length > 0} today={today} adsManagerHref={adsHref} />
                             </div>
-                            <AdsTable report={report} adsets={adsets} runningSince={runningSince} limit={SUMMARY_ROWS} onSeeAll={() => openTab("ads")} />
+                            <AdsTable report={report} adsets={adsets} runningSince={runningSince} known={known} limit={SUMMARY_ROWS} onSeeAll={() => openTab("ads")} />
                             <div className="grid gap-5 lg:grid-cols-2">
                                 <AdsLinkCard links={report.links} adsManagerHref={adsHref} compact />
                                 <AdsAccountCard connection={connection} healthy={healthy} onChangeAccount={null} onNewToken={null} compact onEdit={() => openTab("link")} />
@@ -185,7 +203,7 @@ export function AdsDashboard({ connection, onOpenSetup }: AdsDashboardProps) {
                         </>
                     )}
 
-                    {tab === "ads" && <AdsTable report={report} adsets={adsets} runningSince={runningSince} />}
+                    {tab === "ads" && <AdsTable report={report} adsets={adsets} runningSince={runningSince} known={known} />}
 
                     {tab === "link" && (
                         <div className="grid gap-5 lg:grid-cols-[2fr_1fr]">

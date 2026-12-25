@@ -108,14 +108,14 @@ describe("ads stopped", () => {
 
 describe("tips", () => {
     const ads: AdStat[] = [
-        { id: "a", name: "بيرسيفيرون", spendIqd: 1_189_932, results: 96, fatigued: false },
-        { id: "b", name: "انفوي", spendIqd: 778_179, results: 62, fatigued: false },
-        { id: "c", name: "فيوجن", spendIqd: 111_966, results: 12, fatigued: false },
+        { id: "a", name: "بيرسيفيرون", spendIqd: 1_189_932, results: 96, fatigued: false, losing: false },
+        { id: "b", name: "انفوي", spendIqd: 778_179, results: 62, fatigued: false, losing: false },
+        { id: "c", name: "فيوجن", spendIqd: 111_966, results: 12, fatigued: false, losing: false },
     ];
     const profitable = readProfit({ spendIqd: 2_080_077, deliveredOrders: 194, netProfit: 1_608_600, breakEven: 19_014 });
 
     it("leads with restarting stopped ads, then the best ad, then a cheap one starved of money", () => {
-        const tips = adsTips({ stopped: { lastSpendDay: "2026-11-07", days: 22 }, ordersBefore: 51, profit: profitable, ads });
+        const tips = adsTips({ stopped: { lastSpendDay: "2026-11-07", days: 22 }, ordersBefore: 51, profit: profitable, ads, losing: null });
         expect(tips.map((t) => t.kind)).toEqual(["restart", "best", "cheap"]);
         expect(tips[1]).toMatchObject({ name: "بيرسيفيرون", results: 96, costPerResult: 12_395 });
         expect(tips[2]).toMatchObject({ name: "فيوجن", costPerResult: 9_331 });
@@ -124,12 +124,25 @@ describe("tips", () => {
     it("warns about overspend when losing, and never gives more than three", () => {
         const losing = readProfit({ spendIqd: 500_000, deliveredOrders: 10, netProfit: -1, breakEven: 40_000 });
         const tired = ads.map((a) => ({ ...a, fatigued: true }));
-        const tips = adsTips({ stopped: { lastSpendDay: "2026-11-07", days: 22 }, ordersBefore: null, profit: losing, ads: tired });
+        const tips = adsTips({ stopped: { lastSpendDay: "2026-11-07", days: 22 }, ordersBefore: null, profit: losing, ads: tired, losing: null });
         expect(tips.map((t) => t.kind)).toEqual(["restart", "overspend", "best"]);
     });
 
+    it("tells to stop a losing ad first, and never to spend more on one", () => {
+        const ad = { name: "بيرسيفيرون", product: "Perseviron", cost: 12_395, limit: 9_500, spendIqd: 1_189_932 };
+        const marked = ads.map((a) => ({ ...a, losing: a.id === "a" }));
+        const tips = adsTips({ stopped: null, ordersBefore: null, profit: profitable, ads: marked, losing: ad });
+        expect(tips[0]).toEqual({ kind: "losing", ad });
+        expect(tips.find((tip) => tip.kind === "best")).toMatchObject({ name: "انفوي" });
+    });
+
+    it("asks to check an ad no order was seen from, and does not call it losing", () => {
+        const ad = { name: "x", product: null, cost: null, limit: 9_500, spendIqd: 60_000 };
+        expect(adsTips({ stopped: null, ordersBefore: null, profit: profitable, ads: [], losing: ad })).toEqual([{ kind: "silent", name: "x", spendIqd: 60_000 }]);
+    });
+
     it("gives nothing for ads with too few purchases to judge", () => {
-        const few: AdStat[] = [{ id: "a", name: "x", spendIqd: 10_000, results: 2, fatigued: false }];
-        expect(adsTips({ stopped: null, ordersBefore: null, profit: profitable, ads: few })).toEqual([]);
+        const few: AdStat[] = [{ id: "a", name: "x", spendIqd: 10_000, results: 2, fatigued: false, losing: false }];
+        expect(adsTips({ stopped: null, ordersBefore: null, profit: profitable, ads: few, losing: null })).toEqual([]);
     });
 });

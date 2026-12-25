@@ -7,7 +7,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { GUIDE_LINES } from "@/lib/merchant-guide/script";
 import type { FoundationStatus } from "@/lib/merchant-guide/foundation";
 import { GuideOpenShop } from "./guide-open-shop";
-import type { GuideOpenRequest } from "./guide-setup-store";
+import { useGuideSetup, type GuideOpenRequest } from "./guide-setup-store";
 
 const TENANT = "11111111-1111-4111-8111-111111111111";
 const READY: FoundationStatus = { shop: true, product: true, open: false };
@@ -21,6 +21,7 @@ beforeEach(() => {
 afterEach(() => {
     cleanup();
     vi.unstubAllGlobals();
+    useGuideSetup.setState({ folded: null });
 });
 
 function renderOpen(publish: GuideOpenRequest["publish"], more: { onBack?: () => void; onOpened?: () => void } = {}) {
@@ -96,5 +97,22 @@ describe("GuideOpenShop: the last step opens the shop from the guide's card", ()
         fireEvent.click(screen.getByTestId("merchant-guide-back"));
         expect(onBack).toHaveBeenCalledTimes(1);
         expect(publish).not.toHaveBeenCalled();
+    });
+});
+
+describe("GuideOpenShop: folded into its pill", () => {
+    it("stays folded when the guide comes back on another page, and opens again from its pill", () => {
+        renderOpen(vi.fn());
+        fireEvent.click(screen.getByRole("button", { name: "guide.minimize" }));
+        expect(screen.queryByTestId("merchant-guide-card")).toBeNull();
+        // The guide unmounts while Orders loads, and on pages without it.
+        cleanup();
+        renderOpen(vi.fn());
+        expect(screen.queryByTestId("merchant-guide-card")).toBeNull();
+        fireEvent.click(screen.getByTestId("merchant-guide-pill"));
+        expect(screen.getByTestId("merchant-guide-card")).toBeTruthy();
+        cleanup();
+        renderOpen(vi.fn());
+        expect(screen.getByTestId("merchant-guide-card")).toBeTruthy();
     });
 });

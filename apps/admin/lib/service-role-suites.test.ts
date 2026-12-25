@@ -36,8 +36,11 @@ const MERCHANT_APP = new Set([
   "cost_rises", "keep_prices_after_cost_rise", "product_report", "save_product_sheet", "set_product_prices", "swap_product_main_photo", "publish_store_config_v2",
   // Called by a signed-in member; tried in stock-tab and purchase-order-draft.test.sql.
   "stock_pulse", "stock_exit_months", "stock_exit_lines", "create_purchase_order",
-  // No app role may call these: another function or pg_cron does (cash-on-the-road, payroll, public-stats, win-back-desk and stock-tab.test.sql).
+  // Called by a signed-in admin, as the authenticated role in ad-products.test.sql.
+  "link_ads", "product_ad_limits", "ads_low_stock",
+  // No app role may call these: another function or pg_cron does (cash-on-the-road, payroll, public-stats, win-back-desk, stock-tab and ad-products.test.sql).
   "cash_on_the_road_core", "payroll_settled_orders", "refresh_tenant_public_stats", "win_back_allowed", "stock_pulse_rows", "stock_exit_rows",
+  "ads_live_products", "ads_low_stock_rows", "alert_ads_low_stock",
 ]);
 
 const SET_ROLE = /set\s+local\s+role\s+service_role/i;
