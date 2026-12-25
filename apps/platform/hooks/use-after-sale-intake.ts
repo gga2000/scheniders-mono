@@ -103,13 +103,14 @@ export function useAfterSaleIntake(enabled: boolean) {
 }
 
 /** Runs one intake step, then everything that shows the piece reads again: the lists, the customer's warning, the stock, the order's history. */
-function useIntakeStep<Input>(step: (input: Input, accessToken: string) => Promise<{ success: true } | { success: false; error: string }>) {
+function useIntakeStep<Input, Done extends { success: true }>(step: (input: Input, accessToken: string) => Promise<Done | { success: false; error: string }>) {
     const { tenantId } = useAuth();
     const queryClient = useQueryClient();
     return useMutation({
         mutationFn: async (input: Input) => {
             const result = await step(input, await freshAccessToken());
             if (!result.success) throw new Error(result.error);
+            return result;
         },
         onSuccess: () => {
             for (const queryKey of [afterSaleIntakeKeys.pending(tenantId), ["after-sale-losses"], productKeys.lists(), ["order-activity"]]) {

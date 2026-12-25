@@ -11,6 +11,12 @@ class Redirected extends Error {
     super(`redirect:${target}`);
   }
 }
+/** A redirect the browser must ask about again next time. */
+class RedirectedForNow extends Error {
+  constructor(readonly target: string) {
+    super(`redirect for now:${target}`);
+  }
+}
 class NotFound extends Error {}
 
 vi.mock("next/navigation", () => ({
@@ -19,6 +25,9 @@ vi.mock("next/navigation", () => ({
   },
   permanentRedirect: (target: string) => {
     throw new Redirected(target);
+  },
+  redirect: (target: string) => {
+    throw new RedirectedForNow(target);
   },
 }));
 vi.mock("next/headers", () => ({
@@ -195,6 +204,18 @@ describe("requireStoreTenant", () => {
     state.headers.set("x-forwarded-proto", "https");
     await expect(requireStoreTenant("old")).rejects.toEqual(
       new Redirected("https://new.scheniders.com/products/lipstick?utm_source=wa"),
+    );
+  });
+
+  it("leads from a look being tried on to the shop as it is, for anyone without its key", async () => {
+    vi.stubEnv("NEXT_PUBLIC_ROOT_DOMAIN", "usefermi.com");
+    state.renamed = "should-not-be-used";
+    state.headers.set("x-store-base", "");
+    state.headers.set("x-store-path", "/products/lipstick?utm_source=wa");
+    state.headers.set("host", "try-zahraa.usefermi.com");
+    state.headers.set("x-forwarded-proto", "https");
+    await expect(requireStoreTenant("try-zahraa")).rejects.toEqual(
+      new RedirectedForNow("https://zahraa.usefermi.com/products/lipstick?utm_source=wa"),
     );
   });
 

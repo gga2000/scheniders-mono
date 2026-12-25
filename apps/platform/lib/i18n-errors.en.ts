@@ -40,6 +40,8 @@ export const en: Record<string, string> = {
     "errorText.duplicate": "This one is already there.",
     "errorText.inUse": "Something still uses this, so it cannot be removed.",
     "errorText.invalid": "Something in the details is not right. Check them and try again.",
+    "errorText.justSent": "This message was just sent to the customer. Check the order before you send it again.",
+    "errorText.noPriceToDiscount": "This order has no price left to discount.",
     "errorText.notFound": "We could not find it. It may have been deleted. Refresh the page.",
     "errorText.timeout": "The answer took too long. Try again in a moment.",
     "errorText.tooLarge": "The file is too big. Pick a smaller one.",

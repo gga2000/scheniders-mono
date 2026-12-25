@@ -44,6 +44,7 @@ import { en as productClipEn } from "@/lib/i18n-product-clip.en";
 import { en as goalsEn } from "@/lib/i18n-goals.en";
 import { en as productToolsEn } from "@/lib/i18n-product-tools.en";
 import { en as stockTabEn } from "@/lib/i18n-stock-tab.en";
+import { en as storeLooksEn } from "@/lib/i18n-store-looks.en";
 import { en as creditEn } from "@/lib/i18n-credit.en";
 import { en as pieceCheckEn } from "@/lib/i18n-piece-check.en";
 import { en as priceListEn } from "@/lib/i18n-price-list.en";
@@ -90,6 +91,7 @@ export const en: Record<string, string> = {
     ...productEditorEn,
     ...productClipEn,
     ...goalsEn,
+    ...storeLooksEn,
     ...productToolsEn,
     ...stockTabEn,
     ...creditEn,
@@ -1293,6 +1295,7 @@ export const en: Record<string, string> = {
     "intake.cockpit.openPage": "Returns page",
     "orders.card.attn.whatsapp_wallet_empty": "WhatsApp balance empty",
     "orders.card.attn.whatsapp_invalid_number": "Invalid number",
+    "orders.card.attn.whatsapp_undeliverable": "Number doesn't get WhatsApp",
     "orders.card.attn.whatsapp_rate_limited": "Send limit hit",
     "orders.card.attn.whatsapp_confirmation_not_queued": "Not sent: it never got in line",
     "orders.card.attn.whatsapp_network_error": "Not sent: connection dropped",
@@ -2276,12 +2279,15 @@ export const en: Record<string, string> = {
     "intake.legend": "Sealed goes back to stock. Opened goes to open box. Damaged is written off. Not returned closes the line. Damaged and not returned flag the customer.",
     "intake.done.sealed": "{name} is back in stock",
     "intake.done.opened_usable": "{name} moved to open box",
+    "intake.done.notCounted": "{name}: recorded as back, but not added to stock",
+    "intake.done.notCountedHint": "The product or size was deleted or is not linked to stock.",
     "intake.done.damaged": "{name} written off, customer flagged",
     "intake.done.missing": "{name} marked not returned, customer flagged",
     "intake.takenIn": "Taken in, last {days} days · {count}",
     "intake.takenIn.all": "Show all ({count})",
     "intake.takenIn.less": "Show less",
     "intake.undo.done": "{name}: undone, waiting again",
+    "intake.undo.checkShelf": "Taken back out of stock. If you counted the shelf after taking it in, check the number.",
     "intake.undo.failed": "Could not undo. Nothing was changed.",
     "intake.error": "Could not record this item. Nothing was changed.",
     "intake.orderMissing": "That order could not be opened. Refresh the page.",
@@ -7889,9 +7895,7 @@ export const en: Record<string, string> = {
     "wizard.intent.heading": "What do you sell?",
     "wizard.intent.subtitle": "We'll recommend a layout. You can change it next.",
     "wizard.template.heading": "Pick a look",
-    "wizard.template.subtitle": "The words, starter categories and filters come from what you sell; this is only how it looks. Everything is editable.",
-    "wizard.template.recommended": "Recommended",
-    "wizard.template.sections": "{count} sections",
+    "wizard.template.subtitle": "Every picture is a whole shop: open it and walk around. The words and categories come from what you sell, and the look can change any time.",
     "wizard.basics.businessName": "Business name",
     "wizard.basics.businessNamePlaceholder": "Your store name",
     "wizard.basics.sells": "What do you sell?",

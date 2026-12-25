@@ -21,6 +21,7 @@ import {
 } from "@scheniders/shared";
 import { STRINGS, t } from "@/lib/editor-i18n";
 import { canonicalConfigJson, changedFields, mergeDraftConfigs, onDraftFieldsSaved, type SavedDraftField } from "@/lib/store-draft";
+import { lookOf } from "@/lib/store-dress";
 import { z } from "zod";
 import { planLockedFeature } from "@/lib/plan-lock";
 import { useUpgradeStore } from "@/store/use-upgrade-store";
@@ -786,7 +787,7 @@ export function useStoreBuilderV2(
             try {
                 window.localStorage.setItem(
                     localBackupKey(tenantId),
-                    JSON.stringify({ saved_at: Date.now(), config: configRef.current, rev: expectedRevRef.current }),
+                    JSON.stringify({ saved_at: Date.now(), config: configRef.current, rev: expectedRevRef.current, sync_rev: syncRevRef.current }),
                 );
             } catch {
                 // Swallow quota / serialization errors.
@@ -820,7 +821,7 @@ export function useStoreBuilderV2(
             try {
                 window.localStorage.setItem(
                     localBackupKey(tenantId),
-                    JSON.stringify({ saved_at: Date.now(), config: configRef.current, rev: expectedRevRef.current }),
+                    JSON.stringify({ saved_at: Date.now(), config: configRef.current, rev: expectedRevRef.current, sync_rev: syncRevRef.current }),
                 );
             } catch {
                 // Swallow quota / serialization errors.
@@ -841,7 +842,7 @@ export function useStoreBuilderV2(
             try {
                 window.localStorage.setItem(
                     localBackupKey(tenantId),
-                    JSON.stringify({ saved_at: Date.now(), config, rev: expectedRevRef.current }),
+                    JSON.stringify({ saved_at: Date.now(), config, rev: expectedRevRef.current, sync_rev: syncRevRef.current }),
                 );
             } catch {
                 // Swallow quota / serialization errors.
@@ -1249,6 +1250,7 @@ export function useStoreBuilderV2(
                 saved_at?: number;
                 config?: StoreConfigV2;
                 rev?: number;
+                sync_rev?: number | null;
             };
             if (!parsed?.config || typeof parsed.saved_at !== "number") return;
             // EC33: the backup is keyed only by tenant, so it can predate a
@@ -1258,6 +1260,13 @@ export function useStoreBuilderV2(
             // deliberately NOT the row's updated_at: unrelated writes to the
             // tenant row move that too and would silently drop unsaved work.
             if (typeof parsed.rev === "number" && parsed.rev < initialRev) {
+                window.localStorage.removeItem(localBackupKey(tenantId));
+                return;
+            }
+            // A look put on the draft since (/store/looks) is no publish, but a
+            // backup in the look it left would take it off again.
+            const draftMoved = (parsed.sync_rev ?? -1) < (initialSyncRev ?? 0);
+            if (draftMoved && lookOf(parsed.config) !== lookOf(initialConfig)) {
                 window.localStorage.removeItem(localBackupKey(tenantId));
                 return;
             }
