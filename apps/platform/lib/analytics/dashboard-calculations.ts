@@ -273,6 +273,18 @@ export function formatChartDayMonth(d: Date, locale: ChartLocale = "en"): string
     });
 }
 
+/** The day's name as it stands over a point: whole in Arabic («الأربعاء»), short in English. */
+export function formatChartDayName(d: Date, locale: ChartLocale = "en"): string {
+    return d.toLocaleDateString(CHART_LOCALE_TAG[locale], {
+        weekday: locale === "ar" ? "long" : "short", timeZone: "Asia/Baghdad",
+    });
+}
+
+/** Day then month in digits, "23/12": short enough for two weeks of points side by side. */
+export function formatChartDate(d: Date): string {
+    return d.toLocaleDateString("en-GB", { day: "numeric", month: "numeric", timeZone: "Asia/Baghdad" });
+}
+
 // =============================================
 // Revenue Trend (7 / 14 / 30 days)
 // =============================================
