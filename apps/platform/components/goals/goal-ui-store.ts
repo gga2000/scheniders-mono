@@ -1,8 +1,8 @@
 "use client";
 
 import { create } from "zustand";
+import { GOAL_ASK_CLOSED_KEY as KEY } from "@/lib/goals/shop-day";
 
-const KEY = "fermiGoalAskClosed";
 
 interface GoalUi {
     dialogOpen: boolean;
