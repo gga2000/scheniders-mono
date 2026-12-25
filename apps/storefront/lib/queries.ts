@@ -605,7 +605,7 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 /** Decode a route param that may still be percent-encoded. A no-op for plain
  *  ASCII (no "%"). try/catch is deliberate — a malformed sequence from a junk
  *  URL falls back to the raw value, which simply won't match (→ 404). */
-function decodeSlugParam(value: string): string {
+export function decodeSlugParam(value: string): string {
   if (!value.includes("%")) return value;
   try {
     return decodeURIComponent(value);
