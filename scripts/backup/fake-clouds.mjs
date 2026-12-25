@@ -2,7 +2,7 @@
 //   node fake-clouds.mjs <port> <store-folder> [<address of a real storage server> <its key>]
 import { createHash } from "node:crypto";
 import { createServer } from "node:http";
-import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 
 const [port, root, realStorage, realKey] = process.argv.slice(2);
@@ -41,6 +41,11 @@ createServer((request, response) => {
     const chunks = [];
     request.on("data", (chunk) => chunks.push(chunk));
     request.on("end", () => {
+        // What the script told the admin app, one line a night.
+        if (path === "/rest/v1/rpc/record_cron_run") {
+            appendFileSync(`${root}-told`, `${JSON.stringify(JSON.parse(Buffer.concat(chunks).toString()))}\n`);
+            return response.writeHead(204).end();
+        }
         const storage = path.match(/^\/storage\/v1\/(.*)$/)?.[1];
         if (storage && realStorage) return void passOn(request, Buffer.concat(chunks), response);
         if (storage === "bucket") return response.end(JSON.stringify(Object.keys(uploads).map((id) => ({ id }))));

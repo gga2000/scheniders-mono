@@ -3,6 +3,7 @@
 // paper and photographed, and one heavy modern face carries the words.
 import { DAFTAR_CARD_CSS } from "./card.styles";
 import { INK, NIGHT, PAPER } from "./tones";
+import { titleSize } from "../shell/title-size";
 
 // The folded strip: every second page is hinged to the one before it, so
 // the fold between two pairs comes toward the reader and the one inside a
@@ -30,9 +31,10 @@ ${LOOSE} .t4n-act{--bk-primary:var(--t4n-gold);top:auto;bottom:1.1rem;inset-inli
 `;
 
 export const DAFTAR_CSS = `${DAFTAR_CARD_CSS}
+[data-store-root]{--t4-face:1}
 .t4n-head{position:relative;z-index:50;background:var(--bk-surface);color:var(--bk-ink)}
 .t4n-bar{position:relative;display:flex;align-items:center;height:4rem;padding-inline:.6rem;padding-top:env(safe-area-inset-top,0px);box-sizing:content-box}
-.t4n-mark{--t4-bar:8.9rem;--t4-face:.92;display:flex;align-items:center;min-height:2.75rem;margin-inline:.5rem auto;font-family:var(--bk-font-display);font-weight:900;font-size:1.5rem;line-height:1.4}
+.t4n-mark{--t4-bar:8.9rem;display:flex;align-items:center;min-height:2.75rem;margin-inline:.5rem auto;font-family:var(--bk-font-display);font-weight:900;font-size:1.5rem;line-height:1.4}
 .t4n-bar:has([href$="/search"]) .t4n-mark{--t4-bar:11.7rem}
 .t4n-mark img{height:2.5rem;width:auto;max-width:9rem;object-fit:contain}
 .t4n-links{display:none}
@@ -51,7 +53,7 @@ export const DAFTAR_CSS = `${DAFTAR_CARD_CSS}
 
 .t4n-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.9rem .8rem;padding-bottom:4rem}
 .t4n-heading{padding:4.5rem 0 1.75rem}
-.t4n-heading :is(h1,h2){font-family:var(--bk-font-display);font-weight:900;font-size:clamp(3.1rem,15.5vw,7rem);line-height:1.2;text-wrap:balance}
+.t4n-heading :is(h1,h2){font-family:var(--bk-font-display);font-weight:900;font-size:${titleSize("clamp(3.1rem,15.5vw,7rem)", "91vw")};line-height:1.2;text-wrap:balance}
 .t4n-heading p{margin-top:.4rem;font-size:1.0625rem;line-height:1.75;max-width:34rem}
 @media (min-width:900px){.t4n-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:3rem 1.5rem;padding-bottom:7rem}.t4n-heading{padding:7rem 0 2.5rem}.t4n-card h3{font-size:1.125rem}.t4n-price{font-size:1.8rem}}
 ${STRIP}

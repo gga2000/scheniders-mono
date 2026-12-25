@@ -187,7 +187,7 @@ export function CustomerBlacklist() {
                         {entries.map((entry) => (
                             <div
                                 key={entry.phone}
-                                className="flex items-center gap-3 px-4 py-3 rounded-xl bg-(--pastel-pink-light) border border-(--card-border) hover:bg-(--pastel-pink) transition-colors group"
+                                className="flex items-center gap-3 px-4 py-3 rounded-xl bg-(--pastel-pink-light) border border-(--card-border) hover:bg-(--pastel-pink) dark:border-rose-400/20 dark:bg-rose-400/10 dark:hover:bg-rose-400/15 transition-colors group"
                             >
                                 <div className="w-8 h-8 rounded-lg bg-(--pastel-pink) dark:bg-(--pastel-pink)/15 flex items-center justify-center shrink-0">
                                     <Phone className="h-3.5 w-3.5 text-rose-700" />
@@ -206,7 +206,7 @@ export function CustomerBlacklist() {
                                     <button
                                         onClick={() => remove.mutate(entry.phone)}
                                         disabled={remove.isPending}
-                                        className="w-7 h-7 rounded-lg flex items-center justify-center text-muted-foreground hover:bg-rose-100 hover:text-rose-600 transition-all opacity-0 group-hover:opacity-100 focus:opacity-100 disabled:opacity-50"
+                                        className="w-7 h-7 rounded-lg flex items-center justify-center text-muted-foreground hover:bg-rose-100 hover:text-rose-600 transition-all opacity-0 group-hover:opacity-100 focus:opacity-100 pointer-coarse:opacity-100 disabled:opacity-50"
                                         aria-label={t("settings.blacklist.remove")}
                                         title={t("settings.blacklist.remove")}
                                     >

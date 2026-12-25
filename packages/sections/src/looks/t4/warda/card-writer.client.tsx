@@ -11,6 +11,7 @@ import { Photo } from "../shell/photo";
 import { Price } from "../shell/price";
 import type { ProductTile } from "../shell/product-tile";
 import { t4String } from "../shell/strings";
+import { Title } from "../shell/title";
 import { CARD_WRITER_CSS } from "./card-writer.styles";
 
 export interface CardLine {
@@ -60,7 +61,7 @@ export function CardWriterClient({
   return (
     <section className={cn("t4cw", readsRtl(locale) && "[direction:rtl]")}>
       <LookStyle id="card-writer" css={CARD_WRITER_CSS} />
-      {heading && <h2 data-i18n-field="heading_i18n">{heading}</h2>}
+      {heading && <Title text={heading} field="heading_i18n" />}
       {occasions.length > 1 && (
         <div className="t4cw-days">
           {occasions.map((id) => (

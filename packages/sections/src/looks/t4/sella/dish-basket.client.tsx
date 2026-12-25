@@ -11,6 +11,7 @@ import { Photo } from "../shell/photo";
 import { Price } from "../shell/price";
 import { t4String } from "../shell/strings";
 import { useAddAll } from "../shell/use-add-all";
+import { Title } from "../shell/title";
 import { DISH_BASKET_CSS } from "./dish-basket.styles";
 import { canAdd, type Ingredient } from "./dishes";
 
@@ -71,7 +72,7 @@ export function DishBasketClient({
         </div>
       )}
       <div className="t4di-in">
-        {heading && <h2 data-i18n-field="heading_i18n">{heading}</h2>}
+        {heading && <Title text={heading} field="heading_i18n" />}
         {dishes.length > 1 && (
           <div className="t4di-tabs">
             {dishes.map((d, i) => (

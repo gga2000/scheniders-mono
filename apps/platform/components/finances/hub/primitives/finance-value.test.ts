@@ -1,20 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { expect, it } from "vitest";
 import { formatFinance } from "./finance-value";
 
-describe("formatFinance abbreviate", () => {
-    it("drops a decimal that is only zero", () => {
-        expect(formatFinance(15_000, { abbreviate: true }).body).toBe("15K");
-        expect(formatFinance(1_500_000, { abbreviate: true }).body).toBe("1.5M");
-        expect(formatFinance(20_000_000, { abbreviate: true }).body).toBe("20M");
-    });
-
-    it("keeps a decimal that says something", () => {
-        expect(formatFinance(15_500, { abbreviate: true }).body).toBe("15.5K");
-        expect(formatFinance(1_250_000, { abbreviate: true }).body).toBe("1.25M");
-        expect(formatFinance(-12_300, { abbreviate: true }).body).toBe("-12.3K");
-    });
-
-    it("writes small amounts in full", () => {
-        expect(formatFinance(9_500, { abbreviate: true }).body).toBe("9,500");
-    });
+it("writes every amount in full, with a plus only when asked", () => {
+    expect(formatFinance(1_500_000)).toEqual({ body: "1,500,000", unit: "IQD" });
+    expect(formatFinance(-12_300).body).toBe("-12,300");
+    expect(formatFinance(9_500, { signed: true }).body).toBe("+9,500");
+    expect(formatFinance(40, { currency: "none" })).toEqual({ body: "40", unit: "" });
 });

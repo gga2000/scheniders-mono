@@ -750,7 +750,7 @@ function ClockChip({ clock, chip }: { clock: NonNullable<Parameters<typeof TillF
                 type="button"
                 disabled={clock.pending}
                 onClick={() => clock.onSet(true)}
-                className="inline-flex h-11 items-center gap-2 whitespace-nowrap rounded-full bg-[#E5243B] px-4 text-sm font-bold text-white disabled:opacity-60"
+                className="inline-flex h-11 items-center gap-2 whitespace-nowrap rounded-full bg-[#E5243B] px-4 text-sm font-bold text-white disabled:opacity-60 dark:bg-primary dark:text-primary-foreground"
             >
                 <Clock3 className="h-4 w-4" aria-hidden="true" />
                 {t("till.clock.in")}

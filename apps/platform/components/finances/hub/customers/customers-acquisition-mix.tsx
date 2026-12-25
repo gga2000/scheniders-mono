@@ -6,9 +6,10 @@ import {
     AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
 } from "recharts";
 import { SectionCard } from "../primitives/section-card";
-import { axisDate } from "../primitives/axis-date";
+import { AXIS_TICK, axisDate } from "../primitives/axis-date";
 import { FinanceTooltip } from "../primitives/finance-tooltip";
 import { FinanceValue } from "../primitives/finance-value";
+import { PROFIT_COLOR } from "@/components/finances/summary/colors";
 import type { AcquisitionMixPoint } from "@/hooks/use-finance-customers";
 import { useLanguage } from "@/hooks/use-language";
 import { formatIqdCompact } from "@scheniders/shared";
@@ -16,6 +17,10 @@ import { formatIqdCompact } from "@scheniders/shared";
 interface Props {
     data: AcquisitionMixPoint[];
 }
+
+/** One colour per group, the same in the key, the chart and its tooltip. */
+const NEW_COLOR = PROFIT_COLOR;
+const RETURNING_COLOR = "#a8a29e";
 
 export function CustomersAcquisitionMix({ data }: Props) {
     const { t, language } = useLanguage();
@@ -41,7 +46,6 @@ export function CustomersAcquisitionMix({ data }: Props) {
                 title={t("finances.cust.mix.title")}
                 subtitle={t("finances.cust.mix.emptySub")}
                 icon={Users2}
-                accent="cyan"
             >
                 <div className="py-10 text-center text-sm text-muted">
                     <bdi>{t("finances.cust.mix.empty")}</bdi>
@@ -55,17 +59,16 @@ export function CustomersAcquisitionMix({ data }: Props) {
             title={t("finances.cust.mix.title")}
             subtitle={t("finances.cust.mix.sub", { pct: totals.share.toFixed(0) })}
             icon={Users2}
-            accent="cyan"
         >
             <div className="flex flex-wrap gap-4 mb-4">
                 <Stat
-                    color="bg-cyan-500"
+                    color={NEW_COLOR}
                     label={t("finances.cust.mix.new")}
                     value={totals.n}
                     share={totals.total > 0 ? (totals.n / totals.total) * 100 : 0}
                 />
                 <Stat
-                    color="bg-violet-500"
+                    color={RETURNING_COLOR}
                     label={t("finances.cust.mix.returning")}
                     value={totals.r}
                     share={totals.total > 0 ? (totals.r / totals.total) * 100 : 0}
@@ -76,23 +79,23 @@ export function CustomersAcquisitionMix({ data }: Props) {
                     <AreaChart data={series} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
                         <defs>
                             <linearGradient id="newGrad" x1="0" y1="0" x2="0" y2="1">
-                                <stop offset="5%" stopColor="#06b6d4" stopOpacity={0.55} />
-                                <stop offset="95%" stopColor="#06b6d4" stopOpacity={0.05} />
+                                <stop offset="5%" stopColor={NEW_COLOR} stopOpacity={0.55} />
+                                <stop offset="95%" stopColor={NEW_COLOR} stopOpacity={0.05} />
                             </linearGradient>
                             <linearGradient id="returningGrad" x1="0" y1="0" x2="0" y2="1">
-                                <stop offset="5%" stopColor="#8b5cf6" stopOpacity={0.55} />
-                                <stop offset="95%" stopColor="#8b5cf6" stopOpacity={0.05} />
+                                <stop offset="5%" stopColor={RETURNING_COLOR} stopOpacity={0.55} />
+                                <stop offset="95%" stopColor={RETURNING_COLOR} stopOpacity={0.05} />
                             </linearGradient>
                         </defs>
                         <CartesianGrid strokeDasharray="3 3" stroke="var(--card-border)" vertical={false} />
                         <XAxis
                             dataKey="label"
-                            tick={{ fontSize: 11, fill: "currentColor", opacity: 0.6 }}
+                            tick={AXIS_TICK}
                             axisLine={false}
                             tickLine={false}
                         />
                         <YAxis
-                            tick={{ fontSize: 11, fill: "currentColor", opacity: 0.6 }}
+                            tick={AXIS_TICK}
                             axisLine={false}
                             tickLine={false}
                             tickFormatter={(v) => formatIqdCompact(v)}
@@ -104,8 +107,8 @@ export function CustomersAcquisitionMix({ data }: Props) {
                                     {...p}
                                     title={String(p.label ?? "")}
                                     rows={[
-                                        { label: t("finances.cust.mix.tipNew"), value: Number(p.payload?.[0]?.payload?.new_revenue ?? 0), color: "#06b6d4" },
-                                        { label: t("finances.cust.mix.tipReturning"), value: Number(p.payload?.[0]?.payload?.returning_revenue ?? 0), color: "#8b5cf6" },
+                                        { label: t("finances.cust.mix.tipNew"), value: Number(p.payload?.[0]?.payload?.new_revenue ?? 0), color: NEW_COLOR },
+                                        { label: t("finances.cust.mix.tipReturning"), value: Number(p.payload?.[0]?.payload?.returning_revenue ?? 0), color: RETURNING_COLOR },
                                     ]}
                                 />
                             )}
@@ -114,7 +117,7 @@ export function CustomersAcquisitionMix({ data }: Props) {
                             type="monotone"
                             dataKey="new_revenue"
                             stackId="1"
-                            stroke="#06b6d4"
+                            stroke={NEW_COLOR}
                             strokeWidth={2}
                             fill="url(#newGrad)"
                         />
@@ -122,7 +125,7 @@ export function CustomersAcquisitionMix({ data }: Props) {
                             type="monotone"
                             dataKey="returning_revenue"
                             stackId="1"
-                            stroke="#8b5cf6"
+                            stroke={RETURNING_COLOR}
                             strokeWidth={2}
                             fill="url(#returningGrad)"
                         />
@@ -136,11 +139,11 @@ export function CustomersAcquisitionMix({ data }: Props) {
 function Stat({ color, label, value, share }: { color: string; label: string; value: number; share: number }) {
     return (
         <div className="flex items-center gap-2">
-            <span className={`w-2 h-2 rounded-full ${color}`} />
+            <span className="w-2 h-2 rounded-full" style={{ background: color }} aria-hidden="true" />
             <div>
                 <div className="text-[10.5px] text-muted">{label}</div>
                 <div className="flex items-baseline gap-1.5">
-                    <FinanceValue value={value} abbreviate className="text-sm font-semibold tabular-nums" />
+                    <FinanceValue value={value} className="text-sm font-semibold tabular-nums" />
                     <span className="text-[10.5px] text-muted tabular-nums">{share.toFixed(0)}%</span>
                 </div>
             </div>

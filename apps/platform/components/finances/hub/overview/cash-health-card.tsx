@@ -24,7 +24,6 @@ export function CashHealthCard({ data }: Props) {
             title={t("finances.overview.cash.title")}
             subtitle={hasRisk ? t("finances.overview.cash.stuck", { count: data.stuckCount }) : t("finances.overview.cash.healthy")}
             icon={Landmark}
-            accent={hasRisk ? "rose" : "emerald"}
             action={
                 <Link
                     href="/finances/advanced?tab=cash"
@@ -76,7 +75,7 @@ export function CashHealthCard({ data }: Props) {
                         {/* The amount opens the sentence; the line as a whole reads from the right. */}
                         <bdi>
                             <bdi className="font-semibold">
-                                <FinanceValue value={data.cashAtRisk} currency="IQD" abbreviate className="text-inherit" />
+                                <FinanceValue value={data.cashAtRisk} currency="IQD" className="text-inherit" />
                             </bdi>{" "}
                             {t("finances.overview.cash.warn")}
                         </bdi>
@@ -94,7 +93,6 @@ function Tile({ label, value, accent, sublabel }: { label: string; value: number
             <FinanceValue
                 value={value}
                 currency="IQD"
-                abbreviate
                 className={cn(
                     "text-lg block text-left mt-0.5",
                     accent === "emerald" ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"

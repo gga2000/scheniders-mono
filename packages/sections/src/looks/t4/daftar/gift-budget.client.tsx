@@ -10,6 +10,7 @@ import { Price } from "../shell/price";
 import type { ProductTile } from "../shell/product-tile";
 import { t4String } from "../shell/strings";
 import { useAddAll } from "../shell/use-add-all";
+import { Title } from "../shell/title";
 import { budgetRange, giftIdeas } from "./gift-ideas";
 
 const STEP = 1000;
@@ -50,7 +51,7 @@ export function GiftBudgetClient({
   return (
     <div className="t4gb-in">
       <div className="t4gb-say">
-        {heading && <h2 data-i18n-field="heading_i18n">{heading}</h2>}
+        {heading && <Title text={heading} field="heading_i18n" />}
         <output className="t4gb-sum" style={{ "--chars": money.amount.length } as CSSProperties}>
           <bdi>
             {money.amount} <small>{money.currency}</small>

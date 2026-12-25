@@ -8,7 +8,7 @@ import { readStoreOverview, storeOverviewKey } from "@/lib/analytics/store-overv
 import { ordersAggregatesKey, ordersAggregatesParams, readOrdersAggregates } from "@/lib/orders/aggregates-read";
 import { financeSummaryKey, readFinanceSummary } from "@/lib/finance/summary-read";
 import { readCashOnTheRoad, type CashOnTheRoad } from "@/lib/finance/cash-on-the-road";
-import { openingSummaryDays, StoredPeriodSchema, type StoredPeriod } from "@/lib/finance/period";
+import { openingSummaryDays, parseStoredPeriod } from "@/lib/finance/period";
 import { readShopDay, shopDayKey } from "@/lib/goals/shop-day";
 import { readProfileRow, readTenantAccess } from "@/lib/session-context";
 import { firstOfPage, type FirstCustomer, type FirstHome } from "@/lib/boot/first-page";
@@ -24,20 +24,6 @@ export interface BootUser {
 
 /** What the server answers: the first load, and the page's top as text for its loading outlines, which the head script alone reads. */
 export type BootAnswer = BootPayload & { first: FirstCustomer[] | FirstHome | [] };
-
-/** The stored Finances choice the head script sent, or null when absent or not one. */
-function storedFinancePeriod(raw: string | undefined): StoredPeriod | null {
-    if (!raw) return null;
-    let value: unknown;
-    try {
-        value = JSON.parse(raw);
-    } catch {
-        // Not JSON: the page itself ignores such a value and opens on its default, so do we.
-        return null;
-    }
-    const parsed = StoredPeriodSchema.safeParse(value);
-    return parsed.success ? parsed.data : null;
-}
 
 /**
  * The reads a page opens with, under the keys its hooks use, for `tenantId`:
@@ -75,7 +61,7 @@ async function readPageQueries(client: SupabaseClient, userId: string, tenantId:
             queryFn: () => readShopDay(client, tenantId),
         }));
     } else if (request.path === "/finances") {
-        const { current, compare } = openingSummaryDays(storedFinancePeriod(request.financePeriod), "last30");
+        const { current, compare } = openingSummaryDays(parseStoredPeriod(request.financePeriod), "last30");
         // The road is "now", the same for both periods: read it once for the two.
         let road: Promise<CashOnTheRoad> | null = null;
         const roadNow = () => (road ??= readCashOnTheRoad(client, tenantId));

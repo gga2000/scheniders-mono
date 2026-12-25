@@ -1,11 +1,11 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import type { WalletTransaction } from "@/hooks/use-billing";
 import { SHOP_IDENTITY_COLUMNS, shopIdentityFromRow, type ShopIdentityRow } from "@scheniders/shared";
-import { buildMonthlyInvoice, monthRange, openingBalanceFrom, type BalanceRow, type InvoiceTransaction, type MonthlyInvoice } from "./monthly-invoice";
+import { buildMonthlyInvoice, monthRange, openingBalanceFrom, type BalanceRow, type MonthlyInvoice } from "./monthly-invoice";
 
 const PAGE = 1000;
 /** Rows read back from the month's start for its opening balance; one page is enough unless a bulk delivery shares one time. */
 const OPENING_PAGE = 200;
-const COLUMNS = "type, amount_iqd, balance_after_iqd, description, reference_id, payment_method, created_at";
 
 /** The shop's balance when the month began. */
 async function fetchOpeningBalance(client: SupabaseClient, tenantId: string, start: string): Promise<number> {
@@ -30,47 +30,60 @@ async function fetchOpeningBalance(client: SupabaseClient, tenantId: string, sta
     }
 }
 
+/** One Baghdad month of a wallet: every movement, oldest first, and the balance it began with. */
+export interface WalletMonth {
+    transactions: WalletTransaction[];
+    openingBalance: number;
+}
+
 /**
  * Reads one Baghdad month of the tenant's wallet rows (RLS limits them to the
- * caller's own store) and sums them into an invoice. A busy month has more
- * rows than one PostgREST page, so it reads page by page.
+ * caller's own store). A busy month has more rows than one PostgREST page, so
+ * it reads page by page.
  */
+export async function fetchWalletMonth(client: SupabaseClient, tenantId: string, month: string): Promise<WalletMonth> {
+    const { start, end } = monthRange(month);
+    const openingBalance = fetchOpeningBalance(client, tenantId, start);
+
+    const transactions: WalletTransaction[] = [];
+    const readRows = async () => {
+        for (let from = 0; ; from += PAGE) {
+            const { data, error } = await client
+                .from("wallet_transactions")
+                .select("*")
+                .eq("tenant_id", tenantId)
+                .gte("created_at", start)
+                .lt("created_at", end)
+                .order("created_at", { ascending: true })
+                .order("id", { ascending: true })
+                .range(from, from + PAGE - 1);
+            if (error) throw error;
+            const rows = (data ?? []) as WalletTransaction[];
+            transactions.push(...rows);
+            if (rows.length < PAGE) return;
+        }
+    };
+    const [opening] = await Promise.all([openingBalance, readRows()]);
+    return { transactions, openingBalance: opening };
+}
+
+/** One month of the wallet summed into an invoice, under the shop's name. */
 export async function fetchMonthlyInvoice(
     client: SupabaseClient,
     tenant: { id: string; displayId: number | null },
     month: string,
 ): Promise<MonthlyInvoice> {
-    const { start, end } = monthRange(month);
-
-    const [{ data: store, error: storeError }, openingBalance] = await Promise.all([
+    const [{ data: store, error: storeError }, wallet] = await Promise.all([
         client.from("tenants").select(SHOP_IDENTITY_COLUMNS).eq("id", tenant.id).single(),
-        fetchOpeningBalance(client, tenant.id, start),
+        fetchWalletMonth(client, tenant.id, month),
     ]);
     if (storeError) throw storeError;
-
-    const transactions: InvoiceTransaction[] = [];
-    for (let from = 0; ; from += PAGE) {
-        const { data, error } = await client
-            .from("wallet_transactions")
-            .select(COLUMNS)
-            .eq("tenant_id", tenant.id)
-            .gte("created_at", start)
-            .lt("created_at", end)
-            .order("created_at", { ascending: true })
-            .order("id", { ascending: true })
-            .range(from, from + PAGE - 1);
-        if (error) throw error;
-        const rows = (data ?? []) as InvoiceTransaction[];
-        transactions.push(...rows);
-        if (rows.length < PAGE) break;
-    }
 
     return buildMonthlyInvoice({
         month,
         // The name the live store shows, else the sign-up one (packages/shared shop-identity).
         storeName: shopIdentityFromRow(store as ShopIdentityRow).name,
         displayId: tenant.displayId,
-        transactions,
-        openingBalance,
+        ...wallet,
     });
 }
