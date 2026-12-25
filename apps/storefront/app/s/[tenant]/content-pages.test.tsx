@@ -6,7 +6,7 @@
 // own questions and WhatsApp instead, and an about page, which only the
 // shop can write, is not there at all.
 
-import { describe, expect, it, vi } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { emptyStoreConfigV2, type StoreConfigV2 } from "@scheniders/shared";
@@ -60,6 +60,14 @@ function tenantWith(configure: (v2: StoreConfigV2) => void): Tenant {
 }
 
 const params = Promise.resolve({ tenant: "shop" });
+
+// The first load of a page compiles its whole import graph: every store
+// section and look, most of vitest's 5 s per-test limit on a CI runner. Load
+// the three once here, under the hook's own limit, so the first test does not
+// carry that cost.
+beforeAll(async () => {
+  await Promise.all([import("./contact/page"), import("./faq/page"), import("./about/page")]);
+}, 60_000);
 
 async function markup(pageId: "contact" | "faq" | "about"): Promise<string> {
   if (pageId === "contact") {

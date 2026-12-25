@@ -28,10 +28,34 @@ Never run `supabase db push`: about 280 files here were applied live under anoth
 | What | Where | Kept | How to use |
 |---|---|---|---|
 | Whole database | Supabase, Database, Backups | daily, 7 days | Restore puts the whole database back and takes the app down while it runs. Every order since the backup is lost, so it is the last resort |
-| Each shop's orders, customers, products, categories, expenses | `vault_backups` storage bucket, nightly at 00:00 UTC | newest 14 per shop | The merchant app, Data Vault page |
-| Uploaded photos and files | not backed up | - | - |
+| Each shop's orders, customers, products, categories, expenses | `vault_backups` storage bucket, nightly at 00:00 UTC | newest 14 per shop | Download the files from the bucket. The Data Vault page lists only the copies a merchant makes by hand, and cannot load these |
+| Everything: whole database, logins, uploaded photos and files | Cloudflare R2, outside Supabase, nightly at 00:37 UTC, encrypted | 30 nights, one a month for a year; photos stay | "Bring back the outside copy" below |
 
-Both backups are inside the same Supabase project. There is no copy anywhere else.
+The first two are inside the Supabase project: deleting the project deletes them too.
+
+The outside copy is `.github/workflows/nightly-copy.yml`. Each night it brings the database copy back on a throwaway machine and compares every table before sending it. GitHub emails when a night fails, and the run's log says what stopped it, by name when a key is wrong. It needs a `backup` environment in the GitHub repo settings, limited to `main`, with four secrets: `BACKUP_DATABASE_URL` (Supabase, Connect, Session pooler), `BACKUP_SUPABASE_KEY` (its own secret key), `BACKUP_R2_ACCESS_KEY_ID` and `BACKUP_R2_SECRET_ACCESS_KEY` (Cloudflare, read and write on the `fermi-backup` bucket only).
+
+The bucket blocks deleting or replacing any copy for 30 days, removes nightly copies after 31 days and monthly ones after a year.
+
+The key that opens the copies is not in GitHub or Cloudflare. Ali holds it. Without it no copy can be opened.
+
+### Bring back the outside copy
+
+Always into a new, empty Supabase project, never over the live one: the script refuses the live project and any project that holds data. `scripts/backup/test-bring-back.sh` does the whole round on Supabase's own servers in Docker, also on every PR that touches it.
+
+1. Download `db/daily/<night>.tar.age` and the whole `files/` folder from R2, on a private computer. Open the first: `age -d -i key.txt <night>.tar.age | tar -xf -`. That gives a `db` folder.
+2. Set `TARGET_DB_URL` (new project, Connect, Session pooler, signs in the password written as codes), `TARGET_SUPABASE_URL` and `TARGET_KEY` (a secret key of the new project). Then, with the Postgres 17 tools:
+
+   ```
+   scripts/backup/bring-back.sh db files key.txt
+   ```
+
+   It puts back the database, logins, access rights, Vault secrets, live-update rules, photos and files, and checks each against the copy. It ends with an error and a list if anything is missing.
+
+   To practise on your own machine instead: `GOTRUE_VERSION=<newest> STORAGE_VERSION=<newest> packages/e2e/stack/up.sh empty` gives an empty Supabase in Docker. The versions the tests use are older than live and miss some of its tables. Last done with a real copy on 25 December 2026: all 388 tables came back.
+3. By hand: sign-in settings, edge functions with their secrets, and the new project's address and keys in Vercel. Everyone signs in again with their old password. Shop copies in `vault_backups` are not in the outside copy.
+4. Check the addresses the database itself calls (`chat_push_config`): they still point at the old project.
+5. Last, start the timed jobs: `psql "$TARGET_DB_URL" -f db/timed-jobs.sql`. They message customers, so never on a practice project.
 
 ## Edge functions
 

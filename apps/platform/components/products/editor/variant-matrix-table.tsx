@@ -18,7 +18,7 @@ import {
     Search,
 } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
-import { cn, formatIQD, formatCount } from "@/lib/utils";
+import { cn, formatIQD, formatCount, typedWhole } from "@/lib/utils";
 import { useLanguage } from "@/hooks/use-language";
 import { toast } from "@/hooks/use-toast";
 import { reportError } from "@/lib/report-error";
@@ -1155,14 +1155,13 @@ export function VariantMatrixTable({
                                                         ref={(el) => {
                                                             cellRefs.current[`${index}-price`] = el;
                                                         }}
-                                                        type="number"
+                                                        type="text"
+                                                        inputMode="numeric"
                                                         value={variant.price || ""}
-                                                        onChange={(e) =>
-                                                            onUpdateVariant(index, {
-                                                                price:
-                                                                    Math.round(parseFloat(e.target.value)) || 0,
-                                                            })
-                                                        }
+                                                        onChange={(e) => {
+                                                            const price = typedWhole(e.target.value);
+                                                            if (price !== null) onUpdateVariant(index, { price });
+                                                        }}
                                                         onFocus={() =>
                                                             setEditingCell({
                                                                 row: index,
@@ -1247,15 +1246,13 @@ export function VariantMatrixTable({
                                                                     `${index}-stock_quantity`
                                                                 ] = el;
                                                             }}
-                                                            type="number"
+                                                            type="text"
+                                                            inputMode="numeric"
                                                             value={variant.stock_quantity || ""}
-                                                            onChange={(e) =>
-                                                                onUpdateVariant(index, {
-                                                                    stock_quantity:
-                                                                        parseInt(e.target.value) ||
-                                                                        0,
-                                                                })
-                                                            }
+                                                            onChange={(e) => {
+                                                                const stock_quantity = typedWhole(e.target.value);
+                                                                if (stock_quantity !== null) onUpdateVariant(index, { stock_quantity });
+                                                            }}
                                                             onFocus={() =>
                                                                 setEditingCell({
                                                                     row: index,

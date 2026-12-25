@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
 
+import { existsSync, readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MotionGlobalConfig } from "framer-motion";
@@ -7,6 +9,7 @@ import { LanguageProvider, loadEnglish } from "@/components/providers/language-p
 import { ar } from "@/lib/i18n-guide";
 import { en } from "@/lib/i18n-guide.en";
 import type { OrderCardProps } from "@/components/orders/card/use-order-card-model";
+import { DEFAULT_SHOP_FILM, shopFilmFor } from "@/lib/merchant-guide/intro-films";
 import { GuideIntro, INTRO_CHAPTERS } from "./guide-intro";
 
 // The real order card reads the signed-in shop; here it only says which order it holds.
@@ -53,6 +56,16 @@ function renderIntro() {
     return { onContinue };
 }
 
+/** A clip's length in ms, from its mp4 movie header (mvhd: version, flags, then times, timescale and duration). */
+function clipMs(name: string): number {
+    const file = readFileSync(resolve(__dirname, "../../public/onboarding", `${name}.mp4`));
+    const at = file.indexOf("mvhd");
+    const wide = file[at + 4] === 1;
+    const timescale = file.readUInt32BE(at + (wide ? 24 : 16));
+    const duration = wide ? Number(file.readBigUInt64BE(at + 28)) : file.readUInt32BE(at + 20);
+    return (duration / timescale) * 1000;
+}
+
 /** A title's words, as read: they are joined by no-break spaces so each word can move on its own. */
 const read = (el: HTMLElement): string => (el.textContent ?? "").replace(/\u00a0/g, " ");
 
@@ -68,7 +81,7 @@ describe("GuideIntro: Fermi's own film before the app (Ali, 16 Dec: show, not te
         expect(read(screen.getByRole("heading"))).toBe("This is your day today");
     });
 
-    it("walks the five chapters in order, and back", async () => {
+    it("walks the six chapters in order, and back", async () => {
         renderIntro();
         for (const chapter of INTRO_CHAPTERS.slice(1)) {
             next();
@@ -87,8 +100,45 @@ describe("GuideIntro: Fermi's own film before the app (Ali, 16 Dec: show, not te
         expect(screen.getAllByTestId("order-card").map((c) => c.dataset.id)).toEqual(["1045", "1044", "1043"]);
         next();
         next();
+        next();
         expect(await screen.findByTestId("intro-road-tracker")).toBeTruthy();
         expect(screen.getByText("Delivered")).toBeTruthy();
+    });
+
+    it("orders in the night at the minute the morning's first notice shows", async () => {
+        renderIntro();
+        next();
+        next();
+        await screen.findByTestId("merchant-guide-intro-night");
+        expect(read(screen.getByRole("heading"))).toBe("While you sleep, your shop sells");
+        expect(screen.getByTestId("intro-night-clock").textContent).toBe("2:14 am");
+        next();
+        await screen.findByTestId("merchant-guide-intro-shop");
+        expect(screen.getAllByText("2:14 am")).toHaveLength(1);
+    });
+
+    it("has every chapter's film on disk: the clip, its first frame and its last", () => {
+        for (const chapter of INTRO_CHAPTERS) {
+            const name = chapter.id === "shop" ? DEFAULT_SHOP_FILM : chapter.id;
+            for (const file of [`${name}.mp4`, `${name}.jpg`, `${name}-end.jpg`]) {
+                expect(existsSync(resolve(__dirname, "../../public/onboarding", file)), file).toBe(true);
+            }
+        }
+    });
+
+    it("lets each clip play to its end at its own speed before the next chapter begins", () => {
+        const films: Record<string, string[]> = {
+            old: ["old"],
+            night: ["night"],
+            shop: ["perfume", "clothing", "beauty", "electronics"].map((kind) => shopFilmFor([kind])),
+            road: ["road"],
+        };
+        for (const [id, names] of Object.entries(films)) {
+            const chapter = INTRO_CHAPTERS.find((c) => c.id === id);
+            for (const name of names) {
+                expect(chapter?.ms ?? 0, name).toBeGreaterThanOrEqual(clipMs(name));
+            }
+        }
     });
 
     it("says one line a chapter: one heading and no paragraph", async () => {

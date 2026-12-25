@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import { diag } from "@/lib/diag";
+import { SIDEBAR_STORAGE_KEY as STORAGE_KEY } from "@/lib/sidebar-state";
 
 // The desktop sidebar's collapsed preference, kept in localStorage.
 //
@@ -14,7 +15,6 @@ import { diag } from "@/lib/diag";
 // useSyncExternalStore renders the server value during hydration and the saved
 // value right after, and keeps tabs in sync through the storage event.
 
-const STORAGE_KEY = "sidebarCollapsed";
 /** What the server renders, and what a device with no saved preference gets. */
 const DEFAULT_COLLAPSED = true;
 

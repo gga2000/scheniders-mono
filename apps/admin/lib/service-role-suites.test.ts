@@ -33,12 +33,14 @@ const MERCHANT_APP = new Set([
   // The shop's own renewal switch, tried as a signed-in member in shop-renewal.test.sql.
   "set_shop_renewal",
   // Called by a signed-in member, as the authenticated role in win-back-desk.test.sql.
-  "win_back_today", "win_back_mark", "win_back_undo", "win_back_save_message",
+  "win_back_today", "win_back_mark", "win_back_undo", "win_back_save_message", "win_back_contacts", "win_back_allow_again", "win_back_stopped",
   // Called by a signed-in member; tried in product-tools, store-publish and store-sync-rev.test.sql.
   "cost_rises", "keep_prices_after_cost_rise", "product_report", "save_product_sheet", "set_product_prices", "swap_product_main_photo", "publish_store_config_v2",
-  // No app role may call these: another function or pg_cron does (cash-on-the-road, payroll, public-stats and win-back-desk.test.sql;
-  // admin-daily-work and shop-window.test.sql for the last two).
-  "cash_on_the_road_core", "payroll_settled_orders", "refresh_tenant_public_stats", "win_back_allowed", "staff_task_ring", "support_call_answer",
+  // Called by a signed-in member; tried in stock-tab and purchase-order-draft.test.sql.
+  "stock_pulse", "stock_exit_months", "stock_exit_lines", "create_purchase_order",
+  // No app role may call these: another function or pg_cron does (cash-on-the-road, payroll, public-stats, win-back-desk and
+  // stock-tab.test.sql; admin-daily-work and shop-window.test.sql for the last two).
+  "cash_on_the_road_core", "payroll_settled_orders", "refresh_tenant_public_stats", "win_back_allowed", "stock_pulse_rows", "stock_exit_rows", "staff_task_ring", "support_call_answer",
 ]);
 
 const SET_ROLE = /set\s+local\s+role\s+service_role/i;

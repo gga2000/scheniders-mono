@@ -17,6 +17,8 @@ export interface LookExample extends Omit<ExampleProduct, "features" | "gallery_
   sizes?: string[];
   /** The ages it suits, whole years. */
   ages?: [min: number, max: number];
+  /** A perfume's notes in the order they come out: first, heart, base. */
+  notes?: I18nString[][];
   /** Outer size, for looks that draw products to scale. */
   size_cm?: PieceSize;
 }

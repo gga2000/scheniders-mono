@@ -200,7 +200,7 @@ export function RoutineBundle({
               <p
                 data-routine-saving
                 className="mt-1 inline-block rounded-full px-2.5 py-0.5 font-bk-body text-xs font-bold"
-                style={{ backgroundColor: "color-mix(in srgb, var(--bk-success, #2f6b4f) 14%, transparent)", color: "var(--bk-success, #2f6b4f)" }}
+                style={{ backgroundColor: "color-mix(in srgb, var(--bk-success, #2f6b4f) 14%, transparent)", color: "var(--bk-success-text, #2f6b4f)" }}
               >
                 {beautyString("save", locale, { amount: formatPrice(saving, locale) })}
               </p>

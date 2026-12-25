@@ -185,12 +185,15 @@ export function useDeleteProductImageMutation() {
             // The same file can still be in use: the product's main photo, another photo row, or a
             // size's photo. Then only the row goes. A check that fails also keeps the file: one left
             // behind costs storage, one deleted breaks the store.
-            const [mainUse, rowUse, sizeUse] = await Promise.all([
+            const [mainUse, rowUse, sizeUse, originalUse, aiUse] = await Promise.all([
                 supabase.from("products").select("id", { count: "exact", head: true }).eq("image_url", imageUrl),
                 supabase.from("product_images").select("id", { count: "exact", head: true }).eq("image_url", imageUrl),
                 supabase.from("product_variants").select("id", { count: "exact", head: true }).eq("image_url", imageUrl),
+                // The merchant can bring back the photo an AI photo was made from, and the AI photo itself.
+                supabase.from("product_photo_edits").select("id", { count: "exact", head: true }).eq("source_url", imageUrl),
+                supabase.from("product_photo_edits").select("id", { count: "exact", head: true }).eq("result_url", imageUrl),
             ]);
-            const inUse = [mainUse, rowUse, sizeUse].some((r) => r.error || (r.count ?? 0) > 0);
+            const inUse = [mainUse, rowUse, sizeUse, originalUse, aiUse].some((r) => r.error || (r.count ?? 0) > 0);
 
             // A file left behind costs storage, not a broken page: log it.
             const filePath = new URL(imageUrl).pathname.split("/product-images/")[1];

@@ -22,6 +22,7 @@ afterEach(() => {
     resetRecording();
     vi.unstubAllGlobals();
     vi.mocked(toast.success).mockClear();
+    vi.mocked(toast.error).mockClear();
 });
 
 /** Shop #100167 as it is live: the sign-up name and no logo on the tenant row, the guide's name and logo on the store. */
@@ -34,8 +35,16 @@ const DRIFTED = {
     store_config_v2_draft: { brand_kit: { identity: { name: "بيت الحقائب الجديد", logo_url: "https://cdn.example/bags.png" } } },
 };
 
-function renderSettings(): void {
-    respond((q) => (q.target === "tenants" ? { data: DRIFTED, error: null } : { data: null, error: null }));
+/** What the save reads of the two configs: their version, and the part the number lives in. */
+interface ConfigParts { live_version: string | null; live_commerce: string | null; draft_version: string | null; draft_commerce: string | null }
+const BOTH_CONFIGS: ConfigParts = { live_version: "2", live_commerce: "{}", draft_version: "2", draft_commerce: "{}" };
+
+function renderSettings(tenant: object = DRIFTED, parts: ConfigParts = BOTH_CONFIGS): void {
+    respond((q) => {
+        if (q.target !== "tenants") return { data: null, error: null };
+        const readsParts = q.ops.some((o) => o.op === "select" && String(o.args[0]).includes("live_version"));
+        return { data: readsParts ? parts : tenant, error: null };
+    });
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     render(
         <QueryClientProvider client={client}>
@@ -44,6 +53,21 @@ function renderSettings(): void {
             </LanguageProvider>
         </QueryClientProvider>,
     );
+}
+
+/** Shop #100167 with a WhatsApp number of its own in the live store and in the editor's draft, as sign-up writes it. */
+const WITH_NUMBER = {
+    ...DRIFTED,
+    store_config: { contact: { whatsapp_number: "07801111222", instagram: "@bags" } },
+    store_config_v2: { ...DRIFTED.store_config_v2, commerce: { whatsapp_number: "07701234567" } },
+    store_config_v2_draft: { ...DRIFTED.store_config_v2_draft, commerce: { whatsapp_number: "07701234567" } },
+};
+
+/** The number each config patch wrote, live or draft, with the path it wrote it at. */
+function numberPatches(): unknown[] {
+    return recorded
+        .filter((q) => q.target === "apply_store_config_v2_patch")
+        .map((q) => [q.rpcArgs?.p_is_draft ? "draft" : "live", q.rpcArgs?.p_path, q.rpcArgs?.p_value]);
 }
 
 /** The identity saves the screen sent: the body of each PATCH /api/tenant/identity. */
@@ -140,6 +164,92 @@ describe("BusinessSettings", () => {
         fireEvent.click(save);
         await waitFor(() => expect(toast.success).toHaveBeenCalledTimes(2));
         expect(identitySaves(fetchMock)).toEqual([{ name: "بيت الحقائب ل.م" }]);
+    });
+});
+
+describe("the shop's WhatsApp number", () => {
+    const save = () => fireEvent.click(screen.getByRole("button", { name: /احفظ التغييرات/ }));
+    const type = async (was: string, value: string) => fireEvent.change(await screen.findByDisplayValue(was), { target: { value } });
+
+    it("shows the number the store's buttons open, not the account's older one", async () => {
+        renderSettings(WITH_NUMBER);
+        expect(await screen.findByDisplayValue("07701234567")).toBeTruthy();
+        expect(screen.queryByDisplayValue("07801111222")).toBeNull();
+    });
+
+    it("a new number reaches the live store and the editor's draft, not the account only", async () => {
+        renderSettings(WITH_NUMBER);
+        await type("07701234567", "07812223344");
+        save();
+        await waitFor(() => expect(toast.success).toHaveBeenCalledTimes(1));
+        expect(numberPatches()).toEqual([
+            ["live", ["commerce", "whatsapp_number"], "07812223344"],
+            ["draft", ["commerce", "whatsapp_number"], "07812223344"],
+        ]);
+        const update = recorded.find((q) => q.target === "tenants" && q.ops.some((o) => o.op === "update"));
+        expect(update?.ops.find((o) => o.op === "update")?.args[0]).toMatchObject({
+            store_config: { contact: { whatsapp_number: "07812223344", instagram: "@bags" } },
+        });
+        // Saved: the next save does not write the store again.
+        save();
+        await waitFor(() => expect(toast.success).toHaveBeenCalledTimes(2));
+        expect(numberPatches()).toHaveLength(2);
+    });
+
+    it("saving another detail leaves the store alone", async () => {
+        renderSettings(WITH_NUMBER);
+        await screen.findByDisplayValue("07701234567");
+        fireEvent.change(document.getElementById("biz-address") as HTMLInputElement, { target: { value: "الكرادة" } });
+        save();
+        await waitFor(() => expect(toast.success).toHaveBeenCalled());
+        expect(numberPatches()).toEqual([]);
+    });
+
+    it("makes no draft for a shop without one, and gives a config without the part its first number", async () => {
+        renderSettings(WITH_NUMBER, { live_version: "2", live_commerce: null, draft_version: null, draft_commerce: null });
+        await type("07701234567", "07812223344");
+        save();
+        await waitFor(() => expect(toast.success).toHaveBeenCalled());
+        expect(numberPatches()).toEqual([["live", ["commerce"], { whatsapp_number: "07812223344" }]]);
+    });
+
+    it("a removed number is removed from the store too", async () => {
+        renderSettings(WITH_NUMBER);
+        await type("07701234567", "");
+        save();
+        await waitFor(() => expect(toast.success).toHaveBeenCalled());
+        expect(numberPatches()).toEqual([
+            ["live", ["commerce", "whatsapp_number"], ""],
+            ["draft", ["commerce", "whatsapp_number"], ""],
+        ]);
+    });
+
+    it("says it was not saved when the store refused it, and tries the store again on the next save", async () => {
+        let refuse = true;
+        respond((q) => {
+            if (q.target === "apply_store_config_v2_patch") return { data: null, error: refuse ? new Error("no answer") : null };
+            const readsParts = q.ops.some((o) => o.op === "select" && String(o.args[0]).includes("live_version"));
+            return { data: readsParts ? BOTH_CONFIGS : WITH_NUMBER, error: null };
+        });
+        const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+        render(
+            <QueryClientProvider client={client}>
+                <LanguageProvider>
+                    <BusinessSettings />
+                </LanguageProvider>
+            </QueryClientProvider>,
+        );
+        await type("07701234567", "07812223344");
+        save();
+        await waitFor(() => expect(toast.error).toHaveBeenCalled());
+        expect(toast.success).not.toHaveBeenCalled();
+        refuse = false;
+        save();
+        await waitFor(() => expect(toast.success).toHaveBeenCalled());
+        expect(numberPatches().slice(-2)).toEqual([
+            ["live", ["commerce", "whatsapp_number"], "07812223344"],
+            ["draft", ["commerce", "whatsapp_number"], "07812223344"],
+        ]);
     });
 });
 

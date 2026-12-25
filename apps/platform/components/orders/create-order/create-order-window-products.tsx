@@ -4,7 +4,8 @@ import { ThumbImg } from "@scheniders/ui/thumb-img";
 import { useLineAmount } from "@/hooks/use-line-amount";
 import { useState } from "react";
 import { Minus, Mic, Package, Plus, Trash2, Truck } from "lucide-react";
-import { useTextDir } from "@/hooks/use-language";
+import { governorateLabel } from "@scheniders/shared";
+import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { toWholeIqd } from "@/lib/order-money";
 import { orderItemLabel } from "@/lib/orders/item-label";
 import { discountForRule, inferDiscountRule, NO_DISCOUNT, type DiscountRule } from "@/lib/orders/discount-rule";
@@ -36,10 +37,11 @@ const PHOTO_DENSE = "h-10 w-10 shrink-0 rounded-[10px]";
  */
 export function CreateOrderWindowProducts({ m }: { m: CreateOrderModel }) {
     const dir = useTextDir();
+    const { language } = useLanguage();
     const amount = useLineAmount();
     const {
         t, orderType, formData, errors, updateField, setShowProductPicker, handleProductSelect, updateItem, removeItem,
-        editingPriceIndex, setEditingPriceIndex, discount, setDiscount, deliveryFee, setDeliveryFee,
+        editingPriceIndex, setEditingPriceIndex, discount, setDiscount, shopFee, deliveryFee, setDeliveryFee,
         includeDeliveryFee, setIncludeDeliveryFee, subtotal, actualDeliveryFee, total, prepaidHeard, confirmPrepaidHeard, setFormData, joinedAt, setItemNote,
     } = m;
     const items = formData.items;
@@ -281,7 +283,7 @@ export function CreateOrderWindowProducts({ m }: { m: CreateOrderModel }) {
                                         <Truck className="h-3 w-3" />
                                         {t("orderDetail.deliveryFee")}
                                     </button>
-                                    {includeDeliveryFee && (
+                                    {includeDeliveryFee ? (
                                         <input
                                             type="number"
                                             min={0}
@@ -290,7 +292,11 @@ export function CreateOrderWindowProducts({ m }: { m: CreateOrderModel }) {
                                             aria-label={t("orderDetail.deliveryFee")}
                                             className={cn(OW_FIELD, "h-6 w-20 rounded-[7px] px-2 text-right text-[11.5px] tabular-nums")}
                                         />
-                                    )}
+                                    ) : formData.city && shopFee > 0 ? (
+                                        <bdi dir={dir} data-delivery-not-added="">
+                                            {t("orders.create.deliveryNotAdded", { place: governorateLabel(formData.city, language), fee: formatIQD(shopFee) })}
+                                        </bdi>
+                                    ) : null}
                                 </span>
                             )}
                         </div>

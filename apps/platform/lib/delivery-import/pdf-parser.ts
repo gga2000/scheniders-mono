@@ -4,7 +4,7 @@ import type {
     ParsedPDFFinancials,
     ParsedPDFRow,
 } from "@/types/delivery-import";
-import { PDFParse } from "pdf-parse";
+import { openPdf } from "./open-pdf";
 import { toLatinDigits } from "@scheniders/shared";
 
 /**
@@ -242,7 +242,7 @@ function footerAmount(cell: string, unreadable: string[]): number {
  * Uses pdf-parse's PDFParse class with getText() and getTable() methods.
  */
 export async function parsePrimeDeliveryPDF(buffer: Buffer): Promise<ParsedDeliveryPDF> {
-    const parser = new PDFParse({ data: new Uint8Array(buffer), verbosity: 0 });
+    const parser = await openPdf({ data: new Uint8Array(buffer), verbosity: 0 });
 
     // Extract text for header metadata
     const textResult = await parser.getText();

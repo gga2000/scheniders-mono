@@ -140,8 +140,9 @@ function mix(a: Rgb, b: Rgb, t: number): Rgb {
 /** Secondary text must clear WCAG AA (4.5:1); a hair over so rounding in
  *  the browser's compositing never lands it at 4.49. */
 const SOFT_INK_MIN_CONTRAST = 4.6;
-/** De-emphasised marks (placeholders, decorative counts): WCAG 1.4.11's 3:1. */
-const FAINT_INK_MIN_CONTRAST = 3;
+/** Faint ink also carries real words (a piece count, "optional", an old price),
+ *  so it clears WCAG AA too; soft ink stays the darker of the two. */
+const FAINT_INK_MIN_CONTRAST = 4.5;
 /** The edge of a form field against its ground: WCAG 1.4.11's 3:1. */
 const FIELD_EDGE_MIN_CONTRAST = 3;
 /** Text in a brand hue, or on a brand-coloured block: WCAG AA. */
@@ -170,6 +171,21 @@ function readableInkAlpha(
     }
   }
   return 1;
+}
+
+/**
+ * A status colour as words («توصيل مجاني», an error line): the kit's own hue
+ * while it reads, else that hue pulled toward the ink just far enough. Green
+ * stays green and red stays red, which falling back to ink would lose. Each
+ * ground is also tried with a light tint of the hue, the badge behind it.
+ */
+function readableHue(hue: Rgb, ink: Rgb, surfaces: readonly Rgb[]): string {
+  const grounds = surfaces.flatMap((g) => [g, mix(g, hue, 0.1)]);
+  for (let step = 0; step < 100; step += 1) {
+    const words = mix(hue, ink, step / 100);
+    if (grounds.every((g) => contrastRatio(words, g) >= BRAND_TEXT_MIN_CONTRAST)) return toHex(words);
+  }
+  return toHex(ink);
 }
 
 /** `rgb(r g b / a)` string with `a` clamped to [0, 1]. */
@@ -463,8 +479,10 @@ export const BK_VAR_NAMES = [
   "--bk-ink-soft",
   "--bk-ink-faint",
   "--bk-divider",
-  // Colors — a brand hue used AS TEXT, only where it reads (2)
+  // Colors — a brand hue used AS TEXT, only where it reads (4)
   "--bk-primary-text",
+  "--bk-success-text",
+  "--bk-danger-text",
   "--bk-accent-on-ink",
   // Typography (6)
   "--bk-font-display",
@@ -682,6 +700,8 @@ export function buildBrandKitVars(
     "--bk-ink-faint": inkFaint,
     "--bk-divider": divider,
     "--bk-primary-text": primaryText,
+    "--bk-success-text": readableHue(successC.rgb, ink, textGrounds),
+    "--bk-danger-text": readableHue(dangerC.rgb, ink, textGrounds),
     "--bk-accent-on-ink": accentOnInk,
     // Typography
     "--bk-font-display": fontDisplay,

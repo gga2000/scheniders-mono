@@ -1,35 +1,48 @@
 "use client";
 
-import { ArrowLeft, ArrowRight, ImagePlus, Loader2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, ImagePlus, Loader2, WandSparkles } from "lucide-react";
 import { useRef, useState } from "react";
+import { Switch } from "@scheniders/ui/switch";
+import { usePhotoBackground } from "@/hooks/use-photo-background";
+import type { PhotoEdits } from "@/hooks/use-photo-edits";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
+import type { PhotoBackground } from "@/lib/product-photos/edits";
 import type { ShelfProduct } from "@/lib/product-photos/shelf";
+import { BackgroundPicker } from "./background-picker";
 import { PhotoPreviews, type PreviewPhoto } from "./photo-previews";
+import { ProCost } from "./pro-cost";
 import { ShelfList } from "./shelf-list";
 
 interface GalleryPhotosProps {
     photos: readonly PreviewPhoto[];
     preparing: boolean;
     products: readonly ShelfProduct[];
+    /** Null where professional photos are not offered. */
+    edits: PhotoEdits | null;
+    /** New photos not decided yet: they may take the free places first. */
+    open: number;
     onAdd: (files: File[]) => void;
     onRemove: (id: string) => void;
-    onSave: (productId: string) => Promise<void>;
+    /** With a background, a professional one is made of each. */
+    onSave: (productId: string, background: PhotoBackground | null) => Promise<void>;
     onBack: () => void;
 }
 
 /** Photos the merchant already had: picked here, or sent with the phone's Share button. Then: which product? */
-export function GalleryPhotos({ photos, preparing, products, onAdd, onRemove, onSave, onBack }: GalleryPhotosProps) {
+export function GalleryPhotos({ photos, preparing, products, edits, open, onAdd, onRemove, onSave, onBack }: GalleryPhotosProps) {
     const { t, language } = useLanguage();
     const dir = useTextDir();
     const [chosen, setChosen] = useState<string | null>(null);
     const [saving, setSaving] = useState(false);
+    const [pro, setPro] = useState(false);
+    const [background, setBackground] = usePhotoBackground();
     const picker = useRef<HTMLInputElement>(null);
     const Back = language === "ar" ? ArrowRight : ArrowLeft;
 
     const save = async () => {
         if (!chosen || saving) return;
         setSaving(true);
-        await onSave(chosen);
+        await onSave(chosen, pro && edits ? background : null);
         setSaving(false);
     };
 
@@ -43,7 +56,7 @@ export function GalleryPhotos({ photos, preparing, products, onAdd, onRemove, on
             </header>
 
             <div className="space-y-3">
-                <PhotoPreviews photos={photos} removeKey="photos.add.remove" onRemove={onRemove} className="grid grid-cols-4 gap-2" />
+                <PhotoPreviews photos={pro ? photos.map((photo) => ({ ...photo, pro: { background } })) : photos} removeKey="photos.add.remove" onRemove={onRemove} className="grid grid-cols-4 gap-2" />
                 {preparing && (
                     <p role="status" className="flex items-center gap-2 px-1 text-base text-[var(--foreground-muted)]">
                         <Loader2 className="h-5 w-5 animate-spin" aria-hidden />
@@ -66,6 +79,23 @@ export function GalleryPhotos({ photos, preparing, products, onAdd, onRemove, on
                     }}
                 />
             </div>
+
+            {edits && (
+                <section data-testid="gallery-pro" className="space-y-4 rounded-3xl bg-[var(--card-bg)] p-4">
+                    <label className="flex min-h-11 items-center gap-3">
+                        <WandSparkles className="h-6 w-6 shrink-0 text-foreground" aria-hidden />
+                        <span className="min-w-0 flex-1">
+                            <b className="block text-base text-foreground">{t("photos.pro.make")}</b>
+                            <span className="block text-sm leading-relaxed text-[var(--foreground-muted)]">
+                                <ProCost offer={edits.offer} count={Math.max(1, photos.length)} open={open} />
+                            </span>
+                        </span>
+                        {/* The knob slides to the right in every language. */}
+                        <Switch dir="ltr" checked={pro} onCheckedChange={setPro} className="data-[state=checked]:bg-[#d91f36]" />
+                    </label>
+                    {pro && <BackgroundPicker value={background} onChange={setBackground} />}
+                </section>
+            )}
 
             <ShelfList products={products} chosen={chosen} onPick={(p) => setChosen(p.id)} />
 

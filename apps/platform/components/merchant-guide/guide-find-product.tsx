@@ -11,6 +11,7 @@ import { lineText, type GuideLineId, type GuideLocale } from "@/lib/merchant-gui
 import { FOUNDATION_PLACES } from "@/lib/merchant-guide/steps";
 import { GuideCoachCard } from "./guide-coach-card";
 import { GuidePill } from "./guide-pill";
+import { useFoldedCard } from "./guide-setup-store";
 import { GuideSpotlight } from "./guide-spotlight";
 import type { GuideTrackStep } from "./guide-track";
 import type { GuideTourRecord } from "@/lib/merchant-guide/progress";
@@ -74,7 +75,8 @@ export function GuideFindProduct({
     const router = useRouter();
     const phone = useIsMobile();
     const sidebarCollapsed = useSidebarCollapsed();
-    const [minimized, setMinimized] = useState(false);
+    // Folded into its pill: it stays folded from page to page until another card comes up.
+    const [minimized, setMinimized] = useFoldedCard("find-product");
     // Started here, before the saved record comes back.
     const [startedNow, setStartedNow] = useState(false);
     // The new product's page was reached: the practice stays done while the

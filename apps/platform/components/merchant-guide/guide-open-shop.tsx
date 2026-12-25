@@ -11,7 +11,7 @@ import { FOUNDATION_LABELS } from "@/lib/merchant-guide/steps";
 import { formatIQD } from "@/lib/utils";
 import { GuideCoachCard } from "./guide-coach-card";
 import { GuidePill } from "./guide-pill";
-import type { GuideOpenRequest } from "./guide-setup-store";
+import { useFoldedCard, type GuideOpenRequest } from "./guide-setup-store";
 import { GuideShopBar } from "./guide-shop-bar";
 import type { GuideTrackStep } from "./guide-track";
 import { guideShopKey, type GuideFirstProduct } from "./use-merchant-guide-data";
@@ -59,7 +59,8 @@ export function GuideOpenShop({
     const queryClient = useQueryClient();
     const [opening, setOpening] = useState(false);
     const [failed, setFailed] = useState(false);
-    const [minimized, setMinimized] = useState(false);
+    // Folded into its pill: it stays folded from page to page until another card comes up.
+    const [minimized, setMinimized] = useFoldedCard("open-shop");
     const voice = useGuideVoice("open.confirm", lineText("open.confirm", locale), locale, soundOn && !minimized);
 
     const label = t("guide.phase.foundation");

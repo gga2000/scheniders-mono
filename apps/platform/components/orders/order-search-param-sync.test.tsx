@@ -1,6 +1,7 @@
 /// <reference types="vitest/globals" />
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { StrictMode } from "react";
 import { render, waitFor } from "@testing-library/react";
 
 let params = new URLSearchParams();
@@ -61,5 +62,15 @@ describe("?new=1", () => {
         render(<OrderSearchParamSync />);
         expect(useOrderStore.getState().isCreateModalOpen).toBe(true);
         expect(replace).toHaveBeenCalledWith("/orders?status=new", { scroll: false });
+    });
+
+    it("hands over the customer the order is for, also when the page mounts twice, and only once", () => {
+        params = new URLSearchParams({ new: "1" });
+        useOrderStore.getState().requestNewOrderFor({ phone: "07701234567" });
+        const { rerender } = render(<StrictMode><OrderSearchParamSync /></StrictMode>);
+        expect(useOrderStore.getState().createPrefill).toEqual({ phone: "07701234567" });
+        rerender(<StrictMode><OrderSearchParamSync /></StrictMode>);
+        useOrderStore.getState().setIsCreateModalOpen(false);
+        expect(useOrderStore.getState()).toMatchObject({ newOrderFor: null, createPrefill: null });
     });
 });

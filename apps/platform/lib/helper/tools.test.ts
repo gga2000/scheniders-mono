@@ -11,11 +11,12 @@ vi.mock("@/lib/env", async (original) => {
 });
 
 const held = vi.hoisted(() => new Set<string>());
-vi.mock("@/lib/auth/member-has-permission", () => ({ memberHasPermission: async (_member: unknown, permission: string) => held.has(permission) }));
+vi.mock("@/lib/auth/member-has-permission", () => ({ memberHasPermission: async (member: { role: string }, permission: string) => member.role === "admin" || held.has(permission) }));
 
 import { findOrders, howTo, shopNumbers, stock, waitingNow } from "./tools-read";
 import { proposePrice, proposeStock } from "./tools-propose";
 import type { HelperTool } from "./tool";
+import { HELPER_TOPICS } from "./topics";
 
 const id = (n: number) => `${String(n).repeat(8)}-1111-4111-8111-111111111111`;
 const order = (n: number, over: Record<string, unknown> = {}) => ({
@@ -108,26 +109,58 @@ describe("what waits", () => {
 });
 
 describe("how to do something", () => {
-    const expense = { topic: "شلون أسجل مصروف" };
+    const expense = { topic: "expense" };
 
     it("shows the steps and the page to someone who may open it", async () => {
         expect(await use(howTo, expense)).toContain("إضافة مصروف");
         expect(cards).toMatchObject([{ kind: "page", href: "/finances?tab=expenses" }]);
-        expect(await use(howTo, { topic: "شلون أطبع الملصقات" }, "employee")).toContain("مكتب الشحن");
+        expect(await use(howTo, { topic: "print_labels" }, "employee")).toContain("مكتب الشحن");
         expect(cards[1]).toMatchObject({ kind: "page", href: "/printing" });
     });
 
     it("sends nobody to a page that turns them away", async () => {
         const says = await use(howTo, expense, "employee");
-        expect(says).toContain("can't open that page");
+        expect(says).toContain("an admin does it");
         expect(says).not.toContain("إضافة مصروف");
         expect(cards).toEqual([]);
     });
 
+    it("tells nobody to press a button they don't have", async () => {
+        // Every member opens Products; changing many prices at once takes a right an employee does not start with.
+        expect(await use(howTo, { topic: "bulk_price" }, "employee")).toContain("an admin does it");
+        expect(cards).toEqual([]);
+        held.add(PERMISSIONS.MANAGE_PRODUCTS);
+        expect(await use(howTo, { topic: "bulk_price" }, "employee")).toContain("تعديل السعر");
+        expect(cards).toHaveLength(1);
+    });
+
     it("counts a right given to one person, not only the role", async () => {
         held.add(PERMISSIONS.VIEW_FINANCIALS);
+        held.add(PERMISSIONS.EDIT_FINANCIALS);
         expect(await use(howTo, expense, "employee")).toContain("إضافة مصروف");
         expect(cards).toHaveLength(1);
+    });
+
+    it("knows where a page or a setting is by the names on the screen, and makes up no steps", async () => {
+        const says = await use(howTo, { topic: "setting:store-name" });
+        expect(says).toContain("الإعدادات › معلومات المتجر › اسم المتجر");
+        expect(says).toContain("Only the place is known");
+        expect(cards).toMatchObject([{ title: { en: "Settings › Store info › Business name" }, href: "/settings?section=business&focus=store-name" }]);
+        expect(await use(howTo, { topic: "/finances?tab=salaries" }, "employee")).toContain("an admin does it");
+        expect(cards).toHaveLength(1);
+    });
+
+    it("offers only topics it has, each once and named in both languages", () => {
+        const ids = HELPER_TOPICS.map((topic) => topic.id);
+        expect(new Set(ids).size).toBe(ids.length);
+        for (const { id: topic, title, href } of HELPER_TOPICS) {
+            expect(howTo.input.safeParse({ topic }).success).toBe(true);
+            expect(title.ar, topic).toMatch(/[\u0600-\u06ff]/);
+            expect(title.en, topic).toMatch(/[a-z]/i);
+            expect(`${title.ar}${title.en}`, topic).not.toMatch(/undefined/);
+            expect(href.startsWith("/"), topic).toBe(true);
+        }
+        expect(howTo.input.safeParse({ topic: "شلون أغيّر سعر التوصيل" }).success).toBe(false);
     });
 });
 

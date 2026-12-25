@@ -7,7 +7,7 @@ vi.mock("@/lib/report-error", () => ({ reportError }));
 vi.mock("@/hooks/use-toast", () => ({ toast: { error: toastError } }));
 vi.mock("@/components/providers/language-provider", () => ({ useLanguage: () => ({ t: (key: string) => key }) }));
 
-import { LazyPart } from "./lazy-part";
+import { LazyPart, warmPart } from "./lazy-part";
 
 const Sheet = ({ open }: { open: boolean }) => <div data-testid="sheet">{open ? "open" : "closed"}</div>;
 const settle = () => act(async () => { await Promise.resolve(); });
@@ -60,6 +60,34 @@ describe("LazyPart", () => {
         await settle();
         expect(screen.getByTestId("sheet")).toBeTruthy();
         expect(screen.queryByText("waiting")).toBeNull();
+    });
+
+    it("a part that is here already shows at once, without its placeholder, when it is mounted again", async () => {
+        const load = async () => Sheet;
+        const part = <LazyPart load={load} when props={{ open: true }} fallback={<p>waiting</p>} />;
+        warmPart(load);
+        await settle();
+        render(part);
+        expect(screen.getByTestId("sheet")).toBeTruthy();
+        cleanup();
+        render(part);
+        expect(screen.queryByText("waiting")).toBeNull();
+        expect(screen.getByTestId("sheet")).toBeTruthy();
+    });
+
+    it("a part downloaded ahead shows the moment it is opened, and stays while it closes", async () => {
+        const load = async () => Sheet;
+        const view = (open: boolean) => <LazyPart load={load} when={open} props={{ open }} fallback={<p>waiting</p>} />;
+        const seen: string[] = [];
+        const { rerender, container } = render(view(false));
+        warmPart(load);
+        await settle();
+        new MutationObserver(() => seen.push(container.textContent ?? "")).observe(container, { childList: true, subtree: true });
+        rerender(view(true));
+        await settle();
+        expect(seen).toEqual(["open"]);
+        rerender(view(false));
+        expect(screen.getByTestId("sheet").textContent).toBe("closed");
     });
 
     it("a silent part only reports", async () => {
