@@ -28,7 +28,8 @@ export function MissingReasons({ rows }: { rows: readonly RefundOrderRow[] }) {
     const canWrite = can(PERMISSIONS.EDIT_ORDERS);
     const [open, setOpen] = useState(false);
     const { reasons } = useOrderReasons("refund", { enabledOnly: true, enabled: open });
-    const options = useMemo(() => reasons.map((r) => r.label_ar), [reasons]);
+    // «سبب آخر» needs a note, which this list has no room for: it is written on the order itself.
+    const options = useMemo(() => reasons.filter((r) => !r.requires_note).map((r) => r.label_ar), [reasons]);
     // The write alone: Finances does not mount the order book.
     const { mutateAsync: updateOrder } = useUpdateOrderMutation();
     const queryClient = useQueryClient();

@@ -11,8 +11,8 @@ const SIGNED_OUT_PAGES = /^\/(login|forgot-password|reset-password|signup|join\/
  * The head script that starts the first-load read (lib/boot/schema.ts) as soon
  * as the page's HTML is parsed, while its code is still downloading. It sends
  * the page and the choices the page will open on: /dashboard's `?range=`,
- * /finances' period kept in this browser, and whether /customers was opened
- * by a link with filters. The answer waits on
+ * the period /finances and /reports share, kept in this browser, and whether
+ * /customers was opened by a link with filters. The answer waits on
  * `window.__fermiBoot` for the auth provider to take (lib/boot/take.ts).
  *
  * On /orders it also asks for the list itself (lib/boot/orders.ts), with the
@@ -30,11 +30,11 @@ export const BOOT_SCRIPT = `(function () {
   var q = new URLSearchParams({ path: path });
   var range = new URLSearchParams(location.search).get("range");
   if (range) q.set("range", range);
-  if (path === "/finances") {
-    var period = null;
+  var period = null;
+  if (path === "/finances" || path === "/reports") {
     try { period = localStorage.getItem(${JSON.stringify(FINANCE_PERIOD_STORAGE_KEY)}); } catch (e) { /* storage blocked: the page opens on its default too */ }
-    if (period) q.set("financePeriod", period);
   }
+  if (period && path === "/finances") q.set("financePeriod", period);
   if (path === "/customers" && location.search) q.set("linked", "1");
   var signal = typeof AbortSignal !== "undefined" && AbortSignal.timeout ? AbortSignal.timeout(10000) : undefined;
   function ask(url) {
@@ -46,7 +46,7 @@ export const BOOT_SCRIPT = `(function () {
       .catch(function () { return { status: 0, body: null, at: Date.now() }; });
   }
   window[${JSON.stringify(BOOT_GLOBAL)}] = ask("/api/boot?" + q.toString());
-  if (path === "/reports") window[${JSON.stringify(BOOT_REPORT_GLOBAL)}] = ask("/api/boot/report");
+  if (path === "/reports") window[${JSON.stringify(BOOT_REPORT_GLOBAL)}] = ask("/api/boot/report" + (period ? "?period=" + encodeURIComponent(period) : ""));
   if (path !== "/orders" || location.search) return;
   try {
     var saved = [], held = JSON.parse(localStorage.getItem(${JSON.stringify(BOOK_INDEX_KEY)}) || "{}"), day = 864e5, zone = 108e5;

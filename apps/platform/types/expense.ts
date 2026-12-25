@@ -32,9 +32,16 @@ export interface Expense {
     source?: string | null;
 }
 
-/** A row an integration posts and keeps in sync; the merchant cannot edit or delete it. */
+/** A row written for the merchant (by an integration, a till, a partner's payment); they cannot edit or delete it. */
 export function isAutoExpense(expense: Pick<Expense, "source">): boolean {
     return expense.source != null && expense.source !== "";
+}
+
+/** The text key that says who wrote an automatic row. */
+export function autoExpenseTipKey(expense: Pick<Expense, "source">): string {
+    if (expense.source === "till") return "fin.exp.auto.till";
+    if (expense.source === "offer_partner") return "fin.exp.auto.partner";
+    return "finances.expense.list.autoTip";
 }
 
 // Category colors for charts

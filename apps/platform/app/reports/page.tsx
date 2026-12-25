@@ -17,7 +17,7 @@ import { calculateKPIs, calculateOrderFunnel, calculateReturnAnalytics } from "@
 import { calculatePeriodComparison } from "@/lib/analytics/source-metrics";
 import { calculateOrderSources } from "@/lib/analytics/order-sources";
 import { addDaysToDayKey, baghdadDayKey } from "@/lib/order-window";
-import { openingReportPreset, reportDaysFromStored, reportPresetDays, reportRangeOf, storedFromReportDays, type ReportDays } from "@/lib/analytics/report-days";
+import { openingReportDays, reportPresetDays, reportRangeOf, storedFromReportDays, type ReportDays } from "@/lib/analytics/report-days";
 import { readStoredPeriod, writeStoredPeriod } from "@/lib/finance/period-store";
 import { exportReportsToCSV, exportReportsToExcel, printOperationalReport } from "@/lib/reports-export";
 import { InfoTip } from "@/components/finances/summary/info-tip";
@@ -71,14 +71,8 @@ function ReportsContent() {
     const history = usePlanFeature("analytics.history");
     const oldestOpenDay = history.allowed ? null : addDaysToDayKey(baghdadDayKey(), -6);
     const [picked, setPicked] = useState<ReportDays | null>(null);
-    // The period picked last, here or on Finances. One Start can't see is left
-    // out, so the page never opens on a lock the merchant didn't ask for.
-    const [shared] = useState(() => reportDaysFromStored(readStoredPeriod(), language));
-    const days = useMemo(() => {
-        if (picked) return picked;
-        if (shared && (oldestOpenDay === null || shared.from >= oldestOpenDay)) return shared;
-        return reportPresetDays(openingReportPreset(history.allowed), language);
-    }, [picked, shared, oldestOpenDay, history.allowed, language]);
+    const [stored] = useState(readStoredPeriod);
+    const days = useMemo(() => picked ?? openingReportDays(stored, history.allowed, language), [picked, stored, history.allowed, language]);
     const setDays = useCallback((next: ReportDays) => {
         setPicked(next);
         writeStoredPeriod(storedFromReportDays(next, readStoredPeriod()));

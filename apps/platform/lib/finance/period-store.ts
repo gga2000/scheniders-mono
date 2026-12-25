@@ -1,14 +1,12 @@
-import { FINANCE_PERIOD_STORAGE_KEY, StoredPeriodSchema, type StoredPeriod } from "./period";
+import { FINANCE_PERIOD_STORAGE_KEY, parseStoredPeriod, type StoredPeriod } from "./period";
 
 /** The period last picked on Finances or Reports in this browser, or null. */
 export function readStoredPeriod(): StoredPeriod | null {
     if (typeof window === "undefined") return null;
     try {
-        const raw = window.localStorage.getItem(FINANCE_PERIOD_STORAGE_KEY);
-        const parsed = raw ? StoredPeriodSchema.safeParse(JSON.parse(raw)) : null;
-        return parsed?.success ? parsed.data : null;
+        return parseStoredPeriod(window.localStorage.getItem(FINANCE_PERIOD_STORAGE_KEY));
     } catch {
-        // Blocked or corrupt storage only costs the remembered choice.
+        // Blocked storage only costs the remembered choice.
         return null;
     }
 }

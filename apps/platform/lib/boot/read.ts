@@ -8,7 +8,7 @@ import { readStoreOverview, storeOverviewKey } from "@/lib/analytics/store-overv
 import { ordersAggregatesKey, ordersAggregatesParams, readOrdersAggregates } from "@/lib/orders/aggregates-read";
 import { financeSummaryKey, readFinanceSummary } from "@/lib/finance/summary-read";
 import { readCashOnTheRoad, type CashOnTheRoad } from "@/lib/finance/cash-on-the-road";
-import { openingSummaryDays, StoredPeriodSchema, type StoredPeriod } from "@/lib/finance/period";
+import { openingSummaryDays, parseStoredPeriod } from "@/lib/finance/period";
 import { readProfileRow, readTenantAccess } from "@/lib/session-context";
 import { readFrame } from "@/lib/boot/frame";
 import { BootSessionSchema, bootDashboardRange, type BootPayload, type BootRequest, type BootSession } from "@/lib/boot/schema";
@@ -18,20 +18,6 @@ export interface BootUser {
     userId: string;
     /** The token's app_metadata.support_viewer (set only by the staff console). */
     supportViewer: boolean;
-}
-
-/** The stored Finances choice the head script sent, or null when absent or not one. */
-function storedFinancePeriod(raw: string | undefined): StoredPeriod | null {
-    if (!raw) return null;
-    let value: unknown;
-    try {
-        value = JSON.parse(raw);
-    } catch {
-        // Not JSON: the page itself ignores such a value and opens on its default, so do we.
-        return null;
-    }
-    const parsed = StoredPeriodSchema.safeParse(value);
-    return parsed.success ? parsed.data : null;
 }
 
 /**
@@ -65,7 +51,7 @@ async function readPageQueries(client: SupabaseClient, userId: string, tenantId:
             queryFn: () => readStoreOverview(client, tenantId),
         }));
     } else if (request.path === "/finances") {
-        const { current, compare } = openingSummaryDays(storedFinancePeriod(request.financePeriod), "last30");
+        const { current, compare } = openingSummaryDays(parseStoredPeriod(request.financePeriod), "last30");
         // The road is "now", the same for both periods: read it once for the two.
         let road: Promise<CashOnTheRoad> | null = null;
         const roadNow = () => (road ??= readCashOnTheRoad(client, tenantId));

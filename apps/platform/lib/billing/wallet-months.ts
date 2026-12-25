@@ -5,7 +5,7 @@ export interface WalletMonthSummary {
     moneyIn: number;
     /** What the shop paid, less the fees given back for deliveries that were undone. */
     fees: number;
-    /** Orders charged, less the ones undone. */
+    /** Orders charged, less the ones undone. Never below 0: a delivery undone here may have been charged the month before. */
     orders: number;
     /** The balance after the month's last movement. */
     left: number;
@@ -24,7 +24,7 @@ export function summarizeWalletMonth(month: string, transactions: readonly Invoi
     return {
         moneyIn: inv.topups.reduce((n, topup) => n + topup.amount, 0) + inv.otherCredits - inv.takenBack,
         fees: inv.charged - inv.feeRefunds.total,
-        orders: charged - inv.feeRefunds.count,
+        orders: Math.max(0, charged - inv.feeRefunds.count),
         left: inv.closingBalance,
     };
 }

@@ -6,7 +6,7 @@ import type { Order } from "@/lib/supabase";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { useRefundAnalytics } from "@/hooks/use-refund-analytics";
 import { RefundOrdersTable, RefundsTimeline } from "@/components/finances/hub/refunds/refunds-tab";
-import { returnReasons } from "@/lib/finance/return-reasons";
+import { returnBreakdown, type ReturnGroup } from "@/lib/finance/return-breakdown";
 import { changePct } from "@/lib/finance/summary";
 import { NumberTicker } from "@/components/ui/number-ticker";
 import { ChangeChip, isShownChange, formatChange } from "../change-chip";
@@ -35,10 +35,9 @@ export function ReturnsView({ orders, period, compareRange }: ReturnsViewProps) 
     const { t } = useLanguage();
     const dir = useTextDir();
     const data = useRefundAnalytics(orders, period, compareRange);
-    const { reasons, missing } = useMemo(() => returnReasons(data.orders), [data.orders]);
+    const { cameBack, reasons, products, cities, missing } = useMemo(() => returnBreakdown(data.orders), [data.orders]);
 
-    const total = data.orders.length;
-    if (total === 0) {
+    if (data.orders.length === 0) {
         return (
             <SummaryCard title={t("fin.tab.returns")} textDir={dir} testId="returns-none">
                 <div className="flex flex-col items-center gap-3 py-8 text-center">
@@ -51,13 +50,13 @@ export function ReturnsView({ orders, period, compareRange }: ReturnsViewProps) 
 
     const change = changePct(data.totalValue, data.valuePrev);
     const boxes = [
-        { id: "reasons", title: t("fin.ret.reasons"), rows: reasons.map((r) => ({ ...r, key: r.reason, label: r.reason })) },
-        { id: "products", title: t("finances.refundsTab.products"), rows: data.products.map((p) => ({ key: p.name, label: p.name, count: p.orders, value: p.value })) },
-        { id: "cities", title: t("fin.ret.cities"), rows: data.byCity.map((c) => ({ key: c.city, label: c.city, count: c.count, value: c.value })) },
+        { id: "reasons", title: t("fin.ret.reasons"), rows: reasons },
+        { id: "products", title: t("fin.ret.products"), rows: products },
+        { id: "cities", title: t("fin.ret.cities"), rows: cities },
     ].filter((box) => box.rows.length > 0);
-    const toBar = (row: { key: string; label: string; count: number; value: number }): BarRow => ({
-        key: row.key,
-        label: row.label,
+    const toBar = (row: ReturnGroup): BarRow => ({
+        key: row.name,
+        label: row.name,
         amount: row.count,
         color: LOSS_COLOR,
         value: formatWhole(row.count),
@@ -72,8 +71,15 @@ export function ReturnsView({ orders, period, compareRange }: ReturnsViewProps) 
                 cells={4}
                 label={t("fin.ret.count")}
                 hint={t("fin.ret.count.hint")}
-                figure={<NumberTicker value={total} format={{ maximumFractionDigits: 0 }} />}
-                note={<bdi>{t("fin.ret.count.note", { paid: formatWhole(data.totalCount), count: data.totalCount })}</bdi>}
+                figure={<NumberTicker value={cameBack} format={{ maximumFractionDigits: 0 }} />}
+                note={cameBack > 0 && (
+                    <>
+                        <bdi>{t("fin.ret.count.note", { paid: formatWhole(data.totalCount), count: data.totalCount })}</bdi>
+                        {data.failedReturns > 0 && (
+                            <bdi className="font-semibold text-rose-400">{t("fin.ret.count.failed", { n: formatWhole(data.failedReturns), count: data.failedReturns })}</bdi>
+                        )}
+                    </>
+                )}
             >
                 <StripCell
                     order={1}
@@ -104,7 +110,7 @@ export function ReturnsView({ orders, period, compareRange }: ReturnsViewProps) 
                     testId="first_reason"
                     label={t("fin.ret.first")}
                     hint={t("fin.ret.first.hint")}
-                    value={<bdi className="block truncate" title={reasons[0]?.reason}>{reasons[0]?.reason ?? "—"}</bdi>}
+                    value={<bdi className="block truncate" title={reasons[0]?.name}>{reasons[0]?.name ?? "—"}</bdi>}
                     note={reasons[0]
                         ? <bdi>{t("fin.ret.times", { n: formatWhole(reasons[0].count), count: reasons[0].count })}</bdi>
                         : t("fin.ret.first.none")}

@@ -1,6 +1,8 @@
 import { addDaysToDayKey, baghdadDayKey } from "@/lib/order-window";
 import { weekday } from "@/lib/orders/date-presets";
-import { EXPENSE_CATEGORIES, isAutoExpense, type Expense, type ExpenseCategory } from "@/types/expense";
+import type { DayRange } from "@/lib/finance/summary-read";
+import { META_EXPENSE_SOURCE } from "@/lib/meta-ads-expenses";
+import { EXPENSE_CATEGORIES, type Expense, type ExpenseCategory } from "@/types/expense";
 
 export interface CategoryTotal {
     category: ExpenseCategory;
@@ -77,61 +79,49 @@ export function recurringExpenses(expenses: readonly Expense[], categoryLabel: (
         .sort((a, b) => b.totalSpent - a.totalSpent);
 }
 
-/** The rows one integration wrote in a week, shown as a single line that opens. */
-export interface AutoExpenseGroup {
-    key: string;
-    source: string;
-    category: ExpenseCategory;
+export interface ExpenseWeek {
+    /** The days counted, inclusive: a week the period cuts starts or ends where the period does. */
+    from: string;
+    to: string;
+    /** Said only when the period starts no later than the week, so the name fits what is counted. */
+    name: "this" | "last" | null;
     total: number;
-    /** Newest first. */
+    /** What Meta ads posted, one row a day, newest first: the page folds them into one line. */
+    ads: Expense[];
+    /**
+     * Every other cost, newest first: typed by hand, or a single payment
+     * written for the merchant (from a till, to an offer partner), which keeps
+     * its own line and its own words.
+     */
     rows: Expense[];
 }
 
-export interface ExpenseWeek {
-    /** Inclusive Baghdad days; `to` never runs past today for the current week. */
-    from: string;
-    to: string;
-    which: "this" | "last" | "older";
-    total: number;
-    auto: AutoExpenseGroup[];
-    /** Rows typed by hand, newest first. */
-    manual: Expense[];
-}
-
 /** The ledger by week, newest first. Weeks with nothing in them are left out. */
-export function expenseWeeks(expenses: readonly Expense[], weekStart: number, today: string = baghdadDayKey()): ExpenseWeek[] {
+export function expenseWeeks(expenses: readonly Expense[], days: DayRange, weekStart: number, today: string = baghdadDayKey()): ExpenseWeek[] {
     const startOf = (day: string) => addDaysToDayKey(day, -((weekday(day) - weekStart + 7) % 7));
     const thisWeek = startOf(today);
     const lastWeek = addDaysToDayKey(thisWeek, -7);
     const weeks = new Map<string, ExpenseWeek>();
-    const newestFirst = [...expenses].sort((a, b) => b.expense_date.localeCompare(a.expense_date));
+    const newestFirst = expenses
+        // A period just picked keeps the last one's rows until its own are read.
+        .filter((e) => e.expense_date >= days.startDate && e.expense_date <= days.endDate)
+        .sort((a, b) => b.expense_date.localeCompare(a.expense_date));
     for (const e of newestFirst) {
-        const from = startOf(e.expense_date);
-        let week = weeks.get(from);
+        const start = startOf(e.expense_date);
+        let week = weeks.get(start);
         if (!week) {
-            const end = addDaysToDayKey(from, 6);
+            const end = addDaysToDayKey(start, 6);
+            const whole = start >= days.startDate;
             week = {
-                from,
-                to: from === thisWeek && end > today ? today : end,
-                which: from === thisWeek ? "this" : from === lastWeek ? "last" : "older",
-                total: 0, auto: [], manual: [],
+                from: whole ? start : days.startDate,
+                to: end <= days.endDate ? end : days.endDate,
+                name: !whole ? null : start === thisWeek ? "this" : start === lastWeek ? "last" : null,
+                total: 0, ads: [], rows: [],
             };
-            weeks.set(from, week);
+            weeks.set(start, week);
         }
         week.total += e.amount;
-        if (!isAutoExpense(e)) {
-            week.manual.push(e);
-            continue;
-        }
-        const source = e.source ?? "";
-        const key = `${source}::${e.category}`;
-        const group = week.auto.find((g) => g.key === key);
-        if (group) {
-            group.total += e.amount;
-            group.rows.push(e);
-        } else {
-            week.auto.push({ key, source, category: e.category, total: e.amount, rows: [e] });
-        }
+        (e.source === META_EXPENSE_SOURCE ? week.ads : week.rows).push(e);
     }
     return [...weeks.values()];
 }

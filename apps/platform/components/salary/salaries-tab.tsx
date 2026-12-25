@@ -467,7 +467,8 @@ function SalariesTool() {
                         </div>
                     ) : (
                         <>
-                            {payable.length === 0 && (
+                            {/* Asked of the whole team: a search for someone already paid must not say it of the others. */}
+                            {!shownMembers.some(isPayable) && (
                                 <p className="flex items-center gap-2.5 rounded-2xl border border-[var(--card-border)] bg-[var(--card-bg)] px-5 py-4 text-sm text-muted">
                                     <CheckCircle className="size-4 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
                                     <bdi>{t("payroll.nobodyDue")}</bdi>

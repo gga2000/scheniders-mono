@@ -131,11 +131,19 @@ vi.mock("@/hooks/use-billing", () => ({
 
 vi.mock("@/hooks/use-wallet-month", () => ({
     // Newest first in the state, oldest first from the read. Every row sits in the month that is open.
-    useWalletMonth: (_tenant: string, _month: string, current: boolean) => ({
-        data: { transactions: current ? [...state.transactions].reverse() : [], openingBalance: 0 },
+    useWalletMonth: (_tenant: string, _month: string, current: boolean, wanted: boolean) => ({
+        data: wanted ? { transactions: current ? [...state.transactions].reverse() : [], openingBalance: 0 } : undefined,
         isError: false,
     }),
 }));
+/** Whether the wallet history is near the screen: it reads nothing before. */
+let nearScreen = true;
+vi.stubGlobal("IntersectionObserver", class {
+    constructor(private readonly seen: (entries: { target: Element; isIntersecting: boolean }[]) => void) {}
+    observe(target: Element) { this.seen([{ target, isIntersecting: nearScreen }]); }
+    unobserve() {}
+    disconnect() {}
+});
 vi.mock("@/hooks/use-billing-lock", async (importOriginal) => {
     const real = await importOriginal<typeof import("@/hooks/use-billing-lock")>();
     return { ...real, useBillingLock: () => ({ data: state.lock }) };
@@ -256,6 +264,7 @@ function openMonth() {
 }
 
 beforeEach(() => {
+    nearScreen = true;
     state.tenant = tenant("active", null);
     state.balance = 20_000;
     state.transactions = [];
@@ -399,6 +408,28 @@ describe("BillingSettings", () => {
         expect(screen.getByText("واتساب تذكير أو عرض، طلب #4373")).toBeTruthy();
         expect(screen.getByText("الاشتراك الشهري")).toBeTruthy();
         expect(screen.getByText("شحن · زين كاش")).toBeTruthy();
+    });
+
+    it("a busy month opens on its newest ten movements and shows a hundred more at a time", () => {
+        state.transactions = Array.from({ length: 130 }, (_, i) => tx({ id: `m${i}`, description: `Delivered order ${i}` }));
+        show();
+        openMonth();
+        const rows = () => screen.queryAllByText(/^طلب واصل #/).length;
+        expect(rows()).toBe(10);
+        expect(screen.getByText("طلب واصل #0")).toBeTruthy();
+        fireEvent.click(screen.getByText("اعرض أكثر (باقي 120)"));
+        expect(rows()).toBe(110);
+        fireEvent.click(screen.getByText("اعرض أكثر (باقي 20)"));
+        expect(rows()).toBe(130);
+        fireEvent.click(screen.getByText("اعرض أقل"));
+        expect(rows()).toBe(10);
+    });
+
+    it("the months are read only once their card is near the screen", () => {
+        nearScreen = false;
+        state.transactions = [tx({ description: "Delivered order 4370" })];
+        show();
+        expect((within(screen.getByTestId("wallet-history")).getAllByRole("button")[0] as HTMLButtonElement).disabled).toBe(true);
     });
 
     it("top-up form shows our number, and says so when the number is not set", () => {

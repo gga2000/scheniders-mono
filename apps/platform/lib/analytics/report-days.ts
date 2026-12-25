@@ -52,6 +52,18 @@ export function reportDaysFromStored(stored: StoredPeriod | null, language: "ar"
     return { from, to, preset };
 }
 
+/**
+ * The days the report opens on: the period picked last, here or on Finances,
+ * else the plan's own. One that reaches past the history a plan opens is left
+ * out, so the page never opens on a lock the merchant did not ask for.
+ */
+export function openingReportDays(stored: StoredPeriod | null, historyAllowed: boolean, language: "ar" | "en", now = Date.now()): ReportDays {
+    const shared = reportDaysFromStored(stored, language, now);
+    const oldestDay = historyAllowed ? null : addDaysToDayKey(baghdadDayKey(now), -6);
+    if (shared && (oldestDay === null || shared.from >= oldestDay)) return shared;
+    return reportPresetDays(openingReportPreset(historyAllowed), language, now);
+}
+
 /** A pick on Reports, as both pages keep it. The comparison picked on Finances stays. */
 export function storedFromReportDays(days: ReportDays, before: StoredPeriod | null, now = Date.now()): StoredPeriod {
     const compareMode = before?.compareMode ?? "previous";

@@ -1,6 +1,7 @@
 "use client";
 
 import { AlertCircle, Plus, Receipt } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { useExpensesLedger } from "@/hooks/use-expenses-ledger";
 import { useExpenseCategoryLabel } from "@/hooks/use-expense-category-label";
@@ -57,7 +58,7 @@ export function ExpensesView(range: ExpensesViewProps) {
     const change = totals.prev > 0 ? changePct(totals.current, totals.prev) : null;
 
     return (
-        <div className="space-y-5" data-testid="expenses-view">
+        <div className={cn("space-y-5 transition-opacity", loading && "opacity-60")} aria-busy={loading} data-testid="expenses-view">
             <TabStrip
                 name={t("finances.expense.ledger")}
                 testId="expenses-strip"
@@ -96,7 +97,7 @@ export function ExpensesView(range: ExpensesViewProps) {
                     testId="biggest"
                     label={t("fin.exp.biggest")}
                     hint={t("fin.exp.biggest.hint")}
-                    value={top ? <bdi>{categoryLabel(top.category)}</bdi> : "—"}
+                    value={top ? <bdi className="block truncate" title={categoryLabel(top.category)}>{categoryLabel(top.category)}</bdi> : "—"}
                     note={top && <bdi>{t("fin.exp.ofSpend", { pct: Math.round(totals.topShare) })}</bdi>}
                 />
                 <StripCell
@@ -148,7 +149,7 @@ export function ExpensesView(range: ExpensesViewProps) {
                     ) : (
                         <PlanLockedTile feature="expenses.pro" title={t("finances.expense.whereTitle")} className="min-h-[180px]" />
                     )}
-                    <ExpenseWeeks expenses={expenses} canEdit={canEdit} onEdit={openEdit} onDelete={(id) => void remove(id)} onExport={exportCsv} />
+                    <ExpenseWeeks expenses={expenses} days={range.dateRangeStrings} canEdit={canEdit} onEdit={openEdit} onDelete={(id) => void remove(id)} onExport={exportCsv} />
                 </>
             )}
 

@@ -23,3 +23,8 @@ it("a taken-back top-up is not money in; an undone delivery is neither a fee nor
     expect(month).toEqual({ moneyIn: 30_000, fees: 9055, orders: 1, left: 21_945 });
     expect(1000 + month.moneyIn - month.fees).toBe(month.left);
 });
+
+it("an order undone the month after it was charged gives its fee back, and is not minus one order", () => {
+    const month = summarizeWalletMonth("2026-12", [tx("refund", 55, "Delivered order A1 undone", "delivered:1", 1)], 1000);
+    expect(month).toEqual({ moneyIn: 0, fees: -55, orders: 0, left: 1055 });
+});

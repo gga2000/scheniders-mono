@@ -9,19 +9,21 @@ import { usePlanFeature } from "@/hooks/use-plan-feature";
 import { useUpgradeStore } from "@/store/use-upgrade-store";
 import { PlanTabLock } from "@/components/plans/plan-gate";
 import { weekStartFor } from "@/lib/orders/date-presets";
-import { expenseWeeks, type AutoExpenseGroup, type ExpenseWeek } from "@/lib/finance/expense-ledger";
-import { EXPENSE_CATEGORIES, type Expense, type ExpenseCategory } from "@/types/expense";
+import { expenseWeeks, type ExpenseWeek } from "@/lib/finance/expense-ledger";
+import type { DayRange } from "@/lib/finance/summary-read";
+import { autoExpenseTipKey, EXPENSE_CATEGORIES, isAutoExpense, type Expense, type ExpenseCategory } from "@/types/expense";
 import { EXPENSE_COLORS } from "../colors";
 import { Money, formatWhole } from "../money";
 import { SummaryCard } from "../summary-card";
 import { useLedgerDate } from "./use-ledger-date";
 
 const WEEKS_SHOWN = 5;
-const META_ADS = "meta_ads";
 const ICON_BUTTON = "flex size-9 items-center justify-center rounded-lg text-muted transition-colors hover:bg-black/5 hover:text-foreground dark:hover:bg-white/10";
 
 interface ExpenseWeeksProps {
     expenses: readonly Expense[];
+    /** The period's days: a week it cuts names only the days it counts. */
+    days: DayRange;
     /** False hides edit and delete (the database refuses them without system.financials.edit). */
     canEdit: boolean;
     onEdit: (expense: Expense) => void;
@@ -30,11 +32,11 @@ interface ExpenseWeeksProps {
 }
 
 /**
- * The ledger by week, newest first, each week with its total. What an
- * integration posts day by day (Meta ads) is one line a week that opens, so
- * the costs written by hand are not lost among it.
+ * The ledger by week, newest first, each week with its total. Meta ads, posted
+ * day by day, are one line a week that opens, so the other costs are not lost
+ * among them.
  */
-export function ExpenseWeeks({ expenses, canEdit, onEdit, onDelete, onExport }: ExpenseWeeksProps) {
+export function ExpenseWeeks({ expenses, days, canEdit, onEdit, onDelete, onExport }: ExpenseWeeksProps) {
     const { t, language } = useLanguage();
     const dir = useTextDir();
     const categoryLabel = useExpenseCategoryLabel();
@@ -47,8 +49,8 @@ export function ExpenseWeeks({ expenses, canEdit, onEdit, onDelete, onExport }: 
     // A kind whose last row was just deleted has no chip left to switch it off.
     const category = picked && present.includes(picked) ? picked : null;
     const weeks = useMemo(
-        () => expenseWeeks(category ? expenses.filter((e) => e.category === category) : expenses, weekStartFor(language)),
-        [expenses, category, language],
+        () => expenseWeeks(category ? expenses.filter((e) => e.category === category) : expenses, days, weekStartFor(language)),
+        [expenses, days, category, language],
     );
     const shown = allWeeks ? weeks : weeks.slice(0, WEEKS_SHOWN);
 
@@ -116,21 +118,21 @@ function KindChip({ selected, onClick, children }: { selected: boolean; onClick:
 function Week({ week, canEdit, onEdit, onDelete }: { week: ExpenseWeek } & Pick<ExpenseWeeksProps, "canEdit" | "onEdit" | "onDelete">) {
     const { t } = useLanguage();
     const day = useLedgerDate();
-    const days = t("fin.exp.days", { from: day(week.from), to: day(week.to) });
+    const days = week.from === week.to ? day(week.from) : t("fin.exp.days", { from: day(week.from), to: day(week.to) });
     return (
         <section data-week={week.from}>
             <header className="flex items-baseline justify-between gap-4 border-b border-[var(--card-border)] pb-2">
                 <h3 className="flex min-w-0 items-baseline gap-2 text-[14px] font-semibold text-foreground">
-                    {week.which !== "older" && <bdi>{t(week.which === "this" ? "orders.dateLabel.thisWeek" : "orders.dateLabel.lastWeek")}</bdi>}
-                    <bdi className={cn(week.which !== "older" && "text-[12.5px] font-normal text-muted")}>{days}</bdi>
+                    {week.name && <bdi>{t(week.name === "this" ? "orders.dateLabel.thisWeek" : "orders.dateLabel.lastWeek")}</bdi>}
+                    <bdi className={cn(week.name && "text-[12.5px] font-normal text-muted")}>{days}</bdi>
                 </h3>
                 <Money value={week.total} className="text-[14px] font-semibold text-foreground" />
             </header>
             <ul className="divide-y divide-[var(--card-border)]/60">
-                {week.manual.map((expense) => (
+                {week.rows.map((expense) => (
                     <ExpenseRow key={expense.id} expense={expense} canEdit={canEdit} onEdit={onEdit} onDelete={onDelete} />
                 ))}
-                {week.auto.map((group) => <AutoRow key={group.key} group={group} />)}
+                {week.ads.length > 0 && <AdsRow rows={week.ads} />}
             </ul>
         </section>
     );
@@ -141,11 +143,16 @@ function ExpenseRow({ expense, canEdit, onEdit, onDelete }: { expense: Expense }
     const categoryLabel = useExpenseCategoryLabel();
     const day = useLedgerDate();
     const kind = categoryLabel(expense.category);
+    // Written for the merchant (a till payout, a partner's payment): the database refuses a change to it.
+    const auto = isAutoExpense(expense);
     return (
         <li className="flex items-center gap-3 py-2.5">
             <Dot category={expense.category} />
             <div className="min-w-0 flex-1 text-left">
-                <div className="truncate text-[14px] font-medium text-foreground"><bdi>{expense.description || kind}</bdi></div>
+                <div className="flex min-w-0 items-center gap-2 text-[14px] font-medium text-foreground">
+                    <bdi className="truncate">{expense.description || kind}</bdi>
+                    {auto && <AutoBadge expense={expense} />}
+                </div>
                 <div className="text-[12px] text-muted">
                     {/* The kind is the title when nothing was written; it is not said twice. */}
                     <bdi>
@@ -156,7 +163,7 @@ function ExpenseRow({ expense, canEdit, onEdit, onDelete }: { expense: Expense }
                 </div>
             </div>
             <Money value={expense.amount} className="text-[14px] font-semibold text-foreground" />
-            {canEdit && (
+            {canEdit && !auto && (
                 <div className="flex shrink-0">
                     <button type="button" className={ICON_BUTTON} onClick={() => onEdit(expense)} aria-label={t("finances.expense.list.edit")} title={t("finances.expense.list.edit")}>
                         <Pencil className="size-4" aria-hidden="true" />
@@ -170,13 +177,11 @@ function ExpenseRow({ expense, canEdit, onEdit, onDelete }: { expense: Expense }
     );
 }
 
-/** A week of an integration's daily rows: one line, its days inside. They are read-only: the integration keeps them in step. */
-function AutoRow({ group }: { group: AutoExpenseGroup }) {
+/** A week of Meta ads: one line, its days inside. They are read-only: the sync keeps them in step. */
+function AdsRow({ rows }: { rows: readonly Expense[] }) {
     const { t } = useLanguage();
-    const categoryLabel = useExpenseCategoryLabel();
     const day = useLedgerDate();
     const [open, setOpen] = useState(false);
-    const name = group.source === META_ADS ? t("fin.exp.metaAds") : group.rows[0].description || categoryLabel(group.category);
     return (
         <li>
             <button
@@ -185,23 +190,18 @@ function AutoRow({ group }: { group: AutoExpenseGroup }) {
                 onClick={() => setOpen((v) => !v)}
                 className="-mx-2 flex w-[calc(100%+1rem)] items-center gap-3 rounded-lg px-2 py-2.5 text-left transition-colors hover:bg-black/[0.03] dark:hover:bg-white/5"
             >
-                <Dot category={group.category} />
+                <Dot category={rows[0].category} />
                 <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
-                    <bdi className="text-[14px] font-medium text-foreground">{name}</bdi>
-                    <span
-                        className="rounded-md bg-black/5 px-1.5 py-0.5 text-[11px] font-medium text-muted dark:bg-white/10"
-                        title={t("finances.expense.list.autoTip")}
-                    >
-                        {t("finances.expense.list.auto")}
-                    </span>
-                    <bdi className="text-[12px] text-muted">{t("fin.exp.autoDays", { n: formatWhole(group.rows.length), count: group.rows.length })}</bdi>
+                    <bdi className="text-[14px] font-medium text-foreground">{t("fin.exp.metaAds")}</bdi>
+                    <AutoBadge expense={rows[0]} />
+                    <bdi className="text-[12px] text-muted">{t("fin.exp.autoDays", { n: formatWhole(rows.length), count: rows.length })}</bdi>
                 </span>
-                <Money value={group.total} className="text-[14px] font-semibold text-foreground" />
+                <Money value={rows.reduce((sum, row) => sum + row.amount, 0)} className="text-[14px] font-semibold text-foreground" />
                 <ChevronDown className={cn("size-4 shrink-0 text-muted transition-transform", open && "rotate-180")} aria-hidden="true" />
             </button>
             {open && (
                 <ul className="mb-2 ms-[22px] space-y-1.5 border-s border-[var(--card-border)] ps-4">
-                    {group.rows.map((row) => (
+                    {rows.map((row) => (
                         <li key={row.id} className="flex items-baseline justify-between gap-4 pe-7 text-[13px] text-muted">
                             <bdi>{day(row.expense_date)}</bdi>
                             <Money value={row.amount} />
@@ -210,6 +210,18 @@ function AutoRow({ group }: { group: AutoExpenseGroup }) {
                 </ul>
             )}
         </li>
+    );
+}
+
+function AutoBadge({ expense }: { expense: Expense }) {
+    const { t } = useLanguage();
+    return (
+        <span
+            className="shrink-0 rounded-md bg-black/5 px-1.5 py-0.5 text-[11px] font-medium text-muted dark:bg-white/10"
+            title={t(autoExpenseTipKey(expense))}
+        >
+            {t("finances.expense.list.auto")}
+        </span>
     );
 }
 

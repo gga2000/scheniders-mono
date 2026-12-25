@@ -63,8 +63,10 @@ export function presetRange(preset: PresetKey): { start: Date; end: Date } {
  * back.
  */
 export const FINANCE_PERIOD_STORAGE_KEY = "finance.period.v1";
-const DayKeySchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
-export const StoredPeriodSchema = z.object({
+/** The longest period get_finance_summary answers for. Reports has no such limit, so a longer pick there stays there. */
+const MAX_STORED_DAYS = 731;
+const DayKeySchema = z.iso.date();
+const StoredPeriodSchema = z.object({
     preset: z.enum(["today", "yesterday", "last7", "last30", "mtd", "ytd"]),
     compareMode: z.enum(["previous", "yoy", "none"]),
     range: z.object({
@@ -74,9 +76,21 @@ export const StoredPeriodSchema = z.object({
         on: DayKeySchema,
         /** The Reports picker's name for these days («lastMonth»), if it has one. */
         name: z.string().max(30).nullable(),
-    }).refine((r) => r.from <= r.to).optional().catch(undefined),
+    }).refine((r) => r.from <= r.to && baghdadDayStart(r.to) - baghdadDayStart(r.from) <= MAX_STORED_DAYS * 86_400_000).optional().catch(undefined),
 });
 export type StoredPeriod = z.infer<typeof StoredPeriodSchema>;
+
+/** The stored choice from its text, as this browser keeps it and the first-load read sends it. An unreadable one only costs the choice. */
+export function parseStoredPeriod(raw: string | null | undefined): StoredPeriod | null {
+    if (!raw) return null;
+    try {
+        const parsed = StoredPeriodSchema.safeParse(JSON.parse(raw));
+        return parsed.success ? parsed.data : null;
+    } catch {
+        // Not JSON.
+        return null;
+    }
+}
 
 /** The stored days, while they are still of today. */
 export function storedRangeOf(stored: StoredPeriod | null, today: string = baghdadDayKey()): StoredPeriod["range"] {

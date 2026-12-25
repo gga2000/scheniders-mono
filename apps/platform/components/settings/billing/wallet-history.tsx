@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
+import { useInView } from "framer-motion";
 import { ArrowDownRight, ArrowUpRight, ChevronRight, Gift, Minus } from "lucide-react";
 import { cn, formatIQD, formatIQDChange } from "@/lib/utils";
 import { SummaryCard } from "@/components/finances/summary/summary-card";
@@ -74,14 +75,15 @@ export function transactionLabel(
     return description || t("billing.tx.other");
 }
 
-/** Rows before «show more» inside a month. */
+/** Rows of an opened month, and how many «show more» adds: a busy shop has thousands a month. */
 const FIRST_ROWS = 10;
+const ROWS_STEP = 100;
 /** Months on the card before «older months»: each one is a read of its own. */
 const FIRST_MONTHS = 3;
 const MONTHS_STEP = 3;
 const MONTHS_KEPT = 60;
 
-/** The wallet month by month: one line each, every movement inside. */
+/** The wallet month by month: one line each, every movement inside. The last card of a long page, so it reads once it is near the screen. */
 export function WalletHistory({ tenantId, createdAt }: {
     tenantId: string;
     /** When the shop was made: no lines for months before it. */
@@ -90,13 +92,15 @@ export function WalletHistory({ tenantId, createdAt }: {
     const { t } = useLanguage();
     const dir = useTextDir();
     const [count, setCount] = useState(FIRST_MONTHS);
+    const listRef = useRef<HTMLDivElement>(null);
+    const near = useInView(listRef, { once: true, margin: "300px" });
     const months = recentMonths(new Date(), MONTHS_KEPT, new Date(createdAt));
 
     return (
         <SummaryCard title={t("billing.tx.title")} textDir={dir} testId="wallet-history">
-            <div className="divide-y divide-(--card-border)">
+            <div ref={listRef} className="divide-y divide-(--card-border)">
                 {months.slice(0, count).map((month, i) => (
-                    <WalletMonthRow key={month} tenantId={tenantId} month={month} current={i === 0} />
+                    <WalletMonthRow key={month} tenantId={tenantId} month={month} current={i === 0} near={near} />
                 ))}
             </div>
             {months.length > count && (
@@ -108,14 +112,14 @@ export function WalletHistory({ tenantId, createdAt }: {
     );
 }
 
-function WalletMonthRow({ tenantId, month, current }: { tenantId: string; month: string; current: boolean }) {
+function WalletMonthRow({ tenantId, month, current, near }: { tenantId: string; month: string; current: boolean; near: boolean }) {
     const { t } = useLanguage();
     const [open, setOpen] = useState(false);
-    const [all, setAll] = useState(false);
-    const { data, isError } = useWalletMonth(tenantId, month, current);
+    const [limit, setLimit] = useState(FIRST_ROWS);
+    const { data, isError } = useWalletMonth(tenantId, month, current, near);
     const summary = useMemo(() => (data ? summarizeWalletMonth(month, data.transactions, data.openingBalance) : null), [data, month]);
     const rows = useMemo(() => [...(data?.transactions ?? [])].reverse(), [data]);
-    const shown = all ? rows : rows.slice(0, FIRST_ROWS);
+    const left = rows.length - limit;
 
     return (
         <div data-testid={`wallet-month-${month}`}>
@@ -143,10 +147,10 @@ function WalletMonthRow({ tenantId, month, current }: { tenantId: string; month:
             </button>
             {open && (
                 <div className="mb-3 divide-y divide-(--card-border) border-t border-(--card-border) ps-8">
-                    {shown.map((tx) => <TransactionRow key={tx.id} tx={tx} />)}
+                    {rows.slice(0, limit).map((tx) => <TransactionRow key={tx.id} tx={tx} />)}
                     {rows.length > FIRST_ROWS && (
-                        <button type="button" aria-expanded={all} onClick={() => setAll((v) => !v)} className="w-full py-3 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground">
-                            <bdi>{all ? t("billing.tx.showLess") : t("billing.tx.showAll", { count: rows.length })}</bdi>
+                        <button type="button" onClick={() => setLimit(left > 0 ? limit + ROWS_STEP : FIRST_ROWS)} className="w-full py-3 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground">
+                            <bdi>{left > 0 ? t("billing.tx.showMore", { count: left }) : t("billing.tx.showLess")}</bdi>
                         </button>
                     )}
                 </div>
