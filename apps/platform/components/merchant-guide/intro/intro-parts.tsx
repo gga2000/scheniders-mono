@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { animate, motion } from "framer-motion";
+import { FERMI_DISPLAY } from "@/app/fonts/baloo";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { hoursAndMinutes } from "@/lib/merchant-guide/value";
 import { cn, formatIQD } from "@/lib/utils";
@@ -10,7 +11,7 @@ import { ExampleOrders } from "@/components/first-run/scenes/example-orders";
 import { useReducedMotion } from "@/components/first-run/film";
 
 const EASE = [0.2, 0.8, 0.2, 1] as const;
-export const DISPLAY = "font-[family-name:var(--font-fermi-display),var(--font-geist-sans)]";
+export const DISPLAY = FERMI_DISPLAY;
 /**
  * Gold the light in the film is: the accent of the intro. The gradient only
  * paints inside the word's box, and the Arabic face's dots and heads stand

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { workQueueFromStatusCounts } from "./dashboard-work-queue";
+import { workQueueFromPipeline, workQueueFromStatusCounts } from "./dashboard-work-queue";
 
 describe("workQueueFromStatusCounts — the stats grid reads the server's whole-book counts", () => {
     // Shape captured from get_orders_aggregates as an authenticated employee, 2026-10-13.
@@ -20,5 +20,20 @@ describe("workQueueFromStatusCounts — the stats grid reads the server's whole-
         const withoutRejected: Record<string, number> = { ...live };
         delete withoutRejected.rejected;
         expect(() => workQueueFromStatusCounts(withoutRejected)).toThrow();
+    });
+});
+
+describe("workQueueFromPipeline: the computer Home's queues, without practice and test orders", () => {
+    const pipeline = [
+        { status: "new", count: 3 }, { status: "contacted", count: 2 }, { status: "confirmed", count: 4 },
+        { status: "in_transit", count: 9 }, { status: "other", count: 7 },
+    ];
+
+    it("reads the three waiting stages", () => {
+        expect(workQueueFromPipeline(pipeline)).toEqual({ newOrders: 3, contactedOrders: 2, confirmedOrders: 4 });
+    });
+
+    it("refuses a path without one of them instead of showing nothing to do", () => {
+        expect(() => workQueueFromPipeline(pipeline.slice(1))).toThrow(/new/);
     });
 });

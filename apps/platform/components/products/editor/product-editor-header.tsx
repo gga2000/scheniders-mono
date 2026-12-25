@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, ExternalLink, Lock } from "lucide-react";
+import { ArrowLeft, ChartNoAxesColumn, ExternalLink, Lock } from "lucide-react";
 import { Switch } from "@scheniders/ui/switch";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@scheniders/ui/dialog";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
@@ -22,6 +23,8 @@ interface ProductEditorHeaderProps {
     visible?: { on: boolean; onChange: (on: boolean) => void };
     /** The saved product's page on the store; left out while it cannot be opened there. */
     storeUrl?: string;
+    /** The product's report; left out for a new product and a supply. */
+    reportUrl?: string;
     /** A member without products.edit: the page reads, nothing saves. */
     readOnly?: boolean;
 }
@@ -40,6 +43,7 @@ export function ProductEditorHeader({
     onRestore,
     visible,
     storeUrl,
+    reportUrl,
     readOnly = false,
 }: ProductEditorHeaderProps) {
     const router = useRouter();
@@ -109,6 +113,13 @@ export function ProductEditorHeader({
                                 disabled={readOnly}
                             />
                         </label>
+                    )}
+                    {reportUrl && (
+                        // With unsaved changes it opens beside the page, so nothing typed is lost.
+                        <Link href={reportUrl} target={isDirty ? "_blank" : undefined} className={pill}>
+                            <ChartNoAxesColumn className="w-4 h-4" />
+                            <span className="hidden sm:inline">{t("productReport.title")}</span>
+                        </Link>
                     )}
                     {storeUrl && (
                         <a href={storeUrl} target="_blank" rel="noopener noreferrer" className={pill}>

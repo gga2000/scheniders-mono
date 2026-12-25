@@ -9,15 +9,20 @@ test("a merchant signs up, opens the e-mail link and lands in a shop on a 7-day 
     const email = `${slug}@fermi.test`;
     const page = await people.visitor();
     await page.setExtraHTTPHeaders({ "x-forwarded-for": uniqueAddress() });
+    const next = page.locator("form button[type=submit]");
 
+    // One question at a time: what they sell, what the shop is called, how to reach them.
     await page.goto("/signup");
     await page.getByTestId("signup-sells-perfume").click();
+    await next.click();
     await type(page.locator("#signup-business-name"), "عطور دجلة");
+    await page.getByTestId("signup-store-address-change").click();
     await type(page.locator("#signup-store-address"), slug);
+    await next.click();
     await type(page.locator("#signup-email"), email);
     await type(page.locator("#signup-password"), PASSWORD);
     await type(page.locator("#signup-phone"), uniquePhone());
-    await page.locator("form button[type=submit]").click();
+    await next.click();
     await expect(page.getByTestId("signup-waiting")).toBeVisible();
 
     // No mail leaves this machine: take the token the mail would have carried.

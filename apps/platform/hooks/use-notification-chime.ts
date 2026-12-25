@@ -14,6 +14,12 @@ import { minutesOfDay, shouldChime, soundUrlFor } from "@/lib/notification-chime
  */
 const MIN_GAP_MS = 1_500;
 
+/** When this tab last played a sound for a notification. */
+let lastRangAt = 0;
+
+/** Whether the bell rang here in the last `ms`: something else about the same order then stays quiet. */
+export const rangWithin = (ms: number): boolean => Date.now() - lastRangAt < ms;
+
 export interface ChimeRequest {
     category: string;
     isOwnAction: boolean;
@@ -42,6 +48,7 @@ export function useNotificationChime(): (request: ChimeRequest) => void {
             const now = Date.now();
             if (now - lastPlayedAt.current < MIN_GAP_MS) return;
             lastPlayedAt.current = now;
+            lastRangAt = now;
 
             const url = soundUrlFor({
                 type: request.type,

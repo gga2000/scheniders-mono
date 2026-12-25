@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { ClipMark, ClipStage } from "./clip-mark";
+import type { Product } from "../types";
+import { CardClip, ClipMark, ClipStage } from "./clip-mark";
 import { shareInView } from "./clip-player";
 
 const clip = { url: "https://x.example/c.mp4", seconds: 6.2, sound: true };
@@ -17,6 +18,15 @@ describe("ClipMark", () => {
     expect(html).toContain("0:06");
     expect(html).not.toContain("<video");
     expect(html).not.toContain("preload");
+  });
+
+  it("keeps to the side a card leaves free, in either reading direction", () => {
+    const product: Product = { id: "p1", name: "Product", price: 20_000, stock_quantity: 5, clip };
+    const draw = (props: Omit<Parameters<typeof CardClip>[0], "product">) => renderToStaticMarkup(<CardClip product={product} {...props} />);
+    expect(draw({ locale: "ar" })).toContain("left-2 top-2");
+    expect(draw({ locale: "en" })).toContain("right-2 top-2");
+    expect(draw({ locale: "ku", side: "start" })).toContain("right-2 top-2");
+    expect(draw({ locale: "en", side: "start" })).toContain("left-2 top-2");
   });
 
   it("offers sound on the product page only when the clip has it", () => {
