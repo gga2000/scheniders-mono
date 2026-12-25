@@ -1,5 +1,5 @@
 -- Throwaway Postgres 16 database for Fermi's helper
--- (20261224151207_fermi_helper.sql): roles, tenants and plan_limits with only
+-- (20261225072343_fermi_helper.sql): roles, tenants and plan_limits with only
 -- the columns its functions read, copied from the live shape (2026-12-24).
 -- NEVER run this against Supabase: it creates roles.
 

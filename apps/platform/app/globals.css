@@ -2696,7 +2696,7 @@ html[data-screen="till"] .toast-card {
 
 /* Bimo, Fermi's helper: a blink now and then, and his ball hopping while he thinks. */
 @keyframes bimo-blink { 0%, 95%, 100% { transform: scaleY(1); } 97.5% { transform: scaleY(0.08); } }
-@keyframes bimo-hop { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(30px); } }
+@keyframes bimo-hop { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(16px); } }
 @media (prefers-reduced-motion: no-preference) {
   .bimo-blink { transform-box: fill-box; transform-origin: center; animation: bimo-blink 5s linear infinite; }
   .bimo-hop { animation: bimo-hop 0.8s ease-in-out infinite; }
