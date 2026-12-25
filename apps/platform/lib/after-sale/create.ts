@@ -152,10 +152,13 @@ export async function createAfterSaleOrder(actor: AfterSaleActor, input: AfterSa
     const limitCheck = await canCreateOrder(tenantId);
     if (!limitCheck.allowed) return { success: false, error: limitCheck.reason ?? "Order limit reached" };
 
-    const [changedBy, { data: tenant }] = await Promise.all([
+    const [changedBy, { data: tenant, error: tenantError }] = await Promise.all([
         actorName(supabase, actor),
         supabase.from("tenants").select("settings").eq("id", tenantId).maybeSingle(),
     ]);
+
+    // Without it the courier would pay out unchecked, so no order is made yet.
+    if (tenantError) throw new Error(tenantError.message);
 
     // The store's standing instruction to the courier on a pickup (what to
     // check before handing over the money) leads the refund order's notes.

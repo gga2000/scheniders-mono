@@ -18,6 +18,7 @@ const messageSchema = z.looseObject({
     button: z.object({ text: str }).optional().catch(undefined),
     button_reply: titled,
     interactive_reply: titled,
+    message_content_type: str,
     context: z.object({ callback_data: str, id: str }).optional().catch(undefined),
     meta_data: z.object({ source_data: z.object({ callback_data: str }).optional().catch(undefined) }).optional().catch(undefined),
 });
@@ -66,6 +67,24 @@ export function extractResponseText(data: InboundData): string | null {
         msg.text ||
         (msg.message && !msg.message.startsWith("[") ? msg.message : undefined);
     return text ? text.trim() : null;
+}
+
+/** What a message without words was, as the order's WhatsApp list says it. */
+const WORDLESS: Record<string, string> = {
+    audio: "رسالة صوتية",
+    voice: "رسالة صوتية",
+    image: "صورة",
+    video: "فيديو",
+    document: "ملف",
+    location: "موقع",
+    sticker: "ملصق",
+    contacts: "جهة اتصال",
+};
+
+/** A voice note, photo or place the customer sent, named in words; null for anything else. */
+export function wordlessMessage(data: InboundData): string | null {
+    const kind = (data?.message ?? data?.msg)?.message_content_type?.toLowerCase();
+    return (kind && WORDLESS[kind]) || null;
 }
 
 /** The order UUID the confirmation template carried. */
