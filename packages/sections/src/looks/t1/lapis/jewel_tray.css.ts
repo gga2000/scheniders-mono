@@ -24,10 +24,36 @@ export const TRAY_CSS = `${WELL_CSS}
 @keyframes lz-loupe-in{from{opacity:0}}
 @keyframes lz-readout{from{opacity:0;transform:translateY(5px)}}
 @media (min-width:768px){
-.lz-tray{padding:14px;--lz-gap:13px}
+.lz-tray{container-type:inline-size;padding:14px;--lz-gap:13px}
 .lz-tray-grid{grid-template-areas:var(--lz-areas-wide);aspect-ratio:var(--lz-ratio-wide)}
-.lz-loupe{width:14rem;height:14rem;margin:-7rem 0 0 -7rem}
+.lz-loupe{--d:clamp(8.5rem,20cqi,18rem);width:var(--d);height:var(--d);margin:calc(var(--d)/-2) 0 0 calc(var(--d)/-2)}
 .lz-loupe-rim{border-width:5px}
+}
+/* A big screen: the tray grows as far as the window's height keeps the button
+   on the first screen, and the words around it grow with it. */
+.lz-wide{max-width:min(var(--look-room,72rem),max(72rem,calc((100svh - 22rem)*2.33)))}
+@media (min-width:1600px) and (min-height:831px){
+.lz-in{container-type:inline-size}
+.lz-head h1{font-size:max(3.25rem,4.51cqi)}
+.lz-head p,.lz-in [data-readout]>a{font-size:max(1rem,1.39cqi)}
+.lz-in [data-readout]>a{min-height:max(3rem,4.17cqi);padding-inline:max(2rem,2.78cqi)}
+.lz-in .lz-readout>:first-child{font-size:max(1.5rem,2.08cqi)}
+.lz-in .lz-readout>:last-child{font-size:max(1.125rem,1.56cqi)}
+}
+/* A short laptop window: the piece's name, price and button stand beside the
+   title, and the tray takes the height that is left, so all of it is seen. */
+@media (min-width:1024px) and (max-height:830px){
+.lz-in{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;column-gap:3rem;max-width:min(var(--look-room,72rem),max(52rem,calc((100svh - 15.5rem)*2.4)))}
+.lz-in>*{grid-column:1/-1;margin-block:0}
+.lz-in>.lz-head{grid-area:1/1;margin-block:0 1.25rem}
+.lz-in>.lz-tray{grid-row:2}
+.lz-in>[data-readout]{grid-area:1/2;justify-content:flex-end;gap:1.75rem;min-height:0;margin-block:0 1.25rem}
+.lz-in .lz-readout{display:block}
+.lz-in .lz-readout>*{margin:0;line-height:1.5}
+.lz-in .lz-readout>:first-child{font-size:1.25rem;-webkit-line-clamp:1}
+.lz-in .lz-readout>:last-child{font-size:1rem}
+.lz-head h1{font-size:2.75rem}
+.lz-head [data-i18n-field=hint_i18n]{display:none}
 }
 @media (prefers-reduced-motion:reduce){.lz-loupe,.lz-readout>*{animation:none}.lz-place img{transition:none}}
 [data-bk-motion="reduce"] :is(.lz-loupe,.lz-readout>*){animation:none}

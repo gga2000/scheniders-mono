@@ -5,13 +5,14 @@
  */
 export function DemoStoreNote() {
   return (
-    <div
+    <aside
+      aria-label="متجر تجريبي"
       data-testid="demo-store-note"
       className="mx-auto w-full max-w-3xl px-4 pt-3"
     >
       <p className="rounded-xl border border-sky-200 bg-sky-50 px-4 py-2.5 text-center text-sm font-semibold text-sky-900">
         <bdi>هذا متجر تجريبي. الطلبات هنا للتجربة بس وما توصل لأحد.</bdi>
       </p>
-    </div>
+    </aside>
   );
 }

@@ -50,7 +50,7 @@ function VelvetMoment({ props, ctx }: { props: Props; ctx: SectionRenderContext 
   if (!title && !body && !image) return null;
 
   const words = (
-    <div className={cn("relative z-[1] px-6 md:px-0", image ? "pt-12 md:ps-[max(2rem,calc((100vw-72rem)/2))] md:pt-0" : "mx-auto max-w-[72rem] py-bk-xl md:px-8 xl:px-0")}>
+    <div className={cn("relative z-[1] px-6 md:px-0", image ? "pt-12 md:ps-[max(2rem,calc((100vw-var(--look-room,72rem))/2))] md:pt-0" : "mx-auto max-w-[var(--look-room,72rem)] py-bk-xl md:px-8 xl:px-0")}>
       {title && (
         <h2 data-i18n-field="title_i18n" className="max-w-[9em] text-balance font-bk-display text-[2.5rem] font-medium leading-[1.25] text-bk-ink md:text-[4.75rem] md:leading-[1.2]">
           {title}

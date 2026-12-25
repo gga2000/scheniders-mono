@@ -75,3 +75,28 @@ describe("static assets keep passing straight through", () => {
         expect(rewriteTargetFor(STORE, path)).toBeNull();
     });
 });
+
+describe("store files are not visits", () => {
+    const answer = (path: string, host = STORE) =>
+        proxy(new NextRequest(new URL(`https://${host}${path}`), { headers: { host } }));
+
+    // An answer that sets a cookie is never kept by the CDN.
+    it.each(["/sitemap.xml", "/manifest.webmanifest", "/share-picture/abc", "/share-picture/product/p1/abc"])(
+        "sets no visitor cookie on %s",
+        (path) => {
+            expect(answer(path).headers.getSetCookie()).toEqual([]);
+            expect(rewriteTargetFor(STORE, path)).toBe(`/s/__domain__${STORE}${path}`);
+        },
+    );
+
+    it("still sets them on a page", () => {
+        expect(answer("/products").headers.getSetCookie().length).toBeGreaterThan(0);
+        expect(answer("/s/my-store/products", "localhost").headers.getSetCookie().length).toBeGreaterThan(0);
+        expect(answer("/s/my-store/sitemap.xml", "localhost").headers.getSetCookie()).toEqual([]);
+    });
+
+    it("keeps the copy on our hosting provider's address out of search results", () => {
+        expect(answer("/products", "some-project.vercel.app").headers.get("x-robots-tag")).toBe("noindex");
+        expect(answer("/products").headers.get("x-robots-tag")).toBeNull();
+    });
+});

@@ -23,6 +23,8 @@ interface SavedViewsTabsProps {
     onSelect: (presetId: string) => void;
     onSave: (name: string) => void;
     onDelete: (presetId: string) => void;
+    /** Whether this person may delete the view: their own, or any with orders.edit. */
+    canDelete: (preset: FilterPreset) => boolean;
     onClearFilter: () => void;
 }
 
@@ -32,6 +34,7 @@ export function SavedViewsTabs({
     onSelect,
     onSave,
     onDelete,
+    canDelete,
     onClearFilter,
 }: SavedViewsTabsProps) {
     const [isOpen, setIsOpen] = useState(false);
@@ -193,15 +196,17 @@ export function SavedViewsTabs({
 
                                         {/* Shown on hover with a mouse. A touch screen (iPad) has no hover, so
                                             there it always shows: a finger never taps an invisible delete. */}
-                                        <button
-                                            onClick={(e) => {
-                                                e.stopPropagation();
-                                                onDelete(preset.id);
-                                            }}
-                                            className="opacity-0 group-hover:opacity-100 pointer-coarse:opacity-100 p-1 rounded-full hover:bg-rose-100 text-rose-500 transition-all"
-                                        >
-                                            <Trash2 className="w-3.5 h-3.5" />
-                                        </button>
+                                        {canDelete(preset) && (
+                                            <button
+                                                onClick={(e) => {
+                                                    e.stopPropagation();
+                                                    onDelete(preset.id);
+                                                }}
+                                                className="opacity-0 group-hover:opacity-100 pointer-coarse:opacity-100 p-1 rounded-full hover:bg-rose-100 text-rose-500 transition-all"
+                                            >
+                                                <Trash2 className="w-3.5 h-3.5" />
+                                            </button>
+                                        )}
                                     </div>
                                 ))}
                             </div>

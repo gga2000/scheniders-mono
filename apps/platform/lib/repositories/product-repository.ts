@@ -5,6 +5,8 @@ import type { Product, ProductSupplier, ProductVariant, ProductPriceHistory } fr
 import { diag } from "@/lib/diag";
 import type { Json } from "@scheniders/supabase";
 import { fetchAllPages } from "./fetch-all-pages";
+import type { CostRise, PriceRaise } from "@/lib/products/cost-rise";
+import type { SheetRow } from "@/lib/products/sheet-model";
 import { withSizeStock } from "@/lib/products/size-stock";
 import { PRODUCT_DETAIL_COLUMNS, PRODUCT_READ_COLUMNS, PRODUCT_WITH_VARIANTS_COLUMNS, VARIANT_READ_COLUMNS, SUPPLIER_READ_COLUMNS } from "./product-columns";
 
@@ -154,6 +156,29 @@ async function setProductFields(
     const { error } = await supabase.rpc("bulk_set_product_fields", { p_ids: ids, p_fields: fields });
     if (error?.code === INSUFFICIENT_PRIVILEGE) throw new ProductWriteDeniedError(op);
     if (error) throw error;
+}
+
+/** One product's part of set_product_prices; what is left out stays as it is. */
+interface PriceChange {
+    id: string;
+    price: number;
+    /** The price this one replaces: refused (PT409) when someone changed it meanwhile. */
+    expected_price?: number;
+    set_compare_at: boolean;
+    compare_at_price: number | null;
+    set_website?: boolean;
+    website_price?: number | null;
+    /** Every size stands at the product's price and moves with it (lib/products/size-price.ts). */
+    with_sizes: boolean;
+}
+
+/** New prices in one database transaction, all of them or none; the price history keeps `reason`. */
+async function setProductPrices(op: string, reason: string, changes: PriceChange[]): Promise<void> {
+    return withRetry(op, async () => {
+        const { error } = await supabase.rpc("set_product_prices", { p_changes: changes.map((change) => ({ ...change })), p_reason: reason });
+        if (error?.code === INSUFFICIENT_PRIVILEGE) throw new ProductWriteDeniedError(op);
+        if (error) throw error;
+    }, WRITE_ONCE);
 }
 
 /** The fields the catalogue list leaves out; see PRODUCT_DETAIL_FIELDS. */
@@ -450,7 +475,7 @@ export const productRepository = {
             p_main: args.mainUrl,
             p_expected_updated_at: args.expectedUpdatedAt,
         });
-        if (error?.code === "40001") throw new ProductChangedElsewhereError();
+        if (error?.code === "PT409") throw new ProductChangedElsewhereError();
         if (error) throw error;
         return data as { image_url: string; updated_at: string };
     },
@@ -497,57 +522,97 @@ export const productRepository = {
         }, WRITE_ONCE);
     },
 
+    /** One product's price. Refused when it is no longer `from`. */
+    async changePrice({ id, from, price, clearCompareAt, withSizes }: { id: string; from: number; price: number; clearCompareAt: boolean; withSizes: boolean }): Promise<void> {
+        await setProductPrices("productRepository.changePrice", "Manual price update", [
+            { id, price, expected_price: from, set_compare_at: clearCompareAt, compare_at_price: null, with_sizes: withSizes },
+        ]);
+    },
+
     /**
-     * Bulk price change with its side effects, in one database transaction
-     * (set_product_prices): a compare-at ("was") price that is no longer above
-     * the new price is cleared, and each changed price lands in the price
-     * history. Either everything applies or nothing does.
+     * Bulk price change with its side effects, in one database transaction: a
+     * compare-at ("was") price that is no longer above the new price is
+     * cleared, and each changed price lands in the price history. Either
+     * everything applies or nothing does.
      */
     async bulkChangePrice(
-        changes: { id: string; oldPrice: number; clearCompareAt: boolean; clearWebsitePrice: boolean }[],
+        changes: { id: string; clearCompareAt: boolean; clearWebsitePrice: boolean; withSizes: boolean }[],
         price: number,
     ): Promise<void> {
-        return withRetry('productRepository.bulkChangePrice', async () => {
-            const { error } = await supabase.rpc("set_product_prices", {
-                p_changes: changes.map((c) => ({
-                    id: c.id,
-                    price,
-                    set_compare_at: c.clearCompareAt,
-                    compare_at_price: null,
-                    // Cleared = the website charges the new price too.
-                    set_website: c.clearWebsitePrice,
-                    website_price: null,
-                })),
-                p_reason: "Bulk price change",
-            });
-            if (error?.code === INSUFFICIENT_PRIVILEGE) throw new ProductWriteDeniedError("productRepository.bulkChangePrice");
+        await setProductPrices("productRepository.bulkChangePrice", "Bulk price change", changes.map((c) => ({
+            id: c.id,
+            price,
+            set_compare_at: c.clearCompareAt,
+            compare_at_price: null,
+            // Cleared = the website charges the new price too.
+            set_website: c.clearWebsitePrice,
+            website_price: null,
+            with_sizes: c.withSizes,
+        })));
+    },
+
+    /**
+     * Undo of a price change: each product gets its own previous price back,
+     * and its "was" / website price only where the change cleared them, so an
+     * edit made to those since is not overwritten. Refused when someone edited
+     * a price since.
+     */
+    async restorePrices(
+        previous: { id: string; price: number; compare_at_price: number | null; website_price: number | null; currentPrice: number; restoreCompareAt: boolean; restoreWebsite: boolean; withSizes: boolean }[],
+    ): Promise<void> {
+        await setProductPrices("productRepository.restorePrices", "Bulk price change undone", previous.map((p) => ({
+            id: p.id,
+            price: p.price,
+            expected_price: p.currentPrice,
+            set_compare_at: p.restoreCompareAt,
+            compare_at_price: p.compare_at_price,
+            set_website: p.restoreWebsite,
+            website_price: p.website_price,
+            with_sizes: p.withSizes,
+        })));
+    },
+
+    /** Products whose cost rose while the price stayed (products.manage). */
+    async getCostRises(tenantId: string): Promise<CostRise[]> {
+        return withRetry('productRepository.getCostRises', async () => {
+            const { data, error } = await supabase.rpc("cost_rises", { p_tenant_id: tenantId });
+            if (error) throw error;
+            return data;
+        });
+    },
+
+    /** New prices after a cost rise, each product its own, all in one transaction. */
+    async raisePrices(raises: readonly PriceRaise[]): Promise<void> {
+        await setProductPrices("productRepository.raisePrices", "Cost went up", raises.map((r) => ({
+            id: r.id,
+            price: r.price,
+            expected_price: r.expectedPrice,
+            set_compare_at: r.clearCompareAt,
+            compare_at_price: null,
+            set_website: r.websitePrice !== null,
+            website_price: r.websitePrice,
+            with_sizes: r.withSizes,
+        })));
+    },
+
+    /** «خليها مثل ما هي»: the merchant saw the rise and keeps the price. */
+    async keepPricesAfterCostRise(tenantId: string, ids: string[]): Promise<void> {
+        return withRetry('productRepository.keepPricesAfterCostRise', async () => {
+            const { error } = await supabase.rpc("keep_prices_after_cost_rise", { p_tenant_id: tenantId, p_product_ids: ids });
+            if (error?.code === INSUFFICIENT_PRIVILEGE) throw new ProductWriteDeniedError("productRepository.keepPricesAfterCostRise");
             if (error) throw error;
         }, WRITE_ONCE);
     },
 
-    /**
-     * Undo of a bulk price change: each product gets its own previous price back,
-     * and its "was" / website price only where the bulk change cleared them, so
-     * an edit made to those since is not overwritten.
-     */
-    async restorePrices(
-        previous: { id: string; price: number; compare_at_price: number | null; website_price: number | null; currentPrice: number; restoreCompareAt: boolean; restoreWebsite: boolean }[],
-    ): Promise<void> {
-        return withRetry('productRepository.restorePrices', async () => {
-            const { error } = await supabase.rpc("set_product_prices", {
-                p_changes: previous.map((p) => ({
-                    id: p.id,
-                    price: p.price,
-                    // Refuse (40001) if someone edited the price since the bulk change.
-                    expected_price: p.currentPrice,
-                    set_compare_at: p.restoreCompareAt,
-                    compare_at_price: p.compare_at_price,
-                    set_website: p.restoreWebsite,
-                    website_price: p.website_price,
-                })),
-                p_reason: "Bulk price change undone",
+    /** The products sheet: each cell with the value it replaces. All of them or none. */
+    async saveSheet(tenantId: string, rows: readonly SheetRow[], reason: string): Promise<void> {
+        return withRetry('productRepository.saveSheet', async () => {
+            const { error } = await supabase.rpc("save_product_sheet", {
+                p_tenant_id: tenantId,
+                p_rows: rows.map(({ id, was, now }) => ({ id, was: { ...was }, now: { ...now } })),
+                p_reason: reason,
             });
-            if (error?.code === INSUFFICIENT_PRIVILEGE) throw new ProductWriteDeniedError("productRepository.restorePrices");
+            if (error?.code === INSUFFICIENT_PRIVILEGE) throw new ProductWriteDeniedError("productRepository.saveSheet");
             if (error) throw error;
         }, WRITE_ONCE);
     },
@@ -622,6 +687,46 @@ export const productRepository = {
             if (error) throw error;
             return data || [];
         });
+    },
+
+    // =============================================
+    // «آخر سعر»: the lowest price staff may give
+    // =============================================
+
+    /** Every product with a lowest price, by product id. */
+    async getFloorPrices(tenantId: string): Promise<Map<string, number>> {
+        return withRetry('productRepository.getFloorPrices', async () => {
+            const { data, error } = await supabase
+                .from("product_floor_prices")
+                .select("product_id, price")
+                .eq("tenant_id", tenantId);
+            if (error) throw error;
+            return new Map(data.map((row): [string, number] => [row.product_id, row.price]));
+        });
+    },
+
+    /** One product's lowest price, or null when none is set. */
+    async getFloorPrice(productId: string): Promise<number | null> {
+        return withRetry('productRepository.getFloorPrice', async () => {
+            const { data, error } = await supabase
+                .from("product_floor_prices")
+                .select("price")
+                .eq("product_id", productId)
+                .maybeSingle();
+            if (error) throw error;
+            return data?.price ?? null;
+        });
+    },
+
+    /** Sets the lowest price, or takes it away with null. */
+    async setFloorPrice(tenantId: string, productId: string, price: number | null): Promise<void> {
+        return withRetry('productRepository.setFloorPrice', async () => {
+            const { error } = price === null
+                ? await supabase.from("product_floor_prices").delete().eq("tenant_id", tenantId).eq("product_id", productId)
+                : await supabase.from("product_floor_prices").upsert({ tenant_id: tenantId, product_id: productId, price });
+            if (error?.code === INSUFFICIENT_PRIVILEGE) throw new ProductWriteDeniedError("productRepository.setFloorPrice");
+            if (error) throw error;
+        }, WRITE_ONCE);
     },
 
     // =============================================
