@@ -1,5 +1,5 @@
 import { ORDER_TEMPLATES } from "@scheniders/shared/whatsapp-templates";
-import { maskIraqiMobile, normalizeIraqiMobile } from "@scheniders/shared";
+import { normalizeIraqiMobile } from "@scheniders/shared";
 import {
     acceptsDiscount,
     extractCallbackData,
