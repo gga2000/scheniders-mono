@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200" role="img" aria-label="Product questions section preview">
+  <rect width="320" height="200" fill="#faf6ef"/>
+  <rect x="166" y="20" width="130" height="14" rx="7" fill="#2a1d16"/>
+  <rect x="24" y="46" width="272" height="48" rx="12" fill="#ffffff" stroke="#e3d6c2"/>
+  <rect x="24" y="102" width="272" height="48" rx="12" fill="#ffffff" stroke="#e3d6c2"/>
+  <g fill="#2a1d16"><rect x="172" y="57" width="112" height="8" rx="4"/><rect x="192" y="113" width="92" height="8" rx="4"/></g>
+  <g fill="#8a7260"><rect x="120" y="75" width="164" height="7" rx="3.5"/><rect x="146" y="131" width="138" height="7" rx="3.5"/></g>
+  <rect x="24" y="160" width="272" height="26" rx="10" fill="none" stroke="#2a1d16" stroke-width="2"/>
+  <rect x="118" y="169" width="84" height="8" rx="4" fill="#2a1d16"/>
+</svg>

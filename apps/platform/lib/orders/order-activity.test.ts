@@ -70,6 +70,15 @@ describe("buildActivityFeed", () => {
     it("counts each filter", () => {
         expect(filterCounts(feed)).toEqual({ all: 6, status: 3, edits: 1, whatsapp: 1, delivery: 1, notes: 0 });
     });
+
+    // The store's repeat guard writes it on the order it kept (checkout.ts).
+    it("keeps a stopped repeat as the system's own line", () => {
+        const parsed = orderActivitySchema.parse({
+            order: { created_at: at("16:02"), source: "storefront", created_via: null, entered_by: null, price: 34750, items: "انفوي", pieces: 1, is_replacement: false, is_return: false, original: null },
+            events: [{ id: "r", type: "repeat_stopped", at: at("16:05"), actor: "system", data: {} }],
+        });
+        expect(buildActivityFeed(parsed.events)).toEqual([{ kind: "repeat_stopped", id: "r", at: at("16:05"), actor: "system", actorKind: "automation" }]);
+    });
 });
 
 describe("actorKind", () => {

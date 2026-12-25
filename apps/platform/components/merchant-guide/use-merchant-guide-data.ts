@@ -11,7 +11,8 @@ import { z } from "zod";
 import type { StoreConfigV2 } from "@scheniders/shared";
 import { authedFetch } from "@/lib/authed-fetch";
 import { saveShopIdentity } from "@/lib/shop-identity";
-import { supabase } from "@/lib/supabase";
+import { LIST_COLUMNS } from "@/lib/repositories/order-columns";
+import { supabase, type Order } from "@/lib/supabase";
 import { foundationStatus, type FoundationStatus } from "@/lib/merchant-guide/foundation";
 import { GUIDE_PROGRESS_COLUMNS, guideProgressSchema, type GuideAnswers, type GuidePhases } from "@/lib/merchant-guide/progress";
 import { guideProgressKey, readGuideProgress } from "@/lib/frame-reads";
@@ -301,6 +302,20 @@ export function usePracticeOrders(tenantId: string | null, startedAt: string | n
     const polled = query.data;
     const data = useMemo(() => (polled ? withNewerRows(polled, [listed, queued], saving) : undefined), [polled, listed, queued, saving]);
     return { data, isSuccess: query.isSuccess };
+}
+
+/** The order that just arrived from the merchant's own store, as the Orders page reads it. */
+export function useArrivedOrder(tenantId: string, orderId: string) {
+    return useQuery({
+        queryKey: ["merchant-guide-arrived-order", tenantId, orderId],
+        queryFn: async (): Promise<Order> => {
+            const { data, error } = await supabase.from("orders").select(LIST_COLUMNS).eq("tenant_id", tenantId).eq("id", orderId).single();
+            if (error) throw error;
+            return data as unknown as Order;
+        },
+        staleTime: Infinity,
+        retry: 1,
+    });
 }
 
 const storeOrderLinkSchema = z.object({ success: z.literal(true), data: z.object({ url: z.string().url() }) });

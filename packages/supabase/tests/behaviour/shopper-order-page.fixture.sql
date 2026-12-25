@@ -47,6 +47,8 @@ CREATE TABLE public.orders (
     waseet_submit_started_at timestamptz,
     is_return boolean DEFAULT false,
     is_replacement boolean DEFAULT false,
+    -- The bell's order lines skip the guide's practice orders (20261225073518).
+    guide_practice boolean DEFAULT false,
     original_order_id uuid,
     take_kind text,
     cancelled_at timestamptz,

@@ -5,9 +5,11 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { LocaleCode } from "@scheniders/shared";
+import { ClipStage } from "../../helpers/clip-mark";
 import { readsRtl } from "../../helpers/reading";
 import { cn } from "../../helpers/utils";
 import { useVariantStore } from "../../helpers/variant-store";
+import type { Product } from "../../types";
 import type { Scene } from "./product_stage";
 import { FillPhoto, say } from "./shared";
 
@@ -24,6 +26,7 @@ export function StageGallery({
   productId,
   name,
   photos,
+  clip,
   variantPhotos,
   scene,
   locale,
@@ -31,6 +34,8 @@ export function StageGallery({
   productId: string;
   name: string;
   photos: string[];
+  /** Plays over the product's main photo, never over a colour's own. */
+  clip: Product["clip"];
   variantPhotos: Record<string, string>;
   scene: Scene;
   locale: LocaleCode;
@@ -72,6 +77,7 @@ export function StageGallery({
               priority={i === 0}
               sizes="(min-width:1024px) 700px, 100vw"
             />
+            {src === photos[0] && <ClipStage product={{ clip }} locale={locale} />}
           </div>
         ))}
       </div>

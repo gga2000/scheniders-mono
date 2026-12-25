@@ -43,6 +43,9 @@ vi.mock("@scheniders/sections", async (importOriginal) => ({
   // The page rule itself is the real one: what the preview shows for a
   // page with no sections is what the store shows.
   withDefaultSections: (await importOriginal<typeof import("@scheniders/sections")>()).withDefaultSections,
+  // The finding sections have their own tests (sections/_finding.test.tsx).
+  withFindingSections: <P,>(page: P): P => page,
+  isAutoSection: () => false,
   // As the real one: the page's section types added to the runtime.
   pageRuntime: (runtime: RuntimeContext, sections: readonly SectionInstance[]) => ({
     ...runtime,

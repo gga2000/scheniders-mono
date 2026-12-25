@@ -27,6 +27,14 @@ const nextConfig: NextConfig = {
   // Transpile workspace packages
   transpilePackages: ["@scheniders/sections", "@scheniders/shared", "@scheniders/supabase", "@scheniders/ui"],
 
+  // The browser gets the sections' settings without their drawing code, which
+  // only the store runs (see the loader).
+  turbopack: {
+    rules: {
+      "**/packages/sections/src/**/*.tsx": { condition: "browser", loaders: ["./build-loaders/section-settings-only.js"] },
+    },
+  },
+
   // Externalize pdf-parse and pdfjs-dist from the server bundle
   // so Node.js resolves them natively (avoids Turbopack worker issues)
   serverExternalPackages: ["pdf-parse", "pdfjs-dist", "puppeteer-core", "@sparticuz/chromium"],

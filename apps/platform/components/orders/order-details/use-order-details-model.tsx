@@ -5,6 +5,7 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import { useLanguage } from "@/hooks/use-language";
 import { DialogContent, BottomSheetContent } from "@scheniders/ui/dialog";
 import { generateWhatsAppLink } from "@/lib/utils";
+import { helloByName } from "@/lib/greeting-name";
 import { formatPhoneForDisplay } from "@/lib/order-utils";
 import { getAllGovernorateCodes } from "@/lib/address-validator";
 import type { Order, MessageTemplate } from "@/lib/supabase";
@@ -515,7 +516,7 @@ export function buildOrderDetailsActions(m: OrderDetailsModel, order: Order) {
         } else {
             const link = generateWhatsAppLink(
                 order.phone,
-                `مرحباً ${order.customer_name}، بخصوص طلبك رقم ${order.order_id}`
+                `${helloByName(order.customer_name)}، بخصوص طلبك رقم ${order.order_id}`
             );
             window.open(link, "_blank");
             recordContact(order.id);

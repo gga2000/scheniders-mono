@@ -26,7 +26,7 @@ export function BestOffer({ row, face, onOpen }: { row: ResultRow; face: ResultF
                 <span className="flex min-w-0 flex-1 flex-col gap-4">
                     <OutcomeBar counts={row} className="h-2.5" />
                     <span className="text-xs font-bold text-foreground" dir="auto">
-                        {t("offers.res.nOrders", { n: row.orders.toLocaleString("en-US") })}
+                        {t("offers.res.nOrders", { count: row.orders })}
                     </span>
                     <span className="flex flex-col gap-1.5">
                         <span className="text-xs font-semibold text-muted">{row.kept === null ? t("offers.res.o.delivered") : t("offers.res.kept")}</span>
