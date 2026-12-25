@@ -26,7 +26,7 @@ const schema = z.object({
 export type Props = z.infer<typeof schema>;
 
 const defaultProps: Props = {
-  heading_i18n: { en: "Track your order", ar: "تتبّع طلبك" },
+  heading_i18n: { en: "Track your order", ar: "تتبّع طلبك", ku: "شوێن داواکارییەکەت بکەوە" },
   subheading_i18n: {
     en: "Enter the phone number you ordered with, and the order number if you have it, to see where your order is.",
     ar: "اكتب رقم الموبايل اللي طلبت بيه، ورقم الطلب إذا عندك، حتى تشوف وين وصل طلبك.",

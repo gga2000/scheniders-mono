@@ -28,10 +28,11 @@ const PRIVATE_LINK_HEADERS = [
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
-  // Both write the store's name with a font read from disk (lib/made-share-picture-render.ts).
+  // The drawn share pictures read their fonts from disk (lib/made-share-picture-render.ts, lib/price-list-cover-render.ts).
   outputFileTracingIncludes: {
     "/s/[[]tenant]/share-picture/made/*": ["./app/fonts/ibm-plex-sans-arabic/full-700.ttf"],
     "/s/[[]tenant]/share-picture/basket/**/*": ["./app/fonts/ibm-plex-sans-arabic/full-700.ttf"],
+    "/s/[[]tenant]/share-picture/list/*/*": ["../../packages/sections/src/price-list/fonts/*/full.ttf"],
   },
   // Readers that never run a page: their tags must be in the <head> they get.
   htmlLimitedBots: LINK_PREVIEW_BOTS,

@@ -12,8 +12,9 @@ import { trackLook } from "./t1/track";
 import { t2Looks } from "./t2";
 import { t3Looks } from "./t3";
 import { t4Looks } from "./t4";
+import { t6Looks } from "./t6";
 
-export const PACKS: readonly LookPack[] = [outfitLook, boxesLook, lapisLook, railLook, trackLook, t2Looks, t3Looks, t4Looks];
+export const PACKS: readonly LookPack[] = [outfitLook, boxesLook, lapisLook, railLook, trackLook, t2Looks, t3Looks, t4Looks, t6Looks];
 
 function pick<T>(id: string | undefined, of: (pack: LookPack) => Record<string, T> | undefined): T | null {
   if (!id) return null;

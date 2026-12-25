@@ -19,7 +19,10 @@ import {
   pieceSizeFromDimensions,
   pieceSizeFromMeta,
   productClipUrl,
+  isRichText,
+  readRichText,
   resolveProductAttributes,
+  richTextToPlain,
   showsForCategory,
   storePageParts,
 } from "@scheniders/shared";
@@ -151,6 +154,15 @@ async function withPriceTiers(
   });
 }
 
+/** PostgREST answers at most this many rows to one request, and says nothing about the rest. */
+const ROWS_PER_READ = 1000;
+
+/** ~100 uuids keeps the PostgREST URL near 4KB, well under proxy limits. */
+const IDS_PER_READ = 100;
+
+const idsInParts = (ids: readonly string[]): string[][] =>
+  Array.from({ length: Math.ceil(ids.length / IDS_PER_READ) }, (_, i) => ids.slice(i * IDS_PER_READ, (i + 1) * IDS_PER_READ));
+
 /**
  * Mark the products that are sold by variant (at least one enabled
  * `product_variants` row), and give each its colours and sizes for the
@@ -160,25 +172,35 @@ async function withPriceTiers(
  * that add a product to the cart WITHOUT a variant picker — grid quick-add,
  * bundles, the order bump — read the flag to send the shopper to the
  * product page instead, because the checkout refuses a variant-less line
- * for such a product (apps/storefront/lib/variant-products). Display-only:
- * on a read error the products pass through unmarked (logged), and the
- * checkout still refuses.
+ * for such a product (apps/storefront/lib/variant-products). Throws on a
+ * failed read; pages use withVariantFlags.
  */
-async function withVariantFlags(
+async function readVariantFlags(
   supabase: PublicClient,
   tenantId: string,
   products: Product[],
 ): Promise<Product[]> {
   if (products.length === 0) return products;
   const ids = products.map((p) => p.id);
-  const [variantsRes, optionsRes] = await Promise.all([
-    supabase
-      .from("product_variants")
-      .select("id, name, price, product_id, option_values, stock_quantity, reserved_quantity, image_url")
-      .eq("tenant_id", tenantId)
-      .in("product_id", ids)
-      .not("is_enabled", "is", false)
-      .order("display_order", { ascending: true, nullsFirst: false }),
+  const readVariants = async () => {
+    const rows = [];
+    for (let from = 0; ; from += ROWS_PER_READ) {
+      const { data, error } = await supabase
+        .from("product_variants")
+        .select("id, name, price, product_id, option_values, stock_quantity, reserved_quantity, image_url")
+        .eq("tenant_id", tenantId)
+        .in("product_id", ids)
+        .not("is_enabled", "is", false)
+        .order("display_order", { ascending: true, nullsFirst: false })
+        .order("id", { ascending: true })
+        .range(from, from + ROWS_PER_READ - 1);
+      if (error) throw lookupFailed("readVariantFlags", error);
+      rows.push(...(data ?? []));
+      if ((data ?? []).length < ROWS_PER_READ) return rows;
+    }
+  };
+  const [variants, optionsRes] = await Promise.all([
+    readVariants(),
     supabase
       .from("product_options")
       .select("product_id, name, option_type, values, values_metadata, display_order")
@@ -186,22 +208,16 @@ async function withVariantFlags(
       .in("product_id", ids)
       .order("display_order", { ascending: true }),
   ]);
-  if (variantsRes.error) {
-    console.error("[queries.withVariantFlags]", variantsRes.error);
-    return products;
-  }
-  if (optionsRes.error) console.error("[queries.withVariantFlags] options", optionsRes.error);
+  if (optionsRes.error) console.error("[queries.readVariantFlags] options", optionsRes.error);
 
   const summaries = new Map<string, VariantSummary[]>();
-  const productPrice = new Map(products.map((p) => [p.id, p.price]));
-  for (const v of variantsRes.data ?? []) {
+  for (const v of variants) {
     const row = withKeepSellingVariant(v);
     const list = summaries.get(v.product_id) ?? [];
     list.push({
       id: v.id,
       name: v.name ?? null,
-      // The checkout's own rule (catalogueUnitPrice): the variant's price, else the product's.
-      price: Number(v.price ?? productPrice.get(v.product_id)) || 0,
+      ...(v.price === null ? {} : { price: Number(v.price) || 0 }),
       option_values: parseOptionValues(v.option_values),
       available: Math.max(0, (row.stock_quantity ?? 0) - (row.reserved_quantity ?? 0)),
       image_url: v.image_url ?? null,
@@ -220,6 +236,11 @@ async function withVariantFlags(
     return { ...p, sold_by_variant: true, variant_summary, options: options.get(p.id) ?? [] };
   });
 }
+
+/** The same for display: on a read error the products pass through unmarked
+ *  (logged), and the checkout still refuses. */
+const withVariantFlags = (supabase: PublicClient, tenantId: string, products: Product[]): Promise<Product[]> =>
+  optionalPart(readVariantFlags(supabase, tenantId, products), products);
 
 /** `product_variants.option_values` is jsonb: keep only string → string pairs. */
 export function parseOptionValues(raw: unknown): Record<string, string> | null {
@@ -407,7 +428,7 @@ async function withPageParts(supabase: PublicClient, tenantId: string, product: 
   return {
     ...base,
     // Off the page, still in Google and link previews: the page part goes, not the words.
-    ...(page.hidden.includes("description") ? { description: null, meta_description: product.description } : {}),
+    ...(page.hidden.includes("description") ? { description: null, description_rich: undefined, meta_description: product.description } : {}),
     ...(page.hidden.includes("cards") ? { feature_cards: [] } : {}),
     ...(page.hidden.includes("specs") ? { attributes: undefined } : {}),
     ...(page.names.description ? { description_title: page.names.description } : {}),
@@ -427,9 +448,6 @@ async function withPageParts(supabase: PublicClient, tenantId: string, product: 
  * On any error the products pass through without attributes: an attribute
  * block is enrichment, and must never cost the page its product.
  */
-/** ~100 uuids keeps the PostgREST URL near 4KB, well under proxy limits. */
-const ATTRIBUTE_ID_CHUNK = 100;
-
 async function withAttributes(
   supabase: PublicClient,
   tenantId: string,
@@ -442,18 +460,13 @@ async function withAttributes(
 
   // The catalogue and search pages pass the whole catalogue. One `.in()` with
   // hundreds of uuids overflows the request URL, so query in chunks.
-  const ids = products.map((p) => p.id);
-  const chunks: string[][] = [];
-  for (let i = 0; i < ids.length; i += ATTRIBUTE_ID_CHUNK) {
-    chunks.push(ids.slice(i, i + ATTRIBUTE_ID_CHUNK));
-  }
   const results = await Promise.all(
-    chunks.map((chunk) =>
+    idsInParts(products.map((p) => p.id)).map((part) =>
       supabase
         .from("product_attribute_values")
         .select("product_id, attribute_def_id, value")
         .eq("tenant_id", tenantId)
-        .in("product_id", chunk),
+        .in("product_id", part),
     ),
   );
 
@@ -559,8 +572,32 @@ function listProductsCached(
     });
 }
 
-/** PostgREST's row cap per request on Supabase; the sitemap pages past it. */
-const SITEMAP_PAGE_SIZE = 1000;
+/**
+ * The products of a shop's price list (/l/<code>), in no order: the ones the
+ * store shows, with the quantity prices the cart needs because the page adds
+ * to it. A failed read throws: a list with products missing, or with sizes
+ * missing from one, would be read as what the shop sells now.
+ */
+export async function listPriceListProducts(tenantId: string, ids: readonly string[]): Promise<Product[]> {
+  const parts = await Promise.all(
+    idsInParts([...ids].sort()).map((part) =>
+      publicCache(["listPriceListProducts", tenantId, part.join()], async (supabase) => {
+        const { data, error } = await supabase
+          .from("products")
+          .select(PRODUCT_COLUMNS)
+          .eq("tenant_id", tenantId)
+          .in("id", part)
+          .eq("is_visible", true)
+          .eq("status", "active")
+          .eq("is_archived", false)
+          .not("is_supply", "is", true);
+        if (error) throw lookupFailed("listPriceListProducts", error);
+        return readVariantFlags(supabase, tenantId, await withPriceTiers(supabase, tenantId, (data ?? []).map(normalizeProduct)));
+      }),
+    ),
+  );
+  return withShopperPrices(tenantId, parts.flat());
+}
 
 export interface ProductSitemapEntry {
   id: string;
@@ -576,7 +613,7 @@ export interface ProductSitemapEntry {
  * the card payload, and none of the review / variant / attribute joins that
  * `listProducts` runs per batch. Same visibility filters, so the sitemap
  * lists exactly the products the storefront serves. Paged, because a single
- * request is capped at {@link SITEMAP_PAGE_SIZE} rows and a larger catalogue
+ * request is capped at {@link ROWS_PER_READ} rows and a larger catalogue
  * would otherwise be cut off without any error.
  */
 export const listProductSitemapEntries = cache(
@@ -585,7 +622,7 @@ export const listProductSitemapEntries = cache(
   ): Promise<ProductSitemapEntry[]> =>
     publicCache(["listProductSitemapEntries", "picture", tenantId], async (supabase) => {
       const out: ProductSitemapEntry[] = [];
-      for (let from = 0; ; from += SITEMAP_PAGE_SIZE) {
+      for (let from = 0; ; from += ROWS_PER_READ) {
         const { data, error } = await supabase
           .from("products")
           .select("id, slug, updated_at, image_url")
@@ -597,14 +634,14 @@ export const listProductSitemapEntries = cache(
           .order("display_order", { ascending: true })
           .order("created_at", { ascending: false })
           .order("id", { ascending: true })
-          .range(from, from + SITEMAP_PAGE_SIZE - 1);
+          .range(from, from + ROWS_PER_READ - 1);
         if (error) {
           // A partial sitemap would read as "these are all the products";
           // fail the request instead so the crawler retries later.
           throw new Error(`[queries.listProductSitemapEntries] ${error.message}`);
         }
         out.push(...(data ?? []));
-        if ((data ?? []).length < SITEMAP_PAGE_SIZE) return out;
+        if ((data ?? []).length < ROWS_PER_READ) return out;
       }
     }),
 );
@@ -673,7 +710,7 @@ function productBySlug(tenantId: string, key: string): Promise<Product | null> {
         const withReviews = await withVariantFlags(
           supabase,
           tenantId,
-          await withReviewStats(supabase, [normalizeProduct(row)]),
+          await withReviewStats(supabase, [{ ...normalizeProduct(row), ...shapedDescription(row.description) }]),
         );
         const withAttrs = await withAttributes(supabase, tenantId, withReviews);
         const withTiers = (await withPriceTiers(supabase, tenantId, withAttrs))[0] ?? null;
@@ -769,25 +806,48 @@ export const listAdProductIds = cache((tenantId: string): Promise<string[]> =>
   }),
 );
 
-/** The visible products among `ids` (at most 20), in no order. */
-export const listProductsByIds = (tenantId: string, ids: string[]): Promise<Product[]> => {
+/** Most products read by key in one go: as many as fit in one request's URL. */
+const BY_KEY_LIMIT = 100;
+
+/**
+ * The visible products among `keys` (the first 100), in no order. A key is a
+ * product's id, or its slug where it came out of a link. The review stars and
+ * the products' details come when asked for, as listProducts gives them.
+ */
+export const listProductsByKeys = (
+  tenantId: string,
+  keys: readonly string[],
+  opts: { withReviews?: boolean; withAttributes?: boolean } = {},
+): Promise<Product[]> => {
   // Sorted, so the same few products share one cached read.
-  const wanted = [...new Set(ids)].sort().slice(0, 20);
-  return publicCache(["listProductsByIds", tenantId, wanted.join(",")], async (supabase) => {
-    const { data, error } = await supabase
-      .from("products")
-      .select(PRODUCT_COLUMNS)
-      .eq("tenant_id", tenantId)
-      .in("id", wanted)
-      .eq("is_visible", true)
-      .eq("status", "active")
-      .eq("is_archived", false)
-      .not("is_supply", "is", true);
-    if (error) {
-      console.error("[queries.listProductsByIds]", error);
-      return [];
-    }
-    return withVariantFlags(supabase, tenantId, (data ?? []).map(normalizeProduct));
+  const wanted = [...new Set(keys)].slice(0, BY_KEY_LIMIT).sort();
+  if (wanted.length === 0) return Promise.resolve([]);
+  return publicCache(["listProductsByKeys", tenantId, JSON.stringify([wanted, opts])], async (supabase) => {
+    const read = async (column: "id" | "slug", values: string[]) => {
+      if (values.length === 0) return [];
+      const { data, error } = await supabase
+        .from("products")
+        .select(PRODUCT_COLUMNS)
+        .eq("tenant_id", tenantId)
+        .in(column, values)
+        .eq("is_visible", true)
+        .eq("status", "active")
+        .eq("is_archived", false)
+        .not("is_supply", "is", true);
+      if (error) {
+        console.error("[queries.listProductsByKeys]", error);
+        return [];
+      }
+      return (data ?? []).map(normalizeProduct);
+    };
+    const found = (
+      await Promise.all([
+        read("id", wanted.filter((key) => UUID_RE.test(key))),
+        read("slug", wanted.filter((key) => !UUID_RE.test(key))),
+      ])
+    ).flat();
+    const products = await withVariantFlags(supabase, tenantId, opts.withReviews ? await withReviewStats(supabase, found) : found);
+    return opts.withAttributes ? withAttributes(supabase, tenantId, products) : products;
   }).then((products) => withShopperPrices(tenantId, products));
 };
 
@@ -899,6 +959,40 @@ export const listCategoryProductIds = cache(
         (byCategory[row.category_id] ??= []).push(row.product_id);
       }
       return byCategory;
+    }),
+);
+
+/**
+ * What a header's menu says about each category: how many products it holds,
+ * and the photo of the first that has one. Read from the whole store, not the
+ * page's own products, so the menu is the same on every page. The menu is
+ * enrichment: a failed read leaves the categories out of it.
+ */
+export const listCategoryCovers = cache(
+  (tenantId: string): Promise<Record<string, { count: number; image: string | null }>> =>
+    publicCache(["listCategoryCovers", tenantId], async (supabase) => {
+      const { data, error } = await supabase
+        .from("product_categories")
+        .select("category_id, products!inner(image_url, display_order)")
+        .eq("tenant_id", tenantId)
+        .eq("products.status", "active")
+        .eq("products.is_visible", true)
+        .eq("products.is_archived", false)
+        .not("products.is_supply", "is", true)
+        .order("products(display_order)", { ascending: true });
+
+      if (error) {
+        console.error("[queries.listCategoryCovers]", error);
+        return {};
+      }
+
+      const covers: Record<string, { count: number; image: string | null }> = {};
+      for (const row of data ?? []) {
+        const cover = (covers[row.category_id] ??= { count: 0, image: null });
+        cover.count += 1;
+        cover.image ??= row.products.image_url;
+      }
+      return covers;
     }),
 );
 
@@ -1122,6 +1216,12 @@ function coerceFeatureCards(
   });
 }
 
+/** The headings, lists and bold words of a description, for the product's own
+ *  page alone: everywhere else shows the words. */
+function shapedDescription(value: unknown): Pick<Product, "description_rich"> {
+  return typeof value === "string" && isRichText(value) ? { description_rich: readRichText(value) } : {};
+}
+
 function normalizeProduct(row: Record<string, unknown>): Product {
   // What every section shows and sells against: the merchant's out-of-stock
   // switch or storefront stock, else the real count — never closed by it
@@ -1134,6 +1234,8 @@ function normalizeProduct(row: Record<string, unknown>): Product {
     ...r,
     // Use website_price if set, else fall back to internal price
     price: r.website_price ?? r.price,
+    // The editor saves markup, and every reader here prints text.
+    description: r.description && richTextToPlain(r.description),
     gallery_urls: coerceGalleryUrls(row.gallery_urls),
     feature_cards: coerceFeatureCards(row.feature_cards),
     gender: coerceGender(row.gender),

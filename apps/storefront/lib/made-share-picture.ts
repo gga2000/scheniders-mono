@@ -33,7 +33,7 @@ const LONGEST_NAME = 60;
 /** Raise when the drawing changes, so every store's picture gets a new address. */
 const DRAWING = "1";
 
-/** The name without what the picture's font cannot draw (emoji). */
+/** The name without what a picture's font cannot draw (emoji). */
 export function drawableName(name: string): string {
   const plain = name.replace(/[\p{Extended_Pictographic}\u200d\ufe0f]/gu, "").replace(/\s+/g, " ").trim();
   return plain.length <= LONGEST_NAME ? plain : `${plain.slice(0, LONGEST_NAME).trim()}…`;

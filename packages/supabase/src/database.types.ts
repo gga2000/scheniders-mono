@@ -2176,6 +2176,147 @@ export type Database = {
           },
         ]
       }
+      customer_credit_rules: {
+        Row: {
+          days: number
+          staff_max_iqd: number
+          tenant_id: string
+          updated_at: string
+        }
+        Insert: {
+          days?: number
+          staff_max_iqd?: number
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          days?: number
+          staff_max_iqd?: number
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "customer_credit_rules_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: true
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      customer_credit_uses: {
+        Row: {
+          amount_iqd: number
+          credit_id: string
+          order_id: string
+          tenant_id: string
+          used_at: string
+        }
+        Insert: {
+          amount_iqd: number
+          credit_id: string
+          order_id: string
+          tenant_id: string
+          used_at?: string
+        }
+        Update: {
+          amount_iqd?: number
+          credit_id?: string
+          order_id?: string
+          tenant_id?: string
+          used_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "customer_credit_uses_credit_id_fkey"
+            columns: ["credit_id"]
+            isOneToOne: false
+            referencedRelation: "customer_credits"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "customer_credit_uses_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "customer_credit_uses_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      customer_credits: {
+        Row: {
+          amount_iqd: number
+          cancelled_at: string | null
+          cancelled_by: string | null
+          customer_name: string | null
+          given_at: string
+          given_by: string | null
+          id: string
+          last_day: string
+          link_code: string
+          note: string | null
+          order_id: string | null
+          phone_key: string
+          reason: string
+          tenant_id: string
+        }
+        Insert: {
+          amount_iqd: number
+          cancelled_at?: string | null
+          cancelled_by?: string | null
+          customer_name?: string | null
+          given_at?: string
+          given_by?: string | null
+          id: string
+          last_day: string
+          link_code?: string
+          note?: string | null
+          order_id?: string | null
+          phone_key: string
+          reason: string
+          tenant_id: string
+        }
+        Update: {
+          amount_iqd?: number
+          cancelled_at?: string | null
+          cancelled_by?: string | null
+          customer_name?: string | null
+          given_at?: string
+          given_by?: string | null
+          id?: string
+          last_day?: string
+          link_code?: string
+          note?: string | null
+          order_id?: string | null
+          phone_key?: string
+          reason?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "customer_credits_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "customer_credits_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       customer_filter_presets: {
         Row: {
           created_at: string
@@ -5922,6 +6063,80 @@ export type Database = {
           },
         ]
       }
+      piece_checks: {
+        Row: {
+          first_at: string
+          last_at: string
+          phone: string
+          serial_key: string
+          tenant_id: string
+          times: number
+        }
+        Insert: {
+          first_at?: string
+          last_at?: string
+          phone: string
+          serial_key: string
+          tenant_id: string
+          times?: number
+        }
+        Update: {
+          first_at?: string
+          last_at?: string
+          phone?: string
+          serial_key?: string
+          tenant_id?: string
+          times?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "piece_checks_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      piece_stickers: {
+        Row: {
+          code: string
+          made_at: string
+          made_by: string | null
+          product_id: string
+          tenant_id: string
+        }
+        Insert: {
+          code: string
+          made_at?: string
+          made_by?: string | null
+          product_id: string
+          tenant_id: string
+        }
+        Update: {
+          code?: string
+          made_at?: string
+          made_by?: string | null
+          product_id?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "piece_stickers_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "piece_stickers_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       plan_limits: {
         Row: {
           base_price_iqd: number
@@ -6084,6 +6299,145 @@ export type Database = {
           },
           {
             foreignKeyName: "post_purchase_offers_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      price_list_items: {
+        Row: {
+          kind: string
+          min_pieces: number | null
+          place: number
+          price_iqd: number | null
+          product_id: string
+          tenant_id: string
+        }
+        Insert: {
+          kind: string
+          min_pieces?: number | null
+          place: number
+          price_iqd?: number | null
+          product_id: string
+          tenant_id: string
+        }
+        Update: {
+          kind?: string
+          min_pieces?: number | null
+          place?: number
+          price_iqd?: number | null
+          product_id?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "price_list_items_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "price_list_items_tenant_id_kind_fkey"
+            columns: ["tenant_id", "kind"]
+            isOneToOne: false
+            referencedRelation: "price_lists"
+            referencedColumns: ["tenant_id", "kind"]
+          },
+        ]
+      }
+      price_list_opens: {
+        Row: {
+          day: string
+          kind: string
+          opens: number
+          tenant_id: string
+        }
+        Insert: {
+          day: string
+          kind: string
+          opens?: number
+          tenant_id: string
+        }
+        Update: {
+          day?: string
+          kind?: string
+          opens?: number
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "price_list_opens_tenant_id_kind_fkey"
+            columns: ["tenant_id", "kind"]
+            isOneToOne: false
+            referencedRelation: "price_lists"
+            referencedColumns: ["tenant_id", "kind"]
+          },
+        ]
+      }
+      price_list_orders: {
+        Row: {
+          created_at: string
+          kind: string
+          order_id: string
+          tenant_id: string
+        }
+        Insert: {
+          created_at?: string
+          kind: string
+          order_id: string
+          tenant_id: string
+        }
+        Update: {
+          created_at?: string
+          kind?: string
+          order_id?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "price_list_orders_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: true
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "price_list_orders_tenant_id_kind_fkey"
+            columns: ["tenant_id", "kind"]
+            isOneToOne: false
+            referencedRelation: "price_lists"
+            referencedColumns: ["tenant_id", "kind"]
+          },
+        ]
+      }
+      price_lists: {
+        Row: {
+          kind: string
+          link_code: string
+          look: string
+          tenant_id: string
+          updated_at: string
+        }
+        Insert: {
+          kind: string
+          link_code?: string
+          look: string
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          kind?: string
+          link_code?: string
+          look?: string
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "price_lists_tenant_id_fkey"
             columns: ["tenant_id"]
             isOneToOne: false
             referencedRelation: "tenants"
@@ -7722,6 +8076,7 @@ export type Database = {
           clip: Json | null
           brand: string | null
           category_id: string | null
+          check_by: string | null
           compare_at_price: number | null
           cost: number | null
           cost_breakdown_json: Json | null
@@ -7789,6 +8144,7 @@ export type Database = {
           clip?: Json | null
           brand?: string | null
           category_id?: string | null
+          check_by?: string | null
           compare_at_price?: number | null
           cost?: number | null
           cost_breakdown_json?: Json | null
@@ -7856,6 +8212,7 @@ export type Database = {
           clip?: Json | null
           brand?: string | null
           category_id?: string | null
+          check_by?: string | null
           compare_at_price?: number | null
           cost?: number | null
           cost_breakdown_json?: Json | null
@@ -9317,6 +9674,35 @@ export type Database = {
           },
         ]
       }
+      store_month_goals: {
+        Row: {
+          amount: number
+          created_at: string
+          kind: string
+          tenant_id: string
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          kind: string
+          tenant_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          kind?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "store_month_goals_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: true
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       store_pages: {
         Row: {
           body: string | null
@@ -9531,6 +9917,35 @@ export type Database = {
           step?: number
         }
         Relationships: []
+      }
+      store_stages: {
+        Row: {
+          noticed_at: string
+          reached_at: string
+          stage: number
+          tenant_id: string
+        }
+        Insert: {
+          noticed_at?: string
+          reached_at: string
+          stage: number
+          tenant_id: string
+        }
+        Update: {
+          noticed_at?: string
+          reached_at?: string
+          stage?: number
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "store_stages_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       store_visual_baselines: {
         Row: {
@@ -11668,6 +12083,10 @@ export type Database = {
         }
         Returns: Json
       }
+      change_price_list_link: {
+        Args: { p_kind: string; p_tenant_id: string }
+        Returns: string
+      }
       charge_wallet_atomic: {
         Args: {
           _amount: number
@@ -11870,6 +12289,19 @@ export type Database = {
           reset_at: string
         }[]
       }
+      copied_pieces: {
+        Args: { p_tenant_id: string }
+        Returns: {
+          last_at: string
+          order_id: string
+          order_number: string
+          phones: number
+          product_id: string
+          serial: string
+          sold_at: string
+          times: number
+        }[]
+      }
       cost_rises: {
         Args: { p_tenant_id: string }
         Returns: {
@@ -11880,6 +12312,27 @@ export type Database = {
           since: string
           website_price: number
         }[]
+      }
+      count_piece_check: {
+        Args: {
+          _address: string
+          _code: string
+          _tenant_id: string
+          _visitor: string
+        }
+        Returns: undefined
+      }
+      count_price_list_open: {
+        Args: { _code: string; _tenant_id: string }
+        Returns: undefined
+      }
+      count_price_list_order: {
+        Args: {
+          _code: string
+          _order_id: string
+          _tenant_id: string
+        }
+        Returns: undefined
       }
       coupon_usage_counts: {
         Args: { p_tenant_id: string }
@@ -11896,7 +12349,20 @@ export type Database = {
         Args: { _order_data: Json; _tenant_id?: string }
         Returns: Json
       }
+      create_order_with_credit: {
+        Args: { _order_data: Json; _tenant_id: string }
+        Returns: Json
+      }
       create_storefront_order: {
+        Args: {
+          _duplicate_window_minutes: number
+          _order_data: Json
+          _paid_product_ids: string[]
+          _tenant_id: string
+        }
+        Returns: Json
+      }
+      create_storefront_order_with_credit: {
         Args: {
           _duplicate_window_minutes: number
           _order_data: Json
@@ -11916,6 +12382,23 @@ export type Database = {
       custom_whatsapp_templates: {
         Args: { p_tenant_id: string }
         Returns: Json
+      }
+      customer_credit_book: { Args: { p_tenant_id: string }; Returns: Json }
+      customer_credit_by_link: {
+        Args: { _code: string; _phone: string; _tenant_id: string }
+        Returns: {
+          last_day: string
+          left_iqd: number
+          same_phone: boolean
+        }[]
+      }
+      customer_credit_card: {
+        Args: { p_phone: string; p_tenant_id: string }
+        Returns: Json
+      }
+      customer_credit_left: {
+        Args: { _phone: string; _tenant_id: string }
+        Returns: number
       }
       decide_wallet_topup_request: {
         Args: {
@@ -12193,6 +12676,7 @@ export type Database = {
       get_seed_automation_status: { Args: never; Returns: Json }
       get_shop_day: { Args: { p_tenant_id: string }; Returns: Json }
       get_shop_records: { Args: { p_tenant_id: string }; Returns: Json }
+      get_shop_road: { Args: { p_tenant_id: string }; Returns: Json }
       get_stock_today: {
         Args: { p_tenant_id: string }
         Returns: {
@@ -12244,6 +12728,19 @@ export type Database = {
       }
       get_topup_payment_details: { Args: never; Returns: Json }
       get_user_tenant_ids: { Args: never; Returns: string[] }
+      give_customer_credit: {
+        Args: {
+          p_amount_iqd: number
+          p_customer_name: string
+          p_id: string
+          p_note?: string
+          p_order_id?: string
+          p_phone: string
+          p_reason: string
+          p_tenant_id: string
+        }
+        Returns: Json
+      }
       guide_end_practice_orders: {
         Args: { _store_orders_since?: string; _tenant_id: string }
         Returns: number
@@ -12338,6 +12835,10 @@ export type Database = {
       loyalty_points_for_order: {
         Args: { _subtotal: number; _tenant_id: string }
         Returns: number
+      }
+      make_piece_stickers: {
+        Args: { p_count: number; p_product_id: string; p_tenant_id: string }
+        Returns: string[]
       }
       mark_notifications_read: { Args: never; Returns: undefined }
       mark_orders_sent_with_courier: {
@@ -12559,6 +13060,35 @@ export type Database = {
       keep_photo_edit: { Args: { p_id: string; p_tenant: string }; Returns: Json }
       dismiss_photo_edit: { Args: { p_id: string; p_tenant: string }; Returns: Json }
       restore_photo_edit: { Args: { p_id: string; p_tenant: string }; Returns: Json }
+      piece_by_code: {
+        Args: { _code: string; _tenant_id: string; _visitor: string }
+        Returns: Json
+      }
+      piece_check_mark: {
+        Args: { _serial_key: string; _tenant_id: string; _who: string }
+        Returns: string
+      }
+      piece_check_most_phones: {
+        Args: never
+        Returns: number
+      }
+      piece_product: {
+        Args: { _product_id: string; _variant_id: string }
+        Returns: Json
+      }
+      piece_sale: {
+        Args: { _serial_key: string; _tenant_id: string }
+        Returns: {
+          is_out: boolean
+          order_id: string
+          order_number: string
+          product_id: string
+          serial: string
+          sold_at: string
+          variant_id: string
+          written_at: string
+        }[]
+      }
       post_purchase_append_line: {
         Args: {
           _delivery_fee: number
@@ -12572,6 +13102,10 @@ export type Database = {
           delivery_fee: number
           price: number
         }[]
+      }
+      price_list_by_link: {
+        Args: { _code: string; _tenant_id: string }
+        Returns: Json
       }
       price_test_report: { Args: { p_test_id: string }; Returns: Json }
       process_return: {
@@ -12719,6 +13253,16 @@ export type Database = {
         }
         Returns: Database["public"]["Tables"]["payroll_records"]["Row"]
       }
+      save_price_list: {
+        Args: {
+          p_items: Json
+          p_kind: string
+          p_look: string
+          p_seen: string | null
+          p_tenant_id: string
+        }
+        Returns: Json
+      }
       save_product_children: {
         Args: { p_children: Json; p_product_id: string }
         Returns: undefined
@@ -12837,6 +13381,10 @@ export type Database = {
         }
         Returns: string
       }
+      sticker_product: {
+        Args: { p_code: string; p_tenant_id: string }
+        Returns: string
+      }
       storefront_block_numbers: {
         Args: { _days: number; _page: string; _tenant_id: string }
         Returns: {
@@ -12940,6 +13488,10 @@ export type Database = {
       send_app_test_ring: { Args: { p_device_id: string }; Returns: boolean }
       send_notification_digests: { Args: { p_mode: string }; Returns: number }
       send_renewal_reminders: { Args: never; Returns: number }
+      set_customer_credit_rules: {
+        Args: { p_days: number; p_staff_max_iqd: number; p_tenant_id: string }
+        Returns: undefined
+      }
       settle_qi_payment: {
         Args: {
           _amount: number
@@ -13131,6 +13683,10 @@ export type Database = {
           tenant_id: string
         }[]
       }
+      take_back_customer_credit: {
+        Args: { p_id: string; p_tenant_id: string }
+        Returns: boolean
+      }
       team_leaderboard: {
         Args: { p_since?: string }
         Returns: {
@@ -13175,6 +13731,7 @@ export type Database = {
         Returns: string[]
       }
       my_plan_switches: { Args: { p_tenant_id: string }; Returns: Json }
+      my_price_lists: { Args: { p_tenant_id: string }; Returns: Json }
       toggle_seed_automation: { Args: { _active: boolean }; Returns: Json }
       topup_alert_recipients: { Args: never; Returns: string[] }
       topup_alert_waiting: { Args: { p_now?: string }; Returns: number }

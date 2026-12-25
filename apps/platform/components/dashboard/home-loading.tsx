@@ -10,14 +10,25 @@ import { OVERVIEW_METRICS } from "@/lib/analytics/store-overview";
 import { cn } from "@/lib/utils";
 import { OVERVIEW_CARD_HEIGHT, OVERVIEW_GRID } from "./bento/store-overview-row";
 
+/** Today's work, Home's first row (stats-grid.tsx): three slim outlines at its height. */
+function TodaysWork() {
+    return (
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 md:gap-6">
+            {[0, 1, 2].map((i) => (
+                <Skeleton key={i} className="h-17 rounded-3xl" />
+            ))}
+        </div>
+    );
+}
+
 /**
  * The goal box (components/goals), in the look the script names on it: the
- * question, today's goal, or the goal asleep. Its buttons come with the page.
- * No look yet, or none to show: no box.
+ * question, today's goal, the month's, or the goal asleep. Its buttons come
+ * with the page, and the month's words too. No look yet, or none to show: no box.
  */
 function FirstGoalBox() {
     return (
-        <div data-first="home" data-row={0} suppressHydrationWarning className={cn("group/goal hidden data-[filled=ask]:block data-[filled=band]:block data-[filled=rest]:block", balooArabic.variable, balooDigits.variable)}>
+        <div data-first="home" data-row={0} suppressHydrationWarning className={cn("group/goal hidden data-[filled=ask]:block data-[filled=band]:block data-[filled=month]:block data-[filled=rest]:block", balooArabic.variable, balooDigits.variable)}>
             <div className="hidden flex-wrap items-center gap-x-8 gap-y-4 rounded-3xl bg-[#e8cfa6] py-5 pl-7 pr-16 text-[#1d1715] group-data-[filled=ask]/goal:flex">
                 <div className="min-w-[230px] flex-1">
                     <FirstLine field="title" dir="auto" className={cn("text-[30px] font-bold leading-tight", NUMBER_FACE)} />
@@ -46,6 +57,9 @@ function FirstGoalBox() {
                     </div>
                 </div>
                 <div className="-mt-6 h-[215px]" />
+            </div>
+            <div className="hidden h-[355px] rounded-3xl px-8 pt-15 group-data-[filled=month]/goal:block" style={{ background: HILL_TONES.dusk.sky }}>
+                <div className="mt-1 text-[clamp(34px,3.4vw,52px)] leading-[1.15]"><span className="inline-block h-[0.75em] w-72 rounded-2xl bg-white/15 align-middle" /></div>
             </div>
             <div className="hidden items-center gap-5 rounded-3xl px-7 py-5 text-white group-data-[filled=rest]/goal:flex" style={{ background: HILL_TONES.night.sky }}>
                 <div className="size-14 shrink-0 rounded-full bg-white/10" />
@@ -113,17 +127,11 @@ export function HomeLoading() {
                         {["w-[78px]", "w-[273px]", "w-12", "w-12", "w-[145px]"].map((width, i) => <Skeleton key={i} className={cn("h-12 rounded-2xl", width)} />)}
                     </div>
                 </div>
+                <TodaysWork />
                 <FirstGoalBox />
                 <FirstFigures />
                 <div className="pastel-card h-[130px] lg:h-[82px]" />
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 md:gap-6">
-                    {[0, 1, 2].map((i) => (
-                        <div key={i} className="pastel-card h-[216px] p-4 md:p-6">
-                            <Skeleton className="h-12 w-12 rounded-2xl" />
-                            <Skeleton className="mt-6 h-10 w-20" />
-                        </div>
-                    ))}
-                </div>
+                <div className="pastel-card h-[152px]" />
             </div>
         </div>
     );

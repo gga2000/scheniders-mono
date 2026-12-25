@@ -20,7 +20,7 @@ import { OrdersPageSkeleton } from "@/components/orders/page/orders-page-skeleto
 
 export default function OrdersPage() {
     const m = useOrdersPageModel();
-    const { isMounted, isReturnsOpen, setIsReturnsOpen, isStockTodayOpen, setIsStockTodayOpen, isScannerOpen, setIsScannerOpen, error, refetch, getConfirmBlockingTwin, t, showDuplicates, handleSplitOrder, workflowTemplates, filteredOrders, duplicateGuard, stockGuard, handleStatusUpdate, guardedBulk, showMapPanel, displayedOrders, isInitialLoading, setSelectedOrderWithFetch } = m;
+    const { isMounted, isReturnsOpen, setIsReturnsOpen, isStockTodayOpen, setIsStockTodayOpen, isScannerOpen, setIsScannerOpen, error, refetch, getConfirmBlockingTwin, t, showDuplicates, handleSplitOrder, workflowTemplates, filteredOrders, duplicateGuard, stockGuard, writeStatusQuietly, guardedBulk, showMapPanel, displayedOrders, showArchived, listCountShown, isInitialLoading, setSelectedOrderWithFetch } = m;
 
     useDropFirstText(!isInitialLoading);
 
@@ -62,7 +62,7 @@ export default function OrdersPage() {
                         },
                     }}
                 >
-                    <div ref={markOrdersScreen} className="bidi-text min-h-screen p-4 md:p-6 lg:p-8 orders-page relative">
+                    <div ref={markOrdersScreen} className="bidi-text min-h-screen px-4 pt-4 pb-24 md:px-6 md:pt-6 lg:px-8 lg:pt-8 orders-page relative">
                         <div className="space-y-4 md:space-y-6">
                             <OrdersPageToolbar m={m} />
 
@@ -103,14 +103,20 @@ export default function OrdersPage() {
                         workflowTemplates={workflowTemplates}
                         displayedOrders={displayedOrders}
                         onSplitConfirm={handleSplitOrder}
-                        onStatusUpdate={handleStatusUpdate}
+                        onStatusUpdate={writeStatusQuietly}
                         onOpenOrder={setSelectedOrderWithFetch}
                     />
 
                     <StockTodayDialog open={isStockTodayOpen} onOpenChange={setIsStockTodayOpen} />
                     <StockShortfallDialog {...stockGuard.dialogProps} />
 
-                    <OrderBulkDialogsOnDemand bulk={guardedBulk} getDispatchTwin={getConfirmBlockingTwin} />
+                    {/* The archive is read whole; the other lists are whole once the page shows their count. */}
+                    <OrderBulkDialogsOnDemand
+                        bulk={guardedBulk}
+                        listed={displayedOrders}
+                        listIsComplete={showArchived || listCountShown}
+                        getDispatchTwin={getConfirmBlockingTwin}
+                    />
 
                     {/* Lives here rather than in either dialog group: it guards the
                         card, the table and the bulk bar alike. */}

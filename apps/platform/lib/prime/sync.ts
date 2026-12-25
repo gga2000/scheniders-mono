@@ -30,6 +30,8 @@ type ServiceDb = ReturnType<typeof createSupabaseServiceClient>;
 const OPEN_STATUSES: Order["status"][] = ["confirmed", "in_transit"];
 /** Parcels of closed orders sent longer ago than this are left alone. A parcel whose order is still open is read whatever its age. */
 const LOOKBACK_DAYS = 60;
+/** Parcels are read every 15 minutes: after a gap this long, a delivery may have happened on another day. */
+const LATE_READ_MS = 2 * 3_600_000;
 /** Shown as who changed the order's status. */
 import { PRIME_ACTOR } from "./actor";
 export { PRIME_ACTOR };
@@ -39,6 +41,8 @@ type TrackedRow = {
     case_id: number;
     shipment_status: string | null;
     step_code: string | null;
+    /** Our last read of this parcel; null when it was never read. */
+    checked_at: string | null;
     orders: Pick<
         Order,
         | "id" | "order_id" | "customer_name" | "city" | "status" | "version" | "attention_reasons"
@@ -81,7 +85,7 @@ export interface PrimeSyncOutcome {
 
 /** The columns a status read needs of a tracked shipment and its order. */
 const TRACKED_SELECT =
-    "id, case_id, shipment_status, step_code, orders!inner(id, order_id, customer_name, city, status, version, attention_reasons, price, delivery_fee, payment_status, is_return, is_replacement, is_gift, payer)";
+    "id, case_id, shipment_status, step_code, checked_at, orders!inner(id, order_id, customer_name, city, status, version, attention_reasons, price, delivery_fee, payment_status, is_return, is_replacement, is_gift, payer)";
 
 /** What a status read did to the parcels it read. */
 type ReadCounts = Pick<PrimeSyncOutcome, "checked" | "delivered" | "flagged" | "conflicts">;
@@ -186,9 +190,11 @@ async function trackedRows(db: ServiceDb, tenantId: string, caseIds?: readonly n
 /** Our order delivered by Prime: a refund is a paid refund, never a sale. */
 async function deliveredPatch(client: PrimeClient, row: TrackedRow, status: string | null): Promise<Partial<Order>> {
     const order = row.orders;
-    // A sale's plain delivery is stamped by the database as it lands; the
-    // other endings are often read late, so they take Prime's own day.
-    const plain = status === "DELIVERED" && !order.is_return && !order.is_replacement;
+    // A sale's plain delivery is stamped by the database as it lands. The
+    // other endings are often read late, and so is any parcel after an outage
+    // or a parcel just found at Prime: those take Prime's own day.
+    const readLately = row.checked_at !== null && Date.now() - Date.parse(row.checked_at) < LATE_READ_MS;
+    const plain = readLately && status === "DELIVERED" && !order.is_return && !order.is_replacement;
     const day = plain ? {} : finishDayPatch(order, await primeFinishedAt(client, row.case_id));
     return {
         ...buildStatusUpdate(resolveStatusForOrder(order, "delivered"), { changedByName: PRIME_ACTOR, keepReason: keepsReason(order) }),
@@ -235,6 +241,12 @@ async function readAndApply(
     return counts;
 }
 
+/** Where Prime says the parcel is. A line without its status is no news about it, never "no status any more". */
+function reported(info: PrimeShipmentInfo, row: { shipment_status: string | null; step_code: string | null }): { status: string | null; step: string | null } {
+    if (info.shipmentStatus === null) return { status: row.shipment_status, step: info.stepCode ?? row.step_code };
+    return { status: info.shipmentStatus, step: info.stepCode ?? null };
+}
+
 async function applyInfo(
     db: ServiceDb,
     client: PrimeClient,
@@ -244,8 +256,7 @@ async function applyInfo(
     stepNames: Map<string, string>,
     now: string,
 ): Promise<Applied> {
-    const status = info.shipmentStatus ?? null;
-    const step = info.stepCode ?? null;
+    const { status, step } = reported(info, row);
     const order = row.orders;
     const newStatus = status !== row.shipment_status;
     // Judged on the amount Prime reports now, not on what we sent it.
@@ -483,8 +494,7 @@ async function readTakenInReturns(
         for (const info of infos) {
             const row = byCase.get(info.caseid);
             if (!row) continue;
-            const status = info.shipmentStatus ?? null;
-            const step = info.stepCode ?? null;
+            const { status, step } = reported(info, row);
             if (status === row.shipment_status && step === row.step_code) continue;
             const { error: rowError } = await db
                 .from("prime_shipments")
@@ -573,8 +583,7 @@ async function readAgainst(
         for (const info of infos) {
             const row = byCase.get(info.caseid);
             if (!row) continue;
-            const status = info.shipmentStatus ?? null;
-            const step = info.stepCode ?? null;
+            const { status, step } = reported(info, row);
             if (status === row.shipment_status && step === row.step_code) continue;
 
             const patch = contradicts(primeStatusAction(status, step)) ? withAttention(row.orders.attention_reasons, "delivery_wrong_status") : null;

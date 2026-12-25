@@ -10,6 +10,9 @@ export const ENAMEL_PARTS = `
 .en-floor{background:repeating-conic-gradient(var(--bk-primary) 0 25%,var(--bk-surface) 0 50%) 0 0/44px 44px}
 .en-plate{background:linear-gradient(168deg,color-mix(in srgb,var(--bk-surface) 60%,white) 0 42%,var(--bk-surface) 58%);border-radius:999px;box-shadow:inset 0 0 0 2.5px var(--bk-primary),inset 0 0 0 5px var(--bk-surface),inset 0 0 0 6.5px var(--bk-primary),0 2px 5px rgb(0 0 0/.2)}
 .en-door{background:var(--bk-surface-alt);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--bk-ink) 16%,transparent)}
+.en-panel{position:relative;overflow:hidden;border-radius:6px;background:var(--bk-surface);--rim:clamp(2px,calc(var(--cm,4px)*.9),3.5px)}
+.en-panel::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 var(--rim) var(--bk-primary),inset 0 0 0 calc(var(--rim) + 1.5px) var(--bk-surface);pointer-events:none}
+.en-recess{background:var(--bk-surface);box-shadow:inset 18px 0 16px -16px rgb(0 0 0/.32),inset -18px 0 16px -16px rgb(0 0 0/.32)}
 .en-kitchen{--cm:2.05px}
 @media (min-width:1024px){.en-kitchen{--cm:3.5px}}
 .en-wall{background:linear-gradient(color-mix(in srgb,var(--bk-surface) 75%,transparent) 0 2px,transparent 2px) 0 100%/var(--tile) var(--tile),linear-gradient(90deg,color-mix(in srgb,var(--bk-surface) 75%,transparent) 0 2px,transparent 2px) 50% 100%/var(--tile) var(--tile),var(--bk-surface-alt)}
@@ -32,7 +35,7 @@ export const ENAMEL_CSS = `
 [data-store-root]{--t2-corner:999px}
 :has(>[data-section-type="shop_promises"]:last-child)+[data-section-type="site_footer"]>footer{margin-top:0}
 [data-store-root]{background:var(--bk-surface)}
-[data-pdp-info-plain] h1{font-size:clamp(34px,10vw,60px);line-height:1.3;font-weight:700;color:var(--bk-primary)}
+[data-pdp-info-plain] h1{font-size:clamp(34px,10vw,60px);line-height:1.3;font-weight:700;color:var(--bk-primary-text)}
 [data-pdp-info-plain] h1+div>bdi{font-size:clamp(26px,7vw,38px);font-weight:700}
 [data-section-type="pdp_gallery"] section{padding-inline:0}
 [data-store-root] :is([data-section-type="cart_line_items"],[data-section-type="checkout_form"],[data-section-type="pdp_gallery"],[data-section-type="order_tracker"],[data-section-type="policy_content"]){padding-top:22px}

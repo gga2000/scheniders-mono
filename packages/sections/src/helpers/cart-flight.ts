@@ -11,6 +11,7 @@
 import type { CartItem } from "@scheniders/shared";
 import { cartFlight } from "./cart-bump";
 import { onCartAdd } from "./cart-store";
+import { motionSpeed } from "./motion-speed";
 
 /** The cart as the page shows it now: a header's icon, the live search row's, or the bar at the bottom. */
 const CART = 'header a[href$="/cart"], a[data-header-cart], a[data-search-live-cart], [data-cart-bar] a[href$="/cart"]';
@@ -39,7 +40,7 @@ export function watchCartAdds(): () => void {
 }
 
 function fly(item: CartItem): void {
-  const speed = flightSpeed();
+  const speed = motionSpeed();
   if (speed === 0 || inAir >= MOST) return;
   const cart = [TOGETHER, CART].flatMap((place) => visible(document.querySelectorAll<HTMLElement>(place)))[0];
   const photo = photoOf(item);
@@ -91,7 +92,8 @@ function fly(item: CartItem): void {
       { transform: `scale(${tile * 0.6}) rotate(${lean}deg)`, clipPath: shut, opacity: 1, offset: 0.9 },
       { transform: `scale(${tile * 0.28}) rotate(${lean}deg)`, clipPath: shut, opacity: 0 },
     ],
-    { duration: ms, fill: "forwards" },
+    // Filled at both ends: the browser may start it a frame late, and until then the copy must not show at full size.
+    { duration: ms, fill: "both" },
   );
 
   shade.animate(
@@ -101,7 +103,7 @@ function fly(item: CartItem): void {
       { transform: "scale(.2)", opacity: 0, offset: 0.92 },
       { transform: "scale(.2)", opacity: 0 },
     ],
-    { duration: ms, fill: "forwards" },
+    { duration: ms, fill: "both" },
   );
 
   inAir += 1;
@@ -112,16 +114,6 @@ function fly(item: CartItem): void {
   };
   landing.finished.then(done, done);
   cart.animate({ scale: [1, 0.88, 1.1, 1] }, { duration: 340 * speed, delay: ms * 0.9, easing: "cubic-bezier(.3,0,.3,1)" });
-}
-
-/** 1 at the kit's normal speed, more when the merchant picked slower, 0 when nothing may move. */
-function flightSpeed(): number {
-  if (typeof document.body.animate !== "function" || document.hidden) return 0;
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return 0;
-  const kit = document.querySelector<HTMLElement>("[data-bk-motion]");
-  if (kit?.dataset.bkMotion === "reduce") return 0;
-  const base = kit ? parseFloat(getComputedStyle(kit).getPropertyValue("--bk-duration-base")) : NaN;
-  return Number.isFinite(base) && base > 0 ? Math.min(1.4, Math.max(0.7, base / 250)) : 1;
 }
 
 const onScreen = (element: Element): boolean => {

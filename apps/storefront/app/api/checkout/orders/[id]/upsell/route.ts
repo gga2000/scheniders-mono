@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import {
+  codRiskReasonsOf,
   computeDeliveryFee,
   eligiblePostPurchaseOffers,
   hasOfferLine,
@@ -71,7 +72,7 @@ export const runtime = "nodejs";
 //     never opens offers of its own.
 //   - WHICH SHOPS: offers belong to the 25,000 plans and up and stop when
 //     the merchant pauses them (lib/offer-gate); an order the COD risk
-//     check flagged (`needs_attention`) is offered nothing.
+//     check flagged is offered nothing.
 //   - LAST CHANCE: a deal may carry one more offer after a "no" (its own
 //     product and price, inside the same clock). It opens only once the
 //     main offer's "no" is recorded for this order (offer_events).
@@ -139,7 +140,7 @@ function provenTenant(req: Request, orderId: string): string | null {
 async function loadOrder(svc: Svc, orderId: string, tenantId: string): Promise<OwnedOrder | null> {
   const { data: order, error } = await svc
     .from("orders")
-    .select("id, tenant_id, status, items, price, delivery_fee, governorate_code, created_at, version, deleted_at, needs_attention, offer_window_minutes")
+    .select("id, tenant_id, status, items, price, delivery_fee, governorate_code, created_at, version, deleted_at, attention_reasons, offer_window_minutes")
     .eq("id", orderId)
     .eq("tenant_id", tenantId)
     .maybeSingle();
@@ -158,7 +159,8 @@ async function loadOrder(svc: Svc, orderId: string, tenantId: string): Promise<O
     tenantId,
     lines,
     hasAddOn: hasOfferLine(items),
-    risky: order.needs_attention === true,
+    // Only the buyer's own risk: a WhatsApp message that failed marks the order too.
+    risky: codRiskReasonsOf(order.attention_reasons).length > 0,
     price: Number(order.price) || 0,
     deliveryFee: Number(order.delivery_fee) || 0,
     governorate: order.governorate_code,

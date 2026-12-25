@@ -179,3 +179,21 @@ describe("every emitted class resolves to a rule", () => {
         expect(missing).toEqual([]);
     });
 });
+
+describe("the important mark", () => {
+    it("is written the way this Tailwind reads it", () => {
+        // `!absolute` is Tailwind 3, `absolute!` is Tailwind 4 (the merchant
+        // app). The sweep above sees what a section draws first; a class that
+        // arrives after a tap is only in the source.
+        const src = path.resolve(ROOT, "../../packages/sections/src");
+        const wrong = fs
+            .readdirSync(src, { recursive: true, encoding: "utf8" })
+            .filter((file) => file.endsWith(".tsx"))
+            .flatMap((file) =>
+                [...fs.readFileSync(path.join(src, file), "utf8").matchAll(/([^\s"'`]+)!(?=[\s"'`])/g)]
+                    .filter((m) => cssClasses.has(m[1].replace(/^.*:/, "")))
+                    .map((m) => `${file}: ${m[0]}`),
+            );
+        expect(wrong).toEqual([]);
+    });
+});

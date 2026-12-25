@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useMutationState } from "@tanstack/react-query";
 import { Check, CloudUpload, WifiOff } from "lucide-react";
+import { useGuideSetup } from "@/components/merchant-guide/guide-setup-store";
 import { useConnection } from "@/hooks/use-connection";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { cn } from "@/lib/utils";
@@ -22,6 +23,7 @@ export function ConnectionStatus() {
     const { t } = useLanguage();
     const textDir = useTextDir();
     const connection = useConnection();
+    const barHeight = useGuideSetup((s) => s.bottomInset);
     const submittedAt = useMutationState({
         filters: { status: "pending" },
         select: (mutation) => mutation.state.submittedAt,
@@ -81,10 +83,11 @@ export function ConnectionStatus() {
             data-connection-status={trouble ? (down ? connection : "slow") : "back"}
             className={cn(
                 "pointer-events-none fixed inset-x-4 z-[70] mx-auto flex w-fit max-w-full items-center gap-2.5 rounded-full px-4 py-2.5 text-sm font-semibold shadow-lg",
-                "bottom-[calc(1.25rem+env(safe-area-inset-bottom))] max-md:bottom-[calc(5.5rem+env(safe-area-inset-bottom))]",
+                "bottom-[calc(1.25rem+var(--bar)+env(safe-area-inset-bottom))] max-md:bottom-[calc(5.5rem+env(safe-area-inset-bottom))]",
                 "motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2",
                 trouble ? "bg-[#1E1E1E] text-white" : "bg-[var(--pastel-mint)] text-black",
             )}
+            style={{ ["--bar" as string]: `${barHeight}px` }}
         >
             <Icon className={cn("h-4 w-4 shrink-0", trouble && "text-amber-300")} aria-hidden="true" />
             <span dir={textDir} className="min-w-0">{text}</span>

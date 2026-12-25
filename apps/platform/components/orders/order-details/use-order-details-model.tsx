@@ -20,11 +20,13 @@ import { useOrderCrud } from "@/hooks/use-order-crud";
 import { useStartOrderConversation } from "@/hooks/chat/use-conversations";
 import { useChatStore } from "@/store/use-chat-store";
 import { ORDER_STATUS_ICONS } from "@/lib/order-status-icons";
+import { offersStatus } from "@/lib/orders/offered-status";
 import { usePermission } from "@/hooks/use-permission";
 import { PERMISSIONS } from "@/lib/permissions";
 import { useStatusLabel } from "@/hooks/use-status-label";
 import { useRecordContact } from "@/hooks/use-record-contact";
 import { useKeptOrderEdit } from "@/hooks/use-kept-order-edit";
+import { useOrderCredit } from "@/hooks/use-customer-credit";
 import { usePrimeEditReview } from "./use-prime-edit-review";
 import { authedFetch } from "@/lib/authed-fetch";
 import { useCloseOrder } from "@/hooks/use-close-order";
@@ -86,6 +88,8 @@ export function useOrderDetailsModel(props: OrderDetailsModalProps) {
     // Stamps who opened a WhatsApp chat from here; template sends are stamped server-side.
     const recordContact = useRecordContact();
 
+    const { data: creditTaken } = useOrderCredit(order?.id ?? "", open && Number(order?.discount_amount) > 0 && !order?.is_return);
+
     const {
         isEditing,
         setIsEditing,
@@ -113,6 +117,7 @@ export function useOrderDetailsModel(props: OrderDetailsModalProps) {
         joinedAt,
         discountRule,
         applyDiscountRule,
+        credit,
         setOrderTotal,
         showProductPicker,
         setShowProductPicker,
@@ -124,9 +129,10 @@ export function useOrderDetailsModel(props: OrderDetailsModalProps) {
         t,
         // The wide window shows the rule and lets it follow the products; the phone sheet keeps the stored amount.
         discountFollowsItems: !isMobile,
+        creditTaken,
     });
 
-    const { hasUnsavedEdits, broughtBack, forgetEdit } = useKeptOrderEdit({ order, open, isEditing, changes, baseline, discountRule, savedFields, startEditing });
+    const { hasUnsavedEdits, broughtBack, forgetEdit } = useKeptOrderEdit({ order, open, isEditing, changes, baseline, discountRule, credit, savedFields, startEditing });
     /** Close by a close button: the person is done with the edit, saved or not. */
     const closeByButton = () => {
         forgetEdit();
@@ -311,7 +317,7 @@ export function useOrderDetailsModel(props: OrderDetailsModalProps) {
             hoverColor: "hover:bg-purple-200",
             borderColor: "border-purple-200",
         },
-    ];
+    ].filter((action) => offersStatus(action.status, order?.status));
 
     // Reorder functionality
     const [showCreateOrderModal, setShowCreateOrderModal] = useState(false);
@@ -432,6 +438,7 @@ export function useOrderDetailsModel(props: OrderDetailsModalProps) {
         joinedAt,
         discountRule,
         applyDiscountRule,
+        credit,
         setOrderTotal,
         showProductPicker,
         setShowProductPicker,
@@ -608,7 +615,7 @@ export function buildOrderDetailsActions(m: OrderDetailsModel, order: Order) {
             textColor: "text-amber-900",
             hoverColor: "hover:bg-[var(--pastel-yellow-dark)]",
         },
-    ];
+    ].filter((action) => offersStatus(action.status, order.status));
 
     const row1Group2 = [
         {

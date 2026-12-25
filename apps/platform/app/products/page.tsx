@@ -7,7 +7,6 @@ import { useSearchParams, useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
 import { useProductsCrud } from "@/hooks/use-products-crud";
 import { useRecomputeInventoryMutation } from "@/hooks/use-products-query";
-import { StockCountDialog } from "@/components/products/stock-count-dialog";
 import { usePermission } from "@/hooks/use-permission";
 import { PERMISSIONS } from "@/lib/permissions";
 import { productWriteErrorKey } from "@/lib/product-write-error";
@@ -49,6 +48,7 @@ import { RevealToggle } from "@/components/ui/reveal-toggle";
 
 // Import components
 import { LowStockAlert } from "@/components/products/low-stock-alert";
+import { CopiedPiecesStrip } from "@/components/products/copied-pieces/copied-pieces-strip";
 import { CostRiseStrip } from "@/components/products/cost-rise/cost-rise-strip";
 import { ProductSheetBar } from "@/components/products/sheet/product-sheet-bar";
 import { ProductCapCard } from "@/components/plans/product-cap-card";
@@ -61,8 +61,16 @@ import { sortProducts } from "@/lib/products/sort-products";
 import { AdvancedFilters, EMPTY_ADVANCED_FILTERS, FilterValues, NO_CATEGORY } from "@/components/products/advanced-filters";
 import { ActiveFilterPills } from "@/components/products/active-filter-pills";
 import { FilterBottomSheet } from "@/components/products/filter-bottom-sheet";
-import { ProductDeleteDialog } from "@/components/products/product-delete-dialog";
-import { BulkActionsBar } from "@/components/products/bulk-actions-bar";
+import {
+    loadBulkActionsBar,
+    loadCategoryCombobox,
+    loadProductDeleteDialog,
+    loadStockCountDialog,
+    ProductsBulkBar,
+    ProductsDeleteDialog,
+    ProductsStockCount,
+} from "@/components/products/products-parts";
+import { useWarmWhenQuiet } from "@/hooks/use-warm-when-quiet";
 import { ExportMenu } from "@/components/products/export-menu";
 import { exportToCSV, exportToExcel, printProductReport } from "@/lib/export-utils";
 import { TableSkeleton } from "@scheniders/ui/skeletons";
@@ -211,6 +219,11 @@ function ProductsContent() {
         setSearchQuery(search);
         setAdvancedFilters(filters);
     });
+    // Here before the first tap on a checkbox, a chip or a menu line.
+    useWarmWhenQuiet(loadBulkActionsBar);
+    useWarmWhenQuiet(loadCategoryCombobox);
+    useWarmWhenQuiet(loadProductDeleteDialog);
+    useWarmWhenQuiet(loadStockCountDialog);
     const [isMobileFilterOpen, setIsMobileFilterOpen] = useState(false);
     const [isFilterStuck, setIsFilterStuck] = useState(false);
     const filterSentinelRef = useRef<HTMLDivElement>(null);
@@ -552,7 +565,7 @@ function ProductsContent() {
         }
     }, [selectedIds.size, filteredProducts, selectAll, clearSelection]);
 
-    // Bulk action handlers. BulkActionsBar reports success (with its own undo
+    // Bulk action handlers. The bar reports success (with its own undo
     // countdown for archive) or the failure, so these only do the work and let
     // a failed write reject.
     // Kilos, and sizes with prices of their own, are priced on the product's page.
@@ -1035,6 +1048,7 @@ function ProductsContent() {
                                 }
                             />
 
+                            <CopiedPiecesStrip products={products} />
                             <CostRiseStrip products={products} />
 
                             {/* Forecasting Cards — folded by default so the products come first */}
@@ -1261,13 +1275,13 @@ function ProductsContent() {
             </div>
 
             {/* Modals */}
-            <StockCountDialog
+            <ProductsStockCount
                 open={isStockCountOpen}
                 onOpenChange={setIsStockCountOpen}
                 products={products}
             />
 
-            <ProductDeleteDialog
+            <ProductsDeleteDialog
                 products={deleteTargets}
                 onOpenChange={(open) => { if (!open) setDeleteTargets([]); }}
                 onArchive={archiveInsteadOfDelete}
@@ -1276,7 +1290,7 @@ function ProductsContent() {
 
             {/* Bulk Actions Bar */}
             {activeTab === "products" && canEditProducts && (
-                <BulkActionsBar
+                <ProductsBulkBar
                     selectedCount={selectedIds.size}
                     totalCount={filteredProducts.length}
                     selectedProductNames={products

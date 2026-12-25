@@ -22,6 +22,7 @@ function makeBridge(state: Partial<BridgeState> = {}): UseIframeBridgeReturn {
         hovered_rect: null,
         rect_updates: {},
         inline_editing: false,
+        unsent_words: false,
         all_rects: [],
         ...state,
     };
@@ -32,14 +33,17 @@ function makeBridge(state: Partial<BridgeState> = {}): UseIframeBridgeReturn {
         ping: vi.fn().mockResolvedValue(undefined),
         onSectionClicked: vi.fn().mockReturnValue(() => {}),
         setSelectedSection: vi.fn(),
+        onTextTapped: vi.fn(() => () => {}),
+        openInlineEdit: vi.fn(),
         onInlineEditCommit: vi.fn().mockReturnValue(() => {}),
+        onInlineEditEnd: vi.fn().mockReturnValue(() => {}),
         requestAllRects: vi.fn(),
         onContextMenu: vi.fn().mockReturnValue(() => {}),
         postPageConfigUpdate: vi.fn(),
         postRuntimeUpdate: vi.fn(),
         postBrandKitUpdate: vi.fn(),
         postGlobalsUpdate: vi.fn(),
-        postPageIdChange: vi.fn(),
+        openPage: vi.fn(),
     };
 }
 
@@ -384,36 +388,55 @@ describe("PreviewOverlay", () => {
         expect(onAction).toHaveBeenCalledWith("duplicate");
     });
 
-    it("renders an insert `+` per gap (one above each section + one below last)", () => {
-        const onAddAt = vi.fn();
+    /** The `+` buttons, top to bottom, on a page drawn as `drawn` ([id, top, height]). */
+    function gapsOn(page_section_ids: string[], drawn: [string, number, number][], onAddAt: (insertAt: number) => void) {
         render(
             <PreviewOverlay
                 bridge={makeBridge({
-                    all_rects: [
-                        {
-                            section_id: "a",
-                            rect: { top: 0, left: 0, width: 390, height: 100 },
-                        },
-                        {
-                            section_id: "b",
-                            rect: { top: 100, left: 0, width: 390, height: 200 },
-                        },
-                    ],
+                    all_rects: drawn.map(([section_id, top, height]) => ({ section_id, rect: { top, left: 0, width: 390, height } })),
                 })}
                 selected_section_id={null}
                 onEditRequest={() => {}}
                 onDeleteRequest={() => {}}
                 onAction={() => {}}
                 iframeBounds={BOUNDS}
+                page_section_ids={page_section_ids}
                 onAddAt={onAddAt}
             />,
         );
-        const gaps = screen.getAllByTestId("preview-overlay-insert-gap");
-        // 2 sections → 3 gaps (above a, above b, below b).
-        expect(gaps).toHaveLength(3);
-        // Last gap inserts at the end (index = section count).
-        fireEvent.click(gaps[2]);
-        expect(onAddAt).toHaveBeenCalledWith(2);
+        return screen.queryAllByTestId("preview-overlay-insert-gap");
+    }
+
+    it.each([
+        {
+            what: "one above each section and one below the last",
+            page: ["a", "b"],
+            drawn: [["a", 0, 100], ["b", 100, 200]],
+            places: [0, 1, 2],
+        },
+        {
+            what: "none around the top bar, the header and the footer",
+            page: ["a", "b"],
+            drawn: [["bar", 0, 30], ["header", 30, 70], ["a", 100, 100], ["b", 200, 200], ["footer", 400, 300]],
+            places: [0, 1, 2],
+        },
+        {
+            what: "places counted with the switched-off sections, which aren't drawn",
+            page: ["off", "a", "off-too", "b", "off-last"],
+            drawn: [["header", 0, 70], ["a", 70, 100], ["b", 170, 200]],
+            places: [1, 3, 4],
+        },
+        {
+            what: "one where a section draws nothing",
+            page: ["a", "empty", "b"],
+            drawn: [["a", 0, 100], ["empty", 100, 0], ["b", 100, 200]],
+            places: [0, 2, 3],
+        },
+        { what: "nothing on a page without sections", page: [], drawn: [["header", 0, 70], ["footer", 70, 300]], places: [] },
+    ] as { what: string; page: string[]; drawn: [string, number, number][]; places: number[] }[])("insert `+`: $what", ({ page, drawn, places }) => {
+        const added: number[] = [];
+        for (const gap of gapsOn(page, drawn, (at) => added.push(at))) fireEvent.click(gap);
+        expect(added).toEqual(places);
     });
 
     it("renders no insert gaps when onAddAt is omitted", () => {

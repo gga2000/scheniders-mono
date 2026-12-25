@@ -6,7 +6,8 @@ import { resolve } from "node:path";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MotionGlobalConfig } from "framer-motion";
-import { GuideDone, OPENING_FILM, OPENING_MS, OPENING_START_MS } from "./guide-done";
+import { OPENING_FILM, OPENING_MS, OPENING_START_MS } from "@/components/first-run/shutter-opening";
+import { GuideDone } from "./guide-done";
 
 const phone = vi.hoisted(() => ({ is: false }));
 const shop = vi.hoisted(() => ({ resolved: true }));

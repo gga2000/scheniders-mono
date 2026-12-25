@@ -1,4 +1,4 @@
--- Fixture for group-baskets.test.sql: only what 20261225121000 reads, shaped
+-- Fixture for group-baskets.test.sql: only what 20261225151000 reads, shaped
 -- like live (25 Dec 2026).
 -- NEVER run this against Supabase: run.sh loads it into a throwaway database.
 CREATE TABLE public.tenants (id uuid PRIMARY KEY);

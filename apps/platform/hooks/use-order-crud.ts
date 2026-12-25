@@ -18,6 +18,8 @@ import * as orderRecords from "@/lib/orders/order-records";
 import { exportOrdersToCSV } from "@/lib/order-export-utils";
 import { calculateTotal } from "@/lib/order-utils";
 import { linesForTotal, orderDiscount } from "@/lib/orders/order-total";
+import { creditPhone } from "@/lib/customer-credit";
+import { readCreditCard, readOrderCredit } from "@/lib/customer-credit-reads";
 import type { CreateOrderInput, CreateOrderResult } from "@/types/order";
 import { activityLogger } from "@/lib/activity-logger";
 import { OrderSchema } from "@/lib/schemas";
@@ -35,7 +37,9 @@ import { classifyTransition, resolveStatusForOrder } from "@/lib/order-status-ma
 import { reportOrderError } from "@/lib/order-telemetry";
 import { scheduleDayFromToday } from "@/lib/order-format-utils";
 import { routeCreateOrderDate, FutureOrderDateError, FUTURE_ORDER_DATE_CODE } from "@/lib/order-date-guard";
-import { ORDER_CONFLICT_CODE, orderWriteErrorMessage } from "@/lib/order-status-guard";
+import { ORDER_CONFLICT_CODE, orderWriteErrorMessage, readRefusal } from "@/lib/order-status-guard";
+import { PERMISSIONS } from "@/lib/permissions";
+import { usePermission } from "@/hooks/use-permission";
 import { useLanguage } from "@/hooks/use-language";
 import { toBaghdadDayKey } from "@/lib/order-window";
 import { duplicateCandidateKeys } from "@/hooks/use-duplicate-window-alerts";
@@ -70,6 +74,7 @@ export type { BulkStatusResult } from "@/hooks/order-crud/bulk-actions";
 export function useOrderCrud({ orders = [] }: UseOrderCrudOptions = {}) {
     const queryClient = useQueryClient();
     const { user, profile, session, tenantId } = useAuth();
+    const { can } = usePermission();
 
     // Stable Auth Ref to prevent stale closures in stableAPI proxy
     const authRef = useRef({ user, profile, session });
@@ -78,9 +83,13 @@ export function useOrderCrud({ orders = [] }: UseOrderCrudOptions = {}) {
     });
     const { t, language } = useLanguage();
     const tRef = useRef(t);
+    const canRef = useRef(can);
     useLayoutEffect(() => {
         tRef.current = t;
+        canRef.current = can;
     });
+    /** Why a write failed: for someone who may not edit orders, a refusal looks like a colleague's change. */
+    const realReason = (error: unknown) => readRefusal(error, () => canRef.current(PERMISSIONS.EDIT_ORDERS));
 
     // Helper: optimistically update the React Query orders cache
     const optimisticUpdate = (updater: (prev: Order[]) => Order[]) => {
@@ -107,6 +116,7 @@ export function useOrderCrud({ orders = [] }: UseOrderCrudOptions = {}) {
         session,
         authRef,
         tRef,
+        realReason,
         queryClient,
         catchUpRef,
         optimisticUpdate,
@@ -318,7 +328,7 @@ export function useOrderCrud({ orders = [] }: UseOrderCrudOptions = {}) {
                     }
                     diag.log(`[Diag:StatusUpdate] MUTATION_ERR orderId=${orderId} seq=${mySeq} err=${err instanceof Error ? err.message : err} totalTime=${(performance.now() - _t0).toFixed(1)}ms`);
                     console.error("Error updating order status:", err);
-                    const msg = orderWriteErrorMessage(err, tRef.current);
+                    const msg = orderWriteErrorMessage(realReason(err), tRef.current);
                     toast.error(msg);
                     resolve({ success: false, error: msg });
                 }
@@ -382,7 +392,8 @@ export function useOrderCrud({ orders = [] }: UseOrderCrudOptions = {}) {
             // trigger log_order_events in the same transaction as the update.
             diag.log(`[Diag:UpdateOrder] MUTATION_OK orderId=${orderId} took=${(performance.now() - _tUpdate).toFixed(1)}ms`);
             return { success: true };
-        } catch (err) {
+        } catch (cause) {
+            const err = realReason(cause);
             const conflict = err instanceof Error && err.message === "CONFLICT_DETECTED";
             if (conflict && heldVersion !== undefined) {
                 return { success: false, error: orderWriteErrorMessage(err, tRef.current), code: ORDER_CONFLICT_CODE };
@@ -574,6 +585,17 @@ export function useOrderCrud({ orders = [] }: UseOrderCrudOptions = {}) {
             // copy is a plain sale of the lines it carries.
             const afterSale = Boolean(originalOrder.is_return || originalOrder.is_replacement);
             const items = afterSale ? originalOrder.items ?? [] : linesForTotal(originalOrder.items ?? [], originalOrder.price ?? 0);
+            const subtotal = afterSale ? calculateTotal(items) : (originalOrder.price ?? 0) + orderDiscount(originalOrder);
+            // Sorry credit in the original's discount was the customer's, for
+            // that one order: the copy keeps the shop's own discount and takes
+            // what waits on the number now, as any new order does.
+            const number = creditPhone(originalOrder.phone);
+            const [taken, card] = await Promise.all([
+                tenantId && Number(originalOrder.discount_amount) > 0 ? readOrderCredit(supabase, tenantId, originalOrder.id) : 0,
+                tenantId && number ? readCreditCard(supabase, tenantId, number) : null,
+            ]);
+            const discount = afterSale ? 0 : Math.max(0, orderDiscount(originalOrder) - taken);
+            const credit = Math.min(card?.left_iqd ?? 0, Math.max(0, subtotal - discount));
             const newOrderId = `CLN - ${originalOrder.order_id} -${Date.now().toString(36).toUpperCase()} `;
 
             const clonedOrderData = {
@@ -584,8 +606,9 @@ export function useOrderCrud({ orders = [] }: UseOrderCrudOptions = {}) {
                 city: originalOrder.city,
                 governorate_code: originalOrder.governorate_code,
                 address_details: originalOrder.address_details,
-                price: afterSale ? calculateTotal(items) : originalOrder.price,
-                discount_amount: afterSale ? 0 : orderDiscount(originalOrder),
+                price: subtotal - discount - credit,
+                discount_amount: discount + credit,
+                credit_iqd: credit || undefined,
                 delivery_fee: originalOrder.delivery_fee ?? 0,
                 items,
                 notes: `Cloned from order #${originalOrder.order_id} `,

@@ -13,7 +13,7 @@ import { S } from "./strings";
 import type { GroupOrder } from "./use-group-order";
 
 /** The last step for whoever pays: where it goes, what it comes to, and the order. */
-export function GroupOrderSheet({ order: { own, bill, press, busy, trouble }, promises, url, whatsapp, locale, onClose }: {
+export function GroupOrderSheet({ order: { own, bill, press, answer, refreshing, trouble }, promises, url, whatsapp, locale, onClose }: {
   order: GroupOrder;
   promises: PromiseSettings;
   url: string;
@@ -40,7 +40,8 @@ export function GroupOrderSheet({ order: { own, bill, press, busy, trouble }, pr
           <div className="mt-3">
             <OrderButton
               label={resolveI18n(S.order, locale)}
-              busy={busy}
+              answer={answer}
+              busy={refreshing}
               trouble={trouble}
               whatsappHref={whatsappLink(whatsapp, `${gw("sayOrder", locale)}\n${url}\n${address}`.trim())}
               locale={locale}

@@ -28,6 +28,7 @@ export function goToThankYou(base: string, placed: PlacedOrder, receipt: OrderRe
         deal_pending: placed.dealPending === true,
         // As the server recorded them.
         delivery_fee: placed.deliveryFee ?? receipt.delivery_fee,
+        credit: placed.credit ?? null,
         total: placed.total ?? receipt.total,
         ts: Date.now(),
       }),

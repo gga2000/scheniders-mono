@@ -11,6 +11,7 @@ import { basketTotals } from "@scheniders/sections/helpers/cart-totals";
 import { writeCustomerMemory } from "@scheniders/sections/helpers/customer-memory";
 import { liveOffersOf, offersChanged, offersShown } from "@scheniders/sections/helpers/offer-basket";
 import { useOrderButton, type OrderTrouble } from "@scheniders/sections/helpers/order-button";
+import type { OrderPress } from "@scheniders/sections/helpers/order-press";
 import { orderKeyFor, readOrderRefusal, useAgreedTotal, type OrderKey } from "@scheniders/sections/helpers/order-submission";
 import { useOwnRecipient, type OwnDetails, type OwnRecipient } from "@scheniders/sections/helpers/own-recipient";
 import { handOffPurchase } from "@scheniders/sections/helpers/pixels";
@@ -27,7 +28,9 @@ export interface GroupOrder {
   own: OwnRecipient;
   bill: GroupBill;
   press: () => Promise<void>;
-  busy: boolean;
+  answer: OrderPress | null;
+  /** The page is bringing what changed. */
+  refreshing: boolean;
   trouble: OrderTrouble | null;
 }
 
@@ -60,7 +63,7 @@ export function useGroupOrder({ tenant, code, mark, items, governorate, locale }
   const key = useRef<OrderKey | null>(null);
   const sent = useRef<OwnDetails | null>(null);
 
-  const { press, busy, trouble } = useOrderButton({
+  const { press, answer, trouble } = useOrderButton({
     url: GROUP_ORDER_URL,
     locale,
     async order() {
@@ -107,5 +110,5 @@ export function useGroupOrder({ tenant, code, mark, items, governorate, locale }
       return undefined;
     },
   });
-  return { own, bill, press, busy: busy || refreshing, trouble };
+  return { own, bill, press, answer, refreshing, trouble };
 }

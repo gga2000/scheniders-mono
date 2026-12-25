@@ -9,6 +9,7 @@ import type { Product } from "../../types";
 import { CatalogCardAdd } from "../../helpers/catalog-card-add";
 import { discountPercent, formatPercent, formatPriceParts } from "../../helpers/format";
 import { isOptimizableImageHost } from "../../helpers/image";
+import { pickedProducts, type PickSource } from "../../helpers/picked-products";
 import { MaterialIcon } from "../../helpers/primitives";
 import { matchesQuery } from "../../helpers/product-search";
 import { cardName } from "../../helpers/product-name";
@@ -148,7 +149,7 @@ export function LookPrice({
     >
       <span className={cn("inline-flex items-baseline gap-1 whitespace-nowrap", readsRtl(locale) && "flex-row-reverse")}>
         <bdi>{now.amount}</bdi>
-        <span className="text-[0.68em] font-normal opacity-75">{now.currency}</span>
+        <span className="text-[0.68em] font-normal opacity-[var(--look-unit,.75)]">{now.currency}</span>
       </span>
       {off !== null && (
         <s className="text-[0.76em] font-normal opacity-60">
@@ -208,9 +209,8 @@ export function LowStock({ product, threshold, locale }: { product: Product; thr
 
 /** The merchant's picks in their order; the first ones a shopper can buy
  *  while nothing is picked (or a pick is gone). */
-export function chooseProducts(ids: readonly string[], ctx: Pick<SectionRenderContext, "products">, limit: number): Product[] {
-  const byId = new Map(ctx.products.map((p) => [p.id, p]));
-  const picked = ids.map((id) => byId.get(id)).filter((p): p is Product => p !== undefined);
+export function chooseProducts(ids: readonly string[], ctx: PickSource, limit: number): Product[] {
+  const picked = pickedProducts(ids, ctx);
   if (picked.length > 0) return picked.slice(0, limit);
   return ctx.products.filter((p) => p.image_url && unitsLeft(p) > 0).slice(0, limit);
 }

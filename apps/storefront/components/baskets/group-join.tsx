@@ -10,6 +10,7 @@ import { gs } from "@scheniders/sections/group-basket/strings";
 import { useCart } from "@scheniders/sections/helpers/cart-store";
 import { readCustomerMemory } from "@scheniders/sections/helpers/customer-memory";
 import { EARLY_FORM } from "@scheniders/sections/helpers/early-form";
+import { MaterialIcon } from "@scheniders/sections/helpers/primitives";
 import { readingTextClass, readsRtl } from "@scheniders/sections/helpers/reading";
 import { SOFT_PRIMARY, SoftPrimaryBody } from "@scheniders/sections/helpers/soft-commerce";
 import { useStoreBase } from "@scheniders/sections/helpers/store-context";
@@ -102,7 +103,7 @@ export function GroupJoin({ tenantId, code, title, names, inside, locale, childr
       <BottomBar>
         {trouble === "failed" ? <p role="alert" className="mb-3 text-center font-bk-body text-sm font-bold text-bk-danger">{gs("failed", locale)}</p> : null}
         <button type="submit" disabled={waiting} aria-busy={waiting || undefined} className={SOFT_PRIMARY}>
-          <SoftPrimaryBody label={gw("add", locale)} rtl={readsRtl(locale)} busy={waiting} icon="add" />
+          <SoftPrimaryBody label={gw("add", locale)} rtl={readsRtl(locale)} busy={waiting} mark={<MaterialIcon name="add" className="text-xl" />} />
         </button>
       </BottomBar>
     </form>

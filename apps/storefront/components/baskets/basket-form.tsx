@@ -55,7 +55,7 @@ export function BasketForm({ tenantId, code, mark, url, locale, known, promises,
   useEarlyFormInput(formRef);
   useEffect(() => warmOrderRoute(ORDER_URL), []);
 
-  const { press, busy, trouble } = useOrderButton({
+  const { press, answer, trouble } = useOrderButton({
     url: ORDER_URL,
     locale,
     async order() {
@@ -96,7 +96,8 @@ export function BasketForm({ tenantId, code, mark, url, locale, known, promises,
       <BottomBar>
         <OrderButton
           label={resolveI18n(S.order, locale)}
-          busy={busy || refreshing}
+          answer={answer}
+          busy={refreshing}
           trouble={trouble}
           whatsappHref={whatsappLink(whatsapp, `${resolveI18n(S.sayOrder, locale)}\n${url}\n${asks.address ? form.address_details : ""}`.trim())}
           locale={locale}

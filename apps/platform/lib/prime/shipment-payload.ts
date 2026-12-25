@@ -12,6 +12,7 @@ import { PRIME_LIMITS, type PrimeShipmentPayload, type PrimeShipmentUpdate } fro
 import { primePhone } from "@/lib/prime/phone";
 import { primeDistrictIdFor } from "@/lib/prime/district";
 import { deliveryContact } from "@scheniders/shared";
+import type { AfterSalePickup } from "@/lib/after-sale/pickups";
 import { PRIME_PAY_PLACEHOLDER_IQD } from "@/lib/prime/pay-placeholder";
 
 /** The Prime merchant + shop a tenant ships as (prime_connections). */
@@ -69,6 +70,11 @@ export function primeReceiptAmount(order: CourierSheetOrder): number {
     return computeCodAmount(order);
 }
 
+/** What the lines in the parcel are worth, for an order whose own price is 0 (an even swap the shop pays for). */
+function linesValue(order: CourierSheetOrder): number {
+    return Math.round((order.items ?? []).reduce((sum, item) => sum + (Number(item.price) || 0) * (Number(item.quantity) || 1), 0));
+}
+
 /**
  * One order as a Prime shipment: the same receipt number, amount, notes and
  * product text as the label and the Prime Excel file, so Prime's scanner and
@@ -78,8 +84,13 @@ export function primeReceiptAmount(order: CourierSheetOrder): number {
  * Refunds and replacements go the same way, marked as carrying items back
  * (the old item the driver picks up). When the driver pays the customer, the
  * receipt says 1 IQD and the note opens with the amount to pay.
+ *
+ * `pickup` is what the driver takes back from the customer: on a swap it is
+ * the old piece, not the lines going out, and nothing when the customer keeps
+ * it. Without it (an order from before the after-sale lines) the order's own
+ * lines are named, as the label does.
  */
-export function buildPrimeShipment(order: CourierSheetOrder, merchant: PrimeMerchant): PrimePayloadResult {
+export function buildPrimeShipment(order: CourierSheetOrder, merchant: PrimeMerchant, pickup?: AfterSalePickup): PrimePayloadResult {
     const afterSale = Boolean(order.is_return || order.is_replacement);
 
     const state = toOmsGovernorateCode(courierGovernorateCode(order));
@@ -100,11 +111,12 @@ export function buildPrimeShipment(order: CourierSheetOrder, merchant: PrimeMerc
     const cod = pays ? PRIME_PAY_PLACEHOLDER_IQD : doorCash;
     // A shipment with nothing to collect must declare the goods' value instead
     // (an after-sale order's price is negative when it pays the customer).
-    const goodsValue = Math.abs(Math.round(Number(order.price) || 0));
+    const goodsValue = Math.abs(Math.round(Number(order.price) || 0)) || linesValue(order);
     if (cod === 0 && goodsValue <= 0) return { ok: false, reason: "no_value" };
     if (Math.abs(doorCash) > PRIME_LIMITS.maxAmountIqd) return { ok: false, reason: "amount_out_of_range" };
     const items = productType(order);
     const notes = courierNotes(order);
+    const back = !afterSale ? "" : pickup ? pickup.items.map((i) => (i.qty > 1 ? `${i.name} ×${i.qty}` : i.name)).join(" + ") : items;
 
     const secondPhone = primePhone(contact.secondary);
     const numericId = numericCaseId(order.order_id);
@@ -127,9 +139,9 @@ export function buildPrimeShipment(order: CourierSheetOrder, merchant: PrimeMerc
             ...(cod === 0 ? { undeclaredShipmentValue: goodsValue } : {}),
             qty: totalQuantity(order),
             productInfo: clip(items, PRIME_LIMITS.productInfo),
-            rmk: clip(pays ? [primePayNote(-doorCash, items), notes].filter(Boolean).join(" - ") : notes, PRIME_LIMITS.rmk),
-            haveReturnItems: afterSale ? "Y" : "N",
-            ...(afterSale ? { haveReturnItemsDesc: clip(items, PRIME_LIMITS.productInfo) } : {}),
+            rmk: clip(pays ? [primePayNote(-doorCash, back), notes].filter(Boolean).join(" - ") : notes, PRIME_LIMITS.rmk),
+            haveReturnItems: back ? "Y" : "N",
+            ...(back ? { haveReturnItemsDesc: clip(back, PRIME_LIMITS.productInfo) } : {}),
         },
     };
 }

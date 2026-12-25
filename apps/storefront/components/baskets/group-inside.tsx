@@ -46,7 +46,7 @@ export function GroupInside({ tenant, code, mark, url, name, role, full, items, 
 }) {
   const [ordering, setOrdering] = useState(false);
   const order = useGroupOrder({ tenant, code, mark, items, governorate, locale });
-  const { bill, busy, own } = order;
+  const { bill, refreshing, own } = order;
   const some = items.length > 0;
 
   function openOrder() {
@@ -82,8 +82,8 @@ export function GroupInside({ tenant, code, mark, url, name, role, full, items, 
         {role === "alone" ? (
           <ShareLink url={url} main locale={locale} />
         ) : role === "host" && some ? (
-          <button type="button" onClick={openOrder} disabled={busy} aria-busy={busy || undefined} className={SOFT_PRIMARY}>
-            <SoftPrimaryBody label={gw("orderAll", locale)} rtl={readsRtl(locale)} busy={busy} />
+          <button type="button" onClick={openOrder} disabled={refreshing} aria-busy={refreshing || undefined} className={SOFT_PRIMARY}>
+            <SoftPrimaryBody label={gw("orderAll", locale)} rtl={readsRtl(locale)} busy={refreshing} />
           </button>
         ) : (
           <AddLink locale={locale} />

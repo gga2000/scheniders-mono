@@ -292,12 +292,12 @@ export function ShipExportConfirmationDialog({
                 <DialogHeader>
                     <DialogTitle className={cn(
                         "flex items-center justify-end gap-2 pr-10",
-                        isUnsafeTab ? "text-amber-700" : "text-slate-800"
+                        isUnsafeTab ? "text-amber-700 dark:text-amber-300" : "text-slate-800 dark:text-foreground"
                     )}>
                         {t("shipExport.title")}
                         <div className={cn(
                             "p-2 rounded-xl",
-                            isUnsafeTab ? "bg-amber-100" : "bg-slate-100"
+                            isUnsafeTab ? "bg-amber-100 dark:bg-amber-400/15" : "bg-slate-100 dark:bg-white/10"
                         )}>
                             <Truck className="h-5 w-5" />
                         </div>
@@ -420,27 +420,27 @@ export function ShipExportConfirmationDialog({
                     <div className={cn(
                         "p-4 rounded-xl border space-y-3",
                         isUnsafeTab
-                            ? "bg-amber-50/80 border-amber-200"
-                            : "bg-slate-50 border-slate-200"
+                            ? "bg-amber-50/80 border-amber-200 dark:border-amber-400/25 dark:bg-amber-400/10"
+                            : "bg-slate-50 border-slate-200 dark:border-white/10 dark:bg-white/5"
                     )}>
                         <div className="flex flex-row-reverse justify-between items-center">
-                            <span className="text-sm text-gray-600">{t("shipExport.from")}</span>
+                            <span className="text-sm text-gray-600 dark:text-gray-300">{t("shipExport.from")}</span>
                             <span className={cn(
                                 "text-sm font-semibold px-2.5 py-1 rounded-lg",
                                 isUnsafeTab
-                                    ? "bg-amber-200/80 text-amber-800"
-                                    : "bg-slate-200 text-slate-700"
+                                    ? "bg-amber-200/80 text-amber-800 dark:bg-amber-400/20 dark:text-amber-200"
+                                    : "bg-slate-200 text-slate-700 dark:bg-white/10 dark:text-gray-200"
                             )}>
                                 {tabLabel}
                             </span>
                         </div>
                         <div className="flex flex-row-reverse justify-between items-center">
-                            <span className="text-sm text-gray-600">{t("shipExport.count")}</span>
+                            <span className="text-sm text-gray-600 dark:text-gray-300">{t("shipExport.count")}</span>
                             <span
                                 data-testid="ship-export-count"
                                 className={cn(
                                     "text-lg font-bold tabular-nums",
-                                    exportCount > 30 ? "text-amber-700" : "text-slate-800"
+                                    exportCount > 30 ? "text-amber-700 dark:text-amber-300" : "text-slate-800 dark:text-foreground"
                                 )}
                             >
                                 {exportCount}
@@ -448,25 +448,26 @@ export function ShipExportConfirmationDialog({
                         </div>
                         {!hasSelection && (
                             ordersAreComplete ? (
-                                <div dir={dir} className="flex items-center gap-1.5 text-xs text-amber-700 bg-amber-100/80 px-2.5 py-1.5 rounded-lg">
+                                <div dir={dir} className="flex items-center gap-1.5 text-xs text-amber-700 bg-amber-100/80 px-2.5 py-1.5 rounded-lg dark:bg-amber-400/15 dark:text-amber-200">
                                     <AlertTriangle className="h-3.5 w-3.5 flex-shrink-0" />
                                     {t("shipExport.allInFilter", { count: orders.length })}
                                 </div>
                             ) : (
-                                <div dir={dir} className="flex items-center gap-1.5 text-xs text-rose-700 bg-rose-100/80 px-2.5 py-1.5 rounded-lg">
+                                <div dir={dir} className="flex items-center gap-1.5 text-xs text-rose-700 bg-rose-100/80 px-2.5 py-1.5 rounded-lg dark:bg-rose-400/15 dark:text-rose-200">
                                     <AlertTriangle className="h-3.5 w-3.5 flex-shrink-0" />
-                                    {t("shipExport.partFilter", { count: orders.length })}
+                                    {t("shipExport.noneTicked")}
                                 </div>
                             )
                         )}
                         {/* Status breakdown for mixed statuses */}
                         {statusBreakdown.length > 1 && (
-                            <div className="pt-2 border-t border-gray-200/60">
-                                <p className="text-xs text-gray-500 mb-1.5 text-right">{t("shipExport.statusBreakdown")}</p>
+                            <div className="pt-2 border-t border-gray-200/60 dark:border-white/10">
+                                <p className="text-xs text-gray-500 mb-1.5 text-right dark:text-gray-400">{t("shipExport.statusBreakdown")}</p>
                                 <div className="flex flex-wrap justify-end gap-1.5">
                                     {statusBreakdown.map(([status, count]) => (
                                         <span
                                             key={status}
+                                            data-status={status}
                                             className={cn(
                                                 "text-xs px-2 py-0.5 rounded-md",
                                                 getStatusBadgeStyle(status as Order["status"]),
@@ -524,7 +525,7 @@ export function ShipExportConfirmationDialog({
                         </div>
                     )}
                     {sentQuery.isError && (
-                        <p dir={dir} className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs font-medium text-amber-800">
+                        <p dir={dir} className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs font-medium text-amber-800 dark:border-amber-400/25 dark:bg-amber-400/10">
                             {t("shipExport.sent.checkFailed")}
                         </p>
                     )}
@@ -534,11 +535,11 @@ export function ShipExportConfirmationDialog({
                         <div
                             dir={dir}
                             data-testid="ship-export-no-governorate"
-                            className="p-4 rounded-xl border bg-amber-50 border-amber-200 flex gap-3"
+                            className="p-4 rounded-xl border bg-amber-50 border-amber-200 flex gap-3 dark:border-amber-400/25 dark:bg-amber-400/10"
                         >
                             <MapPinOff className="h-5 w-5 flex-shrink-0 mt-0.5 text-amber-600" />
                             <div className="space-y-1.5 min-w-0">
-                                <p className="text-sm font-semibold text-amber-900">
+                                <p className="text-sm font-semibold text-amber-900 dark:text-amber-100">
                                     {t("shipExport.noGov.title", { count: noGovernorate.length })}
                                 </p>
                                 <p className="text-xs text-amber-800">{t("shipExport.noGov.body")}</p>
@@ -615,7 +616,7 @@ export function ShipExportConfirmationDialog({
                             "p-4 rounded-xl border flex gap-3",
                             isAllTab
                                 ? "bg-red-50 border-red-200"
-                                : "bg-amber-50 border-amber-200"
+                                : "bg-amber-50 border-amber-200 dark:border-amber-400/25 dark:bg-amber-400/10"
                         )}>
                             <AlertTriangle className={cn(
                                 "h-5 w-5 flex-shrink-0 mt-0.5",
@@ -624,13 +625,13 @@ export function ShipExportConfirmationDialog({
                             <div className="space-y-1">
                                 <p className={cn(
                                     "text-sm font-semibold",
-                                    isAllTab ? "text-red-800" : "text-amber-800"
+                                    isAllTab ? "text-red-800 dark:text-red-300" : "text-amber-800 dark:text-amber-200"
                                 )}>
                                     {isAllTab ? t("shipExport.unsafe.allTitle") : t("shipExport.unsafe.tabTitle", { tab: tabLabel })}
                                 </p>
                                 <p className={cn(
                                     "text-xs",
-                                    isAllTab ? "text-red-700" : "text-amber-700"
+                                    isAllTab ? "text-red-700" : "text-amber-700 dark:text-amber-200"
                                 )}>
                                     {isAllTab ? t("shipExport.unsafe.allBody") : t("shipExport.unsafe.tabBody")}
                                 </p>
@@ -640,9 +641,9 @@ export function ShipExportConfirmationDialog({
 
                     {/* Large count warning */}
                     {orders.length > 30 && !isUnsafeTab && (
-                        <div dir={dir} className="p-3 rounded-xl border bg-amber-50/60 border-amber-200 flex items-center gap-2">
-                            <Package className="h-4 w-4 text-amber-600 flex-shrink-0" />
-                            <p className="text-xs text-amber-700">
+                        <div dir={dir} className="p-3 rounded-xl border bg-amber-50/60 border-amber-200 flex items-center gap-2 dark:border-amber-400/25 dark:bg-amber-400/10">
+                            <Package className="h-4 w-4 text-amber-600 flex-shrink-0 dark:text-amber-400" />
+                            <p className="text-xs text-amber-700 dark:text-amber-200">
                                 {t("shipExport.large", { count: orders.length })}
                             </p>
                         </div>
@@ -654,17 +655,17 @@ export function ShipExportConfirmationDialog({
                             {orders.slice(0, 50).map(order => (
                                 <li
                                     key={order.id}
-                                    className="text-sm text-gray-700 flex flex-row-reverse justify-between items-center bg-white/70 px-2.5 py-1.5 rounded-lg border border-gray-100/50"
+                                    className="text-sm text-gray-700 flex flex-row-reverse justify-between items-center bg-white/70 px-2.5 py-1.5 rounded-lg border border-gray-100/50 dark:border-white/10 dark:bg-white/5 dark:text-gray-200"
                                 >
                                     <span className="font-medium truncate max-w-[200px]">{order.customer_name}</span>
                                     <div className="flex flex-row-reverse items-center gap-2">
-                                        <span className={cn(
+                                        <span data-status={order.status} className={cn(
                                             "text-[11px] px-1.5 py-0.5 rounded",
                                             getStatusBadgeStyle(order.status),
                                         )}>
                                             {statusLabel(order.status)}
                                         </span>
-                                        <span className="text-gray-500 font-mono text-xs font-bold px-1.5 py-0.5 bg-gray-100 rounded-md">
+                                        <span className="text-gray-500 font-mono text-xs font-bold px-1.5 py-0.5 bg-gray-100 rounded-md dark:bg-white/10 dark:text-gray-300">
                                             #{getBaseOrderId(order.order_id)}
                                         </span>
                                     </div>
@@ -694,11 +695,11 @@ export function ShipExportConfirmationDialog({
                             "px-4 py-2.5 rounded-xl text-sm font-medium transition-all flex items-center justify-center gap-2 min-w-[180px]",
                             blocked
                                 ? isUnsafeTab
-                                    ? "bg-red-200 text-red-400 cursor-not-allowed"
-                                    : "bg-slate-200 text-slate-400 cursor-not-allowed"
+                                    ? "bg-red-200 text-red-400 cursor-not-allowed dark:bg-red-400/15 dark:text-red-300"
+                                    : "bg-slate-200 text-slate-400 cursor-not-allowed dark:bg-white/10 dark:text-gray-400"
                                 : isUnsafeTab
                                     ? "bg-red-600 text-white hover:bg-red-700 shadow-lg shadow-red-600/20"
-                                    : "bg-slate-800 text-white hover:bg-slate-700 shadow-lg shadow-slate-900/20"
+                                    : "bg-slate-800 text-white hover:bg-slate-700 shadow-lg shadow-slate-900/20 dark:bg-(--primary) dark:text-(--primary-fg) dark:shadow-none dark:hover:bg-(--primary)/90"
                         )}
                     >
                         <Truck className="h-4 w-4" />
@@ -735,7 +736,7 @@ function CourierChip({
             className={cn(
                 "inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition-colors",
                 selected
-                    ? "border-slate-800 bg-slate-800 text-white dark:border-white dark:bg-white dark:text-slate-900"
+                    ? "border-slate-800 bg-slate-800 text-white dark:border-(--primary) dark:bg-(--primary) dark:text-(--primary-fg)"
                     : "border-[var(--card-border)] hover:bg-[var(--background)]",
             )}
         >

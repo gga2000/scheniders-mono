@@ -1,8 +1,9 @@
 "use client";
 
-import { ThumbImg } from "@scheniders/ui/thumb-img";
+import { useState } from "react";
 import { useLineAmount } from "@/hooks/use-line-amount";
-import { Banknote, Minus, Package, Plus, Trash2, ZoomIn } from "lucide-react";
+import { useProductPhotos } from "@/hooks/use-product-photos";
+import { Banknote, Minus, Package, Plus, Trash2 } from "lucide-react";
 import type { OrderItem } from "@/types/order";
 import { cn, formatIQD, formatIQDChange } from "@/lib/utils";
 import { useTextDir } from "@/hooks/use-language";
@@ -15,6 +16,7 @@ import { QuickAddRow } from "../quick-add-row";
 import type { OrderDetailsView } from "../order-details/use-order-details-model";
 import { OrderWindowTotal } from "./order-window-total";
 import { OrderWindowDiscount } from "./order-window-discount";
+import { OrderWindowPhoto } from "./order-window-photo";
 import { editAt, SectionTitle } from "./order-window-section";
 import { OrderWindowPayment, paymentLine } from "./order-window-payment";
 import { OW_CARD, OW_CHIP_BTN } from "./ui";
@@ -28,10 +30,12 @@ import { LineNoteButton, LineNoteField, LineNoteText, useOpenNotes } from "./lin
 import { useLineProfits } from "@/hooks/use-line-profits";
 import { useOrderLineSerials } from "@/hooks/use-order-line-serials";
 import { LineSerials } from "@/components/serials/line-serials";
+import { CreditWaitingLine } from "@/components/customers/credit/credit-waiting-line";
 import { useLineFloors } from "@/hooks/use-floor-prices";
 import { floorRoom } from "@/lib/orders/floor-room";
 import { LineFloor } from "./line-floor";
 import { LINE_TABLE_FROM, totalPieces } from "@/lib/orders/fold-lines";
+import { linePhoto } from "@/lib/orders/line-photo";
 
 /** A product photo opened large, so the piece can be checked against the shelf. */
 export interface ZoomedImage {
@@ -41,6 +45,8 @@ export interface ZoomedImage {
 
 /** Before the parcel leaves, the customer may still ask for less. */
 const BARGAIN_STATUSES: ReadonlySet<string> = new Set(["new", "contacted", "no_response"]);
+
+const NO_DEAD_PHOTOS: ReadonlySet<string> = new Set();
 
 const itemsSubtotal = (items: OrderItem[]) => items.reduce((sum, item) => sum + item.price * item.quantity, 0);
 
@@ -52,13 +58,16 @@ const itemsSubtotal = (items: OrderItem[]) => items.reduce((sum, item) => sum + 
 export function OrderWindowProducts({ m, onZoom }: { m: OrderDetailsView; onZoom: (image: ZoomedImage) => void }) {
     const dir = useTextDir();
     const amount = useLineAmount();
-    const { order, isEditing, formData, updateFormData, handleEdit, handleAddItem, handleProductSelect, handleUpdateItemQuantity, handleRemoveItem, handleReplaceItem, handleSendLineLater, handleItemNote, joinedAt, discountRule, applyDiscountRule, setOrderTotal, t } = m;
+    const { order, isEditing, formData, updateFormData, handleEdit, handleAddItem, handleProductSelect, handleUpdateItemQuantity, handleRemoveItem, handleReplaceItem, handleSendLineLater, handleItemNote, joinedAt, discountRule, applyDiscountRule, credit, setOrderTotal, t } = m;
 
     /** The item list being edited, or the saved one when not editing. */
     const currentItems = (): OrderItem[] => formData.items ?? order.items ?? [];
     // While editing, the raw stored lines: every action addresses a line by its
     // index there. Read-only, lines stored once per unit show as one line × N.
     const items = isEditing ? currentItems() : mergeOrderItems(order.items);
+    // A line that kept no photo, or whose link is dead, shows its product's own, as on the card.
+    const [deadPhotos, setDeadPhotos] = useState(NO_DEAD_PHOTOS);
+    const photos = useProductPhotos(items.some((line) => !linePhoto(line, undefined, deadPhotos)));
     // The serial number of each piece (idea 20), read beside the saved lines; editing the order hides it.
     const lineSerials = useOrderLineSerials(order, items);
     // The short line of a many-line order, with its three ways out (ideas 8 and 9).
@@ -80,11 +89,15 @@ export function OrderWindowProducts({ m, onZoom }: { m: OrderDetailsView; onZoom
 
     // `price` is the items after discount WITHOUT delivery (lib/order-money).
     const receipt = orderReceipt(order);
+    // The customer's sorry credit is inside the discount: shown as its own line, and the shop's discount without it.
+    const shopDiscount = receipt.discount - credit;
     /** The pickup fee a refund keeps, shown as its own line; 0 on other orders. */
     const refundFeeKept = order.is_return ? Math.max(0, Math.round(Number(order.delivery_fee) || 0)) : 0;
     const refundFeeOver = order.is_return ? refundFeeOverItems(order) : 0;
 
-    const editedDiscount = Number(formData.discount_amount ?? order.discount_amount) || 0;
+    const editedWholeDiscount = Number(formData.discount_amount ?? order.discount_amount) || 0;
+    const editedCredit = Math.min(credit, editedWholeDiscount);
+    const editedDiscount = editedWholeDiscount - editedCredit;
     const editedPrice = Number(formData.price ?? order.price) || 0;
     const editedSubtotal = itemsSubtotal(currentItems());
     // A refund order hands money back; its pickup fee is not something the customer pays on top.
@@ -93,7 +106,7 @@ export function OrderWindowProducts({ m, onZoom }: { m: OrderDetailsView; onZoom
     const isGift = formData.is_gift ?? order.is_gift ?? false;
     /** What the courier would collect on delivery, with the edits as they stand. */
     const codAmount = computeCodAmount({ ...order, price: editedPrice, is_gift: isGift, payment_status: "cod" });
-    const savedDiscountIsRoundOff = inferDiscountRule(receipt.discount, receipt.subtotal, receipt.delivery).kind === "round";
+    const savedDiscountIsRoundOff = inferDiscountRule(shopDiscount, receipt.subtotal, receipt.delivery).kind === "round";
 
     // A refund or replacement is edited by its amount, not by a discount (Ali, 14 Dec 2026).
     const isAfterSale = Boolean(order.is_return || order.is_replacement);
@@ -109,7 +122,6 @@ export function OrderWindowProducts({ m, onZoom }: { m: OrderDetailsView; onZoom
     };
 
     const row = "flex items-center justify-between gap-3 px-[18px] py-1.5 text-[13px]";
-    const photo = "h-14 w-14 shrink-0 rounded-[13px]";
 
     return (
         <section
@@ -144,25 +156,13 @@ export function OrderWindowProducts({ m, onZoom }: { m: OrderDetailsView; onZoom
                 {items.length === 0 && <div className="p-6 text-center text-sm text-muted">{t("orderDetail.noItems")}</div>}
                 {items.map((item, index) => (
                     <div key={index} className={cn("flex items-center px-[18px]", dense ? "gap-3 py-1.5" : "gap-3.5 py-2.5")} data-order-line="">
-                        {item.image_url ? (
-                            // The photo opens large: the way to tell two bottles apart before packing.
-                            <button
-                                type="button"
-                                onClick={() => onZoom({ src: item.image_url as string, label: orderItemLabel(item) })}
-                                className={cn(dense ? "h-10 w-10 shrink-0 rounded-[10px]" : photo, "group relative cursor-zoom-in")}
-                                title={t("orderWindow.items.zoom")}
-                                aria-label={`${t("orderWindow.items.zoom")}: ${orderItemLabel(item)}`}
-                            >
-                                <ThumbImg size={56} loading="lazy" decoding="async" src={item.image_url} alt="" className={cn("h-full w-full object-cover", dense ? "rounded-[10px]" : "rounded-[13px]")} />
-                                <span aria-hidden="true" className="absolute -bottom-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full border border-[var(--card-border)] bg-[var(--card-bg)] text-muted transition-colors group-hover:text-foreground">
-                                    <ZoomIn className="h-3 w-3" />
-                                </span>
-                            </button>
-                        ) : (
-                            <div className={cn(dense ? "h-10 w-10 shrink-0 rounded-[10px]" : photo, "flex items-center justify-center bg-[var(--background)]")}>
-                                <Package className={dense ? "h-4 w-4 text-muted" : "h-6 w-6 text-muted"} />
-                            </div>
-                        )}
+                        <OrderWindowPhoto
+                            src={linePhoto(item, photos, deadPhotos)}
+                            label={orderItemLabel(item)}
+                            dense={dense}
+                            onZoom={(src) => onZoom({ src, label: orderItemLabel(item) })}
+                            onDead={(src) => setDeadPhotos((dead) => new Set(dead).add(src))}
+                        />
                         <div className="min-w-0 flex-1">
                             <div className="flex items-center gap-2">
                                 <p className={cn("truncate font-bold text-foreground", dense ? "text-[13.5px]" : "text-[15px]")}>{orderItemLabel(item)}</p>
@@ -334,6 +334,7 @@ export function OrderWindowProducts({ m, onZoom }: { m: OrderDetailsView; onZoom
                                     {[
                                         `${t("orderWindow.items.subtotal")} ${formatIQD(editedSubtotal)}`,
                                         editedDiscount > 0 && `${t("orderWindow.items.discount")} ${formatIQDChange(-editedDiscount)}`,
+                                        editedCredit > 0 && `${t("credit.title")} ${formatIQDChange(-editedCredit)}`,
                                         delivery > 0 && `${t("orderDetail.deliveryFee")} ${formatIQD(delivery)}`,
                                     ].filter(Boolean).join(" · ")}
                                 </bdi>
@@ -352,16 +353,22 @@ export function OrderWindowProducts({ m, onZoom }: { m: OrderDetailsView; onZoom
                                     <span className="font-semibold tabular-nums text-foreground">{formatIQD(receipt.subtotal)}</span>
                                 </div>
                             )}
-                            {receipt.discount > 0 && (
+                            {shopDiscount > 0 && (
                                 <div className={row} data-discount-row>
                                     <span className="flex items-center gap-2 text-muted">
                                         {t("orderWindow.items.discount")}
                                         {/* What kind of discount it is: information, so a tinted pill with no border. */}
                                         <span className="rounded-full bg-[var(--background)] px-2 py-0.5 text-[11px] font-semibold tabular-nums text-foreground/75">
-                                            {savedDiscountIsRoundOff ? t("orderWindow.discount.rounded") : `${discountShare(receipt.discount, receipt.subtotal)}%`}
+                                            {savedDiscountIsRoundOff ? t("orderWindow.discount.rounded") : `${discountShare(shopDiscount, receipt.subtotal)}%`}
                                         </span>
                                     </span>
-                                    <span className="font-bold tabular-nums text-red-700 dark:text-red-300">{formatIQDChange(-receipt.discount)}</span>
+                                    <span className="font-bold tabular-nums text-red-700 dark:text-red-300">{formatIQDChange(-shopDiscount)}</span>
+                                </div>
+                            )}
+                            {credit > 0 && (
+                                <div className={row} data-credit-row>
+                                    <span className="text-muted">{t("credit.title")}</span>
+                                    <span className="font-bold tabular-nums text-red-700 dark:text-red-300">{formatIQDChange(-credit)}</span>
                                 </div>
                             )}
                             {/* A refund keeps its pickup fee: named here, so the total equals the banner's payout. */}
@@ -402,6 +409,7 @@ export function OrderWindowProducts({ m, onZoom }: { m: OrderDetailsView; onZoom
                                 {formatIQD(order.is_return ? 0 - computeRefundPayout(order) : receipt.total)}
                             </span>
                         </div>
+                        <CreditWaitingLine order={order} credit={credit} />
                         {refundFeeOver > 0 && (
                             <p className="mt-1 text-xs text-muted" data-refund-fee-over>
                                 <bdi dir={dir}>{t("orderDetail.returnFeeOver", { amount: formatIQD(refundFeeOver) })}</bdi>

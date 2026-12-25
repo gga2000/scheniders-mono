@@ -64,7 +64,7 @@ beforeEach(() => {
     },
     {
       rpc: { consume_rate_limit: () => ({ data: [{ allowed: true, remaining: 9, reset_at: new Date().toISOString() }], error: null }) },
-      // The triggers of 20261225121000_group_baskets.sql.
+      // The triggers of 20261225151000_group_baskets.sql.
       refuseWrite(name, op) {
         if (name !== "group_basket_people") return null;
         if (basket().ordered_at || Date.parse(String(basket().expires_at)) <= Date.now()) return { message: "closed", hint: "GROUP_BASKET_CLOSED" };

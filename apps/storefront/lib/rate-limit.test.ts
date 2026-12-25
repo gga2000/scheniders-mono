@@ -82,6 +82,14 @@ describe("tenant id letter case", () => {
   });
 });
 
+describe("phoneBucket", () => {
+  it("is one bucket per phone however it is typed, and never one for every phone in Arabic digits", () => {
+    const spellings = ["07709876543", "+964 770 987 6543", "٠٧٧٠٩٨٧٦٥٤٣", "۰۷۷۰ ۹۸۷ ۶۵۴۳"];
+    expect(new Set(spellings.map((phone) => phoneBucket("t", phone))).size).toBe(1);
+    expect(phoneBucket("t", "٠٧٧٠٩٨٧٦٥٤٣")).not.toBe(phoneBucket("t", "٠٧٧٠١١١٢٢٢٣"));
+  });
+});
+
 describe("clientIp", () => {
   it("takes the first forwarded hop, then x-real-ip, else unknown", () => {
     expect(clientIp(new Headers({ "x-forwarded-for": "203.0.113.7, 10.0.0.1" }))).toBe("203.0.113.7");

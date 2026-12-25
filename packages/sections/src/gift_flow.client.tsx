@@ -194,7 +194,7 @@ export function LiveCard({ form, signature, locale, bump }: { form: GiftForm; si
         {message || giftString("card_placeholder", locale)}
         <span aria-hidden data-gc="caret" className="ms-0.5 inline-block h-[1em] w-0.5 align-[-2px]" style={{ background: "var(--bk-primary, #6f4aa8)" }} />
       </p>
-      <p data-gift-card-from className={cn("font-bk-display text-sm text-bk-primary", rtl ? "text-left" : "text-right")}>
+      <p data-gift-card-from className={cn("font-bk-display text-sm text-bk-primary-text", rtl ? "text-left" : "text-right")}>
         {form.anonymous ? signature : giftString("from", locale, { name: from || "..." })}
       </p>
     </div>

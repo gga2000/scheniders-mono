@@ -15,6 +15,7 @@ import { DeliverySlotPicker } from "./delivery-slot-picker";
 import { GiftToggle } from "./gift-toggle";
 import { GiftChip } from "./card/gift-chip";
 import { formatDeliverySlot, parseDeliverySlot } from "@/lib/orders/delivery-slot";
+import { orderSourceName } from "@/lib/orders/source-name";
 import type { OrderStatus } from "@/lib/supabase";
 import type { Order, OrderSource } from "@/types/order";
 import { SourceBadge } from "./card/source-badge";
@@ -592,7 +593,7 @@ export function OrderCustomerCard({
                                             className="inline-flex items-center gap-1 px-2 py-0.5 bg-amber-100 border border-amber-200 text-amber-800 text-[11px] font-semibold rounded-md shadow-sm"
                                             title={t("orderDetail.originalDate")}
                                         >
-                                            <Calendar className="w-3 h-3 text-amber-600" />
+                                            <Calendar className="w-3 h-3 text-amber-600 dark:text-[#E9B949]" />
                                             <span className="text-amber-500 mr-0.5">{t("orders.ui.wasLower")}</span>
                                             <bdi dir={dir}>{formatOrderNamedDateTime(order.original_created_at, language)}</bdi>
                                         </span>
@@ -637,7 +638,7 @@ export function OrderCustomerCard({
                                     className="w-full h-[38px] px-3 pr-8 bg-[var(--background)] border border-[var(--card-border)] rounded-lg text-foreground font-medium appearance-none focus:outline-none focus:ring-2 focus:ring-[var(--card-border)]"
                                 >
                                     {(PICKABLE_SOURCES.includes(editedSource) ? PICKABLE_SOURCES : [editedSource, ...PICKABLE_SOURCES]).map((s) => (
-                                        <option key={s} value={s}>{t(`reports.source.name.${s}`, s)}</option>
+                                        <option key={s} value={s}>{orderSourceName(s, t)}</option>
                                     ))}
                                 </select>
                                 <div className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-muted">
@@ -647,10 +648,10 @@ export function OrderCustomerCard({
                         ) : (
                             // The same chip as the order's card, so the two never
                             // disagree; sources the card shows no chip for get
-                            // their shared name (reports.source.name.*).
+                            // their name.
                             <div data-testid="order-source" className="h-[38px] flex items-center px-3 bg-[var(--background)] border border-[var(--card-border)] rounded-lg">
                                 <SourceBadge source={order.source || "other"} fallback={
-                                    <span className="text-sm font-medium">{t(`reports.source.name.${order.source || "other"}`, order.source || "other")}</span>
+                                    <span className="text-sm font-medium">{orderSourceName(order.source || "other", t)}</span>
                                 } />
                             </div>
                         )}

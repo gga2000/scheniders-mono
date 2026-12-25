@@ -22,6 +22,7 @@ import { topicAnswer } from "@scheniders/shared/service-promises";
 import { BentoCard, Section } from "./helpers/primitives";
 import { INFO_TAB_TOPICS } from "./helpers/promise-fields";
 import { promiseSettingsOf } from "./helpers/promise-settings";
+import { RichText } from "./helpers/rich-text";
 import type { ClientSectionContext } from "./_types";
 import type { Props } from "./pdp_info_tabs";
 
@@ -139,7 +140,11 @@ export function PdpInfoTabsRender({
           className="p-bk-lg sm:p-bk-xl"
           style={{ color: "var(--bk-ink, #1a1a1a)" }}
         >
-          {body ? (
+          {fallback && product.description_rich ? (
+            <div className="font-body text-sm leading-relaxed">
+              <RichText blocks={product.description_rich} locale={locale} headingClassName="font-display" />
+            </div>
+          ) : body ? (
             renderRich(body)
           ) : (
             <p

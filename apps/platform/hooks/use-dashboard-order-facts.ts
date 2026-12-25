@@ -7,6 +7,7 @@ import { useAuth } from "@/components/auth/auth-provider";
 import { useFinancialVisibility } from "@/components/providers/financial-visibility-provider";
 import { CACHE_PRESETS } from "@/lib/query-config";
 import type { DateRangeKey, TrendDays } from "@/lib/analytics/dashboard-calculations";
+import { DASHBOARD_KEY } from "@/lib/analytics/dashboard-metrics-read";
 import {
     factColumns,
     factFilter,
@@ -22,16 +23,15 @@ import {
  * Complete per-order facts for the dashboard's trend chart and map, read from the
  * server for exactly their window (see lib/analytics/dashboard-order-facts.ts).
  *
- * Keyed under "dashboard-metrics" so the same orders-changed invalidation that
- * refreshes the metrics RPC refreshes these too.
+ * Keyed under DASHBOARD_KEY, so whatever refreshes the metrics refreshes these too.
  */
-function useOrderFacts<T>(window: OrderFactsWindow, schema: z.ZodType<T>) {
+function useOrderFacts<T>(window: OrderFactsWindow, schema: z.ZodType<T>, wanted = true) {
     const { session, clientReady, tenantId } = useAuth();
     const { canReveal } = useFinancialVisibility();
     const param = window.kind === "trend" ? window.days : window.range;
 
     return useQuery<T[]>({
-        queryKey: ["dashboard-metrics", "order-facts", tenantId, window.kind, param, canReveal],
+        queryKey: [...DASHBOARD_KEY, "order-facts", tenantId, window.kind, param, canReveal],
         queryFn: async () => {
             if (!tenantId) throw new Error("dashboard order facts requested without a tenant");
             const filter = factFilter(window);
@@ -56,7 +56,7 @@ function useOrderFacts<T>(window: OrderFactsWindow, schema: z.ZodType<T>) {
             });
             return schema.array().parse(rows);
         },
-        enabled: !!session && clientReady && !!tenantId,
+        enabled: wanted && !!session && clientReady && !!tenantId,
         staleTime: CACHE_PRESETS.FREQUENT.staleTime,
         gcTime: CACHE_PRESETS.FREQUENT.gcTime,
         refetchOnWindowFocus: true,
@@ -65,8 +65,8 @@ function useOrderFacts<T>(window: OrderFactsWindow, schema: z.ZodType<T>) {
 }
 
 /** Orders created, scheduled or realized in the last `days` Baghdad days. */
-export function useTrendFacts(days: TrendDays) {
-    return useOrderFacts<TrendFact>({ kind: "trend", days }, trendFactSchema);
+export function useTrendFacts(days: TrendDays, wanted = true) {
+    return useOrderFacts<TrendFact>({ kind: "trend", days }, trendFactSchema, wanted);
 }
 
 /** The dashboard range's orders (arrived or scheduled in it), by governorate. */

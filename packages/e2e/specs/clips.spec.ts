@@ -40,6 +40,18 @@ async function watchPlays(page: Page): Promise<() => Promise<{ started: string[]
     return () => page.evaluate(() => (window as unknown as { clipLog: { started: string[]; most: number } }).clipLog);
 }
 
+/**
+ * A phone on a good line. The player reads the line from the page's own downloads and starts nothing below
+ * 1.6 Mbit/s, and a test machine busy with four browsers downloads slower than that.
+ */
+async function onAGoodLine(page: Page): Promise<void> {
+    await page.addInitScript(() => {
+        Object.defineProperty(Navigator.prototype, "connection", { value: { saveData: false, effectiveType: "4g", downlink: 10 }, configurable: true });
+        const entries = performance.getEntriesByType.bind(performance);
+        performance.getEntriesByType = (type) => (type === "resource" ? [] : entries(type));
+    });
+}
+
 /** Brings the first card with a clip to the middle of the screen. */
 async function lookAtCards(page: Page): Promise<void> {
     const marks = page.locator("[data-clip]");
@@ -53,6 +65,7 @@ test("clips play inside the cards, one at a time, and only after the page is the
     const page = await people.shopper();
     const asked = clipsAsked(page);
     const plays = await watchPlays(page);
+    await onAGoodLine(page);
     let askedBeforeLoad = -1;
     page.once("load", () => (askedBeforeLoad = asked.length));
     await page.goto(storeUrl(shop.slug, "/products"));
@@ -120,6 +133,7 @@ test("a clip that will not come leaves the photo, and no other clip is tried", a
         (url) => isClip(url.pathname),
         () => new Promise<void>(() => {}),
     );
+    await onAGoodLine(page);
     await page.goto(storeUrl(shop.slug, "/products"));
     await lookAtCards(page);
     await expect.poll(() => asked.length).toBeGreaterThan(0);

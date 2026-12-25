@@ -41,7 +41,7 @@ async function photo(source: Uint8Array, { width }: Tile): Promise<Buffer> {
 async function shopMark(store: BasketPicture["store"], ink: string, logo: Uint8Array | null, room: number): Promise<OverlayOptions> {
   const mark = logo
     ? await sharp(logo).rotate().resize({ width: MARK.side, height: MARK.side, fit: "inside" }).png(STEP).toBuffer()
-    : await drawName(store.name, ink, { width: room - MARK.margin * 2, height: MARK.side });
+    : (await drawName(store.name, ink, { width: room - MARK.margin * 2, height: MARK.side })).data;
   const { width, height } = await sharp(mark).metadata();
   return { input: mark, left: Math.round((room - width) / 2), top: Math.round((PICTURE_HEIGHT - height) / 2) - MARK.up };
 }

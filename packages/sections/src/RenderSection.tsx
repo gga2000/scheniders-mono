@@ -26,12 +26,14 @@
 import * as React from "react";
 import { isSectionEnabled, resolveSection } from "@scheniders/shared";
 import type {
+  LocaleCode,
   PageConfig,
   RuntimeContext,
   SectionInstance,
 } from "@scheniders/shared";
 import { getSection } from "./_registry";
 import { EAGER_SECTION_COUNT, LazySection } from "./_lazy-section";
+import { parseSectionProps } from "./_parse-props";
 import { reportSectionDrop } from "./_report";
 import { SectionErrorBoundary } from "./_section-error-boundary";
 import type { SectionRenderContext } from "./_types";
@@ -46,6 +48,10 @@ interface RenderSectionProps {
    *  inline-edits, moves and deletes sections by: none of those has a
    *  section in the config to change, so the editor would drop them. */
   standIn?: boolean;
+  /** Keeps the place of a section that draws nothing, on the editor's canvas
+   *  (NEEDS_FILLING). It sits beside whatever the section draws, and shows
+   *  itself only when that is nothing (`:only-child`). */
+  whenEmpty?: React.ComponentType<{ type: string; locale: LocaleCode }>;
   /** Where RenderPage puts the section: on the page's first screens
    *  ("eager") or below them ("lazy"); it decides the box around the
    *  section. The header, the footer and the editor's preview draw their
@@ -61,6 +67,7 @@ function RenderSectionImpl({
   runtime,
   renderCtx,
   standIn = false,
+  whenEmpty: WhenEmpty,
   place,
 }: RenderSectionProps) {
   const def = getSection(instance.type);
@@ -74,7 +81,7 @@ function RenderSectionImpl({
   // platform once shipped it reads as today's words, the merchant's own as
   // stored (the section's withCurrentCopy). The editor's form and the
   // template upgrade planner read a stored base the same way.
-  const parsed = def.schema.safeParse(def.withCurrentCopy ? def.withCurrentCopy(resolved) : resolved);
+  const parsed = parseSectionProps(def.schema, def.withCurrentCopy ? def.withCurrentCopy(resolved) : resolved);
   if (!parsed.success) {
     reportSectionDrop("schema_invalid", instance.type, parsed.error.format());
     return null;
@@ -112,6 +119,7 @@ function RenderSectionImpl({
       <SectionErrorBoundary sectionType={instance.type}>
         <Render props={parsed.data} ctx={{ ...renderCtx, runtime }} />
       </SectionErrorBoundary>
+      {WhenEmpty && <WhenEmpty type={instance.type} locale={runtime.locale} />}
     </div>
   );
   if (!place) return section;

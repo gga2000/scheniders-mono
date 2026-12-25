@@ -201,6 +201,14 @@ describe("POST /api/cart/abandoned", () => {
     expect(captures(fake)).toEqual([]);
   });
 
+  // Order audit L7: the order went through and the half-filled cart of the same second was refused.
+  it("keeps the cart of a paused shop", async () => {
+    const fake = install();
+    vi.mocked(resolveStoreTenant).mockResolvedValueOnce({ ...tenant(), status: "limited" } as unknown as Tenant);
+    expect((await POST(req({ phone: "07701234567", items: [line] }))).status).toBe(200);
+    expect(captures(fake)).toHaveLength(1);
+  });
+
   it("captures nothing for the merchant's own draft-view session", async () => {
     const fake = install();
     vi.mocked(resolveStoreTenant).mockResolvedValueOnce(tenant({ is_draft_view: true }));

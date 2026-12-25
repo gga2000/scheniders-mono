@@ -620,6 +620,8 @@ export interface OrderStatusNarrative {
  * Customer-facing stages. Deliberately NOT the internal order status: the
  * public lookup maps the 13 internal statuses down to these so anon never
  * learns operational state, and the merchant edits copy per stage.
+ * `returning` is a parcel the customer did not take; `pickup` is a return
+ * order, the courier coming to take a piece back.
  */
 export type CustomerOrderStage =
   | "placed"
@@ -631,6 +633,7 @@ export type CustomerOrderStage =
   | "on_hold"
   | "cancelled"
   | "returning"
+  | "pickup"
   | "refunded";
 
 export interface LoyaltyConfig {

@@ -16,7 +16,7 @@ import type { createSupabaseServiceClient } from "@/lib/supabase/server";
 
 type Svc = ReturnType<typeof createSupabaseServiceClient>;
 
-/** The log or the orders could not be read: the answer is unknown. */
+/** The log could not be read: the answer is unknown. */
 export class SendLogReadError extends Error {}
 
 /** An order's sent messages are a handful (confirmation, reminder, offer,
@@ -50,32 +50,4 @@ export async function confirmationsSent(
     if (row.order_uuid && whatsappPurposeOf(row.template_name) === "confirmation") sent.add(row.order_uuid);
   }
   return sent;
-}
-
-/**
- * The same answer for orders known by their number (orders.order_id), as
- * the tracker's lookup returns them. Throws SendLogReadError when the
- * orders or the log cannot be read.
- */
-export async function confirmationsSentByNumber(
-  svc: Svc,
-  tenantId: string,
-  orderNumbers: readonly string[],
-): Promise<ReadonlySet<string>> {
-  if (orderNumbers.length === 0) return new Set();
-  const { data, error } = await svc
-    .from("orders")
-    .select("id, order_id")
-    .eq("tenant_id", tenantId)
-    .in("order_id", [...orderNumbers])
-    .is("deleted_at", null);
-  if (error) throw new SendLogReadError(`order read failed: ${error.message}`);
-  const numberOf = new Map((data ?? []).map((order) => [order.id, order.order_id]));
-  const sent = await confirmationsSent(svc, tenantId, [...numberOf.keys()]);
-  const numbers = new Set<string>();
-  for (const id of sent) {
-    const number = numberOf.get(id);
-    if (number !== undefined) numbers.add(number);
-  }
-  return numbers;
 }

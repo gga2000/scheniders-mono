@@ -6,6 +6,7 @@ import { Check, CircleCheck, CircleHelp, Circle, Plus } from "lucide-react";
 import type { ProductEditorFormData, useProductEditor } from "@/hooks/use-product-editor";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { cn } from "@/lib/utils";
+import { SAVE_BAR, SAVE_BAR_QUIET, SAVE_BAR_SAVE } from "./save-bar-look";
 
 /** Which plain name each changed field shows under in the bar; any other field is «خيارات أكثر». */
 const FIELD_NAME: Partial<Record<keyof ProductEditorFormData, string>> = {
@@ -27,8 +28,13 @@ const FIELD_NAME: Partial<Record<keyof ProductEditorFormData, string>> = {
     description: "description",
     feature_cards: "cards",
     part_values: "parts",
+    dimensions_width: "size",
+    dimensions_depth: "size",
+    dimensions_height: "size",
     variant_options: "sizes",
     variants: "sizes",
+    track_serials: "serials",
+    check_by: "pieceCheck",
 };
 
 /** The changed fields as the merchant names them, each once, in the order they were found. */
@@ -72,13 +78,6 @@ interface ProductSaveBarProps {
 }
 
 /** The dark bar at the bottom that holds unsaved changes; «جدول تعديل» uses the same one. */
-export const SAVE_BAR =
-    // Dark mode: a step lighter than the cards with a clear edge, so the bar stands off the page (it matched the cards).
-    "pointer-events-auto flex max-w-full items-center gap-4 rounded-2xl border border-white/10 bg-neutral-900 py-2 dark:border-white/30 dark:bg-[#3d3d3d] ps-5 pe-2 text-white shadow-[0_12px_40px_-12px_rgba(0,0,0,0.45)] dark:shadow-[0_12px_40px_-8px_rgba(0,0,0,0.9)]";
-export const SAVE_BAR_QUIET =
-    "h-10 shrink-0 rounded-xl px-4 text-sm font-medium text-white/75 transition-colors hover:bg-white/10 hover:text-white disabled:opacity-60";
-export const SAVE_BAR_SAVE =
-    "h-10 shrink-0 rounded-xl bg-[var(--nav-accent)] px-5 text-sm font-semibold text-[var(--nav-accent-fg)] transition-opacity hover:opacity-90 disabled:opacity-60";
 
 /**
  * One save for every field (round 3 rule): a dark bar at the bottom says what

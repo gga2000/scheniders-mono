@@ -34,8 +34,13 @@ export const runtime = "nodejs";
 
 const LOCALE_CODES = SUPPORTED_LOCALES as [LocaleCode, ...LocaleCode[]];
 
-/** Tenant statuses whose storefront is publicly live (as /api/events). */
-const LIVE_TENANT_STATUSES: ReadonlySet<string> = new Set(["active", "trial"]);
+/**
+ * Tenant statuses whose storefront is publicly live, as the checkout's gate
+ * (lib/tenant-order-gate). A paused ("limited") shop is one: paused for
+ * something else it still takes the order, and paused for orders the checkout
+ * keeps the refused cart as a lead too.
+ */
+const LIVE_TENANT_STATUSES: ReadonlySet<string> = new Set(["active", "trial", "limited"]);
 
 // Names and prices are not read from the client. Zod strips any it sends.
 const itemSchema = z.object({

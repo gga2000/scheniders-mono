@@ -27,6 +27,7 @@
     "./group-parts": "./src/group-parts.ts",
     "./greeting-name": "./src/greeting-name.ts",
     "./address-text": "./src/address-text.ts",
+    "./piece-check": "./src/piece-check.ts",
     "./analytics-url": "./src/analytics-url.ts",
     "./safe-redirect-path": "./src/safe-redirect-path.ts",
     "./sentry-scrub": "./src/sentry-scrub.ts",
@@ -48,6 +49,7 @@
     "./same-origin": "./src/same-origin.ts",
     "./service-promises": "./src/service-promises.ts",
     "./road-notice": "./src/road-notice.ts",
+    "./car-fit": "./src/car-fit.ts",
     "./focus-trap": "./src/focus-trap.ts",
     "./supabase-fetch": "./src/supabase-fetch.ts"
   },

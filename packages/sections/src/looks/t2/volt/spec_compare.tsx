@@ -14,6 +14,7 @@ import { i18nStringOptional } from "../../../_schema";
 import { registerSection } from "../../../_registry";
 import type { SectionDefinition, SectionRenderContext } from "../../../_types";
 import { formatPriceParts } from "../../../helpers/format";
+import { pickedProducts, picksFrom } from "../../../helpers/picked-products";
 import { cardName } from "../../../helpers/product-name";
 import { productHref, productSpecs, showable } from "../kit";
 import type { Contender } from "./spec_compare.client";
@@ -37,7 +38,7 @@ const defaultProps: Props = {
 
 function SpecCompare({ props, ctx }: { props: Props; ctx: SectionRenderContext }) {
   const { locale } = ctx.runtime;
-  const picked = props.product_ids.flatMap((id) => ctx.products.find((p) => p.id === id) ?? []);
+  const picked = pickedProducts(props.product_ids, ctx);
   const pool = picked.length > 1 ? picked : showable(ctx.products);
   const list = ctx.product ? [ctx.product, ...pool.filter((p) => p.id !== ctx.product?.id)] : pool;
   const contenders = list
@@ -82,12 +83,14 @@ const definition: SectionDefinition<Props> = {
     en: "The shopper puts two products side by side and every fact lines up.",
     ar: "الزبون يحط منتجين جنب بعض وكل معلومة تجي قبال الثانية.",
   },
+  showsWhen: { en: "Needs 2 products with a photo and details.", ar: "يحتاج منتجين عليهم صورة ومواصفات.", at: "products" },
   thumbnail: "/sections/spec_compare.svg",
   valid_on: ["home", "category", "product"],
   schema,
   defaultProps,
   render: SpecCompare,
   needsProductAttributes: true,
+  picks: picksFrom("product_ids"),
 };
 
 registerSection(definition);

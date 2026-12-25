@@ -21,6 +21,7 @@ import type {
   PieceSize,
   GiftOccasionId,
   ProductReview,
+  RichBlock,
   ShownClip,
   StoreConfigV2,
   LiveOffers,
@@ -87,6 +88,9 @@ export interface Product extends BaseProduct {
   images?: string[];
   /** Short marketing line (per-product promo notice on the funnel PDP). */
   short_description?: string | null;
+  /** `description` as the merchant shaped it: headings, lists, bold words
+   *  (helpers/rich-text). PDP only; absent = plain words. */
+  description_rich?: RichBlock[];
   /** Merchant-entered public identity (products.brand / display_name /
    *  size_ml). Null = not shown; never derived from the marketing name. */
   brand?: string | null;
@@ -203,7 +207,8 @@ export interface VariantSummary {
    *  add it to the cart. The checkout re-reads it tenant-scoped. */
   id?: string;
   name?: string | null;
-  /** What it sells at: its own price, else the product's. */
+  /** Its own price. Absent when it sells at the product's, so whatever moves
+   *  the product's price for this shopper (a price test) moves it too. */
   price?: number;
   option_values: Record<string, string> | null;
   /** Units the storefront sells against (real stock, or the keep-selling

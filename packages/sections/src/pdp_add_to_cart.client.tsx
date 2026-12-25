@@ -19,7 +19,7 @@ import { trackPixel, trackProductView } from "./helpers/pixels";
 import { AddToCartButton } from "./helpers/add-to-cart-button";
 import { ChunkyLink, MaterialIcon, WhatsAppIcon } from "./helpers/primitives";
 import { boxBuilderPath, isBoxProduct } from "./helpers/box";
-import { useCart } from "./helpers/cart-store";
+import { MAX_LINE_QUANTITY, useCart } from "./helpers/cart-store";
 import { menuString } from "./helpers/menu-strings";
 import { useStoreBase } from "./helpers/store-context";
 import { VariantSelect } from "./helpers/variant-select";
@@ -28,7 +28,8 @@ import { whatsappOrderLink, resolveTenantWhatsapp } from "./helpers/whatsapp";
 import { readsRtl } from "./helpers/reading";
 import { useReserveBottom } from "./helpers/reserve-bottom";
 import { pinsOwnBuyBar } from "./helpers/own-buy-bar";
-import { cn } from "./helpers/utils";
+import { SCREEN_BAR_LAYER, cn } from "./helpers/utils";
+import { OfferCards } from "./pdp_express/offer-cards.lazy";
 import type { ClientSectionContext } from "./_types";
 import type { Props } from "./pdp_add_to_cart";
 
@@ -175,6 +176,16 @@ export function PdpAddToCartRender({
           />
         </div>
       )}
+      {props.show_price_breaks && product.price_tiers && product.price_tiers.length > 0 && (
+        <OfferCards
+          product={product}
+          basePrice={basePrice}
+          maxQty={needsVariant ? MAX_LINE_QUANTITY : Math.min(MAX_LINE_QUANTITY, stockLeftFor(product, chosenVariant))}
+          qty={qty}
+          setQty={setQty}
+          locale={locale}
+        />
+      )}
       {props.show_quantity_picker && (
         <div className={cn("flex items-center gap-bk-sm", rtl && "flex-row-reverse")}>
           <span className="bk-caps font-label font-bold text-xs tracking-[0.2em] text-bk-ink-soft">
@@ -248,7 +259,8 @@ export function PdpAddToCartRender({
           aria-hidden={inlineOnScreen || undefined}
           inert={inlineOnScreen || undefined}
           className={cn(
-            "fixed bottom-0 inset-x-0 z-40 bg-bk-surface-alt/95 backdrop-blur p-bk-sm shadow-[0_-6px_0_0_rgba(26,26,26,0.06)]",
+            "fixed bottom-0 inset-x-0 bg-bk-surface-alt/95 backdrop-blur p-bk-sm shadow-[0_-6px_0_0_rgba(26,26,26,0.06)]",
+            SCREEN_BAR_LAYER,
             "transition-[transform,opacity] duration-bk-base motion-reduce:transition-none",
             inlineOnScreen && "pointer-events-none translate-y-full opacity-0",
           )}
@@ -276,9 +288,11 @@ export function PdpAddToCartRender({
                   "Out of stock"
                 )
               ) : (
-                <>
+                // One line in its own reading direction: loose in the button, the
+                // price came before the words in Arabic.
+                <span className="[unicode-bidi:plaintext]">
                   {primaryLabel} — <bdi>{formatPrice(unitPrice * qty, locale)}</bdi>
-                </>
+                </span>
               )}
             </AddToCartButton>
           </div>

@@ -17,13 +17,13 @@ import { LiftFilter } from "../pic";
 import { WORKSHOP_CSS, WORKSHOP_PARTS } from "./css";
 
 const ICON = "relative grid h-12 w-12 place-items-center";
-const LINK = "inline-flex min-h-12 items-center whitespace-nowrap font-bk-body text-[16px] font-bold transition-colors hover:text-bk-primary";
+const LINK = "inline-flex min-h-12 items-center whitespace-nowrap font-bk-body text-[16px] font-bold transition-colors hover:text-bk-primary-on-ink";
 
 /** The marks run on past any screen; the page's scroll pulls them in. */
 function Tape({ english }: { english: boolean }) {
   return (
     <div aria-hidden="true" className="h-6 overflow-hidden bg-bk-ink">
-      <div className="ws-tape ws-pull relative flex h-6" style={{ ["--rest" as string]: english ? "-72%" : "72%" }}>
+      <div className="ws-tape ws-pull relative flex h-6 overflow-hidden" style={{ ["--rest" as string]: english ? "-72%" : "72%" }}>
         {Array.from({ length: 30 }, (_, i) => (
           <bdi key={i} className="w-[100px] shrink-0 pe-1.5 text-end font-bk-body text-[11px] font-bold leading-[14px] tabular-nums text-bk-on-primary">
             {(i + 1) * 10}
@@ -48,7 +48,7 @@ export function WorkshopHeader({ props, ctx, categories }: LookHeaderProps) {
       <div className="mx-auto flex h-[60px] max-w-[96rem] items-center gap-1 px-2 lg:h-[76px] lg:gap-10 lg:px-10">
         <StoreLink href="/" className="flex min-w-0 items-center gap-3 ps-2 lg:ps-0">
           {bar.logo && <Image src={bar.logo} alt="" width={36} height={36} unoptimized={!isOptimizableImageHost(bar.logo)} className="h-9 w-9 object-cover" />}
-          <span translate="no" className={cn("font-bk-display font-black leading-[1.7] text-bk-primary", nameFit(bar.name, "text-[22px] lg:text-[30px]", "!leading-[1.5] text-[14px] lg:text-[20px]"))}>
+          <span translate="no" className={cn("font-bk-display font-black leading-[1.7] text-bk-primary-on-ink", nameFit(bar.name, "text-[22px] lg:text-[30px]", "!leading-[1.5] text-[14px] lg:text-[20px]"))}>
             {bar.name}
           </span>
         </StoreLink>
@@ -88,7 +88,7 @@ export function WorkshopHeader({ props, ctx, categories }: LookHeaderProps) {
       </div>
       <Tape english={locale === "en"} />
       <MenuPanel bar={bar} className="bg-bk-primary text-bk-on-primary">
-        <div className="flex h-[60px] shrink-0 items-center justify-between bg-bk-ink px-4 text-bk-primary">
+        <div className="flex h-[60px] shrink-0 items-center justify-between bg-bk-ink px-4 text-bk-primary-on-ink">
           <span translate="no" className="truncate font-bk-display text-[22px] font-black leading-[1.7]">
             {bar.name}
           </span>
@@ -121,7 +121,7 @@ export function WorkshopFooter({ props, ctx }: LookFooterProps) {
         className="px-4 py-14 text-center lg:py-24"
         style={{ backgroundImage: "repeating-linear-gradient(180deg, color-mix(in srgb, var(--bk-surface) 11%, transparent) 0 2px, transparent 2px 34px)" }}
       >
-        <p translate="no" className="break-words font-bk-display text-[clamp(44px,14vw,170px)] font-black leading-[1.55] text-bk-primary">
+        <p translate="no" className="break-words font-bk-display text-[clamp(44px,14vw,170px)] font-black leading-[1.55] text-bk-primary-on-ink">
           {f.name}
         </p>
         {f.tagline && (
@@ -148,9 +148,9 @@ export function WorkshopFooter({ props, ctx }: LookFooterProps) {
         <div className="mt-10 grid grid-cols-2 gap-x-6 gap-y-8 lg:grid-cols-4">
           {f.columns.map((c) => (
             <nav key={c.heading} aria-label={c.heading}>
-              <p className="font-bk-display text-[16px] font-extrabold leading-[1.8] text-bk-primary">{c.heading}</p>
+              <p className="font-bk-display text-[16px] font-extrabold leading-[1.8] text-bk-primary-on-ink">{c.heading}</p>
               {c.links.map((l) => (
-                <StoreLink key={l.href} href={l.href} className="flex min-h-11 items-center font-bk-body text-[15px] hover:text-bk-primary">
+                <StoreLink key={l.href} href={l.href} className="flex min-h-11 items-center font-bk-body text-[15px] hover:text-bk-primary-on-ink">
                   {l.label}
                 </StoreLink>
               ))}
@@ -159,7 +159,7 @@ export function WorkshopFooter({ props, ctx }: LookFooterProps) {
           <FactLines facts={f} className="font-bk-body text-sm leading-relaxed" linkClassName="border border-current" />
         </div>
         <Newsletter props={props} ctx={ctx} />
-        <p className="mt-10 flex flex-wrap justify-between gap-2 font-bk-body text-[13px] opacity-80">
+        <p className="mt-10 flex flex-wrap justify-between gap-2 font-bk-body text-[13px]">
           <span>{f.rights}</span>
           {f.cod && <span>{t2String("cod", locale)}</span>}
         </p>

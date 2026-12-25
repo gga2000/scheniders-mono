@@ -65,6 +65,7 @@ const FORMS = [
   // The basket several people fill.
   "group-basket/strings.ts",
   "checkout_form.client.tsx",
+  "checkout_form/order-bar.client.tsx",
   "checkout_order_summary.client.tsx",
   "pdp_direct_order.client.tsx",
   "pdp_express/strings.ts",
@@ -82,6 +83,9 @@ const FORMS = [
   "product_reviews.client.tsx",
   // The parts that help a shopper find a product and ask about it.
   "helpers/finding-strings.ts",
+  "site_header.drawer.tsx",
+  "helpers/live-results.tsx",
+  "search_results_grid.client.tsx",
   "ad_products.tsx",
   "seen_lately.tsx",
   "product_questions.tsx",

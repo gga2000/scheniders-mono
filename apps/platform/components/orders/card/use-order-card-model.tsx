@@ -161,39 +161,15 @@ export function useOrderCardModel(props: OrderCardProps) {
     const [blacklistDialogOpen, setBlacklistDialogOpen] = useState(false);
     const [blacklistDialogMode, setBlacklistDialogMode] = useState<"add" | "remove">("add");
 
-    // More actions dropdown state
-    const [actionsOpen, setActionsOpen] = useState(false);
     // Remember which URLs failed to load so a dead link falls back to the placeholder instead of a broken image.
     const [failedImageUrls, setFailedImageUrls] = useState<ReadonlySet<string>>(() => new Set());
     const markImageFailed = (url: string) => setFailedImageUrls((prev) => new Set(prev).add(url));
-    const [menuPosition, setMenuPosition] = useState<{ top: number; right: number } | null>(null);
-    const actionsRef = useRef<HTMLDivElement>(null);
-    const menuRef = useRef<HTMLDivElement>(null);
 
     // Search query for highlighting
     const localSearchQuery = useOrderStore((state: { localSearchQuery: string }) => state.localSearchQuery);
 
     // Helper to conditionally disable layout animations
     const getLayoutId = (id: string) => isVirtualized ? undefined : id;
-
-    // Close dropdown when clicking outside
-    useEffect(() => {
-        function handleClickOutside(event: MouseEvent) {
-            const target = event.target as Node;
-            if (
-                actionsRef.current &&
-                !actionsRef.current.contains(target) &&
-                menuRef.current &&
-                !menuRef.current.contains(target)
-            ) {
-                setActionsOpen(false);
-            }
-        }
-        if (actionsOpen) {
-            document.addEventListener("mousedown", handleClickOutside);
-        }
-        return () => document.removeEventListener("mousedown", handleClickOutside);
-    }, [actionsOpen]);
 
     const orderAge = getOrderAge(order.created_at, language);
     const scheduledState = getScheduledState(order.scheduled_date);
@@ -304,11 +280,9 @@ export function useOrderCardModel(props: OrderCardProps) {
     };
 
     const items = getItemsDisplay(order.items || []);
-    const firstImageUrl = items[0]?.image_url;
-    const thumbnailUrl = firstImageUrl && !failedImageUrls.has(firstImageUrl) ? firstImageUrl : null;
     const statusAvatarUrl = order.last_status_changed_by_avatar && !failedImageUrls.has(order.last_status_changed_by_avatar) ? order.last_status_changed_by_avatar : null;
 
-    return { actionDock, actionsOpen, actionsRef, actualInternalNotes, actualNotes, ageUrgency, archivedOrderCount, blacklistDialogMode, blacklistDialogOpen, blacklistEntry, cardBodyOpensDetails, compact, confirmByHand, customerOrderCount, delivery, discountAmount, duplicateAlert, editClickTimerRef, editable, failedImageUrls, firstImageUrl, fullAddress, getLayoutId, governorateCode, gridMode, hasDuplicates, hasRefund, inlineEdit, isBlacklisted, isDelivered, isHighPriority, isLoading, isNew, isPinned, isReturn, isSelected, isShopOrder, isUrgent, isVerifiedCustomer, isVirtualized, items, language, linkedOriginalOrder, linkedRefundOrder, listTotal, loadingId, localSearchQuery, markImageFailed, menuPosition, menuRef, messageTemplates, onAddToBlacklist, onCancelWithReason, onCloneOrder, onContactRecorded, onOpenTemplatePanel, onRejectWithReason, onRemoveFromBlacklist, onScreenshot, onShowDuplicates, onSplit, onStatusUpdate, onTogglePin, onToggleReviewed, onToggleSelection, onViewDetails, openWhatsApp, opensMessageWindow, order, orderAge, orderReasonInfo, orderStatusLabel, originalOrderInfo, previousOrder, primaryIsWhatsApp, returnOrderInfo, riskAssessment, riskLevel, scheduledBadgeClass, scheduledLabel, scheduledState, secondaryIsWhatsApp, setActionsOpen, setBlacklistDialogMode, setBlacklistDialogOpen, setFailedImageUrls, setMenuPosition, statusAvatarUrl, t, thumbnailUrl, totalBeforeDiscount };
+    return { actionDock, actualInternalNotes, actualNotes, ageUrgency, archivedOrderCount, blacklistDialogMode, blacklistDialogOpen, blacklistEntry, cardBodyOpensDetails, compact, confirmByHand, customerOrderCount, delivery, discountAmount, duplicateAlert, editClickTimerRef, editable, failedImageUrls, fullAddress, getLayoutId, governorateCode, gridMode, hasDuplicates, hasRefund, inlineEdit, isBlacklisted, isDelivered, isHighPriority, isLoading, isNew, isPinned, isReturn, isSelected, isShopOrder, isUrgent, isVerifiedCustomer, isVirtualized, items, language, linkedOriginalOrder, linkedRefundOrder, listTotal, loadingId, localSearchQuery, markImageFailed, messageTemplates, onAddToBlacklist, onCancelWithReason, onCloneOrder, onContactRecorded, onOpenTemplatePanel, onRejectWithReason, onRemoveFromBlacklist, onScreenshot, onShowDuplicates, onSplit, onStatusUpdate, onTogglePin, onToggleReviewed, onToggleSelection, onViewDetails, openWhatsApp, opensMessageWindow, order, orderAge, orderReasonInfo, orderStatusLabel, originalOrderInfo, previousOrder, primaryIsWhatsApp, returnOrderInfo, riskAssessment, riskLevel, scheduledBadgeClass, scheduledLabel, scheduledState, secondaryIsWhatsApp, setBlacklistDialogMode, setBlacklistDialogOpen, setFailedImageUrls, statusAvatarUrl, t, totalBeforeDiscount };
 }
 
 export type OrderCardModel = ReturnType<typeof useOrderCardModel>;

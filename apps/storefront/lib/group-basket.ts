@@ -314,7 +314,7 @@ export type GroupChange =
   | { kind: "closed"; why: Exclude<GroupState, "open"> }
   | { kind: "full" };
 
-/** The database's own no (20261225121000_group_baskets.sql). */
+/** The database's own no (20261225151000_group_baskets.sql). */
 const CLOSED_HINT = "GROUP_BASKET_CLOSED";
 const FULL_HINT = "GROUP_BASKET_FULL";
 

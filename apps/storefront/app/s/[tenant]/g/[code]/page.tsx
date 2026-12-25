@@ -5,9 +5,11 @@ import { resolveGovernorate, resolveI18n, type LocaleCode } from "@scheniders/sh
 import { GROUP_BASKET_DAYS, GROUP_BASKET_PEOPLE, groupBasketPath, groupPicturePath, groupPreview, groupTitle } from "@scheniders/shared/group-basket";
 import { toSectionTenant } from "@scheniders/sections";
 import { gs } from "@scheniders/sections/group-basket/strings";
+import { SOFT_QUIET } from "@scheniders/sections/helpers/soft-commerce";
 import { StoreLink } from "@scheniders/sections/helpers/store-context";
+import { cn } from "@scheniders/sections/helpers/utils";
 import { resolveTenantWhatsapp, whatsappLink } from "@scheniders/sections/helpers/whatsapp";
-import { BASKET_BODY, BASKET_PAGE, OUTLINED } from "@/components/baskets/basket-page";
+import { BASKET_BODY, BASKET_PAGE } from "@/components/baskets/basket-page";
 import { BillLines, BillTotal, type GroupBill } from "@/components/baskets/group-bill";
 import { GroupHead } from "@/components/baskets/group-head";
 import { GroupInside } from "@/components/baskets/group-inside";
@@ -108,7 +110,7 @@ export default async function GroupBasketPage({ params }: Props) {
                 <BillTotal bill={bill} atDoor={mine} locale={locale} />
               </BasketReceipt>
             </div>
-            {mine ? <StoreLink href="/my-order" className={OUTLINED}>{say("mineAction")}</StoreLink> : <SeeStore locale={locale} />}
+            {mine ? <StoreLink href="/my-order" className={cn(SOFT_QUIET, "mt-3")}>{say("mineAction")}</StoreLink> : <SeeStore locale={locale} />}
           </div>
         </div>
       );

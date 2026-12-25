@@ -14,7 +14,8 @@ import type { Order } from "@/types/order";
 /**
  * The split of this order that unsplit_order_atomic would still take back: not
  * undone, and its return order is as the split left it (still rejected, not in
- * the trash, not sent, no refund on it). Null when there is none.
+ * the trash, not sent, no refund on it, nothing taken in at the returns desk).
+ * Null when there is none.
  */
 export async function fetchOpenSplit(tenantId: string, orderId: string): Promise<string | null> {
     const { data: log, error } = await supabase
@@ -41,7 +42,22 @@ export async function fetchOpenSplit(tenantId: string, orderId: string): Promise
         && !child.deleted_at
         && !child.waseet_qr_id
         && (child.refund_status ?? "none") === "none";
-    return untouched ? log.id : null;
+    if (!untouched) return null;
+
+    // The desk's own moves of the returned half, newest first: a take-in that
+    // was not undone since moved pieces that the undo would count again.
+    const { data: moves, error: movesError } = await supabase
+        .from("inventory_ledger")
+        .select("reason, delta_stock, delta_open_box")
+        .eq("tenant_id", tenantId)
+        .eq("order_id", log.return_order_id)
+        .or("reason.like.return:*,reason.like.undo_return:*")
+        .order("created_at", { ascending: false });
+    if (movesError) throw movesError;
+    const lastUndo = moves.findIndex((m) => m.reason.startsWith("undo_return:"));
+    const sinceUndo = lastUndo === -1 ? moves : moves.slice(0, lastUndo);
+    const takenIn = sinceUndo.some((m) => m.delta_stock !== 0 || m.delta_open_box !== 0);
+    return takenIn ? null : log.id;
 }
 
 /** Whether this order's split can still be undone, and the undo itself. */

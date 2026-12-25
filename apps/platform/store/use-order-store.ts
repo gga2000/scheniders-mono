@@ -10,19 +10,29 @@ import type { SavedOrderDraft } from "@/lib/orders/order-drafts";
 // Debounced Storage Adapter
 // Batches localStorage writes to avoid blocking the main thread on rapid
 // state changes (search keystrokes, filter toggles, modal opens).
-// Reads are instant; writes are coalesced with a 1s trailing debounce.
+// Reads are instant; writes are coalesced with a 1s trailing debounce, and
+// written at once when the page is left: a chip switched off just before a
+// reload was back on after it.
 // ---------------------------------------------------------------------------
-const debouncedLocalStorage: StateStorage = {
-  getItem: (name) => localStorage.getItem(name),
-  setItem: (() => {
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    return (name: string, value: string) => {
+function debouncedLocalStorage(): StateStorage {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let waiting: { name: string; value: string } | null = null;
+  const write = () => {
+    clearTimeout(timer);
+    if (waiting) localStorage.setItem(waiting.name, waiting.value);
+    waiting = null;
+  };
+  if (typeof window !== "undefined") window.addEventListener("pagehide", write);
+  return {
+    getItem: (name) => localStorage.getItem(name),
+    setItem: (name, value) => {
+      waiting = { name, value };
       clearTimeout(timer);
-      timer = setTimeout(() => localStorage.setItem(name, value), 1000);
-    };
-  })(),
-  removeItem: (name) => localStorage.removeItem(name),
-};
+      timer = setTimeout(write, 1000);
+    },
+    removeItem: (name) => localStorage.removeItem(name),
+  };
+}
 
 // ---------------------------------------------------------------------------
 // Slice Types
@@ -46,7 +56,6 @@ interface ViewPreferencesSlice {
   toolbarCollapsed: boolean;
   soundEnabled: boolean;
   tableDensity: "compact" | "comfortable" | "spacious";
-  hiddenColumns: Set<string>;
 
   setViewMode: (mode: "list" | "cards" | "table" | "kanban") => void;
   setCompactView: (val: 0 | 1 | 2) => void;
@@ -62,7 +71,6 @@ interface ViewPreferencesSlice {
   toggleToolbarCollapse: () => void;
   setSoundEnabled: (val: boolean) => void;
   setTableDensity: (val: "compact" | "comfortable" | "spacious") => void;
-  setHiddenColumns: (val: Set<string>) => void;
 }
 
 interface FilterUISlice {
@@ -298,9 +306,7 @@ export const useOrderStore = create<OrderStore>()(
         set((s) => ({ toolbarCollapsed: !s.toolbarCollapsed })),
       setSoundEnabled: (val) => set({ soundEnabled: val }),
       tableDensity: "comfortable",
-      hiddenColumns: new Set<string>(),
       setTableDensity: (val) => set({ tableDensity: val }),
-      setHiddenColumns: (val) => set({ hiddenColumns: val }),
 
       // =====================================================================
       // Filter UI Slice
@@ -515,7 +521,7 @@ export const useOrderStore = create<OrderStore>()(
     }),
     {
       name: "orders-ui-store",
-      storage: createJSONStorage(() => debouncedLocalStorage),
+      storage: createJSONStorage(debouncedLocalStorage),
       // Only persist view preferences — everything else is transient
       partialize: (state) => ({
         viewMode: state.viewMode,

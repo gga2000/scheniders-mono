@@ -5,13 +5,15 @@
 // =====================================================================
 // A basket the team sent, a basket several people filled and the last order
 // again all end in this button. It asks its page for the order, sends it
-// (submit-order.ts: once more when nobody answered) and, when none was
-// placed, says why right above itself. An order that may have arrived is
-// never called failed, and the shop's WhatsApp stands beside every no.
+// (submit-order.ts: once more when nobody answered) and answers as every
+// order button does (order-press.tsx). When none was placed it says why
+// right above itself. An order that may have arrived is never called
+// failed, and the shop's WhatsApp stands beside every no.
 // =====================================================================
 
 import { useState } from "react";
 import { resolveI18n, type I18nString, type LocaleCode } from "@scheniders/shared";
+import { ORDER_PRESS, useReadyOnReturn, type OrderPress } from "./order-press";
 import { readOrderRefusal, refusalMessage } from "./order-submission";
 import { WhatsAppIcon } from "./primitives";
 import { readingRowClass, readsRtl } from "./reading";
@@ -20,6 +22,10 @@ import { postOrderWithResubmit, readPlacedOrder, type OrderPostOutcome, type Pla
 import { cn } from "./utils";
 
 const BUTTON_STRINGS = {
+  sending: { en: "Placing your order…", ar: "دا نأكد طلبك…", ku: "داواکارییەکەت پشتڕاست دەکرێتەوە…" },
+  checking: { en: "Checking your order…", ar: "دا نتأكد من طلبك…", ku: "داواکارییەکەت دەپشکنین…" },
+  placed: { en: "Order received!", ar: "طلبك وصلنا!", ku: "داواکارییەکەت گەیشت!" },
+  number: { en: "Order number", ar: "رقم الطلب", ku: "ژمارەی داواکاری" },
   unconfirmed: {
     en: "We couldn't confirm that your order arrived. Send the same order on WhatsApp and we'll confirm it for you.",
     ar: "ما كدرنا نتأكد إذا طلبك وصلنا. دز نفس الطلب على واتساب ونثبّته إلك.",
@@ -49,45 +55,56 @@ export function useOrderButton({ url, locale, order, placed, refused }: {
   locale: LocaleCode;
   /** The order to send, or null after showing the customer what to fix. */
   order: () => Promise<object | null>;
-  /** It is placed: the page goes to the thank-you page, and the button stays busy till then. */
+  /** It is placed: the page goes to the thank-you page, and the button says so till then. */
   placed: (order: PlacedOrder) => void;
   /** The page's own answer to a refusal: a line, null for no line at all, undefined for the usual words. */
   refused?: (status: number, data: unknown) => string | null | undefined;
-}): { press: () => Promise<void>; busy: boolean; trouble: OrderTrouble | null } {
-  const [busy, setBusy] = useState(false);
+}): { press: () => Promise<void>; answer: OrderPress | null; trouble: OrderTrouble | null } {
+  const [answer, setAnswer] = useState<OrderPress | null>(null);
   const [trouble, setTrouble] = useState<OrderTrouble | null>(null);
+  useReadyOnReturn(() => setAnswer(null));
+  const say = (key: keyof typeof BUTTON_STRINGS) => resolveI18n(BUTTON_STRINGS[key], locale);
 
   function troubleOf(outcome: OrderPostOutcome): OrderTrouble | null {
-    if (outcome.kind === "unconfirmed") return { line: resolveI18n(BUTTON_STRINGS.unconfirmed, locale), whatsapp: true };
-    if (outcome.ok) return { line: resolveI18n(BUTTON_STRINGS.duplicate, locale), whatsapp: false };
+    if (outcome.kind === "unconfirmed") return { line: say("unconfirmed"), whatsapp: true };
+    if (outcome.ok) return { line: say("duplicate"), whatsapp: false };
     const own = refused?.(outcome.status, outcome.data);
     if (own !== undefined) return own === null ? null : { line: own, whatsapp: false };
-    return { line: refusalMessage(readOrderRefusal(outcome.data), locale) ?? resolveI18n(BUTTON_STRINGS.failed, locale), whatsapp: true };
+    return { line: refusalMessage(readOrderRefusal(outcome.data), locale) ?? say("failed"), whatsapp: true };
   }
 
   return {
-    busy,
+    answer,
     trouble,
     async press() {
-      if (busy) return;
-      setBusy(true);
+      if (answer) return;
+      setAnswer({ stage: "sending", says: say("sending") });
       setTrouble(null);
       const body = await order();
-      const outcome = body && (await postOrderWithResubmit(url, JSON.stringify(body)));
+      const outcome =
+        body &&
+        (await postOrderWithResubmit(url, JSON.stringify(body), {
+          onResubmit: () => setAnswer({ stage: "sending", says: say("checking") }),
+        }));
       if (outcome?.kind === "answered" && outcome.ok) {
         const made = readPlacedOrder(outcome.data);
-        if (!made.duplicate) return placed(made);
+        if (!made.duplicate) {
+          setAnswer({ stage: "placed", says: say("placed"), number: made.orderNumber ? { label: say("number"), value: made.orderNumber } : undefined });
+          return placed(made);
+        }
       }
-      setBusy(false);
+      setAnswer(null);
       if (outcome) setTrouble(troubleOf(outcome));
     },
   };
 }
 
 /** The button of the form around it, with what `useOrderButton` has to say above it. */
-export function OrderButton({ label, busy, trouble, whatsappHref, locale }: {
+export function OrderButton({ label, answer, busy = false, trouble, whatsappHref, locale }: {
   label: string;
-  busy: boolean;
+  answer: OrderPress | null;
+  /** The page is bringing what changed. */
+  busy?: boolean;
   trouble: OrderTrouble | null;
   /** The shop's chat with this order written in it; null when the shop has none. */
   whatsappHref: string | null;
@@ -111,8 +128,15 @@ export function OrderButton({ label, busy, trouble, whatsappHref, locale }: {
           ) : null}
         </div>
       ) : null}
-      <button type="submit" disabled={busy} aria-busy={busy || undefined} className={SOFT_PRIMARY}>
-        <SoftPrimaryBody label={label} rtl={readsRtl(locale)} busy={busy} />
+      {/* On its way it keeps its colour: it answers, it is not off. */}
+      <button
+        type="submit"
+        disabled={busy && !answer}
+        aria-disabled={answer ? true : undefined}
+        aria-busy={busy || answer?.stage === "sending" || undefined}
+        className={cn(SOFT_PRIMARY, answer && ORDER_PRESS)}
+      >
+        <SoftPrimaryBody label={label} rtl={readsRtl(locale)} busy={busy} press={answer} />
       </button>
     </>
   );

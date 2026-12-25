@@ -145,6 +145,7 @@ test("nobody else opens or changes the order: not a stranger, not another shop, 
     // Phone and order number are printed on the parcel: they show the order, with the address and number hidden.
     await stranger.goto(storeUrl(shop.slug, "/track"));
     await type(stranger.getByPlaceholder("0770 000 0000"), phone);
+    await stranger.getByRole("button", { name: "عندك رقم الطلب؟ ضيفه" }).click();
     await type(stranger.getByRole("textbox").nth(1), order.order_id);
     await stranger.keyboard.press("Enter");
     await stranger.getByRole("button", { name: "افتح صفحة طلبك" }).click();

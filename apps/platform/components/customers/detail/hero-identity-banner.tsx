@@ -13,6 +13,7 @@ import { PERMISSIONS } from "@/lib/permissions";
 import { PeerComparisonBadge } from "@/components/customers/detail/peer-comparison-badge";
 import { codRiskKey, customerAccent, displayScore, isBlockedCustomer, showsTrustScore, VALUE_META, valueTierKey, type RiskLevel, type ValueTier } from "@/lib/customer-reliability";
 import { RiskChip, ValuePill, WHATSAPP_TONE } from "@/components/customers/reliability-pill";
+import { CreditButton } from "@/components/customers/credit/credit-button";
 import { CustomerBlockAction } from "@/components/customers/customer-block-action";
 import { CustomerRatingHelp } from "@/components/customers/customer-rating-help";
 import { CustomerPlace } from "@/components/customers/customer-place";
@@ -180,6 +181,11 @@ export function HeroIdentityBanner({
                                 {t("customers.actions.rate")}
                             </button>
                         )}
+                        <CreditButton
+                            to={{ phone, name }}
+                            iconClassName="h-4 w-4"
+                            className="h-10 px-4 rounded-xl border border-(--card-border) text-sm font-semibold text-foreground inline-flex items-center gap-2 hover:bg-muted/40 transition-colors"
+                        />
                         {/* Block or unblock, the drawer's flow: an outline, never the filled primary. */}
                         <CustomerBlockAction phone={phone} name={name} isBlacklisted={!!isBlacklisted} className="h-10 px-4 text-sm" />
                         {onNewOrder && !blocked && (

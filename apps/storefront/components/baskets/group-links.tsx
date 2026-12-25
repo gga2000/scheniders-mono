@@ -5,10 +5,9 @@ import { resolveI18n, type LocaleCode } from "@scheniders/shared";
 import { groupMessage } from "@scheniders/shared/group-basket";
 import { MaterialIcon } from "@scheniders/sections/helpers/primitives";
 import { readingRowClass, readsRtl } from "@scheniders/sections/helpers/reading";
-import { SOFT_PRIMARY, SoftPrimaryBody } from "@scheniders/sections/helpers/soft-commerce";
+import { SOFT_PRIMARY, SOFT_QUIET, SoftPrimaryBody } from "@scheniders/sections/helpers/soft-commerce";
 import { StoreLink } from "@scheniders/sections/helpers/store-context";
 import { cn } from "@scheniders/sections/helpers/utils";
-import { OUTLINED } from "./basket-page";
 import { gw } from "./group-strings";
 import { S } from "./strings";
 
@@ -16,13 +15,13 @@ import { S } from "./strings";
 export function AddLink({ locale }: { locale: LocaleCode }) {
   return (
     <StoreLink href="/" className={SOFT_PRIMARY}>
-      <SoftPrimaryBody label={gw("add", locale)} rtl={readsRtl(locale)} icon="add" />
+      <SoftPrimaryBody label={gw("add", locale)} rtl={readsRtl(locale)} mark={<MaterialIcon name="add" className="text-xl" />} />
     </StoreLink>
   );
 }
 
 export function SeeStore({ locale }: { locale: LocaleCode }) {
-  return <StoreLink href="/" className={OUTLINED}>{resolveI18n(S.store, locale)}</StoreLink>;
+  return <StoreLink href="/" className={cn(SOFT_QUIET, "mt-3")}>{resolveI18n(S.store, locale)}</StoreLink>;
 }
 
 /** Sends the basket's link to the others: through the phone's own list of apps, or straight into WhatsApp where a browser has none. */
@@ -43,9 +42,9 @@ export function ShareLink({ url, main, locale }: { url: string; main: boolean; l
   }
 
   return (
-    <a href={chat} target="_blank" rel="noopener noreferrer" onClick={(event) => void send(event)} className={main ? SOFT_PRIMARY : cn(OUTLINED, readingRowClass(locale))}>
+    <a href={chat} target="_blank" rel="noopener noreferrer" onClick={(event) => void send(event)} className={main ? SOFT_PRIMARY : cn(SOFT_QUIET, "mt-3", readingRowClass(locale))}>
       {main ? (
-        <SoftPrimaryBody label={gw("share", locale)} rtl={readsRtl(locale)} icon="person_add" />
+        <SoftPrimaryBody label={gw("share", locale)} rtl={readsRtl(locale)} mark={<MaterialIcon name="person_add" className="text-xl" />} />
       ) : (
         <>
           <MaterialIcon name="person_add" className="text-xl" />
