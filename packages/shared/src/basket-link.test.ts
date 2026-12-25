@@ -203,7 +203,7 @@ describe("a basket's link", () => {
 
   it("gives its order one key", () => {
     expect(basketIdOfKey(basketOrderKey(ID(5)))).toBe(ID(5));
-    expect([ID(5), "basket:", "basket:x", `together:${ID(5)}`].map(basketIdOfKey)).toEqual([null, null, null, null]);
+    expect([ID(5), "basket:", "basket:x", `group:${ID(5)}`].map(basketIdOfKey)).toEqual([null, null, null, null]);
   });
 
   it("reads back what was stored, blanks as nothing", () => {

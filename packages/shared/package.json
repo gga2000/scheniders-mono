@@ -23,6 +23,8 @@
     "./ad-attribution": "./src/ad-attribution.ts",
     "./private-link": "./src/private-link.ts",
     "./basket-link": "./src/basket-link.ts",
+    "./group-basket": "./src/group-basket.ts",
+    "./greeting-name": "./src/greeting-name.ts",
     "./address-text": "./src/address-text.ts",
     "./analytics-url": "./src/analytics-url.ts",
     "./safe-redirect-path": "./src/safe-redirect-path.ts",

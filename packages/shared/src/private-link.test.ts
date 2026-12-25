@@ -4,7 +4,7 @@ import { scrubAnalyticsUrl } from "./analytics-url";
 
 describe("a link only one customer was sent", () => {
   it("is known on the store's own host and in path mode, and nowhere else", () => {
-    expect(["/address/tok", "/s/rose/address/tok", "/address/tok/", "/b/k7m2", "/s/rose/b/k7m2", "/together/k7m2"].every(isPrivateLinkPath)).toBe(true);
+    expect(["/address/tok", "/s/rose/address/tok", "/address/tok/", "/b/k7m2", "/s/rose/b/k7m2", "/g/k7m2"].every(isPrivateLinkPath)).toBe(true);
     expect(["/address", "/products/address", "/p/address/x", "/s/rose/address", "/b", "/products/b", "/s/b/products"].some(isPrivateLinkPath)).toBe(false);
   });
 

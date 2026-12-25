@@ -38,7 +38,7 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       { source: "/:path*", headers: SECURITY_HEADERS },
-      { source: "/:base*/:link(address|b|together)/:secret", headers: PRIVATE_LINK_HEADERS },
+      { source: "/:base*/:link(address|b|g)/:secret", headers: PRIVATE_LINK_HEADERS },
       // A customer's address link may offer «موقعي هسه»; no other page asks for a location.
       {
         source: "/:base*/address/:token",

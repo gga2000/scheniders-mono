@@ -3098,6 +3098,98 @@ export type Database = {
           },
         ]
       }
+      group_basket_people: {
+        Row: {
+          basket_id: string
+          id: string
+          items: Json
+          items_at: number
+          joined_at: string
+          key_hash: string
+          name: string
+        }
+        Insert: {
+          basket_id: string
+          id?: string
+          items?: Json
+          items_at?: number
+          joined_at?: string
+          key_hash: string
+          name: string
+        }
+        Update: {
+          basket_id?: string
+          id?: string
+          items?: Json
+          items_at?: number
+          joined_at?: string
+          key_hash?: string
+          name?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "group_basket_people_basket_id_fkey"
+            columns: ["basket_id"]
+            isOneToOne: false
+            referencedRelation: "group_baskets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      group_baskets: {
+        Row: {
+          code: string
+          created_at: string
+          expires_at: string
+          id: string
+          order_id: string | null
+          ordered_at: string | null
+          ordered_by: string | null
+          owner_name: string
+          tenant_id: string
+          version: number
+        }
+        Insert: {
+          code: string
+          created_at?: string
+          expires_at?: string
+          id?: string
+          order_id?: string | null
+          ordered_at?: string | null
+          ordered_by?: string | null
+          owner_name: string
+          tenant_id: string
+          version?: number
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          expires_at?: string
+          id?: string
+          order_id?: string | null
+          ordered_at?: string | null
+          ordered_by?: string | null
+          owner_name?: string
+          tenant_id?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "group_baskets_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "group_baskets_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       industries: {
         Row: {
           avg_order_value_iqd: number | null

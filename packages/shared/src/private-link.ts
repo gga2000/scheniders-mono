@@ -4,11 +4,11 @@
  *
  *   <store>/address/<token>   where a customer writes the right address of one order
  *   <store>/b/<code>          a basket the shop's team filled (basket-link.ts)
- *   <store>/together/<code>   one basket several people fill (together-basket.ts)
+ *   <store>/g/<code>          one basket several people fill (group-basket.ts)
  *
  * No tracker may see it, and nothing pops up over the one thing to do there.
  */
-const PRIVATE_LINK_PATH = /^(\/s\/[^/]+)?\/(address|b|together)\/[^/]+\/?$/;
+const PRIVATE_LINK_PATH = /^(\/s\/[^/]+)?\/(address|b|g)\/[^/]+\/?$/;
 
 /** Whether a store path is one of these pages. */
 export function isPrivateLinkPath(pathname: string): boolean {

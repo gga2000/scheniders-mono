@@ -34,7 +34,6 @@
     "./helpers/order-button": "./src/helpers/order-button.tsx",
     "./helpers/order-submission": "./src/helpers/order-submission.ts",
     "./helpers/recipient-fields": "./src/helpers/recipient-fields.tsx",
-    "./helpers/submit-order": "./src/helpers/submit-order.ts",
     "./helpers/thank-you": "./src/helpers/thank-you.ts",
     "./helpers/use-early-form-input": "./src/helpers/use-early-form-input.ts",
     "./post_purchase_offer/deal-copy": "./src/post_purchase_offer/deal-copy.ts"
