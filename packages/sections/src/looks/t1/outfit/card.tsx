@@ -11,6 +11,7 @@
 import Image from "next/image";
 import type { LocaleCode } from "@scheniders/shared";
 import type { SectionRenderContext } from "../../../_types";
+import { CardClip } from "../../../helpers/clip-mark";
 import { editorialUnitsLeft } from "../../../helpers/editorial-card";
 import { formatPriceParts } from "../../../helpers/format";
 import { isOptimizableImageHost } from "../../../helpers/image";
@@ -50,6 +51,7 @@ function OutfitCard({ product, locale, priority, lowStockThreshold }: LookCardPr
             className={cn("object-cover", soldOut && "opacity-50")}
           />
         )}
+        <CardClip product={product} locale={locale} />
       </span>
       <span className="t1o-card-text font-bk-body">
         <span className="t1o-card-line">

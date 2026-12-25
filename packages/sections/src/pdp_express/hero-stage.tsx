@@ -11,6 +11,8 @@ import type { LocaleCode } from "@scheniders/shared";
 import { cn } from "@scheniders/shared";
 import { isOptimizableImageHost } from "../helpers/image";
 import { MaterialIcon } from "../helpers/primitives";
+import { ClipStage } from "../helpers/clip-mark";
+import type { Product } from "../types";
 import { readsRtl, xs } from "./text";
 
 /** Main photo advances this often; a touch pauses it for MAIN_PAUSE_MS. */
@@ -152,11 +154,14 @@ const ThumbDeck = memo(function ThumbDeck({
 
 export function HeroStage({
   images,
+  product,
   alt,
   locale,
   intervalMs,
 }: {
   images: string[];
+  /** Whose clip plays over the cover, when it has one. */
+  product: Pick<Product, "clip">;
   alt: string;
   locale: LocaleCode;
   intervalMs: number;
@@ -177,8 +182,20 @@ export function HeroStage({
   const [armed, setArmed] = useState(false);
   useEffect(() => setArmed(true), []);
 
+  // The cover holds still while its clip plays over it (helpers/clip-player
+  // says when), then the photos go on.
+  const stageRef = useRef<HTMLDivElement>(null);
+  const [clipPlaying, setClipPlaying] = useState(false);
   useEffect(() => {
-    if (count < 2 || reduce || thumbsOpen || wide) return;
+    const stage = stageRef.current;
+    if (!stage) return;
+    const on = (e: Event) => setClipPlaying(e instanceof CustomEvent && e.detail === true);
+    stage.addEventListener("bk-clip", on);
+    return () => stage.removeEventListener("bk-clip", on);
+  }, []);
+
+  useEffect(() => {
+    if (count < 2 || reduce || thumbsOpen || wide || (clipPlaying && active === 0)) return;
     let id: ReturnType<typeof setTimeout> | null = null;
     const stop = () => {
       if (id !== null) clearTimeout(id);
@@ -199,7 +216,7 @@ export function HeroStage({
       stop();
       document.removeEventListener("visibilitychange", onVis);
     };
-  }, [active, count, reduce, thumbsOpen, wide, resumeAt]);
+  }, [active, count, reduce, thumbsOpen, wide, resumeAt, clipPlaying]);
 
   useEffect(() => {
     setSeen((s) => (s.has(active) ? s : new Set(s).add(active)));
@@ -226,6 +243,7 @@ export function HeroStage({
       }
     >
       <div
+        ref={stageRef}
         className={cn(
           "relative h-[50vh] w-full overflow-hidden bg-bk-surface-alt supports-[height:1svh]:h-[50svh] lg:aspect-square lg:h-auto lg:rounded-bk-card lg:supports-[height:1svh]:h-auto",
           strip && !rtl && "lg:col-start-2 lg:row-start-1",
@@ -265,6 +283,7 @@ export function HeroStage({
             />
           ) : null,
         )}
+        {active === 0 && <ClipStage product={product} locale={locale} />}
         {/* Soft scrims so the floating store name / menu and the deck read
             on any photo. */}
         <div

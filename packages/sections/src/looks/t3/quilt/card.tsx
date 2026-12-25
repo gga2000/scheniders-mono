@@ -3,6 +3,7 @@
 // checkerboard with no gaps.
 
 import type { LookCardProps, LookGrid } from "../../types";
+import { CardClip } from "../../../helpers/clip-mark";
 import { cardName } from "../../../helpers/product-name";
 import { readsRtl } from "../../../helpers/reading";
 import { StoreLink } from "../../../helpers/store-context";
@@ -23,6 +24,7 @@ function QuiltCard({ product, locale, priority, lowStockThreshold }: LookCardPro
       <style href="bk-quilt-card" precedence="bk-sections">{CSS}</style>
       <StoreLink href={productHref(product)} aria-label={product.name} className="group relative block aspect-square overflow-hidden bg-bk-surface-alt">
         <ProductPhoto product={product} priority={priority} sizes="(min-width:768px) 25vw, 50vw" className="transition-transform duration-700 group-hover:scale-105 motion-reduce:transition-none" />
+        <CardClip product={product} locale={locale} />
       </StoreLink>
       <div className="flex flex-col p-5 lg:p-8" style={{ backgroundColor: "var(--cloth)" }}>
         <StoreLink href={productHref(product)} className="flex flex-1 flex-col">
