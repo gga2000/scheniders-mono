@@ -73,7 +73,7 @@ test("an invited employee joins by the link, works, and is out the moment the sh
     expect(await rows(person.api.from("orders").select("id"))).toHaveLength(1);
     const off = await shop.owner.api.rpc("set_team_member_active", { p_user_id: person.userId, p_is_active: false });
     expect(off.error).toBeNull();
-    expect(await rows(db.from("tenant_members").select("status").eq("tenant_id", shop.id).eq("user_id", person.userId).single())).toEqual({ status: "suspended" });
+    expect(await rows(db.from("user_profiles").select("is_active").eq("id", person.userId).single())).toEqual({ is_active: false });
     expect(await rows(person.api.from("orders").select("id"))).toHaveLength(0);
     expect((await person.api.from("orders").insert({ tenant_id: shop.id, customer_name: "x", phone: "07700000000", price: 1, items: [] })).error).not.toBeNull();
 });
