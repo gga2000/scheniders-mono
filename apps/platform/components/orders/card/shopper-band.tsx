@@ -6,14 +6,15 @@ import { useCardShopperRequests } from "@/hooks/use-shopper-request-board";
 import { useShopperRequests, type ShopperRequestRow } from "@/hooks/use-shopper-requests";
 import { useLanguage } from "@/hooks/use-language";
 import { usePermission } from "@/hooks/use-permission";
+import { useWarmWhenQuiet } from "@/hooks/use-warm-when-quiet";
 import { getOrderAge } from "@/lib/order-format-utils";
 import { SHOPPER_REQUEST_ICON } from "@/lib/orders/shopper-request-icon";
 import { PERMISSIONS } from "@/lib/permissions";
 import type { Order } from "@/types/order";
-import { ShopperRequestAnswer } from "../shopper-request-answer";
 import { ShopperRequestWords } from "../shopper-request-words";
 import { ShopperTellButton } from "../shopper-tell-button";
 import { ShopperNote, ShopperTile } from "../shopper-tile";
+import { CardShopperAnswer, loadShopperRequestAnswer } from "./card-parts";
 
 /** The shopper's own changes matter until the parcel is on its way. */
 const BEFORE_THE_ROAD: ReadonlySet<string> = new Set(["new", "contacted", "no_response", "confirmed"]);
@@ -96,6 +97,8 @@ const longestWaiting = (rows: readonly ShopperRequestRow[], kind: RequestKind) =
 function WaitingTile({ order, kind, onAnswer }: { order: Order; kind: RequestKind; onAnswer: () => void }) {
     const { t, language } = useLanguage();
     const { can } = usePermission();
+    // Only a shop with someone waiting downloads what answers them.
+    useWarmWhenQuiet(loadShopperRequestAnswer);
     // Its words may still be on their way; the kind is on the order itself.
     const waiting = longestWaiting(useCardShopperRequests(order), kind);
     return (
@@ -159,7 +162,7 @@ function AnsweringTile({ order, kind, onCancel, onClose }: { order: Order; kind:
                     </span>
                 }
             >
-                {waiting && <ShopperRequestAnswer order={order} request={waiting} onCancel={onCancel} />}
+                {waiting && <CardShopperAnswer order={order} request={waiting} onCancel={onCancel} onFail={onClose} />}
             </ShopperTile>
         </div>
     );

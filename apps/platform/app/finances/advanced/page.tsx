@@ -331,7 +331,7 @@ function FinancesContent() {
                                     <GoalsStrip data={overview} presetKey={period.preset} />
                                 </div>
                                 <div className="xl:col-span-2 space-y-5">
-                                    <div data-guide="money-cash"><CashHealthCard data={cash} /></div>
+                                    <CashHealthCard data={cash} />
                                     <TopMovers data={overview} />
                                 </div>
                             </div>

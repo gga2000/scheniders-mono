@@ -7,6 +7,7 @@
    base  something small arrives or changes: menu, chip, toast
    slow  something large moves: window, sheet, a list closing a gap
    exit  anything leaving; quicker than it came
+   roll  a number whose digits turn to a new value (rolling-number.tsx)
    ============================================ */
 
 :root {
@@ -14,12 +15,15 @@
   --motion-base: 200ms;
   --motion-slow: 320ms;
   --motion-exit: 140ms;
+  --motion-roll: 900ms;
   /* Arrives quickly, lands softly. */
   --motion-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   /* Moves from one place to another, both in view. */
   --motion-ease-move: cubic-bezier(0.4, 0, 0.2, 1);
   /* A small overshoot, for a success or a count that just went up. */
   --motion-ease-pop: cubic-bezier(0.34, 1.4, 0.64, 1);
+  /* The soft shadow under a picked button (see data-slide-pick). */
+  --pick-soft: 0 1px 3px rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
 }
 
 /* Tailwind's `ease-out` / `ease-in-out` / `animate-*` follow the tokens. */
@@ -79,6 +83,57 @@
 .motion-draw {
   stroke-dasharray: 1;
   animation: motion-draw var(--motion-slow) var(--motion-ease-move) 80ms backwards;
+}
+
+/* A knob, and an arrow that says open or closed, move to their new state.
+   Outside any layer: the merchant app has a `*` transition rule that would
+   otherwise make them jump. `scale` stays out, so nothing grows on hover. */
+svg.transition-transform,
+[data-view-thumb],
+:is(button, [role="switch"]) span.transition-transform {
+  transition-property: color, background-color, fill, stroke, opacity, translate, rotate;
+  transition-duration: var(--motion-base);
+  transition-timing-function: var(--motion-ease-out);
+}
+
+/* A few buttons side by side with one picked: the picked look is one mark that
+   slides (and stretches) from button to button. The mark is tied to the picked
+   button by the browser itself, so it never has to be measured. Put
+   data-slide-pick on the row, and --pick-bg / --pick-radius / --pick-shadow to
+   match the picked button's own look, which stays as it is for browsers that
+   can't tie one element to another. "line" is a row of tabs with an underline. */
+@supports (anchor-scope: --picked) {
+  [data-slide-pick] {
+    position: relative;
+    isolation: isolate;
+    anchor-scope: --picked;
+  }
+  [data-slide-pick] > :is([aria-pressed="true"], [aria-selected="true"], [aria-checked="true"]) {
+    anchor-name: --picked;
+    background-color: transparent;
+    border-color: transparent;
+    box-shadow: none;
+  }
+  [data-slide-pick]::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    position-anchor: --picked;
+    top: anchor(top);
+    right: anchor(right);
+    bottom: anchor(bottom);
+    left: anchor(left);
+    border-radius: var(--pick-radius);
+    background-color: var(--pick-bg);
+    box-shadow: var(--pick-shadow, none);
+    pointer-events: none;
+    transition: var(--motion-slow) var(--motion-ease-out);
+    transition-property: top, right, bottom, left, background-color;
+  }
+  [data-slide-pick="line"]::before {
+    top: auto;
+    height: 2px;
+  }
 }
 
 /* A virtual list whose rows changed (use-row-shift.ts): the rows below slide

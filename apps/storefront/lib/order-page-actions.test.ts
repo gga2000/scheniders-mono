@@ -5,7 +5,6 @@ vi.mock("@/lib/price-tests", () => ({
   currentVisitorKey: vi.fn(async () => null),
   visitorPrices: vi.fn(() => new Map()),
 }));
-vi.mock("@/lib/offer-key", () => ({ visitorOffers: vi.fn(async () => ({ code: null, off: new Set() })) }));
 vi.mock("@/lib/store-offers", () => ({ liveOffersFresh: vi.fn(async () => ({ rules: [], groups: [] })) }));
 vi.mock("@/lib/offer-key", () => ({ visitorOffers: vi.fn(async () => ({ code: null, off: new Set() })) }));
 

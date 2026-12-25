@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Undo2 } from "lucide-react";
+import { FolderTree, Plus, Undo2 } from "lucide-react";
 import Fuse from "fuse.js";
 import { useLanguage } from "@/hooks/use-language";
 import { toast } from "@/hooks/use-toast";
@@ -41,7 +41,8 @@ import {
   CategoryFormModal,
   type CategoryFormData,
 } from "@/components/categories/category-form-modal";
-import { CategoryHeaderKpis } from "./category-header-kpis";
+import { ProductsTabHeader, TAB_PRIMARY_BTN } from "@/components/products/products-tab-header";
+import { CategoryGaps } from "./category-gaps";
 import { CategoryFiltersBar } from "./category-filters-bar";
 import { CategoryBulkActionsBar } from "./category-bulk-actions-bar";
 import { CategoryTreeView } from "./views/category-tree-view";
@@ -66,7 +67,6 @@ export function CategoriesTabV2() {
 
   const viewMode = useCategoryStore((s) => s.viewMode);
   const filters = useCategoryStore((s) => s.filters);
-  const setFilter = useCategoryStore((s) => s.setFilter);
   const selectedIds = useCategoryStore((s) => s.selectedIds);
   const clearSelection = useCategoryStore((s) => s.clearSelection);
   const setSelected = useCategoryStore((s) => s.setSelected);
@@ -138,6 +138,16 @@ export function CategoriesTabV2() {
     return sellable.filter((p) => !p.category_id && !curated.has(p.id)).length;
   }, [sellable, memberships]);
 
+  // The two gaps the top line counts and filters by, so its number is the list's length.
+  const liveCategories = useMemo(() => categories.filter((c) => c.status !== "archived"), [categories]);
+  const parentIds = useMemo(() => new Set(liveCategories.map((c) => c.parent_id)), [liveCategories]);
+  // A category kept for the shop itself is never in the store's menu on purpose.
+  const isHiddenFromMenu = useCallback((c: Category) => !c.show_in_main_nav && c.scope !== "internal", []);
+  // A category that only holds other categories is not empty.
+  const isEmpty = useCallback((c: Category) => (productCountMap[c.id] ?? 0) === 0 && !parentIds.has(c.id), [productCountMap, parentIds]);
+  // Counts wait for every list they read: a half-loaded one would call every category empty.
+  const gapsReady = !isLoading && !productsPending && !productsError && membershipsReady;
+
   const fuse = useMemo(
     () =>
       new Fuse(categories, {
@@ -154,6 +164,8 @@ export function CategoriesTabV2() {
     // Status
     list = list.filter((c) => filters.statuses.includes(c.status));
 
+    if (filters.gap === "hidden") list = list.filter(isHiddenFromMenu);
+    else if (filters.gap === "empty") list = list.filter(isEmpty);
     if (filters.navOnly) list = list.filter((c) => c.show_in_main_nav);
     // "both" categories answer to either audience, so they survive a website or
     // store filter — hiding them would misrepresent what the storefront shows.
@@ -170,7 +182,7 @@ export function CategoriesTabV2() {
     }
 
     return list;
-  }, [categories, filters, fuse]);
+  }, [categories, filters, fuse, isHiddenFromMenu, isEmpty]);
 
   const openNew = useCallback(() => {
     setEditingCategory(null);
@@ -478,14 +490,24 @@ export function CategoriesTabV2() {
   return (
     <PageTransition>
       <div className="space-y-4">
-        <CategoryHeaderKpis
-          categories={categories}
-          productCategoryCounts={productCountMap}
-          uncategorizedCount={uncategorizedCount}
-          totalProducts={sellable.length}
-        />
+        <ProductsTabHeader icon={FolderTree} title={t("nav.categories")} hint={t("categories.hint")}>
+          {canEditCategories && (
+            <button type="button" onClick={openNew} className={TAB_PRIMARY_BTN}>
+              <Plus className="h-4 w-4" aria-hidden />
+              {t("categories.new")}
+            </button>
+          )}
+        </ProductsTabHeader>
 
-        <CategoryFiltersBar onNewCategory={canEditCategories ? openNew : undefined} />
+        {gapsReady && (
+          <CategoryGaps
+            uncategorized={uncategorizedCount}
+            hidden={liveCategories.filter(isHiddenFromMenu).length}
+            empty={liveCategories.filter(isEmpty).length}
+          />
+        )}
+
+        <CategoryFiltersBar />
 
         {isLoading ? (
           <div className="flex items-center justify-center py-20">

@@ -10559,6 +10559,73 @@ export type Database = {
           },
         ]
       }
+      win_back_messages: {
+        Row: {
+          action: string
+          created_at: string
+          created_by: string | null
+          created_by_name: string | null
+          customer_phone: string
+          id: string
+          tenant_id: string
+        }
+        Insert: {
+          action: string
+          created_at?: string
+          created_by?: string | null
+          created_by_name?: string | null
+          customer_phone: string
+          id?: string
+          tenant_id: string
+        }
+        Update: {
+          action?: string
+          created_at?: string
+          created_by?: string | null
+          created_by_name?: string | null
+          customer_phone?: string
+          id?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "win_back_messages_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      win_back_wording: {
+        Row: {
+          message: string
+          tenant_id: string
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          message: string
+          tenant_id: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          message?: string
+          tenant_id?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "win_back_wording_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: true
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       customer_aggregates: {
@@ -12445,6 +12512,11 @@ export type Database = {
         Args: { p_id: string }
         Returns: Json
       }
+      win_back_allowed: { Args: { p_tenant: string }; Returns: undefined }
+      win_back_mark: { Args: { p_action: string; p_phone: string }; Returns: Json }
+      win_back_save_message: { Args: { p_message: string }; Returns: undefined }
+      win_back_today: { Args: never; Returns: Json }
+      win_back_undo: { Args: { p_phone: string }; Returns: boolean }
     }
     Enums: {
       commission_status: "pending" | "approved" | "paid"

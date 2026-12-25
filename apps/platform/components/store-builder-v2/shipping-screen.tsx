@@ -22,9 +22,7 @@
 // fallback below.
 //
 // `unset` is shown, not hidden. A store with nothing configured falls back
-// to a flat 5,000 IQD with free delivery over 75,000 — platform defaults the
-// merchant never chose, and on a catalogue where two items clear 75,000 that
-// quietly gives away the delivery on the largest orders.
+// to a flat 5,000 IQD everywhere, a platform default the merchant never chose.
 //
 // The preview strip prices a real basket with `computeDeliveryFee` itself,
 // so what this screen promises and what checkout charges cannot drift apart.

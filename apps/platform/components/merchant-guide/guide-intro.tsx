@@ -9,6 +9,7 @@ import { ArrowLeft, ArrowRight } from "lucide-react";
 import { balooArabic } from "@/app/fonts/baloo";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { ORDERS_BANDS, bandSaving, type OrdersBand } from "@/lib/merchant-guide/value";
+import { DEFAULT_SHOP_FILM } from "@/lib/merchant-guide/intro-films";
 import { cn } from "@/lib/utils";
 import { FilmClip, FilmFinish, useCoversPageFilm, useReducedMotion } from "@/components/first-run/film";
 import { DISPLAY, GOLD_TEXT, KineticTitle, MorningNotices, OldDayClock, RisingApp, RoadTracker, useRunUp } from "./intro/intro-parts";
@@ -18,7 +19,7 @@ export const INTRO_CHAPTERS = [
     { id: "old", ms: 5600 },
     { id: "magic", ms: 8200 },
     { id: "shop", ms: 6200 },
-    { id: "road", ms: 6400 },
+    { id: "road", ms: 7000 },
     { id: "dusk", ms: 0 },
 ] as const;
 export type IntroChapter = (typeof INTRO_CHAPTERS)[number]["id"];
@@ -36,7 +37,16 @@ const MAGIC_REVEAL_MS = 2300;
  * One line each. It runs by itself like a story; «التالي» moves on sooner.
  * The last chapter asks orders a day (optional) and hands it on.
  */
-export function GuideIntro({ onContinue, initial }: { onContinue: (band: OrdersBand | null) => void; initial?: OrdersBand }) {
+export function GuideIntro({
+    onContinue,
+    initial,
+    shopFilm = DEFAULT_SHOP_FILM,
+}: {
+    onContinue: (band: OrdersBand | null) => void;
+    initial?: OrdersBand;
+    /** The morning chapter's clip, the merchant's own kind of shop (shopFilmFor). */
+    shopFilm?: string;
+}) {
     const modalRef = useModalFocus<HTMLElement>(true);
     const { t } = useLanguage();
     const dir = useTextDir();
@@ -97,7 +107,7 @@ export function GuideIntro({ onContinue, initial }: { onContinue: (band: OrdersB
                     animate={{ opacity: i === at ? 1 : 0 }}
                     transition={{ duration: 1, ease: "easeInOut" }}
                 >
-                    {(Math.abs(i - at) <= 1 || i === from) && <ChapterFilm id={c.id} ms={c.ms} active={i === at} />}
+                    {(Math.abs(i - at) <= 1 || i === from) && <ChapterFilm name={c.id === "shop" ? shopFilm : c.id} ms={c.ms} active={i === at} />}
                 </motion.div>
             ))}
 
@@ -321,7 +331,7 @@ function DuskEnd({
  * push runs on the element (not a remount), so the player and its frame
  * survive the chapter changing.
  */
-function ChapterFilm({ id, ms, active }: { id: IntroChapter; ms: number; active: boolean }) {
+function ChapterFilm({ name, ms, active }: { name: string; ms: number; active: boolean }) {
     const ref = useRef<HTMLDivElement>(null);
     const push = useRef<Animation | null>(null);
     const reduced = useReducedMotion();
@@ -337,7 +347,7 @@ function ChapterFilm({ id, ms, active }: { id: IntroChapter; ms: number; active:
     }, [active, ms, reduced]);
     return (
         <div ref={ref} className="h-full w-full scale-[1.03]">
-            <FilmClip name={id} active={active} still={active ? "end" : "first"} />
+            <FilmClip name={name} active={active} still={active ? "end" : "first"} />
         </div>
     );
 }

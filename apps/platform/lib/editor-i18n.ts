@@ -1980,7 +1980,7 @@ export const STRINGS = {
         ship_default_fee: { en: "Default fee", ar: "الأجرة الافتراضية", ku: "کرێی بنەڕەتی" },
         ship_override_col: { en: "Governorate", ar: "المحافظة", ku: "پارێزگا" },
         ship_override_placeholder: { en: "default", ar: "الافتراضي", ku: "بنەڕەت" },
-        ship_unset_warning: { en: "Delivery fees are not set. Until they are, the platform charges a flat 5,000 IQD and waives it above 75,000 — figures you did not choose. Pick an option below.", ar: "أجور التوصيل مو محددة. لحد ما تحددها، المنصة تحسب 5,000 د.ع ثابتة وتعفيها فوق 75,000 — أرقام انت ما اخترتها. اختار وحدة جوّه.", ku: "کرێی گەیاندن دیاری نەکراوە. تاکو دیاری دەکەیت، پلاتفۆرمەکە 5,000 IQD وەردەگرێت و لەسەروو 75,000 چاوپۆشی دەکات — ژمارەی تۆ هەڵنەبژاردوون. خوارەوە هەڵبژێرە." },
+        ship_unset_warning: { en: "Delivery fees are not set. Until they are, the platform charges a flat 5,000 IQD everywhere, a figure you did not choose. Pick an option below.", ar: "أجور التوصيل مو محددة. لحد ما تحددها، المنصة تحسب 5,000 د.ع ثابتة لكل المحافظات، رقم انت ما اخترته. اختار وحدة جوّه.", ku: "کرێی گەیاندن دیاری نەکراوە. تاکو دیاری دەکەیت، پلاتفۆرمەکە 5,000 IQD بۆ هەموو پارێزگاکان وەردەگرێت، ژمارەیەک کە تۆ هەڵتنەبژاردووە. خوارەوە هەڵبژێرە." },
         ship_preview_heading: { en: "What a customer pays", ar: "اللي يدفعه الزبون", ku: "ئەوەی کڕیار دەیدات" },
         ship_preview_free: { en: "Free", ar: "مجاني", ku: "بەخۆڕایی" },
         ship_preview_free_everywhere: { en: "Delivery is free to every governorate, whatever the basket.", ar: "التوصيل مجاني لكل المحافظات مهما كانت قيمة السلة.", ku: "گەیاندن بۆ هەموو پارێزگاکان بەخۆڕاییە، بەهەر بڕێکی سەبەتە." },
@@ -2301,12 +2301,11 @@ export const STRINGS = {
             ku: "کڕیاران ئەم پەڕەیە دەبینن کە لە کرێی گەیاندن و پارەدان لە کاتی وەرگرتن و ژمارەکانی پەیوەندیت نووسراوە. کاتێک دەیانگۆڕیت خۆی نوێ دەبێتەوە.",
         },
         // Shipping page, while some governorate has no fee of the shop's.
-        // tFormat: {fee} {free}, the platform's flat fee and the order total
-        // it is free from (FLAT_DELIVERY_FEE_IQD, FREE_DELIVERY_THRESHOLD_IQD).
+        // tFormat: {fee}, the platform's flat fee (FLAT_DELIVERY_FEE_IQD).
         default_fees: {
-            en: "Where you have not set a delivery fee, this page states the platform's defaults, the ones the checkout applies there: delivery costs {fee} IQD, and it is free on orders of {free} IQD or more. Set your own under «Delivery fees».",
-            ar: "المحافظات اللي ما حددت إلها أجرة توصيل، هاي الصفحة تكتب إلها أجور المنصة الافتراضية، وهي نفسها اللي تنحسب على الزبون بالسلة: أجرة التوصيل {fee} د.ع، ويصير مجاني إذا مجموع الطلب {free} د.ع أو أكثر. حدد أجورك من «أجور التوصيل».",
-            ku: "بۆ ئەو پارێزگایانەی کرێی گەیاندنت بۆ دیاری نەکردوون، ئەم پەڕەیە کرێ بنەڕەتییەکانی پلاتفۆرمەکە دەنووسێت، هەمان ئەوانەی لە سەبەتەکەدا لە کڕیار وەردەگیرێن: کرێی گەیاندن {fee} د.ع، و بەخۆڕاییە ئەگەر کۆی داواکاری {free} د.ع یان زیاتر بێت. کرێکانی خۆت لە «کرێی گەیاندن» دیاری بکە.",
+            en: "Where you have not set a delivery fee, this page states the platform's default, the one the checkout applies there: delivery costs {fee} IQD. Set your own under «Delivery fees».",
+            ar: "المحافظات اللي ما حددت إلها أجرة توصيل، هاي الصفحة تكتب إلها أجرة المنصة الافتراضية، وهي نفسها اللي تنحسب على الزبون بالسلة: أجرة التوصيل {fee} د.ع. حدد أجورك من «أجور التوصيل».",
+            ku: "بۆ ئەو پارێزگایانەی کرێی گەیاندنت بۆ دیاری نەکردوون، ئەم پەڕەیە کرێی بنەڕەتیی پلاتفۆرمەکە دەنووسێت، هەمان ئەوەی لە سەبەتەکەدا لە کڕیار وەردەگیرێت: کرێی گەیاندن {fee} د.ع. کرێکانی خۆت لە «کرێی گەیاندن» دیاری بکە.",
         },
         returns_no_window: {
             en: "This page names no return window. If you take orders back, write your own text and say for how long.",

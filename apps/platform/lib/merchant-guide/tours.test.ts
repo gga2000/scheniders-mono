@@ -85,9 +85,14 @@ describe("first-visit offers", () => {
         expect(tourOfferFor("/dashboard", {}, plain)).toBeNull();
     });
 
-    it("offers the money tour on the advanced Finances page it walks, not on the main Finances page", () => {
-        expect(tourOfferFor("/finances/advanced", {}, plain)?.id).toBe("money");
-        expect(tourOfferFor("/finances", {}, plain)).toBeNull();
+    it("offers the money tour on the main Finances page every plan opens, not on the Business-only advanced page", () => {
+        expect(tourOfferFor("/finances", {}, plain)?.id).toBe("money");
+        expect(tourOfferFor("/finances/advanced", {}, plain)).toBeNull();
+    });
+
+    it("offers a tour on its own page only, never on a page under it", () => {
+        expect(tourOfferFor("/products/new", {}, plain)).toBeNull();
+        expect(tourOfferFor("/customers/07701234567", {}, plain)).toBeNull();
     });
 });
 
