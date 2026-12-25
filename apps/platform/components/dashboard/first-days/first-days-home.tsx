@@ -42,11 +42,12 @@ export function FirstDaysHome({
     return (
         <div data-testid="first-days-home" className={balooArabic.variable}>
             <div className="grid gap-6">
+                {/* On top as on the usual Home: the band celebrates a reached goal only where it is seen. */}
+                <WidgetBoundary label="goal"><GoalSlot ask={orders > 0} /></WidgetBoundary>
                 <div className="grid gap-6 xl:grid-cols-12">
                     <TodayStep className={cn("min-h-[340px] xl:col-span-7", TILE_H)} />
                     <MyShop name={name} url={url} className={cn("h-[560px] xl:col-span-5", TILE_H)} />
                 </div>
-                <WidgetBoundary label="goal"><GoalSlot ask={orders > 0} /></WidgetBoundary>
                 {orders > 0 && (
                     <WidgetBoundary label="recent-orders-feed">
                         <RecentOrdersFeed orders={recentOrders} updatedAt={updatedAt} onOrderClick={onOrder} />
