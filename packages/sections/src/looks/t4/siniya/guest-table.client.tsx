@@ -7,8 +7,8 @@ import { MaterialIcon } from "../../../helpers/primitives";
 import { readsRtl } from "../../../helpers/reading";
 import { cn } from "../../../helpers/utils";
 import { LookStyle } from "../shell/look-style";
-import { Photo } from "../shell/photo";
 import { Price } from "../shell/price";
+import { ProductPhoto } from "../shell/product-photo";
 import type { ProductTile } from "../shell/product-tile";
 import { t4String } from "../shell/strings";
 import { useAddAll } from "../shell/use-add-all";
@@ -91,7 +91,9 @@ export function GuestTableClient({
             onClick={() => setPlates(plates.filter((p) => p.key !== key))}
             aria-label={t4String("take_off", locale, { name: item.name })}
           >
-            <span>{item.image && <Photo src={item.image} alt="" sizes="(max-width: 899px) 33vw, 14rem" />}</span>
+            <span>
+              <ProductPhoto of={item} sizes="(max-width: 899px) 33vw, 14rem" />
+            </span>
           </button>
         ))}
         <div className="t4gt-bill" role="status" style={{ "--digits": total.amount.length } as CSSProperties}>
@@ -113,7 +115,9 @@ export function GuestTableClient({
               <li key={item.id}>
                 <button type="button" onClick={() => serve(item)} disabled={full || n >= item.left}>
                   <span className="t4gt-pick">
-                    <span>{item.image && <Photo src={item.image} alt="" sizes="96px" />}</span>
+                    <span>
+                      <ProductPhoto of={item} sizes="96px" />
+                    </span>
                     <b key={n}>{n > 0 ? n : <MaterialIcon name="add" className="text-xl" />}</b>
                   </span>
                   <span>{item.name}</span>

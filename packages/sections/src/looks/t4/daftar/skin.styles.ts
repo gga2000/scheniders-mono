@@ -17,6 +17,7 @@ ${S} [data-section-type=product_grid]:has(.t4n-world)>section{padding-top:0}
 .t4n-heading.t4n-world h1{font-size:min(15.5vw,7rem,91vw/(var(--ems)*1.07))}
 .t4n-world-say{margin:0 0 1.75rem;max-width:34rem;font-size:1.0625rem;line-height:1.75}
 .t4n-world img{z-index:-1;object-fit:cover;object-position:50% 100%}
+${S} div:has(>[data-catalog-search]){${SHEET};--t4-find:var(--bk-surface)}
 ${S} [data-catalog-rail] button{font-size:1rem}
 ${S} :is([data-catalog-rail] button[aria-pressed=false],[data-catalog-sort],[data-catalog-filter-open]){border-color:transparent!important;background-color:var(--bk-surface-alt)!important;color:var(--bk-ink)!important}
 ${S} [data-catalog-sort]{border-inline-end-width:.8rem!important}
@@ -77,8 +78,10 @@ ${LIST_CSS}${CART_CSS}${S} [data-brand-story=plain]>div:has(>img){border-radius:
 ${S} [data-section-type=pdp_gallery] section{padding:0}
 ${S} [data-section-type=pdp_gallery] .bento-card{border:0!important;border-radius:0!important;background:none!important;aspect-ratio:4/5!important}
 ${S} [data-section-type=pdp_gallery] .bento-card img{object-fit:cover!important}
+${S} [data-section-type=pdp_gallery]{--bk-letter:var(--bk-primary)}
 ${S} [data-section-type=pdp_info_block] h1{font-weight:900;--t4-name:clamp(2.6rem,12.5vw,3.9rem);line-height:1.25}
 ${S} [data-section-type=pdp_info_block] bdi{font-family:var(--bk-font-display);font-weight:900}
+${S} [data-variant-picker] button>span[aria-hidden]{box-shadow:0 0 0 1.5px color-mix(in srgb,var(--bk-ink) 70%,transparent)!important}
 ${S} .tabular-nums{font-variant-numeric:normal}
 ${S} [data-section-type=pdp_add_to_cart] button{border-color:transparent!important}
 ${S} [data-section-type=pdp_add_to_cart] section>div>div>div>div{border:0!important;box-shadow:none!important;background:var(--bk-surface-alt)}

@@ -36,7 +36,7 @@ export const CARD_WRITER_CSS = `
 .t4cw-shot{position:relative;aspect-ratio:3/4;overflow:hidden;margin-bottom:.5rem;background:var(--bk-surface-alt)}
 .t4cw-shot img{transition:transform 1s cubic-bezier(.2,.7,.2,1)}
 .t4cw-gifts li>:hover img{transform:scale(1.05)}
-.t4cw-gifts b{font-weight:600;line-height:1.5}
+.t4cw-shot+b{font-weight:600;line-height:1.5}
 .t4cw-gifts [data-t4-price]{font-weight:700;font-size:.95rem}
 .t4cw-gifts small{font-size:.75em;font-weight:500}
 .t4cw-gifts s{margin-inline-start:.4rem;font-size:.85em;font-weight:500}

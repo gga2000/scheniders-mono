@@ -18,10 +18,11 @@ export const ROOM_WALK_CSS = `
 .t4rw-words a{display:inline-flex;align-items:center;gap:.5rem;min-height:2.75rem;font-size:1.0625rem;font-weight:500;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.45em}
 .t4rw-foot{position:absolute;inset-inline:0;bottom:0;background:var(--bk-surface);color:var(--bk-ink);padding-bottom:env(safe-area-inset-bottom,0px)}
 .t4rw-foot ul{display:grid;grid-template-columns:1fr 1fr}
+.t4rw-foot li,.t4rw-foot a{display:grid;grid-row:span 2;grid-template-rows:subgrid;row-gap:.1rem}
 .t4rw-foot li+li{border-inline-start:1px solid color-mix(in srgb,var(--bk-ink) 20%,transparent)}
-.t4rw-foot a{display:grid;gap:.1rem;align-content:center;min-height:5rem;padding:.7rem 1.25rem}
-.t4rw-foot span:first-child{font-weight:600;line-height:1.5;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.t4rw-foot [data-t4-price]{font-size:.95rem;color:var(--bk-ink-soft)}
+.t4rw-foot a{min-height:5rem;padding:.55rem 1.25rem}
+.t4rw-foot span:first-child{align-self:end;font-weight:600;line-height:1.35;text-wrap:balance;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+.t4rw-foot [data-t4-price]{align-self:start;font-size:.95rem;color:var(--bk-ink-soft)}
 .t4rw-foot small{font-size:.75em}
 .t4rw-foot s{display:none}
 .t4rw-plan{position:absolute;z-index:2;bottom:calc(6rem + env(safe-area-inset-bottom,0px));inset-inline-end:1rem;display:grid;width:6.5rem;height:5.75rem;border:1.5px solid currentColor;color:var(--bk-ink);background:color-mix(in srgb,var(--bk-surface) 82%,transparent)}

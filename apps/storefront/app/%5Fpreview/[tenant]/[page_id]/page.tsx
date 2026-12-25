@@ -361,7 +361,7 @@ export default async function PreviewPage({
   // sees what the pages look like filled in (the live store shows them too,
   // marked as examples; see lib/example-products).
   const ownCount = await storeProductCount(tenant.id);
-  const examples = examplesToShow(v2, ownCount, tenant.id, locale, { live: false });
+  const examples = examplesToShow(v2, ownCount, tenant.id, locale, { live: false, categories });
 
   switch (pageId) {
     case "product": {
@@ -378,7 +378,9 @@ export default async function PreviewPage({
       break;
     }
     case "category": {
-      if (categorySlug === undefined) category = categories.find((c) => (categoryProductIds[c.id]?.length ?? 0) > 0);
+      if (categorySlug === undefined) {
+        category = categories.find((c) => (categoryProductIds[c.id]?.length ?? 0) > 0 || examples.some((e) => e.category_id === c.id));
+      }
       else if (categorySlug) category = (await getCategoryBySlug(tenant.id, categorySlug)) ?? undefined;
       products = category
         ? await loadCategoryProducts(tenant.id, category.id)
@@ -410,8 +412,12 @@ export default async function PreviewPage({
     if (pageId === "product") {
       if (!product) product = examples.find((p) => p.slug === productSlug) ?? examples[0];
       products = [...products, ...examples.filter((e) => e !== product)];
-    } else if (pageId === "home" || pageId === "search" || pageId === "about" || (pageId === "category" && !category)) {
+    } else if (pageId === "home" || pageId === "search" || pageId === "about") {
       products = [...products, ...examples];
+    } else if (pageId === "category") {
+      // A category's page holds the examples that stand in it, as the live one does.
+      const shownId = category?.id;
+      products = [...products, ...(shownId ? examples.filter((e) => e.category_id === shownId) : examples)];
     }
   }
 
@@ -570,7 +576,7 @@ export default async function PreviewPage({
             renderCtx={{ ...renderCtx, product: product ?? products[0] }}
             samples={sampleProducts(
               products,
-              exampleProducts(v2.template?.pack_id, tenant.id, locale, { live: false, templateId: v2.template?.direction_id }),
+              exampleProducts(v2.template?.pack_id, tenant.id, locale, { live: false, categories, templateId: v2.template?.direction_id }),
             )}
           />
         </div>
