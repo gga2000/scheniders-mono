@@ -11,7 +11,7 @@ import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { toast } from "@/hooks/use-toast";
 import { useReturnsSession, type ScannedReturn } from "@/hooks/use-returns-session";
 import { useProcessReturn, useUndoReturn } from "@/hooks/use-process-return";
-import { useBulkTakeIn, type TakeInResult, type TakeInTarget } from "@/hooks/use-bulk-take-in";
+import { useBulkTakeIn, type TakeInResult } from "@/hooks/use-bulk-take-in";
 import { usePrimeQueues } from "@/hooks/use-prime-queues";
 import { usePrimeOpenReturns } from "@/hooks/use-prime-open-returns";
 import { useReturnsToday } from "@/hooks/use-returns-today";
@@ -21,6 +21,7 @@ import { orderRepository } from "@/lib/repositories/order-repository";
 import { primeOnFirstGesture } from "@/lib/returns/sounds";
 import { courierReturnReason } from "@/lib/returns/courier-reason";
 import { returnLanes, ageTone } from "@/lib/returns/lanes";
+import { takeInTargets } from "@/lib/returns/take-in-targets";
 import type { TodayReturn } from "@/lib/returns/today";
 import { isAfterSaleRefusal, type ReturnDestination, type ReturnItemDestination } from "@/lib/returns/process-return";
 import { primeTrack } from "@/lib/prime/track";
@@ -73,8 +74,13 @@ export function ReturnsPage({ initialOrder = "" }: { /** An order number to star
     const dayCardAllowed = usePlanFeature("orders.pro").allowed;
 
     const [manual, setManual] = useState(initialOrder);
-    /** The reason for the ticked parcels Prime gave none for. */
-    const [bulkReason, setBulkReason] = useState("");
+    // Prime says why its parcels came back. The merchant is asked only for the rest,
+    // beside the button that files them, and each time again.
+    const [tickedReason, setTickedReason] = useState("");
+    const [handedReason, setHandedReason] = useState("");
+    /** A shop with no Prime gives one reason for a whole round of fast scans. */
+    const [scanReason, setScanReason] = useState("");
+    const [takingIn, setTakingIn] = useState(false);
     const [fast, setFast] = useState(() => typeof window !== "undefined" && window.localStorage.getItem(FAST_KEY) === "true");
     const [fastDone, setFastDone] = useState<FastDone | null>(null);
     const [lookKey, setLookKey] = useState<string | null>(null);
@@ -93,7 +99,9 @@ export function ReturnsPage({ initialOrder = "" }: { /** An order number to star
     }, [session.pairingUrl]);
 
     const viewOf = useCallback((orderId: string) => prime.data?.views.get(orderId), [prime.data]);
-    const reasonFor = useCallback((orderId: string) => courierReturnReason(viewOf(orderId)) ?? "", [viewOf]);
+    const noPrime = prime.checked && !prime.connected;
+    const everyScan = fast && noPrime ? scanReason : "";
+    const reasonFor = useCallback((orderId: string) => courierReturnReason(viewOf(orderId)) ?? everyScan, [viewOf, everyScan]);
 
     // ── Lanes ──
     const pendingScans = session.items.filter((i) => i.result !== "done");
@@ -215,31 +223,26 @@ export function ReturnsPage({ initialOrder = "" }: { /** An order number to star
         if (result.afterSale.length > 0) toast.warning(t("intake.toast.afterSaleSkipped", { numbers: numbers(result.afterSale) }));
     };
 
-    const takeIn = async (orderIds: readonly string[], dest: ReturnDestination) => {
-        if (bulk.running || !tenantId || orderIds.length === 0) return;
-        let orders: Order[];
+    /** Files the parcels; `asked` is for the ones Prime gave no reason for. */
+    const takeIn = async (orderIds: readonly string[], dest: ReturnDestination, asked: string) => {
+        if (takingIn || bulk.running || !tenantId || orderIds.length === 0) return;
+        // From the first press: the orders are read before the filing starts, and a second press would file them twice.
+        setTakingIn(true);
         try {
-            orders = await orderRepository.findByIds(tenantId, [...orderIds]);
+            const orders = await orderRepository.findByIds(tenantId, [...orderIds]);
+            const { targets, noReason } = takeInTargets(orders, reasonFor, asked, dest);
+            const result = targets.length > 0 ? await bulk.run(targets, changedBy) : { done: [], failed: [], afterSale: [] };
+            const done = new Set(result.done.map(({ order }) => order.id));
+            setTicked((prev) => new Set([...prev].filter((id) => !done.has(id))));
+            // The next lot is asked again: this reason was about these parcels.
+            setTickedReason("");
+            setHandedReason("");
+            report(result, noReason);
         } catch {
             toast.error(t("intake.toast.processFailed"));
-            return;
+        } finally {
+            setTakingIn(false);
         }
-        const targets: TakeInTarget[] = [];
-        const skipped: Order[] = [];
-        for (const order of orders) {
-            const reasonLabel = reasonFor(order.id) || bulkReason;
-            if (reasonLabel) targets.push({ order, reasonLabel, dest });
-            else skipped.push(order);
-        }
-        const result = targets.length > 0 ? await bulk.run(targets, changedBy) : { done: [], failed: [], afterSale: [] };
-        setTicked((prev) => {
-            const next = new Set(prev);
-            for (const { order } of result.done) next.delete(order.id);
-            // Left without a reason: ticked, so the bar below asks for one.
-            for (const order of skipped) next.add(order.id);
-            return next;
-        });
-        report(result, skipped);
     };
 
     // A tick on a parcel that has since left the lanes does not count.
@@ -247,6 +250,8 @@ export function ReturnsPage({ initialOrder = "" }: { /** An order number to star
     const tickedIds = [...ticked].filter((id) => laneIds.has(id));
 
     const tickedNoReason = tickedIds.filter((id) => !reasonFor(id)).length;
+    const handedNoReason = handedBack.filter((p) => !reasonFor(p.orderId)).length;
+    const filing = takingIn || bulk.running;
 
     const atPrime = lanes?.atPrime;
     // «ماكو شي هنا» is only said once Prime's board has been read.
@@ -284,7 +289,7 @@ export function ReturnsPage({ initialOrder = "" }: { /** An order number to star
                     <Smartphone className="h-3.5 w-3.5" aria-hidden="true" />
                     {session.phoneConnected ? t("intake.cockpit.phoneConnected") : t("intake.cockpit.tapToPair")}
                 </button>
-                <label title={t("returnsPage.fastTip")} className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-full border border-(--card-border) px-3 text-xs font-semibold text-foreground">
+                <label title={t(noPrime ? "returnsPage.fastTipNoPrime" : "returnsPage.fastTip")} className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-full border border-(--card-border) px-3 text-xs font-semibold text-foreground">
                     <Zap className={cn("h-3.5 w-3.5", fast ? "text-amber-500" : "text-muted")} aria-hidden="true" />
                     {t("returnsPage.fast")}
                     <Switch
@@ -293,6 +298,7 @@ export function ReturnsPage({ initialOrder = "" }: { /** An order number to star
                         aria-label={t("returnsPage.fast")}
                     />
                 </label>
+                {fast && noPrime && <ReturnReasonPicker value={scanReason} onChange={setScanReason} options={reasonOptions} className="h-9" />}
             </header>
 
             {showPair && (
@@ -406,14 +412,20 @@ export function ReturnsPage({ initialOrder = "" }: { /** An order number to star
                                 </b>
                                 <button
                                     type="button"
-                                    onClick={() => void takeIn(handedBack.map((p) => p.orderId), "restock")}
-                                    disabled={bulk.running}
+                                    onClick={() => void takeIn(handedBack.map((p) => p.orderId), "restock", handedReason)}
+                                    disabled={filing}
                                     className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full bg-emerald-600 px-3 text-xs font-bold text-white hover:bg-emerald-700 disabled:opacity-60"
                                 >
                                     <Undo2 className="h-3.5 w-3.5" aria-hidden="true" />
                                     {t("intake.primeBack.takeAllIn")}
                                 </button>
                             </div>
+                            {handedNoReason > 0 && (
+                                <div data-handed-reason className="flex flex-col gap-1">
+                                    <span className="text-start text-xs text-emerald-900/80 dark:text-emerald-200/80">{t("returnsPage.bulk.noReason", { count: handedNoReason })}</span>
+                                    <ReturnReasonPicker value={handedReason} onChange={setHandedReason} options={reasonOptions} className="h-9 w-full min-w-0 max-w-none" />
+                                </div>
+                            )}
                             {handedBack.map((p) => (
                                 <div key={p.orderId} dir={dir} className="truncate text-start text-xs text-emerald-900/80 dark:text-emerald-200/80">
                                     #{p.order.order_id} · {p.order.customer_name}
@@ -436,26 +448,28 @@ export function ReturnsPage({ initialOrder = "" }: { /** An order number to star
                 />
             </div>
 
-            {(tickedIds.length > 0 || bulk.progress) && (
-                <div data-bulk-bar dir={dir} className="sticky bottom-4 z-10 mx-auto flex items-center gap-2 rounded-2xl bg-[var(--ink)] px-4 py-2.5 text-white shadow-xl">
-                    {bulk.progress ? (
+            {(tickedIds.length > 0 || filing) && (
+                <div data-bulk-bar dir={dir} className="sticky bottom-4 z-10 mx-auto flex max-w-full flex-wrap items-center justify-center gap-2 rounded-2xl bg-[var(--ink)] px-4 py-2.5 text-white shadow-xl">
+                    {filing ? (
                         <span className="inline-flex items-center gap-2 text-sm font-semibold">
                             <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                            {t("intake.primeBack.takingIn", { done: bulk.progress.done, total: bulk.progress.total })}
+                            {bulk.progress
+                                ? t("intake.primeBack.takingIn", { done: bulk.progress.done, total: bulk.progress.total })
+                                : t("common.loading")}
                         </span>
                     ) : (
                         <>
                             <b className="me-2 text-sm tabular-nums">{t("returnsPage.ticked", { count: tickedIds.length })}</b>
                             {tickedNoReason > 0 && (
-                                <span data-bulk-reason className="me-2 flex items-center gap-2">
+                                <span data-bulk-reason className="me-2 flex flex-wrap items-center gap-2 max-md:w-full">
                                     <span className="whitespace-nowrap text-xs text-white/70">{t("returnsPage.bulk.noReason", { count: tickedNoReason })}</span>
-                                    <ReturnReasonPicker value={bulkReason} onChange={setBulkReason} options={reasonOptions} />
+                                    <ReturnReasonPicker value={tickedReason} onChange={setTickedReason} options={reasonOptions} />
                                 </span>
                             )}
-                            <button type="button" onClick={() => void takeIn(tickedIds, "restock")} className="h-8 rounded-full bg-emerald-500 px-3 text-xs font-bold text-white hover:bg-emerald-600">{t("returnsPage.bulk.shelf")}</button>
-                            <button type="button" onClick={() => void takeIn(tickedIds, "open_box")} className="h-8 rounded-full bg-sky-500 px-3 text-xs font-bold text-white hover:bg-sky-600">{t("returnsPage.bulk.openBox")}</button>
-                            <button type="button" onClick={() => void takeIn(tickedIds, "write_off")} className="h-8 rounded-full bg-rose-500 px-3 text-xs font-bold text-white hover:bg-rose-600">{t("returnsPage.bulk.damaged")}</button>
-                            <button type="button" onClick={() => setTicked(new Set())} className="h-8 rounded-full px-3 text-xs font-semibold text-white/70 hover:text-white">{t("returnsPage.bulk.clear")}</button>
+                            <button type="button" onClick={() => void takeIn(tickedIds, "restock", tickedReason)} className="h-8 rounded-full bg-emerald-500 px-3 text-xs font-bold text-white hover:bg-emerald-600">{t("returnsPage.bulk.shelf")}</button>
+                            <button type="button" onClick={() => void takeIn(tickedIds, "open_box", tickedReason)} className="h-8 rounded-full bg-sky-500 px-3 text-xs font-bold text-white hover:bg-sky-600">{t("returnsPage.bulk.openBox")}</button>
+                            <button type="button" onClick={() => void takeIn(tickedIds, "write_off", tickedReason)} className="h-8 rounded-full bg-rose-500 px-3 text-xs font-bold text-white hover:bg-rose-600">{t("returnsPage.bulk.damaged")}</button>
+                            <button type="button" onClick={() => { setTicked(new Set()); setTickedReason(""); }} className="h-8 rounded-full px-3 text-xs font-semibold text-white/70 hover:text-white">{t("returnsPage.bulk.clear")}</button>
                         </>
                     )}
                 </div>
@@ -501,6 +515,7 @@ export function ReturnsPage({ initialOrder = "" }: { /** An order number to star
                             order={look.order}
                             isAnomaly={look.result === "anomaly" || look.result === "never_shipped"}
                             isProcessing={processReturn.isPending}
+                            defaultReasonLabel={everyScan}
                             courierReason={courierReturnReason(viewOf(look.order.id))}
                             primeReturning={(() => { const v = viewOf(look.order.id); return !!v && primeTrack(v).state === "returning"; })()}
                             onConfirm={confirmLook}

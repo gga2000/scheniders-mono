@@ -643,13 +643,13 @@ body {
 /* Orders table rows. Solid colours, one per kind of row, because the pinned status
    cell repeats its row's colour and must hide the cells that slide under it. */
 [data-table-row] { --row: #ffffff; background: var(--row); }
-[data-table-row="odd"] { --row: #fcfcfd; }
+[data-table-row="odd"] { --row: #fdfdfe; }
 [data-table-row="cancelled"] { --row: #f9fafb; }
-[data-table-row="return"] { --row: #fff8f8; }
-[data-table-row="priority"] { --row: #fffcf1; }
-[data-table-row]:hover { --row: #f8f9fb; }
-[data-table-row="selected"],
-[data-table-row="selected"]:hover { --row: #eef5ff; }
+[data-table-row="return"] { --row: #fffafa; }
+[data-table-row="priority"] { --row: #fffdf3; }
+[data-table-row]:hover { --row: #fafbfc; }
+[data-table-row="selected"] { --row: #f4f9ff; }
+[data-table-row="selected"]:hover { --row: #f2f8ff; }
 [data-table-row] > [data-status-cell] { background: var(--row); }
 
 /* A button that declares its own disabled look keeps it in dark mode too;

@@ -30,7 +30,8 @@ import type { OrdersPageModel } from "./use-orders-page-model";
 
 /** One section of the orders page; see app/orders/page.tsx. */
 export function OrdersPageToolbar({ m }: { m: OrdersPageModel }) {
-    const { sidebarExpanded, setIsReturnsOpen, setIsStockTodayOpen, setIsScannerOpen, showSubFilters, toggleSubFilters, showAdChannels, toggleAdChannels, showAdsChips, toggleAdsChips, showPipeline, togglePipeline, filters, setFilters, clearFilters, filterPresets, saveFilterPreset, loadFilterPreset, deleteFilterPreset, archivedOrders, fetchArchivedOrders, undoLastAction, canUndo, statusCounts, attentionCounts, oversoldCount, isMobile, t, language, datePreset, viewMode, setViewMode, compactView, setCompactView, compactGrid, setCompactGrid, showSearchBar, setShowSearchBar, analyticsLevel, setAnalyticsLevel, toolbarCollapsed, toggleToolbarCollapse, setSoundEnabled, showFilters, setShowFilters, groupBy, setGroupBy, filterDuplicatesOnly, setFilterDuplicatesOnly, filterDueToday, setFilterDueToday, activePresetId, setActivePresetId, setIsCreateModalOpen, setIsExportModalOpen, can, showDatePicker, setShowDatePicker, datePickerPos, selectedOrders, showArchived, setShowArchived, isHeaderAnimating, setIsHeaderAnimating, notificationsEnabled, setNotificationsEnabled, dateButtonRef, datePickerRef, toolbarScrollRef, toolbarFade, filteredOrders, flaggedCount, dueTodayCount, totalRiskCount, countVis, previewing, listCountShown, openScanner, openReturns, openCreateModal, selectAll, setShipConfirmOpen, setShipConfirmKey, showMapPanel, setShowMapPanel, hasActiveFilters, dangerBandCounts, dangerListTotal, dangerReady, dangerFailed, retryDanger } = m;
+    const { sidebarExpanded, setIsReturnsOpen, setIsStockTodayOpen, setIsScannerOpen, showSubFilters, toggleSubFilters, showAdChannels, toggleAdChannels, showAdsChips, toggleAdsChips, showPipeline, togglePipeline, filters, setFilters, clearFilters, filterPresets, saveFilterPreset, loadFilterPreset, deleteFilterPreset, archivedOrders, fetchArchivedOrders, undoLastAction, canUndo, statusCounts, attentionCounts, oversoldCount, isMobile, t, language, datePreset, viewMode, setViewMode, compactView, setCompactView, compactGrid, setCompactGrid, showSearchBar, setShowSearchBar, analyticsLevel, setAnalyticsLevel, toolbarCollapsed, toggleToolbarCollapse, setSoundEnabled, showFilters, setShowFilters, groupBy, setGroupBy, filterDuplicatesOnly, setFilterDuplicatesOnly, filterDueToday, setFilterDueToday, activePresetId, setActivePresetId, setIsCreateModalOpen, setIsExportModalOpen, can, showDatePicker, setShowDatePicker, datePickerPos, selectedOrders, showArchived, setShowArchived, isHeaderAnimating, setIsHeaderAnimating, notificationsEnabled, setNotificationsEnabled, dateButtonRef, datePickerRef, toolbarScrollRef, toolbarFade, displayedOrders, flaggedCount, dueTodayCount, totalRiskCount, countVis, previewing, listCountShown, openScanner, openReturns, openCreateModal, selectAll, setShipConfirmOpen, setShipConfirmKey, showMapPanel, setShowMapPanel, hasActiveFilters, dangerBandCounts, dangerListTotal, dangerReady, dangerFailed, retryDanger } = m;
+    const allSelected = displayedOrders.length > 0 && selectedOrders.size === displayedOrders.length;
     // The shop's "export orders" switch per person (Settings › Team).
     const canExport = can(PERMISSIONS.EXPORT_DATA);
     const [cardLook, setCardLook] = useCardLook();
@@ -56,9 +57,9 @@ export function OrdersPageToolbar({ m }: { m: OrdersPageModel }) {
                 {/* Collapsed Toolbar Bar - Minimal floating header when collapsed */}
                 <CollapsedToolbar
                     open={toolbarCollapsed}
-                    allSelected={selectedOrders.size === filteredOrders.length && filteredOrders.length > 0}
+                    allSelected={allSelected}
                     selectedCount={selectedOrders.size}
-                    count={listCountShown ? filteredOrders.length : null}
+                    count={listCountShown ? displayedOrders.length : null}
                     status={filters.status}
                     previewing={previewing}
                     onSelectAll={selectAll}
@@ -99,14 +100,14 @@ export function OrdersPageToolbar({ m }: { m: OrdersPageModel }) {
                                             disabled={previewing}
                                             className={cn(
                                                 "w-6 h-6 rounded-lg border-2 flex items-center justify-center transition-all duration-300 flex-shrink-0 group relative overflow-hidden",
-                                                selectedOrders.size === filteredOrders.length && filteredOrders.length > 0
-                                                    ? "border-transparent text-white"
+                                                allSelected
+                                                    ? "border-transparent text-white dark:text-(--primary-fg)"
                                                     : "border-muted-foreground/30 hover:border-primary/50"
                                             )}
                                             title={t("orders.tip.selectAll")}
                                         >
-                                            {selectedOrders.size === filteredOrders.length && filteredOrders.length > 0 && (
-                                                <div className="absolute inset-0 bg-gradient-to-br from-primary to-violet-600 opacity-100" />
+                                            {allSelected && (
+                                                <div className="absolute inset-0 bg-gradient-to-br from-primary to-violet-600 opacity-100 dark:bg-none dark:bg-primary" />
                                             )}
                                             <CheckSquare className={cn("w-3.5 h-3.5 z-10 transition-transform duration-300", selectedOrders.size > 0 ? "scale-100" : "scale-0")} />
                                         </button>
@@ -119,7 +120,7 @@ export function OrdersPageToolbar({ m }: { m: OrdersPageModel }) {
                                             <div className="flex flex-col leading-none">
                                                 <div className="flex items-baseline gap-1.5">
                                                     <span className="text-2xl font-black text-foreground dark:text-white" data-orders-header-count>
-                                                        {listCountShown ? filteredOrders.length : "—"}
+                                                        {listCountShown ? displayedOrders.length : "—"}
                                                     </span>
                                                     <span className="text-xs font-semibold text-muted-foreground dark:text-[var(--foreground-muted)] uppercase tracking-wide">{t("orders.title")}</span>
                                                 </div>

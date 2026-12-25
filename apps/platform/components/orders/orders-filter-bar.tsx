@@ -86,9 +86,7 @@ export function OrdersFilterBar({
 }: OrdersFilterBarProps) {
     const { t } = useLanguage();
     const isMobile = useIsMobile();
-    // Team opens the filters and saved views (orders.filters) and WhatsApp to
-    // many orders (whatsapp.broadcast); the bulk row's archive, postpone and
-    // delete open Team's panel through bulkActions (orders.bulk).
+    // Team opens the filters and saved views (orders.filters).
     const filtersLocked = !usePlanFeature("orders.filters").allowed;
 
     const {

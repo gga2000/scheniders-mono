@@ -16,7 +16,7 @@ import { BIG_ORDER_PIECES } from "@/lib/orders/big-order";
 import { CardProductsPeek } from "./card-products-peek";
 import { useShortLines } from "@/hooks/use-short-lines";
 import { useProductPhotos } from "@/hooks/use-product-photos";
-import { linePhoto } from "@/lib/orders/line-photo";
+import { linePhoto, type PhotoLine } from "@/lib/orders/line-photo";
 import { stockLineKey } from "@/lib/orders/short-lines";
 
 /**
@@ -46,8 +46,8 @@ export function CardProducts({ m, showReason = true, showUnsent = true, showPiec
         is_short: entry.lines.some((line) => short.has(stockLineKey(line))),
     }));
     // A line saved without a photo borrows its product's (lib/orders/line-photo).
-    const photos = useProductPhotos(compact === 0 && items.some((item) => !linePhoto(item, undefined, failedImageUrls)));
-    const photoOf = (item: (typeof items)[number]) => linePhoto(item, photos, failedImageUrls);
+    const photos = useProductPhotos(compact === 0 && lines.some((line) => !linePhoto(line, undefined, failedImageUrls)));
+    const photoOf = (line: PhotoLine) => linePhoto(line, photos, failedImageUrls);
     const thumbnailUrl = items[0] ? photoOf(items[0]) : null;
     // The last of the stack lies on top: a line with no photo goes to the back, so the card never shows an empty box over a photo.
     const stack = items.slice(0, 3).sort((a, b) => Number(photoOf(a) !== null) - Number(photoOf(b) !== null));
@@ -229,6 +229,8 @@ export function CardProducts({ m, showReason = true, showUnsent = true, showPiec
                             {oneLine && items.length > 2 && (
                                 <CardProductsPeek
                                     lines={lines}
+                                    photoOf={photoOf}
+                                    onPhotoFailed={markImageFailed}
                                     hidden={items.length - 2}
                                     offerMark={items.slice(2).some((item) => item.is_offer) ? <Sparkles className="ms-1 inline h-3 w-3" aria-label={t("orders.offer.chip")} /> : undefined}
                                 />

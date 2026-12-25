@@ -7,6 +7,7 @@ import { useAuth } from "@/components/auth/auth-provider";
 import { useFinancialVisibility } from "@/components/providers/financial-visibility-provider";
 import { CACHE_PRESETS } from "@/lib/query-config";
 import type { DateRangeKey, TrendDays } from "@/lib/analytics/dashboard-calculations";
+import { DASHBOARD_KEY } from "@/lib/analytics/dashboard-metrics-read";
 import {
     factColumns,
     factFilter,
@@ -22,8 +23,7 @@ import {
  * Complete per-order facts for the dashboard's trend chart and map, read from the
  * server for exactly their window (see lib/analytics/dashboard-order-facts.ts).
  *
- * Keyed under "dashboard-metrics" so the same orders-changed invalidation that
- * refreshes the metrics RPC refreshes these too.
+ * Keyed under DASHBOARD_KEY, so whatever refreshes the metrics refreshes these too.
  */
 function useOrderFacts<T>(window: OrderFactsWindow, schema: z.ZodType<T>, wanted = true) {
     const { session, clientReady, tenantId } = useAuth();
@@ -31,7 +31,7 @@ function useOrderFacts<T>(window: OrderFactsWindow, schema: z.ZodType<T>, wanted
     const param = window.kind === "trend" ? window.days : window.range;
 
     return useQuery<T[]>({
-        queryKey: ["dashboard-metrics", "order-facts", tenantId, window.kind, param, canReveal],
+        queryKey: [...DASHBOARD_KEY, "order-facts", tenantId, window.kind, param, canReveal],
         queryFn: async () => {
             if (!tenantId) throw new Error("dashboard order facts requested without a tenant");
             const filter = factFilter(window);

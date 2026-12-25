@@ -11,9 +11,19 @@ describe("quiet dashboard cards", () => {
         const stage = (sampleSize: number) => ({ label: "x", avgHours: 0, sampleSize });
         expect(quietStageTimes([stage(0), stage(0)])).toBe(true);
         expect(quietStageTimes([stage(0), stage(3)])).toBe(false);
-        expect(quietForecast({ ordersThisMonth: 0 })).toBe(true);
-        expect(quietForecast({ ordersThisMonth: 1 })).toBe(false);
-        expect(quietMonths([{ orders: 0 }, { orders: 2 }])).toBe(false);
+        expect(quietStageTimes([{ ...stage(0), excluded: 16 }, stage(0)])).toBe(false);
+        expect(quietForecast({ ordersThisMonth: 0, revenueThisMonth: 0 })).toBe(true);
+        expect(quietForecast({ ordersThisMonth: 0, revenueThisMonth: null })).toBe(true);
+        expect(quietForecast({ ordersThisMonth: 1, revenueThisMonth: 0 })).toBe(false);
+    });
+
+    it("a new month with money from last month's orders still shows its forecast", () => {
+        expect(quietForecast({ ordersThisMonth: 0, revenueThisMonth: 34_000 })).toBe(false);
+    });
+
+    it("the seasons wait for a month to end, as they draw whole months only", () => {
+        expect(quietMonths([{ orders: 0 }, { orders: 2 }])).toBe(true);
+        expect(quietMonths([{ orders: 2 }, { orders: 0 }])).toBe(false);
         expect(quietMonths([])).toBe(true);
     });
 

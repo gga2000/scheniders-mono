@@ -29,7 +29,7 @@ export function PackGroupHeader({ kind, label, orderCount, pieces, allTicked, ca
     const { t } = useLanguage();
     const Icon = ICON[kind];
     return (
-        <div className="flex min-h-14 items-center gap-3 whitespace-nowrap border-b border-[var(--card-border)] bg-[var(--background)] px-5 py-2.5">
+        <div className="flex min-h-[57px] items-center gap-3 border-b border-[var(--card-border)] bg-[var(--background)] px-5 py-2.5">
             <input
                 type="checkbox"
                 checked={allTicked}
@@ -45,13 +45,13 @@ export function PackGroupHeader({ kind, label, orderCount, pieces, allTicked, ca
             ) : (
                 <Icon className="h-4 w-4 shrink-0 text-muted" />
             )}
-            <span className="min-w-0 truncate text-sm font-semibold text-foreground" title={label}>{label}</span>
-            <span className="font-mono text-xs tabular-nums text-muted">{t("printing.groupOrders", { count: orderCount })}</span>
+            <span className="line-clamp-2 min-w-0 text-sm font-semibold leading-tight text-foreground" title={label}>{label}</span>
+            <span className="shrink-0 whitespace-nowrap font-mono text-xs tabular-nums text-muted">{t("printing.groupOrders", { count: orderCount })}</span>
             {packed != null && (
                 <bdi
                     data-testid="group-packed"
                     className={cn(
-                        "ms-auto rounded-full px-2.5 py-0.5 text-xs font-medium",
+                        "ms-auto shrink-0 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium",
                         packed >= orderCount ? "bg-emerald-600 text-white" : "bg-emerald-50 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300",
                     )}
                 >
@@ -59,7 +59,7 @@ export function PackGroupHeader({ kind, label, orderCount, pieces, allTicked, ca
                 </bdi>
             )}
             {pieces !== null && (
-                <span className={cn("rounded-full", packed == null && "ms-auto", "bg-[var(--card-bg)] px-2.5 py-0.5 text-xs font-medium text-foreground")}>
+                <span className={cn("shrink-0 whitespace-nowrap rounded-full", packed == null && "ms-auto", "bg-[var(--card-bg)] px-2.5 py-0.5 text-xs font-medium text-foreground")}>
                     {t("printing.groupPieces", { count: pieces })}
                 </span>
             )}

@@ -20,14 +20,17 @@ export function rejectionRows(stats: UrgencyMetrics["cityRejectionStats"]) {
 
 export const quietHeatmap = (cells: readonly HeatmapCell[]) => cells.every((c) => c.count === 0);
 
-export const quietStageTimes = (stages: readonly StageTimeMetric[]) => stages.every((s) => s.sampleSize === 0);
+/** Orders left out of an average are something to say too: the card counts them. */
+export const quietStageTimes = (stages: readonly StageTimeMetric[]) => stages.every((s) => s.sampleSize === 0 && !s.excluded);
 
 /** Both weeks empty. A week that fell to zero is news, not silence. */
 export const quietWeeks = (metrics: readonly WowMetric[]) => metrics.every((m) => !m.current && !m.previous);
 
-export const quietForecast = (forecast: Pick<MonthForecast, "ordersThisMonth">) => forecast.ordersThisMonth === 0;
+/** Money can come in this month from last month's orders. */
+export const quietForecast = (forecast: Pick<MonthForecast, "ordersThisMonth" | "revenueThisMonth">) => forecast.ordersThisMonth === 0 && !forecast.revenueThisMonth;
 
-export const quietMonths = (months: readonly { orders: number }[]) => months.every((m) => m.orders === 0);
+/** The seasons are drawn from whole months, so the running one (the last) does not open the card. */
+export const quietMonths = (months: readonly { orders: number }[]) => months.slice(0, -1).every((m) => m.orders === 0);
 
 /**
  * Columns (of 12) for the cards of a row that have data: the row as designed

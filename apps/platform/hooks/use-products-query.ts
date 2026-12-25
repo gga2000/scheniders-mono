@@ -70,8 +70,11 @@ export async function refreshProductRows(
 /** More rows than this and one full read is cheaper than many single ones. */
 const ROW_REFRESH_LIMIT = 10;
 
-// Hook
-export function useProductsQuery() {
+/**
+ * The shop's products. `select` hands a caller only the part it needs (keep
+ * the function's identity stable, it runs again when it changes).
+ */
+export function useProductsQuery<T = Product[]>({ enabled = true, select }: { enabled?: boolean; select?: (products: Product[]) => T } = {}) {
     const { session, clientReady, tenantId } = useAuth();
     const [fetchStartTime] = useState(() => performance.now());
 
@@ -92,7 +95,8 @@ export function useProductsQuery() {
         },
         // CRITICAL: Wait for Supabase client's internal session to be ready
         // Not just React state - the client must have completed _initialize()
-        enabled: !!session && clientReady && !!tenantId,
+        enabled: enabled && !!session && clientReady && !!tenantId,
+        select,
         staleTime: CACHE_PRESETS.STANDARD.staleTime * 2, // 10 mins
         gcTime: CACHE_PRESETS.STANDARD.gcTime * 2, // 30 mins
         refetchOnWindowFocus: true,

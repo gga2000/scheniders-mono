@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef } from "react";
+import { useState } from "react";
 import { Announcement } from "@/hooks/use-announcements";
 import { Pin, PinOff, Trash2, Plus, Megaphone, X, Send, AlertTriangle } from "lucide-react";
 import { useLanguage } from "@/hooks/use-language";
@@ -16,10 +16,9 @@ interface TeamAnnouncementsProps {
     onCreate: (content: string) => Promise<boolean | void>;
     onTogglePin: (id: string, currentlyPinned: boolean) => Promise<void>;
     onDelete: (id: string) => Promise<void>;
-    /** Opened from its thin line on the dashboard: straight to writing. */
-    startComposing?: boolean;
-    /** The writer closed the box without posting. */
-    onComposeCancel?: () => void;
+    /** The writing box is open. The page holds it, so the card stays while someone writes in it. */
+    composing: boolean;
+    onComposing: (open: boolean) => void;
 }
 
 export function TeamAnnouncements({
@@ -30,14 +29,12 @@ export function TeamAnnouncements({
     onCreate,
     onTogglePin,
     onDelete,
-    startComposing = false,
-    onComposeCancel,
+    composing,
+    onComposing,
 }: TeamAnnouncementsProps) {
-    const [isComposing, setIsComposing] = useState(startComposing);
     const [draft, setDraft] = useState('');
     const [submitting, setSubmitting] = useState(false);
     const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
-    const textareaRef = useRef<HTMLTextAreaElement>(null);
     const { t, language } = useLanguage();
     const timeAgo = (dateStr: string) => getOrderAge(dateStr, language);
 
@@ -50,7 +47,7 @@ export function TeamAnnouncements({
         // failed post never silently destroys what the admin typed.
         if (posted === false) return;
         setDraft('');
-        setIsComposing(false);
+        onComposing(false);
     };
 
     const handleDelete = async (id: string) => {
@@ -78,9 +75,9 @@ export function TeamAnnouncements({
                     </div>
                 </div>
 
-                {isAdmin && !isComposing && (
+                {isAdmin && !composing && (
                     <button
-                        onClick={() => { setIsComposing(true); setTimeout(() => textareaRef.current?.focus(), 50); }}
+                        onClick={() => onComposing(true)}
                         className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/50 hover:bg-white/70 text-green-800 text-xs font-semibold transition-all"
                     >
                         <Plus className="w-3.5 h-3.5" />
@@ -90,11 +87,10 @@ export function TeamAnnouncements({
             </div>
 
             {/* Compose box */}
-            {isAdmin && isComposing && (
+            {isAdmin && composing && (
                 <div className="mb-3 rounded-2xl bg-white/50 p-3 space-y-2">
                     <textarea
-                        ref={textareaRef}
-                        autoFocus={startComposing}
+                        autoFocus
                         value={draft}
                         onChange={e => setDraft(e.target.value)}
                         onKeyDown={e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) handleSubmit(); }}
@@ -104,7 +100,7 @@ export function TeamAnnouncements({
                     />
                     <div className="flex justify-end gap-2">
                         <button
-                            onClick={() => { setIsComposing(false); setDraft(''); onComposeCancel?.(); }}
+                            onClick={() => { setDraft(''); onComposing(false); }}
                             className="p-1.5 rounded-lg hover:bg-white/60 text-green-700 transition-colors"
                         >
                             <X className="w-3.5 h-3.5" />

@@ -29,7 +29,7 @@ import { useHomeView } from "@/components/dashboard/first-days/home-view-store";
 import { useViewport } from "@/hooks/use-viewport";
 import { DateRangeFilter, OLDER_RANGES } from "@/components/dashboard/widgets/date-range-filter";
 import { PlanLockedTile } from "@/components/plans/plan-gate";
-import { usePlanFeature } from "@/hooks/use-plan-feature";
+import { usePlanFeature, usePlanFeatureKnown } from "@/hooks/use-plan-feature";
 import { WidgetBoundary } from "@/components/dashboard/widget-boundary";
 import { StoreOverviewRow } from "@/components/dashboard/bento/store-overview-row";
 import { useDashboardRange } from "@/hooks/use-dashboard-range";
@@ -46,7 +46,7 @@ import { PageSkeleton } from "@scheniders/ui/skeletons";
 import { useLanguage } from "@/hooks/use-language";
 import { useAnnouncements } from "@/hooks/use-announcements";
 import { perfTrace } from "@/lib/perf-trace";
-import { useDashboardMetricsQuery } from "@/hooks/use-dashboard-metrics-query";
+import { useDashboardMetricsQuery, useDashboardRefresh } from "@/hooks/use-dashboard-metrics-query";
 import { DASHBOARD_EVENTS, useTrackEvent } from "@/lib/analytics/track-event";
 import { buildDashboardCsv } from "@/lib/analytics/dashboard-export";
 import { baghdadDayKey } from "@/lib/order-window";
@@ -85,6 +85,7 @@ export default function Home() {
   // jump when the RPC lands.
   const metricsQuery = useDashboardMetricsQuery('all');
   const dashboardMetrics = metricsQuery.data;
+  useDashboardRefresh();
   const { t } = useLanguage();
   const { profile, role } = useAuth();
   const { isMobile } = useViewport();
@@ -104,6 +105,8 @@ export default function Home() {
   // or a plan that moved down opens on 7 days.
   const history = usePlanFeature("analytics.history");
   const seasonality = usePlanFeature("analytics.pro");
+  // The server refuses the year's figures to a plan without them, so they are asked for only on a known yes.
+  const seasonalityOpen = usePlanFeatureKnown("analytics.pro") === true;
   const dateRange: DateRangeKey = !history.allowed && OLDER_RANGES.includes(pickedRange) ? "7d" : pickedRange;
   // The revenue card's own window, held here so a tab switch does not drop it.
   const [revenuePick, setRevenuePick] = useState<RevenueWindowPick>(null);
@@ -116,6 +119,12 @@ export default function Home() {
   const hardlyAnyOrders = isAdmin && !!dashboardMetrics && realOrders(dashboardMetrics) < FIRST_DAYS_ORDERS;
   const newShop = hardlyAnyOrders && !!tenant && inFirstDays(tenant, realOrders(dashboardMetrics), openedAt);
   const presence = useStorePresence(newShop);
+  // A new shop's Home was a wall of zeros: until its first few real orders it
+  // shows the shop and one step instead (lib/first-days.ts, Ali's vote 24 Dec).
+  const canStartSmall = newShop && !!presence.data?.published;
+  const firstDays = canStartSmall && !allNumbers;
+  // Until it is known which Home a new shop gets, neither: the usual one would show and then jump away.
+  const homeUnknown = hardlyAnyOrders && (tenantPending || (newShop && presence.isPending));
 
   useEffect(() => {
     setIsMounted(true); // eslint-disable-line react-hooks/set-state-in-effect -- hydration guard
@@ -144,12 +153,17 @@ export default function Home() {
   // current-state by design. Until the ranged figures arrive, ranged widgets show
   // a placeholder: the previous range's numbers under the new label would be false.
   const rangeQuery = useDashboardMetricsQuery(dateRange);
-  const rangeScoped = rangeQuery.data;
+  // A shop with no orders has the same empty figures in every period: its cards
+  // are thin lines from the first paint, not each one when its own read is back.
+  const noOrdersYet = dashboardMetrics?.recentOrders.length === 0;
+  const rangeScoped = rangeQuery.data ?? (noOrdersYet ? dashboardMetrics : undefined);
   const geoFacts = useGeoFacts(dateRange);
   // The same reads the charts below share; here only to know whether they have anything to draw.
-  const onDesktop = isMounted && !isMobile;
-  const noOrdersLately = useTrendFacts(BENTO_FACT_DAYS, onDesktop).data?.length === 0;
-  const monthlySales = useDashboardMonthlySales(onDesktop && seasonality.allowed);
+  const drawsCharts = isMounted && !isMobile && !!dashboardMetrics && !homeUnknown && !firstDays;
+  const trendFacts = useTrendFacts(BENTO_FACT_DAYS, drawsCharts).data;
+  const monthlySales = useDashboardMonthlySales(drawsCharts && seasonalityOpen).data;
+  const noOrdersLately = trendFacts ? trendFacts.length === 0 : noOrdersYet;
+  const noOrdersInPeriod = geoFacts.data ? geoFacts.data.length === 0 : noOrdersYet;
   const [writingAnnouncement, setWritingAnnouncement] = useState(false);
 
   // Every date, and never a practice or test order: the same counts the rest of Home reads.
@@ -160,16 +174,13 @@ export default function Home() {
   // Refused at the door in the header's period: the same orders the Orders list
   // opens on «مرفوض» for those days (geo facts carry every order of the period).
   const rejectedInPeriod = useMemo(
-    () => geoFacts.data ? geoFacts.data.filter((o) => o.status === 'rejected').length : null,
-    [geoFacts.data],
+    () => geoFacts.data ? geoFacts.data.filter((o) => o.status === 'rejected').length : geoFacts.isError ? "failed" : null,
+    [geoFacts.data, geoFacts.isError],
   );
 
   if (isMounted && isMobile) {
     return <MobileDashboardPage />;
   }
-
-  // Until it is known which Home a new shop gets, neither: the usual one would show and then jump away.
-  const homeUnknown = hardlyAnyOrders && (tenantPending || (newShop && presence.isPending));
 
   if (!isMounted || homeUnknown || (!dashboardMetrics && !metricsQuery.isError)) {
     return (
@@ -280,10 +291,7 @@ export default function Home() {
     />
   );
 
-  // A new shop's Home was a wall of zeros: until its first few real orders it
-  // shows the shop and one step instead (lib/first-days.ts, Ali's vote 24 Dec).
-  const canStartSmall = newShop && !!presence.data?.published;
-  if (canStartSmall && !allNumbers) {
+  if (firstDays) {
     return (
       <div className="bidi-text min-h-screen p-6 md:p-8 bg-[var(--background)]">
         <div className="max-w-[1500px] mx-auto space-y-6">
@@ -312,11 +320,9 @@ export default function Home() {
     );
   }
 
-  const quietPeak: QuietLine | false = !!rangeScoped && quietHeatmap(rangeScoped.peakHeatmap) && { icon: Flame, title: t("dashboard.heatmap.title"), why: t("dashboard.bento.noOrdersPeriod") };
+  // Two cards share one column of the timing row, so each says for itself whether it is quiet.
   const quietRate: QuietLine | false = dashboardMetrics.deliveryRate.currentRate === null && { icon: PackageCheck, title: t("dashboard.deliveryRate.title"), why: t("dashboard.deliveryRate.noData") };
-  const quietTimes: QuietLine | false = !!rangeScoped && quietStageTimes(rangeScoped.avgTimePerStage) && { icon: Timer, title: t("dashboard.avgTime.title"), why: t("dashboard.bento.noOrdersPeriod") };
-  const deliveryRateCard = <WidgetBoundary label="delivery-rate"><DeliverySuccessRate metrics={dashboardMetrics.deliveryRate} /></WidgetBoundary>;
-  const avgTimeCard = <WidgetBoundary label="avg-time-per-stage">{rangeScoped ? <AvgTimePerStage metrics={rangeScoped.avgTimePerStage} periodLabel={periodLabel} /> : rangePlaceholder}</WidgetBoundary>;
+  const quietTimes: QuietLine | false = !!rangeScoped && quietStageTimes(rangeScoped.avgTimePerStage) && { icon: Timer, title: t("dashboard.avgTime.title"), why: t("dashboard.quiet.stageTimes") };
 
   return (
     <div className="bidi-text min-h-screen p-6 md:p-8 bg-[var(--background)]">
@@ -433,31 +439,32 @@ export default function Home() {
           },
         ]} />
 
-        {/* Timing Row: Peak Hours (8col) | Delivery Rate over Avg Time Per Stage (4col); without
-            the heatmap the two stand side by side */}
-        <WidgetRow cards={quietPeak ? [
-          { key: "peak-heatmap", span: 4, quiet: quietPeak, children: null },
-          { key: "delivery-rate", span: 4, quiet: quietRate, children: deliveryRateCard },
-          { key: "avg-time", span: 4, quiet: quietTimes, children: avgTimeCard },
-        ] : [
-          { key: "peak-heatmap", span: 8, className: "min-h-[280px]", children: <WidgetBoundary label="peak-heatmap">{rangeScoped ? <PeakHoursHeatmap data={rangeScoped.peakHeatmap} periodLabel={periodLabel} /> : rangePlaceholder}</WidgetBoundary> },
-          ...(quietRate && quietTimes ? [
-            { key: "delivery-rate", span: 4 as const, quiet: quietRate, children: null },
-            { key: "avg-time", span: 4 as const, quiet: quietTimes, children: null },
-          ] : [{
-            key: "delivery", span: 4 as const, className: "flex flex-col gap-6",
+        {/* Timing Row: Peak Hours (8col) | Delivery Rate over Avg Time Per Stage (4col) */}
+        <WidgetRow cards={[
+          {
+            key: "peak-heatmap", span: 8, className: "min-h-[280px]",
+            quiet: !!rangeScoped && quietHeatmap(rangeScoped.peakHeatmap) && { icon: Flame, title: t("dashboard.heatmap.title"), why: t("dashboard.bento.noOrdersPeriod") },
+            children: <WidgetBoundary label="peak-heatmap">{rangeScoped ? <PeakHoursHeatmap data={rangeScoped.peakHeatmap} periodLabel={periodLabel} /> : rangePlaceholder}</WidgetBoundary>,
+          },
+          {
+            key: "delivery", span: 4, className: "flex flex-col gap-6",
+            quiet: quietRate && quietTimes && [quietRate, quietTimes],
             children: <>
-              {quietRate ? <QuietCard {...quietRate} /> : deliveryRateCard}
-              {quietTimes ? <QuietCard {...quietTimes} /> : <div className="flex-1 min-h-[280px]">{avgTimeCard}</div>}
+              {quietRate ? <QuietCard {...quietRate} /> : <WidgetBoundary label="delivery-rate"><DeliverySuccessRate metrics={dashboardMetrics.deliveryRate} /></WidgetBoundary>}
+              {quietTimes ? <QuietCard {...quietTimes} /> : (
+                <div className="flex-1 min-h-[280px]">
+                  <WidgetBoundary label="avg-time-per-stage">{rangeScoped ? <AvgTimePerStage metrics={rangeScoped.avgTimePerStage} periodLabel={periodLabel} /> : rangePlaceholder}</WidgetBoundary>
+                </div>
+              )}
             </>,
-          }]),
+          },
         ]} />
 
         {/* Intelligence Row: WoW | Forecast | Rejection */}
         <WidgetRow from="md" cards={[
           {
             key: "week-over-week", span: 4, className: "min-h-[240px]",
-            quiet: quietWeeks(dashboardMetrics.weekOverWeek) && { icon: ArrowLeftRight, title: t("dashboard.wow.title"), why: t("dashboard.quiet.weeks") },
+            quiet: quietWeeks(dashboardMetrics.weekOverWeek) && { icon: ArrowLeftRight, title: t("dashboard.wow.title"), why: t("dashboard.quiet.nextOrder") },
             children: <WidgetBoundary label="week-over-week"><WeekOverWeek metrics={dashboardMetrics.weekOverWeek} /></WidgetBoundary>,
           },
           {
@@ -487,7 +494,7 @@ export default function Home() {
           },
           {
             key: "seasonality", span: 5,
-            quiet: seasonality.allowed && !!monthlySales.data && quietMonths(monthlySales.data) && { icon: CalendarRange, title: t("dashboard.bento.seasonTitle"), why: t("dashboard.quiet.nextOrder") },
+            quiet: seasonality.allowed && (monthlySales ? quietMonths(monthlySales) : noOrdersYet) && { icon: CalendarRange, title: t("dashboard.bento.seasonTitle"), why: t("dashboard.quiet.months") },
             children: <WidgetBoundary label="bento-seasonality">{seasonality.allowed ? <SeasonalityCard /> : <PlanLockedTile feature="analytics.pro" title={t("dashboard.bento.seasonTitle")} />}</WidgetBoundary>,
           },
         ]} />
@@ -496,7 +503,7 @@ export default function Home() {
         <WidgetRow cards={[
           {
             key: "iraq-map", span: 7, className: "h-[400px] xl:h-[460px]",
-            quiet: geoFacts.data?.length === 0 && { icon: MapPin, title: t("map.title"), why: t("dashboard.bento.noOrdersPeriod") },
+            quiet: noOrdersInPeriod && { icon: MapPin, title: t("map.title"), why: t("dashboard.bento.noOrdersPeriod") },
             children: <WidgetBoundary label="iraq-map">{geoFacts.data ? (
               <IraqMap orders={geoFacts.data} periodLabel={periodLabel} />
             ) : geoFacts.isError ? (
@@ -507,7 +514,7 @@ export default function Home() {
           },
           {
             key: "product-leaderboard", span: 5, className: "xl:h-[460px]",
-            quiet: rangeScoped?.enhancedLeaderboard.topProductsEnhanced.length === 0 && { icon: Package, title: t("dashboard.products.title"), why: t("dashboard.bento.noOrdersPeriod") },
+            quiet: rangeScoped?.enhancedLeaderboard.topProductsEnhanced.length === 0 && { icon: Package, title: t("dashboard.products.title"), why: t("dashboard.quiet.products", { status: t("orders.status.delivered") }) },
             children: <WidgetBoundary label="product-leaderboard">{rangeScoped ? (
               <ProductLeaderboard
                 products={rangeScoped.enhancedLeaderboard.topProductsEnhanced}
@@ -532,7 +539,7 @@ export default function Home() {
           },
           ...(isAdmin ? [{
             key: "staff", span: 4 as const, className: "h-[440px]",
-            quiet: dashboardMetrics.staffLeaderboard.length === 0 && { icon: Trophy, title: t("dashboard.staff.title"), why: t("dashboard.staff.noActivity") },
+            quiet: dashboardMetrics.staffLeaderboard.length === 0 && { icon: Trophy, title: t("dashboard.staff.title"), why: t("dashboard.staff.noActivityDesc") },
             children: <WidgetBoundary label="staff-leaderboard"><StaffLeaderboard staff={dashboardMetrics.staffLeaderboard} /></WidgetBoundary>,
           }] : []),
           {
@@ -550,8 +557,8 @@ export default function Home() {
                 onCreate={createAnnouncement}
                 onTogglePin={togglePin}
                 onDelete={deleteAnnouncement}
-                startComposing={writingAnnouncement}
-                onComposeCancel={() => setWritingAnnouncement(false)}
+                composing={writingAnnouncement}
+                onComposing={setWritingAnnouncement}
               />
             </WidgetBoundary>,
           },

@@ -20,7 +20,7 @@ import { OrdersPageSkeleton } from "@/components/orders/page/orders-page-skeleto
 
 export default function OrdersPage() {
     const m = useOrdersPageModel();
-    const { isMounted, isReturnsOpen, setIsReturnsOpen, isStockTodayOpen, setIsStockTodayOpen, isScannerOpen, setIsScannerOpen, error, refetch, getConfirmBlockingTwin, t, showDuplicates, handleSplitOrder, workflowTemplates, filteredOrders, duplicateGuard, stockGuard, handleStatusUpdate, guardedBulk, showMapPanel, displayedOrders, isInitialLoading, setSelectedOrderWithFetch } = m;
+    const { isMounted, isReturnsOpen, setIsReturnsOpen, isStockTodayOpen, setIsStockTodayOpen, isScannerOpen, setIsScannerOpen, error, refetch, getConfirmBlockingTwin, t, showDuplicates, handleSplitOrder, workflowTemplates, filteredOrders, duplicateGuard, stockGuard, handleStatusUpdate, guardedBulk, showMapPanel, displayedOrders, showArchived, ordersAreComplete, isInitialLoading, setSelectedOrderWithFetch } = m;
 
     useDropFirstOrders(!isInitialLoading);
 
@@ -110,7 +110,13 @@ export default function OrdersPage() {
                     <StockTodayDialog open={isStockTodayOpen} onOpenChange={setIsStockTodayOpen} />
                     <StockShortfallDialog {...stockGuard.dialogProps} />
 
-                    <OrderBulkDialogsOnDemand bulk={guardedBulk} getDispatchTwin={getConfirmBlockingTwin} />
+                    {/* The archive is read whole; the other lists may be a loaded part of the book. */}
+                    <OrderBulkDialogsOnDemand
+                        bulk={guardedBulk}
+                        listed={displayedOrders}
+                        listIsComplete={showArchived || ordersAreComplete}
+                        getDispatchTwin={getConfirmBlockingTwin}
+                    />
 
                     {/* Lives here rather than in either dialog group: it guards the
                         card, the table and the bulk bar alike. */}

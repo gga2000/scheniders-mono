@@ -14,9 +14,10 @@ interface StatsGridProps {
     stats: WaitingOrders;
     /**
      * Orders refused at the door in the dashboard's period, by the Orders list's
-     * day rule; null while they load. The two work queues are «now», every date.
+     * day rule; null while they load, "failed" when they could not be read. The
+     * two work queues are «now», every date.
      */
-    rejectedInPeriod: number | null;
+    rejectedInPeriod: number | "failed" | null;
     /** The header period in words («آخر 7 أيام»), printed on the rejected card. */
     periodLabel: string;
     onCardClick?: (status: 'new' | 'confirmed' | 'rejected') => void;
@@ -50,17 +51,17 @@ export function StatsGrid({ stats, rejectedInPeriod, periodLabel, onCardClick }:
                         <Icon className={cn("h-5 w-5", tone.icon)} aria-hidden="true" />
                     </span>
                     <div className="min-w-0 flex-1">
-                        <h3 className={cn("truncate text-sm font-semibold", tone.title)}>
-                            {t(title)} <span className="opacity-70">· <bdi>{when}</bdi></span>
+                        <h3 className={cn("text-sm font-semibold leading-snug", tone.title)}>
+                            {t(title)} <span className="inline-block opacity-70">· <bdi>{when}</bdi></span>
                         </h3>
-                        <p className={cn("truncate text-xs font-medium", tone.hint)}>{t(hint)}</p>
+                        <p className={cn("text-xs font-medium", tone.hint)}>{t(hint)}</p>
                     </div>
                     {value === null ? (
                         // The period's count is still loading: hold its place, never a number from another period.
                         <span aria-busy="true" className="h-9 w-14 shrink-0 animate-pulse rounded-xl bg-rose-900/10" />
                     ) : (
                         <p className={cn("shrink-0 text-4xl font-bold leading-none tracking-tight tabular-nums", tone.number)} data-stat={status}>
-                            {formatCount(value)}
+                            {value === "failed" ? "—" : formatCount(value)}
                         </p>
                     )}
                 </div>

@@ -13,13 +13,14 @@ import { cn } from "@/lib/utils";
  * under it. The courier's reason, when there is one, is first and marked.
  */
 export function ReturnReasonPicker({
-    value, onChange, options, courierReason,
+    value, onChange, options, courierReason, className,
 }: {
     value: string;
     onChange: (label: string) => void;
     /** The shop's reject reasons, in the shop's order. */
     options: readonly string[];
     courierReason?: string | null;
+    className?: string;
 }) {
     const { t } = useLanguage();
     const dir = useTextDir();
@@ -53,6 +54,7 @@ export function ReturnReasonPicker({
                         value
                             ? "border-rose-300 bg-rose-50 font-semibold text-rose-700 hover:bg-rose-100 dark:border-rose-500/40 dark:bg-rose-500/10 dark:text-rose-200"
                             : "border-dashed border-rose-300 bg-white text-muted hover:bg-rose-50/60 dark:bg-white/5",
+                        className,
                     )}
                 >
                     {value && value === courierReason && <Truck className="h-4 w-4 shrink-0" aria-hidden="true" />}

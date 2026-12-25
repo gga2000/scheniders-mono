@@ -30,8 +30,8 @@ interface GuideSetupState {
     productDraft: GuideProductDraft | null;
     /**
      * Height of a bar fixed to the bottom of the screen (the phone store
-     * editor's toolbar), so the guide's pill and card float above it. 0 when
-     * there is none.
+     * editor's toolbar, the bar of ticked orders), so the guide's pill and card
+     * and the connection note float above it. 0 when there is none.
      */
     bottomInset: number;
     /** «نشر» pressed in the store editor during the basics' last step; null otherwise. */

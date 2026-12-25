@@ -131,24 +131,3 @@ export function groupForPacking<T extends PackInput>(orders: readonly T[]): Pack
             (a.item ?? "").localeCompare(b.item ?? "", "ar")
     );
 }
-
-/** Up to this many orders a group is small enough to share its row on the desk with its neighbours. */
-export const SHARED_ROW_ORDERS = 3;
-
-/**
- * The desk's rows: a big group has its own, small groups that follow each other
- * share one. The packing order never changes, so what is on screen still reads
- * in the order the labels print.
- */
-export function deskRows<T>(groups: readonly PackGroup<T>[]): PackGroup<T>[][] {
-    const rows: PackGroup<T>[][] = [];
-    let shared: PackGroup<T>[] | null = null;
-    for (const group of groups) {
-        if (group.orders.length > SHARED_ROW_ORDERS) {
-            shared = null;
-            rows.push([group]);
-        } else if (shared) shared.push(group);
-        else rows.push((shared = [group]));
-    }
-    return rows;
-}

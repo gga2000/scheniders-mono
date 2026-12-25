@@ -9,20 +9,20 @@ import {
     monthlySalesSchema,
     type MonthlySales,
 } from "@/lib/analytics/dashboard-bento";
+import { DASHBOARD_KEY } from "@/lib/analytics/dashboard-metrics-read";
 
 /**
  * Orders and realized revenue per Baghdad month for the Seasonality card, from
  * `get_dashboard_monthly_sales` (SECURITY INVOKER: the caller's RLS scopes it;
  * revenue is null server-side for viewers without VIEW_FINANCIALS).
  *
- * Keyed under "dashboard-metrics" so the orders-changed invalidation in
- * useDashboardMetricsQuery refreshes it with every other dashboard figure.
+ * Keyed under DASHBOARD_KEY, so it is refreshed with every other dashboard figure.
  */
 export function useDashboardMonthlySales(wanted = true) {
     const { session, clientReady, tenantId } = useAuth();
 
     return useQuery<MonthlySales[]>({
-        queryKey: ["dashboard-metrics", "monthly-sales", tenantId, MONTHLY_SALES_MONTHS],
+        queryKey: [...DASHBOARD_KEY, "monthly-sales", tenantId, MONTHLY_SALES_MONTHS],
         queryFn: async () => {
             if (!tenantId) throw new Error("monthly sales requested without a tenant");
             const { data, error } = await supabase.rpc("get_dashboard_monthly_sales", {
@@ -35,7 +35,7 @@ export function useDashboardMonthlySales(wanted = true) {
             return monthlySalesSchema.parse(data);
         },
         enabled: wanted && !!session && clientReady && !!tenantId,
-        // Months move slowly; the orders-changed invalidation still applies.
+        // Months move slowly; a changed order still refreshes them.
         staleTime: CACHE_PRESETS.FREQUENT.staleTime,
         gcTime: CACHE_PRESETS.FREQUENT.gcTime,
         retry: 2,

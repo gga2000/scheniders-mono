@@ -9,6 +9,7 @@ import { supabase } from "@/lib/supabase";
 import { notificationService } from "@/lib/notification-service";
 import { formatIQD } from "@/lib/utils";
 import { diag } from "@/lib/diag";
+import { DASHBOARD_KEY } from "@/lib/analytics/dashboard-metrics-read";
 import { shopDayKey } from "@/lib/goals/shop-day";
 
 /** The part of a realtime INSERT payload the alert reads. */
@@ -28,8 +29,8 @@ type NewOrderRow = z.infer<typeof NewOrderRowSchema>;
 /** Statuses a new order rings for; an unfinished checkout is not an order yet. */
 const RINGING_STATUSES = new Set(["new", "confirmed"]);
 
-/** Orders that land together (a busy minute) ask for the shop's day once. */
-const DAY_REFRESH_MS = 1_500;
+/** Orders that land together (a busy minute) refresh the figures once. */
+const REFRESH_MS = 1_500;
 
 /**
  * Whether this browser holds a web push subscription. When it does, the server
@@ -61,8 +62,8 @@ function orderLine(order: NewOrderRow, t: (key: string) => string): string {
  * Realtime does not replay what was missed, so after a dropped connection the
  * orders that came in meanwhile are read once and announced in ONE pop-up.
  *
- * Both also refresh the shop's day (the goal band and the celebrations), push
- * or no push.
+ * Both also refresh the shop's day (the goal band and the celebrations) and
+ * Home, whose thin lines open with the order they waited for; push or no push.
  */
 export function useNewOrderAlerts(): void {
     const { tenantId } = useAuth();
@@ -78,11 +79,13 @@ export function useNewOrderAlerts(): void {
     useEffect(() => {
         if (!tenantId) return;
         let refresh: ReturnType<typeof setTimeout> | undefined;
-        const refreshDay = () => {
+        const refreshFigures = () => {
             refresh ??= setTimeout(() => {
                 refresh = undefined;
                 void queryClient.invalidateQueries({ queryKey: shopDayKey(tenantId) });
-            }, DAY_REFRESH_MS);
+                // Home reads the whole book: a hidden tab only marks it old, and reads when it is looked at.
+                void queryClient.invalidateQueries({ queryKey: DASHBOARD_KEY, refetchType: document.hidden ? "none" : "active" });
+            }, REFRESH_MS);
         };
         let stopped = false;
         let dropped = false;
@@ -154,7 +157,7 @@ export function useNewOrderAlerts(): void {
                     markSeen(order.created_at);
                     if (order.is_archived) return;
                     if (!RINGING_STATUSES.has(order.status ?? "new")) return;
-                    refreshDay();
+                    refreshFigures();
                     void browserHasPush().then((hasPush) => {
                         if (hasPush) return;
                         return announceOne(order);
@@ -165,7 +168,7 @@ export function useNewOrderAlerts(): void {
                 if (status === "SUBSCRIBED") {
                     if (!dropped) return;
                     dropped = false;
-                    refreshDay();
+                    refreshFigures();
                     catchUps = catchUps.then(catchUp).catch((e: unknown) => {
                         dropped = true;
                         diag.warn(`[new-order-alerts] catch-up failed: ${String(e)}`);

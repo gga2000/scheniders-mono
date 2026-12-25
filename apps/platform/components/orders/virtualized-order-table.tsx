@@ -18,7 +18,7 @@ import { useLanguage } from '@/components/providers/language-provider';
 import type { DuplicateWindowAlert } from '@/lib/duplicate-window';
 import { getOrderStatusLabel } from '@/lib/order-status-labels';
 import { DEFAULT_COLUMN_WIDTHS, COLUMN_KEYS, RESIZABLE_COLUMNS, loadColumnWidths, DENSITY_CONFIG, PINNED_STATUS } from './table/table-layout';
-import { ResizeHandle } from './table/resize-handle';
+import { ResizeHandle, type ResizeEdge } from './table/resize-handle';
 import { VirtualTableRow } from './table/virtual-table-row';
 
 interface VirtualizedOrderTableProps {
@@ -119,14 +119,15 @@ export const VirtualizedOrderTable = memo(function VirtualizedOrderTable({
     }, [columnWidths, hiddenColumns]);
 
     // Column resize handlers
-    const handleResizeStart = useCallback((key: string, e: React.MouseEvent) => {
+    const handleResizeStart = useCallback((key: string, e: React.MouseEvent, edge: ResizeEdge) => {
         e.preventDefault();
         e.stopPropagation();
         resizingRef.current = { key, startX: e.clientX, startWidth: columnWidths[key] || DEFAULT_COLUMN_WIDTHS[key] };
 
         const handleMove = (ev: MouseEvent) => {
             if (!resizingRef.current) return;
-            const diff = ev.clientX - resizingRef.current.startX;
+            const moved = ev.clientX - resizingRef.current.startX;
+            const diff = edge === "left" ? -moved : moved;
             const newWidth = Math.max(50, resizingRef.current.startWidth + diff);
             setColumnWidths(prev => ({ ...prev, [resizingRef.current!.key]: newWidth }));
         };
@@ -233,8 +234,16 @@ export const VirtualizedOrderTable = memo(function VirtualizedOrderTable({
         return indices;
     }, [flatItems]);
 
+    // A row belongs to its order, not to its place: when the list moves, an
+    // open status menu stays with the order it was opened on.
+    const getItemKey = useCallback((index: number) => {
+        const item = flatItems[index];
+        return item.type === 'header' ? `group:${item.groupName}` : item.data.id;
+    }, [flatItems]);
+
     const rowVirtualizer = useWindowVirtualizer({
         count: flatItems.length,
+        getItemKey,
         estimateSize: (index) => flatItems[index].type === 'header' ? 40 : dc.rowHeight,
         overscan: 5,
         scrollMargin,
@@ -522,7 +531,7 @@ export const VirtualizedOrderTable = memo(function VirtualizedOrderTable({
 
                             <div role="columnheader" className="px-3 py-3 text-center text-xs font-semibold text-muted uppercase tracking-wider">{t("orders.header.source")}</div>
                             <div role="columnheader" className="px-3 py-3 text-left text-xs font-semibold text-muted uppercase tracking-wider relative">{t("orders.header.date")}<ResizeHandle columnKey="date" onResizeStart={handleResizeStart} onDoubleClick={handleResizeDoubleClick} /></div>
-                            <div role="columnheader" className={cn("bg-gray-50 px-3 py-3 text-left text-xs font-semibold text-muted uppercase tracking-wider", PINNED_STATUS, statusHidden && "hidden")}>{t("orders.header.status")}<ResizeHandle columnKey="status" onResizeStart={handleResizeStart} onDoubleClick={handleResizeDoubleClick} /></div>
+                            <div role="columnheader" className={cn("bg-gray-50 px-3 py-3 text-left text-xs font-semibold text-muted uppercase tracking-wider", PINNED_STATUS, statusHidden && "hidden")}>{t("orders.header.status")}<ResizeHandle columnKey="status" edge="left" onResizeStart={handleResizeStart} onDoubleClick={handleResizeDoubleClick} /></div>
                     </div>
                     <div style={{ height: `${rowVirtualizer.getTotalSize()}px`, position: 'relative' }} role="rowgroup">
                         {rowVirtualizer.getVirtualItems().map((virtualRow) => {
