@@ -3,11 +3,9 @@
 import { AnimatePresence, motion } from "framer-motion";
 import {
     Bookmark,
-    CalendarClock,
     ChevronDown,
     CreditCard,
     MapPin,
-    MessageCircle,
     Package,
     Save,
     Trash2,
@@ -38,35 +36,9 @@ import { WhatsAppUnsentChip } from "@/components/orders/whatsapp-unsent-chip";
 import { PrimeTransitRow } from "@/components/orders/prime-transit-row";
 import type { PaymentStatus } from "@/lib/supabase";
 import { usePlanFeature } from "@/hooks/use-plan-feature";
-import { useUpgradeStore } from "@/store/use-upgrade-store";
-import { PlanLockedRow, PlanTabLock } from "@/components/plans/plan-gate";
-
-/**
- * Bulk status actions, as one object rather than ten props.
- *
- * They are byte-identical apart from the status they apply (see the factory in
- * app/orders/page.tsx), so passing them individually would have made the
- * extraction's interface larger than the thing being extracted.
- */
-export interface OrdersBulkActions {
-    confirm: () => void;
-    contacted: () => void;
-    deliver: () => void;
-    reject: () => void;
-    completed: () => void;
-    inTransit: () => void;
-    noResponse: () => void;
-    setNew: () => void;
-    archive: () => void;
-    /** Absent when this person may not delete orders. */
-    remove?: () => void;
-    suspend: () => void;
-    reschedule: () => void;
-}
+import { PlanLockedRow } from "@/components/plans/plan-gate";
 
 interface OrdersFilterBarProps {
-    bulkActions: OrdersBulkActions;
-    isBulkProcessing: boolean;
     /** Whether any narrowing filter beyond status is applied. */
     hasActiveFilters: boolean;
     /** Orders flagged across the whole set, for the risk shortcut. */
@@ -88,7 +60,8 @@ interface OrdersFilterBarProps {
 }
 
 /**
- * The orders filter and search bar, with its saved views and bulk action row.
+ * The orders filter and search bar, with its saved views. What ticked orders
+ * can go through lives in the one bar at the bottom (orders-bulk-bar.tsx).
  *
  * ARCH-1: lifted out of app/orders/page.tsx verbatim. The markup is unchanged —
  * the layout is approved. Everything this needs that already lives in the order
@@ -97,8 +70,6 @@ interface OrdersFilterBarProps {
  * interface, which is not an improvement.
  */
 export function OrdersFilterBar({
-    bulkActions,
-    isBulkProcessing,
     hasActiveFilters,
     totalRiskCount,
     dueTodayCount,
@@ -113,12 +84,8 @@ export function OrdersFilterBar({
     onOpenScanner,
 }: OrdersFilterBarProps) {
     const { t } = useLanguage();
-    // Team opens the filters and saved views (orders.filters) and WhatsApp to
-    // many orders (whatsapp.broadcast); the bulk row's archive, postpone and
-    // delete open Team's panel through bulkActions (orders.bulk).
+    // Team opens the filters and saved views (orders.filters).
     const filtersLocked = !usePlanFeature("orders.filters").allowed;
-    const broadcast = usePlanFeature("whatsapp.broadcast");
-    const showUpgrade = useUpgradeStore((s) => s.show);
 
     const {
         filters,
@@ -149,9 +116,7 @@ export function OrdersFilterBar({
         groupBy, setGroupBy,
         filterDuplicatesOnly, setFilterDuplicatesOnly,
         filterDueToday, setFilterDueToday,
-        selectedOrders,
         isFilterPanelAnimating, setIsFilterPanelAnimating,
-        setTemplatePanelOpen,
     } = useOrderStore(
         useShallow((s) => ({
             showSearchBar: s.showSearchBar,
@@ -167,11 +132,8 @@ export function OrdersFilterBar({
             setFilterDuplicatesOnly: s.setFilterDuplicatesOnly,
             filterDueToday: s.filterDueToday,
             setFilterDueToday: s.setFilterDueToday,
-            selectedOrders: s.selectedOrders,
-            setSelectedOrders: s.setSelectedOrders,
             isFilterPanelAnimating: s.isFilterPanelAnimating,
             setIsFilterPanelAnimating: s.setIsFilterPanelAnimating,
-            setTemplatePanelOpen: s.setTemplatePanelOpen,
         })),
     );
 
@@ -473,123 +435,6 @@ export function OrdersFilterBar({
                                                 )}
                                             </AnimatePresence>
                                         </div>
-                                    )}
-                                </motion.div>
-                            )}
-                        </AnimatePresence>
-
-                        <AnimatePresence>
-                            {selectedOrders.size > 0 && (
-                                <motion.div
-                                    initial={{ opacity: 0, height: 0 }}
-                                    animate={{ opacity: 1, height: "auto" }}
-                                    exit={{ opacity: 0, height: 0 }}
-                                    className={cn("flex items-center gap-3 pt-4 border-t border-[var(--card-border)] overflow-x-auto scrollbar-hide", isBulkProcessing && "pointer-events-none opacity-50")}
-                                >
-                                    <span className="text-sm text-muted whitespace-nowrap">{selectedOrders.size} {t("orders.selected")}</span>
-
-                                    {/* Primary Actions */}
-                                    <button
-                                        onClick={bulkActions.confirm}
-                                        className="px-3 py-1.5 rounded-lg bg-[var(--pastel-green)] text-green-900 text-sm font-medium hover:bg-[var(--pastel-green-light)] transition-all whitespace-nowrap"
-                                    >
-                                        {t("orders.bulk.confirm")}
-                                    </button>
-                                    <button
-                                        onClick={bulkActions.deliver}
-                                        className="px-3 py-1.5 rounded-lg bg-[var(--pastel-mint)] text-teal-900 text-sm font-medium hover:opacity-80 transition-all whitespace-nowrap"
-                                    >
-                                        {t("orders.bulk.deliver")}
-                                    </button>
-                                    <button
-                                        onClick={bulkActions.reject}
-                                        className="px-3 py-1.5 rounded-lg bg-[var(--pastel-pink)] text-rose-900 text-sm font-medium hover:bg-[var(--pastel-pink-light)] transition-all whitespace-nowrap"
-                                    >
-                                        {t("orders.bulk.reject")}
-                                    </button>
-                                    <button
-                                        onClick={bulkActions.archive}
-                                        className="px-3 py-1.5 rounded-lg bg-gray-200 text-gray-700 text-sm font-medium hover:bg-gray-300 transition-all whitespace-nowrap flex items-center gap-1.5"
-                                    >
-                                        {t("orders.bulk.archive")}
-                                        <PlanTabLock feature="orders.bulk" />
-                                    </button>
-
-                                    {/* WhatsApp Bulk Send */}
-                                    <button
-                                        onClick={() => (broadcast.allowed ? setTemplatePanelOpen(true) : showUpgrade("whatsapp.broadcast"))}
-                                        className="px-3 py-1.5 rounded-lg bg-emerald-100 text-emerald-700 text-sm font-medium hover:bg-emerald-200 transition-all whitespace-nowrap flex items-center gap-1.5"
-                                    >
-                                        <MessageCircle className="w-4 h-4" />
-                                        {t("orders.bulk.sendTemplate") || "إرسال رسالة واتساب"}
-                                        <PlanTabLock feature="whatsapp.broadcast" />
-                                    </button>
-
-                                    {/* Divider */}
-                                    <div className="h-6 w-px bg-[var(--card-border)] flex-shrink-0" />
-
-                                    {/* Status Change Buttons */}
-                                    <button
-                                        onClick={bulkActions.setNew}
-                                        className="px-3 py-1.5 rounded-lg bg-orange-200 text-orange-900 text-sm font-medium hover:opacity-80 transition-all whitespace-nowrap"
-                                    >
-                                        {t("orders.status.new")}
-                                    </button>
-                                    <button
-                                        onClick={bulkActions.contacted}
-                                        className="px-3 py-1.5 rounded-lg bg-[var(--pastel-yellow)] text-amber-900 text-sm font-medium hover:opacity-80 transition-all whitespace-nowrap"
-                                    >
-                                        {t("orders.status.contacted")}
-                                    </button>
-                                    <button
-                                        onClick={bulkActions.inTransit}
-                                        className="px-3 py-1.5 rounded-lg bg-blue-200 text-blue-900 text-sm font-medium hover:opacity-80 transition-all whitespace-nowrap"
-                                    >
-                                        {t("orders.status.in_transit")}
-                                    </button>
-                                    <button
-                                        onClick={bulkActions.completed}
-                                        className="px-3 py-1.5 rounded-lg bg-emerald-100 text-emerald-700 text-sm font-medium hover:bg-emerald-200 transition-all whitespace-nowrap"
-                                    >
-                                        {t("orders.status.completed")}
-                                    </button>
-                                    <button
-                                        onClick={bulkActions.suspend}
-                                        className="px-3 py-1.5 rounded-lg bg-indigo-200 text-indigo-900 text-sm font-medium hover:opacity-80 transition-all whitespace-nowrap"
-                                    >
-                                        {t("orders.status.suspended")}
-                                    </button>
-                                    <button
-                                        onClick={bulkActions.noResponse}
-                                        className="px-3 py-1.5 rounded-lg bg-slate-200 text-slate-700 text-sm font-medium hover:bg-slate-300 transition-all whitespace-nowrap"
-                                    >
-                                        {t("orders.status.noResponse")}
-                                    </button>
-
-                                    {/* Postpone to another day */}
-                                    <button
-                                        onClick={bulkActions.reschedule}
-                                        className="px-3 py-1.5 rounded-lg bg-sky-100 text-sky-700 text-sm font-medium hover:bg-sky-200 transition-all whitespace-nowrap flex items-center gap-1.5"
-                                    >
-                                        <CalendarClock className="w-4 h-4" />
-                                        {t("orders.bulk.reschedule")}
-                                        <PlanTabLock feature="orders.bulk" />
-                                    </button>
-
-                                    {bulkActions.remove && (
-                                        <>
-                                            {/* Divider */}
-                                            <div className="h-6 w-px bg-[var(--card-border)] flex-shrink-0" />
-
-                                            {/* Destructive Action */}
-                                            <button
-                                                onClick={bulkActions.remove}
-                                                className="px-3 py-1.5 rounded-lg bg-red-100 text-red-700 text-sm font-medium hover:bg-red-200 transition-all whitespace-nowrap flex items-center gap-1.5"
-                                            >
-                                                {t("orders.bulk.delete")}
-                                                <PlanTabLock feature="orders.bulk" />
-                                            </button>
-                                        </>
                                     )}
                                 </motion.div>
                             )}

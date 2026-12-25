@@ -47,7 +47,6 @@ interface ViewPreferencesSlice {
   toolbarCollapsed: boolean;
   soundEnabled: boolean;
   tableDensity: "compact" | "comfortable" | "spacious";
-  hiddenColumns: Set<string>;
 
   setViewMode: (mode: "list" | "cards" | "table" | "kanban") => void;
   setCompactView: (val: 0 | 1 | 2) => void;
@@ -63,7 +62,6 @@ interface ViewPreferencesSlice {
   toggleToolbarCollapse: () => void;
   setSoundEnabled: (val: boolean) => void;
   setTableDensity: (val: "compact" | "comfortable" | "spacious") => void;
-  setHiddenColumns: (val: Set<string>) => void;
 }
 
 interface FilterUISlice {
@@ -302,9 +300,7 @@ export const useOrderStore = create<OrderStore>()(
         set((s) => ({ toolbarCollapsed: !s.toolbarCollapsed })),
       setSoundEnabled: (val) => set({ soundEnabled: val }),
       tableDensity: "comfortable",
-      hiddenColumns: new Set<string>(),
       setTableDensity: (val) => set({ tableDensity: val }),
-      setHiddenColumns: (val) => set({ hiddenColumns: val }),
 
       // =====================================================================
       // Filter UI Slice

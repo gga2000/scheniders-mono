@@ -16,6 +16,8 @@ import { BIG_ORDER_PIECES } from "@/lib/orders/big-order";
 import { deliveryAttentionKey } from "@/lib/orders/delivery-attention";
 import { CardProductsPeek } from "./card-products-peek";
 import { useShortLines } from "@/hooks/use-short-lines";
+import { useProductPhotos } from "@/hooks/use-product-photos";
+import { linePhoto, type PhotoLine } from "@/lib/orders/line-photo";
 import { stockLineKey } from "@/lib/orders/short-lines";
 
 /**
@@ -31,7 +33,7 @@ import { stockLineKey } from "@/lib/orders/short-lines";
  * «+N» for the rest, names cut short with the full one on hover.
  */
 export function CardProducts({ m, showReason = true, showUnsent = true, showPieces = true, oneLine = false, duplicateShown = false }: { m: OrderCardModel; showReason?: boolean; showUnsent?: boolean; showPieces?: boolean; oneLine?: boolean; duplicateShown?: boolean }) {
-    const { failedImageUrls, compact, confirmByHand, hasDuplicates, isNew, isVerifiedCustomer, items: lines, markImageFailed, order, orderReasonInfo, riskLevel, t, thumbnailUrl } = m;
+    const { failedImageUrls, compact, confirmByHand, hasDuplicates, isNew, isVerifiedCustomer, items: lines, markImageFailed, order, orderReasonInfo, riskLevel, t } = m;
     // Many-item board (16 Dec): sizes of one product fold into one chip
     // («تيشيرت ×3 · M L XL»), and every count on the card is pieces, not lines.
     const pieces = totalPieces(lines);
@@ -44,7 +46,10 @@ export function CardProducts({ m, showReason = true, showUnsent = true, showPiec
             : entry.lines[0]),
         is_short: entry.lines.some((line) => short.has(stockLineKey(line))),
     }));
-    const photoOf = (item: (typeof items)[number]) => (item.image_url && !failedImageUrls.has(item.image_url) ? item.image_url : null);
+    // A line saved without a photo borrows its product's (lib/orders/line-photo).
+    const photos = useProductPhotos(compact === 0 && lines.some((line) => !linePhoto(line, undefined, failedImageUrls)));
+    const photoOf = (line: PhotoLine) => linePhoto(line, photos, failedImageUrls);
+    const thumbnailUrl = items[0] ? photoOf(items[0]) : null;
     // The last of the stack lies on top: a line with no photo goes to the back, so the card never shows an empty box over a photo.
     const stack = items.slice(0, 3).sort((a, b) => Number(photoOf(a) !== null) - Number(photoOf(b) !== null));
     const attention = order.needs_attention ? (order.attention_reasons ?? []) : [];
@@ -143,9 +148,9 @@ export function CardProducts({ m, showReason = true, showUnsent = true, showPiec
                                 return (
                                     <Fragment key={idx}>
                                     {idx > 0 && (oneLine ? (
-                                        <span aria-hidden="true" className="mx-1 flex-shrink-0 text-[13px] font-semibold leading-none text-amber-500/70 dark:text-amber-400/60">+</span>
+                                        <span aria-hidden="true" className="mx-1 flex-shrink-0 text-[13px] font-semibold leading-none text-amber-500/70 dark:text-amber-400/75">+</span>
                                     ) : (
-                                        <span aria-hidden="true" className="mx-1 flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full bg-amber-400 text-xs font-extrabold text-white">+</span>
+                                        <span aria-hidden="true" className="mx-1 flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full bg-amber-400 text-xs font-extrabold text-white dark:text-black">+</span>
                                     ))}
                                     <span
                                         className={cn(
@@ -181,7 +186,7 @@ export function CardProducts({ m, showReason = true, showUnsent = true, showPiec
                                             </span>
                                         )}
                                         {item.is_short && (
-                                            <span className="flex-shrink-0 rounded-[5px] bg-red-600 px-1 text-[10.5px] font-extrabold leading-4 text-white" data-testid="order-line-short" title={t("manyItems.short.tip")}>
+                                            <span className="flex-shrink-0 rounded-[5px] bg-red-600 px-1 text-[10.5px] font-extrabold leading-4 text-white dark:bg-red-700" data-testid="order-line-short" title={t("manyItems.short.tip")}>
                                                 {t("manyItems.short.card")}
                                             </span>
                                         )}
@@ -228,6 +233,8 @@ export function CardProducts({ m, showReason = true, showUnsent = true, showPiec
                             {oneLine && items.length > 2 && (
                                 <CardProductsPeek
                                     lines={lines}
+                                    photoOf={photoOf}
+                                    onPhotoFailed={markImageFailed}
                                     hidden={items.length - 2}
                                     offerMark={items.slice(2).some((item) => item.is_offer) ? <Sparkles className="ms-1 inline h-3 w-3" aria-label={t("orders.offer.chip")} /> : undefined}
                                 />
