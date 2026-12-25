@@ -11,6 +11,7 @@ import type {
 } from "@scheniders/shared";
 import type { ClientSectionContext } from "../_types";
 import type { Product } from "../types";
+import type { OrderPress } from "../helpers/order-press";
 import type { SelectedVariant } from "../helpers/variant-store";
 import type { Props } from "../pdp_direct_order";
 import type {
@@ -112,6 +113,8 @@ export interface ExpressModel {
   status: SubmitStatus;
   errorMsg: string | null;
   submitting: boolean;
+  /** The order on its way or just placed: what the submit shows and why it is shut. */
+  press: OrderPress | null;
   submitErrorId: string;
   oos: boolean;
   /** Units left for the chosen variant (or the product), or null while a

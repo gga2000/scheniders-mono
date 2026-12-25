@@ -26,7 +26,8 @@
 
 import { cn } from "@scheniders/shared";
 import type { LocaleCode } from "@scheniders/shared";
-import { MaterialIcon, WhatsAppOutlineIcon } from "../helpers/primitives";
+import { OrderPressBody } from "../helpers/order-press";
+import { WhatsAppOutlineIcon } from "../helpers/primitives";
 import type { CartAddOutcome, CartNote } from "./cart-action";
 import { DockCartSegment } from "./dock-cart";
 import { DockDrawer } from "./dock-drawer";
@@ -34,6 +35,8 @@ import { DockArrowIcon } from "./dock-icons";
 import { DOCK_LABEL, DOCK_SEGMENT, DockStyle } from "./dock-style";
 import type { ExpressModel } from "./model";
 import { readsRtl, xs } from "./text";
+
+const LABEL = "font-bk-display text-[20px] font-black leading-[1.1] tracking-[-0.01em]";
 
 export function ExpressDock({
   m,
@@ -59,7 +62,7 @@ export function ExpressDock({
   onAdded: (outcome: CartAddOutcome) => void;
 }) {
   const rtl = readsRtl(locale);
-  const idle = !m.oos && !m.submitting;
+  const idle = !m.oos && !m.press;
 
   return (
     <div data-layer="submit" data-layer-label="Order buttons" data-cta-layout="dock" className="pb-2">
@@ -81,7 +84,7 @@ export function ExpressDock({
         <button
           type="submit"
           id={submitId}
-          disabled={m.oos || m.submitting}
+          disabled={m.oos || m.press !== null}
           aria-busy={m.submitting || undefined}
           aria-describedby={
             m.status === "error" || m.status === "unconfirmed" ? m.submitErrorId : undefined
@@ -89,9 +92,8 @@ export function ExpressDock({
           className={cn(
             "bk-xp-dock-order relative isolate flex min-h-14 min-w-0 flex-1 items-center gap-2.5 overflow-hidden rounded-[28px] bg-bk-primary py-1.5 text-bk-on-primary",
             "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bk-focus focus-visible:ring-offset-2 focus-visible:ring-offset-bk-secondary",
-            "disabled:cursor-not-allowed disabled:bg-bk-primary-disabled",
+            m.press ? "cursor-progress" : "disabled:cursor-not-allowed disabled:bg-bk-primary-disabled",
             idle && "hover:bg-bk-primary-hover",
-            m.submitting && "cursor-progress",
             m.oos ? "justify-center px-5" : cn("justify-between", rtl ? "pl-1.5 pr-[22px]" : "pl-[22px] pr-1.5"),
             rtl && "bk-xp-dock-rtl flex-row-reverse",
           )}
@@ -105,23 +107,28 @@ export function ExpressDock({
               )}
             />
           )}
-          <span className="min-w-0 font-bk-display text-[20px] font-black leading-[1.1] tracking-[-0.01em]">
-            {submitLabel}
-          </span>
-          {!m.oos && (
-            <span
-              aria-hidden="true"
-              className="bk-xp-dock-disc flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-bk-secondary text-bk-primary"
-            >
-              {m.submitting ? (
-                <MaterialIcon
-                  name="progress_activity"
-                  className="animate-spin text-xl motion-reduce:animate-none"
-                />
-              ) : (
-                <DockArrowIcon rtl={rtl} className={cn("block h-5 w-5", rtl ? "bk-xp-nudge-rtl" : "bk-xp-nudge")} />
+          {m.press ? (
+            <OrderPressBody
+              press={m.press}
+              from={submitLabel}
+              rtl={rtl}
+              textClass={LABEL}
+              linesClass={rtl ? "justify-items-end text-right" : "justify-items-start text-left"}
+              discClass="h-11 w-11 rounded-full"
+              discTint="bg-bk-secondary text-bk-primary"
+            />
+          ) : (
+            <>
+              <span className={cn("min-w-0", LABEL)}>{submitLabel}</span>
+              {!m.oos && (
+                <span
+                  aria-hidden="true"
+                  className="bk-xp-dock-disc flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-bk-secondary text-bk-primary"
+                >
+                  <DockArrowIcon rtl={rtl} className={cn("block h-5 w-5", rtl ? "bk-xp-nudge-rtl" : "bk-xp-nudge")} />
+                </span>
               )}
-            </span>
+            </>
           )}
         </button>
       </div>

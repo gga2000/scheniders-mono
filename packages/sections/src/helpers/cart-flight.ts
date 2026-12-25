@@ -11,6 +11,7 @@
 import type { CartItem } from "@scheniders/shared";
 import { cartFlight } from "./cart-bump";
 import { onCartAdd } from "./cart-store";
+import { motionSpeed } from "./motion-speed";
 
 /** The cart as the page shows it now: a header's icon, the live search row's, or the bar at the bottom. */
 const CART = 'header a[href$="/cart"], a[data-header-cart], a[data-search-live-cart], [data-cart-bar] a[href$="/cart"]';
@@ -37,7 +38,7 @@ export function watchCartAdds(): () => void {
 }
 
 function fly(item: CartItem): void {
-  const speed = flightSpeed();
+  const speed = motionSpeed();
   if (speed === 0 || inAir >= MOST) return;
   const cart = visible(document.querySelectorAll<HTMLElement>(CART))[0];
   const photo = photoOf(item);
@@ -110,16 +111,6 @@ function fly(item: CartItem): void {
   };
   landing.finished.then(done, done);
   cart.animate({ scale: [1, 0.88, 1.1, 1] }, { duration: 340 * speed, delay: ms * 0.9, easing: "cubic-bezier(.3,0,.3,1)" });
-}
-
-/** 1 at the kit's normal speed, more when the merchant picked slower, 0 when nothing may move. */
-function flightSpeed(): number {
-  if (typeof document.body.animate !== "function" || document.hidden) return 0;
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return 0;
-  const kit = document.querySelector<HTMLElement>("[data-bk-motion]");
-  if (kit?.dataset.bkMotion === "reduce") return 0;
-  const base = kit ? parseFloat(getComputedStyle(kit).getPropertyValue("--bk-duration-base")) : NaN;
-  return Number.isFinite(base) && base > 0 ? Math.min(1.4, Math.max(0.7, base / 250)) : 1;
 }
 
 const onScreen = (element: Element): boolean => {

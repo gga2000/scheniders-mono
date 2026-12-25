@@ -23,10 +23,18 @@ describe("soft commerce", () => {
     expect(ar).toContain(">ثبّت طلبي<");
     expect(ar).toContain(">128,500 د.ع<");
     expect(ar).toContain(">arrow_back<");
-    const en = renderToStaticMarkup(<SoftPrimaryBody label="Place my order" rtl={false} busy />);
-    expect(en).toContain(">progress_activity<");
+    const en = renderToStaticMarkup(<SoftPrimaryBody label="Place my order" rtl={false} />);
+    expect(en).toContain(">arrow_forward<");
     expect(en).not.toContain("flex-row-reverse");
-    expect(en).toContain("animate-spin");
+  });
+
+  it("answers in the same row once the order is on its way", () => {
+    const html = renderToStaticMarkup(
+      <SoftPrimaryBody label="ثبّت طلبي" rtl press={{ stage: "sending", says: "دا نأكد طلبك…" }} />,
+    );
+    expect(html).toContain("دا نأكد طلبك…");
+    expect(html).toContain('data-order-press="sending"');
+    expect(html).not.toContain(">arrow_back<");
   });
 
   it("the merchant label carries its editor field on the label, not the button", () => {

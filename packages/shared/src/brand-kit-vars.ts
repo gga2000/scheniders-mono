@@ -444,10 +444,11 @@ export const BK_VAR_NAMES = [
   "--bk-ink-on-decor",
   "--bk-ink-on-accent",
   "--bk-ink-on-primary",
-  // Colors — derived (11)
+  // Colors — derived (12)
   "--bk-on-primary",
   "--bk-on-secondary",
   "--bk-on-accent",
+  "--bk-on-success",
   "--bk-primary-hover",
   "--bk-primary-active",
   "--bk-primary-soft",
@@ -665,6 +666,7 @@ export function buildBrandKitVars(
     "--bk-on-primary": onColor(primary),
     "--bk-on-secondary": onColor(secondary),
     "--bk-on-accent": onColor(accent),
+    "--bk-on-success": onColor(successC.rgb),
     "--bk-primary-hover": primaryHoverHex,
     "--bk-primary-active": primaryActiveHex,
     "--bk-primary-soft": primarySoft,

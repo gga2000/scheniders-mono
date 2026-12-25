@@ -55,6 +55,7 @@ describe("buildBrandKitVars — default snapshot", () => {
         "--bk-on-decor": "#463a0b",
         "--bk-on-primary": "#1a1a1a",
         "--bk-on-secondary": "#1a1a1a",
+        "--bk-on-success": "#1a1a1a",
         "--bk-primary": "#ff5a8a",
         "--bk-primary-active": "#d64e76",
         "--bk-primary-disabled": "rgb(255 90 138 / 0.4)",
