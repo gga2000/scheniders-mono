@@ -231,7 +231,7 @@ export function ProductEditorPage({ product, mode, defaultIsSupply = false, read
     };
 
     return (
-        <div className="min-h-screen bg-[var(--background)] [&_:focus-visible]:outline-[color:var(--foreground)]!">
+        <div className="bidi-text min-h-screen bg-[var(--background)] [&_:focus-visible]:outline-[color:var(--foreground)]!">
             <ProductEditorHeader
                 productName={formData.name}
                 mode={mode}
