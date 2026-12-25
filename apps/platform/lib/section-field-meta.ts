@@ -231,6 +231,7 @@ const ENUM_VALUE_LABELS: Record<string, EditorString> = {
     call: { en: "Call", ar: "اتصال", ku: "پەیوەندی" },
     none: { en: "None", ar: "بدون", ku: "هیچ" },
     category_link: { en: "Category link", ar: "رابط تصنيف", ku: "بەستەری پۆل" },
+    row: { en: "Small row", ar: "صف صغير", ku: "ڕیزی بچووک" },
     grid: { en: "Grid", ar: "شبكة", ku: "تۆڕ" },
     list: { en: "List", ar: "قائمة", ku: "لیست" },
     carousel: { en: "Carousel", ar: "شريط متحرك", ku: "کارۆسێل" },

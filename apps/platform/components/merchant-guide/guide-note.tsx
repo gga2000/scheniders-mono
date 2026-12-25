@@ -2,6 +2,7 @@
 
 import { useLayoutEffect, useRef } from "react";
 import { Check } from "lucide-react";
+import { FilmClip, FilmFinish } from "@/components/first-run/film";
 import { useTextDir } from "@/hooks/use-language";
 import { cn } from "@/lib/utils";
 import { lineText, type GuideLineId, type GuideLocale } from "@/lib/merchant-guide/script";
@@ -20,6 +21,7 @@ export function GuideNote({
     line,
     title,
     body,
+    film,
     locale,
     soundOn,
     onToggleSound,
@@ -31,6 +33,8 @@ export function GuideNote({
     line: GuideLineId;
     title: string;
     body?: string;
+    /** A short scene across the top of the card (public/onboarding/<film>.mp4): each tour's offer has its own. */
+    film?: string;
     locale: GuideLocale;
     soundOn: boolean;
     onToggleSound: () => void;
@@ -76,6 +80,16 @@ export function GuideNote({
                     aside && "hidden",
                 )}
             >
+                {film && (
+                    // Edge to edge over the card's top; it plays once and holds its last frame, which is the
+                    // lit one, and that frame stands in when motion is off. The band looks a little above the
+                    // middle of the frame, where the scenes keep their faces.
+                    <div aria-hidden="true" className="relative -mx-4 -mt-4 h-[148px] overflow-hidden rounded-t-2xl bg-[#0b0907]" data-testid={`${testId}-film`}>
+                        <FilmClip name={film} active still="end" className="object-[50%_30%]" />
+                        <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,transparent_55%,rgba(23,23,23,0.85)_100%)]" />
+                        <FilmFinish vignette={false} />
+                    </div>
+                )}
                 <div className="flex items-center justify-between gap-2">
                     <span dir={dir} className="inline-flex items-center gap-2 text-sm font-bold">
                         <span className="grid h-7 w-7 place-items-center rounded-full bg-[#E5243B] text-white">

@@ -7,10 +7,12 @@
 // `look_id` names who draws it. An id nobody registered (an older deploy, a
 // removed look) falls back to the section's own layout, never to nothing.
 //
-// Each family of looks lives in its own folder (`looks/t1` …) and exports
-// one `LookPack`; `looks/index.ts` joins them. Brand new sections a look
-// needs are normal sections, listed in the pack and registered the usual
-// way, so any store can place them.
+// Each family of looks lives in its own folder (`looks/t1` …). Its index
+// exports how the looks draw (`LookPack`), joined in `looks/index.ts`. Brand
+// new sections a look needs are normal sections, registered the usual way, so
+// any store can place them; the family's `sections.ts` lists them, joined in
+// `looks/sections.ts`. The two stay apart so the store editor, which draws no
+// shop, never downloads the drawings.
 // =====================================================================
 
 import type { ComponentType } from "react";
@@ -34,8 +36,6 @@ export interface LookCardProps {
 /** How `product_grid` draws its cards for a look. */
 export interface LookGrid {
   Card: ComponentType<LookCardProps>;
-  /** The card reads the product's attributes (SectionDefinition.needsProductAttributes). */
-  needsProductAttributes?: boolean;
   /** The grid's own classes (columns, gaps). Reading direction is added. */
   gridClassName: string;
   /** Classes for the box around the whole grid; default `mx-auto max-w-6xl`. */
@@ -60,7 +60,7 @@ export interface LookFooterProps {
   ctx: ClientSectionContext;
 }
 
-/** A pack's section list: each keeps its own props, erased as in the registry. */
+/** A family's section list: each keeps its own props, erased as in the registry. */
 export function lookSections<P extends unknown[]>(
   ...defs: { [K in keyof P]: SectionDefinition<P[K]> }
 ): AnySectionDefinition[] {
@@ -68,8 +68,6 @@ export function lookSections<P extends unknown[]>(
 }
 
 export interface LookPack {
-  /** New section types these looks bring: `lookSections(a, b)`. */
-  sections: AnySectionDefinition[];
   grids?: Record<string, LookGrid>;
   /** Client components, reached through a `.lazy` module. */
   headers?: Record<string, ComponentType<LookHeaderProps>>;

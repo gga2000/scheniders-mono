@@ -130,7 +130,7 @@ import hero_color_block from "./hero_color_block";
 import scroll_story from "./scroll_story";
 
 // The looks' own sections (one store template each; see looks/types)
-import { LOOK_SECTIONS } from "./looks";
+import { LOOK_SECTIONS } from "./looks/sections";
 
 export {
   getSection,

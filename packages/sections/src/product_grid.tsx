@@ -28,6 +28,7 @@ import { CatalogCard } from "./helpers/catalog-card";
 import { EditorialCard } from "./helpers/editorial-card";
 import { ShowroomCard, ProductList } from "./helpers/showroom-card";
 import { lookGrid } from "./looks";
+import { LOOKS_WITH_DETAILS_ON_CARDS } from "./looks/detail-cards";
 import { ProductRow } from "./product_grid.row";
 import { resolveTenantWhatsapp, whatsappDigits } from "./helpers/whatsapp";
 import { chromeString } from "./helpers/chrome-strings";
@@ -690,10 +691,11 @@ function ProductGridRender({
             ))}
           </div>
         )}
-        {props.catalog_controls ? (
+        {props.catalog_controls || (look && props.enable_filters) ? (
           // Full-catalogue mode: chips, sort, price split and load-more over
           // everything already loaded. Cards are still rendered here, so the
-          // catalogue can never fork the card design.
+          // catalogue can never fork the card design. A look's grid filters
+          // here too: the plain filter bar below draws cards of its own.
           <div data-layer="cards" data-layer-label="Product cards">
             <CatalogGrid
               // The same `cards` the other branches render, so the catalogue
@@ -913,12 +915,12 @@ const def: SectionDefinition<Props> = {
   schema,
   defaultProps,
   render: ProductGridRender,
-  // Only a catalog card with a key spec line and a look whose card says so
-  // read attributes; every other grid keeps the home page free of the extra query.
+  // The filters are built from the products' details, and some cards print
+  // one; every other grid keeps the home page free of the extra query.
   needsProductAttributes: (raw) => {
-    const p = raw as { look_id?: unknown; card_style?: unknown; key_spec_attribute?: unknown; card_tint?: unknown } | null;
-    const look = lookGrid(typeof p?.look_id === "string" ? p.look_id : undefined);
-    if (look) return look.needsProductAttributes === true;
+    const p = raw as { look_id?: unknown; card_style?: unknown; key_spec_attribute?: unknown; card_tint?: unknown; enable_filters?: unknown } | null;
+    if (p?.enable_filters === true) return true;
+    if (typeof p?.look_id === "string" && p.look_id !== "") return LOOKS_WITH_DETAILS_ON_CARDS.has(p.look_id);
     if (p?.card_style !== "catalog") return false;
     // A merchant-picked tint, like a key spec, lives on an attribute.
     return p.card_tint === true || (typeof p.key_spec_attribute === "string" && p.key_spec_attribute !== "");

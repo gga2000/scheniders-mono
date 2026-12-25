@@ -29,11 +29,10 @@ import {
   organizationJsonLd,
   websiteJsonLd,
   storeDisplayName,
-  storeOgImage,
   storeSocialProfiles,
 } from "@/lib/seo";
 import { shareCard, storeDescription, storeTitle } from "@/lib/share-card";
-import { storeSharePicture } from "@/lib/share-picture";
+import { storeCardPicture } from "@/lib/made-share-picture";
 
 /** Products the home page loads; sections show a slice of the store. */
 const HOME_PRODUCT_LIMIT = 24;
@@ -74,7 +73,7 @@ export async function generateMetadata({
           title: own.title ?? storeTitle(tenant),
           description: own.description ?? storeDescription(tenant),
           url: baseUrl || undefined,
-          picture: storeSharePicture(baseUrl, own.picture || storeOgImage(tenant)),
+          picture: await storeCardPicture(tenant, baseUrl, own.picture),
         })
       : {}),
   };

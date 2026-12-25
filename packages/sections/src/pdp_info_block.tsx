@@ -170,7 +170,7 @@ function PdpInfoBlockRender({
               </s>
             )}
             {saving && (
-              <span className="font-bk-body text-sm font-bold" style={{ color: "var(--bk-success, #14804a)" }}>
+              <span className="font-bk-body text-sm font-bold" style={{ color: "var(--bk-success-text, #14804a)" }}>
                 {locale !== "en" ? `وفّر ${saving}` : `Save ${saving}`}
               </span>
             )}
@@ -181,7 +181,7 @@ function PdpInfoBlockRender({
             </p>
           )}
           {props.show_stock_urgency && lowStock != null && !lead && (
-            <p className="font-bk-body text-sm font-bold" style={{ color: "var(--bk-danger, #b54708)" }}>
+            <p className="font-bk-body text-sm font-bold" style={{ color: "var(--bk-danger-text, #b54708)" }}>
               {locale !== "en" ? `باقي ${lowStock} بس` : `Only ${lowStock} left`}
             </p>
           )}

@@ -15,6 +15,7 @@ const pdf = vi.hoisted(() => ({
 
 vi.mock("pdf-parse", () => ({
     PDFParse: class {
+        static setWorker() {}
         async getText() {
             return { pages: [{ text: pdf.text }] };
         }

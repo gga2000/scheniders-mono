@@ -12,6 +12,12 @@ export const metadata: Metadata = {
   // The fallback for a page with no store of its own; a store's pages name
   // the shop (see app/s/[tenant]/layout.tsx).
   title: "Fermi",
+  // Named here, not left to Next's app/icon files: Next lists those on every
+  // page, ahead of the shop's own icon, and Google took ours.
+  icons: {
+    icon: [{ url: "/favicon.ico", sizes: "48x48" }, { url: "/icon.png", type: "image/png" }],
+    apple: [{ url: "/apple-icon.png", sizes: "180x180", type: "image/png" }],
+  },
   description: "فيرمي: نظام الطلبات للمتاجر الإلكترونية بالعراق. Fermi, the order system for online stores in Iraq.",
 };
 

@@ -10,9 +10,9 @@ import {
 } from "@scheniders/shared";
 import type { BrandKit, StoreConfigV2 } from "@scheniders/shared";
 import { resolveStoreTenant, requireStoreTenant } from "@/lib/route-guards";
-import { getRequestOrigin, htmlLangFor, getStorefrontBase, storeOgImage } from "@/lib/seo";
+import { getRequestOrigin, htmlLangFor, getStorefrontBase } from "@/lib/seo";
 import { shareCard, storeDescription, storeTitle } from "@/lib/share-card";
-import { storeSharePicture } from "@/lib/share-picture";
+import { storeCardPicture } from "@/lib/made-share-picture";
 import { StoreBaseProvider } from "@/lib/store-context";
 import { storeRootProps } from "@/lib/store-root";
 import { isAddressLinkPath } from "@scheniders/shared/address-link";
@@ -348,19 +348,21 @@ export async function generateMetadata({ params }: { params: Promise<{ tenant: s
   return {
     // metadataBase lets Next resolve relative OG/canonical URLs to absolutes.
     ...(origin ? { metadataBase: new URL(origin) } : {}),
-    // The tab reads "Shop · Fermi", on the home page and on every page below
-    // it (the template adds the suffix to their own titles). Share cards and
-    // the home-screen label below keep the shop's name alone.
-    title: { default: `${title} · Fermi`, template: "%s · Fermi" },
+    // The shop's name alone: this is the line Google shows for the store.
+    title,
     description,
-    icons: logoUrl
+    // Left out for a shop with no logo, so it keeps the root's icons: a key
+    // set to undefined would clear them.
+    ...(logoUrl
       ? {
-          icon: [{ url: logoUrl }],
-          // iOS Safari's "Add to Home Screen" reads this one, and needs no
-          // manifest or service worker to do it.
-          apple: [{ url: logoUrl }],
+          icons: {
+            icon: [{ url: logoUrl }],
+            // iOS Safari's "Add to Home Screen" reads this one, and needs no
+            // manifest or service worker to do it.
+            apple: [{ url: logoUrl }],
+          },
         }
-      : undefined,
+      : {}),
     manifest: `${storeBase}/manifest.webmanifest`,
     appleWebApp: {
       capable: true,
@@ -371,7 +373,7 @@ export async function generateMetadata({ params }: { params: Promise<{ tenant: s
       tenant,
       title,
       description,
-      picture: storeSharePicture(baseUrl, storeOgImage(tenant)),
+      picture: await storeCardPicture(tenant, baseUrl),
     }),
   };
 }
