@@ -97,4 +97,13 @@ describe("generateWhatsAppLink", () => {
         "opens the same chat for %s",
         (stored) => expect(generateWhatsAppLink(stored)).toBe("https://wa.me/9647701234567"),
     );
+
+    it("puts Iraq's code in front of the number and carries the message", () => {
+        expect(generateWhatsAppLink("0770 123 4567", "هلا")).toBe(`https://wa.me/9647701234567?text=${encodeURIComponent("هلا")}`);
+    });
+
+    it("lets WhatsApp ask who to send to when there is no number", () => {
+        expect(generateWhatsAppLink("", "hi")).toBe("https://wa.me/?text=hi");
+        expect(generateWhatsAppLink(" - ", "hi")).toBe("https://wa.me/?text=hi");
+    });
 });

@@ -311,6 +311,35 @@ export const productRepository = {
     },
 
     /**
+     * After an order: `products` that had no supplier are bought from this one
+     * from now on, and its products without a number get the number.
+     */
+    async rememberSupplier(tenantId: string, supplier: { name: string; phone: string | null; leadDays: number }, products: readonly string[]): Promise<void> {
+        if (products.length > 0) {
+            const { error } = await supabase.from("product_suppliers").insert(
+                products.map((product_id) => ({
+                    product_id,
+                    tenant_id: tenantId,
+                    supplier_name: supplier.name,
+                    supplier_contact: supplier.phone,
+                    lead_time_days: supplier.leadDays,
+                    is_primary: true,
+                })),
+            );
+            if (error) throw error;
+        }
+        if (supplier.phone) {
+            const { error } = await supabase
+                .from("product_suppliers")
+                .update({ supplier_contact: supplier.phone })
+                .eq("tenant_id", tenantId)
+                .eq("supplier_name", supplier.name)
+                .is("supplier_contact", null);
+            if (error) throw error;
+        }
+    },
+
+    /**
      * Cost of these products of `tenantId`, for those this member may see cost
      * of (all for admins, supplies for other editors). Missing = hidden.
      */

@@ -37,6 +37,9 @@ export async function refreshProductRows(
     ids: string[],
 ): Promise<void> {
     if (!tenantId) return;
+    // The Stock tab's numbers (what sells, what sleeps, where pieces went) come from the same stock; nothing waits for them.
+    void queryClient.invalidateQueries({ queryKey: ["stock-pulse", tenantId] });
+    void queryClient.invalidateQueries({ queryKey: ["stock-exits", tenantId] });
     const key = productKeys.list(tenantId);
     const unique = [...new Set(ids)];
     if (!queryClient.getQueryData(key) || unique.length === 0 || unique.length > ROW_REFRESH_LIMIT) {
