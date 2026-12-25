@@ -41,7 +41,7 @@ describe("the store address at signup (B11)", () => {
         render(<Harness />);
         expect(screen.getByTestId("sendable").textContent).toBe("false");
         fireEvent.change(screen.getByLabelText("name"), { target: { value: "متجر زهراء" } });
-        expect(input().value).toBe("mtjr-zhra");
+        expect(input().value).toBe("store-zhra");
         await waitFor(() => expect(status()).toContain("signup.addressFree"));
         expect(screen.getByTestId("sendable").textContent).toBe("true");
     });

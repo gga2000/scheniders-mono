@@ -19,7 +19,7 @@ import { FillPhoto } from "./shared";
 const schema = z.object({
   heading_i18n: i18nStringOptional,
   /** How the highlights are drawn. */
-  highlight_style: z.enum(["lines", "plaques", "labels", "patches", "blocks"]),
+  highlight_style: z.enum(["lines", "labels", "patches", "blocks"]),
   /** Show the product's second photo under its words. */
   show_second_photo: z.boolean(),
 });
@@ -35,7 +35,6 @@ const defaultProps: Props = {
 /** Each style's list and item. Colours cycle where the look has several. */
 const STYLE: Record<Props["highlight_style"], { list: string; item: string; cycle?: string[]; title: string }> = {
   lines: { list: "flex flex-col", item: "border-t border-bk-ink/12 py-4 last:border-b", title: "text-lg font-semibold" },
-  plaques: { list: "grid grid-cols-2 gap-x-6", item: "border-t border-current/25 py-5", title: "font-bk-display text-xl font-semibold" },
   labels: { list: "grid grid-cols-2 gap-3", item: "rounded-2xl bg-bk-surface-alt p-4 lg:p-5", title: "text-lg font-semibold" },
   patches: {
     list: "grid grid-cols-2",

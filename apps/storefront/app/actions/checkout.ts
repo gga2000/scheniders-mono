@@ -30,6 +30,7 @@ import {
 import type { StoreConfigV2, AnalyticsConfig, BoxPieceRow } from "@scheniders/shared";
 import { GIFT_WRAP_LINE_KEY, boxLineKey, checkBoxLine, findDeliveryOption, giftWrapPrice, normalizeGiftMessage, parseDeliverySchedule, productSoldBy } from "@scheniders/shared";
 import { AD_ATTRIBUTION_COOKIE, deserializeAdAttribution } from "@scheniders/shared/ad-attribution";
+import { resolveTenantWhatsapp } from "@scheniders/sections/helpers/whatsapp";
 import { createSupabaseServiceClient } from "@/lib/supabase/server";
 import { sendPurchaseCapi } from "@/lib/capi";
 import { capiRequestContext } from "@/lib/capi-context";
@@ -416,7 +417,7 @@ export async function submitCheckout(
     store_config_v2: StoreConfigV2 | null;
   };
 
-  const storeNumber = tenant.store_config?.contact?.whatsapp_number?.trim();
+  const storeNumber = resolveTenantWhatsapp(tenant)?.trim();
   const storeWhatsapp = storeNumber ? { storeWhatsapp: storeNumber } : {};
   const commerce = tenant.store_config_v2?.commerce;
 

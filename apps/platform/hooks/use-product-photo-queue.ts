@@ -3,6 +3,7 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/components/auth/auth-provider";
+import { photoEditKeys } from "@/hooks/use-photo-edits";
 import { photoShelfKey } from "@/hooks/use-photo-shelf";
 import { productImageKeys } from "@/hooks/use-product-images-query";
 import { refreshProductRows } from "@/hooks/use-products-query";
@@ -33,13 +34,16 @@ export function useProductPhotoQueue(enabled: boolean) {
                 queryClient.setQueryData<ShelfProduct[]>(photoShelfKey(photo.tenantId), (list) =>
                     list?.map((p) => (p.id === photo.productId ? { ...p, photos: p.photos + 1 } : p)),
                 );
-                if (queue.snapshot().some((p) => p.productId === photo.productId && !p.refused)) return;
+                if (queue.snapshot().some((p) => p.productId === photo.productId && !p.refused && !p.pro?.landed)) return;
                 void queryClient.invalidateQueries({ queryKey: photoShelfKey(photo.tenantId) });
                 void queryClient.invalidateQueries({ queryKey: productImageKeys.list(photo.productId) });
                 void refreshProductRows(queryClient, photo.tenantId, [photo.productId]);
             }),
         [queue, queryClient],
     );
+
+    // From here on the photo is followed like every other one being made (use-photo-edits).
+    useEffect(() => queue.onAsked((photo) => void queryClient.invalidateQueries({ queryKey: photoEditKeys.tries(photo.tenantId) })), [queue, queryClient]);
 
     return { queue, waiting };
 }

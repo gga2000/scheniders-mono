@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200" role="img" aria-label="Sunny photo section preview">
+  <rect width="320" height="200" fill="#8a4a12"/>
+  <path d="M40 0H190L300 148H0V40Z" fill="#e8a63f"/>
+  <path d="M200 0H320V148H260Z" fill="#5c2d0b"/>
+  <rect y="146" width="320" height="54" fill="#e9bf85"/>
+  <path d="M58 66H132L128 164H64Z" fill="#fff3dc"/>
+  <path d="M78 66C78 34 112 34 112 66" fill="none" stroke="#c98a3a" stroke-width="4"/>
+  <rect x="196" y="118" width="100" height="32" rx="10" fill="#fff3dc"/>
+  <rect x="244" y="160" width="52" height="8" rx="4" fill="#2b1505"/>
+</svg>

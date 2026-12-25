@@ -4,7 +4,7 @@
 // previewed (the draft, where the editor saves delivery fees and returns),
 // not the ones live today.
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { emptyStoreConfigV2, type PageConfig, type StoreConfigV2 } from "@scheniders/shared";
@@ -84,6 +84,14 @@ function tenant(published: StoreConfigV2, draft: StoreConfigV2 | null): Tenant {
     store_config_v2_draft: draft,
   };
 }
+
+// The first load of the preview route compiles its whole import graph: every store
+// section and look, most of vitest's 5 s per-test limit on a CI runner. Load
+// it once here, under the hook's own limit, so the first test does not
+// carry that cost.
+beforeAll(async () => {
+  await import("./page");
+}, 60_000);
 
 async function previewMarkup(pageId: string): Promise<string> {
   const { default: PreviewPage } = await import("./page");

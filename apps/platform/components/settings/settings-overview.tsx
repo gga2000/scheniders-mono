@@ -7,7 +7,8 @@ import { AlertTriangle, Check, ChevronRight, CircleCheck, type LucideIcon } from
 import { planName } from "@scheniders/shared/plans";
 import { useAuth } from "@/components/auth/auth-provider";
 import { trialCalendarDaysLeft } from "@/components/settings/billing/billing-format";
-import { feesAtAGlance, governorateFees, useStoreShipping } from "@/components/settings/delivery-fees-summary";
+import { feesAtAGlance, governorateFees } from "@/components/settings/delivery-fees-summary";
+import { useStoreShipping } from "@/hooks/use-store-shipping";
 import { SETTINGS_SECTION_ICONS } from "@/components/settings/settings-icons";
 import { useBillingLock } from "@/hooks/use-billing-lock";
 import { useLanguage } from "@/hooks/use-language";

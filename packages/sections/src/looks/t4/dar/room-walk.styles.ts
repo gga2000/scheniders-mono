@@ -1,5 +1,8 @@
+// A room's title has three lines of room between the header and the price
+// tags at the bottom (`--taken` is the height they and the link use), so on a
+// short screen it is set smaller instead of running behind the tags.
 export const ROOM_WALK_CSS = `
-.t4rw{position:relative}
+.t4rw{position:relative;--taken:13.25rem;--fit:calc((100svh - var(--taken))/3.36)}
 .t4rw-stage{position:sticky;top:0;height:100svh;overflow:hidden;background:var(--bk-surface-alt)}
 .t4rw-room{position:absolute;inset:0;color:var(--bk-ink);--p:0}
 .t4rw-room{background:var(--bk-surface-alt)}
@@ -9,7 +12,7 @@ export const ROOM_WALK_CSS = `
 .t4rw-room>picture{transform:scale(calc(1 + var(--z,0)*.22));transform-origin:38% 70%;will-change:transform}
 .t4rw-blank{position:absolute;inset:0;background:var(--bk-surface-alt)}
 .t4rw-words{position:absolute;inset-inline:1.25rem;top:calc(4.75rem + env(safe-area-inset-top,0px));display:grid;justify-items:start;gap:.35rem}
-.t4rw-words h1,.t4rw-words h2{font-family:var(--bk-font-display);font-weight:700;font-size:clamp(3.8rem,19.5vw,9rem);line-height:1.12;text-wrap:balance}
+.t4rw-words h1,.t4rw-words h2{font-family:var(--bk-font-display);font-weight:700;font-size:clamp(3rem,min(19.5vw,var(--fit)),9rem);line-height:1.12;text-wrap:balance}
 .t4rw-words a{display:inline-flex;align-items:center;gap:.5rem;min-height:2.75rem;font-size:1.0625rem;font-weight:500;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.45em}
 .t4rw-foot{position:absolute;inset-inline:0;bottom:0;background:var(--bk-surface);color:var(--bk-ink);padding-bottom:env(safe-area-inset-bottom,0px)}
 .t4rw-foot ul{display:grid;grid-template-columns:1fr 1fr}
@@ -33,9 +36,10 @@ export const ROOM_WALK_CSS = `
 .t4rw-plan[data-n="4"] button:nth-child(even){border-inline-start-width:1.5px}
 .t4rw-plan[data-n="4"] button:nth-child(n+3){border-top-width:1.5px}
 @media (min-width:900px){
+.t4rw{--taken:17.5rem}
 .t4rw-words{inset-inline:2.5rem;top:7.5rem;width:46%}
 .t4rw-room[data-side=end] .t4rw-words{margin-inline-start:auto;inset-inline-start:auto}
-.t4rw-words h1,.t4rw-words h2{font-size:clamp(5rem,10vw,11.5rem)}
+.t4rw-words h1,.t4rw-words h2{font-size:clamp(3.5rem,min(10vw,var(--fit)),11.5rem)}
 .t4rw-foot{inset-inline-end:auto;min-width:min(38rem,50%)}
 .t4rw-room[data-side=end] .t4rw-foot{inset-inline-start:auto;inset-inline-end:0}
 .t4rw-foot a{padding:1rem 2.5rem}

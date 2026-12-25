@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { SectionInstance } from "@scheniders/shared";
-import { readPage } from "./block-numbers";
+import { floats, readPage } from "./block-numbers";
 
 const page: SectionInstance[] = (
     [
@@ -38,4 +38,12 @@ describe("readPage", () => {
         expect(moved.stop).toBeNull();
         expect(moved.rows[3]).toMatchObject({ reached: null, tapped: 0 });
     });
+});
+
+it("tells what floats over the page from what stands in it", () => {
+    const search = (sticky: boolean): SectionInstance => ({ id: "s", type: "search_bar_live", enabled: true, base: { show_cart: true, sticky } });
+    expect(floats({ id: "b", type: "sticky_cta_bar", enabled: true, base: {} })).toBe(true);
+    expect(floats(search(true))).toBe(true);
+    expect(floats(search(false))).toBe(false);
+    expect(page.some(floats)).toBe(false);
 });

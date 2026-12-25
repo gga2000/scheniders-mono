@@ -9,6 +9,7 @@
 # The apps start with an empty environment plus the values below, so a machine
 # that holds live keys can never hand them to a test run. No courier, WhatsApp,
 # payment, ads or push key is set: those parts of the apps stay switched off.
+# Product photos are on for every shop, drawn by the gateway (Caddyfile, /ai).
 set -euo pipefail
 cd "$(dirname "$0")"
 source ./services.env
@@ -25,6 +26,7 @@ clean() { # app, command...
         NEXT_PUBLIC_STOREFRONT_ROOT_DOMAIN=localhost:3001 NEXT_PUBLIC_ROOT_DOMAIN=localhost:3001 \
         NEXT_PUBLIC_DEV_ROOT_DOMAIN=localhost:3001 NEXT_PUBLIC_STOREFRONT_ORIGIN=http://localhost:3001 \
         NEXT_PUBLIC_SITE_URL=http://localhost:3000 NEXT_PUBLIC_PLATFORM_ORIGIN=http://localhost:3000 \
+        AI_PHOTO_TENANT_IDS='*' AI_PHOTO_PROVIDER=muse AI_GATEWAY_BASE_URL=http://localhost:54321/ai VERCEL_OIDC_TOKEN=e2e \
         OVERRIDE_BOTID_SERVER_URL=http://localhost:54321/bot-protection CRON_SECRET=e2e-cron-secret "$@")
 }
 port() { case $1 in platform) echo 3000;; storefront) echo 3001;; admin) echo 3002;; esac; }

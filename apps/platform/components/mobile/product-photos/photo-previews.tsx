@@ -1,19 +1,20 @@
 "use client";
 
-import { X } from "lucide-react";
-import { useEffect, useMemo } from "react";
+import { WandSparkles, X } from "lucide-react";
 import { useLanguage } from "@/hooks/use-language";
+import type { ProWish } from "@/lib/product-photos/queue";
 import { cn } from "@/lib/utils";
+import { BlobImg } from "./blob-img";
 
 export interface PreviewPhoto {
     id: string;
     blob: Blob;
+    /** A professional one will be made of it. */
+    pro?: ProWish;
 }
 
 function Preview({ photo, number, removeKey, onRemove }: { photo: PreviewPhoto; number: number; removeKey: string; onRemove: (id: string) => void }) {
     const { t } = useLanguage();
-    const src = useMemo(() => URL.createObjectURL(photo.blob), [photo.blob]);
-    useEffect(() => () => URL.revokeObjectURL(src), [src]);
     return (
         <button
             type="button"
@@ -21,8 +22,12 @@ function Preview({ photo, number, removeKey, onRemove }: { photo: PreviewPhoto; 
             aria-label={t(removeKey, { number })}
             className="relative aspect-square w-full overflow-hidden rounded-2xl bg-foreground/10"
         >
-            {/* eslint-disable-next-line @next/next/no-img-element -- a picture still in the phone's memory; there is nothing to resize it from */}
-            <img src={src} alt="" className="h-full w-full object-cover" />
+            <BlobImg blob={photo.blob} className="h-full w-full object-cover" />
+            {photo.pro && (
+                <span className="absolute bottom-1 start-1 grid h-6 w-6 animate-pop-in place-items-center rounded-full bg-[#ffd29a] text-[#1d1715]">
+                    <WandSparkles className="h-3.5 w-3.5" aria-hidden />
+                </span>
+            )}
             <span className="absolute end-1 top-1 grid h-6 w-6 place-items-center rounded-full bg-black/65 text-white">
                 <X className="h-3.5 w-3.5" strokeWidth={3} aria-hidden />
             </span>
