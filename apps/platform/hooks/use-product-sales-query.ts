@@ -60,6 +60,8 @@ export function productSalesQueryOptions(tenantId: string | null | undefined) {
  */
 export function useProductSalesQuery(enabled = true): {
     sales: ReadonlyMap<string, ProductSales>;
+    /** True once sales are in: a product missing from the map has sold nothing. */
+    loaded: boolean;
     /** True when sales could not be loaded: callers show "—" and a retry, never zeros. */
     unavailable: boolean;
     retry: () => void;
@@ -69,5 +71,5 @@ export function useProductSalesQuery(enabled = true): {
         ...productSalesQueryOptions(tenantId),
         enabled: enabled && !!session && clientReady && !!tenantId,
     });
-    return { sales: data ?? EMPTY, unavailable: isError && !data, retry: () => void refetch() };
+    return { sales: data ?? EMPTY, loaded: !!data, unavailable: isError && !data, retry: () => void refetch() };
 }

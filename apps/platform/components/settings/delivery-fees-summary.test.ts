@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("@/lib/supabase", () => ({ supabase: {} }));
 vi.mock("@/components/auth/auth-provider", () => ({ useAuth: () => ({ tenantId: null }) }));
 
-import { FLAT_DELIVERY_FEE_IQD, FREE_DELIVERY_THRESHOLD_IQD } from "@scheniders/shared";
+import { FLAT_DELIVERY_FEE_IQD } from "@scheniders/shared";
 import { feesAtAGlance, governorateFees } from "./delivery-fees-summary";
 
 describe("governorateFees", () => {
@@ -12,7 +12,7 @@ describe("governorateFees", () => {
         expect(fees).toHaveLength(18);
         for (const g of fees) {
             expect(g.fee).toBe(FLAT_DELIVERY_FEE_IQD);
-            expect(g.freeFrom).toBe(FREE_DELIVERY_THRESHOLD_IQD);
+            expect(g.freeFrom).toBe(0);
         }
     });
 

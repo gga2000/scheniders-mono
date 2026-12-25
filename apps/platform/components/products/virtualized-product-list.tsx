@@ -20,6 +20,7 @@ import {
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { Product } from "@/lib/supabase";
+import { ProductListHeading } from "./product-list-heading";
 import { ProductListRow } from "./product-list-row";
 import { SwipeableCard } from "./swipeable-card";
 
@@ -51,6 +52,9 @@ function SortableListItem({
     );
 }
 
+/** A row on a computer screen, in px. */
+const ROW_HEIGHT = 53;
+
 interface VirtualizedProductListProps {
     products: Product[];
     selectedIds: Set<string>;
@@ -64,6 +68,8 @@ interface VirtualizedProductListProps {
     onDelete?: (product: Product) => void;
     onVisibilityToggle: (product: Product) => void;
     onReorder?: (updates: { id: string; display_order: number }[]) => void;
+    /** Height of the sticky toolbar above the list: the column names stick right under it. */
+    stickyTop: number;
 }
 
 export function VirtualizedProductList({
@@ -79,6 +85,7 @@ export function VirtualizedProductList({
     onDelete,
     onVisibilityToggle,
     onReorder,
+    stickyTop,
 }: VirtualizedProductListProps) {
     const parentRef = useRef<HTMLDivElement>(null);
     const [scrollMargin, setScrollMargin] = useState(0);
@@ -111,9 +118,9 @@ export function VirtualizedProductList({
 
     const rowVirtualizer = useWindowVirtualizer({
         count: products.length,
-        estimateSize: () => 84, // Fallback estimate; actual row heights measured dynamically
+        estimateSize: () => ROW_HEIGHT, // Fallback estimate; actual row heights measured dynamically
         overscan: 5,
-        measureElement: (element) => element?.getBoundingClientRect().height ?? 84,
+        measureElement: (element) => element?.getBoundingClientRect().height ?? ROW_HEIGHT,
         scrollMargin,
     });
 
@@ -180,6 +187,8 @@ export function VirtualizedProductList({
                             key={virtualRow.key}
                             data-index={virtualRow.index}
                             ref={rowVirtualizer.measureElement}
+                            // Above its neighbours while pointed at, so the score box of a state is not cut by the next row.
+                            className="hover:z-[1]"
                             style={{
                                 position: "absolute",
                                 top: 0,
@@ -188,33 +197,32 @@ export function VirtualizedProductList({
                                 transform: `translateY(${virtualRow.start - rowVirtualizer.options.scrollMargin}px)`,
                             }}
                         >
-                            <div className="pb-3">
-                                <SortableListItem key={product.id} product={product}>
-                                    {({ listeners, isDragging }) => (
-                                        <SwipeableCard
-                                            disabled={!isMobile}
-                                            onSwipeLeft={() => onArchive(product.id)}
-                                            onSwipeRight={() => onEdit(product)}
-                                        >
-                                            <ProductListRow
-                                                product={product}
-                                                categoryName={getCategoryName(product)}
-                                                isSelected={selectedIds.has(product.id)}
-                                                onToggleSelection={onToggleSelection}
-                                                onViewDetails={onViewDetails}
-                                                onEdit={onEdit}
-                                                onArchive={onArchive}
-                                                onRestore={onRestore}
-                                                onDuplicate={onDuplicate}
-                                                onDelete={onDelete}
-                                                onVisibilityToggle={onVisibilityToggle}
-                                                dragListeners={listeners}
-                                                isDragging={isDragging}
-                                            />
-                                        </SwipeableCard>
-                                    )}
-                                </SortableListItem>
-                            </div>
+                            <SortableListItem key={product.id} product={product}>
+                                {({ listeners, isDragging }) => (
+                                    <SwipeableCard
+                                        disabled={!isMobile}
+                                        onSwipeLeft={() => onArchive(product.id)}
+                                        onSwipeRight={() => onEdit(product)}
+                                    >
+                                        <ProductListRow
+                                            product={product}
+                                            categoryName={getCategoryName(product)}
+                                            isSelected={selectedIds.has(product.id)}
+                                            onToggleSelection={onToggleSelection}
+                                            onViewDetails={onViewDetails}
+                                            onEdit={onEdit}
+                                            onArchive={onArchive}
+                                            onRestore={onRestore}
+                                            onDuplicate={onDuplicate}
+                                            onDelete={onDelete}
+                                            onVisibilityToggle={onVisibilityToggle}
+                                            isLast={virtualRow.index === products.length - 1}
+                                            dragListeners={listeners}
+                                            isDragging={isDragging}
+                                        />
+                                    </SwipeableCard>
+                                )}
+                            </SortableListItem>
                         </div>
                     );
                 }
@@ -224,6 +232,8 @@ export function VirtualizedProductList({
                         key={virtualRow.key}
                         data-index={virtualRow.index}
                         ref={rowVirtualizer.measureElement}
+                        // Above its neighbours while pointed at, so the score box of a state is not cut by the next row.
+                        className="hover:z-[1]"
                         style={{
                             position: "absolute",
                             top: 0,
@@ -232,30 +242,40 @@ export function VirtualizedProductList({
                             transform: `translateY(${virtualRow.start - rowVirtualizer.options.scrollMargin}px)`,
                         }}
                     >
-                        <div className="pb-3">
-                            <SwipeableCard
-                                disabled={!isMobile}
-                                onSwipeLeft={() => onArchive(product.id)}
-                                onSwipeRight={() => onEdit(product)}
-                            >
-                                <ProductListRow
-                                    product={product}
-                                    categoryName={getCategoryName(product)}
-                                    isSelected={selectedIds.has(product.id)}
-                                    onToggleSelection={onToggleSelection}
-                                    onViewDetails={onViewDetails}
-                                    onEdit={onEdit}
-                                    onArchive={onArchive}
-                                    onRestore={onRestore}
-                                    onDuplicate={onDuplicate}
-                                    onDelete={onDelete}
-                                    onVisibilityToggle={onVisibilityToggle}
-                                />
-                            </SwipeableCard>
-                        </div>
+                        <SwipeableCard
+                            disabled={!isMobile}
+                            onSwipeLeft={() => onArchive(product.id)}
+                            onSwipeRight={() => onEdit(product)}
+                        >
+                            <ProductListRow
+                                product={product}
+                                categoryName={getCategoryName(product)}
+                                isSelected={selectedIds.has(product.id)}
+                                onToggleSelection={onToggleSelection}
+                                onViewDetails={onViewDetails}
+                                onEdit={onEdit}
+                                onArchive={onArchive}
+                                onRestore={onRestore}
+                                onDuplicate={onDuplicate}
+                                onDelete={onDelete}
+                                onVisibilityToggle={onVisibilityToggle}
+                                isLast={virtualRow.index === products.length - 1}
+                            />
+                        </SwipeableCard>
                     </div>
                 );
             })}
+        </div>
+    );
+
+    // One card for the whole list. Not positioned: the virtualizer reads the
+    // rows' offset from the page, and the heading sticks to the window.
+    const card = (
+        <div className="rounded-[20px] bg-[var(--card-bg)] shadow-[var(--card-shadow)] max-sm:overflow-clip">
+            <ProductListHeading draggable={!!onReorder} stickyTop={stickyTop} />
+            <div ref={parentRef} className="relative">
+                {listContent}
+            </div>
         </div>
     );
 
@@ -268,13 +288,11 @@ export function VirtualizedProductList({
                 onDragEnd={handleDragEnd}
             >
                 <SortableContext items={productIds} strategy={verticalListSortingStrategy}>
-                    <div ref={parentRef} className="relative">
-                        {listContent}
-                    </div>
+                    {card}
                 </SortableContext>
                 <DragOverlay adjustScale={false}>
                     {activeProduct && (
-                        <div className="shadow-2xl rounded-[20px] opacity-90">
+                        <div className="shadow-2xl opacity-90">
                             <ProductListRow
                                 product={activeProduct}
                                 categoryName={getCategoryName(activeProduct)}
@@ -295,9 +313,5 @@ export function VirtualizedProductList({
         );
     }
 
-    return (
-        <div ref={parentRef} className="relative">
-            {listContent}
-        </div>
-    );
+    return card;
 }
