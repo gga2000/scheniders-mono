@@ -56,10 +56,10 @@ describe("useBend", () => {
     });
     afterEach(() => vi.unstubAllGlobals());
 
-    const chart = (first: Spot[]) =>
-        renderHook(({ spots, box, asks = "Sales, last days" }: { spots: Spot[]; box: string; asks?: string }) => useBend(spots, box, asks), {
-            initialProps: { spots: first, box: "600x200" },
-        });
+    const chart = (first: Spot[]) => {
+        const initialProps: { spots: Spot[]; box: string; asks?: string } = { spots: first, box: "600x200" };
+        return renderHook(({ spots, box, asks = "Sales, last days" }) => useBend(spots, box, asks), { initialProps });
+    };
 
     it("shows a new line where it stands, with nothing moving", () => {
         const { result } = chart(line(7, 100));

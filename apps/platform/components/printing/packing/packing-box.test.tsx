@@ -33,7 +33,7 @@ const settle = () =>
 
 const line = (key: string, over: Partial<PackLine> = {}): PackLine => ({
     key, name: key, variantName: null, imageUrl: null, quantity: 1, openBox: false, giftWrap: false,
-    barcode: null, productId: key, variantId: null, serials: false, ...over,
+    barcode: null, productId: key, variantId: null, serials: false, sticker: false, ...over,
 });
 const parcel = (id: string, lines: PackLine[], confirmed: string[] = [], serials: [string, string[]][] = []): OpenParcel => ({
     order: { id, order_id: `42612250${id}` } as Order,
