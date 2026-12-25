@@ -116,7 +116,8 @@ function SetCost({ offer, open }: { offer: PhotoEditOffer; open: number }) {
     if (offer.feeIqd === 0 && offer.lookFeeIqd === 0) return t("photos.pro.cost.none");
     const freeLeft = Math.max(0, offer.freeLeft - open);
     const price = priceOf(SET_LOOKS.map((look) => ({ look, inSet: true })), { ...offer, freeLeft });
-    if (price === 0) return t("photos.pro.free", { count: freeLeft });
-    const most = formatIQD(price);
-    return freeLeft > 0 ? t("photos.set.costFree", { count: freeLeft, most }) : t("photos.set.cost", { most });
+    const takes = price.free + price.pack;
+    if (price.iqd === 0) return t(price.pack > 0 ? "photos.set.costPack" : "photos.set.costFree", { count: takes, left: freeLeft + offer.packLeft });
+    const most = formatIQD(price.iqd);
+    return takes > 0 ? t("photos.set.costRest", { count: takes, most }) : t("photos.set.cost", { most });
 }

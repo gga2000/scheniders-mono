@@ -46,8 +46,8 @@ beforeEach(() => {
 // AI_PHOTO_TENANT_IDS is not set in this file: a choice still counts where the tool is off by now.
 describe("POST /api/products/photo-edits/[id]", () => {
     it("puts the new photo on the product, says what it cost, and lets the other tries go", async () => {
-        says({ ok: true, fee_iqd: 100, free_left: 0, drop: ["a", "b"] });
-        expect(await decide({ action: "keep" })).toEqual({ status: 200, body: { feeIqd: 100, freeLeft: 0 } });
+        says({ ok: true, fee_iqd: 100, free_left: 0, pack_left: 7, drop: ["a", "b"] });
+        expect(await decide({ action: "keep" })).toEqual({ status: 200, body: { feeIqd: 100, freeLeft: 0, packLeft: 7 } });
         expect(db.rpc).toHaveBeenCalledWith("keep_photo_edits", { p_tenant: "shop-1", p_ids: [TRY] });
         expect(deleteAiPhotos).not.toHaveBeenCalled();
         await Promise.all(later.map((task) => task()));

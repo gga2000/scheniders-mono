@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { LanguageProvider } from "@/components/providers/language-provider";
 import type { PhotoEdits } from "@/hooks/use-photo-edits";
 import { PhotoEditRefused } from "@/lib/product-photos/edit-calls";
+import type { PhotoEditOffer } from "@/lib/product-photos/edits";
 import type { PhotoLook } from "@/lib/product-photos/looks";
 import type { PhotoSet, SetPhoto } from "@/lib/product-photos/photo-sets";
 import { SetOpen } from "./set-open";
@@ -11,13 +12,13 @@ import { SetOpen } from "./set-open";
 /** The photos of a set: what is ticked, what it costs, and what is asked for. */
 
 const toastError = vi.hoisted(() => vi.fn());
-vi.mock("@/hooks/use-toast", () => ({ toast: { error: toastError } }));
+vi.mock("@/hooks/use-toast", () => ({ toast: { error: toastError, success: vi.fn() } }));
 vi.mock("@/components/layout/quiet-link", () => ({ QuietLink: (props: ComponentProps<"a">) => <a {...props} /> }));
 
 const photo = (look: PhotoLook, over: Partial<SetPhoto> = {}): SetPhoto => ({ id: look, look, words: null, state: "ready", url: `https://shop.test/${look}.jpg`, failure: null, inSet: true, createdAt: 0, ...over });
 const setOf = (photos: SetPhoto[], over: Partial<PhotoSet> = {}): PhotoSet => ({
     id: "s1", productId: "p1", original: "https://shop.test/own.jpg", replaces: "https://shop.test/own.jpg", side: null, background: "sand", photos,
-    working: photos.filter(({ state }) => state === "working").length, ready: photos.filter(({ state }) => state === "ready").length, paid: 0, used: [], ...over,
+    working: photos.filter(({ state }) => state === "working").length, ready: photos.filter(({ state }) => state === "ready").length, worth: 0, used: [], ...over,
 });
 const FOUR = [photo("clean"), photo("auto"), photo("side"), photo("close")];
 
@@ -26,12 +27,14 @@ const keepSet = vi.fn<PhotoEdits["keepSet"]>(async () => 0);
 const dropSet = vi.fn<PhotoEdits["dropSet"]>(async () => undefined);
 const onUsed = vi.fn();
 const onDropped = vi.fn();
-const open = (set: PhotoSet, freeLeft = 0) =>
+const buyPack = vi.fn<PhotoEdits["buyPack"]>(async () => undefined);
+const PACKS = [{ photos: 10, priceIqd: 2000 }, { photos: 30, priceIqd: 5000 }, { photos: 100, priceIqd: 12500 }];
+const open = (set: PhotoSet, over: Partial<PhotoEditOffer> = {}) =>
     render(
         <LanguageProvider>
             <SetOpen
                 set={set}
-                edits={{ offer: { on: true, freeLeft, feeIqd: 100, lookFeeIqd: 250, setFeeIqd: 500, triesEach: 3 }, groups: [], sets: [set], startSet, keepSet, dropSet, start: vi.fn(), keep: vi.fn(), turnDown: vi.fn(), restore: vi.fn() }}
+                edits={{ offer: { on: true, freeLeft: 0, planPhotos: 0, packLeft: 0, packs: PACKS, feeIqd: 100, lookFeeIqd: 250, setFeeIqd: 500, triesEach: 3, ...over }, groups: [], sets: [set], startSet, keepSet, buyPack, dropSet, start: vi.fn(), keep: vi.fn(), turnDown: vi.fn(), restore: vi.fn() }}
                 onUsed={onUsed}
                 onDropped={onDropped}
             />
@@ -64,7 +67,7 @@ describe("a set to choose from", () => {
     });
 
     it("speaks of no money while free photos cover it", () => {
-        open(setOf(FOUR), 5);
+        open(setOf(FOUR), { freeLeft: 5 });
         tick("نظيفة");
         expect(useButton().textContent).toBe("استعمل صورة وحدة");
     });
@@ -77,6 +80,36 @@ describe("a set to choose from", () => {
         expect((await screen.findByRole("alert")).textContent).toContain("رصيد محفظتك ما يكفي");
         expect(onUsed).not.toHaveBeenCalled();
         expect(button("اختار: نظيفة").getAttribute("aria-pressed")).toBe("true");
+    });
+
+    it("takes from the shop's pack, and says how many are left of it", () => {
+        open(setOf(FOUR), { packLeft: 8 });
+        for (const look of ["نظيفة", "بمكان يناسبه", "من الجانب", "من قريب"]) tick(look);
+        expect(useButton().textContent).toBe("استعمل 4 صور");
+        expect(screen.getByText(/تنحسب 2 من رصيدك، ويبقالك 6/)).toBeTruthy();
+        expect(screen.queryByRole("button", { name: "أرخص إذا اشتريت رصيد صور" })).toBeNull();
+    });
+
+    it("offers a pack where it is cheaper, and stays open when the wallet is short", async () => {
+        open(setOf(FOUR));
+        tick("نظيفة");
+        expect(screen.queryByRole("button", { name: "أرخص إذا اشتريت رصيد صور" })).toBeNull();
+        tick("من الجانب");
+        fireEvent.click(button("أرخص إذا اشتريت رصيد صور"));
+        const packs = within(screen.getByTestId("pack-sheet"));
+        buyPack.mockRejectedValueOnce(new PhotoEditRefused("wallet"));
+        fireEvent.click(packs.getByRole("button", { name: /^اشتري بـ/ }));
+        expect((await packs.findByRole("alert")).textContent).toContain("رصيد محفظتك ما يكفي");
+        fireEvent.click(packs.getByRole("radio", { name: /^10 صور/ }));
+        fireEvent.click(packs.getByRole("button", { name: /^اشتري بـ/ }));
+        await waitFor(() => expect(screen.queryByTestId("pack-sheet")).toBeNull());
+        expect(buyPack.mock.calls).toEqual([[30], [10]]);
+    });
+
+    it("sells no pack to someone who may not buy one", () => {
+        open(setOf(FOUR), { packs: [] });
+        tick("من الجانب");
+        expect(screen.queryByRole("button", { name: "أرخص إذا اشتريت رصيد صور" })).toBeNull();
     });
 
     it("asks for a failed one again as it was", async () => {

@@ -5752,6 +5752,41 @@ export type Database = {
           },
         ]
       }
+      photo_packs: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: string
+          photos: number
+          price_iqd: number
+          tenant_id: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          id: string
+          photos: number
+          price_iqd: number
+          tenant_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          photos?: number
+          price_iqd?: number
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "photo_packs_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       plan_limits: {
         Row: {
           base_price_iqd: number
@@ -6872,6 +6907,8 @@ export type Database = {
           in_set: boolean
           kept_at: string | null
           look: string
+          paid_with: string | null
+          price_iqd: number
           product_id: string | null
           replaces_url: string
           result_url: string | null
@@ -6894,6 +6931,8 @@ export type Database = {
           in_set?: boolean
           kept_at?: string | null
           look?: string
+          paid_with?: string | null
+          price_iqd?: number
           product_id?: string | null
           replaces_url: string
           result_url?: string | null
@@ -6916,6 +6955,8 @@ export type Database = {
           in_set?: boolean
           kept_at?: string | null
           look?: string
+          paid_with?: string | null
+          price_iqd?: number
           product_id?: string | null
           replaces_url?: string
           result_url?: string | null
@@ -12354,6 +12395,7 @@ export type Database = {
         Args: { p_from: string; p_tenant_id: string; p_to: string }
         Returns: Json
       }
+      buy_photo_pack: { Args: { p_id: string; p_photos: number; p_tenant: string; p_user: string }; Returns: Json }
       photo_edit_allowance: { Args: { p_tenant: string }; Returns: Json }
       start_photo_edit: {
         Args: {

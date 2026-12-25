@@ -43,7 +43,7 @@ export async function startPhotoEdit(edit: StartPhotoEditRequest): Promise<void>
     await post(PATH, edit);
 }
 
-const kept = z.object({ feeIqd: z.number(), freeLeft: z.number() });
+const kept = z.object({ feeIqd: z.number(), freeLeft: z.number(), packLeft: z.number() });
 
 /** Put a new photo on its product. Says what it cost and how many free ones are left. */
 export async function keepPhotoEdit(id: string): Promise<z.infer<typeof kept>> {
@@ -53,6 +53,11 @@ export async function keepPhotoEdit(id: string): Promise<z.infer<typeof kept>> {
 /** Put the ticked photos of a set on their product together, and let the rest of it go. */
 export async function keepPhotoSet(ids: readonly string[]): Promise<z.infer<typeof kept>> {
     return kept.parse(await post(`${PATH}/keep`, { ids }));
+}
+
+/** Buy a pack of photos from the wallet. Says how many are left with it. */
+export async function buyPhotoPack(id: string, photos: number): Promise<number> {
+    return z.object({ packLeft: z.number() }).parse(await post(`${PATH}/packs`, { id, photos })).packLeft;
 }
 
 /** Turn a new photo down, or bring the merchant's own one back. */

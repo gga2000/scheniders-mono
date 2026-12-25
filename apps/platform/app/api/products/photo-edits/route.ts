@@ -4,7 +4,7 @@ import { requireMeteredCaller } from "@/lib/auth/require-metered-caller";
 import { requireRequestCaller } from "@/lib/auth/require-request-caller";
 import { env } from "@/lib/env";
 import { notConfigured, withFailureReport } from "@/lib/job-monitor";
-import { PERMISSIONS } from "@/lib/permissions";
+import { isAdminRole, PERMISSIONS } from "@/lib/permissions";
 import { isOurPhoto } from "@/lib/product-photos/ai/files";
 import { makePhoto } from "@/lib/product-photos/ai/make-photo";
 import { photoAi } from "@/lib/product-photos/ai/provider";
@@ -29,13 +29,16 @@ async function handleGET(request: NextRequest): Promise<Response> {
     const caller = await requireRequestCaller(request, "member", { refuseWhileLocked: true });
     if (!caller.ok) return caller.response;
     if (!isOn(caller.tenantId)) {
-        return NextResponse.json({ on: false, freeLeft: 0, feeIqd: 0, lookFeeIqd: 0, setFeeIqd: 0, triesEach: 0 } satisfies PhotoEditOffer);
+        return NextResponse.json({ on: false, freeLeft: 0, planPhotos: 0, packLeft: 0, packs: [], feeIqd: 0, lookFeeIqd: 0, setFeeIqd: 0, triesEach: 0 } satisfies PhotoEditOffer);
     }
     const allowed = await callerHasPermission(request, caller, PERMISSIONS.EDIT_PRODUCTS, BUCKET);
     if (!allowed.ok) return allowed.response;
     if (!photoAi(request)) return noAi();
 
-    return NextResponse.json({ on: true, ...(await photoAllowance(caller.tenantId)) } satisfies PhotoEditOffer);
+    const allowance = await photoAllowance(caller.tenantId);
+    // As in packs/route.ts: thousands from the wallet at once are the owner's to spend.
+    const packs = isAdminRole(caller.role) && !caller.readOnly ? allowance.packs : [];
+    return NextResponse.json({ on: true, ...allowance, packs } satisfies PhotoEditOffer);
 }
 
 /**

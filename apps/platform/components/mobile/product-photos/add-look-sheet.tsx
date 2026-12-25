@@ -57,7 +57,7 @@ export function AddLookSheet({ offer, hasSide, busy, onMake, onClose }: AddLookS
                 title={t("photos.set.add")}
                 intro={
                     <p className="text-sm leading-relaxed text-[var(--foreground-muted)]">
-                        {offer.lookFeeIqd === 0 ? t("photos.pro.cost.none") : offer.freeLeft > 0 ? t("photos.pro.free", { count: offer.freeLeft }) : t("photos.set.each", { fee: formatIQD(offer.lookFeeIqd) })}
+                        {offer.lookFeeIqd === 0 ? t("photos.pro.cost.none") : offer.freeLeft > 0 ? t("photos.pro.free", { count: offer.freeLeft }) : offer.packLeft > 0 ? t("photos.pack.left", { count: offer.packLeft }) : t("photos.set.each", { fee: formatIQD(offer.lookFeeIqd) })}
                     </p>
                 }
                 closeLabel={t("photos.pro.close")}

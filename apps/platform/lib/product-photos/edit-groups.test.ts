@@ -6,7 +6,7 @@ const NOW = Date.parse("2026-12-25T09:00:00Z");
 const ago = (minutes: number) => new Date(NOW - minutes * 60_000).toISOString();
 const row = (id: string, over: Partial<PhotoTry> = {}): PhotoTry => ({
     id, product_id: "p1", source_url: "own.jpg", replaces_url: "own.jpg", background: "studio", status: "working", result_url: null, failure: null,
-    created_at: ago(1), finished_at: null, kept_at: null, fee_iqd: 0,
+    created_at: ago(1), finished_at: null, kept_at: null, price_iqd: 0,
     look: "clean", words: null, side_url: null, set_id: null, in_set: false, ...over,
 });
 const ready = (id: string, over: Partial<PhotoTry> = {}) => row(id, { status: "ready", result_url: `${id}.png`, finished_at: ago(0), ...over });

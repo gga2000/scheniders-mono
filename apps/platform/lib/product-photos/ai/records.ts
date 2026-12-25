@@ -10,14 +10,24 @@ import { PHOTO_EDIT_REFUSALS, photoEditRow, type photoEditRefused, type PhotoEdi
  */
 
 const refused = z.object({ ok: z.literal(false), why: z.enum(PHOTO_EDIT_REFUSALS) });
-const allowance = z.object({ free_left: z.number().int(), fee_iqd: z.number().int(), look_fee_iqd: z.number().int(), set_fee_iqd: z.number().int(), tries_each: z.number().int() });
+const allowance = z.object({
+    free_left: z.number().int(),
+    plan_photos: z.number().int(),
+    pack_left: z.number().int(),
+    packs: z.array(z.object({ photos: z.number().int(), price_iqd: z.number().int() })),
+    fee_iqd: z.number().int(),
+    look_fee_iqd: z.number().int(),
+    set_fee_iqd: z.number().int(),
+    tries_each: z.number().int(),
+});
 const started = z.union([
     z.object({ ok: z.literal(true), run: z.literal(true), source_url: z.string(), side_url: z.string().optional() }),
     z.object({ ok: z.literal(true), run: z.literal(false), status: photoEditRow.shape.status }),
     refused,
 ]);
 const finished = z.object({ ok: z.boolean() });
-const kept = z.union([z.object({ ok: z.literal(true), fee_iqd: z.number().int(), free_left: z.number().int(), drop: z.array(z.string()) }), refused]);
+const kept = z.union([z.object({ ok: z.literal(true), fee_iqd: z.number().int(), free_left: z.number().int(), pack_left: z.number().int(), drop: z.array(z.string()) }), refused]);
+const bought = z.union([z.object({ ok: z.literal(true), pack_left: z.number().int() }), refused]);
 const dismissed = z.object({ ok: z.literal(true), drop: z.array(z.string()) });
 const restored = z.union([z.object({ ok: z.literal(true) }), refused]);
 
@@ -29,7 +39,16 @@ function read<T>(shape: z.ZodType<T>, { data, error }: { data: unknown; error: {
 /** What the shop may still have made. */
 export async function photoAllowance(tenantId: string): Promise<Omit<PhotoEditOffer, "on">> {
     const left = read(allowance, await createTypedSupabaseServiceClient().rpc("photo_edit_allowance", { p_tenant: tenantId }));
-    return { freeLeft: left.free_left, feeIqd: left.fee_iqd, lookFeeIqd: left.look_fee_iqd, setFeeIqd: left.set_fee_iqd, triesEach: left.tries_each };
+    return {
+        freeLeft: left.free_left,
+        planPhotos: left.plan_photos,
+        packLeft: left.pack_left,
+        packs: left.packs.map(({ photos, price_iqd }) => ({ photos, priceIqd: price_iqd })),
+        feeIqd: left.fee_iqd,
+        lookFeeIqd: left.look_fee_iqd,
+        setFeeIqd: left.set_fee_iqd,
+        triesEach: left.tries_each,
+    };
 }
 
 /** Opens a try. `run` is true once for each id, for the call that has to make the photo. */
@@ -60,13 +79,18 @@ export async function finishTry(id: string, outcome: { photo: string } | { failu
 
 export type Decision =
     /** `answer` is for the phone, `drop` the files nobody needs any more. */
-    | { ok: true; answer: { feeIqd: number; freeLeft: number } | Record<string, never>; drop: string[] }
+    | { ok: true; answer: { feeIqd: number; freeLeft: number; packLeft: number } | Record<string, never>; drop: string[] }
     | { ok: false; why: PhotoEditRefusal };
 
 /** Uses the photos of one sitting that the merchant ticked: all of them, or none when the wallet is short. */
 export async function keepTries(tenantId: string, ids: string[]): Promise<Decision> {
     const said = read(kept, await createTypedSupabaseServiceClient().rpc("keep_photo_edits", { p_tenant: tenantId, p_ids: ids }));
-    return said.ok ? { ok: true, answer: { feeIqd: said.fee_iqd, freeLeft: said.free_left }, drop: said.drop } : said;
+    return said.ok ? { ok: true, answer: { feeIqd: said.fee_iqd, freeLeft: said.free_left, packLeft: said.pack_left }, drop: said.drop } : said;
+}
+
+/** Buys a pack from the wallet. The same id buys it once. */
+export async function buyPack(shop: { tenantId: string; userId: string }, id: string, photos: number): Promise<z.infer<typeof bought>> {
+    return read(bought, await createTypedSupabaseServiceClient().rpc("buy_photo_pack", { p_tenant: shop.tenantId, p_user: shop.userId, p_id: id, p_photos: photos }));
 }
 
 /** What the merchant chose for a new photo. Sent twice, it counts once. */

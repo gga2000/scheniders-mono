@@ -145,3 +145,36 @@ test("one shot becomes a set: a place in his own words is added, the ticked ones
     const onStrip = strip.map(({ image_url }) => image_url);
     for (const { look, result_url } of used) if (look !== "clean") expect(onStrip).toContain(result_url);
 });
+
+test("a pack is bought from the wallet, and a whole set takes two of it", async ({ people }) => {
+    const shop = await openShop();
+    const product = await photographed(shop, "عطر الورد");
+    await rows(db.from("wallet").update({ balance_iqd: 6000 }).eq("tenant_id", shop.id).select("id"));
+    // Its five free ones were used before.
+    const used = Array.from({ length: 5 }, () => {
+        const id = randomUUID();
+        return { id, tenant_id: shop.id, source_url: "own", replaces_url: "own", background: "studio", status: "kept", result_url: `used-${id}`, paid_with: "free", kept_at: "2026-01-01T00:00:00Z" };
+    });
+    await rows(db.from("product_photo_edits").insert(used).select("id"));
+    const walletOf = async () =>
+        (await rows<{ data: { balance_iqd: number } | null; error: { message: string } | null }>(db.from("wallet").select("balance_iqd").eq("tenant_id", shop.id).single())).balance_iqd;
+
+    const page = await people.merchantOnPhone(shop.owner);
+    await openPhotos(page);
+    const card = page.getByTestId("pack-card");
+    await card.getByRole("button", { name: "اشتري" }).click();
+    await page.getByTestId("pack-sheet").getByRole("radio", { name: /^10 صور/ }).click();
+    await page.getByTestId("pack-sheet").getByRole("button", { name: /^اشتري بـ/ }).click();
+    await expect(card).toContainText("باقيلك 10 صور");
+    expect(await walletOf()).toBe(4000);
+
+    await page.getByTestId("set-card").getByRole("button", { name: "طقم صور لمنتجك" }).click();
+    await page.getByRole("button", { name: product.name }).click();
+    await page.getByRole("button", { name: "سوّي الطقم" }).click();
+    await expect(page.locator('[data-testid="set-tile"][data-state="ready"]')).toHaveCount(4, { timeout: 30_000 });
+    for (const look of ["نظيفة", "بمكان يناسبه", "من الجانب", "من قريب"]) await page.getByRole("button", { name: `اختار: ${look}` }).click();
+    await expect(page.getByText("تنحسب 2 من رصيدك، ويبقالك 8.")).toBeVisible();
+    await page.getByRole("button", { name: "استعمل 4 صور" }).click();
+    await expect(page.getByTestId("compare-end")).toContainText("صور جديدة على المنتج");
+    expect(await walletOf()).toBe(4000);
+});

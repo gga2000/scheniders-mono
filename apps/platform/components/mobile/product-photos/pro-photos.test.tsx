@@ -29,7 +29,7 @@ const kept: PhotoTry = {
     created_at: "2026-12-24T08:00:00Z",
     finished_at: "2026-12-24T08:01:00Z",
     kept_at: "2026-12-24T08:02:00Z",
-    fee_iqd: 100,
+    price_iqd: 100,
     look: "clean",
     words: null,
     side_url: null,
@@ -47,7 +47,7 @@ const open = (count: number, groups: PhotoEdits["groups"] = []) =>
         <LanguageProvider>
             <ProPhotos
                 products={shelf(count)}
-                edits={{ offer: { on: true, freeLeft: 20, feeIqd: 100, lookFeeIqd: 250, setFeeIqd: 500, triesEach: 3 }, groups, sets: [], startSet: vi.fn(), keepSet: vi.fn(), dropSet: vi.fn(), start, keep, turnDown: vi.fn(), restore }}
+                edits={{ offer: { on: true, freeLeft: 20, planPhotos: 0, packLeft: 0, packs: [], feeIqd: 100, lookFeeIqd: 250, setFeeIqd: 500, triesEach: 3 }, groups, sets: [], startSet: vi.fn(), keepSet: vi.fn(), buyPack: vi.fn(), dropSet: vi.fn(), start, keep, turnDown: vi.fn(), restore }}
                 open={0}
                 onBack={vi.fn()}
                 onCompare={onCompare}

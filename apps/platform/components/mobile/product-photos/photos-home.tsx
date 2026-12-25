@@ -9,6 +9,7 @@ import type { PhotoQueue, WaitingPhoto } from "@/lib/product-photos/queue";
 import type { ShelfProduct } from "@/lib/product-photos/shelf";
 import { cn } from "@/lib/utils";
 import { DISPLAY } from "./display-font";
+import { PackCard } from "./pack-card";
 import { ProCard } from "./pro-card";
 import { ProStayed } from "./pro-stayed";
 import { SetCard } from "./set-card";
@@ -75,6 +76,7 @@ export function PhotosHome({ products, queue, waiting, edits, onWalk, onShoot, o
                     <ProStayed queue={queue} waiting={waiting} />
                     {edits && products.some((product) => product.imageUrl) && <ProCard edits={edits} asking={asking} onPick={onPro} onCompare={onCompare} />}
                     {edits && products.some((product) => product.imageUrl) && <SetCard sets={edits.sets} onOpen={onSet} />}
+                    {edits && products.some((product) => product.imageUrl) && <PackCard edits={edits} />}
                     <ShelfList products={products} onPick={onShoot} />
 
                     <div className="fixed inset-x-0 bottom-0 z-10 mb-0 border-t border-[var(--card-border)] bg-[var(--background)] px-4 pb-[max(16px,env(safe-area-inset-bottom))] pt-3">

@@ -13,8 +13,8 @@ export const photoTry = photoEditRow.extend({
     finished_at: z.string().nullable(),
     /** When it was first put on its product. The tries of its photo are counted anew from there. */
     kept_at: z.string().nullable(),
-    /** What was paid for it. */
-    fee_iqd: z.number(),
+    /** What it was worth when it was first used, whether the wallet paid, a pack, or nobody. */
+    price_iqd: z.number(),
     /** A second photo of the merchant's it was made with. */
     side_url: z.string().nullable(),
 });

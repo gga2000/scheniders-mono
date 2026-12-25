@@ -44,8 +44,8 @@ beforeEach(() => {
 
 describe("POST /api/products/photo-edits/keep", () => {
     it("puts the ticked photos on the product, says what they cost, and lets the others go", async () => {
-        db.rpc.mockResolvedValueOnce({ data: { ok: true, fee_iqd: 350, free_left: 0, drop: ["a"] }, error: null });
-        expect(await keep({ ids: IDS })).toEqual({ status: 200, body: { feeIqd: 350, freeLeft: 0 } });
+        db.rpc.mockResolvedValueOnce({ data: { ok: true, fee_iqd: 350, free_left: 0, pack_left: 7, drop: ["a"] }, error: null });
+        expect(await keep({ ids: IDS })).toEqual({ status: 200, body: { feeIqd: 350, freeLeft: 0, packLeft: 7 } });
         expect(db.rpc).toHaveBeenCalledWith("keep_photo_edits", { p_tenant: "shop-1", p_ids: IDS });
         await Promise.all(later.map((task) => task()));
         expect(deleteAiPhotos).toHaveBeenCalledWith(["a"]);

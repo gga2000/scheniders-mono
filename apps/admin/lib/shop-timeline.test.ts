@@ -133,6 +133,17 @@ describe("toTimelineEntries", () => {
     expect(entries.map((e) => [e.title, e.detail, e.ar?.detail])).toEqual([["Charge", "Professional product photo", "صورة منتج احترافية"]]);
   });
 
+  it("names the charge buy_photo_pack writes", () => {
+    const description = /charge_wallet_core\([^;]*?'([^']*)',\s*'photo_pack:'/.exec(newestDefinition("buy_photo_pack"))?.[1];
+    const entries = toTimelineEntries({
+      wallet: [wallet({ id: "w1", amount_iqd: 2000, description, created_at: "2026-11-16T10:00:00Z" })],
+      logs: [],
+      notes: [],
+      names,
+    });
+    expect(entries.map((e) => [e.title, e.detail, e.ar?.detail])).toEqual([["Charge", "Pack of professional photos", "رصيد صور احترافية"]]);
+  });
+
   it("names the system's own steps Automatic and falls back to the email the database kept", () => {
     const entries = toTimelineEntries({
       wallet: [],

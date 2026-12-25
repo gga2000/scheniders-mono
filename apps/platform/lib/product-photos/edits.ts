@@ -39,7 +39,14 @@ export type PhotoEditRow = z.infer<typeof photoEditRow>;
 /** What the shop may still make. `on` is false where the tool is switched off. */
 export const photoEditOffer = z.object({
     on: z.boolean(),
+    /** What costs nothing now: the plan's photos of this month and the five every shop has. */
     freeLeft: z.number().int(),
+    /** Photos that come with the plan every month. */
+    planPhotos: z.number().int(),
+    /** Photos left of the packs the shop bought. They pay for any look but a clean one, which costs less by itself. */
+    packLeft: z.number().int(),
+    /** The packs this person may buy; none for whoever may not spend the shop's money. */
+    packs: z.array(z.object({ photos: z.number().int().positive(), priceIqd: z.number().int().positive() })),
     /** For a clean photo. */
     feeIqd: z.number().int(),
     /** For a photo of any other look. */
@@ -49,6 +56,7 @@ export const photoEditOffer = z.object({
     triesEach: z.number().int(),
 });
 export type PhotoEditOffer = z.infer<typeof photoEditOffer>;
+export type PhotoPack = PhotoEditOffer["packs"][number];
 
 const photoOnProduct = z.url().max(2048);
 
@@ -78,6 +86,9 @@ export type StartPhotoEditRequest = z.input<typeof startPhotoEditBody>;
 
 /** The photos of one sitting that the merchant uses together. */
 export const keepPhotoEditsBody = z.object({ ids: z.array(z.uuid()).min(1).max(40) });
+
+/** `id` is made on the phone, so a pack whose answer was lost is not bought twice. */
+export const buyPhotoPackBody = z.object({ id: z.uuid(), photos: z.number().int().positive().max(1000) });
 
 export const decidePhotoEditBody = z.object({ action: z.enum(["keep", "dismiss", "restore"]) });
 export type PhotoEditAction = z.infer<typeof decidePhotoEditBody>["action"];

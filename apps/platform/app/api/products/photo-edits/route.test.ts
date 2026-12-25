@@ -54,14 +54,14 @@ beforeEach(() => {
     vi.clearAllMocks();
     later.length = 0;
     locked.is = false;
-    db.rpc.mockResolvedValue({ data: { free_left: 12, fee_iqd: 100, look_fee_iqd: 250, set_fee_iqd: 500, tries_each: 3 }, error: null });
+    db.rpc.mockResolvedValue({ data: { free_left: 12, plan_photos: 20, pack_left: 3, packs: [{ photos: 10, price_iqd: 2000 }], fee_iqd: 100, look_fee_iqd: 250, set_fee_iqd: 500, tries_each: 3 }, error: null });
     Object.assign(env, { AI_PHOTO_TENANT_IDS: SHOP, AI_PHOTO_PROVIDER: undefined, GEMINI_API_KEY: "google-key" });
 });
 afterEach(() => void Object.assign(env, before));
 
 describe("GET /api/products/photo-edits", () => {
     it("tells a shop that has the tool what it may still have made", async () => {
-        expect(await answer(get())).toEqual({ status: 200, body: { on: true, freeLeft: 12, feeIqd: 100, lookFeeIqd: 250, setFeeIqd: 500, triesEach: 3 } });
+        expect(await answer(get())).toEqual({ status: 200, body: { on: true, freeLeft: 12, planPhotos: 20, packLeft: 3, packs: [], feeIqd: 100, lookFeeIqd: 250, setFeeIqd: 500, triesEach: 3 } });
         expect(db.rpc).toHaveBeenCalledWith("photo_edit_allowance", { p_tenant: SHOP });
         env.AI_PHOTO_TENANT_IDS = "*";
         expect((await answer(get())).body.on).toBe(true);
@@ -69,7 +69,7 @@ describe("GET /api/products/photo-edits", () => {
 
     it.each([undefined, "44444444-4444-4444-8444-444444444444"])("is off for everybody not on the list (%s), and asks the database nothing", async (list) => {
         env.AI_PHOTO_TENANT_IDS = list;
-        expect(await answer(get())).toEqual({ status: 200, body: { on: false, freeLeft: 0, feeIqd: 0, lookFeeIqd: 0, setFeeIqd: 0, triesEach: 0 } });
+        expect(await answer(get())).toEqual({ status: 200, body: { on: false, freeLeft: 0, planPhotos: 0, packLeft: 0, packs: [], feeIqd: 0, lookFeeIqd: 0, setFeeIqd: 0, triesEach: 0 } });
         expect(db.rpc).not.toHaveBeenCalled();
     });
 

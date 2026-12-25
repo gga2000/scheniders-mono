@@ -2,20 +2,20 @@
 
 import { Loader2, Plus } from "lucide-react";
 import { useState } from "react";
-import { QuietLink } from "@/components/layout/quiet-link";
 import { useLanguage } from "@/hooks/use-language";
 import type { NewPhoto, PhotoEdits } from "@/hooks/use-photo-edits";
 import { usePlayApp } from "@/hooks/use-play-app";
 import { toast } from "@/hooks/use-toast";
-import { BILLING_PAY_PATH } from "@/lib/billing/lock-routes";
 import { PhotoEditRefused } from "@/lib/product-photos/edit-calls";
 import type { PhotoLook } from "@/lib/product-photos/looks";
 import { priceOf, type PhotoSet, type SetPhoto } from "@/lib/product-photos/photo-sets";
 import { formatIQD } from "@/lib/utils";
 import { AddLookSheet } from "./add-look-sheet";
+import { PackSheet } from "./pack-sheet";
 import { SetFooter } from "./set-footer";
 import { SetTile } from "./set-tile";
 import { SetViewer } from "./set-viewer";
+import { WalletShort } from "./wallet-short";
 
 interface SetOpenProps {
     set: PhotoSet;
@@ -25,7 +25,7 @@ interface SetOpenProps {
 }
 
 /** The photos of a set as they come in: tick the good ones, add more looks, and put them on the product together. */
-export function SetOpen({ set, edits: { offer, startSet, keepSet, dropSet }, onUsed, onDropped }: SetOpenProps) {
+export function SetOpen({ set, edits: { offer, startSet, keepSet, buyPack, dropSet }, onUsed, onDropped }: SetOpenProps) {
     const { t } = useLanguage();
     const inPlayApp = usePlayApp();
     const [ticked, setTicked] = useState<ReadonlySet<string>>(() => new Set());
@@ -34,9 +34,12 @@ export function SetOpen({ set, edits: { offer, startSet, keepSet, dropSet }, onU
     const [starting, setStarting] = useState(false);
     const [saving, setSaving] = useState(false);
     const [short, setShort] = useState(false);
+    const [buying, setBuying] = useState(false);
 
     const chosen = set.photos.filter((photo) => photo.url !== null && ticked.has(photo.id));
     const price = priceOf(chosen, offer, set);
+    /** Scenes and angles are about to be paid one by one, and a pack is cheaper. */
+    const cheaper = !inPlayApp && offer.packs.length > 0 && price.iqd > offer.feeIqd;
 
     const toggle = (id: string) => {
         setShort(false);
@@ -129,24 +132,26 @@ export function SetOpen({ set, edits: { offer, startSet, keepSet, dropSet }, onU
 
             {set.ready > 0 && (
                 <SetFooter>
-                    {short && (
-                        <div role="alert" className="flex items-center gap-3 rounded-2xl bg-[var(--card-bg)] py-1.5 pe-1.5 ps-4 text-sm font-medium text-foreground">
-                            <span className="min-w-0 flex-1 py-2">{t("photos.pro.refused.wallet")}</span>
-                            {!inPlayApp && <QuietLink href={BILLING_PAY_PATH} className="flex h-11 items-center rounded-xl bg-foreground px-4 font-bold text-background">{t("photos.pro.topUp")}</QuietLink>}
-                        </div>
-                    )}
+                    {short && <WalletShort />}
                     <button type="button" disabled={chosen.length === 0 || saving} onClick={() => void use()} className="flex h-14 w-full items-center justify-center gap-2.5 rounded-2xl bg-[#d91f36] text-lg font-bold text-white disabled:opacity-60">
                         {saving && <Loader2 className="h-5 w-5 animate-spin" aria-hidden />}
                         {t("photos.set.use", { count: chosen.length })}
-                        {price > 0 && <bdi className="rounded-full bg-white/20 px-2.5 text-base">{formatIQD(price)}</bdi>}
+                        {price.iqd > 0 && <bdi className="rounded-full bg-white/20 px-2.5 text-base">{formatIQD(price.iqd)}</bdi>}
                     </button>
                     <p className="text-center text-[13px] leading-relaxed text-[var(--foreground-muted)]">
-                        {price > 0 && `${t("photos.compare.fee", { fee: formatIQD(price) })} `}
+                        {price.pack > 0 && `${t("photos.pack.takes", { count: price.pack, left: offer.packLeft - price.pack })} `}
+                        {price.iqd > 0 && `${t("photos.compare.fee", { fee: formatIQD(price.iqd) })} `}
                         {t(chosen.some(({ look }) => look === "clean") ? "photos.set.goes" : "photos.compare.safe")}
                     </p>
+                    {cheaper && (
+                        <button type="button" onClick={() => setBuying(true)} className="block h-11 w-full rounded-2xl text-base font-bold text-foreground underline underline-offset-4 active:bg-foreground/5">
+                            {t("photos.pack.cheaper")}
+                        </button>
+                    )}
                 </SetFooter>
             )}
 
+            {buying && <PackSheet edits={{ offer, buyPack }} onClose={() => setBuying(false)} />}
             {viewed && (
                 <SetViewer
                     set={set}

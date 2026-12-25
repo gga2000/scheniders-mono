@@ -37,8 +37,8 @@ export interface PhotoSet {
     photos: readonly SetPhoto[];
     working: number;
     ready: number;
-    /** What was paid in this sitting before, for the four that share a price. */
-    paid: number;
+    /** What the ones used before were worth, of the four that share a price. */
+    worth: number;
     /** The looks of the four that were used before. */
     used: readonly PhotoLook[];
 }
@@ -77,7 +77,7 @@ export function groupSets(tries: readonly PhotoTry[], now: number): PhotoSet[] {
                 photos,
                 working: photos.filter(({ state }) => state === "working").length,
                 ready: photos.filter(({ state }) => state === "ready").length,
-                paid: kept.reduce((sum, row) => sum + row.fee_iqd, 0),
+                worth: kept.reduce((sum, row) => sum + row.price_iqd, 0),
                 used: kept.map(({ look }) => look),
             };
             return [set];
@@ -91,31 +91,40 @@ function stateOf(row: PhotoTry, now: number): SetPhoto["state"] | null {
     return row.status === "failed" ? "failed" : null;
 }
 
-type Prices = Pick<PhotoEditOffer, "freeLeft" | "feeIqd" | "lookFeeIqd" | "setFeeIqd">;
+type Prices = Pick<PhotoEditOffer, "freeLeft" | "packLeft" | "feeIqd" | "lookFeeIqd" | "setFeeIqd">;
 type Priced = Pick<SetPhoto, "look" | "inSet">;
 
-/** What using these photos costs: the free places go to the dearest, and the four of a set never cost more than their price together. */
-export function priceOf(photos: readonly Priced[], prices: Prices, before: Pick<PhotoSet, "paid" | "used"> = { paid: 0, used: [] }): number {
-    let free = prices.freeLeft;
-    let paid = before.paid;
-    let total = 0;
+/** What using some photos takes: from the free ones, from a pack, and from the wallet. */
+export interface SetPrice {
+    free: number;
+    pack: number;
+    iqd: number;
+}
+
+/**
+ * What using these photos takes. The four of a set never cost more than their
+ * price together, so a set takes two free ones and not four. The dearest go
+ * first: to the free ones, then to a pack, and the wallet pays the rest. A
+ * clean photo costs less than one of a pack and is never taken from there.
+ */
+export function priceOf(photos: readonly Priced[], prices: Prices, before: Pick<PhotoSet, "worth" | "used"> = { worth: 0, used: [] }): SetPrice {
+    const price: SetPrice = { free: 0, pack: 0, iqd: 0 };
+    let worth = before.worth;
     const seen = new Set(before.used);
     for (const { look, inSet } of [...photos].sort((a, b) => Number(a.look === "clean") - Number(b.look === "clean"))) {
-        // A second photo of the same look is not one of the four.
-        const shares = inSet && !seen.has(look);
-        if (inSet) seen.add(look);
-        if (free > 0) {
-            free -= 1;
-            continue;
-        }
         let fee = look === "clean" ? prices.feeIqd : prices.lookFeeIqd;
-        if (shares) {
-            fee = Math.min(fee, Math.max(0, prices.setFeeIqd - paid));
-            paid += fee;
+        // A second photo of the same look is not one of the four.
+        if (inSet && !seen.has(look)) {
+            seen.add(look);
+            fee = Math.min(fee, Math.max(0, prices.setFeeIqd - worth));
+            worth += fee;
         }
-        total += fee;
+        if (fee === 0) continue;
+        if (price.free < prices.freeLeft) price.free += 1;
+        else if (look !== "clean" && price.pack < prices.packLeft) price.pack += 1;
+        else price.iqd += fee;
     }
-    return total;
+    return price;
 }
 
 /** The list as the server has it once a sitting was decided: `used` are on the product, the rest of it is gone, and what still runs is left alone. */
