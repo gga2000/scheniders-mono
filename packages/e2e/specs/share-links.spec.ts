@@ -76,3 +76,49 @@ test("a product link sent on WhatsApp shows its own card, with a picture light e
     }
     expect((await read("/share-picture/000000000000")).status()).toBe(404);
 });
+
+test("a shop that uploaded no share picture sends one made from its name and first photo, and Google sees the shop, not Fermi", async ({ people }) => {
+    const shop = await openShop("متجر الواحة");
+    const product = await addProduct(shop, { name: "عطر العود" });
+    const other = await addProduct(shop, { name: "عطر الورد" });
+    const soldOut = await addProduct(shop, { name: "عطر خلصان" });
+    await rows(db.from("products").update({ storefront_sold_out: true }).eq("id", soldOut.id).select("id"));
+    // A product page like many shops have: the product and nothing after it.
+    await changeStore(shop, (saved) => ({
+        ...saved,
+        pages: (saved.pages as { page_id: string; sections: { type: string }[] }[]).map((page) =>
+            page.page_id === "product" ? { ...page, sections: page.sections.filter((s) => s.type !== "product_grid") } : page,
+        ),
+    }));
+    const path = `${shop.id}/photo.png`;
+    const upload = await db.storage.from("product-images").upload(path, heavyPng(300), { contentType: "image/png" });
+    if (upload.error) throw upload.error;
+    const { publicUrl } = db.storage.from("product-images").getPublicUrl(path).data;
+    await rows(db.from("products").update({ image_url: publicUrl }).eq("id", other.id).select("id"));
+
+    const page = await people.shopper();
+    const read = (address: string) => {
+        const { host, pathname } = new URL(address, storeUrl(shop.slug));
+        return page.request.get(`http://localhost:3001${pathname}`, { headers: { host, "user-agent": "WhatsApp/2.23.20.0 A" } });
+    };
+    const html = await (await read("/")).text();
+    expect(html).toMatch(/<title>[^<]*متجر الواحة[^<]*<\/title>/);
+    expect(html).toMatch(/<link rel="icon" href="[^"]*favicon\.ico"/); // no logo: never left without an icon
+    expect(html.match(/<title>([^<]*)/)?.[1]).not.toContain("Fermi");
+    const address = tagsOf(html).get("og:image") ?? "";
+    expect(address).toContain("/share-picture/made/");
+    const shown = await read(address);
+    expect(shown.status()).toBe(200);
+    expect(shown.headers()["content-type"]).toBe("image/jpeg");
+    expect(shown.headers()["cache-control"]).toContain("s-maxage");
+    expect((await shown.body()).length).toBeLessThan(300 * 1024);
+    expect((await read("/share-picture/made/000000000000")).status()).toBe(404);
+
+    // The end of a product page leads on to what else can be bought.
+    await page.goto(storeUrl(shop.slug, `/products/${product.id}`));
+    const more = page.locator("[data-shelf-row]");
+    await expect(more.getByText("شوف هم")).toBeVisible();
+    await expect(more.getByText(soldOut.name)).toHaveCount(0);
+    await more.getByText(other.name).click();
+    await expect(page.getByRole("heading", { name: other.name }).first()).toBeVisible();
+});

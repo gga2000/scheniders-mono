@@ -153,6 +153,31 @@ describe("governorate code on the stored order", () => {
   });
 });
 
+// The merchant closes a product; the real count never does (lib/storefront-stock).
+describe("a product the merchant closed", () => {
+  const order = async (over: Row, quantity: number) => {
+    const fake = install(baseTables({ products: [product(PERFUME, 35000, over)], product_tiered_pricing: [] }));
+    const res = await submitCheckout({ tenantId: TENANT, customer, items: [line(PERFUME, 35000, quantity)] });
+    return { reasons: res.issues?.map((i) => i.reason) ?? [], placed: recordedOrder(fake) !== undefined };
+  };
+
+  it.each([
+    ["marked out of stock", { storefront_sold_out: true }, 1, ["unavailable"]],
+    ["the store's own number is 0", { storefront_stock: 0 }, 1, ["unavailable"]],
+    ["more pieces than the store's own number", { storefront_stock: 3 }, 4, ["invalid_quantity"]],
+  ])("%s: not ordered", async (_label, over, quantity, reasons) => {
+    expect(await order(over, quantity)).toEqual({ reasons, placed: false });
+  });
+
+  it.each([
+    ["as many as the store's own number", { storefront_stock: 3 }, 3],
+    ["nothing left by the real count", { stock_quantity: 0 }, 2],
+    ["more than the real count", { stock_quantity: 5, reserved_quantity: 4 }, 3],
+  ])("%s: ordered", async (_label, over, quantity) => {
+    expect(await order(over, quantity)).toEqual({ reasons: [], placed: true });
+  });
+});
+
 describe("quantity price breaks", () => {
   it("charges the tier the shopper was shown", async () => {
     const fake = install(baseTables());
@@ -595,6 +620,19 @@ describe("P2-3: an idempotent replay has no side effects", () => {
     expect(pointsCalls(fake)).toEqual([]);
     expect(fake.rpcCalls.some((c) => c.fn === "create_storefront_order")).toBe(false);
     vi.unstubAllEnvs();
+  });
+
+  // The order exists: nothing that closed since may tell the shopper it does not.
+  it.each([
+    ["the store pauses new orders", { restrictions: { blocks: { new_orders: true } }, status: "limited" }, {}],
+    ["the delivery window closes", {}, { delivery: { date: "2020-01-01", window_id: "gone" } }],
+  ])("a retry still finds its order after %s", async (_label, tenant, payload) => {
+    const tables = loyaltyTables([{ id: EXISTING, order_id: "SH-0007", tenant_id: TENANT, idempotency_key: KEY, price: 35000, delivery_fee: 5000 }]);
+    Object.assign(tables.tenants[0], tenant);
+    install(tables);
+    const order = { tenantId: TENANT, customer, items: [line(PERFUME, 35000, 1)], ...payload };
+    expect(await submitCheckout({ ...order, idempotencyKey: KEY })).toMatchObject({ success: true, orderNumber: "SH-0007" });
+    expect((await submitCheckout({ ...order, idempotencyKey: "another-key-0002" })).success).toBe(false);
   });
 
   it("another tenant's order with the same key is not a replay", async () => {

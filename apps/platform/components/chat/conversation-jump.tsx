@@ -18,6 +18,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { usePresenceStore } from "@/store/use-presence-store";
 import { useLanguage } from "@/components/providers/language-provider";
 import { fuzzyRank } from "@/lib/chat/fuzzy";
+import { toast } from "@/hooks/use-toast";
 
 type Candidate =
     | { type: "conversation"; conv: ConversationWithMeta; label: string }
@@ -104,6 +105,8 @@ export function ConversationJump() {
                 setActiveConversation(convId);
                 setOpen(false);
                 setQuery("");
+            } catch {
+                toast.error(t("chatFail.open"));
             } finally {
                 setStartingId(null);
             }

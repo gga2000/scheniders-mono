@@ -11,11 +11,12 @@ import { foundationDoneCount, FOUNDATION_STEPS, type FoundationStatus } from "@/
 import { lineText, type GuideLocale } from "@/lib/merchant-guide/script";
 import { FOUNDATION_LABELS } from "@/lib/merchant-guide/steps";
 import { ShopIdentitySaveError } from "@/lib/shop-identity";
-import { LOGO_TYPES, logoProblem, uploadTenantAsset } from "@/lib/tenant-asset-upload";
+import { LOGO_TYPES, logoProblem, shrinkLogo, uploadTenantAsset } from "@/lib/tenant-asset-upload";
 import { cn } from "@/lib/utils";
 import { GuideCoachCard } from "./guide-coach-card";
 import { GuideNameLogos } from "./guide-name-logos";
 import { GuidePill } from "./guide-pill";
+import { useFoldedCard } from "./guide-setup-store";
 import { GuideShopBar } from "./guide-shop-bar";
 import type { GuideTrackStep } from "./guide-track";
 import { guideShopKey, saveShopDetails, shopNameKeys, type ShopDetailsChange } from "./use-merchant-guide-data";
@@ -79,7 +80,8 @@ export function GuideShopStep({
     const dir = useTextDir();
     const queryClient = useQueryClient();
     const inputId = useId();
-    const [minimized, setMinimized] = useState(false);
+    // Folded into its pill: it stays folded from page to page until another card comes up.
+    const [minimized, setMinimized] = useFoldedCard("shop");
 
     const savedName = working?.brand_kit?.identity?.name?.trim() ?? "";
     const savedLogo = working?.brand_kit?.identity?.logo_url?.trim() ?? "";
@@ -110,9 +112,8 @@ export function GuideShopStep({
 
     const pick = async (file: File | undefined, drawn: { id: NameLogoId; name: string } | null = null): Promise<void> => {
         if (!file) return;
-        const problem = logoProblem(file);
-        if (problem) {
-            setLogoError(t(problem === "type" ? "guide.shop.logoType" : "guide.shop.logoSize"));
+        if (logoProblem(file) === "type") {
+            setLogoError(t("guide.shop.logoType"));
             return;
         }
         setLogoError(null);
@@ -120,13 +121,30 @@ export function GuideShopStep({
         const preview = URL.createObjectURL(file);
         previewRef.current = preview;
         setPicked({ preview, url: null, drawn });
+        const turnAway = (message: string): void => {
+            setPicked((now) => (now?.preview === preview ? null : now));
+            // A second pick since then answers for itself.
+            if (previewRef.current === preview) setLogoError(t(message));
+        };
+        let logo: File;
         try {
-            const url = await uploadTenantAsset(tenantId, file, "brand-identity-logo");
+            // A big picture is made smaller here, not turned away (audit, 25 Dec).
+            logo = await shrinkLogo(file);
+        } catch {
+            // The browser couldn't open it as a picture.
+            turnAway("guide.shop.logoType");
+            return;
+        }
+        if (logoProblem(logo)) {
+            turnAway("guide.shop.logoSize");
+            return;
+        }
+        try {
+            const url = await uploadTenantAsset(tenantId, logo, "brand-identity-logo");
             // A second pick while this one uploaded wins.
             setPicked((now) => (now?.preview === preview ? { preview, url, drawn } : now));
         } catch {
-            setPicked((now) => (now?.preview === preview ? null : now));
-            setLogoError(t("guide.shop.logoFailed"));
+            turnAway("guide.shop.logoFailed");
         }
     };
 

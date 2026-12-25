@@ -14,6 +14,8 @@ import {
     dedupeReasonsByLabel,
 } from "@/lib/order-reasons";
 import { useAuth } from "@/components/auth/auth-provider";
+import { useLanguage } from "@/hooks/use-language";
+import { toast } from "@/hooks/use-toast";
 
 export const orderReasonKeys = {
     all: ["order-reasons"] as const,
@@ -75,12 +77,16 @@ export function useOrderReasonMutations(kind: ReasonKind) {
     const { tenantId } = useAuth();
     const key = orderReasonKeys.list(kind);
     const invalidate = () => queryClient.invalidateQueries({ queryKey: orderReasonKeys.all });
+    const { t } = useLanguage();
+    // The list saves by itself, so a change that did not save has to say so.
+    const saveFailed = () => toast.error(t("errorText.reasonSave"));
 
     const create = useMutation({
         mutationFn: (input: { label_ar: string; label_en?: string | null; sort_order: number }) => {
             if (!tenantId) throw new Error("No active tenant");
             return createOrderReason({ tenant_id: tenantId, kind, ...input });
         },
+        onError: saveFailed,
         onSettled: invalidate,
     });
 
@@ -104,6 +110,7 @@ export function useOrderReasonMutations(kind: ReasonKind) {
         },
         onError: (_e, _v, ctx) => {
             if (ctx?.previous) queryClient.setQueryData(key, ctx.previous);
+            saveFailed();
         },
         onSettled: invalidate,
     });
@@ -122,6 +129,7 @@ export function useOrderReasonMutations(kind: ReasonKind) {
         },
         onError: (_e, _v, ctx) => {
             if (ctx?.previous) queryClient.setQueryData(key, ctx.previous);
+            saveFailed();
         },
         onSettled: invalidate,
     });
@@ -149,6 +157,7 @@ export function useOrderReasonMutations(kind: ReasonKind) {
         },
         onError: (_e, _v, ctx) => {
             if (ctx?.previous) queryClient.setQueryData(key, ctx.previous);
+            saveFailed();
         },
         onSettled: invalidate,
     });

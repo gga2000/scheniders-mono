@@ -510,15 +510,19 @@ function shopNameOf(facts: PolicyFacts): string | null {
   return name === "" ? null : name;
 }
 
+/** A number is read as one word, so the spaces between its groups never
+ *  break a line («0780 123» with «4567» under it). */
+const oneWord = (number: string): string => number.replace(/\s/g, "\u00a0");
+
 function phoneParts(raw: string): { text: string; tel: string; wa: string } {
   const local = normalizeIraqiMobile(raw);
   if (local) {
-    return { text: formatIraqiPhoneDisplay(local), tel: local, wa: `964${local.slice(1)}` };
+    return { text: oneWord(formatIraqiPhoneDisplay(local)), tel: local, wa: `964${local.slice(1)}` };
   }
   // A landline or foreign number, linked by the rule the footer dials it
   // with: a local `01 555 1234` is `+96415551234`, never `+015551234`.
   const digits = internationalPhoneDigits(raw);
-  return { text: raw.trim(), tel: `+${digits}`, wa: digits };
+  return { text: oneWord(raw.trim()), tel: `+${digits}`, wa: digits };
 }
 
 function samePhone(a: string, b: string): boolean {

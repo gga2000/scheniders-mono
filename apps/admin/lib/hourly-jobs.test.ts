@@ -173,6 +173,14 @@ describe("vercelJobProblems (WJ-R4-02)", () => {
     expect(vercelJobProblems([vrun("backup", 3200, 1440)], NOW)).toHaveLength(1);
   });
 
+  it("names the copy outside Supabase after one skipped night, not after a late one", () => {
+    expect(vercelJobProblems([vrun("outside-copy", 29 * 60, 1440)], NOW)).toEqual([]);
+    expect(vercelJobProblems([vrun("outside-copy", 31 * 60, 1440)], NOW)).toEqual([
+      { job: "vercel:outside-copy", problem: "stopped", last_run: minutesAgo(31 * 60), message: null },
+    ]);
+    expect(jobLabel("vercel:outside-copy")).toBe("The nightly copy outside Supabase");
+  });
+
   it("labels a platform job by its slug", () => {
     expect(jobLabel("vercel:prime-sync")).toBe("The scheduled job prime-sync");
   });

@@ -10,6 +10,7 @@ import type { Order } from "@/lib/supabase";
 import type { Expense } from "@/types/expense";
 import type { FinancePeriod } from "@/hooks/use-finance-period";
 import { useLanguage } from "@/hooks/use-language";
+import { AXIS_TICK, axisDate } from "../primitives/axis-date";
 import { SectionCard } from "../primitives/section-card";
 import { FinanceValue } from "../primitives/finance-value";
 import { FinanceTooltip } from "../primitives/finance-tooltip";
@@ -26,7 +27,7 @@ interface Props {
 }
 
 export function ForecastsTab({ orders, cashInTransit, expenses, period }: Props) {
-
+    const { language } = useLanguage();
     const forecast = useMemo(() => buildForecast(orders), [orders]);
 
     // Spending in the selected period, burned at that period's own daily rate.
@@ -36,13 +37,16 @@ export function ForecastsTab({ orders, cashInTransit, expenses, period }: Props)
         return { ...coverDays(cashInTransit, periodExpenses, days), inTransit: cashInTransit };
     }, [cashInTransit, expenses, period.start, period.end]);
 
-    const chart = useMemo(() => forecast.chart.map((p) => ({
-        label: shortDay(p.day),
-        historical: p.avg7,
-        best: p.best,
-        likely: p.likely,
-        worst: p.worst,
-    })), [forecast.chart]);
+    const chart = useMemo(() => {
+        const locale = language === "ar" ? "ar-IQ-u-nu-latn" : "en-US";
+        return forecast.chart.map((p) => ({
+            label: axisDate(new Date(`${p.day}T00:00:00Z`), locale, { month: "short", day: "numeric" }),
+            historical: p.avg7,
+            best: p.best,
+            likely: p.likely,
+            worst: p.worst,
+        }));
+    }, [forecast.chart, language]);
 
     const momentumPct = forecast.momentum * 100;
     const momentumTone = momentumPct >= 5 ? "emerald" : momentumPct >= -5 ? "amber" : "rose";
@@ -82,7 +86,7 @@ function ScenarioStrip({
     ];
 
     return (
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
             {cards.map((c) => {
                 const Icon = c.icon;
                 return (
@@ -90,18 +94,18 @@ function ScenarioStrip({
                         key={c.label}
                         initial={{ opacity: 0, y: 6 }}
                         animate={{ opacity: 1, y: 0 }}
-                        className="rounded-2xl border border-[var(--card-border)] bg-[var(--card-bg)] p-4 ring-1 ring-violet-500/10"
+                        className="rounded-2xl border border-[var(--card-border)] bg-[var(--card-bg)] p-4 ring-1 ring-slate-500/10"
                     >
                         <div className="flex items-center gap-2 mb-2">
-                            <div className="w-7 h-7 rounded-lg bg-violet-500/10 text-violet-600 dark:text-violet-400 flex items-center justify-center">
+                            <div className="w-7 h-7 rounded-lg bg-slate-500/10 text-slate-600 dark:text-slate-400 flex items-center justify-center">
                                 <Icon className="w-3.5 h-3.5" />
                             </div>
                             <div className="text-[10.5px] uppercase tracking-wider text-muted font-semibold">{c.label}</div>
                         </div>
-                        <FinanceValue value={c.data.likely} abbreviate className="text-2xl font-bold text-foreground tabular-nums block text-left" />
-                        <div className="text-[10.5px] text-muted mt-1 flex items-center gap-3">
-                            <span>{t("finances.forecast.worst")} <bdi><FinanceValue value={c.data.worst} abbreviate className="text-rose-600 dark:text-rose-400 inline" /></bdi></span>
-                            <span>{t("finances.forecast.best")} <bdi><FinanceValue value={c.data.best} abbreviate className="text-emerald-600 dark:text-emerald-400 inline" /></bdi></span>
+                        <FinanceValue value={c.data.likely} className="text-2xl font-bold text-foreground tabular-nums block text-left" />
+                        <div className="text-[10.5px] text-muted mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5">
+                            <span>{t("finances.forecast.worst")} <bdi><FinanceValue value={c.data.worst} className="text-rose-600 dark:text-rose-400 inline" /></bdi></span>
+                            <span>{t("finances.forecast.best")} <bdi><FinanceValue value={c.data.best} className="text-emerald-600 dark:text-emerald-400 inline" /></bdi></span>
                         </div>
                     </motion.div>
                 );
@@ -125,7 +129,6 @@ function ProjectionChart({
             title={t("finances.forecast.title")}
             subtitle={t("finances.forecast.sub")}
             icon={TrendingUp}
-            accent="violet"
             action={
                 <span className={cn(
                     "inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-semibold border",
@@ -157,20 +160,20 @@ function ProjectionChart({
                                 <stop offset="95%" stopColor="#f43f5e" stopOpacity={0} />
                             </linearGradient>
                             <linearGradient id="histGradient" x1="0" y1="0" x2="0" y2="1">
-                                <stop offset="5%" stopColor="#8b5cf6" stopOpacity={0.4} />
-                                <stop offset="95%" stopColor="#8b5cf6" stopOpacity={0} />
+                                <stop offset="5%" stopColor="var(--foreground)" stopOpacity={0.14} />
+                                <stop offset="95%" stopColor="var(--foreground)" stopOpacity={0} />
                             </linearGradient>
                         </defs>
                         <CartesianGrid strokeDasharray="3 3" stroke="var(--card-border)" vertical={false} />
-                        <XAxis dataKey="label" tick={{ fontSize: 11, fill: "currentColor", opacity: 0.6 }} axisLine={false} tickLine={false} interval={13} />
-                        <YAxis tick={{ fontSize: 11, fill: "currentColor", opacity: 0.6 }} axisLine={false} tickLine={false}
+                        <XAxis dataKey="label" tick={AXIS_TICK} axisLine={false} tickLine={false} interval="equidistantPreserveStart" minTickGap={24} />
+                        <YAxis tick={AXIS_TICK} axisLine={false} tickLine={false}
                             tickFormatter={(v) => v >= 1_000_000 ? `${(v / 1_000_000).toFixed(1)}M` : v >= 1000 ? `${Math.round(v / 1000)}K` : v}
                         />
                         <Tooltip content={(p) => <FinanceTooltip {...p} />} />
                         <Area type="monotone" dataKey="best" name={t("finances.forecast.series.best")} stroke="#10b981" strokeWidth={1.5} fill="url(#bestGradient)" connectNulls />
                         <Area type="monotone" dataKey="worst" name={t("finances.forecast.series.worst")} stroke="#f43f5e" strokeWidth={1.5} fill="url(#worstGradient)" connectNulls strokeDasharray="3 3" />
-                        <Area type="monotone" dataKey="likely" name={t("finances.forecast.series.likely")} stroke="#8b5cf6" strokeWidth={2} fill="none" connectNulls />
-                        <Area type="monotone" dataKey="historical" name={t("finances.forecast.series.historical")} stroke="#6366f1" strokeWidth={2} fill="url(#histGradient)" />
+                        <Area type="monotone" dataKey="likely" name={t("finances.forecast.series.likely")} stroke="var(--foreground)" strokeWidth={2} strokeDasharray="6 4" fill="none" connectNulls />
+                        <Area type="monotone" dataKey="historical" name={t("finances.forecast.series.historical")} stroke="var(--foreground)" strokeWidth={2} fill="url(#histGradient)" />
                     </AreaChart>
                 </ResponsiveContainer>
             </div>
@@ -194,7 +197,6 @@ function CashCoverCard({
             title={t("finances.forecast.cover.title")}
             subtitle={t("finances.forecast.cover.sub")}
             icon={Wallet}
-            accent={tone === "rose" ? "rose" : tone === "amber" ? "amber" : "emerald"}
         >
             <div className="space-y-4 py-2">
                 <div>
@@ -204,7 +206,7 @@ function CashCoverCard({
                 <div className="grid grid-cols-2 gap-3">
                     <div className="rounded-xl border border-[var(--card-border)] bg-[var(--background)]/40 p-3">
                         <div className="text-[10.5px] uppercase tracking-wider text-muted font-semibold">{t("finances.forecast.cover.burn")}</div>
-                        <FinanceValue value={runway.dailyBurn} abbreviate className="text-xl font-bold text-foreground tabular-nums" />
+                        <FinanceValue value={runway.dailyBurn} className="text-xl font-bold text-foreground tabular-nums" />
                     </div>
                     <div className={cn(
                         "rounded-xl border p-3",
@@ -256,10 +258,9 @@ function ForecastConfidenceCard({
             title={t("finances.forecast.health.title")}
             subtitle={t("finances.forecast.health.sub")}
             icon={Target}
-            accent="cyan"
         >
             <div className="space-y-3 py-1">
-                <Row label={t("finances.forecast.health.baseline")} value={<FinanceValue value={baseline} abbreviate className="text-foreground tabular-nums font-semibold" />} />
+                <Row label={t("finances.forecast.health.baseline")} value={<FinanceValue value={baseline} className="text-foreground tabular-nums font-semibold" />} />
                 <Row
                     label={momentumClamped ? t("finances.forecast.health.momentumCapped") : t("finances.forecast.health.momentum")}
                     value={
@@ -305,9 +306,4 @@ function Row({ label, value }: { label: string; value: React.ReactNode }) {
             <span className="text-[13px]">{value}</span>
         </div>
     );
-}
-
-function shortDay(day: string): string {
-    const [, month, date] = day.split("-");
-    return `${Number(month)}/${Number(date)}`;
 }

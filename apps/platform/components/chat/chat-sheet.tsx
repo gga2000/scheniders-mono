@@ -325,10 +325,10 @@ export function ChatSheet() {
                                         </span>
                                         <div>
                                             <p className="text-sm font-semibold text-foreground">
-                                                {t("chat.pickConversation", "Pick a conversation")}
+                                                <bdi>{t("chat.pickConversation", "Pick a conversation")}</bdi>
                                             </p>
                                             <p className="mt-1 text-xs text-muted-foreground">
-                                                {t("chat.pickConversationDesc", "Choose a channel or teammate to start chatting.")}
+                                                <bdi>{t("chat.pickConversationDesc", "Choose a channel or teammate to start chatting.")}</bdi>
                                             </p>
                                         </div>
                                     </div>

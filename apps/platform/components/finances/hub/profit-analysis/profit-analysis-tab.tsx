@@ -108,7 +108,7 @@ export function ProfitAnalysisTab({ orders, products, expenses, period, dateRang
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 <div className="flex flex-col">
                     <h2 className="text-lg font-semibold text-foreground mb-4 flex items-center gap-2">
-                        <Target className="w-5 h-5 text-indigo-600" />
+                        <Target className="w-5 h-5 text-slate-600" />
                         {t("analytics.pipeline")}
                         <span className="text-xs font-normal text-muted"><bdi>{t("analytics.pipelineDesc")}</bdi></span>
                     </h2>
@@ -128,7 +128,7 @@ export function ProfitAnalysisTab({ orders, products, expenses, period, dateRang
             {/* Order funnel — full width */}
             <div className="flex flex-col">
                 <h2 className="text-lg font-semibold text-foreground mb-4 flex items-center gap-2">
-                    <ListChecks className="w-5 h-5 text-teal-600" />
+                    <ListChecks className="w-5 h-5 text-slate-600" />
                     {t("analytics.orderFunnel")}
                     <span className="text-xs font-normal text-muted"><bdi>{t("analytics.orderFunnelDesc")}</bdi></span>
                 </h2>

@@ -39,6 +39,7 @@ function CurrentPeriod() {
                 onRefresh={() => undefined}
                 onOpenRoleDefaults={() => undefined}
                 payableCount={payrollEmployees.filter((e) => e.calculation.netSalary > 0).length}
+                payableTotal={totalDue}
                 onPayAll={() => undefined}
             />
             <SalaryOverviewCards

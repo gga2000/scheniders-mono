@@ -3,7 +3,8 @@
 import { useMemo } from "react";
 import { useLanguage } from "@/hooks/use-language";
 import type { FinanceOverviewResult } from "./use-finance-overview";
-import { formatIqdCompact } from "@scheniders/shared";
+import type { Locale } from "@/lib/i18n";
+import { formatIQD } from "@/lib/utils";
 
 export type InsightSeverity = "info" | "positive" | "warning" | "critical";
 
@@ -20,19 +21,6 @@ export interface Insight {
     hasSuggestion: boolean;
 }
 
-/** The words around an amount; the hook fills them from the active language. */
-export interface MoneyUnits {
-    iqd: string;
-    thousand: string;
-    million: string;
-}
-
-const EN_UNITS: MoneyUnits = { iqd: "IQD", thousand: "K", million: "M" };
-
-export function formatIQD(n: number, units: MoneyUnits = EN_UNITS): string {
-    return `${formatIqdCompact(n, units)} ${units.iqd}`;
-}
-
 function pct(curr: number, prev: number): number {
     if (prev === 0) return curr === 0 ? 0 : 100;
     return ((curr - prev) / Math.abs(prev)) * 100;
@@ -43,8 +31,8 @@ const MIN_DELIVERED_SHARE = 0.5;
 
 const SEVERITY_RANK: Record<InsightSeverity, number> = { critical: 0, warning: 1, positive: 2, info: 3 };
 
-export function buildFinanceInsights(data: FinanceOverviewResult, onTheRoad: number, units: MoneyUnits = EN_UNITS): Insight[] {
-    const iqd = (n: number) => formatIQD(n, units);
+export function buildFinanceInsights(data: FinanceOverviewResult, onTheRoad: number, language: Locale): Insight[] {
+    const iqd = (n: number) => formatIQD(n, language);
     const out: Insight[] = [];
 
     // 1. Revenue trajectory
@@ -219,9 +207,6 @@ export function buildFinanceInsights(data: FinanceOverviewResult, onTheRoad: num
 }
 
 export function useFinanceInsights(data: FinanceOverviewResult, onTheRoad: number): Insight[] {
-    const { t } = useLanguage();
-    const iqd = t("common.iqd");
-    const thousand = t("finances.insight.unitThousand");
-    const million = t("finances.insight.unitMillion");
-    return useMemo(() => buildFinanceInsights(data, onTheRoad, { iqd, thousand, million }), [data, onTheRoad, iqd, thousand, million]);
+    const { language } = useLanguage();
+    return useMemo(() => buildFinanceInsights(data, onTheRoad, language), [data, onTheRoad, language]);
 }

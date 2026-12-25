@@ -1,3 +1,5 @@
+import { existsSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { translations } from "@/lib/i18n";
 import { GUIDE_LINES } from "./script";
@@ -9,6 +11,7 @@ import {
     phaseStops,
     seeStop,
     tourDone,
+    tourFilm,
     tourOfferFor,
     type GuideShopFacts,
 } from "./tours";
@@ -94,6 +97,14 @@ describe("first-visit offers", () => {
         expect(tourOfferFor("/products/new", {}, plain)).toBeNull();
         expect(tourOfferFor("/customers/07701234567", {}, plain)).toBeNull();
     });
+
+    it("offers the look first on the store editor, which opens on it, then the delivery prices (audit, 25 Dec)", () => {
+        expect(tourOfferFor("/store/edit", {}, plain)?.id).toBe("look");
+        expect(tourOfferFor("/store/edit", { look: { later_at: "x" } }, plain)?.id).toBe("courier");
+        expect(tourOfferFor("/store/edit", { look: { done_at: "x" } }, plain)?.id).toBe("courier");
+        // «دليلك» lists them in their usual order.
+        expect(TOUR_PHASES.findIndex((p) => p.id === "courier")).toBeLessThan(TOUR_PHASES.findIndex((p) => p.id === "look"));
+    });
 });
 
 describe("words", () => {
@@ -104,5 +115,17 @@ describe("words", () => {
             for (const locale of ["ar", "en"] as const) expect(translations[locale]).toHaveProperty(stop.labelKey);
         }
         for (const p of TOUR_PHASES) for (const locale of ["ar", "en"] as const) expect(translations[locale]).toHaveProperty(p.labelKey);
+    });
+});
+
+describe("films", () => {
+    it("every tour's offer has its own scene on disk: the clip, its first frame and its lit last frame", () => {
+        const names = TOUR_PHASES.map((p) => tourFilm(p.id));
+        expect(new Set(names).size).toBe(TOUR_PHASES.length);
+        for (const name of names) {
+            for (const file of [`${name}.mp4`, `${name}.jpg`, `${name}-end.jpg`]) {
+                expect(existsSync(resolve(__dirname, "../../public/onboarding", file)), file).toBe(true);
+            }
+        }
     });
 });

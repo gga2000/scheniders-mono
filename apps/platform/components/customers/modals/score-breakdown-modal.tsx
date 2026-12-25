@@ -10,6 +10,7 @@ import { ModalShell } from "./modal-shell";
 import { TrustEventIcon } from "@/components/customers/detail/trust-event-icon";
 import { TrustEventDate } from "@/components/customers/detail/trust-event-date";
 import { cn } from "@/lib/utils";
+import { ReadFailed } from "@/components/ui/read-failed";
 
 /**
  * How the trust score adds up: the Trust factors card's bars (ScoreFactorBars,
@@ -28,7 +29,7 @@ export function ScoreBreakdownModal({ score: storedScore, blocked, scored }: {
 }) {
     const { t } = useLanguage();
     const { isScoreBreakdownModalOpen, setScoreBreakdownModalOpen, scoreBreakdownPhone } = useCustomerStore();
-    const { data: breakdown, isLoading } = useTrustScoreBreakdown(scoreBreakdownPhone || undefined);
+    const { data: breakdown, isLoading, isLoadingError, refetch } = useTrustScoreBreakdown(scoreBreakdownPhone || undefined);
     const { data: auditData } = useTrustAuditLog(scoreBreakdownPhone || undefined);
 
     const handleClose = () => setScoreBreakdownModalOpen(false);
@@ -61,6 +62,8 @@ export function ScoreBreakdownModal({ score: storedScore, blocked, scored }: {
                 ) : blocked ? (
                     // No factors for a blocked customer: they would add up to the score the hero hides.
                     <p dir="auto" className="text-left text-sm text-muted-foreground py-2">{t("customers.scoreBreakdown.notScored")}</p>
+                ) : isLoadingError ? (
+                    <ReadFailed onRetry={() => void refetch()} />
                 ) : items.length === 0 ? (
                     <p dir="auto" className="text-left text-sm text-muted-foreground py-4">{t("customers.scoreBreakdown.empty")}</p>
                 ) : (

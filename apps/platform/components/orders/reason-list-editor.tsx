@@ -104,9 +104,16 @@ export function ReasonListEditor({ kind, reasons, accent, usage, isFallback }: R
         const ar = addingAr.trim();
         if (!ar) return;
         const maxSort = Math.max(0, ...items.filter((i) => !i.is_system).map((i) => i.sort_order));
-        create.mutate({ label_ar: ar, label_en: addingEn.trim() || null, sort_order: maxSort + 1 });
-        setAddingAr("");
-        setAddingEn("");
+        // The typed words stay until the reason is saved, so a failed save loses nothing.
+        create.mutate(
+            { label_ar: ar, label_en: addingEn.trim() || null, sort_order: maxSort + 1 },
+            {
+                onSuccess: () => {
+                    setAddingAr("");
+                    setAddingEn("");
+                },
+            },
+        );
     }
 
     if (isFallback) {

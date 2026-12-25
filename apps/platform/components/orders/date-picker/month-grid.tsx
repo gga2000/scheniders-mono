@@ -42,14 +42,14 @@ export function MonthGrid({ month, weekStart, today, weekdays, range, preview, c
 
     return (
         <div>
-            <div className="grid grid-cols-[repeat(7,44px)]">
+            <div className="grid grid-cols-[repeat(7,44px)] max-sm:grid-cols-7">
                 {weekdays.map((letter, i) => (
                     <span key={i} className={cn("pb-2 pt-1 text-center text-xs font-semibold text-muted-foreground", i === friday && "opacity-50")}>
                         {letter}
                     </span>
                 ))}
             </div>
-            <div className="grid grid-cols-[repeat(7,44px)]">
+            <div className="grid grid-cols-[repeat(7,44px)] max-sm:grid-cols-7">
                 {cells.map((day, i) => {
                     if (!day) return <span key={`blank-${i}`} aria-hidden />;
                     const col = i % 7;

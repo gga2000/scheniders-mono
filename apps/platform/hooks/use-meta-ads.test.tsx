@@ -68,4 +68,18 @@ describe("the Ads page's report", () => {
         expect(report.deliveredOrders).toBe(1);
         expect(report.daily.find((d) => d.date === "2026-12-10")?.delivered).toBe(1);
     });
+
+    it("counts the first product of each campaign's orders, and leaves out a return", async () => {
+        const order = (product: string) => ({ created_at: "2026-12-10T10:00:00Z", status: "new", ad_channel: "meta", attribution: { campaignId: "c1" }, first_product: product });
+        respond((q) => {
+            if (q.target === "ad_spend_daily") {
+                return { data: apiPage(q, [{ spend_date: "2026-12-05", campaign_id: "c1", campaign_name: "Oud", spend_usd: 1, spend_iqd: 1500, impressions: 1, clicks: 1, results: 1 }]), error: null };
+            }
+            const placed = q.target === "orders" && carries(q, "neq", "status", "pending_checkout");
+            return { data: placed ? apiPage(q, [order("oud"), order("oud"), order("musk")]) : [], error: null };
+        });
+        expect((await readReport()).productsByCampaign).toEqual({ c1: { oud: 2, musk: 1 } });
+        const [placed] = queriesOn("orders").filter((q) => carries(q, "neq", "status", "pending_checkout"));
+        expect(placed && carries(placed, "or", "is_return.is.null,is_return.eq.false")).toBe(true);
+    });
 });

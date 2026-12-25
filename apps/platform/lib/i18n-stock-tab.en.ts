@@ -88,7 +88,7 @@ export const en: Record<string, string> = {
     "stockTab.order.keep": "Save as a draft",
     "stockTab.order.copy": "Copy the message",
     "stockTab.order.copied": "Message copied",
-    "stockTab.order.copyFailed": "We could not copy the message",
+    "stockTab.order.copyFailed": "We could not copy the message. Try again.",
     "stockTab.order.withDraft": "This supplier has draft {number}. This list joins it and both are sent together.",
     "stockTab.order.needName": "Type the supplier's name",
     "stockTab.order.needLines": "The list has no quantities",

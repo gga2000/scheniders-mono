@@ -20,12 +20,13 @@ export const BUTTON =
 
 /** The dark filled button for the one main action of a card or step. */
 export const BUTTON_DARK =
-    "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-stone-900 px-4 py-2.5 text-[13.5px] font-semibold text-stone-50 transition-colors hover:bg-stone-800 disabled:opacity-50 dark:bg-[#dcfb3a] dark:text-stone-900 dark:hover:bg-[#cdee1f]";
+    "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-stone-900 px-4 py-2.5 text-[13.5px] font-semibold text-stone-50 transition-colors hover:bg-stone-800 disabled:opacity-50 dark:bg-primary dark:text-primary-foreground dark:hover:bg-(--button-primary-hover)";
 
 /** Small rounded status pills. */
 export const PILL = "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-[12px] font-semibold";
 export const PILL_GOOD = "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300";
 export const PILL_BAD = "bg-rose-500/12 text-rose-700 dark:text-rose-300";
+export const PILL_WATCH = "bg-amber-500/15 text-amber-800 dark:text-amber-200";
 export const PILL_QUIET = "bg-stone-500/10 text-stone-600 dark:text-stone-300";
 export const PILL_ADS = "bg-[#4f63d8]/12 text-[#3a4cc0] dark:text-[#a9b4ff]";
 
@@ -35,6 +36,12 @@ export const SPEND_COLOR = "#4f63d8";
 /** Ads Manager, opened on the shop's own ad account. */
 export function adsManagerUrl(adAccountId: string): string {
     return `https://adsmanager.facebook.com/adsmanager/manage/campaigns?act=${encodeURIComponent(adAccountId)}`;
+}
+
+/** Ads Manager with these ads already ticked. */
+export function adsManagerAdsUrl(adAccountId: string, adIds: ReadonlyArray<string>): string {
+    const query = new URLSearchParams({ act: adAccountId, selected_ad_ids: adIds.join(",") });
+    return `https://adsmanager.facebook.com/adsmanager/manage/ads?${query.toString()}`;
 }
 
 /** Where a business makes a system-user token. */
