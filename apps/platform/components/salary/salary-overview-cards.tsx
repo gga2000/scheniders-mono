@@ -16,7 +16,7 @@ function Figure({ label, value, onClick }: { label: string; value: string; onCli
             <span className="block text-xs text-muted mb-1.5">{label}</span>
             <span className="flex items-center gap-1 text-base font-semibold text-foreground tabular-nums">
                 <bdi>{value}</bdi>
-                {onClick && <ChevronRight className="w-3.5 h-3.5 text-muted opacity-50 group-hover/fig:opacity-100 transition-opacity" aria-hidden="true" />}
+                {onClick && <ChevronRight className="w-3.5 h-3.5 text-muted opacity-50 dark:opacity-80 group-hover/fig:opacity-100 transition-opacity" aria-hidden="true" />}
             </span>
         </>
     );

@@ -85,19 +85,19 @@ const open = () =>
     </QueryClientProvider>,
   );
 
-// First in the file: only a window that is still downloading appears outside the press itself.
-it("Escape works the moment the shortcuts appear", async () => {
+// First in the file: only here is the window's code still to come, so React shows it before it runs plain effects.
+it("the shortcuts hear a key from the moment they show", async () => {
   open();
-  let pressed = false;
-  const seen = new MutationObserver(() => {
-    if (pressed || !screen.queryByRole("dialog")) return;
-    pressed = true;
-    fireEvent.keyDown(document, { key: "Escape" });
+  const shown = new Promise<void>((resolve) => {
+    new MutationObserver((_, watch) => {
+      if (!screen.queryByRole("dialog")) return;
+      watch.disconnect();
+      document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+      resolve();
+    }).observe(document.body, { childList: true, subtree: true });
   });
-  seen.observe(document.body, { childList: true, subtree: true });
-  fireEvent.keyDown(document, { key: "?" });
-  await waitFor(() => expect(pressed).toBe(true));
-  seen.disconnect();
+  document.dispatchEvent(new KeyboardEvent("keydown", { key: "?" }));
+  await shown;
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 });
 

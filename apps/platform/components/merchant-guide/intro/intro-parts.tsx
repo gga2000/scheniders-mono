@@ -95,18 +95,18 @@ export function RisingApp() {
             >
                 <div className="mb-4 flex items-center gap-3">
                     <Image src="/brand/fermi-symbol.svg" alt="" width={30} height={26} unoptimized />
-                    <span dir={dir} className={cn("text-xl font-extrabold text-neutral-900", DISPLAY)}>{t("guide.intro.magic.page")}</span>
+                    <span dir={dir} className={cn("text-xl font-extrabold text-neutral-900 dark:text-foreground", DISPLAY)}>{t("guide.intro.magic.page")}</span>
                     <span className="flex-1" />
                     {chips.map((chip) => (
                         <span
                             key={chip.id}
                             className={cn(
                                 "inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-bold",
-                                chip.on ? "bg-neutral-900 text-white" : "bg-white text-neutral-700",
+                                chip.on ? "bg-neutral-900 text-white dark:bg-primary dark:text-primary-foreground" : "bg-white text-neutral-700 dark:bg-white/10 dark:text-foreground",
                             )}
                         >
                             <span dir={dir}>{t(`guide.intro.chip.${chip.id}`)}</span>
-                            <span className={cn("rounded-full px-1.5 text-[11px] tabular-nums", chip.on ? "bg-white/20" : "bg-neutral-100")}>{chip.n}</span>
+                            <span className={cn("rounded-full px-1.5 text-[11px] tabular-nums", chip.on ? "bg-white/20 dark:bg-black/10" : "bg-neutral-100 dark:bg-white/10")}>{chip.n}</span>
                         </span>
                     ))}
                 </div>
@@ -169,7 +169,8 @@ const NIGHT: readonly { time: string; who: number; price: number }[] = [
     { time: "5:05", who: 3, price: 42000 },
 ];
 
-/** Chapter 3: the night's orders waiting on the phone in the morning, like lock-screen notices. */
+/** Chapter 3: the night's orders waiting on the phone in the morning, like lock-screen notices.
+ *  Corners in rem on purpose: globals.css greys out white boxes with 24px corners in dark mode, and a notice stays white. */
 export function MorningNotices() {
     const { t } = useLanguage();
     const dir = useTextDir();
@@ -181,7 +182,7 @@ export function MorningNotices() {
                     initial={{ opacity: 0, y: -40, scale: 0.9, filter: "blur(8px)" }}
                     animate={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }}
                     transition={{ delay: 0.7 + i * 0.75, type: "spring", stiffness: 210, damping: 22 }}
-                    className="flex items-center gap-3.5 rounded-[24px] border border-white/50 bg-white/75 p-3.5 pr-4 text-neutral-900 shadow-[0_24px_60px_-18px_rgba(0,0,0,0.6)] backdrop-blur-2xl"
+                    className="flex items-center gap-3.5 rounded-[1.5rem] border border-white/50 bg-white/75 p-3.5 pr-4 text-neutral-900 shadow-[0_24px_60px_-18px_rgba(0,0,0,0.6)] backdrop-blur-2xl"
                 >
                     <span className="grid h-12 w-12 shrink-0 place-items-center rounded-[14px] bg-[#111214] shadow-inner">
                         <Image src="/brand/fermi-symbol.svg" alt="" width={28} height={24} unoptimized />

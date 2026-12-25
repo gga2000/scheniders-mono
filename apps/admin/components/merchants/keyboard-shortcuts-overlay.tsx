@@ -85,7 +85,7 @@ export function KeyboardShortcutsOverlay({
     [onClose]
   );
 
-  // Before the window is painted: an Escape pressed right as it appears must not be missed.
+  // Before the window is painted: with a plain effect, a key pressed the moment it shows is lost.
   useLayoutEffect(() => {
     if (!isOpen) return;
     document.addEventListener("keydown", handleKeyDown);

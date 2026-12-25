@@ -4,12 +4,9 @@ import { Loader2, TriangleAlert } from "lucide-react";
 import { useEffect, useEffectEvent, useState } from "react";
 import { DrawnTick } from "@scheniders/ui/drawn-tick";
 import { ThumbImg } from "@scheniders/ui/thumb-img";
-import { QuietLink } from "@/components/layout/quiet-link";
 import { useLanguage } from "@/hooks/use-language";
 import type { PhotoEdits } from "@/hooks/use-photo-edits";
-import { usePlayApp } from "@/hooks/use-play-app";
 import { toast } from "@/hooks/use-toast";
-import { BILLING_PAY_PATH } from "@/lib/billing/lock-routes";
 import { PhotoEditRefused } from "@/lib/product-photos/edit-calls";
 import type { PhotoGroup, ReadyTry } from "@/lib/product-photos/edit-groups";
 import type { PhotoBackground, PhotoEditOffer } from "@/lib/product-photos/edits";
@@ -19,6 +16,7 @@ import { CompareThumbs } from "./compare-thumbs";
 import { DISPLAY } from "./display-font";
 import { LightSweep } from "./light-sweep";
 import { ProSheet } from "./pro-sheet";
+import { WalletShort } from "./wallet-short";
 
 /** Long enough to see the tick before the next photo takes the place of this one. */
 const TICK_MS = 1100;
@@ -50,7 +48,6 @@ interface CompareOneProps {
 /** One photo of the merchant beside the new ones made of it: use one, have another made, or leave everything as it is. */
 export function CompareOne({ group, offer, others, start, keep, onDeciding, onUsed, onTurnDown }: CompareOneProps) {
     const { t } = useLanguage();
-    const inPlayApp = usePlayApp();
     const { ready, state } = group;
     const newest = ready[ready.length - 1];
     /** What there is to see before anything is tapped: the one being made, else the latest. */
@@ -169,12 +166,7 @@ export function CompareOne({ group, offer, others, start, keep, onDeciding, onUs
                 {state === "ready" && toUse && (
                     <>
                         <p className="text-sm leading-relaxed text-foreground">{t(group.failure ? "photos.compare.failedAgain" : "photos.compare.check")}</p>
-                        {short && (
-                            <div role="alert" className="flex items-center gap-3 rounded-2xl bg-[var(--card-bg)] py-1.5 pe-1.5 ps-4 text-start text-sm font-medium text-foreground">
-                                <span className="min-w-0 flex-1 py-2">{t("photos.pro.refused.wallet")}</span>
-                                {!inPlayApp && <QuietLink href={BILLING_PAY_PATH} className="flex h-11 items-center rounded-xl bg-foreground px-4 font-bold text-background">{t("photos.pro.topUp")}</QuietLink>}
-                            </div>
-                        )}
+                        {short && <WalletShort />}
                         <button
                             type="button"
                             onClick={() => void use(toUse)}

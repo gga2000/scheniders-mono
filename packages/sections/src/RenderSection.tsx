@@ -33,6 +33,7 @@ import type {
 } from "@scheniders/shared";
 import { getSection } from "./_registry";
 import { EAGER_SECTION_COUNT, LazySection } from "./_lazy-section";
+import { parseSectionProps } from "./_parse-props";
 import { reportSectionDrop } from "./_report";
 import { SectionErrorBoundary } from "./_section-error-boundary";
 import type { SectionRenderContext } from "./_types";
@@ -80,7 +81,7 @@ function RenderSectionImpl({
   // platform once shipped it reads as today's words, the merchant's own as
   // stored (the section's withCurrentCopy). The editor's form and the
   // template upgrade planner read a stored base the same way.
-  const parsed = def.schema.safeParse(def.withCurrentCopy ? def.withCurrentCopy(resolved) : resolved);
+  const parsed = parseSectionProps(def.schema, def.withCurrentCopy ? def.withCurrentCopy(resolved) : resolved);
   if (!parsed.success) {
     reportSectionDrop("schema_invalid", instance.type, parsed.error.format());
     return null;

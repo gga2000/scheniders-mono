@@ -2,6 +2,7 @@
 import { act, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { OrderPress } from "../helpers/order-press";
 import { OrderBar } from "./order-bar.client";
 
 let see: (...visible: boolean[]) => void;
@@ -11,9 +12,11 @@ const onSubmit = vi.fn();
 function Page({
   delivery = "unknown",
   deliveryTime = "none",
+  press = null,
 }: {
   delivery?: "free" | "included" | "unknown";
   deliveryTime?: "none" | "missing" | "picked";
+  press?: OrderPress | null;
 }) {
   const formRef = useRef<HTMLFormElement>(null);
   const own = useRef<HTMLDivElement>(null);
@@ -42,8 +45,7 @@ function Page({
         delivery={delivery}
         deliveryTime={deliveryTime}
         label="ثبّت طلبي"
-        busyLabel="..."
-        busy={false}
+        press={press}
         soft
         locale="ar"
       />
@@ -128,5 +130,21 @@ describe("OrderBar", () => {
 
   it("sends the page's own form", () => {
     expect(bar().querySelector("button")!.form?.id).toBe("f");
+  });
+
+  it("answers like the form's own button, from the tap to the order's number", async () => {
+    const root = createRoot(document.querySelector("main")!.appendChild(document.createElement("div")));
+    const button = () => [...document.querySelectorAll<HTMLElement>("[data-order-bar] button")].at(-1)!;
+    const heard = () => button().querySelector(".bk-press-line:not([aria-hidden])")!.textContent;
+    await act(async () => root.render(<Page press={{ stage: "sending", says: "دا نأكد طلبك…" }} />));
+    expect(heard()).toBe("دا نأكد طلبك…");
+    expect(button().getAttribute("aria-busy")).toBe("true");
+    await act(async () =>
+      root.render(<Page press={{ stage: "placed", says: "طلبك وصلنا!", number: { label: "رقم الطلب", value: "4261225012" } }} />),
+    );
+    expect(heard()).toContain("طلبك وصلنا!4261225012");
+    expect(button().getAttribute("aria-busy")).toBeNull();
+    expect(button().getAttribute("aria-disabled")).toBe("true");
+    await act(async () => root.unmount());
   });
 });

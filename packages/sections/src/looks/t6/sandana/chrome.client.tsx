@@ -37,7 +37,7 @@ export function SandanaHeader(p: LookHeaderProps) {
         <ShopName h={h} className="text-[1.7rem] font-bold lg:text-4xl" />
         <div className="flex items-center justify-end">
           {p.props.show_search && <SearchButton locale={h.locale} className="hidden sm:flex" />}
-          {p.props.show_cart && <CartButton locale={h.locale} badgeClassName={h.isHome ? "bg-[#fff4ea] text-[#43081f]" : undefined} />}
+          {p.props.show_cart && <CartButton locale={h.locale} badgeClassName={h.isHome && !h.open ? "bg-[#fff4ea] text-[#43081f]" : undefined} />}
         </div>
       </div>
       {h.drawer}

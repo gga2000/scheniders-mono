@@ -124,7 +124,7 @@ export function LivePreviewContextMenu({
             ref={ref}
             data-testid="live-preview-context-menu"
             role="menu"
-            className="pointer-events-auto absolute z-30 min-w-[180px] overflow-hidden rounded-lg border bg-white py-1 shadow-xl"
+            className="pointer-events-auto absolute z-30 min-w-[180px] overflow-hidden rounded-lg border bg-white py-1 shadow-xl dark:bg-[#1A1A1A]"
             style={{
                 top: y,
                 left: x,
@@ -145,7 +145,7 @@ export function LivePreviewContextMenu({
                             "flex w-full items-center gap-2 px-3 py-2 text-left text-sm transition-colors " +
                             (item.danger
                                 ? "text-red-800 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-500/10"
-                                : "text-gray-900 hover:bg-gray-100")
+                                : "text-gray-900 hover:bg-gray-100 dark:text-foreground")
                         }
                     >
                         <Icon className="h-3.5 w-3.5" aria-hidden="true" />

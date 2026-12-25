@@ -28,6 +28,7 @@ import {
     Plus,
     Trash2,
     Upload,
+    X,
 } from "lucide-react";
 import { z } from "zod";
 import type { I18nString, LocaleCode } from "@scheniders/shared";
@@ -270,13 +271,17 @@ export function FieldRenderer(props: FieldRendererProps): ReactElement {
     const widget = resolveFieldWidget(fieldKey);
     if (widget) {
         const pickerTestId = `${testIdBase}-picker`;
+        const max = field.kind === "array" ? field.max : undefined;
+        // A reference the section requires can be emptied, not left out.
+        const pick = (next: unknown): void => onChange(next === undefined && !optional ? defaultValueForField(field) : next);
         const picker =
             widget.kind === "product" ? (
                 <ProductPickerField
                     label={label}
                     value={value}
-                    onChange={onChange}
+                    onChange={pick}
                     multiple={widget.multiple}
+                    max={max}
                     locale={fieldLocale}
                     testId={pickerTestId}
                 />
@@ -284,8 +289,9 @@ export function FieldRenderer(props: FieldRendererProps): ReactElement {
                 <AttributePickerField
                     label={label}
                     value={value}
-                    onChange={onChange}
+                    onChange={pick}
                     multiple={widget.multiple}
+                    max={max}
                     locale={fieldLocale}
                     testId={pickerTestId}
                 />
@@ -293,8 +299,9 @@ export function FieldRenderer(props: FieldRendererProps): ReactElement {
                 <CategoryPickerField
                     label={label}
                     value={value}
-                    onChange={onChange}
+                    onChange={pick}
                     multiple={widget.multiple}
+                    max={max}
                     stores={widget.stores}
                     locale={fieldLocale}
                     testId={pickerTestId}
@@ -303,7 +310,9 @@ export function FieldRenderer(props: FieldRendererProps): ReactElement {
                 <LinkPickerField
                     label={label}
                     value={value}
-                    onChange={onChange}
+                    onChange={pick}
+                    // A link the section follows only to a category offers nothing else.
+                    only={field.kind === "string" && field.hint === "category" ? "category" : undefined}
                     locale={fieldLocale}
                     testId={pickerTestId}
                 />
@@ -408,6 +417,8 @@ export function FieldRenderer(props: FieldRendererProps): ReactElement {
                     label={label}
                     value={(value as unknown[] | undefined) ?? []}
                     element={field.element}
+                    min={field.min}
+                    max={field.max}
                     onChange={onChange}
                     labelPath={path}
                     tenantId={tenantId}
@@ -448,20 +459,33 @@ export function FieldRenderer(props: FieldRendererProps): ReactElement {
     return wrap(control);
 }
 
+/**
+ * A fresh value for a field, one its section takes: an item added to a list
+ * shows at once with its fields empty. A value the schema refuses would
+ * hide the whole section until every required field was filled.
+ */
 export function defaultValueForField(field: FieldShape): unknown {
     switch (field.kind) {
         case "string":
             return "";
         case "number":
-            return 0;
+            // A share of the whole (a spot on a photo, a shade) starts halfway.
+            if (field.min === 0 && (field.max === 1 || field.max === 100)) return field.max / 2;
+            return field.min ?? 0;
         case "boolean":
             return false;
         case "enum":
             return offeredEnumOptions(field.options, undefined)[0] ?? "";
+        case "literal":
+            return field.value;
         case "array":
-            return [];
+            return Array.from({ length: field.min ?? 0 }, () => defaultValueForField(inferField(field.element).field));
         case "object":
-            return {};
+            return Object.fromEntries(
+                Object.entries(field.shape)
+                    .filter(([, schema]) => !schema.safeParse(undefined).success)
+                    .map(([key, schema]) => [key, defaultValueForField(inferField(schema).field)]),
+            );
         case "i18n_string":
             return {};
         default:
@@ -765,8 +789,20 @@ export function ImageControl(p: ImageControlProps): ReactElement {
                     data-testid={`${p.testIdBase}-preview`}
                 >
                     {p.value ? (
-                        // eslint-disable-next-line @next/next/no-img-element -- image URL may be on any host a merchant pasted; next/image only serves allowlisted hosts
-                        <img src={p.value} alt={p.label} className="h-full w-full object-cover" />
+                        <>
+                            {/* eslint-disable-next-line @next/next/no-img-element -- image URL may be on any host a merchant pasted; next/image only serves allowlisted hosts */}
+                            <img src={p.value} alt={p.label} className="h-full w-full object-cover" />
+                            <button
+                                type="button"
+                                data-testid={`${p.testIdBase}-remove`}
+                                aria-label={tx(STRINGS.auto_form.remove_image, imageLocale)}
+                                title={tx(STRINGS.auto_form.remove_image, imageLocale)}
+                                onClick={() => (p.onClear ? p.onClear() : p.onChange(""))}
+                                className="absolute end-1 top-1 grid h-6 w-6 place-items-center rounded-full bg-background/90 text-foreground shadow-sm transition-colors hover:bg-background"
+                            >
+                                <X className="h-3.5 w-3.5" aria-hidden="true" />
+                            </button>
+                        </>
                     ) : (
                         <div className="flex h-full w-full items-center justify-center text-muted-foreground">
                             <ImageIcon className="h-4 w-4" aria-hidden="true" />
@@ -839,15 +875,21 @@ export function NumberControl(p: NumberControlProps): ReactElement {
     const bounded = p.min !== undefined && p.max !== undefined;
     const span = bounded ? (p.max as number) - (p.min as number) : 0;
     const step = p.integer ? 1 : span > 0 && span <= 2 ? 0.01 : 1;
-    const commit = (raw: string): void => {
-        if (raw === "") {
-            // C12: clearing a required number snaps to the min (not a silent 0,
-            // which can mean "hide everything"); optional clears to undefined.
-            p.onChange(p.optional ? undefined : (p.min ?? 0));
-            return;
-        }
-        const n = Number(raw);
-        if (Number.isFinite(n)) p.onChange(n);
+    // What is being typed, kept apart until it is a number the section
+    // takes: one outside its range would hide the whole section.
+    const [typed, setTyped] = useState<string | null>(null);
+    const fit = (n: number): number =>
+        Math.min(p.max ?? Infinity, Math.max(p.min ?? -Infinity, p.integer ? Math.round(n) : n));
+    const type = (raw: string): void => {
+        setTyped(raw);
+        // C12: clearing a required number snaps to the min (not a silent 0,
+        // which can mean "hide everything"); optional clears to undefined.
+        if (raw === "") p.onChange(p.optional ? undefined : (p.min ?? 0));
+        else if (fit(Number(raw)) === Number(raw)) p.onChange(Number(raw));
+    };
+    const settle = (): void => {
+        if (typed) p.onChange(fit(Number(typed)));
+        setTyped(null);
     };
 
     return (
@@ -870,11 +912,12 @@ export function NumberControl(p: NumberControlProps): ReactElement {
                 <input
                     type="number"
                     data-testid={`${p.testIdBase}-input`}
-                    value={p.value ?? ""}
+                    value={typed ?? p.value ?? ""}
                     min={p.min}
                     max={p.max}
                     step={step}
-                    onChange={(e) => commit(e.target.value)}
+                    onChange={(e) => type(e.target.value)}
+                    onBlur={settle}
                     className={cn(
                         "rounded-xl border border-(--card-border) bg-background px-3.5 py-2.5 text-sm",
                         "focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary",
@@ -1024,6 +1067,9 @@ interface ArrayControlProps {
     label: string;
     value: unknown[];
     element: z.ZodType<unknown>;
+    /** The fewest and most items the section takes. */
+    min?: number;
+    max?: number;
     onChange: (next: unknown[]) => void;
     labelPath: string[];
     tenantId?: string;
@@ -1035,6 +1081,8 @@ interface ArrayControlProps {
 
 export function ArrayControl(p: ArrayControlProps): ReactElement {
     const arrayLocale = useResolvedEditorLocale(p.activeLocale);
+    const full = p.max !== undefined && p.value.length >= p.max;
+    const fewest = p.min !== undefined && p.value.length <= p.min;
     const handleAdd = useCallback((): void => {
         const { field } = inferField(p.element);
         const fresh = defaultValueForField(field);
@@ -1103,14 +1151,15 @@ export function ArrayControl(p: ArrayControlProps): ReactElement {
                 <label className="text-sm font-medium">
                     {p.label}{" "}
                     <span className="text-[11px] font-normal text-muted-foreground">
-                        ({p.value.length})
+                        ({p.max === undefined ? p.value.length : tFormat(STRINGS.auto_form.count_of, arrayLocale, { count: p.value.length, max: p.max })})
                     </span>
                 </label>
                 <button
                     type="button"
                     data-testid={`${p.testIdBase}-add`}
                     onClick={handleAddOpen}
-                    className="inline-flex items-center gap-1 rounded-md bg-muted/60 px-2 py-1 text-xs font-semibold text-foreground transition-colors hover:bg-muted"
+                    disabled={full}
+                    className="inline-flex items-center gap-1 rounded-md bg-muted/60 px-2 py-1 text-xs font-semibold text-foreground transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-40"
                 >
                     <Plus className="h-3 w-3" aria-hidden="true" />{" "}
                     {tx(STRINGS.auto_form.add, arrayLocale)}
@@ -1196,8 +1245,9 @@ export function ArrayControl(p: ArrayControlProps): ReactElement {
                                         aria-label={tx(STRINGS.auto_form.duplicate_item, arrayLocale)}
                                         title={tx(STRINGS.auto_form.duplicate_item, arrayLocale)}
                                         data-testid={`${p.testIdBase}-item-${i}-duplicate`}
+                                        disabled={full}
                                         onClick={() => handleDuplicate(i)}
-                                        className="inline-flex h-6 w-6 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-muted/40 hover:text-foreground"
+                                        className="inline-flex h-6 w-6 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-muted/40 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
                                     >
                                         <CopyIcon className="h-3 w-3" aria-hidden="true" />
                                     </button>
@@ -1205,8 +1255,9 @@ export function ArrayControl(p: ArrayControlProps): ReactElement {
                                         type="button"
                                         aria-label={tx(STRINGS.auto_form.remove_item, arrayLocale)}
                                         data-testid={`${p.testIdBase}-item-${i}-remove`}
+                                        disabled={fewest}
                                         onClick={() => handleRemove(i)}
-                                        className="inline-flex h-6 w-6 items-center justify-center rounded text-red-800 dark:text-red-400 transition-colors hover:bg-red-50 dark:hover:bg-red-500/10"
+                                        className="inline-flex h-6 w-6 items-center justify-center rounded text-red-800 dark:text-red-400 transition-colors hover:bg-red-50 dark:hover:bg-red-500/10 disabled:cursor-not-allowed disabled:opacity-40"
                                     >
                                         <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                                     </button>
@@ -1231,6 +1282,11 @@ export function ArrayControl(p: ArrayControlProps): ReactElement {
                         );
                     })}
                 </ul>
+            )}
+            {full && (
+                <p data-testid={`${p.testIdBase}-full`} className="text-left! text-[11px] leading-relaxed text-muted-foreground">
+                    {tx(STRINGS.auto_form.list_full, arrayLocale)}
+                </p>
             )}
         </div>
     );

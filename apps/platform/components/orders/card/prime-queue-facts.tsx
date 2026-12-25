@@ -44,7 +44,7 @@ export function PrimeQueueFacts({ entry }: { entry: PrimeQueueEntry }) {
     const { problem, view } = entry;
     const answer = primeReasonWords(primeReasonNote(view), t);
     const when = primeWhen(problem.since, t, language);
-    const step = view.pushError !== null ? t("orders.prime.band.editRefused") : view.cancelRefusedAt !== null ? t("orders.prime.cancelRefused") : (view.stepName ?? view.status);
+    const step = view.pushError !== null ? t("orders.prime.band.editRefused") : view.cancelRefusedAt !== null ? t("orders.prime.cancelRefused") : (view.stepName ?? t("orders.prime.band.sentTitle"));
     const none = <span className="text-muted dark:text-white/40">{t("orders.primeQueue.field.none")}</span>;
 
     return (

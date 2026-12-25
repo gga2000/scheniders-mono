@@ -62,6 +62,7 @@ vi.mock("@scheniders/sections", () => ({
   toSectionTenant: <T,>(t: T): T => t,
   withFindingSections: <T,>(page: T): T => page,
 }));
+vi.mock("@/lib/page-data", () => ({ menuCovers: async () => undefined, loadPickedProducts: async () => [] }));
 vi.mock("@/components/experiment-beacon", () => ({ ExperimentBeacon: () => null }));
 vi.mock("@/components/funnel-beacon", () => ({ FunnelBeacon: () => null }));
 vi.mock("@/components/storefront-globals", () => ({ StorefrontGlobals: () => null }));

@@ -27,6 +27,8 @@ export const helperAskSchema = z.object({
         .default([]),
     /** Google Play's copy of the app says nothing about paying (hooks/use-play-app.ts). */
     playApp: z.boolean().default(false),
+    /** This panel can read `doing` lines. One opened before they existed can't: a line it does not know ends its answer. */
+    doing: z.boolean().default(false),
 });
 export type HelperAsk = z.input<typeof helperAskSchema>;
 
@@ -71,6 +73,13 @@ export const helperChangeSchema = z.discriminatedUnion("kind", [
     }),
 ]);
 export type HelperChange = z.infer<typeof helperChangeSchema>;
+
+/** A price under half or over double the old one gets a warning, like the Claude connector's (lib/mcp/tools/catalog-write.ts). */
+const BIG_MOVE = 2;
+export function isBigPriceMove(change: HelperChange): boolean {
+    if (change.kind !== "price" || !change.from) return false;
+    return change.to * BIG_MOVE < change.from || change.to > change.from * BIG_MOVE;
+}
 
 const periodSchema = z.object({ from: day, to: day });
 const sideSchema = z.object({
@@ -123,6 +132,10 @@ export const helperCardSchema = z.discriminatedUnion("kind", [
 ]);
 export type HelperCard = z.infer<typeof helperCardSchema>;
 
+/** What he is busy with on the way to an answer: Bimo turns into it (lib/helper/bimo/moods.ts) and says so (helper.doing.*). */
+export const HELPER_WORK = ["search", "count", "stock", "money", "write", "steps", "list"] as const;
+export type HelperWork = (typeof HELPER_WORK)[number];
+
 /** Why no answer came, as the panel words it (helper.error.*). */
 export const HELPER_ERRORS = ["off", "limit", "day", "paused", "too_fast", "locked", "failed", "declined"] as const;
 export type HelperError = (typeof HELPER_ERRORS)[number];
@@ -131,6 +144,8 @@ export type HelperError = (typeof HELPER_ERRORS)[number];
 export const helperEventSchema = z.discriminatedUnion("type", [
     z.object({ type: z.literal("text"), text: z.string() }),
     z.object({ type: z.literal("card"), card: helperCardSchema }),
+    // Work that only a newer server knows is plain thinking.
+    z.object({ type: z.literal("doing"), what: z.enum(HELPER_WORK).nullable().catch(null) }),
     z.object({
         type: z.literal("done"),
         used: z.number(),

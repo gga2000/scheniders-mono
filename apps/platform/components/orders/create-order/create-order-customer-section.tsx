@@ -28,7 +28,7 @@ export function CreateOrderCustomerSection({ m }: { m: CreateOrderModel }) {
         <>
             {/* Customer Information — Card */}
             <div className="rounded-xl border border-[var(--card-border)] bg-white overflow-hidden">
-                <div className="flex items-center gap-2 px-4 py-2.5 bg-gray-50/80 border-b border-[var(--card-border)]">
+                <div className="flex items-center gap-2 px-4 py-2.5 bg-gray-50/80 dark:bg-white/5 border-b border-[var(--card-border)]">
                     <User className="h-3.5 w-3.5 text-gray-500" />
                     <span className="text-xs font-semibold text-foreground">{t("orders.create.customerInfo")}</span>
                 </div>

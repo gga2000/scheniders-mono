@@ -15,6 +15,7 @@ import { DeliverySlotPicker } from "./delivery-slot-picker";
 import { GiftToggle } from "./gift-toggle";
 import { GiftChip } from "./card/gift-chip";
 import { formatDeliverySlot, parseDeliverySlot } from "@/lib/orders/delivery-slot";
+import { orderSourceName } from "@/lib/orders/source-name";
 import type { OrderStatus } from "@/lib/supabase";
 import type { Order, OrderSource } from "@/types/order";
 import { SourceBadge } from "./card/source-badge";
@@ -438,7 +439,7 @@ export function OrderCustomerCard({
                                     "w-9 h-9 rounded-lg transition-all flex items-center justify-center flex-shrink-0",
                                     validatePhoneDetailed(order.phone).isValid
                                         ? "bg-[var(--button-success)] text-white hover:bg-[var(--button-success-hover)]"
-                                        : "bg-gray-200 text-gray-400 cursor-not-allowed"
+                                        : "bg-gray-200 text-gray-400 dark:bg-white/10 dark:text-muted-foreground cursor-not-allowed"
                                 )}
                                 title={validatePhoneDetailed(order.phone).isValid ? t("orderDetail.whatsApp") : validatePhoneDetailed(order.phone).errorMessageAr}
                             >
@@ -637,7 +638,7 @@ export function OrderCustomerCard({
                                     className="w-full h-[38px] px-3 pr-8 bg-[var(--background)] border border-[var(--card-border)] rounded-lg text-foreground font-medium appearance-none focus:outline-none focus:ring-2 focus:ring-[var(--card-border)]"
                                 >
                                     {(PICKABLE_SOURCES.includes(editedSource) ? PICKABLE_SOURCES : [editedSource, ...PICKABLE_SOURCES]).map((s) => (
-                                        <option key={s} value={s}>{t(`reports.source.name.${s}`, s)}</option>
+                                        <option key={s} value={s}>{orderSourceName(s, t)}</option>
                                     ))}
                                 </select>
                                 <div className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-muted">
@@ -647,10 +648,10 @@ export function OrderCustomerCard({
                         ) : (
                             // The same chip as the order's card, so the two never
                             // disagree; sources the card shows no chip for get
-                            // their shared name (reports.source.name.*).
+                            // their name.
                             <div data-testid="order-source" className="h-[38px] flex items-center px-3 bg-[var(--background)] border border-[var(--card-border)] rounded-lg">
                                 <SourceBadge source={order.source || "other"} fallback={
-                                    <span className="text-sm font-medium">{t(`reports.source.name.${order.source || "other"}`, order.source || "other")}</span>
+                                    <span className="text-sm font-medium">{orderSourceName(order.source || "other", t)}</span>
                                 } />
                             </div>
                         )}
@@ -674,7 +675,7 @@ export function OrderCustomerCard({
                                         className={cn(
                                             "flex-1 text-xs py-1.5 rounded-md transition-all font-medium",
                                             (formData.payment_status || order.payment_status) === status
-                                                ? "bg-white shadow-sm text-foreground ring-1 ring-black/5"
+                                                ? "bg-white shadow-sm text-foreground ring-1 ring-black/5 dark:bg-white/15 dark:ring-white/10"
                                                 : "text-muted hover:text-foreground hover:bg-white/50"
                                         )}
                                     >

@@ -1,4 +1,60 @@
-import type { LookLabels } from "./types";
+import type { LookLabels, SectionFieldWords } from "./types";
+
+/* ── The ways into the shop (a tile, a sign, a small plate) ─────────── */
+
+const DOORS: Record<string, SectionFieldWords> = {
+    items: {
+        label: { en: "Categories and links", ar: "التصنيفات والروابط", ku: "پۆلەکان و بەستەرەکان" },
+        help: {
+            en: "Two or more. Left empty, your categories with products in them show.",
+            ar: "اثنين أو أكثر. إذا خلّيتها فاضية تطلع تصنيفات متجرك اللي بيها منتجات.",
+            ku: "دوو یان زیاتر. ئەگەر بەتاڵ بێت، ئەو پۆلانەت دەردەکەون کە بەرهەمیان تێدایە.",
+        },
+    },
+    label: {
+        label: { en: "Name", ar: "الاسم", ku: "ناو" },
+        help: {
+            en: "Left empty, the name of the category or product shows.",
+            ar: "إذا خلّيته فاضي يطلع اسم التصنيف أو المنتج.",
+            ku: "ئەگەر بەتاڵ بێت، ناوی پۆلەکە یان بەرهەمەکە دەردەکەوێت.",
+        },
+    },
+    href: {
+        label: { en: "Where it goes", ar: "وين يودّي", ku: "بۆ کوێ دەچێت" },
+        help: {
+            en: "A category with no products in it stays hidden.",
+            ar: "التصنيف اللي ما بيه منتجات ما يطلع.",
+            ku: "پۆلێک کە بەرهەمی تێدا نەبێت دەرناکەوێت.",
+        },
+    },
+    image_url: {
+        help: {
+            en: "Left empty, the category's photo shows, or one of its products.",
+            ar: "إذا خلّيتها فاضية تطلع صورة التصنيف، أو صورة من منتجاته.",
+            ku: "ئەگەر بەتاڵ بێت، وێنەی پۆلەکە یان یەکێک لە بەرهەمەکانی دەردەکەوێت.",
+        },
+    },
+};
+
+/* ── A list where every item is one of the shop's categories ────────── */
+
+const CATEGORY: SectionFieldWords = { label: { en: "Category", ar: "التصنيف", ku: "پۆل" } };
+const NAMED_BY_CATEGORY = {
+    en: "Left empty, the category's name shows.",
+    ar: "إذا خلّيته فاضي يطلع اسم التصنيف.",
+    ku: "ئەگەر بەتاڵ بێت، ناوی پۆلەکە دەردەکەوێت.",
+};
+
+/** Titles that only make sense beside real measures. */
+const ONLY_WITH_SIZES: SectionFieldWords = {
+    help: {
+        en: "Shows once half of these products or more have their size, typed on their product page.",
+        ar: "يطلع لما يكون نص هاي المنتجات أو أكثر بيها قياس، تكتبه بصفحة المنتج.",
+        ku: "کاتێک دەردەکەوێت کە نیوەی ئەم بەرهەمانە یان زیاتر قەبارەیان هەبێت، لە پەڕەی بەرهەم دەینووسیت.",
+    },
+};
+
+const PLACE = { en: "Photo of the place", ar: "صورة المكان", ku: "وێنەی شوێنەکە" };
 
 export const T2_LABELS: LookLabels = {
     fields: {
@@ -25,5 +81,171 @@ export const T2_LABELS: LookLabels = {
         plate: { en: "Maker's plate", ar: "لوحة مصنع", ku: "تابلۆی کارگە" },
         sign: { en: "Enamel plates", ar: "لوحات مينا", ku: "تابلۆی مینا" },
         rows: { en: "List", ar: "قائمة", ku: "لیست" },
+    },
+    sections: {
+        /* ── Volt (phones) ── */
+        device_stage: {
+            headline: {
+                help: {
+                    en: "Written on the first device. Left empty, its own name shows.",
+                    ar: "ينكتب على أول جهاز. إذا خلّيته فاضي يطلع اسم الجهاز.",
+                    ku: "لەسەر یەکەم ئامێر دەنووسرێت. ئەگەر بەتاڵ بێت، ناوی ئامێرەکە دەردەکەوێت.",
+                },
+            },
+            image_url: {
+                label: { en: "Opening photo", ar: "صورة الافتتاحية", ku: "وێنەی سەرەتا" },
+                help: {
+                    en: "For the first device only. Left empty, the product's own photo shows.",
+                    ar: "لأول جهاز بس. إذا خلّيتها فاضية تطلع صورة المنتج نفسه.",
+                    ku: "تەنها بۆ یەکەم ئامێر. ئەگەر بەتاڵ بێت، وێنەی بەرهەمەکە خۆی دەردەکەوێت.",
+                },
+            },
+            product_ids: {
+                label: { en: "Devices on the stage", ar: "الأجهزة على المنصّة", ku: "ئامێرەکانی سەر سەکۆ" },
+                help: {
+                    en: "The numbers under each one are the specs on its product page. Left empty, your first products in stock show.",
+                    ar: "الأرقام جوّه كل جهاز هي مواصفاته بصفحة المنتج. إذا خلّيتها فاضية تطلع أول المنتجات المتوفرة.",
+                    ku: "ژمارەکانی ژێر هەر ئامێرێک تایبەتمەندییەکانی پەڕەی بەرهەمەکەن. ئەگەر بەتاڵ بێت، یەکەم بەرهەمە بەردەستەکانت دەردەکەون.",
+                },
+            },
+        },
+        bento_links: DOORS,
+        spec_compare: {
+            product_ids: {
+                label: { en: "Products to compare", ar: "المنتجات اللي تنقارن", ku: "بەرهەمەکانی بەراورد" },
+                help: {
+                    en: "Two or more, compared by the specs on their product pages. Left empty, your products in stock show.",
+                    ar: "اثنين أو أكثر، والمقارنة من مواصفاتهم بصفحة المنتج. إذا خلّيتها فاضية تطلع المنتجات المتوفرة.",
+                    ku: "دوو یان زیاتر، بە تایبەتمەندییەکانی پەڕەی بەرهەم بەراورد دەکرێن. ئەگەر بەتاڵ بێت، بەرهەمە بەردەستەکانت دەردەکەون.",
+                },
+            },
+        },
+        /* ── Night desk (gaming) ── */
+        scene_hero: {
+            image_url: {
+                label: PLACE,
+                help: {
+                    en: "A dark one works best, like a desk at night. Left empty, your first product stands beside the line.",
+                    ar: "الغامقة أحلى، مثل مكتب بالليل. إذا خلّيتها فاضية يوكف أول منتج عندك يم الجملة.",
+                    ku: "وێنەی تاریک باشترە، وەک مێزێک لە شەودا. ئەگەر بەتاڵ بێت، یەکەم بەرهەمت لە تەنیشت ڕستەکە دەوەستێت.",
+                },
+            },
+        },
+        setup_builder: {
+            items: {
+                label: { en: "Parts", ar: "القطع", ku: "پارچەکان" },
+                help: {
+                    en: "Two or more, each one a category the shopper picks from. Left empty, your own categories show.",
+                    ar: "قطعتين أو أكثر، وكل وحدة تصنيف يختار منه الزبون. إذا خلّيتها فاضية تطلع تصنيفات متجرك.",
+                    ku: "دوو یان زیاتر، هەر یەکەیان پۆلێکە کڕیار لێی هەڵدەبژێرێت. ئەگەر بەتاڵ بێت، پۆلەکانی خۆت دەردەکەون.",
+                },
+            },
+            label: { label: { en: "Part name", ar: "اسم القطعة", ku: "ناوی پارچەکە" }, help: NAMED_BY_CATEGORY },
+            href: {
+                ...CATEGORY,
+                help: {
+                    en: "Products with a colour or size to choose don't show here.",
+                    ar: "المنتجات اللي بيها اختيار لون أو قياس ما تطلع هنا.",
+                    ku: "ئەو بەرهەمانەی هەڵبژاردنی ڕەنگ یان قەبارەیان هەیە لێرە دەرناکەون.",
+                },
+            },
+        },
+        /* ── Enamel (appliances) ── */
+        enamel_hero: {
+            image_url: {
+                label: PLACE,
+                help: {
+                    en: "A kitchen or a room. Left empty, your first products stand in the window.",
+                    ar: "مطبخ أو غرفة. إذا خلّيتها فاضية تطلع أول منتجاتك بالواجهة.",
+                    ku: "چێشتخانە یان ژوورێک. ئەگەر بەتاڵ بێت، یەکەم بەرهەمەکانت لە پەنجەرەکەدا دەوەستن.",
+                },
+            },
+            items: { label: { en: "Small plates", ar: "اللوحات الصغيرة", ku: "تابلۆ بچووکەکان" }, help: DOORS.items.help },
+            label: DOORS.label,
+            href: DOORS.href,
+        },
+        counter_shelf: {
+            heading: ONLY_WITH_SIZES,
+            subheading: ONLY_WITH_SIZES,
+            product_ids: {
+                label: { en: "Products in the kitchen", ar: "المنتجات بالمطبخ", ku: "بەرهەمەکانی چێشتخانەکە" },
+                help: {
+                    en: "Three or more, each drawn from the size on its product page. Left empty, your first products show.",
+                    ar: "ثلاثة أو أكثر، وكل واحد ينرسم من قياسه بصفحة المنتج. إذا خلّيتها فاضية تطلع أول منتجاتك.",
+                    ku: "سێ یان زیاتر، هەر یەکەیان بەپێی قەبارەی پەڕەی بەرهەمەکەی دەکێشرێت. ئەگەر بەتاڵ بێت، یەکەم بەرهەمەکانت دەردەکەون.",
+                },
+            },
+        },
+        /* ── Livery (car accessories) ── */
+        car_picker: {
+            image_url: {
+                label: { en: "Photo of the road", ar: "صورة الطريق", ku: "وێنەی ڕێگاکە" },
+                help: {
+                    en: "A car or a road with empty sky above it for the line. Left empty, your first product shows.",
+                    ar: "سيارة أو طريق، وفوقهم سما فارغة للجملة. إذا خلّيتها فاضية يطلع أول منتج عندك.",
+                    ku: "ئۆتۆمبێلێک یان ڕێگایەک، بە ئاسمانێکی بەتاڵ لە سەرەوەی بۆ ڕستەکە. ئەگەر بەتاڵ بێت، یەکەم بەرهەمت دەردەکەوێت.",
+                },
+            },
+            cta_label: {
+                help: {
+                    en: "Goes to the products you wrote the shopper's car on. With none, it opens WhatsApp with the car's name.",
+                    ar: "ينزل للمنتجات اللي كاتب عليها سيارة الزبون. وإذا ماكو، يفتح واتساب ويا اسم السيارة.",
+                    ku: "دەچێتە سەر ئەو بەرهەمانەی ئۆتۆمبێلی کڕیارت لەسەر نووسیون. ئەگەر نەبێت، واتساپ بە ناوی ئۆتۆمبێلەکەوە دەکاتەوە.",
+                },
+            },
+            cars: {
+                help: {
+                    en: "The common cars, and the ones written on your products, are suggested on their own. Add any others here.",
+                    ar: "السيارات المعروفة واللي كاتبها على منتجاتك تنقترح وحدها. اكتب هنا غيرها.",
+                    ku: "ئۆتۆمبێلە باوەکان و ئەوانەی لەسەر بەرهەمەکانت نووسیوتن خۆیان پێشنیار دەکرێن. ئەوانی تر لێرە زیاد بکە.",
+                },
+            },
+            show_search: {
+                label: { en: "Search button", ar: "زر البحث", ku: "دوگمەی گەڕان" },
+                help: {
+                    en: "A second button that searches your shop for the car's name.",
+                    ar: "زر ثاني يدوّر بمتجرك على اسم السيارة.",
+                    ku: "دوگمەیەکی دووەم کە لە فرۆشگاکەت بە ناوی ئۆتۆمبێلەکە دەگەڕێت.",
+                },
+            },
+        },
+        car_check: {
+            cta_label: {
+                help: {
+                    en: "Opens WhatsApp with the car and the product already written.",
+                    ar: "يفتح واتساب والسيارة والمنتج مكتوبين جاهزين.",
+                    ku: "واتساپ دەکاتەوە و ئۆتۆمبێلەکە و بەرهەمەکە ئامادە نووسراون.",
+                },
+            },
+        },
+        route_list: DOORS,
+        /* ── Workshop (tools) ── */
+        pegboard_hero: {
+            product_ids: {
+                label: { en: "Tools on the board", ar: "العدّة على اللوح", ku: "ئامرازەکانی سەر تەختەکە" },
+                help: {
+                    en: "Left empty, your first products in stock hang on it.",
+                    ar: "إذا خلّيتها فاضية تتعلّق أول المنتجات المتوفرة.",
+                    ku: "ئەگەر بەتاڵ بێت، یەکەم بەرهەمە بەردەستەکانت هەڵدەواسرێن.",
+                },
+            },
+        },
+        job_picker: {
+            items: {
+                label: { en: "Jobs", ar: "الأشغال", ku: "کارەکان" },
+                help: {
+                    en: "Two or more. Each one shows the first 5 products of a category. Left empty, your own categories show.",
+                    ar: "شغلين أو أكثر، وكل واحد يطلّع أول 5 منتجات من تصنيف. إذا خلّيتها فاضية تطلع تصنيفات متجرك.",
+                    ku: "دوو یان زیاتر، هەر یەکەیان یەکەم ٥ بەرهەمی پۆلێک پیشان دەدات. ئەگەر بەتاڵ بێت، پۆلەکانی خۆت دەردەکەون.",
+                },
+            },
+            label: { label: { en: "Job name", ar: "اسم الشغل", ku: "ناوی کارەکە" }, help: NAMED_BY_CATEGORY },
+            href: CATEGORY,
+        },
+        /* ── All five ── */
+        shop_promises: {
+            label: { label: { en: "What the line says", ar: "نص السطر", ku: "دەقی دێڕەکە" } },
+            icon: { label: { en: "Drawing", ar: "الرسمة", ku: "وێنە کێشراوەکە" } },
+        },
     },
 };

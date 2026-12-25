@@ -1,11 +1,12 @@
 // Night desk's page-wide skin: a dark room and one line of light. `.nd-beam`
-// is that line, the only glow on the page.
+// is that line, the only glow on the page. The light is the main colour made
+// readable on the dark, so a black or navy brand still has one.
 
 import { PRODUCT_PAGE_CSS } from "../page-skin";
 
 /** The drawings; every section that uses one carries them (see paint.tsx). */
 export const NIGHT_PARTS = `
-.nd-beam{background:var(--bk-primary);box-shadow:0 0 28px 3px color-mix(in srgb,var(--bk-primary) 62%,transparent)}
+.nd-beam{background:var(--bk-primary-text);box-shadow:0 0 28px 3px color-mix(in srgb,var(--bk-primary-text) 62%,transparent)}
 .nd-shade{background:linear-gradient(to top,var(--bk-surface) 0%,color-mix(in srgb,var(--bk-surface) 55%,transparent) 26%,transparent 52%)}
 /* Over a photo that was not taken in the dark: words stay readable on white too. */
 .nd-shade-own{background:linear-gradient(to top,var(--bk-surface) 0%,color-mix(in srgb,var(--bk-surface) 91%,transparent) 26%,color-mix(in srgb,var(--bk-surface) 36%,transparent) 40%,transparent 56%)}
@@ -27,11 +28,13 @@ export const NIGHT_PARTS = `
 export const NIGHT_CSS = `
 [data-store-root]{--t2-corner:0px}
 [data-store-root]{background:var(--bk-surface);color-scheme:dark}
+/* A main colour as dark as the room (black, navy): its buttons keep an edge of light. */
+[data-store-root] :is(a,button).bg-bk-primary{outline:1.5px solid var(--bk-primary-text);outline-offset:-1.5px}
 [data-section-type="pdp_gallery"] section{padding:0}
 [data-section-type="pdp_gallery"] section>div{max-width:none;border-radius:0}
 [data-section-type="pdp_gallery"] img{object-fit:cover}
 [data-pdp-info-plain] h1{font-size:clamp(34px,10vw,58px);line-height:1.2;font-weight:700}
-[data-pdp-info-plain] h1+div>bdi{font-size:clamp(28px,7vw,40px);font-weight:600;color:var(--bk-primary)}
+[data-pdp-info-plain] h1+div>bdi{font-size:clamp(28px,7vw,40px);font-weight:600;color:var(--bk-primary-text)}
 [data-section-type="pdp_add_to_cart"] section button[type=button].w-full{min-height:62px;font-size:18px;box-shadow:0 0 44px color-mix(in srgb,var(--bk-primary) 35%,transparent)}
 ${PRODUCT_PAGE_CSS}
 `;

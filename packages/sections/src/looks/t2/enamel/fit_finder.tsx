@@ -11,6 +11,7 @@ import { resolveI18n } from "@scheniders/shared";
 import { i18nStringOptional } from "../../../_schema";
 import { registerSection } from "../../../_registry";
 import type { SectionDefinition, SectionRenderContext } from "../../../_types";
+import { shownSize } from "../../../helpers/fit-scale";
 import { formatPrice } from "../../../helpers/format";
 import { cardName } from "../../../helpers/product-name";
 import { productHref, showable } from "../kit";
@@ -34,9 +35,9 @@ function FitFinder({ props, ctx }: { props: Props; ctx: SectionRenderContext }) 
   const { locale } = ctx.runtime;
   const items = showable(ctx.products)
     .flatMap((p): FitItem[] => {
-      const d = p.dimensions;
-      return d?.height_cm && p.image_url
-        ? [{ id: p.id, name: cardName(p), href: productHref(p), price: formatPrice(p.price, locale), image: p.image_url, width: d.width_cm, height: d.height_cm }]
+      const size = shownSize(p, undefined)?.size;
+      return size && p.image_url
+        ? [{ id: p.id, name: cardName(p), href: productHref(p), price: formatPrice(p.price, locale), image: p.image_url, width: size.width_cm, height: size.height_cm }]
         : [];
     })
     .sort((a, b) => b.width - a.width || b.height - a.height)
@@ -58,11 +59,14 @@ const definition: SectionDefinition<Props> = {
     en: "The shopper sets the width of the space and sees what fits. Needs the size on at least three products.",
     ar: "الزبون يحدد عرض المكان ويشوف شنو يدخل بيه. يحتاج القياسات على 3 منتجات أو أكثر.",
   },
+  showsWhen: { en: "Needs 3 products with a photo, a width and a height.", ar: "يحتاج 3 منتجات عليها صورة وعرض وارتفاع.", at: "products" },
   thumbnail: "/sections/fit_finder.svg",
   valid_on: ["home", "category"],
   schema,
   defaultProps,
+  drawsSize: true,
   render: FitFinder,
+  needsFullCatalogue: true,
 };
 
 registerSection(definition);

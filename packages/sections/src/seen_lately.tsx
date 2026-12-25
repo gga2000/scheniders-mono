@@ -48,6 +48,7 @@ const definition: SectionDefinition<Props> = {
     en: "The products this shopper opened lately, with today's price. Shows only after the first one.",
     ar: "المنتجات اللي فتحها الزبون قبل شوية وبسعر اليوم. يطلع بس بعد ما يفتح منتج.",
   },
+  showsWhen: { en: "Shows once the shopper has opened a product.", ar: "يظهر للزبون بعد ما يفتح منتج.", waitsFor: "moment" },
   thumbnail: "/sections/seen_lately.svg",
   valid_on: ["home", "product", "category", "search", "cart"],
   schema,

@@ -15,6 +15,7 @@ import { resolveI18n } from "@scheniders/shared";
 import { i18nStringOptional, i18nStringSchema } from "../../../_schema";
 import { registerSection } from "../../../_registry";
 import type { SectionDefinition, SectionRenderContext } from "../../../_types";
+import { picksFrom } from "../../../helpers/picked-products";
 import { chooseProducts, slim } from "../../t3/shared";
 import { PackListClient } from "./pack_list.lazy";
 
@@ -64,6 +65,7 @@ const definition: SectionDefinition<Props> = {
   valid_on: ["home", "category", "product"],
   schema,
   defaultProps,
+  picks: picksFrom("product_ids"),
   render: PackListRender,
 };
 

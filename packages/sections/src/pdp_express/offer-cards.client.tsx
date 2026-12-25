@@ -12,10 +12,17 @@
 // the order line's stepper stays the only quantity control.
 
 import { buildPriceLadder, cn, type LocaleCode } from "@scheniders/shared";
-import { formatPrice } from "../helpers/format";
+import { formatPieces, formatPrice } from "../helpers/format";
 import { MaterialIcon } from "../helpers/primitives";
 import type { Product } from "../types";
 import { readsRtl, xs } from "./text";
+
+/** «قطعة وحدة», «قطعتين», «3 قطع», «11 قطعة»: Arabic counts its nouns by the
+ *  number; English and Kurdish keep the words this page uses for them. */
+function piecesOf(count: number, locale: LocaleCode): string {
+  if (locale === "ar") return formatPieces(count, locale);
+  return count === 1 ? xs("offerOne", locale) : xs("offerMany", locale, { count });
+}
 
 export function OfferCards({
   product,
@@ -54,8 +61,6 @@ export function OfferCards({
       <div className="grid gap-bk-xs">
         {ladder.map((rung) => {
           const on = qty === rung.quantity;
-          const pieces =
-            rung.quantity === 1 ? xs("offerOne", locale) : xs("offerMany", locale, { count: rung.quantity });
           return (
             <label
               key={rung.quantity}
@@ -84,9 +89,13 @@ export function OfferCards({
                 {on && <MaterialIcon name="check" className="text-base" />}
               </span>
               <span className={cn("min-w-0 flex-1", rtl ? "text-right" : "text-left")}>
-                <span className="block font-bk-display text-lg font-black leading-tight">{pieces}</span>
+                {/* A line that opens with a number: the global bidi rule is for
+                    paragraphs, so here the number would end up after its word. */}
+                <span className="block font-bk-display text-lg font-black leading-tight [unicode-bidi:plaintext]">
+                  {piecesOf(rung.quantity, locale)}
+                </span>
                 {rung.quantity > 1 && (
-                  <span className="block font-bk-body text-xs opacity-75">
+                  <span className={cn("block font-bk-body text-xs", !on && "opacity-75")}>
                     {xs("offerEach", locale, { price: formatPrice(rung.unit_price, locale) })}
                   </span>
                 )}

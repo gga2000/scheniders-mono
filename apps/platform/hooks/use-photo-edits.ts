@@ -8,9 +8,10 @@ import { photoShelfKey } from "@/hooks/use-photo-shelf";
 import { productImageKeys } from "@/hooks/use-product-images-query";
 import { refreshProductRows } from "@/hooks/use-products-query";
 import { resendUntilAnswered } from "@/lib/connection";
-import { keepPhotoEdit, loadPhotoEditOffer, PhotoEditRefused, startPhotoEdit, undoPhotoEdit } from "@/lib/product-photos/edit-calls";
+import { buyPhotoPack, keepPhotoEdit, keepPhotoSet, loadPhotoEditOffer, PhotoEditRefused, startPhotoEdit, undoPhotoEdit } from "@/lib/product-photos/edit-calls";
 import { afterDecision, groupTries, monthStart, nextGiveUp, photoKey, photoTry, type PhotoGroup, type PhotoTry } from "@/lib/product-photos/edit-groups";
-import type { PhotoBackground, PhotoEditOffer, PhotoEditRefusal } from "@/lib/product-photos/edits";
+import type { PhotoBackground, PhotoEditOffer, PhotoEditRefusal, StartPhotoEditRequest } from "@/lib/product-photos/edits";
+import { afterSetDecision, cleanOf, groupSets, type PhotoSet } from "@/lib/product-photos/photo-sets";
 import type { ShelfProduct } from "@/lib/product-photos/shelf";
 import { fetchAllPages } from "@/lib/repositories/fetch-all-pages";
 import { saveOnce } from "@/lib/save-once";
@@ -29,15 +30,28 @@ const AT_ONCE = 3;
 /** Limits of the whole shop: the photos after the first refused one would hear the same. */
 const SHOP_LIMITS: ReadonlySet<PhotoEditRefusal> = new Set(["free", "month", "busy", "demo", "off"]);
 
-const TRY_COLUMNS = "id, product_id, source_url, replaces_url, background, status, result_url, failure, created_at, finished_at, kept_at";
+const TRY_COLUMNS = "id, product_id, source_url, replaces_url, background, status, result_url, failure, created_at, finished_at, kept_at, price_iqd, look, words, side_url, set_id, in_set";
 const none: readonly PhotoTry[] = [];
 
 type Offer = Awaited<ReturnType<typeof loadPhotoEditOffer>>;
+
+/** A photo to be made: `id` is given when it is sent. */
+export type NewPhoto = Omit<StartPhotoEditRequest, "id">;
 
 export interface PhotoEdits {
     offer: PhotoEditOffer;
     /** Photos being made or waiting for a choice, the first to come back first. */
     groups: readonly PhotoGroup[];
+    /** Photos of one product made in one sitting, the latest sitting first. */
+    sets: readonly PhotoSet[];
+    /** Have photos of a set made. Answers as `start` does. */
+    startSet: (photos: readonly NewPhoto[]) => Promise<PhotoEditRefusal[]>;
+    /** Put the ticked photos of a set on the product and let its others go. Says what they cost. */
+    keepSet: (set: PhotoSet, ids: readonly string[]) => Promise<number>;
+    /** Buy a pack of photos from the wallet. Doing it again after a lost answer buys it once. */
+    buyPack: (photos: number) => Promise<void>;
+    /** Let all photos of a set go. */
+    dropSet: (set: PhotoSet) => Promise<void>;
     /** Have new photos made. Says why for each one the server would not start. Rejects when no answer came; doing it again is safe. */
     start: (photos: readonly { productId: string; photo: string }[], background: PhotoBackground) => Promise<PhotoEditRefusal[]>;
     /** Put a new photo on its product. */
@@ -46,6 +60,13 @@ export interface PhotoEdits {
     turnDown: (group: PhotoGroup) => Promise<void>;
     /** Bring the merchant's own photo back in the place of a new one. */
     restore: (one: PhotoTry) => Promise<void>;
+}
+
+/** Whether professional photos are offered to this shop, for the pages that only lead to them. */
+export function usePhotosOffered(enabled: boolean): boolean {
+    const { tenantId, clientReady } = useAuth();
+    const { data } = useQuery({ queryKey: photoEditKeys.offer(tenantId), enabled: enabled && clientReady && tenantId !== null, queryFn: loadPhotoEditOffer, staleTime: 5 * 60_000 });
+    return data?.offer.on ?? false;
 }
 
 /**
@@ -99,6 +120,7 @@ export function usePhotoEdits(enabled: boolean): { edits: PhotoEdits | null; loa
         () => groupTries(tries, now - phoneAhead, triesEach).filter((group) => turnedDown.get(group.key) !== group.newest),
         [tries, now, phoneAhead, triesEach, turnedDown],
     );
+    const sets = useMemo(() => groupSets(tries, now - phoneAhead).filter((set) => !turnedDown.has(set.id)), [tries, now, phoneAhead, turnedDown]);
 
     const changeTries = useCallback(
         async (change: (rows: PhotoTry[]) => PhotoTry[]) => {
@@ -125,16 +147,31 @@ export function usePhotoEdits(enabled: boolean): { edits: PhotoEdits | null; loa
 
     const readAgain = useCallback(() => queryClient.invalidateQueries({ queryKey: ["photo-edits", tenantId] }), [queryClient, tenantId]);
 
-    const start = useCallback<PhotoEdits["start"]>(
-        async (photos, background) => {
+    const setLeft = useCallback(
+        (left: Partial<Pick<PhotoEditOffer, "freeLeft" | "packLeft">>) => {
+            queryClient.setQueryData<Offer>(photoEditKeys.offer(tenantId), (known) => known && { ...known, offer: { ...known.offer, ...left } });
+        },
+        [queryClient, tenantId],
+    );
+
+    const buyPack = useCallback<PhotoEdits["buyPack"]>(
+        async (photos) => {
+            const packLeft = await saveOnce("photo-pack", { photos }, (id) => buyPhotoPack(id, photos));
+            setLeft({ packLeft });
+        },
+        [setLeft],
+    );
+
+    const startSet = useCallback<PhotoEdits["startSet"]>(
+        async (photos) => {
             const left = [...photos];
             const refusals: PhotoEditRefusal[] = [];
             const lane = async () => {
                 for (let next = left.shift(); next; next = left.shift()) {
-                    const { productId, photo: photoUrl } = next;
+                    const photo = next;
                     try {
                         // Asked for again after a lost answer, the same photo carries the same id and is made once.
-                        await saveOnce("photo-edit", { productId, photoUrl, background }, (id) => startPhotoEdit({ id, productId, photoUrl, background }));
+                        await saveOnce("photo-edit", photo, (id) => startPhotoEdit({ id, ...photo }));
                     } catch (error) {
                         if (!(error instanceof PhotoEditRefused)) {
                             left.length = 0;
@@ -155,19 +192,58 @@ export function usePhotoEdits(enabled: boolean): { edits: PhotoEdits | null; loa
         [queryClient, tenantId],
     );
 
-    const keep = useCallback<PhotoEdits["keep"]>(
-        async (one) => {
-            const { freeLeft } = await resendUntilAnswered(() => keepPhotoEdit(one.id)).catch((error: unknown) => {
+    const start = useCallback<PhotoEdits["start"]>(
+        (photos, background) => startSet(photos.map(({ productId, photo: photoUrl }) => ({ productId, photoUrl, background }))),
+        [startSet],
+    );
+
+    const keepSet = useCallback<PhotoEdits["keepSet"]>(
+        async (set, ids) => {
+            const { feeIqd, freeLeft, packLeft } = await resendUntilAnswered(() => keepPhotoSet(ids)).catch((error: unknown) => {
                 void readAgain();
                 throw error;
             });
-            queryClient.setQueryData<Offer>(photoEditKeys.offer(tenantId), (known) => known && { ...known, offer: { ...known.offer, freeLeft } });
+            setLeft({ freeLeft, packLeft });
             const known = queryClient.getQueryData<PhotoTry[]>(photoEditKeys.tries(tenantId)) ?? [];
-            const sisters = known.filter((row) => row.status === "kept" && photoKey(row) === photoKey(one)).map((row) => row.result_url);
+            const clean = cleanOf(known, ids);
+            await changeTries((rows) => afterSetDecision(rows, set.id, ids, new Date().toISOString()));
+            // The ones beside it change no photo in the list, and their pages read again all the same.
+            void queryClient.invalidateQueries({ queryKey: photoShelfKey(tenantId) });
+            swapped(set.productId, clean ? [set.replaces, set.original] : [], clean?.result_url ?? set.replaces);
+            // An earlier clean photo of the same original left the product: only the server knows which.
+            if (clean) await readAgain();
+            return feeIqd;
+        },
+        [queryClient, tenantId, changeTries, swapped, readAgain, setLeft],
+    );
+
+    const dropSet = useCallback<PhotoEdits["dropSet"]>(
+        async ({ id, photos }) => {
+            setTurnedDown((known) => new Map(known).set(id, id));
+            try {
+                await resendUntilAnswered(() => undoPhotoEdit(photos[0].id, "dismiss"));
+            } catch (error) {
+                setTurnedDown((known) => new Map([...known].filter(([gone]) => gone !== id)));
+                throw error;
+            }
+            await changeTries((rows) => afterSetDecision(rows, id, [], new Date().toISOString()));
+        },
+        [changeTries],
+    );
+
+    const keep = useCallback<PhotoEdits["keep"]>(
+        async (one) => {
+            const { freeLeft, packLeft } = await resendUntilAnswered(() => keepPhotoEdit(one.id)).catch((error: unknown) => {
+                void readAgain();
+                throw error;
+            });
+            setLeft({ freeLeft, packLeft });
+            const known = queryClient.getQueryData<PhotoTry[]>(photoEditKeys.tries(tenantId)) ?? [];
+            const sisters = known.filter((row) => row.status === "kept" && row.look === "clean" && photoKey(row) === photoKey(one)).map((row) => row.result_url);
             await changeTries((rows) => afterDecision(rows, one.id, "keep", new Date().toISOString()));
             if (one.result_url) swapped(one.product_id, [one.replaces_url, one.source_url, ...sisters], one.result_url);
         },
-        [queryClient, tenantId, changeTries, swapped, readAgain],
+        [queryClient, tenantId, changeTries, swapped, readAgain, setLeft],
     );
 
     const turnDown = useCallback<PhotoEdits["turnDown"]>(
@@ -200,8 +276,8 @@ export function usePhotoEdits(enabled: boolean): { edits: PhotoEdits | null; loa
 
     const read = triesQuery.data !== undefined;
     const edits = useMemo<PhotoEdits | null>(
-        () => (offer && read ? { offer, groups, start, keep, turnDown, restore } : null),
-        [offer, read, groups, start, keep, turnDown, restore],
+        () => (offer && read ? { offer, groups, sets, start, startSet, keep, keepSet, buyPack, turnDown, dropSet, restore } : null),
+        [offer, read, groups, sets, start, startSet, keep, keepSet, buyPack, turnDown, dropSet, restore],
     );
     return { edits, loading: ready && (offerQuery.isPending || (offer !== null && triesQuery.isPending)) };
 }
@@ -211,11 +287,11 @@ const inUseRow = photoTry.extend({
 });
 
 /** The professional photos on the shop's products now, the latest first. One taken off its product by hand is left out. */
-export function usePhotosInUse(): { photos: readonly PhotoTry[]; loading: boolean } {
+export function usePhotosInUse(enabled = true): { photos: readonly PhotoTry[]; loading: boolean } {
     const { tenantId, clientReady } = useAuth();
     const query = useQuery({
         queryKey: photoEditKeys.inUse(tenantId),
-        enabled: clientReady && tenantId !== null,
+        enabled: enabled && clientReady && tenantId !== null,
         queryFn: async () => {
             const rows = await fetchAllPages((from, to) =>
                 supabase

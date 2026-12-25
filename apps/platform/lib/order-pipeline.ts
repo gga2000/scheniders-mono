@@ -44,6 +44,8 @@ export interface PipelineStageMeta {
     fallback: string;
     /** Segment fill — pastel design-system token or hex; readable in light & dark. */
     fill: string;
+    /** The fill's hue on a dark page, deep enough for white words. */
+    deep: string;
 }
 
 // Registry of every selectable stage with its colour + label. Order here is the
@@ -59,18 +61,18 @@ export interface PipelineStageMeta {
 //   refunds→rose-200 (return family)  suspended→gray-200 (default)
 //   pending_checkout→terracotta accent (#F4B4A6, matches its unique theme)
 export const PIPELINE_STAGE_REGISTRY: Record<PipelineStageId, PipelineStageMeta> = {
-    new: { id: "new", labelKey: "orders.status.new", fallback: "New", fill: "#FED7AA" },
-    contacted: { id: "contacted", labelKey: "orders.status.contacted", fallback: "Contacted", fill: "var(--pastel-yellow)" },
-    confirmed: { id: "confirmed", labelKey: "orders.status.confirmed", fallback: "Confirmed", fill: "var(--pastel-green)" },
-    in_transit: { id: "in_transit", labelKey: "orders.status.inTransit", fallback: "In transit", fill: "#BFDBFE" },
-    delivered: { id: "delivered", labelKey: "orders.status.delivered", fallback: "Delivered", fill: "var(--pastel-mint)" },
-    completed: { id: "completed", labelKey: "orders.status.completed", fallback: "Completed", fill: "#A7F3D0" },
-    suspended: { id: "suspended", labelKey: "orders.status.suspended", fallback: "Suspended", fill: "#E5E7EB" },
-    pending_checkout: { id: "pending_checkout", labelKey: "orders.status.pendingCheckout", fallback: "Abandoned", fill: "#F4B4A6" },
-    no_response: { id: "no_response", labelKey: "orders.status.noResponse", fallback: "No response", fill: "#E2E8F0" },
-    refunds: { id: "refunds", labelKey: "orders.status.refunds", fallback: "Refunds", fill: "#FECDD3" },
-    cancelled: { id: "cancelled", labelKey: "orders.status.cancelled", fallback: "Cancelled", fill: "#FECACA" },
-    rejected: { id: "rejected", labelKey: "orders.status.rejected", fallback: "Rejected", fill: "#FFE4E6" },
+    new: { id: "new", labelKey: "orders.status.new", fallback: "New", fill: "#FED7AA", deep: "#9C4A00" },
+    contacted: { id: "contacted", labelKey: "orders.status.contacted", fallback: "Contacted", fill: "var(--pastel-yellow)", deep: "#7A6000" },
+    confirmed: { id: "confirmed", labelKey: "orders.status.confirmed", fallback: "Confirmed", fill: "var(--pastel-green)", deep: "#357500" },
+    in_transit: { id: "in_transit", labelKey: "orders.status.inTransit", fallback: "In transit", fill: "#BFDBFE", deep: "#1D5EA5" },
+    delivered: { id: "delivered", labelKey: "orders.status.delivered", fallback: "Delivered", fill: "var(--pastel-mint)", deep: "#00716A" },
+    completed: { id: "completed", labelKey: "orders.status.completed", fallback: "Completed", fill: "#A7F3D0", deep: "#00784F" },
+    suspended: { id: "suspended", labelKey: "orders.status.suspended", fallback: "Suspended", fill: "#E5E7EB", deep: "#5A5E65" },
+    pending_checkout: { id: "pending_checkout", labelKey: "orders.status.pendingCheckout", fallback: "Abandoned", fill: "#F4B4A6", deep: "#A8391F" },
+    no_response: { id: "no_response", labelKey: "orders.status.noResponse", fallback: "No response", fill: "#E2E8F0", deep: "#535F6E" },
+    refunds: { id: "refunds", labelKey: "orders.status.refunds", fallback: "Refunds", fill: "#FECDD3", deep: "#A03650" },
+    cancelled: { id: "cancelled", labelKey: "orders.status.cancelled", fallback: "Cancelled", fill: "#FECACA", deep: "#A5343F" },
+    rejected: { id: "rejected", labelKey: "orders.status.rejected", fallback: "Rejected", fill: "#FFE4E6", deep: "#8A4A53" },
 };
 
 /** Built-in default: the active fulfilment funnel. */
