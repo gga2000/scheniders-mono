@@ -25,6 +25,8 @@ export interface ListedLook {
     group: LookGroup;
     suits: BusinessTypeId[];
     orders: OrderingWay;
+    /** The ones on its buttons and marks, which a merchant can swap for their own. */
+    colors: string[];
     /** The path of a product in its preview shop. */
     product_path: string;
 }

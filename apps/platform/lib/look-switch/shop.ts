@@ -138,18 +138,31 @@ export async function readProductPath(db: Db, tenantId: string): Promise<string 
 
 /** How long the link opens the shop for the browser that has it. */
 const TRY_LINK_SECONDS = 12 * 60 * 60;
+/** Long enough for a merchant who leaves the page open after choosing. */
+const FRESH_LINK_SECONDS = 60 * 60;
+
+/** A link to one of the store's own routes that lands on its front page, for
+ *  the holder of the shop's key it carries. */
+function keyedLink(slug: string, route: "/api/draft-view" | "/api/store-fresh", tenantId: string, seconds: number, hostname: string): string {
+    const secret = resolvePreviewTokenSecret();
+    if (!secret) throw new Error("Store looks: no preview token secret");
+    const store = new URL(buildStorefrontUrl({ slug, rootDomain: env.NEXT_PUBLIC_STOREFRONT_ROOT_DOMAIN, hostname }));
+    const link = new URL(route, store.origin);
+    link.searchParams.set("tenant", slug);
+    link.searchParams.set("token", signPreviewToken({ tenant_id: tenantId }, secret, seconds));
+    link.searchParams.set("to", `${store.pathname.replace(/\/$/, "")}/`);
+    return link.toString();
+}
 
 /** Opens the shop's "try-" address, for the holder of this link alone. */
 export function triedShopUrl(shop: Pick<Shop, "slug">, tenantId: string, hostname: string): string {
-    const secret = resolvePreviewTokenSecret();
-    if (!secret) throw new Error("Store looks: no preview token secret");
-    const slug = triedShopSlug(shop.slug);
-    const store = new URL(buildStorefrontUrl({ slug, rootDomain: env.NEXT_PUBLIC_STOREFRONT_ROOT_DOMAIN, hostname }));
-    const link = new URL("/api/draft-view", store.origin);
-    link.searchParams.set("tenant", slug);
-    link.searchParams.set("token", signPreviewToken({ tenant_id: tenantId }, secret, TRY_LINK_SECONDS));
-    link.searchParams.set("to", `${store.pathname.replace(/\/$/, "")}/`);
-    return link.toString();
+    return keyedLink(triedShopSlug(shop.slug), "/api/draft-view", tenantId, TRY_LINK_SECONDS, hostname);
+}
+
+/** Opens the shop as its customers see it, right after a change: the store
+ *  drops the copy it was serving first. */
+export function freshShopUrl(shop: Pick<Shop, "slug">, tenantId: string, hostname: string): string {
+    return keyedLink(shop.slug, "/api/store-fresh", tenantId, FRESH_LINK_SECONDS, hostname);
 }
 
 export async function saveTriedLook(db: Db, tenantId: string, lookId: string, config: StoreConfigV2): Promise<void> {

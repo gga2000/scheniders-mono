@@ -18,6 +18,11 @@
    "clothing"
   ],
   "orders": "cart",
+  "colors": [
+   "#6d0f2c",
+   "#6d0f2c",
+   "#d92b14"
+  ],
   "product_path": "/products/white-shirt"
  },
  {
@@ -39,6 +44,11 @@
    "clothing"
   ],
   "orders": "cart",
+  "colors": [
+   "#4a2416",
+   "#33170d",
+   "#6fb3d3"
+  ],
   "product_path": "/products/ballet-flat"
  },
  {
@@ -60,6 +70,11 @@
    "accessories"
   ],
   "orders": "cart",
+  "colors": [
+   "#ecc873",
+   "#0b1b4a",
+   "#142c69"
+  ],
   "product_path": "/products/turquoise-ring"
  },
  {
@@ -81,6 +96,11 @@
    "clothing"
   ],
   "orders": "cart",
+  "colors": [
+   "#3b421c",
+   "#2c3115",
+   "#d3a09c"
+  ],
   "product_path": "/products/black-crepe-abaya"
  },
  {
@@ -102,6 +122,11 @@
    "clothing"
   ],
   "orders": "cart",
+  "colors": [
+   "#f8f3e9",
+   "#17120f",
+   "#f3d9a4"
+  ],
   "product_path": "/products/track-running-shoe"
  },
  {
@@ -123,6 +148,11 @@
    "clothing"
   ],
   "orders": "cart",
+  "colors": [
+   "#1f4d3a",
+   "#15171a",
+   "#dde5d6"
+  ],
   "product_path": "/products/fashion-1"
  },
  {
@@ -144,6 +174,11 @@
    "beauty"
   ],
   "orders": "cart",
+  "colors": [
+   "#a8461f",
+   "#2b1a14",
+   "#f3b48c"
+  ],
   "product_path": "/products/dawn-cleanser"
  },
  {
@@ -165,6 +200,11 @@
    "perfume"
   ],
   "orders": "cart",
+  "colors": [
+   "#6f2e08",
+   "#4a1e06",
+   "#e08a1c"
+  ],
   "product_path": "/products/mist-oud"
  },
  {
@@ -186,6 +226,11 @@
    "beauty"
   ],
   "orders": "cart",
+  "colors": [
+   "#1b4fc4",
+   "#10214d",
+   "#ffd34d"
+  ],
   "product_path": "/products/shelf-vitamins"
  },
  {
@@ -207,6 +252,11 @@
    "beauty"
   ],
   "orders": "cart",
+  "colors": [
+   "#b4375a",
+   "#2b1f23",
+   "#f7d0d8"
+  ],
   "product_path": "/products/beauty-1"
  },
  {
@@ -228,6 +278,11 @@
    "perfume"
   ],
   "orders": "product",
+  "colors": [
+   "#f7db17",
+   "#3e3129",
+   "#fbb82e"
+  ],
   "product_path": "/products/perfume-1"
  },
  {
@@ -249,6 +304,11 @@
    "electronics"
   ],
   "orders": "cart",
+  "colors": [
+   "#ff4f17",
+   "#111315",
+   "#d3d8dd"
+  ],
   "product_path": "/products/volt-phone"
  },
  {
@@ -270,6 +330,11 @@
    "electronics"
   ],
   "orders": "cart",
+  "colors": [
+   "#ff5040",
+   "#2a1114",
+   "#5a1d1f"
+  ],
   "product_path": "/products/desk-tower"
  },
  {
@@ -291,6 +356,11 @@
    "home"
   ],
   "orders": "cart",
+  "colors": [
+   "#7c1f2c",
+   "#e3ecdf",
+   "#9cc4ab"
+  ],
   "product_path": "/products/home-fridge"
  },
  {
@@ -312,6 +382,11 @@
    "car"
   ],
   "orders": "cart",
+  "colors": [
+   "#123a78",
+   "#ff6a13",
+   "#ffd9bf"
+  ],
   "product_path": "/products/road-roofbox"
  },
  {
@@ -333,6 +408,11 @@
    "car"
   ],
   "orders": "cart",
+  "colors": [
+   "#ffc21a",
+   "#3a352b",
+   "#ffe08a"
+  ],
   "product_path": "/products/shop-drill"
  },
  {
@@ -355,6 +435,11 @@
    "home"
   ],
   "orders": "cart",
+  "colors": [
+   "#9e3f1f",
+   "#2b171f",
+   "#e9c95f"
+  ],
   "product_path": "/products/dar-armchair"
  },
  {
@@ -377,6 +462,11 @@
    "gifts"
   ],
   "orders": "cart",
+  "colors": [
+   "#8e1230",
+   "#1f4a3a",
+   "#cdbbea"
+  ],
   "product_path": "/products/warda-roses"
  },
  {
@@ -399,6 +489,11 @@
    "books"
   ],
   "orders": "cart",
+  "colors": [
+   "#ffc72c",
+   "#fa5a63",
+   "#0fbad0"
+  ],
   "product_path": "/products/daftar-moon-book"
  },
  {
@@ -420,6 +515,11 @@
    "home"
   ],
   "orders": "cart",
+  "colors": [
+   "#b25236",
+   "#3a251b",
+   "#e5a88c"
+  ],
   "product_path": "/products/furniture-1"
  },
  {
@@ -441,6 +541,11 @@
    "gifts"
   ],
   "orders": "cart",
+  "colors": [
+   "#6f4aa8",
+   "#2b2233",
+   "#f9e4e6"
+  ],
   "product_path": "/products/gifts-1"
  },
  {
@@ -462,6 +567,11 @@
    "toys"
   ],
   "orders": "cart",
+  "colors": [
+   "#a8432c",
+   "#1f2b4d",
+   "#f1d58a"
+  ],
   "product_path": "/products/quilt-bottle"
  },
  {
@@ -483,6 +593,11 @@
    "toys"
   ],
   "orders": "cart",
+  "colors": [
+   "#d92d1b",
+   "#14204a",
+   "#ffcf24"
+  ],
   "product_path": "/products/blocks-dino"
  },
  {
@@ -504,6 +619,11 @@
    "toys"
   ],
   "orders": "cart",
+  "colors": [
+   "#ff7a3d",
+   "#23201f",
+   "#fff0b8"
+  ],
   "product_path": "/products/kids-1"
  },
  {
@@ -526,6 +646,11 @@
    "food"
   ],
   "orders": "cart",
+  "colors": [
+   "#3a1022",
+   "#f2a71b",
+   "#c2330f"
+  ],
   "product_path": "/products/siniya-baklava"
  },
  {
@@ -548,6 +673,11 @@
    "food"
   ],
   "orders": "cart",
+  "colors": [
+   "#c23a08",
+   "#ffb514",
+   "#ff7d0f"
+  ],
   "product_path": "/products/sella-oranges"
  },
  {
@@ -569,6 +699,11 @@
    "food"
   ],
   "orders": "cart",
+  "colors": [
+   "#5b7a20",
+   "#3b2416",
+   "#f2b544"
+  ],
   "product_path": "/products/food-1"
  },
  {
@@ -590,6 +725,11 @@
    "booking"
   ],
   "orders": "booking",
+  "colors": [
+   "#0f766e",
+   "#142624",
+   "#f3ece2"
+  ],
   "product_path": "/products/booking-1"
  },
  {
@@ -613,6 +753,11 @@
    "other"
   ],
   "orders": "cart",
+  "colors": [
+   "#1f5bff",
+   "#0e1420",
+   "#e6edff"
+  ],
   "product_path": "/products/volt-phone"
  },
  {
@@ -635,6 +780,11 @@
    "other"
   ],
   "orders": "product",
+  "colors": [
+   "#f7db17",
+   "#3e3129",
+   "#fbb82e"
+  ],
   "product_path": "/products/perfume-1"
  },
  {
@@ -656,6 +806,11 @@
    "other"
   ],
   "orders": "product",
+  "colors": [
+   "#1f1b18",
+   "#1f1b18",
+   "#e9dfd0"
+  ],
   "product_path": "/products/general-1"
  },
  {
@@ -677,6 +832,11 @@
    "other"
   ],
   "orders": "product",
+  "colors": [
+   "#ffd83a",
+   "#ddf0c9",
+   "#ffec8f"
+  ],
   "product_path": "/products/electronics-1"
  }
 ]

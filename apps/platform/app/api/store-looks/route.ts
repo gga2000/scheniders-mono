@@ -4,6 +4,7 @@ import { withFailureReport } from "@/lib/job-monitor";
 import { lookStatus, shownCopy } from "@/lib/look-switch/change";
 import type { ShopLooksReply } from "@/lib/look-switch/contract";
 import { orderingOf } from "@/lib/look-switch/ordering";
+import { handColors } from "@/lib/store-dress";
 import { readFreeLook, readProductPath, readShop } from "@/lib/look-switch/shop";
 import { createTypedSupabaseServiceClient } from "@/lib/supabase-server";
 
@@ -20,12 +21,14 @@ async function handleGET(request: NextRequest): Promise<NextResponse> {
     const db = createTypedSupabaseServiceClient();
     const [shop, productPath] = await Promise.all([readShop(db, caller.tenantId), readProductPath(db, caller.tenantId)]);
     if (!shop) return NextResponse.json({ success: false, error: "no_shop" }, { status: 404 });
+    const shown = shownCopy(shop);
     const data: ShopLooksReply = {
         status: lookStatus(shop),
         trades: shop.trades,
         free_look: await readFreeLook(db, shop.trades),
-        ordering: orderingOf(shownCopy(shop)),
+        ordering: orderingOf(shown),
         product_path: productPath,
+        colors: shown ? Object.values(handColors(shown)) : [],
     };
     return NextResponse.json({ success: true, data }, { headers: { "Cache-Control": "no-store" } });
 }

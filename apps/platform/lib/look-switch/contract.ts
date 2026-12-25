@@ -17,6 +17,8 @@ export interface ShopLooksReply {
     ordering: OrderingWay;
     /** The path of a product to open, null while the shop shows none. */
     product_path: string | null;
+    /** The shop's own colours: what `keep_colors` keeps. */
+    colors: string[];
 }
 
 /** A look, and how to put it on. */
@@ -58,6 +60,9 @@ export interface TriedLookReply {
 /** POST /api/store-looks/change and /back. */
 export interface LookChangeReply {
     status: LookStatus;
+    /** Opens the shop as its customers now see it. Null when they see what
+     *  they saw before: the change waits in the draft. */
+    store_url: string | null;
 }
 
 export type StoreLooksError = "no_shop" | "no_look" | "nothing_to_change" | "draft_changed" | "bad_request";

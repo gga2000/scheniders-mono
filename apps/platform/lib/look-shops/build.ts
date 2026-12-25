@@ -14,6 +14,7 @@ import { buildStarterStoreConfigV2 } from "@/lib/starter-store";
 import { getStoreTemplate, packForTemplate } from "@/lib/store-templates";
 import { resolveContentPack } from "@/lib/store-templates/content-packs";
 import { orderingOf } from "@/lib/look-switch/ordering";
+import { handColors } from "@/lib/store-dress";
 import { LOOK_GROUPS, LOOK_PLANS, type LookPlan } from "./plans";
 import type { ListedLook } from "./wall-looks";
 
@@ -83,6 +84,7 @@ export function listLooks(): ListedLook[] {
         const look = getStoreTemplate(id);
         if (!look || look.id !== id) throw new Error(`No store look is called ${id}`);
         const [firstGood] = Object.values(plan.shelves).flat();
+        const { config } = buildLookShopFile(id, plan);
         return {
             id,
             name_i18n: look.name_i18n,
@@ -90,7 +92,8 @@ export function listLooks(): ListedLook[] {
             description_i18n: look.description_i18n,
             group: plan.group,
             suits: plan.suits,
-            orders: orderingOf(buildLookShopFile(id, plan).config),
+            orders: orderingOf(config),
+            colors: Object.values(handColors(config)),
             product_path: `/products/${firstGood.slice(firstGood.indexOf("/") + 1)}`,
         };
     });

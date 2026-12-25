@@ -17,6 +17,7 @@ import type { I18nString, PageId, SectionInstance, StoreConfigV2 } from "@scheni
 import { deepCloneJson } from "@/lib/section-ids";
 import { baseAsShown, getManifestEntry } from "@/lib/sections-manifest";
 import { buildStarterStoreConfigV2 } from "@/lib/starter-store";
+import { handColors } from "@/lib/store-dress";
 import { getStoreTemplate } from "@/lib/store-templates";
 import { atomsOf, isBase, isEmptyValue, isLookField, sameValue, withCompanions, type Atom, type Base } from "./fields";
 import { ownFields, type OwnFields } from "./own";
@@ -147,7 +148,7 @@ export function switchLook(current: StoreConfigV2, lookId: string, facts: ShopFa
             ...s.next.brand_kit,
             identity: deepCloneJson(current.brand_kit.identity),
             voice: sameValue(current.brand_kit.voice, s.was?.brand_kit.voice) ? s.next.brand_kit.voice : deepCloneJson(current.brand_kit.voice),
-            colors: options.keepColors ? withOwnColors(s) : s.next.brand_kit.colors,
+            colors: options.keepColors ? { ...s.next.brand_kit.colors, ...handColors(current) } : s.next.brand_kit.colors,
         },
         pages: s.next.pages.map((page) => {
             const meta = current.pages.find((p) => p.page_id === page.page_id)?.meta ?? page.meta;
@@ -167,13 +168,6 @@ export function switchLook(current: StoreConfigV2, lookId: string, facts: ShopFa
         onlyInOld: mine.filter((a) => !there.has(a.value)),
         own: { words: count(mine, "words", "text"), photos: count(mine, "photo") },
     };
-}
-
-/** The shop's own hand in the colours: the ones on its buttons and marks. The
- *  look keeps its grounds and inks, so the page stays readable. */
-function withOwnColors(s: Switching): StoreConfigV2["brand_kit"]["colors"] {
-    const { primary, secondary, accent } = s.current.brand_kit.colors;
-    return { ...s.next.brand_kit.colors, primary, secondary, accent };
 }
 
 // ── Pages ─────────────────────────────────────────────────────────────

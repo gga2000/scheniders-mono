@@ -1,4 +1,5 @@
 import { cache } from "react";
+import { revalidateTag } from "next/cache";
 import { withLiveOffers } from "./store-offers";
 import { cachedRead } from "./cached-read";
 import {
@@ -23,6 +24,10 @@ export { DRAFT_VIEW_COOKIE } from "./draft-view";
  * stays uncached so the editor always sees fresh draft state.
  */
 const STOREFRONT_CACHE_SECONDS = 60;
+
+/** The cached copy of a shop, by the address it is opened at. */
+const slugTag = (slug: string): string => `storefront-tenant-${slug}`;
+const domainTag = (domain: string): string => `storefront-tenant-domain-${domain}`;
 
 /**
  * Columns shared between legacy + v2-aware queries. Never `plan` or
@@ -149,13 +154,13 @@ function redactTenant(tenant: Tenant | null): Tenant | null {
 const getPublishedTenantBySlug = (slug: string): Promise<Tenant | null> =>
   // React `cache` dedupes within a request; `unstable_cache` persists ACROSS
   // requests (the EC29 win). The callback uses the cookie-free public client so
-  // it's safe inside unstable_cache. Tagged for future on-demand revalidation
-  // (a platform→storefront publish webhook); a 60s TTL bounds staleness today.
+  // it's safe inside unstable_cache. A 60s TTL bounds staleness, and the tag
+  // lets freshenStore drop the copy sooner.
   cachedRead(
     ["storefront-tenant-slug", slug],
     {
       revalidate: STOREFRONT_CACHE_SECONDS,
-      tags: ["storefront-tenant", `storefront-tenant-${slug}`],
+      tags: ["storefront-tenant", slugTag(slug)],
     },
     async (health): Promise<Tenant | null> => {
       if (!slug) return null;
@@ -260,7 +265,7 @@ const getPublishedTenantByCustomDomain = (domain: string): Promise<Tenant | null
       ["storefront-tenant-domain", domain],
       {
         revalidate: STOREFRONT_CACHE_SECONDS,
-        tags: ["storefront-tenant", `storefront-tenant-domain-${domain}`],
+        tags: ["storefront-tenant", domainTag(domain)],
       },
       async (health): Promise<Tenant | null> => {
         if (!domain) return null;
@@ -298,6 +303,26 @@ export const getTenantByCustomDomain = cache(
       ),
     ),
 );
+
+/**
+ * The next visit to a shop, at any of its addresses, reads it anew. For its
+ * merchant, who just changed it and opens it to see (app/api/store-fresh):
+ * until then a visitor may get a copy a minute old, and once more after that.
+ */
+export async function freshenStore(shop: Pick<Tenant, "id" | "slug">): Promise<void> {
+  revalidateTag(slugTag(shop.slug), { expire: 0 });
+  const { data, error } = await createSupabaseServiceClient()
+    .from("tenant_domains")
+    .select("domain")
+    .eq("tenant_id", shop.id)
+    .eq("verified", true);
+  if (error) {
+    // The shop still opens; its own domain shows the change within the minute.
+    console.error("[tenant] domains read failed:", error);
+    return;
+  }
+  for (const { domain } of data) revalidateTag(domainTag(domain), { expire: 0 });
+}
 
 /**
  * Resolve a tenant for the token-gated editor preview route.

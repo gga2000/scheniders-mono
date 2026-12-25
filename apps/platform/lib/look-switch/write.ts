@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@scheniders/supabase";
 import { bearerTokenOf } from "@/lib/auth/step-up";
@@ -9,7 +9,7 @@ import { createSupabaseServerClientWithToken } from "@/lib/supabase-server";
 import { lookOf } from "@/lib/store-dress";
 import { afterChange, lookStatus, type LookChange, type ShopLooks } from "./change";
 import type { LookChangeReply, StoreLooksError } from "./contract";
-import { readShop, saveLookChange, type Shop } from "./shop";
+import { freshShopUrl, readShop, saveLookChange, type Shop } from "./shop";
 
 /** How often a change is made again from newer copies: an open editor saves
  *  the draft every few seconds. */
@@ -30,7 +30,7 @@ function oldLabelOf(shop: ShopLooks): string {
  * change is made again from what it is now, so nothing newer is written over.
  */
 export async function writeLookChange(
-    request: Request,
+    request: NextRequest,
     db: SupabaseClient<Database>,
     tenantId: string,
     first: Shop,
@@ -46,7 +46,10 @@ export async function writeLookChange(
         if (!change) return refuse("nothing_to_change", 409);
         const refused = await saveLookChange(asMerchant, tenantId, shop, change, oldLabelOf(shop));
         if (!refused) {
-            const data: LookChangeReply = { status: lookStatus(afterChange(shop, change)) };
+            const data: LookChangeReply = {
+                status: lookStatus(afterChange(shop, change)),
+                store_url: change.live && freshShopUrl(shop, tenantId, request.nextUrl.host),
+            };
             return NextResponse.json({ success: true, data }, { headers: { "Cache-Control": "no-store" } });
         }
         // The draft starts a paid setting the live store does not run yet.

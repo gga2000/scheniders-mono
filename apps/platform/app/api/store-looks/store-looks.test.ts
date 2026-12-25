@@ -123,6 +123,7 @@ describe("opening the page", () => {
                 free_look: "kids",
                 ordering: "product",
                 product_path: "/products/teddy",
+                colors: ["#f7db17", "#3e3129", "#fbb82e"],
             },
         });
     });
@@ -159,10 +160,12 @@ describe("your own shop in a look", () => {
 describe("choosing a look", () => {
     it("writes it as the merchant, from the copies it read, and answers how the shop stands", async () => {
         const res = await changeLook(post({ look: "t2_livery", how: "live" }));
-        expect(await res.json()).toEqual({
-            success: true,
-            data: { status: { open: true, look: "t2_livery", waiting: null, back: { look: "scheniders_original" }, unpublished: false } },
-        });
+        const { data } = await res.json();
+        expect(data.status).toEqual({ open: true, look: "t2_livery", waiting: null, back: { look: "scheniders_original" }, unpublished: false });
+        // The shop as customers now see it: the store drops its old copy first.
+        const link = new URL(data.store_url);
+        expect([link.pathname, link.searchParams.get("tenant")]).toEqual(["/api/store-fresh", "mkabat"]);
+        expect(link.searchParams.get("token")).toBeTruthy();
         expect(world.rpcs).toHaveLength(1);
         const { token, name, args } = world.rpcs[0];
         expect({ token, name }).toEqual({ token: "merchant-token", name: "change_store_look" });
@@ -174,7 +177,7 @@ describe("choosing a look", () => {
 
     it("to edit first leaves the live store alone", async () => {
         const res = await changeLook(post({ look: "t2_livery", how: "draft" }));
-        expect((await res.json()).data.status).toMatchObject({ look: "scheniders_original", waiting: "t2_livery" });
+        expect((await res.json()).data).toMatchObject({ status: { look: "scheniders_original", waiting: "t2_livery" }, store_url: null });
         expect(world.rpcs[0].args.p_live).toBeNull();
         expect(lookIn(world.rpcs[0].args.p_draft)).toBe("t2_livery");
     });
