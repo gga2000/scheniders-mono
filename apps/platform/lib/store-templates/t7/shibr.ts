@@ -40,6 +40,14 @@ const adapt = clothesWords({
         ku: "دوکانێکی عێراقیی جلی منداڵانە. قوماشی نەرم و بڕینی ئاسوودە هەڵدەبژێرین و پێش داواکردن لە قەبارەکەدا یارمەتیت دەدەین. داواکارییەکە لەگەڵت دڵنیا دەکەینەوە و پارە لە کاتی وەرگرتن دەدەیت.",
     },
     see: { ar: "شوفي اللبس", en: "See the clothes", ku: "جلەکان ببینە" },
+    first: {
+        q_i18n: { ar: "شلون أعرف مقاسه؟", en: "How do I know the right size?", ku: "چۆن قەبارەکەی بزانم؟" },
+        a_i18n: {
+            ar: "قيسي طوله بالشبر بالصفحة الرئيسية ويطلعلچ عمر اللبس. وإذا محتارة، راسلينا بعمره وطوله.",
+            en: "Measure the child in hand spans on the home page and you get the age on the label. Not sure? Send us the age and height.",
+            ku: "لە پەڕەی سەرەکی باڵای بە بست بپێوە و تەمەنی جلەکە دەردەکەوێت. دڵنیا نیت؟ تەمەن و باڵاکەیمان بۆ بنووسە.",
+        },
+    },
 });
 const pack = adapt(fashionPack);
 

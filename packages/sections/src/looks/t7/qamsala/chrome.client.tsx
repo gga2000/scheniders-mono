@@ -37,7 +37,7 @@ export function QamsalaHeader(p: LookHeaderProps) {
         <ShopName h={h} className="woven px-6 text-[1.35rem] font-black lg:px-9 lg:text-[1.875rem] lg:leading-normal" />
         <div className="flex items-center justify-end">
           {p.props.show_search && <SearchButton locale={h.locale} className={cn("hidden sm:flex", h.isHome && "snap mr-2")} />}
-          {p.props.show_cart && <CartButton locale={h.locale} className={h.isHome ? "snap" : undefined} badgeClassName={h.isHome ? "bg-white text-[#0a2fd6]" : undefined} />}
+          {p.props.show_cart && <CartButton locale={h.locale} className={h.isHome ? "snap" : undefined} badgeClassName={h.isHome ? "bg-[#f7f9ff] text-[#0a2fd6]" : undefined} />}
         </div>
       </div>
       {h.drawer}
@@ -51,7 +51,7 @@ export function QamsalaFooter(p: LookFooterProps) {
       p={p}
       className="relative isolate overflow-hidden bg-[#0a2fd6] text-white"
       nameClassName="text-6xl font-black leading-[1.25] lg:text-8xl lg:leading-[1.25]"
-      buttonClassName="bg-white text-[#0a2fd6]"
+      buttonClassName="bg-[#f7f9ff] text-[#0a2fd6]"
       ask={tell(p.ctx.runtime.locale, "راسلنا واتساب", "Message us on WhatsApp", "لە واتسئاپ بنووسە")}
     >
       <div className="absolute inset-0 -z-10 opacity-45 mix-blend-multiply">

@@ -40,6 +40,14 @@ const adapt = clothesWords({
         ku: "دوکانێکی عێراقیی شاڵ و جلی داپۆشەرە. قوماش بە دەستی خۆمان هەڵدەبژێرین و دەنووسین چەند سووکە و چەند دادەپۆشێت. داواکارییەکە لەگەڵت دڵنیا دەکەینەوە و پارە لە کاتی وەرگرتن دەدەیت.",
     },
     see: { ar: "شوفي الشالات", en: "See the scarves", ku: "شاڵەکان ببینە" },
+    first: {
+        q_i18n: { ar: "شلون أعرف الشال يشف لو لا؟", en: "How do I know if a scarf is sheer?", ku: "چۆن بزانم شاڵەکە تەنکە یان نا؟" },
+        a_i18n: {
+            ar: "اسحبي القماش على الإيد بالصفحة الرئيسية وشوفي شكد يبيّن من وراه. وإذا محتارة، راسلينا بلون لبستچ.",
+            en: "Pull the fabric over the hand on the home page and see how much shows through. Not sure? Send us the colour you will wear.",
+            ku: "لە پەڕەی سەرەکی قوماشەکە بەسەر دەستەکەدا ڕابکێشە و ببینە چەندی لێوە دیارە. دڵنیا نیت؟ ڕەنگی جلەکەتمان بۆ بنووسە.",
+        },
+    },
 });
 const pack = adapt(fashionPack);
 

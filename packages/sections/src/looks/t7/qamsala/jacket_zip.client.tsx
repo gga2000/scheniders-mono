@@ -162,7 +162,7 @@ export function JacketZipClient({ word, inside, shop, locale }: { word: string; 
         {shop && (
           <StoreLink
             href={shop.href}
-            className={cn("inline-flex h-14 items-center gap-2 rounded-full bg-white px-7 text-lg font-bold text-[#0a2fd6] lg:h-[4.25rem] lg:px-10 lg:text-xl", rtl && "flex-row-reverse", PRESSABLE)}
+            className={cn("inline-flex h-14 items-center gap-2 rounded-full bg-[#f7f9ff] px-7 text-lg font-bold text-[#0a2fd6] lg:h-[4.25rem] lg:px-10 lg:text-xl", rtl && "flex-row-reverse", PRESSABLE)}
           >
             {shop.label}
             <MaterialIcon name={rtl ? "arrow_back" : "arrow_forward"} className="text-xl" />

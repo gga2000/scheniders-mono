@@ -23,6 +23,7 @@ const SKIN = `${wearSkin(400)}${lineInTheSun("rgb(0 60 24 / .6)")}${findingCss({
 .on-the-heap{text-shadow:0 1px 3px rgb(0 44 18/.55),0 0 14px rgb(0 44 18/.8)}.on-the-heap .material-symbols-rounded,.on-the-heap svg{filter:drop-shadow(0 1px 4px rgb(0 44 18/.75))}
 ${WALL}{--bk-surface:#0d6a33;--bk-surface-alt:#187f40;--bk-ink:#f3fff0;--bk-ink-soft:#dcf3d9;--bk-ink-faint:#c3e4c1;--bk-divider:rgb(243 255 240 / .28);--bk-danger:#ffd3c6;--bk-success:#c9f7c0;color:#f3fff0}
 ${WALL}>section{background:var(--bk-surface)}
+[data-store-root] [data-lazy]:has(>:is([data-section-type=product_grid],[data-section-type=price_baskets],[data-section-type=photo_ask],${SHELVES})){background:#0d6a33}
 [data-store-root] [data-photo-ask] h2{font-size:clamp(3.6rem,18vw,5rem);line-height:1.15}
 [data-store-root] [data-photo-ask]::before{content:"";position:absolute;inset-inline:0;top:0;height:1.75rem;background:url(${PHOTOS}/strap.webp) 0 0/auto 100%;box-shadow:0 .25rem .7rem rgb(0 40 16/.5)}
 @media (min-width:1024px){[data-store-root] [data-photo-ask] h2{font-size:8rem}[data-store-root] [data-photo-ask]::before{height:2.75rem}}

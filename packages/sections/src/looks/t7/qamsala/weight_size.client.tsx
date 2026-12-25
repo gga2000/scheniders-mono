@@ -252,7 +252,7 @@ export function WeightSizeClient({
         {own ? (
           <div className={cn("flex items-center gap-3", rtl && "flex-row-reverse")}>
             {here?.available ? (
-              <button type="button" onClick={() => focusVariantPicker(own.id)} className={cn("inline-flex h-12 items-center rounded-full bg-white px-6 font-bold text-[#0a2fd6] md:h-16 md:px-10 md:text-xl", PRESSABLE)}>
+              <button type="button" onClick={() => focusVariantPicker(own.id)} className={cn("inline-flex h-12 items-center rounded-full bg-[#f7f9ff] px-6 font-bold text-[#0a2fd6] md:h-16 md:px-10 md:text-xl", PRESSABLE)}>
                 {tell(locale, "موجود، اختاره", "In stock, pick it", "هەیە، هەڵیبژێرە")}
               </button>
             ) : (
@@ -277,7 +277,7 @@ export function WeightSizeClient({
               href={`https://wa.me/${number}?text=${encodeURIComponent(message)}`}
               target="_blank"
               rel="noopener noreferrer"
-              className={cn("inline-flex h-14 items-center justify-center gap-2 rounded-full bg-white px-7 text-lg font-bold text-[#0a2fd6]", rtl && "flex-row-reverse", PRESSABLE)}
+              className={cn("inline-flex h-14 items-center justify-center gap-2 rounded-full bg-[#f7f9ff] px-7 text-lg font-bold text-[#0a2fd6]", rtl && "flex-row-reverse", PRESSABLE)}
             >
               <WhatsAppIcon className="h-5 w-5 shrink-0" shadow={false} />
               {tell(locale, "اسألنا عن مقاسك", "Ask us about your size", "دەربارەی قەبارەکەت بپرسە")}
