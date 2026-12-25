@@ -49,6 +49,8 @@ export interface PlacedOrder {
   total?: number;
   /** The delivery fee recorded on the order, part of `total`. */
   deliveryFee?: number;
+  /** The shop's sorry credit that came off this order. */
+  credit?: number;
   /** The soft duplicate guard answered: this phone ordered these products
    *  minutes ago, and no new order was created. */
   duplicate?: boolean;
@@ -69,6 +71,7 @@ export function readPlacedOrder(data: unknown): PlacedOrder {
   const upsellToken = str(d.upsellToken);
   const total = num(d.total);
   const deliveryFee = num(d.deliveryFee);
+  const credit = num(d.credit);
   const duplicate = bool(d.duplicate);
   const dealPending = bool(d.dealPending);
   if (orderNumber !== undefined) order.orderNumber = orderNumber;
@@ -76,6 +79,7 @@ export function readPlacedOrder(data: unknown): PlacedOrder {
   if (upsellToken !== undefined) order.upsellToken = upsellToken;
   if (total !== undefined) order.total = total;
   if (deliveryFee !== undefined) order.deliveryFee = deliveryFee;
+  if (credit !== undefined) order.credit = credit;
   if (duplicate !== undefined) order.duplicate = duplicate;
   if (dealPending !== undefined) order.dealPending = dealPending;
   return order;

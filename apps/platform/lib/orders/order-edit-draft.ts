@@ -26,6 +26,8 @@ const OrderEditDraftSchema = z.object({
     /** What each changed field held when the edit began. */
     before: z.record(z.string(), z.unknown()),
     discountRule: z.custom<DiscountRule>((value) => typeof value === "object" && value !== null).nullable(),
+    /** The customer's credit that `discountRule` stands beside; an edit kept before there was credit has none. */
+    credit: z.number().optional(),
 });
 export type OrderEditDraft = z.infer<typeof OrderEditDraftSchema>;
 

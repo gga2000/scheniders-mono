@@ -32,6 +32,8 @@ function receipt(fields: Partial<ReceiptFields>): string {
     offerAmount: 0,
     referralAmount: 0,
     pointsDiscount: 0,
+    creditAmount: 0,
+    sorryCredit: { applies: 0, waiting: 0 },
     pointsEarn: null,
     pointsRedeem: null,
     delivery: 0,
@@ -70,6 +72,13 @@ describe("express receipt adds up", () => {
     expect(html).toContain("خصم نقاطك");
     expect(html).toContain("−1,000");
     expect(html).toContain("32,750");
+  });
+
+  it("lists the shop's sorry credit, and says it came off", () => {
+    const html = receipt({ creditAmount: 5000, sorryCredit: { applies: 5000, waiting: 0 }, total: 31750 });
+    expect(html).toContain("رصيدك من المتجر");
+    expect(html).toContain("−5,000");
+    expect(html).toContain("انخصم من هذا الطلب");
   });
 
   it("lists the shop's offer that the total subtracts", () => {

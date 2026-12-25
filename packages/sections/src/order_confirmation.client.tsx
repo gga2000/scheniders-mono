@@ -82,6 +82,8 @@ interface StashedOrder {
    *  stashes written before the field existed: the recap then shows no
    *  delivery line, as before. */
   delivery_fee?: number;
+  /** The sorry credit that came off (IQD), shown apart from other discounts. */
+  credit?: number;
   total: number;
   ts: number;
 }
@@ -131,6 +133,7 @@ function parseStash(raw: string | null, now: number): StashedOrder | null {
     ...(typeof o.delivery_fee === "number" && o.delivery_fee >= 0
       ? { delivery_fee: o.delivery_fee }
       : {}),
+    ...(typeof o.credit === "number" && o.credit > 0 ? { credit: o.credit } : {}),
     total: typeof o.total === "number" ? o.total : 0,
     ts: o.ts,
   };
@@ -263,19 +266,20 @@ const RECEIPT_STRINGS = {
   delivery: { ar: "التوصيل", en: "Delivery" },
   free: { ar: "مجاني", en: "Free" },
   discount: { ar: "الخصم", en: "Discount" },
+  credit: { ar: "رصيدك من المتجر", en: "Your credit", ku: "باڵانسەکەت" },
   added: { ar: "جديد", en: "New" },
 } satisfies Record<string, I18nString>;
 
 /** What sits between the items and the total, from the order as saved: the
- *  delivery fee, and the discount the server took off (the gap left between
- *  items + delivery and the recorded total). Nothing without a saved fee. */
-function receiptExtras(order: StashedOrder): { delivery: number; discount: number } | null {
+ *  delivery fee, and what the server took off (the gap left between items +
+ *  delivery and the recorded total), the shop's sorry credit apart from the
+ *  rest. Nothing without a saved fee. */
+function receiptExtras(order: StashedOrder): { delivery: number; discount: number; credit: number } | null {
   if (order.delivery_fee === undefined) return null;
   const items = order.items.reduce((sum, it) => sum + it.price * it.qty, 0);
-  return {
-    delivery: order.delivery_fee,
-    discount: Math.max(items + order.delivery_fee - order.total, 0),
-  };
+  const off = Math.max(items + order.delivery_fee - order.total, 0);
+  const credit = Math.min(order.credit ?? 0, off);
+  return { delivery: order.delivery_fee, discount: off - credit, credit };
 }
 
 /** The mark on a line the post-purchase deal added after the order. */
@@ -335,6 +339,14 @@ function Recap({
             <span className="font-body text-bk-ink-soft">{resolveI18n(RECEIPT_STRINGS.discount, locale)}</span>
             <span className="whitespace-nowrap font-display font-black tabular-nums">
               <bdi>−{formatPrice(extras.discount, locale)}</bdi>
+            </span>
+          </li>
+        )}
+        {extras && extras.credit > 0 && (
+          <li className={line} data-recap-line="credit">
+            <span className="font-body text-bk-ink-soft">{resolveI18n(RECEIPT_STRINGS.credit, locale)}</span>
+            <span className="whitespace-nowrap font-display font-black tabular-nums">
+              <bdi>−{formatPrice(extras.credit, locale)}</bdi>
             </span>
           </li>
         )}
@@ -401,6 +413,11 @@ function SoftRecap({
           {extras && extras.discount > 0 && (
             <li data-recap-line="discount">
               <ReceiptRow rtl={rtl} label={resolveI18n(RECEIPT_STRINGS.discount, locale)} value={<bdi>−{formatPrice(extras.discount, locale)}</bdi>} />
+            </li>
+          )}
+          {extras && extras.credit > 0 && (
+            <li data-recap-line="credit">
+              <ReceiptRow rtl={rtl} label={resolveI18n(RECEIPT_STRINGS.credit, locale)} value={<bdi>−{formatPrice(extras.credit, locale)}</bdi>} />
             </li>
           )}
         </ul>

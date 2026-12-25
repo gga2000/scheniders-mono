@@ -74,6 +74,15 @@ describe("order_confirmation delivery line", () => {
     expect(view.querySelector('[data-recap-line="discount"]')?.textContent).toContain("7,000");
   });
 
+  it("names the shop's sorry credit apart from the other discounts", () => {
+    for (const props of [IRAQ_DRAFT_CONFIRMATION_BASE, SOFT]) {
+      const view = mount(props, { ...WITH_FEE, credit: 5000, total: 67000 });
+      expect(view.querySelector('[data-recap-line="credit"]')?.textContent).toContain("−5,000");
+      expect(view.querySelector('[data-recap-line="discount"]')?.textContent).toContain("−3,000");
+      cleanup();
+    }
+  });
+
   it("adds no line for a stash written before the fee was saved", () => {
     const view = mount(SOFT, EXPRESS_STASH);
     expect(view.querySelector('[data-recap-line="delivery"]')).toBeNull();

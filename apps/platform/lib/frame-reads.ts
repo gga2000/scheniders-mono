@@ -45,13 +45,15 @@ export interface TenantRow extends ShopIdentityRow {
     whatsapp?: string | null;
     /** The live store's own (store_config_v2.commerce.whatsapp_number): its buttons open this one first (lib/shop-whatsapp.ts). */
     store_whatsapp?: string | null;
+    /** The language the store opens in (store_config_v2.default_locale); null = Arabic. */
+    store_locale?: string | null;
     /** The published booking rules (store_config_v2.commerce.booking), unchecked. */
     booking?: unknown;
 }
 
 // JSON paths, so the store config (tens of KB on a built-out store) never
 // crosses the wire for a few short fields.
-const TENANT_COLUMNS = `id, slug, status, trial_ends_at, plan, restrictions, display_id, is_demo, created_at, business_types, city, ${SHOP_IDENTITY_COLUMNS}, whatsapp:store_config->contact->>whatsapp_number, store_whatsapp:store_config_v2->commerce->>whatsapp_number, booking:store_config_v2->commerce->booking`;
+const TENANT_COLUMNS = `id, slug, status, trial_ends_at, plan, restrictions, display_id, is_demo, created_at, business_types, city, ${SHOP_IDENTITY_COLUMNS}, whatsapp:store_config->contact->>whatsapp_number, store_whatsapp:store_config_v2->commerce->>whatsapp_number, booking:store_config_v2->commerce->booking, store_locale:store_config_v2->>default_locale`;
 
 export const tenantKey = (tenantId: string | null) => ["tenant", tenantId] as const;
 

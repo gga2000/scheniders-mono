@@ -17,6 +17,8 @@ import {
 import { iqd, itemsText, orderLine, statusText } from "@/lib/mcp/format";
 import { buildStatusUpdate, keepsReason } from "@/lib/orders/status-update";
 import { orderDiscount, pricePatch } from "@/lib/orders/order-total";
+import { creditPhone } from "@/lib/customer-credit";
+import { readCreditCard, readOrderCredit } from "@/lib/customer-credit-reads";
 import { ORDER_READ_COLUMNS } from "@/lib/repositories/order-columns";
 import { classifyTransition, resolveStatusForOrder } from "@/lib/order-status-machine";
 import { createOrderForTenant } from "@/lib/order-service";
@@ -246,6 +248,7 @@ export function registerOrderWriteTools(server: McpServer): void {
             "when it is scheduled for (scheduled_date; empty string un-schedules), the customer's delivery slot, the gift flag and which number to WhatsApp, " +
             "its items (replaces the whole list; lines use the product's short name and the catalog price unless a price is given), its discount and its price. " +
             "`price` is the items total after discount; when items or discount change it is recomputed unless you give it. Only the fields given are changed. " +
+            "Sorry credit the customer used on the order is part of its saved discount: it stays on top of the discount you give. " +
             "Items can change until the order is with the courier; price and discount also while in transit; after that use refund_order or replace_order. " +
             "Changing items, price or discount returns a preview first; call again with confirm: true.",
         input: z
@@ -265,7 +268,7 @@ export function registerOrderWriteTools(server: McpServer): void {
                 is_gift: z.boolean().optional(),
                 whatsapp_contact_slot: z.enum(["primary", "secondary"]).nullable().optional().describe("Which number the customer asked to be contacted on; null clears it"),
                 items: z.array(orderLineInputSchema).min(1).max(50).optional().describe("The complete new list of lines, not a delta"),
-                discount: z.number().int().min(0).max(100_000_000).optional(),
+                discount: z.number().int().min(0).max(100_000_000).optional().describe("The shop's own discount, without the customer's sorry credit"),
                 price: z.number().int().min(0).max(100_000_000).optional().describe("Items total after discount, when it differs from the sum of the lines"),
                 confirm: z.boolean().default(false).describe("Needed to apply a change to items, price or discount"),
             })
@@ -315,11 +318,16 @@ export function registerOrderWriteTools(server: McpServer): void {
             if (input.is_gift !== undefined) next.is_gift = input.is_gift;
             if (input.whatsapp_contact_slot !== undefined) next.whatsapp_contact_slot = input.whatsapp_contact_slot;
 
+            let credit = 0;
             if (changesMoney) {
                 const items = input.items ? await buildOrderItems(caller, input.items, order.items ?? []) : (order.items ?? []);
                 const itemsTotal = items.reduce((sum, i) => sum + i.price * i.quantity, 0);
                 const afterSale = Boolean(order.is_return || order.is_replacement);
-                const discount = input.discount ?? (afterSale ? (order.discount_amount ?? 0) : orderDiscount(order));
+                const saved = afterSale ? (order.discount_amount ?? 0) : orderDiscount(order);
+                if (!afterSale && (order.discount_amount ?? 0) > 0) {
+                    credit = Math.min(await readOrderCredit(caller.db, caller.tenantId, order.id), saved, order.discount_amount ?? 0);
+                }
+                const discount = input.discount ?? saved - credit;
                 if (discount > itemsTotal) {
                     throw new McpToolError(`The discount (${iqd(discount)}) is more than the items total (${iqd(itemsTotal)}).`);
                 }
@@ -327,9 +335,11 @@ export function registerOrderWriteTools(server: McpServer): void {
                 if (input.price !== undefined) {
                     Object.assign(next, pricePatch({ ...order, items }, input.price));
                 } else {
-                    if (!afterSale || input.discount !== undefined) next.discount_amount = discount;
-                    next.price = itemsTotal - discount;
+                    const whole = Math.min(itemsTotal, discount + credit);
+                    if (!afterSale || input.discount !== undefined) next.discount_amount = whole;
+                    next.price = itemsTotal - whole;
                 }
+                credit = Math.min(credit, next.discount_amount ?? order.discount_amount ?? 0);
                 if (next.discount_amount === (order.discount_amount ?? 0)) delete next.discount_amount;
             }
 
@@ -347,6 +357,7 @@ export function registerOrderWriteTools(server: McpServer): void {
             if (Object.keys(patch).length === 0) return `Order #${order.order_id} already has those values; nothing changed.`;
 
             const lines = Object.entries(changes).map(([k, c]) => `  ${k}: ${describe(k, c.from)} → ${describe(k, c.to)}`);
+            if (credit > 0) lines.push(`  ${iqd(credit)} of the discount is the customer's sorry credit, not the shop's discount`);
             if (changesMoney && !input.confirm) {
                 return [
                     `Preview — nothing changed yet. Order #${order.order_id} (${order.status}):`,
@@ -400,7 +411,8 @@ export function registerOrderWriteTools(server: McpServer): void {
         description:
             "Create a COD delivery order, exactly like the New order form: products come from the catalog (use list_products for ids), " +
             "lines carry the product's short name and the catalog price (or the price given for the line), the order starts as confirmed, plan limits and billing apply, and the store's order number is assigned. " +
-            "`price` stored = items total minus discount; the delivery fee is separate and defaults to 0 (the store ships free); only set delivery_fee when the user gives one.",
+            "`price` stored = items total minus discount; the delivery fee is separate and defaults to 0 (the store ships free); only set delivery_fee when the user gives one. " +
+            "Sorry credit waiting on the customer's number comes off by itself, on top of the discount.",
         input: z.object({
             customer_name: z.string().trim().min(1).max(120),
             phone: z.string().trim().min(7).max(30),
@@ -434,11 +446,14 @@ export function registerOrderWriteTools(server: McpServer): void {
             if (input.discount > itemsTotal) {
                 throw new McpToolError(`The discount (${iqd(input.discount)}) is more than the items total (${iqd(itemsTotal)}).`);
             }
-            const price = itemsTotal - input.discount;
+            const number = creditPhone(phone);
+            const waiting = number ? (await readCreditCard(caller.db, caller.tenantId, number)).left_iqd : 0;
+            const credit = Math.min(waiting, itemsTotal - input.discount);
+            const price = itemsTotal - input.discount - credit;
             const summary = [
                 `${input.customer_name} | ${phone} | ${gov.city}, ${addressDetails} | source ${input.source}`,
                 `Items: ${itemsText(items)}`,
-                `Items total ${iqd(itemsTotal)} − discount ${iqd(input.discount)} = ${iqd(price)}; delivery ${iqd(input.delivery_fee)}; customer pays ${iqd(price + input.delivery_fee)}`,
+                `Items total ${iqd(itemsTotal)} − discount ${iqd(input.discount)}${credit > 0 ? ` − sorry credit ${iqd(credit)}` : ""} = ${iqd(price)}; delivery ${iqd(input.delivery_fee)}; customer pays ${iqd(price + input.delivery_fee)}`,
                 ...(input.scheduled_date ? [`Scheduled for ${input.scheduled_date}`] : []),
                 ...(input.delivery_slot ? [`Delivery slot ${input.delivery_slot}`] : []),
                 ...(input.is_gift ? ["Gift"] : []),
@@ -454,7 +469,8 @@ export function registerOrderWriteTools(server: McpServer): void {
                 address_details: addressDetails,
                 items,
                 price,
-                discount_amount: input.discount,
+                discount_amount: input.discount + credit,
+                ...(credit > 0 ? { credit_iqd: credit } : {}),
                 delivery_fee: input.delivery_fee,
                 status: "confirmed",
                 notes: input.notes ?? "",
