@@ -26,12 +26,12 @@ function DugmaCard({ product, locale, priority, lowStockThreshold }: LookCardPro
         </div>
       </div>
       <StoreLink href={productHref(product)} className="relative flex flex-1 flex-col">
-        <span className="flex min-h-[2.9rem] flex-wrap items-center gap-x-2 rounded-b-[.9rem] bg-bk-primary px-3 text-bk-on-primary shadow-[0_.6rem_1.2rem_rgb(0_45_32/.35)] lg:min-h-[4.2rem] lg:rounded-b-[1.3rem] lg:px-5">
+        <span className="flex min-h-[2.9rem] flex-wrap content-center items-center gap-x-2 gap-y-1.5 rounded-b-[.9rem] bg-bk-primary px-3 py-2.5 text-bk-on-primary shadow-[0_.6rem_1.2rem_rgb(0_45_32/.35)] lg:min-h-[4.2rem] lg:rounded-b-[1.3rem] lg:px-5">
           <LookPrice product={{ price: product.price, compare_at_price: null }} locale={locale} className="font-bk-display text-[1.45rem] font-black leading-none lg:text-[2.1rem]" />
           {off !== null && (
             <span className="flex items-center gap-1.5 text-xs font-bold tabular-nums lg:text-base">
               <s className="font-normal opacity-70"><bdi>{formatPriceParts(product.compare_at_price ?? 0, locale).amount}</bdi></s>
-              <span className="text-bk-danger">−{formatPercent(off, locale)}</span>
+              <span dir="ltr" className="text-[#b3131f]">−{formatPercent(off, locale)}</span>
             </span>
           )}
         </span>
@@ -54,6 +54,6 @@ function DugmaHeading({ heading, subheading, locale }: { heading: string; subhea
 export const dugmaGrid: LookGrid = {
   Card: DugmaCard,
   gridClassName: "grid grid-cols-2 gap-x-3 gap-y-8 md:grid-cols-3 lg:grid-cols-4 lg:gap-x-7 lg:gap-y-14",
-  boxClassName: "mx-auto max-w-[90rem]",
+  boxClassName: "mx-auto max-w-[86rem]",
   Heading: DugmaHeading,
 };

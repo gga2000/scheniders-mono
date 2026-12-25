@@ -47,6 +47,6 @@ function TakkaHeading({ heading, subheading, locale }: { heading: string; subhea
 export const takkaGrid: LookGrid = {
   Card: TakkaCard,
   gridClassName: "grid grid-cols-2 gap-x-3 gap-y-8 md:grid-cols-3 lg:grid-cols-4 lg:gap-x-6 lg:gap-y-14",
-  boxClassName: "mx-auto max-w-[88rem]",
+  boxClassName: "mx-auto max-w-[86rem]",
   Heading: TakkaHeading,
 };

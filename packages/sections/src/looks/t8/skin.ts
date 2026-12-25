@@ -1,6 +1,8 @@
 // The quiet base of these five looks: the one the t6 looks share, with a
 // taller closing photo on a phone. Each of these is a whole poster, its
-// words on the calm wall over the subject.
+// words on the calm wall over the subject. The count beside a list's name
+// is small and lies on a strong colour here, so it is muted less. On a
+// computer every part starts and ends where the menu does.
 
 import { skinOf as baseSkin } from "../t6/skin";
 
@@ -11,4 +13,6 @@ export const skinOf = (buttonRadius: string, weight: number) => `${baseSkin(butt
 @media (min-width:1024px){[data-store-root] [data-photo-ask]{height:min(88svh,52rem)}
 [data-store-root] [data-photo-ask] h2{font-size:clamp(4rem,5.4vw,5.6rem)}
 [data-store-root] [data-photo-ask] p{font-size:1.5rem}}
+[data-store-root] button>.opacity-60{opacity:.85}
+@media (min-width:1024px){[data-store-root] :is(section[class*="72rem"],[data-photo-ask]>div,[data-product-story]>div,footer>div){max-width:none;padding-inline:max(3rem,calc(50% - 43rem))}}
 `;

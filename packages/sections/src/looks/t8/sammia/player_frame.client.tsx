@@ -16,8 +16,8 @@ export function PlayerFrame(p: FrameProps) {
   const rtl = readsRtl(p.locale);
   const stops = g.list.slice(0, STOPS);
   return (
-    <div className="px-3 lg:sticky lg:top-0 lg:flex lg:h-[min(100svh,63rem)] lg:flex-col lg:p-6">
-      <div className="relative aspect-[1/1.04] max-h-[max(78vw,calc(100svh-19.5rem))] w-full overflow-hidden rounded-[1.8rem] shadow-[0_26px_60px_-24px_rgb(50_0_0/.9)] lg:aspect-auto lg:max-h-none lg:flex-1 lg:rounded-[3rem]">
+    <div className="px-3 lg:flex lg:h-[var(--frame)] lg:flex-col lg:p-0">
+      <div className="relative aspect-[1/1.04] max-h-[max(62vw,calc(100svh-19.5rem))] w-full overflow-hidden rounded-[1.8rem] shadow-[0_26px_60px_-24px_rgb(50_0_0/.9)] lg:aspect-auto lg:max-h-none lg:flex-1 lg:rounded-[3rem]">
         <Track gallery={g} p={p} sizes="(min-width:1024px) 53vw, 100vw" />
       </div>
       {stops.length > 1 && (

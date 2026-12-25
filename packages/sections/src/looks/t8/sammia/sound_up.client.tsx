@@ -28,9 +28,10 @@ const CSS = `
 .loud-hot{background:radial-gradient(circle at var(--cone-x) var(--cone-y),#fff,rgb(255 255 255/0) 68%);mix-blend-mode:soft-light;transition:opacity 300ms}
 .loud-dot{left:50%;top:50%;width:calc(var(--r)*.095);height:calc(var(--r)*.095);margin:calc(var(--r)*-.0475);transition:background-color 200ms,box-shadow 200ms}
 .loud[data-level="10"] .loud-shake{animation:loud-shake 90ms linear infinite alternate}
+@media (max-width:1023px) and (max-height:600px){.loud-hear{margin-top:-1.1rem}}
 @keyframes loud-shake{from{translate:-1.5px 1px}to{translate:1.5px -1px}}
 @media (min-width:1024px){
-.loud{--high:max(34rem,min(100svh - 2.25rem,60rem));--w:max(106vw,calc(var(--high)*2.459));--cone-x:25%;--cone-y:calc(var(--high) - var(--w)*.20293);--knob-x:calc(25% + var(--w)*.24382);--knob-y:calc(var(--high) - var(--w)*.0854);--r:calc(var(--w)*.0616);--cone:calc(var(--w)*.2681);--photo-h:calc(var(--w)*.40667);--photo-x:calc(25% - var(--w)*.32139);--side:max(3rem,calc(50vw - 43rem));--free:calc(75% - var(--w)*.24382 - var(--r)*1.5 - var(--side))}
+.loud{--high:max(34rem,min(100svh - 2.25rem,60rem));--w:max(106vw,calc(var(--high)*2.459));--cone-x:25%;--cone-y:calc(var(--high) - var(--w)*.20293);--knob-x:calc(25% + var(--w)*.24382);--knob-y:calc(var(--high) - var(--w)*.0854);--r:calc(var(--w)*.0616);--cone:calc(var(--w)*.2681);--photo-h:calc(var(--w)*.40667);--photo-x:calc(25% - var(--w)*.32139);--side:max(3rem,calc(50% - 43rem));--free:calc(75% - var(--w)*.24382 - var(--r)*1.5 - var(--side))}
 .loud[data-turned]{--cone-x:75%;--knob-x:calc(75% - var(--w)*.24382);--photo-x:calc(75% - var(--w)*.67861)}
 .loud[data-turned] :is(.loud-photo,.loud-cone){scale:-1 1}
 }
@@ -141,7 +142,7 @@ export function SoundUpClient({ heading, bands, sound, button, locale }: { headi
               else drum.play(level);
               setPlaying(!playing);
             }}
-            className={cn("absolute top-[var(--knob-y)] flex w-[calc(50%-var(--r)*1.42-1rem)] -translate-y-1/2 flex-col gap-1.5 text-[.95rem] font-bold lg:top-auto lg:bottom-10 lg:w-24 lg:translate-y-0 lg:items-center lg:text-lg", rtl ? "left-4 items-start lg:left-10" : "right-4 items-end lg:right-10", PRESSABLE)}
+            className={cn("loud-hear absolute top-[var(--knob-y)] flex w-[calc(50%-var(--r)*1.42-1rem)] -translate-y-1/2 flex-col gap-1.5 text-[.95rem] font-bold lg:top-auto lg:bottom-10 lg:w-24 lg:translate-y-0 lg:items-center lg:text-lg", rtl ? "left-4 items-start lg:left-10" : "right-4 items-end lg:right-10", PRESSABLE)}
           >
             <span className={cn("flex h-14 w-14 items-center justify-center rounded-full", playing ? "bg-[#fff4ef] text-[#a00502]" : "bg-black/25 ring-2 ring-inset ring-white/70")}>
               <MaterialIcon name={playing ? "volume_up" : "volume_off"} className="text-[1.7rem]" />

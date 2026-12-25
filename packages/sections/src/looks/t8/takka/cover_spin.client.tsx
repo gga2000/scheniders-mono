@@ -106,7 +106,7 @@ export function CoverSpinClient({
 
         {/* On a phone each part has its own place round the phone; on a
             computer they stand together in the free half. */}
-        <div className={cn("contents lg:absolute lg:inset-y-0 lg:flex lg:w-1/2 lg:flex-col lg:justify-center lg:px-[max(4rem,calc(50vw-41rem))] lg:pt-16", rtl ? "lg:right-0 lg:text-right" : "lg:left-0 lg:text-left")}>
+        <div className={cn("contents lg:absolute lg:inset-y-0 lg:flex lg:w-1/2 lg:flex-col lg:justify-center lg:pt-16", rtl ? "lg:right-0 lg:pr-[max(3rem,calc(50%-43rem))] lg:text-right" : "lg:left-0 lg:pl-[max(3rem,calc(50%-43rem))] lg:text-left")}>
           <h1 className={cn("absolute top-[46%] w-min text-[1.35rem] font-bold leading-[1.3] lg:static lg:mb-[1.5svh] lg:w-auto lg:text-3xl", rtl ? "left-[max(1rem,50%-13rem)] text-right" : "right-[max(1rem,50%-13rem)] text-left")}>{heading}</h1>
           <p
             key={worn.word}

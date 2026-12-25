@@ -28,6 +28,9 @@ export const DESKTOP_CSS = `
 
 const ICONS: Record<FolderKind, string> = { study: "menu_book", work: "work", design: "brush", games: "sports_esports", other: "laptop_mac" };
 
+/** Fewer folders leave each name more room. */
+const ROOM: Record<number, string> = { 1: "60cqw", 2: "32cqw", 3: "26cqw" };
+
 export function Desktop({ shop, line, folders, locale }: { shop: string; line: string; folders: Folder[]; locale: LocaleCode }) {
   const [open, setOpen] = useState<Folder | null>(null);
   const now = useNow();
@@ -48,7 +51,7 @@ export function Desktop({ shop, line, folders, locale }: { shop: string; line: s
         <ul className="flex justify-center gap-[2.4cqw]">
           {folders.map((f, i) => (
             <li key={f.label}>
-              <button type="button" onClick={() => setOpen(f)} className="desk-folder flex w-[20cqw] flex-col items-center gap-[1.6cqw]" style={{ "--i": i } as React.CSSProperties}>
+              <button type="button" onClick={() => setOpen(f)} className="desk-folder flex flex-col items-center gap-[1.6cqw]" style={{ "--i": i, width: ROOM[folders.length] ?? "20cqw" } as React.CSSProperties}>
                 <span aria-hidden="true" className="desk-shape relative block h-[12.6cqw] w-[16.5cqw]">
                   <span className="absolute left-0 top-0 h-1/2 w-[46%] rounded-t-[1.6cqw] bg-[#1a35d8]" />
                   <span className="absolute inset-x-0 bottom-0 top-[13%] flex items-center justify-center rounded-[1.9cqw] rounded-tl-none bg-[linear-gradient(170deg,#3a5bff,#1228c4)] text-[#f7f9ff] shadow-[0_1.4cqw_3cqw_-1.2cqw_rgb(10_26_140/.7)]">

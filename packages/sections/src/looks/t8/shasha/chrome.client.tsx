@@ -27,7 +27,7 @@ export function ShashaHeader(p: LookHeaderProps) {
   return (
     <header data-look-header="shasha" className={cn("z-40 w-full text-bk-ink", h.isHome ? "absolute inset-x-0 top-0" : "relative bg-bk-surface")}>
       <style href="bk-t8_shasha" precedence="bk-sections">{SKIN}</style>
-      <div className={cn("relative z-20 mx-auto grid h-16 max-w-[90rem] grid-cols-[1fr_auto_1fr] items-center px-3 lg:h-24 lg:px-12", h.rtl && "[direction:rtl]")}>
+      <div className={cn("relative z-20 mx-auto grid h-16 max-w-[92rem] grid-cols-[1fr_auto_1fr] items-center px-3 lg:h-24 lg:px-12", h.rtl && "[direction:rtl]")}>
         <div className="flex items-center">
           <MenuButton h={h} className="lg:hidden" />
           <NavRow h={h} className="[direction:ltr] lg:-mx-3" linkClassName="text-base font-semibold" />

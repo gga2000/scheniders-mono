@@ -14,8 +14,8 @@ export function CaseFrame(p: FrameProps) {
   const g = useGallery(p);
   const lenses = g.list.slice(0, LENSES);
   return (
-    <div className="px-3 lg:sticky lg:top-0 lg:p-6">
-      <div className="relative aspect-[4/4.7] max-h-[max(88vw,calc(100svh-17.5rem))] w-full overflow-hidden rounded-[2.9rem] lg:aspect-auto lg:h-[min(calc(100svh-3rem),60rem)] lg:max-h-none lg:rounded-[5rem]">
+    <div className="px-3 lg:p-0">
+      <div className="relative aspect-[4/4.7] max-h-[max(70vw,calc(100svh-17.5rem))] w-full overflow-hidden rounded-[2.9rem] lg:aspect-auto lg:h-[var(--frame)] lg:max-h-none lg:rounded-[4.5rem]">
         <Track gallery={g} p={p} sizes="(min-width:1024px) 53vw, 100vw" />
         {lenses.length > 1 && (
           <div className={cn("absolute top-5 flex flex-col items-center gap-1.5 rounded-full bg-[#160c12] p-1.5 pb-3.5 shadow-[0_4px_18px_rgb(30_0_15/.4)] lg:top-10 lg:gap-3 lg:p-3 lg:pb-7", readsRtl(p.locale) ? "right-5 lg:right-10" : "left-5 lg:left-10")}>
@@ -25,7 +25,7 @@ export function CaseFrame(p: FrameProps) {
                 gallery={g}
                 i={i}
                 locale={p.locale}
-                className={cn("h-11 w-11 rounded-full border-2 transition-[border-color] duration-bk-base lg:h-20 lg:w-20 lg:border-4", i === g.at ? "border-[#ff9dc0]" : "border-[#3a2733]")}
+                className={cn("h-11 w-11 rounded-full border-2 transition-[border-color] duration-bk-base lg:h-[calc(var(--frame)*.09)] lg:w-[calc(var(--frame)*.09)] lg:border-4", i === g.at ? "border-[#ff9dc0]" : "border-[#3a2733]")}
               >
                 {/* The glass over a lens. */}
                 <span aria-hidden="true" className="absolute inset-0 rounded-full bg-[radial-gradient(circle_at_30%_24%,rgb(255_255_255/.55),rgb(255_255_255/0)_30%),radial-gradient(circle,rgb(0_0_0/0)_58%,rgb(0_0_0/.5))]" />

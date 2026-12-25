@@ -15,10 +15,10 @@ import { skinOf } from "../skin";
 const SKIN = `${skinOf("1.1rem", 900)}${findingCss({ photo: "4/4.7", corner: "1.4rem", weight: 900, box: "1.4rem" })}
 [data-store-root]{--bk-on-primary:#ffc814!important}
 .fuse-tag::after{content:"";position:absolute;inset-inline-start:100%;top:28%;height:44%;width:.36rem;border-start-end-radius:.3rem;border-end-end-radius:.3rem;background:var(--bk-primary)}
-[data-store-root] [data-photo-ask]>div{padding-top:min(52vw,24svh)}
+@media (max-width:1023px){[data-store-root] [data-photo-ask]>div{padding-top:min(52vw,24svh)}
 [data-store-root] [data-photo-ask]>div>div{display:flex;flex-direction:column;align-items:center;text-align:center}
-[data-store-root] [data-photo-ask] p{margin-inline:auto}
-@media (min-width:1024px){.fuse-tag::after{width:.5rem}[data-store-root] [data-photo-ask]>div{padding-top:0}[data-store-root] [data-photo-ask]>div>div{display:block;text-align:inherit}[data-store-root] [data-photo-ask] p{margin-left:0;margin-right:0}}
+[data-store-root] [data-photo-ask] p{margin-inline:auto}}
+@media (min-width:1024px){.fuse-tag::after{width:.5rem}}
 `;
 
 export function FuseHeader(p: LookHeaderProps) {

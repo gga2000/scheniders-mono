@@ -97,7 +97,7 @@ export const takkaTemplate: StoreTemplate = {
                 image_url: scene(TAKKA_ID, "ask"),
                 image_wide_url: scene(TAKKA_ID, "ask-wide"),
                 heading_i18n: { ar: "ما لكيت موبايلك؟", en: "Can't find your phone?" },
-                body_i18n: { ar: "گلّنا شنو نوعه وشنو تحب ونشوفلك.", en: "Tell us which one it is and what you like, and we will look." },
+                body_i18n: { ar: "گلّنا شنو نوعه وشنو تحب ونشوفلك.", en: "Tell us which one, and we will look." },
                 button_label_i18n: { ar: "اسألنا واتساب", en: "Ask us on WhatsApp" },
                 whatsapp_message_i18n: { ar: "مرحبا، أدوّر على كفر لموبايلي", en: "Hi, I am looking for a cover for my phone" },
             }),

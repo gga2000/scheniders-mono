@@ -43,6 +43,6 @@ function SammiaHeading({ heading, subheading, locale }: { heading: string; subhe
 export const sammiaGrid: LookGrid = {
   Card: SammiaCard,
   gridClassName: "grid grid-cols-2 gap-2.5 md:grid-cols-3 lg:grid-cols-4 lg:gap-6",
-  boxClassName: "mx-auto max-w-[90rem]",
+  boxClassName: "mx-auto max-w-[86rem]",
   Heading: SammiaHeading,
 };

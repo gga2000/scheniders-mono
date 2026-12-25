@@ -56,7 +56,7 @@ export function QuietStreetClient({ loud, hush, label, products, locale }: { lou
         </div>
         <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-1/2 bg-[linear-gradient(transparent,rgb(30_0_0/.72))]" />
 
-        <h2 aria-live="polite" className={cn("relative grid px-5 pt-10 text-center lg:absolute lg:top-1/2 lg:w-[44%] lg:-translate-y-[60%] lg:p-0", rtl ? "lg:right-[max(3rem,calc(50vw-43rem))] lg:[text-align:right]" : "lg:left-[max(3rem,calc(50vw-43rem))] lg:[text-align:left]")}>
+        <h2 aria-live="polite" className={cn("relative grid px-5 pt-10 text-center lg:absolute lg:top-1/2 lg:w-[44%] lg:-translate-y-[60%] lg:p-0", rtl ? "lg:right-[max(3rem,calc(50%-43rem))] lg:[text-align:right]" : "lg:left-[max(3rem,calc(50%-43rem))] lg:[text-align:left]")}>
           <span dir="auto" aria-hidden={quiet} className={cn(word, quiet && "scale-75 opacity-0")} style={size(loud)}>{loud}</span>
           <span dir="auto" aria-hidden={!quiet} className={cn(word, !quiet && "scale-125 opacity-0")} style={size(hush)}>{hush}</span>
         </h2>

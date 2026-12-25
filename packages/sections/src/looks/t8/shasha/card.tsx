@@ -49,6 +49,6 @@ function ShashaHeading({ heading, subheading, locale }: { heading: string; subhe
 export const shashaGrid: LookGrid = {
   Card: ShashaCard,
   gridClassName: "shasha-grid grid grid-cols-2 gap-x-5 gap-y-10 px-1.5 lg:grid-cols-4 lg:gap-x-11 lg:gap-y-16 lg:px-3",
-  boxClassName: "mx-auto max-w-[88rem]",
+  boxClassName: "mx-auto max-w-[86rem]",
   Heading: ShashaHeading,
 };

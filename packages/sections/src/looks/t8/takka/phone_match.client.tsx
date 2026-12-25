@@ -78,7 +78,7 @@ export function PhoneMatchClient({
         </div>
         <div
           aria-live="polite"
-          className={cn("pointer-events-none absolute inset-x-0 top-0 flex h-[calc(var(--w)*.155)] flex-col justify-center px-5 text-center lg:inset-y-0 lg:h-auto lg:w-1/2 lg:px-[max(4rem,calc(50vw-41rem))]", rtl ? "lg:left-auto lg:text-right" : "lg:right-auto lg:text-left")}
+          className={cn("pointer-events-none absolute inset-x-0 top-0 flex h-[calc(var(--w)*.155)] flex-col justify-center px-5 text-center lg:inset-y-0 lg:h-auto lg:w-1/2", rtl ? "lg:left-auto lg:pr-[max(3rem,calc(50%-43rem))] lg:text-right" : "lg:right-auto lg:pl-[max(3rem,calc(50%-43rem))] lg:text-left")}
         >
           <h2
             key={title}

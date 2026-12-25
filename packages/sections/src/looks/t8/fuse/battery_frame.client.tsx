@@ -14,10 +14,10 @@ export function BatteryFrame(p: FrameProps) {
   const g = useGallery(p);
   const cells = g.list.slice(0, CELLS);
   return (
-    <div className="px-3 pt-3 lg:sticky lg:top-0 lg:p-6 lg:pt-10">
-      <div className="relative rounded-[2.3rem] bg-[#14100a] p-2 lg:flex lg:h-[min(calc(100svh-4.5rem),59rem)] lg:flex-col lg:rounded-[4rem] lg:p-3.5">
+    <div className="px-3 pt-3 lg:px-0 lg:pt-5">
+      <div className="relative rounded-[2.3rem] bg-[#14100a] p-2 lg:flex lg:h-[calc(var(--frame)-1.25rem)] lg:flex-col lg:rounded-[4rem] lg:p-3.5">
         <span aria-hidden="true" className="absolute inset-x-[34%] -top-3 h-3.5 rounded-t-[.7rem] bg-[#14100a] lg:-top-5 lg:h-6 lg:rounded-t-[1.2rem]" />
-        <div className="relative aspect-[1/1.02] max-h-[max(76vw,calc(100svh-21rem))] w-full overflow-hidden rounded-[1.8rem] lg:aspect-auto lg:max-h-none lg:flex-1 lg:rounded-[3.2rem]">
+        <div className="relative aspect-[1/1.02] max-h-[max(56vw,calc(100svh-21rem))] w-full overflow-hidden rounded-[1.8rem] lg:aspect-auto lg:max-h-none lg:flex-1 lg:rounded-[3.2rem]">
           <Track gallery={g} p={p} sizes="(min-width:1024px) 53vw, 100vw" />
         </div>
         {cells.length > 1 && (

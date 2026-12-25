@@ -24,7 +24,7 @@ export interface Pad {
 export function makePad(parts: () => { screen: HTMLElement | null; arrow: HTMLElement | null }, onUsed: () => void): Pad {
   // Where the arrow's tip is, in parts of the screen.
   let x = 0.5;
-  let y = 0.62;
+  let y = 0.8;
   let held: { x: number; y: number; at: number; far: number } | null = null;
   let used = false;
   let frame = 0;
@@ -87,7 +87,7 @@ export function makePad(parts: () => { screen: HTMLElement | null; arrow: HTMLEl
       show();
       const wait = window.setTimeout(() => {
         const { screen } = parts();
-        const first = screen?.querySelector("button")?.getBoundingClientRect();
+        const first = (screen?.querySelector("button > span") ?? screen?.querySelector("button"))?.getBoundingClientRect();
         const box = screen?.getBoundingClientRect();
         if (used || quiet() || !first || !box) return;
         glide((first.left + first.width * 0.76 - box.left) / box.width, (first.top + first.height * 0.2 - box.top) / box.height, 1100);

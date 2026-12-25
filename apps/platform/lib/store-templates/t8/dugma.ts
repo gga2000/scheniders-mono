@@ -73,7 +73,7 @@ export const dugmaTemplate: StoreTemplate = {
             secondary: "#00291d",
             accent: "#7dffc0",
             surface: "#00684a",
-            surface_alt: "#0a7d5b",
+            surface_alt: "#077654",
             ink: "#f3fff9",
             success: "#b4ffd6",
             danger: "#ffb3a1",

@@ -23,7 +23,7 @@ function FuseCard({ product, locale, priority, lowStockThreshold }: LookCardProp
           <CardBuy product={product} locale={locale} onPhoto />
         </div>
         <StoreLink href={productHref(product)} tabIndex={-1} aria-hidden="true" className="fuse-tag absolute -bottom-4 start-2 z-[1] block rounded-[.8rem] bg-bk-primary px-3 py-1 text-bk-on-primary lg:-bottom-6 lg:start-4 lg:rounded-[1.1rem] lg:px-5 lg:py-2">
-          <LookPrice product={{ price: product.price, compare_at_price: null }} locale={locale} className="font-bk-display text-[1.35rem] font-black leading-[1.35] lg:text-[1.9rem]" />
+          <LookPrice product={{ price: product.price, compare_at_price: null }} locale={locale} className={cn("font-bk-display font-black leading-[1.35] lg:text-[1.9rem]", product.price < 1_000_000 ? "text-[1.35rem]" : "text-[1.1rem]")} />
         </StoreLink>
       </div>
       <StoreLink href={productHref(product)} className="mt-6 flex flex-1 flex-col px-1.5 lg:mt-9 lg:px-2">
@@ -31,7 +31,7 @@ function FuseCard({ product, locale, priority, lowStockThreshold }: LookCardProp
         {off !== null && (
           <span className="mt-0.5 flex gap-2 text-sm tabular-nums lg:text-base">
             <s className="opacity-70"><bdi>{formatPriceParts(product.compare_at_price ?? 0, locale).amount}</bdi></s>
-            <b className="text-bk-danger">−{formatPercent(off, locale)}</b>
+            <b dir="ltr" className="text-bk-danger">−{formatPercent(off, locale)}</b>
           </span>
         )}
         <LowStock product={product} threshold={lowStockThreshold} locale={locale} />
@@ -52,6 +52,6 @@ function FuseHeading({ heading, subheading, locale }: { heading: string; subhead
 export const fuseGrid: LookGrid = {
   Card: FuseCard,
   gridClassName: "grid grid-cols-2 gap-x-3 gap-y-8 md:grid-cols-3 lg:grid-cols-4 lg:gap-x-7 lg:gap-y-16",
-  boxClassName: "mx-auto max-w-[90rem]",
+  boxClassName: "mx-auto max-w-[86rem]",
   Heading: FuseHeading,
 };

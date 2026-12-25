@@ -15,7 +15,7 @@ import { LED_CSS } from "./led";
 
 const SKIN = `${skinOf(".9rem", 900)}${findingCss({ photo: "4/4.6", corner: ".9rem", weight: 900, box: "1rem" })}${COIL_CSS}${LED_CSS}[data-store-root] [data-photo-ask]>div{padding-top:min(20vw,9svh)}
 [data-store-root] [data-photo-ask] a{background:#effff7;color:#00452f}
-@media (max-width:1023px){[data-store-root] [data-photo-ask]:lang(en) img{scale:-1 1}}
+@media (max-width:1023px){[data-photo-ask]:lang(en) img[src*=t8_dugma]{scale:-1 1}}
 @media (min-width:1024px){[data-store-root] [data-photo-ask]>div{padding-top:0}}
 `;
 

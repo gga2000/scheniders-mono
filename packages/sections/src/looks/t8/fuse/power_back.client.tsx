@@ -29,7 +29,7 @@ const CSS = `${NIGHT_CSS}
 @keyframes fuse-word{from{opacity:0;scale:.55}30%{opacity:1}}
 @keyframes fuse-pull{to{translate:calc(var(--on)*.7rem) 0}}
 @media (min-width:1024px){
-.fuse{--high:max(34rem,min(100svh - 2.25rem,60rem));--w:max(126vw,calc(var(--high)*3.2));--hub-x:27%;--hub-y:calc(var(--high)*.6);--r:calc(var(--w)*.0162);--beside:calc(var(--w)*.083);--side:max(3rem,calc(50vw - 43rem))}
+.fuse{--high:max(34rem,min(100svh - 2.25rem,60rem));--w:max(126vw,calc(var(--high)*3.2));--hub-x:27%;--hub-y:calc(var(--high)*.6);--r:calc(var(--w)*.0162);--beside:calc(var(--w)*.083);--side:max(3rem,calc(50% - 43rem))}
 .fuse[data-turned]{--hub-x:73%}
 .fuse-photo{left:calc(var(--hub-x) - var(--w)*.3851);top:calc(var(--hub-y) - var(--w)*.2277);height:calc(var(--w)*.40667)}
 .fuse[data-turned] .fuse-photo{left:calc(var(--hub-x) - var(--w)*.6149);scale:-1 1}

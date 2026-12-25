@@ -78,7 +78,7 @@ export function LaptopInsideClient({ heading, body, parts, locale }: { heading: 
   return (
     <section data-laptop-inside="" className="relative overflow-hidden bg-bk-surface py-14 text-bk-ink lg:min-h-[min(100svh,64rem)] lg:py-20" style={{ "--out": rtl ? -1 : 1 } as CSSProperties}>
       <style href="bk-laptop-inside" precedence="bk-sections">{CSS}</style>
-      <div className={cn("px-5 lg:absolute lg:inset-y-0 lg:w-[46%] lg:px-[max(3rem,calc(50vw-43rem))] lg:pt-[max(5rem,14svh)]", rtl ? "text-right lg:right-0" : "text-left lg:left-0")}>
+      <div className={cn("px-5 lg:absolute lg:inset-y-0 lg:w-[46%] lg:pt-[max(5rem,14svh)]", rtl ? "text-right lg:right-0 lg:pr-[max(3rem,calc(50%-43rem))]" : "text-left lg:left-0 lg:pl-[max(3rem,calc(50%-43rem))]")}>
         <h2
           className="font-bk-display text-[length:clamp(2.6rem,var(--phone),5rem)] font-black leading-[1.12] lg:text-[length:var(--wide)]"
           style={{ "--phone": titleType(heading, { wide: "88vw", high: "9rem", leading: 1.12 }, VAZIR), "--wide": titleType(heading, { wide: "min(38vw,40rem)", high: "min(20rem,34svh)", leading: 1.12 }, VAZIR) } as CSSProperties}

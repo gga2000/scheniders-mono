@@ -90,7 +90,7 @@ export function LaptopOpenClient({ heading, body, line, folders, shop, locale }:
           </div>
         </div>
 
-        <div className={cn("lap-words pointer-events-none absolute inset-x-0 top-0 flex h-[calc(var(--high)-2.25rem-var(--lap)*.589)] flex-col justify-center px-5 pt-16 text-center lg:h-full lg:w-1/2 lg:px-[max(3rem,calc(50vw-43rem))] lg:pt-20", rtl ? "lg:left-auto lg:text-right" : "lg:right-auto lg:text-left")}>
+        <div className={cn("lap-words pointer-events-none absolute inset-x-0 top-0 flex h-[calc(var(--high)-2.25rem-var(--lap)*.589)] flex-col justify-center px-5 pt-16 text-center lg:h-full lg:w-1/2 lg:pt-20", rtl ? "lg:left-auto lg:pr-[max(3rem,calc(50%-43rem))] lg:text-right" : "lg:right-auto lg:pl-[max(3rem,calc(50%-43rem))] lg:text-left")}>
           <h1
             className="font-bk-display text-[length:clamp(2.6rem,var(--phone),7.5rem)] font-black leading-[1.12] lg:text-[length:var(--wide)]"
             style={{ "--phone": titleType(heading, { wide: "88vw", high: "(var(--high) - 2.25rem - var(--lap)*.589 - 7.5rem)", leading: 1.12 }, VAZIR), "--wide": titleType(heading, { wide: "min(38vw,40rem)", high: "min(26rem,46svh)", leading: 1.12 }, VAZIR) } as CSSProperties}

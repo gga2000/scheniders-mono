@@ -7,7 +7,7 @@
 // (../t6/buying).
 // =====================================================================
 
-import type { ComponentType } from "react";
+import type { ComponentType, CSSProperties } from "react";
 import { z } from "zod";
 import { formatPriceParts } from "../../helpers/format";
 import { readsRtl } from "../../helpers/reading";
@@ -45,6 +45,10 @@ const defaultProps: Props = {
 
 interface Dress extends NameType {
   Frame: ComponentType<FrameProps>;
+  /** On a computer, how wide the frame is for its height, and with a single
+   *  photo in it. */
+  wide: number;
+  alone?: number;
   /** What the options and the buttons wear. */
   css?: string;
 }
@@ -57,26 +61,34 @@ const TILES = `
 @media (min-width:1024px){.set-case [data-variant-axes] .flex-wrap{grid-template-columns:repeat(auto-fill,minmax(5.75rem,1fr))}.set-case [data-axis-value]:not(:has([aria-hidden])){font-size:.9375rem}}
 `;
 
+/** On a computer the whole frame stands on the first screen, under the menu,
+ *  and starts where the menu does. */
+const ROOM = `
+@media (min-width:1024px){.set-photo{--frame:max(33rem,min(100svh - 11.25rem,58rem));position:sticky;top:1.5rem;flex:none;width:min(54%,calc(var(--frame)*var(--wide)))}}
+@media (min-width:1024px) and (max-height:700px){[data-product-set] h1{--most:3.4rem;--tall:8.4rem}}
+`;
+
 const DRESS: Record<Props["frame"], Dress> = {
-  case: { Frame: CaseFrame, css: TILES, name: "font-extrabold", leading: 1.2, stretch: [1.04, 1.1] },
-  window: { Frame: WindowFrame, name: "font-black", leading: 1.2, stretch: [0.95, 1.08] },
-  player: { Frame: PlayerFrame, name: "font-black", leading: 1.25, stretch: [1.06, 1.06] },
-  battery: { Frame: BatteryFrame, name: "font-black", leading: 1.2, stretch: [1, 1.2] },
-  slot: { Frame: SlotFrame, name: "font-black", leading: 1.2, stretch: [0.95, 1.03] },
+  case: { Frame: CaseFrame, wide: 0.96, css: TILES, name: "font-extrabold", leading: 1.2, stretch: [1.04, 1.1] },
+  window: { Frame: WindowFrame, wide: 1.16, alone: 1, name: "font-black", leading: 1.2, stretch: [0.95, 1.08] },
+  player: { Frame: PlayerFrame, wide: 0.94, name: "font-black", leading: 1.25, stretch: [1.06, 1.06] },
+  battery: { Frame: BatteryFrame, wide: 1, name: "font-black", leading: 1.2, stretch: [1, 1.2] },
+  slot: { Frame: SlotFrame, wide: 1.2, alone: 0.98, name: "font-black", leading: 1.2, stretch: [0.95, 1.03] },
 };
 
 function ProductSetRender({ props, ctx }: { props: Props; ctx: SectionRenderContext }) {
   const p = ctx.product;
   if (!p) return null;
   const locale = ctx.runtime.locale;
+  const rtl = readsRtl(locale);
   const dress = DRESS[props.frame];
   const photos = [...new Set([p.image_url, ...(p.images ?? []), ...(p.gallery_urls ?? [])].filter((u): u is string => Boolean(u)))];
   return (
     <section data-product-set={props.frame} className={cn("bg-bk-surface text-bk-ink", `set-${props.frame}`)}>
-      <style href={`bk-product-set-${props.frame}`} precedence="bk-sections">{`${BUYING_CSS}${dress.css ?? ""}`}</style>
-      <div className={cn("lg:grid lg:grid-cols-[1.1fr_1fr]", readsRtl(locale) && "lg:[direction:rtl]")}>
-        <div className="[direction:ltr]">
-          {photos.length > 0 && (
+      <style href={`bk-product-set-${props.frame}`} precedence="bk-sections">{`${BUYING_CSS}${ROOM}${dress.css ?? ""}`}</style>
+      <div className={cn("lg:mx-auto lg:flex lg:max-w-[92rem] lg:items-start lg:gap-12 lg:px-12 lg:py-6 xl:gap-20", rtl && "lg:flex-row-reverse")}>
+        {photos.length > 0 && (
+          <div className="set-photo" style={{ "--wide": photos.length > 1 ? dress.wide : (dress.alone ?? dress.wide) } as CSSProperties}>
             <dress.Frame
               productId={p.id}
               name={p.name}
@@ -86,12 +98,10 @@ function ProductSetRender({ props, ctx }: { props: Props; ctx: SectionRenderCont
               price={formatPriceParts(p.price, locale).amount}
               locale={locale}
             />
-          )}
-        </div>
-        <div className="[direction:ltr]">
-          <div className="mx-auto max-w-[38rem] lg:px-10 lg:py-20">
-            <Buying product={p} type={dress} props={props} ctx={ctx} />
           </div>
+        )}
+        <div className="mx-auto max-w-[38rem] lg:mx-0 lg:min-w-0 lg:flex-1 lg:pb-14 lg:pt-[min(4rem,6svh)]">
+          <Buying product={p} type={dress} props={props} ctx={ctx} />
         </div>
       </div>
     </section>
