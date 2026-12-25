@@ -5,6 +5,7 @@ import { useEffect, useState, useTransition } from "react";
 import { OFFERS_CHANGED_EVENT } from "@scheniders/sections/helpers/offer-basket";
 import { removeStoreCode } from "@scheniders/sections/helpers/store-code";
 import { MaterialIcon } from "@scheniders/sections/helpers/primitives";
+import { cn } from "@scheniders/sections/helpers/utils";
 import type { OfferStrip } from "@/lib/offer-strip";
 
 /**
@@ -37,7 +38,9 @@ export function OfferKeyStrip({ strip }: { strip: OfferStrip | null }) {
           : { background: "var(--bk-surface-alt, #f1ece4)", color: "var(--bk-ink, #1a1a1a)" }
       }
     >
-      <p className="min-w-0 leading-snug" dir="auto">
+      {/* The direction comes from the shop's language: the icon's name is Latin
+          text, so dir="auto" turned «خصم 10%» around. */}
+      <p className={cn("min-w-0 leading-snug", strip.rtl && "[direction:rtl]")}>
         <span className="inline-flex items-center gap-1.5 font-bold">
           {on && <MaterialIcon name="check_circle" className="text-lg" />}
           {strip.title}

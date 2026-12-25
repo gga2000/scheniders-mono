@@ -22,7 +22,7 @@ export function useGoalCheer(band: RefObject<HTMLElement | null>, day: ShopDay):
             if (!tenantId || !band.current || !isPageInFront() || !inView(band.current.getBoundingClientRect())) return;
             const win = nextWin(day, readSeenWins(tenantId));
             if (win?.kind !== "goal") return;
-            rememberWin(tenantId, win);
+            rememberWin(tenantId, win, Date.now());
             setCheered(mark);
         });
         return () => cancelAnimationFrame(frame);
