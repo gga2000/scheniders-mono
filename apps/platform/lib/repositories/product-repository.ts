@@ -5,6 +5,8 @@ import type { Product, ProductSupplier, ProductVariant, ProductPriceHistory } fr
 import { diag } from "@/lib/diag";
 import type { Json } from "@scheniders/supabase";
 import { fetchAllPages } from "./fetch-all-pages";
+import type { CostRise, PriceRaise } from "@/lib/products/cost-rise";
+import type { SheetRow } from "@/lib/products/sheet-model";
 import { withSizeStock } from "@/lib/products/size-stock";
 import { PRODUCT_DETAIL_COLUMNS, PRODUCT_READ_COLUMNS, PRODUCT_WITH_VARIANTS_COLUMNS, VARIANT_READ_COLUMNS, SUPPLIER_READ_COLUMNS } from "./product-columns";
 
@@ -552,6 +554,57 @@ export const productRepository = {
         }, WRITE_ONCE);
     },
 
+    /** Products whose cost rose while the price stayed (products.manage). */
+    async getCostRises(tenantId: string): Promise<CostRise[]> {
+        return withRetry('productRepository.getCostRises', async () => {
+            const { data, error } = await supabase.rpc("cost_rises", { p_tenant_id: tenantId });
+            if (error) throw error;
+            return data;
+        });
+    },
+
+    /** New prices after a cost rise, each product its own, all in one transaction. */
+    async raisePrices(raises: readonly PriceRaise[]): Promise<void> {
+        return withRetry('productRepository.raisePrices', async () => {
+            const { error } = await supabase.rpc("set_product_prices", {
+                p_changes: raises.map((r) => ({
+                    id: r.id,
+                    price: r.price,
+                    expected_price: r.expectedPrice,
+                    set_compare_at: r.clearCompareAt,
+                    compare_at_price: null,
+                    set_website: r.websitePrice !== null,
+                    website_price: r.websitePrice,
+                })),
+                p_reason: "Cost went up",
+            });
+            if (error?.code === INSUFFICIENT_PRIVILEGE) throw new ProductWriteDeniedError("productRepository.raisePrices");
+            if (error) throw error;
+        }, WRITE_ONCE);
+    },
+
+    /** «خليها مثل ما هي»: the merchant saw the rise and keeps the price. */
+    async keepPricesAfterCostRise(tenantId: string, ids: string[]): Promise<void> {
+        return withRetry('productRepository.keepPricesAfterCostRise', async () => {
+            const { error } = await supabase.rpc("keep_prices_after_cost_rise", { p_tenant_id: tenantId, p_product_ids: ids });
+            if (error?.code === INSUFFICIENT_PRIVILEGE) throw new ProductWriteDeniedError("productRepository.keepPricesAfterCostRise");
+            if (error) throw error;
+        }, WRITE_ONCE);
+    },
+
+    /** The products sheet: each cell with the value it replaces. All of them or none. */
+    async saveSheet(tenantId: string, rows: readonly SheetRow[], reason: string): Promise<void> {
+        return withRetry('productRepository.saveSheet', async () => {
+            const { error } = await supabase.rpc("save_product_sheet", {
+                p_tenant_id: tenantId,
+                p_rows: rows.map(({ id, was, now }) => ({ id, was: { ...was }, now: { ...now } })),
+                p_reason: reason,
+            });
+            if (error?.code === INSUFFICIENT_PRIVILEGE) throw new ProductWriteDeniedError("productRepository.saveSheet");
+            if (error) throw error;
+        }, WRITE_ONCE);
+    },
+
     /** Bulk-archive multiple products. All or nothing: one statement for the whole selection. */
     async bulkArchive(ids: string[]): Promise<void> {
         return withRetry('productRepository.bulkArchive', async () => {
@@ -622,6 +675,46 @@ export const productRepository = {
             if (error) throw error;
             return data || [];
         });
+    },
+
+    // =============================================
+    // «آخر سعر»: the lowest price staff may give
+    // =============================================
+
+    /** Every product with a lowest price, by product id. */
+    async getFloorPrices(tenantId: string): Promise<Map<string, number>> {
+        return withRetry('productRepository.getFloorPrices', async () => {
+            const { data, error } = await supabase
+                .from("product_floor_prices")
+                .select("product_id, price")
+                .eq("tenant_id", tenantId);
+            if (error) throw error;
+            return new Map(data.map((row): [string, number] => [row.product_id, row.price]));
+        });
+    },
+
+    /** One product's lowest price, or null when none is set. */
+    async getFloorPrice(productId: string): Promise<number | null> {
+        return withRetry('productRepository.getFloorPrice', async () => {
+            const { data, error } = await supabase
+                .from("product_floor_prices")
+                .select("price")
+                .eq("product_id", productId)
+                .maybeSingle();
+            if (error) throw error;
+            return data?.price ?? null;
+        });
+    },
+
+    /** Sets the lowest price, or takes it away with null. */
+    async setFloorPrice(tenantId: string, productId: string, price: number | null): Promise<void> {
+        return withRetry('productRepository.setFloorPrice', async () => {
+            const { error } = price === null
+                ? await supabase.from("product_floor_prices").delete().eq("tenant_id", tenantId).eq("product_id", productId)
+                : await supabase.from("product_floor_prices").upsert({ tenant_id: tenantId, product_id: productId, price });
+            if (error?.code === INSUFFICIENT_PRIVILEGE) throw new ProductWriteDeniedError("productRepository.setFloorPrice");
+            if (error) throw error;
+        }, WRITE_ONCE);
     },
 
     // =============================================
