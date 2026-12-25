@@ -22,6 +22,7 @@ import { speedPageOf } from "@/lib/store-speed";
 import { SectionReveal } from "./section-reveal";
 import { PoweredByFermi } from "./powered-by-fermi";
 import { isDraftViewRequest, isQuietViewRequest } from "@/lib/draft-view";
+import { FIRST_SEEN_COOKIE, FIRST_VISIT_HEADER } from "@/lib/first-visit";
 import type {
   StoreConfigV2,
   PageConfig,
@@ -38,7 +39,8 @@ import type { SectionRenderContext } from "@scheniders/sections";
  *  - audience segment membership (evaluateSegments)
  *
  *  Signals collected from cookies:
- *  - sb_first: first-visit timestamp (middleware-set); absence = new visitor
+ *  - sb_first: first-visit timestamp (proxy-set); the proxy's header says
+ *    whether this page is that first visit
  *  - sb_ordered: set on first order — has_ordered_before signal
  *  - sb_src: first-touch traffic source
  *  - sb_cart: cart total + timestamp, written client-side by <CartSignal>
@@ -84,10 +86,11 @@ export async function V2Page({
   const draftView =
     (await isDraftViewRequest(renderCtx.tenant.id)) || (await isQuietViewRequest());
 
-  // Build the segment evaluation context from cookies set by middleware.
-  // sb_first is set only on second+ visits (response-only on first visit),
-  // so its absence → new visitor (is_returning = false).
-  const firstRaw = c.get("sb_first")?.value;
+  // Build the segment evaluation context from cookies set by the proxy. The
+  // first page already reads the sb_first its own answer sets, so the
+  // proxy's header says whether the visitor came with it.
+  const firstVisit = (await headers()).get(FIRST_VISIT_HEADER) === "1";
+  const firstRaw = firstVisit ? undefined : c.get(FIRST_SEEN_COOKIE)?.value;
   const isReturning = Boolean(firstRaw);
   const minutesSinceFirst = firstRaw
     ? Math.max(0, Math.floor((Date.now() - Number(firstRaw)) / 60000))
