@@ -54,20 +54,20 @@ function PhotoPassage({ props, ctx }: { props: Props; ctx: SectionRenderContext 
       <RailStyle />
       <RailLine className="absolute inset-x-0 top-0 z-10 hidden lg:block" />
       {/* The photo is on the far side: the line is read first. */}
-      <div className={cn("relative aspect-[9/14] w-full overflow-hidden bg-bk-surface-alt lg:order-2 lg:aspect-auto lg:h-[min(100svh,62rem)]", !words && "lg:col-span-2")}>
+      <div className={cn("relative aspect-[9/14] w-full overflow-hidden bg-bk-surface-alt lg:order-2 lg:aspect-auto lg:h-[min(100svh,max(62rem,46vw))]", !words && "lg:col-span-2")}>
         <Image
           src={src}
           alt={resolveI18n(props.image_alt_i18n, locale)}
           fill
           sizes="(max-width: 1023px) 100vw, 60vw"
           unoptimized={!isOptimizableImageHost(src)}
-          className="object-cover object-[36%_62%] lg:object-[50%_72%]"
+          className="object-cover object-[36%_62%] lg:object-[50%_64%]"
         />
       </div>
       {words && (
         <div className="relative -mt-14 me-10 bg-bk-surface px-5 pb-2 pt-7 lg:order-1 lg:m-0 lg:flex lg:flex-col lg:items-start lg:justify-center lg:bg-transparent lg:px-[max(2rem,calc((100vw-var(--look-room,80rem))/2))] lg:pe-8 lg:py-16">
           {headline && (
-            <h2 data-i18n-field="headline_i18n" className="max-w-[11em] text-balance font-bk-display text-[34px] leading-[1.6] text-bk-ink lg:text-[clamp(48px,5.2vw,92px)] lg:leading-[1.5]">
+            <h2 data-i18n-field="headline_i18n" className="max-w-[11em] text-balance font-bk-display text-[34px] leading-[1.6] text-bk-ink lg:text-[clamp(48px,4.4vw,84px)] lg:leading-[1.5]">
               {headline}
             </h2>
           )}

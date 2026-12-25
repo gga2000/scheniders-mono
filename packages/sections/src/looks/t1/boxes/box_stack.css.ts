@@ -121,6 +121,14 @@ export const BOX_STACK_CSS = `
 .bxs[data-count=few] .bxs-head{grid-column:1;margin-inline-end:-3rem}
 .bxs[data-count=few] .bx-photo{width:min(100%,var(--most),max(20rem,calc((100svh - var(--above) - var(--front) - 1.5rem)/.62)))}
 }
+/* A small laptop: name, sizes and button share a narrower label. */
+@media(min-width:1024px) and (max-width:1199px){
+.bx-tag{grid-template-columns:minmax(7.5rem,1fr) fit-content(36%) auto;column-gap:18px;padding-inline:16px}
+.bx-tag h2{font-size:22px}
+.bx-ruler [data-box-sizes]{gap:0 10px}
+.bx-ruler [data-box-sizes]>*{font-size:18px}
+.bx-cta{padding:0 16px}
+}
 /* A short laptop window: the title moves over the open box, so the tower
    has the full height and the button is on the first screen. */
 @media(min-width:1024px) and (max-height:830px){
