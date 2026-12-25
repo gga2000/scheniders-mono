@@ -469,13 +469,13 @@ form:has([data-stage="name"][data-early-open]) [data-fold-fields] {
 }
 
 /* --- order_tracker ----------------------------------------------------- */
-/* The road fills once, from the reading edge to where the order is. */
+/* The road fills once, from the reading edge to where the order is (its own
+   transform); when the order moves on, a transition takes it there. */
 @keyframes bk-road-fill {
   from { transform: scaleX(0); }
-  to   { transform: none; }
 }
 [data-order-road] {
-  animation: bk-road-fill var(--bk-duration-reveal, 700ms) cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: bk-road-fill var(--bk-duration-reveal, 700ms) cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
 @media (prefers-reduced-motion: reduce) {
   [data-order-road] { animation: none; }

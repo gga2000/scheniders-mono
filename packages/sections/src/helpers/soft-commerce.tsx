@@ -41,6 +41,7 @@ export function SoftPrimaryBody({
   label,
   labelField,
   sub,
+  mark,
   rtl,
   busy = false,
 }: {
@@ -49,25 +50,29 @@ export function SoftPrimaryBody({
    *  so the storefront's plaintext bidi rule never reaches the row). */
   labelField?: string;
   sub?: ReactNode;
+  /** What the button opens (WhatsApp, a call), in the arrow's place. */
+  mark?: ReactNode;
   rtl: boolean;
   busy?: boolean;
 }) {
   return (
     <span className={cn("flex w-full items-center justify-center gap-3", rtl && "flex-row-reverse")}>
       <span className="flex min-w-0 flex-col items-center leading-tight">
-        <span className="font-bk-display text-[19px] font-black" data-i18n-field={labelField}>
+        <bdi className="font-bk-display text-[19px] font-black" data-i18n-field={labelField}>
           {label}
-        </span>
+        </bdi>
         {sub ? <span className="font-bk-body text-[13px] font-bold tabular-nums text-bk-on-primary/80">{sub}</span> : null}
       </span>
       <span
         aria-hidden="true"
         className="flex h-9 w-9 shrink-0 items-center justify-center rounded-bk-pill bg-bk-on-primary/15"
       >
-        <MaterialIcon
-          name={busy ? "progress_activity" : rtl ? "arrow_back" : "arrow_forward"}
-          className={cn("text-xl", busy && "animate-spin motion-reduce:animate-none")}
-        />
+        {(!busy && mark) || (
+          <MaterialIcon
+            name={busy ? "progress_activity" : rtl ? "arrow_back" : "arrow_forward"}
+            className={cn("text-xl", busy && "animate-spin motion-reduce:animate-none")}
+          />
+        )}
       </span>
     </span>
   );
@@ -96,7 +101,7 @@ export function SoftWhatsappLink({
       )}
     >
       <WhatsAppIcon shadow={false} className="h-6 w-6 text-bk-success-mark" />
-      {label}
+      <bdi>{label}</bdi>
     </a>
   );
 }

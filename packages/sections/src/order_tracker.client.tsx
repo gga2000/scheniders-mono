@@ -19,10 +19,12 @@
 // `lookup_method` is kept in the schema so stored configs parse.
 //
 // Live: once a lookup succeeds the page re-asks every two minutes while the
-// tab is visible (and once on return to the tab), until every order shown
-// has reached a final stage. The interval sits inside the API's per-phone
-// limit (10 per 10 minutes) with room left for the shopper's own tries. A
-// stage change is announced to screen readers.
+// tab is visible (and once on return to the tab or to the network), until
+// every order shown has reached a final stage. The interval sits inside the
+// API's per-phone limit (10 per 10 minutes) with room left for the shopper's
+// own tries; past the limit it waits as long as the API says. While the last
+// refresh failed the page does not say that it updates by itself. A stage
+// change is announced to screen readers.
 // =====================================================================
 // Client half of `order_tracker` — the component (hooks / browser APIs). The
 // schema, defaults and registry entry live in `./order_tracker.tsx` so the
@@ -34,6 +36,7 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import {
   TIMELINE_STAGES,
+  formatIraqiPhoneDisplay,
   governorateLabel,
   isValidIraqiMobile,
   resolveI18n,
@@ -48,31 +51,37 @@ import {
 } from "@scheniders/shared";
 import type { LocaleCode } from "@scheniders/shared";
 import type { PromiseSettings } from "@scheniders/shared/service-promises";
-import { CenteredSectionHeader, MaterialIcon } from "./helpers/primitives";
+import { CenteredSectionHeader, MaterialIcon, WhatsAppIcon } from "./helpers/primitives";
+import { readCustomerMemory } from "./helpers/customer-memory";
 import { EarlyForm } from "./helpers/early-form-element";
 import { formatPieces } from "./helpers/format";
 import { readingRowClass, readingTextClass, readsRtl } from "./helpers/reading";
 import { SOFT_CARD, SOFT_LABEL, SOFT_PRIMARY, SoftPrimaryBody, SoftWhatsappLink } from "./helpers/soft-commerce";
 import { OpenOrderPage } from "./order_tracker_open_page.client";
 import { RoadNotice } from "./helpers/road-notice";
+import { clockText, dateText } from "./helpers/store-date";
+import { StoreLink } from "./helpers/store-context";
 import { FIELD_BORDER, cn } from "./helpers/utils";
 import { resolveTenantWhatsapp, resolveTrackerContact, whatsappDigits } from "./helpers/whatsapp";
 import type { ClientSectionContext } from "./_types";
 import type { Props } from "./order_tracker";
 
-/** Timeline labels + icons per happy-path stage. Copy for the CURRENT
- *  stage comes from the merchant's narratives; these are the short rung
- *  labels the timeline itself needs. */
-const STAGE_LABEL: Record<TimelineStage, { en: string; ar: string; icon: string }> = {
-  placed: { en: "Placed", ar: "وصل الطلب", icon: "receipt_long" },
-  awaiting_confirmation: { en: "Your confirmation", ar: "تأكيدك", icon: "chat" },
-  confirmed: { en: "Confirmed", ar: "مؤكد", icon: "check_circle" },
-  shipped: { en: "On the way", ar: "بالطريق", icon: "local_shipping" },
-  delivered: { en: "Delivered", ar: "تم التسليم", icon: "task_alt" },
-};
+/** The stops' own short labels. The words for the CURRENT stage come from
+ *  the merchant's narratives. */
+const STAGE_STRINGS = {
+  placed: { en: "Placed", ar: "وصل الطلب", ku: "وەرگیرا" },
+  awaiting_confirmation: { en: "You confirm", ar: "تأكيدك", ku: "پەسەندی تۆ" },
+  confirmed: { en: "Confirmed", ar: "مؤكد", ku: "پەسەندکرا" },
+  shipped: { en: "On the way", ar: "بالطريق", ku: "لە ڕێگایە" },
+  delivered: { en: "Delivered", ar: "تم التسليم", ku: "گەیەندرا" },
+} as const satisfies Record<TimelineStage, { en: string; ar: string; ku: string }>;
 
-/** The icon of a stage that left the happy path; the others wear their rung's. */
-const OFF_PATH_ICON: Record<Exclude<CustomerOrderStage, TimelineStage>, string> = {
+const STAGE_ICON: Record<CustomerOrderStage, string> = {
+  placed: "receipt_long",
+  awaiting_confirmation: "chat",
+  confirmed: "check_circle",
+  shipped: "local_shipping",
+  delivered: "task_alt",
   no_response: "phone_missed",
   on_hold: "pause_circle",
   returning: "undo",
@@ -80,24 +89,27 @@ const OFF_PATH_ICON: Record<Exclude<CustomerOrderStage, TimelineStage>, string> 
   cancelled: "cancel",
 };
 
-function stageIcon(stage: CustomerOrderStage): string {
-  return stage in STAGE_LABEL
-    ? STAGE_LABEL[stage as TimelineStage].icon
-    : OFF_PATH_ICON[stage as keyof typeof OFF_PATH_ICON];
-}
+/** Tone of the status banner: moving, arrived, needs the shopper, or over. */
+type Tone = "progress" | "positive" | "attention" | "stopped";
 
-/** Tone of the status banner: moving, arrived, or needs the shopper. */
-function toneFor(stage: CustomerOrderStage): "progress" | "positive" | "attention" {
-  if (stage === "delivered" || stage === "refunded") return "positive";
-  if (stage === "awaiting_confirmation" || stage === "no_response" || stage === "on_hold" || stage === "returning")
-    return "attention";
-  return "progress";
-}
+const TONE: Record<CustomerOrderStage, Tone> = {
+  placed: "progress",
+  awaiting_confirmation: "attention",
+  confirmed: "progress",
+  shipped: "progress",
+  delivered: "positive",
+  no_response: "attention",
+  on_hold: "attention",
+  returning: "attention",
+  refunded: "positive",
+  cancelled: "stopped",
+};
 
-const HERO_BG: Record<"progress" | "positive" | "attention", string> = {
+const HERO_BG: Record<Tone, string> = {
   progress: "color-mix(in srgb, var(--bk-accent, #ffd84a) 16%, transparent)",
   positive: "color-mix(in srgb, var(--bk-success, #7cf0bd) 18%, transparent)",
   attention: "color-mix(in srgb, var(--bk-primary, #ff5a8a) 14%, transparent)",
+  stopped: "color-mix(in srgb, var(--bk-ink, #1a1a1a) 8%, transparent)",
 };
 
 /** Chrome strings. Every entry carries Sorani — _kurdish-coverage.test.ts fails the build otherwise. */
@@ -115,8 +127,8 @@ const STRINGS = {
   resultsFor: { en: "Orders for", ar: "طلبات الرقم", ku: "داواکارییەکانی ژمارە" },
   change: { en: "Change", ar: "غيّر", ku: "بیگۆڕە" },
   progress: { en: "Order progress", ar: "مراحل الطلب", ku: "قۆناغەکانی داواکاری" },
-  askUs: { en: "Ask us on WhatsApp", ar: "اسألنا على واتساب", ku: "لە واتسئاپ لێمان بپرسە" },
-  live: { en: "Updates by itself", ar: "تتحدّث وحدها", ku: "خۆی نوێ دەبێتەوە" },
+  askUs: { en: "Message us on WhatsApp", ar: "راسلنا واتساب", ku: "لە واتسئاپ نامەمان بۆ بنێرە" },
+  live: { en: "Updates by itself", ar: "تتجدّد وحدها", ku: "خۆی نوێ دەبێتەوە" },
   updated: { en: "Updated {time}", ar: "آخر تحديث {time}", ku: "دوایین نوێکردنەوە {time}" },
   /** Stands where the number would for an order found by phone alone. */
   placedOn: { en: "Ordered on", ar: "تاريخ الطلب", ku: "بەرواری داواکاری" },
@@ -134,7 +146,13 @@ const STRINGS = {
   askAbout: { en: "Hi, I'm asking about my order", ar: "هلا، أسأل عن طلبي", ku: "سڵاو، دەربارەی داواکارییەکەم دەپرسم" },
   find: { en: "Find order", ar: "دوّر على طلبك", ku: "داواکاری بدۆزەرەوە" },
   searching: { en: "Searching…", ar: "دا ندوّر…", ku: "گەڕان…" },
-  order: { en: "Order", ar: "رقم الطلب", ku: "داواکاری" },
+  order: { en: "Order", ar: "رقم الطلب", ku: "ژمارەی داواکاری" },
+  phoneAlone: { en: "Search with the phone alone", ar: "دوّر بالموبايل وحده", ku: "تەنها بە مۆبایل بگەڕێ" },
+  lastFive: {
+    en: "These are the last five orders of this number. For an older one, add its order number.",
+    ar: "هاي آخر خمس طلبات بهذا الموبايل. للأقدم، ضيف رقم الطلب.",
+    ku: "ئەمانە دوایین پێنج داواکاریی ئەم ژمارەیەن. بۆ کۆنتر، ژمارەی داواکاری زیاد بکە.",
+  },
   // One message per failure class so the shopper knows what to change.
   errInvalid: {
     en: "Check the phone number, then try again.",
@@ -145,6 +163,11 @@ const STRINGS = {
     en: "No order matches those details.",
     ar: "ماكو طلب بهاي المعلومات.",
     ku: "هیچ داواکارییەک بەم زانیارییانە نەدۆزرایەوە.",
+  },
+  errPair: {
+    en: "This phone has no order with that number.",
+    ar: "ماكو طلب بهذا الرقم على هذا الموبايل.",
+    ku: "ئەم مۆبایلە هیچ داواکارییەکی بەو ژمارەیە نییە.",
   },
   errRate: {
     en: "Too many tries. Wait a few minutes, then try again.",
@@ -165,12 +188,14 @@ const STRINGS = {
   },
 } as const;
 
-/** rate: a ten-minute bucket; rate_day: a wait of over an hour, the day's wrong guesses. */
-export type LookupError = "invalid" | "not_found" | "rate" | "rate_day" | "server";
+/** pair: no order of that number with that phone; rate: a ten-minute bucket;
+ *  rate_day: a wait of over an hour, the day's wrong guesses. */
+export type LookupError = "invalid" | "not_found" | "pair" | "rate" | "rate_day" | "server";
 
 const ERROR_STRING: Record<LookupError, { en: string; ar: string; ku: string }> = {
   invalid: STRINGS.errInvalid,
   not_found: STRINGS.errNotFound,
+  pair: STRINGS.errPair,
   rate: STRINGS.errRate,
   rate_day: STRINGS.errRateDay,
   server: STRINGS.errServer,
@@ -220,6 +245,10 @@ const FINAL_STAGES: ReadonlySet<CustomerOrderStage> = new Set(["delivered", "can
  *  minutes; one every two minutes leaves the shopper five of their own. */
 const LIVE_REFRESH_MS = 120_000;
 
+/** A phone alone lists its latest orders, at most this many
+ *  (lookup_orders_by_phone). */
+const PHONE_LIST_MAX = 5;
+
 /** A list row as the panel's order: its stage, and whether its WhatsApp
  *  confirmation went out, are all it carries. */
 export function phoneOrderAsResult(row: PhoneOrder): OrderResult {
@@ -240,6 +269,12 @@ function readableNumber(orderNumber: string): string | null {
  *  it; the placement time tells them apart. */
 export function phoneRowKey(row: PhoneOrder): string {
   return `${row.placed_at}|${row.order_number}`;
+}
+
+/** The order a phone's answer opens on: the latest one still on its way,
+ *  else the latest. */
+export function orderToShow(orders: readonly [PhoneOrder, ...PhoneOrder[]]): PhoneOrder {
+  return orders.find((row) => !FINAL_STAGES.has(coerceStage(row.stage))) ?? orders[0];
 }
 
 /** Every order the result shows, as panel orders, by identity. */
@@ -338,7 +373,10 @@ export interface LookupQuery {
   orderNumber: string | null;
 }
 
-export type LookupOutcome = { ok: true; result: LookupResult } | { ok: false; error: LookupError };
+export type LookupOutcome =
+  | { ok: true; result: LookupResult }
+  /** `waitSeconds`: how long a 429 asks to wait. */
+  | { ok: false; error: LookupError; waitSeconds?: number };
 
 export async function requestLookup(tenantId: string, q: LookupQuery, openPage = false): Promise<LookupOutcome> {
   try {
@@ -356,7 +394,16 @@ export async function requestLookup(tenantId: string, q: LookupQuery, openPage =
         ...(openPage ? { open_page: true } : {}),
       }),
     });
-    if (!res.ok) return { ok: false, error: classifyLookupFailure(res.status, res.headers.get("Retry-After")) };
+    if (!res.ok) {
+      const retryAfter = res.headers.get("Retry-After");
+      const error = classifyLookupFailure(res.status, retryAfter);
+      const wait = Number(retryAfter);
+      return {
+        ok: false,
+        error: error === "not_found" && q.orderNumber ? "pair" : error,
+        ...(res.status === 429 && wait > 0 ? { waitSeconds: wait } : {}),
+      };
+    }
     const result = parseLookup(await res.json());
     return result ? { ok: true, result } : { ok: false, error: "server" };
   } catch {
@@ -365,24 +412,16 @@ export async function requestLookup(tenantId: string, q: LookupQuery, openPage =
   }
 }
 
-/** Baghdad wall-clock time with Latin digits, e.g. «10:42 ص». */
-function clockTime(ms: number, locale: LocaleCode): string {
-  return new Intl.DateTimeFormat(locale === "en" ? "en" : "ar-u-nu-latn", {
-    hour: "numeric",
-    minute: "2-digit",
-    timeZone: "Asia/Baghdad",
-  }).format(new Date(ms));
-}
-
-/** «30 أكتوبر» — the day an order was placed, Baghdad time. */
-function placedDay(iso: string, locale: LocaleCode): string {
-  const ms = Date.parse(iso);
-  if (Number.isNaN(ms)) return "";
-  return new Intl.DateTimeFormat(locale === "en" ? "en" : "ar-u-nu-latn", {
-    day: "numeric",
-    month: "long",
-    timeZone: "Asia/Baghdad",
-  }).format(new Date(ms));
+/** «30 تشرين الأول» — the day an order was placed, with its time when the
+ *  phone has another order of that day. */
+function placedText(row: PhoneOrder, among: readonly PhoneOrder[], locale: LocaleCode): string {
+  const day = (r: PhoneOrder) => {
+    const at = new Date(r.placed_at);
+    return Number.isNaN(at.getTime()) ? "" : dateText(at, locale, "date");
+  };
+  const own = day(row);
+  if (!own || !among.some((other) => other !== row && day(other) === own)) return own;
+  return `${own}${locale === "en" ? "," : "،"} ${clockText(new Date(row.placed_at), locale)}`;
 }
 
 export function OrderTrackerRender({
@@ -421,9 +460,10 @@ export function OrderTrackerRender({
   /** The query behind `result`, re-asked by the live refresh. */
   const [query, setQuery] = useState<LookupQuery | null>(null);
   const [updatedAt, setUpdatedAt] = useState<number | null>(null);
-  /** Set when the live refresh hit the rate limit; it stops until the next search. */
-  const [livePaused, setLivePaused] = useState(false);
+  /** The last live refresh failed: on screen is the answer before it. */
+  const [stale, setStale] = useState(false);
   const [announcement, setAnnouncement] = useState("");
+  const phoneRef = useRef<HTMLInputElement>(null);
   const resultRef = useRef<LookupResult | null>(null);
   resultRef.current = result;
   const tenantId = ctx.tenant.id;
@@ -443,8 +483,10 @@ export function OrderTrackerRender({
         return;
       }
       setResult(outcome.result);
+      // Kept by name: when it arrives during a refresh, it stays on screen.
+      if (outcome.result.kind === "list") setSelected(phoneRowKey(orderToShow(outcome.result.orders)));
       setQuery(q);
-      setLivePaused(false);
+      setStale(false);
       setUpdatedAt(Date.now());
       setEditing(false);
       setStatus("ok");
@@ -499,8 +541,12 @@ export function OrderTrackerRender({
     if (resolved) {
       setPhone(resolved);
       if (isValidIraqiMobile(resolved)) void search({ phone: resolved, orderNumber: orderParam });
+      return;
     }
-  }, [search]);
+    // The phone this browser last ordered with, for the shopper to press or change.
+    const known = readCustomerMemory(tenantId)?.phone;
+    if (known) setPhone((typed) => typed || known);
+  }, [search, tenantId]);
 
   // The answer replaces the form, and the pressed button with it: focus moves
   // to the answer so a keyboard or a screen reader is not left on nothing.
@@ -510,19 +556,23 @@ export function OrderTrackerRender({
   }, [answered]);
 
   // Live refresh. Quiet: a failed refresh keeps what is on screen (the last
-  // good answer is still true enough); only the rate limit stops it.
-  const live = status === "ok" && !livePaused && isLive(result);
+  // good answer is still true enough) and the next one tries again.
+  const live = status === "ok" && isLive(result);
   useEffect(() => {
     if (!live || !query) return;
     let cancelled = false;
     let lastRun = Date.now();
+    let failed = false;
+    let notBefore = 0;
     const refresh = async () => {
-      if (document.visibilityState !== "visible") return;
+      if (document.visibilityState !== "visible" || Date.now() < notBefore) return;
       lastRun = Date.now();
       const outcome = await requestLookup(tenantId, query);
       if (cancelled) return;
+      failed = !outcome.ok;
+      setStale(failed);
       if (!outcome.ok) {
-        if (outcome.error === "rate" || outcome.error === "rate_day") setLivePaused(true);
+        notBefore = Date.now() + (outcome.waitSeconds ?? 0) * 1000;
         return;
       }
       const before = resultRef.current;
@@ -547,11 +597,16 @@ export function OrderTrackerRender({
         void refresh();
       }
     };
+    const onOnline = () => {
+      if (failed) void refresh();
+    };
     document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("online", onOnline);
     return () => {
       cancelled = true;
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("online", onOnline);
     };
   }, [live, query, tenantId, locale, narratives, phone_number, whatsapp]);
 
@@ -563,15 +618,14 @@ export function OrderTrackerRender({
     if (!isValidIraqiMobile(phone)) {
       setError("invalid");
       setStatus("error");
+      phoneRef.current?.focus();
       return;
     }
     void search({ phone, orderNumber: orderNumber.trim() || null });
   }
 
-  const shownRow: PhoneOrder | null =
-    result?.kind === "list"
-      ? result.orders.find((o) => phoneRowKey(o) === selected) ?? result.orders[0]
-      : null;
+  const listed: readonly PhoneOrder[] = result?.kind === "list" ? result.orders : [];
+  const shownRow: PhoneOrder | null = listed.find((o) => phoneRowKey(o) === selected) ?? listed[0] ?? null;
   const shown: OrderResult | null = result
     ? result.kind === "single"
       ? result.order
@@ -607,6 +661,8 @@ export function OrderTrackerRender({
           locale={locale}
           title={heading}
           titleField="heading_i18n"
+          // The answer is the big thing on the page once it is here.
+          size={answered ? "h3" : undefined}
           subtitle={answered ? undefined : resolveI18n(STRINGS.intro, locale)}
           className="mb-bk-md"
         />
@@ -617,15 +673,22 @@ export function OrderTrackerRender({
               <label className="block">
                 <span className={labelCls}>{resolveI18n(STRINGS.phone, locale)}</span>
                 <input
+                  ref={phoneRef}
                   type="tel"
                   inputMode="tel"
                   autoComplete="tel"
                   dir="ltr"
                   placeholder="0770 000 0000"
                   value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
+                  onChange={(e) => {
+                    setPhone(e.target.value);
+                    if (error === "invalid" && isValidIraqiMobile(e.target.value)) {
+                      setError(null);
+                      setStatus("idle");
+                    }
+                  }}
                   className={fieldCls}
-                  style={fieldStyle}
+                  style={error === "invalid" ? { ...fieldStyle, border: "2px solid var(--bk-danger, #c62828)" } : fieldStyle}
                   required
                   aria-invalid={error === "invalid" || undefined}
                   aria-describedby={error ? errorId : undefined}
@@ -657,7 +720,7 @@ export function OrderTrackerRender({
                     readingRowClass(locale),
                   )}
                 >
-                  <MaterialIcon name="add" className="text-lg" />
+                  <MaterialIcon name="add" className="!text-xl" />
                   {resolveI18n(STRINGS.addNumber, locale)}
                 </button>
               )}
@@ -667,9 +730,22 @@ export function OrderTrackerRender({
                   role="alert"
                   className={cn("flex items-start gap-1.5 font-bk-body text-sm font-bold text-bk-danger", readingRowClass(locale))}
                 >
-                  <MaterialIcon name="error" className="shrink-0 text-lg" />
+                  <MaterialIcon name="error" className="shrink-0 !text-xl" />
                   <bdi className={readingTextClass(locale)}>{lookupErrorText(error, locale)}</bdi>
                 </p>
+              )}
+              {status === "error" && error === "pair" && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOrderNumber("");
+                    setNumberOpen(false);
+                    void search({ phone, orderNumber: null });
+                  }}
+                  className={QUIET_BUTTON}
+                >
+                  <bdi>{resolveI18n(STRINGS.phoneAlone, locale)}</bdi>
+                </button>
               )}
               {/* Stays focusable while pending so focus isn't dropped mid-submit. */}
               <button
@@ -716,6 +792,7 @@ export function OrderTrackerRender({
               whatsapp={whatsapp}
               phone={phone_number}
               row={shownRow}
+              among={listed}
               road={tenant.store_config_v2?.commerce}
             />
             {result.kind === "single" && query?.orderNumber && (
@@ -729,27 +806,27 @@ export function OrderTrackerRender({
             )}
             {updatedAt !== null && (
               <p
-                data-tracker-live={live ? "on" : "off"}
+                data-tracker-live={live && !stale ? "on" : "off"}
                 className={cn(
                   "mt-bk-sm flex items-center justify-center gap-2 font-bk-body text-xs tabular-nums text-bk-ink-soft",
                   readingRowClass(locale),
                 )}
               >
-                {live && (
+                {live && !stale && (
                   <span aria-hidden="true" className="relative flex h-2 w-2">
                     <span className="absolute inline-flex h-full w-full rounded-full bg-bk-success opacity-75 motion-safe:animate-ping" />
                     <span className="relative inline-flex h-2 w-2 rounded-full bg-bk-success" />
                   </span>
                 )}
                 <bdi>
-                  {live ? `${resolveI18n(STRINGS.live, locale)} · ` : ""}
-                  {resolveI18n(STRINGS.updated, locale).replace("{time}", clockTime(updatedAt, locale))}
+                  {live && !stale ? `${resolveI18n(STRINGS.live, locale)} · ` : ""}
+                  {resolveI18n(STRINGS.updated, locale).replace("{time}", clockText(new Date(updatedAt), locale))}
                 </bdi>
               </p>
             )}
-            {result.kind === "list" && result.orders.length > 1 && (
+            {listed.length > 1 && (
               <PhoneOrderList
-                orders={result.orders}
+                orders={listed}
                 selected={shownRow ? phoneRowKey(shownRow) : ""}
                 onSelect={pickOrder}
                 locale={locale}
@@ -764,12 +841,12 @@ export function OrderTrackerRender({
             >
               <span className={cn("flex min-w-0 flex-wrap gap-x-1.5 text-bk-ink-soft", readingRowClass(locale))}>
                 <span>{resolveI18n(STRINGS.resultsFor, locale)}</span>
-                <bdi className="tabular-nums text-bk-ink">{query?.phone}</bdi>
+                <bdi className="tabular-nums text-bk-ink">{formatIraqiPhoneDisplay(query?.phone ?? "")}</bdi>
               </span>
               <button
                 type="button"
                 onClick={() => setEditing(true)}
-                className="min-h-11 shrink-0 px-2 font-bold text-bk-ink underline underline-offset-4"
+                className="min-h-11 min-w-11 shrink-0 px-2 font-bold text-bk-ink underline underline-offset-4"
               >
                 {resolveI18n(STRINGS.change, locale)}
               </button>
@@ -781,15 +858,15 @@ export function OrderTrackerRender({
   );
 }
 
-/** «30 أكتوبر · قطعتين», each part isolated (bdi) so the day keeps its
+/** «30 تشرين الأول · قطعتين», each part isolated (bdi) so the day keeps its
  *  digits on the right side in the LTR document. */
-function RowFacts({ row, locale }: { row: PhoneOrder; locale: LocaleCode }) {
-  const day = placedDay(row.placed_at, locale);
+function RowFacts({ row, among, locale }: { row: PhoneOrder; among: readonly PhoneOrder[]; locale: LocaleCode }) {
+  const placed = placedText(row, among, locale);
   return (
     <span className={cn("flex flex-wrap gap-x-1.5", readingRowClass(locale))}>
-      {day && (
+      {placed && (
         <>
-          <bdi>{day}</bdi>
+          <bdi>{placed}</bdi>
           <span aria-hidden="true">·</span>
         </>
       )}
@@ -809,8 +886,8 @@ export function PhoneOrderList({
   locale,
   titleOf,
 }: {
-  orders: PhoneOrder[];
-  /** The row (phoneRowKey) the panel below shows. */
+  orders: readonly PhoneOrder[];
+  /** The row (phoneRowKey) the panel above shows. */
   selected: string;
   onSelect: (rowKey: string) => void;
   locale: LocaleCode;
@@ -846,12 +923,12 @@ export function PhoneOrderList({
                     current ? "bg-bk-ink text-bk-surface" : "bg-bk-surface-alt text-bk-ink",
                   )}
                 >
-                  <MaterialIcon name={stageIcon(coerceStage(row.stage))} className="text-xl" />
+                  <MaterialIcon name={STAGE_ICON[coerceStage(row.stage)]} className="!text-xl" />
                 </span>
                 <span className={cn("flex min-w-0 flex-1 flex-col", readingTextClass(locale))}>
-                  <bdi className="truncate font-bk-body text-[15px] font-bold text-bk-ink">{titleOf(row)}</bdi>
+                  <bdi className="break-words font-bk-body text-[15px] font-bold leading-snug text-bk-ink">{titleOf(row)}</bdi>
                   <span className="font-bk-body text-xs tabular-nums text-bk-ink-soft">
-                    <RowFacts row={row} locale={locale} />
+                    <RowFacts row={row} among={orders} locale={locale} />
                   </span>
                 </span>
               </button>
@@ -859,6 +936,11 @@ export function PhoneOrderList({
           );
         })}
       </ul>
+      {orders.length >= PHONE_LIST_MAX && (
+        <p className={cn("mt-2 font-bk-body text-xs text-bk-ink-soft text-pretty", readingTextClass(locale))}>
+          <bdi>{resolveI18n(STRINGS.lastFive, locale)}</bdi>
+        </p>
+      )}
     </div>
   );
 }
@@ -907,6 +989,53 @@ export function safeLinkTarget(value: string | null | undefined): string | null 
   return /^https?:\/\//i.test(v) ? v : null;
 }
 
+/** The quieter of the page's two buttons: a line, no fill. */
+const QUIET_BUTTON =
+  "flex min-h-[52px] w-full items-center justify-center gap-2 rounded-bk-input border-bk border-bk-ink bg-bk-surface px-5 font-bk-body text-base font-bold text-bk-ink transition-transform duration-bk-fast active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bk-focus motion-reduce:transition-none";
+
+/** The stage's one button, wearing the mark of what it opens. */
+function StageAction({
+  cta,
+  href,
+  loud,
+  locale,
+}: {
+  cta: NonNullable<ResolvedNarrative["cta"]>;
+  href: string;
+  /** The order waits for the shopper: the page's main button. */
+  loud: boolean;
+  locale: LocaleCode;
+}) {
+  const rtl = readsRtl(locale);
+  const mark =
+    cta.kind === "whatsapp" ? (
+      <WhatsAppIcon shadow={false} className={cn("h-6 w-6", !loud && "text-bk-success-mark")} />
+    ) : cta.kind === "phone" ? (
+      <MaterialIcon name="call" className="!text-xl" />
+    ) : null;
+  const className = loud ? SOFT_PRIMARY : cn(QUIET_BUTTON, readingRowClass(locale));
+  const body = loud ? (
+    <SoftPrimaryBody label={cta.label} rtl={rtl} mark={mark} />
+  ) : (
+    <>
+      {mark}
+      <bdi>{cta.label}</bdi>
+    </>
+  );
+  if (href.startsWith("/")) {
+    return (
+      <StoreLink href={href} className={className}>
+        {body}
+      </StoreLink>
+    );
+  }
+  return (
+    <a href={href} className={className} {...(href.startsWith("tel:") ? {} : { target: "_blank", rel: "noopener noreferrer" })}>
+      {body}
+    </a>
+  );
+}
+
 export function OrderStatusPanel({
   order,
   narrative,
@@ -915,6 +1044,7 @@ export function OrderStatusPanel({
   whatsapp,
   phone,
   row = null,
+  among = [],
   road,
 }: {
   order: OrderResult;
@@ -925,21 +1055,22 @@ export function OrderStatusPanel({
   phone: string | null;
   /** The order as a phone alone finds it: its day and pieces, no number. */
   row?: PhoneOrder | null;
+  /** The phone's other orders, which its day must be told apart from. */
+  among?: readonly PhoneOrder[];
   /** The road notices in force (withRoadNow), for an order still to arrive. */
   road?: PromiseSettings;
 }) {
   const rtl = readsRtl(locale);
   const stage = narrative.stage;
-  const tone = toneFor(stage);
+  const tone = TONE[stage];
   const onPath = narrative.timeline_index >= 0;
   const href = narrative.cta ? ctaHref(narrative.cta, order, whatsapp, phone, locale) : null;
-  const external = href?.startsWith("http") || href?.startsWith("tel:");
   const reached = onPath ? narrative.timeline_index : reachedBeforeLeaving(stage);
   const buyer = order.customer_name
     ? `${order.customer_name}${order.governorate ? ` — ${governorateLabel(order.governorate, locale)}` : ""}`
     : null;
   const number = readableNumber(order.order_number);
-  const day = row ? placedDay(row.placed_at, locale) : null;
+  const day = row ? placedText(row, among, locale) : null;
   const named = number ? { label: STRINGS.order, value: number } : day ? { label: STRINGS.placedOn, value: day } : null;
   const beside = buyer ?? (row ? formatPieces(row.item_count, locale) : null);
 
@@ -956,14 +1087,19 @@ export function OrderStatusPanel({
             aria-hidden="true"
             className="flex h-14 w-14 shrink-0 items-center justify-center rounded-bk-pill bg-bk-ink text-bk-surface"
           >
-            <MaterialIcon name={stageIcon(stage)} className="text-3xl" />
+            <MaterialIcon name={STAGE_ICON[stage]} className="!text-3xl" />
           </span>
-          <h3 className={cn("min-w-0 flex-1 font-bk-display text-2xl font-black leading-tight text-balance", readingTextClass(locale))}>
-            {narrative.title}
+          <h3 className={cn("min-w-0 flex-1 break-words font-bk-display text-3xl font-black leading-tight text-balance", readingTextClass(locale))}>
+            <bdi>{narrative.title}</bdi>
           </h3>
         </div>
-        <p className="mt-3 font-bk-body text-base leading-relaxed text-pretty">{narrative.body}</p>
-        {showTimeline && <OrderRoad reached={reached} current={onPath} locale={locale} />}
+        <p className="mt-3 font-bk-body text-base leading-relaxed text-pretty">
+          <bdi>{narrative.body}</bdi>
+        </p>
+        {/* An order that is over has no road ahead of it. */}
+        {showTimeline && stage !== "cancelled" && stage !== "refunded" && (
+          <OrderRoad reached={reached} current={onPath} locale={locale} />
+        )}
       </div>
 
       <div className="space-y-4 px-4 py-4 sm:px-6">
@@ -971,30 +1107,22 @@ export function OrderStatusPanel({
           <RoadNotice settings={road} governorate={order.governorate} locale={locale} ordered />
         )}
         {narrative.next && (
-          <p className="font-bk-body text-sm leading-relaxed text-bk-ink-soft text-pretty">{narrative.next}</p>
+          <p className="font-bk-body text-sm leading-relaxed text-bk-ink-soft text-pretty">
+            <bdi>{narrative.next}</bdi>
+          </p>
         )}
         {narrative.cta && href && (
-          <a
-            href={href}
-            className={
-              tone === "attention"
-                ? SOFT_PRIMARY
-                : "flex min-h-[52px] w-full items-center justify-center rounded-bk-input border-bk border-bk-ink bg-bk-surface px-5 font-bk-body text-base font-bold text-bk-ink transition-transform duration-bk-fast active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bk-focus motion-reduce:transition-none"
-            }
-            {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-          >
-            {tone === "attention" ? <SoftPrimaryBody label={narrative.cta.label} rtl={rtl} /> : narrative.cta.label}
-          </a>
+          <StageAction cta={narrative.cta} href={href} loud={tone === "attention"} locale={locale} />
         )}
         <div className={cn("flex items-end justify-between gap-4 font-bk-body", readingRowClass(locale))}>
           {named && (
-            <p className={readingTextClass(locale)}>
+            <p className={cn("min-w-0", readingTextClass(locale))}>
               <span className="block text-xs text-bk-ink-soft">{resolveI18n(named.label, locale)}</span>
-              <bdi className="font-bk-display text-lg font-black tabular-nums">{named.value}</bdi>
+              <bdi className="break-words font-bk-display text-lg font-black tabular-nums">{named.value}</bdi>
             </p>
           )}
           {beside && (
-            <bdi className={cn("text-sm tabular-nums text-bk-ink-soft", rtl ? "text-left" : "text-right")}>
+            <bdi className={cn("min-w-0 break-words text-sm tabular-nums text-bk-ink-soft", rtl ? "text-left" : "text-right")}>
               {beside}
             </bdi>
           )}
@@ -1005,20 +1133,23 @@ export function OrderStatusPanel({
 }
 
 /** The road from placed to delivered, starting at the reading edge. It is the
- *  happy path: an order that has left it (cancelled, returning, on hold…)
- *  keeps the stops it reached and none is current; the words above already
- *  say what happened. */
+ *  happy path: an order that has left it (returning, on hold…) keeps the
+ *  stops it reached and none is current; the words above already say what
+ *  happened. */
 function OrderRoad({ reached, current, locale }: { reached: number; current: boolean; locale: LocaleCode }) {
-  const rtl = readsRtl(locale);
   const last = TIMELINE_STAGES.length - 1;
+  const arrived = current && reached === last;
   return (
     <div className="relative mt-6">
       {/* From the centre of the first stop to the centre of the last. */}
-      <span aria-hidden="true" className="absolute inset-x-[10%] top-4 h-1 rounded-bk-pill bg-bk-ink/15">
+      <span aria-hidden="true" className="absolute inset-x-[10%] top-4 h-1 overflow-hidden rounded-bk-pill bg-bk-ink/15">
         <span
           data-order-road=""
-          className={cn("absolute inset-y-0 rounded-bk-pill bg-bk-ink", rtl ? "right-0 origin-right" : "left-0 origin-left")}
-          style={{ width: `${(Math.max(reached, 0) / last) * 100}%` }}
+          className={cn(
+            "absolute inset-0 bg-bk-ink transition-transform duration-bk-base ease-out motion-reduce:transition-none",
+            readsRtl(locale) ? "origin-right" : "origin-left",
+          )}
+          style={{ transform: `scaleX(${Math.max(reached, 0) / last})` }}
         />
       </span>
       <ol
@@ -1032,27 +1163,27 @@ function OrderRoad({ reached, current, locale }: { reached: number; current: boo
             <li
               key={step}
               aria-current={isCurrent ? "step" : undefined}
-              className="flex w-1/5 flex-col items-center gap-2 text-center"
+              className="flex w-1/5 flex-col items-center gap-2 px-0.5 text-center"
             >
               <span
                 className={cn(
                   "relative flex h-9 w-9 items-center justify-center rounded-bk-pill",
-                  isCurrent
+                  isCurrent && !arrived
                     ? "scale-110 bg-bk-primary text-bk-on-primary ring-4 ring-bk-primary/25"
                     : done
                       ? "bg-bk-ink text-bk-surface"
                       : "border-bk border-bk-ink/20 bg-bk-surface text-bk-ink-faint",
                 )}
               >
-                <MaterialIcon name={done && !isCurrent && i < reached ? "check" : STAGE_LABEL[step].icon} className="text-lg" />
+                <MaterialIcon name={i < reached || arrived ? "check" : STAGE_ICON[step]} className="!text-xl" />
               </span>
               <span
                 className={cn(
-                  "font-bk-body text-xs leading-tight",
+                  "font-bk-body text-xs leading-tight text-balance",
                   isCurrent ? "font-black text-bk-ink" : done ? "font-bold text-bk-ink" : "text-bk-ink-soft",
                 )}
               >
-                {locale === "en" ? STAGE_LABEL[step].en : STAGE_LABEL[step].ar}
+                {resolveI18n(STAGE_STRINGS[step], locale)}
               </span>
             </li>
           );
@@ -1062,19 +1193,9 @@ function OrderRoad({ reached, current, locale }: { reached: number; current: boo
   );
 }
 
-/** How far along the happy path an order got before leaving it. A COD
- *  refusal (returning) was shipped; a no-response was placed; a refund was
- *  delivered first. Nothing beyond that rung lights up. */
+/** How far along the happy path an order got before leaving it: a COD
+ *  refusal (returning) had been sent out; of the others only that they were
+ *  placed is sure. */
 function reachedBeforeLeaving(stage: CustomerOrderStage): number {
-  switch (stage) {
-    case "returning":
-      return TIMELINE_STAGES.indexOf("shipped");
-    case "refunded":
-      return TIMELINE_STAGES.indexOf("delivered");
-    case "no_response":
-    case "on_hold":
-    case "cancelled":
-    default:
-      return TIMELINE_STAGES.indexOf("placed");
-  }
+  return TIMELINE_STAGES.indexOf(stage === "returning" ? "shipped" : "placed");
 }
