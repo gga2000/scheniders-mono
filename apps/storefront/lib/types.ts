@@ -3,7 +3,7 @@
  * Base types come from @scheniders/shared; storefront extends them.
  */
 
-import type { LiveOffers, BaseTenant, BaseProduct, BaseProductVariant, PlacedPart, StoreConfig, StoreConfigV2, PriceTier, OrderBumpOffer, ResolvedProductAttribute, PieceSize, GiftOccasionId } from "@scheniders/shared";
+import type { LiveOffers, BaseTenant, BaseProduct, BaseProductVariant, PlacedPart, StoreConfig, StoreConfigV2, PriceTier, OrderBumpOffer, ResolvedProductAttribute, PieceSize, GiftOccasionId, ShownClip } from "@scheniders/shared";
 import type { ProductOptionSummary, VariantSummary } from "@scheniders/sections";
 
 // Re-export shared types used directly
@@ -78,6 +78,8 @@ export interface Product extends BaseProduct {
   /** Ordered gallery photo URLs from products.gallery_urls (jsonb, coerced to
    *  a clean string[] by lib/queries — never trust raw jsonb shape). */
   gallery_urls?: string[];
+  /** The clip that plays inside the photo (products.clip), with its public link. */
+  clip?: ShownClip;
   /** Per-product feature cards (products.feature_cards jsonb, coerced to
    *  well-shaped entries). Rendered as note-highlight cards on the PDP. */
   feature_cards?: { image_url?: string; title: string; body: string }[];

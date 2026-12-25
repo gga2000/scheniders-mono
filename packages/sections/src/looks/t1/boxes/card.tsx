@@ -13,6 +13,7 @@ import Image from "next/image";
 import type { LocaleCode } from "@scheniders/shared";
 import type { SectionRenderContext } from "../../../_types";
 import { chromeString } from "../../../helpers/chrome-strings";
+import { CardClip } from "../../../helpers/clip-mark";
 import { isOptimizableImageHost } from "../../../helpers/image";
 import { readsRtl } from "../../../helpers/reading";
 import { souqString } from "../../../helpers/souq-strings";
@@ -59,6 +60,7 @@ export function BoxCard({ product, locale, index, priority, lowStockThreshold }:
               )}
             />
           )}
+          <CardClip product={product} locale={locale} />
         </span>
         <span
           className={cn(
