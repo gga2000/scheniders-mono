@@ -2,6 +2,7 @@ import { amountOf, formatAmount, matchesAllTokens, perStepLabel, productSoldBy, 
 import { z } from "zod";
 import type { Order } from "@/types/order";
 import { ORDER_STATUSES, type OrderStatusKey } from "@/lib/order-status-labels";
+import { memberHasPermission } from "@/lib/auth/member-has-permission";
 import { canSeeMoney, McpToolError } from "@/lib/mcp/tool";
 import { SEARCH_LIMIT } from "@/lib/mcp/orders";
 import { baghdadDayEnd, baghdadDayStart, baghdadTime, baghdadToday, iqd, shopperText } from "@/lib/mcp/format";
@@ -9,11 +10,11 @@ import type { McpCaller } from "@/lib/mcp/caller";
 import { firstNonNullWithin } from "@/lib/order-window";
 import { STUCK_ORDERS_HREF, STUCK_TRANSIT_DAYS, stuckOrderIds } from "@/lib/orders/stuck-in-transit";
 import { readInTransitSince } from "@/lib/orders/stuck-in-transit-read";
-import { matchQuickAnswers, QUICK_ANSWERS } from "@/lib/support/quick-answers";
 import { hidePhones } from "@/lib/helper/phones";
 import { canOpenPage } from "@/lib/helper/pages";
 import { daysBetween, periodBefore, periodInstants, type Period } from "@/lib/helper/period";
 import { defineHelperTool } from "@/lib/helper/tool";
+import { HELPER_TOPICS } from "@/lib/helper/topics";
 
 const daySchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use YYYY-MM-DD");
 const PAGE = 1000;
@@ -407,20 +408,24 @@ export const waitingNow = defineHelperTool({
 
 // ── How to ──────────────────────────────────────────────────────────────────
 
-const CLOSED_PAGE = "(This person can't open that page. Give no steps: say the shop's owner or an admin does this.)";
+const NO_STEPS = "There are no steps for this here. Say so, and point to the Help button («المساعدة»).";
+const NOT_THEIRS = "(This person's account can't do this. Give no steps: say the shop's owner or an admin does it.)";
+const ONLY_PLACE = "(Only the place is known. Say where it is, and nothing about how its screen works.)";
 
 export const howTo = defineHelperTool({
     name: "how_to",
     description:
-        "How to do something in the app, with the page that does it. Give the topic in a few words of the person's own language. " +
-        "Explain only what the result says; if nothing fits, say so and point to the Help button.",
-    input: z.object({ topic: z.string().trim().min(2).max(200) }),
-    async run({ caller, card, playApp }, { topic }) {
-        const answers = playApp ? QUICK_ANSWERS.filter((qa) => !qa.pays) : QUICK_ANSWERS;
-        const found = matchQuickAnswers(topic, 3, answers);
-        if (found.length === 0) return `Nothing fits. The answers there are: ${answers.map((qa) => qa.question.ar).join(" | ")}`;
-        const open = await Promise.all(found.map((qa) => canOpenPage(caller, qa.href)));
-        if (open[0]) card({ kind: "page", title: found[0].question, href: found[0].href });
-        return found.map((qa, i) => `${qa.question.ar}\n${open[i] ? `${qa.answer.ar}\n(English: ${qa.answer.en})` : CLOSED_PAGE}`).join("\n\n");
+        "How to do something in the app, or where a page or a setting is, with a button that opens it. Pick the topic that is exactly what the person asks about. " +
+        "Topics that start with «/» or «setting:» only say where a page or a setting is; the others have written steps, so they come first. " +
+        "Explain only what the result says. When no topic is about what they ask, don't pick a near one: say you have no steps for it and point to the Help button («المساعدة»).",
+    input: z.object({ topic: z.enum(HELPER_TOPICS.map((topic) => topic.id)) }),
+    async run({ caller, card, playApp }, { topic: id }) {
+        const topic = HELPER_TOPICS.find((t) => t.id === id);
+        if (!topic || (playApp && topic.pays)) return NO_STEPS;
+        const { title, steps, href, needs } = topic;
+        const theirs = (await canOpenPage(caller, href)) && (!needs || (await memberHasPermission(caller, needs)));
+        if (!theirs) return `${title.ar}\n${NOT_THEIRS}`;
+        card({ kind: "page", title, href });
+        return steps ? `${title.ar}\n${steps.ar}\n(English: ${steps.en})` : `${title.ar} (English: ${title.en})\n${ONLY_PLACE}`;
     },
 });
