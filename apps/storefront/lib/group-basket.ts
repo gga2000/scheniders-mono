@@ -136,7 +136,7 @@ const summaryOf = (basket: GroupBasketRow): GroupSummary => ({
   version: basket.version,
 });
 
-/** The basket this phone is in, for the store's pages; a closed one until the phone has put its own cart back (useGroupSync). */
+/** The basket this phone is in, for the store's pages; a closed one until the phone has put its own cart back (meetServed). */
 export async function memberBasket(tenantId: string): Promise<{ group: GroupSummary; state: GroupState } | null> {
   const member = await groupMember(tenantId);
   const basket = member && (await readGroupBasket(tenantId, member.code));

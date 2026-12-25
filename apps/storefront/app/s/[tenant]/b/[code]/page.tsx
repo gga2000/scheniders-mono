@@ -9,7 +9,8 @@ import { resolveTenantWhatsapp, whatsappLink } from "@scheniders/sections/helper
 import { BasketForm } from "@/components/baskets/basket-form";
 import { BasketOpened } from "@/components/baskets/basket-opened";
 import { BasketNote } from "@/components/baskets/note";
-import { Amount, BasketPhotos, BasketReceipt, ReceiptLine } from "@/components/baskets/receipt";
+import { BasketPhotos } from "@/components/baskets/photos";
+import { Amount, BasketReceipt, ReceiptLine, TotalLine } from "@/components/baskets/receipt";
 import { S } from "@/components/baskets/strings";
 import { StoreFrame } from "@/components/store-frame";
 import { agreedDay, basketPhotos, basketProducts, basketRecipient, readBasketLink, type BasketLink } from "@/lib/basket-link";
@@ -106,15 +107,15 @@ export default async function BasketLinkPage({ params, searchParams }: Props) {
     const chat = (key: keyof typeof S) => whatsappLink(whatsapp, `${say(key)}\n${url}`);
     if (state === "ordered") {
       return grants.some((grant) => grant.orderId === link.orderId) ? (
-        <BasketNote icon="check_circle" title={S.mine} body={say("mineBody")} locale={locale} link={{ href: "/my-order", label: S.mineAction }} />
+        <BasketNote icon="check_circle" title={say("mine")} body={say("mineBody")} locale={locale} link={{ href: "/my-order", label: say("mineAction") }} />
       ) : (
-        <BasketNote icon="shopping_basket" title={S.ordered} body={say("orderedBody")} locale={locale} whatsappHref={chat("sayAbout")} />
+        <BasketNote icon="shopping_basket" title={say("ordered")} body={say("orderedBody")} locale={locale} whatsappHref={chat("sayAbout")} />
       );
     }
     if (state === "ended") {
-      return <BasketNote icon="schedule" title={S.ended} body={say("endedBody").replace("{days}", String(BASKET_LINK_DAYS))} locale={locale} whatsappHref={chat("sayRenew")} />;
+      return <BasketNote icon="schedule" title={say("ended")} body={say("endedBody").replace("{days}", String(BASKET_LINK_DAYS))} locale={locale} whatsappHref={chat("sayRenew")} />;
     }
-    if (state === "gone") return <BasketNote icon="shopping_basket" title={S.gone} body={say("goneBody")} locale={locale} whatsappHref={chat("sayOther")} />;
+    if (state === "gone") return <BasketNote icon="shopping_basket" title={say("gone")} body={say("goneBody")} locale={locale} whatsappHref={chat("sayOther")} />;
 
     const known = basketRecipient(link.basket);
     const promises = promisesFor(tenant, link);
@@ -147,7 +148,7 @@ export default async function BasketLinkPage({ params, searchParams }: Props) {
         <h1 className="text-balance font-bk-display text-[28px] font-black leading-tight">{say("ready")}</h1>
         <p className="mt-0.5 text-pretty font-bk-body text-[15px] text-bk-ink-soft">{say(lead)}</p>
         <BasketPhotos photos={photos} products={products} locale={locale} />
-        <BasketReceipt locale={locale} total={checked.total} paid={checked.paid}>
+        <BasketReceipt>
           {checked.lines.map((line, i) => (
             <BasketLine key={i} line={line} locale={locale} />
           ))}
@@ -159,6 +160,12 @@ export default async function BasketLinkPage({ params, searchParams }: Props) {
           <ReceiptLine locale={locale} value={<Amount of={checked.delivery} locale={locale} />}>
             <p>{say("delivery")}</p>
           </ReceiptLine>
+          <TotalLine
+            locale={locale}
+            total={checked.total}
+            atDoor={!checked.paid}
+            beside={checked.paid ? <span className="rounded-bk-pill bg-bk-success/15 px-2 py-0.5 text-xs">{say("paid")}</span> : null}
+          />
         </BasketReceipt>
       </BasketForm>
     );

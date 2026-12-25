@@ -1,0 +1,93 @@
+"use client";
+
+import { useState, type ReactNode } from "react";
+import type { LocaleCode } from "@scheniders/shared";
+import type { GovernorateCode } from "@scheniders/shared/governorates";
+import type { SectionTenant } from "@scheniders/sections";
+import { readCustomerMemory } from "@scheniders/sections/helpers/customer-memory";
+import { readsRtl } from "@scheniders/sections/helpers/reading";
+import { SOFT_PRIMARY, SoftPrimaryBody } from "@scheniders/sections/helpers/soft-commerce";
+import { warmOrderRoute } from "@scheniders/sections/helpers/submit-order";
+import type { GroupItem } from "@/lib/group-basket";
+import { BASKET_BODY, BASKET_PAGE, BottomBar } from "./basket-page";
+import { BillLines, BillTotal } from "./group-bill";
+import { AddLink, ShareLink } from "./group-links";
+import { GroupOrderSheet } from "./group-order-sheet";
+import { gw } from "./group-strings";
+import { BasketReceipt } from "./receipt";
+import { GROUP_ORDER_URL, useGroupOrder } from "./use-group-order";
+
+/** Who looks at the basket: the only one in it so far, the one who is in it longest, or one of the others. */
+export type GroupRole = "alone" | "host" | "member";
+
+/**
+ * The basket as somebody in it sees it, under who took what (`children`): the
+ * link for one more, what it all comes to, and one yellow button. Alone it
+ * sends the link, for the one whose basket it is it orders everything, and for
+ * the others it leads back to the store. Anybody in it can be the one who pays.
+ */
+export function GroupInside({ tenant, code, mark, url, role, items, governorate, whatsapp, locale, children }: {
+  tenant: SectionTenant;
+  code: string;
+  mark: string;
+  /** The page's own address. */
+  url: string;
+  role: GroupRole;
+  items: readonly GroupItem[];
+  /** Where this phone's last order went. */
+  governorate: GovernorateCode | null;
+  whatsapp: string | null;
+  locale: LocaleCode;
+  children: ReactNode;
+}) {
+  const [ordering, setOrdering] = useState(false);
+  const order = useGroupOrder({ tenant, code, mark, items, governorate, locale });
+  const { bill, busy, own } = order;
+  const some = items.length > 0;
+
+  function openOrder() {
+    warmOrderRoute(GROUP_ORDER_URL);
+    own.recall(readCustomerMemory(tenant.id));
+    setOrdering(true);
+  }
+
+  return (
+    <div className={BASKET_PAGE}>
+      <div className={BASKET_BODY}>
+        {children}
+        {role === "alone" ? null : <ShareLink url={url} main={false} locale={locale} />}
+        {some ? (
+          <div className="mt-3">
+            <BasketReceipt>
+              <BillLines bill={bill} locale={locale} />
+              <BillTotal bill={bill} atDoor={role !== "member"} locale={locale} />
+            </BasketReceipt>
+          </div>
+        ) : null}
+        {some && role !== "host" ? (
+          <button
+            type="button"
+            onClick={openOrder}
+            className="mx-auto mt-2 flex min-h-11 items-center rounded px-3 text-center font-bk-body text-sm font-bold underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bk-focus"
+          >
+            {gw(role === "alone" ? "nobodyElse" : "payer", locale)}
+          </button>
+        ) : null}
+      </div>
+      <BottomBar>
+        {role === "alone" ? (
+          <ShareLink url={url} main locale={locale} />
+        ) : role === "host" && some ? (
+          <button type="button" onClick={openOrder} disabled={busy} aria-busy={busy || undefined} className={SOFT_PRIMARY}>
+            <SoftPrimaryBody label={gw("orderAll", locale)} rtl={readsRtl(locale)} busy={busy} />
+          </button>
+        ) : (
+          <AddLink locale={locale} />
+        )}
+      </BottomBar>
+      {ordering && some ? (
+        <GroupOrderSheet order={order} promises={tenant.store_config_v2?.commerce} url={url} whatsapp={whatsapp} locale={locale} onClose={() => setOrdering(false)} />
+      ) : null}
+    </div>
+  );
+}

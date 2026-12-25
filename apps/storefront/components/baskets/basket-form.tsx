@@ -13,14 +13,11 @@ import { warmOrderRoute } from "@scheniders/sections/helpers/submit-order";
 import { goToThankYou, type OrderReceipt } from "@scheniders/sections/helpers/thank-you";
 import { useEarlyFormInput } from "@scheniders/sections/helpers/use-early-form-input";
 import { whatsappLink } from "@scheniders/sections/helpers/whatsapp";
+import { BASKET_BODY, BASKET_PAGE, BottomBar } from "./basket-page";
+import { staleWhy } from "./stale";
 import { S } from "./strings";
 
 const ORDER_URL = "/api/basket/order";
-
-/** The basket stopped being what the page shows while the customer was on it. */
-function staleWhy(data: unknown): unknown {
-  return typeof data === "object" && data !== null && "stale" in data ? data.stale : undefined;
-}
 
 /**
  * The basket the team sent, as the customer orders it: `children` is the
@@ -89,14 +86,14 @@ export function BasketForm({ tenantId, code, mark, url, locale, known, promises,
   }
 
   return (
-    <form ref={formRef} noValidate {...EARLY_FORM} onSubmit={submit} className="mx-auto flex min-h-[100svh] w-full max-w-md flex-col text-bk-ink">
-      <div className="px-4 pb-6 pt-[18px]">
+    <form ref={formRef} noValidate {...EARLY_FORM} onSubmit={submit} className={BASKET_PAGE}>
+      <div className={BASKET_BODY}>
         {children}
         <div className="mt-3.5">
           <RecipientFields recipient={recipient} promises={promises} locale={locale} id="basket" />
         </div>
       </div>
-      <div className="sticky bottom-0 z-20 mt-auto border-t border-bk-divider bg-bk-surface px-4 pb-[max(18px,env(safe-area-inset-bottom))] pt-3 shadow-[0_-6px_20px_rgb(0_0_0/0.06)]">
+      <BottomBar>
         <OrderButton
           label={resolveI18n(S.order, locale)}
           busy={busy || refreshing}
@@ -104,7 +101,7 @@ export function BasketForm({ tenantId, code, mark, url, locale, known, promises,
           whatsappHref={whatsappLink(whatsapp, `${resolveI18n(S.sayOrder, locale)}\n${url}\n${asks.address ? form.address_details : ""}`.trim())}
           locale={locale}
         />
-      </div>
+      </BottomBar>
     </form>
   );
 }
