@@ -10,6 +10,7 @@ import { setSidebarCollapsed, useHydrated, useSidebarCollapsed } from "@/hooks/u
 import { cn } from "@/lib/utils";
 import { PageGuard } from "@/components/auth/role-guard";
 import { AppPhoneLine } from "@/components/android/app-phone-line";
+import { WaitingPhotos } from "@/components/mobile/product-photos/waiting-photos";
 import { TrialBanner } from "@/components/billing/trial-banner";
 import { TenantPausedBanner } from "@/components/billing/tenant-paused-banner";
 import { PasswordReminderBanner } from "@/components/auth/password-reminder-banner";
@@ -171,9 +172,9 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                     <TenantPausedBanner />
                     <PasswordReminderBanner />
                     <AppPhoneLine />
+                    <WaitingPhotos />
                     {/* On a phone every place is in the bottom bar or its More tab, so the
-                        top bar has no menu button; the phone Orders page still opens the
-                        drawer from its own bar. */}
+                        top bar has no menu button. */}
                     <TopBar isMobile={isMobile} />
 
                     <OrderRingCard />

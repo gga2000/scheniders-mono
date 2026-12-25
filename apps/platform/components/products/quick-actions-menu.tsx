@@ -37,6 +37,8 @@ interface QuickActionsMenuProps {
     onAdjustStock?: () => void;
     open?: boolean;
     onOpenChange?: (open: boolean) => void;
+    /** The trigger sits on a product photo: give it a solid chip. */
+    onPhoto?: boolean;
 }
 
 const itemClasses =
@@ -54,6 +56,7 @@ export function QuickActionsMenu({
     onAdjustStock,
     open,
     onOpenChange,
+    onPhoto = false,
 }: QuickActionsMenuProps) {
     const { t } = useLanguage();
     const router = useRouter();
@@ -83,10 +86,19 @@ export function QuickActionsMenu({
                 <DropdownMenu.Trigger asChild>
                     <button
                         onClick={(e) => e.stopPropagation()}
-                        className="p-2 rounded-lg hover:bg-[var(--background)] transition-colors opacity-60 hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--foreground)] min-w-[44px] min-h-[44px] flex items-center justify-center"
+                        className={cn(
+                            "group/menu flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--foreground)]",
+                            !onPhoto && "p-2 opacity-60 hover:bg-[var(--background)] hover:opacity-100 focus-visible:opacity-100"
+                        )}
                         aria-label={t("products.actions.menuTooltip")}
                     >
-                        <MoreVertical className="w-4 h-4 text-muted" />
+                        {onPhoto ? (
+                            <span className="rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)]/90 p-1.5 backdrop-blur-sm transition-colors group-hover/menu:bg-[var(--card-bg)]">
+                                <MoreVertical className="h-4 w-4 text-foreground" />
+                            </span>
+                        ) : (
+                            <MoreVertical className="w-4 h-4 text-muted" />
+                        )}
                     </button>
                 </DropdownMenu.Trigger>
             </Tooltip>

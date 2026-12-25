@@ -3,7 +3,7 @@
 import { useLineAmount } from "@/hooks/use-line-amount";
 import React, { useState } from "react";
 import { Product, getAvailableStock, getStockStatus } from "@/lib/supabase";
-import { formatIQD, maskIQD } from "@/lib/utils";
+import { formatCount, formatIQD, maskIQD } from "@/lib/utils";
 import { useFinancialVisibility } from "@/components/providers/financial-visibility-provider";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/hooks/use-language";
@@ -169,18 +169,19 @@ export const ProductListRow = React.memo(function ProductListRow({
                         aria-haspopup="listbox"
                         aria-expanded={categoryPickerOpen}
                     >
-                        <Tag className="w-3 h-3 text-[var(--foreground-subtle)]" />
+                        <Tag className="w-3 h-3 text-muted-foreground" />
                         <span
+                            dir="auto"
                             className={cn(
-                                "text-[10px] font-medium truncate max-w-[140px]",
+                                "text-[11px] font-medium truncate max-w-[140px]",
                                 categoryName
-                                    ? "text-[var(--foreground-subtle)]"
+                                    ? "text-foreground"
                                     : "text-muted"
                             )}
                         >
                             {categoryName ?? t("products.category.uncategorized")}
                         </span>
-                        <ChevronDown className="w-3 h-3 text-[var(--foreground-subtle)] opacity-0 group-hover/catchip:opacity-100 transition-opacity" />
+                        <ChevronDown className="w-3 h-3 text-muted-foreground opacity-0 group-hover/catchip:opacity-100 transition-opacity" />
                     </button>
                     </PopoverTrigger>
                     <PopoverContent
@@ -241,7 +242,7 @@ export const ProductListRow = React.memo(function ProductListRow({
                 </div>
 
                 {/* Stock column with progress bar */}
-                <div className="hidden sm:flex flex-col items-center gap-1 w-[112px] shrink-0">
+                <div className="hidden sm:flex flex-col items-center gap-1 w-[136px] shrink-0">
                     <Popover open={stockAdjustOpen} onOpenChange={setStockAdjustOpen}>
                         <PopoverTrigger asChild>
                             <button
@@ -305,7 +306,7 @@ export const ProductListRow = React.memo(function ProductListRow({
                         )}
                     </div>
                     {hasReserved && (
-                        <span className="text-[10px] text-[var(--foreground-muted)] font-medium tabular-nums" title={t("products.stock.reservedStock")}>
+                        <span className="text-[11px] text-[var(--foreground-muted)] font-medium tabular-nums" title={t("products.stock.reservedStock")}>
                             <bdi>{t("products.stock.reservedCount", { count: product.reserved_quantity || 0 })}</bdi>
                         </span>
                     )}
@@ -349,9 +350,9 @@ export const ProductListRow = React.memo(function ProductListRow({
                     {margin !== null && (
                         <span className={cn(
                             "text-xs font-medium",
-                            margin > 30 ? "text-emerald-600 dark:text-emerald-400" :
-                                margin > 15 ? "text-amber-600 dark:text-amber-400" :
-                                    margin > 0 ? "text-orange-600 dark:text-orange-400" : "text-rose-600 dark:text-rose-400"
+                            margin > 30 ? "text-emerald-700 dark:text-emerald-400" :
+                                margin > 15 ? "text-amber-700 dark:text-amber-400" :
+                                    margin > 0 ? "text-orange-700 dark:text-orange-400" : "text-rose-600 dark:text-rose-400"
                         )}>
                             {margin}% {t("products.margin")}
                         </span>
@@ -361,7 +362,7 @@ export const ProductListRow = React.memo(function ProductListRow({
                 {/* Sales */}
                 <div className="hidden lg:flex flex-col items-center w-[72px] shrink-0">
                     <p className="text-lg font-bold text-foreground">
-                        {product.times_sold || 0}
+                        {formatCount(product.times_sold || 0)}
                     </p>
                     <p className="text-xs text-muted">{t("products.soldLabel")}</p>
                 </div>

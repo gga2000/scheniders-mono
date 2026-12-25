@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { runInNewContext } from "node:vm";
@@ -13,7 +14,7 @@ const ORIGIN = "https://app.test";
 const PAGE = '<html><script src="/_next/static/a.js"></script></html>';
 
 type FetchEventLike = {
-    request: { url: string; mode: string; method: string; headers: Headers };
+    request: { url: string; mode: string; method: string; headers: Headers; formData?: () => Promise<FormData> };
     respondWith: (answer: Promise<Response>) => void;
     waitUntil: (work: Promise<unknown>) => void;
 };
@@ -62,20 +63,21 @@ function startWorker(network: (url: string) => Promise<Response>, openPages: str
     });
 
     /** Sends one request through the worker and lets its background work finish. */
-    async function request(path: string, over: Partial<FetchEventLike["request"]> = {}) {
-        let answer: Promise<Response> | undefined;
+    async function answer(path: string, over: Partial<FetchEventLike["request"]> = {}) {
+        let reply: Promise<Response> | undefined;
         const work: Promise<unknown>[] = [];
         listeners.get("fetch")?.({
             request: { url: ORIGIN + path, mode: "navigate", method: "GET", headers: new Headers(), ...over },
-            respondWith: (response) => { answer = response; },
+            respondWith: (response) => { reply = response; },
             waitUntil: (promise) => { work.push(promise); },
         });
         await vi.runAllTimersAsync();
-        const response = await answer;
+        const response = await reply;
         await vi.runAllTimersAsync();
         await Promise.all(work);
-        return response?.text();
+        return response;
     }
+    const request = async (path: string, over?: Partial<FetchEventLike["request"]>) => (await answer(path, over))?.text();
     async function activate() {
         const work: Promise<unknown>[] = [];
         listeners.get("activate")?.({
@@ -86,7 +88,7 @@ function startWorker(network: (url: string) => Promise<Response>, openPages: str
         await vi.runAllTimersAsync();
         await Promise.all(work);
     }
-    return { request, open, activate };
+    return { answer, request, open, activate };
 }
 
 const page = (body = PAGE) =>
@@ -179,6 +181,28 @@ describe("service worker pages", () => {
         up = false;
         expect(await worker.request("/returns?order=11")).toContain("order=11");
         expect(await worker.request("/returns?order=22")).toBe("offline page");
+    });
+
+    it("keeps shared photos for the page and never sends them to the server", async () => {
+        const asked: string[] = [];
+        const worker = startWorker(async (url) => { asked.push(url); return page(); });
+        await (await worker.open("fermi-shared-photos")).put("/shared-photos/7", new Response("older share"));
+        const form = new FormData();
+        form.append("photos", new File(["a"], "a.jpg", { type: "image/jpeg" }));
+        form.append("photos", new File(["b"], "b.pdf", { type: "application/pdf" }));
+        form.append("photos", new File(["c"], "c.png", { type: "image/png" }));
+        const share = { method: "POST", formData: async () => form };
+        expect(await worker.answer("/products/photos/share", share)).toMatchObject({ status: 303 });
+        await worker.activate();
+        const kept = await (await worker.open("fermi-shared-photos")).keys();
+        expect(kept.map((r) => new URL(r.url).pathname)).toEqual(["/shared-photos/0", "/shared-photos/1"]);
+        expect(asked).toEqual([]);
+    });
+
+    it("says so when a share cannot be read", async () => {
+        const worker = startWorker(async () => page());
+        const answer = await worker.answer("/products/photos/share", { method: "POST", formData: () => Promise.reject(new TypeError("bad form")) });
+        expect(answer?.headers.get("location")).toBe("/products/photos?shared=missed");
     });
 
     it("knows every page whose HTML the server fills in", () => {

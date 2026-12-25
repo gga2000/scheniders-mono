@@ -60,6 +60,7 @@ export function FinanceStrip({ summary, statement, previous }: FinanceStripProps
             aria-label={t("fin.strip.label")}
             className="flex items-stretch max-xl:flex-col max-xl:gap-4 rounded-2xl bg-stone-900 px-6 py-5 text-stone-50 shadow-lg shadow-black/10 ring-1 ring-white/5 dark:bg-[#1d1c1a] dark:ring-white/10"
             data-testid="finance-strip"
+            data-guide="money-numbers"
         >
             <motion.div
                 className="shrink-0 pe-7 max-xl:self-start max-xl:pe-0"

@@ -17,6 +17,7 @@ import { PhoneOrderNextStep } from "@/components/mobile/orders/phone-order-next-
 import { nextStepOf } from "./card/full-card-actions";
 import { BlacklistDialog } from "@/components/orders/blacklist-dialog";
 import { useOrderDetailsModel, buildOrderDetailsActions, type OrderDetailsView, type OrderDetailsModalProps } from "./order-details/use-order-details-model";
+import { OrderEditBroughtBack } from "./order-details/order-edit-brought-back";
 import { OrderDetailsHeaderSection } from "./order-details/order-details-header-section";
 import { OrderDetailsStatusSection } from "./order-details/order-details-status-section";
 import { OrderDetailsFooterSection } from "./order-details/order-details-footer-section";
@@ -85,6 +86,8 @@ export function OrderDetailsModal(props: OrderDetailsModalProps) {
                             {t("orders.ui.detailsFor", { id: order.order_id })}
                         </DialogDescription>
                     </DialogHeader>
+
+                    <OrderEditBroughtBack m={m} className="mb-3" />
 
                     {activeTab === "timeline" && (
                         <div className="py-2">

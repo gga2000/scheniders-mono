@@ -15,11 +15,13 @@ import { productWriteErrorKey } from "@/lib/product-write-error";
 import { Product, getStockStatus, supabase } from "@/lib/supabase";
 import { productRepository } from "@/lib/repositories/product-repository";
 import { useQuery } from "@tanstack/react-query";
+import { QuietLink } from "@/components/layout/quiet-link";
 import { PageTransition, StaggerContainer, StaggerItem } from "@/components/layout/page-transition";
 import { motion } from "framer-motion";
 import { useLanguage } from "@/hooks/use-language";
 import { toast } from "@/hooks/use-toast";
 import {
+    Camera,
     Search,
     Package,
     ChevronDown,
@@ -28,6 +30,7 @@ import {
     Plus,
     RefreshCw,
     ClipboardList,
+    AlertTriangle,
     CheckSquare,
     Square,
     Filter,
@@ -38,7 +41,7 @@ import {
 } from "lucide-react";
 import { DensityToggle } from "@/components/products/density-toggle";
 import { ViewModeSwitcher } from "@/components/products/view-mode-switcher";
-import { formatIQD, maskIQD } from "@/lib/utils";
+import { formatCount, formatIQD, maskIQD } from "@/lib/utils";
 import { cn } from "@/lib/utils";
 import { useFinancialVisibility } from "@/components/providers/financial-visibility-provider";
 import { RevealToggle } from "@/components/ui/reveal-toggle";
@@ -55,7 +58,8 @@ import { ProductDeleteDialog } from "@/components/products/product-delete-dialog
 import { BulkActionsBar } from "@/components/products/bulk-actions-bar";
 import { ExportMenu } from "@/components/products/export-menu";
 import { exportToCSV, exportToExcel, printProductReport } from "@/lib/export-utils";
-import { PageSkeleton, TableSkeleton } from "@scheniders/ui/skeletons";
+import { TableSkeleton } from "@scheniders/ui/skeletons";
+import { ProductsPageSkeleton } from "@/components/products/products-page-skeleton";
 
 const PRODUCTS_TABS = ["products", "categories", "parts", "attributes", "supplies"] as const;
 type ProductsTab = (typeof PRODUCTS_TABS)[number];
@@ -65,7 +69,7 @@ type ProductsTab = (typeof PRODUCTS_TABS)[number];
 // grouped/kanban/heatmap views: tens of thousands of lines).
 const tabFallback = () => <TableSkeleton rows={6} cols={4} />;
 // The phone list (under 768 px); the computer never downloads it.
-const PhoneProductsPage = dynamic(() => import("@/components/mobile/products/phone-products-page").then((m) => m.PhoneProductsPage), { loading: () => <PageSkeleton /> });
+const PhoneProductsPage = dynamic(() => import("@/components/mobile/products/phone-products-page").then((m) => m.PhoneProductsPage), { loading: () => <ProductsPageSkeleton /> });
 const SuppliesTab = dynamic(() => import("@/components/products/supplies-tab").then((m) => m.SuppliesTab), { loading: tabFallback });
 const AttributesTab = dynamic(() => import("@/components/products/attributes-tab").then((m) => m.AttributesTab), { loading: tabFallback });
 const PagePartsTab = dynamic(() => import("@/components/products/page-parts/page-parts-tab").then((m) => m.PagePartsTab), { loading: tabFallback });
@@ -96,7 +100,7 @@ import { ProductsFirstRunPreview } from "@/components/first-run/previews-on-dema
 
 export default function ProductsPage() {
     return (
-        <Suspense fallback={<div className="min-h-screen bg-[var(--background)]"><PageSkeleton /></div>}>
+        <Suspense fallback={<div className="min-h-screen bg-[var(--background)]"><ProductsPageSkeleton /></div>}>
             <ProductsEntry />
         </Suspense>
     );
@@ -542,6 +546,7 @@ function ProductsContent() {
     }, [filteredProducts, selectRange, toggleSelection]);
 
     // Selection handlers
+    const allSelected = selectedIds.size > 0 && selectedIds.size === filteredProducts.length;
     const handleSelectAll = useCallback(() => {
         if (selectedIds.size === filteredProducts.length) {
             clearSelection();
@@ -799,18 +804,21 @@ function ProductsContent() {
 
     if (loading || (pending && !error)) {
         return (
-            <div className="min-h-screen bg-[var(--background)]" aria-busy="true" aria-label={t("products.loading")}>
-                <PageSkeleton />
+            <div className="bidi-text min-h-screen bg-[var(--background)]" aria-busy="true" aria-label={t("products.loading")}>
+                <ProductsPageSkeleton />
             </div>
         );
     }
 
     if (error) {
         return (
-            <div className="min-h-screen flex items-center justify-center">
-                <div className="pastel-card pastel-card-pink p-8 text-center">
-                    <h2 className="text-xl font-bold text-rose-900 mb-2">{t("products.errorTitle")}</h2>
-                    <p className="text-rose-700 mb-4">{t("products.editor.loadFailedHint")}</p>
+            <div className="bidi-text min-h-screen flex items-center justify-center">
+                <div className="pastel-card max-w-md p-8 text-center">
+                    <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-rose-500/10">
+                        <AlertTriangle className="h-7 w-7 text-rose-600 dark:text-rose-400" aria-hidden />
+                    </div>
+                    <h2 className="mb-2 text-xl font-bold text-foreground">{t("products.errorTitle")}</h2>
+                    <p dir="auto" className="mb-5 text-sm text-muted-foreground">{t("products.editor.loadFailedHint")}</p>
                     <button
                         type="button"
                         onClick={() => window.location.reload()}
@@ -825,7 +833,7 @@ function ProductsContent() {
 
     return (
         <PageTransition>
-            <div className={cn("min-h-screen p-6 md:p-8", selectedIds.size > 0 && "pb-32 md:pb-32")}>
+            <div className={cn("bidi-text min-h-screen p-6 md:p-8", selectedIds.size > 0 && "pb-32 md:pb-32")}>
                 <div className="space-y-6">
                     {/* Page Header */}
                     <div
@@ -836,35 +844,32 @@ function ProductsContent() {
                                 <Package className="w-7 h-7 xl:w-8 xl:h-8 shrink-0" />
                                 <span className="truncate">{t("products.title")}</span>
                             </h1>
-                            <div className="flex items-center gap-2 flex-wrap">
+                            <div className="flex items-center gap-1.5 flex-wrap">
                                 {activeTab === "products" && filteredProducts.length > 0 && (
                                     <button
+                                        type="button"
                                         onClick={handleSelectAll}
+                                        aria-pressed={allSelected}
                                         className={cn(
-                                            "w-6 h-6 rounded-lg border-2 flex items-center justify-center transition-all duration-300 flex-shrink-0 group relative overflow-hidden",
-                                            selectedIds.size === filteredProducts.length
-                                                ? "border-transparent text-white"
-                                                : "border-muted-foreground/30 hover:border-primary/50"
+                                            "flex h-10 items-center gap-2 rounded-full border px-2.5 text-xs font-medium whitespace-nowrap transition-colors",
+                                            allSelected
+                                                ? "border-transparent bg-[var(--ink)] text-white"
+                                                : "border-[var(--card-border)] bg-[var(--card-bg)] text-foreground hover:bg-[var(--background)]"
                                         )}
-                                        title={
-                                            selectedIds.size === filteredProducts.length
-                                                ? t("products.selection.deselectAll")
-                                                : t("products.selection.selectAll")
-                                        }
                                     >
-                                        {selectedIds.size === filteredProducts.length && (
-                                            <div className="absolute inset-0 bg-[var(--ink)]" />
-                                        )}
-                                        <CheckSquare className={cn("w-3.5 h-3.5 z-10 transition-transform duration-300", selectedIds.size > 0 ? "scale-100" : "scale-0")} />
+                                        {allSelected
+                                            ? <CheckSquare className="h-4 w-4" aria-hidden />
+                                            : <Square className="h-4 w-4 text-muted-foreground" aria-hidden />}
+                                        {t(allSelected ? "products.selection.deselectAll" : "products.selection.selectAll")}
                                     </button>
                                 )}
 
                                 {/* Count Pill — orders-style glass pill */}
-                                <div className="flex items-center gap-2 px-3 py-2 rounded-full border border-[var(--card-border)] bg-[var(--card-bg)] whitespace-nowrap">
+                                <div className="flex h-10 items-center gap-2 px-2.5 rounded-full border border-[var(--card-border)] bg-[var(--card-bg)] whitespace-nowrap">
                                     <Package className="w-4 h-4 text-muted" aria-hidden />
                                     <div className="flex items-baseline gap-1.5">
                                         <span className="text-lg font-bold text-foreground leading-none tabular-nums">
-                                            {stats.totalProducts}
+                                            {formatCount(stats.totalProducts)}
                                         </span>
                                         <span className="text-xs font-medium text-[var(--foreground-muted)]">
                                             {t("nav.products")}
@@ -873,11 +878,11 @@ function ProductsContent() {
                                 </div>
 
                                 {/* Units sold pill */}
-                                <div className="flex items-center gap-2 px-3 py-2 rounded-full border border-[var(--card-border)] bg-[var(--card-bg)] whitespace-nowrap">
+                                <div className="flex h-10 items-center gap-2 px-2.5 rounded-full border border-[var(--card-border)] bg-[var(--card-bg)] whitespace-nowrap">
                                     <ShoppingCart className="w-4 h-4 text-muted" aria-hidden />
                                     <div className="flex items-baseline gap-1.5">
                                         <span className="text-lg font-bold text-foreground leading-none tabular-nums">
-                                            {salesUnavailable ? "—" : stats.totalSold}
+                                            {salesUnavailable ? "—" : formatCount(stats.totalSold)}
                                         </span>
                                         <span className="text-xs font-medium text-[var(--foreground-muted)]">
                                             {t("products.sold")}
@@ -895,7 +900,7 @@ function ProductsContent() {
                                 </div>
 
                                 {/* Total revenue pill (masked via RevealToggle) */}
-                                <div className="flex items-center gap-2 px-3 py-2 rounded-full border border-[var(--card-border)] bg-[var(--card-bg)] whitespace-nowrap">
+                                <div className="flex h-10 items-center gap-2 px-2.5 rounded-full border border-[var(--card-border)] bg-[var(--card-bg)] whitespace-nowrap">
                                     <DollarSign className="w-4 h-4 text-muted" aria-hidden />
                                     <div className="flex items-baseline gap-1.5">
                                         <span className="text-lg font-bold text-foreground leading-none tabular-nums">
@@ -909,7 +914,7 @@ function ProductsContent() {
                                 </div>
 
                                 {/* Avg price per unit sold (masked via RevealToggle) */}
-                                <div className="flex items-center gap-2 px-3 py-2 rounded-full border border-[var(--card-border)] bg-[var(--card-bg)] whitespace-nowrap">
+                                <div className="flex h-10 items-center gap-2 px-2.5 rounded-full border border-[var(--card-border)] bg-[var(--card-bg)] whitespace-nowrap">
                                     <TrendingUp className="w-4 h-4 text-muted" aria-hidden />
                                     <div className="flex items-baseline gap-1.5">
                                         <span className="text-lg font-bold text-foreground leading-none tabular-nums">
@@ -923,6 +928,17 @@ function ProductsContent() {
 
                             </div>
                         </div>
+
+                        {/* Phones only: the camera page (components/mobile/product-photos). */}
+                        {canEditProducts && (
+                            <QuietLink
+                                href="/products/photos"
+                                className="flex h-14 w-full items-center justify-center gap-2.5 rounded-2xl bg-[#d91f36] text-lg font-bold text-white md:hidden"
+                            >
+                                <Camera className="h-6 w-6" aria-hidden />
+                                {t("photos.open")}
+                            </QuietLink>
+                        )}
 
                         <div className="flex items-center gap-3 flex-wrap shrink-0">
                             <ExportMenu
@@ -939,7 +955,7 @@ function ProductsContent() {
                                 disabled={recomputeInventory.isPending}
                                 className={cn(
                                     // Maintenance tool: kept quiet (icon only) next to the daily actions.
-                                    "flex items-center justify-center p-3 rounded-xl border border-[var(--card-border)] bg-[var(--card-bg)] text-muted hover:text-foreground hover:bg-[var(--background)] transition-all",
+                                    "flex h-11 w-11 items-center justify-center rounded-xl border border-[var(--card-border)] bg-[var(--card-bg)] text-muted hover:text-foreground hover:bg-[var(--background)] transition-all",
                                     recomputeInventory.isPending && "opacity-50 cursor-not-allowed"
                                 )}
                                 title={t("products.tools.recalculateHint")}
@@ -951,7 +967,7 @@ function ProductsContent() {
                             {canEditProducts && (
                             <button data-guide="stock-count"
                                 onClick={() => setIsStockCountOpen(true)}
-                                className="flex items-center gap-2 px-4 py-3 rounded-xl font-medium border border-[var(--card-border)] bg-[var(--card-bg)] text-foreground hover:bg-[var(--background)] transition-all"
+                                className="flex h-11 items-center gap-2 px-4 rounded-xl font-medium border border-[var(--card-border)] bg-[var(--card-bg)] text-foreground hover:bg-[var(--background)] transition-all"
                                 title={t("products.count.description")}
                             >
                                 <ClipboardList className="w-4 h-4" />
@@ -962,7 +978,7 @@ function ProductsContent() {
                             <button
                                 onClick={handleAddProduct}
                                 data-guide="products-add"
-                                className="flex items-center gap-2 px-5 py-3 bg-[var(--ink)] text-white rounded-xl font-medium hover:opacity-90 transition-all shadow-lg"
+                                className="flex h-11 items-center gap-2 px-5 bg-[var(--ink)] text-white rounded-xl font-medium hover:opacity-90 transition-all shadow-lg"
                             >
                                 <Plus className="w-5 h-5" />
                                 {t("products.addProduct")}
@@ -1040,7 +1056,7 @@ function ProductsContent() {
                             <div ref={filterSentinelRef} aria-hidden className="h-px -mb-6" />
 
                             {/* Filters & Search Bar — sticky primary toolbar (constant height, no layout shift) */}
-                            <div className="sticky top-0 z-(--z-page-sticky) pt-3 pb-3 bg-background/85 backdrop-blur-md rounded-b-2xl">
+                            <div className="sticky top-0 z-(--z-page-sticky) mb-3 pt-3 pb-3 bg-background/85 backdrop-blur-md rounded-b-2xl">
                             <div
                                 className={cn(
                                     "pastel-card px-5 py-3 transition-shadow duration-200",
@@ -1053,10 +1069,11 @@ function ProductsContent() {
                                         <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-muted" aria-hidden />
                                         <input
                                             type="text"
+                                            dir="auto"
                                             placeholder={t("products.searchPlaceholder")}
                                             value={searchQuery}
                                             onChange={(e) => setSearchQuery(e.target.value)}
-                                            className="w-full pl-12 pr-10 py-2 text-sm bg-[var(--background)] border border-[var(--card-border)] rounded-2xl text-foreground placeholder:text-[var(--foreground-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--pastel-yellow)] focus:border-transparent transition-all"
+                                            className="block h-10 w-full pl-12 pr-10 text-left text-sm bg-[var(--background)] border border-[var(--card-border)] rounded-2xl text-foreground placeholder:text-[var(--foreground-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--pastel-yellow)] focus:border-transparent transition-all"
                                         />
                                         {searchQuery && (
                                             <button
@@ -1084,7 +1101,7 @@ function ProductsContent() {
                                         {/* Advanced Filters — mobile bottom sheet trigger */}
                                         <button
                                             onClick={() => setIsMobileFilterOpen(true)}
-                                            className="sm:hidden flex items-center gap-2 px-4 py-2 rounded-xl border bg-[var(--background)] border-[var(--card-border)] text-foreground hover:border-[var(--ink)] transition-all"
+                                            className="sm:hidden flex h-10 items-center gap-2 px-4 rounded-xl border bg-[var(--background)] border-[var(--card-border)] text-foreground hover:border-[var(--ink)] transition-all"
                                         >
                                             <Filter className="w-4 h-4" />
                                             <span className="font-medium">{t("products.filters.title")}</span>
@@ -1102,7 +1119,7 @@ function ProductsContent() {
                                                 aria-label={t("products.variants.sortBy")}
                                                 value={sortBy}
                                                 onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
-                                                className="appearance-none px-4 py-2 pr-10 text-sm bg-[var(--background)] border border-[var(--card-border)] rounded-xl text-foreground focus:outline-none focus:ring-2 focus:ring-[var(--pastel-yellow)] transition-all cursor-pointer"
+                                                className="block h-10 appearance-none pl-4 pr-10 text-sm bg-[var(--background)] border border-[var(--card-border)] rounded-xl text-foreground focus:outline-none focus:ring-2 focus:ring-[var(--pastel-yellow)] transition-all cursor-pointer"
                                             >
                                                 <option value="sales">{t("products.bestSelling")}</option>
                                                 <option value="revenue">{t("products.highestRevenue")}</option>
@@ -1122,9 +1139,7 @@ function ProductsContent() {
 
                             {/* Active filter pills — scroll naturally below sticky filter bar */}
                             {advancedFilters && (
-                                <div className="-mt-3">
-                                    <ActiveFilterPills filters={advancedFilters} onChange={setAdvancedFilters} />
-                                </div>
+                                <ActiveFilterPills filters={advancedFilters} onChange={setAdvancedFilters} />
                             )}
 
                             {/* Filler group — one control for every view mode */}

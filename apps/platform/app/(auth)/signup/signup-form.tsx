@@ -853,13 +853,15 @@ export function SignupForm({ handover }: { handover: SignupHandover }) {
                                         setPassword(e.target.value);
                                     }}
                                     placeholder={t("signup.passwordPlaceholder")}
+                                    // The hint reads in the page's language («8 أحرف على الأقل», not «أحرف على الأقل 8»); a typed password reads left to right.
+                                    dir={password ? "ltr" : dir}
                                     autoComplete="new-password"
                                     required
                                     minLength={PASSWORD_MIN_LENGTH}
                                     maxLength={PASSWORD_MAX_LENGTH}
                                     aria-invalid={errorFor("password") ? true : undefined}
                                     aria-describedby={errorFor("password") ? "signup-password-error signup-password-help" : "signup-password-help"}
-                                    className={`w-full h-[52px] pl-11 pr-12 rounded-2xl bg-white border ${borderFor("password")} text-[15.5px] text-[#1E1E1E] placeholder:text-[#C2BCB0] shadow-[0_1px_2px_rgba(30,30,30,0.04)] focus:outline-none focus:ring-4 focus:ring-[#E5243B]/50 transition`}
+                                    className={`w-full h-[52px] pl-11 pr-12 rounded-2xl bg-white border ${borderFor("password")} text-left text-[15.5px] text-[#1E1E1E] placeholder:text-[#C2BCB0] shadow-[0_1px_2px_rgba(30,30,30,0.04)] focus:outline-none focus:ring-4 focus:ring-[#E5243B]/50 transition`}
                                 />
                                 <button
                                     type="button"

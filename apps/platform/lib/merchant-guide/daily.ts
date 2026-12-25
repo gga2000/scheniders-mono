@@ -3,9 +3,11 @@
 // =====================================================================
 // After the basics, the rest of setting up comes as seven small steps, one
 // a day, with a streak (Ali, 24 Dec; the bar is Duolingo's first week).
-// Opening the shop is the first one. A step is done when the shop itself
-// shows it (use-daily-facts.ts), the same rule as the basics; only sharing
-// the link is taken from the merchant's own click on "copy".
+// Opening the shop is the first one. The ring for new orders comes right
+// after it: the shop is live from that day, so no order should arrive
+// unheard while the owner works through the rest. A step is done when the
+// shop itself shows it (use-daily-facts.ts), the same rule as the basics;
+// only sharing the link is taken from the merchant's own click on "copy".
 //
 // Each step's day is the day it went on record (merchant_guide_events, the
 // database's clock), as a Baghdad calendar day. The streak is the run of
@@ -18,7 +20,7 @@
 
 import type { GuideEvent } from "./events";
 
-export const DAILY_STEPS = ["open", "order", "products", "delivery", "share", "ring", "look"] as const;
+export const DAILY_STEPS = ["open", "ring", "order", "products", "delivery", "share", "look"] as const;
 export type DailyStep = (typeof DAILY_STEPS)[number];
 
 /** What the shop needs before its link goes out: more than one thing to choose from. */

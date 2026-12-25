@@ -59,7 +59,7 @@ function AdsContent() {
     );
 
     return (
-        <div className="min-h-screen bg-[var(--background)] pb-16">
+        <div className="bidi-text min-h-screen bg-[var(--background)] pb-16">
             <div className="mx-auto max-w-[1480px] space-y-5 px-4 pt-6 md:px-6 lg:px-8">{body}</div>
         </div>
     );

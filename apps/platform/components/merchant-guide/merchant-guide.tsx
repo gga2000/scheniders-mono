@@ -38,6 +38,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/components/auth/auth-provider";
 import { useSideReadsHeld } from "@/lib/first-load-hold";
 import { useLanguage } from "@/hooks/use-language";
+import { useBusinessTypes } from "@/hooks/use-tenant";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useIsMobileEditor } from "@/hooks/use-is-mobile-editor";
 import { useSidebarCollapsed } from "@/hooks/use-sidebar-collapsed";
@@ -53,12 +54,16 @@ import {
 import { FOUNDATION_LABELS, STORE_EDITOR_PATH, guideHiddenOn } from "@/lib/merchant-guide/steps";
 import type { GuideAnswers } from "@/lib/merchant-guide/progress";
 import type { OrdersBand } from "@/lib/merchant-guide/value";
+import { shopFilmFor } from "@/lib/merchant-guide/intro-films";
 import { ownerNameGuess } from "@/lib/merchant-guide/welcome-path";
 import { LazyPart } from "@/components/layout/lazy-part";
 import { GuideDone } from "./guide-done";
 import { GuideAfterBasics } from "./guide-after-basics";
 import { GuideFindProduct } from "./guide-find-product";
 import { GuideFoundationStep } from "./guide-foundation-step";
+import { useBillingLock } from "@/hooks/use-billing-lock";
+import { useTenant } from "@/hooks/use-tenant";
+import { isBillingExempt } from "@/lib/billing-exempt";
 import { GuideOpenShop } from "./guide-open-shop";
 import { GuideShopStep } from "./guide-shop-step";
 import { GuideStaffTour } from "./guide-staff-tour";
@@ -110,6 +115,10 @@ export function MerchantGuide() {
     // The till console hides the guide, except for its own phase after the basics (see GuideAfterBasics).
     const onTill = pathname === "/till";
     const held = useSideReadsHeld();
+    // A shop locked for payment has most pages shut: the guide walked its
+    // owner off the pay page, to pages that only show the lock.
+    const { data: tenant } = useTenant();
+    const { data: lock } = useBillingLock(!!tenant && !isBillingExempt(tenant.plan));
     const enabled = (isAdmin || staffTour) && !!tenantId && !!userId && (onTill || !guideHiddenOn(pathname)) && !held;
     const pillLeft = pillLeftFor(pathname, collapsed, isMobile, isMobileEditor);
     const progressQ = useGuideProgress(tenantId, userId, enabled);
@@ -133,6 +142,8 @@ export function MerchantGuide() {
     const [ordersBand, setOrdersBand] = useState<OrdersBand | null>(null);
     // The moving intro was watched to its end (or skipped to it) in this visit.
     const [introDone, setIntroDone] = useState(false);
+    // The intro's morning shop is the merchant's own kind of shop.
+    const shopFilm = shopFilmFor(useBusinessTypes());
 
     const persist = useCallback(
         (patch: GuidePatch) => {
@@ -213,7 +224,7 @@ export function MerchantGuide() {
     );
     useGuideEventLog(tenantId, userId, enabled && isAdmin && progressQ.isSuccess, reached);
 
-    if (!enabled || !progressQ.isSuccess || !tenantId || !userId) return null;
+    if (!enabled || !progressQ.isSuccess || !tenantId || !userId || lock?.locked) return null;
 
     const soundOn = progress?.sound_on ?? true;
     const toggleSound = (): void => persist({ sound_on: !soundOn });
@@ -305,6 +316,7 @@ export function MerchantGuide() {
                     load={loadIntro}
                     when
                     props={{
+                        shopFilm,
                         onContinue: (band: OrdersBand | null) => {
                             setOrdersBand(band);
                             setIntroDone(true);

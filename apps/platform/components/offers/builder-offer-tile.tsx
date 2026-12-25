@@ -57,7 +57,7 @@ export function BuilderOfferTile({ row, products, groups, orders, now }: Props) 
             href={`/offers/builder?offer=${row.id}`}
             className={cn(
                 "group relative flex min-h-[132px] overflow-hidden rounded-[22px] border border-[var(--card-border)] bg-[var(--card-bg)] shadow-[0_18px_40px_-34px_rgba(30,30,30,0.55)] transition-[border-color,transform] hover:-translate-y-px hover:border-[var(--ink)]/50",
-                !live && "opacity-80",
+                !live && "bg-[var(--background)] shadow-none",
             )}
             data-testid={`offer-builder-${row.id}`}
         >

@@ -100,14 +100,11 @@ export function IdentityTimeline({ phone }: IdentityTimelineProps) {
                     {/* Two columns in reading order, row by row. No connector line: across two
                         columns it would no longer read as one line. */}
                     <ol className="grid grid-cols-2 gap-x-8 gap-y-5">
-                        {shown.map((event, i) => {
+                        {shown.map((event) => {
                             const Icon = getIcon(event.type);
                             return (
-                                <motion.li
+                                <li
                                     key={`${event.type}-${event.value}-${event.created_at}`}
-                                    initial={{ opacity: 0, x: -8 }}
-                                    animate={{ opacity: 1, x: 0 }}
-                                    transition={{ duration: 0.35, ease: "easeOut", delay: i * 0.08 }}
                                     className="flex items-start gap-4 min-w-0"
                                 >
                                     <div className="w-10 h-10 rounded-full bg-background border border-(--card-border) flex items-center justify-center shrink-0 shadow-sm">
@@ -121,7 +118,7 @@ export function IdentityTimeline({ phone }: IdentityTimelineProps) {
                                             <bdi>{formatBaghdadDate(event.created_at, language)}</bdi>
                                         </p>
                                     </div>
-                                </motion.li>
+                                </li>
                             );
                         })}
                     </ol>

@@ -2,22 +2,22 @@
 
 import type { ReactNode } from "react";
 import { ChevronRight, FileCheck2, TriangleAlert } from "lucide-react";
+import { RollingNumber } from "@scheniders/ui/rolling-number";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { usePrimeHome } from "@/hooks/use-prime-home";
 import { usePrimeStatements } from "@/hooks/use-prime-statements";
 import { primeMoneyPlace, primePaymentSums } from "@/lib/prime/money-state";
 import { cn, formatCount } from "@/lib/utils";
-import { useCountTo } from "./use-count-to";
 
 /** An amount with a small «د.ع» after it; a dash, never a 0 that reads as "nothing", when Prime could not be read. */
-function Money({ value, unread = false, className }: { value: number | null; unread?: boolean; className?: string }) {
+function Money({ value, unread = false, rolls = false, className }: { value: number | null; unread?: boolean; rolls?: boolean; className?: string }) {
     const { t } = useLanguage();
     const dir = useTextDir();
     if (unread) return <b className={cn("tabular-nums opacity-60", className)}>—</b>;
     return (
         <b dir={dir} className={cn("whitespace-nowrap tabular-nums", className)}>
-            {value === null ? "…" : formatCount(Math.round(value))}
-            {value !== null && <span className="ms-1 text-[max(0.45em,11px)] font-semibold">{t("common.iqd")}</span>}
+            {value === null ? "…" : rolls ? <RollingNumber from={0} value={value} format={formatCount} /> : formatCount(Math.round(value))}
+            {value !== null && <span data-unit className="ms-1 text-[max(0.45em,11px)] font-semibold">{t("common.iqd")}</span>}
         </b>
     );
 }
@@ -90,7 +90,6 @@ export function PrimeMoneyStrip({
     const outKnown = admin ? (unread || statements.isPending ? null : out.amount) : 0;
 
     const total = outKnown === null || owed === null ? null : outKnown + owed + onRoad;
-    const running = useCountTo(total);
     const share = (part: number) => (total && total > 0 ? `${Math.max(part > 0 ? 1 : 0, (part / total) * 100)}%` : "0%");
 
     return (
@@ -106,7 +105,7 @@ export function PrimeMoneyStrip({
                         <span className="h-2 w-[26px] bg-white [mask:url(/assets/prime-mark.svg)_center/contain_no-repeat]" />
                     </span>
                 </span>
-                <Money value={running} unread={unread} className="text-[40px] font-bold leading-none tracking-tight text-white [&_span]:text-white/50" />
+                <Money rolls value={total} unread={unread} className="text-[40px] font-bold leading-none tracking-tight text-white [&>[data-unit]]:text-white/50" />
                 <div aria-hidden="true" className="flex h-2 w-full gap-0.5 overflow-hidden rounded-full bg-white/10">
                     {admin && <i data-bar="out" className="block h-full rounded-full bg-[#EFFF00]" style={{ width: share(out.amount) }} />}
                     <i data-bar="owed" className="block h-full rounded-full bg-[#7FA3E0]" style={{ width: share(owed ?? 0) }} />
@@ -142,14 +141,14 @@ export function PrimeMoneyStrip({
                             </>
                         }
                     >
-                        <Money value={statements.isPending ? null : out.amount} unread={unread} className="text-base font-semibold text-white [&_span]:text-white/50" />
+                        <Money value={statements.isPending ? null : out.amount} unread={unread} className="text-base font-semibold text-white [&>[data-unit]]:text-white/50" />
                     </Part>
                 )}
                 <Part id="owed" swatch="bg-[#7FA3E0]" label={t("prime.money.owed")}>
-                    <Money value={owed} unread={home.isError && owed === null} className="text-base font-semibold text-white [&_span]:text-white/50" />
+                    <Money value={owed} unread={home.isError && owed === null} className="text-base font-semibold text-white [&>[data-unit]]:text-white/50" />
                 </Part>
                 <Part id="on_road" swatch="bg-[#F2B48A]" label={t("prime.money.onRoad")}>
-                    <Money value={onRoad} className="text-base font-semibold text-white [&_span]:text-white/50" />
+                    <Money value={onRoad} className="text-base font-semibold text-white [&>[data-unit]]:text-white/50" />
                 </Part>
                 {diff > 0 && (
                     <Part
@@ -162,7 +161,7 @@ export function PrimeMoneyStrip({
                         }
                         className="text-[#FFA79C]"
                     >
-                        <Money value={diff} className="text-base font-semibold [&_span]:text-[#FFA79C]/70" />
+                        <Money value={diff} className="text-base font-semibold [&>[data-unit]]:text-[#FFA79C]/70" />
                     </Part>
                 )}
             </div>
