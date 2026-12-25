@@ -7,6 +7,9 @@
 
 import { helloByName } from "@/lib/greeting-name";
 
+/** WhatsApp took the message but the number does not get any: only a call reaches this customer. */
+export const WHATSAPP_UNDELIVERABLE = "whatsapp_undeliverable";
+
 /** Every reason the send path writes, the one to show first leading. */
 export const WHATSAPP_UNSENT_REASONS = [
     "whatsapp_paused",
@@ -14,6 +17,8 @@ export const WHATSAPP_UNSENT_REASONS = [
     "whatsapp_shop_wallet_empty",
     "whatsapp_wallet_empty",
     "whatsapp_invalid_number",
+    // Written when the delivery receipt comes back failed (lib/whatsapp-delivery-receipts).
+    WHATSAPP_UNDELIVERABLE,
     "whatsapp_rate_limited",
     "whatsapp_network_error",
     "whatsapp_config_error",
@@ -56,7 +61,7 @@ export function whatsappUnsentReason(reasons: readonly string[] | null | undefin
  * customer, and the number can take a WhatsApp at all.
  */
 export function canConfirmByHand(reason: WhatsAppUnsentReason | null, status: string | null | undefined): boolean {
-    if (!reason || reason === "whatsapp_invalid_number") return false;
+    if (!reason || reason === "whatsapp_invalid_number" || reason === WHATSAPP_UNDELIVERABLE) return false;
     return (WHATSAPP_UNSENT_STATUSES as readonly string[]).includes(status ?? "");
 }
 

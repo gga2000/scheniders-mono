@@ -17,8 +17,9 @@ import type { PickedOrderLine } from "@/types/order";
 import { addOrJoinLine } from "@/lib/orders/join-lines";
 
 /** Rows that keep moving under a save (sync, colleagues) are tried this often before staff are told. */
-const PRICE_REVIEW: CustomerReplyReason = "reply_discount_check";
 const MAX_SAVE_ATTEMPTS = 3;
+/** Saving the order's details is the answer to these. */
+const PRICE_REVIEW: readonly CustomerReplyReason[] = ["reply_discount_check", "reply_old_price"];
 
 const NO_CHANGES: Partial<Order> = {};
 
@@ -152,7 +153,7 @@ export function useOrderDetailsForm({ order, setOrder, onUpdate, t, creditTaken 
         let row = base;
         for (let attempt = 1; ; attempt++) {
             // Saving the order is the review its «check the price» flag asked for.
-            const saved = { ...updates, ...withoutAttention(row.attention_reasons, [PRICE_REVIEW]) };
+            const saved = { ...updates, ...withoutAttention(row.attention_reasons, PRICE_REVIEW) };
             const result = await onUpdate(base.id, saved, row.version);
             if (result.success) {
                 // Use the server-returned data (with fresh updated_at) if available,
@@ -227,7 +228,7 @@ export function useOrderDetailsForm({ order, setOrder, onUpdate, t, creditTaken 
         if (slot === undefined || slot === base.whatsapp_contact_slot) delete updates.whatsapp_contact_slot;
         else updates.whatsapp_contact_slot = slot;
 
-        if (Object.keys(updates).length === 0 && !base.attention_reasons?.includes(PRICE_REVIEW)) {
+        if (Object.keys(updates).length === 0 && !PRICE_REVIEW.some((r) => base.attention_reasons?.includes(r))) {
             closeForm();
             return;
         }

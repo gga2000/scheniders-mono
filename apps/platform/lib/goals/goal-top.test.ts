@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { goalTop } from "./goal-top";
+import { goalTop, restTitle } from "./goal-top";
 import type { MonthGoal } from "./month-goal";
 import type { ShopDay } from "./shop-day";
 
@@ -39,6 +39,12 @@ describe("the top of Home", () => {
         expect(goalTop(quiet, MONTH, manager).look).toBe("rest");
         expect(goalTop({ ...quiet, goal: null }, MONTH, manager)).toMatchObject({ look: "rest", span: "month" });
         expect(goalTop({ ...quiet, goal: null }, null, manager).look).toBe("ask");
+    });
+
+    it("keeps a sleeping goal's number in its title", () => {
+        const t = (key: string, vars?: Record<string, string | number>) => (vars ? `${key}(${Object.values(vars).join()})` : key);
+        expect(restTitle(t, DAY)).toBe("goals.rest.goal(15)");
+        expect(restTitle(t, { ...DAY, goal: null })).toBe("month.title");
     });
 
     it("counts a month goal that could not be read as none, and does not ask for one", () => {

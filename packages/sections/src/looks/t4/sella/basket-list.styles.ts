@@ -1,7 +1,8 @@
 import { titleSize } from "../shell/title-size";
 
 // One photo, one line of words on its calm side and one field. The list
-// appears only once something is written. On a short phone the photo hangs a
+// appears only once something is written. Its shadow stays short, or it would
+// darken the ground of the suggestions under it. On a short phone the photo hangs a
 // little lower, so the fruit stays under the words; from a small tablet on,
 // and on a phone held sideways, the wide photo and centred words take over.
 export const BASKET_LIST_CSS = `
@@ -10,18 +11,19 @@ export const BASKET_LIST_CSS = `
 .t4bl-photo img{object-position:50% 100%}
 .t4bl-photo .t4bl-wide{display:none}
 .t4bl h1{font-family:var(--bk-font-display);font-weight:900;font-size:${titleSize("clamp(3.1rem,min(19vw,10.5svh),6.5rem)", "89vw", 3)};line-height:1.06;text-wrap:balance}
-.t4bl-sheet{margin-top:1.5rem;border-radius:1.9rem;background:var(--bk-surface);color:var(--bk-ink);box-shadow:0 1.2rem 2.5rem -1rem rgb(60 13 0/.55)}
+.t4bl-sheet{margin-top:1.5rem;border-radius:1.9rem;background:var(--bk-surface);color:var(--bk-ink);box-shadow:0 1rem 1.6rem -1.2rem rgb(60 13 0/.55)}
 .t4bl-new{display:flex;align-items:center;gap:.25rem;min-height:3.8rem;padding-inline:1.35rem .45rem}
 .t4bl-new input{flex:1;min-width:0;min-height:3.8rem;background:none;border:0;outline:0;font-size:1.0625rem;font-weight:500;color:inherit}
 .t4bl-new input::placeholder{color:var(--bk-ink-soft)}
 .t4bl-sheet:focus-within{outline:3px solid var(--bk-ink);outline-offset:3px}
 .t4bl-new button{display:grid;place-items:center;flex:none;width:2.95rem;height:2.95rem;border-radius:50%;background:var(--bk-ink);color:var(--bk-surface)}
-.t4bl-tries{display:flex;flex-wrap:wrap;gap:0 1.25rem;margin-top:.5rem;padding-inline:.35rem}
+.t4bl-tries{display:flex;flex-wrap:wrap;gap:0 1.25rem;margin-top:.5rem;padding-inline:.35rem;color:color-mix(in srgb,var(--bk-ink) 70%,black)}
 .t4bl-tries button{display:inline-flex;align-items:center;gap:.2rem;min-height:2.75rem;font-weight:700;font-size:1.0625rem}
 .t4bl-lines{padding:.6rem .6rem 0}
 .t4bl-line{display:flex;align-items:center;gap:.7rem;min-height:3.9rem;padding-inline-end:.75rem;animation:t4bl-in .35s cubic-bezier(.2,.8,.2,1)}
 .t4bl-line button{display:grid;place-items:center;width:2.25rem;height:2.75rem;flex:none;color:var(--bk-ink-soft)}
 .t4bl-thumb{position:relative;width:3.1rem;height:3.1rem;flex:none;border-radius:.9rem;overflow:hidden}
+.t4bl-thumb:has([data-name-letter]){background:var(--bk-surface-alt)}
 .t4bl-what{flex:1;min-width:0;font-weight:600;line-height:1.4}
 .t4bl-what small{font-weight:500}
 .t4bl-line [data-t4-price]{font-family:var(--bk-font-display);font-weight:800;font-size:1.15rem;white-space:nowrap}

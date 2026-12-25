@@ -17,6 +17,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Plus, Download, Package, CheckSquare, MapPin, CalendarDays, BarChart3, Trash2, LayoutGrid, Table, Bell, BellOff, List, GitBranch, SlidersHorizontal, LayoutList, Rows3, Archive, RotateCcw, Minimize2, Truck, PackageX, Boxes, Eye, Sparkles, Undo2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { PERMISSIONS } from "@/lib/permissions";
+import { OrdersGoalHost } from "@/components/goals/orders-goal-host";
 import { AdsTodayChips } from "@/components/ads/ads-today-chips";
 import { AdsChipsToggle } from "@/components/ads/ads-chips-toggle";
 import { PrimeTrackToggle } from "@/components/orders/prime-track-toggle";
@@ -173,7 +174,8 @@ export function OrdersPageToolbar({ m }: { m: OrdersPageModel }) {
 
                                     </div>
 
-                                    {showAdsChips ? <AdsTodayChips /> : null}
+                                    <div className="ml-auto">{showAdsChips ? <AdsTodayChips /> : null}</div>
+                                    <OrdersGoalHost />
                                 </div>
 
                                 {/* Row 2: Control Groups - Premium Glass Cards.

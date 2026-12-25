@@ -8,6 +8,8 @@ import type { I18nString } from "../types/store-config-v2";
  * live in apps/storefront/public/example-products/looks/<template id>/.
  */
 export interface LookExample extends Omit<ExampleProduct, "features" | "gallery_urls"> {
+  /** The slug of the look's starter category it stands in. */
+  category?: string;
   /** A feature's own photo is optional here: a look may draw its features as text. */
   features: (Omit<ExampleProduct["features"][number], "image_url"> & { image_url?: string })[];
   /** More photos of the same product, the main one left out. */

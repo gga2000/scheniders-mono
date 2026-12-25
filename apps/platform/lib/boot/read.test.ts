@@ -293,7 +293,7 @@ describe("first-load read", () => {
                 looks: { "": ["band", "band"], day: ["band", "band"], month: ["band", "band"] }, title: "باقيلك 12 طلب", note: "البارحة وصلك 4 طلبات", count: "3", of: "من 15",
             });
             expect(await box({ goal: 2 })).toMatchObject({ looks: { "": ["band", "band"] }, title: "وصلت هدف اليوم", note: "وفوكاه طلب واحد" });
-            expect(await box({ goal: 15, last_order_at: "2026-12-20T08:00:00Z" })).toMatchObject({ looks: { "": ["rest", "rest"], month: ["rest", "rest"] }, title: "هدفك نايم" });
+            expect(await box({ goal: 15, last_order_at: "2026-12-20T08:00:00Z" })).toMatchObject({ looks: { "": ["rest", "rest"], month: ["rest", "rest"] }, title: "هدفك 15 طلب باليوم" });
             // The day could not be read: no box.
             expect(await box({}, { rpcFails: new Set(["get_shop_day"]) })).toEqual({ looks: none, title: "", note: "" });
         });

@@ -63,7 +63,8 @@ const MobileDashboardPage = dynamic(() => import("@/components/mobile/dashboard/
 // Only a shop in its first days renders it.
 const FirstDaysHome = dynamic(() => import("@/components/dashboard/first-days/first-days-home").then(mod => ({ default: mod.FirstDaysHome })), { ssr: false, loading: () => <div className="h-[560px] rounded-[32px] bg-[var(--card-bg)]" /> });
 // Dynamic imports — all chart + operational widgets
-const IraqMap = dynamic(() => import("@/components/shared/iraq-map").then(mod => ({ default: mod.IraqMap })), { ssr: false, loading: () => <div className="h-full bg-[var(--card-bg)] rounded-3xl animate-pulse" /> });
+const MapPending = () => <div className="h-full rounded-3xl bg-[#1d1715]" aria-busy="true" />;
+const HomeMap = dynamic(() => import("@/components/dashboard/live-map/home-map").then(mod => ({ default: mod.HomeMap })), { ssr: false, loading: MapPending });
 const DeliverySuccessRate = dynamic(() => import("@/components/dashboard/widgets/delivery-success-rate").then(mod => ({ default: mod.DeliverySuccessRate })), { ssr: false, loading: () => <div className="h-full bg-[var(--card-bg)] rounded-3xl animate-pulse" /> });
 const PeakHoursHeatmap = dynamic(() => import("@/components/dashboard/widgets/peak-hours-heatmap").then(mod => ({ default: mod.PeakHoursHeatmap })), { ssr: false, loading: () => <div className="h-full bg-[var(--card-bg)] rounded-3xl animate-pulse" /> });
 const AvgTimePerStage = dynamic(() => import("@/components/dashboard/widgets/avg-time-per-stage").then(mod => ({ default: mod.AvgTimePerStage })), { ssr: false, loading: () => <div className="h-full bg-[var(--card-bg)] rounded-3xl animate-pulse" /> });
@@ -506,11 +507,11 @@ export default function Home() {
             key: "iraq-map", span: 7, className: "h-[400px] xl:h-[460px]",
             quiet: noOrdersInPeriod && { icon: MapPin, title: t("map.title"), why: t("dashboard.bento.noOrdersPeriod") },
             children: <WidgetBoundary label="iraq-map">{geoFacts.data ? (
-              <IraqMap orders={geoFacts.data} periodLabel={periodLabel} />
+              <HomeMap range={dateRange} orders={geoFacts.data} />
             ) : geoFacts.isError ? (
               <WidgetLoadError onRetry={() => void geoFacts.refetch()} />
             ) : (
-              <WidgetPending />
+              <MapPending />
             )}</WidgetBoundary>,
           },
           {

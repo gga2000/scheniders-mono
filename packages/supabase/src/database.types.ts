@@ -9566,6 +9566,44 @@ export type Database = {
           },
         ]
       }
+      store_looks: {
+        Row: {
+          changed_at: string | null
+          previous_draft: Json | null
+          previous_live: Json | null
+          tenant_id: string
+          tried_at: string | null
+          tried_config: Json | null
+          tried_look: string | null
+        }
+        Insert: {
+          changed_at?: string | null
+          previous_draft?: Json | null
+          previous_live?: Json | null
+          tenant_id: string
+          tried_at?: string | null
+          tried_config?: Json | null
+          tried_look?: string | null
+        }
+        Update: {
+          changed_at?: string | null
+          previous_draft?: Json | null
+          previous_live?: Json | null
+          tenant_id?: string
+          tried_at?: string | null
+          tried_config?: Json | null
+          tried_look?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "store_looks_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: true
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       store_month_goals: {
         Row: {
           amount: number
@@ -11974,6 +12012,17 @@ export type Database = {
       change_price_list_link: {
         Args: { p_kind: string; p_tenant_id: string }
         Returns: string
+      }
+      change_store_look: {
+        Args: {
+          p_draft: Json
+          p_expected_sync_rev: number
+          p_keep_earlier?: boolean
+          p_live: Json
+          p_old_label?: string
+          p_tenant_id: string
+        }
+        Returns: number
       }
       charge_wallet_atomic: {
         Args: {

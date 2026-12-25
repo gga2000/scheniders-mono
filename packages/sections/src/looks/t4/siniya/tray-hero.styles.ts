@@ -5,6 +5,8 @@ import { titleSize } from "../shell/title-size";
 // On a wide one, and on a phone held sideways, it stands beside them: the
 // words start under the longest drip of the header, and the title takes its
 // size from the window's height too, so neither runs into the chocolate.
+// In a window nearly as tall as it is wide the tray would grow over them, so
+// there it lies whole on its side, in a section no taller than it needs.
 export const TRAY_HERO_CSS = `
 .t4th{--tray:clamp(34rem,154vw,60rem);--bar:3.75rem;position:relative;overflow:hidden;background:var(--bk-surface);color:var(--bk-ink);display:grid;grid-template-rows:auto 1fr;min-height:max(44rem,calc(100svh - var(--bar)));text-align:center}
 .t4th-words{position:relative;min-height:21.75rem;padding:4.4rem 1rem 2rem}
@@ -19,7 +21,7 @@ export const TRAY_HERO_CSS = `
 [data-bk-motion=reduce] .t4th-spin{animation:none}
 @keyframes t4th-spin{to{rotate:-100deg}}
 @media (min-width:900px),(orientation:landscape) and (min-width:600px){
-.t4th{--tray:max(62vw,112svh);min-height:calc(100svh - var(--bar));text-align:var(--t4-side,start);grid-template-rows:none;align-items:center}
+.t4th{--tray:max(62vw,min(112svh,68vw));min-height:calc(100svh - var(--bar));text-align:var(--t4-side,start);grid-template-rows:none;align-items:center}
 .t4th-words{min-height:0;padding:5.75rem 5vw 1.25rem;width:48%}
 .t4th h1{font-size:${titleSize("clamp(3.4rem,min(9.4vw,34svh - 5.5rem),11rem)", "38vw")}}
 .t4th-words p{font-size:clamp(1.125rem,1.6vw,1.4rem);max-width:28rem}
@@ -29,4 +31,5 @@ export const TRAY_HERO_CSS = `
 .t4th-ltr .t4th-tray,.t4th-ltr .t4th-cta{left:77%}
 }
 @media (min-width:900px){.t4th{--bar:4.75rem}}
+@media (min-width:900px) and (max-aspect-ratio:13/10){.t4th{--room:min(100svh - var(--bar),78vw);--tray:min(66vw,var(--room) - 8rem);min-height:var(--room)}}
 `;

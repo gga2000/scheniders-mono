@@ -2,12 +2,13 @@ import { getImageProps } from "next/image";
 import { isOptimizableImageHost } from "../../../helpers/image";
 
 /** One room, two photos: the tall one on a phone, the wide one on a
- *  computer. The browser downloads only the one it shows. */
-export function RoomPhoto({ tall, wide, alt, eager }: { tall: string; wide: string; alt: string; eager: boolean }) {
+ *  computer. The browser downloads only the one it shows. The first room's
+ *  opens the page; one the shopper is about to walk into comes ahead. */
+export function RoomPhoto({ tall, wide, alt, turn }: { tall: string; wide: string; alt: string; turn: "first" | "next" | "later" }) {
   const main = tall || wide;
   if (!main) return <div className="t4rw-blank" />;
   const common = { alt, sizes: "100vw", width: 1080, height: 1440 };
-  const { props: img } = getImageProps({ ...common, src: main, priority: eager, unoptimized: !isOptimizableImageHost(main) });
+  const { props: img } = getImageProps({ ...common, src: main, priority: turn === "first", loading: turn === "next" ? "eager" : undefined, unoptimized: !isOptimizableImageHost(main) });
   const { props: big } = getImageProps({
     ...common,
     src: wide || main,

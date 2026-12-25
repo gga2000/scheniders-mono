@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { verifyQstashCallback } from "@/lib/qstash-verify";
-import { nothingToCollect, sendTemplateMessage, TEMPLATE_NAMES, type SendTemplateResult, type TemplateType } from "@/lib/interakt";
+import { nothingToDiscount, sendTemplateMessage, TEMPLATE_NAMES, type SendTemplateResult, type TemplateType } from "@/lib/interakt";
 import { env } from "@/lib/env";
 import { scheduleFollowUpInWindow } from "@/lib/follow-up-schedule";
 import { isInsideWindow } from "@/lib/follow-up-window";
@@ -11,6 +11,7 @@ import { automationFollowUpStamp } from "@/lib/follow-up-state";
 import { ORDER_READ_COLUMNS } from "@/lib/repositories/order-columns";
 import { withFailureReport } from "@/lib/job-monitor";
 import { shopHasFeature } from "@/lib/plan-gate";
+import { WHATSAPP_UNDELIVERABLE } from "@/lib/orders/whatsapp-unsent";
 import { writeOrReport } from "@/lib/write-or-report";
 
 let _supabaseAdmin: ReturnType<typeof createSupabaseServiceClient> | null = null;
@@ -145,6 +146,12 @@ async function runFollowUp(request: Request) {
         return NextResponse.json({ skipped: true, reason: "customer_answered" });
     }
 
+    // The last message could not reach the number at all; neither will this one.
+    // Staff see it on the card and call; a hand send that goes out clears it.
+    if (order.attention_reasons?.includes(WHATSAPP_UNDELIVERABLE)) {
+        return NextResponse.json({ skipped: true, reason: "number_gets_no_whatsapp" });
+    }
+
     // Validate contact_count matches expectation
     const contactCount = order.contact_count || 0;
     if (templateType === "reminder" && contactCount >= 2) {
@@ -175,9 +182,9 @@ async function runFollowUp(request: Request) {
         return NextResponse.json({ skipped: true, reason: "discounts_disabled" });
     }
 
-    // A paid order has no price left to take a discount off.
-    if (templateType === "discount" && nothingToCollect(order)) {
-        return NextResponse.json({ skipped: true, reason: "nothing_to_collect" });
+    // A paid or free order has no price left to take a discount off.
+    if (templateType === "discount" && nothingToDiscount(order)) {
+        return NextResponse.json({ skipped: true, reason: "nothing_to_discount" });
     }
 
     // Never message a customer outside the store's daytime window. QStash can

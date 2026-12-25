@@ -42,6 +42,7 @@ describe("categorizeWhatsAppFailure", () => {
 
     it("still flags a number Interakt rejects", () => {
         expect(reasonFor(BAD_NUMBER, 400)).toBe("whatsapp_invalid_number");
+        expect(reasonFor("Message undeliverable", 0)).toBe("whatsapp_undeliverable");
     });
 
     it("does not blame the number for a template problem or a bare 400", () => {

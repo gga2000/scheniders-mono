@@ -1,4 +1,5 @@
 import { cache } from "react";
+import { revalidateTag } from "next/cache";
 import { withLiveOffers } from "./store-offers";
 import { cachedRead } from "./cached-read";
 import {
@@ -6,10 +7,12 @@ import {
   createSupabasePublicClient,
   createSupabaseServiceClient,
 } from "./supabase/server";
-import { redactServerOnlyConfig } from "@scheniders/shared";
+import { redactServerOnlyConfig, type StoreConfigV2 } from "@scheniders/shared";
+import { isLookShopSlug, shopOfTriedSlug } from "@scheniders/shared/look-shop";
 import type { Tables } from "@scheniders/supabase";
 import type { Tenant } from "./types";
 import { isDraftViewRequest } from "./draft-view";
+import { lookShopBySlug } from "./look-shops/look-shop";
 
 export { DRAFT_VIEW_COOKIE } from "./draft-view";
 
@@ -21,6 +24,10 @@ export { DRAFT_VIEW_COOKIE } from "./draft-view";
  * stays uncached so the editor always sees fresh draft state.
  */
 const STOREFRONT_CACHE_SECONDS = 60;
+
+/** The cached copy of a shop, by the address it is opened at. */
+const slugTag = (slug: string): string => `storefront-tenant-${slug}`;
+const domainTag = (domain: string): string => `storefront-tenant-domain-${domain}`;
 
 /**
  * Columns shared between legacy + v2-aware queries. Never `plan` or
@@ -147,13 +154,13 @@ function redactTenant(tenant: Tenant | null): Tenant | null {
 const getPublishedTenantBySlug = (slug: string): Promise<Tenant | null> =>
   // React `cache` dedupes within a request; `unstable_cache` persists ACROSS
   // requests (the EC29 win). The callback uses the cookie-free public client so
-  // it's safe inside unstable_cache. Tagged for future on-demand revalidation
-  // (a platform→storefront publish webhook); a 60s TTL bounds staleness today.
+  // it's safe inside unstable_cache. A 60s TTL bounds staleness, and the tag
+  // lets freshenStore drop the copy sooner.
   cachedRead(
     ["storefront-tenant-slug", slug],
     {
       revalidate: STOREFRONT_CACHE_SECONDS,
-      tags: ["storefront-tenant", `storefront-tenant-${slug}`],
+      tags: ["storefront-tenant", slugTag(slug)],
     },
     async (health): Promise<Tenant | null> => {
       if (!slug) return null;
@@ -204,17 +211,50 @@ export async function withDraftView(
   };
 }
 
+/**
+ * A merchant's own shop in the look they are trying on, at its "try-"
+ * address (/store/looks in the merchant app writes it to store_looks). Only a
+ * browser holding a preview token for this shop finds it; for anyone else no
+ * shop stands there, and the guards lead them to the real one. The merchant is
+ * looking, so it is a draft view: nothing is counted and an order placed
+ * there is a test. Exported for tests.
+ */
+export async function triedShop(published: Tenant | null): Promise<Tenant | null> {
+  if (!published || !(await isDraftViewRequest(published.id))) return null;
+  const { data, error } = await createSupabaseServiceClient()
+    .from("store_looks")
+    .select("tried_look, tried_config")
+    .eq("tenant_id", published.id)
+    .maybeSingle();
+  if (error) {
+    console.error("[tenant] tried look read failed:", error);
+    throw new TenantLookupError(error);
+  }
+  if (!data?.tried_look || !data.tried_config) return null;
+  return {
+    ...published,
+    store_config_v2: redactServerOnlyConfig(data.tried_config as unknown as StoreConfigV2),
+    store_config_v2_draft: null,
+    is_draft_view: true,
+    tried_look: data.tried_look,
+  };
+}
+
 // Every store page's tenant carries the shop's live offers (lib/store-offers),
 // so a section prices delivery with them exactly as the checkout does. The
 // editor's preview does too (the loaders below): a fee an offer waives must
-// not show there as charged.
+// not show there as charged. A preview shop (lib/look-shops) is not in the
+// database: no lookup, no draft, no offers.
 export const getTenantBySlug = cache(
-  async (slug: string): Promise<Tenant | null> =>
-    withLiveOffers(
-      await withDraftView(await getPublishedTenantBySlug(slug), () =>
-        getTenantForPreview(slug),
-      ),
-    ),
+  async (slug: string): Promise<Tenant | null> => {
+    if (isLookShopSlug(slug)) return (await lookShopBySlug(slug))?.tenant ?? null;
+    const own = shopOfTriedSlug(slug);
+    return withLiveOffers(
+      own
+        ? await triedShop(await getPublishedTenantBySlug(own))
+        : await withDraftView(await getPublishedTenantBySlug(slug), () => getTenantForPreview(slug)),
+    );
+  },
 );
 
 /**
@@ -226,7 +266,7 @@ const getPublishedTenantByCustomDomain = (domain: string): Promise<Tenant | null
       ["storefront-tenant-domain", domain],
       {
         revalidate: STOREFRONT_CACHE_SECONDS,
-        tags: ["storefront-tenant", `storefront-tenant-domain-${domain}`],
+        tags: ["storefront-tenant", domainTag(domain)],
       },
       async (health): Promise<Tenant | null> => {
         if (!domain) return null;
@@ -264,6 +304,26 @@ export const getTenantByCustomDomain = cache(
       ),
     ),
 );
+
+/**
+ * The next visit to a shop, at any of its addresses, reads it anew. For its
+ * merchant, who just changed it and opens it to see (app/api/store-fresh):
+ * until then a visitor may get a copy a minute old, and once more after that.
+ */
+export async function freshenStore(shop: Pick<Tenant, "id" | "slug">): Promise<void> {
+  revalidateTag(slugTag(shop.slug), { expire: 0 });
+  const { data, error } = await createSupabaseServiceClient()
+    .from("tenant_domains")
+    .select("domain")
+    .eq("tenant_id", shop.id)
+    .eq("verified", true);
+  if (error) {
+    // The shop still opens; its own domain shows the change within the minute.
+    console.error("[tenant] domains read failed:", error);
+    return;
+  }
+  for (const { domain } of data) revalidateTag(domainTag(domain), { expire: 0 });
+}
 
 /**
  * Resolve a tenant for the token-gated editor preview route.
