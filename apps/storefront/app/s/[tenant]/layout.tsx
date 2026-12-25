@@ -15,7 +15,7 @@ import { getRequestOrigin, htmlLangFor, getStorefrontBase } from "@/lib/seo";
 import { shareCard, storeDescription, storeTitle } from "@/lib/share-card";
 import { storeCardPicture } from "@/lib/made-share-picture";
 import { StoreBaseProvider } from "@/lib/store-context";
-import { isAddressLinkPath } from "@scheniders/shared/address-link";
+import { isPrivateLinkPath } from "@scheniders/shared/private-link";
 import { BrokenImageGuard } from "@/components/broken-image-guard";
 import { CartHydrator } from "@/components/cart-hydrator";
 import { HtmlLang } from "@/components/html-lang";
@@ -45,8 +45,9 @@ export default async function TenantLayout({ params, children }: Props) {
   const headerList = await headers();
   const storeBase = headerList.get("x-store-base") ?? `/s/${tenantParam}`;
 
-  // A customer on an address link has one thing to do: nothing pops up over it.
-  const onAddressLink = isAddressLinkPath((headerList.get("x-store-path") ?? "").split("?")[0]);
+  // A customer on a link sent to them (an address page, a basket) has one thing
+  // to do: nothing sits or pops up over it.
+  const onPrivateLink = isPrivateLinkPath((headerList.get("x-store-path") ?? "").split("?")[0]);
 
   if (tenant.status === "suspended") {
     return (
@@ -225,10 +226,10 @@ export default async function TenantLayout({ params, children }: Props) {
   // Draft view and the hub's live preview are the merchant, not a shopper.
   const merchantView = Boolean(tenant.is_draft_view) || (await isQuietViewRequest());
   // The code or link this shopper came with ("Sara's discount is on").
-  const offerStrip = merchantView ? null : await offerStripFor(tenant.id, currentLocale);
+  const offerStrip = merchantView || onPrivateLink ? null : await offerStripFor(tenant.id, currentLocale);
   const visitorExternalId = merchantView ? null : await visitorExternalIdHash(tenant.id);
   // Read from the cookie alone: a browser with no order here costs nothing.
-  const holdsOrder = !merchantView && (await orderPageGrants(tenant.id)).length > 0;
+  const holdsOrder = !merchantView && !onPrivateLink && (await orderPageGrants(tenant.id)).length > 0;
 
   return (
     <StoreBaseProvider base={storeBase}>
@@ -311,7 +312,7 @@ export default async function TenantLayout({ params, children }: Props) {
         {children}
       </div>
       <BrokenImageGuard />
-      {!onAddressLink && <SchneidersNewsletterPopup config={schn.newsletter_popup} />}
+      {!onPrivateLink && <SchneidersNewsletterPopup config={schn.newsletter_popup} />}
     </StoreBaseProvider>
   );
 }

@@ -7,7 +7,7 @@ import {
 import { extractSlug, isDeploymentHost, legacyStoreSlug, storefrontLegacyRootDomains, storefrontRootDomain } from "@/lib/store-host";
 import { FIRST_SEEN_COOKIE, FIRST_VISIT_HEADER } from "@/lib/first-visit";
 import { QUIET_VIEW_HEADER, QUIET_VIEW_PARAM } from "@/lib/quiet-view";
-import { isAddressLinkPath } from "@scheniders/shared/address-link";
+import { isPrivateLinkPath } from "@scheniders/shared/private-link";
 import { BOTID_ROUTE_PREFIX } from "@/lib/checkout-bot-paths";
 import {
   FBC_COOKIE,
@@ -183,11 +183,11 @@ const FEATURES_PAGE = "/features/index.html";
 
 /**
  * "1" when the hub's live preview asked for a page view that tracks nothing,
- * and on a customer's address link: its URL holds the link's secret, and a
- * pixel would send that URL to an ad network.
+ * and on a link only one customer was sent (an address page, a basket): its URL
+ * holds the link's secret, and a pixel would send that URL to an ad network.
  */
 function quietFlag(request: NextRequest): string {
-  return request.nextUrl.searchParams.get(QUIET_VIEW_PARAM) === "1" || isAddressLinkPath(request.nextUrl.pathname) ? "1" : "0";
+  return request.nextUrl.searchParams.get(QUIET_VIEW_PARAM) === "1" || isPrivateLinkPath(request.nextUrl.pathname) ? "1" : "0";
 }
 
 /** The editor's preview route: `/_preview` and everything under it. */

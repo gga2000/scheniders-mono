@@ -982,6 +982,78 @@ export type Database = {
           },
         ]
       }
+      basket_links: {
+        Row: {
+          basket: Json
+          code: string
+          created_at: string
+          created_by: string | null
+          customer_name: string | null
+          draft: Json
+          expires_at: string
+          id: string
+          last_opened_at: string | null
+          opened_at: string | null
+          order_id: string | null
+          ordered_at: string | null
+          phone: string | null
+          sent_at: string
+          tenant_id: string
+          total: number
+        }
+        Insert: {
+          basket: Json
+          code: string
+          created_at?: string
+          created_by?: string | null
+          customer_name?: string | null
+          draft: Json
+          expires_at: string
+          id: string
+          last_opened_at?: string | null
+          opened_at?: string | null
+          order_id?: string | null
+          ordered_at?: string | null
+          phone?: string | null
+          sent_at?: string
+          tenant_id: string
+          total: number
+        }
+        Update: {
+          basket?: Json
+          code?: string
+          created_at?: string
+          created_by?: string | null
+          customer_name?: string | null
+          draft?: Json
+          expires_at?: string
+          id?: string
+          last_opened_at?: string | null
+          opened_at?: string | null
+          order_id?: string | null
+          ordered_at?: string | null
+          phone?: string | null
+          sent_at?: string
+          tenant_id?: string
+          total?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "basket_links_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "basket_links_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       blacklist: {
         Row: {
           added_by: string | null
@@ -11429,6 +11501,10 @@ export type Database = {
       }
       auth_invite_link_is_fresh: { Args: { p_token_hash: string }; Returns: boolean }
       auth_mailbox_proven: { Args: { p_user_id: string }; Returns: boolean }
+      basket_link_opened: {
+        Args: { p_code: string; p_tenant_id: string }
+        Returns: undefined
+      }
       book_slot: {
         Args: {
           _booking: Json
@@ -12091,6 +12167,23 @@ export type Database = {
         Returns: undefined
       }
       inv_phase: { Args: { p_status: string }; Returns: string }
+      iraq_find_address: {
+        Args: {
+          p_governorate_code?: string
+          p_street?: string
+          p_text: string
+        }
+        Returns: {
+          chars: number
+          confidence: string
+          district: string
+          first_word: number
+          governorate_code: string
+          in_street: boolean
+          place: string
+          words: number
+        }[]
+      }
       is_tenant_admin: { Args: { p_tenant_id: string }; Returns: boolean }
       keep_prices_after_cost_rise: {
         Args: { p_product_ids: string[]; p_tenant_id: string }

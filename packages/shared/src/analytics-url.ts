@@ -1,4 +1,4 @@
-import { scrubAddressLinkPath } from "./address-link";
+import { scrubPrivateLinkPath } from "./private-link";
 
 /**
  * Query keys that can carry a secret or a one-time credential in a page URL
@@ -7,11 +7,11 @@ import { scrubAddressLinkPath } from "./address-link";
  */
 const SENSITIVE_QUERY_KEYS = ["token", "code", "invite", "access_token", "refresh_token"] as const;
 
-/** Returns the URL with every sensitive query value, and a customer's address-link token, removed. */
+/** Returns the URL with every sensitive query value, and the secret of a link only one customer was sent, removed. */
 export function scrubAnalyticsUrl(rawUrl: string): string {
   const url = new URL(rawUrl);
   for (const key of SENSITIVE_QUERY_KEYS) url.searchParams.delete(key);
   url.hash = "";
-  url.pathname = scrubAddressLinkPath(url.pathname);
+  url.pathname = scrubPrivateLinkPath(url.pathname);
   return url.toString();
 }

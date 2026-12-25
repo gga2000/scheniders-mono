@@ -52,6 +52,9 @@ const draftItemSchema = z.object({
     box_pieces: z.array(z.object({ product_id: z.string(), name: z.string() })).optional(),
     gift_wrap: z.boolean().optional(),
     gift_wrap_price: z.number().optional(),
+    note: z.string().optional(),
+    unit: z.string().optional(),
+    unit_step: z.number().optional(),
 }) satisfies z.ZodType<OrderItem>;
 
 const draftFormSchema = z.object({
