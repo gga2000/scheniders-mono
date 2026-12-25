@@ -188,13 +188,17 @@ const COVER_SECTION_TYPES: ReadonlySet<string> = new Set([
     "clothes_rail",
     "device_stage",
     "enamel_hero",
+    "hair_part",
     "hold_ride",
     "jewel_tray",
     "letter_blocks",
+    "lipstick_wall",
     "outfit_builder",
     "patch_quilt",
     "pegboard_hero",
     "perfume_bottle",
+    "pot_lid",
+    "ribbon_pull",
     "room_walk",
     "routine_switch",
     "scene_hero",
@@ -204,6 +208,7 @@ const COVER_SECTION_TYPES: ReadonlySet<string> = new Set([
     "sweet_tray_hero",
     "tea_strength",
     "water_grow",
+    "zip_open",
 ]);
 
 /** Whether a section opens a page as its cover. */

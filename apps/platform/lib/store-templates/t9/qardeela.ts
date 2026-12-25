@@ -18,6 +18,7 @@ import { giftsPack } from "../content-packs/gifts";
 import type { ContentPack } from "../content-packs/types";
 import { lookCategory, lookCommerce, lookGrid, lookSearch, scene } from "../t3/shared";
 import { sceneProduct, shopWords } from "../t6/shared";
+import { withShelves } from "./shelves";
 
 export const QARDEELA_ID = "t9_qardeela";
 
@@ -26,16 +27,26 @@ const SHELF = { ar: "كل الهدايا", en: "All the gifts", ku: "هەموو 
 const SHELF_SUB = { ar: "لكل شخص تحبه.", en: "For everyone you love.", ku: "بۆ هەموو ئەوانەی خۆشت دەوێن." };
 const MORE = { ar: "وياها هدية ثانية", en: "One more gift", ku: "دیارییەکی تریش" };
 
-const adapt = shopWords({
-    shelf: SHELF,
-    shelfSub: SHELF_SUB,
-    more: MORE,
-    tagline: { ar: "هدايا تفرّح", en: "Gifts that make them smile", ku: "دیاری کە دڵیان خۆش دەکات" },
-    about: {
-        ar: "متجر هدايا عراقي: شموع ودباديب ومحافظ وصناديق موسيقى وچكليت. گوللنا الهدية لمنو وشكد ميزانيتك ونقترحلك. نأكد كل طلب وياك، والدفع عند الاستلام.",
-        en: "An Iraqi gift shop: candles, teddy bears, wallets, music boxes and chocolates. Tell us who the gift is for and your budget, and we will suggest one. We confirm every order with you, and you pay on delivery.",
-    },
-});
+const adapt = withShelves(
+    [giftsPack],
+    [
+        ["teddies", "دببة وألعاب", "Teddies and toys"],
+        ["chocolate", "چكليت", "Chocolate"],
+        ["for-the-home", "للبيت", "For the home"],
+        ["for-him", "للرجال", "For him"],
+        ["cards", "كارتات", "Cards"],
+    ],
+    shopWords({
+        shelf: SHELF,
+        shelfSub: SHELF_SUB,
+        more: MORE,
+        tagline: { ar: "هدايا تفرّح", en: "Gifts that make them smile", ku: "دیاری کە دڵیان خۆش دەکات" },
+        about: {
+            ar: "متجر هدايا عراقي: شموع ودباديب ومحافظ وصناديق موسيقى وچكليت. گوللنا الهدية لمنو وشكد ميزانيتك ونقترحلك. نأكد كل طلب وياك، والدفع عند الاستلام.",
+            en: "An Iraqi gift shop: candles, teddy bears, wallets, music boxes and chocolates. Tell us who the gift is for and your budget, and we will suggest one. We confirm every order with you, and you pay on delivery.",
+        },
+    }),
+);
 const pack: ContentPack = adapt(giftsPack);
 
 export const qardeelaTemplate: StoreTemplate = {

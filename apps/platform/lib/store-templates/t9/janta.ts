@@ -12,10 +12,12 @@
 
 import type { StoreTemplate } from "../types";
 import { makeSectionFactory, storyPages } from "../common";
+import { fashionPack } from "../content-packs/fashion";
 import { generalPack } from "../content-packs/general";
 import type { ContentPack } from "../content-packs/types";
 import { lookCategory, lookCommerce, lookGrid, lookSearch, scene } from "../t3/shared";
 import { sceneProduct, shopWords } from "../t6/shared";
+import { withShelves } from "./shelves";
 
 export const JANTA_ID = "t9_janta";
 
@@ -24,16 +26,26 @@ const SHELF = { ar: "جنط وأكثر", en: "Bags and more", ku: "جانتا و
 const SHELF_SUB = { ar: "للدوام والطلعة.", en: "For work and for going out.", ku: "بۆ کار و بۆ دەرچوون." };
 const MORE = { ar: "تلبگ وياها", en: "Goes well with it", ku: "لەگەڵی دەگونجێت" };
 
-const adapt = shopWords({
-    shelf: SHELF,
-    shelfSub: SHELF_SUB,
-    more: MORE,
-    tagline: { ar: "جنط واكسسوارات", en: "Bags and accessories", ku: "جانتا و ئێکسسوارات" },
-    about: {
-        ar: "متجر جنط عراقي: جنط إيد وچتف وظهر، ومحافظ وأحزمة ومناظر وسكارفات. گوللنا وين تروح بيها وشنو تشيل ونقترحلك. نأكد كل طلب وياك، والدفع عند الاستلام.",
-        en: "An Iraqi bag shop: handbags, shoulder bags, backpacks, wallets, belts, sunglasses and scarves. Tell us where you will take it and what you carry, and we will suggest one. We confirm every order with you, and you pay on delivery.",
-    },
-});
+const adapt = withShelves(
+    [fashionPack],
+    [
+        ["handbags", "جنط إيد وچتف", "Handbags and shoulder bags"],
+        ["backpacks", "جنط ظهر وقماش", "Backpacks and totes"],
+        ["wallets", "محافظ", "Wallets"],
+        ["belts", "أحزمة", "Belts"],
+        ["sunglasses-scarves", "مناظر وسكارفات", "Sunglasses and scarves"],
+    ],
+    shopWords({
+        shelf: SHELF,
+        shelfSub: SHELF_SUB,
+        more: MORE,
+        tagline: { ar: "جنط واكسسوارات", en: "Bags and accessories", ku: "جانتا و ئێکسسوارات" },
+        about: {
+            ar: "متجر جنط عراقي: جنط إيد وچتف وظهر، ومحافظ وأحزمة ومناظر وسكارفات. گوللنا وين تروح بيها وشنو تشيل ونقترحلك. نأكد كل طلب وياك، والدفع عند الاستلام.",
+            en: "An Iraqi bag shop: handbags, shoulder bags, backpacks, wallets, belts, sunglasses and scarves. Tell us where you will take it and what you carry, and we will suggest one. We confirm every order with you, and you pay on delivery.",
+        },
+    }),
+);
 const pack: ContentPack = adapt(generalPack);
 
 export const jantaTemplate: StoreTemplate = {

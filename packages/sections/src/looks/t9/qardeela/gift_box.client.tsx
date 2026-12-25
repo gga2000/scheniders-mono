@@ -72,7 +72,7 @@ export function GiftBoxClient({ heading, hint, button, things, locale }: { headi
           <div className={cn("hidden lg:block", rtl ? "text-right" : "text-left")}>
             <Title heading={heading} hint={hint} />
           </div>
-          <ul className={cn("flex snap-x gap-3 overflow-x-auto px-4 pb-2 pt-4 [scrollbar-width:none] lg:mt-10 lg:grid lg:grid-cols-4 lg:gap-x-5 lg:gap-y-7 lg:overflow-visible lg:px-0", rtl && "[direction:rtl]")}>
+          <ul className={cn("flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 pb-2 pt-4 [scrollbar-width:none] lg:mt-10 lg:grid lg:grid-cols-4 lg:gap-x-5 lg:gap-y-7 lg:overflow-visible lg:px-0", rtl && "[direction:rtl]")}>
             {things.map((p) => {
               const on = inside.includes(p.id);
               return (
@@ -84,7 +84,7 @@ export function GiftBoxClient({ heading, hint, button, things, locale }: { headi
                         <MaterialIcon name="check" className="text-5xl" />
                       </span>
                     </span>
-                    <span className={cn("mt-2 line-clamp-1 text-[.95rem] font-semibold leading-snug lg:text-lg", rtl && "[direction:rtl]")}>{p.name}</span>
+                    <span dir="auto" className="mt-2 line-clamp-1 text-[.95rem] font-semibold leading-snug lg:text-lg">{p.name}</span>
                     <LookPrice product={{ price: p.price, compare_at_price: null }} locale={locale} className="justify-center font-bk-display text-lg font-black leading-snug lg:text-2xl" />
                   </button>
                 </li>

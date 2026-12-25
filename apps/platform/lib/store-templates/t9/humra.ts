@@ -17,6 +17,7 @@ import { beautyPack } from "../content-packs/beauty";
 import type { ContentPack } from "../content-packs/types";
 import { lookCategory, lookCommerce, lookGrid, lookSearch, scene } from "../t3/shared";
 import { sceneProduct, shopWords } from "../t6/shared";
+import { withShelves } from "./shelves";
 
 export const HUMRA_ID = "t9_humra";
 
@@ -25,16 +26,26 @@ const SHELF = { ar: "كل المكياج", en: "All the makeup", ku: "هەموو
 const SHELF_SUB = { ar: "بدرجاته، من الفاتح للغامق.", en: "In every shade, from light to deep.", ku: "بە هەموو پلەکانی، لە کاڵەوە بۆ تۆخ." };
 const MORE = { ar: "ينحط وياه", en: "Goes with it", ku: "لەگەڵی دەگونجێت" };
 
-const adapt = shopWords({
-    shelf: SHELF,
-    shelfSub: SHELF_SUB,
-    more: MORE,
-    tagline: { ar: "مكياج بدرجات تلوگلج", en: "Makeup in shades that suit you", ku: "مکیاج بەو پلانەی لێت دێن" },
-    about: {
-        ar: "متجر عراقي للمكياج. كل منتج بدرجاته، وتشوفين الدرجة على ايد مثل ايدج قبل ما تختارين. محتارة بين درجتين؟ راسلينا. نأكد كل طلب وياج، والدفع عند الاستلام.",
-        en: "An Iraqi makeup shop. Every product comes in its shades, and you can see a shade on a hand like yours before you choose. Between two shades? Message us. We confirm every order with you, and you pay on delivery.",
-    },
-});
+const adapt = withShelves(
+    [beautyPack],
+    [
+        ["lips", "شفايف", "Lips"],
+        ["eyes", "عيون", "Eyes"],
+        ["face", "وجه", "Face"],
+        ["cheeks", "خدود", "Cheeks"],
+        ["brushes", "فرش", "Brushes"],
+    ],
+    shopWords({
+        shelf: SHELF,
+        shelfSub: SHELF_SUB,
+        more: MORE,
+        tagline: { ar: "مكياج بدرجات تلوگلج", en: "Makeup in shades that suit you", ku: "مکیاج بەو پلانەی لێت دێن" },
+        about: {
+            ar: "متجر عراقي للمكياج. كل منتج بدرجاته، وتشوفين الدرجة على ايد مثل ايدج قبل ما تختارين. محتارة بين درجتين؟ راسلينا. نأكد كل طلب وياج، والدفع عند الاستلام.",
+            en: "An Iraqi makeup shop. Every product comes in its shades, and you can see a shade on a hand like yours before you choose. Between two shades? Message us. We confirm every order with you, and you pay on delivery.",
+        },
+    }),
+);
 const pack: ContentPack = adapt(beautyPack);
 
 export const humraTemplate: StoreTemplate = {

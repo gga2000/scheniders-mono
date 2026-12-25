@@ -180,7 +180,7 @@ export function StoveKnobClient({ heading, hint, marks, locale }: { heading: str
                     <span className="relative block aspect-square overflow-hidden rounded-[.9rem] bg-[#d2defa] shadow-[0_10px_24px_rgb(0_6_50/.45)]">
                       {p.image && <FillPhoto src={p.image} sizes="(min-width:1024px) 216px, 30vw" />}
                     </span>
-                    <span className={cn("mt-2 line-clamp-1 text-[.95rem] font-semibold leading-snug lg:mt-3 lg:text-xl", rtl && "[direction:rtl]")}>{p.name}</span>
+                    <span dir="auto" className="mt-2 line-clamp-1 text-[.95rem] font-semibold leading-snug lg:mt-3 lg:text-xl">{p.name}</span>
                     <LookPrice product={{ price: p.price, compare_at_price: null }} locale={locale} className="justify-center font-bk-display text-lg font-extrabold leading-snug lg:text-3xl" />
                   </StoreLink>
                 </li>

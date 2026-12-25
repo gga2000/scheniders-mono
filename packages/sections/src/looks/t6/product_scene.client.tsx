@@ -7,6 +7,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { LocaleCode } from "@scheniders/shared";
 import { ClipStage } from "../../helpers/clip-mark";
+import { NameLetter } from "../../helpers/name-letter";
 import { readsRtl } from "../../helpers/reading";
 import { cn } from "../../helpers/utils";
 import { useVariantStore } from "../../helpers/variant-store";
@@ -51,7 +52,14 @@ export function SceneGallery({
     if (lead) trackRef.current?.scrollTo({ left: 0, behavior: "smooth" });
   }, [lead]);
 
-  if (list.length === 0) return <div className="hidden lg:block" />;
+  if (list.length === 0)
+    return (
+      <div className={cn("relative aspect-[4/3] w-full bg-bk-surface-alt lg:sticky lg:top-0 lg:aspect-auto lg:self-start", stillClassName)}>
+        <div className={cn("absolute inset-x-0 top-0 lg:bottom-0", footClassName)}>
+          <NameLetter name={name} />
+        </div>
+      </div>
+    );
   const go = (i: number) => {
     const el = trackRef.current;
     el?.scrollTo({ left: el.clientWidth * i * (rtl ? -1 : 1), behavior: "smooth" });

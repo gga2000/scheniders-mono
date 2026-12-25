@@ -73,7 +73,7 @@ function CharmRailRender({ props, ctx }: { props: Props; ctx: SectionRenderConte
                 </div>
               </div>
               <StoreLink href={productHref(p)} draggable={false} className={cn("flex flex-col items-center px-1 pt-5 text-center lg:pt-7", rtl && "[direction:rtl]")}>
-                <span className="line-clamp-2 text-balance text-[1.1rem] font-semibold leading-snug lg:text-2xl">{cardName(p)}</span>
+                <span dir="auto" className="line-clamp-2 text-balance text-[1.1rem] font-semibold leading-snug lg:text-2xl">{cardName(p)}</span>
                 <LookPrice product={p} locale={locale} className="mt-0.5 justify-center font-bk-display text-[1.45rem] font-extrabold leading-[1.3] lg:text-[2.2rem]" />
               </StoreLink>
             </li>

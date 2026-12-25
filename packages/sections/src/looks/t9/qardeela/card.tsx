@@ -8,7 +8,9 @@ import { cardName } from "../../../helpers/product-name";
 import { readsRtl } from "../../../helpers/reading";
 import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
-import { CardBuy, LookPrice, LowStock, ProductPhoto, productHref } from "../../t3/shared";
+import { CardBuy, LookPrice, LowStock, productHref } from "../../t3/shared";
+import { CardPhoto } from "../card-photo";
+import { shelfWords } from "../shelf-words";
 
 function QardeelaCard({ product, locale, priority, lowStockThreshold }: LookCardProps) {
   const rtl = readsRtl(locale);
@@ -16,7 +18,7 @@ function QardeelaCard({ product, locale, priority, lowStockThreshold }: LookCard
     <article className="flex flex-col text-center [container-type:inline-size]">
       <div className="relative">
         <StoreLink href={productHref(product)} aria-label={product.name} className="group relative block aspect-[4/5] overflow-hidden rounded-[1.1rem] bg-bk-surface-alt lg:rounded-[1.5rem]">
-          <ProductPhoto
+          <CardPhoto
             product={product}
             priority={priority}
             sizes="(min-width:1024px) 23vw, 50vw"
@@ -46,19 +48,16 @@ function QardeelaCard({ product, locale, priority, lowStockThreshold }: LookCard
   );
 }
 
-function QardeelaHeading({ heading, subheading }: { heading: string; subheading: string; eyebrow: string; locale: LookCardProps["locale"] }) {
-  return (
-    <div className="mb-7 text-center lg:mb-12">
-      <h2 className="text-balance font-bk-display text-[3.6rem] font-black leading-[1.15] text-bk-primary lg:text-[8rem]">{heading}</h2>
-      {subheading && <p className="mt-1 text-lg font-medium lg:mt-3 lg:text-2xl">{subheading}</p>}
-    </div>
-  );
-}
-
 export const qardeelaGrid: LookGrid = {
   Card: QardeelaCard,
+  // One or two products stand in the middle, under the heading.
   gridClassName:
-    "grid grid-cols-2 gap-x-3.5 gap-y-14 pt-7 [&:not(:has(>:nth-child(2)))]:grid-cols-1 lg:grid-cols-4 lg:gap-x-7 lg:gap-y-24 lg:pt-12 lg:[&:not(:has(>:nth-child(4)))]:grid-cols-3",
+    "grid grid-cols-2 gap-x-3.5 gap-y-14 pt-7 max-lg:[&:has(>:only-child)]:grid-cols-1 lg:grid-cols-4 lg:gap-x-7 lg:gap-y-24 lg:pt-12 lg:justify-center lg:[&:has(>:only-child)]:grid-cols-[calc(100%/3)] lg:[&:has(>:first-child:nth-last-child(2))]:grid-cols-[repeat(2,calc(100%/3))] lg:[&:has(>:first-child:nth-last-child(3))]:grid-cols-3",
   boxClassName: "mx-auto w-full max-w-[96rem]",
-  Heading: QardeelaHeading,
+  ...shelfWords({
+    centred: true,
+    box: "mb-7 lg:mb-12",
+    title: "break-words text-balance font-bk-display text-[3.6rem] font-black leading-[1.15] text-bk-primary lg:text-[8rem]",
+    line: "mt-1 text-lg font-medium lg:mt-3 lg:text-2xl",
+  }),
 };

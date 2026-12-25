@@ -4,7 +4,8 @@ import type { LookHeaderState } from "../t3/chrome.client";
 import { ShopName } from "./shop-name";
 
 const draw = (wordmark: string) => renderToStaticMarkup(<ShopName h={{ wordmark, logoUrl: null, isHome: true, rtl: true, locale: "ar" } as unknown as LookHeaderState} />);
-const share = (html: string) => Number(html.match(/rem, ([\d.]+)vw/)?.[1]);
+/** How much of the bar's room one letter gets. */
+const share = (html: string) => 1 / Number(html.match(/var\(--room, 50vw\) \/ ([\d.]+)\)/)?.[1]);
 
 describe("the shop's name in the bar", () => {
   it("is set smaller the longer it is", () => {

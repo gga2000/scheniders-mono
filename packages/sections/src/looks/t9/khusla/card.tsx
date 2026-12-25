@@ -8,7 +8,9 @@ import { cardName } from "../../../helpers/product-name";
 import { readsRtl } from "../../../helpers/reading";
 import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
-import { CardBuy, LookPrice, LowStock, ProductPhoto, productHref } from "../../t3/shared";
+import { CardBuy, LookPrice, LowStock, productHref } from "../../t3/shared";
+import { CardPhoto } from "../card-photo";
+import { shelfWords } from "../shelf-words";
 import { lockOf } from "./wave";
 
 function KhuslaCard({ product, locale, index, priority, lowStockThreshold }: LookCardProps) {
@@ -20,7 +22,7 @@ function KhuslaCard({ product, locale, index, priority, lowStockThreshold }: Loo
         className="group relative block aspect-[4/5] w-full overflow-hidden bg-bk-surface-alt [mask-size:100%_100%]"
         style={{ maskImage: lockOf(index), WebkitMaskImage: lockOf(index), WebkitMaskSize: "100% 100%" }}
       >
-        <ProductPhoto
+        <CardPhoto
           product={product}
           priority={priority}
           sizes="(min-width:1024px) 25vw, 50vw"
@@ -40,19 +42,16 @@ function KhuslaCard({ product, locale, index, priority, lowStockThreshold }: Loo
   );
 }
 
-function KhuslaHeading({ heading, subheading }: { heading: string; subheading: string; eyebrow: string; locale: LookCardProps["locale"] }) {
-  return (
-    <div className="mb-9 px-5 text-center lg:mb-14">
-      <h2 className="text-balance font-bk-display text-[3.4rem] font-black leading-[1.25] text-bk-primary lg:text-[7rem]">{heading}</h2>
-      {subheading && <p className="mt-1 text-lg font-medium lg:mt-2 lg:text-2xl">{subheading}</p>}
-    </div>
-  );
-}
-
 export const khuslaGrid: LookGrid = {
   Card: KhuslaCard,
+  // One or two products stand in the middle, under the heading.
   gridClassName:
-    "grid grid-cols-2 gap-x-[3px] gap-y-10 [&:not(:has(>:nth-child(2)))]:grid-cols-1 lg:grid-cols-4 lg:gap-y-16 lg:[&:not(:has(>:nth-child(4)))]:grid-cols-3",
+    "grid grid-cols-2 gap-x-[3px] gap-y-10 max-lg:[&:has(>:only-child)]:grid-cols-1 lg:grid-cols-4 lg:gap-y-16 lg:justify-center lg:[&:has(>:only-child)]:grid-cols-[calc(100%/3)] lg:[&:has(>:first-child:nth-last-child(2))]:grid-cols-[repeat(2,calc(100%/3))] lg:[&:has(>:first-child:nth-last-child(3))]:grid-cols-3",
   boxClassName: "w-full",
-  Heading: KhuslaHeading,
+  ...shelfWords({
+    centred: true,
+    box: "mb-9 px-5 lg:mb-14",
+    title: "break-words text-balance font-bk-display text-[3.4rem] font-black leading-[1.25] text-bk-primary lg:text-[7rem]",
+    line: "mt-1 text-lg font-medium lg:mt-2 lg:text-2xl",
+  }),
 };

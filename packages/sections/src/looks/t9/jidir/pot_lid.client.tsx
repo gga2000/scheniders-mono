@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { LocaleCode } from "@scheniders/shared";
 import { MaterialIcon } from "../../../helpers/primitives";
-import { readsRtl } from "../../../helpers/reading";
+import { readingTextClass, readsRtl } from "../../../helpers/reading";
 import { StoreLink } from "../../../helpers/store-context";
 import { cn, PRESSABLE } from "../../../helpers/utils";
 import { FillPhoto, LookPrice, ScenePhoto, type SlimProduct } from "../../t3/shared";
@@ -246,7 +246,7 @@ export function PotLidClient({
                 </span>
                 <span className="min-w-0 flex-1">
                   {needs && <span className="block text-sm font-semibold lg:text-base">{needs}</span>}
-                  <span className={cn("line-clamp-1 text-lg font-bold leading-snug lg:text-2xl", rtl && "[direction:rtl]")}>{dish.product.name}</span>
+                  <span dir="auto" className={cn("line-clamp-1 text-lg font-bold leading-snug lg:text-2xl", readingTextClass(locale))}>{dish.product.name}</span>
                   <LookPrice product={{ price: dish.product.price, compare_at_price: dish.product.compare }} locale={locale} className="font-bk-display text-lg font-extrabold leading-snug lg:text-2xl" />
                 </span>
                 <MaterialIcon name={rtl ? "arrow_back" : "arrow_forward"} className="shrink-0 px-1 text-3xl text-[#0b3fc0]" />

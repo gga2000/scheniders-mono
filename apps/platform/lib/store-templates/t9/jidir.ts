@@ -14,10 +14,12 @@
 
 import type { StoreTemplate } from "../types";
 import { makeSectionFactory, storyPages } from "../common";
+import { furniturePack } from "../content-packs/furniture";
 import { generalPack } from "../content-packs/general";
 import type { ContentPack } from "../content-packs/types";
 import { lookCategory, lookCommerce, lookGrid, lookSearch, scene } from "../t3/shared";
 import { sceneProduct, shopWords } from "../t6/shared";
+import { withShelves } from "./shelves";
 
 export const JIDIR_ID = "t9_jidir";
 
@@ -26,16 +28,26 @@ const SHELF = { ar: "كل المطبخ", en: "The whole kitchen", ku: "هەمو�
 const SHELF_SUB = { ar: "من الجدر للملعقة.", en: "From the pot to the spoon.", ku: "لە مەنجەڵەوە تا کەوچک." };
 const MORE = { ar: "يكمّل مطبخك", en: "Goes with it", ku: "لەگەڵی دەگونجێت" };
 
-const adapt = shopWords({
-    shelf: SHELF,
-    shelfSub: SHELF_SUB,
-    more: MORE,
-    tagline: { ar: "كلشي للمطبخ", en: "Everything for the kitchen", ku: "هەموو شتێک بۆ چێشتخانە" },
-    about: {
-        ar: "متجر عراقي لأغراض المطبخ: جدور وطاوات ومواعين وسچاچين وأجهزة. گوللنا شنو تطبخ ولكم نفر ونگوللك شنو تحتاج. نأكد كل طلب وياك، والدفع عند الاستلام.",
-        en: "An Iraqi kitchen shop: pots, pans, plates, knives and machines. Tell us what you cook and for how many, and we will tell you what you need. We confirm every order with you, and you pay on delivery.",
-    },
-});
+const adapt = withShelves(
+    [furniturePack],
+    [
+        ["pots", "جدور وطاوات", "Pots and pans"],
+        ["plates", "مواعين", "Plates"],
+        ["tea-coffee", "چاي وگهوة", "Tea and coffee"],
+        ["knives-spoons", "سچاچين وملاعق", "Knives and spoons"],
+        ["kitchen-machines", "أجهزة المطبخ", "Kitchen machines"],
+    ],
+    shopWords({
+        shelf: SHELF,
+        shelfSub: SHELF_SUB,
+        more: MORE,
+        tagline: { ar: "كلشي للمطبخ", en: "Everything for the kitchen", ku: "هەموو شتێک بۆ چێشتخانە" },
+        about: {
+            ar: "متجر عراقي لأغراض المطبخ: جدور وطاوات ومواعين وسچاچين وأجهزة. گوللنا شنو تطبخ ولكم نفر ونگوللك شنو تحتاج. نأكد كل طلب وياك، والدفع عند الاستلام.",
+            en: "An Iraqi kitchen shop: pots, pans, plates, knives and machines. Tell us what you cook and for how many, and we will tell you what you need. We confirm every order with you, and you pay on delivery.",
+        },
+    }),
+);
 const pack: ContentPack = adapt(generalPack);
 
 export const jidirTemplate: StoreTemplate = {

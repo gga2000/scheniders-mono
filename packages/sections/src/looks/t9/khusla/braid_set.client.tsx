@@ -140,7 +140,7 @@ export function BraidSetClient({ heading, hint, button, places, locale }: { head
                     </span>
                   </span>
                   <span className={cn("min-w-0 flex-1 lg:text-center", rtl ? "text-right" : "text-left")}>
-                    <span className={cn("line-clamp-3 text-balance text-[1.05rem] font-bold leading-snug lg:line-clamp-2 lg:text-xl", rtl && "[direction:rtl]")}>{p.name}</span>
+                    <span dir="auto" className="line-clamp-3 text-balance text-[1.05rem] font-bold leading-snug lg:line-clamp-2 lg:text-xl">{p.name}</span>
                     <LookPrice product={{ price: p.price, compare_at_price: p.compare }} locale={locale} className={cn("font-bk-display text-xl font-black leading-snug lg:justify-center lg:text-3xl")} />
                   </span>
                 </button>

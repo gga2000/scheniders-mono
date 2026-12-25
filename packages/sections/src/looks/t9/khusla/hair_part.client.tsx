@@ -159,7 +159,7 @@ export function HairPartClient({
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block text-sm font-semibold opacity-80">{suggests}</span>
-                <span className={cn("line-clamp-1 text-base font-bold leading-snug lg:text-lg", rtl && "[direction:rtl]")}>{found.name}</span>
+                <span dir="auto" className="line-clamp-1 text-base font-bold leading-snug lg:text-lg">{found.name}</span>
                 <LookPrice product={{ price: found.price, compare_at_price: found.compare }} locale={locale} className="text-base font-extrabold leading-snug" />
               </span>
               <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-bk-primary text-bk-on-primary">

@@ -8,7 +8,9 @@ import { cardName } from "../../../helpers/product-name";
 import { readsRtl } from "../../../helpers/reading";
 import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
-import { CardBuy, LookPrice, LowStock, ProductPhoto, productHref } from "../../t3/shared";
+import { CardBuy, LookPrice, LowStock, productHref } from "../../t3/shared";
+import { CardPhoto } from "../card-photo";
+import { shelfWords } from "../shelf-words";
 
 function JantaCard({ product, locale, priority, lowStockThreshold }: LookCardProps) {
   const rtl = readsRtl(locale);
@@ -25,7 +27,7 @@ function JantaCard({ product, locale, priority, lowStockThreshold }: LookCardPro
           className="pointer-events-none absolute bottom-[calc(100%-26cqw)] left-1/2 h-auto w-[54cqw] -translate-x-1/2"
         />
         <StoreLink href={productHref(product)} aria-label={product.name} className="group relative block aspect-[4/5] overflow-hidden rounded-[1.4rem] bg-bk-surface-alt shadow-[0_10px_20px_rgb(110_64_0/.2)] lg:rounded-[2rem]">
-          <ProductPhoto
+          <CardPhoto
             product={product}
             priority={priority}
             sizes="(min-width:1024px) 23vw, 50vw"
@@ -46,19 +48,15 @@ function JantaCard({ product, locale, priority, lowStockThreshold }: LookCardPro
   );
 }
 
-function JantaHeading({ heading, subheading, locale }: { heading: string; subheading: string; eyebrow: string; locale: LookCardProps["locale"] }) {
-  return (
-    <div className={cn("mb-4 lg:mb-8", readsRtl(locale) ? "text-right" : "text-left")}>
-      <h2 className="text-balance font-bk-display text-[3.3rem] font-extrabold leading-[1.3] lg:text-[7rem]">{heading}</h2>
-      {subheading && <p className="text-lg font-medium lg:text-2xl">{subheading}</p>}
-    </div>
-  );
-}
-
 export const jantaGrid: LookGrid = {
   Card: JantaCard,
+  // A handle is as tall as its bag is wide: one bag alone needs more room over it.
   gridClassName:
-    "grid grid-cols-2 gap-x-3.5 gap-y-20 pt-16 [&:not(:has(>:nth-child(2)))]:grid-cols-1 lg:grid-cols-4 lg:gap-x-7 lg:gap-y-40 lg:pt-32 lg:[&:not(:has(>:nth-child(4)))]:grid-cols-3",
+    "grid grid-cols-2 gap-x-3.5 gap-y-20 pt-16 max-lg:[&:has(>:only-child)]:grid-cols-1 max-lg:[&:has(>:only-child)]:pt-[33vw] lg:grid-cols-4 lg:gap-x-7 lg:gap-y-40 lg:pt-32 lg:[&:not(:has(>:nth-child(4)))]:grid-cols-3",
   boxClassName: "mx-auto w-full max-w-[96rem]",
-  Heading: JantaHeading,
+  ...shelfWords({
+    box: "mb-4 lg:mb-8",
+    title: "break-words text-balance font-bk-display text-[3.3rem] font-extrabold leading-[1.3] lg:text-[7rem]",
+    line: "text-lg font-medium lg:text-2xl",
+  }),
 };

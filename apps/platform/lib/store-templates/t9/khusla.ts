@@ -17,6 +17,7 @@ import { beautyPack } from "../content-packs/beauty";
 import type { ContentPack } from "../content-packs/types";
 import { lookCategory, lookCommerce, lookGrid, lookSearch, scene } from "../t3/shared";
 import { sceneProduct, shopWords } from "../t6/shared";
+import { withShelves } from "./shelves";
 
 export const KHUSLA_ID = "t9_khusla";
 
@@ -25,16 +26,26 @@ const SHELF = { ar: "كلشي لشعرج", en: "All for your hair", ku: "هەم�
 const SHELF_SUB = { ar: "غسل، ترطيب، تسريح.", en: "Wash, soften, style.", ku: "شوشتن، نەرمکردن، ڕێکخستن." };
 const MORE = { ar: "كمّلي وياه", en: "Goes with it", ku: "لەگەڵی دەگونجێت" };
 
-const adapt = shopWords({
-    shelf: SHELF,
-    shelfSub: SHELF_SUB,
-    more: MORE,
-    tagline: { ar: "كلشي لشعرج", en: "Everything for your hair", ku: "هەموو شتێک بۆ قژت" },
-    about: {
-        ar: "متجر عراقي لمنتجات الشعر: شامبو وزيوت وماسكات وأدوات تسريح. گوليلنا شعرج شلونه ونقترحلج شنو يناسبه. نأكد كل طلب وياج، والدفع عند الاستلام.",
-        en: "An Iraqi hair care shop: shampoo, oils, masks and styling tools. Tell us how your hair is and we suggest what suits it. We confirm every order with you, and you pay on delivery.",
-    },
-});
+const adapt = withShelves(
+    [beautyPack],
+    [
+        ["hair-wash", "شامبو وبلسم", "Shampoo and conditioner"],
+        ["hair-oils", "زيوت وسيروم", "Oils and serums"],
+        ["hair-masks", "ماسكات", "Masks"],
+        ["hair-dryers", "سشوارات", "Hair dryers"],
+        ["combs-ties", "أمشاط وربطات", "Combs and hair ties"],
+    ],
+    shopWords({
+        shelf: SHELF,
+        shelfSub: SHELF_SUB,
+        more: MORE,
+        tagline: { ar: "كلشي لشعرج", en: "Everything for your hair", ku: "هەموو شتێک بۆ قژت" },
+        about: {
+            ar: "متجر عراقي لمنتجات الشعر: شامبو وزيوت وماسكات وأدوات تسريح. گوليلنا شعرج شلونه ونقترحلج شنو يناسبه. نأكد كل طلب وياج، والدفع عند الاستلام.",
+            en: "An Iraqi hair care shop: shampoo, oils, masks and styling tools. Tell us how your hair is and we suggest what suits it. We confirm every order with you, and you pay on delivery.",
+        },
+    }),
+);
 const pack: ContentPack = adapt(beautyPack);
 
 export const khuslaTemplate: StoreTemplate = {
