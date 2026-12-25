@@ -27,6 +27,7 @@ import { formatPrice } from "./helpers/format";
 import { whatsappOrderLink, resolveTenantWhatsapp } from "./helpers/whatsapp";
 import { readsRtl } from "./helpers/reading";
 import { useReserveBottom } from "./helpers/reserve-bottom";
+import { pinsOwnBuyBar } from "./helpers/own-buy-bar";
 import { cn } from "./helpers/utils";
 import type { ClientSectionContext } from "./_types";
 import type { Props } from "./pdp_add_to_cart";
@@ -51,19 +52,20 @@ export function PdpAddToCartRender({
 
   // The pinned bar is the same button as the inline one, so it stays down
   // while the inline one is on screen and rises once it scrolls away.
+  const pinned = props.sticky_on_mobile && pinsOwnBuyBar(ctx.runtime);
   const inlineRef = useRef<HTMLElement>(null);
   const barRef = useRef<HTMLDivElement>(null);
   const [inlineOnScreen, setInlineOnScreen] = useState(true);
   useEffect(() => {
     const el = inlineRef.current;
-    if (!props.sticky_on_mobile || !el || typeof IntersectionObserver === "undefined") return;
+    if (!pinned || !el || typeof IntersectionObserver === "undefined") return;
     const io = new IntersectionObserver((entries) => setInlineOnScreen(entries.at(-1)?.isIntersecting ?? false));
     io.observe(el);
     return () => io.disconnect();
-  }, [props.sticky_on_mobile]);
+  }, [pinned]);
   // The end of the page keeps room for the pinned bar.
   const box = product != null && isBoxProduct(product);
-  useReserveBottom(barRef, props.sticky_on_mobile && product != null && !box);
+  useReserveBottom(barRef, pinned && product != null && !box);
 
   if (!product) return null;
   const rtl = readsRtl(locale);
@@ -228,7 +230,7 @@ export function PdpAddToCartRender({
       <section ref={inlineRef} className="px-4 py-4">
         <div className="mx-auto max-w-xl">{ctaCluster}</div>
       </section>
-      {props.sticky_on_mobile && (
+      {pinned && (
         <div
           ref={barRef}
           aria-hidden={inlineOnScreen || undefined}
