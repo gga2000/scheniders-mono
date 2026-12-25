@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useMemo, useState, type CSSProperties } from "react";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { useTrendFacts } from "@/hooks/use-dashboard-order-facts";
 import { useFinancialVisibility } from "@/components/providers/financial-visibility-provider";
@@ -14,19 +14,33 @@ import {
     type RevenueWindowPick,
 } from "@/lib/analytics/dashboard-bento";
 import type { DateRangeKey } from "@/lib/analytics/dashboard-calculations";
-import { formatIQD } from "@/lib/utils";
+import { cn, formatIQD } from "@/lib/utils";
+import { balooArabic, balooDigits } from "@/app/fonts/baloo";
 import { BentoCard } from "./bento-card";
 import { Delta } from "./delta";
-import { RevenueLine } from "./revenue-line";
 import { Segmented } from "./segmented";
 import { PlanTabLock } from "@/components/plans/plan-gate";
 import { usePlanFeature } from "@/hooks/use-plan-feature";
 import { useUpgradeStore } from "@/store/use-upgrade-store";
-import { useChartTooltip } from "./chart-tooltip";
 import { formatIqdCompact } from "@scheniders/shared";
+import { HILL_TONES, HillChart } from "@scheniders/ui/hill-chart";
 import { RollingNumber } from "@scheniders/ui/rolling-number";
 
 const WINDOWS: RevenueWindow[] = [7, 14, 30];
+/** The hill's sky fills the card, so everything on it takes the hill's inks: words, switches, arrows. */
+const ON_RED = {
+    background: HILL_TONES.red.sky,
+    borderColor: "transparent",
+    color: HILL_TONES.red.ink,
+    "--foreground": HILL_TONES.red.ink,
+    "--foreground-muted": "rgb(255 255 255 / 0.84)",
+    "--card-bg": "rgb(29 23 21 / 0.24)",
+    "--card-border": "transparent",
+    "--background-soft": "rgb(29 23 21 / 0.24)",
+    "--bento-thumb": HILL_TONES.red.hill,
+    "--bento-up": HILL_TONES.red.ink,
+    "--bento-down": HILL_TONES.red.mark,
+} as CSSProperties;
 const whole = (n: number) => Math.round(n).toLocaleString("en-US");
 
 /**
@@ -42,7 +56,6 @@ export function RevenueCard({ range, pick, onPick }: { range: DateRangeKey; pick
     const dir = useTextDir();
     const { revealed, canReveal } = useFinancialVisibility();
     const facts = useTrendFacts(BENTO_FACT_DAYS);
-    const tip = useChartTooltip();
     // Opens on the header's period (7 days for today and 7 days, 30 for 30 days and all);
     // a window picked here holds until the header's period changes. The page keeps the
     // pick, so it survives a tab switch that unmounts the card (round 16 critic).
@@ -61,20 +74,14 @@ export function RevenueCard({ range, pick, onPick }: { range: DateRangeKey; pick
         [facts.data, days, measure, locale],
     );
 
-    const describe = useCallback((i: number) => {
-        const p = fig?.series[i];
-        return {
-            title: p?.label ?? "",
-            rows: [{
-                label: measure === "revenue" ? t("dashboard.bento.revenue") : t("dashboard.bento.orders"),
-                value: p ? (measure === "revenue" ? formatIQD(p.value) : whole(p.value)) : "",
-                color: "var(--bento-line-b)",
-            }],
-        };
-    }, [fig, measure, t]);
+    // A read that failed is said on a plain card, in the words and colours of the other cards.
+    const failed = facts.isError && !facts.data;
+    const points = fig?.series.map((p) => ({ label: p.label, value: p.value, text: measure === "revenue" ? formatIqdCompact(p.value) : whole(p.value) })) ?? [];
+    const top = Math.max(0, ...points.map((p) => p.value));
+    const best = top > 0 ? points.findIndex((p) => p.value === top) : undefined;
 
     return (
-        <BentoCard label={t("dashboard.bento.revenue")} className="flex flex-col">
+        <BentoCard label={t("dashboard.bento.revenue")} style={failed ? undefined : ON_RED} className={cn(balooArabic.variable, balooDigits.variable, "flex flex-col")}>
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <h3 className="m-0 text-[13px] font-medium tracking-[-0.01em] text-[var(--foreground-muted)]">
                     {measure === "revenue" ? t("dashboard.bento.revenue") : t("dashboard.bento.orders")}
@@ -109,13 +116,13 @@ export function RevenueCard({ range, pick, onPick }: { range: DateRangeKey; pick
                 </div>
             </div>
 
-            {facts.isError && !facts.data ? (
+            {failed ? (
                 <WidgetLoadError onRetry={() => void facts.refetch()} className="mt-4 min-h-[260px]" />
             ) : !fig ? (
                 <WidgetPending className="mt-4 min-h-[260px]" />
             ) : (
                 <>
-                    <div className="mt-2.5 flex flex-wrap items-baseline gap-x-2.5 font-mono text-[46px] font-medium leading-none tracking-[-0.04em] tabular-nums">
+                    <div className="mt-2.5 flex flex-wrap items-baseline gap-x-2.5 font-(family-name:--font-fermi-digits) text-[56px] font-bold leading-none tabular-nums">
                         {/* The unit in the page's language, laid out its way: the number first in Arabic too. */}
                         <span dir={dir} className="inline-flex items-baseline gap-x-2.5">
                             <RollingNumber from={0} value={fig.total} format={whole} />
@@ -148,20 +155,16 @@ export function RevenueCard({ range, pick, onPick }: { range: DateRangeKey; pick
                         {fig.deltaPct !== null && <>{" · "}{t("dashboard.bento.vsPrevious", { count: days })}</>}
                         </bdi>
                     </p>
-                    <div className="mt-5 flex flex-1">
-                        <RevenueLine
-                            series={fig.series}
-                            caption={t("dashboard.bento.lastDays", { count: days })}
-                            tick={measure === "revenue" ? formatIqdCompact : whole}
-                            describe={describe}
-                            onTip={tip.show}
-                            onTipEnd={tip.hide}
-                            integer={measure === "orders"}
+                    {/* The hill runs to the card's edges and closes its bottom. */}
+                    <div className="-mx-6 -mb-6 mt-1 min-h-[260px] flex-1">
+                        <HillChart
+                            points={points}
+                            label={`${measure === "revenue" ? t("dashboard.bento.revenue") : t("dashboard.bento.orders")}, ${t("dashboard.bento.lastDays", { count: days })}`}
+                            highlight={best}
                         />
                     </div>
                 </>
             )}
-            {tip.element}
         </BentoCard>
     );
 }
