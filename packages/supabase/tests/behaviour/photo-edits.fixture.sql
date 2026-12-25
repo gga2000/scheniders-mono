@@ -1,5 +1,5 @@
 -- Throwaway Postgres 16 database for the professional photos
--- (20261225081500_product_photo_edits.sql, applied whole by
+-- (20261225091000_product_photo_edits.sql, applied whole by
 -- photo-edits.migrations): shops, products and their photos, the wallet and
 -- its ledger, with the columns the functions read as they are live
 -- (24 Dec 2026). The wallet, demo, month and same-shop functions are the

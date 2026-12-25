@@ -11,9 +11,10 @@
 // The back arrow re-reads a finished stop; Next returns to the current one.
 // =====================================================================
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useIsMutating } from "@tanstack/react-query";
+import { AnimatePresence } from "framer-motion";
 import { CheckCheck, ExternalLink, FlaskConical, Loader2, MessageCircle } from "lucide-react";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { useAutoSend } from "@/hooks/use-auto-send";
@@ -26,16 +27,18 @@ import { toast } from "@/hooks/use-toast";
 import {
     FIRST_ORDER_PLACES,
     FIRST_ORDER_STOPS,
-    STATUS_WALK,
+    ORDER_WALK,
     dispatchPlace,
     firstOrderDoneCount,
     firstOrderView,
+    storeOrderId,
     type FirstOrderCourier,
     type FirstOrderFacts,
     type FirstOrderReadStop,
     type FirstOrderRecord,
     type FirstOrderStop,
 } from "@/lib/merchant-guide/first-order";
+import { LazyPart } from "@/components/layout/lazy-part";
 import { menuStop } from "@/lib/merchant-guide/route";
 import { lineText, type GuideLineId, type GuideLocale } from "@/lib/merchant-guide/script";
 import { cn } from "@/lib/utils";
@@ -44,10 +47,14 @@ import { useGuideSetup } from "./guide-setup-store";
 import { GuideNote } from "./guide-note";
 import { GuidePill } from "./guide-pill";
 import { GuideSpotlight } from "./guide-spotlight";
+import { GuideStatusesWalk } from "./guide-statuses-walk";
 import { useGuideVoice } from "./use-guide-voice";
 import { usePracticeOrderActions, usePracticeOrders, useStoreOrderLink } from "./use-merchant-guide-data";
 import { useFirstTargetBox, useTargetBox } from "./use-target-rect";
 import { useMissingAfterGrace } from "./use-missing-after-grace";
+
+/** Draws the real order card, which only the Orders page otherwise downloads. */
+const loadArrived = () => import("./guide-order-arrived").then((m) => m.GuideOrderArrived);
 
 type Patch = (patch: FirstOrderRecord) => void;
 
@@ -81,10 +88,21 @@ export function GuideFirstOrder({
     const [now] = useState(() => Date.now());
     // A finished stop the merchant went back to with the back arrow.
     const [viewing, setViewing] = useState<FirstOrderStop | null>(null);
+    // The stage the statuses walk was put away on; the pill brings it back there.
+    const [walkAside, setWalkAside] = useState<number | null>(null);
+    const [walkStart, setWalkStart] = useState<number | null>(null);
     // The WhatsApp switch is read before a stop shows, so a done stop never
     // flashes; so is the Prime link, which picks the desk stop's line.
     const facts: FirstOrderFacts | null = autoSend.isLoading || !(prime.checked || prime.failed) ? null : { autoSendOn: autoSend.enabled };
     const view = firstOrderView(record, ordersQ.isSuccess ? (ordersQ.data ?? null) : null, facts, pathname.startsWith("/orders"), now);
+
+    // Their own store's order came in while the guide was waiting for it: shown once, as it lands.
+    const storeOrder = ordersQ.data ? storeOrderId(ordersQ.data) : undefined;
+    const [arrival, setArrival] = useState<{ known: string | null | undefined; show: string | null }>({ known: undefined, show: null });
+    if (storeOrder !== undefined && storeOrder !== arrival.known) {
+        setArrival({ known: storeOrder, show: arrival.known === null ? storeOrder : null });
+    }
+    const arrivalSeen = useCallback(() => setArrival((a) => ({ ...a, show: null })), []);
 
     const start = async (): Promise<void> => {
         try {
@@ -148,25 +166,74 @@ export function GuideFirstOrder({
                 />
             );
         case "stop": {
+            if (arrival.show !== null) {
+                return (
+                    <LazyPart
+                        load={loadArrived}
+                        when
+                        props={{ tenantId, orderId: arrival.show, soundOn, onNext: arrivalSeen }}
+                        onFail={arrivalSeen}
+                        silent
+                    />
+                );
+            }
             // Stops before the current one are all done: any of them may be re-read.
             const currentIndex = FIRST_ORDER_STOPS.indexOf(view.stop);
             const shown = viewing !== null && FIRST_ORDER_STOPS.indexOf(viewing) < currentIndex ? viewing : view.stop;
             const shownIndex = FIRST_ORDER_STOPS.indexOf(shown);
+            const review = shown !== view.stop;
+            const done = firstOrderDoneCount(record ?? {}, ordersQ.data ?? [], facts ?? { autoSendOn: false });
+            // What each status means takes the whole screen; every other stop is a card beside the thing it lights.
+            const walk = shown === "statuses" && pathname.startsWith(FIRST_ORDER_PLACES.statuses.path);
+            const endWalk = (): void => {
+                setWalkStart(null);
+                if (review) setViewing(null);
+                else onPatch({ seen: [...(record?.seen ?? []), "statuses"] });
+            };
             return (
-                <FirstOrderStopCard
-                    key={shown}
-                    stop={shown}
-                    review={shown !== view.stop}
-                    onBack={shownIndex > 0 ? () => setViewing(FIRST_ORDER_STOPS[shownIndex - 1]) : null}
-                    onReturn={() => setViewing(null)}
-                    done={firstOrderDoneCount(record ?? {}, ordersQ.data ?? [], facts ?? { autoSendOn: false })}
-                    locale={locale}
-                    soundOn={soundOn}
-                    onToggleSound={onToggleSound}
-                    pillLeft={pillLeft}
-                    onSeen={(stop) => onPatch({ seen: [...(record?.seen ?? []), stop] })}
-                    deskCourier={shipsWithPrime(prime, dispatch.courier) ? "prime" : "other"}
-                />
+                <>
+                    <AnimatePresence>
+                        {walk && walkAside === null && (
+                            <GuideStatusesWalk
+                                key="statuses"
+                                start={walkStart ?? (review ? ORDER_WALK.length - 1 : 0)}
+                                locale={locale}
+                                soundOn={soundOn}
+                                onToggleSound={onToggleSound}
+                                onMinimize={setWalkAside}
+                                onEnd={endWalk}
+                            />
+                        )}
+                    </AnimatePresence>
+                    {walk && walkAside !== null && (
+                        <GuidePill
+                            left={pillLeft}
+                            label={t("guide.phase.firstOrder")}
+                            done={done}
+                            total={FIRST_ORDER_STOPS.length}
+                            onOpen={() => {
+                                setWalkStart(walkAside);
+                                setWalkAside(null);
+                            }}
+                        />
+                    )}
+                    {!walk && (
+                        <FirstOrderStopCard
+                            key={shown}
+                            stop={shown}
+                            review={review}
+                            onBack={shownIndex > 0 ? () => setViewing(FIRST_ORDER_STOPS[shownIndex - 1]) : null}
+                            onReturn={() => setViewing(null)}
+                            done={done}
+                            locale={locale}
+                            soundOn={soundOn}
+                            onToggleSound={onToggleSound}
+                            pillLeft={pillLeft}
+                            onSeen={(stop) => onPatch({ seen: [...(record?.seen ?? []), stop] })}
+                            deskCourier={shipsWithPrime(prime, dispatch.courier) ? "prime" : "other"}
+                        />
+                    )}
+                </>
             );
         }
     }
@@ -257,11 +324,11 @@ function FirstOrderStopCard({
         ? { label: t("guide.next"), onClick: onReturn }
         : !onPage
             ? undefined
-            : stop === "statuses"
-              ? { label: t("guide.next"), onClick: () => onSeen("statuses") }
-              : stop === "whatsapp"
-                ? { label: t("guide.fo.switchOn"), onClick: autoSend.toggle, busy: autoSend.isToggling || autoSend.isLoading }
-                : undefined;
+            : stop === "whatsapp"
+              ? { label: t("guide.fo.switchOn"), onClick: autoSend.toggle, busy: autoSend.isToggling || autoSend.isLoading }
+              : undefined;
+
+    const later = !review && onPage && stop === "whatsapp" ? { label: t("guide.fo.notNow"), onClick: () => onSeen("whatsapp") } : undefined;
 
     const lit = way ? (wayHit?.box ?? null) : box;
     const raised = lit !== null && !!wayTarget?.raised;
@@ -282,11 +349,10 @@ function FirstOrderStopCard({
                 onLost={lostWay ? () => router.push(place.path) : undefined}
                 raised={raised}
                 next={next}
-                later={stop === "whatsapp" && onPage && !review ? { label: t("guide.fo.notNow"), onClick: () => onSeen("whatsapp") } : undefined}
+                later={later}
                 done={review}
                 onMinimize={() => setMinimized(true)}
             >
-                {stop === "statuses" && onPage && <StatusWalk />}
                 {stop === "store_order" && !review && <StoreOrderButton />}
                 {stop === "whatsapp" && onPage && review && <WhatsAppBubble />}
                 {stop === "whatsapp" && onPage && !review && (
@@ -356,22 +422,6 @@ function StoreOrderButton() {
                 {t("guide.fo.storeWaiting")}
             </span>
         </div>
-    );
-}
-
-function StatusWalk() {
-    const { t } = useLanguage();
-    const dir = useTextDir();
-    return (
-        <ol dir={dir} className="grid gap-1.5 text-sm">
-            {STATUS_WALK.map((status, i) => (
-                <li key={status} className="flex items-center gap-2">
-                    <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-white/10 text-[11px] tabular-nums text-neutral-300">{i + 1}</span>
-                    <span className={cn("font-semibold", status === "completed" && "text-[#E5243B]")}>{t(`orders.status.${status}`)}</span>
-                    <span className="text-neutral-400">{t(`guide.fo.status.${status}`)}</span>
-                </li>
-            ))}
-        </ol>
     );
 }
 

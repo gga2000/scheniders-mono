@@ -43,6 +43,7 @@ import {
     Gift,
     Clock,
     Ruler,
+    SearchCheck,
     PackageOpen,
     Sparkles,
     type LucideIcon,
@@ -171,6 +172,7 @@ export type SettingsSectionId =
     | "delivery_times"
     | "kids_sizes"
     | "booking"
+    | "finding"
     | "single_product"
     | "template_updates"
     | "custom_pages"
@@ -187,6 +189,7 @@ interface SettingsNode {
 // Primary settings — always visible at the top of the Settings group.
 const PRIMARY_SETTINGS: SettingsNode[] = [
     { id: "brand_kit", icon: Palette, labelKey: "setting_brand_kit", label: "Style & branding" },
+    { id: "delivery_times", icon: Clock, labelKey: "setting_delivery_times", label: "Delivery times" },
     { id: "health", icon: Heart, labelKey: "setting_health", label: "Store health" },
     { id: "i18n", icon: Languages, labelKey: "setting_i18n", label: "Languages" },
 ];
@@ -204,9 +207,9 @@ const ADVANCED_SETTINGS: SettingsNode[] = [
     { id: "loyalty", icon: Award, labelKey: "setting_loyalty", label: "Loyalty points" },
     { id: "order_status", icon: MessageSquareText, labelKey: "setting_order_status", label: "Order tracking messages" },
     { id: "free_gift", icon: Gift, labelKey: "setting_free_gift", label: "Free gift" },
-    { id: "delivery_times", icon: Clock, labelKey: "setting_delivery_times", label: "Delivery times" },
     { id: "kids_sizes", icon: Ruler, labelKey: "setting_kids_sizes", label: "Sizes & gift wrap" },
     { id: "booking", icon: CalendarClock, labelKey: "setting_booking", label: "Bookings & hours" },
+    { id: "finding", icon: SearchCheck, labelKey: "setting_finding", label: "Helping shoppers" },
     { id: "single_product", icon: PackageOpen, labelKey: "setting_single_product", label: "One-product home" },
     { id: "template_updates", icon: Sparkles, labelKey: "setting_template_updates", label: "Template updates" },
     { id: "custom_pages", icon: FileText, labelKey: "setting_custom_pages", label: "Custom pages" },
@@ -259,6 +262,7 @@ export const SETTING_TINT: Record<SettingsSectionId, string> = {
     delivery_times: "sb-tile--trust",
     kids_sizes: "sb-tile--products",
     booking: "sb-tile--trust",
+    finding: "sb-tile--products",
     single_product: "sb-tile--hero",
     template_updates: "sb-tile--story",
     custom_pages: "sb-tile--page",

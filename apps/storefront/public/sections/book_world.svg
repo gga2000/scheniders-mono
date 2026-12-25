@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200" role="img" aria-label="A world out of a book section preview">
+  <rect width="320" height="200" fill="#004cc7"/>
+  <rect x="100" y="16" width="120" height="16" rx="6" fill="#ffffff"/>
+  <circle cx="160" cy="92" r="32" fill="#ffc72c"/>
+  <path d="M40 160V120H58V104L66 92L74 104V120H96V136H112V112Q124 96 136 112V132H150V84L156 70L162 84V132H184V116Q198 98 212 116V128H232V108H250V96L257 84L264 96V124H280V160Z" fill="#2f79ec"/>
+  <path d="M160 176Q110 150 30 160V182Q110 172 160 192Q210 172 290 182V160Q210 150 160 176Z" fill="#7fb0ff"/>
+</svg>

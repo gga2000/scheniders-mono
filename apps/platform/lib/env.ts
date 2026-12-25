@@ -118,6 +118,10 @@ const serverSchema = z.object({
     // Who we are to the AI Gateway, on a developer's machine only (`vercel env
     // pull`). A deployed function gets it as a header of each request.
     VERCEL_OIDC_TOKEN: z.string().min(1).optional(),
+    ANTHROPIC_API_KEY: z.string().min(1).optional(),
+    // Fermi's helper for merchants (lib/helper): "true" opens it to the shops
+    // switched on in helper_settings. Unset = off for everyone.
+    FERMI_HELPER_ENABLED: z.enum(["true", "false"]).transform((v) => v === "true").optional(),
     TELEGRAM_BOT_TOKEN: z.string().min(1).optional(),
     TELEGRAM_WEBHOOK_SECRET: z.string().min(1).optional(),
     // Tenants whose STOREFRONT orders get the instant WhatsApp confirmation
@@ -182,6 +186,8 @@ function validateEnv() {
             AI_PHOTO_TENANT_IDS: orUndef(process.env.AI_PHOTO_TENANT_IDS),
             AI_PHOTO_PROVIDER: orUndef(process.env.AI_PHOTO_PROVIDER),
             VERCEL_OIDC_TOKEN: orUndef(process.env.VERCEL_OIDC_TOKEN),
+            ANTHROPIC_API_KEY: orUndef(process.env.ANTHROPIC_API_KEY),
+            FERMI_HELPER_ENABLED: orUndef(process.env.FERMI_HELPER_ENABLED),
             TELEGRAM_BOT_TOKEN: orUndef(process.env.TELEGRAM_BOT_TOKEN),
             TELEGRAM_WEBHOOK_SECRET: orUndef(process.env.TELEGRAM_WEBHOOK_SECRET),
             STOREFRONT_WA_CONFIRM_TENANT_IDS: orUndef(process.env.STOREFRONT_WA_CONFIRM_TENANT_IDS),

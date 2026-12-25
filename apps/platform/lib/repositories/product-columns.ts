@@ -16,11 +16,11 @@ export const PRODUCT_LIST_COLUMNS =
  * a row). The catalogue list leaves them out; the editor, the detail views and
  * the export read them with productRepository.findDetails.
  */
-export const PRODUCT_DETAIL_FIELDS = ["description", "dimensions_json", "gallery_urls", "feature_cards", "part_values"] as const;
+export const PRODUCT_DETAIL_FIELDS = ["description", "dimensions_json", "gallery_urls", "feature_cards", "part_values", "scent_notes", "clip"] as const;
 /** What findDetails reads; the imported gallery has its own read (use-product-images-query). */
-export const PRODUCT_DETAIL_COLUMNS = "id, description, dimensions_json, feature_cards, part_values";
+export const PRODUCT_DETAIL_COLUMNS = "id, description, dimensions_json, feature_cards, part_values, clip";
 
-export const PRODUCT_READ_COLUMNS = `${PRODUCT_LIST_COLUMNS}, description, dimensions_json, gallery_urls, feature_cards, part_values` as const;
+export const PRODUCT_READ_COLUMNS = `${PRODUCT_LIST_COLUMNS}, description, dimensions_json, gallery_urls, feature_cards, part_values, scent_notes, clip` as const;
 
 export const VARIANT_READ_COLUMNS =
     "id, product_id, created_at, updated_at, name, price, stock_quantity, sku, tenant_id, reserved_quantity, compare_at_price, weight, dimensions_json, barcode, low_stock_threshold, display_order, option_values, image_url, is_enabled, open_box_quantity";

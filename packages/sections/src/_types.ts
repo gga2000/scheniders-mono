@@ -72,6 +72,21 @@ export interface SectionRenderContext {
    * the payload of the page that lists them.
    */
   articles?: ArticleSummary[];
+  /** What the finding sections show, resolved per visitor by the app:
+   *  the products now in the shop's ads, the ones this phone opened lately,
+   *  and the answered questions of the product on the page. */
+  finding?: {
+    ads?: Product[];
+    seen?: Product[];
+    questions?: ProductQuestion[];
+  };
+}
+
+/** A question the shop answered and chose to show. */
+export interface ProductQuestion {
+  id: string;
+  question: string;
+  answer: string;
 }
 
 /**

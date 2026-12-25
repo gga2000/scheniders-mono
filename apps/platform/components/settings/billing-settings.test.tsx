@@ -2,6 +2,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, afterEach, vi, beforeEach } from "vitest";
 import { render, screen, cleanup, fireEvent, within } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { LanguageProvider } from "@/components/providers/language-provider";
 import type { PlanLimitsData, SubscriptionData, WalletTransaction } from "@/hooks/use-billing";
 import type { TenantRow } from "@/lib/frame-reads";
@@ -114,6 +115,7 @@ const SUB: SubscriptionData = {
     plan_change_at: null,
 };
 
+vi.mock("@/components/auth/auth-provider", () => ({ useAuth: () => ({ tenantId: "t1" }) }));
 vi.mock("@/hooks/use-tenant", () => ({
     useTenant: () => ({ data: state.tenant, isLoading: false }),
 }));
@@ -170,6 +172,7 @@ vi.mock("@/hooks/use-wallet-topup", async (importOriginal) => {
             paymentDetails: state.payment,
             paymentDetailsLoading: false,
             requests: state.requests,
+            requestsLoading: false,
             submit: { isPending: false, mutate: submitTopup },
         }),
     };
@@ -207,6 +210,8 @@ vi.mock("next/navigation", () => ({
 
 const { BillingSettings } = await import("./billing-settings");
 
+const client = new QueryClient();
+
 function tenant(status: string, trialEndsAt: string | null): TenantRow {
     return { id: "t1", slug: "shop", status, trial_ends_at: trialEndsAt, plan: "starter", restrictions: null, display_id: 1, is_demo: false, created_at: "2026-01-01T00:00:00Z", business_types: [] };
 }
@@ -240,8 +245,22 @@ function request(partial: Partial<TopupRequest>): TopupRequest {
     };
 }
 
+function page() {
+    return (
+        <QueryClientProvider client={client}>
+            <LanguageProvider><BillingSettings /></LanguageProvider>
+        </QueryClientProvider>
+    );
+}
+
 function show() {
-    return render(<LanguageProvider><BillingSettings /></LanguageProvider>);
+    return render(page());
+}
+
+/** The pay form loads on its own, for a shop that opens it. */
+async function openPayForm() {
+    fireEvent.click(screen.getByText("شحن المحفظة"));
+    return screen.findByTestId("topup-form");
 }
 
 beforeEach(() => {
@@ -303,7 +322,7 @@ describe("BillingSettings", () => {
         expect(card).not.toContain("تخلص اليوم");
     });
 
-    it("a paying shop under 3 days of its own spend is told calmly how long the wallet lasts", () => {
+    it("a paying shop under 3 days of its own spend is told calmly how long the wallet lasts", async () => {
         // 900 a day: 3 days = 2,700. 1,800 lasts about 2 days.
         state.balance = 1800;
         state.lock = { ...LOCK, balance_iqd: 1800, daily_spend_iqd: 900 };
@@ -315,7 +334,7 @@ describe("BillingSettings", () => {
         expect(note.className).not.toMatch(/amber|red|rose/);
         // Its button opens the form with a month: 9,000 + 30 x 900 - 1,800 = 34,200, to 35,000.
         fireEvent.click(within(note).getByRole("button"));
-        expect((screen.getByLabelText("المبلغ اللي حوّلته") as HTMLInputElement).value).toBe("35000");
+        expect((await screen.findByTestId("topup-amount")).textContent).toContain("35,000");
         expect(screen.getByTestId("topup-suggested").textContent).toMatch(/^يكفي \u206735,000 د.ع\u2069 لشهر: الباقة وأجور الطلبات والرسائل حسب آخر 7 أيام$/);
     });
 
@@ -391,19 +410,19 @@ describe("BillingSettings", () => {
         expect(screen.getByText("شحن · زين كاش")).toBeTruthy();
     });
 
-    it("top-up form shows our number, and says so when the number is not set", () => {
+    it("top-up form shows our number, and says so when the number is not set", async () => {
         show();
-        fireEvent.click(screen.getByText("شحن المحفظة"));
+        await openPayForm();
         expect(screen.getByTestId("topup-number").textContent).toBe("07701234567");
         fireEvent.click(screen.getByText("كي كارد"));
         expect(screen.getByText("رقم الدفع بعده مو جاهز. تواصل ويا الدعم.")).toBeTruthy();
-        expect((screen.getByText("إرسال للمراجعة").closest("button") as HTMLButtonElement).disabled).toBe(true);
+        expect((screen.getByTestId("topup-send") as HTMLButtonElement).disabled).toBe(true);
     });
 
-    it("with Qi card payments on: Qi opens Qi's page with the amount, no receipt; Zain Cash keeps the receipt", () => {
+    it("with Qi card payments on: Qi opens Qi's page with the amount, no receipt; Zain Cash keeps the receipt", async () => {
         state.qiEnabled = true;
         show();
-        fireEvent.click(screen.getByText("شحن المحفظة"));
+        await openPayForm();
         expect(screen.getByTestId("qi-pay")).toBeTruthy();
         expect(screen.queryByTestId("topup-file")).toBeNull();
         fireEvent.click(screen.getByTestId("qi-pay-button"));
@@ -413,21 +432,21 @@ describe("BillingSettings", () => {
         expect(screen.getByTestId("topup-number").textContent).toBe("07701234567");
     });
 
-    it("Qi pay offers to save the card for auto refill, and sends no save when switched off", () => {
+    it("Qi pay offers to save the card for auto refill, and sends no save when switched off", async () => {
         state.qiEnabled = true;
         show();
-        fireEvent.click(screen.getByText("شحن المحفظة"));
+        await openPayForm();
         expect(screen.getByText("احفظ البطاقة للشحن التلقائي")).toBeTruthy();
         fireEvent.click(screen.getByTestId("qi-save-card").querySelector("button") as HTMLButtonElement);
         fireEvent.click(screen.getByTestId("qi-pay-button"));
         expect(qiPay).toHaveBeenCalledWith({ amount: 50_000, locale: "ar", saveCard: false }, expect.anything());
     });
 
-    it("does not offer to save the card while card saving is not set up", () => {
+    it("does not offer to save the card while card saving is not set up", async () => {
         state.qiEnabled = true;
         state.qiCanSaveCard = false;
         show();
-        fireEvent.click(screen.getByText("شحن المحفظة"));
+        await openPayForm();
         expect(screen.queryByTestId("qi-save-card")).toBeNull();
         fireEvent.click(screen.getByTestId("qi-pay-button"));
         expect(qiPay).toHaveBeenCalledWith({ amount: 50_000, locale: "ar", saveCard: false }, expect.anything());
@@ -440,7 +459,7 @@ describe("BillingSettings", () => {
         expect(screen.getByTestId("qi-auto-refill").textContent).toContain("Mastercard تنتهي بـ 8582");
     });
 
-    it("with a saved card: shows auto refill with the card ending, changes the amount, removes the card", () => {
+    it("with a saved card: shows auto refill with the card ending, changes the amount, removes the card", async () => {
         state.qiEnabled = true;
         state.qiCard = { ...SAVED_CARD };
         show();
@@ -454,7 +473,7 @@ describe("BillingSettings", () => {
         fireEvent.click(screen.getByTestId("qi-remove-card"));
         expect(qiCardRemove).toHaveBeenCalled();
         // A saved card is kept: the pay form no longer offers to save one.
-        fireEvent.click(screen.getByText("شحن المحفظة"));
+        await openPayForm();
         expect(screen.queryByTestId("qi-save-card")).toBeNull();
     });
 
@@ -490,7 +509,7 @@ describe("BillingSettings", () => {
         expect(within(row).getByText("طباعة الوصل")).toBeTruthy();
     });
 
-    it("a refused receipt says why, and the newest one opens the form to send again", () => {
+    it("a refused receipt says why, and the newest one opens the form to send again", async () => {
         state.requests = [
             request({ id: "r3", outcome: "rejected", decided_at: "2026-11-09T11:00:00Z", reject_reason: "الوصل مقطوع" }),
             request({ id: "r4", outcome: "rejected", decided_at: "2026-11-08T11:00:00Z", reject_reason: "حساب آخر" }),
@@ -498,16 +517,21 @@ describe("BillingSettings", () => {
         show();
         expect(screen.getByTestId("topup-request-r3").textContent).toContain("السبب: الوصل مقطوع");
         expect(screen.getByTestId("topup-request-r4").textContent).toContain("السبب: حساب آخر");
-        expect(screen.getAllByText("دز الوصل مرة ثانية")).toHaveLength(1);
+        // Where the payment is stops at the check, with the reason and the way to send it again.
+        const track = await screen.findByTestId("payment-track");
+        expect(track.textContent).toContain("ما انقبل");
+        expect(track.textContent).toContain("السبب: الوصل مقطوع");
+        expect(screen.getAllByText("دز الوصل مرة ثانية")).toHaveLength(2);
         expect(screen.queryByTestId("topup-form")).toBeNull();
-        fireEvent.click(screen.getByText("دز الوصل مرة ثانية"));
-        expect(screen.getByTestId("topup-form")).toBeTruthy();
+        fireEvent.click(within(track).getByText("دز الوصل مرة ثانية"));
+        expect(await screen.findByTestId("topup-form")).toBeTruthy();
+        expect(screen.queryByTestId("payment-track")).toBeNull();
     });
 
-    it("the Qi transfer shows the account name, so the shop can check it before sending", () => {
+    it("the Qi transfer shows the account name, so the shop can check it before sending", async () => {
         state.payment = { ...state.payment, qi_card: "7111 2222 3333", qi_card_name: "شركة فيرمي" };
         show();
-        fireEvent.click(screen.getByText("شحن المحفظة"));
+        await openPayForm();
         fireEvent.click(screen.getByText("كي كارد"));
         expect(screen.getByTestId("topup-number").textContent).toBe("7111 2222 3333");
         expect(screen.getByTestId("topup-account-name").textContent).toBe("باسم: شركة فيرمي");
@@ -515,38 +539,94 @@ describe("BillingSettings", () => {
         expect(screen.queryByTestId("topup-account-name")).toBeNull();
     });
 
-    it("a locked shop opened from the lock screen lands on the form with what its plan still needs", () => {
+    it("a locked shop opened from the lock screen lands on the form with what its plan still needs", async () => {
         state.search = "section=billing&pay=1";
         state.balance = 1200;
         state.lock = { ...LOCK, locked: true, reason: "unpaid", balance_iqd: 1200 };
         show();
-        expect(screen.getByTestId("topup-form")).toBeTruthy();
-        expect((screen.getByLabelText("المبلغ اللي حوّلته") as HTMLInputElement).value).toBe("8000");
+        await screen.findByTestId("topup-form");
+        expect(screen.getByTestId("topup-amount").textContent).toContain("8,000");
         expect(screen.getByTestId("topup-suggested").textContent).toMatch(/^يكفي \u20678,000 د.ع\u2069 لدفع باقتك$/);
+        // The amount is only read until the shop wants another one.
+        expect(screen.queryByLabelText("المبلغ اللي حوّلته")).toBeNull();
+        fireEvent.click(screen.getByText("غيّره"));
+        fireEvent.change(screen.getByLabelText("المبلغ اللي حوّلته"), { target: { value: "12000" } });
+        expect(screen.getByTestId("topup-amount").textContent).toContain("12,000");
+        expect(screen.queryByTestId("topup-suggested")).toBeNull();
     });
 
-    it("a paying shop whose wallet covers its plan and its spend gets no suggestion and the usual amount", () => {
+    it("a paying shop whose wallet covers its plan and its spend gets no suggestion and picks its amount", async () => {
         show();
-        fireEvent.click(screen.getByText("شحن المحفظة"));
+        await openPayForm();
         expect((screen.getByLabelText("المبلغ اللي حوّلته") as HTMLInputElement).value).toBe("50000");
         expect(screen.queryByTestId("topup-suggested")).toBeNull();
     });
 
-    it("after sending, says when we activate it, our working hours and how to reach us", () => {
-        state.payment = { ...state.payment, working_hours: "السبت إلى الخميس، 10 إلى 6", support_whatsapp: "+964 770 123 4567" };
+    it("three taps: copy the number, drop the receipt, send it", async () => {
+        const writeText = vi.fn(async () => undefined);
+        vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } });
+        // jsdom has neither.
+        Object.assign(URL, { createObjectURL: () => "blob:receipt", revokeObjectURL: () => undefined });
         submitTopup.mockImplementation((_input: unknown, options: { onSuccess: () => void }) => options.onSuccess());
         show();
-        fireEvent.click(screen.getByText("شحن المحفظة"));
+        await openPayForm();
+        fireEvent.click(screen.getByText("نسخ"));
+        expect(await screen.findByText("انتسخ")).toBeTruthy();
+        expect(writeText).toHaveBeenCalledWith("07701234567");
         const receipt = new File(["x"], "receipt.jpg", { type: "image/jpeg" });
-        fireEvent.change(screen.getByTestId("topup-file"), { target: { files: [receipt] } });
-        fireEvent.click(screen.getByText("إرسال للمراجعة"));
+        expect((screen.getByTestId("topup-send") as HTMLButtonElement).disabled).toBe(true);
+        fireEvent.drop(screen.getByText("صورة الوصل").closest("button") as HTMLButtonElement, { dataTransfer: { files: [receipt] } });
+        expect(screen.getByText("receipt.jpg")).toBeTruthy();
+        fireEvent.click(screen.getByText("دزّها"));
         expect(submitTopup).toHaveBeenCalledWith({ amount: 50_000, method: "zain_cash", file: receipt }, expect.anything());
-        const sent = screen.getByTestId("topup-sent");
-        expect(sent.textContent).toContain("اندز، نفعّل خلال ساعة بأوقات الدوام");
-        expect(sent.textContent).toContain("أوقات الدوام: السبت إلى الخميس، 10 إلى 6");
-        expect((within(sent).getByText("راسلنا على واتساب").closest("a") as HTMLAnchorElement).href).toBe("https://wa.me/9647701234567");
-        fireEvent.click(within(sent).getByText("تمام"));
-        expect(screen.queryByTestId("topup-sent")).toBeNull();
+        // Sent: the form is done, the line takes over.
+        expect(screen.queryByTestId("topup-form")).toBeNull();
+        vi.unstubAllGlobals();
+    });
+
+    it("refuses a file that cannot be a receipt and keeps the one it had", async () => {
+        show();
+        await openPayForm();
+        fireEvent.change(screen.getByTestId("topup-file"), { target: { files: [new File(["x"], "receipt.pdf", { type: "application/pdf" })] } });
+        fireEvent.change(screen.getByTestId("topup-file"), { target: { files: [new File(["x"], "notes.txt", { type: "text/plain" })] } });
+        expect(screen.getByText("receipt.pdf")).toBeTruthy();
+        expect(screen.queryByText("notes.txt")).toBeNull();
+    });
+
+    it("follows a sent receipt: being checked, with our hours and how to reach us, then in the wallet", async () => {
+        state.payment = { ...state.payment, working_hours: "السبت إلى الخميس، 10 إلى 6", support_whatsapp: "+964 770 123 4567" };
+        state.requests = [request({ id: "r9" })];
+        const view = show();
+        const track = await screen.findByTestId("payment-track");
+        expect(track.dataset.state).toBe("pending");
+        expect(within(track).getByText("ندقّقه").closest("li")?.getAttribute("aria-current")).toBe("step");
+        expect(track.textContent).toContain("نخلّصه خلال ساعة بأوقات الدوام");
+        expect(track.textContent).toContain("أوقات الدوام: السبت إلى الخميس، 10 إلى 6");
+        expect((within(track).getByText("راسلنا على واتساب").closest("a") as HTMLAnchorElement).href).toBe("https://wa.me/9647701234567");
+        // Our team accepts it while the page is open.
+        state.requests = [request({ id: "r9", outcome: "approved", decided_at: "2026-11-08T11:00:00Z", credited_iqd: 25_000 })];
+        view.rerender(page());
+        const done = await screen.findByTestId("payment-track");
+        expect(done.dataset.state).toBe("approved");
+        expect(within(done).getByText("صارت بمحفظتك").closest("li")?.getAttribute("aria-current")).toBe("step");
+        // Opened later, an accepted receipt is only in the list.
+        cleanup();
+        show();
+        expect(screen.queryByTestId("payment-track")).toBeNull();
+    });
+
+    it("a locked shop sees its shop open at the end of the line, once it is", async () => {
+        state.lock = { ...LOCK, locked: true, reason: "unpaid", balance_iqd: 0 };
+        state.requests = [request({ id: "r9" })];
+        const view = show();
+        expect((await screen.findByTestId("payment-track")).textContent).toContain("محلك مفتوح");
+        state.requests = [request({ id: "r9", outcome: "approved", decided_at: "2026-11-08T11:00:00Z", credited_iqd: 1000 })];
+        view.rerender(page());
+        // Accepted, but not enough to open it: the money is in the wallet and no more is said.
+        expect((await screen.findByTestId("payment-track")).textContent).toContain("صارت بمحفظتك");
+        state.lock = LOCK;
+        view.rerender(page());
+        expect((await screen.findByTestId("payment-track")).textContent).toContain("محلك مفتوح");
     });
 });
 

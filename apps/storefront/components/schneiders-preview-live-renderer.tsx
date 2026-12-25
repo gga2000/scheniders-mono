@@ -23,15 +23,16 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { isSectionEnabled } from "@scheniders/shared";
+import { findingSettings, isSectionEnabled } from "@scheniders/shared";
 import type {
   GlobalSections,
   PageConfig,
   RuntimeContext,
   SectionInstance,
 } from "@scheniders/shared";
-import { RenderSection, pageRuntime, withDefaultSections } from "@scheniders/sections";
+import { RenderSection, isAutoSection, pageRuntime, withDefaultSections, withFindingSections } from "@scheniders/sections";
 import type { SectionRenderContext } from "@scheniders/sections";
+import { ClipPlayerLoader } from "@scheniders/sections/helpers/clip-player-loader";
 import { isAllowedParentOrigin, isSafePreviewNavUrl } from "@/lib/preview-origin";
 import { globalSlotInstance, type GlobalSlot } from "@/lib/global-slots";
 
@@ -172,7 +173,11 @@ export function SchneidersPreviewLiveRenderer({
   // the header and footer with the plain runtime, as storefront-globals
   // renders them.
   const pageIsEmpty = pageConfig.sections.length === 0;
-  const pageSections = withDefaultSections(pageConfig).sections.filter((s) => s.enabled);
+  // The finding sections the store places by itself are stand-ins too.
+  const pageSections = withFindingSections(
+    withDefaultSections(pageConfig),
+    findingSettings(renderCtx.tenant.store_config_v2?.commerce),
+  ).sections.filter((s) => s.enabled);
   const sectionRuntime = pageRuntime(runtime, pageSections);
   const render = (instance: SectionInstance, sectionOf: RuntimeContext, standIn: boolean): React.ReactElement => (
     <RenderSection
@@ -186,8 +191,9 @@ export function SchneidersPreviewLiveRenderer({
 
   return (
     <>
+      {(renderCtx.product?.clip || renderCtx.products.some((p) => p.clip)) && <ClipPlayerLoader />}
       {chrome(TOP_SLOTS).map((instance) => render(instance, runtime, false))}
-      {pageSections.map((instance) => render(instance, sectionRuntime, pageIsEmpty))}
+      {pageSections.map((instance) => render(instance, sectionRuntime, pageIsEmpty || isAutoSection(instance)))}
       {chrome(BOTTOM_SLOTS).map((instance) => render(instance, runtime, false))}
     </>
   );

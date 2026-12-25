@@ -47,6 +47,7 @@ import {
     FOUNDATION_STEPS,
     canRevisit,
     cardBefore,
+    foundationDoneCount,
     nextFoundationStep,
     type BasicsCard,
     type FoundationStep,
@@ -65,9 +66,12 @@ import { useBillingLock } from "@/hooks/use-billing-lock";
 import { useTenant } from "@/hooks/use-tenant";
 import { isBillingExempt } from "@/lib/billing-exempt";
 import { GuideOpenShop } from "./guide-open-shop";
+import { GuidePill } from "./guide-pill";
+import { GuideProductLanded } from "./guide-product-landed";
 import { GuideShopStep } from "./guide-shop-step";
 import { GuideStaffTour } from "./guide-staff-tour";
 import { useGuideEventLog } from "./use-guide-event-log";
+import { useLookAround } from "./use-look-around";
 import { reachedGuideEvents } from "@/lib/merchant-guide/events";
 import { GuideWelcome } from "./guide-welcome";
 import { useGuideSetup } from "./guide-setup-store";
@@ -224,6 +228,26 @@ export function MerchantGuide() {
     );
     useGuideEventLog(tenantId, userId, enabled && isAdmin && progressQ.isSuccess, reached);
 
+    // The first product went in while the guide was watching: shown once, there and then.
+    const [productSeen, setProductSeen] = useState<boolean | null>(null);
+    const [landed, setLanded] = useState(false);
+    if (status && status.product !== productSeen) {
+        setProductSeen(status.product);
+        if (productSeen === false && status.product && setupStep !== null) setLanded(true);
+    }
+
+    const practiceDone = !!progress?.phases.find_product?.done_at;
+    const stepShown = viewing !== null && next !== null && status && canRevisit(viewing, next, status) ? viewing : next;
+    // The first product is in: a short practice, from Orders to adding the second one.
+    const practising = viewing === null && !!status?.product && (!practiceDone || practiceAgain !== "no");
+    const pagedStep = setupStep !== null && !practising && stepShown !== "shop" ? stepShown : null;
+    const { looking, resume } = useLookAround(pagedStep, pathname);
+    const setResume = useGuideSetup((s) => s.setResume);
+    useEffect(() => {
+        setResume(looking ? resume : null);
+        return () => setResume(null);
+    }, [looking, resume, setResume]);
+
     if (!enabled || !progressQ.isSuccess || !tenantId || !userId || lock?.locked) return null;
 
     const soundOn = progress?.sound_on ?? true;
@@ -271,8 +295,6 @@ export function MerchantGuide() {
                 slug={shopQ.data?.slug ?? ""}
                 tenantId={tenantId}
                 shopName={shopQ.data?.working?.brand_kit?.identity?.name?.trim() ?? ""}
-                logoUrl={shopQ.data?.working?.brand_kit?.identity?.logo_url?.trim() ?? ""}
-                firstProduct={shopQ.data?.firstProduct ?? null}
                 soundOn={soundOn}
                 onToggleSound={toggleSound}
                 onClose={() => persist({ done_seen_at: new Date().toISOString() })}
@@ -342,9 +364,19 @@ export function MerchantGuide() {
         );
     }
 
-    if (next === null) return null;
+    if (next === null || stepShown === null) return null;
 
-    const practiceDone = !!phases.find_product?.done_at;
+    if (landed && shop.firstProduct) {
+        return (
+            <GuideProductLanded
+                shopName={shop.working?.brand_kit?.identity?.name?.trim() || shop.businessName}
+                logoUrl={shop.working?.brand_kit?.identity?.logo_url?.trim() ?? ""}
+                product={shop.firstProduct}
+                onNext={() => setLanded(false)}
+            />
+        );
+    }
+
     // Moving to another card drops a pending «نشر» from the editor: nothing was published.
     const showStep = (step: FoundationStep): void => {
         setOpenRequest(null);
@@ -396,8 +428,7 @@ export function MerchantGuide() {
         );
     }
 
-    // The first product is in: a short practice, from Orders to adding the second one.
-    if (viewing === null && status.product && (!practiceDone || practiceAgain !== "no")) {
+    if (practising) {
         return (
             <GuideFindProduct
                 record={phases.find_product}
@@ -420,7 +451,6 @@ export function MerchantGuide() {
         );
     }
 
-    const stepShown = viewing !== null && canRevisit(viewing, next, status) ? viewing : next;
     const putLogoOff = (): void => {
         setLogoLaterNow(true);
         persist({ phases: { ...phases, logo_later_at: new Date().toISOString() } });
@@ -445,6 +475,18 @@ export function MerchantGuide() {
                 soundOn={soundOn}
                 onToggleSound={toggleSound}
                 pillLeft={pillLeft}
+            />
+        );
+    }
+
+    if (looking) {
+        return (
+            <GuidePill
+                left={pillLeft}
+                label={t("guide.phase.foundation")}
+                done={foundationDoneCount(status)}
+                total={FOUNDATION_STEPS.length}
+                onOpen={resume}
             />
         );
     }

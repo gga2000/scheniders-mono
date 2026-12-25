@@ -56,6 +56,7 @@ import {
   type OrderKey,
 } from "./helpers/order-submission";
 import { NOTES_MAX_LENGTH } from "./helpers/order-notes";
+import { EARLY_FORM } from "./helpers/early-form";
 import { useEarlyFormInput } from "./helpers/use-early-form-input";
 import {
   clearCheckoutDraft,
@@ -71,6 +72,7 @@ import {
   writeCustomerMemory,
 } from "./helpers/customer-memory";
 import type { StoreConfigV2, LocaleCode } from "@scheniders/shared";
+import { RoadNotice } from "./helpers/road-notice";
 import { CenteredSectionHeader, ChunkyButton, MaterialIcon, WhatsAppButton } from "./helpers/primitives";
 import { ChapterHeading } from "./helpers/chapter-heading";
 import { DeliveryChips, useDeliveryOptions, useOpenDeliveryChoice } from "./helpers/delivery-chips.client";
@@ -1017,6 +1019,7 @@ export function CheckoutFormRender({
           )}
           <form
             ref={formRef}
+            {...EARLY_FORM}
             suppressHydrationWarning // data-early-submit (helpers/early-form)
             onSubmit={onSubmit}
             className="space-y-bk-sm"
@@ -1188,6 +1191,12 @@ export function CheckoutFormRender({
                 </select>
                 {missingLine("governorate", form.governorate_code)}
               </label>
+              <RoadNotice
+                settings={commerce}
+                governorate={form.governorate_code}
+                locale={locale}
+                className="sm:order-last sm:col-span-2"
+              />
               <label className="block">
                 <span className={labelCls}>{s("area")}</span>
                 <input

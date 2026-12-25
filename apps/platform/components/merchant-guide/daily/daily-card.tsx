@@ -16,18 +16,9 @@ import { DailyMoment } from "./daily-moment";
 import { DailyProducts } from "./daily-products";
 import { DailyRing } from "./daily-ring";
 import { DailyShare } from "./daily-share";
+import { DAILY_FILM } from "./daily-words";
 import type { DailyCardShown } from "./use-daily-steps";
 
-/** Each step's own scene (public/onboarding), dark on the left where the words stand and lit by its last frame. */
-const FILM: Record<DailyStep, string> = {
-    open: "day-open",
-    order: "day-order",
-    products: "day-products",
-    delivery: "day-delivery",
-    share: "day-share",
-    ring: "day-ring",
-    look: "day-look",
-};
 /** A finished step: the street's lights come on, row after row. All seven: the shop itself opens. */
 const MOMENT_FILM = "day-done";
 /** Where a phone's narrow frame looks in each scene, so its subject is never cut out. */
@@ -81,7 +72,7 @@ export function DailyCard({
     const reduced = useReducedMotion();
     const { kind, step } = card;
     const asking = kind === "ask";
-    const film = asking ? FILM[step] : view.next ? MOMENT_FILM : FILM.open;
+    const film = asking ? DAILY_FILM[step] : view.next ? MOMENT_FILM : DAILY_FILM.open;
     const scene = `${kind}-${step}`;
 
     useEffect(() => {

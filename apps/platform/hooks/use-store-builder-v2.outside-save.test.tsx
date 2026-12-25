@@ -45,7 +45,7 @@ vi.mock("@/lib/supabase", () => ({
       // publish_store_config_v2
       if (refusePublish) return { data: null, error: { code: "P0001", message: refusePublish } };
       publishes.push({ config: args.p_config, accepted: !stale });
-      if (stale) return { data: null, error: { code: "40001", message: "draft_changed" } };
+      if (stale) return { data: null, error: { code: "PT409", message: "draft_changed" } };
       server.live = args.p_config;
       server.draft = null;
       server.rev += 1;

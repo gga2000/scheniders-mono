@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200" role="img" aria-label="Clothes rail section preview">
+  <rect width="320" height="200" fill="#dcddc6"/>
+  <rect y="26" width="320" height="4" fill="#8f8b74"/>
+  <path d="M14 32h20v104l-20-6z" fill="#4a2540"/>
+  <path d="M40 32h20v104l-20-6z" fill="#6b7040"/>
+  <path d="M66 32h20v104l-20-6z" fill="#1f2f57"/>
+  <path d="M92 32h20v104l-20-6z" fill="#b69d7f"/>
+  <path d="M206 32h20v104l-20-6z" fill="#3a3b40"/>
+  <path d="M232 32h20v104l-20-6z" fill="#c07c7c"/>
+  <path d="M258 32h20v104l-20-6z" fill="#1b1c1e"/>
+  <path d="M284 32h20v104l-20-6z" fill="#6b7040"/>
+  <rect x="126" y="32" width="68" height="112" fill="#c9c9af"/>
+  <path d="M154 46h12l14 8 6 34h-8l-3-14 5 62h-40l5-62-3 14h-8l6-34z" fill="#3b421c"/>
+  <rect x="124" y="154" width="72" height="8" fill="#2c3115"/>
+  <rect x="132" y="170" width="56" height="18" fill="#3b421c"/>
+</svg>

@@ -165,15 +165,15 @@ describe("productRepository SKU persistence", () => {
 describe("productRepository price changes", () => {
     it("restores each product's own price, and its 'was' and website price only where the change cleared them, in one call", async () => {
         await productRepository.restorePrices([
-            { id: "p1", price: 20000, compare_at_price: 25000, website_price: 22000, currentPrice: 30000, restoreCompareAt: true, restoreWebsite: true },
-            { id: "p2", price: 15000, compare_at_price: null, website_price: null, currentPrice: 30000, restoreCompareAt: false, restoreWebsite: false },
+            { id: "p1", price: 20000, compare_at_price: 25000, website_price: 22000, currentPrice: 30000, restoreCompareAt: true, restoreWebsite: true, withSizes: true },
+            { id: "p2", price: 15000, compare_at_price: null, website_price: null, currentPrice: 30000, restoreCompareAt: false, restoreWebsite: false, withSizes: false },
         ]);
 
         expect(rpcSpy).toHaveBeenCalledTimes(1);
         expect(rpcSpy).toHaveBeenCalledWith("set_product_prices", {
             p_changes: [
-                { id: "p1", price: 20000, expected_price: 30000, set_compare_at: true, compare_at_price: 25000, set_website: true, website_price: 22000 },
-                { id: "p2", price: 15000, expected_price: 30000, set_compare_at: false, compare_at_price: null, set_website: false, website_price: null },
+                { id: "p1", price: 20000, expected_price: 30000, set_compare_at: true, compare_at_price: 25000, set_website: true, website_price: 22000, with_sizes: true },
+                { id: "p2", price: 15000, expected_price: 30000, set_compare_at: false, compare_at_price: null, set_website: false, website_price: null, with_sizes: false },
             ],
             p_reason: "Bulk price change undone",
         });
@@ -183,24 +183,32 @@ describe("productRepository price changes", () => {
     it("changes the price and clears compare-at only where asked, in one call", async () => {
         await productRepository.bulkChangePrice(
             [
-                { id: "p1", oldPrice: 30000, clearCompareAt: true, clearWebsitePrice: true },
-                { id: "p2", oldPrice: 30000, clearCompareAt: false, clearWebsitePrice: false },
+                { id: "p1", clearCompareAt: true, clearWebsitePrice: true, withSizes: false },
+                { id: "p2", clearCompareAt: false, clearWebsitePrice: false, withSizes: true },
             ],
             20000,
         );
         expect(rpcSpy).toHaveBeenCalledWith("set_product_prices", {
             p_changes: [
-                { id: "p1", price: 20000, set_compare_at: true, compare_at_price: null, set_website: true, website_price: null },
-                { id: "p2", price: 20000, set_compare_at: false, compare_at_price: null, set_website: false, website_price: null },
+                { id: "p1", price: 20000, set_compare_at: true, compare_at_price: null, set_website: true, website_price: null, with_sizes: false },
+                { id: "p2", price: 20000, set_compare_at: false, compare_at_price: null, set_website: false, website_price: null, with_sizes: true },
             ],
             p_reason: "Bulk price change",
+        });
+    });
+
+    it("changes one product's price only while it still is the one on the screen", async () => {
+        await productRepository.changePrice({ id: "p1", from: 30000, price: 28000, clearCompareAt: false, withSizes: true });
+        expect(rpcSpy).toHaveBeenCalledWith("set_product_prices", {
+            p_changes: [{ id: "p1", price: 28000, expected_price: 30000, set_compare_at: false, compare_at_price: null, with_sizes: true }],
+            p_reason: "Manual price update",
         });
     });
 
     it("reports a refused change as a permission problem, not a success", async () => {
         rpcResult = { data: null, error: { code: "42501", message: "product not found or not allowed" } };
         await expect(
-            productRepository.restorePrices([{ id: "p1", price: 1000, compare_at_price: null, website_price: null, currentPrice: 2000, restoreCompareAt: false, restoreWebsite: false }]),
+            productRepository.restorePrices([{ id: "p1", price: 1000, compare_at_price: null, website_price: null, currentPrice: 2000, restoreCompareAt: false, restoreWebsite: false, withSizes: false }]),
         ).rejects.toBeInstanceOf(ProductWriteDeniedError);
     });
 });
@@ -245,7 +253,7 @@ describe("productRepository.swapMainPhoto", () => {
     });
 
     it("says the product changed elsewhere when the main photo or version moved on", async () => {
-        rpcResult = { data: null, error: { code: "40001", message: "swap_product_main_photo: product changed since it was loaded" } };
+        rpcResult = { data: null, error: { code: "PT409", message: "swap_product_main_photo: product changed since it was loaded" } };
         await expect(productRepository.swapMainPhoto(args)).rejects.toBeInstanceOf(ProductChangedElsewhereError);
     });
 });

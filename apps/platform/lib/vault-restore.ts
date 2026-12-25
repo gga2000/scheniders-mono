@@ -1,3 +1,5 @@
+import { parseProductClip } from "@scheniders/shared";
+
 /**
  * What a vault restore may write into `products` and `customer_metadata`.
  *
@@ -18,7 +20,9 @@ export const PRODUCT_RESTORE_COLUMNS: readonly string[] = [
     "category_id", "lightfunnels_aliases", "is_supply", "product_type", "weight", "dimensions_json",
     "duration_minutes", "booking_enabled", "download_url", "file_size", "license_key_pattern",
     "short_name", "bestseller_rank", "is_filler", "sell_unit", "unit_step", "track_serials", "brand", "size_ml", "display_name", "gender", "created_at",
-    "stock_quantity", "open_box_quantity",
+    "stock_quantity", "open_box_quantity", "storefront_stock", "storefront_sold_out",
+    "box_slots", "box_category_id", "made_to_order", "lead_days_min", "lead_days_max", "occasions", "gift_addon",
+    "age_min_years", "age_max_years", "label_warnings", "label_rule", "part_values", "scent_notes", "clip",
 ];
 
 export const CUSTOMER_RESTORE_COLUMNS: readonly string[] = [
@@ -64,7 +68,12 @@ function pick(row: Record<string, unknown>, columns: readonly string[]): Record<
 }
 
 export function pickProductWrite(row: Record<string, unknown>, tenantId: string): Record<string, unknown> {
-    return { ...pick(row, PRODUCT_RESTORE_COLUMNS), tenant_id: tenantId };
+    const write = { ...pick(row, PRODUCT_RESTORE_COLUMNS), tenant_id: tenantId };
+    if (!("clip" in write)) return write;
+    // The database refuses a clip from outside the shop's own folder (products_clip_chk),
+    // and with it the whole batch: a product from another store's backup comes back without one.
+    const clip = parseProductClip(write.clip);
+    return { ...write, clip: clip?.path.startsWith(`${tenantId}/`) ? clip : null };
 }
 
 export function pickCustomerWrite(row: Record<string, unknown>, tenantId: string): Record<string, unknown> {

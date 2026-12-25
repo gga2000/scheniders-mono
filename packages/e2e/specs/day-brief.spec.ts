@@ -64,6 +64,21 @@ test("the morning card comes once a day, says the night, and leads to the work",
     await expect(phone.getByTestId("day-brief")).toBeHidden();
 });
 
+test("the morning after a shop's best day, the card says so", async ({ people }) => {
+    const shop = await openPaidShop();
+    await rows(db.from("tenants").update({ created_at: new Date(midnight() - 30 * 24 * HOUR).toISOString() }).eq("id", shop.id).select("id"));
+    const product = await addProduct(shop);
+    // Three weeks ago one order; yesterday three, a minute apart (orders on one instant are an import, and set no record).
+    await orderedAt(await haveOrder(shop, product), midnight() - 21 * 24 * HOUR + 11 * HOUR);
+    for (const minute of [1, 2, 3]) await orderedAt(await haveOrder(shop, product), midnight() - 12 * HOUR + minute * 60_000);
+
+    const page = await inTheMorning(people.merchant(shop.owner));
+    await page.goto("/orders");
+    const card = page.getByTestId("day-brief");
+    await expect(card.getByRole("heading", { level: 2 })).toHaveText(/البارحة إجانا\s*3 طلبات/);
+    await expect(card.getByTestId("day-brief-win")).toHaveText("أحسن يوم من بدينا");
+});
+
 test("a shop on its first day is left alone", async ({ people }) => {
     const shop = await openPaidShop();
     await haveOrder(shop, await addProduct(shop), { status: "new" });

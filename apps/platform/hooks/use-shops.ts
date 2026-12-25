@@ -54,7 +54,7 @@ const tillEventSchema = z.object({
     shop_id: z.string(),
     cashier_id: z.string(),
     approved_by: z.string().nullable(),
-    kind: z.enum(["line_removed", "price_changed", "discount_approved", "payout"]),
+    kind: z.enum(["line_removed", "price_changed", "discount_approved", "payout", "refund"]),
     data: z.record(z.string(), z.unknown()),
     created_at: z.string(),
 });

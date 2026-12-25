@@ -940,7 +940,8 @@ export function useOrdersPageModel() {
     const guardedBulkActions = {
         ...bulkActions,
         archive: teamBulk(bulkActions.archive),
-        remove: teamBulk(bulkActions.remove),
+        // Only who may delete orders sees the button; the server and the database refuse the rest.
+        remove: can(PERMISSIONS.DELETE_ORDERS) ? teamBulk(bulkActions.remove) : undefined,
         reschedule: teamBulk(async () => bulkActions.reschedule()),
         confirm: async () => {
             const ids = Array.from(useOrderStore.getState().selectedOrders);
