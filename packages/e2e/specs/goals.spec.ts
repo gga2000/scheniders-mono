@@ -139,6 +139,13 @@ test("a quiet shop's goal rests until an order comes in", async ({ people }) => 
     const page = await people.merchant(shop.owner);
     await home(page);
     await expect(page.getByTestId("goal-rest")).toContainText("آخر طلب قبل 4 أيام");
+    // Asleep, it still says what it is: here and on every other page.
+    await expect(page.getByTestId("goal-rest")).toContainText("هدفك 5 طلبات باليوم");
+    await page.goto("/orders");
+    await expect(page.getByTestId("goal-pill")).toContainText("هدفك 5 طلبات باليوم");
+    await page.goto("/products");
+    await page.getByTestId("goal-mini").click();
+    await expect(page.getByTestId("goal-panel").getByTestId("rest-band")).toContainText("هدفك 5 طلبات باليوم");
     await haveOrder(shop, perfume);
     await home(page);
     await expect(page.getByTestId("goal-band")).toContainText("باقيلك 4 طلبات");
@@ -168,23 +175,95 @@ test("a shop beats its records: a card for each, a shelf that keeps them, and it
     await page.goto("/orders");
     await expect(page.getByTestId("win-day")).toContainText("أحسن يوم من بديت");
     await expect(page.getByTestId("win-day")).toContainText("قبله كان الرقم 2");
-    await expect(page.getByTestId("goal-mini")).toHaveAttribute("title", "هدف اليوم: 4 من 10");
+    await expect(page.getByTestId("goal-pill")).toHaveAttribute("title", "هدف اليوم: 4 من 10");
     // The hour waits its turn, and each is told once.
     await page.goto("/orders");
     await expect(page.getByTestId("win-hour")).toContainText("4 طلبات الساعة 12 بالليل");
     await page.goto("/orders");
     await noWin(page);
 
+    await page.goto("/products");
+    await expect(page.getByTestId("goal-mini")).toHaveAttribute("title", "هدف اليوم: 4 من 10");
     await page.getByTestId("goal-mini").click();
-    await expect(page.getByTestId("goal-band")).toBeVisible();
-    await expect(page.getByTestId("goal-mini")).toHaveCount(0);
-    await page.getByTestId("records-open").click();
+    const panel = page.getByTestId("goal-panel");
+    await expect(panel.getByTestId("goal-band")).toContainText("باقيلك 6 طلبات");
+    await panel.getByTestId("records-open").click();
     const shelf = page.getByTestId("records-dialog");
     await expect(shelf.getByTestId("record-hour")).toContainText("4");
     await expect(shelf.getByTestId("record-day")).toHaveAttribute("href", `/orders?from=${today}&to=${today}`);
+    // It leads to another page, and none of the windows go along.
     await shelf.getByTestId("record-day").click();
     await expect(page).toHaveURL(/\/orders/);
     await expect(shelf).toHaveCount(0);
+    await expect(panel).toHaveCount(0);
+});
+
+test("the Orders page keeps the goal in sight all the way down, and all of it is one press away", async ({ people }) => {
+    test.setTimeout(90_000);
+    const shop = await openPaidShop();
+    const perfume = await addProduct(shop);
+    for (let n = 1; n <= 8; n++) await haveOrder(shop, perfume);
+    await setGoal(shop, 20);
+    const page = await people.merchant(shop.owner);
+    await page.goto("/orders");
+    const pill = page.getByTestId("goal-pill");
+    const float = page.getByTestId("goal-float");
+    const ring = page.getByTestId("goal-mini");
+    await expect(pill).toContainText("باقيلك 12 طلب");
+    // One goal on the page, never two.
+    await expect(float).toHaveCount(0);
+    await expect(ring).toHaveCount(0);
+
+    await page.mouse.move(700, 600);
+    await page.mouse.wheel(0, 800);
+    await expect(float).toContainText("باقيلك 12 طلب");
+    // The ring left with the top bar.
+    await expect(ring).not.toBeInViewport();
+    await float.getByTestId("goal-pill").click();
+    const panel = page.getByTestId("goal-panel");
+    await expect(panel.getByTestId("goal-band")).toContainText("باقيلك 12 طلب");
+    await panel.getByTestId("goal-change").click();
+    await page.getByTestId("goal-input").fill("٣٠");
+    await page.getByTestId("goal-save").click();
+    await expect(panel.getByTestId("goal-band")).toContainText("باقيلك 22 طلب");
+    await expect(float).toContainText("باقيلك 22 طلب");
+    expect(await goalOf(shop)).toBe(30);
+    // A press beside it closes it, and does nothing to the order lying there.
+    await page.mouse.click(1300, 860);
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+
+    // A little way up the top bar comes back, with the goal in it.
+    await page.mouse.wheel(0, -120);
+    await expect(ring).toBeInViewport();
+    await expect(ring).toHaveAttribute("title", "هدف اليوم: 8 من 30");
+    await expect(float).toHaveCount(0);
+    await page.mouse.wheel(0, -3000);
+    await expect(ring).toHaveCount(0);
+    await expect(pill).toContainText("باقيلك 22 طلب");
+});
+
+test("the Orders page asks a shop's managers for a goal, and shows it to its staff to read", async ({ people }) => {
+    const shop = await openPaidShop();
+    const employee = await hire(shop, "employee");
+    await haveOrder(shop, await addProduct(shop));
+    const [page, theirs] = [await people.merchant(shop.owner), await people.merchant(employee)];
+    await theirs.goto("/orders");
+    await expect(theirs.locator("[data-orders-header-count]")).toHaveText("1");
+    await page.goto("/orders");
+    const pill = page.getByTestId("goal-pill");
+    await expect(pill).toContainText("شكد هدفك باليوم؟");
+    await expect(theirs.getByTestId("goal-pill")).toHaveCount(0);
+
+    await pill.click();
+    await page.getByTestId("goal-panel").getByTestId("goal-pick-higher").click();
+    await expect(pill).toContainText("باقيلك طلبين");
+    expect(await goalOf(shop)).toBe(3);
+
+    await theirs.reload();
+    await theirs.getByTestId("goal-pill").click();
+    const panel = theirs.getByTestId("goal-panel");
+    await expect(panel.getByTestId("goal-band")).toContainText("باقيلك طلبين");
+    await expect(panel.getByTestId("goal-change")).toHaveCount(0);
 });
 
 test("no other shop reads a shop's records", async () => {
