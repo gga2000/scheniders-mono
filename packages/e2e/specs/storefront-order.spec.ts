@@ -29,6 +29,32 @@ test("a shopper orders cash on delivery and the shop gets the order", async ({ p
     expect((await stockOf(product)).stock_quantity).toBe(10);
 });
 
+test("an order filled in before the page's scripts arrive goes through once they do", async ({ people }) => {
+    const shop = await openShop();
+    const product = await addProduct(shop, { price: 25_000, stock: 10 });
+    const page = await people.shopper();
+    let arrive = () => {};
+    const arrived = new Promise<void>((resolve) => { arrive = resolve; });
+    await page.route(/\/_next\/static\/.*\.js/, async (route) => {
+        await arrived;
+        await route.fallback();
+    });
+
+    await page.goto(storeUrl(shop.slug, `/products/${product.id}`), { waitUntil: "commit" });
+    // Each step opens the next one by itself, with no script but the one in the page's head.
+    await fillOrder(page, uniquePhone());
+    await page.getByRole("button", { name: /^الكمية/ }).click();
+    await page.getByRole("button", { name: "زيادة الكمية" }).click();
+    await page.getByRole("button", { name: "ثبّت طلبي" }).click();
+    expect(await ordersOf(shop)).toHaveLength(0);
+
+    arrive();
+    await expect(page).toHaveURL(/\/checkout\/success/);
+    const orders = await ordersOf(shop);
+    expect(orders).toHaveLength(1);
+    expect(orders[0]).toMatchObject({ price: 50_000, customer_name: "علي حسن" });
+});
+
 test("a shopper orders two products through the cart", async ({ people }) => {
     const shop = await openShop();
     const first = await addProduct(shop, { name: "عطر الورد", price: 20_000 });

@@ -56,6 +56,7 @@ import {
   type OrderKey,
 } from "./helpers/order-submission";
 import { NOTES_MAX_LENGTH } from "./helpers/order-notes";
+import { EARLY_FORM } from "./helpers/early-form";
 import { useEarlyFormInput } from "./helpers/use-early-form-input";
 import {
   clearCheckoutDraft,
@@ -1018,6 +1019,7 @@ export function CheckoutFormRender({
           )}
           <form
             ref={formRef}
+            {...EARLY_FORM}
             suppressHydrationWarning // data-early-submit (helpers/early-form)
             onSubmit={onSubmit}
             className="space-y-bk-sm"

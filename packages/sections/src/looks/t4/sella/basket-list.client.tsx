@@ -5,6 +5,7 @@ import type { LocaleCode } from "@scheniders/shared";
 import { formatPrice } from "../../../helpers/format";
 import { MaterialIcon } from "../../../helpers/primitives";
 import { readsRtl } from "../../../helpers/reading";
+import { EARLY_FORM } from "../../../helpers/early-form";
 import { useEarlyFormInput } from "../../../helpers/use-early-form-input";
 import { cn } from "../../../helpers/utils";
 import { LookStyle } from "../shell/look-style";
@@ -109,6 +110,8 @@ export function BasketListClient({
           )}
           <form
             ref={formRef}
+            {...EARLY_FORM}
+            suppressHydrationWarning // data-early-submit (helpers/early-form)
             className="t4bl-new"
             onSubmit={(e) => {
               e.preventDefault();
