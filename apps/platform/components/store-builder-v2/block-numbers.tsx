@@ -16,7 +16,7 @@ import type { LocaleCode, SectionInstance } from "@scheniders/shared";
 import { cn } from "@/lib/utils";
 import { STRINGS, t, tFormat } from "@/lib/editor-i18n";
 import { getManifestEntry, sectionDisplayName } from "@/lib/sections-manifest";
-import { ENOUGH_VISITS, readPage } from "@/lib/block-numbers";
+import { ENOUGH_VISITS, floats, readPage } from "@/lib/block-numbers";
 import { SectionTile } from "./section-tile";
 import { BLOCK_NUMBER_DAYS, useBlockNumbers, type BlockNumberDays } from "@/hooks/use-block-numbers";
 
@@ -59,8 +59,8 @@ export function BlockNumbers({
 
     const moveDown = (id: string): void => {
         const at = sections.findIndex((s) => s.id === id);
-        // The next block shoppers see, not a hidden one between them.
-        const below = sections.findIndex((s, i) => i > at && s.enabled);
+        // The next block down the page, not a hidden or floating one between.
+        const below = sections.findIndex((s, i) => i > at && s.enabled && !floats(s));
         if (at >= 0 && below > at) onChange(arrayMove(sections, at, below));
     };
 
@@ -143,7 +143,7 @@ export function BlockNumbers({
                                                 <span className="block truncate text-sm font-semibold text-foreground">{nameOf(section)}</span>
                                                 <span className="block text-xs text-foreground/70 tabular-nums">
                                                     {reached === null
-                                                        ? t(section.enabled ? S.not_counted : S.hidden, locale)
+                                                        ? t(!section.enabled ? S.hidden : floats(section) ? S.floats : S.not_counted, locale)
                                                         : tFormat(S.tapped, locale, { percent: String(tapped) })}
                                                 </span>
                                             </span>

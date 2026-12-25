@@ -37,7 +37,8 @@ export interface OfferPrefill {
     type: OfferType;
     triggerProductIds: string[];
     offerId: string;
-    price: number;
+    /** Left out when the offer starts as a percentage. */
+    price?: number;
 }
 
 export type EditorTarget =

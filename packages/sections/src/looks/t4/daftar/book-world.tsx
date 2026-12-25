@@ -57,17 +57,19 @@ function BookWorldRender({ props, ctx }: { props: Props; ctx: SectionRenderConte
         <h1 data-i18n-field="heading_i18n">{resolveI18n(props.heading_i18n, locale)}</h1>
         {sub && <p data-i18n-field="subheading_i18n">{sub}</p>}
       </div>
-      {props.moon_url && (
-        <div className="t4bw-moon">
-          <Photo src={props.moon_url} alt="" sizes="(orientation: portrait) 46vw, 19vw" priority className="object-contain" />
-        </div>
-      )}
-      {props.image_url && (
-        <div className="t4bw-city">
-          <Photo src={props.image_url} alt="" sizes="(orientation: portrait) 100vw, 1px" priority className="t4bw-tall" />
-          <Photo src={props.wide_image_url || props.image_url} alt="" sizes="(orientation: portrait) 1px, 100vw" priority className="t4bw-wide" />
-        </div>
-      )}
+      <div className="t4bw-sky">
+        {props.moon_url && (
+          <div className="t4bw-moon">
+            <Photo src={props.moon_url} alt="" sizes="(orientation: portrait) 46vw, 19vw" priority className="object-contain" />
+          </div>
+        )}
+        {props.image_url && (
+          <div className="t4bw-city">
+            <Photo src={props.image_url} alt="" sizes="(orientation: portrait) 100vw, 1px" priority className="t4bw-tall" />
+            <Photo src={props.wide_image_url || props.image_url} alt="" sizes="(orientation: portrait) 1px, 100vw" priority className="t4bw-wide" />
+          </div>
+        )}
+      </div>
       {link && (
         <StoreLink href="/products" className="t4bw-go">
           <span data-i18n-field="link_label_i18n">{link}</span>
