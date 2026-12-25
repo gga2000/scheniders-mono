@@ -3,8 +3,10 @@ import ageNumerals from "./blocks/age_numerals";
 import letterBlocks from "./blocks/letter_blocks";
 import routineSwitch from "./dawn/routine_switch";
 import textureWords from "./dawn/texture_words";
-import galleryHalls from "./gallery/gallery_halls";
-import torchNotes from "./gallery/torch_notes";
+import perfumeBottle from "./mist/perfume_bottle";
+import perfumeStory from "./mist/perfume_story";
+import scentMoments from "./mist/scent_moments";
+import sunnyBand from "./mist/sunny_band";
 import photoAsk from "./photo_ask";
 import productStage from "./product_stage";
 import productStory from "./product_story";
@@ -18,8 +20,10 @@ export const t3Sections = lookSections(
   productStory,
   routineSwitch,
   textureWords,
-  galleryHalls,
-  torchNotes,
+  perfumeBottle,
+  scentMoments,
+  perfumeStory,
+  sunnyBand,
   blisterPack,
   patchQuilt,
   stageTape,
