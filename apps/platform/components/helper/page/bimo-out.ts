@@ -44,6 +44,8 @@ const LONGEST = 8;
 const SHORT = 0.05;
 /** The size of the area on him. */
 const TOUCH = { width: 46, height: 52 };
+/** Seconds between two moves of it while the pointer is somewhere else. */
+const FOLLOWS_EVERY = 0.2;
 
 /** A window over the page dims it: nobody looks at him then. */
 const isCovered = () => document.body.hasAttribute("data-scroll-locked") && document.querySelector('[role="dialog"][data-state="open"], [role="alertdialog"][data-state="open"]') !== null;
@@ -61,8 +63,11 @@ export function letBimoOut({ root, canvas, touch, home }: Parts, { onPress, onHo
     const life = new Life(bimo, greets);
     let [frame, timer, last, readAt, pressedAt] = [0, 0, 0, -Infinity, -Infinity];
     let [away, putBack] = [false, false];
-    /** Where the corner of `root` is on the whole page. */
+    /** Where the corner of `root` is on the whole page, and how big it is. */
     let corner = { x: 0, y: 0 };
+    let size = { width: 0, height: 0 };
+    let pointer = { x: -Infinity, y: -Infinity };
+    let followedAt = -Infinity;
     let held: { x: number; y: number; pulled: boolean } | null = null;
 
     const isPaused = () => document.hidden || (bimo.ledge !== null && isCovered());
@@ -81,6 +86,7 @@ export function letBimoOut({ root, canvas, touch, home }: Parts, { onPress, onHo
         bimo.see(reader.read());
         const { x, y } = reader.corner;
         corner = { x: x + window.scrollX, y: y + window.scrollY };
+        size = { width: root.clientWidth, height: root.offsetHeight };
         const button = home()?.getBoundingClientRect();
         life.home = button ? { x: (button.left + button.right) / 2 - x, y: button.bottom - y } : null;
     };
@@ -98,13 +104,20 @@ export function letBimoOut({ root, canvas, touch, home }: Parts, { onPress, onHo
         if (!away && putBack) onHome();
         putBack = false;
     };
-    const paint = () => {
-        const { width, height } = { width: root.clientWidth, height: root.offsetHeight };
-        brush.paint(bimo, document.documentElement.classList.contains("dark"), { width, height });
+    /** The area goes where he is, in whole pixels: he never stands quite still. */
+    const follow = () => {
         const { x, y } = bimo.rig.middle;
+        followedAt = life.clock;
         const isThere = bimo.out && (bimo.ledge !== null || bimo.hand !== null);
         touch.style.visibility = isThere ? "" : "hidden";
-        touch.style.transform = `translate(${Math.min(x - TOUCH.width / 2, width - TOUCH.width)}px,${Math.min(y - TOUCH.height / 2, height - TOUCH.height)}px)`;
+        const place = (middle: number, long: number, most: number) => `${Math.round(Math.min(middle - long / 2, most - long))}px`;
+        if (isThere) touch.style.transform = `translate(${place(x, TOUCH.width, size.width)},${place(y, TOUCH.height, size.height)})`;
+    };
+    const paint = () => {
+        brush.paint(bimo, document.documentElement.classList.contains("dark"), size);
+        const { x, y } = bimo.rig.middle;
+        // Every move of it costs the browser a look at the whole page.
+        if (Math.hypot(pointer.x - x, pointer.y - y) < SEES || life.clock - followedAt >= FOLLOWS_EVERY) follow();
         goesAway(life.isOut);
     };
     const draw = (now: number) => {
@@ -113,8 +126,12 @@ export function letBimoOut({ root, canvas, touch, home }: Parts, { onPress, onHo
         look(now);
         if (goOn(now)) paint();
         const rests = reader.changed ? 0 : life.rests;
-        if (rests < SHORT) frame = requestAnimationFrame(draw);
-        else if (rests < Infinity) timer = window.setTimeout(wake, rests * 1000);
+        if (rests < SHORT) {
+            frame = requestAnimationFrame(draw);
+            return;
+        }
+        follow();
+        if (rests < Infinity) timer = window.setTimeout(wake, rests * 1000);
     };
 
     /** An event comes between two frames, maybe long after the last one. */
@@ -128,10 +145,11 @@ export function letBimoOut({ root, canvas, touch, home }: Parts, { onPress, onHo
     window.addEventListener(
         "pointermove",
         (event) => {
+            pointer = at(event);
             if (held?.pulled) return;
             now();
             const wasAsleep = life.isAsleep;
-            const { x, y } = at(event);
+            const { x, y } = pointer;
             life.points(x, y);
             const { x: bx, y: by } = bimo.rig.middle;
             if (wasAsleep || Math.hypot(x - bx, y - by) < SEES) wake();

@@ -24,7 +24,7 @@ void main(){
 const BLACK = [0.067, 0.067, 0.067] as const;
 const NEON = [0.937, 1, 0] as const;
 
-/** The smallest canvas. It only grows for a long string or a high jump. */
+/** The smallest canvas. It only grows for a long string or a high jump. Much bigger than he is, because it stays where it is until he comes to its edge: moving it costs the browser more than drawing him. */
 const ROOM = { width: 200, height: 200 };
 /** Air around him inside it. */
 const AIR = 6;
@@ -62,6 +62,8 @@ export function pageBrushFor(canvas: HTMLCanvasElement, sharpest = SHARPEST): Pa
     const drawing = emptyPageDrawing();
     const moved = new Float32Array(drawing.boxes.length);
     const size = { width: 0, height: 0 };
+    /** Where the canvas lies. */
+    const spot = { x: NaN, y: NaN };
     return {
         paint(him, dark, room) {
             him.write(drawing);
@@ -75,7 +77,8 @@ export function pageBrushFor(canvas: HTMLCanvasElement, sharpest = SHARPEST): Pa
             // Whole dots, for the size and for the place: anything between them would blur him.
             const width = Math.round(Math.max(ROOM.width, Math.ceil((right - left + 2 * AIR) / 50) * 50) * dots);
             const height = Math.round(Math.max(ROOM.height, Math.ceil((bottom - top + 2 * AIR) / 50) * 50) * dots);
-            if (canvas.width !== width || canvas.height !== height || size.width !== width / dots) {
+            const isResized = canvas.width !== width || canvas.height !== height || size.width !== width / dots;
+            if (isResized) {
                 canvas.width = width;
                 canvas.height = height;
                 Object.assign(size, { width: width / dots, height: height / dots });
@@ -83,10 +86,14 @@ export function pageBrushFor(canvas: HTMLCanvasElement, sharpest = SHARPEST): Pa
                 canvas.style.height = `${size.height}px`;
                 gl.viewport(0, 0, width, height);
             }
-            const place = (middle: number, long: number, most = Infinity) => Math.floor(Math.min(middle - long / 2, most - long) * dots) / dots;
-            const x = place((left + right) / 2, size.width, room?.width);
-            const y = place((top + bottom) / 2, size.height, room?.height);
-            canvas.style.transform = `translate(${x}px,${y}px)`;
+            const holds = left - AIR >= spot.x && right + AIR <= spot.x + size.width && top - AIR >= spot.y && bottom + AIR <= spot.y + size.height;
+            if (isResized || !holds) {
+                const place = (middle: number, long: number, most = Infinity) => Math.floor(Math.min(middle - long / 2, most - long) * dots) / dots;
+                spot.x = place((left + right) / 2, size.width, room?.width);
+                spot.y = place((top + bottom) / 2, size.height, room?.height);
+                canvas.style.transform = `translate(${spot.x}px,${spot.y}px)`;
+            }
+            const { x, y } = spot;
             for (let i = 0; i < moved.length; i += 4) {
                 moved[i] = drawing.boxes[i] - x;
                 moved[i + 1] = drawing.boxes[i + 1] - y;

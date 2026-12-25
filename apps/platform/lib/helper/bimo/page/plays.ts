@@ -414,7 +414,7 @@ function* bubbles(b: PageBimo): Doing {
         rig.lift.to(1);
     });
     rig.prop(0, { ...at, r: 0 }, 1);
-    rig.splash(6, 190, b.luck(), { ...at, round: size });
+    rig.splash(6, 120, b.luck(), { ...at, round: size });
     face.do("startle");
     rig.tall.speed -= 130;
     yield* b.wait(1.1);
@@ -813,7 +813,7 @@ export const PLAYS = {
     hides: { play: hides, needs: [32, 32, 50, 0], quiet: true },
     waves: { play: waves, needs: [32, 32, 62, 0], quiet: true },
     dances: { play: dances, needs: [36, 36, 66, 0] },
-    bubbles: { play: bubbles, needs: [42, 42, 92, 0] },
+    bubbles: { play: bubbles, needs: [52, 52, 92, 0] },
     lifts: { play: lifts, needs: [36, 36, 72, 0] },
     stacks: { play: stacks, needs: [48, 48, 68, 0] },
     chases: { play: chases, needs: [26, 116, 82, 0] },

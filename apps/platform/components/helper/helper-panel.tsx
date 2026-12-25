@@ -179,7 +179,7 @@ export function HelperPanel({ status }: { status: HelperStatus }) {
                                 <p dir="auto" className="text-left text-xs tabular-nums text-muted">{t("helper.left", { used: status.used, limit: status.limit })}</p>
                             </div>
                             {isOnOrders && canWalk && (
-                                <button type="button" onClick={toggle} aria-pressed={!stays} title={t(stays ? "helper.walk" : "helper.stay")} aria-label={t("helper.walk")} className={cn(ICON_BUTTON, !stays && "text-[#EFFF00] hover:text-[#EFFF00]")}>
+                                <button type="button" onClick={toggle} aria-pressed={!stays} title={t(stays ? "helper.walk" : "helper.stay")} aria-label={t("helper.walk")} className={cn(ICON_BUTTON, !stays && "bg-[var(--card-bg)]! text-[#EFFF00]! shadow-none!")}>
                                     <Footprints className="h-4 w-4" />
                                 </button>
                             )}
