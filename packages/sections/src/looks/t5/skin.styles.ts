@@ -70,7 +70,7 @@ const SHEET = [
   "--bk-focus-ring:var(--sheet-ink)",
   "--bk-danger:color-mix(in srgb,red 72%,black)",
   "--bk-danger-text:var(--bk-danger)",
-  "--bk-success:color-mix(in srgb,green 74%,black)",
+  "--bk-success:color-mix(in srgb,seagreen 76%,black)",
   "--bk-success-text:var(--bk-success)",
   "--bk-ink-on-success:var(--sheet)",
   "--bk-primary:var(--sheet-act)",

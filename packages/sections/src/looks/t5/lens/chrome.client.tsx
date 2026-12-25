@@ -1,9 +1,8 @@
 "use client";
 
-import type { CSSProperties } from "react";
-import { nameWidth } from "../../../helpers/name-width";
 import type { LookFooterProps, LookHeaderProps } from "../../types";
 import { Bar, Foot, MenuPhoto } from "../chrome.client";
+import { useNameWidths } from "../foot-name";
 import { rootOf } from "../look-root";
 import { Art, photosOf } from "../scene";
 import { FRAME, LENSES } from "./lens-shape";
@@ -27,7 +26,7 @@ ${S} [data-latin]{--t4-face:1.06}
 
 function NameThroughGlasses({ name }: { name: string }) {
   return (
-    <div className="bk-lf" style={{ "--ems": nameWidth(name) } as CSSProperties}>
+    <div className="bk-lf" {...useNameWidths<HTMLDivElement>(name)}>
       <h2>{name}</h2>
       <div className="bk-lf-pair" aria-hidden="true">
         <p>

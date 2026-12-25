@@ -1,8 +1,8 @@
 "use client";
 
-import { ShopName } from "../../t4/shell/shop-name";
 import type { LookFooterProps, LookHeaderProps } from "../../types";
 import { Bar, Foot } from "../chrome.client";
+import { FootName } from "../foot-name";
 import { rootOf } from "../look-root";
 import { Art, photosOf, Scene } from "../scene";
 
@@ -36,7 +36,7 @@ ${S} .t5-foot :is(.t5-foot-cols a,.t5-foot-say,.t5-foot-reach p,.t5-foot-rights)
 function NameInFoam({ name }: { name: string }) {
   return (
     <div className="bk-ff-name">
-      <ShopName as="h2" place="foot" name={name} />
+      <FootName name={name} />
       <div className="bk-ff" aria-hidden="true">
         <Art tall={photo("foam-edge")} wide={photo("foam-edge-wide")} vw={[185, 100]} />
       </div>

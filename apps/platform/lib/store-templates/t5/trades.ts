@@ -90,7 +90,7 @@ export const grooming = tradeOf(
         ["beard", "لحية", "Beard", "ڕیش"],
         ["hair", "شعر", "Hair", "قژ"],
         ["trimmers", "مكائن", "Trimmers", "مەکینە"],
-        ["cologne", "عطور", "Cologne", "بۆن"],
+        ["fragrance", "عطور", "Fragrance", "بۆن"],
     ],
     [
         num("volume", "الحجم", "Size", "مل", "ml", 1000, 1),

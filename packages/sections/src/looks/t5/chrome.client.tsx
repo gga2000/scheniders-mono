@@ -18,11 +18,11 @@ import { LookStyle } from "../t4/shell/look-style";
 import { MENU_CSS } from "../t4/shell/menu.styles";
 import { MenuPanel } from "../t4/shell/menu-panel";
 import { PRODUCT_PAGE_CSS } from "../t4/shell/product-page.styles";
-import { ShopName } from "../t4/shell/shop-name";
 import { t4String } from "../t4/shell/strings";
 import { useChrome } from "../t4/shell/use-chrome";
 import type { LookFooterProps, LookHeaderProps } from "../types";
 import { CHROME_CSS } from "./chrome.styles";
+import { FootName } from "./foot-name";
 import { wayOf } from "./hero";
 import { Art } from "./scene";
 import { SKIN_CSS } from "./skin.styles";
@@ -123,7 +123,7 @@ export function Foot({ drawName, art, ...props }: FootProps) {
     <footer className={cn("t5-foot", wayOf(f.rtl))}>
       {art}
       <div className="t5-foot-in">
-        {drawName ? drawName(f.name) : <ShopName as="h2" place="foot" name={f.name} />}
+        {drawName ? drawName(f.name) : <FootName name={f.name} />}
         <div className="t5-foot-row">
           <div className="t5-foot-reach">
             {f.tagline && <p className="t5-foot-say">{f.tagline}</p>}
