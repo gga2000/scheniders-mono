@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200" width="320" height="200" role="img" aria-label="category_lanes section preview">
+  <rect width="320" height="200" fill="#a62a1f"/>
+  <rect x="150" y="18" width="150" height="28" fill="#f7f2e8"/>
+  <rect y="0" width="76" height="66" fill="#8f2017"/>
+  <path d="M12 42 L34 24 L62 38 L62 48 L12 48 Z" fill="#f7f2e8"/>
+  <rect x="104" y="85" width="196" height="28" fill="#f7f2e8"/>
+  <rect y="67" width="76" height="66" fill="#8f2017"/>
+  <path d="M12 109 L34 91 L62 105 L62 115 L12 115 Z" fill="#f7f2e8"/>
+  <rect y="65" width="320" height="4" fill="#f7f2e8"/>
+  <rect x="180" y="152" width="120" height="28" fill="#f7f2e8"/>
+  <rect y="134" width="76" height="66" fill="#8f2017"/>
+  <path d="M12 176 L34 158 L62 172 L62 182 L12 182 Z" fill="#f7f2e8"/>
+  <rect y="132" width="320" height="4" fill="#f7f2e8"/>
+  <rect x="76" width="4" height="200" fill="#f7f2e8"/>
+</svg>
