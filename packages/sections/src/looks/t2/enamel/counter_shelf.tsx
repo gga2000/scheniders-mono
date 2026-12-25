@@ -19,7 +19,7 @@ import { cardName } from "../../../helpers/product-name";
 import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
 import { flow, productHref, showable } from "../kit";
-import { Pic } from "../pic";
+import { isCutOut, Pic } from "../pic";
 import { Paint } from "../paint";
 import { ENAMEL_PARTS } from "./css";
 
@@ -129,12 +129,14 @@ function CounterShelf({ props, ctx }: { props: Props; ctx: SectionRenderContext 
                   {u.small.map((p) => {
                     const h = p.dimensions?.height_cm ?? PLAIN_CM;
                     const w = p.dimensions?.width_cm ?? PLAIN_CM;
+                    // A shop's own photo of a product without a size: a tile as wide as the cupboard.
+                    const tile = !p.dimensions && !isCutOut(p.image_url);
                     return (
                       <StoreLink key={p.id} href={productHref(p)} className="group flex w-[132px] flex-col justify-end lg:w-[200px]">
                         <Height product={p} locale={locale} />
                         <span
-                          className="relative mx-auto block max-w-full transition-transform duration-300 group-hover:-translate-y-1 motion-reduce:transition-none"
-                          style={{ height: cm(h), width: cm(w) }}
+                          className={cn("relative mx-auto block max-w-full transition-transform duration-300 group-hover:-translate-y-1 motion-reduce:transition-none", tile && "aspect-square w-full overflow-hidden")}
+                          style={tile ? undefined : { height: cm(h), width: cm(w) }}
                         >
                           <Pic src={p.image_url} alt="" sizes="220px" className="object-bottom" />
                         </span>

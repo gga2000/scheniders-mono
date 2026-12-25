@@ -1,6 +1,6 @@
 // Livery's page-wide skin: open sky, two racing stripes and the number plate.
 
-import { PRODUCT_PAGE_CSS } from "../page-skin";
+import { CUT_OUT, PRODUCT_PAGE_CSS } from "../page-skin";
 
 /** The drawings; every section that uses one carries them (see paint.tsx). */
 export const LIVERY_PARTS = `
@@ -28,7 +28,7 @@ export const LIVERY_CSS = `
 [data-pdp-info-plain] h1{font-size:clamp(36px,11vw,68px);line-height:1.12;font-weight:900}
 [data-pdp-info-plain] h1+div>bdi{font-size:clamp(28px,7.5vw,42px);font-weight:900}
 [data-section-type="pdp_gallery"] section>div{border-radius:28px}
-[data-section-type="pdp_gallery"] img{mix-blend-mode:multiply}
+[data-section-type="pdp_gallery"] img${CUT_OUT}{mix-blend-mode:multiply}
 [data-section-type="pdp_add_to_cart"] section button[type=button].w-full{min-height:64px;font-size:19px;font-weight:800;border-radius:16px!important}
 ${PRODUCT_PAGE_CSS}
 `;

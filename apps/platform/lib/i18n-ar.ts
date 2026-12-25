@@ -32,6 +32,7 @@ import { ar as offerResultsAr } from "@/lib/i18n-offer-results";
 import { ar as offerCodesAr } from "@/lib/i18n-offer-codes";
 import { ar as orderCodesAr } from "@/lib/i18n-order-codes";
 import { ar as packingAr } from "@/lib/i18n-packing";
+import { ar as productPhotosAr } from "@/lib/i18n-product-photos";
 import { ar as productEditorAr } from "@/lib/i18n-product-editor";
 
 export const ar: Record<string, string> = {
@@ -66,6 +67,7 @@ export const ar: Record<string, string> = {
     ...offerCodesAr,
     ...orderCodesAr,
     ...packingAr,
+    ...productPhotosAr,
     ...productEditorAr,
     // ── Navigation ──
     "nav.dashboard": "لوحة التحكم",
@@ -4136,7 +4138,7 @@ export const ar: Record<string, string> = {
     "products.tabs.supplies": "المستلزمات الداخلية",
     "products.tabs.attributes": "الخصائص",
     "attributes.title": "خصائص المنتجات",
-    "attributes.intro": "عرّف التفاصيل الموجودة بمنتجاتك — العائلة العطرية، درجة التحميص، نوع القماش، حجم الشاشة. كل خاصية تصير فلتر أو جدول مواصفات أو مقارنة بالمتجر، بدون ما تحتاج مبرمج.",
+    "attributes.intro": "عرّف التفاصيل الموجودة بمنتجاتك، مثل العائلة العطرية أو نوع القماش أو حجم الشاشة. كل خاصية تصير فلتر أو جدول مواصفات أو مقارنة بالمتجر، بدون ما تحتاج مبرمج.",
     "attributes.add": "خاصية جديدة",
     "attributes.addTitle": "خاصية جديدة",
     "attributes.editTitle": "تعديل الخاصية",
@@ -4217,11 +4219,11 @@ export const ar: Record<string, string> = {
     // Analytics
     // Keyboard shortcuts
 
-    "products.searchPlaceholder": "ابحث عن المنتجات...",
-    "products.selection.selectAll": "تحديد الكل",
+    "products.searchPlaceholder": "ابحث عن المنتجات",
+    "products.selection.selectAll": "حدد الكل",
     "products.selection.selectOne": "تحديد {name}",
     "products.selection.deselectOne": "إلغاء تحديد {name}",
-    "products.selection.deselectAll": "إلغاء تحديد الكل",
+    "products.selection.deselectAll": "ألغِ التحديد",
     "products.emptyState.title": "ما لكينا منتجات",
     "products.emptyState.descFilter": "جرّب تغيّر البحث أو الفلاتر",
     "products.visibleInStore": "مرئي في المتجر",
@@ -4765,8 +4767,8 @@ export const ar: Record<string, string> = {
     "supplies.subtitle": "التغليف والقناني والمطبوعات تنخصم تلقائياً حسب وصفة المنتج.",
     "supplies.section.supplies": "المستلزمات",
     "supplies.section.suppliers": "الموردين",
-    "supplies.search.suppliers": "ابحث عن مورد…  ( / )",
-    "supplies.search.supplies": "ابحث عن مستلزم…  ( / )",
+    "supplies.search.suppliers": "ابحث عن مورد",
+    "supplies.search.supplies": "ابحث عن مستلزم",
     "supplies.sort.label": "ترتيب المستلزمات",
     "supplies.sort.updated": "الأحدث تعديلاً",
     "supplies.sort.nameAsc": "الاسم تصاعدياً",
@@ -4824,7 +4826,7 @@ export const ar: Record<string, string> = {
     "products.newCategory.placeholder": "اسم التصنيف",
     "products.newCategory.created": "انسوت \"{name}\"",
     "products.newCategory.error": "ما كدرنا نسوي التصنيف",
-    "products.category.searchPlaceholder": "بحث في التصنيفات...",
+    "products.category.searchPlaceholder": "بحث في التصنيفات",
     "products.category.uncategorized": "بدون تصنيف",
     "products.category.create": "إنشاء \"{name}\"",
     "products.category.empty": "ماكو تصنيفات بعد",
@@ -4845,12 +4847,14 @@ export const ar: Record<string, string> = {
     "products.views.kanban.daysSupply.two": "~يومين مخزون",
     "products.views.kanban.daysSupply.few": "~{count} أيام مخزون",
     "products.views.kanban.daysSupply.many": "~{count} يوم مخزون",
+    "products.views.kanban.overYear": "يكفي أكثر من سنة",
     "products.views.kanban.noSales": "ماكو مبيعات",
-    "products.views.kanban.units": "وحدات",
-    "products.views.heatmap.title": "خريطة هامش الربح",
+    "products.views.kanban.left": "باقي {n}",
+    "products.views.kanban.empty": "ماكو منتجات",
+    "products.views.heatmap.emptyLow": "ماكو منتجات هامشها أقل من 15%",
     "products.views.heatmap.avgMargin": "متوسط الهامش",
-    "products.views.heatmap.belowThreshold": "أقل من 10%",
-    "products.views.heatmap.negative": "سالب",
+    "products.views.heatmap.belowThreshold": "{n} أقل من 10%",
+    "products.views.heatmap.negative": "{n} بخسارة",
     "products.views.heatmap.noCost": "ماكو بيانات كلفة",
     "products.views.heatmap.sortByMargin": "ترتيب حسب الهامش",
     "products.views.heatmap.sortByRevenue": "ترتيب حسب الإيرادات",
@@ -6550,6 +6554,8 @@ export const ar: Record<string, string> = {
     "settings.biz.save": "احفظ التغييرات",
     "settings.biz.planName": "الباقة: {plan}",
     "settings.biz.trialLeft": "باقي {count} يوم من التجربة",
+    "settings.biz.trialLeft.zero": "التجربة تخلص اليوم",
+    "settings.biz.trialLeft.one": "باقي يوم واحد من التجربة",
     "settings.biz.trialLeft.two": "باقي يومين من التجربة",
     "settings.biz.trialLeft.few": "باقي {count} أيام من التجربة",
     "settings.biz.trialLeft.many": "باقي {count} يوم من التجربة",
@@ -8258,7 +8264,7 @@ export const ar: Record<string, string> = {
 
     // ── Categories V2 ──
     "categories.new": "تصنيف جديد",
-    "categories.search.placeholder": "ابحث في التصنيفات والروابط والأكواد…",
+    "categories.search.placeholder": "ابحث في التصنيفات والروابط والأكواد",
     "categories.product": "منتج",
     "categories.products": "منتجات",
     "categories.scheduled": "مجدول",

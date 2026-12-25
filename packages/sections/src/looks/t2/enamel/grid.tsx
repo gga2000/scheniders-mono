@@ -7,23 +7,24 @@ import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
 import { AddButton } from "../add.lazy";
 import { cardFacts, flow, t2String, toAddItem, WIDE_BOX } from "../kit";
-import { Pic } from "../pic";
+import { isCutOut, Pic } from "../pic";
 import { Paint } from "../paint";
 import { ENAMEL_PARTS } from "./css";
 
 function EnamelCard({ product, locale, priority, lowStockThreshold }: LookCardProps) {
   const f = cardFacts(product, lowStockThreshold);
   const price = formatPriceParts(product.price, locale);
+  const own = !isCutOut(product.image_url);
   return (
     <article className="group relative flex flex-col bg-bk-surface shadow-[0_0_0_1px_color-mix(in_srgb,var(--bk-ink)_15%,transparent)]">
       <Paint look="enamel" css={ENAMEL_PARTS} />
-      <div className="relative mx-4 mt-6 aspect-square lg:mx-10 lg:mt-10">
+      <div className={cn("relative aspect-square", own ? "overflow-hidden bg-bk-surface-alt" : "mx-4 mt-6 lg:mx-10 lg:mt-10")}>
         <Pic
           src={product.image_url}
           alt=""
           priority={priority}
           sizes="(max-width:1024px) 45vw, 22vw"
-          className={cn("en-stand object-bottom transition-transform duration-300 group-hover:-translate-y-1 motion-reduce:transition-none", f.soldOut && "opacity-45 grayscale")}
+          className={cn("en-stand object-bottom transition-transform duration-300 motion-reduce:transition-none", own ? "group-hover:scale-105" : "group-hover:-translate-y-1", f.soldOut && "opacity-45 grayscale")}
         />
       </div>
       <div className="h-3 bg-bk-surface-alt shadow-[0_5px_7px_-2px_rgb(0_0_0/0.22)]" aria-hidden="true" />

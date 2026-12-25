@@ -177,8 +177,8 @@ export function CategoryHeaderKpis({
               )}
             </div>
             <p className="text-xl font-bold mt-2 tabular-nums">{c.value}</p>
-            <p className="text-xs text-muted truncate">{c.label}</p>
-            <p className="text-[11px] text-muted mt-0.5 truncate">{c.sub}</p>
+            <p dir="auto" className="text-left text-xs font-medium text-foreground">{c.label}</p>
+            <p dir="auto" className="text-left text-[11px] leading-snug text-muted mt-0.5">{c.sub}</p>
           </>
         );
         return (

@@ -371,14 +371,14 @@ export function SuppliesTab({ onEdit, onAdd }: SuppliesTabProps) {
                             className={cn(
                                 "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-all",
                                 section === "supplies"
-                                    ? "bg-white text-teal-700 shadow-sm ring-1 ring-[var(--card-border)] dark:text-teal-300"
+                                    ? "bg-white text-foreground shadow-sm ring-1 ring-[var(--card-border)] dark:bg-white/10"
                                     : "text-muted hover:text-foreground"
                             )}
                             aria-pressed={section === "supplies"}
                         >
                             <Box className="w-3.5 h-3.5" />
                             {t("supplies.section.supplies")}
-                            <span className="text-[10px] opacity-70 tabular-nums">
+                            <span className="text-[11px] tabular-nums">
                                 {supplies.length}
                             </span>
                         </button>
@@ -388,14 +388,14 @@ export function SuppliesTab({ onEdit, onAdd }: SuppliesTabProps) {
                             className={cn(
                                 "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-all",
                                 section === "suppliers"
-                                    ? "bg-white text-teal-700 shadow-sm ring-1 ring-[var(--card-border)] dark:text-teal-300"
+                                    ? "bg-white text-foreground shadow-sm ring-1 ring-[var(--card-border)] dark:bg-white/10"
                                     : "text-muted hover:text-foreground"
                             )}
                             aria-pressed={section === "suppliers"}
                         >
                             <Users className="w-3.5 h-3.5" />
                             {t("supplies.section.suppliers")}
-                            <span className="text-[10px] opacity-70 tabular-nums">
+                            <span className="text-[11px] tabular-nums">
                                 {aggregatedSuppliers.length}
                             </span>
                         </button>
@@ -408,10 +408,11 @@ export function SuppliesTab({ onEdit, onAdd }: SuppliesTabProps) {
                         <input
                             ref={searchInputRef}
                             type="text"
+                            dir="auto"
                             placeholder={section === "suppliers" ? t("supplies.search.suppliers") : t("supplies.search.supplies")}
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
-                            className="w-full pl-9 pr-4 py-2 bg-[var(--background)] border border-[var(--card-border)] rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[var(--pastel-yellow)]"
+                            className="block h-10 w-full pl-9 pr-4 text-left bg-[var(--background)] border border-[var(--card-border)] rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[var(--pastel-yellow)]"
                         />
                     </div>
 
@@ -421,7 +422,7 @@ export function SuppliesTab({ onEdit, onAdd }: SuppliesTabProps) {
                             <select
                                 value={sortKey}
                                 onChange={(e) => setSortKey(e.target.value as SortKey)}
-                                className="appearance-none pl-9 pr-8 py-2 bg-[var(--background)] border border-[var(--card-border)] rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[var(--pastel-yellow)] cursor-pointer"
+                                className="block h-10 appearance-none pl-9 pr-8 bg-[var(--background)] border border-[var(--card-border)] rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[var(--pastel-yellow)] cursor-pointer"
                                 aria-label={t("supplies.sort.label")}
                             >
                                 {SORT_OPTIONS.map((o) => (
@@ -435,14 +436,14 @@ export function SuppliesTab({ onEdit, onAdd }: SuppliesTabProps) {
 
                     {/* View mode toggle */}
                     {section === "supplies" && (
-                    <div className="hidden md:flex items-center bg-[var(--background)] border border-[var(--card-border)] rounded-xl p-0.5">
+                    <div className="hidden md:flex h-10 items-center bg-[var(--background)] border border-[var(--card-border)] rounded-xl p-0.5">
                         <button
                             type="button"
                             onClick={() => changeViewMode("grid")}
                             className={cn(
                                 "p-1.5 rounded-lg transition-all",
                                 viewMode === "grid"
-                                    ? "bg-white shadow-sm text-teal-600 ring-1 ring-[var(--card-border)] dark:text-teal-300"
+                                    ? "bg-white shadow-sm text-foreground ring-1 ring-[var(--card-border)] dark:bg-white/10"
                                     : "text-muted hover:text-foreground"
                             )}
                             title={t("supplies.view.grid")}
@@ -456,7 +457,7 @@ export function SuppliesTab({ onEdit, onAdd }: SuppliesTabProps) {
                             className={cn(
                                 "p-1.5 rounded-lg transition-all",
                                 viewMode === "list"
-                                    ? "bg-white shadow-sm text-teal-600 ring-1 ring-[var(--card-border)] dark:text-teal-300"
+                                    ? "bg-white shadow-sm text-foreground ring-1 ring-[var(--card-border)] dark:bg-white/10"
                                     : "text-muted hover:text-foreground"
                             )}
                             title={t("supplies.view.list")}
@@ -471,7 +472,7 @@ export function SuppliesTab({ onEdit, onAdd }: SuppliesTabProps) {
                     <button
                         onClick={() => setReorderOpen(true)}
                         className={cn(
-                            "inline-flex items-center gap-2 px-3 py-2 rounded-xl font-medium text-sm transition-all border",
+                            "inline-flex h-10 items-center gap-2 px-3 rounded-xl font-medium text-sm transition-all border",
                             reorderCandidateCount > 0
                                 ? "bg-amber-50 border-amber-200 text-amber-700 hover:bg-amber-100 dark:bg-amber-500/15 dark:border-amber-500/30 dark:text-amber-300 dark:hover:bg-amber-500/15"
                                 : "bg-[var(--card-bg)] border-[var(--card-border)] text-muted hover:text-foreground"
@@ -481,7 +482,7 @@ export function SuppliesTab({ onEdit, onAdd }: SuppliesTabProps) {
                         <ShoppingCart className="w-4 h-4" />
                         {t("supplies.reorder")}
                         {reorderCandidateCount > 0 && (
-                            <span className="ml-1 inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-amber-500 text-white text-[10px] font-semibold tabular-nums">
+                            <span className="ml-1 inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-amber-700 text-white text-[11px] font-semibold tabular-nums">
                                 {reorderCandidateCount}
                             </span>
                         )}
@@ -491,7 +492,7 @@ export function SuppliesTab({ onEdit, onAdd }: SuppliesTabProps) {
                     {section === "supplies" && onAdd && (
                         <button
                             onClick={onAdd}
-                            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-teal-500 text-white font-medium text-sm shadow-sm hover:bg-teal-600 active:scale-[0.98] transition-all"
+                            className="inline-flex h-10 items-center gap-2 px-4 rounded-xl bg-[var(--ink)] text-white font-medium text-sm shadow-sm hover:opacity-90 active:scale-[0.98] transition-all"
                             title={t("supplies.add.title")}
                         >
                             <Plus className="w-4 h-4" />
@@ -521,13 +522,13 @@ export function SuppliesTab({ onEdit, onAdd }: SuppliesTabProps) {
             {supplies.length > 0 && (
                 <div className="space-y-3">
                     <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-2 text-xs font-medium text-muted uppercase tracking-wide">
+                        <div className="flex items-center gap-2 text-xs font-medium text-muted">
                             <LayoutGrid className="w-3.5 h-3.5" />
                             {t("supplies.overview")}
                         </div>
                         <button
                             onClick={toggleDashboard}
-                            className="inline-flex items-center gap-1 text-xs text-muted hover:text-foreground transition-colors"
+                            className="inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs text-muted hover:text-foreground transition-colors"
                         >
                             {dashboardCollapsed ? (
                                 <>
@@ -565,7 +566,7 @@ export function SuppliesTab({ onEdit, onAdd }: SuppliesTabProps) {
                         )}
                     >
                         {t("supplies.category.all")}
-                        <span className="text-[10px] opacity-70">{supplies.length}</span>
+                        <span className="text-[11px]">{supplies.length}</span>
                     </button>
                     {supplyCategories.list.map((c) => (
                         <button
@@ -574,12 +575,12 @@ export function SuppliesTab({ onEdit, onAdd }: SuppliesTabProps) {
                             className={cn(
                                 "shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition-all border",
                                 selectedCategoryId === c.id
-                                    ? "bg-teal-500 text-white border-teal-500 shadow-sm"
-                                    : "bg-[var(--card-bg)] border-[var(--card-border)] text-muted hover:text-foreground hover:border-teal-300"
+                                    ? "bg-foreground text-background border-foreground"
+                                    : "bg-[var(--card-bg)] border-[var(--card-border)] text-muted hover:text-foreground hover:border-foreground/30"
                             )}
                         >
                             {c.name}
-                            <span className="text-[10px] opacity-70">{c.count}</span>
+                            <span className="text-[11px]">{c.count}</span>
                         </button>
                     ))}
                     {supplyCategories.uncategorizedCount > 0 && (
@@ -588,13 +589,13 @@ export function SuppliesTab({ onEdit, onAdd }: SuppliesTabProps) {
                             className={cn(
                                 "shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition-all border",
                                 selectedCategoryId === "__uncategorized__"
-                                    ? "bg-slate-600 text-white border-slate-600"
+                                    ? "bg-foreground text-background border-foreground"
                                     : "bg-[var(--card-bg)] border-[var(--card-border)] text-muted hover:text-foreground hover:border-slate-400"
                             )}
                         >
                             <Package className="w-3 h-3" />
                             {t("supplies.category.none")}
-                            <span className="text-[10px] opacity-70">
+                            <span className="text-[11px]">
                                 {supplyCategories.uncategorizedCount}
                             </span>
                         </button>
@@ -605,11 +606,13 @@ export function SuppliesTab({ onEdit, onAdd }: SuppliesTabProps) {
             {/* Results count */}
             {supplies.length > 0 && (
                 <p className="text-xs text-muted -mt-1">
-                    {searchQuery || selectedCategoryId
-                        ? t("supplies.count.filtered", { shown: formatCount(filteredSupplies.length), total: formatCount(supplies.length) })
-                        : supplies.length === 1
-                          ? t("supplies.countOne")
-                          : t("supplies.countMany", { count: formatCount(supplies.length) })}
+                    <bdi>
+                        {searchQuery || selectedCategoryId
+                            ? t("supplies.count.filtered", { shown: formatCount(filteredSupplies.length), total: formatCount(supplies.length) })
+                            : supplies.length === 1
+                              ? t("supplies.countOne")
+                              : t("supplies.countMany", { count: supplies.length })}
+                    </bdi>
                 </p>
             )}
 
@@ -627,7 +630,7 @@ export function SuppliesTab({ onEdit, onAdd }: SuppliesTabProps) {
                     {!searchQuery && !selectedCategoryId && onAdd && (
                         <button
                             onClick={onAdd}
-                            className="mt-6 inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-teal-500 text-white font-medium text-sm shadow-sm hover:bg-teal-600 active:scale-[0.98] transition-all"
+                            className="mt-6 inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--ink)] text-white font-medium text-sm shadow-sm hover:opacity-90 active:scale-[0.98] transition-all"
                         >
                             <Plus className="w-4 h-4" />
                             {t("supplies.addFirst")}
@@ -658,7 +661,7 @@ export function SuppliesTab({ onEdit, onAdd }: SuppliesTabProps) {
                     {/* min-w-max: columns keep their width and the table scrolls
                         sideways instead of sliding values under the actions. */}
                     <table className="w-full min-w-max text-sm">
-                        <thead className="bg-[var(--background)] border-b border-[var(--card-border)] text-[11px] uppercase tracking-wide text-muted font-semibold whitespace-nowrap">
+                        <thead className="bg-[var(--background)] border-b border-[var(--card-border)] text-[11px] text-muted font-semibold whitespace-nowrap">
                             <tr>
                                 <th className="px-3 py-2 text-left w-10"></th>
                                 <th className="px-3 py-2 text-left"></th>

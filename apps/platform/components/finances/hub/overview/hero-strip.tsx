@@ -127,7 +127,7 @@ export function HeroStrip({ data, onTheRoad, onTileClick, activeTile }: HeroStri
     const item = { hidden: { y: 12, opacity: 0 }, show: { y: 0, opacity: 1 } };
 
     return (
-        <motion.div data-guide="money-numbers"
+        <motion.div
             variants={container}
             initial="hidden"
             animate="show"
