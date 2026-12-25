@@ -46,7 +46,7 @@ export function FitFinderClient({ items, locale, heading, sub }: { items: FitIte
     >
       <div className="px-5 text-center lg:row-start-2 lg:px-12">
         {heading && (
-          <h2 data-i18n-field="heading_i18n" className="text-balance font-bk-display text-[40px] font-bold leading-[1.4] text-bk-primary lg:text-[60px]">
+          <h2 data-i18n-field="heading_i18n" className="text-balance font-bk-display text-[40px] font-bold leading-[1.4] text-bk-primary-text lg:text-[60px]">
             {heading}
           </h2>
         )}
@@ -57,7 +57,7 @@ export function FitFinderClient({ items, locale, heading, sub }: { items: FitIte
         )}
         <label className="mx-auto mt-4 block max-w-md">
           <span className="sr-only">{say("width")}</span>
-          <output className="block font-bk-display text-[64px] font-bold leading-[1.25] tabular-nums text-bk-primary lg:text-[104px]">
+          <output className="block font-bk-display text-[64px] font-bold leading-[1.25] tabular-nums text-bk-primary-text lg:text-[104px]">
             <bdi>{space}</bdi> <span className="font-bk-body text-[20px] font-medium">{say("unit")}</span>
           </output>
           <input
@@ -119,7 +119,7 @@ export function FitFinderClient({ items, locale, heading, sub }: { items: FitIte
             <StoreLink href={shown.href} className="mx-auto mt-4 flex w-fit max-w-full items-center gap-4 px-5">
               <span className="min-w-0">
                 <span className="block truncate font-bk-body text-[17px] font-semibold">{shown.name}</span>
-                <span className="block font-bk-display text-[24px] font-bold leading-[1.4] tabular-nums text-bk-primary">
+                <span className="block font-bk-display text-[24px] font-bold leading-[1.4] tabular-nums text-bk-primary-text">
                   <bdi>{shown.price}</bdi>
                 </span>
               </span>

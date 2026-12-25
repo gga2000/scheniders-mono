@@ -4,7 +4,7 @@ import { runHealthChecks } from "@scheniders/shared/health-rules";
 import { policyReviewState } from "@scheniders/shared/policy-pages";
 import { ATTRIBUTE_TEMPLATES } from "./business-types";
 import { buildStarterStoreConfigV2, recommendedTemplateForVertical, STARTER_TEMPLATES, STARTER_VERTICALS, starterTaxonomy } from "./starter-store";
-import { getStoreTemplate } from "./store-templates";
+import { getStoreTemplate, STORE_TEMPLATES } from "./store-templates";
 import { CONTENT_PACKS } from "./store-templates/content-packs";
 
 const FIRST = STARTER_TEMPLATES[0];
@@ -354,5 +354,24 @@ describe("buildStarterStoreConfigV2 — content packs (W6.1)", () => {
             const linked = [...config.matchAll(/"\/categories\/([^"/?#]+)"/g)].map((m) => decodeURIComponent(m[1]));
             expect(linked.filter((slug) => !seeded.has(slug)), packId).toEqual([]);
         }
+    });
+});
+
+describe("the store check on a store as its template ships it", () => {
+    // What the template itself answers for. The rest (a pixel, a logo, page
+    // titles, policies to read) is the merchant's to do.
+    const TEMPLATES_OWN = [
+        "home_has_hero",
+        "home_has_product_grid",
+        "brand_colors_readable",
+        "every_section_enabled_has_content",
+        "contact_phone_set",
+        "contact_page_populated",
+    ];
+
+    it.each(STORE_TEMPLATES.map((t) => t.id))("%s: nothing of the template's own is called a problem", (templateId) => {
+        const cfg = buildStarterStoreConfigV2({ templateId, businessName: "متجر" });
+        const { checks } = runHealthChecks(cfg, { whatsapp: "07712345678", phone: "07712345678" });
+        expect(checks.filter((c) => TEMPLATES_OWN.includes(c.id) && c.status !== "pass").map((c) => `${c.id}: ${c.message}`)).toEqual([]);
     });
 });

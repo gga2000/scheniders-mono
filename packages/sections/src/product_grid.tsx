@@ -620,7 +620,7 @@ function ProductGridRender({
           (eyebrow || heading) && (
             <div className="mb-bk-sm">
               {eyebrow && (
-                <p data-i18n-field="eyebrow_i18n" className="font-bk-body text-[12.5px] font-semibold text-bk-primary">
+                <p data-i18n-field="eyebrow_i18n" className="font-bk-body text-[12.5px] font-semibold text-bk-primary-text">
                   {eyebrow}
                 </p>
               )}

@@ -47,7 +47,7 @@ export function ProductSizeWall({ piece, heading, locale }: { piece: SizedPiece;
   return (
     <section className={cn("mt-10 overflow-hidden text-bk-ink lg:mt-16", flow(locale))}>
       {heading && (
-        <h2 data-i18n-field="heading_i18n" className="mb-5 text-balance px-5 text-center font-bk-display text-[36px] font-bold leading-[1.4] text-bk-primary lg:mb-8 lg:text-[60px]">
+        <h2 data-i18n-field="heading_i18n" className="mb-5 text-balance px-5 text-center font-bk-display text-[36px] font-bold leading-[1.4] text-bk-primary-text lg:mb-8 lg:text-[60px]">
           {heading}
         </h2>
       )}
@@ -67,7 +67,7 @@ export function ProductSizeWall({ piece, heading, locale }: { piece: SizedPiece;
               <span className="absolute inset-x-[22%] bottom-[8%] top-[56%] rounded-[4px] shadow-[inset_0_0_0_2px_color-mix(in_srgb,var(--bk-ink)_18%,transparent)]" />
               <span className="absolute inset-x-[22%] bottom-[50%] top-[10%] rounded-[4px] shadow-[inset_0_0_0_2px_color-mix(in_srgb,var(--bk-ink)_18%,transparent)]" />
               <span className="absolute right-[11%] top-[52%] h-2.5 w-2.5 rounded-full bg-bk-primary lg:h-4 lg:w-4" />
-              <span className="absolute inset-x-0 top-[27%] text-center font-bk-display text-[15px] font-bold leading-[1.5] text-bk-primary lg:text-[22px]">
+              <span className="absolute inset-x-0 top-[27%] text-center font-bk-display text-[15px] font-bold leading-[1.5] text-bk-primary-text lg:text-[22px]">
                 {say("door", locale)}
                 <bdi className="block">{say("cm", locale, DOOR.height)}</bdi>
               </span>
@@ -95,7 +95,7 @@ export function ProductSizeWall({ piece, heading, locale }: { piece: SizedPiece;
           </div>
         )}
         <p className="flex flex-wrap justify-center gap-x-6 gap-y-1 px-5 py-4 font-bk-body text-[15px] font-medium lg:text-[18px]">
-          {label && <span className="font-bold text-bk-primary">{showroomString("drawn_size", locale, { label })}</span>}
+          {label && <span className="font-bold text-bk-primary-text">{showroomString("drawn_size", locale, { label })}</span>}
           {size.depth_cm !== null && <span>{say("depth", locale, size.depth_cm)}</span>}
           <span>{say("tile", locale, tile)}</span>
         </p>

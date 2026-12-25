@@ -35,7 +35,7 @@ export function NightHeader({ props, ctx, categories }: LookHeaderProps) {
           </button>
           <nav aria-label={t2String("menu", locale)} className="hidden gap-8 lg:flex">
             {bar.links.map((l) => (
-              <StoreLink key={l.href + l.label} href={l.href} className={cn(WORD, "whitespace-nowrap transition-colors hover:text-bk-primary")}>
+              <StoreLink key={l.href + l.label} href={l.href} className={cn(WORD, "whitespace-nowrap transition-colors hover:text-bk-primary-text")}>
                 {l.label}
               </StoreLink>
             ))}
@@ -56,7 +56,7 @@ export function NightHeader({ props, ctx, categories }: LookHeaderProps) {
           {props.show_cart && (
             <StoreLink href="/cart" className={cn(WORD, "gap-2")}>
               {t2String("cart", locale)}
-              {bar.count > 0 && <bdi className="font-bk-display text-[19px] font-bold tabular-nums text-bk-primary">{bar.count}</bdi>}
+              {bar.count > 0 && <bdi className="font-bk-display text-[19px] font-bold tabular-nums text-bk-primary-text">{bar.count}</bdi>}
             </StoreLink>
           )}
         </div>

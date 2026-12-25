@@ -71,7 +71,7 @@ function EnamelHero({ props, ctx }: { props: Props; ctx: SectionRenderContext })
         {headline && (
           <h1
             data-i18n-field="headline_i18n"
-            className="en-plate en-swing mx-auto w-fit max-w-full text-balance !rounded-[120px] px-9 py-7 font-bk-display text-[clamp(44px,13.5vw,120px)] font-bold leading-[1.4] text-bk-primary lg:!rounded-[200px] lg:px-28 lg:py-8"
+            className="en-plate en-swing mx-auto w-fit max-w-full text-balance !rounded-[120px] px-9 py-7 font-bk-display text-[clamp(44px,13.5vw,120px)] font-bold leading-[1.4] text-bk-primary-text lg:!rounded-[200px] lg:px-28 lg:py-8"
           >
             {headline}
           </h1>
@@ -95,7 +95,7 @@ function EnamelHero({ props, ctx }: { props: Props; ctx: SectionRenderContext })
         <ul className="mt-9 flex snap-x gap-2.5 overflow-x-auto px-5 pb-2 [scrollbar-width:none] lg:flex-wrap lg:justify-center lg:overflow-visible">
           {doors.map((d) => (
             <li key={d.key} className="shrink-0 snap-start">
-              <StoreLink href={d.href} className="en-plate inline-flex min-h-[52px] items-center px-7 font-bk-display text-[20px] font-semibold text-bk-primary transition-transform hover:-translate-y-0.5 motion-reduce:transition-none lg:px-9 lg:text-[24px]">
+              <StoreLink href={d.href} className="en-plate inline-flex min-h-[52px] items-center px-7 font-bk-display text-[20px] font-semibold text-bk-primary-text transition-transform hover:-translate-y-0.5 motion-reduce:transition-none lg:px-9 lg:text-[24px]">
                 {d.label}
               </StoreLink>
             </li>

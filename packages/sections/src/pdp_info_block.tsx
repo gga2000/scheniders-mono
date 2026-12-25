@@ -90,7 +90,7 @@ function PdpInfoBlockRender({
     return (
       <section data-pdp-info="calm" className="px-[22px] pb-2 pt-6 md:px-4">
         <div className={cn("mx-auto max-w-xl", rtl ? "text-right [direction:rtl]" : "text-left [direction:ltr]")}>
-          {kicker && <p className="font-bk-body text-[12.5px] font-semibold text-bk-primary">{kicker}</p>}
+          {kicker && <p className="font-bk-body text-[12.5px] font-semibold text-bk-primary-text">{kicker}</p>}
           <h1
             className="font-bk-display text-[32px] font-semibold leading-[1.35] text-bk-ink text-balance"
             style={{ "--name-ems": nameWidth(product.name) } as CSSProperties}
@@ -115,7 +115,7 @@ function PdpInfoBlockRender({
             )}
           </div>
           {props.show_stock_urgency && lowStock != null && !lead && (
-            <p className="mt-1 font-bk-body text-sm font-semibold text-bk-primary">
+            <p className="mt-1 font-bk-body text-sm font-semibold text-bk-primary-text">
               {locale !== "en" ? `باقي ${lowStock} بس` : `Only ${lowStock} left`}
             </p>
           )}
@@ -231,7 +231,7 @@ function PdpInfoBlockRender({
             </span>
           )}
           {savings && (
-            <span className="font-label font-bold text-xs uppercase tracking-[0.2em] text-bk-primary">
+            <span className="font-label font-bold text-xs uppercase tracking-[0.2em] text-bk-primary-text">
               {locale !== "en"
                 ? `وفّر ${savings}`
                 : `Save ${savings}`}
@@ -239,7 +239,7 @@ function PdpInfoBlockRender({
           )}
         </div>
         {props.show_stock_urgency && lowStock != null && (
-          <p className="font-label font-bold text-sm uppercase tracking-[0.15em] text-bk-primary inline-flex items-center gap-bk-xs">
+          <p className="font-label font-bold text-sm uppercase tracking-[0.15em] text-bk-primary-text inline-flex items-center gap-bk-xs">
             <MaterialIcon name="local_fire_department" className="text-xl" />
             {locale !== "en"
               ? `باقي ${lowStock} بس`

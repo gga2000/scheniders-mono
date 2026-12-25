@@ -171,7 +171,7 @@ function HeroMenuRender({ props, ctx }: { props: Props; ctx: SectionRenderContex
           )}
         >
           {words.map((w, i) => (
-            <span key={i} data-rise style={{ "--i": i } as CSSProperties} className={cn(w.on && "text-bk-primary")}>
+            <span key={i} data-rise style={{ "--i": i } as CSSProperties} className={cn(w.on && "text-bk-primary-display")}>
               {w.word}
             </span>
           ))}

@@ -70,7 +70,7 @@ function Tag({ product, locale, className }: { product: Product; locale: LocaleC
   return (
     <span className={cn("block text-center", className)}>
       <span className="line-clamp-2 font-bk-body text-[13px] font-semibold leading-[1.5] text-bk-ink lg:text-[16px]">{cardName(product)}</span>
-      <span className="block whitespace-nowrap font-bk-display text-[17px] font-bold leading-[1.6] tabular-nums text-bk-primary lg:text-[23px]">
+      <span className="block whitespace-nowrap font-bk-display text-[17px] font-bold leading-[1.6] tabular-nums text-bk-primary-text lg:text-[23px]">
         <bdi>{price.amount}</bdi> <span className="font-bk-body text-[10.5px] font-medium">{price.currency}</span>
       </span>
     </span>
@@ -144,7 +144,7 @@ function CounterShelf({ props, ctx }: { props: Props; ctx: SectionRenderContext 
       {sized && (
         <div className="px-5 text-center">
           {heading && (
-            <h2 data-i18n-field="heading_i18n" className="text-balance font-bk-display text-[40px] font-bold leading-[1.4] text-bk-primary lg:text-[68px]">
+            <h2 data-i18n-field="heading_i18n" className="text-balance font-bk-display text-[40px] font-bold leading-[1.4] text-bk-primary-text lg:text-[68px]">
               {heading}
             </h2>
           )}
