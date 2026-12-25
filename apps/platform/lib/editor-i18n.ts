@@ -119,7 +119,15 @@ export const STRINGS = {
     page_tree: {
         aria_label: { en: "Page tree", ar: "شجرة الصفحات", ku: "دارچەی پەڕەکان" },
         settings_heading: { en: "Settings", ar: "الإعدادات", ku: "ڕێکخستنەکان" },
-        advanced_heading: { en: "Advanced", ar: "متقدم", ku: "پێشکەوتوو" },
+        // Settings in four groups, one shown at a time
+        settings_group_look: { en: "Look", ar: "الشكل", ku: "ڕووخسار" },
+        settings_group_sell: { en: "Selling", ar: "البيع", ku: "فرۆشتن" },
+        settings_group_deliver: { en: "Delivery", ar: "التوصيل", ku: "گەیاندن" },
+        settings_group_tools: { en: "Tools", ar: "الأدوات", ku: "ئامراز" },
+        settings_search: { en: "Find a setting, e.g. discount", ar: "دوّر على إعداد، مثل: خصم", ku: "گەڕان، وەک: داشکاندن" },
+        settings_search_clear: { en: "Clear search", ar: "امسح البحث", ku: "گەڕان بسڕەوە" },
+        settings_search_empty: { en: "No setting with this name", ar: "ماكو إعداد بهذا الاسم", ku: "هیچ ڕێکخستنێک بەم ناوە نییە" },
+        settings_search_domain: { en: "Your domain is set on the Store page", ar: "الدومين تربطه من صفحة المتجر", ku: "دۆمەین لە پەڕەی فرۆشگاوە دەبەسترێتەوە" },
         advanced_live_chip: { en: "Active advanced settings — view", ar: "إعدادات متقدمة شغّالة — شوفها", ku: "ڕێکخستنە پێشکەوتووە چالاکەکان — بیانبینە" },
         coming_soon: { en: "soon", ar: "قريباً", ku: "بەم زووانە" },
         // Page groups
@@ -184,6 +192,45 @@ export const STRINGS = {
         group_custom_pages: { en: "Custom pages", ar: "صفحات مخصّصة", ku: "پەڕە تایبەتەکان" },
         manage_custom_pages: { en: "Manage custom pages", ar: "إدارة الصفحات المخصّصة", ku: "بەڕێوەبردنی پەڕە تایبەتەکان" },
         add_custom_page: { en: "Add custom page", ar: "إضافة صفحة مخصّصة", ku: "زیادکردنی پەڕەی تایبەت" },
+    },
+
+    /* ── Writing on the page itself (canvas) ───────────────────── */
+    canvas_text: {
+        hint: { en: "Click any text and type", ar: "اضغط على أي نص واكتب", ku: "کلیک لە هەر دەقێک بکە و بنووسە" },
+        done: { en: "Done", ar: "تمام", ku: "تەواو" },
+        put_back: { en: "Put the old text back", ar: "رجّع النص القديم", ku: "دەقە کۆنەکە بگەڕێنەوە" },
+    },
+
+    /* ── What the customer sees, beside a settings screen ──────── */
+    customer_view: {
+        heading: { en: "What the customer sees", ar: "شنو يشوف الزبون", ku: "کڕیار چی دەبینێت" },
+        live: { en: "Changes as you type", ar: "تتغير وياك وانت تكتب", ku: "لەگەڵ نووسینت دەگۆڕێت" },
+        loading: { en: "Opening your store…", ar: "دا نفتح متجرك…", ku: "فرۆشگاکەت دەکرێتەوە…" },
+        failed: { en: "We couldn't open the store here", ar: "ما كدرنا نفتح المتجر هنا", ku: "نەمانتوانی فرۆشگاکە لێرە بکەینەوە" },
+        retry: { en: "Try again", ar: "جرّب مرة ثانية", ku: "دووبارە هەوڵبدەرەوە" },
+        points_off: { en: "Points are off, so the customer sees no points line", ar: "النقاط مطفية، فالزبون ما يشوف سطر النقاط", ku: "خاڵەکان کوژاونەتەوە، بۆیە کڕیار هێڵی خاڵ نابینێت" },
+        points_none: {
+            en: "This order earns no points yet. Fill in “Points earned per IQD”, e.g. 0.001.",
+            ar: "هذا الطلب بعده ما ينطي نقاط. عبّي «النقاط اللي تنكسب لكل 1 د.ع»، مثل 0.001.",
+            ku: "ئەم داواکارییە هێشتا خاڵ نادات. «خاڵ بۆ هەر دینارێک» پڕ بکەرەوە، نموونە 0.001.",
+        },
+        codes_none: {
+            en: "No code is active. Add one or switch one on to see it here.",
+            ar: "ماكو كود مفعّل. ضيف كود أو فعّل واحد حتى تشوفه هنا.",
+            ku: "هیچ کۆدێک چالاک نییە. کۆدێک زیاد بکە یان یەکێک چالاک بکە، ئینجا لێرە دەیبینیت.",
+        },
+        code_low: {
+            en: "This code takes nothing off this basket. Check its value and min order.",
+            ar: "هذا الكود ما ينزّل شي من هاي السلة. شوف القيمة وأقل طلب.",
+            ku: "ئەم کۆدە هیچ لەم سەبەتەیە کەم ناکاتەوە. سەیری بەها و کەمترین کۆ بکە.",
+        },
+        code_inactive: {
+            en: "This code isn't running right now, so customers can't use it.",
+            ar: "هذا الكود مو شغّال هسه، فالزبون ما يكدر يستعمله.",
+            ku: "ئەم کۆدە ئێستا کار ناکات، بۆیە کڕیار ناتوانێت بەکاری بهێنێت.",
+        },
+        pick_code: { en: "Code to try", ar: "الكود اللي تجربه", ku: "ئەو کۆدەی تاقی دەکەیتەوە" },
+        pick_place: { en: "Customer lives in", ar: "محافظة الزبون", ku: "پارێزگای کڕیار" },
     },
 
     /* ── Section list panel (Inspector "Blocks" tab) ───────────── */
@@ -305,7 +352,7 @@ export const STRINGS = {
         recent_heading: { en: "Recently used", ar: "المستخدمة مؤخراً", ku: "بەم دواییانە بەکارهاتوو" },
         empty_search: { en: "No sections match your search.", ar: "ماكو أقسام تطابق بحثك.", ku: "هیچ بەشێک لەگەڵ گەڕانەکەت ناگونجێت." },
         not_for_page: { en: "Not for this page", ar: "مو متاح لهاي الصفحة", ku: "بۆ ئەم پەڕەیە نییە" },
-        add_chip: { en: "+ Add", ar: "+ إضافة", ku: "+ زیادکردن" },
+        add_chip: { en: "Add", ar: "إضافة", ku: "زیادکردن" },
         // tFormat: {name}
         card_add_title: { en: "Add {name}", ar: "إضافة {name}", ku: "زیادکردنی {name}" },
         card_invalid_title: { en: "{name} can't be placed on this page", ar: "{name} ما ينحط بهاي الصفحة", ku: "{name} ناتوانرێت لەم پەڕەیەدا دابنرێت" },
@@ -424,7 +471,7 @@ export const STRINGS = {
         editor_priority: { en: "Order", ar: "الترتيب", ku: "ڕیزبەندی" },
         editor_priority_hint: { en: "Top wins when multiple versions match.", ar: "النسخة اللي فوق تفوز لما تتطابق أكثر من نسخة.", ku: "ئەو وەشانە سەرکەوتوو دەبێت کە لە سەرەوەیە، کاتێک چەند وەشانێک یەکدەگرنەوە." },
         editor_enabled: { en: "Status", ar: "الحالة", ku: "دۆخ" },
-        editor_field_schema_missing: { en: "Field schema not resolvable from path.", ar: "ما كدرنا نطلّع مخطط الحقل من المسار.", ku: "نەخشەی خانە لە ڕێگاوە دەستەبەر نابێت." },
+        editor_field_schema_missing: { en: "Couldn't open this field. Refresh the page.", ar: "ما كدرنا نفتح هذا الحقل. حدّث الصفحة.", ku: "نەخشەی خانە لە ڕێگاوە دەستەبەر نابێت." },
 
         // Wizard step labels
         wizard_locale_prompt: { en: "Which languages?", ar: "بأي لغات؟", ku: "کام زمانەکان؟" },
@@ -1466,6 +1513,9 @@ export const STRINGS = {
     /* ── Brand-kit editor body (agent A region — UX2-06/07/08/09) ── */
     /* ── Brand-kit live preview card (S3-03 localization) ────────── */
     brand_kit_preview: {
+        logo_palette: { en: "Logo colours", ar: "ألوان الشعار", ku: "ڕەنگەکانی لۆگۆ" },
+        palette_dismiss: { en: "Dismiss", ar: "إغلاق", ku: "داخستن" },
+        apply_to: { en: "Apply to…", ar: "استعمله لـ", ku: "بەکارهێنان بۆ" },
         heading: { en: "Live preview", ar: "معاينة مباشرة", ku: "پێشبینینی ڕاستەوخۆ" },
         realtime: { en: "Real-time", ar: "مباشر", ku: "ڕاستەوخۆ" },
         wordmark_caption: { en: "Brand wordmark + body type", ar: "شعار العلامة وخط النص", ku: "لۆگۆی برێند و فۆنتی دەق" },
@@ -1519,7 +1569,7 @@ export const STRINGS = {
         upload_missing_tenant: { en: "Missing tenant context for upload", ar: "ما كدرنا نرفع الصورة. حدّث الصفحة وجرّب مرة ثانية.", ku: "زانیاری فرۆشگا بەردەست نییە — بارکردن نەکرا" },
         upload_success: { en: "{label} uploaded", ar: "{label} انرفع", ku: "{label} بارکرا" },
         upload_failed_title: { en: "Upload failed", ar: "ما انرفع", ku: "بارکردن شکستی هێنا" },
-        upload_failed_body: { en: "Something went wrong while uploading. Please try again.", ar: "صار خطأ وقت الرفع. جرّب مرة ثانية.", ku: "هەڵەیەک ڕوویدا لە کاتی بارکردندا. تکایە دووبارە هەوڵبدەوە." },
+        upload_failed_body: { en: "Couldn't upload the file. Try again.", ar: "ما كدرنا نرفع الملف. جرّب مرة ثانية.", ku: "هەڵەیەک ڕوویدا لە کاتی بارکردندا. تکایە دووبارە هەوڵبدەوە." },
     },
 
     /* ── Store Command Center hub chrome (UX2-14) ────────────────── */
@@ -1647,7 +1697,7 @@ export const STRINGS = {
         domain_connect: { en: "Connect", ar: "ربط", ku: "بەستنەوە" },
         domain_cancel: { en: "Cancel", ar: "إلغاء", ku: "پاشگەزبوونەوە" },
         domain_toast_added: { en: "Domain added. Configure your DNS to complete setup.", ar: "الدومين انضاف. ظبّط إعدادات DNS حتى يكمل الإعداد.", ku: "دۆمەین زیادکرا. DNS ڕێکبخە بۆ تەواوکردنی ڕێکخستن." },
-        domain_toast_add_failed: { en: "Failed to add domain", ar: "ما كدرنا نضيف الدومين", ku: "زیادکردنی دۆمەین سەرکەوتوو نەبوو" },
+        domain_toast_add_failed: { en: "Couldn't add the domain. Try again.", ar: "ما كدرنا نضيف الدومين. جرّب مرة ثانية.", ku: "زیادکردنی دۆمەین سەرکەوتوو نەبوو" },
         domain_toast_verified: { en: "Domain verified!", ar: "تأكدنا من الدومين!", ku: "دۆمەین پشتڕاست کرایەوە!" },
         domain_toast_ssl_pending: {
             en: "Domain connected. Its SSL certificate is being issued, this takes a few minutes.",
@@ -1659,7 +1709,7 @@ export const STRINGS = {
             ar: "تأكدنا من الدومين، بس إعدادات DNS بعدها ما تأشر على فيرمي.",
             ku: "دۆمەین پشتڕاست کرایەوە، بەڵام DNS هێشتا ئاماژە بە Fermi ناکات.",
         },
-        domain_toast_verify_failed: { en: "Verification failed", ar: "ما كدرنا نتأكد من الدومين", ku: "پشتڕاستکردنەوە سەرکەوتوو نەبوو" },
+        domain_toast_verify_failed: { en: "Couldn't verify the domain. Try again.", ar: "ما كدرنا نتأكد من الدومين. جرّب مرة ثانية.", ku: "پشتڕاستکردنەوە سەرکەوتوو نەبوو" },
         domain_toast_not_pointing: { en: "Not verified yet. Make sure the CNAME (or A) record is saved; DNS can take up to 48 hours.", ar: "بعدنا ما كدرنا نتأكد من الدومين. شوف إذا سجل CNAME (أو A) محفوظ؛ DNS ممكن ياخذ لحد 48 ساعة.", ku: "هێشتا پشتڕاست نەکراوەتەوە. دڵنیابە تۆماری CNAME (یان A) پاشەکەوت کراوە؛ DNS دەکرێت تا ٤٨ کاتژمێر بخایەنێت." },
         domain_steps_heading: { en: "How to connect, step by step", ar: "خطوات الربط", ku: "هەنگاوەکانی بەستنەوە" },
         domain_step_open: {
@@ -1946,17 +1996,17 @@ export const STRINGS = {
         sched_err_pick_section: { en: "Pick a section", ar: "اختار قسم", ku: "بەشێک هەڵبژێرە" },
         sched_err_pick_variant: { en: "Pick or create a variant", ar: "اختار نسخة أو سوّيها", ku: "وەشانێک هەڵبژێرە یان دروستی بکە" },
         sched_create_submit: { en: "Create schedule", ar: "سوّي الجدولة", ku: "دروستکردنی خشتە" },
-        sched_error_load: { en: "Failed to load schedules", ar: "ما كدرنا نحمّل الجدولات", ku: "بارکردنی خشتەکان سەرکەوتوو نەبوو" },
-        sched_error_end: { en: "Failed to end schedule", ar: "ما كدرنا نوقّف الجدولة", ku: "کۆتاییهێنانی خشتە سەرکەوتوو نەبوو" },
-        sched_error_cancel: { en: "Failed to cancel schedule", ar: "ما كدرنا نلغي الجدولة", ku: "هەڵوەشاندنەوەی خشتە سەرکەوتوو نەبوو" },
-        sched_error_delete: { en: "Failed to delete schedule", ar: "ما كدرنا نحذف الجدولة", ku: "سڕینەوەی خشتە سەرکەوتوو نەبوو" },
-        sched_error_update: { en: "Failed to update", ar: "ما كدرنا نحدّث", ku: "نوێکردنەوە سەرکەوتوو نەبوو" },
-        sched_error_create: { en: "Failed to create schedule", ar: "ما كدرنا نسوّي الجدولة", ku: "دروستکردنی خشتە سەرکەوتوو نەبوو" },
+        sched_error_load: { en: "Couldn't load the schedules. Refresh the page.", ar: "ما كدرنا نحمّل الجدولات. حدّث الصفحة.", ku: "بارکردنی خشتەکان سەرکەوتوو نەبوو" },
+        sched_error_end: { en: "Couldn't end the schedule. Try again.", ar: "ما كدرنا نوقّف الجدولة. جرّب مرة ثانية.", ku: "کۆتاییهێنانی خشتە سەرکەوتوو نەبوو" },
+        sched_error_cancel: { en: "Couldn't cancel the schedule. Try again.", ar: "ما كدرنا نلغي الجدولة. جرّب مرة ثانية.", ku: "هەڵوەشاندنەوەی خشتە سەرکەوتوو نەبوو" },
+        sched_error_delete: { en: "Couldn't delete the schedule. Try again.", ar: "ما كدرنا نحذف الجدولة. جرّب مرة ثانية.", ku: "سڕینەوەی خشتە سەرکەوتوو نەبوو" },
+        sched_error_update: { en: "Couldn't update the schedule. Try again.", ar: "ما كدرنا نحدّث الجدولة. جرّب مرة ثانية.", ku: "نوێکردنەوە سەرکەوتوو نەبوو" },
+        sched_error_create: { en: "Couldn't create the schedule. Try again.", ar: "ما كدرنا نسوّي الجدولة. جرّب مرة ثانية.", ku: "دروستکردنی خشتە سەرکەوتوو نەبوو" },
 
         // Version-history screen (extends STRINGS.version_history)
-        vh_error_load: { en: "Failed to load versions", ar: "ما كدرنا نحمّل النسخ", ku: "بارکردنی وەشانەکان سەرکەوتوو نەبوو" },
-        vh_error_snapshot: { en: "Snapshot failed", ar: "ما كدرنا نحفظ اللقطة", ku: "هەڵگرتنی وێنە سەرکەوتوو نەبوو" },
-        vh_error_restore: { en: "Restore failed", ar: "ما كدرنا نرجّعها", ku: "گەڕاندنەوە سەرکەوتوو نەبوو" },
+        vh_error_load: { en: "Couldn't load the versions. Refresh the page.", ar: "ما كدرنا نحمّل النسخ. حدّث الصفحة.", ku: "بارکردنی وەشانەکان سەرکەوتوو نەبوو" },
+        vh_error_snapshot: { en: "Couldn't save this version. Try again.", ar: "ما كدرنا نحفظ النسخة. جرّب مرة ثانية.", ku: "هەڵگرتنی وێنە سەرکەوتوو نەبوو" },
+        vh_error_restore: { en: "Couldn't restore this version. Try again.", ar: "ما كدرنا نرجّع النسخة. جرّب مرة ثانية.", ku: "گەڕاندنەوە سەرکەوتوو نەبوو" },
         vh_error_no_config: { en: "Version has no config payload", ar: "هاي النسخة ما محفوظ بيها شي. اختار نسخة ثانية.", ku: "ئەم وەشانە داتای ڕێکخستنی نییە" },
         // tFormat: {label}
         vh_restored_label: { en: "Restored \"{label}\"", ar: "«{label}» رجعت", ku: "\"{label}\" گەڕێنرایەوە" },
@@ -1994,6 +2044,12 @@ export const STRINGS = {
         disc_heading: { en: "Discount codes", ar: "أكواد الخصم", ku: "کۆدەکانی داشکاندن" },
         disc_add_code: { en: "Add code", ar: "ضيف كود", ku: "زیادکردنی کۆد" },
         disc_intro: { en: "Coupon codes customers type at checkout: a percent off or a fixed amount (IQD).", ar: "أكواد خصم يكتبها الزبون وقت الطلب: نسبة من السلة أو مبلغ ثابت (د.ع).", ku: "کۆدی داشکاندن کە کڕیار لە کاتی داواکردن دەینووسێت: ڕێژەیەک یان بڕێکی جێگیر (IQD)." },
+        disc_no_box: {
+            en: "The cart page has no box for codes yet, so customers can't type one there.",
+            ar: "صفحة السلة ما بيها خانة للكود، فالزبون ما يكدر يكتبه بيها.",
+            ku: "هێشتا خانەی کۆد لە پەڕەی سەبەتە نییە، بۆیە کڕیار لەوێ ناتوانێت بینووسێت.",
+        },
+        disc_show_box: { en: "Show the box", ar: "أظهر خانة الكود", ku: "خانەکە پیشان بدە" },
         disc_empty: { en: "No codes yet — add your first", ar: "ماكو أكواد بعد — ضيف أول كود", ku: "هێشتا هیچ کۆدێک نییە — یەکەمیان زیاد بکە" },
         disc_min_subtotal: { en: "Min order (IQD)", ar: "أقل طلب (د.ع)", ku: "کەمترین کۆ" },
         disc_max_off: { en: "Max off (IQD)", ar: "أقصى خصم (د.ع)", ku: "زۆرترین داشکاندن" },
@@ -2007,7 +2063,7 @@ export const STRINGS = {
         disc_usage_count: { en: "Used {times}", ar: "انستعمل {times}", ku: "{times} بەکارهاتووە" },
         disc_usage_of: { en: "Used {count} of {max}", ar: "انستعمل {times} من {max}", ku: "{count} لە {max} جار بەکارهاتووە" },
         disc_usage_full: { en: "used up, customers can't use it now", ar: "خلص، الزباين ما يكدرون يستعملوه هسه", ku: "تەواو بوو، کڕیاران ئێستا ناتوانن بەکاری بهێنن" },
-        disc_usage_error: { en: "Couldn't load how many times the codes were used.", ar: "ما كدرنا نجيب شكد انستعملت الأكواد.", ku: "نەمانتوانی ژمارەی بەکارهێنانی کۆدەکان بهێنین." },
+        disc_usage_error: { en: "Couldn't load how many times the codes were used. Refresh the page.", ar: "ما كدرنا نجيب شكد انستعملت الأكواد. حدّث الصفحة.", ku: "نەمانتوانی ژمارەی بەکارهێنانی کۆدەکان بهێنین." },
         disc_usage_retry: { en: "Try again", ar: "جرّب مرة ثانية", ku: "دووبارە هەوڵ بدەرەوە" },
         disc_code_too_long: { en: "This code is longer than {max} characters, so checkout can't take it. Shorten it.", ar: "هذا الكود أطول من {max} حرف، فالطلب ما يكدر يستعمله. قصّره.", ku: "ئەم کۆدە لە {max} پیت درێژترە، بۆیە لە داواکردندا وەرناگیرێت. کورتی بکەرەوە." },
 

@@ -116,3 +116,20 @@ BEGIN
   -- A refund is still never a source.
   PERFORM pg_temp.refused(format('SELECT pg_temp.refund(%L)', r->>'id'), 'only a delivered order');
 END $$;
+
+-- A free gift as the last line: three shares of 11,667 round up to more than
+-- the 35,000 paid, and the gift must stay at 0 for the refund to be made.
+DO $$
+DECLARE r jsonb;
+BEGIN
+  INSERT INTO public.orders (id, order_id, sequence_number, status, items, price) VALUES
+    ('a0000000-0000-4000-8000-000000000099', 'S-99', 99, 'completed',
+     '[{"product_id":"c0000000-0000-4000-8000-000000000001","name":"a","quantity":1,"price":15000},
+       {"product_id":"c0000000-0000-4000-8000-000000000002","name":"b","quantity":1,"price":15000},
+       {"product_id":"c0000000-0000-4000-8000-000000000003","name":"c","quantity":1,"price":15000},
+       {"product_id":"c0000000-0000-4000-8000-000000000003","name":"gift","quantity":1,"price":0}]', 35000);
+  r := public.create_after_sale_order('10000000-0000-4000-8000-000000000001', 'a0000000-0000-4000-8000-000000000099', 'refund',
+         '[{"original_line":0,"qty":1},{"original_line":1,"qty":1},{"original_line":2,"qty":1},{"original_line":3,"qty":1}]');
+  ASSERT (r->'after_sale'->>'credit')::int = 35000, 'all that was paid comes back: ' || r;
+  ASSERT (SELECT array_agg(amount ORDER BY original_line_index) = '{11667,11667,11666,0}' FROM public.after_sale_items WHERE order_id = (r->>'id')::uuid), 'the gift is worth 0';
+END $$;

@@ -110,7 +110,7 @@ export function CategoryGridView({
                   )}
                   {c.show_in_main_nav && (
                     <span className="px-1.5 py-0.5 rounded text-[11px] font-medium bg-white/80 text-[var(--ink)]">
-                      Nav
+                      {t("categories.nav.short")}
                     </span>
                   )}
                 </div>

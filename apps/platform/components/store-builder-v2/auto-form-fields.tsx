@@ -773,9 +773,11 @@ export function ImageControl(p: ImageControlProps): ReactElement {
                         </div>
                     )}
                 </div>
+                {/* `relative` holds the hidden file input here: placed from the page's
+                    corner, opening it scrolls the whole editor. */}
                 <label
                     className={cn(
-                        "flex flex-1 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-(--card-border) px-3 py-2 text-center transition-colors",
+                        "relative flex flex-1 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-(--card-border) px-3 py-2 text-center transition-colors",
                         "hover:border-primary/50 hover:bg-primary/5",
                         uploading && "pointer-events-none opacity-60",
                     )}
@@ -920,7 +922,7 @@ export function BooleanControl(p: BooleanControlProps): ReactElement {
                 <span
                     className={cn(
                         "inline-block h-5 w-5 rounded-full bg-white shadow transition-transform",
-                        on ? "translate-x-[18px]" : "translate-x-0.5",
+                        on ? "translate-x-[18px] dark:bg-zinc-900" : "translate-x-0.5",
                     )}
                 />
             </button>

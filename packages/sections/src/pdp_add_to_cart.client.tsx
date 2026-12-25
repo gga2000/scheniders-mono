@@ -15,7 +15,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { resolveI18n, pixelContentsFromItems, resolveTierPrice, qtyLabel, productSoldBy } from "@scheniders/shared";
 import { pickerOnPage, stockLeftFor, useSelectedVariant } from "./helpers/variant-store";
-import { trackPixel } from "./helpers/pixels";
+import { trackPixel, trackProductView } from "./helpers/pixels";
 import { AddToCartButton } from "./helpers/add-to-cart-button";
 import { ChunkyLink, MaterialIcon, WhatsAppIcon } from "./helpers/primitives";
 import { boxBuilderPath, isBoxProduct } from "./helpers/box";
@@ -28,7 +28,7 @@ import { whatsappOrderLink, resolveTenantWhatsapp } from "./helpers/whatsapp";
 import { readsRtl } from "./helpers/reading";
 import { useReserveBottom } from "./helpers/reserve-bottom";
 import { pinsOwnBuyBar } from "./helpers/own-buy-bar";
-import { cn } from "./helpers/utils";
+import { SCREEN_BAR_LAYER, cn } from "./helpers/utils";
 import type { ClientSectionContext } from "./_types";
 import type { Props } from "./pdp_add_to_cart";
 
@@ -66,6 +66,15 @@ export function PdpAddToCartRender({
   // The end of the page keeps room for the pinned bar.
   const box = product != null && isBoxProduct(product);
   useReserveBottom(barRef, pinned && product != null && !box);
+
+  // Pixel ViewContent: most templates sell with this section and no buy box.
+  // trackProductView counts one view when both are on the page.
+  const viewedId = product?.id;
+  const viewedPrice = product?.price;
+  useEffect(() => {
+    if (!viewedId || typeof viewedPrice !== "number") return;
+    trackProductView({ id: viewedId, price: viewedPrice });
+  }, [viewedId, viewedPrice]);
 
   if (!product) return null;
   const rtl = readsRtl(locale);
@@ -236,7 +245,8 @@ export function PdpAddToCartRender({
           aria-hidden={inlineOnScreen || undefined}
           inert={inlineOnScreen || undefined}
           className={cn(
-            "fixed bottom-0 inset-x-0 z-40 bg-bk-surface-alt/95 backdrop-blur p-bk-sm shadow-[0_-6px_0_0_rgba(26,26,26,0.06)]",
+            "fixed bottom-0 inset-x-0 bg-bk-surface-alt/95 backdrop-blur p-bk-sm shadow-[0_-6px_0_0_rgba(26,26,26,0.06)]",
+            SCREEN_BAR_LAYER,
             "transition-[transform,opacity] duration-bk-base motion-reduce:transition-none",
             inlineOnScreen && "pointer-events-none translate-y-full opacity-0",
           )}

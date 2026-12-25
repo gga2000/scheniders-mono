@@ -7,6 +7,7 @@ import { productRepository, type ProductDetails, type ProductUpdate, type Varian
 import { CACHE_PRESETS } from '@/lib/query-config';
 import { useAuth } from "@/components/auth/auth-provider";
 import { diag } from "@/lib/diag";
+import { productListKey } from "@/lib/products/list-read";
 import { categoryKeys } from "@/hooks/use-categories-query";
 import { countKey, type CountTarget, type StockPile } from "@/lib/products/stock-count";
 import { isProductCapError, productCapKey } from "@/hooks/use-product-cap";
@@ -18,8 +19,7 @@ export type BulkPriceChange = Parameters<typeof productRepository.bulkChangePric
 export const productKeys = {
     all: ["products"] as const,
     lists: () => [...productKeys.all, "list"] as const,
-    /** One tenant's list; a member of two stores never sees the other's cache. */
-    list: (tenantId: string | null) => [...productKeys.lists(), tenantId] as const,
+    list: productListKey,
     details: () => [...productKeys.all, "detail"] as const,
     detail: (id: string) => [...productKeys.details(), id] as const,
     variants: (productId: string) => [...productKeys.detail(productId), "variants"] as const,
@@ -87,8 +87,11 @@ export const refreshAfterPriceChange = (queryClient: QueryClient, tenantId: stri
         queryClient.invalidateQueries({ queryKey: priceStoryKeys.reports(tenantId) }),
     ]);
 
-// Hook
-export function useProductsQuery() {
+/**
+ * The shop's products. `select` hands a caller only the part it needs (keep
+ * the function's identity stable, it runs again when it changes).
+ */
+export function useProductsQuery<T = Product[]>({ enabled = true, select }: { enabled?: boolean; select?: (products: Product[]) => T } = {}) {
     const { session, clientReady, tenantId } = useAuth();
     const [fetchStartTime] = useState(() => performance.now());
 
@@ -109,7 +112,8 @@ export function useProductsQuery() {
         },
         // CRITICAL: Wait for Supabase client's internal session to be ready
         // Not just React state - the client must have completed _initialize()
-        enabled: !!session && clientReady && !!tenantId,
+        enabled: enabled && !!session && clientReady && !!tenantId,
+        select,
         staleTime: CACHE_PRESETS.STANDARD.staleTime * 2, // 10 mins
         gcTime: CACHE_PRESETS.STANDARD.gcTime * 2, // 30 mins
         refetchOnWindowFocus: true,

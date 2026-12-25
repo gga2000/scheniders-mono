@@ -18,6 +18,7 @@ import { BELL_CHIPS, type BellChip } from "./bell-chips";
 import { PushTurnOnLine } from "./push-turn-on-line";
 import { NotificationFeedList } from "./notification-feed-list";
 import { NotificationNeedsStrip } from "./notification-needs-strip";
+import { ReadFailed } from "@/components/ui/read-failed";
 
 /** Buttons that show their unread count: the kinds the bell's number counts. */
 const COUNTED: ReadonlySet<BellChip> = new Set(["new_orders", "team"]);
@@ -183,7 +184,7 @@ export function NotificationsPanel({ feed, attention, facets, chip, setChip, unr
                                     className={cn(
                                         "tabular-nums",
                                         key === "attention"
-                                            ? "min-w-4 rounded-full bg-amber-500 px-1 text-[10px] leading-4 text-white"
+                                            ? "min-w-4 rounded-full bg-amber-500 px-1 text-[10px] leading-4 text-white dark:text-(--primary-fg)!"
                                             : "opacity-60",
                                     )}
                                 >
@@ -230,6 +231,8 @@ export function NotificationsPanel({ feed, attention, facets, chip, setChip, unr
                             </div>
                             {isLoading ? (
                                 <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
+                            ) : feed.failed ? (
+                                <ReadFailed onRetry={feed.retry} className="py-0" />
                             ) : chip === "all" && !unreadOnly ? (
                                 <>
                                     <p className="text-sm text-muted-foreground">{t("notifications.empty")}</p>

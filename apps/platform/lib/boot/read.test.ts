@@ -7,8 +7,15 @@ import { hashKey } from "@tanstack/react-query";
 import { CUSTOMERS_PAGE_LIMIT, OPENING_CUSTOMER_FILTERS, customersListKey, customerStatsKey } from "@/lib/customers/list-read";
 import { storeOverviewKey } from "@/lib/analytics/store-overview";
 import { dashboardMetricsKey } from "@/lib/analytics/dashboard-metrics-read";
+import { monthGoalKey } from "@/lib/goals/month-goal";
 import { shopDayKey } from "@/lib/goals/shop-day";
+import { shopRoadKey } from "@/lib/goals/shop-road";
 import { ordersAggregatesKey, ordersAggregatesParams } from "@/lib/orders/aggregates-read";
+import { createElement } from "react";
+import { renderToString } from "react-dom/server";
+import { ProductThumb } from "@/components/products/product-thumb";
+import { GRID_PHOTO } from "@/lib/products/grid-photo";
+import { FIRST_LOAD_PRODUCTS, categoryListKey, productListKey, productSalesKey } from "@/lib/products/list-read";
 import { financeSummaryKey } from "@/lib/finance/summary-read";
 import { openingSummaryDays } from "@/lib/finance/period";
 import { livePayloadShape } from "@/lib/analytics/__fixtures__/dashboard-metrics";
@@ -31,8 +38,12 @@ interface Fake {
     rpcFails?: Set<string>;
     /** What get_shop_day answers. */
     shopDay?: Row;
+    /** The shop's goal for the month; unset: none. */
+    monthGoal?: Row;
     /** How many orders the shop has ever had; unset: 40. */
     everOrders?: number;
+    /** The shop's catalogue; unset: empty. */
+    products?: Row[];
     /** The billing lock's answer; unset: that read fails. */
     locked?: boolean;
     calls: Array<{ kind: "from" | "rpc"; name: string; args: Record<string, unknown> }>;
@@ -42,7 +53,7 @@ function fakeClient(f: Fake): SupabaseClient {
     function from(table: string) {
         const filters: Record<string, unknown> = {};
         const chain: Record<string, unknown> = {};
-        for (const op of ["select", "is", "in", "gt", "order", "limit"]) chain[op] = () => chain;
+        for (const op of ["select", "is", "in", "gt", "order", "limit", "neq", "range"]) chain[op] = () => chain;
         chain.eq = (column: string, value: unknown) => {
             filters[column] = value;
             return chain;
@@ -53,6 +64,9 @@ function fakeClient(f: Fake): SupabaseClient {
             if (table === "tenant_members") return { data: f.memberRole ? { role: f.memberRole } : null, error: null };
             if (table === "role_permissions") return { data: [{ role: "admin", permission: "orders.view" }, { role: "viewer", permission: "orders.read" }], error: null };
             if (table === "user_permissions") return { data: [{ permission: "extra.perm", is_granted: true }], error: null };
+            if (table === "store_month_goals") return { data: f.monthGoal ?? null, error: null };
+            if (table === "products") return { data: f.products ?? [], error: null };
+            if (table === "categories") return { data: [{ id: "c-1", name: "عطور" }], error: null };
             return { data: null, error: null };
         };
         chain.single = () => Promise.resolve(answer());
@@ -63,11 +77,17 @@ function fakeClient(f: Fake): SupabaseClient {
     function rpc(name: string, args: Record<string, unknown>) {
         f.calls.push({ kind: "rpc", name, args });
         if (f.rpcFails?.has(name)) return Promise.resolve({ data: null, error: { message: `${name} refused` } });
+        if (name === "product_costs" || name === "get_product_sales") {
+            const rows = name === "product_costs" ? [{ product_id: "p-1", variant_id: null, cost: 10_000, cost_breakdown_json: null }] : [{ product_id: "p-2", units_sold: 40, revenue: 800_000, order_count: 30, units_sold_30d: 3, revenue_30d: 60_000 }, { product_id: "p-1", units_sold: 1200, revenue: 30_000_000, order_count: 900, units_sold_30d: 0, revenue_30d: 0 }];
+            const paged = { order: () => paged, range: () => Promise.resolve({ data: rows, error: null }) };
+            return paged;
+        }
         if (name === "get_dashboard_metrics") {
             const metrics = livePayloadShape();
             return Promise.resolve({ data: { ...metrics, pipeline: metrics.pipeline.map((stage) => ({ ...stage, count: f.everOrders ?? 40 })) }, error: null });
         }
         if (name === "get_shop_day") return Promise.resolve({ data: f.shopDay ?? { day: "2026-12-25", goal: 15, orders: 3, hours: Array(24).fill(0), before: Array(14).fill(2), reached_at: null, last_order_at: null, first_order: null }, error: null });
+        if (name === "get_shop_road") return Promise.resolve({ data: { delivered: 9, stages: [1, 25, 100, 500, 1000, 5000, 10000].map((at, i) => ({ at, reached_at: i ? null : "2026-12-01T09:00:00Z", noticed_at: i ? null : "2026-12-01T09:05:00Z" })) }, error: null });
         if (name === "get_orders_aggregates") return Promise.resolve({ data: { status_counts: { new: 3 }, stats: {}, cities: [], products: [], total_risk_count: 0 }, error: null });
         if (name === "get_finance_summary") return Promise.resolve({ data: financeSummaryFixture({ from: String(args._from), to: String(args._to) }), error: null });
         if (name === "get_cash_on_the_road") return Promise.resolve({ data: { in_transit: { count: 0, amount: 0 }, stuck: { count: 0, amount: 0 }, parcels: [], prime_held: { parcels: 0, collected: 0, fee: 0 } }, error: null });
@@ -83,6 +103,16 @@ function fakeClient(f: Fake): SupabaseClient {
 const profileRow = { id: USER, email: "a@b.c", display_name: "A", role: "employee", avatar_url: null, current_tenant_id: SHOP };
 const request = (q: Record<string, string>) => BootRequestSchema.parse(q);
 const now = () => 1_000;
+const PHOTO = "https://sduvpgqwhxragxtxztur.supabase.co/storage/v1/object/public/product-images/a.webp";
+const product = (id: string, over: Row = {}): Row => ({ id, tenant_id: SHOP, name: id, price: 25_000, stock_quantity: 50, reserved_quantity: 0, low_stock_threshold: 5, category_id: "c-1", image_url: null, variants: [], is_archived: false, is_supply: false, is_filler: false, ...over });
+const CATALOGUE = [
+    product("p-3", { stock_quantity: 0, category_id: null }),
+    product("p-2"),
+    product("p-1", { name: "عطر ورد", stock_quantity: 4, image_url: PHOTO }),
+    product("filler", { is_filler: true, stock_quantity: 0 }),
+    product("supply", { is_supply: true, stock_quantity: 0 }),
+    product("old", { is_archived: true }),
+];
 /** The page's own figures: the answer without what the frame reads on every page (frame.test.ts). */
 const FRAME_KEYS = new Set(["tenant", "plan-switches", "billing_lock", "app-settings", "chat", "notification-prefs", "notification-settings", "notification-push-pref", "push-subscription-origins", "password-reminder", "merchant-guide-progress", "merchant-guide-events"]);
 const pageKeys = (payload: Awaited<ReturnType<typeof readBoot>>) =>
@@ -111,8 +141,10 @@ describe("first-load read", () => {
             JSON.stringify(ordersAggregatesKey(ordersAggregatesParams(SHOP, {}))),
             JSON.stringify(storeOverviewKey(SHOP)),
             JSON.stringify(shopDayKey(SHOP)),
+            JSON.stringify(monthGoalKey(SHOP)),
+            JSON.stringify(shopRoadKey(SHOP)),
         ]));
-        expect(keys).toHaveLength(5);
+        expect(keys).toHaveLength(7);
     });
 
     it("opens the dashboard on 7 days when the link names no period", async () => {
@@ -164,6 +196,27 @@ describe("first-load read", () => {
         expect(pageKeys(payload)).toEqual([]);
     });
 
+    it("reads the products, what each sold and the categories, under the keys the page asks with", async () => {
+        const f: Fake = { profile: profileRow, memberRole: "admin", products: CATALOGUE, calls: [] };
+        const payload = await readBoot(fakeClient(f), { userId: USER, supportViewer: false }, request({ path: "/products" }), now);
+        expect(new Set(pageKeys(payload).map((key) => hashKey(key)))).toEqual(new Set([productListKey(SHOP), productSalesKey(SHOP), categoryListKey({}, SHOP)].map((key) => hashKey(key))));
+        for (const read of f.calls.filter((c) => ["products", "categories"].includes(c.name))) expect(read.args.tenant_id).toBe(SHOP);
+        for (const read of f.calls.filter((c) => ["product_costs", "get_product_sales"].includes(c.name))) expect(read.args).toEqual({ p_tenant_id: SHOP });
+        // Sent as JSON and used as it arrives: nothing in it may be a Map.
+        expect(JSON.parse(JSON.stringify(payload.queries))).toEqual(payload.queries);
+        const rows = payload.queries?.queries.find((q) => hashKey(q.queryKey) === hashKey(productListKey(SHOP)))?.state.data as Row[];
+        expect(rows.find((row) => row.id === "p-1")).toMatchObject({ cost: 10_000 });
+    });
+
+    it("leaves a big catalogue to the page, and reads nothing for a link to another tab", async () => {
+        const f: Fake = { profile: profileRow, memberRole: "admin", products: Array.from({ length: FIRST_LOAD_PRODUCTS + 1 }, (_, i) => product(`p-${i}`)), calls: [] };
+        const payload = await readBoot(fakeClient(f), { userId: USER, supportViewer: false }, request({ path: "/products" }), now);
+        expect(pageKeys(payload)).not.toContainEqual(productListKey(SHOP));
+        expect(payload.first).toEqual([]);
+        const linked = await readBoot(fakeClient(f), { userId: USER, supportViewer: false }, request({ path: "/products", linked: "1" }), now);
+        expect(pageKeys(linked)).toEqual([]);
+    });
+
     it("reads no figures for a page that has none to start from", async () => {
         const f: Fake = { profile: profileRow, memberRole: "admin", calls: [] };
         const payload = await readBoot(fakeClient(f), { userId: USER, supportViewer: false }, request({ path: "/orders" }), now);
@@ -210,25 +263,56 @@ describe("first-load read", () => {
             ]);
         });
 
+        const box = async (over: Partial<typeof day>, more: Partial<Fake> = {}) => (await open({ path: "/dashboard" }, { memberRole: "admin", shopDay: { ...day, ...over }, ...more }))[0];
+
         it("words the goal box as the page will show it", async () => {
-            const box = async (over: Partial<typeof day>, memberRole = "admin") => (await open({ path: "/dashboard" }, { memberRole, shopDay: { ...day, ...over } }))[0];
             expect(await box({})).toEqual({
-                look: "ask", title: "شكد هدفك باليوم؟", note: "حسبناها من آخر أسبوعين إلك",
+                looks: { "": ["ask", "none"], day: ["ask", "none"], month: ["ask", "none"] }, title: "شكد هدفك باليوم؟", note: "حسبناها من آخر أسبوعين إلك",
                 pick0: "4", name0: "مثل أيامك العادية", pick1: "5", name1: "أعلى شوية", pick2: "6", name2: "يوم قوي",
             });
+            const none = { "": ["none", "none"], day: ["none", "none"], month: ["none", "none"] };
             // Only a manager is asked.
-            expect(await box({}, "viewer")).toMatchObject({ look: "none" });
-            expect(await box({ goal: 15 })).toEqual({ look: "band", title: "باقيلك 12 طلب", note: "البارحة وصلك 4 طلبات", count: "3", of: "من 15" });
-            expect(await box({ goal: 2 })).toMatchObject({ look: "band", title: "وصلت هدف اليوم", note: "وفوكاه طلب واحد" });
-            expect(await box({ goal: 15, last_order_at: "2026-12-20T08:00:00Z" })).toMatchObject({ look: "rest", title: "هدفك نايم" });
+            expect(await box({}, { memberRole: "viewer" })).toMatchObject({ looks: none });
+            expect(await box({ goal: 15 }, { memberRole: "viewer" })).toEqual({
+                looks: { "": ["band", "band"], day: ["band", "band"], month: ["band", "band"] }, title: "باقيلك 12 طلب", note: "البارحة وصلك 4 طلبات", count: "3", of: "من 15",
+            });
+            expect(await box({ goal: 2 })).toMatchObject({ looks: { "": ["band", "band"] }, title: "وصلت هدف اليوم", note: "وفوكاه طلب واحد" });
+            expect(await box({ goal: 15, last_order_at: "2026-12-20T08:00:00Z" })).toMatchObject({ looks: { "": ["rest", "rest"], month: ["rest", "rest"] }, title: "هدفك نايم" });
             // The day could not be read: no box.
-            expect((await open({ path: "/dashboard" }, { rpcFails: new Set(["get_shop_day"]) }))[0]).toMatchObject({ look: "none" });
+            expect(await box({}, { rpcFails: new Set(["get_shop_day"]) })).toEqual({ looks: none, title: "", note: "" });
+        });
+
+        it("says where the page opens on the month's goal instead", async () => {
+            const monthGoal = { kind: "orders", amount: 400 };
+            // Picked on the device. A manager with none yet is asked for one there.
+            for (const more of [{ monthGoal }, {}]) expect(await box({ goal: 15 }, more)).toMatchObject({ looks: { "": ["band", "band"], day: ["band", "band"], month: ["month", "month"] } });
+            // The shop's only goal: today's question waits a press away, until it is closed.
+            expect(await box({}, { monthGoal })).toMatchObject({ looks: { "": ["month", "month"], day: ["ask", "month"], month: ["month", "month"] }, title: "شكد هدفك باليوم؟" });
         });
 
         it("is empty for a period the plan may not open on, a link with filters, and a page without outlines", async () => {
             expect(await open({ path: "/dashboard", range: "30d" })).toEqual([]);
             expect(await open({ path: "/customers", linked: "1" })).toEqual([]);
             expect(await open({ path: "/products" })).toEqual([]);
+        });
+
+        it("words the best sellers the way their cards do, under the counts the page shows", async () => {
+            const [head, ...cards] = await open({ path: "/products" }, { memberRole: "admin", products: CATALOGUE });
+            expect(head).toEqual({ look: "alert filler", total: "4", sold: "1,240", critical: "1 نفد مخزونها", warning: "1 مخزونها منخفض", info: "", filler: "منتجات إضافية (1)" });
+            expect(cards.map((card) => ({ ...card, photo: "" }))).toEqual([
+                { look: "low", name: "عطر ورد", price: formatIQD(25_000), category: "عطور", stock: "مخزون منخفض (4)", photo: "" },
+                { look: "in", name: "p-2", price: formatIQD(25_000), category: "عطور", stock: "متوفر (50)", photo: "" },
+                { look: "out", name: "p-3", price: formatIQD(25_000), category: "بدون تصنيف", stock: "نفد المخزون (0)", photo: "" },
+            ]);
+        });
+
+        it("asks for a product's photo exactly as its card does, so it is downloaded once", async () => {
+            const [, first, second] = await open({ path: "/products" }, { memberRole: "admin", products: CATALOGUE });
+            const card = renderToString(createElement(ProductThumb, { src: PHOTO, alt: "", sizes: GRID_PHOTO.sizes }));
+            const set = /srcSet="([^"]+)"/.exec(card)?.[1].replaceAll("&amp;", "&");
+            expect(set).toBeTruthy();
+            expect(first).toMatchObject({ photo: set });
+            expect(second).toMatchObject({ photo: "" });
         });
 
         it("leaves Home empty for an owner with hardly any orders: a new shop opens on its own first-days Home", async () => {
@@ -238,10 +322,10 @@ describe("first-load read", () => {
         });
 
         it("is empty when the page will not open: a locked shop, an unread lock, no role in the shop", async () => {
-            for (const path of ["/customers", "/dashboard"]) {
-                expect(await open({ path }, { locked: true })).toEqual([]);
-                expect(await open({ path }, { locked: undefined })).toEqual([]);
-                expect(await open({ path }, { memberRole: null })).toEqual([]);
+            for (const path of ["/customers", "/dashboard", "/products"]) {
+                expect(await open({ path }, { products: CATALOGUE, locked: true })).toEqual([]);
+                expect(await open({ path }, { products: CATALOGUE, locked: undefined })).toEqual([]);
+                expect(await open({ path }, { products: CATALOGUE, memberRole: null })).toEqual([]);
             }
         });
     });

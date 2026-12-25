@@ -524,7 +524,7 @@ export function EditUserModal({ user, onClose, onUpdate }: EditUserModalProps) {
                                                                 >
                                                                     <div className={cn(
                                                                         "w-4 h-4 rounded-full bg-white shadow-sm absolute top-1 transition-all",
-                                                                        isGranted ? "left-5" : "left-1"
+                                                                        isGranted ? "left-5 dark:bg-zinc-900" : "left-1"
                                                                     )} />
                                                                 </button>
                                                             </div>

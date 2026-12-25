@@ -6,9 +6,12 @@ import { PRIME_INFO_BATCH, type PrimeClient, type PrimeShipmentInfo } from "@/li
 import { primeDeliveredAsAsked } from "@/lib/prime/delivered-amount";
 import { noticeDelivered, noticeParcelFlag, type PrimeNoticeOrder } from "@/lib/prime/notify";
 import {
+    type PrimeOrderAction,
     clearPrimeAttention,
     PRIME_CANCEL_BY_HAND,
+    PRIME_ROAD_REASONS,
     PRIME_SETTLED_REASONS,
+    primeOnTheRoad,
     primeParcelUnwanted,
     primeStatusAction,
     type PrimeAttentionReason,
@@ -27,6 +30,8 @@ type ServiceDb = ReturnType<typeof createSupabaseServiceClient>;
 const OPEN_STATUSES: Order["status"][] = ["confirmed", "in_transit"];
 /** Parcels of closed orders sent longer ago than this are left alone. A parcel whose order is still open is read whatever its age. */
 const LOOKBACK_DAYS = 60;
+/** Parcels are read every 15 minutes: after a gap this long, a delivery may have happened on another day. */
+const LATE_READ_MS = 2 * 3_600_000;
 /** Shown as who changed the order's status. */
 import { PRIME_ACTOR } from "./actor";
 export { PRIME_ACTOR };
@@ -36,6 +41,8 @@ type TrackedRow = {
     case_id: number;
     shipment_status: string | null;
     step_code: string | null;
+    /** Our last read of this parcel; null when it was never read. */
+    checked_at: string | null;
     orders: Pick<
         Order,
         | "id" | "order_id" | "customer_name" | "city" | "status" | "version" | "attention_reasons"
@@ -78,7 +85,7 @@ export interface PrimeSyncOutcome {
 
 /** The columns a status read needs of a tracked shipment and its order. */
 const TRACKED_SELECT =
-    "id, case_id, shipment_status, step_code, orders!inner(id, order_id, customer_name, city, status, version, attention_reasons, price, delivery_fee, payment_status, is_return, is_replacement, is_gift, payer)";
+    "id, case_id, shipment_status, step_code, checked_at, orders!inner(id, order_id, customer_name, city, status, version, attention_reasons, price, delivery_fee, payment_status, is_return, is_replacement, is_gift, payer)";
 
 /** What a status read did to the parcels it read. */
 type ReadCounts = Pick<PrimeSyncOutcome, "checked" | "delivered" | "flagged" | "conflicts">;
@@ -103,6 +110,7 @@ export async function syncPrimeTenant(
     const cancelsSettled = await settleRefusedCancels(db, client, tenantId, stepNames, now);
     const takenInMoved = await readTakenInReturns(db, client, tenantId, since, stepNames, now);
     const deliveryReversed = await readDeliveredOrders(db, client, tenantId, since, stepNames, now);
+    await readReturningSales(db, client, tenantId, since, stepNames, now);
     return { ...read, cleared, cancelsSettled, takenInMoved, deliveryReversed };
 }
 
@@ -124,6 +132,7 @@ export async function syncPrimeCases(
     const counts = await readAndApply(db, client, tenantId, rows, stepNames, now);
     await readTakenInReturns(db, client, tenantId, since, stepNames, now, caseIds);
     await readDeliveredOrders(db, client, tenantId, since, stepNames, now, caseIds);
+    await readReturningSales(db, client, tenantId, since, stepNames, now, caseIds);
     return counts;
 }
 
@@ -181,9 +190,11 @@ async function trackedRows(db: ServiceDb, tenantId: string, caseIds?: readonly n
 /** Our order delivered by Prime: a refund is a paid refund, never a sale. */
 async function deliveredPatch(client: PrimeClient, row: TrackedRow, status: string | null): Promise<Partial<Order>> {
     const order = row.orders;
-    // A sale's plain delivery is stamped by the database as it lands; the
-    // other endings are often read late, so they take Prime's own day.
-    const plain = status === "DELIVERED" && !order.is_return && !order.is_replacement;
+    // A sale's plain delivery is stamped by the database as it lands. The
+    // other endings are often read late, and so is any parcel after an outage
+    // or a parcel just found at Prime: those take Prime's own day.
+    const readLately = row.checked_at !== null && Date.now() - Date.parse(row.checked_at) < LATE_READ_MS;
+    const plain = readLately && status === "DELIVERED" && !order.is_return && !order.is_replacement;
     const day = plain ? {} : finishDayPatch(order, await primeFinishedAt(client, row.case_id));
     return {
         ...buildStatusUpdate(resolveStatusForOrder(order, "delivered"), { changedByName: PRIME_ACTOR, keepReason: keepsReason(order) }),
@@ -230,6 +241,12 @@ async function readAndApply(
     return counts;
 }
 
+/** Where Prime says the parcel is. A line without its status is no news about it, never "no status any more". */
+function reported(info: PrimeShipmentInfo, row: { shipment_status: string | null; step_code: string | null }): { status: string | null; step: string | null } {
+    if (info.shipmentStatus === null) return { status: row.shipment_status, step: info.stepCode ?? row.step_code };
+    return { status: info.shipmentStatus, step: info.stepCode ?? null };
+}
+
 async function applyInfo(
     db: ServiceDb,
     client: PrimeClient,
@@ -239,8 +256,7 @@ async function applyInfo(
     stepNames: Map<string, string>,
     now: string,
 ): Promise<Applied> {
-    const status = info.shipmentStatus ?? null;
-    const step = info.stepCode ?? null;
+    const { status, step } = reported(info, row);
     const order = row.orders;
     const newStatus = status !== row.shipment_status;
     // Judged on the amount Prime reports now, not on what we sent it.
@@ -263,6 +279,9 @@ async function applyInfo(
         patch = await deliveredPatch(client, row, status);
     } else if (result.kind === "flagged") {
         patch = { needs_attention: true, attention_reasons: withPrimeAttention(order.attention_reasons, result.reason) };
+    } else if (primeOnTheRoad(status, step)) {
+        // The driver went out again: «call the customer» or «coming back» is no longer true.
+        patch = withoutAttention(order.attention_reasons, PRIME_ROAD_REASONS);
     }
     if (patch) {
         const { data: written, error } = await db
@@ -475,8 +494,7 @@ async function readTakenInReturns(
         for (const info of infos) {
             const row = byCase.get(info.caseid);
             if (!row) continue;
-            const status = info.shipmentStatus ?? null;
-            const step = info.stepCode ?? null;
+            const { status, step } = reported(info, row);
             if (status === row.shipment_status && step === row.step_code) continue;
             const { error: rowError } = await db
                 .from("prime_shipments")
@@ -518,25 +536,43 @@ type DeliveredRow = {
  * undone by a read. The order is written first, so a write lost to a person's
  * change is tried again next run.
  */
-async function readDeliveredOrders(
-    db: ServiceDb,
-    client: PrimeClient,
-    tenantId: string,
-    since: string,
-    stepNames: Map<string, string>,
-    now: string,
-    caseIds?: readonly number[],
+function readDeliveredOrders(...args: ReadArgs): Promise<number> {
+    return readAgainst({ status: "delivered", contradicts: (a) => a.kind === "flag" && REVERSED_REASONS.has(a.reason), notice: "delivery_returning" }, ...args);
+}
+
+/**
+ * A sale staff set to "coming back" while its parcel is still out: read until
+ * the piece is taken in, so the returns list knows where it is. When Prime
+ * delivers it after all the order is flagged; the read never moves it.
+ */
+function readReturningSales(...args: ReadArgs): Promise<number> {
+    return readAgainst({ status: "return_pending", contradicts: (a) => a.kind === "deliver", notice: null }, ...args);
+}
+
+type ReadArgs = [db: ServiceDb, client: PrimeClient, tenantId: string, since: string, stepNames: Map<string, string>, now: string, caseIds?: readonly number[]];
+
+/** Reads the unpaid parcels of sales in one status, and flags "wrong status" where Prime says the opposite. */
+async function readAgainst(
+    { status: orderStatus, contradicts, notice }: {
+        status: Order["status"];
+        contradicts: (action: PrimeOrderAction) => boolean;
+        /** What the store is told, beside the flag on the order. */
+        notice: PrimeAttentionReason | null;
+    },
+    ...[db, client, tenantId, since, stepNames, now, caseIds]: ReadArgs
 ): Promise<number> {
     const rows = await allRows<DeliveredRow>((from, to) => {
-        const query = db
+        let query = db
             .from("prime_shipments")
             .select("id, case_id, shipment_status, step_code, orders!inner(id, order_id, customer_name, city, version, attention_reasons)")
             .eq("tenant_id", tenantId)
             .eq("orders.tenant_id", tenantId)
-            .eq("orders.status", "delivered")
+            .eq("orders.status", orderStatus)
             .is("cancelled_at", null)
             .is("payment_id", null)
             .gte("sent_at", since);
+        // A refund waits in "return_pending" to be handed over: its own read moves it.
+        if (orderStatus === "return_pending") query = query.not("orders.is_return", "is", true).not("orders.is_replacement", "is", true);
         return (caseIds ? query.in("case_id", [...caseIds]) : query).order("id").range(from, to);
     });
 
@@ -547,17 +583,14 @@ async function readDeliveredOrders(
         for (const info of infos) {
             const row = byCase.get(info.caseid);
             if (!row) continue;
-            const status = info.shipmentStatus ?? null;
-            const step = info.stepCode ?? null;
+            const { status, step } = reported(info, row);
             if (status === row.shipment_status && step === row.step_code) continue;
 
-            const action = primeStatusAction(status, step);
-            const comingBack = action.kind === "flag" && REVERSED_REASONS.has(action.reason);
-            const patch = comingBack ? withAttention(row.orders.attention_reasons, "delivery_wrong_status") : null;
+            const patch = contradicts(primeStatusAction(status, step)) ? withAttention(row.orders.attention_reasons, "delivery_wrong_status") : null;
             if (patch) {
                 if (!(await writeOrder(db, tenantId, row.orders, patch))) continue;
                 reversed += 1;
-                await noticeParcelFlag(db, tenantId, noticeOrder(row), "delivery_returning");
+                if (notice) await noticeParcelFlag(db, tenantId, noticeOrder(row), notice);
             }
             const { error } = await db
                 .from("prime_shipments")

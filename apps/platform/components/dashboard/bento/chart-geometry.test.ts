@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { niceStep, radarPath, radarPoint, radarShape, smoothCircular, smoothPath, squarify } from "./chart-geometry";
+import { radarPath, radarPoint, radarShape, smoothCircular, smoothPath, squarify } from "./chart-geometry";
 
 describe("smoothPath", () => {
     it("is empty for no points and a bare move for one", () => {
@@ -21,19 +21,6 @@ describe("smoothPath", () => {
         const ys = smoothPath(pts).slice(1).split(/[CM ]/).filter(Boolean).map((xy) => Number(xy.split(",")[1]));
         expect(Math.max(...ys)).toBeLessThanOrEqual(100);
         expect(Math.min(...ys)).toBeGreaterThanOrEqual(0);
-    });
-});
-
-describe("niceStep", () => {
-    it("rounds to 1/2/2.5/5 × 10^n", () => {
-        expect(niceStep(100, 4)).toBe(25);
-        expect(niceStep(7, 4)).toBe(2);
-        expect(niceStep(1_800_000, 4)).toBe(500_000);
-    });
-
-    it("falls back to 1 for an empty span", () => {
-        expect(niceStep(0)).toBe(1);
-        expect(niceStep(Number.NaN)).toBe(1);
     });
 });
 

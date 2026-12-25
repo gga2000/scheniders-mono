@@ -2,6 +2,7 @@ import type { createSupabaseServiceClient } from "@/lib/supabase-server";
 import type { Order } from "@/types/order";
 import { COURIER_SHEET_COLUMNS, type CourierSheetOrder } from "@/lib/shipping/courier-sheets";
 import { isPrimeUnreachable, PRIME_ERROR, PrimeApiError, type PrimeClient, type PrimeResendFix } from "@/lib/prime/client";
+import { readAfterSalePickups } from "@/lib/after-sale/pickups";
 import { buildPrimeShipment, type PrimeMerchant, type PrimeSkipReason } from "@/lib/prime/shipment-payload";
 import { PRIME_EDIT_REFUSED, withoutAttention } from "@/lib/prime/status-map";
 import { primeCanBeResent } from "@/lib/prime/chip-state";
@@ -51,7 +52,8 @@ export async function resendPrimeShipment(
     const order = await loadOrder(db, tenantId, orderId);
     if (!order || !OPEN_STATUSES.has(order.status)) return { ok: false, reason: "order_closed" };
 
-    const built = buildPrimeShipment(order, merchant);
+    const pickups = await readAfterSalePickups(db, tenantId, [order]);
+    const built = buildPrimeShipment(order, merchant, pickups[order.id]);
     if (!built.ok) return { ok: false, reason: built.reason };
     const p = built.payload;
     const fixes: PrimeResendFix[] = [
@@ -106,11 +108,11 @@ async function loadOrder(db: ServiceDb, tenantId: string, orderId: string): Prom
     return data as unknown as ResendOrder | null;
 }
 
-/** Drop "coming back", "attempt failed" and "edit refused", version-guarded, re-reading the order if a person changed it meanwhile. */
+/** Drop "coming back", "attempt failed", "sent a new address" and "edit refused", version-guarded, re-reading the order if a person changed it meanwhile. */
 async function dropReturningFlags(db: ServiceDb, tenantId: string, first: ResendOrder): Promise<void> {
     let order: ResendOrder | null = first;
     for (let attempt = 0; attempt < FLAG_ATTEMPTS && order; attempt += 1) {
-        const patch = withoutAttention(order.attention_reasons, ["delivery_returning", "delivery_attempt_failed", PRIME_EDIT_REFUSED]);
+        const patch = withoutAttention(order.attention_reasons, ["delivery_returning", "delivery_attempt_failed", "reply_new_address", PRIME_EDIT_REFUSED]);
         if (!patch) return;
         const { data, error } = await db
             .from("orders")

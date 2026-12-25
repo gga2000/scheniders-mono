@@ -31,6 +31,8 @@ export type HelperOutcome = {
     tokens: HelperTokens;
     costMicroUsd: number;
     tools: string[];
+    /** He looked, there was nothing, and no card says otherwise. */
+    nothing: boolean;
 };
 
 const cut = (text: string) => (text.length <= MAX_RESULT_CHARS ? text : `${text.slice(0, MAX_RESULT_CHARS)}\n[Cut here: the rest was too long. Say the list is not whole.]`);
@@ -106,19 +108,32 @@ export async function answerQuestion(options: {
     /** The reply being written: when it is stopped half way, what it read is still paid for. */
     let writing: { readonly currentMessage: BetaMessage | undefined } | null = null;
     const used: string[] = [];
+    let cards = 0;
+    let cameBackEmpty = false;
     const count = (reply: BetaMessage) => {
         tokens = addTokens(tokens, tokensOf(reply));
         spent += replyCostMicroUsd(tokensOf(reply), reply.model);
     };
     const end = (outcome: HelperOutcome["outcome"]): HelperOutcome => {
         if (writing?.currentMessage) count(writing.currentMessage);
-        return { outcome, tokens, costMicroUsd: spent, tools: used };
+        return { outcome, tokens, costMicroUsd: spent, tools: used, nothing: cameBackEmpty && cards === 0 };
     };
 
     try {
         const client = new Anthropic({ apiKey, baseURL: providerBaseUrls.ANTHROPIC_API_BASE_URL, maxRetries: 1, timeout: 60_000 });
         const phones = new PhoneMarks();
-        const ctx: HelperContext = { caller, phones, playApp: ask.playApp, card: (card) => emit({ type: "card", card }) };
+        const ctx: HelperContext = {
+            caller,
+            phones,
+            playApp: ask.playApp,
+            card: (card) => {
+                cards++;
+                emit({ type: "card", card });
+            },
+            nothing: () => {
+                cameBackEmpty = true;
+            },
+        };
         const tools = await toolsFor(caller);
         const now = new Date();
         const [today, time] = baghdadTime(now.toISOString()).split(" ");

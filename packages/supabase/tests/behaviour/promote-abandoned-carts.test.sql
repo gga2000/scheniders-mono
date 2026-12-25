@@ -248,3 +248,115 @@ BEGIN
   PERFORM * FROM public.sweep_abandoned_carts();
 END $$;
 ROLLBACK;
+
+-- A checkout left within a day of an order is that order's leftover, unless
+-- the order was cancelled or refused: that shopper has none, and is a lead.
+INSERT INTO public.orders (order_id, customer_name, phone, price, status, source, tenant_id)
+SELECT s, 'x', '0770888000' || n, 1, s, 'storefront', '10000000-0000-4000-8000-00000000000a'
+  FROM unnest(ARRAY['new', 'delivered', 'cancelled', 'rejected']) WITH ORDINALITY v(s, n);
+INSERT INTO public.orders (order_id, customer_name, phone, price, status, source, tenant_id)
+SELECT 'after ' || order_id, 'x', '+964' || substr(phone, 2), 1, 'pending_checkout', 'storefront', tenant_id FROM public.orders WHERE phone LIKE '0770888000%';
+SELECT pg_temp.check((SELECT string_agg(order_id, ', ' ORDER BY order_id) = 'after cancelled, after rejected' FROM public.orders WHERE order_id LIKE 'after %' AND deleted_at IS NULL),
+  'only the shopper whose order fell through is a lead');
+SELECT pg_temp.check((SELECT bool_and(abandoned_cart_outcome = 'already_ordered') FROM public.orders WHERE order_id LIKE 'after %' AND deleted_at IS NOT NULL), 'the others are closed as ordered');
+
+-- A card staff already called is never swept; the same order sent twice is one order.
+INSERT INTO public.orders (order_id, customer_name, phone, price, status, source, tenant_id, created_at)
+VALUES ('called', 'x', '07709999998', 1, 'pending_checkout', 'storefront', '10000000-0000-4000-8000-00000000000a', now() - interval '3 days');
+UPDATE public.orders SET source = 'manual', contact_count = 1 WHERE order_id = 'called';
+SELECT count(*) FROM public.sweep_abandoned_carts();
+SELECT pg_temp.check((SELECT deleted_at IS NULL FROM public.orders WHERE order_id = 'called'), 'the sweep keeps a card staff already called');
+DO $$
+DECLARE
+  a constant uuid := '10000000-0000-4000-8000-00000000000a';
+  b constant uuid := '10000000-0000-4000-8000-00000000000b';
+  d constant jsonb := '{"customer_name": "x", "phone": "07705550001", "price": 1000, "status": "new", "source": "storefront", "items": [], "idempotency_key": "k1"}';
+  one jsonb; two jsonb; theirs jsonb;
+BEGIN
+  one := public.create_order_atomic(d, a);
+  two := public.create_order_atomic(d, a);
+  PERFORM pg_temp.check(one ->> 'id' = two ->> 'id' AND (two ->> 'idempotent_replay')::boolean, 'the same key twice is one order');
+  theirs := public.create_order_atomic(d, b);
+  PERFORM pg_temp.check(theirs ->> 'id' <> one ->> 'id', 'and another shop may use the same key');
+  BEGIN
+    PERFORM public.create_order_atomic(d - 'idempotency_key' || jsonb_build_object('original_order_id', theirs ->> 'id'), a);
+    RAISE EXCEPTION 'FAIL another shop''s order was taken as the original';
+  EXCEPTION WHEN foreign_key_violation THEN NULL;
+  END;
+END $$;
+
+-- ---------------------------------------------------------------------------
+-- Round 3 L3 and L4: a corrected number, and the shop's basket offer.
+-- ---------------------------------------------------------------------------
+DELETE FROM public.abandoned_carts;
+DELETE FROM public.orders;
+CREATE FUNCTION pg_temp.visit(p_phone text, p_visitor text, p_discount int DEFAULT 0, p_tenant uuid DEFAULT '10000000-0000-4000-8000-00000000000a') RETURNS boolean LANGUAGE sql AS $$
+  SELECT public.capture_storefront_cart(p_tenant, p_phone,
+    '[{"product_id": "a0000000-0000-4000-8000-000000000002", "quantity": 1, "price": 50000}]', 50000 - p_discount, 3600,
+    _discount_iqd => p_discount, _visitor_key => p_visitor)
+$$;
+GRANT EXECUTE ON FUNCTION pg_temp.visit(text, text, int, uuid) TO service_role;
+DO $$ BEGIN EXECUTE format('GRANT USAGE ON SCHEMA %I TO service_role', (SELECT nspname FROM pg_namespace WHERE oid = pg_my_temp_schema())); END $$;
+
+SELECT pg_temp.visit('07701000004', 'v1', 5000);
+SELECT pg_temp.idle();
+SELECT public.promote_abandoned_carts(5);
+SELECT pg_temp.check((SELECT price = 45000 AND discount_amount = 5000 FROM public.orders WHERE phone = '07701000004'), 'L4: the card costs what the shopper saw');
+ALTER TABLE public.orders DISABLE TRIGGER trg_orders_updated_at;
+UPDATE public.orders SET updated_at = now() - interval '30 minutes';
+ALTER TABLE public.orders ENABLE TRIGGER trg_orders_updated_at;
+SELECT pg_temp.visit('07701000004', 'v1', 0);
+SELECT pg_temp.idle();
+SELECT public.promote_abandoned_carts(5);
+SELECT pg_temp.check((SELECT price = 50000 AND discount_amount = 0 FROM public.orders WHERE phone = '07701000004'), 'L4: and follows an offer that ended');
+
+-- Other shoppers, another shop, and the same browser hours ago are left alone.
+SELECT pg_temp.visit('07701000007', 'v2');
+SELECT pg_temp.visit('07701000008', NULL);
+SELECT pg_temp.visit('07701000009', 'v1', 0, '10000000-0000-4000-8000-00000000000b');
+SELECT pg_temp.visit('07701000010', 'v3');
+UPDATE public.abandoned_carts SET updated_at = now() - interval '2 hours' WHERE phone = '07701000010';
+BEGIN;
+SET LOCAL ROLE service_role;
+SELECT pg_temp.visit('07701000005', 'v1');
+SELECT pg_temp.visit('07701000011', 'v3');
+SELECT public.drop_visit_carts('10000000-0000-4000-8000-00000000000a', NULL, '07701000005');
+COMMIT;
+SELECT pg_temp.check((SELECT string_agg(right(phone, 2), ' ' ORDER BY phone) = '05 07 08 09 10 11' FROM public.abandoned_carts), 'L3: only the first number of this visit is let go');
+SELECT pg_temp.check((SELECT deleted_at IS NOT NULL AND abandoned_cart_outcome = 'junk_phone' FROM public.orders WHERE phone = '07701000004'), 'L3: and its card is trashed as a wrong number');
+
+-- The order comes under a number that was never captured; the card staff called stays.
+SELECT pg_temp.idle();
+SELECT public.promote_abandoned_carts(5);
+UPDATE public.orders SET contact_count = 1 WHERE phone = '07701000007';
+BEGIN;
+SET LOCAL ROLE service_role;
+SELECT public.drop_visit_carts('10000000-0000-4000-8000-00000000000a', 'v1', '07701000006');
+SELECT public.drop_visit_carts('10000000-0000-4000-8000-00000000000a', 'v2', '07701000006');
+SELECT public.drop_visit_carts('10000000-0000-4000-8000-00000000000a', 'v3', '+964 770 100 0011');
+COMMIT;
+SELECT pg_temp.check((SELECT deleted_at IS NOT NULL FROM public.orders WHERE phone = '07701000005'), 'L3: an order under a third number lets the lead go');
+SELECT pg_temp.check((SELECT deleted_at IS NULL FROM public.orders WHERE phone = '07701000007'), 'L3: a card staff called is theirs');
+SELECT pg_temp.check(EXISTS (SELECT 1 FROM public.abandoned_carts WHERE phone = '07701000011'), 'L3: the same number in another spelling is kept');
+
+-- ---- Every cart failing is a broken job, and the run says so ------------------
+DELETE FROM public.abandoned_carts;
+DELETE FROM public.orders;
+SELECT pg_temp.visit('07701000021', 'w1');
+SELECT pg_temp.visit('07701000022', 'w2');
+SELECT pg_temp.idle();
+CREATE FUNCTION public.break_it() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'broken trigger'; END $$;
+CREATE TRIGGER trg_break_it BEFORE INSERT ON public.orders FOR EACH ROW EXECUTE FUNCTION public.break_it();
+DO $$
+BEGIN
+  BEGIN
+    PERFORM public.promote_abandoned_carts(5);
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM <> 'promote_abandoned_carts: all 2 carts failed, the last with: broken trigger' THEN RAISE; END IF;
+    RETURN;
+  END;
+  RAISE EXCEPTION 'a run that did nothing passed as good';
+END $$;
+DROP TRIGGER trg_break_it ON public.orders;
+SELECT public.promote_abandoned_carts(5);
+SELECT pg_temp.check((SELECT count(*) = 2 FROM public.abandoned_carts WHERE order_id IS NOT NULL), 'mended: both become leads');

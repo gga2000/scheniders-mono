@@ -22,6 +22,7 @@
 // =====================================================================
 
 import { createHash } from "node:crypto";
+import { toLatinDigits } from "@scheniders/shared";
 import { z } from "zod";
 import { createSupabaseServiceClient } from "@/lib/supabase/server";
 
@@ -115,10 +116,10 @@ export async function rateLimitSpent(key: string, windowSeconds: number): Promis
 /**
  * A limiter key segment for one tenant's phone number: the last ten digits,
  * hashed with the tenant id, so the limiter table never holds a raw number and
- * 07…, +9647… and 9647… land in the same bucket.
+ * 07…, +9647…, 9647… and ٠٧… land in the same bucket.
  */
 export function phoneBucket(tenantId: string, phone: string): string {
-  const digits = phone.replace(/\D/g, "").slice(-10);
+  const digits = toLatinDigits(phone).replace(/\D/g, "").slice(-10);
   return createHash("sha256").update(`${tenantId.toLowerCase()}:${digits}`).digest("hex").slice(0, 32);
 }
 

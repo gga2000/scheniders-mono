@@ -49,7 +49,7 @@ export function OrderActionBar({ order, conversation }: OrderActionBarProps) {
             {
                 onError: (err) => {
                     toast({
-                        title: t("chat.changeStatus", "Change status"),
+                        title: t("chatFail.status"),
                         description: orderWriteErrorMessage(err, t),
                         variant: "error",
                     });
@@ -65,8 +65,8 @@ export function OrderActionBar({ order, conversation }: OrderActionBarProps) {
             {
                 onError: (err) => {
                     toast({
-                        title: isResolved ? t("chat.unresolve", "Unresolve") : t("chat.resolve", "Resolve"),
-                        description: err instanceof Error ? err.message : String(err),
+                        title: t(isResolved ? "chatFail.unresolve" : "chatFail.resolve"),
+                        description: err instanceof Error ? err.message : t("common.loadFailedHint"),
                         variant: "error",
                     });
                 },

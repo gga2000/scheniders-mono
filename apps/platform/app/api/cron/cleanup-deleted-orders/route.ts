@@ -9,6 +9,8 @@ export const fetchCache = 'force-no-store';
 
 /** Rows removed per run. Bounds the statement so a backlog cannot time it out. */
 const CLEANUP_BATCH_SIZE = 1000;
+/** Ids named in one request: they travel in its address, and a longer one is refused. */
+const IDS_PER_DELETE = 200;
 
 /**
  * GET /api/cron/cleanup-deleted-orders
@@ -61,25 +63,29 @@ async function runScheduled(request: Request) {
             });
         }
 
-        const { data: deletedOrders, error } = await supabase
-            .from('orders')
-            .delete()
-            .in('id', expiredIds)
-            .select('id');
-
-        if (error) {
-            console.error('[Cron: cleanup-deleted-orders] Error deleting orders:', error.message);
-            return NextResponse.json({ error: error.message }, { status: 500 });
+        // The trash rule again: an order taken out of the trash since the read stays.
+        const deletedOrders: NonNullable<typeof expiredOrders> = [];
+        let deleteError: string | null = null;
+        for (let i = 0; i < expiredIds.length && deleteError === null; i += IDS_PER_DELETE) {
+            const { data, error } = await supabase
+                .from('orders')
+                .delete()
+                .in('id', expiredIds.slice(i, i + IDS_PER_DELETE))
+                .not('deleted_at', 'is', null)
+                .lt('deleted_at', thresholdIso)
+                .select('id, order_id, tenant_id');
+            if (error) deleteError = error.message;
+            else deletedOrders.push(...data);
         }
 
-        const count = deletedOrders?.length || 0;
+        const count = deletedOrders.length;
 
         // Permanent deletion with no audit trail is not acceptable on the
         // revenue surface — once these rows are gone, nothing records that they
         // existed. `order_deletion_log.tenant_id` is NOT NULL and this sweep
         // spans tenants, so write one row per tenant.
         const byTenant = new Map<string, { ids: string[]; numbers: string[] }>();
-        for (const order of expiredOrders ?? []) {
+        for (const order of deletedOrders) {
             const tenantId = (order as { tenant_id: string | null }).tenant_id;
             if (!tenantId) continue;
             const entry = byTenant.get(tenantId) ?? { ids: [], numbers: [] };
@@ -104,6 +110,12 @@ async function runScheduled(request: Request) {
             if (logError) {
                 console.error('[Cron: cleanup-deleted-orders] Deletion succeeded but audit log failed:', logError.message);
             }
+        }
+
+        // Told only now, so what earlier requests removed is written down first.
+        if (deleteError !== null) {
+            console.error('[Cron: cleanup-deleted-orders] Error deleting orders:', deleteError);
+            return NextResponse.json({ error: deleteError, deletedCount: count }, { status: 500 });
         }
 
         // A full batch means the backlog is not drained yet; the next run continues.

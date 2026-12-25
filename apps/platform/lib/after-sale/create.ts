@@ -152,10 +152,13 @@ export async function createAfterSaleOrder(actor: AfterSaleActor, input: AfterSa
     const limitCheck = await canCreateOrder(tenantId);
     if (!limitCheck.allowed) return { success: false, error: limitCheck.reason ?? "Order limit reached" };
 
-    const [changedBy, { data: tenant }] = await Promise.all([
+    const [changedBy, { data: tenant, error: tenantError }] = await Promise.all([
         actorName(supabase, actor),
         supabase.from("tenants").select("settings").eq("id", tenantId).maybeSingle(),
     ]);
+
+    // Without it the courier would pay out unchecked, so no order is made yet.
+    if (tenantError) throw new Error(tenantError.message);
 
     // The store's standing instruction to the courier on a pickup (what to
     // check before handing over the money) leads the refund order's notes.
@@ -230,6 +233,37 @@ export async function receiveAfterSaleItem(
         _condition: parsed.data.condition,
         _note: parsed.data.note,
         _received_by: await actorName(supabase, actor),
+    });
+    if (error) return { success: false, error: error.message };
+    return { success: true };
+}
+
+const undoReceiveInputSchema = z.object({ itemId: z.uuid() });
+
+export type UndoReceiveAfterSaleInput = z.input<typeof undoReceiveInputSchema>;
+
+/**
+ * A line taken in by mistake waits again. undo_receive_after_sale_item takes
+ * its pieces back out of the stock and knows no limits of its own, so this
+ * decides who may call it: whoever may take a piece in.
+ */
+export async function undoReceiveAfterSaleItem(
+    actor: AfterSaleActor,
+    input: UndoReceiveAfterSaleInput,
+): Promise<{ success: true } | { success: false; error: string }> {
+    if (!(await memberHasPermission(actor, PERMISSIONS.EDIT_ORDERS))) {
+        return { success: false, error: "You do not have permission to receive returns" };
+    }
+
+    const parsed = undoReceiveInputSchema.safeParse(input);
+    if (!parsed.success) return { success: false, error: parsed.error.issues[0]?.message ?? "Invalid request" };
+
+    const supabase = createSupabaseServiceClient();
+
+    const { error } = await supabase.rpc("undo_receive_after_sale_item", {
+        _tenant_id: actor.tenantId,
+        _item_id: parsed.data.itemId,
+        _undone_by: await actorName(supabase, actor),
     });
     if (error) return { success: false, error: error.message };
     return { success: true };

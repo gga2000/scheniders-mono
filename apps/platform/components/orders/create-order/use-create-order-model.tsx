@@ -3,6 +3,7 @@
 import { useState, useEffect, useEffectEvent, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
+import { creditPhone } from "@/lib/customer-credit";
 import { calculateTotal, normalizeIraqiPhone, phoneIssue, validatePhoneDetailed, type OrderFormData, type PhoneIssue, type ValidationErrors } from "@/lib/order-utils";
 import type { OrderItem } from "@/lib/supabase";
 import type { CreateOrderInput, CreateOrderResult, OrderSource, PickedOrderLine, TakeKind } from "@/types/order";
@@ -13,6 +14,7 @@ import { limitMessage } from "./limit-message";
 import { toast } from "@/hooks/use-toast";
 import { MessageCircle, Instagram, Store, MoreHorizontal } from "lucide-react";
 import type { BlacklistEntry } from "@/hooks/use-order-auxiliary";
+import { useCreditCard } from "@/hooks/use-customer-credit";
 import { useProductsCrud } from "@/hooks/use-products-crud";
 import { findStockShortfalls, type StockShortfall } from "@/lib/orders/stock-shortfall";
 import { useGroupedPhoneInput } from "@/hooks/use-grouped-phone-input";
@@ -41,6 +43,7 @@ import { reportOrderError } from "@/lib/order-telemetry";
 import { planLimitOf } from "@/lib/plan-limit-reply";
 import { planAllowanceKey } from "@/hooks/use-plan-allowance";
 import { useUpgradeStore } from "@/store/use-upgrade-store";
+import { useErrorText } from "@/hooks/use-error-text";
 
 // TikTok icon component
 export const TikTokIcon = ({ className }: { className?: string }) => (
@@ -151,6 +154,7 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
     onRetryBlacklist,
 } = props;
     const { t, language } = useLanguage();
+    const readable = useErrorText();
     const router = useRouter();
     const { session, tenantId, user } = useAuth();
     const queryClient = useQueryClient();
@@ -191,6 +195,11 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
     const [stockWarning, setStockWarning] = useState<{ items: string; shortfalls: StockShortfall[] } | null>(null);
     const [showProductPicker, setShowProductPicker] = useState(false);
     const [discount, setDiscount] = useState(0);
+    // Sorry credit waiting on the typed number: it comes off by itself, apart
+    // from the discount staff give. It is read afresh, never kept in a draft.
+    const { data: creditCard } = useCreditCard(formData.phone, open && orderType !== "take");
+    /** The number whose credit staff chose to leave for another time. */
+    const [creditSkippedFor, setCreditSkippedFor] = useState<string | null>(null);
     const [orderIdStatus, setOrderIdStatus] = useState<"idle" | "checking" | "available" | "exists">("idle");
     const [isCheckingId, setIsCheckingId] = useState(false);
     // The delivery the customer pays on top. It follows the shop's own price
@@ -849,7 +858,7 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
                 const refused = geminiRefusalCode(result);
                 toast.error(refused
                     ? t(GEMINI_REFUSAL_MESSAGE_KEY[refused])
-                    : t("orders.create.analyzeFailed", { error: result.error || t("orders.create.unknownError") }));
+                    : t("orders.create.analyzeFailed", { error: result.error ? readable(result.error) : t("orders.create.unknownError") }));
                 return;
             }
             const read = parsed.data;
@@ -1044,7 +1053,10 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
             // the canonical convention shared with the storefront and every
             // courier export (see lib/order-money). Delivery rides along in
             // `delivery_fee`; the courier collects price + delivery_fee.
-            const finalPrice = Math.max(0, itemsTotal - discount);
+            // Sorry credit is part of the recorded discount; the server takes
+            // the same amount off the number with the order.
+            const wholeDiscount = discount + creditApplied;
+            const finalPrice = Math.max(0, itemsTotal - wholeDiscount);
 
             if (isTake) {
                 // Free: every line at 0, so the cost shows up as a loss and no
@@ -1098,7 +1110,8 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
                 phone: normalizedPhone,
                 secondary_phone: normalizedSecondary || undefined,
                 price: finalPrice,
-                discount_amount: discount,
+                discount_amount: wholeDiscount,
+                credit_iqd: creditApplied || undefined,
                 delivery_fee: actualDeliveryFee,
                 is_shop_order: orderType === "shop",
                 is_gift: orderType === "delivery" && Boolean(formData.is_gift),
@@ -1173,7 +1186,11 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
     }, [open, isCreating]);
 
     const actualDeliveryFee = orderType === "shop" ? 0 : (includeDeliveryFee ? deliveryFee : 0);
-    const total = Math.max(0, subtotal - discount + actualDeliveryFee);
+    const creditPhoneTyped = creditPhone(formData.phone);
+    const creditSkipped = creditSkippedFor !== null && creditSkippedFor === creditPhoneTyped;
+    const creditLeft = creditCard?.left_iqd ?? 0;
+    const creditApplied = creditSkipped ? 0 : Math.min(creditLeft, Math.max(0, subtotal - discount));
+    const total = Math.max(0, subtotal - discount - creditApplied + actualDeliveryFee);
 
 
     return {
@@ -1216,6 +1233,14 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
         setShowProductPicker,
         discount,
         setDiscount,
+        credit: {
+            /** Waiting on the typed number. */
+            left: creditLeft,
+            /** Comes off this order. */
+            applied: creditApplied,
+            skipped: creditSkipped,
+            toggle: () => setCreditSkippedFor(creditSkipped ? null : creditPhoneTyped),
+        },
         orderIdStatus,
         setOrderIdStatus,
         isCheckingId,

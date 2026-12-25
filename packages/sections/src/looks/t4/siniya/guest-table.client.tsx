@@ -12,6 +12,7 @@ import { Price } from "../shell/price";
 import type { ProductTile } from "../shell/product-tile";
 import { t4String } from "../shell/strings";
 import { useAddAll } from "../shell/use-add-all";
+import { Title } from "../shell/title";
 import { GUEST_TABLE_CSS } from "./guest-table.styles";
 import { Scallop } from "./scallop";
 import { LAID, plateSize, RING, seatAngle, SEATS } from "./seats";
@@ -69,7 +70,7 @@ export function GuestTableClient({
     <section className={cn("t4gt", rtl && "[direction:rtl]")}>
       <LookStyle id="guest-table" css={GUEST_TABLE_CSS} />
       <div className="t4gt-words">
-        {heading && <h2 data-i18n-field="heading_i18n">{heading}</h2>}
+        {heading && <Title text={heading} field="heading_i18n" />}
         {body && <p data-i18n-field="body_i18n">{body}</p>}
       </div>
       <div className="t4gt-table" style={{ "--plate": `${plate}%`, "--ring": `${(-RING / plate) * 100}%` } as CSSProperties}>

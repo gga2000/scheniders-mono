@@ -49,6 +49,8 @@ export interface PlacedOrder {
   total?: number;
   /** The delivery fee recorded on the order, part of `total`. */
   deliveryFee?: number;
+  /** The shop's sorry credit that came off this order. */
+  credit?: number;
   /** The soft duplicate guard answered: this phone ordered these products
    *  minutes ago, and no new order was created. */
   duplicate?: boolean;
@@ -69,6 +71,7 @@ export function readPlacedOrder(data: unknown): PlacedOrder {
   const upsellToken = str(d.upsellToken);
   const total = num(d.total);
   const deliveryFee = num(d.deliveryFee);
+  const credit = num(d.credit);
   const duplicate = bool(d.duplicate);
   const dealPending = bool(d.dealPending);
   if (orderNumber !== undefined) order.orderNumber = orderNumber;
@@ -76,20 +79,19 @@ export function readPlacedOrder(data: unknown): PlacedOrder {
   if (upsellToken !== undefined) order.upsellToken = upsellToken;
   if (total !== undefined) order.total = total;
   if (deliveryFee !== undefined) order.deliveryFee = deliveryFee;
+  if (credit !== undefined) order.credit = credit;
   if (duplicate !== undefined) order.duplicate = duplicate;
   if (dealPending !== undefined) order.dealPending = dealPending;
   return order;
 }
 
-async function attempt(url: string, body: string, timeoutMs: number): Promise<Answer | null> {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
+async function send(url: string, body: string, signal: AbortSignal): Promise<Answer | null> {
   try {
     const res = await fetch(url, {
       method: "POST",
       headers: { "content-type": "application/json" },
       body,
-      signal: controller.signal,
+      signal,
     });
     if (res.status >= 500) {
       console.warn(`[submit-order] attempt answered ${res.status}; resending with the same key`);
@@ -111,6 +113,25 @@ async function attempt(url: string, body: string, timeoutMs: number): Promise<An
     // "unknown" — not "nothing was submitted".
     console.warn("[submit-order] attempt got no answer", error);
     return null;
+  }
+}
+
+/** One try with a deadline. The deadline ends the wait itself, not only the
+ *  request: the bot check holds an order back until its own script answers,
+ *  and never looks at the signal, so a script that failed to load kept the
+ *  spinner turning for ever. An order it lets go after the deadline is
+ *  stopped by the signal. */
+async function attempt(url: string, body: string, timeoutMs: number): Promise<Answer | null> {
+  const controller = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const deadline = new Promise<null>((resolve) => {
+    timer = setTimeout(() => {
+      controller.abort();
+      resolve(null);
+    }, timeoutMs);
+  });
+  try {
+    return await Promise.race([send(url, body, controller.signal), deadline]);
   } finally {
     clearTimeout(timer);
   }

@@ -14,6 +14,7 @@ import { readsRtl } from "../../../helpers/reading";
 import { cn } from "../../../helpers/utils";
 import { LookStyle } from "../shell/look-style";
 import { ORDER_STEPS, resolveSteps } from "../shell/order-steps";
+import { Title } from "../shell/title";
 import { DOILY_STEPS_CSS } from "./doily-steps.styles";
 import { Scallop } from "./scallop";
 
@@ -37,14 +38,14 @@ function DoilyStepsRender({ props, ctx }: { props: Props; ctx: SectionRenderCont
   return (
     <section className={cn("t4ds", readsRtl(locale) && "[direction:rtl]")}>
       <LookStyle id="doily-steps" css={DOILY_STEPS_CSS} />
-      {heading && <h2 data-i18n-field="heading_i18n">{heading}</h2>}
+      {heading && <Title text={heading} field="heading_i18n" />}
       <ol>
         {steps.map((s, i) => (
           <li key={s.title}>
             <Scallop bumps={24} />
             <b>{i + 1}</b>
-            <h3 data-i18n-field={`steps[${i}].title_i18n`}>{s.title}</h3>
-            {s.body && <p data-i18n-field={`steps[${i}].body_i18n`}>{s.body}</p>}
+            <h3 data-i18n-field={`${s.field}.title_i18n`}>{s.title}</h3>
+            {s.body && <p data-i18n-field={`${s.field}.body_i18n`}>{s.body}</p>}
           </li>
         ))}
       </ol>

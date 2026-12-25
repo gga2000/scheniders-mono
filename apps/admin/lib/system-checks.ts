@@ -12,9 +12,12 @@ import {
   judgeReceipts,
   judgeStore,
   judgeWhatsapp,
+  rehearsalSchema,
+  routeFault,
   signalsSchema,
   STORE_HARD_MS,
   type CheckDetail,
+  type CheckoutFault,
   type Judged,
   type ListTry,
   type Part,
@@ -102,6 +105,28 @@ async function storeTries(slug: string | null, fetcher: typeof fetch): Promise<S
   return [first, await openStoreOnce(url, fetcher)];
 }
 
+/**
+ * Whether the demo store can take an order now. Two halves: the database
+ * places one and takes it back (system_rehearse_order), and the store's order
+ * route answers its warm-up, so its code and settings loaded. The route is not
+ * posted to: only a person's browser may (BotID). Asked twice before it is
+ * called broken, so a restart is not an alarm.
+ */
+export async function checkoutFault(db: Db, slug: string | null, fetcher: typeof fetch): Promise<CheckoutFault> {
+  if (!slug) return null;
+  const once = async (): Promise<CheckoutFault> => {
+    const [rehearsal, route] = await Promise.all([
+      db.rpc("system_rehearse_order"),
+      openStoreOnce(`https://${storeAddress(slug)}/api/checkout/orders`, fetcher),
+    ]);
+    if (rehearsal.error) return rehearsal.error.message;
+    const answer = rehearsalSchema.parse(rehearsal.data);
+    if (answer && !answer.ok) return answer.error ?? "the order was refused";
+    return route.status !== null && route.status < 400 ? null : routeFault(route.status);
+  };
+  return (await once()) === null ? null : once();
+}
+
 /** The newest refused send and the newest good one, as /api/whatsapp-health reads them. */
 async function whatsappSends(db: Db, nowMs: number): Promise<{ refusedAt: string | null; sentAt: string | null }> {
   const since = new Date(nowMs - 3 * 24 * 60 * 60 * 1000).toISOString();
@@ -156,9 +181,14 @@ export async function runSystemChecks(db: Db, nowMs: number, fetcher: typeof fet
   const signals = signalsSchema.parse(read.data);
   const off = new Set(signals.parts_off);
 
+  const slug = signals.demo_store_slug;
+  const checkout = checkoutFault(db, slug, fetcher);
+  // A rehearsal that could not run proves nothing, and the store part says so itself.
+  const checkoutWorks = checkout.then((fault) => slug !== null && fault === null, () => false);
+
   return Promise.all([
-    guarded("orders", async () => judgeOrders(signals.orders, nowMs)),
-    guarded("store", async () => judgeStore(await storeTries(signals.demo_store_slug, fetcher))),
+    guarded("orders", async () => judgeOrders(signals.orders, nowMs, await checkoutWorks)),
+    guarded("store", async () => judgeStore(...(await Promise.all([storeTries(slug, fetcher), checkout])))),
     guarded("prime", async () => judgePrime(signals.prime, nowMs)),
     guarded("hourly_jobs", async () => {
       const { jobs } = await checkHourlyJobs(db, nowMs);

@@ -15,11 +15,12 @@ import { useAuth } from "@/hooks/use-auth";
 import { useNavSections } from "@/hooks/use-nav-sections";
 import { usePrefetchProducts } from "@/hooks/use-products-query";
 import { useLanguage } from "@/hooks/use-language";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { type NavItem } from "@/lib/nav-sections";
 import { canAccessRoute } from "@/lib/route-permissions";
 import { FermiMark, FermiName } from "./fermi-logo";
 import { NotificationCenter } from "@/components/ui/notification-center";
+import { useGuideSetup } from "@/components/merchant-guide/guide-setup-store";
 import { useSettingsAttention } from "@/hooks/use-settings-attention";
 import { useScrollEdgeFade } from "@/hooks/use-scroll-edge-fade";
 import { QuietLink } from "./quiet-link";
@@ -42,6 +43,19 @@ interface SidebarProps {
     setMobileMenuOpen?: (v: boolean) => void;
 }
 
+/**
+ * Sub-links that are pages of their own, not tabs. Every screen of the advanced
+ * Finances page lights its one sub-link, whatever its own tab; the till section
+ * has only Shops & rules (the selling screen hides the sidebar).
+ */
+const PAGE_TABS: ReadonlyArray<readonly [path: string, tab: string]> = [
+    ["/finances/advanced", "advanced"],
+    ["/till/shops", "till-shops"],
+    ["/products/price-list", "price-list"],
+    ["/customers/win-back", "win-back"],
+    ["/customers", "customers"],
+];
+
 export function Sidebar({
     collapsed,
     setCollapsed,
@@ -52,15 +66,9 @@ export function Sidebar({
     const pathname = usePathname();
     const searchParams = useSearchParams();
     const router = useRouter();
-    // Every screen of the advanced Finances page lights its one sub-link, whatever its own tab;
-    // the till section has no tabs, only Shops & rules (the selling screen hides the sidebar).
-    const currentTab = pathname.startsWith("/finances/advanced")
-        ? "advanced"
-        : pathname.startsWith("/till/shops")
-            ? "till-shops"
-            : pathname.startsWith("/customers")
-                ? pathname.startsWith("/customers/win-back") ? "win-back" : "customers"
-                : searchParams?.get("tab") || (pathname.startsWith("/finances") ? "summary" : "products");
+    const currentTab = PAGE_TABS.find(([path]) => pathname.startsWith(path))?.[1]
+        || searchParams?.get("tab")
+        || (pathname.startsWith("/finances") ? "summary" : "products");
     const { user, profile, role, permissions, profileLoaded, signOut, isLoading: authLoading } = useAuth();
     const navSections = useNavSections();
     // Until the role is known, filtering keeps only the ungated links, which
@@ -83,6 +91,13 @@ export function Sidebar({
 
     // On mobile, always show expanded sidebar in the drawer
     const isCollapsed = isMobile ? false : collapsed;
+
+    // The setup guide draws its button inside this bar, above the bell.
+    const setGuideSlot = useGuideSetup((s) => s.setSideSlot);
+    const setGuideFolded = useGuideSetup((s) => s.setSideFolded);
+    useEffect(() => {
+        if (!isMobile) setGuideFolded(collapsed);
+    }, [isMobile, collapsed, setGuideFolded]);
 
     // Handle nav click on mobile - close menu
     const handleNavClick = () => {
@@ -409,6 +424,9 @@ export function Sidebar({
                                 )}
                             </AnimatePresence>
                         </div>
+
+                        {/* The setup guide's button lands here (merchant-guide/guide-side-button.tsx). */}
+                        <div ref={setGuideSlot} className={cn("mb-1.5 flex empty:hidden", collapsed ? "justify-center" : "mx-1")} />
 
                         {/* Action Group: Notifications · Settings · Logout */}
                         {!showLogoutConfirm ? (

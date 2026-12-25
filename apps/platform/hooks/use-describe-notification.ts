@@ -52,6 +52,8 @@ export function useDescribeNotification(): (n: DescribableNotification) => strin
             switch (n.type) {
                 case "order.created":
                     return t("notifications.msgCreated", "New order {ref} created", { ref });
+                case "order.lead":
+                    return t("notifications.msgLead", { ref });
                 case "order.status_changed":
                     return t("notifications.msgStatusChanged", "Order {ref} status changed", { ref });
                 case "order.updated":
@@ -83,6 +85,13 @@ export function useDescribeNotification(): (n: DescribableNotification) => strin
                     const stock = typeof n.payload.stock === "number" ? n.payload.stock : 0;
                     return t("notifications.msgLowStock",
                         "{ref} is low — {stock} left", { ref, stock });
+                }
+                case "inventory.ad_low_stock": {
+                    const count = payloadNumber(n, "stock");
+                    if (n.payload.closed === true) return t("notifications.msgAdClosed", { ref });
+                    if (count <= 0) return t("notifications.msgAdNoStock", { ref });
+                    // Sold by the kilo or the metre: the count is of its smallest amounts, not of pieces.
+                    return payloadText(n, "unit") ? t("notifications.msgAdStockEnds", { ref }) : t("notifications.msgAdLowStock", { ref, count });
                 }
                 case "inventory.bulk_low": {
                     const count = typeof n.payload.count === "number" ? n.payload.count : 0;

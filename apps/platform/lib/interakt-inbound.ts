@@ -18,6 +18,7 @@ const messageSchema = z.looseObject({
     button: z.object({ text: str }).optional().catch(undefined),
     button_reply: titled,
     interactive_reply: titled,
+    message_content_type: str,
     context: z.object({ callback_data: str, id: str }).optional().catch(undefined),
     meta_data: z.object({ source_data: z.object({ callback_data: str }).optional().catch(undefined) }).optional().catch(undefined),
 });
@@ -68,6 +69,24 @@ export function extractResponseText(data: InboundData): string | null {
     return text ? text.trim() : null;
 }
 
+/** What a message without words was, as the order's WhatsApp list says it. */
+const WORDLESS: Record<string, string> = {
+    audio: "رسالة صوتية",
+    voice: "رسالة صوتية",
+    image: "صورة",
+    video: "فيديو",
+    document: "ملف",
+    location: "موقع",
+    sticker: "ملصق",
+    contacts: "جهة اتصال",
+};
+
+/** A voice note, photo or place the customer sent, named in words; null for anything else. */
+export function wordlessMessage(data: InboundData): string | null {
+    const kind = (data?.message ?? data?.msg)?.message_content_type?.toLowerCase();
+    return (kind && WORDLESS[kind]) || null;
+}
+
 /** The order UUID the confirmation template carried. */
 export function extractCallbackData(data: InboundData): string | null {
     const msg = data?.message;
@@ -102,6 +121,26 @@ export function acceptsDiscount(text: string): boolean {
 /** «أعيدوا التوصيل», the failed-delivery notice's button. */
 export function wantsRedelivery(text: string): boolean {
     return text.replace(/[أإآ]/g, "ا").replace(/\s+/g, " ").includes("اعيدوا التوصيل");
+}
+
+/** The whole of a short typed yes or no, with an optional «اريد» before it and a «رجاءً» after it. */
+const TYPED_CONFIRM = /^(?:نعم )?(?:اريد )?(?:تاكيد|اكد|اكدوا|confirm)(?: الطلب| طلبي)?(?: بالخصم)?(?: رجاء| لو سمحت| من فضلك)?$/;
+const TYPED_CANCEL = /^(?:لا )?(?:اريد )?(?:الغاء|الغي|الغوا|الغو|cancel)(?: الطلب| طلبي| تاكيد الطلب)?(?: رجاء| لو سمحت| من فضلك)?$/;
+
+/**
+ * The answer a customer typed, only when that is all they wrote. A sentence
+ * that merely holds the word can mean the opposite («لا تسوي الغاء اريد
+ * الطلب»), so it is null and goes to a person.
+ */
+export function matchTyped(text: string): "confirmed" | "cancelled" | null {
+    const plain = text
+        .toLowerCase()
+        .replace(/[أإآ]/g, "ا")
+        .replace(/[\u064B-\u0652\u0640]/g, "")
+        .replace(/[^\p{L}\p{N}]+/gu, " ")
+        .trim();
+    if (TYPED_CANCEL.test(plain)) return "cancelled";
+    return TYPED_CONFIRM.test(plain) ? "confirmed" : null;
 }
 
 export function matchResponse(text: string): "confirmed" | "cancelled" | null {

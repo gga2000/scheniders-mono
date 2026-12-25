@@ -71,7 +71,7 @@ const defaultProps: Props = {
 export function timelineSteps(props: Props, ctx: SectionRenderContext): TimelineStep[] {
   const locale = ctx.runtime.locale;
   const steps: TimelineStep[] = props.steps
-    .map((s) => ({ title: resolveI18n(s.title_i18n, locale), body: resolveI18n(s.body_i18n, locale) }))
+    .map((s, i) => ({ title: resolveI18n(s.title_i18n, locale), body: resolveI18n(s.body_i18n, locale), field: `steps[${i}]` }))
     .filter((s) => s.title);
   const lead = props.lead_step && ctx.product ? leadTimeLine(ctx.product, locale) : null;
   if (lead && steps.length > 0) {

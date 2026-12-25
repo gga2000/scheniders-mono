@@ -18,6 +18,11 @@ describe("extractScannedOrderId", () => {
         expect(extractScannedOrderId("order:2970|PHONE:07700000000")).toBe("2970");
     });
 
+    it("keeps the code of a piece's sticker, which holds the check page's link", () => {
+        expect(extractScannedOrderId("https://rafidain.usefermi.com/check/K7M2QX94TB")).toBe("K7M2QX94TB");
+        expect(extractScannedOrderId("https://rafidain.usefermi.com/products/envoy")).toBe("https://rafidain.usefermi.com/products/envoy");
+    });
+
     it("trims whitespace and handles empty input", () => {
         expect(extractScannedOrderId("  2950  ")).toBe("2950");
         expect(extractScannedOrderId("")).toBe("");

@@ -181,7 +181,7 @@ export const findOrders = defineHelperTool({
         from: daySchema.optional(),
         to: daySchema.optional(),
     }),
-    async run({ caller, card, phones }, input) {
+    async run({ caller, card, nothing, phones }, input) {
         let rows: OrderRow[];
         let total: number;
         let atLeast = false;
@@ -225,7 +225,10 @@ export const findOrders = defineHelperTool({
             rows = (data ?? []) as unknown as OrderRow[];
             total = count ?? rows.length;
         }
-        if (rows.length === 0) return "No orders match.";
+        if (rows.length === 0) {
+            nothing();
+            return "No orders match.";
+        }
         const shown = rows.slice(0, LIST_MAX);
         card({
             kind: "orders",
@@ -327,13 +330,14 @@ export const stock = defineHelperTool({
         "When a person names a product, look it up here first to get its exact name. When nothing matches, the shop's product names come back: " +
         "pick the one they meant (people write «انفوي» for Envoy), or ask.",
     input: z.object({ search: z.string().trim().min(1).max(80).optional(), low_only: z.boolean().default(false) }),
-    async run({ caller, card }, input) {
+    async run({ caller, card, nothing }, input) {
         const { lines } = await readStock(caller);
         if (lines.length === 0) return "This shop has no products yet.";
         // «اللوز» and «العطر الأحمر» are filed as «لوز» and «عطر أحمر».
         const words = searchTokens(input.search ?? "").map((word) => word.replace(/^ال(?=.{2})/, ""));
         const named = lines.filter((l) => matchesAllTokens(l.search, words));
         if (named.length === 0) {
+            nothing();
             const names = [...new Set(lines.map((l) => l.name))];
             return `No product matches "${input.search}". The shop's products${names.length > NAMES_MAX ? ` (${NAMES_MAX} of ${names.length})` : ""}: ${names.slice(0, NAMES_MAX).join(" | ")}`;
         }
@@ -419,9 +423,12 @@ export const howTo = defineHelperTool({
         "Topics that start with «/», «setting:» or «editor:» only say where a page or a setting is; the others have written steps, so they come first. " +
         "Explain only what the result says. When no topic is about what they ask, don't pick a near one: say you have no steps for it and point to the Help button («المساعدة»).",
     input: z.object({ topic: z.enum(HELPER_TOPICS.map((topic) => topic.id)) }),
-    async run({ caller, card, playApp }, { topic: id }) {
+    async run({ caller, card, nothing, playApp }, { topic: id }) {
         const topic = HELPER_TOPICS.find((t) => t.id === id);
-        if (!topic || (playApp && topic.pays)) return NO_STEPS;
+        if (!topic || (playApp && topic.pays)) {
+            nothing();
+            return NO_STEPS;
+        }
         const { title, steps, href, needs } = topic;
         const theirs = (await canOpenPage(caller, href)) && (!needs || (await memberHasPermission(caller, needs)));
         if (!theirs) return `${title.ar}\n${NOT_THEIRS}`;

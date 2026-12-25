@@ -9,6 +9,7 @@ const busy = { lastHour: 0, usualHour: 4 };
 const RED: CheckDetail[] = [
   { code: "orders_stopped", minutes: 52, ...busy },
   { code: "store_failed", status: 500 },
+  { code: "store_no_checkout", error: "P0001 boom" },
   { code: "prime_login_refused", links: 4 },
   { code: "prime_stale", minutes: 45, links: 4 },
   { code: "jobs_failed", problems: 1, first: "The pause lift", job: "lift-ended-pauses" },

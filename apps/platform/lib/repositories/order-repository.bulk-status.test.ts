@@ -189,3 +189,12 @@ describe("orderRepository.bulkUpdateScheduledDate", () => {
         expect(successfulOperations.map((o) => o.id)).toEqual(["id-5", "id-6", "id-7"]);
     });
 });
+
+describe("orderRepository.updateStatus", () => {
+    it("writes over the version it saw and no other, and says when somebody was first", async () => {
+        respond = () => ({ data: [], error: null });
+        await expect(orderRepository.updateStatus("a", "in_transit", undefined, undefined, undefined, 2)).rejects.toThrow("CONFLICT_DETECTED");
+        expect(calls).toHaveLength(1);
+        expect(calls[0].filters).toContainEqual({ op: "eq", args: ["version", 2] });
+    });
+});

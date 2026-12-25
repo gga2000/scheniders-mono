@@ -33,7 +33,11 @@
 --   Morning brief:
 --     * one line with yesterday's numbers, once a Baghdad day; scheduled
 --       at 06:00 UTC (9:00 AM Baghdad);
---     * a whole day with no order is named, never "All parts running".
+--     * a whole day with no order is named, never "All parts running";
+--     * checks that stopped are named, with since when.
+--   Order rehearsal:
+--     * places an order at the demo store and leaves none; says what refused
+--       it; has no answer with nothing to sell.
 --
 -- Runs in CI through run.sh. DO NOT RUN AGAINST PRODUCTION.
 -- RESULT: one row, 'ALL ASSERTIONS PASSED', or an error that lists every
@@ -63,7 +67,8 @@ BEGIN
         'public.system_record_checks(jsonb, timestamptz)',
         'public.system_status_board(timestamptz)',
         'public.system_set_part_off(text, boolean, uuid, text)',
-        'public.system_morning_brief(timestamptz)'
+        'public.system_morning_brief(timestamptz)',
+        'public.system_rehearse_order()'
     ] LOOP
         PERFORM pg_temp.check('access: anon can run ' || _fn, NOT has_function_privilege('anon', _fn, 'EXECUTE'));
         PERFORM pg_temp.check('access: authenticated can run ' || _fn, NOT has_function_privilege('authenticated', _fn, 'EXECUTE'));
@@ -314,6 +319,24 @@ SELECT pg_temp.check('orders stop: an order after a quiet hour sends one "workin
 SELECT pg_temp.check('orders stop: and only one',
     public.system_record_checks('[{"part":"orders","state":"ok","fact":"last order 7 min ago","detail":{"code":"orders_ok","minutes":7}}]'::jsonb, '2026-12-19 16:05:00+03')
         = '[]'::jsonb);
+
+SELECT pg_temp.check('brief: the checks stopped, so nothing is called running',
+    public.system_morning_brief('2026-12-21 09:00:00+03') LIKE '%The checks have stopped since 19 Dec 16:05.');
+
+-- Order rehearsal ---------------------------------------------------------------
+SELECT set_config('tt.orders', (SELECT count(*) FROM public.orders)::text, true);
+SELECT pg_temp.check('rehearsal: nothing to sell, no answer', public.system_rehearse_order() IS NULL);
+INSERT INTO public.products (tenant_id, name, price, is_visible) VALUES
+    ('00000000-0000-4000-8000-000000000003', 'Hidden', 666, false),
+    ('00000000-0000-4000-8000-000000000001', 'Another shop''s', 666, true);
+SELECT pg_temp.check('rehearsal: not with a hidden product, nor another shop''s', public.system_rehearse_order() IS NULL);
+INSERT INTO public.products (tenant_id, name, price) VALUES ('00000000-0000-4000-8000-000000000003', 'Perfume', 25000);
+SELECT pg_temp.check('rehearsal: an order goes through', public.system_rehearse_order() = '{"ok": true}'::jsonb);
+UPDATE public.products SET price = 666 WHERE name = 'Perfume';
+SELECT pg_temp.check('rehearsal: says what refused it', public.system_rehearse_order() = '{"ok": false, "error": "P0001 boom"}'::jsonb);
+UPDATE public.products SET price = 777 WHERE name = 'Perfume';
+SELECT pg_temp.check('rehearsal: an answer with no order is a refusal', (public.system_rehearse_order() ->> 'ok')::boolean IS FALSE);
+SELECT pg_temp.check('rehearsal: no order is left', (SELECT count(*) FROM public.orders)::text = current_setting('tt.orders'));
 
 RESET ROLE;
 

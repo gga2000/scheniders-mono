@@ -4,11 +4,11 @@ import { SETTLED_STATUSES, getScheduledState } from "@/lib/order-format-utils";
 /**
  * Guards for actions that mean "act on everything matching my filter".
  *
- * Shipping with nothing selected, and "Select all N orders", both currently
- * assume the loaded list IS every order matching the filter. That holds only
- * while the page fetches the whole book. Once PERF-1 windows the fetch, those
- * actions would quietly operate on whichever subset happened to load — handing
- * a courier the wrong orders, or selecting fewer than the button advertises.
+ * Shipping with nothing selected acts on the context's list and needs the whole
+ * book: over a date window it would hand a courier whichever orders happened to
+ * load. "Select all N orders" ticks the rows on screen, so it needs only those
+ * to be loaded whole for the filters that are on, or it would tick fewer than
+ * the merchant expects.
  */
 
 /**
@@ -26,18 +26,22 @@ export function canShipWithoutSelection(args: {
     return args.ordersAreComplete;
 }
 
+/** How many orders the "select all" tick takes at first; the bulk bar offers the rest. */
+export const PAGE_SELECT_LIMIT = 50;
+
 /**
- * Whether to offer "Select all N orders". Hidden when the loaded list is only a
- * window, because N would describe the window rather than the filter.
+ * Whether to offer "Select all N orders". Hidden while the list is still
+ * loading, because N would count the loaded part rather than the filter.
  */
 export function canOfferSelectAll(args: {
     selectedCount: number;
     loadedCount: number;
     pageSelectLimit: number;
-    ordersAreComplete: boolean;
+    /** Every order of the filters on screen, their dates included, is loaded. */
+    listIsComplete: boolean;
 }): boolean {
     return (
-        args.ordersAreComplete &&
+        args.listIsComplete &&
         args.selectedCount < args.loadedCount &&
         args.loadedCount > args.pageSelectLimit
     );
@@ -86,4 +90,23 @@ export function partitionForReschedule<T extends { status: Order["status"] }>(
         else reschedulable.push(order);
     }
     return { reschedulable, skipped };
+}
+
+/** The status of each of these orders, as the list holds them now. */
+export function statusesOf<S extends string>(
+    orders: readonly { id: string; status: S }[],
+    ids: Iterable<string>,
+): Map<string, S> {
+    const wanted = new Set(ids);
+    return new Map(orders.filter((o) => wanted.has(o.id)).map((o) => [o.id, o.status]));
+}
+
+/** Of these orders, those whose status is no longer the one the merchant saw. */
+export function changedSince<T extends { id: string; status: string }>(
+    orders: readonly T[],
+    ids: Iterable<string>,
+    seenAs: ReadonlyMap<string, string>,
+): T[] {
+    const wanted = new Set(ids);
+    return orders.filter((o) => wanted.has(o.id) && seenAs.has(o.id) && seenAs.get(o.id) !== o.status);
 }

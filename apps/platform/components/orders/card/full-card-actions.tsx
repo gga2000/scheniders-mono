@@ -5,9 +5,10 @@ import { createPortal } from "react-dom";
 import { Order } from "@/lib/supabase";
 import { copyOrderToClipboard, cn } from "@/lib/utils";
 import { validatePhoneDetailed } from "@/lib/order-utils";
-import { MessageCircle, Edit, XCircle, Ban, ShieldCheck, PhoneCall, CheckCircle, Truck, RotateCcw, Pin, Copy, CopyPlus, MoreVertical, Camera, Scissors } from "lucide-react";
+import { MessageCircle, Edit, XCircle, Ban, ShieldCheck, PhoneCall, CheckCircle, Truck, Pin, Copy, CopyPlus, MoreVertical, Camera, Scissors } from "lucide-react";
 import type { OrderCardModel } from "./use-order-card-model";
 import { PrimeTrackToggle } from "./prime-track-toggle";
+import { UndoStatusButton } from "./undo-status-button";
 import { guideConfirmTarget } from "@/lib/merchant-guide/first-order";
 import { usePlanFeature } from "@/hooks/use-plan-feature";
 import { useUpgradeStore } from "@/store/use-upgrade-store";
@@ -78,7 +79,7 @@ export function FullCardActions({ m, footer }: { m: OrderCardModel; footer?: Rea
                     const getButtonStyle = () => {
                         if (!isValidPhone) return "bg-gray-200 text-gray-400 cursor-not-allowed shadow-none";
                         switch (contactCount) {
-                            case 0: return "bg-[var(--primary)] text-[var(--primary-fg)] hover:shadow-[0_0_10px_rgba(229,36,59,0.4)] shadow-[0_0_10px_rgba(229,36,59,0.2)] font-bold dark:bg-[rgba(229,36,59,0.1)] dark:text-[#E5243B] dark:shadow-[0_0_10px_rgba(229,36,59,0.1)] dark:hover:shadow-[0_0_15px_rgba(229,36,59,0.3)] dark:hover:bg-[rgba(229,36,59,0.15)]"; // Neon - New
+                            case 0: return "bg-[var(--primary)] text-[var(--primary-fg)] hover:shadow-[0_0_10px_rgba(229,36,59,0.4)] shadow-[0_0_10px_rgba(229,36,59,0.2)] font-bold dark:bg-(--primary)/10 dark:text-(--primary) dark:shadow-none dark:hover:bg-(--primary)/15 dark:hover:shadow-none"; // Not contacted yet
                             case 1: return "bg-yellow-500 text-white hover:bg-yellow-600 shadow-yellow-500/20 dark:bg-yellow-500/10 dark:text-yellow-400 dark:shadow-none"; // Yellow - Contacted once
                             case 2: return "bg-orange-500 text-white hover:bg-orange-600 shadow-orange-500/20 dark:bg-orange-500/10 dark:text-orange-400 dark:shadow-none"; // Orange - Contacted twice
                             default: return "bg-red-500 text-white hover:bg-red-600 shadow-red-500/20 dark:bg-red-500/10 dark:text-red-400 dark:shadow-none"; // Red - Multiple contacts
@@ -87,7 +88,7 @@ export function FullCardActions({ m, footer }: { m: OrderCardModel; footer?: Rea
 
                     const getBadgeStyle = () => {
                         switch (contactCount) {
-                            case 0: return "bg-white text-green-600 border-green-200 dark:bg-[#1E1E1E] dark:text-[#E5243B] dark:border-[rgba(229,36,59,0.3)]";
+                            case 0: return "bg-white text-green-600 border-green-200 dark:bg-[#1E1E1E] dark:text-(--primary) dark:border-(--primary)/30";
                             case 1: return "bg-white text-yellow-600 border-yellow-200 dark:bg-[#1E1E1E] dark:text-yellow-400 dark:border-yellow-500/30";
                             case 2: return "bg-white text-orange-600 border-orange-200 dark:bg-[#1E1E1E] dark:text-orange-400 dark:border-orange-500/30";
                             default: return "bg-white text-red-600 border-red-200 dark:bg-[#1E1E1E] dark:text-red-400 dark:border-red-500/30";
@@ -348,25 +349,7 @@ export function FullCardActions({ m, footer }: { m: OrderCardModel; footer?: Rea
                 )}
 
                 {/* Undo Status Button - Only for terminal/advanced statuses */}
-                {["delivered", "completed", "rejected", "cancelled", "no_response", "return_pending"].includes(order.status) && (
-                    <button
-                        onClick={(e) => {
-                            e.stopPropagation();
-                            let prevStatus: Order["status"] = "in_transit";
-                            if (order.status === "cancelled" || order.status === "no_response") {
-                                prevStatus = "contacted";
-                            } else if (order.status === "return_pending") {
-                                prevStatus = "delivered";
-                            }
-                            onStatusUpdate(order.id, prevStatus);
-                        }}
-                        disabled={isLoading}
-                        className={cn(fill, "h-10 rounded-xl bg-slate-100 text-slate-600 border border-slate-200 hover:bg-slate-200 transition-all flex items-center justify-center disabled:opacity-50 dark:bg-white/10 dark:border-white/20 dark:text-[#A1A1A1] dark:hover:text-white dark:hover:bg-white/20")}
-                        title={t("orders.card.undoStatus")}
-                    >
-                        <RotateCcw className="w-4 h-4" />
-                    </button>
-                )}
+                <UndoStatusButton order={order} disabled={isLoading} onStatusUpdate={onStatusUpdate} className={fill} />
 
                 {/* Quick Status Actions. The one that moves the order to its next
                     stage carries data-next-step="<target status>", so dark mode can colour it

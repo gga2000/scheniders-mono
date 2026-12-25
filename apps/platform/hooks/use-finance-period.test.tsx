@@ -78,11 +78,16 @@ describe("useFinancePeriod", () => {
         expect(days(result.current.period)).toEqual(["2026-11-01", "2026-11-01"]);
     });
 
-    it("does not remember a custom range, and ignores a corrupt stored value", () => {
+    it("remembers a custom range for the day it was picked, then the last preset, and ignores a corrupt stored value", () => {
         const first = renderHook(() => useFinancePeriod("last30"));
         act(() => first.result.current.applyPreset("last7"));
         act(() => first.result.current.setCustom(new Date("2026-10-01T12:00:00Z"), new Date("2026-10-05T12:00:00Z")));
         first.unmount();
+        const sameDay = renderHook(() => useFinancePeriod("last30"));
+        expect(sameDay.result.current.period.preset).toBe("custom");
+        expect(days(sameDay.result.current.period)).toEqual(["2026-10-01", "2026-10-05"]);
+        sameDay.unmount();
+        vi.setSystemTime(NOW.getTime() + 24 * 60 * 60 * 1000);
         expect(renderHook(() => useFinancePeriod("last30")).result.current.period.preset).toBe("last7");
 
         localStorage.setItem("finance.period.v1", "{not json");

@@ -6,7 +6,7 @@ export interface Session {
     userId: string;
     accessToken: string;
     cookies: { name: string; value: string; domain: string; path: string; sameSite: "Lax" }[];
-    /** The shop whose "first order ever" card this person has seen. Left out, the card comes up over the page, as it does for a new shop. */
+    /** The shop whose "first order ever" card and first stage this person has seen. Left out, they come up over the page, as they do for a new shop. */
     sawFirstOrderOf?: string;
 }
 
@@ -35,6 +35,6 @@ export async function openAs(context: BrowserContext, session: Session): Promise
     await context.addInitScript((key) => {
         // A label is drawn in a sandboxed frame, which has no storage and shows no cards.
         if (window.origin === "null") return;
-        if (localStorage.getItem(key) === null) localStorage.setItem(key, JSON.stringify({ first: true }));
+        if (localStorage.getItem(key) === null) localStorage.setItem(key, JSON.stringify({ first: true, stage: 1 }));
     }, `fermiWins:${session.sawFirstOrderOf}`);
 }

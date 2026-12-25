@@ -46,24 +46,27 @@ export function partHelp(detail: CheckDetail, { lang, superAdmin, demoStore }: H
         };
   const amber = (means: string, todo: string): PartHelp => ({ means, todo: superAdmin ? todo : null, link: null });
 
+  const tryAnOrder = t(
+    "Try an order in the demo store. If it does not go through, take back the last update: Vercel, Instant Rollback.",
+    "جرّب طلب بالمتجر التجريبي. إذا ما عبر، رجّع آخر تحديث: Vercel، زر Instant Rollback.",
+  );
+
   switch (detail.code) {
     case "orders_stopped":
       return red(
         t("Either shoppers cannot order, or few people are coming to the stores.", "لو الزباين ما يكدرون يطلبون، لو قليل اللي دا يدخلون المتاجر."),
-        t(
-          "Try an order in the demo store. If it does not go through, take back the last update: Vercel, Instant Rollback.",
-          "جرّب طلب بالمتجر التجريبي. إذا ما عبر، رجّع آخر تحديث: Vercel، زر Instant Rollback.",
-        ),
+        tryAnOrder,
         demoLink,
       );
     case "orders_quiet":
     case "orders_none":
       return {
+        // The check places an order itself (system-checks.ts, checkoutFault); a person's own browser is the one thing it cannot try.
         means: t(
-          "It can be the ads or quiet days, or a fault that stops people from ordering.",
-          "يمكن الإعلانات أو أيام هادية، ويمكن خلل يمنع الزباين من الطلب.",
+          "It can be the ads or quiet days. If ordering itself broke, Store pages would be red too.",
+          "يمكن الإعلانات أو أيام هادية. لو الطلب نفسه عطلان، «صفحات المتاجر» هم تصير حمرة.",
         ),
-        todo: t("Try an order in the demo store, to be sure ordering works.", "جرّب طلب بالمتجر التجريبي، حتى تتأكد الطلب يمشي."),
+        todo: t("To be sure, try an order in the demo store from your phone.", "حتى تتأكد، جرّب طلب بالمتجر التجريبي من موبايلك."),
         link: demoLink,
       };
     case "store_failed":
@@ -76,6 +79,15 @@ export function partHelp(detail: CheckDetail, { lang, superAdmin, demoStore }: H
           "Open it on your phone. If it does not open, take back the last update: Vercel, Instant Rollback.",
           "افتحه من موبايلك. إذا ما فتح، رجّع آخر تحديث: Vercel، زر Instant Rollback.",
         ),
+        demoLink,
+      );
+    case "store_no_checkout":
+      return red(
+        t(
+          "Shoppers can look, but an order does not go through. Every store takes orders the same way, so the others likely lose orders too.",
+          "الزباين يتفرجون بس الطلب ما يعبر. كل المتاجر تاخذ الطلب بنفس الطريقة، فعلى الأغلب هي هم دا تخسر طلبات.",
+        ),
+        tryAnOrder,
         demoLink,
       );
     case "store_slow":

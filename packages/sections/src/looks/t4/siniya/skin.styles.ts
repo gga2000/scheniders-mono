@@ -4,7 +4,8 @@ import { PDP, photoToEdge } from "../shell/product-page.styles";
 
 // The product page serves the sweet on its plate; the forms are plain and
 // round on the same cloth. A page without sections starts below the syrup,
-// and what can be tapped on it lies on a paler cloth.
+// and what can be tapped on it lies on a paler cloth. On a computer the sum
+// stands beside the cart, so both start below the longest drip.
 const S = "[data-store-root]:has(.t4s-head)";
 
 export const SINIYA_SKIN_CSS = `
@@ -13,7 +14,7 @@ ${S} ${SHELVES} li>a>span{text-align:center}
 ${S} ${SHELVES} li .tabular-nums{justify-content:center}
 ${S} [data-brand-story=plain]>div:has(>img){aspect-ratio:1;border-radius:50%!important;box-shadow:0 2.2rem 2.6rem -1.8rem color-mix(in srgb,var(--bk-ink) 70%,transparent)}
 ${S} [data-brand-story=plain]>div:has(>img)>img{scale:1.045}
-${S} .bento-card,${S} [data-section-type] :is(button,select){border-color:transparent!important}
+${S} .bento-card,${S} [data-section-type]:not(:where([data-section-type=order_tracker])) :is(button,select){border-color:transparent!important}
 ${S}>main>:first-child:not(:empty,.sr-only,:has([data-section-type])){padding-top:3.75rem}
 ${S}${ORDER} button.bg-bk-surface,${S}${ORDER_SHEET} button.bg-bk-surface{background-color:var(--bk-surface-alt)}
 ${S} [data-section-type=pdp_gallery] section{padding:4.25rem 1.25rem .5rem}
@@ -36,6 +37,8 @@ ${S}${PDP} [data-section-type=pdp_gallery] .bento-card{max-width:none;width:clam
 ${S}${PDP}${RTL} [data-section-type=pdp_gallery] .bento-card{margin-inline:auto -9rem}
 ${S}${PDP}>main>div:has(>[data-section-type=pdp_info_block]){padding-top:clamp(5rem,20svh,11rem)}
 ${S} [data-section-type=pdp_info_block] h1{--t4-name:4.5rem;line-height:1.1}
+${S} :is([data-section-type=cart_line_items],[data-section-type=checkout_form]):first-of-type{padding-top:4.5rem}
+${S}>main>div:has(>:is([data-section-type=cart_summary],[data-section-type=checkout_order_summary])){margin-top:4.5rem}
 }
 /* the tray is turned a little as the page goes down, as a hand would */
 @supports (animation-timeline:scroll()){@media (prefers-reduced-motion:no-preference){

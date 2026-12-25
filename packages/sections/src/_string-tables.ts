@@ -21,17 +21,23 @@
 export const STRING_TABLE_FILES: readonly string[] = [
   "cart_line_items.client.tsx",
   "checkout_form.client.tsx",
+  "checkout_form/order-bar.client.tsx",
   "order_confirmation_call_card.client.tsx",
   "order_tracker.client.tsx",
   "pdp_direct_order.client.tsx",
   "pdp_express/strings.ts",
   "product_reviews/strings.ts",
   "search_results_grid.client.tsx",
+  "site_header.drawer.tsx",
+  "track_order_lookup.client.tsx",
+  "helpers/live-results.tsx",
   "helpers/vcard.ts",
   "image_gallery.strings.ts",
   "faq_contact_split.strings.ts",
   "sticky_cta_bar.strings.ts",
   "cart_checkout.strings.ts",
+  "price-list/strings.ts",
+  "piece-check/strings.ts",
 ];
 
 /** One entry of a chrome table, read from its source: the key, the entry's

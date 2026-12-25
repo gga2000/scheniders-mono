@@ -27,7 +27,7 @@ const MERCHANT_APP = new Set([
   // Only pg_cron gives a ready shop its extra days (first-order-days.test.sql).
   "give_first_order_days",
   // Called by a signed-in member, as the authenticated role in shop-day and shop-records.test.sql.
-  "get_shop_day", "get_shop_records",
+  "get_shop_day", "get_shop_records", "get_shop_road",
   // Called by a signed-in member; tried in order-money, payroll, products-sold and price-test-report.test.sql.
   "merge_orders_atomic", "split_order_atomic", "payroll_order_facts", "run_payroll", "void_payroll", "get_product_sales", "price_test_report",
   // The shop's own renewal switch, tried as a signed-in member in shop-renewal.test.sql.
@@ -38,9 +38,18 @@ const MERCHANT_APP = new Set([
   "cost_rises", "keep_prices_after_cost_rise", "product_report", "save_product_sheet", "set_product_prices", "swap_product_main_photo", "publish_store_config_v2",
   // Called by a signed-in member; tried in stock-tab and purchase-order-draft.test.sql.
   "stock_pulse", "stock_exit_months", "stock_exit_lines", "create_purchase_order",
-  // No app role may call these: another function or pg_cron does (cash-on-the-road, payroll, public-stats, win-back-desk and
-  // stock-tab.test.sql; admin-daily-work and shop-window.test.sql for the last two).
-  "cash_on_the_road_core", "payroll_settled_orders", "refresh_tenant_public_stats", "win_back_allowed", "stock_pulse_rows", "stock_exit_rows", "staff_task_ring", "support_call_answer",
+  // Called by a signed-in admin, as the authenticated role in ad-products.test.sql.
+  "link_ads", "product_ad_limits", "ads_low_stock",
+  // Called by the signed-in shop at the till (use-till.ts), never by a server. till_overview is tried in till-sale.test.sql.
+  "till_overview", "till_payout", "till_tester_open",
+  // Called by a signed-in member; tried in piece-check, price-lists and sorry-credit.test.sql.
+  "make_piece_stickers", "sticker_product", "copied_pieces", "my_price_lists", "save_price_list", "change_price_list_link",
+  "customer_credit_card", "give_customer_credit", "take_back_customer_credit", "customer_credit_book", "set_customer_credit_rules",
+  // No app role may call these: another function or pg_cron does (cash-on-the-road, payroll, public-stats, win-back-desk, stock-tab, ad-products,
+  // sorry-credit, admin-daily-work and shop-window.test.sql).
+  "cash_on_the_road_core", "payroll_settled_orders", "refresh_tenant_public_stats", "win_back_allowed", "stock_pulse_rows", "stock_exit_rows",
+  "ads_live_products", "ads_low_stock_rows", "alert_ads_low_stock", "take_customer_credit", "spend_customer_credit", "order_credit_asked",
+  "staff_task_ring", "support_call_answer",
 ]);
 
 const SET_ROLE = /set\s+local\s+role\s+service_role/i;

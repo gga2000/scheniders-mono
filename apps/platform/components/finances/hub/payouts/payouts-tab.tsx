@@ -17,6 +17,7 @@ import { SectionCard } from "@/components/finances/hub/primitives/section-card";
 import { FinanceValue } from "@/components/finances/hub/primitives/finance-value";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
+import { useErrorText } from "@/hooks/use-error-text";
 
 interface ReconciliationRow {
     invoice: WaseetInvoice;
@@ -58,6 +59,7 @@ function useInvoicedOrders(invoiceIds: string[]) {
 
 export function PayoutsTab() {
     const { t, language } = useLanguage();
+    const readable = useErrorText();
     const { fetchInvoices } = useWaseet();
     const [invoices, setInvoices] = useState<WaseetInvoice[] | null>(null);
     const invoiceIds = useMemo(() => (invoices ?? []).map((inv) => inv.id), [invoices]);
@@ -65,7 +67,7 @@ export function PayoutsTab() {
     const [loading, setLoading] = useState(false);
     // A translation key for our own messages, raw text for a message the API sent.
     const [failure, setFailure] = useState<{ key: string } | { text: string } | null>(null);
-    const error = failure ? ("key" in failure ? t(failure.key) : failure.text) : null;
+    const error = failure ? ("key" in failure ? t(failure.key) : readable(failure.text)) : null;
     const [lastSync, setLastSync] = useState<Date | null>(null);
     const [selectedInvoiceId, setSelectedInvoiceId] = useState<string | null>(null);
 
@@ -174,7 +176,7 @@ export function PayoutsTab() {
             sublabel: t("finances.payouts.tile.floatSub"),
             value: totals.upcomingValue,
             Icon: Truck,
-            accent: "violet" as const,
+            accent: "slate" as const,
         },
     ];
 
@@ -193,7 +195,7 @@ export function PayoutsTab() {
             <motion.div
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
-                className="grid grid-cols-2 md:grid-cols-4 gap-3"
+                className="grid grid-cols-2 xl:grid-cols-4 gap-3"
             >
                 {tiles.map((tile) => (
                     <div
@@ -212,7 +214,6 @@ export function PayoutsTab() {
                             <FinanceValue
                                 value={tile.value}
                                 currency="IQD"
-                                abbreviate
                                 className="text-[22px] leading-none text-foreground"
                             />
                         </div>
@@ -226,7 +227,6 @@ export function PayoutsTab() {
                 title={t("finances.payouts.table.title")}
                 subtitle={t("finances.payouts.table.sub")}
                 icon={Wallet}
-                accent="cyan"
                 action={
                     <button
                         onClick={loadInvoices}
@@ -276,7 +276,7 @@ export function PayoutsTab() {
                                     >
                                         <td className="px-3 py-2.5">
                                             <div className="flex items-center gap-2">
-                                                <div className="w-7 h-7 rounded-md bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 flex items-center justify-center shrink-0">
+                                                <div className="w-7 h-7 rounded-md bg-slate-500/10 text-slate-600 dark:text-slate-400 flex items-center justify-center shrink-0">
                                                     <FileText className="w-3.5 h-3.5" />
                                                 </div>
                                                 <div className="min-w-0">
@@ -296,7 +296,6 @@ export function PayoutsTab() {
                                             <FinanceValue
                                                 value={r.expectedAmount}
                                                 currency="IQD"
-                                                abbreviate
                                                 compact
                                                 className="text-foreground"
                                             />
@@ -305,7 +304,6 @@ export function PayoutsTab() {
                                             <FinanceValue
                                                 value={r.reportedAmount}
                                                 currency="IQD"
-                                                abbreviate
                                                 compact
                                                 className="text-foreground"
                                             />
@@ -449,7 +447,7 @@ function DeltaPill({ delta, pct }: { delta: number; pct: number }) {
             )}
         >
             {isPositive ? "+" : ""}
-            <FinanceValue value={delta} currency="IQD" abbreviate compact className="text-current" />
+            <FinanceValue value={delta} currency="IQD" compact className="text-current" />
             <span className="text-[10px] opacity-70">({pct > 0 ? "+" : ""}{pct.toFixed(1)}%)</span>
         </span>
     );
@@ -551,8 +549,6 @@ function accentBg(a: string): string {
         case "emerald": return "bg-emerald-500/10";
         case "rose": return "bg-rose-500/10";
         case "amber": return "bg-amber-500/10";
-        case "violet": return "bg-violet-500/10";
-        case "cyan": return "bg-cyan-500/10";
         default: return "bg-slate-500/10";
     }
 }
@@ -561,8 +557,6 @@ function accentText(a: string): string {
         case "emerald": return "text-emerald-600 dark:text-emerald-400";
         case "rose": return "text-rose-600 dark:text-rose-400";
         case "amber": return "text-amber-600 dark:text-amber-400";
-        case "violet": return "text-violet-600 dark:text-violet-400";
-        case "cyan": return "text-cyan-600 dark:text-cyan-400";
         default: return "text-slate-600 dark:text-slate-400";
     }
 }

@@ -94,10 +94,12 @@ CREATE TABLE public.inventory_ledger (
     created_at timestamptz NOT NULL DEFAULT now()
 );
 
+CREATE TABLE public.prime_shipments (order_id uuid, tenant_id uuid, cancel_needed_at timestamptz);
 CREATE TABLE public.after_sale_items (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     order_id uuid NOT NULL
 );
+CREATE TABLE public.order_merge_log (tenant_id uuid, archive_order_id uuid, undone_at timestamptz);
 CREATE TABLE public.order_reasons (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     tenant_id uuid,

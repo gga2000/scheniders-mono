@@ -13,6 +13,7 @@ import { OrderCustomerRiskPanel } from "../order-customer-risk-panel";
 import { GovernorateOptions } from "../governorate-options";
 import type { CreateOrderModel } from "./use-create-order-model";
 import { FieldError, invalidField } from "./field-error";
+import { CreateOrderCredit } from "./create-order-credit";
 import { PrimeDistrictField } from "../prime-district-field";
 import { PrimePhoneHint } from "./prime-phone-hint";
 import { VoiceMicButton } from "@/components/voice/voice-mic-button";
@@ -111,6 +112,8 @@ export function CreateOrderCustomerSection({ m }: { m: CreateOrderModel }) {
                         </div>
 
                             {onRetryBlacklist && <BlacklistFailedNote onRetry={onRetryBlacklist} />}
+                            <CreateOrderCredit m={m} />
+
                             {/* Pre-flight COD-risk panel (two-axis VALUE + RISK) */}
                             <OrderCustomerRiskPanel phone={formData.phone} />
 

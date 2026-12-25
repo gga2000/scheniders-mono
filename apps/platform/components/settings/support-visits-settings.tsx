@@ -2,7 +2,8 @@
 
 import { Headset, ShieldCheck } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
-import { useLanguage } from "@/hooks/use-language";
+import { useLanguage, useTextDir } from "@/hooks/use-language";
+import { SummaryCard } from "@/components/finances/summary/summary-card";
 import { useStaffVisits } from "@/hooks/use-support";
 import { isAdminRole } from "@/lib/permissions";
 import { formatDate } from "@/lib/utils";
@@ -39,54 +40,48 @@ const ACTION_KEY: Record<StaffVisitAction, string> = {
  */
 export function SupportVisitsSettings() {
     const { t } = useLanguage();
+    const dir = useTextDir();
     const { role } = useAuth();
     const isAdmin = isAdminRole(role);
     const visits = useStaffVisits(isAdmin);
 
     return (
-        <div className="space-y-6">
-            <div>
-                <h2 className="text-2xl font-bold tracking-tight text-foreground">{t("support.visits.title")}</h2>
-                <p className="text-muted"><bdi>{t("support.visits.subtitle")}</bdi></p>
-            </div>
-
-            <div className="pastel-card max-w-2xl p-6">
-                {!isAdmin ? (
-                    <p className="text-sm text-muted"><bdi>{t("support.visits.adminsOnly")}</bdi></p>
-                ) : visits.isLoading ? (
-                    <div className="space-y-3">
-                        {[0, 1, 2].map((i) => (
-                            <div key={i} className="h-10 animate-pulse rounded-xl bg-[var(--card-bg-hover)]" />
-                        ))}
-                    </div>
-                ) : visits.isError ? (
-                    <p className="text-sm text-muted"><bdi>{t("common.loadFailedHint")}</bdi></p>
-                ) : (visits.data ?? []).length === 0 ? (
-                    <div className="flex items-center gap-3 text-sm text-muted">
-                        <ShieldCheck className="h-5 w-5 shrink-0 text-green-700" />
-                        <bdi>{t("support.visits.empty")}</bdi>
-                    </div>
-                ) : (
-                    <ul className="divide-y divide-[var(--card-border)]">
-                        {(visits.data ?? []).map((visit) => (
-                            <li key={`${visit.at}-${visit.action}`} className="flex items-center gap-3 py-3">
-                                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--pastel-blue)]">
-                                    <Headset className="h-4 w-4 text-blue-700" />
-                                </div>
-                                <div className="min-w-0 flex-1">
-                                    <p dir="auto" className="text-sm font-medium text-foreground">
-                                        {t(ACTION_KEY[visit.action])}
-                                    </p>
-                                    <p dir="auto" className="text-xs text-muted">
-                                        {visit.staff ?? t("support.visits.team")}
-                                    </p>
-                                </div>
-                                <span className="shrink-0 text-xs tabular-nums text-muted"><bdi>{formatDate(visit.at)}</bdi></span>
-                            </li>
-                        ))}
-                    </ul>
-                )}
-            </div>
-        </div>
+        <SummaryCard title={t("support.visits.title")} sub={t("support.visits.subtitle")} textDir={dir} testId="support-visits">
+            {!isAdmin ? (
+                <p className="text-sm text-muted"><bdi>{t("support.visits.adminsOnly")}</bdi></p>
+            ) : visits.isLoading ? (
+                <div className="space-y-3">
+                    {[0, 1, 2].map((i) => (
+                        <div key={i} className="h-10 animate-pulse rounded-xl bg-[var(--card-bg-hover)]" />
+                    ))}
+                </div>
+            ) : visits.isError ? (
+                <p className="text-sm text-muted"><bdi>{t("common.loadFailedHint")}</bdi></p>
+            ) : (visits.data ?? []).length === 0 ? (
+                <div className="flex items-center gap-3 text-sm text-muted">
+                    <ShieldCheck className="h-5 w-5 shrink-0 text-green-700" />
+                    <bdi>{t("support.visits.empty")}</bdi>
+                </div>
+            ) : (
+                <ul className="divide-y divide-[var(--card-border)]">
+                    {(visits.data ?? []).map((visit) => (
+                        <li key={`${visit.at}-${visit.action}`} className="flex items-center gap-3 py-3">
+                            <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[var(--card-bg-hover)]">
+                                <Headset className="size-4 text-muted" />
+                            </div>
+                            <div className="min-w-0 flex-1">
+                                <p dir="auto" className="text-sm font-medium text-foreground">
+                                    {t(ACTION_KEY[visit.action])}
+                                </p>
+                                <p dir="auto" className="text-xs text-muted">
+                                    {visit.staff ?? t("support.visits.team")}
+                                </p>
+                            </div>
+                            <span className="shrink-0 text-xs tabular-nums text-muted"><bdi>{formatDate(visit.at)}</bdi></span>
+                        </li>
+                    ))}
+                </ul>
+            )}
+        </SummaryCard>
     );
 }

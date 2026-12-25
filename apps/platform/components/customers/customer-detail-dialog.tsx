@@ -30,6 +30,7 @@ import { computeRefundPayout, orderReceipt } from "@/lib/order-money";
 import { ValueIcon, RiskIcon, WHATSAPP_TONE } from "@/components/customers/reliability-pill";
 import { CustomerStatusFlags } from "@/components/customers/customer-status-flags";
 import { CustomerQuickActions } from "@/components/customers/customer-quick-actions";
+import { CreditButton } from "@/components/customers/credit/credit-button";
 import { CustomerBlockAction } from "@/components/customers/customer-block-action";
 import { CustomerRatingHelp } from "@/components/customers/customer-rating-help";
 import { CustomerPlace } from "@/components/customers/customer-place";
@@ -591,6 +592,11 @@ function Body({
                 <a href={`tel:+${e164}`} className="h-11 px-4 rounded-xl border border-(--card-border) font-semibold inline-flex items-center justify-center gap-2 hover:bg-muted/40 transition-colors">
                     <Phone className="w-4 h-4" /> {t("customers.drawer.call", "Call")}
                 </a>
+                <CreditButton
+                    to={{ phone: customer.phone, name: customer.has_name ? customer.name : "" }}
+                    iconClassName="h-4 w-4"
+                    className="h-11 px-4 rounded-xl border border-(--card-border) font-semibold inline-flex items-center justify-center gap-2 hover:bg-muted/40 transition-colors"
+                />
                 <span className="flex-1" />
                 <CustomerBlockAction phone={customer.phone} name={customer.name} isBlacklisted={customer.is_blacklisted} className="h-11 px-4" />
                 {!blocked && (

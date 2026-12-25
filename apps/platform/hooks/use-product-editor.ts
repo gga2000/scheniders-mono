@@ -1,5 +1,6 @@
 "use client";
 
+import { calculateVariantDiff, generateVariantCombinations, type VariantDiff } from "@/lib/variant-options";
 import { variantChanges } from "@/lib/variant-changes";
 import { bySizeOrder } from "@/lib/products/size-stock";
 import { COUNT_NOTE } from "@/lib/products/stock-count";
@@ -11,7 +12,7 @@ import { SERIAL_PRODUCTS_KEY } from "@/hooks/use-order-serials";
 import { guideShopKey } from "@/components/merchant-guide/use-merchant-guide-data";
 import { toast } from "@/hooks/use-toast";
 import type { Product, VariantOptionType, OptionValueMetadata, CostBreakdown } from "@/types/product";
-import { cleanOccasions, isCanonicalSlug, parsePartValues, parseProductClip, slugify, productSoldBy, type PartValues, type ProductClip, type SellUnit } from "@scheniders/shared";
+import { cleanOccasions, isCanonicalSlug, isPieceCheckWay, parsePartValues, parseProductClip, slugify, productSoldBy, type PartValues, type PieceCheckWay, type ProductClip, type SellUnit } from "@scheniders/shared";
 import { useProductsCrud } from "@/hooks/use-products-crud";
 import { useAutoSave } from "@/hooks/use-auto-save";
 import { productRepository } from "@/lib/repositories/product-repository";
@@ -81,6 +82,8 @@ export interface ProductEditorFormData {
     unit_step: number | null;
     /** Every piece takes its serial number at packing; pieces only. */
     track_serials: boolean;
+    /** How a buyer checks a piece came from the shop: a Fermi sticker, or the number on its box; null = no check. Needs track_serials. */
+    check_by: PieceCheckWay | null;
     tag_color: string;
 
     // Barcode
@@ -294,6 +297,7 @@ export const DEFAULT_FORM_DATA: ProductEditorFormData = {
     sell_unit: null,
     unit_step: null,
     track_serials: false,
+    check_by: null,
     tag_color: "#22c55e",
     barcode: "",
     cost_breakdown_json: null,
@@ -339,158 +343,6 @@ export const DEFAULT_FORM_DATA: ProductEditorFormData = {
     price_history: [],
 };
 
-/**
- * Generate all variant combinations from option groups.
- * Preserves existing variant data (price, cost, stock, SKU, image) when options change.
- */
-function generateVariantCombinations(
-    options: ProductOptionFormData[],
-    existingVariants: VariantFormData[],
-    defaultPrice: number,
-    defaultCost: number
-): VariantFormData[] {
-    if (options.length === 0) return [];
-
-    // Build cartesian product of option values
-    const combinations: Record<string, string>[] = options.reduce<Record<string, string>[]>(
-        (acc, option) => {
-            if (option.values.length === 0) return acc;
-            if (acc.length === 0) {
-                return option.values.map(v => ({ [option.name]: v }));
-            }
-            const result: Record<string, string>[] = [];
-            for (const existing of acc) {
-                for (const value of option.values) {
-                    result.push({ ...existing, [option.name]: value });
-                }
-            }
-            return result;
-        },
-        []
-    );
-
-    // Map existing variants by their option_values key for data preservation
-    const existingByKey = new Map<string, VariantFormData>();
-    for (const v of existingVariants) {
-        if (v.option_values) {
-            const key = JSON.stringify(v.option_values);
-            existingByKey.set(key, v);
-        }
-    }
-
-    return combinations.map((combo) => {
-        const key = JSON.stringify(combo);
-        const existing = existingByKey.get(key);
-        const name = Object.values(combo).join(" / ");
-
-        if (existing) {
-            return { ...existing, name, option_values: combo };
-        }
-
-        return {
-            name,
-            price: defaultPrice,
-            cost: defaultCost,
-            stock_quantity: 0,
-            sku: "",
-            option_values: combo,
-            is_enabled: true,
-        };
-    });
-}
-
-export interface VariantDiff {
-    added: VariantFormData[];
-    removed: VariantFormData[];
-    unchanged: VariantFormData[];
-    hasStockAtRisk: boolean;
-    stockAtRiskCount: number;
-}
-
-function calculateVariantDiff(
-    currentVariants: VariantFormData[],
-    newOptions: ProductOptionFormData[],
-    defaultPrice: number,
-    defaultCost: number
-): VariantDiff {
-    const validOptions = newOptions.filter(o => o.name.trim() && o.values.length > 0);
-
-    if (validOptions.length === 0) {
-        return {
-            added: [],
-            removed: currentVariants.length > 0 ? [...currentVariants] : [],
-            unchanged: [],
-            hasStockAtRisk: currentVariants.some(v => v.stock_quantity > 0),
-            stockAtRiskCount: currentVariants.filter(v => v.stock_quantity > 0).length,
-        };
-    }
-
-    // Build new combinations
-    const combinations: Record<string, string>[] = validOptions.reduce<Record<string, string>[]>(
-        (acc, option) => {
-            if (option.values.length === 0) return acc;
-            if (acc.length === 0) {
-                return option.values.map(v => ({ [option.name]: v }));
-            }
-            const result: Record<string, string>[] = [];
-            for (const existing of acc) {
-                for (const value of option.values) {
-                    result.push({ ...existing, [option.name]: value });
-                }
-            }
-            return result;
-        },
-        []
-    );
-
-    const newKeys = new Set(combinations.map(c => JSON.stringify(c)));
-    const existingByKey = new Map<string, VariantFormData>();
-    for (const v of currentVariants) {
-        if (v.option_values) {
-            existingByKey.set(JSON.stringify(v.option_values), v);
-        }
-    }
-
-    const added: VariantFormData[] = [];
-    const unchanged: VariantFormData[] = [];
-
-    for (const combo of combinations) {
-        const key = JSON.stringify(combo);
-        const existing = existingByKey.get(key);
-        if (existing) {
-            unchanged.push(existing);
-        } else {
-            added.push({
-                name: Object.values(combo).join(" / "),
-                price: defaultPrice,
-                cost: defaultCost,
-                stock_quantity: 0,
-                sku: "",
-                option_values: combo,
-                is_enabled: true,
-            });
-        }
-    }
-
-    const removed: VariantFormData[] = [];
-    for (const v of currentVariants) {
-        if (v.option_values) {
-            const key = JSON.stringify(v.option_values);
-            if (!newKeys.has(key)) {
-                removed.push(v);
-            }
-        }
-    }
-
-    return {
-        added,
-        removed,
-        unchanged,
-        hasStockAtRisk: removed.some(v => v.stock_quantity > 0),
-        stockAtRiskCount: removed.filter(v => v.stock_quantity > 0).length,
-    };
-}
-
 /** A saved product as the editor's form holds it. Sizes come in the merchant's order (bySizeOrder), as in the stock count and the order picker. */
 export function productToFormData(product: Product): ProductEditorFormData {
     return {
@@ -513,6 +365,7 @@ export function productToFormData(product: Product): ProductEditorFormData {
         sell_unit: productSoldBy(product)?.unit ?? null,
         unit_step: productSoldBy(product)?.step ?? null,
         track_serials: product.track_serials ?? false,
+        check_by: isPieceCheckWay(product.check_by) ? product.check_by : null,
         tag_color: product.tag_color || "#22c55e",
         barcode: product.barcode || "",
         cost_breakdown_json: product.cost_breakdown_json ?? null,
@@ -618,6 +471,12 @@ export function giftColumns(f: Pick<ProductEditorFormData, "occasions" | "gift_a
 /** The label columns as saved: known warning keys once each (at most three) and a known rule, else the shop's. */
 export function labelColumns(f: Pick<ProductEditorFormData, "label_warnings" | "label_rule">): { label_warnings: string[] | null; label_rule: string | null } {
     return { label_warnings: productLabelWarnings(f.label_warnings), label_rule: productLabelRule(f.label_rule) };
+}
+
+/** Numbers go on pieces only, and a buyer can check only a piece that has one. */
+export function serialColumns(f: Pick<ProductEditorFormData, "track_serials" | "check_by" | "sell_unit">): { track_serials: boolean; check_by: PieceCheckWay | null } {
+    const track = f.track_serials && !f.sell_unit;
+    return { track_serials: track, check_by: track ? f.check_by : null };
 }
 
 /**
@@ -937,6 +796,10 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
     // Advanced variant option management
     const updateVariantOptions = useCallback((options: ProductOptionFormData[]) => {
         setFormData((prev) => {
+            // An option whose name is being retyped is blank for a moment: its sizes wait for the name.
+            if (prev.variants.length > 0 && options.some(o => !o.name.trim() && o.values.length > 0)) {
+                return { ...prev, variant_options: options };
+            }
             const validOptions = options.filter(o => o.name.trim() && o.values.length > 0);
 
             // If no current variants or all options cleared, apply directly
@@ -1251,7 +1114,7 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
                     is_filler: formData.is_filler,
                     sell_unit: formData.sell_unit,
                     unit_step: formData.unit_step,
-                    track_serials: formData.track_serials && !formData.sell_unit,
+                    ...serialColumns(formData),
                     slug: formData.slug || undefined,
                     is_visible: formData.is_visible,
                     display_order: formData.display_order,
@@ -1392,7 +1255,7 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
                     is_filler: formData.is_filler,
                     sell_unit: formData.sell_unit,
                     unit_step: formData.unit_step,
-                    track_serials: formData.track_serials && !formData.sell_unit,
+                    ...serialColumns(formData),
                     slug: formData.slug || undefined,
                     is_visible: formData.is_visible,
                     display_order: formData.display_order,
@@ -1568,7 +1431,7 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
                 is_filler: formData.is_filler,
                 sell_unit: formData.sell_unit,
                 unit_step: formData.unit_step,
-                track_serials: formData.track_serials && !formData.sell_unit,
+                ...serialColumns(formData),
                 slug: formData.slug ? uniqueCopyValue(formData.slug, new Set(catalogue.flatMap((p) => (p.slug ? [p.slug] : [])))) : undefined,
                 is_visible: false,
                 display_order: formData.display_order,

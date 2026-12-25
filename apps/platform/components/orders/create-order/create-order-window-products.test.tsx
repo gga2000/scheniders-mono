@@ -16,6 +16,7 @@ vi.mock("@tanstack/react-query", async (orig) => ({
 vi.mock("@/components/auth/auth-provider", () => ({ useAuth: () => ({ session: null }) }));
 vi.mock("@/hooks/use-products-crud", () => ({ useProductsCrud: () => ({ products: [] }) }));
 vi.mock("@/hooks/use-floor-prices", () => ({ useLineFloors: (lines: readonly unknown[]) => lines.map(() => null) }));
+vi.mock("@/hooks/use-customer-credit", () => ({ useCreditCard: () => ({ data: undefined }) }));
 vi.mock("@/hooks/use-order-drafts", () => ({
     useOrderDrafts: () => ({ data: [] }),
     useOrderDraftActions: () => ({ save: async () => undefined, remove: async () => undefined }),

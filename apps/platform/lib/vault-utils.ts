@@ -1,4 +1,5 @@
 import { noFormula } from "@/lib/customer-csv";
+import { downloadBlob } from "@/lib/download-blob";
 import { supabase } from "@/lib/supabase";
 import { ORDER_READ_COLUMNS } from "@/lib/repositories/order-columns";
 import { PRODUCT_READ_COLUMNS, VARIANT_READ_COLUMNS } from "@/lib/repositories/product-columns";
@@ -216,20 +217,6 @@ export async function generateVaultBackup(
         if (onProgress) onProgress({ step: "csv" });
         await exportToCSV(vaultData, names.csvPrefix);
     }
-}
-
-/**
- * Helper to download a Blob object in the browser
- */
-function downloadBlob(blob: Blob, filename: string) {
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = filename;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
 }
 
 /** One value per smaller table, typed per table (Object.fromEntries would widen the keys to string). */

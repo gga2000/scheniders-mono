@@ -1,10 +1,13 @@
 import { z } from "zod";
+import type { MonthGoal } from "./month-goal";
+import type { MonthRun } from "./month-run";
 import { recordWins, type RecordWin, type ShopRecords } from "./records";
 import type { FirstOrder, ShopDay } from "./shop-day";
 
 /** Something worth stopping for. One is shown at a time, the rarest first. */
 export type Win =
     | { kind: "first"; order: FirstOrder }
+    | { kind: "month"; goal: MonthGoal; run: MonthRun; day: string }
     | { kind: "goal"; day: ShopDay; goal: number; at: string }
     | RecordWin;
 
@@ -13,6 +16,10 @@ const seenSchema = z.object({
     first: z.boolean().optional(),
     /** The day and the goal that were celebrated: «2026-12-24:20». */
     goal: z.string().optional(),
+    /** The month and its goal: «2026-12:orders:640». */
+    month: z.string().optional(),
+    /** The highest stage of the shop's road that was celebrated, 1 to 7. */
+    stage: z.number().optional(),
     /** The day whose best hour was celebrated. */
     hour: z.string().optional(),
     /** The day that was celebrated as the best of its month, or of all: «2026-12-24:ever». */
@@ -23,6 +30,14 @@ const seenSchema = z.object({
 export type SeenWins = z.infer<typeof seenSchema>;
 
 const goalMark = (day: string, goal: number): string => `${day}:${goal}`;
+const monthMark = (day: string, { kind, amount }: MonthGoal): string => `${day.slice(0, 7)}:${kind}:${amount}`;
+const isMet = ({ goal, run }: MonthClimbing): boolean => run.days.reduce((all, n) => all + n, 0) >= goal.amount;
+
+/** The month's goal and how far the month has come. */
+export interface MonthClimbing {
+    goal: MonthGoal;
+    run: MonthRun;
+}
 
 const EVER = ":ever";
 
@@ -33,9 +48,10 @@ function isSeen(win: RecordWin, seen: SeenWins): boolean {
     return seen.day === win.day + EVER || (seen.day === win.day && !win.ever);
 }
 
-/** `records` stays out until they are read, and where only the day itself is celebrated. */
-export function nextWin(day: ShopDay, seen: SeenWins, records?: ShopRecords): Win | null {
+/** `records` and `month` stay out until they are read, and where only the day itself is celebrated. */
+export function nextWin(day: ShopDay, seen: SeenWins, records?: ShopRecords, month?: MonthClimbing | null): Win | null {
     if (day.first_order && !seen.first) return { kind: "first", order: day.first_order };
+    if (month && isMet(month) && seen.month !== monthMark(day.day, month.goal)) return { kind: "month", ...month, day: day.day };
     if (day.goal !== null && day.reached_at && seen.goal !== goalMark(day.day, day.goal)) {
         return { kind: "goal", day, goal: day.goal, at: day.reached_at };
     }
@@ -74,6 +90,7 @@ function markOf(win: Win): SeenWins {
     switch (win.kind) {
         case "first": return { first: true };
         case "goal": return { goal: goalMark(win.day.day, win.goal) };
+        case "month": return { month: monthMark(win.day, win.goal) };
         case "hour": return { hour: win.day };
         case "day": return { day: win.ever ? win.day + EVER : win.day };
         case "week": return { week: win.week };
@@ -92,7 +109,18 @@ export function rememberWin(tenantId: string, win: Win, now: number): void {
     remember(tenantId, markOf(win));
 }
 
+/** A stage is celebrated in the middle of Home (shop-road-slot.tsx), not among the cards. */
+export function rememberStage(tenantId: string, stage: number, now: number): void {
+    lastWinAt = now;
+    remember(tenantId, { stage });
+}
+
 /** A goal set at or under what has already come in is not a win: it was never worked for. */
 export function skipGoalAlreadyMet(tenantId: string, day: ShopDay, goal: number): void {
     if (day.orders >= goal) remember(tenantId, { goal: goalMark(day.day, goal) });
+}
+
+/** The same for a month's goal. */
+export function skipMonthAlreadyMet(tenantId: string, day: string, month: MonthClimbing): void {
+    if (isMet(month)) remember(tenantId, { month: monthMark(day, month.goal) });
 }

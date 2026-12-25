@@ -20,7 +20,7 @@ import { GLASS_STYLE, ICONS, Icon, PriceTag, TimeWords, dayMonth, dayWord, wordC
 import { formatPrice } from "./helpers/format";
 import { readsRtl } from "./helpers/reading";
 import { postOrderWithResubmit } from "./helpers/submit-order";
-import { cn } from "./helpers/utils";
+import { SCREEN_BAR_LAYER, cn } from "./helpers/utils";
 
 interface TicketLine {
   name: string;
@@ -448,7 +448,8 @@ export function BookingBarClient({
         data-booking-bar
         aria-hidden={chosen.length === 0}
         className={cn(
-          "fixed inset-x-3 bottom-[max(14px,env(safe-area-inset-bottom,0px))] z-40 mx-auto flex max-w-xl items-center gap-2.5 p-2 transition-transform duration-500 motion-reduce:transition-none",
+          "fixed inset-x-3 bottom-[max(14px,env(safe-area-inset-bottom,0px))] mx-auto flex max-w-xl items-center gap-2.5 p-2 transition-transform duration-500 motion-reduce:transition-none",
+          SCREEN_BAR_LAYER,
           rtl ? "[direction:rtl] pr-4" : "pl-4",
           chosen.length > 0 ? "translate-y-0" : "pointer-events-none translate-y-[140%]",
         )}

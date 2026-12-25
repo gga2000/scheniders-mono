@@ -9,7 +9,7 @@ import { useOrderStore } from "@/store/use-order-store";
 
 const CreateOrderModal = withOrderModalBoundary(
     "CreateOrderModal",
-    dynamic(
+    () => dynamic(
         () => import("@/components/orders/create-order-modal").then(mod => ({ default: mod.CreateOrderModal })),
         { loading: () => null, ssr: false }
     )

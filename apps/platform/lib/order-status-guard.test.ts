@@ -1,6 +1,21 @@
 import { describe, expect, it } from "vitest";
 import { ExchangedOrderStatusError, isExchangedOriginalStatusViolation, orderWriteErrorMessage } from "./order-status-guard";
 
+describe("what staff read when the database refuses", () => {
+    it.each([
+        ["the returned piece of order 5 is already taken in: undo that first", "orders.status.pieceTakenIn"],
+        ["The returned part was already taken in at the returns desk: undo that first", "orders.status.pieceTakenIn"],
+        ["a piece of order 5 was refunded or swapped: its line stays as it was sold", "orders.edit.lineRefunded"],
+        ["order 5 already gave 25000 IQD back: its price cannot go below that", "orders.edit.belowRefunded"],
+        ["order 5 is a real order, not an unfinished checkout", "orders.status.notACart"],
+        ["the pieces of order 5 are on another order now", "orders.status.piecesMoved"],
+        ["the whole order of this piece already came back to the shelf", "orders.status.saleCameBack"],
+        ["this refund or replacement was called off, so its piece is not expected", "orders.status.calledOff"],
+    ])("%s", (message, key) => {
+        expect(orderWriteErrorMessage({ code: "23514", message }, (k) => k)).toBe(key);
+    });
+});
+
 describe("isExchangedOriginalStatusViolation", () => {
     it("recognises the exchange guard's refusal", () => {
         expect(isExchangedOriginalStatusViolation({
