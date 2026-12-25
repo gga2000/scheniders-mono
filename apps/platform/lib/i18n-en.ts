@@ -905,7 +905,6 @@ export const en: Record<string, string> = {
     "orders.toast.notUnarchivedDesc": "Not unarchived: {list}",
     "orders.toast.copied": "Copied {label}",
     "orders.toast.copyFailed": "Failed to copy. Try again.",
-    "orders.toast.rowReordered": "Row reordered",
     "orders.toast.updated": "Updated",
     "orders.toast.saveFailed": "Could not save",
     "orders.toast.notFound": "Order not found",

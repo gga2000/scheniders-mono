@@ -1047,7 +1047,6 @@ export const ar: Record<string, string> = {
     "orders.toast.notUnarchivedDesc": "ما طلعت من الأرشيف: {list}",
     "orders.toast.copied": "انتسخ {label}",
     "orders.toast.copyFailed": "ما كدرنا ننسخ. جرّب مرة ثانية.",
-    "orders.toast.rowReordered": "تغيّر ترتيب الصف",
     "orders.toast.updated": "تحدّث",
     "orders.toast.saveFailed": "ما كدرنا نحفظ",
     "orders.toast.notFound": "ما لكينا الطلب",
