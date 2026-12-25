@@ -32,6 +32,7 @@ import { en as offerResultsEn } from "@/lib/i18n-offer-results.en";
 import { en as offerCodesEn } from "@/lib/i18n-offer-codes.en";
 import { en as orderCodesEn } from "@/lib/i18n-order-codes.en";
 import { en as packingEn } from "@/lib/i18n-packing.en";
+import { en as productPhotosEn } from "@/lib/i18n-product-photos.en";
 import { en as productEditorEn } from "@/lib/i18n-product-editor.en";
 
 export const en: Record<string, string> = {
@@ -66,6 +67,7 @@ export const en: Record<string, string> = {
     ...offerCodesEn,
     ...orderCodesEn,
     ...packingEn,
+    ...productPhotosEn,
     ...productEditorEn,
     // ── Navigation ──
     "nav.dashboard": "Dashboard",

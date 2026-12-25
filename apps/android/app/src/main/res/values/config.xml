@@ -9,5 +9,13 @@
             \"target\": {\"namespace\": \"web\", \"site\": \"https://app.usefermi.com\"}
         }]
     </string>
+    <string name="share_target" translatable="false">
+        {
+            \"action\": \"https://app.usefermi.com/products/photos/share\",
+            \"method\": \"POST\",
+            \"enctype\": \"multipart/form-data\",
+            \"params\": {\"files\": [{\"name\": \"photos\", \"accept\": [\"image/*\"]}]}
+        }
+    </string>
     <string name="splash_files" translatable="false">com.usefermi.app.splash</string>
 </resources>
