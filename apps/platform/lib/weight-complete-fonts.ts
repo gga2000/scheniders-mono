@@ -52,3 +52,12 @@ export const WEIGHT_COMPLETE_FONTS: ReadonlySet<string> = new Set([
     "Readex Pro",
     "Rubik",
 ]);
+
+/**
+ * Families for titles only. Google serves them in 400, 700, 800 and 900 and
+ * not in 500 or 600: a title set in 600 comes out as 700, which a display
+ * face carries well, while labels and body copy would lose their steps. A
+ * preset may use one for `display`, never for `body`. Zain checked
+ * 2026-12-25 the way described above; its Arabic has the Kurdish letters.
+ */
+export const TITLE_ONLY_FONTS: ReadonlySet<string> = new Set(["Zain"]);

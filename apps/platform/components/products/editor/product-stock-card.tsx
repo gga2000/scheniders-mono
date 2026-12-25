@@ -3,37 +3,12 @@
 import { useRef, useState } from "react";
 import { AlertTriangle, Bell, Minus, Plus } from "lucide-react";
 import type { ProductEditorFormData } from "@/hooks/use-product-editor";
+import { AmountInput } from "@/components/products/amount-input";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { parseStorefrontStock } from "@/lib/storefront-stock";
-import { cn, parseWholeNumber } from "@/lib/utils";
+import { cn, typedWhole } from "@/lib/utils";
 import { CardTitle, EditCue, editorCard, fieldBox, fieldLabel } from "./editor-card";
-import { amountOf, productSoldBy, stepsFor } from "@scheniders/shared";
-
-/**
- * A count typed as an amount (1.5 kg) for a product sold by the kilo: the
- * text stays as typed while the box is in use («1.» must not snap to «1»),
- * and every change stores whole steps.
- */
-function AmountInput({ steps, step, onSteps, ...rest }: { steps: number; step: number; onSteps: (steps: number) => void } & Omit<React.InputHTMLAttributes<HTMLInputElement>, "value" | "onChange" | "type">) {
-    const [text, setText] = useState<string | null>(null);
-    const shown = steps === 0 ? "" : String(amountOf(steps, step));
-    return (
-        <input
-            {...rest}
-            type="text"
-            inputMode="decimal"
-            value={text ?? shown}
-            onFocus={() => setText(shown)}
-            onBlur={() => setText(null)}
-            onChange={(e) => {
-                const raw = e.target.value.replace(",", ".").replace(/[^0-9.]/g, "");
-                setText(raw);
-                const n = Number(raw);
-                if (raw === "" || Number.isFinite(n)) onSteps(raw === "" ? 0 : stepsFor(n, step));
-            }}
-        />
-    );
-}
+import { amountOf, productSoldBy } from "@scheniders/shared";
 
 /**
  * Units on the shelf. A product sold in sizes keeps its stock on its sizes
@@ -132,7 +107,7 @@ export function ProductStockCard({ formData, updateField, reservedQuantity = 0, 
                 min={0}
                 autoFocus
                 value={formData.low_stock_threshold}
-                onChange={(e) => updateField("low_stock_threshold", parseWholeNumber(e.target.value) ?? 0)}
+                onChange={(e) => updateField("low_stock_threshold", typedWhole(e.target.value) ?? 0)}
                 onBlur={() => setAlertOpen(false)}
                 className={`h-7 w-14 rounded-lg border border-[var(--card-border)] bg-[var(--card-bg)] px-2 text-[13px] tabular-nums text-foreground outline-none! focus:border-[var(--foreground)] focus:inset-ring-1 focus:inset-ring-[var(--foreground)] focus:ring-[3px] focus:ring-[var(--pastel-yellow)] ${noSpin}`}
             />}
@@ -175,15 +150,18 @@ export function ProductStockCard({ formData, updateField, reservedQuantity = 0, 
                             />
                         ) : <input
                             id="product-stock"
-                            type="number"
-                            // 0 shows as the empty field with its "0" placeholder: a
-                            // number input keeps a typed-after "0", so 20 read "020".
+                            // Text with the number keyboard: a number input drops Arabic digits (١٢) without a word.
+                            type="text"
+                            inputMode="numeric"
+                            // 0 shows as the empty field with its "0" placeholder, so 20 never reads "020".
                             value={stock === 0 ? "" : stock}
-                            onChange={(e) => updateField("stock_quantity", parseWholeNumber(e.target.value) ?? 0)}
+                            onChange={(e) => {
+                                const next = typedWhole(e.target.value);
+                                if (next !== null) updateField("stock_quantity", next);
+                            }}
                             readOnly={bySize}
                             aria-describedby={bySize ? "product-stock-by-size" : undefined}
                             placeholder="0"
-                            min={0}
                             className={`w-16 min-w-0 bg-transparent text-center text-[24px] font-bold tabular-nums text-foreground placeholder:text-[var(--foreground-muted)] outline-none! read-only:opacity-80 ${noSpin}`}
                         />}
                         <button type="button" onClick={() => setStock(stock + 1)} disabled={bySize} aria-label={t("products.ed.stockMore")} className={step}>

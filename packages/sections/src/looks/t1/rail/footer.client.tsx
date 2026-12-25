@@ -41,7 +41,7 @@ export function RailFooter({ props, ctx }: LookFooterProps) {
       <RailStyle />
       <RailLine />
       {/* The foot leaves room for a fixed order bar on a phone. */}
-      <div className="mx-auto max-w-[82rem] px-5 pb-[calc(6rem+env(safe-area-inset-bottom,0px))] pt-14 lg:px-8 lg:pb-14 lg:pt-24">
+      <div className="mx-auto max-w-[calc(var(--look-room,80rem)+2rem)] px-5 pb-[calc(6rem+env(safe-area-inset-bottom,0px))] pt-14 lg:px-8 lg:pb-14 lg:pt-24">
         <div className="lg:grid lg:grid-cols-[5fr_7fr] lg:gap-20">
           <div>
             <p translate="no" className="text-balance font-bk-display text-[46px] leading-[1.5] lg:text-[72px] lg:leading-[1.35]">

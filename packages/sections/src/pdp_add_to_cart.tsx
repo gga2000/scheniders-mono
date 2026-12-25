@@ -36,6 +36,7 @@ const defaultProps: Props = {
 
 const definition: SectionDefinition<Props> = {
   type: "pdp_add_to_cart",
+  pinnedPart: true,
   category: "page",
   name: { en: "Add to cart", ar: "إضافة إلى السلة" },
   description: {

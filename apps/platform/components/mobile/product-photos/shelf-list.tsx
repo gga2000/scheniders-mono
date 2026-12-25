@@ -1,11 +1,12 @@
 "use client";
 
-import { Camera, Check, ImageOff, Search } from "lucide-react";
+import { Camera, Check, ImageOff } from "lucide-react";
 import { useMemo, useState } from "react";
 import { ThumbImg } from "@scheniders/ui/thumb-img";
 import { useLanguage } from "@/hooks/use-language";
 import { searchShelf, type ShelfProduct } from "@/lib/product-photos/shelf";
 import { cn } from "@/lib/utils";
+import { ShelfSearch } from "./shelf-search";
 
 /** A list this long is searched, not scrolled: drawing more only slows a mid-range phone. */
 const MOST_ROWS = 60;
@@ -26,17 +27,7 @@ export function ShelfList({ products, onPick, chosen }: ShelfListProps) {
 
     return (
         <div className="space-y-3">
-            <label className="flex h-12 items-center gap-2.5 rounded-2xl border border-[var(--card-border)] bg-[var(--card-bg)] px-4 focus-within:border-foreground/40">
-                <Search className="h-5 w-5 shrink-0 text-[var(--foreground-muted)]" aria-hidden />
-                <input
-                    type="search"
-                    value={query}
-                    onChange={(e) => setQuery(e.target.value)}
-                    placeholder={t("photos.search")}
-                    aria-label={t("photos.search")}
-                    className="min-w-0 flex-1 bg-transparent text-base text-foreground outline-none! placeholder:text-[var(--foreground-muted)]"
-                />
-            </label>
+            <ShelfSearch query={query} onChange={setQuery} />
             {found.length === 0 && <p className="px-1 py-6 text-center text-base text-[var(--foreground-muted)]">{t("photos.noMatch")}</p>}
             <ul className="divide-y divide-[var(--card-border)] overflow-hidden rounded-3xl bg-[var(--card-bg)] empty:hidden">
                 {found.slice(0, MOST_ROWS).map((product) => {

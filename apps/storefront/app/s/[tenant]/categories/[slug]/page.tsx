@@ -10,7 +10,14 @@ import { SchneidersCategoryView } from "@/components/schneiders/category-view";
 import { pickV2Page, buildRuntimeContext } from "@/lib/storefront-runtime";
 import { V2Page } from "@/components/v2-page";
 import { JsonLd } from "@/components/json-ld";
-import { getStorefrontBase, itemListJsonLd, storeCanonical, storeDisplayName } from "@/lib/seo";
+import {
+  breadcrumbJsonLd,
+  getStorefrontBase,
+  itemListJsonLd,
+  metaDescription,
+  storeDisplayName,
+} from "@/lib/seo";
+import { storePageMetadata } from "@/lib/share-card";
 
 interface Props {
   params: Promise<{ tenant: string; slug: string }>;
@@ -26,12 +33,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
   // Same lockup as the PDP: "<name> — <business name>", localized by the
   // category's own (merchant-authored) name.
-  const description = category.description?.trim();
-  return {
+  return storePageMetadata({
+    tenant,
+    tenantParam,
+    path: `/categories/${encodeURIComponent(category.slug)}`,
     title: `${category.name} — ${storeDisplayName(tenant)}`,
-    ...(description ? { description } : {}),
-    ...(await storeCanonical(tenantParam, `/categories/${encodeURIComponent(category.slug)}`)),
-  };
+    description: metaDescription(category.description),
+  });
 }
 
 export default async function CategoryPage({ params }: Props) {
@@ -62,9 +70,13 @@ export default async function CategoryPage({ params }: Props) {
         url: `${baseUrl}/products/${encodeURIComponent(p.slug ?? p.id)}`,
       })),
     });
+    const breadcrumb = breadcrumbJsonLd([
+      { name: v2.default_locale === "en" ? "Home" : "الرئيسية", url: baseUrl || "/" },
+      { name: category.name, url: `${baseUrl}/categories/${encodeURIComponent(category.slug)}` },
+    ]);
     return (
       <>
-        {collection && <JsonLd data={collection} />}
+        <JsonLd data={collection ? [collection, breadcrumb] : breadcrumb} />
         <V2Page
           v2={v2}
           page={v2Page}

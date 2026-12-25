@@ -33,7 +33,7 @@ function AdProductsRender({ props, ctx }: { props: Props; ctx: SectionRenderCont
   if (products.length === 0) return null;
   const locale = ctx.runtime.locale;
   return (
-    <Section density="dense">
+    <Section density="dense" className="pt-bk-section">
       <ShelfHeading title={resolveI18n(props.heading_i18n, locale)} sub={resolveI18n(props.sub_i18n, locale)} locale={locale} />
       <ProductStrip products={products} locale={locale} />
     </Section>

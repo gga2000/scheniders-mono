@@ -72,8 +72,8 @@ export function ProductEditorPage({ product, mode, defaultIsSupply = false, read
     const { tenantId } = useAuth();
     const storefrontUrl = useStorefrontUrl(useTenant().data?.slug ?? "", tenantId);
     const storeUrl =
-        product?.slug && !product.is_supply && product.is_visible !== false && product.status === "active" && storefrontUrl
-            ? `${storefrontUrl}/products/${encodeURIComponent(product.slug)}`
+        product && !product.is_supply && product.is_visible !== false && product.status === "active" && storefrontUrl
+            ? `${storefrontUrl}/products/${encodeURIComponent(product.slug || product.id)}`
             : undefined;
 
     // The setup guide's first product: only the fields a first sale needs

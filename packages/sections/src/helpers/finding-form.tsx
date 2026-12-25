@@ -8,6 +8,7 @@ import { normalizeIraqiMobile } from "@scheniders/shared";
 import type { LocaleCode } from "@scheniders/shared";
 import { findingString, type FindingString } from "./finding-strings";
 import { readingRowClass, readingTextClass } from "./reading";
+import { EARLY_FORM } from "./early-form";
 import { useEarlyFormInput } from "./use-early-form-input";
 import { cn, FIELD_BORDER, PRESSABLE } from "./utils";
 
@@ -51,6 +52,13 @@ export function FindingForm({
   const formRef = useRef<HTMLFormElement>(null);
   const textRef = useRef<HTMLTextAreaElement>(null);
   const phoneRef = useRef<HTMLInputElement>(null);
+  // A search box that answers letter by letter changes the text to start
+  // from. The field follows it until the shopper writes in it.
+  const startedFrom = useRef(initialText);
+  useEffect(() => {
+    if (textRef.current?.value === startedFrom.current) textRef.current.value = initialText;
+    startedFrom.current = initialText;
+  }, [initialText]);
   // Until the scripts are ready a press would reload the page and lose the text.
   const [ready, setReady] = useState(false);
   useEffect(() => setReady(true), []);
@@ -102,7 +110,7 @@ export function FindingForm({
     ) : null;
 
   return (
-    <form ref={formRef} onSubmit={send} noValidate className="flex flex-col gap-3">
+    <form ref={formRef} {...EARLY_FORM} suppressHydrationWarning onSubmit={send} noValidate className="flex flex-col gap-3">
       <div>
         <label htmlFor={`${id}-text`} className={label}>{findingString(words.text, locale)}</label>
         <textarea

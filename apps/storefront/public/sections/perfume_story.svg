@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200" role="img" aria-label="About the perfume section preview">
+  <rect width="320" height="200" fill="#f8eddb"/>
+  <rect x="196" y="24" width="100" height="24" rx="8" fill="#2b1505"/>
+  <rect x="172" y="60" width="124" height="7" rx="3.5" fill="#b99b78"/>
+  <rect x="190" y="74" width="106" height="7" rx="3.5" fill="#b99b78"/>
+  <rect x="244" y="100" width="52" height="14" rx="5" fill="#2b1505"/>
+  <rect x="172" y="100" width="46" height="14" rx="5" fill="#2b1505"/>
+  <rect x="258" y="120" width="38" height="6" rx="3" fill="#b99b78"/>
+  <rect x="182" y="120" width="36" height="6" rx="3" fill="#b99b78"/>
+  <rect x="256" y="150" width="40" height="11" rx="5" fill="#2b1505"/>
+  <g fill="#e08a1c">
+    <circle cx="238" cy="156" r="5"/><circle cx="224" cy="156" r="5"/><circle cx="210" cy="156" r="5"/><circle cx="196" cy="156" r="5"/><circle cx="182" cy="156" r="5"/>
+  </g>
+  <circle cx="168" cy="156" r="4.25" fill="none" stroke="#d3b892" stroke-width="1.5"/>
+  <rect x="24" y="24" width="120" height="152" rx="16" fill="#e8a63f"/>
+  <rect x="24" y="138" width="120" height="38" fill="#efcf96"/>
+  <rect x="64" y="76" width="40" height="72" rx="8" fill="#fff3dc"/>
+  <rect x="74" y="54" width="20" height="22" rx="4" fill="#6f2e08"/>
+</svg>

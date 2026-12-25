@@ -1,3 +1,6 @@
+// On a wide screen the words start under the longest drip of the header, and
+// the title takes its size from the window's height too, so on a small laptop
+// neither runs into the chocolate.
 export const TRAY_HERO_CSS = `
 .t4th{position:relative;overflow:hidden;background:var(--bk-surface);color:var(--bk-ink);min-height:max(44rem,calc(100svh - 3.75rem));text-align:center}
 .t4th-words{position:relative;padding:4.4rem 1rem 0}
@@ -12,8 +15,8 @@ export const TRAY_HERO_CSS = `
 @keyframes t4th-spin{to{rotate:-100deg}}
 @media (min-width:900px){
 .t4th{min-height:calc(100svh - 4.75rem);text-align:var(--t4-side,start);display:grid;align-items:center}
-.t4th-words{padding:3rem 5vw 0;width:48%}
-.t4th h1{font-size:clamp(5rem,9.4vw,11rem)}
+.t4th-words{padding:5.75rem 5vw 1.25rem;width:48%}
+.t4th h1{font-size:clamp(4.5rem,min(9.4vw,34svh - 5.5rem),11rem)}
 .t4th-words p{font-size:1.4rem;max-width:28rem}
 .t4th-tray{top:50%;left:23%;width:max(62vw,112svh);translate:-50% -50%}
 .t4th-cta{top:50%;left:23%;width:12rem;height:12rem;font-size:2.1rem}

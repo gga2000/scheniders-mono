@@ -1059,6 +1059,12 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
     const handleRestoreDraft = useCallback(() => {
         const draft = restoreDraft();
         if (draft) {
+            // A new product has no stock anywhere yet: the number typed is the only one there is.
+            if (mode === "create") {
+                setFormData(draft);
+                toast.success(t("products.ed.draftRestored"));
+                return;
+            }
             // Stock is never restored: it moves with every order, and the
             // editor saves a changed stock as a shelf count. The draft's
             // number would overwrite today's stock.
@@ -1073,7 +1079,7 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
             });
             toast.success(t("products.ed.draftRestored"));
         }
-    }, [restoreDraft, t]);
+    }, [restoreDraft, t, mode]);
 
     const dismissDraft = useCallback(() => {
         clearDraft();
@@ -1287,7 +1293,7 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
                     try {
                         // Add variants
                         if (formData.variants.length > 0) {
-                            for (const variant of formData.variants) {
+                            for (const [place, variant] of formData.variants.entries()) {
                                 await addVariant(newProduct.id, {
                                     name: variant.name,
                                     price: variant.price,
@@ -1297,6 +1303,8 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
                                     option_values: variant.option_values,
                                     image_url: variant.image_url,
                                     is_enabled: variant.is_enabled ?? true,
+                                    // The store lists the sizes in the order they stand here.
+                                    display_order: place,
                                 }, NO_ROW_REFRESH);
                             }
                         }
@@ -1456,7 +1464,7 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
                     }
                 }
 
-                for (const variant of formData.variants) {
+                for (const [place, variant] of formData.variants.entries()) {
                     if (variant.id && existingVariantIds.has(variant.id)) {
                         // Send only what this editor changed: resending every
                         // field would silently undo a price someone else (or
@@ -1485,6 +1493,8 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
                             option_values: variant.option_values,
                             image_url: variant.image_url,
                             is_enabled: variant.is_enabled ?? true,
+                            // The store lists the sizes in the order they stand here.
+                            display_order: place,
                         }, NO_ROW_REFRESH);
                         // Keep the new id, so the next save updates this
                         // variant instead of creating it again.
@@ -1596,7 +1606,7 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
             if (newProduct && formData.variants.length > 0) {
                 // Variant SKUs are unique per store, like product SKUs: each copy takes a free "-copy" name.
                 const takenVariantSkus = new Set(catalogue.flatMap((p) => (p.variants ?? []).flatMap((v) => (v.sku ? [v.sku] : []))));
-                for (const variant of formData.variants) {
+                for (const [place, variant] of formData.variants.entries()) {
                     const copySku = variant.sku ? uniqueCopyValue(variant.sku, takenVariantSkus) : "";
                     if (copySku) takenVariantSkus.add(copySku);
                     await addVariant(newProduct.id, {
@@ -1608,6 +1618,8 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
                         option_values: variant.option_values,
                         image_url: variant.image_url,
                         is_enabled: variant.is_enabled ?? true,
+                        // The store lists the sizes in the order they stand here.
+                        display_order: place,
                     }, NO_ROW_REFRESH);
                 }
             }

@@ -4,13 +4,14 @@ import { getTenantBySlug, getTenantByCustomDomain } from "@/lib/tenant";
 import { listCategories, listProducts } from "@/lib/queries";
 import { optionalPart } from "@/lib/catalog-lookup";
 import { isBuilderConfig } from "@scheniders/shared";
-import { pickV2Page, buildRuntimeContext, resolveV2PageMetadata } from "@/lib/storefront-runtime";
+import { pickV2Page, buildRuntimeContext } from "@/lib/storefront-runtime";
 import { V2Page } from "@/components/v2-page";
 import { pageNeedsProductAttributes } from "@scheniders/sections";
 import { SchneidersPageShell } from "@/components/schneiders/page-shell";
 import { PageHeader, ContentSection } from "@/components/schneiders/content-page";
 import { BentoCard, ChunkyLink, MaterialIcon, ScribbleHeading, Sticker, WhatsAppIcon } from "@/components/schneiders/primitives";
-import { storeCanonical, storeDisplayName } from "@/lib/seo";
+import { storeDisplayName } from "@/lib/seo";
+import { builtInPageMetadata } from "@/lib/share-card";
 import { htmlToSafeParagraphs } from "@/lib/safe-paragraphs";
 
 export async function generateMetadata({
@@ -26,11 +27,13 @@ export async function generateMetadata({
   const locale = v2?.default_locale ?? "ar";
   // Fallback title: localised page name + the tenant's own name.
   const pageName = locale === "en" ? "About" : "منو احنا";
-  return {
+  return builtInPageMetadata({
+    tenant,
+    tenantParam,
+    pageId: "about",
+    path: "/about",
     title: tenant ? `${pageName} — ${storeDisplayName(tenant)}` : pageName,
-    ...(await storeCanonical(tenantParam, "/about")),
-    ...resolveV2PageMetadata(v2, "about", locale),
-  };
+  });
 }
 
 export default async function AboutPage({ params }: { params: Promise<{ tenant: string }> }) {

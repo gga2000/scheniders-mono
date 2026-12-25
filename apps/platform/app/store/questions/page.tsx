@@ -16,6 +16,7 @@ import {
 } from "@/hooks/use-shopper-messages";
 import { toast } from "@/hooks/use-toast";
 import { openWhatsAppChat } from "@/lib/open-whatsapp-chat";
+import { groupWishes } from "@/lib/wish-groups";
 
 export default function ShopperMessagesPage() {
     const { t } = useLanguage();
@@ -25,7 +26,7 @@ export default function ShopperMessagesPage() {
     const questions = useShopperQuestions();
     const wishes = useShopperWishes();
     const { data: questionsOn } = useQuestionsSwitchedOn();
-    const { answer, show, closeWish, remove, busy } = useShopperMessageActions();
+    const { answer, show, closeWishes, remove, busy } = useShopperMessageActions();
     const [questionView, setQuestionView] = useState<"waiting" | "answered">("waiting");
     const [wishView, setWishView] = useState<"open" | "done">("open");
 
@@ -34,12 +35,9 @@ export default function ShopperMessagesPage() {
     const answered = allQuestions.filter((q) => q.answer !== null);
     const shownQuestions = questionView === "waiting" ? waiting : answered;
 
-    const { open, done, asked } = useMemo(() => {
+    const { open, done } = useMemo(() => {
         const all = wishes.data ?? [];
-        const openWishes = all.filter((w) => w.handled_at === null);
-        const counts = new Map<string, number>();
-        for (const w of openWishes) counts.set(normalizeArabic(w.wanted), (counts.get(normalizeArabic(w.wanted)) ?? 0) + 1);
-        return { open: openWishes, done: all.filter((w) => w.handled_at !== null), asked: counts };
+        return { open: groupWishes(all.filter((w) => w.handled_at === null)), done: groupWishes(all.filter((w) => w.handled_at !== null)) };
     }, [wishes.data]);
     const shownWishes = wishView === "open" ? open : done;
 
@@ -92,7 +90,7 @@ export default function ShopperMessagesPage() {
                                 const product = q.product?.name ?? t("shopperMsgs.q.productGone");
                                 openWhatsAppChat(q.phone, t("shopperMsgs.q.waText", { product, question: q.question, answer: text }), t);
                             }}
-                            onRemove={() => remove.mutate({ id: q.id, from: "product_questions" }, { onError })}
+                            onRemove={() => remove.mutate({ ids: [q.id], from: "product_questions" }, { onError })}
                         />
                     ))}
                 </MessageLane>
@@ -108,16 +106,21 @@ export default function ShopperMessagesPage() {
                     state={stateOf(wishes)}
                     empty={shownWishes.length > 0 ? null : t(wishView === "open" ? "shopperMsgs.w.emptyOpen" : "shopperMsgs.w.emptyDone")}
                 >
-                    {shownWishes.map((w) => (
+                    {shownWishes.map((group) => (
                         <WishCard
-                            key={w.id}
-                            wish={w}
-                            asked={w.handled_at === null ? (asked.get(normalizeArabic(w.wanted)) ?? 1) : 1}
+                            key={normalizeArabic(group[0].wanted)}
+                            wishes={group}
                             canEdit={canEdit}
                             busy={busy}
-                            onTell={() => { if (w.phone) openWhatsAppChat(w.phone, t("shopperMsgs.w.waText", { wanted: w.wanted }), t); }}
-                            onDone={(isDone) => closeWish.mutate({ id: w.id, done: isDone }, { onError })}
-                            onRemove={() => remove.mutate({ id: w.id, from: "product_wishes" }, { onError })}
+                            onTell={(w) => {
+                                if (!w.phone) return;
+                                // Told means done: the next person to tell comes up by itself.
+                                openWhatsAppChat(w.phone, t("shopperMsgs.w.waText", { wanted: w.wanted }), t, () => {
+                                    if (canEdit) closeWishes.mutate({ ids: [w.id], done: true }, { onError });
+                                });
+                            }}
+                            onDone={(isDone) => closeWishes.mutate({ ids: group.map((w) => w.id), done: isDone }, { onError })}
+                            onRemove={() => remove.mutate({ ids: group.map((w) => w.id), from: "product_wishes" }, { onError })}
                         />
                     ))}
                 </MessageLane>

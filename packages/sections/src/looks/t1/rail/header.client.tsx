@@ -66,7 +66,7 @@ export function RailHeader({ props, ctx, categories }: LookHeaderProps) {
       <style href={`bk-t1_rail-${rtl ? "rtl" : "ltr"}`} precedence="bk-sections">
         {columnsCss(rtl)}
       </style>
-      <div className="mx-auto grid h-16 max-w-[82rem] grid-cols-[1fr_auto_1fr] items-center px-2.5 lg:h-20 lg:px-8">
+      <div className="mx-auto grid h-16 max-w-[calc(var(--look-room,80rem)+2rem)] grid-cols-[1fr_auto_1fr] items-center px-2.5 lg:h-20 lg:px-8">
         <div className="flex min-w-0 items-center">
           <button
             ref={toggleRef}

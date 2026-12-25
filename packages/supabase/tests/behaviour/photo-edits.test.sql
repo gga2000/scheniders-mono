@@ -1,0 +1,888 @@
+-- Behaviour test for the professional photos
+-- (20261225092858_product_photo_edits.sql), run against the newest function
+-- definitions in packages/supabase/migrations (see run.sh). Every check raises
+-- on a wrong result, so psql -v ON_ERROR_STOP=1 fails.
+--
+-- Rules under test:
+--   the same tap sent twice runs once;
+--   three photos for one original, until one is kept or the month ends; a run
+--   that failed, or gave no answer in 10 minutes, is not one of them;
+--   the first 5 kept photos of a shop are free, then 100 IQD each, once, when first used;
+--   a refused charge changes nothing; the demo store is never served;
+--   a kept photo goes where the original is, and the original comes back;
+--   another shop's product, photo or try is never touched;
+--   members read their own shop's rows and write none; only our server calls
+--   the functions;
+--   the ceilings: 15 photos made for a shop that never paid for one, then 15
+--   a month (three more for each it paid for, and once the free ones are
+--   used), 60 runs a day for a shop, 500 for all, 250 of them for the shops
+--   that never paid;
+--   two taps at once never pass a limit or pay twice.
+
+\set ON_ERROR_STOP 1
+-- Months and days are Baghdad's whatever clock the caller is on.
+SET TimeZone = 'America/Los_Angeles';
+
+CREATE FUNCTION pg_temp.check(p_ok boolean, p_label text) RETURNS void LANGUAGE plpgsql AS $$
+BEGIN
+    IF p_ok IS NOT TRUE THEN RAISE EXCEPTION 'FAIL %', p_label; END IF;
+END $$;
+
+-- The error code a statement raises; null when it went through.
+CREATE FUNCTION pg_temp.error_of(p_sql text) RETURNS text LANGUAGE plpgsql AS $$
+BEGIN
+    EXECUTE p_sql;
+    RETURN NULL;
+EXCEPTION WHEN OTHERS THEN
+    RETURN SQLSTATE;
+END $$;
+
+CREATE FUNCTION pg_temp.shop(p_balance numeric DEFAULT 0, p_plan public.plan_tier DEFAULT 'growth') RETURNS uuid LANGUAGE sql AS $$
+    WITH t AS (INSERT INTO public.tenants (plan) VALUES (p_plan) RETURNING id)
+    INSERT INTO public.wallet (tenant_id, balance_iqd) SELECT id, p_balance FROM t RETURNING tenant_id;
+$$;
+
+CREATE FUNCTION pg_temp.product(p_shop uuid, p_main text, p_strip text[] DEFAULT '{}') RETURNS uuid LANGUAGE plpgsql AS $$
+DECLARE v_id uuid;
+BEGIN
+    INSERT INTO public.products (tenant_id, image_url) VALUES (p_shop, p_main) RETURNING id INTO v_id;
+    INSERT INTO public.product_images (tenant_id, product_id, image_url, display_order)
+    SELECT p_shop, v_id, s.url, s.n - 1 FROM unnest(p_strip) WITH ORDINALITY AS s(url, n);
+    RETURN v_id;
+END $$;
+
+-- A product's photos in one line: the main one ("-" when it has none), then the strip.
+CREATE FUNCTION pg_temp.photos(p_product uuid) RETURNS text LANGUAGE sql AS $$
+    SELECT concat_ws(' ', coalesce(nullif(p.image_url, ''), '-'),
+                     (SELECT string_agg(i.image_url, ' ' ORDER BY i.display_order, i.id)
+                        FROM public.product_images i WHERE i.product_id = p.id))
+      FROM public.products p WHERE p.id = p_product
+$$;
+
+CREATE FUNCTION pg_temp.start(p_shop uuid, p_product uuid, p_photo text, p_id uuid DEFAULT gen_random_uuid()) RETURNS jsonb LANGUAGE sql AS $$
+    SELECT public.start_photo_edit(p_shop, NULL, p_id, p_product, p_photo, 'studio')
+$$;
+
+-- One try from the tap to the finished photo, saved at p_result.
+CREATE FUNCTION pg_temp.made(p_shop uuid, p_product uuid, p_photo text, p_result text) RETURNS uuid LANGUAGE plpgsql AS $$
+DECLARE
+    v_id constant uuid := gen_random_uuid();
+    v_said jsonb;
+BEGIN
+    v_said := pg_temp.start(p_shop, p_product, p_photo, v_id);
+    PERFORM pg_temp.check(coalesce((v_said ->> 'run')::boolean, false), 'setup: ' || p_result || ' runs, said ' || v_said::text);
+    PERFORM pg_temp.check(public.finish_photo_edit(v_id, p_result, NULL) = '{"ok": true}', 'setup: ' || p_result || ' arrives');
+    RETURN v_id;
+END $$;
+
+-- Rows of earlier, on products deleted since: they count all the same.
+CREATE FUNCTION pg_temp.earlier(p_shop uuid, p_count integer, p_status text, p_at timestamptz, p_fee integer DEFAULT 0) RETURNS void LANGUAGE sql AS $$
+    INSERT INTO public.product_photo_edits (id, tenant_id, source_url, replaces_url, background, status, result_url, failure,
+                                            fee_iqd, created_at, finished_at, kept_at)
+    SELECT gen_random_uuid(), p_shop, 'old', 'old', 'white', p_status,
+           CASE WHEN p_status <> 'failed' THEN gen_random_uuid()::text END,
+           CASE WHEN p_status = 'failed' THEN 'error' END,
+           p_fee, p_at, p_at, CASE WHEN p_status = 'kept' THEN p_at END
+      FROM generate_series(1, p_count)
+$$;
+
+CREATE FUNCTION pg_temp.edit(p_id uuid) RETURNS public.product_photo_edits LANGUAGE sql AS $$
+    SELECT * FROM public.product_photo_edits WHERE id = p_id
+$$;
+CREATE FUNCTION pg_temp.balance(p_shop uuid) RETURNS numeric LANGUAGE sql AS $$
+    SELECT balance_iqd FROM public.wallet WHERE tenant_id = p_shop
+$$;
+CREATE FUNCTION pg_temp.no(p_why text) RETURNS jsonb LANGUAGE sql AS $$
+    SELECT jsonb_build_object('ok', false, 'why', p_why)
+$$;
+
+-- -----------------------------------------------------------------------------
+-- 1. Who may do what.
+-- -----------------------------------------------------------------------------
+
+DO $$
+DECLARE
+    v_ours constant text[] := ARRAY[
+        'photo_edit_allowance(uuid)', 'start_photo_edit(uuid,uuid,uuid,uuid,text,text)', 'finish_photo_edit(uuid,text,text)',
+        'keep_photo_edit(uuid,uuid)', 'dismiss_photo_edit(uuid,uuid)', 'restore_photo_edit(uuid,uuid)'];
+    v_inner constant text[] := ARRAY[
+        'photo_edit_rules(uuid)', 'photo_edit_shop_paid(uuid)', 'product_has_photo(uuid,text)',
+        'replace_product_photo(uuid,text[],text)', 'clear_photo_edits(uuid,uuid,text)'];
+    v_fn text;
+    v_role text;
+BEGIN
+    FOREACH v_fn IN ARRAY v_ours || v_inner LOOP
+        FOREACH v_role IN ARRAY ARRAY['anon', 'authenticated'] LOOP
+            PERFORM pg_temp.check(NOT has_function_privilege(v_role, 'public.' || v_fn, 'EXECUTE'), v_role || ' cannot call ' || v_fn);
+        END LOOP;
+        PERFORM pg_temp.check(has_function_privilege('service_role', 'public.' || v_fn, 'EXECUTE') = (v_fn = ANY (v_ours)),
+            'our server calls the six functions and none of their parts: ' || v_fn);
+        PERFORM pg_temp.check((SELECT p.proconfig IS NOT NULL FROM pg_proc p WHERE p.oid = ('public.' || v_fn)::regprocedure),
+            v_fn || ' has a fixed search_path');
+    END LOOP;
+
+    PERFORM pg_temp.check((SELECT c.relrowsecurity FROM pg_class c WHERE c.oid = 'public.product_photo_edits'::regclass), 'row security is on');
+    PERFORM pg_temp.check((SELECT array_agg(DISTINCT g.grantee || ' ' || g.privilege_type)
+                             FROM information_schema.role_table_grants g
+                            WHERE g.table_name = 'product_photo_edits' AND g.grantee IN ('anon', 'authenticated', 'PUBLIC'))
+                          = ARRAY['authenticated SELECT'], 'a member may only read, a visitor nothing');
+
+    -- A caller that is not our server is stopped inside too.
+    PERFORM set_config('test.role', 'authenticated', true);
+    PERFORM pg_temp.check(pg_temp.error_of('SELECT public.photo_edit_allowance(gen_random_uuid())') = '42501', 'allowance: server only');
+    PERFORM pg_temp.check(pg_temp.error_of('SELECT public.start_photo_edit(gen_random_uuid(), NULL, gen_random_uuid(), gen_random_uuid(), ''x'', ''white'')') = '42501', 'start: server only');
+    PERFORM pg_temp.check(pg_temp.error_of('SELECT public.finish_photo_edit(gen_random_uuid(), ''x'', NULL)') = '42501', 'finish: server only');
+    PERFORM pg_temp.check(pg_temp.error_of('SELECT public.keep_photo_edit(gen_random_uuid(), gen_random_uuid())') = '42501', 'keep: server only');
+    PERFORM pg_temp.check(pg_temp.error_of('SELECT public.dismiss_photo_edit(gen_random_uuid(), gen_random_uuid())') = '42501', 'dismiss: server only');
+    PERFORM pg_temp.check(pg_temp.error_of('SELECT public.restore_photo_edit(gen_random_uuid(), gen_random_uuid())') = '42501', 'restore: server only');
+END $$;
+
+DO $$
+DECLARE
+    v_a constant uuid := pg_temp.shop();
+    v_b constant uuid := pg_temp.shop();
+    v_gone constant uuid := pg_temp.product(v_a, 'r-gone');
+    v_id uuid;
+    v_seen integer;
+    v_others integer;
+    v_codes text[] := '{}';
+    v_sql text;
+BEGIN
+    v_id := pg_temp.made(v_a, pg_temp.product(v_a, 'r-main'), 'r-main', 'r-ai');
+    PERFORM pg_temp.made(v_b, pg_temp.product(v_b, 'r-main'), 'r-main', 'r-other');
+    PERFORM pg_temp.made(v_a, v_gone, 'r-gone', 'r-gone-ai');
+    DELETE FROM public.products WHERE id = v_gone;
+
+    PERFORM set_config('test.member_of', v_a::text, true);
+    SET LOCAL ROLE authenticated;
+    SELECT count(*), count(*) FILTER (WHERE tenant_id <> v_a) INTO v_seen, v_others FROM public.product_photo_edits;
+    FOREACH v_sql IN ARRAY ARRAY[
+        format('INSERT INTO public.product_photo_edits (id, tenant_id, source_url, replaces_url, background) VALUES (gen_random_uuid(), %L, ''x'', ''x'', ''white'')', v_a),
+        format('UPDATE public.product_photo_edits SET fee_iqd = 0 WHERE id = %L', v_id),
+        format('DELETE FROM public.product_photo_edits WHERE id = %L', v_id)] LOOP
+        BEGIN
+            EXECUTE v_sql;
+            v_codes := v_codes || 'went through'::text;
+        EXCEPTION WHEN insufficient_privilege THEN
+            v_codes := v_codes || SQLSTATE::text;
+        END;
+    END LOOP;
+    RESET ROLE;
+
+    PERFORM pg_temp.check(pg_temp.error_of(format(
+        'INSERT INTO public.product_photo_edits (id, tenant_id, product_id, source_url, replaces_url, background) VALUES (gen_random_uuid(), %L, %L, ''x'', ''x'', ''white'')',
+        v_b, (SELECT product_id FROM public.product_photo_edits WHERE id = v_id))) = '42501', 'a row never names another shop''s product');
+    PERFORM pg_temp.check(v_others = 0, 'a member reads no other shop''s rows');
+    PERFORM pg_temp.check(v_seen = 1, 'a member reads their shop''s row, not the one whose product is deleted');
+    PERFORM pg_temp.check(v_codes = ARRAY['42501', '42501', '42501'], 'a member cannot add, change or delete a row');
+END $$;
+
+-- The app calls as the service role: the six it uses work with that role's own
+-- rights, and the five that only those six call are refused to it.
+DO $$
+DECLARE
+    v_shop constant uuid := pg_temp.shop();
+    v_product constant uuid := pg_temp.product(v_shop, 's-main', ARRAY['s-side']);
+    v_kept constant uuid := gen_random_uuid();
+    v_left constant uuid := gen_random_uuid();
+    v_free integer;
+    v_said jsonb[] := '{}';
+    v_codes text[] := '{}';
+    v_sql text;
+BEGIN
+    SET LOCAL ROLE service_role;
+    v_free := (public.photo_edit_allowance(v_shop) ->> 'free_left')::integer;
+    v_said := v_said || public.start_photo_edit(v_shop, NULL, v_kept, v_product, 's-main', 'studio');
+    v_said := v_said || public.finish_photo_edit(v_kept, 'server-ai', NULL);
+    v_said := v_said || public.keep_photo_edit(v_shop, v_kept);
+    v_said := v_said || public.restore_photo_edit(v_shop, v_kept);
+    v_said := v_said || public.start_photo_edit(v_shop, NULL, v_left, v_product, 's-side', 'white');
+    v_said := v_said || public.finish_photo_edit(v_left, 'server-ai-2', NULL);
+    v_said := v_said || public.dismiss_photo_edit(v_shop, v_left);
+    FOREACH v_sql IN ARRAY ARRAY[
+        format('SELECT public.photo_edit_rules(%L)', v_shop),
+        format('SELECT public.photo_edit_shop_paid(%L)', v_shop),
+        format('SELECT public.product_has_photo(%L, ''s-main'')', v_product),
+        format('SELECT public.replace_product_photo(%L, ARRAY[''s-main''], ''x'')', v_product),
+        format('SELECT public.clear_photo_edits(%L, %L, ''s-main'')', v_shop, v_product)] LOOP
+        BEGIN
+            EXECUTE v_sql;
+            v_codes := v_codes || 'went through'::text;
+        EXCEPTION WHEN insufficient_privilege THEN
+            v_codes := v_codes || SQLSTATE::text;
+        END;
+    END LOOP;
+    RESET ROLE;
+
+    PERFORM pg_temp.check(v_free = 5, 'the service role reads what a new shop has left');
+    PERFORM pg_temp.check((SELECT count(*) FROM unnest(v_said) AS a(answer) WHERE (a.answer ->> 'ok')::boolean) = 7,
+        'the service role starts, finishes, uses, puts back and drops a photo, said ' || v_said::text);
+    PERFORM pg_temp.check(pg_temp.photos(v_product) = 's-main s-side', 'the photos are back as they were, found ' || pg_temp.photos(v_product));
+    PERFORM pg_temp.check(v_codes = array_fill('42501'::text, ARRAY[5]), 'the inner functions are refused to the service role, said ' || v_codes::text);
+END $$;
+
+-- -----------------------------------------------------------------------------
+-- 2. A tap: what runs, and the same tap again.
+-- -----------------------------------------------------------------------------
+
+DO $$
+DECLARE
+    v_a constant uuid := pg_temp.shop();
+    v_b constant uuid := pg_temp.shop();
+    v_demo constant uuid := pg_temp.shop();
+    v_user constant uuid := gen_random_uuid();
+    v_p constant uuid := pg_temp.product(v_a, 'main', ARRAY['side', 'back']);
+    v_p2 constant uuid := pg_temp.product(v_a, 'main2');
+    v_theirs constant uuid := pg_temp.product(v_b, 'main');
+    v_id constant uuid := gen_random_uuid();
+    v_side constant uuid := gen_random_uuid();
+    v_row public.product_photo_edits;
+BEGIN
+    INSERT INTO auth.users (id) VALUES (v_user);
+    PERFORM pg_temp.check(public.start_photo_edit(v_a, v_user, v_id, v_p, 'main', 'sand') = '{"ok": true, "run": true, "source_url": "main"}',
+        'start: the main photo runs, and the AI reads it');
+    v_row := pg_temp.edit(v_id);
+    PERFORM pg_temp.check((v_row.tenant_id, v_row.product_id, v_row.source_url, v_row.replaces_url, v_row.background, v_row.status, v_row.created_by, v_row.fee_iqd)
+                          = (v_a, v_p, 'main', 'main', 'sand', 'working', v_user, 0), 'start: the row says what runs, for whom');
+    PERFORM pg_temp.check(pg_temp.start(v_a, v_p, 'back', v_side) ->> 'source_url' = 'back', 'start: a photo of the strip runs too');
+
+    PERFORM pg_temp.check(pg_temp.start(v_a, v_p, 'main', v_id) = '{"ok": true, "run": false, "status": "working"}', 'same tap: runs nothing more');
+    PERFORM pg_temp.check(public.finish_photo_edit(v_id, 's-ai', NULL) = '{"ok": true}', 'finish: the photo arrives');
+    PERFORM pg_temp.check(pg_temp.start(v_a, v_p, 'main', v_id) = '{"ok": true, "run": false, "status": "ready"}', 'same tap: says the photo is ready');
+    UPDATE public.product_photo_edits SET created_at = now() - interval '10 minutes' WHERE id = v_side;
+    PERFORM pg_temp.check(pg_temp.start(v_a, v_p, 'back', v_side) = '{"ok": true, "run": false, "status": "failed"}', 'same tap: 10 minutes with no answer reads as failed');
+    PERFORM pg_temp.check(pg_temp.start(v_b, v_theirs, 'main', v_id) = pg_temp.no('gone'), 'start: another shop''s id tells nothing');
+
+    PERFORM pg_temp.check(pg_temp.start(v_a, v_theirs, 'main') = pg_temp.no('gone'), 'start: another shop''s product');
+    PERFORM pg_temp.check(pg_temp.start(v_a, v_p2, 'main') = pg_temp.no('gone'), 'start: a photo of another product');
+    PERFORM pg_temp.check(pg_temp.start(v_a, v_p, 'never there') = pg_temp.no('gone'), 'start: a photo no longer on the product');
+    PERFORM pg_temp.check(pg_temp.start(v_a, v_p, NULL) = pg_temp.no('gone'), 'start: no photo');
+    PERFORM pg_temp.check(pg_temp.start(v_a, gen_random_uuid(), 'main') = pg_temp.no('gone'), 'start: a product that is not there');
+    PERFORM pg_temp.check(pg_temp.error_of(format('SELECT public.start_photo_edit(%L, NULL, gen_random_uuid(), %L, ''main'', ''blue'')', v_a, v_p)) = '23514',
+        'start: only our three backgrounds');
+
+    UPDATE public.tenants SET is_demo = true WHERE id = v_demo;
+    PERFORM pg_temp.check(pg_temp.start(v_demo, pg_temp.product(v_demo, 'main'), 'main') = pg_temp.no('demo'), 'the demo store is never served');
+    PERFORM pg_temp.check((SELECT count(*) FROM public.product_photo_edits WHERE tenant_id IN (v_a, v_b, v_demo)) = 2, 'a refused tap writes no row');
+END $$;
+
+-- -----------------------------------------------------------------------------
+-- 3. The AI's answer.
+-- -----------------------------------------------------------------------------
+
+DO $$
+DECLARE
+    v_a constant uuid := pg_temp.shop();
+    v_p constant uuid := pg_temp.product(v_a, 'f-main', ARRAY['f-side']);
+    v_id constant uuid := gen_random_uuid();
+    v_bad constant uuid := gen_random_uuid();
+    v_late constant uuid := gen_random_uuid();
+    v_row public.product_photo_edits;
+BEGIN
+    PERFORM pg_temp.start(v_a, v_p, 'f-main', v_id);
+    PERFORM pg_temp.start(v_a, v_p, 'f-main', v_bad);
+    PERFORM pg_temp.start(v_a, v_p, 'f-main', v_late);
+
+    PERFORM pg_temp.check(pg_temp.error_of(format('SELECT public.finish_photo_edit(%L, NULL, NULL)', v_id)) = '22023', 'finish: needs an answer');
+    PERFORM pg_temp.check(pg_temp.error_of(format('SELECT public.finish_photo_edit(%L, ''f-ai'', ''error'')', v_id)) = '22023', 'finish: not two answers');
+    PERFORM pg_temp.check(pg_temp.error_of(format('SELECT public.finish_photo_edit(%L, ''f-main'', NULL)', v_id)) = '23514', 'finish: never the original''s own file');
+
+    PERFORM pg_temp.check(public.finish_photo_edit(v_id, 'f-ai', NULL) = '{"ok": true}', 'finish: a photo');
+    v_row := pg_temp.edit(v_id);
+    PERFORM pg_temp.check((v_row.status, v_row.result_url, v_row.failure IS NULL, v_row.finished_at = now()) = ('ready', 'f-ai', true, true), 'finish: it waits for the merchant');
+    PERFORM pg_temp.check(public.finish_photo_edit(v_id, 'f-ai-again', NULL) = '{"ok": false}', 'finish: one answer only');
+    PERFORM pg_temp.check(public.finish_photo_edit(v_id, NULL, 'error') = '{"ok": false}', 'finish: a ready photo cannot fail');
+    PERFORM pg_temp.check((pg_temp.edit(v_id)).result_url = 'f-ai', 'finish: the first photo stays');
+
+    PERFORM pg_temp.check(pg_temp.error_of(format('SELECT public.finish_photo_edit(%L, ''f-ai'', NULL)', v_bad)) = '23505', 'finish: two tries never share a file');
+    PERFORM pg_temp.check(public.finish_photo_edit(v_bad, NULL, 'refused') = '{"ok": true}', 'finish: a refusal');
+    v_row := pg_temp.edit(v_bad);
+    PERFORM pg_temp.check((v_row.status, v_row.failure, v_row.result_url IS NULL) = ('failed', 'refused', true), 'finish: the row says why');
+
+    UPDATE public.product_photo_edits SET created_at = now() - interval '10 minutes' WHERE id = v_late;
+    PERFORM pg_temp.check(public.finish_photo_edit(v_late, 'f-late', NULL) = '{"ok": false}', 'finish: after 10 minutes it counts as failed');
+    PERFORM pg_temp.check((pg_temp.edit(v_late)).result_url IS NULL, 'finish: a late photo is not saved');
+    PERFORM pg_temp.check(public.finish_photo_edit(gen_random_uuid(), 'f-nobody', NULL) = '{"ok": false}', 'finish: a try that is not there');
+END $$;
+
+-- -----------------------------------------------------------------------------
+-- 4. Three tries for one original.
+-- -----------------------------------------------------------------------------
+
+DO $$
+DECLARE
+    v_a constant uuid := pg_temp.shop();
+    v_p constant uuid := pg_temp.product(v_a, 't-main', ARRAY['t-side']);
+    v_running constant uuid := gen_random_uuid();
+    v_first uuid;
+BEGIN
+    v_first := pg_temp.made(v_a, v_p, 't-main', 't-ai1');
+    PERFORM pg_temp.made(v_a, v_p, 't-main', 't-ai2');
+    PERFORM pg_temp.start(v_a, v_p, 't-main', v_running);
+    PERFORM pg_temp.check(pg_temp.start(v_a, v_p, 't-main') = pg_temp.no('tries'), 'tries: the fourth is refused, the one still running counts');
+    PERFORM pg_temp.check((pg_temp.start(v_a, v_p, 't-side') ->> 'run')::boolean, 'tries: another photo has its own three');
+
+    -- A run that failed gives its place back, and so does one with no answer.
+    PERFORM public.finish_photo_edit(v_running, NULL, 'error');
+    PERFORM pg_temp.start(v_a, v_p, 't-main', v_p);
+    PERFORM pg_temp.check((pg_temp.edit(v_p)).status = 'working', 'tries: a failed run is not a try');
+    PERFORM pg_temp.check(pg_temp.start(v_a, v_p, 't-main') = pg_temp.no('tries'), 'tries: full again');
+    UPDATE public.product_photo_edits SET created_at = now() - interval '10 minutes' WHERE id = v_p;
+    PERFORM pg_temp.made(v_a, v_p, 't-main', 't-ai3');
+    PERFORM pg_temp.check(pg_temp.start(v_a, v_p, 't-main') = pg_temp.no('tries'), 'tries: a run with no answer was not one, the photo after it is');
+
+    -- Dismissing does not give a try back: the photo was made.
+    PERFORM public.dismiss_photo_edit(v_a, v_first);
+    PERFORM pg_temp.check(pg_temp.start(v_a, v_p, 't-main') = pg_temp.no('tries'), 'tries: a dismissed photo is still a try');
+
+    -- A new month opens the original again: a photo of its first second is
+    -- this month's, one of the second before is last month's.
+    UPDATE public.product_photo_edits SET created_at = public.plan_month_start() WHERE id = v_first;
+    PERFORM pg_temp.check(pg_temp.start(v_a, v_p, 't-main') = pg_temp.no('tries'), 'tries: this month''s first second counts');
+    UPDATE public.product_photo_edits SET created_at = public.plan_month_start() - interval '1 second' WHERE id = v_first;
+    PERFORM pg_temp.check((pg_temp.start(v_a, v_p, 't-main') ->> 'run')::boolean, 'tries: last month''s last second does not');
+END $$;
+
+DO $$
+DECLARE
+    v_a constant uuid := pg_temp.shop();
+    v_p constant uuid := pg_temp.product(v_a, 'k-main');
+    v_id uuid;
+BEGIN
+    -- A kept photo opens its original again, asked for by the AI photo now there.
+    PERFORM pg_temp.made(v_a, v_p, 'k-main', 'k-ai1');
+    PERFORM pg_temp.made(v_a, v_p, 'k-main', 'k-ai2');
+    v_id := pg_temp.made(v_a, v_p, 'k-main', 'k-ai3');
+    PERFORM pg_temp.check(pg_temp.start(v_a, v_p, 'k-main') = pg_temp.no('tries'), 'tries: three made');
+    UPDATE public.product_photo_edits SET created_at = created_at - interval '1 minute' WHERE tenant_id = v_a;
+    PERFORM public.keep_photo_edit(v_a, v_id);
+    UPDATE public.product_photo_edits SET kept_at = now() - interval '30 seconds' WHERE id = v_id;
+    PERFORM pg_temp.made(v_a, v_p, 'k-ai3', 'k-ai4');
+    PERFORM pg_temp.made(v_a, v_p, 'k-ai3', 'k-ai5');
+    PERFORM pg_temp.made(v_a, v_p, 'k-ai3', 'k-ai6');
+    PERFORM pg_temp.check(pg_temp.start(v_a, v_p, 'k-ai3') = pg_temp.no('tries'), 'tries: three more after one was kept, no fourth');
+
+    -- Going back and using the same photo again is free, so it opens nothing.
+    PERFORM public.restore_photo_edit(v_a, v_id);
+    PERFORM public.keep_photo_edit(v_a, v_id);
+    PERFORM pg_temp.check(pg_temp.start(v_a, v_p, 'k-ai3') = pg_temp.no('tries'), 'tries: using it again opens no new ones');
+END $$;
+
+-- -----------------------------------------------------------------------------
+-- 5. Keeping a photo: where it goes and what becomes of the others.
+-- -----------------------------------------------------------------------------
+
+DO $$
+DECLARE
+    v_a constant uuid := pg_temp.shop();
+    v_b constant uuid := pg_temp.shop();
+    v_p constant uuid := pg_temp.product(v_a, 'p-main', ARRAY['p-side', 'p-back']);
+    -- Another shop's product with photos at the same addresses, as a copied catalog has.
+    v_theirs constant uuid := pg_temp.product(v_b, 'p-main', ARRAY['p-side', 'p-back']);
+    v_side uuid;
+    v_failed constant uuid := gen_random_uuid();
+    v_running constant uuid := gen_random_uuid();
+    v_one uuid;
+    v_two uuid;
+    v_said jsonb;
+    v_row public.product_photo_edits;
+BEGIN
+    UPDATE public.product_images SET display_order = display_order - 5 WHERE product_id = v_theirs;
+    PERFORM pg_temp.start(v_a, v_p, 'p-main', v_failed);
+    PERFORM pg_temp.check(public.keep_photo_edit(v_a, v_failed) = pg_temp.no('not_ready'), 'keep: still running');
+    PERFORM public.finish_photo_edit(v_failed, NULL, 'error');
+    PERFORM pg_temp.check(public.keep_photo_edit(v_a, v_failed) = pg_temp.no('not_ready'), 'keep: failed');
+    v_one := pg_temp.made(v_a, v_p, 'p-main', 'p-ai1');
+    v_two := pg_temp.made(v_a, v_p, 'p-main', 'p-ai2');
+    v_side := pg_temp.made(v_a, v_p, 'p-side', 'p-ai-side');
+    PERFORM pg_temp.start(v_a, v_p, 'p-main', v_running);
+
+    PERFORM pg_temp.check(public.keep_photo_edit(v_b, v_two) = pg_temp.no('gone'), 'keep: another shop''s try');
+    PERFORM pg_temp.check(public.keep_photo_edit(v_a, gen_random_uuid()) = pg_temp.no('gone'), 'keep: a try that is not there');
+    PERFORM pg_temp.check(pg_temp.photos(v_p) = 'p-main p-side p-back', 'keep: a refusal leaves the photos');
+
+    v_said := public.keep_photo_edit(v_a, v_two);
+    PERFORM pg_temp.check(v_said = '{"ok": true, "fee_iqd": 0, "free_left": 4, "drop": ["p-ai1"]}', 'keep: free, 4 left, the other photo may go: ' || v_said::text);
+    PERFORM pg_temp.check(pg_temp.photos(v_p) = 'p-ai2 p-side p-back', 'keep: the main photo is the new one');
+    v_row := pg_temp.edit(v_two);
+    PERFORM pg_temp.check((v_row.status, v_row.fee_iqd, v_row.kept_at = now(), v_row.decided_at = now()) = ('kept', 0, true, true), 'keep: the row says so');
+    PERFORM pg_temp.check((SELECT string_agg(e.status, ' ' ORDER BY array_position(ARRAY[v_one, v_failed, v_running, v_side], e.id))
+                             FROM public.product_photo_edits e WHERE e.id IN (v_one, v_failed, v_running, v_side))
+                          = 'dismissed dismissed working ready', 'keep: this original''s other tries are over, a running one and another photo''s are not');
+    PERFORM pg_temp.check(public.keep_photo_edit(v_a, v_one) = pg_temp.no('gone'), 'keep: a dismissed photo has no file any more');
+
+    PERFORM pg_temp.check(public.keep_photo_edit(v_a, v_two) = '{"ok": true, "fee_iqd": 0, "free_left": 4, "drop": []}', 'keep: the same tap again changes nothing');
+    PERFORM pg_temp.check(pg_temp.photos(v_p) = 'p-ai2 p-side p-back', 'keep: the same tap again adds no photo');
+
+    PERFORM public.keep_photo_edit(v_a, v_side);
+    PERFORM pg_temp.check(pg_temp.photos(v_p) = 'p-ai2 p-ai-side p-back', 'keep: a strip photo changes in its own place');
+    PERFORM pg_temp.check(pg_temp.photos(v_theirs) = 'p-main p-side p-back', 'keep: another shop''s product with the same photos is untouched');
+
+    -- The merchant took the kept photo off by hand: its file may be deleted, so it does not come back.
+    DELETE FROM public.product_images WHERE product_id = v_p AND image_url = 'p-ai-side';
+    PERFORM pg_temp.check(public.keep_photo_edit(v_a, v_side) = pg_temp.no('gone'), 'keep: taken off by hand since');
+    PERFORM pg_temp.check(pg_temp.photos(v_p) = 'p-ai2 p-back', 'keep: nothing is put back');
+
+    DELETE FROM public.products WHERE id = v_p;
+    PERFORM pg_temp.check(public.keep_photo_edit(v_a, v_two) = pg_temp.no('gone'), 'keep: its product was deleted');
+    PERFORM pg_temp.check((public.photo_edit_allowance(v_a) ->> 'free_left')::integer = 3, 'allowance: photos of a deleted product stay counted');
+END $$;
+
+-- The same photo twice on one product: only one of them changes, whatever is tapped again.
+DO $$
+DECLARE
+    v_a constant uuid := pg_temp.shop();
+    v_p constant uuid := pg_temp.product(v_a, 'e-main', ARRAY['e-side', 'e-main']);
+    v_id constant uuid := pg_temp.made(v_a, v_p, 'e-main', 'e-ai');
+BEGIN
+    PERFORM public.keep_photo_edit(v_a, v_id);
+    PERFORM public.keep_photo_edit(v_a, v_id);
+    PERFORM pg_temp.check(pg_temp.photos(v_p) = 'e-ai e-side e-main', 'twice there: the main one changes, and only it');
+    PERFORM public.restore_photo_edit(v_a, v_id);
+    PERFORM public.restore_photo_edit(v_a, v_id);
+    PERFORM pg_temp.check(pg_temp.photos(v_p) = 'e-main e-side e-main', 'twice there: and back');
+END $$;
+
+-- The photo it was made for left the product before the merchant answered.
+DO $$
+DECLARE
+    v_a constant uuid := pg_temp.shop();
+    v_p constant uuid := pg_temp.product(v_a, 'g-main', ARRAY['g-side']);
+    v_empty constant uuid := pg_temp.product(v_a, 'g-only');
+    v_id uuid;
+BEGIN
+    v_id := pg_temp.made(v_a, v_p, 'g-main', 'g-ai');
+    UPDATE public.products SET image_url = 'g-new' WHERE id = v_p;
+    PERFORM public.keep_photo_edit(v_a, v_id);
+    PERFORM pg_temp.check(pg_temp.photos(v_p) = 'g-new g-side g-ai', 'gone since: last of the strip');
+    PERFORM pg_temp.check((SELECT i.tenant_id = v_a AND i.display_order = 1 AND i.alt_text = '' FROM public.product_images i WHERE i.image_url = 'g-ai'),
+        'gone since: a strip row like the phone''s own');
+
+    v_id := pg_temp.made(v_a, v_empty, 'g-only', 'g-ai-only');
+    UPDATE public.products SET image_url = '' WHERE id = v_empty;
+    PERFORM public.keep_photo_edit(v_a, v_id);
+    PERFORM pg_temp.check(pg_temp.photos(v_empty) = 'g-ai-only', 'gone since: the main photo when it is empty');
+
+    v_id := pg_temp.made(v_a, v_empty, 'g-ai-only', 'g-ai-only2');
+    UPDATE public.products SET image_url = NULL WHERE id = v_empty;
+    PERFORM public.keep_photo_edit(v_a, v_id);
+    PERFORM pg_temp.check(pg_temp.photos(v_empty) = 'g-ai-only2', 'gone since: the main photo when there is none');
+END $$;
+
+-- -----------------------------------------------------------------------------
+-- 6. Made again from an AI photo.
+-- -----------------------------------------------------------------------------
+
+DO $$
+DECLARE
+    v_a constant uuid := pg_temp.shop();
+    v_p constant uuid := pg_temp.product(v_a, 'm-main', ARRAY['m-side']);
+    v_first uuid;
+    v_second uuid;
+    v_third uuid;
+    v_row public.product_photo_edits;
+BEGIN
+    v_first := pg_temp.made(v_a, v_p, 'm-main', 'm-ai1');
+    PERFORM public.keep_photo_edit(v_a, v_first);
+
+    v_second := gen_random_uuid();
+    PERFORM pg_temp.check(pg_temp.start(v_a, v_p, 'm-ai1', v_second) = '{"ok": true, "run": true, "source_url": "m-main"}', 'again: the AI reads the original, not its own photo');
+    v_row := pg_temp.edit(v_second);
+    PERFORM pg_temp.check((v_row.source_url, v_row.replaces_url) = ('m-main', 'm-ai1'), 'again: it takes the AI photo''s place');
+    PERFORM public.finish_photo_edit(v_second, 'm-ai2', NULL);
+    PERFORM pg_temp.check(public.keep_photo_edit(v_a, v_second) = '{"ok": true, "fee_iqd": 0, "free_left": 3, "drop": []}', 'again: a photo that was used is never dropped');
+    PERFORM pg_temp.check(pg_temp.photos(v_p) = 'm-ai2 m-side', 'again: the newer photo is on the product');
+    PERFORM pg_temp.check((pg_temp.edit(v_first)).status = 'restored', 'again: the older one left it');
+
+    -- The older one comes back free, in the newer one's place.
+    PERFORM pg_temp.check(public.keep_photo_edit(v_a, v_first) = '{"ok": true, "fee_iqd": 0, "free_left": 3, "drop": []}', 'again: the older photo costs nothing');
+    PERFORM pg_temp.check(pg_temp.photos(v_p) = 'm-ai1 m-side', 'again: the older photo takes the newer one''s place');
+    PERFORM pg_temp.check((pg_temp.edit(v_second)).status = 'restored', 'again: now the newer one left it');
+
+    -- The original comes back while a new try waits: the try takes the original's place.
+    v_third := pg_temp.made(v_a, v_p, 'm-ai1', 'm-ai3');
+    PERFORM pg_temp.check(public.restore_photo_edit(v_a, v_first) = '{"ok": true}', 'again: back to the original');
+    PERFORM pg_temp.check(pg_temp.photos(v_p) = 'm-main m-side', 'again: the original, not the other AI photo');
+    PERFORM public.keep_photo_edit(v_a, v_third);
+    PERFORM pg_temp.check(pg_temp.photos(v_p) = 'm-ai3 m-side', 'again: it goes where the original is, not to the end');
+
+    -- An old page saved an AI photo back that the row says had left.
+    UPDATE public.products SET image_url = 'm-ai2' WHERE id = v_p;
+    PERFORM pg_temp.check(pg_temp.start(v_a, v_p, 'm-ai2') ->> 'source_url' = 'm-main', 'again: any AI photo leads to its original');
+END $$;
+
+-- -----------------------------------------------------------------------------
+-- 7. Back to the original.
+-- -----------------------------------------------------------------------------
+
+DO $$
+DECLARE
+    v_a constant uuid := pg_temp.shop();
+    v_b constant uuid := pg_temp.shop();
+    v_p constant uuid := pg_temp.product(v_a, 'b-main', ARRAY['b-side']);
+    v_id uuid;
+    v_side uuid;
+    v_ready uuid;
+BEGIN
+    v_id := pg_temp.made(v_a, v_p, 'b-main', 'b-ai');
+    v_side := pg_temp.made(v_a, v_p, 'b-side', 'b-ai-side');
+    PERFORM public.keep_photo_edit(v_a, v_id);
+    PERFORM public.keep_photo_edit(v_a, v_side);
+
+    PERFORM pg_temp.check(public.restore_photo_edit(v_b, v_id) = pg_temp.no('gone'), 'restore: another shop''s try');
+    PERFORM pg_temp.check(public.restore_photo_edit(v_a, gen_random_uuid()) = pg_temp.no('gone'), 'restore: a try that is not there');
+    PERFORM pg_temp.check(public.restore_photo_edit(v_a, v_id) = '{"ok": true}', 'restore: the main photo');
+    PERFORM pg_temp.check(public.restore_photo_edit(v_a, v_side) = '{"ok": true}', 'restore: a strip photo');
+    PERFORM pg_temp.check(pg_temp.photos(v_p) = 'b-main b-side', 'restore: both originals are back in their places');
+    PERFORM pg_temp.check((SELECT bool_and(e.status = 'restored' AND e.kept_at IS NOT NULL AND e.result_url IS NOT NULL)
+                             FROM public.product_photo_edits e WHERE e.id IN (v_id, v_side)), 'restore: the photos are kept for later');
+    PERFORM pg_temp.check(public.restore_photo_edit(v_a, v_id) = '{"ok": true}', 'restore: the same tap again');
+    PERFORM pg_temp.check(pg_temp.photos(v_p) = 'b-main b-side', 'restore: the same tap again changes nothing');
+
+    PERFORM pg_temp.check(public.keep_photo_edit(v_a, v_id) = '{"ok": true, "fee_iqd": 0, "free_left": 3, "drop": []}', 'restore: used again, not counted again');
+    PERFORM pg_temp.check(pg_temp.photos(v_p) = 'b-ai b-side', 'restore: the AI photo is back on the product');
+
+    -- Another photo took its place since.
+    UPDATE public.products SET image_url = 'b-new' WHERE id = v_p;
+    PERFORM pg_temp.check(public.restore_photo_edit(v_a, v_id) = pg_temp.no('changed'), 'restore: the photo is not on the product any more');
+    PERFORM pg_temp.check(pg_temp.photos(v_p) = 'b-new b-side' AND (pg_temp.edit(v_id)).status = 'kept', 'restore: a refusal changes nothing');
+
+    v_ready := pg_temp.made(v_a, v_p, 'b-new', 'b-ai-new');
+    PERFORM public.restore_photo_edit(v_a, v_ready);
+    PERFORM pg_temp.check((pg_temp.edit(v_ready)).status = 'ready' AND pg_temp.photos(v_p) = 'b-new b-side', 'restore: a photo never used stays as it is');
+
+    DELETE FROM public.products WHERE id = v_p;
+    PERFORM pg_temp.check(public.restore_photo_edit(v_a, v_side) = pg_temp.no('gone'), 'restore: its product was deleted');
+END $$;
+
+-- -----------------------------------------------------------------------------
+-- 8. Not this one.
+-- -----------------------------------------------------------------------------
+
+DO $$
+DECLARE
+    v_a constant uuid := pg_temp.shop();
+    v_b constant uuid := pg_temp.shop();
+    v_p constant uuid := pg_temp.product(v_a, 'd-main', ARRAY['d-side']);
+    v_kept uuid;
+    v_one uuid;
+    v_other uuid;
+    v_failed constant uuid := gen_random_uuid();
+    v_stuck constant uuid := gen_random_uuid();
+    v_running constant uuid := gen_random_uuid();
+    v_ids uuid[];
+    v_said jsonb;
+BEGIN
+    v_kept := pg_temp.made(v_a, v_p, 'd-main', 'd-kept');
+    PERFORM public.keep_photo_edit(v_a, v_kept);
+    v_one := pg_temp.made(v_a, v_p, 'd-kept', 'd-ai1');
+    PERFORM pg_temp.made(v_a, v_p, 'd-kept', 'd-ai2');
+    PERFORM pg_temp.start(v_a, v_p, 'd-kept', v_failed);
+    PERFORM public.finish_photo_edit(v_failed, NULL, 'refused');
+    PERFORM pg_temp.start(v_a, v_p, 'd-kept', v_stuck);
+    UPDATE public.product_photo_edits SET created_at = now() - interval '10 minutes' WHERE id = v_stuck;
+    PERFORM pg_temp.start(v_a, v_p, 'd-kept', v_running);
+    v_other := pg_temp.made(v_a, v_p, 'd-side', 'd-ai-side');
+    v_ids := ARRAY[v_kept, v_one, v_failed, v_stuck, v_running, v_other];
+
+    PERFORM pg_temp.check(public.dismiss_photo_edit(v_b, v_one) = '{"ok": true, "drop": []}', 'dismiss: another shop''s try drops nothing');
+    PERFORM pg_temp.check((pg_temp.edit(v_one)).status = 'ready', 'dismiss: another shop''s try is untouched');
+
+    v_said := public.dismiss_photo_edit(v_a, v_one);
+    PERFORM pg_temp.check((SELECT array_agg(d ORDER BY d) FROM jsonb_array_elements_text(v_said -> 'drop') d) = ARRAY['d-ai1', 'd-ai2'],
+        'dismiss: the files of both tries may go, no other: ' || v_said::text);
+    PERFORM pg_temp.check((SELECT string_agg(e.status, ' ' ORDER BY array_position(v_ids, e.id)) FROM public.product_photo_edits e WHERE e.id = ANY (v_ids))
+                          = 'kept dismissed dismissed dismissed working ready', 'dismiss: the kept photo, a running try and another photo''s are left alone');
+    PERFORM pg_temp.check(pg_temp.photos(v_p) = 'd-kept d-side', 'dismiss: the product is untouched');
+    PERFORM pg_temp.check(public.dismiss_photo_edit(v_a, v_one) = '{"ok": true, "drop": []}', 'dismiss: the same tap again');
+    PERFORM pg_temp.check(public.finish_photo_edit(v_stuck, 'd-late', NULL) = '{"ok": false}', 'dismiss: a late photo does not come back');
+    PERFORM pg_temp.check(public.dismiss_photo_edit(v_a, v_kept) = '{"ok": true, "drop": []}' AND (pg_temp.edit(v_kept)).status = 'kept',
+        'dismiss: a photo that was used is never dropped');
+END $$;
+
+-- -----------------------------------------------------------------------------
+-- 9. Five free, then 100 IQD, once.
+-- -----------------------------------------------------------------------------
+
+DO $$
+DECLARE
+    v_a constant uuid := pg_temp.shop(1000);
+    v_p constant uuid := pg_temp.product(v_a, 'w-main', ARRAY['w-side']);
+    v_free uuid;
+    v_paid uuid;
+    v_tx public.wallet_transactions;
+BEGIN
+    PERFORM pg_temp.check(public.photo_edit_allowance(v_a) = '{"free_left": 5, "fee_iqd": 100, "tries_each": 3}', 'allowance: a new shop');
+    -- Given once: a new month brings no new ones.
+    PERFORM pg_temp.earlier(v_a, 4, 'kept', now() - interval '70 days');
+    PERFORM pg_temp.check((public.photo_edit_allowance(v_a) ->> 'free_left')::integer = 1, 'allowance: those of long ago count');
+
+    v_free := pg_temp.made(v_a, v_p, 'w-side', 'w-ai-side');
+    v_paid := pg_temp.made(v_a, v_p, 'w-main', 'w-ai');
+    PERFORM pg_temp.check(pg_temp.balance(v_a) = 1000, 'fee: making photos costs nothing');
+    PERFORM pg_temp.check(public.keep_photo_edit(v_a, v_free) = '{"ok": true, "fee_iqd": 0, "free_left": 0, "drop": []}', 'fee: the fifth is free');
+    PERFORM pg_temp.check(public.keep_photo_edit(v_a, v_paid) = '{"ok": true, "fee_iqd": 100, "free_left": 0, "drop": []}', 'fee: the next one costs 100');
+    PERFORM pg_temp.check(pg_temp.balance(v_a) = 900 AND (pg_temp.edit(v_paid)).fee_iqd = 100, 'fee: taken from the wallet and written on the try');
+    SELECT * INTO v_tx FROM public.wallet_transactions WHERE tenant_id = v_a;
+    PERFORM pg_temp.check((v_tx.type, v_tx.amount_iqd, v_tx.balance_after_iqd, v_tx.description, v_tx.reference_id)
+                          = ('charge', -100, 900, 'AI product photo', 'photo_edit:' || v_paid), 'fee: one line in the ledger, for this photo');
+
+    -- Once, ever: the same tap again, and going back and forth.
+    PERFORM pg_temp.check((public.keep_photo_edit(v_a, v_paid) ->> 'fee_iqd')::integer = 0, 'once: the same tap again');
+    PERFORM public.restore_photo_edit(v_a, v_paid);
+    PERFORM pg_temp.check(public.keep_photo_edit(v_a, v_paid) = '{"ok": true, "fee_iqd": 0, "free_left": 0, "drop": []}', 'once: used again after the original');
+    PERFORM pg_temp.check(pg_temp.balance(v_a) = 900 AND (pg_temp.edit(v_paid)).fee_iqd = 100
+                          AND (SELECT count(*) FROM public.wallet_transactions WHERE tenant_id = v_a) = 1, 'once: one charge for the photo');
+    PERFORM pg_temp.check(pg_temp.error_of(format('SELECT public.charge_wallet_core(%L, 100, ''AI product photo'', %L)', v_a, 'photo_edit:' || v_paid)) = '23505',
+        'once: the ledger itself refuses a second charge');
+END $$;
+
+DO $$
+DECLARE
+    v_poor constant uuid := pg_temp.shop(-9950);
+    v_none constant uuid := pg_temp.shop();
+    v_house constant uuid := pg_temp.shop(0, 'internal');
+    v_p constant uuid := pg_temp.product(v_poor, 'x-main');
+    v_id uuid;
+    v_other uuid;
+BEGIN
+    -- The wallet stops at -10,000, where every charge a shop chooses stops.
+    PERFORM pg_temp.earlier(v_poor, 5, 'kept', now());
+    v_id := pg_temp.made(v_poor, v_p, 'x-main', 'x-ai');
+    v_other := pg_temp.made(v_poor, v_p, 'x-main', 'x-ai2');
+    PERFORM pg_temp.check(public.keep_photo_edit(v_poor, v_id) = pg_temp.no('wallet'), 'wallet: refused');
+    PERFORM pg_temp.check(pg_temp.photos(v_p) = 'x-main' AND (pg_temp.edit(v_id)).status = 'ready' AND (pg_temp.edit(v_id)).kept_at IS NULL
+                          AND (pg_temp.edit(v_other)).status = 'ready' AND pg_temp.balance(v_poor) = -9950
+                          AND NOT EXISTS (SELECT 1 FROM public.wallet_transactions WHERE tenant_id = v_poor), 'wallet: a refusal changes nothing');
+    UPDATE public.wallet SET balance_iqd = -9900 WHERE tenant_id = v_poor;
+    PERFORM pg_temp.check((public.keep_photo_edit(v_poor, v_id) ->> 'fee_iqd')::integer = 100 AND pg_temp.balance(v_poor) = -10000, 'wallet: the same photo goes through once there is room');
+
+    DELETE FROM public.wallet WHERE tenant_id = v_none;
+    PERFORM pg_temp.earlier(v_none, 5, 'kept', now());
+    PERFORM pg_temp.check(public.keep_photo_edit(v_none, pg_temp.made(v_none, pg_temp.product(v_none, 'n-main'), 'n-main', 'n-ai')) = pg_temp.no('wallet'), 'wallet: a shop with none');
+
+    -- Our own house shops pay no fee of any kind.
+    PERFORM pg_temp.earlier(v_house, 5, 'kept', now());
+    PERFORM pg_temp.check(public.photo_edit_allowance(v_house) = '{"free_left": 0, "fee_iqd": 0, "tries_each": 3}', 'house shop: the allowance says no fee');
+    PERFORM pg_temp.check(public.keep_photo_edit(v_house, pg_temp.made(v_house, pg_temp.product(v_house, 'h-main'), 'h-main', 'h-ai'))
+                          = '{"ok": true, "fee_iqd": 0, "free_left": 0, "drop": []}' AND pg_temp.balance(v_house) = 0, 'house shop: nothing is charged');
+END $$;
+
+-- -----------------------------------------------------------------------------
+-- 10. The ceilings.
+-- -----------------------------------------------------------------------------
+
+-- A month that began 20 days ago whatever the day, so rows can be this month's and not today's.
+ALTER FUNCTION public.plan_month_start() RENAME TO real_plan_month_start;
+CREATE FUNCTION public.plan_month_start() RETURNS timestamptz LANGUAGE sql STABLE AS $$
+    SELECT coalesce(nullif(current_setting('test.month_start', true), '')::timestamptz, public.real_plan_month_start())
+$$;
+
+DO $$
+DECLARE
+    v_a constant uuid := pg_temp.shop();
+    v_p constant uuid := pg_temp.product(v_a, 'c-0', ARRAY['c-1', 'c-2', 'c-3']);
+    v_id constant uuid := gen_random_uuid();
+BEGIN
+    PERFORM set_config('test.month_start', (now() - interval '20 days')::text, true);
+    PERFORM pg_temp.earlier(v_a, 40, 'failed', now() - interval '10 days');
+    PERFORM pg_temp.earlier(v_a, 5, 'dismissed', now() - interval '21 days');
+    PERFORM pg_temp.earlier(v_a, 5, 'dismissed', now() - interval '10 days');
+    PERFORM pg_temp.earlier(v_a, 4, 'kept', now() - interval '10 days');
+    PERFORM pg_temp.check((pg_temp.start(v_a, v_p, 'c-0', v_id) ->> 'run')::boolean, 'free: the 15th photo runs; failed runs do not count, last month''s photos do');
+    PERFORM pg_temp.check(pg_temp.start(v_a, v_p, 'c-1') = pg_temp.no('free'), 'free: the 16th does not, while the 15th is still running');
+    PERFORM public.finish_photo_edit(v_id, NULL, 'error');
+    PERFORM pg_temp.made(v_a, v_p, 'c-1', 'c-ai');
+    PERFORM pg_temp.check(pg_temp.start(v_a, v_p, 'c-2') = pg_temp.no('free'), 'free: 15 made');
+
+    -- The free ones used up: three more, so there can be a first one to pay for.
+    PERFORM pg_temp.earlier(v_a, 1, 'kept', now() - interval '10 days');
+    PERFORM pg_temp.check((pg_temp.start(v_a, v_p, 'c-2') ->> 'run')::boolean AND (pg_temp.start(v_a, v_p, 'c-3') ->> 'run')::boolean, 'free: the last free one opens three more');
+    PERFORM pg_temp.check(pg_temp.start(v_a, v_p, 'c-3') = pg_temp.no('free'), 'free: and no fourth');
+
+    -- Once a shop paid for one, it is counted by the month: 14 made, of 15, three and three.
+    PERFORM pg_temp.earlier(v_a, 1, 'kept', now() - interval '10 days', 100);
+    PERFORM pg_temp.earlier(v_a, 6, 'dismissed', now() - interval '10 days');
+    PERFORM pg_temp.check((pg_temp.start(v_a, v_p, 'c-2') ->> 'run')::boolean, 'month: the 21st runs, last month''s do not count');
+    PERFORM pg_temp.check(pg_temp.start(v_a, v_p, 'c-3') = pg_temp.no('month'), 'month: the 22nd does not');
+END $$;
+
+DO $$
+DECLARE
+    v_today constant timestamptz := date_trunc('day', now() AT TIME ZONE 'Asia/Baghdad') AT TIME ZONE 'Asia/Baghdad';
+    v_a constant uuid := pg_temp.shop();
+    v_new constant uuid := pg_temp.shop();
+    v_payer constant uuid := pg_temp.shop();
+    v_house constant uuid := pg_temp.shop(0, 'internal');
+    v_crowd constant uuid := pg_temp.shop();
+    v_pa constant uuid := pg_temp.product(v_a, 'y-main');
+    v_pnew constant uuid := pg_temp.product(v_new, 'y-main');
+    v_ppayer constant uuid := pg_temp.product(v_payer, 'y-main', ARRAY['y-side']);
+    v_phouse constant uuid := pg_temp.product(v_house, 'y-main');
+BEGIN
+    -- The month out of the way: what is left is the day.
+    DELETE FROM public.product_photo_edits WHERE true;
+    INSERT INTO public.wallet_transactions (tenant_id, type, amount_iqd, reference_id) VALUES
+        (v_payer, 'charge', -25000, 'subscription:' || v_payer || ':20261201T000000'),
+        -- None of these is a paid month.
+        (v_new, 'topup', 50000, 'admin_topup:' || v_new), (v_new, 'charge', -55, 'delivered:' || v_new), (v_new, 'gift', 0, 'gift:' || v_new);
+
+    -- One shop: 60 runs a day, failed ones too.
+    PERFORM pg_temp.earlier(v_a, 60, 'failed', v_today - interval '1 second');
+    PERFORM pg_temp.earlier(v_a, 59, 'failed', v_today);
+    PERFORM pg_temp.check((pg_temp.start(v_a, v_pa, 'y-main') ->> 'run')::boolean, 'day: the 60th run of a shop, yesterday''s do not count');
+    PERFORM pg_temp.check(pg_temp.start(v_a, v_pa, 'y-main') = pg_temp.no('busy'), 'day: the 61st is refused');
+    PERFORM pg_temp.check((pg_temp.start(v_new, v_pnew, 'y-main') ->> 'run')::boolean, 'day: another shop is not');
+
+    -- The shops that never paid share 250 of the day: 61 used, 189 left.
+    PERFORM pg_temp.earlier(v_crowd, 188, 'failed', v_today);
+    PERFORM pg_temp.check((pg_temp.start(v_new, v_pnew, 'y-main') ->> 'run')::boolean, 'never paid: the 250th run');
+    PERFORM pg_temp.check(pg_temp.start(v_new, v_pnew, 'y-main') = pg_temp.no('busy'), 'never paid: the 251st is refused; a top-up or an order fee is not a paid month');
+    PERFORM pg_temp.check((pg_temp.start(v_payer, v_ppayer, 'y-main') ->> 'run')::boolean, 'never paid: a shop that paid a month still runs');
+    PERFORM pg_temp.check((pg_temp.start(v_house, v_phouse, 'y-main') ->> 'run')::boolean, 'never paid: our own house shop too');
+    INSERT INTO public.wallet_transactions (tenant_id, type, amount_iqd, reference_id)
+    VALUES (v_crowd, 'charge', -25000, 'subscription:' || v_crowd || ':20261201T000000');
+    PERFORM pg_temp.check((pg_temp.start(v_new, v_pnew, 'y-main') ->> 'run')::boolean, 'never paid: a shop that pays leaves the shared part');
+
+    -- All shops: 500 a day. 253 so far.
+    PERFORM pg_temp.earlier(v_crowd, 246, 'dismissed', v_today);
+    PERFORM pg_temp.check((SELECT count(*) FROM public.product_photo_edits WHERE created_at >= v_today) = 499, 'setup: 499 runs today');
+    PERFORM pg_temp.check((pg_temp.start(v_payer, v_ppayer, 'y-side') ->> 'run')::boolean, 'all shops: the 500th run');
+    PERFORM pg_temp.check(pg_temp.start(v_payer, v_ppayer, 'y-side') = pg_temp.no('busy'), 'all shops: the 501st is refused');
+    PERFORM pg_temp.check(pg_temp.start(v_house, v_phouse, 'y-main') = pg_temp.no('busy'), 'all shops: for our own shops too');
+END $$;
+
+-- -----------------------------------------------------------------------------
+-- 11. Two taps at once.
+-- -----------------------------------------------------------------------------
+
+DELETE FROM public.product_photo_edits WHERE true;
+CREATE EXTENSION IF NOT EXISTS dblink;
+
+-- Runs p_first in one session and p_second in another before the first is
+-- saved: the second has to wait for it, then answers. The first may still do
+-- p_then while the second waits.
+CREATE FUNCTION pg_temp.race(p_first text, p_second text, p_then text DEFAULT NULL) RETURNS jsonb[] LANGUAGE plpgsql AS $$
+DECLARE
+    v_conn constant text := format('dbname=%s user=%s port=%s host=%s', current_database(), current_user,
+        current_setting('port'), split_part(current_setting('unix_socket_directories'), ',', 1));
+    v_first jsonb;
+    v_second jsonb;
+    v_pid integer;
+    v_waited integer := 0;
+BEGIN
+    PERFORM dblink_connect('a', v_conn);
+    PERFORM dblink_connect('b', v_conn);
+    SELECT pid INTO v_pid FROM dblink('b', 'SELECT pg_backend_pid()') AS t(pid integer);
+
+    PERFORM dblink_exec('a', 'BEGIN');
+    SELECT t.said INTO v_first FROM dblink('a', p_first) AS t(said jsonb);
+    PERFORM dblink_send_query('b', p_second);
+    WHILE NOT EXISTS (SELECT 1 FROM pg_locks WHERE pid = v_pid AND NOT granted) LOOP
+        v_waited := v_waited + 1;
+        IF v_waited > 200 THEN RAISE EXCEPTION 'FAIL the second tap never waited for the first'; END IF;
+        PERFORM pg_sleep(0.05);
+    END LOOP;
+    IF p_then IS NOT NULL THEN
+        PERFORM dblink_exec('a', p_then);
+    END IF;
+    PERFORM dblink_exec('a', 'COMMIT');
+    SELECT t.said INTO v_second FROM dblink_get_result('b') AS t(said jsonb);
+    PERFORM * FROM dblink_get_result('b') AS t(said jsonb);
+    PERFORM dblink_disconnect('a');
+    PERFORM dblink_disconnect('b');
+    RETURN ARRAY[v_first, v_second];
+END $$;
+
+CREATE TEMP TABLE race_case (name text PRIMARY KEY, id uuid NOT NULL);
+DO $$
+DECLARE
+    v_a constant uuid := pg_temp.shop(1000);
+    v_p constant uuid := pg_temp.product(v_a, 'z-main', ARRAY['z-side', 'z-back']);
+BEGIN
+    PERFORM pg_temp.earlier(v_a, 4, 'kept', now());
+    INSERT INTO race_case VALUES
+        ('shop', v_a), ('product', v_p),
+        ('main', pg_temp.made(v_a, v_p, 'z-main', 'z-ai-main')),
+        ('side', pg_temp.made(v_a, v_p, 'z-side', 'z-ai-side')),
+        ('again', pg_temp.made(v_a, v_p, 'z-back', 'z-ai-back'));
+END $$;
+
+DO $$
+DECLARE
+    v_a constant uuid := (SELECT id FROM race_case WHERE name = 'shop');
+    v_p constant uuid := (SELECT id FROM race_case WHERE name = 'product');
+    v_keep constant text := 'SELECT public.keep_photo_edit(%L, %L)';
+    v_said jsonb[];
+BEGIN
+    v_said := pg_temp.race(format(v_keep, v_a, (SELECT id FROM race_case WHERE name = 'main')),
+                           format(v_keep, v_a, (SELECT id FROM race_case WHERE name = 'side')));
+    PERFORM pg_temp.check((v_said[1] ->> 'fee_iqd')::integer = 0 AND (v_said[2] ->> 'fee_iqd')::integer = 100, 'race: one free place, the other photo pays');
+    v_said := pg_temp.race(format(v_keep, v_a, (SELECT id FROM race_case WHERE name = 'again')),
+                           format(v_keep, v_a, (SELECT id FROM race_case WHERE name = 'again')));
+    PERFORM pg_temp.check((v_said[1] ->> 'fee_iqd')::integer = 100 AND v_said[2] = '{"ok": true, "fee_iqd": 0, "free_left": 0, "drop": []}', 'race: a double tap pays once');
+    PERFORM pg_temp.check(pg_temp.balance(v_a) = 800, 'race: two photos paid for, no more');
+    PERFORM pg_temp.check(pg_temp.photos(v_p) = 'z-ai-main z-ai-side z-ai-back', 'race: each photo once');
+
+    -- The product page swaps this photo with the main one, strip row first (swap_product_main_photo).
+    v_said := pg_temp.race('SELECT to_jsonb(id) FROM public.product_images WHERE image_url = ''z-ai-back'' FOR UPDATE',
+                           format(v_keep, v_a, (SELECT id FROM race_case WHERE name = 'again')),
+                           format('UPDATE public.products SET image_url = image_url WHERE id = %L', v_p));
+    PERFORM pg_temp.check((v_said[2] ->> 'ok')::boolean, 'race: a tap and a swap never block each other');
+    -- Taken off by hand at the moment it is tapped again: its file goes, so it stays off.
+    v_said := pg_temp.race('DELETE FROM public.product_images WHERE image_url = ''z-ai-side'' RETURNING to_jsonb(id)',
+                           format(v_keep, v_a, (SELECT id FROM race_case WHERE name = 'side')));
+    PERFORM pg_temp.check(v_said[2] = pg_temp.no('gone') AND pg_temp.photos(v_p) = 'z-ai-main z-ai-back', 'race: a strip photo taken off by hand stays off');
+    v_said := pg_temp.race(format('UPDATE public.products SET image_url = ''z-own'' WHERE id = %L RETURNING to_jsonb(id)', v_p),
+                           format(v_keep, v_a, (SELECT id FROM race_case WHERE name = 'main')));
+    PERFORM pg_temp.check(v_said[2] = pg_temp.no('gone') AND pg_temp.photos(v_p) = 'z-own z-ai-back', 'race: a main photo changed by hand stays off');
+END $$;
+
+DO $$
+DECLARE
+    v_a constant uuid := pg_temp.shop();
+    v_p constant uuid := pg_temp.product(v_a, 'q-main', ARRAY['q-side']);
+BEGIN
+    PERFORM pg_temp.made(v_a, v_p, 'q-main', 'q-ai1');
+    PERFORM pg_temp.made(v_a, v_p, 'q-main', 'q-ai2');
+    UPDATE race_case SET id = CASE name WHEN 'shop' THEN v_a ELSE v_p END WHERE name IN ('shop', 'product');
+END $$;
+
+DO $$
+DECLARE
+    v_a constant uuid := (SELECT id FROM race_case WHERE name = 'shop');
+    v_p constant uuid := (SELECT id FROM race_case WHERE name = 'product');
+    v_same constant uuid := gen_random_uuid();
+    v_start constant text := 'SELECT public.start_photo_edit(%L, NULL, %L, %L, %L, ''white'')';
+    v_said jsonb[];
+BEGIN
+    v_said := pg_temp.race(format(v_start, v_a, gen_random_uuid(), v_p, 'q-main'), format(v_start, v_a, gen_random_uuid(), v_p, 'q-main'));
+    PERFORM pg_temp.check((v_said[1] ->> 'run')::boolean AND v_said[2] = pg_temp.no('tries'), 'race: the third try goes to one tap');
+    v_said := pg_temp.race(format(v_start, v_a, v_same, v_p, 'q-side'), format(v_start, v_a, v_same, v_p, 'q-side'));
+    PERFORM pg_temp.check((v_said[1] ->> 'run')::boolean AND v_said[2] = '{"ok": true, "run": false, "status": "working"}', 'race: the same tap twice runs once');
+END $$;
+
+-- Two shops at the day's last run.
+DO $$
+DECLARE
+    v_a constant uuid := pg_temp.shop();
+    v_b constant uuid := pg_temp.shop();
+    v_crowd constant uuid := pg_temp.shop();
+BEGIN
+    DELETE FROM public.product_photo_edits WHERE true;
+    PERFORM pg_temp.earlier(v_crowd, 249, 'failed', now());
+    DELETE FROM race_case WHERE true;
+    INSERT INTO race_case VALUES ('a', v_a), ('b', v_b), ('pa', pg_temp.product(v_a, 'last')), ('pb', pg_temp.product(v_b, 'last'));
+END $$;
+
+DO $$
+DECLARE
+    v_start constant text := 'SELECT public.start_photo_edit(%L, NULL, gen_random_uuid(), %L, ''last'', ''white'')';
+    v_said jsonb[];
+BEGIN
+    v_said := pg_temp.race(format(v_start, (SELECT id FROM race_case WHERE name = 'a'), (SELECT id FROM race_case WHERE name = 'pa')),
+                           format(v_start, (SELECT id FROM race_case WHERE name = 'b'), (SELECT id FROM race_case WHERE name = 'pb')));
+    PERFORM pg_temp.check((v_said[1] ->> 'run')::boolean AND v_said[2] = pg_temp.no('busy'), 'race: the day''s last run goes to one shop');
+END $$;
+
+SELECT 'PHOTO EDITS PASSED' AS status;
