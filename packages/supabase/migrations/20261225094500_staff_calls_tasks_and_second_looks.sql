@@ -15,6 +15,8 @@
 --   admin_my_work, staff_day_list, topup_alert_waiting
 --       count the receipts that were added by themselves and wait for a
 --       second look: nobody was told about them. One added at night rings at 9.
+--   admin_my_work                a task ticked and put back counted twice as
+--       work done today; it now counts for nothing.
 --   admin_money_check            money that was taken back is not "credited on
 --       a refused transfer".
 --   admin_shop_window_log_call, support_call_answer
@@ -367,6 +369,13 @@ AS $function$
           FROM public.admin_activity_logs l
          WHERE l.created_at >= (SELECT start FROM day)
            AND l.created_at <= _now
+           -- A task put back on the list is not work done, nor is the tick it took back.
+           AND l.action <> 'staff_task_reopened'
+           AND NOT (l.action = 'staff_task_done' AND EXISTS (
+                 SELECT 1 FROM public.admin_activity_logs b
+                  WHERE b.action = 'staff_task_reopened'
+                    AND b.created_at > l.created_at AND b.created_at <= _now
+                    AND b.details ->> 'task_id' = l.details ->> 'task_id'))
     ),
     replies_today AS (
         SELECT m.sender_id, m.case_id, max(m.created_at) AS at

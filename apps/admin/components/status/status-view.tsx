@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { Activity } from "lucide-react";
+import { Activity, Clock } from "lucide-react";
 import { jobLine } from "@/components/shared/hourly-jobs-alert";
 import { CountUp, EmptyState, HeroCell, HeroStrip, HourBars, LiveDot, PageHead, SlotLegend, type HeroNoteTone } from "@/components/shared/kit";
 import { useConsoleLang, useT } from "@/lib/console-lang";
@@ -36,6 +36,18 @@ function LeadDot({ tone }: { tone: "red" | "amber" | "green" }) {
         tone === "red" ? "bg-red-400" : tone === "amber" ? "bg-amber-300" : "bg-emerald-400",
       )}
     />
+  );
+}
+
+/** The time under a day's bars: over their column on a wide card, over all the cards on a phone. */
+function DayScale({ className }: { className?: string }) {
+  const t = useT();
+  return (
+    <span className={cn("flex justify-between text-xs text-foreground/70", className)} aria-hidden="true">
+      <span className="name-dir">{t("24 h ago", "قبل 24 ساعة")}</span>
+      <span className="name-dir">{t("12 h", "12 ساعة")}</span>
+      <span>{t("now", "هسه")}</span>
+    </span>
   );
 }
 
@@ -170,7 +182,14 @@ export function StatusView({
         title={t("System status", "حالة النظام")}
         note={
           <span className="inline-flex items-center gap-2">
-            <LiveDot tone={lead.stale || lead.never ? "amber" : "green"} />
+            {/* Green only while all is well: beside a red band a green dot said the opposite. */}
+            {lead.stale || lead.never ? (
+              <LiveDot tone="amber" />
+            ) : lead.down.length + lead.warn.length > 0 ? (
+              <Clock className="h-3.5 w-3.5 shrink-0 text-foreground/60" aria-hidden="true" />
+            ) : (
+              <LiveDot />
+            )}
             {board.checked_at
               ? t(`Checked at ${formatTime(board.checked_at)} · checks itself every 5 minutes`, `انفحص ${formatTime(board.checked_at)} · يفحص نفسه كل 5 دقايق`)
               : t("Checks itself every 5 minutes", "يفحص نفسه كل 5 دقايق")}
@@ -212,13 +231,14 @@ export function StatusView({
               values={orders.by_hour}
               currentHour={hour}
               onDark
+              hours
               height={30}
               summary={t(`Orders today by hour, ${orders.today} in all`, `طلبات اليوم حسب الساعة، ${orders.today} بالمجموع`)}
             />
           </div>
         </HeroCell>
         <HeroCell
-          label={t("No part stopped", "ولا جزء وكف")}
+          label={t("Everything running", "النظام كله شغال")}
           value={board.month_up_pct === null ? "—" : `${board.month_up_pct.toFixed(1)}%`}
           note={t("of checks this month", "من فحوصات هالشهر")}
         />
@@ -229,7 +249,7 @@ export function StatusView({
           <EmptyState icon={Activity} title={t("The first check has not run yet", "أول فحص بعده ما اشتغل")}>
             {t(
               "Every 5 minutes the app checks orders, store pages, Prime, the hourly jobs, its own lists, receipts, phone alerts and WhatsApp. The first rows appear here then.",
-              "كل 5 دقايق التطبيق يفحص الطلبات وصفحات المتاجر وبرايم والشغلات كل ساعة وقوائمه والوصولات وتنبيهات الموبايل والواتساب. أول الصفوف تطلع هنا بعدها.",
+              "كل 5 دقايق التطبيق يفحص الطلبات وصفحات المتاجر وبرايم وشغل كل ساعة وقوائمه والوصولات وتنبيهات الموبايل والواتساب. أول الصفوف تطلع هنا بعدها.",
             )}
           </EmptyState>
         </div>
@@ -238,14 +258,11 @@ export function StatusView({
       <div className="grid gap-5 @min-[1180px]:grid-cols-[minmax(0,1fr)_320px] @min-[1180px]:grid-rows-[auto_1fr]">
         <section aria-label={t("Parts", "الأجزاء")} className="min-w-0 space-y-2">
           <div className="@container">
+            <DayScale className="pl-[26px] pr-4 @min-[780px]:hidden" />
             <div className={cn(ROW_GRID, "hidden pl-[26px] pr-4 text-xs text-foreground/70 @min-[780px]:grid")} aria-hidden="true">
               <span />
               <span>{t("Part", "الجزء")}</span>
-              <span className="flex justify-between">
-                <span>{t("24 h ago", "قبل 24 ساعة")}</span>
-                <span className="name-dir">{t("12 h", "12 ساعة")}</span>
-                <span>{t("now", "هسه")}</span>
-              </span>
+              <DayScale />
               <span>{t("State", "الحالة")}</span>
               <span />
             </div>

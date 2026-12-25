@@ -16,11 +16,12 @@ function rowsBelow(box: HTMLElement): number {
 }
 
 /**
- * A list that scrolls inside its card. While rows hide under its edge the last
- * one fades out and a small button says how many are left, so a cut row never
- * looks like the end of the list.
+ * A list that scrolls inside its card, once the card (a flex column) can grow
+ * no further. While rows hide under its edge the last one fades out and a
+ * small button says how many are left, so a cut row never looks like the end
+ * of the list.
  */
-export function ScrollBox({ className, children }: { className: string; children: ReactNode }) {
+export function ScrollBox({ className, children }: { className?: string; children: ReactNode }) {
   const t = useT();
   const calm = useReducedMotion();
   const box = useRef<HTMLDivElement>(null);
@@ -44,9 +45,9 @@ export function ScrollBox({ className, children }: { className: string; children
   }, []);
 
   return (
-    <div className="relative">
+    <div className="relative flex min-h-0 flex-col">
       {/* The rows themselves fade: a cover drawn over them let a hair of text through at the card's edge. */}
-      <div ref={box} className={cn("overflow-y-auto", below > 0 && "[mask-image:linear-gradient(to_top,transparent_32px,black_92px)]", className)}>
+      <div ref={box} className={cn("min-h-0 overflow-y-auto", below > 0 && "[mask-image:linear-gradient(to_top,transparent_32px,black_92px)]", className)}>
         <div>{children}</div>
       </div>
       {below > 0 && (
@@ -54,7 +55,7 @@ export function ScrollBox({ className, children }: { className: string; children
           <button
             type="button"
             onClick={() => box.current?.scrollBy({ top: box.current.clientHeight * 0.8, behavior: calm ? "auto" : "smooth" })}
-            className="pointer-events-auto inline-flex h-8 items-center gap-1.5 rounded-full border border-[var(--card-border)] bg-[var(--card-bg)] px-3.5 text-[13px] font-semibold text-foreground shadow-sm transition-colors hover:border-foreground/30"
+            className="pointer-events-auto inline-flex h-8 items-center gap-1.5 rounded-full border border-[var(--card-border)] bg-[var(--card-bg)] px-3.5 text-xs font-semibold text-foreground shadow-sm transition-colors hover:border-foreground/30"
           >
             {t(`${below} more below`, `بعد ${below} تحت`)}
             <ChevronDown className="h-3.5 w-3.5 text-foreground/65" aria-hidden="true" />

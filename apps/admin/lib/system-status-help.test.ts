@@ -73,6 +73,9 @@ describe("what a red or amber part means, and what to do", () => {
     expect(link({ code: "store_failed", status: null })).toMatchObject({ href: "https://demo.usefermi.com/", newTab: true });
     expect(link({ code: "store_failed", status: null }, { ...boss, demoStore: null })).toBeNull();
     expect(link({ code: "lists_failed", total: 11, failed: ["No such list", "Trials"] })).toMatchObject({ href: "/trials", newTab: false });
+    // A refused login is fixed with a new key, on Vercel's own page of keys; staff have no such button.
+    expect(link({ code: "prime_login_refused", links: 4 })).toMatchObject({ label: "Open Vercel", newTab: true });
+    expect(link({ code: "prime_login_refused", links: 4 }, staff)).toBeNull();
     // Any staff member checks receipts.
     expect(link({ code: "receipts_long", waiting: 2, oldestMinutes: 145 }, staff)).toMatchObject({ href: "/payments" });
   });

@@ -47,7 +47,7 @@ export const PREVIEW_SCREENS: readonly PreviewScreen[] = [
     key: "my-work",
     title: "My work",
     page: "/my-work",
-    note: "Noor's Wednesday: one late call, two chats, three shops in trouble, a receipt, the day ring and the team.",
+    note: "Noor's Wednesday: one late call, two chats, three shops in trouble, two receipts, the day ring and the team.",
     render: () => <MyWorkSample />,
   },
   {

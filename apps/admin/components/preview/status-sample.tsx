@@ -41,7 +41,7 @@ export function sampleStatus(nowMs: number, lang: ConsoleLang): StatusAnswer {
     },
     board: {
       checked_at: at(2),
-      month_up_pct: 99.6,
+      month_up_pct: 99.3,
       parts: [
         part("orders", "ok", "last order 4 min ago", { code: "orders_ok", minutes: 4, lastHour: 38, usualHour: 34 }, day("ok"), nowMs, 100),
         part("store", "ok", "opens in 1.2 s", { code: "store_ok", ms: 1240 }, day("ok", [30, 31, "warn"]), nowMs, 99.9),
@@ -54,7 +54,7 @@ export function sampleStatus(nowMs: number, lang: ConsoleLang): StatusAnswer {
       ],
       incidents: [
         { part: "prime", started_at: primeFrom, ended_at: null, fact: "Prime refuses our login", detail: { code: "prime_login_refused", links: 4 } },
-        { part: "admin_lists", started_at: "2026-12-14T19:53:00Z", ended_at: "2026-12-15T23:01:00Z", fact: "could not load: Subscriptions", detail: { code: "lists_failed", total: 9, failed: ["Subscriptions"] } },
+        { part: "admin_lists", started_at: "2026-12-14T19:53:00Z", ended_at: "2026-12-14T22:33:00Z", fact: "could not load: Subscriptions", detail: { code: "lists_failed", total: 9, failed: ["Subscriptions"] } },
         { part: "prime", started_at: "2026-11-22T08:10:00Z", ended_at: "2026-11-26T09:30:00Z", fact: "Prime refuses our login", detail: { code: "prime_login_refused", links: 4 } },
       ],
       off: [{ part: "whatsapp", off_since: "2026-12-14T09:00:00Z", note: lang === "ar" ? "علي وكفه عن قصد" : "Ali stopped it on purpose" }],

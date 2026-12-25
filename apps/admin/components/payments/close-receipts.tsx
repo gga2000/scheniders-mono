@@ -31,7 +31,7 @@ export function CloseReceipts({ receipts, day, gap }: { receipts: DayReceipt[]; 
         aria-expanded={open}
         aria-controls={listId}
         onClick={() => setOpen(!open)}
-        className="flex min-h-11 w-full items-center gap-2 rounded-xl px-3 text-left text-[13px] font-semibold text-foreground transition-colors hover:bg-foreground/5"
+        className="flex min-h-11 w-full items-center gap-2 rounded-xl px-3 text-left text-xs font-semibold text-foreground transition-colors hover:bg-foreground/5"
       >
         <span className="shrink-0">{t("Receipts", "وصولات هذا اليوم")}</span>
         <span className="tabular-nums text-foreground/70">{formatCount(receipts.length)}</span>

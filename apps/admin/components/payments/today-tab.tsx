@@ -88,7 +88,7 @@ function Day({ data, onWalk }: { data: MoneyInDay; onWalk: (by: number) => void 
           <button
             type="button"
             onClick={() => onWalk(-1)}
-            className="inline-flex items-center gap-1 rounded-lg border border-[var(--card-border)] px-2.5 py-1.5 text-[13px] font-semibold text-foreground hover:bg-foreground/5"
+            className="inline-flex items-center gap-1 rounded-lg border border-[var(--card-border)] px-2.5 py-1.5 text-xs font-semibold text-foreground hover:bg-foreground/5"
           >
             <ChevronLeft className="h-4 w-4" aria-hidden />
             {t("Previous", "اللي قبله")}
@@ -102,7 +102,7 @@ function Day({ data, onWalk }: { data: MoneyInDay; onWalk: (by: number) => void 
             type="button"
             onClick={() => onWalk(1)}
             disabled={isToday}
-            className="inline-flex items-center gap-1 rounded-lg border border-[var(--card-border)] px-2.5 py-1.5 text-[13px] font-semibold text-foreground hover:bg-foreground/5 disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex items-center gap-1 rounded-lg border border-[var(--card-border)] px-2.5 py-1.5 text-xs font-semibold text-foreground hover:bg-foreground/5 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {t("Next", "اللي بعده")}
             <ChevronRight className="h-4 w-4" aria-hidden />

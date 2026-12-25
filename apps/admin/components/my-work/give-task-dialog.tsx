@@ -8,6 +8,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@schenide
 import { FilterSelect } from "@/components/all-stores/parts";
 import { ErrorLine } from "@/components/merchants/detail/action-ui";
 import { MAIN_BUTTON } from "@/components/shared/kit";
+import { ShopPicker, type PickedShop } from "@/components/shared/shop-picker";
 import { MY_WORK_KEY } from "@/hooks/use-my-work";
 import { useConsoleLang, useT } from "@/lib/console-lang";
 import { formatDueTime } from "@/lib/format";
@@ -79,6 +80,7 @@ function GiveTaskForm({ firstPerson, people, onDone }: { firstPerson: string; pe
   const [when, setWhen] = useState<When>("none");
   const [own, setOwn] = useState("");
   const [every, setEvery] = useState<RepeatEvery | "once">("once");
+  const [shop, setShop] = useState<PickedShop | null>(null);
   const [weekday, setWeekday] = useState(0);
   const [monthday, setMonthday] = useState(1);
   const [at, setAt] = useState("10:00");
@@ -118,7 +120,7 @@ function GiveTaskForm({ firstPerson, people, onDone }: { firstPerson: string; pe
         e.preventDefault();
         if (missing || give.isPending) return;
         const words = { to, title: title.trim(), note: note.trim() || null };
-        give.mutate(repeat ? { url: "/api/staff-repeats", body: { ...words, ...repeat } } : { url: "/api/staff-tasks", body: { ...words, due_at: dueAt } });
+        give.mutate(repeat ? { url: "/api/staff-repeats", body: { ...words, ...repeat } } : { url: "/api/staff-tasks", body: { ...words, tenant_id: shop?.id ?? null, due_at: dueAt } });
       }}
     >
       <fieldset disabled={give.isPending} className="grid min-w-0 gap-4">
@@ -174,43 +176,50 @@ function GiveTaskForm({ firstPerson, people, onDone }: { firstPerson: string; pe
                   ))}
                 </FilterSelect>
               )}
-              <input type="time" value={at} onChange={(e) => setAt(e.target.value)} aria-label={t("Time, Baghdad", "الوكت، بتوقيت بغداد")} className={cn(field, "h-10 w-auto py-0 font-semibold tabular-nums")} />
+              <input type="time" value={at} onChange={(e) => setAt(e.target.value)} aria-label={t("Time, Baghdad", "الوكت، بتوقيت بغداد")} className={cn(field, "h-9 w-auto rounded-lg py-0 text-xs font-semibold tabular-nums")} />
             </PickRow>
             {at !== "" && <p className="text-[13px] text-foreground/70">{t(`${repeatWords(repeat, lang)}, until you stop it.`, `${repeatWords(repeat, lang)}، لحد ما توكفها.`)}</p>}
           </div>
         ) : (
-          <div className="grid gap-2">
-            <PickRow label={t("By when", "لحد شوكت")}>
-              {WHEN.map((w) => (
-                <PickChip key={w.value} on={when === w.value} onClick={() => setWhen(w.value)}>
-                  {t(w.en, w.ar)}
+          <div className="grid gap-4">
+            {/* A task that comes back has no shop: it is about the work, not one merchant. */}
+            <div className="grid gap-1.5">
+              <span className="text-[13px] font-semibold text-foreground/80">{t("Shop (optional)", "المتجر (اختياري)")}</span>
+              <ShopPicker look="field" clearLabel={t("No shop", "بلا متجر")} picked={shop} onPick={setShop} onClear={() => setShop(null)} />
+            </div>
+            <div className="grid gap-2">
+              <PickRow label={t("By when", "لحد شوكت")}>
+                {WHEN.map((w) => (
+                  <PickChip key={w.value} on={when === w.value} onClick={() => setWhen(w.value)}>
+                    {t(w.en, w.ar)}
+                  </PickChip>
+                ))}
+                <PickChip
+                  on={when === "own"}
+                  onClick={() => {
+                    setWhen("own");
+                    if (!own) setOwn(isoToBaghdadInput(picks.tomorrow));
+                  }}
+                >
+                  {t("Pick a time", "اختار وكت")}
                 </PickChip>
-              ))}
-              <PickChip
-                on={when === "own"}
-                onClick={() => {
-                  setWhen("own");
-                  if (!own) setOwn(isoToBaghdadInput(picks.tomorrow));
-                }}
-              >
-                {t("Pick a time", "اختار وكت")}
-              </PickChip>
-            </PickRow>
-            {when === "own" && (
-              <input
-                type="datetime-local"
-                value={own}
-                min={isoToBaghdadInput(now)}
-                onChange={(e) => setOwn(e.target.value)}
-                aria-label={t("By, Baghdad time", "لحد، بتوقيت بغداد")}
-                className={cn(field, "tabular-nums")}
-              />
-            )}
-            {dueAt && (
-              <p className="text-[13px] text-foreground/70">
-                {t(`Due ${formatDueTime(dueAt, now)}`, `لحد ${formatDueTime(dueAt, now, "ar")}`)}
-              </p>
-            )}
+              </PickRow>
+              {when === "own" && (
+                <input
+                  type="datetime-local"
+                  value={own}
+                  min={isoToBaghdadInput(now)}
+                  onChange={(e) => setOwn(e.target.value)}
+                  aria-label={t("By, Baghdad time", "لحد، بتوقيت بغداد")}
+                  className={cn(field, "tabular-nums")}
+                />
+              )}
+              {dueAt && (
+                <p className="text-[13px] text-foreground/70">
+                  {t(`Due ${formatDueTime(dueAt, now)}`, `لحد ${formatDueTime(dueAt, now, "ar")}`)}
+                </p>
+              )}
+            </div>
           </div>
         )}
       </fieldset>

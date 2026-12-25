@@ -594,11 +594,11 @@ export const SHOP_PROBLEM_LABELS: Record<ShopProblemCode, string> = {
 
 export const SHOP_PROBLEM_LABELS_AR: Record<ShopProblemCode, string> = {
   store_paused: "المتجر متوقف مؤقتاً",
-  billing_locked: "مقفول بسبب الفلوس",
+  billing_locked: "مقفول: الشهر ما مدفوع",
   wallet_empty: "المحفظة فارغة",
   whatsapp_paused: "واتساب واكف",
-  prime_error: "ربط Prime يفشل",
-  waseet_failing: "الوسيط يفشل",
+  prime_error: "ربط برايم ما يشتغل",
+  waseet_failing: "ربط الوسيط ما يشتغل",
   orders_stopped: "الطلبات وكفت",
   trial_ending: "التجربة تخلص قريب",
 };

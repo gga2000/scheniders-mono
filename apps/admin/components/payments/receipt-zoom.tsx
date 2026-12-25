@@ -45,7 +45,7 @@ export function ReceiptZoom({ open, onOpenChange, src, alt, onError }: ReceiptZo
             <button
               type="button"
               onClick={() => setClose(!close)}
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-[var(--card-border)] px-3 py-1.5 text-[13px] font-semibold hover:bg-foreground/5"
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-[var(--card-border)] px-3 py-1.5 text-xs font-semibold hover:bg-foreground/5"
             >
               <Icon className="h-3.5 w-3.5" />
               {label}

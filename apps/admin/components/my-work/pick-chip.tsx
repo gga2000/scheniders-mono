@@ -9,7 +9,7 @@ export function PickChip({ on, onClick, children }: { on: boolean; onClick: () =
       aria-pressed={on}
       onClick={onClick}
       className={cn(
-        "h-9 rounded-lg px-3 text-[13px] font-semibold transition-colors",
+        "h-9 rounded-lg px-3 text-xs font-semibold transition-colors",
         on ? "bg-[#1E1E1E] text-white dark:bg-white dark:text-[#1E1E1E]" : "bg-foreground/[0.05] text-foreground hover:bg-foreground/10",
       )}
     >

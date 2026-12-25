@@ -8,13 +8,17 @@ import type { CheckDetail, Part, PartState } from "@/lib/system-status";
 import type { StatusAnswer } from "@/lib/system-status-board";
 import { StatusView } from "./status-view";
 
-vi.mock("@/hooks/use-support-push", () => ({ useSupportPush: () => ({ state: "on", busy: false }) }));
+const push = vi.hoisted(() => ({ state: "on", busy: false, turnOn: vi.fn(), turnOff: vi.fn() }));
+vi.mock("@/hooks/use-support-push", () => ({ useSupportPush: () => push }));
+const said = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
+vi.mock("sonner", () => ({ toast: said }));
 
 const NOW = Date.parse("2026-12-25T10:00:00Z");
 const onSwitch = vi.fn();
+const onSend = vi.fn();
 const ADMIN: NonNullable<ComponentProps<typeof StatusView>["admin"]> = {
   switchPart: { onSwitch, switching: false },
-  testAlert: { onSend: () => undefined, sending: false, result: null },
+  testAlert: { onSend, sending: false, result: null },
   pageOpens: { summary: null, failed: false },
 };
 
@@ -34,7 +38,8 @@ const row = (name: string) => {
 };
 
 beforeEach(() => {
-  onSwitch.mockReset();
+  for (const mock of [onSwitch, onSend, push.turnOn, push.turnOff, said.success, said.error]) mock.mockReset();
+  push.state = "on";
   vi.stubGlobal("matchMedia", () => ({ matches: true, addEventListener: () => undefined, removeEventListener: () => undefined }));
 });
 afterEach(() => {
@@ -49,7 +54,7 @@ describe("a part that stopped", () => {
     expect(prime.getByText("Not working")).toBeTruthy();
     expect(prime.getByText("Prime refuses our login")).toBeTruthy();
     expect(prime.getByText(/New parcels do not reach Prime/)).toBeTruthy();
-    expect(prime.getByText(/Ask Prime for new login keys/)).toBeTruthy();
+    expect(prime.getByText(/Ask Prime for a new login key/)).toBeTruthy();
     expect(row("Orders coming in").queryByText("What to do")).toBeNull();
   });
 
@@ -75,6 +80,12 @@ describe("a part that stopped", () => {
     expect(jobs.getByText(/failed at .*It said: deadlock detected/)).toBeTruthy();
   });
 
+  it("puts what needs someone first, the rest in the page's own order", () => {
+    draw();
+    const names = Array.from(document.querySelectorAll("[id^=part-] > p:first-child"), (el) => el.textContent);
+    expect(names.slice(0, 4)).toEqual(["Prime courier link", "Receipts queue", "Orders coming in", "Store pages"]);
+  });
+
   it("counts an amber part beside the red one in the band", () => {
     draw();
     expect(screen.getByText("1 part needs you")).toBeTruthy();
@@ -95,7 +106,33 @@ describe("parts we do not watch", () => {
 
   it("watches a part again with one press", () => {
     draw({}, "ar");
-    fireEvent.click(screen.getByRole("button", { name: "رجّع راقبه" }));
+    fireEvent.click(screen.getByRole("button", { name: "ارجع راقبه" }));
     expect(onSwitch).toHaveBeenCalledWith("whatsapp", false, "");
+  });
+});
+
+describe("who gets the alert", () => {
+  it("keeps the test ring and this device apart, each with its own button", async () => {
+    push.turnOff.mockResolvedValue(undefined);
+    draw();
+    const ring = within(screen.getByText("Super admins, on the phone").closest("li") ?? document.body);
+    fireEvent.click(ring.getByRole("button", { name: "Send a test alert" }));
+    expect(onSend).toHaveBeenCalledOnce();
+    const device = within(screen.getByText("This device").closest("li") ?? document.body);
+    expect(device.getByText("Alerts are on.")).toBeTruthy();
+    fireEvent.click(device.getByRole("button", { name: "Turn off alerts" }));
+    await vi.waitFor(() => expect(said.success).toHaveBeenCalledWith("Alerts off on this device."));
+  });
+
+  it("never says alerts are on when the browser's question was closed or refused", async () => {
+    push.state = "off";
+    push.turnOn.mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+    draw();
+    const press = () => fireEvent.click(screen.getByRole("button", { name: "Turn on alerts" }));
+    press();
+    await Promise.resolve();
+    expect(said.success).not.toHaveBeenCalled();
+    press();
+    await vi.waitFor(() => expect(said.success).toHaveBeenCalledWith("Alerts on for this device."));
   });
 });

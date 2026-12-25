@@ -8,8 +8,9 @@ const SLOT: Record<SlotState, string> = {
   ok: "bg-emerald-300 dark:bg-emerald-400/60",
   warn: "bg-amber-400 dark:bg-amber-300",
   down: "bg-red-500 dark:bg-red-400",
-  off: "bg-[#e6dccb] dark:bg-foreground/15",
-  none: "bg-foreground/[0.07]",
+  off: "bg-[#e0d3bd] dark:bg-foreground/20",
+  // No bar where nothing was checked, only its foot: two greys side by side read as one.
+  none: "h-1 self-end bg-foreground/25",
 };
 
 const WORD: Record<ConsoleLang, Record<SlotState, string>> = {
@@ -46,7 +47,9 @@ export function SlotLegend({ lang = "en" }: { lang?: ConsoleLang }) {
     <ul className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-foreground/70">
       {LEGEND.map((state) => (
         <li key={state} className="inline-flex items-center gap-1.5">
-          <span className={cn("h-3.5 w-1.5 shrink-0 rounded-[2px]", SLOT[state])} aria-hidden="true" />
+          <span className="flex h-3.5 w-1.5 shrink-0" aria-hidden="true">
+            <span className={cn("w-full rounded-[2px]", SLOT[state])} />
+          </span>
           <span className="first-letter:uppercase">{WORD[lang][state]}</span>
         </li>
       ))}

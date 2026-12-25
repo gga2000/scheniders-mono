@@ -250,15 +250,15 @@ export function judgeWhatsapp(refusedAt: string | null, sentAt: string | null): 
 // Words
 // ---------------------------------------------------------------------------
 
-/** Each part's name and what it does, in both languages (Iraqi Arabic). */
+/** Each part's name and what it is, in both languages (Iraqi Arabic). Never that it is well: the line stands beside a red state too. */
 export const PART_WORDS: Record<Part, { en: [string, string]; ar: [string, string] }> = {
-  orders: { en: ["Orders coming in", "Orders reach the shops"], ar: ["الطلبات الداخلة", "الطلبات توصل للمتاجر"] },
-  store: { en: ["Store pages", "Stores open fast for shoppers"], ar: ["صفحات المتاجر", "المتاجر تفتح بسرعة للزباين"] },
-  prime: { en: ["Prime courier link", "Parcels sent, status read back"], ar: ["ربط برايم", "نرسل الطرود ونقرا حالتها"] },
-  hourly_jobs: { en: ["Hourly jobs", "Renewals, reminders, clean-up"], ar: ["الشغلات كل ساعة", "التجديد والتذكيرات والتنظيف"] },
-  admin_lists: { en: ["Admin lists", "Every list in this app loads"], ar: ["قوائم الإدارة", "كل قائمة بهالتطبيق تفتح"] },
-  receipts: { en: ["Receipts queue", "Money is added without a wait"], ar: ["وصولات التحويل", "محد ينتظر هواية على فلوسه"] },
-  phone_alerts: { en: ["Phone alerts", "Order rings reach the phones"], ar: ["تنبيهات الموبايل", "رنة الطلب توصل للموبايلات"] },
+  orders: { en: ["Orders coming in", "What shoppers order in the stores"], ar: ["الطلبات الداخلة", "طلبات الزباين من المتاجر"] },
+  store: { en: ["Store pages", "How fast a store opens for shoppers"], ar: ["صفحات المتاجر", "شكد ياخذ المتجر حتى يفتح"] },
+  prime: { en: ["Prime courier link", "Sending parcels, following their status"], ar: ["ربط برايم", "إرسال الطرود لبرايم ومتابعة حالتها"] },
+  hourly_jobs: { en: ["Hourly jobs", "Renewals, reminders, clean-up"], ar: ["شغل النظام كل ساعة", "التجديد والتذكيرات والتنظيف"] },
+  admin_lists: { en: ["Admin lists", "The lists staff open in this app"], ar: ["قوائم الإدارة", "القوائم اللي يفتحها الفريق هنا"] },
+  receipts: { en: ["Receipts queue", "Shops' receipts for us to check"], ar: ["وصولات التحويل", "وصولات المتاجر اللي لازم نفحصها"] },
+  phone_alerts: { en: ["Phone alerts", "The ring for a new order"], ar: ["تنبيهات الموبايل", "رنة الطلب الجديد على الموبايل"] },
   whatsapp: { en: ["WhatsApp sender", "Shop messages to customers"], ar: ["مرسل الواتساب", "رسائل المتاجر للزباين"] },
 };
 
@@ -383,7 +383,7 @@ export function factLine(detail: CheckDetail, lang: ConsoleLang, nowMs: number =
     case "prime_no_links":
       return ar ? "ماكو متجر مربوط ببرايم" : "no shop linked to Prime";
     case "jobs_ok":
-      return ar ? "كل الشغلات اشتغلت" : "every job ran";
+      return ar ? "كله اشتغل" : "every job ran";
     case "jobs_failed":
       if (detail.problems > 1) return ar ? `${countAr(detail.problems, JOBS_AR)} ما اشتغلت` : `${detail.problems} jobs did not run`;
       // A row from before 25 Dec 2026 kept only the English name.

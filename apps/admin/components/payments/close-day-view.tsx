@@ -59,7 +59,7 @@ export function CloseDayView({
             <button
               type="button"
               onClick={() => onPickDay(yesterday.day)}
-              className="inline-flex h-9 items-center rounded-xl bg-[#1E1E1E] px-3.5 text-[13px] font-semibold text-white transition-opacity hover:opacity-90 dark:bg-white dark:text-[#1E1E1E]"
+              className="inline-flex h-9 items-center rounded-xl bg-[#1E1E1E] px-3.5 text-xs font-semibold text-white transition-opacity hover:opacity-90 dark:bg-white dark:text-[#1E1E1E]"
             >
               {t("Close yesterday", "سد البارحة")}
             </button>

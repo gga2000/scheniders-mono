@@ -82,9 +82,10 @@ export function slotLabels(nowMs: number, lang: ConsoleLang): string[] {
   });
 }
 
-/** Every part in the page's order, with its newest check, or null before its first check. */
+/** Every part with its newest check, or null before its first one: what needs someone first, the rest in the page's order. */
 export function partsInOrder(board: z.infer<typeof boardSchema>): Array<{ part: Part; row: BoardPart | null }> {
-  return PARTS.map((part) => ({ part, row: board.parts.find((p) => p.part === part) ?? null }));
+  const rank = (row: BoardPart | null) => (row?.state === "down" ? 0 : row?.state === "warn" ? 1 : 2);
+  return PARTS.map((part) => ({ part, row: board.parts.find((p) => p.part === part) ?? null })).sort((a, b) => rank(a.row) - rank(b.row));
 }
 
 export interface BoardLead {

@@ -13,7 +13,8 @@
  */
 @theme {
   --text-xs: 0.8125rem;
-  --text-xs--line-height: calc(1.125 / 0.8125);
+  /* A length, not a ratio: 1.125 / 0.8125 came out a hair under 18 px, and the browser then drew the words 1 px above the middle of every chip. */
+  --text-xs--line-height: 1.125rem;
 }
 
 /*

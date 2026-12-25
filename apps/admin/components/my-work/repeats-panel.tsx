@@ -54,7 +54,7 @@ export function RepeatsPanel({
                     onClick={() => (sure ? onStop(r.id) : setAsking(r.id))}
                     onBlur={() => setAsking(null)}
                     className={cn(
-                      "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border px-3 text-[13px] font-semibold transition-colors disabled:opacity-50",
+                      "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition-colors disabled:opacity-50",
                       sure ? "border-red-600 bg-red-600 text-white hover:bg-red-700" : "border-[var(--card-border)] text-foreground/80 hover:bg-foreground/5",
                     )}
                   >

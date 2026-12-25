@@ -23,6 +23,9 @@ export interface HelpFor {
   demoStore: string | null;
 }
 
+/** Vercel's own page of settings: it asks which project, then opens the keys. */
+const VERCEL_KEYS_URL = "https://vercel.com/d?to=%2F%5Bteam%5D%2F%5Bproject%5D%2Fsettings%2Fenvironment-variables";
+
 /** The help for what a check found, or null for a part that runs or has nothing to say. */
 export function partHelp(detail: CheckDetail, { lang, superAdmin, demoStore }: HelpFor): PartHelp | null {
   const t = (en: string, ar: string) => (lang === "ar" ? ar : en);
@@ -87,16 +90,17 @@ export function partHelp(detail: CheckDetail, { lang, superAdmin, demoStore }: H
       return red(
         t("New parcels do not reach Prime, and statuses and payments are not read back.", "الطرود الجديدة ما توصل لبرايم، والحالات والدفعات ما تنقري."),
         t(
-          "Ask Prime for new login keys and save them in Vercel. They work from the app's next update.",
-          "اطلب من برايم مفاتيح دخول جديدة واحفظها بـ Vercel. تشتغل ويا التحديث الجاي للتطبيق.",
+          "Ask Prime for a new login key and put it in Vercel, project scheniders-platform. The link is back with the app's next update.",
+          "اطلب من برايم مفتاح دخول جديد، وحطه بـ Vercel بمشروع scheniders-platform. الربط يرجع ويا التحديث الجاي للتطبيق.",
         ),
+        { href: VERCEL_KEYS_URL, label: t("Open Vercel", "افتح Vercel"), newTab: true },
       );
     case "prime_stale":
       return red(
         t("The parcel statuses and Prime's payments in the app are old.", "حالات الطرود ودفعات برايم بالتطبيق قديمة."),
         t(
           "Open Prime's own site. If it does not open either, wait for them. If it does, look at Hourly jobs on this page.",
-          "افتح موقع برايم. إذا هو هم ما يفتح، انتظرهم. إذا يفتح، شوف «الشغلات كل ساعة» بهالصفحة.",
+          "افتح موقع برايم. إذا هو هم ما يفتح، انتظرهم. إذا يفتح، شوف «شغل النظام كل ساعة» بهالصفحة.",
         ),
       );
     case "prime_errors":

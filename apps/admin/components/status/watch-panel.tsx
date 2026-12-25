@@ -55,7 +55,7 @@ export function WatchPanel({
               {tools && (
                 <button type="button" className={cn(QUIET_BUTTON, "shrink-0 whitespace-nowrap")} disabled={tools.switching} onClick={() => tools.onSwitch(o.part, false, "")}>
                   <Eye className="h-4 w-4" aria-hidden="true" />
-                  {t("Watch again", "رجّع راقبه")}
+                  {t("Watch again", "ارجع راقبه")}
                 </button>
               )}
             </li>

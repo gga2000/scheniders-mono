@@ -1,9 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
-import { BellRing, CheckCircle2, Loader2, Smartphone, Sunrise } from "lucide-react";
-import { EmptyState, IconTile, MAIN_BUTTON, MeterRow, Panel, QUIET_BUTTON, ToneChip } from "@/components/shared/kit";
+import { BellRing, CheckCircle2, Loader2, Smartphone, Sunrise, type LucideIcon } from "lucide-react";
+import { EmptyState, IconTile, MAIN_BUTTON, MeterRow, Panel, QUIET_BUTTON, ToneChip, type Tone } from "@/components/shared/kit";
 import { useSupportPush } from "@/hooks/use-support-push";
 import { useConsoleLang, useT } from "@/lib/console-lang";
 import { formatDayTime } from "@/lib/format";
@@ -72,82 +72,91 @@ export interface TestAlertTools {
   result: boolean | null;
 }
 
-/** Who hears about a red part, and how: the rules Ali chose (q4), and this device's alerts switch. */
+/** Who hears about a red part, and how: the rules Ali chose (q4), each with its own button, and this device's alerts switch. */
 export function AlertsPanel({ test }: { test?: TestAlertTools }) {
   const t = useT();
   const device = useSupportPush();
-  const deviceOn = device.state === "on";
 
   return (
     <Panel title={t("Who gets the alert", "منو يوصله التنبيه")}>
-      <ul className="space-y-3">
-        <li className="flex items-start gap-3">
-          <IconTile icon={BellRing} tone="red" size="sm" />
-          <div className="min-w-0">
-            <p className="text-sm font-semibold text-foreground">{t("Super admins, on the phone", "السوبر أدمن، عالموبايل")}</p>
-            <p className="text-xs text-foreground/70">
-              {t(
-                "Red only. Once per part per hour, and once when it works again.",
-                "بس الأحمر. مرة وحدة لكل جزء بالساعة، ومرة لمن يرجع يشتغل.",
-              )}
+      <ul className="space-y-4">
+        <AlertRow
+          icon={BellRing}
+          tone="red"
+          title={t("Super admins, on the phone", "السوبر أدمن، عالموبايل")}
+          note={t("Red only. Once per part per hour, and once when it works again.", "بس الأحمر. مرة وحدة لكل جزء بالساعة، ومرة لمن يرجع يشتغل.")}
+        >
+          {test && (
+            <button type="button" className={cn(QUIET_BUTTON, "mt-2")} disabled={test.sending} aria-busy={test.sending} onClick={test.onSend}>
+              {test.sending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+              {t("Send a test alert", "دز تنبيه تجربة")}
+            </button>
+          )}
+          {test && test.result !== null && (
+            <p role="status" className={cn("mt-2 text-xs", test.result ? "text-[var(--ink-green)]" : "text-[var(--ink-amber)]")}>
+              {test.result
+                ? t("Sent. It should ring on every super admin's phone within a minute.", "انرسل. لازم يرن على موبايل كل سوبر أدمن خلال دقيقة.")
+                : t("Not sent: no super admin has alerts on a device yet.", "ما انرسل: ولا سوبر أدمن مشغل التنبيهات على جهاز.")}
             </p>
-          </div>
-        </li>
-        <li className="flex items-start gap-3">
-          <IconTile icon={Sunrise} tone="amber" size="sm" />
-          <div className="min-w-0">
-            <p className="text-sm font-semibold text-foreground">{t("Morning brief, at 09:00", "ملخص الصبح، الساعة 9")}</p>
-            <p className="text-xs text-foreground/70">
-              {t(
-                "Yesterday's new shops, orders, sales and money added, today's trials and receipts, and this page in one line.",
-                "متاجر البارحة الجديدة والطلبات والمبيعات والفلوس المضافة، وتجارب اليوم والوصولات، وهالصفحة بسطر واحد.",
-              )}
-            </p>
-          </div>
-        </li>
+          )}
+        </AlertRow>
+        <AlertRow
+          icon={Sunrise}
+          tone="amber"
+          title={t("Morning brief, at 09:00", "ملخص الصبح، الساعة 09:00")}
+          note={t(
+            "Yesterday's new shops, orders, sales and money added, today's trials and receipts, and this page in one line.",
+            "متاجر البارحة الجديدة والطلبات والمبيعات والفلوس المضافة، وتجارب اليوم والوصولات، وهالصفحة بسطر واحد.",
+          )}
+        />
+        <DeviceRow device={device} />
       </ul>
-
-      <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-[var(--card-border)] pt-4">
-        {device.state === "on" || device.state === "off" ? (
-          <button
-            type="button"
-            className={deviceOn ? QUIET_BUTTON : MAIN_BUTTON}
-            disabled={device.busy}
-            aria-busy={device.busy}
-            onClick={() =>
-              void (deviceOn ? device.turnOff() : device.turnOn()).then(
-                () => toast.success(deviceOn ? t("Alerts off on this device.", "التنبيهات انطفت بهالجهاز.") : t("Alerts on for this device.", "التنبيهات اشتغلت بهالجهاز.")),
-                (error: unknown) => toast.error(error instanceof Error ? error.message : t("Could not change alerts.", "ما كدرنا نغير التنبيهات.")),
-              )
-            }
-          >
-            {device.busy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Smartphone className="h-4 w-4" aria-hidden="true" />}
-            {deviceOn ? t("Alerts on, this device", "التنبيهات شغالة بهالجهاز") : t("Turn on alerts here", "شغّل التنبيهات هنا")}
-          </button>
-        ) : (
-          device.state !== "checking" && (
-            <p className="text-xs text-foreground/70">
-              {device.state === "blocked"
-                ? t("Alerts are blocked for this site in the browser.", "التنبيهات مسدودة لهالموقع بالمتصفح.")
-                : t("This browser cannot get alerts.", "هالمتصفح ما يستلم تنبيهات.")}
-            </p>
-          )
-        )}
-        {test && (
-          <button type="button" className={QUIET_BUTTON} disabled={test.sending} onClick={test.onSend}>
-            {test.sending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-            {t("Send a test alert", "دز تنبيه تجربة")}
-          </button>
-        )}
-      </div>
-      {test && test.result !== null && (
-        <p role="status" className={cn("mt-2 text-xs", test.result ? "text-[var(--ink-green)]" : "text-[var(--ink-amber)]")}>
-          {test.result
-            ? t("Sent. It should ring on every super admin's phone within a minute.", "انرسل. لازم يرن على موبايل كل سوبر أدمن خلال دقيقة.")
-            : t("Not sent: no super admin has alerts on a device yet.", "ما انرسل: ولا سوبر أدمن مشغل التنبيهات على جهاز.")}
-        </p>
-      )}
     </Panel>
+  );
+}
+
+/** One line of the alerts card: who or what rings, when, and its button under the words. */
+function AlertRow({ icon, tone, title, note, children }: { icon: LucideIcon; tone: Tone; title: string; note: string; children?: ReactNode }) {
+  return (
+    <li className="flex items-start gap-3">
+      <IconTile icon={icon} tone={tone} size="sm" />
+      <div className="min-w-0">
+        <p className="text-sm font-semibold text-foreground">{title}</p>
+        <p className="text-xs text-foreground/70">{note}</p>
+        {children}
+      </div>
+    </li>
+  );
+}
+
+/** This device: whether it rings, said in words, and the button that changes it. */
+function DeviceRow({ device }: { device: ReturnType<typeof useSupportPush> }) {
+  const t = useT();
+  if (device.state === "checking") return null;
+  const on = device.state === "on";
+  const note = {
+    on: t("Alerts are on.", "التنبيهات شغالة."),
+    off: t("Alerts are off.", "التنبيهات مطفية."),
+    blocked: t("The browser blocks alerts for this site.", "المتصفح ساد التنبيهات لهالموقع."),
+    unsupported: t("This browser cannot get alerts.", "هالمتصفح ما يستلم تنبيهات."),
+  }[device.state];
+  const failed = (error: unknown) => toast.error(error instanceof Error ? error.message : t("Could not change alerts.", "ما كدرنا نغير التنبيهات."));
+  const press = () =>
+    void (on
+      ? device.turnOff().then(() => toast.success(t("Alerts off on this device.", "التنبيهات انطفت بهالجهاز.")), failed)
+      : device.turnOn().then((now) => {
+          if (now) toast.success(t("Alerts on for this device.", "التنبيهات اشتغلت بهالجهاز."));
+        }, failed));
+
+  return (
+    <AlertRow icon={Smartphone} tone="grey" title={t("This device", "هالجهاز")} note={note}>
+      {(on || device.state === "off") && (
+        <button type="button" className={cn(on ? QUIET_BUTTON : MAIN_BUTTON, "mt-2")} disabled={device.busy} aria-busy={device.busy} onClick={press}>
+          {device.busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+          {on ? t("Turn off alerts", "طفي التنبيهات") : t("Turn on alerts", "شغّل التنبيهات")}
+        </button>
+      )}
+    </AlertRow>
   );
 }
 
