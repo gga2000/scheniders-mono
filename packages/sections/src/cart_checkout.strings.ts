@@ -44,6 +44,8 @@ export const CART_STRINGS = {
   /** A code that is on while the basket is still too small for it. */
   promoFrom: { en: "Works from {amount}", ar: "يشتغل من {amount} وفوق", ku: "لە {amount} بەرەوژوور کار دەکات" },
   promoRemove: { en: "Remove", ar: "شيل", ku: "لابردن" },
+  /** Under a gift the cart has earned: the checkout adds it by itself. */
+  giftComesWith: { en: "Comes with your order", ar: "تجي ويا طلبك", ku: "لەگەڵ داواکارییەکەت دێت" },
 } as const;
 
 export type CartStringKey = keyof typeof CART_STRINGS;

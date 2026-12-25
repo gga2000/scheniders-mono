@@ -540,7 +540,7 @@ export default async function PreviewPage({
     );
   }
 
-  const picked = await loadPickedProducts(tenant.id, pageConfig.sections, products);
+  const picked = await loadPickedProducts(tenant.id, pageConfig.sections, products, v2.commerce);
 
   const renderCtx = {
     // Pruned: the live renderer is a client component, so this
