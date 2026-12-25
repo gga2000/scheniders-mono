@@ -14,29 +14,19 @@
 
 "use client";
 
-import { applyStoreCode, removeStoreCode } from "./helpers/store-code";
-import { codeOfferOn, liveOffersOf, offerBasket, offerDiscount } from "./helpers/offer-basket";
-import { useState } from "react";
-import {
-  resolveI18n,
-  computeDiscount,
-  computeBundleDiscounts,
-  quoteDelivery,
-  summarizeDelivery,
-  formatHours,
-  stackDiscounts,
-} from "@scheniders/shared";
-import type { DeliveryQuote, DiscountCode, StoreConfigV2 } from "@scheniders/shared";
-import type { LocaleCode } from "@scheniders/shared";
+import type { ReactNode, RefObject } from "react";
+import { formatHours, resolveI18n, summarizeDelivery } from "@scheniders/shared";
+import type { DeliveryQuote, LocaleCode, StoreConfigV2 } from "@scheniders/shared";
 import { CenteredSectionHeader, ChunkyButton, ChunkyLink, WhatsAppButton } from "./helpers/primitives";
 import { ChapterHeading } from "./helpers/chapter-heading";
 import { useStoreBase } from "./helpers/store-context";
 import { formatPrice } from "./helpers/format";
+import { cartBill, type CartBill, type CodeRow } from "./helpers/cart-bill";
 import { useCart, useCartHydrated } from "./helpers/cart-store";
 import { readingRowClass, readingTextClass, readsRtl } from "./helpers/reading";
+import { RollingPrice } from "./helpers/rolling-price";
 import {
   ReceiptRow,
-  SOFT_FIELD,
   SOFT_PRIMARY,
   SOFT_RECEIPT,
   SoftPrimaryBody,
@@ -45,6 +35,14 @@ import {
 import { FIELD_BORDER, cn } from "./helpers/utils";
 import { whatsappCartLink } from "./helpers/whatsapp";
 import { cs, deliveryRangeText } from "./cart_checkout.strings";
+import { CodeBox } from "./code-ticket/code-box";
+import { CodeTicket } from "./code-ticket/code-ticket";
+import { CountedFigure } from "./code-ticket/counted-figure";
+import { RemoveCode } from "./code-ticket/remove-code";
+import { TicketSpot } from "./code-ticket/ticket-spot";
+import { useStoreCode } from "./code-ticket/use-store-code";
+import { useTicket } from "./code-ticket/use-ticket";
+import { whatItGives, worksFrom } from "./code-ticket/what-it-gives";
 import type { ClientSectionContext } from "./_types";
 import type { Props } from "./cart_summary";
 
@@ -69,54 +67,26 @@ export function CartSummaryRender({
   const base = useStoreBase();
   const items = useCart((s) => s.items);
   const cartLoaded = useCartHydrated();
-  const subtotal = useCart((s) => s.getTotal());
-  const storedCoupon = useCart((s) => s.coupon);
-  // While the offer the shopper's own code opens is on, an older typed code
-  // steps aside: the two never add up, and the checkout holds the same rule.
-  const keyOn = codeOfferOn(ctx.tenant);
-  const coupon = keyOn ? null : storedCoupon;
-  const couponCode = coupon?.code ?? null;
-  const setCoupon = useCart((s) => s.setCoupon);
-  const tenantId = ctx.tenant.id;
   const heading = resolveI18n(props.heading_i18n, locale);
   const checkoutLabel = resolveI18n(props.checkout_label_i18n, locale);
-  const [promoCode, setPromoCode] = useState((keyOn ? liveOffersOf(ctx.tenant)?.key?.code : couponCode) ?? "");
-  const [promoStatus, setPromoStatus] = useState<
-    "idle" | "applied" | "invalid"
-  >(keyOn || couponCode ? "applied" : "idle");
 
   const empty = items.length === 0;
+  const rtl = readsRtl(locale);
   const line = cn("flex justify-between", readingRowClass(locale));
   const commerce = (
     ctx.tenant as { store_config_v2?: StoreConfigV2 | null } | undefined
   )?.store_config_v2?.commerce;
-  // No governorate on the cart page: the fee every governorate pays for this
-  // basket, «مجاني» only when every one is free; else the range they span,
-  // and the total before delivery. The checkout prices the chosen
-  // governorate by the same rule (quoteDelivery), the shipping policy too.
-  const basket = { subtotalIqd: subtotal, itemCount: items.length, offers: offerBasket(ctx.tenant, items) };
-  const delivery = quoteDelivery(commerce, basket, null);
+  const code = useStoreCode(ctx.tenant, useCart((s) => s.getTotal()));
+  const now = cartBill({ tenant: ctx.tenant, commerce, items, coupon: code.coupon, key: code.key });
+  // Without its box on the page a code is only a row of the bill.
+  const ticketOf = props.show_promo_input ? code.on : null;
+  const ticket = useTicket<CartBill>({ code: ticketOf, saves: now.codeRow !== null, bill: now }, rtl);
+  /** What the bill shows: until the code's saving has landed in it, the figures from before. */
+  const bill = ticket.bill;
   // A delivery time only when the merchant set one for every governorate.
-  const eta = summarizeDelivery(commerce, basket).eta_hours;
-  // Discount: a client-side PREVIEW of the applied coupon (the server
-  // re-validates + records the authoritative amount at checkout).
-  const discount = computeDiscount(subtotal, couponCode, coupon ? [coupon] : null);
-  const couponAmount = discount?.amount_iqd ?? 0;
-  // Bundle savings preview ("frequently bought together"); server re-resolves.
-  const bundleAmount = computeBundleDiscounts(
-    items,
-    commerce?.bundles,
-  ).total_amount_iqd;
-  // The shop's offer the cart meets ("10% off from 50,000"), its own row.
-  // No governorate here, so an offer for some governorates shows at checkout.
-  // Stacked as the checkout stacks them: offer, coupon, bundle.
-  const [offerAmount, couponApplied, bundleApplied] = stackDiscounts(subtotal, [
-    offerDiscount(ctx.tenant, items, null).amount,
-    couponAmount,
-    bundleAmount,
-  ]).applied;
-  const discountAmount = couponApplied + bundleApplied;
-  const total = subtotal - offerAmount - discountAmount + (delivery.known ? delivery.fee_iqd : 0);
+  const eta = summarizeDelivery(commerce, now.basket).eta_hours;
+  const gives = whatItGives(code, locale);
+  const needs = worksFrom(code);
   /** The default style's chrome: Arabic in every locale but English. */
   const chrome: LocaleCode = t ? "ar" : "en";
 
@@ -124,31 +94,28 @@ export function CartSummaryRender({
   // the products. A bill of zeros and a dead button under it only confuse.
   if (cartLoaded && empty) return null;
 
-  async function applyPromo(): Promise<void> {
-    const typed = promoCode.trim();
-    if (!typed) {
-      setCoupon(null);
-      if (keyOn) await removeStoreCode();
-      setPromoStatus("idle");
-      return;
-    }
-    // The store's codes are not in the page: ask the server about this one.
-    const answer = await applyStoreCode(tenantId, typed);
-    if (answer.kind === "key") {
-      setCoupon(null);
-      setPromoStatus("applied");
-      return;
-    }
-    if (answer.kind === "coupon" && computeDiscount(subtotal, typed, [answer.discount])) {
-      // One code at a time: the coupon replaces the shopper's other code.
-      if (keyOn) await removeStoreCode();
-      setCoupon(answer.discount);
-      setPromoStatus("applied");
-    } else {
-      setCoupon(null);
-      setPromoStatus("invalid");
-    }
-  }
+  const applyCode = () => {
+    ticket.asked();
+    void code.apply();
+  };
+
+  /** A figure of the bill: on the ticket's torn end in the row the code lowers. */
+  const figure = (row: CodeRow, amount: (of: CartBill) => ReactNode, wasThere: boolean): ReactNode =>
+    ticketOf !== null && now.codeRow === row ? (
+      <CountedFigure
+        rtl={rtl}
+        look={props.style === "soft" ? "soft" : "chunky"}
+        falls={ticket.falls}
+        landed={ticket.landed}
+        before={wasThere ? amount(bill) : null}
+      >
+        {amount(now)}
+      </CountedFigure>
+    ) : (
+      amount(bill)
+    );
+  /** The code brings this row, so the bill opens for it. */
+  const opens = (row: CodeRow, wasThere: boolean) => (ticket.falls && now.codeRow === row && !wasThere ? "" : undefined);
 
   const phone =
     (ctx.tenant as { contact_phone?: string | null } | undefined)
@@ -165,14 +132,14 @@ export function CartSummaryRender({
           })),
           // Marked «بدون التوصيل» while the governorates' fees differ, as
           // the total row is.
-          total: { amount: formatPrice(total, locale), withDelivery: delivery.known },
+          total: { amount: formatPrice(now.total, locale), withDelivery: now.delivery.known },
         },
         locale,
       );
 
   if (props.style === "soft") {
     const note = [
-      delivery.known ? null : cs("deliveryVaries", locale),
+      bill.delivery.known ? null : cs("deliveryVaries", locale),
       eta
         ? cs("deliveryWithin", locale, {
             hours:
@@ -190,34 +157,39 @@ export function CartSummaryRender({
         heading={heading}
         checkoutLabel={checkoutLabel}
         checkoutHref={empty ? null : `${base}/checkout`}
-        subtotal={subtotal}
-        delivery={delivery}
+        receipt={ticket.root}
+        bill={bill}
+        codeRow={now.codeRow}
+        figure={figure}
+        opens={opens}
         deliveryNote={note}
-        offerAmount={offerAmount}
-        discountAmount={discountAmount}
-        discountCode={discount?.code ?? null}
-        total={total}
+        couponCode={ticketOf === null ? (code.coupon?.code ?? null) : null}
+        // A cart that has just been read in is not a change of its total.
+        rollsSince={cartLoaded ? "cart" : "page"}
         waHref={waHref}
-        promo={
-          props.show_promo_input
-            ? {
-                value: promoCode,
-                status: promoStatus,
-                onChange: (v) => {
-                  setPromoCode(v);
-                  setPromoStatus("idle");
-                },
-                onApply: () => void applyPromo(),
-              }
-            : null
+        codeBox={
+          props.show_promo_input ? (
+            <CodeBox
+              locale={locale}
+              store={code}
+              gives={gives}
+              counts={now.codeRow !== null && !ticket.falls}
+              worksFrom={needs === null ? null : formatPrice(needs, locale)}
+              forms={ticket.forms}
+              onType={ticket.getReady}
+              onApply={applyCode}
+            />
+          ) : null
         }
       />
     );
   }
 
+  const off = (iqd: number) => <bdi>−{formatPrice(iqd, locale)}</bdi>;
   return (
     <section className="px-4 py-bk-section-dense">
       <div
+        ref={ticket.root}
         className="p-bk-lg sm:p-bk-xl"
         style={{
           backgroundColor: RAISED_CARD_BG,
@@ -241,36 +213,19 @@ export function CartSummaryRender({
               {t ? "المجموع الفرعي" : "Subtotal"}
             </dt>
             <dd className="font-display font-black text-bk-ink">
-              <bdi>{formatPrice(subtotal, locale)}</bdi>
+              <bdi>{formatPrice(bill.subtotal, locale)}</bdi>
             </dd>
           </div>
           <div className={line}>
             <dt className="text-bk-ink-soft">{t ? "التوصيل" : "Delivery"}</dt>
             <dd className="font-display font-black text-bk-ink">
-              {!delivery.known ? (
-                <bdi>{deliveryRangeText(delivery.range, chrome)}</bdi>
-              ) : delivery.fee_iqd === 0 ? (
-                <span
-                  className="inline-flex items-center gap-1 px-2.5 py-0.5 text-xs bk-caps"
-                  style={{
-                    backgroundColor:
-                      "color-mix(in srgb, var(--bk-success, #7cf0bd) 18%, transparent)",
-                    color: "var(--bk-ink, #1a1a1a)",
-                    border: INK_BORDER,
-                    borderRadius: "var(--bk-radius-pill, 9999px)",
-                  }}
-                >
-                  {t ? "مجاني" : "Free"}
-                </span>
-              ) : (
-                <bdi>{formatPrice(delivery.fee_iqd, locale)}</bdi>
-              )}
+              {figure("delivery", ({ delivery }) => <ChunkyDelivery delivery={delivery} locale={locale} />, true)}
             </dd>
           </div>
-          {(!delivery.known || eta) && (
+          {(!bill.delivery.known || eta) && (
             <div className={cn("-mt-1 text-xs text-bk-ink-soft", readingTextClass(locale))} data-delivery-note>
               {[
-                delivery.known ? null : cs("deliveryVaries", chrome),
+                bill.delivery.known ? null : cs("deliveryVaries", chrome),
                 eta
                   ? (t ? "التوصيل خلال " : "Delivery in ") +
                     (eta.min === eta.max
@@ -282,23 +237,28 @@ export function CartSummaryRender({
                 .join(" · ")}
             </div>
           )}
-          {offerAmount > 0 && (
-            <div className={line} data-offer-discount>
+          {(bill.offer > 0 || now.codeRow === "offer") && (
+            <div className={line} data-offer-discount data-ticket-row={opens("offer", bill.offer > 0)}>
               <dt className="text-bk-ink-soft">{t ? "خصم العرض" : "Offer"}</dt>
               <dd className="font-display font-black text-bk-success">
-                <bdi>−{formatPrice(offerAmount, locale)}</bdi>
+                {figure("offer", (of) => off(of.offer), bill.offer > 0)}
               </dd>
             </div>
           )}
-          {discountAmount > 0 && (
-            <div className={line}>
+          {now.coupon > 0 && (
+            <div className={line} data-ticket-row={opens("coupon", bill.coupon > 0)}>
               <dt className="text-bk-ink-soft">
-                {t ? "الخصم" : "Discount"}
-                {discount ? ` (${discount.code})` : ""}
+                {ticketOf ? cs("codeDiscount", chrome) : `${t ? "الخصم" : "Discount"} (${code.on ?? ""})`}
               </dt>
               <dd className="font-display font-black text-bk-success">
-                <bdi>−{formatPrice(discountAmount, locale)}</bdi>
+                {figure("coupon", (of) => off(of.coupon), bill.coupon > 0)}
               </dd>
+            </div>
+          )}
+          {bill.bundle > 0 && (
+            <div className={line}>
+              <dt className="text-bk-ink-soft">{t ? "الخصم" : "Discount"}</dt>
+              <dd className="font-display font-black text-bk-success">{off(bill.bundle)}</dd>
             </div>
           )}
           <div
@@ -307,14 +267,14 @@ export function CartSummaryRender({
           >
             <dt className="font-display font-black bk-caps text-bk-ink">
               {t ? "المجموع" : "Total"}
-              {!delivery.known && (
+              {!bill.delivery.known && (
                 <span className="ms-1 font-body text-xs font-normal normal-case text-bk-ink-soft">
                   {cs("totalBeforeDelivery", chrome)}
                 </span>
               )}
             </dt>
             <dd className="font-display font-black text-xl text-bk-primary-text">
-              <bdi>{formatPrice(total, locale)}</bdi>
+              <bdi>{ticketOf ? <RollingPrice value={bill.total} locale={locale} /> : formatPrice(bill.total, locale)}</bdi>
             </dd>
           </div>
         </dl>
@@ -329,39 +289,40 @@ export function CartSummaryRender({
             >
               {t ? "كود الخصم" : "Promo code"}
             </label>
-            <div className={cn("flex gap-bk-xs", readingRowClass(locale))}>
-              <input
-                id="cart-promo-input"
-                type="text"
-                autoComplete="off"
-                value={promoCode}
-                onChange={(e) => {
-                  setPromoCode(e.target.value);
-                  setPromoStatus("idle");
-                }}
-                aria-invalid={promoStatus === "invalid" || undefined}
-                aria-describedby={
-                  promoStatus === "idle" ? undefined : "cart-promo-status"
-                }
-                className="flex-1 min-w-0 px-3 py-2 font-body text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bk-focus"
-                style={{
-                  backgroundColor: "var(--bk-surface, #ffffff)",
-                  border: FIELD_BORDER,
-                  borderRadius: "var(--bk-radius-input, 0.75rem)",
-                  color: "var(--bk-ink, #1a1a1a)",
-                }}
-                placeholder={t ? "اكتب الكود" : "Enter code"}
-              />
-              <ChunkyButton
-                type="button"
-                bg="butter"
-                size="sm"
-                onClick={() => void applyPromo()}
-              >
-                {t ? "تطبيق" : "Apply"}
-              </ChunkyButton>
-            </div>
-            {promoStatus === "invalid" && (
+            <TicketSpot
+              forms={ticket.forms}
+              field={
+                <div className={cn("flex gap-bk-xs", readingRowClass(locale))}>
+                  <input
+                    id="cart-promo-input"
+                    type="text"
+                    autoComplete="off"
+                    value={code.on ?? code.typed}
+                    onFocus={ticket.getReady}
+                    onChange={(e) => code.type(e.target.value)}
+                    aria-invalid={code.answer === "no" || undefined}
+                    aria-describedby={code.answer === "none" ? undefined : "cart-promo-status"}
+                    className="flex-1 min-w-0 px-3 py-2 font-body text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bk-focus"
+                    style={{
+                      backgroundColor: "var(--bk-surface, #ffffff)",
+                      border: FIELD_BORDER,
+                      borderRadius: "var(--bk-radius-input, 0.75rem)",
+                      color: "var(--bk-ink, #1a1a1a)",
+                    }}
+                    placeholder={t ? "اكتب الكود" : "Enter code"}
+                  />
+                  <ChunkyButton type="button" bg="butter" size="sm" onClick={applyCode}>
+                    {t ? "تطبيق" : "Apply"}
+                  </ChunkyButton>
+                </div>
+              }
+              ticket={
+                ticketOf && (
+                  <CodeTicket code={ticketOf} gives={gives} torn={now.codeRow !== null && !ticket.falls} rtl={rtl} look="chunky" />
+                )
+              }
+            />
+            {code.answer === "no" && (
               <p
                 id="cart-promo-status"
                 role="alert"
@@ -370,13 +331,23 @@ export function CartSummaryRender({
                 {t ? "الكود مو صحيح" : "Code not valid"}
               </p>
             )}
-            {promoStatus === "applied" && (
+            {code.answer === "yes" && (
               <p
                 id="cart-promo-status"
                 className="font-label font-bold text-xs text-bk-ink"
               >
                 {t ? "انطبق الكود" : "Code applied"}
               </p>
+            )}
+            {ticketOf && (
+              <div className={cn(line, "items-center font-label text-xs font-bold text-bk-ink")}>
+                <p role="status">
+                  {now.codeRow === null && needs !== null
+                    ? cs("promoFrom", chrome, { amount: formatPrice(needs, locale) })
+                    : cs("promoApplied", chrome)}
+                </p>
+                <RemoveCode code={ticketOf} locale={locale} busy={code.busy} onRemove={() => void code.remove()} />
+              </div>
             )}
           </div>
         )}
@@ -440,63 +411,81 @@ export function CartSummaryRender({
   );
 }
 
+/** The default style's delivery figure, «مجاني» on a small pill. */
+function ChunkyDelivery({ delivery, locale }: { delivery: DeliveryQuote; locale: LocaleCode }) {
+  const arabic = locale !== "en";
+  if (!delivery.known) return <bdi>{deliveryRangeText(delivery.range, arabic ? "ar" : "en")}</bdi>;
+  if (delivery.fee_iqd > 0) return <bdi>{formatPrice(delivery.fee_iqd, locale)}</bdi>;
+  return (
+    <span
+      className="inline-flex items-center gap-1 px-2.5 py-0.5 text-xs bk-caps"
+      style={{
+        backgroundColor:
+          "color-mix(in srgb, var(--bk-success, #7cf0bd) 18%, transparent)",
+        color: "var(--bk-ink, #1a1a1a)",
+        border: INK_BORDER,
+        borderRadius: "var(--bk-radius-pill, 9999px)",
+      }}
+    >
+      {arabic ? "مجاني" : "Free"}
+    </span>
+  );
+}
+
 /** style "soft" (slice 1h): the express receipt and its order button. */
 function SoftCartSummary({
   locale,
   heading,
   checkoutLabel,
   checkoutHref,
-  subtotal,
-  delivery,
+  receipt,
+  bill,
+  codeRow,
+  figure,
+  opens,
   deliveryNote,
-  offerAmount,
-  discountAmount,
-  discountCode,
-  total,
+  couponCode,
+  rollsSince,
   waHref,
-  promo,
+  codeBox,
 }: {
   locale: LocaleCode;
   heading: string;
   checkoutLabel: string;
   /** Null while the cart is empty: the action is a disabled button. */
   checkoutHref: string | null;
-  subtotal: number;
-  delivery: DeliveryQuote;
+  receipt: RefObject<HTMLDivElement | null>;
+  bill: CartBill;
+  /** The row the shopper's code lowers, there before its saving has landed. */
+  codeRow: CodeRow | null;
+  figure: (row: CodeRow, amount: (of: CartBill) => ReactNode, wasThere: boolean) => ReactNode;
+  opens: (row: CodeRow, wasThere: boolean) => "" | undefined;
   deliveryNote: string;
-  /** The shop's offer the cart met, shown on its own row. */
-  offerAmount: number;
-  discountAmount: number;
-  discountCode: string | null;
-  total: number;
+  /** Beside the coupon's row when no ticket on the page says it. */
+  couponCode: string | null;
+  /** The total rolls from one amount to the next for as long as this stays the same. */
+  rollsSince: string;
   waHref: string | null;
-  promo: {
-    value: string;
-    status: "idle" | "applied" | "invalid";
-    onChange: (value: string) => void;
-    onApply: () => void;
-  } | null;
+  codeBox: ReactNode;
 }) {
   const rtl = readsRtl(locale);
+  const off = (iqd: number) => <bdi>−{formatPrice(iqd, locale)}</bdi>;
+  const deliveryFigure = ({ delivery }: CartBill) =>
+    !delivery.known ? (
+      <bdi>{deliveryRangeText(delivery.range, locale)}</bdi>
+    ) : delivery.fee_iqd === 0 ? (
+      cs("deliveryFree", locale)
+    ) : (
+      <bdi>{formatPrice(delivery.fee_iqd, locale)}</bdi>
+    );
   return (
     <section className="px-4 py-bk-section-dense" data-cart-style="soft">
       <ChapterHeading locale={locale} title={heading} titleField="heading_i18n" />
-      <div className={cn(SOFT_RECEIPT, "divide-y divide-dashed divide-bk-divider px-4")} data-receipt-soft="">
+      <div ref={receipt} className={cn(SOFT_RECEIPT, "divide-y divide-dashed divide-bk-divider px-4")} data-receipt-soft="">
+        {codeBox}
         <div>
-          <ReceiptRow rtl={rtl} label={cs("subtotal", locale)} value={<bdi>{formatPrice(subtotal, locale)}</bdi>} />
-          <ReceiptRow
-            rtl={rtl}
-            label={cs("delivery", locale)}
-            value={
-              !delivery.known ? (
-                <bdi>{deliveryRangeText(delivery.range, locale)}</bdi>
-              ) : delivery.fee_iqd === 0 ? (
-                cs("deliveryFree", locale)
-              ) : (
-                <bdi>{formatPrice(delivery.fee_iqd, locale)}</bdi>
-              )
-            }
-          />
+          <ReceiptRow rtl={rtl} label={cs("subtotal", locale)} value={<bdi>{formatPrice(bill.subtotal, locale)}</bdi>} />
+          <ReceiptRow rtl={rtl} label={cs("delivery", locale)} value={figure("delivery", deliveryFigure, true)} />
           {deliveryNote && (
             <p
               className={cn("-mt-1 pb-2 font-bk-body text-xs text-bk-ink-soft", rtl ? "text-right" : "text-left")}
@@ -505,67 +494,35 @@ function SoftCartSummary({
               {deliveryNote}
             </p>
           )}
-          {offerAmount > 0 && (
-            <ReceiptRow
-              rtl={rtl}
-              label={cs("offerDiscount", locale)}
-              value={<bdi>−{formatPrice(offerAmount, locale)}</bdi>}
-            />
+          {(bill.offer > 0 || codeRow === "offer") && (
+            <div data-ticket-row={opens("offer", bill.offer > 0)}>
+              <ReceiptRow rtl={rtl} label={cs("offerDiscount", locale)} value={figure("offer", (of) => off(of.offer), bill.offer > 0)} />
+            </div>
           )}
-          {discountAmount > 0 && (
-            <ReceiptRow
-              rtl={rtl}
-              label={cs("discount", locale)}
-              note={discountCode ?? undefined}
-              value={<bdi>−{formatPrice(discountAmount, locale)}</bdi>}
-            />
+          {(bill.coupon > 0 || codeRow === "coupon") && (
+            <div data-ticket-row={opens("coupon", bill.coupon > 0)}>
+              <ReceiptRow
+                rtl={rtl}
+                label={cs("codeDiscount", locale)}
+                note={couponCode ?? undefined}
+                value={figure("coupon", (of) => off(of.coupon), bill.coupon > 0)}
+              />
+            </div>
           )}
+          {bill.bundle > 0 && <ReceiptRow rtl={rtl} label={cs("discount", locale)} value={off(bill.bundle)} />}
         </div>
         <ReceiptRow
           rtl={rtl}
           strong
           label={cs("total", locale)}
-          note={delivery.known ? undefined : cs("totalBeforeDelivery", locale)}
-          value={<bdi>{formatPrice(total, locale)}</bdi>}
+          note={bill.delivery.known ? undefined : cs("totalBeforeDelivery", locale)}
+          value={
+            <bdi>
+              <RollingPrice key={rollsSince} value={bill.total} locale={locale} />
+            </bdi>
+          }
         />
       </div>
-      {promo && (
-        <div className="mt-bk-sm space-y-1">
-          <label htmlFor="cart-promo-input" className="block font-bk-body text-[13px] font-bold text-bk-ink-soft">
-            {cs("promoLabel", locale)}
-          </label>
-          <div className={cn("flex gap-2", rtl && "flex-row-reverse")}>
-            <input
-              id="cart-promo-input"
-              type="text"
-              autoComplete="off"
-              value={promo.value}
-              onChange={(e) => promo.onChange(e.target.value)}
-              aria-invalid={promo.status === "invalid" || undefined}
-              aria-describedby={promo.status === "idle" ? undefined : "cart-promo-status"}
-              className={cn(SOFT_FIELD, "min-w-0 flex-1")}
-              placeholder={cs("promoPlaceholder", locale)}
-            />
-            <button
-              type="button"
-              onClick={promo.onApply}
-              className="min-h-[52px] shrink-0 rounded-bk-input border-bk border-bk-divider bg-bk-surface px-4 font-bk-body text-sm font-bold text-bk-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bk-focus"
-            >
-              {cs("promoApply", locale)}
-            </button>
-          </div>
-          {promo.status === "invalid" && (
-            <p id="cart-promo-status" role="alert" className="font-bk-body text-xs font-bold text-bk-danger">
-              {cs("promoInvalid", locale)}
-            </p>
-          )}
-          {promo.status === "applied" && (
-            <p id="cart-promo-status" role="status" className="font-bk-body text-xs font-bold text-bk-ink">
-              {cs("promoApplied", locale)}
-            </p>
-          )}
-        </div>
-      )}
       <div className="mt-bk-md space-y-bk-xs">
         {checkoutHref ? (
           <a href={checkoutHref} className={SOFT_PRIMARY}>
