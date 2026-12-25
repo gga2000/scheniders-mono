@@ -89,7 +89,7 @@ export function GiveTab() {
         />
         <button
           type="submit"
-          className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-foreground px-3.5 py-2 text-[13px] font-semibold text-background hover:bg-foreground/85"
+          className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-foreground px-3.5 py-2 text-[13px] font-semibold text-background hover:bg-foreground/85"
         >
           <Search className="h-4 w-4" aria-hidden />
           {t("Find", "دوّر")}
@@ -156,7 +156,7 @@ function ShopGive({ shop, can, reread }: { shop: GiftShop; can: (action: AdminAc
         <p className="mt-1 text-[13px] text-foreground/80">
           {plan && (
             <>
-              {t(`${plan} plan, ${formatIQD(shop.price_iqd)} a month`, `خطة ${plan}، ${formatIQD(shop.price_iqd)} بالشهر`)} ·{" "}
+              {t(`${plan} plan, ${formatIQD(shop.price_iqd)} a month`, `باقة ${plan}، ${formatIQD(shop.price_iqd)} بالشهر`)} ·{" "}
             </>
           )}
           {t("Wallet", "المحفظة")}{" "}

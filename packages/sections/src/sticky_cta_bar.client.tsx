@@ -375,7 +375,8 @@ export function StickyCtaBarRender({
           className={primaryWaits ? "flex-1" : undefined}
         >
           {props.secondary_kind === "whatsapp" ? (
-            <WhatsAppIcon className="w-5 h-5" />
+            // In the shop with the boutique footer it casts the same hard shadow as the one there.
+            <WhatsAppIcon className="w-5 h-5 [[data-store-root]:has([data-footer-layout=boutique])_&]:drop-shadow-[1px_1px_0px_#1a1a1a]" />
           ) : (
             <MaterialIcon name="call" />
           )}

@@ -88,6 +88,11 @@ describe("Top-up lines in the feed", () => {
         expect(screen.getByText(/^شحن \u206710,000 د.ع\u2069 انرفض: الوصل مقطوع\. دز الوصل مرة ثانية$/)).toBeTruthy();
     });
 
+    it("says money added to the wallet was taken back out, and why", () => {
+        show([notice("wallet.topup_rejected", { amount: 25000, reason: "التحويل ما وصل", taken_back: true })]);
+        expect(screen.getByText(/^سحبنا \u206725,000 د.ع\u2069 من محفظتك بعد ما ضفناها: التحويل ما وصل$/)).toBeTruthy();
+    });
+
     it("keeps the old line for a refusal sent before reasons existed", () => {
         show([notice("wallet.topup_rejected", { amount: 10000 })]);
         expect(screen.getByText(/^شحن \u206710,000 د.ع\u2069 انرفض\. تأكد من الوصل ودزّه مرة ثانية$/)).toBeTruthy();

@@ -681,6 +681,7 @@ img[data-broken] {
     min-width: 0;
   }
   [data-store-root] > :where(main) > div:has(> [data-section-type="cart_line_items"]),
+  [data-store-root]:has(> :where(main) > div > [data-section-type="cart_summary"]:where(:not(:empty))) > :where(main) > div:has(> [data-section-type="delivery_when"]),
   [data-store-root]:has(> :where(main) > div > [data-section-type="cart_summary"]:where(:not(:empty))) > :where(main) > div:has(> [data-section-type="trust_strip"]),
   [data-store-root]:has(> :where(main) > div > [data-section-type="checkout_order_summary"]:where(:not(:empty))) > :where(main) > div:has(> [data-section-type="trust_strip"]),
   [data-store-root] > :where(main) > div:has(> [data-section-type="checkout_form"]) {
@@ -696,8 +697,17 @@ img[data-broken] {
   [data-store-root] > :where(main) > div:has(> [data-section-type="checkout_order_summary"]:where(:not(:empty))) {
     grid-column: side;
     grid-row: span 2;
-    align-self: start;
-    position: sticky;
+  }
+  /* A food menu's cart has one row more beside the summary: the delivery times. */
+  [data-store-root] > :where(main) > div:has(> [data-section-type="delivery_when"]) ~ div:has(> [data-section-type="cart_summary"]:where(:not(:empty))) {
+    grid-row: span 3;
+  }
+  /* The box around the summary is as tall as the rows beside it, and the
+     summary travels inside that box: a sticky box that is itself on the grid
+     travels to the end of the page, over the footer. `!important`, because a
+     section has its `position` in its style attribute (RenderSection). */
+  [data-store-root] > :where(main) > div > :is([data-section-type="cart_summary"], [data-section-type="checkout_order_summary"]):where(:not(:empty)) {
+    position: sticky !important;
     top: 6.5rem;
   }
 }

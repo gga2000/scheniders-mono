@@ -125,7 +125,7 @@ export function AddMoneyForm({ shopId, shopName, balance, requestIds, onDone, su
       />
       {outOfRange !== null && <p className="mb-2 text-[13px] text-[var(--ink-red)]">{outOfRange}</p>}
       {/* Said once the amount is chosen; only the button waits for how it came (round 20). */}
-      {amountOk && <WillHappen>{t("Wallet after:", "المحفظة بعدها:")} {formatIQD(balance + amount)}.</WillHappen>}
+      {amountOk && <WillHappen>{t(`Wallet after: ${formatIQD(balance + amount)}.`, `المحفظة بعدها: ${formatIQD(balance + amount)}.`)}</WillHappen>}
       <ErrorLine error={add.error} />
       {amountOk && <ReasonFirst reason={how}>{t("Write how it came first.", "اكتب شلون وصلت أول.")}</ReasonFirst>}
       <ConfirmButton disabled={!ready || add.isPending} onClick={() => amount !== null && add.mutate(amount)}>

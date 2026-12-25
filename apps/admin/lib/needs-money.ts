@@ -3,6 +3,7 @@ import { arabicDay, arabicDays } from "@scheniders/shared/trial-report";
 import { shopStop, shopStopFactsSchema, type ShopStopFacts } from "@/lib/shop-stop";
 import { dayOf } from "@/lib/baghdad-day";
 import { formatCount, formatDateKey } from "@/lib/format";
+import { WALLET_PAGE_AR } from "@/lib/owner-app-words";
 import { lockReasonWords } from "@/lib/billing-lock-label";
 import { staffRequestIdSchema } from "@/lib/staff-reason";
 import type { ConsoleLang } from "@/lib/console-lang";
@@ -201,7 +202,7 @@ function dinars(n: number): string {
 }
 
 /** Where the shop tops up, and the other way: a receipt on WhatsApp. */
-const HOW_TO_PAY = "تكدر تشحن من الإعدادات ← الفوترة، أو دزلنا صورة وصل التحويل ونضيفه خلال دقايق.";
+const HOW_TO_PAY = `تكدر تشحن من ${WALLET_PAGE_AR}، أو دزلنا صورة وصل التحويل ونضيفه خلال دقايق.`;
 
 /** Why a shop is locked, as its lock screen says it ("تجربتك خلصت", "اشتراكك ما انخصم"). */
 function lockedBecause(code: string | null): string {
@@ -246,7 +247,7 @@ export function moneyReminderText(reason: NeedsMoneyReason, row: Omit<NeedsMoney
     case "running_low": {
       const left = daysLeft(row);
       const lasts = left === 0 ? "رصيد محفظة متجرك خلص" : `رصيد محفظة متجرك ${dinars(row.balance_iqd)} ويكفي تقريباً ${arabicDays(left)}`;
-      return `هلا، ${lasts}. اشحن من الإعدادات ← الفوترة حتى تبقى رسائل واتساب توصل لزبائنك.`;
+      return `هلا، ${lasts}. اشحن من ${WALLET_PAGE_AR} حتى تبقى رسائل واتساب توصل لزبائنك.`;
     }
   }
 }

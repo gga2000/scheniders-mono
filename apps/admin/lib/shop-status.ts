@@ -8,7 +8,7 @@
  * amount, or what opens the shop again.
  */
 import type { MerchantDetail } from "@/hooks/use-merchant-detail";
-import { formatDay, formatDayTime, formatIQD } from "@/lib/format";
+import { formatDay, formatDayTime, formatIQD, iqdAr } from "@/lib/format";
 import { isSubscriptionRunning } from "@/lib/shop-actions";
 import { LOCK_REASON_WORDS, LOCK_REASON_WORDS_AR, lockOpensWords, renewalOffOpens } from "@/lib/billing-lock-label";
 import type { ShopStop } from "@/lib/shop-stop";
@@ -35,7 +35,7 @@ type Detail = Pick<MerchantDetail, "tenant" | "wallet" | "subscription" | "billi
 function shortBy(balance: number, price: number, ar: boolean): string {
   if (balance >= price) return "";
   return ar
-    ? ` المحفظة ${formatIQD(balance)}، ناقصها ${formatIQD(price - balance)}.`
+    ? ` المحفظة ${iqdAr(balance)}، ناقصها ${iqdAr(price - balance)}.`
     : ` Wallet ${formatIQD(balance)}, short by ${formatIQD(price - balance)}.`;
 }
 
@@ -50,7 +50,7 @@ function shortByThen(balance: number, price: number, ar: boolean, stop: ShopStop
   const short =
     fees > 0 && lacks > 0
       ? ar
-        ? ` المحفظة ${formatIQD(balance)}، ورسوم الطلبات لوقتها حوالي ${formatIQD(fees)}، ناقصها ${formatIQD(lacks)}.`
+        ? ` المحفظة ${iqdAr(balance)}، ورسوم الطلبات لوقتها حوالي ${iqdAr(fees)}، ناقصها ${iqdAr(lacks)}.`
         : ` Wallet ${formatIQD(balance)}, order fees until then about ${formatIQD(fees)}, short by ${formatIQD(lacks)}.`
       : shortBy(balance, price, ar);
   return short && (ar ? `${short} ينقفل بذاك اليوم إذا ما انضافت فلوس.` : `${short} It locks that day unless money is added.`);
@@ -66,7 +66,7 @@ function chargeWord(which: "First" | "Next", ar: boolean): string {
 function chargeWithRenewal(which: "First" | "Next", balance: number, price: number, ar: boolean): string {
   const short = shortBy(balance, price, ar);
   if (ar) {
-    return `${chargeWord(which, ar)} ${formatIQD(price)} ويا التجديد اليومي الجاي.${short && `${short} ينقفل وقتها إذا ما انضافت فلوس.`}`;
+    return `${chargeWord(which, ar)} ${iqdAr(price)} ويا التجديد اليومي الجاي.${short && `${short} ينقفل وقتها إذا ما انضافت فلوس.`}`;
   }
   return `${which} charge ${formatIQD(price)} with the next daily renewal.${short && `${short} It locks then unless money is added.`}`;
 }
@@ -173,7 +173,7 @@ export function shopStatusLine(detail: Detail, now: Date = new Date(), lang: Con
           : `The trial ends on ${day(ends)} and is not charged: renewal is off, so the shop locks then.`
         : ends && price > 0
           ? ar
-            ? `أول سحب ${formatIQD(price)} يوم ${day(ends)}.${shortByThen(balance, price, ar, stop)}`
+            ? `أول سحب ${iqdAr(price)} يوم ${day(ends)}.${shortByThen(balance, price, ar, stop)}`
             : `First charge ${formatIQD(price)} on ${day(ends)}.${shortByThen(balance, price, ar, stop)}`
           : null;
     const sentence = ar
@@ -201,7 +201,7 @@ export function shopStatusLine(detail: Detail, now: Date = new Date(), lang: Con
   /** "Next charge 9,000 IQD on Thu 19 Nov." with what the wallet lacks. */
   const chargeOn = (which: "First" | "Next") =>
     ar
-      ? `${chargeWord(which, ar)} ${formatIQD(price)} يوم ${day(end)}.${shortByThen(balance, price, ar, stop)}`
+      ? `${chargeWord(which, ar)} ${iqdAr(price)} يوم ${day(end)}.${shortByThen(balance, price, ar, stop)}`
       : `${which} charge ${formatIQD(price)} on ${day(end)}.${shortByThen(balance, price, ar, stop)}`;
 
   // A running month with no charge behind it is free time: a converted lead,

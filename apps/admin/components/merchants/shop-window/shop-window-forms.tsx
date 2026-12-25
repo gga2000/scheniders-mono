@@ -137,6 +137,7 @@ export function ShopWindowForm({ form, data, daysKind, requestIds, writing, fact
             {...shop}
             recent={facts?.my_recent_call ?? null}
             promised={facts?.call_back?.due_at ?? null}
+            renewalTopic={facts?.renewal_call?.topic ?? null}
             now={now}
             round={call.round}
             onTouched={call.onTouched}
