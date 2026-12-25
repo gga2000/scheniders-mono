@@ -43,7 +43,7 @@ export function TrialBanner() {
     // (it is how many store orders are left); every other page shows the
     // lock screen (BillingLockGate) with the same words.
     if (lock?.locked) {
-        const { title, body } = billingLockMessage(t, lock, playApp);
+        const { title, body } = billingLockMessage(t, lock, !playApp);
         const line = (
             <div className="bg-amber-500 text-white px-4 py-2 flex items-center justify-center gap-3 text-sm" data-testid="billing-lock-banner">
                 <Lock className="w-4 h-4 shrink-0" />

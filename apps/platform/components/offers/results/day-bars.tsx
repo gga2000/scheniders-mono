@@ -23,7 +23,7 @@ export function DayBars({ bars, label, height = 72, onYellow = false }: { bars: 
                     {label}
                 </span>
                 <span className={cn("shrink-0 text-xs font-bold tabular-nums", onYellow ? "text-[#121212]" : "text-foreground")} dir="auto">
-                    {t("offers.res.nOrders", { n: bars.reduce((n, b) => n + b.orders, 0).toLocaleString("en-US") })}
+                    {t("offers.res.nOrders", { count: bars.reduce((n, b) => n + b.orders, 0) })}
                 </span>
             </figcaption>
             <div className="flex items-end gap-[2px]" style={{ height }}>
@@ -43,7 +43,7 @@ export function DayBars({ bars, label, height = 72, onYellow = false }: { bars: 
                                 i < bars.length / 3 ? "left-0" : i > (bars.length * 2) / 3 && "right-0",
                             )}
                         >
-                            <bdi className="tabular-nums">{span(b)}</bdi> · <bdi>{t("offers.res.nOrders", { n: b.orders.toLocaleString("en-US") })}</bdi>
+                            <bdi className="tabular-nums">{span(b)}</bdi> · <bdi>{t("offers.res.nOrders", { count: b.orders })}</bdi>
                         </span>
                     </div>
                 ))}

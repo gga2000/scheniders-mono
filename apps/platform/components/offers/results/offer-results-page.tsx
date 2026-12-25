@@ -5,10 +5,14 @@ import Link from "next/link";
 import { ArrowLeft, ChartNoAxesColumn, Wand2 } from "lucide-react";
 import { useLanguage } from "@/hooks/use-language";
 import { useBuilderOffers, useProductGroups } from "@/hooks/use-offer-builder";
+import { useOfferCodes, usePartners } from "@/hooks/use-offer-codes";
 import { useOfferResults } from "@/hooks/use-offer-results";
 import { useOfferBumps, useOfferDeals } from "@/hooks/use-offers";
+import { usePermission } from "@/hooks/use-permission";
+import type { Partner } from "@/lib/offers/offer-codes";
 import { RESULT_PERIODS, bestRow, dayBars, resultRows, type ResultPeriod } from "@/lib/offers/offer-results";
 import { groupBumps } from "@/lib/offers/offers-view";
+import { PERMISSIONS } from "@/lib/permissions";
 import { cn } from "@/lib/utils";
 import { CARD, PRIMARY_BTN, QUIET_BTN } from "../offers-ui";
 import { BestOffer } from "./best-offer";
@@ -18,6 +22,9 @@ import { ResultsHero } from "./results-hero";
 import { ResultsTable } from "./results-table";
 import { useResultFace } from "./use-result-face";
 
+/** Until the creators load, and for a member who may not see them. */
+const NO_PARTNERS: readonly Partner[] = [];
+
 /**
  * Offer results («نتائج العروض»): what every offer, add-on and discount code
  * brought, counted by how the orders ended rather than when they were placed.
@@ -26,6 +33,7 @@ import { useResultFace } from "./use-result-face";
  */
 export function OfferResultsPage() {
     const { t } = useLanguage();
+    const { can } = usePermission();
     const [period, setPeriod] = useState<ResultPeriod>(30);
     const [openKey, setOpenKey] = useState<string | null>(null);
     const [now] = useState(() => Date.now());
@@ -35,14 +43,23 @@ export function OfferResultsPage() {
     const groups = useProductGroups();
     const deals = useOfferDeals();
     const bumps = useOfferBumps();
-    const faceOf = useResultFace(groups.data ?? []);
+    const codes = useOfferCodes();
+    // Who a code belongs to is money talk: the codes page hides it the same way.
+    const partners = usePartners({ enabled: can(PERMISSIONS.VIEW_FINANCIALS) });
+    const faceOf = useResultFace(groups.data ?? [], partners.data ?? NO_PARTNERS);
 
-    // Without the offers themselves every line would read as deleted.
-    const parts = [results, offers, deals, bumps];
+    // Without the offers themselves every line would read as deleted, and
+    // without the codes a batch would be a line per code. A shop that has no
+    // use for its codes here does not wait for them.
+    const usesCodes = (results.data?.sources.some((s) => s.kind === "code") || offers.data?.some((o) => o.access === "key")) ?? false;
+    const parts = usesCodes ? [results, offers, deals, bumps, codes] : [results, offers, deals, bumps];
     const failed = parts.some((q) => q.isError);
     const rows = useMemo(
-        () => (results.data && offers.data && deals.data && bumps.data ? resultRows(results.data, { offers: offers.data, deals: deals.data, bumps: groupBumps(bumps.data) }, now) : null),
-        [results.data, offers.data, deals.data, bumps.data, now],
+        () =>
+            results.data && offers.data && deals.data && bumps.data && (codes.data || !usesCodes)
+                ? resultRows(results.data, { offers: offers.data, deals: deals.data, bumps: groupBumps(bumps.data), codes: codes.data }, now)
+                : null,
+        [results.data, offers.data, deals.data, bumps.data, codes.data, usesCodes, now],
     );
     const best = rows ? bestRow(rows) : null;
     const opened = rows?.find((r) => r.key === openKey);
@@ -73,7 +90,8 @@ export function OfferResultsPage() {
                                     onClick={() => setPeriod(p)}
                                     className={cn(
                                         "h-full rounded-xl px-4 text-sm font-bold",
-                                        period === p ? "bg-[var(--ink)] text-white dark:bg-[#EFFF00] dark:text-[#121212]" : "text-muted hover:text-foreground",
+                                        // Not bg-[var(--ink)]: globals.css paints those red in dark mode.
+                                        period === p ? "bg-(--ink) text-white dark:bg-[#EFFF00] dark:text-[#121212]" : "text-muted hover:text-foreground",
                                     )}
                                     data-testid={`offer-results-days-${p}`}
                                 >
