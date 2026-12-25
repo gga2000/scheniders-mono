@@ -59,7 +59,7 @@ describe("OrderItemsEditor totals", () => {
         const { container } = view({ is_return: true, price: -3_000, delivery_fee: 5_000, items: [{ name: "Pen", price: 3_000, quantity: 1 }] }, "en");
         expect(container.querySelector("[data-refund-fee-over]")?.textContent).toContain("the return fee is");
         expect(container.textContent).toContain(formatIQD(0, "en"));
-        expect(container.textContent).not.toContain(formatIQD(-0, "en"));
+        expect(container.textContent).not.toMatch(/-IQD\s0/);
     });
 
     it("an older refund row with a positive price shows no such note", () => {

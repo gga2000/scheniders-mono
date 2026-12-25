@@ -12,22 +12,17 @@ const canBuy = (p: Product): boolean =>
 
 /** The products behind `ids`, in that order, that can be bought now.
  *  `loaded` are the ones the page already has; only the others are read. */
-async function resolveProducts(
-  tenantId: string,
-  ids: readonly string[],
-  limit: number,
-  loaded: readonly Product[] = [],
-): Promise<Product[]> {
+async function resolveProducts(tenantId: string, ids: readonly string[], loaded: readonly Product[] = []): Promise<Product[]> {
   const byId = new Map(loaded.map((p) => [p.id, p]));
   const missing = ids.filter((id) => !byId.has(id));
   for (const p of missing.length > 0 ? await listProductsByIds(tenantId, missing) : []) byId.set(p.id, p);
-  return ids.flatMap((id) => byId.get(id) ?? []).filter(canBuy).slice(0, limit);
+  return ids.flatMap((id) => byId.get(id) ?? []).filter(canBuy);
 }
 
 /** The merchant's own picks, then what the Meta sync found running. */
 export async function adShelfProducts(tenantId: string, pinned: readonly string[], loaded?: readonly Product[]): Promise<Product[]> {
   const synced = await listAdProductIds(tenantId);
-  return resolveProducts(tenantId, [...new Set([...pinned, ...synced])], ADS_SHOWN, loaded);
+  return (await resolveProducts(tenantId, [...new Set([...pinned, ...synced])], loaded)).slice(0, ADS_SHOWN);
 }
 
 export async function findingFor({
@@ -50,12 +45,15 @@ export async function findingFor({
 }): Promise<NonNullable<SectionRenderContext["finding"]>> {
   const settings = findingSettings(v2.commerce);
   const shows = (type: string) => page.sections.some((s) => s.type === type && s.enabled);
-  const [ads, seen, questions] = await Promise.all([
+  const [ads, opened, questions] = await Promise.all([
     settings.adsShelf && shows("ad_products") ? adShelfProducts(tenantId, settings.pinnedAdProducts, products) : [],
     settings.seenLately && shows("seen_lately")
-      ? resolveProducts(tenantId, parseSeen(seenCookie).filter((id) => id !== productId), SEEN_SHOWN, products)
+      ? resolveProducts(tenantId, parseSeen(seenCookie).filter((id) => id !== productId), products)
       : [],
     settings.questions && productId && shows("product_questions") ? listProductQuestions(tenantId, productId) : undefined,
   ]);
+  // The ads shelf sits right above: a product it shows is not shown again.
+  const inAds = new Set(ads.map((p) => p.id));
+  const seen = opened.filter((p) => !inAds.has(p.id)).slice(0, SEEN_SHOWN);
   return { ads, seen, questions };
 }

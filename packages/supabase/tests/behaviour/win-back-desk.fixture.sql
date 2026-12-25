@@ -33,6 +33,7 @@ CREATE TABLE public.mv_customer_metrics (
 );
 
 CREATE FUNCTION public.search_fold_phone(_phone text) RETURNS text LANGUAGE sql IMMUTABLE AS $$ SELECT _phone $$;
+CREATE FUNCTION public.search_fold_arabic(_text text) RETURNS text LANGUAGE sql IMMUTABLE AS $$ SELECT _text $$;
 CREATE FUNCTION public.normalize_phone_for_search(_phone text) RETURNS text LANGUAGE sql IMMUTABLE AS $$ SELECT _phone $$;
 
 CREATE FUNCTION public.require_current_tenant() RETURNS uuid LANGUAGE sql STABLE AS $$ SELECT current_setting('test.tenant')::uuid $$;
