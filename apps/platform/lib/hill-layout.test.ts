@@ -38,6 +38,20 @@ describe("layoutHill", () => {
         expect(points[1].textX).toBeLessThan(360);
     });
 
+    it("never lets the ridge run through a number, except under the point that was asked for", () => {
+        // Low, then a steep climb beside it: the low point's words would stand on the climb.
+        const month = [0, 60, 75, 40, 140, 83, 185, 70, 38, 130, 60, 170, 87, 215, 70, 105, 110, 121, 150, 140, 150, 177, 135, 120, 115, 200, 160, 245, 75, 251]
+            .map((value, i) => ({ label: `${i + 1}/12`, value, text: `${value}.5K` }));
+        const { points } = layoutHill(month, 523, 250, [29]);
+        const on = points.filter((p) => p.named);
+        expect(on.length).toBeGreaterThan(4);
+        expect(points[29].named).toBe(true);
+        // 200 stands right under the climb to 245, 75 beside the one to 140.
+        expect(points[25].named && points[25].above).toBe(false);
+        expect(points[2].named && points[2].above).toBe(false);
+        expect(layoutHill(month, 523, 250, [25]).points[25].named).toBe(true);
+    });
+
     it("draws nothing for no points and one dot for one", () => {
         expect(layoutHill([], 900, 400)).toMatchObject({ points: [], line: "", hill: "" });
         expect(layoutHill(days([7]), 900, 400).points).toHaveLength(1);

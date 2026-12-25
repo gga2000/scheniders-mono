@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
-import { hillText, layoutHill, type HillFit, type HillPoint } from "./hill-layout";
+import { hillText, layoutHill, wordRows, type HillFit, type HillPoint } from "./hill-layout";
 import { useElementSize } from "./use-element-size";
 
 export type { HillPoint } from "./hill-layout";
@@ -74,14 +74,14 @@ export function HillChart({ points, label, tone = "red", highlight, draw = false
                         const marked = i === highlight;
                         const active = i === pointed;
                         if (!hill.dotted && !p.named) return null;
-                        const [numberY, wordsY] = p.above ? [p.y - 18, p.y - (hill.compact ? 38 : 46)] : [p.y + (hill.compact ? 30 : 36), p.y + (hill.compact ? 46 : 56)];
+                        const row = wordRows(p.above, hill.compact);
                         return (
                             <g key={i}>
                                 <circle cx={p.x} cy={p.y} r={(hill.compact ? 5 : 7) + (active || marked ? 2 : 0)} fill={marked ? look.mark : look.line} stroke={HILL_TONES.red.hill} strokeWidth={3} />
                                 {p.named && (
                                     <>
-                                        <text x={p.textX} y={numberY} textAnchor="middle" fill={marked ? look.mark : look.ink} style={number}>{p.text}</text>
-                                        <text x={p.textX} y={wordsY} textAnchor="middle" fill={look.ink} style={{ ...words, unicodeBidi: "plaintext" }}>{points[i].label}</text>
+                                        <text x={p.textX} y={p.y + row.number} textAnchor="middle" fill={marked ? look.mark : look.ink} style={number}>{p.text}</text>
+                                        <text x={p.textX} y={p.y + row.label} textAnchor="middle" fill={look.ink} style={{ ...words, unicodeBidi: "plaintext" }}>{points[i].label}</text>
                                     </>
                                 )}
                             </g>
