@@ -8,11 +8,13 @@
 // =====================================================================
 
 import { z } from "zod";
+import { searchEntries, type SearchEntry } from "@scheniders/sections/helpers/live-search";
 import {
   BOOKING_DEFAULTS,
   addDays,
   baghdadDate,
   computeRatingSummary,
+  resolveVisitorLocale,
   slotInstant,
   type BookingStaff,
   type BusyInterval,
@@ -20,12 +22,15 @@ import {
 import type { CouponValidation } from "@/app/api/coupon/validate/route";
 import type { ReferralValidation } from "@/app/api/referral/validate/route";
 import { bookingBodySchema, type Availability, type BookingResult } from "@/lib/booking-server";
-import { lookShopById } from "./look-shop";
+import type { LookShop } from "./look-shop";
 
 export interface LookShopCall {
+  /** The preview shop whose page asks. */
+  shop: LookShop;
   method: string;
   /** What the page asked for, after /api/: "checkout/orders". */
   path: string;
+  query: URLSearchParams;
   /** The parsed JSON body, or null when there is none. */
   body: unknown;
 }
@@ -63,16 +68,14 @@ function sampleOrderNumber(): string {
   return `4${baghdadDate(Date.now()).replaceAll("-", "").slice(2)}001`;
 }
 
-const orderSchema = z.object({ tenant_id: z.uuid(), shown_total: z.number().optional() });
+const orderSchema = z.object({ shown_total: z.number().optional() });
 
-async function placeOrder({ body }: LookShopCall): Promise<Answer> {
-  const order = orderSchema.parse(body);
-  const shop = await lookShopById(order.tenant_id);
+function placeOrder({ shop, body }: LookShopCall): Answer {
   return {
     success: true,
     orderNumber: sampleOrderNumber(),
-    total: order.shown_total,
-    deliveryFee: shop?.tenant.store_config_v2?.commerce?.shipping?.default_rate?.fee_iqd,
+    total: orderSchema.parse(body).shown_total,
+    deliveryFee: shop.tenant.store_config_v2?.commerce?.shipping?.default_rate?.fee_iqd,
   };
 }
 
@@ -89,10 +92,9 @@ function followOrder({ body }: LookShopCall): Answer {
   };
 }
 
-async function book({ body }: LookShopCall): Promise<BookingResult> {
+function book({ shop, body }: LookShopCall): BookingResult {
   const asked = bookingBodySchema.parse(body);
-  const shop = await lookShopById(asked.tenant_id);
-  const items = (shop?.products ?? [])
+  const items = shop.products
     .filter((p) => asked.service_ids.includes(p.id))
     .map((p) => ({ product_id: p.id, name: p.name, minutes: p.duration_minutes ?? 0, price: p.price }));
   return {
@@ -112,11 +114,23 @@ async function book({ body }: LookShopCall): Promise<BookingResult> {
 
 const questionSchema = z.object({ question: z.string() });
 
-const ANSWERS: Record<string, (call: LookShopCall) => Answer | Promise<Answer>> = {
+/** The list the menu's search box filters, as the store makes it (api/search). */
+function searchList({ shop, query }: LookShopCall): { entries: SearchEntry[] } {
+  const config = shop.tenant.store_config_v2;
+  const locale = resolveVisitorLocale({
+    enabledLocales: config?.enabled_locales,
+    defaultLocale: config?.default_locale,
+    cookieLocale: query.get("lang"),
+  });
+  return { entries: searchEntries(shop.products, locale) };
+}
+
+const ANSWERS: Record<string, (call: LookShopCall) => Answer> = {
   // The order form wakes the order route before the shopper needs it.
   "GET checkout/orders": () => null,
   "POST checkout/orders": placeOrder,
   "POST orders/lookup": followOrder,
+  "GET search": searchList,
   "GET my-order": () => ({ order: null, orders: [] }),
   "GET booking": calendar,
   "POST booking": book,
@@ -134,11 +148,11 @@ const ANSWERS: Record<string, (call: LookShopCall) => Answer | Promise<Answer>> 
 
 /** The status and JSON for one call. A call no page of ours makes is a 404,
  *  and a body no page of ours sends a 400. */
-export async function answerLookShopCall(call: LookShopCall): Promise<{ status: number; json: Answer }> {
+export function answerLookShopCall(call: LookShopCall): { status: number; json: Answer } {
   const answer = ANSWERS[`${call.method} ${call.path}`];
   if (!answer) return { status: 404, json: { error: "This is a preview shop" } };
   try {
-    const json = await answer(call);
+    const json = answer(call);
     return { status: json === null ? 204 : 200, json };
   } catch (e) {
     if (!(e instanceof z.ZodError)) throw e;

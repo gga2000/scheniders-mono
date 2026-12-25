@@ -9548,6 +9548,35 @@ export type Database = {
           },
         ]
       }
+      store_month_goals: {
+        Row: {
+          amount: number
+          created_at: string
+          kind: string
+          tenant_id: string
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          kind: string
+          tenant_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          kind?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "store_month_goals_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: true
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       store_pages: {
         Row: {
           body: string | null
@@ -9762,6 +9791,35 @@ export type Database = {
           step?: number
         }
         Relationships: []
+      }
+      store_stages: {
+        Row: {
+          noticed_at: string
+          reached_at: string
+          stage: number
+          tenant_id: string
+        }
+        Insert: {
+          noticed_at?: string
+          reached_at: string
+          stage: number
+          tenant_id: string
+        }
+        Update: {
+          noticed_at?: string
+          reached_at?: string
+          stage?: number
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "store_stages_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       store_visual_baselines: {
         Row: {
@@ -12499,6 +12557,7 @@ export type Database = {
       get_seed_automation_status: { Args: never; Returns: Json }
       get_shop_day: { Args: { p_tenant_id: string }; Returns: Json }
       get_shop_records: { Args: { p_tenant_id: string }; Returns: Json }
+      get_shop_road: { Args: { p_tenant_id: string }; Returns: Json }
       get_stock_today: {
         Args: { p_tenant_id: string }
         Returns: {

@@ -16,7 +16,7 @@ export function BestDayMoment({ win, onClose }: { win: Extract<RecordWin, { kind
     const tone = win.ever ? "night" : "red";
     const points = win.days.map((value, i) => (value > 0 ? { value, label: String(i + 1) } : { value, label: "", text: "" }));
     return (
-        <WinCard colour={HILL_TONES[tone].sky} ground={HILL_TONES[tone].hill} onClose={onClose} className="w-[480px]">
+        <WinCard colour={HILL_TONES[tone].sky} ground={HILL_TONES[tone].hill} onClose={onClose} story={win.ever ? "day" : undefined} className="w-[480px]">
             <div className="flex items-center gap-5 px-7 pt-7">
                 <span className={cn("shrink-0 text-[84px] font-bold leading-none", NUMBER_FACE)} style={{ color: HILL_TONES[tone].mark }}>
                     <RollingNumber value={win.orders} from={win.before.orders} />

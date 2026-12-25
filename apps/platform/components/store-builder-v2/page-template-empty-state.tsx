@@ -4,8 +4,8 @@
 // PageTemplateEmptyState — Schneiders Builder v2
 // =====================================================================
 // Replaces the dry "No blocks yet. Click + Add block" empty state in the
-// Inspector "Blocks" tab with a bento-styled grid of the five curated
-// page templates. The merchant can either:
+// Inspector "Blocks" tab with the five curated page templates, on the same
+// cards as the template window. The merchant can either:
 //   - click a template card → confirm dialog → applyTemplate, or
 //   - click "Or start blank ↓" → dismiss this view and reveal the
 //     existing flat empty state (the host owns dismissal — we just
@@ -13,31 +13,26 @@
 //
 // This component renders inside `section-list-panel.tsx` only when
 // `sections.length === 0` AND the merchant hasn't dismissed it.
-//
-// We intentionally inline a chunky-bento look-and-feel here instead of
-// importing `BentoCard` from `packages/sections/src/helpers/primitives`
-// because that primitive pulls in framer-motion + storefront helpers
-// that have no place inside the editor bundle. The visual is matched
-// against the storefront bento style (offset shadow, brand border).
 // =====================================================================
 
 import { useCallback, useMemo, useState, type ReactElement } from "react";
 import { useModalFocus } from "@scheniders/ui/focus-return";
 import { Check, LayoutTemplate, X } from "lucide-react";
 import type { PageId, SectionInstance } from "@scheniders/shared";
-import { cn } from "@/lib/utils";
 import {
     PAGE_TEMPLATES,
     applyTemplate,
     templatesForPage,
     type PageTemplate,
 } from "@/lib/page-templates";
-import { STRINGS, t as tx, tFormat } from "@/lib/editor-i18n";
+import { STRINGS, sectionCount, t as tx, tFormat } from "@/lib/editor-i18n";
 import { useResolvedEditorLocale } from "@/lib/editor-locale-context";
 import { usePlanFeature } from "@/hooks/use-plan-feature";
 import { useUpgradeStore } from "@/store/use-upgrade-store";
 import { PlanLockedRow } from "@/components/plans/plan-gate";
 import type { LocaleCode } from "@scheniders/shared";
+import { TemplateSketch } from "./template-sketch";
+import { sectionList, templateName } from "./template-words";
 
 export interface PageTemplateEmptyStateProps {
     /** Current number of sections on the active page. Drives the defensive
@@ -126,10 +121,7 @@ export function PageTemplateEmptyState(
             >
                 {templates.map((tpl) => (
                     <li key={tpl.id}>
-                        <BentoTemplateCard
-                            template={tpl}
-                            onPick={() => pick(tpl.id)}
-                        />
+                        <TemplateCard template={tpl} locale={locale} onPick={() => pick(tpl.id)} />
                     </li>
                 ))}
             </ul>
@@ -156,74 +148,29 @@ export function PageTemplateEmptyState(
     );
 }
 
-interface BentoTemplateCardProps {
+interface TemplateCardProps {
     template: PageTemplate;
+    locale: LocaleCode;
     onPick: () => void;
 }
 
-function BentoTemplateCard(p: BentoTemplateCardProps): ReactElement {
-    const { template } = p;
+function TemplateCard({ template, locale, onPick }: TemplateCardProps): ReactElement {
     return (
         <button
             type="button"
             data-testid={`page-template-empty-state-card-${template.id}`}
-            onClick={p.onPick}
-            className={cn(
-                "group relative flex w-full flex-col gap-2 overflow-hidden rounded-xl border-2 border-(--card-border) bg-(--card-bg) p-3 text-left transition-all",
-                "hover:-translate-y-0.5 hover:border-primary/60 hover:shadow-[4px_4px_0_0_rgba(0,0,0,0.08)]",
-                "active:translate-y-0 active:shadow-none",
-            )}
+            onClick={onPick}
+            className="sb-row flex w-full flex-col gap-2 rounded-xl border border-(--card-border) bg-(--card-bg) p-3 text-left shadow-(--card-shadow)"
         >
-            <BentoThumbnail template={template} />
-            <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-semibold text-foreground">
-                        {template.name_i18n.en ?? template.id}
-                    </p>
-                    <p className="mt-0.5 line-clamp-2 text-[11px] text-foreground/80">
-                        {template.description_i18n.en}
-                    </p>
-                </div>
-                <span
-                    aria-hidden="true"
-                    data-testid={`page-template-empty-state-card-${template.id}-cta`}
-                    className="inline-flex shrink-0 items-center gap-0.5 rounded-md bg-foreground px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-background transition-transform group-hover:translate-x-0.5"
-                >
-                    Use this →
+            <TemplateSketch types={template.sections.map((s) => s.type)} />
+            <span className="flex items-center justify-between gap-2">
+                <span className="truncate text-sm font-semibold">{templateName(template, locale)}</span>
+                <span className="inline-flex h-5 shrink-0 items-center rounded-full bg-muted/60 px-1.5 text-[10px] font-semibold tabular-nums text-muted-foreground">
+                    {sectionCount(template.sections.length, locale)}
                 </span>
-            </div>
-        </button>
-    );
-}
-
-function BentoThumbnail({ template }: { template: PageTemplate }): ReactElement {
-    // No template thumbnails ship today — synthesize a chunky placeholder
-    // visual that hints at section density without per-template artwork.
-    const bars = Array.from({ length: Math.min(template.sections.length, 5) }, (_, i) => i);
-    return (
-        <div
-            data-testid={`page-template-empty-state-card-${template.id}-thumb`}
-            className="relative flex aspect-[16/9] w-full items-end justify-start overflow-hidden rounded-lg bg-gradient-to-br from-primary/15 via-primary/5 to-muted/40 px-3 py-2.5"
-        >
-            <div className="flex w-full flex-col gap-1.5">
-                {bars.map((i) => (
-                    <div
-                        key={i}
-                        className={cn(
-                            "h-1.5 rounded-full bg-primary/50",
-                            i === 0 && "w-3/4",
-                            i === 1 && "w-full",
-                            i === 2 && "w-2/3",
-                            i === 3 && "w-5/6",
-                            i === 4 && "w-1/2",
-                        )}
-                    />
-                ))}
-            </div>
-            <span className="absolute right-2 top-2 inline-flex h-5 items-center rounded-full bg-background/80 px-1.5 text-[10px] font-semibold uppercase tracking-wide tabular-nums text-foreground/80 backdrop-blur">
-                {template.sections.length}
             </span>
-        </div>
+            <span className="line-clamp-2 text-xs text-foreground/80">{sectionList(template, locale)}</span>
+        </button>
     );
 }
 
@@ -261,7 +208,7 @@ function ConfirmOverlay(p: ConfirmOverlayProps): ReactElement {
                 <div className="flex items-start justify-between gap-2">
                     <h4 id="page-template-confirm-title" className="text-sm font-semibold">
                         {tFormat(STRINGS.page_template.apply_title, p.locale, {
-                            name: p.template.name_i18n.en ?? p.template.id,
+                            name: templateName(p.template, p.locale),
                         })}
                     </h4>
                     <button
@@ -275,7 +222,7 @@ function ConfirmOverlay(p: ConfirmOverlayProps): ReactElement {
                     </button>
                 </div>
                 <p className="text-xs text-foreground/80">
-                    {p.template.description_i18n.en}
+                    {sectionList(p.template, p.locale)}
                 </p>
                 {p.currentSectionCount > 0 && (
                     <div

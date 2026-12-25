@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { displayRating, formatPrice, formatSavings } from "./format";
+import { displayRating, formatPieces, formatPrice, formatSavings } from "./format";
 
 describe("formatPrice (EC35 — locale-aware currency)", () => {
   it("uses the Arabic glyph for ar/ku and when locale is omitted", () => {
@@ -21,6 +21,14 @@ describe("formatPrice (EC35 — locale-aware currency)", () => {
     expect(formatSavings(100000, 75000, "en")).toBe("25,000 IQD");
     expect(formatSavings(100000, 75000, "ar")).toBe("25,000 د.ع");
     expect(formatSavings(50000, 75000, "en")).toBeNull();
+  });
+});
+
+describe("formatPieces", () => {
+  it("counts in the page's own language", () => {
+    expect([1, 2, 3, 11].map((n) => formatPieces(n, "ar"))).toEqual(["قطعة وحدة", "قطعتين", "3 قطع", "11 قطعة"]);
+    expect([1, 2].map((n) => formatPieces(n, "en"))).toEqual(["1 item", "2 items"]);
+    expect([1, 11].map((n) => formatPieces(n, "ku"))).toEqual(["1 پارچە", "11 پارچە"]);
   });
 });
 

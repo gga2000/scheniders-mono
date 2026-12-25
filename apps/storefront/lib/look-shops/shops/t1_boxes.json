@@ -859,7 +859,8 @@
       "base": {
        "heading_i18n": {
         "en": "Track your order",
-        "ar": "تتبّع طلبك"
+        "ar": "تتبّع طلبك",
+        "ku": "شوێن داواکارییەکەت بکەوە"
        },
        "lookup_method": "both",
        "show_timeline": true

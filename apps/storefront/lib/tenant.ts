@@ -241,9 +241,10 @@ export async function triedShop(published: Tenant | null): Promise<Tenant | null
 }
 
 // Every store page's tenant carries the shop's live offers (lib/store-offers),
-// so a section prices delivery with them exactly as the checkout does. A
-// preview shop (lib/look-shops) is not in the database: no lookup, no draft,
-// no offers.
+// so a section prices delivery with them exactly as the checkout does. The
+// editor's preview does too (the loaders below): a fee an offer waives must
+// not show there as charged. A preview shop (lib/look-shops) is not in the
+// database: no lookup, no draft, no offers.
 export const getTenantBySlug = cache(
   async (slug: string): Promise<Tenant | null> => {
     if (isLookShopSlug(slug)) return (await lookShopBySlug(slug))?.tenant ?? null;
@@ -344,7 +345,7 @@ export const getTenantForPreview = cache(async (slug: string): Promise<Tenant | 
   // Cross-version cast (see ServerClientLike) — same runtime API.
   const supabase =
     createSupabaseServiceClient() as unknown as ServerClientLike;
-  return selectTenant(supabase, { kind: "slug", value: slug }, { includeDraft: true });
+  return withLiveOffers(await selectTenant(supabase, { kind: "slug", value: slug }, { includeDraft: true }));
 });
 
 /**
@@ -373,6 +374,6 @@ export const getTenantByCustomDomainForPreview = cache(
     }
 
     if (!data?.tenant_id) return null;
-    return selectTenant(supabase, { kind: "id", value: data.tenant_id }, { includeDraft: true });
+    return withLiveOffers(await selectTenant(supabase, { kind: "id", value: data.tenant_id }, { includeDraft: true }));
   },
 );

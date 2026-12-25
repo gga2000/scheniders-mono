@@ -19,9 +19,6 @@ interface CartState {
    *  summary (a separate section) can show the SAME per-governorate fee. */
   governorate: string | null;
   setGovernorate: (code: string | null) => void;
-  /** The sorry credit the checkout form takes off (IQD), for the order summary. */
-  credit: number;
-  setCredit: (iqd: number) => void;
   /** Discount engine: applied coupon code, shared cart→checkout (validated +
    *  priced server-side; the client only previews it). */
   couponCode: string | null;
@@ -221,8 +218,6 @@ export const useCart = create<CartState>()(
         items: [],
         governorate: null,
         setGovernorate: (code) => set({ governorate: code }),
-        credit: 0,
-        setCredit: (iqd) => set({ credit: iqd }),
         couponCode: null,
         coupon: null,
         setCoupon: (coupon) => set({ coupon, couponCode: coupon?.code ?? null }),
@@ -292,8 +287,6 @@ export const useCart = create<CartState>()(
     {
       name: CART_NAME,
       storage: serverSafeStorage,
-      // The credit is what the form was told a moment ago, never a saved fact.
-      partialize: (state) => ({ ...state, credit: 0 }),
       // Cart is per-storefront subdomain — browser already isolates by hostname.
       //
       // skipHydration: the store starts EMPTY on both the server and the first
