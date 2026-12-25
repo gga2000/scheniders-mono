@@ -338,7 +338,7 @@ export function MobileEditorShell(props: MobileEditorShellProps): React.ReactEle
                 <button
                     type="button"
                     data-testid="mobile-editor-pages"
-                    aria-label="Open pages drawer"
+                    aria-label={t(STRINGS.mobile.open_pages_menu, builder.active_locale)}
                     onClick={() => setDrawer("pages")}
                     className="inline-flex h-12 min-w-12 flex-col items-center justify-center gap-0.5 rounded-md px-2 text-[11px] font-medium text-foreground/80 transition-colors hover:bg-muted/40 hover:text-foreground"
                 >
@@ -349,7 +349,7 @@ export function MobileEditorShell(props: MobileEditorShellProps): React.ReactEle
                 <button
                     type="button"
                     data-testid="mobile-editor-fab"
-                    aria-label="Add section"
+                    aria-label={t(STRINGS.section_list.add_button, builder.active_locale)}
                     onClick={onAddSectionFab}
                     className={cn(
                         "absolute left-1/2 top-0 -translate-x-1/2 -translate-y-1/2",
@@ -363,7 +363,7 @@ export function MobileEditorShell(props: MobileEditorShellProps): React.ReactEle
                 <button
                     type="button"
                     data-testid="mobile-editor-edit"
-                    aria-label="Open inspector drawer"
+                    aria-label={t(STRINGS.mobile.edit_properties, builder.active_locale)}
                     onClick={() => setDrawer("inspector")}
                     className="inline-flex h-12 min-w-12 flex-col items-center justify-center gap-0.5 rounded-md px-2 text-[11px] font-medium text-foreground/80 transition-colors hover:bg-muted/40 hover:text-foreground"
                 >
@@ -376,7 +376,7 @@ export function MobileEditorShell(props: MobileEditorShellProps): React.ReactEle
             <BottomSheet
                 open={drawer === "pages"}
                 onOpenChange={(o) => setDrawer(o ? "pages" : null)}
-                title="Pages"
+                title={t(STRINGS.page_tree.group_pages, builder.active_locale)}
                 subtitle={t(STRINGS.mobile.pages_subtitle, builder.active_locale)}
                 testId="mobile-editor-drawer-pages"
                 initialHeight={0.7}

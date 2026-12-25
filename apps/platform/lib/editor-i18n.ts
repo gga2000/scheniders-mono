@@ -352,7 +352,7 @@ export const STRINGS = {
         recent_heading: { en: "Recently used", ar: "المستخدمة مؤخراً", ku: "بەم دواییانە بەکارهاتوو" },
         empty_search: { en: "No sections match your search.", ar: "ماكو أقسام تطابق بحثك.", ku: "هیچ بەشێک لەگەڵ گەڕانەکەت ناگونجێت." },
         not_for_page: { en: "Not for this page", ar: "مو متاح لهاي الصفحة", ku: "بۆ ئەم پەڕەیە نییە" },
-        add_chip: { en: "+ Add", ar: "+ إضافة", ku: "+ زیادکردن" },
+        add_chip: { en: "Add", ar: "إضافة", ku: "زیادکردن" },
         // tFormat: {name}
         card_add_title: { en: "Add {name}", ar: "إضافة {name}", ku: "زیادکردنی {name}" },
         card_invalid_title: { en: "{name} can't be placed on this page", ar: "{name} ما ينحط بهاي الصفحة", ku: "{name} ناتوانرێت لەم پەڕەیەدا دابنرێت" },

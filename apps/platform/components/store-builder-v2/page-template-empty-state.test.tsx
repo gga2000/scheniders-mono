@@ -15,25 +15,25 @@ vi.mock("@/hooks/use-plan-feature", () => ({
 afterEach(() => cleanup());
 
 describe("PageTemplateEmptyState", () => {
-    it("renders one bento card per registered page template", () => {
+    it("offers every page template by its name and sections, in the editor's language", () => {
         render(
             <PageTemplateEmptyState
                 currentSectionCount={0}
                 onApply={() => {}}
                 onStartBlank={() => {}}
+                activeLocale="ar"
             />,
         );
-        expect(screen.getByTestId("page-template-empty-state")).toBeTruthy();
         for (const tpl of PAGE_TEMPLATES) {
-            expect(
-                screen.getByTestId(`page-template-empty-state-card-${tpl.id}`),
-            ).toBeTruthy();
-            // Each card has a synthesized thumbnail since no template
-            // ships a `thumbnail` field today.
-            expect(
-                screen.getByTestId(`page-template-empty-state-card-${tpl.id}-thumb`),
-            ).toBeTruthy();
+            const card = screen.getByTestId(`page-template-empty-state-card-${tpl.id}`);
+            expect(card.textContent).toContain(tpl.name_i18n.ar);
+            expect(card.textContent).not.toMatch(/[A-Za-z]/);
         }
+        const sale = screen.getByTestId("page-template-empty-state-card-sale_page");
+        expect(sale.textContent).toContain("4 أقسام");
+        expect(sale.textContent).toContain("شريط الثقة");
+        fireEvent.click(sale);
+        expect(screen.getByTestId("page-template-empty-state-confirm").textContent).not.toMatch(/[A-Za-z]/);
         // 5 curated templates ship.
         expect(PAGE_TEMPLATES.length).toBe(5);
     });
