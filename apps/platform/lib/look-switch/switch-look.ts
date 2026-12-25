@@ -420,11 +420,14 @@ function switchGlobals(s: Switching): StoreConfigV2["globals"] {
         const part = readPart(s, mine, s.was?.globals[key]);
         return { ...theirs, base: carried(theirs, part) ?? theirs.base, enabled: mine.enabled };
     };
-    const { header: _header, footer: _footer, promo_bar: _bar, ...rest } = deepCloneJson(now);
-    const header = dress("header");
-    const footer = dress("footer");
-    const promo_bar = switchPromoBar(s);
-    return { ...rest, ...(header ? { header } : {}), ...(footer ? { footer } : {}), ...(promo_bar ? { promo_bar } : {}) };
+    const dressed = { header: dress("header"), footer: dress("footer"), promo_bar: switchPromoBar(s) };
+    const globals = deepCloneJson(now);
+    for (const key of ["header", "footer", "promo_bar"] as const) {
+        const made = dressed[key];
+        if (made) globals[key] = made;
+        else delete globals[key];
+    }
+    return globals;
 }
 
 /** The line over the header. The merchant's own words stay on it in any look;
