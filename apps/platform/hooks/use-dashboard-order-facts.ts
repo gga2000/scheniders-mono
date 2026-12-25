@@ -19,6 +19,20 @@ import {
     type TrendFact,
 } from "@/lib/analytics/dashboard-order-facts";
 
+/** The orders Home counts: this shop's own, on the books, sold and real. */
+export const countedOrders = (tenantId: string, columns: string) =>
+    supabase
+        .from("orders")
+        .select(columns)
+        .eq("tenant_id", tenantId)
+        .eq("is_archived", false)
+        .is("deleted_at", null)
+        // Stock taken in person is not a sale: Orders and get_dashboard_metrics leave it out too.
+        .is("take_kind", null)
+        // A test order is never a sale: Finances and the exports leave it out too.
+        .not("is_test", "is", true)
+        .neq("status", "pending_checkout");
+
 /**
  * Complete per-order facts for the dashboard's trend chart and map, read from the
  * server for exactly their window (see lib/analytics/dashboard-order-facts.ts).
@@ -37,17 +51,7 @@ function useOrderFacts<T>(window: OrderFactsWindow, schema: z.ZodType<T>, wanted
             const filter = factFilter(window);
             const columns = factColumns(window.kind, canReveal);
             const rows = await fetchAllPages(async (from, to) => {
-                let query = supabase
-                    .from("orders")
-                    .select(columns)
-                    .eq("tenant_id", tenantId)
-                    .eq("is_archived", false)
-                    .is("deleted_at", null)
-                    // Stock taken in person is not a sale: Orders and get_dashboard_metrics leave it out too.
-                    .is("take_kind", null)
-                    // A test order is never a sale: Finances and the exports leave it out too.
-                    .not("is_test", "is", true)
-                    .neq("status", "pending_checkout");
+                let query = countedOrders(tenantId, columns);
                 if (filter.type === "or") query = query.or(filter.expression);
                 // A stable order is what makes offset paging complete.
                 const { data, error } = await query.order("id", { ascending: true }).range(from, to);
