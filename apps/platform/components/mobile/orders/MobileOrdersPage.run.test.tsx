@@ -91,6 +91,7 @@ vi.mock("@/hooks/use-prime-queues", () => ({ usePrimeQueues: () => ({ failed: fa
 vi.mock("@/components/orders/orders-blacklist-note", () => ({ OrdersBlacklistNote: () => null }));
 vi.mock("@/components/orders/stock-today-on-demand", () => ({ StockTodayDialog: () => null }));
 
+import { orderRunKeys } from "@/hooks/use-orders-query";
 import { orderRepository } from "@/lib/repositories/order-repository";
 import { useOrderStore } from "@/store/use-order-store";
 import { MobileOrdersPage } from "./MobileOrdersPage";
@@ -115,7 +116,7 @@ const order = (id: string, daysAgo: number, extra: Partial<Order> = {}) => ({
 type Saved = { success: boolean; error?: string };
 let saves: { id: string; status: string; reasonId?: string; done: (result: Saved) => void }[];
 
-function show(over: Record<string, unknown> = {}) {
+function show(over: Record<string, unknown> = {}, counted?: number) {
     H.ctx = {
         orders: [],
         filteredOrders: [],
@@ -150,6 +151,7 @@ function show(over: Record<string, unknown> = {}) {
         ...over,
     };
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    if (counted !== undefined) client.setQueryData(orderRunKeys.counted("t1", "new"), counted);
     return render(<QueryClientProvider client={client}><MobileOrdersPage /></QueryClientProvider>);
 }
 
@@ -175,6 +177,22 @@ afterEach(() => {
 });
 
 describe("orders called one after another", () => {
+    it("says how many wait only once that is known: from the server's count, then from the orders themselves", async () => {
+        let read: (rows: unknown[]) => void = () => {};
+        const pending = () => new Promise<Order[]>((resolve) => { read = resolve as typeof read; });
+        vi.mocked(orderRepository.findWaiting).mockImplementationOnce(pending);
+        // Two of today's are on the list; how many wait on other days is not read yet.
+        show({ orders: [order("2", 0), order("3", 0)] });
+        expect(screen.queryByTestId("phone-run-start")).toBeNull();
+        cleanup();
+
+        vi.mocked(orderRepository.findWaiting).mockImplementationOnce(pending);
+        show({ orders: [order("2", 0), order("3", 0)] }, 4);
+        expect(screen.getByTestId("phone-run-start").textContent).toContain("4");
+        await act(async () => { read(H.waiting); });
+        await waitFor(() => expect(screen.getByTestId("phone-run-start").textContent).toContain("3"));
+    });
+
     it("counts every order that waits, opens the longest wait first, and moves on with each answer before it is saved", async () => {
         show();
         expect((await screen.findByTestId("phone-run-start")).textContent).toContain("3");

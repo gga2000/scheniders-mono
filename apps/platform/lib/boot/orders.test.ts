@@ -5,6 +5,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 const H = vi.hoisted(() => ({
     reported: [] as unknown[],
     calls: [] as unknown[][],
+    waiting: [] as Record<string, unknown>[],
     profile: { kind: "row", profile: { current_tenant_id: "t-1" as string | null } } as Record<string, unknown>,
 }));
 vi.mock("@/lib/report-error", () => ({ reportError: (err: unknown) => H.reported.push(err) }));
@@ -14,6 +15,10 @@ vi.mock("@/lib/orders/window-read", () => ({
     readNarrowWindow: async (_client: unknown, tenantId: string, window: { fromDay: string }) => {
         H.calls.push(["rows", tenantId, window.fromDay]);
         return [{ id: "o-1", tenant_id: tenantId, created_at: "2026-12-24T08:00:00Z" }];
+    },
+    readAllInStatus: async (_client: unknown, tenantId: string, statuses: string[]) => {
+        H.calls.push(["waiting", tenantId, ...statuses]);
+        return H.waiting.map((row, n) => ({ id: `w-${n}`, status: statuses[0], created_at: "2026-12-20T08:00:00Z", ...row }));
     },
 }));
 
@@ -31,6 +36,7 @@ beforeEach(() => {
     localStorage.clear();
     H.reported.length = 0;
     H.calls.length = 0;
+    H.waiting = [];
     H.profile = { kind: "row", profile: { current_tenant_id: "t-1" } };
 });
 afterEach(() => { delete window[BOOT_ORDERS_GLOBAL]; });
@@ -72,6 +78,27 @@ describe("reading it", () => {
         const phone = await readBootOrders(client, "u-1", null, NOW, true);
         expect(phone?.first).toMatchObject({ period: { label: "اليوم" }, "tab-all": { look: "on" } });
         expect(phone?.rows).toEqual(rows?.rows);
+    });
+
+    it("counts for a phone the orders to call on the tab it opens, whatever day they arrived", async () => {
+        H.waiting = [{}, {}, { is_return: true }, { scheduled_date: "2026-12-27" }];
+        const phone = await readBootOrders(client, "u-1", null, NOW, true);
+        expect(H.calls).toContainEqual(["waiting", "t-1", "new"]);
+        expect(phone?.calls).toEqual({ status: "new", count: 2 });
+        expect(phone?.first).toMatchObject({ run: { count: "2" } });
+
+        // One nobody answered for two days reads as «ما رد» before the server's own job says so.
+        H.waiting = [{ last_contacted_at: "2026-12-24T20:00:00Z" }, { last_contacted_at: "2026-12-22T20:00:00Z" }];
+        const saved = (status: string) => JSON.stringify([["u-1", "2026-12-25", "2026-12-25", status]]);
+        expect((await readBootOrders(client, "u-1", saved("contacted"), NOW, true))?.calls).toEqual({ status: "contacted", count: 1 });
+    });
+
+    it("does not count them where the page shows no such line", async () => {
+        const saved = (status: string) => JSON.stringify([["u-1", "2026-12-25", "2026-12-25", status]]);
+        for (const [filters, phone] of [[null, false], [saved("confirmed"), true], [saved(NARROWED), true]] as const) {
+            expect((await readBootOrders(client, "u-1", filters, NOW, phone))?.calls).toBeUndefined();
+        }
+        expect(H.calls.filter(([read]) => read === "waiting")).toEqual([]);
     });
 
     it("reads nothing without a shop, and fails when the profile cannot be read", async () => {

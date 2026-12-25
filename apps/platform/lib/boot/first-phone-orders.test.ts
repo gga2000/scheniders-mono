@@ -4,7 +4,7 @@ import type { Order } from "@/types/order";
 import { thumbSrc } from "@scheniders/ui/thumb-src";
 import { firstPhoneOrders } from "./first-phone-orders";
 import { FIRST_PHONE_ROWS } from "./first-text";
-import type { OpeningView } from "./orders";
+import type { BootOrders, OpeningView } from "./orders";
 
 /** The phone's Orders page as text, worded by what the page itself uses. */
 
@@ -29,7 +29,8 @@ function order(n: number, over: Partial<Order> = {}): Order {
         ...over,
     } as Order;
 }
-const words = (rows: Order[], view: OpeningView = TODAY, shopHasOrders = true) => firstPhoneOrders(rows, view, shopHasOrders, NOW);
+const words = (rows: Order[], view: OpeningView = TODAY, shop: { hasOrders?: boolean; calls?: BootOrders["calls"] } = {}) =>
+    firstPhoneOrders(rows, view, { hasOrders: true, calls: undefined, ...shop }, NOW);
 const rowsOf = (first: ReturnType<typeof words>) => Array.from({ length: FIRST_PHONE_ROWS + 1 }, (_, i) => first[`row-${i}`]).filter(Boolean);
 
 describe("the phone's first orders as text", () => {
@@ -75,13 +76,12 @@ describe("the phone's first orders as text", () => {
         expect(first["tab-in_transit"]).toEqual({ look: "off", count: "" });
     });
 
-    it("offers the orders to call one after another from two on, whatever their day", () => {
-        expect(words([order(1)]).run).toBeUndefined();
-        expect(words([order(1), order(2)]).run).toEqual({ count: "2", label: "طلبات جديدة تنتظر اتصال", action: "ابدأ" });
-        const contacted = [order(1, { status: "contacted" }), order(2, { status: "contacted" })];
-        expect(words(contacted).run).toBeUndefined();
-        expect(words(contacted, { ...TODAY, status: "contacted" }).run).toMatchObject({ count: "2" });
-        expect(words([order(1), order(2)], { ...TODAY, status: "confirmed" }).run).toBeUndefined();
+    it("offers the orders to call one after another from two on, on a day without orders too", () => {
+        const calls = (count: number): BootOrders["calls"] => ({ status: "new", count });
+        expect(words([order(1), order(2)]).run).toBeUndefined();
+        expect(words([order(1)], TODAY, { calls: calls(1) }).run).toBeUndefined();
+        expect(words([order(1)], TODAY, { calls: calls(4) }).run).toEqual({ count: "4", label: "طلبات جديدة تنتظر اتصال", action: "ابدأ" });
+        expect(words([], TODAY, { calls: calls(2) })).toMatchObject({ run: { count: "2" }, list: { look: "none" } });
     });
 
     it("puts a heading over each day once there are several, and orders put off to a later day last", () => {
@@ -93,7 +93,7 @@ describe("the phone's first orders as text", () => {
 
     it("tells a quiet day from a shop that never had an order", () => {
         expect(words([]).list).toEqual({ look: "none" });
-        expect(words([], TODAY, false).list).toEqual({ look: "noOrders" });
+        expect(words([], TODAY, { hasOrders: false }).list).toEqual({ look: "noOrders" });
         expect(words([order(1)], { ...TODAY, status: "confirmed" }).list).toEqual({ look: "none" });
         expect(words([order(1)]).list).toEqual({ look: "rows" });
     });

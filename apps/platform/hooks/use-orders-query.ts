@@ -70,6 +70,8 @@ export const orderSearchKeys = {
 export const orderRunKeys = {
     all: [...orderKeys.lists(), "run"] as const,
     waiting: (tenantId: string, status: Order["status"]) => [...orderRunKeys.all, tenantId, status] as const,
+    /** How many of them wait for a call, as the server counted with the first list. Not under `all`: that holds rows. */
+    counted: (tenantId: string, status: Order["status"]) => [...orderKeys.all, "run-count", tenantId, status] as const,
 };
 
 /**
@@ -566,6 +568,7 @@ export async function seedFromBootOrders(
     coverage(queryClient);
     markListLoaded(queryClient, want.windowKey, list.mark);
     queryClient.setQueryData(orderKeys.lists(), dedupeById(resolveStaleContacted(list.rows)));
+    if (list.calls) queryClient.setQueryData(orderRunKeys.counted(want.tenantId, list.calls.status), list.calls.count);
     perfTrace.markRepeat("orders:boot-list", { rows: list.rows.length });
     return true;
 }

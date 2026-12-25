@@ -1,12 +1,11 @@
 import { thumbSrc } from "@scheniders/ui/thumb-src";
 import { text } from "@/lib/boot/arabic";
 import { FIRST_PHONE_ROWS, type FirstEntry, type FirstPhone } from "@/lib/boot/first-text";
-import type { OpeningView } from "@/lib/boot/orders";
+import type { BootOrders, OpeningView } from "@/lib/boot/orders";
 import { filterOrders } from "@/lib/orders/filter-orders";
 import { sortMobileList } from "@/lib/orders/list-sort";
 import { countOrderChips, MAIN_ORDER_CHIP_IDS, ORDER_CHIP_IDS } from "@/lib/orders/order-chips";
 import { adIconId, markIconId, statusIconId } from "@/lib/orders/order-icon-ids";
-import { callsOn, dueCalls } from "@/lib/orders/order-run";
 import { ORDER_PHOTO_PX, phoneCard } from "@/lib/orders/phone-card";
 import { PHONE_MARK_COLOURS, type PhoneMarkFacts } from "@/lib/orders/phone-marks";
 import { dayHeading, phoneRows, type PhoneRow } from "@/lib/orders/phone-rows";
@@ -62,7 +61,9 @@ function rowEntry(row: PhoneRow, now: number): FirstEntry {
  * all worked out by the functions the page uses. Rows only the page can pick
  * (a narrowed list, parcels on the road from every day) are left out.
  */
-export function firstPhoneOrders(rows: readonly Order[], view: OpeningView, shopHasOrders: boolean, now: number): FirstPhone {
+export function firstPhoneOrders(
+    rows: readonly Order[], view: OpeningView, shop: { hasOrders: boolean; calls: BootOrders["calls"] }, now: number,
+): FirstPhone {
     const first: FirstPhone = { period: { label: ordersDateLabel(view.from, view.to, null, text, "ar", new Date(now)) } };
     if (view.narrowed) return first;
 
@@ -76,14 +77,14 @@ export function firstPhoneOrders(rows: readonly Order[], view: OpeningView, shop
         first[`tab-${id}`] = { look: on ? "on" : "off", count: known ? String(counts[id]) : "" };
     }
     if (view.status === "in_transit") return first;
+    if (shop.calls && shop.calls.count > 1) {
+        first.run = { count: String(shop.calls.count), label: text(`phone.home.need.${shop.calls.status}`), action: text("phone.home.start") };
+    }
 
     // Sent by the browser: a status that is none of ours matches no order.
     const listed = sortMobileList(filterOrders(inDays, { status: view.status as OrderFilters["status"] }), now);
-    if (listed.length === 0) return { ...first, list: { look: shopHasOrders ? "none" : "noOrders" } };
+    if (listed.length === 0) return { ...first, list: { look: shop.hasOrders ? "none" : "noOrders" } };
 
-    const calls = callsOn(view.status);
-    const due = calls ? dueCalls(calls, rows, now).length : 0;
-    if (due > 1) first.run = { count: String(due), label: text(`phone.home.need.${calls}`), action: text("phone.home.start") };
     first.list = { look: "rows" };
     phoneRows(listed, true, now).slice(0, FIRST_PHONE_ROWS).forEach((row, index) => {
         first[`row-${index}`] = rowEntry(row, now);

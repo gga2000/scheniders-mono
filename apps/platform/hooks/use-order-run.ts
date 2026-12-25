@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
+import { queryOptions, skipToken, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/components/auth/auth-provider";
 import { useOrdersListSettledOnce } from "@/hooks/orders-list-coverage";
 import { resolveStaleContacted } from "@/hooks/use-auto-no-response";
@@ -64,17 +64,18 @@ export function useOrderRun(listed: Order[], watch: RunStatus | null) {
     const status = run?.status ?? watch;
     // Not needed for the first card: waits for the list.
     const listSettled = useOrdersListSettledOnce();
-    const { data: waiting = NONE } = useQuery({
+    const { data: waiting } = useQuery({
         ...waitingOrdersQuery(tenantId ?? "", status ?? "new"),
         enabled: tenantId !== null && status !== null && listSettled,
         // Coming back from a phone call must not re-read the orders under an open run.
         refetchOnWindowFocus: run === null,
         refetchOnReconnect: run === null,
     });
+    const { data: counted } = useQuery<number>({ queryKey: orderRunKeys.counted(tenantId ?? "", watch ?? "new"), queryFn: skipToken });
 
     /** The list's orders and the waiting ones from other days. */
     const known = useMemo(() => {
-        const live = withWaiting(listed, waiting);
+        const live = withWaiting(listed, waiting ?? NONE);
         return run ? withWaiting(live, held) : live;
     }, [listed, waiting, run, held]);
     const byId = useMemo(() => new Map(known.map((order) => [order.id, order])), [known]);
@@ -152,14 +153,19 @@ export function useOrderRun(listed: Order[], watch: RunStatus | null) {
         if (next) begin(next, rest);
     };
 
+    const due = useMemo(() => {
+        if (!watch) return null;
+        return waiting ? dueCalls(watch, known).length : counted ?? null;
+    }, [watch, waiting, known, counted]);
+
     return {
         run,
         starting,
         known,
         /** The order the run has open. */
         openOrder: run?.openId ? byId.get(run.openId) ?? null : null,
-        /** The orders in `watch` a run would open now. */
-        due: useMemo(() => (watch ? dueCalls(watch, known) : NONE), [watch, known]),
+        /** How many orders in `watch` a run would open now; null until they are counted, by the server with the first list or from the orders read here. */
+        due,
         /** Once the run is through: what still waits. */
         rest: useMemo(() => (run && run.openId === null ? restOfRun(run, known) : NONE), [run, known]),
         start,

@@ -121,10 +121,10 @@ export function MobileOrdersPage() {
                 {/* The orders to call, whatever day they arrived. */}
                 {!opening && (
                     <AnimatePresence initial={false}>
-                        {callStatus && !inQueue && !list.previewing && list.gap?.is !== "loading" && !orderSearch.active && narrowing.length === 0 && run.due.length > 1 && (
+                        {callStatus && !inQueue && !list.previewing && list.gap?.is !== "loading" && !orderSearch.active && narrowing.length === 0 && run.due !== null && run.due > 1 && (
                             <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden px-4">
                                 <div className="pb-3">
-                                    <RunStrip status={callStatus} count={run.due.length} busy={run.starting} onStart={() => void run.start(callStatus)} />
+                                    <RunStrip status={callStatus} count={run.due} busy={run.starting} onStart={() => void run.start(callStatus)} />
                                 </div>
                             </motion.div>
                         )}
