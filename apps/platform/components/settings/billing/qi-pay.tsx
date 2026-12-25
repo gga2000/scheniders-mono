@@ -12,11 +12,11 @@ import { QiTooManyOpenError, useQiSavedCard, useQiTopup } from "@/hooks/use-qi-t
 const AMOUNT_PRESETS = [25_000, 50_000, 100_000, 250_000];
 
 /** Pay by Qi card on Qi's own page; no receipt, the wallet fills on success. */
-export function QiPay({ onCancel }: { onCancel: () => void }) {
+export function QiPay({ suggestedAmount, onCancel }: { suggestedAmount: number | null; onCancel: (() => void) | null }) {
     const { t, language } = useLanguage();
     const { pay, canSaveCard } = useQiTopup();
     const { card } = useQiSavedCard();
-    const [amount, setAmount] = useState<number>(50_000);
+    const [amount, setAmount] = useState<number>(suggestedAmount ?? 50_000);
     // A store with a saved card keeps it unless it asks to swap; a new one is offered auto refill.
     const [saveCard, setSaveCard] = useState(true);
     const offerSave = card === null && canSaveCard;
@@ -82,13 +82,15 @@ export function QiPay({ onCancel }: { onCancel: () => void }) {
             )}
 
             <div className="flex gap-2">
-                <button
-                    type="button"
-                    onClick={onCancel}
-                    className="flex-1 rounded-xl border border-(--card-border) py-2 text-sm font-medium hover:bg-muted/30"
-                >
-                    {t("billing.topup.cancel")}
-                </button>
+                {onCancel && (
+                    <button
+                        type="button"
+                        onClick={onCancel}
+                        className="flex-1 rounded-xl border border-(--card-border) py-2 text-sm font-medium hover:bg-muted/30"
+                    >
+                        {t("billing.topup.cancel")}
+                    </button>
+                )}
                 <button
                     type="button"
                     onClick={start}

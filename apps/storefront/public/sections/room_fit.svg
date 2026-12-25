@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200" role="img" aria-label="Will it fit section preview">
+  <rect x="0" y="0" width="320" height="150" rx="0" fill="#e9c95f"/>
+  <rect x="0" y="150" width="320" height="50" rx="0" fill="#a9773f"/>
+  <rect x="28" y="176" width="264" height="2" rx="0" fill="#26211c"/>
+  <rect x="27.3" y="171" width="1.5" height="12" rx="0" fill="#26211c"/>
+  <rect x="53.699999999999996" y="171" width="1.5" height="7" rx="0" fill="#26211c"/>
+  <rect x="80.1" y="171" width="1.5" height="7" rx="0" fill="#26211c"/>
+  <rect x="106.49999999999999" y="171" width="1.5" height="7" rx="0" fill="#26211c"/>
+  <rect x="132.9" y="171" width="1.5" height="7" rx="0" fill="#26211c"/>
+  <rect x="159.3" y="171" width="1.5" height="12" rx="0" fill="#26211c"/>
+  <rect x="185.7" y="171" width="1.5" height="7" rx="0" fill="#26211c"/>
+  <rect x="212.1" y="171" width="1.5" height="7" rx="0" fill="#26211c"/>
+  <rect x="238.5" y="171" width="1.5" height="7" rx="0" fill="#26211c"/>
+  <rect x="264.90000000000003" y="171" width="1.5" height="7" rx="0" fill="#26211c"/>
+  <rect x="291.3" y="171" width="1.5" height="12" rx="0" fill="#26211c"/>
+  <rect x="56" y="104" width="92" height="30" rx="6" fill="#9e3f1f"/>
+  <rect x="48" y="84" width="108" height="34" rx="8" fill="#9e3f1f"/>
+  <rect x="56" y="134" width="6" height="16" rx="0" fill="#2b171f"/>
+  <rect x="142" y="134" width="6" height="16" rx="0" fill="#2b171f"/>
+  <rect x="206" y="60" width="3" height="90" rx="0" fill="#2b171f"/>
+  <path d="M190 62h35l-7-28h-21z" fill="#fbf3dc" stroke="none" stroke-width="0" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="194" y="146" width="27" height="4" rx="0" fill="#2b171f"/>
+  <rect x="208" y="16" width="84" height="11" rx="2" fill="#26211c"/>
+</svg>

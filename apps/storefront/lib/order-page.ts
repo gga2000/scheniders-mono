@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { cookies } from "next/headers";
 import type { NextResponse } from "next/server";
-import { maskIraqiMobile, resolveGovernorate, stageForStatus, type StoreConfigV2 } from "@scheniders/shared";
+import { doorCashAmounts, isPrepaid, maskIraqiMobile, resolveGovernorate, stageForStatus, type DoorCashAmounts, type StoreConfigV2 } from "@scheniders/shared";
 import { doorCheckOn, returnWindowDays } from "@scheniders/shared/service-promises";
 import { SHOPPER_REQUEST_KINDS } from "@scheniders/shared/order-page";
 import {
@@ -46,7 +46,7 @@ export async function grantOrderPage(res: NextResponse, grant: Pick<OrderPageGra
 }
 
 const ORDER_COLUMNS =
-  "id, tenant_id, order_id, status, items, price, delivery_fee, discount_amount, customer_name, phone, governorate_code, city, address_details, created_at, delivered_at, version, is_return, self_confirmed_at, needs_attention" as const;
+  "id, tenant_id, order_id, status, items, price, delivery_fee, discount_amount, customer_name, phone, governorate_code, city, address_details, created_at, delivered_at, version, is_return, self_confirmed_at, needs_attention, payment_status, is_gift, payer, is_replacement" as const;
 
 const lineSchema = z.object({
   product_id: z.string(),
@@ -59,8 +59,10 @@ const lineSchema = z.object({
 });
 
 /** What a line bought at its plain price carries. Anything more (an offer, a
- *  gift, a box, a kilo) was priced by a rule this page does not replay. */
-const PLAIN_LINE_KEYS = new Set(["product_id", "variant_id", "name", "variant_name", "price", "quantity", "image_url", "tag_color"]);
+ *  gift, a box, a kilo) was priced by a rule this page does not replay. A code
+ *  and a "was" price say nothing about how the line was priced: lines the shop
+ *  adds by hand or by its assistant carry them. */
+const PLAIN_LINE_KEYS = new Set(["product_id", "variant_id", "name", "variant_name", "price", "quantity", "image_url", "tag_color", "sku", "compare_at_price"]);
 
 export interface StoredLine {
   raw: Record<string, Json | undefined>;
@@ -89,6 +91,12 @@ export interface StoredOrder {
   deliveredAt: string | null;
   version: number;
   selfConfirmedAt: string | null;
+  /** Cash at the door, by the rule the courier is told by. */
+  cash: DoorCashAmounts;
+  /** The money is already with the shop. */
+  paid: boolean;
+  isGift: boolean;
+  isReplacement: boolean;
   /** Not packed, printed or handed over yet (shopper_order_editable). */
   editable: boolean;
 }
@@ -132,6 +140,10 @@ export async function loadStoredOrder(svc: Svc, grant: Pick<OrderPageGrant, "ord
     deliveredAt: o.delivered_at,
     version: o.version,
     selfConfirmedAt: o.self_confirmed_at,
+    cash: doorCashAmounts(o),
+    paid: isPrepaid(o.payment_status),
+    isGift: o.is_gift === true,
+    isReplacement: o.is_replacement === true,
     editable: editableRead.data === true,
   };
 }
@@ -143,19 +155,28 @@ const DEFAULT_EXCHANGE_DAYS = 7;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 export function orderAbilities(order: StoredOrder, level: OrderPageGrant["level"], exchangeDays: number, nowMs: number): OrderPageOrder["can"] {
-  if (level !== "full") return { confirm: false, edit: false, phone: false, cancel: null, not_home: false, exchange: false, problem: false };
+  if (level !== "full") return { confirm: false, edit: false, pieces: false, phone: false, cancel: null, not_home: false, exchange: false, problem: false };
   const open = order.editable && order.status !== "confirmed";
   const delivered = order.status === "delivered" || order.status === "completed";
   const since = nowMs - Date.parse(order.deliveredAt ?? order.createdAt);
   return {
     confirm: open && order.selfConfirmedAt === null,
     edit: order.editable,
+    // Paid already: the courier collects nothing, so a dearer piece added here
+    // would never be paid for.
+    pieces: order.editable && !order.paid,
     phone: open,
     cancel: open ? "now" : order.editable ? "ask" : null,
     not_home: order.status === "in_transit",
     exchange: delivered && since <= exchangeDays * DAY_MS && order.lines.some((l) => l.line.price > 0),
     problem: delivered || order.status === "in_transit",
   };
+}
+
+/** What the price holds beyond the lines and the discount: the old piece's
+ *  worth on a replacement, or a price the shop set by hand. */
+function adjustment(order: StoredOrder): number {
+  return order.price - (order.lines.reduce((sum, l) => sum + l.line.price * l.line.quantity, 0) - order.discount);
 }
 
 function toLine(stored: StoredLine): OrderPageLine {
@@ -232,6 +253,8 @@ export async function loadOrderPage(svc: Svc, tenantId: string, grants: readonly
     const grant = grants[i];
     if (!order || !grant) return [];
     const full = grant.level === "full";
+    // The number and phone of a gift can reach the one receiving it.
+    const priced = full || !order.isGift;
     return [
       {
         id: order.id,
@@ -244,10 +267,20 @@ export async function loadOrderPage(svc: Svc, tenantId: string, grants: readonly
         address: full
           ? { governorate: order.governorate ? (resolveGovernorate(order.governorate)?.code ?? "") : "", city: order.city, details: order.address }
           : null,
-        lines: order.lines.map(toLine),
-        delivery_fee: order.deliveryFee,
-        discount: order.discount,
-        total: order.price + order.deliveryFee,
+        is_gift: order.isGift,
+        is_replacement: order.isReplacement,
+        paid: order.paid,
+        lines: order.lines.map(toLine).map((l) => (priced ? l : { ...l, price: 0 })),
+        money: priced
+          ? {
+              delivery_fee: order.deliveryFee,
+              discount: order.discount,
+              adjustment: adjustment(order),
+              total: order.price + order.deliveryFee,
+              collect: order.cash.collect,
+              pay: order.cash.pay,
+            }
+          : null,
         self_confirmed_at: order.selfConfirmedAt,
         can: orderAbilities(order, grant.level, store.exchangeDays, nowMs),
         requests: full ? (requests.get(order.id) ?? []) : [],
@@ -262,12 +295,14 @@ export async function loadOrderPage(svc: Svc, tenantId: string, grants: readonly
   };
 }
 
-/** The order on the road for the bar on top of the store, or null. */
-export async function orderOnTheRoad(svc: Svc, tenantId: string, grants: readonly OrderPageGrant[]): Promise<{ number: string; total: number } | null> {
+/** The order on the road for the bar on top of the store, or null. `collect`
+ *  is what this shopper pays at the door: null when that is nothing, or when
+ *  the parcel is a gift someone else opens the door to. */
+export async function orderOnTheRoad(svc: Svc, tenantId: string, grants: readonly OrderPageGrant[]): Promise<{ number: string; collect: number | null } | null> {
   if (grants.length === 0) return null;
   const { data, error } = await svc
     .from("orders")
-    .select("order_id, price, delivery_fee")
+    .select("order_id, price, delivery_fee, payment_status, is_gift, payer, is_return, is_replacement")
     .eq("tenant_id", tenantId)
     .in("id", grants.map((g) => g.orderId))
     .eq("status", "in_transit")
@@ -276,5 +311,5 @@ export async function orderOnTheRoad(svc: Svc, tenantId: string, grants: readonl
     .limit(1)
     .maybeSingle();
   if (error) throw new OrderPageReadError(`road read failed: ${error.message}`);
-  return data ? { number: String(data.order_id ?? ""), total: (Number(data.price) || 0) + (Number(data.delivery_fee) || 0) } : null;
+  return data ? { number: String(data.order_id ?? ""), collect: data.is_gift ? null : doorCashAmounts(data).collect || null } : null;
 }

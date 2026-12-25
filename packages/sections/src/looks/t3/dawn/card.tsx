@@ -2,6 +2,7 @@
 // white button resting on the photo.
 
 import type { LookCardProps, LookGrid } from "../../types";
+import { CardClip } from "../../../helpers/clip-mark";
 import { StoreLink } from "../../../helpers/store-context";
 import { cardName } from "../../../helpers/product-name";
 import { readsRtl } from "../../../helpers/reading";
@@ -20,6 +21,7 @@ function DawnCard({ product, locale, priority, lowStockThreshold }: LookCardProp
             sizes="(min-width:1024px) 300px, (min-width:768px) 33vw, 50vw"
             className="transition-transform duration-700 group-hover:scale-[1.03] motion-reduce:transition-none"
           />
+          <CardClip product={product} locale={locale} />
         </StoreLink>
         <div className="absolute bottom-2.5 end-2.5 z-[1] rounded-full text-[#2b1a14] shadow-[0_1px_8px_rgb(43_26_20/.16)] [--bk-on-primary:#2b1a14] [--bk-primary:#fffaf6]">
           <CardBuy product={product} locale={locale} onPhoto />

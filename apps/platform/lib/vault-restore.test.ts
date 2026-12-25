@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { pickCustomerWrite, pickExtraWrite, pickProductWrite } from "./vault-restore";
+import { PRODUCT_READ_COLUMNS } from "./repositories/product-columns";
+import { PRODUCT_RESTORE_COLUMNS, pickCustomerWrite, pickExtraWrite, pickProductWrite } from "./vault-restore";
 
 const row = {
     id: "p1", name: "Oud", price: 1000, cost: 400, cost_breakdown_json: {}, stock_quantity: 5,
@@ -17,6 +18,21 @@ describe("pickProductWrite", () => {
         expect(write).toMatchObject({ stock_quantity: 5, open_box_quantity: 1 });
         expect(write).not.toHaveProperty("reserved_quantity");
         expect(write).not.toHaveProperty("cost");
+    });
+
+    it("writes back every column a backup reads, except the ones the database keeps itself", () => {
+        const read = PRODUCT_READ_COLUMNS.split(",").map((column) => column.trim());
+        // A new product column fails here until a restore writes it too: left out, a deleted product comes back without it.
+        expect(read.filter((column) => !PRODUCT_RESTORE_COLUMNS.includes(column))).toEqual(["updated_at", "reserved_quantity", "tenant_id"]);
+    });
+
+    it("keeps a clip of this shop, and leaves out one from another shop's folder", () => {
+        const [mine, other, file] = ["22222222-2222-4222-8222-222222222222", "44444444-4444-4444-8444-444444444444", "33333333-3333-4333-8333-333333333333"];
+        const clip = { path: `${mine}/${file}.mp4`, seconds: 6, sound: true };
+        expect(pickProductWrite({ id: "p1", clip }, mine).clip).toEqual(clip);
+        expect(pickProductWrite({ id: "p1", clip }, other).clip).toBeNull();
+        expect(pickProductWrite({ id: "p1", clip: null }, mine).clip).toBeNull();
+        expect(pickProductWrite({ id: "p1" }, mine)).not.toHaveProperty("clip");
     });
 });
 

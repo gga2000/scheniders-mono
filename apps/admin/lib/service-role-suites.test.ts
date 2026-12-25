@@ -22,12 +22,18 @@ const CHECKED_FROM = "20261216000000";
 /** Never called by the admin app. shield_report_wrong runs as the signed-in merchant in support-view.test.sql. */
 const MERCHANT_APP = new Set([
   "shield_report_wrong",
-  // Called by a signed-in member, as the authenticated role in shop-day.test.sql.
-  "get_shop_day",
+  // The shop's own trial report, called by a signed-in member (trial-report.test.sql).
+  "my_trial_report",
+  // Only pg_cron gives a ready shop its extra days (first-order-days.test.sql).
+  "give_first_order_days",
+  // Called by a signed-in member, as the authenticated role in shop-day and shop-records.test.sql.
+  "get_shop_day", "get_shop_records",
   // Called by a signed-in member; tried in order-money, payroll, products-sold and price-test-report.test.sql.
   "merge_orders_atomic", "split_order_atomic", "payroll_order_facts", "run_payroll", "void_payroll", "get_product_sales", "price_test_report",
   // Called by a signed-in member, as the authenticated role in win-back-desk.test.sql.
   "win_back_today", "win_back_mark", "win_back_undo", "win_back_save_message", "win_back_contacts", "win_back_allow_again", "win_back_stopped",
+  // Called by a signed-in member; tried in product-tools, store-publish and store-sync-rev.test.sql.
+  "cost_rises", "keep_prices_after_cost_rise", "product_report", "save_product_sheet", "set_product_prices", "swap_product_main_photo", "publish_store_config_v2",
   // No app role may call these: another function or pg_cron does (cash-on-the-road, payroll, public-stats and win-back-desk.test.sql).
   "cash_on_the_road_core", "payroll_settled_orders", "refresh_tenant_public_stats", "win_back_allowed",
 ]);

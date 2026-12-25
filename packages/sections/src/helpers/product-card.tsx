@@ -14,6 +14,7 @@ import { whatsappOrderLink } from "./whatsapp";
 import { isBoxProduct } from "./box";
 import { cardName } from "./product-name";
 import { useCart } from "./cart-store";
+import { ClipMark } from "./clip-mark";
 import { useEarlyTap } from "./use-early-tap";
 
 type Tint = "mint" | "lilac" | "butter" | "sky" | "pink" | "cream";
@@ -171,6 +172,7 @@ export function SchneidersProductCard({
             {t ? "ماكو صورة" : "No image"}
           </div>
         )}
+        {inStock && <ClipMark product={product} corner="top-right" />}
         {!inStock && (
           <div className="absolute top-2 right-2">
             <Sticker bg="ink" rotate={6} size="xs">

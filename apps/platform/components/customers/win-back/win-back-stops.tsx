@@ -59,7 +59,7 @@ function StopsWindow() {
                         onChange={(e) => setSearch(e.target.value)}
                         placeholder={t("winBack.stops.search")}
                         aria-label={t("winBack.stops.search")}
-                        className="min-w-0 flex-1 bg-transparent text-left text-base text-foreground outline-none placeholder:text-muted"
+                        className="min-w-0 flex-1 bg-transparent text-left text-base text-foreground outline-none placeholder:text-muted-foreground"
                     />
                 </label>
             </header>
