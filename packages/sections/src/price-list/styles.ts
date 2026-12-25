@@ -87,7 +87,7 @@ const MENU = `
 .pl-menu.pl-pic .pl-group{font-size:44px;line-height:1.35;margin:30px 0 4px}
 .pl-menu.pl-pic .pl-row{display:flex;align-items:baseline;gap:14px;padding:var(--pl-air) 0}
 .pl-menu.pl-pic .pl-name{font-size:44px;font-weight:700;line-height:1.15;white-space:nowrap;min-width:0}
-.pl-menu.pl-pic .pl-detail{font-size:28px;color:#8a6d5d;flex:none;max-width:200px}
+.pl-menu.pl-pic .pl-detail{font-size:26px;color:#8a6d5d;flex:none;max-width:222px}
 .pl-menu.pl-pic .pl-row i{flex:1;min-width:24px;border-bottom:3px dotted #b99f84;transform:translateY(-8px)}
 .pl-menu.pl-pic .pl-price{font-size:47px;font-weight:700;flex:none}
 .pl-menu.pl-pic .pl-price .pl-was{display:none}
