@@ -38,12 +38,14 @@ import { isOptimizableImageHost } from "./helpers/image";
 import { chromeString } from "./helpers/chrome-strings";
 import { cn } from "./helpers/utils";
 import { ClipStage } from "./helpers/clip-mark";
+import { NameLetter } from "./helpers/name-letter";
 import { readsRtl } from "./helpers/reading";
 import type { ClientSectionContext, SectionRenderContext } from "./_types";
 import type { Props } from "./pdp_gallery";
 
 const CAROUSEL_TRACK =
   "flex gap-bk-sm overflow-x-auto px-4 snap-x snap-mandatory [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden";
+const STACKED_FRAME = "p-0 overflow-hidden relative mx-auto w-full max-w-xl";
 const THUMB_RAIL =
   "mt-bk-sm flex gap-bk-xs overflow-x-auto [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden";
 
@@ -329,7 +331,7 @@ export function PdpGalleryRender({
     if (active >= images.length) setActive(0);
   }, [active, images.length]);
 
-  if (!ctx.product || images.length === 0) return null;
+  if (!ctx.product || (images.length === 0 && !props.letter_without_photo)) return null;
 
   const locale = ctx.runtime.locale;
   const productName = ctx.product.name ?? "";
@@ -375,6 +377,18 @@ export function PdpGalleryRender({
       )}
     </>
   );
+
+  if (images.length === 0) {
+    return (
+      <section className="px-4 py-6">
+        <BentoCard bg="white" style={stage} size="md" className={cn(STACKED_FRAME, aspectClass || ASPECT_CLASS.square)}>
+          <NameLetter name={productName} />
+          {stockLeft > 0 && <ClipStage product={product} locale={locale} />}
+          {plain ? null : overlayStickers}
+        </BentoCard>
+      </section>
+    );
+  }
 
   if (props.layout === "grid") {
     const hidden = showAll ? 0 : Math.max(0, images.length - GRID_VISIBLE);
@@ -496,10 +510,7 @@ export function PdpGalleryRender({
         bg="white"
         style={stage}
         size="md"
-        className={cn(
-          "p-0 overflow-hidden relative mx-auto w-full max-w-xl",
-          aspectClass,
-        )}
+        className={cn(STACKED_FRAME, aspectClass)}
       >
         {props.show_zoom ? (
           <button

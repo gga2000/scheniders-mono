@@ -12,6 +12,7 @@ import { resolveI18n } from "@scheniders/shared";
 import { i18nStringOptional, i18nStringSchema } from "../../../_schema";
 import { registerSection } from "../../../_registry";
 import type { SectionDefinition, SectionRenderContext } from "../../../_types";
+import { picksFrom } from "../../../helpers/picked-products";
 import { chooseProducts, slim } from "../../t3/shared";
 import { PileDigClient } from "./pile_dig.lazy";
 import { PHOTOS } from "./tag";
@@ -70,6 +71,7 @@ const definition: SectionDefinition<Props> = {
   valid_on: ["home"],
   schema,
   defaultProps,
+  picks: picksFrom("product_ids"),
   render: PileDigRender,
 };
 

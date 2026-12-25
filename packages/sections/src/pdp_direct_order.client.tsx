@@ -96,6 +96,7 @@ import {
   type OrderKey,
 } from "./helpers/order-submission";
 import { EARLY_FORM } from "./helpers/early-form";
+import { inEditorPreview } from "./helpers/editor-preview";
 import { useEarlyFormInput } from "./helpers/use-early-form-input";
 import { ORDER_ENDPOINT, postOrderWithResubmit, readPlacedOrder, warmOrderRoute } from "./helpers/submit-order";
 import { RoadNotice } from "./helpers/road-notice";
@@ -107,7 +108,8 @@ import {
   WhatsAppIcon,
   Stars,
 } from "./helpers/primitives";
-import { readingRowClass, readingTextClass } from "./helpers/reading";
+import { CHUNKY_PRESS, ORDER_PRESS, OrderPressBody, useReadyOnReturn, type OrderPress } from "./helpers/order-press";
+import { readingRowClass, readingTextClass, readsRtl } from "./helpers/reading";
 import { TotalStatus } from "./helpers/total-status";
 import { PRESSABLE } from "./helpers/utils";
 import { useStoreBase } from "./helpers/store-context";
@@ -124,6 +126,7 @@ import { returnWindowLabel } from "./helpers/promise-settings";
 import { isOptimizableImageHost } from "./helpers/image";
 import { ContactLine } from "./helpers/contact-line";
 import { PagePartsBlock, partsAt } from "./helpers/page-parts-block";
+import { RichText } from "./helpers/rich-text";
 import type { ClientSectionContext } from "./_types";
 import type { Props } from "./pdp_direct_order";
 // Value import from our own definition half: `defaultProps` needs the same
@@ -163,7 +166,7 @@ export const STRINGS = {
     ar: "أقرب نقطة دالة، الشارع، رقم الدار…",
     ku: "نزیکترین شوێنی ناسراو، شەقام، ژمارەی خانوو…",
   },
-  required: { en: "This field is required.", ar: "لازم تعبّي هذا الحقل.", ku: "ئەم خانەیە پێویستە." },
+  required: { en: "This field is required.", ar: "لازم تعبّي هاي الخانة.", ku: "ئەم خانەیە پێویستە." },
   phoneInvalid: {
     en: "Enter a valid Iraqi mobile number, e.g. 0770 123 4567.",
     // The example number sits in an LTR isolate, or the Arabic line shows it as «4567 123 0770».
@@ -435,6 +438,19 @@ export function PdpDirectOrderRender({
   // submit guard and the button read this, so neither layout depends on how
   // its button is disabled to keep a second submit out.
   const submitting = status === "submitting" || status === "checking";
+  const [placedNumber, setPlacedNumber] = useState("");
+  const rtl = readsRtl(locale);
+  // The order button from the tap to the thank-you page (helpers/order-press).
+  const press: OrderPress | null = submitting
+    ? { stage: "sending", says: s(status === "checking" ? "checkingOrder" : "placingOrder") }
+    : status === "ok"
+      ? {
+          stage: "placed",
+          says: s("orderReceived"),
+          number: placedNumber ? { label: s("pointsOrderPlaceholder"), value: placedNumber } : undefined,
+        }
+      : null;
+  useReadyOnReturn(() => setStatus((now) => (now === "ok" ? "idle" : now)));
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const fieldRefs = useRef<Partial<Record<FieldKey, FieldElement | null>>>({});
@@ -734,7 +750,7 @@ export function PdpDirectOrderRender({
       ? resolveI18n(props.capture_consent_i18n, locale) || s("captureConsent")
       : null;
   useEffect(() => {
-    if (!captureConsent || !interacted) return;
+    if (!captureConsent || !interacted || inEditorPreview()) return;
     if (status !== "idle" && status !== "error") return;
     const recoveryPhone = normalizeIraqiMobile(form.phone);
     if (!recoveryPhone) return;
@@ -1068,7 +1084,7 @@ export function PdpDirectOrderRender({
     opts?: SubmitOptions,
   ) {
     e.preventDefault();
-    if (!product || oos || submitting) return;
+    if (!product || oos || press) return;
 
     // Validate every field, show every error at once, focus the first.
     const errors: FieldErrors = {};
@@ -1273,6 +1289,7 @@ export function PdpDirectOrderRender({
         ),
         eventId: orderKey.eventId,
       });
+      setPlacedNumber(orderNumber);
       setStatus("ok");
       // Navigate to the celebratory thank-you page (full nav keeps the stash).
       window.location.href = `${base}/checkout/success${
@@ -1499,6 +1516,7 @@ export function PdpDirectOrderRender({
           status,
           errorMsg,
           submitting,
+          press,
           submitErrorId,
           oos,
           stockLeft,
@@ -2436,14 +2454,16 @@ export function PdpDirectOrderRender({
               data-layer-label="Order buttons"
             >
               {/* Disabled while a submission is in flight (aria-busy says
-                  why): a tap during the same-key resend must start nothing
-                  new. Sold-out disables it too. */}
+                  why) and until the thank-you page is there: a tap during the
+                  same-key resend must start nothing new. Sold-out disables it
+                  too. */}
               <ChunkyButton
                 type="submit"
                 bg="pink"
                 size="lg"
                 fullWidth
-                disabled={oos || submitting}
+                className={press ? cn(ORDER_PRESS, rtl && "flex-row-reverse") : undefined}
+                disabled={oos || press !== null}
                 aria-busy={submitting || undefined}
                 aria-describedby={
                   [
@@ -2454,14 +2474,8 @@ export function PdpDirectOrderRender({
                     .join(" ") || undefined
                 }
               >
-                {submitting ? (
-                  <>
-                    <MaterialIcon
-                      name="progress_activity"
-                      className="animate-spin motion-reduce:animate-none"
-                    />
-                    {status === "checking" ? s("checkingOrder") : s("placingOrder")}
-                  </>
+                {press ? (
+                  <OrderPressBody press={press} from={submitLabel} rtl={rtl} centered {...CHUNKY_PRESS} />
                 ) : oos ? (
                   s("outOfStock")
                 ) : awaitingVariant ? (
@@ -2530,10 +2544,7 @@ export function PdpDirectOrderRender({
                 </p>
               )}
               {status === "ok" && (
-                <p
-                  role="status"
-                  className="text-center font-label font-bold text-sm text-bk-success"
-                >
+                <p role="status" className="sr-only">
                   {s("orderReceived")}
                 </p>
               )}
@@ -2592,9 +2603,15 @@ export function PdpDirectOrderRender({
           {/* ── Description ── */}
           {props.show_description && product.description && (
             <div className="border-t border-bk-divider pt-bk-md">
-              <p className="whitespace-pre-line font-body text-sm leading-relaxed text-bk-ink-soft">
-                {product.description}
-              </p>
+              {product.description_rich ? (
+                <div className="font-body text-sm leading-relaxed text-bk-ink-soft">
+                  <RichText blocks={product.description_rich} locale={locale} headingClassName="font-display" />
+                </div>
+              ) : (
+                <p className="whitespace-pre-line font-body text-sm leading-relaxed text-bk-ink-soft">
+                  {product.description}
+                </p>
+              )}
             </div>
           )}
 

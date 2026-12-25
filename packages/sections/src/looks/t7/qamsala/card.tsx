@@ -18,7 +18,7 @@ import { tell } from "../tell";
 const tagWidth = (label: string) => Math.max(24, label.length * 8.2 + 8) + 3;
 
 /** On a blue photo the button is white. */
-const WHITE = { "--bk-primary": "#ffffff", "--bk-on-primary": "#0a2fd6" } as CSSProperties;
+const WHITE = { "--bk-primary": "#f7f9ff", "--bk-on-primary": "#0a2fd6" } as CSSProperties;
 
 function QamsalaCard({ product, locale, priority, lowStockThreshold }: LookCardProps) {
   const rtl = readsRtl(locale);

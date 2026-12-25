@@ -16,6 +16,7 @@ import { registerSection } from "../../../_registry";
 import type { SectionDefinition, SectionRenderContext } from "../../../_types";
 import { editorialUnitsLeft } from "../../../helpers/editorial-card";
 import { formatPrice } from "../../../helpers/format";
+import { pickedProducts, picksFrom } from "../../../helpers/picked-products";
 import { cardName } from "../../../helpers/product-name";
 import { readsRtl } from "../../../helpers/reading";
 import { StoreLink } from "../../../helpers/store-context";
@@ -56,9 +57,9 @@ const RATIO = 0.5;
 const CLIP_RATIO = 0.66;
 
 function railPieces(props: Props, ctx: SectionRenderContext): Product[] {
-  const withPhoto = ctx.products.filter((p) => p.image_url);
-  const picked = (props.product_ids ?? []).flatMap((id) => withPhoto.find((p) => p.id === id) ?? []);
+  const picked = pickedProducts(props.product_ids ?? [], ctx).filter((p) => p.image_url);
   if (picked.length > 0) return picked;
+  const withPhoto = ctx.products.filter((p) => p.image_url);
   const inStock = withPhoto.filter((p) => editorialUnitsLeft(p) > 0);
   return (inStock.length > 0 ? inStock : withPhoto).slice(0, props.limit);
 }
@@ -194,6 +195,7 @@ const definition: SectionDefinition<Props> = {
   valid_on: ["home"],
   schema,
   defaultProps,
+  picks: picksFrom("product_ids"),
   render: ClothesRail,
 };
 

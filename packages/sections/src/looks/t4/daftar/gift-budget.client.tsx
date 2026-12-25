@@ -5,8 +5,8 @@ import type { LocaleCode } from "@scheniders/shared";
 import { formatPrice, formatPriceParts } from "../../../helpers/format";
 import { MaterialIcon } from "../../../helpers/primitives";
 import { StoreLink } from "../../../helpers/store-context";
-import { Photo } from "../shell/photo";
 import { Price } from "../shell/price";
+import { ProductPhoto } from "../shell/product-photo";
 import type { ProductTile } from "../shell/product-tile";
 import { t4String } from "../shell/strings";
 import { useAddAll } from "../shell/use-add-all";
@@ -72,7 +72,9 @@ export function GiftBudgetClient({
         {idea?.items.map((p, i) => (
           <li key={p.id} style={{ "--i": i } as CSSProperties}>
             <StoreLink href={p.href}>
-              <span className="t4gb-shot">{p.image && <Photo src={p.image} alt="" sizes="(max-width: 899px) 30vw, 16rem" />}</span>
+              <span className="t4gb-shot">
+                <ProductPhoto of={p} sizes="(max-width: 899px) 30vw, 16rem" />
+              </span>
               <span className="t4gb-name">{p.name}</span>
               <Price price={p.price} locale={locale} />
             </StoreLink>

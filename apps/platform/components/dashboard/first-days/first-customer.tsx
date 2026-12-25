@@ -1,48 +1,22 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { useQuery } from "@tanstack/react-query";
 import { Check, Copy, Download, MessageCircle } from "lucide-react";
-import { z } from "zod";
 import { FERMI_DISPLAY } from "@/app/fonts/baloo";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
+import { useStoryProduct } from "@/hooks/use-story-product";
 import { useSupportThread } from "@/hooks/use-support";
 import { toast } from "@/hooks/use-toast";
 import { drawStory, loadStoryPhoto } from "@/lib/draw-story";
 import { FIRST_CUSTOMER_ID } from "@/lib/first-days";
-import { supabase } from "@/lib/supabase";
 import { cn, formatIQDText } from "@/lib/utils";
 import { useSupportStore } from "@/store/use-support-store";
 
 const BUTTON =
     "inline-flex h-12 w-full items-center justify-center gap-2 rounded-full text-[15px] font-bold text-white hover:brightness-125 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5243B] focus-visible:ring-offset-2 disabled:opacity-60";
 
-const storyProductSchema = z.object({ name: z.string(), price: z.number(), image_url: z.string() });
-
-/** The product the story picture is about: the newest one a shopper can buy that has a photo. */
-function useStoryProduct(tenantId: string) {
-    return useQuery({
-        queryKey: ["first-days-story-product", tenantId],
-        queryFn: async () => {
-            const { data, error } = await supabase
-                .from("products")
-                .select("name, price, image_url")
-                .eq("tenant_id", tenantId)
-                .eq("status", "active")
-                .eq("is_visible", true)
-                .eq("is_supply", false)
-                .gt("price", 0)
-                .not("image_url", "is", null)
-                .neq("image_url", "")
-                .order("created_at", { ascending: false })
-                .limit(1)
-                .maybeSingle();
-            if (error) throw error;
-            return data ? storyProductSchema.parse(data) : null;
-        },
-        staleTime: 5 * 60_000,
-    });
-}
+/** A main button: ink on a white card, white on a dark one. */
+const INK = "bg-[#1d1715] dark:bg-primary dark:text-primary-foreground dark:hover:bg-[var(--button-primary-hover)] dark:hover:brightness-100";
 
 /**
  * Day 3 and no order yet: three things ready to send, so the first customer
@@ -130,7 +104,7 @@ function StoryCard({ tenantId, shopName, url }: { tenantId: string; shopName: st
                 />
             }
         >
-            <button type="button" onClick={download} disabled={!drawn} data-testid="first-days-story-get" className={cn(BUTTON, "bg-[#1d1715]")}>
+            <button type="button" onClick={download} disabled={!drawn} data-testid="first-days-story-get" className={cn(BUTTON, INK)}>
                 <Download className="h-4 w-4" aria-hidden="true" />
                 <span dir={dir}>{t("firstDays.story.get")}</span>
             </button>
@@ -158,7 +132,7 @@ function MessageCard({ url }: { url: string | null }) {
                 </p>
             }
         >
-            <button type="button" onClick={copy} disabled={!url} data-testid="first-days-message-copy" className={cn(BUTTON, "bg-[#1d1715]")}>
+            <button type="button" onClick={copy} disabled={!url} data-testid="first-days-message-copy" className={cn(BUTTON, INK)}>
                 {copied ? <Check className="h-4 w-4" aria-hidden="true" /> : <Copy className="h-4 w-4" aria-hidden="true" />}
                 <span dir={dir}>{t(copied ? "firstDays.message.copied" : "firstDays.message.copy")}</span>
             </button>

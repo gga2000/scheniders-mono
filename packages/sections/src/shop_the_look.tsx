@@ -18,8 +18,8 @@ import { resolveI18n } from "@scheniders/shared";
 import { i18nStringOptional } from "./_schema";
 import { registerSection } from "./_registry";
 import type { SectionDefinition, SectionRenderContext } from "./_types";
-import type { Product } from "./types";
 import { formatPrice } from "./helpers/format";
+import { pickedProducts, picksFrom } from "./helpers/picked-products";
 import { cardName } from "./helpers/product-name";
 import type { LookSpot } from "./shop_the_look.client";
 import { ShopTheLookClient } from "./shop_the_look.lazy";
@@ -61,12 +61,10 @@ const defaultProps: Props = {
 
 export function resolveLook(props: Props, ctx: SectionRenderContext): { spots: LookSpot[]; total: number } {
   if (!props.image_url.trim()) return { spots: [], total: 0 };
-  const pool: Product[] = [...ctx.products, ...(ctx.product ? [ctx.product] : [])];
-  const byId = new Map(pool.map((p) => [p.id, p]));
   const spots: LookSpot[] = [];
   let total = 0;
   for (const h of props.hotspots) {
-    const p = byId.get(h.product_id);
+    const [p] = pickedProducts([h.product_id], ctx);
     if (!p || p.is_archived) continue;
     total += p.price;
     spots.push({
@@ -126,6 +124,7 @@ const definition: SectionDefinition<Props> = {
   valid_on: ["home", "product", "category"],
   schema,
   defaultProps,
+  picks: picksFrom("hotspots", "product_id"),
   render: ShopTheLookRender,
 };
 

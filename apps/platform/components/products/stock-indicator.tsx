@@ -157,7 +157,7 @@ export function StockIndicator({
                     content={tooltipContent}
                     side="top"
                     align="start"
-                    contentClassName="rounded-xl bg-[var(--ink)] text-white text-[11px] p-3 shadow-2xl"
+                    contentClassName="rounded-xl bg-[var(--ink)] text-white text-[11px] p-3 shadow-2xl dark:ring-1 dark:ring-white/10"
                 >
                     {indicator}
                 </Tooltip>

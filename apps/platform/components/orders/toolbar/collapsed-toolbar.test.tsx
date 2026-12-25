@@ -7,6 +7,9 @@ import { CollapsedToolbar } from "./collapsed-toolbar";
 import { getOrderStatusLabel } from "@/lib/order-status-labels";
 import { translations } from "@/lib/i18n";
 
+// The goal reads who is signed in and the shop's day: packages/e2e covers it.
+vi.mock("@/components/goals/orders-goal-host", () => ({ OrdersGoalHost: () => null }));
+
 afterEach(cleanup);
 
 function show(over: Partial<React.ComponentProps<typeof CollapsedToolbar>> = {}) {

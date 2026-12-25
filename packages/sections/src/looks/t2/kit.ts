@@ -2,11 +2,12 @@
 // short shopper lines, stock and price reading, and the starter photo rule.
 // Server-safe: no hooks, no "use client".
 
-import { EXAMPLE_PRODUCT_ID_PREFIX, resolveI18n, type LocaleCode } from "@scheniders/shared";
+import { CAR_FIT_KEY, EXAMPLE_PRODUCT_ID_PREFIX, resolveI18n, type LocaleCode, type ResolvedProductAttribute } from "@scheniders/shared";
 import type { Product } from "../../types";
 import { editorialUnitsLeft } from "../../helpers/editorial-card";
 import { discountPercent } from "../../helpers/format";
-import { attributeValueText } from "../../helpers/key-spec";
+import { attributeLabel, attributeValueText } from "../../helpers/key-spec";
+import { nameWidth } from "../../helpers/name-width";
 import { cardName } from "../../helpers/product-name";
 import { readsRtl } from "../../helpers/reading";
 import { productAxes, type ColourChoice } from "../../helpers/variant-axes";
@@ -45,8 +46,10 @@ export function t2String(key: T2StringKey, locale: LocaleCode, vars: Record<stri
 }
 
 /** Arabic and Kurdish sections lay themselves out from the right; the
- *  document itself stays LTR (a class, never `dir`). */
-export const flow = (locale: LocaleCode): string => (readsRtl(locale) ? "[direction:rtl]" : "[direction:ltr]");
+ *  document itself stays LTR (a class, never `dir`). The text's side is said
+ *  too: left to itself a line takes the side of its own first letter
+ *  (globals.css), so «iPhone 15» would stand on the left of an Arabic page. */
+export const flow = (locale: LocaleCode): string => (readsRtl(locale) ? "[direction:rtl] text-right" : "[direction:ltr] text-left");
 
 export const productHref = (p: Pick<Product, "slug" | "id">): string =>
   `/products/${encodeURIComponent(p.slug ?? p.id)}`;
@@ -102,6 +105,12 @@ export interface Spec {
   key: string;
   label: string;
   value: string;
+  /** The amount behind a counted value: what two products are compared by. */
+  amount?: Amount;
+}
+export interface Amount {
+  number: number;
+  unit: string;
 }
 
 /** Latin digits, whatever keyboard they were typed on. */
@@ -109,25 +118,47 @@ export const latinDigits = (s: string): string =>
   s.replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x660)).replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x6f0));
 
 /** «5000 ملي أمبير» → 5000 and its unit; null when it is not one amount. */
-export function writtenAmount(value: string): { number: number; unit: string } | null {
+export function writtenAmount(value: string): Amount | null {
   const m = /^(\d[\d,]*(?:\.\d+)?)\s*([^\d]*)$/.exec(latinDigits(value).trim());
   const number = m ? Number(m[1].replace(/,/g, "")) : NaN;
   return m && number > 0 ? { number, unit: m[2].trim() } : null;
 }
 
-/** A product's facts: its own attributes, else its short highlight cards
- *  («البطارية: 5000»), which are written as a label and a value. */
-export function productSpecs(p: Product, locale: LocaleCode): Spec[] {
+/** A list in groups as one line: «الطول (سم): 200 · العرض (سم): 90». */
+const groupsText = (a: Extract<ResolvedProductAttribute, { kind: "group_list" }>, locale: LocaleCode): string =>
+  a.def.group_keys
+    .flatMap((g) => (a.value[g.key] ? [`${resolveI18n(g.label_i18n, locale).trim() || g.key}: ${a.value[g.key].join("، ")}`] : []))
+    .join(" · ");
+
+/** The «غيرها» at the end of a ready list («الماركة: غيرها»): it files the
+ *  product for the owner and tells a shopper nothing. */
+const saysNothing = (a: ResolvedProductAttribute): boolean =>
+  a.kind === "enum" && a.option.value === "other" && a.option.label_i18n?.en === "Other";
+
+/** A card written as a label and a value («البطارية: 5000»). One with a photo
+ *  or a full sentence is a note, and keeps both. */
+const readsAsSpec = (f: NonNullable<Product["feature_cards"]>[number]): boolean => {
+  const body = f.body.trim();
+  return !!f.title.trim() && !!body && body.length <= 40 && !f.image_url && !/[.!?؟]$/.test(body);
+};
+
+/** A product's facts: its own attributes, else its short highlight cards.
+ *  `lists` adds the ones kept in groups (a size table): too long to compare
+ *  or to put on a card, and still a fact on the product's own page. */
+export function productSpecs(p: Product, locale: LocaleCode, { lists = false } = {}): Spec[] {
   const own = (p.attributes ?? []).flatMap((a): Spec[] => {
-    const value = attributeValueText(a, locale);
-    const label = resolveI18n(a.def.name_i18n, locale).trim();
-    if (!value || !label || a.kind === "group_list") return [];
-    return [{ key: a.def.key, label, value: a.kind === "boolean" ? "✓" : value }];
+    if (saysNothing(a)) return [];
+    const label = attributeLabel(a, locale);
+    const value = a.kind === "group_list" ? (lists ? groupsText(a, locale) : "") : attributeValueText(a, locale);
+    const amount = a.kind === "range" ? { amount: { number: a.value, unit: resolveI18n(a.def.unit_i18n, locale).trim() } } : {};
+    return value && label ? [{ key: a.def.key, label, value: a.kind === "boolean" ? "✓" : value, ...amount }] : [];
   });
-  if (own.length > 0) return own;
-  return (p.feature_cards ?? [])
-    .filter((f) => f.title.trim() && f.body.trim() && f.body.length <= 40)
+  // The cars it fits are an answer of their own, not the facts filled in.
+  if (own.some((s) => s.key !== CAR_FIT_KEY)) return own;
+  const cards = (p.feature_cards ?? [])
+    .filter(readsAsSpec)
     .map((f) => ({ key: f.title.trim(), label: f.title.trim(), value: f.body.trim() }));
+  return [...own, ...cards];
 }
 
 const starts = (p: Product) => p.id.startsWith(EXAMPLE_PRODUCT_ID_PREFIX);
@@ -146,6 +177,20 @@ export const showable = (products: readonly Product[]): Product[] =>
  *  cut: `short` is the look's own size, `long` the smaller one. */
 export const nameFit = (name: string, short: string, long: string): string =>
   name.length > 15 ? `line-clamp-2 whitespace-normal !leading-[1.3] ${long}` : `truncate ${short}`;
+
+/** Heavier than the face `nameWidth` was measured on, by this much at most. */
+const HEAVY = 1.2;
+
+/** A large title inside a TITLE_BOX. A browser too old for `cqw` keeps the
+ *  size of the title's own class. */
+export const TITLE_BOX = "[container-type:inline-size]";
+const fits = (ems: number, size: string): { fontSize: string } => ({ fontSize: `min(${size},calc(100cqw/${(ems * HEAVY).toFixed(2)}))` });
+
+/** `size`, or less when the title's longest word needs the room («إكسسوارات»
+ *  on a phone). */
+export const wholeWords = (title: string, size: string) => fits(Math.max(...title.trim().split(/\s+/).map(nameWidth)), size);
+/** `size`, or less when the whole title needs the room to stand on one line. */
+export const oneLine = (title: string, size: string) => fits(nameWidth(title), size);
 
 /** On a computer the look's grids run wider than the shared content box. */
 export const WIDE_BOX = "lg:relative lg:left-1/2 lg:w-[min(92rem,calc(100vw_-_2rem))] lg:-translate-x-1/2";

@@ -224,25 +224,27 @@ export function buildStarterStoreConfigV2(
 }
 
 /**
- * The taxonomy a pack seeds beside the config: starter categories (which
- * the direction's tiles already link to) and the product attributes
- * shoppers filter by. Written by the seed endpoint under the member's RLS.
+ * The taxonomy a store is seeded with beside its config: the starter
+ * categories its pages link to, and the product details shoppers filter by.
+ * Both are the pack's as the chosen template words them (`adaptPack`), the
+ * same pack `buildStarterStoreConfigV2` lays over the pages: seeding the
+ * plain pack's left a tools shop with links to categories it did not have.
  */
-export function starterTaxonomy(packId: string | undefined): {
+export function starterTaxonomy(packId: string | undefined, templateId?: string): {
     pack: ContentPack;
     categories: ReturnType<typeof packCategoryRows>;
     attribute_defs: PackAttribute[];
 } {
-    const pack = resolveContentPack(packId);
+    const pack = packForTemplate(templateId ? getStoreTemplate(templateId) : null, resolveContentPack(packId));
     return { pack, categories: packCategoryRows(pack), attribute_defs: pack.attributes };
 }
 
 /** Upsert options for starter categories: a slug the store already has is left as it is. */
 export const CATEGORIES_UPSERT = { onConflict: "tenant_id,slug", ignoreDuplicates: true };
 
-/** A pack's starter categories as rows of `categories` for one store. */
+/** The starter categories of a store published at sign-up, as rows of `categories`. */
 export function starterCategoryRows(packId: string, tenantId: string) {
-    return starterTaxonomy(packId).categories.map((c) => ({ ...c, tenant_id: tenantId, is_visible: true }));
+    return starterTaxonomy(packId, SIGNUP_TEMPLATE_ID).categories.map((c) => ({ ...c, tenant_id: tenantId, is_visible: true }));
 }
 
 /** The direction a brand-new store is published with at sign-up: Scheniders

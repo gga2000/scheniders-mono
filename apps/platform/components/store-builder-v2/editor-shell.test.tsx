@@ -1,6 +1,7 @@
 /// <reference types="vitest/globals" />
 // @vitest-environment jsdom
 
+import { useState } from "react";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, cleanup, act } from "@testing-library/react";
 import type { PageId, Breakpoint, LocaleCode, StoreConfigV2 } from "@scheniders/shared";
@@ -34,6 +35,18 @@ vi.mock("@/hooks/use-storefront-url", () => ({
 vi.mock("@/hooks/use-editor-co-editors", () => ({
     useEditorCoEditors: () => ({ others: [], otherTab: false }),
 }));
+// The shop's products, which the shell reads through react-query.
+const shop = vi.hoisted(() => ({ products: [] as object[] }));
+vi.mock("@/hooks/use-builder-resources", () => ({
+    useBuilderProducts: () => ({ data: shop.products }),
+    useBuilderCategories: () => ({ data: [] }),
+    useBuilderAttributes: () => ({ data: [] }),
+}));
+// The pass to the preview: the first one, until a test renews it.
+const pass = vi.hoisted(() => ({ current: null as string | null }));
+vi.mock("@/hooks/use-preview-token", () => ({
+    usePreviewToken: (_tenantId: string, first: string) => pass.current ?? first,
+}));
 
 // User preferences reach useAuth (needs AuthProvider); stub to in-memory.
 // Tests run with no saved preference → editor opens in Simple mode, same
@@ -60,29 +73,37 @@ vi.mock("@/hooks/use-user-preferences", () => ({
 // reference these via closure (vitest hoists `vi.mock`), so we attach
 // them to globalThis and resolve at call time inside the factory.
 interface MockBridgeSpies {
-    state: { ready: boolean; inline_editing?: boolean };
+    state: { ready: boolean; inline_editing?: boolean; unsent_words?: boolean };
     postPageConfigUpdate: ReturnType<typeof vi.fn>;
     postRuntimeUpdate: ReturnType<typeof vi.fn>;
     postBrandKitUpdate: ReturnType<typeof vi.fn>;
     postGlobalsUpdate: ReturnType<typeof vi.fn>;
-    postPageIdChange: ReturnType<typeof vi.fn>;
+    openPage: ReturnType<typeof vi.fn>;
     scrollToSection: ReturnType<typeof vi.fn>;
     requestRect: ReturnType<typeof vi.fn>;
     ping: ReturnType<typeof vi.fn>;
     onSectionClicked: ReturnType<typeof vi.fn>;
     setSelectedSection: ReturnType<typeof vi.fn>;
     onInlineEditCommit: ReturnType<typeof vi.fn>;
+    onInlineEditEnd: ReturnType<typeof vi.fn>;
+    onTextTapped: ReturnType<typeof vi.fn>;
+    openInlineEdit: ReturnType<typeof vi.fn>;
     requestAllRects: ReturnType<typeof vi.fn>;
     onContextMenu: ReturnType<typeof vi.fn>;
 }
 
 declare global {
-    // eslint-disable-next-line no-var
+     
     var __editorShellBridge: MockBridgeSpies | undefined;
 }
 
+// The names of the frames the shell showed, null for none.
+const frames = vi.hoisted(() => ({ heard: [] as (string | null)[] }));
+const framesHeard = () => frames.heard;
+
 vi.mock("@/hooks/use-iframe-bridge", () => ({
-    useIframeBridge: () => {
+    useIframeBridge: (_ref: unknown, _origin: string, frame: string | null) => {
+        frames.heard.push(frame);
         const g = globalThis as { __editorShellBridge?: MockBridgeSpies };
         if (!g.__editorShellBridge) {
             g.__editorShellBridge = {
@@ -91,13 +112,16 @@ vi.mock("@/hooks/use-iframe-bridge", () => ({
                 postRuntimeUpdate: vi.fn(),
                 postBrandKitUpdate: vi.fn(),
                 postGlobalsUpdate: vi.fn(),
-                postPageIdChange: vi.fn(),
+                openPage: vi.fn(),
                 scrollToSection: vi.fn(),
                 requestRect: vi.fn(),
                 ping: vi.fn().mockResolvedValue(undefined),
                 onSectionClicked: vi.fn(() => () => {}),
                 setSelectedSection: vi.fn(),
                 onInlineEditCommit: vi.fn(() => () => {}),
+                onInlineEditEnd: vi.fn(() => () => {}),
+                onTextTapped: vi.fn(() => () => {}),
+                openInlineEdit: vi.fn(),
                 requestAllRects: vi.fn(),
                 onContextMenu: vi.fn(() => () => {}),
             };
@@ -107,6 +131,7 @@ vi.mock("@/hooks/use-iframe-bridge", () => ({
             state: {
                 ...g.__editorShellBridge.state,
                 inline_editing: g.__editorShellBridge.state.inline_editing ?? false,
+                unsent_words: g.__editorShellBridge.state.unsent_words ?? false,
                 scroll_y: 0,
                 hovered_section_id: null,
                 hovered_rect: null,
@@ -119,13 +144,16 @@ vi.mock("@/hooks/use-iframe-bridge", () => ({
             onSectionClicked: g.__editorShellBridge.onSectionClicked,
             setSelectedSection: g.__editorShellBridge.setSelectedSection,
             onInlineEditCommit: g.__editorShellBridge.onInlineEditCommit,
+            onInlineEditEnd: g.__editorShellBridge.onInlineEditEnd,
+            onTextTapped: g.__editorShellBridge.onTextTapped,
+            openInlineEdit: g.__editorShellBridge.openInlineEdit,
             requestAllRects: g.__editorShellBridge.requestAllRects,
             onContextMenu: g.__editorShellBridge.onContextMenu,
             postPageConfigUpdate: g.__editorShellBridge.postPageConfigUpdate,
             postRuntimeUpdate: g.__editorShellBridge.postRuntimeUpdate,
-            postBrandKitUpdate: vi.fn(),
-            postGlobalsUpdate: vi.fn(),
-            postPageIdChange: g.__editorShellBridge.postPageIdChange,
+            postBrandKitUpdate: g.__editorShellBridge.postBrandKitUpdate,
+            postGlobalsUpdate: g.__editorShellBridge.postGlobalsUpdate,
+            openPage: g.__editorShellBridge.openPage,
         };
     },
 }));
@@ -138,7 +166,7 @@ function getBridgeSpies(): MockBridgeSpies {
     return g.__editorShellBridge;
 }
 
-import { EditorShell } from "./editor-shell";
+import { EditorShell, type EditorShellProps } from "./editor-shell";
 // The shell downloads the settings screens on demand; read here once so no test waits for them.
 import "./system-screen-router";
 import { useGuideSetup } from "@/components/merchant-guide/guide-setup-store";
@@ -233,12 +261,15 @@ const TENANT = {
 beforeEach(() => {
     // Reset the global bridge spy bag so each test starts clean.
     (globalThis as { __editorShellBridge?: unknown }).__editorShellBridge = undefined;
+    frames.heard = [];
+    pass.current = null;
     vi.clearAllMocks();
 });
 
 afterEach(() => {
     cleanup();
     useGuideSetup.setState({ step: null, openRequest: null });
+    shop.products = [];
 });
 
 /* ─────────────────────────────────────────────────────────────────── */
@@ -454,13 +485,16 @@ describe("EditorShell", () => {
             postRuntimeUpdate: vi.fn(),
             postBrandKitUpdate: vi.fn(),
             postGlobalsUpdate: vi.fn(),
-            postPageIdChange: vi.fn(),
+            openPage: vi.fn(),
             scrollToSection: vi.fn(),
             requestRect: vi.fn(),
             ping: vi.fn().mockResolvedValue(undefined),
             onSectionClicked: vi.fn(() => () => {}),
             setSelectedSection: vi.fn(),
             onInlineEditCommit: vi.fn(() => () => {}),
+            onInlineEditEnd: vi.fn(() => () => {}),
+            onTextTapped: vi.fn(() => () => {}),
+            openInlineEdit: vi.fn(),
             requestAllRects: vi.fn(),
             onContextMenu: vi.fn(() => () => {}),
         };
@@ -489,6 +523,28 @@ describe("EditorShell", () => {
         expect(runtime.page_id).toBe("home");
         expect(runtime.breakpoint).toBe("desktop");
         expect(runtime.locale).toBe("en");
+    });
+
+    it("sends the page nothing to redraw while a line is typed on it, header and footer included", async () => {
+        const shell = (): React.ReactElement => (
+            <EditorShell
+                tenant={TENANT}
+                initialConfig={emptyStoreConfigV2()}
+                hasPublished
+                builderOverride={makeBuilder()}
+                storefrontUrlOverride="http://localhost:3001/s/test-store"
+            />
+        );
+        const { rerender } = render(shell());
+        const spies = getBridgeSpies();
+        spies.state = { ready: true, inline_editing: true };
+        rerender(shell());
+        await act(async () => {
+            await new Promise((r) => setTimeout(r, 200));
+        });
+        expect(spies.postBrandKitUpdate).toHaveBeenCalled();
+        expect(spies.postPageConfigUpdate).not.toHaveBeenCalled();
+        expect(spies.postGlobalsUpdate).not.toHaveBeenCalled();
     });
 
     it("does not post live-render updates when the bridge is not ready", async () => {
@@ -520,13 +576,16 @@ describe("EditorShell", () => {
             postRuntimeUpdate: vi.fn(),
             postBrandKitUpdate: vi.fn(),
             postGlobalsUpdate: vi.fn(),
-            postPageIdChange: vi.fn(),
+            openPage: vi.fn(),
             scrollToSection: vi.fn(),
             requestRect: vi.fn(),
             ping: vi.fn().mockResolvedValue(undefined),
             onSectionClicked: vi.fn(() => () => {}),
             setSelectedSection: vi.fn(),
             onInlineEditCommit: vi.fn(() => () => {}),
+            onInlineEditEnd: vi.fn(() => () => {}),
+            onTextTapped: vi.fn(() => () => {}),
+            openInlineEdit: vi.fn(),
             requestAllRects: vi.fn(),
             onContextMenu: vi.fn(() => () => {}),
         };
@@ -659,134 +718,78 @@ describe("EditorShell", () => {
         );
     });
 
-    it("posts page_id_change when active_page changes after the bridge is ready", async () => {
-        (globalThis as { __editorShellBridge?: MockBridgeSpies }).__editorShellBridge = {
-            state: { ready: true, inline_editing: false },
-            postPageConfigUpdate: vi.fn(),
-            postRuntimeUpdate: vi.fn(),
-            postBrandKitUpdate: vi.fn(),
-            postGlobalsUpdate: vi.fn(),
-            postPageIdChange: vi.fn(),
-            scrollToSection: vi.fn(),
-            requestRect: vi.fn(),
-            ping: vi.fn().mockResolvedValue(undefined),
-            onSectionClicked: vi.fn(() => () => {}),
-            setSelectedSection: vi.fn(),
-            onInlineEditCommit: vi.fn(() => () => {}),
-            requestAllRects: vi.fn(),
-            onContextMenu: vi.fn(() => () => {}),
-        };
-
-        const builder = makeBuilder();
-        const { rerender } = render(
+    describe("the canvas's frame", () => {
+        const STORE = "http://localhost:3001/s/test-store";
+        const src = () => screen.getByTestId("preview-frame-iframe").getAttribute("src") ?? "";
+        const shell = (builder: UseStoreBuilderV2Return, props: Partial<EditorShellProps> = {}) => (
             <EditorShell
                 tenant={TENANT}
                 initialConfig={emptyStoreConfigV2()}
                 hasPublished
                 builderOverride={builder}
-                storefrontUrlOverride="http://localhost:3001/s/test-store"
-            />,
+                storefrontUrlOverride={STORE}
+                {...props}
+            />
         );
 
-        await act(async () => {
-            await new Promise((r) => setTimeout(r, 50));
+        it("moves to another page once, by its own address, and not for the page it opened on", () => {
+            const builder = makeBuilder();
+            const { rerender } = render(shell(builder));
+            expect(src()).toContain("/_preview/test-store/home");
+            expect(getBridgeSpies().openPage).not.toHaveBeenCalled();
+
+            rerender(shell({ ...builder, active_page: "cart" as PageId }));
+            rerender(shell({ ...builder, active_page: "cart" as PageId, active_locale: "ar" }));
+            // The page id is a PATH segment (the storefront route is
+            // /_preview/[tenant]/[page_id]), not a `?page=` query.
+            expect(getBridgeSpies().openPage).toHaveBeenCalledTimes(1);
+            expect(getBridgeSpies().openPage.mock.calls[0][0]).toContain("/_preview/test-store/cart");
         });
 
-        const spies = getBridgeSpies();
-        // First-mount: no page_id_change should fire (the iframe is
-        // already on the initial page).
-        expect(spies.postPageIdChange).not.toHaveBeenCalled();
+        it("a setting that closes gives back the page at hand, not the one the editor opened on", async () => {
+            const builder = makeBuilder();
+            const { rerender } = render(shell(builder, { initialSystemScreen: "loyalty" }));
+            await act(async () => undefined);
+            expect(screen.queryByTestId("preview-frame-iframe")).toBeNull();
+            expect(framesHeard().at(-1)).toBeNull();
 
-        // Now switch the active page and re-render.
-        rerender(
-            <EditorShell
-                tenant={TENANT}
-                initialConfig={emptyStoreConfigV2()}
-                hasPublished
-                builderOverride={{
-                    ...builder,
-                    active_page: "cart" as PageId,
-                }}
-                storefrontUrlOverride="http://localhost:3001/s/test-store"
-            />,
-        );
-
-        await act(async () => {
-            await new Promise((r) => setTimeout(r, 50));
+            // The rail closes the setting and picks the page in one go.
+            const set_active_page = vi.fn();
+            rerender(shell({ ...builder, active_page: "cart" as PageId, set_active_page }));
+            fireEvent.click(screen.getByTestId("page-tree-item-cart"));
+            expect(src()).toContain("/_preview/test-store/cart");
+            expect(getBridgeSpies().openPage).not.toHaveBeenCalled();
+            // The bridge is told it is another frame, so all is sent again.
+            expect(framesHeard().at(-1)).not.toBeNull();
         });
 
-        expect(spies.postPageIdChange).toHaveBeenCalledTimes(1);
-        const url = spies.postPageIdChange.mock.calls[0][0];
-        // The page id is a PATH segment (storefront route is
-        // /_preview/[tenant]/[page_id]), not a `?page=` query.
-        expect(url).toContain("/_preview/test-store/cart");
-    });
-
-    it("navigates a page switched BEFORE the bridge was ready, once ready flips (step 8)", async () => {
-        (globalThis as { __editorShellBridge?: MockBridgeSpies }).__editorShellBridge = {
-            state: { ready: false, inline_editing: false },
-            postPageConfigUpdate: vi.fn(),
-            postRuntimeUpdate: vi.fn(),
-            postBrandKitUpdate: vi.fn(),
-            postGlobalsUpdate: vi.fn(),
-            postPageIdChange: vi.fn(),
-            scrollToSection: vi.fn(),
-            requestRect: vi.fn(),
-            ping: vi.fn().mockResolvedValue(undefined),
-            onSectionClicked: vi.fn(() => () => {}),
-            setSelectedSection: vi.fn(),
-            onInlineEditCommit: vi.fn(() => () => {}),
-            requestAllRects: vi.fn(),
-            onContextMenu: vi.fn(() => () => {}),
-        };
-
-        const builder = makeBuilder();
-        const { rerender } = render(
-            <EditorShell
-                tenant={TENANT}
-                initialConfig={emptyStoreConfigV2()}
-                hasPublished
-                builderOverride={builder}
-                storefrontUrlOverride="http://localhost:3001/s/test-store"
-            />,
-        );
-
-        // Switch page while the bridge is still NOT ready → no nav yet, and the
-        // ref must NOT advance (the bug stranded the iframe here).
-        rerender(
-            <EditorShell
-                tenant={TENANT}
-                initialConfig={emptyStoreConfigV2()}
-                hasPublished
-                builderOverride={{ ...builder, active_page: "cart" as PageId }}
-                storefrontUrlOverride="http://localhost:3001/s/test-store"
-            />,
-        );
-        await act(async () => {
-            await new Promise((r) => setTimeout(r, 30));
-        });
-        expect(getBridgeSpies().postPageIdChange).not.toHaveBeenCalled();
-
-        // Bridge becomes ready → the pending page switch must now navigate.
-        getBridgeSpies().state.ready = true;
-        rerender(
-            <EditorShell
-                tenant={TENANT}
-                initialConfig={emptyStoreConfigV2()}
-                hasPublished
-                builderOverride={{ ...builder, active_page: "cart" as PageId }}
-                storefrontUrlOverride="http://localhost:3001/s/test-store"
-            />,
-        );
-        await act(async () => {
-            await new Promise((r) => setTimeout(r, 30));
+        it("a renewed pass does not reload the page being worked on, and the next page opens with it", () => {
+            const builder = makeBuilder();
+            const { rerender } = render(shell(builder, { previewToken: "first" }));
+            const opened = src();
+            expect(opened).toContain("token=first");
+            pass.current = "second";
+            rerender(shell(builder, { previewToken: "first" }));
+            expect(src()).toBe(opened);
+            rerender(shell({ ...builder, active_page: "cart" as PageId }, { previewToken: "first" }));
+            expect(getBridgeSpies().openPage.mock.calls[0][0]).toContain("token=second");
         });
 
-        const spies = getBridgeSpies();
-        expect(spies.postPageIdChange).toHaveBeenCalledTimes(1);
-        expect(spies.postPageIdChange.mock.calls[0][0]).toContain(
-            "/_preview/test-store/cart",
-        );
+        it("opens the product page on the product the merchant picks, and offers none on their own page", () => {
+            shop.products = ["iron", "kettle"].map((id) => ({ id, name: id, slug: id, image_url: null, price: 1000, is_visible: true }));
+            const builder = makeBuilder({ active_page: "product" });
+            const { rerender } = render(shell(builder));
+            fireEvent.click(screen.getByTestId("canvas-subject-open"));
+            fireEvent.click(screen.getByText("kettle"));
+            expect(getBridgeSpies().openPage).toHaveBeenCalledTimes(1);
+            expect(getBridgeSpies().openPage.mock.calls[0][0]).toContain("/_preview/test-store/product");
+            expect(getBridgeSpies().openPage.mock.calls[0][0]).toContain("product_slug=kettle");
+
+            // Their own page opened next keeps active_page at product.
+            const custom = { id: "cp1", slug: "our-story", title: { en: "Our story" }, sections: [] };
+            rerender(shell({ ...builder, active_custom_page_id: "cp1", active_custom_page: custom }));
+            expect(screen.queryByTestId("canvas-subject-open")).toBeNull();
+        });
     });
 
     /* ── Phase 2d: responsive layout switch ─────────────────────── */
@@ -875,6 +878,238 @@ describe("EditorShell", () => {
         // Closing the row leaves the canvas where it is.
         fireEvent.click(screen.getByTestId("section-row-h2-chevron"));
         expect(bridge.scrollToSection).not.toHaveBeenCalled();
+    });
+
+    describe("a section to fill", () => {
+        const cfg = emptyStoreConfigV2();
+        const home = cfg.pages.findIndex((p) => p.page_id === "home");
+        cfg.pages[home].sections = [
+            { id: "h1", type: "faq_accordion", enabled: true, base: { heading_i18n: { en: "Questions" }, items: [] } },
+        ];
+        function Shell(): React.ReactElement {
+            const [config, setConfig] = useState(cfg);
+            return (
+                <EditorShell
+                    tenant={TENANT}
+                    initialConfig={cfg}
+                    hasPublished
+                    builderOverride={makeBuilder({ config, setConfig })}
+                    storefrontUrlOverride="http://localhost:3001/s/test-store"
+                    initialSystemScreen={null}
+                />
+            );
+        }
+        const open = async (): Promise<void> => {
+            setViewportWidth(1440);
+            Element.prototype.scrollIntoView = vi.fn();
+            render(<Shell />);
+            await act(async () => {
+                await new Promise((r) => setTimeout(r, 30));
+            });
+            // Another tab is open: the section's form brings its own back.
+            fireEvent.click(screen.getByTestId("inspector-tab-health"));
+        };
+
+        it("opens its form when tapped on the page while it is still empty", async () => {
+            await open();
+            const tapped = getBridgeSpies().onSectionClicked.mock.calls.at(-1)?.[0] as (e: object) => void;
+            const at = { section_id: "h1", section_type: "faq_accordion", rect: { top: 0, left: 0, width: 1, height: 1 } };
+            act(() => tapped({ ...at, unfilled: false }));
+            expect(screen.queryByTestId("section-edit-panel-base")).toBeNull();
+            act(() => tapped({ ...at, unfilled: true }));
+            expect(screen.getByTestId("section-edit-panel-base")).toBeTruthy();
+        });
+
+        it("is gone to, selected and opened when it is added", async () => {
+            await open();
+            fireEvent.click(screen.getByTestId("inspector-tab-blocks"));
+            fireEvent.click(screen.getByTestId("section-list-add"));
+            fireEvent.click(await screen.findByTestId("section-picker-card-faq_accordion"));
+            const { scrollToSection, setSelectedSection } = getBridgeSpies();
+            const added = scrollToSection.mock.calls.at(-1)?.[0] as string;
+            expect(added).toMatch(/.+/);
+            expect(added).not.toBe("h1");
+            expect(screen.getByTestId(`section-row-${added}`)).toBeTruthy();
+            expect(screen.getByTestId("section-edit-panel-base")).toBeTruthy();
+            expect(setSelectedSection).not.toHaveBeenCalledWith("h1");
+        });
+    });
+
+    it("shows about a phone's whole screen on a low window, and never smaller than reads well", async () => {
+        setViewportWidth(1440);
+        let height = 700;
+        vi.spyOn(HTMLIFrameElement.prototype, "getBoundingClientRect").mockImplementation(
+            () => new DOMRect(0, 0, 390, height),
+        );
+        vi.spyOn(HTMLDivElement.prototype, "getBoundingClientRect").mockImplementation(() => new DOMRect(0, 0, 900, height));
+        const scale = (): number => Number(screen.getByTestId("preview-frame").dataset.zoom);
+        const shell = (active_breakpoint: Breakpoint): React.ReactElement => (
+            <EditorShell
+                tenant={TENANT}
+                initialConfig={emptyStoreConfigV2()}
+                hasPublished
+                builderOverride={makeBuilder({ active_breakpoint })}
+                storefrontUrlOverride="http://localhost:3001/s/test-store"
+                initialSystemScreen={null}
+            />
+        );
+        const at = async (h: number): Promise<number> => {
+            height = h;
+            await act(async () => {
+                window.dispatchEvent(new Event("resize"));
+            });
+            return scale();
+        };
+        const { rerender } = render(shell("mobile"));
+        expect(await at(700)).toBeCloseTo(700 / 844);
+        expect(await at(500)).toBe(0.8);
+        expect(await at(900)).toBe(1);
+        // A computer's page fits by its width alone.
+        rerender(shell("desktop"));
+        expect(await at(500)).toBeCloseTo((900 - 34) / 1280);
+        vi.restoreAllMocks();
+    });
+
+    it("opens the field in the form for a tapped line that cannot be typed on the page", async () => {
+        setViewportWidth(1440);
+        const scrolled: HTMLElement[] = [];
+        Element.prototype.scrollIntoView = function (this: HTMLElement) {
+            scrolled.push(this);
+        };
+        const cfg = emptyStoreConfigV2();
+        const home = cfg.pages.find((p) => p.page_id === "home");
+        if (!home) throw new Error("no home page");
+        home.sections = [
+            { id: "h1", type: "faq_accordion", enabled: true, base: { heading_i18n: { en: "Questions" }, items: [] } },
+            { id: "h2", type: "promo_banner", enabled: true, base: {} },
+        ];
+        render(
+            <EditorShell
+                tenant={TENANT}
+                initialConfig={cfg}
+                hasPublished
+                builderOverride={makeBuilder({ config: cfg })}
+                storefrontUrlOverride="http://localhost:3001/s/test-store"
+                initialSystemScreen={null}
+            />,
+        );
+        const spies = getBridgeSpies();
+        const tap = async (typable: boolean): Promise<void> => {
+            const heard = spies.onTextTapped.mock.calls.at(-1)?.[0] as (e: {
+                section_id: string;
+                field_path: string;
+                typable: boolean;
+            }) => void;
+            act(() => heard({ section_id: "h1", field_path: "heading_i18n", typable }));
+            await act(async () => {
+                await new Promise((r) => setTimeout(r, 50));
+            });
+        };
+        // Another tab is open: the tap brings the form back.
+        fireEvent.click(screen.getByTestId("inspector-tab-health"));
+
+        await tap(true);
+        expect(spies.openInlineEdit).toHaveBeenCalledTimes(1);
+        expect(screen.queryByTestId("section-edit-panel-base")).toBeNull();
+
+        await tap(false);
+        expect(spies.openInlineEdit).toHaveBeenCalledTimes(1);
+        expect(screen.getByTestId("section-edit-panel-base")).toBeTruthy();
+        expect(scrolled.some((el) => /^auto-form-(?:\w+\.)*heading_i18n(?:-|$)/.test(el.dataset.testid ?? ""))).toBe(true);
+    });
+
+    describe("words typed on the page", () => {
+        const base = { heading_i18n: { en: "Questions", ar: "أسئلة" }, items: [] };
+        const cfg = emptyStoreConfigV2();
+        const home = cfg.pages.findIndex((p) => p.page_id === "home");
+        cfg.pages[home].sections = [{ id: "h1", type: "faq_accordion", enabled: true, base }];
+        const line = { section_id: "h1", field_path: "heading_i18n" };
+        const patchField = vi.fn();
+        const undo = vi.fn();
+        const shell = (page: PageId): React.ReactElement => (
+            <EditorShell
+                tenant={TENANT}
+                initialConfig={cfg}
+                hasPublished
+                builderOverride={makeBuilder({ config: cfg, patchField, undo, active_page: page })}
+                storefrontUrlOverride="http://localhost:3001/s/test-store"
+                initialSystemScreen={null}
+            />
+        );
+        const say = (from: "onTextTapped" | "onInlineEditCommit" | "onInlineEditEnd", e: object): void => {
+            const heard = getBridgeSpies()[from].mock.calls.at(-1)?.[0] as (e: object) => void;
+            act(() => heard(e));
+        };
+
+        it("are saved in the line they were typed on, even when another page was opened meanwhile", () => {
+            setViewportWidth(1440);
+            const { rerender } = render(shell("home"));
+            say("onTextTapped", { ...line, typable: true });
+            expect(getBridgeSpies().openInlineEdit).toHaveBeenCalledWith(
+                expect.objectContaining({ ...line, values: base.heading_i18n, scale: expect.any(Number) as number }),
+            );
+            rerender(shell("cart"));
+            say("onInlineEditCommit", { ...line, values: { en: "Asked often" } });
+            expect(patchField.mock.calls).toEqual([
+                [["pages", home, "sections", 0, "base", "heading_i18n"], { en: "Asked often", ar: "أسئلة" }],
+            ]);
+            say("onInlineEditEnd", { reverted: false });
+            expect(patchField).toHaveBeenCalledTimes(1);
+        });
+
+        it("are taken back by Escape: the section holds what it held when the line was opened", () => {
+            setViewportWidth(1440);
+            render(shell("home"));
+            say("onTextTapped", { ...line, typable: true });
+            // Escape before anything was saved changes nothing.
+            say("onInlineEditEnd", { reverted: true });
+            expect(patchField).not.toHaveBeenCalled();
+
+            say("onTextTapped", { ...line, typable: true });
+            say("onInlineEditCommit", { ...line, values: { en: "Asked often" } });
+            say("onInlineEditEnd", { reverted: true });
+            expect(patchField.mock.calls.at(-1)).toEqual([["pages", home, "sections", 0, "base"], base]);
+        });
+
+        it("make the browser ask before the tab is closed while the last ones are on their way", () => {
+            const { rerender } = render(shell("home"));
+            const closing = (): boolean => !window.dispatchEvent(new Event("beforeunload", { cancelable: true }));
+            expect(closing()).toBe(false);
+            getBridgeSpies().state = { ready: true, inline_editing: true, unsent_words: true };
+            rerender(shell("home"));
+            expect(closing()).toBe(true);
+            getBridgeSpies().state = { ready: true, inline_editing: true, unsent_words: false };
+            rerender(shell("home"));
+            expect(closing()).toBe(false);
+        });
+
+        it("can be published before they arrive", () => {
+            setViewportWidth(1440);
+            const { rerender } = render(shell("home"));
+            const publish = (): HTMLButtonElement => screen.getByTestId<HTMLButtonElement>("publish-button");
+            expect(publish().disabled).toBe(true);
+
+            getBridgeSpies().state = { ready: true, inline_editing: true, unsent_words: true };
+            rerender(shell("home"));
+            fireEvent.click(publish());
+            expect(screen.getByTestId("publish-confirm-sheet")).toBeTruthy();
+        });
+
+        it("are what the undo arrow takes back, also when it is pressed before they arrive", () => {
+            setViewportWidth(1440);
+            const { rerender } = render(shell("home"));
+            const arrow = (): HTMLButtonElement => screen.getByTestId<HTMLButtonElement>("undo-button");
+            expect(arrow().disabled).toBe(true);
+
+            getBridgeSpies().state = { ready: true, inline_editing: true, unsent_words: true };
+            rerender(shell("home"));
+            fireEvent.click(arrow());
+            expect(undo).not.toHaveBeenCalled();
+
+            getBridgeSpies().state = { ready: true, inline_editing: false, unsent_words: false };
+            rerender(shell("home"));
+            expect(undo).toHaveBeenCalledTimes(1);
+        });
     });
 
     it("opens the footer's form at its layout from each store-health fix that names the footer", async () => {
@@ -982,6 +1217,43 @@ describe("EditorShell", () => {
         await open({ active_custom_page_id: "cp1", active_custom_page: custom });
         expect(screen.queryByTestId("policy-review-card")).toBeNull();
         expect(screen.getByDisplayValue("Our own words.")).toBeTruthy();
+    });
+
+    it("offers a page of the merchant's own what the home page is offered", async () => {
+        setViewportWidth(1440);
+        const cfg = emptyStoreConfigV2();
+        const custom = { id: "cp1", slug: "our-story", title: { en: "Our story" }, sections: [] };
+        cfg.custom_pages = [custom];
+        const open = async (overrides: Partial<UseStoreBuilderV2Return>) => {
+            const view = render(
+                <EditorShell
+                    tenant={TENANT}
+                    initialConfig={cfg}
+                    hasPublished
+                    builderOverride={makeBuilder({ config: cfg, active_page: "product", ...overrides })}
+                    storefrontUrlOverride="http://localhost:3001/s/test-store"
+                    initialSystemScreen={null}
+                />,
+            );
+            await act(async () => {
+                await new Promise((r) => setTimeout(r, 30));
+            });
+            fireEvent.click(screen.getByTestId("section-list-add"));
+            await screen.findByTestId("section-picker-grid");
+            return view;
+        };
+
+        const onProduct = await open({});
+        expect(screen.getByTestId("section-picker-card-product_reviews")).toBeTruthy();
+        expect(screen.queryByTestId("section-picker-card-hero_image")).toBeNull();
+        expect(screen.queryByTestId("canvas-empty-template")).toBeNull();
+        onProduct.unmount();
+
+        // The custom page opened next keeps active_page at product.
+        await open({ active_custom_page_id: "cp1", active_custom_page: custom });
+        expect(screen.getByTestId("section-picker-card-hero_image")).toBeTruthy();
+        expect(screen.queryByTestId("section-picker-card-product_reviews")).toBeNull();
+        expect(screen.getByTestId("canvas-empty-template")).toBeTruthy();
     });
 
     it("on an empty page the store fills, says shoppers see the default and adds it to the page", async () => {

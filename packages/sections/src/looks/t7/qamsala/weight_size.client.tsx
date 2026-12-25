@@ -194,7 +194,7 @@ export function WeightSizeClient({
   const here = own?.sizes.find((s) => plainSize(s.size) === plainSize(size));
   const message = tell(locale, `مرحبا، وزني ${kg} كغ، شنو المقاس اللي يناسبني؟`, `Hi, I weigh ${kg} kg. Which size suits me?`, `سڵاو، کێشم ${kg} کگمە، کام قەبارە بۆم دەگونجێت؟`);
   return (
-    <section ref={section} data-weight-size="" className="weigh relative w-full overflow-hidden bg-[#0644e7] text-white">
+    <section ref={section} data-weight-size="" className="weigh relative w-full overflow-hidden bg-[#0644e7] text-[#f7f9ff]">
       <style href="bk-weight-size" precedence="bk-sections">{CSS}</style>
       <ScenePhoto src={`${PHOTOS}/scale.webp`} wide={`${PHOTOS}/scale-wide.webp`} wideFrom={768} />
       <div className={cn("weigh-title absolute flex items-end md:items-center", rtl ? "justify-end text-right" : "justify-start text-left")}>

@@ -18,6 +18,20 @@ export function originOf(base: string): string {
     }
 }
 
+/** What the product and category pages show in the canvas: a product's id, a
+ *  category's slug ("" = the whole store). Left out, the preview picks. */
+export interface CanvasSubject {
+    product?: string;
+    category?: string;
+}
+
+/** The query that names a page's subject: the preview route's own words. */
+function subjectQuery(page: string, subject: CanvasSubject | undefined): Record<string, string> {
+    if (page === "product" && subject?.product) return { product_slug: subject.product };
+    if (page === "category" && subject?.category !== undefined) return { category_slug: subject.category };
+    return {};
+}
+
 export function buildPreviewUrl(
     base: string,
     tenantSlug: string,
@@ -25,6 +39,7 @@ export function buildPreviewUrl(
     breakpoint: string,
     locale: string,
     token: string,
+    subject?: CanvasSubject,
 ): string {
     // Strip any tenant-suffix the storefront URL helper may have appended
     // and target the dedicated preview route under the storefront origin.
@@ -38,8 +53,15 @@ export function buildPreviewUrl(
         token,
         breakpoint,
         locale,
+        ...subjectQuery(page, subject),
     });
     return `${origin}/_preview/${tenantSlug}/${encodeURIComponent(page)}?${params.toString()}`;
+}
+
+/** One canvas page: moving to another page, or to another product on the
+ *  product page, loads the preview again. */
+export function canvasPageKey(page: string, subject: CanvasSubject): string {
+    return `${page}?${new URLSearchParams(subjectQuery(page, subject)).toString()}`;
 }
 
 export function generateSectionId(): string {
@@ -51,29 +73,4 @@ export function generateSectionId(): string {
 
 export function deepCloneJson<T>(value: T): T {
     return JSON.parse(JSON.stringify(value)) as T;
-}
-
-/**
- * Parse a path like `foo.bar[2].baz` into an ordered list of string keys
- * and numeric array indices. Used for inline-edit field-paths emitted by
- * section components.
- */
-export function parsePathSegments(path: string): Array<string | number> {
-    if (!path) return [];
-    const segs: Array<string | number> = [];
-    const parts = path.split(".");
-    for (const part of parts) {
-        // Match `name`, `name[0]`, `[0]`, possibly nested `[0][1]`.
-        const bracketMatch = /^([^\[\]]*)(.*)$/.exec(part);
-        if (!bracketMatch) continue;
-        const head = bracketMatch[1];
-        const rest = bracketMatch[2];
-        if (head) segs.push(head);
-        const indexRe = /\[(\d+)\]/g;
-        let m: RegExpExecArray | null;
-        while ((m = indexRe.exec(rest)) !== null) {
-            segs.push(Number(m[1]));
-        }
-    }
-    return segs;
 }

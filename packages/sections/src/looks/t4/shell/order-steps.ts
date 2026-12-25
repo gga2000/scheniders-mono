@@ -22,8 +22,9 @@ export const ORDER_STEPS: OrderStep[] = [
   },
 ];
 
-export function resolveSteps(steps: OrderStep[], locale: LocaleCode): { title: string; body: string }[] {
+/** The steps that say something. `field`: where each one's words are kept. */
+export function resolveSteps(steps: OrderStep[], locale: LocaleCode): { title: string; body: string; field: string }[] {
   return steps
-    .map((s) => ({ title: resolveI18n(s.title_i18n, locale), body: resolveI18n(s.body_i18n, locale) }))
+    .map((s, i) => ({ title: resolveI18n(s.title_i18n, locale), body: resolveI18n(s.body_i18n, locale), field: `steps[${i}]` }))
     .filter((s) => s.title);
 }

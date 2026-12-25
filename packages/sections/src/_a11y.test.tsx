@@ -1,174 +1,32 @@
 // @vitest-environment jsdom
-// ==============================================================  },
+// =====================================================================
 // axe over every store section, filled in, in every layout
-// ==============================================================  },
+// =====================================================================
 // Catches what a screen reader cannot use: a control or picture without a
 // name, a field without a label, broken lists, aria that means nothing. Two
 // checks are off because jsdom draws nothing to measure: colour contrast and
 // target size.
 //
-// A new section or layout is covered by itself (see `_filled-props.ts`). If
-// it renders nothing here, add the store data it needs to `ctx` below.
-// ==============================================================  },
+// A new section or layout is covered by itself. If it renders nothing here,
+// add the store data it needs to `_every-section.tsx`.
+// =====================================================================
 
-import type { ComponentType } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, fireEvent, waitFor } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+import { cleanup, fireEvent, waitFor } from "@testing-library/react";
 import axe from "axe-core";
-import type { Category, StoreConfigV2 } from "@scheniders/shared";
-import { resolveProductAttributes } from "@scheniders/shared/product-attribute";
 import { BUILTIN_SECTIONS } from "./index";
-import { filledExamples } from "./_filled-props";
-import {
-  BASELINE_REVIEWS,
-  EXPRESS_IRAQ_PDP_PROPS,
-  SIGNATURE_HEADER_PROPS,
-  SIGNATURE_PDP_PROPS,
-  fixtureTenant,
-  plainProduct,
-  productRuntime,
-  variantProduct,
-} from "./_pdp-fixtures";
-import { SCENT_DEFS, SCENT_DEF_IDS, SCENT_VALUES } from "./_pdp-scent-fixtures";
-import { IRAQ_CART } from "./_cart-checkout-fixtures";
-import { html, mountInStore, withCart } from "./_cart-checkout-test-utils";
-import type { AnySectionDefinition, SectionRenderContext } from "./_types";
-import type { Product } from "./types";
-import { useCart } from "./helpers/cart-store";
+import { drawInTestBrowser, examplesOf, show } from "./_every-section";
+import { EXPRESS_IRAQ_PDP_PROPS, SIGNATURE_HEADER_PROPS, SIGNATURE_PDP_PROPS } from "./_pdp-fixtures";
+import { html, mountInStore } from "./_cart-checkout-test-utils";
+import type { AnySectionDefinition } from "./_types";
 import checkout_form from "./checkout_form";
 import pdp_direct_order from "./pdp_direct_order";
-import site_footer from "./site_footer";
 import site_header from "./site_header";
 import { DealOverlay } from "./post_purchase_offer/deal-view";
 import { DEAL_COPY_DEFAULTS } from "./post_purchase_offer/deal-copy";
 
 /** Windows that open later, on their own. The deal window has a test below. */
 const OPENS_LATER = new Set(["post_purchase_offer", "exit_intent_offer"]);
-
-const steps = ["how_to_am", "how_to_pm"].map((key, i) => ({
-  def: { id: `a0000000-0000-4000-8000-00000000000${i}`, key, kind: "text", name_i18n: { ar: key }, is_filterable: false, is_comparable: false, display_order: 9 },
-  row: {
-    product_id: variantProduct.id,
-    attribute_def_id: `a0000000-0000-4000-8000-00000000000${i}`,
-    value: { ar: "اغسلي وجهج\nحطي قطرتين" },
-  },
-}));
-
-const product: Product = {
-  ...variantProduct,
-  slug: "wayfer",
-  category_id: "c1",
-  dimensions: { width_cm: 60, height_cm: 90, depth_cm: 40 },
-  age_min_years: 3,
-  age_max_years: 6,
-  attributes: resolveProductAttributes(
-    [...SCENT_DEFS, ...steps.map((s) => s.def)],
-    [...SCENT_VALUES, ...steps.map((s) => s.row)],
-  ),
-};
-const extra: Product = { ...plainProduct, slug: "plain", category_id: "c1" };
-const box: Product = { ...plainProduct, id: "box", slug: "box", name: "علبة 9 قطع", box_slots: 9, box_category_id: "c1" };
-const service: Product = {
-  ...plainProduct,
-  id: "hair",
-  slug: "hair",
-  name: "قص وتصفيف",
-  product_type: "service",
-  booking_enabled: true,
-  duration_minutes: 60,
-};
-
-const WEEK = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"] as const;
-const storeConfig: Pick<StoreConfigV2, "commerce" | "enabled_locales"> = {
-  enabled_locales: ["ar", "en"],
-  commerce: {
-    bundles: [{ id: "b1", name: { ar: "مجموعة" }, product_ids: [plainProduct.id, variantProduct.id], kind: "percent", value: 10, enabled: true }],
-    free_gift: { enabled: true, product_id: plainProduct.id, threshold_iqd: 90000 },
-    delivery_schedule: { enabled: true, windows: [{ id: "eve", days: [...WEEK], from: "17:00", to: "20:00" }] },
-    booking: { hours: Object.fromEntries(WEEK.map((d) => [d, { open: "10:00", close: "20:00" }])) },
-  },
-};
-
-const category: Category = { id: "c1", name: "عطور", slug: "perfume", name_ar: null, name_en: null, display_order: 0, is_visible: true, image_url: "https://cdn.example.com/c.jpg" } as Category;
-
-const ctx: SectionRenderContext = {
-  tenant: { ...fixtureTenant, store_config_v2: storeConfig },
-  runtime: productRuntime,
-  products: [product, extra, { ...extra, id: "33333333-3333-4333-8333-333333333333", slug: "second" }, box, service],
-  categories: [category],
-  category_product_ids: { c1: [product.id, extra.id] },
-  product: { ...product, reviews: BASELINE_REVIEWS } as Product,
-  public_stats: { completed_orders: 900, customers: 500, governorates_served: 18 },
-  max_discount_percent: 20,
-  finding: {
-    ads: [product, extra],
-    seen: [extra],
-    questions: [{ id: "q1", question: "شكد يثبت؟", answer: "من 6 إلى 8 ساعات." }],
-  },
-  articles: [{ id: "a1", slug: "guide", title: { ar: "دليل العطور" }, excerpt: { ar: "شلون تختار" }, cover_url: "https://cdn.example.com/a.jpg" }],
-};
-
-/** A shop of devices: written specs, real sizes and two categories, for the sections that compare or pick between them. */
-const devices: Product[] = [0, 1, 2, 3].map((i) => ({
-  ...plainProduct,
-  id: `device-${i}`,
-  slug: `device-${i}`,
-  name: `جهاز ${i + 1}`,
-  category_id: i % 2 ? "c2" : "c1",
-  dimensions: { width_cm: 40 + i * 10, height_cm: 60 + i * 20, depth_cm: 50 },
-  feature_cards: [{ title: "الوزن", body: `${i + 2} كغم` }, { title: "القدرة", body: `${(i + 1) * 500} واط` }],
-}));
-const deviceShop: Partial<SectionRenderContext> = {
-  product: undefined,
-  products: devices,
-  categories: [category, { ...category, id: "c2", name: "شاشات", slug: "screens" }],
-  category_product_ids: {},
-};
-
-/** A clothes shop: letters, a child's ages and two cloths, for the sections that ask which one is worn. */
-const SIZES = ["M", "L", "3-4"];
-const clothes: Product[] = ["قميص حرير", "قميص شيفون", "دشداشة"].map((name, i) => ({
-  ...plainProduct,
-  id: `clothes-${i}`,
-  slug: `clothes-${i}`,
-  name,
-  options: [{ name: "المقاس", option_type: "size", values: SIZES }],
-  variant_summary: SIZES.map((size) => ({ id: `clothes-${i}-${size}`, option_values: { المقاس: size }, available: 3, image_url: null })),
-}));
-const clothesShop: Partial<SectionRenderContext> = { product: undefined, products: clothes };
-
-/** The page a section sits on, where the perfume's page would leave it empty. */
-const PAGES: Record<string, Partial<SectionRenderContext>> = {
-  booking_service: { product: service },
-  // One category alone draws no lanes.
-  category_lanes: { categories: [category, { ...category, id: "c2", name: "بخور", slug: "incense" }], category_product_ids: { c1: [product.id], c2: [extra.id] } },
-  spec_compare: deviceShop,
-  setup_builder: deviceShop,
-  fit_finder: deviceShop,
-  job_picker: deviceShop,
-  hem_length: clothesShop,
-  weight_size: clothesShop,
-  hand_spans: clothesShop,
-  fabric_sheer: clothesShop,
-};
-
-/** What each section needs beyond its own schema: names of records in `ctx`. */
-const RECORDS: Record<string, Record<string, unknown>> = {
-  category_spotlight_pair: { category_slugs: ["perfume"] },
-  category_grid: { manual_category_ids: ["c1"] },
-  dish_basket: {
-    dishes: [{ name_i18n: { ar: "ريوك" }, ingredients_i18n: { ar: `${product.name}، ${extra.name}` }, image_url: "https://cdn.example.com/dish.jpg" }],
-  },
-  // An amount is money, never the three that a number is filled with.
-  price_baskets: { amounts: [{ amount: 20_000 }, { amount: 50_000 }] },
-  // Only shows words that a product in `ctx` carries.
-  stage_tape: {
-    items: ["علبة", "قص"].map((word) => ({ label_i18n: { ar: word }, search_word_i18n: { ar: word } })),
-  },
-  product_finder: {
-    questions: [{ attribute_key: "season", prompt_i18n: { ar: "لأي موسم؟" }, answers: [{ value: "summer", label_i18n: { ar: "صيف" } }, { value: "winter", label_i18n: { ar: "شتا" } }] }],
-  },
-};
 
 async function violations(root: Element = document.body): Promise<string[]> {
   const result = await axe.run(root, {
@@ -211,56 +69,20 @@ function refusedFieldsWithoutReason(root: Element): string[] {
     .map((field) => `refused with no reason tied to it: ${field.getAttribute("name")}`);
 }
 
-async function show(section: AnySectionDefinition, props: unknown, over: Partial<SectionRenderContext> = {}) {
-  const Section = section.render as ComponentType<{ props: unknown; ctx: SectionRenderContext }>;
-  const { container } = mountInStore(<Section props={props} ctx={{ ...ctx, ...over }} />);
-  // Let what waits for the browser (the saved cart, the booked times) arrive.
-  await act(async () => {
-    await new Promise((done) => setTimeout(done, 0));
-  });
-  return container;
-}
-
-const BOOKED_TIMES = { staff: ["سارة", "زينب"].map((name) => ({ id: name, name, service_ids: [] })), busy: [], now: productRuntime.now.getTime() };
-
-beforeEach(async () => {
-  await useCart.persist.rehydrate();
-  withCart(IRAQ_CART);
-  vi.stubGlobal(
-    "fetch",
-    vi.fn(async (url: string) => Response.json(String(url).startsWith("/api/booking") ? BOOKED_TIMES : {})),
-  );
-  vi.stubGlobal("matchMedia", (media: string) => ({ matches: false, media, addEventListener() {}, removeEventListener() {} }));
-  class Observer {
-    observe() {}
-    unobserve() {}
-    disconnect() {}
-    takeRecords() {
-      return [];
-    }
-  }
-  vi.stubGlobal("IntersectionObserver", Observer);
-  vi.stubGlobal("ResizeObserver", Observer);
-  HTMLMediaElement.prototype.play = async () => {};
-  Element.prototype.scrollTo = () => {};
-  Element.prototype.scrollIntoView = () => {};
-});
-afterEach(() => {
-  cleanup();
-  vi.unstubAllGlobals();
-});
+drawInTestBrowser();
 
 describe("every section, filled in, in every layout", () => {
   it.each(BUILTIN_SECTIONS.map((s) => [s.type, s as AnySectionDefinition] as const))("%s", async (type, section) => {
     const found: Record<string, string[]> = {};
     const seen = new Set([""]);
-    for (const { label, props } of filledExamples(section)) {
-      const container = await show(section, section.schema.parse({ ...props, ...RECORDS[type] }), PAGES[type]);
+    for (const { label, props } of examplesOf(section)) {
+      const container = await show(section, props);
       const markup = html(container);
       // Not every choice changes the page: the same markup is read once.
       if (!seen.has(markup)) {
         seen.add(markup);
         const problems = await violations(container);
+        if (section.anchor && !container.querySelector(`#${section.anchor}`)) problems.push(`a link to #${section.anchor} finds nothing`);
         if (problems.length > 0) found[label] = problems;
       }
       cleanup();
@@ -286,6 +108,17 @@ describe("states a shopper brings about", () => {
     const root = await show(section, props);
     refuse(root);
     await waitFor(() => expect(phone(root)?.getAttribute("aria-invalid")).toBe("true"));
+    expect(await violations(root)).toEqual([]);
+  });
+
+  it.each([
+    ["home", "car_picker"],
+    ["product", "car_check"],
+  ])("a car written on the %s page, with its answer", async (_page, type) => {
+    window.localStorage.setItem("schn-my-car", JSON.stringify({ name: "كيا سبورتج", year: "2018" }));
+    const section = BUILTIN_SECTIONS.find((s) => s.type === type) as AnySectionDefinition;
+    const root = await show(section, section.defaultProps);
+    expect(root.querySelector("[role=status]")?.textContent).toContain("يركب على كيا سبورتج 2018");
     expect(await violations(root)).toEqual([]);
   });
 

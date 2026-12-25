@@ -820,10 +820,15 @@ describe("which shops and orders get offers", () => {
   });
 
   it("offers nothing on an order the COD risk check flagged", async () => {
-    const fake = install(tables({ orders: [order({ needs_attention: true })] }));
+    const fake = install(tables({ orders: [order({ needs_attention: true, attention_reasons: ["high_risk_customer"] })] }));
     expect((await (await GET(getReq(proofFor()), ctx())).json()).offers).toEqual([]);
     expect((await POST(postReq({ product_id: ADDON }, proofFor()), ctx())).status).toBe(409);
     expect(writesOf(fake)).toEqual([]);
+  });
+
+  it("still offers when only the WhatsApp message failed", async () => {
+    install(tables({ orders: [order({ needs_attention: true, attention_reasons: ["whatsapp_failed"] })] }));
+    expect((await (await GET(getReq(proofFor()), ctx())).json()).offers).not.toEqual([]);
   });
 
   it("offers nothing after an add-on taken in the order form", async () => {

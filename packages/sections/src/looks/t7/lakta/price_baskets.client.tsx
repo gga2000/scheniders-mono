@@ -192,7 +192,7 @@ export function PriceBasketsClient({ heading, baskets, locale }: { heading: stri
               aria-label={`${tell(locale, "لحد", "Up to", "تا")} ${n} ${unit}`}
               data-on={on ? "" : undefined}
               onClick={() => throwUp({ basket: i, shake: on && now ? now.shake + 1 : 0 })}
-              className={cn("bask-tag absolute z-[3] flex flex-col items-center bg-contain bg-no-repeat text-center drop-shadow-[0_.3rem_.3rem_rgb(0_40_16/.45)] [container-type:inline-size]", on ? "text-white" : "text-[#17351f]")}
+              className={cn("bask-tag absolute z-[3] flex flex-col items-center bg-contain bg-no-repeat text-center drop-shadow-[0_.3rem_.3rem_rgb(0_40_16/.45)] [container-type:inline-size]", on ? "text-[#fffafc]" : "text-[#17351f]")}
               style={{ left: `calc(${x * 100}% - var(--b)*.115)`, top: `${y * 100}%`, aspectRatio: `${PAPER.w}/${PAPER.h}`, backgroundImage: `url(${on ? PAPER.pink : PAPER.src})`, "--lean": `${[-3, 2, 4][i]}deg` } as CSSProperties}
             >
               <bdi className="mt-[84%] font-bk-display font-normal leading-[.95] tabular-nums" style={{ fontSize: `min(56cqw, ${Math.round(172 / n.length)}cqw)` }}>{n}</bdi>

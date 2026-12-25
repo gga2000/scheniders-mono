@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { GoalHeaderButton } from "@/components/goals/goal-header-button";
 import { GoalSlot } from "@/components/goals/goal-slot";
 import { RecordsHeaderButton } from "@/components/goals/records-header-button";
+import { ShopRoadHost } from "@/components/road/shop-road-host";
 import { StatsGrid } from "@/components/dashboard/stats-grid";
 import { LazyPart } from "@/components/layout/lazy-part";
 import { WindowLoading } from "@/components/layout/window-loading";
@@ -61,7 +62,8 @@ const MobileDashboardPage = dynamic(() => import("@/components/mobile/dashboard/
 // Only a shop in its first days renders it.
 const FirstDaysHome = dynamic(() => import("@/components/dashboard/first-days/first-days-home").then(mod => ({ default: mod.FirstDaysHome })), { ssr: false, loading: () => <div className="h-[560px] rounded-[32px] bg-[var(--card-bg)]" /> });
 // Dynamic imports — all chart + operational widgets
-const IraqMap = dynamic(() => import("@/components/shared/iraq-map").then(mod => ({ default: mod.IraqMap })), { ssr: false, loading: () => <div className="h-full bg-[var(--card-bg)] rounded-3xl animate-pulse" /> });
+const MapPending = () => <div className="h-full rounded-3xl bg-[#1d1715]" aria-busy="true" />;
+const HomeMap = dynamic(() => import("@/components/dashboard/live-map/home-map").then(mod => ({ default: mod.HomeMap })), { ssr: false, loading: MapPending });
 const DeliverySuccessRate = dynamic(() => import("@/components/dashboard/widgets/delivery-success-rate").then(mod => ({ default: mod.DeliverySuccessRate })), { ssr: false, loading: () => <div className="h-full bg-[var(--card-bg)] rounded-3xl animate-pulse" /> });
 const PeakHoursHeatmap = dynamic(() => import("@/components/dashboard/widgets/peak-hours-heatmap").then(mod => ({ default: mod.PeakHoursHeatmap })), { ssr: false, loading: () => <div className="h-full bg-[var(--card-bg)] rounded-3xl animate-pulse" /> });
 const AvgTimePerStage = dynamic(() => import("@/components/dashboard/widgets/avg-time-per-stage").then(mod => ({ default: mod.AvgTimePerStage })), { ssr: false, loading: () => <div className="h-full bg-[var(--card-bg)] rounded-3xl animate-pulse" /> });
@@ -299,7 +301,10 @@ export default function Home() {
       <div className="bidi-text min-h-screen p-6 md:p-8 bg-[var(--background)]">
         <div className="max-w-[1500px] mx-auto space-y-6">
           <div className="flex items-center justify-between gap-4">
-            {greeting}
+            <div className="@container/head flex min-w-0 flex-1 items-center gap-2">
+              {greeting}
+              <ShopRoadHost />
+            </div>
             <div className="flex items-center gap-3">
               <button type="button" onClick={() => setAllNumbers(true)} data-testid="home-all-numbers" className={HEADER_BUTTON}>
                 <ChartColumn className="h-5 w-5" aria-hidden="true" />
@@ -333,11 +338,17 @@ export default function Home() {
 
         {/* Header */}
         <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
-          <div>
-            {greeting}
-            <p className="text-muted mt-2 text-lg">
-              {t("dashboard.subtitle")}
-            </p>
+          <div className="@container/head w-full lg:w-auto lg:min-w-[380px] lg:flex-1">
+            {/* The shop's stage stands beside the greeting. Where both do not fit, it goes beside the line under it: the greeting keeps its one line. */}
+            <div className="grid grid-cols-[auto_minmax(52px,1fr)] items-center gap-x-3">
+              <div className="col-span-2 @min-[600px]/head:col-span-1">{greeting}</div>
+              <div className="col-start-2 row-start-2 -mb-1 mt-1 @min-[600px]/head:row-start-1 @min-[600px]/head:-mt-1">
+                <ShopRoadHost />
+              </div>
+              <p className="text-muted col-start-1 row-start-2 mt-2 text-lg @min-[600px]/head:col-span-2">
+                {t("dashboard.subtitle")}
+              </p>
+            </div>
           </div>
 
           <div className="flex items-center gap-3 flex-wrap">
@@ -509,11 +520,11 @@ export default function Home() {
             key: "iraq-map", span: 7, className: "h-[400px] xl:h-[460px]",
             quiet: noOrdersInPeriod && { icon: MapPin, title: t("map.title"), why: t("dashboard.bento.noOrdersPeriod") },
             children: <WidgetBoundary label="iraq-map">{geoFacts.data ? (
-              <IraqMap orders={geoFacts.data} periodLabel={periodLabel} />
+              <HomeMap range={dateRange} orders={geoFacts.data} />
             ) : geoFacts.isError ? (
               <WidgetLoadError onRetry={() => void geoFacts.refetch()} />
             ) : (
-              <WidgetPending />
+              <MapPending />
             )}</WidgetBoundary>,
           },
           {

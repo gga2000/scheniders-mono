@@ -25,6 +25,7 @@ import trust_strip from "./trust_strip";
 import sticky_cta_bar from "./sticky_cta_bar";
 import exit_intent_offer from "./exit_intent_offer";
 import countdown_announcement from "./countdown_announcement";
+import checkout_form from "./checkout_form";
 import pdp_add_to_cart from "./pdp_add_to_cart";
 import pdp_buy_box from "./pdp_buy_box";
 
@@ -113,6 +114,18 @@ describe("sections that pin a part of themselves bypass it too", () => {
     expect(html).not.toContain('data-lazy-for="buy"');
     expect(html).toMatch(/data-section-id="buy"[^>]*data-section-pinned-part="true"/);
     expect(html).not.toMatch(/data-section-id="buy"[^>]*data-section-overlay/);
+  });
+
+  it("counts the checkout form's order bar, which lives in a file of its own", () => {
+    const html = renderPage([
+      section("a", "trust_strip", trust_strip.defaultProps),
+      section("b", "trust_strip", trust_strip.defaultProps),
+      section("c", "trust_strip", trust_strip.defaultProps),
+      section("form", "checkout_form", checkout_form.defaultProps),
+    ]);
+    expect(html).toContain('data-lazy-for="c"');
+    expect(html).not.toContain('data-lazy-for="form"');
+    expect(html).toMatch(/data-section-id="form"[^>]*data-section-pinned-part="true"/);
   });
 
   it("leaves no box behind for a section it cannot draw", () => {

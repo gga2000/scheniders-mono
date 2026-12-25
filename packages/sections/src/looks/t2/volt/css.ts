@@ -14,6 +14,8 @@ export const VOLT_PARTS = `
 @supports (animation-timeline:view()){
 .volt-rise{animation:volt-in linear both;animation-timeline:view();animation-range:entry 0% entry 45%}
 }}
+/* The row of categories runs to the window's edge, and this box stands closer to it than others do. */
+@media (max-width:639.98px){.volt-box [data-catalog-rail]{margin-inline:-.5rem;padding-inline:.5rem}}
 .volt-track{scrollbar-width:none}.volt-track::-webkit-scrollbar{display:none}
 `;
 

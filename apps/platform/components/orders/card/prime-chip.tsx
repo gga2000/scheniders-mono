@@ -63,7 +63,7 @@ function PrimeChipFor({ order }: { order: ChipOrder }) {
     if (!view || band.shown) return null;
     const state = primeChipState(view, order.status);
     const tone = TONE[state.tone];
-    const label = state.deleted ? t("orders.prime.deleted") : state.stepName;
+    const label = state.deleted ? t("orders.prime.deleted") : (state.stepName ?? t("orders.prime.band.sentTitle"));
 
     const copy = async (event: React.MouseEvent) => {
         event.stopPropagation();
@@ -93,7 +93,7 @@ function PrimeChipFor({ order }: { order: ChipOrder }) {
                 />
                 <span className="sr-only">Prime</span>
                 <span aria-hidden="true" className={cn("h-3 w-px", tone.rule)} />
-                {label && <span>{label}</span>}
+                <span>{label}</span>
                 <span className={cn("font-semibold tabular-nums", tone.dim, state.deleted && "line-through")}>{view.caseId}</span>
                 {state.pending && (
                     <>

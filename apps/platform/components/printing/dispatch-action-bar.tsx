@@ -41,7 +41,7 @@ export function DispatchActionBar({ selectedCount, shipping, primeLinked, withPr
     const handing = shipping && primeProgress && primeProgress.total > 0 ? primeProgress : null;
 
     return (
-        <div className="sticky bottom-4 z-30 flex flex-wrap whitespace-nowrap items-center gap-2 overflow-hidden rounded-2xl md:flex-nowrap bg-[var(--ink)] px-3 py-2.5 text-white shadow-[0_18px_40px_-16px_rgba(0,0,0,0.45)]">
+        <div className="sticky bottom-4 z-30 flex flex-wrap whitespace-nowrap items-center gap-2 overflow-hidden rounded-2xl md:flex-nowrap bg-[var(--ink)] px-3 py-2.5 text-white shadow-[0_18px_40px_-16px_rgba(0,0,0,0.45)] dark:border dark:border-white/15 dark:bg-[#2d2c29]">
             <bdi className="px-2 text-sm font-semibold">{t("printing.selectedCount", { count: selectedCount })}</bdi>
             {primeLinked && primeMoney && !none && (
                 <div data-prime-money className="flex items-center gap-3 border-l border-white/15 pl-3 text-xs min-[1400px]:gap-4 min-[1400px]:pl-4">

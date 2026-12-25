@@ -25,7 +25,7 @@ const SKIN = `${wearSkin(900)}${lineInTheSun("rgb(0 20 120 / .6)")}${findingCss(
 export function QamsalaHeader(p: LookHeaderProps) {
   const h = useLookHeader(p);
   return (
-    <header data-look-header="qamsala" className={cn("z-40 w-full text-white", h.isHome ? "absolute inset-x-0 top-0" : "relative bg-bk-surface")}>
+    <header data-look-header="qamsala" className={cn("z-40 w-full text-[#f7f9ff]", h.isHome ? "absolute inset-x-0 top-0" : "relative bg-bk-surface")}>
       <style href="bk-t7_qamsala" precedence="bk-sections">{SKIN}</style>
       <KurdishLetters locale={h.locale} />
       <MySize tenantId={p.ctx.tenant.id} />
@@ -49,7 +49,7 @@ export function QamsalaFooter(p: LookFooterProps) {
   return (
     <LookFooterFrame
       p={p}
-      className="relative isolate overflow-hidden bg-[#0a2fd6] text-white"
+      className="relative isolate overflow-hidden bg-[#0a2fd6] text-[#f7f9ff]"
       nameClassName="text-6xl font-black leading-[1.25] lg:text-8xl lg:leading-[1.25]"
       buttonClassName="bg-[#f7f9ff] text-[#0a2fd6]"
       ask={tell(p.ctx.runtime.locale, "راسلنا واتساب", "Message us on WhatsApp", "لە واتسئاپ بنووسە")}

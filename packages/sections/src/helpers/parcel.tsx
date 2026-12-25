@@ -7,12 +7,25 @@
 // the closed parcel is simply there. Decoration: the number is text in the card
 // below it, so screen readers skip this whole block.
 
+import type { ReactNode } from "react";
+
 /** The tape roll is a stack of thin discs: enough of them to read as solid from the side. */
 const ROLL_LAYERS = [-10, -8, -6, -4, -2, 0, 2, 4, 6, 8, 10];
 
-export function Parcel({ orderNumber }: { orderNumber: string }) {
+/** How the box is seen: turned by these degrees, from an eye this many px in front of its middle and above it. */
+export const PARCEL_VIEW = { turnX: -27, turnY: -32, eye: 900, above: 59.4 } as const;
+
+interface ParcelProps {
+  orderNumber: string;
+  /** Names the box for whoever drives it (./desk-parcel). Without it the box shuts by itself, once. */
+  stage?: "open" | "shut";
+  /** What is in the box, in place of the packing paper. Placed from the middle of the box, like its sides. */
+  children?: ReactNode;
+}
+
+export function Parcel({ orderNumber, stage, children }: ParcelProps) {
   return (
-    <div className="bk-parcel" aria-hidden="true" data-parcel="">
+    <div className="bk-parcel" aria-hidden="true" data-parcel={stage ?? ""}>
       <style href="bk-parcel" precedence="bk-sections">
         {CSS}
       </style>
@@ -22,8 +35,12 @@ export function Parcel({ orderNumber }: { orderNumber: string }) {
           <i className="p-in p-in-bottom" />
           <i className="p-in p-in-back" />
           <i className="p-in p-in-left" />
-          <i className="p-paper p-paper-a" />
-          <i className="p-paper p-paper-b" />
+          {children ?? (
+            <>
+              <i className="p-paper p-paper-a" />
+              <i className="p-paper p-paper-b" />
+            </>
+          )}
           <i className="p-side p-right" />
           <i className="p-side p-front">
             <svg className="p-marks" viewBox="0 0 40 18" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
@@ -64,9 +81,9 @@ export function Parcel({ orderNumber }: { orderNumber: string }) {
 const CSS = `
 .bk-parcel{--w:150px;--h:90px;--d:108px;--red:#e5243b;--land:cubic-bezier(.22,1,.36,1);--fold:cubic-bezier(.45,.05,.3,1.12);--move:cubic-bezier(.4,0,.2,1);position:relative;height:202px;margin:0 auto;max-width:300px;direction:ltr;contain:layout style;pointer-events:none}
 .bk-parcel i,.bk-parcel div{position:absolute;display:block}
-.bk-parcel-view{inset:0;perspective:900px;perspective-origin:50% 30%;animation:p-fade .32s linear backwards,p-press .3s var(--land) 2.36s}
+.bk-parcel-view{inset:0;perspective:${PARCEL_VIEW.eye}px;perspective-origin:50% 30%;animation:p-fade .32s linear backwards,p-press .3s var(--land) 2.36s}
 .bk-parcel-box,.p-roll,.p-roll-turn{transform-style:preserve-3d}
-.bk-parcel-box{left:50%;top:120px;width:0;height:0;transform:rotateX(-27deg) rotateY(-32deg);animation:p-view 2.7s var(--land) backwards}
+.bk-parcel-box{left:50%;top:120px;width:0;height:0;transform:rotateX(${PARCEL_VIEW.turnX}deg) rotateY(${PARCEL_VIEW.turnY}deg);animation:p-view 2.7s var(--land) backwards}
 .bk-parcel-shadow{left:50%;top:146px;width:230px;height:52px;margin-left:-112px;border-radius:50%;background:radial-gradient(closest-side,rgb(60 38 14/.34),rgb(60 38 14/.13) 55%,transparent);animation:p-fade .5s linear backwards}
 .p-side,.p-in{left:calc(var(--w)/-2);top:calc(var(--h)/-2);width:var(--w);height:var(--h)}
 .p-front{top:calc(var(--h)/-2 - .9px);height:calc(var(--h) + .9px);transform:translateZ(calc(var(--d)/2));background:linear-gradient(#deb07a,#d3a167);transform-origin:50% 100%}

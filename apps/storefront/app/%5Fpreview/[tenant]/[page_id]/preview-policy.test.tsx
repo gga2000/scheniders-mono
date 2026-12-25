@@ -28,6 +28,7 @@ vi.mock("@/lib/tenant", () => ({
 
 vi.mock("@/lib/queries", () => ({
   listProducts: async () => [],
+  listProductsByKeys: async () => [],
   listCategories: async () => [],
   listCategoryProductIds: async () => ({}),
   getTenantPublicStats: async () => null,
@@ -89,12 +90,13 @@ function tenant(published: StoreConfigV2, draft: StoreConfigV2 | null): Tenant {
 // section and look, most of vitest's 5 s per-test limit on a CI runner. Load
 // it once here, under the hook's own limit, so the first test does not
 // carry that cost.
+let PreviewPage: typeof import("./page").default;
+
 beforeAll(async () => {
-  await import("./page");
+  PreviewPage = (await import("./page")).default;
 }, 60_000);
 
 async function previewMarkup(pageId: string): Promise<string> {
-  const { default: PreviewPage } = await import("./page");
   const tree = await PreviewPage({
     params: Promise.resolve({ tenant: "shop", page_id: pageId }),
     searchParams: Promise.resolve({ token: "dev-preview-token", locale: "ar" }),

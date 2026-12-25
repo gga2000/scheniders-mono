@@ -15,6 +15,7 @@
     "./preview-token": "./src/preview-token.ts",
     "./order-page-token": "./src/order-page-token.ts",
     "./order-page": "./src/order-page.ts",
+    "./order-page-schemas": "./src/order-page-schemas.ts",
     "./consent-version": "./src/consent-version.ts",
     "./health-rules": "./src/health-rules.ts",
     "./policy-pages": "./src/policy-pages.ts",
@@ -44,6 +45,7 @@
     "./same-origin": "./src/same-origin.ts",
     "./service-promises": "./src/service-promises.ts",
     "./road-notice": "./src/road-notice.ts",
+    "./car-fit": "./src/car-fit.ts",
     "./focus-trap": "./src/focus-trap.ts",
     "./supabase-fetch": "./src/supabase-fetch.ts"
   },

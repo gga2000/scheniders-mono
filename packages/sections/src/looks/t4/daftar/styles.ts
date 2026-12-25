@@ -1,8 +1,9 @@
 // «دفتر»: a bookshop as one big pop-up book. Everything lies on one strong
 // blue; the worlds, the products and the gold moon are cut from coloured
 // paper and photographed, and one heavy modern face carries the words.
-import { DAFTAR_CARD_CSS } from "./card.styles";
+import { DAFTAR_CARD_CSS, daftarAcross } from "./card.styles";
 import { INK, NIGHT, PAPER } from "./tones";
+import { LONE_CHILD } from "../shell/base.styles";
 import { titleSize } from "../shell/title-size";
 
 // The folded strip: every second page is hinged to the one before it, so
@@ -30,6 +31,9 @@ ${LOOSE} .t4n-act{--bk-primary:var(--t4n-gold);top:auto;bottom:1.1rem;inset-inli
 @media (min-width:900px){${LOOSE} .t4n-grid{--w:min(24rem,calc(100vw/(var(--pages)*var(--f))));padding:1rem 0 6rem;justify-content:safe center}${LOOSE} .t4n-heading{margin-inline:calc(50% - 50vw + 2.75rem)}${LOOSE} .t4n-grid:has(>:nth-child(4):last-child){--pages:4}}
 `;
 
+// A list with one product has it lying across, or half a phone is empty.
+const LONE = `[data-catalog-grid] .t4n-grid${LONE_CHILD}`;
+
 export const DAFTAR_CSS = `${DAFTAR_CARD_CSS}
 [data-store-root]{--t4-face:1}
 .t4n-head{position:relative;z-index:50;background:var(--bk-surface);color:var(--bk-ink)}
@@ -56,6 +60,7 @@ export const DAFTAR_CSS = `${DAFTAR_CARD_CSS}
 .t4n-heading :is(h1,h2){font-family:var(--bk-font-display);font-weight:900;font-size:${titleSize("clamp(3.1rem,15.5vw,7rem)", "91vw")};line-height:1.2;text-wrap:balance}
 .t4n-heading p{margin-top:.4rem;font-size:1.0625rem;line-height:1.75;max-width:34rem}
 @media (min-width:900px){.t4n-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:3rem 1.5rem;padding-bottom:7rem}.t4n-heading{padding:7rem 0 2.5rem}.t4n-card h3{font-size:1.125rem}.t4n-price{font-size:1.8rem}}
+${LONE}{grid-template-columns:minmax(0,46rem)}${daftarAcross(LONE)}
 ${STRIP}
 .t4n-foot{background:${NIGHT};color:var(--bk-ink);padding:3.5rem 1.25rem calc(1.75rem + env(safe-area-inset-bottom,0px))}
 .t4n-foot-in{max-width:80rem;margin-inline:auto}

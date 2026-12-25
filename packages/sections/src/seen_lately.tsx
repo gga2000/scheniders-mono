@@ -8,7 +8,7 @@
 // =====================================================================
 
 import { z } from "zod";
-import { resolveI18n } from "@scheniders/shared";
+import { SEEN_COOKIE, resolveI18n } from "@scheniders/shared";
 import { i18nStringSchema } from "./_schema";
 import { registerSection } from "./_registry";
 import type { SectionDefinition, SectionRenderContext } from "./_types";
@@ -33,6 +33,7 @@ function SeenLatelyRender({ props, ctx }: { props: Props; ctx: SectionRenderCont
       title={resolveI18n(props.heading_i18n, locale)}
       clear={findingString("clear", locale)}
       clearLabel={findingString("clearLabel", locale)}
+      cookie={SEEN_COOKIE}
       locale={locale}
     >
       <ProductStrip products={products} locale={locale} size="sm" />
@@ -48,6 +49,7 @@ const definition: SectionDefinition<Props> = {
     en: "The products this shopper opened lately, with today's price. Shows only after the first one.",
     ar: "المنتجات اللي فتحها الزبون قبل شوية وبسعر اليوم. يطلع بس بعد ما يفتح منتج.",
   },
+  showsWhen: { en: "Shows once the shopper has opened a product.", ar: "يظهر للزبون بعد ما يفتح منتج.", waitsFor: "moment" },
   thumbnail: "/sections/seen_lately.svg",
   valid_on: ["home", "product", "category", "search", "cart"],
   schema,

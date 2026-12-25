@@ -11,6 +11,8 @@ import {
     getStoreTemplate,
     storeTemplateSections,
 } from "./index";
+import { SIGNUP_TEMPLATE_ID, starterTaxonomy } from "../starter-store";
+import { CONTENT_PACKS } from "./content-packs";
 import { ORIGINAL_ID } from "./scheniders-original";
 
 const RADIUS = ["none", "soft", "round", "pill"];
@@ -35,6 +37,28 @@ describe("store templates", () => {
     it("every look brings its own example products", () => {
         const bare = LOOK_TEMPLATES.filter((tpl) => lookExamplesFor(tpl.id).length === 0);
         expect(bare.map((tpl) => tpl.id)).toEqual([]);
+    });
+
+    // A look's rooms, aisles and pages are its categories: an example in one
+    // the shop is not started with would leave them empty.
+    it("every example stands in a category its look starts a shop with", () => {
+        for (const tpl of LOOK_TEMPLATES) {
+            const starts = new Set(starterTaxonomy("general", tpl.id).categories.map((c) => c.slug));
+            const stray = lookExamplesFor(tpl.id).filter((e) => e.category && !starts.has(e.category));
+            expect(stray.map((e) => e.slug), tpl.id).toEqual([]);
+        }
+    });
+
+    // Sign-up opens the trade's plain categories, and setup keeps every
+    // address that is already there: one shared by two different shelves
+    // would leave the look's under the other's name.
+    it("no look gives one of sign-up's categories another name", () => {
+        const signup = new Map(CONTENT_PACKS.flatMap(({ id }) => starterTaxonomy(id, SIGNUP_TEMPLATE_ID).categories.map((c) => [`${c.slug}: ${c.name}`, c.slug])));
+        const taken = new Set(signup.values());
+        for (const tpl of LOOK_TEMPLATES) {
+            const renamed = starterTaxonomy("general", tpl.id).categories.filter((c) => taken.has(c.slug) && !signup.has(`${c.slug}: ${c.name}`));
+            expect(renamed.map((c) => `${c.slug}: ${c.name}`), tpl.id).toEqual([]);
+        }
     });
 
     it("every referenced section type exists in the manifest", () => {

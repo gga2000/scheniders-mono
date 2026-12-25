@@ -6,7 +6,7 @@ CI runs all of it on every pull request and on main (`browser tests + page pictu
 
 ## The live database is never touched
 
-`stack/up.sh` starts a throwaway copy of the backend in Docker (Postgres, sign-in, storage, API). `src/backend.ts` knows only that address and never reads keys from the environment, `stack/apps.sh` starts the apps with an empty environment, and neither the apps nor the browser can reach another machine. No courier, WhatsApp or payment service is ever called.
+`stack/up.sh` starts a throwaway copy of the backend in Docker (Postgres, sign-in, storage, API). `src/backend.ts` knows only that address and never reads keys from the environment, `stack/apps.sh` starts the apps with an empty environment, and neither the apps nor the browser can reach another machine. No courier, WhatsApp or payment service is ever called. That holds for a page you open yourself as well: the servers send every page with a rule that keeps it on this machine, so a shop copied from live cannot count test visits and orders in its real ad account.
 
 ## Run it
 

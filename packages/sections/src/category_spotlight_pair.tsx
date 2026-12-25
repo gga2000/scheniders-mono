@@ -150,6 +150,8 @@ function CategorySpotlightPair({
           .map((c) => ({
             key: c.id,
             label: c.name,
+            // A category's name is changed on the categories page, not here.
+            field: "",
             href: `/categories/${c.slug}`,
             image_url: c.image_url ?? "",
             count: props.show_counts
@@ -159,6 +161,7 @@ function CategorySpotlightPair({
       : props.items.map((item, i) => ({
           key: String(i),
           label: resolveI18n(item.label_i18n, locale),
+          field: `items[${i}].label_i18n`,
           href: liveCategoryHref(item.href, ctx.categories),
           image_url: item.image_url,
           count: 0,
@@ -232,7 +235,8 @@ function CategorySpotlightPair({
           className={cn(
             // Mobile: one row that snaps, with the next card peeking so the
             // third door is discoverable without three screens of stack.
-            "-mx-4 flex snap-x snap-mandatory gap-bk-sm overflow-x-auto px-4 pb-2",
+            // It rests on the page's side margin, not flush with the glass.
+            "-mx-4 flex snap-x snap-mandatory gap-bk-sm overflow-x-auto scroll-px-4 px-4 pb-2",
             "[&>*]:w-[86%] [&>*]:shrink-0 [&>*]:snap-start",
             // From `sm` it is a plain grid again; nothing scrolls.
             "sm:mx-0 sm:grid sm:gap-bk-md sm:overflow-visible sm:px-0 sm:pb-0",
@@ -309,7 +313,7 @@ function CategorySpotlightPair({
                         fontFamily: "var(--bk-font-body, inherit)",
                       }}
                     >
-                      <span className="truncate" data-i18n-field="label_i18n">
+                      <span className="truncate" data-i18n-field={item.field}>
                         {label}
                       </span>
                       {item.count > 0 && (

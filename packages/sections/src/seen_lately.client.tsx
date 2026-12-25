@@ -4,7 +4,6 @@
 // from the server as children.
 
 import { useState, type ReactNode } from "react";
-import { SEEN_COOKIE } from "@scheniders/shared";
 import type { LocaleCode } from "@scheniders/shared";
 import { Section } from "./helpers/primitives";
 import { ShelfHeading } from "./helpers/shelf-heading";
@@ -14,18 +13,22 @@ export function SeenLatelyClient({
   title,
   clear,
   clearLabel,
+  cookie,
   locale,
   children,
 }: {
   title: string;
   clear: string;
   clearLabel: string;
+  /** SEEN_COOKIE. Not imported here: every page would ask for a script that
+   *  does not exist (apps/storefront/scripts/page-files.mjs). */
+  cookie: string;
   locale: LocaleCode;
   children: ReactNode;
 }) {
   const [cleared, setCleared] = useState(false);
   const forget = () => {
-    document.cookie = `${SEEN_COOKIE}=; path=/; max-age=0; samesite=lax`;
+    document.cookie = `${cookie}=; path=/; max-age=0; samesite=lax`;
     setCleared(true);
   };
   const earlyTap = useEarlyTap(forget);

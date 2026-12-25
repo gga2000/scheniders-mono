@@ -1,0 +1,143 @@
+// @vitest-environment jsdom
+// =====================================================================
+// The tech looks (looks/t2) with an ordinary shop's own things
+// =====================================================================
+// One product in the shop, a category with a long name, names written in
+// Latin letters, a phone standing next to a case: none of these is in the
+// example shop a look is drawn with, and every one of them is in a real one.
+// =====================================================================
+
+import { createElement } from "react";
+import { describe, expect, it } from "vitest";
+import { render } from "@testing-library/react";
+import type { ResolvedProductAttribute } from "@scheniders/shared";
+import type { SectionRenderContext } from "./_types";
+import { drawInTestBrowser, examplesOf, show } from "./_every-section";
+import { fixtureTenant } from "./_pdp-fixtures";
+import { StoreBaseProvider } from "./helpers/store-context";
+import { t2Looks } from "./looks/t2";
+import { t2Sections } from "./looks/t2/sections";
+import { wholeWords } from "./looks/t2/kit";
+import route_list from "./looks/t2/livery/route_list";
+import spec_compare from "./looks/t2/volt/spec_compare";
+import product_grid from "./product_grid";
+import type { Category, Product } from "./types";
+
+drawInTestBrowser();
+
+const ids = Object.keys(t2Looks.grids ?? {});
+
+const amount = (key: string, value: number): ResolvedProductAttribute =>
+  ({ kind: "range", value, def: { id: key, key, name_i18n: { ar: key }, unit_i18n: { ar: "واط" }, range_min: 0, range_max: 9999 } }) as unknown as ResolvedProductAttribute;
+
+const product = (id: string, attributes: ResolvedProductAttribute[] = []): Product =>
+  ({ id, slug: id, name: id, price: 25_000, image_url: `https://x.example/${id}.jpg`, stock_quantity: 5, reserved_quantity: 0, category_id: "long", attributes }) as unknown as Product;
+
+const LONG: Category = { id: "long", name: "إكسسوارات", slug: "accessories", image_url: null };
+
+const shop = (over: Partial<SectionRenderContext> = {}, locale: "ar" | "en" = "ar") =>
+  ({
+    tenant: fixtureTenant,
+    products: [product("one")],
+    categories: [LONG],
+    category_product_ids: { long: ["one"] },
+    runtime: { page_id: "home", breakpoint: "mobile", locale, audience_segments: [], ab_test_arms: {}, now: new Date("2026-12-25T00:00:00Z") },
+    ...over,
+  }) as unknown as SectionRenderContext;
+
+const draw = (node: React.ReactElement) => render(createElement(StoreBaseProvider, { base: "" }, node)).container;
+
+const grid = (look_id: string, ctx: SectionRenderContext, props: Record<string, unknown> = {}) =>
+  draw(createElement(product_grid.render, { props: product_grid.schema.parse({ ...product_grid.defaultProps, look_id, ...props }), ctx }));
+
+describe("a shop with one product", () => {
+  it.each(ids)("%s shows it on a computer too", (id) => {
+    const card = grid(id, shop()).querySelector("article");
+    if (!card) throw new Error("no card");
+    // Photo and words both float, and no tiles beside it to lend it their height.
+    const floats = [...card.children].every((part) => part.tagName === "STYLE" || /(^| )absolute( |$)/.test(part.className));
+    const heightless = floats && card.className.includes("lg:aspect-auto") && !card.className.includes("lg:min-h-[");
+    expect(heightless).toBe(false);
+  });
+});
+
+describe("a long category name", () => {
+  it("is set as large as its longest word allows", () => {
+    const { fontSize } = wholeWords("قطع وإكسسوارات", "60px");
+    expect(fontSize).toMatch(/^min\(60px,calc\(100cqw\/\d+\.\d+\)\)$/);
+    // The longest word decides, whatever stands beside it.
+    expect(wholeWords("وإكسسوارات", "60px").fontSize).toBe(fontSize);
+  });
+
+  it.each(ids)("%s keeps it whole at the top of the category's page", (id) => {
+    const Head = t2Looks.grids?.[id]?.CategoryHead;
+    if (!Head) throw new Error("no category head");
+    const title = draw(createElement(Head, { ctx: shop({ category: LONG }), count: 1 })).querySelector("h1");
+    expect(title?.textContent).toBe("إكسسوارات");
+    // Sized by its box, or small enough for any phone.
+    if (title?.style.fontSize) expect(title.closest(".\\[container-type\\:inline-size\\]")).toBeTruthy();
+    else expect(title?.className).toMatch(/clamp\((3|4)\dpx|text-\[(3|4)\dpx\]/);
+  });
+
+  it("is never broken in the middle on the road sign", () => {
+    const cables: Category = { id: "cables", name: "كيبلات", slug: "cables", image_url: null };
+    const sign = draw(createElement(route_list.render, { props: route_list.defaultProps, ctx: shop({ categories: [LONG, cables], category_product_ids: { long: ["one"], cables: ["one"] } }) }));
+    expect(sign.textContent).toContain("إكسسوارات");
+    expect(sign.innerHTML).not.toContain("overflow-wrap:anywhere");
+  });
+});
+
+describe("the page's own side", () => {
+  /** Every line of the section stands under a part that says its side. */
+  const loose = (root: Element) =>
+    [...root.querySelectorAll("p,h1,h2,h3,li,dt,dd")].filter((line) => {
+      if (!line.textContent?.trim() || line.closest(".sr-only")) return false;
+      return !line.closest("[class*='[direction:rtl]'][class*='text-right'],[class*='text-center'],[class*='[direction:rtl]'] [class*='text-right']");
+    });
+
+  it.each(t2Sections.map((s) => [s.type, s] as const))("%s keeps a Latin name on the right of an Arabic page", async (_, section) => {
+    const [example] = examplesOf(section);
+    const page = await show(section, example?.props);
+    expect(page.textContent?.trim()).toBeTruthy();
+    expect(loose(page).map((l) => l.outerHTML.slice(0, 160))).toEqual([]);
+  });
+});
+
+describe("comparing two products", () => {
+  const compare = (products: Product[], over: Partial<SectionRenderContext> = {}, product_ids: string[] = []) =>
+    [...draw(createElement(spec_compare.render, { props: { ...spec_compare.defaultProps, product_ids }, ctx: shop({ products, ...over }) })).querySelectorAll("a[href^='/products/']")].map((a) =>
+      a.getAttribute("href")?.replace("/products/", ""),
+    );
+  const cable = product("cable", [amount("length", 2)]);
+  const saw = product("saw", [amount("power", 900), amount("speed", 3000), amount("weight", 3)]);
+  const drill = product("drill", [amount("power", 750), amount("speed", 2800), amount("weight", 2)]);
+  const lamp = product("lamp", [amount("power", 12)]);
+
+  it("opens on the two that have the most to say about each other, not on the newest", () => {
+    expect(compare([cable, lamp, saw, drill])).toEqual(["saw", "drill"]);
+  });
+
+  it("puts the page's own product first", () => {
+    expect(compare([cable, saw, drill], { product: drill })).toEqual(["drill", "saw"]);
+  });
+
+  it("stays away when no two belong together, unless the merchant picked them", () => {
+    expect(compare([cable, lamp, saw])).toEqual([]);
+    expect(compare([cable, saw, drill], { product: cable })).toEqual([]);
+    expect(compare([cable, lamp, saw], {}, ["cable", "saw"])).toEqual(["cable", "saw"]);
+  });
+});
+
+describe("the row of categories over a look's catalogue", () => {
+  const chips = (over: Partial<SectionRenderContext>) =>
+    [...grid(ids[0]!, shop(over), { catalog_controls: true, look_id: ids[0] }).querySelectorAll("[data-catalog-rail] button")].map((b) => b.textContent);
+  const cables: Category = { id: "cables", name: "كيبلات", slug: "cables", image_url: null };
+  const all = { products: [product("one"), product("two")], categories: [LONG, cables], category_product_ids: { long: ["one", "two"], cables: ["two"] } };
+
+  it("leaves out the category the page is already about", () => {
+    expect(chips(all).join()).toContain("إكسسوارات");
+    const own = chips({ ...all, category: LONG, runtime: { ...shop().runtime, page_id: "category" } });
+    expect(own.join()).toContain("كيبلات");
+    expect(own.join()).not.toContain("إكسسوارات");
+  });
+});

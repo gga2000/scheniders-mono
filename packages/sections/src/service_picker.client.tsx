@@ -52,7 +52,7 @@ export function ServicePickerClient({
 
   return (
     <section id="book" data-service-picker aria-labelledby={headingId} className="mx-auto max-w-2xl px-[18px] pt-[34px]">
-      <StepHeading n={1} heading={heading} sub={sub} id={headingId} locale={locale} />
+      <StepHeading n={1} heading={heading} sub={sub} subField="sub_i18n" id={headingId} locale={locale} />
       <div className="grid gap-2.5">
         {services.map((s, i) => {
           const on = serviceIds.includes(s.id);

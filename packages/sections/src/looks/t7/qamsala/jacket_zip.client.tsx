@@ -149,7 +149,7 @@ export function JacketZipClient({ word, inside, shop, locale }: { word: string; 
   };
 
   return (
-    <section ref={section} data-jacket-zip="" className="jacket-zip relative z-[2] overflow-hidden bg-[#0a2fd6] text-white">
+    <section ref={section} data-jacket-zip="" className="jacket-zip relative z-[2] overflow-hidden bg-[#0a2fd6] text-[#f7f9ff]">
       <style href="bk-jacket-zip" precedence="bk-sections">{CSS}</style>
       <ScenePhoto src={`${PHOTOS}/lining.webp`} wide={`${PHOTOS}/lining-wide.webp`} />
       <div className="jacket-inside absolute inset-x-0 top-[13%] flex h-[62%] flex-col items-center justify-center gap-7 lg:gap-10" onFocusCapture={() => go(true)}>

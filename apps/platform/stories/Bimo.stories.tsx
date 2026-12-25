@@ -2,14 +2,14 @@ import type { Meta, StoryObj } from "@storybook/nextjs";
 import { BimoFace } from "@/components/helper/bimo-face";
 import { BimoMark } from "@/components/helper/bimo-mark";
 import { LanguageProvider } from "@/components/providers/language-provider";
-import { MOODS } from "@/lib/helper/face";
+import { MOODS } from "@/lib/helper/bimo/moods";
 
-/** Bimo on his own. Pick another mood in the controls and watch him flow into it; type words and his eyes follow. */
+/** Bimo on his own. Pick another mood in the controls and watch him flow into it; type words and his eyes follow; poke, stroke or pull him. */
 const meta = {
     title: "Helper/Bimo",
     component: BimoFace,
-    args: { mood: "idle", words: "" },
-    argTypes: { mood: { control: "inline-radio", options: MOODS } },
+    args: { mood: "idle", words: "", decided: 0 },
+    argTypes: { mood: { control: "select", options: Object.keys(MOODS) } },
     decorators: [
         (Story) => (
             <LanguageProvider>

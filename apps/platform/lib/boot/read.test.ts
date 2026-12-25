@@ -7,7 +7,9 @@ import { hashKey } from "@tanstack/react-query";
 import { CUSTOMERS_PAGE_LIMIT, OPENING_CUSTOMER_FILTERS, customersListKey, customerStatsKey } from "@/lib/customers/list-read";
 import { storeOverviewKey } from "@/lib/analytics/store-overview";
 import { dashboardMetricsKey } from "@/lib/analytics/dashboard-metrics-read";
+import { monthGoalKey } from "@/lib/goals/month-goal";
 import { shopDayKey } from "@/lib/goals/shop-day";
+import { shopRoadKey } from "@/lib/goals/shop-road";
 import { ordersAggregatesKey, ordersAggregatesParams } from "@/lib/orders/aggregates-read";
 import { createElement } from "react";
 import { renderToString } from "react-dom/server";
@@ -36,6 +38,8 @@ interface Fake {
     rpcFails?: Set<string>;
     /** What get_shop_day answers. */
     shopDay?: Row;
+    /** The shop's goal for the month; unset: none. */
+    monthGoal?: Row;
     /** How many orders the shop has ever had; unset: 40. */
     everOrders?: number;
     /** The shop's catalogue; unset: empty. */
@@ -60,6 +64,7 @@ function fakeClient(f: Fake): SupabaseClient {
             if (table === "tenant_members") return { data: f.memberRole ? { role: f.memberRole } : null, error: null };
             if (table === "role_permissions") return { data: [{ role: "admin", permission: "orders.view" }, { role: "viewer", permission: "orders.read" }], error: null };
             if (table === "user_permissions") return { data: [{ permission: "extra.perm", is_granted: true }], error: null };
+            if (table === "store_month_goals") return { data: f.monthGoal ?? null, error: null };
             if (table === "products") return { data: f.products ?? [], error: null };
             if (table === "categories") return { data: [{ id: "c-1", name: "عطور" }], error: null };
             return { data: null, error: null };
@@ -82,6 +87,7 @@ function fakeClient(f: Fake): SupabaseClient {
             return Promise.resolve({ data: { ...metrics, pipeline: metrics.pipeline.map((stage) => ({ ...stage, count: f.everOrders ?? 40 })) }, error: null });
         }
         if (name === "get_shop_day") return Promise.resolve({ data: f.shopDay ?? { day: "2026-12-25", goal: 15, orders: 3, hours: Array(24).fill(0), before: Array(14).fill(2), reached_at: null, last_order_at: null, first_order: null }, error: null });
+        if (name === "get_shop_road") return Promise.resolve({ data: { delivered: 9, stages: [1, 25, 100, 500, 1000, 5000, 10000].map((at, i) => ({ at, reached_at: i ? null : "2026-12-01T09:00:00Z", noticed_at: i ? null : "2026-12-01T09:05:00Z" })) }, error: null });
         if (name === "get_orders_aggregates") return Promise.resolve({ data: { status_counts: { new: 3 }, stats: {}, cities: [], products: [], total_risk_count: 0 }, error: null });
         if (name === "get_finance_summary") return Promise.resolve({ data: financeSummaryFixture({ from: String(args._from), to: String(args._to) }), error: null });
         if (name === "get_cash_on_the_road") return Promise.resolve({ data: { in_transit: { count: 0, amount: 0 }, stuck: { count: 0, amount: 0 }, parcels: [], prime_held: { parcels: 0, collected: 0, fee: 0 } }, error: null });
@@ -135,8 +141,10 @@ describe("first-load read", () => {
             JSON.stringify(ordersAggregatesKey(ordersAggregatesParams(SHOP, {}))),
             JSON.stringify(storeOverviewKey(SHOP)),
             JSON.stringify(shopDayKey(SHOP)),
+            JSON.stringify(monthGoalKey(SHOP)),
+            JSON.stringify(shopRoadKey(SHOP)),
         ]));
-        expect(keys).toHaveLength(5);
+        expect(keys).toHaveLength(7);
     });
 
     it("opens the dashboard on 7 days when the link names no period", async () => {
@@ -255,19 +263,31 @@ describe("first-load read", () => {
             ]);
         });
 
+        const box = async (over: Partial<typeof day>, more: Partial<Fake> = {}) => (await open({ path: "/dashboard" }, { memberRole: "admin", shopDay: { ...day, ...over }, ...more }))[0];
+
         it("words the goal box as the page will show it", async () => {
-            const box = async (over: Partial<typeof day>, memberRole = "admin") => (await open({ path: "/dashboard" }, { memberRole, shopDay: { ...day, ...over } }))[0];
             expect(await box({})).toEqual({
-                look: "ask", title: "شكد هدفك باليوم؟", note: "حسبناها من آخر أسبوعين إلك",
+                looks: { "": ["ask", "none"], day: ["ask", "none"], month: ["ask", "none"] }, title: "شكد هدفك باليوم؟", note: "حسبناها من آخر أسبوعين إلك",
                 pick0: "4", name0: "مثل أيامك العادية", pick1: "5", name1: "أعلى شوية", pick2: "6", name2: "يوم قوي",
             });
+            const none = { "": ["none", "none"], day: ["none", "none"], month: ["none", "none"] };
             // Only a manager is asked.
-            expect(await box({}, "viewer")).toMatchObject({ look: "none" });
-            expect(await box({ goal: 15 })).toEqual({ look: "band", title: "باقيلك 12 طلب", note: "البارحة وصلك 4 طلبات", count: "3", of: "من 15" });
-            expect(await box({ goal: 2 })).toMatchObject({ look: "band", title: "وصلت هدف اليوم", note: "وفوكاه طلب واحد" });
-            expect(await box({ goal: 15, last_order_at: "2026-12-20T08:00:00Z" })).toMatchObject({ look: "rest", title: "هدفك نايم" });
+            expect(await box({}, { memberRole: "viewer" })).toMatchObject({ looks: none });
+            expect(await box({ goal: 15 }, { memberRole: "viewer" })).toEqual({
+                looks: { "": ["band", "band"], day: ["band", "band"], month: ["band", "band"] }, title: "باقيلك 12 طلب", note: "البارحة وصلك 4 طلبات", count: "3", of: "من 15",
+            });
+            expect(await box({ goal: 2 })).toMatchObject({ looks: { "": ["band", "band"] }, title: "وصلت هدف اليوم", note: "وفوكاه طلب واحد" });
+            expect(await box({ goal: 15, last_order_at: "2026-12-20T08:00:00Z" })).toMatchObject({ looks: { "": ["rest", "rest"], month: ["rest", "rest"] }, title: "هدفك 15 طلب باليوم" });
             // The day could not be read: no box.
-            expect((await open({ path: "/dashboard" }, { rpcFails: new Set(["get_shop_day"]) }))[0]).toMatchObject({ look: "none" });
+            expect(await box({}, { rpcFails: new Set(["get_shop_day"]) })).toEqual({ looks: none, title: "", note: "" });
+        });
+
+        it("says where the page opens on the month's goal instead", async () => {
+            const monthGoal = { kind: "orders", amount: 400 };
+            // Picked on the device. A manager with none yet is asked for one there.
+            for (const more of [{ monthGoal }, {}]) expect(await box({ goal: 15 }, more)).toMatchObject({ looks: { "": ["band", "band"], day: ["band", "band"], month: ["month", "month"] } });
+            // The shop's only goal: today's question waits a press away, until it is closed.
+            expect(await box({}, { monthGoal })).toMatchObject({ looks: { "": ["month", "month"], day: ["ask", "month"], month: ["month", "month"] }, title: "شكد هدفك باليوم؟" });
         });
 
         it("is empty for a period the plan may not open on, a link with filters, and a page without outlines", async () => {

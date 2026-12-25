@@ -8,6 +8,7 @@ import { cn } from "../../../helpers/utils";
 import { LookStyle } from "../shell/look-style";
 import { Photo } from "../shell/photo";
 import { Price } from "../shell/price";
+import { ProductPhoto } from "../shell/product-photo";
 import type { ProductTile } from "../shell/product-tile";
 import { Title } from "../shell/title";
 import { STAGE_CSS } from "./bouquet-stage.styles";
@@ -18,6 +19,8 @@ export interface Bouquet {
   label: string;
   word: string;
   line: string;
+  /** Where the merchant's words for it are kept. */
+  field: string;
   image: string;
   mood: Mood;
   gifts: ProductTile[];
@@ -49,7 +52,7 @@ export function BouquetStageClient({ bouquets, cta, locale }: { bouquets: Bouque
     <section className={cn("t4bs", readsRtl(locale) && "[direction:rtl]")} data-mood={now.mood}>
       <LookStyle id="bouquet-stage" css={STAGE_CSS} />
       <div className="t4bs-stage">
-        <Title key={at} as="h1" className="t4bs-word" text={now.word} field="word_i18n" />
+        <Title key={at} as="h1" className="t4bs-word" text={now.word} field={`${now.field}.word_i18n`} />
         {bouquets.map((b, i) =>
           b.image && (i === at || all) ? (
             <div key={b.occasion} className="t4bs-flowers" data-on={i === at || undefined}>
@@ -69,7 +72,7 @@ export function BouquetStageClient({ bouquets, cta, locale }: { bouquets: Bouque
       )}
       <div className="t4bs-under">
         <div className="t4bs-line">
-          {now.line && <p data-i18n-field="line_i18n">{now.line}</p>}
+          {now.line && <p data-i18n-field={`${now.field}.line_i18n`}>{now.line}</p>}
           {cta && (
             <StoreLink href={cta.href} data-i18n-field="cta_label_i18n">
               {cta.label}
@@ -81,7 +84,9 @@ export function BouquetStageClient({ bouquets, cta, locale }: { bouquets: Bouque
             {now.gifts.map((g) => (
               <li key={g.id}>
                 <StoreLink href={g.href}>
-                  <span className="t4bs-thumb">{g.image && <Photo src={g.image} alt="" sizes="64px" />}</span>
+                  <span className="t4bs-thumb">
+                    <ProductPhoto of={g} sizes="64px" />
+                  </span>
                   <span>
                     <b>{g.name}</b>
                     <Price price={g.price} compareAt={g.compareAt} locale={locale} />

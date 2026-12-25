@@ -20,7 +20,7 @@ export const ROOM_FIT_CSS = `
 .t4rf-photo{position:absolute;inset:0;overflow:hidden}
 .t4rf-photo img{object-position:50% 68%;transform:scale(1.18);transform-origin:50% 70%}
 .t4rf-photo::after{content:"";position:absolute;inset:0;border:.2rem solid color-mix(in srgb,var(--bk-surface) 40%,white)}
-.t4rf-piece span{position:absolute;inset-inline:0;bottom:calc(100% + .35rem);text-align:center;color:var(--mark);font-size:.875rem;font-weight:600;line-height:1;font-variant-numeric:tabular-nums}
+.t4rf-piece>span{position:absolute;inset-inline:0;bottom:calc(100% + .35rem);text-align:center;color:var(--mark);font-size:.875rem;font-weight:600;line-height:1;font-variant-numeric:tabular-nums}
 .t4rf-over .t4rf-photo::after{border-color:var(--bk-danger)}
 .t4rf-tape{position:absolute;z-index:2;left:calc(50% - var(--half));width:calc(var(--half)*2);bottom:calc(var(--floor) - 2.35rem);height:1.7rem;color:var(--bk-ink);background:repeating-linear-gradient(90deg,currentColor 0 1px,transparent 1px calc(50*var(--s))) 0 0/100% 100%,repeating-linear-gradient(90deg,currentColor 0 1px,transparent 1px calc(10*var(--s))) 0 0/100% 38% no-repeat,color-mix(in srgb,var(--bk-surface) 30%,white);box-shadow:0 .3rem .5rem -.2rem rgb(0 0 0/.4)}
 .t4rf-tape bdi{position:absolute;inset-inline-end:0;inset-block:0;display:grid;place-items:center;padding-inline:.6rem;background:var(--bk-primary);color:var(--bk-on-primary);font-size:.8125rem;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -66,7 +66,7 @@ export const ROOM_FIT_CSS = `
 .t4rf-picks a{margin-top:0}
 .t4rf-thumb{aspect-ratio:4/3}
 .t4rf-tape{height:2.1rem;bottom:calc(var(--floor) - 3rem)}
-.t4rf-piece span{font-size:1.0625rem}
+.t4rf-piece>span{font-size:1.0625rem}
 }
 @media (prefers-reduced-motion:reduce){.t4rf-piece,.t4rf-back{transition:none;animation:none}}
 [data-bk-motion=reduce] .t4rf-piece{animation:none}

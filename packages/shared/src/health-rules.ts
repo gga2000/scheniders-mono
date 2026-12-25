@@ -162,8 +162,71 @@ function livePageSections(cfg: StoreConfigV2, id: PageId): SectionInstance[] {
     return pageSections(cfg, id).filter((s) => s.enabled !== false);
 }
 
-/** Section types that show the shopper trust badges (COD, delivery, returns). */
-const TRUST_SECTION_TYPES: ReadonlySet<string> = new Set(["trust_strip", "trust_badge_row"]);
+/** Section types that tell the shopper how buying here works (COD, delivery,
+ *  returns): badges, a look's promises, or an order's steps to the door. */
+const TRUST_SECTION_TYPES: ReadonlySet<string> = new Set([
+    "trust_strip",
+    "trust_badge_row",
+    "shop_promises",
+    "floor_plan_steps",
+    "doily_steps",
+    "ribbon_steps",
+]);
+
+/** Openings a store template brings next to the `hero_*` family. The section
+ *  library files each under "hero"; packages/sections holds this list to it
+ *  (_health-sections.test). A market opens on its search bar. */
+const COVER_SECTION_TYPES: ReadonlySet<string> = new Set([
+    "basket_list",
+    "bear_outfits",
+    "blister_pack",
+    "book_world",
+    "booking_hero",
+    "bouquet_stage",
+    "box_stack",
+    "camp_hours",
+    "car_picker",
+    "clothes_rail",
+    "device_stage",
+    "dress_spin",
+    "enamel_hero",
+    "hold_ride",
+    "jacket_zip",
+    "jewel_tray",
+    "letter_blocks",
+    "outfit_builder",
+    "patch_quilt",
+    "pegboard_hero",
+    "perfume_bottle",
+    "pile_dig",
+    "room_walk",
+    "routine_switch",
+    "scene_hero",
+    "search_bar_live",
+    "silk_touch",
+    "size_lanes",
+    "stitch_name",
+    "sweet_tray_hero",
+    "tea_strength",
+    "water_grow",
+]);
+
+/** Whether a section opens a page as its cover. */
+export function isCoverSection(s: Pick<SectionInstance, "type" | "base">): boolean {
+    if (s.type.startsWith("hero_") || COVER_SECTION_TYPES.has(s.type)) return true;
+    // A room photo with its pieces marked is a cover in its hero layout only.
+    return s.type === "shop_the_look" && (s.base as { layout?: unknown }).layout === "hero";
+}
+
+/** Section types that put the shop's products, services or gifts on a page to
+ *  choose from: the grid, and what some trades use in its place. */
+const PRODUCT_LIST_SECTION_TYPES: ReadonlySet<string> = new Set([
+    "product_grid",
+    "menu_list",
+    "age_grid",
+    "service_picker",
+    "gift_flow",
+]);
 
 /** Section types that show other people vouching for the store. */
 const SOCIAL_PROOF_SECTION_TYPES: ReadonlySet<string> = new Set([
@@ -176,6 +239,15 @@ const SOCIAL_PROOF_SECTION_TYPES: ReadonlySet<string> = new Set([
 /** Footer lockups that render the footer's newsletter row (bento has none). */
 const FOOTER_LAYOUTS_WITH_NEWSLETTER: ReadonlySet<string> = new Set(["info_panel", "boutique"]);
 
+/** True for a footer a store template draws itself (`look_id`): it shows the
+ *  shop's call number, its WhatsApp and the sign-up row whatever layout is
+ *  stored under it. packages/sections holds every look to that
+ *  (_contact-reach.test). */
+function drawnByLook(footer: SectionInstance): boolean {
+    const id = (footer.base as { look_id?: unknown }).look_id;
+    return typeof id === "string" && id !== "";
+}
+
 /** True when the shopper can sign up for news somewhere on the store. */
 function hasNewsletterCapture(cfg: StoreConfigV2): boolean {
     if (livePageSections(cfg, "home").some((s) => s.type === "newsletter_inline")) return true;
@@ -183,11 +255,9 @@ function hasNewsletterCapture(cfg: StoreConfigV2): boolean {
     const footer = cfg.globals?.footer;
     if (!footer || footer.enabled === false) return false;
     const base = footer.base as { layout?: unknown; newsletter?: { enabled?: unknown } };
-    return (
-        typeof base.layout === "string" &&
-        FOOTER_LAYOUTS_WITH_NEWSLETTER.has(base.layout) &&
-        base.newsletter?.enabled === true
-    );
+    const hasRow =
+        drawnByLook(footer) || (typeof base.layout === "string" && FOOTER_LAYOUTS_WITH_NEWSLETTER.has(base.layout));
+    return hasRow && base.newsletter?.enabled === true;
 }
 
 /**
@@ -263,6 +333,19 @@ function* walkStrings(value: unknown): Generator<string> {
             yield* walkStrings(v);
         }
     }
+}
+
+/** Every string under `value`, and "" for a text field with no words in any
+ *  language (`heading_i18n: {}`). */
+function* walkTexts(value: unknown, key = ""): Generator<string> {
+    if (typeof value === "string") {
+        yield value;
+        return;
+    }
+    if (value == null || typeof value !== "object") return;
+    const entries = Object.entries(value);
+    if (entries.length === 0 && key.endsWith("_i18n")) yield "";
+    for (const [k, v] of entries) yield* walkTexts(v, k);
 }
 
 /** Walk an object looking for a key by name (deep). Returns first match. */
@@ -493,11 +576,13 @@ const FOOTER_LAYOUTS_WITH_PHONE: ReadonlySet<string> = new Set(["info_panel", "b
 /** The footer lockup with a WhatsApp button (the store's number). */
 const FOOTER_LAYOUTS_WITH_WHATSAPP: ReadonlySet<string> = new Set(["boutique"]);
 
-/** True when the footer is shown, in one of `layouts`. A store without a
- *  footer of its own shows the default one, in the bento lockup. */
+/** True when the footer is shown, in one of `layouts` or in a look's own
+ *  drawing. A store without a footer of its own shows the default one, in the
+ *  bento lockup. */
 function footerLayoutIn(cfg: StoreConfigV2, layouts: ReadonlySet<string>): boolean {
     const footer = cfg.globals?.footer;
     if (!footer || footer.enabled === false) return false;
+    if (drawnByLook(footer)) return true;
     const layout = (footer.base as { layout?: unknown }).layout;
     return typeof layout === "string" && layouts.has(layout);
 }
@@ -852,19 +937,22 @@ export const HEALTH_CHECKS: HealthCheck[] = [
         return { status: "pass" };
     }),
     check("brand_colors_readable", "conversion", 1, (cfg) => {
-        // Conversion, not content: unreadable buttons and prices lose sales.
-        // Body text needs WCAG AA (4.5:1) on the page; the main colour
-        // carries buttons, prices and links, which need 3:1 (WCAG 1.4.11).
-        const { inkOnSurface, primaryOnSurface } = brandKitContrast(cfg.brand_kit);
-        if (inkOnSurface >= 4.5 && primaryOnSurface >= 3) return { status: "pass" };
-        const weak = inkOnSurface < 4.5 ? "text" : "main color";
-        const ratio = inkOnSurface < 4.5 ? inkOnSurface : primaryOnSurface;
-        // Below 3:1 text or 2:1 buttons/prices the colour all but vanishes
-        // into the page: shoppers can't read it, so it is a fault, not a hint.
-        const unreadable = inkOnSurface < 3 || primaryOnSurface < 2;
+        // Conversion, not content: unreadable text and lost buttons cost
+        // sales. Body text needs WCAG AA (4.5:1) on the page. The main colour
+        // fills buttons, whose label always reads on it, and its words take a
+        // readable shade (brandKitContrast), so all it needs is to stand out
+        // from the page: a yellow button on cream does, a cream one doesn't.
+        const { inkOnSurface, primaryFromSurface } = brandKitContrast(cfg.brand_kit);
+        const textReads = inkOnSurface >= 4.5;
+        if (textReads && primaryFromSurface >= 0.1) return { status: "pass" };
+        // Text below 3:1, or buttons a hair away from the page colour, all but
+        // vanish: shoppers can't use them, so it is a fault, not a hint.
+        const lost = inkOnSurface < 3 || primaryFromSurface < 0.05;
         return {
-            status: unreadable ? "fail" : "warn",
-            message: `The ${weak} is hard to read on the page background (${ratio.toFixed(2)}:1).`,
+            status: lost ? "fail" : "warn",
+            message: textReads
+                ? "The main color is too close to the page background: buttons don't stand out."
+                : `The text is hard to read on the page background (${inkOnSurface.toFixed(2)}:1).`,
             fix_action: fixSettings("brand_kit", "Adjust colors"),
         };
     }),
@@ -889,8 +977,7 @@ export const HEALTH_CHECKS: HealthCheck[] = [
 
     /* ── Conversion (7) ──────────────────────────────────────────── */
     check("home_has_hero", "conversion", 1, (cfg) => {
-        const hit = pageSections(cfg, "home").some((s) => s.type.startsWith("hero_"));
-        if (hit) return { status: "pass" };
+        if (pageSections(cfg, "home").some(isCoverSection)) return { status: "pass" };
         return {
             status: "fail",
             message: "Home has no hero — first impression is empty.",
@@ -907,7 +994,7 @@ export const HEALTH_CHECKS: HealthCheck[] = [
         };
     }),
     check("home_has_product_grid", "conversion", 1, (cfg) => {
-        const hit = pageSections(cfg, "home").some((s) => s.type === "product_grid");
+        const hit = pageSections(cfg, "home").some((s) => PRODUCT_LIST_SECTION_TYPES.has(s.type));
         if (hit) return { status: "pass" };
         return {
             status: "fail",
@@ -1095,16 +1182,13 @@ export const HEALTH_CHECKS: HealthCheck[] = [
         };
     }),
     check("every_section_enabled_has_content", "content", 1, (cfg) => {
-        const empty: SectionInstance[] = [];
-        for (const s of allEnabledSections(cfg)) {
-            // Check known text-bearing keys; resolve EN locale.
-            const hits: string[] = [];
-            for (const v of walkStrings(s.base)) {
-                if (v.trim().length > 0) hits.push(v);
-            }
-            // Also include i18n EN strings deeply.
-            if (hits.length === 0) empty.push(s);
-        }
+        // A section with text of its own and none of it written. One that
+        // keeps no text at all (a basket bar, a search bar) draws the shop's
+        // data and has nothing to fill.
+        const empty = allEnabledSections(cfg).filter((s) => {
+            const texts = [...walkTexts(s.base)];
+            return texts.length > 0 && texts.every((v) => v.trim() === "");
+        });
         if (empty.length === 0) return { status: "pass" };
         return {
             status: "warn",

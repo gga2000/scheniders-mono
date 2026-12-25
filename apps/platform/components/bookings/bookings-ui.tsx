@@ -8,9 +8,9 @@ import { cn } from "@/lib/utils";
 
 export const CARD = "rounded-[24px] border border-[var(--card-border)] bg-[var(--card-bg)]";
 export const FIELD =
-    "h-12 w-full rounded-2xl border border-[var(--card-border)] bg-transparent px-4 text-sm text-foreground outline-none focus:border-[var(--ink)] dark:focus:border-[#EFFF00]";
+    "h-12 w-full rounded-2xl border border-[var(--card-border)] bg-transparent px-4 text-sm text-foreground outline-none focus:border-[var(--ink)] dark:focus:border-primary";
 export const PRIMARY_BTN =
-    "inline-flex h-12 items-center justify-center gap-2 rounded-2xl bg-[var(--ink)] px-5 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-50 dark:bg-[#EFFF00] dark:text-[#121212]";
+    "inline-flex h-12 items-center justify-center gap-2 rounded-2xl bg-[var(--ink)] px-5 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-50 dark:bg-primary dark:text-primary-foreground";
 export const QUIET_BTN =
     "inline-flex h-12 items-center justify-center gap-2 rounded-2xl border border-[var(--card-border)] px-5 text-sm font-semibold text-foreground hover:bg-[var(--card-hover,transparent)] disabled:opacity-50";
 
@@ -40,7 +40,7 @@ export function Chip({
             className={cn(
                 "inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-sm font-semibold disabled:opacity-40",
                 on
-                    ? "border-[var(--ink)] bg-[var(--ink)] text-white dark:border-[#EFFF00] dark:bg-[#EFFF00] dark:text-[#121212]"
+                    ? "border-[var(--ink)] bg-[var(--ink)] text-white dark:border-primary dark:bg-primary dark:text-primary-foreground"
                     : "border-[var(--card-border)] text-foreground",
             )}
         >

@@ -22,6 +22,7 @@ import type { SectionDefinition, SectionRenderContext } from "../../../_types";
 import type { Product } from "../../../types";
 import { editorialUnitsLeft } from "../../../helpers/editorial-card";
 import { isOptimizableImageHost } from "../../../helpers/image";
+import { pickedProducts, picksFrom } from "../../../helpers/picked-products";
 import { MaterialIcon } from "../../../helpers/primitives";
 import { readsRtl } from "../../../helpers/reading";
 import { souqString } from "../../../helpers/souq-strings";
@@ -75,8 +76,7 @@ const POSES: readonly { tone: BoxTone; dx: number; sw: number; side: "left" | "r
 ];
 
 function pickBoxes(props: Props, ctx: SectionRenderContext): Product[] {
-  const byId = new Map(ctx.products.map((p) => [p.id, p]));
-  const chosen = props.manual_product_ids.map((id) => byId.get(id)).filter((p): p is Product => p !== undefined);
+  const chosen = pickedProducts(props.manual_product_ids, ctx);
   const pool = (chosen.length > 0 ? chosen : ctx.products).filter((p) => p.image_url);
   const has = (p: Product) => editorialUnitsLeft(p) > 0;
   return [...pool.filter(has), ...pool.filter((p) => !has(p))].slice(0, props.limit);
@@ -225,6 +225,7 @@ const definition: SectionDefinition<Props> = {
   valid_on: ["home"],
   schema,
   defaultProps,
+  picks: picksFrom("manual_product_ids"),
   render: BoxStackRender,
 };
 

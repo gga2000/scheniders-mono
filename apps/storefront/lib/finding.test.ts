@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { PageConfig, StoreConfigV2 } from "@scheniders/shared";
 import type { Product } from "@scheniders/sections";
 
-const queries = vi.hoisted(() => ({ listAdProductIds: vi.fn(), listProductsByIds: vi.fn(), listProductQuestions: vi.fn() }));
+const queries = vi.hoisted(() => ({ listAdProductIds: vi.fn(), listProductsByKeys: vi.fn(), listProductQuestions: vi.fn() }));
 vi.mock("@/lib/queries", () => queries);
 
 import { findingFor } from "./finding";
@@ -14,7 +14,7 @@ const v2 = {} as StoreConfigV2;
 const ids = (list: readonly { id: string }[] | undefined) => (list ?? []).map((p) => p.id);
 
 beforeEach(() => {
-  queries.listProductsByIds.mockResolvedValue([]);
+  queries.listProductsByKeys.mockResolvedValue([]);
   queries.listAdProductIds.mockResolvedValue([]);
 });
 

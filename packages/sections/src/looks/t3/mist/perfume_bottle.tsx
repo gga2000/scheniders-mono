@@ -15,6 +15,7 @@ import { resolveI18n } from "@scheniders/shared";
 import { i18nStringOptional, i18nStringSchema } from "../../../_schema";
 import { registerSection } from "../../../_registry";
 import type { SectionDefinition, SectionRenderContext } from "../../../_types";
+import { picksFrom } from "../../../helpers/picked-products";
 import { chooseProducts, slim } from "../shared";
 import { dropsOf, type Drop } from "./drops";
 import { PerfumeBottleClient } from "./perfume_bottle.lazy";
@@ -91,6 +92,7 @@ const definition: SectionDefinition<Props> = {
   needsProductAttributes: (raw) => (raw as { show_drops?: unknown } | null)?.show_drops !== false,
   schema,
   defaultProps,
+  picks: picksFrom("product_ids"),
   render: PerfumeBottleRender,
 };
 

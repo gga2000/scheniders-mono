@@ -5,11 +5,12 @@
 // The dropdown owns the data and the actions; this owns how a day of activity
 // reads.
 
+import { PHOTOS_READY } from "@/lib/product-photos/links";
 import { ThumbImg } from "@scheniders/ui/thumb-img";
 import {
     Bell, Bot, Check, Clock, Plus, Package, RefreshCw,
     AtSign, X, Loader2, Layers, BellMinus, PackageX, Truck, Wallet, Star, Users,
-    TimerReset, ChevronDown, ShoppingCart, LifeBuoy, MessageSquareWarning,
+    TimerReset, ChevronDown, ShoppingCart, LifeBuoy, MessageSquareWarning, WandSparkles,
 } from "lucide-react";
 import { useState } from "react";
 import { format, formatDistanceToNowStrict } from "date-fns";
@@ -141,6 +142,8 @@ export function NotificationFeedList({
                 return <LifeBuoy className="w-4 h-4 text-emerald-500" />;
         }
         switch (n.type) {
+            case PHOTOS_READY:
+                return <WandSparkles className="w-4 h-4 text-rose-500" />;
             case "order.shopper_request":
                 return <MessageSquareWarning className="w-4 h-4 text-rose-500" />;
             case "order.sla_breached":
