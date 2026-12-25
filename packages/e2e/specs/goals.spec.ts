@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import type { Page } from "@playwright/test";
 import { anonymous, db, rows } from "../src/backend";
 import { haveOrder } from "../src/orders";
@@ -9,12 +10,29 @@ const goalOf = async (shop: Shop): Promise<number | null> => {
     return found[0]?.daily_orders ?? null;
 };
 const setGoal = (shop: Shop, daily_orders: number) => rows(shop.owner.api.from("store_goals").upsert({ tenant_id: shop.id, daily_orders }).select("tenant_id"));
+const monthGoalOf = async (shop: Shop): Promise<{ kind: string; amount: number } | null> =>
+    (await rows(db.from("store_month_goals").select("kind, amount").eq("tenant_id", shop.id)))[0] ?? null;
 const DAY_MS = 86_400_000;
 const baghdadDay = (at: number) => new Date(at + 3 * 3_600_000).toISOString().slice(0, 10);
+/** A shop in its first days has a Home of its own, with one step to do. */
+const pastItsFirstDays = (shop: Shop) => rows(db.from("tenants").update({ created_at: new Date(Date.now() - 30 * DAY_MS).toISOString() }).eq("id", shop.id).select("id"));
 /** There is no live connection on the throwaway backend: a new order is seen on the next visit. */
 const home = async (page: Page) => {
     await page.goto("/dashboard");
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+};
+
+/** A card slides 60 px as it comes, its button with it: a press before it has landed lets go beside the button. */
+const closeWin = async (page: Page, kind: "first" | "goal") => {
+    const card = page.getByTestId(`win-${kind}`);
+    let top: number | undefined;
+    await expect.poll(async () => {
+        const before = top;
+        top = (await card.boundingBox())?.y;
+        return top !== undefined && top === before;
+    }).toBe(true);
+    await card.getByRole("button", { name: "سدّ" }).click();
+    await expect(card).toHaveCount(0);
 };
 
 /** Waits as long as a card would take to come up, had one been waiting. */
@@ -25,8 +43,8 @@ const noWin = async (page: Page) => {
 
 test("a shop picks its goal on Home, changes it, and takes it away", async ({ people }) => {
     const shop = await openPaidShop();
-    // Past its first days: until its first order a new shop's Home shows one step and does not ask.
-    await rows(db.from("tenants").update({ created_at: new Date(Date.now() - 30 * 86_400_000).toISOString() }).eq("id", shop.id).select("id"));
+    // Until its first order a new shop's Home does not ask.
+    await pastItsFirstDays(shop);
     const page = await people.merchant(shop.owner);
     await home(page);
     await page.getByTestId("goal-ask").getByTestId("goal-pick-higher").click();
@@ -82,8 +100,7 @@ test("the first order ever and the day's goal are each celebrated once, by real 
     const first = page.getByTestId("win-first");
     await expect(first).toContainText("زينب كريم");
     await expect(first).toContainText("25,000 د.ع");
-    await first.getByRole("button", { name: "سدّ" }).click();
-    await expect(first).toHaveCount(0);
+    await closeWin(page, "first");
 
     // On Home the band itself celebrates; no card says it a second time.
     await haveOrder(shop, perfume, { status: "new" });
@@ -105,7 +122,7 @@ test("the first order ever and the day's goal are each celebrated once, by real 
         const [above, below] = [await card.boundingBox(), await bar.boundingBox()];
         return above && below ? below.y - (above.y + above.height) : null;
     }).toBeGreaterThan(0);
-    await card.getByRole("button", { name: "سدّ" }).click();
+    await closeWin(page, "goal");
     await home(page);
     await expect(page.getByTestId("goal-band")).toContainText("وصلت هدف اليوم");
     await noWin(page);
@@ -176,5 +193,97 @@ test("no other shop reads a shop's records", async () => {
     expect(await rows(employee.api.rpc("get_shop_records", { p_tenant_id: theirs.id }))).toMatchObject({ since: null, day: null });
     for (const api of [mine.owner.api, anonymous()]) {
         expect((await api.rpc("get_shop_records", { p_tenant_id: theirs.id })).error).not.toBeNull();
+    }
+});
+
+test("a shop sets a goal for its month beside its day's, changes it, and takes it away", async ({ people }) => {
+    const shop = await openPaidShop();
+    await setGoal(shop, 5);
+    await haveOrder(shop, await addProduct(shop));
+    const page = await people.merchant(shop.owner);
+    await home(page);
+    const day = page.getByTestId("goal-band");
+    const month = page.getByTestId("month-band");
+    await day.getByTestId("goal-span-month").click();
+    await page.getByTestId("month-ask").getByTestId("goal-pick-higher").click();
+    await expect(month).toContainText("باقيلك 59 طلب");
+    expect(await monthGoalOf(shop)).toEqual({ kind: "orders", amount: 60 });
+
+    await month.getByTestId("goal-change").click();
+    await page.getByTestId("goal-input").fill("٢٠٠");
+    await page.getByTestId("goal-save").click();
+    await expect(month).toContainText("باقيلك 199 طلب");
+    // The day kept its own.
+    await month.getByTestId("goal-span-day").click();
+    await expect(day).toContainText("باقيلك 4 طلبات");
+    expect(await goalOf(shop)).toBe(5);
+
+    await day.getByTestId("goal-span-month").click();
+    await month.getByTestId("goal-change").click();
+    await page.getByTestId("goal-remove").click();
+    await expect(day).toBeVisible();
+    await expect.poll(() => monthGoalOf(shop)).toBeNull();
+    expect(await goalOf(shop)).toBe(5);
+});
+
+test("a goal in sales says no amount until the eye is pressed, and is read only by people who may see the money", async ({ people }) => {
+    const [shop, theirs] = await Promise.all([openPaidShop(), openShop("متجرهم")]);
+    const employee = await hire(shop, "employee");
+    // Its first days' Home has no money on it, and so no eye.
+    await pastItsFirstDays(shop);
+    await haveOrder(shop, await addProduct(shop), { status: "delivered" });
+    await rows(shop.owner.api.from("store_month_goals").upsert({ tenant_id: shop.id, kind: "sales", amount: 100_000 }).select("tenant_id"));
+
+    const page = await people.merchant(shop.owner);
+    await home(page);
+    const month = page.getByTestId("month-band");
+    await expect(month).toContainText("وصلت 25% من هدفك");
+    await expect(month).not.toContainText(/75,000|100 ألف/);
+    await page.getByRole("button", { name: "إظهار الأرقام المالية" }).filter({ visible: true }).first().click();
+    await expect(month).toContainText("باقيلك 75,000 د.ع");
+    await expect(month).toContainText("من 100 ألف");
+
+    for (const api of [employee.api, theirs.owner.api, anonymous()]) {
+        expect((await api.from("store_month_goals").select("amount").eq("tenant_id", shop.id)).data ?? []).toHaveLength(0);
+        expect((await api.from("store_month_goals").upsert({ tenant_id: shop.id, kind: "orders", amount: 1 })).error).not.toBeNull();
+        await api.from("store_month_goals").delete().eq("tenant_id", shop.id);
+    }
+    expect(await monthGoalOf(shop)).toEqual({ kind: "sales", amount: 100_000 });
+});
+
+test("a shop grows with its delivered orders: a new stage is told once, to its managers, and makes a picture", async ({ people }) => {
+    test.setTimeout(120_000);
+    const [shop, theirs] = await Promise.all([openPaidShop(), openShop("متجرهم")]);
+    const perfume = await addProduct(shop, { stock: 100 });
+    for (let n = 1; n <= 24; n++) await haveOrder(shop, perfume, { status: "delivered" });
+    const page = await people.merchant(shop.owner);
+    await home(page);
+    await expect(page.getByTestId("stage-chip")).toContainText("باقيلك طلب واحد وتصير عربانة");
+    const moment = page.getByTestId("stage-moment");
+
+    await haveOrder(shop, perfume, { status: "delivered" });
+    await home(page);
+    await expect(moment).toContainText("صارت عندك عربانة");
+    await moment.getByTestId("stage-story").click();
+    const [picture] = await Promise.all([page.waitForEvent("download"), page.getByTestId("story-shop-get").click()]);
+    expect(picture.suggestedFilename()).toBe("story-shop.png");
+    // Width and height stand at the same place in every png.
+    const file = await readFile(await picture.path());
+    expect([file.readUInt32BE(16), file.readUInt32BE(20)]).toEqual([1080, 1920]);
+
+    const helper = await people.merchant(await hire(shop, "employee"));
+    await Promise.all([home(page), home(helper)]);
+    await page.waitForTimeout(4_000);
+    for (const seen of [page, helper]) {
+        await expect(seen.getByTestId("stage-chip")).toContainText("عربانة");
+        await expect(seen.getByTestId("stage-moment")).toHaveCount(0);
+    }
+    await page.getByTestId("stage-chip").click();
+    await expect(page.getByTestId("road-dialog")).toContainText("25 طلب وصل لزباينك");
+    await expect(page.getByTestId("road-dialog")).toContainText("باقيلك 75 طلب وتصير دكان");
+
+    for (const api of [theirs.owner.api, anonymous()]) {
+        expect((await api.rpc("get_shop_road", { p_tenant_id: shop.id })).error).not.toBeNull();
+        expect((await api.from("store_stages").select("stage").eq("tenant_id", shop.id)).data ?? []).toHaveLength(0);
     }
 });
